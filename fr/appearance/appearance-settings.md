@@ -61,6 +61,8 @@ Si ton appareil demande de réduire les animations, les deux effets sont ignoré
 
 **Tint menus with the accent color** (teinter les menus avec la couleur d'accentuation ; désactivé par défaut) pose un voile translucide de ton accentuation sur tous les menus, listes et fenêtres contextuelles, y compris sur téléphone. Le voile est plus marqué en haut à gauche et s'estompe vers le bas à droite. Il change de couleur avec **Pulse accent colors** et **RGB Mode**. Si aucun des deux n'est activé et que ton accentuation est un dégradé, le voile prend la couleur principale du dégradé. Les accentuations très claires sont atténuées en Dark, et les très sombres en Light, pour que le texte reste lisible. Les fenêtres flottantes gardent leur propre couleur.
 
+<a id="other-app-style-controls"></a>
+
 ### Les autres contrôles de la section App Style
 
 - **Custom Mouse Pointer** (curseur de souris personnalisé, activé par défaut) affiche le curseur aux couleurs d'accentuation de Marinara. Désactive-le pour retrouver le curseur du système, ou pour laisser un thème personnalisé gérer le curseur.

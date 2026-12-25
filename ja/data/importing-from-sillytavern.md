@@ -16,7 +16,7 @@ SillyTavernのデータをMarinara Engineに取り込みます。ファイルを
 
 ## 単一ファイルの簡易インポート
 
-1. **Settings → Imports**(設定 → インポート)を開きます。
+1. **Settings → Data**(設定 → データ)を開きます。
 2. **SillyTavern Import**で、ファイルの種類に合うボタンをクリックします。
 3. ファイルを選びます。**キャラクターをインポート**、**プリセットをインポート**、**ロアブックをインポート**は、それぞれのパネルの**インポート**ボタンと同じウィンドウを開きます。選択肢も、引き継いだものと引き継がなかったものの報告も同じです。
 
@@ -41,7 +41,7 @@ SillyTavernのデータをMarinara Engineに取り込みます。ファイルを
 
 始める前に: ウィザードは、サーバーのコンピューター上のファイルを読み取ります。SillyTavernが別のコンピューターにある場合は、先にそのフォルダー(SillyTavernをインストールしたフォルダー)をMarinaraのコンピューターにコピーしてください。Marinaraのコンピューターでは、ウィザードはそのまま使えます。別のデバイスから使う場合は、管理者用のシークレットを設定し、**Settings → Advanced → Admin Access**に入力してください。[Marinaraのバックアップと復元](backup-and-restore.md)と、[サーバー設定リファレンス](../CONFIGURATION.md)の「Privileged APIs (ADMIN_SECRET)」のセクションを参照してください。
 
-1. **Settings → Imports → SillyTavern Import**を開きます。
+1. **Settings → Data → SillyTavern Import**を開きます。
 2. **Import from SillyTavern Folder**をクリックします。
 3. SillyTavernのフォルダーを選びます。メインフォルダーを選んでください。通常は`data/`または`public/`のフォルダーがあるフォルダーです。次のいずれかの方法を使います。
    - **Browse**をクリックして、フォルダーを選びます。

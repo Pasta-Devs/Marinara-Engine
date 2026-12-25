@@ -56,6 +56,8 @@ Unterstützt werden `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, `.htm`, `.l
 - Außer PDFs wird jede Datei als reiner Text gelesen. Eine Datei, die kein Text ist, etwa ein in `.txt` umbenanntes Bild, lässt sich hochladen, liefert aber unlesbaren Inhalt.
 - Ein gescanntes PDF oder ein reines Bild-PDF hat keine Textebene. Der Agent setzt dann statt des Inhalts einen Platzhalter ein. Nimm ein PDF mit markierbarem Text, oder schalte **Dateien seitenweise durchsuchen** mit einem Embedding-Modell ein, das Bilder liest (siehe unten).
 
+<a id="search-files-by-page"></a>
+
 ## Dateien seitenweise durchsuchen
 
 Standardmäßig sendet Knowledge Retrieval in jedem Zug jede ausgewählte Datei vollständig. Eine lange Datei füllt dann den Kontext des Agenten und verursacht höhere Kosten. **Dateien seitenweise durchsuchen** sendet nur die Seiten, die zu den neuesten Nachrichten passen: bis zu 6 Seiten oder Abschnitte, nach Bedeutung ausgewählt.

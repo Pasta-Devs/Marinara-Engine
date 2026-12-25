@@ -6,6 +6,8 @@ Ses réponses contrôlent ce que fait Marinara et ne sont jamais publiées dans 
 
 Notre conseil : laisse-le sur **None** (aucun) si tu as un doute. Si tu veux des décisions, utilise le modèle intégré (Built-in model) que tu as peut-être déjà, ou un modèle de chat sur un serveur que tu fais déjà tourner. Les deux ne coûtent rien de plus.
 
+<a id="what-a-decision-model-can-answer"></a>
+
 ## Ce qu'un modèle de décision peut répondre
 
 Chaque réponse est un nombre de 0 à 1 : le degré de certitude du modèle. Marinara transforme ce nombre en la réponse dont une fonctionnalité a besoin.
@@ -41,6 +43,8 @@ D'autres listes fonctionnent bien : le type de scène (`combat`, `dialogue`, `ex
 
 Certaines fonctionnalités utilisent directement le nombre au lieu d'un oui ou d'un non. L'[ordre de réponse Smart](../chats/group-chats.md#response-order-individual-only) évalue la probabilité que chaque personnage parle ensuite et choisit le score le plus élevé. [Advanced Memory](../agents/memory.md#optional-decision-model) évalue la pertinence de chaque scène passée. Dans Peek Prompt, **Tester les décisions** affiche le score de chaque énoncé, ce qui t'aide à choisir un seuil. Consulte [Tester les énoncés de décision](../chats/peek-prompt.md#testing-decision-statements).
 
+<a id="pictures-and-clips"></a>
+
 ### Images et clips
 
 Un modèle de décision intégré qui lit les images peut répondre aux mêmes types de questions sur les images du chat, par exemple `The picture shows the character at the beach`. Liquid d1, Valen et Winnow lisent les images, et la version complète de Valen lit aussi les courts clips. Les autres modèles, ainsi que tous les comptes hébergés ou sur serveur, lisent uniquement le texte et ne reçoivent jamais d'images.
@@ -51,6 +55,8 @@ Les images ne sont jamais envoyées sans que tu le demandes, car chacune ralenti
 - Dans une entrée de lorebook, règle **Montrer au modèle de décision** sous son champ **Décision**. Consulte [Activation par décision](../lorebooks/entries.md#decision-activation).
 - Dans la question d'activation d'un agent personnalisé, règle **Montrer au modèle de décision**. Consulte [Questions d'activation](../agents/custom-agents.md#activation-questions).
 - Pour les fonctionnalités d'image de Marinara, consulte [Fonctionnalités qui examinent les images](#features-that-look-at-pictures).
+
+<a id="what-a-model-page-lists"></a>
 
 ### Ce qu'affiche la page d'un modèle
 
@@ -209,6 +215,8 @@ Supprimer un compte dont la clé sert aux décisions affiche un avertissement. L
 
 Une question d'activation décide si un agent s'exécute. Un énoncé de décision dans son prompt décide de ce qui est dit à cet agent pendant son exécution. Utilise `{{#if decision:"..."}}` pour les conditions oui/non et `{{#if decision_choice:"..." == "..."}}` pour un choix entre plusieurs réponses.
 
+<a id="features-that-look-at-pictures"></a>
+
 ### Fonctionnalités qui examinent les images
 
 Elles nécessitent un modèle de décision intégré qui lit les images (Liquid d1, Valen ou Winnow). Elles sont toutes désactivées tant que tu ne les actives pas. Sans un tel modèle, elles sont grisées, avec un ⓘ qui explique pourquoi. Tu peux toujours désactiver une option que tu avais activée auparavant.
@@ -311,6 +319,8 @@ Pour voir les scores et les sorties des décisions pendant la génération, acti
 ## Laisser Marinara installer un modèle de décision
 
 Le **Built-in decision model** est un modèle conçu pour les décisions que Marinara télécharge et exécute sur ton ordinateur, à côté de ton modèle de chat. Rien ne quitte ton ordinateur. Sa consommation de mémoire s'ajoute à celle de ton modèle de chat. Si tu fais déjà tourner un modèle local, essaie d'abord ses décisions.
+
+<a id="which-built-in-decision-model"></a>
 
 ### Quel modèle de décision intégré choisir
 

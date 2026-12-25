@@ -101,6 +101,8 @@ GM также может запросить бросок в своем пове�
 
 Баннер показывает **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** или **CRITICAL FAILURE**.
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### Проверки навыков в мягкой игре
 
 В игре со стилем истории **Gentle** (мягкий) GM реже просит пройти проверки, а сам бросок работает так же. См. [Мягкий стиль истории](getting-started.md#the-gentle-story-style).

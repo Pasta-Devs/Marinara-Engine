@@ -85,10 +85,10 @@ Zanim zaczniesz, zamknij wcześniejszą aplikację Marinara. Kopia zrobiona w tr
 
 Warto wiedzieć:
 
-- Na dysku z danymi aplikacji musi być miejsce na kopię oraz dodatkowo na jedną dziesiątą jej rozmiaru, co najmniej 512 MiB.
+- Na dysku z danymi aplikacji musi być miejsce na kopię oraz dodatkowo na jedną dziesiątą jej rozmiaru albo 512 MiB, zależnie od tego, co jest większe.
 - Zapisane klucze API działają dalej, jeśli wcześniejsza instalacja ma swój klucz szyfrowania. Jeśli aplikacja poinformuje, że nie ma klucza, wpisz klucze API ponownie.
 - Kopiowane są też ustawienia z pliku `.env` wcześniejszej instalacji, więc Marinara używa tego samego portu co dotąd. Naraz może działać tylko jedna z tych dwóch instalacji.
-- Jeśli komunikat wymienia ustawienia, które nadal używają plików z wcześniejszej instalacji, zachowaj te pliki.
+- Jeśli komunikat **Your data is in the app** wymienia ustawienia, które nadal używają plików z wcześniejszej instalacji, zachowaj te pliki.
 
 Jeśli to nie zadziałało, komunikat podpowiada, co zrobić, na przykład zamknąć wcześniejszą aplikację Marinara albo zwolnić miejsce. Po anulowanym lub nieudanym kopiowaniu nic nie zostaje, a aplikacja znowu zadaje swoje pytanie.
 

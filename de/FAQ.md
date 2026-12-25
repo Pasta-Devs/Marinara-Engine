@@ -115,7 +115,7 @@ Modelle können nur eine begrenzte Textmenge auf einmal lesen, deshalb fallen in
 
 ## Wie sichere ich meine Daten?
 
-Öffne **Settings → Advanced → Backup & Export** und klick auf **Download Backup** (Backup herunterladen). Dabei wird eine `.zip` mit deinen Daten und hochgeladenen Dateien gespeichert. Zum Wiederherstellen nutzt du **Import Profile (JSON/ZIP)** unter **Settings → Imports**. Im selben Abschnitt lässt sich ein tägliches, wöchentliches oder monatliches Backup einrichten. Siehe [Marinara sichern und wiederherstellen](data/backup-and-restore.md).
+Öffne **Settings → Data → Backup & Restore** (Einstellungen → Daten → Backup und Wiederherstellung) und klick auf **Download Backup** (Backup herunterladen). Dabei wird eine `.zip` mit deinen Daten und hochgeladenen Dateien gespeichert. Zum Wiederherstellen klickst du im selben Abschnitt auf **Import Profile (JSON/ZIP)**. Dort lässt sich auch ein tägliches, wöchentliches oder monatliches Backup einrichten. Siehe [Marinara sichern und wiederherstellen](data/backup-and-restore.md).
 
 ## Wie funktionieren Erweiterungen, und kann ich fremden Code importieren?
 

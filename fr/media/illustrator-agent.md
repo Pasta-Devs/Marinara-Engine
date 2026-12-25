@@ -141,6 +141,8 @@ Illustrator peint aussi des arrière-plans. Sur la carte Illustrator dans **Rég
 
 Toutes ces options sont désactivées par défaut. Voir [Variantes météo des arrière-plans](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## Vérifier les images avec un modèle de décision
 
 Avec un [modèle de décision intégré qui lit les images](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen ou Winnow), la carte Illustrator propose trois réglages supplémentaires. Tous sont désactivés par défaut, et grisés avec un ⓘ sans un tel modèle.

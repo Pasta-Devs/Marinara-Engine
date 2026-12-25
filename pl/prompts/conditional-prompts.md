@@ -257,6 +257,8 @@ Gdy plan promptu zawiera więcej stwierdzeń, niż pozwala limit **Decision stat
 - Stwierdzenie zapisane w kilku miejscach używa najwyższego priorytetu.
 - Najpierw planowane są własne stwierdzenia promptu (preset, karty, persona, notatki autora). Stwierdzenia lorebooków wykorzystują miejsca, które zostały, niezależnie od priorytetu.
 
+<a id="pictures-and-clips"></a>
+
 ### Obrazy i klipy
 
 Wbudowany model decyzyjny odczytujący obrazy (Liquid d1, Valen, Winnow) może też oglądać obrazy i klipy z czatu. Robi to tylko na żądanie stwierdzenia: `pictures:N` wysyła N najnowszych obrazów (do 3), a `clips:1` wysyła najnowszy klip (tylko pełna wersja Valen). Bez tych modyfikatorów wysyłany jest tylko tekst.

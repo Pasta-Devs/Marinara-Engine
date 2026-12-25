@@ -154,7 +154,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Termux: CANNOT LINK EXECUTABLE "node"
 
-O Termux mostra `CANNOT LINK EXECUTABLE "node"` com `cannot locate symbol` ou `library ... not found`. O Node.js foi atualizado sem o resto do Termux. O aplicativo Android pode então parar com **Could not verify that this Marinara Android build can safely read your stored data**. Os seus dados não são a causa, e instalar o APK de novo não resolve.
+O Termux mostra `CANNOT LINK EXECUTABLE "node"` com `cannot locate symbol` ou `library ... not found`. O Node.js foi atualizado sem o resto do Termux. O APK para Termux, `marinara-engine-android.apk`, pode então parar com **Could not verify that this Marinara Android build can safely read your stored data**. Os seus dados não são a causa, e instalar o APK de novo não resolve.
 
 1. No Termux, execute:
 
@@ -162,9 +162,9 @@ O Termux mostra `CANNOT LINK EXECUTABLE "node"` com `cannot locate symbol` ou `l
    pkg upgrade -y
    ```
 
-2. Toque em **Install / Start Marinara** no aplicativo Android. Em uma instalação manual, execute `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
+2. Toque em **Install / Start Marinara** no APK para Termux. Em uma instalação manual, execute `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
 
-Se a atualização perguntar se você quer manter um arquivo de configuração, pressione Enter para manter o seu. Os inicializadores e os aplicativos Android atuais fazem essa atualização por conta própria.
+Se a atualização perguntar se você quer manter um arquivo de configuração, pressione Enter para manter o seu. Os inicializadores e os APKs para Termux atuais fazem essa atualização por conta própria.
 
 ### Termux: o heap do JavaScript fica sem memória ao compilar o cliente
 
@@ -321,7 +321,7 @@ Os storyboards transformam uma narração concluída em imagens de quadro-chave 
 - Roleplay: adicione o agente **Storyboard** ao chat. Escolha **Still images** ou **Animations**, defina **Messages per episode** e escolha a conta de imagem. **Manual only** roda pelo **Create storyboard**, na seção **Gallery** de **Chat Settings**.
 - Se um prompt personalizado funciona melhor com todos os personagens juntos, desligue **Use NovelAI Character Prompts**.
 - Serviços lentos podem estourar o tempo limite. Aumente `IMAGE_GEN_TIMEOUT_MS` ou `VIDEO_GEN_TIMEOUT_MS` no `.env` e depois reinicie Marinara.
-- `Outbound response exceeded 31457280 bytes`: por padrão, uma resposta de imagem acima de 30 MiB falha. Os arquivos do ComfyUI que embutem o workflow e as imagens de referência podem chegar a esse tamanho. Aumente `IMAGE_GEN_MAX_RESPONSE_BYTES` no `.env` e reinicie, ou desligue os metadados no ComfyUI.
+- Se você vir `Outbound response exceeded 31457280 bytes`, a resposta do serviço de imagens passou do limite padrão de 30 MiB para as respostas que Marinara lê para a memória. O ComfyUI pode chegar a esse limite quando embute o workflow ou as imagens de referência no arquivo. Desligue os metadados no ComfyUI, ou aumente `IMAGE_GEN_MAX_RESPONSE_BYTES` no `.env` e reinicie Marinara. Veja [Tempos limite e limites das respostas de imagem](CONFIGURATION.md#timeouts) para conhecer os limites separados das imagens 4K que chegam em streaming pela API nativa do Gemini.
 
 ### A geração de mundo do Game Mode mostra um erro de JSON
 
@@ -440,7 +440,9 @@ Estes problemas são do [aplicativo Android](installation/android-app.md), `mari
 
 Estes problemas são do Marinara no Termux, com ou sem o APK para Termux, `marinara-engine-android.apk`. Aqui, "o aplicativo" significa o APK para Termux. Para o aplicativo Android que não precisa do Termux, veja [Problemas no aplicativo Android](#android-app-problems).
 
-### O aplicativo Android trava em Connecting ou Waiting for Server
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a><a id="o-aplicativo-android-trava-em-connecting-ou-waiting-for-server"></a>
+
+### O APK para Termux trava em Connecting ou Waiting for Server
 
 O APK para Termux é uma casca pequena em volta do Termux, um aplicativo de terminal Linux para Android que roda o servidor Marinara de verdade.
 

@@ -144,6 +144,8 @@ Der Zauberstab verwendet deine Standard-Textverbindung für Agenten oder, falls 
 
 Der Zauberstab ersetzt nur das gewählte Feld in deinem ungespeicherten Entwurf. Schlägt die Generierung fehl, bleibt dein Text erhalten. Bearbeitest du das Feld während des Wartens oder wechselst zu einer anderen Karte, überschreibt ein verspätetes Ergebnis deine Arbeit nicht. Für den Zauberstab brauchst du Professor Mari nicht.
 
+<a id="image-tags-from-the-wand"></a>
+
 #### Bild-Tags mit dem Zauberstab erstellen
 
 Der Zauberstab im Tab **Bild-Tags** unter **Aussehen** schreibt die Tags anhand des Aussehenstexts deiner Karte, vor allem des Feldes **Aussehen** selbst. Er hakt **Für Bild-Prompts verwenden** an.

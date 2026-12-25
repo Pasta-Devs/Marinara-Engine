@@ -154,7 +154,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Termux：报错 CANNOT LINK EXECUTABLE "node"
 
-Termux 输出 `CANNOT LINK EXECUTABLE "node"`，并带有 `cannot locate symbol` 或 `library ... not found`。这说明 Node.js 升级了，Termux 的其余部分却没有一起升级。Android 应用随后可能会停下并显示 **Could not verify that this Marinara Android build can safely read your stored data**。问题不在你的数据，重新安装 APK 也解决不了。
+Termux 输出 `CANNOT LINK EXECUTABLE "node"`，并带有 `cannot locate symbol` 或 `library ... not found`。这说明 Node.js 升级了，Termux 的其余部分却没有一起升级。Termux APK(`marinara-engine-android.apk`) 随后可能会停下并显示 **Could not verify that this Marinara Android build can safely read your stored data**。问题不在你的数据，重新安装 APK 也解决不了。
 
 1. 在 Termux 里运行：
 
@@ -162,9 +162,9 @@ Termux 输出 `CANNOT LINK EXECUTABLE "node"`，并带有 `cannot locate symbol`
    pkg upgrade -y
    ```
 
-2. 在 Android 应用里点击 **Install / Start Marinara**。如果是手动安装，运行 `cd "$HOME/Marinara-Engine" && ./start-termux.sh`。
+2. 在 Termux APK 里点击 **Install / Start Marinara**。如果是手动安装，运行 `cd "$HOME/Marinara-Engine" && ./start-termux.sh`。
 
-如果升级过程询问是否保留某个配置文件，按 Enter 保留当前的那份。当前的启动脚本和 Android 应用会自动执行这次升级。
+如果升级过程询问是否保留某个配置文件，按 Enter 保留当前的那份。当前的启动脚本和 Termux APK 会自动执行这次升级。
 
 ### Termux：构建客户端时 JavaScript 堆内存不足
 
@@ -321,7 +321,7 @@ pnpm backgroundremover:install
 - Roleplay：把 **Storyboard** 智能体加进聊天。选择 **Still images** 或 **Animations**，设置 **Messages per episode**，再选好图像账号。**Manual only** 需要从 **Chat Settings** 的 **Gallery** 区域里点击 **Create storyboard**(创建分镜) 来运行。
 - 如果自定义提示词在所有角色合并处理时效果更好，关掉 **Use NovelAI Character Prompts**。
 - 服务太慢可能会超时。在 `.env` 里调大 `IMAGE_GEN_TIMEOUT_MS` 或 `VIDEO_GEN_TIMEOUT_MS`，然后重启 Marinara。
-- `Outbound response exceeded 31457280 bytes`：默认情况下，超过 30 MiB 的图像响应会失败。把工作流和参考图嵌进去的 ComfyUI 文件可能达到这个大小。在 `.env` 里调大 `IMAGE_GEN_MAX_RESPONSE_BYTES` 并重启，或者在 ComfyUI 里关闭元数据。
+- 如果看到 `Outbound response exceeded 31457280 bytes`，说明图像服务的响应超过了默认的 30 MiB 上限，这个上限针对的是 Marinara 读入内存的响应。ComfyUI 把工作流或参考图嵌入文件时，可能会达到这个上限。在 ComfyUI 里关闭元数据，或者在 `.env` 里调大 `IMAGE_GEN_MAX_RESPONSE_BYTES` 并重启 Marinara。从原生 Gemini API 流式接收的 4K 图像另有上限，见[超时与图像响应上限](CONFIGURATION.md#timeouts)。
 
 ### Game Mode 世界生成报 JSON 错误
 
@@ -440,7 +440,9 @@ Conversation 日程要在 Conversation 的 Chat Settings 或角色的日程编�
 
 这一节介绍在 Termux 里运行的 Marinara，不管有没有使用 Termux APK(`marinara-engine-android.apk`)。这里的“应用”指 Termux APK。不需要 Termux 的 Android 应用，见 [Android 应用相关问题](#android-app-problems)。
 
-### Android 应用卡在 Connecting 或 Waiting for Server
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a><a id="android-应用卡在-connecting-或-waiting-for-server"></a>
+
+### Termux APK 卡在 Connecting 或 Waiting for Server
 
 Termux APK 只是套在 Termux 外面的一层轻壳。Termux 是 Android 上的 Linux 终端应用，真正的 Marinara 服务器跑在它里面。
 

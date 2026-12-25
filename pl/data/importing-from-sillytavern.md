@@ -16,7 +16,7 @@ Przenieś dane z aplikacji SillyTavern do aplikacji Marinara Engine. Możesz zai
 
 ## Szybki import pojedynczych plików
 
-1. Otwórz **Settings → Imports** (ustawienia, import).
+1. Otwórz **Settings → Data** (ustawienia, dane).
 2. W sekcji **SillyTavern Import** kliknij przycisk dla swojego typu pliku.
 3. Wybierz plik. Przyciski **Importuj postać**, **Importuj preset** i **Importuj lorebook** otwierają to samo okno co przycisk **Importuj** w ich własnym panelu, z tymi samymi opcjami i tym samym raportem o tym, co przeniesiono, a czego nie.
 
@@ -41,7 +41,7 @@ Możesz też użyć przycisku importu na górze listy czatów. Jego podpowiedź 
 
 Zanim zaczniesz: kreator czyta pliki na komputerze serwera. Jeśli SillyTavern jest na innym komputerze, najpierw skopiuj jego folder (ten, w którym zainstalowano SillyTavern) na komputer, na którym działa aplikacja Marinara Engine. Na tym komputerze kreator działa od razu. Aby użyć go z innego urządzenia, ustaw sekret administratora i wpisz go w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administratora). Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](backup-and-restore.md) oraz sekcję "Privileged APIs (ADMIN_SECRET)" w [Dokumentacji konfiguracji serwera](../CONFIGURATION.md).
 
-1. Otwórz **Settings → Imports → SillyTavern Import**.
+1. Otwórz **Settings → Data → SillyTavern Import**.
 2. Kliknij **Import from SillyTavern Folder** (import z folderu SillyTavern).
 3. Wskaż folder SillyTavern. Wybierz folder główny, zwykle ten, który zawiera folder `data/` lub `public/`. Masz do wyboru jeden z tych sposobów:
    - Kliknij **Browse** (przeglądaj) i wskaż folder.

@@ -154,7 +154,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Termux: CANNOT LINK EXECUTABLE "node" 오류
 
-Termux가 `CANNOT LINK EXECUTABLE "node"`와 함께 `cannot locate symbol` 또는 `library ... not found`를 출력합니다. Termux의 나머지는 그대로 둔 채 Node.js만 업그레이드된 것입니다. 그러면 Android 앱이 **Could not verify that this Marinara Android build can safely read your stored data** 메시지를 표시하고 멈출 수 있습니다. 데이터가 원인이 아니며, APK를 다시 설치해도 해결되지 않습니다.
+Termux가 `CANNOT LINK EXECUTABLE "node"`와 함께 `cannot locate symbol` 또는 `library ... not found`를 출력합니다. Termux의 나머지는 그대로 둔 채 Node.js만 업그레이드된 것입니다. 그러면 Termux APK(`marinara-engine-android.apk`)가 **Could not verify that this Marinara Android build can safely read your stored data** 메시지를 표시하고 멈출 수 있습니다. 데이터가 원인이 아니며, APK를 다시 설치해도 해결되지 않습니다.
 
 1. Termux에서 다음을 실행하세요.
 
@@ -162,9 +162,9 @@ Termux가 `CANNOT LINK EXECUTABLE "node"`와 함께 `cannot locate symbol` 또�
    pkg upgrade -y
    ```
 
-2. Android 앱에서 **Install / Start Marinara**(Marinara 설치/시작)를 탭하세요. 직접 설치했다면 `cd "$HOME/Marinara-Engine" && ./start-termux.sh`를 실행하세요.
+2. Termux APK에서 **Install / Start Marinara**(Marinara 설치/시작)를 탭하세요. 직접 설치했다면 `cd "$HOME/Marinara-Engine" && ./start-termux.sh`를 실행하세요.
 
-업그레이드 중에 설정 파일을 유지할지 물으면 Enter를 눌러 현재 파일을 유지하세요. 현재 런처와 Android 앱은 이 업그레이드를 알아서 실행합니다.
+업그레이드 중에 설정 파일을 유지할지 물으면 Enter를 눌러 현재 파일을 유지하세요. 현재 런처와 Termux APK는 이 업그레이드를 알아서 실행합니다.
 
 ### Termux: 클라이언트 빌드 중 JavaScript 힙 메모리 부족
 
@@ -321,7 +321,7 @@ pnpm backgroundremover:install
 - Roleplay: 채팅에 **Storyboard** 에이전트를 추가하세요. **Still images**(정지 이미지)나 **Animations**(애니메이션)를 고르고 **Messages per episode**(에피소드당 어시스턴트 메시지 수)를 설정한 다음 이미지 계정을 고르세요. **Manual only**(수동 전용)는 **Chat Settings**의 **Gallery** 섹션에 있는 **Create storyboard**(스토리보드 만들기)에서 실행합니다.
 - 모든 캐릭터를 한데 묶은 사용자 지정 프롬프트가 더 잘 맞는다면 **Use NovelAI Character Prompts**(NovelAI 캐릭터 프롬프트 사용)를 끄세요.
 - 느린 서비스에서는 시간 초과가 날 수 있습니다. `.env`의 `IMAGE_GEN_TIMEOUT_MS`나 `VIDEO_GEN_TIMEOUT_MS` 값을 늘린 다음 Marinara를 다시 시작하세요.
-- `Outbound response exceeded 31457280 bytes`: 기본적으로 30 MiB를 넘는 이미지 응답은 실패합니다. 워크플로와 참조 이미지를 담은 ComfyUI 파일은 이 크기에 이를 수 있습니다. `.env`의 `IMAGE_GEN_MAX_RESPONSE_BYTES` 값을 늘리고 다시 시작하거나, ComfyUI에서 메타데이터를 끄세요.
+- `Outbound response exceeded 31457280 bytes`가 표시되면 이미지 서비스의 응답이 기본 제한인 30 MiB를 넘은 것입니다. 이 제한은 Marinara가 메모리로 읽어 들이는 응답에 적용됩니다. ComfyUI가 워크플로나 참조 이미지를 파일에 넣으면 이 제한에 이를 수 있습니다. ComfyUI에서 메타데이터를 끄거나, `.env`의 `IMAGE_GEN_MAX_RESPONSE_BYTES` 값을 늘리고 Marinara를 다시 시작하세요. 네이티브 Gemini API에서 스트리밍되는 4K 이미지에 따로 적용되는 제한은 [타임아웃과 이미지 응답 제한](CONFIGURATION.md#timeouts)을 참고하세요.
 
 ### Game Mode 세계 생성에서 JSON 오류가 날 때
 
@@ -440,7 +440,9 @@ Noodle이나 다른 서버 작업은 `.env`에서 비어 있는 `TZ=` 줄을 지
 
 Termux에서 실행하는 Marinara에서 생기는 문제입니다. Termux APK(`marinara-engine-android.apk`)를 쓰든 쓰지 않든 해당합니다. 여기에서 "앱"은 Termux APK를 뜻합니다. Termux가 필요 없는 Android 앱은 [Android 앱 문제](#android-app-problems)를 참고하세요.
 
-### Android 앱이 Connecting이나 Waiting for Server에서 멈출 때
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a><a id="android-앱이-connecting이나-waiting-for-server에서-멈출-때"></a>
+
+### Termux APK가 Connecting이나 Waiting for Server에서 멈출 때
 
 Termux APK는 Termux를 감싼 작은 껍데기입니다. Termux는 실제 Marinara 서버를 실행하는 Android용 Linux 터미널 앱입니다.
 

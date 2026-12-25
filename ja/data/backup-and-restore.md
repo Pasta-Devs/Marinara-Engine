@@ -9,14 +9,14 @@ Marinara Engineのデータのコピーを保存し、後から戻す方法を�
 | **Download Backup** | すべてのデータとファイルを収めた`.zip`。 | すべてをまるごと1つにしたコピー。 |
 | **Export Profile** | アカウントのデータ(キャラクター、チャット、ロアブックなど)だけを収めた小さめのファイル。 | 秘密の値を含まないコピーや、他のツール向けのファイル。 |
 
-`.zip`は、たくさんのファイルを1つにまとめたファイルです。どちらの方法も**Settings → Advanced → Backup & Export**(設定 → 詳細設定 → バックアップとエクスポート)にあります。復元は**Settings → Imports → Profile & Marinara**(設定 → インポート → プロファイルとMarinara)で行います。
+`.zip`は、たくさんのファイルを1つにまとめたファイルです。ダウンロード、エクスポート、復元は、どれも**Settings → Data → Backup & Restore**(設定 → データ → バックアップと復元)で行えます。
 
 **始める前に:** Marinaraを動かしているコンピューターでは、これらの機能はそのまま使えます。スマートフォン、タブレットなどの別のデバイスから使う場合は、サーバーに管理者用のシークレットを設定し、同じ値を**Settings → Advanced → Admin Access**に入力してください。管理者用のシークレットは、サーバーの`.env`ファイルに`ADMIN_SECRET`という設定で書くパスワードです。[サーバー設定リファレンス](../CONFIGURATION.md)の「Privileged APIs (ADMIN_SECRET)」のセクションと[リモートアクセス](../REMOTE_ACCESS.md)を参照してください。
 
 ## Download Backup
 
-1. **Settings → Advanced**を開きます。
-2. **Backup & Export**で**Download Backup**をクリックします。ボタンの表示は**Creating backup…**になります。
+1. **Settings → Data → Backup & Restore**を開きます。
+2. **Download Backup**をクリックします。ボタンの表示は**Creating backup…**になります。
 3. ブラウザーが確認したらファイルを保存します。または、ダウンロードフォルダーで見つけます。
 
 `.zip`には次のものが入っています。
@@ -40,7 +40,7 @@ Androidではアプリのデータフォルダーに手が届きません。そ�
 
 Marinaraは、動かしているコンピューター上で、スケジュールに沿って完全バックアップを作れます。
 
-1. **Settings → Advanced → Backup & Export**を開きます。
+1. **Settings → Data → Backup & Restore**を開きます。
 2. **Automatic backups**をオンにします。
 3. **Daily**、**Weekly**、**Monthly**のいずれかを選びます。
 4. **Automatic backups kept**を1から9999までの範囲で設定します。
@@ -57,7 +57,7 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 
 ## プロファイルのエクスポート
 
-1. **Settings → Advanced → Backup & Export**を開きます。
+1. **Settings → Data → Backup & Restore**を開きます。
 2. **Export Profile**をクリックします。同じタイトルのウィンドウが開きます。
 3. 形式を選びます。
 4. ブラウザーがファイルをダウンロードします。
@@ -75,8 +75,8 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 
 **Import Profile**は、プロファイルのファイルまたは**Download Backup**の`.zip`を読み込みます。
 
-1. **Settings → Imports**を開きます。
-2. **Profile & Marinara**で**Import Profile (JSON/ZIP)**をクリックします。
+1. **Settings → Data**を開きます。
+2. **Backup & Restore**で**Import Profile (JSON/ZIP)**をクリックします。
 3. `marinara-profile.json`、`marinara-profile.zip`、またはバックアップの`.zip`を選びます。ボタンの表示は**Scanning Profile...**になります。
 4. **Import Profile**ウィンドウを読みます。Marinaraが見つけた内容が一覧表示されます。Marinaraにすでにある項目は、ファイル側のバージョンに置き換えられます。ただし、[足りないものだけを追加する](#only-add-whats-missing)場合は置き換えられません。
 5. 続けるなら**Import**を、やめるなら**Cancel**をクリックします。ボタンの表示は**Importing Profile...**になります。Marinaraはまずデータの安全用コピーを保存し、その後に進捗バーが続きます。完了すると、プロファイルをインポートしたというメッセージが表示されます。
@@ -104,8 +104,8 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 
 項目を置き換えるインポートの前には毎回、Marinaraがデータ全体のコピーを、データフォルダー内の`backups/`フォルダーに保存します。ファイル名は`marinara-before-import-`で始まり、その後に日付と時刻が続きます。インポートが完了すると、その前のインポートのときのコピーは削除されるため、残るのは最新の1つだけです。
 
-1. **Settings → Imports**を開きます。
-2. **Profile & Marinara**で**Undo Last Import**をクリックします。その下の行に、安全用コピーを保存した日時が表示されます。
+1. **Settings → Data → Backup & Restore**を開きます。
+2. **Undo Last Import**をクリックします。その下の行に、安全用コピーを保存した日時が表示されます。
 3. 表示されたウィンドウで**Undo Last Import**をクリックして確定します。
 
 元に戻すと、前回のインポートで置き換えられた項目とファイルが、インポート前のものに戻ります。インポートの後でそれらの項目を変更していた場合、その変更は失われます。それ以外はそのまま残り、インポートで追加された項目も残ります。インポートを元に戻せるのは1回だけで、その後、安全用コピーは削除されます。
@@ -125,7 +125,7 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 
 停電などで、Marinaraがインポートや元に戻す操作の途中で止まった場合、一部の項目だけが置き換えられていることがあります。次にMarinaraを開くと、「The last profile import or undo did not finish」というメッセージが表示されます。その中の**Open Backup & Restore**(バックアップと復元を開く)をクリックし、上の手順で**Undo Last Import**を使って、項目を元のバージョンに戻してください。
 
-安全用コピーは、完全バックアップと同じだけの容量を使います。インポートを元に戻さずにその容量を空けるには、**Profile & Marinara**で**Delete Safety Copy**(安全用コピーを削除)をクリックして確定します。データはそのまま残りますが、そのインポートは元に戻せなくなります。古いバージョンのMarinaraがインポートの途中で止まった場合、**Delete Safety Copy**だけが表示されることがあります。そのときのコピーは元に戻す操作には使えませんが、削除はできます。
+安全用コピーは、完全バックアップと同じだけの容量を使います。インポートを元に戻さずにその容量を空けるには、**Backup & Restore**で**Delete Safety Copy**(安全用コピーを削除)をクリックして確定します。データはそのまま残りますが、そのインポートは元に戻せなくなります。古いバージョンのMarinaraがインポートの途中で止まった場合、**Delete Safety Copy**だけが表示されることがあります。そのときのコピーは元に戻す操作には使えませんが、削除はできます。
 
 <a id="enter-your-keys-again"></a>
 
@@ -151,7 +151,7 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 ## 新しいコンピューターへの移行
 
 1. 新しいコンピューターにMarinaraをインストールして起動します。[インストール](../INSTALLATION.md)を参照してください。
-2. **Settings → Imports → Profile & Marinara**を開き、**Import Profile (JSON/ZIP)**をクリックします。
+2. **Settings → Data → Backup & Restore**を開き、**Import Profile (JSON/ZIP)**をクリックします。
 3. **Download Backup**の`.zip`またはプロファイルのファイルを選び、**Import**をクリックします。
 4. 上で説明したとおり、APIキーを入力し直します。
 
@@ -170,7 +170,7 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 
 `.encryption-key`ファイルは`storage`フォルダーと一緒に置いてください。そうしないと、保存済みのAPIキーを読み取れません。
 
-**Backup & Export**の**Existing backups**一覧は、通常は空です。この一覧は使う必要がありません。
+**Backup & Restore**の**Existing backups**一覧は、通常は空です。この一覧は使う必要がありません。
 
 ## 関連ガイド
 

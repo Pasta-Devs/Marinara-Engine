@@ -12,7 +12,9 @@
 
 [F-Droid의 Termux](https://f-droid.org/en/packages/com.termux/)에서 Termux를 설치하세요. 서명이 일치해야 하므로 Termux나 플러그인 앱을 서로 다른 출처에서 섞어 설치하지 마세요. [Termux 공식 설치 안내](https://github.com/termux/termux-app#installation)를 참고하세요.
 
-## Android 앱으로 설치하기
+<a id="install-with-the-android-app"></a><a id="android-앱으로-설치하기"></a>
+
+## Termux APK로 설치하기
 
 Termux APK는 Termux를 설정한 다음, 로컬 서버가 실행되면 Marinara를 엽니다. 그 과정에서 Android가 몇 가지 시스템 확인 창을 승인하라고 요청합니다.
 

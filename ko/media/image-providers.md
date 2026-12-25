@@ -217,6 +217,8 @@ NovelAI의 **Steps**(단계)와 **Prompt guidance**(프롬프트 가이던스)�
 
 NovelAI에는 **Background dataset for backgrounds**(배경에 배경 데이터셋 사용) 설정도 있으며, 기본값은 꺼짐입니다. 켜면 V4.5와 V5 모델에서 배경 그림(캐릭터와 페르소나 Gallery 배경, 채팅과 Illustrator 장면 배경, 채팅 갤러리의 장소 그림, 게임 배경)의 프롬프트 앞에 NovelAI의 `background dataset` 태그가 붙습니다. NovelAI의 배경 데이터셋은 사진에 가까운 그림을 만드는 경향이 있으므로, 배경을 애니메이션풍 채팅에 맞추려면 꺼 두세요.
 
+<a id="transparent-backgrounds"></a>
+
 ## 투명 배경
 
 스프라이트와 스티커 또는 이모지 시트는 배경이 투명할 때 가장 보기 좋습니다. 각 이미지 모델에는 투명 배경을 그릴 수 있는지 지정하는 **Transparent backgrounds**(투명 배경) 설정이 있습니다.

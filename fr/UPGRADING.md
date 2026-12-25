@@ -23,8 +23,8 @@ L'installateur Windows, les lanceurs `start.bat` et `start.sh`, et Termux sont l
 Fais une sauvegarde avant tout grand saut de version, et toujours avant un éventuel retour à une version plus ancienne.
 
 1. Ouvre **Settings** (Paramètres).
-2. Va dans l'onglet **Advanced** (avancé).
-3. Repère la section **Backup & Export** (sauvegarde et export).
+2. Va dans l'onglet **Data** (données).
+3. Repère la section **Backup & Restore** (sauvegarde et restauration).
 4. Clique sur **Download Backup** (télécharger la sauvegarde).
 5. Enregistre le fichier `.zip` dans un endroit sûr.
 

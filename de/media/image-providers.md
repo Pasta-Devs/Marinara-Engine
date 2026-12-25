@@ -219,6 +219,8 @@ Bei NovelAI sind **Steps** und **Prompt guidance** standardmäßig leer. Das bed
 
 NovelAI hat außerdem die Einstellung **Hintergrunddatensatz für Hintergrundbilder**, die standardmäßig aus ist. Wenn du sie einschaltest, wird bei V4.5- und V5-Modellen für Hintergrundbilder (Hintergründe in Charakter- und Persona-Galerien, Szenenhintergründe für Chats und Illustrator, Ortsbilder in der Chat-Galerie und Game-Hintergründe) der NovelAI-Tag `background dataset` vorangestellt. NovelAIs Hintergrunddatensatz liefert eher fotografische Bilder. Lass die Einstellung deshalb aus, wenn deine Hintergründe zu einem Chat im Anime-Stil passen sollen.
 
+<a id="transparent-backgrounds"></a>
+
 ## Transparente Hintergründe
 
 Sprites sowie Sticker- und Emoji-Bögen sehen mit einem transparenten Hintergrund am besten aus. Jedes Bildmodell hat eine Einstellung **Transparente Hintergründe**, die angibt, ob es einen solchen Hintergrund erzeugen kann:

@@ -16,7 +16,7 @@ SillyTavern 데이터를 Marinara Engine으로 가져옵니다. 파일을 하나
 
 ## 파일 하나씩 빠르게 가져오기
 
-1. **Settings -> Imports**(설정 -> 가져오기)를 여세요.
+1. **Settings → Data**(설정 → 데이터)를 여세요.
 2. **SillyTavern Import** 항목에서 가져올 파일 형식에 맞는 버튼을 클릭하세요.
 3. 파일을 선택하세요. **Import Character**(캐릭터 가져오기), **Import Preset**(프리셋 가져오기), **Import Lorebook**(로어북 가져오기)은 각 패널의 **Import**(가져오기) 버튼과 같은 창을 엽니다. 선택할 수 있는 옵션과 가져온 항목 및 가져오지 못한 항목을 알리는 보고도 같습니다.
 
@@ -41,7 +41,7 @@ SillyTavern 데이터를 Marinara Engine으로 가져옵니다. 파일을 하나
 
 시작하기 전에 알아 둘 점이 있습니다. 마법사는 서버 컴퓨터에 있는 파일을 읽습니다. SillyTavern이 다른 컴퓨터에 있다면 먼저 SillyTavern을 설치한 폴더를 Marinara 컴퓨터로 복사하세요. Marinara 컴퓨터에서는 마법사가 바로 동작합니다. 다른 기기에서 쓰려면 관리자 시크릿을 설정하고 **Settings -> Advanced -> Admin Access**에 입력하세요. [Marinara 백업과 복원](backup-and-restore.md) 문서와 [서버 설정 참고 문서](../CONFIGURATION.md)의 "Privileged APIs (ADMIN_SECRET)" 섹션을 참고하세요.
 
-1. **Settings -> Imports -> SillyTavern Import**를 여세요.
+1. **Settings → Data → SillyTavern Import**를 여세요.
 2. **Import from SillyTavern Folder**를 클릭하세요.
 3. SillyTavern 폴더를 선택하세요. 보통 `data/`나 `public/` 폴더가 들어 있는 최상위 폴더를 고르세요. 다음 방법 중 하나를 쓰세요.
    - **Browse**를 클릭해 폴더를 고릅니다.

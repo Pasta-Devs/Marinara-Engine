@@ -85,10 +85,10 @@ Antes de empezar, cierra el Marinara anterior. Una copia hecha mientras guarda p
 
 Conviene saber:
 
-- El disco que guarda los datos de la app necesita espacio para la copia y un margen adicional: una décima parte de su tamaño, pero nunca menos de 512 MiB.
+- El disco que guarda los datos de la app necesita espacio para la copia y un margen adicional: una décima parte del tamaño de la copia o 512 MiB, lo que sea mayor.
 - Las API keys (claves de API) guardadas siguen funcionando si la instalación anterior tiene su clave de cifrado. Si la app dice que no encontró ninguna clave, vuelve a escribir tus API keys.
 - También se copian los ajustes del archivo `.env` de la instalación anterior, así que Marinara usa el mismo puerto que antes. Solo una de las dos puede estar en ejecución a la vez.
-- Si el mensaje nombra ajustes que todavía usan archivos de la instalación anterior, conserva esos archivos.
+- Si el mensaje **Your data is in the app** nombra ajustes que todavía usan archivos de la instalación anterior, conserva esos archivos.
 
 Si no funcionó, el mensaje dice qué hacer, como cerrar el Marinara anterior o liberar espacio. Una copia cancelada o fallida no deja nada, y la app vuelve a hacer su pregunta.
 

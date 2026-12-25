@@ -56,6 +56,8 @@ Obsługiwane typy to `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, `.htm`, `.
 - Każdy plik poza PDF jest czytany jako zwykły tekst. Plik, który nie jest tekstem, na przykład obrazek z rozszerzeniem zmienionym na `.txt`, wgra się, ale doda nieczytelną treść.
 - Zeskanowany PDF albo PDF złożony z samych obrazów nie ma warstwy tekstowej. Agent wstawia wtedy tekst zastępczy zamiast treści. Używaj plików PDF z zaznaczalnym tekstem albo włącz **Przeszukuj pliki według stron** i wybierz model embeddingów odczytujący obrazy (opis niżej).
 
+<a id="search-files-by-page"></a>
+
 ## Przeszukuj pliki według stron
 
 Domyślnie Knowledge Retrieval wysyła wszystkie wybrane pliki w całości w każdej turze. Długi plik wypełnia wtedy kontekst agenta i zwiększa koszt. Opcja **Przeszukuj pliki według stron** wysyła tylko strony pasujące do ostatnich wiadomości: najwyżej 6 stron lub sekcji wybranych według znaczenia.

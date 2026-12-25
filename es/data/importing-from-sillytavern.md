@@ -16,7 +16,7 @@ Trae tus datos de SillyTavern a Marinara Engine. Importa un archivo a la vez, o 
 
 ## Importaciones rápidas de un solo archivo
 
-1. Abre **Settings → Imports**.
+1. Abre **Settings → Data** (Configuración → Datos).
 2. En **SillyTavern Import**, haz clic en el botón de tu tipo de archivo.
 3. Elige el archivo. **Importar personaje**, **Importar preset** e **Importar lorebook** abren la misma ventana que el botón **Importar** de su propio panel, con las mismas opciones y el mismo informe de lo que se importó y lo que no.
 
@@ -41,7 +41,7 @@ También puedes usar el botón de importación de la parte superior de la lista 
 
 Antes de empezar: el asistente lee archivos en la computadora del servidor. Si SillyTavern está en otra computadora, copia primero su carpeta (aquella donde instalaste SillyTavern) a la computadora de Marinara. En la computadora de Marinara el asistente funciona de inmediato. Desde otro dispositivo, define el secreto de administrador y escríbelo en **Settings → Advanced → Admin Access**. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md) y la sección "Privileged APIs (ADMIN_SECRET)" de la [Referencia de configuración del servidor](../CONFIGURATION.md).
 
-1. Abre **Settings → Imports → SillyTavern Import**.
+1. Abre **Settings → Data → SillyTavern Import**.
 2. Haz clic en **Import from SillyTavern Folder**.
 3. Elige tu carpeta de SillyTavern. Elige la carpeta principal, normalmente la que contiene una carpeta `data/` o `public/`. Usa una de estas formas:
    - Haz clic en **Browse** y elige la carpeta.

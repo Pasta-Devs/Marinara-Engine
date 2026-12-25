@@ -141,6 +141,8 @@ Illustrator 也会绘制背景。在 **Chat Settings → Agents**(聊天设置 �
 
 这些设置默认全部关闭。见[背景的天气版本](../roleplay/backgrounds.md#weather-versions-of-backgrounds)。
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## 用判定模型检查图片
 
 使用内置的[能读取图片的判定模型](../connections/decision-models.md#features-that-look-at-pictures)（Liquid d1、Valen 或 Winnow）时，Illustrator 卡片会多出三项设置。它们默认全部关闭，没有这类模型时会显示为灰色，旁边有一个 ⓘ。

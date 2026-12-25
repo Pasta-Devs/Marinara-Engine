@@ -61,6 +61,8 @@ Se o dispositivo pedir movimento reduzido, as duas animações são puladas.
 
 **Tint menus with the accent color** (tingir os menus com a cor de destaque; desligado por padrão) coloca uma película translúcida do seu destaque sobre todos os menus, listas e pop-ups, também no celular. A película é mais forte no canto superior esquerdo e vai sumindo em direção ao canto inferior direito. Ela muda de cor junto com **Pulse accent colors** e **RGB Mode**. Se nenhum dos dois estiver ligado e o destaque for um gradiente, a película usa a cor principal do gradiente. Destaques muito claros são suavizados no Dark, e os muito escuros no Light, para o texto continuar legível. As janelas flutuantes mantêm a própria cor.
 
+<a id="other-app-style-controls"></a>
+
 ### Outros controles de App Style
 
 - **Custom Mouse Pointer** (cursor do mouse personalizado, ativado por padrão) usa o cursor do Marinara na cor de destaque. Desative para usar o cursor do sistema, ou para deixar um tema personalizado controlar o cursor.

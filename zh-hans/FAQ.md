@@ -115,7 +115,7 @@ Noodle 是专给你的角色用的本地虚构社交网络。从 **Agents → Ag
 
 ## 数据怎么备份？
 
-打开 **Settings → Advanced → Backup & Export**(设置 → 高级 → 备份与导出)，点击 **Download Backup**(下载备份)。这会保存一个 `.zip`，里面是你的数据和上传过的文件。要恢复，用 **Settings → Imports**(设置 → 导入) 下的 **Import Profile (JSON/ZIP)**。同一节里还能设置按日、按周或按月自动备份。见[备份与恢复](data/backup-and-restore.md)。
+打开 **Settings → Data → Backup & Restore**(设置 → 数据 → 备份与恢复)，点击 **Download Backup**(下载备份)。这会保存一个 `.zip`，里面是你的数据和上传过的文件。要恢复，点击同一节里的 **Import Profile (JSON/ZIP)**。这一节里还能设置按日、按周或按月自动备份。见[备份与恢复](data/backup-and-restore.md)。
 
 ## 扩展是怎么运作的？能导入第三方代码吗？
 

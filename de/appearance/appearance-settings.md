@@ -61,6 +61,8 @@ Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
 
 **Tint menus with the accent color** (Menüs mit der Akzentfarbe tönen; standardmäßig aus) legt einen durchscheinenden Farbschleier deines Akzents über jedes Menü, jede Liste und jedes Pop-up, auch auf dem Handy. Der Schleier ist links oben stärker und läuft nach rechts unten aus. Er wechselt die Farbe zusammen mit **Pulse accent colors** und **RGB Mode**. Ist keines von beiden an und dein Akzent ein Farbverlauf, nimmt der Schleier die Hauptfarbe des Verlaufs. Sehr helle Akzente werden in Dark abgemildert und sehr dunkle in Light, damit der Text lesbar bleibt. Die schwebenden Fenster behalten ihre eigene Farbe.
 
+<a id="other-app-style-controls"></a>
+
 ### Weitere Bedienelemente in App Style
 
 - **Custom Mouse Pointer** (eigener Mauszeiger, standardmäßig an) nutzt den Marinara-Zeiger in der Akzentfarbe. Schalte die Option aus, um deinen Systemzeiger zu nutzen oder den Zeiger von einem eigenen Theme steuern zu lassen.

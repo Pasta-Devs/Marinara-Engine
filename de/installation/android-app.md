@@ -67,7 +67,7 @@ Einiges funktioniert nicht, wenn Marinara auf dem Handy selbst läuft.
 | Agenten ohne Handy-Version, etwa Calls, Noodle und Slurp | Sieh im **Agent Organizer** (Agentenverwaltung) nach. Bei diesen Agenten steht **No phone version yet**. |
 | Sprites erstellen, Hintergründe entfernen und Bilder bearbeiten | Mach das auf einem Computer. |
 | Einen ganzen SillyTavern-Ordner importieren | Importier Charaktere, Chats, Presets und Lorebooks einzeln. |
-| Professor Maris Arbeit an Programmdateien | Nichts. Charaktere, Personas, Lorebooks und Presets erstellt und bearbeitet sie weiterhin. |
+| Professor Maris Arbeit an Programmdateien | Dafür gibt es keinen Ersatz. Charaktere, Personas, Lorebooks und Presets erstellt und bearbeitet sie weiterhin. |
 | Mehrspielermodus, separate Fenster und die `.env`-Datei mit den Server-Einstellungen | Nutz ein Marinara auf einem Computer. |
 
 Zeigt die App ein Marinara auf einem anderen Gerät, erledigt dieses Gerät die Arbeit. Dann fehlen nur die separaten Fenster.

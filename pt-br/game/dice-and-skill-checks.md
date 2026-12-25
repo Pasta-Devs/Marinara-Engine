@@ -101,6 +101,8 @@ Se o total alcançar ou superar a DC, o teste tem sucesso. Duas rolagens passam 
 
 A faixa mostra **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** ou **CRITICAL FAILURE**.
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### Testes de perícia em um jogo Suave
 
 Em um jogo com o estilo de história **Gentle** (Suave), o GM pede menos testes, e a rolagem em si funciona do mesmo jeito. Veja [O estilo de história Suave](getting-started.md#the-gentle-story-style).

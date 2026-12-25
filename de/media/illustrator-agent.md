@@ -141,6 +141,8 @@ Illustrator zeichnet auch Hintergründe. Auf der Illustrator-Karte unter **Chat-
 
 Alle sind standardmäßig aus. Siehe [Wetterversionen von Hintergründen](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## Bilder mit einem Decision-Modell prüfen
 
 Mit einem eingebauten [Decision-Modell, das Bilder liest](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen oder Winnow), bietet die Illustrator-Karte drei weitere Einstellungen. Alle sind standardmäßig aus und ohne ein solches Modell ausgegraut und mit einem ⓘ versehen.

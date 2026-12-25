@@ -101,6 +101,8 @@ Si el total alcanza o supera la DC, la prueba tiene éxito. Dos tiradas anulan e
 
 El banner muestra **CRITICAL SUCCESS**, **SUCCESS** (Éxito), **FAILURE** (Fallo) o **CRITICAL FAILURE**.
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### Pruebas de habilidad en una partida Gentle
 
 En una partida con el estilo de historia **Gentle** (Suave), el GM pide menos pruebas, y la tirada en sí funciona igual. Consulta [El estilo de historia Gentle](getting-started.md#the-gentle-story-style).

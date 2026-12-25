@@ -154,7 +154,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Termux: CANNOT LINK EXECUTABLE "node"
 
-Termux `cannot locate symbol` या `library ... not found` के साथ `CANNOT LINK EXECUTABLE "node"` दिखाता है। Node.js को बाकी Termux के बिना अपग्रेड कर दिया गया है। तब Android ऐप **Could not verify that this Marinara Android build can safely read your stored data** दिखाकर रुक सकता है। इसकी वजह आपका डेटा नहीं है, और APK दोबारा इंस्टॉल करने से यह ठीक नहीं होता।
+Termux `cannot locate symbol` या `library ... not found` के साथ `CANNOT LINK EXECUTABLE "node"` दिखाता है। Node.js को बाकी Termux के बिना अपग्रेड कर दिया गया है। तब Termux APK (`marinara-engine-android.apk`) **Could not verify that this Marinara Android build can safely read your stored data** दिखाकर रुक सकता है। इसकी वजह आपका डेटा नहीं है, और APK दोबारा इंस्टॉल करने से यह ठीक नहीं होता।
 
 1. Termux में यह चलाएँ:
 
@@ -162,9 +162,9 @@ Termux `cannot locate symbol` या `library ... not found` के साथ `C
    pkg upgrade -y
    ```
 
-2. Android ऐप में **Install / Start Marinara** पर टैप करें। हाथ से किए गए इंस्टॉल में `cd "$HOME/Marinara-Engine" && ./start-termux.sh` चलाएँ।
+2. Termux APK में **Install / Start Marinara** पर टैप करें। हाथ से किए गए इंस्टॉल में `cd "$HOME/Marinara-Engine" && ./start-termux.sh` चलाएँ।
 
-अगर अपग्रेड पूछे कि कोई कॉन्फ़िगरेशन फ़ाइल रखनी है या नहीं, तो अपनी फ़ाइल रखने के लिए Enter दबाएँ। मौजूदा लॉन्चर और Android ऐप यह अपग्रेड अपने आप चला देते हैं।
+अगर अपग्रेड पूछे कि कोई कॉन्फ़िगरेशन फ़ाइल रखनी है या नहीं, तो अपनी फ़ाइल रखने के लिए Enter दबाएँ। मौजूदा लॉन्चर और Termux APK यह अपग्रेड अपने आप चला देते हैं।
 
 ### Termux: क्लाइंट बिल्ड करते समय JavaScript हीप कम पड़ना
 
@@ -321,7 +321,7 @@ pnpm backgroundremover:install
 - Roleplay: चैट में **Storyboard** एजेंट जोड़ें। **Still images** या **Animations** चुनें, **Messages per episode** सेट करें और इमेज अकाउंट चुनें। **Manual only** होने पर यह **Chat Settings** के **Gallery** सेक्शन में **Create storyboard** से चलता है।
 - अगर सारे कैरेक्टर एक साथ रखने पर कस्टम प्रॉम्प्ट बेहतर काम करे, तो **Use NovelAI Character Prompts** बंद करें।
 - धीमी सेवाओं पर टाइमआउट हो सकता है। `.env` में `IMAGE_GEN_TIMEOUT_MS` या `VIDEO_GEN_TIMEOUT_MS` बढ़ाएँ, फिर Marinara दोबारा शुरू करें।
-- `Outbound response exceeded 31457280 bytes`: डिफ़ॉल्ट रूप से 30 MiB से बड़ा इमेज जवाब फ़ेल हो जाता है। जो ComfyUI फ़ाइलें वर्कफ़्लो और रेफ़रेंस इमेज को अपने अंदर रखती हैं, वे इतनी बड़ी हो सकती हैं। `.env` में `IMAGE_GEN_MAX_RESPONSE_BYTES` बढ़ाएँ और दोबारा शुरू करें, या ComfyUI में मेटाडेटा बंद करें।
+- अगर `Outbound response exceeded 31457280 bytes` दिखे, तो इमेज सेवा का जवाब 30 MiB की डिफ़ॉल्ट सीमा से बड़ा था। यह सीमा उन जवाबों की है जिन्हें Marinara मेमोरी में पढ़ता है। ComfyUI जब वर्कफ़्लो या रेफ़रेंस इमेज को फ़ाइल के अंदर रखता है, तब वह इस सीमा तक पहुँच सकता है। ComfyUI में मेटाडेटा बंद करें, या `.env` में `IMAGE_GEN_MAX_RESPONSE_BYTES` बढ़ाएँ और Marinara को दोबारा शुरू करें। Gemini के नेटिव API से स्ट्रीम होने वाली 4K इमेज की अलग सीमाओं के लिए देखें [टाइमआउट और इमेज जवाब की सीमाएँ](CONFIGURATION.md#timeouts)।
 
 ### Game Mode की वर्ल्ड जेनरेशन में JSON एरर दिखती है
 
@@ -440,7 +440,9 @@ Noodle या सर्वर के दूसरे कामों के ल�
 
 ये समस्याएँ Termux में चल रहे Marinara की हैं, चाहे Termux APK (`marinara-engine-android.apk`) इस्तेमाल हो या नहीं। यहाँ "ऐप" का मतलब Termux APK है। जिस Android ऐप को Termux नहीं चाहिए, उसके लिए देखें [Android ऐप की समस्याएँ](#android-app-problems)।
 
-### Android ऐप Connecting या Waiting for Server पर अटक जाता है
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a><a id="android-ऐप-connecting-या-waiting-for-server-पर-अटक-जाता-है"></a>
+
+### Termux APK Connecting या Waiting for Server पर अटक जाता है
 
 Termux APK, Termux के ऊपर एक छोटा सा खोल है। Termux, Android का एक Linux टर्मिनल ऐप है, जो असली Marinara सर्वर चलाता है।
 

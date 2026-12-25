@@ -231,6 +231,8 @@ Embeddingi zamieniają tekst na listy liczb, dzięki czemu Marinara może znajdo
 
 Żeby używać jednego źródła embeddingów dla każdego konta bez własnych ustawień embeddingów, kliknij **Embeddings** (embeddingi) na stronie **Jobs**. **Marinara's own search** (własne wyszukiwanie aplikacji Marinara) zachowuje wbudowany model embeddingów. Własny model embeddingów konta albo jego **Embedding provider** nadal ma pierwszeństwo. Po zmianie ponownie zwektoryzuj lorebooki i wspomnienia. Zobacz [Wyszukiwanie semantyczne w lorebookach](../lorebooks/semantic-search.md).
 
+<a id="built-in-embedding-model"></a>
+
 ### Wbudowany model embeddingów
 
 Marinara może uruchomić model embeddingów na twoim komputerze, bez konta. Otwórz **Połączenia**, przejdź do zakładki **Built-in** i otwórz **Model wbudowany**. Przewiń do sekcji **Wbudowany model (embeddingi)**, wybierz model w polu **Model** i pobierz go. Przycisk **Używaj do embeddingów** przypisuje go do zadania **Embeddingi**.

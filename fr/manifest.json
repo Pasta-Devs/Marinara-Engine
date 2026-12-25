@@ -4,13 +4,13 @@
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "27099068f5e26d31597b59a10c9343ff1ee27defd4f2bdd94d7f7b87e3611dd6",
-      "bytes": 64025
+      "sha256": "272029a9dd1691b8fe270e7ab7299fc2819d45b76b104f7e72015047eac3384f",
+      "bytes": 64596
     },
     {
       "path": "FAQ.md",
-      "sha256": "40b959aae597054da7551e48d2252bdfb1b50ae78eaa1315a3d6efa7efd0c038",
-      "bytes": 16691
+      "sha256": "b24b86c6b7982885d98d487aa53e2e10d2bc2c8dbf3089ca4061e52ba647e957",
+      "bytes": 16667
     },
     {
       "path": "INSTALLATION.md",
@@ -24,13 +24,13 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "b3bc5c977938bb1d48d1d89f121ffde9ba77cc4d61cd00d80f78ce3f47c78818",
-      "bytes": 65400
+      "sha256": "5aaf947b5223bbbee9df6e686f20353e920b7736c6e4e7353ad892b2962ae70c",
+      "bytes": 65812
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "1c30e3a5d1ff317278d17a7ad5fd402a445f83a40bd52cb5c9ceca6eb9be6365",
-      "bytes": 23780
+      "sha256": "eba7e4365ea7743580b3703a9ac81ed9e12e0a2d3252a99ea88772fb3a6e1bb7",
+      "bytes": 23784
     },
     {
       "path": "agents/agents-overview.md",
@@ -64,13 +64,13 @@
     },
     {
       "path": "agents/knowledge-sources.md",
-      "sha256": "ae3658c09e97c0b9f2f5ef2e582ec3dc715a071eba063a22ed5d5595bf4e2951",
-      "bytes": 9108
+      "sha256": "c7b00871547268491aaf8db55f3ab15474aea3eea2bf971e822c7df91ffff500",
+      "bytes": 9143
     },
     {
       "path": "agents/memory.md",
-      "sha256": "60a828cf154372ae898f4088dc4ba302db067baa0132b7855babe72a98f5e8e1",
-      "bytes": 71806
+      "sha256": "6fabac4b7b10d5010f15c37e7f593bac7dfe9eb5e5a83124ab921be0ce4940d9",
+      "bytes": 71844
     },
     {
       "path": "agents/noodle-settings.md",
@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "92c4b7e49920010a31a4af42c55843cff4314b4da0c9574401374bb7d42fd27c",
-      "bytes": 17718
+      "sha256": "3315c7e0b76bb7ba6007be57ecc9cb26691107f8df015d84ff1307defc423ad7",
+      "bytes": 17757
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "f353a0da54bf21f615034b4159cfd4e941b1a710d825948820021efac70ca3dc",
-      "bytes": 46450
+      "sha256": "2b4d59cd1c502dfb8da31507a040058d198469a9f8893f68abf515e62fa3eb13",
+      "bytes": 46489
     },
     {
       "path": "characters/galleries.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "characters/import-export.md",
-      "sha256": "ac3bca53c9c79e48be6b999ea2c6d0d1c142b9b7dbd25e410a7da827c225b401",
-      "bytes": 10620
+      "sha256": "3384858817c218206a02673764e7f6dfc06b8449847fe6bacd0774e728f96d02",
+      "bytes": 10670
     },
     {
       "path": "characters/interactive-onboarding.md",
@@ -154,8 +154,8 @@
     },
     {
       "path": "characters/sprites.md",
-      "sha256": "f80fd25a09e8551000a4093785b1e1e38dec11d1458530836325adc005bd81ae",
-      "bytes": 19399
+      "sha256": "59055c98b45adbe02b6fac4dba90d582a6641855c80a6ba5b1fcadfcba190167",
+      "bytes": 19466
     },
     {
       "path": "chats/branches.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "connections/decision-models.md",
-      "sha256": "05f4e800d1d70572f6c7e5f2b0d3ad272ae5354517ae68cead74151928635e28",
-      "bytes": 48224
+      "sha256": "711a485b136d1e2e5ae77e576b01f01d91bb4ac77991c6a083ee9d3f37c7f1f0",
+      "bytes": 48431
     },
     {
       "path": "connections/local-model.md",
@@ -249,8 +249,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "bb7ceaccc855e6eb3fdd9fba1b66e369085722fc89ce448947cb1cf1b52663e7",
-      "bytes": 27090
+      "sha256": "a8fe44f9af8d2b664a5bb26472c4082b10fe6724d921693b1d1b43fde020f805",
+      "bytes": 27129
     },
     {
       "path": "connections/subscription-clis.md",
@@ -299,8 +299,8 @@
     },
     {
       "path": "data/backup-and-restore.md",
-      "sha256": "6730ec242095d15decf74e891d7dd7b4f7f15e72f7295bc854aac5dc362403b8",
-      "bytes": 15358
+      "sha256": "b9ea94948e510805643222d83d401c4f46707bebcfec6ed864d3b745d12ddc87",
+      "bytes": 15274
     },
     {
       "path": "data/clearing-data.md",
@@ -309,13 +309,13 @@
     },
     {
       "path": "data/importing-from-sillytavern.md",
-      "sha256": "6e2e1336fe9309eb8fee45b096d957954c60c03a968d17cfec04bbe8e6578591",
-      "bytes": 11489
+      "sha256": "72dd07e643d5dba44fb843586e307708d0292ed2e316ac17fc5e22d79485d7aa",
+      "bytes": 11484
     },
     {
       "path": "data/where-data-is-stored.md",
-      "sha256": "c2331b8fe7543ed5565e94074513c5b38b2905d16def58b1ba465e2130a3a6ad",
-      "bytes": 6162
+      "sha256": "e163cbbfdefc19535fb0f2a2bc8d2971e36b2358eedd3596661a918f45425296",
+      "bytes": 6166
     },
     {
       "path": "development/antigravity-cli-qualification.md",
@@ -399,8 +399,8 @@
     },
     {
       "path": "development/overworld-games.md",
-      "sha256": "b8f69b80cd64a4936e74253812809a817e6fe8275bceabc4496e104edcf867ca",
-      "bytes": 29278
+      "sha256": "21af2de3edc154a19ab75cc487ff5c83540f232aa8afb797a1b0d339efdcba17",
+      "bytes": 29474
     },
     {
       "path": "development/personal-extensions.md",
@@ -494,8 +494,8 @@
     },
     {
       "path": "game/dice-and-skill-checks.md",
-      "sha256": "717fcbcb295c0a5591d48cfd467bca54968c67b5f84301407964e3dd74ba208d",
-      "bytes": 18904
+      "sha256": "7108cffbb3d4638e237567eed31864c14c3c994a0981bfd129d5338ae9875be0",
+      "bytes": 18948
     },
     {
       "path": "game/fighting-on-a-ruleset.md",
@@ -509,8 +509,8 @@
     },
     {
       "path": "game/getting-started.md",
-      "sha256": "d6436a641e034e9cf2ce6ca7459cbf786831a2af10716230c9a7cea1c831fe5f",
-      "bytes": 30284
+      "sha256": "81af403d3620665de1e04321df3070baf718c9e5f79f54e93ba41417801df608",
+      "bytes": 30459
     },
     {
       "path": "game/hud-widgets.md",
@@ -574,13 +574,13 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "ddfcabbaa09e6618d8e9df79971d177da763d2b3a9bc56517b7d0501d994e796",
-      "bytes": 13615
+      "sha256": "87d160079362eddc45cf7e054b433ff57eb088ee03b44aab28a2bcf23ac16303",
+      "bytes": 13651
     },
     {
       "path": "installation/android-termux.md",
-      "sha256": "59585ab7b1cfd77c07ea5765ce0c104e94bd7674312f11e1938ee8cace65cbfe",
-      "bytes": 7996
+      "sha256": "d73c2e4fd050b71002a6d5ff705470d672c5a44acd8011c346c511f6f34d5dc6",
+      "bytes": 8078
     },
     {
       "path": "installation/containers.md",
@@ -589,8 +589,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "bb59bf7c259662dfeb6aaf119096c5c104c274dc90075149aa867b46ed0e309d",
-      "bytes": 17635
+      "sha256": "52cf23125cb3fcdad946bd4190378c4f05b9d0f413f0d7a561eb21b679796314",
+      "bytes": 17679
     },
     {
       "path": "installation/ios-pwa.md",
@@ -669,8 +669,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "5ffe1ddad52c77942d75b26650395187eec2426154bbf1ba3f82288b59501534",
-      "bytes": 23797
+      "sha256": "ee6e91cb4ef6f8601025b6e60ac6f4a59343947298d01c7a510e62867c0d48f7",
+      "bytes": 23848
     },
     {
       "path": "media/image-providers.md",
@@ -704,13 +704,13 @@
     },
     {
       "path": "prompts/conditional-prompts.md",
-      "sha256": "8d8b6d3bb87e69ce6fd0c85255446561484dc946ed0ae741793a2ebe7d9f4dc6",
-      "bytes": 25248
+      "sha256": "ab388b0ab5acc8c71cdeeb3ec25aac611cd22e4721253d4e39d6ce0d678718c1",
+      "bytes": 25281
     },
     {
       "path": "prompts/generation-parameters.md",
-      "sha256": "8b685c42e3107780ea0c1efc5a88fc52de949bac1d8910340ebaafc6ce0b3ada",
-      "bytes": 26000
+      "sha256": "a3739cb4d58cc5ccd35df8c3a41905ddd6342dd7f113e995da136518e7777d8d",
+      "bytes": 26041
     },
     {
       "path": "prompts/macros.md",
@@ -724,8 +724,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "c1e68c7d65220e2171a203c1fc2369915d5d1ed3df2ebd545306e61f438501a4",
-      "bytes": 26683
+      "sha256": "396408d9fedec6f5b2fa16f015c0efb4bbdbf907c3bc2757fcec9b8894ac8ab7",
+      "bytes": 26752
     },
     {
       "path": "prompts/prompt-overrides.md",

@@ -101,6 +101,8 @@ Jeśli suma osiągnie DC albo je przebije, test się udaje. Dwa wyniki rzutu uni
 
 Baner pokazuje **CRITICAL SUCCESS**, **SUCCESS** (sukces), **FAILURE** (porażka) albo **CRITICAL FAILURE**.
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### Testy umiejętności w łagodnej grze
 
 W grze ze stylem historii **Gentle** (Łagodny) GM prosi o mniej testów, a sam rzut działa tak samo. Zobacz [Łagodny styl historii](getting-started.md#the-gentle-story-style).

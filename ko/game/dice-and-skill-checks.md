@@ -101,6 +101,8 @@ GM도 서술에서 `[dice: 3d8+2]`로 굴림을 요청할 수 있습니다. Mari
 
 배너에는 **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE**, **CRITICAL FAILURE** 중 하나가 표시됩니다.
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### Gentle 게임의 스킬 판정
 
 **Gentle**(온화함) 스토리 스타일을 사용하는 게임에서는 GM이 판정을 덜 요구하며, 주사위 굴림 자체는 똑같이 작동합니다. [Gentle 스토리 스타일](getting-started.md#the-gentle-story-style)을 참고하세요.

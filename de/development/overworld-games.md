@@ -19,6 +19,8 @@ Ein neues Spiel läuft in einem von zwei Game-Modi. Du wählst ihn im ersten Sch
 
 Overworld ist gesperrt, solange der Server-Betreiber nicht `MARINARA_OVERWORLD_GAMES` setzt. Solange es gesperrt ist, ist seine Karte ausgegraut, mit dem Hinweis „Overworld-Spiele mit Setting-Kit und generierter Welt sind noch nicht bereit. Neue Spiele beginnen als VN-Spiele.“ Jedes neue Spiel ist dann ein VN-Spiel, und die Auswahl für Setting-Kit und Welt erscheint nicht. Ein Spiel, das angelegt wurde, bevor es diese Wahl gab, läuft weiter wie bisher: mit einer Welt als Overworld-Spiel, ohne als VN-Spiel.
 
+<a id="choosing-a-setting-kit"></a>
+
 ### Ein Setting-Kit wählen
 
 Ein **Setting-Kit** gibt dem GM die Wörter, in denen deine Art von Welt geschrieben ist: Ortsnamen und Siedlungsgrößen, Arten von Gruppen, wie die Leute reisen, Namen für ein Jahr und einen Tag, wie sich Völker selbst benennen, Geld und Waren, Elemente, Kampforte und welche Familie von Grafik und Musik es nutzt (siehe [Game-Assets](#art-and-music-families)). Es legt außerdem fest, welche Arten von Veränderung die Welt erlaubt, etwa Rivalitäten, Verbrechen, Kriege oder Katastrophen, und wie schnell sie sich verändert. Eine ausgeschaltete Art wird nie eingebracht, sodass ein Streit ein Streit bleiben kann.
@@ -31,6 +33,8 @@ Es gibt acht Kits: High Fantasy, Wuxia und Xianxia, Gegenwart, übernatürliche 
 - **Dieses Kit herunterladen** speichert eine `.worldkit.json`-Datei zum Teilen. **Kit-Datei importieren** liest eine wieder ein.
 
 Das Spiel behält das Kit, mit dem es angelegt wurde, und eine geteilte Setup-Datei bringt es mit. Eine Experience kann ihr eigenes Kartenpaket mitliefern (ein Kit, fertige Karten und Tiles). Ist diese Experience an, zeigt die Einrichtung ihr Kit als festgelegt und, falls sie Karten mitliefert, eine **Karte** zur Auswahl. Schaltest du die Experience aus, bekommst du deine Entscheidungen zurück.
+
+<a id="making-a-world"></a>
 
 ### Eine Welt erstellen
 
@@ -58,6 +62,8 @@ Eine Welt entsteht aus einem **Welt-Seed**. Derselbe Seed, dasselbe Kit und dies
 Ein Spiel mit Welt öffnet sich auf der **Oberwelt**, einer Pixelkarte, auf der du die Party zwischen Siedlungen wandern lässt und Städte betrittst. Siehe [Die Oberwelt](#the-overworld).
 
 ## Karten
+
+<a id="the-overworld"></a>
 
 ### Die Oberwelt
 
@@ -99,6 +105,8 @@ Klicke unter **Agents → Icon packs** auf den Namen eines Pakets, um die Vorsch
 
 Fehlt für einen Gegenstand das passende Bild, siehst du den Anfangsbuchstaben seines Namens. Wenn du **Missing pack** siehst, importiere das fehlende Paket erneut oder wähle ein anderes. Ist dieselbe Version schon mit anderen Bildern installiert, gib der neuen Datei eine höhere Versionsnummer.
 
+<a id="the-town"></a>
+
 ### Die Stadt
 
 Ist die Party in einer Siedlung, wähl sie auf der Oberwelt aus und dann **Betreten**, um die Stadt zu sehen. Sie ist aus der Welt heraus angelegt: Straßen und ein Platz, die Orte, die die Welt oder die Geschichte darin hat (an ihren Gebäuden beschriftet), in einem größeren Ort eine Halle, Werkstätten für die Gewerbe, für die der Ort bekannt ist, und Wohnhäuser. Die Leute sind dort, wo die Stunde sie hinführt: tagsüber bei der Arbeit, in der Abenddämmerung auf dem Platz, nachts zu Hause.
@@ -112,6 +120,8 @@ Eine Stadt lässt sich mit einem Welteditor wie Pixelforge **von Hand anlegen**,
 - Wer wo wohnt und arbeitet, ändert sich nie, und ein Weg zu einem verschobenen Gebäude wird ab seiner neuen Tür berechnet.
 - Der Editor lehnt eine Anlage ab, die nicht zur Stadt passt, und sagt, warum. Orte, die die Geschichte im Spiel hinzufügt, finden trotzdem ein Grundstück.
 - Eine Anlage kann auch Gebäude abseits der Grundstücke platzieren, Felder, Trampelpfade, Wasser mit Brücken und Hecken malen und Dekorationen setzen. Die Stadtansicht zeichnet all das (Dekorationen nur mit einem Bildpaket, das sie enthält).
+
+<a id="dungeons-caves-and-stations"></a>
 
 ### Dungeons, Höhlen und Stationen
 
@@ -173,6 +183,8 @@ Der Tab **Welt** zeigt, wo du bist und wie bekannt die Party ist, ihr Ansehen be
 Auch ein Spiel ohne Regelsatz hat Geld und einen Markt, wenn sein Setting-Kit beides hat. Jedes Starter-Kit hat es, etwa Kupfer, Silber und Gold in High Fantasy, Kupfermünzen und Silbertael in Wuxia, Dollar und Cent in der Gegenwart und Credits in Cyberpunk und Space Opera. Der Laden des Kits listet Alltagswaren mit Preis und dem kleinsten Ort, der sie jeweils verkauft. So hat ein Dorf ein Café, aber erst eine Stadt ein Erste-Hilfe-Set. Du kannst das Geld und den Laden unter **Begriffe ändern** des Kits ändern oder das Geld entfernen. Siehe [Ein Setting-Kit wählen](#choosing-a-setting-kit).
 
 In einem Spiel mit generierter Welt geht die Welt dort weiter, wo sie zurückgelassen wurde: die vergangenen Tage, die Taten und das Ansehen der Party, die Orte und Gruppen, die die Geschichte hinzugefügt hat, und wohin die Party gezogen ist.
+
+<a id="art-and-music-families"></a>
 
 ## Familien für Grafik und Musik
 

@@ -72,6 +72,8 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 | Start Muted | Off | 开局时所有音频静音。 |
 | Game Presentation | Standard | 见下文。 |
 
+<a id="story-style-violence-and-content-boundaries"></a>
+
 ### 故事风格、暴力程度和内容边界
 
 **World** 步骤有四项设置，决定故事可以包含什么内容，以及这些内容带来的冲击有多大。它们集中在 **Content Rating (sexual content)** 下方。游戏开始后，除了内容分级，其余都可以修改。见[在游戏中修改这些设置](#change-them-during-a-game)。
@@ -82,6 +84,8 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 | **Story style** | **Standard**：失误和坏运气会带来切实的后果。**Gentle**：挑战仍然存在，但挫折不会升级为惩罚或创伤。 |
 | **Violence** | **Mild**、**Serious** 或 **Graphic**：决定如何呈现暴力。SFW 的初始值为 **Serious**，NSFW 为 **Graphic**，与这两种分级原本的含义一致。 |
 | **Content boundaries** | 绝不希望在故事中出现的主题，每行一项，例如 `harm to animals`。 |
+
+<a id="the-gentle-story-style"></a>
 
 #### 温和故事风格
 
@@ -102,6 +106,8 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 #### 编辑分级指南
 
 在分级按钮下方展开 **Edit rating guidelines**(编辑分级指南)，可以查看根据所选分级、暴力程度和故事风格发送给 GM 的文字。编辑它即可为这局游戏制定自己的内容规则，点击 **Reset to default**(重置为默认值) 则恢复内置文字。只要没有改动，它就会跟随所选的分级、暴力程度和风格变化。
+
+<a id="change-them-during-a-game"></a>
 
 #### 在游戏中修改这些设置
 
@@ -230,6 +236,8 @@ Claude 和 Grok 订阅账号不支持原生工具调用。相关控件会说明�
 ### 明明选了黑暗基调，GM 却讲得很欢快
 
 检查游戏的 **Story style** 是否设为 **Standard**：**Gentle** 会刻意减轻挫折的冲击（见[温和故事风格](#the-gentle-story-style)）。有些模型总是保持乐观。在向导的偏好栏里写一条明确的指令，比如“叙述保持阴郁，失败不要美化”。或者换一个默认口吻贴合这个基调的模型。
+
+<a id="the-model-declines-a-turn"></a>
 
 ### 模型拒绝生成回合
 

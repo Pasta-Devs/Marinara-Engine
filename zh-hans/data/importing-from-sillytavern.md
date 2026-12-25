@@ -16,7 +16,7 @@
 
 ## 单文件快速导入
 
-1. 打开 **Settings → Imports**(设置 → 导入)。
+1. 打开 **Settings → Data**(设置 → 数据)。
 2. 在 **SillyTavern Import**(SillyTavern 导入) 中，点击与你的文件类型对应的按钮。
 3. 选择文件。**Import Character**(导入角色)、**Import Preset**(导入预设) 和 **Import Lorebook**(导入世界书) 会打开与各自面板里的 **Import**(导入) 按钮相同的窗口，提供相同的选项，也会同样报告哪些内容已导入、哪些没有导入。
 
@@ -41,7 +41,7 @@
 
 **开始之前：** 向导会读取服务器电脑上的文件。如果 SillyTavern 装在另一台电脑上，请先把它的文件夹（也就是 SillyTavern 的安装文件夹）复制到运行 Marinara 的电脑上。在运行 Marinara 的电脑上，向导可以直接使用。从其他设备使用时，请先设置管理员密钥，然后把它填入 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)。参见[备份与恢复 Marinara](backup-and-restore.md)，以及[服务器配置参考](../CONFIGURATION.md)中的“授权 API(ADMIN_SECRET)”一节。
 
-1. 打开 **Settings → Imports → SillyTavern Import**。
+1. 打开 **Settings → Data → SillyTavern Import**。
 2. 点击 **Import from SillyTavern Folder**(从 SillyTavern 文件夹导入)。
 3. 选择你的 SillyTavern 文件夹。选主文件夹，通常是包含 `data/` 或 `public/` 文件夹的那一个。可以用以下任一方式：
    - 点击 **Browse**(浏览)，然后选择该文件夹。

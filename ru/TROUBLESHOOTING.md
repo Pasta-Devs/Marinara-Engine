@@ -154,7 +154,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Termux: ошибка CANNOT LINK EXECUTABLE "node"
 
-Termux выводит `CANNOT LINK EXECUTABLE "node"` вместе с `cannot locate symbol` или `library ... not found`. Node.js обновился отдельно от остальных пакетов Termux. Тогда приложение для Android может остановиться с сообщением **Could not verify that this Marinara Android build can safely read your stored data**. Причина не в ваших данных, и повторная установка APK этого не исправит.
+Termux выводит `CANNOT LINK EXECUTABLE "node"` вместе с `cannot locate symbol` или `library ... not found`. Node.js обновился отдельно от остальных пакетов Termux. Тогда APK для Termux, `marinara-engine-android.apk`, может остановиться с сообщением **Could not verify that this Marinara Android build can safely read your stored data**. Причина не в ваших данных, и повторная установка APK этого не исправит.
 
 1. В Termux выполните:
 
@@ -162,9 +162,9 @@ Termux выводит `CANNOT LINK EXECUTABLE "node"` вместе с `cannot lo
    pkg upgrade -y
    ```
 
-2. Нажмите **Install / Start Marinara** в приложении для Android. При ручной установке выполните `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
+2. Нажмите **Install / Start Marinara** в APK для Termux. При ручной установке выполните `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
 
-Если при обновлении появится вопрос, сохранить ли файл конфигурации, нажмите Enter, чтобы оставить текущий. Актуальные скрипты запуска и приложения для Android выполняют это обновление сами.
+Если при обновлении появится вопрос, сохранить ли файл конфигурации, нажмите Enter, чтобы оставить текущий. Актуальные скрипты запуска и APK для Termux выполняют это обновление сами.
 
 ### Termux: ошибка JavaScript heap out of memory при сборке клиента
 
@@ -321,7 +321,7 @@ pnpm backgroundremover:install
 - Roleplay: добавьте в чат агента **Storyboard**. Выберите **Still images** или **Animations**, задайте **Messages per episode** и выберите аккаунт для изображений. Вариант **Manual only** запускается кнопкой **Create storyboard** в разделе **Gallery** внутри **Chat Settings**.
 - Если ваш промпт работает лучше, когда все персонажи объединены, выключите **Use NovelAI Character Prompts**.
 - У медленных сервисов может истечь тайм-аут. Увеличьте `IMAGE_GEN_TIMEOUT_MS` или `VIDEO_GEN_TIMEOUT_MS` в `.env`, затем перезапустите Marinara.
-- `Outbound response exceeded 31457280 bytes`: по умолчанию ответ с изображением больше 30 MiB завершается ошибкой. Такого размера могут достигать файлы ComfyUI, в которые встроены рабочий процесс и референсные изображения. Увеличьте `IMAGE_GEN_MAX_RESPONSE_BYTES` в `.env` и перезапустите Marinara или отключите метаданные в ComfyUI.
+- Если вы видите `Outbound response exceeded 31457280 bytes`, ответ сервиса изображений превысил лимит по умолчанию – 30 MiB для ответов, которые Marinara читает в память. ComfyUI может достичь этого лимита, когда встраивает в файл рабочий процесс или референсные изображения. Отключите метаданные в ComfyUI или увеличьте `IMAGE_GEN_MAX_RESPONSE_BYTES` в `.env` и перезапустите Marinara. Об отдельных лимитах для изображений 4K, которые поступают потоком из нативного API Gemini, см. [Тайм-ауты и лимиты ответов с изображениями](CONFIGURATION.md#timeouts).
 
 ### Генерация мира в Game Mode выдает ошибку JSON
 
@@ -440,7 +440,9 @@ Marinara читает карточки `.charx`, пакеты `.marinara`, па�
 
 Этот раздел относится к Marinara в Termux, с APK для Termux, `marinara-engine-android.apk`, или без него. "Приложение" здесь означает APK для Termux. О приложении для Android, которому не нужен Termux, читайте в разделе [Проблемы с приложением для Android](#android-app-problems).
 
-### Приложение Android застряло на Connecting или Waiting for Server
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a><a id="приложение-android-застряло-на-connecting-или-waiting-for-server"></a>
+
+### APK для Termux застрял на Connecting или Waiting for Server
 
 APK для Termux – это небольшая оболочка вокруг Termux, приложения с терминалом Linux для Android, в котором работает настоящий сервер Marinara.
 

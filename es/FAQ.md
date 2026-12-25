@@ -115,7 +115,7 @@ Los modelos solo leen cierta cantidad de texto a la vez, así que los mensajes a
 
 ## ¿Cómo hago una copia de seguridad de mis datos?
 
-Abre **Settings → Advanced → Backup & Export** (Configuración → Avanzado → Copia de seguridad y exportación) y haz clic en **Download Backup** (Descargar copia de seguridad). Esto guarda un `.zip` con tus datos y tus archivos subidos. Para restaurarlo, usa **Import Profile (JSON/ZIP)** en **Settings → Imports** (Configuración → Importaciones). La misma sección puede hacer una copia de seguridad diaria, semanal o mensual. Consulta [Copia de seguridad y restauración](data/backup-and-restore.md).
+Abre **Settings → Data → Backup & Restore** (Configuración → Datos → Copia de seguridad y restauración) y haz clic en **Download Backup** (Descargar copia de seguridad). Esto guarda un `.zip` con tus datos y tus archivos subidos. Para restaurarlo, haz clic en **Import Profile (JSON/ZIP)** en la misma sección. Esa sección también puede hacer una copia de seguridad diaria, semanal o mensual. Consulta [Copia de seguridad y restauración](data/backup-and-restore.md).
 
 ## ¿Cómo funcionan las extensiones, y puedo importar código de terceros?
 
