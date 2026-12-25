@@ -54,7 +54,7 @@ Para mover una instalación entera de SillyTavern, usa el importador masivo de *
 
 ## Actualizar un personaje que ya tienes
 
-Cuando quien creó una tarjeta publica una versión más reciente, puedes actualizar tu copia en lugar de agregar una segunda. El personaje conserva sus chats, memorias, galería, sprites, carpeta, estrella de favorito, colores y tus propias etiquetas. Primero se guarda su tarjeta actual en **Historial de versiones**, incluso con el control de versiones automático desactivado, para que puedas volver atrás.
+Cuando quien creó una tarjeta publica una versión más reciente, puedes actualizar tu copia en lugar de agregar una segunda. El personaje conserva su **Title / comment** (Título / comentario), sus chats, memorias, galería, sprites, carpeta, estrella de favorito, colores y tus propias etiquetas. Primero se guarda su tarjeta actual en **Historial de versiones**, incluso con el control de versiones automático desactivado, para que puedas volver atrás.
 
 ### Desde la ventana de importación
 
@@ -106,6 +106,8 @@ Abre el personaje, busca **Historial de versiones** en la pestaña **Metadatos**
 | **Compatible PNG Card** | Una imagen de tarjeta con los datos dentro de la imagen. Incluye tus sprites, pero no las imágenes de la galería. | Apps y sitios que esperan una tarjeta PNG, como SillyTavern, Chub y Risu. |
 
 Los dos formatos **Compatible** añaden los campos **Backstory** (Trasfondo) y **Appearance** (Apariencia) que no estén vacíos a la **Description** estándar, para que otras apps conserven esa información. Tu tarjeta guardada no cambia.
+
+Los tres formatos conservan el **Title / comment** del personaje, la nota breve bajo su nombre. Cuando tú o alguien con quien compartas la tarjeta importa el archivo en Marinara como personaje nuevo, ese personaje tiene la misma nota. Las demás apps la ignoran.
 
 El [Player Setup](interactive-onboarding.md) de una tarjeta se conserva con **Marinara Native** y **Compatible PNG Card**, así que la tarjeta sigue haciendo sus preguntas cuando alguien la importa en Marinara. **Compatible JSON** lo omite.
 

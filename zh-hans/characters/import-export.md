@@ -56,7 +56,7 @@ Marinara 导出文件保留的细节最多。其他几种格式来自 SillyTaver
 
 ## 更新已有角色
 
-角色卡作者发布新版后，可以就地更新现有角色，不必再添加一个。角色会保留聊天、记忆、图库、立绘、文件夹、收藏星标、颜色和你自己的标签。当前角色卡会先保存到 **Version history**(版本历史)（即使自动版本管理已关闭），方便恢复。
+角色卡作者发布新版后，可以就地更新现有角色，不必再添加一个。角色会保留 **Title / comment**(标题/备注)、聊天、记忆、图库、立绘、文件夹、收藏星标、颜色和你自己的标签。当前角色卡会先保存到 **Version history**(版本历史)（即使自动版本管理已关闭），方便恢复。
 
 ### 从导入窗口更新
 
@@ -108,6 +108,8 @@ Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有
 | **Compatible PNG Card** | 角色卡数据嵌在图片里的角色卡图像。它带有你的立绘，但不带图库图片。 | 需要 PNG 角色卡的应用和网站，比如 SillyTavern、Chub、Risu。 |
 
 两种 **Compatible** 格式都会把非空的 **Backstory**(背景故事) 和 **Appearance**(外观) 字段附加到标准的 **Description** 里，让其他应用也能保留这些信息。你保存的角色卡不会改变。
+
+三种格式都会保留角色的 **Title / comment**，也就是角色名称下方的简短备注。你或收到这张卡的人把文件作为新角色导入 Marinara 后，新角色会带有同样的备注。其他应用会忽略它。
 
 角色卡的 [Player Setup](interactive-onboarding.md) 会由 **Marinara Native** 和 **Compatible PNG Card** 保留，所以别人把这张卡导入 Marinara 后，它仍会提出这些问题。**Compatible JSON** 则不会保留。
 
