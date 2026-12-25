@@ -13,8 +13,8 @@
 // - at Home with nothing happening: memory, then the processor time of a minute and what used it;
 // - the same Home still, then with something turning on it: how long a request to the core takes;
 // - in the client: a chat whose reply streams in from the provider, a picture that goes up and comes back, a backup
-//   (the link that works once) and a profile saved to Downloads, the system bars' colours, the microphone, a link to
-//   another site, Back;
+//   (the link that works once) and a profile, as a ZIP and as JSON, saved to Downloads, the system bars' colours, the
+//   microphone, a link to another site, Back;
 // - a reply's pieces as they reach the page; a reply with the app behind Home, and what the page's scripts hear of the
 //   leaving and the return; two replies at once with other requests between; 20 MiB up and down;
 // - the guards: no secret, a wrong Host and their like get an empty 403; the server listens on 127.0.0.1 alone; a
@@ -30,7 +30,7 @@
 // It prints a line per check and writes interface.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { connect } from "node:net";
 import { join } from "node:path";
@@ -271,6 +271,45 @@ async function savedFile(name) {
   adb("shell", `rm -f '/sdcard/Download/${file}'`);
   return { file, bytes, writtenAt };
 }
+
+/**
+ * What a profile holds: each table's rows, and each file's bytes in base64 by its path. A ZIP has a list of both, and
+ * each is there as it says.
+ * @param {Buffer} bytes @returns {{ tables: Record<string, any[]>, files: Record<string, string> }}
+ */
+function profileIn(bytes) {
+  const folder = join(out, "profile");
+  const zipped = bytes[0] === 0x50;
+  if (zipped) {
+    writeFileSync(`${folder}.zip`, bytes);
+    execFileSync("unzip", ["-qq", `${folder}.zip`, "-d", folder]);
+  }
+  try {
+    const profile = JSON.parse((zipped ? readFileSync(join(folder, "marinara-profile.json")) : bytes).toString("utf8"));
+    assert.equal(profile.type, "marinara_profile");
+    const held = profile.data.fileStorage;
+    /** @type {Record<string, any[]>} */
+    const tables = {};
+    for (const [name, table] of Object.entries(held.tables)) {
+      const lines = zipped ? readFileSync(join(folder, table.path), "utf8").split("\n").filter(Boolean) : [];
+      tables[name] = zipped ? lines.map((line) => JSON.parse(line)) : table;
+      if (zipped) assert.equal(lines.length, table.count, name);
+    }
+    /** @type {Record<string, string>} */
+    const files = {};
+    for (const { path, size, data } of held.files) {
+      files[path] = zipped ? readFileSync(join(folder, path)).toString("base64") : data;
+      assert.equal(Buffer.byteLength(files[path] ?? "", "base64"), size, path);
+    }
+    return { tables, files };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+    rmSync(`${folder}.zip`, { force: true });
+  }
+}
+
+/** The names whose values differ, or that only one of the two has. @param {Record<string, unknown>} one @param {Record<string, unknown>} other */
+const unlike = (one, other) => Object.keys({ ...one, ...other }).filter((name) => js(one[name]) !== js(other[name]));
 
 /** Bytes written by hand to the interface's server; answers everything it sent until it closed or went quiet. @param {string} text */
 const raw = (text, quietMs = 5_000) =>
@@ -617,7 +656,7 @@ await part("avatar", "in the client: a picture goes up as Ada's avatar, and come
 
 await part(
   "saves",
-  "in the client: a backup through its link that works once, and a profile, saved to Downloads",
+  "in the client: a backup through its link that works once, and a profile as a ZIP and as JSON, saved to Downloads",
   async () => {
     const place = await page.run("location.href");
     // Without the sockets every file the core reads or writes passes through the app's UI thread. CI's emulator draws a
@@ -644,9 +683,32 @@ await part(
     const listed = execFileSync("unzip", ["-Z1", path], { maxBuffer: 64e6 }).toString().split("\n").length;
     rmBackup(path);
     assert.equal(await page.run("location.href"), place, "the interface stays where it was");
+    // With the game assets the Engine ships, a profile is above the size for JSON (APP_SETTINGS in core/core-page.mjs), so
+    // the client offers a ZIP. Without them it leaves as JSON, and the ZIP held all of that. The core lists its files as
+    // it starts, and copies the assets there only once.
+    await clickThrough(page, "Export Profile", "Marinara Native", "Export ZIP");
+    const zip = await savedFile(/^marinara-profile.*\.zip$/);
+    const find = `run-as ${PACKAGE} find files/engine/data/game-assets -type f`;
+    const gameAssets = adb("shell", find).split(/\r?\n/);
+    const before = (await state()).startedAt;
+    adb("shell", `${find} ! -name '.*' -delete`);
+    startApp("--es", "core", "restart");
+    await ready(before + 1);
     await clickThrough(page, "Export Profile", "Marinara Native");
-    const profile = await savedFile(/^marinara-profile.*\.json$/);
-    assert.ok(JSON.parse(profile.bytes.toString("utf8")), "the profile is JSON");
+    const json = await savedFile(/^marinara-profile.*\.json$/);
+    const [large, small] = [profileIn(zip.bytes), profileIn(json.bytes)];
+    assert.ok(js(small.tables.characters).includes("Ada"), "the profile has Ada");
+    assert.ok(/p19@\d+;/.test(js(small.tables.messages)), "and her chat");
+    assert.deepEqual(unlike(large.tables, small.tables), [], "tables that differ between the ZIP and the JSON");
+    const isGameAsset = (/** @type {string} */ path) => path.startsWith("game-assets/");
+    const others = unlike(large.files, small.files).filter((path) => !isGameAsset(path));
+    assert.deepEqual(others, [], "other files that differ between the ZIP and the JSON");
+    const zipped = Object.keys(large.files).filter(isGameAsset);
+    assert.deepEqual(
+      zipped.map((path) => `files/engine/data/${path}`).sort(),
+      gameAssets.sort(),
+      "the ZIP's game assets",
+    );
     if (SOCKETS) await turn(page, false);
     else await page.run(`document.getElementById("qc-still").remove(), true`);
     report.saves = {
@@ -658,7 +720,10 @@ await part(
         frameMs,
         savedAfterMs,
       },
-      profile: { name: profile.file, bytes: profile.bytes.length },
+      profile: {
+        zip: { name: zip.file, bytes: zip.bytes.length, gameAssets: zipped.length },
+        json: { name: json.file, bytes: json.bytes.length, files: Object.keys(small.files).length },
+      },
     };
     note(JSON.stringify(report.saves));
   },

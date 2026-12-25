@@ -62,7 +62,11 @@ public final class WorkService extends Service {
         } catch (RuntimeException e) {
             if (wantedBy != null) wantedBy.refused(e);
         }
-        if (wantedBy == null) stopSelf();
+        if (wantedBy == null) {
+            // The person may come back and leave again before onDestroy(), which must not end the next service's work.
+            running = null;
+            stopSelf();
+        }
         // An app that Android ended does not come back by itself: the reply went with it.
         return START_NOT_STICKY;
     }
