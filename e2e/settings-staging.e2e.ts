@@ -140,6 +140,7 @@ test("Appearance controls keep their explanations behind help", async ({ page, i
 test("Escape closes a pinned help bubble before Settings when focus has moved off it", async ({ page }) => {
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.waitFor();
+  await waitForSidebar(page);
   // A topic takes focus two animation frames after it opens. Hold the app's frames, so that, as on a slow phone, the
   // focus moves after the help bubble has opened.
   await page.clock.install();

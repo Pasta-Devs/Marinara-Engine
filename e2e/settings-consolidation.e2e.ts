@@ -438,6 +438,7 @@ test("A phone's own Engine says where third-party extensions work, at their swit
     route.fulfill({ json: { externalExtensionsEnabled: false, externalExtensionsEnvEnabled: false } }),
   );
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.locator("#settings-topic-personal-extensions").click();
   await expect(pane.getByText(extensionAdvice, { exact: true })).toBeVisible();
