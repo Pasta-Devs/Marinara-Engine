@@ -1,6 +1,6 @@
 # Troubleshooting Marinara Engine
 
-Find your symptom, then follow the fix. Most problems clear after you restart Marinara. In the desktop app, choose **Quit Marinara Engine** in the menu of the tray icon, then start the app again. For other installs, use the launcher (`start.bat`, `start.sh` or `start-termux.sh`).
+Find your symptom, then follow the fix. Most problems clear after you restart Marinara. In the desktop app, choose **Quit Marinara Engine** in the menu of the tray icon, then start the app again. On a Linux desktop without tray icons, press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in the window. In the Android app, swipe it away from the list of recent apps, then open it again. For other installs, use the launcher (`start.bat`, `start.sh` or `start-termux.sh`).
 
 ## First things to try
 

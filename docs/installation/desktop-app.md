@@ -134,7 +134,7 @@ The `.deb` install cannot replace itself, and neither can an AppImage in a folde
 
 Your characters, chats and files are in one folder, the data folder.
 
-| System  | Data folder                                          |
+| System  | Data folder, unless you moved it                     |
 | ------- | ---------------------------------------------------- |
 | Windows | `%APPDATA%\Marinara Engine\data`                     |
 | macOS   | `~/Library/Application Support/Marinara Engine/data` |
@@ -144,6 +144,8 @@ Two more things are in it:
 
 - `.env`, the text file with the server settings. See the [Server Configuration Reference](../CONFIGURATION.md).
 - `logs/server.log`, the log that error messages point to.
+
+If you moved the folder and forgot where, open `desktop-settings.json` in the `Marinara Engine` folder of the table above. The `dataDir` line names the place.
 
 For what the other folders hold, see [Where Marinara Stores Your Data](../data/where-data-is-stored.md).
 
@@ -160,14 +162,16 @@ You can move your data, for example to a second drive.
 
 If the move fails or you cancel it, the app keeps using the old folder.
 
+If `FILE_STORAGE_DIR` in your `.env` keeps chats, characters and settings in a folder outside the data folder, that folder stays where it is. The app says so before the move.
+
 On Windows, a new folder on a second drive takes the permissions of the place it is in. Other accounts on the computer may be able to read it.
 
 ## Let other devices connect
 
-The desktop app answers only its own computer at first. The launchers of earlier installs open Marinara to your network, so you need this step too if your phone could connect before.
+The desktop app answers only its own computer, unless the `HOST` line in its `.env` file says otherwise. The launchers of earlier installs open Marinara to your network without that line. So you may need these steps even if your phone could connect before. If you brought your data and its `.env` had a `HOST` line, the app uses it.
 
 1. Open the `.env` file in the data folder with a text editor.
-2. Add this line and save the file.
+2. Add this line, or change the `HOST` line that is there. Then save the file.
 
    ```env
    HOST=0.0.0.0

@@ -107,12 +107,12 @@ Your data in Termux comes into the app as a backup file. Both apps can be on the
 
 Before you start, [install the app](#install-the-app). Free some space: the import needs about twice the size of the backup file, besides the file itself.
 
-1. Start Marinara in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone.
+1. Start Marinara in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone. If you set another `PORT`, use that number in place of `7860`.
    If you use the Termux APK, tap **Open in browser** on its launcher, then **Retry connection**. Do not use the APK's own window, because it cannot save the backup.
 2. Wait until Marinara has finished its replies and pictures. Then open **Settings → Data → Backup & Restore** and tap **Download Backup**. Chrome saves a file named `marinara-backup-` and the date in Downloads.
 3. Open the Android app and tap **Start Marinara Engine**. Go to **Settings → Data → Backup & Restore**, tap **Import Profile (JSON/ZIP)** and choose the file. The app lists what it found. Tap **Import** and wait for **Profile import complete with warnings**. The warnings name what came over switched off.
 4. Enter your API keys again, switch on what you want to use and install your agents again.
-5. Look at your chats and pictures before you remove Termux, because its data goes with it. Then delete the backup file from Downloads or move it somewhere safe. It holds every chat and your saved API keys.
+5. Before you remove Termux, check that everything came over, because its data goes with it. Look at your chats and pictures. Then open the backup file in a files app and read `RESTORE.txt` in it. If Marinara could not read a file or a folder, the note ends with a warning that names it, and that part did not come over. When nothing is missing, delete the backup file from Downloads or move it somewhere safe. It holds every chat and your saved API keys.
 
 If it did not work:
 
@@ -126,7 +126,7 @@ If it did not work:
 - Every chat with its messages, swipes and branches, and its summaries and memories.
 - Lorebooks, presets, settings profiles, regex scripts, agents and games.
 - Galleries, backgrounds, sprites, avatars, fonts, emojis, stickers, sounds and knowledge sources.
-- Your settings.
+- Your settings, apart from the few that belong to one install, such as push notifications and the address of your speech server. See [the list](../data/backup-and-restore.md#enter-your-keys-again).
 
 ### What comes over switched off
 

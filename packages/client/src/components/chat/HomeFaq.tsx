@@ -171,7 +171,7 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
     id: "android-apk-termux",
     category: "Setup",
     question: "Is the Android APK standalone?",
-    answer: "Check the file name: the Android app is, the Termux APK is not.",
+    answer: "The Android app runs by itself, and the Termux APK needs Termux.",
     bullets: [
       "marinara-engine-android-app.apk is the Android app. It runs Marinara Engine on the phone by itself and needs no Termux.",
       "marinara-engine-android.apk is the Termux APK. It opens the Marinara Engine that runs in Termux on the same phone, so it cannot work if Termux is closed.",
@@ -519,8 +519,11 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
     id: "mobile-app",
     category: "Misc",
     question: "Is there a mobile app?",
-    answer:
-      "Not as a standalone app yet. You can install Marinara as a PWA from the browser on phones and tablets while the server runs on your computer, Docker host, or Termux device.",
+    answer: "Yes, for Android. The Android app runs Marinara Engine on the phone by itself.",
+    bullets: [
+      "Download marinara-engine-android-app.apk from the release page. The Android App Installation Guide in Documentation has the steps.",
+      "On iPhone and iPad, and on any other phone or tablet, you can install Marinara as a PWA from the browser while the server runs on another device.",
+    ],
   },
   {
     id: "tts-support",

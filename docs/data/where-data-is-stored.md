@@ -10,7 +10,7 @@ Everything you create lives in one folder on the computer that runs the server. 
 
 - In the desktop app it is `%APPDATA%\Marinara Engine\data` on Windows, `~/Library/Application Support/Marinara Engine/data` on macOS and `~/.config/Marinara Engine/data` on Linux, unless you moved it.
 - In the Android app it is in the app's private storage, which you cannot open. See [Copy your data from Android](#copy-your-data-from-android).
-- In other installs it is a folder named `data` next to the server files.
+- In other installs it is by default a folder named `data` next to the server files. With `DATA_DIR` set, it is the folder that `DATA_DIR` names.
 - In the official Docker container it is `/app/data`.
 - To see the exact path, look at the window where you started Marinara (the terminal or console). When it starts, it prints a line that begins with `[storage] DATA_DIR=` followed by the path. If you cannot find that window, look for a folder named `data` inside the Marinara folder.
 
