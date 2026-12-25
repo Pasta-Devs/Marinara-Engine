@@ -13,6 +13,7 @@ import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createThemesStorage } from "../storage/themes.storage.js";
 import {
+  isJsonRecord,
   parseLorebookDecisionActivation,
   restoreBakedGreetingImages,
   type ExportEnvelope,
@@ -138,11 +139,12 @@ export async function buildCompatibleProfileZip(db: DB) {
     );
     // Compatible cards carry no gallery, so baked greeting images go back to their web links (#7221).
     const charData = embedded ? restoreBakedGreetingImages(embedded) : embedded;
-    if (charData) {
-      // A card restored from an old profile may have no extensions.
-      charData.extensions = { ...parseJsonRecord(charData.extensions) };
-      delete charData.extensions.bakedGreetingImages;
-      putCompatibleCardComment(charData.extensions, character.comment);
+    // A profile import writes rows as they are, so a card may have no extensions, or not be a card at all.
+    if (isJsonRecord(charData)) {
+      const extensions = { ...parseJsonRecord(charData.extensions) };
+      delete extensions.bakedGreetingImages;
+      putCompatibleCardComment(extensions, character.comment);
+      charData.extensions = extensions;
     }
     zip.addFile(
       uniqueExportName(

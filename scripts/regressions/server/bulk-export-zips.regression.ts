@@ -142,15 +142,21 @@ try {
   for (const description of ["Alice one", "Alice two"]) {
     await characters.create(characterDataSchema.parse({ name: "Alice", description }), undefined, null, description);
   }
-  // A profile import writes its rows as they are, so a stored card may have no extensions.
+  // A profile import writes its rows as they are: a card may have no extensions, or be no card and still not stop the
+  // export.
   const writtenAt = new Date().toISOString();
-  await db.insert(characterRows).values({
-    id: "bare-card",
-    data: JSON.stringify({ name: "Bare" }),
-    comment: "Bare one",
-    createdAt: writtenAt,
-    updatedAt: writtenAt,
-  });
+  for (const [id, data] of [
+    ["bare-card", { name: "Bare" }],
+    ["not-a-card", "legacy"],
+  ] as const) {
+    await db.insert(characterRows).values({
+      id,
+      data: JSON.stringify(data),
+      comment: "Bare one",
+      createdAt: writtenAt,
+      updatedAt: writtenAt,
+    });
+  }
   const profileFiles = entriesOf(
     await app.inject({ method: "GET", url: "/api/backup/export-profile?format=compatible" }),
   );
