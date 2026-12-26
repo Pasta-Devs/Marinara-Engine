@@ -117,6 +117,10 @@ While the app runs, its icon is in the notification area of the Windows taskbar,
 | **Move data folder…**                              | Moves your data to another folder or drive.                                                               |
 | **Quit Marinara Engine**                           | Stops Marinara.                                                                                           |
 
+If you run a model on this computer, turn **Hardware acceleration** off to leave the graphics card's memory to it. Your processor then draws the window, so the app also turns on [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls). Other devices that open this Marinara share that setting.
+
+To keep the effects, turn **Reduce motion and effects** off in **Settings → Appearance → App Style**. The app turns it on again only when you next turn **Hardware acceleration** off. When you turn **Hardware acceleration** back on, the effects come back too, unless you changed the setting yourself.
+
 If your Linux desktop shows no icon, start the app again to bring the window back. To quit, press <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 
 The menu and the app's own messages use the language you choose in **Settings → General → App Behavior → Language**.

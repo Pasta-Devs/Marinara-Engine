@@ -12,7 +12,9 @@
 // chat and closes the window at once, while the store still holds the save in its debounce, starts the app again and
 // reads the chat back. The same holds when the app's main process is killed outright: its server stops by itself within
 // Quit's bound. Turning hardware acceleration off asks to restart, restarts through the same graceful stop, and
-// the next start runs without it (on Windows, a session that ends with the window closed keeps a save first). Last, a
+// the next start runs without it (on Windows, a session that ends with the window closed keeps a save first). There the
+// client has turned Reduce motion and effects on and says why; turned off by hand it stays off at the next start, and
+// turned on by hand it stays on when acceleration is back. Last, a
 // restart onto an unusable PORT must quit the app with its error. On Windows it then hangs the app and checks that the
 // way this test ends an app that does not quit leaves nothing running. Exits non-zero on any failure.
 //
@@ -337,6 +339,75 @@ async function catchNotices() {
   });
 }
 const shown = async () => /** @type {string[]} */ (await app?.evaluate(() => /** @type {any} */ (globalThis).shown));
+
+/** What the row of Reduce motion and effects says after the app turned the setting on. */
+const TURNED_ON_BY_APP = "Turned on because Hardware acceleration is off.";
+
+/**
+ * Reduce motion and effects as Settings shows it once the page has the server's settings: whether it is on and what its
+ * row says below its name. The page's calm look must agree with it, and it must be told whether the app runs with
+ * hardware acceleration by a value it cannot change. With press, the switch is pressed first and the server keeps the
+ * change.
+ * @param {import("playwright-core").Page} page
+ * @param {{ accelerated: boolean, press?: boolean }} options
+ */
+async function reducedEffects(page, { accelerated, press = false }) {
+  const row = await page.evaluate(async (pressIt) => {
+    /** @type {<T>(look: () => T, what: string, timeout?: number) => Promise<NonNullable<T>>} */
+    const until = async (look, what, timeout = 30_000) => {
+      for (const end = Date.now() + timeout; Date.now() < end;) {
+        const found = look();
+        if (found) return found;
+        await new Promise((done) => setTimeout(done, 50));
+      }
+      throw new Error(what);
+    };
+    // Settings keeps a tab it does not show in the page, hidden and out of date.
+    const visible = (/** @type {string} */ selector) => {
+      const found = /** @type {HTMLElement | null} */ (document.querySelector(selector));
+      return found?.checkVisibility() ? found : null;
+    };
+    const element = (/** @type {string} */ selector, timeout = 30_000) =>
+      until(() => visible(selector), `${selector} is not there`, timeout);
+    // The page asked for its settings as it rendered, before this request, and changes the setting once it has them.
+    await (await fetch("/api/app-settings/ui")).text();
+    await new Promise((done) => setTimeout(done, 1_000));
+    const selector = "#settings-control-reduce-ambient-effects";
+    if (!visible(selector)) {
+      // A page that opened with Settings open shows it a moment later.
+      const tab = await element("#settings-tab-appearance", 3_000).catch(async () => {
+        (await element('[data-tour="panel-settings"]')).click();
+        return element("#settings-tab-appearance");
+      });
+      tab.click();
+      (await element("#settings-topic-app-style")).click();
+    }
+    const [setting, control] = [await element(selector), await element(`${selector} [role="switch"]`)];
+    const isOn = () => control.getAttribute("aria-checked") === "true";
+    if (pressIt) {
+      const before = isOn();
+      control.click();
+      await until(() => isOn() !== before, "the switch did not change");
+    }
+    const system = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = () => document.documentElement.dataset.marinaraReducedEffects === "true";
+    await until(() => calm() === (isOn() || system), "the page's look does not follow the setting");
+    const { value, writable, configurable } =
+      Object.getOwnPropertyDescriptor(window, "marinaraHardwareAcceleration") ?? {};
+    const note = [...setting.querySelectorAll("label")].slice(1).map((label) => label.textContent);
+    return { told: { value, writable, configurable }, on: isOn(), note: note.join("\n") };
+  }, press);
+  assert.deepEqual(row.told, { value: accelerated, writable: false, configurable: false }, "what the page is told");
+  // The client saves a change after a second.
+  let saved;
+  for (let waited = 0; saved !== row.on && waited < 10_000; waited += 250) {
+    await sleep(250);
+    const { value } = await api("/app-settings/ui");
+    saved = value ? JSON.parse(value).reduceAmbientEffects : undefined;
+  }
+  assert.equal(saved, row.on, "the server keeps the setting as the page shows it");
+  return { on: row.on, note: row.note };
+}
 
 /** Closes the window the way a person does while Keep running is on, and waits until it is gone. */
 async function closeWindowToTray() {
@@ -1459,11 +1530,14 @@ try {
 
   // The app's main process killed outright: its server stops by itself and keeps a save made just before.
   const killedChat = await killApp("Desktop smoke killed app chat");
-  await launch();
+  const accelerated = await launch();
   await chatIsThere(killedChat, "Desktop smoke killed app chat");
   console.log(
     "[smoke] The app's main process was killed; its server stopped by itself and kept a save made just before.",
   );
+
+  const untouched = { on: false, note: "" };
+  assert.deepEqual(await reducedEffects(accelerated, { accelerated: true }), untouched, "the full look by default");
 
   // Hardware acceleration off: the switch is saved and asks to restart. Later keeps the app running; turned back on
   // to what this run started with, there is nothing to ask; Restart now goes through Quit's graceful stop and asks
@@ -1513,7 +1587,7 @@ try {
 
   const sessionChat = process.platform === "win32" ? await endSessionWithWindowClosed() : null;
 
-  const reopened = await launch();
+  let reopened = await launch();
   await chatIsThere(restartChat, "Desktop smoke restart chat");
   if (sessionChat) await chatIsThere(sessionChat, "Desktop smoke session chat");
   assert.equal(await trayItem("hardware-acceleration", { click: false }), false);
@@ -1526,6 +1600,36 @@ try {
   console.log(
     `[smoke] With hardware acceleration off the client rendered and Chromium reports gpu_compositing ${gpu?.compositing}` +
       (acceleratedByDefault ? "." : " (this machine draws in software either way)."),
+  );
+
+  // Without it the client has turned Reduce motion and effects on, and its row says why. From then on the setting is the
+  // person's: off by hand, it is off at the next start too, and on by hand, it is on after acceleration came back.
+  assert.deepEqual(
+    await reducedEffects(reopened, { accelerated: false }),
+    { on: true, note: TURNED_ON_BY_APP },
+    "without hardware acceleration the app turned Reduce motion and effects on",
+  );
+  assert.deepEqual(await reducedEffects(reopened, { accelerated: false, press: true }), { on: false, note: "" });
+  await closeWindow();
+  reopened = await launch();
+  assert.deepEqual(
+    await reducedEffects(reopened, { accelerated: false }),
+    { on: false, note: "" },
+    "turned off by hand, it stays off at the next start",
+  );
+  assert.deepEqual(await reducedEffects(reopened, { accelerated: false, press: true }), { on: true, note: "" });
+  await catchNotices();
+  assert.equal(await trayItem("hardware-acceleration"), true);
+  await closeWindow();
+  reopened = await launch();
+  assert.deepEqual(
+    await reducedEffects(reopened, { accelerated: true }),
+    { on: true, note: "" },
+    "with acceleration on, a person's own choice stays",
+  );
+  console.log(
+    "[smoke] Without hardware acceleration the app turned Reduce motion and effects on and said why; off by hand it " +
+      "stayed off after a new start, and on by hand it stayed on with acceleration back on.",
   );
 
   if (packaged) await useTlsFromRelativePaths(reopened);

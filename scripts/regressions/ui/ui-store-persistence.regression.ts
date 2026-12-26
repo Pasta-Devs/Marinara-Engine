@@ -4,6 +4,8 @@
 // bubble and message box widths are clamped wherever they are saved or loaded. Last, the helpers the client's other
 // browser-only settings use: blocked storage reads as nothing saved, and a refused write is dropped; and the one-off
 // media query read, which answers no match where there is no window or no matchMedia.
+// Reduce motion and effects follows the desktop app's Hardware acceleration (#11698) without overriding the person's own
+// choice, at each start and through a synced copy.
 import assert from "node:assert/strict";
 import type { ChatMode } from "../../../packages/shared/src/types/chat.js";
 
@@ -125,6 +127,43 @@ function pick(
     conversationMessageBoxWidthPercent: settings.conversationMessageBoxWidthPercent,
   };
 }
+// #11698: the desktop app's Hardware acceleration and Reduce motion and effects. A start takes the settings as they were
+// saved on the server, then follows whether the app runs with acceleration.
+const { followHardwareAcceleration } = await import("../../../packages/client/src/lib/hardware-acceleration.js");
+const start = (accelerated: boolean | undefined) => {
+  const saved = JSON.parse(JSON.stringify(pickSyncedSettings(useUIStore.getState())));
+  useUIStore.setState({ reduceAmbientEffects: false, reduceAmbientEffectsSetBy: null, ...saved });
+  useUIStore.setState(followHardwareAcceleration(useUIStore.getState(), accelerated));
+  const { reduceAmbientEffects: on, reduceAmbientEffectsSetBy: setBy } = useUIStore.getState();
+  return { on, setBy };
+};
+const byHand = (on: boolean) => useUIStore.getState().setReduceAmbientEffects(on);
+assert.deepEqual(start(undefined), { on: false, setBy: null }, "a browser or a phone follows nothing");
+assert.deepEqual(start(true), { on: false, setBy: null }, "with acceleration on, nothing changes");
+assert.deepEqual(start(false), { on: true, setBy: "app" }, "acceleration off, also before this version: turned on");
+assert.deepEqual(start(false), { on: true, setBy: "app" }, "and known as the app's at the next start");
+assert.deepEqual(start(undefined), { on: true, setBy: "app" }, "a browser on the same server leaves it");
+assert.deepEqual(start(true), { on: false, setBy: null }, "acceleration back on: what the app turned on goes off");
+start(false);
+byHand(false);
+assert.deepEqual(start(false), { on: false, setBy: "person" }, "turned off by hand, it stays off at the next start");
+assert.deepEqual(start(true), { on: false, setBy: null });
+assert.deepEqual(start(false), { on: true, setBy: "app" }, "the next change to off turns it on again");
+byHand(false);
+byHand(true);
+assert.deepEqual(
+  start(true),
+  { on: true, setBy: null },
+  "touched by hand since, it stays on with acceleration back on",
+);
+assert.deepEqual(start(true), { on: true, setBy: null }, "a person's own choice stays on with acceleration on");
+assert.deepEqual(start(false), { on: true, setBy: "person" }, "already on: it stays the person's");
+assert.deepEqual(start(true), { on: true, setBy: null }, "and is not turned off with acceleration back on");
+byHand(false);
+start(false);
+useUIStore.getState().resetAppearanceSettings();
+assert.deepEqual(start(false), { on: false, setBy: "person" }, "Reset appearance is a change by hand");
+start(true);
 const migrateUiSettings = useUIStore.persist.getOptions().migrate;
 assert.ok(migrateUiSettings, "The UI store must retain its persisted-state migration");
 const representativeTrackerSettings = {
