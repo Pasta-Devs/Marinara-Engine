@@ -1,6 +1,6 @@
 # 发送消息与流式输出
 
-输入一条消息，发出去，然后看着回复出现。本指南介绍发送消息、附件、流式输出、中断回复、重试，以及怎么读懂错误提示。
+输入一条消息，发出去，然后看着回复出现。可以附加文件、中断回复、重试，或在出错时查看错误提示。
 
 ## 发送消息
 
@@ -49,7 +49,7 @@ Marinara 接受图片、PDF 文件和纯文本文件（`.txt`、`.md`、`.markdo
 2. 可选：在 **Who's in it**(画面人物) 下勾选画面中的角色。想画自己的用户角色就勾选 **Me**(我)。这些人的外观会加入描述。
 3. 可选：开启 **Write the prompt for me**(帮我写提示词)。聊天的 Prompt Model 会根据描述和选中人物的外观编写图像提示词，不再原样发送你写的文字。它只读取描述和外观，不读取聊天。该开关的状态会在所有聊天中保留。如果聊天没有 Prompt Model 或模型失败，表单会说明原因，并且不会生成图片。
 4. 选择 **Shape**(形状)：**Square**(方形)、**Wide**(横向) 或 **Tall**(竖向)。各形状分别使用 **Settings → Images & Video → Canvases**(设置 → 图像与视频 → 画布) 里的 **Portraits**、**Backgrounds** 和 **Illustrations** 尺寸，并维持选定的形状。
-5. 选择 **Generate**(生成)。生成可能要花一分钟。在设置里开启 **Expose media prompts before sending**(发送前显示媒体提示词) 后，会先显示提示词，供你查看和编辑。
+5. 选择 **Generate**(生成)。生成可能要花一分钟。在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 通用生成设置) 里开启 **Review image and video prompts**(发送前显示媒体提示词) 后，会先显示提示词，供你查看和编辑。
 6. 在 **How it's sent**(发送方式) 中选择模型会如何看待这张图。选择 **Sent in the chat**(在聊天中发送)，模型会知道你在聊天中发了这张图。选择 **Reference for the narrator**(给叙述者的参考图)，模型会把它当作你提供的参考图，不会视为故事的一部分。每次打开表单，Conversation 都默认选择 **Sent in the chat**，Roleplay 则默认选择 **Reference for the narrator**。模型通过你填写的描述了解这张图。
 7. 选择 **Attach**。图片会像文件附件一样以小标签显示在输入框上方，并随下一条消息发出。
 
@@ -183,3 +183,10 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 ## 网络慢和手机上的选项卡
 
 长回复可能要花一些时间，你随时都可以中断它。在手机上，切到别处后浏览器可能会暂停聊天选项卡。如果当时回复正在流式输出，Marinara 会显示 **Finishing in background...**(正在后台完成)，然后检查服务器上的回复是否已经写完。如果回复还没出现，稍等片刻再刷新聊天。
+
+## 相关指南
+
+- [消息操作：编辑、删除、备选回复、重新生成](messages.md)：消息发出后可以做的操作。
+- [斜杠命令参考](slash-commands.md)：加号菜单运行的所有命令，以及更多命令。
+- [角色与用户角色图库](../characters/galleries.md)：可以在消息里展示的图片。
+- [Marinara Engine 故障排查](../TROUBLESHOOTING.md)：反复出现的错误的解决方法。

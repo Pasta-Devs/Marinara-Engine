@@ -40,7 +40,7 @@
 - **Name (optional)**(名称，可选)：面板里显示的名称。留空就用服务的名字。同一个服务的第二个账号，名字后面会带上密钥的最后 4 个字符，比如 `OpenAI · …a1b2`。
 - **Address**(地址)：Marinara 发送请求的地址。留空时，Marinara 用服务自己的地址。只有使用代理、网关或你自己运行的服务器时才需要填写。在你电脑上登录的服务不显示这一项。对于使用 OpenAI 聊天格式的服务，填写以 `/chat/completions` 结尾的完整地址也可以。Marinara 会用它前面的部分发送每个请求。
 - **Requests per minute**(每分钟请求数)：让 Marinara 放慢在这个账号上的请求速度。留空表示不限。允许的值是 1 到 600。
-- **Parallel jobs**(并行任务数)：同时运行多少个请求。留空表示不限，但连接到自己电脑或家庭网络的 Custom 账号（或标记为自托管的账号）除外，这些账号留空时表示同时运行两个请求。允许的值是 1 到 16。在 **Edit account**(编辑账号) 里，同一项设置叫 **Parallel requests**(并行请求数)。请求等待空位时，会按任务顺序处理：先是回复前运行的智能体，再是回复，然后是与回复同时运行或在回复后运行的智能体，最后是其他任务。设为 2 或更多时，总会为回复留出一个空位。
+- **Parallel jobs**(并行任务数)：同时运行多少个请求。留空表示不限，但连接到自己电脑或家庭网络的 Custom 账号（或标记为自托管的账号）除外，这些账号留空时表示同时运行两个请求。允许的值是 1 到 16。在 **Edit account**(编辑账号) 里，同一项设置叫 **Parallel requests**(并行请求数)。请求等待空位时，回复会排在后台工作之前。见[请求按任务顺序处理](local-self-hosted.md#requests-go-in-task-order)。
 
 有些服务用你电脑上的登录代替密钥。它们带有 **Sign in**(登录) 标签，没有密钥输入框。见 [Claude、ChatGPT 和 Grok 订阅连接](subscription-clis.md)。服务器在你自己的电脑上时，见[连接本地或自托管模型](local-self-hosted.md)。测试失败后会出现 **Continue anyway**(仍然继续)，它会在测试没通过的情况下保存账号。
 
@@ -64,13 +64,20 @@
 
 ## Connections 面板
 
-账号在 **Connections** 面板里管理。面板从上到下依次是：
+账号在 **Connections** 面板里管理。面板顶部有三个选项卡：
 
-- **Search models and accounts**(搜索模型和账号)：一个搜索框，边输入边筛选列表。你有 8 个或更多模型时它才会显示。
-- **Add**：打开 **Add account**；**More actions**(更多操作，三个点)：里面有 **Import account**(导入账号)、**Export all accounts**(导出全部账号)、排序、折叠和分组。
-- **Jobs**(分工) 摘要。它显示你的 **Main** 模型，以及一句关于其他工作的说明。见[为每项工作选择模型](#choosing-the-model-for-each-job)。
-- **Built-in model** 卡片。见[内置模型设置](local-model.md)。
-- 各个账号，每个账号下面是它保存的模型。见[整理连接](organizing-connections.md)。
+| 选项卡 | 显示内容 |
+| --- | --- |
+| **Accounts**(账号) | 各个账号，每个账号下面是它保存的模型。见[整理连接](organizing-connections.md)。 |
+| **Jobs**(分工) | 每项工作使用哪个模型。见[为每项工作选择模型](#choosing-the-model-for-each-job)。某项工作需要处理时，选项卡上会出现标记。 |
+| **Built-in**(内置) | Marinara 在这台设备上运行的模型，列在 **On this device**(在此设备上) 下方，以及在电脑上找到的模型服务器。见[内置模型设置](local-model.md)。在手机上，只有存在可显示的内容时才会出现这个选项卡。 |
+
+**Accounts** 选项卡顶部有这些控件：
+
+- **Add**：打开 **Add account**；**Import / Export**(导入 / 导出)：打开 **Import / Export Connections**(导入 / 导出连接)。见[导出和导入](organizing-connections.md#export-and-import)。
+- **Search N models**(搜索 N 个模型) 搜索框，边输入边筛选列表。
+- 搜索框旁边的 **Sort accounts**(账号排序)，以及 **More actions**(更多操作)（三个点），其中有 **Select models**(选择模型)、**Export all accounts**(导出全部账号)、折叠、分组和徽章设置。
+- **New Folder**(新建文件夹)。见[文件夹](organizing-connections.md#folders)。
 
 **account**(账号) 是为某个服务保存的一个密钥、一次登录或一个地址。同一个服务用了两个密钥，就是两个账号。**model**(模型) 是从某个账号里保存下来的一个 AI 模型。每个保存的模型都有自己的设置。
 
@@ -80,9 +87,7 @@
 
 工作就是模型替你做的某件事。**Main**(主模型) 在聊天里写回复，**Agents**(智能体) 运行辅助智能体，其他工作则负责生成图像、朗读，或者替智能体回答是或否的问题。
 
-面板顶部的 **Jobs** 摘要显示 **Main** 这一行，以及一句说明，比如“Every other job that is on follows Main, except Images.”跟随 Main 的工作使用 Main 模型。关闭的工作列在 **Jobs** 页面上。有问题的工作，比如所用模型的账号已关闭，会单独占一行，并带一个修复按钮。
-
-要查看所有工作，点击 **All jobs**(全部工作) 或 **Jobs** 标题。**Jobs** 页面按下面的顺序列出它们：
+要查看所有工作，点击 **Connections** 面板中的 **Jobs** 选项卡。跟随 Main 的工作会使用 Main 模型。有问题的工作（例如模型所属的账号已关闭）会单独列出自己的模型和修复按钮。**Jobs** 选项卡按以下顺序列出工作：
 
 | 部分 | 列出的内容 |
 | --- | --- |
@@ -91,7 +96,7 @@
 | **Follow Main**(跟随主模型)、**Follow Agents**(跟随智能体) | 使用 Main 或 Agents 模型的工作，显示为小按钮。 |
 | **Off**(关闭) | 还没有模型的工作，显示为小按钮。**Pick**(选择) 表示你的账号里有适合它的模型。**Add** 表示没有，**Set up**(设置) 表示这项工作需要先安装某些东西。 |
 
-每项工作在页面上只出现一次。点击页面顶部的 **Connections** 可以回到列表。
+除了 Main、Agents 和媒体工作，页面上还有 **Image reading**(读图) 和 **Schedules**(日程)。**Schedules** 是编写角色日程的模型（见[日程](../conversation/schedules.md)）；没选模型时，它先跟随聊天的模型，再跟随 Main。每项工作在页面上只出现一次。点击 **Accounts** 选项卡可以回到列表。
 
 要更改某项工作的模型，点击它那一行或它的按钮。除了三行以外，都会打开这项工作的 **Model for**(用于……的模型) 窗口。**Decision**(判定) 和 **Embeddings**(嵌入) 会打开它们自己的控件（见 [Decision 模型](decision-models.md)和[支持的 AI 服务商](providers-reference.md#embeddings)）。**Dictation**(语音识别) 打开语音设置。**Voice**、**Dictation** 和 **Image reading**(读图) 的行也各有一个齿轮，可打开各自的设置窗口；Image reading 的窗口可以设置向模型提出的要求（见[图像描述](../prompts/generation-parameters.md#what-the-reading-model-is-asked)）。选择 **Voice** 模型后就会启用语音合成。
 

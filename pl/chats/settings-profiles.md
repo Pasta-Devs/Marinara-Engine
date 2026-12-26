@@ -28,12 +28,14 @@ Jeśli to nie zadziałało: gdy wartości czatu nie odpowiadają żadnemu zapisa
 6. Zaznacz istniejące czaty, które mają dostać profil teraz.
 7. Dotknij **Apply to N chats** (zastosowanie do N czatów) albo **Save** (zapis), jeśli nic nie zaznaczono.
 
-Kreator grupuje pola w sekcjach **Chat** (czat), **Story** (fabuła), **Pictures** (obrazy) i **Behind the scenes** (za kulisami). Pola to:
+Kreator grupuje pola tak:
 
-- **Connection** (połączenie), **Prompt preset** (preset promptu) i **Parameters** (parametry)
-- **Agents** (agenci), **Tools** (narzędzia) i **Memory & summary** (pamięć i podsumowanie)
-- **Persona**, **Lorebooks** (lorebooki) i **Background** (tło)
-- **Image style** (styl obrazów) i **Translation** (tłumaczenie)
+| Grupa | Pola |
+| --- | --- |
+| **Czat** | **Połączenie**, **Preset promptu**, **Agenci**, **Narzędzia** |
+| **Fabuła** | **Persona**, **Tło**, **Księgi wiedzy** |
+| **Obrazy** | **Styl obrazów** |
+| **Za kulisami** | **Parametry**, **Memory & summary** (pamięć i podsumowanie), **Tłumaczenie** |
 
 Jak wypełniać pola:
 
@@ -89,7 +91,7 @@ Gwiazdka obok listy rozwijanej oznacza profil używany automatycznie w nowych cz
 
 **Export settings profile (.json)** pobiera plik `.marinara-settings-profile.json`, który można zachować jako kopię zapasową albo udostępnić. **Import settings profile (.json)** tworzy nowy profil ze zgodnego pliku i nigdy nie nadpisuje istniejącego. Starsze eksporty nadal da się importować. Nieudany import pokazuje komunikat **Import failed**.
 
-Profile przechowują ustawienia, a nie tajne dane dostawców. Wyeksportowany albo zaimportowany profil pomija też webhook kopii czatu w serwisie Discord, adres DeepLX, klucz DeepL i adres Intiface. Profile zapisane w tej instalacji je zachowują. Wyeksportowane pliki nie zawierają persony, lorebooków ani wyborów zmiennych presetu, ponieważ należą one do tej instalacji.
+Profile przechowują ustawienia, a nie tajne dane dostawców. Wyeksportowany albo zaimportowany profil pomija też webhook kopii czatu w serwisie Discord, adres DeepLX, klucz DeepL, adres Intiface i folder agenta Music DJ. Profile zapisane w tej instalacji je zachowują. Wyeksportowane pliki nie zawierają persony, lorebooków ani wyborów zmiennych presetu, ponieważ należą one do tej instalacji.
 
 ## Profil Default
 
@@ -99,9 +101,7 @@ Tryby Conversation i Roleplay mają własny wbudowany profil **Default** (domyś
 
 ## Ulubione układy okien
 
-Gwiazdka obok **Reset View** (przywrócenie widoku) na pasku tytułu Chat Settings zapisuje ulubiony układ okien dla nowych czatów. Gwiazdka obok listy **Profile** wybiera natomiast profil domyślny. Kolejne kroki opisuje sekcja [Wybieranie układu dla nowych czatów](chat-settings.md#choosing-a-layout-for-new-chats).
-
-Gdy nowy czat korzysta z domyślnego profilu z zapisanym układem, ten układ ma pierwszeństwo przed ulubionym układem. Profil bez zapisanego układu zachowuje rozmieszczenie czatu, także to pochodzące z ulubionego układu. Profil nadal stosuje własne ustawienie wskazówek dotyczących układu (starsze profile bez tego ustawienia pokazują wskazówki) i własny tryb Scoped Regex Scripts, a jeśli go nie ma, ustawienie domyślne presetu promptu.
+Profil z zapisanym układem ma pierwszeństwo przed ulubionym układem (gwiazdka obok **Reset View**, a nie obok listy **Profile**), a profil bez układu zachowuje układ czatu. Zobacz [Wybieranie układu dla nowych czatów](windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 ## Co zawiera profil
 
@@ -148,3 +148,10 @@ Wszystko inne zostaje tak, jak jest w danym czacie:
 - To, czy Noodle może korzystać z wiadomości czatu.
 
 Advanced Parameters i opisywanie obrazów (włączenie lub wyłączenie oraz wybór połączenia, które opisuje obrazy) zmieniają się tylko w czatach korzystających z połączenia profilu, bo ustawia się je dla tego połączenia. Harmonogramy postaci zmieniają się tylko wtedy, gdy w czacie, z którego zapisujesz, zostały włączone lub wyłączone. Agenci Knowledge Retrieval, Knowledge Router, Lorebook Keeper i Expression Engine pozostają włączeni lub wyłączeni, razem ze swoimi szablonami promptu, tak jak w danym czacie. Każdy czat sam wybiera dla nich źródła, lorebook czy sprite'y.
+
+## Powiązane przewodniki
+
+- [Ustawienia czatu](chat-settings.md): ustawienia zapisywane przez profil.
+- [Edytor presetów i menedżer promptów](../prompts/presets.md): presety promptów, które można dołączyć do profilu.
+- [Okna, panele i układy](windows-and-layouts.md): układ okien, który profil może zapisać.
+- [Zarządzanie listą czatów](managing-chats.md#applying-a-profile-to-several-chats): stosowanie profilu do wielu czatów.

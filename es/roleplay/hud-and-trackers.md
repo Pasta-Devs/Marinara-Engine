@@ -6,6 +6,8 @@ Los valores vienen de los agentes tracker. Un agente es un ayudante que se ejecu
 
 ## Activar el HUD
 
+Antes de empezar: instala los agentes de tracker que quieras, como **World State**, desde **Agents → Agent Organizer** (Agentes → Organizador de agentes).
+
 1. Abre **Chat Settings** (Ajustes del chat) con el botón de controles deslizantes del chat.
 2. Ve a **Agents** (Agentes) y activa **Enable Agents** (Activar agentes).
 3. Añade los agentes desde las listas que hay debajo del interruptor. Para un HUD básico, añade primero **World State**. Añade **Persona Stats**, **Character Tracker** o **Quest Tracker** para tener más.
@@ -79,7 +81,7 @@ Si un personaje que el tracker seguía como secundario recibe su propia tarjeta 
 
 Para actualizar un tracker ahora en lugar de esperar al siguiente mensaje, haz clic en el botón de flecha circular que tiene dentro. Vuelve a ejecutar solo ese tracker para el último turno. El tooltip (texto de ayuda) nombra el tracker, por ejemplo **Re-run world state tracker only**.
 
-Para que un tracker se ejecute solo cuando lo pidas, abre **Chat Settings → Agents → Trackers Control** (Ajustes del chat → Agentes → Control de trackers) y activa el tracker en **Individual tracker schedule**. Un tracker manual no se ejecuta después de cada respuesta. Un chat que tenía activado el antiguo interruptor **Manual Trackers** muestra ahí todos los trackers activados.
+Para que un tracker se ejecute solo cuando lo pidas, abre **Chat Settings → Agents → Trackers Control** (Ajustes del chat → Agentes → Control de trackers) y activa el tracker en **Individual tracker schedule**. Un tracker manual no se ejecuta después de cada respuesta.
 
 Mientras haya al menos un tracker manual, aparece un botón de refresco: en la fila del HUD en un teléfono, y junto al título de la ventana Trackers en una computadora. Haz clic en él para ejecutar los trackers manuales en el turno actual.
 
@@ -206,6 +208,6 @@ Si no funcionó: si la historia avanzó mientras editabas, el editor no la sobre
 
 - [Referencia de agentes descargables](../agents/built-in-agents.md)
 - [Agentes: ayudantes de IA para tus chats](../agents/agents-overview.md)
-- [Colores del personaje y Estadísticas de Roleplay](../characters/colors-and-stats.md): la pestaña **Stats** fija las barras y los atributos con los que empieza una persona o un personaje.
+- [Colores del personaje y Estadísticas de Roleplay](../characters/colors-and-stats.md): la sección **Game stats** (Estadísticas de juego) fija las barras y los atributos con los que empieza una persona o un personaje.
 - [Modo Roleplay: primeros pasos](getting-started.md)
 - [Game Mode: widgets del HUD](../game/hud-widgets.md)

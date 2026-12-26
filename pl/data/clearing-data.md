@@ -1,8 +1,10 @@
 # Czyszczenie i resetowanie danych
 
-Usuń na stałe wszystkie dane albo ich część za pomocą sekcji **Danger Zone** (strefa zagrożenia). Nie ma cofania. Aby usunąć jeden czat albo jedną postać, użyj ich własnych przycisków usuwania. Zobacz [Zarządzanie listą czatów](../chats/managing-chats.md) i [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md).
+Usuń na stałe wszystkie dane albo ich część za pomocą sekcji **Danger Zone** (strefa zagrożenia). Nie ma cofania.
 
-**Zanim zaczniesz:** zrób kopię zapasową. Nie ma kosza ani żadnego odzysku. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](backup-and-restore.md). Jeśli korzystasz z aplikacji Marinara Engine z innego urządzenia, potrzebujesz też sekretu administratora. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md).
+Aby usunąć jeden czat albo jedną postać, użyj ich własnych przycisków usuwania. Zobacz [Zarządzanie listą czatów](../chats/managing-chats.md) i [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md).
+
+**Zanim zaczniesz:** zachowaj kopię zapasową. Nie ma kosza ani żadnego odzysku. Możesz zapisać kopię na etapie potwierdzania albo pobrać ją wcześniej. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](backup-and-restore.md). Jeśli korzystasz z aplikacji Marinara Engine z innego urządzenia, potrzebujesz też sekretu administratora. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md).
 
 ## Wyczyść wybrane kategorie
 
@@ -10,17 +12,23 @@ Usuń na stałe wszystkie dane albo ich część za pomocą sekcji **Danger Zone
 2. Zaznacz każdą kategorię, którą chcesz usunąć. Przycisk **Select All** (zaznacz wszystko) zaznacza wszystkie pola. Gdy zaznaczone są już wszystkie, ten sam przycisk zmienia nazwę na **Clear Selection** (wyczyść zaznaczenie) i odznacza je.
 3. Kliknij **Clear Selected Data** (wyczyść zaznaczone dane). Przycisk jest nieaktywny, dopóki nie zaznaczysz kategorii.
 4. Przeczytaj ostrzeżenie. Pokazuje, ile kategorii wybrano.
-5. Kliknij **Confirm Delete** (potwierdź usunięcie) albo **Cancel** (anuluj), aby przerwać. Nic nie zostanie usunięte, dopóki nie potwierdzisz.
+5. Zostaw włączoną opcję **Najpierw zapisz kopię zapasową**, żeby przed usunięciem skopiować wszystko do folderu `backups/`. Trwa to dłużej i wymaga wolnego miejsca mniej więcej wielkości twoich danych. Jeśli kopia się nie uda, nic nie zostanie usunięte.
+6. Kliknij **Confirm Delete** (potwierdź usunięcie) albo **Cancel** (anuluj), aby przerwać. Nic nie zostanie usunięte, dopóki nie potwierdzisz.
 
-Gdy operacja się uda, pojawia się komunikat, że wybrane dane zostały wyczyszczone. Jeśli żądanie się nie powiedzie, pojawia się komunikat o błędzie ("Failed to clear selected data."). Część danych mogła już zostać wyczyszczona, więc sprawdź, co zostało. Sprawdź też, czy masz dostęp administratora.
+Czyszczenie trwa dalej po zamknięciu ustawień. Duże biblioteki mogą wymagać kilku minut. Gdy operacja się uda, pojawia się komunikat, że wybrane dane zostały wyczyszczone. Jeśli żądanie się nie powiedzie, pojawia się komunikat o błędzie ("Failed to clear selected data."). Część danych mogła już zostać wyczyszczona, więc sprawdź, co zostało. Sprawdź też, czy masz dostęp administratora.
 
 ## Wyczyść wszystko
 
 1. W sekcji **Danger Zone** kliknij **Clear All Data** (wyczyść wszystkie dane). Nie musisz zaznaczać żadnego pola.
-2. Ostrzeżenie pyta: "Delete all supported data categories except Professor Mari? There is no undo."
-3. Kliknij **Confirm Delete** albo **Cancel**, aby przerwać.
+2. Ostrzeżenie pyta: "Delete all supported data except Professor Mari? This cannot be undone."
+3. Zostaw włączoną opcję **Najpierw zapisz kopię zapasową** albo ją wyłącz.
+4. Kliknij **Confirm Delete** albo **Cancel**, aby przerwać.
 
 Efekt jest taki sam, jak po zaznaczeniu wszystkich ośmiu pól.
+
+## Gdy czyszczenie zatrzyma się w trakcie
+
+Wszystko, co już usunięto, pozostaje usunięte. Sekcja **Danger Zone** informuje, że czyszczenie się nie zakończyło, i wymienia kategorie. Kliknij **Dokończ czyszczenie**, a potem **Confirm Delete**, żeby usunąć resztę. Komunikat "Clearing stopped partway" oznacza to samo: uruchom czyszczenie ponownie, żeby je dokończyć.
 
 ## Osiem kategorii danych
 

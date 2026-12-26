@@ -26,15 +26,17 @@
 
 如果都不管用，打开 **Debug mode**，然后查看服务器控制台。见[获取更多帮助](#get-more-help)。
 
+<a id="app-not-loading-on-mobile--another-device"></a>
+
 ## 手机或其他设备上打不开应用
 
-用手机、平板或另一台电脑打不开 Marinara？
+手机、平板或另一台电脑打不开 Marinara。设置步骤见[从手机或平板访问](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)。
 
 最常见的是下面三种原因之一：
 
-- **地址。** 服务器默认只监听 `127.0.0.1`(仅限本机)。启动脚本会设置 `HOST=0.0.0.0`。如果是用 `pnpm start` 启动的，先在 `.env` 里设置 `HOST=0.0.0.0`。桌面应用见[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)。在 Android 应用里运行的 Marinara 只响应那个应用。
+- **地址。** 页面超时。除非设置了 `HOST=0.0.0.0`，否则服务器只监听 `127.0.0.1`(仅本机)。启动脚本会设置它；使用 `pnpm start` 或桌面应用时，需要自己设置。桌面应用见[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)。Docker 需要发布端口，见[从其他设备打开 Marinara](installation/containers.md#open-marinara-from-another-device)。在 Android 应用里运行的 Marinara 只响应那个应用。
 - **网络。** 两台设备必须连在同一个 Wi-Fi 网络上，而且不能有防火墙拦住端口。默认端口是 `7860`，或者你设置的 `PORT`。
-- **登录。** 给服务器设置一个登录。在被拦住的设备上，输入服务器日志里的一次性设置码，并设一个新的用户名和密码。在 Docker 里，用 `docker logs <container> 2>&1 | grep "setup code"` 找到设置码。也可以在已经登录的浏览器里，到 **Settings → Advanced → Access**(设置 → 高级 → 访问) 里设置。在无头服务器上，运行 `ssh -L 7860:127.0.0.1:7860 user@server`，打开 `http://localhost:7860`，然后使用 **Settings**。见[远程访问](REMOTE_ACCESS.md#option-1-login-recommended)。
+- **登录。** 页面提示 **Access blocked** 或返回 **403**。用服务器日志中的一次性设置码设置登录，也可以在 **Settings → Advanced → Access**(设置 → 高级 → 访问) 中设置。见[方式 1：登录](REMOTE_ACCESS.md#option-1-login-recommended)。如果设置了 `IP_ALLOWLIST`，把设备地址加入列表，或者移除这项设置：不在列表中的设备即使已登录，也会收到 **403**。
 
 更多原因：
 
@@ -44,7 +46,8 @@
 - **Untrusted request host.** 如果用的是公网域名或反向代理域名，把它准确的主机名加进 `.env` 的 `TRUSTED_HOSTS`。直连 IP 地址仍然会被接受。
 - **用本地名称打开时被要求登录。** 在 `IP_ALLOWLIST` 里、通过 Tailscale 连接，或者由[私有网络放行](REMOTE_ACCESS.md#private-network-bypass-reference)开关放行的设备，只有在通过 IP 地址、这台电脑自己的名称或 `TRUSTED_HOSTS` 里的名称打开 Marinara 时才能免密码进入。其他 `.local`、`.home.arpa` 名称和单段名称需要登录。用 IP 地址打开 Marinara，或者把这个名称加进 `.env` 的 `TRUSTED_HOSTS`。在 Docker 里，加上你使用的局域网名称。服务器日志会写明是哪台设备、哪个名称。
 - **Too many wrong admin secrets.** 15 分钟内输错 10 个不同的管理员密钥后，来自那台设备的高风险操作会以 **429 Too Many Requests** 失败。等 15 分钟或者重启服务器，然后在 **Admin Access**(管理员访问) 里输入正确的密钥。
-- **在那台设备上执行高风险操作被拦截**（备份、清除数据、更新）。在服务器所在的电脑上打开 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)，点击 **Make admin secret**(生成管理员密钥)；或者在服务器的 `.env` 里设置 `ADMIN_SECRET`。在另一台设备的 **Admin Access** 里输入这个密钥，然后点击 **Save**(保存)。
+- 该设备上的**高风险操作被拦截**（备份、清空数据、更新）。在服务器所在的电脑上创建管理员密钥，再把它保存到另一台设备上。见[管理员访问](REMOTE_ACCESS.md#admin-access-and-privileged-actions)。
+- <a id="installing-as-a-pwa-on-android-chrome-fails-behind-a-login"></a>**启用登录后，Android Chrome 无法将 Marinara 安装为应用。** 使用 HTTPS 地址，登录，并在更新 Marinara 后重新加载。应用会携带凭据请求清单，因此可以保持登录功能开启。如果仍无法安装，检查代理是否将 `/manifest.json` 作为 JSON 返回，而不是登录页或错误。
 
 见[远程访问](REMOTE_ACCESS.md)和[常见问题](FAQ.md)。如果你在更新后被锁在外面，见[更新后被锁在外面](REMOTE_ACCESS.md#locked-out-after-updating)。
 
@@ -93,7 +96,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 1. 强制刷新。
 2. 如果没用，打开 **Settings → Advanced → Updates**(设置 → 高级 → 更新)，点击 **Refresh App**(刷新应用)。
 
-**Refresh App** 会移除浏览器的 service worker(在后台显示通知的脚本) 以及旧版本 Marinara 为应用保存的内容，然后重新加载。它不会改动你的数据，也不会更新服务器。要更新应用本身，见[升级 Marinara Engine](UPGRADING.md)。
+**Refresh App** 会重新加载当前版本的页面，并保留数据。见[在浏览器中刷新应用](UPGRADING.md#refresh-the-app-in-your-browser)。
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 
@@ -121,17 +124,9 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 Marinara 会拦下明显的降级。启动器会跳过会落到不兼容版本的自动更新，应用内更新器则会显示一条指向这里的错误。
 
-如果你更新之后又回到了旧版本，请恢复更新前做的备份。见[降级到旧版本](UPGRADING.md#downgrading-to-an-older-version)。下面是技术细节。
+如果你更新之后又回到了旧版本，请恢复更新前做的备份。见[降级到旧版本](UPGRADING.md#downgrading-to-an-older-version)，其中也说明了存储格式。
 
-版本 2.5.4 使用存储格式 13。旧版构建无法安全读取这些内容。要回到版本 2.5.3，请恢复升级前创建的完整备份。
-
-格式 8、9 和 10 分别加入了 MMD 虚拟形象、连接的账号关联和 GLB/FBX 虚拟形象。从格式 11 开始，用户角色以角色卡的形式保存。格式 12 把用户角色移到了角色表中，格式 13 把 **Chat Summary**(聊天摘要) 的条目从聊天元数据移到了单独的表中。
-
-格式 12 会把原来的用户角色文件连同已有的 `.pre-v11` 副本一起保留在 `storage/tables/personas.pre-v12/` 中。
-
-如果数据已使用格式 8 或更高版本，回退到旧版构建时需要用到相应升级前的完整备份。下面的命令只转换旧的聊天文件布局。不要手动修改格式编号。见[降级到旧版本](UPGRADING.md#downgrading-to-an-older-version)。
-
-对于格式 8 以下的数据，按下面的步骤转换聊天文件布局：
+下面的命令只适用于存储格式 8 以下的数据，用于转换聊天文件布局：
 
 1. 停止 Marinara 服务器。
 2. 在 Marinara 文件夹里运行：
@@ -152,44 +147,15 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ## 安装和启动问题
 
-### Termux：报错 CANNOT LINK EXECUTABLE "node"
-
-Termux 输出 `CANNOT LINK EXECUTABLE "node"`，并带有 `cannot locate symbol` 或 `library ... not found`。这说明 Node.js 升级了，Termux 的其余部分却没有一起升级。Termux APK(`marinara-engine-android.apk`) 随后可能会停下并显示 **Could not verify that this Marinara Android build can safely read your stored data**。问题不在你的数据，重新安装 APK 也解决不了。
-
-1. 在 Termux 里运行：
-
-   ```bash
-   pkg upgrade -y
-   ```
-
-2. 在 Termux APK 里点击 **Install / Start Marinara**。如果是手动安装，运行 `cd "$HOME/Marinara-Engine" && ./start-termux.sh`。
-
-如果升级过程询问是否保留某个配置文件，按 Enter 保留当前的那份。当前的启动脚本和 Termux APK 会自动执行这次升级。
-
-### Termux：构建客户端时 JavaScript 堆内存不足
-
-Vite 报 `Reached heap limit` 或 `JavaScript heap out of memory` 后停止。更新后重新运行 `./start-termux.sh`。客户端构建使用独立的 1536 MiB 堆，不超过设备 RAM 的一半，但不会低于 1280 MiB。你在 `NODE_OPTIONS` 里设置的堆上限优先，所以请删掉旧的 1024 MiB 覆盖设置。重试前关闭其他应用。RAM 低于约 3 GB 的手机仍可能耗尽内存。不要为了修复构建失败而删除聊天或档案。
-
 ### 桌面端：客户端类型检查时 JavaScript 堆内存不足
 
 构建停止并提示 `The client type-check needs about 2.5 GiB of Node.js heap`。这说明你在 `NODE_OPTIONS` 里设置的上限太小，而构建会沿用你设置的上限。把 `--max-old-space-size` 调到 2560 或更高。如果 `NODE_OPTIONS` 里有 `--max-old-space-size-percentage`，就改为调高它，因为它会覆盖另一个。也可以把这两个选项都删掉。然后重新运行启动脚本。你的数据不受影响。
 
-### Termux：缺少多人模式访客文件
+### 执行 Restart Server 后服务器没有恢复
 
-启动时报告缺少 `packages/client/dist/multiplayer/guest.js`。更新 Marinara 并重新运行 `./start-termux.sh`，它会执行完整的客户端构建。不需要开启多人模式。
+请用 `start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh` 或 `pnpm start` 启动 Marinara。这些方式会让服务器挂在启动脚本下，并在旧进程退出后启动替代进程。从应用内重启时，会在 4 秒后关闭仍未结束的连接，8 秒后强制退出。强制退出可能中断待完成的写入。直接用 `node` 运行的进程和开发模式下的文件监视进程不会被替换：请自己停止并重新启动它们。Docker 使用容器的重启策略。在 Windows 上，在启动脚本的控制台里按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，等出现 **Shutdown complete** 后再关闭窗口。
 
-### Termux：打开 Marinara 时服务器停止，或 Sharp 无法加载
-
-Sharp 是 Marinara 用来处理缩略图和立绘的图像库。在 Android 上，它通过 WebAssembly 备用实现运行。更新 Marinara，让启动脚本重新安装依赖。如果服务器在你来得及更新之前就停止了，在 Termux 里手动修复安装：
-
-```bash
-cd ~/Marinara-Engine
-rm -f node_modules/.modules.yaml
-SHARP_IGNORE_GLOBAL_LIBVIPS=1 pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile --prefer-offline
-./start-termux.sh
-```
-
-你的聊天和设置不受影响。如果 Sharp 仍然无法加载，Marinara 会关闭图像处理并继续运行。已有的缩略图照常显示，新的缩略图改用原尺寸图片，立绘生成和内置的背景移除不可用。不要把 Sharp 换成其他版本。报告问题时，保留完整的错误输出。
+旧服务器还在运行时，不要在同一个数据文件夹上启动第二个服务器。先停止遗留的进程。
 
 <a id="browser-opens-before-startup-finishes"></a>
 
@@ -252,7 +218,7 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 1. 打开 **Chat Settings → Memory Recall**(聊天设置 → 记忆功能)，确认 **Enable Memory Recall** 已开启。
 2. 打开 **Access memories for this chat**。在 **Memories for This Chat** 里查看每个记忆块的状态。
 3. **Waiting for vector** 表示这条记忆还在处理。等一会儿，再继续聊。
-4. **Embedding unavailable** 表示没有可用的嵌入来源。设置一个嵌入账号，或者等内置模型加载完成。想让所有聊天都用同一个来源，就在 **Connections** 的 **Jobs**(分工) 页面上，为 **Embeddings**(嵌入) 工作选择它。
+4. **Embedding unavailable** 表示没有可用的嵌入来源。设置一个嵌入账号，或者等内置模型加载完成。想让所有聊天都用同一个来源，就在 **Connections** 的 **Jobs**(分工) 标签页上，为 **Embeddings**(嵌入) 工作选择它。
 
 至少要有 5 条新消息，才会生成一条记忆。召回只给出和你的新消息高度相关的记忆，所以即使存在记忆，也可能什么都不返回。
 
@@ -266,7 +232,7 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 2. 点击 **Fix**。它会用 Helper model(辅助模型) 修复所有能修的场景，而且绝不会改动你编辑过的摘要。
 3. 选中 **need your review**(需要你检查) 下面的每个场景编号，在 **Access memories for this chat** 里核对它的文本和角色，然后点击 **Save correction**(保存修正)。
 
-如果 **Fix** 出错停下了，检查 Helper model 的账号，然后点击 **Resume processing**(继续处理)，或者再点一次 **Fix**。见[修复记忆问题](agents/memory.md#fixing-memory-problems)。
+如果 **Fix** 出错停下了，检查 Helper model 的账号，然后点击 **Resume processing**(继续处理)，或者再点一次 **Fix**。见[修复记忆问题](agents/advanced-memory.md#fixing-memory-problems)。
 
 ### 摘要生成不出来
 
@@ -334,7 +300,7 @@ pnpm backgroundremover:install
 ## 语音、通话和 TTS
 
 - **通话中角色不出声。** **Voice**(声音) 工作还没有模型。打开 **Connections**，点击 **All jobs**(全部工作)，再点击 **Voice**，选择一个语音模型。然后点击它的齿轮，选择声音。没有声音的角色只会以文字显示。
-- **语音播放停下并提示“No audio after N s”。** 你的语音服务器比 Marinara 等待的时间更慢，笔记本上的本地服务器经常这样。`N` 是你当前的超时时间。在 **Voice settings**(声音设置) 的 **More**(更多) 下调高 **Request timeout (seconds)**(请求超时，单位为秒)；该窗口通过 **Jobs** 页面上 **Voice** 旁边的齿轮打开。也可以在消息中点名的音频模型的 **Edit model**(编辑模型) 窗口里调整。见[请求超时](media/tts-setup.md#request-timeout)。
+- **语音播放停下并提示“No audio after N s”。** 你的语音服务器比 Marinara 等待的时间更慢，笔记本上的本地服务器经常这样。`N` 是你当前的超时时间。在 **Voice settings**(声音设置) 的 **More**(更多) 下调高 **Request timeout (seconds)**(请求超时，单位为秒)；该窗口通过 **Jobs** 标签页上 **Voice** 旁边的齿轮打开。也可以在消息中点名的音频模型的 **Edit model**(编辑模型) 窗口里调整。见[请求超时](media/tts-setup.md#request-timeout)。
 - **麦克风不工作。** 从 **Agents → Agent Organizer** 安装 **Calls**(通话)。然后打开 **Connections**，在 **On this device**(在你的电脑上) 卡片中找到 **Local speech model**(本地语音模型)，选一个 Whisper 模型，然后点击 **Download Whisper**(下载 Whisper)。Firefox 需要这一步，因为它没有浏览器语音识别。卸载 Calls 会删掉它的 Whisper 模型。你也可以使用自己的服务器：见[使用你自己的语音识别服务器](conversation/calls.md#use-your-own-speech-to-text-server)。
 - **“This device can't run the local model for this.”**(此设备无法运行用于这项功能的本地模型。) Android 和使用 Intel 处理器的 Mac 无法运行 Marinara 的小型模型：自带的搜索、内置语音、本地语音模型和虚拟形象情绪识别。提示里会说明可以改用什么，例如[你自己的语音识别服务器](conversation/calls.md#use-your-own-speech-to-text-server)。Lite 版本不包含这些模型，所以那里的提示会说明它们需要完整安装。
 
@@ -349,13 +315,15 @@ Music DJ 智能体的 Spotify 模式使用 OAuth。这是一种登录交接方�
 
 最干净的办法是让 Marinara 通过 HTTPS 提供服务。
 
+## 日程与时间
+
+### Conversation 日程或 Noodle 用错了时区，或者显示 `Etc/Unknown`
+
+Conversation 日程要在 Conversation 的 Chat Settings 或角色的日程编辑器里选择 **Schedule timezone**(日程时区)。**Use device**(使用设备时区) 可以把它重置。
+
+如果是 Noodle 或其他服务器任务，把 `.env` 里空的 `TZ=` 行删掉，然后重启 Marinara，让它使用主机时区。要指定时区，就用一个 IANA 名称，例如 `TZ=Europe/Warsaw`。
+
 ## 存储和数据
-
-### 执行 Restart Server 后服务器没有恢复
-
-请用 `start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh` 或 `pnpm start` 启动 Marinara。这些方式会让服务器挂在启动脚本下，并在旧进程退出后启动替代进程。从应用内重启时，会在 4 秒后关闭仍未结束的连接，8 秒后强制退出。强制退出可能中断待完成的写入。直接用 `node` 运行的进程和开发模式下的文件监视进程不会被替换：请自己停止并重新启动它们。Docker 使用容器的重启策略。在 Windows 上，在启动脚本的控制台里按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，等出现 **Shutdown complete** 后再关闭窗口。
-
-旧服务器还在运行时，不要在同一个数据文件夹上启动第二个服务器。先停止遗留的进程。
 
 ### 启动时提示其他进程可能正在使用数据目录
 
@@ -390,12 +358,6 @@ Marinara 把 `.charx` 角色卡、`.marinara` 包、智能体包和自定义智�
 
 **Package contains too many files** 表示智能体包或仓库里的文件超过 8,192 个。**.marinara package has too many entries** 表示 `.marinara` 包里的文件超过 8 个。删掉多余的文件后再试。
 
-### Conversation 日程或 Noodle 用错了时区，或者显示 `Etc/Unknown`
-
-Conversation 日程要在 Conversation 的 Chat Settings 或角色的日程编辑器里选择 **Schedule timezone**(日程时区)。**Use device**(使用设备时区) 可以把它重置。
-
-如果是 Noodle 或其他服务器任务，把 `.env` 里空的 `TZ=` 行删掉，然后重启 Marinara，让它使用主机时区。要指定时区，就用一个 IANA 名称，例如 `TZ=Europe/Warsaw`。
-
 <a id="desktop-app-problems"></a>
 
 ## 桌面应用相关问题
@@ -419,7 +381,7 @@ Conversation 日程要在 Conversation 的 Chat Settings 或角色的日程编�
 
 ## Android 应用相关问题
 
-这一节介绍 [Android 应用](installation/android-app.md) `marinara-engine-android-app.apk` 的问题。在 Termux 里运行的 Marinara，见 [Android 相关问题](#android-problems)。
+这一节介绍 [Android 应用](installation/android-app.md) `marinara-engine-android-app.apk` 的问题。在 Termux 里运行的 Marinara，见 [Termux 问题](#termux-problems)。
 
 | 消息或症状 | 解决办法 |
 | --- | --- |
@@ -436,7 +398,9 @@ Conversation 日程要在 Conversation 的 Chat Settings 或角色的日程编�
 
 <a id="android-problems"></a>
 
-## Android 相关问题
+<a id="termux-problems"></a>
+
+## Termux 问题
 
 这一节介绍在 Termux 里运行的 Marinara，不管有没有使用 Termux APK(`marinara-engine-android.apk`)。这里的“应用”指 Termux APK。不需要 Termux 的 Android 应用，见 [Android 应用相关问题](#android-app-problems)。
 
@@ -472,6 +436,41 @@ Termux APK 只是套在 Termux 外面的一层轻壳。Termux 是 Android 上的
 
 本地的 `mari` 命令会自动读取同一个文件。不要让这个密钥出现在截图和问题报告里。
 
+### Termux：报错 CANNOT LINK EXECUTABLE "node"
+
+Termux 输出 `CANNOT LINK EXECUTABLE "node"`，并带有 `cannot locate symbol` 或 `library ... not found`。这说明 Node.js 升级了，Termux 的其余部分却没有一起升级。Termux APK(`marinara-engine-android.apk`) 随后可能会停下并显示 **Could not verify that this Marinara Android build can safely read your stored data**。问题不在你的数据，重新安装 APK 也解决不了。
+
+1. 在 Termux 里运行：
+
+   ```bash
+   pkg upgrade -y
+   ```
+
+2. 在 Termux APK 里点击 **Install / Start Marinara**。如果是手动安装，运行 `cd "$HOME/Marinara-Engine" && ./start-termux.sh`。
+
+如果升级过程询问是否保留某个配置文件，按 Enter 保留当前的那份。当前的启动脚本和 Termux APK 会自动执行这次升级。
+
+### Termux：构建客户端时 JavaScript 堆内存不足
+
+Vite 报 `Reached heap limit` 或 `JavaScript heap out of memory` 后停止。更新后重新运行 `./start-termux.sh`。客户端构建使用独立的 1536 MiB 堆，不超过设备 RAM 的一半，但不会低于 1280 MiB。你在 `NODE_OPTIONS` 里设置的堆上限优先，所以请删掉旧的 1024 MiB 覆盖设置。重试前关闭其他应用。RAM 低于约 3 GB 的手机仍可能耗尽内存。不要为了修复构建失败而删除聊天或档案。
+
+### Termux：缺少多人模式访客文件
+
+启动时报告缺少 `packages/client/dist/multiplayer/guest.js`。更新 Marinara 并重新运行 `./start-termux.sh`，它会执行完整的客户端构建。不需要开启多人模式。
+
+### Termux：打开 Marinara 时服务器停止，或 Sharp 无法加载
+
+Sharp 是 Marinara 用来处理缩略图和立绘的图像库。在 Android 上，它通过 WebAssembly 备用实现运行。更新 Marinara，让启动脚本重新安装依赖。如果服务器在你来得及更新之前就停止了，在 Termux 里手动修复安装：
+
+```bash
+cd ~/Marinara-Engine
+rm -f node_modules/.modules.yaml
+SHARP_IGNORE_GLOBAL_LIBVIPS=1 pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile --prefer-offline
+./start-termux.sh
+```
+
+你的聊天和设置不受影响。如果 Sharp 仍然无法加载，Marinara 会关闭图像处理并继续运行。已有的缩略图照常显示，新的缩略图改用原尺寸图片，立绘生成和内置的背景移除不可用。不要把 Sharp 换成其他版本。报告问题时，保留完整的错误输出。
+
 ### Android 更新停在 exit status 134
 
 Android 在构建步骤中耗尽了内存。重新运行启动脚本：
@@ -496,7 +495,7 @@ Android 在构建步骤中耗尽了内存。重新运行启动脚本：
 
 ### Android 更新时安装依赖把存储空间占满
 
-更新期间临时占用大，通常来自 pnpm 的依赖存储，尤其是连着更新了好几个版本，或者曾经中断过一次重装之后。当前的启动脚本会清理旧的包，应用内更新也只安装 Android 用的包。如果旧的启动脚本已经把设备塞满了，先腾出空间再重试：
+更新期间临时占用大，通常来自 pnpm 的依赖存储，尤其是连着更新了好几个版本，或者曾经中断过一次重装之后。启动脚本会清理旧的包，应用内更新也只安装 Android 用的包。如果设备空间仍然已满，先腾出空间再重试：
 
 ```bash
 cd Marinara-Engine
@@ -505,7 +504,7 @@ pnpm store prune
 ./start-termux.sh
 ```
 
-不要删除 `data`、`storage` 或 `marinara-engine.db`，因为它们可能存着你的聊天和设置。如果仍然中断，把从 `Installing dependencies` 开始的那些行记录下来，连同手机的剩余空间和内存一起写进报告。
+不要删除 `data` 或 `storage` 文件夹，因为它们存着聊天和设置。如果仍然中断，把从 `Installing dependencies` 开始的那些行记录下来，连同手机的剩余空间和内存一起写进报告。
 
 ### 在 Android 上切换 Stable 和 Staging 时应用内更新失败
 
@@ -519,6 +518,8 @@ pnpm store prune
 
 ## Docker 相关问题
 
+如果服务器扩展在容器中提示没有可用的受支持沙箱，见[服务器扩展提示没有可用的沙箱](#a-server-extension-says-no-supported-sandbox-is-available)。
+
 ### 挂载数据卷时容器报权限拒绝
 
 - 更新后使用命名卷：运行 `docker compose pull && docker compose up -d`。官方镜像会在启动时修复归属权。
@@ -528,6 +529,29 @@ pnpm store prune
 ### Lite 容器在 Raspberry Pi 4 上崩溃
 
 如果 lite 镜像在 Raspberry Pi 4 或类似的 ARM 设备上一发送 AI 请求就重启，先看退出码。退出码 132 或 SIGILL(CPU 执行到了它跑不了的指令) 指向 lite 镜像的 Node 构建在部分 ARM 芯片上的一个已知上游问题。在那台设备上改用常规镜像。
+
+## 扩展相关问题
+
+### Addons 里找不到 External Extensions
+
+只有两道开关都打开，这一节才会出现。
+
+1. 在宿主机的 `.env` 里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`。
+2. 稍等片刻，然后打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，开启 **Allow third-party extension imports**(允许导入第三方扩展)。
+
+如果这个开关是禁用状态，说明宿主机的标志仍然是 false，或者应用还没察觉到这次改动。确认你改的是[服务器配置](CONFIGURATION.md)里说明的那个生效中的 `.env`。在 Docker 上，它通常是 `/app/data/.env`。
+
+如果 Marinara 是在手机上的 [Android 应用](installation/android-app.md)里运行的，这个开关始终是禁用状态，**External Extensions** 里显示的是一条消息，而不是导入按钮。要使用别人写的扩展，打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，点击 **Connect to another device**(连接到其他设备)，然后连接到电脑上的 Marinara。
+
+只要有一道开关是关的，外部扩展记录就不会显示，也无法运行。重新打开开关也不会让它们自动重新启用。
+
+### 导入的浏览器扩展出现了却不工作
+
+在 **Settings → Addons → External Extensions**(设置 → 插件 → 外部扩展) 里打开它，查看 **Requested access**(申请的权限)。没有能力声明的旧版 `marinara.extension` v1 包会显示 **Full page access**(整页访问)。只批准你检查过并且信任的那个准确哈希值。
+
+能力列表为空的重新导出包会被当作安全的沙箱扩展，需要页面 DOM 的代码将无法工作。只有在你接受代码会拿到整个页面、浏览器存储、网络 API 和你的会话时，才给它的清单加上 `full_page_access`。
+
+禁用整页访问扩展后，如果工具栏项、浮层或监听器还留着，重新加载 Marinara。清理只能尽力而为，因为页面代码可能产生 Marinara 无法追踪的副作用。
 
 <a id="a-server-extension-says-no-supported-sandbox-is-available"></a>
 
@@ -554,29 +578,6 @@ Docker 默认的 seccomp 配置会随新增能力自动调整，所以在当前�
 
 Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器扩展。浏览器扩展仍在它们的沙箱里运行。
 
-## 扩展相关问题
-
-### Addons 里找不到 External Extensions
-
-只有两道开关都打开，这一节才会出现。
-
-1. 在宿主机的 `.env` 里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`。
-2. 稍等片刻，然后打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，开启 **Allow third-party extension imports**(允许导入第三方扩展)。
-
-如果这个开关是禁用状态，说明宿主机的标志仍然是 false，或者应用还没察觉到这次改动。确认你改的是[服务器配置](CONFIGURATION.md)里说明的那个生效中的 `.env`。在 Docker 上，它通常是 `/app/data/.env`。
-
-如果 Marinara 是在手机上的 [Android 应用](installation/android-app.md)里运行的，这个开关始终是禁用状态，**External Extensions** 里显示的是一条消息，而不是导入按钮。要使用别人写的扩展，打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，点击 **Connect to another device**(连接到其他设备)，然后连接到电脑上的 Marinara。
-
-只要有一道开关是关的，外部扩展记录就不会显示，也无法运行。重新打开开关也不会让它们自动重新启用。
-
-### 导入的浏览器扩展出现了却不工作
-
-在 **Settings → Addons → External Extensions**(设置 → 插件 → 外部扩展) 里打开它，查看 **Requested access**(申请的权限)。没有能力声明的旧版 `marinara.extension` v1 包会显示 **Full page access**(整页访问)。只批准你检查过并且信任的那个准确哈希值。
-
-能力列表为空的重新导出包会被当作安全的沙箱扩展，需要页面 DOM 的代码将无法工作。只有在你接受代码会拿到整个页面、浏览器存储、网络 API 和你的会话时，才给它的清单加上 `full_page_access`。
-
-禁用整页访问扩展后，如果工具栏项、浮层或监听器还留着，重新加载 Marinara。清理只能尽力而为，因为页面代码可能产生 Marinara 无法追踪的副作用。
-
 <a id="multiplayer-connection-or-turn-problems"></a>
 
 ## 多人连接或回合问题
@@ -584,7 +585,7 @@ Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器�
 | 症状 | 解决办法 |
 | --- | --- |
 | 控件不可用 | 每位玩家都要在自己的 `.env` 中设置 `MULTIPLAYER_ENABLED=true`，重启 Marinara，再选择 **Enable multiplayer**(启用多人模式)。Android 原生应用无法以访客身份加入。 |
-| 无法创建房间 | 检查房主的 `.env` 中的两个证书相关路径。选择一个空闲的房间端口，例如 `7861`。详见[准备房主的 HTTPS 地址](CONFIGURATION.md#prepare-the-hosts-https-address)。 |
+| 无法创建房间 | 检查房主的 `.env` 中的两个证书相关路径。选择一个空闲的房间端口，例如 `7861`。详见[准备房主的 HTTPS 地址](settings/multiplayer.md#prepare-the-hosts-https-address)。 |
 | 邀请无法使用 | 确认访客的 Engine 能访问房间端口，并信任与该主机名完全匹配的证书。使用 Tailscale 时，将两边的 Engine 连到同一个网络，使用完整的 `.ts.net` 名称。保持证书检查开启，不要公开 Marinara 的常规端口。 |
 | 证书已变更 | 请房主发来新码。输入密码前，先和房主核对 **Host fingerprint**(主持人指纹)。 |
 | 等待批准 | 请房主打开 **Players**(玩家)，选择 **Approve**(批准)。获批后你才能看到聊天记录。 |
@@ -592,15 +593,11 @@ Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器�
 | 游戏一直在等待 | 查看 **Players**。如果有人离线，房主可以选择 **Record pass**(记录跳过)、**Remove player**(移除玩家) 或 **Pause session**(暂停会话)。 |
 | 游戏主持人（GM）不可用 | 检查房主的 AI 连接和生成次数上限。如果设置失败，请再次选择 **Start game**(开始游戏)。如果看到 **Try the round again**(重试此回合)，请选择它以保留所有人的行动。 |
 | 这一轮中断 | 先检查已保存的旁白和游戏状态。如果 GM 已回复，但角色更改保存失败，选择 **Try the round again** 即可完成保存。**Resume session**(恢复会话) 会保存待处理的更改并继续游戏。 |
-| 命令受限或缺少媒体 | 请房主允许访客[分享场景](CONFIGURATION.md#share-a-scene)。命令限制见[多人模式兼容性](development/multiplayer.md#command-and-feature-compatibility)。不要安装其他玩家提供的文件或扩展。 |
+| 命令受限或缺少媒体 | 请房主允许访客[分享场景](settings/multiplayer.md#share-a-scene)。命令说明见[共享房间中可用的功能](settings/multiplayer.md#what-works-in-a-shared-room)。不要安装其他玩家提供的文件或扩展。 |
 
 如果人物卡在编辑期间发生了变动，请先复制你想保留的修改。选择 **Discard edits**(放弃编辑) 载入最新的人物卡，然后重新应用修改。如果找不到 **Character**(角色)，请确认双方都已更新 Marinara，并且房主已开始游戏。
 
 报告连接错误时，请提供模式、平台、可见的错误，以及批准是否成功。不要发布邀请、房间密码、会话 Token、私密聊天记录或 API 密钥。
-
-## 启用登录后，在 Android Chrome 上安装 PWA 失败
-
-使用 HTTPS 地址，登录，并在更新 Marinara 后重新加载页面。应用请求清单时会带上凭据，所以登录可以保持开启。如果仍然无法安装，检查你的代理是否把 `/manifest.json` 作为 JSON 返回，而不是返回登录页面或错误。
 
 <a id="get-more-help"></a>
 
@@ -626,6 +623,7 @@ Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器�
 - [内置模型设置](connections/local-model.md)
 - [Game Mode：入门](game/getting-started.md)
 - [设置总览](settings/settings-overview.md)
+- [多人模式](settings/multiplayer.md)
 
 <details>
 <summary>维护者：更新固定版本的本地运行时</summary>

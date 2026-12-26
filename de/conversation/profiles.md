@@ -6,12 +6,12 @@ Das ist kein Einstellungsprofil (ein gespeicherter Satz von Chat-Optionen, siehe
 
 ## Wo diese Felder liegen
 
-Die Felder liegen auf einem Tab namens **Convo**.
+Die Felder liegen im Abschnitt **Conversation** des Editors.
 
 1. Öffne den Charakter im **Charakter-Editor** oder die Persona im **Persona-Editor**. Öffne dazu das Panel **Charaktere** oder **Personas** über die obere Leiste und klick auf die Karte (siehe [Charaktere erstellen und bearbeiten](../characters/creating-and-editing-characters.md) und [Benutzer-Personas](../characters/personas.md)).
-2. Klicke auf den Tab **Convo**.
+2. Klick in der Seitenleiste des Editors auf **Conversation**.
 
-Der Tab enthält **Convo Display Name**, **About Me** und **Convo Behavior**. Bei einem Charakter hat er außerdem **Weekly schedule** (mit **Edit schedule** oder **Create schedule**, siehe [Zeitpläne](schedules.md)). Vorgaben für die Selfies des Charakters findest du jetzt im Tab **Images** (Bilder) unter **Selfie instructions** (Selfie-Anweisungen) (siehe [Selfies](selfies.md)).
+Der Abschnitt enthält **Convo Display Name**, **About Me** und **Convo Behavior**. Bei einem Charakter hat er außerdem **Weekly schedule** (mit **Edit schedule** oder **Create schedule**, siehe [Zeitpläne](schedules.md)). Vorgaben für die Selfies des Charakters findest du im Abschnitt **Bilder** unter **Selfie instructions** (Selfie-Anweisungen) (siehe [Selfies](selfies.md)).
 
 ## Einen Anzeigenamen festlegen
 

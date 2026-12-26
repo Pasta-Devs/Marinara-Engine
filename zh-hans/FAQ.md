@@ -6,17 +6,9 @@
 
 ## 手机或者别的设备怎么访问 Marinara Engine？
 
-Marinara 以服务器的形式跑在一台电脑上，用浏览器打开使用。启动脚本让其他设备能连到服务器，但在主机电脑上设置登录（一个用户名和密码）之前，访问控制会把它们挡在外面。在那之前，远程设备只会看到一个 **Access blocked** 页面。
+Marinara 以服务器的形式跑在一台电脑上，在另一台设备上用浏览器打开。只有服务器能被访问，并且设置了登录（一个用户名和密码）后，其他设备才能进入。在那之前，远程设备会看到一个 **Access blocked** 页面，里面有表单，用来输入服务器日志中的一次性设置码。通过 Tailscale 直接用 IP 地址连接的设备不需要登录：见[用 Tailscale 从任何地方连接](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)。
 
-桌面应用一开始只响应它所在的电脑。在执行下面的步骤之前，先按照[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)操作。在 Android 上，可以用 [Android 应用](installation/android-app.md#connect-to-marinara-on-another-device)代替浏览器。
-
-1. 让 Marinara 在主机电脑上保持运行。
-2. 在主机电脑的 Marinara 里，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，可以看到地址和它的二维码。如果有多个地址，选另一台设备所在网络的那一个。如果那里没有地址（在 Docker 里，或者 Marinara 只响应主机电脑时），就按照[从手机或平板访问](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。
-3. 在另一台设备上用相机扫描二维码，或者在浏览器里打开这个地址，例如 `http://192.168.1.42:7860`。
-4. 设置登录。在另一台设备上打开 Marinara：被拦截的页面上有一个 **Setup code**(设置码) 表单。在主机电脑的服务器日志里找到一次性设置码（Docker 里运行 `docker logs <container> 2>&1 | grep "setup code"`），然后连同新的用户名和密码一起输入。或者，在主机上已经登录的浏览器里打开 **Settings → Advanced → Access**。
-5. 登录。想添加更多设备又不想输入密码，就用 **Settings → Advanced → Access** 里的 **Add a device**(添加设备)。
-
-普通桌面安装在同一台电脑上（`127.0.0.1`）不需要密码。同一台电脑上的反向代理算作远程访客，需要登录。所有方式、设置码和 Docker 的说明见[远程访问](REMOTE_ACCESS.md#option-1-login-recommended)。设备不在同一网络时，用 Tailscale：见[用 Tailscale 从任何地方连接](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)。连不上的话，见[故障排查](TROUBLESHOOTING.md)。
+完成后，在服务器电脑上打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，用另一台设备扫描二维码，或者输入显示的地址。桌面应用和 Docker 需要先多做一步。完整步骤见[从手机或平板访问](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)。设备不在同一网络时，用 [Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)。连不上的话，见[应用在手机或其他设备上无法加载](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device)。
 
 ## Marinara 有手机应用吗？
 
@@ -39,13 +31,13 @@ Marinara 以服务器的形式跑在一台电脑上，用浏览器打开使用�
 
 ## Windows 安装程序、启动脚本和 Termux 还能继续用吗？
 
-能，它们在这个版本里仍然可用。以后的某个版本会移除它们。桌面应用取代 Windows 安装程序和启动脚本，Android 应用取代 Termux。要把聊天和角色一起带走，见[把现有安装迁移到应用](UPGRADING.md#move-an-existing-install-into-an-app)。Docker、Podman 和用 `pnpm start` 从源码运行的方式会保留。
+能，目前还可以。以后的某个版本会移除它们。桌面应用取代 Windows 安装程序和启动脚本，Android 应用取代 Termux。要把聊天和角色一起带走，见[把现有安装迁移到应用](UPGRADING.md#move-an-existing-install-into-an-app)。Docker、Podman 和用 `pnpm start` 从源码运行的方式会保留。
 
 <a id="can-i-play-with-other-people"></a>
 
 ## 可以和别人一起玩吗？
 
-可以。可选的多人模式让几个人共享一个 Conversation、Roleplay 或 Game。每个人都先打开这项设置，然后主持或加入。访客不需要 AI 密钥。有密码不代表陌生房主就安全。开启之前，请阅读[多人模式的设置、警告和限制](CONFIGURATION.md#optional-multiplayer)。
+可以。可选的多人模式让几个人共享一个 Conversation、Roleplay 或 Game。每个人都先打开这项设置，然后主持或加入。访客不需要 AI 密钥。有密码不代表陌生房主就安全。开启之前，阅读[多人模式](settings/multiplayer.md)，了解设置方法、警告和限制。
 
 ## 三种聊天模式分别是什么？
 

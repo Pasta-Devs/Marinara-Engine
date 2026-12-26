@@ -1,8 +1,6 @@
 # World Maps: configuración, creación y viajes
 
-> **Compatibilidad actual:** esta guía corresponde a World Maps **1.8.1**, que admite Marinara Engine **2.5.2 a 3.x** en chats de Roleplay y Game.
-
-World Maps le da a tu historia un mapa de lugares que pueden estar unos dentro de otros, como una costa, un pueblo, un distrito y una posada. Marinara siempre sabe dónde está el grupo, y la IA usa eso para mantener la coherencia. Para probarlo: instala **World Maps** en **Agent Organizer** (Organizador de agentes), reinicia y sigue el [Inicio rápido](#quick-start).
+World Maps le da a tu historia un mapa de lugares que pueden estar unos dentro de otros, como una costa, un pueblo, un distrito y una posada. Funciona en chats de Roleplay y Game. Marinara siempre sabe dónde está el grupo, y la IA usa eso para mantener la coherencia. Para probarlo: instala **World Maps** en **Agent Organizer** (Organizador de agentes), reinicia y sigue el [Inicio rápido](#quick-start).
 
 En lugar de una sola ubicación de texto libre, el mundo es un conjunto de lugares anidados:
 
@@ -300,6 +298,8 @@ Game Mode agrega un **Hierarchical world map**. **You are here** marca la ubicac
 
 Cuando el último mensaje del usuario establece la llegada del grupo, la respuesta generada de Game puede emitir el comando oculto que actualiza la ubicación jerárquica. Los detalles de la ubicación actual anclan entonces al GM (director del juego), al grupo, al arte de la escena y a la referencia de Storyboard (secuencia de viñetas) que corresponda.
 
+<a id="hierarchical-world-map-versus-the-regular-game-map"></a>
+
 ## El mapa de mundo jerárquico frente al mapa de Game normal
 
 Una partida de Game puede contener dos sistemas de mapas:
@@ -359,7 +359,7 @@ Al proveedor se envían exactamente los prompts positivo y negativo editados que
 
 ## Personalizar el prompt automático de ilustraciones
 
-Abre **Settings → Generations → Prompt Overrides** (Configuración → Generaciones → Anulaciones de prompt) y selecciona **Maps location artwork**. Esta es la plantilla global que usa Maps para previsualizar y generar las ilustraciones automáticas de ubicación. Las variables usan la sintaxis `${variableName}` y se pueden insertar desde el editor.
+Abre **Settings → Images & Video → Prompt Overrides** (Configuración → Imágenes y video → Anulaciones de prompt) y selecciona **Maps location artwork**. Esta es la plantilla global que usa Maps para previsualizar y generar las ilustraciones automáticas de ubicación. Las variables usan la sintaxis `${variableName}` y se pueden insertar desde el editor.
 
 | Variable | Significado |
 | --- | --- |
@@ -425,7 +425,7 @@ Usa **Export** desde el editor de un chat, de una plantilla o de un mundo compar
 
 Antes de compartir el archivo, revisa los lorebooks de la lista, el número de entradas, el tamaño estimado y la correspondencia desplegable entre ubicaciones y trasfondo. Los lorebooks completos pueden contener notas privadas o sin relación con el mapa.
 
-Deja **Include map artwork** activado para incluir en el mismo archivo las imágenes de ubicación referenciadas y los fondos de los mapas de hijos. Desactívalo cuando quieras una copia de seguridad más pequeña. Los archivos `.hierarchical-map.json` antiguos siguen siendo importables.
+Deja **Include map artwork** activado para incluir en el mismo archivo las imágenes de ubicación referenciadas y los fondos de los mapas de hijos. Desactívalo cuando quieras una copia de seguridad más pequeña. Los archivos `.hierarchical-map.json` también se importan.
 
 ### Importar un mapa y restaurar trasfondo portátil
 
@@ -515,7 +515,7 @@ Ningún camino de padres e hijos activos y enlaces directos disponibles conecta 
 
 ### Los prompts automáticos de ilustraciones incluyen material no deseado
 
-- El género de Game aparece siempre: abre **Settings → Generations → Prompt Overrides → Maps location artwork**, quita `${genreLine}` y guarda.
+- El género de Game aparece siempre: abre **Settings → Images & Video → Prompt Overrides → Maps location artwork**, quita `${genreLine}` y guarda.
 - El estilo de campaña aparece cuando debería estar desactivado: revisa **Chat Settings → Illustrator → Use campaign art style**. Cuando está desactivado, `${campaignArtStyle}` y `${campaignArtStyleLine}` quedan vacíos.
 - Un punto de referencia del padre aparece en la imagen de cada hijo: evita `${parentLocationDescription}` y `${locationPath}` en la plantilla salvo que hagan falta.
 - El prompt negativo tiene texto inesperado: edita el campo negativo antes de confirmar y luego revisa el ajuste global de imagen negativa. La plantilla de Maps solo construye el prompt positivo.

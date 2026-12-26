@@ -1,8 +1,8 @@
 # Temas de CSS personalizados (Theme Library)
 
-Um tema de CSS personalizado repinta todo o visual do Marinara. Use a **Theme Library** (biblioteca de temas) para criar, importar, exportar e trocar de tema. Este guia também lista as variáveis e as classes de CSS que um tema pode usar e explica como os temas convivem com o Card CSS. Para uma mudança rápida sem CSS, veja [Estilos prontos para janelas de chat](#ready-made-chat-window-styles).
+Um tema de CSS personalizado repinta todo o visual do Marinara. Use a **Theme Library** (biblioteca de temas) para criar, importar, exportar e trocar de tema. Este guia também lista as variáveis e as classes de CSS que um tema pode usar e explica como os temas convivem com o Card CSS. Para uma mudança rápida sem CSS, veja [Estilo dos widgets do chat](appearance-settings.md#chat-widget-style).
 
-Antes de começar: se você abre Marinara em outro dispositivo, como um celular, o servidor precisa de um segredo de administrador antes que você possa criar, editar, importar, ativar ou remover temas. No computador que roda o servidor, nenhum segredo é necessário.
+Antes de começar: se você abre Marinara em outro dispositivo, como um celular, o servidor precisa de um segredo de administrador antes que você possa criar, editar, importar ou remover temas. Trocar para um tema já instalado não exige segredo. No computador que roda o servidor, nenhum segredo é necessário.
 
 1. No servidor, defina `ADMIN_SECRET` no arquivo `.env`.
 2. No aplicativo, abra **Settings → Advanced → Admin Access** (Configurações → Avançado → acesso de administrador) e informe o mesmo valor.
@@ -13,7 +13,7 @@ Veja a [Referência de configuração do servidor](../CONFIGURATION.md) e o guia
 
 CSS, sigla de Cascading Style Sheets, é o código que define cores, bordas e espaçamentos. Um tema é um bloco de CSS que pode mudar o plano de fundo da página, a cor de destaque, os cards, as bordas, o texto e muito mais.
 
-Os temas ficam na **Theme Library**, no seu servidor do Marinara, então eles sincronizam com todos os dispositivos conectados ao mesmo servidor. A maioria das outras configurações de aparência fica em um só dispositivo. Só um tema fica ativo por vez, e você pode guardar quantos quiser.
+Os temas ficam na **Theme Library**, no seu servidor do Marinara, então eles sincronizam com todos os dispositivos conectados ao mesmo servidor. Só um tema fica ativo por vez, e você pode guardar quantos quiser.
 
 ## Onde encontrar a Theme Library
 
@@ -70,42 +70,11 @@ Se não funcionou: quando o aplicativo estiver com a aparência errada, confira 
 
 ## Estilos prontos para janelas de chat
 
-Antes de começar: isto não precisa de CSS.
+<a id="carry-the-style-into-the-chat"></a>
 
-1. Abra **Settings → Appearance → App** (Configurações → Aparência → Aplicativo).
-2. No fim de **App Style**, encontre **Chat widget style** (estilo dos widgets do chat).
-3. Escolha um estilo.
+**Chat widget style** (estilo dos widgets do chat) muda o estilo dos botões, janelas e seções do chat sem CSS. Veja [Estilo dos widgets do chat](appearance-settings.md#chat-widget-style) e [Levar o estilo para o chat](appearance-settings.md#carry-the-style-into-the-chat).
 
-| Estilo | Visual |
-| --- | --- |
-| **Default** | O visual original. |
-| **Dottore** | Molduras de instrumentos em azul-gelo, bordas de metal claro e cantos recortados. |
-| **Prof. Mari** | Molduras de livro de histórias com detalhes dourados, azuis de pedras preciosas e Gemas Essenciais nos títulos das janelas. Os botões usam o mesmo fundo das janelas. |
-
-Cada estilo tem sua própria fonte, funciona nos modos claro e escuro e muda juntos os botões, as janelas e as seções expansíveis. Escolher um estilo redefine **Font**, **Shape** e as três cores. As posições das janelas continuam como estão.
-
-Você pode mudar estes itens separadamente:
-
-- **Font** e **Shape** seguem o estilo (**Preset font**, **Preset shape**) até você escolher outra opção.
-- **Border & Buttons Color** muda os contornos e os ícones dos botões. Os ícones usam a primeira cor do gradiente.
-- **Background Color** preenche botões, janelas, seções expansíveis e campos editáveis.
-- **Text Color** muda o texto dos widgets. Os gradientes aparecem nos títulos e rótulos, e os campos editáveis usam a primeira cor.
-
-Cada cor tem um seletor de cor sólida e uma opção de gradiente. **Reset color**, ao lado de um controle, volta a seguir as cores claras ou escuras do estilo. Os brasões decorativos mantêm as cores originais.
-
-### Levar o estilo para o chat
-
-Três botões liga/desliga abaixo dos seletores de cor estendem o estilo. Cada um começa desativado e funciona de forma independente. Desativar um deles restaura o estilo habitual do chat naquela parte, e escolher outro estilo mantém as suas escolhas nesses botões.
-
-| Botão liga/desliga | O que ele aplica |
-| --- | --- |
-| **Use widget font in chat** (usar a fonte do widget no chat) | A fonte dos widgets, nas mensagens, nos campos de entrada e nos controles do chat. |
-| **Use widget shape in chat** (usar a forma do widget no chat) | A forma da moldura, nas mensagens de Roleplay (clássico e visual novel), na caixa de diálogo de Game, nos campos de entrada e nos controles. As mensagens de Conversation mantêm sua própria forma. |
-| **Use widget colors in chat** (usar as cores do widget no chat) | As cores de borda, fundo e texto nessas áreas, incluindo as mensagens de Conversation. Suas cores e gradientes personalizados também se aplicam. As falas entre aspas mantêm a Dialogue Highlight Color própria de cada personagem ou persona. Uma mensagem feita de HTML, como o card estilizado de um agente, mantém as cores de texto que ela mesma define. |
-
-Os botões de histórico, **Load More** (carregar mais) e **Show older** (mostrar mais antigas), seguem esses botões liga/desliga como os outros controles do chat. No Game Mode, os botões liga/desliga também se aplicam aos comentários laterais, aos widgets do HUD, ao painel do mapa, às fichas de personagem, aos registros, ao inventário, aos painéis de combate e às janelas de diálogo. Professor Mari também pode criar temas personalizados para essas áreas.
-
-Um tema personalizado ainda pode substituir os estilos. As variáveis de janelas e gavetas abaixo têm prioridade sobre as cores do estilo. Use `--mari-window-font-family` para as letras das janelas, `--mari-drawer-radius` para os cantos das seções e `--mari-window-ornament: none` para ocultar o ornamento do título. Para remover toda a decoração do estilo, escolha **Default** primeiro.
+Um tema personalizado ainda pode substituir os estilos. As variáveis de janelas e gavetas em [Estilizar janelas e gavetas de chat](#styling-chat-windows-and-drawers) têm prioridade sobre as cores do estilo. Use `--mari-window-font-family` para as letras das janelas, `--mari-drawer-radius` para os cantos das seções e `--mari-window-ornament: none` para ocultar o ornamento do título. Para remover toda a decoração do estilo, escolha **Default** primeiro.
 
 <a id="themes-and-card-css"></a>
 
@@ -121,6 +90,8 @@ Marinara tem duas formas de adicionar CSS personalizado, e as duas podem ficar a
 O nome do tema aceita até 200 caracteres. O CSS aceita até 256 KiB, medidos em bytes UTF-8. Um tema maior é recusado quando você o salva ou importa. O CSS do tema personalizado também é limpo antes de rodar: estilos que carregam um arquivo de outro site não funcionam. Em vez disso, incorpore a imagem ou a fonte como uma URI `data:`.
 
 ## Referência das variáveis de CSS
+
+Esta seção e as seguintes são material de referência para autores de temas.
 
 O editor de temas tem uma seção retrátil chamada **CSS Variable Reference**. Clique nela para ver as variáveis mais úteis que podem ser substituídas. Um tema muda o aplicativo definindo essas variáveis em um bloco `:root`. A referência lista estas variáveis:
 
@@ -301,7 +272,7 @@ Quando **Tint menus with the accent color** (tingir os menus com a cor de destaq
 
 ## Estilizar painéis flutuantes
 
-No computador, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections e Agents podem flutuar em uma janela própria (veja [Deixar um painel flutuando ao lado do seu trabalho (computador)](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). Essas janelas não são janelas de chat, então as classes acima não chegam a elas. Um tema pode usar estas:
+No computador, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections e Agents podem flutuar em uma janela própria (veja [Deixar um painel flutuando ao lado do seu trabalho (computador)](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)). Essas janelas não são janelas de chat, então as classes acima não chegam a elas. Um tema pode usar estas:
 
 | Parte | Classe ou atributo |
 | --- | --- |
@@ -392,10 +363,14 @@ A ficha de personagem de um conjunto de regras tem a mesma aparência em Rolepla
 Por exemplo, isto mostra a graduação 2 de um conjunto de regras como duas estrelas. Acrescente um par de regras como estas para cada graduação que você quiser mudar. Use isto só em um conjunto de regras que mostra as graduações como bolinhas, nomes, algarismos romanos ou números: quando ele mostra valores de teste, `__rank-value` contém o valor de teste, e isto o esconderia.
 
 ```css
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value {
   font-size: 0;
 }
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value::after {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value::after {
   content: "★★";
   font-size: 0.6875rem;
 }

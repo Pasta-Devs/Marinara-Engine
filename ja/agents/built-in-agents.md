@@ -1,6 +1,6 @@
 # ダウンロードできるエージェント一覧
 
-このガイドでは、**Agents → Agent Organizer**(エージェント → エージェント管理)にある公式のファーストパーティーエージェントを、グループ別に紹介します。エージェントは、インストールした直後の状態には含まれていません。ソースとカタログは[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)で公開されています。各項目では、エージェントが何をするのか、いつ動くのか、どこで使えるのか、主な設定は何かを説明します。エージェントをインストールしてオンにする方法は、先に[エージェント: チャットを支えるAIヘルパー](agents-overview.md)を読んでください。**staging only**(stagingのみ)と記載された項目は、Engineのstaging版の利用者が使えます。安定版の利用者には、パッケージが安定版に公開された後に表示されます。
+このガイドでは、**Agents → Agent Organizer**(エージェント → エージェント管理)にある公式のファーストパーティーエージェントを、**Chat Settings → Agents**(チャット設定 → エージェント)でのグループ別に紹介します。**Agent Organizer**では、同じエージェントが**Chat games**(チャットゲーム)や**Adventure tools**(冒険ツール)などの独自のセクションに分かれています。エージェントは、インストールした直後の状態には含まれていません。ソースとカタログは[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)で公開されています。各項目では、エージェントが何をするのか、いつ動くのか、どこで使えるのか、主な設定は何かを説明します。エージェントをインストールしてオンにする方法は、先に[エージェント: チャットを支えるAIヘルパー](agents-overview.md)を読んでください。**staging only**(stagingのみ)と記載された項目は、Engineのstaging版の利用者が使えます。安定版の利用者には、パッケージが安定版に公開された後に表示されます。
 
 ## この一覧の読み方
 
@@ -8,13 +8,11 @@
 
 各項目には、共通の要点を記載しています。
 
-- **フェーズ**または**統合方法**: パイプライン型のエージェントが動くタイミングです。**Pre-Generation**(生成前)は返信の前に動き、プロンプトに文章を追加できます。**Parallel**(並行)は返信と同時に動くため、完成した文章は見えません。**Post-Processing**(後処理)は返信の後に動き、その内容を読めます。返信を書き換えられるものもあります。World Maps、Calls、Conversation向けのゲームのような機能パッケージは、パイプラインではなく、それぞれのチャット画面に組み込まれます。アプリは専用の**Home**(ホーム)タブで開きます。
+- **フェーズ**または**統合方法**: パイプライン型のエージェントが動くタイミングで、**Pre-Generation**(生成前)、**Parallel**(並行)、**Post-Processing**(後処理)のいずれかです([エージェントが動くタイミング](agents-overview.md#when-agents-run)を参照)。World Maps、Calls、Conversation向けのゲームのような機能パッケージは、パイプラインではなく、それぞれのチャット画面に組み込まれます。アプリは専用の**Home**(ホーム)タブで開きます。
 - **使える場所**: そのエージェントを追加できるチャットモードです。ほとんどのエージェントはRoleplayで動きます。
 - **主な設定**: 変更する機会が多い設定です。**Chat Settings**(チャット設定)にあるそのエージェントのカードで変更します。
 
-実行間隔を設定すると、エージェントはメッセージのたびにではなく、ユーザーとアシスタントのメッセージ数回に1度だけ動きます。実行間隔は最大100まで設定できます。
-
-Roleplayでは、Illustratorの実行間隔をチャットごとに、**Chat Settings**にあるIllustratorのカードで設定します。Illustratorのセットアップで指定した値は、個別の値を持たないチャットでのデフォルトになります。Illustratorでは**0**も指定できます。この場合、自動では動かず、Galleryの操作では引き続き使えます。
+実行間隔を設定すると、エージェントはメッセージのたびにではなく、ユーザーとアシスタントのメッセージ数回に1度だけ動きます。実行間隔は最大100まで設定できます。Illustratorの間隔はチャットごとに設定します。[描画する頻度の調整](../media/illustrator-agent.md#control-how-often-it-draws)を参照してください。
 
 <a id="activation-keywords-and-questions"></a>
 
@@ -22,7 +20,7 @@ Roleplayでは、Illustratorの実行間隔をチャットごとに、**Chat Set
 
 ほとんどのパイプラインエージェントには、[カスタムエージェント](custom-agents.md#activation-keywords)と同じ**Activation Keywords**(起動キーワード)セクションがあります。関係のないターンでエージェントを動かさないように設定できます。たとえば、Prose Guardianの**Banned Words**(禁止語)と同じ単語を登録して**Scan Depth**(検索の深さ)を1にすると、新しい返信にその単語が含まれる場合だけ動きます。キーワードは大文字小文字を区別せず、単語の途中でも一致します。`voss`は`Vossberg`にも一致しますが、余分に1回実行されるだけです。代わりに[起動質問](custom-agents.md#activation-questions)で、Decisionモデルに「はい」か「いいえ」で答える質問を送り、その答えに応じてエージェントを実行するかどうかを決めることもできます。
 
-セクションを空欄にすると、エージェントは従来どおり動作します。トラッカーがターンをスキップした場合は、次に動くまで直前の状態を保ちます。Storyboard、Illustrator、Knowledge Retrieval、Knowledge Routerには独自の起動規則があり、このセクションは表示されません。
+セクションを空欄にすると、エージェントはスケジュールが許す毎ターン動作します。トラッカーがターンをスキップした場合は、次に動くまで直前の状態を保ちます。Storyboard、Illustrator、Knowledge Retrieval、Knowledge Routerには独自の起動規則があり、このセクションは表示されません。
 
 <a id="apps"></a>
 
@@ -47,7 +45,6 @@ Roleplayでは、Illustratorの実行間隔をチャットごとに、**Chat Set
 - **統合方法**: **Home**にある専用の**Slurp**タブで開くアプリです。
 - **使える場所**: Home。
 - **主な設定**: インストールし、案内が表示されたら再起動してから、**Home → Slurp**を開きます。チャットのキャラクターに最近のSlurpの投稿とメッセージを覚えさせるには、そのチャットの**Chat Settings**(チャット設定)で、**Connected Chats**(接続チャット)の下にある**Include Slurp activity**(Slurpの活動を含める)をオンにします。Slurpの設定で、そのチャットモードの引き継ぎもオンにしておく必要があります。**Slurp Settings → Autopurge**(Slurpの設定 → 自動削除)は、容量を節約するために古いSlurpのメディアを削除します。デフォルトではオフです。
-- **以前の名前**: 古いカタログでは**Slurp Remastered**という名前で、提供を終了した**Slurp Legacy**と並んで表示されます。Slurp Legacyは今後アップデートされません。
 - **詳しいガイド**: [Slurpパッケージガイド](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md)。
 
 ### Gacha Forge
@@ -75,7 +72,6 @@ Roleplayでは、Illustratorの実行間隔をチャットごとに、**Chat Set
 
 - **統合方法**: **Home**にある専用の**Story Writer**タブで開くアプリです。
 - **使える場所**: Home。
-- **提供状況**: **v2.5.1**より新しいMarinara Engine(次のリリースまたは現在のstagingビルド)が必要です。
 - **主な設定**: インストールし、案内が表示されたら再起動してから、**Home → Story Writer**を開き、サイドバーでテキスト接続を選びます。物語はMarinaraサーバーに保存されます。新しい物語を始めたり、過去の物語に戻ったり、Markdownまたはプレーンテキストでダウンロードしたりできます。
 - **詳しいガイド**: [Story Writerパッケージガイド](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/story-writer/README.md)。
 
@@ -133,7 +129,7 @@ Roleplayでは、Illustratorの実行間隔をチャットごとに、**Chat Set
 
 - **フェーズ**: Pre-Generation。
 - **使える場所**: Roleplayのみ。
-- **主な設定**: **Story Push Mode**(**Natural**は今の筋を進め、**Random Event**はありそうな意外な出来事を加えます)。**Secret Plot**という隠れた長期的な筋書きを持たせることもできます。[Narrative DirectorとSecret Plot](../roleplay/narrative-director.md)を参照してください。
+- **主な設定**: 物語を進めるための設定項目はありません。メッセージ入力欄の上にある**Push Story**(物語を進める)をクリックし、次の返信に向けて**Naturally**(自然に、今の展開を進める)か**Randomly**(ランダムに、ありそうな意外な出来事を加える)を選びます。**Secret Plot**という、表には出ない長期的な筋書きも保持できます。[Narrative DirectorとSecret Plot](../roleplay/narrative-director.md)を参照してください。
 
 ### Knowledge Retrieval
 
@@ -197,7 +193,7 @@ Knowledge Retrievalより費用を抑えられる代替手段です。ロアブ�
 
 - **フェーズ**: Post-Processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Add as Prompt Section**(デフォルトでオン)と、任意の**Auto-Generate NPC Avatars**設定です。後者には専用の画像接続の選択欄があります。**Include the outfit in portraits**(ポートレートに服装を含める)はデフォルトでオンです。オフにすると、外見だけをもとにポートレートを描きます。**Wardrobe**(ワードローブ)の**Change outfits and forms from the story**(物語に合わせて衣装や姿を変更、デフォルトでオフ)は、物語の中で着替えたり変身したりしたときに、トラッカーがチャットのキャラクターをカードのワードローブの一致する衣装や姿に切り替えたり、再び外したりできるようにし、スプライトもそれに従います([ワードローブでの着せ替え](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe)を参照してください)。**Wardrobe instruction**(ワードローブへの指示)は、トラッカーのプロンプトの後に追加され、編集できます。Character Trackerの結果を返し、トラッカーを編集できるカスタムエージェントにも同じ設定があります。**Character fields**(キャラクターフィールド)には**Emoji**、**Mood**、**Look**、**Outfit**、**Thoughts**、**Stats**のスイッチがあり、デフォルトですべてオンになっています。オフにしたフィールドは、すべてのチャットでトラッカーのプロンプト、キャラクターカード、Game Modeのパーティーカード、そしてチャット、エージェント、カスタムツールのプロンプトに渡されるトラッカー状態から除外されます(Storyboardは保存済みの値を引き続き読み込みます)。以前に保存された値は残り、フィールドを再びオンにすると戻ります。新しいNPCのポートレートは**Look**をもとに描かれるため、**Auto-Generate NPC Avatars**を使う場合はオンのままにしてください。**Default custom fields**(デフォルトのカスタムフィールド)には、1行に1つずつ項目名を入力します。これ以降にトラッカーが追加するキャラクターにはこれらのカスタムフィールドが付き、トラッカーはキャラクターを追加する更新の中でそれらを埋めるよう指示されます。すでに追跡しているキャラクターは、現在のフィールドを保ちます。
+- **主な設定**: **Add as Prompt Section**(デフォルトでオン)と、任意の**Auto-Generate NPC Avatars**設定です。後者には専用の画像接続の選択欄があります。**Include the outfit in portraits**(ポートレートに服装を含める)はデフォルトでオンです。オフにすると、外見だけをもとにポートレートを描きます。**Wardrobe**(ワードローブ)の**Change outfits and forms from the story**(物語に合わせて衣装や姿を変更、デフォルトでオフ)は、物語の中で着替えたり変身したりしたときに、トラッカーがチャットのキャラクターをカードのワードローブの一致する衣装や姿に切り替えたり、再び外したりできるようにし、スプライトもそれに従います([Character Trackerに衣装を変更させる](../characters/wardrobe.md#let-the-character-tracker-change-outfits)を参照してください)。**Wardrobe instruction**(ワードローブへの指示)は、トラッカーのプロンプトの後に追加され、編集できます。Character Trackerの結果を返し、トラッカーを編集できるカスタムエージェントにも同じ設定があります。**Character fields**(キャラクターフィールド)には**Emoji**、**Mood**、**Look**、**Outfit**、**Thoughts**、**Stats**のスイッチがあり、デフォルトですべてオンになっています。オフにしたフィールドは、すべてのチャットでトラッカーのプロンプト、キャラクターカード、Game Modeのパーティーカード、そしてチャット、エージェント、カスタムツールのプロンプトに渡されるトラッカー状態から除外されます(Storyboardは保存済みの値を引き続き読み込みます)。以前に保存された値は残り、フィールドを再びオンにすると戻ります。新しいNPCのポートレートは**Look**をもとに描かれるため、**Auto-Generate NPC Avatars**を使う場合はオンのままにしてください。**Default custom fields**(デフォルトのカスタムフィールド)には、1行に1つずつ項目名を入力します。これ以降にトラッカーが追加するキャラクターにはこれらのカスタムフィールドが付き、トラッカーはキャラクターを追加する更新の中でそれらを埋めるよう指示されます。すでに追跡しているキャラクターは、現在のフィールドを保ちます。
 
 ### Beholder
 
@@ -217,7 +213,7 @@ Knowledge Retrievalより費用を抑えられる代替手段です。ロアブ�
 
 - **フェーズ**: Post-Processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Add as Prompt Section**(デフォルトでオン)。**Change outfits and forms from the story**(**Wardrobe**内。デフォルトでオフ)をオンにすると、物語でペルソナが着替えたり変身したりしたときに、ペルソナのワードローブから一致する衣装や姿に切り替えます。Character Trackerがキャラクターの衣装や姿を切り替えるときと同じ仕組みです([ワードローブでの着せ替え](../characters/creating-and-editing-characters.md)を参照)。**Persona fields**(ペルソナフィールド)には**Status**、**Status bars**、**RPG pools**、**Outfit**、**Custom fields**のスイッチがあります。デフォルトでは**Status**と**Status bars**がオンで、ほかはオフです。**RPG pools**はペルソナのRoleplay StatsにあるHP、MPなどのプールをチャットごとに記録します。初期値はペルソナの設定値で、能力値はそこで設定したままです。**Outfit**はペルソナが身に着けている物を示す短い1行で、ワードローブとは別です。**Custom fields**を使うときは、**Custom field names**に1行に1つずつ名前を入れます。ペルソナフィールドのないチャットはそれらのフィールドで始まり、エージェントが値を入力します。オフにしたフィールドは、どのチャットでもエージェントのプロンプト、トラッカー、プロンプトに送るトラッカー状態に含まれません。保存済みの値は残り、再びオンにすると表示されます。[キャラクターの色とロールプレイ用ステータス](../characters/colors-and-stats.md)を参照してください。
+- **主な設定**: **Add as Prompt Section**(デフォルトでオン)。**Change outfits and forms from the story**(**Wardrobe**内。デフォルトでオフ)をオンにすると、物語でペルソナが着替えたり変身したりしたときに、ペルソナのワードローブから一致する衣装や姿に切り替えます。Character Trackerがキャラクターの衣装や姿を切り替えるときと同じ仕組みです([ワードローブ: 衣装と変身](../characters/wardrobe.md)を参照)。**Persona fields**(ペルソナフィールド)には**Status**、**Status bars**、**RPG pools**、**Outfit**、**Custom fields**のスイッチがあります。デフォルトでは**Status**と**Status bars**がオンで、ほかはオフです。**RPG pools**はペルソナのRoleplay StatsにあるHP、MPなどのプールをチャットごとに記録します。初期値はペルソナの設定値で、能力値はそこで設定したままです。**Outfit**はペルソナが身に着けている物を示す短い1行で、ワードローブとは別です。**Custom fields**を使うときは、**Custom field names**に1行に1つずつ名前を入れます。ペルソナフィールドのないチャットはそれらのフィールドで始まり、エージェントが値を入力します。オフにしたフィールドは、どのチャットでもエージェントのプロンプト、トラッカー、プロンプトに送るトラッカー状態に含まれません。保存済みの値は残り、再びオンにすると表示されます。[キャラクターの色とロールプレイ用ステータス](../characters/colors-and-stats.md)を参照してください。
 
 ### Custom Tracker
 
@@ -278,11 +274,11 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 
 ## その他のエージェント
 
-その他のエージェントは、画像、音楽、観客の反応、カードの更新といった追加要素を担当します。
+その他のエージェントは、画像、音楽、観客の反応、カードの更新といった追加要素を担当します。このグループには、Calls、Storyboard、2D and 3D Avatarsなどの機能パッケージと、Conversationのチャットゲーム(UNOからWordleまで)も含まれます。**Agent Organizer**では、これらのゲームは**Chat games**(チャットゲーム)に並びます。
 
 ### Echo Chamber
 
-シーンに反応するライブの観客を再現し、チャット領域に浮かぶ**Echo**ウィジェットに表示します。30秒ごとに新しい反応が1件ずつ現れます。
+シーンに反応するライブの観客を再現し、チャット領域に浮かぶ**Echo**ウィジェットに表示します。デフォルトでは30秒ごとに新しい反応が1件ずつ現れます。設定で1から300秒の範囲に変更できます。
 
 - **フェーズ**: Parallel。
 - **使える場所**: Roleplay。
@@ -303,8 +299,8 @@ Roleplayチャットごとに、短く編集可能な記憶保管庫を持ちま
 画像と動画を作ります。重要な場面を描くためのプロンプトを書き、画像や動画のサービスへ送ります。
 
 - **フェーズ**: Post-Processing。
-- **使える場所**: Roleplay。
-- **主な設定**: Illustratorはデフォルトでユーザーとアシスタントのメッセージ5回に1度動きます。Roleplayのチャットごとにカードの**Image Run Interval**(画像の実行間隔)で変更できます。**Illustrator makes**が**Pictures and clips**または**Clips only**の場合、自動クリップには**Video Run Interval**(動画の実行間隔)を使います。自動クリップをオフにするには**Video Run Interval**を**0**にしてください。設定には**Prompt Model**、**Image Style**、**Attach Card Appearance**、**Send Avatar References**があります。詳しい設定方法は[Illustratorエージェント](../media/illustrator-agent.md)を参照してください。
+- **使えるモード**: Roleplay。Game Modeでは、代わりに**Chat Settings**の**Game Illustrator**スイッチを使います。Illustratorをインストールすると、Conversationの自撮りも追加されます。
+- **主な設定**: チャットごとに設定する**Image Run Interval**(画像の実行間隔)と**Video Run Interval**(動画の実行間隔)です([描画する頻度の調整](../media/illustrator-agent.md#control-how-often-it-draws)を参照)。設定には**Prompt Model**、**Image Style**、**Attach Card Appearance**、**Send Avatar References**があります。設定全体については、[Illustratorエージェント](../media/illustrator-agent.md)を参照してください。
 
 ### Lorebook Keeper
 

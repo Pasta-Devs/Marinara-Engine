@@ -41,7 +41,7 @@ Conversation(对话模式) 是即时通讯风格的聊天模式：一个或多�
 | **Schedule Updates**(更新日程) | 更改自己当前的状态。 | 无 |
 | **Cross-Post**(跨聊天转发) | 把消息发送到另一个聊天。 | 无 |
 | **Memories**(记忆) | 为其他角色创建记忆。 | 无 |
-| **Scenes**(场景) | 开启一段沉浸式场景。 | 无 |
+| **Scenes**(场景) | 开启一段沉浸式场景。见[场景](../roleplay/scenes.md)。 | 无 |
 | **Influence**(影响) | 影响一个已连接的聊天。 | 无 |
 | **Notes**(笔记) | 为已连接的聊天保存长期笔记。 | 无 |
 | **Reactions**(表情回应) | 用 emoji 角标回应消息。 | 无 |
@@ -90,16 +90,6 @@ Conversation(对话模式) 是即时通讯风格的聊天模式：一个或多�
 
 Conversation 聊天不使用角色卡的 **First Message**(开场白)，也不使用 **Dialogue Highlight Color**(对白高亮颜色) 和 **Message Box Color**(消息框颜色)。**Name Display Color**(名字显示颜色) 仍会为每条消息上方的名字上色。参见[这些颜色分别用在哪里](../characters/colors-and-stats.md#where-your-colors-show)。
 
-## 相关功能
-
-- [自拍](selfies.md)：角色发送它们自己的生成照片。
-- [Conversation 音频和视频通话](calls.md)
-- [Conversation 桌游](table-games.md)：用 `/uno`、`/chess`、`/poker`、`/8ball`、`/tictactoe` 或 `/rps` 开始一局游戏。
-- [角色日程与自主消息](schedules.md)
-- [Conversation 模式个人资料](profiles.md)
-- [自定义表情、贴纸和 GIF](emoji-stickers-gifs.md)
-- [把 Conversation 聊天连接到 Roleplay 或 Game](../chats/connected-chats.md)
-
 ## 故障排查
 
 | 症状 | 解决方法 |
@@ -110,3 +100,16 @@ Conversation 聊天不使用角色卡的 **First Message**(开场白)，也不�
 | 自拍不像那个角色 | 参见[自拍](selfies.md)。 |
 
 更多帮助：[Marinara Engine 故障排查](../TROUBLESHOOTING.md)。
+
+<a id="related-features"></a>
+
+## 相关指南
+
+- [自拍](selfies.md)：角色发送它们自己的生成照片。
+- [Conversation 音频和视频通话](calls.md)
+- [Conversation 桌游](table-games.md)：用 `/uno`、`/chess`、`/poker`、`/8ball`、`/tictactoe` 或 `/rps` 开始一局游戏。
+- [角色日程与自主消息](schedules.md)
+- [Conversation 模式个人资料](profiles.md)
+- [自定义表情、贴纸和 GIF](emoji-stickers-gifs.md)
+- [场景：分支出一段角色扮演](../roleplay/scenes.md)：从聊天开启一段短篇 Roleplay 场景。
+- [把 Conversation 聊天连接到 Roleplay 或 Game](../chats/connected-chats.md)

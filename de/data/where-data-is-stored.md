@@ -44,7 +44,7 @@ Bilder, Audio und andere Dateien liegen in eigenen Ordnern neben `storage`:
 | `long-term-memory` | Daten des Agenten für Langzeitgedächtnis |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Bilder für Lorebooks, Presets, Agenten und Konten |
 
-Der Datenordner enthält außerdem `backups/` (deine [automatischen Backups](backup-and-restore.md#automatic-backups)) und die Schlüsseldatei. **Download Backup** enthält alle Ordner in der Tabelle, `storage` und die Schlüsseldatei. Für Entwickler gibt es die Anleitung [File-Native Storage](../development/file-storage.md).
+Der Datenordner enthält außerdem `backups/` (deine [automatischen Backups](backup-and-restore.md#automatic-backups)), die Schlüsseldatei und `capability-packages/` mit den Agenten, die du über **Agent Organizer** installiert hast (siehe [Agenten-Repositories und externe Erweiterungen](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Die Anmeldung und die angemeldeten Browser sind in `.remote-login.json` und `.remote-sessions.json` gespeichert, der Fingerabdruck des Admin-Geheimnisses in `.admin-secret.json`. **Download Backup** enthält alle Ordner in der Tabelle, `storage` und die Schlüsseldatei. Für Entwickler gibt es die Anleitung [File-Native Storage](../development/file-storage.md).
 
 ## Die Schlüsseldatei aufbewahren
 

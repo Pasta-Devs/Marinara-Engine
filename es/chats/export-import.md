@@ -13,9 +13,9 @@ Guarda un chat en un archivo, compártelo como una historia legible o vuelve a c
 | **Markdown** | Un archivo `.md` legible. Empieza con el nombre del chat y las fechas que abarca, y luego muestra cada mensaje bajo el nombre de quien habla. | No |
 | **Story** (Historia) | Una página web `.html` con estilo, con el nombre y el avatar de quien habla en cada mensaje. Ábrela en un navegador para leerla, compartirla o imprimirla. | No |
 
-Los archivos **Markdown** y **Story** omiten los mensajes del sistema y los mensajes que están ocultos para ti. La importación de chats acepta únicamente archivos `.jsonl`, así que exporta como **JSONL** si quieres importar el chat más tarde.
+Los archivos **Markdown** y **Story** omiten los mensajes del sistema y los mensajes que están ocultos para ti. La importación de chats acepta archivos **JSONL**, solos o empaquetados en un `.zip`, así que exporta como **JSONL** si quieres importar el chat más tarde.
 
-Un archivo **JSONL** deja fuera algunas direcciones guardadas con el chat: el webhook de Discord Mirror, la dirección de DeepLX, la clave de DeepL y la dirección de Intiface. Importar tampoco las trae nunca. Si las usas, vuelve a introducirlas en **Chat Settings** (Ajustes del chat) del chat importado.
+Un archivo **JSONL** deja fuera algunas direcciones guardadas con el chat: el webhook de Discord Mirror, la dirección de DeepLX, la clave de DeepL, la dirección de Intiface y la carpeta de Music DJ. Importar tampoco las trae nunca. Si las usas, vuelve a introducirlas en **Chat Settings** (Ajustes del chat) del chat importado.
 
 Un archivo **JSONL** del chat completo también conserva la memoria del chat: las memorias de Memory Recall de cualquier chat y, en un chat de Roleplay, los resúmenes de escena, los recuerdos personales y los ajustes de Advanced Memory. Un chat importado los conserva en esta instalación o en otra. Sus personajes se emparejan primero por id y luego por nombre. El archivo no incluye vectores de búsqueda, así que tu fuente de embeddings los reconstruye en segundo plano después de la importación. Advanced Memory recuerda sus escenas desde la primera respuesta, y las memorias de Memory Recall se recuperan en cuanto se construyen sus vectores. Una exportación de un intervalo deja la memoria fuera.
 
@@ -40,26 +40,45 @@ Usa **Export a range** (Exportar un intervalo) para guardar solo algunos mensaje
 
 Marinara exporta todos los mensajes desde el primero hasta el último que elegiste. Haz clic en **Cancel** (Cancelar) para detenerte sin exportar.
 
+<a id="export-several-chats-at-once"></a>
+
 ## Exportar varios chats a la vez
 
-1. En **Chats**, haz clic en la pestaña del modo que quieras: **CONVO**, **RP** o **GM**. Cada pestaña exporta solo sus propios chats.
-2. Haz clic en **Select chats** en la parte superior de la lista.
-3. Haz clic en cada chat que quieras. Una barra en la parte inferior muestra el recuento, por ejemplo "3 selected".
-4. Haz clic en **Export** en la barra.
+Puedes elegir chats en la ventana **Import / Export** (Importar / Exportar), o seleccionarlos en la lista.
 
-Tu navegador descarga un archivo `.zip` con una transcripción JSONL por chat. La exportación en lote siempre usa **JSONL**. Consulta [Gestionar tu lista de chats](managing-chats.md#selecting-multiple-chats).
+Desde la ventana **Import / Export**:
+
+1. En **Chats**, haz clic en la pestaña del modo que quieras: **CONVO**, **RP** o **GM**. La ventana solo enumera los chats de esa pestaña.
+2. Haz clic en **Import / Export** en la parte superior del panel. Se abre la ventana **Import / Export Chats** (Importar / Exportar chats).
+3. Haz clic en **Export** (Exportar).
+4. Marca los chats que quieras. **Select all** (Seleccionar todo) marca todos los chats que se muestran, y **Add all** (Añadir todos) en una carpeta añade los chats de ella y de sus subcarpetas. Usa la búsqueda para reducir la lista.
+5. Haz clic en **Export (N)** (Exportar: N).
+
+Desde la lista:
+
+1. Haz clic en **More actions** (Más acciones; el botón **⋯** junto al menú de orden) y luego en **Select chats** (Seleccionar chats).
+2. Haz clic en cada chat que quieras. Una barra en la parte inferior muestra el recuento, por ejemplo "3 selected".
+3. Haz clic en **Export** en la barra.
+
+En ambos casos, tu navegador descarga un archivo `.zip` con un archivo **JSONL** por chat. La exportación en lote siempre usa **JSONL**. La barra de selección también permite eliminar y mover los chats y aplicarles un perfil: consulta [Seleccionar varios chats](managing-chats.md#selecting-multiple-chats).
+
+<a id="import-a-chat-as-a-new-chat"></a>
 
 ## Importar un chat como un chat nuevo
 
-Esto crea un chat nuevo a partir de un archivo `.jsonl` guardado por Marinara o exportado desde SillyTavern.
+Esto crea chats nuevos a partir de archivos `.jsonl` guardados por Marinara o exportados desde SillyTavern, o de un `.zip` que los contenga, como una exportación en lote.
 
-1. En **Chats**, haz clic en la pestaña del modo que quieras. El chat importado usa el modo de la pestaña que tienes abierta, no el modo del archivo.
-2. Haz clic en el botón **Import** (Importar) junto al botón **+**. Su etiqueta es **Import SillyTavern or Marinara chat JSONL**.
-3. Elige tu archivo `.jsonl`.
+1. En **Chats**, haz clic en **Import / Export** en la parte superior del panel. Se abre la ventana **Import / Export Chats**.
+2. Haz clic en **Import** (Importar).
+3. Suelta uno o varios archivos en la ventana, o haz clic en ella para buscarlos. Cada archivo puede ser un chat `.jsonl` o un `.zip` de chats `.jsonl`.
 
-Ves el mensaje "Imported N messages", y Marinara abre el chat nuevo. Para ver los archivos de SillyTavern con más detalle, consulta [Importar desde SillyTavern](../data/importing-from-sillytavern.md).
+La ventana enumera cada archivo con su resultado, como "Imported N messages". Marinara cambia entonces a la pestaña del modo del chat importado y lo abre. Si hay varios archivos, abre el último.
 
-Si no funcionó: un pequeño mensaje en la parte inferior de la pantalla dice **Import failed** (No se pudo importar) con el motivo. Comprueba que el archivo termine en `.jsonl`.
+Una exportación de Marinara conserva su modo. Un archivo de SillyTavern se convierte en un chat de Roleplay. Un chat cuyo archivo nombra a un personaje se vincula con el personaje de ese nombre en tu biblioteca. Para ver los archivos de SillyTavern con más detalle, consulta [Importar desde SillyTavern](../data/importing-from-sillytavern.md).
+
+Si no funcionó: la ventana muestra el motivo junto al archivo. Un `.zip` que no contiene ningún archivo `.jsonl` muestra "No importable files were found inside that ZIP archive." (No se encontraron archivos importables dentro de ese archivo ZIP).
+
+<a id="import-a-chat-as-a-new-branch"></a>
 
 ## Importar un chat como una rama nueva
 
@@ -67,9 +86,11 @@ Esto carga un archivo `.jsonl` en un chat que ya tienes, como una rama nueva. Co
 
 1. Abre el chat que debe recibir la rama.
 2. Abre **Chat Settings**, despliega **Chat Branches** y haz clic en **Import**.
-3. Elige tu archivo `.jsonl`.
+3. Elige un archivo `.jsonl` exportado desde SillyTavern o Marinara.
 
-Ves el mensaje "Imported N messages as a new branch". La rama reutiliza los personajes, la persona, la conexión y el preset de prompt del chat abierto.
+Ves el mensaje "Imported N messages as a new branch", y Marinara cambia a la nueva rama. Se une al grupo de ramas del chat y reutiliza los personajes, la persona, la conexión y el preset de prompt del chat abierto.
+
+Si no funcionó: un mensaje dice **Import failed** (No se pudo importar) con el motivo.
 
 ## Incluir el razonamiento y las notas privadas en las exportaciones
 
@@ -81,3 +102,10 @@ Dos ajustes deciden si el texto oculto entra en los archivos de exportación. Am
 | **Include private notes in exports** (Incluir las notas privadas en las exportaciones) | Añade tus notas privadas de los mensajes a las exportaciones **JSONL** y **Text**. |
 
 > **Advertencia:** mantén ambos desactivados antes de compartir una transcripción. El razonamiento oculto y las notas privadas pueden contener cosas que no querías enviar.
+
+## Guías relacionadas
+
+- [Ramas de chat](branches.md): la sección **Chat Branches** y sus botones de exportación.
+- [Gestionar tu lista de chats](managing-chats.md): seleccionar, mover y eliminar muchos chats.
+- [Importar desde SillyTavern](../data/importing-from-sillytavern.md): trasladar chats, personajes y más desde SillyTavern.
+- [Hacer copias de seguridad y restaurar Marinara](../data/backup-and-restore.md): guardar todos tus datos de una vez.

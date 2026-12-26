@@ -27,7 +27,7 @@ Si no funcionó: si faltan los botones de importación, no has hecho uno de los 
 
 Antes de empezar, pídele a [Professor Mari](../home/professor-mari.md) que cree una extensión. Ella puede guardar el código, pero no puede aprobarlo ni activarlo. Esta sección no tiene un botón de nuevo borrador ni un control de importación.
 
-1. Abre **Settings → Addons → Personal Extensions** (Configuración → Complementos → Extensiones personales). Si no hay borradores, dice: "Ask Professor Mari to create an extension for you. Nothing runs until you enable it and approve the exact code hash."
+1. Abre **Settings → Addons → Personal Extensions** (Configuración → Complementos → Extensiones personales). Si no hay borradores, dice "Ask Professor Mari to create an extension."
 2. Abre el borrador y lee el código. Comprueba el hash y la lista **Requested access**.
 3. Elige **Review and Run** solo si aceptas esa versión exacta.
 
@@ -75,7 +75,7 @@ En Windows y Android no hay un sandbox de procesos compatible, así que las Serv
 
 ## Permitir importaciones de terceros
 
-Las importaciones de terceros están bloqueadas y ocultas de forma predeterminada, porque ejecutan código escrito por otras personas. Dos pasos las desbloquean:
+Las importaciones de terceros están bloqueadas y ocultas de forma predeterminada, porque ejecutan código escrito por otras personas. Dos pasos las desbloquean. El primero es el permiso de quien opera el anfitrión, y el segundo es tu aceptación:
 
 1. En la computadora que ejecuta Marinara, establece `ENABLE_EXTERNAL_EXTENSIONS=true` en el archivo `.env` y luego reinicia Marinara. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
 2. Abre **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro), desplázate por debajo de los controles de eliminación de datos, lee la advertencia y activa **Allow third-party extension imports** (Permitir importaciones de extensiones de terceros).
@@ -94,8 +94,11 @@ Las importaciones nunca traen aprobación y no pueden activarse por sí mismas. 
 
 - Su código se ejecuta en la página de Marinara, sin sandbox.
 - Puede leer chats y tarjetas, usar el almacenamiento del navegador, hacer peticiones de red y llamar a las propias APIs de Marinara.
+- Necesita que se hayan completado los dos pasos y que se acepte una advertencia aparte.
 - Actívalo solo después de haber inspeccionado esa versión exacta y de confiar en ella.
 - Los borradores de Professor Mari no pueden solicitarlo.
+
+Los detalles para quienes crean extensiones están en [Extensiones heredadas y de página completa](writing-personal-extensions.md#legacy-and-full-page-extensions).
 
 Los registros antiguos, importados de un perfil, almacenados manualmente y de origen desconocido también se tratan como externos. Permanecen ocultos, no se pueden aprobar y no se ejecutan hasta que los dos pasos estén hechos.
 
@@ -103,11 +106,15 @@ Si desactivas cualquiera de los dos pasos, se desactivan todas las extensiones i
 
 Si no funcionó: si los controles de importación no aparecen, comprueba que los dos pasos estén hechos y que estés en la computadora del servidor o hayas guardado el secreto de administrador en **Settings → Advanced → Admin Access** (Configuración → Avanzado → Acceso de administrador).
 
+<a id="export-revisions-and-recovery"></a>
+
 ## Exportación, revisiones y recuperación
 
-Usa la acción de exportar de una extensión para descargar un paquete portátil. Los paquetes exportados y restaurados permanecen desactivados. Restaurar una revisión también la devuelve a un borrador desactivado.
+Elige **Export** (Exportar) en una extensión para descargar un paquete portátil. La aprobación nunca se exporta. Los paquetes exportados y restaurados permanecen desactivados. Restaurar una revisión, importar un perfil o restaurar una copia de seguridad también devuelve la extensión a un borrador desactivado hasta que la revises de nuevo.
 
-**Settings → Addons → Extension revision history** (Configuración → Complementos → Historial de revisiones de extensiones) establece cuántas versiones anteriores del código se conservan para todas las Personal Extensions y External Extensions. El valor predeterminado es **10**. Elige de **0** a **10**, donde **0** desactiva el historial. Al reducir el límite, se pide confirmación antes de eliminar permanentemente las revisiones antiguas. Se conservan el código actual, las aprobaciones, el estado de activación y los datos guardados de la extensión. Las ediciones hechas a través de Professor Mari siguen el mismo límite.
+**Delete** (Eliminar) borra la extensión y su almacenamiento privado, y no se puede deshacer. Expórtala primero si puedes necesitar el código más adelante.
+
+**Previous revisions to keep** (Revisiones anteriores que se conservarán), en **Settings → Addons → Revision history** (Configuración → Complementos → Historial de revisiones), establece cuántas versiones anteriores del código se conservan para todas las Personal Extensions y External Extensions. El valor predeterminado es **10**. Elige de **0** a **10**, donde **0** desactiva el historial. Al reducir el límite, se pide confirmación antes de eliminar permanentemente las revisiones antiguas. Se conservan el código actual, las aprobaciones, el estado de activación y los datos guardados de la extensión. Las ediciones hechas a través de Professor Mari siguen el mismo límite.
 
 Si una extensión se comporta mal, elige **Disable** (Desactivar). Si la interfaz no está disponible, detén Marinara y establece en `"false"` el valor `enabled` del registro `installed_extensions` correspondiente. Nunca establezcas `approvedHash` a mano.
 

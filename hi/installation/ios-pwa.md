@@ -1,55 +1,32 @@
 # iOS / iPadOS PWA गाइड
 
-iPhone या iPad पर Marinara Engine इस्तेमाल करें। Apple इन डिवाइस पर Marinara सर्वर चलने नहीं देता, इसलिए आप किसी दूसरे डिवाइस पर चल रहा सर्वर Safari में खोलते हैं। फिर उसे PWA के रूप में अपनी Home Screen (होम स्क्रीन) पर सेव कर सकते हैं। PWA (Progressive Web App) एक ऐसी वेबसाइट है जो ऐप की तरह अपनी अलग विंडो में खुलती है।
-
-## झटपट तरीका
-
-1. किसी कंप्यूटर, होम सर्वर या Android फ़ोन पर Marinara इंस्टॉल करके शुरू करें (नीचे की लिस्ट देखें)। उसे चालू रहने दें।
-2. उस कंप्यूटर पर लॉगिन सेट करें। देखें [रिमोट एक्सेस](../REMOTE_ACCESS.md#option-1-login-recommended)।
-3. उस कंप्यूटर पर Marinara में **Settings → Advanced → Access** (सेटिंग्स → एडवांस्ड → एक्सेस) पर जाएँ। **Open on a phone or tablet** (फ़ोन या टैबलेट पर खोलें) के नीचे पता और उसका QR कोड दिखता है। अगर वहाँ कोई पता न दिखे, तो नीचे [पता खुद ढूँढना](#find-the-address-yourself) देखें।
-4. अपने iPhone या iPad पर कैमरे से QR कोड स्कैन करें, या **Safari** खोलकर उस पते पर जाएँ।
-
-iPhone या iPad पर `127.0.0.1` इस्तेमाल न करें। उस पते का मतलब खुद iPhone है।
+iPhone या iPad पर Marinara Engine इस्तेमाल करें। Marinara अभी इन डिवाइस पर नहीं चल सकता, इसलिए Safari में किसी दूसरे डिवाइस पर चल रहा Marinara खोलें। फिर उसे PWA के रूप में अपनी Home Screen पर सेव कर सकते हैं। PWA (Progressive Web App) ऐसी वेबसाइट है जो ऐप की तरह अपनी अलग विंडो में खुलती है।
 
 ## सर्वर कहाँ चलता है
 
-सर्वर इन पर चल सकता है:
+इनमें से किसी पर Marinara चलाएँ और उसे चालू रखें:
 
-- Windows PC: [Windows इंस्टॉलेशन गाइड](windows.md)।
-- Mac या Linux कंप्यूटर: [macOS / Linux इंस्टॉलेशन गाइड](macos-linux.md)।
-- Termux वाला Android फ़ोन: [Android (Termux) इंस्टॉलेशन गाइड](android-termux.md)।
-- Docker या Podman कंटेनर: [कंटेनर से चलाना](containers.md)।
+- [डेस्कटॉप ऐप](desktop-app.md) वाला Windows, macOS या Linux कंप्यूटर। फिर [दूसरे डिवाइस को जुड़ने देना](desktop-app.md#let-other-devices-connect) के निर्देश मानें।
+- [Docker या Podman](containers.md) वाला होम सर्वर या कंप्यूटर।
+- पुराना इंस्टॉल: [Windows](windows.md), [macOS या Linux](macos-linux.md) या [Android पर Termux](android-termux.md)।
 
-## Safari से कनेक्ट करें
+[Android ऐप](android-app.md) दूसरे डिवाइस को सेवा नहीं दे सकता।
 
-शुरू करने से पहले: सर्वर चालू होना चाहिए और आपके डिवाइस को अंदर आने देना चाहिए, आम तौर पर लॉगिन के ज़रिए। देखें [रिमोट एक्सेस](../REMOTE_ACCESS.md)।
-
-1. सर्वर वाले डिवाइस और अपने iPhone या iPad को एक ही नेटवर्क पर रखें, जैसे घर का Wi-Fi। कहीं और से कनेक्ट करने के लिए Tailscale इस्तेमाल करें। यह एक मुफ़्त टूल है जो इंटरनेट के ज़रिए आपके डिवाइस को एक प्राइवेट नेटवर्क में जोड़ देता है।
-2. सर्वर वाले डिवाइस पर Marinara में **Settings → Advanced → Access** पर जाएँ। **Open on a phone or tablet** के नीचे पता, जैसे `http://192.168.1.42:7860`, और उसका QR कोड दिखता है। अगर एक से ज़्यादा पते हों, तो उस नेटवर्क वाला पता चुनें जिस पर आपका iPhone या iPad है। अगर वहाँ कोई पता न दिखे, तो नीचे [पता खुद ढूँढना](#find-the-address-yourself) देखें।
-3. अपने iPhone या iPad पर कैमरे से QR कोड स्कैन करें, या **Safari** खोलकर उस पते पर जाएँ।
-4. Marinara की होम स्क्रीन लोड हो जाती है।
-
-साइन-इन पेज दिखे, तो सर्वर के यूज़रनेम और पासवर्ड से साइन इन करें। सेटअप पेज दिखे, तो सर्वर के लॉग से एक बार वाला सेटअप कोड टाइप करें और यूज़रनेम और पासवर्ड चुनें। देखें [रिमोट एक्सेस](../REMOTE_ACCESS.md)।
-
-अगर यह काम नहीं किया: जाँचें कि सर्वर अब भी चल रहा है और दोनों डिवाइस एक ही नेटवर्क या Tailscale पर हैं। IP पता और पोर्ट जाँचें। देखें [Marinara Engine की समस्याएँ सुलझाना](../TROUBLESHOOTING.md)।
-
+<a id="quick-path"></a>
+<a id="connect-from-safari"></a>
 <a id="find-the-address-yourself"></a>
 
-### पता खुद ढूँढना
+## Safari में Marinara खोलें
 
-यह तब करें जब **Access** में कोई पता न दिखे, जैसे Docker में, या जब सर्वर पर कोई ब्राउज़र न हो। अगर **Access** में लिखा हो कि Marinara सिर्फ़ इसी कंप्यूटर को जवाब देता है, तो इसकी जगह [फ़ोन या टैबलेट से एक्सेस](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet) के स्टेप पूरे करें। Docker में पहले पोर्ट पब्लिश करें: [Marinara को दूसरे डिवाइस से खोलना](containers.md#open-marinara-from-another-device) देखें।
+1. सर्वर वाले डिवाइस पर [फ़ोन या टैबलेट से एक्सेस](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet) के निर्देश मानें: लॉगिन सेट करें और **Settings → Advanced → Access** (सेटिंग्स → एडवांस्ड → एक्सेस) में पता देखें। अगर वहाँ कोई पता न दिखे, तो [पता खुद ढूँढें](../REMOTE_ACCESS.md#find-the-address-yourself) देखें।
+2. अपने iPhone या iPad पर कैमरे से QR कोड स्कैन करें, या **Safari** खोलकर उस पते पर जाएँ, जैसे `http://192.168.1.42:7860`।
+3. सर्वर के यूज़रनेम और पासवर्ड से साइन इन करें। अगर उसकी जगह सेटअप पेज दिखे, तो सर्वर के लॉग का एक बार इस्तेमाल होने वाला सेटअप कोड डालें और यूज़रनेम व पासवर्ड चुनें।
 
-1. सर्वर कंप्यूटर पर टर्मिनल (वह विंडो जिसमें कमांड टाइप करते हैं) में एक कमांड चलाएँ और पता पढ़ें। वह `192.168.1.42` जैसा दिखता है। Termux में कमांड की ज़रूरत नहीं: लॉन्चर `LAN access:` के बाद पूरा पता दिखाता है। वह पता **Safari** में खोलें और स्टेप 2 छोड़ दें। ये पते एक ही नेटवर्क पर काम करते हैं। दूसरे नेटवर्क से स्टेप 2 में सर्वर का Tailscale पता इस्तेमाल करें: [Tailscale से कहीं से भी कनेक्ट करना](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale) देखें।
+Marinara की होम स्क्रीन लोड होती है। अपने iPhone या iPad पर `127.0.0.1` इस्तेमाल न करें। उस पते का मतलब iPhone खुद है। दूसरे नेटवर्क से कनेक्ट करने के लिए [Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale) इस्तेमाल करें।
 
-   - Windows (Command Prompt): `ipconfig`। **IPv4 Address** पढ़ें।
-   - Linux: `hostname -I`।
-   - macOS: `ipconfig getifaddr en0`।
+अगर यह काम नहीं किया: जाँचें कि सर्वर अब भी चल रहा है और दोनों डिवाइस एक ही नेटवर्क या Tailscale पर हैं। IP पता और पोर्ट जाँचें। देखें [Marinara Engine की समस्याएँ सुलझाना](../TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device)।
 
-2. अपने iPhone या iPad पर **Safari** खोलें और इस पते पर जाएँ। `<host-ip>` की जगह वह IP पता लिखें। डिफ़ॉल्ट पोर्ट `7860` है।
-
-```text
-http://<host-ip>:7860
-```
+<a id="add-to-home-screen"></a>
 
 ## Home Screen पर जोड़ें
 
@@ -91,7 +68,7 @@ PWA सबसे अच्छी तरह HTTPS पर चलता है, य
 - कोई लॉगिन न हो, तो सर्वर लॉग से मिला एक बार वाला सेटअप कोड सेटअप पेज पर टाइप करें।
 - सर्वर कोई कोड न छापे, तो सर्वर वाले डिवाइस पर **Settings → Advanced → Access** में लॉगिन सेट करें।
 - **403** का मतलब हो सकता है कि आपका iPhone `IP_ALLOWLIST` में नहीं है। वह लिस्ट सर्वर का मालिक बदलता है।
-- PWA सर्वर का लॉगिन रीसेट नहीं कर सकता। सर्वर का मालिक सर्वर पर Marinara फ़ोल्डर में `node scripts/reset-login.mjs` चलाता है (Docker में: `docker exec <container> node scripts/reset-login.mjs`), या `.env` में सेट किया गया लॉगिन बदलता है।
+- PWA सर्वर का लॉगिन रीसेट नहीं कर सकता। सर्वर का मालिक उसे रीसेट कर सकता है: [विकल्प 1: लॉगिन](../REMOTE_ACCESS.md#option-1-login-recommended) देखें।
 
 देखें [अपडेट के बाद लॉक आउट हो जाना](../REMOTE_ACCESS.md#locked-out-after-updating)।
 

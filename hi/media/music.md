@@ -172,6 +172,27 @@ Conversation में Music DJ को एजेंट के तौर पर �
 
 Marinara, Music DJ के बिना भी नया इंस्ट्रुमेंटल म्यूज़िक और साउंड इफ़ेक्ट कंपोज़ कर सकता है। Game Mode और Gacha Forge म्यूज़िक और साउंड इफ़ेक्ट दोनों बनाते हैं, और Roleplay के **Sound Cues** साउंड इफ़ेक्ट बनाते हैं। इसके लिए ElevenLabs, SunoAPI या आपके अपने संगत सर्वर का **Music & Sound Effects** (संगीत और साउंड इफ़ेक्ट) अकाउंट चाहिए। अकाउंट जोड़ने के लिए **Connections → Add account** (कनेक्शन → अकाउंट जोड़ें) खोलें और **Music** पर क्लिक करें। देखें [संगीत और साउंड इफ़ेक्ट अकाउंट जोड़ना](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) और [जेनरेट किए गए साउंड इफ़ेक्ट और म्यूज़िक](../game/game-assets.md#generated-sound-effects-and-music)।
 
+<a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
+
+### संगत ऑडियो सर्वर पर Game म्यूज़िक और साउंड इफ़ेक्ट
+
+1. **Connections → Add account** (कनेक्शन → अकाउंट जोड़ें) में **Music** पर क्लिक करें, फिर **Own music server** पर। **Server address** और कुंजी टाइप करें, फिर **Connect** पर क्लिक करें। अकाउंट का मॉडल एडिटर खुलता है। इसके बजाय मौजूदा **Music & Sound Effects** अकाउंट बदलने के लिए उसे **Edit model** से खोलें और **Custom compatible server** चुनें।
+2. पता और कुंजी जाँचें, और अपने म्यूज़िक या साउंड इफ़ेक्ट सर्वर का मॉडल दर्ज करें।
+3. **Generation API format** (जेनरेशन API फ़ॉर्मैट) सेट करें और सर्वर के दिए एंडपॉइंट पाथ डालें। खाली पाथ से वह क्षमता उपलब्ध नहीं रहती।
+4. **Music generation**, **Sound-effect generation** या दोनों चालू करें।
+5. Game सेटअप या गेम की ऑडियो सेटिंग्स में यह अकाउंट चुनें। **Voice** काम की आवाज़ सेटिंग्स में बोलने वाला अकाउंट अलग से चुना रहने दें (देखें [Text to Speech (TTS) सेटअप](tts-setup.md))।
+
+एंडपॉइंट पाथ अकाउंट के Base URL में जुड़ते हैं। `http://localhost:8002/v1` के लिए `/v1/chat/completions` तक पहुँचने के लिए `chat/completions` इस्तेमाल करें। लोकल HTTP एंडपॉइंट के लिए `.env` में `TTS_LOCAL_URLS_ENABLED=true` चाहिए।
+
+दो API फ़ॉर्मैट सपोर्ट होते हैं:
+
+- **Prompt JSON → MP3 audio** (प्रॉम्प्ट JSON → MP3 ऑडियो) `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }` पोस्ट करता है और MP3 बाइट की उम्मीद करता है। Game म्यूज़िक कॉन्टेक्स्ट ट्रैक की लंबाई इस्तेमाल करता है (डिफ़ॉल्ट रूप से 120 सेकंड)। साउंड इफ़ेक्ट 5 सेकंड माँगते हैं।
+- **Chat Completions → inline audio (ACE-Step compatible)** (Chat Completions → इनलाइन ऑडियो (ACE-Step के साथ संगत)) `model`, एक यूज़र `messages` एंट्री, `stream: false` और `duration`, `instrumental: true` व `format: "mp3"` वाला `audio_config` पोस्ट करता है। यह `choices[0].message.audio` से इनलाइन MP3 स्वीकार करता है, या तो base64 डेटा URL वाले ACE-Step ऑडियो URL ऐरे के रूप में, या base64 `data` वाले ऑब्जेक्ट के रूप में। देखें [ACE-Step संगत API कॉन्ट्रैक्ट](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md)। रिमोट नतीजों के URL और एसिंक्रोनस जॉब API सपोर्ट नहीं होते।
+
+सिर्फ़ वही चालू करें जो आपका सर्वर लागू करता है। सिर्फ़ OpenAI-संगत स्पीच एंडपॉइंट होने का मतलब म्यूज़िक या साउंड इफ़ेक्ट का सपोर्ट नहीं है। Infermatic जैसी सेवा को इनमें से कोई फ़ॉर्मैट या अडैप्टर देना होगा। नेटिव ElevenLabs या SunoAPI जेनरेशन के लिए **Music & Sound Effects** में वह सोर्स इस्तेमाल करें। देखें [अकाउंट रेफ़रेंस](../connections/providers-reference.md#music--sound-effects)।
+
+कॉन्टेक्स्ट म्यूज़िक हर इलाके या एनकाउंटर स्तर के लिए एक बार बनता है और दोबारा इस्तेमाल होता है। बार-बार आने वाले साउंड इफ़ेक्ट ऑडियो कैश इस्तेमाल करते हैं। जेनरेशन एरर होने पर कैश फिर से कोशिश करने के लिए उपलब्ध रहता है।
+
 ## समस्या-समाधान
 
 - **मिनी प्लेयर नहीं दिख रहा**: **Settings → General → App Behavior** में **Music Player** चालू करें।

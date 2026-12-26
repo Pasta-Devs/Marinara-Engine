@@ -28,12 +28,14 @@ Si ça n'a pas marché : quand les valeurs du chat ne correspondent à aucun pro
 6. Coche les chats existants qui doivent recevoir le profil maintenant.
 7. Appuie sur **Apply to N chats** (appliquer à N chats), ou sur **Save** (enregistrer) si aucun n'est coché.
 
-L'éditeur regroupe les emplacements sous **Chat**, **Story** (histoire), **Pictures** (images) et **Behind the scenes** (en coulisses). Les emplacements sont :
+L'assistant regroupe les emplacements ainsi :
 
-- **Connection** (connexion), **Prompt preset** (preset de prompt) et **Parameters** (paramètres)
-- **Agents**, **Tools** (outils) et **Memory & summary** (mémoire et résumé)
-- **Persona**, **Lorebooks** et **Background** (arrière-plan)
-- **Image style** (style d'image) et **Translation** (traduction)
+| Groupe | Emplacements |
+| --- | --- |
+| **Chat** | **Connexion**, **Preset de prompt**, **Agents**, **Outils** |
+| **Histoire** | **Persona**, **Arrière-plan**, **Lorebooks** |
+| **Images** | **Style d'image** |
+| **Dans les coulisses** | **Paramètres**, **Mémoire et résumé**, **Traduction** |
 
 Pour remplir les emplacements :
 
@@ -89,7 +91,7 @@ L'étoile à côté du menu déroulant marque le profil utilisé automatiquement
 
 **Export settings profile (.json)** télécharge un fichier `.marinara-settings-profile.json` que tu peux garder en sauvegarde ou partager. **Import settings profile (.json)** crée un nouveau profil à partir d'un fichier compatible et n'écrase jamais un profil existant. Les exports plus anciens restent importables. Un import qui échoue affiche **Import failed**.
 
-Les profils enregistrent des réglages, pas les secrets des fournisseurs. Un profil exporté ou importé laisse aussi de côté le webhook du miroir Discord, l'adresse DeepLX, la clé DeepL et l'adresse Intiface. Les profils que tu enregistres sur cette installation les conservent. Les fichiers exportés laissent de côté le persona, les lorebooks et les choix des variables de preset, car ils appartiennent à cette installation.
+Les profils enregistrent des réglages, pas les secrets des fournisseurs. Un profil exporté ou importé laisse aussi de côté le webhook du miroir Discord, l'adresse DeepLX, la clé DeepL, l'adresse Intiface et le dossier Music DJ. Les profils que tu enregistres sur cette installation les conservent. Les fichiers exportés laissent de côté le persona, les lorebooks et les choix des variables de preset, car ils appartiennent à cette installation.
 
 ## Le profil Default
 
@@ -99,9 +101,7 @@ Conversation et Roleplay ont chacun un profil **Default** (par défaut) intégr�
 
 ## Dispositions de fenêtres favorites
 
-L'étoile à côté de **Reset View** (réinitialiser la vue), dans la barre de titre de Chat Settings, enregistre une disposition de fenêtres favorite pour les nouveaux chats. L'étoile à côté du menu déroulant **Profile** choisit plutôt le profil par défaut. Les étapes sont décrites dans [Choisir une disposition pour les nouveaux chats](chat-settings.md#choosing-a-layout-for-new-chats).
-
-Quand un nouveau chat utilise un profil par défaut qui a une disposition enregistrée, cette disposition prend le pas sur la disposition favorite. Un profil sans disposition enregistrée conserve celle du chat, y compris celle qui vient d'une favorite. Un profil applique quand même son propre réglage des conseils de disposition (les anciens profils qui n'en ont pas affichent les conseils) et son propre mode Scoped Regex Scripts, ou la valeur par défaut du preset de prompt s'il n'en a pas.
+Un profil avec une disposition enregistrée a priorité sur la disposition favorite (l'étoile à côté de **Reset View**, pas celle à côté du menu déroulant **Profile**), et un profil sans disposition conserve l'agencement du chat. Voir [Choisir une disposition pour les nouveaux chats](windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 ## Ce que contient un profil
 
@@ -148,3 +148,10 @@ Tout le reste demeure tel que chaque chat l'a réglé :
 - Le fait que Noodle puisse ou non utiliser ses messages.
 
 Advanced Parameters et la description automatique des images (activée ou non, et la connexion qui décrit les images) ne changent que dans les chats qui utilisent la connexion du profil, car ils sont définis pour cette connexion. Les emplois du temps des personnages ne changent que s'ils ont été activés ou désactivés dans le chat depuis lequel tu enregistres. Knowledge Retrieval, Knowledge Router, Lorebook Keeper et Expression Engine restent activés ou désactivés, avec leurs modèles de prompt, comme chaque chat les a réglés. Chaque chat choisit lui-même leurs sources, leur lorebook ou leurs sprites.
+
+## Guides associés
+
+- [Vue d'ensemble des réglages du chat](chat-settings.md) : les réglages qu'un profil enregistre.
+- [Éditeur de presets et gestionnaire de prompts](../prompts/presets.md) : les presets de prompt qu'un profil peut inclure.
+- [Fenêtres, panneaux et dispositions](windows-and-layouts.md) : la disposition des fenêtres qu'un profil peut enregistrer.
+- [Gérer ta liste de chats](managing-chats.md#applying-a-profile-to-several-chats) : appliquer un profil à plusieurs chats.

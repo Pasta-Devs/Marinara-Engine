@@ -1,6 +1,6 @@
 # Guía de instalación en Android (Termux)
 
-> **Nota:** Para una instalación nueva, usa la [app de Android](android-app.md). Ejecuta Marinara en el teléfono por sí sola, sin Termux. Para llevar a ella tus chats y personajes, consulta [Pasar tus datos desde Termux](android-app.md#move-your-data-over-from-termux). Termux todavía funciona en esta versión, y una versión posterior quitará esta forma de instalar.
+> **Nota:** Para una instalación nueva, usa la [app de Android](android-app.md). Ejecuta Marinara en el teléfono por sí sola, sin Termux. Para llevar a ella tus chats y personajes, consulta [Pasar tus datos desde Termux](android-app.md#move-your-data-over-from-termux). Una versión posterior quitará esta forma de instalar; consulta [Pasar una instalación existente a una app](../UPGRADING.md#move-an-existing-install-into-an-app).
 
 Ejecuta Marinara Engine en un teléfono o una tableta Android dentro de Termux, una app gratuita que le da a tu teléfono un pequeño sistema Linux. Puedes configurarlo con el APK para Termux, una app que hace la mayoría de los pasos, o a mano en Termux.
 
@@ -82,7 +82,7 @@ El lanzador también elimina los paquetes sin usar de su caché local de pnpm du
 
 ## Abrir Marinara desde otro dispositivo
 
-El lanzador permite que otros dispositivos de tu red Wi-Fi lleguen a Marinara, pero los bloquea hasta que definas un inicio de sesión. Consulta las [preguntas frecuentes](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device) y [Acceso remoto](../REMOTE_ACCESS.md).
+El lanzador permite que otros dispositivos de tu red Wi-Fi lleguen a Marinara, pero los bloquea hasta que definas un inicio de sesión. Muestra la dirección para otros dispositivos después de `LAN access:`. Para ver los pasos, consulta [Acceder desde un teléfono o una tableta](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 Si otro dispositivo no puede iniciar sesión después de una actualización, consulta [Bloqueado después de actualizar](../REMOTE_ACCESS.md#locked-out-after-updating). En Termux, este comando elimina el inicio de sesión de la app y cierra la sesión en todos los navegadores:
 

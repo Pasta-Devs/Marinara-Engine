@@ -47,6 +47,10 @@ IDで扱うカードのルート(`/api/characters/:id/...`)は、どちらのラ
 
 形式11以前では、ペルソナは`personas`、`persona_card_versions`、`persona_images`、`persona_groups`に保存されていました。これらのテーブルは、通常のファイルごとの復旧で読み込めるよう、`RETIRED_FILE_BACKED_TABLES`として登録したままにします。`mergeLegacyPersonaTables()`が起動時に一度、IDを変えずに統合します(`db/persona-library-migration.ts`)。キャラクターがすでに使っているIDがあると、何も書き込む前にストレージがブロックされたことを示すページで起動を止めます。そうでなければ、マニフェストを12に上げ、行をキャラクターのテーブルへフラッシュし、`storage/persona-library-merge.done`に統合したキーを記録し、古い各ディレクトリーを`tables/<name>.pre-v12`として残します。プロファイルのバックアップは、古いインストール環境でもインポートできるよう、引き続き4つのペルソナテーブルに形式11の形でペルソナを収めます。インポート時には共有のカードテーブルへ対応付け直します(`services/backup/profile-card-tables.ts`)。
 
+### チャットの要約エントリー(形式13)
+
+`STORAGE_VERSION`は13です。チャットの要約エントリーは、チャット行の`metadata.summaryEntries`ではなく、`chat_summary_entries`テーブルにエントリーごとに1行ずつ保存され、`chatId`で分割されます。`db/summary-entries-migration.ts`の`moveSummaryEntriesOutOfChatRows()`は、チャットのメタデータに残っているエントリーを行へ移し、エントリーIDでマージします。ダウングレード後に形式12のビルドがエントリーをメタデータに書き戻すため、一度だけではなく、起動のたびに実行します。移行に失敗したチャットはログに記録し、次回の起動時に再試行します。形式12のビルドでは、まとめた要約が1つの仮のエントリーとして表示されるため、形式のバージョンを上げました。
+
 ## 実行時のモデル
 
 `packages/server/src/db/file-backed-store.ts`の`createFileNativeDB()`は、起動時にテーブルのスナップショットをメモリーへ読み込みます。`db/file-table-store.ts`は行をメモリーに保持し、Nodeのモジュールをインポートせずにクエリーとトランザクションを実行します。ファイルの読み書きは`platform/file-table-disk.ts`が行います。サーバーはそれらの行を、`db/file-query.ts`が公開するファイルネイティブな操作を通じて読み書きします。`db/file-schema.ts`は、`db/schema/`にある定義に対して、衝突を避けたテーブルとカラムのメタデータを供給します。

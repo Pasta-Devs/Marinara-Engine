@@ -81,7 +81,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 現在のトップレベルの構成:
 
 - `app.ts`、`index.ts`: アプリのファクトリー、ブートストラップ、静的配信、ファイルストレージのハイドレーション、シーダー。
-- `routes`: 多数のルートファイル。大半は薄いCRUD APIですが、`game.routes.ts`は大きなオーケストレーションのファイルです。`generate.routes.ts`は生成のルートを登録し、`services/generation/run-generation.ts`が各生成を実行します。`routes/generate/`フォルダーには、これまでに生成パスから切り出した部品が入っています。トークン出力のチェーン(`generation-stream-output.ts`)、ツール呼び出しのラウンド(`tool-rounds.ts`)、返信のコマンド解析とテキストの整理、返信の保存(`save-generated-reply.ts`)などです。
+- `routes`: 多数のルートファイル。大半は薄いCRUD APIです。`game.routes.ts`にはGame Modeのオーケストレーションのルートがあり、アセット、盤面パック、クリーチャーパック、インベントリー、ルールセット、タイルパック、世界は、同じ階層の`game-*.routes.ts`ファイルに分かれています。`generate.routes.ts`は生成のルートを登録し、`services/generation/run-generation.ts`が各生成を実行します。`routes/generate/`フォルダーには、これまでに生成パスから切り出した部品が入っています。トークン出力のチェーン(`generation-stream-output.ts`)、ツール呼び出しのラウンド(`tool-rounds.ts`)、返信のコマンド解析とテキストの整理、返信の保存(`save-generated-reply.ts`)などです。
 - `services/storage`: チャット、キャラクター、プロンプト、ロアブック、設定、アセット、テーマ、ゲームの状態に対するストレージのファサード層。
 - `services/llm`: プロバイダーのレジストリー、プロバイダーの基底契約、OpenAI互換プロバイダー、ローカルのsidecarブリッジ。
 - `services/prompt`: Game Mode以外の生成で共通に使うプロンプト組み立て。
@@ -90,7 +90,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 - `services/sidecar`: モデル管理、シーン解析、シーンの後処理。
 - `platform/local-models`: ローカルランタイム（モデルのダウンロード、ランタイムのインストール、モデルのプロセス、ワーカースレッド）。
 - `services/agents`: エージェントの実行と知識のルーティング。
-- 機能の土台: `services/import`、`services/lorebook`、`services/image`、`services/haptic`、`services/tools`、`services/regex`、`services/professor-mari`、`services/mari-db`、`services/turn-games`、`services/spotify`、`services/video`、`services/generation`、`services/chat-summary`、`services/achievements`、`services/prompt-overrides`、`services/setup`、`services/noodle`、`services/memory-recall`、`services/avatars`(アバターエージェント向けのアバターモデルの保存、生成、感情分類)、`speech-to-text.service.ts`、`discord-webhook.ts`。
+- 機能の土台: `services/import`、`services/lorebook`、`services/image`、`services/haptic`、`services/tools`、`services/regex`、`services/professor-mari`、`services/mari-db`、`services/turn-games`、`services/spotify`、`services/video`、`services/generation`、`services/chat-summary`、`services/achievements`、`services/prompt-overrides`、`services/setup`、`services/noodle`、`services/memory-recall.ts`、`services/capability-packages`(任意のエージェントパッケージ)、`services/multiplayer`、`services/extensions`(個人用拡張機能)、`services/decision`、`services/spatial-context`(階層マップ)、`services/knowledge`、`services/backup`、`services/updates`、`services/roleplay`、`services/features`(機能スイッチ)、`services/avatars`(アバターエージェント向けのアバターモデルの保存、生成、感情分類)、`speech-to-text.service.ts`、`discord-webhook.ts`。
 - `bin/mari.ts`: ローカルで実行中のサーバーと通信する`mari`コマンドラインツールです。パッケージで唯一の`bin`エントリーです。
 - `assets/`: サーバーに同梱するデータです。デフォルトの背景とゲームアセット、盤面パック、ワールドマップのタイル、Mariのスキル、Claude Codeプラグイン、ランタイム要件のロックファイル、個人用拡張機能の実行スクリプトなどが含まれます。
 - `db/schema`: `DATA_DIR/storage`の下に保存するデータのファイルテーブル定義。
@@ -164,13 +164,18 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 
 | ファイル | セクション | 抱えている関心事 |
 | --- | --- | --- |
+| `packages/shared/src/schemas/ruleset.schema.ts` | ルールセット | ルールセットの契約全体が1つのスキーマファイルに入っています。 |
+| `packages/shared/src/features/ruleset-combat/resolve.ts` | ルールセットの戦闘 | ルールセットの全機能の戦闘処理が1つのモジュールに入っています。 |
 | `packages/server/src/services/generation/run-generation.ts` | 生成とエージェントの共通部分 | ストリーミング、プロンプト、エージェント、ストレージ、副作用が1つの関数に同居しています。 |
-| `packages/server/src/routes/game.routes.ts` | `MODE-GAME` | APIのハンドラー、GMのフロー、シーン解析、アセット、戦闘、永続化が密結合しています。 |
 | `packages/client/src/components/game/GameSurface.tsx` | `MODE-GAME` | 描画、状態のオーケストレーション、アセット、ログ、ナレーション、戦闘、演出が密結合しています。 |
-| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | チャット設定の混在 | セクションの切り出しを`features/chat-settings/sections`で進めていますが、パネル本体はまだ大きいままです。 |
+| `packages/server/src/services/capability-packages/package-install-gate.ts` | 任意のエージェントパッケージ | 機能パッケージの契約全体に対するインストール時の検証が1つのゲートに集まっています。 |
+| `packages/server/src/services/game/ruleset-combat-director.service.ts` | `MODE-GAME` | ルールセットで処理する戦闘: ステップの記録、アクションメニュー、シートへの書き戻し。 |
+| `packages/server/src/services/mari-db/mari-db.service.ts` | Professor Mari | Professor Mariによる多数のテーブルにわたるデータベースの読み取りと編集、シークレットのマスキング。 |
+| `packages/client/src/components/panels/SettingsPanel.tsx` | 設定 | 多数のSettingsタブと操作部品が1つの大きなコンポーネントを共有しています。 |
+| `packages/server/src/services/advanced-memory.ts` | 記憶 | チャットの要約、記憶の設定、記憶の呼び出しが1つのサービスを共有しています。 |
 | `packages/client/src/components/game/GameNarration.tsx` | `MODE-GAME` | 表示の描画とコマンドの整形が密結合しています。 |
 | `packages/client/src/components/game/GameCombatUI.tsx` | `MODE-GAME` | 戦闘の表示、操作、ログは、より小さなパネルとフックに分けられます。 |
-| `packages/client/src/components/chat/RoleplayHUD.tsx` | `MODE-ROLEPLAY` | `RoleplayHUDActionsMenu.tsx`と`RoleplayHUDPanels.tsx`への分割が途中まで進んでいます。 |
+| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | チャット設定の混在 | セクションの切り出しを`features/chat-settings/sections`で進めていますが、パネル本体はまだ大きいままです。 |
 
 ## 目指す構造
 

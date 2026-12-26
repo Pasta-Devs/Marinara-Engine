@@ -9,7 +9,7 @@ En la app, este tipo de cuenta se llama **OpenAI-compatible** (compatible con Op
 Antes de empezar, instala un servidor de modelos, inícialo y carga un modelo en él. Por ejemplo, descarga Ollama desde `ollama.com` y sigue sus pasos para descargar un modelo. Marinara se conecta al servidor y no lo inicia por ti. El servidor responde las solicitudes en una dirección web de tu computadora, llamada endpoint.
 
 1. Haz clic en **Connections** (Conexiones) en la barra superior y luego en **Add** (Añadir). Se abre la ventana **Add account** (Añadir cuenta).
-2. En **Chat**, haz clic en tu servidor: **Ollama**, **LM Studio**, **KoboldCpp** o **llama.cpp**. Estas fichas tienen la etiqueta **Self-hosted** (Autoalojado). Para cualquier otro servidor, haz clic en **OpenAI-compatible address** (Dirección compatible con OpenAI).
+2. Haz clic en tu servidor (escribe su nombre en **Search providers** (Buscar proveedores) o haz clic en la ficha **Text** (Texto)): **Ollama**, **LM Studio**, **KoboldCpp** o **llama.cpp**. Estas fichas tienen la etiqueta **Self-hosted** (Autoalojado). Para cualquier otro servidor, haz clic en **OpenAI-compatible address** (Dirección compatible con OpenAI).
 3. Revisa **Server address** (Dirección del servidor). Para los cuatro servidores nombrados ya está rellenada. Para otro servidor, escribe su dirección. Consulta la tabla de abajo. También funciona una dirección de chat completa que termine en `/chat/completions`. Marinara usa la parte anterior.
 4. Deja vacío **API key (optional)** (Clave de API: opcional). La mayoría de los servidores locales no necesitan una clave. Para ponerle nombre a la cuenta, escribe un **Name (optional)** (Nombre: opcional).
 5. Haz clic en **Connect** (Conectar). Marinara prueba la dirección. **Connected** significa que llegó al servidor.
@@ -30,7 +30,7 @@ Un servidor local o autoalojado puede responder con el modelo que tiene cargado,
 
 - Una cuenta nueva para un servidor en tu computadora o red empieza con un modelo **Predeterminado**.
 - Para añadir uno más tarde, haz clic en **⋯** en la cuenta y elige **Añadir modelo**. **Predeterminado** es la primera fila.
-- Usa **Predeterminado** como cualquier otro modelo: asígnale una tarea como **Main** (Principal) en la página **Jobs** (Tareas), o elígelo en **Modelo para este chat**.
+- Usa **Predeterminado** como cualquier otro modelo: asígnale una tarea como **Main** (Principal) en la pestaña **Jobs** (Tareas), o elígelo en **Modelo para este chat**.
 - Haz clic en **Predeterminado** en el panel para darle sus propios ajustes, como sus parámetros y su preset de prompt, igual que harías con un modelo con nombre.
 
 **Predeterminado** se muestra para un servidor en tu computadora o tu red, y para Grok CLI, que tiene su propio valor predeterminado (consulta [CLI de suscripción](subscription-clis.md)). Un servicio de API alojado necesita un nombre de modelo.
@@ -85,6 +85,8 @@ En Android, este ajuste está activado de forma predeterminada cuando no lo conf
 ## Usar el modelo para decisiones
 
 El mismo modelo puede responder preguntas de decisión, como las comprobaciones de activación de agentes, sin cargar una segunda copia. Haz clic en **⋯** en el modelo, en el panel, y elige **Use for…** (Usar para…) → **Decision**. Aparece en un modelo compatible con OpenAI que tiene un nombre de modelo. Consulta [Modelos de decisión](decision-models.md#on-a-server-you-already-run).
+
+<a id="requests-go-in-task-order"></a>
 
 ## Las solicitudes siguen el orden de las tareas
 

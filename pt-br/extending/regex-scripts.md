@@ -22,7 +22,7 @@ She smiles Hello there.
 
 Os seus scripts globais ficam no painel **Presets**, na seção **Regexes**. Abra-o com o botão **Presets** na barra superior.
 
-### Como criar um script de regex
+<a id="creating-a-regex-script"></a>
 
 1. Abra **Presets** e encontre **Regexes**.
 2. Clique em **Create regex** (criar regex). O editor completo se abre.
@@ -55,6 +55,7 @@ Para encontrar um script, digite em **Search regexes** (buscar regexes). A busca
 Clique no nome de uma pasta para expandi-la ou recolhê-la. Desligue a pasta para pausar seus scripts em todos os chats. O cabeçalho mostra **Paused** (pausada). Cada script mantém a posição salva do próprio botão liga/desliga. Um script ativado em uma pasta pausada aparece com o botão cinza e a etiqueta **Paused by folder** (pausado pela pasta). Uma pasta dentro de uma pasta pausada também fica pausada. Excluir a pasta move seus scripts para a pasta onde ela estava, ou para o nível superior, onde cada um segue o próprio botão liga/desliga. As pastas podem conter pastas: veja [Pastas dentro de pastas](../characters/library-organization.md#folders-inside-folders).
 
 As pastas agrupam scripts sem mudar a ordem de execução. Clique em **Execution order** (ordem de execução) para ver a lista completa na ordem em que os scripts rodam. Arraste um script pela alça para mudar a ordem. Quando não há pastas, a lista já aparece nessa ordem. Nessa visualização, um ícone de pausa indica que um script está ligado, mas a pasta está pausada.
+
 ### Alterar vários scripts de uma vez
 
 1. Clique em **Select regex scripts**.
@@ -105,7 +106,7 @@ Quando um script tem um texto a remover, **Remover de** decide de onde ele é re
 - **Resultado inteiro**: da mensagem inteira depois da substituição, mesmo onde o padrão não encontra correspondência. Scripts novos começam aqui.
 - **Texto encontrado (como no SillyTavern)**: só do texto encontrado que `$0`, `{{match}}` ou `$1` recolocam. O texto que você digitou em **Substituir por** e o restante da mensagem ficam como estão, e nada muda onde o padrão não encontra correspondência.
 
-Scripts importados do SillyTavern usam **Texto encontrado**. Scripts importados antes de essa opção existir usavam **Resultado inteiro**; se um deles agora remove texto demais, importe-o de novo ou mude para **Texto encontrado**.
+Scripts importados do SillyTavern usam **Texto encontrado**. Se um script importado mais antigo remove texto demais, veja [Scripts e mensagens antigos](#older-scripts-and-messages).
 
 ### Live Test
 
@@ -130,7 +131,7 @@ Cole um texto de exemplo, e o resultado aparece em **Result:**. O **Live Test** 
 - **Only Prompt**: muda o que o modelo recebe, o que também aparece na prévia do prompt. A exibição e a mensagem salva continuam iguais. Use para tirar algo que o modelo fica copiando.
 - **Both**: muda a exibição e o texto do prompt.
 
-Nas suas próprias mensagens, um script de **User Input** em **Only Display** ou **Both** reescreve a mensagem pouco antes do envio. A mensagem salva e enviada muda, não só a aparência. Não existe um modo só de exibição para as mensagens que você envia.
+Os scripts de **User Input** funcionam do mesmo jeito que nas respostas da IA, como no SillyTavern. Um script em **Only Display** muda a aparência da sua mensagem no chat, e a mensagem é salva como você a digitou. **Both** também muda o que o modelo recebe, e **Only Prompt** muda só isso. As mensagens importadas do SillyTavern são salvas como foram digitadas, então os scripts se aplicam a elas.
 
 ### Execution Order e Depth Range
 
@@ -155,7 +156,7 @@ Isto vale para **Only Prompt** e **Both** em um chat **Roleplay** com o modo de 
 Um script pode pertencer a personagens específicos em vez de rodar em todo lugar. Há duas maneiras.
 
 - No editor, ative **Specific Characters** (personagens específicos) no cartão **Apply To** e escolha um ou mais personagens. Com o botão liga/desliga desativado, o script "Applies to all characters". Quando ele estiver ativado, escolha pelo menos um personagem.
-- No personagem: abra o personagem, vá até a aba **Advanced** e procure o cartão **Regex Scripts**. Ele lista só os scripts daquele personagem e tem os seus próprios botões **Create regex**, de importação e de exportação. Salve o personagem antes, ou o cartão avisa que ainda não pode adicionar scripts.
+- No personagem: abra o personagem, vá até a seção **Prompts & scripts** (prompts e scripts) e procure **Regex Scripts**. Ela lista só os scripts daquele personagem e tem os seus próprios botões **Create regex**, de importação e de exportação. Salve o personagem antes, ou ela avisa que ainda não pode adicionar scripts.
 
 Abrir o editor completo a partir desse cartão faz você sair do Character Editor. Se o personagem tiver alterações não salvas, o aplicativo avisa antes.
 
@@ -175,9 +176,20 @@ A opção **Use preset default** (usar o padrão do preset) segue o **Scoped reg
 
 - Defina-o como o padrão do preset.
 - Salve-o no seu [perfil de configurações padrão](../chats/settings-profiles.md#choosing-the-default-profile).
-- Escolha-o e depois clique na estrela do layout favorito ao lado de **Reset View** (veja [Escolher um layout para novos chats](../chats/chat-settings.md#choosing-a-layout-for-new-chats)).
+- Escolha-o e depois clique na estrela do layout favorito ao lado de **Reset View** (veja [Escolher um layout para novos chats](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats)).
 
 Abaixo dos modos, o painel lista os scripts limitados de cada personagem, com um botão liga/desliga para cada um. Esse botão é do próprio script, então ele muda o script em todos os chats. O modo controla os scripts do lado da exibição. Os scripts de prompt sempre acompanham o personagem que está gerando a resposta.
+
+<a id="limit-a-script-to-prompt-presets"></a>
+
+## Limitar um script a presets de prompt
+
+Um script também pode rodar só enquanto certos presets de prompt estiverem em uso. Há duas maneiras.
+
+- No editor, ative **Specific Prompt Presets** (presets de prompt específicos) no cartão **Apply To** e escolha um ou mais presets com **Add prompt preset…** (adicionar preset de prompt…). O script passa a rodar só enquanto um desses presets estiver ativo. Com o botão liga/desliga desativado, o script "Applies to all prompt presets". Quando ele estiver ativado, escolha pelo menos um preset.
+- No preset: abra o preset e vá até a seção **Regex**. O cartão **Regex Scripts** lista os scripts vinculados àquele preset. Clique em **Create regex** para criar um script que já começa vinculado àquele preset, ou use **Add existing script** (adicionar script existente) para vincular um que você já tem.
+
+Vincular um script global a um preset impede que ele rode com outros presets. A mesma seção contém o **Scoped regex default** do preset; veja [Presets](../prompts/presets.md).
 
 <a id="import-and-replace-scripts"></a>
 
@@ -202,7 +214,7 @@ Essa escolha aparece na janela de importação de um personagem e no fluxo em lo
 4. Importe o pacote atualizado.
 5. Se você usa uma pasta para o pacote, mova os novos scripts para ela.
 
-As exclusões que falharem continuam selecionadas para você tentar de novo. Os scripts não selecionados ficam onde estão. As atribuições a presets continuam disponíveis no editor de regex.
+As exclusões que falharem continuam selecionadas para você tentar de novo. Os scripts não selecionados ficam onde estão. Para rodar os novos scripts só com certos presets de prompt, veja [Limitar um script a presets de prompt](#limit-a-script-to-prompt-presets).
 
 <a id="safety-and-performance"></a>
 
@@ -224,6 +236,13 @@ Se você vir essa mensagem, deixe o padrão mais curto e mais simples. Evite est
 Uma repetição simples como `a+` ou `(a+)`, ou um único curinga amplo, como um `.*` sozinho, não tem problema.
 
 Mesmo um padrão seguro tem um tempo limite por substituição em uma mensagem longa. Se um script demorar demais em uma mensagem, o aplicativo pula esse script só naquela mensagem. O script continua ativado e tenta de novo na mensagem seguinte. Teste primeiro um padrão novo no **Live Test**, com um texto de exemplo curto.
+
+<a id="older-scripts-and-messages"></a>
+
+## Scripts e mensagens antigos
+
+- **Remover de** nas importações antigas: scripts importados antes de **Remover de** existir usam **Resultado inteiro**. Se um deles remove texto demais, importe-o de novo ou mude para **Texto encontrado**.
+- Mensagens antigas que você enviou: algumas das suas mensagens antigas já têm os scripts de **Only Display** e **Both** gravados no texto salvo. Essas mensagens aparecem como foram salvas, para que um script não seja aplicado duas vezes.
 
 ## Guias relacionados
 

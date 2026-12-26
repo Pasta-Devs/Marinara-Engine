@@ -6,6 +6,8 @@ Die Werte stammen von Tracker-Agenten. Ein Agent ist ein Helfer, der neben den A
 
 ## Das HUD einschalten
 
+Bevor du anfängst: Installiere die gewünschten Tracker-Agenten, etwa **World State**, über **Agenten → Agent Organizer**.
+
 1. Öffne **Chat Settings** (Chat-Einstellungen) über die Schieberegler-Schaltfläche im Chat.
 2. Geh zu **Agents** und schalte **Enable Agents** (Agenten aktivieren) ein.
 3. Füg die Agenten aus den Listen unter dem Schalter hinzu. Für ein einfaches HUD fügst du zuerst **World State** hinzu. Für mehr kommen **Persona Stats**, **Character Tracker** oder **Quest Tracker** dazu.
@@ -79,7 +81,7 @@ Erhält ein Charakter, den der Tracker bisher als Nebencharakter geführt hat, i
 
 Um einen Tracker sofort zu aktualisieren, statt auf die nächste Nachricht zu warten, klick auf die Schaltfläche mit dem Pfeil im Kreis darin. Sie lässt nur diesen Tracker für den letzten Zug erneut laufen. Der Tooltip nennt den Tracker, zum Beispiel **Re-run world state tracker only**.
 
-Damit ein Tracker nur auf deine Anforderung läuft, öffne **Chat Settings → Agents → Trackers Control** (Chat-Einstellungen → Agenten → Tracker-Steuerung) und schalte den Tracker unter **Individual tracker schedule** (Zeitplan pro Tracker) ein. Ein manueller Tracker läuft nicht nach jeder Antwort. War in einem Chat der alte Schalter **Manual Trackers** an, sind dort alle Tracker eingeschaltet.
+Damit ein Tracker nur auf deine Anforderung läuft, öffne **Chat Settings → Agents → Trackers Control** (Chat-Einstellungen → Agenten → Tracker-Steuerung) und schalte den Tracker unter **Individual tracker schedule** (Zeitplan pro Tracker) ein. Ein manueller Tracker läuft nicht nach jeder Antwort.
 
 Solange mindestens ein Tracker manuell läuft, erscheint eine Schaltfläche zum Aktualisieren: am Telefon in der HUD-Zeile, am Computer neben dem Titel des Trackers-Fensters. Klick darauf, um die manuellen Tracker für den aktuellen Zug laufen zu lassen.
 
@@ -206,6 +208,6 @@ Wenn es nicht funktioniert hat: Ist die Geschichte weitergelaufen, während du b
 
 - [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md)
 - [Agenten: KI-Helfer für deine Chats](../agents/agents-overview.md)
-- [Charakterfarben und Roleplay-Werte](../characters/colors-and-stats.md): Der Tab **Stats** legt fest, mit welchen Balken und Attributen eine Persona oder ein Charakter startet.
+- [Charakterfarben und Roleplay-Werte](../characters/colors-and-stats.md): Der Abschnitt **Game stats** legt fest, mit welchen Balken und Attributen eine Persona oder ein Charakter startet.
 - [Roleplay Mode: Erste Schritte](getting-started.md)
 - [Game Mode: HUD-Widgets](../game/hud-widgets.md)

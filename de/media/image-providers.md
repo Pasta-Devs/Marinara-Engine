@@ -12,7 +12,7 @@ Ein API-Key ist ein geheimer Code, den dir ein Dienst gibt, damit Marinara dein 
 4. Klick auf **Connect** (Verbinden). Marinara testet das Konto.
 5. Hake unter **Found in … — use it for:** die Option **Images** (Bilder) an. Hat der Dienst keine Modellliste, tipp die Modell-ID in die Zeile. Klick auf **Done** (Fertig).
 6. Öffne das Bildmodell und klick auf **Test image** (Bild testen). Marinara erzeugt ein kleines Testbild.
-7. Das Anhaken von **Images** in Schritt 5 legt auch die Aufgabe **Images** auf der Seite **Jobs** (Aufgaben) des Panels **Connections** fest. Um sie später zu ändern, klick dort auf **Images**.
+7. Das Anhaken von **Images** in Schritt 5 legt auch die Aufgabe **Images** im Tab **Jobs** (Aufgaben) des Panels **Connections** fest. Um sie später zu ändern, klick dort auf **Images**.
 
 Um einem Konto ein weiteres Bildmodell hinzuzufügen, klick auf **⋯** in der Kontozeile und wähl **Add model** (Modell hinzufügen). Das vollständige Fenster beschreibt [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
 
@@ -94,7 +94,7 @@ GPT Image 2.6 kann auch ein kurzes GIF in Endlosschleife erzeugen. Marinara ford
 | Gesendete Bilder | Keine. Ein GIF entsteht allein aus dem Prompt |
 | Transparenter Hintergrund | Nein |
 
-OpenAI erlaubt mehr Frames, veröffentlicht aber nicht, wie viele Pixel ein GIF haben darf. Deshalb bleibt Marinara bei 12 kleinen Frames. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs und andere Dienste können keine GIFs erzeugen. Marinara lehnt solche Anfragen ab, bevor es irgendetwas sendet, du zahlst also nichts. Bei einem Konto vom Typ **OpenAI-compatible** versucht Marinara es wie bei OpenAI.
+OpenAI erlaubt mehr Frames, veröffentlicht aber nicht, wie viele Pixel ein GIF haben darf. Deshalb bleibt Marinara bei 12 kleinen Frames. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT** und andere Dienste können keine GIFs erzeugen. Marinara lehnt solche Anfragen ab, bevor es irgendetwas sendet, du zahlst also nichts. Bei einem Konto vom Typ **OpenAI-compatible** versucht Marinara es wie bei OpenAI.
 
 Ein gescheitertes GIF wird nie durch ein Standbild ersetzt. Antwortet der Dienst mit einem Standbild, schlägt die Anfrage fehl. Das Modell, das bei der Aufgabe **Images** unter **If it fails** (falls es fehlschlägt) eingetragen ist, wird nur versucht, wenn es GIFs erzeugen kann.
 
@@ -215,7 +215,7 @@ Jeder Dienst hat ein Feld **Seed**. Mit -1 bleibt jedes Bild zufällig. Jede and
 
 Jeder Dienst hat außerdem die Felder **Prompt prefix** und **Negative prefix**. Text darin wird jedem Prompt dieses Modells vorangestellt. AUTOMATIC1111 / Forge und ComfyUI haben ein Feld **Clip skip**. AUTOMATIC1111 / Forge ergänzt den Schalter **Restore faces**. ComfyUI ergänzt einen Schalter, der einen 1x1-Platzhalter hochlädt, wenn kein Referenzbild mitkommt. Er spielt nur bei eigenen Workflows mit Referenz-Platzhaltern eine Rolle. NovelAI ergänzt **Guidance rescale** und **UC preset**.
 
-Bei NovelAI sind **Steps** und **Prompt guidance** standardmäßig leer. Das bedeutet **Automatic** (automatisch): Marinara sendet den Standardwert, den NovelAI selbst für das Modell vorsieht, und zeigt ihn im leeren Feld an. Das sind 23 Schritte und eine Guidance von 7 bei V5, 5 bei V4.5 und 5,5 bei V4. Gib eine Zahl ein, um deinen eigenen Wert zu nutzen. Leere das Feld, um zum automatischen Wert zurückzukehren. Eine Verbindung, die vor dieser Einstellung mit den alten eingebauten 28 Schritten oder der Guidance 6 gespeichert wurde, nutzt jetzt den automatischen Wert.
+Bei NovelAI sind **Steps** und **Prompt guidance** standardmäßig leer. Das bedeutet **Automatic** (automatisch): Marinara sendet den Standardwert, den NovelAI selbst für das Modell vorsieht, und zeigt ihn im leeren Feld an. Das sind 23 Schritte und eine Guidance von 7 bei V5, 5 bei V4.5 und 5,5 bei V4. Gib eine Zahl ein, um deinen eigenen Wert zu nutzen. Leere das Feld, um zum automatischen Wert zurückzukehren.
 
 NovelAI hat außerdem die Einstellung **Hintergrunddatensatz für Hintergrundbilder**, die standardmäßig aus ist. Wenn du sie einschaltest, wird bei V4.5- und V5-Modellen für Hintergrundbilder (Hintergründe in Charakter- und Persona-Galerien, Szenenhintergründe für Chats und Illustrator, Ortsbilder in der Chat-Galerie und Game-Hintergründe) der NovelAI-Tag `background dataset` vorangestellt. NovelAIs Hintergrunddatensatz liefert eher fotografische Bilder. Lass die Einstellung deshalb aus, wenn deine Hintergründe zu einem Chat im Anime-Stil passen sollen.
 
@@ -258,13 +258,15 @@ Präzise Referenzbilder funktionieren bei NovelAI auf V4.5- und V5-Modellen wie 
 
 Um diese Kosten zu begrenzen, stell in den NovelAI-Einstellungen der Verbindung **Reference pictures per image** (Referenzbilder pro Bild) ein. Bleibt das Feld leer, gibt es kein Limit. Die Stilreferenz zählt mit. Hat ein Chatbild (Illustrator, Selfies, Regenerate) mehr Referenzen als das Limit erlaubt, lässt Marinara zuerst Lorebook-Bilder weg, dann den Maps-Ort, dann Outfit-Bilder. Die eigenen Bilder der Charaktere bleiben am längsten erhalten. Andere Funktionen, die an diese Verbindung senden, etwa Game Mode und Agentenpakete, behalten ihre ersten Bilder. Ein Limit von 0 sendet gar keine Referenzen.
 
-Bei V5 sagen Chatbilder (Illustrator, Selfies, Regenerate) NovelAI, wozu jede Referenz dient. Ein Avatar, Character Sheet oder Verwandlungsbild zeigt, wer der Charakter ist. Es wird deshalb mit ausgeschaltetem **Prefer same outfit** (gleiches Outfit bevorzugen) gesendet, und die Kleidung im Prompt hat Vorrang. Ein Bild eines getragenen Outfits wird mit eingeschalteter Option gesendet, damit das Outfit erhalten bleibt. Ein in der Garderobe mit **Only the outfit** (nur das Outfit) markiertes Bild geht als Outfit-Referenz an NovelAI, die die Kleidung übernimmt und nicht das Gesicht. Das funktioniert am besten, wenn der Prompt die Kleidung nennt, auch nur mit ein oder zwei Wörtern: Ohne Kleidung im Prompt kopiert NovelAI das Outfit weiterhin aus den Referenzen. Orts- und Lorebook-Bilder werden wie bisher gesendet.
+Bei V5 sagen Chatbilder (Illustrator, Selfies, Regenerate) NovelAI, wozu jede Referenz dient. Ein Avatar, Character Sheet oder Verwandlungsbild zeigt, wer der Charakter ist. Es wird deshalb mit ausgeschaltetem **Prefer same outfit** (gleiches Outfit bevorzugen) gesendet, und die Kleidung im Prompt hat Vorrang. Ein Bild eines getragenen Outfits wird mit eingeschalteter Option gesendet, damit das Outfit erhalten bleibt. Ein in der Garderobe mit **Only the outfit** (nur das Outfit) markiertes Bild geht als Outfit-Referenz an NovelAI, die die Kleidung übernimmt und nicht das Gesicht. Das funktioniert am besten, wenn der Prompt die Kleidung nennt, auch nur mit ein oder zwei Wörtern: Ohne Kleidung im Prompt kopiert NovelAI das Outfit weiterhin aus den Referenzen. Orts- und Lorebook-Bilder behalten ihre üblichen Einstellungen.
 
 **Character references without their art style** (Charakterreferenzen ohne ihren Kunststil) sendet diese Bilder als NovelAIs Character-Referenz statt als Character & Style. Die Bilder vermitteln also, wer der Charakter ist und was er trägt, während die Stil-Tags deines Prompts das Aussehen bestimmen. Das betrifft auch die Avatar-Bilder, die gesendet werden, wenn du in der Garderobe eines Charakters ein Outfit generierst, und die Charaktere, die von Agentenpaketen wie Otome Hearth gezeichnet werden. Die Option ist standardmäßig aus und gilt nur für V5.
 
-## Anfragen zur Mediengenerierung in die Warteschlange stellen
+<a id="queue-media-generation-requests"></a>
 
-Der Schalter **Queue media generation requests** (Anfragen zur Mediengenerierung in die Warteschlange stellen) sitzt unter **Settings → Generations → Overall Generations**. Standardmäßig ist er an.
+## Bild- und Videoanfragen in die Warteschlange stellen
+
+Der Schalter **Mediengenerierungsanfragen in Warteschlange einreihen** sitzt unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen**. Standardmäßig ist er an.
 
 Ist er an, schickt Marinara Bildaufträge an jedes Bildkonto einzeln nacheinander und Videoaufträge an jedes Videokonto ebenso, jeweils in einer eigenen Warteschlange. Ein Bild und ein Video für dasselbe Konto können gleichzeitig laufen. Das gilt für jede Funktion, die sie anfordert: den Illustrator, Tracker, Befehle, die Gallery, Game-Assets und heruntergeladene Agenten wie Slurp. Zwei Modelle mit derselben Adresse und demselben API-Key teilen sich eine Warteschlange. Verschiedene Konten laufen weiterhin gleichzeitig. Bei NovelAI kommt außerdem eine kurze Pause zwischen den Aufträgen hinzu. Antwortet NovelAI, dass es ausgelastet ist, wartet Marinara und versucht es noch zweimal.
 

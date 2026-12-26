@@ -31,7 +31,7 @@ Asset Browserの**Backgrounds**フォルダーと**Sprites**フォルダーは�
 **Asset Browser**は、ゲームアセット用のファイルマネージャーです。**Settings**(設定)から開く手順は次のとおりです。
 
 1. **Settings**を開きます。
-2. **Imports**(インポート)タブに移動します。
+2. **Data**(データ)タブに移動します。
 3. **Game Assets**(ゲームアセット)を探し、**Asset Browser**をクリックします。
 
 ゲームから開くこともできます。
@@ -57,7 +57,7 @@ Marinaraは、すべてのアップロードを[ファイル形式とサイズ](
 
 ### Settingsからアップロードする
 
-1. **Settings**を開き、**Imports**タブに移動します。
+1. **Settings**を開き、**Data**タブに移動します。
 2. **Game Assets**で、**Type**(種類)からカテゴリーを選びます。**Music**、**Ambient**、**Sound Effects**、**Sprites**、**Backgrounds**のどれかです。
 3. **Folder**(フォルダー)で保存先を指定するか、デフォルトのままにします。
 4. **Choose Files**(ファイルを選択)をクリックしてファイルを選びます。
@@ -94,7 +94,7 @@ Marinaraは、すべてのアップロードを[ファイル形式とサイズ](
 音楽のトラックは、必ず`state/genre/intensity`という3階層のパスに置きます。たとえば`exploration/fantasy/calm`です。パスがこの形と一致しないと、アップロードは失敗します。Game Modeはこの構成を手がかりに、どのトラックをいつ再生するかを判断します。
 
 - State: `exploration`、`dialogue`、`combat`、`travel_rest`。
-- Genre: `fantasy`、`horror`、`romance`、`mystery`、`scifi`、`modern`、`slice_of_life`、`adventure`、`drama`、`custom`、または`wuxia`のような舞台設定の系統(下記を参照)。
+- Genre: `fantasy`、`horror`、`romance`、`mystery`、`scifi`、`modern`、`slice_of_life`、`adventure`、`drama`、または`custom`。
 - Intensity: `calm`、`tense`、`intense`。
 
 環境音、効果音、スプライト、背景のフォルダーには、このような決まりはありません。サブフォルダーの名前は自由に付けられます。
@@ -143,7 +143,7 @@ Game ModeとRoleplayの**Sound Cues**(効果音の合図)は、フォルダー�
 
 **始める前に:** **Connections**(接続)の**Embeddings**(埋め込み)の役割でモデルを選ぶか、**Marinara's own search**(Marinara独自の検索)のままにしてください。[埋め込み](../connections/providers-reference.md#embeddings)を参照してください。
 
-1. **Settings**(設定)を開き、**Imports**(インポート)タブに移動します。
+1. **Settings**(設定)を開き、**Data**(データ)タブに移動します。
 2. **Game Assets**(ゲームアセット)で、**Match assets by meaning**をオンにします。
 
 この設定は最初はオフです。オンにすると、Marinaraは音楽、環境音、効果音、背景のすべてのファイルをベクトル化します。つまり、ファイルごとに一度だけ数値を作ります。ライブラリーが大きいと時間がかかり、終わるまでは、シーンで言葉による照合が使われることがあります。その後は、アップロードや**Rescan**(再スキャン)のあとなど、新しいファイルや変更されたファイルだけをベクトル化します。**Embeddings**のモデルを変えると、Marinaraはライブラリーをもう一度ベクトル化します。

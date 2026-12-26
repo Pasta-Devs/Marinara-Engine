@@ -1,17 +1,17 @@
 # Galerien für Charaktere und Personas
 
-Der Bereich **Gallery** (Galerie) im Tab **Images** (Bilder) der Editoren für Charaktere und Personas bewahrt Bilder und Videos auf, die an einem Charakter oder einer Persona hängen. So bleiben sie erhalten, auch wenn du Chats löschst. Nutze ihn für Referenzbögen, Outfit-Varianten und importierte Bildpakete. Außerdem kannst du mit KI neue Bilder erstellen und ein Galerie-Bild als eigenes Emoji oder als Sticker markieren.
+Der Bereich **Gallery** (Galerie) im Bereich **Bilder** der Editoren für Charaktere und Personas bewahrt Bilder und Videos auf, die an einem Charakter oder einer Persona hängen. So bleiben sie erhalten, auch wenn du Chats löschst. Nutze ihn für Referenzbögen, Outfit-Varianten und importierte Bildpakete. Außerdem kannst du mit KI neue Bilder erstellen und ein Galerie-Bild als eigenes Emoji oder als Sticker markieren.
 
 ## Die Galerie finden
 
-Jeder Charakter und jede Persona hat eine eigene Galerie. Öffne den Charakter im Charakter-Editor oder die Persona im Persona-Editor und klick auf den Tab **Images**, dann oben auf **Gallery**. Bei einem Charakter heißt die Galerie **Character Gallery**, bei einer Persona **Persona Gallery**. Beide funktionieren gleich.
+Jeder Charakter und jede Persona hat eine eigene Galerie. Öffne den Charakter im Charakter-Editor oder die Persona im Persona-Editor und öffne den Bereich **Bilder**. Klick dann oben auf **Gallery**. Bei einem Charakter heißt die Galerie **Character Gallery**, bei einer Persona **Persona Gallery**. Beide funktionieren gleich.
 
 Die Galerie hat zwei Unter-Tabs:
 
 - **Images** (Bilder) enthält Bilder, die du hochlädst.
 - **Videos** enthält Videos, die du hochlädst, dazu Szenenvideos und Clips von Videoanrufen, die zu diesem Charakter gehören.
 
-Die Galerie eines Chats ist etwas anderes. Sie enthält Szenenillustrationen und generierte Anhänge für genau diesen einen Chat. Kurzlebige Szenenbilder gehören dorthin, dauerhafte Bilder hierher.
+Die eigene **Galerie** eines Chats unter **Chat-Einstellungen** ist eine andere Funktion. Sie enthält Szenenillustrationen und generierte Anhänge für genau diesen einen Chat. Kurzlebige Szenenbilder gehören dorthin, dauerhafte Bilder hierher. Siehe [Der Bereich Gallery](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Bilder hinzufügen
 
@@ -64,26 +64,11 @@ Der Prompt für das Bildmodell wird aus den Feldern im Dialogfenster zusammenges
 
 ## Ein Galerie-Bild als eigenes Emoji oder Sticker markieren
 
-Ein eigenes Emoji ist ein kleines Bild mitten im Text, geschrieben als `:name:`. Ein Sticker ist ein größeres Bild als eigener Block, geschrieben als `sticker:name:`. Beides funktioniert nur in Chats im Conversation Mode, dem Chat-Modus im Messenger-Stil.
+<a id="manage-a-tagged-image"></a>
 
-1. Öffne **Images → Gallery** und wähle **Images**.
-2. Klick auf die kleine Tag-Schaltfläche oben links im Bild (Tooltip **Tag as emoji or sticker**).
-3. Klick auf **Make emoji** oder **Make sticker**.
-4. Gib im Dialogfenster **Custom Emoji** bzw. **Custom Sticker** einen Namen ein und bestätige.
+Jedes Galerie-Bild kann in Conversation-Chats als eigenes Emoji (ein kleines Bild mitten im Text, geschrieben als `:name:`) oder als Sticker (ein größeres Bild als eigener Block, geschrieben als `sticker:name:`) dienen. Klick auf die kleine Tag-Schaltfläche oben links im Bild (Tooltip **Als Emoji oder Sticker markieren**), dann auf **Emoji erstellen** oder **Sticker erstellen**. Die vollständigen Schritte, Namensregeln und Größenlimits findest du unter [Ein Galerie-Bild als Emoji oder Sticker markieren](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
 
-Ein Name besteht aus 1 bis 32 Kleinbuchstaben, Ziffern und Unterstrichen. Andere Zeichen wandelt Marinara für dich um, sodass aus „Big Grin“ `big_grin` wird.
-
-Wenn es nicht funktioniert hat: Ein Emoji-Bild darf höchstens 256 mal 256 Pixel messen, ein Sticker höchstens 512 mal 512. Ist das Bild zu groß, erscheint eine Fehlermeldung, und nichts wird markiert.
-
-### Ein markiertes Bild verwalten
-
-Sobald ein Bild markiert ist, zeigt seine eingeblendete Schaltfläche den Namen. Klick darauf für weitere Optionen:
-
-- **Rename** (Umbenennen) ändert den Namen.
-- **Switch to sticker** oder **Switch to emoji** wechselt die Art. Dabei wird das Größenlimit der neuen Art geprüft, sodass ein Sticker größer als 256 mal 256 kein Emoji werden kann. Es erscheint eine Fehlermeldung, und die Art bleibt.
-- **Remove emoji** oder **Remove sticker** hebt die Markierung auf. Das Bild bleibt in der Galerie.
-
-Ein in der Galerie markiertes Emoji oder Sticker gilt nur für genau diesen einen Charakter oder diese Persona, und zwar in Chats im Conversation Mode, an denen sie beteiligt sind. Davon getrennt sind die globalen Sammlungen für Emojis und Sticker im Nachrichtenfeld. Trägt ein Galerie-Bild denselben Namen wie ein globaler Eintrag, gewinnt in diesem Chat die Galerie-Version. Namen werden nicht auf Eindeutigkeit geprüft, vergib deshalb pro Bild einen eigenen Namen.
+Ein in der Galerie markiertes Emoji oder Sticker gilt nur für genau diesen einen Charakter oder diese Persona, und zwar in Chats im Conversation Mode, an denen sie beteiligt sind.
 
 <a id="describe-pictures"></a>
 
@@ -94,7 +79,7 @@ Jedes Galerie-Bild kann eine kurze Beschreibung dessen haben, was es zeigt. Conv
 - Um selbst eine zu schreiben, klick auf die Tag-Schaltfläche oben links im Bild und wähle **Add description** (Beschreibung hinzufügen) oder **Edit description** (Beschreibung bearbeiten), um sie zu ändern.
 - Um die Beschreibungen von der KI schreiben zu lassen, klick auf **Select images** (Bilder auswählen), wähle die Bilder aus und klick dann auf **Describe with AI** (Mit KI beschreiben). Das Modell unter **Image reading** (Bildbeschreibungen) sieht sich jedes Bild an und schreibt eine kurze Beschreibung. Wenn einige schon eine haben, kannst du entweder nur die ohne Beschreibung oder alle erneut beschreiben lassen.
 
-Bevor du anfängst: KI-Beschreibungen brauchen ein Modell, das Bilder lesen kann. Marinara nutzt das Modell unter **Image reading**, wenn du auf der Seite **Jobs** (Aufgaben) in **Connections** (Verbindungen) eines festgelegt hast, sonst das Modell deiner Agenten. Es werden bis zu 8 Bilder auf einmal gesendet, deshalb dauert eine große Auswahl einen Moment.
+Bevor du anfängst: KI-Beschreibungen brauchen ein Modell, das Bilder lesen kann. Marinara nutzt das Modell unter **Image reading**, wenn du im Tab **Jobs** (Aufgaben) in **Connections** (Verbindungen) eines festgelegt hast, sonst das Modell deiner Agenten. Es werden bis zu 8 Bilder auf einmal gesendet, deshalb dauert eine große Auswahl einen Moment.
 
 Die Galerie eines Chats bietet im Auswahlmodus ebenfalls **Describe with AI**.
 
@@ -122,15 +107,15 @@ Es funktioniert nicht:
 - **In Systemnachrichten**. Sie zeigen keine Markdown-Bilder, deshalb erscheint der Verweis als Text.
 - **In Persona-Galerien**. Deine Nachrichten haben keinen Sprecher, verwende deshalb die Persona-Form `card://personas/<id>/gallery/<file>`.
 
-Ein vollständiger Link enthält die interne ID des Charakters, und IDs werden beim Import eines Charakters neu erzeugt. Vollständige Links brechen deshalb bei allen, mit denen du den Charakter teilst. Die Form mit `self` enthält keine ID. Sie überlebt einen Export und Import als **Marinara Native**, weil die Galerie-Bilder mit ihren Dateinamen im Export mitreisen. Exporte als **Compatible PNG Card** und **Compatible JSON** enthalten die Galerie nicht, sodass nach dem Teilen auf diesem Weg kein Galerie-Verweis funktionieren kann. Nimm **Marinara Native**, wenn ein Charakter Galerie-Bilder verwendet.
+Ein vollständiger Link enthält die interne ID des Charakters, und IDs werden beim Import eines Charakters neu erzeugt. Vollständige Links brechen deshalb bei allen, mit denen du den Charakter teilst. Die Form mit `self` enthält keine ID. Sie überlebt einen Export und Import als **Marinara Native**, weil die Galerie-Bilder mit ihren Dateinamen im Export mitreisen. Exporte als **Compatible PNG Card** und **Compatible JSON** enthalten die Galerie nicht, sodass nach dem Teilen auf diesem Weg kein Galerie-Verweis funktionieren kann. Außerdem wandeln sie lokal gespeicherte Begrüßungsbilder wieder in ihre ursprünglichen Weblinks um. Nimm **Marinara Native**, wenn ein Charakter Galerie-Bilder verwendet.
 
 <a id="save-web-images-from-greetings"></a>
 
 ### Webbilder aus Begrüßungen speichern
 
-Viele Karten zeigen in ihren Begrüßungen Bilder von anderen Websites, und solche Links können ins Leere laufen. Zeigen **First Message** oder **Alternate Greetings** Webbilder, hat **Dialogue & Greetings** die Schaltfläche **Save images locally** (Bilder lokal speichern).
+Viele Karten zeigen in ihren Begrüßungen Bilder von anderen Websites, und solche Links können ins Leere laufen. Zeigen **First Message** oder **Alternate Greetings** Webbilder, hat der Bereich **Greetings & dialogue** die Schaltfläche **Save images locally** (Bilder lokal speichern).
 
-1. Öffne den Tab **Card** und such **Dialogue & Greetings**.
+1. Öffne den Bereich **Greetings & dialogue**.
 2. Klick auf **Save images locally**. Marinara lädt die Bilder in die Galerie herunter und ersetzt jeden Link durch einen Verweis `card://self/gallery/...`.
 3. Klick auf **Save** (Speichern), um die neuen Links zu behalten.
 

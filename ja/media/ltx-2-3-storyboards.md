@@ -1,6 +1,6 @@
 # Game ModeのLTX 2.3絵コンテ
 
-このガイドでは、ローカルのLTX 2.3 ComfyUI image-to-videoワークフローをGame Modeの絵コンテにつなぎ、絵コンテの各フレームを短い動画クリップにする方法を説明します。ローカルのGPUとComfyUIを持つプレイヤーのための、上級者向けの設定です。この機能をStory Modeと呼ぶ人もいます。Marinaraの画面では、**Game Mode**と**Storyboards**(絵コンテ)というラベルが付いています。
+このガイドでは、ローカルのLTX 2.3 ComfyUI image-to-videoワークフローをGame Modeの絵コンテにつなぎ、絵コンテの各フレームを短い動画クリップにする方法を説明します。ローカルのGPUとComfyUIを持つプレイヤーのための、上級者向けの設定で、[ComfyUIの動画ワークフロー](comfyui.md#comfyui-video-workflows)を前提としています。この機能をStory Modeと呼ぶ人もいます。Marinaraの画面では、**Game Mode**と**Storyboards**(絵コンテ)というラベルが付いています。
 
 この設定は、**Krea 2**で作る最初のフレームの画像と、Image Style **Z-Image Turbo Narrative**を使って作りました。説明的な自然言語のシーンプロンプトを受け付ける画像のアカウントであれば、ほかのアカウントでも動作するはずです。LTXの動画はローカルのComfyUIでレンダリングします。最初のフレームの画像をローカルで作るかホスト型のサービスで作るかは、選んだ画像のアカウントによって決まります。
 
@@ -18,11 +18,11 @@
 
 必要なものは次のとおりです。
 
-1. Marinaraから到達できる、動作中のローカルComfyUI。[ComfyUIワークフローの設定](../media/comfyui.md)を参照してください。
+1. Marinaraから到達できる、動作中のローカルComfyUI。[ComfyUIワークフローの設定](comfyui.md)を参照してください。
 2. 十分なVRAM(グラフィックカードのメモリー)を持つGPU。最初のテストを480pとキーフレーム1枚で行うなら、8 GBのカードでも動くことがあります。
 3. 編集可能な`ltx-director-simple`ワークフロー、またはComfyUI内で最後まで完走する同等のLTX 2.3 image-to-videoグラフと、そのAPI形式の書き出しである`ltx-director-simple-api`。
 4. 最初のフレームの挿絵を作るための、Marinaraの画像のアカウント。
-5. **Agents → Agent Organizer**(エージェント → エージェント管理)からダウンロードし、**Chat Settings → Agents**(チャット設定 → エージェント)でそのゲームに対してオンにした**Storyboard**エージェント。[Storyboardエージェントガイド](storyboard.md)を参照してください。
+5. **Agents → Agent Organizer**(エージェント → エージェント管理)からダウンロードし、**Chat Settings → Agents**(チャット設定 → エージェント)でそのゲームに対してオンにした**Storyboard**エージェント。[Storyboardエージェントガイド](../game/storyboard.md)を参照してください。
 
 編集可能なワークフローと、そのAPI書き出しは別々のファイルです。ComfyUIで`ltx-director-simple`を開き、ComfyUI Managerが不足していると報告したカスタムノードをすべてインストールしてから、ComfyUI上でグラフを試します。Marinaraには`ltx-director-simple-api`を読み込みます。ノードやモデルを変更したときは、そのつどグラフをAPI形式で書き出し直し、Marinaraのアカウントに保存されているJSONを置き換えてください。通常のビジュアルエディター用のワークフローをMarinaraに貼り付けないでください。
 
@@ -41,6 +41,8 @@ Marinaraのシンプルな経路では、LTX Directorのグローバルプロン
 ```
 
 LTX Directorノードは、画像のコンディショニング、ガイドデータ、音声、2段階のサンプリングを引き続き扱えます。「シンプル」とは、MarinaraがPrompt Relayのタイムラインではなく、image-to-video用のまとまった段落を1つ送るという意味です。
+
+<a id="placeholders"></a>
 
 ### プレースホルダー
 
@@ -252,7 +254,7 @@ APIワークフローが、インストールされているグラフと一致�
 
 ## 関連ガイド
 
-- [Storyboardエージェントガイド](storyboard.md)
-- [ComfyUIワークフローの設定](../media/comfyui.md)
-- [シーン動画の生成](../media/scene-video.md)
-- [Game Mode: はじめに](getting-started.md)
+- [ComfyUIワークフローの設定](comfyui.md)
+- [シーン動画の生成](scene-video.md)
+- [Storyboardエージェントガイド](../game/storyboard.md)
+- [Game Mode: はじめに](../game/getting-started.md)

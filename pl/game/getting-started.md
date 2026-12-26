@@ -6,6 +6,22 @@ Game Mode to jeden z trzech trybów czatu (Conversation, Roleplay i Game Mode). 
 
 Nie trzeba używać każdej mechaniki. Możesz pominąć walkę i kości i grać dla samej historii.
 
+## Gdzie szukać poszczególnych tematów
+
+- [Game Mode: walka](combat.md): starcia, menu akcji, obliczanie obrażeń i wydarzenia na czas.
+- [Game Mode: klasy MRPG](mrpg-classes.md): wybieranie klas, statystyki, poziomy i awanse klas, arkusz klas, gry współdzielone oraz przenoszenie gry Legacy.
+- [Game Mode: ustawienia historii](story-settings.md): kategoria treści, styl historii, przemoc i granice treści.
+- [Game Mode: drużyna i postacie NPC](party-and-npcs.md): Character Profiles, arkusze postaci i Adventure Journal.
+- [Game Mode: sesje i zapisy gry](sessions-and-saves.md): kończenie i rozpoczynanie sesji, historia i punkty kontrolne.
+- [Game Mode: mapa, czas i pogoda](map-time-weather.md): widoki mapy, zegar, pogoda i morale.
+- [Game Mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md): menu kości i zasady testów umiejętności.
+- [Gra z zestawem zasad](rulesets.md): zdobywanie, wybór i tworzenie zestawu zasad, jego testy i arkusz.
+- [Game Mode: walki według zestawu zasad](fighting-on-a-ruleset.md): bitwy rozstrzygane zgodnie z regułami zestawu zasad.
+- [Game Mode: widgety HUD](hud-widgets.md): widgety stanu widoczne na ekranie.
+- [Zasoby gry](game-assets.md): biblioteka muzyki, dźwięków, sprite'ów i teł.
+- [Przewodnik po agencie Storyboard](storyboard.md): storyboardy w trybach Game Mode i Roleplay.
+- [Tryb Roleplay: pierwsze kroki](../roleplay/getting-started.md): funkcja Author's Notes (notatki autora) działa tu tak samo.
+
 ## Zanim zaczniesz
 
 Potrzebna jest jedna rzecz: konto AI dla postaci GM. Jeśli nie masz jeszcze żadnego konta, zajrzyj do przewodnika [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
@@ -36,7 +52,7 @@ Jeśli coś nie zadziałało, zajrzyj do sekcji [Generowanie świata kończy si�
 
 | Krok | Co ustawiasz |
 | --- | --- |
-| **Connection** (połączenie) | **Game Name** (nazwa gry), **Model**, który obsługuje postać GM, oraz opcjonalny **Scene effects model**. Karta **Game Mode** pokazuje na razie tylko **VN**. |
+| **Connection** (połączenie) | **Game Name** (nazwa gry), **Model**, który obsługuje postać GM, oraz opcjonalny **Scene effects model**. Każda nowa gra to gra **VN**. |
 | **World** (świat) | Gatunek, realia, ton, poziom trudności, klasyfikacja treści, styl historii, przemoc, granice treści i język. **Combat Preference** (preferowany rodzaj walki) to **Turn-Based**, **Tactical** albo **Narrated** (zobacz [Walka](combat.md)). Każda nowa gra korzysta z klas **MRPG** (Marinara RPG) (zobacz [Klasy MRPG](mrpg-classes.md)). Gdy jest zainstalowany zestaw zasad, pojawia się wybór **Rules** (zasady) (zobacz [Wybór zasad](#choose-rules)). |
 | **Party** (drużyna) | Twoja persona (postać, w którą się wcielasz), **Game Master Mode**, członkowie drużyny i **GM intro message** (wiadomość otwierająca GM; zobacz [Wiadomość otwierająca GM](#the-gm-intro-message)). Początkowe drzewko MRPG każdego członka wynika z sekcji **Game Mode** na jego karcie (zobacz [Wybieranie drzewek postaci](mrpg-classes.md#choose-a-characters-trees)). |
 | **Goals** (cele) | Czego oczekujesz od przygody. |
@@ -46,9 +62,17 @@ Jeśli coś nie zadziałało, zajrzyj do sekcji [Generowanie świata kończy si�
 
 Pomysły podsuwane przy realiach i celach zmieniają się przy każdym otwarciu kreatora. W grze Tactical postać GM pisze krótki opis każdej walki, a Marinara buduje na jego podstawie planszę. Zobacz [Game Mode: walka](combat.md#tactical-battles-and-terrain).
 
-Krok **World** ma też opcje walki z bossami. **GM directs bosses** (GM steruje bossami) jest domyślnie włączone. Pozwala postaci GM decydować o turach bossów przez twoje połączenie GM, co może chwilę potrwać. Zwykli przeciwnicy decydują sami, chyba że **GM directs bosses** jest włączone, a zestaw zasad gry oddaje stronę przeciwników postaci Game Master (zobacz [Tekst Game Master](../extending/ruleset-sheets.md#game-master-text)). Gdy **GM directs bosses** jest włączone, opcja **Game Master also plays named and brilliant opponents** (Game Master prowadzi też nazwanych i błyskotliwych przeciwników; domyślnie włączona) pozwala postaci GM wcielać się także w postacie z imieniem i bardzo sprytnych wrogów. Dwie kolejne opcje są widoczne zawsze: **Companions fight on their own** (towarzysze walczą samodzielnie; domyślnie włączona – wyłącz ją, żeby samodzielnie kierować całą drużyną) oraz **Let cruel opponents strike the fallen** (okrutni przeciwnicy mogą atakować powalonych; domyślnie wyłączona). Nowa gra oferuje też opcję **Permadeath** (trwała śmierć; domyślnie wyłączona): członek drużyny, który padnie w walce i nie zostanie uratowany przed jej końcem, przepada na zawsze. Zobacz [Game Mode: walka](combat.md).
+Krok **World** zawiera też opcje walki. Zobacz [Walka](combat.md).
 
-Gdy agent **Hierarchical Maps** jest pobrany (teraz nazywa się World Maps, zobacz [World Maps](../agents/hierarchical-maps.md)), a **Enable Agents** jest włączone, krok **Features** może też przygotować szkic mapy **Hierarchical world map** (hierarchiczna mapa świata), użyć zapisanego szablonu mapy albo podłączyć udostępniony świat.
+| Opcja | Domyślnie | Co robi |
+| --- | --- | --- |
+| **GM directs bosses** (Mistrz gry kieruje bossami) | Włączone | GM decyduje o turach bossów za pomocą twojego połączenia GM, co może chwilę potrwać. Zwykli wrogowie decydują samodzielnie, chyba że zestaw zasad gry powierza przeciwników mistrzowi gry (zobacz [Tekst mistrza gry](../extending/ruleset-sheets.md#game-master-text)). |
+| **Game Master also plays named and brilliant opponents** (Mistrz gry kieruje też imiennymi i genialnymi przeciwnikami) | Włączone | Widoczne, gdy **GM directs bosses** jest włączone. GM kieruje także postaciami mającymi imiona i bardzo sprytnymi wrogami. |
+| **Companions fight on their own** (Towarzysze walczą samodzielnie) | Włączone | Wyłącz, żeby samodzielnie kierować całą drużyną. |
+| **Let cruel opponents strike the fallen** (Pozwól okrutnym przeciwnikom atakować powalonych) | Wyłączone | Przeciwnicy oznaczeni jako okrutni, tacy jak ghule lub diabły, mogą atakować postać, która już leży i umiera. |
+| **Permadeath** | Wyłączone | Tylko nowe gry. Członek drużyny, który padnie w walce i nie zostanie uratowany przed jej końcem, przepada na zawsze. Zobacz [Arkusz postaci](mrpg-classes.md#the-character-sheet). |
+
+Gdy agent [World Maps](../agents/hierarchical-maps.md) jest pobrany, a **Enable Agents** jest włączone, krok **Features** może też przygotować szkic mapy **Hierarchical world map** (hierarchiczna mapa świata), użyć zapisanego szablonu mapy albo podłączyć udostępniony świat.
 
 ### Wartości domyślne, które warto znać
 
@@ -58,7 +82,7 @@ Gdy agent **Hierarchical Maps** jest pobrany (teraz nazywa się World Maps, zoba
 | Tone | Heroic | Można wybrać kilka. |
 | Difficulty | Normal | **Casual**, **Normal**, **Hard** albo **Brutal**. Wyższe ustawienia utrudniają walki: w grze MRPG dodają liczniejszych i silniejszych przeciwników (zobacz [Walki w grze MRPG](combat.md#battles-in-an-mrpg-game)), a w grze Legacy zwiększają obrażenia zadawane przez wrogów (zobacz [Skalowanie trudności](combat.md#difficulty-scaling)). |
 | Content Rating (sexual content) (Kategoria treści (treści seksualne)) | SFW | **SFW** albo **NSFW**. Dotyczy wyłącznie treści seksualnych. NSFW dopuszcza je, ale ich nie wymusza. |
-| Story style (Styl historii) | Standard (Standardowy) | **Gentle** (Łagodny) oznacza mniej stresującą grę prowadzoną przez GM. Zobacz [Styl historii, przemoc i granice treści](#story-style-violence-and-content-boundaries). |
+| Story style (Styl historii) | Standard (Standardowy) | **Gentle** (Łagodny) oznacza mniej stresującą grę prowadzoną przez GM. Zobacz [Game Mode: ustawienia historii](story-settings.md). |
 | Violence (Przemoc) | Serious (Poważna, SFW) albo Graphic (Dosłowna, NSFW) | **Mild** (Łagodna), **Serious** albo **Graphic**. Ustawiana niezależnie od kategorii treści. |
 | Content boundaries (Granice treści) | Brak | Tematy, które GM pomija w historii. |
 | Language | English | W tym języku powstaje cały tekst w grze. |
@@ -72,48 +96,13 @@ Gdy agent **Hierarchical Maps** jest pobrany (teraz nazywa się World Maps, zoba
 | Start Muted | Off | Gra zaczyna się z wyciszonym całym dźwiękiem. |
 | Game Presentation | Standard | Zobacz niżej. |
 
-<a id="story-style-violence-and-content-boundaries"></a>
+<a id="the-gentle-story-style"></a><a id="change-them-during-a-game"></a>
+<a id="content-boundaries"></a>
+<a id="edit-the-rating-guidelines"></a>
 
 ### Styl historii, przemoc i granice treści
 
-Krok **World** zawiera cztery ustawienia, które określają, co może się pojawić w historii i jak mocno będzie oddziaływać. Znajdują się razem pod **Content Rating (sexual content)**. Po rozpoczęciu gry możesz zmienić je wszystkie poza kategorią treści. Zobacz [Zmiana ustawień podczas gry](#change-them-during-a-game).
-
-| Ustawienie | O czym decyduje |
-| --- | --- |
-| **Content Rating (sexual content)** | **SFW**: romans i czułość, a sceny seksu kończą się przed pokazaniem szczegółów. **NSFW**: sceny seksu mogą być opisywane dosłownie. Nie decyduje o niczym innym. |
-| **Story style** | **Standard**: błędy i pech mają rzeczywiste konsekwencje. **Gentle**: prawdziwe wyzwania, ale niepowodzenia nie prowadzą do karania ani traumy. |
-| **Violence** | **Mild**, **Serious** albo **Graphic**: sposób pokazywania przemocy. Początkowo ustawiona na **Serious** dla SFW i **Graphic** dla NSFW, zgodnie z dotychczasowym znaczeniem tych kategorii. |
-| **Content boundaries** | Tematy, których nigdy nie chcesz w historii, po jednym w wierszu, na przykład `harm to animals`. |
-
-<a id="the-gentle-story-style"></a>
-
-#### Łagodny styl historii
-
-Wybierz **Gentle**, jeśli chcesz cieszyć się historią i jej postaciami, a GM nie ma karać za każde potknięcie. W stylu **Gentle**:
-
-- Niepowodzenia kosztują czas, reputację, zasoby albo wymagają obrania okrężnej drogi. GM nie odpowiada na nie obrażeniami, upokorzeniem, utratą kogoś bliskiego ani traumą, ku której nie kierujesz historii.
-- GM prosi o test umiejętności tylko wtedy, gdy znaczenie mają umiejętności lub wybory twojej postaci. Nigdy nie wykonuje rzutu dotyczącego czegoś, na co postać nie ma wpływu, na przykład niepełnosprawności, choroby, jej ciała lub pochodzenia. Zobacz [Testy umiejętności w łagodnej grze](dice-and-skill-checks.md#skill-checks-in-a-gentle-game).
-- Świat jest planowany z ciepłem: wątki wyrastają z nadziei i relacji w równym stopniu co z ran, a zwroty akcji zaskakują, zamiast zdradzać twoje zaufanie.
-
-**Gentle** zastępuje tylko wbudowane instrukcje GM. Jeśli masz własny **GM Prompt**, GM zachowuje twój tekst. Walka, obrażenia i ustawienie poziomu trudności działają tak samo w obu stylach.
-
-#### Granice treści
-
-Wpisz jeden temat w wierszu, maksymalnie 40 tematów i łącznie 2 000 znaków. Wszystko ponad którykolwiek z limitów jest pomijane. GM traktuje każdy temat jako nieprzekraczalną granicę, ważniejszą od kategorii treści, tonu, osobowości dowolnej postaci i fabuły. Nie porusza tych tematów, nie używa ich jako groźby, zwrotu akcji ani historii postaci i nie nawiązuje do nich pośrednio. Jeśli samodzielnie poruszysz taki temat, GM ogranicza go do krótkiej wzmianki i przechodzi dalej. Granice działają w obu stylach historii i przy obu kategoriach treści, a twoje własne wytyczne kategorii treści nie mogą ich znieść.
-
-> **Uwaga:** Historię pisze model AI, więc Marinara nie może zagwarantować, że wymieniony temat nigdy się nie pojawi. Jeśli się pojawi, użyj swipe'a albo edytuj odpowiedź.
-
-#### Edycja wytycznych kategorii treści
-
-Pod przyciskami kategorii treści rozwiń **Edit rating guidelines** (Edytuj wytyczne kategorii treści), aby zobaczyć tekst przekazywany GM dla wybranej kategorii treści, przemocy i stylu historii. Edytuj go, aby ustalić własne zasady dotyczące treści w tej grze, albo kliknij **Reset to default** (Przywróć domyślne), aby wrócić do wbudowanego tekstu. Dopóki pozostawiasz go bez zmian, dostosowuje się do wybranej kategorii treści, przemocy i stylu.
-
-<a id="change-them-during-a-game"></a>
-
-#### Zmiana ustawień podczas gry
-
-Otwórz **Chat Settings → Prompt Preset** (ustawienia czatu, preset promptu). W grze ta sekcja zawiera też **Story style**, **Violence**, **Content boundaries** i **Rating guidelines** (Wytyczne kategorii treści). Zmiany obowiązują od następnej tury. Sama kategoria treści jest ustalona na stałe przy tworzeniu gry.
-
-Preset promptu może też zawierać styl historii, poziom przemocy i granice, aby można było używać ich w każdej grze. Zobacz [Ustawienia historii gry](../prompts/presets.md#game-story-settings).
+Krok **World** zawiera cztery ustawienia, które określają, co może się pojawić w historii i jak mocno będzie oddziaływać: **Content Rating (sexual content)** (Kategoria treści (treści seksualne)), **Story style** (**Standard** lub mniej stresujący **Gentle**), **Violence** (Przemoc) i **Content boundaries** (Granice treści, czyli tematy, które GM pomija w historii). Po rozpoczęciu gry możesz zmienić je wszystkie poza kategorią treści w **Chat Settings → Prompt Preset** (Ustawienia czatu → Preset promptu). Zobacz [Game Mode: ustawienia historii](story-settings.md), w tym [Granice treści](story-settings.md#content-boundaries) i [Edytuj wytyczne kategorii treści](story-settings.md#edit-the-rating-guidelines).
 
 <a id="choose-rules"></a>
 
@@ -131,7 +120,7 @@ Pole **GM intro message** (w kroku **Party**) decyduje o tym, jak zaczyna się g
 - **Defined** (określona): wpisz pierwszą wiadomość dokładnie tak, jak ma brzmieć. Gra zaczyna się od tego tekstu, a ponowne wygenerowanie daje ten sam tekst.
 - **Guided** (z przewodnikiem): opisz, jak ma wyglądać początek, na przykład gdzie się zaczyna i kto tam jest. Postać GM pisze otwarcie na tej podstawie.
 
-Tekst może mieć do 8 000 znaków. Nie może zawierać podwójnych nawiasów klamrowych, a tekst **Guided** nie może też zawierać nawiasów kwadratowych. Pole informuje, gdy tekstu nie da się użyć. Fabuła świata może ustalić własne wprowadzenie. Pole pokazuje je wtedy jako zablokowane i nie da się go zmienić.
+Tekst może mieć do 8 000 znaków. Nie może zawierać podwójnych nawiasów klamrowych, a tekst **Guided** nie może też zawierać nawiasów kwadratowych. Pole informuje, gdy tekstu nie da się użyć. Niektóre gry mają wprowadzenie ustalone przez twórcę. Pole pokazuje je wtedy jako zablokowane i nie da się go zmienić.
 
 ### Prezentacja Storyboard Optimized
 
@@ -155,6 +144,21 @@ Przycisk z dymkiem obok przycisku dołączania plików, z podpowiedzią **Choose
 
 Aktywny tryb ma w menu oznaczenie **On** (włączony). Kliknij tę samą pozycję jeszcze raz, żeby go wyłączyć.
 
+<a id="interrupt-the-gm"></a>
+
+### Przerywanie mistrzowi gry
+
+Gdy GM pisze, możesz mu przerwać przyciskiem **Interrupt** (Przerwij). Wpisany tekst nie zostaje zatwierdzony, dopóki go nie wyślesz.
+
+1. Kliknij **Interrupt**. Otworzy się okno **Attempt to Interrupt?** (Spróbować przerwać?).
+2. Wybierz jedną z opcji:
+   - **No** (Nie) anuluje działanie i pozwala postaci GM pisać dalej.
+   - **Force interrupt** (Wymuś przerwanie) przerywa narrację bez dodatkowych skutków. GM nie dowiaduje się o przerwaniu. Pole wiadomości otrzymuje zielone obramowanie.
+   - **Yes** (Tak) podejmuje próbę przerwania w ramach fabuły, której GM może się oprzeć. Pole wiadomości zmienia kolor na czerwony, a aplikacja pokazuje podpowiedź "using dice recommended" i pulsujący przycisk kości. Rzut kośćmi może pomóc.
+3. Wpisz wiadomość i wyślij ją.
+
+Jeśli zmienisz zdanie, naciśnij **Resume** (Wznów). Anuluje to oczekujące przerwanie, a narracja jest kontynuowana.
+
 <a id="the-games-controls"></a>
 
 ## Kontrolki gry
@@ -169,7 +173,7 @@ Na komputerze kontrolki otwierają się przyciskami blisko prawego górnego rogu
 | **Game Assets** (zasoby gry, ikona folderu) | Multimedia sceny i Asset Browser. Zobacz [Zasoby gry](game-assets.md). |
 | **Connected chat** (połączony czat) | Widoczna, gdy gra jest połączona z czatem Conversation. Zobacz [Łączenie czatu Conversation z czatem Roleplay lub Game](../chats/connected-chats.md#switching-between-connected-chats). |
 
-Wybierz narzędzie, żeby otworzyć je w ruchomym oknie na komputerze albo w panelu na całą szerokość ekranu na telefonie. Na komputerze przeciągnij przycisk narzędzia, żeby go przenieść. Na telefonie przesuń menu z trzema kropkami albo je odblokuj, żeby zmienić kolejność narzędzi w środku. Zobacz [Okna narzędzi i ich przyciski](../chats/chat-settings.md#control-windows-and-their-buttons).
+Wybierz narzędzie, żeby otworzyć je w ruchomym oknie na komputerze albo w panelu na całą szerokość ekranu na telefonie. Na komputerze przeciągnij przycisk narzędzia, żeby go przenieść. Na telefonie przesuń menu z trzema kropkami albo je odblokuj, żeby zmienić kolejność narzędzi w środku. Zobacz [Okna narzędzi i ich przyciski](../chats/windows-and-layouts.md#control-windows-and-their-buttons).
 
 Kontrolkę możesz też trzymać wewnątrz **Chat Settings**. Otwórz okno kontrolki i wybierz **Put back in Chat Settings** (przeniesienie do Chat Settings). Pojawi się tam jako rozwijana sekcja, a jej przycisk wydzielenia znów zmieni ją w okno. Każda gra zapisuje twój wybór. **Reset View** (przywrócenie widoku) przywraca początkowy układ.
 
@@ -192,7 +196,7 @@ Pełny opis parametrów znajdziesz w przewodniku [Parametry generowania](../prom
 
 Game Mode wysyła do AI trzy rodzaje zapytań:
 
-1. **Generowanie świata.** Raz, po kliknięciu **Start Game**. Jedno duże zapytanie, które zwraca opis świata, mapę startową, postacie NPC, arkusze postaci drużyny i widgety.
+1. **Generowanie świata.** Raz, po kliknięciu **Create world** (Utwórz świat). Jedno duże zapytanie, które zwraca opis świata, mapę startową, postacie NPC, arkusze postaci drużyny i widgety.
 2. **Tury rozgrywki.** Każda wiadomość buduje świeży prompt z aktualnym stanem gry. Postać GM opowiada dalszy ciąg i aktualizuje świat. Matematykę rund walki liczy silnik, a nie model, więc wyniki są uczciwe.
 3. **Podsumowania sesji.** Po zakończeniu sesji postać GM pisze streszczenie i notatki o ciągłości. Na starcie następnej sesji pisze krótką wiadomość pomostową. Starsze sesje są kompresowane do streszczeń, dzięki czemu długie kampanie mieszczą się w tym, co model może przyjąć.
 
@@ -235,7 +239,7 @@ Jeśli zapytanie prawie się udało, Marinara proponuje okno dialogowe **Repair 
 
 ### Postać GM opowiada pogodnie mimo wybranego mrocznego tonu
 
-Sprawdź, czy ustawienie **Story style** gry ma wartość **Standard**: **Gentle** celowo łagodzi niepowodzenia (zobacz [Łagodny styl historii](#the-gentle-story-style)). Część modeli pozostaje radosna. Dopisz wyraźną instrukcję w polu preferencji w kreatorze, na przykład "utrzymuj ponury ton narracji, nie łagodź porażek". Albo przełącz się na model, którego domyślny głos pasuje do tonu.
+Sprawdź, czy ustawienie **Story style** gry ma wartość **Standard**: **Gentle** celowo łagodzi niepowodzenia (zobacz [Łagodny styl historii](story-settings.md#the-gentle-story-style)). Część modeli pozostaje radosna. Dopisz wyraźną instrukcję w polu preferencji w kreatorze, na przykład "utrzymuj ponury ton narracji, nie łagodź porażek". Albo przełącz się na model, którego domyślny głos pasuje do tonu.
 
 <a id="the-model-declines-a-turn"></a>
 
@@ -246,16 +250,3 @@ Powiadomienie **The model declined this request** informuje, że model odmówił
 1. Ponów turę. Niektóre odmowy zdarzają się tylko raz.
 2. Jeśli wytyczne kategorii treści zostały zmienione, otwórz **Chat Settings → Prompt Preset** i przywróć w **Rating guidelines** wbudowany tekst.
 3. Wypróbuj w tej grze inny model.
-
-## Gdzie szukać poszczególnych tematów
-
-- [Game Mode: walka](combat.md): starcia, menu akcji, obliczanie obrażeń i wydarzenia na czas.
-- [Game Mode: klasy MRPG](mrpg-classes.md): wybieranie klas, statystyki, poziomy i awanse klas, arkusz klas, gry współdzielone oraz przenoszenie gry Legacy.
-- [Game Mode: drużyna i postacie NPC](party-and-npcs.md): Character Profiles, arkusze postaci i Adventure Journal.
-- [Game Mode: sesje i zapisy gry](sessions-and-saves.md): kończenie i rozpoczynanie sesji, historia i punkty kontrolne.
-- [Game Mode: mapa, czas i pogoda](map-time-weather.md): widoki mapy, zegar, pogoda i morale.
-- [Game Mode: rzuty kośćmi i testy umiejętności](dice-and-skill-checks.md): menu kości i zasady testów umiejętności.
-- [Game Mode: widgety HUD](hud-widgets.md): widgety stanu widoczne na ekranie.
-- [Zasoby gry](game-assets.md): biblioteka muzyki, dźwięków, sprite'ów i teł.
-- [Przewodnik po agencie Storyboard](storyboard.md): storyboardy w trybach Game Mode i Roleplay.
-- [Tryb Roleplay: pierwsze kroki](../roleplay/getting-started.md): funkcja Author's Notes (notatki autora) działa tu tak samo.

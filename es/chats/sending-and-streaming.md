@@ -1,6 +1,6 @@
 # Enviar mensajes y streaming
 
-Escribe un mensaje, envíalo y mira cómo aparece la respuesta. Esta guía cubre el envío, los adjuntos, el streaming, cómo detener una respuesta, cómo reintentar y cómo leer un error.
+Escribe un mensaje, envíalo y mira cómo aparece la respuesta. Adjunta archivos, detén una respuesta, reinténtala o lee un error cuando aparezca.
 
 ## Enviar un mensaje
 
@@ -49,7 +49,7 @@ Un modelo solo puede ver una imagen si admite visión. Para un modelo de solo te
 2. Opcional: en **Who's in it** (Quién aparece), marca los personajes que quieres en la imagen y **Me** (Yo) para incluir a tu persona. Sus aspectos se añaden a la descripción.
 3. Opcional: activa **Write the prompt for me** (Escribe el prompt por mí). El Prompt Model del chat redacta el prompt de imagen a partir de tu descripción y del aspecto de quienes elegiste, en lugar de enviar tus palabras tal como están. Solo lee esos datos, sin leer el chat. La app recuerda el interruptor para todos los chats. Si el chat no tiene Prompt Model o el modelo falla, el formulario indica el motivo y no se genera la imagen.
 4. Elige una **Shape** (Forma): **Square**, **Wide** o **Tall**. Usan los tamaños de **Portraits**, **Backgrounds** e **Illustrations** de **Settings → Images & Video → Canvases**, con la forma elegida.
-5. Elige **Generate** (Generar). Crear una imagen puede tardar un minuto. Si **Expose media prompts before sending** está activado en Settings, primero ves el prompt y puedes editarlo.
+5. Elige **Generate** (Generar). Crear una imagen puede tardar un minuto. Si **Review image and video prompts** (Mostrar los prompts de medios antes de enviar) está activado en **Settings → Images & Video → Overall Generations** (Configuración → Imágenes y video → Generaciones generales), primero ves el prompt y puedes editarlo.
 6. En **How it's sent** (Cómo se envía), elige cómo interpreta la imagen el modelo. Con **Sent in the chat** (Enviada en el chat), lee que tú la enviaste. Con **Reference for the narrator** (Referencia para el narrador), la lee como una referencia tuya que queda fuera de la historia. Cada vez que abres el formulario, Conversation empieza con **Sent in the chat** y Roleplay con **Reference for the narrator**. El modelo lee tu descripción de la imagen.
 7. Elige **Attach** (Adjuntar). La imagen aparece como una ficha sobre la entrada, igual que un archivo adjunto, y se envía con tu próximo mensaje.
 
@@ -183,3 +183,10 @@ Si un error sigue ocurriendo, consulta [Solución de problemas](../TROUBLESHOOTI
 ## Conexiones lentas y pestañas en el teléfono
 
 Una respuesta larga puede tardar un rato. Puedes detenerla en cualquier momento. En un teléfono, el navegador puede pausar una pestaña de chat cuando cambias a otra. Si una respuesta estaba en streaming, Marinara muestra **Finishing in background...** (Terminando en segundo plano) y luego comprueba si la respuesta terminó en el servidor. Si no ha aparecido, actualiza el chat en un momento.
+
+## Guías relacionadas
+
+- [Acciones de mensajes: editar, borrar, swipe y regenerar](messages.md): lo que puedes hacer con un mensaje una vez enviado.
+- [Referencia de comandos de barra](slash-commands.md): todos los comandos que ejecuta el menú de más, y otros.
+- [Galerías de personajes y personas](../characters/galleries.md): imágenes que puedes mostrar dentro de los mensajes.
+- [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md): soluciones para errores que siguen apareciendo.

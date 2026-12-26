@@ -1,8 +1,6 @@
 # World Maps: instalação, criação e viagem
 
-> **Compatibilidade atual:** este guia corresponde ao World Maps **1.8.1**, que é compatível com o Marinara Engine **2.5.2 a 3.x** em chats de Roleplay e Game.
-
-O World Maps dá à sua história um mapa de lugares que podem ficar uns dentro dos outros, como um litoral, uma cidade, um bairro e uma estalagem. Marinara sempre sabe onde a equipe está, e a IA usa isso para se manter coerente. Para experimentar: instale o **World Maps** no **Agent Organizer** (organizador de agentes), reinicie e siga o [Início rápido](#quick-start).
+O World Maps dá à sua história um mapa de lugares que podem ficar uns dentro dos outros, como um litoral, uma cidade, um bairro e uma estalagem. Funciona em chats de Roleplay e Game. Marinara sempre sabe onde a equipe está, e a IA usa isso para se manter coerente. Para experimentar: instale o **World Maps** no **Agent Organizer** (organizador de agentes), reinicie e siga o [Início rápido](#quick-start).
 
 Em vez de um único local em texto livre, o mundo é um conjunto de lugares aninhados:
 
@@ -300,6 +298,8 @@ O Game Mode acrescenta um **Hierarchical world map**. A marcação **You are her
 
 Quando a última mensagem do usuário estabelece a chegada da equipe, a resposta gerada do Game pode emitir o comando oculto que atualiza o local hierárquico. Os detalhes do local atual passam então a embasar o GM, a equipe, a arte da cena e a referência elegível do Storyboard.
 
+<a id="hierarchical-world-map-versus-the-regular-game-map"></a>
+
 ## Mapa hierárquico do mundo x mapa comum do Game
 
 O Game pode conter dois sistemas de mapa:
@@ -360,7 +360,7 @@ Os prompts positivo e negativo exatos, já editados, que aparecem na revisão s�
 
 ## Personalizar o prompt automático de arte
 
-Abra **Settings → Generations → Prompt Overrides** (Configurações → Gerações → Substituições de prompt) e selecione **Maps location artwork**. Esse é o modelo de prompt global usado quando o Maps pré-visualiza e gera a arte automática de local. As variáveis usam a sintaxe `${variableName}` e podem ser inseridas pelo editor.
+Abra **Settings → Images & Video → Prompt Overrides** (Configurações → Gerações → Substituições de prompt) e selecione **Maps location artwork**. Esse é o modelo de prompt global usado quando o Maps pré-visualiza e gera a arte automática de local. As variáveis usam a sintaxe `${variableName}` e podem ser inseridas pelo editor.
 
 | Variável | Significado |
 | --- | --- |
@@ -426,7 +426,7 @@ Use **Export** no editor de um chat, de um modelo ou de um mundo compartilhado p
 
 Antes de compartilhar o arquivo, revise os lorebooks listados, a contagem de entradas, o tamanho estimado e o mapeamento expansível entre locais e lore. Lorebooks completos podem conter notas privadas ou sem relação.
 
-Deixe **Include map artwork** ativado para reunir no mesmo arquivo as imagens de referência dos locais e os planos de fundo dos mapas de filhos. Desative a opção quando quiser um backup menor. Os arquivos antigos `.hierarchical-map.json` continuam compatíveis com a importação.
+Deixe **Include map artwork** ativado para reunir no mesmo arquivo as imagens de referência dos locais e os planos de fundo dos mapas de filhos. Desative a opção quando quiser um backup menor. Os arquivos `.hierarchical-map.json` também podem ser importados.
 
 ### Importar um mapa e restaurar lore portátil
 
@@ -516,7 +516,7 @@ Nenhum caminho de pais e filhos ativos e de ligações diretas disponíveis liga
 
 ### Os prompts automáticos de arte incluem material indesejado
 
-- O gênero do Game sempre aparece: abra **Settings → Generations → Prompt Overrides → Maps location artwork**, remova `${genreLine}` e salve.
+- O gênero do Game sempre aparece: abra **Settings → Images & Video → Prompt Overrides → Maps location artwork**, remova `${genreLine}` e salve.
 - O estilo da campanha aparece quando deveria estar desativado: verifique **Chat Settings → Illustrator → Use campaign art style**. Com a opção desativada, `${campaignArtStyle}` e `${campaignArtStyleLine}` ficam vazios.
 - Um marco do pai aparece em toda imagem de filho: evite `${parentLocationDescription}` e `${locationPath}` no modelo, a não ser que sejam necessários.
 - O prompt negativo tem texto inesperado: edite o campo negativo antes de confirmar e depois verifique a configuração global de imagem negativa. O modelo do Maps monta só o prompt positivo.

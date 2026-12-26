@@ -6,6 +6,8 @@
 
 Game Mode(游戏模式) 会在游戏画面上显示一个地图面板，上面有当前地图名称、游戏天数，还有一个表示时段的天空图标。
 
+本页介绍常规 Game 地图。要使用由层层嵌套的地点组成的地图，比如海岸、城镇和旅店，可以安装 World Maps 智能体。见[World Maps](../agents/hierarchical-maps.md)和[分层世界地图与常规 Game 地图的区别](../agents/hierarchical-maps.md#hierarchical-world-map-versus-the-regular-game-map)。
+
 - **在电脑上**，地图是一块嵌在页面里的面板，一眼就能看清。面板可以拖动，也可以锁定位置。可拖动面板的具体用法见 [Game Mode：HUD 小组件](hud-widgets.md)。
 - **在手机上**，点 **Map**(地图) 打开面板。它的按钮一开始在左上角附近，可以在聊天里随意拖动。用 **Lock window**(锁定窗口) 把按钮固定在原位，用 **Close**(关闭) 回到这个按钮。位置会随聊天一起保存。手机上的地图使用你在 **Settings → Appearance → App**(设置 → 外观 → 应用) 里设置的聊天小组件样式，它的按钮也与三点 **Chat tools**(聊天工具) 菜单相互独立。
 
@@ -66,7 +68,7 @@ Game Mode(游戏模式) 会在游戏画面上显示一个地图面板，上面�
 
 游戏用固定的算式记录天气，不经过 AI。天气取决于生物群系（队伍所处的环境类型，比如沙漠、极地、海岸或山地）和季节。天气种类包括晴、多云、雨、暴风雨、雪、暴风雪、雾和沙暴。赶路和长休息时天气变化最频繁，探索时偶尔会变，其他情况下很少变。天气会影响 GM 描述每个场景时的气氛。
 
-要在屏幕上看到天气，就在外观设置里开启 **Dynamic weather effects (rain, snow, fog, etc.)**(动态天气效果)。它默认是开启的。开启后，雨、雪、雾粒子会叠加显示在游戏画面上，并与当前天气和时段保持一致。见[外观设置](../appearance/appearance-settings.md)。
+要在屏幕上看到天气，就开启 **Settings → Appearance → Weather effects**(设置 → 外观 → 动态天气效果（雨、雪、雾等）)。它默认是开启的。开启后，雨、雪、雾粒子会叠加显示在游戏画面上，并与当前天气和时段保持一致。见[外观设置](../appearance/appearance-settings.md)。
 
 ## 队伍士气
 

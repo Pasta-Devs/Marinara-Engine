@@ -78,17 +78,21 @@ Zanim zaczniesz: wyszukiwanie GIF-ów wymaga darmowego klucza API Giphy. Klucz t
 
 Wyniki GIF-ów używają dojrzałej klasyfikacji Giphy. Nie możesz jej zmienić w aplikacji, więc wyniki mogą zawierać GIF-y dla dorosłych. Nie ma źródła GIF-ów tylko bezpiecznych.
 
+<a id="tag-a-gallery-image-as-an-emoji-or-sticker"></a>
+
 ## Oznacz obraz z galerii jako emoji lub naklejkę
 
 Każdy obraz w galerii postaci lub galerii persony może stać się emoji albo naklejką. Działa to w czatach, które obejmują tę postać lub personę.
 
 1. Otwórz **Character Editor** (edytor postaci) albo **Persona Editor** (edytor persony).
-2. Otwórz zakładkę **Obrazy**, potem **Galeria** i jej podzakładkę **Obrazy**.
+2. Otwórz sekcję **Obrazy**, przejdź do **Galeria**, a potem otwórz **Obrazy**.
 3. Najedź na obraz i kliknij przycisk tagu w jego lewym górnym rogu.
 4. Wybierz **Make emoji** lub **Make sticker**.
 5. W oknie **Custom Emoji** lub **Custom Sticker** wpisz nazwę.
 
 Przycisk tagu pokazuje teraz tę nazwę. Obowiązują te same limity rozmiaru, a obraz, który jest zbyt duży, pokazuje czerwony błąd. Aby zmienić to później, kliknij przycisk tagu ponownie, aby zobaczyć **Rename**, opcję przełączenia, taką jak **Switch to sticker**, albo opcję usunięcia, taką jak **Remove emoji**. Obraz nadal pozostaje zwykłym obrazem w galerii.
+
+Emoji lub naklejka z galerii są niezależne od globalnych pul w polu wiadomości. Jeśli ich nazwa pokrywa się z nazwą globalną, w tym czacie pierwszeństwo ma wersja z galerii. Nazwy nie są sprawdzane pod kątem unikalności, więc nadaj każdemu obrazowi inną nazwę. Przy zmianie naklejki w emoji sprawdzany jest limit rozmiaru emoji, dlatego naklejka większa niż 256 na 256 pozostaje naklejką.
 
 ## Preferencje wyboru
 
@@ -111,7 +115,7 @@ Opis mówi, co przedstawia emoji lub naklejka i jakie emocje wyraża, na przykł
 - Aby napisać opis, kliknij **Edit** na zakładce **Custom emojis** lub **Stickers**, a potem mały przycisk opisu w rogu kafelka. W przypadku emoji lub naklejki oznaczonej w galerii kliknij przycisk tagu i wybierz **Add description** (dodanie opisu).
 - Aby opisy napisała AI, kliknij **Edit**, a potem **Describe with AI** (opisanie za pomocą AI). Model **Image reading** (odczytywanie obrazów) ogląda każdy obrazek i pisze krótki opis. Jeśli niektóre już go mają, wybierz **Describe only the … without** (opisanie tylko tych bez opisu) lub **Describe all … again** (ponowne opisanie wszystkich).
 
-Zanim zaczniesz: opisy AI wymagają modelu, który potrafi odczytywać obrazy. Marinara używa modelu **Image reading**, jeśli ustawisz go na stronie **Jobs** (zadania) panelu **Connections** (Połączenia), a w przeciwnym razie używa modelu agentów.
+Zanim zaczniesz: opisy AI wymagają modelu, który potrafi odczytywać obrazy. Marinara używa modelu **Image reading**, jeśli ustawisz go na zakładce **Jobs** (zadania) panelu **Connections** (Połączenia), a w przeciwnym razie używa modelu agentów.
 
 Korzystają z nich dwa ustawienia w panelu **Selection preferences**:
 

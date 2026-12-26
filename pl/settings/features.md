@@ -1,33 +1,23 @@
 # Przełączniki funkcji
 
-Niektóre zachowania serwera są opcjonalne. Włączysz je w **Settings > Advanced > Features** (ustawienia > zaawansowane > funkcje). Każdy przełącznik zaczyna wyłączony, więc serwer, na którym nikt nie otworzy tej sekcji, działa jak wcześniej.
+Niektóre zachowania serwera są opcjonalne. Włączysz je w **Settings → Advanced → Features** (ustawienia, zaawansowane, funkcje). Każdy przełącznik zaczyna wyłączony.
 
 Zmiany obowiązują od razu, bez restartu serwera ani odświeżania strony.
 
 <a id="overview"></a>
 
-## Przegląd
+## Przełączniki w skrócie
 
 | Przełącznik | Klucz ustawienia | Domyślnie | Zmienna środowiskowa |
 | --- | --- | --- | --- |
-| **Stable lorebook picks** (stałe wybory lorebooka) | `stableLorebookGroupPicks` | Wyłączony | `LOREBOOK_STABLE_GROUP_WINNERS` |
-| **Retry failed provider calls** (ponawiaj nieudane wywołania dostawcy) | `providerRetry` | Wyłączony | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
+| **Reuse lorebook group picks** (Stabilne wybory lorebooka) | `stableLorebookGroupPicks` | Wyłączony | `LOREBOOK_STABLE_GROUP_WINNERS` |
+| **Retry provider connection errors** (Ponawiaj nieudane wywołania dostawcy) | `providerRetry` | Wyłączony | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
 | **Lorebook activation stats** (statystyki aktywacji lorebooków) | `usageAndActivationStats` | Wyłączony | brak |
-| **Recover deleted chat messages** (odzyskiwanie usuniętych wiadomości czatu) | `messageTrash` | Wyłączony | brak |
+| **Keep deleted Conversation messages** (Odzyskuj usunięte wiadomości czatu) | `messageTrash` | Wyłączony | brak |
 | **Wektory włączone dla nowych lorebooków** | `newLorebookVectors` | Wyłączony | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted Shuffle** (losowanie ważone) | `weightedShuffle` | Wyłączony | brak |
 
 Wyszukanie `features` w ustawieniach prowadzi do tej sekcji.
-
-<a id="where-the-settings-are-stored"></a>
-
-## Gdzie zapisano ustawienia
-
-Wszystkie przełączniki są zapisywane razem w ustawieniu aplikacji `features`, jako obiekt JSON wartości logicznych. Zapisywane są tylko odstępstwa od wartości domyślnej. Brak klucza, pusty obiekt lub nieczytelna wartość oznaczają domyślne zachowanie: wszystko wyłączone.
-
-Serwer trzyma kopię w pamięci, więc sprawdzanie przełącznika nie dodaje odczytów w częstych ścieżkach, np. wywołaniach dostawcy i skanowaniu lorebooków. Zapis z Settings lub dowolny zapis wiersza `features` od razu odświeża kopię.
-
-API to `GET` oraz `PUT /api/app-settings/features`. `PUT` zastępuje cały obiekt i odrzuca nieznane klucze oraz wartości inne niż logiczne.
 
 <a id="switches"></a>
 
@@ -35,7 +25,7 @@ API to `GET` oraz `PUT /api/app-settings/features`. `PUT` zastępuje cały obiek
 
 <a id="stable-lorebook-picks"></a>
 
-### Stałe wybory lorebooka
+### Stabilne wybory lorebooka
 
 Klucz: `stableLorebookGroupPicks`. Zmienna środowiskowa: `LOREBOOK_STABLE_GROUP_WINNERS`.
 
@@ -45,13 +35,13 @@ Wyłączony: zwycięzca jest losowany przy każdym generowaniu.
 
 <a id="retry-failed-provider-calls"></a>
 
-### Ponawianie nieudanych wywołań dostawcy
+### Ponawiaj nieudane wywołania dostawcy
 
 Klucz: `providerRetry`. Zmienna środowiskowa: `PROVIDER_RETRY_TRANSIENT_ERRORS`.
 
 Włączony: odmowa lub nieosiągalność połączenia albo błąd bramy 502/503 są ponawiane najwyżej dwukrotnie po krótkiej losowo zmienionej przerwie, tylko przed otrzymaniem jakiegokolwiek tekstu. 504 i zerwane połączenie nigdy nie są ponawiane. Gdy połączenie ma fallback, jest on próbowany od razu zamiast ponowienia.
 
-Wyłączony: jak wcześniej ponawiane są tylko ograniczenia częstotliwości.
+Wyłączony: ponawiane są tylko ograniczenia częstotliwości.
 
 <a id="lorebook-activation-stats"></a>
 
@@ -65,9 +55,11 @@ Wyłączony: nic nie jest zapisywane, a edytor lorebooka ukrywa statystyki aktyw
 
 <a id="recover-deleted-chat-messages"></a>
 
-### Odzyskiwanie usuniętych wiadomości czatu
+### Odzyskuj usunięte wiadomości czatu
 
 Klucz: `messageTrash`. Bez zmiennej środowiskowej.
+
+Mimo swojej nazwy ten przełącznik obejmuje czaty Conversation i Roleplay.
 
 Włączony: usunięte wiadomości czatu trafiają do zakładki **Trash** (kosz) w wyszukiwaniu czatu. Przywrócisz je tam przyciskiem **Restore** (przywrócenie) w ciągu 30 dni; potem są usuwane na dobre. Wiadomości z trybu Game i usunięcia przy cofaniu nadal są trwałe.
 
@@ -91,20 +83,20 @@ Klucz: `weightedShuffle`. Bez zmiennej środowiskowej.
 
 Włączony: każdy model w puli Shuffle ma wagę, a model z wyższą wagą jest losowany częściej. Pola wag widać obok modeli na liście Shuffle w selektorze modeli czatu. Zobacz [Częstsze losowanie niektórych modeli](../connections/organizing-connections.md#pick-some-models-more-often).
 
-Wyłączony: jak wcześniej każdy model w puli ma taką samą szansę. Zapisane wagi zostają zachowane.
+Wyłączony: każdy model w puli ma taką samą szansę. Zapisane wagi zostają zachowane.
 
 <a id="precedence"></a>
 
 ## Pierwszeństwo
 
 1. **Zmienna środowiskowa.** Jeśli jest ustawiona, wygrywa z zapisanym przełącznikiem zarówno przy włączaniu, jak i wyłączaniu. Settings pokazuje blokadę z nazwą zmiennej. Pusta wartość oznacza brak ustawienia.
-2. **Zapisany przełącznik.** Wartość z Settings > Advanced > Features.
+2. **Zapisany przełącznik.** Wartość z **Settings → Advanced → Features**.
 3. **Domyślna wartość.** Wyłączony.
 
 | Zmienna | Steruje | Wartości |
 | --- | --- | --- |
-| `LOREBOOK_STABLE_GROUP_WINNERS` | Stałe wybory lorebooka | `true`, `1`, `yes` lub `on` włączają. Każda inna wartość wyłącza. |
-| `PROVIDER_RETRY_TRANSIENT_ERRORS` | Ponowienia wywołań dostawcy | `true`, `1`, `yes` lub `on` włączają. Każda inna wartość wyłącza. |
+| `LOREBOOK_STABLE_GROUP_WINNERS` | Stabilne wybory lorebooka | `true`, `1`, `yes` lub `on` włączają. Każda inna wartość wyłącza. |
+| `PROVIDER_RETRY_TRANSIENT_ERRORS` | Ponawiaj nieudane wywołania dostawcy | `true`, `1`, `yes` lub `on` włączają. Każda inna wartość wyłącza. |
 | `LOREBOOK_NEW_BOOK_VECTORS` | Wektory włączone dla nowych lorebooków | `true`, `1`, `yes` lub `on` włączają. Każda inna wartość wyłącza. |
 
 Zmienne są odczytywane przy każdej kontroli, więc zmiana `.env` nie wymaga restartu.
@@ -113,4 +105,14 @@ Zmienne są odczytywane przy każdej kontroli, więc zmiana `.env` nie wymaga re
 
 ## Dla programistów
 
+<a id="where-the-settings-are-stored"></a>
+
+Wszystkie przełączniki są zapisywane razem w ustawieniu aplikacji `features`, jako obiekt JSON wartości logicznych. Zapisywane są tylko odstępstwa od wartości domyślnej. Brak klucza, pusty obiekt lub nieczytelna wartość oznaczają domyślne zachowanie: wszystko wyłączone. Serwer trzyma kopię w pamięci, a dowolny zapis wiersza `features` od razu ją odświeża. API to `GET` oraz `PUT /api/app-settings/features`. `PUT` zastępuje cały obiekt i odrzuca nieznane klucze oraz wartości inne niż logiczne.
+
 Rejestr to `packages/shared/src/schemas/feature-settings.schema.ts`: nazwy i wartości domyślne. Dodaj przełącznik do `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` i `featureSettingsSchema`, nadaj etykietę i opis pod `settings.features.<key>` w angielskim katalogu, a potem dopisz go do `SERVER_SWITCHES` w `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx`, aby pojawił się w Settings. Na serwerze sprawdzaj go przez `isFeatureEnabled("<key>")` z `packages/server/src/services/features/feature-settings.ts`. W kliencie używaj `useFeatureEnabled("<key>")` z `packages/client/src/hooks/use-feature-settings.ts`.
+
+## Powiązane przewodniki
+
+- [Przegląd ustawień](settings-overview.md)
+- [Konfiguracja serwera](../CONFIGURATION.md#feature-switches)
+- [Działania na wiadomości: edycja, usuwanie, swipe'y, ponowne generowanie](../chats/messages.md)

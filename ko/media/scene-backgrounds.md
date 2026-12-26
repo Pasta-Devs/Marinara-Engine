@@ -1,6 +1,6 @@
 # 장면 배경과 Gallery
 
-AI가 생성하는 장면 배경은 Marinara Engine이 **Gallery**(갤러리)에서 만드는 배경 이미지입니다. 이 가이드에서는 배경을 만드는 방법, Gallery에 담기는 것, 이미지를 다시 그리거나 검토하는 방법을 설명합니다. 직접 골라 쓰는 업로드 라이브러리는 [채팅 배경](../appearance/chat-backgrounds.md)을, 턴마다 배경을 골라 주는 에이전트는 [Roleplay 배경](../roleplay/backgrounds.md)을 참고하세요.
+AI가 생성하는 장면 배경은 Marinara Engine이 **Gallery**(갤러리)에서 현재 장면에 맞춰 만드는 배경 이미지입니다. 채팅에 새 장소를 보여 줄 그림이 없을 때 만드세요. Gallery에서는 모든 채팅 이미지를 다시 그리거나 검토할 수도 있습니다. 직접 골라 쓰는 업로드 라이브러리는 [채팅 배경](../appearance/chat-backgrounds.md)을, 턴마다 배경을 골라 주는 에이전트는 [Roleplay 배경](../roleplay/backgrounds.md)을 참고하세요.
 
 ## 장면 배경을 쓸 수 있는 곳
 
@@ -12,9 +12,11 @@ Scene background generation is available in Roleplay and Game modes.
 
 시작하기 전에: 이미지 모델이 필요합니다. 아직 없다면 먼저 설정하세요. [이미지 생성 제공자와 설정](image-providers.md)을 참고하세요.
 
+<a id="generating-and-applying-a-background-from-the-gallery"></a>
+
 ## Gallery에서 배경 생성하고 적용하기
 
-**Gallery**에는 채팅의 이미지와 동영상이 모여 있습니다. **Chat Settings**(채팅 설정)의 한 섹션입니다. 컴퓨터에서는 별도 창으로 꺼낼 수 있습니다([채팅 설정 개요](../chats/chat-settings.md#popping-a-section-out-into-its-own-window) 참고). **Background**(배경) 버튼은 현재 장면에 맞는 배경 그림을 만듭니다.
+**Gallery**에는 채팅의 이미지와 동영상이 모여 있습니다. **Chat Settings**(채팅 설정)의 한 섹션입니다. 컴퓨터에서는 별도 창으로 꺼낼 수 있습니다([섹션을 별도 창으로 꺼내기](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window) 참고). **Background**(배경) 버튼은 현재 장면에 맞는 배경 그림을 만듭니다.
 
 Roleplay에서는 **Illustrator** 에이전트를 설치하기만 하면 **Background** 버튼이 나타납니다. Illustrator를 채팅에 추가하거나 에이전트를 켤 필요는 없습니다. **Illustrate**(이미지 생성) 버튼과 마찬가지로 한 번만 실행되며 자동 실행을 시작하지 않습니다.
 
@@ -23,8 +25,8 @@ Roleplay에서는 **Illustrator** 에이전트를 설치하기만 하면 **Backg
 1. **Chat Settings**의 **Gallery** 섹션을 여세요.
 2. **Background** 버튼을 클릭하세요.
 3. 이미지를 만드는 동안 버튼 이름이 **Generating...**으로 바뀝니다.
-4. "AI background generation is running. The new background will be applied when it finishes."라는 상태 메시지가 표시됩니다.
-5. 생성이 끝나면 새 이미지가 현재 장면에 곧바로 적용되고, "Background generated." 메시지로 완료를 알려 줍니다.
+4. "Illustrator is generating a background image for this scene."라는 상태 메시지가 표시됩니다.
+5. 생성이 끝나면 새 이미지가 배경 라이브러리에 추가되고 현재 장면에 곧바로 적용됩니다.
 
 배경은 현재 장면을 바탕으로 만듭니다. 게임에서는 장르, 설정, 장소, 날씨, 시간대까지 반영합니다. 생성한 배경에는 **Backgrounds** 캔버스 크기가 적용되며, 기본값은 1280 x 720 픽셀입니다. 이 크기는 **Settings**(설정) → **Images & Video**(이미지 및 동영상) → **Canvases**(캔버스)에서 바꿀 수 있습니다.
 
@@ -34,11 +36,15 @@ Roleplay에서는 **Illustrator** 에이전트를 설치하기만 하면 **Backg
 Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
 ```
 
-해결하려면 **Connections**(연결) 패널의 **Jobs**(작업) 페이지에서 **Images**(이미지) 작업을 지정하거나, **Illustrator** 에이전트에 이미지 모델을 따로 지정하세요.
+Marinara는 **Illustrator** 에이전트의 이미지 모델을 먼저 쓰고, 그다음 **Images**(이미지) 작업을 씁니다. 해결하려면 **Connections**(연결) 패널의 **Jobs**(작업) 탭에서 **Images** 작업을 지정하거나, **Illustrator** 에이전트에 이미지 모델을 따로 지정하세요.
+
+<a id="the-gallery-section"></a>
 
 ## Gallery 섹션
 
 **Gallery**에는 **Images**와 **Videos**(동영상) 두 개의 탭이 있습니다. 각 탭에는 담긴 항목 수가 함께 표시됩니다. **Videos** 탭에는 Roleplay와 Game 채팅의 장면 동영상, Conversation 채팅의 동영상 메시지가 담깁니다.
+
+이 채팅 Gallery는 캐릭터나 페르소나 카드에 그림을 계속 보관하는 카드 Gallery와 다릅니다. [캐릭터와 페르소나 갤러리](../characters/galleries.md)를 참고하세요.
 
 섹션 위쪽의 동작 버튼은 그 기능을 현재 채팅에서 쓸 수 있을 때만 나타납니다.
 

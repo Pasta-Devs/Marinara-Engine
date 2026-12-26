@@ -12,7 +12,7 @@ Przenieś dane z aplikacji SillyTavern do aplikacji Marinara Engine. Możesz zai
 | World Info | Lorebooki (notatki, które AI czyta, gdy w czacie padną określone słowa) |
 | Tła | Tła czatu |
 | Persony | Persony (profil, który występuje w twoim imieniu) |
-| Skrypty regex | Skrypty regex: własne skrypty każdej karty i globalne z pliku `settings.json` (import folderu) |
+| Skrypty regex | Skrypty regex (reguły znajdź-i-zamień dla tekstu): własne skrypty każdej karty i globalne z pliku `settings.json` (import folderu) |
 
 ## Szybki import pojedynczych plików
 
@@ -27,15 +27,13 @@ Przenieś dane z aplikacji SillyTavern do aplikacji Marinara Engine. Możesz zai
 | **Import Preset (JSON)** (import presetu) | Preset w pliku `.json`. |
 | **Import Lorebook (JSON)** (import lorebooka) | Plik World Info w formacie `.json`. |
 
-Skrypt regex to reguła znajdź-i-zamień dla tekstu. Zobacz [Importowanie i eksportowanie kart postaci](../characters/import-export.md).
-
 Jeśli karta postaci zawiera lorebook, okno Importuj postać pyta, co z nim zrobić: **Importuj lorebook** zachowuje go jako lorebook do ponownego użycia, a **Bez importu** importuje tylko postać.
 
 Przycisk **Importuj czat (JSONL)** tworzy czat w trybie Roleplay, chyba że plik zapisuje inny tryb, i od razu go otwiera. Krótki komunikat podaje, co przeniesiono: notatkę autora, personę i wiadomości, które pozostają ukryte przed AI.
 
 ### Import czatu z listy czatów
 
-Możesz też użyć przycisku importu na górze listy czatów. Jego podpowiedź brzmi **Importuj czat SillyTavern lub Marinara w formacie JSONL**. Działa tak samo: czat otwiera się w trybie zapisanym w pliku albo w trybie Roleplay, jeśli plik nie podaje trybu. Zobacz [Eksport i import czatów](../chats/export-import.md).
+Możesz też zaimportować plik czatu z listy czatów: w panelu **Czaty** kliknij **Import / Eksport**, a potem **Importuj**. Działa tak samo: czat otwiera się w trybie zapisanym w pliku albo w trybie Roleplay, jeśli plik nie podaje trybu. Zobacz [Import czatu jako nowego czatu](../chats/export-import.md#import-a-chat-as-a-new-chat).
 
 ## Import folderu SillyTavern
 
@@ -47,12 +45,12 @@ Zanim zaczniesz: kreator czyta pliki na komputerze serwera. Jeśli SillyTavern j
    - Kliknij **Browse** (przeglądaj) i wskaż folder.
    - Jeśli nie ma okna wyboru folderu (zdalny serwer), otwiera się wbudowana przeglądarka folderów. Pokazuje tylko foldery w folderze domowym użytkownika, który uruchamia serwer. Kliknij **Select This Folder**.
    - Wpisz ścieżkę w polu **Ścieżka folderu SillyTavern**, na przykład `/home/you/SillyTavern`. Wpisana ścieżka działa, jeśli znajduje się wewnątrz folderu domowego użytkownika, który uruchamia serwer. Jeśli na serwerze ustawiono `IMPORT_ALLOWED_ROOTS`, musi zamiast tego znajdować się wewnątrz jednego z wymienionych tam folderów.
-4. Kliknij **Scan Folder** (skanuj folder). Aplikacja pokazuje, ile elementów znalazła w każdej kategorii.
+4. Kliknij **Skanuj folder**. Aplikacja pokazuje, ile elementów znalazła w każdej kategorii.
 5. W oknie **Choose exactly what to import** zaznacz elementy, które chcesz zaimportować. Przy każdej kategorii są przyciski **All** i **None** oraz przełącznik **Show** lub **Hide**, który pokazuje lub ukrywa pojedyncze elementy.
 6. Kliknij **Import Selected** (importuj zaznaczone). Pasek postępu pokazuje bieżący element i liczbę dla każdej kategorii.
 7. Gdy zobaczysz **Import zakończony!**, sprawdź liczbę elementów w każdej kategorii i kliknij **Gotowe**. Pod licznikami krótka lista podaje, ile czatów zachowało notatkę autora i personę, które nazwy użytkowników z aplikacji SillyTavern nie miały tutaj persony, jak presety rozmieszczają World Info i które ustawienia presetów pominięto.
 
-Opcja **Pomiń to, co już tu jest** (domyślnie włączona) pomija postacie, czaty i persony, które już masz, niezależnie od tego, czy pochodzą z wcześniejszego importu folderu, czy z importu pojedynczych plików. Persona z aplikacji SillyTavern o tej samej nazwie co jedna z twoich nie jest kopiowana: jej czaty zostają powiązane z twoją personą. Czaty importowane pojedynczo przed tą zmianą nie są rozpoznawane i zostaną zaimportowane ponownie.
+Opcja **Pomiń to, co już tu jest** (domyślnie włączona) pomija postacie, czaty i persony, które już masz, niezależnie od tego, czy pochodzą z wcześniejszego importu folderu, czy z importu pojedynczych plików. Persona z aplikacji SillyTavern o tej samej nazwie co jedna z twoich nie jest kopiowana: jej czaty zostają powiązane z twoją personą. Czat zaimportowany z pojedynczego pliku w starszej wersji nie jest rozpoznawany i zostanie zaimportowany ponownie.
 
 Większość elementów jest na początku zaznaczona. Aplikacja zostawia niezaznaczone standardowe presety SillyTavern, takie jak `deterministic`, `neutral` i presety `universal-*`, a baner o tym informuje. Zostaw je niezaznaczone, chyba że naprawdę potrzebujesz ich kopii.
 
@@ -84,13 +82,13 @@ Jeśli to nie zadziałało:
 - Importowane elementy zachowują datę ostatniej zmiany pliku źródłowego, a nie datę importu. Każda wiadomość czatu zachowuje datę, z którą zapisała ją aplikacja SillyTavern.
 - **Notatka autora** czatu przenosi się razem ze swoją głębokością. Jeśli w aplikacji SillyTavern miała inną częstotliwość, pozycję lub rolę, Marinara i tak dodaje ją przy każdej odpowiedzi na tej głębokości, a import o tym informuje. Notatka wyłączona w aplikacji SillyTavern pozostaje wyłączona.
 - Czat zostaje powiązany z personą używaną w aplikacji SillyTavern: personą przypisaną na stałe do czatu, a jeśli takiej nie było, personą o tej samej nazwie co użytkownik czatu. Zaimportuj persony w tym samym przebiegu albo wcześniej utwórz personę o tej nazwie. Gdy nie ma dopasowania, czat nie ma persony, a import podaje nazwę brakującej persony.
-- Preset zachowuje dwa miejsca na World Info z aplikacji SillyTavern. **World Info (przed)** i **World Info (po)** stają się osobnymi sekcjami, więc wpisy ustawione po postaci nadal trafiają za nią. Preset z wyłączoną jedną z tych sekcji pomija jej wpisy, tak jak SillyTavern. Preset z jednym miejscem na World Info otrzymuje jedną sekcję **World Info**, która wysyła obie grupy wpisów. Preset zaimportowany przed tą zmianą ma jedną sekcję **World Info**. Żeby to poprawić, zaimportuj go ponownie albo dodaj w jego sekcjach **Znacznik lorebooka (przed)** i **Znacznik lorebooka (po)** w wybranych miejscach i usuń starą sekcję **World Info**.
+- Preset zachowuje dwa miejsca na World Info z aplikacji SillyTavern. **World Info (przed)** i **World Info (po)** stają się osobnymi sekcjami, więc wpisy ustawione po postaci nadal trafiają za nią. Preset z wyłączoną jedną z tych sekcji pomija jej wpisy, tak jak SillyTavern. Preset z jednym miejscem na World Info otrzymuje jedną sekcję **World Info**, która wysyła obie grupy wpisów. Preset zaimportowany w starszej wersji może mieć jedną sekcję **World Info**. Żeby ją rozdzielić, zaimportuj go ponownie albo dodaj w jego sekcjach **Znacznik lorebooka (przed)** i **Znacznik lorebooka (po)** w wybranych miejscach i usuń starą sekcję **World Info**.
 - Wpisy World Info umieszczone wokół notatki autora w aplikacji SillyTavern trafiają na głębokość 4 z rolą systemową, tam gdzie notatka autora (wpisy po notatce trafiają tuż za wpisami przed nią). Wpisy umieszczone wokół przykładowych wiadomości trafiają za definicje postaci. Import podaje, ile wpisów przeniesiono.
 - Preset przenosi ustawienia samplerów: temperaturę, Top P, Top K, Min P, kary za częstotliwość i obecność oraz wysiłek rozumowania. To wartości początkowe dla czatów używających presetu; własne wartości połączenia lub czatu nadal mają pierwszeństwo. Maksymalna długość odpowiedzi i rozmiar kontekstu pozostają w połączeniu. Top A i kara za powtórzenia nie mają tu ustawienia i są pomijane.
 
 ## Czego nie da się przenieść
 
-Kreator czyta tylko kategorie z pierwszej tabeli. Pozostałych danych z aplikacji SillyTavern, takich jak globalne ustawienia aplikacji i profile połączeń, nie importuje. Lista **Nie przeniesiono** w wynikach importu folderu podaje liczbę znalezionych elementów, które nie mają tutaj odpowiednika: zestawów Quick Reply, szablonów instruct, szablonów kontekstu i promptów systemowych. Czaty zaimportowane przed tą poprawką dostały czas importu jako daty wiadomości. Żeby poprawić taki czat, usuń go i ponownie zaimportuj jego plik (przy imporcie folderu odznacz **Pomiń to, co już tu jest**).
+Kreator czyta tylko kategorie z pierwszej tabeli. Pozostałych danych z aplikacji SillyTavern, takich jak globalne ustawienia aplikacji i profile połączeń, nie importuje. Lista **Nie przeniesiono** w wynikach importu folderu podaje liczbę znalezionych elementów, które nie mają tutaj odpowiednika: zestawów Quick Reply, szablonów instruct, szablonów kontekstu i promptów systemowych. Jeśli starsza wersja nadała wiadomościom czatu czas importu jako ich daty, usuń czat i ponownie zaimportuj jego plik. Przy imporcie folderu odznacz **Pomiń to, co już tu jest**.
 
 ## Powiązane przewodniki
 

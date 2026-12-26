@@ -1,6 +1,6 @@
 # Guía de instalación en Windows
 
-> **Nota:** Para una instalación nueva, usa la [app de escritorio](desktop-app.md). No necesita Node.js, Git ni un navegador, y puede copiar tus datos desde una instalación que ya tienes. El instalador de Windows y `start.bat` todavía funcionan en esta versión, y una versión posterior los quitará. La [configuración manual](#manual-setup-without-the-launcher) se mantiene.
+> **Nota:** Para una instalación nueva, usa la [app de escritorio](desktop-app.md). No necesita Node.js, Git ni un navegador, y puede copiar tus datos desde una instalación que ya tienes. Una versión posterior quitará el instalador de Windows y `start.bat`; consulta [Pasar una instalación existente a una app](../UPGRADING.md#move-an-existing-install-into-an-app). La [configuración manual](#manual-setup-without-the-launcher) se mantiene.
 
 Instala Marinara Engine en una PC con Windows con el instalador de Windows o desde el código fuente. Marinara se ejecuta entonces en tu propia PC.
 
@@ -89,10 +89,10 @@ Si no funcionó: `[ERROR] Node.js 24 LTS or newer is required` significa que tu 
 
 Este camino necesita el comando `pnpm`. Ejecuta esto desde dentro de la carpeta `Marinara-Engine`.
 
-1. Instala pnpm una vez.
+1. Instala pnpm una vez. Marinara usa pnpm 12.15.0.
 
    ```bat
-   npm install -g pnpm
+   npm install -g pnpm@12.15.0
    ```
 
 2. Instala las dependencias (las partes que necesita la app), compila la app e inicia el servidor.
@@ -113,7 +113,7 @@ HOST=0.0.0.0
 
 ## Abrir Marinara desde otro dispositivo
 
-El instalador, su acceso directo y `start.bat` dejan que otros dispositivos de tu red accedan a Marinara, pero los bloquean hasta que configures un inicio de sesión. Para los pasos, consulta [Acceso remoto](../REMOTE_ACCESS.md) y las [Preguntas frecuentes](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device).
+El instalador, su acceso directo y `start.bat` dejan que otros dispositivos de tu red accedan a Marinara, pero los bloquean hasta que configures un inicio de sesión. Para los pasos, consulta [Acceso desde un teléfono o una tableta](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 ## Actualizar Marinara
 

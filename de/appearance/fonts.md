@@ -12,13 +12,17 @@ Am einfachsten kommst du über [Google Fonts](#downloading-from-google-fonts) an
 
 Deine Schriftwahl wird zwischen Geräten synchronisiert. Jeder Browser, der mit demselben Marinara-Server verbunden ist, stellt auf sie um. Siehe [Überblick über die Einstellungen](../settings/settings-overview.md).
 
-Chat-Widgets haben unter **Chat widget style** (Chat-Widget-Stil) eine eigene Auswahl **Font**. Schaltest du dort **Use widget font in chat** (Widget-Schrift im Chat nutzen) ein, gilt sie auch für Nachrichten, Eingabefelder und Chat-Bedienelemente. Siehe [Fertige Stile für Chat-Fenster](custom-css-themes.md#ready-made-chat-window-styles).
+Chat-Widgets haben unter **Chat widget style** (Chat-Widget-Stil) eine eigene Auswahl **Font**. Schaltest du dort **Use widget font in chat** (Widget-Schrift im Chat nutzen) ein, gilt sie auch für Nachrichten, Eingabefelder und Chat-Bedienelemente. Siehe [Chat-Widget-Stil](appearance-settings.md#chat-widget-style).
+
+Solange die Standardschriftart eingestellt ist, verwenden die Prompt-Felder im Preset-Editor und das Feld Example Dialogue eines Charakters eine Monospace-Schriftart. Jede andere Schriftart gilt auch für sie. Andere Prompt-Felder, etwa die Prompt-Vorlage eines Agenten, bleiben bei Monospace.
+
+<a id="open-fonts-folder"></a>
 
 ## Eigene Schriftarten hinzufügen
 
 Bevor du anfängst: Schriftarten kommen in einen Ordner auf dem Server. Der Server ist der Rechner, auf dem Marinara läuft. Läuft Marinara auf deinem eigenen Rechner, ist das der Server, und der Datenordner ist der Ort, an dem Marinara deine Daten ablegt.
 
-1. Klick neben dem Dropdown-Menü **Font** auf **Open Fonts Folder** (Schriftarten-Ordner öffnen), um `data/fonts/` auf dem Server zu öffnen. Oder such den Ordner `data/fonts/` selbst im Datenordner von Marinara.
+1. Klick neben dem Dropdown-Menü **Schriftart** auf **Schriftenordner öffnen**. Damit öffnet sich `data/fonts/` im Dateimanager des Server-Rechners, nicht auf dem Gerät, das du gerade benutzt. Vom Handy oder einem zweiten Rechner aus musst du den Ordner `data/fonts/` des Servers selbst suchen.
 2. Kopiere deine Schriftdatei hinein.
 3. Geh zu **Settings → Appearance → App → Text & Scale**.
 4. Öffne das Dropdown-Menü **Font**. Deine Schriftart steht in der Liste.
@@ -47,12 +51,6 @@ Wenn es nicht funktioniert hat, lies die Fehlermeldung.
 
 - Erreicht Marinara Google Fonts nicht, prüf deine Internetverbindung.
 - Heißt es, die Schriftart sei nicht gefunden worden, prüf die Schreibweise und schau auf der Google-Fonts-Website nach, ob die Schriftart einen Regular-Schnitt (400) hat. Marinara lädt nur diesen Schnitt herunter.
-
-## Open Fonts Folder
-
-Die Schaltfläche **Open Fonts Folder** neben dem Dropdown-Menü **Font** öffnet `data/fonts/` im Dateimanager des Server-Rechners, nicht auf dem Gerät, das du gerade benutzt. Läuft Marinara auf deinem eigenen Rechner, öffnet sich der Ordner direkt bei dir. Vom Handy oder von einem zweiten Rechner aus kopierst du deine Schriftdateien selbst in den Ordner `data/fonts/` des Servers.
-
-Solange die Standardschriftart eingestellt ist, verwenden die Prompt-Felder im Preset-Editor und das Feld Example Dialogue eines Charakters eine Monospace-Schriftart. Jede andere Schriftart gilt auch für sie. Andere Prompt-Felder, etwa die Prompt-Vorlage eines Agenten, bleiben bei Monospace.
 
 ## Verwandte Anleitungen
 

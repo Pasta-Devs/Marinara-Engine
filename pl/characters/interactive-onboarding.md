@@ -13,7 +13,7 @@ Karta może też zadawać pytania o postać. Odpowiedzi na nie zapisują się w 
 ## Konfiguracja po stronie autora
 
 1. Otwórz postać w edytorze **Character Editor**. Zobacz [Tworzenie i edycja postaci](creating-and-editing-characters.md).
-2. Otwórz zakładkę **Player Setup** obok zakładki **Card**.
+2. Otwórz sekcję **Player Setup** w grupie **How they talk** (jak rozmawiają).
 3. Włącz przełącznik **Ask players these questions** (zadawaj graczom te pytania). Pod przełącznikiem pojawia się krótki poradnik **How Player Setup works** (jak działa Player Setup).
 
 Wyłączenie przełącznika ukrywa pola funkcji Player Setup, ale zachowuje ich treść.
@@ -64,7 +64,7 @@ Pytanie, które występuje tylko wewnątrz `{{#if}}`, pada tylko wtedy, gdy waru
 
 ### Pytania o postać
 
-Ta sama zakładka ma drugą listę, **Character Questions** (pytania o postać). Działają one jak pytania o personę, ale odpowiedzi zapisują się w czacie, a nie w personie. Wstaw nazwę do jednego z własnych pól karty (**Description**, **Personality**, **Backstory**, **Appearance** lub **Scenario**), bo to właśnie te pola czyta model. W czatach Conversation model czyta też pola **About Me** i **Convo Behavior** karty na zakładce **Convo**, więc nazwa działa także tam, a zakładka Convo oferuje te same **Available variables**.
+Ta sama sekcja ma drugą listę, **Character Questions** (pytania o postać). Działają one jak pytania o personę, ale odpowiedzi zapisują się w czacie, a nie w personie. Wstaw nazwę do jednego z własnych pól karty (**Description**, **Personality**, **Backstory**, **Appearance** lub **Scenario**), bo to właśnie te pola czyta model. W czatach Conversation model czyta też pola **About Me** i **Convo Behavior** karty w sekcji **Conversation**, więc nazwa działa także tam, a ta sekcja oferuje te same **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

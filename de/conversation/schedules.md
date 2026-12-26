@@ -4,7 +4,7 @@ Autonome Nachrichten sind Nachrichten, die ein Charakter dir zuerst schickt, nac
 
 Zeitpläne sind optional. Ohne Zeitpläne melden sich Charaktere trotzdem, je nach ihrer Gesprächigkeit (wie oft ein Charakter ein Gespräch beginnt) und deinem Status.
 
-Springe zu: [Zeitpläne aktivieren](#turn-on-schedules), wenn du nur einen Zeitplan willst.
+Wenn du nur einen Zeitplan möchtest, geh zu [Zeitpläne einschalten](#turn-on-schedules).
 
 ## Autonome Nachrichten aktivieren
 
@@ -227,8 +227,23 @@ Ist **Schedule Updates** unter **Chat Settings → Agents → Commands** an, kan
 
 In einem Gruppenchat, in dem jeder Charakter in einer eigenen Antwort antwortet (siehe [Gruppenchats](../chats/group-chats.md)), teilen sich die Charaktere ein Tageslimit und ein Tempo. Nachdem sich irgendein Charakter gemeldet hat, wartet der nächste Check-in von jedem wie ein Folge-Check-in. Jeder Charakter, dessen eigene Wartezeit abgelaufen ist, darf sich melden, und der mit den wenigsten Check-ins an diesem Tag kommt zuerst. Nach einer langen Abwesenheit meldet sich nur ein Charakter.
 
+<a id="let-group-characters-talk-to-each-other"></a>
+
+## Charaktere in der Gruppe miteinander reden lassen
+
+Schalte **Austausch zwischen Charakteren** unter **Chat-Einstellungen → Autonome Nachrichten** ein, damit die Charaktere miteinander reden und nicht nur mit dir. Die Einstellung ist standardmäßig aus und erscheint nur in Gruppenchats. Sie funktioniert mit und ohne Charakterzeitpläne.
+
+- **Nach deiner Nachricht.** In einem Chat mit **Einzeln** antwortet nach einer kurzen Pause ein anderer Charakter auf den letzten, sobald die Charaktere dir geantwortet haben. Je gesprächiger ein Charakter ist, desto wahrscheinlicher antwortet er. Bis zu zwei weitere Antworten können folgen, jeweils abhängig von der Gesprächigkeit des antwortenden Charakters. Eine neue Nachricht von dir oder ein Klick auf **Stopp** beendet den Austausch. Das funktioniert mit ein- oder ausgeschalteter Option **Autonome Nachrichten**, läuft nur im geöffneten Chat und zählt nicht zum täglichen Nachrichtenlimit. In einem Chat mit **Gruppiert** reden die Charaktere bereits innerhalb einer gemeinsamen Antwort miteinander.
+- **Von selbst.** Nur wenn auch **Autonome Nachrichten** an ist. Sobald es im Chat so lange ruhig war, wie die Wartezeit eines Charakters für eine Kontaktaufnahme vorgibt, kann dieser ein Gespräch mit den anderen beginnen. Gesprächigere Charaktere tun das häufiger. Ein Charakter, der offline, beschäftigt, in der Gruppe pausiert oder in einer Szene ist, nimmt nicht teil. Die Charaktere beginnen erst, nachdem du einmal in den Chat geschrieben hast.
+- **So läuft das Gespräch.** In einem Chat mit **Gruppiert** reden der eröffnende Charakter und die anderen in einer Antwort. In einem Chat mit **Einzeln** antworten die anderen nacheinander, mit bis zu drei Antworten pro Austausch. Auch auf eine Kontaktaufnahme können die anderen auf dieselbe Weise antworten.
+- **Wann es pausiert.** Nach zwei Austauschen, die du noch nicht gesehen hast, warten die Charaktere, bis du den Chat öffnest. Nach sechs Austauschen seit deiner letzten Nachricht warten sie, bis du etwas schreibst, ob du sie gelesen hast oder nicht. Jeder Austausch ohne Antwort von dir verlängert auch die Wartezeit bis zum nächsten etwas.
+- **Grenzen.** Von selbst begonnene Austausche und Antworten auf eine Kontaktaufnahme teilen sich das tägliche Nachrichtenlimit der autonomen Nachrichten. In einer Gruppe mit **Einzeln** verbrauchen Austausche und Antworten auf `@mention` nie die letzte Kontaktaufnahme der Gruppe für diesen Tag.
+- **Wo es läuft.** Von selbst begonnene Austausche laufen, solange Marinara geöffnet ist, in diesem Chat oder im Hintergrund, und auf dem Server, wenn kein Browser Marinara geöffnet hat.
+- **Mit einem verknüpften Roleplay.** Wenn der Chat der Zeit seines Roleplays folgt, beginnen die Charaktere keinen Austausch, während du dieses Roleplay spielst.
+
 ## Verwandte Anleitungen
 
 - [Conversation Mode: Erste Schritte](getting-started.md)
 - [Conversation-Mode-Profile (Display Name, About Me, Behavior)](profiles.md)
 - [Chat Settings im Überblick](../chats/chat-settings.md)
+- [Gruppenchats und Gruppen-Conversations](../chats/group-chats.md)

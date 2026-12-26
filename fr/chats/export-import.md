@@ -13,9 +13,9 @@ Enregistre un chat dans un fichier, partage-le sous forme d'histoire lisible, ou
 | **Markdown** | Un fichier `.md` lisible. Il commence par le nom du chat et les dates qu'il couvre, puis présente chaque message sous le nom de son auteur. | Non |
 | **Story** | Une page web `.html` mise en forme, avec le nom et l'avatar de chaque auteur. Ouvre-la dans un navigateur pour la lire, la partager ou l'imprimer. | Non |
 
-Les fichiers **Markdown** et **Story** laissent de côté les messages système et les messages qui te sont masqués. L'import de chat accepte uniquement les fichiers `.jsonl` : exporte donc en **JSONL** si tu veux importer le chat plus tard.
+Les fichiers **Markdown** et **Story** excluent les messages système et les messages qui te sont masqués. L'import de chats accepte les fichiers **JSONL**, seuls ou regroupés dans un `.zip` : exporte donc en **JSONL** si tu veux réimporter le chat plus tard.
 
-Un fichier **JSONL** laisse de côté quelques adresses enregistrées avec le chat : le webhook du miroir Discord, l'adresse DeepLX, la clé DeepL et l'adresse Intiface. L'import ne les ramène jamais non plus. Saisis-les de nouveau dans **Chat Settings** (réglages du chat) du chat importé si tu t'en sers.
+Un fichier **JSONL** laisse de côté quelques adresses enregistrées avec le chat : le webhook du miroir Discord, l'adresse DeepLX, la clé DeepL, l'adresse Intiface et le dossier Music DJ. L'import ne les ramène jamais non plus. Saisis-les de nouveau dans **Chat Settings** (réglages du chat) du chat importé si tu t'en sers.
 
 Un fichier **JSONL** du chat entier garde aussi la mémoire du chat : les souvenirs Memory Recall de n'importe quel chat et, dans un chat Roleplay, les résumés de scènes, les souvenirs personnels et les réglages d'Advanced Memory. Un chat importé les garde sur cette installation comme sur une autre. Ses personnages sont associés d'abord par identifiant, puis par nom. Le fichier ne contient pas de vecteurs de recherche : ta source d'embeddings les reconstruit donc en arrière-plan après l'import. Advanced Memory se souvient de ses scènes dès la première réponse, et les souvenirs Memory Recall sont rappelés dès que leurs vecteurs sont construits. Un export de plage laisse la mémoire de côté.
 
@@ -40,26 +40,45 @@ Utilise **Export a range** (exporter une plage) pour n'enregistrer que certains 
 
 Marinara exporte tous les messages, du premier au dernier que tu as choisis. Clique sur **Cancel** (annuler) pour arrêter sans exporter.
 
+<a id="export-several-chats-at-once"></a>
+
 ## Exporter plusieurs chats d'un coup
 
-1. Dans **Chats**, clique sur l'onglet du mode voulu : **CONVO**, **RP** ou **GM**. Chaque onglet n'exporte que ses propres chats.
-2. Clique sur **Select chats** (sélectionner des chats) en haut de la liste.
-3. Clique sur chaque chat voulu. Une barre en bas affiche le décompte, par exemple "3 selected".
-4. Clique sur **Export** (exporter) dans la barre.
+Tu peux choisir les chats dans la fenêtre **Import / Export**, ou les sélectionner dans la liste.
 
-Ton navigateur télécharge un fichier `.zip` avec une transcription JSONL par chat. L'export groupé utilise toujours **JSONL**. Voir [Gérer ta liste de chats](managing-chats.md#selecting-multiple-chats).
+Depuis la fenêtre **Import / Export** :
+
+1. Dans **Chats**, clique sur l'onglet du mode voulu : **CONVO**, **RP** ou **GM**. La fenêtre ne liste que les chats de cet onglet.
+2. Clique sur **Import / Export** en haut du panneau. La fenêtre **Import / Export Chats** s'ouvre.
+3. Clique sur **Exporter**.
+4. Coche les chats voulus. **Tout sélectionner** coche tous les chats affichés, et **Tout ajouter** sur un dossier ajoute ses chats et ceux de ses sous-dossiers. Utilise la recherche pour réduire la liste.
+5. Clique sur **Export (N)**.
+
+Depuis la liste :
+
+1. Clique sur **Plus d'actions** (le bouton **⋯** à côté du menu de tri), puis sur **Select chats**.
+2. Clique sur chaque chat voulu. Une barre en bas indique le nombre, par exemple "3 selected".
+3. Clique sur **Exporter** dans la barre.
+
+Dans les deux cas, ton navigateur télécharge un fichier `.zip` contenant un fichier **JSONL** par chat. L'export groupé utilise toujours **JSONL**. La barre de sélection permet aussi de supprimer les chats, de les déplacer et de leur appliquer un profil : voir [Sélectionner plusieurs chats](managing-chats.md#selecting-multiple-chats).
+
+<a id="import-a-chat-as-a-new-chat"></a>
 
 ## Importer un chat comme nouveau chat
 
-Cette méthode crée un nouveau chat à partir d'un fichier `.jsonl` enregistré par Marinara ou exporté depuis SillyTavern.
+Cela crée de nouveaux chats à partir de fichiers `.jsonl` enregistrés par Marinara ou exportés depuis SillyTavern, ou d'un `.zip` qui les contient, comme un export groupé.
 
-1. Dans **Chats**, clique sur l'onglet du mode voulu. Le chat importé prend le mode de l'onglet ouvert, pas celui indiqué dans le fichier.
-2. Clique sur le bouton **Import** (importer) à côté du bouton **+**. Son libellé est **Import SillyTavern or Marinara chat JSONL**.
-3. Choisis ton fichier `.jsonl`.
+1. Dans **Chats**, clique sur **Import / Export** en haut du panneau. La fenêtre **Import / Export Chats** s'ouvre.
+2. Clique sur **Importer**.
+3. Dépose un ou plusieurs fichiers sur la fenêtre, ou clique dessus pour les parcourir. Chaque fichier peut être un chat `.jsonl` ou un `.zip` de chats `.jsonl`.
 
-Le message "Imported N messages" s'affiche, et Marinara ouvre le nouveau chat. Pour aller plus loin avec les fichiers SillyTavern, voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
+La fenêtre liste chaque fichier avec son résultat, par exemple "Imported N messages". Marinara passe ensuite à l'onglet du mode du chat importé et l'ouvre. Avec plusieurs fichiers, il ouvre le dernier.
 
-Si ça n'a pas marché : un petit message en bas de l'écran affiche **Import failed** avec la raison. Vérifie que le nom du fichier se termine par `.jsonl`.
+Un export Marinara conserve son mode. Un fichier SillyTavern devient un chat Roleplay. Un chat dont le fichier nomme un personnage est lié au personnage portant ce nom dans ta bibliothèque. Pour en savoir plus sur les fichiers SillyTavern, voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
+
+Si ça n'a pas marché : la fenêtre indique la raison à côté du fichier. Un `.zip` qui ne contient aucun fichier `.jsonl` affiche "No importable files were found inside that ZIP archive."
+
+<a id="import-a-chat-as-a-new-branch"></a>
 
 ## Importer un chat comme nouvelle branche
 
@@ -67,9 +86,11 @@ Cette méthode charge un fichier `.jsonl` dans un chat que tu as déjà, sous fo
 
 1. Ouvre le chat qui doit recevoir la branche.
 2. Ouvre **Chat Settings**, déplie **Chat Branches** et clique sur **Import**.
-3. Choisis ton fichier `.jsonl`.
+3. Choisis un fichier `.jsonl` exporté depuis SillyTavern ou Marinara.
 
-Le message "Imported N messages as a new branch" s'affiche. La branche reprend les personnages, le persona, la connexion et le preset de prompt du chat ouvert.
+Tu vois "Imported N messages as a new branch", et Marinara passe à la nouvelle branche. Elle rejoint le groupe de branches du chat et réutilise les personnages, le persona, la connexion et le preset de prompt du chat ouvert.
+
+Si ça n'a pas marché : un message affiche **Import failed** avec la raison.
 
 ## Inclure le raisonnement et les notes privées dans les exports
 
@@ -81,3 +102,10 @@ Deux réglages décident si du texte masqué part dans les fichiers d'export. Ce
 | **Include private notes in exports** (inclure les notes privées dans les exports) | Ajoute tes notes privées de message aux exports **JSONL** et **Text**. |
 
 > **Avertissement :** laisse les deux désactivés avant de partager une transcription. Le raisonnement masqué et les notes privées peuvent contenir des choses que tu n'avais pas prévu de transmettre.
+
+## Guides associés
+
+- [Branches de chat](branches.md) : la section **Branches du chat** et ses boutons d'export.
+- [Gérer ta liste de chats](managing-chats.md) : sélectionner, déplacer et supprimer plusieurs chats.
+- [Importer depuis SillyTavern](../data/importing-from-sillytavern.md) : reprendre des chats, des personnages et d'autres données de SillyTavern.
+- [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md) : sauvegarder toutes tes données d'un coup.

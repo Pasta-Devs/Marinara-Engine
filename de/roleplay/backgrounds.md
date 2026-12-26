@@ -10,16 +10,16 @@ Feste Zuordnungen und Galerie-Orte wechseln das Bild nur dann selbstständig, we
 
 So behältst du ein bestimmtes Bild hinter dem gerade geöffneten Chat, statt den Agenten wählen zu lassen. Das ändert nur diesen Chat.
 
-1. Öffne den Chat. Öffne dann **Settings → Appearance** (Einstellungen → Darstellung) und such den Bereich **Backgrounds** (Hintergründe).
-2. Wähle unter **Chat Background** (Chat-Hintergrund) ein hochgeladenes Bild oder einen deiner Hintergründe aus den Spiel-Assets.
+1. Öffne den Chat, dann über die Schieberegler-Schaltfläche im Chat die **Chat-Einstellungen**, und klapp **Hintergrund** auf.
+2. Klick auf **Choose from library** und wähle ein hochgeladenes Bild oder einen Hintergrund aus den Game-Assets.
 
-Das Bild erscheint hinter deinen Nachrichten. Um zum Standard zurückzukehren, klick auf **Remove** (Entfernen) neben **Chat Background**.
-
-Noch keine Bilder? Lade zuerst eins hoch. Siehe [Chat-Hintergründe](../appearance/chat-backgrounds.md).
+Du siehst das Bild hinter deinen Nachrichten. Um zum Standard zurückzukehren, klick in der Vorschau auf **Auf Standard zurücksetzen**. Unter **Einstellungen → Darstellung → Hintergründe** findest du dieselbe Auswahl. Zum Hochladen, zu Ordnern, Tags und dem Standardhintergrund für neue Roleplay-Chats siehe [Chat-Hintergründe](../appearance/chat-backgrounds.md).
 
 ## Den Hintergrund vom Agenten Background aussuchen lassen
 
 Der Agent **Background** ist ein Helfer, der neben den Antworten mitläuft. Nach jeder Antwort liest er die aktuelle Szene und wählt aus all deinen Hintergründen das Bild, das am besten passt. Er wählt nur vorhandene Bilder aus. Neue erstellt automatisch der Agent **Illustrator**.
+
+Bevor du anfängst: Installiere **Background** unter **Agenten → Agentenverwaltung**.
 
 1. Öffne deinen Roleplay-Chat.
 2. Öffne **Chat Settings** (Chat-Einstellungen) über die Schieberegler-Schaltfläche im Chat.
@@ -137,17 +137,7 @@ Wenn es nicht funktioniert hat: Ist kein Decision-Modell gewählt, ist die Liste
 
 ## Einen Hintergrund von Hand generieren
 
-Marinara baut aus der Szene einen Bild-Prompt (aus Genre, Setting, Ort, Wetter und Uhrzeit) und erstellt daraus einen neuen Hintergrund.
-
-Bevor du anfängst: Installiere den Agenten **Illustrator** und leg für ihn ein Konto für die Bildgenerierung fest, oder markiere ein Konto für die Bildgenerierung als Standard. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md). Dem Chat hinzufügen musst du Illustrator nicht.
-
-1. Öffne **Chat Settings** über die Schieberegler-Schaltfläche im Chat und klapp **Gallery** (Galerie) auf.
-2. Klick auf **Background**. Während der Arbeit zeigt die Schaltfläche **Generating...**, und in der Gallery steht „Illustrator is generating a background image for this scene.“
-3. Warte, bis sie fertig ist. Das neue Bild landet in deiner Hintergrund-Bibliothek und wird auf die Szene angewendet.
-
-Die Generierung von Hand nutzt das Bildkonto des Agenten Illustrator, ersatzweise dein Standard-Konto für die Bildgenerierung. Sie funktioniert in den Modi Roleplay und Game, nicht in Conversation.
-
-Wenn es nicht funktioniert hat: Die Meldung „Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.“ bedeutet, dass Marinara kein Bildkonto gefunden hat. Leg eins fest und versuch es dann noch einmal. Fehlt die Schaltfläche **Background**, ist Illustrator nicht installiert.
+Klick unter **Chat-Einstellungen** im Bereich **Galerie** auf **Hintergrund**, um einen neuen Hintergrund aus der aktuellen Szene zu erstellen. Dafür muss der Agent **Illustrator** installiert sein (aber nicht zum Chat hinzugefügt), und du brauchst ein Bildkonto. Das neue Bild wird deiner Hintergrundbibliothek hinzugefügt und auf die Szene angewendet. Die Schritte und Hilfe bei Fehlern findest du unter [Einen Hintergrund aus der Galerie generieren und anwenden](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
 
 <a id="make-a-weather-or-time-of-day-version-yourself"></a>
 
@@ -202,7 +192,7 @@ Bilder mit Ortsnamen funktionieren in jedem Chat mit diesem Charakter wie festge
 
 ## Deine Bibliothek und Unschärfe
 
-Die Bilder, aus denen du wählst, liegen im selben Bereich **Backgrounds**. Alles zum Importieren, zu Tags, zum Umbenennen und Löschen, zum Regler **Background Blur** (Hintergrundunschärfe) und zum Standard-Hintergrund für neue Roleplay-Chats steht in [Chat-Hintergründe](../appearance/chat-backgrounds.md).
+Der Background-Agent wählt aus deiner Hintergrundbibliothek. Wie du Bilder importierst, mit Tags versiehst, umbenennst oder löschst, den Schieberegler **Hintergrundunschärfe** einstellst oder den Standardhintergrund für neue Roleplay-Chats wählst, steht unter [Chat-Hintergründe](../appearance/chat-backgrounds.md).
 
 ## Verwandte Anleitungen
 

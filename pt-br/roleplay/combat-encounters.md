@@ -1,10 +1,12 @@
 # Encontros de combate (Roleplay)
 
-Um encontro de combate dá a uma cena de Roleplay uma tela de batalha por turnos, com barras de vida, listas de inimigos e da equipe, e um registro do combate. Ele é opcional. Um chat sem ele funciona como antes. O Game Mode tem o próprio combate, separado: veja [Game Mode: combate](../game/combat.md).
+Um encontro de combate dá a uma cena de Roleplay uma tela de batalha por turnos, com barras de vida, listas de inimigos e da equipe, e um registro do combate. Ele é opcional. Um chat sem ele funciona como um Roleplay normal. O Game Mode tem o próprio combate, separado: veja [De qual combate se trata?](../game/combat.md#which-combat-is-this).
 
 ## Ativar o combate
 
 Um agente é um ajudante que roda junto com as respostas. O agente **Combat** acrescenta o recurso de batalha. Ele vem desativado por padrão, então você o ativa chat a chat.
+
+Antes de começar: instale **Combat** em **Agents → Agent Organizer**.
 
 1. Abra o chat. Abra **Chat Settings** (configurações do chat) pelo botão de controles deslizantes no chat.
 2. Vá até **Agents**.
@@ -56,15 +58,20 @@ Se não funcionou: se a IA devolver dados que o aplicativo não consegue ler, ap
 
 Se o resumo falhar, o botão passa a mostrar **Close Anyway**. Clique nele para voltar à cena sem resumo.
 
+## Deixar os personagens começarem uma luta
+
+Ative o comando **Combat** para deixar um personagem começar uma luta com `[combat]` quando a cena passa a ser um combate. Veja [Deixar os personagens começarem uma luta](commands.md#let-characters-start-a-fight).
+
 ## Diferenças em relação ao combate do Game Mode
 
-- No Roleplay, quem começa o encontro é você, com **Encounter**. No Game Mode, o Game Master começa o combate quando a história pede.
+- Você começa um encontro de Roleplay com **Encounter**, ou um personagem começa um com o comando **Combat**. No Game Mode, o Game Master começa o combate quando a história pede.
 - O combate do Roleplay precisa do agente **Combat**. O combate do Game Mode, não.
 - Os dois sistemas usam telas de batalha diferentes.
 
 ## Guias relacionados
 
 - [Roleplay Mode: primeiros passos](getting-started.md)
+- [Comandos de Roleplay](commands.md)
 - [Agentes: ajudantes de IA para os seus chats](../agents/agents-overview.md)
 - [Referência dos agentes para download](../agents/built-in-agents.md)
 - [Game Mode: combate](../game/combat.md)

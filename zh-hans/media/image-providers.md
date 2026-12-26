@@ -12,7 +12,7 @@ API 密钥是服务给你的一串秘密代码，Marinara 靠它使用你的账�
 4. 点击 **Connect**(连接)。Marinara 会测试这个账号。
 5. 在 **Found in … — use it for:** 下勾选 **Images**(图像)。如果服务没有模型列表，就在这一行输入模型 ID。点击 **Done**(完成)。
 6. 打开这个图像模型，点击 **Test image**(测试图像)。Marinara 会生成一张小尺寸的测试图。
-7. 在第 5 步勾选 **Images**，也会设置 **Connections** 面板中 **Jobs**(分工) 页面上的 **Images** 工作。以后要修改，在那里点击 **Images**。
+7. 在第 5 步勾选 **Images**，也会设置 **Connections** 面板中 **Jobs**(分工) 选项卡上的 **Images** 工作。以后要修改，在那里点击 **Images**。
 
 要给某个账号再添加一个图像模型，点击账号行中的 **⋯**，选择 **Add model**(添加模型)。窗口的完整说明见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
 
@@ -94,7 +94,7 @@ GPT Image 2.6 还能生成一小段循环播放的 GIF。只有在某个功能�
 | 发送的图片 | 无。GIF 只根据提示词绘制 |
 | 透明背景 | 不支持 |
 
-OpenAI 允许更多帧，但没有公布一个 GIF 最多可以有多少像素，所以 Marinara 把 GIF 控制在最多 12 帧，每帧尺寸也较小。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT**、ToAPIs 和其他服务都不能生成 GIF。Marinara 会在发出任何内容之前就拒绝这些请求，所以你不用付任何费用。**OpenAI-compatible** 账号则按 OpenAI 的方式尝试。
+OpenAI 允许更多帧，但没有公布一个 GIF 最多可以有多少像素，所以 Marinara 把 GIF 控制在最多 12 帧，每帧尺寸也较小。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT** 和其他服务都不能生成 GIF。Marinara 会在发出任何内容之前就拒绝这些请求，所以你不用付任何费用。**OpenAI-compatible** 账号则按 OpenAI 的方式尝试。
 
 生成失败的 GIF 绝不会换成静态图。如果服务返回的是静态图，这次请求就失败。只有当 **Images** 这项工作的 **If it fails**(失败时) 模型能生成 GIF 时，才会转而尝试它。
 
@@ -215,7 +215,7 @@ SwarmUI 可以把 ComfyUI 任务分配到自己的队列中处理。没有账号
 
 每个服务还有 **Prompt prefix**(提示词前缀) 和 **Negative prefix**(负面前缀) 两个字段。写在这里的文字会加在这个模型每一条提示词的最前面。AUTOMATIC1111 / Forge 和 ComfyUI 都有 **Clip skip** 字段。AUTOMATIC1111 / Forge 另有一个 **Restore faces** 开关。ComfyUI 另有一个开关，用于在没有提供参考图时上传一张 1x1 占位图，它只对带参考图占位符的自定义工作流有意义。NovelAI 另有 **Guidance rescale** 和 **UC preset**。
 
-NovelAI 的 **Steps**(步数) 和 **Prompt guidance**(提示词引导) 默认留空，表示 **Automatic**(自动)：Marinara 会发送 NovelAI 自己为该模型设定的默认值，并在空字段中显示出来。也就是 23 步，提示词引导在 V5 上为 7，在 V4.5 上为 5，在 V4 上为 5.5。输入数字即可使用你自己的值。清空字段即可恢复为自动。在这项设置出现之前保存、并带有旧的内置值 28 步或提示词引导 6 的连接，现在会改用自动值。
+NovelAI 的 **Steps**(步数) 和 **Prompt guidance**(提示词引导) 默认留空，表示 **Automatic**(自动)：Marinara 会发送 NovelAI 自己为该模型设定的默认值，并在空字段中显示出来。也就是 23 步，提示词引导在 V5 上为 7，在 V4.5 上为 5，在 V4 上为 5.5。输入数字即可使用你自己的值。清空字段即可恢复为自动。
 
 NovelAI 还有 **Background dataset for backgrounds**(背景图使用背景数据集) 开关，默认关闭。开启后，使用 V4.5 和 V5 模型生成背景图片（角色和用户角色图库的背景、聊天和 Illustrator 的场景背景、聊天图库的地点图片以及游戏背景）时，提示词会以 NovelAI 的 `background dataset` 标签开头。NovelAI 的背景数据集偏向摄影风格，所以如果想让背景与动漫风格的聊天保持一致，就让它保持关闭。
 
@@ -258,13 +258,15 @@ NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-di
 
 想限制这项开销，在连接的 NovelAI 设置里设置 **Reference pictures per image**(每张生成图片的参考图数)。留空表示不限。风格参考图也计入其中。聊天图片（Illustrator、自拍、Regenerate）的参考图超过上限时，Marinara 会先丢弃世界书图片，再丢弃 Maps 地点图片，然后丢弃服装图片，尽可能保留角色自己的图片。发送到该连接的其他功能，例如 Game mode 和智能体包，会保留最前面的图片。上限为 0 时不发送任何参考图。
 
-在 V5 上，聊天图片（Illustrator、自拍、Regenerate）会告诉 NovelAI 每张参考图的用途。头像、Character Sheet 或变身形态图片说明角色是谁，因此发送时会关闭 **Prefer same outfit**(优先保持相同服装)，让提示词里的衣着优先。穿着服装的图片则会开启它，让服装保持不变。衣橱里标为 **Only the outfit**(仅服装) 的图片，会作为 NovelAI 的 Outfit 参考图发送，只提取衣服，不提取脸部。提示词提到衣服时，即使只有一两个词，效果也最好：提示词完全不写衣着时，NovelAI 仍会复制参考图里的服装。地点和世界书图片照常发送。
+在 V5 上，聊天图片（Illustrator、自拍、Regenerate）会告诉 NovelAI 每张参考图的用途。头像、Character Sheet 或变身形态图片说明角色是谁，因此发送时会关闭 **Prefer same outfit**(优先保持相同服装)，让提示词里的衣着优先。穿着服装的图片则会开启它，让服装保持不变。衣橱里标为 **Only the outfit**(仅服装) 的图片，会作为 NovelAI 的 Outfit 参考图发送，只提取衣服，不提取脸部。提示词提到衣服时，即使只有一两个词，效果也最好：提示词完全不写衣着时，NovelAI 仍会复制参考图里的服装。地点和世界书图片保持原有设置。
 
 **Character references without their art style**(仅参考角色，不参考画风) 会把这些图片作为 NovelAI 的 Character 参考图发送，代替 Character & Style，让图片提供角色身份和穿着，由提示词的风格标签决定画风。它也适用于在角色衣橱里生成服装时发送的头像图片，以及 Otome Hearth 等智能体包绘制的角色。它默认关闭，仅对 V5 生效。
 
-## 媒体生成请求排队
+<a id="queue-media-generation-requests"></a>
 
-**Queue media generation requests**(媒体生成请求排队) 开关位于 **Settings → Generations → Overall Generations**(设置 → 生成 → 总体生成)。默认开启。
+## 图片和视频请求排队
+
+**Queue image and video requests**(媒体生成请求排队) 开关位于 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 通用生成设置)。默认开启。
 
 开启时，Marinara 用两条独立的队列：每个图像账号的图像任务一次只发一个，每个视频账号的视频任务也一次只发一个。同一个账号的图像和视频可以同时进行。所有会请求图像或视频的功能都适用：Illustrator、追踪器、命令、Gallery、Game 素材，以及 Slurp 等下载的智能体。地址和 API 密钥都相同的两个模型共用一条队列。不同的账号仍然可以同时工作。NovelAI 的任务之间还会稍作停顿；NovelAI 回复正忙时，Marinara 会等一会儿再重试两次。
 

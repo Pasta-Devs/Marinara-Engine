@@ -15,17 +15,18 @@ Der Abgleich über Schlüsselwörter funktioniert mit jedem Modell und braucht k
 ## Ein Lorebook anlegen und einen Eintrag hinzufügen
 
 1. Öffne das Panel **Lorebooks** über die obere Leiste.
-2. Klick auf **New** (Neu, das Plus-Symbol). Das Fenster **Create Lorebook** (Lorebook erstellen) öffnet sich.
+2. Klick auf **New** (Neu, das Plus-Symbol). Das Fenster **Lorebook erstellen** öffnet sich.
 3. Gib im Feld **Name** einen Namen ein. Dieses Feld ist Pflicht.
 4. Ergänze bei Bedarf eine **Description** (Beschreibung).
 5. Wähle eine **Category** (Kategorie). Der Standard ist **Other**. Willst du dieses Lorebook mit einem Charakter verknüpfen, wähle **Character**, denn die Auswahl beim Charakter listet nur diese Kategorie.
-6. Klick auf **Create Lorebook**. Das neue Lorebook erscheint in der Liste.
-7. Klick auf die Zeile des Lorebooks. Der ganzseitige Editor öffnet sich.
-8. Klick auf den Tab **Entries** (Einträge).
-9. Klick auf **Add Entry** (Eintrag hinzufügen). Eine neue, leere Eintragszeile erscheint.
-10. Gib in der Zeile einen Namen ein, etwa `Eldoria`, und klick dann auf die Zeile, um sie zu öffnen.
-11. Gib in **Primary Keys** (Hauptschlüsselwörter) `Eldoria` ein und drück <kbd>Enter</kbd>.
-12. Schreib in **Content** (Inhalt) den Text für die KI.
+6. Optional: Schalte **Vektoren** ein, damit Einträge nach dem Vektorisieren auch über ihre Bedeutung passen können. Der Anfangswert richtet sich nach **Settings → Advanced → Features → Vectors on for new lorebooks**. Solange du ihn nicht änderst, ist er aus. Siehe [Semantische Suche für Lorebooks](semantic-search.md).
+7. Klick auf **Lorebook erstellen**. Das neue Lorebook erscheint in der Liste.
+8. Klick auf die Zeile des Lorebooks. Der ganzseitige Editor öffnet sich.
+9. Klick auf den Tab **Entries** (Einträge).
+10. Klick auf **Add Entry** (Eintrag hinzufügen). Eine neue, leere Eintragszeile erscheint.
+11. Gib in der Zeile einen Namen ein, etwa `Eldoria`, und klick dann auf die Zeile, um sie zu öffnen.
+12. Gib in **Primary Keys** (Hauptschlüsselwörter) `Eldoria` ein und drück <kbd>Enter</kbd>.
+13. Schreib in **Content** (Inhalt) den Text für die KI.
 
 Kurz nachdem du aufhörst zu tippen, speichert sich der Eintrag von selbst, und du siehst **Saved automatically**. Ab jetzt kommt der Eintrag in den Prompt, sobald sein Schlüsselwort passt. Schlüsselwörter, Position und Timing erklärt [Lorebook-Einträge: Schlüsselwörter, Position und Timing](entries.md).
 
@@ -42,6 +43,8 @@ Ein Lorebook speist die KI nur, wenn es im geöffneten Chat aktiv ist. Dafür gi
 | Zu einem Chat hinzugefügt | **Chat Settings → Lorebooks** | Nur diesem Chat |
 
 Ein Lorebook kann nicht zugleich global und verknüpft sein. Schaltest du **Global** ein, entfernt Marinara beim Speichern seine Charakter- und Persona-Verknüpfungen.
+
+Um einem anderen Lorebook dieselben Verknüpfungen zu geben, klick im Tab **Übersicht** auf **Copy links**, öffne das andere Lorebook, klick auf **Paste links** und speichere. Beim Einfügen werden dessen vorhandene Verknüpfungen ergänzt.
 
 Auch ein aktives Lorebook braucht einen eingeschalteten Schalter **Enabled**. Wie du Lorebooks verknüpfst, steht unter [Lorebooks mit Charakteren und Personas verknüpfen](linking-to-characters.md).
 
@@ -63,7 +66,7 @@ Der Tab hat außerdem diese Schalter.
 - **Enabled** schaltet das ganze Lorebook ein oder aus. Standardmäßig ist es an.
 - **Global** macht das Lorebook in jedem Chat aktiv.
 - **Recursive** erlaubt, dass der Text eines aktivierten Eintrags weitere Einträge auslöst. Standardmäßig ist es aus.
-- **Vectors** erlaubt Einträgen, auch über ihre Bedeutung zu passen. Standardmäßig ist es aus, und Schlüsselwörter funktionieren in jedem Fall.
+- **Vektoren** erlaubt Einträgen, auch über ihre Bedeutung zu passen. Ein neues Lorebook beginnt mit dem Wert von **Vectors on for new lorebooks** unter **Settings → Advanced → Features** (standardmäßig aus) oder mit deiner Auswahl im Fenster **Lorebook erstellen**. Schlüsselwörter funktionieren in jedem Fall.
 
 Das Panel **Semantic search (embeddings)** unter den Schaltern beschreibt [Semantische Suche für Lorebooks](semantic-search.md).
 
@@ -92,9 +95,9 @@ Oben im Panel öffnet **Download** (Herunterladen) den Card Browser mit Lorebook
 
 Darunter sitzen drei Symbol-Schaltflächen. Zeig mit der Maus darauf, um ihren Namen einzublenden.
 
-- **New** öffnet das Fenster **Create Lorebook**.
-- **Import** (Importieren) öffnet das Fenster **Import Lorebook** (Lorebook importieren). Siehe [Lorebooks importieren und exportieren](import-export.md).
-- **Select** (Auswählen) schaltet die Mehrfachauswahl ein, damit du mehrere Lorebooks auf einmal exportieren oder löschen kannst.
+- **New** öffnet das Fenster **Lorebook erstellen**.
+- **Import** (Importieren) öffnet das Fenster **Lorebook importieren**. Siehe [Lorebooks importieren und exportieren](import-export.md).
+- **Select** (Auswählen) schaltet die Mehrfachauswahl ein, damit du mehrere Lorebooks auf einmal über **Aktivieren** und **Deaktivieren** ein- oder ausschalten, exportieren oder löschen kannst.
 
 Unter den Schaltflächen:
 
@@ -106,13 +109,13 @@ Jede Zeile hat die Schaltflächen **Copy** (Kopieren; dupliziert das Lorebook) u
 
 ### Das Lorebooks-Panel schweben lassen (Computer)
 
-Klick in der Kopfzeile des Panels auf **Float Lorebooks** (Lorebooks schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an der Kopfzeile, um das Panel in einem eigenen Fenster neben deiner Arbeit zu öffnen. Ist das Panel breit gezogen, zeigt die Liste ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Verschieben, Andocken und Schließen funktionieren wie bei Settings: Siehe [Ein Panel neben deiner Arbeit schweben lassen](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Klick in der Kopfzeile des Panels auf **Float Lorebooks** (Lorebooks schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an der Kopfzeile, um das Panel in einem eigenen Fenster neben deiner Arbeit zu öffnen. Ist das Panel breit gezogen, zeigt die Liste ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Verschieben, Andocken und Schließen funktionieren wie bei Settings: Siehe [Ein Panel neben deiner Arbeit schweben lassen](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ### Kategorien
 
 Eine Kategorie ist eine Beschriftung für deine Bibliothek. Sie ändert nichts daran, wann das Lorebook aktiv wird. Die Tabs sind **All**, **Active** (Lorebooks, die für den geöffneten Chat relevant sind), **World**, **Character**, **NPC**, **Spellbook** und **Other**. Die Kategorie eines Lorebooks änderst du in seinem Tab **Overview**, wo **Other** **Uncategorized** heißt.
 
-### Ein Lorebook-Set speichern
+## Ein Lorebook-Set speichern
 
 Ein Lorebook-Set ist eine benannte Gruppe von Lorebooks, die du zusammen nutzt, etwa die Lorebooks für eine Welt. Du wählst die ganze Gruppe auf einmal statt jedes Lorebook einzeln. Ein Set verweist auf deine Lorebooks und kopiert sie nicht.
 
@@ -128,8 +131,6 @@ Ein Set wählst du im Feld **Use a saved set** (gespeichertes Set verwenden) aus
 - Bei den festen Quell-Lorebooks eines Agenten, etwa bei Knowledge Router. Siehe [Wissensquellen: die Agenten Knowledge Retrieval und Knowledge Router](../agents/knowledge-sources.md#choose-the-sources).
 
 Wählst du ein Set, ersetzt es die dort gewählten Lorebooks. Danach kannst du für diesen Chat oder Agenten Lorebooks hinzufügen oder entfernen, ohne dass sich das gespeicherte Set ändert.
-
-Um einzelne Einträge in einem Chat ein- oder auszuschalten, öffne **Chat Settings → Lorebooks** und klick neben einem Lorebook auf das Stiftsymbol **Edit lorebook entries** (Lorebook-Einträge bearbeiten). Der Schalter eines Eintrags wirkt dort nur in diesem Chat. Alle anderen Änderungen dort gelten für das Lorebook selbst.
 
 ## Verwandte Anleitungen
 

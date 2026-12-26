@@ -1,17 +1,17 @@
 # Galerías de personaje y de persona
 
-La sección **Gallery** (Galería) de la pestaña **Images** (Imágenes) de los editores de personaje y de persona guarda imágenes y videos adjuntos a un personaje o una persona, así que se conservan aunque borres chats. Úsala para hojas de referencia, variantes de atuendo y paquetes de imágenes importados. También puedes crear nuevas imágenes con IA y etiquetar una imagen de la galería como emoji o sticker personalizado.
+La sección **Gallery** (Galería) de la sección **Images** (Imágenes) de los editores de personaje y de persona guarda imágenes y videos adjuntos a un personaje o una persona, así que se conservan aunque borres chats. Úsala para hojas de referencia, variantes de atuendo y paquetes de imágenes importados. También puedes crear nuevas imágenes con IA y etiquetar una imagen de la galería como emoji o sticker personalizado.
 
 ## Encontrar la galería
 
-Cada personaje y cada persona tiene su propia galería. Abre el personaje en el Character Editor o la persona en el Persona Editor. Haz clic en la pestaña **Images** y luego en **Gallery** en la parte superior. La galería de un personaje se titula **Character Gallery**, y la de una persona, **Persona Gallery**. Ambas funcionan igual.
+Cada personaje y cada persona tiene su propia galería. Abre el personaje en el Character Editor o la persona en el Persona Editor. Abre la sección **Images** y luego haz clic en **Gallery** en la parte superior. La galería de un personaje se titula **Character Gallery**, y la de una persona, **Persona Gallery**. Ambas funcionan igual.
 
 La galería tiene dos subpestañas:
 
 - **Images** (Imágenes) contiene las imágenes que subes.
 - **Videos** contiene los videos que subes, más los videos de escena y los clips de videollamada asociados a este personaje.
 
-La galería propia de un chat es distinta. Contiene las ilustraciones de escena y los archivos adjuntos generados de ese único chat. Guarda allí el arte de escena de corta duración, y aquí el arte duradero.
+La **Gallery** propia de un chat en **Chat Settings** (Ajustes del chat) es una función distinta. Contiene las ilustraciones de escena y los archivos adjuntos generados de ese único chat. Guarda allí el arte de escena de corta duración, y aquí el arte duradero. Consulta [La sección Gallery](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Agregar imágenes
 
@@ -64,26 +64,11 @@ El prompt que se envía al modelo de imágenes se construye a partir de los camp
 
 ## Etiquetar una imagen de la galería como emoji o sticker personalizado
 
-Un emoji personalizado es una imagen pequeña en línea que se escribe como `:name:`. Un sticker es una imagen de bloque más grande que se escribe como `sticker:name:`. Ambos funcionan solo en los chats de Conversation Mode, el modo de estilo mensajería.
+<a id="manage-a-tagged-image"></a>
 
-1. Abre **Images → Gallery** y selecciona **Images**.
-2. Haz clic en el pequeño botón de etiqueta de la esquina superior izquierda de la imagen (con la descripción emergente **Tag as emoji or sticker**).
-3. Haz clic en **Make emoji** (Crear emoji) o **Make sticker** (Crear sticker).
-4. En el cuadro de diálogo **Custom Emoji** o **Custom Sticker**, escribe un nombre y confirma.
+Cualquier imagen de la galería puede convertirse en un emoji personalizado (una imagen pequeña en línea que se escribe como `:name:`) o un sticker (una imagen de bloque más grande que se escribe como `sticker:name:`) para los chats de Conversation Mode. Haz clic en el pequeño botón de etiqueta de la esquina superior izquierda de la imagen (con la descripción emergente **Tag as emoji or sticker**, Etiquetar como emoji o sticker) y luego en **Make emoji** (Crear emoji) o **Make sticker** (Crear sticker). Para ver todos los pasos, nombres y límites de tamaño, consulta [Etiquetar una imagen de la galería como emoji o sticker](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
 
-Un nombre usa de 1 a 32 letras minúsculas, números y guiones bajos. Los demás caracteres se convierten por ti, así que "Big Grin" se convierte en `big_grin`.
-
-Si no funcionó: una imagen de emoji no puede superar los 256 por 256 píxeles, y una de sticker, los 512 por 512. Si la imagen es demasiado grande, aparece un error y no se etiqueta nada.
-
-### Administrar una imagen etiquetada
-
-Una vez que una imagen está etiquetada, su botón superpuesto muestra el nombre. Haz clic en él para ver más opciones:
-
-- **Rename** (Renombrar) cambia el nombre.
-- **Switch to sticker** o **Switch to emoji** cambia el tipo. Se comprueba el límite de tamaño del nuevo tipo, así que un sticker mayor que 256 por 256 no puede convertirse en emoji. Aparece un error y el tipo se mantiene.
-- **Remove emoji** o **Remove sticker** quita la etiqueta de la imagen. La imagen se queda en la galería.
-
-Un emoji o sticker etiquetado en la galería solo funciona para ese único personaje o persona, en los chats de Conversation Mode que lo incluyen. Esto es independiente de los conjuntos globales de emojis y stickers del compositor de mensajes. Si un nombre de la galería coincide con un nombre global, la versión de la galería tiene prioridad en ese chat. No se comprueba que los nombres sean únicos, así que elige un nombre distinto para cada imagen.
+Un emoji o sticker etiquetado en la galería solo funciona para ese único personaje o persona, en los chats de Conversation Mode que lo incluyen.
 
 <a id="describe-pictures"></a>
 
@@ -94,7 +79,7 @@ Cualquier imagen de la galería puede tener una descripción breve de lo que mue
 - Para escribir una, haz clic en el botón de etiqueta de la esquina superior izquierda de la imagen y elige **Add description** (Agregar descripción), o **Edit description** (Editar descripción) para cambiarla.
 - Para que la IA las escriba, haz clic en **Select images** (Seleccionar imágenes), elige las imágenes y luego haz clic en **Describe with AI** (Describir con IA). El modelo **Image reading** (Lectura de imágenes) mira cada una y escribe una descripción breve. Si algunas ya tienen una, elige entre describir solo las que no tienen descripción o volver a describirlas todas.
 
-Antes de empezar: las descripciones de IA necesitan un modelo que pueda leer imágenes. Marinara usa el modelo **Image reading** si configuras uno en la página **Jobs** (Tareas) de **Connections** (Conexiones); de lo contrario, usa el modelo de tus agentes. Se envían hasta 8 imágenes a la vez, así que una selección grande tarda un momento.
+Antes de empezar: las descripciones de IA necesitan un modelo que pueda leer imágenes. Marinara usa el modelo **Image reading** si configuras uno en la pestaña **Jobs** (Tareas) de **Connections** (Conexiones); de lo contrario, usa el modelo de tus agentes. Se envían hasta 8 imágenes a la vez, así que una selección grande tarda un momento.
 
 La galería propia de un chat tiene la misma opción **Describe with AI** en su modo de selección.
 
@@ -122,15 +107,15 @@ No funciona en:
 - **Mensajes del sistema**. No muestran imágenes de Markdown, así que la referencia se muestra como texto.
 - **Galerías de persona**. Tus mensajes no tienen hablante, así que usa la forma de persona `card://personas/<id>/gallery/<file>`.
 
-Un enlace completo contiene el id interno del personaje, y los ids se vuelven a generar al importar un personaje, así que los enlaces completos se rompen para cualquiera con quien compartas el personaje. La forma `self` no lleva id. Sobrevive a una exportación e importación **Marinara Native**, porque las imágenes de la galería viajan dentro de la exportación con sus nombres de archivo. Las exportaciones **Compatible PNG Card** y **Compatible JSON** no incluyen la galería, así que ninguna referencia de galería puede funcionar después de compartir de esa forma. Usa **Marinara Native** cuando un personaje use imágenes de la galería.
+Un enlace completo contiene el id interno del personaje, y los ids se vuelven a generar al importar un personaje, así que los enlaces completos se rompen para cualquiera con quien compartas el personaje. La forma `self` no lleva id. Sobrevive a una exportación e importación **Marinara Native**, porque las imágenes de la galería viajan dentro de la exportación con sus nombres de archivo. Las exportaciones **Compatible PNG Card** y **Compatible JSON** no incluyen la galería, así que ninguna referencia de galería puede funcionar después de compartir de esa forma. También vuelven a convertir las imágenes de los saludos que guardaste localmente en sus enlaces web originales. Usa **Marinara Native** cuando un personaje use imágenes de la galería.
 
 <a id="save-web-images-from-greetings"></a>
 
 ### Guardar imágenes web de los saludos
 
-Muchas tarjetas muestran en sus saludos imágenes de otros sitios web, y esos enlaces pueden romperse. Cuando **First Message** o **Alternate Greetings** muestran imágenes web, **Dialogue & Greetings** (Diálogo y saludos iniciales) tiene un botón **Save images locally** (Guardar imágenes localmente).
+Muchas tarjetas muestran en sus saludos imágenes de otros sitios web, y esos enlaces pueden romperse. Cuando **First Message** o **Alternate Greetings** muestran imágenes web, la sección **Greetings & dialogue** (Saludos y diálogo) tiene un botón **Save images locally** (Guardar imágenes localmente).
 
-1. Abre la pestaña **Card** (Tarjeta) y busca **Dialogue & Greetings**.
+1. Abre la sección **Greetings & dialogue**.
 2. Haz clic en **Save images locally**. Marinara descarga las imágenes en la galería y cambia cada enlace por una referencia `card://self/gallery/...`.
 3. Haz clic en **Save** (Guardar) para conservar los enlaces nuevos.
 

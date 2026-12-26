@@ -1,8 +1,8 @@
 # Własne motywy CSS (Theme Library)
 
-Własny motyw CSS przemalowuje całą aplikację Marinara Engine. W sekcji **Theme Library** (biblioteka motywów) możesz tworzyć, importować, eksportować i przełączać motywy. Ten przewodnik wymienia też zmienne i klasy CSS, z których może korzystać motyw, i wyjaśnia, jak motywy współpracują z Card CSS. Aby szybko zmienić wygląd bez CSS, zobacz [Gotowe style okien czatu](#ready-made-chat-window-styles).
+Własny motyw CSS przemalowuje całą aplikację Marinara Engine. W sekcji **Theme Library** (biblioteka motywów) możesz tworzyć, importować, eksportować i przełączać motywy. Ten przewodnik wymienia też zmienne i klasy CSS, z których może korzystać motyw, i wyjaśnia, jak motywy współpracują z Card CSS. Aby szybko zmienić wygląd bez CSS, zobacz [Styl widgetów czatu](appearance-settings.md#chat-widget-style).
 
-Zanim zaczniesz: jeśli otwierasz aplikację Marinara Engine z innego urządzenia, na przykład z telefonu, serwer potrzebuje sekretu administratora, zanim będzie można tworzyć, edytować, importować, włączać lub usuwać motywy. Na komputerze, na którym działa serwer, sekret nie jest potrzebny.
+Zanim zaczniesz: jeśli otwierasz aplikację Marinara Engine z innego urządzenia, na przykład z telefonu, serwer potrzebuje sekretu administratora, zanim będzie można tworzyć, edytować, importować lub usuwać motywy. Przełączenie na już zainstalowany motyw nie wymaga sekretu. Na komputerze, na którym działa serwer, sekret nie jest potrzebny.
 
 1. Na serwerze ustaw `ADMIN_SECRET` w pliku `.env`.
 2. W aplikacji otwórz **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny) i wpisz tę samą wartość.
@@ -13,7 +13,7 @@ Zobacz dokument [Konfiguracja serwera](../CONFIGURATION.md) oraz przewodnik [Dos
 
 CSS, czyli Cascading Style Sheets, to kod, który ustala kolory, obramowania i odstępy. Motyw to blok kodu CSS, który może zmienić tło strony, kolor akcentu, karty, obramowania, tekst i sporo więcej.
 
-Motywy są przechowywane w sekcji **Theme Library** na twoim serwerze Marinara, więc synchronizują się z każdym urządzeniem połączonym z tym samym serwerem. Większość pozostałych ustawień wyglądu zostaje na jednym urządzeniu. Aktywny może być tylko jeden motyw naraz, a w bibliotece możesz trzymać dowolnie wiele motywów.
+Motywy są przechowywane w sekcji **Theme Library** na twoim serwerze Marinara, więc synchronizują się z każdym urządzeniem połączonym z tym samym serwerem. Aktywny może być tylko jeden motyw naraz, a w bibliotece możesz trzymać dowolnie wiele motywów.
 
 ## Gdzie znaleźć sekcję Theme Library
 
@@ -52,7 +52,6 @@ Zaimportowane motywy nie włączają się same. Motyw o tej samej nazwie i z tym
 Aby wyeksportować motyw, kliknij ikonę wysyłania (jej podpowiedź brzmi **Export theme**) w jego wierszu na liście **Installed Themes**. Marinara pobiera plik `.json`, który da się zaimportować w innym miejscu.
 
 <a id="activating-a-theme"></a>
-
 ## Włączanie motywu
 
 Lista **Installed Themes** pokazuje wszystkie motywy, a na samej górze znajduje się pozycja **Default Theme** (motyw domyślny).
@@ -67,48 +66,15 @@ Aby usunąć motyw, kliknij ikonę kosza (jej podpowiedź brzmi **Remove theme**
 Jeśli to nie zadziałało: gdy aplikacja wygląda źle, sprawdź zarówno aktywny motyw, jak i Card CSS w czacie. Zobacz [Motywy i Card CSS](#themes-and-card-css).
 
 <a id="ready-made-chat-window-styles"></a>
-
 ## Gotowe style okien czatu
 
-Zanim zaczniesz: do tego nie potrzeba CSS.
+<a id="carry-the-style-into-the-chat"></a>
 
-1. Otwórz **Settings → Appearance → App** (ustawienia, wygląd, aplikacja).
-2. Na dole sekcji **App Style** znajdź **Chat widget style** (styl widgetów czatu).
-3. Wybierz styl.
+**Chat widget style** (Styl widgetów czatu) zmienia wygląd przycisków, okien i sekcji czatu bez CSS. Zobacz [Styl widgetów czatu](appearance-settings.md#chat-widget-style) i [Przenoszenie stylu do czatu](appearance-settings.md#carry-the-style-into-the-chat).
 
-| Styl | Wygląd |
-| --- | --- |
-| **Default** (domyślny) | Pierwotny wygląd. |
-| **Dottore** | Lodowoniebieskie ramki przywodzące na myśl aparaturę, jasne metalowe krawędzie i przycięte narożniki. |
-| **Prof. Mari** | Baśniowe ramki ze złotym wykończeniem, błękity kamieni szlachetnych i Primogemy przy tytułach okien. Przyciski tego stylu mają takie samo tło jak okna. |
-
-Każdy styl ma własną czcionkę, działa w jasnym i ciemnym trybie i nadaje wspólny wygląd przyciskom, oknom oraz rozwijanym sekcjom. Wybranie stylu przywraca ustawienia **Font** (czcionka), **Shape** (kształt) i wszystkich trzech kolorów. Położenie okien pozostaje bez zmian.
-
-Te elementy możesz zmieniać osobno:
-
-- **Font** i **Shape** korzystają ze stylu (opcje **Preset font** i **Preset shape**, czyli czcionka i kształt presetu), dopóki nie wybierzesz innych.
-- **Border & Buttons Color** (kolor obramowań i przycisków) zmienia obrysy oraz ikony przycisków. Ikony korzystają z pierwszego koloru gradientu.
-- **Background Color** (kolor tła) wypełnia przyciski, okna, rozwijane sekcje i pola edycji.
-- **Text Color** (kolor tekstu) zmienia tekst widgetów. Gradienty są widoczne w nagłówkach i etykietach, a pola edycji korzystają z pierwszego koloru.
-
-Każdy kolor ma narzędzie wyboru jednolitego koloru oraz opcję gradientu. **Reset color** (przywrócenie koloru) przy danej opcji przywraca jasne lub ciemne kolory stylu. Ozdobne emblematy zachowują swoje oryginalne kolory.
-
-### Przenoszenie stylu na czat
-
-Trzy przełączniki pod narzędziami wyboru kolorów rozszerzają działanie stylu. Każdy jest początkowo wyłączony i działa niezależnie. Wyłączenie przełącznika przywraca zwykły wygląd odpowiedniej części czatu, a wybranie innego stylu zachowuje ustawienia przełączników.
-
-| Przełącznik | Co stosuje |
-| --- | --- |
-| **Use widget font in chat** (użycie czcionki widgetu w czacie) | Czcionkę widgetów w wiadomościach, polach wpisywania i kontrolkach czatu. |
-| **Use widget shape in chat** (użycie kształtu widgetu w czacie) | Kształt ramki w wiadomościach Roleplay (w układzie klasycznym i visual novel), polu dialogowym Game, polach wpisywania i kontrolkach. Wiadomości Conversation zachowują swój kształt. |
-| **Use widget colors in chat** (użycie kolorów widgetu w czacie) | Kolory obramowań, tła i tekstu w tych obszarach, także w wiadomościach Conversation. Twoje własne kolory i gradienty też są stosowane. Wypowiedzi w cudzysłowie zachowują kolor Dialogue Highlight Color ustawiony dla danej postaci lub persony. Wiadomość złożona z HTML, na przykład ostylowany blok od agenta, zachowuje kolory tekstu, które sama ustawia. |
-
-Przyciski historii, czyli **Load More** (wczytaj więcej) i **Show older** (pokaż starsze), stosują się do przełączników tak jak pozostałe kontrolki czatu. W trybie Game Mode przełączniki obejmują też uwagi poboczne, widgety paska HUD, panel mapy, karty postaci, dzienniki, ekwipunek, panele walki i okna dialogowe. Asystentka Professor Mari może też tworzyć własne motywy dla tych obszarów.
-
-Własny motyw nadal może nadpisywać style. Opisane niżej zmienne okien i rozwijanych sekcji mają pierwszeństwo przed kolorami stylu. Zmienna `--mari-window-font-family` ustawia czcionkę okien, `--mari-drawer-radius` zmienia narożniki sekcji, a `--mari-window-ornament: none` ukrywa ozdobę przy tytule. Aby usunąć wszystkie ozdoby stylu, najpierw wybierz **Default**.
+Własny motyw nadal może nadpisywać style. Zmienne okien i rozwijanych sekcji opisane w sekcji [Styl okien czatu i rozwijanych sekcji](#styling-chat-windows-and-drawers) mają pierwszeństwo przed kolorami stylu. Zmienna `--mari-window-font-family` ustawia czcionkę okien, `--mari-drawer-radius` zmienia narożniki sekcji, a `--mari-window-ornament: none` ukrywa ozdobę przy tytule. Aby usunąć wszystkie ozdoby stylu, najpierw wybierz **Default**.
 
 <a id="themes-and-card-css"></a>
-
 ## Motywy i Card CSS
 
 Marinara ma dwa sposoby na dodanie własnego kodu CSS i oba mogą być aktywne jednocześnie.
@@ -121,6 +87,8 @@ Marinara ma dwa sposoby na dodanie własnego kodu CSS i oba mogą być aktywne j
 Nazwa motywu może mieć do 200 znaków. Kod CSS może zajmować do 256 KiB, liczone w bajtach UTF-8. Większy motyw zostaje odrzucony przy zapisie lub imporcie. Kod CSS własnego motywu przechodzi też przez czyszczenie, zanim zacznie działać: style, które wczytują plik z innej strony, nie działają. Zamiast tego osadź obrazek albo czcionkę jako URI `data:`.
 
 ## Wykaz zmiennych CSS
+
+Ta sekcja i kolejne to materiał referencyjny dla autorów motywów.
 
 Edytor motywu ma rozwijaną sekcję **CSS Variable Reference**. Kliknij ją, aby zobaczyć najbardziej przydatne zmienne, które można nadpisać. Motyw zmienia wygląd aplikacji, ustawiając te zmienne w bloku `:root`. Wykaz wymienia następujące zmienne:
 
@@ -170,7 +138,6 @@ Niektóre zmienne malują więcej, niż sugeruje ich nazwa w tabeli, a w panelu 
 ```
 
 <a id="styling-chat-windows-and-drawers"></a>
-
 ## Styl okien i rozwijanych sekcji czatu
 
 Na komputerze **Chat Settings** (ustawienia czatu) otwiera się jako przesuwane okno. Jego rozwijane sekcje nazywają się po angielsku **drawers**. Sekcję można wydzielić do osobnego okna, a potem zminimalizować do małego, przesuwanego przycisku, nazywanego **bubble**.
@@ -267,7 +234,6 @@ Ustaw zmienną w `:root`, aby zmienić wszystkie okna, albo na wybranym selektor
 ```
 
 <a id="styling-menus"></a>
-
 ## Stylowanie menu
 
 Menu kontekstowe, listy i selektory otwierane z pola, menu w polu czatu i u asystentki Professor Mari, okna wyskakujące z emoji i inne oraz dymki pomocy mają klasę `.mari-menu`. Wyglądają jak okna czatu, więc motyw ustawiający zmienne `--mari-window-*` dostaje pasujące menu. Aby nadać menu własny wygląd, ustaw te zmienne:
@@ -301,7 +267,7 @@ Gdy w **Settings → Appearance** włączony jest **Tint menus with the accent c
 
 ## Stylowanie pływających paneli
 
-Na komputerze panele Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections i Agents mogą pływać we własnym oknie (zobacz [Pływające okno panelu obok twojej pracy (komputer)](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). Te okna nie są oknami czatu, więc powyższe klasy ich nie obejmują. Motyw może użyć tych:
+Na komputerze panele Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections i Agents mogą pływać we własnym oknie (zobacz [Pływające okno panelu obok twojej pracy (komputer)](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)). Te okna nie są oknami czatu, więc powyższe klasy ich nie obejmują. Motyw może użyć tych:
 
 | Element | Klasa lub atrybut |
 | --- | --- |
@@ -392,10 +358,14 @@ Arkusz postaci zestawu zasad wygląda tak samo w trybie Roleplay i w trybie Game
 Na przykład poniższe reguły pokazują rangę 2 jednego zestawu zasad jako dwie gwiazdki. Dodaj taką parę reguł dla każdej rangi, którą chcesz zmienić. Używaj tego tylko w zestawie zasad, który pokazuje rangi jako kropki, nazwy, cyfry rzymskie albo liczby: tam, gdzie pokazuje wartości testu, `__rank-value` zawiera wartość testu, a te reguły by ją ukryły.
 
 ```css
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value {
   font-size: 0;
 }
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value::after {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value::after {
   content: "★★";
   font-size: 0.6875rem;
 }

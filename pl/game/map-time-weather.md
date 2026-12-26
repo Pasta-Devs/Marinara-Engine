@@ -6,6 +6,8 @@ Panel mapy pokazuje, gdzie jest twoja drużyna, i pozwala ją przemieszczać. Te
 
 Game Mode pokazuje na ekranie gry panel mapy. Panel podaje nazwę bieżącej mapy, dzień gry i ikonę nieba oznaczającą porę dnia.
 
+Ta strona opisuje zwykłą mapę trybu Game. Jeśli chcesz mieć mapę miejsc zagnieżdżonych w sobie, takich jak wybrzeże, miasto i gospoda, zainstaluj agenta World Maps. Zobacz [World Maps](../agents/hierarchical-maps.md) i [Hierarchiczna mapa świata a zwykła mapa trybu Game](../agents/hierarchical-maps.md#hierarchical-world-map-versus-the-regular-game-map).
+
 - **Na komputerze** mapa jest wbudowanym panelem, który widać od razu. Panel da się przeciągać i zablokować w wybranym miejscu. Zasady działania przeciąganych paneli opisuje przewodnik [Game Mode: widgety HUD](hud-widgets.md).
 - **Na telefonie** dotknij **Map** (Mapa), żeby otworzyć panel. Jego przycisk zaczyna w pobliżu lewego górnego rogu i można go przeciągać po czacie. Użyj **Lock window** (Zablokuj okno), żeby przycisk pozostał na miejscu, a **Close** (Zamknij), żeby do niego wrócić. Położenie zapisuje się razem z czatem. Mapa na telefonie korzysta ze stylu widgetów czatu z **Settings → Appearance → App** (ustawienia, wygląd, aplikacja), a jej przycisk pozostaje osobno, poza menu **Chat tools** (narzędzia czatu) z trzema kropkami.
 
@@ -66,7 +68,7 @@ Kiedy zegar minie północ, numer dnia rośnie o jeden.
 
 Gra prowadzi pogodę na sztywnych obliczeniach, a nie przez AI. Pogoda zależy od biomu (rodzaju miejsca, w którym przebywa drużyna, na przykład pustyni, arktyki, wybrzeża albo gór) i pory roku. Przykłady to bezchmurne niebo, zachmurzenie, deszcz, burza, śnieg, zamieć, mgła i burza piaskowa. Pogoda zmienia się najczęściej podczas podróży i długiego odpoczynku, czasem przy eksploracji, a poza tym rzadko. Nadaje koloryt opisom scen tworzonym przez GM.
 
-Żeby zobaczyć pogodę na ekranie, włącz w ustawieniach wyglądu przełącznik **Dynamic weather effects (rain, snow, fog, etc.)**. Domyślnie jest włączony. Nad grą pojawiają się wtedy cząsteczki deszczu, śniegu i mgły, dopasowane do pogody i pory dnia. Zobacz [Ustawienia wyglądu](../appearance/appearance-settings.md).
+Żeby zobaczyć pogodę na ekranie, włącz **Settings → Appearance → Weather effects** (Ustawienia → Wygląd → Dynamiczne efekty pogody (deszcz, śnieg, mgła itd.)). Domyślnie jest włączony. Nad grą pojawiają się wtedy cząsteczki deszczu, śniegu i mgły, dopasowane do pogody i pory dnia. Zobacz [Ustawienia wyglądu](../appearance/appearance-settings.md).
 
 ## Morale drużyny
 

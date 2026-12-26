@@ -1,12 +1,12 @@
 # Prompt Overrides für Bild und Video
 
-Prompt Overrides sind Editoren für die Vorlagen, mit denen Marinara die Prompts für Bild- und Videomodelle schreibt. Mit ihnen änderst du, wie Porträts, Selfies, Sprites, Szenenkunst, Storyboards oder Videoclips dem Modell beschrieben werden.
+Wenn Marinara ein Bild oder einen Videoclip erstellt, schreibt es aus einer Vorlage einen Prompt für das Bild- oder Videomodell. Mit Prompt Overrides bearbeitest du diese Vorlagen und änderst, wie Porträts, Selfies, Sprites, Szenenbilder, Storyboards oder Videoclips dem Modell beschrieben werden.
 
-Den Prompt an dein Chat-Modell ändern sie nicht. Dafür nimmst du ein Preset. Siehe [Preset-Editor und Prompt-Manager](presets.md) und [Generierungsparameter](generation-parameters.md).
+Diese Vorlagen wirken nur auf Bilder und Videos. Um zu ändern, was dein Chat-Modell erhält, bearbeite stattdessen ein Preset: siehe [Preset-Editor und Prompt-Manager](../prompts/presets.md).
 
 Ein Sprite ist ein Stück Charakterkunst, etwa ein Gesichtsausdruck oder eine Pose. Ein Storyboard ist eine Folge illustrierter Einzelbilder aus einem Zug im Game Mode oder aus einer abgeschlossenen Roleplay-Episode.
 
-Bevor du anfängst: Prompt Overrides spielen nur für Funktionen eine Rolle, die Bilder oder Videos generieren, und die brauchen zuerst ein Konto für die Bild- oder Videogenerierung. Ohne ein solches Konto kommt die Vorlage nie zum Einsatz. Siehe [Anbieter für Bildgenerierung und Einrichtung](../media/image-providers.md) und [Szenenvideos generieren](../media/scene-video.md).
+Bevor du anfängst: Prompt Overrides spielen nur für Funktionen eine Rolle, die Bilder oder Videos generieren, und die brauchen zuerst ein Konto für die Bild- oder Videogenerierung. Ohne ein solches Konto kommt die Vorlage nie zum Einsatz. Siehe [Anbieter für Bildgenerierung und Einrichtung](image-providers.md) und [Szenenvideos generieren](scene-video.md).
 
 ## Die Editoren finden
 
@@ -59,15 +59,15 @@ Die Schaltflächen **Generate with AI** in den Editoren für Charaktere, Persona
 | Lorebook-Editor → Titelbild → **Generate with AI** | **Lorebook Cover** |
 | **Sprites** → **Full-body** (Ganzkörper) → **Generate Sprites** | **Full-Body Sprite Framing**, hinter der Vorlage für Ganzkörper-Sprites eingefügt |
 
-**Character Avatar Portrait** und **Wardrobe Outfit Picture** sind der Bild-Prompt, an den die Tags deines Stilprofils angehängt werden. `${appearance}` ist das Erscheinungsbild aus dem Dialog **Generate with AI**. Bei einem Garderobenteil ist das der Charakter, der das Teil trägt. Das Erscheinungsbild wird nur dort gesendet, wo deine Vorlage `${appearance}` enthält. Der eingebaute Text hängt von der **Prompt grammar** (Prompt-Grammatik) deines Bild-Stilprofils ab. Bei **Natural language** oder **Hybrid** und beim Stilprofil **Off** (aus) ist es ein Satz. Bei **Tags** oder **Danbooru tags** sind es Tags. Hat das Profil schon eigene Avatar-Tags, besteht der eingebaute Avatar-Text dort nur aus `${appearance}`. Eine Vorlage, die du speicherst, wird so gesendet, wie du sie geschrieben hast, egal bei welcher Grammatik. Tags, die dein Stilprofil ohnehin hinzufügt, etwa `upper body`, werden nicht doppelt gesendet. Siehe [Bild-Stilprofile](../media/style-profiles.md).
+**Character Avatar Portrait** und **Wardrobe Outfit Picture** sind der Bild-Prompt, an den die Tags deines Stilprofils angehängt werden. `${appearance}` ist das Erscheinungsbild aus dem Dialog **Generate with AI**. Bei einem Garderobenteil ist das der Charakter, der das Teil trägt. Das Erscheinungsbild wird nur dort gesendet, wo deine Vorlage `${appearance}` enthält. Der eingebaute Text hängt von der **Prompt grammar** (Prompt-Grammatik) deines Bild-Stilprofils ab. Bei **Natural language** oder **Hybrid** und beim Stilprofil **Off** (aus) ist es ein Satz. Bei **Tags** oder **Danbooru tags** sind es Tags. Hat das Profil schon eigene Avatar-Tags, besteht der eingebaute Avatar-Text dort nur aus `${appearance}`. Eine Vorlage, die du speicherst, wird so gesendet, wie du sie geschrieben hast, egal bei welcher Grammatik. Tags, die dein Stilprofil ohnehin hinzufügt, etwa `upper body`, werden nicht doppelt gesendet. Siehe [Bild-Stilprofile](style-profiles.md).
 
 **Full-Body Sprite Framing** kann leer gespeichert werden. Ein leerer Ausschnitt fügt nach dem Sprite-Prompt nichts hinzu. Die negativen Tags für Ganzkörper, etwa `cropped legs`, bleiben erhalten.
 
 ## Verwandte Anleitungen
 
-- [Anbieter für Bildgenerierung und Einrichtung](../media/image-providers.md)
-- [Szenenvideos generieren](../media/scene-video.md)
-- [Bild-Stilprofile](../media/style-profiles.md)
+- [Anbieter für Bildgenerierung und Einrichtung](image-providers.md)
+- [Szenenvideos generieren](scene-video.md)
+- [Bild-Stilprofile](style-profiles.md)
 - [Noodle-Einstellungen und Chat-Carryover](../agents/noodle-settings.md)
-- [Preset-Editor und Prompt-Manager](presets.md)
-- [Generierungsparameter](generation-parameters.md)
+- [Preset-Editor und Prompt-Manager](../prompts/presets.md)
+- [Generierungsparameter](../prompts/generation-parameters.md)

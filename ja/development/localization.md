@@ -6,10 +6,8 @@ Marinara Engineはアプリの画面テキストをローカライズします�
 英語が正規のロケールであり、実行時のフォールバック先でもあります。コミュニティ翻訳が欠けている箇所には、翻訳キーや空の
 コントロールではなく英語のテキストが表示されます。
 
-画面の言語は**Settings > General > App Behavior > Language**(設定 > 一般 > アプリの動作 > 言語)で選びます。切り替わるのは
+画面の言語は**Settings → General → App Behavior → Language**(設定 → 一般 → アプリの動作 → 言語)で選びます。切り替わるのは
 Marinaraの操作画面と説明文だけで、モデルへのプロンプト、作成したコンテンツ、チャットのメッセージは変わりません。英語以外の言語を選ぶと、必要に応じて言語パックがダウンロードされます。**Refresh language pack**(言語パックを更新)で新しい翻訳を取得できます。ダウンロード済みのパックは`DATA_DIR/ui-packs`に保存され、オフラインでも使えます。ダウンロードに失敗しても、現在の言語やインストール済みのパックは変わりません。起動時や更新時にパックが自動でダウンロードされることはありません。
-
-翻訳を同梱していたバージョンから初めて更新すると、それまで英語以外に設定していた言語は英語に戻ります。もう一度言語を選んでダウンロードしてください。ユーザーのコンテンツやほかの設定は変わりません。
 
 ## 対応している画面の言語
 
@@ -80,11 +78,13 @@ packages/client/src/localization/locales/en.json
 2. 鉛筆アイコンを選んでファイルを編集します。必要な場合はGitHubがフォークの作成を提案します。
 3. 変更するのは訳文の値だけです。キー、`{{name}}`のような記号に敏感なトークン、JSONの構文はそのまま保ちます。
 4. フォーク内の目的を絞ったブランチに変更をコミットします。
-5. 以下のコマンドでパックのマニフェストを更新して検証し、`staging`や`main`ではなく**`docs-i18n`**を対象にプルリクエストを作成します。
+5. Webエディターでは検証を実行できません。フォークをクローンしてそのブランチをチェックアウトし、英語のソースとしてEngineの`staging`チェックアウトを隣に置いてください。[新しいローカライズの提出](#submit-a-new-localization)の手順5にあるコマンドでパックのマニフェストを更新して検証し、プッシュしてから、`staging`や`main`ではなく**`docs-i18n`**を対象にプルリクエストを作成します。
 6. PRの説明には、言語、修正した意味、そして自分が堪能な話者なのか機械翻訳を使ったのかを書きます。
 
 タイトルは`Improve French UI translation`のような形にします。1つのロケールに対する関連した修正は、まとめて1つのPRにできます。
 無関係なコード変更は分けてください。
+
+<a id="submit-a-new-localization"></a>
 
 ## 新しいローカライズを提出する
 
@@ -112,7 +112,7 @@ git checkout -b translation/LOCALE
    node scripts/ui-i18n/validate-packs.mjs /path/to/Engine/packages/client/src/localization/locales/en.json
    ```
 
-6. 新しい言語には、`packages/shared/src/utils/ui-locales.ts`の`UI_LANGUAGE_CODES`にコードを追加する小さなEngineのPRも必要です。既存のパックの更新にはEngineの変更は不要です。公開後、**Settings > General**で言語を選び、デスクトップとモバイルの両方で確認します。長いラベル、ツールチップ、読み込み中やエラーの状態、文字の方向を確認してください。
+6. 新しい言語には、`packages/shared/src/utils/ui-locales.ts`の`UI_LANGUAGE_CODES`にコードを追加する小さなEngineのPRも必要です。既存のパックの更新にはEngineの変更は不要です。公開後、**Settings → General**で言語を選び、デスクトップとモバイルの両方で確認します。長いラベル、ツールチップ、読み込み中やエラーの状態、文字の方向を確認してください。
 7. ブランチを自分のフォークへプッシュし、
    [プルリクエストを開きます](https://github.com/Pasta-Devs/Marinara-Engine/compare)。ベースには
    `Pasta-Devs/Marinara-Engine:docs-i18n`を選びます。

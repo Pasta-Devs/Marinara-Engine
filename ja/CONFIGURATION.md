@@ -104,7 +104,7 @@ Marinaraは実行中も`.env`を監視しています。ほとんどの設定は
 | `ENCRYPTION_KEY` | 空 | 保存するAPIキーを暗号化する鍵。 |
 | `MARINARA_MAX_RESIDENT_CHATS` | `32`、SteamOSとTermuxでは`8` | 同時にメモリー上に保持するチャットの最大数。上限を超えると、未保存の変更がないチャットのうち最後に使われてから最も時間が経ったものを、少し後にメモリーから外します(ディスクから削除することはありません)。バックアップや全チャットを対象とする検索で読み込んだライブラリー全体は、何も処理していない状態が5分続くとメモリーから解放されます。無効な文字列は、プラットフォームのデフォルトに戻ります。`2`未満の正の値は`2`になります。`0`にすると、メモリーからの解放をオフにし、再起動まですべてを読み込んだままにします。 |
 | `MARINARA_NODE_HEAP_MB` | RAMの半分(最大`4096`)、Node自体のデフォルトのヒープ上限がこの値より低い場合のみ適用 | サーバーのメモリー上限(MiB単位)。ランチャーが環境変数または`.env`から読み取ります。`NODE_OPTIONS`に明示的に指定された`--max-old-space-size`が優先されます。それでもサーバーがメモリー不足になった場合、ランチャーはそのことをわかりやすい言葉で知らせて再起動します。ただし、起動から1分以内にメモリー不足になった場合や、その1時間にすでに3回再起動している場合は、自分でもう一度起動してください。 |
-| `MARINARA_EAGER_STORAGE` | オフ | `1`にすると、2.4.5より前と同じように、起動時にすべてのチャットを読み込みます。大きなプロファイルではメモリーの使用量がかなり増えます。変更には再起動が必要です。 |
+| `MARINARA_EAGER_STORAGE` | オフ | `1`にすると、起動時にすべてのチャットを読み込みます。大きなプロファイルではメモリーの使用量がかなり増えます。変更には再起動が必要です。 |
 
 暗号化の鍵を生成し、`ENCRYPTION_KEY`に貼り付けます。
 
@@ -165,6 +165,10 @@ Marinaraはデータをそのままの形のJSONファイルとして保存す�
 | `CUSTOM_TOOL_TIMEOUT_MS` | `60000`(1分) | カスタムツールの呼び出し1回に許される時間。 |
 | `MAX_TOOL_ROUNDS` | `100` | モデルが回答しなければならなくなるまでの、ツール呼び出しの最大ラウンド数。Gameの1ターンは最大4回、エージェントは16回、ロアブックのバックフィルは64回までで、この値のほうが小さい場合はこの値が上限になります。 |
 
+ネイティブのGemini APIから4K画像をギャラリーに保存するとき、Marinaraは画像を受信しながらディスクに書き込みます。レスポンス1件あたり128 MiB、画像ファイル1個あたり80 MiB、画像1枚あたり2,000万画素の固定上限を使います。
+
+<a id="privileged-apis-admin_secret"></a>
+
 ## 特権API(ADMIN_SECRET)
 
 バックアップ、データの消去、アップデートの適用、テーマのインストールなど、破壊的な操作や危険な操作には、通常のアクセス確認に加えて追加の秘密の値が必要です。サーバーが動いているコンピューター上の**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)で作成するか([Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)を参照)、サーバー側に長いランダムな値を設定します。
@@ -185,8 +189,8 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `HAPTICS_ALLOW_REMOTE` | `false` | 有効な秘密の値があれば、リモートのデバイスから触覚デバイスの操作を実行できるようにします。 |
 | `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | カスタムのスクリプトツールをオンにします。信頼できないツールやインポートしたツールを使う場合は、オフのままにしてください。アプリがスマートフォン自体でMarinaraを動かしている場合は、代わりに**Settings → Advanced → Custom Script Tools**(設定 → 詳細設定 → カスタムのスクリプトツール)の**Run custom script tools**(カスタムのスクリプトツールを実行)を使います。 |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Professor Mariのデータベース変換スクリプトを、OSのサンドボックス(macOSのSeatbelt、LinuxのBubblewrap。ある場合は使います)がないホストでも実行できるようにします。スクリプトを自分で確認した場合以外は、オフのままにしてください。 |
-| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Agent Organizerで、GitHubのエージェントリポジトリーを手動でプレビューし、同期できるようにします。[カスタムエージェントのリポジトリー](#custom-agent-repositories)を参照してください。 |
-| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | サードパーティー製の拡張機能をインポートするための2つの許可のうち、1つ目です。[外部拡張機能(External Extensions)](#external-extensions)を参照してください。 |
+| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Agent Organizerで、GitHubのエージェントリポジトリーを手動でプレビューし、同期できるようにします。[カスタムエージェントのリポジトリーの追加](agents/agent-repositories.md#add-a-custom-agent-repository)を参照してください。 |
+| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | サードパーティー製の拡張機能をインポートするための2つの許可のうち、1つ目です。[サードパーティー製のインポートの許可](extending/personal-extensions.md#allow-third-party-imports)を参照してください。 |
 | `IMPORT_ALLOWED_ROOTS` | 空 | ピッカーのトークンなしで一括インポートが読み取れるフォルダー。 |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456`(256 MiB) | サーバーが作成するJSONのプロファイルエクスポート1件の最大サイズ。 |
 
@@ -209,7 +213,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 ## 機能スイッチ
 
-失敗したプロバイダー呼び出しの再試行や、ロアブックのグループの選択を固定する動作など、サーバーのオプションの動作は**Settings → Advanced → Features**(設定 → 詳細設定 → 機能)にあります。すべてデフォルトでオフです。いくつかには、設定するとスイッチより優先される環境変数があります。[機能スイッチ](configuration/features.md)を参照してください。
+**Retry provider connection errors**(失敗したプロバイダーの呼び出しを再試行)や**Reuse lorebook group picks**(ロアブックの選択を固定)など、サーバーのオプションの動作は**Settings → Advanced → Features**(設定 → 詳細設定 → 機能)にあります。すべてデフォルトでオフです。いくつかには、設定するとスイッチより優先される環境変数があります。[機能スイッチ](settings/features.md)を参照してください。
 
 <a id="marinara-notices"></a>
 
@@ -245,170 +249,33 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 ## オプションのマルチプレイヤー
 
-友だちとConversation、Roleplay、Game Modeのいずれかで新しいセッションを始められます。全員がそれぞれ自分のMarinaraを起動します。返信用のAIアカウントが必要なのはホストだけです。既存のチャットの設定を使っても、メッセージ、メモ、記憶は共有されません。
+<a id="turn-on-multiplayer"></a>
+<a id="host-a-room"></a>
+<a id="join-a-room"></a>
+<a id="play-game-mode-as-a-party"></a>
+<a id="manage-your-character"></a>
+<a id="move-and-fight-together"></a>
+<a id="share-a-scene"></a>
 
-> **Warning:** 信頼できる人とだけプレイしてください。ホストには接続元のネットワークアドレスが見えます。ホストは共有された内容を保存したり、利用しているAIサービスに送信したりできます。ログイン情報、APIキー、個人情報を共有しないでください。ホストから受け取ったファイル、拡張機能、クライアントは絶対にインストールしないでください。
-
-### マルチプレイヤーの有効化
-
-1. 各プレイヤーのMarinaraの`.env`ファイルに`MULTIPLAYER_ENABLED=true`を設定します。値は正確に`true`と入力してください。
-2. 全員が自分のMarinaraを再起動します。
-3. **Settings → Advanced → Multiplayer**(設定 → 詳細設定 → マルチプレイヤー)を開きます。警告を読んで**Enable multiplayer**(マルチプレイヤーを有効にする)を選びます。
-
-マルチプレイヤーはデフォルトでオフです。ここまでの操作で各種ボタンが使えるようになります。ルームをホストするか、ルームに参加するまで接続は始まりません。
+マルチプレイヤーでは、それぞれ自分のMarinaraから、友だちとConversation、Roleplay、Game Modeのセッションを共有できます。デフォルトではオフです。手順、注意事項、制限は[マルチプレイヤー](settings/multiplayer.md)を参照してください。
 
 <a id="prepare-the-hosts-https-address"></a>
 
-### ホストのHTTPSアドレスの準備
+次の変数でマルチプレイヤーをオンにし、ルームの証明書を設定します。
 
-ゲストのEngineから接続できるホスト名と、`7861`などのルーム専用ポートを選びます。ファイアウォールでプレイヤーからそのポートへの接続を許可してください。通常のMarinaraのポートは公開しないでください。Marinaraはポート転送を自動設定しません。
-
-ホストは、ゲストのEngineが信頼する認証局から、そのホスト名に対して発行された証明書を用意します。既存の`SSL_CERT`と`SSL_KEY`が両方の条件を満たす場合は、[ルームのホスト](#host-a-room)に進んでください。
-
-たとえばTailscaleを使う場合は、Marinaraを実行するすべてのコンピューターを同じTailscaleのプライベートネットワークに接続します。[TailscaleのDNS設定](https://tailscale.com/docs/how-to/set-up-https-certificates)でMagicDNSとHTTPSを有効にします。証明書を発行すると、ホストのデバイスの完全な名前が公開ログに記録されます。
-
-1. ホスト側の非公開フォルダーでターミナルを開きます。`host.example.ts.net`をホストのTailscaleでの完全な名前に置き換え、[証明書の発行コマンド](https://tailscale.com/docs/reference/tailscale-cli#cert)を実行します。
-
-   ```bash
-   tailscale cert --cert-file=room.crt --key-file=room.key host.example.ts.net
-   ```
-
-2. ホストの`.env`ファイルに2つのパスを設定します。例を実際のファイルのフルパスに置き換えます。秘密鍵はホストだけで保管してください。
-
-   ```text
-   MULTIPLAYER_SSL_CERT=/path/to/room.crt
-   MULTIPLAYER_SSL_KEY=/path/to/room.key
-   ```
-
-3. ホストのMarinaraを再起動します。ルームのアドレスにも`https://host.example.ts.net:7861`のように同じ完全な名前を使います。
-
-この2つの設定はルームだけに適用されます。期限が切れる前に証明書を更新してください。証明書が変わったら、Marinaraを再起動して新しい招待を送ります。
-
-<a id="host-a-room"></a>
-
-### ルームのホスト
-
-1. **Create shared session**(共有セッションを作成)または**Play together**(一緒に遊ぶ)を選びます。設定、表示名、共有するペルソナの文章を確認します。
-2. **Your multiplayer HTTPS address**(マルチプレイヤー用のHTTPSアドレス)にアドレスを入力し、ルーム専用のパスワードを設定します。先頭と末尾の空白を除いて12文字以上にしてください。
-3. **Start hosting**(ホストを開始)を選びます。ルームのポートが開きます。
-4. **Players**(プレイヤー)を開き、**Copy invite code**(招待コードをコピー)を選びます。ゲストにコードを送ります。パスワードは別に送ってください。
-5. **Players**で申請を1件ずつ確認します。プレイヤーのキャラクターを確認し、**Approve**(承認)を選ぶと、ルームの履歴がそのプレイヤーに共有されます。
-
-招待は30分で期限切れになります。**Replace invitation**(招待を置き換え)または**Revoke invitation**(招待を取り消す)を選ぶと、新しいゲストは古いコードを使えなくなります。承認済みのゲストの接続を切るには**Remove player**(プレイヤーを外す)を選びます。ゲストのセッションは最長12時間です。
-
-### ルームへの参加
-
-1. 自分のMarinaraで**Join session**(セッションに参加)を開きます。**Invite code**(招待コード)にコードを貼り付け、**Review invitation**(招待を確認)を選びます。
-2. ルーム名を確認します。信頼できる連絡手段で、**Host fingerprint**(ホストのフィンガープリント)の値をホストと照合してください。Marinaraはパスワードを送る前に証明書チェーン、ホスト名、フィンガープリントを確認します。
-3. ルームのパスワードを入力し、共有する表示名とペルソナの文章を確認します。
-4. **Request to join**(参加をリクエスト)を選びます。ホストが承認するとルームが開きます。
-
-招待が使えない場合は[ルームのアドレスと証明書](TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems)を確認してください。Androidのネイティブアプリからはゲストとして参加できません。
-
-### パーティーでのGame Modeのプレイ
-
-1. ホストは**Players**でパーティーを確認し、**Start game**(ゲームを開始)を選びます。AIの仲間は加えなくてもかまいません。
-2. ゲストは**Game status**(ゲームの状態)を開き、自分のキャラクター、バッグ、パーティーのクエスト、発見済みの場所を確認します。アイテム、能力、目的地、提案された行動を選ぶと下書きに入ります。下書きが空のときに**Roll dice**(ダイスを振る)を選ぶと、ダイスロールを入力して編集できます。
-3. 送信前に**Character**(キャラクター)を開くと、**Character sheet**(キャラクターシート)を編集したり、**Your bag**(自分のバッグ)を整理したりできます。[キャラクターの管理](#manage-your-character)を参照してください。
-4. **Submit action**(アクションを送信)または**Pass**(パス)を選びます。ホストは**Game screen**(Game画面)からもプレイできます。パーティーが行動を決めるまでは、**Edit action**(アクションを編集)で自分の行動を変更できます。
-
-全員の準備ができると、ゲームマスター(GM)がラウンドの結果を決めます。新しいプレイヤーの参加とペルソナの変更は次のラウンドから反映されます。接続が切れたプレイヤーがいる場合、ホストはその人を待つか、その人の**Record pass**(パスを記録)または**Remove player**を選びます。
-
-自動返信、**Pause session**(セッションを一時停止)、**Resume session**(セッションを再開)はホストが操作します。デフォルトでは、ホストするセッションごとに最大100ターンの生成ができます。グループの1ターンやゲームのセットアップで、モデルを複数回呼び出す場合があります。
-
-ゲストは**Leave**(退出)で接続を切ります。ホストが**Stop hosting**(ホストを停止)を選ぶと全員のルームが終了します。マルチプレイヤーをオフにしたり、自分のEngineを再起動したりすると、その接続は終了します。再起動後にMarinaraが自動で再接続することはありません。
-
-Conversationのスケジュールはホストが実行します。一部のコマンドやツールはローカルでのみ使えます。一覧は[マルチプレイヤーの互換性](development/multiplayer.md#command-and-feature-compatibility)を参照してください。
-
-<a id="manage-your-character"></a>
-
-#### キャラクターの管理
-
-ゲストは、ターンの合間にパーティーが行動を決めている間、自分のキャラクターを変更できます。送信またはパスした後は次のラウンドまで待ちます。戦闘中は戦闘用の操作を使ってください。
-
-- **Character sheet**で説明、クラス、能力、長所、短所を変更し、**Save sheet**(シートを保存)を選びます。このゲーム内のキャラクターだけが変わります。
-- **Character progression**(キャラクターの成長)で項目と値を選び、**Apply change**(変更を適用)を選びます。選択肢はルールセットとキャラクターのレベルによって変わります。
-- **Your bag**でアイテムを選びます。名前を変えたり、スタックを分けたりできます。通常のアイテムを渡すには、**Quantity**(数量)を設定し、相手を選んで**Give**(渡す)を選びます。装備品を渡す場合は、先に装備を外し、バインドを解除してください。相手を選んで**Offer**(譲渡を提案)を選びます。
-- 装備品の譲渡を提案されたら、**Accept gear**(装備を受け取る)または**Decline**(拒否)を選びます。無害に見えるアイテムでも、受け取ったときにダメージを受けることがあります。どちらかが行動を送信するかパスすると、提案は無効になります。
-- どのアイテムを装備、バインド、有効化できるかはゲームのルールによって決まります。これらの操作ではターンは終了しません。
-- **Use and submit turn**(使ってターンを送信)を選ぶと、その場でアイテムか使用回数1回分を消費し、結果がGMに伝わります。この行動は後から編集できません。先に行動を書きたい場合は、**Game status**でアイテムを選びます。
-
-#### パーティーでの移動と戦闘
-
-- **Game status**で**Party map**(パーティーのマップ)を開き、発見済みの場所を選びます。そこへの移動を提案する文が下書きに入ります。ラウンドの終わりにGMがパーティーの行き先を決めます。
-- 戦闘中は自分のキャラクターのターンを待ちます。行動を選び、案内に従って対象またはマスを選びます。接続が切れた場合はホストが代わりに操作できます。再参加したら、誰のターンかを確認してから行動してください。
-- **Party minigames**(パーティーのミニゲーム)を開くと、**Match the runes**(ルーンをそろえる)や**Pick the lock**(鍵を開ける)で遊べます。そのラウンドの課題は全員同じです。**Quick-time event**(クイックタイムイベント)では、準備ができたらタイマーを開始します。**Submit result as my action**(結果を自分のアクションとして送信)を選んで結果をGMに送ります。これで自分のターンを使います。
-
-<a id="share-a-scene"></a>
-
-### シーンの共有
-
-1. ルームで**Shared scene**(共有シーン)を開きます。プレイヤーがプレビューを共有できるようにするには、ホストが**Allow guests to replace the shared scene**(ゲストによる共有シーンの差し替えを許可)を選びます。
-2. 24 MB以下の画像または音声ファイルを選びます。ホストは動画も選べます。共有前にプレビューを確認します。音声は最長5秒、動画は最初の3秒を無音で繰り返します。
-3. **Share with everyone**(全員と共有)を選びます。後から参加した人を含め、ルームの全員がプレビューを開けます。音声を聴くかループ再生を始めるには、**Play**(再生)を選びます。
-4. プレビューを削除するには、送信者またはホストが**Clear for everyone**(全員の画面から削除)を選びます。
-
-元のファイルは自分のデバイスに残ります。ホストのEngineは、差し替え、削除、ホストの停止のいずれかまでプレビューを1件保持します。Marinaraはプレビューをチャット履歴にもAIへのリクエストにも含めません。
+| 変数 | デフォルト | 説明 |
+| --- | --- | --- |
+| `MULTIPLAYER_ENABLED` | `false` | 値が正確に`true`の場合だけ、**Settings → Advanced → Multiplayer**(設定 → 詳細設定 → マルチプレイヤー)で操作できるようになります。変更には再起動が必要です。 |
+| `MULTIPLAYER_SSL_CERT` | 空 | ルームの接続を受け付けるための証明書。`MULTIPLAYER_SSL_KEY`と一緒に設定します。両方とも空の場合、ルームは`SSL_CERT`と`SSL_KEY`を使います。[ホストのHTTPSアドレスの準備](settings/multiplayer.md#prepare-the-hosts-https-address)を参照してください。 |
+| `MULTIPLAYER_SSL_KEY` | 空 | ルームの接続を受け付けるための秘密鍵。2つのうち片方だけを設定すると、ホストできません。 |
 
 ## エージェントと拡張機能
 
-任意で追加できる公式のエージェントは、アプリの**Agents → Agent Organizer**(エージェント → エージェント管理)からインストールします。Marinaraは、自分のメジャーバージョンに合った[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)のカタログを選びます。
-
-- **アップデート:** Marinaraは、インストール済みのパッケージの新しいバージョンをダウンロードする前に確認します。**Not now**(今はしない)を選ぶと現在のバージョンのままになり、Agent Organizerに**Update**(アップデート)が残ります。新規インストールの直後は、パッケージは入っていません。
-- **パッケージの保存場所:** `DATA_DIR/capability-packages`です。Dockerのボリューム、独自のデータフォルダー、バックアップ、通常のアップグレードでも失われません。これはデスクトップ、Docker、Termuxに当てはまります。iOSやそのほかのブラウザーは、接続先のサーバーにあるパッケージを使います。
-- **ディスク使用量:** Marinaraは各パッケージの現在のバージョンと1つ前のバージョンを残し、それより古いバージョンと、`DATA_DIR/capability-runtime-snapshots`にある一時的なコピーを削除します。パッケージのデータが削除されることはありません。
-- **オフライン時:** GitHubに到達できないとき、アップデートを断ったとき、検証に失敗したときも、インストール済みのパッケージはそのバージョンのまま動き続けます。
-
-### カスタムエージェントのインポート
-
-外部のエージェントのファイル、フォルダー、リポジトリーはロックされています。許可するには、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)で**Allow custom Agent imports**(カスタムエージェントのインポートを許可)をオンにします。環境変数は必要ありません。オンにするまで、インポートの操作はグレー表示のままです。
-
-インポートするたびに、まずそのエージェントが要求する機能を表示します。権限は明示的に承認する必要があります。同梱された関数やツールの選択はインポートされず、生成されたCSSは無害化され、結果の動作は承認済みの機能と照らし合わせて検査されます。この設定をオフにすると、インポートしたエージェントは止まります。Marinaraの中で作ったエージェントと公式パッケージには影響しません。
-
+<a id="custom-agent-imports"></a>
 <a id="custom-agent-repositories"></a>
-
-### カスタムエージェントのリポジトリー
-
-リポジトリーのプロンプトやツールは検証されていないため、リポジトリーはデフォルトでオフです。`ENABLE_CUSTOM_AGENT_REPOS=true`を設定し、**Allow custom Agent imports**(カスタムエージェントのインポートを許可)をオンにしてから、**Agents → Agent Organizer → Custom Sources**(エージェント → エージェント管理 → カスタムソース)を開いて、公開されているGitHubリポジトリーをプレビューします。ソースの追加にも、その後の変更の適用にも、確認が必要です。同期は手動で、Marinaraがバックグラウンドでリポジトリーをクローンしたり、確認しに行ったりすることはありません。受け付けるのは、リポジトリーのルートを指すGitHubのURLだけです。
-
-リポジトリーでは、エージェント、Game Modeのルールセット、またはその両方を公開します。ルートには次のものを置きます。
-
-- `agents.json`は、ダウンロードできるエージェントと同じ形式の配列です。
-
-  ```json
-  [
-    {
-      "id": "continuity-helper",
-      "name": "Continuity Helper",
-      "description": "Checks recent turns for contradictions.",
-      "phase": "post_processing",
-      "enabledByDefault": false,
-      "category": "writer",
-      "defaultPromptTemplate": "Check {{messages}} for continuity errors."
-    }
-  ]
-  ```
-
-- `rulesets`には、`.json`ファイル1つにつき1つのルールセットを入れます。ファイルは最大32個、1つあたり512 KBまでです。読み込むのは直下にあるファイルだけです。プレビューには、各ルールセットの名前、バージョン、扱う範囲が表示されます。ルールセットのGame Master向けの文章は、それを使うすべてのゲームでモデルに送られるため、信頼できる相手のものだけをインストールしてください。
-
-インポートしたルールセットには、`alice/my-5e`のようにリポジトリーの所有者の名前が付くため、公式の名前と重なることはありません。すべてのバージョンが保持され、ゲームは開始したときとまったく同じバージョンでプレイされます。同じバージョンが異なる内容で届いた場合、Marinaraはインストール済みのものを残し、作者にバージョン番号を上げてもらうよう案内します。Marinaraが読み取れないファイルは、理由とともに一覧に表示され、スキップされます。
-
-同期すると、プレビューに表示された、リポジトリーが管理するプロンプト、設定、ツールの値が、リモートの値に置き換わります。アカウントとアートワークの選択はローカルのまま残ります。上流からエージェントが消えた場合、そのエージェントは通常のローカルのエージェントとして残り、リポジトリーとの関連付けだけが外れます。ソースを削除したときも同じで、そのルールセットはインストールされたまま残ります。
-
-カスタムエージェントは、Context Sources(コンテキストソース)で**Previous output**(前回の出力)をオンにすると、自身の直近の成功した出力を読み取ることもできます。**JSON context output**(JSON形式のコンテキスト出力)では、`{"text":"main prompt content","agent-context":"private continuation context"}`を返します。メインプロンプトに入るのは`text`だけです。**Hide output as spoilers**(出力をスポイラーとして隠す)を使うと、保存済みの出力は折りたたまれたままになります。再生成では置き換えられるターンが除外され、削除済みのメッセージや非アクティブなスワイプはコンテキストに使われません。
-
 <a id="external-extensions"></a>
 
-### 外部拡張機能(External Extensions)
-
-サードパーティー製の拡張機能をインポートするには、2つの許可が必要です。環境変数は、サーバーを運用する側の許可です。Danger Zoneのスイッチは、利用者本人の同意です。
-
-1. `.env`に`ENABLE_EXTERNAL_EXTENSIONS=true`を設定します。
-2. **Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、データ削除の操作より下までスクロールして、警告を読んでから**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)をオンにします。
-
-すると、**Settings → Addons**(設定 → アドオン)の下に**External Extensions**(外部拡張機能)セクションが表示されます。どちらかの許可を閉じると、外部のレコードは無効になり、そのコードも停止します。手動で保存したもの、以前の形式のもの、プロファイルからインポートしたもの、出所が不明なものは外部として扱われます。そのため、フォルダーにファイルを置くだけでは、この2つの許可を回避できません。Professor Mariの下書きには、どちらの許可も必要ありません。下書きは無効の状態で作られ、実行するにはそのコードのハッシュそのものを承認する必要があります。
-
-デフォルトは、サンドボックス化されたブラウザー拡張機能です。古いパッケージの一部は、Marinaraのページを必要とするため**Full page access**(ページ全体へのアクセス)と表示されます。このモードでは、承認したコードがMarinaraのページ内で動き、ページの内容、ブラウザーのストレージ、ネットワークAPI、セッションにアクセスできます。このモードを使えるのは、2つの許可が両方とも開いているExternal Extensionsだけで、別途警告への同意も必要です。無効にした後は、ページを再読み込みしてください。
+公式のエージェントは、**Agents → Agent Organizer**(エージェント → エージェント管理)から`DATA_DIR/capability-packages`にインストールします。ほかの人が作った[エージェントのファイル](agents/agent-repositories.md#allow-custom-agent-imports)、[GitHubのエージェントリポジトリー](agents/agent-repositories.md#add-a-custom-agent-repository)、[サードパーティー製の拡張機能](agents/agent-repositories.md#allow-external-extensions)は、デフォルトでは利用できません。利用を許可するためのサーバー側の設定が、[特権API](#privileged-apis-admin_secret)の`ENABLE_CUSTOM_AGENT_REPOS`と`ENABLE_EXTERNAL_EXTENSIONS`です。手順と各ソースでできることは、[エージェントリポジトリーと外部拡張機能](agents/agent-repositories.md)を参照してください。
 
 ## 環境変数の完全なリファレンス
 
@@ -428,7 +295,7 @@ Conversationのスケジュールはホストが実行します。一部のコ�
 | `MARINARA_NOTICES_URL` | `notices`ブランチの`notices.json` | フォークやミラー向けに、お知らせファイルを上書きします。同じ方法で検証され、`https://github.com/Pasta-Devs/`以外を指すリンクは削除されます。このURLのホストは、hostsファイルかDNSに登録されている必要があります。[Marinaraのお知らせ](#marinara-notices)を参照してください。 |
 | `MODEL_CATALOG_REFRESH` | `true` | 保存済みのモデル一覧をサーバーがバックグラウンドで更新するかどうか。[モデル一覧のバックグラウンド更新](#background-model-list-refresh)を参照してください。 |
 | `MARINARA_ENV_FILE` | プロジェクトルートの`.env` | `.env`ファイルのパスを変更します。起動前に設定してください。 |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | サーバー全体で同時に実行する画像・動画リクエストの最大数。ローカルのComfyUIやSwarmUIでVRAMが足りなくなる場合は、1-2に下げてください。`0`にすると上限をなくします。無効な値は警告を出して無視されます。一括処理が最後の枠を使うことはありません。この上限は、**Queue media generation requests**(メディア生成リクエストを順番待ちにする)に加えて適用されます。この設定は**Settings → Generations → Overall Generations**(設定 → 生成 → 生成全般)にあってデフォルトでオンになっており、画像と動画のジョブをアカウントごとに順番待ちにします。 |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | サーバー全体で同時に実行する画像・動画リクエストの最大数。ローカルのComfyUIやSwarmUIでVRAMが足りなくなる場合は、1-2に下げてください。`0`にすると上限をなくします。無効な値は警告を出して無視されます。一括処理が最後の枠を使うことはありません。この上限は、**Queue image and video requests**(メディア生成リクエストを順番待ちにする)に加えて適用されます。この設定は**Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般)にあってデフォルトでオンになっており、画像と動画のジョブをアカウントごとに順番待ちにします。 |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000`(10分) | リクエストが空き枠を待つ時間。これを過ぎると失敗します。`0`にすると無期限に待ちます。 |
 | `MARINARA_SHARED_GPU_HOSTS` | 空 | ローカルモデルとローカルの画像・動画バックエンドが1台のGPUを共有する場合(llama-swapなど)の、カンマ区切りの`host:port`一覧。一覧内のホストへのテキストとメディアのリクエストは交互に処理されるため、画像がチャットの返信の後ろでいつまでも待たされることはありません。画像やクリップが待つ時間は、最長で`MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`です。埋め込みは待機させません。再起動しなくても新しいリクエストに適用されます。 |
 | `MARINARA_ENV_WATCH` | `1` | `.env`の監視方法。デフォルト: 変更の通知を使い(約250 msの待ち合わせ)、予備として30秒ごとに確認します。`poll`: 常に30秒ごとの確認を使います。`0`: オフ。[再起動とホットリロード](#restart-or-hot-reload)を参照してください。 |
@@ -466,7 +333,7 @@ Conversationのスケジュールはホストが実行します。一部のコ�
 
 ### ロアブック
 
-すべてデフォルトではオフです。`LOREBOOK_STABLE_GROUP_WINNERS`と`LOREBOOK_COMPACT_STORED_SCANS`は`.env`を変更した後の次の生成から、`LOREBOOK_NEW_BOOK_VECTORS`は次に作成するロアブックから適用されます。`LOREBOOK_STABLE_GROUP_WINNERS`または`LOREBOOK_NEW_BOOK_VECTORS`が設定されている場合は、**Settings → Advanced → Features**(設定 → 詳細設定 → 機能)にある対応するスイッチ(**Stable lorebook picks**または**Vectors on for new lorebooks**(新しいロアブックのベクトルをオンにする))より優先されます。設定されていなければ、スイッチで決まります。[機能スイッチ](configuration/features.md)を参照してください。
+すべてデフォルトではオフです。`LOREBOOK_STABLE_GROUP_WINNERS`と`LOREBOOK_COMPACT_STORED_SCANS`は`.env`を変更した後の次の生成から、`LOREBOOK_NEW_BOOK_VECTORS`は次に作成するロアブックから適用されます。`LOREBOOK_STABLE_GROUP_WINNERS`と`LOREBOOK_NEW_BOOK_VECTORS`が設定されている場合は、**Settings → Advanced → Features**(設定 → 詳細設定 → 機能)にある対応するスイッチより優先されます。[機能スイッチ](settings/features.md)を参照してください。
 
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
@@ -480,13 +347,13 @@ Conversationのスケジュールはホストが実行します。一部のコ�
 
 ### 堅牢性
 
-デフォルトでは`STORAGE_YIELDING_SERIALIZE`だけがオンです。それ以外はオフで、従来の動作のままです。`STORAGE_CACHE_WINDOWS_BOOT_ID`、`SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`、`SHUTDOWN_FORCE_EXIT_ON_REPEAT`の変更には再起動が必要です。それ以外は、`.env`を変更すると適用されます。`PROVIDER_RETRY_TRANSIENT_ERRORS`を設定すると、**Settings → Advanced → Features**(設定 → 詳細設定 → 機能)の**Retry failed provider calls**(失敗したプロバイダー呼び出しを再試行)スイッチより優先されます。設定しない場合は、スイッチで決まります。
+デフォルトでは`STORAGE_YIELDING_SERIALIZE`だけがオンです。それ以外はオフです。`STORAGE_CACHE_WINDOWS_BOOT_ID`、`SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`、`SHUTDOWN_FORCE_EXIT_ON_REPEAT`の変更には再起動が必要です。それ以外は、`.env`を変更すると適用されます。`PROVIDER_RETRY_TRANSIENT_ERRORS`を設定すると、**Settings → Advanced → Features**(設定 → 詳細設定 → 機能)にある対応するスイッチより優先されます。[機能スイッチ](settings/features.md)を参照してください。
 
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
 | `PROVIDER_RETRY_TRANSIENT_ERRORS` | `false` | 接続が拒否されたか到達できなかった場合、または502か503の場合に、最大5秒の待機を挟んで最大2回再試行します。対象は、テキストが届き始める前だけです。504や途中で切れた接続は再試行しません。アカウントにフォールバックがある場合は使われず、すぐにフォールバックを試します。失敗の確定が遅いホストでは、エラーの表示が約20秒遅れることがあります。 |
 | `STORAGE_SKIP_UNCHANGED_WRITES` | `false` | チャットファイルまたは`manifest.json`の内容が、このサーバーが最後に書き込んだものと同じで、ディスク上のファイルも変わっていない場合、保存時に書き直しを省略します。`.bak`から復元した直後のファイルは必ず書き直します。 |
-| `STORAGE_YIELDING_SERIALIZE` | `true` | 大きなチャットファイルの準備と書き込みを短い区間に分け、非常に長いチャットを保存してもほかのリクエストが止まらないようにします。書き込まれるバイト列は同じです。`false`にすると、2026年12月より前と同じようにファイルごとに一度に保存します。 |
+| `STORAGE_YIELDING_SERIALIZE` | `true` | 大きなチャットファイルの準備と書き込みを短い区間に分け、非常に長いチャットを保存してもほかのリクエストが止まらないようにします。書き込まれるバイト列は同じです。`false`にすると、ファイルごとに一度に保存します。 |
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Windowsのみ。ストレージロックが起動のたびに行う起動時刻の確認(約1.5～2秒のPowerShell処理)の結果を、次の再起動まで`DATA_DIR`内の`.writer-boot-id.json`に記憶します。 |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Windowsのみ。<kbd>Ctrl</kbd>+<kbd>Break</kbd>やコンソールを閉じる操作でも、サーバーを正常に停止し、保留中の保存を書き込みます。コンソールを閉じる場合は、Windowsが許す約5秒に収まるよう、短い期限を使います。 |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | 最初の<kbd>Ctrl</kbd>+<kbd>C</kbd>または<kbd>Ctrl</kbd>+<kbd>Break</kbd>から1.5秒より後にもう一度押すと、サーバーをすぐに終了します。書き込まれていない保存が失われる場合があります。この設定がない場合、繰り返しは無視され、8秒の終了期限が適用されます。 |
@@ -502,7 +369,7 @@ Conversationのスケジュールはホストが実行します。一部のコ�
 | `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | **Claude (Subscription)**のアカウント用に、MarinaraがClaude Codeのコピーをダウンロードしてよいかどうか。ダウンロードするのは、デスクトップアプリのように同梱版がなく、このコンピューターに十分新しいClaude Codeもない場合だけです。アカウントを初めてテストしたとき、またはそのアカウントで初めてメッセージを送ったときに始まります。`false`にすると一切ダウンロードしません。その場合はClaude Codeを自分でインストールしてください。 |
 | `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | **Claude (Subscription)**のアカウントで、このコンピューターのClaude Codeが同梱版と同じかそれより新しい場合に、そちらを使うかどうか。Androidには同梱版がないため、オンにしておく必要があります。`false`にすると、常に同梱版を使います。デスクトップアプリでは、Marinaraがダウンロードしたコピーを使います。5分以内に反映されます。 |
 | `DOCS_I18N_BASE_URL` | 公式の`docs-i18n`ブランチ | ドキュメントとUIの言語パックのダウンロード元。UIパックは、その`ui/`配下を使います。公開された`https://`ホストでなければなりません。 |
-| `GIPHY_API_KEY` | 空 | ConversationモードのGIF検索に使うGiphyのキー。設定して再起動するまで、検索はオフのままです。 |
+| `GIPHY_API_KEY` | 空 | ConversationモードのGIF検索に使うGiphyのキー。設定するまで、検索はオフのままです。再起動は不要です。 |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Intifaceの触覚アプリのデフォルトのアドレス。 |
 | `SPOTIFY_REDIRECT_URI` | リクエストから自動で決まる | Spotifyのログインのコールバック用URLを上書きします。TLSを上流で終端している場合に設定します。 |
 | `MARI_WIKI_CONTENT_MAX_BYTES` | `50000` | Professor Mariが切り詰める前に読み込むwikiページの内容の最大サイズ。 |
@@ -527,8 +394,10 @@ Conversationのスケジュールはホストが実行します。一部のコ�
 
 ## 関連ガイド
 
-- [機能スイッチ](configuration/features.md)
+- [機能スイッチ](settings/features.md)
 - [リモートアクセス: ログインとIP許可リスト](REMOTE_ACCESS.md)
+- [マルチプレイヤー](settings/multiplayer.md)
+- [エージェントリポジトリーと外部拡張機能](agents/agent-repositories.md)
 - [Marinaraがデータを保存する場所](data/where-data-is-stored.md)
 - [AIプロバイダーへの接続](connections/connecting-to-a-provider.md)
 - [シーン動画](media/scene-video.md)

@@ -4,7 +4,7 @@ Le panneau **Chats** contient tous tes chats. Utilise-le pour démarrer, trouver
 
 Sur un ordinateur, **Chats** s'ouvre dans la barre latérale, au même endroit que **Personnages** et les autres panneaux. Un seul s'affiche à la fois : ouvrir un panneau remplace **Chats**, et cliquer sur **Chats** le fait revenir. La barre latérale est à droite, sauf si tu règles **Côté de la barre latérale** sur **Gauche** (voir [Réglages d'apparence](../appearance/appearance-settings.md#other-app-style-controls)). Sur un téléphone ou une tablette, elle s'ouvre comme un panneau en plein écran.
 
-Sur un ordinateur, **Chats** peut aussi flotter dans sa propre fenêtre à côté du chat, pour rester ouvert pendant qu'un panneau utilise la barre latérale : clique sur **Float Chats** (faire flotter Chats) dans son en-tête, ou fais glisser l'en-tête vers l'extérieur. Un chat que tu choisis dans la fenêtre s'ouvre derrière elle, et la fenêtre reste ouverte. Voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Sur un ordinateur, **Chats** peut aussi flotter dans sa propre fenêtre à côté du chat, pour rester ouvert pendant qu'un panneau utilise la barre latérale : clique sur **Float Chats** (faire flotter Chats) dans son en-tête, ou fais glisser l'en-tête vers l'extérieur. Un chat que tu choisis dans la fenêtre s'ouvre derrière elle, et la fenêtre reste ouverte. Voir [Faire flotter un panneau à côté de ton travail](windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## La liste des chats et les onglets de mode
 
@@ -23,7 +23,7 @@ Chaque ligne affiche le nom du chat et les avatars de ses personnages. Dans les 
 Avant de commencer : ajoute au moins un compte dans **Connections** (Connexions). Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
 
 1. Clique sur l'onglet du mode voulu.
-2. Touche le bouton **+** en haut du panneau. Son libellé est **New Conversation**, **New Roleplay** ou **New Game**, selon l'onglet.
+2. Touche **Ajouter** (le bouton **+**) en haut du panneau.
 
 Marinara crée et ouvre le chat. **Chat Settings** (réglages du chat) et un assistant de configuration s'ouvrent à côté. Le chat porte d'abord le nom **New Conversation**, **New Roleplay** ou **New Game**. Si tu as enregistré un profil de réglages par défaut marqué d'une étoile pour Conversation ou Roleplay, Marinara l'applique au nouveau chat. Voir [Profils de réglages](settings-profiles.md).
 
@@ -31,15 +31,7 @@ Si ça n'a pas marché : sans compte enregistré, la fenêtre **Add account** (a
 
 ## Importer un chat
 
-Tu peux importer un historique de chat `.jsonl` depuis SillyTavern ou Marinara.
-
-1. Clique sur l'onglet du mode dans lequel le chat doit atterrir.
-2. Touche le bouton **Import** (importer) en haut du panneau. Son libellé est **Import SillyTavern or Marinara chat JSONL**.
-3. Choisis ton fichier `.jsonl`.
-
-Marinara crée le chat, l'ouvre et affiche **Imported N messages**. Pour les formats d'export et l'export en lot, voir [Exporter et importer des chats](export-import.md).
-
-Si ça n'a pas marché : un petit message en bas de l'écran affiche **Import failed** avec la raison. Seuls les fichiers `.jsonl` sont acceptés.
+**Import / Export**, en haut du panneau, ouvre la fenêtre **Import / Export Chats**. Elle importe des chats `.jsonl` de SillyTavern ou de Marinara, ou un `.zip` qui les contient, et exporte les chats dans un seul `.zip`. Voir [Importer un chat comme nouveau chat](export-import.md#import-a-chat-as-a-new-chat) et [Exporter plusieurs chats à la fois](export-import.md#export-several-chats-at-once).
 
 ## Renommer un chat
 
@@ -56,16 +48,11 @@ Voir [Vue d'ensemble des Chat Settings](chat-settings.md) pour savoir comment ou
 ## Supprimer un chat
 
 1. Touche le bouton en forme de corbeille sur la ligne du chat. Sur un ordinateur, il apparaît quand tu passes le pointeur sur la ligne.
-2. Dans la boîte de dialogue **Delete Chat** (supprimer le chat), clique sur **Delete** (supprimer).
+2. Dans la boîte de dialogue **Supprimer le chat**, clique sur **Supprimer**.
 
 La suppression est définitive. Elle interrompt aussi toute réponse encore en cours d'écriture pour ce chat.
 
-Si le chat a plusieurs branches, la boîte de dialogue indique combien et propose deux choix :
-
-- **Delete This Branch Only** (supprimer seulement cette branche) retire la branche sur laquelle tu as cliqué.
-- **Delete All N branches** (supprimer les N branches) retire toutes les branches du groupe.
-
-Pour gérer les branches sans supprimer le chat, voir [Branches de chat](branches.md).
+Si le chat a plusieurs branches, la boîte de dialogue en indique le nombre et propose **Supprimer uniquement cette branche** ou **Delete All N branches**. Pour gérer les branches sans supprimer le chat, voir [Supprimer une branche](branches.md#delete-a-branch).
 
 Le réglage global de l'application **Confirm before deleting** (confirmer avant de supprimer) contrôle ces boîtes de dialogue. Il est activé par défaut. Il se trouve dans **Settings → General** (Paramètres → Général).
 
@@ -112,19 +99,23 @@ Le menu de tri (**Sort chats**) propose ces options :
 | **Oldest** | Les plus anciens en premier. |
 | **A-Z** et **Z-A** | Par nom. |
 
-Quand un chat de l'onglet a un tag, une pastille **Tags (N)** apparaît. Clique dessus pour dérouler les tags, puis clique sur un tag pour n'afficher que les chats qui le portent. Clique sur **Clear** (effacer) pour retirer le filtre. Ce panneau ne permet pas d'ajouter des tags à un chat.
+Quand au moins un chat de l'onglet possède un tag, un bouton **Tags (N)** apparaît. Clique dessus pour ouvrir la liste des tags :
 
-La liste affiche 100 chats à la fois. Clique sur **Load more** (charger plus) pour voir le lot suivant.
+- Clique sur un tag pour n'afficher que les chats qui le portent. Clique à nouveau pour masquer ces chats à la place (le tag apparaît sous la forme **− tag**). Un troisième clic le retire du filtre.
+- Avec plusieurs tags, choisis **Any (OR)** pour afficher les chats qui portent l'un d'eux, ou **All (AND)** pour ceux qui les portent tous.
+- Clique sur **Effacer** pour retirer tous les filtres de tags.
+
+Ce panneau ne permet pas d'ajouter des tags à un chat.
 
 <a id="selecting-multiple-chats"></a>
 
 ## Sélectionner plusieurs chats
 
-1. Clique sur le bouton en forme de coche, **Select chats** (sélectionner des chats), en haut du panneau.
+1. Clique sur **Plus d'actions** (le bouton **⋯** à côté du menu de tri), puis sur **Select chats**.
 2. Clique sur chaque chat voulu. Les lignes affichent une case à cocher au lieu d'ouvrir le chat.
 3. Utilise la barre en bas, qui indique combien de chats sont sélectionnés.
 
-**Export** (exporter) télécharge les chats sélectionnés dans un seul fichier `.zip` de fichiers `.jsonl`. **Delete** te demande de confirmer dans une boîte de dialogue **Delete Chats**, puis les supprime. **Move** (déplacer) les place dans un dossier que tu choisis. Clique de nouveau sur le bouton en forme de coche pour quitter le mode sélection. Changer d'onglet efface aussi la sélection.
+**Exporter** télécharge les chats sélectionnés dans un seul fichier `.zip` contenant des fichiers `.jsonl` (voir [Exporter plusieurs chats à la fois](export-import.md#export-several-chats-at-once)). **Supprimer** demande confirmation dans une boîte de dialogue **Supprimer les chats**, puis les supprime. **Déplacer** les place dans le dossier que tu choisis. Pour quitter le mode de sélection, clique sur **Terminé** dans la barre, ou choisis **Plus d'actions → Annuler la sélection**. Changer d'onglet efface aussi la sélection.
 
 <a id="applying-a-profile-to-several-chats"></a>
 
@@ -142,4 +133,11 @@ Si un chat ne peut pas être modifié, il reste sélectionné et un message indi
 
 ## Les chats récents sur l'écran d'accueil
 
-L'écran d'accueil comporte un widget **Recent chats** (chats récents) avec tes derniers chats. Chacun affiche son nom, un badge de mode et son dernier message. Clique sur un chat pour l'ouvrir. Sans aucun chat, le widget affiche **Your chats will show here**. Voir [Les widgets de l'accueil](../home/welcome.md#home-widgets).
+L'écran d'accueil comporte un widget **Chats récents** avec tes derniers chats. Chacun affiche son nom, un badge de mode et son dernier message. Clique sur un chat pour l'ouvrir. Sans aucun chat, le widget affiche **Your chats will show here**. Voir [Les widgets de l'accueil](../home/welcome.md#home-widgets).
+
+## Guides associés
+
+- [Exporter et importer des chats](export-import.md) : formats de fichiers, import et export groupé.
+- [Branches de chat](branches.md) : groupes de branches et suppression de branches.
+- [Profils de réglages](settings-profiles.md) : les profils que tu peux appliquer à plusieurs chats.
+- [Fenêtres, panneaux et dispositions](windows-and-layouts.md#float-a-panel-beside-your-work-computer) : faire flotter **Chats** dans sa propre fenêtre.

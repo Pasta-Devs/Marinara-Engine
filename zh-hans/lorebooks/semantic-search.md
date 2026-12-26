@@ -12,7 +12,15 @@
 
 ### 第 1 步：选一个嵌入来源
 
-开始之前：你需要一个其服务提供嵌入的账号，或者使用内置模型。并不是所有服务都提供嵌入。如果你的服务不提供，编辑器会提示你改选一个专门的嵌入账号。
+嵌入来源是把文本转换成向量的模型，共有三类：
+
+| 来源 | 需要什么 | 设置方法 |
+| --- | --- | --- |
+| **Built-in model (embeddings)**(内置模型，嵌入) | 一次性下载。在自己的电脑上运行，不需要 API 密钥。 | [使用内置嵌入模型](../connections/local-model.md#use-the-built-in-embedding-model) |
+| **Built-in model**(内置模型) | 已下载的内置聊天模型。在 Lite 版本中隐藏。 | [内置模型设置](../connections/local-model.md) |
+| 带嵌入模型的账号 | 提供嵌入的服务。并不是所有服务都提供；如果你的服务不提供，编辑器会提示选择专门的嵌入账号。 | 下方的方案一 |
+
+对大多数人来说，**Built-in model (embeddings)** 是最简单的选择。
 
 方案一：使用带嵌入模型的账号。
 
@@ -24,13 +32,13 @@
 
 想通过另一个账号的密钥和地址发送嵌入请求，就在 **Embedding provider**(嵌入服务商) 下选择那个账号。默认是 **Same as this provider**(与此服务商相同)。如果所选账号有自己的嵌入模型，Marinara 就用它；否则使用这里填写的模型名称。
 
-方案二：使用内置模型。它在你的电脑上运行，不需要 API 密钥，在选择器里叫 **Built-in model**(内置模型)。下载之后它才会出现，在 Lite 版本里则会隐藏。见[内置模型设置](../connections/local-model.md)。
+方案二：使用内置模型。在 **Connections → Built-in**(连接 → 内置) 中下载 **Built-in model (embeddings)**，再点击 **Use for Embeddings**(用于嵌入)。见[使用内置嵌入模型](../connections/local-model.md#use-the-built-in-embedding-model)。内置聊天模型也能生成嵌入，下载后会在选择器中显示为 **Built-in model**。
 
 想把某个来源设为所有没有自己设置的账号的默认来源，就打开 **Connections**，在 **Embeddings**(嵌入) 这项工作里选它。账号自己的设置仍然优先。默认选项 **Marinara's own search**(Marinara 自带的搜索) 会保留内置模型作为后备。
 
 ### 第 2 步：打开 Vectors
 
-新建的世界书默认关闭语义搜索。
+新世界书的 **Vectors** 默认关闭，除非在 **Create lorebook**(创建世界书) 窗口中开启了 **Vectors**，或在 **Settings → Advanced → Features**(设置 → 高级 → 功能) 中开启了 **Vectors on for new lorebooks**(新世界书默认启用向量)。
 
 1. 打开这本世界书，停在 **Overview**(总览) 选项卡。
 2. 打开 **Vectors**。开启时，条目也能按含义被找到。关闭时，关键词照常工作，这本世界书也不会被向量化。
@@ -39,7 +47,7 @@
 
 ### 第 3 步：给条目做向量化
 
-1. 在 **Semantic search (embeddings)** 面板的下拉菜单里选一个来源。第一个选项是 **No semantic search**(不使用语义搜索)。可用时，接下来是 **Built-in model**，然后是你符合条件的账号。
+1. 在 **Semantic search (embeddings)** 面板的下拉菜单里选一个来源。第一个选项是 **No semantic search**(不使用语义搜索)。接下来是已下载的内置模型（先是 **Built-in model (embeddings)**，再是 **Built-in model**），然后是符合条件的账号。
 2. 点击 **Vectorize N missing**(向量化缺失的 N 个条目)，比如“Vectorize 5 missing”。
 3. 等待完成。一个小标签会显示进度，比如“8/12 entries vectorized”，全部完成后它会变绿。
 
@@ -72,7 +80,7 @@
 
 已存的向量属于生成它们的那个模型。换模型之后，用 **Re-vectorize N entries** 或 **Re-vectorize all**，让每个条目都用同一个模型。如果“只补缺失”的那一轮算出的向量维度不同，就会被拒绝，并提示“Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models.”
 
-有一种失败不会报错。聊天时，Marinara 用当前账号的嵌入模型，或者它的 **Embedding provider** 那边的模型，把你的消息转成嵌入。如果账号两者都没设，就用 **Embeddings** 这项工作的来源，或者内置模型。如果这个模型的向量维度和条目的向量不同，Marinara 会在语义匹配中跳过这些条目，而且不显示任何错误。向量化时就用聊天时实际使用的那个来源，换过模型之后也要重新向量化。
+聊天时，Marinara 会用当前账号的嵌入模型，或其 **Embedding provider** 中的模型，为消息生成嵌入。如果账号两者都没设置，就使用 **Embeddings** 工作的来源，或内置模型。用其他模型向量化的条目会在语义匹配时被跳过。条目使用的模型与 **Embeddings** 默认模型不同时，面板会显示数量并发出提醒，还会提供 **Re-vectorize with**(用指定模型重新向量化)，让你用默认模型重新向量化。向量化时要使用与聊天相同的来源，每次更换模型后都要重新向量化。
 
 ## 语义搜索与 Knowledge Router
 

@@ -51,7 +51,7 @@ Workflow w formacie API różni się od zwykłego workflow z edytora wizualnego.
 
 ## Workflow wideo w ComfyUI
 
-Dodaj konto **ComfyUI** w sekcji **Images & video** i otwórz jego model wideo. Wklej workflow w formacie API do wymaganego pola **ComfyUI workflow (optional)**. WAN 2.2 i inne lokalne grafy wideo są obsługiwane, o ile ten sam workflow działa w ComfyUI i zapisuje plik MP4 przez wyjście takie jak podstawowy węzeł **SaveVideo**.
+Dodaj konto **ComfyUI** w sekcji **Images & video** i otwórz jego model wideo. Wklej workflow w formacie API do pola **ComfyUI workflow (required)** (workflow ComfyUI, wymagany). WAN 2.2 i inne lokalne grafy wideo są obsługiwane, o ile ten sam workflow działa w ComfyUI i zapisuje plik MP4 przez wyjście takie jak podstawowy węzeł **SaveVideo**.
 
 Workflow wideo może korzystać z tych symboli zastępczych, trzymanych wewnątrz cudzysłowów:
 
@@ -60,9 +60,14 @@ Workflow wideo może korzystać z tych symboli zastępczych, trzymanych wewnątr
 | `%prompt%`               | Skompilowany prompt sceny lub animacji.                             |
 | `%width%`, `%height%`    | `832×480` dla 480p albo `1280×720` dla 720p, zamienione przy 9:16.  |
 | `%seed%`                 | Nowe losowe 32-bitowe ziarno.                                       |
-| `%length%`               | Długość klipu jako liczba klatek przy 16 fps.                       |
+| `%length%`               | Długość klipu jako liczba klatek przy wartości **Klatki na sekundę (FPS)** z połączenia (domyślnie 16).                       |
+| `%fps%` | Liczba klatek na sekundę z połączenia, od 1 do 120. |
+| `%length_s%`, `%duration_seconds%` | Długość klipu w sekundach. |
 | `%model%`                | Wartość Model zapisana w połączeniu, jeśli jest ustawiona.          |
 | `%reference_image_name%` | Nazwa wgranego pliku pierwszej klatki dla węzła **LoadImage**.      |
+| `%reference_image%` | Pierwsza klatka jako dane base64, dla workflow przyjmujących ją w ten sposób (SwarmUI wymaga tego symbolu). |
+
+Workflow storyboardów LTX 2.3 mogą też używać `%global_prompt%`, `%local_prompts%` i `%segment_lengths%`. Zobacz [Storyboardy LTX 2.3](ltx-2-3-storyboards.md#placeholders).
 
 Marinara ustawia workflow w kolejce przez `/prompt`, odpytuje `/history` i pobiera plik MP4 wskazany w wyjściu `gifs` lub `images`. Akcje typu obraz-na-wideo dostarczają `%reference_image_name%`, a testy połączenia z samym tekstem już nie – dlatego to wejście powinno być opcjonalne, gdy jeden workflow ma obsłużyć oba przypadki.
 
@@ -192,7 +197,7 @@ Efekty bywają dzięki temu spójniejsze niż przy jednym uniwersalnym workflow,
 
 - [Dostawcy generowania obrazów i konfiguracja](image-providers.md) opisuje wszystkie obsługiwane usługi obrazów oraz wspólne ustawienia obrazów.
 - [Generowanie wideo sceny](scene-video.md) opisuje połączenia wideo i wszystkie miejsca, w których pojawia się wideo scen.
-- [Storyboardy LTX 2.3 w Game Mode](../game/ltx-2-3-storyboards.md) opisuje workflow LTX Director API, symbole zastępcze i zalecane ustawienia trybu Game Mode.
+- [Storyboardy LTX 2.3 w Game Mode](ltx-2-3-storyboards.md) opisuje workflow LTX Director API, symbole zastępcze i zalecane ustawienia trybu Game Mode.
 - [Profile stylu obrazów](style-profiles.md) wyjaśniają, czym są wielokrotnego użytku style promptów w aplikacji Marinara Engine.
 - [Agent Illustrator](illustrator-agent.md) opisuje automatyczne ilustrowanie scen.
 - [Konfiguracja serwera](../CONFIGURATION.md) dokumentuje dostęp z sieci lokalnej oraz limity czasu dla ComfyUI.

@@ -70,7 +70,7 @@ Roleplay में रेंज के बाद कैरेक्टर का
 | `/emote` | स्प्राइट एक्सप्रेशन की सूची दिखाता है या उसे बदलता है। `/emotion`, `/sprite` भी चलते हैं। फ़ॉर्मैट: `/emote [expression]`। |
 | `/roll` | डाइस रोल करके नतीजा चैट में डालता है। `/r`, `/dice` भी चलते हैं। फ़ॉर्मैट: `/roll [dice (optional)]`। |
 | `/random` | मॉडल से कहानी में कोई अचानक घटना जुड़वाता है। `/rand`, `/event` भी चलते हैं। |
-| `/scene` | Conversation से अलग होकर एक Roleplay सीन शुरू करता है। `/rp` भी चलता है। फ़ॉर्मैट: `/scene [description (optional)]`। |
+| `/scene` | चैट से अलग ब्रांच में एक Roleplay सीन शुरू करता है। Conversation और Roleplay में काम करता है। `/rp` भी चलता है। फ़ॉर्मैट: `/scene [description (optional)]`। |
 | `/illustrate` | सिर्फ़ Roleplay। गैलरी इमेज जेनरेट करता है। Illustrator एजेंट चाहिए। `/ill` भी चलता है। फ़ॉर्मैट: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`। |
 | `/html` | सिर्फ़ Roleplay। सबसे नए जवाब के आखिर में कहानी की दुनिया का एक आर्टिफ़ैक्ट बनाता है, जैसे `a spellbook page`। फ़ॉर्मैट: `/html [what you want]`। |
 | `/video` | सिर्फ़ Roleplay। सबसे नए जवाब की, या आपके विवरण की, एक छोटी क्लिप उसी जवाब के नीचे बनाता है। Illustrator की **First frame** (पहला फ़्रेम) सेटिंग के मुताबिक चलता है। Illustrator चाहिए। फ़ॉर्मैट: `/video [description]`। |
@@ -79,7 +79,7 @@ Roleplay में रेंज के बाद कैरेक्टर का
 | `/impersonate_post` | **Result goes to** की परवाह किए बिना पर्सोना का जवाब तुरंत लिखकर पोस्ट करता है। `/impp`, `/imp_post` भी। फ़ॉर्मैट: `/impersonate_post [direction (optional)]`। |
 | `/impersonate_prompt` | तय करता है कि इस चैट में `/impersonate` कौन सा निर्देश इस्तेमाल करे। `/imp_prompt` भी चलता है। फ़ॉर्मैट: `/impersonate_prompt [prompt or reset]`। |
 
-इनमें से ज़्यादातर Roleplay में सबसे अच्छे चलते हैं। `/scene` किसी Conversation से चलाया जाता है। `/impersonate` और `/impersonate_prompt` Conversation में उपलब्ध नहीं हैं।
+इनमें से ज़्यादातर Roleplay में सबसे अच्छे चलते हैं। `/impersonate` और `/impersonate_prompt` Conversation में उपलब्ध नहीं हैं।
 
 ### जवाब को दिशा देना
 
@@ -136,11 +136,11 @@ Roleplay में रेंज के बाद कैरेक्टर का
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` के लिए किसी एजेंट की ज़रूरत नहीं है, और यह **HTML Artifacts** (HTML आर्टिफ़ैक्ट) चालू हो या न हो, दोनों हालत में चलता है। जब **Roleplay Commands** (Roleplay कमांड) के नीचे **HTML Artifacts** चालू हो, तो नैरेटर `[html: prompt="..."]` से यही माँग सकता है। देखें [माँगने पर आर्टिफ़ैक्ट](../roleplay/getting-started.md#artifacts-on-demand)।
+`/html a terminal readout` के लिए किसी एजेंट की ज़रूरत नहीं है, और यह **HTML Artifacts** (HTML आर्टिफ़ैक्ट) चालू हो या न हो, दोनों हालत में चलता है। जब **Roleplay Commands** (Roleplay कमांड) के नीचे **HTML Artifacts** चालू हो, तो नैरेटर `[html: prompt="..."]` से यही माँग सकता है। देखें [माँगने पर आर्टिफ़ैक्ट](../roleplay/commands.md#artifacts-on-demand)।
 
 ### अपना जवाब लिखवाना
 
-`/impersonate ask about the weather` आपके पर्सोना की आवाज़ में जवाब लिखता है। आपका पर्सोना वह कैरेक्टर है जो चैट में आपकी जगह होता है, और प्रॉम्प्ट में `{{user}}` के रूप में लिखा जाता है। ये दोनों कमांड Conversation में उपलब्ध नहीं हैं।
+`/impersonate ask about the weather` आपके पर्सोना की आवाज़ में जवाब लिखता है। [Impersonate से अपना जवाब लिखना](guided-and-impersonate.md#write-your-reply-with-impersonate) देखें।
 
 ## Conversation मोड के कमांड
 
@@ -165,3 +165,10 @@ Roleplay में रेंज के बाद कैरेक्टर का
 /status idle
 /status online Alice
 ```
+
+## मिलती-जुलती गाइड
+
+- [गाइडेड जेनरेशन और Impersonate](guided-and-impersonate.md): `/guided`, `/impersonate` और झटपट जवाब।
+- [संदेश भेजना और स्ट्रीमिंग](sending-and-streaming.md#the-plus-menu): प्लस मेन्यू, जो आपके लिए आम कमांड चलाता है।
+- [संदेश पर कार्रवाइयाँ: एडिट, डिलीट, स्वाइप, दोबारा जेनरेट करना](messages.md): `/continue`, `/hide` और `/goto` का इस्तेमाल।
+- [प्रॉम्प्ट मैक्रो](../prompts/macros.md): दोहरे ब्रेस वाली मैक्रो जिन्हें आप संदेशों में इस्तेमाल कर सकते हैं।

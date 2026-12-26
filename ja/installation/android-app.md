@@ -54,6 +54,8 @@ Marinaraの手前にある[ログイン用プロキシ](../REMOTE_ACCESS.md#logi
 
 **Scan**をタップすると、アプリはカメラの使用許可を求めます。Android 17以降では、初回に**Nearby devices**(付近のデバイス)の許可も求められます。許可しないとアプリがネットワークに接続できないため、許可してください。
 
+<a id="switch-between-your-phone-and-another-device"></a>
+
 ### スマートフォンと別のデバイスを切り替える
 
 アプリは、最後に使ったMarinaraを開きます。切り替えるには、**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開きます。Marinaraがスマートフォンで動いている場合は**Connect to another device**(別のデバイスに接続)、別のデバイスで動いている場合は**Switch Engine**(Engineを切り替え)をタップします。アプリのアイコンを長押しして、**Change server**(サーバーを変更)をタップしてもかまいません。

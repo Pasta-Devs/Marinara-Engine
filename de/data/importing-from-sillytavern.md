@@ -12,7 +12,7 @@ Hol deine SillyTavern-Daten in Marinara Engine. Importiere jeweils eine Datei od
 | World Info | Lorebooks (Notizen, die die KI liest, wenn bestimmte Wörter vorkommen) |
 | Hintergründe | Chat-Hintergründe |
 | Personas | Personas (das Profil, das dich vertritt) |
-| Regex-Skripte | Regex-Skripte: die eigenen jeder Karte und die globalen aus `settings.json` (Ordnerimport) |
+| Regex-Skripte | Regex-Skripte (Suchen-und-Ersetzen-Regeln für Text): die eigenen jeder Karte und die globalen aus `settings.json` (Ordnerimport) |
 
 ## Schneller Import einzelner Dateien
 
@@ -27,15 +27,13 @@ Hol deine SillyTavern-Daten in Marinara Engine. Importiere jeweils eine Datei od
 | **Import Preset (JSON)** | Ein `.json`-Preset. |
 | **Import Lorebook (JSON)** | Eine `.json`-World-Info-Datei. |
 
-Ein Regex-Skript ist eine Suchen-und-Ersetzen-Regel für Text. Siehe [Charakterkarten importieren und exportieren](../characters/import-export.md).
-
 Enthält eine Charakterkarte ein Lorebook, fragt das Fenster „Charakter importieren“, was damit geschehen soll: **Lorebook importieren** behält es als wiederverwendbares Lorebook, **Skip lorebook** importiert nur den Charakter.
 
 **Chat importieren (JSONL)** erstellt einen Roleplay-Chat, sofern die Datei keinen anderen Modus festhält, und öffnet ihn. Eine kurze Meldung nennt, was übernommen wurde: die Autorennotiz, die Persona und Nachrichten, die vor der KI verborgen bleiben.
 
 ### Einen Chat aus der Chatliste importieren
 
-Du kannst auch die Import-Schaltfläche oben in der Chatliste nutzen. Ihr Tooltip lautet **Import SillyTavern or Marinara chat JSONL**. Sie funktioniert genauso: Der Chat öffnet sich in dem Modus, den die Datei festhält, oder als Roleplay-Chat, wenn sie keinen angibt. Siehe [Chats exportieren und importieren](../chats/export-import.md).
+Du kannst eine Chatdatei auch über die Chatliste importieren: Klick in **Chats** auf **Import / Export** und dann auf **Importieren**. Das funktioniert genauso: Der Chat öffnet sich in dem Modus, den die Datei festhält, oder als Roleplay-Chat, wenn sie keinen angibt. Siehe [Einen Chat als neuen Chat importieren](../chats/export-import.md#import-a-chat-as-a-new-chat).
 
 ## Einen SillyTavern-Ordner importieren
 
@@ -47,12 +45,12 @@ Bevor du anfängst: Der Assistent liest Dateien auf dem Server-Rechner. Liegt Si
    - Klicke auf **Browse** und wähle den Ordner.
    - Gibt es keine Ordnerauswahl (ein entfernter Server), öffnet sich ein Ordner-Browser in der App. Er listet nur Ordner im Home-Ordner des Benutzers, der den Server betreibt. Klicke auf **Select This Folder**.
    - Gib den Pfad in **Pfad zum SillyTavern-Ordner** ein, zum Beispiel `/home/you/SillyTavern`. Ein eingegebener Pfad funktioniert, wenn er innerhalb des Home-Ordners des Benutzers liegt, der den Server ausführt. Ist die Server-Einstellung `IMPORT_ALLOWED_ROOTS` gesetzt, muss er stattdessen in einem der dort angegebenen Ordner liegen.
-4. Klicke auf **Scan Folder**. Marinara zeigt, wie viele Elemente es in jeder Kategorie gefunden hat.
+4. Klick auf **Ordner scannen**. Marinara zeigt, wie viele Elemente es in jeder Kategorie gefunden hat.
 5. Wähle unter **Choose exactly what to import** die gewünschten Elemente aus. Jede Kategorie hat die Schaltflächen **All** und **None** sowie einen Schalter **Show** oder **Hide** für die einzelnen Elemente.
 6. Klicke auf **Import Selected**. Ein Fortschrittsbalken zeigt das aktuelle Element und eine Zahl pro Kategorie.
 7. Wenn du **Import abgeschlossen!** siehst, lies die Zahl für jede Kategorie und klick auf **Fertig**. Unter den Zahlen steht eine kurze Liste: wie viele Chats ihre Autorennotiz und Persona behalten haben, zu welchen SillyTavern-Benutzernamen es hier keine Persona gab, wo Presets World Info platzieren und welche Preset-Einstellungen ausgelassen wurden.
 
-**Bereits Vorhandenes überspringen** (standardmäßig an) lässt Charaktere, Chats und Personas aus, die du schon hast – ob aus einem früheren Ordnerimport oder aus einzeln importierten Dateien. Eine SillyTavern-Persona mit demselben Namen wie eine deiner Personas wird nicht kopiert: Ihre Chats werden mit deiner verknüpft. Vor dieser Änderung einzeln importierte Chats werden nicht erkannt und noch einmal importiert.
+**Bereits Vorhandenes überspringen** (standardmäßig an) lässt Charaktere, Chats und Personas aus, die du schon hast – ob aus einem früheren Ordnerimport oder aus einzeln importierten Dateien. Eine SillyTavern-Persona mit demselben Namen wie eine deiner Personas wird nicht kopiert: Ihre Chats werden mit deiner verknüpft. Ein Chat, der mit einer älteren Version einzeln importiert wurde, wird nicht erkannt und noch einmal importiert.
 
 Die meisten Elemente sind vorausgewählt. Die Standard-Presets von SillyTavern, etwa `deterministic`, `neutral` und die `universal-*`-Presets, lässt Marinara unmarkiert, und ein Banner weist darauf hin. Lass sie unmarkiert, solange du keine Kopien willst.
 
@@ -84,13 +82,13 @@ Wenn es nicht funktioniert hat:
 - Importierte Einträge behalten das Datum der letzten Änderung der Quelldatei, nicht das Importdatum. Jede Chat-Nachricht behält das Datum, mit dem SillyTavern sie gespeichert hat.
 - Die **Autorennotiz** eines Chats wird samt ihrer Tiefe übernommen. Hatte SillyTavern dafür eine andere Häufigkeit, Position oder Rolle, fügt Marinara sie trotzdem bei jeder Antwort in dieser Tiefe ein und weist beim Import darauf hin. Eine in SillyTavern ausgeschaltete Notiz bleibt aus.
 - Ein Chat wird mit der Persona verknüpft, die SillyTavern verwendet hat: mit der fest zugewiesenen Persona, sonst mit der Persona, die genauso heißt wie der Benutzer des Chats. Importiere Personas im selben Durchlauf oder lege vorher eine mit diesem Namen an. Gibt es keine passende, bleibt der Chat ohne Persona, und der Import nennt die fehlende Persona.
-- Ein Preset behält die beiden World-Info-Positionen aus SillyTavern. **World Info (before)** und **World Info (after)** werden zu eigenen Abschnitten, damit Einträge, die nach dem Charakter stehen sollen, weiterhin danach stehen. Schaltet ein Preset eine dieser Positionen aus, lässt es die zugehörigen Einträge weg, genau wie SillyTavern. Ein Preset mit nur einer World-Info-Position erhält einen Abschnitt **World Info**, der beide sendet. Ein vor dieser Änderung importiertes Preset hat einen Abschnitt **World Info**. Um das zu korrigieren, importiere es erneut oder füge in seinen Abschnitten **Lorebook Marker (Before)** und **Lorebook Marker (After)** an den gewünschten Stellen ein und entferne den alten Abschnitt **World Info**.
+- Ein Preset behält die beiden World-Info-Positionen aus SillyTavern. **World Info (before)** und **World Info (after)** werden zu eigenen Abschnitten, damit Einträge, die nach dem Charakter stehen sollen, weiterhin danach stehen. Schaltet ein Preset eine dieser Positionen aus, lässt es die zugehörigen Einträge weg, genau wie SillyTavern. Ein Preset mit nur einer World-Info-Position erhält einen Abschnitt **World Info**, der beide sendet. Ein mit einer älteren Version importiertes Preset kann einen einzigen Abschnitt **World Info** haben. Um ihn aufzuteilen, importiere es erneut oder füge in seinen Abschnitten **Lorebook Marker (Before)** und **Lorebook Marker (After)** an den gewünschten Stellen ein und entferne den alten Abschnitt **World Info**.
 - World-Info-Einträge, die um SillyTaverns Autorennotiz herum stehen, werden in Tiefe 4 als System eingefügt, wo die Autorennotiz steht (Einträge nach der Notiz kommen direkt hinter die Einträge davor). Einträge um die Beispielnachrichten werden nach den Charakterdefinitionen eingefügt. Der Import nennt die Anzahl der verschobenen Einträge.
 - Ein Preset bringt seine Sampler-Einstellungen mit: Temperatur, Top P, Top K, Min P, Frequency und Presence Penalty sowie Reasoning Effort. Sie sind die Anfangswerte für Chats, die dieses Preset verwenden; eigene Werte der Verbindung oder des Chats haben weiterhin Vorrang. Maximale Antwortlänge und Kontextgröße bleiben bei deiner Verbindung. Für Top A und Repetition Penalty gibt es hier keine Einstellung; sie werden ausgelassen.
 
 ## Was sich nicht übernehmen lässt
 
-Der Assistent liest nur die Kategorien aus der ersten Tabelle. Andere SillyTavern-Daten, etwa globale App-Einstellungen und Verbindungsprofile, werden nicht importiert. Die Liste **Nicht übernommen** im Ergebnis des Ordnerimports zählt, was gefunden wurde, hier aber keine entsprechende Funktion hat: Quick-Reply-Sets, Instruct-Vorlagen, Kontextvorlagen und System-Prompts. Chats, die vor dieser Korrektur importiert wurden, haben den Importzeitpunkt als Nachrichtendatum erhalten. Um einen zu korrigieren, lösche ihn und importiere seine Datei erneut (bei einem Ordnerimport nimm den Haken bei **Bereits Vorhandenes überspringen** heraus).
+Der Assistent liest nur die Kategorien aus der ersten Tabelle. Andere SillyTavern-Daten, etwa globale App-Einstellungen und Verbindungsprofile, werden nicht importiert. Die Liste **Nicht übernommen** im Ergebnis des Ordnerimports zählt, was gefunden wurde, hier aber keine entsprechende Funktion hat: Quick-Reply-Sets, Instruct-Vorlagen, Kontextvorlagen und System-Prompts. Hat eine ältere Version den Nachrichten eines Chats den Importzeitpunkt als Datum gegeben, lösche den Chat und importiere seine Datei erneut. Bei einem Ordnerimport nimm den Haken bei **Bereits Vorhandenes überspringen** heraus.
 
 ## Verwandte Anleitungen
 

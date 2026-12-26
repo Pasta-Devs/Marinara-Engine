@@ -36,7 +36,7 @@ W trybie Game Mode ta sekcja jest przedstawiona jako twoja drużyna w grze, ale 
 
 ### Kolor imienia w wiadomościach
 
-W czacie Roleplay sekcja **Persona** ma opcję **Color Persona Name in Text** (kolorowanie imienia persony w tekście). Nadaje ona imieniu persony, jej nazwie wyświetlanej w trybie Conversation oraz wpisom **Other names** (inne nazwy) w wiadomościach kolor imienia persony. Dopóki nie zmienisz tej opcji, dziedziczy ustawienie **Color Character Names in Text** (kolorowanie imion postaci w tekście) z sekcji **Characters** (postacie). Postać o tym samym imieniu zachowuje swój kolor. Żeby zobaczyć efekt, ustaw kolor imienia persony w zakładce **Colors** (kolory).
+W czacie Roleplay sekcja **Persona** ma opcję **Color Persona Name in Text** (kolorowanie imienia persony w tekście). Nadaje ona imieniu persony, jej nazwie wyświetlanej w trybie Conversation oraz wpisom **Other names** (inne nazwy) w wiadomościach kolor imienia persony. Dopóki nie zmienisz tej opcji, dziedziczy ustawienie **Color Character Names in Text** (kolorowanie imion postaci w tekście) z sekcji **Characters** (postacie). Postać o tym samym imieniu zachowuje swój kolor. Żeby zobaczyć efekt, ustaw kolor imienia persony w sekcji **Colors** (kolory) edytora persony.
 
 <a id="send-only-your-public-face"></a>
 
@@ -49,7 +49,7 @@ W czacie Roleplay sekcja **Persona** ma też opcję **Send Public Face** (wysył
 - Agenci korzystają z własnego źródła **Persona**. Zobacz [Inne ustawienia](../agents/custom-agents.md#other-settings).
 - Makra takie jak `{{persona}}` czy `{{personaBackstory}}` w presecie nadal wysyłają to, co wskazują. Opcja zmienia działanie znacznika **Persona** w presecie. Zobacz [Edytor presetów i menedżer promptów](../prompts/presets.md).
 
-Co wpisać w polu **Public Face**, opisuje [Zakładka Card](personas.md#card-tab).
+Co wpisać w polu **Public Face**, opisuje [Osobowość i historia](personas.md#personality--story).
 
 ## Podczas tworzenia czatu
 

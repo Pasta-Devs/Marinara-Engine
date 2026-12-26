@@ -9,7 +9,7 @@ In der App heißt diese Art von Konto **OpenAI-compatible** (OpenAI-kompatibel).
 Bevor du anfängst, installiere einen Modellserver, starte ihn und lade ein Modell darin. Lade zum Beispiel Ollama von `ollama.com` herunter und folge seinen Schritten, um ein Modell zu holen. Marinara verbindet sich mit dem Server, startet ihn aber nicht für dich. Der Server beantwortet Anfragen unter einer Webadresse auf deinem Rechner, dem sogenannten Endpunkt.
 
 1. Klick in der oberen Leiste auf **Connections** (Verbindungen) und dann auf **Add** (Hinzufügen). Das Fenster **Add account** (Konto hinzufügen) öffnet sich.
-2. Klick unter **Chat** auf deinen Server: **Ollama**, **LM Studio**, **KoboldCpp** oder **llama.cpp**. Diese Kacheln tragen die Markierung **Self-hosted**. Für jeden anderen Server klick auf **OpenAI-compatible address** (OpenAI-kompatible Adresse).
+2. Klick auf deinen Server (gib seinen Namen unter **Anbieter suchen** ein oder klick auf den Chip **Text**): **Ollama**, **LM Studio**, **KoboldCpp** oder **llama.cpp**. Diese Kacheln tragen die Markierung **Self-hosted**. Für jeden anderen Server klick auf **OpenAI-compatible address** (OpenAI-kompatible Adresse).
 3. Prüf **Server address** (Serveradresse). Bei den vier genannten Servern ist sie schon eingetragen. Bei einem anderen Server tippst du seine Adresse ein. Siehe die Tabelle unten. Eine vollständige Chat-Adresse, die auf `/chat/completions` endet, funktioniert auch. Marinara verwendet den Teil davor.
 4. Lass **API key (optional)** leer. Die meisten lokalen Server brauchen keinen Key. Um dem Konto einen Namen zu geben, tipp ihn unter **Name (optional)** ein.
 5. Klick auf **Connect** (Verbinden). Marinara testet die Adresse. **Connected** bedeutet, dass Marinara den Server erreicht hat.
@@ -30,7 +30,7 @@ Ein lokaler oder selbst gehosteter Server kann mit dem Modell antworten, das er 
 
 - Ein neues Konto für einen Server auf deinem Rechner oder in deinem Netzwerk beginnt mit einem Modell **Standard**.
 - Um später eines hinzuzufügen, klick am Konto auf **⋯** und wähl **Modell hinzufügen**. **Standard** steht in der ersten Zeile.
-- Nutze **Standard** wie jedes andere Modell: Weise ihm auf der Seite **Jobs** (Aufgaben) eine Aufgabe wie **Main** zu oder wähl es unter **Modell für diesen Chat**.
+- Nutze **Standard** wie jedes andere Modell: Weise ihm auf dem Tab **Jobs** (Aufgaben) eine Aufgabe wie **Main** zu oder wähl es unter **Modell für diesen Chat**.
 - Klick im Panel auf **Standard**, um ihm eigene Einstellungen zu geben, etwa Parameter und Prompt-Preset, genau wie einem benannten Modell.
 
 **Standard** erscheint bei einem Server auf deinem Rechner oder in deinem Netzwerk sowie für die Grok CLI, die einen eigenen Standard hat (siehe [Abonnement-CLIs](subscription-clis.md)). Ein gehosteter API-Dienst braucht einen Modellnamen.
@@ -85,6 +85,8 @@ Unter Android ist diese Einstellung standardmäßig an, solange du sie nicht set
 ## Das Modell für Entscheidungen nutzen
 
 Dasselbe Modell kann auch Entscheidungsfragen beantworten, etwa Aktivierungsprüfungen für Agenten, ohne dass eine zweite Kopie geladen wird. Klick im Panel am Modell auf **⋯** und wähl **Use for…** (Verwenden für…) → **Decision**. Die Option erscheint bei einem OpenAI-kompatiblen Modell mit Modellnamen. Siehe [Decision-Modelle](decision-models.md#on-a-server-you-already-run).
+
+<a id="requests-go-in-task-order"></a>
 
 ## Anfragen kommen nach Aufgaben geordnet an die Reihe
 

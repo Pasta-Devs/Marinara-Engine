@@ -36,7 +36,7 @@ Game Modeでは、このセクションはゲーム内のパーティーとし�
 
 ### メッセージ内のペルソナ名の色
 
-Roleplayチャットでは、**Persona**セクションに**Color Persona Name in Text**(本文中のペルソナ名に色を付ける)があります。メッセージに出てくるペルソナの名前、Conversationの表示名、**Other names**(別名)を、ペルソナの名前の色で表示します。この設定を変更するまでは、**Characters**セクションの**Color Character Names in Text**(本文中のキャラクター名に色を付ける)に従います。同じ名前のキャラクターがチャットにいる場合、そのキャラクターには自身の色が使われます。色を表示するには、ペルソナの**Colors**(色)タブで名前の色を設定してください。
+Roleplayチャットでは、**Persona**セクションに**Color Persona Name in Text**(本文中のペルソナ名に色を付ける)があります。メッセージに出てくるペルソナの名前、Conversationの表示名、**Other names**(別名)を、ペルソナの名前の色で表示します。この設定を変更するまでは、**Characters**セクションの**Color Character Names in Text**(本文中のキャラクター名に色を付ける)に従います。同じ名前のキャラクターがチャットにいる場合、そのキャラクターには自身の色が使われます。色を表示するには、Persona Editorの**Colors**(色)セクションで名前の色を設定してください。
 
 <a id="send-only-your-public-face"></a>
 
@@ -49,7 +49,7 @@ Roleplayチャットでは、**Persona**セクションに**Send Public Face**(�
 - エージェントは、それぞれの**Persona**ソースに従います。[その他の設定](../agents/custom-agents.md#other-settings)を参照してください。
 - プリセットに置いた`{{persona}}`や`{{personaBackstory}}`などのマクロは、指定した内容をそのまま送ります。このスイッチが変えるのは、プリセットの**Persona**マーカーです。[プリセット](../prompts/presets.md)を参照してください。
 
-**Public Face**に書く内容は、[Cardタブ](personas.md#card-tab)を参照してください。
+**Public Face**に書く内容は、[性格と物語](personas.md#personality--story)を参照してください。
 
 ## チャットを新規作成するとき
 

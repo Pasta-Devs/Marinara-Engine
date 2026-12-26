@@ -233,7 +233,7 @@ Na stronie **2D Avatars** wybierz postać lub personę, a potem użyj sekcji **M
 
 1. Wybierz **All faces** (wszystkie miny), czyli wszystkie 29 emocji, **Main faces** (główne miny), czyli sześć głównych, **Missing faces** (brakujące miny), czyli te jeszcze niezapisane, albo wybierz miny samodzielnie. Każda dodatkowa emocja jest w wierszu swojej głównej miny, dopóki nie ma własnej miny.
 2. Miny są rysowane partiami, najpierw główne. Starsze modele GPT Image rysują jedną minę na obrazek. Obrazek, którego nie udało się utworzyć, jest ponawiany raz. Jeśli znów się nie uda, tworzenie zatrzymuje się z przyciskiem **Retry picture** (ponowienie obrazka). **Review prompt** (przegląd promptu) pokazuje prompt tego obrazka i powód niepowodzenia. Edytuj go i kliknij **Retry picture**, żeby spróbować ponownie z twoją zmianą, która dotyczy tylko tego obrazka. **Cancel** (anuluj) zachowuje już utworzone miny.
-3. Przy włączonej opcji **Expose media prompts before sending** (pokazywanie promptów mediów przed wysłaniem) przeglądasz wszystkie prompty naraz, zanim zostanie wysłany pierwszy. Każda mina jest rysowana z otwartymi oczami i zamkniętymi ustami, żeby obrazki mrugania i mówienia miały co zamykać i otwierać.
+3. Przy włączonej opcji **Pokazuj polecenia mediów przed wysłaniem** przeglądasz wszystkie prompty naraz, zanim zostanie wysłany pierwszy. Każda mina jest rysowana z otwartymi oczami i zamkniętymi ustami, żeby obrazki mrugania i mówienia miały co zamykać i otwierać.
 4. Marinara rysuje miny na jednolitym kolorze, usuwa go i zapisuje je jako sprite'y postaci lub persony. Nowy sprite zastępuje sprite o tej samej nazwie, więc jeśli chcesz zachować stary, zmień nazwę w ostatnim kroku.
 
 Pod sekcją **Make faces from the avatar** wiersz taki jak `Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization.` liczy miny na podstawie zapisanych sprite'ów, więc jest aktualny także wtedy, gdy wrócisz później. Mina się liczy, gdy jakiś sprite ma jej nazwę, w dowolnym folderze, na przykład `happy`, `Happy` albo `happy_2`. Przy minie pod inną nazwą, na przykład `joy` dla happy, mina happy nadal jest brakująca. Jeśli tworzenie zatrzymało się wcześniej, wybierz **Make missing faces** (utworzenie brakujących min), żeby otworzyć tworzenie min z wybranymi tylko brakującymi minami. **Missing faces** nigdy nie wybiera już zapisanej miny.
@@ -249,7 +249,7 @@ Każda mina, którą awatar pokazuje dla jakiejś emocji, to jeden wiersz z jej 
 Wiersz pod tytułem liczy wszystkie obrazki, na przykład `Pictures saved: 40 of 58. Still to make: 8. Waiting for a missing face: 10.` Mina, która nie została jeszcze utworzona, nie ma wiersza, bo jej obrazki rysuje się na jej podstawie. Mina, której sprite usunięto, też nie ma z czego ich rysować, więc jej obrazki również czekają. Emocja pokazywana własną miną pod inną nazwą, na przykład `scared` dla fear, używa obrazków tej miny i nie jest liczona jako czekająca. Ostatnia karta wymienia miny do utworzenia i ma przycisk **Make missing faces**. Ich zapisanie dodaje ich wiersze i zachowuje już zapisane obrazki.
 
 1. Sprawdź **Image model** (model obrazów; twoje domyślne konto do generowania obrazów jest wybrane automatycznie).
-2. Kliknij **Make** (utworzenie) przy jednym brakującym obrazku albo przycisk **Make N pictures** (tworzenie N obrazków), żeby utworzyć wszystkie. Każdy obrazek to jedno zapytanie o obraz. Przy włączonej opcji **Expose media prompts before sending** (w ustawieniach) najpierw widzisz każdy prompt i możesz go edytować.
+2. Kliknij **Make** (utworzenie) przy jednym brakującym obrazku albo przycisk **Make N pictures** (tworzenie N obrazków), żeby utworzyć wszystkie. Każdy obrazek to jedno zapytanie o obraz. Przy włączonej opcji **Pokazuj polecenia mediów przed wysłaniem** najpierw widzisz każdy prompt i możesz go edytować.
 3. Nowe obrazki pojawiają się po kolei. Przy udanych wybierz **Keep** (zachowanie), a przy pozostałych **Try again** (ponowna próba). **Try again** rysuje też od nowa obrazek, który już masz. Rysowany ponownie obrazek pozostaje przyciemniony, z kołowrotkiem. **Cancel** zatrzymuje rysowanie, także na serwerze. Jeśli **Try again** się nie uda, zostaje stary obrazek. Aby utworzyć zachowany obrazek od nowa, najpierw wybierz **Kept** (zachowany), żeby z niego zrezygnować.
 4. Wybierz **Save kept pictures** (zapisanie zachowanych obrazków). Stają się one obrazkami mrugania i mówienia awatara i leżą obok kopii sprite'a, z którego powstały, więc zawsze się pokrywają. Jeśli przed zapisaniem podmienisz sprite, utwórz jego obrazki ponownie.
 
@@ -268,7 +268,7 @@ Niektóre konta nie potrafią edytować obrazów, na przykład Pollinations, Tog
 
 Wygenerowany awatar mesh porusza głową, oczami, brwiami i ustami, a mruga i mówi własnymi powiekami i ustami. Włosy poruszają się razem z głową. Dłonie, pojedyncze kosmyki i zwisające akcesoria nie poruszają się osobno. Małe sprite'y są budowane z większej kopii, żeby usta pasowały do twarzy. Gdy twarz wypełnia większość dużego sprite'a, używana jest mniejsza kopia, żeby tworzenie trwało krótko.
 
-Twój sprite trafia do konta do generowania obrazów przy obrazkach mrugania i mówienia (oraz do jego zapasowego konta do generowania obrazów, jeśli jest ustawione i przyjmuje obraz referencyjny), a do modelu czatu przy awatarze mesh. Konto, które nie potrafi edytować obrazów, dostaje tylko prompt, który zawiera wygląd. Prompty są częścią agenta 2D Avatars. Przy włączonej opcji **Expose media prompts before sending** możesz przeczytać i zmienić każdy prompt. Przy włączonym trybie diagnostycznym każdy prompt trafia do logu serwera.
+Twój sprite trafia do konta do generowania obrazów przy obrazkach mrugania i mówienia (oraz do jego zapasowego konta do generowania obrazów, jeśli jest ustawione i przyjmuje obraz referencyjny), a do modelu czatu przy awatarze mesh. Konto, które nie potrafi edytować obrazów, dostaje tylko prompt, który zawiera wygląd. Prompty są częścią agenta 2D Avatars. Przy włączonej opcji **Pokazuj polecenia mediów przed wysłaniem** możesz przeczytać i zmienić każdy prompt. Przy włączonym trybie diagnostycznym każdy prompt trafia do logu serwera.
 
 ## Tworzenie własnego modelu
 
@@ -345,3 +345,6 @@ Czat pokazuje każdy skonfigurowany, włączony awatar w kolejności swoich post
 
 - [Agenci: pomocnicy AI w czatach](agents-overview.md)
 - [Agenci do pobrania: przegląd pakietów](built-in-agents.md)
+- [Sprite'y postaci](../characters/sprites.md)
+- [Animowane ekspresje](../media/animated-expressions.md)
+- [Konfiguracja zamiany tekstu na mowę (TTS)](../media/tts-setup.md)

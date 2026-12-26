@@ -1,6 +1,6 @@
 # Windowsインストールガイド
 
-> **Note:** 新しくインストールする場合は、[デスクトップアプリ](desktop-app.md)を使ってください。Node.js、Git、ブラウザーは不要で、すでにあるインストールからデータをコピーできます。Windowsインストーラーと`start.bat`は、このリリースではまだ使えますが、今後のリリースで削除されます。[手動セットアップ](#manual-setup-without-the-launcher)は、これからも使えます。
+> **Note:** 新しくインストールする場合は、[デスクトップアプリ](desktop-app.md)を使ってください。Node.js、Git、ブラウザーは不要で、すでにあるインストールからデータをコピーできます。Windowsインストーラーと`start.bat`は、今後のリリースで削除されます。[既存のインストールからアプリに移行する](../UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。[手動セットアップ](#manual-setup-without-the-launcher)は、これからも使えます。
 
 Windowsインストーラーまたはソースから、WindowsのPCにMarinara Engineをインストールします。インストール後、Marinaraは自分のPCで動きます。
 
@@ -89,10 +89,10 @@ Marinaraがすでに動いている場合、ショートカットはブラウザ
 
 この方法には`pnpm`コマンドが必要です。次のコマンドは`Marinara-Engine`フォルダーの中で実行します。
 
-1. pnpmを一度だけインストールします。
+1. pnpmを一度だけインストールします。Marinaraはpnpm 12.15.0を使います。
 
    ```bat
-   npm install -g pnpm
+   npm install -g pnpm@12.15.0
    ```
 
 2. 依存関係(アプリが必要とする部品)をインストールし、アプリをビルドして、サーバーを起動します。
@@ -113,7 +113,7 @@ HOST=0.0.0.0
 
 ## 別のデバイスからMarinaraを開く
 
-インストーラー、そのショートカット、`start.bat`では、ネットワーク上のほかのデバイスからMarinaraに届くようになります。ただし、ログインを設定するまで、Marinaraはそれらのデバイスからの接続をブロックします。手順は[リモートアクセス](../REMOTE_ACCESS.md)と[FAQ](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device)を参照してください。
+インストーラー、そのショートカット、`start.bat`では、ネットワーク上のほかのデバイスからMarinaraに届くようになります。ただし、ログインを設定するまで、Marinaraはそれらのデバイスからの接続をブロックします。手順は[スマートフォンやタブレットからのアクセス](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)を参照してください。
 
 ## Marinaraをアップデートする
 

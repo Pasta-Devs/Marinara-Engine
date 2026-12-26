@@ -67,7 +67,7 @@ Największe edytory i ciężkie komponenty ładują się leniwie w `AppShell.tsx
 
 Do stanu interfejsu i stanu czasu wykonania klient używa zestawu magazynów Zustand w `packages/client/src/stores/`. Trwale zapisuje się `ui.store.ts`; `modal-sizes.store.ts` trzyma pod własnym kluczem przechowywania tylko rozmiary okien dialogowych o zmiennym rozmiarze, żeby zmiana rozmiaru nigdy nie nadpisywała migawki interfejsu. Pozostałe trzymają stan czasu wykonania dla czatów, agentów, gier, lokalnego środowiska modelu, tłumaczenia, okien dialogowych oraz uzupełniania wstecznego.
 
-Obecne pliki magazynów to: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` oraz `ui.store.ts`. Magazyny gier stołowych przeniesiono do ich pakietów do pobrania; `conversation-games.store.ts` śledzi tylko wybór gry w trybie Conversation i jej konfigurację. `combat-screen.store.ts` śledzi widoczny ekran walki i jego rundę, aby górny pasek pokazywał przyciski walki tylko na tym ekranie. `roleplay-sheet.store.ts` śledzi, czyj arkusz zestawu zasad jest otwarty w czacie Roleplay.
+Obecne pliki magazynów to: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` oraz `ui.store.ts`. Magazyny gier stołowych przeniesiono do ich pakietów do pobrania; `conversation-games.store.ts` śledzi tylko wybór gry w trybie Conversation i jej konfigurację. `combat-screen.store.ts` śledzi widoczny ekran walki i jego rundę, aby górny pasek pokazywał przyciski walki tylko na tym ekranie. `roleplay-sheet.store.ts` śledzi, czyj arkusz zestawu zasad jest otwarty w czacie Roleplay. `impersonate-draft.store.ts` przechowuje osobną dla każdego czatu wersję roboczą, którą funkcja Impersonate wpisuje w pole wiadomości, zanim użytkownik ją wyśle.
 
 #### `ui.store.ts`: ustawienia i oprawa interfejsu
 
@@ -91,13 +91,13 @@ Zsynchronizowanych własnych motywów `ui.store.ts` nie przechowuje. Pobiera je 
 Nie zapisuje się trwale. Śledzi aktywną sesję czatu:
 
 - `activeChatId`: który czat jest wyświetlany.
-- `messages`: bieżąca tablica wiadomości.
-- `isStreaming`, `streamBuffer`: trwające generowanie.
+- `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: trwające generowanie.
 - `inputDrafts`: wersje robocze wiadomości dla każdego czatu.
-- `currentInput`: bieżąca zawartość pola wpisywania.
 - `perChatTyping`: stan wskaźnika pisania.
 - `unreadCounts`, `chatNotifications`: plakietki powiadomień.
 - `abortControllers`: anulowanie trwających generowań.
+
+Wiadomości nie znajdują się w tym magazynie: są w cache'u React Query (`useChatMessages`). Bieżąca wartość pola wiadomości to migawka na poziomie modułu w `chat.store.ts` z własnymi akcesorami, a nie pole magazynu, więc pisanie nie powoduje ponownego renderowania jego subskrybentów.
 
 #### `agent.store.ts`: wykonywanie agentów
 
@@ -107,8 +107,8 @@ Nie zapisuje się trwale. Śledzi aktywną sesję czatu:
 - `thoughtBubbles`: rozumowanie agenta pokazywane na żywo.
 - `echoMessages`: echo chamber (symulowany czat widowni).
 - `cyoaChoices`: interfejs rozgałęziających się wyborów.
-- `debugLog`: metryki wydajności i zużycie tokenów.
-- `failedAgentTypes`: agenci, którzy zgłosili błąd (na potrzeby interfejsu ponawiania).
+- `lastResults`, `taskProgress`: ostatni wynik każdego agenta i wpisy postępu na żywo.
+- `failedAgentTypes`, `failedAgentFailures`: agenci, którzy zgłosili błąd (na potrzeby interfejsu ponawiania).
 
 #### `game-state.store.ts`: towarzysz RPG
 
@@ -461,7 +461,7 @@ Zsynchronizowany CSS motywu może poprosić o wbudowany mechanizm Accent Pulse p
 
 Personal Extensions to kod w piaskownicy, przechowywany na serwerze i zatwierdzany przez dokładny skrót. Interfejs Addons korzysta z `use-personal-extensions.ts`; `PersonalExtensionInjector.tsx` uruchamia zatwierdzony kod przeglądarkowy w osobnym obiekcie Worker wewnątrz izolowanej ramki iframe o nieprzezroczystym pochodzeniu, a przy tym pośredniczy w przekazywaniu niezmiennych migawek kontekstu aktywnego czatu. Pola kontekstu są zawsze obecne; poza aktywnym czatem `chatId` i `characterId` mają wartość `null`, a `characterIds` pozostaje puste. Ograniczone pola aktywnej karty postaci i wybranej persony wymagają osobno zadeklarowanych uprawnień powiązanych ze skrótem. Rozszerzenia serwerowe działają w oddzielnym procesie Node wewnątrz macOS Seatbelt albo Linux Bubblewrap i odmawiają uruchomienia, gdy żadne z tych rozwiązań nie jest dostępne. Źródła zewnętrzne wymagają odblokowania w `.env` oraz ręcznego włączenia w sekcji Danger Zone – na poziomie listowania, zatwierdzania i uruchamiania.
 
-Zajrzyj do dokumentu [Architektura rozszerzeń osobistych](personal-extensions.md), zanim zmienisz cokolwiek w tej funkcji.
+Zajrzyj do dokumentu [Architektura rozszerzeń osobistych](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md), zanim zmienisz cokolwiek w tej funkcji.
 
 ## Pakiet współdzielony (`packages/shared`)
 
@@ -522,7 +522,7 @@ Definicje typów encji leżą w `packages/shared/src/types/`. Próbka najważnie
 
 ## Punkty końcowe API
 
-Serwer (`packages/server`) udostępnia API REST pod `/api`. To mapa ogólna, a nie pełna lista. Źródłem prawdy są plik `packages/server/src/routes/index.ts` oraz poszczególne pliki tras.
+Serwer (`packages/server`) udostępnia API REST pod `/api`. To mapa ogólna, a nie pełna lista. Źródłem prawdy są plik `packages/server/src/routes/index.ts` oraz poszczególne pliki tras. Zarejestrowane tam prefiksy, których nie opisano poniżej, to `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` i `/api/utility-sidecar`.
 
 ### Zasoby podstawowe
 

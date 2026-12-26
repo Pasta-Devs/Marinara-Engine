@@ -15,17 +15,18 @@ La correspondance par mots-clés fonctionne avec n'importe quel modèle, sans au
 ## Créer un lorebook et ajouter une entrée
 
 1. Ouvre le panneau **Lorebooks** depuis la barre supérieure.
-2. Clique sur **New** (nouveau, l'icône plus). La fenêtre **Create Lorebook** (créer un lorebook) s'ouvre.
+2. Clique sur **New** (nouveau, l'icône plus). La fenêtre **Créer un lorebook** s'ouvre.
 3. Saisis un nom dans le champ **Name** (nom). Ce champ est obligatoire.
 4. Ajoute une **Description** si tu veux.
 5. Choisis une catégorie dans le menu **Category** (catégorie). La valeur par défaut est **Other**. Si tu comptes lier ce lorebook à un personnage, choisis **Character**, car le sélecteur du personnage n'affiche que cette catégorie.
-6. Clique sur **Create Lorebook**. Le nouveau lorebook apparaît dans la liste.
-7. Clique sur la ligne du lorebook. L'éditeur pleine page s'ouvre.
-8. Clique sur l'onglet **Entries** (entrées).
-9. Clique sur **Add Entry** (ajouter une entrée). Une nouvelle ligne d'entrée vide apparaît.
-10. Saisis un nom dans la ligne, par exemple `Eldoria`, puis clique sur la ligne pour l'ouvrir.
-11. Dans **Primary Keys** (clés principales), tape `Eldoria` et appuie sur <kbd>Enter</kbd>.
-12. Dans **Content** (contenu), écris le texte destiné à l'IA.
+6. Facultatif : active **Vecteurs** pour que les entrées puissent aussi correspondre par le sens une fois vectorisées. La valeur initiale suit **Paramètres → Avancé → Fonctionnalités → Vecteurs activés pour les nouveaux lorebooks**, désactivé tant que tu ne le changes pas. Voir [Recherche sémantique pour les lorebooks](semantic-search.md).
+7. Clique sur **Créer un lorebook**. Le nouveau lorebook apparaît dans la liste.
+8. Clique sur la ligne du lorebook. L'éditeur pleine page s'ouvre.
+9. Clique sur l'onglet **Entries** (entrées).
+10. Clique sur **Add Entry** (ajouter une entrée). Une nouvelle ligne d'entrée vide apparaît.
+11. Saisis un nom dans la ligne, par exemple `Eldoria`, puis clique sur la ligne pour l'ouvrir.
+12. Dans **Primary Keys** (clés principales), tape `Eldoria` et appuie sur <kbd>Enter</kbd>.
+13. Dans **Content** (contenu), écris le texte destiné à l'IA.
 
 L'entrée s'enregistre toute seule un instant après que tu as cessé de taper, et **Saved automatically** s'affiche. Désormais, l'entrée rejoint le prompt chaque fois que son mot-clé correspond. Pour les mots-clés, la position et le déclenchement, voir [Les entrées de lorebook : mots-clés, position et déclenchement](entries.md).
 
@@ -42,6 +43,8 @@ Un lorebook n'alimente l'IA que s'il est actif dans le chat ouvert. Il y a trois
 | Ajouté à un seul chat | **Chat Settings → Lorebooks** (réglages du chat → Lorebooks) | Ce chat uniquement |
 
 Un lorebook ne peut pas être à la fois global et lié. Activer **Global** efface ses liens vers des personnages et des personas au moment de l'enregistrement.
+
+Pour donner les mêmes liens à un autre lorebook, clique sur **Copier les liens** dans l'onglet **Vue d'ensemble**, ouvre l'autre lorebook, clique sur **Coller les liens** et enregistre. Le collage ajoute les liens à ceux que ce lorebook a déjà.
 
 Un lorebook actif a quand même besoin que son interrupteur **Enabled** soit allumé. Pour les liens, voir [Lier des lorebooks à des personnages et à des personas](linking-to-characters.md).
 
@@ -63,7 +66,7 @@ L'onglet propose aussi ces interrupteurs.
 - **Enabled** active ou désactive le lorebook entier. Il est activé par défaut.
 - **Global** rend le lorebook actif dans tous les chats.
 - **Recursive** autorise le texte d'une entrée activée à déclencher d'autres entrées. Il est désactivé par défaut.
-- **Vectors** (vecteurs) permet aux entrées de correspondre aussi par le sens. Il est désactivé par défaut, et les mots-clés fonctionnent dans les deux cas.
+- **Vecteurs** permet aux entrées de correspondre aussi par le sens. Un nouveau lorebook reprend la valeur de **Vecteurs activés pour les nouveaux lorebooks** dans **Paramètres → Avancé → Fonctionnalités** (désactivé par défaut), ou le choix fait dans la fenêtre **Créer un lorebook**. Les mots-clés fonctionnent dans les deux cas.
 
 Le panneau **Semantic search (embeddings)** (recherche sémantique), sous les interrupteurs, est traité dans [Recherche sémantique pour les lorebooks](semantic-search.md).
 
@@ -92,9 +95,9 @@ En haut du panneau, **Download** (télécharger) ouvre le Card Browser sur les l
 
 En dessous, trois boutons à icône affichent leur nom quand tu passes le pointeur dessus.
 
-- **New** ouvre la fenêtre **Create Lorebook**.
-- **Import** (importer) ouvre la fenêtre **Import Lorebook** (importer un lorebook). Voir [Importer et exporter des lorebooks](import-export.md).
-- **Select** (sélectionner) active la sélection multiple, pour exporter ou supprimer plusieurs lorebooks d'un coup.
+- **New** ouvre la fenêtre **Créer un lorebook**.
+- **Import** (importer) ouvre la fenêtre **Importer un lorebook**. Voir [Importer et exporter des lorebooks](import-export.md).
+- **Select** active la sélection multiple pour **Activer**, **Désactiver**, exporter ou supprimer plusieurs lorebooks à la fois.
 
 Sous les boutons :
 
@@ -106,13 +109,13 @@ Chaque ligne comporte les boutons **Copy** (copier, duplique le lorebook) et **D
 
 ### Faire flotter le panneau Lorebooks (ordinateur)
 
-Clique sur **Float Lorebooks** (faire flotter Lorebooks) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Clique sur **Float Lorebooks** (faire flotter Lorebooks) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ### Les catégories
 
 Une catégorie est une étiquette pour ta bibliothèque. Elle ne change pas le moment où le lorebook s'active. Les onglets sont **All**, **Active** (les lorebooks pertinents pour le chat ouvert), **World**, **Character**, **NPC**, **Spellbook** et **Other**. Tu peux changer la catégorie d'un lorebook dans son onglet **Overview**, où **Other** s'appelle **Uncategorized**.
 
-### Enregistrer un ensemble de lorebooks
+## Enregistrer un ensemble de lorebooks
 
 Un ensemble de lorebooks est un groupe nommé de lorebooks que tu utilises en même temps, par exemple les lorebooks d'un même univers. Tu choisis tout le groupe d'un coup au lieu de choisir chaque lorebook. Un ensemble pointe vers tes lorebooks et ne les copie pas.
 
@@ -128,8 +131,6 @@ Choisis un ensemble dans **Use a saved set** (utiliser un ensemble enregistré),
 - Les lorebooks fixes qui servent de source à un agent, comme ceux de Knowledge Router. Voir [Sources de connaissances : les agents Knowledge Retrieval et Knowledge Router](../agents/knowledge-sources.md#choose-the-sources).
 
 Choisir un ensemble remplace les lorebooks choisis à cet endroit. Tu peux ensuite ajouter ou retirer des lorebooks pour ce chat ou cet agent, et l'ensemble enregistré ne change pas.
-
-Pour activer ou désactiver une à une les entrées dans un seul chat, ouvre **Chat Settings → Lorebooks** et clique sur l'icône en forme de crayon (**Edit lorebook entries**, modifier les entrées du lorebook) à côté d'un lorebook. Là, l'interrupteur de chaque entrée ne change que ce chat. Les autres modifications faites à cet endroit changent le lorebook lui-même.
 
 ## Guides associés
 

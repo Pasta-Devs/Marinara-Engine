@@ -9,12 +9,12 @@
 - **Facial Expressions**(面部表情) 是对应不同心情的半身像，比如开心、难过或生气。
 - **Full-body**(全身) 是对应不同姿势的全身图，比如待机、行走或战斗姿态。
 
-立绘只在 Roleplay Mode 和 Game Mode(游戏模式) 里显示在屏幕上，Conversation(对话模式) 聊天里不显示。不过在任何模式下都可以上传立绘，因为角色的立绘在每个聊天里都跟着它。用户角色也有同样的 **Sprites**(立绘) 区域。
+立绘只在 Roleplay Mode 和 Game Mode(游戏模式) 里显示在屏幕上，Conversation(对话模式) 聊天里不显示。不过在任何模式下都可以上传立绘，因为角色的立绘在每个聊天里都跟着它。用户角色也有同样的 **Sprites**(立绘) 部分，用法相同。
 
 ## 找到立绘
 
 1. 在编辑器里打开一个角色（或用户角色）。
-2. 点击 **Images**(图像) 选项卡，再点击顶部的 **Sprites**。
+2. 打开 **Images**(图像) 区域，再点击顶部的 **Sprites**。
 3. 在顶部选一个分类：**Facial Expressions**、**Full-body** 或 **Clips**(片段)。
 
 下面几节讲 **Facial Expressions** 和 **Full-body**。**Clips** 属于通话功能，参见 [Conversation 音频和视频通话](../conversation/calls.md)。
@@ -32,19 +32,11 @@
 3. 点击 **Upload images**(上传图片)，进入你的文件夹，选中里面的图片。可以一次选多个。
 4. 在 **Import images**(导入图片) 确认框里点击 **Import**(导入)。点击 **Cancel**(取消) 则什么都不会添加。
 
-每个文件名会成为立绘的名称（也就是它的标签）。之后想改名，打开那张立绘即可。新立绘会出现在网格里，不属于任何文件夹。不会扫描子文件夹。想整理导入的立绘，可以用 **New folder**(新建文件夹)。
+<a id="upload-a-whole-folder"></a>
 
-在用户角色编辑器里，用 **Add Sprite**(添加立绘) 的名称输入框和 **Upload**(上传) 按钮上传单张立绘。
+每个文件名会成为立绘的名称（也就是它的标签）。之后想改名，打开那张立绘即可。新立绘会出现在网格里，不属于任何文件夹。不会扫描子文件夹，所以要上传整个文件夹，就在文件选择器里打开它，选中里面的所有图片。想整理导入的立绘，可以用 **New folder**(新建文件夹)。
 
-### 上传整个文件夹
-
-用户角色编辑器可以上传整个文件夹。角色则用上面的 **Upload images**，选中文件夹里的图片。
-
-1. 打开用户角色的 **Images** 选项卡，然后点击 **Sprites**。
-2. 在 **Add Sprite** 框里点击 **Upload Folder**(上传文件夹)。
-3. 选择存放图片的那个文件夹。
-
-每个文件名去掉后缀就是立绘名。进度行显示“Uploading X/Y sprites”。子文件夹会变成可选的立绘文件夹。导出时生成的 `catalog.json` 还能恢复文件夹和改过的标签。文件夹里有坏条目时会单独报告，能用的图片照样导入。
+要添加一张常见表情的立绘，点击 **Add sprites** 里 **Quick add:**(快速添加：) 旁边的名称，再选择图片。
 
 如果没有成功：导入失败或只成功一部分时，会报告失败，而不是显示成功导入了 0 张图片。检查一下上面列出的文件类型。
 
@@ -105,7 +97,7 @@ Expression Engine 既能看到表情（`happy`），也能看到完整名称（`
 
 开始之前：添加一个图像生成连接。要生成动态立绘，还需要一个视频连接。参见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
 
-1. 打开 **Add sprites**，点击 **Generate Sprite**(生成立绘)。在用户角色编辑器里，这个按钮在 **Add Sprite** 里。**Generate Sprites** 窗口会打开。
+1. 打开 **Add sprites**，点击 **Generate Sprite**(生成立绘)。**Generate Sprites** 窗口会打开。
 2. 在顶部选择来源：**Expressions (Portrait)**(表情半身像) 或 **Full-body**。
 3. 选择一个 **Image Generation Connection**(图像生成连接)。
 4. 可以添加最多四张 **Reference Images**(参考图)，或者勾选复选框，把当前头像或角色设定图当作参考。角色已有立绘时，**Use a saved sprite as a reference image**(使用已保存的立绘作为参考图) 默认开启：请求会附上角色的静息表情图（有 neutral 时就用它），让新立绘与已有立绘保持一致。
@@ -129,18 +121,18 @@ Expression Engine 既能看到表情（`happy`），也能看到完整名称（`
 
 立绘只显示角色时效果最好。模型支持时，生成的立绘会使用原生透明。否则 Marinara 会去掉一层自适应的纯色背景，边缘做柔化处理，并把这种颜色从头发、布料和其他半透明像素里清理掉。早期的白底立绘仍然可用。
 
-图片已经有透明背景时，不会再次清理：去除背景只会让原本清晰的边缘变得模糊。如果支持透明背景的模型仍然返回了不透明背景的图片，Marinara 会保留原图，并在检查步骤中说明。点击 **Apply cleanup**(应用清理) 去掉背景，也可以保留图片原样。
+图片已经有透明背景时，不会再次清理：去除背景只会让原本清晰的边缘变得模糊。如果支持透明背景的模型仍然返回了不透明背景的图片，Marinara 会保留原图，并在检查步骤中说明。点击 **Apply Cleanup**(应用清理) 去掉背景，也可以保留图片原样。
 
 ### 手动清理单张立绘
 
-打开角色立绘的预览，使用其中的魔杖清理操作，或者点击用户角色立绘的图片。在清理编辑器里可以擦掉背景、把区域涂回来，还能在深色、浅色和棋盘格底上检查效果。可以撤销、重置为原图，弄好之后应用即可。
+打开立绘的预览，使用其中的魔杖清理操作。在清理编辑器里可以擦掉背景、把区域涂回来，还能在深色、浅色和棋盘格底上检查效果。可以撤销、重置为原图，弄好之后应用即可。
 
 ### 一次清理多张立绘
 
-1. 在角色编辑器里，点击 **Select**(选择) 并选好立绘。在用户角色编辑器里，清理按钮作用于选中的立绘；什么都没选时，作用于当前显示的分类。
+1. 点击 **Select**(选择) 并选好立绘。
 2. 点击 **Clean Backgrounds**(清理背景)。
 3. 设置 **Cleanup strength**(清理强度) 滑块，从 **Soft**(柔和) 到 **Aggressive**(激进)，取值 0 到 100，初始为 35。数值越高，去掉的背景越多，但也可能啃到角色本身。
-4. 确认。
+4. 点击 **Clean N sprites**(清理 N 张立绘)（N 是选中的数量）。
 
 Marinara 会保留一份安全副本。界面上会出现一行“Last cleanup has a restore point”和 **Undo Cleanup**(撤销清理)。点击它就能把所有受影响的立绘恢复原样。
 
@@ -150,14 +142,16 @@ Marinara 会保留一份安全副本。界面上会出现一行“Last cleanup h
 
 ## 管理立绘
 
-打开一张角色立绘，就能预览它并看到它的操作。用户角色立绘的操作在缩略图上。
+打开一张立绘，就能预览它并看到它的操作。
 
 - **Frame**(取景) 裁剪图片，把角色摆到想要的位置。
 - **Download**(下载) 保存立绘文件。
 - **Replace**(替换) 用新图片覆盖同名的立绘。
-- **Rename**(重命名，在角色预览中) 修改标签，最多 160 个字符，文件句柄和 URL 保持不变，所以已有的图片引用照常可用。
-- **Folder**(文件夹，在角色预览中) 或 **Move sprite**(移动立绘，在用户角色缩略图上) 不用拖动就能选一个文件夹，或选 **No folder**(不放入文件夹)。
-- **Delete**(删除) 在你确认后删掉这张立绘。在用户角色编辑器里，带分类名的 **Delete All**(全部删除) 会删掉整个分类，即使当前正在搜索也一样。
+- **Rename**(重命名) 修改标签，最多 160 个字符，文件句柄和 URL 保持不变，所以已有的图片引用照常可用。
+- **Folder**(文件夹) 不用拖动就能选一个文件夹，或选 **No folder**(不放入文件夹)。
+- **Delete**(删除) 在你确认后删掉这张立绘。要删除多张立绘，使用 **Select**，再点击 **Delete selected**(删除所选)。
+
+<a id="folders-and-selection"></a>
 
 ### 文件夹与多选
 
@@ -171,12 +165,12 @@ Marinara 会保留一份安全副本。界面上会出现一行“Last cleanup h
 
 ### Character Sheet
 
-**Character Sheet** 位于 **Images** 选项卡顶部、立绘上方。点击 **Manage**(管理) 创建或上传设定图。打开 **Use as reference image**(用作参考图)，还原角色长相时就会优先使用它。
+**Character Sheet** 位于 **Images** 区域顶部、立绘上方。点击 **Manage**(管理) 创建或上传设定图。打开 **Use character sheet**(使用角色设定图)，还原角色长相时就会优先使用它。
 
 ## 导出立绘
 
 1. 打开 **Images → Sprites**。
-2. 在角色网格上方，或在用户角色的 **Add Sprite** 框里，点击 **Export**(导出)。
+2. 点击立绘网格上方的 **Export**(导出)。
 3. 选 **Expressions only**(仅表情) 或 **Full-body only**(仅全身) 导出当前分类，或者选 **All sprites**(全部立绘) 导出所有内容。
 
 你会得到一个 zip，里面有立绘文件，以及记录标签和文件夹的 `catalog.json`。角色和用户角色的原生格式导出以及档案备份也会保留这些数据。
@@ -188,10 +182,16 @@ Marinara 会保留一份安全副本。界面上会出现一行“Last cleanup h
 - [Roleplay 模式：入门](../roleplay/getting-started.md)
 - [Game Mode：入门](../game/getting-started.md)
 - [Conversation 音频和视频通话](../conversation/calls.md)
-- [动态表情](../media/animated-expressions.md)
+- [动态表情](../media/animated-expressions.md)：把立绘转成循环播放的动态半身像。
+- [2D 和 3D 虚拟形象](../agents/avatars.md#making-an-avatar-from-a-sprite)：用立绘制作会说话的 2D 虚拟形象。
+- [衣橱：服装与变身形态](wardrobe.md)：把立绘文件夹关联到服装。
 - [可下载智能体参考](../agents/built-in-agents.md)
 
-## 开发者参考：立绘 API 与链接
+<a id="reference-for-developers-sprite-api-and-links"></a>
+
+## 面向开发者：立绘 API 与链接
+
+这一节供编写工具或扩展的人参考。使用立绘不需要了解这些。
 
 `GET /api/sprites/:ownerId` 返回所有立绘，不管是否归入文件夹。`GET /api/sprites/:ownerId/catalog` 会额外返回文件夹和归属信息，供逐个文件夹导入的工具使用。每张立绘都有一个稳定的 `expression` 句柄、可编辑的 `label`、`folderId` 和 URL。判断归属请用文件夹 ID。`folders` 数组是保存时的顺序，编辑器会倒序显示，让新文件夹排在最前。文件夹顺序不决定智能体的优先级或可用性。
 

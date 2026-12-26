@@ -4,6 +4,10 @@
 
 규칙 집합은 JSON 파일 하나입니다. 코드가 아닌 데이터이므로 그 안의 어떤 것도 실행되지 않으며, 가져와도 컴퓨터에 해를 끼칠 수 없습니다. 다른 사람의 파일을 가져오기 전에 Game Master 텍스트를 읽으세요. 그 텍스트는 해당 규칙 집합을 쓰는 모든 게임에서 모델로 전송되기 때문입니다.
 
+이 페이지는 규칙 집합을 시작하고, 시험하고, 공유하는 방법을 다룹니다. 먼저 구성 요소가 어떻게 맞물리는지, 전투를 얼마나 깊게 다룰지, 다른 시스템에서는 무엇이 잘 작동했는지 계획하려면 [규칙 집합 설계 가이드](ruleset-design-guide.md)를 읽으세요. JSON 파일 대신 양식으로 작은 규칙 집합을 만들려면 **Chat Settings → Ruleset → New ruleset…**(채팅 설정 → 규칙 집합 → 새 규칙 집합…) 항목을 사용하세요([직접 규칙 집합 만들기](../game/rulesets.md#make-your-own-ruleset) 참고).
+
+<a id="start-a-ruleset"></a>
+
 ## 규칙 집합 시작하기
 
 1. 시스템의 굴림 방식에 맞는 예제 파일을 복사하세요.
@@ -25,6 +29,8 @@
 
 스키마는 잘못 쓴 키와 잘못된 타입을 잡아냅니다. 기술이 지정한 능력치처럼 이름이 실제로 있는 대상을 가리키는지는 검사하지 못합니다. 그 검사는 가져오기가 합니다. 어느 객체에나 `"$comment": "..."` 줄을 넣어 메모를 남길 수 있습니다. Engine은 이 줄을 무시합니다.
 
+<a id="what-a-ruleset-can-and-cannot-do"></a>
+
 ## 규칙 집합이 할 수 있는 것과 없는 것
 
 규칙 집합은 Engine이 이미 아는 메커니즘의 빈칸을 채웁니다. Engine은 판정을 해결하는 다섯 방식을 알고 있으며, 파일은 `resolution.kind`로 그중 하나를 고릅니다.
@@ -33,13 +39,15 @@
 - **`dice-pool`**: 캐릭터 수치만큼 주사위를 던져 목표에 도달한 개수를 셉니다. 평점이 보너스가 아니라 주사위 개수인 시스템을 다룹니다.
 - **`dice-highest`**: 풀을 던져 가장 높은 주사위를 읽거나, 높은 주사위 몇 개를 더합니다. Blades in the Dark와 Trophy Dark가 해당합니다.
 - **`roll-against`**: 시트 숫자 이하(또는 이상)로 굴립니다. 백분율 기술과 GURPS 판정이 해당합니다.
-- **`symbol-pool`**: 서술형 주사위를 구성하고 승급한 뒤 반대 기호를 상쇄합니다. Genesys 판정이 해당하며, Capability API 1.382부터는 전투도 해당합니다.
+- **`symbol-pool`**: 서술형 주사위를 구성하고 승급한 뒤 반대 기호를 상쇄합니다. Genesys 판정과 전투가 해당합니다.
 
-다섯 가지 모두 [판정 종류](ruleset-checks.md#resolution-kinds)에서 자세히 설명합니다.
+다섯 가지 모두 [판정 종류](ruleset-checks.md#resolution-kinds)에서 자세히 설명합니다. [규칙 집합 설계 가이드](ruleset-design-guide.md#checks-dice-and-the-sheet)에는 각 종류에 맞는 시스템이 더 나와 있습니다.
 
-대항 풀처럼 이 형태들에 맞지 않는 메커니즘은 규칙 집합 파일로 쓸 수 없습니다. 그런 메커니즘에는 Engine 안의 새 판정 종류가 필요하며, 이는 테스트를 갖춘 코드 기여입니다. 시스템에 그런 메커니즘이 필요하면 Engine 저장소에 기능 요청을 열고, 계산 과정을 보여 주는 굴림 몇 개로 메커니즘을 설명하세요. 그 굴림이 테스트가 됩니다.
+대항 풀이나 OpenD6처럼 와일드 주사위가 있는 합산 풀 등 이 형태들에 맞지 않는 메커니즘은 규칙 집합 파일로 쓸 수 없습니다. 그런 메커니즘에는 Engine 안의 새 판정 종류가 필요하며, 이는 테스트를 갖춘 코드 기여입니다. 시스템에 그런 메커니즘이 필요하면 Engine 저장소에 [기능 요청을 열고](https://github.com/Pasta-Devs/Marinara-Engine/issues/new/choose), 계산 과정을 보여 주는 굴림 몇 개로 메커니즘을 설명하세요. 그 굴림이 테스트가 됩니다.
 
-Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸움을 해결합니다. 선택적 `battle` 블록은 캐릭터 시트의 숫자를 Marinara 전투에 빌려줍니다. [전투 연결](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)을 참고하세요. 선택적 `combat` 블록은 규칙 집합이 싸움 자체를 해결하는 방식을 정합니다. [자체 규칙 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)를 참고하세요. 게임의 Combat Preference는 Turn-Based 표시를 고르거나, 규칙 집합이 거리를 정의하면 Tactical 전장을 고릅니다. 규칙 집합은 `combat.styles`로 게임에서 사용할 수 있는 방식을 제한할 수 있습니다([게임에서 사용할 수 있는 스타일](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) 참고).
+판정, 시트, 아이템, 전투 등 규칙 집합이 작동하는 데 필요한 다른 기능이 Engine에 없는 경우도 마찬가지입니다. Engine에 맞춰 규칙을 바꾸기보다는 Engine 저장소에 [이슈를 열어](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) 규칙에 무엇이 필요한지 설명하세요.
+
+Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸움을 해결합니다. 선택적 `battle` 블록은 캐릭터 시트의 숫자를 Marinara 전투에 빌려줍니다. [전투 연결](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)을 참고하세요. 선택적 `combat` 블록은 규칙 집합이 싸움 자체를 해결하는 방식을 정합니다. [자체 규칙 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)를 참고하세요. 게임의 **Combat Preference**(전투 방식 설정)는 **Turn-Based** 표시를 고르거나, 규칙 집합이 거리를 정의하면 **Tactical**(전술) 전장을 고릅니다. 규칙 집합은 `combat.styles`로 게임에서 사용할 수 있는 방식을 제한할 수 있으며, 여기서 `classic`은 **Turn-Based**의 id입니다([위치: 보드 위 전투](ruleset-combat.md#positions-a-fight-on-a-board) 참고). 규칙 집합에서 전투를 얼마나 깊게 다룰지는 제작자 가이드의 [전투](ruleset-design-guide.md#combat)를 참고하세요.
 
 <a id="parts-of-the-file"></a>
 
@@ -55,23 +63,35 @@ Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸
 | `coverage` | 규칙 집합의 지원 범위와 설정 마법사에 표시할 한 줄 요약입니다. |
 | `resolution` | 판정이나 내성을 굴리는 방식입니다. |
 | `sheet` | 캐릭터 시트의 모든 내용입니다. |
+| `party` | 선택 사항. 크루, 배, 공유 스토리 포인트 등을 담는 공유 파티 시트입니다. |
+| `clocks` | 선택 사항. Game Master가 만들고 진행시키는 진행 시계와 사용할 수 있는 크기입니다. |
 | `rests` | 휴식 종류별로 회복하고 지우는 내용입니다. |
 | `gm` | Game Master 모델이 받는 텍스트와, 모델이 캐릭터별로 보는 시트 값입니다. |
+| `gmReference` | 선택 사항. Game Master를 위한 더 자세한 규칙이며 최대 16,000자입니다. |
 | `catalogs` | 선택 사항. 플레이어가 긴 목록을 손으로 쓰지 않도록 시트 편집기가 제공하는 기성 항목입니다. |
 | `items` | 선택 사항. 아이템을 작성하는 어휘인 분류, 희귀도, 스탯, 슬롯, 화폐입니다. |
 | `battle` | 선택 사항. 전투가 시트에서 읽는 내용과, 전투 후 시트에 다시 쓰는 내용입니다. |
 | `combat` | 선택 사항. 자체 규칙으로 싸움을 해결하는 방법과, 그때 전투 화면이 진행할 내용입니다. |
 | `layers` | 선택 사항. 게임을 만들 때 플레이어가 켜는 규칙 집합 변형입니다. |
 
+[규칙 집합 시트](ruleset-sheets.md)는 `sheet`, `party`, `clocks`, `rests`, `gm`, `gmReference`를 설명합니다. 나머지 키는 각각 별도 페이지가 있습니다([참고 페이지](#reference-pages) 참고).
+
 파일 크기는 최대 512 KB입니다(Capability API 1.340 이전에는 256 KB). 프롬프트에 들어가는 텍스트(이름, 라벨, Game Master 텍스트)에는 줄바꿈, 대괄호, 이중 중괄호를 넣을 수 없습니다.
 
-시트 안의 ID(능력치, 기술, 필드, 풀 등)는 `grit_max`처럼 문자로 시작하며 소문자, 숫자, 밑줄을 사용합니다.
+시트 안의 ID(능력치, 기술, 필드, 풀 등)는 `grit_max`처럼 문자로 시작하며 소문자, 숫자, 밑줄을 사용합니다. 게시한 뒤에는 ID를 유지하세요. 저장된 캐릭터, 카탈로그를 빌려 쓰는 다른 규칙 집합, Experience 오버레이가 모두 이 ID를 참조하기 때문입니다.
 
 <a id="reference-pages"></a>
 
 ## 참고 페이지
 
-이 페이지에서는 규칙 집합을 시작하고, 시험하고, 공유하는 방법을 다룹니다. 다른 페이지는 각각 한 주제를 다룹니다.
+규칙 집합 페이지는 다음 순서로 읽으세요:
+
+1. Game Mode 규칙 집합 작성하기(이 페이지): 규칙 집합을 시작하고, 시험하고, 공유하기.
+2. [규칙 집합 설계 가이드](ruleset-design-guide.md): 규칙 집합을 계획하고, 전투를 얼마나 깊게 다룰지 정하고, 이미 변환된 시스템에서 배우기.
+3. 아래 참고 페이지: 필요할 가능성이 높은 순서대로 주제를 하나씩 다룹니다.
+4. [생물 팩 작성하기](writing-creature-packs.md): 전투 보드에 표시할 생물 도감 그림.
+
+참고 페이지:
 
 - [규칙 집합 판정](ruleset-checks.md): 다섯 가지 판정 종류, 결과 구간, 자체 방식으로 굴리는 판정, 굴림을 바꾸는 자원 소비나 부적.
 - [규칙 집합 시트](ruleset-sheets.md): 능력치, 기술, 필드와 목록, 실시간 상태, 부상 트랙, 페널티, 휴식, Game Master 텍스트, 파티 시트와 진행 시계.
@@ -94,6 +114,8 @@ Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸
 
 규칙 집합은 패널의 **Rules** 구역과 새 게임 설정 마법사의 **Rules** 선택지에 나타납니다. 파일에서 가져온 규칙 집합은 `local/<your id>`로 분류되므로 공식 규칙 집합이나 다른 사람의 규칙 집합과 혼동되지 않습니다.
 
+<a id="change-a-ruleset-you-already-imported"></a>
+
 ### 이미 가져온 규칙 집합 변경하기
 
 가져온 버전은 다시 쓰이지 않습니다. 바뀐 파일을 같은 `version`으로 가져오면 가져오기가 거부되고 번호를 올리라는 안내가 나옵니다. 게임은 만들어질 때의 정확한 버전에 묶이므로, 진행 중인 캠페인의 계산 방식은 바뀌지 않습니다.
@@ -106,11 +128,13 @@ Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸
 
 ## 규칙 집합 공유하기
 
-공유하는 방법은 다섯 가지입니다.
+공유하는 방법은 네 가지입니다. Experience는 오버레이로 규칙 집합에 모험 콘텐츠를 추가할 수도 있습니다([레이어, 오버레이, 마이그레이션](ruleset-design-guide.md#layers-overlays-and-migrations) 참고).
 
 ### 파일로
 
 JSON 파일을 친구에게 보내세요. 친구도 내가 했던 것과 같은 방식으로 가져오면 됩니다.
+
+<a id="as-a-package-file"></a>
 
 ### 패키지 파일로
 
@@ -123,17 +147,18 @@ JSON 파일을 친구에게 보내세요. 친구도 내가 했던 것과 같은 
   "manifest": { "kind": ["ruleset"], "…": "the package manifest" },
   "files": {
     "ruleset.json": "<base64>",
-    "catalogs/spells.json": "<base64>"
+    "catalogs/spells.json": "<base64>",
+    "locales/ru.json": "<base64>"
   }
 }
 ```
 
-매니페스트는 `ruleset.json`과 각 `catalogs/<id>.json`을 `contributions.assets.paths`와 `files`에 나열하며, 각각의 크기와 sha256(파일의 지문)을 함께 적습니다. Pixelforge 같은 규칙 집합 편집기가 이 파일을 만듭니다. **Import agents** → **Game Mode ruleset**은 이 파일을 받아 규칙 집합 파일과 같은 검토를 보여 주며, 각 카탈로그와 그 항목 수도 함께 표시합니다.
+매니페스트는 `ruleset.json`, 각 `catalogs/<id>.json`, `locales/<language>.json`의 각 번역을 `contributions.assets.paths`와 `files`에 나열하며, 각각의 크기와 sha256(파일의 지문)을 함께 적습니다. Pixelforge 같은 규칙 집합 편집기가 이 파일을 만듭니다. **Import agents** → **Game Mode ruleset**은 이 파일을 받아 규칙 집합 파일과 같은 검토를 보여 주며, 각 카탈로그와 그 항목 수도 함께 표시합니다. 언어 팩(번역 하나를 별도 파일에 담은 것)은 같은 가져오기에서 `.ruleset.json` 파일과 함께 선택합니다. Marinara의 현재 언어에 맞는 팩이나 그 언어의 상위 언어 팩(`pt-BR`의 경우 `pt`)만 사용합니다.
 
 이 파일은 데이터로 읽힐 뿐 패키지로 설치되지 않습니다. 압축된 내용이 없으므로 자체 크기보다 많은 것을 담지 않습니다. 제한은 다음과 같습니다.
 
 - 규칙 집합 파일처럼 `local/<its id>`로 분류됩니다.
-- 최대 132 MB이며, 카탈로그 파일은 각 2 MB씩 최대 12개, 번역은 각 8 MB씩 최대 40개입니다(아래 참고).
+- 최대 132 MB이며, 카탈로그 파일은 각 2 MB씩 최대 12개, 번역은 각 8 MB씩 최대 40개입니다([번역](ruleset-layers-and-translations.md#translations) 참고).
 - 버전은 규칙 집합과 카탈로그를 합친 것이므로, 카탈로그를 바꿔도 더 높은 `version`이 필요합니다.
 - 규칙 집합 패키지는 zip으로 받지 않습니다.
 
@@ -144,10 +169,6 @@ JSON 파일을 친구에게 보내세요. 친구도 내가 했던 것과 같은 
 - 파일이 매니페스트에 나열된 파일과 다른 경우
 - `$comment`가 2,000자보다 길거나, `$schema`가 Engine 자체 스키마가 아닌 것을 지정하는 경우
 - 규칙 집합이나 카탈로그를 읽을 수 없는 경우
-
-### 공식 에이전트 카탈로그를 통해
-
-카탈로그에 게시된 규칙 집합은 정확히 이 형태의 규칙 집합 패키지 파일인 `<id>.ruleset.json`이며, 패키지 zip인 경우는 없습니다. 매니페스트는 Capability API 1.374 이상을 선언하므로 이전 Engine에는 제공되지 않습니다. Engine은 직접 가져오는 패키지 파일과 같은 읽기 처리와 검사로 이를 읽고, 카탈로그에 기재된 매니페스트와 대조한 뒤 다른 카탈로그 패키지처럼 설치합니다. 배포 파일이 zip인 카탈로그 규칙 집합은 다운로드하기 전에 거부되며, 이미 설치한 규칙 집합은 계속 작동합니다.
 
 ### GitHub 저장소에서
 
@@ -169,6 +190,12 @@ your-repository/
 
 널리 플레이되고 라이선스가 명확한 시스템은 **Agent Organizer**를 통해 모두에게 제공할 수 있습니다. 제안하려면 [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 저장소에 풀 리퀘스트를 여세요. 배치는 그곳의 `ruleset-5e-2014` 패키지를 참고하세요.
 
+<a id="through-the-official-agents-catalog"></a>
+
+카탈로그에 게시된 규칙 집합은 정확히 이 형태의 규칙 집합 패키지 파일인 `<id>.ruleset.json`이며, 패키지 zip인 경우는 없습니다. 매니페스트는 Capability API 1.374 이상을 선언하므로 이전 Engine에는 제공되지 않습니다. Engine은 직접 가져오는 패키지 파일과 같은 읽기 처리와 검사로 이를 읽고, 카탈로그에 기재된 매니페스트와 대조한 뒤 다른 카탈로그 패키지처럼 설치합니다. 배포 파일이 zip인 카탈로그 규칙 집합은 다운로드하기 전에 거부되며, 이미 설치한 규칙 집합은 계속 작동합니다. 공식 규칙 집합은 앞에 `local/`이나 소유자 이름을 붙이지 않고 원래 id를 유지합니다.
+
+<a id="licensing"></a>
+
 ## 라이선스
 
 공유할 권리가 있는 규칙 텍스트만 게시하세요. 많은 시스템이 공개 라이선스로 참조 문서를 게시하며, 복사해도 되는 것은 그 문서입니다. 라이선스 ID(SPDX ID, 즉 `CC-BY-4.0` 같은 짧은 표준 이름)와 라이선스가 요구하는 저작자 표시 텍스트를 `license` 아래에 넣으세요. 공개 라이선스가 아닌 규칙서의 텍스트는 복사하지 마세요. 규칙 집합에 주로 필요한 것은 이름과 숫자입니다. Game Master 텍스트는 직접 쓴 말로 작성하세요.
@@ -181,3 +208,4 @@ your-repository/
 - **가져올 때 다른 내용의 버전이 이미 설치되어 있다고 나옵니다.** `version`을 올리고 다시 가져오세요.
 - **설정 마법사에 내 규칙 집합이 없습니다.** **Allow custom Agent imports**가 켜져 있는지 확인하세요. 꺼져 있는 동안 가져온 규칙 집합은 새 게임에서 제외되며, 이미 사용하는 게임은 계속 작동합니다.
 - **게임에 규칙 집합이 없다고 나옵니다.** 게임을 만들 때의 정확한 버전이 설치되어 있지 않습니다. 그 버전의 파일을 다시 가져오세요.
+- **내 규칙에 Engine이 지원하지 않는 기능이 필요합니다.** 참고 페이지의 어떤 키나 값으로도 시스템에 필요한 규칙을 표현할 수 없다면 Engine 저장소에 [이슈를 여세요](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md). 그 규칙이 하는 일을 설명하고 실제 플레이에서 어떻게 적용되는지 예를 들어 설명하세요.

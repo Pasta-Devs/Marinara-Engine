@@ -12,7 +12,15 @@ Il te faut d'abord une source d'embeddings, puis l'interrupteur **Vectors** (vec
 
 ### Étape 1 : choisir une source d'embeddings
 
-Avant de commencer : il te faut soit un compte dont le service propose des embeddings, soit le modèle intégré. Tous les services ne proposent pas d'embeddings. Si le tien n'en propose pas, l'éditeur t'invite à choisir un compte dédié aux embeddings.
+Une source d'embedding est le modèle qui transforme le texte en vecteurs. Il en existe trois types :
+
+| Source | Prérequis | Configuration |
+| --- | --- | --- |
+| **Modèle intégré (embeddings)** | Un téléchargement unique. Tourne sur ton ordinateur sans clé API. | [Utiliser le modèle d'embedding intégré](../connections/local-model.md#use-the-built-in-embedding-model) |
+| **Modèle intégré** | Le modèle de chat intégré, déjà téléchargé. Masqué sur les builds Lite. | [Configuration du modèle intégré](../connections/local-model.md) |
+| Un compte avec un modèle d'embedding | Un service qui propose des embeddings. Tous ne le font pas ; si le tien n'en propose pas, l'éditeur t'invite à choisir un compte dédié aux embeddings. | Option 1 ci-dessous |
+
+Pour la plupart des utilisateurs, le **Modèle intégré (embeddings)** est le choix le plus simple.
 
 Option 1 : un compte doté d'un modèle d'embedding.
 
@@ -24,13 +32,13 @@ Option 1 : un compte doté d'un modèle d'embedding.
 
 Pour envoyer les requêtes d'embedding avec la clé et l'adresse d'un autre compte, choisis ce compte sous **Embedding provider** (fournisseur d'embeddings). La valeur par défaut est **Same as this provider** (comme ce fournisseur). Si le compte choisi a son propre modèle d'embedding, Marinara l'utilise. Sinon, il utilise le nom de modèle saisi ici.
 
-Option 2 : le modèle intégré. Il tourne sur ton ordinateur, sans clé API (un code secret, un peu comme un mot de passe), et s'appelle **Built-in model** (modèle intégré) dans le sélecteur. Il apparaît une fois téléchargé, et il est masqué sur les builds Lite. Voir [Configuration du modèle intégré](../connections/local-model.md).
+Option 2 : un modèle intégré. Télécharge le **Modèle intégré (embeddings)** dans **Connexions → Intégré**, puis clique sur **Utiliser pour les embeddings**. Voir [Utiliser le modèle d'embedding intégré](../connections/local-model.md#use-the-built-in-embedding-model). Le modèle de chat intégré peut aussi produire des embeddings et apparaît comme **Modèle intégré** dans le sélecteur une fois téléchargé.
 
 Pour faire d'une source la valeur par défaut de tous les comptes qui n'en définissent aucune, ouvre **Connections** et choisis-la dans la tâche **Embeddings**. Le réglage propre à un compte garde la priorité. L'entrée par défaut, **Marinara's own search** (recherche propre à Marinara), conserve le modèle intégré comme solution de repli.
 
 ### Étape 2 : activer Vectors
 
-La recherche sémantique est désactivée pour les nouveaux lorebooks.
+Un nouveau lorebook commence avec **Vecteurs** désactivé, sauf si tu as activé **Vecteurs** dans la fenêtre **Créer un lorebook** ou **Vecteurs activés pour les nouveaux lorebooks** dans **Paramètres → Avancé → Fonctionnalités**.
 
 1. Ouvre le lorebook et reste sur l'onglet **Overview** (vue d'ensemble).
 2. Active **Vectors**. Quand il est activé, les entrées peuvent aussi être trouvées par le sens. Quand il est désactivé, les mots-clés fonctionnent toujours et le lorebook n'est pas vectorisé.
@@ -39,7 +47,7 @@ Tant que **Vectors** est désactivé, le panneau indique "Semantic search is dis
 
 ### Étape 3 : vectoriser les entrées
 
-1. Dans le panneau **Semantic search (embeddings)**, choisis une source dans le menu déroulant. La première option est **No semantic search** (pas de recherche sémantique). **Built-in model** vient ensuite, quand il est disponible, puis tes comptes éligibles.
+1. Dans le panneau **Semantic search (embeddings)**, choisis une source dans le menu déroulant. La première option est **No semantic search** (pas de recherche sémantique). Les modèles intégrés viennent ensuite, s'ils sont téléchargés (**Modèle intégré (embeddings)**, puis **Modèle intégré**), puis tes comptes éligibles.
 2. Clique sur **Vectorize N missing**, par exemple "Vectorize 5 missing".
 3. Attends. Une pastille affiche la progression, par exemple "8/12 entries vectorized", et passe au vert quand toutes les entrées sont traitées.
 
@@ -72,7 +80,7 @@ Une valeur basse de **Score Threshold**, comme 0,2, laisse passer plus d'entrée
 
 Les vecteurs enregistrés appartiennent au modèle qui les a produits. Après un changement de modèle, utilise **Re-vectorize N entries** ou **Re-vectorize all** pour que toutes les entrées s'appuient sur le même modèle. Un traitement limité aux entrées manquantes qui renvoie une taille de vecteur différente est refusé avec ce message : "Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models."
 
-Un échec, lui, est silencieux. Au moment du chat, Marinara calcule l'embedding de tes messages avec le modèle d'embedding du compte actif, ou avec le modèle de son réglage **Embedding provider**. Si le compte ne définit ni l'un ni l'autre, Marinara utilise la source de la tâche **Embeddings**, ou le modèle intégré. Si la taille de vecteur de ce modèle diffère de celle des vecteurs de tes entrées, Marinara écarte ces entrées de la correspondance sémantique et n'affiche aucune erreur. Vectorise avec la source que tu utilises pendant le chat, et revectorise après chaque changement de modèle.
+Au moment du chat, Marinara calcule l'embedding de tes messages avec le modèle d'embedding du compte actif, ou avec le modèle de son réglage **Embedding provider**. Si le compte ne définit ni l'un ni l'autre, Marinara utilise la source de la tâche **Embeddings**, ou le modèle intégré. Les entrées vectorisées avec un autre modèle sont écartées de la correspondance sémantique. Quand des entrées ont été vectorisées avec un autre modèle que celui par défaut pour **Embeddings**, le panneau t'avertit en indiquant leur nombre et propose **Revectoriser avec** ce modèle. Vectorise avec la source que tu utilises pendant le chat, et revectorise après chaque changement de modèle.
 
 ## La recherche sémantique et le Knowledge Router
 

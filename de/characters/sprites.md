@@ -9,12 +9,12 @@ Es gibt zwei Arten von Sprites:
 - **Facial Expressions** (Gesichtsausdrücke) sind Porträtbilder für Stimmungen wie fröhlich, traurig oder wütend.
 - **Full-body** (Ganzkörper) sind Ganzkörperbilder für Posen wie Ruhehaltung, Gehen oder Kampfstellung.
 
-Auf dem Bildschirm erscheinen Sprites im Roleplay Mode und im Game Mode, nicht in Conversation-Chats. Hochladen kannst du sie in jedem Modus, denn ein Charakter behält seine Sprites in jedem Chat. Eine Persona hat denselben Bereich **Sprites**.
+Auf dem Bildschirm erscheinen Sprites im Roleplay Mode und im Game Mode, nicht in Conversation-Chats. Hochladen kannst du sie in jedem Modus, denn ein Charakter behält seine Sprites in jedem Chat. Eine Persona hat denselben Bereich **Sprites**, und er funktioniert genauso.
 
 ## Die Sprites finden
 
 1. Öffne einen Charakter (oder eine Persona) in seinem Editor.
-2. Klick auf den Tab **Images** (Bilder) und dann oben auf **Sprites**.
+2. Öffne den Abschnitt **Bilder** und klick dann oben auf **Sprites**.
 3. Wähl oben eine Kategorie: **Facial Expressions**, **Full-body** oder **Clips** (Videoclips).
 
 Die Abschnitte unten behandeln **Facial Expressions** und **Full-body**. **Clips** gehört zur Anruffunktion. Siehe [Audio- und Videoanrufe in Conversation](../conversation/calls.md).
@@ -32,19 +32,11 @@ Du kannst PNG-, JPEG-, GIF-, WebP-, AVIF- und SVG-Bilder hochladen. Transparente
 3. Klick auf **Upload images** (Bilder hochladen), öffne deinen Ordner und wähl die Bilder darin aus. Du kannst mehrere auf einmal auswählen.
 4. Klick im Dialogfenster **Import images** (Bilder importieren) auf **Import** (Importieren). Mit **Cancel** (Abbrechen) wird nichts hinzugefügt.
 
-Jeder Dateiname wird zum Namen des Sprites (seiner Bezeichnung). Umbenennen kannst du ein Sprite später, indem du es öffnest. Die neuen Sprites erscheinen im Raster, außerhalb aller Ordner. Unterordner werden nicht durchsucht. Mit **New folder** (Neuer Ordner) sortierst du die importierten Sprites in Ordner.
+<a id="upload-a-whole-folder"></a>
 
-Im Persona-Editor nutzt du für ein einzelnes Sprite das Namensfeld unter **Add Sprite** (Sprite hinzufügen) und die Schaltfläche **Upload** (Hochladen).
+Jeder Dateiname wird zum Namen des Sprites (seiner Bezeichnung). Umbenennen kannst du ein Sprite später, indem du es öffnest. Die neuen Sprites erscheinen im Raster, außerhalb aller Ordner. Unterordner werden nicht durchsucht. Um einen ganzen Ordner hochzuladen, öffne ihn deshalb in der Dateiauswahl und markiere alle Bilder darin. Mit **New folder** (Neuer Ordner) sortierst du die importierten Sprites in Ordner.
 
-### Einen ganzen Ordner hochladen
-
-Einen ganzen Ordner hochladen kannst du im Persona-Editor. Für Charaktere nutzt du oben **Upload images** und wählst die Bilder in deinem Ordner aus.
-
-1. Öffne den Tab **Images** der Persona und klick auf **Sprites**.
-2. Klick im Bereich **Add Sprite** auf **Upload Folder** (Ordner hochladen).
-3. Wähl den Ordner mit deinen Bildern aus.
-
-Jeder Dateiname wird ohne Endung zum Sprite-Namen. Eine Fortschrittszeile meldet „Uploading X/Y sprites“. Unterordner werden zu optionalen Sprite-Ordnern. Eine `catalog.json` aus einem Export stellt außerdem Ordner und bearbeitete Namen wieder her. Ein fehlerhafter Ordnereintrag wird gemeldet, während verwendbare Bilder trotzdem importiert werden.
+Um ein einzelnes Sprite für einen gängigen Gesichtsausdruck hinzuzufügen, klick unter **Sprites hinzufügen** auf einen Namen neben **Schnell hinzufügen:** und wähle das Bild aus.
 
 Wenn es nicht funktioniert hat: Ein fehlgeschlagener oder unvollständiger Import meldet den Fehler, statt einen Erfolg mit null Bildern anzuzeigen. Prüf die Dateitypen oben.
 
@@ -105,7 +97,7 @@ Vier Regler bestimmen Größe und Durchsichtigkeit. **Expression Size** und **Fu
 
 Bevor du anfängst: Füg eine Verbindung zur Bildgenerierung hinzu. Für animierte Sprites brauchst du außerdem eine Videoverbindung. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
 
-1. Öffne **Add sprites** und klick auf **Generate Sprite** (Sprite generieren). Im Persona-Editor liegt die Schaltfläche unter **Add Sprite**. Das Fenster **Generate Sprites** öffnet sich.
+1. Öffne **Add sprites** und klick auf **Generate Sprite** (Sprite generieren). Das Fenster **Generate Sprites** öffnet sich.
 2. Wähl oben eine Quelle: **Expressions (Portrait)** oder **Full-body**.
 3. Wähl eine **Image Generation Connection** (Verbindung zur Bildgenerierung).
 4. Füg optional bis zu vier **Referenzbilder** hinzu, oder kreuz ein Kästchen an, um den aktuellen Avatar oder den Charakterbogen als Referenz zu verwenden. Hat der Charakter bereits Sprites, ist **Gespeichertes Sprite als Referenzbild verwenden** eingeschaltet: Ein Gesicht mit ruhendem Ausdruck (neutral, falls vorhanden) wird mit der Anfrage gesendet, damit die neuen Sprites zu den vorhandenen passen.
@@ -133,14 +125,14 @@ Ein Bild mit bereits transparentem Hintergrund wird nie erneut bereinigt: Eine H
 
 ### Ein Sprite von Hand bereinigen
 
-Öffne die Vorschau eines Charakter-Sprites und nutz dort die Bereinigung mit dem Zauberstab, oder klick auf das Bild eines Persona-Sprites. Im Bereinigungs-Editor radierst du den Hintergrund weg, malst Bereiche wieder zurück und prüfst das Ergebnis vor dunklem, hellem und kariertem Untergrund. Du kannst Schritte rückgängig machen, auf das Original zurücksetzen und die Änderungen zum Schluss übernehmen.
+Öffne die Sprite-Vorschau und nutz dort die Bereinigung mit dem Zauberstab. Im Bereinigungs-Editor radierst du den Hintergrund weg, malst Bereiche wieder zurück und prüfst das Ergebnis vor dunklem, hellem und kariertem Untergrund. Du kannst Schritte rückgängig machen, auf das Original zurücksetzen und die Änderungen zum Schluss übernehmen.
 
 ### Viele Sprites auf einmal bereinigen
 
-1. Klick im Charakter-Editor auf **Select** (Auswählen) und wähl Sprites aus. Im Persona-Editor gilt die Bereinigungsschaltfläche für die ausgewählten Sprites oder, wenn keine ausgewählt sind, für die sichtbare Kategorie.
+1. Klick auf **Auswählen** und wähle Sprites aus.
 2. Klick auf **Clean Backgrounds** (Hintergründe bereinigen).
 3. Stell den Regler **Cleanup strength** (Bereinigungsstärke) ein, von **Soft** bis **Aggressive**, also von 0 bis 100. Er steht anfangs auf 35. Ein höherer Wert entfernt mehr Hintergrund, kann aber in den Charakter hineinschneiden.
-4. Bestätige.
+4. Klick auf **N Sprites bereinigen** (N ist die Anzahl deiner ausgewählten Sprites).
 
 Marinara legt eine Sicherheitskopie an. Eine Zeile meldet „Last cleanup has a restore point“, dazu die Schaltfläche **Undo Cleanup** (Bereinigung rückgängig machen). Ein Klick darauf setzt alle betroffenen Sprites zurück.
 
@@ -150,14 +142,16 @@ Die automatische Bereinigung analysiert zuerst das Bild. Die schnelle eingebaute
 
 ## Sprites verwalten
 
-Öffne ein Charakter-Sprite, um es in der Vorschau zu sehen und seine Aktionen aufzurufen. Bei Persona-Sprites bleiben die Aktionen auf der Kachel.
+Öffne ein Sprite, um es in der Vorschau zu sehen und seine Aktionen aufzurufen.
 
 - **Frame** (Ausschnitt) schneidet das Bild so zu, dass der Charakter an der gewünschten Stelle sitzt.
 - **Download** speichert die Sprite-Datei.
 - **Replace** (Ersetzen) lädt ein neues Bild unter demselben Namen hoch.
-- **Rename** (Umbenennen; in der Charakter-Vorschau) ändert die Bezeichnung, bis zu 160 Zeichen, und behält Datei-Handle und URL, damit bestehende Bildverweise weiter funktionieren.
-- **Folder** (Ordner; in der Charakter-Vorschau) oder **Move sprite** (Sprite verschieben; auf der Persona-Kachel) wählt einen Ordner oder **No folder** (kein Ordner), ohne zu ziehen.
-- **Delete** (Löschen) entfernt dieses Sprite nach einer Rückfrage. Im Persona-Editor entfernt **Delete All** mit dem Kategorienamen die ganze Kategorie, auch während eine Suche aktiv ist.
+- **Umbenennen** ändert die Bezeichnung, bis zu 160 Zeichen, und behält Datei-Handle und URL, damit bestehende Bildverweise weiter funktionieren.
+- **Ordner** wählt einen Ordner oder **No folder** (kein Ordner), ohne zu ziehen.
+- **Delete** (Löschen) entfernt dieses Sprite nach einer Rückfrage. Um mehrere zu löschen, nutz **Auswählen** und dann **Ausgewählte löschen**.
+
+<a id="folders-and-selection"></a>
 
 ### Ordner und Auswahl
 
@@ -171,12 +165,12 @@ Klick auf **Select**, um Kontrollkästchen und **Select all sprites** (alle Spri
 
 ### Character Sheet
 
-Das **Character Sheet** (Charakterbogen) findest du im Tab **Images** oben über den Sprites. Klick auf **Manage** (Verwalten), um es zu öffnen. Dort erstellst oder lädst du ein Sheet hoch. Schalte **Use as reference image** (als Referenzbild verwenden) ein, damit es für die Ähnlichkeit des Charakters bevorzugt wird.
+Das **Character Sheet** (Charakterbogen) findest du im Abschnitt **Bilder** oben über den Sprites. Klick auf **Manage** (Verwalten), um es zu öffnen. Dort erstellst oder lädst du ein Sheet hoch. Schalte **Use character sheet** ein, damit es für die Ähnlichkeit des Charakters bevorzugt wird.
 
 ## Sprites exportieren
 
 1. Öffne **Images → Sprites**.
-2. Klick über dem Raster des Charakters auf **Export** oder im Bereich **Add Sprite** der Persona.
+2. Klick über dem Sprite-Raster auf **Exportieren**.
 3. Wähl **Expressions only** oder **Full-body only**, um die aktuelle Kategorie zu exportieren, oder **All sprites** für alles.
 
 Du bekommst ein ZIP-Archiv mit den Sprite-Dateien und einer `catalog.json` für Namen und Ordner. Native Exporte von Charakteren und Personas sowie Profil-Backups behalten diese Daten ebenfalls.
@@ -188,10 +182,16 @@ Du bekommst ein ZIP-Archiv mit den Sprite-Dateien und einer `catalog.json` für 
 - [Roleplay Mode: Erste Schritte](../roleplay/getting-started.md)
 - [Game Mode: Erste Schritte](../game/getting-started.md)
 - [Audio- und Videoanrufe in Conversation](../conversation/calls.md)
-- [Animierte Gesichtsausdrücke](../media/animated-expressions.md)
+- [Animierte Gesichtsausdrücke](../media/animated-expressions.md): Sprites in animierte Porträts mit Endlosschleife verwandeln.
+- [2D- und 3D-Avatare](../agents/avatars.md#making-an-avatar-from-a-sprite): aus deinen Sprites einen sprechenden 2D-Avatar erstellen.
+- [Garderobe: Outfits und Verwandlungen](wardrobe.md): einen Sprite-Ordner mit einem Outfit verknüpfen.
 - [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md)
 
-## Referenz für Entwickler: Sprite-API und Links
+<a id="reference-for-developers-sprite-api-and-links"></a>
+
+## Für Entwickler: Sprite-API und Links
+
+Dieser Abschnitt richtet sich an Leute, die Tools oder Erweiterungen schreiben. Zum Verwenden von Sprites brauchst du ihn nicht.
 
 `GET /api/sprites/:ownerId` liefert jedes Sprite, ob einem Ordner zugeordnet oder nicht. `GET /api/sprites/:ownerId/catalog` ergänzt Ordner und Zuordnung, für Tools, die einen Ordner nach dem anderen importieren. Jedes Sprite hat ein stabiles Handle `expression`, ein bearbeitbares `label`, eine `folderId` und eine URL. Für die Zuordnung zählen die Ordner-IDs. Das Array `folders` ist die gespeicherte Reihenfolge, die der Editor umgekehrt anzeigt, damit neue Ordner zuerst erscheinen. Die Ordnerreihenfolge legt weder Priorität noch Verfügbarkeit für Agenten fest.
 

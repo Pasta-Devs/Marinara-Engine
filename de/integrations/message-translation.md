@@ -66,9 +66,7 @@ Wähl **AI (via connection)**, um eines deiner KI-Modelle zu nutzen. Dann ersche
 - **Outgoing Message Prompt** (Prompt für ausgehende Nachrichten) und **Incoming Response Prompt** (Prompt für eingehende Antworten): die Anweisungen, die die KI bekommt, wenn sie deine Nachrichten und ihre eigenen Antworten übersetzt. Beide beginnen mit einem eingebauten Standard, den du für diesen Chat bearbeiten kannst. `{{targetLanguage}}` wird zu **Model Language** oder **My Language**. Hast du einen Prompt geändert, setzt **Restore** (Wiederherstellen) ihn zurück. Der Standard-Prompt lautet:
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## Automatische Übersetzung einschalten

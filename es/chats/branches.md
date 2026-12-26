@@ -1,6 +1,6 @@
 # Ramas de chat
 
-Una rama es una copia de un chat hasta un mensaje. Úsala para probar un camino distinto mientras el original sigue a salvo. Esta guía cubre cómo crear ramas, cambiar entre ellas, verlas, renombrarlas, eliminarlas, exportarlas e importarlas.
+Una rama es una copia de un chat hasta un mensaje. Úsala para probar un camino distinto mientras el original sigue a salvo.
 
 Todas las ramas de un chat se agrupan. En la lista de chats, el chat conserva una sola fila y muestra un contador de ramas. Cuando al menos una rama del grupo registra de qué chat se creó, haz clic en el contador para abrir el árbol; una rama sin ese registro aparece directamente debajo del chat. Si ninguna rama del grupo tiene ese registro (ramas antiguas o importadas), el grupo se queda en una sola fila; abre sus ramas desde **Chat Branches** (Ramas de chat). Una rama creada a partir de otra se anida debajo de ella, así que ves un árbol. Cada rama tiene un nombre para mostrar y una hora de última actividad, así que puedes etiquetarlas como "final amistoso" y "final oscuro". El nombre para mostrar es distinto del nombre del chat. Un grupo de Game conserva una sola fila, porque las sesiones de Game son sesiones numeradas, no ramas.
 
@@ -17,7 +17,7 @@ La rama:
 - Usa las mismas **Card Field Alternatives** (Alternativas de campos de la tarjeta) que el chat de origen. Si cambias una en la rama, el chat de origen queda como estaba. Consulta [Usar un campo alternativo en chats seleccionados](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Copia todos los mensajes con todos sus swipes (respuestas alternativas) y cuál swipe estaba activo. Consulta [Acciones de mensaje](messages.md).
 - Copia el estado del tracker y del juego ligado a los mensajes copiados.
-- Conserva el trabajo de Advanced Memory en un chat de Roleplay. Las memorias de escenas anteriores ya terminadas siguen listas para recuperarse. La escena desde la que creas la rama vuelve a ser la escena en curso, y sus memorias anteriores se eliminan. Consulta [Memory Recall y resúmenes del chat](../agents/memory.md).
+- Conserva el trabajo de Advanced Memory en un chat de Roleplay. Las memorias de escenas anteriores ya terminadas siguen listas para recuperarse. La escena desde la que creas la rama vuelve a ser la escena en curso, y sus memorias anteriores se eliminan. Consulta [Recuperación de memoria avanzada](../agents/advanced-memory.md#prepare-existing-history).
 - Se queda en la misma carpeta de chats que el chat de origen.
 
 Los resúmenes diarios y semanales no se traspasan. Los resúmenes continuos que quedan completamente dentro de los mensajes copiados sí se traspasan. Los resúmenes que cruzan el punto de ramificación, y los resúmenes antiguos sin datos de mensajes, se omiten, y la rama empieza esos resúmenes desde cero.
@@ -26,7 +26,7 @@ Si no funcionó: **Branch from here** no aparece en un chat de escena. Los chats
 
 ## La sección Chat Branches
 
-Abre **Chat Settings** (Ajustes del chat) y despliega **Chat Branches**, debajo de **Chat Name** (Nombre del chat). Su encabezado muestra el número de ramas. En una computadora puedes sacarla a una ventana propia. Consulta [Descripción general de Chat Settings](chat-settings.md#popping-a-section-out-into-its-own-window).
+Abre **Chat Settings** (Ajustes del chat) y despliega **Chat Branches**, debajo de **Chat Name** (Nombre del chat). Su encabezado muestra el número de ramas. En una computadora puedes sacarla a una ventana propia. Consulta [Sacar una sección a su propia ventana](windows-and-layouts.md#pop-a-section-out-into-its-own-window).
 
 La sección lista todas las ramas del chat y muestra primero la que estás viendo. Cada fila muestra el nombre para mostrar y la hora de la última actualización. Haz clic en una fila para cambiar a esa rama.
 
@@ -37,7 +37,7 @@ Botones encima de la lista:
 | **Branch graph** (Gráfico de ramas) | Abre la ventana del gráfico. Ver más abajo. |
 | **JSONL**, **Text**, **Markdown**, **Story** | Exportan la rama que estás viendo. Consulta [Exportar e importar chats](export-import.md). |
 | **Export a range** (Exportar un intervalo) | Exporta parte del chat. No está en Game. Consulta [Exportar e importar chats](export-import.md#export-part-of-a-chat). |
-| **Import** (Importar) | Añade un archivo `.jsonl` como una rama nueva. Ver más abajo. |
+| **Import** (Importar) | Añade un archivo `.jsonl` como una rama nueva. Consulta [Importar un chat como una rama nueva](export-import.md#import-a-chat-as-a-new-branch). |
 | **Stats** (Estadísticas) | Abre las estadísticas del chat de la rama que estás viendo. |
 
 ### Ver el gráfico de ramas
@@ -65,6 +65,8 @@ El gráfico se actualiza cuando creas una rama, renombras o eliminas un chat, y 
 
 Un nombre vacío o sin cambios se ignora.
 
+<a id="delete-a-branch"></a>
+
 ### Eliminar una rama
 
 1. En **Chat Branches**, haz clic en el botón de la papelera de la fila de la rama.
@@ -76,10 +78,7 @@ Con dos ramas o más, aparece **Delete All Branches** (Eliminar todas las ramas)
 
 ### Importar un archivo como rama nueva
 
-1. En **Chat Branches**, haz clic en **Import**.
-2. Elige un archivo `.jsonl` exportado desde SillyTavern o desde Marinara.
-
-Marinara lo añade como una rama nueva en el grupo del chat actual, muestra "Imported N messages as a new branch" y cambia a ella.
+**Import** en **Chat Branches** añade un archivo `.jsonl` de SillyTavern o Marinara al chat abierto como una rama nueva. Consulta [Importar un chat como una rama nueva](export-import.md#import-a-chat-as-a-new-branch).
 
 ## Cómo se vinculan las ramas
 
@@ -89,3 +88,10 @@ Esta sección es para quienes construyen sobre los datos de las ramas.
 - Si creas una rama a partir de otra rama, se registra esa rama como padre, no la raíz original.
 - En cuanto al menos una rama de un grupo registra su origen, hacer clic en el contador de la lista de chats abre el árbol. Una rama con un origen desconocido aparece directamente debajo del chat. Un grupo sin ningún origen conocido conserva una sola fila, y sus ramas se abren desde **Chat Branches**.
 - Eliminar un chat padre no cambia el origen registrado de sus hijos. Eliminar todo el grupo elimina todos sus chats.
+
+## Guías relacionadas
+
+- [Exportar e importar chats](export-import.md): exportar una rama o importarla desde un archivo.
+- [Administrar tu lista de chats](managing-chats.md): grupos de ramas en la lista de chats.
+- [Escenas: ramificar un Roleplay](../roleplay/scenes.md): **Clone from here** (Clonar desde aquí) en los chats de escena.
+- [Acciones de los mensajes](messages.md): los swipes que copia una rama.

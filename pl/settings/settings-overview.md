@@ -28,48 +28,15 @@ Panel ma sześć zakładek. Wybierz temat w zakładce albo kliknij **All setting
 - Zakładka **Images & Video** (obrazy i wideo) zawiera **Overall Generations** (ogólne generowanie), **Style Profiles** (profile stylu), **Canvases** (obszary robocze), **Video Generation** i **Prompt Overrides**. Możesz korzystać z tych ustawień bez instalowania agenta Illustrator.
 - W zakładce **Addons** (dodatki) znajdziesz **Revision history** (historię wersji), **Personal Extensions** i po odblokowaniu także **External Extensions**. Zobacz [Rozszerzenia osobiste](../extending/personal-extensions.md).
 - Zakładka **Data** (dane) zawiera **Backup & Restore**, **Game Assets**, **SillyTavern Import** i **Storage Optimization**. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](../data/backup-and-restore.md).
-- W zakładce **Advanced** (zaawansowane) znajdziesz ustawienia dostępu, aktualizacji, diagnostyki, limitów czasu, parametrów, narzędzi do wiadomości i usuwania danych. Zobacz [Zakładka Advanced](#the-advanced-tab).
+- W zakładce **Advanced** (zaawansowane) znajdziesz ustawienia dostępu, gry wieloosobowej, przełączników funkcji, aktualizacji, diagnostyki, limitów czasu, parametrów, narzędzi do wiadomości i usuwania danych. Zobacz [Zakładka Advanced](#the-advanced-tab).
 
 <a id="float-a-panel-beside-your-work-computer"></a>
 
 ### Pływające okno panelu obok twojej pracy (komputer)
 
-Każdy z paneli Settings, **Chats** (Czaty), **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** (Połączenia) i **Agents** (agenci) może działać we własnym pływającym oknie. Wszystkie działają tak samo; tutaj przykładem jest Settings.
+<a id="float-an-editor-over-the-chat-computer"></a>
 
-Panel Settings otwiera się na pasku bocznym. Żeby dać mu więcej miejsca, kliknij w jego nagłówku **Float Settings** (pływające okno ustawień), czyli przycisk obrazu w obrazie. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości, a aplikacja nie działa w układzie na telefon. Panel Settings otwiera się we własnym oknie: za pierwszym razem blisko środka ekranu, a później tam, gdzie go ostatnio przesunięto. Przez kilka sekund w jego nagłówku widać napis **Drag and drop it** (przeciągnij i upuść).
-
-Settings możesz też wyciągnąć prosto z paska bocznego: pociągnij mocno za nagłówek. Najpierw panel stawia opór, a potem odrywa się jako okno pod wskaźnikiem myszy. Puść przed oderwaniem, a wróci na miejsce. Oderwany przez przypadek? Dopóki go trzymasz, przeciągnij go z powrotem tam, gdzie zaczęło się ciągnięcie, i puść albo upuść go na krawędzi paska bocznego, a wróci na pasek boczny. Przeciągnięty tam później zadokuje się przy tej krawędzi obok paska bocznego.
-
-Panel możesz też wyciągnąć z jego przycisku na górnym pasku: naciśnij przycisk i pociągnij mocno od niego. Przycisk najpierw rozciąga się za wskaźnikiem, potem panel wyrasta z niego jako okno pod wskaźnikiem, bez względu na to, gdzie był wcześniej, i możesz upuścić go przy krawędzi, żeby go zadokować. Szybkie machnięcie musi sięgnąć dalej, żeby przesunięcie wskaźnika po górnym pasku nie wyciągało panelu. Kliknięcie przycisku nadal otwiera i zamyka panel. Zmiana zdania? Upuść okno z powrotem na jego przycisku, od razu albo później, dopóki jest otwarte, a panel schowa się tam i zamknie. Kliknij przycisk, żeby ponownie otworzyć go na pasku bocznym.
-
-- Przeciągnij nagłówek, żeby przesunąć okno. Przeciągnij krawędź albo róg, żeby zmienić jego rozmiar. Pływające okno przesuwa się nad zadokowanymi panelami, tak jak nad paskiem bocznym.
-- Gdy przeciągasz panel, jego własny przycisk na górnym pasku się podświetla. Zbliż wskaźnik do tego przycisku, a zaświeci jaśniej i zacznie się kołysać (przy włączonym ograniczeniu ruchu tylko zaświeci jaśniej): puść tam, a panel schowa się na swoim przycisku i zamknie. Pasek boczny nadal pokazuje to, co wcześniej. Kliknij przycisk, żeby ponownie otworzyć panel na pasku bocznym. Jeśli zaczynasz przeciągać tuż obok tego przycisku, najpierw odsuń się od niego.
-- Upuść okno przy lewej albo prawej krawędzi ekranu, żeby zadokować je tam: aplikacja zrobi dla niego miejsce. Przeciągnij jego wewnętrzną krawędź, żeby zmienić szerokość. Upuść je przy górnej krawędzi, żeby wypełniło ekran pod górnym paskiem, aż do paska bocznego, gdy jest otwarty. Przeciągnij jego krawędź nad pasek boczny, jeśli ma być większe. Obrys pokazuje, gdzie okno wyląduje. Krawędzie to krawędzie ekranu, także gdy są tam zadokowane panele. Gdy [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) jest zadokowana po tej samej stronie, zachowuje krawędź, a Settings dokuje się obok niej.
-- W szerokim oknie sześć zakładek mieści się w jednym rzędzie. Wybierz **All settings**, żeby zobaczyć sekcje w dwóch kolumnach. Listy w Characters, Personas, Lorebooks i Presets pokazują wiersze w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Agents również pokazuje karty w kolumnach. Connections otwiera się na tyle szeroko, żeby obok listy pokazać to, co otwierasz (stronę **Jobs** (zadania), urządzenie albo inną listę modeli). Chats zachowuje jedną kolumnę.
-- Chats unosi się tak samo: przeciągnij nagłówek listy czatów albo wyciągnij go z przycisku **Chats**. Gdy się unosi, przycisk **Chats** otwiera i zamyka jego okno, a wybrany w nim czat otwiera się za nim i okno pozostaje otwarte. Schowany na swoim przycisku panel się zamyka; przycisk **Chats** ponownie otwiera go wtedy na pasku bocznym.
-- Otwórz postać, personę, lorebook, preset, model lub agenta (albo wyrażenie regularne lub funkcję w **Presets**, lub **Browse agents** (przeglądanie agentów) w **Agents**) z pływającego okna albo utwórz w nim postać, personę lub preset, a okno odsunie się na czas edycji: przeleci do paska bocznego, żeby nie zasłaniać edytora, a lista pozostanie widoczna i pozwoli przełączać elementy. Zamknij edytor, a lista wróci do otwartego okna w poprzednim miejscu, zaś pasek boczny pokaże to, co wcześniej. Jeśli podczas edycji otworzysz coś innego na pasku bocznym, to pozostanie, a okno pozostanie zamknięte, dopóki nie klikniesz jego przycisku. Zadokowane okno albo panel na pasku bocznym pozostaje na miejscu.
-- Kilka paneli może unosić się jednocześnie. Kliknij okno, żeby przenieść je na wierzch. Zadokowane panele zostają pod pływającymi oknami. Wyjątkiem jest Prof. Mari: zadokowana nadal jest nad nimi.
-- Każda krawędź ekranu mieści jeden panel. Upuść panel na krawędzi, którą zajmuje inny panel, albo otwórz panel, który był tam zadokowany, a drugi panel zsunie się z krawędzi do własnego okna. Prof. Mari zachowuje swoją krawędź: panel dokuje się obok niej.
-- Zadokowane okna zawsze zostawiają miejsce na każdy przycisk górnego paska. Zadokowane okno przestaje się tam poszerzać, a krawędź bez miejsca pozostaje ciemna, więc okno zostaje tam, gdzie je puszczono. Jeśli miejsca później zabraknie nawet na najwęższe zadokowane okna (mniejsze okno aplikacji albo otwiera się pasek boczny), ostatnio zadokowany panel zsuwa się do własnego okna.
-- Ikona koła zębatego i każdy link do Settings otwierają pływające okno tam, gdzie je zostawiono. Przyciski pozostałych paneli na górnym pasku robią to samo. Naciśnij <kbd>Esc</kbd> w oknie albo kliknij **X**, żeby je zamknąć. W polu tekstowym, w którym jest tekst, <kbd>Esc</kbd> zostaje przy polu: kliknij **X** albo najpierw opuść pole. Zamknięte w ten sposób albo przyciskiem na górnym pasku okno kurczy się do tego przycisku, żeby pokazać, gdzie trafiło. Panel na pasku bocznym robi to samo przy zamykaniu, a przy włączonym ograniczeniu ruchu oba zamykają się od razu.
-- Kliknij **Dock Settings back into the sidebar** (powrót Settings na pasek boczny), czyli ten sam przycisk, żeby przywrócić panel na pasek boczny. **Reset Appearance** (przywrócenie wyglądu; w **Settings → Appearance**) robi to dla każdego panelu.
-- Unoszenie i dokowanie zachowują twoje miejsce: wyszukiwanie, otwarte foldery i położenie przewijania zostają takie, jakie były.
-- W oknie węższym niż 1024 piksele albo gdy aplikacja używa układu na telefon, panele otwierają się na pasku bocznym. Znów się unoszą, gdy okno ma co najmniej 1024 piksele szerokości, a aplikacja nie jest w układzie na telefon.
-
-- Kliknij **Home** (strona główna, przycisk z logo), aby uporządkować ekran. Zamkną się wszystkie swobodnie pływające okna oraz edytory otwarte na pełnej stronie lub w swobodnie pływającym oknie. Okna i edytory zadokowane przy krawędzi lub wypełniające ekran pozostaną otwarte, tak jak pasek boczny. Biblioteka, która na czas edycji przeniosła się na pasek boczny, wróci do swojego okna. Edytor postaci, persony, lorebooka lub presetu zapisze zmiany podczas zamykania. Jeśli funkcja, skrypt regex lub agent ma niezapisane zmiany, najpierw pojawi się pytanie. **Cancel** (anuluj) pozostawi wszystko bez zmian.
-
-### Wyświetl edytor w pływającym oknie nad czatem (komputer)
-
-Edytory postaci, person, lorebooków, presetów, funkcji, wyrażeń regularnych i agentów, a także strony ustawień agentów z pakietów, otwierają się na pełnej stronie. Strona pakietu z własnym nagłówkiem nie ma przycisku **Float** (pływające okno). Otwiera się w oknie tylko wtedy, gdy poprzednio otwarty edytor pływał. Aby nadal czytać czat podczas edycji, kliknij przycisk **Float** w nagłówku edytora (przycisk obrazu w obrazie, nazwany od edytora, np. **Float Character** lub **Float Agent**) albo mocno pociągnij nagłówek w dół. Edytor odłączy się i otworzy w oknie nad czatem, który dalej działa pod spodem. Wpisany tekst zostaje na miejscu.
-
-- Przesuwaj, zmieniaj rozmiar i dokuj okno przy krawędziach ekranu tak jak pływający panel. Okno układa się warstwowo razem z oknami paneli. Kliknij dowolne z nich, aby je wysunąć na wierzch. Wąskie okno pokazuje wąski układ. W edytorach sekcji wybierz sekcję z listy u góry, a edytor agenta układa ustawienia w jednej kolumnie.
-- Nagłówek, tak jak w oknie panelu, podaje nazwę edytora (**Character**, **Persona** itd.) i zawiera przyciski **Back to a full page** (wróć do pełnej strony, przycisk obrazu w obrazie) oraz **Close the editor** (zamknij edytor). Gdy zamkniesz go tym przyciskiem lub naciskając <kbd>Esc</kbd> na ostatnim kroku, okno zmniejszy się i schowa w przycisku panelu na górnym pasku.
-- Wszystkie te edytory korzystają z jednego okna. Jeśli otworzysz lorebook z edytora postaci, pojawi się w tym samym oknie. Edytor zapamięta tryb pływający i położenie dla następnego otwartego edytora.
-- Gdy edytor pływa, wybierz inny czat, a edytor pozostanie otwarty nad nim. Zadokowany przy krawędzi lub wypełniający ekran edytor pozostaje otwarty także po kliknięciu **Home**.
-- Upuść okno na przycisku jego panelu na górnym pasku, aby je zamknąć: **Characters**, **Personas**, **Lorebooks**, **Presets** dla presetów, funkcji i skryptów regex lub **Agents** dla agentów. Następny edytor znowu otworzy się na pełnej stronie. Funkcji, skryptu regex ani agenta z niezapisanymi zmianami nie można tam upuścić. Najpierw zapisz zmiany lub użyj **Close the editor**.
-- Klawisz <kbd>Esc</kbd> w oknie cofa o krok, tak jak przycisk **Back** w edytorze.
-- Prof. Mari nie dokuje obok pływającego edytora. Zachowuje własne okno.
-- W układzie telefonu edytory nadal otwierają się jako arkusze.
+Na komputerze kliknij **Float Settings** (pływające okno ustawień) w nagłówku panelu Settings (przycisk obrazu w obrazie), żeby otworzyć ustawienia we własnym oknie, które możesz przesuwać, skalować lub dokować przy krawędzi ekranu. Pozostałe panele i edytory działają tak samo: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer) i [Pływający edytor nad czatem](../chats/windows-and-layouts.md#float-an-editor-over-the-chat-computer).
 
 ## Zakładka General
 
@@ -97,7 +64,7 @@ Każda sekcja zakładki **General** leży w **Settings → General**.
 
 Otwórz **General → Search and Professor Mari**, żeby zmienić te ustawienia na miejscu. Przyciski ustawień w oknach wyszukiwania i Mari otwierają te same opcje w osobnych oknach. Zobacz [Professor Mari, twoja asystentka w aplikacji](../home/professor-mari.md).
 
-Języki interfejsu to arabski, chiński uproszczony, angielski, francuski, niemiecki, hindi, japoński, koreański, polski, portugalski brazylijski, rosyjski i hiszpański. Aby ulepszyć tłumaczenie albo dodać język, zobacz [Lokalizacja interfejsu](../development/localization.md).
+Języki interfejsu to arabski, chiński uproszczony, angielski, francuski, niemiecki, hindi, japoński, koreański, polski, portugalski brazylijski, rosyjski i hiszpański. Aby ulepszyć tłumaczenie albo dodać język, zobacz [Lokalizacja interfejsu](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) w serwisie GitHub.
 
 W przypadku **Documentation Language** angielski jest wbudowany. Wybierz inny język i kliknij **Download & Replace** (pobierz i zastąp). Aplikacja pobiera ten pakiet językowy jeden raz i usuwa poprzedni, więc przechowuje jeden pobrany język. Przewodniki, które nie zostały jeszcze przetłumaczone, otwierają się po angielsku z małą plakietką `EN`. Wyszukiwanie w dokumentacji działa w aktywnym języku. Twój wybór przetrwa aktualizacje, a pakiet odświeża się po aktualizacji, jeśli zmieniły się jego tłumaczenia. Jeśli pobrane przewodniki znikną lub przestaną działać, pojawia się przycisk **Fix documentation** (napraw dokumentację). Pobiera on pakiet ponownie albo przywraca przewodniki po angielsku, jeśli nie da się połączyć ze źródłem pobierania.
 
@@ -148,27 +115,16 @@ Ustawienia w **Settings → General → Input & Editing**:
 | **Intuitive swipe navigation** (intuicyjna nawigacja swipe'ami) | Przełącza między swipe'ami (kilkoma odpowiedziami zachowanymi w jednej wiadomości) klawiszami strzałek albo przesunięciem palcem. |
 | **Reroll past the newest swipe** (generuj ponownie za najnowszym swipe'em) | Tworzy nową odpowiedź, gdy przesuniesz poza najnowszy swipe. |
 | **Up arrow edits last message** (strzałka w górę edytuje ostatnią wiadomość) | Naciśnij strzałkę w górę w pustym polu wpisywania, aby edytować swoją ostatnią wiadomość. |
-| **Double-click edits messages** (dwuklik edytuje wiadomości) | Kliknij dwukrotnie wiadomość w trybie Roleplay, aby ją edytować. |
+| **Double-click edits messages in Roleplay** (Podwójne kliknięcie edytuje wiadomości) | Kliknij dwukrotnie wiadomość Roleplay, żeby ją edytować. |
 
 Sekcja **Responses** zawiera **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (domyślnie włączone) i **Messages per page**. Zobacz [Wysyłanie wiadomości i streaming](../chats/sending-and-streaming.md). O działaniach na wiadomościach przeczytasz w [Działania na wiadomości: edycja, usuwanie, swipe'y, ponowne generowanie](../chats/messages.md).
 
 ### Text Rules
 
-Te zasady zmieniają sposób obsługi tekstu czatu w **Settings → Appearance → Text & Scale**. Ustawienia **Bold dialogue in quotes** i **Convert LaTeX symbols** zmieniają tylko wygląd tekstu, więc zapisane wiadomości zostają bez zmian. Ustawienie **Quote style** przepisuje cudzysłowy w tekście, który wpisujesz i zapisujesz.
+<a id="bold-dialogue-in-quotes"></a>
+<a id="convert-latex-symbols"></a>
 
-| Ustawienie | Co robi |
-| --- | --- |
-| **Bold dialogue in quotes** | Pokazuje tekst w cudzysłowie pogrubiony. Domyślnie włączone. |
-| **Convert LaTeX symbols** | Pokazuje polecenia matematyczne LaTeX jako symbole. Kod zostaje bez zmian. Domyślnie włączone. |
-| **Quote style** | **Straight** zostawia zwykłe znaki (domyślnie). **Typographic** zamienia je na zakrzywione cudzysłowy i apostrofy. |
-
-#### Bold dialogue in quotes
-
-Gdy to ustawienie jest włączone, słowa w cudzysłowie w zdaniu `"I missed you," she said.` pojawiają się pogrubione. Wyłącz je, aby zachować kolor dialogu bez pogrubienia.
-
-#### Convert LaTeX symbols
-
-Niektóre modele zapisują matematykę jako polecenia LaTeX. Gdy to ustawienie jest włączone, `\rightarrow`, `\neq`, `\times` i `\alpha` pokazują się jako `→`, `≠`, `×` i `α`.
+**Bold dialogue in quotes** (Pogrubiaj dialogi w cudzysłowie), **Quote style** (Styl cudzysłowów) i **Convert LaTeX symbols** (Konwertuj symbole LaTeX) znajdziesz w **Settings → Appearance → Text & Scale** (ustawienia, wygląd, tekst i skala). Zobacz [Rozmiar interfejsu i rozmiar czcionki czatu](../appearance/appearance-settings.md#display-size-and-chat-font-size).
 
 ### Automatically load external images
 
@@ -178,17 +134,27 @@ Ten przełącznik znajdziesz w **Settings → General → App Behavior**. Gdy to
 
 ## Zakładka Advanced
 
-| Sekcja | Więcej informacji |
-| --- | --- |
-| **Server & Updates** | [Dostęp zdalny](../REMOTE_ACCESS.md) i [Aktualizacja aplikacji Marinara Engine](../UPGRADING.md) |
-| **Features** | [Przełączniki funkcji](../configuration/features.md) |
-| **Debug & Support** | [Debugowanie i pomoc](#debugowanie-i-pomoc) |
-| **Message Tools** | [Message Tools](#message-tools) |
-| **Danger Zone** | [Czyszczenie i resetowanie danych](../data/clearing-data.md) |
+Sekcje pojawiają się w tej kolejności. Niektóre są widoczne tylko w aplikacji lub tylko na komputerze.
+
+| Sekcja | Co zawiera | Więcej informacji |
+| --- | --- | --- |
+| **Engine in This App** (Marinara Engine w tej aplikacji) | Wybór, którą instancję aplikacji Marinara Engine otwiera aplikacja mobilna: tę na telefonie czy na innym urządzeniu. Tylko aplikacje mobilne. | [Aplikacja na system Android](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Access** (Dostęp) | Logowanie, które pozwala innym urządzeniom otwierać aplikację Marinara Engine. Niedostępne w aplikacji mobilnej. | [Dostęp zdalny](../REMOTE_ACCESS.md) |
+| **Multiplayer** (gra wieloosobowa) | Udostępnianie wspólnych sesji i dołączanie do nich. Niedostępne w aplikacji mobilnej. | [Gra wieloosobowa](multiplayer.md) |
+| **Features** (Funkcje) | Opcjonalne zachowania serwera, wszystkie domyślnie wyłączone. | [Przełączniki funkcji](features.md) |
+| **Server & Updates** (serwer i aktualizacje) | Dostęp administratora, restart serwera, aktualizacje i **Refresh App** (Odśwież aplikację). W aplikacji mobilnej ta sekcja to **App Version** (wersja aplikacji). | [Aktualizowanie aplikacji Marinara Engine](../UPGRADING.md) i [Dostęp administratora](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Source mode** (tryb kodu źródłowego) | Uruchamia aplikację desktopową z kopii jej kodu źródłowego. Tylko w oknie aplikacji desktopowej. | [Aplikacja desktopowa](../installation/desktop-app.md#turn-on-source-mode) |
+| **Debug & Support** (debugowanie i wsparcie) | Diagnostyka dla wsparcia, logowanie debugowania i konsola serwera. | [Debugowanie i wsparcie](#debug-and-support) |
+| **Background Requests** (żądania w tle) | Wyłącza powiadomienia i odświeżanie list modeli w tle, gdy Marinara działa na samym telefonie. | [Powiadomienia Marinara](../CONFIGURATION.md#marinara-notices) |
+| **Custom Script Tools** (własne narzędzia skryptowe) | Pozwala własnym narzędziom uruchamiać skrypty, gdy Marinara działa na samym telefonie. | [Uprzywilejowane API](../CONFIGURATION.md#privileged-apis-admin_secret) |
+| **Request timeouts** (Limity czasu żądań) | Jak długo tekst, agenci i multimedia czekają na powolny backend. | [Limity czasu](../CONFIGURATION.md#timeouts) |
+| **Model Request Parameters** (parametry żądań modelu) | Dodatkowe pola żądań do wielokrotnego użycia, takie jak Top A lub ziarno losowania. | [Parametry generowania](../prompts/generation-parameters.md) |
+| **Message Tools** (Narzędzia wiadomości) | Przełączniki wyświetlania i eksportu wiadomości. | [Narzędzia wiadomości](#message-tools) |
+| **Danger Zone** (Strefa niebezpieczna) | Usuwanie danych i przełączniki odblokowujące import własnych agentów i rozszerzeń. | [Czyszczenie i resetowanie danych](../data/clearing-data.md) |
 
 ### Message Tools
 
-Te przełączniki leżą w **Settings → Advanced → Message Tools**. Wszystkie są domyślnie wyłączone, z wyjątkiem **Show context usage** i **Show "older messages not sent" note**.
+Te przełączniki znajdziesz w **Settings → Advanced → Message Tools** (ustawienia, zaawansowane, narzędzia wiadomości). Wszystkie są domyślnie wyłączone poza **Show context usage** i **Show when older messages were left out** (pokazywanie pominięcia starszych wiadomości).
 
 | Przełącznik | Co robi |
 | --- | --- |
@@ -198,7 +164,7 @@ Te przełączniki leżą w **Settings → Advanced → Message Tools**. Wszystki
 | **Show token usage on messages** (pokaż użycie tokenów przy wiadomościach) | Pokazuje liczbę tokenów promptu i odpowiedzi dla każdej wiadomości. |
 | **Show context usage** (pokaż użycie kontekstu) | Pokazuje, jak bardzo zapełnione było okno kontekstu przy ostatnim zmierzonym żądaniu, w przełącznikach połączeń i ustawieniach czatu Game. |
 | **Show message numbers** (pokaż numery wiadomości) | Pokazuje numer przy każdej wiadomości. |
-| **Show "older messages not sent" note** (pokaż notatkę o niewysłanych starszych wiadomościach) | Pokazuje notatkę pod najnowszą odpowiedzią, gdy starsze wiadomości nie zmieściły się w prompcie. Odpowiedź urwana lub pusta nadal pokazuje własną notatkę. |
+| **Show when older messages were left out** | Pokazuje notatkę pod najnowszą odpowiedzią, gdy starsze wiadomości nie zmieściły się w prompcie. Ucięta lub pusta odpowiedź nadal pokazuje własną notatkę. |
 | **Include reasoning in exports** (dołącz rozumowanie do eksportów) | Dodaje ukryte myślenie modelu do eksportów czatu. |
 | **Include private notes in exports** (dołącz prywatne notatki do eksportów) | Dodaje twoje prywatne notatki do wiadomości w eksportach JSONL i tekstowych. Zostaw wyłączone, gdy udostępniasz zapis rozmowy. |
 
@@ -211,6 +177,8 @@ Więcej znajdziesz w: [Działania na wiadomości: edycja, usuwanie, swipe'y, pon
 Otwórz **Settings → Advanced → Debug & Support** (ustawienia, zaawansowane, debugowanie i pomoc). **Copy Support Diagnostics** (kopiuj dane diagnostyczne) kopiuje informacje potrzebne do zgłoszenia problemu. **Debug mode** (tryb debugowania) zapisuje w dzienniku zapytania do modelu i odpowiedzi. **Show tap timings** (pokaż czas reakcji na dotyk) mierzy, jak szybko urządzenie reaguje na dotknięcia i kliknięcia.
 
 **Open Console** (otwórz konsolę) wyświetla ostatnie wpisy z dziennika serwera w ruchomym oknie tylko do odczytu. Skorzystaj z tej opcji na komputerze z serwerem albo zapisz sekret administratora w **Server & Updates → Admin Access** (serwer i aktualizacje, dostęp administratora). Na komputerze możesz użyć przycisku odłączania, żeby otworzyć konsolę w osobnym oknie.
+
+<a id="how-settings-sync-across-devices"></a>
 
 ## Jak ustawienia synchronizują się między urządzeniami
 

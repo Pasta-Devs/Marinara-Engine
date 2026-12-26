@@ -9,7 +9,7 @@ W aplikacji ten rodzaj konta nazywa się **OpenAI-compatible** (zgodny z OpenAI)
 Zanim zaczniesz, zainstaluj serwer modeli, uruchom go i wczytaj w nim model. Na przykład pobierz program Ollama ze strony `ollama.com` i wykonaj jego instrukcje, żeby pobrać model. Marinara łączy się z serwerem, ale go za ciebie nie uruchamia. Serwer odpowiada na żądania pod adresem internetowym na twoim komputerze, nazywanym endpointem.
 
 1. Kliknij **Connections** (Połączenia) na górnym pasku, a potem **Add** (dodaj). Otwiera się okno **Add account** (dodanie konta).
-2. W sekcji **Chat** (czat) kliknij swój serwer: **Ollama**, **LM Studio**, **KoboldCpp** albo **llama.cpp**. Te kafelki mają etykietę **Self-hosted** (samodzielnie hostowany). Dla każdego innego serwera kliknij **OpenAI-compatible address** (adres zgodny z OpenAI).
+2. Kliknij swój serwer (wpisz jego nazwę w polu **Szukaj dostawców** albo kliknij kafelek **Tekst**): **Ollama**, **LM Studio**, **KoboldCpp** albo **llama.cpp**. Te kafelki mają etykietę **Self-hosted** (samodzielnie hostowany). Dla każdego innego serwera kliknij **OpenAI-compatible address** (adres zgodny z OpenAI).
 3. Sprawdź pole **Server address** (adres serwera). Dla czterech wymienionych serwerów jest już wypełnione. Dla innego serwera wpisz jego adres. Zobacz tabelę poniżej. Działa też pełny adres czatu zakończony na `/chat/completions`. Marinara używa wtedy części adresu przed tym zakończeniem.
 4. Zostaw puste pole **API key (optional)** (klucz API, opcjonalnie). Większość serwerów lokalnych nie potrzebuje klucza. Żeby nazwać konto, wpisz nazwę w polu **Name (optional)** (nazwa, opcjonalnie).
 5. Kliknij **Connect** (połącz). Marinara testuje adres. **Connected** oznacza, że udało się połączyć z serwerem.
@@ -30,7 +30,7 @@ Serwer lokalny lub samodzielnie hostowany może odpowiadać modelem, który ma z
 
 - Nowe konto serwera na twoim komputerze lub w twojej sieci zaczyna z modelem **Domyślny**.
 - Żeby dodać go później, kliknij **⋯** na koncie i wybierz **Dodaj model**. **Domyślny** jest pierwszym wierszem.
-- Używaj modelu **Domyślny** tak jak każdego innego: przydziel mu zadanie, na przykład **Main**, na stronie **Jobs** (zadania) albo wybierz go w **Model dla tego czatu**.
+- Używaj modelu **Domyślny** tak jak każdego innego: przydziel mu zadanie, na przykład **Main**, na zakładce **Jobs** (zadania) albo wybierz go w **Model dla tego czatu**.
 - Kliknij **Domyślny** w panelu, żeby nadać mu własne ustawienia, takie jak parametry i preset promptu, tak samo jak modelowi z nazwą.
 
 **Domyślny** pojawia się przy serwerze na twoim komputerze lub w twojej sieci, a także przy Grok CLI, które ma własny model domyślny (zobacz [Narzędzia CLI w ramach subskrypcji](subscription-clis.md)). Hostowana usługa API wymaga nazwy modelu.
@@ -85,6 +85,8 @@ W systemie Android to ustawienie jest domyślnie włączone, gdy go nie ustawisz
 ## Używanie modelu do decyzji
 
 Ten sam model może odpowiadać na pytania decyzyjne, na przykład przy sprawdzaniu aktywacji agentów, bez wczytywania drugiej kopii. Kliknij **⋯** na modelu w panelu i wybierz **Use for…** → **Decision**. Ta opcja pojawia się przy modelu OpenAI-compatible, który ma nazwę modelu. Zobacz [Modele decyzyjne](decision-models.md#on-a-server-you-already-run).
+
+<a id="requests-go-in-task-order"></a>
 
 ## Żądania w kolejności zadań
 

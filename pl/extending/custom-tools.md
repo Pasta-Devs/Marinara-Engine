@@ -12,7 +12,7 @@ Zanim zaczniesz, otwórz panel **Presets** (presety) z górnego paska. Narzędzi
 
 Na pierwszą próbę wybierz **Static Result** (stały wynik): nie potrzebuje niczego więcej.
 
-### Jak utworzyć narzędzie
+<a id="creating-a-tool"></a>
 
 1. Na górnym pasku otwórz **Presets → Tools**.
 2. Kliknij **Create tool** (utworzenie narzędzia, ikona plusa). Otwiera się pusty edytor narzędzia.
@@ -28,6 +28,8 @@ Zasady dotyczące nazw i opisów:
 - Nazwa ma od 1 do 100 znaków. Opis ma od 1 do 500 znaków.
 - Dwa narzędzia nie mogą mieć tej samej nazwy, a narzędzie nie może używać nazwy wbudowanej, takiej jak `roll_dice`, `update_game_state`, `set_expression`, `trigger_event`, `search_lorebook`, `web_search`, `web_fetch` czy `update_about_me`. Przy kolizji pojawia się komunikat, np. `"your_name" is a reserved built-in tool name.`
 - Jeśli wychodzisz z edytora z niezapisanymi zmianami, pasek oferuje **Keep editing** (dalsza edycja), **Discard** (odrzucenie) i **Save & close** (zapisanie i zamknięcie).
+
+### Zarządzanie narzędziami
 
 U góry zakładki **Tools** są przyciski:
 
@@ -45,7 +47,6 @@ Każde narzędzie na liście pokazuje:
 - **Edit tool** (edycja narzędzia) i **Delete Tool** (usunięcie narzędzia).
 
 Przeciągnij narzędzie za uchwyt, żeby zmienić kolejność listy. Kolejność służy tylko do wyświetlania. Podczas wyszukiwania nie da się przeciągać narzędzi. Gdy nie ma żadnych narzędzi, lista pokazuje napis **No tools yet**.
-
 
 ### Porządkowanie narzędzi w folderach
 

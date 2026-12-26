@@ -12,7 +12,7 @@ Klucz API to tajny kod od usługi, dzięki któremu Marinara może korzystać z 
 4. Kliknij **Connect** (połącz). Marinara testuje konto.
 5. Pod **Found in … — use it for:** zaznacz **Images** (obrazy). Jeśli usługa nie ma listy modeli, wpisz identyfikator modelu w wierszu. Kliknij **Done** (gotowe).
 6. Otwórz model obrazów i kliknij **Test image** (test obrazu). Marinara tworzy mały obrazek testowy.
-7. Zaznaczenie **Images** w kroku 5 ustawia też zadanie **Images** na stronie **Jobs** (zadania) panelu **Connections**. Aby później je zmienić, kliknij tam **Images**.
+7. Zaznaczenie **Images** w kroku 5 ustawia też zadanie **Images** na zakładce **Jobs** (zadania) panelu **Connections**. Aby później je zmienić, kliknij tam **Images**.
 
 Aby dodać kolejny model obrazów do konta, kliknij **⋯** w wierszu konta i wybierz **Add model** (dodanie modelu). Pełny opis tego okna znajdziesz w przewodniku [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 
@@ -94,7 +94,7 @@ GPT Image 2.6 potrafi też utworzyć krótki zapętlony GIF. Marinara prosi o ni
 | Wysyłane obrazy | Brak. GIF powstaje wyłącznie na podstawie promptu |
 | Przezroczyste tło | Nie |
 
-OpenAI dopuszcza więcej klatek, ale nie podaje publicznie, ile pikseli może mieć jeden GIF, dlatego Marinara ogranicza się do 12 małych klatek. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs i inne usługi nie potrafią tworzyć GIF-ów. Marinara odrzuca takie żądania, zanim cokolwiek wyśle, więc nic nie płacisz. Przy koncie **OpenAI-compatible** Marinara podejmuje próbę tak samo jak przy OpenAI.
+OpenAI dopuszcza więcej klatek, ale nie podaje publicznie, ile pikseli może mieć jeden GIF, dlatego Marinara ogranicza się do 12 małych klatek. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT** i inne usługi nie potrafią tworzyć GIF-ów. Marinara odrzuca takie żądania, zanim cokolwiek wyśle, więc nic nie płacisz. Przy koncie **OpenAI-compatible** Marinara podejmuje próbę tak samo jak przy OpenAI.
 
 Nieudany GIF nigdy nie jest zastępowany nieruchomym obrazem. Jeśli usługa odpowie nieruchomym obrazem, żądanie kończy się błędem. Marinara sięga po model **If it fails** (jeśli zawiedzie) zadania **Images** tylko wtedy, gdy ten model potrafi tworzyć GIF-y.
 
@@ -213,7 +213,7 @@ Każda usługa ma pole **Seed** (ziarno). Wartość -1 sprawia, że każdy obraz
 
 Każda usługa ma też pola **Prompt prefix** i **Negative prefix**. Wpisany tam tekst trafia na początek każdego promptu w tym modelu. AUTOMATIC1111 / Forge i ComfyUI mają pole **Clip skip**. AUTOMATIC1111 / Forge dokłada przełącznik **Restore faces**. ComfyUI dokłada przełącznik, który wgrywa obrazek zastępczy 1x1, gdy nie podano obrazu referencyjnego. Ma on znaczenie tylko przy własnych workflow ze znacznikami obrazów referencyjnych. NovelAI dokłada pola **Guidance rescale** i **UC preset**.
 
-Pola **Steps** i **Prompt guidance** w usłudze NovelAI są domyślnie puste, co oznacza **Automatic** (automatycznie): Marinara wysyła własną wartość domyślną usługi NovelAI dla danego modelu, widoczną w pustym polu. To 23 kroki, a współczynnik guidance wynosi 7 w modelu V5, 5 w V4.5 i 5,5 w V4. Wpisz liczbę, aby użyć własnej wartości. Wyczyść pole, aby wrócić do wartości automatycznej. Połączenie zapisane, zanim pojawiło się to ustawienie, z dawnymi wbudowanymi wartościami 28 kroków lub współczynnikiem guidance 6 korzysta teraz z wartości automatycznej.
+Pola **Steps** i **Prompt guidance** w usłudze NovelAI są domyślnie puste, co oznacza **Automatic** (automatycznie): Marinara wysyła własną wartość domyślną usługi NovelAI dla danego modelu, widoczną w pustym polu. To 23 kroki, a współczynnik guidance wynosi 7 w modelu V5, 5 w V4.5 i 5,5 w V4. Wpisz liczbę, aby użyć własnej wartości. Wyczyść pole, aby wrócić do wartości automatycznej.
 
 NovelAI ma też ustawienie **Zbiór danych teł do generowania tła**, domyślnie wyłączone. Gdy jest włączone, w modelach V4.5 i V5 prompty obrazów tła (teł w galeriach postaci i person, teł scen w czacie i tworzonych przez agenta Illustrator, obrazów lokacji w galerii czatu oraz teł gry) zaczynają się od tagu NovelAI `background dataset`. Zbiór danych tła NovelAI sprzyja stylowi fotograficznemu, więc zostaw to ustawienie wyłączone, jeśli tła mają pasować do czatu w stylu anime.
 
@@ -256,13 +256,15 @@ Precyzyjne obrazy referencyjne w usłudze NovelAI działają na modelach V4.5 i 
 
 Żeby ograniczyć ten koszt, ustaw **Reference pictures per image** (obrazy referencyjne na obraz) w ustawieniach NovelAI połączenia. Puste pole oznacza brak limitu. Obraz referencyjny stylu też się do niego wlicza. Gdy obraz czatu (Illustrator, selfie, Regenerate) ma więcej obrazów referencyjnych niż limit, Marinara pomija najpierw obrazy lorebooków, potem lokalizację z Maps, następnie obrazy strojów, a najdłużej zachowuje własne obrazy postaci. Inne funkcje wysyłające do tego połączenia, na przykład tryb Game i pakiety agentów, zachowują pierwsze obrazy. Limit 0 nie wysyła żadnych obrazów referencyjnych.
 
-Na V5 obrazy czatu (Illustrator, selfie, Regenerate) informują usługę NovelAI o roli każdego obrazu referencyjnego. Awatar, Character Sheet albo obraz przemiany pokazuje, kim jest postać, więc trafia z wyłączonym **Prefer same outfit** (preferowanie tego samego stroju), a ubrania z promptu mają pierwszeństwo. Obraz używanego stroju trafia z tą opcją włączoną, żeby zachować strój. Obraz oznaczony w garderobie jako **Only the outfit** (tylko strój) trafia jako obraz referencyjny Outfit usługi NovelAI, który bierze ubranie, a nie twarz. Działa to najlepiej, gdy prompt wymienia ubranie, choćby w jednym lub dwóch słowach: bez ubrania w prompcie NovelAI nadal kopiuje strój z obrazów referencyjnych. Obrazy lokalizacji i lorebooków trafiają jak wcześniej.
+Na V5 obrazy czatu (Illustrator, selfie, Regenerate) informują usługę NovelAI o roli każdego obrazu referencyjnego. Awatar, Character Sheet albo obraz przemiany pokazuje, kim jest postać, więc trafia z wyłączonym **Prefer same outfit** (preferowanie tego samego stroju), a ubrania z promptu mają pierwszeństwo. Obraz używanego stroju trafia z tą opcją włączoną, żeby zachować strój. Obraz oznaczony w garderobie jako **Only the outfit** (tylko strój) trafia jako obraz referencyjny Outfit usługi NovelAI, który bierze ubranie, a nie twarz. Działa to najlepiej, gdy prompt wymienia ubranie, choćby w jednym lub dwóch słowach: bez ubrania w prompcie NovelAI nadal kopiuje strój z obrazów referencyjnych. Obrazy lokalizacji i lorebooków zachowują swoje zwykłe ustawienia.
 
 **Character references without their art style** (obrazy referencyjne postaci bez ich stylu graficznego) wysyła te obrazy jako obraz referencyjny Character usługi NovelAI zamiast Character & Style, więc obrazy przekazują tożsamość postaci i jej ubranie, a tagi stylu w prompcie ustalają wygląd grafiki. Obejmuje to też obrazy awatara wysyłane, gdy generujesz strój w garderobie postaci, oraz postacie rysowane przez pakiety agentów, takie jak Otome Hearth. Opcja jest domyślnie wyłączona i dotyczy tylko V5.
 
-## Kolejkowanie żądań generowania mediów
+<a id="queue-media-generation-requests"></a>
 
-Przełącznik **Queue media generation requests** (kolejkowanie żądań generowania mediów) znajduje się w **Settings → Generations → Overall Generations** (ustawienia, generowanie, ogólne ustawienia generowania). Domyślnie jest włączony.
+## Kolejkowanie żądań obrazów i wideo
+
+Przełącznik **Kolejkuj żądania generowania mediów** znajduje się w **Ustawienia → Obrazy i wideo → Ogólne generowanie**. Domyślnie jest włączony.
 
 Kiedy jest włączony, Marinara wysyła zadania graficzne do każdego konta obrazów pojedynczo, a zadania wideo do każdego konta wideo również pojedynczo, w osobnych kolejkach. Obraz i wideo dla tego samego konta mogą powstawać jednocześnie. Dotyczy to każdej funkcji, która je zleca: agenta Illustrator, trackerów, komend, galerii, zasobów trybu Game Mode i pobranych agentów, takich jak Slurp. Dwa modele z tym samym adresem i kluczem API dzielą kolejkę. Różne konta nadal działają jednocześnie. Usługa NovelAI dostaje też krótką przerwę między zadaniami, a gdy odpowiada, że jest zajęta, Marinara czeka i próbuje jeszcze dwa razy.
 

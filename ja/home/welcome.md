@@ -60,14 +60,14 @@ Professor Mariに頼めば、個人用のウィジェットを作ってもらえ
 | ウィジェット | できること | 最初から表示 |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari**(Professor Mariに質問)で、Professor Mariとのチャットが開きます。 | はい |
-| **Recent chats**(最近のチャット) | 最近のチャットです。クリックすると開き直せます。空のときは**Your chats will show here**と表示されます。 | はい |
-| **Learn the engine**(エンジンを学ぶ) | **Documentation**、**Replay tutorial**、**Read FAQ**へのリンクです。 | はい |
+| **Recent Chats**(最近のチャット) | 最近のチャットです。クリックすると開き直せます。空のときは**Your chats will show here**と表示されます。 | はい |
+| **Learn the Engine**(エンジンを学ぶ) | **Documentation**、**Replay tutorial**、**Read FAQ**へのリンクです。 | はい |
 | **What's New**(新機能) | **See what's new**と**Read release notes**です。 | はい |
 | **Community**(コミュニティ) | **Discord**、**Support**、**Credits**へのリンクです。 | はい |
 | **Character Library**(キャラクターライブラリー) | 自分のキャラクターから、毎日新しく選んだものを表示します。 | いいえ |
-| **Discovery desk**(発見デスク) | まだインストールしていないエージェントです。**Browse agents**でカタログが開きます。 | いいえ |
+| **Discovery Desk**(発見デスク) | まだインストールしていないエージェントです。**Browse agents**でカタログが開きます。 | いいえ |
 | **Character of the Day**(今日のキャラクター) | ライブラリーから選んだキャラクター1人を、**Start a chat**と**View character**とともに表示します。 | いいえ |
-| **Clock & calendar**(時計とカレンダー) | 今日の日付と時刻です。 | いいえ |
+| **Clock & Calendar**(時計とカレンダー) | 今日の日付と時刻です。 | いいえ |
 | **Achievements**(実績) | 最近獲得した実績と、獲得に最も近い実績です。Achievementsの設定がオンである必要があります。 | いいえ |
 
 ## 困ったときの相談先

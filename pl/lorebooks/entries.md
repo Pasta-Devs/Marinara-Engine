@@ -11,8 +11,8 @@ Otwórz lorebook z panelu **Lorebooks**. Edytor ma dwie zakładki: **Overview** 
 Pasek narzędzi zawiera te kontrolki.
 
 - Pole **Search entries…** filtruje wpisy po nazwie, słowach kluczowych lub treści.
-- Menu sortowania oferuje opcje **Order**, **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** i **Oldest**. Opcje ze strzałką ↓ sortują od najwyższej do najniższej wartości.
-- **Select** (zaznaczanie) włącza wielokrotny wybór, dzięki czemu można skopiować, przenieść lub usunąć kilka wpisów.
+- Menu sortowania oferuje opcje **Prompt order** (Kolejność promptów; miejsce wpisów w prompcie, a potem **Order** w obrębie każdego miejsca), **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** i **Oldest**. Opcje ze strzałką ↓ sortują od najwyższej do najniższej wartości.
+- **Select** włącza edycję zbiorczą, dzięki której możesz zmieniać, kopiować, przenosić lub usuwać wiele wpisów naraz. Zobacz [Edycja wielu wpisów naraz](#edit-many-entries-at-once).
 - **Add Folder** (dodanie folderu) tworzy folder (zobacz [Foldery wpisów](#entry-folders)).
 - **Add Entry** (dodanie wpisu) dodaje pusty wpis na górze listy.
 
@@ -30,7 +30,6 @@ Zmiany zapisują się same. Panel pokazuje kolejno **Autosaving…**, **Saving�
 Aby skopiować wpis, kliknij **Duplicate entry** (powielenie wpisu) w jego wierszu. Aby go usunąć, kliknij **Delete entry** (usunięcie wpisu) i potwierdź. Na komputerze te przyciski pojawiają się po najechaniu kursorem na wiersz.
 
 <a id="content-and-keys"></a>
-
 ### Treść i słowa kluczowe
 
 | Pole | Czym jest |
@@ -123,7 +122,6 @@ Pola **Timing** (czas działania) sterują zachowaniem wpisu na przestrzeni kilk
 **Sticky**, **Cooldown** i **Delay** liczą wiadomości. **Ephemeral** liczy aktywacje. Ponowne wygenerowanie odpowiedzi (nowy swipe) nie zwiększa żadnego z tych liczników. Ponowne wygenerowanie najnowszej odpowiedzi zaczyna nowy swipe od czasu działania sprzed tej odpowiedzi, o ile zapisała ona swój czas działania, a czat zachowuje czas działania tego swipe'a, który właśnie oglądasz. Każde inne ponowne wygenerowanie zachowuje bieżący czas działania czatu: dotyczy to wcześniejszej odpowiedzi albo odpowiedzi, która go nie zapisała (zapisanej, zanim zaczęto go rejestrować, lub odpowiedzi po pierwszej w turze zapisującej ich kilka, na przykład późniejszych odpowiedzi postaci w czacie grupowym). Usunięcie odpowiedzi cofa jej czas działania.
 
 <a id="decision-activation"></a>
-
 ## Aktywacja przez decyzję
 
 Pole **Decision** (decyzja) pozwala twojemu modelowi decyzyjnemu, czyli małemu modelowi odpowiadającemu na pytania typu tak lub nie, zdecydować, czy wpis pasuje. Napisz stwierdzenie o niedawnej części czatu, na przykład `In the latest message, a dragon is physically present`, i wybierz tryb.
@@ -216,6 +214,43 @@ Pełną listę znajdziesz w przewodniku [Makra promptów](../prompts/macros.md).
 
 Przy włączonym przełączniku **Recursive** (rekurencyjne) Marinara ponownie skanuje rozwiniętą treść aktywowanych wpisów. Tekst wyprodukowany przez makro może wyzwolić kolejne wpisy.
 
+<a id="edit-many-entries-at-once"></a>
+
+## Edycja wielu wpisów naraz
+
+1. W zakładce **Entries** kliknij **Select**. Pojawi się informacja o włączeniu trybu edycji zbiorczej.
+2. Zaznacz wybrane wpisy albo kliknij **Select all** (Zaznacz wszystko), żeby wybrać wszystkie wpisy pasujące do bieżącego wyszukiwania. Kliknij wpis z wciśniętym <kbd>Shift</kbd>, żeby zaznaczyć zakres.
+3. Wprowadź zmianę. Zmiana jednego zaznaczonego wpisu obejmuje wszystkie zaznaczone wpisy. Nazwy, opisy, słowa kluczowe i treść wpisów pozostają odrębne dla każdego z nich.
+4. Możesz też użyć panelu **Bulk edit N entries** (Zbiorcza edycja wpisów: N):
+   - **Status** (Stan): **Enable** (Włącz), **Disable** (Wyłącz), **Constant on** (Stały włączony) lub **Constant off** (Stały wyłączony).
+   - **Folder**: wybierz folder albo **No folder (top level)** (Bez folderu (najwyższy poziom)), a potem kliknij **Move** (Przenieś).
+   - **Keys** (Klucze): wybierz **Primary keys** (Klucze główne) lub **Secondary keys** (Klucze dodatkowe), wpisz słowa kluczowe oddzielone przecinkami, a potem kliknij **Add** (Dodaj) lub **Remove** (Usuń).
+   - **Order, depth** (Kolejność, głębokość): **Set order** (Ustaw kolejność) i **Set depth** (Ustaw głębokość).
+   - **Probability** (Prawdopodobieństwo): nowa wartość albo puste pole oznaczające zawsze.
+5. Aby skopiować lub przenieść zaznaczone wpisy do innego lorebooka, kliknij **Copy** (Kopiuj) lub **Move** i wybierz **Destination lorebook** (Docelowy lorebook). **Delete** usuwa je po potwierdzeniu.
+6. Kliknij **Done** (Gotowe), żeby zakończyć edycję zbiorczą.
+
+## Dodawanie obrazów referencyjnych do wpisu
+
+Wpis może zawierać do czterech **Reference images** (Obrazy referencyjne), na przykład mapę lub portret. Po aktywacji wpisu Marinara może wysłać je z promptem, jeśli model przyjmuje obrazy i jest na nie miejsce w żądaniu. Pominięcie obrazów nigdy nie powoduje pominięcia tekstu wpisu.
+
+1. Otwórz panel wpisu.
+2. W sekcji **Reference images** kliknij **Add image** (Dodaj obraz) i wybierz plik PNG, JPEG lub WebP o rozmiarze do 5 MB.
+
+Jeśli model nie przyjmuje obrazów albo żądanie ma ich już zbyt wiele, Marinara pomija obrazy i pokazuje powiadomienie. Tekst wpisu i podpisy nadal są wysyłane.
+
+## Sprawdzanie problemów w lorebooku
+
+Panel **Check lorebook** (Sprawdź lorebook) u góry zakładki **Entries** pokazuje wpisy, które mogą nie działać tak, jak oczekujesz, na przykład:
+
+- wpis bez słów kluczowych, który nie jest **Constant**, albo z pustą treścią
+- słowo kluczowe, które jest bardzo krótkie lub powszechne, więc może zbyt często aktywować wpis
+- słowo kluczowe używane też w innym wpisie albo treść powtarzana przez inny wpis
+- nieprawidłowe lub bardzo wolne słowo kluczowe **Regex**, które jest dopasowywane jako zwykły tekst
+- wpis przekraczający limit tokenów lub wyłączony wpis
+
+Filtruj listę według **Errors** (Błędy), **Warnings** (Ostrzeżenia) lub **Notes** (Uwagi) i kliknij **Go to entry** (Przejdź do wpisu), żeby otworzyć wpis. Gdy nie ma problemów, panel o tym informuje.
+
 ## Narzędzie Keyword test
 
 Panel **Keyword test** (test słów kluczowych) na górze zakładki **Entries** sprawdza słowa kluczowe bez czatu.
@@ -228,7 +263,6 @@ Wpisy, które by pasowały, dostają zielone wyróżnienie i kafelek **Would act
 Test pomija czas działania, prawdopodobieństwo, filtry postaci i person oraz dopasowanie po znaczeniu, więc w prawdziwym czacie wynik może być inny.
 
 <a id="entry-folders"></a>
-
 ## Foldery wpisów
 
 Foldery grupują wpisy wewnątrz jednego lorebooka. To co innego niż foldery biblioteki w panelu **Lorebooks**.
@@ -240,7 +274,7 @@ Foldery grupują wpisy wewnątrz jednego lorebooka. To co innego niż foldery bi
 - **Clone folder** (klonowanie folderu) kopiuje folder razem ze wszystkimi wpisami i podfolderami.
 - **Delete folder** (usunięcie folderu) usuwa wyłącznie folder. Jego zawartość przechodzi na najwyższy poziom.
 
-Foldery wyświetlają się jako grupy tylko przy sortowaniu **Order** i bez wyszukiwania. W przeciwnym razie widać płaską listę i notkę **Folder view paused (clear search and sort by Order)**.
+Foldery wyświetlają się jako grupy tylko przy sortowaniu **Prompt order** i bez wyszukiwania. W przeciwnym razie widać płaską listę i notkę **Folder view paused (clear search and sort by Order)**.
 
 ## Rozwiązywanie problemów
 

@@ -45,12 +45,12 @@ Roleplay और Conversation अपनी-अपनी पसंद याद �
 | **Stored guidance** (सेव की हुई दिशा) | वह दिशा दिखाता है जिसने इस जवाब को मोड़ा था। सिर्फ़ उन जवाबों पर जो दिशा देकर या Impersonate से बने हों। |
 | **View model thoughts** (मॉडल की सोच देखें) | मॉडल की छिपी हुई रीज़निंग खोलता है। सिर्फ़ तब, जब मॉडल ने रीज़निंग लौटाई हो। |
 | **Show original before rewrite** / **Show rewritten version** | जब किसी एजेंट (जवाबों के साथ चलने वाला मददगार) ने संदेश दोबारा लिखा हो, तब मूल और दोबारा लिखे गए टेक्स्ट के बीच स्विच करता है। |
-| **Mark as new start** | सिर्फ़ Roleplay में। Advanced Memory (Marinara की लंबे समय तक याद रखने वाली सुविधा) चालू हो, तो चैट के बारे में मॉडल की याद इसी संदेश से शुरू करता है। देखें [Advanced Memory](../agents/memory.md)। |
+| **Mark as new start** | सिर्फ़ Roleplay में। Advanced Memory (Marinara की लंबे समय तक याद रखने वाली सुविधा) चालू हो, तो चैट के बारे में मॉडल की याद इसी संदेश से शुरू करता है। देखें [Advanced Memory Recall](../agents/advanced-memory.md)। |
 | **Speak** / **Stop speaking** | Text to Speech चालू हो तो संदेश ज़ोर से पढ़ता है। |
 | **Voice controls** | सिर्फ़ Roleplay में। इस संदेश को पढ़कर सुनाने, रोकने, कैश किया ऑडियो हटाने और वॉल्यूम बदलने के कंट्रोल खोलता है। |
 | **Pause speaking** / **Resume speaking** / **Restart speaking** | Text to Speech (संदेशों को ज़ोर से पढ़कर सुनाने वाली आवाज़) चालू हो और बोल रहा हो, तब बोली जा रही आवाज़ को कंट्रोल करते हैं। |
 
-और जानकारी: [Peek Prompt](peek-prompt.md), [चैट ब्रांच](branches.md), [सीन](../roleplay/scenes.md) (सीन चैट किसी चैट से अलग की गई छोटी Roleplay चैट होती है), [संदेश अनुवाद](../integrations/message-translation.md), [Text to Speech (TTS) सेटअप](../media/tts-setup.md), [गाइडेड जेनरेशन और Impersonate](guided-and-impersonate.md), [निजी नोट](../roleplay/getting-started.md#your-private-notes)।
+और जानकारी: [Peek Prompt](peek-prompt.md), [चैट ब्रांच](branches.md), [सीन](../roleplay/scenes.md) (सीन चैट किसी चैट से अलग की गई छोटी Roleplay चैट होती है), [संदेश अनुवाद](../integrations/message-translation.md), [Text to Speech (TTS) सेटअप](../media/tts-setup.md), [गाइडेड जेनरेशन और Impersonate](guided-and-impersonate.md), [निजी नोट](../roleplay/commands.md#your-private-notes)।
 
 ## संदेश एडिट करना
 
@@ -61,20 +61,20 @@ Roleplay और Conversation अपनी-अपनी पसंद याद �
 
 **Settings → General → Input & Editing** (सेटिंग्स → जनरल → इनपुट और एडिटिंग) की दो सेटिंग्स से एडिट जल्दी शुरू होता है। दोनों डिफ़ॉल्ट रूप से चालू रहती हैं।
 
-- **Up Arrow edits last message**: इनपुट बॉक्स खाली हो, तब <kbd>Up</kbd> दबाएँ।
-- **Double-click edits messages**: किसी Roleplay संदेश पर डबल-क्लिक या डबल-टैप करें।
+- **Up arrow edits last message**: इनपुट बॉक्स खाली हो, तब <kbd>Up</kbd> दबाएँ।
+- **Double-click edits messages in Roleplay**: किसी Roleplay संदेश पर डबल-क्लिक या डबल-टैप करें।
 
 ## संदेश डिलीट करना
 
-1. संदेश पर **Delete** पर क्लिक करें। **Delete message** विंडो खुलती है।
+1. संदेश पर **Delete** पर क्लिक करें। **Delete message?** विंडो खुलती है।
 2. कोई एक विकल्प चुनें।
 
 | विकल्प | क्या करता है |
 | --- | --- |
-| **Delete only this swipe (1/3)** | जो स्वाइप अभी दिख रहा है, उसे हटाता है। सिर्फ़ तब दिखता है जब एक से ज़्यादा स्वाइप हों। |
-| **Delete all other swipes** | जो स्वाइप अभी दिख रहा है, उसे रखता है और बाकी सब हटा देता है। सिर्फ़ तब दिखता है जब एक से ज़्यादा स्वाइप हों। |
-| **Delete this message** | संदेश और उसके सारे स्वाइप हटा देता है। |
-| **Delete more** | इस संदेश और इसके नीचे के हर संदेश को चुनता है और सिलेक्शन बार खोलता है। |
+| **Delete this swipe only (1 of 3)** | जो स्वाइप अभी दिख रहा है, उसे हटाता है। सिर्फ़ तब दिखता है जब एक से ज़्यादा स्वाइप हों। |
+| **Delete other swipes** | जो स्वाइप अभी दिख रहा है, उसे रखता है और बाकी सब हटा देता है। सिर्फ़ तब दिखता है जब एक से ज़्यादा स्वाइप हों। |
+| **Delete message** | संदेश और उसके सारे स्वाइप हटा देता है। |
+| **Select more messages…** | इस संदेश और इसके नीचे के हर संदेश को चुनता है और सिलेक्शन बार खोलता है। |
 | **Cancel** | विंडो बंद करता है। |
 
 सिलेक्शन बार में संदेशों पर क्लिक करके उन्हें चुनाव में जोड़ें। **Select all messages above** और **Select all messages below** चुनाव को बढ़ाते हैं, **Unselect all** उसे साफ़ करता है, और **Delete selected** चुने हुए संदेश हटा देता है। बार दिखाती है कि कितने संदेश चुने गए हैं।
@@ -89,7 +89,7 @@ Roleplay और Conversation अपनी-अपनी पसंद याद �
 - नंबर वाला बॉक्स सीधे किसी स्वाइप पर ले जाता है। नंबर टाइप करके <kbd>Enter</kbd> दबाएँ। इसका लेबल **Jump to swipe 1-N** है।
 - सबसे नए स्वाइप पर आगे वाला बटन **Generate next swipe** बन जाता है और नया स्वाइप बनाता है।
 
-आखिरी स्वाइप डिलीट नहीं हो सकता। ऐप "Cannot delete the last remaining swipe" बताता है। उसकी जगह **Delete this message** इस्तेमाल करें।
+आखिरी स्वाइप डिलीट नहीं हो सकता। ऐप "Cannot delete the last remaining swipe" बताता है। उसकी जगह **Delete message** इस्तेमाल करें।
 
 ## दोबारा जेनरेट करना, आगे बढ़ाना और रीट्राई
 
@@ -121,11 +121,11 @@ Marinara नए टेक्स्ट से पहले एक खाली �
 
 Roleplay ग्रुप चैट में **Hide from AI** अवतार चुनने का विकल्प खोलता है। संदेश सबसे छिपाने के लिए ग्रुप का अवतार चुनें, या सिर्फ़ कुछ कैरेक्टर से छिपाने के लिए एक या ज़्यादा कैरेक्टर चुनें। संदेश पर बनी कटी आँख की निशानी दिखाती है कि किसे यह संदेश नहीं दिखता। एक कैरेक्टर वाली चैट में बटन संदेश को सीधे छिपाता या फिर से दिखाता है।
 
-अगर आप कोई संदेश किसी एक कैरेक्टर से छिपाते हैं, तो उस संदेश की फुसफुसाहट उसे फिर भी मिलती है, पर बाकी कुछ नहीं। सबसे छिपाने पर फुसफुसाहट भी हट जाती है। देखें [फुसफुसाहट और राज़](../roleplay/getting-started.md#whispers-and-secrets)।
+अगर आप कोई संदेश किसी एक कैरेक्टर से छिपाते हैं, तो उस संदेश की फुसफुसाहट उसे फिर भी मिलती है, पर बाकी कुछ नहीं। सबसे छिपाने पर फुसफुसाहट भी हट जाती है। देखें [फुसफुसाहट और राज़](../roleplay/commands.md#whispers-and-secrets)।
 
 संदेशों की रेंज छिपाने के लिए `/hide` और `/unhide` इस्तेमाल करें। देखें [स्लैश कमांड](slash-commands.md)। संदेशों के नंबर पहले संदेश पर 1 से शुरू होते हैं।
 
-Advanced Memory का **Decide who sees new messages** (नए संदेश कौन देखे, यह तय करें) चालू हो, तो जिस ग्रुप चैट में कैरेक्टर एक-एक करके जवाब देते हैं, उसके नए संदेश उन कैरेक्टर से अपने आप छिप जाते हैं जो मौजूद नहीं हैं। आपका अपना चुनाव हमेशा माना जाता है। देखें [नए संदेश कौन देखे, यह तय करना](../agents/memory.md#deciding-who-sees-new-messages)।
+Advanced Memory का **Decide who sees new messages** (नए संदेश कौन देखे, यह तय करें) चालू हो, तो जिस ग्रुप चैट में कैरेक्टर एक-एक करके जवाब देते हैं, उसके नए संदेश उन कैरेक्टर से अपने आप छिप जाते हैं जो मौजूद नहीं हैं। आपका अपना चुनाव हमेशा माना जाता है। देखें [नए संदेश कौन देखे, यह तय करना](../agents/advanced-memory.md#deciding-who-sees-new-messages)।
 
 <a id="message-display-toggles"></a>
 
@@ -138,4 +138,11 @@ Advanced Memory का **Decide who sees new messages** (नए संदेश 
 | **Show message numbers** | बंद | हर संदेश पर एक नंबर, यानी वही नंबर जो `/goto`, `/hide` और `/unhide` इस्तेमाल करते हैं। |
 | **Show token usage on messages** | बंद | हर AI जवाब के प्रॉम्प्ट और कंप्लीशन टोकन (टोकन टेक्स्ट के छोटे टुकड़े हैं जिन्हें मॉडल गिनता है), और जानकारी मिलने पर कैश हिट और जवाब में लगा समय भी। |
 | **Show model name on messages** | बंद | वह मॉडल जिसने हर जवाब लिखा। |
-| **Show "older messages not sent" note** ("पुराने संदेश नहीं भेजे गए" नोट दिखाएँ) | चालू | जब पुराने संदेश प्रॉम्प्ट में फ़िट नहीं हुए, तब जवाब के नीचे एक नोट, जैसे "1109 older messages not sent"। कटे हुए या खाली जवाब के नोट हमेशा दिखते हैं। |
+| **Show when older messages were left out** ("पुराने संदेश नहीं भेजे गए" नोट दिखाएँ) | चालू | जब पुराने संदेश प्रॉम्प्ट में फ़िट नहीं हुए, तब जवाब के नीचे एक नोट, जैसे "1109 older messages not sent"। कटे हुए या खाली जवाब के नोट हमेशा दिखते हैं। |
+
+## मिलती-जुलती गाइड
+
+- [संदेश भेजना और स्ट्रीमिंग](sending-and-streaming.md): जवाब भेजें, रोकें और फिर से कोशिश करें।
+- [चैट ब्रांच](branches.md): **Branch from here** और ब्रांच लिस्ट।
+- [गाइडेड जेनरेशन और Impersonate](guided-and-impersonate.md): गाइडेड रीजनरेट और सेव की हुई दिशा।
+- [स्लैश कमांड रेफ़रेंस](slash-commands.md): `/continue`, `/hide`, `/unhide` और `/goto`।

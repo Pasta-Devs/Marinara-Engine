@@ -70,7 +70,7 @@ Setz Namen mit Leerzeichen in Anführungszeichen. Die älteren Formen mit dem Na
 | `/emote` | Listet Gesichtsausdrücke eines Sprites auf oder wechselt sie. Auch `/emotion`, `/sprite`. Format: `/emote [expression]`. |
 | `/roll` | Würfelt und postet das Ergebnis. Auch `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Bittet das Modell, ein überraschendes Ereignis einzubauen. Auch `/rand`, `/event`. |
-| `/scene` | Startet eine Roleplay-Szene, die sich von der Conversation abzweigt. Auch `/rp`. Format: `/scene [description (optional)]`. |
+| `/scene` | Startet eine Roleplay-Szene, die vom Chat abzweigt. Funktioniert in Conversation und Roleplay. Auch `/rp`. Format: `/scene [description (optional)]`. |
 | `/illustrate` | Nur Roleplay. Generiert ein Galeriebild. Braucht den Illustrator-Agenten. Auch `/ill`. Format: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Nur Roleplay. Erstellt am Ende der neuesten Antwort ein Artefakt aus der Spielwelt, zum Beispiel `a spellbook page`. Format: `/html [what you want]`. |
 | `/video` | Nur Roleplay. Erstellt unter der neuesten Antwort einen kurzen Clip dieser Antwort oder deiner Beschreibung. Folgt Illustrators Einstellung **First frame** (Startbild). Braucht Illustrator. Format: `/video [description]`. |
@@ -79,7 +79,7 @@ Setz Namen mit Leerzeichen in Anführungszeichen. Die älteren Formen mit dem Na
 | `/impersonate_post` | Schreibt und postet die Antwort deiner Persona sofort, unabhängig von **Result goes to**. Auch `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Legt die Anweisung fest, die `/impersonate` in diesem Chat verwendet. Auch `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
 
-Die meisten davon funktionieren in Roleplay am besten. `/scene` wird aus einer Conversation heraus ausgeführt. `/impersonate` und `/impersonate_prompt` stehen in Conversation nicht zur Verfügung.
+Die meisten davon funktionieren in Roleplay am besten. `/impersonate` und `/impersonate_prompt` stehen in Conversation nicht zur Verfügung.
 
 ### Eine Antwort lenken
 
@@ -136,11 +136,11 @@ Mit `characters=` gibst du die Personen im Bild durch Kommas getrennt an. Verwen
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` braucht keinen Agenten und funktioniert unabhängig davon, ob **HTML Artifacts** (HTML-Artefakte) an ist. Der Erzähler kann dasselbe mit `[html: prompt="..."]` anfordern, wenn **HTML Artifacts** unter **Roleplay Commands** an ist. Siehe [Artefakte auf Abruf](../roleplay/getting-started.md#artifacts-on-demand).
+`/html a terminal readout` braucht keinen Agenten und funktioniert unabhängig davon, ob **HTML Artifacts** (HTML-Artefakte) an ist. Der Erzähler kann dasselbe mit `[html: prompt="..."]` anfordern, wenn **HTML Artifacts** unter **Roleplay Commands** an ist. Siehe [Artefakte auf Abruf](../roleplay/commands.md#artifacts-on-demand).
 
 ### Deine Antwort schreiben
 
-`/impersonate ask about the weather` schreibt eine Antwort im Tonfall deiner Persona. Deine Persona ist der Charakter, der dich vertritt; in Prompts steht dafür `{{user}}`. Diese beiden Befehle stehen in Conversation nicht zur Verfügung.
+`/impersonate ask about the weather` schreibt eine Antwort im Ton deiner Persona. Siehe [Deine Antwort mit Impersonate schreiben](guided-and-impersonate.md#write-your-reply-with-impersonate).
 
 ## Befehle für den Conversation Mode
 
@@ -165,3 +165,10 @@ Die Spielbefehle öffnen den Einrichtungsbildschirm des jeweiligen Spiels, und j
 /status idle
 /status online Alice
 ```
+
+## Verwandte Anleitungen
+
+- [Geführte Generierung und Impersonate](guided-and-impersonate.md): `/guided`, `/impersonate` und Schnellantworten.
+- [Nachrichten senden und streamen](sending-and-streaming.md#the-plus-menu): das Plus-Menü, das die häufigsten Befehle für dich ausführt.
+- [Nachrichtenaktionen: Bearbeiten, Löschen, Swipe, neu generieren](messages.md): `/continue`, `/hide` und `/goto` im Zusammenhang.
+- [Prompt-Makros](../prompts/macros.md): die Makros mit doppelten geschweiften Klammern, die du in Nachrichten nutzen kannst.

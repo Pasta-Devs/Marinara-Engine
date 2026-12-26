@@ -4,25 +4,20 @@
 
 채팅 배경은 모든 채팅 모드에서 보입니다. Conversation 채팅에서는 **Conversation Theme**(대화 테마)의 그라데이션이 이미지 위에 그대로 남고, **Conversation background image opacity**(대화 배경 이미지 불투명도)가 이미지가 얼마나 진하게 보일지 정합니다. [모양 설정](appearance-settings.md)을 참고하세요.
 
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
+
 ## 채팅 배경 바꾸기
 
 시작하기 전에: 배경을 바꿀 채팅을 여세요. 고른 배경은 그 채팅에 적용됩니다.
 
-1. **Settings**(설정)를 열고 **Appearance**(모양)로 이동한 다음 **App**(앱) 버튼을 누르세요.
-2. **Backgrounds**(배경)에서 **Browse library**(라이브러리 찾아보기)를 탭하세요.
-3. 그림을 탭하세요. 그 그림이 이 채팅의 배경이 되고 창이 닫힙니다.
+1. **Settings → Appearance → Backgrounds**(설정 → 모양 → 배경)를 여세요. 배경 컨트롤에는 현재 이미지의 미리보기가 표시되고, 고른 이미지가 없으면 **Default background**(기본 배경)가 표시됩니다. 그 아래에는 **Recent** 배경이 최대 3개 있어 한 번만 탭하면 바로 고를 수 있습니다.
+2. **Choose from library**를 클릭하세요. **Background library**(배경 라이브러리) 창이 열립니다.
+3. 썸네일을 클릭하세요. 체크 표시가 나타나고, 그 이미지가 이 채팅의 배경이 되며, 창이 닫힙니다.
 
-내 이미지를 쓰려면 먼저 가져오세요([배경 가져오기](#import-a-background) 참고).
+기본 배경으로 돌아가려면 미리보기의 **Reset to default**(기본값으로 초기화)를 클릭하거나 선택한 썸네일을 다시 클릭하세요. 내 이미지를 쓰려면 먼저 가져오세요([배경 가져오기](#import-a-background) 참고).
 
-## 배경 설정 위치
-
-1. **Settings**를 여세요.
-2. **Appearance** 탭을 선택한 다음 **App** 버튼을 누르세요.
-3. **Backgrounds** 섹션을 찾으세요.
-
-이 섹션에는 **Chat Background**(채팅 배경화면) 선택기, **Background Blur**(배경 흐림) 슬라이더, **Conversation background image opacity**와 **Chat List Backgrounds**(채팅 목록 배경) 컨트롤이 있습니다([모양 설정](appearance-settings.md) 참고).
-
-선택기에는 현재 배경의 미리보기가 표시되고, 고른 배경이 없으면 **Default background**(기본 배경)가 표시됩니다. 그 아래에는 **Recent** 배경이 최대 3개 있어 한 번만 탭하면 바로 고를 수 있습니다. **Browse library**를 클릭하면 **Background Library**(배경 라이브러리) 창이 열립니다.
+**Backgrounds** 섹션에는 **Background Blur**(배경 흐림) 슬라이더와 **Chat List Backgrounds**(채팅 목록 배경) 컨트롤도 있습니다([모양 설정](appearance-settings.md#backgrounds) 참고).
 
 ## 배경 라이브러리
 
@@ -46,12 +41,6 @@
 새 이미지가 **My upload** 라벨과 함께 격자에 나타납니다.
 
 각 파일은 JPG, PNG, GIF, WebP, AVIF 중 하나여야 하며, 최대 20 MB까지 허용됩니다. Marinara는 파일 이름이 아니라 실제 내용을 확인합니다. 이미지가 아닌 파일의 이름만 `.png`로 바꾸면 거부됩니다.
-
-### 현재 채팅의 배경 고르기
-
-1. **Browse library**를 여세요.
-2. 썸네일을 클릭하세요. 체크 표시가 나타나고, 그 이미지가 이 채팅의 배경이 되며, 창이 닫힙니다.
-3. 기본값으로 되돌리려면 선택된 썸네일을 다시 클릭하거나, 미리보기의 X(**Clear selection**, 선택 해제)를 클릭하세요.
 
 ### 검색과 필터
 
@@ -130,9 +119,9 @@ Roleplay 기본 배경은 모든 새 Roleplay 채팅이 처음 쓰는 이미지�
 | --- | --- |
 | 채팅의 **Chat Background** | 해당 채팅과 함께 서버에 저장됩니다. 어느 기기에서든 그 채팅을 따라갑니다. |
 | 폴더와 폴더 배정 정보 | 서버에 라이브러리와 함께 저장됩니다. |
-| Roleplay 기본 배경과 **Background Blur** | 기기별로 저장됩니다. 브라우저나 기기 사이에서 동기화되지 않습니다. |
+| Roleplay 기본 배경과 **Background Blur** | 앱 설정과 함께 저장됩니다. 같은 서버를 쓰는 다른 브라우저와 기기에 동기화됩니다. |
 
-동기화 방식 전체는 [모양 설정](appearance-settings.md)을 참고하세요.
+전체 동기화 방식은 [기기 간 설정 동기화 방식](../settings/settings-overview.md#how-settings-sync-across-devices)을 참고하세요.
 
 ## 관련 가이드
 

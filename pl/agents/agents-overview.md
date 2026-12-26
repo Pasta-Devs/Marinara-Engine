@@ -15,7 +15,7 @@ Zanim zaczniesz: najpierw zainstaluj agenta. Otwórz panel **Agents** (agenci, i
 1. Otwórz czat.
 2. Otwórz **Chat Settings** (ustawienia czatu) i znajdź sekcję **Agents**.
 3. Włącz **Enable Agents** (włączenie agentów). To główny przełącznik: kiedy jest wyłączony, w tym czacie nie działa żaden agent.
-4. Kliknij **Add Agent** (dodanie agenta), otwórz grupę, do której należy agent (na przykład **Writer Agents** (agenci piszący) albo **Misc Agents** (pozostali agenci)), i wybierz go.
+4. Kliknij **Dodaj agenta**, otwórz grupę, do której należy agent (na przykład **Writer Agents** (agenci piszący) albo **Misc Agents** (pozostali agenci)), i wybierz go.
 
 Dodani agenci pojawiają się jako aktywni, każdy z małym przyciskiem usuwania. Agentów można dodawać i usuwać w każdej chwili.
 
@@ -45,6 +45,8 @@ Opcje w karcie **Trackers Control**:
 3. Wybierz książkę w polu **Reference lorebook** (lorebook referencyjny).
 
 Wybór dotyczy tego agenta w tym czacie. Pasujące wpisy podlegają zwykłym regułom wyzwalania lorebooków i trafiają do tego agenta, także przy ręcznych ponowieniach. To ustawienie nie dodaje książki do głównej odpowiedzi ani do niezwiązanych agentów, ale agenci uruchamiani razem mogą też widzieć te same wpisy. Usunięte lub niedostępne książki nie dostarczają niczego.
+
+<a id="when-agents-run"></a>
 
 ## Kiedy działają agenci
 
@@ -93,13 +95,14 @@ Jeśli widzisz ostrzeżenie, usuń niepotrzebnych agentów albo przenieś częś
 
 Otwórz panel **Agents** (ikona Sparkles w zakładkach po prawej stronie) i kliknij **Agent Organizer**. Działa on na komputerze i na telefonie.
 
-Na komputerze panel **Agents** może unosić się we własnym oknie, żeby pozostać otwarty obok czatu, a Chats zachował pasek boczny. Szerokie okno pokazuje karty w kolumnach. Otwórz agenta albo **Browse agents** (przeglądanie agentów) z okna, a panel przeniesie się na pasek boczny, dopóki nie zamkniesz otwartego elementu, po czym wróci do swojego okna. Zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Na komputerze panel **Agents** może unosić się we własnym oknie, żeby pozostać otwarty obok czatu, a Chats zachował pasek boczny. Szerokie okno pokazuje karty w kolumnach. Otwórz agenta albo **Browse agents** (przeglądanie agentów) z okna, a panel przeniesie się na pasek boczny, dopóki nie zamkniesz otwartego elementu, po czym wróci do swojego okna. Zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
-- **Home** (strona główna) pokazuje wyróżnionych agentów i półkę dla każdej sekcji: **Apps** (aplikacje), **Chat games** (gry czatu), **Trackers** (trackery) i **Writing help** (pomoc w pisaniu).
+- **Home** (strona główna) pokazuje wyróżnionych agentów, **Zestawy startowe** (zestawy agentów do jednego rodzaju rozgrywki) i półkę dla każdej sekcji, na przykład **Apps** (aplikacje), **Chat games** (gry czatu), **Writing help** (pomoc w pisaniu), **Pamięć i wiedza o świecie** oraz **Trackers** (trackery).
+- **Niezainstalowane** wymienia agentów, których możesz jeszcze pobrać.
 - **Updates** (aktualizacje) wymienia zainstalowanych agentów, dla których jest nowsza wersja. **Installed** (zainstalowane) pokazuje wszystko, co masz, z wersją i rozmiarem.
 - Wyszukiwanie i filtr trybu zawężają każdą listę.
 - Wybierz agenta, żeby zobaczyć jego opis, rozmiar pliku do pobrania, uprawnienia, zgodność i **Version history** (historia wersji). Kliknij **Get**, aby go zainstalować. Menu **⋯** zawiera opcję **Uninstall** (odinstalowanie).
-- Menu **⋯** obok tytułu zawiera opcje **Update all** (aktualizacja wszystkich), **Install all** (instalacja wszystkich), **Refresh catalog** (odświeżenie katalogu) i **Uninstall all** (odinstalowanie wszystkich).
+- Menu **⋯** obok tytułu zawiera opcje **Update all** (aktualizacja wszystkich, gdy są dostępne aktualizacje), **Install all** (instalacja wszystkich), **Własne źródła** (gdy serwer na nie pozwala, zobacz [Repozytoria agentów i rozszerzenia zewnętrzne](agent-repositories.md)), **Refresh catalog** (odświeżenie katalogu) i **Odinstaluj wszystkie**.
 
 Zainstalowani agenci trafiają do grup **Apps**, **Writer Agents**, **Tracker Agents** (agenci trackerów) i **Misc Agents**, a dodatkowo jest grupa **Custom Agents** (agenci własni) na agentów, których tworzysz. **Apps** to pakiety z własną zakładką Home, takie jak Noodle i Slurp. Używa się ich osobno, zamiast dodawać je do czatu.
 
@@ -135,5 +138,6 @@ Przy aktualizacji z wersji aplikacji Engine, która miała te funkcje wbudowane,
 - [Agenci do pobrania: przegląd pakietów](built-in-agents.md)
 - [Awatary 2D i 3D](avatars.md)
 - [Tworzenie własnych agentów](custom-agents.md)
+- [Repozytoria agentów i rozszerzenia zewnętrzne](agent-repositories.md)
 - [Zatwierdzanie zapisów agentów i Agent Suite](approvals-and-agent-suite.md)
 - [Pasek HUD i trackery w trybie Roleplay](../roleplay/hud-and-trackers.md)

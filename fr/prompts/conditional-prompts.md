@@ -70,7 +70,7 @@ No specific scene is set.
 
 Chaque côté d'une condition peut être :
 
-1. Un mot-clé de champ ou d'identité, comme `char`, `user`, `group`, `persona`, `description`, `personality`, `scenario`, `input`, `model` ou `reasoning`. Ces mots-clés lisent les mêmes valeurs que les macros correspondantes. `group` liste les autres personnages actifs, sans celui qui répond.
+1. Un mot-clé de champ ou d'identité, comme `char` (aussi `character` ou `speaker`), `user`, `group`, `persona`, `description`, `personality`, `scenario`, `outfit`, `personaOutfit`, `input`, `model` ou `reasoning`. Ces mots-clés lisent les mêmes valeurs que les macros correspondantes. `group` liste les autres personnages actifs, sans celui qui répond.
 2. Une valeur littérale entre guillemets, comme `"Alice"`.
 3. Un nom de variable de preset, comme `length`. Voir [Variables de preset](preset-variables.md).
 4. Une recherche de variable explicite, écrite `var:name` ou `var.name`.
@@ -81,7 +81,7 @@ Un mot isolé qui n'est pas un mot-clé est lu comme un nom de variable. Si aucu
 
 ### Mise entre guillemets
 
-Mets le texte fixe entre guillemets droits, doubles ou simples. À l'intérieur d'une valeur entre guillemets, échappe un guillemet avec une barre oblique inverse, et écris `\n` pour un retour à la ligne. Mets toujours entre guillemets une valeur littérale qui contient une espace, comme `"Dr Smith"`. Sans guillemets, une valeur de plusieurs mots est lue comme un seul nom de variable.
+Mets le texte fixe entre guillemets doubles ou simples, droits ou courbes. À l'intérieur d'une valeur entre guillemets, échappe un guillemet avec une barre oblique inverse, et écris `\n` pour un retour à la ligne. Mets toujours entre guillemets une valeur littérale qui contient une espace, comme `"Dr Smith"`. Sans guillemets, une valeur de plusieurs mots est lue comme un seul nom de variable.
 
 ## Blocs de groupe pour plusieurs personnages
 
@@ -277,14 +277,12 @@ Tu peux combiner tous les modificateurs dans n'importe quel ordre : `decision:".
 
 ### Aucune réponse signifie non
 
-Une condition de décision est fausse dès qu'il n'y a pas de réponse : aucun modèle de décision n'est défini, il n'a pas répondu à temps, ou il a échoué. Pour `decision_choice:`, toutes les comparaisons sont fausses. Conçois ton contenu en conséquence.
+Une condition de décision est fausse dès qu'il n'y a pas de réponse : aucun modèle de décision n'est défini, il n'a pas répondu à temps, ou il a échoué. Pour `decision_choice:`, toutes les comparaisons sont fausses.
 
-- Utilise une décision pour ajouter ou réduire des consignes, jamais pour porter un contenu dont l'histoire dépend.
 - Donne à chaque bloc de décision un comportement par défaut : rien, ou un `{{else}}` qui convient à n'importe quel tour.
 - N'enchaîne pas les décisions de façon qu'une seule mauvaise réponse en change plusieurs autres.
-- Ne fais pas dépendre d'une décision le consentement, les avertissements de contenu ou les instructions de sécurité.
 
-Tout modèle peut se tromper. Écris pour "un modèle de décision", pas pour un produit précis.
+N'importe quel modèle peut se tromper. Pour la suite de ces conseils, voir [Prévoir les mauvaises réponses](../connections/decision-models.md#plan-for-wrong-answers).
 
 <a id="writing-statements"></a>
 
@@ -323,9 +321,7 @@ Seuls les énoncés qu'une étape peut utiliser entrent dans son plan : sections
 
 #### Requêtes et durée
 
-Sur un compte Decision hébergé, un tour peut produire plusieurs requêtes facturées. Les énoncés peuvent être regroupés, mais l'activation des lorebooks, le contenu des entrées nouvellement activées, les correspondances récursives et les phases des agents peuvent nécessiter d'autres lots. Un modèle de chat local ajoute du temps de calcul plutôt que des frais, et répond à un `decision_choice:` par une question oui/non par option.
-
-Chaque requête a un délai : 1,5 seconde par défaut pour un compte Decision hébergé, ou 4 secondes pour un compte de modèle de chat compatible OpenAI ou pour un modèle local. Voir [Délais](../connections/decision-models.md#time-limits). Un modèle local de raisonnement s'abstient avant la réponse, sauf si tu actives **Also gate agents that run before the reply** (évaluer aussi les agents exécutés avant la réponse).
+Sur un compte Decision hébergé, un tour peut produire plusieurs requêtes facturées. Les énoncés peuvent être regroupés, mais l'activation des lorebooks, le contenu des entrées nouvellement activées, les correspondances récursives et les phases des agents peuvent nécessiter d'autres lots. Un modèle de chat local ajoute du temps de calcul plutôt que des frais, et répond à un `decision_choice:` par une question oui/non par option. Chaque énoncé a une limite de temps qui dépend du modèle de décision. Voir [Limites de temps](../connections/decision-models.md#time-limits).
 
 <a id="answer-reuse"></a>
 
@@ -339,11 +335,7 @@ Les réponses absentes ou en échec ne sont pas mises en cache : un nouvel essai
 
 #### Cache de prompts
 
-Le cache de prompts du fournisseur est distinct du cache de réponses de Marinara. Il peut réutiliser un début inchangé du prompt envoyé à ton modèle de chat. Changer une branche de décision peut empêcher la réutilisation à partir de ce point, même si une partie antérieure inchangée peut rester admissible. La facturation dépend du fournisseur.
-
-Place les blocs de décision qui changent souvent vers la fin du prompt, par exemple dans les instructions après l'historique ou une note d'auteur peu profonde. Garde une décision près du début uniquement si sa réponse change rarement. Les options de variables de preset fonctionnent de la même façon, car leur texte arrive à l'endroit où apparaît `{{name}}`.
-
-Sur un compte Anthropic direct avec **Enable prompt caching** (activer le cache de prompts) actif, Marinara marque la fin du prompt système et un message du chat situé **Cache depth** (profondeur du cache) messages avant le plus récent (5 par défaut). Un changement avant l'historique peut invalider la frontière système et l'historique qui suit. Un changement après la frontière marquée de l'historique peut préserver la partie en cache. La longueur minimale du cache varie selon le modèle. Consulte le guide actuel du fournisseur : le [guide du cache de prompts d'Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) ou le [guide du cache de prompts d'OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching).
+Le cache de prompt du fournisseur, qui réutilise un début de prompt inchangé, est distinct de ce cache de réponses. Une branche de décision modifiée peut arrêter cette réutilisation à partir de sa position : place donc les blocs de décision qui changent souvent vers la fin du prompt. Voir [Ordonner les sections pour la mise en cache du prompt](presets.md#order-sections-for-prompt-caching).
 
 <a id="when-a-decision-branch-never-appears"></a>
 
@@ -352,7 +344,7 @@ Sur un compte Anthropic direct avec **Enable prompt caching** (activer le cache 
 Causes probables, dans l'ordre :
 
 1. Aucun modèle de décision n'est défini. Toutes les conditions de décision sont fausses. L'éditeur affiche un avertissement sous chaque champ qui en utilise une.
-2. Le modèle de décision ne répond pas : clé incorrecte, plus de crédits ou limite de requêtes sur un compte hébergé, modèle local arrêté ou trop lent, ou modèle de décision installé qui n'a pas démarré.
+2. Le modèle de décision ne répond pas : clé incorrecte, plus de crédits ou limite de requêtes sur un compte hébergé, modèle local arrêté ou trop lent, ou modèle de décision installé qui n'a pas démarré. Voir le [dépannage des modèles de décision](../connections/decision-models.md#troubleshooting).
 3. C'est un modèle de raisonnement qui s'abstient avant la réponse.
 4. Trop d'énoncés à l'étape de planification, au-delà du budget.
 5. Il répond, mais sous son seuil. C'est généralement une question de formulation.

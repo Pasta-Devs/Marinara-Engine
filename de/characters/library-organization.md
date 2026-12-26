@@ -8,7 +8,7 @@ Oben im Panel hast du diese Möglichkeiten:
 
 - Klick auf **Download** (Herunterladen), um den [Card Browser](bot-browser.md) zu öffnen und Charaktere auf öffentlichen Seiten zu finden.
 - Klick auf **Open Library** (Bibliothek öffnen), um dieselben Charaktere in einem größeren Raster über die ganze Seite zu öffnen.
-- Klick auf **New** (Neu, das Plus-Symbol), um das Fenster **Create Character** (Charakter erstellen) zu öffnen.
+- Klick auf **New** (Neu, das Plus-Symbol), um das Fenster **Charakter erstellen** zu öffnen.
 - Klick auf **Import** (Importieren, das Download-Symbol), um eine Charakterdatei zu importieren. Siehe [Charakterkarten importieren und exportieren](import-export.md).
 - Klick auf **Select** (Auswählen, das Haken-Symbol), um den Auswahlmodus für Sammelaktionen einzuschalten.
 
@@ -18,7 +18,7 @@ Jede Zeile zeigt den Avatar, den Namen, optional eine Titelzeile, Ersteller und 
 
 ### Das Panel „Characters“ schweben lassen (Computer)
 
-Klick in der Kopfzeile des Panels auf **Float Characters** (Characters schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an der Kopfzeile, um das Panel in einem eigenen Fenster neben deiner Arbeit zu öffnen. Ist das Panel breit gezogen, zeigt die Liste ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Verschieben, Andocken und Schließen funktionieren wie bei Settings: Siehe [Ein Panel neben deiner Arbeit schweben lassen](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Klick in der Kopfzeile des Panels auf **Float Characters** (Characters schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an der Kopfzeile, um das Panel in einem eigenen Fenster neben deiner Arbeit zu öffnen. Ist das Panel breit gezogen, zeigt die Liste ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Verschieben, Andocken und Schließen funktionieren wie bei Settings: Siehe [Ein Panel neben deiner Arbeit schweben lassen](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 <a id="search"></a>
 
@@ -89,7 +89,7 @@ Ein Ordner kann weder in sich selbst noch in einen seiner eigenen Unterordner wa
 
 ### Einen Ordner als Besetzungsliste für Gruppenchats nutzen
 
-Jeder Ordner ist zugleich eine gespeicherte Besetzungsliste für Gruppenchats. Richtest du einen Chat mit mehreren Charakteren ein, fügt **Add from Folder** (Aus Ordner hinzufügen) alle Charaktere eines Ordners in einem Schritt hinzu. Siehe [Gruppenchats und Gruppen-Conversations](../chats/group-chats.md).
+Jeder Ordner ist zugleich eine gespeicherte Besetzungsliste für Gruppenchats. Richtest du einen Chat mit mehreren Charakteren ein, fügt **Alle hinzufügen** bei einem Ordner in der Charakterauswahl alle Charaktere darin in einem Schritt hinzu. Siehe [Gruppenchats und Gruppen-Conversations](../chats/group-chats.md).
 
 ## Favoriten und Tags
 
@@ -105,7 +105,7 @@ Du kannst auch im Sortier-Dropdown **Favorites** wählen, um Favoriten nach oben
 
 ### Tags
 
-Tags sind Schlagwörter wie `fantasy` oder `slow burn`. Du legst sie im Charakter-Editor an. Siehe [Charaktere anlegen und bearbeiten](creating-and-editing-characters.md#metadata-tab). Klick im Panel in einer beliebigen Zeile auf einen Tag-Chip, um die Liste auf Charaktere mit diesem Tag zu filtern.
+Tags sind Schlagwörter wie `fantasy` oder `slow burn`. Du legst sie im Charakter-Editor an. Siehe [Grundlagen](creating-and-editing-characters.md#basics). Klick im Panel in einer beliebigen Zeile auf einen Tag-Chip, um die Liste auf Charaktere mit diesem Tag zu filtern.
 
 Haben deine Charaktere Tags, erscheint eine Schaltfläche **Tags** mit einer Anzahl, etwa **Tags (12)**. Klick darauf, um die vollständige Liste aufzuklappen:
 
@@ -125,7 +125,7 @@ Willst du ein Tag stattdessen ausschließen, nutze `-tag:` im Suchfeld, wie unte
 
 Die Aktionsleiste hat zwei Schaltflächen:
 
-- **Export** lädt die ausgewählten Charaktere als eine ZIP-Datei namens `marinara-characters.zip` herunter, im nativen Format von Marinara.
+- **Exportieren** öffnet das Fenster **Charakter exportieren**, in dem du ein Format wählst. Marinara lädt eine ZIP-Datei mit einer Datei pro Charakter herunter oder nur die Datei dieses Charakters, wenn nur einer ausgewählt ist. Siehe [Mehrere Charaktere auf einmal exportieren](import-export.md#export-many-characters-at-once).
 - **Delete** entfernt die ausgewählten Charaktere. Vorher kommt eine Rückfrage: **Delete N characters?**
 
 Im Auswahlmodus kannst du die ausgewählten Charaktere auch gemeinsam in einen Ordner ziehen. Zu den Dateiformaten siehe [Charakterkarten importieren und exportieren](import-export.md).

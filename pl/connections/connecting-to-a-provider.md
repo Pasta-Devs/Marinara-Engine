@@ -40,7 +40,7 @@ Krok z kluczem pokazuje też te pola. Zostaw je puste, chyba że ich potrzebujes
 - **Name (optional)** (nazwa, opcjonalnie): nazwa widoczna w panelu. Puste pole oznacza nazwę usługi. Drugie konto w tej samej usłudze dostaje ostatnie 4 znaki swojego klucza, na przykład `OpenAI · …a1b2`.
 - **Address** (adres): miejsce, do którego Marinara wysyła żądania. Gdy pole jest puste, Marinara używa własnego adresu usługi. Wypełnij je tylko dla serwera proxy, pośrednika (gateway) albo serwera, który uruchamiasz samodzielnie. Usługi, w których logujesz się na swoim komputerze, nie pokazują tego pola. Przy usłudze korzystającej z formatu czatu OpenAI działa też pełny adres zakończony na `/chat/completions`. Marinara używa wtedy części adresu przed tym zakończeniem do każdego żądania.
 - **Requests per minute** (żądania na minutę): ogranicza tempo żądań aplikacji Marinara Engine na tym koncie. Puste pole oznacza brak limitu. Dozwolone wartości to od 1 do 600.
-- **Parallel jobs** (zadania równoległe): ile żądań działa jednocześnie. Puste pole oznacza brak limitu, z wyjątkiem konta Custom na twoim komputerze lub w sieci domowej (albo oznaczonego jako samodzielnie hostowane), gdzie puste pole oznacza dwa żądania naraz. Dozwolone wartości to od 1 do 16. W oknie **Edit account** (edycja konta) to samo ustawienie nazywa się **Parallel requests** (żądania równoległe). Gdy żądania czekają na wolne miejsce, są obsługiwane w kolejności zadań: najpierw agenci działający przed odpowiedzią, potem sama odpowiedź, następnie agenci działający równolegle z nią lub po niej, a na końcu wszystko inne. Przy limicie co najmniej dwóch żądań zawsze jest wolne miejsce dla odpowiedzi.
+- **Parallel jobs** (zadania równoległe): ile żądań działa jednocześnie. Puste pole oznacza brak limitu, z wyjątkiem konta Custom na twoim komputerze lub w sieci domowej (albo oznaczonego jako samodzielnie hostowane), gdzie puste pole oznacza dwa żądania naraz. Dozwolone wartości to od 1 do 16. W oknie **Edit account** (edycja konta) to samo ustawienie nazywa się **Parallel requests** (żądania równoległe). Gdy żądania czekają na wolne miejsce, odpowiedź ma pierwszeństwo przed pracą w tle. Zobacz [Żądania są obsługiwane w kolejności zadań](local-self-hosted.md#requests-go-in-task-order).
 
 Niektóre usługi zamiast klucza używają logowania na twoim komputerze. Mają etykietę **Sign in** (logowanie) i nie mają pola klucza. Zobacz [Połączenia abonamentowe z Claude, ChatGPT i Grok](subscription-clis.md). Serwer na twoim komputerze opisuje przewodnik [Podłączanie modelu lokalnego lub samodzielnie hostowanego](local-self-hosted.md). Po nieudanym teście pojawia się **Continue anyway** (kontynuuj mimo to). Ta opcja zapisuje konto bez zaliczonego testu.
 
@@ -64,13 +64,20 @@ Jeśli zaczniesz czat, zanim będziesz mieć jakikolwiek model, Marinara najpier
 
 ## Panel Connections
 
-Kontami zarządzasz w panelu **Connections**. Od góry do dołu panel pokazuje:
+Kontami zarządzasz w panelu **Connections**. U góry ma trzy zakładki:
 
-- Pole wyszukiwania **Search models and accounts** (wyszukiwanie modeli i kont), które filtruje listę w trakcie pisania. Pojawia się, gdy masz co najmniej 8 modeli.
-- Przycisk **Add**, który otwiera okno **Add account**, oraz **More actions** (więcej działań, trzy kropki) z opcjami **Import account** (import konta), **Export all accounts** (eksport wszystkich kont), sortowaniem, zwijaniem i grupowaniem.
-- Podsumowanie **Jobs** (zadania). Pokazuje twój model **Main** i jedno zdanie o pozostałych zadaniach. Zobacz [Wybór modelu do każdego zadania](#choosing-the-model-for-each-job).
-- Kartę **Built-in model**. Zobacz [Konfiguracja modelu wbudowanego](local-model.md).
-- Twoje konta, a pod każdym z nich zapisane modele. Zobacz [Porządkowanie połączeń](organizing-connections.md).
+| Zakładka | Co pokazuje |
+| --- | --- |
+| **Konta** | Twoje konta, a pod każdym z nich zapisane modele. Zobacz [Porządkowanie połączeń](organizing-connections.md). |
+| **Zadania** | Który model wykonuje dane zadanie. Zobacz [Wybór modelu do każdego zadania](#choosing-the-model-for-each-job). Zakładka jest oznaczona, gdy zadanie wymaga uwagi. |
+| **Built-in** (wbudowane) | Modele uruchamiane przez aplikację Marinara na tym urządzeniu w sekcji **On this device** (na tym urządzeniu) oraz serwery modeli znalezione na twoim komputerze. Zobacz [Konfiguracja modelu wbudowanego](local-model.md). Na telefonie zakładka pojawia się tylko wtedy, gdy ma coś do pokazania. |
+
+Zakładka **Konta** ma u góry te kontrolki:
+
+- **Dodaj**, który otwiera okno **Dodaj konto**, i **Import / Export** (import i eksport), który otwiera okno **Import / Export Connections** (import i eksport połączeń). Zobacz [Eksport i import](organizing-connections.md#export-and-import).
+- Pole wyszukiwania **Szukaj wśród modeli (N)**, które filtruje listę w trakcie pisania.
+- **Sort accounts** (sortowanie kont), obok pola wyszukiwania, oraz **Więcej działań** (trzy kropki) z opcjami **Select models** (zaznaczenie modeli), **Export all accounts** (eksport wszystkich kont), zwijaniem, grupowaniem i ustawieniami plakietek.
+- **Nowy folder**. Zobacz [Foldery](organizing-connections.md#folders).
 
 **Konto** to jeden zapisany klucz, jedno logowanie albo jeden adres dla jednej usługi. Jeśli używasz dwóch kluczy w tej samej usłudze, masz dwa konta. **Model** to jeden model AI zapisany z konta. Każdy zapisany model ma własne ustawienia.
 
@@ -80,9 +87,7 @@ Kontami zarządzasz w panelu **Connections**. Od góry do dołu panel pokazuje:
 
 Zadanie to coś, co model robi dla ciebie. **Main** (główny) pisze odpowiedzi w twoich czatach, **Agents** (agenci) uruchamia agentów pomocniczych, a inne zadania tworzą obrazy, mówią albo odpowiadają agentom na pytania typu tak lub nie.
 
-Podsumowanie **Jobs** u góry panelu pokazuje wiersz **Main** i jedno zdanie, na przykład "Every other job that is on follows Main, except Images." Zadanie, które podąża za modelem Main, używa modelu Main. Wyłączone zadania są wymienione na stronie **Jobs**. Zadanie z problemem, na przykład z modelem, którego konto jest wyłączone, dostaje osobny wiersz z przyciskiem naprawy.
-
-Żeby zobaczyć wszystkie zadania, kliknij **All jobs** (wszystkie zadania) albo nagłówek **Jobs**. Strona **Jobs** wymienia je w tej kolejności:
+Żeby zobaczyć wszystkie zadania, kliknij zakładkę **Zadania** w panelu **Połączenia**. Zadanie podążające za Main używa modelu Main. Zadanie z problemem, na przykład modelem z wyłączonego konta, jest wymienione z własnym modelem i przyciskiem naprawy. Zakładka **Zadania** wymienia je w tej kolejności:
 
 | Część | Co wymienia |
 | --- | --- |
@@ -91,7 +96,7 @@ Podsumowanie **Jobs** u góry panelu pokazuje wiersz **Main** i jedno zdanie, na
 | **Follow Main** (podążanie za modelem głównym), **Follow Agents** (podążanie za modelem agentów) | Zadania, które używają modelu Main albo Agents, pokazane jako małe przyciski. |
 | **Off** | Zadania, które nie mają jeszcze modelu, pokazane jako małe przyciski. **Pick** (wybierz) oznacza, że twoje konta mają modele do tego zadania. **Add** oznacza, że nie mają żadnego, a **Set up** (konfiguracja) oznacza, że najpierw trzeba coś zainstalować. |
 
-Każde zadanie występuje na stronie tylko raz. Kliknij **Connections** u góry strony, żeby wrócić do listy.
+Oprócz Main, agentów i zadań mediów na stronie są **Odczytywanie obrazów** i **Harmonogramy**. **Harmonogramy** to model piszący harmonogramy postaci (zobacz [Harmonogramy](../conversation/schedules.md)); dopóki nie ma własnego modelu, korzysta z modelu czatu, a następnie z Main. Każde zadanie występuje na stronie tylko raz. Kliknij zakładkę **Konta**, żeby wrócić do listy.
 
 Żeby zmienić model zadania, kliknij jego wiersz albo przycisk. Otwiera się okno **Model for** (model dla) tego zadania, z wyjątkiem trzech wierszy. **Decision** i **Embeddings** (embeddingi) otwierają własne kontrolki (zobacz [Modele decyzyjne](decision-models.md) i [Obsługiwani dostawcy AI](providers-reference.md#embeddings)). **Dictation** (dyktowanie, zamiana mowy na tekst) otwiera konfigurację mowy. Wiersze **Voice**, **Dictation** i **Image reading** (odczytywanie obrazów) mają też koło zębate otwierające okno ustawień; okno odczytywania obrazów zawiera instrukcje dla jego modelu (zobacz [Opisywanie obrazów](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Wybór modelu w **Voice** włącza syntezę mowy.
 

@@ -1,12 +1,12 @@
 # 画像と動画のPrompt Overrides
 
-Prompt Overrides(プロンプトの上書き)は、Marinaraが画像モデルや動画モデル向けのプロンプトを書くときに使うテンプレートを編集するエディターです。ポートレート、自撮り写真、スプライト、シーンのイラスト、絵コンテ、動画クリップをモデルにどう説明するかを変えたいときに使います。
+Marinaraが画像や動画クリップを作るときは、テンプレートから画像モデルや動画モデルに送るプロンプトを作成します。Prompt Overridesでは、そのテンプレートを編集し、ポートレート、自撮り、スプライト、シーンの絵、Storyboard、動画クリップをモデルにどう説明するかを変えられます。
 
-Prompt Overridesでは、チャットモデルに送られるプロンプトは変わりません。そちらを変えるには、プリセットを使います。[Preset Editorとプロンプトの管理](presets.md)と[生成パラメーター](generation-parameters.md)を参照してください。
+これらのテンプレートは、画像と動画だけに影響します。チャットモデルに送る内容を変えるには、代わりにプリセットを編集してください。[プリセットエディターとプロンプト管理](../prompts/presets.md)を参照してください。
 
 スプライトとは、表情やポーズなどを描いたキャラクターの立ち絵です。絵コンテとは、Game Modeの1ターン、または完了したRoleplayのエピソードから作られる、挿絵付きのコマの集まりです。
 
-始める前に: Prompt Overridesが影響するのは画像や動画を生成する機能だけで、それらの機能を使うには、先に画像生成または動画生成のアカウントが必要です。アカウントがなければ、テンプレートは使われません。[画像生成プロバイダーと設定](../media/image-providers.md)と[シーン動画の生成](../media/scene-video.md)を参照してください。
+始める前に: Prompt Overridesが関係するのは、画像や動画を生成する機能だけです。先に画像生成や動画生成のアカウントが必要です。アカウントがなければ、テンプレートは使われません。[画像生成プロバイダーと設定](image-providers.md)と[シーン動画の生成](scene-video.md)を参照してください。
 
 ## エディターを探す
 
@@ -59,15 +59,15 @@ Prompt Overridesでは、チャットモデルに送られるプロンプトは�
 | ロアブックエディター → カバー → **Generate with AI** | **Lorebook Cover** |
 | **Sprites**(スプライト) → **Full-body**(全身) → **Generate Sprites**(スプライトを生成) | **Full-Body Sprite Framing**。全身スプライトのテンプレートのあとに追加されます |
 
-**Character Avatar Portrait**と**Wardrobe Outfit Picture**は、スタイルプロファイルのタグが追加される画像プロンプトです。`${appearance}`は、**Generate with AI**の画面に入力した外見です。ワードローブのアイテムの場合は、そのアイテムを身に着けたキャラクターになります。`${appearance}`が送られるのは、テンプレートに`${appearance}`がある場合だけです。組み込みの文章は、画像スタイルプロファイルの**Prompt grammar**によって変わります。**Natural language**か**Hybrid**の場合と、**オフ**プロファイルの場合は、文章になります。**Tags**か**Danbooru tags**の場合は、タグになります。プロファイルにすでにアバター用のタグがある場合、そこでの組み込みのアバター用の文章は`${appearance}`だけです。保存したテンプレートは、文法にかかわらず、書いたとおりに送られます。`upper body`のように、スタイルプロファイルがすでに追加しているタグは、二重には送られません。[画像スタイルプロファイル](../media/style-profiles.md)を参照してください。
+**Character Avatar Portrait**と**Wardrobe Outfit Picture**は、スタイルプロファイルのタグが追加される画像プロンプトです。`${appearance}`は、**Generate with AI**の画面に入力した外見です。ワードローブのアイテムの場合は、そのアイテムを身に着けたキャラクターになります。外見が送られるのは、テンプレートに`${appearance}`がある場合だけです。組み込みの文章は、画像スタイルプロファイルの**Prompt grammar**によって変わります。**Natural language**か**Hybrid**の場合と、**オフ**プロファイルの場合は、文章になります。**Tags**か**Danbooru tags**の場合は、タグになります。プロファイルにすでにアバター用のタグがある場合、そこでの組み込みのアバター用の文章は`${appearance}`だけです。保存したテンプレートは、文法にかかわらず、書いたとおりに送られます。`upper body`のように、スタイルプロファイルがすでに追加しているタグは、二重には送られません。[画像スタイルプロファイル](style-profiles.md)を参照してください。
 
 **Full-Body Sprite Framing**は空のまま保存できます。空のフレーミングは、スプライトのプロンプトのあとに何も追加しません。`cropped legs`のような全身用のネガティブタグは残ります。
 
 ## 関連ガイド
 
-- [画像生成プロバイダーと設定](../media/image-providers.md)
-- [シーン動画の生成](../media/scene-video.md)
-- [画像スタイルプロファイル](../media/style-profiles.md)
+- [画像生成プロバイダーと設定](image-providers.md)
+- [シーン動画の生成](scene-video.md)
+- [画像スタイルプロファイル](style-profiles.md)
 - [Noodleの設定とチャットへの引き継ぎ](../agents/noodle-settings.md)
-- [Preset Editorとプロンプトの管理](presets.md)
-- [生成パラメーター](generation-parameters.md)
+- [プリセットエディターとプロンプト管理](../prompts/presets.md)
+- [生成パラメーター](../prompts/generation-parameters.md)

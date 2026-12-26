@@ -66,9 +66,7 @@ Elige **AI (via connection)** para usar uno de tus modelos de IA. Aparecen tres 
 - **Outgoing Message Prompt** (Prompt para mensajes salientes) e **Incoming Response Prompt** (Prompt para respuestas entrantes): las instrucciones que recibe la IA cuando traduce tus mensajes y sus propias respuestas. Ambos empiezan con un valor predeterminado integrado que puedes editar para este chat. `{{targetLanguage}}` se convierte en **Model Language** o **My Language**. Después de cambiar un prompt (las instrucciones enviadas a la IA), **Restore** (Restaurar) lo restablece. El prompt predeterminado es:
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## Activar la traducción automática

@@ -1,6 +1,6 @@
 # macOS / Linux 安装指南
 
-> **注意：** 全新安装时，请使用[桌面应用](desktop-app.md)。它不需要 Node.js、Git 或浏览器，还可以从你已有的安装复制数据。`start.sh` 启动脚本在这个版本里仍然可用，以后的某个版本会移除它。[手动搭建](#manual-setup-without-the-launcher)的方式会保留。
+> **注意：** 全新安装时，请使用[桌面应用](desktop-app.md)。它不需要 Node.js、Git 或浏览器，还可以从你已有的安装复制数据。以后的某个版本会移除 `start.sh` 启动脚本；见[将现有安装迁移到应用](../UPGRADING.md#move-an-existing-install-into-an-app)。[手动搭建](#manual-setup-without-the-launcher)的方式会保留。
 
 在 Mac 或 Linux 电脑上安装 Marinara Engine，并用 `start.sh` 启动脚本启动它。装好后，Marinara 就运行在你自己的电脑上。
 

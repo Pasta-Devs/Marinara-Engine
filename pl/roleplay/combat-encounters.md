@@ -1,10 +1,12 @@
 # Starcia bojowe (Roleplay)
 
-Starcie bojowe dodaje do sceny w trybie Roleplay ekran walki turowej z paskami zdrowia, listami wrogów i drużyny oraz dziennikiem walki. To funkcja opcjonalna. Czat bez niej działa tak jak wcześniej. Tryb Game Mode ma własny, osobny system walki: zobacz [Game Mode: walka](../game/combat.md).
+Starcie bojowe dodaje do sceny w trybie Roleplay ekran walki turowej z paskami zdrowia, listami wrogów i drużyny oraz dziennikiem walki. To funkcja opcjonalna. Czat bez niej działa jak zwykły czat Roleplay. Tryb Game Mode ma własny, osobny system walki: zobacz [Który system walki?](../game/combat.md#which-combat-is-this).
 
 ## Włącz walkę
 
 Agent to pomocnik, który działa obok odpowiedzi. Agent **Combat** dodaje funkcję walki. Domyślnie jest wyłączony, więc włączasz go osobno w każdym czacie.
+
+Zanim zaczniesz: zainstaluj **Combat** z **Agents → Agent Organizer** (agenci, organizator agentów).
 
 1. Otwórz czat. Otwórz **Chat Settings** (ustawienia czatu) przyciskiem z suwakami w czacie.
 2. Przejdź do sekcji **Agents**.
@@ -56,15 +58,20 @@ Jeśli to nie zadziałało: gdy AI zwróci dane, których aplikacja nie potrafi 
 
 Jeśli podsumowanie się nie uda, przycisk nosi nazwę **Close Anyway**. Kliknij go, aby wrócić do sceny bez podsumowania.
 
+## Pozwól postaciom rozpoczynać walkę
+
+Włącz komendę **Combat**, żeby postać mogła rozpocząć walkę przez `[combat]`, gdy scena przerodzi się w starcie. Zobacz [Pozwól postaciom rozpoczynać walkę](commands.md#let-characters-start-a-fight).
+
 ## Czym to się różni od walki w trybie Game Mode
 
-- Starcie w trybie Roleplay rozpoczynasz samodzielnie przyciskiem **Encounter**. W trybie Game Mode walkę zaczyna Game Master (mistrz gry), kiedy wymaga tego fabuła.
+- Starcie w trybie Roleplay rozpoczynasz przyciskiem **Encounter** albo rozpoczyna je postać komendą **Combat**. W trybie Game Mode walkę zaczyna Game Master (mistrz gry), kiedy wymaga tego fabuła.
 - Walka w trybie Roleplay wymaga agenta **Combat**. Walka w trybie Game Mode go nie wymaga.
 - Oba systemy używają różnych ekranów walki.
 
 ## Powiązane przewodniki
 
 - [Tryb Roleplay: pierwsze kroki](getting-started.md)
+- [Komendy trybu Roleplay](commands.md)
 - [Agenci: pomocnicy AI w czatach](../agents/agents-overview.md)
 - [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md)
 - [Game Mode: walka](../game/combat.md)

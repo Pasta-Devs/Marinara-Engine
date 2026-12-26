@@ -36,9 +36,11 @@ O GM atualiza os valores dos widgets conforme a história avança. Se ele deixar
 1. Encontre o painel do widget na borda esquerda ou direita da tela.
 2. Clique no botão de lápis (**Edit**) no cabeçalho do widget.
 3. Mude os valores na janela de edição, por exemplo o **Maximum value** de uma barra.
-4. Clique em **Save Changes** (salvar as alterações).
+4. Clique em **Update Widget** (atualizar widget).
 
 Clique no cabeçalho do widget para recolher ou expandir o corpo dele.
+
+<a id="move-and-lock-panels"></a>
 
 ## Mover e travar os painéis
 

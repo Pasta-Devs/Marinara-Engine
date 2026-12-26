@@ -1,12 +1,12 @@
 # Prompt Overrides para imagen y video
 
-Los Prompt Overrides (plantillas de prompt personalizadas) son editores para las plantillas que Marinara usa para escribir los prompts (las instrucciones enviadas a la IA) de los modelos de imagen y de video. Usa uno para cambiar cómo se describen al modelo los retratos, los selfies, los sprites, el arte de escena, los storyboards o los clips de video.
+Cuando Marinara crea una imagen o un clip de video, escribe un prompt (las instrucciones enviadas a la IA) para el modelo de imagen o video a partir de una plantilla. Los Prompt Overrides (plantillas de prompt personalizadas) te permiten editar esas plantillas para cambiar cómo se describen al modelo los retratos, los selfies, los sprites, el arte de escena, los storyboards o los clips de video.
 
-No cambian el prompt que se envía a tu modelo de chat. Para eso, usa un preset (ajuste guardado). Consulta [Editor de presets y gestor de prompts](presets.md) y [Parámetros de generación](generation-parameters.md).
+Estas plantillas solo afectan a las imágenes y los videos. Para cambiar lo que se envía a tu modelo de chat, edita un preset (ajuste guardado): consulta [Editor de presets y gestor de prompts](../prompts/presets.md).
 
 Un sprite es una pieza de arte del personaje, como una expresión o una pose. Un storyboard es un conjunto de fotogramas ilustrados de un turno de Game Mode o de un episodio de Roleplay terminado.
 
-Antes de empezar: los Prompt Overrides solo importan para las funciones que generan imágenes o video, y esas funciones necesitan primero una cuenta de generación de imágenes o de video. Sin una, la plantilla nunca se usa. Consulta [Proveedores de generación de imágenes y configuración](../media/image-providers.md) y [Generación de video de escena](../media/scene-video.md).
+Antes de empezar: los Prompt Overrides solo importan para las funciones que generan imágenes o video, y esas funciones necesitan primero una cuenta de generación de imágenes o de video. Sin una, la plantilla nunca se usa. Consulta [Proveedores de generación de imágenes y configuración](image-providers.md) y [Generación de video de escena](scene-video.md).
 
 ## Encontrar los editores
 
@@ -59,15 +59,15 @@ Los botones **Generate with AI** de los editores de personaje, persona, vestuari
 | Editor de lorebook → portada → **Generate with AI** | **Lorebook Cover** |
 | **Sprites** → **Full-body** (cuerpo completo) → **Generate Sprites** (generar sprites) | **Full-Body Sprite Framing**, que se añade después de la plantilla del sprite de cuerpo completo |
 
-**Character Avatar Portrait** y **Wardrobe Outfit Picture** son el prompt de imagen al que se añaden las etiquetas de tu perfil de estilo. `${appearance}` es el aspecto que aparece en el cuadro de diálogo **Generate with AI**. En un elemento del vestuario, es el personaje con ese elemento puesto. El aspecto solo se envía donde tu plantilla incluye `${appearance}`. El texto integrado depende de la **Prompt grammar** (Gramática del prompt) de tu perfil de estilo de imagen. Con **Natural language** o **Hybrid**, y con el perfil de estilo **Off** (Desactivado), es una frase. Con **Tags** o **Danbooru tags**, son etiquetas. Cuando el perfil ya tiene sus propias etiquetas de avatar, el texto de avatar integrado es solo `${appearance}`. Una plantilla que guardas se envía tal como la escribiste, sea cual sea la gramática. Las etiquetas que tu perfil de estilo ya añade, como `upper body`, no se envían dos veces. Consulta [Perfiles de estilo de imagen](../media/style-profiles.md).
+**Character Avatar Portrait** y **Wardrobe Outfit Picture** son el prompt de imagen al que se añaden las etiquetas de tu perfil de estilo. `${appearance}` es el aspecto que aparece en el cuadro de diálogo **Generate with AI**. En un elemento del vestuario, es el personaje con ese elemento puesto. El aspecto solo se envía donde tu plantilla incluye `${appearance}`. El texto integrado depende de la **Prompt grammar** (Gramática del prompt) de tu perfil de estilo de imagen. Con **Natural language** o **Hybrid**, y con el perfil de estilo **Off** (Desactivado), es una frase. Con **Tags** o **Danbooru tags**, son etiquetas. Cuando el perfil ya tiene sus propias etiquetas de avatar, el texto de avatar integrado es solo `${appearance}`. Una plantilla que guardas se envía tal como la escribiste, sea cual sea la gramática. Las etiquetas que tu perfil de estilo ya añade, como `upper body`, no se envían dos veces. Consulta [Perfiles de estilo de imagen](style-profiles.md).
 
 **Full-Body Sprite Framing** se puede guardar en blanco. Un encuadre en blanco no añade nada después del prompt del sprite. Las etiquetas negativas de cuerpo completo, como `cropped legs`, se mantienen.
 
 ## Guías relacionadas
 
-- [Proveedores de generación de imágenes y configuración](../media/image-providers.md)
-- [Generación de video de escena](../media/scene-video.md)
-- [Perfiles de estilo de imagen](../media/style-profiles.md)
+- [Proveedores de generación de imágenes y configuración](image-providers.md)
+- [Generación de video de escena](scene-video.md)
+- [Perfiles de estilo de imagen](style-profiles.md)
 - [Ajustes de Noodle y traspaso del chat](../agents/noodle-settings.md)
-- [Editor de presets y gestor de prompts](presets.md)
-- [Parámetros de generación](generation-parameters.md)
+- [Editor de presets y gestor de prompts](../prompts/presets.md)
+- [Parámetros de generación](../prompts/generation-parameters.md)

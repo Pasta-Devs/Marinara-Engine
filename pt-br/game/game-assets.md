@@ -31,7 +31,7 @@ Os arquivos e as pastas incluídos são protegidos. Você não pode excluí-los 
 O **Asset Browser** é um gerenciador de arquivos para os recursos do jogo. Abra-o em **Settings** (Configurações):
 
 1. Abra **Settings**.
-2. Vá para a aba **Imports** (importações).
+2. Vá para a aba **Data** (dados).
 3. Localize **Game Assets** (recursos do jogo) e clique em **Asset Browser**.
 
 Ou abra-o a partir de um jogo:
@@ -57,7 +57,7 @@ Você precisa estar dentro de uma pasta de categoria. Se soltar arquivos no nív
 
 ### Enviar pelo painel Settings
 
-1. Abra **Settings** e vá para a aba **Imports**.
+1. Abra **Settings** e vá para a aba **Data**.
 2. Em **Game Assets**, escolha uma categoria em **Type** (tipo): **Music**, **Ambient**, **Sound Effects**, **Sprites** ou **Backgrounds**.
 3. Defina o destino em **Folder** (pasta), ou mantenha o padrão.
 4. Clique em **Choose Files** (escolher arquivos) e selecione os seus arquivos.
@@ -94,7 +94,7 @@ Arquivos de áudio e de imagem podem ter até 50 MB cada. Arquivos de texto pode
 Toda trilha de música precisa ficar em um caminho de três níveis, `state/genre/intensity`, por exemplo `exploration/fantasy/calm`. Se o caminho não bater, o envio falha. É por essa organização que o Game Mode sabe quando tocar cada trilha.
 
 - Estado: `exploration`, `dialogue`, `combat`, `travel_rest`.
-- Gênero: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, `custom` ou a família de um cenário (veja abaixo), como `wuxia`.
+- Gênero: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama` ou `custom`.
 - Intensidade: `calm`, `tense`, `intense`.
 
 As pastas de ambiente, efeito sonoro, sprite e plano de fundo não têm essa regra. Dê às subpastas delas o nome que quiser.
@@ -145,7 +145,7 @@ O Game Mode e os **Sound Cues** (sinais sonoros) do Roleplay escolhem um recurso
 
 **Antes de começar:** escolha um modelo na tarefa **Embeddings**, em **Connections** (Conexões), ou mantenha **Marinara's own search** (a busca do próprio Marinara). Veja [Embeddings](../connections/providers-reference.md#embeddings).
 
-1. Abra **Settings** e vá para a aba **Imports**.
+1. Abra **Settings** e vá para a aba **Data**.
 2. Em **Game Assets**, ative **Match assets by meaning**.
 
 A opção começa desativada. Quando você a ativa, Marinara vetoriza todos os arquivos de música, ambiente, efeito sonoro e plano de fundo: gera os números de cada arquivo uma única vez. Uma biblioteca grande leva um tempo e, até isso terminar, uma cena pode usar a correspondência por palavras. Depois disso, só os arquivos novos ou alterados são vetorizados, por exemplo depois de um envio ou de um **Rescan**. Se você trocar o modelo de **Embeddings**, Marinara vetoriza a biblioteca de novo.

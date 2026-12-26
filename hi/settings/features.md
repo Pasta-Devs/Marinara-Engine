@@ -1,41 +1,29 @@
 # सुविधा स्विच
 
-सर्वर के कुछ व्यवहार वैकल्पिक हैं। उन्हें **Settings > Advanced > Features** (सेटिंग्स > उन्नत > सुविधाएँ) में चालू करें। हर स्विच शुरू में बंद है, इसलिए जहाँ यह सेक्शन कभी न खोला जाए, सर्वर पहले जैसा काम करता है।
+सर्वर के कुछ व्यवहार वैकल्पिक हैं। उन्हें **Settings → Advanced → Features** (सेटिंग्स → एडवांस्ड → फ़ीचर) में चालू करें। हर स्विच शुरू में बंद है।
 
 बदलाव तुरंत लागू होता है। सर्वर रीस्टार्ट या पेज रीलोड नहीं चाहिए।
 
 <a id="overview"></a>
 
-## सारांश
+## स्विच पर एक नज़र
 
 | स्विच | सेटिंग कुंजी | डिफ़ॉल्ट | एनवायरनमेंट वेरिएबल |
 | --- | --- | --- | --- |
-| **Stable lorebook picks** (स्थिर लोरबुक चुनाव) | `stableLorebookGroupPicks` | बंद | `LOREBOOK_STABLE_GROUP_WINNERS` |
-| **Retry failed provider calls** (असफल प्रोवाइडर कॉल दोहराएँ) | `providerRetry` | बंद | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
+| **Reuse lorebook group picks** (स्थिर लोरबुक चुनाव) | `stableLorebookGroupPicks` | बंद | `LOREBOOK_STABLE_GROUP_WINNERS` |
+| **Retry provider connection errors** (असफल प्रोवाइडर कॉल दोहराएँ) | `providerRetry` | बंद | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
 | **Lorebook activation stats** (लोरबुक सक्रियण के स्टैट) | `usageAndActivationStats` | बंद | कोई नहीं |
-| **Recover deleted chat messages** (डिलीट किए गए चैट संदेश वापस लाएँ) | `messageTrash` | बंद | कोई नहीं |
+| **Keep deleted Conversation messages** (डिलीट किए गए चैट संदेश वापस लाएँ) | `messageTrash` | बंद | कोई नहीं |
 | **Vectors on for new lorebooks** | `newLorebookVectors` | बंद | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted Shuffle** (वज़न वाला Shuffle) | `weightedShuffle` | बंद | कोई नहीं |
 
 सेटिंग्स में `features` खोजने पर यह सेक्शन मिलता है।
 
-<a id="where-the-settings-are-stored"></a>
-
-## सेटिंग्स कहाँ सेव होती हैं
-
-सभी स्विच ऐप सेटिंग `features` में बूलियन का एक JSON ऑब्जेक्ट बनाकर साथ सेव होते हैं। केवल डिफ़ॉल्ट से अलग मान रखे जाते हैं। गायब कुंजी, खाली ऑब्जेक्ट या न पढ़ा जा सकने वाला मान डिफ़ॉल्ट का अर्थ देते हैं: सभी स्विच बंद।
-
-सर्वर मेमोरी में प्रति रखता है, इसलिए प्रोवाइडर कॉल और लोरबुक स्कैन जैसे व्यस्त रास्तों पर जाँच में अतिरिक्त रीड नहीं लगती। Settings से सेव करना या `features` पंक्ति में कोई और राइट इस प्रति को तुरंत ताज़ा करता है।
-
-API `GET` और `PUT /api/app-settings/features` है। `PUT` पूरा ऑब्जेक्ट बदलता है और अनजान कुंजी या गैर-बूलियन मान अस्वीकार करता है।
-
-<a id="switches"></a>
-
 ## स्विच
 
 <a id="stable-lorebook-picks"></a>
 
-### स्थिर लोरबुक चुनाव
+### लोरबुक ग्रुप के चुनाव दोबारा इस्तेमाल करें
 
 सेटिंग कुंजी: `stableLorebookGroupPicks`। एनवायरनमेंट वेरिएबल: `LOREBOOK_STABLE_GROUP_WINNERS`।
 
@@ -45,15 +33,13 @@ API `GET` और `PUT /api/app-settings/features` है। `PUT` पूरा �
 
 <a id="retry-failed-provider-calls"></a>
 
-### असफल प्रोवाइडर कॉल दोहराना
+### प्रोवाइडर कनेक्शन एरर पर फिर कोशिश करें
 
 सेटिंग कुंजी: `providerRetry`। एनवायरनमेंट वेरिएबल: `PROVIDER_RETRY_TRANSIENT_ERRORS`।
 
 चालू: अस्वीकृत या न पहुँच सकने वाला कनेक्शन, या गेटवे 502/503, छोटी अनियमित देरी के बाद अधिकतम दो बार दोहराया जाता है, केवल कोई टेक्स्ट आने से पहले। 504 या टूट चुका कनेक्शन कभी नहीं दोहरता। कनेक्शन का फ़ॉलबैक हो तो यह तरीका नहीं लगता; फ़ॉलबैक तुरंत आज़माया जाता है।
 
-बंद: पहले की तरह केवल दर सीमा पर दोबारा कोशिश होती है।
-
-<a id="lorebook-activation-stats"></a>
+बंद: सिर्फ़ रेट लिमिट पर दोबारा कोशिश होती है।
 
 ### लोरबुक सक्रियण के स्टैट
 
@@ -65,9 +51,11 @@ API `GET` और `PUT /api/app-settings/features` है। `PUT` पूरा �
 
 <a id="recover-deleted-chat-messages"></a>
 
-### डिलीट किए गए चैट संदेश वापस लाना
+### डिलीट किए गए Conversation संदेश रखें
 
 सेटिंग कुंजी: `messageTrash`। कोई एनवायरनमेंट वेरिएबल नहीं।
+
+नाम के बावजूद, यह स्विच Conversation और Roleplay चैट दोनों पर लागू होता है।
 
 चालू: डिलीट किए गए चैट संदेश चैट सर्च के **Trash** (ट्रैश) टैब में चले जाते हैं। वहाँ 30 दिन के अंदर **Restore** (वापस लाएँ) इस्तेमाल करें; उसके बाद वे हमेशा के लिए हट जाते हैं। Game के संदेश और रोलबैक से हुए डिलीट अब भी स्थायी हैं।
 
@@ -83,34 +71,38 @@ API `GET` और `PUT /api/app-settings/features` है। `PUT` पूरा �
 
 यह सिर्फ़ उन लोरबुक की शुरुआती वैल्यू तय करता है जिनकी अपनी वैल्यू नहीं दी गई: **Create lorebook** (लोरबुक बनाएँ) से बनी लोरबुक (जहाँ स्विच दिखता है ताकि आप उस लोरबुक के लिए उसे बदल सकें), ऐसी इंपोर्ट फ़ाइलें जिनकी अपनी सेटिंग नहीं है, और Game Mode या Lorebook Keeper की बनाई लोरबुक। मौजूदा लोरबुक की अपनी सेटिंग बनी रहती है। Professor Mari की बनाई लोरबुक में **Vectors** पहले से चालू रहता है।
 
-<a id="weighted-shuffle"></a>
-
 ### वज़न वाला Shuffle
 
 सेटिंग कुंजी: `weightedShuffle`। कोई एनवायरनमेंट वेरिएबल नहीं।
 
 चालू: Shuffle पूल के हर मॉडल का एक वज़न होता है, और ज़्यादा वज़न वाला मॉडल ज़्यादा बार चुना जाता है। वज़न के बॉक्स किसी चैट के मॉडल पिकर की Shuffle लिस्ट में मॉडल के बगल में दिखते हैं। [कुछ मॉडल को ज़्यादा बार चुनवाना](../connections/organizing-connections.md#pick-some-models-more-often) देखें।
 
-बंद: पूल के हर मॉडल का मौका पहले की तरह बराबर होता है। सेव किए गए वज़न बने रहते हैं।
-
-<a id="precedence"></a>
+बंद: पूल के हर मॉडल का मौका बराबर होता है। सेव किए गए वज़न बने रहते हैं।
 
 ## प्राथमिकता
 
 1. **एनवायरनमेंट वेरिएबल।** सेट हो तो चालू और बंद दोनों स्थितियों में सेव स्विच से ऊपर है। Settings में स्विच लॉक होकर वेरिएबल नाम दिखाता है। खाली मान अनसेट माना जाता है।
-2. **सेव स्विच।** Settings > Advanced > Features में रखा मान।
+2. **सेव किया गया स्विच।** **Settings → Advanced → Features** में सेव किया गया मान।
 3. **डिफ़ॉल्ट।** बंद।
 
 | वेरिएबल | नियंत्रण | मान |
 | --- | --- | --- |
-| `LOREBOOK_STABLE_GROUP_WINNERS` | स्थिर लोरबुक चुनाव | `true`, `1`, `yes` या `on` चालू करते हैं। कोई और मान बंद करता है। |
-| `PROVIDER_RETRY_TRANSIENT_ERRORS` | असफल प्रोवाइडर कॉल दोहराना | `true`, `1`, `yes` या `on` चालू करते हैं। कोई और मान बंद करता है। |
+| `LOREBOOK_STABLE_GROUP_WINNERS` | लोरबुक ग्रुप के चुनाव दोबारा इस्तेमाल करें | `true`, `1`, `yes` या `on` इसे चालू करते हैं। कोई दूसरा मान इसे बंद करता है। |
+| `PROVIDER_RETRY_TRANSIENT_ERRORS` | प्रोवाइडर कनेक्शन एरर पर फिर कोशिश करें | `true`, `1`, `yes` या `on` इसे चालू करते हैं। कोई दूसरा मान इसे बंद करता है। |
 | `LOREBOOK_NEW_BOOK_VECTORS` | नई लोरबुक में वेक्टर चालू रखें | `true`, `1`, `yes` या `on` इसे चालू करते हैं। कोई भी दूसरी वैल्यू इसे बंद करती है। |
 
 हर जाँच पर वेरिएबल पढ़े जाते हैं, इसलिए `.env` बदलाव रीस्टार्ट के बिना लागू होते हैं।
 
-<a id="for-developers"></a>
-
 ## डेवलपर के लिए
 
+<a id="where-the-settings-are-stored"></a>
+
+सभी स्विच ऐप सेटिंग `features` में बूलियन का एक JSON ऑब्जेक्ट बनाकर साथ सेव होते हैं। सिर्फ़ डिफ़ॉल्ट से अलग मान रखे जाते हैं। गायब कुंजी, खाली ऑब्जेक्ट या न पढ़ा जा सकने वाला मान डिफ़ॉल्ट का मतलब देते हैं: सभी स्विच बंद। सर्वर मेमोरी में एक कॉपी रखता है, और `features` पंक्ति में कोई भी राइट उसे तुरंत ताज़ा करता है। API `GET` और `PUT /api/app-settings/features` है। `PUT` पूरा ऑब्जेक्ट बदलता है और अनजान कुंजी या गैर-बूलियन मान स्वीकार नहीं करता।
+
 रजिस्ट्री `packages/shared/src/schemas/feature-settings.schema.ts` में स्विच नाम और डिफ़ॉल्ट हैं। वहाँ `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` और `featureSettingsSchema` में स्विच जोड़ें, अंग्रेज़ी कैटलॉग में `settings.features.<key>` के तहत लेबल और मदद दें, और `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` की `SERVER_SWITCHES` सूची में रखें ताकि Settings में दिखे। सर्वर पर `packages/server/src/services/features/feature-settings.ts` का `isFeatureEnabled("<key>")` इस्तेमाल करें। क्लाइंट में `packages/client/src/hooks/use-feature-settings.ts` का `useFeatureEnabled("<key>")` लें।
+
+## मिलती-जुलती गाइड
+
+- [सेटिंग्स का परिचय](settings-overview.md)
+- [सर्वर कॉन्फ़िगरेशन संदर्भ](../CONFIGURATION.md#feature-switches)
+- [संदेश की क्रियाएँ: एडिट, डिलीट, स्वाइप, दोबारा जेनरेट](../chats/messages.md)

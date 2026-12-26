@@ -12,7 +12,7 @@ Amène tes données SillyTavern dans Marinara Engine. Importe un fichier à la f
 | World Info | Lorebooks (des notes que l'IA lit quand certains mots apparaissent) |
 | Backgrounds | Arrière-plans de chat |
 | Personas | Personas (le profil qui te représente) |
-| Scripts regex | Scripts regex : ceux de chaque fiche et les scripts globaux de `settings.json` (import de dossier) |
+| Scripts regex | Scripts regex (règles de recherche et de remplacement de texte) : ceux de chaque fiche et les scripts globaux de `settings.json` (import de dossier) |
 
 ## Imports rapides d'un seul fichier
 
@@ -27,15 +27,13 @@ Amène tes données SillyTavern dans Marinara Engine. Importe un fichier à la f
 | **Import Preset (JSON)** (importer un preset) | Un preset en `.json`. |
 | **Import Lorebook (JSON)** (importer un lorebook) | Un fichier World Info en `.json`. |
 
-Un script regex est une règle de recherche et de remplacement de texte. Voir [Importer et exporter des fiches de personnage](../characters/import-export.md).
-
 Si une fiche de personnage contient un lorebook, la fenêtre Importer un personnage te demande quoi en faire : **Importer le lorebook** le conserve comme lorebook réutilisable, et **Ignorer le lorebook** importe uniquement le personnage.
 
 **Importer un chat (JSONL)** crée un chat Roleplay, sauf si le fichier indique un autre mode, et l'ouvre. Un court message indique ce qui a été repris : les notes de l'auteur, le persona et les messages qui restent masqués à l'IA.
 
 ### Importer un chat depuis la liste des chats
 
-Tu peux aussi utiliser le bouton d'import en haut de la liste des chats. Son infobulle est **Importer un chat SillyTavern ou Marinara JSONL**. Il fonctionne de la même façon : le chat s'ouvre dans le mode indiqué par le fichier, ou en Roleplay si le fichier n'en indique aucun. Voir [Exporter et importer des chats](../chats/export-import.md).
+Tu peux aussi importer un fichier de chat depuis la liste des chats : dans **Chats**, clique sur **Importer / Exporter**, puis sur **Importer**. Il fonctionne de la même façon : le chat s'ouvre dans le mode indiqué par le fichier, ou en Roleplay si le fichier n'en indique aucun. Voir [Importer un chat comme nouveau chat](../chats/export-import.md#import-a-chat-as-a-new-chat).
 
 ## Importer un dossier SillyTavern
 
@@ -47,12 +45,12 @@ Tu peux aussi utiliser le bouton d'import en haut de la liste des chats. Son inf
    - Clique sur **Browse** et choisis le dossier.
    - S'il n'y a pas de sélecteur de dossier (un serveur distant), un navigateur de dossiers intégré s'ouvre. Il liste seulement les dossiers dans le dossier personnel de l'utilisateur qui exécute le serveur. Clique sur **Select This Folder**.
    - Saisis le chemin dans **Chemin du dossier SillyTavern**, par exemple `/home/you/SillyTavern`. Un chemin saisi fonctionne s'il se trouve dans le dossier personnel de l'utilisateur qui exécute le serveur. Si le réglage `IMPORT_ALLOWED_ROOTS` du serveur est défini, il doit plutôt se trouver dans l'un des dossiers indiqués.
-4. Clique sur **Scan Folder**. Marinara affiche combien d'éléments il a trouvés dans chaque catégorie.
+4. Clique sur **Analyser le dossier**. Marinara affiche combien d'éléments il a trouvés dans chaque catégorie.
 5. Dans **Choose exactly what to import**, coche les éléments que tu veux. Chaque catégorie a des boutons **All** et **None**, et un bouton **Show** ou **Hide** pour les éléments individuels.
 6. Clique sur **Import Selected**. Une barre de progression montre l'élément en cours et un compteur par catégorie.
 7. Quand tu vois **Import terminé !**, lis le nombre pour chaque catégorie et clique sur **Terminé**. Sous les nombres, une courte liste indique combien de chats ont gardé leurs notes de l'auteur et leur persona, quels noms d'utilisateur SillyTavern n'avaient pas de persona ici, comment les presets placent World Info et quels réglages de preset ont été laissés de côté.
 
-**Ignorer les éléments déjà présents** (activé par défaut) laisse de côté les personnages, chats et personas que tu as déjà, qu'ils viennent d'un précédent import de dossier ou d'imports fichier par fichier. Un persona SillyTavern qui porte le même nom qu'un des tiens n'est pas copié : ses chats sont liés au tien. Les chats importés un par un avant ce changement ne sont pas reconnus et sont importés une nouvelle fois.
+**Ignorer les éléments déjà présents** (activé par défaut) laisse de côté les personnages, chats et personas que tu as déjà, qu'ils viennent d'un précédent import de dossier ou d'imports fichier par fichier. Un persona SillyTavern qui porte le même nom qu'un des tiens n'est pas copié : ses chats sont liés au tien. Un chat importé fichier par fichier par une ancienne version n'est pas reconnu et est importé une nouvelle fois.
 
 La plupart des éléments sont cochés au départ. Marinara laisse décochés les presets de base de SillyTavern, comme `deterministic`, `neutral` et les presets `universal-*`, et une bannière l'indique. Laisse-les décochés sauf si tu veux des copies.
 
@@ -84,13 +82,13 @@ Si ça n'a pas marché :
 - Les éléments importés gardent la date de dernière modification du fichier source, pas la date de l'import. Chaque message de chat garde la date que SillyTavern lui avait donnée.
 - La **Notes de l'auteur** d'un chat est importée avec sa profondeur. Si SillyTavern utilisait une autre fréquence, position ou un autre rôle, Marinara l'ajoute tout de même à chaque réponse à cette profondeur, et l'import le signale. Une note désactivée dans SillyTavern reste désactivée.
 - Un chat est lié au persona que SillyTavern utilisait : celui auquel il était verrouillé, sinon celui qui porte le même nom que l'utilisateur du chat. Importe les personas en même temps, ou crées-en d'abord un de ce nom. S'il n'y a aucune correspondance, le chat n'a pas de persona et l'import nomme le persona manquant.
-- Un preset garde les deux emplacements World Info de SillyTavern. **World Info (avant)** et **World Info (après)** deviennent leurs propres sections, pour que les entrées placées après le personnage restent après lui. Un preset qui désactive l'une de ces sections laisse ces entrées de côté, comme SillyTavern. Un preset avec un seul emplacement World Info reçoit une section **World Info** qui envoie les deux. Un preset importé avant ce changement a une seule section **World Info**. Pour le corriger, importe-le à nouveau ou ajoute dans ses sections **Marqueur de lorebook (avant)** et **Marqueur de lorebook (après)** aux endroits voulus, puis retire l'ancienne section **World Info**.
+- Un preset garde les deux emplacements World Info de SillyTavern. **World Info (avant)** et **World Info (après)** deviennent leurs propres sections, pour que les entrées placées après le personnage restent après lui. Un preset qui désactive l'une de ces sections laisse ces entrées de côté, comme SillyTavern. Un preset avec un seul emplacement World Info reçoit une section **World Info** qui envoie les deux. Un preset importé par une ancienne version peut avoir une seule section **World Info**. Pour la séparer, importe-le à nouveau ou ajoute dans ses sections **Marqueur de lorebook (avant)** et **Marqueur de lorebook (après)** aux endroits voulus, puis retire l'ancienne section **World Info**.
 - Les entrées World Info placées autour des notes de l'auteur de SillyTavern sont insérées à la profondeur 4 avec le rôle système, là où se trouvent les notes de l'auteur (les entrées placées après la note viennent juste derrière celles placées avant). Les entrées placées autour des messages d'exemple vont après les définitions des personnages. L'import indique combien ont été déplacées.
 - Un preset apporte ses réglages d'échantillonnage : température, Top P, Top K, Min P, pénalités de fréquence et de présence, et effort de raisonnement. Ce sont les valeurs de départ des chats qui utilisent le preset ; les valeurs propres à une connexion ou à un chat l'emportent toujours. La longueur maximale de réponse et la taille du contexte restent sur ta connexion. Top A et la pénalité de répétition n'ont pas de réglage ici et sont laissés de côté.
 
 ## Ce qui ne se transfère pas
 
-L'assistant ne lit que les catégories du premier tableau. Les autres données SillyTavern, comme les réglages globaux de l'application et les profils de connexion, ne sont pas importées. La liste **Non importés** du résultat d'import de dossier compte ce qu'il a trouvé sans fonctionnalité équivalente ici : ensembles de réponses rapides, modèles d'instructions, modèles de contexte et prompts système. Les chats importés avant cette correction ont reçu l'heure de l'import comme date de leurs messages. Pour en corriger un, supprime-le et importe à nouveau son fichier (dans un import de dossier, décoche **Ignorer les éléments déjà présents**).
+L'assistant ne lit que les catégories du premier tableau. Les autres données SillyTavern, comme les réglages globaux de l'application et les profils de connexion, ne sont pas importées. La liste **Non importés** du résultat d'import de dossier compte ce qu'il a trouvé sans fonctionnalité équivalente ici : ensembles de réponses rapides, modèles d'instructions, modèles de contexte et prompts système. Si une ancienne version a donné aux messages d'un chat la date de l'import, supprime le chat et importe à nouveau son fichier. Dans un import de dossier, décoche **Ignorer les éléments déjà présents**.
 
 ## Guides associés
 

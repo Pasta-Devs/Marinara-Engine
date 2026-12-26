@@ -40,7 +40,7 @@ L'étape de la clé affiche aussi ces champs. Laisse-les vides, sauf si tu en as
 - **Name (optional)** (nom, facultatif) : le nom affiché dans le panneau. Vide, c'est le nom du service. Un deuxième compte pour le même service reçoit les 4 derniers caractères de sa clé, par exemple `OpenAI · …a1b2`.
 - **Address** (adresse) : l'endroit où Marinara envoie les requêtes. Quand ce champ est vide, Marinara utilise l'adresse propre au service. Ne le remplis que pour un proxy, une passerelle ou un serveur que tu fais tourner toi-même. Les services qui passent par une identification sur ton ordinateur ne l'affichent pas. Pour un service qui utilise le format de chat d'OpenAI, une adresse complète qui se termine par `/chat/completions` fonctionne aussi. Marinara utilise la partie qui la précède pour chaque requête.
 - **Requests per minute** (requêtes par minute) : ralentit Marinara sur ce compte. Vide veut dire sans limite. Les valeurs autorisées vont de 1 à 600.
-- **Parallel jobs** (tâches en parallèle) : le nombre de requêtes exécutées en même temps. Vide veut dire sans limite, sauf pour un compte Custom sur ton propre ordinateur ou ton réseau domestique (ou marqué comme auto-hébergé), où vide veut dire deux à la fois. Les valeurs autorisées vont de 1 à 16. Dans **Edit account** (modifier le compte), ce même réglage s'appelle **Parallel requests** (requêtes en parallèle). Quand des requêtes attendent une place, elles passent dans l'ordre des tâches : les agents qui s'exécutent avant la réponse, puis la réponse, puis les agents qui s'exécutent en parallèle ou après elle, puis tout le reste. Avec deux ou plus, la réponse trouve toujours une place libre.
+- **Parallel jobs** (tâches en parallèle) : le nombre de requêtes exécutées en même temps. Vide veut dire sans limite, sauf pour un compte Custom sur ton propre ordinateur ou ton réseau domestique (ou marqué comme auto-hébergé), où vide veut dire deux à la fois. Les valeurs autorisées vont de 1 à 16. Dans **Edit account** (modifier le compte), ce même réglage s'appelle **Parallel requests** (requêtes en parallèle). Quand des requêtes attendent une place, la réponse passe avant les tâches en arrière-plan. Voir [Les requêtes suivent l'ordre des tâches](local-self-hosted.md#requests-go-in-task-order).
 
 Certains services utilisent une identification sur ton ordinateur au lieu d'une clé. Ils affichent l'étiquette **Sign in** (se connecter) et n'ont pas de champ de clé. Voir [Connexions par abonnement Claude, ChatGPT et Grok](subscription-clis.md). Pour un serveur sur ton propre ordinateur, voir [Connecter un modèle local ou auto-hébergé](local-self-hosted.md). Après un test raté, **Continue anyway** (continuer quand même) apparaît. Ce bouton enregistre le compte sans test réussi.
 
@@ -64,13 +64,20 @@ Si tu démarres un chat avant d'avoir un modèle, Marinara ouvre d'abord la fen�
 
 ## Le panneau Connections
 
-Les comptes se gèrent dans le panneau **Connections**. De haut en bas, il affiche :
+Tu gères les comptes dans le panneau **Connections**. Il comporte trois onglets en haut :
 
-- **Search models and accounts** (rechercher des modèles et des comptes), une zone de recherche qui filtre la liste au fil de la saisie. Elle apparaît dès que tu as 8 modèles ou plus.
-- **Add**, qui ouvre **Add account**, et **More actions** (plus d'actions, trois points), qui propose **Import account** (importer un compte), **Export all accounts** (exporter tous les comptes), le tri, le repli et le regroupement.
-- Le récapitulatif **Jobs** (tâches). Il affiche ton modèle **Main** et une phrase sur les autres tâches. Voir [Choisir le modèle de chaque tâche](#choosing-the-model-for-each-job).
-- La carte **Built-in model**. Voir [Configuration du modèle intégré](local-model.md).
-- Tes comptes, chacun avec ses modèles enregistrés en dessous. Voir [Organiser les connexions](organizing-connections.md).
+| Onglet | Ce qu'il affiche |
+| --- | --- |
+| **Comptes** | Tes comptes, avec les modèles enregistrés sous chacun. Voir [Organiser les connexions](organizing-connections.md). |
+| **Tâches** | Le modèle chargé de chaque tâche. Voir [Choisir le modèle pour chaque tâche](#choosing-the-model-for-each-job). Un repère apparaît sur l'onglet quand une tâche demande ton attention. |
+| **Intégré** | Les modèles que Marinara fait tourner sur cet appareil, sous **Sur cet appareil**, et les serveurs de modèles trouvés sur ton ordinateur. Voir [Configuration du modèle intégré](local-model.md). Sur un téléphone, l'onglet n'apparaît que s'il a quelque chose à afficher. |
+
+L'onglet **Comptes** présente ces contrôles en haut :
+
+- **Ajouter**, qui ouvre **Ajouter un compte**, et **Importer / Exporter**, qui ouvre **Importer / Exporter les connexions**. Voir [Exporter et importer](organizing-connections.md#export-and-import).
+- Un champ de recherche, **Rechercher parmi N modèles**, qui filtre la liste à mesure que tu saisis du texte.
+- **Trier les comptes**, à côté du champ de recherche, et **Plus d'actions** (trois points), qui propose **Sélectionner les modèles**, **Exporter tous les comptes**, le repli, le regroupement et les réglages des badges.
+- **Nouveau dossier**. Voir [Dossiers](organizing-connections.md#folders).
 
 Un **compte**, c'est une clé, une identification ou une adresse enregistrée pour un service. Si tu utilises deux clés pour le même service, tu as deux comptes. Un **modèle** est un modèle d'IA que tu as enregistré depuis un compte. Chaque modèle enregistré garde ses propres réglages.
 
@@ -80,9 +87,7 @@ Un **compte**, c'est une clé, une identification ou une adresse enregistrée po
 
 Une tâche, c'est quelque chose qu'un modèle fait pour toi. **Main** écrit les réponses dans tes chats, **Agents** fait tourner les agents d'assistance, et d'autres tâches créent des images, lisent du texte à voix haute ou répondent par oui ou par non aux questions des agents.
 
-Le récapitulatif **Jobs**, en haut du panneau, affiche la ligne **Main** et une phrase comme "Every other job that is on follows Main, except Images." Une tâche qui suit Main utilise le modèle Main. Les tâches désactivées sont listées sur la page **Jobs**. Une tâche qui a un problème, par exemple un modèle dont le compte est désactivé, a sa propre ligne avec un bouton de réparation.
-
-Pour voir toutes les tâches, clique sur **All jobs** (toutes les tâches) ou sur le titre **Jobs**. La page **Jobs** les liste dans cet ordre :
+Pour voir toutes les tâches, clique sur l'onglet **Tâches** du panneau **Connexions**. Une tâche qui suit Main utilise le modèle Main. Une tâche qui pose problème, par exemple un modèle dont le compte est désactivé, apparaît avec son propre modèle et un bouton pour corriger le problème. L'onglet **Tâches** présente les tâches dans cet ordre :
 
 | Partie | Ce qu'elle liste |
 | --- | --- |
@@ -91,7 +96,7 @@ Pour voir toutes les tâches, clique sur **All jobs** (toutes les tâches) ou su
 | **Follow Main** (suivre Main), **Follow Agents** (suivre Agents) | Les tâches qui utilisent le modèle Main ou Agents, sous forme de petits boutons. |
 | **Off** (désactivé) | Les tâches qui n'ont pas encore de modèle, sous forme de petits boutons. **Pick** (choisir) veut dire que tes comptes ont des modèles pour cette tâche. **Add** veut dire qu'ils n'en ont aucun, et **Set up** (configurer) veut dire que la tâche nécessite d'abord d'installer quelque chose. |
 
-Chaque tâche n'apparaît qu'une fois sur la page. Clique sur **Connections** en haut de la page pour revenir à la liste.
+En plus de Main, Agents et des tâches médias, la page propose **Lecture d'images** et **Emplois du temps**. **Emplois du temps** est le modèle qui rédige les emplois du temps des personnages (voir [Emplois du temps](../conversation/schedules.md)) ; tant qu'aucun modèle n'est choisi, cette tâche suit le modèle du chat, puis Main. Chaque tâche n'apparaît qu'une fois sur la page. Clique sur l'onglet **Comptes** pour revenir à la liste.
 
 Pour changer le modèle d'une tâche, clique sur sa ligne ou sur son bouton. La fenêtre **Model for** (modèle pour) de cette tâche s'ouvre, sauf pour trois lignes. **Decision** et **Embeddings** ouvrent leurs propres contrôles (voir [Modèles de décision](decision-models.md) et [Fournisseurs d'IA pris en charge](providers-reference.md#embeddings)). **Dictation** (dictée) ouvre la configuration de la parole. **Voice**, **Dictation** et **Image reading** (lecture d'images) ont aussi un engrenage qui ouvre leur fenêtre de réglages ; celle de la tâche Image reading contient ce qui est demandé à son modèle (voir [Description d'images](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Choisir un modèle **Voice** active la synthèse vocale.
 

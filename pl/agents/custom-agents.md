@@ -132,7 +132,8 @@ Gdy ktoś doda agenta do czatu, lista rozwijana **Prompt Mode** (tryb promptu) p
 - **Model override** (zastąpienie modelu): używa dla tego agenta innego modelu, na przykład tańszego. Zostaw puste, żeby agent korzystał z modelu czatu. Agent wysyła parametry generowania zapisane w tym połączeniu. Zobacz [Parametry agentów](../prompts/generation-parameters.md#parameters-for-agents).
 - **Agent Budget** (budżet agenta): **Context Size** (rozmiar kontekstu) to liczba ostatnich wiadomości, które agent czyta (domyślnie 5). **Max Output Tokens** (maksymalna liczba tokenów wyniku) to miejsce zarezerwowane na wynik (domyślnie 4096, od 128 do 32768).
 - **Add as Prompt Section** (dodanie jako sekcji promptu): udostępnia najnowszy wynik agenta jako sekcję, którą da się umieścić w presecie promptu.
-- **Źródła kontekstu**: co agent czyta poza swoimi instrukcjami. **Postacie** i **Persona** mają po trzy opcje: **Wyłączone**, **Full card** (pełna karta) lub **Public Face** (publiczny wizerunek). **Public Face** wysyła tylko imię i pole **Public Face** z karty. Jeśli to pole jest puste, wysyłane jest tylko imię. Jak je napisać, opisuje [Zakładka Card](../characters/creating-and-editing-characters.md#card-tab). Gdy kilku agentów współdzieli jedno żądanie, każde źródło korzysta z najszerszej spośród wybranych opcji: najpierw **Full card**, potem **Public Face**, a na końcu **Wyłączone**.
+- **Źródła kontekstu**: co agent czyta poza swoimi instrukcjami. **Postacie** i **Persona** mają po trzy opcje: **Wyłączone**, **Full card** (pełna karta) lub **Public Face** (publiczny wizerunek). **Public Face** wysyła tylko imię i pole **Public Face** z karty. Jeśli to pole jest puste, wysyłane jest tylko imię. Jak je napisać, opisuje [Osobowość i historia](../characters/creating-and-editing-characters.md#personality--story). Gdy kilku agentów współdzieli jedno żądanie, każde źródło korzysta z najszerszej spośród wybranych opcji: najpierw **Full card**, potem **Public Face**, a na końcu **Wyłączone**.
+- **Poprzedni wynik** (w sekcji **Źródła kontekstu**): agent czyta swój ostatni pomyślnie wygenerowany wynik. Przy włączonej opcji **Wynik z kontekstem JSON** zwróć `{"text":"main prompt content","agent-context":"private continuation context"}`. Do głównego promptu trafia tylko `text`. **Hide output as spoilers** (ukrywanie wyników jako spoilerów) pozostawia zapisane wyniki zwinięte. Przy regenerowaniu pomijana jest zastępowana tura, a usunięte wiadomości i nieaktywne swipe'y nie mogą dostarczać kontekstu.
 
 W **Prompt Template** działają makra, takie jak `{{user}}` i `{{char}}`. Zobacz [Makra](../prompts/macros.md).
 
@@ -163,6 +164,8 @@ Po każdej odpowiedzi agent zwraca JSON w takiej postaci:
 
 Marinara podstawia `editedText` w odpowiedzi. Notatki z `changes` są widoczne jako krótkie podsumowanie.
 
+<a id="import-and-export-agents"></a>
+
 ## Import i eksport agentów
 
 Żeby wyeksportować jednego agenta, kliknij **Export agent** (eksport agenta, ikona wgrywania) na górnym pasku edytora. Plik zawiera prompt i ustawienia agenta, ale nigdy definicji własnych narzędzi. Żeby wyeksportować kilku, użyj **Select agents** (zaznaczanie agentów) w panelu **Agents**, zaznacz ich i wyeksportuj.
@@ -170,7 +173,7 @@ Marinara podstawia `editedText` w odpowiedzi. Notatki z `changes` są widoczne j
 Import z zewnątrz jest domyślnie zablokowany.
 
 1. Otwórz **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia) i włącz **Allow custom Agent imports** (zezwolenie na import własnych agentów). Zmiana w pliku `.env` nie jest potrzebna.
-2. W panelu **Agents** kliknij **Import agents** (import agentów) i wybierz pliki agentów albo folder.
+2. W panelu **Agents** kliknij **Import agents** (import agentów) i wybierz pliki agentów albo folder. Jeśli chcesz zamiast tego synchronizować agentów z repozytorium, zobacz [Dodawanie własnego repozytorium agentów](agent-repositories.md#add-a-custom-agent-repository).
 3. Przejrzyj listę uprawnień, którą pokazuje Marinara. Zatwierdź tylko to, czego agent potrzebuje. Niezaznaczone uprawnienia pozostają zablokowane.
 
 Ta blokada dotyczy tylko agentów z plików, folderów lub własnych repozytoriów. Agenci utworzeni przez ciebie i oficjalni agenci z katalogu **Agent Organizer** (organizowanie agentów) działają normalnie. Każdy zaimportowany plik dostaje nową, własną tożsamość, więc nie może zastąpić oficjalnego agenta.
@@ -227,6 +230,7 @@ Agenci zainstalowani z repozytorium Marinara-Agents renderują prompty tak samo.
 ## Powiązane przewodniki
 
 - [Agenci: pomocnicy AI w czatach](agents-overview.md)
+- [Repozytoria agentów i rozszerzenia zewnętrzne](agent-repositories.md)
 - [Modele decyzyjne](../connections/decision-models.md)
 - [Agenci do pobrania: przegląd pakietów](built-in-agents.md)
 - [Własne narzędzia](../extending/custom-tools.md)

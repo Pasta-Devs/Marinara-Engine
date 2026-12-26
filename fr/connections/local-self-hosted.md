@@ -9,7 +9,7 @@ Dans l'application, ce type de compte s'appelle **OpenAI-compatible** (compatibl
 Avant de commencer, installe un serveur de modèles, démarre-le et charge un modèle dans ce serveur. Par exemple, télécharge Ollama depuis `ollama.com` et suis ses étapes pour récupérer un modèle. Marinara se connecte au serveur et ne le démarre pas à ta place. Le serveur répond aux requêtes à une adresse web sur ton ordinateur, appelée point d'accès (endpoint).
 
 1. Clique sur **Connections** (Connexions) dans la barre du haut, puis sur **Add** (ajouter). La fenêtre **Add account** (ajouter un compte) s'ouvre.
-2. Sous **Chat**, clique sur ton serveur : **Ollama**, **LM Studio**, **KoboldCpp** ou **llama.cpp**. Ces tuiles portent l'étiquette **Self-hosted** (auto-hébergé). Pour tout autre serveur, clique sur **OpenAI-compatible address** (adresse compatible OpenAI).
+2. Clique sur ton serveur (saisis son nom dans **Rechercher des fournisseurs** ou clique sur la pastille **Texte**) : **Ollama**, **LM Studio**, **KoboldCpp** ou **llama.cpp**. Ces tuiles portent l'étiquette **Self-hosted** (auto-hébergé). Pour tout autre serveur, clique sur **OpenAI-compatible address** (adresse compatible OpenAI).
 3. Vérifie le champ **Server address** (adresse du serveur). Pour les quatre serveurs nommés, il est déjà rempli. Pour un autre serveur, tape son adresse. Voir le tableau ci-dessous. Une adresse de chat complète qui se termine par `/chat/completions` fonctionne aussi. Marinara utilise la partie qui la précède.
 4. Laisse le champ **API key (optional)** (clé API, facultative) vide. La plupart des serveurs locaux n'ont besoin d'aucune clé. Pour nommer le compte, tape un nom dans **Name (optional)** (nom, facultatif).
 5. Clique sur **Connect** (connecter). Marinara teste l'adresse. **Connected** veut dire que Marinara a pu joindre le serveur.
@@ -30,7 +30,7 @@ Un serveur local ou auto-hébergé peut répondre avec le modèle qu'il a charg�
 
 - Un nouveau compte pour un serveur sur ton ordinateur ou ton réseau commence avec un modèle **Par défaut**.
 - Pour en ajouter un plus tard, clique sur **⋯** sur le compte et choisis **Ajouter un modèle**. **Par défaut** est la première ligne.
-- Utilise **Default** (par défaut) comme n'importe quel autre modèle : attribue-lui une tâche comme **Main** (principal) sur la page **Jobs** (tâches), ou choisis-le dans **Model for this chat** (modèle pour ce chat).
+- Utilise **Default** (par défaut) comme n'importe quel autre modèle : attribue-lui une tâche comme **Main** (principal) dans l'onglet **Jobs** (tâches), ou choisis-le dans **Model for this chat** (modèle pour ce chat).
 - Clique sur **Par défaut** dans le panneau pour lui attribuer ses propres réglages, comme ses paramètres et son preset de prompt, comme tu le ferais pour un modèle nommé.
 
 **Par défaut** apparaît pour un serveur sur ton ordinateur ou ton réseau, ainsi que pour la CLI Grok, qui a sa propre valeur par défaut (voir [CLI avec abonnement](subscription-clis.md)). Un service d'API hébergé a besoin d'un nom de modèle.
@@ -85,6 +85,8 @@ Sur Android, ce réglage est activé par défaut tant que tu ne le définis pas.
 ## Utiliser le modèle pour les décisions
 
 Le même modèle peut répondre aux questions de décision, comme les vérifications d'activation des agents, sans charger une seconde copie. Clique sur **⋯** sur le modèle dans le panneau et choisis **Use for…** (utiliser pour…) → **Decision**. Cette option s'affiche pour un modèle compatible OpenAI qui a un nom de modèle. Voir [Modèles de décision](decision-models.md#on-a-server-you-already-run).
+
+<a id="requests-go-in-task-order"></a>
 
 ## Les requêtes suivent l'ordre des tâches
 

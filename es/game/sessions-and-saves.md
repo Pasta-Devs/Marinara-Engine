@@ -21,7 +21,7 @@ Para volver a un momento anterior, consulta [Cómo se guarda tu juego](#how-your
 En **Session** terminas sesiones, empiezas otras nuevas y lees tu historial.
 
 1. Abre un chat de Game Mode.
-2. Haz clic o toca el botón **Session** (la pluma) cerca de la esquina superior derecha del chat. Puedes arrastrarlo a otro sitio (consulta [Ventanas de controles y sus botones](../chats/chat-settings.md#control-windows-and-their-buttons)).
+2. Haz clic o toca el botón **Session** (la pluma) cerca de la esquina superior derecha del chat. Puedes arrastrarlo a otro sitio (consulta [Ventanas de controles y sus botones](../chats/windows-and-layouts.md#control-windows-and-their-buttons)).
 3. **Session** se abre como ventana en una computadora o como panel de ancho completo en un teléfono. Su primera línea muestra el número y el estado de la sesión actual.
 4. Tiene dos pestañas: **Session History** (Historial de sesiones) y **Journal** (Diario). Quédate en **Session History** para los controles de sesión.
 
@@ -35,11 +35,11 @@ Termina una sesión cuando quieras cerrar un capítulo y dejar que el GM lo resu
 
 1. Abre **Session** y quédate en **Session History**.
 2. Busca arriba la sesión actual, etiquetada como **Session N (Current)**.
-3. En esa fila, haz clic en el botón **End Session** (Terminar sesión), el pequeño icono de cuadrado. La fila tiene varios botones pequeños de icono, así que pasa el cursor por encima para leer sus tooltips. Un cuadro de diálogo titulado **End Session** te pide que confirmes.
+3. En esa fila, haz clic en el botón **End session** (Terminar sesión), el pequeño icono de cuadrado. La fila tiene varios botones pequeños de icono, así que pasa el cursor por encima para leer sus tooltips. Un cuadro de diálogo titulado **End session** te pide que confirmes.
 4. Opcional: en **What do you want to happen in the next session (optional)?** (¿Qué quieres que pase en la próxima sesión?, opcional), escribe una nota de hasta 5.000 caracteres. Déjalo vacío para que el GM guíe la historia.
-5. Haz clic en **End Session** en el cuadro de diálogo. Haz clic en **Cancel** (Cancelar) para retroceder.
+5. Haz clic en **End session** en el cuadro de diálogo. Haz clic en **Cancel** (Cancelar) para retroceder.
 
-El título del cuadro de diálogo cambia a **Ending Session** (Terminando sesión) mientras el GM escribe el resumen. Espera en esta pantalla hasta que termine. Después, la sesión se marca como concluida y aparece en tu historial.
+El título del cuadro de diálogo cambia a **Ending session** (Terminando sesión) mientras el GM escribe el resumen. Espera en esta pantalla hasta que termine. Después, la sesión se marca como concluida y aparece en tu historial.
 
 Si no funcionó, comprueba que tu modelo del GM esté accesible. El resumen es una solicitud al modelo y puede fallar como cualquier otra. Vuelve a intentarlo y consulta [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md).
 
@@ -135,7 +135,7 @@ Cuando el GM se equivoca en algo, como la reputación de un NPC o una misión qu
 
 Si no funcionó, el editor te dice por qué y conserva tu borrador para que puedas corregirlo. Si el juego cambió los mismos datos mientras editabas, el guardado se rechaza para que no deshaga el cambio del juego. **Reload** (Recargar) muestra la versión del juego y descarta tus borradores.
 
-Puedes cambiar estas secciones: **Party Cards** (Tarjetas del grupo), **Party Sheet** (Ficha del grupo), **NPCs**, **Journal**, **Player Notes** (Notas del jugador), **Inventory** (Inventario), **Story** (Historia), **Session Summaries** (Resúmenes de sesión), **World Edits** (Ediciones del mundo), **Story Script** (Guion de historia) y **HUD Widgets** (Widgets del HUD). Una sección solo aparece cuando el juego tiene esos datos, así que un juego sin mundo no tiene **World Edits**. Secciones como **World** (Mundo), **Maps & Position** (Mapas y posición), **Time, Weather & Morale** (Hora, clima y moral), **Combat** (Combate) y **Settings** (Configuración) están marcadas como **Read-only** (Solo lectura): puedes leerlas y buscar en ellas, pero el juego las mantiene por su cuenta. Las preferencias de prompts, imágenes, música y dados se cambian en **Chat Settings** (Ajustes del chat).
+Puedes cambiar estas secciones: **Party Cards** (Tarjetas del grupo), **Party Sheet** (Ficha del grupo), **NPCs**, **Journal**, **Player Notes** (Notas del jugador), **Inventory** (Inventario), **Story** (Historia), **Session Summaries** (Resúmenes de sesión) y **HUD Widgets** (Widgets del HUD). Una sección solo aparece cuando el juego tiene esos datos, así que un juego sin ficha del grupo no tiene **Party Sheet**. Secciones como **Maps & Position** (Mapas y posición), **Time, Weather & Morale** (Hora, clima y moral), **Combat** (Combate) y **Settings** (Configuración) están marcadas como **Read-only** (Solo lectura): puedes leerlas y buscar en ellas, pero el juego las mantiene por su cuenta. Las preferencias de prompts, imágenes, música y dados se cambian en **Chat Settings** (Ajustes del chat).
 
 Reglas que imponen las comprobaciones:
 
@@ -143,7 +143,6 @@ Reglas que imponen las comprobaciones:
 - La reputación de un NPC va de -100 a 100.
 - En **Inventory**, puedes cambiar la cantidad, el apodo y el portador de un objeto, y si se lleva puesto, está sintonizado o está activado. Deja fuera una pila para quitarla, o añade una sin id para añadir un objeto.
 - En **Session Summaries**, solo se puede cambiar el texto de una sesión.
-- **World Edits** guarda tus ediciones a mano sobre el mundo, como lugares renombrados o personas añadidas. El mundo en sí nunca cambia.
 
 La ventana funciona como el State Editor de Roleplay. Consulta [El State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
@@ -160,7 +159,7 @@ Para volver atrás:
 1. Abre **Game controls → Checkpoints** (Controles del juego → Puntos de control). Aparecen del más reciente al más antiguo.
 2. Haz clic en **Load** (Cargar) en el momento que quieras.
 
-**Load** devuelve el juego a ese momento. El tracker, el mapa, las **World Edits**, la historia, las tarjetas y las fichas del grupo, los NPC, el diario, tus notas, el inventario, los resúmenes de sesión, los planes de historia del GM, los widgets del HUD, la hora, el clima y la moral vuelven todos atrás. Un mensaje del sistema marca el punto en que el juego retrocedió. Tus ajustes se quedan como están. **Delete** (Eliminar) borra un punto de control para siempre.
+**Load** devuelve el juego a ese momento. El tracker, el mapa, la historia, las tarjetas y las fichas del grupo, los NPC, el diario, tus notas, el inventario, los resúmenes de sesión, los planes de historia del GM, los widgets del HUD, la hora, el clima y la moral vuelven todos atrás. Un mensaje del sistema marca el punto en que el juego retrocedió. Tus ajustes se quedan como están. **Delete** (Eliminar) borra un punto de control para siempre.
 
 Para deshacer solo un turno malo, usa **Retry turn** (Reintentar turno) en **Game controls**, o usa un swipe (respuesta alternativa) para pasar a otra versión de la respuesta.
 

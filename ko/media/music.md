@@ -172,6 +172,27 @@ Conversation에서는 Music DJ를 에이전트로 추가할 수 없습니다. �
 
 Marinara는 Music DJ 없이도 새 연주곡을 작곡하고 효과음을 만들 수 있습니다. Game Mode와 Gacha Forge는 둘 다 만들고, Roleplay의 **Sound Cues**(사운드 큐)는 효과음을 만듭니다. 이 기능에는 ElevenLabs, SunoAPI 또는 직접 운영하는 호환 서버의 **Music & Sound Effects**(음악 및 효과음) 계정이 필요합니다. 계정을 추가하려면 **Connections → Add account**(연결 → 계정 추가)를 열고 **Music**을 클릭하세요. [Music & Sound Effects 계정 추가하기](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account)와 [효과음과 음악 생성](../game/game-assets.md#generated-sound-effects-and-music)을 참고하세요.
 
+<a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
+
+### 호환 오디오 서버의 Game 음악과 효과음
+
+1. **Connections → Add account**(연결 → 계정 추가)에서 **Music**(음악)을 클릭한 다음 **Own music server**(자체 음악 서버)를 클릭하세요. **Server address**(서버 주소)와 키를 입력한 뒤 **Connect**(연결)를 클릭하세요. 계정의 모델 편집기가 열립니다. 기존 **Music & Sound Effects** 계정을 바꾸려면 **Edit model**(모델 편집)로 열고 **Custom compatible server**(사용자 지정 호환 서버)를 고르세요.
+2. 주소와 키를 확인하고 음악이나 효과음 서버의 모델을 입력하세요.
+3. **Generation API format**(생성 API 형식)을 설정하고 서버가 제공하는 엔드포인트 경로를 입력하세요. 경로를 비워 두면 해당 기능을 사용할 수 없습니다.
+4. **Music generation**(음악 생성), **Sound-effect generation**(효과음 생성) 중 하나 또는 둘 다 켜세요.
+5. Game 설정이나 게임의 오디오 설정에서 이 계정을 선택하세요. 음성 계정은 **Voice**(음성) 작업의 음성 설정에서 별도로 선택해 두세요([Text to Speech(TTS) 설정](tts-setup.md) 참고).
+
+엔드포인트 경로는 계정의 Base URL 뒤에 붙습니다. `http://localhost:8002/v1`에서 `/v1/chat/completions`로 요청하려면 `chat/completions`를 쓰세요. 로컬 HTTP 엔드포인트를 쓰려면 `.env`에 `TTS_LOCAL_URLS_ENABLED=true`가 필요합니다.
+
+API 형식 두 가지를 지원합니다.
+
+- **Prompt JSON → MP3 audio**(프롬프트 JSON → MP3 오디오)는 `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }`를 보내고 MP3 바이트를 받습니다. Game 음악은 상황별 트랙의 길이(기본값 120초)를 씁니다. 효과음은 5초를 요청합니다.
+- **Chat Completions → inline audio (ACE-Step compatible)**(Chat Completions → 인라인 오디오, ACE-Step 호환)는 `model`, 사용자 `messages` 항목 하나, `stream: false`, 그리고 `duration`, `instrumental: true`, `format: "mp3"`를 담은 `audio_config`를 보냅니다. `choices[0].message.audio`에서 인라인 MP3를 받으며, base64 데이터 URL을 담은 ACE-Step 오디오 URL 배열이나 base64 `data`를 담은 객체를 지원합니다. [ACE-Step 호환 API 규약](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md)을 참고하세요. 원격 결과 URL과 비동기 작업 API는 지원하지 않습니다.
+
+서버가 구현한 기능만 켜세요. OpenAI 호환 음성 엔드포인트가 있다고 음악이나 효과음도 지원하는 것은 아닙니다. Infermatic 같은 서비스는 이 형식 중 하나를 제공하거나 어댑터를 제공해야 합니다. ElevenLabs나 SunoAPI의 기본 생성 기능을 쓰려면 **Music & Sound Effects** 아래에서 해당 소스를 쓰세요. [계정 참고서](../connections/providers-reference.md#music--sound-effects)를 참고하세요.
+
+생성되는 상황별 음악은 지역이나 조우 단계마다 한 번 만들어 재사용합니다. 반복되는 효과음은 오디오 캐시를 씁니다. 생성 오류가 나도 캐시는 남아 있어 다시 시도할 수 있습니다.
+
 ## 문제 해결
 
 - **미니 플레이어가 보이지 않음**: **Settings → General → App Behavior**에서 **Music Player**를 켜세요.

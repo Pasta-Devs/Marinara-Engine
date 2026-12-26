@@ -12,7 +12,7 @@
 
 最初に試すなら、**Static Result**を選んでください。ほかには何も必要ありません。
 
-### ツールの作成
+<a id="creating-a-tool"></a>
 
 1. 上部バーから**Presets → Tools**を開きます。
 2. **Create tool**(ツールの作成、プラスのアイコン)をクリックします。空のツールエディターが開きます。
@@ -28,6 +28,8 @@
 - 名前は1文字から100文字までです。説明は1文字から500文字までです。
 - 2つのツールが同じ名前を持つことはできません。また、`roll_dice`、`update_game_state`、`set_expression`、`trigger_event`、`search_lorebook`、`web_search`、`web_fetch`、`update_about_me`などの組み込みの名前も使えません。名前が重なると、`"your_name" is a reserved built-in tool name.`のようなメッセージが表示されます。
 - 保存していない変更を残したままエディターを離れると、**Keep editing**、**Discard**、**Save & close**を選べるバナーが表示されます。
+
+### ツールの管理
 
 **Tools**タブの上部に次のボタンがあります。
 

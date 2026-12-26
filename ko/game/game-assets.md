@@ -31,7 +31,7 @@ Asset Browser의 **Backgrounds**와 **Sprites** 폴더는 비어 있는 상태�
 **Asset Browser**는 게임 에셋용 파일 관리 도구입니다. **Settings**(설정)에서 여는 방법은 다음과 같습니다.
 
 1. **Settings**를 여세요.
-2. **Imports**(가져오기) 탭으로 이동하세요.
+2. **Data**(데이터) 탭으로 이동하세요.
 3. **Game Assets**(게임 에셋)를 찾아 **Asset Browser**를 클릭하세요.
 
 게임에서 열 수도 있습니다.
@@ -57,7 +57,7 @@ Marinara는 모든 업로드를 [파일 형식과 크기](#file-types-and-sizes)
 
 ### Settings에서 업로드하기
 
-1. **Settings**를 열고 **Imports** 탭으로 이동하세요.
+1. **Settings**를 열고 **Data** 탭으로 이동하세요.
 2. **Game Assets**의 **Type**(타입)에서 카테고리를 고르세요. **Music**, **Ambient**, **Sound Effects**, **Sprites**, **Backgrounds** 중 하나입니다.
 3. **Folder**(폴더)에서 저장 위치를 지정하거나 기본값을 그대로 두세요.
 4. **Choose Files**(파일 선택)를 클릭하고 파일을 고르세요.
@@ -94,7 +94,7 @@ Marinara는 모든 업로드를 [파일 형식과 크기](#file-types-and-sizes)
 모든 음악 트랙은 `state/genre/intensity` 형태의 3단계 경로에 있어야 합니다. 예를 들면 `exploration/fantasy/calm`입니다. 경로가 맞지 않으면 업로드가 실패합니다. Game Mode는 이 구조를 보고 각 트랙을 언제 재생할지 판단합니다.
 
 - State: `exploration`, `dialogue`, `combat`, `travel_rest`.
-- Genre: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, `custom`, 또는 `wuxia` 같은 세계관의 계열(아래 참고).
+- Genre: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, 또는 `custom`.
 - Intensity: `calm`, `tense`, `intense`.
 
 앰비언트, 효과음, 스프라이트, 배경 폴더에는 이런 규칙이 없습니다. 하위 폴더 이름은 자유롭게 지으세요.
@@ -145,7 +145,7 @@ Game Mode도, Roleplay(롤플레이)의 **Sound Cues**(사운드 큐)도 폴더 
 
 **시작하기 전에:** **Connections**(연결)의 **Embeddings**(임베딩) 작업에서 모델을 고르거나 **Marinara's own search**(없음, 내장 로컬 모델)를 그대로 두세요. [임베딩](../connections/providers-reference.md#embeddings)을 참고하세요.
 
-1. **Settings**를 열고 **Imports** 탭으로 이동하세요.
+1. **Settings**를 열고 **Data** 탭으로 이동하세요.
 2. **Game Assets**에서 **Match assets by meaning**을 켜세요.
 
 이 설정은 꺼진 상태로 시작합니다. 켜면 Marinara가 모든 음악, 앰비언트, 효과음, 배경 파일을 벡터화합니다. 파일마다 숫자를 한 번씩 만드는 작업입니다. 라이브러리가 크면 시간이 걸리며, 끝날 때까지는 장면에서 단어로 찾는 방식이 쓰일 수 있습니다. 그 뒤에는 업로드나 **Rescan** 뒤처럼 새 파일이나 바뀐 파일만 벡터화합니다. **Embeddings** 모델을 바꾸면 Marinara가 라이브러리를 다시 벡터화합니다.

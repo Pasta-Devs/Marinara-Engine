@@ -54,6 +54,8 @@ Zanim zaczniesz, upewnij się, że drugie urządzenie wpuszcza twój telefon i m
 
 Po dotknięciu **Scan** aplikacja prosi o dostęp do aparatu. W systemie Android 17 i nowszych Android za pierwszym razem pyta też o uprawnienie **Nearby devices** (urządzenia w pobliżu). Zezwól na nie, bo bez niego aplikacja nie ma dostępu do twojej sieci.
 
+<a id="switch-between-your-phone-and-another-device"></a>
+
 ### Przełączanie między telefonem a innym urządzeniem
 
 Aplikacja otwiera ostatnio używaną aplikację Marinara: tę na telefonie albo tę na innym urządzeniu. Żeby się przełączyć, przejdź do **Settings → Advanced → Engine in This App** (ustawienia, zaawansowane, Marinara Engine w tej aplikacji). Dotknij **Connect to another device** (połączenie z innym urządzeniem), gdy Marinara działa na telefonie, albo **Switch Engine** (zmiana urządzenia), gdy działa na innym urządzeniu. Możesz też przytrzymać ikonę aplikacji i dotknąć **Change server** (zmiana serwera).

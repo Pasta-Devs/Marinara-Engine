@@ -11,7 +11,7 @@ Eine Persona ist die Charakterkarte, die dich in einem Chat vertritt: dein Name,
 
 Die Persona entsteht mit leerer Beschreibung und öffnet sich im Persona-Editor.
 
-5. Öffne den Tab **Card** und schreib deine **Description**: deinen Namen, dein Aussehen und wie du dich verhältst.
+5. Öffne den Abschnitt **Personality & story** und schreib deine **Beschreibung**: deinen Namen, dein Aussehen und wie du dich verhältst.
 6. Klick in der Kopfzeile auf **Save** (Speichern).
 
 Wähle die Persona danach in dem Chat aus, in dem du sie verwenden möchtest. Siehe [Die Persona für einen Chat auswählen](choosing-your-persona.md).
@@ -42,7 +42,7 @@ In **Manual order** ziehst du eine Zeile oder drückst auf einer fokussierten Ze
 
 ### Das Personas-Panel schweben lassen (Computer)
 
-Klick in der Kopfzeile des Panels auf **Float Personas** (Personas schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an der Kopfzeile, um das Panel in einem eigenen Fenster neben deiner Arbeit zu öffnen. Ist das Panel breit gezogen, zeigt die Liste ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Verschieben, Andocken und Schließen funktionieren wie bei Settings: Siehe [Ein Panel neben deiner Arbeit schweben lassen](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Klick in der Kopfzeile des Panels auf **Float Personas** (Personas schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an der Kopfzeile, um das Panel in einem eigenen Fenster neben deiner Arbeit zu öffnen. Ist das Panel breit gezogen, zeigt die Liste ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Verschieben, Andocken und Schließen funktionieren wie bei Settings: Siehe [Ein Panel neben deiner Arbeit schweben lassen](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Der Persona-Editor
 
@@ -56,37 +56,30 @@ Klick in der Kopfzeile des Panels auf **Float Personas** (Personas schweben lass
 
 Beim Verlassen des Editors werden deine Änderungen zuerst gespeichert. Schlägt das Speichern fehl, bleibt der Editor mit deinem Entwurf geöffnet.
 
-Die Tabs sind, in dieser Reihenfolge, **Metadata**, **Card**, **Convo**, **Lorebook**, **Images** (Bilder), **Colors** und **Stats**. Jeder Tab springt zu seinem Abschnitt in einem einzigen langen Formular.
+Der Persona-Editor funktioniert wie der [Charakter-Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): Ein Seitenpanel listet seine Abschnitte in Gruppen auf, und der Editor zeigt jeweils einen davon. Die Hinweise unten beschreiben die Unterschiede.
 
-Der Persona-Editor funktioniert wie der [Charakter-Editor](creating-and-editing-characters.md). Die Hinweise unten beschreiben, was anders ist.
-
-| Tab | Hinweise für Personas |
+| Abschnitt | Besonderheiten bei Personas |
 | --- | --- |
-| **Metadata** | Identität und Bibliotheksangaben. Siehe die Liste unter dieser Tabelle. |
-| **Card** | Siehe [Tab „Card“](#card-tab) unten. |
-| **Convo** | Felder, die nur im Conversation Mode gelten. Siehe [Conversation-Mode-Profile](../conversation/profiles.md). |
-| **Lorebook** | Hänge Lorebook-Einträge an, die auslösen, wenn diese Persona im Chat ist. Siehe [Lorebooks – Überblick](../lorebooks/overview.md). |
-| **Images** | **Character Sheet** (Charakterbogen), **Sprites** (stehende Bilder für Game Mode und Roleplay, **Facial Expressions**, **Full-body** und **Clips** sowie **Upload Folder** (Ordner hochladen)) und **Gallery** (Referenzbilder und Videos, mit **Upload Persona Images** und **Upload Persona Videos**). Siehe [Charakter-Sprites](sprites.md) und [Galerien für Charaktere und Personas](galleries.md). |
+| **Basics** | Der Avatar, **Name**, **Ersteller**, **Titel / Kommentar**, **Phonetischer Name** (nur verwendet, wenn die Sprachausgabe deinen Namen vorliest), **Andere Namen** und **Tags**. Roleplay-Chats können deine weiteren Namen in der Namensfarbe anzeigen. Siehe [Deinen Namen in Nachrichten einfärben](choosing-your-persona.md#color-your-name-in-messages). |
+| **Personality & story** | Siehe [Persönlichkeit und Geschichte](#personality--story) unten. |
+| **Aussehen** | Dein Aussehen, mit **Bild-Tags** und der **Garderobe**, wie bei Charakteren. |
 | **Colors** | Farben für Name, Dialog und Nachrichtenbox. Siehe [Charakterfarben und Roleplay-Werte](colors-and-stats.md). |
-| **Stats** | Statusbalken und RPG-Attribute. Siehe [Tab „Stats“](#stats-tab) unten. |
+| **Bilder** | **Charakterbogen**, **Sprites** und **Galerie**, genauso wie bei Charakteren. Siehe [Charakter-Sprites](sprites.md) und [Charakter- und Persona-Galerien](galleries.md). |
+| **Dialog** | **Beispieldialog**: beispielhafte Wortwechsel. Trenne sie mit `<START>`. Verwende `{{user}}` für deine Persona und `{{char}}` für den anderen Charakter. Eine Persona hat keine Begrüßungen. |
+| **Conversation** | Felder, die nur in Conversation verwendet werden. Siehe [Conversation-Profile](../conversation/profiles.md). |
+| **Lorebook** | Hänge Lorebooks an, die aktiv werden, wenn diese Persona im Chat ist. Siehe [Lorebooks mit Charakteren und Personas verknüpfen](../lorebooks/linking-to-characters.md). |
+| **Game stats** | Statusleisten und RPG-Attribute. Siehe [Persona-Werte](colors-and-stats.md#persona-stats). |
+| **Card details** | **Persona-ID** mit **Kopieren**, **Version** (Standard `1.0`) mit einem Schalter **Automatische Versionierung**, **Notizen des Erstellers** (werden nie an die KI gesendet) und **Versionsverlauf**. |
 
-Der Tab **Metadata** zeigt:
-
-- **Persona ID** mit **Copy** (Kopieren).
-- Den Zuschnitt des Avatars.
-- **Name** und **Creator**.
-- **Other names** (Weitere Namen), Spitznamen, vollständige Namen oder Titel, unter denen die Persona auch bekannt ist. In Roleplay-Chats können sie in der Namensfarbe erscheinen. Siehe [Den Namen in Nachrichten einfärben](choosing-your-persona.md#color-your-name-in-messages).
-- **Phonetic name**, das nur verwendet wird, wenn Text to Speech deinen Namen vorliest.
-- **Title / comment**, eine kurze Bezeichnung.
-- **Version**, standardmäßig `1.0`, mit dem Schalter **Automatic versioning** (automatische Versionierung).
-- **Tags**.
-- **Creator Notes**, die nie an die KI gehen.
+Eine Persona hat keinen Abschnitt **Greetings & dialogue**, **Spieler-Setup**, **Stimme** oder **Prompts & scripts**.
 
 <a id="card-tab"></a>
 
-### Tab „Card“
+<a id="personality--story"></a>
 
-Der Tab **Card** enthält die Felder, die dich der KI beschreiben. Jedes zeigt eine laufend aktualisierte Token-Schätzung.
+### Persönlichkeit und Geschichte
+
+Der Abschnitt **Personality & story** enthält die Felder, die dich der KI beschreiben.
 
 | Feld | Was du schreibst | An die KI gesendet |
 | --- | --- | --- |
@@ -94,42 +87,27 @@ Der Tab **Card** enthält die Felder, die dich der KI beschreiben. Jedes zeigt e
 | **Description** | Deine allgemeine Identität und Rolle. | In jedem Prompt |
 | **Personality** | Temperament, Verhalten, Sprechgewohnheiten. | Ja |
 | **Backstory** | Vorgeschichte, Herkunft, Beziehungen. | Ja |
-| **Appearance** | Aussehen, Kleidung, visuelle Details. | Ja |
 | **Scenario** | Deine Standardsituation in Roleplays. | Ja |
 | **Public Face** (Öffentliches Profil) | Die Karte ohne private Angaben. | Nur über `{{personaPublicFace}}`, wenn die Quelle **Persona** eines Agenten auf **Public Face** steht, oder über **Send Public Face** (Öffentliches Profil senden) in einem Roleplay-Chat |
-| **Example Dialogue** (Beispieldialog) | Beispielgespräche. Trenne sie mit `<START>`. Verwende `{{user}}` für deine Persona und `{{char}}` für den anderen Charakter. | Ja |
 
-Der Tab **Bild-Tags** unter **Aussehen**, mit seinen **Negative tags**, und **Public Face** funktionieren wie bei Charakteren. Siehe [Tab „Card“](creating-and-editing-characters.md#card-tab). Ein Roleplay-Chat kann außerdem dein **Public Face** anstelle der restlichen Karte senden. Siehe [Nur dein Public Face senden](choosing-your-persona.md#send-only-your-public-face). Die Textfelder unterstützen Makros.
+**Public Face** und der Tab **Bild-Tags** unter **Aussehen** mit seinen **Negativen Tags** funktionieren wie bei Charakteren. Siehe [Persönlichkeit und Geschichte](creating-and-editing-characters.md#personality--story) und [Aussehen](creating-and-editing-characters.md#appearance). Ein Roleplay-Chat kann außerdem dein **Public Face** anstelle der restlichen Karte senden. Siehe [Nur dein Public Face senden](choosing-your-persona.md#send-only-your-public-face). Die Textfelder unterstützen Makros.
 
 Diese Funktionen arbeiten wie bei Charakteren, nur mit der Persona als Gegenstand:
 
 - Die Zauberstab-Schaltfläche über jedem Feld schreibt es für dich. Siehe [Ein Kartenfeld mit dem Zauberstab schreiben](creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+- Die **Garderobe** unter **Aussehen** enthält Outfits und Verwandlungen, die ein Chat unter **Chat-Einstellungen → Garderobe** auswählen kann. Siehe [Garderobe: Outfits und Verwandlungen](wardrobe.md).
 - **Add Alternative Field** (alternatives Feld hinzufügen) unter jedem Feld gibt ausgewählten Chats eine andere Fassung. Die Liste **Active in** zeigt nur Chats, die diese Persona verwenden, und Zuordnungen pausieren, wenn ein Chat eine andere Persona wählt. Du kannst jede Alternative benennen und unter **Chat Settings → Card Field Alternatives** (Chat-Einstellungen → Alternativen für Kartenfelder) zwischen ihnen wechseln. Siehe [Ein alternatives Feld in ausgewählten Chats verwenden](creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
-- **Version history** (Versionsverlauf) liegt im Tab **Metadata**. Vor deiner ersten Bearbeitung steht dort `Previous persona states will appear here after the next edit.` **Reset** (Zurücksetzen) löscht jede Momentaufnahme und setzt die Version auf 1.0. Siehe [Versionsverlauf](creating-and-editing-characters.md#version-history).
+- **Versionsverlauf** liegt im Abschnitt **Card details**. Vor deiner ersten Bearbeitung steht dort `Previous persona states will appear here after the next edit.` **Reset** (Zurücksetzen) löscht jede Momentaufnahme und setzt die Version auf 1.0. Siehe [Versionsverlauf](creating-and-editing-characters.md#version-history).
 
 <a id="stats-tab"></a>
 
-### Tab „Stats“
+### Spielwerte
 
-Der Tab **Stats** hat zwei getrennte Blöcke. Beide speisen das HUD, die Werteanzeige, die während eines Chats auf dem Bildschirm erscheint.
-
-- **Enable Persona Stats** (Persona-Werte aktivieren) schaltet Statusbalken ein, also Anzeigen für Bedürfnisse wie Hunger und Stimmung. Neu eingeschaltet beginnt der Block mit Satiety, Energy, Hygiene und Mood, jeweils bei 100 von 100. Der Agent **Persona Stats** passt sie im Lauf der Geschichte an.
-- **Enable Roleplay Stats** (Roleplay-Werte aktivieren) schaltet Pools (Balken wie HP und MP) und Attribute (Zahlen wie Stärke) ein. Beides erklärt [Charakterfarben und Roleplay-Werte](colors-and-stats.md). Neu eingeschaltet beginnt der Block mit HP und MP bei 100 von 100 sowie STR, DEX, CON, INT, WIS und CHA bei 10. Diese Werte werden für Kampf und Game Mode sowie für optionale Würfe mit der Persona gesendet. Agenten aktualisieren sie nicht.
-
-Der Block **Game Mode Icon** (Symbol für Game Mode) legt das Bild auf deinem Token bei einem Kampf in Game Mode fest. Siehe [Symbol für Game Mode](colors-and-stats.md#game-mode-icon). Ist ein Game-Mode-Regelsatz (ein Regelwerk für Spiele im Tabletop-Stil) installiert, enthält der Block **Ruleset sheets** (Regelsatzbögen) deine Startkonfiguration dafür. Siehe [Regelsatzbögen](colors-and-stats.md#ruleset-sheets). Die Werte, die du hier setzt, sind die Startvorgaben für neue Chats.
+Der Abschnitt **Game stats** hat zwei getrennte Blöcke: **Persona-Werte aktivieren** (Statusleisten für Bedürfnisse wie Hunger und Stimmung, die der Agent **Persona Stats** im Verlauf der Geschichte anpasst) und **Roleplay-Werte aktivieren** (Ressourcen wie HP und Attribute wie Stärke). Außerdem enthält er das **Game Mode Icon** und, wenn ein Game-Mode-Regelsatz installiert ist, **Regelsatz-Bögen**. Die Werte, die du festlegst, sind die Startwerte für neue Chats. Siehe [Persona-Werte](colors-and-stats.md#persona-stats) und [Wie Agenten deine Werte aktualisieren](colors-and-stats.md#how-agents-update-your-stats).
 
 ## Personas importieren und exportieren
 
-Zum Importieren klick im Panel **Personas** auf **Import**. Das Fenster **Import Persona** nimmt `.marinara`- und `.json`-Dateien an, auch mehrere auf einmal. Eine Marinara-Datei stellt alle Details, Sprites und die Struktur der Galerie wieder her. Eine allgemeine JSON-Datei aus einem anderen Werkzeug wird Feld für Feld einer neuen Persona zugeordnet. Ein Name ist Pflicht. Jede Datei zeigt ein Zeichen für Erfolg oder Fehlschlag.
-
-Zum Exportieren klick im Editor auf **…** und dann auf **Export persona** oder nutze im Auswahlmodus **Export**. Das Fenster **Export Persona** bietet zwei Formate:
-
-| Format | Was du bekommst |
-| --- | --- |
-| **Marinara Native** | Alle Marinara-Persona-Details, Sprites und angehängten Lorebooks. Nimm dieses Format, um eine Persona zwischen Marinara-Installationen umzuziehen. |
-| **Compatible JSON** | Nur die einfachen Persona-Felder, für andere Werkzeuge. |
-
-Ein Sammelexport lädt eine ZIP-Datei mit je einer Datei pro Persona herunter.
+Personas nutzen dasselbe Importfenster und dieselben Exportformate wie Charaktere. Zum Importieren klick im Panel **Personas** auf **Importieren**. Das Fenster **Persona importieren** nimmt dieselben Dateien wie **Charakter importieren** an, auch mehrere auf einmal. Zum Exportieren klick im Editor auf **…** und dann **Persona exportieren**, oder nutze **Exportieren** im Auswahlmodus. Das Fenster **Persona exportieren** bietet **Marinara Native**, **Compatible JSON** und **Compatible PNG Card**. Siehe [Personas importieren und exportieren](import-export.md#import-and-export-personas).
 
 ## Eine Persona duplizieren oder löschen
 
@@ -160,6 +138,7 @@ Um die Karte stattdessen zu behalten und in der anderen Bibliothek eine unabhän
 
 - [Die Persona für einen Chat auswählen](choosing-your-persona.md)
 - [Charakterfarben und Roleplay-Werte](colors-and-stats.md)
+- [Garderobe: Outfits und Verwandlungen](wardrobe.md)
 - [Charaktere anlegen und bearbeiten](creating-and-editing-characters.md)
 - [Conversation-Mode-Profile](../conversation/profiles.md)
 - [Makros](../prompts/macros.md)

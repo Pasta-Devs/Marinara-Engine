@@ -31,7 +31,7 @@ Jeśli to nie zadziałało: komenda nie istnieje albo nic nie robi, gdy gra nie 
 
 Inne sposoby rozpoczęcia gry:
 
-- Wpisz `/games`, aby wybrać z zainstalowanych gier.
+- Wpisz `/games` (albo `/game` lub `/play`), aby wybrać z zainstalowanych gier.
 - Powiedz to w zwykłej wiadomości, na przykład "let's play uno", "start a game of chess" albo "deal me into poker". Okno konfiguracji się otwiera, a twoja wiadomość nadal się wysyła, więc postać może zareagować na zaproszenie. Dzieje się tak tylko wtedy, gdy ta gra nie jest jeszcze uruchomiona.
 - Postać może sama zaproponować lub przyjąć grę. Jej odpowiedź od razu rozpoczyna grę z domyślnymi regułami i bez okna konfiguracji. Jeśli jest zajęta albo odmawia, mówi o tym w swojej roli.
 - Postać może to zrobić tylko wtedy, gdy przełącznik **Commands** tej gry jest włączony (zobacz [Pozwól postaciom rozpoczynać gry samodzielnie](#let-characters-start-games-on-their-own)).
@@ -52,7 +52,13 @@ Okno konfiguracji ma tytuł **Start UNO**.
 
 Przycisk **Deal** pozostaje nieaktywny, dopóki nie wybierzesz co najmniej jednego przeciwnika. Pokazuje liczbę graczy, na przykład **Deal (3p)** dla ciebie i dwóch postaci.
 
-Na planszy: karty, które można zagrać, unoszą się, a reszta jest przyciemniona. Kliknij kartę, aby ją zagrać. Karta Wild otwiera okno "Pick a color:". Przy włączonej opcji **7-0 rule** siódemka otwiera okno "Swap hands with:". Przyciski pojawiają się w miarę potrzeby: **Draw**, **Pass**, **Call UNO!** i **Catch!**. Zagranie przedostatniej karty zgłasza UNO za ciebie. Baner pokazuje "{winner} wins!" albo "Game over".
+Na planszy:
+
+- Karty, które można zagrać, unoszą się, a reszta jest przyciemniona. Kliknij kartę, aby ją zagrać.
+- Karta Wild otwiera okno "Pick a color:". Przy włączonej opcji **7-0 rule** siódemka otwiera okno "Swap hands with:".
+- Przyciski pojawiają się w miarę potrzeby: **Draw**, **Pass**, **Call UNO!** i **Catch!**.
+- Zagranie przedostatniej karty zgłasza UNO za ciebie.
+- Baner pokazuje "{winner} wins!" albo "Game over".
 
 ## Szachy
 
@@ -90,6 +96,13 @@ W grze **Tic-Tac-Toe** wybierz przeciwnika i to, czy grasz **X**, **O**, czy los
 
 W grze **Rock-Paper-Scissors** wybierz przeciwnika i mecz do dwóch wygranych z trzech, pięciu lub siedmiu partii. W każdej rundzie wybierz **Rock**, **Paper** albo **Scissors**. Wybory pozostają ukryte, dopóki obie strony ich nie złożą, a potem aktualizują się wynik i licznik.
 
+## Blackjack, Wordle i inne pakiety gier
+
+Blackjack i Wordle to także oficjalne pakiety gier dla trybu Conversation. Zainstaluj je w ten sam sposób. Po instalacji uruchamia się je przez `/games`, a każdy ma własny przełącznik **Commands** (zobacz [Pozwól postaciom rozpoczynać gry samodzielnie](#let-characters-start-games-on-their-own)).
+
+- **Blackjack**: zagraj w blackjacka przeciwko kasynu.
+- **Wordle**: jedno słowo dziennie, odgadywane na wyścigi z twoimi postaciami.
+
 ## Zakończ grę wcześniej
 
 Każda plansza ma przycisk X.
@@ -108,7 +121,9 @@ Przedwczesne zakończenie gry usuwa jej stan i nie zapisuje zwycięzcy.
 
 Otwórz **Chat Settings → Agents → Commands** albo użyj kroku **Automation** przy tworzeniu czatu. Główny przełącznik **Commands** steruje wszystkimi działaniami uruchamianymi przez postacie, w tym grami stołowymi, selfie i rozmowami. Gdy jest wyłączony, postacie nie rozpoczynają niczego samodzielnie.
 
-Każda zainstalowana gra ma własny przełącznik, który jest włączony, chyba że go wyłączysz: **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** i **Rock-Paper-Scissors**. Inne pakiety gier, np. Blackjack lub Wordle, mają przełącznik o nazwie gry. Zobacz [Wybierz, których komend może używać postać](getting-started.md#choose-which-commands-a-character-can-use). Te przełączniki kontrolują tylko to, co robią postacie. Komenda slash gry i fraza "let's play" działają nawet wtedy, gdy przełącznik jest wyłączony.
+Każda zainstalowana gra ma własny przełącznik, który jest włączony, chyba że go wyłączysz: **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** i **Rock-Paper-Scissors**. Inne pakiety gier, np. Blackjack lub Wordle, mają przełącznik o nazwie gry. Zobacz [Wybierz, których komend może używać postać](getting-started.md#choose-which-commands-a-character-can-use).
+
+Te przełączniki kontrolują tylko to, co robią postacie. Komenda slash gry i fraza "let's play" działają nawet wtedy, gdy przełącznik jest wyłączony.
 
 ## Powiązane przewodniki
 

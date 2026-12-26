@@ -39,7 +39,7 @@ AI 답변이 아직 없어도 더하기 메뉴나 입력란에서 열 수 있습
 
 나머지 부분은 접었다 펼 수 있는 섹션으로 나뉜 프롬프트이며, 섹션마다 대략적인 토큰 추정치가 따로 붙습니다. 채팅 메시지는 **Chat History**(채팅 히스토리) 아래에 모여 있습니다. 저장된 요청을 그대로 보는 경우 서비스가 여러 채팅 턴을 블록 하나로 합쳤을 수 있으므로, 각 블록을 펼쳐 텍스트를 모두 확인하세요. 섹션 헤더를 클릭하면 열리고 닫힙니다.
 
-일부 텍스트는 채팅의 특정 깊이에 추가됩니다. **Author's Note**(작가노트)와 **@Depth**로 설정된 World Info 항목이 해당됩니다. **Post-processing messages**(메시지 후처리)가 **Apply**(적용)(기본값)이면 모델은 이 텍스트를 가까운 사용자 메시지 안에서 받으므로 **You**(나) 메시지에 표시됩니다. Peek는 그 안에 **Author's Note · sent inside your message**(작가노트 · 내 메시지 안에 포함하여 전송)나 **World Info @depth 4 · sent inside your message**(월드 정보 @depth 4 · 내 메시지 안에 포함하여 전송) 같은 별도의 제목을 붙여 표시합니다. **Don't apply**(적용 안 함)이면 대신 별도의 **System**(시스템) 메시지로 전송됩니다.
+일부 텍스트는 채팅의 특정 깊이에 추가됩니다. **Author's Note**(작가노트)와 **@Depth**로 설정된 World Info 항목이 해당됩니다. **Post-Processing Messages**(메시지 후처리)가 **Apply**(적용)(기본값)이면 모델은 이 텍스트를 가까운 사용자 메시지 안에서 받으므로 **You**(나) 메시지에 표시됩니다. Peek는 그 안에 **Author's Note · sent inside your message**(작가노트 · 내 메시지 안에 포함하여 전송)나 **World Info @depth 4 · sent inside your message**(월드 정보 @depth 4 · 내 메시지 안에 포함하여 전송) 같은 별도의 제목을 붙여 표시합니다. **Don't Apply**(적용 안 함)이면 대신 별도의 **System**(시스템) 메시지로 전송됩니다.
 
 **Exact Text Model Request**는 그 답변을 위해 보낸 요청 그대로입니다. 자동 요약이나 메시지 숨기기처럼 답변 뒤에 실행된 작업보다 먼저 저장되었으므로, 다음 답변에는 들어가지 않을 메시지가 포함되어 있을 수 있습니다. 지금 상태의 채팅으로 프롬프트를 보내지 않고 만들려면 **Show current context**(현재 컨텍스트 표시)를 클릭하세요. 돌아가려면 **Show sent request**(전송된 요청 표시)를 클릭하세요.
 
@@ -99,4 +99,11 @@ Marinara가 답변이 좋지 않은 원인으로 보이는 것을 찾으면, 창
 
 이전 답변에서 Peek Prompt를 열었더라도 테스트는 현재 채팅과 설정을 사용합니다. 원래 결정 요청을 다시 만들지 않습니다. 테스트 대상은 프롬프트 문과 로어북 결정이며, 에이전트 활성화나 답변 후 결정은 포함하지 않습니다.
 
-Advanced Memory(Marinara의 장기 기억 기능, [Memory Recall과 채팅 요약](../agents/memory.md) 참고)에서 **Use Decision model**(판단 모델 사용)이 켜져 있으면 패널에 **Advanced Memory activity**(고급 기억 활동)도 표시됩니다. 이 저장된 보고서는 최근 회상과 장면 종료 확인을 모델, 시간, 점수, 선택 결과, 대체 처리 상태와 함께 보여 줍니다. 현재 미리보기가 아니라 과거 호출을 설명하며, 프롬프트에 Decision 문이 없어도 나타날 수 있습니다. 호환되는 스와이프는 이전 회상 보고서를 다시 사용할 수 있습니다. 보고서마다 선택된 결과를 먼저 두어 최대 128개 결과를 보관하고, 나머지는 개수만 셉니다. 새 보고서는 다음 적격 Decision 모델 호출 뒤에 나타납니다. 보고서를 보는 것만으로는 모델 요청을 보내지 않습니다.
+Advanced Memory(Marinara의 장기 기억 기능, [Advanced Memory Recall](../agents/advanced-memory.md) 참고)에서 **Use Decision model**(판단 모델 사용)이 켜져 있으면 패널에 **Advanced Memory activity**(고급 기억 활동)도 표시됩니다. 이 저장된 보고서는 최근 회상과 장면 종료 확인을 모델, 시간, 점수, 선택 결과, 대체 처리 상태와 함께 보여 줍니다. 현재 미리보기가 아니라 과거 호출을 설명하며, 프롬프트에 Decision 문이 없어도 나타날 수 있습니다. 호환되는 스와이프는 이전 회상 보고서를 다시 사용할 수 있습니다. 보고서마다 선택된 결과를 먼저 두어 최대 128개 결과를 보관하고, 나머지는 개수만 셉니다. 새 보고서는 다음 적격 Decision 모델 호출 뒤에 나타납니다. 보고서를 보는 것만으로는 모델 요청을 보내지 않습니다.
+
+## 관련 가이드
+
+- [생성 매개변수](../prompts/generation-parameters.md): 프롬프트와 함께 보내는 값.
+- [로어북 토큰 예산과 재귀](../lorebooks/token-budgets.md): 항목이 제외된 이유.
+- [Memory Recall과 채팅 요약](../agents/memory.md): 프롬프트에 담을 수 있는 기억.
+- [Marinara Engine 문제 해결](../TROUBLESHOOTING.md): 자주 발생하는 문제의 해결 방법.

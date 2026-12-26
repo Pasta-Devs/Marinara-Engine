@@ -6,6 +6,8 @@ Wartości pochodzą od agentów śledzących, czyli trackerów. Agent to pomocni
 
 ## Włącz pasek HUD
 
+Zanim zaczniesz: zainstaluj wybranych agentów śledzących, takich jak **World State**, z sekcji **Agenci → Agent Organizer**.
+
 1. Otwórz **Chat Settings** (ustawienia czatu) przyciskiem z suwakami w czacie.
 2. Przejdź do **Agents** (agenci) i włącz **Enable Agents** (włączenie agentów).
 3. Dodaj agentów z list pod przełącznikiem. Do podstawowego paska HUD dodaj najpierw **World State**. Po więcej dodaj **Persona Stats**, **Character Tracker** albo **Quest Tracker**.
@@ -79,7 +81,7 @@ Gdy postać poboczna śledzona przez tracker dostanie w czacie własną kartę p
 
 Aby zaktualizować tracker od razu, bez czekania na kolejną wiadomość, kliknij przycisk z okrągłą strzałką w jego wnętrzu. Uruchamia on ponownie tylko ten tracker dla ostatniej tury. Podpowiedź wymienia nazwę trackera, na przykład **Re-run world state tracker only**.
 
-Aby tracker uruchamiał się tylko na twoje żądanie, otwórz **Chat Settings → Agents → Trackers Control** (ustawienia czatu, agenci, sterowanie trackerami) i włącz ten tracker w sekcji **Individual tracker schedule** (harmonogram poszczególnych trackerów). Ręczny tracker nie uruchamia się po każdej odpowiedzi. Czat, w którym był włączony dawny przełącznik **Manual Trackers**, pokazuje tam wszystkie trackery jako włączone.
+Aby tracker uruchamiał się tylko na twoje żądanie, otwórz **Chat Settings → Agents → Trackers Control** (ustawienia czatu, agenci, sterowanie trackerami) i włącz ten tracker w sekcji **Individual tracker schedule** (harmonogram poszczególnych trackerów). Ręczny tracker nie uruchamia się po każdej odpowiedzi.
 
 Gdy przynajmniej jeden tracker działa ręcznie, pojawia się przycisk odświeżania: na telefonie w rzędzie HUD, a na komputerze obok tytułu okna Trackers. Kliknij go, żeby uruchomić ręczne trackery dla bieżącej tury.
 
@@ -206,6 +208,6 @@ Jeśli to nie zadziałało: gdy historia posunęła się naprzód podczas edycji
 
 - [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md)
 - [Agenci: pomocnicy AI w czatach](../agents/agents-overview.md)
-- [Kolory postaci i Statystyki Roleplay](../characters/colors-and-stats.md): zakładka **Stats** (statystyki) ustawia paski i atrybuty, z którymi startuje persona lub postać.
+- [Kolory postaci i Statystyki Roleplay](../characters/colors-and-stats.md): sekcja **Game stats** (statystyki gry) ustawia paski i atrybuty, z którymi startuje persona lub postać.
 - [Tryb Roleplay: pierwsze kroki](getting-started.md)
 - [Game Mode: widgety HUD](../game/hud-widgets.md)

@@ -2,24 +2,26 @@
 
 Neste guia você aprende a manter as contas e os modelos em ordem no painel **Connections** (Conexões): recolher, dar estrela, mover, remover, pastas, Shuffle e exportação. Para adicionar uma conta, veja [Conectando a um provedor de IA](connecting-to-a-provider.md).
 
-No computador, o painel **Connections** pode flutuar em uma janela própria. Ele abre com largura suficiente para mostrar a página **Jobs** (tarefas), um dispositivo ou outra lista de modelos ao lado da lista de contas. Veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+No computador, o painel **Connections** pode flutuar em uma janela própria. Ele abre com largura suficiente para mostrar as configurações de um modelo, um dispositivo ou outra lista de modelos ao lado da lista de contas. Veja [Deixar um painel flutuando ao lado do seu trabalho](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## A lista de contas
 
-Abaixo do resumo **Jobs**, o painel lista as suas contas. Cada conta mostra a imagem, o nome, o número de modelos e o endereço. Quando algo precisa da sua atenção, a conta avisa ao lado do nome: **Off**, **Needs key**, **Low balance** (saldo baixo: resta menos de 1 na moeda da conta) ou **No credit left** (sem crédito). Quando Marinara consegue ler o saldo ou o uso do plano de uma conta, mostra esses dados em **Edit account** (editar conta), em **Usage and balance** (uso e saldo). Uma linha de modelo mostra a imagem do modelo, o nome dele e selos como a tarefa que ele faz (**Main**, **Agents**, **Images**), **Custom settings**, o preço ou **Plan**, para os modelos incluídos em uma assinatura. O card **Built-in model** (modelo embutido) fica abaixo do resumo **Jobs**. Veja [Como configurar o Built-in model](local-model.md).
+A aba **Accounts** (contas) do painel lista as suas contas. Cada conta mostra a imagem, o nome, o número de modelos e o endereço. Quando algo precisa da sua atenção, a conta avisa ao lado do nome: **Off**, **Needs key**, **Low balance** (saldo baixo: resta menos de 1 na moeda da conta) ou **No credit left** (sem crédito). Quando Marinara consegue ler o saldo ou o uso do plano de uma conta, mostra esses dados em **Edit account** (editar conta), em **Usage and balance** (uso e saldo). Uma linha de modelo mostra a imagem do modelo, o nome dele e selos como a tarefa que ele faz (**Main**, **Agents**, **Images**), **Custom settings**, o preço ou **Plan**, para os modelos incluídos em uma assinatura. Os modelos que Marinara executa neste dispositivo ficam na aba **Built-in** (embutido). Veja [Como configurar o Built-in model](local-model.md).
 
-Clique na linha de uma conta para recolher os modelos dela e clique de novo para mostrá-los. Marinara lembra quais contas você recolheu. **More actions** (mais ações, o botão de três pontos), no topo do painel, tem estes itens:
+Clique na linha de uma conta para recolher os modelos dela e clique de novo para mostrá-los. Marinara lembra quais contas você recolheu.
+
+No topo da aba **Accounts**, **Add** (adicionar) abre **Add account** (adicionar conta), e **Import / Export** (importar / exportar) abre **Import / Export Connections** (importar / exportar conexões; veja [Exportar e importar](#export-and-import)). A caixa de busca, **Search N models** (buscar N modelos), filtra a lista conforme você digita. **Sort accounts** (ordenar contas), ao lado dela, ordena as contas: **Manual order** (ordem manual; arraste para reordenar), **A-Z**, **Z-A**, **Newest** (mais novos) ou **Oldest** (mais antigos). **New Folder** (nova pasta) adiciona uma pasta (veja [Pastas](#folders)).
+
+**More actions** (mais ações, o botão de três pontos), ao lado da caixa de busca, tem estes itens:
 
 | Item | O que faz |
 | --- | --- |
+| **Select models** (selecionar modelos) | Permite mover, exportar ou excluir vários modelos de uma vez. |
+| **Export all accounts** (exportar todas as contas) | Veja [Exportar e importar](#export-and-import). |
 | **Fold all accounts**, **Open all accounts** | Recolhe ou abre todas as contas. |
-| **Sort: Custom**, **Sort: A–Z**, **Sort: Z–A**, **Sort: Newest**, **Sort: Oldest** | Ordena as contas: na ordem personalizada, de A a Z, de Z a A, das mais novas às mais antigas ou das mais antigas às mais novas. |
+| **Group by account** (agrupar por conta), **Group by folder** (agrupar por pasta) | Troca o jeito de agrupar os modelos. Veja [Pastas](#folders). |
 | **Show only Off or Needs key** | Lista só as contas que precisam de atenção. Aparece quando alguma conta precisa de atenção. |
-| **Show cost badges** | Mostra o preço de cada modelo. |
-| **Group by folder** (agrupar por pasta), **Group by account** (agrupar por conta) | Troca o jeito de agrupar os modelos. Veja [Pastas](#folders). |
-| **Import account**, **Export all accounts** | Veja [Exportar e importar](#export-and-import). |
-
-**Search models and accounts** (buscar modelos e contas) filtra a lista conforme você digita. A busca aparece quando você tem 8 modelos ou mais.
+| **Show cost badges**, **Prices, plan badges and balances** (preços, selos de plano e saldos) | Mostra o preço de cada modelo e os selos de plano e saldos que Marinara lê dos seus serviços. |
 
 Algumas contas alcançam modelos de vários criadores, como o NanoGPT ou um proxy. Os modelos delas ficam agrupados em títulos como **via NanoGPT**.
 
@@ -50,7 +52,7 @@ Cada conta mostra o ícone do serviço dela. Os ícones vêm com Marinara e nunc
 
 ## Modelos com estrela
 
-A estrela marca os modelos que você quer encontrar rápido. Os modelos com estrela aparecem em **Starred** (com estrela), perto do topo de todo seletor de modelos. Isso vale para as janelas **Model for** (modelo para) da página **Jobs**, para o **Model for this chat** e para os campos de modelo em **Chat Settings** (configurações do chat) e no editor de agente.
+A estrela marca os modelos que você quer encontrar rápido. Os modelos com estrela aparecem em **Starred** (com estrela), perto do topo de todo seletor de modelos. Isso vale para as janelas **Model for** (modelo para) da aba **Jobs** (tarefas), para o **Model for this chat** e para os campos de modelo em **Chat Settings** (configurações do chat) e no editor de agente.
 
 Para dar estrela a um modelo, clique na estrela dele na lista **Add model** da conta ou escolha **Star** (dar estrela) no menu **⋯** do modelo. Dar uma tarefa a um modelo também o salva.
 
@@ -64,7 +66,7 @@ Clique em **⋯** na linha de um modelo:
 
 | Ação | O que faz |
 | --- | --- |
-| **Use for…** | Abre a lista de tarefas. Clique em uma para atribuí-la ao modelo, como na página **Jobs**. Uma marca indica as tarefas que já foram atribuídas. |
+| **Use for…** | Abre a lista de tarefas. Clique em uma para atribuí-la ao modelo, como na aba **Jobs**. Uma marca indica as tarefas que já foram atribuídas. |
 | **Edit model** (editar modelo) | Abre as configurações dele. Clicar na linha do modelo faz o mesmo. |
 | **Move to account…** (mover para a conta) | Move o modelo para outra conta. Ele passa a usar a chave daquela conta. |
 | **Folder** (pasta) | Coloca o modelo em uma pasta. |
@@ -85,7 +87,7 @@ No computador, as configurações de um modelo abrem em uma janela flutuante, se
 - Abra um modelo por uma janela flutuante de **Connections**, e essa janela vai para a barra lateral enquanto as configurações estão abertas. A lista continua ali, para você trocar de modelo.
 - Clique em outro modelo na lista para mostrar as configurações dele. Se houver mudanças não salvas, Marinara pergunta antes: **Keep editing** (continuar editando), **Discard** (descartar) ou **Save & close** (salvar e fechar).
 - Quando a janela é larga, as configurações ficam em duas colunas, para você precisar rolar menos.
-- **Escape** ou o **×** fecha a janela, como antes. Se a janela de **Connections** foi para a barra lateral, ela voa de volta para a janela dela, aberta onde você a deixou, e a barra lateral mostra o que mostrava antes. No celular, as configurações de um modelo continuam abrindo como um painel.
+- **Escape** ou o **×** fecha a janela. Se a janela de **Connections** foi para a barra lateral, ela voa de volta para a janela dela, aberta onde você a deixou, e a barra lateral mostra o que mostrava antes. No celular, as configurações de um modelo continuam abrindo como um painel.
 
 <a id="folders"></a>
 
@@ -127,7 +129,7 @@ Um modelo novo começa com 1. Um peso pode ser qualquer número de 0,001 a 1.000
 
 Se o modelo sorteado para uma resposta falhar e o **Main** (principal) tiver um modelo em **If it fails** (se falhar), esse modelo escreve a resposta no lugar dele. Um aviso mostra o modelo que falhou e um motivo curto, como "key rejected", "rate limited" ou "not found", com o código de erro quando o serviço envia um. A resposta fica com um pequeno rótulo **Fallback** (reserva). Toque nele, ou aponte para ele, para ver a mesma linha de novo.
 
-Uma escolha em **Model for this chat** muda só aquele chat. Para mudar o modelo dos chats novos, defina o **Main** no resumo **Jobs**.
+Uma escolha em **Model for this chat** muda só aquele chat. Para mudar o modelo dos chats novos, defina o **Main** na aba **Jobs**.
 
 <a id="export-and-import"></a>
 
@@ -138,8 +140,9 @@ Você pode exportar as contas para um arquivo, para fazer backup ou levá-las a 
 > **Aviso:** a exportação nunca inclui as chaves de API. Depois de importar, abra cada conta e digite a chave de novo. Nunca compartilhe uma chave com ninguém.
 
 - **Exportar um modelo:** abra o modelo com **Edit model** e clique em **Export model** (exportar modelo).
-- **Exportar tudo:** abra **More actions** e escolha **Export all accounts** (exportar todas as contas). Marinara lembra que o arquivo não tem chaves. Clique em **Export** (exportar).
-- **Importar:** abra **More actions** e escolha **Import account** (importar conta). Solte um ou mais arquivos (`.json`, `.jsonl` ou `.zip`) na janela, ou clique para procurar os arquivos. Isso inclui o `marinara-connections.zip` que você exportou. Cada conta importada fica com a chave vazia até você preenchê-la.
+- **Exportar alguns ou todos:** clique em **Import / Export** e depois em **Export** (exportar). Marque os modelos que você quer e clique em **Export (N)** (exportar N). Para exportar todas as contas de uma vez, abra **More actions** e escolha **Export all accounts**. Marinara lembra que o arquivo não tem chaves. Clique em **Export**.
+- **Exportar os modelos selecionados:** escolha **Select models** em **More actions**, marque os modelos e clique em **Export** na barra na parte inferior.
+- **Importar:** clique em **Import / Export** e depois em **Import** (importar). Solte um ou mais arquivos (`.json`, `.jsonl` ou `.zip`) na janela, ou clique para procurar os arquivos. Isso inclui o `marinara-connections.zip` que você exportou. Cada conta importada fica com a chave vazia até você preenchê-la.
 
 Um modelo sozinho é baixado como um arquivo `.connection.json`. Vários vêm juntos como `marinara-connections.zip`. As estrelas vão junto. O catálogo de modelos do serviço não vai, então ele é carregado de novo na primeira vez que você abrir os modelos da conta.
 

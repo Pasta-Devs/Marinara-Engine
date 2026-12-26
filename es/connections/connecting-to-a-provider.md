@@ -40,7 +40,7 @@ El paso de la clave también muestra estos campos. Déjalos vacíos a menos que 
 - **Name (optional)** (Nombre: opcional): el nombre que se muestra en el panel. Si está vacío, se usa el nombre del servicio. Una segunda cuenta del mismo servicio recibe los últimos 4 caracteres de su clave, por ejemplo `OpenAI · …a1b2`.
 - **Address** (Dirección): adónde envía Marinara las solicitudes. Marinara usa la dirección propia del servicio cuando el campo está vacío. Rellénalo solo para un proxy, una pasarela o un servidor que tú ejecutes. Los servicios que inician sesión en tu computadora no lo muestran. Para un servicio que usa el formato de chat de OpenAI, también funciona una dirección completa que termine en `/chat/completions`. Marinara usa la parte anterior para todas las solicitudes.
 - **Requests per minute** (Solicitudes por minuto): frena a Marinara en esta cuenta. Vacío significa sin límite. Los valores permitidos van de 1 a 600.
-- **Parallel jobs** (Tareas en paralelo): cuántas solicitudes se ejecutan a la vez. Vacío significa sin límite, excepto para una cuenta Custom en tu propia computadora o red doméstica (o una marcada como autoalojada), donde vacío significa dos a la vez. Los valores permitidos van de 1 a 16. En **Edit account** (Editar cuenta), el mismo ajuste se llama **Parallel requests** (Solicitudes en paralelo). Cuando las solicitudes esperan un espacio libre, siguen el orden de las tareas: primero los agentes que se ejecutan antes de la respuesta, luego la respuesta, después los agentes que se ejecutan en paralelo con ella o después, y por último todo lo demás. Con dos o más, la respuesta siempre encuentra un espacio libre.
+- **Parallel jobs** (Tareas en paralelo): cuántas solicitudes se ejecutan a la vez. Vacío significa sin límite, excepto para una cuenta Custom en tu propia computadora o red doméstica (o una marcada como autoalojada), donde vacío significa dos a la vez. Los valores permitidos van de 1 a 16. En **Edit account** (Editar cuenta), el mismo ajuste se llama **Parallel requests** (Solicitudes en paralelo). Cuando las solicitudes esperan un espacio libre, la respuesta tiene prioridad sobre el trabajo en segundo plano. Consulta [Las solicitudes siguen el orden de las tareas](local-self-hosted.md#requests-go-in-task-order).
 
 Algunos servicios usan un inicio de sesión en tu computadora en lugar de una clave. Muestran una etiqueta **Sign in** (Iniciar sesión) y no tienen campo de clave. Consulta [Conexiones de suscripción de Claude, ChatGPT y Grok](subscription-clis.md). Para un servidor en tu propia computadora, consulta [Conectar un modelo local o autoalojado](local-self-hosted.md). Después de una prueba fallida aparece **Continue anyway** (Continuar de todos modos). Guarda la cuenta sin que la prueba haya pasado.
 
@@ -64,13 +64,20 @@ Si empiezas un chat antes de tener un modelo, Marinara abre primero la ventana *
 
 ## El panel Connections
 
-Gestionas las cuentas en el panel **Connections**. De arriba abajo, muestra:
+Gestionas las cuentas en el panel **Connections**. Tiene tres pestañas en la parte superior:
 
-- **Search models and accounts** (Buscar modelos y cuentas), un cuadro de búsqueda que filtra la lista a medida que escribes. Aparece cuando tienes 8 modelos o más.
-- **Add**, que abre **Add account**, y **More actions** (Más acciones; tres puntos), que tiene **Import account** (Importar cuenta), **Export all accounts** (Exportar todas las cuentas), el orden, el plegado y la agrupación.
-- El resumen **Jobs** (Tareas). Muestra tu modelo **Main** y una frase sobre las demás tareas. Consulta [Elegir el modelo para cada tarea](#choosing-the-model-for-each-job).
-- La tarjeta **Built-in model**. Consulta [Configuración del modelo integrado](local-model.md).
-- Tus cuentas, cada una con sus modelos guardados debajo. Consulta [Organizar las conexiones](organizing-connections.md).
+| Pestaña | Qué muestra |
+| --- | --- |
+| **Accounts** (Cuentas) | Tus cuentas, cada una con sus modelos guardados debajo. Consulta [Organizar las conexiones](organizing-connections.md). |
+| **Jobs** (Tareas) | Qué modelo realiza cada tarea. Consulta [Elegir el modelo para cada tarea](#choosing-the-model-for-each-job). La pestaña se marca cuando una tarea necesita atención. |
+| **Built-in** (Integrado) | Los modelos que Marinara ejecuta en este dispositivo, en **On this device** (En este dispositivo), y los servidores de modelos que encontró en tu computadora. Consulta [Configuración del modelo integrado](local-model.md). En un teléfono, la pestaña solo aparece cuando tiene algo que mostrar. |
+
+La pestaña **Accounts** tiene estos controles en la parte superior:
+
+- **Add**, que abre **Add account**, e **Import / Export** (Importar / Exportar), que abre **Import / Export Connections** (Importar / Exportar conexiones). Consulta [Exportar e importar](organizing-connections.md#export-and-import).
+- Un cuadro de búsqueda, **Search N models** (Buscar en N modelos), que filtra la lista a medida que escribes.
+- **Sort accounts** (Ordenar cuentas), junto al cuadro de búsqueda, y **More actions** (Más acciones; tres puntos), que tiene **Select models** (Seleccionar modelos), **Export all accounts** (Exportar todas las cuentas) y ajustes de plegado, agrupación e insignias.
+- **New Folder** (Nueva carpeta…). Consulta [Carpetas](organizing-connections.md#folders).
 
 Una **cuenta** es una clave, un inicio de sesión o una dirección guardados para un servicio. Si usas dos claves para el mismo servicio, tienes dos cuentas. Un **modelo** es un modelo de IA que guardaste desde una cuenta. Cada modelo guardado conserva sus propios ajustes.
 
@@ -80,9 +87,7 @@ Una **cuenta** es una clave, un inicio de sesión o una dirección guardados par
 
 Una tarea es algo que un modelo hace por ti. **Main** (Principal) escribe las respuestas en tus chats, **Agents** (Agentes) ejecuta los agentes auxiliares, y otras tareas crean imágenes, hablan o responden preguntas de sí o no para los agentes.
 
-El resumen **Jobs**, en la parte superior del panel, muestra la fila **Main** y una frase como "Every other job that is on follows Main, except Images." (Todas las demás tareas activadas siguen a Main, excepto Images). Una tarea que sigue a Main usa el modelo Main. Las tareas desactivadas aparecen en la página **Jobs**. Una tarea con un problema, como un modelo cuya cuenta está desactivada, tiene su propia línea con un botón para solucionarlo.
-
-Para ver todas las tareas, haz clic en **All jobs** (Todas las tareas) o en el encabezado **Jobs**. La página **Jobs** las enumera en este orden:
+Para ver todas las tareas, haz clic en la pestaña **Jobs** del panel **Connections**. Una tarea que sigue a Main usa el modelo Main. Una tarea con un problema, como un modelo cuya cuenta está desactivada, aparece con su propio modelo y un botón para solucionarlo. La pestaña **Jobs** enumera las tareas en este orden:
 
 | Parte | Qué enumera |
 | --- | --- |
@@ -91,7 +96,7 @@ Para ver todas las tareas, haz clic en **All jobs** (Todas las tareas) o en el e
 | **Follow Main** (Seguir al principal), **Follow Agents** (Seguir a los agentes) | Las tareas que usan el modelo Main o el de Agents, como botones pequeños. |
 | **Off** | Las tareas que todavía no tienen modelo, como botones pequeños. **Pick** (Elegir) significa que tus cuentas tienen modelos para ella. **Add** significa que no tienen ninguno, y **Set up** (Configurar) significa que la tarea necesita que primero se instale algo. |
 
-Cada tarea aparece una sola vez en la página. Haz clic en **Connections** en la parte superior de la página para volver a la lista.
+Además de Main, Agents y las tareas de medios, la página tiene **Image reading** (Lectura de imágenes) y **Schedules** (Horarios). **Schedules** es el modelo que escribe los horarios de los personajes (consulta [Horarios](../conversation/schedules.md)); mientras no tenga un modelo, usa el del chat y, después, Main. Cada tarea aparece una sola vez en la página. Haz clic en la pestaña **Accounts** para volver a la lista.
 
 Para cambiar el modelo de una tarea, haz clic en su fila o en su botón. Se abre **Model for** (Modelo para) esa tarea, excepto en tres filas. **Decision** y **Embeddings** abren sus propios controles (consulta [Modelos de decisión](decision-models.md) y [Proveedores de IA compatibles](providers-reference.md#embeddings)). **Dictation** (Dictado) abre la configuración de voz a texto. **Voice**, **Dictation** e **Image reading** (Lectura de imágenes) también tienen un engranaje para abrir su ventana de ajustes; la de lectura de imágenes contiene lo que se le pide al modelo (consulta [Descripción de imágenes](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Elegir un modelo de **Voice** activa la síntesis de voz.
 

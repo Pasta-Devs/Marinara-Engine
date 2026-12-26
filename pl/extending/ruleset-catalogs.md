@@ -28,10 +28,15 @@ Nagłówek trafia do `catalogs` na najwyższym poziomie pliku, obok `gm`.
 ```
 
 - `id` i `label`: ID przestrzega reguł identyfikatorów arkusza; etykieta nazywa selektor.
-- `holds`: `"rows"` (domyślnie i we wszystkich katalogach sprzed tego wydania), `"creatures"` lub `"items"`. Katalog stworzeń jest bestiariuszem czytanym przez walkę, a katalog przedmiotów wymienia rzeczy niesione przez drużynę. Żaden z nich nic nie zapisuje w arkuszu, nie deklaruje `feeds` i nie pojawia się w selektorze. Zobacz niżej [Stworzenia](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) i [Przedmioty](ruleset-items.md).
+- `holds`: `"rows"` (domyślnie), `"creatures"` lub `"items"`. Katalog stworzeń jest bestiariuszem czytanym przez walkę, a katalog przedmiotów wymienia rzeczy niesione przez drużynę. Żaden z nich nic nie zapisuje w arkuszu, nie deklaruje `feeds` i nie pojawia się w selektorze. Zobacz niżej [Stworzenia](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) i [Przedmioty](ruleset-items.md).
 - `feeds`: od jednej do ośmiu list arkusza, do których mogą pisać wpisy katalogu. Wymagane dla katalogu wierszy, odrzucane dla katalogu stworzeń lub przedmiotów. Wpis nigdy nie zapisze do niewymienionej listy ani wartości niedozwolonej przez jej kolumny.
 - `filters`: opcjonalne, do ośmiu. Pola zawężania listy w selektorze: `number`, wartość `text` lub `tags` (kilka słów). `startFrom` wskazuje pole arkusza ustawiane przy otwarciu, więc postać z Calling równym Tinker widzi najpierw wpisy Tinker.
 - `units`: opcjonalne. Znaczenie zasięgu lub wielkości obszaru w bloku `mechanics` wpisu w twoim systemie.
+- `entries`: same wpisy, do 2 000 (zobacz [Wpis](#an-entry)).
+- `asset`: opcjonalne, w pakiecie zamiast `entries`. Ścieżka osobnego pliku katalogu, `catalogs/<catalog id>.json`, dla listy zbyt długiej na plik zestawu zasad o limicie 512 KB (zobacz [Jako plik pakietu](writing-rulesets.md#as-a-package-file)).
+- `from`: opcjonalne. Zapożycza cały katalog innego zainstalowanego zestawu zasad, na przykład stworzenia z SRD (Capability API 1.220). Wpisy obok niego uzupełniają zapożyczone wpisy lub zastępują wpis o tym samym identyfikatorze. Szczegóły opisuje sekcja [Zapożyczone katalogi](ruleset-character-builder.md).
+
+<a id="an-entry"></a>
 
 ## Wpis
 
@@ -190,7 +195,7 @@ Wszystko albo nic. Jeśli którejkolwiek części nie można opłacić, całe po
 
 ## Wewnątrz definicji lub we własnym pliku
 
-Mały katalog umieszcza się bezpośrednio w `ruleset.json`, w `entries` nagłówka. Długi katalog ma własny plik wskazany w nagłówku przez `asset`. Katalog ma dokładnie jedną z tych dwóch form.
+Mały katalog umieszcza się bezpośrednio w `ruleset.json`, w `entries` nagłówka. Długi katalog ma własny plik wskazany w nagłówku przez `asset`. Katalog, który niczego nie zapożycza, ma dokładnie jedną z tych dwóch form. Katalog zapożyczający katalog innego zestawu zasad przez `from` nie ma `asset` i może zawierać obok własne `entries` lub ich nie mieć (zobacz **Zapożyczone katalogi** w przewodniku [Kreator postaci zestawu zasad](ruleset-character-builder.md)).
 
 ```json
 { "id": "knacks", "label": "Knacks", "feeds": ["knacks"], "asset": "catalogs/knacks.json" }

@@ -26,6 +26,8 @@ Marinara applique deux budgets chaque fois qu'il construit un prompt. Si une ent
 
 Par exemple, avec un **Token Budget** de 2048, une entrée de 3000 tokens ne peut jamais être ajoutée, même seule. Baisse un budget si un lorebook prend trop de place. Augmente-le si des entrées importantes sont sans cesse écartées.
 
+<a id="set-the-chats-lorebook-token-budget"></a>
+
 ## Régler le Lorebook Token Budget du chat
 
 1. Ouvre un chat.

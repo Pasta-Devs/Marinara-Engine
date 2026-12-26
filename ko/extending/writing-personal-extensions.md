@@ -16,7 +16,7 @@ External Extensions는 [서드파티 가져오기 허용](personal-extensions.md
 | --- | --- | --- |
 | Sandboxed Browser Extension | 비공개 상태, 활성 채팅 컨텍스트, 버튼, 메뉴 동작, Marinara가 렌더링하는 패널 | Marinara DOM, 쿠키, 브라우저 저장소, 네트워크 또는 임의 HTML에 접근할 수 없음 |
 | Server Extension | 관리형 타이머와 비공개 확장 기능 저장소가 필요한 백그라운드 로직 | 별도의 OS 샌드박스. Marinara 파일, 시크릿, 네트워크, 자식 프로세스 또는 네이티브 모듈에 접근할 수 없음 |
-| Full-page External Extension | Marinara 페이지 또는 동일 출처 API가 필요한 레거시 코드 | 샌드박스 없음. 완전히 신뢰하는 바로 그 코드에만 사용 |
+| Full page External Extension | Marinara 페이지 또는 동일 출처 API가 필요한 레거시 코드 | 샌드박스 없음. 완전히 신뢰하는 바로 그 코드에만 사용 |
 
 Browser Extensions는 지원되는 모든 플랫폼에서 작동합니다. Server Extensions에는 macOS Seatbelt 또는 Linux Bubblewrap이 필요합니다. Server Extension을 선택하기 전에 [플랫폼 표](personal-extensions.md#platform-support)를 확인하세요.
 
@@ -124,9 +124,11 @@ marinara.onCleanup(() => panel.remove());
 
 일반 UI에는 [Marinara가 렌더링하는 패널](#add-a-marinara-rendered-panel)을, 채팅을 인식하는 동작에는 [활성 채팅 컨텍스트](#use-active-chat-context)를, 사용자 지정 `/roll` 표기법에는 [주사위 형식](#add-a-dice-format)을 사용하세요. 확장 기능 상태는 브라우저 저장소가 아니라 `marinara.storage`에 저장해야 합니다.
 
-`showWindow({ title, elements, onEvent, onClose })`는 `update({ title?, elements? })`와 `close()`가 있는 핸들을 반환합니다. 패키지 CSS는 이 샌드박스 iframe 창에 스타일을 적용합니다. 호스트가 렌더링하는 기여에는 항상 Marinara의 테마와 컨트롤이 사용됩니다.
+`showWindow({ title, elements, onEvent, onClose })`는 불투명 출처 iframe 안에 임시 창을 엽니다. 패널과 같은 고정 컨트롤을 사용하며, `update({ title?, elements? })`와 `close()`가 있는 핸들을 반환합니다. 패키지 CSS는 이 샌드박스 iframe 창에 스타일을 적용합니다. 호스트가 렌더링하는 기여에는 항상 Marinara의 테마와 컨트롤이 사용됩니다. 도구를 Marinara의 평소 내비게이션으로 열 수 있어야 한다면 기여 쪽을 사용하세요.
 
-안전한 Browser 런타임에는 DOM 또는 네트워크 API가 없습니다. 이 경계를 우회하지 마세요. 유용한 기능이 없다면 기본적으로 전체 페이지 접근으로 전환하지 말고 범위가 좁은 호스트 기능을 요청하세요.
+안전한 Browser 런타임에는 DOM 또는 네트워크 API가 없습니다. 이 경계를 우회하지 마세요. 유용한 기능이 없다면 기본적으로 전체 페이지 접근으로 전환하지 말고 [Marinara Engine GitHub 저장소](https://github.com/Pasta-Devs/Marinara-Engine/issues)의 이슈에서 범위가 좁은 호스트 기능을 요청하세요.
+
+<a id="context-capabilities"></a>
 
 ### 컨텍스트 기능
 
@@ -138,11 +140,11 @@ marinara.onCleanup(() => panel.remove());
 }
 ```
 
-- `read_active_characters`는 활성 채팅의 캐릭터 카드에서 범위가 제한된 필드를 채웁니다.
-- `read_active_persona`는 선택한 페르소나에서 범위가 제한된 필드를 채웁니다.
-- `full_page_access`는 샌드박스가 없는 호환 런타임을 선택하며 External Extensions에서만 사용할 수 있습니다.
+- `read_active_characters`는 활성 채팅의 캐릭터 카드에서 범위가 제한된 필드로 `characters`를 채웁니다.
+- `read_active_persona`는 활성 채팅에서 선택한 페르소나의 범위가 제한된 필드로 `persona`를 채웁니다.
+- `full_page_access`는 샌드박스가 없는 호환 런타임을 선택하며 External Extensions에서만 사용할 수 있습니다. [레거시 확장 기능과 전체 페이지 확장 기능](#legacy-and-full-page-extensions)을 참고하세요.
 
-기능을 변경하면 실행 코드 해시가 바뀌고 확장 기능이 비활성화되며 새 검토가 필요합니다.
+해당 권한이 없으면 `characters`는 `[]`로, `persona`는 `null`로 남습니다. Marinara는 요청된 모든 권한을 **Requested access**(요청된 접근 권한)에 표시하고, 정확한 해시를 승인하는 대화 상자에서 다시 표시합니다. 기능을 추가하거나 제거하면 실행 코드 해시가 바뀌고 확장 기능이 비활성화되며 승인을 새로 받아야 합니다. 각 권한이 반환하는 정확한 필드 목록은 [활성 채팅 컨텍스트 사용하기](#use-active-chat-context)에 있습니다.
 
 <a id="what-a-browser-extension-can-do"></a>
 
@@ -153,16 +155,6 @@ Browser Extension은 불투명 출처(opaque origin) 샌드박스 iframe 안의 
 확장 기능은 `marinara.ui.registerContribution(...)`으로 상단 바나 사이드 패널 동작, Extensions 메뉴 항목, 오른쪽에 계속 표시되는 패널을 추가할 수 있습니다. Marinara는 이 화면 요소를 현재 테마와 정해진 컨트롤 묶음으로 렌더링합니다. 그 컨트롤은 제목, 텍스트, 서식이 고정된 출력, 버튼, 텍스트 입력란, 선택 목록, 토글, 슬라이더, 색상 컨트롤, 여백입니다. 확장 기능이 제공하는 것은 콘텐츠와 상태뿐이며, HTML, CSS, URL, React 컴포넌트, 호스트 이벤트 핸들러는 제공하지 않습니다.
 
 이 UI 기능과 규칙은 출처와 관계없이 샌드박스에서 실행되는 모든 Browser Extension에 똑같이 적용됩니다. 가져온 서드파티(External) Extension도 이 안전한 런타임을 사용합니다. 패키지가 **Full page access**(전체 페이지 접근)를 명시적으로 요청하거나 아래에서 설명하는 샌드박스 이전 `marinara.extension` 형식을 사용하는 경우만 예외입니다.
-
-### 텍스트 토큰 수 추정
-
-Browser, Full page access, Server 방식의 Personal Extensions(개인 확장)는 Marinara에 내장된 텍스트 토큰 수 추정 함수를 사용할 수 있습니다.
-
-```js
-const tokens = marinara.estimateTextTokens(text);
-```
-
-시그니처는 `estimateTextTokens(text: string): number`이며, `@marinara-engine/shared`에서 내보내는 `PersonalExtensionTokenApi` 타입에도 정의되어 있습니다. 이 호출은 동기식이고 추가 기능이 필요하지 않으며, 토크나이저로 센 정확한 값이 아니라 특정 모델에 종속되지 않는 Marinara의 토큰 수 추정값을 반환합니다. 이전 Engine에서는 호출하기 전에 `typeof marinara.estimateTextTokens === "function"`을 확인하세요.
 
 <a id="add-a-marinara-rendered-panel"></a>
 
@@ -242,7 +234,7 @@ marinara.ui.registerContribution({
 
 ### 활성 채팅 컨텍스트 사용하기
 
-Browser Extension API 버전 5는 Marinara에 현재 표시된 채팅의 불투명 식별자를 제공합니다.
+`marinara.context`는 Marinara에 현재 표시된 채팅의 불투명 식별자를 제공합니다.
 
 ```js
 const renderForContext = async ({ chatId, characterId, characterIds, personaId, characters, persona }) => {
@@ -270,19 +262,7 @@ marinara.onCleanup(unsubscribe);
 
 `marinara.context.get()`은 구독하지 않고 같은 현재 스냅샷을 반환합니다. 활성 채팅이 없으면 `chatId`는 `null`이고 `characterIds`는 비어 있습니다. `characterId`는 캐릭터가 정확히 한 명 참여할 때만 채워집니다. 그룹 채팅에서는 모든 참여자가 `characterIds`로 제공되고 `characterId`는 `null`로 남습니다. `personaId`는 `read_active_persona`가 승인된 경우에만 채워집니다.
 
-채팅 ID와 캐릭터 ID는 항상 제공되므로, 확장 기능이 자기 비공개 저장소를 ID별로 나눠 쓸 수 있습니다. 레코드 필드를 받으려면 확장 기능 매니페스트에 다음 선택적 권한 중 하나 또는 둘 다가 필요합니다.
-
-```json
-{
-  "runtime": "client",
-  "capabilities": ["read_active_characters", "read_active_persona"]
-}
-```
-
-- `read_active_characters`는 활성 채팅에 참여하는 카드 정보로 `characters`를 채웁니다.
-- `read_active_persona`는 활성 채팅에서 선택한 페르소나 정보로 `persona`를 채웁니다.
-
-권한이 없으면 해당 값은 `[]` 또는 `null`로 남습니다. Marinara는 요청된 모든 권한을 **Requested access**(요청된 접근 권한)에 표시하고, 정확한 해시를 승인하는 대화 상자에서 다시 표시합니다. 권한을 추가하거나 제거하면 실행 코드 해시가 바뀌고 확장 기능이 비활성화되며 승인을 새로 받아야 합니다.
+채팅 ID와 캐릭터 ID는 항상 제공되므로, 확장 기능이 자기 비공개 저장소를 ID별로 나눠 쓸 수 있습니다. `characters`와 `persona` 레코드 필드에는 [컨텍스트 기능](#context-capabilities)의 선택적 권한이 필요합니다.
 
 캐릭터 스냅샷에는 `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe`, `conversationDisplayName`만 들어갑니다. 페르소나 스냅샷에는 `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe`, `conversationDisplayName`만 들어갑니다. 텍스트는 샌드박스 브리지를 넘기 전에 길이가 제한됩니다.
 
@@ -292,7 +272,7 @@ Marinara는 메시지, 제작자 노트, 시스템 프롬프트, 후행 지시�
 
 ### 주사위 형식 추가하기
 
-Browser Extension API 버전 6에서는 확장 기능이 서사 주사위 풀 같은 자체 표기법을 `/roll`에 추가할 수 있습니다. 확장 기능이 표기법을 읽고 굴릴 주사위를 지정하면, Marinara가 자체 보안 주사위 굴림 기능으로 굴리고 나온 눈을 돌려줍니다. 확장 기능은 굴림의 의미를 정할 수 있지만, 나온 눈을 정할 수는 없습니다.
+`marinara.dice.registerFormat`을 사용하면 확장 기능이 서사 주사위 풀 같은 자체 표기법을 `/roll`에 추가할 수 있습니다. 확장 기능이 표기법을 읽고 굴릴 주사위를 지정하면, Marinara가 자체 보안 주사위 굴림 기능으로 굴리고 나온 눈을 돌려줍니다. 확장 기능은 굴림의 의미를 정할 수 있지만, 나온 눈을 정할 수는 없습니다.
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -325,6 +305,8 @@ marinara.onCleanup(() => format.remove());
 
 주사위 형식은 브라우저의 `/roll`에 적용됩니다. Game Master의 `roll_dice` 도구와 다른 서버 측 굴림은 내장 표기법과 규칙 집합의 주사위를 계속 사용합니다. 이전 Engine에서는 호출하기 전에 `typeof marinara.dice?.registerFormat === "function"`을 확인하세요.
 
+<a id="legacy-and-full-page-extensions"></a>
+
 ### 레거시 확장 기능과 전체 페이지 확장 기능
 
 날씨 조절기, 프롬프트 편집기를 비롯한 묵직한 워크플로도 기여 기능으로 만들기에 알맞은 사례입니다. 이런 도구를 안전하게 옮길 때는 메뉴나 상단 바의 실행 버튼에 단계별로 갱신되는 패널을 붙이면 됩니다. 다만 DOM 오버레이를 끼워 넣거나, Marinara의 CSS 선택자를 조회하거나, React 내부 구조를 훑거나, 동일 출처 `/api` 경로를 호출하는 기존 패키지는 그대로는 안전한 런타임으로 가져올 수 없습니다.
@@ -342,13 +324,11 @@ External Extension이 호스트 DOM 접근에 의존한다면 다음과 같이 �
 
 **전체 페이지 접근은 샌드박스 기능이 아닙니다.** 승인된 JavaScript와 CSS가 Marinara의 페이지 안에서 실행됩니다. 이 코드는 현재 브라우저 세션에 보이는 것이라면 무엇이든 읽거나 바꿀 수 있고, 채팅과 카드를 들여다보고, 브라우저 저장소를 쓰고, 네트워크 요청을 보내고, 동일 출처의 Marinara API를 호출할 수 있습니다. 브라우저 콘솔에 붙여넣은 코드와 실질적으로 같은 페이지 권한을 가집니다. Professor Mari가 만든 초안은 이 권한을 요청할 수 없습니다.
 
-전체 페이지 확장 기능은 네트워크 요청에 `marinara.fetch(...)`를 사용해야 합니다. 시그니처와 결과는 `window.fetch`와 같으며, **Settings > Addons > External Extensions**에서 해당 확장 기능의 세션 내 요청 수, 응답에 보고된 전송 바이트 수, 최근 요청 빈도, 높은 트래픽이 지속될 때의 경고를 표시할 수 있게 해 줍니다. 전체 페이지 접근 코드는 신뢰하는 페이지 코드이므로 `window.fetch` 직접 호출도 계속 쓸 수 있지만, 그 요청은 확장 기능에 귀속시킬 수 없습니다.
+전체 페이지 확장 기능은 네트워크 요청에 `marinara.fetch(...)`를 사용해야 합니다. 시그니처와 결과는 `window.fetch`와 같으며, **Settings → Addons → External Extensions**에서 해당 확장 기능의 세션 내 요청 수, 응답에 보고된 전송 바이트 수, 최근 요청 빈도, 높은 트래픽이 지속될 때의 경고를 표시할 수 있게 해 줍니다. 전체 페이지 접근 코드는 신뢰하는 페이지 코드이므로 `window.fetch` 직접 호출도 계속 쓸 수 있지만, 그 요청은 확장 기능에 귀속시킬 수 없습니다.
 
 Marinara는 명시적인 `capabilities` 필드가 없는 구형 `kind: "marinara.extension"` v1 봉투를 샌드박스 이전 패키지로 인식하고, 가져오는 시점에 **Full page access**를 부여합니다. 덕분에 WeatherTweaker 같은 레거시 패키지가 Worker 안에서 조용히 실패하지 않고 올바른 검토 절차를 밟게 됩니다. 이 봉투를 쓰면서도 안전한 런타임을 원하는 최신 패키지라면 `"capabilities": []`를 넣어야 합니다.
 
 External Extension의 두 관문과 정확한 해시 승인은 이 경우에도 그대로 적용됩니다. 코드, CSS, 권한이 바뀌면 확장 기능이 비활성화되고 승인을 새로 받아야 합니다. 비활성화하면 Marinara가 넣어 둔 스크립트와 스타일시트 노드를 제거하고, 호환 API로 만든 타이머를 취소하고, `marinara.onCleanup(...)`으로 등록한 콜백을 실행합니다. 다만 페이지 코드는 등록되지 않은 리스너, 타이머, 전역 변수, DOM 변경을 만들 수 있어서 정리는 최선을 다하는 수준입니다. 확장 기능을 비활성화한 뒤에도 무언가 남아 있으면 페이지를 새로 고치세요.
-
-구형 `marinara.ui.showWindow(...)` API도 계속 쓸 수 있으며, 불투명 출처 iframe 안에 임시 창을 띄웁니다. 같은 고정 컨트롤을 사용하고 `update(...)`와 `close()` 핸들을 반환합니다. 도구를 Marinara의 평소 내비게이션으로 열 수 있어야 한다면 기여 쪽을 사용하세요.
 
 ## Server Extension 빠른 시작
 
@@ -395,9 +375,19 @@ marinara.onCleanup(() => marinara.clearInterval(timer));
 
 같은 실행 가능 패키지는 `docs/examples/personal-extensions/server-minimal/`에 있습니다.
 
-서버 코드에는 `marinara.runtime`, `marinara.version`, 확장 기능 ID, `log`, `storage`, 관리형 타이머, `onCleanup`이 제공됩니다. 파일 시스템, 프로세스, 네트워크, 모듈 로딩 또는 Marinara 데이터베이스에는 접근할 수 없습니다.
+서버 코드에는 `marinara.runtime`, `marinara.version`, 확장 기능 ID, `log`, `storage`, `estimateTextTokens`, 관리형 타이머, `onCleanup`이 제공됩니다. 파일 시스템, 프로세스, 네트워크, 모듈 로딩 또는 Marinara 데이터베이스에는 접근할 수 없습니다.
 
 호스트가 Seatbelt 또는 Bubblewrap을 구성할 수 없으면 Server Extensions는 비활성화된 상태로 유지됩니다. 이는 확장 기능 오류가 아니라 플랫폼 제한입니다.
+
+## 텍스트 토큰 수 추정
+
+Browser, Full page access, Server 방식의 Personal Extensions(개인 확장)는 Marinara에 내장된 텍스트 토큰 수 추정 함수를 사용할 수 있습니다.
+
+```js
+const tokens = marinara.estimateTextTokens(text);
+```
+
+시그니처는 `estimateTextTokens(text: string): number`이며, `@marinara-engine/shared`에서 내보내는 `PersonalExtensionTokenApi` 타입에도 정의되어 있습니다. 이 호출은 동기식이고 추가 기능이 필요하지 않으며, 토크나이저로 센 정확한 값이 아니라 특정 모델에 종속되지 않는 Marinara의 토큰 수 추정값을 반환합니다. 이전 Engine에서는 호출하기 전에 `typeof marinara.estimateTextTokens === "function"`을 확인하세요.
 
 ## 패키지 및 매니페스트 레퍼런스
 
@@ -425,7 +415,7 @@ marinara.onCleanup(() => marinara.clearInterval(timer));
 | 이름 / 버전 / 설명 | 200자 / 64자 / 2,000자 |
 | Browser 또는 Server JS | 필드별 소스 제한 없음. 바깥쪽 파일, 아카이브 또는 요청 경계는 계속 적용 |
 | CSS | 256 KiB |
-| 가져온 ZIP | 압축 상태 32 MiB, 텍스트 항목당 2 MiB, 추출된 전체 텍스트 16 MiB |
+| 가져온 ZIP | 압축 상태 256 MiB, 텍스트 항목당 2 MiB, 추출된 전체 텍스트 16 MiB |
 | 비공개 저장소 | 확장 기능당 직렬화된 JSON 1,000,000바이트 |
 
 ZIP, 요청, 샌드박스 메시지, 저장소 제한은 각각 다른 전송 또는 런타임 경계를 보호합니다. 실행 가능한 소스 코드 정책이 아닙니다.
@@ -436,9 +426,9 @@ ZIP, 요청, 샌드박스 메시지, 저장소 제한은 각각 다른 전송 �
 - 코드, CSS, 런타임 또는 기능을 편집하면 승인이 해제되고 확장 기능이 비활성화됩니다.
 - 같은 이름을 다시 가져오면 확인 후 기존 레코드가 업데이트됩니다. 바이트 단위로 동일한 항목을 다시 가져오면 현재 해시와 승인이 유지됩니다. 실행 가능한 콘텐츠가 바뀌면 승인이 해제됩니다. 숫자 버전이 다운그레이드를 나타내면 Marinara가 경고합니다.
 - **Export**(내보내기)는 현재 매니페스트와 소스 파일을 이식 가능한 패키지로 내보냅니다. 승인은 내보내지지 않습니다.
-- 리비전 복원, 프로필 가져오기 또는 백업 복원 후에는 다시 검토할 때까지 확장 기능이 비활성화됩니다.
-- **Disable**(비활성화)은 런타임과 등록된 정리를 중지합니다. 전체 페이지 코드가 등록되지 않은 부작용을 만들었다면 페이지를 새로 고쳐야 할 수 있습니다.
-- **Delete**(삭제)는 설치된 레코드를 삭제합니다. 나중에 소스가 필요할 수 있다면 먼저 내보내세요.
+- **Disable**(비활성화)은 런타임을 중지하고 등록된 정리를 실행합니다. 전체 페이지 코드가 등록되지 않은 부작용을 만들었다면 페이지를 새로 고쳐야 할 수 있습니다.
+
+리비전 히스토리, 복원, 삭제, 고장 난 확장 기능 복구는 [내보내기, 리비전, 복구](personal-extensions.md#export-revisions-and-recovery)에서 설명합니다.
 
 ## 디버깅
 
@@ -460,4 +450,4 @@ CSS, 비공개 저장소, 가져오기 아카이브, 런타임 메시지는 서�
 - [개인 확장](personal-extensions.md)
 - [서버 설정](../CONFIGURATION.md)
 - [문제 해결](../TROUBLESHOOTING.md)
-- [Personal Extension 아키텍처](../development/personal-extensions.md)
+- [Personal Extension 아키텍처](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md), 유지관리자용

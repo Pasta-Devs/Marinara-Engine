@@ -15,6 +15,8 @@ Sekcje na tej stronie:
 - [Używanie przedmiotów w walce](#using-items-in-a-fight)
 - [Przedmioty w bitwach Turn-Based i Tactical](#items-in-turn-based-and-tactical-battles)
 - [Łupy](#loot)
+- [Zbieranie surowców i receptury](#gathering-and-recipes)
+- [Zapasy](#supplies)
 - [Pieniądze](#money)
 - [Początkowy sprzęt](#starting-gear)
 - [Targi](#markets)
@@ -23,7 +25,6 @@ Sekcje na tej stronie:
 Pancerz, broń, mikstury, wyposażenie, amunicja i pieniądze to przedmioty. Opcjonalny blok `items` deklaruje słowa, którymi opisuje się każdy przedmiot twojego zestawu zasad, a katalog z `holds: "items"` wymienia same przedmioty. Oba wymagają Capability API 1.49; `rarityCaps` i `propose` bloku, które dotyczą przedmiotów wymyślanych przez Mistrza Gry, wymagają 1.51, wartość odczytująca przedmioty posiadane przez postać (`itemStat`) – 1.52, działanie przedmiotu na testy, gdy jest założony lub niesiony, wraz z limitami `bonus` bloku – 1.53, wymagania przedmiotu wobec noszącego i zmieniane przez niego atrybuty – 1.54, `attack` broni – 1.55, działanie przedmiotu w walce – 1.56, to, czym broń strzela i ile ma załadowane – 1.57, tryby broni, atak drugą ręką, minimum obrażeń i stany przy trafieniu – 1.58, działanie użycia przedmiotu w walce wraz z jego ładunkami – 1.59, użycie przywracające pulę – 1.60, ładunki odzyskiwane przy odpoczynku lub przedmiot niszczący się po opróżnieniu – 1.61, użycie wymagające najpierw testu (`gate`) – 1.62, tabele łupów i łupy stworzenia – 1.63, pozycja łupów dająca monety lub warstwa usuwająca monety – 1.64, targ, miejscowość `sold` przedmiotu i `service` – 1.65, dzień targowy (sakiewka, `buyBack`, `stock` sprzedawcy, liczba `limited` albo `sold` bez wskazanej miejscowości) – 1.69, efekt dodatkowy działający przy trzymanej broni (`weapons`) – 1.70, początkowy sprzęt (`startingGear`) – 1.78, ryzykowny przedmiot, podróbka lub nieuczciwy sprzedawca – 1.79, a `unsold` targu (lub `items` warstwy) – 1.813.
 
 <a id="the-items-block"></a>
-
 ## Blok przedmiotów
 
 Blok trafia do `items` na najwyższym poziomie pliku. Oto blok Ember Roads, nieco skrócony:
@@ -102,14 +103,13 @@ Blok trafia do `items` na najwyższym poziomie pliku. Oto blok Ember Roads, niec
 - `rarityCaps`: opcjonalne, najwyżej jeden na rzadkość. Najwięcej, ile może dać przedmiot wymyślony przez Mistrza Gry przy tej rzadkości: największa wartość każdej statystyki liczbowej wskazanej w `stats`, w jej własnym zakresie i jako liczba całkowita dla statystyki przyjmującej liczby całkowite, oraz `bonus` (Capability API 1.53), największa stała premia, jaką może dodać jeden z jego modyfikatorów działających, gdy przedmiot jest założony lub niesiony. Przy rzadkości z `bonus` premia w kościach jest pomijana, bo kości nie da się ograniczyć do liczby; kara nigdy nie jest ograniczana. Wymyślony przedmiot jest do tego dopasowywany; przedmioty wymienione w twoich katalogach należą do ciebie i nigdy nie są ograniczane.
 - `propose`: domyślnie `true`. `false` zabrania Mistrzowi Gry wymyślania przedmiotów twojego zestawu zasad.
 - `native`: domyślnie `true`. `false` wyłącza własne, nietypowane przedmioty trybu Game Mode w grach z twoim zestawem zasad (zobacz **Co odczytuje przedmioty**). Mistrz Gry nadal może wymyślać przedmioty, opisane słowami twojego zestawu.
-- `freeform`: czym staje się przedmiot wpisany przez gracza. `"plain"` (domyślnie) zachowuje go jako przedmiot bez zasad, jak dotąd. `"refuse"` dopuszcza tylko przedmioty twojego zestawu zasad.
+- `freeform`: czym staje się przedmiot wpisany przez gracza. `"plain"` (domyślnie) zachowuje go jako przedmiot bez zasad. `"refuse"` dopuszcza tylko przedmioty twojego zestawu zasad.
 - `lootTables` (Capability API 1.63): opcjonalne, do 24. Co zostawiają stworzenia z wygranej walki i co daje `[loot:]` Mistrza Gry (zobacz niżej Łupy).
 - `gathering` (Capability API 1.870): opcjonalne, do 40. Z której tabeli łupów losuje miejsce zbierania surowców na mapie świata (zobacz niżej Zbieranie surowców i receptury).
 - `recipes` (Capability API 1.870): opcjonalne, do 64. Co drużyna może wytworzyć w obozie lub warsztacie (zobacz niżej Zbieranie surowców i receptury).
 - `supplies` (Capability API 1.873): opcjonalne, do 12. Co drużyna nosi i zużywa w terenie: żywność i woda, oświetlenie, namioty, zaopatrzenie pojazdu (zobacz niżej Zapasy).
 
 <a id="an-item"></a>
-
 ## Przedmiot
 
 Katalog przedmiotów nie deklaruje `feeds`:
@@ -154,7 +154,6 @@ Każdy wpis zawiera `item` zamiast `rows` lub `creature`:
 Przedmiot nie ma `mechanics`: jego działanie zapisuje się w bloku `item`.
 
 <a id="what-reads-items"></a>
-
 ## Co odczytuje przedmioty
 
 Wszystko powyższe jest sprawdzane przy imporcie zestawu zasad, a twoje katalogi przedmiotów są dostarczane razem z nim. W grze odczytuje je ekwipunek trybu Game Mode:
@@ -163,7 +162,7 @@ Wszystko powyższe jest sprawdzane przy imporcie zestawu zasad, a twoje katalogi
 - **Nazwy odnajdują twoje przedmioty.** Nazwa wpisana przez gracza lub zapisana przez Mistrza Gry w `[inventory: action="add"]`, będąca `label` jednego z twoich przedmiotów, niezależnie od wielkości liter, dodaje ten przedmiot. Gdy dwa przedmioty mają tę samą etykietę, nazwa odnajduje ten, który twoje katalogi wymieniają jako pierwszy.
 - **`stack`** jest przestrzegane: dodanie, ustawienie, połączenie lub przekazanie ponad ten limit wypełnia stos i zaczyna nowy.
 - **`freeform: "refuse"`** zostawia graczowi tylko twoje przedmioty: selektor i nazwy, które są twoimi przedmiotami.
-- **`native: false`** zostawia Mistrzowi Gry tylko twoje przedmioty i te, które sam wymyśli: nazwa, która nie jest żadnym z nich, jest odrzucana (`not-ruleset-item`), choć nadal można dodać więcej czegoś, co już jest w posiadaniu, o czym mówią jego instrukcje. Walka nie pyta już modelu, co robią przedmioty z ekwipunku, więc walczą tylko twoje przedmioty: w walce według zestawu zasad trzymana broń i użycia twoich przedmiotów (zobacz niżej Broń w walce), a w bitwie Turn-Based lub Tactical twoje przedmioty z `use` (zobacz niżej Przedmioty w bitwach Turn-Based i Tactical). To, co wpisuje gracz, nadal podlega `freeform`, a rzeczy niesione przez drużynę w obu przypadkach wracają w nowej sesji.
+- **`native: false`** zostawia Mistrzowi Gry tylko twoje przedmioty i te, które sam wymyśli: nazwa, która nie jest żadnym z nich, jest odrzucana (`not-ruleset-item`), choć nadal można dodać więcej czegoś, co już jest w posiadaniu, o czym mówią jego instrukcje. Walka nie pyta modelu, co robią przedmioty z ekwipunku, więc walczą tylko twoje przedmioty: w walce według zestawu zasad trzymana broń i użycia twoich przedmiotów (zobacz niżej Broń w walce), a w bitwie Turn-Based lub Tactical twoje przedmioty z `use` (zobacz niżej Przedmioty w bitwach Turn-Based i Tactical). To, co wpisuje gracz, nadal podlega `freeform`, a rzeczy niesione przez drużynę w obu przypadkach wracają w nowej sesji.
 - **Czym jest przedmiot**, widać na wybranym stosie: jego kategorię, rzadkość i tagi według etykiet, dawane statystyki, opis i pojemność jednego stosu. Selektor pokazuje też jego `cost`. Mistrz Gry widzi każdy twój przedmiot z ekwipunku z kategorią, rzadkością, tagami i statystykami pozostawionymi jako `promptVisible`, np. `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`**: przedmiot zajmujący miejsca może założyć ten, kto go niesie, jeśli ma te miejsca wolne, a jedna sztuka z większego stosu trafia do osobnego stosu, aby można ją było założyć. Ekwipunek pokazuje zajęte miejsca każdej postaci.
@@ -179,7 +178,6 @@ Wszystko powyższe jest sprawdzane przy imporcie zestawu zasad, a twoje katalogi
 W bitwie Turn-Based lub Tactical każdy twój przedmiot z `use` robi to, co tam zapisano, a przedmiot bez niego nie jest oferowany (zobacz niżej Przedmioty w bitwach Turn-Based i Tactical). Niezależnie od `native` arkusz może odczytywać twoje przedmioty (niżej), trzymana broń jest atakiem w walce według zestawu zasad i strzela tym, co pobiera z torby, działanie przedmiotu założonego lub niesionego liczy się w takiej walce (zobacz niżej Pancerz i efekty założonych przedmiotów w walce), przedmiot z `use` jest używany według własnych zasad, w walce i poza nią (zobacz niżej Używanie przedmiotów w walce i Używanie przedmiotów poza walką), a twoje `currencies` są pieniędzmi drużyny (zobacz niżej Pieniądze).
 
 <a id="items-on-the-sheet"></a>
-
 ## Przedmioty w arkuszu
 
 Odwołanie do wartości może odczytywać przedmioty posiadane przez postać przez `itemStat` (Capability API 1.52). Ember Roads dodaje ochronę pancerza noszonego przez podróżnika do jego Guard, którą musi pokonać cios:
@@ -204,7 +202,6 @@ Przedmioty zmieniają się podczas gry, więc `itemStat` podlega tej samej regul
 Przedmioty postaci to te w jej własnej torbie. Karta gracza (ta nazwana tak jak persona czatu, a w przeciwnym razie pierwsza) odczytuje torbę gracza, a każda inna karta – własną. Liczą się tylko przedmioty twojego zestawu zasad, bo zwykły przedmiot nie ma statystyk do odczytania. Arkusz na ekranie, test, blok arkusza dla Mistrza Gry i rozpoczynająca się walka odczytują to, co każda postać ma w danej chwili. Poza grą, w edytorze arkusza lub przeglądzie importu, nikt nic nie ma, a `itemStat` odczytuje swoje `default`.
 
 <a id="checks-outside-a-fight"></a>
-
 ## Testy poza walką
 
 Test lub rzut obronny, o który Mistrz Gry prosi poza walką, odczytuje więcej niż arkusz: aktywne stany postaci, osiągnięte przez nią poziomy, działanie jej przedmiotów założonych lub niesionych oraz koszt niespełnionego wymagania założonego przedmiotu. To ten sam słownik, którego używają stany w walce (Capability API 1.53 dla kluczy przedmiotów i zawężania).
@@ -259,13 +256,11 @@ W teście:
 Gravewatch pokazuje to samo w puli: powiązany Dawn bell (dzwonek świtu) dodaje kość do Ward, a Rattled odejmuje jedną od Soothe i Barter.
 
 <a id="typed-defenses-from-conditions-levels-items-and-sheet-rows"></a>
-
 ## Typowane obrony ze stanów, poziomów, przedmiotów i wierszy arkusza
 
 `combat.conditions[]` i `combat.levels[]` mogą przyznawać `resist`, `vulnerable`, `immune` (od 1 do 30 wpisów każde) i `conditionImmunities` (od 1 do 40 identyfikatorów stanów). Działają, dopóki trwa stan lub dopóki osiągnięty jest próg poziomu. Nowo uzyskana niewrażliwość na stan kończy ten stan, jeśli jest już aktywny, i zapobiega jego ponownemu nałożeniu. Niewrażliwość wygrywa z odpornością; odporność i podatność się znoszą. Kilka odporności nigdy nie zmniejsza obrażeń o połowę dwa razy.
 
-`resist` i `immune` używają postaci znanej ze stworzeń: słowa obrażeń albo `{ "type": "bludgeoning",
-"except": ["magical"] }`. Każdy wskazany tag ciosu omija ten wpis. `vulnerable` pozostaje zwykłymi słowami obrażeń. Ta sama postać z wyjątkiem działa w efektach `worn` i `carried` przedmiotów. Zadeklaruj tagi wyjątków w `items.tags` i umieść je w cechach broni lub zaklęcia. Na przykład Stoneskin to takie mapowanie stanu:
+`resist` i `immune` używają postaci znanej ze stworzeń: słowa obrażeń albo `{ "type": "bludgeoning", "except": ["magical"] }`. Każdy wskazany tag ciosu omija ten wpis. `vulnerable` pozostaje zwykłymi słowami obrażeń. Ta sama postać z wyjątkiem działa w efektach `worn` i `carried` przedmiotów. Zadeklaruj tagi wyjątków w `items.tags` i umieść je w cechach broni lub zaklęcia. Na przykład Stoneskin to takie mapowanie stanu:
 
 ```json
 {
@@ -289,7 +284,6 @@ Dla cech pochodzenia lub katalogu `combat.sheetHides` mieści do ośmiu źróde�
 Każdy wiersz wnosi słowa rozdzielone przecinkami, przycięte i dopasowywane bez względu na wielkość liter; puste słowa są pomijane. Dodanie wiersza z `"fire"` dodaje odporność na ogień; jego usunięcie usuwa to źródło. Słowa odporności i niewrażliwości mogą zawierać `except`, jak w `"bludgeoning except magical silvered"`. Podatności i niewrażliwości na stany to zwykłe słowa. Nieznane zadeklarowane słowa obrażeń w tekście arkusza są ignorowane, podobnie jak nieznane identyfikatory stanów; kolumna wyliczeniowa dla niewrażliwości na stany musi przy imporcie deklarować wyłącznie identyfikatory stanów. Podsumowania arkusza, bitwy i dla Mistrza Gry zawierają te obrony i ich wyjątki.
 
 <a id="weapons-in-a-fight"></a>
-
 ## Broń w walce
 
 Przedmiot może być bronią (Capability API 1.55). Jego `attack` ma kształt [wierszy ataków](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) bloku walki, z wartościami zamiast kolumn, a [walka według zestawu zasad](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) oferuje go jako atak, gdy przedmiot jest założony: trzymany w rękach, których wymaga, i powiązany, jeśli wymaga powiązania. Broń schowana lub tylko niesiona niczego nie oferuje, a wiersze ataków i własne akcje stworzeń działają dokładnie jak wcześniej. Toporek z Ember Roads:
@@ -318,7 +312,6 @@ Tagi broni są przenoszone przez jej ciosy. Wpis `resist` lub `immune` stworzeni
 Szczegóły broni i wiersz dla Mistrza Gry podają jej działanie: `attack (Action): Brawn to hit, 1d6 + Brawn cut, reach 2 paces, range 10 to 20 paces`, z `1d8 with a hand free` dla oszczepu na dziki z Ember Roads i `at 6` obok łopaty z Gravewatch.
 
 <a id="ammunition-and-reloading"></a>
-
 ### Amunicja i przeładowanie
 
 Broń może czymś strzelać i może mieć własną liczbę załadowanych pocisków (Capability API 1.57). Łuk myśliwski z Ember Roads strzela strzałami, a pistolet strażniczy z Gravewatch mieści jedną kulę, ładowaną z kul i prochu strażnika:
@@ -338,7 +331,6 @@ Broń może czymś strzelać i może mieć własną liczbę załadowanych pocisk
 To, co walka wystrzeliwuje, ładuje i zbiera, jest zapisywane w ekwipunku przy każdym kroku, tak jak zdrowie drużyny, a dziennik przygody (Adventure Journal) podaje, co zużyto. Krok, którego stos zniknął lub zawiera mniej, niż zakładała walka, jest odrzucany, tak jak zużyty przedmiot, którego walka nie może znaleźć. Dziennik walki podaje każdy strzał, przeładowanie i zebranie ("Hunting bow: 2 left to shoot.", "Ada loads 1 into Watch pistol: 1 of 1 loaded."), a szczegóły przedmiotu i wiersz dla Mistrza Gry podają, czym broń strzela i ile mieści: `ammunition Arrow (1 an attack, 50% picked up after a won fight)` i `holds 1, reload (Act)`.
 
 <a id="modes-a-second-weapon-a-floor-and-conditions-on-a-hit"></a>
-
 ### Tryby, druga broń, minimum obrażeń i stany przy trafieniu
 
 Broń może mieć inne sposoby wykonania ataku, partnerkę w drugiej ręce, minimalne zadawane obrażenia i stany nakładane na trafiony cel (Capability API 1.58). Łuk myśliwski z Ember Roads może wypuścić salwę, a srebrny gwóźdź trumienny z Gravewatch można trzymać w każdej ręce i naznacza on to, w co wbije się głęboko:
@@ -368,7 +360,6 @@ Broń może mieć inne sposoby wykonania ataku, partnerkę w drugiej ręce, mini
 Szczegóły broni i wiersz dla Mistrza Gry podają to wszystko: `modes Volley (2 shots, -2 to hit, up to 2 targets)`, `off hand (Quick)`, `at least 1 on a hit before resistance`, `+3d6 slashing against Dragon` i `Marked for 2 rounds when a hit deals 2 or more`.
 
 <a id="armor-and-worn-effects-in-a-fight"></a>
-
 ## Pancerz i efekty założonych przedmiotów w walce
 
 Działanie przedmiotu założonego lub niesionego może też zmieniać walkę (Capability API 1.56) dla jego posiadacza, obok jego stanów i poziomów. Każde przyjmuje te części stanu, które odczytuje walka:
@@ -396,7 +387,6 @@ Walka odczytuje każdy przedmiot raz, pod nazwą stosu ("Widow's ring" obok rzut
 **Twardość.** Gdy inicjatywa jest liczbą przesuwaną atakami, `combat.pool.hardness` to twardość walczącego, odczytywana z jego arkusza na początku walki (twardość jego pancerza, przez `itemStat`), a stworzenie podaje własne `hardness`. Cios wydający, którego kości są poniżej tej wartości, trafia i nic nie robi: liczba wykonawcy i tak wraca do wartości bazowej, dziennik to odnotowuje ("Ada's Grave spade lands on the warden with 5 dice, below a hardness of 6, and does nothing."), a menu nie prognozuje dla niego obrażeń. Może ją mieć tylko zestaw zasad ze stylem wydającym, a stworzenie zapisane jako arkusz bierze ją z arkusza.
 
 <a id="using-items-in-a-fight"></a>
-
 ## Używanie przedmiotów w walce
 
 Przedmiotu można użyć w walce (Capability API 1.59): okład przyłożony do rany, wypity tonik, dzwonek, w który się dzwoni. Jego `use` określa działanie użycia słowami `mechanics` wpisu katalogu (zobacz [Co walka odczytuje z `mechanics`](ruleset-combat.md#what-a-fight-reads-from-mechanics)): `kind` (`heal`, `attack`, `buff` lub `debuff`), `amount`, `damageType`, `plus`, `attackRoll`, `save`, `applies`, `temporary`, `range`, `area`, `targets`, `targetCount`, `friendlyFire`, a od Capability API 1.174 także `concentration` i `zone`, ze zużywanym `budget` albo `free`. Okład z Ember Roads oraz rozgrzewający tonik i dzwonek świtu z Gravewatch:
@@ -447,7 +437,6 @@ Przedmiotu można użyć w walce (Capability API 1.59): okład przyłożony do r
 To, co walka zużywa, i pozostawione ładunki są zapisywane w ekwipunku przy każdym kroku, tak jak strzały broni, a dziennik przygody podaje, co zużyto. Dziennik walki podaje każde użycie ("Poultice: 1 of 2 left.", "Dawn bell: 2 of 3 left."). Członek drużyny prowadzony przez Engine leczy tylko kogoś rannego, a nikt nie używa przedmiotu do uderzenia w odchodzącego. Szczegóły przedmiotu i wiersz dla Mistrza Gry podają działanie użycia: "Use (Action): heals 1d4 + 1, range 0 paces, used up" i `use (Act): Steel 7 save negates it, Rattled, 1 of 3 charges`, a szczegóły pokazują pozostałe ładunki. Przedmiot wymyślony przez Mistrza Gry przez `like=` na wzór jednego z twoich jest używany tak jak tamten, łącznie z ładunkami.
 
 <a id="items-in-turn-based-and-tactical-battles"></a>
-
 ## Przedmioty w bitwach Turn-Based i Tactical
 
 Zestaw zasad, który nie rozstrzyga własnych walk, zostawia je bitwom Turn-Based i Tactical trybu Game Mode, w których na początku walki model jest pytany, co robią przedmioty z ekwipunku. Działanie twoich przedmiotów nie jest zgadywane: każdy z `use` robi to, co tam zapisano, na liczbach samego Engine, a Mistrza Gry pyta się tylko o przedmioty, które nie są twoje (i o żadne przy `native: false`).
@@ -465,7 +454,6 @@ Zestaw zasad, który nie rozstrzyga własnych walk, zostawia je bitwom Turn-Base
 Engine sam oblicza działanie każdego przedmiotu, więc to, co wysyła ekran, nigdy nie decyduje o działaniu twojego przedmiotu.
 
 <a id="loot"></a>
-
 ## Łupy
 
 Wygrana walka daje łupy w każdej grze w trybie Game Mode, jednorazowo, do toreb drużyny. Bez zestawu zasad pochodzą z własnych tabel trybu Game Mode (więcej i rzadszych w trudniejszej grze); tak samo jest w zestawie, który nie deklaruje tabel łupów i zostawia włączone `native`. Zestaw deklarujący tabele łupów daje zamiast tego własne przedmioty, a zestaw z `native: false` i bez tabel nie daje nic.
@@ -496,7 +484,6 @@ Wymienia je `lootTables` w bloku `items` (Capability API 1.63), tak jak dary gro
 - Mistrz Gry losuje z tabeli w opowieści przez `[loot: table="grave_goods" who="Ada"]` (`who=` dla torby jednej postaci), mierzone od początku tury jak jego znaczniki ekwipunku, więc ponownie wygenerowana odpowiedź daje łupy raz. Każdy wypadający przedmiot otrzymuje odpowiedź jak przy dodaniu, a instrukcje tej komendy wymieniają twoje tabele.
 
 <a id="gathering-and-recipes"></a>
-
 ## Zbieranie surowców i receptury
 
 Mapa świata w trybie Game Mode ma otrzymać miejsca zbierania surowców (ziół, rudy, drewna, materiałów z odzysku i łowienia ryb) oraz możliwość wytwarzania rzeczy przez drużynę w obozie w terenie lub w miejskim warsztacie, bez pytania modelu o każdą czynność. To osobne, planowane prace: Capability API 1.870 dodaje deklaracje, które mapa będzie odczytywać, czyli `gathering` i `recipes` w bloku `items`, aby gry z twoim zestawem zasad mogły używać tam twoich własnych przedmiotów. Dopóki mapa świata nie zacznie ich odczytywać, są sprawdzane przy imporcie i nic innego z nich nie korzysta:
@@ -564,7 +551,6 @@ W niektórych grach drużyna musi liczyć racje żywnościowe, pochodnie i pasz�
 Twoje receptury mogą wytwarzać zapasy: receptura obozowa może przygotowywać racje z tego, co drużyna zebrała, a warsztatowa – pochodnie. Silnik odrzuca przedmiot zapasu, którego nie ma w twoich katalogach, stan niezadeklarowany w arkuszu, zapas pojazdu bez `vehicles` lub zużywany inaczej niż przez `distance`, `vehicles` przy innym zapasie, `kept` przy zapasie niezwiązanym z odpoczynkiem, `out`, które nic nie robi, oraz dwa zapasy o tym samym identyfikatorze. Pakiet zawierający `supplies` deklaruje Capability API 1.873.
 
 <a id="money"></a>
-
 ## Pieniądze
 
 Twoje `currencies` to pieniądze drużyny. Moneta jest przedmiotem w torbach, stosem każdej monety jak każdy inny, nazwanym jej `label`:
@@ -576,7 +562,6 @@ Twoje `currencies` to pieniądze drużyny. Moneta jest przedmiotem w torbach, st
 - Zakup to płatność, a potem dodanie przedmiotu albo, w zestawie z targiem, `buy` (niżej). Nie ma ekranu sklepu.
 
 <a id="starting-gear"></a>
-
 ## Początkowy sprzęt
 
 `items.startingGear` (Capability API 1.78) wymienia sprzęt, który postać może na początku wziąć do torby: komplet klasy, pochodzenia, powołania. Nigdy nie jest przyznawany sam z siebie. Ekwipunek pokazuje wiersz **Starting gear** (początkowy sprzęt), a gracz wybiera komplet sprzętu, opcję dla każdego z jego wyborów i przedmiot z każdej listy, a potem bierze go do swojej torby lub do torby członka drużyny. Sprzęt, do którego pasuje arkusz postaci (`fits`), jest wymieniany najpierw, a po nim sprzęt bez `fits` (dla każdej postaci, np. komplet pochodzenia); oferowany jest każdy komplet, bo koncepcję postaci uzgadniają gracz i Mistrz Gry.
@@ -616,7 +601,6 @@ Twoje `currencies` to pieniądze drużyny. Moneta jest przedmiotem w torbach, st
 - Import sprawdza każdy przedmiot (przedmiot z katalogu we własnym pliku jest sprawdzany podczas instalacji pakietu lub importu jego pliku pakietu), monetę, zwykły przedmiot i odwołanie `fits`, odrzuca usługę i odrzuca liczbę, która wymagałaby więcej stosów, niż torba mieści naraz.
 
 <a id="markets"></a>
-
 ## Targi
 
 `market` w bloku `items` (Capability API 1.65) określa, co sprzedaje miejscowość i za jaką cenę, zamiast tego, by każdy sklep sprzedawał wszystko po cenie katalogowej. Oto targ z Gravewatch, nieco skrócony:
@@ -713,7 +697,6 @@ Capability API 1.79 pozwala, by przedmiot był ryzykowny lub był podróbką, a 
 - W trybie zaufania dla jednego gracza Peek Prompt pokazuje widok Mistrza Gry, łącznie z prawdą.
 
 <a id="spotting-fakes"></a>
-
 ### Rozpoznawanie podróbek
 
 Capability API 1.802 pozwala postaci rozpoznać podróbkę dzięki wykonanemu testowi lub zauważeniu jej, zanim ktokolwiek zapłaci. Engine nie zna nazw żadnych testów: zapisuje je zestaw zasad.
@@ -758,7 +741,6 @@ Capability API 1.802 pozwala postaci rozpoznać podróbkę dzięki wykonanemu te
 - Zestaw zasad korzystający z dowolnej z tych funkcji wymaga Capability API 1.802. `tells` lub `foolsReveal` podróbki na przedmiocie, który nie jest podróbką, przedmiot `carries` lub przedmiot `revealsFakes`, który nie należy do zestawu zasad (w przypadku `items` musi to być podróbka), oraz identyfikator `foolsReveal`, którego nie wymienia `revealsFakes`, są odrzucane przy instalacji.
 
 <a id="using-items-outside-a-fight"></a>
-
 ## Używanie przedmiotów poza walką
 
 To samo `use` działa poza walką (Capability API 1.60 dla `restore`; reszta nie wymaga niczego nowego). Przycisk **Use** w ekwipunku, na twoim przedmiocie z `use`, oraz `[inventory: action="use" item="Poultice" who="Juno"]` Mistrza Gry wykonują działanie przedmiotu na tym, kto go niesie, kośćmi Engine:

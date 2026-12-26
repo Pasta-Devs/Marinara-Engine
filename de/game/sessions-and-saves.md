@@ -21,7 +21,7 @@ Wie du zu einem früheren Moment zurückkehrst, steht unter [Wie das Spiel speic
 In **Session** (Sitzung) beendest du Sitzungen, startest neue und liest deinen Verlauf nach.
 
 1. Öffne einen Game-Chat.
-2. Klick oder tippe nahe der oberen rechten Ecke des Chats auf die Schaltfläche **Session** (das Feder-Symbol). Du kannst sie an eine andere Stelle ziehen (siehe [Steuerungsfenster und ihre Schaltflächen](../chats/chat-settings.md#control-windows-and-their-buttons)).
+2. Klick oder tippe nahe der oberen rechten Ecke des Chats auf die Schaltfläche **Session** (das Feder-Symbol). Du kannst sie an eine andere Stelle ziehen (siehe [Steuerungsfenster und ihre Schaltflächen](../chats/windows-and-layouts.md#control-windows-and-their-buttons)).
 3. **Session** öffnet sich am Computer als Fenster und am Handy als Panel über die ganze Breite. Die erste Zeile zeigt die aktuelle Sitzungsnummer und den Status.
 4. Es gibt zwei Tabs: **Session History** (Sitzungsverlauf) und **Journal**. Bleib für die Sitzungssteuerung auf **Session History**.
 
@@ -35,11 +35,11 @@ Beende eine Sitzung, wenn du ein Kapitel abschließen und den GM zusammenfassen 
 
 1. Öffne **Session** und bleib auf **Session History**.
 2. Ganz oben findest du die aktuelle Sitzung, beschriftet mit **Session N (Current)**.
-3. Klick in dieser Zeile auf die Schaltfläche **End Session** (Sitzung beenden) – das kleine Quadrat-Symbol. Die Zeile hat mehrere kleine Symbol-Schaltflächen, also fahr mit der Maus darüber, um ihre Tooltips zu lesen. Ein Dialogfenster mit dem Titel **End Session** bittet um Bestätigung.
+3. Klick in dieser Zeile auf die Schaltfläche **Sitzung beenden** – das kleine Quadrat-Symbol. Die Zeile hat mehrere kleine Symbol-Schaltflächen, also fahr mit der Maus darüber, um ihre Tooltips zu lesen. Ein Dialogfenster mit dem Titel **Sitzung beenden** bittet um Bestätigung.
 4. Optional: Schreib eine Notiz in das Feld **What do you want to happen in the next session (optional)?**, bis zu 5.000 Zeichen. Lass es leer, damit der GM die Geschichte lenkt.
-5. Klick im Dialogfenster auf **End Session**. Mit **Cancel** (Abbrechen) brichst du ab.
+5. Klick im Dialogfenster auf **Sitzung beenden**. Mit **Cancel** (Abbrechen) brichst du ab.
 
-Während der GM die Zusammenfassung schreibt, lautet der Titel des Dialogfensters **Ending Session**. Bleib auf diesem Bildschirm, bis sie fertig ist. Danach gilt die Sitzung als abgeschlossen und erscheint in deinem Verlauf.
+Während der GM die Zusammenfassung schreibt, lautet der Titel des Dialogfensters **Sitzung wird beendet**. Bleib auf diesem Bildschirm, bis sie fertig ist. Danach gilt die Sitzung als abgeschlossen und erscheint in deinem Verlauf.
 
 Wenn es nicht funktioniert hat, prüf, ob dein GM-Modell erreichbar ist. Die Zusammenfassung ist eine Modellanfrage und kann wie jede andere fehlschlagen. Versuch es noch einmal und sieh unter [Fehlerbehebung in Marinara Engine](../TROUBLESHOOTING.md) nach.
 
@@ -135,7 +135,7 @@ Wenn der GM etwas falsch macht, etwa beim Ruf eines NPC oder bei einer Quest, di
 
 Wenn es nicht funktioniert hat, nennt der Editor den Grund und behält deinen Entwurf, damit du ihn korrigieren kannst. Hat das Spiel dieselben Daten geändert, während du bearbeitet hast, wird das Speichern abgelehnt, damit es die Änderung des Spiels nicht rückgängig macht. **Reload** (neu laden) zeigt die Fassung des Spiels und verwirft deine Entwürfe.
 
-Diese Abschnitte kannst du ändern: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries**, **World Edits** (Weltbearbeitungen), **Story Script** und **HUD Widgets**. Ein Abschnitt erscheint nur, wenn das Spiel diese Daten hat, ein Spiel ohne Welt hat also keine **World Edits**. Abschnitte wie **World**, **Maps & Position**, **Time, Weather & Morale**, **Combat** und **Settings** sind als **Read-only** markiert: Du kannst sie lesen und durchsuchen, aber das Spiel pflegt sie selbst. Einstellungen für Prompts, Bilder, Musik und Würfel änderst du in **Chat Settings** (Chat-Einstellungen).
+Diese Abschnitte kannst du ändern: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** und **HUD Widgets**. Ein Abschnitt erscheint nur, wenn das Spiel diese Daten hat, ein Spiel ohne Partybogen hat also keinen Abschnitt **Party Sheet**. Abschnitte wie **Maps & Position**, **Time, Weather & Morale**, **Combat** und **Settings** sind als **Read-only** markiert: Du kannst sie lesen und durchsuchen, aber das Spiel pflegt sie selbst. Einstellungen für Prompts, Bilder, Musik und Würfel änderst du in **Chat Settings** (Chat-Einstellungen).
 
 Diese Regeln setzen die Prüfungen durch:
 
@@ -143,7 +143,6 @@ Diese Regeln setzen die Prüfungen durch:
 - Der Ruf eines NPC reicht von -100 bis 100.
 - Unter **Inventory** kannst du bei einem Gegenstand Menge, Spitznamen und Träger ändern und festlegen, ob er getragen, eingestimmt oder eingeschaltet ist. Lass einen Stapel weg, um ihn zu entfernen, oder füg einen ohne ID hinzu, um einen Gegenstand hinzuzufügen.
 - Unter **Session Summaries** lässt sich nur der Text einer Sitzung ändern.
-- **World Edits** enthält deine Änderungen von Hand an der Welt, etwa umbenannte Orte oder hinzugefügte Personen. Die Welt selbst ändert sich nie.
 
 Das Fenster funktioniert wie der State Editor in Roleplay. Siehe [Der State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
@@ -160,7 +159,7 @@ So kehrst du zurück:
 1. Öffne **Game controls → Checkpoints**. Dort stehen die neuesten zuerst.
 2. Klick beim gewünschten Moment auf **Load** (laden).
 
-**Load** bringt das Spiel zu diesem Moment zurück. Tracker, Karte, **World Edits**, Geschichte, die Karten und Bögen der Party, NPCs, Journal, deine Notizen, Inventar, Sitzungszusammenfassungen, die Story-Pläne des GM, HUD-Widgets, Zeit, Wetter und Moral kehren alle dorthin zurück. Eine Systemnachricht markiert die Stelle, an der das Spiel zurückgesetzt wurde. Deine Einstellungen bleiben, wie sie sind. **Delete** (löschen) entfernt einen Checkpoint endgültig.
+**Load** bringt das Spiel zu diesem Moment zurück. Tracker, Karte, Geschichte, die Karten und Bögen der Party, NPCs, Journal, deine Notizen, Inventar, Sitzungszusammenfassungen, die Story-Pläne des GM, HUD-Widgets, Zeit, Wetter und Moral kehren alle dorthin zurück. Eine Systemnachricht markiert die Stelle, an der das Spiel zurückgesetzt wurde. Deine Einstellungen bleiben, wie sie sind. **Delete** (löschen) entfernt einen Checkpoint endgültig.
 
 Um nur einen misslungenen Zug rückgängig zu machen, nutze **Retry turn** (Zug wiederholen) in **Game controls** oder wechsle per Swipe zu einer anderen Version der Antwort.
 

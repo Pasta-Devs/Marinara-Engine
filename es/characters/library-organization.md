@@ -8,7 +8,7 @@ Desde la parte superior del panel puedes:
 
 - Haz clic en **Download** (Descargar) para abrir el [Card Browser](bot-browser.md) y encontrar personajes en sitios públicos.
 - Haz clic en **Open Library** (Abrir biblioteca) para abrir una cuadrícula más grande, a página completa, con los mismos personajes.
-- Haz clic en **New** (Nuevo; el icono de más) para abrir la ventana **Create Character** (Crear personaje).
+- Haz clic en **New** (Nuevo; el icono de más) para abrir la ventana **Create character** (Crear personaje).
 - Haz clic en **Import** (Importar; el icono de descarga) para importar un archivo de personaje. Consulta [Importar y exportar tarjetas de personaje](import-export.md).
 - Haz clic en **Select** (Seleccionar; el icono de marca de verificación) para activar el modo de selección y hacer acciones en lote.
 
@@ -18,7 +18,7 @@ Cada fila muestra el avatar, el nombre, una línea de título opcional, el cread
 
 ### Hacer flotar el panel Characters (computadora)
 
-Haz clic en **Float Characters** (Hacer flotar Characters) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Haz clic en **Float Characters** (Hacer flotar Characters) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 <a id="search"></a>
 
@@ -89,7 +89,7 @@ Una carpeta no puede ir dentro de sí misma ni de una de sus propias subcarpetas
 
 ### Usar una carpeta como lista de un chat grupal
 
-Cada carpeta es también una lista guardada para los chats grupales. Cuando configuras un chat con más de un personaje, **Add from Folder** (Añadir desde una carpeta) añade en un solo paso todos los personajes de una carpeta. Consulta [Chats grupales y conversaciones grupales](../chats/group-chats.md).
+Cada carpeta es también una lista guardada para los chats grupales. Cuando configuras un chat con más de un personaje, **Add all** (Añadir todos) en una carpeta del selector de personajes añade en un solo paso todos los personajes que contiene. Consulta [Chats grupales y conversaciones grupales](../chats/group-chats.md).
 
 ## Favoritos y etiquetas
 
@@ -105,7 +105,7 @@ También puedes elegir **Favorites** en el menú desplegable de orden para poner
 
 ### Etiquetas
 
-Las etiquetas son marcas como `fantasy` o `slow burn`. Las añades en el editor de personajes. Consulta [Crear y editar personajes](creating-and-editing-characters.md#metadata-tab). En el panel, haz clic en un chip de etiqueta de cualquier fila para filtrar la lista y dejar solo los personajes que comparten esa etiqueta.
+Las etiquetas son marcas como `fantasy` o `slow burn`. Las añades en el editor de personajes. Consulta [Datos básicos](creating-and-editing-characters.md#basics). En el panel, haz clic en un chip de etiqueta de cualquier fila para filtrar la lista y dejar solo los personajes que comparten esa etiqueta.
 
 Cuando tus personajes tienen etiquetas, aparece un botón **Tags** (Etiquetas) con un recuento, como **Tags (12)**. Haz clic en él para expandir la lista completa:
 
@@ -125,7 +125,7 @@ Para excluir una etiqueta, en cambio, usa `-tag:` en el cuadro de búsqueda, com
 
 La barra de acciones tiene dos botones:
 
-- **Export** (Exportar) descarga los personajes seleccionados en un solo zip llamado `marinara-characters.zip`, en el formato nativo de Marinara.
+- **Export** (Exportar) abre la ventana **Export Character** (Exportar personaje), donde eliges un formato. Marinara descarga un zip con un archivo por personaje, o solo el archivo de ese personaje cuando hay uno solo seleccionado. Consulta [Exportar varios personajes a la vez](import-export.md#export-many-characters-at-once).
 - **Delete** elimina los personajes seleccionados. Antes se te pregunta: **Delete N characters?** (¿Eliminar N personajes?)
 
 En el modo de selección también puedes arrastrar juntos los personajes seleccionados a una carpeta. Para los formatos de archivo, consulta [Importar y exportar tarjetas de personaje](import-export.md).

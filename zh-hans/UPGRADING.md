@@ -14,7 +14,7 @@
 | Android 上的 Termux | 运行启动脚本，或者使用 Termux APK。见 [Android (Termux)](#android-termux)。 |
 | iPhone 或 iPad | 更新运行服务器的设备。见 [iPhone 和 iPad](#iphone-and-ipad)。 |
 
-Windows 安装程序、`start.bat` 和 `start.sh` 启动脚本以及 Termux，是以前运行 Marinara 的方式。它们在这个版本里仍然可以使用和更新，以后的某个版本会移除它们。见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
+表中的 Windows、`start.sh` 和 Termux 是以前运行 Marinara 的方式。要改用应用，见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
 
 <a id="back-up-first"></a>
 
@@ -65,7 +65,7 @@ Linux 上用 `.deb` 安装的应用无法替换自己。它会提供 **Open the 
 
 启动脚本会拉取最新代码，重新安装有变动的部分，重新构建，然后启动新版本。如果你自己改过代码，它会把这些改动暂存起来，更新完再放回去；做不到时，它会保留当前版本并打印一条说明。更新之前它会先复制一份数据；如果某次更新会落到比数据更旧的版本上，它会跳过这次更新（见[降级到旧版本](#downgrading-to-an-older-version)）。这份副本不包含你的自动备份（数据文件夹里 `backups/` 文件夹中的 `marinara-automatic-backup` zip 压缩包）。该文件夹里的其他备份仍会照常复制。
 
-只想跳过这一次更新，运行 `start.bat --skip-update`。想让已安装的版本在之后每次启动时都保持不变，在项目的 `.env` 里设置 `AUTO_UPDATE_ENABLED=false`。这只关闭自动更新，手动命令和 **Settings → Advanced → Check for Updates**(设置 → 高级 → 检查更新) 仍然可用。
+只想跳过这一次更新，运行 `start.bat --skip-update`。想让已安装的版本在之后每次启动时都保持不变，在项目的 `.env` 里设置 `AUTO_UPDATE_ENABLED=false`。这只关闭自动更新，手动命令和 **Settings → Advanced → Server & Updates → Check for Updates**(设置 → 高级 → 服务器与更新 → 检查更新) 仍然可用。
 
 如果启动脚本提示 Node.js 版本太旧，先安装 Node.js 24 LTS(Long Term Support，即推荐使用的长期支持稳定版)，再重新启动 Marinara。也可以从 GitHub Releases 页面下载最新的安装程序来运行。
 
@@ -160,6 +160,8 @@ git checkout -B staging origin/staging
 
 ## 把现有安装迁移到应用
 
+Windows 安装程序、`start.bat` 和 `start.sh` 启动脚本以及 Termux 在这个版本里仍然可以使用和更新，以后的某个版本会移除它们。[从源码手动安装](installation/macos-linux.md#manual-setup-without-the-launcher)的方式会保留。
+
 应用会复制你的数据。现有的安装保持原样，所以在你删除它之前，随时可以回去使用。
 
 ### 从 Windows 安装程序或启动脚本迁移到桌面应用
@@ -233,11 +235,15 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 - 关闭了应用更新的 git 副本会显示一条可以复制的手动命令。
 - 其他安装方式会显示一个指向 GitHub 发布页的 **Download**(下载) 链接。
 
+<a id="refresh-the-app-in-your-browser"></a>
+
 ## 在浏览器里刷新应用
 
 **Refresh App**(刷新应用) 也在同一个 **Updates** 一节。它不会更新服务器。它会移除 service worker(浏览器用来显示通知的一个小脚本) 以及旧版本 Marinara 为应用保存的内容，然后加载当前版本的页面。聊天和设置都不受影响。
 
 服务器已经更新，应用却看起来还是旧的或一片空白时，就用它。运行期间按钮显示 **Refreshing…**。
+
+<a id="your-data-and-optional-downloads"></a>
 
 ## 数据与可选下载
 
@@ -245,32 +251,35 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 - **可选包。** 从内置了第一方智能体、地图、通话或 Conversation(对话模式) 小游戏的版本升级时，第一次启动会下载对应的可选包。你的选择、设置和历史记录都会保留。第一次启动时请保持服务器联网。如果下载源连不上，Marinara 会在下次启动时重试，不会删除任何东西。
 - **指南语言。** 如果使用了下载的文档语言（**Settings → General → Documentation Language**(设置 → 常规 → 文档语言)），更新后第一次启动会刷新它。如果连不上下载源，Marinara 会保留已安装的语言包，缺失的指南显示英文，并在下次启动时再试一次。
+- **Music & Sound Effects 账号。** 从还没有这种账号类型的版本升级时，每个开启了生成的 Audio 账号都会多出一个独立的 Music & Sound Effects 账号。旧版独立的 ElevenLabs Game 设置也可能创建自己的账号，所以可能会出现多个。语音账号和声音分配保持不变，已保存的 Game 账号 ID 也不变。只有迁移后对应的账号可用，且开启了音乐或音效选项时，生成才会生效。否则请选择其他合适的账号。删除迁移生成的账号后，重启不会重新创建它。从档案恢复的端点会保持不可用，直到在本地审查并保存。
+- **关联聊天。** 在加入 **Out of character**(戏外) / **Part of the story**(剧情的一部分) 选项之前建立的关联仍然有效。如果之前开启了 **Time together**(共处时间) 或 **Allow character DMs**(允许角色私聊)，就算作剧情的一部分；否则算作戏外。见[关联聊天](chats/connected-chats.md)。
 - **界面语言。** 界面语言包需要单独手动下载。首次从内置翻译的版本升级时，界面会恢复为英文。请在 **Settings → General → Language**(设置 → 常规 → 语言) 里重新选择你的语言。后续更新会保留已下载的语言包。使用 **Refresh language pack**(刷新语言包) 获取新翻译。缺失的翻译显示英文。
 
-## 从 2.5.0 更新
+<a id="updating-from-250"></a>
 
-上面的步骤不变。有几处变化会影响供其他设备或其他人使用的服务器。如果你属于这种情况，展开下面的详情。
+## 更新后的共享服务器
 
-<details>
-<summary>共享服务器的变化</summary>
+供其他设备或其他人使用的服务器，更新步骤相同。从 2.5.0 或更早版本更新后，检查以下几点：
 
-- **同一台电脑上的反向代理或隧道。** nginx、Caddy、Cloudflare Tunnel、Tailscale Serve 或 ngrok 转发给 Marinara 的访客现在算作远程访客。没有登录时，他们看到的是设置页面，备份和其他受保护的操作也需要管理员密钥。见[同一台电脑上的反向代理和隧道](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer)。
+- **同一台电脑上的反向代理或隧道。** nginx、Caddy、Cloudflare Tunnel、Tailscale Serve 或 ngrok 转发给 Marinara 的访客算作远程访客。没有登录时，他们看到的是设置页面，备份和其他受保护的操作也需要管理员密钥。见[同一台电脑上的反向代理和隧道](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer)。
 - **Tailscale 登录放行。** 直接连到这台电脑 Tailscale 地址的连接仍然跳过登录。来自 `100.64.0.0/10` 的其他连接不再跳过，通过 Tailscale Serve 和 Funnel 的访客需要登录。见 [Tailscale 与 Docker 放行](REMOTE_ACCESS.md#tailscale-and-docker-bypass)。
-- **设置了密码或允许列表的 Docker。** 设置了登录（应用登录或 Basic Auth）后，主机上的浏览器现在也会被要求登录。设置了 `TRUSTED_AUTH_PROXY` 时也一样，除非连接过来的正是那个代理。如果只设置了 `IP_ALLOWLIST`，主机浏览器会被拒绝，除非你把容器的网关列进去，所以请改用登录。见 [Tailscale 与 Docker 放行](REMOTE_ACCESS.md#tailscale-and-docker-bypass)。
+- **设置了密码或允许列表的 Docker。** 设置了登录（应用登录或 Basic Auth）后，主机上的浏览器也会被要求登录。设置了 `TRUSTED_AUTH_PROXY` 时也一样，除非连接过来的正是那个代理。如果只设置了 `IP_ALLOWLIST`，主机浏览器会被拒绝，除非你把容器的网关列进去，所以请改用登录。见 [Tailscale 与 Docker 放行](REMOTE_ACCESS.md#tailscale-and-docker-bypass)。
 - **迁移到另一个安装的聊天和档案。** 聊天记录、设置方案或完整档案不会再把它的 **Discord Mirror**(Discord 镜像)、**DeepLX URL**(DeepLX 地址)、**DeepL API Key**(DeepL API 密钥) 或 **Intiface URL**(Intiface 地址) 带到另一个安装里，需要在那边重新填写。你自己的设置方案，以及在同一个安装上恢复的完整档案，会保留这些值。
 - **更新后被锁在外面？** 见[更新后被锁在外面](REMOTE_ACCESS.md#locked-out-after-updating)。
-
-</details>
 
 <a id="downgrading-to-an-older-version"></a>
 
 ## 降级到旧版本
 
-回退并不总是可行。新版本会用更新的存储格式保存数据，而构建遇到比自己认识的格式更新的数据时会拒绝打开。版本 2.5.4 使用存储格式 13。要回到版本 2.5.3，请恢复升级前创建的完整备份。
+旧构建无法打开以更新存储格式保存的数据。存储格式是一个编号，表示 Marinara 在磁盘上组织数据的方式。它独立于版本号，只有数据布局改变时才会变化。版本 2.5.4 使用存储格式 13，2.5.3 无法打开它。
 
-格式 8、9 和 10 分别加入了 MMD 虚拟形象、连接的账号关联和 GLB/FBX 虚拟形象。从格式 11 开始，用户角色以角色卡的形式保存。格式 12 把用户角色移到了角色表中，格式 13 把 **Chat Summary**(聊天摘要) 的条目从聊天元数据移到了单独的表中。
+启动器会跳过会落到不兼容版本上的自动更新，应用内更新器也会拒绝应用这样的更新。要回到旧构建：
 
-启动器会跳过会落到不兼容版本上的自动更新，应用内更新器也会拒绝应用这样的更新。要回到旧构建，请停止 Marinara，并恢复升级之前做的完整备份。下面提到的聊天文件转换命令无法转换 MMD 虚拟形象设置。不要手动修改格式编号。
+1. 停止 Marinara。
+2. 恢复升级之前做的完整备份。见[备份与恢复 Marinara](data/backup-and-restore.md)。
+3. 启动旧构建。
+
+不要手动修改格式编号。数据升级到格式 12 时，Marinara 已把旧用户角色文件保留在 `storage/tables/personas.pre-v12/` 中，包括更早的 `.pre-v11` 副本。
 
 如果你的数据早于存储格式 8，一条转换命令就能把聊天文件恢复为旧布局。见[切换到旧版本后聊天不显示消息](TROUBLESHOOTING.md#chats-show-no-messages-after-switching-to-an-older-version)。
 

@@ -1,6 +1,6 @@
 # Les arrière-plans de scène et la galerie
 
-Les arrière-plans de scène générés par l'IA sont des images de décor que Marinara Engine crée depuis la **Gallery** (la galerie). Ce guide explique comment en créer un, ce que contient la galerie, et comment redessiner ou relire une image. Pour la bibliothèque d'images téléversées que tu choisis à la main, voir [Arrière-plans de chat](../appearance/chat-backgrounds.md). Pour l'agent qui choisit un arrière-plan à chaque tour, voir [Arrière-plans en Roleplay](../roleplay/backgrounds.md).
+Les arrière-plans de scène générés par l'IA sont des images de décor que Marinara Engine crée depuis la **Gallery** (la galerie) pour la scène en cours. Crées-en un quand le chat n'a pas d'image pour un nouveau lieu. La galerie permet aussi de redessiner ou de relire n'importe quelle image du chat. Pour la bibliothèque d'images téléversées que tu choisis à la main, voir [Arrière-plans de chat](../appearance/chat-backgrounds.md). Pour l'agent qui choisit un arrière-plan à chaque tour, voir [Arrière-plans en Roleplay](../roleplay/backgrounds.md).
 
 ## Où fonctionnent les arrière-plans de scène
 
@@ -12,9 +12,11 @@ Scene background generation is available in Roleplay and Game modes.
 
 Avant de commencer : il te faut un modèle d'image. Si ce n'est pas encore fait, commence par en configurer un. Voir [Fournisseurs de génération d'images et configuration](image-providers.md).
 
+<a id="generating-and-applying-a-background-from-the-gallery"></a>
+
 ## Générer et appliquer un arrière-plan depuis la galerie
 
-La **Gallery** contient les images et vidéos d'un chat. C'est une section de **Chat Settings** (réglages du chat). Sur ordinateur, tu peux en faire une fenêtre séparée (voir [Vue d'ensemble des Chat Settings](../chats/chat-settings.md#popping-a-section-out-into-its-own-window)). Son bouton **Background** (arrière-plan) crée le décor de la scène actuelle.
+La **Gallery** contient les images et vidéos d'un chat. C'est une section de **Chat Settings** (réglages du chat). Sur ordinateur, tu peux en faire une fenêtre séparée (voir [Ouvrir une section dans sa propre fenêtre](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Son bouton **Background** (arrière-plan) crée le décor de la scène actuelle.
 
 En Roleplay, le bouton **Background** apparaît dès que l'agent **Illustrator** est installé. Tu n'as pas besoin de l'ajouter au chat ni d'activer les agents. Comme **Illustrate** (illustrer), il s'exécute une seule fois et ne lance pas d'exécutions automatiques.
 
@@ -23,8 +25,8 @@ Pour générer un arrière-plan :
 1. Ouvre la section **Gallery** de **Chat Settings**.
 2. Clique sur le bouton **Background**.
 3. Le libellé du bouton devient **Generating...** pendant la génération de l'image.
-4. Un message d'état indique : "AI background generation is running. The new background will be applied when it finishes."
-5. Une fois terminé, la nouvelle image s'applique aussitôt à la scène en cours, et "Background generated." le confirme.
+4. Un message d'état indique : "Illustrator is generating a background image for this scene."
+5. Une fois la génération terminée, la nouvelle image est ajoutée à ta bibliothèque d'arrière-plans et s'applique aussitôt à la scène en cours.
 
 L'arrière-plan est construit à partir de la scène en cours. Dans une partie, cela comprend le genre, le cadre, le lieu, la météo et le moment de la journée. Les arrière-plans générés utilisent la taille de canevas **Backgrounds**, soit 1280 sur 720 pixels par défaut. Tu peux changer cette taille dans **Settings** (Paramètres), puis **Images & Video**, puis **Canvases**.
 
@@ -34,11 +36,15 @@ Si ça n'a pas marché : si Marinara ne trouve aucun modèle d'image à utiliser
 Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
 ```
 
-Pour corriger cela, définis la tâche **Images** sur la page **Jobs** (tâches) du panneau **Connections** (Connexions), ou donne à l'agent **Illustrator** son propre modèle d'image.
+Marinara utilise d'abord le modèle d'image propre à l'agent **Illustrator**, puis la tâche **Images**. Pour corriger cela, définis la tâche **Images** sur l'onglet **Jobs** (tâches) du panneau **Connections** (Connexions), ou donne à l'agent **Illustrator** son propre modèle d'image.
+
+<a id="the-gallery-section"></a>
 
 ## La section Gallery
 
 La **Gallery** a deux onglets, **Images** et **Videos**. Chaque onglet affiche le nombre d'éléments qu'il contient. L'onglet **Videos** contient les vidéos de scène dans les chats Roleplay et Game, et les messages vidéo dans les chats Conversation.
+
+Cette galerie de chat est différente de la galerie d'une fiche de personnage ou de persona, qui conserve des illustrations durables avec la fiche. Voir [Galeries de personnages et de personas](../characters/galleries.md).
 
 En haut de la section, les boutons d'action ne s'affichent que si la fonctionnalité correspondante s'applique au chat :
 

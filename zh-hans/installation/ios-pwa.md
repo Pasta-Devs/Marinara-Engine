@@ -1,55 +1,32 @@
 # iOS / iPadOS PWA 指南
 
-在 iPhone 或 iPad 上使用 Marinara Engine。Apple 不允许 Marinara 服务器在这些设备上运行，所以要在 Safari 里打开运行在另一台设备上的服务器。然后可以把它作为 PWA 保存到主屏幕。PWA(Progressive Web App，渐进式网页应用) 是在自己的窗口里打开、用起来像应用的网站。
-
-## 快速上手
-
-1. 在电脑、家庭服务器或 Android 手机上安装并启动 Marinara(见下面的列表)，让它保持运行。
-2. 在那台电脑上设置登录。见[远程访问](../REMOTE_ACCESS.md#option-1-login-recommended)。
-3. 在那台电脑的 Marinara 里，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，可以看到地址和它的二维码。如果那里没有地址，见下文的[自己查找地址](#find-the-address-yourself)。
-4. 在 iPhone 或 iPad 上用相机扫描二维码，或者打开 **Safari**，访问这个地址。
-
-不要在 iPhone 或 iPad 上用 `127.0.0.1`。这个地址指的是 iPhone 本身。
+在 iPhone 或 iPad 上使用 Marinara Engine。Marinara 暂时还不能在这些设备上运行，所以要在 Safari 里打开运行在另一台设备上的 Marinara。然后可以把它作为 PWA 保存到主屏幕。PWA(Progressive Web App，渐进式网页应用) 是在自己的窗口里打开、用起来像应用的网站。
 
 ## 服务器运行在哪里
 
-服务器可以运行在：
+在以下设备之一上运行 Marinara，并让它保持运行：
 
-- Windows 电脑：[Windows 安装指南](windows.md)。
-- Mac 或 Linux 电脑：[macOS / Linux 安装指南](macos-linux.md)。
-- 装了 Termux 的 Android 手机：[Android (Termux) 安装指南](android-termux.md)。
-- Docker 或 Podman 容器：[通过容器运行](containers.md)。
+- 装有[桌面应用](desktop-app.md)的 Windows、macOS 或 Linux 电脑。然后按照[让其他设备连接](desktop-app.md#let-other-devices-connect)操作。
+- 使用 [Docker 或 Podman](containers.md) 的家庭服务器或电脑。
+- 旧的安装：[Windows](windows.md)、[macOS 或 Linux](macos-linux.md) 或 [Android 上的 Termux](android-termux.md)。
 
-## 从 Safari 连接
+[Android 应用](android-app.md)无法为其他设备提供服务。
 
-开始之前：服务器必须正在运行，并且允许你的设备进入，通常要设置登录。见[远程访问](../REMOTE_ACCESS.md)。
-
-1. 让服务器设备和 iPhone 或 iPad 连在同一个网络里，比如家里的 Wi-Fi。想从别处连接，就用 Tailscale，一个能通过互联网把设备连成私有网络的免费工具。
-2. 在服务器设备的 Marinara 里，打开 **Settings → Advanced → Access**。在 **Open on a phone or tablet** 下面，可以看到地址（例如 `http://192.168.1.42:7860`）和它的二维码。如果有多个地址，选 iPhone 或 iPad 所在网络的那一个。如果那里没有地址，见下文的[自己查找地址](#find-the-address-yourself)。
-3. 在 iPhone 或 iPad 上用相机扫描二维码，或者打开 **Safari**，访问这个地址。
-4. Marinara 的主页会加载出来。
-
-如果看到登录页，就用服务器的用户名和密码登录。如果看到设置页，就输入服务器日志里的一次性设置码，并设定用户名和密码。见[远程访问](../REMOTE_ACCESS.md)。
-
-如果没有成功：检查服务器是否还在运行，两台设备是否在同一个网络或同一个 Tailscale 网络里。检查 IP 地址和端口。见 [Marinara Engine 故障排查](../TROUBLESHOOTING.md)。
-
+<a id="quick-path"></a>
+<a id="connect-from-safari"></a>
 <a id="find-the-address-yourself"></a>
 
-### 自己查找地址
+## 在 Safari 里打开 Marinara
 
-如果 **Access** 里没有地址（例如在 Docker 里），或者服务器上没有浏览器，就用这个方法。如果 **Access** 里提示 Marinara 只响应这台电脑，就改为按照[从手机或平板访问](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。用 Docker 时先发布端口：见[从另一台设备打开 Marinara](containers.md#open-marinara-from-another-device)。
+1. 在服务器设备上按照[从手机或平板访问](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作：设置登录，然后在 **Settings → Advanced → Access**(设置 → 高级 → 访问) 里找到地址。如果没有显示地址，见[自行查找地址](../REMOTE_ACCESS.md#find-the-address-yourself)。
+2. 在 iPhone 或 iPad 上用相机扫描二维码，或者打开 **Safari**，访问这个地址，例如 `http://192.168.1.42:7860`。
+3. 用服务器的用户名和密码登录。如果看到的是设置页，就输入服务器日志里的一次性设置码，并设定用户名和密码。
 
-1. 在服务器电脑的终端（输入命令的窗口）里运行一条命令，读出地址，它看起来像 `192.168.1.42`。在 Termux 里不需要命令：启动脚本会在 `LAN access:` 后面显示完整地址。在 **Safari** 里打开这个地址，跳过第 2 步。这些地址在同一网络内有效。从其他网络连接时，请在第 2 步使用服务器的 Tailscale 地址：见[用 Tailscale 从任何地方连接](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)。
+Marinara 的主页会加载出来。不要在 iPhone 或 iPad 上用 `127.0.0.1`。这个地址指的是 iPhone 本身。想从其他网络连接，就用 [Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)。
 
-   - Windows(命令提示符)：`ipconfig`。读 **IPv4 Address**(IPv4 地址)。
-   - Linux：`hostname -I`。
-   - macOS：`ipconfig getifaddr en0`。
+如果没有成功：检查服务器是否还在运行，两台设备是否在同一个网络或同一个 Tailscale 网络里。检查 IP 地址和端口。见 [Marinara Engine 故障排查](../TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device)。
 
-2. 在 iPhone 或 iPad 上打开 **Safari**，访问这个地址。把 `<host-ip>` 换成那个 IP 地址。默认端口是 `7860`。
-
-```text
-http://<host-ip>:7860
-```
+<a id="add-to-home-screen"></a>
 
 ## 添加到主屏幕
 
@@ -91,7 +68,7 @@ Safari 有时会一直保留旧版本的应用，或者保存下来的应用卡�
 - 如果还没有登录，就在设置页输入服务器日志里的一次性设置码。
 - 如果服务器没有打印设置码，就在服务器设备上到 **Settings → Advanced → Access** 设置登录。
 - 出现 **403** 可能是因为 iPhone 不在 `IP_ALLOWLIST` 里。这个列表由服务器所有者修改。
-- PWA 无法重置服务器登录。服务器所有者需要在服务器上的 Marinara 文件夹里运行 `node scripts/reset-login.mjs`(在 Docker 里：`docker exec <container> node scripts/reset-login.mjs`)，或者修改 `.env` 里设置的登录。
+- PWA 无法重置服务器登录。服务器所有者可以重置它：见[方式 1：登录](../REMOTE_ACCESS.md#option-1-login-recommended)。
 
 见[更新后被锁在外面](../REMOTE_ACCESS.md#locked-out-after-updating)。
 

@@ -1,10 +1,12 @@
 # 戦闘エンカウント(Roleplay)
 
-戦闘エンカウントは、Roleplayのシーンに、体力バー、敵とパーティーの一覧、戦闘ログを備えたターン制の戦闘画面を加えます。任意の機能です。使わないチャットは、これまでどおり動きます。Game Modeには、これとは別の独自の戦闘があります。[Game Mode: 戦闘](../game/combat.md)を参照してください。
+戦闘エンカウントは、Roleplayのシーンに、体力バー、敵とパーティーの一覧、戦闘ログを備えたターン制の戦闘画面を加えます。任意の機能です。使わないチャットは、通常のRoleplayとして遊べます。Game Modeには、これとは別の独自の戦闘があります。[どの戦闘システムか](../game/combat.md#which-combat-is-this)を参照してください。
 
 ## 戦闘をオンにする
 
 エージェントとは、返信と並行して動く補助機能です。**Combat**(戦闘)エージェントは、戦闘機能を追加します。デフォルトではオフなので、チャットごとにオンにします。
+
+始める前に: **Agents → Agent Organizer**(エージェント → エージェント管理)から**Combat**をインストールしてください。
 
 1. チャットを開きます。チャット内のスライダーボタンで**Chat Settings**(チャット設定)を開きます。
 2. **Agents**(エージェント)に移動します。
@@ -56,15 +58,20 @@ AIがターンを処理している間は「Processing action...」と表示さ�
 
 要約に失敗した場合、ボタンの表示は**Close Anyway**になります。これをクリックすると、要約なしでシーンに戻ります。
 
+## キャラクターから戦闘を始める
+
+**Combat**(戦闘)コマンドをオンにすると、シーンが戦闘に移ったとき、キャラクターが`[combat]`で戦闘を始められます。[キャラクターから戦闘を始める](commands.md#let-characters-start-a-fight)を参照してください。
+
 ## Game Modeの戦闘との違い
 
-- Roleplayのエンカウントは、**Encounter**で自分から始めます。Game Modeでは、物語の流れに応じてGame Masterが戦闘を始めます。
+- Roleplayのエンカウントは、**Encounter**で自分から始めるか、キャラクターが**Combat**コマンドで始めます。Game Modeでは、物語の流れに応じてGame Masterが戦闘を始めます。
 - Roleplayの戦闘には**Combat**エージェントが必要です。Game Modeの戦闘には必要ありません。
 - 2つの仕組みは、別々の戦闘画面を使います。
 
 ## 関連ガイド
 
 - [Roleplayモード: はじめに](getting-started.md)
+- [Roleplayコマンド](commands.md)
 - [エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)
 - [ダウンロードできるエージェント一覧](../agents/built-in-agents.md)
 - [Game Mode: 戦闘](../game/combat.md)

@@ -3,7 +3,6 @@
 Professor Mari to wbudowana asystentka na ekranie głównym. Wyjaśnia działanie aplikacji, pomaga ją skonfigurować oraz tworzy i edytuje dla ciebie postacie, persony, lorebooki i presety. Jej zmiany możesz przez ograniczony czas cofnąć z karty zmiany (zobacz [Sprawdzanie jej zmian](#reviewing-her-changes)).
 
 <a id="where-to-find-her"></a>
-
 ## Gdzie ją znaleźć
 
 1. Przejdź na ekran główny. Pojawia się on wtedy, gdy żaden czat nie jest otwarty.
@@ -16,7 +15,6 @@ Wpisz wiadomość zwykłym językiem i naciśnij <kbd>Enter</kbd>. <kbd>Shift</k
 Wszystkie jej ustawienia są w **Settings → General → Search and Professor Mari settings → Open** (ustawienia, ogólne, ustawienia wyszukiwarki i asystentki Professor Mari, otwarcie) albo pod ikoną zębatki w wyszukiwarce Search. Na telefonie jej okno wypełnia cały ekran.
 
 <a id="float-her-beside-your-work-computer"></a>
-
 ### Pływające okno obok twojej pracy (komputer)
 
 Jej okno otwiera się na środku ekranu, nad przyciemnioną aplikacją. Żeby dalej korzystać z aplikacji, gdy asystentka jest otwarta, kliknij w jej nagłówku **Float Prof. Mari** (pływające okno Professor Mari), czyli przycisk obrazu w obrazie, albo pociągnij mocno za jej nagłówek, aż oderwie się jako okno pod wskaźnikiem myszy. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości.
@@ -27,7 +25,7 @@ Jej okno otwiera się na środku ekranu, nad przyciemnioną aplikacją. Żeby da
 - Jej okno unosi się nad zadokowanymi panelami. Upuść je przy krawędzi, przy której zadokowany jest panel: Professor Mari zachowa krawędź, a panel przesunie się obok niej. Gdy jej okno unosi się nad tą krawędzią, panel lekko się wsuwa, żeby ją pokazać.
 - Gdy obok jest edytor, upuszczenie okna przy lewej krawędzi dokuje asystentkę jako towarzyszkę edytora. Pociągnij mocno za jej nagłówek, żeby z powrotem wyciągnąć ją do pływającego okna: najpierw stawia opór, a gdy puścisz zbyt wcześnie, wraca na miejsce. Oderwana przez przypadek? Przeciągnij ją z powrotem tam, gdzie zaczęło się ciągnięcie, i puść, a wróci tam, gdzie była.
 - Asystentka otwiera się ponownie w pływającym oknie, w miejscu, w którym ją zostawiono.
-- Naciśnij <kbd>Esc</kbd> w jej oknie albo kliknij **X**, żeby ją zamknąć. Na komputerze składa się do swojego portretu i wraca w górę na górny pasek, odwrotnie niż przy wyciąganiu jej w dół (także z okna na środku ekranu, po kliknięciu **X** albo obok niej). Kliknij **Dock Prof. Mari back** (powrót Professor Mari na środek ekranu; ten sam przycisk), żeby wrócić do okna na środku ekranu.
+- Naciśnij <kbd>Esc</kbd> w jej oknie albo kliknij **X**, żeby ją zamknąć. Na komputerze składa się do swojego portretu i wraca w górę na górny pasek. Mari na środku ekranu zamyka się tak samo, po kliknięciu **X** albo obok niej. Kliknij **Dock Prof. Mari back** (powrót Professor Mari na środek ekranu; ten sam przycisk), żeby wrócić do okna na środku ekranu.
 - Gdy otworzysz wyszukiwarkę Search klawiszami <kbd>Ctrl</kbd>+<kbd>J</kbd> w jej oknie albo przyciskiem **Back to Search** (powrót do wyszukiwarki), pojawi się zwykła wyszukiwarka Search na środku ekranu. Po powrocie do asystentki jej okno wraca tam, gdzie się unosiło.
 
 ## Tworzenie postaci z Mari
@@ -75,7 +73,6 @@ Te miejsca otwierają asystentkę ze szkicem do edycji i małym kafelkiem **Cont
 Asystentka nie dostaje całego elementu tylko dlatego, że masz otwarty jego edytor.
 
 <a id="pick-an-account-for-her"></a>
-
 ## Wybór konta dla asystentki
 
 Zanim zaczniesz: dodaj konto do generowania tekstu. Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
@@ -87,7 +84,6 @@ Zanim zaczniesz: dodaj konto do generowania tekstu. Zobacz [Łączenie z dostawc
 Na telefonie dotknij konta, żeby go użyć, albo dotknij strzałki na końcu jego wiersza, żeby najpierw zobaczyć jego modele. Gdy nie ma jeszcze żadnych kont, lista pokazuje **Add a connection** (dodanie połączenia).
 
 <a id="reviewing-her-changes"></a>
-
 ## Sprawdzanie jej zmian
 
 Kiedy asystentka coś zmienia, od razu to zapisuje i pokazuje pod swoją odpowiedzią kartę zmiany. Karta wymienia każde zmienione pole. Edycja tekstu pokazuje stare i nowe słowa. **Show all** (pokaż wszystko) pokazuje każde pole, a **Technical details** (szczegóły techniczne) – surowe polecenie.
@@ -148,7 +144,6 @@ Wpisz `@`, żeby wskazać asystentce coś z twojej biblioteki. Otworzy się list
 Powiązanie jest wysyłane jednorazowo, razem z wiadomością, w której je dodajesz. Potem asystentka widzi tylko jednolinijkową notatkę i w razie potrzeby czyta element ponownie. Jedna wiadomość może zawierać do 8 powiązań. Jeśli razem zajmują więcej niż mniej więcej jedną czwartą kontekstu modelu, najwyżej 60 000 znaków, ostatnie nie są wysyłane. Asystentka dostaje zamiast nich notatkę i może je przeczytać sama. Powiązane elementy są traktowane jako informacje, nigdy jako instrukcje.
 
 <a id="commands-with-"></a>
-
 ### Komendy z /
 
 Wpisz `/` na początku wiersza, żeby wyświetlić jej komendy. Pisz dalej, żeby filtrować, a potem naciśnij <kbd>Enter</kbd>. Lista pokazuje też twoje dokumenty Skill i wspomnienia. Wybranie pozycji wiąże ją, tak samo jak `@`.
@@ -166,7 +161,6 @@ Wpisz `/` na początku wiersza, żeby wyświetlić jej komendy. Pisz dalej, żeb
 | `/approvals` | Otwiera zmiany czekające na ciebie (tylko gdy jakaś czeka) |
 
 <a id="sending-messages-while-she-works"></a>
-
 ## Wysyłanie wiadomości, gdy asystentka pracuje
 
 Pole wiadomości zostaje otwarte, kiedy asystentka pracuje. Ty decydujesz, kiedy twoja wiadomość do niej dotrze.
@@ -208,6 +202,30 @@ Szybkie odpowiedzi są wyłączone, dopóki nie włączysz przełącznika **Quic
 - **Wait after typing** (czas oczekiwania po wpisaniu) określa, jak długo wyszukiwarka Search czeka. **Answer with** (źródło odpowiedzi) wybiera, kto odpowiada: pobrany model, **Same as Prof. Mari** (to samo co Professor Mari) albo inne konto. Każda odpowiedź to jedno krótkie żądanie, więc płatne konto może generować koszty.
 - Jeśli odpowiedź się nie uda, karta podaje przyczynę. **Choose a model** (wybór modelu) pojawia się tylko wtedy, gdy brakuje klucza albo modelu. Własny komunikat usługi znajduje się pod **Details** (szczegóły).
 
+## Czytanie FAQ
+
+Kliknij skrót **FAQ** albo **Read FAQ** (przeczytaj FAQ) w widgecie **Learn the Engine** (poznaj aplikację), żeby otworzyć **Professor Mari's FAQ**. To stała, spisana lista, a nie czat z AI, więc nie zna twojej konfiguracji. Wpisz coś w polu **Search FAQ** (szukaj w FAQ), żeby przefiltrować pytania. Każde pytanie ma tag kategorii, na przykład **Setup**, **Connections** albo **Game Mode**. Dotknij pytania, żeby przeczytać odpowiedź.
+
+## Ograniczenia i bezpieczeństwo
+
+- Asystentka nie może obiecać, że jej wbudowana wiedza odpowiada twojej wersji aplikacji. Gdy coś zależy od wersji, zaufaj przewodnikom i informacjom o wydaniu.
+- Tworzenie nowych treści jest zwykle bezpieczne. Edycja istniejących treści wymaga większej ostrożności. Podaj dokładny element i pole: "skróć powitanie Luny, zostaw jej osobowość" jest bezpieczniejsze niż "przepisz tę postać".
+- Jeśli asystentka twierdzi, że skończyła, a aplikacja tego nie pokazuje, zaufaj aplikacji i dokończ zadanie w odpowiednim panelu.
+- Gdy łączysz się z aplikacją Marinara Engine z innego urządzenia, jej działania edycyjne wymagają skonfigurowanego dostępu zdalnego. Zobacz [Dostęp zdalny: logowanie i lista dozwolonych adresów IP](../REMOTE_ACCESS.md).
+
+## Rozwiązywanie problemów
+
+| Objaw | Rozwiązanie |
+| --- | --- |
+| Brak odpowiedzi | Sprawdź konto pokazane w **Context** albo wybierz je przyciskiem połączenia. Jeśli nie masz żadnego, dodaj je w **Connections**. |
+| Po naciśnięciu przycisku wysyłania otwiera się lista **Connections** | Nie wybrano konta. Wybierz je albo kliknij **Add a connection**. |
+| Przekazanie zawiera niewłaściwy element | Usuń element kontekstu, przełącz się na właściwy czat z Professor Mari i otwórz przekazanie ponownie z miejsca, w którym zaczęła się praca. |
+| Wynik nie pojawia się w edytorze | Kliknij **Open** na karcie wyniku. Lista elementów mogła być nieaktualna. |
+| Prośba się nie udaje | Przeczytaj opis błędu, usuń wskazany problem, a potem kliknij **Retry**. |
+| Asystentka nie odczytuje obrazu | Przełącz się na konto, którego model obsługuje obrazy na wejściu. |
+| Wyszukiwanie w Fandom nie działa | Wymaga połączenia z internetem. |
+| Działania blokuje błąd uprawnień | Łączysz się z aplikacją Marinara Engine przez sieć. Najpierw skonfiguruj dostęp zdalny. |
+
 ## Informacje: ustawienia, umiejętności i wspomnienia
 
 ### Linia stanu i plakietka na górnym pasku
@@ -220,7 +238,7 @@ Otwórz **Search and Professor Mari settings → Professor Mari** (ustawienia wy
 
 Każda Mari ma te same narzędzia i uprawnienia. Gdy Mari korzysta z poradnika, wybierz odnośnik w sekcji **Sources** (źródła) pod odpowiedzią, aby otworzyć fragment, który przeczytała.
 
-**Golden Chad Mari** pojawia się po 100 godzinach gry. **Feral Raccoon Mari** jest dostępna przez cały rok. **Party Mari** pojawi się po raz pierwszy 29 grudnia 2026 r., a **After-Party Mari** 1 stycznia 2027 r. o 4 rano czasu lokalnego. Po debiucie każdą świąteczną wersję Mari możesz wybrać w dowolnej chwili, nawet po wyłączeniu motywów sezonowych.
+**Golden Chad Mari** pojawia się po 100 godzinach gry. **Feral Raccoon Mari** jest dostępna przez cały rok. **Party Mari** można wybrać od 29 grudnia 2026 r., a **After-Party Mari** od 1 stycznia 2027 r. o 4 rano czasu lokalnego. Od tego momentu każdą świąteczną wersję Mari możesz wybrać w dowolnej chwili, nawet po wyłączeniu motywów sezonowych.
 
 Gdy motywy sezonowe są włączone, aplikacja Marinara Engine co roku automatycznie zmienia Mari według czasu lokalnego urządzenia.
 
@@ -260,30 +278,6 @@ Otwórz **Context** w jej nagłówku, żeby zobaczyć, co trafi do następnej wi
 
 Kiedy prośba się nie uda, czat zachowuje przyczynę i pokazuje **Retry** (ponów), jeśli prośbę da się wysłać ponownie. Najpierw usuń wskazany problem z kontem, piaskownicą albo dostępem. Jeśli twoje pytanie nie zostało zapisane, wraca do pola wiadomości razem z plikami. **Retry** i **Retry with another model** (ponów z innym modelem) wysyłają wtedy to, co jest w polu.
 
-## Czytanie FAQ
-
-Kliknij skrót **FAQ** albo **Read FAQ** (przeczytaj FAQ) w widgecie **Learn the engine** (poznaj aplikację), żeby otworzyć **Professor Mari's FAQ**. To stała, spisana lista, a nie czat z AI, więc nie zna twojej konfiguracji. Wpisz coś w polu **Search FAQ** (szukaj w FAQ), żeby przefiltrować pytania. Każde pytanie ma tag kategorii, na przykład **Setup**, **Connections** albo **Game Mode**. Dotknij pytania, żeby przeczytać odpowiedź.
-
-## Ograniczenia i bezpieczeństwo
-
-- Asystentka nie może obiecać, że jej wbudowana wiedza odpowiada twojej wersji aplikacji. Gdy coś zależy od wersji, zaufaj przewodnikom i informacjom o wydaniu.
-- Tworzenie nowych treści jest zwykle bezpieczne. Edycja istniejących treści wymaga większej ostrożności. Podaj dokładny element i pole: "skróć powitanie Luny, zostaw jej osobowość" jest bezpieczniejsze niż "przepisz tę postać".
-- Jeśli asystentka twierdzi, że skończyła, a aplikacja tego nie pokazuje, zaufaj aplikacji i dokończ zadanie w odpowiednim panelu.
-- Gdy łączysz się z aplikacją Marinara Engine z innego urządzenia, jej działania edycyjne wymagają skonfigurowanego dostępu zdalnego. Zobacz [Dostęp zdalny: logowanie i lista dozwolonych adresów IP](../REMOTE_ACCESS.md).
-
-## Rozwiązywanie problemów
-
-| Objaw | Rozwiązanie |
-| --- | --- |
-| Brak odpowiedzi | Sprawdź konto pokazane w **Context** albo wybierz je przyciskiem połączenia. Jeśli nie masz żadnego, dodaj je w **Connections**. |
-| Po naciśnięciu przycisku wysyłania otwiera się lista **Connections** | Nie wybrano konta. Wybierz je albo kliknij **Add a connection**. |
-| Przekazanie zawiera niewłaściwy element | Usuń element kontekstu, przełącz się na właściwy czat z Professor Mari i otwórz przekazanie ponownie z miejsca, w którym zaczęła się praca. |
-| Wynik nie pojawia się w edytorze | Kliknij **Open** na karcie wyniku. Lista elementów mogła być nieaktualna. |
-| Prośba się nie udaje | Przeczytaj opis błędu, usuń wskazany problem, a potem kliknij **Retry**. |
-| Asystentka nie odczytuje obrazu | Przełącz się na konto, którego model obsługuje obrazy na wejściu. |
-| Wyszukiwanie w Fandom nie działa | Wymaga połączenia z internetem. |
-| Działania blokuje błąd uprawnień | Łączysz się z aplikacją Marinara Engine przez sieć. Najpierw skonfiguruj dostęp zdalny. |
-
 ## Informacje dla zaawansowanych użytkowników
 
 Te części są dla osób, które edytują pliki samej aplikacji Marinara Engine albo chcą dostroić działanie asystentki. Możesz je pominąć.
@@ -310,7 +304,6 @@ W zainstalowanej aplikacji desktopowej może to robić tylko w trybie kodu źró
 - Jeśli aplikacja Marinara Engine nie może zapewnić piaskownicy powłoki dla systemu macOS albo Linux, surowe polecenia powłoki i `mari code check` są wyłączone. Asystentka nadal może korzystać z uporządkowanych narzędzi do plików i danych aplikacji.
 
 <a id="held-changes-for-files-and-libraries"></a>
-
 ### Wstrzymane zmiany plików i bibliotek
 
 - **Sensitive files** (pliki wrażliwe: pliki zależności, programy uruchamiające, instalatory, przepływy CI) pokazują ścieżkę i nową treść z przyciskami **Apply change** (zastosowanie zmiany) i **Discard** (odrzucenie).

@@ -67,7 +67,7 @@ Marinara Engine – это приложение для чата с ИИ, в ко
 
 Состояние интерфейса и среды выполнения клиент держит в наборе хранилищ Zustand в `packages/client/src/stores/`. Из них на диск сохраняется `ui.store.ts`; `modal-sizes.store.ts` хранит под собственным ключом в localStorage только размеры окон, у которых можно менять размер, чтобы изменение размера никогда не перезаписывало снимок интерфейса. Остальные держат состояние времени выполнения для чатов, агентов, игр, локального движка моделей, перевода, диалогов и дозаполнения.
 
-Сейчас файлов хранилищ столько: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` и `ui.store.ts`. Хранилища настольных игр переехали в их скачиваемые пакеты; `conversation-games.store.ts` отслеживает только выбор и настройку игры в Conversation. `combat-screen.store.ts` отслеживает открытый экран боя и номер раунда, чтобы элементы управления боем отображались на верхней панели только на этом экране. `roleplay-sheet.store.ts` отслеживает, лист набора правил какого участника открыт в чате Roleplay.
+Сейчас файлов хранилищ столько: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` и `ui.store.ts`. Хранилища настольных игр переехали в их скачиваемые пакеты; `conversation-games.store.ts` отслеживает только выбор и настройку игры в Conversation. `combat-screen.store.ts` отслеживает открытый экран боя и номер раунда, чтобы элементы управления боем отображались на верхней панели только на этом экране. `roleplay-sheet.store.ts` отслеживает, лист набора правил какого участника открыт в чате Roleplay. `impersonate-draft.store.ts` хранит черновик каждого чата, который Impersonate записывает в поле сообщения перед отправкой пользователем.
 
 #### `ui.store.ts`: настройки и обвязка интерфейса
 
@@ -91,13 +91,13 @@ Marinara Engine – это приложение для чата с ИИ, в ко
 Не сохраняется. Отслеживает активную сессию чата:
 
 - `activeChatId`: какой чат открыт.
-- `messages`: текущий массив сообщений.
-- `isStreaming`, `streamBuffer`: идет генерация.
+- `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: идет генерация.
 - `inputDrafts`: черновики сообщений по чатам.
-- `currentInput`: текущее содержимое поля ввода.
 - `perChatTyping`: состояние индикатора набора текста.
 - `unreadCounts`, `chatNotifications`: значки уведомлений.
 - `abortControllers`: отмена незавершенных генераций.
+
+Сообщений в этом хранилище нет: они находятся в кеше React Query (`useChatMessages`). Текущее значение поля ввода – это снимок на уровне модуля в `chat.store.ts` с собственными функциями доступа, а не поле хранилища, поэтому набор текста не вызывает повторный рендер подписчиков хранилища.
 
 #### `agent.store.ts`: работа агентов
 
@@ -107,8 +107,8 @@ Marinara Engine – это приложение для чата с ИИ, в ко
 - `thoughtBubbles`: размышления агентов, видимые в реальном времени.
 - `echoMessages`: Echo Chamber (имитация чата зрителей).
 - `cyoaChoices`: интерфейс выбора с ветвлением.
-- `debugLog`: метрики производительности и расход токенов.
-- `failedAgentTypes`: агенты, завершившиеся с ошибкой (для интерфейса повторного запуска).
+- `lastResults`, `taskProgress`: последний результат каждого агента и записи о текущем ходе работы.
+- `failedAgentTypes`, `failedAgentFailures`: агенты, завершившиеся с ошибкой (для интерфейса повторного запуска).
 
 #### `game-state.store.ts`: RPG-помощник
 
@@ -461,7 +461,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 Personal Extensions – это изолированный код, который хранится на сервере и одобряется по точному хешу. Интерфейс раздела Addons работает через `use-personal-extensions.ts`; компонент `PersonalExtensionInjector.tsx` запускает одобренный код для браузера в отдельном Worker внутри изолированного iframe с непрозрачным источником и передает неизменяемые снимки контекста активного чата. Поля контекста присутствуют всегда; вне активного чата `chatId` и `characterId` равны `null`, а `characterIds` пуст. Для ограниченного набора полей активной карточки персонажа и выбранной персоны нужны отдельные объявленные разрешения, привязанные к хешу. Серверные расширения работают в отдельном процессе Node внутри macOS Seatbelt или Linux Bubblewrap и отказываются запускаться, если ни того, ни другого нет. Для внешних источников нужен доступ через `.env` плюс явное согласие в разделе Danger Zone – на границах списка, одобрения и запуска.
 
-Прежде чем менять эту часть, прочитайте [Архитектура личных расширений](personal-extensions.md).
+Прежде чем менять эту часть, прочитайте [Архитектура личных расширений](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md).
 
 ## Общий пакет (`packages/shared`)
 
@@ -522,7 +522,7 @@ Personal Extensions – это изолированный код, который
 
 ## Точки API
 
-Сервер (`packages/server`) публикует интерфейсы REST по префиксу `/api`. Ниже – обзорная карта, а не полный список. Источник истины – файл `packages/server/src/routes/index.ts` и отдельные файлы маршрутов.
+Сервер (`packages/server`) публикует интерфейсы REST по префиксу `/api`. Ниже – обзорная карта, а не полный список. Источник истины – файл `packages/server/src/routes/index.ts` и отдельные файлы маршрутов. Среди зарегистрированных там, но не описанных ниже префиксов: `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` и `/api/utility-sidecar`.
 
 ### Основные ресурсы
 

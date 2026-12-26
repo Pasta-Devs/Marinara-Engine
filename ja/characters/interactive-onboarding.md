@@ -13,7 +13,7 @@
 ## 作者側での設定
 
 1. Character Editorでキャラクターを開きます。[キャラクターの作成と編集](creating-and-editing-characters.md)を参照してください。
-2. **Card**の隣にある**Player Setup**タブを開きます。
+2. **How they talk**(話し方)グループの**Player Setup**セクションを開きます。
 3. **Ask players these questions**(プレイヤーにこれらの質問をする)をオンにします。スイッチの下に、短いガイドの**How Player Setup works**(Player Setupの仕組み)が表示されます。
 
 スイッチをオフにするとPlayer Setupの欄は隠れますが、書いた内容は残ります。
@@ -64,7 +64,7 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 ### キャラクターの質問
 
-同じタブには、2つ目のリスト**Character Questions**(キャラクターの質問)があります。ペルソナの質問と同じように動作しますが、回答はペルソナではなくチャットに保存されます。名前は、カード自身の欄(**Description**、**Personality**、**Backstory**、**Appearance**、**Scenario**)のどれかに入れてください。モデルが読むのはこれらの欄だからです。Conversationのチャットでは、モデルは**Convo**タブにあるカードの**About Me**と**Convo Behavior**も読むため、そこでも名前を使え、Convoタブには同じ**Available variables**(使える変数)が表示されます。
+同じセクションには、2つ目のリスト**Character Questions**(キャラクターの質問)があります。ペルソナの質問と同じように動作しますが、回答はペルソナではなくチャットに保存されます。名前は、カード自身の欄(**Description**、**Personality**、**Backstory**、**Appearance**、**Scenario**)のどれかに入れてください。モデルが読むのはこれらの欄だからです。Conversationのチャットでは、モデルは**Conversation**セクションにあるカードの**About Me**と**Convo Behavior**も読むため、そこでも名前を使え、そのセクションには同じ**Available variables**(使える変数)が表示されます。
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

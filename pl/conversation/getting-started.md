@@ -42,7 +42,7 @@ Każda rodzina ma własny przełącznik. Wszystkie są na początku włączone z
 | **Schedule Updates** | Zmienić swój aktualny status. | Nie |
 | **Cross-Post** | Wysłać wiadomość do innego czatu. | Nie |
 | **Memories** | Tworzyć wspomnienia dla innych postaci. | Nie |
-| **Scenes** | Rozpocząć scenę z pełnym zanurzeniem. | Nie |
+| **Scenes** | Rozpocząć scenę z pełnym zanurzeniem. Zobacz [Sceny](../roleplay/scenes.md). | Nie |
 | **Influence** | Wpływać na połączony czat. | Nie |
 | **Notes** | Zapisywać trwałe notatki dla połączonego czatu. | Nie |
 | **Reactions** | Reagować na wiadomości plakietkami emoji. | Nie |
@@ -93,16 +93,6 @@ Gdy postać pisze w czacie, którego nie oglądasz, na krawędzi ekranu pojawia 
 
 Czat w trybie Conversation nie używa pola **First Message** karty postaci ani jej kolorów **Dialogue Highlight Color** i **Message Box Color**. Kolor **Name Display Color** nadal koloruje imię nad każdą wiadomością. Zobacz [Gdzie widać ustawione kolory](../characters/colors-and-stats.md#where-your-colors-show).
 
-## Powiązane funkcje
-
-- [Selfie](selfies.md): postacie wysyłają wygenerowane zdjęcia samych siebie.
-- [Rozmowy audio i wideo w trybie Conversation](calls.md)
-- [Gry stołowe w trybie Conversation](table-games.md): rozpocznij grę poleceniem `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` lub `/rps`.
-- [Harmonogramy postaci i wiadomości autonomiczne](schedules.md)
-- [Profile w trybie Conversation Mode (nazwa wyświetlana, About Me, zachowanie)](profiles.md)
-- [Własne emoji, naklejki i GIF-y](emoji-stickers-gifs.md)
-- [Łączenie czatu Conversation z czatem Roleplay lub Game](../chats/connected-chats.md)
-
 ## Rozwiązywanie problemów
 
 | Objaw | Rozwiązanie |
@@ -113,3 +103,16 @@ Czat w trybie Conversation nie używa pola **First Message** karty postaci ani j
 | Selfie nie przypomina postaci | Zobacz [Selfie](selfies.md). |
 
 Więcej pomocy: [Rozwiązywanie problemów w aplikacji Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="related-features"></a>
+
+## Powiązane przewodniki
+
+- [Selfie](selfies.md): postacie wysyłają wygenerowane zdjęcia samych siebie.
+- [Rozmowy audio i wideo w trybie Conversation](calls.md)
+- [Gry stołowe w trybie Conversation](table-games.md): rozpocznij grę poleceniem `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` lub `/rps`.
+- [Harmonogramy postaci i wiadomości autonomiczne](schedules.md)
+- [Profile w trybie Conversation Mode (nazwa wyświetlana, About Me, zachowanie)](profiles.md)
+- [Własne emoji, naklejki i GIF-y](emoji-stickers-gifs.md)
+- [Sceny: odgałęzienie Roleplay](../roleplay/scenes.md): rozpocznij krótką scenę Roleplay z czatu.
+- [Łączenie czatu Conversation z czatem Roleplay lub Game](../chats/connected-chats.md)

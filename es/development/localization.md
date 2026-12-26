@@ -4,11 +4,7 @@ Marinara Engine localiza el texto de la interfaz de la aplicación, pero deja si
 
 El inglés es la configuración regional canónica y la de respaldo en tiempo de ejecución. Por eso, cuando falta una traducción de la comunidad, se muestra el texto en inglés en lugar de una clave de traducción o un control vacío.
 
-Eliges tu idioma de interfaz en **Settings > General > App Behavior > Language** (Configuración > General > Comportamiento de la app > Idioma). La selección cambia los controles y las indicaciones de Marinara, no los prompts del modelo, el contenido creado ni los mensajes del chat.
-
-Al seleccionar un idioma distinto del inglés se descarga su paquete si hace falta. **Refresh language pack** (actualizar el paquete de idioma) obtiene traducciones nuevas. Los paquetes descargados se guardan en `DATA_DIR/ui-packs` y funcionan sin conexión. Si falla una descarga, se conservan el idioma actual y el paquete instalado. Los paquetes nunca se descargan automáticamente al iniciar o actualizar.
-
-En la primera actualización desde una versión que incluía las traducciones, un idioma distinto del inglés seleccionado previamente vuelve al inglés. Selecciona el idioma de nuevo para descargarlo. No cambia el contenido del usuario ni ningún otro ajuste.
+Eliges tu idioma de interfaz en **Settings → General → App Behavior → Language** (Configuración → General → Comportamiento de la app → Idioma). La selección cambia los controles y las indicaciones de Marinara, no los prompts del modelo, el contenido creado ni los mensajes del chat. Al seleccionar un idioma distinto del inglés se descarga su paquete si hace falta. **Refresh language pack** (actualizar el paquete de idioma) obtiene traducciones nuevas. Los paquetes descargados se guardan en `DATA_DIR/ui-packs` y funcionan sin conexión. Si falla una descarga, se conservan el idioma actual y el paquete instalado. Los paquetes nunca se descargan automáticamente al iniciar o actualizar.
 
 ## Idiomas de interfaz admitidos
 
@@ -77,10 +73,12 @@ Para una pequeña corrección de redacción, el editor web de GitHub es suficien
 2. Selecciona el icono de lápiz para editar el archivo. GitHub te ofrecerá crear una bifurcación si hace falta.
 3. Cambia solo el valor traducido. Conserva su clave, los tokens sensibles a la puntuación como `{{name}}` y la sintaxis JSON.
 4. Confirma el cambio en una rama enfocada de tu bifurcación.
-5. Actualiza el manifiesto y valida el paquete con el comando siguiente. Después abre un pull request contra **`docs-i18n`**, no contra `staging` ni `main`.
+5. El editor web no puede ejecutar la comprobación. Clona tu bifurcación, cambia a esa rama y conserva a su lado un checkout de Engine en `staging` como fuente en inglés. Actualiza el manifiesto del paquete y valídalo con los comandos del paso 5 de [Enviar una nueva localización](#submit-a-new-localization), sube los cambios y abre un pull request contra **`docs-i18n`**, no contra `staging` ni `main`.
 6. En la descripción del PR, indica el idioma, explica el significado corregido y di si eres un hablante fluido o si usaste asistencia de máquina.
 
 Usa un título como `Improve French UI translation`. Varias correcciones relacionadas de una misma configuración regional pueden compartir un PR. Mantén separados los cambios de código no relacionados.
+
+<a id="submit-a-new-localization"></a>
 
 ## Enviar una nueva localización
 
@@ -107,7 +105,7 @@ Luego:
    node scripts/ui-i18n/validate-packs.mjs /path/to/Engine/packages/client/src/localization/locales/en.json
    ```
 
-6. Los idiomas nuevos también necesitan un pequeño PR de Engine que añada su código a `UI_LANGUAGE_CODES` en `packages/shared/src/utils/ui-locales.ts`; actualizar un paquete existente no requiere cambios en Engine. Una vez publicado, selecciona el idioma en **Settings > General** y revísalo en escritorio y móvil. Comprueba las etiquetas largas, los textos de ayuda, los estados de carga y error y la dirección del texto.
+6. Los idiomas nuevos también necesitan un pequeño PR de Engine que añada su código a `UI_LANGUAGE_CODES` en `packages/shared/src/utils/ui-locales.ts`; actualizar un paquete existente no requiere cambios en Engine. Una vez publicado, selecciona el idioma en **Settings → General** y revísalo en escritorio y móvil. Comprueba las etiquetas largas, los textos de ayuda, los estados de carga y error y la dirección del texto.
 7. Sube la rama a tu bifurcación y
    [abre un pull request](https://github.com/Pasta-Devs/Marinara-Engine/compare), seleccionando
    `Pasta-Devs/Marinara-Engine:docs-i18n` como base.

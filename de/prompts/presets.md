@@ -26,7 +26,7 @@ Hat das Preset Variablen, öffnet sich das Fenster **Configure Preset Variables*
 ## Ein Preset anlegen
 
 1. Öffne das Panel **Voreinstellungen** über die obere Leiste.
-2. Klick auf **New** (das Plus-Symbol). Das Fenster **Create Preset** (Preset erstellen) öffnet sich.
+2. Klick auf **Preset erstellen** (das Plus-Symbol). Das Fenster **Preset erstellen** öffnet sich.
 3. Gib einen **Name** ein. Das Feld ist Pflicht. Ergänze bei Bedarf eine **Description** (Beschreibung).
 4. Klick auf **Create**. Das Preset öffnet sich im **Preset Editor**.
 5. Bau den Prompt auf dem Tab **Sections** (Abschnitte) zusammen.
@@ -48,16 +48,16 @@ Jede Zeile zeigt Name, Wrap-Format, Anzahl der Abschnitte und Autor. Das Abzeich
 
 ### Das Presets-Panel schweben lassen (Computer)
 
-Klick in der Kopfzeile des Panels auf **Float Presets** (Presets schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an der Kopfzeile, um das Panel in einem eigenen Fenster neben deiner Arbeit zu öffnen. Ist das Panel breit gezogen, zeigt die Liste jedes Tabs ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Verschieben, Andocken und Schließen funktionieren wie bei Settings: Siehe [Ein Panel neben deiner Arbeit schweben lassen](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Klick in der Kopfzeile des Panels auf **Float Presets** (Presets schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an der Kopfzeile, um das Panel in einem eigenen Fenster neben deiner Arbeit zu öffnen. Ist das Panel breit gezogen, zeigt die Liste jedes Tabs ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Verschieben, Andocken und Schließen funktionieren wie bei Settings: Siehe [Ein Panel neben deiner Arbeit schweben lassen](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Die Tabs im Preset Editor
 
 | Tab | Was er enthält |
 | --- | --- |
 | **Overview** | Name, Beschreibung, Wrap-Format und Autor. |
+| **Parameters** | Die anfänglichen Generierungseinstellungen. Siehe [Generierungsparameter](generation-parameters.md). |
 | **Sections** | Der Prompt-Aufbau aus Blöcken und Markern. |
 | **Prompts** | Die Modus-Prompts für Conversation- und Game-Chats. |
-| **Parameters** | Die anfänglichen Generierungseinstellungen. Siehe [Generierungsparameter](generation-parameters.md). |
 | **Regex** | Mit diesem Preset verknüpfte Regex-Skripte und der **Scoped regex default** (Standard für bereichsbezogene Regex-Skripte). Siehe [Regex-Skripte](../extending/regex-scripts.md). |
 
 ### Tab Overview
@@ -79,7 +79,7 @@ Zwei schreibgeschützte Karten zeigen die Anzahl der **Sections** und **Groups**
 
 #### Erzähleinstellungen für Game Mode
 
-Ein Preset kann einen Erzählstil, eine Gewaltstufe und inhaltliche Grenzen in Game Mode übernehmen, damit du sie nicht für jedes Spiel neu festlegen musst. Siehe [Erzählstil, Gewalt und inhaltliche Grenzen](../game/getting-started.md#story-style-violence-and-content-boundaries).
+Ein Preset kann einen Erzählstil, eine Gewaltstufe und inhaltliche Grenzen in Game Mode übernehmen, damit du sie nicht für jedes Spiel neu festlegen musst. Siehe [Erzählstil, Gewalt und inhaltliche Grenzen](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 1. Schalte auf dem Tab **Prompts** unter **Game story settings** (Erzähleinstellungen für Game Mode) die Option **Bring story settings to games that use this preset** (Erzähleinstellungen für Spiele mit diesem Preset übernehmen) ein.
 2. Wähle einen **Story style** (Erzählstil) und eine Stufe für **Violence** (Gewalt). **Follow rating** (Altersfreigabe folgen) belässt die Gewalt in jedem Spiel beim Standard seiner Altersfreigabe.
@@ -134,7 +134,7 @@ Die Zeile eines Markers trägt das Abzeichen **MARKER**. In die meisten Marker k
 
 Fünf seltenere Marker:
 
-- **Current Scene Summary** und **Recalled Scenes** platzieren die Zusammenfassungen, die Advanced Memory Recall erstellt. Ohne einen Marker **Recalled Scenes** erscheinen sie vor dem Chatverlauf. Siehe [Memory Recall und Chat-Zusammenfassungen](../agents/memory.md).
+- **Current Scene Summary** und **Recalled Scenes** platzieren die Zusammenfassungen, die Advanced Memory Recall erstellt. Ohne einen Marker **Recalled Scenes** erscheinen sie vor dem Chatverlauf. Siehe [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
 - **Others' Public Faces** (Öffentliche Profile der anderen) platziert die Public Faces der anderen Charaktere in einem Individual-Gruppenchat in Roleplay, wenn **Others' Public Faces** an ist. Setz ihn neben **Character Info** oder **Persona**, damit die Besetzung beisammenbleibt. Ohne diesen Marker oder wenn er ausgeblendet ist, stehen sie direkt nach der ersten Systemnachricht. Siehe [Gruppenchats und Gruppen-Conversations](../chats/group-chats.md).
 - **Current Wardrobe** (aktuelle Garderobe) platziert die Notiz dazu, was alle in diesem Chat tragen. Ohne diesen Marker steht sie direkt nach dem Chatverlauf. Blend den Marker aus, um die Notiz wegzulassen. Siehe [Charaktere anlegen und bearbeiten](../characters/creating-and-editing-characters.md).
 - **ID Macro Cards** platziert Charakterkarten, die du in einen Prompt holst, indem du die Karten-ID eines Charakters in doppelte geschweifte Klammern schreibst. Ohne diesen Marker landen sie an der Standardstelle. Siehe [Prompt-Makros](macros.md).
@@ -209,17 +209,37 @@ Unter dem Dropdown-Menü zeigt ein Abzeichen, woher der Prompt stammt.
 
 Das Textfeld zeigt den Prompt, der gerade gilt. Bearbeite ihn, um eine chatlokale Kopie anzulegen. Stimmt dein Text exakt mit dem Preset oder dem Standard überein, wertet Marinara ihn nicht als Anpassung. Solange eine eigene Bearbeitung existiert, erscheint ein Symbol zum Zurücksetzen (Tooltip **Reset to default prompt**).
 
-Game-Chats haben weitere Bedienelemente. **Story style**, **Violence**, **Content boundaries** und **Rating guidelines** (Richtlinien zur Altersfreigabe) legen fest, was in der Geschichte des Spiels vorkommen darf. Siehe [Während eines Spiels ändern](../game/getting-started.md#change-them-during-a-game). Zwei weitere gestalten den Prompt. **GM prompt style** (GM-Prompt-Stil) ersetzt nur den Game-Prompt, und eine chatlokale Bearbeitung hat weiterhin Vorrang. **Extra instructions** (zusätzliche Anweisungen) ergänzt den Game-Prompt um Text, bis zu 2.000 Zeichen, etwa „Write in the style of Terry Pratchett.“
+Game-Chats haben weitere Bedienelemente. **Story style**, **Violence**, **Content boundaries** und **Rating guidelines** (Richtlinien zur Altersfreigabe) legen fest, was in der Geschichte des Spiels vorkommen darf. Siehe [Während eines Spiels ändern](../game/story-settings.md#change-them-during-a-game). Zwei weitere gestalten den Prompt. **GM prompt style** (GM-Prompt-Stil) ersetzt nur den Game-Prompt, und eine chatlokale Bearbeitung hat weiterhin Vorrang. **Extra instructions** (zusätzliche Anweisungen) ergänzt den Game-Prompt um Text, bis zu 2.000 Zeichen, etwa „Write in the style of Terry Pratchett.“
 
 <a id="order-sections-for-prompt-caching"></a>
 
 ## Abschnitte für Prompt-Caching anordnen
 
-Beim Prompt-Caching kann ein Dienst den bereits gelesenen Anfang eines Prompts wiederverwenden. Dadurch kosten lange Chats weniger und antworten schneller. Der Dienst verwendet den Prompt nur bis zum ersten Text wieder, der sich seit der letzten Nachricht geändert hat. Abgerufene Erinnerungen ändern sich mit fast jeder Nachricht. Stehen sie vor dem Chatverlauf, verhindern sie deshalb, dass der gesamte Verlauf aus dem Cache genutzt wird.
+Beim Prompt-Caching kann ein Dienst den bereits gelesenen Anfang eines Prompts wiederverwenden. Dadurch kosten lange Chats weniger und antworten schneller. Der Dienst verwendet den Prompt nur bis zum ersten Text wieder, der sich seit der letzten Nachricht geändert hat. Lass deshalb gleichbleibenden Text weit oben und platziere Text, der sich oft ändert, spät im Prompt. Abrechnung und Mindestlängen für den Cache hängen vom Anbieter und Modell ab.
 
-Um sie selbst zu platzieren, füge dem Preset einen Marker **Memory Recall** hinzu. Zieh ihn unter **Chatverlauf**, oder setze seine **Position** auf **Tiefe (ab dem Ende des Chats)**, um ihn innerhalb des Verlaufs einzufügen. Liest das Modell Erinnerungen vor der Geschichte, orientieren sich seine Antworten stärker daran. Deshalb bleibt die Standardposition vor dem Verlauf.
+Text, der sich häufig von einer Nachricht zur nächsten ändert:
 
-Zusammenfassungen, die **Semantic retrieval** abruft, ändern sich auf die gleiche Weise. Ein Marker **Older Summaries** verschiebt sie unter den Verlauf. Siehe [Abgerufene Zusammenfassungen mit Older Summaries verschieben](#move-recalled-summaries-with-older-summaries).
+- **Abgerufene Erinnerungen.** Stehen sie vor dem Chatverlauf, verhindern sie, dass der gesamte Verlauf aus dem Cache genutzt wird. Um sie selbst zu platzieren, füge dem Preset einen Marker **Memory Recall** hinzu. Zieh ihn unter **Chatverlauf**, oder setze seine **Position** auf **Tiefe (ab dem Ende des Chats)**, um ihn innerhalb des Verlaufs einzufügen. Liest das Modell Erinnerungen vor der Geschichte, orientieren sich seine Antworten stärker daran. Deshalb bleibt die Standardposition vor dem Verlauf.
+- **Abgerufene Zusammenfassungen.** Zusammenfassungen, die **Semantic retrieval** abruft, ändern sich auf die gleiche Weise. Ein Marker **Older Summaries** verschiebt sie unter den Verlauf. Siehe [Abgerufene Zusammenfassungen mit Older Summaries verschieben](#move-recalled-summaries-with-older-summaries).
+- **Details, die sich im Lauf der Story ändern**, etwa Lorebook-Einträge oder Agentenabschnitte. Platziere sie zwischen **Chatverlauf** und **Recent History**. Siehe [Den Verlauf mit Recent History aufteilen](#split-the-history-with-recent-history).
+- **Decision-Blöcke und Preset-Variablen.** Ein geänderter Decision-Zweig oder ein Variablenwert, den eine Decision-Bedingung ändert, verhindert die Wiederverwendung ab dieser Stelle. Ein unveränderter vorheriger Teil lässt sich weiterhin wiederverwenden. Siehe [Decision-Blöcke und Prompt-Caching](#decision-blocks-and-prompt-caching).
+- **Gekürzter Chat-Verlauf.** Wenn **Kontextnachrichten begrenzen** in jeder Runde die älteste Nachricht entfernt, ändert sich der Anfang des Verlaufs in jeder Runde. Siehe [Alte Nachrichten schrittweise entfernen](generation-parameters.md#drop-old-messages-in-steps).
+
+Bei einem direkten Anthropic-Konto mit eingeschaltetem **Prompt-Caching aktivieren** markiert Marinara das Ende des System-Prompts und eine Chat-Nachricht, die **Cache-Tiefe** Nachrichten vor der neuesten liegt (standardmäßig 5). Eine Änderung vor dem Verlauf kann die Systemgrenze und den späteren Verlauf im Cache ungültig machen. Bei einer Änderung hinter der markierten Verlaufsgrenze kann der zwischengespeicherte Teil erhalten bleiben. Siehe die aktuelle [Anthropic-Anleitung zum Prompt-Caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) oder [OpenAI-Anleitung zum Prompt-Caching](https://developers.openai.com/api/docs/guides/prompt-caching) des jeweiligen Anbieters.
+
+<a id="decision-blocks-and-prompt-caching"></a>
+
+### Decision-Blöcke und Prompt-Caching
+
+Ein Abschnitt kann einen Decision-Block `{{#if decision:"..."}}` enthalten. Dieser Teil wird dann nur gesendet, wenn eine Aussage über den Chat wahr ist. Siehe [Das Decision-Modell fragen](conditional-prompts.md#asking-the-decision-model).
+
+Platziere Decision-Blöcke, die sich oft ändern, spät im Prompt, etwa in Anweisungen nach dem Verlauf oder in einer Autorennotiz mit geringer Tiefe. Lass eine Decision-Bedingung nur dann weit oben, wenn sich ihre Antwort selten ändert. Optionen von Preset-Variablen funktionieren genauso, weil ihr Text dort landet, wo `{{name}}` steht. Marinaras eigener Antwort-Cache, der Decision-Antworten bei einer Neugenerierung wiederverwendet, ist vom Prompt-Cache des Anbieters getrennt. Siehe [Antworten wiederverwenden](conditional-prompts.md#answer-reuse).
+
+Aussagen in deaktivierten Abschnitten und Gruppen werden nie gefragt und zählen nicht zu **Decision statements per turn** (Decision-Aussagen pro Zug).
+
+## Prüfen, was bei der KI angekommen ist
+
+**Peek Prompt** zeigt den vollständig zusammengesetzten Prompt einer Nachricht. Das ist der schnellste Weg, eine merkwürdige Antwort aufzuklären. Siehe [Peek Prompt: Sieh nach, was die KI bekommen hat](../chats/peek-prompt.md).
 
 <a id="split-the-history-with-recent-history"></a>
 
@@ -266,20 +286,6 @@ Zum Hinzufügen klick auf **Add Section** und dann auf **Older Summaries**. Der 
 - Nur der erste Marker **Older Summaries** in einem Preset wird verwendet.
 - **Peek Prompt** zeigt unter dem Badge **Exact Text Model Request**, wo jede Zusammenfassung gelandet ist. Die **Live Preview** ruft nichts ab, deshalb steht dort jede Zusammenfassung in **Chat Summary**.
 - Ältere Marinara-Versionen kennen **Older Summaries** nicht und lehnen beim Import möglicherweise ein Preset mit diesem Marker ab.
-
-<a id="decision-blocks-and-prompt-caching"></a>
-
-## Decision-Blöcke und Prompt-Caching
-
-Ein Abschnitt kann einen Decision-Block `{{#if decision:"..."}}` enthalten. Dieser Teil wird dann nur gesendet, wenn eine Aussage über den Chat wahr ist. Siehe [Das Decision-Modell fragen](conditional-prompts.md#asking-the-decision-model).
-
-Setz Decision-Blöcke, die sich oft ändern, spät im Prompt ein, etwa in Anweisungen nach dem Verlauf. Ein veränderter Zweig kann verhindern, dass ein Anbieter den Prompt ab dieser Stelle wiederverwendet; eine frühe Änderung kostet daher den Großteil der Cache-Ersparnis. Ein unveränderter früherer Teil kann weiterhin wiederverwendet werden. Lass eine Decision nur dann weit oben, wenn ihre Antwort selten wechselt. Siehe [Prompt-Caching](conditional-prompts.md#prompt-caching).
-
-Aussagen in deaktivierten Abschnitten und Gruppen werden nie gefragt und zählen nicht zu **Decision statements per turn** (Decision-Aussagen pro Zug).
-
-## Prüfen, was bei der KI angekommen ist
-
-**Peek Prompt** zeigt den vollständig zusammengesetzten Prompt einer Nachricht. Das ist der schnellste Weg, eine merkwürdige Antwort aufzuklären. Siehe [Peek Prompt: Sieh nach, was die KI bekommen hat](../chats/peek-prompt.md).
 
 ## Verwandte Anleitungen
 

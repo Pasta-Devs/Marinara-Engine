@@ -12,13 +12,17 @@ La forma más fácil de conseguir una fuente nueva es [Google Fonts](#downloadin
 
 Tu elección de fuente se sincroniza entre dispositivos. Cada navegador conectado al mismo servidor de Marinara cambia a ella. Consulta [Resumen de Settings](../settings/settings-overview.md).
 
-Los widgets del chat tienen una opción **Font** aparte en **Chat widget style** (Estilo de widgets del chat). Activa allí **Use widget font in chat** (Usar la fuente del widget en el chat) para usarla también en los mensajes, los campos de entrada y los controles del chat. Consulta [Estilos de ventanas de chat listos para usar](custom-css-themes.md#ready-made-chat-window-styles).
+Los widgets del chat tienen una opción **Font** aparte en **Chat widget style** (Estilo de widgets del chat). Activa allí **Use widget font in chat** (Usar la fuente del widget en el chat) para usarla también en los mensajes, los campos de entrada y los controles del chat. Consulta [Estilo de widgets del chat](appearance-settings.md#chat-widget-style).
+
+Mientras está seleccionada la fuente predeterminada, los campos de prompt del editor de presets y el Example Dialogue de un personaje usan una fuente monoespaciada. Cualquier otra fuente también se aplica a ellos. Otros campos de prompt, como la plantilla de prompt de un agente, siguen siendo monoespaciados.
+
+<a id="open-fonts-folder"></a>
 
 ## Añadir tus propias fuentes
 
 Antes de empezar: las fuentes van en una carpeta del servidor. El servidor es la computadora que ejecuta Marinara. Si ejecutas Marinara en tu propia computadora, esa es el servidor, y la carpeta de datos es donde Marinara guarda tus datos.
 
-1. Haz clic en **Open Fonts Folder** (Abrir carpeta de fuentes), junto al menú desplegable **Font**, para abrir `data/fonts/` en el servidor. O busca tú mismo la carpeta `data/fonts/` en la carpeta de datos de Marinara.
+1. Haz clic en **Open Fonts Folder** (Abrir carpeta de fuentes), junto al menú desplegable **Font**. Abre `data/fonts/` en el explorador de archivos de la computadora del servidor, no del dispositivo que estás usando. Desde un teléfono o una segunda computadora, busca tú mismo la carpeta `data/fonts/` del servidor.
 2. Copia tu archivo de fuente en ella.
 3. Ve a **Settings → Appearance → App → Text & Scale** (Configuración → Apariencia → App → Texto y escala).
 4. Abre el menú desplegable **Font**. Tu fuente está en la lista.
@@ -47,12 +51,6 @@ Si no funcionó, lee el mensaje de error.
 
 - Si Marinara no puede acceder a Google Fonts, revisa tu conexión a internet.
 - Si dice que la fuente no se encontró, revisa la ortografía y comprueba en el sitio de Google Fonts que la fuente tenga un estilo Regular (400). Marinara descarga solo ese grosor.
-
-## Open Fonts Folder
-
-El botón **Open Fonts Folder** junto al menú desplegable **Font** abre `data/fonts/` en el explorador de archivos de la computadora del servidor, no en el dispositivo que estás usando. Si ejecutas Marinara en tu propia computadora, te abre la carpeta. Desde un teléfono o una segunda computadora, copia tú mismo tus archivos de fuente en la carpeta `data/fonts/` del servidor.
-
-Mientras está seleccionada la fuente predeterminada, los campos de prompt del editor de presets y el Example Dialogue de un personaje usan una fuente monoespaciada. Cualquier otra fuente también se aplica a ellos. Otros campos de prompt, como la plantilla de prompt de un agente, siguen siendo monoespaciados.
 
 ## Guías relacionadas
 

@@ -105,7 +105,7 @@ A faixa mostra **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** ou **CRITICAL FAIL
 
 ### Testes de perícia em um jogo Suave
 
-Em um jogo com o estilo de história **Gentle** (Suave), o GM pede menos testes, e a rolagem em si funciona do mesmo jeito. Veja [O estilo de história Suave](getting-started.md#the-gentle-story-style).
+Em um jogo com o estilo de história **Gentle** (Suave), o GM pede menos testes, e a rolagem em si funciona do mesmo jeito. Veja [O estilo de história Suave](story-settings.md#the-gentle-story-style).
 
 - O GM só pede um teste quando a perícia ou a escolha do seu próprio personagem pode mudar o resultado.
 - Ele nunca rola dados contra algo que o personagem não pode controlar ou que faz parte de quem ele é, como uma deficiência, uma condição crônica, o corpo ou a origem dele. A história mostra isso como parte do personagem, com as formas de adaptação que ele já usa.

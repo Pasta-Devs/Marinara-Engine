@@ -4,25 +4,20 @@ Biblioteka teł zawiera obrazy, które wgrywasz i ręcznie wybierasz, żeby poja
 
 Tło czatu widać we wszystkich trybach czatu. W czatach w trybie Conversation gradient z sekcji **Conversation Theme** (motyw trybu Conversation) zostaje nad obrazem, a **Conversation background image opacity** (nieprzezroczystość obrazu tła w trybie Conversation) ustawia, jak mocno widać obraz. Zobacz [Ustawienia wyglądu](appearance-settings.md).
 
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
+
 ## Zmiana tła czatu
 
 Zanim zaczniesz: otwórz czat, który chcesz zmienić. Wybrane tło dotyczy tego czatu.
 
-1. Otwórz **Settings** (Ustawienia), potem **Appearance** (wygląd), a potem przycisk **App** (aplikacja).
-2. W sekcji **Backgrounds** (tła) dotknij **Browse library** (przeglądanie biblioteki).
-3. Dotknij obrazu. Staje się tłem tego czatu, a okno się zamyka.
+1. Otwórz **Ustawienia → Wygląd → Tła**. Selektor pokazuje podgląd bieżącego tła albo napis **Default background** (tło domyślne), gdy żadnego nie wybrano. Pod nim masz na jedno dotknięcie do trzech ostatnio używanych teł **Recent** (ostatnie).
+2. Kliknij **Choose from library** (wybór z biblioteki). Otwiera się okno **Biblioteka teł**.
+3. Kliknij miniaturę. Pojawia się znacznik wyboru, obraz staje się tłem tego czatu, a okno się zamyka.
 
-Żeby użyć własnego obrazu, najpierw go zaimportuj (zobacz [Import tła](#import-a-background)).
+Żeby przywrócić domyślne tło, kliknij **Przywróć domyślne** na podglądzie albo kliknij ponownie wybraną miniaturę. Żeby użyć własnego obrazu, najpierw go zaimportuj (zobacz [Import tła](#import-a-background)).
 
-## Gdzie znaleźć tła
-
-1. Otwórz **Settings**.
-2. Wybierz zakładkę **Appearance**, a potem przycisk **App**.
-3. Znajdź sekcję **Backgrounds**.
-
-Sekcja zawiera selektor **Chat Background** (tło czatu), suwak **Background Blur** (rozmycie tła) oraz kontrolki **Conversation background image opacity** i **Chat List Backgrounds** (tła na liście czatów) (zobacz [Ustawienia wyglądu](appearance-settings.md)).
-
-Selektor pokazuje podgląd bieżącego tła albo napis **Default background** (tło domyślne), gdy żadnego nie wybrano. Pod nim masz na jedno dotknięcie do trzech ostatnio używanych teł **Recent** (ostatnie). Kliknij **Browse library**, żeby otworzyć okno **Background Library** (biblioteka teł).
+Sekcja **Tła** zawiera też suwak **Rozmycie tła** i kontrolkę **Tła na liście czatów** (zobacz [Ustawienia wyglądu](appearance-settings.md#backgrounds)).
 
 ## Biblioteka teł
 
@@ -46,12 +41,6 @@ Przyciski **Filter by source** (filtrowanie według źródła), czyli **All sour
 Nowe obrazy pojawiają się w siatce z etykietą **My upload**.
 
 Każdy plik musi być w formacie JPG, PNG, GIF, WebP lub AVIF i mieć do 20 MB. Marinara sprawdza zawartość pliku, a nie jego nazwę. Plik, który nie jest obrazem, zostanie odrzucony nawet po zmianie nazwy na `.png`.
-
-### Wybór tła dla bieżącego czatu
-
-1. Otwórz **Browse library**.
-2. Kliknij miniaturę. Pojawia się znacznik wyboru, obraz staje się tłem tego czatu, a okno się zamyka.
-3. Żeby wrócić do ustawienia domyślnego, kliknij wybraną miniaturę ponownie albo kliknij X (**Clear selection**, wyczyszczenie zaznaczenia) na podglądzie.
 
 ### Wyszukiwanie i filtrowanie
 
@@ -130,9 +119,9 @@ Przy 0 wartość wyświetla się jako **Off**, a tła pozostają ostre. Domyśln
 | --- | --- |
 | Tło **Chat Background** wybrane dla czatu | Razem z tym czatem na serwerze. Towarzyszy czatowi na każdym urządzeniu. |
 | Foldery i przypisania do nich | Na serwerze, razem z biblioteką. |
-| Domyślne tło trybu Roleplay i **Background Blur** | Osobno na każdym urządzeniu. Nie synchronizują się między przeglądarkami ani urządzeniami. |
+| Domyślne tło trybu Roleplay i **Background Blur** | W ustawieniach aplikacji. Synchronizują się z innymi przeglądarkami i urządzeniami korzystającymi z tego samego serwera. |
 
-Pełny model synchronizacji opisują [Ustawienia wyglądu](appearance-settings.md).
+Pełny model synchronizacji opisują [Synchronizacja ustawień między urządzeniami](../settings/settings-overview.md#how-settings-sync-across-devices).
 
 ## Powiązane przewodniki
 

@@ -42,7 +42,7 @@ CharacterTavern a refait son site et ne propose plus la connexion que Marinara u
 
 1. Clique sur **Open CharacterTavern** (ouvrir CharacterTavern) dans l'avis. Le site s'ouvre dans un nouvel onglet.
 2. Télécharge le fichier de la fiche depuis character-tavern.com.
-3. Clique sur **Import Character** (importer un personnage) dans l'avis et choisis le fichier. Voir [Importer et exporter des fiches de personnage](import-export.md).
+3. Clique sur **Importer un personnage** dans l'avis et choisis le fichier. Voir [Importer et exporter des fiches de personnage](import-export.md).
 
 Les personnages que tu as déjà importés depuis CharacterTavern restent dans ta bibliothèque.
 
@@ -97,7 +97,7 @@ Avant de commencer : pour discuter avec le personnage, il te faudra une connexio
 3. Clique sur **Import** (importer). Une fenêtre **Import Card** s'ouvre et demande **Where should this card live?**
 4. Si tu veux, coche **Split description into fields** (répartir la description en champs). Voir [Options d'import](import-export.md#import-options).
 5. Clique sur **Import as Character** (importer comme personnage) pour l'ajouter à **Characters**, ou sur **Import as Persona** (importer comme persona) pour l'ajouter à **Personas**.
-6. Si la fiche contient un lorebook intégré, un panneau **Embedded lorebook found** indique son nombre d'entrées. Clique sur **Import Lorebook** (importer le lorebook) pour créer aussi un lorebook indépendant, ou sur **No Import** (ne pas importer) pour le garder uniquement dans la fiche. **Back** (retour) ramène à l'étape 5.
+6. Si la fiche contient un lorebook intégré, un panneau **Embedded lorebook found** indique son nombre d'entrées. Clique sur **Importer le lorebook** pour créer aussi un lorebook indépendant, ou sur **Skip lorebook** (ignorer le lorebook) pour le garder uniquement dans la fiche. Voir [Fiches avec un lorebook intégré](import-export.md#cards-with-a-built-in-lorebook). **Back** (retour) ramène à l'étape 5.
 7. Patiente pendant que le bouton affiche **Importing...**. Un message indique `Imported "Name" successfully!`
 8. Ouvre **Characters** (ou **Personas**) pour le retrouver.
 
@@ -107,7 +107,7 @@ Si ça n'a pas marché : lis le message d'erreur dans la notification. Pour **Ja
 
 Si la fiche que tu importes est déjà dans ta bibliothèque (téléchargée auparavant depuis la même page, ou portant le même nom et le même créateur), l'import s'interrompt sur **Déjà dans ta bibliothèque**. Choisis **Mettre à jour "Nom"** pour mettre à jour ta copie sur place, **Ajouter comme nouveau personnage** pour garder les deux, ou **Passer cette fiche**. Pour lier la fiche à un personnage arrivé par un autre chemin, clique sur **Mettre à jour un personnage que tu as déjà…** dans la fenêtre **Importer la fiche** et choisis-le dans la liste. Voir [Mettre à jour un personnage que tu as déjà](import-export.md#update-a-character-you-already-have).
 
-Pour chercher une version plus récente d'une fiche téléchargée ici, ouvre le personnage, clique sur **⋯** à côté de **Enregistrer** et choisis **Rechercher une mise à jour**. Le Card Browser s'ouvre sur cette fiche.
+Pour chercher une version plus récente d'une fiche téléchargée ici, ouvre le personnage, clique sur **…** (**Plus d'actions**) à côté de **Enregistrer** et choisis **Rechercher une mise à jour**. Le Card Browser s'ouvre sur cette fiche.
 
 ### Download as PNG
 

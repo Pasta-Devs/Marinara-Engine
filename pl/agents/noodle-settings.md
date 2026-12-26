@@ -34,7 +34,7 @@ Automatyczne odświeżenia działają wewnątrz serwera, więc strona Noodle mo�
 
 ## Translation
 
-Przełącznik **Translate posts automatically** (automatyczne tłumaczenie wpisów) jest domyślnie **off** i wymaga Noodle 1.5.0 lub nowszego. Pokazuje tłumaczenie pod każdym wpisem i komentarzem, którego nie napisała żadna z twoich person, bez klikania przycisku **Translate** (tłumaczenie) przy każdym z nich. Noodle korzysta z domyślnych ustawień tłumaczenia, które zapisuje przycisk **Save translator defaults** (zapisanie domyślnych ustawień tłumaczenia) w sekcji **Translation** (tłumaczenie) ustawień czatu. Bez zapisanych ustawień domyślnych używa usługi Google Translate i tłumaczy na angielski. Zobacz [Tłumaczenie wiadomości](../integrations/message-translation.md). Pod tekstem, który już jest w języku docelowym, nie pojawia się dodatkowa kopia, tłumaczenie, które ukryjesz, pozostaje ukryte, a wyłączenie przełącznika zatrzymuje tłumaczenia jeszcze oczekujące.
+Przełącznik **Translate posts automatically** (automatyczne tłumaczenie wpisów) jest domyślnie **off**. Pokazuje tłumaczenie pod każdym wpisem i komentarzem, którego nie napisała żadna z twoich person, bez klikania przycisku **Translate** (tłumaczenie) przy każdym z nich. Noodle korzysta z domyślnych ustawień tłumaczenia, które zapisuje przycisk **Save translator defaults** (zapisanie domyślnych ustawień tłumaczenia) w sekcji **Translation** (tłumaczenie) ustawień czatu. Bez zapisanych ustawień domyślnych używa usługi Google Translate i tłumaczy na angielski. Zobacz [Tłumaczenie wiadomości](../integrations/message-translation.md). Pod tekstem, który już jest w języku docelowym, nie pojawia się dodatkowa kopia, tłumaczenie, które ukryjesz, pozostaje ukryte, a wyłączenie przełącznika zatrzymuje tłumaczenia jeszcze oczekujące.
 
 Tłumaczenia, zarówno automatyczne, jak i wykonane przyciskiem **Translate**, są przechowywane w tej przeglądarce. Wracają po odświeżeniu osi czasu, wyjściu z zakładki Noodle albo przeładowaniu strony. Na innym urządzeniu albo w przeglądarce z wyczyszczonymi danymi teksty są tłumaczone od nowa. Przycisk **Reset Noodle Timeline** (wyczyszczenie osi czasu Noodle) również je usuwa.
 
@@ -98,7 +98,7 @@ Ta sekcja pozwala Noodle dołączać do części wpisów obrazy stworzone przez 
 
 Jeśli to nie działa: przy włączonym generowaniu obrazów i braku sprawnego modelu obrazów odświeżenie zostaje zablokowane komunikatem "Choose an image generation connection for Noodle first." Nieudany obraz jest ponawiany raz. Jeśli druga próba też zawiedzie, odświeżenie idzie dalej i publikuje czysty wpis tekstowy.
 
-Szablon tych promptów obrazów nazywa się **Noodle Post Image**. Edytujesz go w **Settings → Generations → Image Generation Prompt Overrides** (ustawienia, generowanie, nadpisywanie promptów generowania obrazów). Twoje instrukcje obrazów trafiają do tego szablonu, a wynik przechodzi przez twój profil stylu. Zobacz [Prompt Overrides dla obrazów i wideo](../prompts/prompt-overrides.md) oraz [Profile stylu obrazów](../media/style-profiles.md). Professor Mari nie ma karty postaci, więc jej wpisy z obrazami korzystają z wbudowanego awatara i wbudowanych grafik referencyjnych.
+Szablon tych promptów obrazów nazywa się **Noodle Post Image**. Edytujesz go w **Settings → Images & Video → Prompt Overrides → Image prompt templates** (ustawienia, obrazy i wideo, nadpisywanie promptów, szablony promptów obrazów). Twoje instrukcje obrazów trafiają do tego szablonu, a wynik przechodzi przez twój profil stylu. Zobacz [Prompt Overrides dla obrazów i wideo](../media/prompt-overrides.md) oraz [Profile stylu obrazów](../media/style-profiles.md). Professor Mari nie ma karty postaci, więc jej wpisy z obrazami korzystają z wbudowanego awatara i wbudowanych grafik referencyjnych.
 
 ## Image Understanding
 
@@ -119,7 +119,7 @@ Ta sekcja dostraja ton i pamięć autora odświeżeń.
 
 ### Dostosowanie głosu autora
 
-Wbudowane instrukcje autora dotyczące tonu i swobody twórczej możesz przepisać w **Settings → Generations → Image Generation Prompt Overrides → Noodle Timeline Voice & Tone**. Sekcja ma w tytule słowo "Image", ale lista zawiera każdy edytowalny prompt tekstowy Noodle i trybu Conversation. Widoczny tam tekst domyślny podąża za przełącznikiem **Enhanced tone & continuity**, dopóki nie zapiszesz własnego tekstu. Potem aplikacja używa twojego tekstu niezależnie od przełącznika.
+Wbudowane instrukcje autora dotyczące tonu i swobody twórczej możesz przepisać w **Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone**. Lista ma w tytule słowo "Image", ale zawiera każdy edytowalny prompt tekstowy Noodle i trybu Conversation. Widoczny tam tekst domyślny podąża za przełącznikiem **Enhanced tone & continuity**, dopóki nie zapiszesz własnego tekstu. Potem aplikacja używa twojego tekstu niezależnie od przełącznika.
 
 To nadpisanie obejmuje wyłącznie głos i ton. Reguły pilnujące poprawności odświeżenia, na przykład to, jakie działania strukturalne są dozwolone, obowiązują zawsze.
 

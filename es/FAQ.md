@@ -6,17 +6,9 @@ Respuestas cortas a preguntas comunes sobre Marinara Engine. Cada una enlaza con
 
 ## ¿Cómo accedo a Marinara Engine desde mi teléfono u otro dispositivo?
 
-Marinara se ejecuta como un servidor en una computadora, y lo abres en un navegador. Los scripts de inicio permiten que otros dispositivos lleguen al servidor, pero el control de acceso los bloquea hasta que configures un inicio de sesión (un nombre de usuario y una contraseña) en la computadora anfitriona. Hasta entonces, un dispositivo remoto solo ve una página **Access blocked** (Acceso bloqueado).
+Marinara se ejecuta como un servidor en una computadora, y lo abres en un navegador en el otro dispositivo. Los otros dispositivos permanecen bloqueados hasta que se pueda acceder al servidor y se configure un inicio de sesión (un nombre de usuario y una contraseña). Hasta entonces, un dispositivo remoto ve una página **Access blocked** (Acceso bloqueado) con un formulario para el código de configuración de un solo uso del registro del servidor. Un dispositivo que se conecta directamente por Tailscale mediante su dirección IP no necesita iniciar sesión: consulta [Conectarte desde cualquier lugar con Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
 
-Al principio, la app de escritorio solo responde a su propia computadora. Antes de los pasos, sigue [Permitir que otros dispositivos se conecten](installation/desktop-app.md#let-other-devices-connect). En Android, puedes usar la [app de Android](installation/android-app.md#connect-to-marinara-on-another-device) en lugar del navegador.
-
-1. Mantén Marinara en ejecución en la computadora anfitriona.
-2. En Marinara, en la computadora anfitriona, ve a **Settings → Advanced → Access** (Configuración → Avanzado → Acceso). En **Open on a phone or tablet** (abrir en un teléfono o una tableta) verás la dirección y un código QR con ella. Si hay varias direcciones, elige la de la red que usa el otro dispositivo. Si no muestra ninguna dirección (en Docker, o cuando Marinara solo responde a la computadora anfitriona), sigue [Acceso desde un teléfono o una tableta](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
-3. En el otro dispositivo, escanea el código QR con la cámara o abre la dirección en un navegador, por ejemplo `http://192.168.1.42:7860`.
-4. Configura un inicio de sesión. Desde el otro dispositivo, abre Marinara: la página bloqueada tiene un formulario **Setup code** (Código de configuración). Busca el código de un solo uso en el registro del servidor de la computadora anfitriona (en Docker, ejecuta `docker logs <container> 2>&1 | grep "setup code"`) y escríbelo junto con un nombre de usuario y una contraseña nuevos. O bien, en un navegador que ya haya iniciado sesión en el anfitrión, abre **Settings → Advanced → Access**.
-5. Inicia sesión. Para añadir más dispositivos sin escribir la contraseña, usa **Add a device** (Añadir un dispositivo) en **Settings → Advanced → Access**.
-
-En las instalaciones normales de escritorio, la misma computadora (`127.0.0.1`) no necesita contraseña. Un proxy inverso en la misma computadora cuenta como visitante remoto y necesita el inicio de sesión. Para todas las opciones, los códigos de configuración y Docker, consulta [Acceso remoto](REMOTE_ACCESS.md#option-1-login-recommended). Para dispositivos en redes distintas, usa Tailscale: consulta [Conectarte desde cualquier lugar con Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). Si no puedes conectarte, consulta [Solución de problemas](TROUBLESHOOTING.md).
+Una vez hecho esto, abre **Settings → Advanced → Access** (Configuración → Avanzado → Acceso) en la computadora del servidor. En **Open on a phone or tablet** (Abrir en un teléfono o una tableta), escanea el código QR con el otro dispositivo o escribe la dirección que muestra. La app de escritorio y Docker necesitan un paso adicional antes. Para ver todos los pasos, consulta [Acceso desde un teléfono o una tableta](REMOTE_ACCESS.md#access-from-a-phone-or-tablet). Para dispositivos en redes distintas, usa [Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). Si no puedes conectarte, consulta [La app no carga en el móvil u otro dispositivo](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 
 ## ¿Hay una app móvil para Marinara?
 
@@ -39,13 +31,13 @@ En el APK para Termux, el lanzador ofrece **Open in browser** (Abrir en el naveg
 
 ## ¿Puedo seguir usando el instalador de Windows, los scripts de inicio o Termux?
 
-Sí, todavía funcionan en esta versión. Una versión posterior los quitará. La app de escritorio reemplaza al instalador de Windows y a los scripts de inicio, y la app de Android reemplaza a Termux. Para llevarte tus chats y personajes, consulta [Pasar una instalación existente a una app](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman y la ejecución desde el código fuente con `pnpm start` se mantienen.
+Sí, por ahora. Una versión posterior los quitará. La app de escritorio reemplaza al instalador de Windows y a los scripts de inicio, y la app de Android reemplaza a Termux. Para llevarte tus chats y personajes, consulta [Pasar una instalación existente a una app](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman y la ejecución desde el código fuente con `pnpm start` se mantienen.
 
 <a id="can-i-play-with-other-people"></a>
 
 ## ¿Puedo jugar con otras personas?
 
-Sí. El multijugador opcional permite que varias personas compartan una misma Conversation, Roleplay o Game. Todos activan el ajuste y luego alojan o se unen. Los invitados no necesitan clave de IA. Una contraseña no vuelve seguro a un anfitrión desconocido. Lee la [configuración, advertencias y límites del multijugador](CONFIGURATION.md#optional-multiplayer) antes de activarlo.
+Sí. El multijugador opcional permite que varias personas compartan una misma Conversation, Roleplay o Game. Todos activan el ajuste y luego alojan o se unen. Los invitados no necesitan clave de IA. Una contraseña no vuelve seguro a un anfitrión desconocido. Lee [Multijugador](settings/multiplayer.md) para conocer la configuración, las advertencias y los límites antes de activarlo.
 
 ## ¿Cuáles son los tres modos de chat?
 

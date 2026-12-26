@@ -13,12 +13,14 @@
 
 大多数情况下选关联就行。只有打算把角色卡连同世界书一起分享时，才需要嵌入。
 
-## 编辑器里的 Lorebook 选项卡
+<a id="the-lorebook-tab-in-the-editor"></a>
 
-角色编辑器和用户角色编辑器都有 **Lorebook**(世界书) 选项卡。
+## 编辑器里的 Lorebook 分区
+
+角色编辑器和用户角色编辑器都有 **Lorebook**(世界书) 分区，位于 **Their world**(角色的世界) 分组中。
 
 1. 打开一个角色或用户角色进行编辑。
-2. 点击 **Lorebook** 选项卡。**Lorebooks**(世界书) 区域里有两个按钮：**New**(新建) 和 **Assign Lorebook**(指派世界书)。
+2. 打开 **Lorebook** 分区。**Lorebooks**(世界书) 部分里有两个按钮：**New**(新建) 和 **Assign Lorebook**(指派世界书)。
 
 **New** 会新建一本已经关联到这个角色或用户角色的世界书，分类设为 **Character**(角色)。**Assign Lorebook** 用来关联你已有的世界书。
 
@@ -26,7 +28,7 @@
 
 开始之前：选择器只列出 **Category**(分类) 为 **Character** 的世界书，用户角色也一样。如果找不到某本世界书，就打开它，在 **Overview**(总览) 选项卡上把 **Category** 设为 **Character**，然后再试一次。
 
-1. 在 **Lorebook** 选项卡里点击 **Assign Lorebook**。
+1. 在 **Lorebook** 分区里点击 **Assign Lorebook**。
 2. 在搜索框里输入名称的一部分。
 3. 点击这本世界书，会出现一个对勾。
 4. 让 **Scope**(生效范围) 保持为 **All chats with**(所有包含……的聊天) 后接名称，或者改成别的（见下文）。
@@ -52,7 +54,7 @@
 
 开始之前：先把这本世界书指派给角色（见上文）。
 
-1. 打开这个角色，点击 **Lorebook** 选项卡。
+1. 打开这个角色，再打开它的 **Lorebook** 分区。
 2. 在这本世界书所在的行上，点击 **Embed into card**(嵌入角色卡)。
 
 这一行上会出现 **Embedded**(已嵌入) 角标，条目从此会随角色卡一起导出。
@@ -69,7 +71,7 @@
 - **Edit Embedded Lorebook**(编辑嵌入的世界书) 打开那本关联的世界书。你的修改会同步回卡里的副本。
 - **Remove from card**(从角色卡移除) 删除嵌入副本。另外关联的世界书不受影响。
 
-很多从其他工具导入的角色卡都自带嵌入的世界书。点击 **Import Embedded Lorebook**，就能得到一份可编辑的版本。
+很多从其他工具导入的角色卡都自带嵌入的世界书。可以在导入角色卡时创建关联的世界书（见[自带世界书的角色卡](../characters/import-export.md#cards-with-a-built-in-lorebook)），也可以之后用 **Import Embedded Lorebook** 创建。
 
 ## Chat Settings 里的 Lorebooks 区域
 
@@ -95,9 +97,11 @@
 - 闭眼图标（**Disable in this chat**(在此聊天中禁用)）在这里隐藏一本自动生效的世界书，但不解除关联。之后它的名称会带删除线，并显示 **Disabled**(已禁用) 角标。
 - 眼睛图标（**Enable in this chat**(在此聊天中启用)）让它重新生效。
 
+要在单个聊天里开启或关闭某些条目，点击世界书旁的铅笔图标（**Edit lorebook entries**(编辑世界书条目)）。这里每个条目的开关只影响当前聊天，其他修改则会改变世界书本身。
+
 ### Lorebook Token Budget
 
-**Lorebook Token Budget**(世界书 Token 预算) 限制这个聊天最多能加入多少世界书文本，单位是 Token(模型切分文本的最小单位)。默认值是 8192，0 表示不限制。它在每本世界书自己的 **Token Budget**(Token 预算) 之上额外生效。见[世界书的 Token 预算与递归扫描](token-budgets.md)。
+这个区域还有聊天的 **Lorebook Token Budget**(世界书 Token 预算)，限制这个聊天最多能加入多少世界书文本。见[设置聊天的 Lorebook Token Budget](token-budgets.md#set-the-chats-lorebook-token-budget)。
 
 ## 相关指南
 

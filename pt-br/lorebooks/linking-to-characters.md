@@ -13,12 +13,14 @@ Vincule um lorebook a um personagem ou a uma persona e ele se ativa sozinho nos 
 
 Na maioria das vezes, vincule. Embuta só quando você pretende compartilhar o card com o lorebook dele.
 
-## A aba Lorebook no editor
+<a id="the-lorebook-tab-in-the-editor"></a>
 
-O editor de personagem e o editor de persona têm, os dois, uma aba **Lorebook**.
+## A seção Lorebook no editor
+
+O editor de personagem e o editor de persona têm, os dois, uma seção **Lorebook**, no grupo **Their world** (o mundo deles).
 
 1. Abra um personagem ou uma persona para editar.
-2. Clique na aba **Lorebook**. A seção **Lorebooks** tem dois botões, **New** (novo) e **Assign Lorebook** (atribuir um lorebook).
+2. Abra a seção **Lorebook**. A parte **Lorebooks** tem dois botões, **New** (novo) e **Assign Lorebook** (atribuir um lorebook).
 
 **New** cria um lorebook já vinculado a este personagem ou a esta persona, com a categoria definida como **Character**. **Assign Lorebook** vincula um lorebook que você já tem.
 
@@ -26,7 +28,7 @@ O editor de personagem e o editor de persona têm, os dois, uma aba **Lorebook**
 
 Antes de começar: o seletor lista só os lorebooks cujo **Category** (categoria) é **Character**, inclusive para personas. Se faltar um lorebook, abra-o, defina **Category** como **Character** na aba **Overview** (visão geral) e tente de novo.
 
-1. Na aba **Lorebook**, clique em **Assign Lorebook**.
+1. Na seção **Lorebook**, clique em **Assign Lorebook**.
 2. Digite parte do nome na caixa de busca.
 3. Clique no lorebook. Aparece uma marca de seleção.
 4. Deixe **Scope** (escopo) em **All chats with** e o nome, ou mude (veja abaixo).
@@ -52,7 +54,7 @@ Para mudar o escopo depois, clique em **Scope** na linha, ajuste e clique em **A
 
 Antes de começar: atribua primeiro o lorebook ao personagem (veja acima).
 
-1. Abra o personagem e clique na aba **Lorebook**.
+1. Abra o personagem e a seção **Lorebook** dele.
 2. Na linha do lorebook, clique em **Embed into card** (embutir no card).
 
 Um selo **Embedded** aparece na linha, e as entradas passam a ser exportadas com o card.
@@ -69,7 +71,7 @@ Quando um card tem um lorebook embutido, estes controles aparecem abaixo da list
 - **Edit Embedded Lorebook** (editar o lorebook embutido) abre esse lorebook vinculado. As suas edições são sincronizadas de volta com a cópia do card.
 - **Remove from card** (remover do card) exclui a cópia embutida. Um lorebook vinculado à parte continua intacto.
 
-Muitos cards importados de outras ferramentas chegam com um lorebook embutido. Clique em **Import Embedded Lorebook** para ter uma versão editável.
+Muitos cards importados de outras ferramentas chegam com um lorebook embutido. Você pode criar o lorebook vinculado ao importar o card (veja [Cards com lorebook embutido](../characters/import-export.md#cards-with-a-built-in-lorebook)) ou depois, com **Import Embedded Lorebook**.
 
 ## A seção Lorebooks em Chat Settings
 
@@ -95,9 +97,11 @@ Você pode mudar o que fica ativo só neste chat.
 - O ícone de olho cortado (**Disable in this chat**) esconde aqui um lorebook automático, sem desfazer o vínculo. Ele passa a mostrar o nome riscado e o selo **Disabled**.
 - O ícone de olho (**Enable in this chat**) o liga de novo.
 
+Para ativar ou desativar entradas individuais em um chat, clique no ícone de lápis (**Edit lorebook entries**, editar entradas do lorebook) ao lado de um lorebook. O botão liga/desliga de cada entrada ali muda só aquele chat. As outras edições ali mudam o próprio lorebook.
+
 ### Lorebook Token Budget
 
-**Lorebook Token Budget** limita quantos tokens de texto de lorebook este chat pode acrescentar. O padrão é 8192, e 0 significa sem limite. Ele vale por cima do **Token Budget** próprio de cada lorebook. Veja [Orçamento de tokens e recursão em lorebooks](token-budgets.md).
+A seção também contém o **Lorebook Token Budget** do chat, o máximo de texto de lorebook que esse chat pode adicionar. Veja [Definir o Lorebook Token Budget do chat](token-budgets.md#set-the-chats-lorebook-token-budget).
 
 ## Guias relacionados
 

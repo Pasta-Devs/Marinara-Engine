@@ -1,6 +1,6 @@
 # Guia de instalação no Windows
 
-> **Observação:** para uma instalação nova, use o [aplicativo para computador](desktop-app.md). Ele não precisa de Node.js, de Git nem de navegador e pode copiar os dados de uma instalação que você já tem. O instalador do Windows e o `start.bat` ainda funcionam nesta versão, e uma versão futura vai removê-los. A [instalação manual](#manual-setup-without-the-launcher) continua.
+> **Observação:** para uma instalação nova, use o [aplicativo para computador](desktop-app.md). Ele não precisa de Node.js, de Git nem de navegador e pode copiar os dados de uma instalação que você já tem. Uma versão futura vai remover o instalador do Windows e o `start.bat`; veja [Passar uma instalação existente para um aplicativo](../UPGRADING.md#move-an-existing-install-into-an-app). A [instalação manual](#manual-setup-without-the-launcher) continua.
 
 Instale Marinara Engine em um PC com Windows, pelo instalador do Windows ou a partir do código-fonte. Depois disso, Marinara roda no seu próprio PC.
 
@@ -89,10 +89,10 @@ Se não funcionou: `[ERROR] Node.js 24 LTS or newer is required` significa que o
 
 Este caminho precisa do comando `pnpm`. Execute estes comandos de dentro da pasta `Marinara-Engine`.
 
-1. Instale o pnpm uma vez.
+1. Instale o pnpm uma vez. Marinara usa o pnpm 12.15.0.
 
    ```bat
-   npm install -g pnpm
+   npm install -g pnpm@12.15.0
    ```
 
 2. Instale as dependências (as partes de que o aplicativo precisa), compile o aplicativo e inicie o servidor.
@@ -113,7 +113,7 @@ HOST=0.0.0.0
 
 ## Abrir Marinara em outro dispositivo
 
-O instalador, o atalho dele e o `start.bat` deixam outros dispositivos da sua rede acessarem Marinara, mas Marinara os bloqueia até você definir um login. Para ver os passos, consulte [Acesso remoto](../REMOTE_ACCESS.md) e as [Perguntas frequentes](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device).
+O instalador, o atalho dele e o `start.bat` deixam outros dispositivos da sua rede acessarem Marinara, mas Marinara os bloqueia até você definir um login. Para ver os passos, consulte [Acesso pelo celular ou tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 ## Atualizar Marinara
 

@@ -42,7 +42,7 @@
 | **Schedule Updates** | 자신의 현재 상태를 바꿉니다. | 없음 |
 | **Cross-Post** | 다른 채팅으로 메시지를 보냅니다. | 없음 |
 | **Memories** | 다른 캐릭터를 위한 기억을 만듭니다. | 없음 |
-| **Scenes** | 몰입형 장면을 시작합니다. | 없음 |
+| **Scenes** | 몰입형 장면을 시작합니다. [장면](../roleplay/scenes.md)을 참고하세요. | 없음 |
 | **Influence** | 연결된 채팅에 영향을 줍니다. | 없음 |
 | **Notes** | 연결된 채팅에 오래 남는 메모를 저장합니다. | 없음 |
 | **Reactions** | 이모지 배지로 메시지에 반응합니다. | 없음 |
@@ -93,16 +93,6 @@
 
 Conversation 채팅은 캐릭터 카드의 **First Message**(첫 메시지)를 쓰지 않으며, **Dialogue Highlight Color**(대사 하이라이트 색상)와 **Message Box Color**(메시지 말풍선 색상)도 쓰지 않습니다. **Name Display Color**(이름 색상)는 여전히 각 메시지 위의 이름에 색을 입힙니다. [색상이 적용되는 곳](../characters/colors-and-stats.md#where-your-colors-show)을 참고하세요.
 
-## 관련 기능
-
-- [셀카](selfies.md): 캐릭터가 자신을 생성한 사진을 보냅니다.
-- [Conversation 음성 통화와 영상 통화](calls.md)
-- [테이블 게임](table-games.md): `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe`, `/rps`로 게임을 시작합니다.
-- [캐릭터 스케줄과 자율 메시지](schedules.md)
-- [Conversation Mode 프로필](profiles.md)
-- [사용자 지정 이모지, 스티커, GIF](emoji-stickers-gifs.md)
-- [Conversation을 Roleplay나 Game에 연결하기](../chats/connected-chats.md)
-
 ## 문제 해결
 
 | 증상 | 해결 방법 |
@@ -113,3 +103,16 @@ Conversation 채팅은 캐릭터 카드의 **First Message**(첫 메시지)를 �
 | 셀카가 캐릭터처럼 보이지 않습니다 | [셀카](selfies.md)를 참고하세요. |
 
 더 많은 도움말은 [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)을 참고하세요.
+
+<a id="related-features"></a>
+
+## 관련 가이드
+
+- [셀카](selfies.md): 캐릭터가 자신을 생성한 사진을 보냅니다.
+- [Conversation 음성 통화와 영상 통화](calls.md)
+- [테이블 게임](table-games.md): `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe`, `/rps`로 게임을 시작합니다.
+- [캐릭터 스케줄과 자율 메시지](schedules.md)
+- [Conversation Mode 프로필](profiles.md)
+- [사용자 지정 이모지, 스티커, GIF](emoji-stickers-gifs.md)
+- [장면: Roleplay 분기하기](../roleplay/scenes.md): 채팅에서 짧은 Roleplay 장면 시작하기.
+- [Conversation을 Roleplay나 Game에 연결하기](../chats/connected-chats.md)

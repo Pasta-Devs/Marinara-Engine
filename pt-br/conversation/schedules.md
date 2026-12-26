@@ -4,7 +4,7 @@ Mensagens autônomas são mensagens que um personagem envia primeiro, depois que
 
 As agendas são opcionais. Com as agendas desativadas, os personagens ainda entram em contato conforme a sua loquacidade (a frequência com que um personagem começa uma conversa) e a sua presença.
 
-Ir direto a: [Ative as agendas](#turn-on-schedules), se você só quer uma agenda.
+Se você só quer uma agenda, vá para [Ative as agendas](#turn-on-schedules).
 
 ## Ative as mensagens autônomas
 
@@ -219,8 +219,23 @@ Com **Schedule Updates** ativado em **Chat Settings → Agents → Commands**, u
 
 Em um chat em grupo em que cada personagem responde na própria resposta (veja [Chats em grupo](../chats/group-chats.md)), os personagens compartilham um limite diário e um ritmo. Depois que qualquer personagem faz um check-in, o próximo check-in de qualquer um espera como um acompanhamento. Qualquer personagem cuja própria espera já passou pode enviá-lo, e vai primeiro o que tem menos check-ins no dia. Depois de uma longa ausência, só um personagem faz check-in.
 
+<a id="let-group-characters-talk-to-each-other"></a>
+
+## Deixar os personagens do grupo conversarem entre si
+
+Ative **Character Exchanges** (trocas entre personagens) em **Chat Settings → Autonomous Messaging** para deixar os personagens conversarem entre si, não só com você. Vem desativado por padrão e aparece apenas em chats em grupo. Funciona com ou sem agendas de personagens.
+
+- **Depois da sua mensagem.** Em um chat **Individual**, depois que os personagens respondem a você, outro personagem responde ao último após uma pausa curta. Quanto maior a loquacidade de um personagem, maior a chance de ele responder. Podem vir até mais duas respostas, cada uma dependendo da loquacidade do personagem que responde. Enviar uma nova mensagem ou pressionar **Stop** encerra a troca. Isso funciona com **Autonomous Messages** ativado ou desativado, roda apenas no chat que você tem aberto e não conta para o limite diário de mensagens. Em um chat **Grouped**, os personagens já conversam entre si dentro de uma única resposta.
+- **Por conta própria.** Só enquanto **Autonomous Messages** também estiver ativado. Quando o chat fica em silêncio pelo tempo de espera de check-in de um personagem, ele pode começar uma conversa com os outros. Personagens mais loquazes começam com mais frequência. Um personagem offline, ocupado, pausado no grupo ou em uma cena não participa. Os personagens só começam depois que você escreve no chat uma vez.
+- **Como é a conversa.** Em um chat **Grouped**, o personagem que começa e os outros conversam em uma única resposta. Em um chat **Individual**, os outros respondem um de cada vez, até três respostas por troca. Depois de um check-in, os outros ainda podem responder a ele da mesma forma.
+- **Quando pausa.** Depois de duas trocas que você não viu, os personagens esperam até você abrir o chat. Depois de seis trocas desde a sua última mensagem, eles esperam até você escrever algo, tenha lido ou não. Cada troca sem uma resposta sua também aumenta um pouco a espera pela próxima.
+- **Limites.** As trocas que começam por conta própria e as respostas a um check-in compartilham o limite diário de mensagens autônomas. Em um grupo **Individual**, as trocas e as respostas a `@mention` nunca usam o último check-in do dia do grupo.
+- **Onde roda.** As trocas que começam por conta própria rodam enquanto Marinara está aberto, neste chat ou em segundo plano, e no servidor enquanto nenhum navegador tem Marinara aberto.
+- **Com um Roleplay vinculado.** Quando o chat segue o tempo do Roleplay vinculado, os personagens não começam uma troca enquanto você joga esse Roleplay.
+
 ## Guias relacionados
 
 - [Conversation Mode: primeiros passos](getting-started.md)
 - [Perfis do Conversation Mode](profiles.md)
 - [Visão geral das configurações do chat](../chats/chat-settings.md)
+- [Chats em grupo e conversas em grupo](../chats/group-chats.md)

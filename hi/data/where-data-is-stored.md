@@ -44,7 +44,7 @@ Marinara आपके अपने कंप्यूटर पर चलता 
 | `long-term-memory` | लंबी अवधि की मेमोरी वाले एजेंट का डेटा |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | लोरबुक, प्रीसेट, एजेंट और अकाउंट से जुड़ी इमेज |
 
-डेटा फ़ोल्डर में `backups/` ([ऑटोमैटिक बैकअप](backup-and-restore.md#automatic-backups)) और एन्क्रिप्शन की फ़ाइल भी रहती है। **Download Backup** में टेबल का हर फ़ोल्डर, `storage` और कुंजी फ़ाइल शामिल रहती है। डेवलपर [फ़ाइल-नेटिव स्टोरेज](../development/file-storage.md) पढ़ सकते हैं।
+डेटा फ़ोल्डर में `backups/` ([ऑटोमैटिक बैकअप](backup-and-restore.md#automatic-backups)), एन्क्रिप्शन की फ़ाइल और **Agent Organizer** से इंस्टॉल किए गए एजेंट वाला `capability-packages/` भी रहते हैं (देखें [एजेंट रिपॉज़िटरी और बाहरी एक्सटेंशन](../agents/agent-repositories.md#how-installed-agent-packages-are-kept))। लॉगिन और साइन इन किए हुए ब्राउज़र `.remote-login.json` और `.remote-sessions.json` में रहते हैं, और एडमिन सीक्रेट का फ़िंगरप्रिंट `.admin-secret.json` में रहता है। **Download Backup** में टेबल का हर फ़ोल्डर, `storage` और कुंजी फ़ाइल शामिल रहती है। डेवलपर [फ़ाइल-नेटिव स्टोरेज](../development/file-storage.md) पढ़ सकते हैं।
 
 ## एन्क्रिप्शन कुंजी फ़ाइल सँभालकर रखें
 

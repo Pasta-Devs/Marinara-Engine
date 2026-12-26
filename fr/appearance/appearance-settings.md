@@ -13,16 +13,9 @@ Tu cherches autre chose ?
 
 1. Ouvre **Settings**.
 2. Choisis l'onglet **Appearance**.
-3. Choisis un bouton en haut : **App**, **Conversation**, **Roleplay** ou **Game**.
+3. Choisis un thème de réglages, ou sélectionne **All settings** (tous les réglages).
 
-Les boutons regroupent les réglages par mode de chat, et l'onglet n'affiche que le groupe que tu choisis.
-
-| Bouton | Sections |
-| --- | --- |
-| **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
-| **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
-| **Game** | **Game Presentation** |
+Les thèmes sont **App Style**, **Theme Library**, **Text & Scale**, **Tracker Panel**, **Conversation Presentation**, **Roleplay Presentation**, **Game Presentation**, **Atmosphere** et **Backgrounds**.
 
 Pour repartir de zéro, clique sur **Reset Appearance** (réinitialiser l'apparence) en haut de **App Style**. Ce bouton ramène tout l'onglet aux valeurs par défaut de Marinara, efface l'arrière-plan du chat en cours et désactive le thème actif issu de la Theme Library.
 
@@ -34,13 +27,13 @@ Dans **App Style**, le menu déroulant **Color Scheme** (jeu de couleurs) propos
 
 **Visual Style** (style visuel) propose deux cartes. **Default (Marinara)** est un look rétro Y2K avec des effets de halo. **SillyTavern** est un rendu épuré et minimaliste. Ce choix ne change que l'apparence et n'a rien à voir avec l'import depuis SillyTavern.
 
-### Arrière-plan de l'application et Accent Color
+### Arrière-plan de l'application et Couleur d'accentuation
 
-**Accent Color** accepte une couleur unie ou un dégradé, un fondu progressif entre deux couleurs ou plus. Pour revenir à la valeur par défaut, vide le champ avec **Reset to default** (revenir à la valeur par défaut).
+**Couleur d'accentuation** accepte une couleur unie ou un dégradé, un fondu progressif entre deux couleurs ou plus. Pour revenir à la valeur par défaut, vide le champ avec **Reset to default** (revenir à la valeur par défaut).
 
 | Réglage | Ce qu'il colore | Par défaut |
 | --- | --- | --- |
-| **Accent Color** (couleur d'accentuation) | Les boutons, les icônes actives, les contours de focus, les surbrillances, les bordures des panneaux et les contrôles autour du chat. | **Marinara Gradient**, un dégradé de rose, d'orange et de cyan |
+| **Couleur d'accentuation** | Les boutons, les icônes actives, les contours de focus, les surbrillances, les bordures des panneaux et les contrôles autour du chat. | **Marinara Gradient**, un dégradé de rose, d'orange et de cyan |
 
 Pour changer l'arrière-plan de la coque principale de l'application, utilise **UI Editor** (éditeur d'interface) dans **App Style** :
 
@@ -48,14 +41,14 @@ Pour changer l'arrière-plan de la coque principale de l'application, utilise **
 2. Clique sur **Background** (arrière-plan) et choisis une couleur ou un dégradé.
 3. Clique sur **Save** (enregistrer).
 
-Sans arrière-plan enregistré, l'application utilise `#050312` en Dark et `#faf8ff` en Light. Pour revenir à cette valeur par défaut, rouvre **Whole app** et clique sur **Reset to default**.
+Sans arrière-plan enregistré, l'application utilise `#121114` en Dark et `#faf8ff` en Light. Pour revenir à cette valeur par défaut, rouvre **Whole app** et clique sur **Reset to default**.
 
-Une valeur comme `#050312` est un code couleur hexadécimal, une façon courte d'écrire une couleur.
+Une valeur comme `#121114` est un code couleur hexadécimal, une façon courte d'écrire une couleur.
 
 Deux interrupteurs changent le comportement de l'accentuation. Un seul peut être activé à la fois.
 
-- **Pulse accent colors** anime ta couleur d'accentuation. Les couleurs unies s'éclaircissent puis s'assombrissent, et les dégradés défilent entre leurs couleurs. Il est activé par défaut sur ordinateur et désactivé sur téléphone.
-- **RGB Mode** fait défiler l'accentuation dans une palette arc-en-ciel. La couleur enregistrée dans **Accent Color** ne change pas. Il est désactivé par défaut.
+- **Pulse accent colors** anime ta couleur d'accentuation. Les couleurs unies s'éclaircissent puis s'assombrissent, et les dégradés défilent entre leurs couleurs. Il est désactivé par défaut.
+- **RGB Mode** fait défiler l'accentuation dans une palette arc-en-ciel. La couleur enregistrée dans **Couleur d'accentuation** ne change pas. Il est désactivé par défaut.
 
 Si ton appareil demande de réduire les animations, les deux effets sont ignorés.
 
@@ -65,16 +58,62 @@ Si ton appareil demande de réduire les animations, les deux effets sont ignoré
 
 ### Les autres contrôles de la section App Style
 
-- **Custom Mouse Pointer** (curseur de souris personnalisé, activé par défaut) affiche le curseur aux couleurs d'accentuation de Marinara. Désactive-le pour retrouver le curseur du système, ou pour laisser un thème personnalisé gérer le curseur.
+- **Curseur de souris personnalisé** (activé par défaut) affiche le curseur aux couleurs d'accentuation de Marinara. Désactive-le pour retrouver le curseur du système, ou pour laisser un thème personnalisé gérer le curseur.
 - **Reduce Ambient Animations & Effects** (réduire les animations et effets d'ambiance) arrête les animations décoratives, les particules d'ambiance, les aperçus qui tournent et l'apparition progressive du texte. Marinara le fait aussi quand ton appareil demande de réduire les animations.
 - **Show Dice Rolls as Text** (afficher les jets de dés en texte, désactivé par défaut) affiche chaque jet de dés sous forme d'une courte ligne de texte avec les dés, leurs résultats et le total, au lieu de dés animés. Les jets ont toujours lieu, et le modèle et le jeu en reçoivent toujours les résultats. Cela s'applique dans tous les modes de chat, y compris aux dés des jets de compétence.
 - **Largeur de la barre latérale sur ordinateur** règle la largeur de la barre latérale sur un ordinateur, de 280 à 480 px. **Chats** et les panneaux, comme **Personnages** et **Réglages**, s'ouvrent tous dans cette même barre latérale. **Réinitialiser la largeur** la remet à 320 px. Tu peux aussi faire glisser le bord intérieur de la barre latérale. Les téléphones et les tablettes gardent leurs panneaux en plein écran.
 - **Côté de la barre latérale** ancre la barre latérale à **Droite** (par défaut) ou à **Gauche** de la fenêtre. Avec **Gauche**, la barre du haut s'inverse : **Chats** et les boutons des panneaux passent à gauche, et **Accueil** passe à droite. Sur les téléphones et les tablettes, la barre du haut s'inverse aussi : sur un téléphone tenu à la verticale, le bouton **Plus** passe à gauche et son menu s'ouvre de ce côté. Les panneaux s'y ouvrent toujours en plein écran.
+- **Compact app header** (en-tête compact de l'application) place la barre du haut et les onglets **Accueil** sur une seule ligne. Les applications épinglées passent en premier quand la place manque.
+- **Full-width top bar** (barre supérieure sur toute la largeur) place la barre latérale sur ordinateur et les fenêtres ancrées sous la barre du haut, pour que ses boutons restent en place.
+- **Désactiver les thèmes saisonniers de ME** désactive les décorations des fêtes et les changements automatiques de Mari. Cela ne change pas les dates de déblocage des Maris des fêtes.
 - **Chat Settings in the top bar** (Chat Settings dans la barre du haut), désactivé par défaut, déplace le bouton **Chat Settings** dans la barre du haut, à côté de **More**, sur un téléphone ou dans une fenêtre étroite de moins de 768 pixels. Le bouton ne flotte alors plus au-dessus du chat. Ce réglage s'applique dans tous les modes de chat. Dans une fenêtre plus large, le bouton reste flottant.
 
 ### Chat widget style
 
-En bas de **App Style**, choisis **Default**, **Dottore** ou **Prof. Mari** pour les boutons, les fenêtres et les sections déplaçables du chat. Tu peux changer séparément la police, la forme et les trois couleurs principales, et les trois interrupteurs **Use widget … in chat** (utiliser … du widget dans le chat) étendent le style aux messages, aux champs de saisie et aux contrôles du chat. **Button size (px)** (taille du bouton en pixels) change la taille des boutons déplaçables du chat et de leurs icônes sans modifier **Display Size** (taille d'affichage). Saisis une valeur de 32 à 96, ou laisse le champ vide pour la valeur par défaut. Pour le détail de chaque contrôle, voir [Thèmes CSS personnalisés](custom-css-themes.md#ready-made-chat-window-styles).
+**Style des widgets du chat** change le style des boutons, des fenêtres et des sections déplaçables du chat. Aucun CSS n'est nécessaire.
+
+1. Ouvre **Paramètres → Apparence → Style de l'application**.
+2. En bas de **Style de l'application**, trouve **Style des widgets du chat**.
+3. Choisis un style.
+
+| Style | Apparence |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Par défaut** | L'apparence d'origine. |
+| **Dottore** | Des cadres d'instruments bleu glacé, des bords en métal pâle et des coins coupés. |
+| **Prof. Mari** | Des cadres de livre d'histoires bordés d'or, des bleus de pierres précieuses et des Primogemmes sur les titres des fenêtres. Ses boutons utilisent le même arrière-plan que ses fenêtres. |
+
+Chaque style a sa propre police, fonctionne en mode clair et sombre, et habille ensemble les boutons, les fenêtres et les sections dépliables. Choisir un style réinitialise **Police**, **Forme** et les trois couleurs. Les positions de tes fenêtres restent.
+
+Tu peux les changer séparément :
+
+- **Police** et **Forme** suivent le style (**Police du preset**, **Forme du preset**) tant que tu n'en choisis pas d'autres. La liste **Police** inclut les polices que tu as installées dans Marinara.
+- **Couleur des bordures et des boutons** change les contours et les icônes de boutons. Les icônes utilisent la première couleur d'un dégradé.
+- **Couleur d'arrière-plan** remplit les boutons, les fenêtres, les sections dépliables et les champs modifiables.
+- **Couleur du texte** change le texte des widgets. Les dégradés apparaissent sur les titres et les libellés, et les champs modifiables utilisent la première couleur.
+
+Chaque couleur a un sélecteur de couleur unie et une option de dégradé. **Réinitialiser la couleur**, à côté d'un contrôle, suit de nouveau les couleurs claires ou sombres du style. Les emblèmes décoratifs gardent leurs couleurs d'origine.
+
+**Taille des boutons (px)** change la taille des boutons déplaçables du chat et de leurs icônes sans modifier **Taille d'affichage**. Saisis une valeur de 32 à 96, ou laisse le champ vide pour la valeur par défaut.
+
+Ces choix se synchronisent avec tous les navigateurs qui utilisent le même serveur Marinara. Sur téléphone, le menu **Outils du chat** suit aussi le style des widgets.
+
+<a id="carry-the-style-into-the-chat"></a>
+
+#### Étendre le style au chat
+
+Trois interrupteurs sous les sélecteurs de couleur étendent le style. Chacun est désactivé au départ et fonctionne indépendamment. En désactiver un rétablit l'apparence habituelle du chat pour cette partie, et choisir un autre style conserve tes choix d'interrupteurs.
+
+| Interrupteur | Ce qu'il applique |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Appliquer la police du preset** | La police des widgets, pour les messages, les champs de saisie et les contrôles du chat. |
+| **Appliquer la forme du preset** | La forme du cadre, pour les messages Roleplay (classiques et visual novel), la boîte de dialogue Game, les champs de saisie et les contrôles. Les messages Conversation gardent leur propre forme. |
+| **Appliquer les couleurs du preset** | Les couleurs des bordures, de l'arrière-plan et du texte pour ces zones, y compris les messages Conversation. Tes couleurs et dégradés personnalisés s'appliquent aussi. Les dialogues entre guillemets gardent la couleur de surbrillance des dialogues propre à chaque personnage ou persona. Un message constitué de HTML, comme une carte mise en forme par un agent, garde les couleurs de texte qu'il définit lui-même. |
+
+Les boutons de l'historique (**Charger plus**, **Afficher les plus anciens**) suivent les interrupteurs comme les autres contrôles du chat. En Game Mode, ils couvrent aussi les apartés, les widgets du HUD, le panneau de carte, les fiches de personnage, les journaux, l'inventaire, les panneaux de combat et les boîtes de dialogue. Professor Mari peut aussi créer des thèmes personnalisés pour ces zones.
+
+Un thème personnalisé peut remplacer ces styles. Voir [Styles de fenêtres de chat prêts à l'emploi](custom-css-themes.md#ready-made-chat-window-styles).
+
+<a id="display-size-and-chat-font-size"></a>
 
 ### Display Size et Chat Font Size
 
@@ -95,6 +134,10 @@ Dans **Text & Scale** :
 | **Maximum** | 34 px |
 
 - **Chat Font Size** (taille du texte du chat) est un curseur qui règle la taille du texte des messages, de 12 px à 72 px. Par défaut : 16 px.
+- **Dialogues entre guillemets en gras** (activé par défaut) met en gras les dialogues entre guillemets dans les messages du chat, comme les mots entre guillemets dans `"I missed you," she said.` Les couleurs de surbrillance des dialogues s'appliquent toujours. Désactive-le pour garder la couleur des dialogues sans le gras.
+- **Style de guillemets** choisit comment les guillemets droits et courbes sont unifiés dans la zone de message et dans les réponses de l'IA. **Straight** (droits) (par défaut) garde les signes simples. **Typographic** (typographiques) les remplace par des guillemets et des apostrophes courbes. Contrairement aux deux interrupteurs d'affichage, ce réglage modifie le texte que tu saisis et enregistres.
+- **Convertir les symboles LaTeX** (activé par défaut) affiche les commandes LaTeX écrites par les modèles sous forme de symboles ordinaires : `\rightarrow`, `\neq`, `\times` et `\alpha` s'affichent comme `→`, `≠`, `×` et `α`. Le code reste tel quel et les messages enregistrés gardent leur texte d'origine.
+- **Forcer des couleurs unies pour les noms dans le texte** utilise la couleur la plus vive du dégradé de chaque nom. Il faut que les couleurs des noms dans le texte soient activées dans **Réglages du chat → Thème de fiche**.
 
 Le menu déroulant **Font** (police) se trouve dans la même section. Voir [Polices personnalisées et Google Fonts](fonts.md).
 
@@ -129,9 +172,9 @@ La section **Backgrounds** (arrière-plans) contient le sélecteur **Chat Backgr
 
 ## Le bouton Roleplay
 
-**World State in the top bar** (World State dans la barre du haut), désactivé par défaut dans la carte **Tracker Panel**, déplace le bouton **World State** dans la barre du haut sur un téléphone ou dans une fenêtre étroite de moins de 768 pixels. Le bouton est centré là où il y a de la place et ne flotte plus au-dessus du chat. Appuie dessus pour ouvrir World State, puis à nouveau pour le fermer. Les fenêtres plus larges gardent leur disposition.
-
 **Tracker Panel** habille le panneau latéral des trackers (agents de suivi) en Roleplay. Voir [HUD et trackers en Roleplay](../roleplay/hud-and-trackers.md).
+
+**World State in the top bar** (World State dans la barre du haut), désactivé par défaut dans la carte **Tracker Panel**, déplace le bouton **World State** dans la barre du haut sur un téléphone ou dans une fenêtre étroite de moins de 768 pixels. Le bouton est centré là où il y a de la place et ne flotte plus au-dessus du chat. Appuie dessus pour ouvrir World State, puis à nouveau pour le fermer. Les fenêtres plus larges gardent leur disposition.
 
 **Roleplay Presentation** habille les messages Roleplay.
 
@@ -145,13 +188,13 @@ La section **Backgrounds** (arrière-plans) contient le sélecteur **Chat Backgr
 | **Message avatar scale** | Un curseur de 75 % à 250 %. Enregistré uniquement sur cet appareil. | 100 % |
 | **Default sprite scale** | Un curseur de 50 % à 175 %. La taille de sprite propre à un chat reste prioritaire. | 100 % |
 
-Cette section contient aussi **Custom chat width** (largeur de chat personnalisée), **Always display swipe menu**, **Reduced paint effects** (aplatit les transparences et les ombres coûteuses pour garder une navigation fluide), **Show Thinking In Messages** (afficher le raisonnement dans les messages), **Don't Collapse Thinking** (ne pas replier le raisonnement) et **Narrator's Cycling Avatars** (avatars changeants du narrateur). Quand l'affichage **Visual Novel display** est activé, **Auto-play VN paragraphs** (lecture automatique des paragraphes VN) avec un **Paragraph delay** (délai entre paragraphes), **Dialogue portrait scale** (taille du portrait de dialogue) et **Full-body sprite scale** (taille du sprite en pied) apparaissent aussi.
+Cette section contient aussi **Largeur du chat personnalisée**, **Toujours afficher le menu des swipes**, **Effets graphiques réduits** (aplatit les transparences et les ombres coûteuses pour garder une navigation fluide), **Afficher la réflexion dans les messages**, **Ne pas replier la réflexion**, **Avatars alternés du narrateur** et **Bordures de l'avatar du narrateur** (utilise la couleur du nom de chaque personnage, ou la première couleur d'un dégradé). Quand **Affichage Visual Novel** est activé, **Lecture automatique des paragraphes VN** avec un **Délai entre les paragraphes**, **Échelle du portrait de dialogue** et **Échelle des sprites en pied** apparaissent aussi.
 
 ## Le bouton Game
 
-Dans **Game Presentation**, **Game VN Art** propose deux curseurs : **Dialogue portrait scale** (de 75 % à 175 %, 100 % par défaut) et **Full-body sprite scale** (de 75 % à 275 %, 135 % par défaut).
+Dans **Game Presentation**, **Illustrations VN du jeu** propose deux curseurs : **Dialogue portrait scale** (de 75 % à 175 %, 100 % par défaut) et **Full-body sprite scale** (de 75 % à 275 %, 135 % par défaut).
 
-**Game Dialogue Display** (affichage des dialogues en Game Mode) détermine le comportement de la boîte de dialogue.
+**Affichage des dialogues du jeu** détermine le comportement de la boîte de dialogue.
 
 - **Classic Dialogue Box** (valeur par défaut) affiche un seul segment actif. Les lignes plus anciennes sont rangées dans le bouton **Logs** (journaux).
 - **History Above Dialogue Box** affiche les segments précédents au-dessus de la boîte, où toute la session reste consultable en faisant défiler.

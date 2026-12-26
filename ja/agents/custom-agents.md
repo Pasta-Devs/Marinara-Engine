@@ -132,7 +132,8 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 - **Model override**(モデルの上書き): このエージェントだけ別のモデルを使います。たとえば、より安価なモデルです。空のままにすると、チャットのモデルを使います。エージェントは、その接続に保存された生成パラメーターを送信します。[エージェントのパラメーター](../prompts/generation-parameters.md#parameters-for-agents)を参照してください。
 - **Agent Budget**(エージェントの予算): **Context Size**(コンテキストサイズ)は、エージェントが読む直近のメッセージ数です(デフォルトは5)。**Max Output Tokens**(最大出力トークン)は、出力用に確保する枠です(デフォルトは4096、範囲は128から32768まで)。
 - **Add as Prompt Section**(プロンプトセクションとして追加): エージェントの最新の出力を、プロンプトプリセットに配置できるセクションとして使えるようにします。
-- **Context Sources**(コンテキストのソース): 指示以外にエージェントが読み取る情報です。**Characters**(キャラクター)と**Persona**(ペルソナ)には、それぞれ**Off**(オフ)、**Full card**(カード全体)、**Public Face**(周囲に知られている情報)の3つの選択肢があります。**Public Face**では、名前とカードの**Public Face**欄だけを送ります。その欄が空の場合は名前だけを送ります。書き方は[Cardタブ](../characters/creating-and-editing-characters.md#card-tab)を参照してください。複数のエージェントが1つのリクエストを共有する場合、各ソースでは、その中で最も広い選択肢を使います。優先順は**Full card**、**Public Face**、**Off**です。
+- **Context Sources**(コンテキストのソース): 指示以外にエージェントが読み取る情報です。**Characters**(キャラクター)と**Persona**(ペルソナ)には、それぞれ**Off**(オフ)、**Full card**(カード全体)、**Public Face**(周囲に知られている情報)の3つの選択肢があります。**Public Face**では、名前とカードの**Public Face**欄だけを送ります。その欄が空の場合は名前だけを送ります。書き方は[性格と物語](../characters/creating-and-editing-characters.md#personality--story)を参照してください。複数のエージェントが1つのリクエストを共有する場合、各ソースでは、その中で最も広い選択肢を使います。優先順は**Full card**、**Public Face**、**Off**です。
+- **Previous output**(前回の出力)(**Context Sources**内): エージェントが自身の前回の成功した出力を読みます。**JSON context output**(JSONコンテキスト出力)では、`{"text":"main prompt content","agent-context":"private continuation context"}`を返してください。メインプロンプトには`text`だけが入ります。**Hide output as spoilers**(出力をネタバレとして隠す)をオンにすると、保存済みの出力は折りたたまれたままになります。再生成では置き換えるターンを除外し、削除されたメッセージや選択されていないスワイプはコンテキストに使えません。
 
 **Prompt Template**では、`{{user}}`や`{{char}}`などのマクロが使えます。[マクロ](../prompts/macros.md)を参照してください。
 
@@ -163,6 +164,8 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 
 Marinaraは`editedText`を返信と差し替えます。`changes`のメモは、短い要約として表示されます。
 
+<a id="import-and-export-agents"></a>
+
 ## エージェントのインポートとエクスポート
 
 1つのエージェントをエクスポートするには、エディターの上部バーにある**Export agent**(エージェントのエクスポート)ボタン(アップロードアイコン)をクリックします。ファイルにはエージェントのプロンプトと設定が入り、カスタムツールの定義は含まれません。複数をエクスポートするには、**Agents**パネルの**Select agents**(エージェントの選択)を使い、対象を選んでエクスポートします。
@@ -170,7 +173,7 @@ Marinaraは`editedText`を返信と差し替えます。`changes`のメモは、
 外部からのインポートは、デフォルトでロックされています。
 
 1. **Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、**Allow custom Agent imports**(カスタムエージェントのインポートを許可)をオンにします。`.env`の変更は必要ありません。
-2. **Agents**パネルで**Import agents**(エージェントのインポート)をクリックし、エージェントのファイルかフォルダーを選びます。
+2. **Agents**パネルで**Import agents**(エージェントのインポート)をクリックし、エージェントのファイルかフォルダーを選びます。代わりにリポジトリーからエージェントを同期するには、[独自のエージェントリポジトリーを追加する](agent-repositories.md#add-a-custom-agent-repository)を参照してください。
 3. Marinaraが表示する権限の一覧を確認します。承認するのは、そのエージェントに必要なものだけにしてください。チェックしていない機能は、ブロックされたままです。
 
 このロックが影響するのは、ファイル、フォルダー、カスタムリポジトリーから取り込むエージェントだけです。自分で作ったエージェントと、**Agent Organizer**の公式エージェントは通常どおり動きます。インポートしたファイルには毎回新しいカスタムの識別子が割り当てられるため、公式エージェントを置き換えることはできません。
@@ -227,6 +230,7 @@ Marinara-Agentsからインストールしたエージェントも、同じ方�
 ## 関連ガイド
 
 - [エージェント: チャットを支えるAIヘルパー](agents-overview.md)
+- [エージェントリポジトリーと外部拡張機能](agent-repositories.md)
 - [Decisionモデル](../connections/decision-models.md)
 - [ダウンロードできるエージェント一覧](built-in-agents.md)
 - [カスタムツール](../extending/custom-tools.md)

@@ -51,7 +51,7 @@ API 格式的工作流和可视化编辑器里的普通工作流不是一回事�
 
 ## ComfyUI 视频工作流
 
-在 **Images & video** 下添加一个 **ComfyUI** 账号，打开它的视频模型。把 API 格式的工作流粘进必填的 **ComfyUI workflow (optional)** 输入框。只要同一个工作流能在 ComfyUI 里跑通，并且通过核心的 **SaveVideo** 这类输出节点保存出 MP4，WAN 2.2 和其他本地视频图都可以用。
+在 **Images & video** 下添加一个 **ComfyUI** 账号，打开它的视频模型。把 API 格式的工作流粘进 **ComfyUI workflow (required)**(ComfyUI 工作流（必填）) 输入框。只要同一个工作流能在 ComfyUI 里跑通，并且通过核心的 **SaveVideo** 这类输出节点保存出 MP4，WAN 2.2 和其他本地视频图都可以用。
 
 视频工作流可以用下面这些占位符，要放在引号里：
 
@@ -60,9 +60,14 @@ API 格式的工作流和可视化编辑器里的普通工作流不是一回事�
 | `%prompt%` | 编译好的场景或动画提示词。 |
 | `%width%`、`%height%` | 480p 是 `832×480`，720p 是 `1280×720`，9:16 时长宽互换。 |
 | `%seed%` | 一个新的随机 32 位种子。 |
-| `%length%` | 片段长度，以 16 fps 下的帧数表示。 |
+| `%length%` | 片段长度，以连接的 **Frames per second (FPS)**(每秒帧数（FPS）) 设置（默认为 16）下的帧数表示。 |
+| `%fps%` | 连接的每秒帧数，范围为 1 到 120。 |
+| `%length_s%`、`%duration_seconds%` | 片段时长，以秒为单位。 |
 | `%model%` | 连接上设置了 Model 时取该值。 |
 | `%reference_image_name%` | 上传的首帧文件名，供 ComfyUI 的 **LoadImage** 节点使用。 |
+| `%reference_image%` | 首帧的 base64 数据，供以这种方式接收首帧的工作流使用（SwarmUI 需要这个占位符）。 |
+
+LTX 2.3 分镜工作流还可以使用 `%global_prompt%`、`%local_prompts%` 和 `%segment_lengths%`。见 [LTX 2.3 分镜](ltx-2-3-storyboards.md#placeholders)。
 
 Marinara 通过 `/prompt` 把工作流排进队列，轮询 `/history`，再下载 `gifs` 或 `images` 输出里指定的 MP4。图生视频的操作会提供 `%reference_image_name%`，纯文本的连接测试不会，所以同一个工作流要同时应付两种情况时，把这个输入设成可选。
 
@@ -192,7 +197,7 @@ RunPod 工作流支持原始 base64 占位符。文件名上传类的占位符�
 
 - [图像生成服务商与设置](image-providers.md) 介绍所有支持的图像服务和通用图像设置。
 - [场景视频生成](scene-video.md) 介绍视频连接以及每一处场景视频入口。
-- [Game Mode 中的 LTX 2.3 分镜](../game/ltx-2-3-storyboards.md) 介绍 LTX Director API 工作流、占位符和推荐的 Game 设置。
+- [Game Mode 中的 LTX 2.3 分镜](ltx-2-3-storyboards.md) 介绍 LTX Director API 工作流、占位符和推荐的 Game 设置。
 - [图像风格方案](style-profiles.md) 讲解 Marinara 可复用的提示词风格。
 - [Illustrator 智能体](illustrator-agent.md) 介绍自动场景插图。
 - [服务器配置参考](../CONFIGURATION.md) 记录了本地网络访问和 ComfyUI 超时的相关内容。

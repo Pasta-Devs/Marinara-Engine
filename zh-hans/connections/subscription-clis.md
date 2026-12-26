@@ -28,7 +28,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 ```
 
 3. 在 Marinara 里点击顶栏的 **Connections**(连接)，再点击 **Add**(添加)。
-4. 在 **Chat**(聊天) 下面点击你的服务。这些服务带有 **Sign in**(登录) 标签。
+4. 点击你的服务。可以在 **Search providers**(搜索服务商) 里输入它的名称，或点击 **Text**(文本) 小标签。这些服务带有 **Sign in**(登录) 标签。
 5. 窗口会显示 **Sign in first**，并写出要运行的命令。这里没有密钥输入框。点击 **Connect**(连接)。Marinara 会测试登录。显示 **Connected** 就说明可用。
 6. 从列表里选一个模型，然后点击 **Done**(完成)。Grok CLI 也可以把模型留空，这样会用 CLI 自己的默认模型（见 [Grok CLI (Subscription)](#grok-cli-subscription)）。
 

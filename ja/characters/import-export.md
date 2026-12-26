@@ -7,13 +7,13 @@
 始める前に: キャラクターカードのファイルをデバイスに用意してください。代わりにオンラインでカードを探す場合は、[Card Browser](bot-browser.md)を参照してください。
 
 1. 上部のナビゲーションバーで**Characters**(キャラクター)をクリックします。見当たらない場合は、先に**More**(その他)を開きます。
-2. ツールバーの**Import**(インポート)をクリックします(ダウンロードの矢印のアイコンです)。**Import Character**(キャラクターのインポート)ウィンドウが開きます。
+2. ツールバーの**Import**(インポート)をクリックします(ダウンロードの矢印のアイコンです)。**Import character**(キャラクターをインポート)ウィンドウが開きます。
 3. 下のインポートの設定を決めます。この設定は、この回に取り込むすべてのファイルに適用されます。
 4. ファイルをウィンドウにドロップするか、ウィンドウをタップまたはクリックしてデバイスのファイル選択画面を開きます。複数のファイルを選べ、形式が混ざっていてもかまいません。
 5. 結果の一覧が出るまで待ちます。ファイルごとに、緑のチェックか、赤い印とエラーが表示されます。表示される文は`Imported "Name"`、`Imported "Name" with its embedded lorebook`、`Imported "Name" without creating the embedded lorebook`のいずれかです。
 6. **Characters**で新しいキャラクターを確認します。
 
-Marinaraが受け付けるファイル形式は4種類です。
+Marinaraは、次のファイル形式に対応しています。
 
 | ファイル形式 | 内容 |
 | --- | --- |
@@ -21,6 +21,7 @@ Marinaraが受け付けるファイル形式は4種類です。
 | **.png** | カードのデータを画像の中に隠したカード画像。 |
 | **.charx** | zipファイルとして保存されたカードのパッケージ。 |
 | **.marinara** | Marinaraのエクスポートファイル。 |
+| **.zip** | 一括エクスポートなど、複数のカードファイルをまとめたzipです。Marinaraが展開し、各カードをインポートします。 |
 
 いちばん多くの情報を保てるのは、Marinaraのエクスポートです。ほかの形式は、SillyTavern、Chub、Risuなどのツールで使われているものです。
 
@@ -41,16 +42,18 @@ Marinaraが受け付けるファイル形式は4種類です。
 
 正規表現スクリプトとは、文字列を置き換える小さなルールです。ルールをすべてのチャットで使いたい場合を除き、**Character only**のままにしてください。ナレーター、世界観、複数キャラクターのカードは、分割されずにそのまま残ります。
 
+<a id="cards-with-a-built-in-lorebook"></a>
+
 ### ロアブックが埋め込まれたカード
 
 ロアブックとは、AIがチャット中に参照する背景情報をまとめたものです。カードにロアブックが埋め込まれていると、インポートがいったん止まり、**Embedded lorebook found**(埋め込みロアブックが見つかりました)と表示されます。ここには、ファイルごとにエントリーの数が並びます。この回に取り込むファイル全体に対して、次のどちらかを選びます。
 
-- **Import Lorebook**(ロアブックをインポート)は、キャラクターに紐づいた独立したMarinaraのロアブックも作ります。
-- **No Import**(インポートしない)は、ロアブックをカードの中だけに留めます。
+- **Import lorebook**(ロアブックをインポート)では、キャラクターにリンクした独立したMarinaraのロアブックも作成します。
+- **Skip lorebook**(インポートしない)では、ロアブックをカードの中だけに保持します。
 
 ### SillyTavernのフォルダーをまるごとインポートする
 
-SillyTavernの環境をまるごと移すには、**Settings**(設定)の**Imports**(インポート)タブにある一括インポート機能を使います。キャラクター、チャット、プリセット、ロアブックをまとめて移せます。[SillyTavernからのインポート](../data/importing-from-sillytavern.md)を参照してください。
+SillyTavernの環境をまるごと移すには、**Settings → Data**(設定 → データ)にある一括インポート機能を使います。キャラクター、チャット、プリセット、ロアブックをまとめて移せます。[SillyTavernからのインポート](../data/importing-from-sillytavern.md)を参照してください。
 
 <a id="update-a-character-you-already-have"></a>
 
@@ -74,7 +77,7 @@ SillyTavernの環境をまるごと移すには、**Settings**(設定)の**Impor
 ### キャラクターエディターからの更新
 
 1. キャラクターを開き、先に変更を保存します。
-2. **Save**(保存)の隣の**⋯**をクリックし、**Update from card file…**(カードファイルから更新…)を選びます。
+2. **Save**の隣にある**…**(**More actions**(その他の操作))をクリックし、**Update from card file…**(カードファイルから更新)を選びます。
 3. 新しいカード(.png、.json、.charx)を選び、選択内容を確認して**Update**(更新)をクリックします。
 
 [Card Browser](bot-browser.md)からダウンロードしたキャラクターでは、同じメニューに**Check for update**(更新を確認)があります。Card Browserでそのカードのページが開き、新しいバージョンと比較してインポートできます。
@@ -89,11 +92,11 @@ Creator's Notesは**Characters**(キャラクター)の各カードの下にあ�
 | **Use the card's notes**(カードのメモを使う) | 自分のメモがカードのメモに置き換わります。 |
 | **Keep mine**(自分のメモを残す) | 自分のメモがそのまま残ります。 |
 
-この機能ができる前にインポートしたカードは元のメモを記憶していないため、最初の統合では、まだ手元にない行だけが追加されます。
+Marinaraにカードの元のメモのコピーがない場合、最初のマージでは、まだ持っていない行だけを追加します。
 
 ### 更新を元に戻す
 
-キャラクターを開き、**Metadata**タブの**Version history**(バージョン履歴)で、更新前のバージョンを復元します。[バージョン履歴](creating-and-editing-characters.md#version-history)を参照してください。
+キャラクターを開き、**Card details**(カードの詳細)セクションの**Version history**(バージョン履歴)で、更新前のバージョンを復元します。[バージョン履歴](creating-and-editing-characters.md#version-history)を参照してください。
 
 ## キャラクターをエクスポートする
 
@@ -113,16 +116,32 @@ Creator's Notesは**Characters**(キャラクター)の各カードの下にあ�
 
 カードの[Player Setup](interactive-onboarding.md)は、**Marinara Native**と**Compatible PNG Card**では保持されるため、だれかがMarinaraにインポートしたときもカードは質問をします。**Compatible JSON**では含まれません。
 
+<a id="export-many-characters-at-once"></a>
+
 ## 複数のキャラクターをまとめてエクスポートする
 
 1. 上部のナビゲーションバーで**Characters**(キャラクター)をクリックします(表示されていない場合は、先に**More**(その他)を開きます)。
 2. ツールバーの**Select**(選択)をクリックし(チェックマークのアイコンです)、書き出したいキャラクターにチェックを入れます。
-3. 画面下部のバーで**Export**(エクスポート)をクリックします。Marinaraが`marinara-characters.zip`をダウンロードします。
+3. 画面下部のバーで**Export**(エクスポート)をクリックします。**Export Character**(キャラクターをエクスポート)ウィンドウが開きます。
+4. 形式を選びます。Marinaraが、その形式でキャラクターごとに1ファイルを含むzipをダウンロードします。ファイル名は`marinara-characters.zip`、`compatible-characters.zip`、`compatible-png-characters.zip`のいずれかです。
 
-zipの中身は、キャラクターごとの**Marinara Native**ファイルです。まとめてエクスポートする場合、PNGやJSONは選べません。これらの形式が必要なときは、キャラクターを1人ずつエクスポートしてください。キャラクターを選ぶほかの方法は、[キャラクターライブラリーの整理](library-organization.md#export-or-delete-many-characters)を参照してください。
+キャラクターを1人だけ選んだ場合は、zipではなく、そのキャラクターのファイルをダウンロードします。ほかの選択方法については、[キャラクターライブラリーの整理](library-organization.md#export-or-delete-many-characters)を参照してください。
+
+<a id="import-and-export-personas"></a>
+
+## ペルソナのインポートとエクスポート
+
+ペルソナは、キャラクターと同じインポート機能とエクスポート形式を使います。
+
+- **インポート**: **Personas**(ペルソナ)パネルで**Import**をクリックします。**Import Persona**(ペルソナをインポート)ウィンドウは**Import character**と同じファイル形式とオプションに対応し、各カードをペルソナに追加します。
+- **1つのペルソナをエクスポート**: ペルソナを開き、**…**(**More actions**(その他の操作))、**Export persona**(ペルソナをエクスポート)の順にクリックします。**Export Persona**ウィンドウでは、**Marinara Native**、**Compatible JSON**、**Compatible PNG Card**を選べます。**Marinara Native**では、Marinaraのペルソナの詳細、スプライト、添付されたロアブックをすべて保持します。
+- **複数のペルソナをエクスポート**: **Personas**パネルで**Select**(選択)をクリックし、ペルソナにチェックを入れて**Export**をクリックします。選んだ形式でペルソナごとに1ファイルを含むzipがダウンロードされます。
+
+キャラクターカードをペルソナとして使う場合や、その逆の場合は、[カードをCharactersとPersonasの間で移す](personas.md#move-a-card-between-characters-and-personas)を参照してください。
 
 ## 関連ガイド
 
 - [キャラクターの作成と編集](creating-and-editing-characters.md)
 - [Card Browser: キャラクターを探してインポートする](bot-browser.md)
+- [ペルソナ](personas.md)
 - [SillyTavernからのインポート](../data/importing-from-sillytavern.md)

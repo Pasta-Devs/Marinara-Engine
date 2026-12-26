@@ -1,21 +1,21 @@
 # Czaty grupowe w trybach Conversation i Roleplay
 
-Czat grupowy to każdy czat Conversation lub Roleplay z co najmniej dwiema postaciami. Ten przewodnik pokazuje, jak go utworzyć, jak zarządzać uczestnikami i jak wybierać, kto zabiera głos. Tryb Game Mode ma własny system drużyny i ten przewodnik go nie opisuje.
+Czat grupowy to każdy czat Conversation lub Roleplay z co najmniej dwiema postaciami. Tryb Game Mode ma zamiast tego własny system drużyny.
 
 Nie ma osobnego przycisku "czat grupowy". Czat staje się grupowy, gdy dodasz do niego drugą postać. Czat grupowy to nie **Folder** (folder, zapisana lista postaci do wielokrotnego użytku) ani **Chat Branch** (gałąź czatu, alternatywna wersja jednego czatu).
 
 ## Tworzenie czatu grupowego
 
-1. W panelu **Chats** (czaty) kliknij przycisk **+** dla wybranego trybu (**New Conversation** albo **New Roleplay**).
-2. Otworzy się kreator. W kroku **Persona & Characters** (persona i postacie) wpisz nazwę w polu **Search characters...** i kliknij postać, aby ją dodać.
-3. Tak samo dodaj drugą postać.
+1. W panelu **Chats** (czaty) otwórz zakładkę wybranego trybu i kliknij **Add** (Dodaj, przycisk **+**).
+2. Otworzy się kreator konfiguracji. W kroku **Persona & Characters** (persona i postacie) kliknij pole postaci. Otworzy się okno wyboru z wyszukiwaniem i twoimi folderami.
+3. Kliknij co najmniej dwie postacie, żeby je dodać.
 4. Zakończ kreator, aby otworzyć czat.
 
-Etykieta nad listą wyboru się zmienia. W trybie Conversation pokazuje **Group Chat** (czat grupowy) i liczbę uczestników. W trybie Roleplay pokazuje **Characters** (postacie) i tę liczbę. Jeśli nie zmienisz nazwy czatu, Marinara nazwie go imionami postaci, na przykład "Alice, Bob, Carol".
+W trybie Conversation etykieta nad polem brzmi **Who do you want to message?** (Do kogo chcesz napisać?), a po wybraniu drugiej postaci **Group Chat · N members** (czat grupowy · N uczestników). Jeśli nie zmienisz nazwy czatu, Marinara nazwie go imionami postaci, na przykład "Alice, Bob, Carol".
 
 Liczba postaci nie ma sztywnego limitu. Więcej postaci oznacza dłuższy prompt (tekst, który Marinara wysyła do AI) i wyższy koszt jednej odpowiedzi, więc dodawaj tylko te postacie, których scena potrzebuje.
 
-Aby dodać naraz cały folder, w tym samym kroku rozwiń listę **Add from Folder** (dodanie z folderu), wybierz folder i kliknij **Add** (dodaj). Postacie, które już są w czacie, zostają pominięte. Ta kontrolka pojawia się tylko wtedy, gdy masz co najmniej jeden folder. Zobacz [Porządkowanie biblioteki postaci](../characters/library-organization.md). Wiersz **Random** (losowo, z etykietą **Dice pick**) dodaje jedną losową postać, której jeszcze nie ma w czacie.
+Aby dodać naraz cały folder, kliknij **Add all** (Dodaj wszystkie) w wierszu folderu w oknie wyboru. Postacie już obecne w czacie są pomijane. Zobacz [Organizacja biblioteki postaci](../characters/library-organization.md). Wiersz **Random** (losowo), oznaczony **Dice pick** (losowanie kością), dodaje jedną losową postać, której jeszcze nie ma w czacie.
 
 ## Zarządzanie uczestnikami
 
@@ -34,7 +34,6 @@ Otwórz **Chat Settings** (ustawienia czatu) i znajdź sekcję **Characters**. N
 Wyłączona postać zostaje na liście, ale nie bierze udziału w żadnej odpowiedzi. Jej karta nie trafia do modelu i nie da się jej wybrać jako mówiącej. Jeśli wyłączysz wszystkie postacie, Marinara traktuje je wszystkie jako aktywne, więc odpowiedź nigdy nie jest pusta. Ten stan zapisuje się osobno dla każdego czatu i niczego nie zmienia gdzie indziej. W grupie Roleplay w trybie Merged może go ustawiać za ciebie [Automate active characters](#automate-active-characters-merged-only).
 
 <a id="choose-who-speaks"></a>
-
 ## Kto zabiera głos
 
 Otwórz **Chat Settings → Group Chat** (ustawienia czatu, czat grupowy). Ta sekcja pojawia się tylko wtedy, gdy w czacie są co najmniej dwie postacie. Oba tryby korzystają z tego samego przełącznika **Mode** (tryb).
@@ -44,16 +43,11 @@ Otwórz **Chat Settings → Group Chat** (ustawienia czatu, czat grupowy). Ta se
 
 W trybie Conversation przełączenie na **Individual** pokazuje ostrzeżenie **Individual replies can use many tokens**. Każda odpowiadająca postać to osobne zapytanie do modelu, a duże grupy z funkcją Autonomous Messaging szybko zużywają tokeny.
 
-### **Automate active characters** (Roleplay, tylko przy **Merged**)
-
-To ustawienie włącza i wyłącza za ciebie postacie w dużej obsadzie. Zobacz [Automate active characters](#automate-active-characters-merged-only) na końcu tego przewodnika.
-
 ### **Color Dialogues** (Roleplay, tylko przy **Merged**)
 
-**Color Dialogues** (kolorowe dialogi) jest domyślnie wyłączone. Po włączeniu kwestie każdej postaci mają jej własne kolory z zakładki **Colors** (kolory) w edytorze postaci. W grupie Conversation kwestie same dostają kolory mówiących i nie ma przełącznika.
+**Color Dialogues** (kolorowe dialogi) jest domyślnie wyłączone. Po włączeniu kwestie każdej postaci mają jej własne kolory z sekcji **Colors** (kolory) w edytorze postaci. W grupie Conversation kwestie same dostają kolory mówiących i nie ma przełącznika.
 
 <a id="response-order-individual-only"></a>
-
 ### **Response Order** (tylko przy **Individual**)
 
 Gdy **Mode** ma wartość **Individual**, pojawia się **Response Order** (kolejność odpowiedzi). Domyślna jest kolejność **Sequential**.
@@ -80,13 +74,11 @@ W trybie Roleplay przy **Individual** z kolejnością **Smart** lub **Manual** p
 Użyj selektora **Trigger Response**, aby wybrać mówiącego. Na komputerze i na telefonie to przycisk obok **Send** (wyślij), z etykietą **Trigger character response**. Aby wskazać mówiącego w tekście, wpisz `@` i imię postaci. Pojawi się lista autouzupełniania.
 
 <a id="more-individual-settings"></a>
-
 ### Więcej ustawień trybu Individual
 
 - **Add Turn To Prompt** (dodanie tury do promptu) jest domyślnie włączone. Dodaje krótką instrukcję z imieniem postaci, która ma odpowiedzieć.
 - **Name Prefix History** (prefiksy imion w historii, tylko Roleplay) jest domyślnie wyłączone. Zmienia sposób oznaczania wcześniejszych wiadomości imionami mówiących. Zostaw je wyłączone, chyba że któraś postać ciągle myli, kto co powiedział.
-
-- **Others' Public Faces** (publiczny wizerunek innych postaci). Ta opcja (tylko Roleplay) jest domyślnie wyłączona. Każda postać dostaje tylko własną kartę, więc zna pozostałe jedynie z czatu. Włącz opcję, aby w turze każdej postaci dodać tekst **Public Face** pozostałych aktywnych postaci. Zawiera on tylko to, co każdy w scenie może o nich wiedzieć, bez sekretów. Pomija się postacie nieaktywne i te z pustym polem Public Face. Teksty te trafiają tuż po pierwszej wiadomości systemowej, chyba że preset ma znacznik **Others' Public Faces**, który umieszcza je tam, gdzie sam się znajduje. Jak je wypełnić, opisuje [Zakładka Card](../characters/creating-and-editing-characters.md#card-tab). Znacznik opisuje [Edytor presetów i menedżer promptów](../prompts/presets.md).
+- **Others' Public Faces** (publiczny wizerunek innych postaci). Ta opcja (tylko Roleplay) jest domyślnie wyłączona. Każda postać dostaje tylko własną kartę, więc zna pozostałe jedynie z czatu. Włącz opcję, aby w turze każdej postaci dodać tekst **Public Face** pozostałych aktywnych postaci. Zawiera on tylko to, co każdy w scenie może o nich wiedzieć, bez sekretów. Pomija się postacie nieaktywne i te z pustym polem Public Face. Teksty te trafiają tuż po pierwszej wiadomości systemowej, chyba że preset ma znacznik **Others' Public Faces**, który umieszcza je tam, gdzie sam się znajduje. Jak je wypełnić, opisuje [Osobowość i historia](../characters/creating-and-editing-characters.md#personality--story). Znacznik opisuje [Edytor presetów i menedżer promptów](../prompts/presets.md).
 
 W grupie Roleplay w trybie Individual tura każdej postaci wysyła tylko jej własną kartę postaci, razem z polami Example Dialogue, Depth Prompt i Post-History Instructions. Wpisy lorebooka dotyczące tej postaci, Author's Note (notatka autora) i sekcje presetu zostają w całości, nawet gdy opisują inną postać, więc umieszczaj w nich to, co powinna wiedzieć każda postać. Aby dać postaciom kartę innego członka grupy, wstaw makro z ID jego karty do sekcji presetu. Wymaga to czatu z presetem promptu. Zobacz [Odwołanie do innej karty przez jej ID](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -98,15 +90,7 @@ W grupie Conversation w trybie Individual każda tura pomija też tekst oznaczon
 
 ### **Character Exchanges** (Conversation)
 
-Włącz **Character Exchanges** (rozmowy między postaciami) w **Chat Settings → Autonomous Messaging** (ustawienia czatu, wiadomości autonomiczne), aby postacie rozmawiały ze sobą, a nie tylko z tobą. Ta opcja jest domyślnie wyłączona i pojawia się tylko w czacie grupowym. Działa z harmonogramami postaci i bez nich.
-
-- **Po twojej wiadomości.** W czacie **Individual**, gdy postacie już ci odpowiedziały, po krótkiej pauzie inna postać odpowiada ostatniej z nich. Im bardziej rozmowna postać, tym większa szansa, że to ona odpowie. Mogą nastąpić jeszcze najwyżej dwie odpowiedzi, każda zależna od rozmowności postaci, która odpowiada. Nowa wiadomość od ciebie albo kliknięcie **Stop** to kończy. Działa przy włączonych i wyłączonych **Autonomous Messages**, tylko w czacie, który masz otwarty, i nie wlicza się do dziennego limitu wiadomości. W czacie **Grouped** postacie już rozmawiają ze sobą w ramach jednej odpowiedzi.
-- **Z własnej inicjatywy.** Tylko wtedy, gdy włączone są też **Autonomous Messages**. Gdy czat milczał przez czas oczekiwania na odezwanie danej postaci, ta postać może zacząć rozmowę z pozostałymi. Bardziej rozmowne postacie zaczynają częściej. Postać, która jest offline, zajęta, wstrzymana w grupie lub w scenie, nie bierze udziału. Postacie zaczynają dopiero po tym, jak raz napiszesz w czacie.
-- **Jak to brzmi.** W czacie **Grouped** postać otwierająca i pozostałe rozmawiają w jednej odpowiedzi. W czacie **Individual** pozostałe odpowiadają po kolei, do trzech odpowiedzi na jedną rozmowę. Po odezwaniu się postaci pozostałe mogą na nie odpowiedzieć w ten sam sposób.
-- **Kiedy robi przerwę.** Po dwóch niewidzianych przez ciebie rozmowach postacie czekają, aż otworzysz czat. Po sześciu rozmowach od twojej ostatniej wiadomości czekają, aż coś napiszesz, niezależnie od tego, czy zostały przeczytane. Każda rozmowa bez twojej odpowiedzi sprawia też, że następna czeka trochę dłużej.
-- **Limity.** Rozmowy, które zaczynają się same, i odpowiedzi na odezwanie się postaci dzielą dzienny limit wiadomości z wiadomościami autonomicznymi. W grupie **Individual** rozmowy między postaciami i odpowiedzi na wzmianki `@mention` nigdy nie wykorzystują ostatniego dziennego odezwania się grupy.
-- **Gdzie działa.** Rozmowy, które zaczynają się same, działają, gdy aplikacja Marinara Engine jest otwarta, w tym czacie lub w tle, oraz na serwerze, gdy żadna przeglądarka nie ma otwartej aplikacji Marinara Engine.
-- **Z połączonym Roleplay.** Gdy czat podąża za czasem swojego Roleplay, postacie nie zaczynają rozmowy, dopóki grasz w ten Roleplay.
+W czacie grupowym Conversation opcja **Character Exchanges** (rozmowy między postaciami) w **Chat Settings → Autonomous Messaging** (ustawienia czatu → wiadomości autonomiczne) pozwala postaciom rozmawiać ze sobą, nie tylko z tobą. Domyślnie jest wyłączona. Zobacz [Rozmowy między postaciami w grupie](../conversation/schedules.md#let-group-characters-talk-to-each-other).
 
 ## Ustawienia i wartości domyślne
 
@@ -127,6 +111,7 @@ Profile ustawień zapisują te ustawienia z wyjątkiem **Scenario Override** i p
 ## Szczegóły
 
 <a id="automate-active-characters-merged-only"></a>
+<a id="automate-active-characters-roleplay-merged-only"></a>
 
 ### **Automate active characters** (tylko przy **Merged**)
 
@@ -146,4 +131,11 @@ Wskazówka pod ustawieniem informuje, kiedy czegoś brakuje: nie wybrano modelu 
 - **Wynik bez aktywnych postaci jest ignorowany.** Wynik, który wyłączyłby wszystkich, nie zostaje zastosowany.
 - **Agent Character Activity ma pierwszeństwo.** W czacie z własnym agentem używającym typu wyniku **Character Activity** sterowanie zostaje przy tym agencie.
 
-Character Tracker zapisuje własną nazwę każdej postaci. Marinara dopasowuje ją do karty najpierw po identyfikatorze karty, potem po imieniu, a potem po wpisach **Other names** (inne nazwy) w zakładce **Metadata** (metadane). Lista trackera, która nie wymienia żadnej postaci z czatu, zachowuje bieżącą listę. Automatyzacja działa przed każdą odpowiedzią, swipe'em i ponownym generowaniem, a pomija **Continue** i funkcję Impersonate. Ustawienie zapisuje się w profilach ustawień. Przypięcia zostają przy jednym czacie.
+Character Tracker zapisuje własną nazwę każdej postaci. Marinara dopasowuje ją do karty najpierw po identyfikatorze karty, potem po imieniu, a potem po wpisach **Other names** (inne nazwy) w sekcji **Basics** (podstawowe informacje) karty. Lista trackera, która nie wymienia żadnej postaci z czatu, zachowuje bieżącą listę. Automatyzacja działa przed każdą odpowiedzią, swipe'em i ponownym generowaniem, a pomija **Continue** i funkcję Impersonate. Ustawienie zapisuje się w profilach ustawień. Przypięcia zostają przy jednym czacie.
+
+## Powiązane przewodniki
+
+- [Tryb Conversation: pierwsze kroki](../conversation/getting-started.md): wiadomości autonomiczne i harmonogramy.
+- [Organizacja biblioteki postaci](../characters/library-organization.md): tworzenie folderów, z których dodajesz postacie.
+- [Przegląd ustawień czatu](chat-settings.md): sekcje **Characters** i **Group Chat**.
+- [Modele decyzyjne](../connections/decision-models.md): model używany przez **Automate active characters**.

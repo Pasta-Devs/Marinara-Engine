@@ -10,7 +10,7 @@
 
 选用的传输方式是独立 HTTPS 监听器，处理小型 JSON 操作和有上限的长轮询。Fastify、Node HTTPS 和 Zod 已经安装。WebRTC 会增加信令、ICE/TURN 配置和移动房主标签页生命周期的问题；WebSocket 则需要额外服务器依赖和流式解析器。私人共享聊天直接复用 HTTPS，不增加这两套机制。这是唯一的房间传输方式。监听器只注册房间操作，绝不注册普通 Engine API。访客与房主直接连接，没有中央中继。邀请不会让任何一方访问对方的文件、库、设置、凭据或无关聊天。普通 Engine 管理端口应保持私有；邀请只应包含独立房间端口。
 
-访客用自己信任的 Engine 连接房主。TLS 必须验证证书链和主机名，邀请还会固定房主证书的指纹。发送密码或用户角色前先验证这一绑定。不得跟随重定向、降级到 HTTP、关闭证书验证或自动配置路由器转发。房主可以为房间设置 `MULTIPLAYER_SSL_CERT` 和 `MULTIPLAYER_SSL_KEY`。两者都为空时，监听器使用已有的 `SSL_CERT` 和 `SSL_KEY`。只设置一项会导致房间无法启动。详见 [HTTPS 设置](../CONFIGURATION.md#prepare-the-hosts-https-address)。
+访客用自己信任的 Engine 连接房主。TLS 必须验证证书链和主机名，邀请还会固定房主证书的指纹。发送密码或用户角色前先验证这一绑定。不得跟随重定向、降级到 HTTP、关闭证书验证或自动配置路由器转发。房主可以为房间设置 `MULTIPLAYER_SSL_CERT` 和 `MULTIPLAYER_SSL_KEY`。两者都为空时，监听器使用已有的 `SSL_CERT` 和 `SSL_KEY`。只设置一项会导致房间无法启动。详见 [HTTPS 设置](../settings/multiplayer.md#prepare-the-hosts-https-address)。
 
 访客视图是可信的内置代码，运行于不透明来源的沙箱，没有网络、下载、导航、存储、原生桥接或管理钩子。经过身份验证的 MessageChannel 只传递已验证的房间投影视图和小型、明确的操作集合。父页面提供本地显示偏好；对端不能提供样式、代码、待请求的 URL 或任意 API 调用。共享场景包含固定数量的颜色或音频采样值。接收端按需在画布上绘制像素或用 Web Audio 播放这些采样。对端文本按纯文本显示。现有富聊天渲染器位于此边界之外。Android 封装会向每个 frame 注入原生桥接，因此在实现无桥接上下文并通过实机验证前，必须禁止作为访客使用。
 

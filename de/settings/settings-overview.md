@@ -28,48 +28,13 @@ Das Panel hat sechs Tabs. Wähl in einem Tab ein Thema oder öffne **All setting
 - **Images & Video** (Bilder und Videos) enthält **Overall Generations**, **Style Profiles**, **Canvases**, **Video Generation** und **Prompt Overrides**. Diese Einstellungen kannst du auch ohne Illustrator nutzen.
 - **Addons** enthält **Revision history** (Versionsverlauf) und **Personal Extensions**. Nach der Freischaltung findest du dort auch **External Extensions**. Siehe [Personal Extensions](../extending/personal-extensions.md).
 - Unter **Data** (Daten) findest du **Backup & Restore**, **Game Assets**, **SillyTavern Import** und **Storage Optimization**. Siehe [Marinara sichern und wiederherstellen](../data/backup-and-restore.md).
-- Unter **Advanced** findest du Zugriff, Updates, Diagnose, Zeitlimits, Parameter, Nachrichtenwerkzeuge und das Löschen von Daten. Siehe [Der Tab Advanced](#the-advanced-tab).
-
-<a id="float-a-panel-beside-your-work-computer"></a>
+- Unter **Advanced** findest du Zugriff, Mehrspielermodus, Funktionsschalter, Updates, Diagnose, Zeitlimits, Parameter, Nachrichtenwerkzeuge und das Löschen von Daten. Siehe [Der Tab Advanced](#the-advanced-tab).
 
 ### Ein Panel neben deiner Arbeit schweben lassen (Computer)
 
-Settings, **Chats**, **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** und **Agents** können jeweils in einem eigenen Fenster schweben. Alle funktionieren gleich; hier dient Settings als Beispiel.
+<a id="float-an-editor-over-the-chat-computer"></a>
 
-Settings öffnet sich in der Seitenleiste. Damit es mehr Platz bekommt, klick in seiner Kopfzeile auf **Float Settings** (Einstellungen schweben lassen), die Bild-in-Bild-Schaltfläche. Die Schaltfläche erscheint, wenn das App-Fenster mindestens 1.024 Pixel breit ist und die App nicht im Handy-Layout läuft. Settings öffnet sich in einem eigenen Fenster, beim ersten Mal nahe der Bildschirmmitte, danach dort, wo du es zuletzt hingeschoben hast. Ein paar Sekunden lang steht in seiner Kopfzeile **Drag and drop it** (ziehen und ablegen).
-
-Du kannst Settings auch direkt aus der Seitenleiste ziehen: Zieh kräftig an der Kopfzeile. Es hält zunächst dagegen und löst sich dann als Fenster unter deinem Zeiger. Lässt du vorher los, springt es zurück. Versehentlich herausgelöst? Solange du es noch festhältst, bring es dorthin zurück, wo du zu ziehen begonnen hast, und lass los, oder lass es am Rand der Seitenleiste los, dann kehrt es in die Seitenleiste zurück. Ziehst du es später an diesen Rand, dockt es stattdessen neben der Seitenleiste an.
-
-Du kannst ein Panel auch aus seiner Schaltfläche in der oberen Leiste ziehen: Drück die Schaltfläche und zieh kräftig von ihr weg. Die Schaltfläche dehnt sich zunächst deinem Zeiger nach, dann wächst das Panel daraus als Fenster unter deinem Zeiger heraus, egal wo es vorher war, und du kannst es an einem Rand loslassen, um es dort anzudocken. Eine schnelle Wischbewegung muss weiter reichen, damit du beim Streifen über die obere Leiste kein Panel herausziehst. Ein Klick auf die Schaltfläche öffnet und schließt das Panel weiterhin. Anders überlegt? Lass das Fenster wieder auf seiner Schaltfläche los, sofort oder später, solange es noch offen ist: Das Panel wird dort geschlossen verstaut. Klick auf die Schaltfläche, um es wieder in der Seitenleiste zu öffnen.
-
-- Zieh an der Kopfzeile, um das Fenster zu verschieben. Zieh an einer Kante oder Ecke, um die Größe zu ändern. Ein schwebendes Fenster bewegt sich über angedockten Panels, genauso wie über der Seitenleiste.
-- Solange du ein Panel ziehst, leuchtet seine eigene Schaltfläche in der oberen Leiste. Bring den Zeiger in die Nähe dieser Schaltfläche, dann leuchtet sie heller und wackelt (bei aktivierter reduzierter Bewegung leuchtet sie nur heller): Lass dort los, und das Panel wird geschlossen auf seiner Schaltfläche verstaut. Die Seitenleiste zeigt weiter, was sie vorher gezeigt hat. Klick auf die Schaltfläche, um das Panel wieder in der Seitenleiste zu öffnen. Beginnst du das Ziehen direkt neben dieser Schaltfläche, bewege dich zuerst von ihr weg.
-- Lass es am linken oder rechten Bildschirmrand los, um es dort anzudocken: Die App macht ihm Platz. Zieh an der inneren Kante, um die Breite zu ändern. Lässt du es am oberen Rand los, füllt es den Bildschirm unterhalb der oberen Leiste, bis zur Seitenleiste, solange diese offen ist. Zieh seine Kante über die Seitenleiste, wenn es größer werden soll. Ein Umriss zeigt, wo es landen wird. Die Ränder sind die Ränder des Bildschirms, auch wenn dort Panels angedockt sind. Ist [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) auf derselben Seite angedockt, behält sie den Rand, und Settings dockt neben ihr an.
-- Ein breites Fenster zeigt die sechs Tabs in einer Reihe. Wähl **All settings**, um die Abschnitte in zwei Spalten zu sehen. Die Listen in Characters, Personas, Lorebooks und Presets zeigen ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Agents zeigt seine Karten ebenfalls in Spalten. Connections öffnet sich breit genug, um das, was du öffnest (die Seite **Jobs**, ein Gerät oder eine andere Modellliste), neben seiner Liste zu zeigen. Chats bleibt einspaltig.
-- Chats schwebt genauso: Zieh an der Kopfzeile der Chatliste oder zieh es aus seiner Schaltfläche **Chats** heraus. Solange es schwebt, öffnet und schließt **Chats** sein Fenster. Ein Chat, den du im Fenster auswählst, öffnet sich dahinter, während das Fenster offen bleibt. Auf seiner Schaltfläche verstaut, schließt es sich; **Chats** öffnet es dann wieder in der Seitenleiste.
-- Öffnest du einen Charakter, eine Persona, ein Lorebook, ein Preset, ein Modell oder einen Agenten (oder einen Regex oder eine Funktion in **Presets** oder **Browse agents** (Agenten durchsuchen) in **Agents**) aus seinem schwebenden Fenster oder legst dort einen Charakter, eine Persona oder ein Preset an, macht das Fenster während der Bearbeitung Platz: Es fliegt in die Seitenleiste, damit der Editor nicht darunter verborgen ist. Die Liste bleibt sichtbar, sodass du zwischen Einträgen wechseln kannst. Schließt du den Editor, fliegt die Liste in ihr Fenster zurück, offen an der vorherigen Stelle, und die Seitenleiste zeigt wieder, was sie vorher gezeigt hat. Hast du während der Bearbeitung etwas anderes in der Seitenleiste geöffnet, bleibt das dort, und das Fenster bleibt geschlossen, bis du auf seine Schaltfläche klickst. Ein angedocktes Fenster oder ein Panel in der Seitenleiste bleibt an seiner Stelle.
-- Mehrere Panels können gleichzeitig schweben. Klick auf ein Fenster, um es nach vorn zu holen. Angedockte Panels bleiben unter den schwebenden Fenstern. Prof. Mari ist die Ausnahme: Angedockt bleibt sie über ihnen.
-- Jeder Bildschirmrand hält ein Panel. Lässt du ein Panel an einem Rand los, den ein anderes Panel hält, oder öffnest du eines, das dort angedockt war, rutscht das andere Panel vom Rand in sein eigenes Fenster. Prof. Mari behält ihren Rand: Ein Panel dockt neben ihr an.
-- Angedockte Fenster lassen immer Platz für jede Schaltfläche der oberen Leiste. Ein angedocktes Fenster wird dort nicht breiter, und ein Rand ohne Platz bleibt dunkel, sodass das Fenster dort bleibt, wo du losgelassen hast. Wird der Platz später selbst für die schmalste Breite der angedockten Fenster zu klein (ein kleineres App-Fenster oder die Seitenleiste öffnet sich), rutscht das zuletzt angedockte Panel in sein eigenes Fenster.
-- Das Zahnradsymbol und jeder Link zu Settings öffnen das schwebende Fenster, dort, wo du es gelassen hast. Die Schaltflächen der anderen Panels in der oberen Leiste tun dasselbe. Drück in dem Fenster <kbd>Esc</kbd> oder klick auf **X**, um es zu schließen. In einem Textfeld mit Text bleibt <kbd>Esc</kbd> beim Feld: Klick auf **X** oder verlass zuerst das Feld. Schließt du das Fenster so oder über seine Schaltfläche in der oberen Leiste, schrumpft es in diese Schaltfläche, damit du siehst, wohin es verschwunden ist. Ein Panel in der Seitenleiste tut beim Schließen dasselbe. Bei aktivierter reduzierter Bewegung schließen sich beide sofort.
-- Klick auf **Dock Settings back into the sidebar** (Settings wieder in die Seitenleiste andocken) – dieselbe Schaltfläche –, um es in die Seitenleiste zurückzubringen. **Reset Appearance** (Darstellung zurücksetzen; unter **Settings → Appearance**) tut das für jedes Panel.
-- Schweben und Andocken bewahren deinen Platz: Die Suche, die geöffneten Ordner und die Scrollposition bleiben, wie sie waren.
-- In einem Fenster, das schmaler als 1.024 Pixel ist, oder wenn die App ihr Handy-Layout nutzt, öffnen sich die Panels in der Seitenleiste. Sie schweben wieder, sobald das Fenster mindestens 1.024 Pixel breit ist und die App nicht mehr im Handy-Layout läuft.
-- Klick auf **Home** (das Logo), um den Bildschirm freizuräumen. Das schließt alle frei schwebenden Fenster und jeden Editor, der als Seite offen ist oder frei schwebt. Fenster, die am Rand angedockt sind oder den Bildschirm ausfüllen, bleiben wie die Seitenleiste offen. Das gilt auch für so angedockte Editoren. Eine Bibliothek, die für den Editor in die Seitenleiste gewechselt ist, kehrt in ihr Fenster zurück. Beim Schließen speichern Editoren für Charaktere, Personas, Lorebooks und Presets deine Änderungen. Bei einer Funktion, einem Regex-Skript oder einem Agenten mit ungespeicherten Änderungen erscheint zuerst eine Rückfrage. **Cancel** (Abbrechen) lässt alles wie es war.
-
-### Einen Editor über dem Chat schweben lassen (Computer)
-
-Die Editoren für Charaktere, Personas, Lorebooks, Presets, Funktionen, Regex-Skripte und Agenten öffnen sich als ganze Seite. Das gilt auch für die Einstellungsseite eines Agenten aus seinem Paket. Eine Paketseite mit eigener Kopfzeile hat keine Schaltfläche **Float** (Schweben lassen). Sie schwebt nur, wenn der zuletzt geöffnete Editor geschwebt hat. Damit du beim Bearbeiten im Chat weiterlesen kannst, klick in der Kopfzeile des Editors auf **Float** (die Bild-in-Bild-Schaltfläche, etwa **Float Character** oder **Float Agent**), oder zieh die Kopfzeile kräftig nach unten. Der Editor löst sich als Fenster über dem Chat. Der Chat bleibt darunter aktiv und deine Eingaben bleiben erhalten.
-
-- Du kannst das Fenster wie ein schwebendes Panel verschieben, in der Größe ändern und an den Bildschirmrändern andocken. Es stapelt sich mit den Panelfenstern. Klick auf ein Fenster, um es nach vorn zu holen. Ein schmales Fenster zeigt das schmale Layout. Wähl in den Abschnittseditoren oben einen Abschnitt aus der Liste aus. Der Agenten-Editor zeigt seine Einstellungen in einer Spalte.
-- In der Kopfzeile steht wie bei einem Panelfenster, welcher Editor geöffnet ist (**Character**, **Persona** und so weiter). Dort findest du **Back to a full page** (Zurück zur ganzen Seite), die Bild-in-Bild-Schaltfläche, und **Close the editor** (Editor schließen). Wenn du das Fenster über **Close the editor** oder mit <kbd>Esc</kbd> im letzten Schritt schließt, schrumpft es wie ein Panelfenster in die zugehörige Schaltfläche in der oberen Leiste.
-- Diese Editoren teilen sich ein Fenster. Öffnest du aus einem Charakter heraus ein Lorebook, erscheint es im selben Fenster. Der Editor merkt sich für den nächsten Editor, dass er schwebt und wo er steht.
-- Wechselst du den Chat, bleibt der schwebende Editor darüber offen. Ist er am Rand angedockt oder füllt er den Bildschirm aus, bleibt er auch offen, wenn du auf **Home** klickst.
-- Zieh das Fenster zum Schließen auf die zugehörige Schaltfläche in der oberen Leiste (**Characters**, **Personas**, **Lorebooks**, **Presets** für Presets, Funktionen und Regex-Skripte oder **Agents** für Agenten). Der nächste Editor öffnet sich wieder als ganze Seite. Eine Funktion, ein Regex-Skript oder einen Agenten mit ungespeicherten Änderungen kannst du dort nicht ablegen. Speichere zuerst oder verwende **Close the editor**.
-- <kbd>Esc</kbd> geht im Fenster wie die Schaltfläche **Back** (Zurück) des Editors einen Schritt zurück.
-- Prof. Mari dockt nicht neben einem schwebenden Editor an. Sie behält ihr eigenes Fenster.
-- Im Handy-Layout öffnen sich die Editoren wie bisher als Einblendung.
-
+Klick am Computer in der Kopfzeile der Einstellungen auf **Float Settings** (die Bild-in-Bild-Schaltfläche), um die Einstellungen in einem eigenen Fenster zu öffnen, das du verschieben, in der Größe ändern oder am Bildschirmrand andocken kannst. Die anderen Panels und die Editoren lassen sich genauso als Fenster öffnen: siehe [Ein Panel neben deiner Arbeit schweben lassen](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer) und [Einen Editor über dem Chat schweben lassen](../chats/windows-and-layouts.md#float-an-editor-over-the-chat-computer).
 
 ## Der Tab General
 
@@ -97,7 +62,7 @@ Jeder Abschnitt des Tabs **General** liegt unter **Settings → General**.
 
 Öffne **General → Search and Professor Mari**, um diese Einstellungen direkt dort zu ändern. Über die Einstellungsschaltflächen in Search und Mari öffnest du dieselben Einstellungen in eigenen Fenstern. Siehe [Professor Mari](../home/professor-mari.md).
 
-Die Oberfläche gibt es auf Arabisch, in vereinfachtem Chinesisch, auf Englisch, Französisch, Deutsch, Hindi, Japanisch, Koreanisch, Polnisch, in brasilianischem Portugiesisch, auf Russisch und Spanisch. Wenn du eine Übersetzung verbessern oder eine Sprache hinzufügen willst, siehe [UI-Lokalisierung](../development/localization.md).
+Die Oberfläche gibt es auf Arabisch, in vereinfachtem Chinesisch, auf Englisch, Französisch, Deutsch, Hindi, Japanisch, Koreanisch, Polnisch, in brasilianischem Portugiesisch, auf Russisch und Spanisch. Wenn du eine Übersetzung verbessern oder eine Sprache hinzufügen willst, siehe [UI-Lokalisierung](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) auf GitHub.
 
 Bei **Documentation Language** ist Englisch fest eingebaut. Wähle eine andere Sprache und klicke auf **Download & Replace** (Herunterladen & Ersetzen). Marinara lädt dieses Sprachpaket einmal herunter und entfernt das vorherige, sodass immer nur eine heruntergeladene Sprache gespeichert ist. Anleitungen, die noch nicht übersetzt sind, öffnen sich auf Englisch mit einem kleinen `EN`-Badge. Die Doku-Suche arbeitet in der aktiven Sprache. Deine Wahl bleibt bei Updates erhalten, und das Paket wird nach einem Update aufgefrischt, wenn sich seine Übersetzungen geändert haben. Fehlen die heruntergeladenen Anleitungen oder sind sie beschädigt, erscheint die Schaltfläche **Fix documentation** (Dokumentation reparieren). Sie lädt das Paket erneut herunter oder setzt die Anleitungen auf Englisch zurück, wenn die Download-Quelle nicht erreichbar ist.
 
@@ -150,29 +115,16 @@ Diese Einstellungen findest du unter **Settings → General → Input & Editing*
 | **Intuitive swipe navigation** | Wechselt mit Pfeiltasten oder per Wischgeste zwischen Swipes (mehreren Antworten, die in einer Nachricht gespeichert sind). |
 | **Reroll past the newest swipe** | Erzeugt eine neue Antwort, wenn du über den neuesten Swipe hinauswischst. |
 | **Up arrow edits last message** | Pfeil nach oben bei leerer Eingabe bearbeitet deine letzte Nachricht. |
-| **Double-click edits messages** | Ein Doppelklick auf eine Roleplay-Nachricht öffnet sie zum Bearbeiten. |
+| **Doppelklick bearbeitet Nachrichten** | Ein Doppelklick auf eine Roleplay-Nachricht öffnet sie zum Bearbeiten. |
 
 Der Abschnitt **Responses** hat **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (standardmäßig an) und **Messages per page**. Siehe [Nachrichten senden und streamen](../chats/sending-and-streaming.md). Zu den Nachrichtenaktionen siehe [Nachrichtenaktionen](../chats/messages.md).
 
 ### Text Rules
 
-Diese Regeln ändern, wie Chat-Text unter **Settings → Appearance → Text & Scale** behandelt wird. **Bold dialogue in quotes** und **Convert LaTeX symbols** ändern nur, wie Text aussieht, deine gespeicherten Nachrichten bleiben also gleich. **Quote style** schreibt die Anführungszeichen in dem Text um, den du tippst und speicherst.
+<a id="bold-dialogue-in-quotes"></a>
+<a id="convert-latex-symbols"></a>
 
-| Einstellung | Was sie bewirkt |
-| --- | --- |
-| **Bold dialogue in quotes** | Zeigt Text in Anführungszeichen fett. Standardmäßig an. |
-| **Convert LaTeX symbols** | Zeigt LaTeX-Mathebefehle als Symbole. Code bleibt unangetastet. Standardmäßig an. |
-| **Quote style** | **Straight** behält einfache Zeichen bei (Standard). **Typographic** schreibt sie in geschwungene Anführungszeichen und Apostrophe um. |
-
-#### Bold dialogue in quotes
-
-Ist die Regel an, erscheinen die Wörter in den Anführungszeichen von `"I missed you," she said.` fett. Schalte sie aus, damit der Dialog seine Farbe behält, aber nicht fett ist.
-
-#### Convert LaTeX symbols
-
-Manche Modelle schreiben Mathe als LaTeX-Befehle. Ist die Regel an, erscheinen `\rightarrow`, `\neq`, `\times` und `\alpha` als `→`, `≠`, `×` und `α`.
-
-<a id="automatically-load-external-images"></a>
+**Dialog in Anführungszeichen fett**, **Anführungszeichen-Stil** und **LaTeX-Symbole konvertieren** findest du unter **Einstellungen → Erscheinungsbild → Text & Skalierung**. Siehe [Anzeigegröße und Chat-Schriftgröße](../appearance/appearance-settings.md#display-size-and-chat-font-size).
 
 ### Externe Bilder automatisch laden
 
@@ -182,17 +134,27 @@ Den Schalter findest du unter **Settings → General → App Behavior**. Ist die
 
 ## Der Tab Advanced
 
-| Abschnitt | Mehr dazu |
-| --- | --- |
-| **Server & Updates** | [Fernzugriff](../REMOTE_ACCESS.md) und [Marinara Engine aktualisieren](../UPGRADING.md) |
-| **Features** | [Funktionsschalter](../configuration/features.md) |
-| **Debug & Support** | [Debugging und Support](#debugging-und-support) |
-| **Message Tools** | [Message Tools](#message-tools) |
-| **Danger Zone** | [Daten löschen oder zurücksetzen](../data/clearing-data.md) |
+Die Abschnitte erscheinen in dieser Reihenfolge. Manche siehst du nur in einer App oder nur am Computer.
+
+| Abschnitt | Inhalt | Mehr dazu |
+| --- | --- | --- |
+| **Engine in This App** | Welche Engine die Handy-App öffnet: die auf dem Handy oder eine auf einem anderen Gerät. Nur in den Handy-Apps. | [Android-App](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Zugriff** | Die Anmeldung, mit der andere Geräte Marinara öffnen können. Nicht in der Handy-App. | [Fernzugriff](../REMOTE_ACCESS.md) |
+| **Mehrspieler** | Gemeinsame Sitzungen hosten und ihnen beitreten. Nicht in der Handy-App. | [Mehrspielermodus](multiplayer.md) |
+| **Funktionen** | Optionales Serververhalten, standardmäßig alles aus. | [Funktionsschalter](features.md) |
+| **Server & Updates** | Admin-Zugriff, Serverneustart, Updates und **App aktualisieren**. In der Handy-App heißt dieser Abschnitt **App Version**. | [Marinara Engine aktualisieren](../UPGRADING.md) und [Admin-Zugriff](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Source mode** (Quellcode-Modus) | Führt die Desktop-App mit einer Kopie ihres Quellcodes aus. Nur im Fenster der Desktop-App. | [Desktop-App](../installation/desktop-app.md#turn-on-source-mode) |
+| **Debug & Support** | Support Diagnostics, Debug-Protokollierung und die Serverkonsole. | [Debug und Support](#debug-and-support) |
+| **Background Requests** | Schaltet Hinweise und die Aktualisierung der Modelllisten im Hintergrund aus, wenn Marinara auf dem Handy selbst läuft. | [Marinara-Hinweise](../CONFIGURATION.md#marinara-notices) |
+| **Custom Script Tools** | Erlaubt eigenen Tools, ein Skript auszuführen, wenn Marinara auf dem Handy selbst läuft. | [Privilegierte APIs](../CONFIGURATION.md#privileged-apis-admin_secret) |
+| **Zeitlimits für Anfragen** | Wie lange Text, Agenten und Medien auf ein langsames Backend warten. | [Zeitlimits](../CONFIGURATION.md#timeouts) |
+| **Model Request Parameters** | Zusätzliche Anfragefelder zur Wiederverwendung, etwa Top A oder ein Seed. | [Generierungsparameter](../prompts/generation-parameters.md) |
+| **Nachrichtentools** | Schalter für die Anzeige und den Export von Nachrichten. | [Nachrichtentools](#message-tools) |
+| **Gefahrenzone** | Datenlöschung und die Schalter, die Importe eigener Agenten und Erweiterungen freischalten. | [Deine Daten löschen oder zurücksetzen](../data/clearing-data.md) |
 
 ### Message Tools
 
-Diese Schalter findest du unter **Settings → Advanced → Message Tools**. Alle sind standardmäßig aus, außer **Show context usage** und **Show "older messages not sent" note**.
+Diese Schalter findest du unter **Settings → Advanced → Message Tools**. Alle sind standardmäßig aus, außer **Show context usage** und **Hinweis „ältere Nachrichten nicht gesendet“ anzeigen**.
 
 | Schalter | Was er bewirkt |
 | --- | --- |
@@ -202,7 +164,7 @@ Diese Schalter findest du unter **Settings → Advanced → Message Tools**. All
 | **Show token usage on messages** | Zeigt pro Nachricht die Tokens für Prompt und Antwort. |
 | **Show context usage** | Zeigt in den Verbindungswechslern und in den Chat-Einstellungen von Game, wie voll das Kontextfenster bei der zuletzt gemessenen Anfrage war. |
 | **Show message numbers** | Zeigt an jeder Nachricht eine Nummer. |
-| **Show "older messages not sent" note** | Zeigt unter der neuesten Antwort einen Hinweis, wenn ältere Nachrichten nicht mehr in den Prompt gepasst haben. Eine abgeschnittene oder leere Antwort zeigt weiterhin ihren eigenen Hinweis. |
+| **Hinweis „ältere Nachrichten nicht gesendet“ anzeigen** | Zeigt unter der neuesten Antwort einen Hinweis, wenn ältere Nachrichten nicht mehr in den Prompt gepasst haben. Eine abgeschnittene oder leere Antwort zeigt weiterhin ihren eigenen Hinweis. |
 | **Include reasoning in exports** | Nimmt die verborgenen Denkschritte des Modells in Chat-Exporte auf. |
 | **Include private notes in exports** | Nimmt deine privaten Notizen zu Nachrichten in JSONL- und Text-Exporte auf. Lass den Schalter aus, wenn du ein Transkript teilst. |
 
@@ -215,6 +177,8 @@ Mehr dazu in [Nachrichtenaktionen](../chats/messages.md), [Personas](../characte
 Öffne **Settings → Advanced → Debug & Support**. **Copy Support Diagnostics** kopiert die Angaben für eine Supportanfrage. **Debug mode** protokolliert Anfragen an das Modell und dessen Antworten. **Show tap timings** misst, wie schnell dieses Gerät auf Tippen und Klicken reagiert.
 
 **Open Console** zeigt die letzten Serverprotokolle in einem verschiebbaren, schreibgeschützten Fenster. Öffne die Konsole auf dem Serverrechner oder speichere das Admin-Secret unter **Server & Updates → Admin Access**. Am Computer kannst du die Konsole mit der Schaltfläche zum Auslagern in einem eigenen Fenster öffnen.
+
+<a id="how-settings-sync-across-devices"></a>
 
 ## Wie sich Einstellungen zwischen Geräten abgleichen
 

@@ -9,7 +9,7 @@ No aplicativo, esse tipo de conta se chama **OpenAI-compatible** (compatível co
 Antes de começar, instale um servidor de modelo, inicie esse servidor e carregue um modelo nele. Por exemplo, baixe o Ollama em `ollama.com` e siga as etapas dele para baixar um modelo. Marinara se conecta ao servidor e não o inicia por você. O servidor responde às requisições em um endereço web no seu computador, chamado endpoint.
 
 1. Clique em **Connections** (Conexões) na barra superior e depois em **Add** (adicionar). A janela **Add account** (adicionar conta) abre.
-2. Em **Chat**, clique no seu servidor: **Ollama**, **LM Studio**, **KoboldCpp** ou **llama.cpp**. Esses cartões têm a etiqueta **Self-hosted** (auto-hospedado). Para qualquer outro servidor, clique em **OpenAI-compatible address** (endereço compatível com OpenAI).
+2. Clique no seu servidor (digite o nome dele em **Search providers** (buscar provedores) ou clique no filtro **Text** (texto)): **Ollama**, **LM Studio**, **KoboldCpp** ou **llama.cpp**. Esses cartões têm a etiqueta **Self-hosted** (auto-hospedado). Para qualquer outro servidor, clique em **OpenAI-compatible address** (endereço compatível com OpenAI).
 3. Confira **Server address** (endereço do servidor). Nos quatro servidores citados, ele já vem preenchido. Para outro servidor, digite o endereço dele. Veja a tabela abaixo. Um endereço completo de chat terminado em `/chat/completions` também funciona. Marinara usa a parte antes dele.
 4. Deixe **API key (optional)** (chave de API, opcional) vazio. A maioria dos servidores locais não precisa de chave. Para dar um nome à conta, digite um **Name (optional)** (nome, opcional).
 5. Clique em **Connect** (conectar). Marinara testa o endereço. **Connected** quer dizer que ele alcançou o servidor.
@@ -30,7 +30,7 @@ Um servidor local ou auto-hospedado pode responder com o modelo que está carreg
 
 - Uma conta nova para um servidor no seu computador ou na sua rede começa com um modelo **Padrão**.
 - Para adicionar um depois, clique em **⋯** na conta e escolha **Adicionar modelo**. **Padrão** é a primeira linha.
-- Use **Padrão** como qualquer outro modelo: atribua a ele uma tarefa como **Principal** na página **Jobs** (tarefas), ou escolha-o em **Modelo para este chat**.
+- Use **Padrão** como qualquer outro modelo: atribua a ele uma tarefa como **Principal** na aba **Jobs** (tarefas), ou escolha-o em **Modelo para este chat**.
 - Clique em **Padrão** no painel para definir configurações próprias para ele, como os parâmetros e o preset de prompt, do mesmo modo que faria com um modelo com nome.
 
 **Padrão** aparece para um servidor no seu computador ou na sua rede e para o Grok CLI, que tem um padrão próprio (veja [CLIs de assinatura](subscription-clis.md)). Um serviço de API hospedado precisa de um nome de modelo.
@@ -85,6 +85,8 @@ No Android, essa configuração já vem ativada quando você não a define.
 ## Usar o modelo para decisões
 
 O mesmo modelo pode responder às perguntas de decisão, como as verificações de ativação de agentes, sem carregar uma segunda cópia. Clique em **⋯** no modelo, no painel, e escolha **Use for…** → **Decision**. Essa opção aparece para um modelo OpenAI-compatible que tem um nome de modelo. Veja [Modelos de decisão](decision-models.md#on-a-server-you-already-run).
+
+<a id="requests-go-in-task-order"></a>
 
 ## As requisições seguem a ordem das tarefas
 

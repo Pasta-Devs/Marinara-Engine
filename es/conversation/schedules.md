@@ -4,7 +4,7 @@ Los mensajes autónomos son mensajes que un personaje te envía primero, cuando 
 
 Los horarios son opcionales. Con los horarios desactivados, los personajes igualmente te contactan según su locuacidad (con qué frecuencia un personaje inicia una conversación) y tu presencia.
 
-Ir a: [Activar los horarios](#turn-on-schedules) si solo quieres un horario.
+Si solo quieres un horario, ve a [Activar los horarios](#turn-on-schedules).
 
 ## Activar los mensajes autónomos
 
@@ -225,8 +225,23 @@ Con **Schedule Updates** activado en **Chat Settings → Agents → Commands**, 
 
 En un chat grupal donde cada personaje responde en su propia respuesta (consulta [Chats grupales](../chats/group-chats.md)), los personajes comparten un límite diario y un ritmo. Después de que cualquier personaje te contacta, el siguiente contacto de cualquiera espera como un seguimiento. Cualquier personaje cuya propia espera haya pasado puede enviarlo, y va primero el que tiene menos contactos ese día. Tras una ausencia larga, solo un personaje te contacta.
 
+<a id="let-group-characters-talk-to-each-other"></a>
+
+## Dejar que los personajes del grupo hablen entre sí
+
+Activa **Character Exchanges** (Intercambios entre personajes) en **Chat Settings → Autonomous Messaging** para que los personajes hablen entre sí, no solo contigo. Está desactivado de forma predeterminada y solo aparece en un chat grupal. Funciona con o sin horarios de personajes.
+
+- **Después de tu mensaje.** En un chat **Individual**, una vez que los personajes te han respondido, otro personaje responde al último tras una breve pausa. Cuanto más locuaz sea un personaje, más probable es que sea quien responda. Pueden seguir hasta dos respuestas más, cada una según la locuacidad del personaje que responde. Enviar un mensaje nuevo o pulsar **Stop** (Detener) lo termina. Esto funciona con **Autonomous Messages** activado o desactivado, se ejecuta solo en el chat que tienes abierto y no cuenta para el límite diario de mensajes. En un chat **Grouped** (Agrupado), los personajes ya hablan entre sí dentro de una misma respuesta.
+- **Por su cuenta.** Solo mientras **Autonomous Messages** también esté activado. Cuando el chat lleva en silencio el tiempo de espera de contacto de un personaje, ese personaje puede iniciar una conversación con los demás. Los personajes más locuaces empiezan con más frecuencia. Un personaje que está desconectado, ocupado, pausado en el grupo o en una escena no participa. Los personajes solo empiezan después de que hayas escrito una vez en el chat.
+- **Cómo suena.** En un chat **Grouped**, el personaje que empieza y los demás hablan en una sola respuesta. En un chat **Individual**, los demás responden uno a la vez, hasta tres respuestas por intercambio. Después de un mensaje de contacto, los demás también pueden responderle de la misma forma.
+- **Cuándo se pausa.** Después de dos intercambios que no has visto, los personajes esperan hasta que abras el chat. Después de seis intercambios desde tu último mensaje, esperan hasta que escribas algo, los hayas leído o no. Cada intercambio sin respuesta tuya también alarga un poco la espera del siguiente.
+- **Límites.** Los intercambios que empiezan por su cuenta y las respuestas a un mensaje de contacto comparten el límite diario de los mensajes autónomos. En un grupo **Individual**, los intercambios y las respuestas a `@mention` nunca usan el último mensaje de contacto del grupo del día.
+- **Dónde se ejecuta.** Los intercambios que empiezan por su cuenta se ejecutan mientras Marinara está abierto, en este chat o en segundo plano, y en el servidor mientras ningún navegador tiene Marinara abierto.
+- **Con un Roleplay vinculado.** Cuando el chat sigue el tiempo de su Roleplay, los personajes no empiezan un intercambio mientras estás jugando ese Roleplay.
+
 ## Guías relacionadas
 
 - [Conversation Mode: primeros pasos](getting-started.md)
 - [Perfiles de Conversation Mode](profiles.md)
 - [Descripción general de los ajustes del chat](../chats/chat-settings.md)
+- [Chats grupales y conversaciones grupales](../chats/group-chats.md)

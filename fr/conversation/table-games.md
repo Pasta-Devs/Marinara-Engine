@@ -31,7 +31,7 @@ Si ça n'a pas marché : la commande manque ou ne fait rien quand le jeu n'est p
 
 Autres façons de démarrer une partie :
 
-- Tape `/games` pour choisir parmi les jeux installés.
+- Tape `/games` (ou `/game` ou `/play`) pour choisir parmi les jeux installés.
 - Dis-le dans un message normal, comme "let's play uno", "start a game of chess" ou "deal me into poker". La fenêtre de configuration s'ouvre, et ton message est quand même envoyé, donc un personnage peut réagir à ton invitation. Cela arrive seulement quand le jeu n'est pas déjà en cours.
 - Un personnage peut proposer ou accepter une partie de lui-même. Sa réponse démarre alors la partie tout de suite avec les règles par défaut et sans fenêtre de configuration. S'il est occupé ou refuse, il le dit dans son rôle.
 - Un personnage ne peut le faire que quand l'interrupteur **Commands** du jeu est activé (voir [Laisser les personnages lancer des parties seuls](#let-characters-start-games-on-their-own)).
@@ -96,6 +96,13 @@ Dans **Tic-Tac-Toe**, choisis l'adversaire et si tu joues les **X**, les **O** o
 
 Dans **Rock-Paper-Scissors**, choisis l'adversaire et un meilleur-des-trois, cinq ou sept manches. Choisis **Rock**, **Paper** ou **Scissors** à chaque manche. Les choix restent masqués jusqu'à ce que les deux soient faits, puis le résultat et le score se mettent à jour.
 
+## Blackjack, Wordle et autres paquets de jeux
+
+Blackjack et Wordle sont aussi des paquets de jeux officiels pour le mode Conversation. Installe-les de la même façon. Une fois installé, tu lances un jeu depuis `/games`, et il a son propre interrupteur **Commands** (voir [Laisser les personnages lancer des parties seuls](#let-characters-start-games-on-their-own)).
+
+- **Blackjack** : joue au blackjack contre la banque.
+- **Wordle** : un mot par jour, à trouver avant tes personnages.
+
 ## Terminer une partie plus tôt
 
 Chaque plateau a un bouton X.
@@ -114,7 +121,9 @@ Terminer une partie plus tôt supprime son état et n'enregistre aucun gagnant.
 
 Ouvre **Chat Settings → Agents → Commands**, ou utilise l'étape **Automation** quand tu crées le chat. L'interrupteur principal **Commands** contrôle toutes les actions lancées par les personnages, y compris les jeux de table, les selfies et les appels. Quand il est désactivé, les personnages ne lancent rien seuls.
 
-Chaque jeu installé a son propre interrupteur, activé sauf si tu le désactives : **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** et **Rock-Paper-Scissors**. Les autres jeux installables, comme Blackjack ou Wordle, ont un interrupteur qui porte le nom du jeu. Voir [Choisir quelles Commands un personnage peut utiliser](getting-started.md#choose-which-commands-a-character-can-use). Ces interrupteurs contrôlent seulement ce que font les personnages. La commande slash d'un jeu et la phrase "let's play" fonctionnent même quand son interrupteur est désactivé.
+Chaque jeu installé a son propre interrupteur, activé sauf si tu le désactives : **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** et **Rock-Paper-Scissors**. Les autres jeux installables, comme Blackjack ou Wordle, ont un interrupteur qui porte le nom du jeu. Voir [Choisir quelles Commands un personnage peut utiliser](getting-started.md#choose-which-commands-a-character-can-use).
+
+Ces interrupteurs contrôlent seulement ce que font les personnages. La commande slash d'un jeu et la phrase "let's play" fonctionnent même quand son interrupteur est désactivé.
 
 ## Guides associés
 

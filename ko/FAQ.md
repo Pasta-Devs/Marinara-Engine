@@ -6,17 +6,9 @@
 
 ## 휴대폰이나 다른 기기에서 Marinara Engine에 접근하려면 어떻게 하나요?
 
-Marinara는 컴퓨터 한 대에서 서버로 실행되고, 브라우저로 열어서 씁니다. 시작 스크립트는 다른 기기도 서버에 닿을 수 있게 해 두지만, 호스트 컴퓨터에서 로그인(사용자 이름과 비밀번호)을 설정하기 전까지는 접근 제어가 이를 차단합니다. 그때까지 원격 기기에는 **Access blocked** 페이지만 표시됩니다.
+Marinara는 컴퓨터 한 대에서 서버로 실행되고, 다른 기기의 브라우저로 열어서 씁니다. 서버에 접속할 수 있고 로그인(사용자 이름과 비밀번호)이 설정될 때까지 다른 기기는 차단됩니다. 그때까지 원격 기기에는 서버 로그의 1회용 설정 코드를 입력하는 양식이 있는 **Access blocked** 페이지가 표시됩니다. Tailscale에서 IP 주소로 직접 연결하는 기기에는 로그인이 필요 없습니다. [Tailscale로 어디서든 접속하기](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)를 참고하세요.
 
-데스크톱 앱은 처음에는 자신이 실행 중인 컴퓨터에만 응답합니다. 아래 단계를 따르기 전에 먼저 [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 따라 하세요. Android에서는 브라우저 대신 [Android 앱](installation/android-app.md#connect-to-marinara-on-another-device)을 쓸 수 있습니다.
-
-1. 호스트 컴퓨터에서 Marinara를 계속 실행해 두세요.
-2. 호스트 컴퓨터의 Marinara에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소와 그 주소의 QR 코드가 표시됩니다. 주소가 여러 개면 다른 기기가 쓰는 네트워크의 주소를 고르세요. 주소가 표시되지 않으면(Docker를 쓰거나 Marinara가 호스트 컴퓨터에만 응답하는 경우) [휴대폰이나 태블릿에서 접근하기](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 따라 하세요.
-3. 다른 기기의 카메라로 QR 코드를 스캔하거나 브라우저에서 그 주소(예: `http://192.168.1.42:7860`)를 여세요.
-4. 로그인을 설정하세요. 다른 기기에서 Marinara를 열면 차단 페이지에 **Setup code**(설정 코드) 입력 양식이 있습니다. 호스트 컴퓨터의 서버 로그에서 1회용 코드를 찾은 다음(Docker에서는 `docker logs <container> 2>&1 | grep "setup code"` 실행), 새 사용자 이름, 비밀번호와 함께 입력하세요. 또는 호스트에서 이미 로그인된 브라우저로 **Settings → Advanced → Access**를 여세요.
-5. 로그인하세요. 비밀번호를 입력하지 않고 기기를 더 추가하려면 **Settings → Advanced → Access**의 **Add a device**(기기 추가)를 쓰세요.
-
-일반 데스크톱 설치에서는 같은 컴퓨터(`127.0.0.1`)에서 열 때 비밀번호가 필요 없습니다. 같은 컴퓨터의 리버스 프록시는 원격 방문자로 취급되어 로그인이 필요합니다. 모든 선택지, 설정 코드, Docker에 관한 내용은 [원격 접근](REMOTE_ACCESS.md#option-1-login-recommended)을 참고하세요. 두 기기가 서로 다른 네트워크에 있으면 Tailscale을 쓰세요. [Tailscale로 어디서든 접속하기](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)를 참고하세요. 접속이 되지 않으면 [문제 해결](TROUBLESHOOTING.md)을 참고하세요.
+설정을 마쳤으면 서버 컴퓨터에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)를 여세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에서 다른 기기로 QR 코드를 스캔하거나 표시된 주소를 입력하세요. 데스크톱 앱과 Docker는 먼저 한 단계를 더 거쳐야 합니다. 전체 단계는 [휴대폰이나 태블릿에서 접근하기](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 참고하세요. 두 기기가 서로 다른 네트워크에 있으면 [Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)을 쓰세요. 접속이 되지 않으면 [모바일 / 다른 기기에서 앱이 열리지 않을 때](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device)를 참고하세요.
 
 ## Marinara 전용 모바일 앱이 있나요?
 
@@ -39,13 +31,13 @@ Termux APK의 런처에는 **Open in browser**(브라우저에서 열기), **Ret
 
 ## Windows 설치 프로그램, 시작 스크립트, Termux를 계속 쓸 수 있나요?
 
-네, 이번 릴리스에서는 계속 작동합니다. 이후 릴리스에서 제거됩니다. Windows 설치 프로그램과 시작 스크립트는 데스크톱 앱이, Termux는 Android 앱이 대신합니다. 채팅과 캐릭터를 함께 옮기려면 [기존 설치를 앱으로 옮기기](UPGRADING.md#move-an-existing-install-into-an-app)를 참고하세요. Docker, Podman, 그리고 `pnpm start`로 소스에서 실행하는 방식은 계속 쓸 수 있습니다.
+네, 아직은 쓸 수 있습니다. 이후 릴리스에서 제거됩니다. Windows 설치 프로그램과 시작 스크립트는 데스크톱 앱이, Termux는 Android 앱이 대신합니다. 채팅과 캐릭터를 함께 옮기려면 [기존 설치를 앱으로 옮기기](UPGRADING.md#move-an-existing-install-into-an-app)를 참고하세요. Docker, Podman, 그리고 `pnpm start`로 소스에서 실행하는 방식은 계속 쓸 수 있습니다.
 
 <a id="can-i-play-with-other-people"></a>
 
 ## 다른 사람과 함께 플레이할 수 있나요?
 
-네. 선택적 멀티플레이어를 쓰면 여러 사람이 Conversation, Roleplay, Game 하나를 함께 쓸 수 있습니다. 모두가 설정을 켠 다음 호스팅하거나 참여합니다. 게스트에게는 AI 키가 필요 없습니다. 비밀번호가 있다고 모르는 호스트가 안전해지는 것은 아닙니다. 켜기 전에 [멀티플레이어 설정, 경고 및 제한](CONFIGURATION.md#optional-multiplayer)을 읽으세요.
+네. 선택적 멀티플레이어를 쓰면 여러 사람이 Conversation, Roleplay, Game 하나를 함께 쓸 수 있습니다. 모두가 설정을 켠 다음 호스팅하거나 참여합니다. 게스트에게는 AI 키가 필요 없습니다. 비밀번호가 있다고 모르는 호스트가 안전해지는 것은 아닙니다. 켜기 전에 [멀티플레이어](settings/multiplayer.md)에서 설정, 경고 및 제한을 읽으세요.
 
 ## 채팅 모드 3가지는 무엇인가요?
 

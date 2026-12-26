@@ -231,6 +231,8 @@ Blades in the Dark y Trophy Dark tiran un puñado de d6 y solo leen el más alto
 
 El registro conserva la forma sumada (`resolution="sum"`, `modifier="0"`, los dados conservados como total) y añade `highest="1"`, con `zeroDice="true"` y `dark="N"` cuando corresponden; los dados oscuros son los últimos de `rolls`. Un resultado solo de dados claros también registra `darkOutcome="light"`, así que la tarjeta resalta solo los dados claros conservados, también tras recargar. Un conjunto de este tipo no tiene combate propio, así que se rechaza `combat` junto a él.
 
+<a id="roll-against-roll-at-most-or-at-least-the-sheets-number"></a>
+
 ### `roll-against`: sacar como máximo (o como mínimo) el número de la ficha
 
 Call of Cthulhu, GURPS y los porcentajes del ladrón de la vieja escuela tiran contra un número de la ficha en vez de sumarlo a los dados. Capability API 1.139.
@@ -329,7 +331,7 @@ Estas mecánicas todavía necesitan su propio tipo de resolución:
 - **Reservas enfrentadas** resuelven dos personajes a la vez; una prueba tiene un solo lanzador.
 - **Reservas sumadas con un dado especial** (como OpenD6) suman los dados y tratan uno de forma distinta.
 
-Las dos cosas que antes quedaban fuera ya están modeladas; la sección sobre gastar para cambiar tiradas explica cómo. Una regla del propio sistema, "spend a point for a success" o "spend a point to throw the failures again", es `resolution.spend`. Una repetición que el sistema concede gratis cuando la situación lo pide es `resolution.reroll`, descrito arriba. Una que pertenece a algo elegido por el personaje es `mechanics.check` de una entrada de catálogo, pagado con el coste propio de esa entrada.
+Gastar para cambiar una tirada está contemplado: consulta [Gastar para cambiar una tirada](#spending-to-change-a-roll). Una regla del propio sistema, "spend a point for a success" o "spend a point to throw the failures again", es `resolution.spend`. Una repetición que el sistema concede gratis cuando la situación lo pide es `resolution.reroll`, descrito arriba. Una que pertenece a algo elegido por el personaje es `mechanics.check` de una entrada de catálogo, pagado con el coste propio de esa entrada.
 
 ## Franjas de resultado: más que éxito o fracaso
 
@@ -348,7 +350,7 @@ Muchos sistemas leen una prueba como uno de varios resultados, y no como un simp
 }
 ```
 
-- `by`: de dónde se leen las franjas. `"margin"` (el predeterminado) es cuánto supera el resultado lo que necesitaba la prueba: un total sumado menos su dificultad, o los éxitos netos de una reserva menos los éxitos que necesitaba. `"total"` es el propio resultado: el total sumado o los éxitos netos, fuera cual fuera la dificultad.
+- `by`: de dónde se leen las franjas. `"margin"` (el predeterminado) es cuánto supera el resultado lo que necesitaba la prueba: un total sumado menos su dificultad, o los éxitos netos de una reserva menos los éxitos que necesitaba. `"total"` es el propio resultado: el total sumado o los éxitos netos, fuera cual fuera la dificultad. `"fraction"` solo funciona en una prueba de tipo `at-most` `roll-against`: el `atLeast` de cada franja es una proporción del objetivo (consulta [roll-against](#roll-against-roll-at-most-or-at-least-the-sheets-number)).
 - `tiers`: de dos a ocho franjas, **la mejor primero**. `atLeast` es el número más bajo que cae en una franja; el de cada franja es menor que el de la anterior, y la última no tiene ninguno, porque recoge todo lo que queda por debajo. `success` indica si la franja es un éxito, y `critical` la marca como crítica de su tipo (un éxito crítico cuando `success` es verdadero, un fracaso crítico cuando no lo es). Al menos una franja debe tener éxito y al menos una debe fallar. `text` es una línea opcional, de hasta 200 caracteres, que explica al Game Master qué significa la franja en la mesa ("You do it, but the Game Master adds a complication").
 - `on`: `"critical-success"` o `"critical-failure"` convierte una franja en aquella en la que cae un crítico, diga lo que diga el número, y nada más cae nunca en ella. No tiene `atLeast`; una franja de éxito crítico es un éxito y una de fracaso crítico no lo es, y hay como máximo una de cada. Los "dos seises" de Blades in the Dark son una franja de éxito crítico situada por encima de la franja de un solo seis; las demás franjas, las que se leen a partir del número, siguen entre sí las reglas anteriores.
 - `naturals: "shift"`: la cara más alta de un único dado mueve el resultado una franja hacia arriba, y su cara más baja una franja hacia abajo, nunca más allá de los extremos. Necesita un solo dado y sustituye a `resolution.naturals`, así que pon esos dos a `none` junto a él.
@@ -377,6 +379,8 @@ Algunos juegos tiran la mayoría de las pruebas de una forma y unas pocas de otr
 - `set` contiene claves de resolución del propio tipo del conjunto, que sustituyen a las del conjunto para esas pruebas. `null` elimina una clave: los 1 de exwod que no cancelan en un atributo favorecido son `"cancel": null`. No se pueden cambiar el tipo, las cuentas de la ficha (`abilityModifier`, `proficiency`, `proficiencyTiers`, `penaltyFrom`, `spend`, `adjust`) ni la `difficultyLadder`. Una reserva de símbolos también bloquea sus `symbols` y `dice`. La resolución que crea una sustitución se comprueba como la del propio conjunto, así que una cara que nombre tiene que estar en sus dados.
 - `when`: opcional. Un valor de la ficha de quien tira; la sustitución solo se aplica cuando no es 0, como un campo numérico de 0 o 1 para un atributo favorecido. Sin él, la sustitución se aplica siempre.
 - Se usa la primera sustitución que nombra la prueba y cuyo `when` se cumple. Una prueba aparece como máximo en una sustitución sin `when`.
+
+<a id="spending-to-change-a-roll"></a>
 
 ## Gastar para cambiar una tirada
 

@@ -4,7 +4,7 @@ Das Panel **Chats** enthält alle deine Chats. Hier kannst du Chats starten, fin
 
 Auf einem Computer öffnet sich **Chats** in der Seitenleiste, an derselben Stelle wie **Charaktere** und die anderen Panels. Es ist immer nur eines sichtbar: Öffnest du ein Panel, ersetzt es **Chats**; ein Klick auf **Chats** bringt die Chatliste zurück. Die Seitenleiste steht rechts, sofern du **Position der Seitenleiste** nicht auf **Links** setzt (siehe [Darstellungseinstellungen](../appearance/appearance-settings.md#other-app-style-controls)). Auf einem Smartphone oder Tablet öffnet sie sich als Vollbild-Panel.
 
-Am Computer kann **Chats** auch in einem eigenen Fenster neben dem Chat schweben. So bleibt die Liste offen, während ein Panel die Seitenleiste nutzt: Klick in ihrer Kopfzeile auf **Float Chats** (Chats schweben lassen) oder zieh die Kopfzeile heraus. Ein Chat, den du im Fenster auswählst, öffnet sich dahinter, und das Fenster bleibt offen. Siehe [Ein Panel neben deiner Arbeit schweben lassen](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Am Computer kann **Chats** auch in einem eigenen Fenster neben dem Chat schweben. So bleibt die Liste offen, während ein Panel die Seitenleiste nutzt: Klick in ihrer Kopfzeile auf **Float Chats** (Chats schweben lassen) oder zieh die Kopfzeile heraus. Ein Chat, den du im Fenster auswählst, öffnet sich dahinter, und das Fenster bleibt offen. Siehe [Ein Panel neben deiner Arbeit schweben lassen](windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Chatliste und Modus-Tabs
 
@@ -23,7 +23,7 @@ Jede Zeile zeigt den Chatnamen und die Avatare seiner Charaktere. In Conversatio
 Bevor du anfängst: Füge unter **Connections** (Verbindungen) mindestens ein Konto hinzu. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
 
 1. Klick auf den Tab des gewünschten Modus.
-2. Tipp oben im Panel auf die Schaltfläche **+**. Ihre Beschriftung lautet passend zum Tab **New Conversation**, **New Roleplay** oder **New Game**.
+2. Tipp oben im Panel auf **Hinzufügen** (die Schaltfläche **+**).
 
 Marinara legt den Chat an und öffnet ihn. Daneben öffnen sich **Chat Settings** (Chat-Einstellungen) und ein Einrichtungsassistent. Der Chat heißt anfangs **New Conversation**, **New Roleplay** oder **New Game**. Hast du für Conversation oder Roleplay ein mit Stern markiertes Standard-Einstellungsprofil gespeichert, wendet Marinara es auf den neuen Chat an. Siehe [Einstellungsprofile](settings-profiles.md).
 
@@ -31,15 +31,7 @@ Wenn es nicht funktioniert hat: Ist noch kein Konto gespeichert, öffnet sich st
 
 ## Einen Chat importieren
 
-Du kannst einen `.jsonl`-Chatverlauf aus SillyTavern oder Marinara importieren.
-
-1. Klick auf den Tab des Modus, in dem der Chat landen soll.
-2. Tipp oben im Panel auf die Schaltfläche **Import** (Importieren). Ihre Beschriftung lautet **Import SillyTavern or Marinara chat JSONL**.
-3. Wähl deine `.jsonl`-Datei.
-
-Marinara legt den Chat an, öffnet ihn und zeigt **Imported N messages**. Zu Exportformaten und zum Sammelexport siehe [Chats exportieren und importieren](export-import.md).
-
-Wenn es nicht funktioniert hat: Eine kleine Meldung unten am Bildschirm lautet **Import failed** und nennt den Grund. Nur `.jsonl`-Dateien werden akzeptiert.
+**Import / Export** oben im Panel öffnet das Fenster **Import / Export Chats**. Es importiert `.jsonl`-Chats aus SillyTavern oder Marinara oder eine `.zip` mit solchen Chats und exportiert Chats als eine `.zip`. Siehe [Einen Chat als neuen Chat importieren](export-import.md#import-a-chat-as-a-new-chat) und [Mehrere Chats auf einmal exportieren](export-import.md#export-several-chats-at-once).
 
 ## Einen Chat umbenennen
 
@@ -56,16 +48,11 @@ Wie du das Panel öffnest, steht in [Chat Settings](chat-settings.md).
 ## Einen Chat löschen
 
 1. Tipp in der Zeile des Chats auf die Papierkorb-Schaltfläche. Am Computer erscheint sie, wenn du auf die Zeile zeigst.
-2. Klick im Dialogfenster **Delete Chat** auf **Delete** (Löschen).
+2. Klick im Dialogfenster **Chat löschen** auf **Löschen**.
 
 Löschen ist endgültig. Es stoppt außerdem eine Antwort, die für diesen Chat noch geschrieben wird.
 
-Hat der Chat mehrere Verzweigungen, nennt das Dialogfenster ihre Zahl und bietet zwei Möglichkeiten:
-
-- **Delete This Branch Only** (Nur diese Verzweigung löschen) entfernt die Verzweigung, die du angeklickt hast.
-- **Delete All N branches** (Alle N Verzweigungen löschen) entfernt jede Verzweigung der Gruppe.
-
-Um Verzweigungen zu verwalten, ohne den Chat zu löschen, siehe [Chat-Verzweigungen](branches.md).
+Hat der Chat mehrere Verzweigungen, nennt das Dialogfenster die Anzahl und bietet **Nur diese Verzweigung löschen** oder **Alle N Verzweigungen löschen** an. Um Verzweigungen zu verwalten, ohne den Chat zu löschen, siehe [Eine Verzweigung löschen](branches.md#delete-a-branch).
 
 Die appweite Einstellung **Confirm before deleting** (Vor dem Löschen nachfragen) steuert diese Dialogfenster. Sie ist standardmäßig an. Du findest sie unter **Settings → General**.
 
@@ -112,19 +99,23 @@ Das Sortiermenü (**Sort chats**) bietet diese Optionen:
 | **Oldest** | Älteste Chats zuerst. |
 | **A-Z** und **Z-A** | Nach Name. |
 
-Hat irgendein Chat im Tab ein Tag, erscheint ein Chip **Tags (N)**. Klick darauf, um die Tags aufzuklappen, und dann auf ein Tag, um nur Chats mit diesem Tag zu zeigen. Klick auf **Clear** (Zurücksetzen), um den Filter zu entfernen. In diesem Panel kannst du einem Chat keine Tags hinzufügen.
+Hat irgendein Chat im Tab ein Tag, erscheint die Schaltfläche **Tags (N)**. Klick darauf, um die Tag-Liste zu öffnen:
 
-Die Liste zeigt 100 Chats auf einmal. Klick auf **Load more** (Mehr laden), um den nächsten Schwung zu sehen.
+- Klick auf ein Tag, um nur Chats mit diesem Tag zu zeigen. Klick erneut darauf, um stattdessen Chats mit diesem Tag auszublenden (das Tag erscheint als **− Tag**). Ein dritter Klick entfernt es aus dem Filter.
+- Wähle bei mehreren Tags **Any (OR)**, um Chats mit irgendeinem davon zu zeigen, oder **All (AND)** für Chats mit allen ausgewählten Tags.
+- Klick auf **Leeren**, um alle Tag-Filter zu entfernen.
+
+In diesem Panel kannst du einem Chat keine Tags hinzufügen.
 
 <a id="selecting-multiple-chats"></a>
 
 ## Mehrere Chats auswählen
 
-1. Klick oben im Panel auf die Häkchen-Schaltfläche **Select chats** (Chats auswählen).
+1. Klick auf **Weitere Aktionen** (die Schaltfläche **⋯** neben dem Sortiermenü), dann auf **Chats auswählen**.
 2. Klick jeden gewünschten Chat an. Statt sich zu öffnen, zeigen die Zeilen nun ein Kontrollkästchen.
 3. Nutze die Leiste unten, die anzeigt, wie viele Chats ausgewählt sind.
 
-**Export** (Exportieren) lädt die ausgewählten Chats als eine `.zip`-Datei mit `.jsonl`-Dateien herunter. **Delete** fordert dich in einem Dialogfenster **Delete Chats** zur Bestätigung auf und entfernt sie dann. **Move** (Verschieben) legt sie in einem Ordner ab, den du auswählst. Klick erneut auf die Häkchen-Schaltfläche, um den Auswahlmodus zu verlassen. Auch ein Tab-Wechsel hebt die Auswahl auf.
+**Export** (Exportieren) lädt die ausgewählten Chats als eine `.zip`-Datei mit `.jsonl`-Dateien herunter (siehe [Mehrere Chats auf einmal exportieren](export-import.md#export-several-chats-at-once)). **Delete** fordert dich in einem Dialogfenster **Delete Chats** zur Bestätigung auf und entfernt sie dann. **Move** (Verschieben) legt sie in einem Ordner ab, den du auswählst. Um den Auswahlmodus zu verlassen, klick in der Leiste auf **Fertig** oder wähle **Weitere Aktionen → Auswahl aufheben**. Auch ein Tab-Wechsel hebt die Auswahl auf.
 
 <a id="applying-a-profile-to-several-chats"></a>
 
@@ -142,4 +133,11 @@ Lässt sich ein Chat nicht ändern, bleibt er ausgewählt, und eine Meldung nenn
 
 ## Recent chats auf dem Home-Bildschirm
 
-Der Home-Bildschirm hat ein Widget **Recent chats** (Letzte Chats) mit deinen neuesten Chats. Jeder zeigt seinen Namen, ein Modus-Abzeichen und seine letzte Nachricht. Klick auf einen Chat, um ihn zu öffnen. Ohne Chats steht dort **Your chats will show here**. Siehe [Home-Widgets](../home/welcome.md#home-widgets).
+Der Home-Bildschirm hat ein Widget **Letzte Chats** mit deinen neuesten Chats. Jeder zeigt seinen Namen, ein Modus-Abzeichen und seine letzte Nachricht. Klick auf einen Chat, um ihn zu öffnen. Ohne Chats steht dort **Your chats will show here**. Siehe [Home-Widgets](../home/welcome.md#home-widgets).
+
+## Weiterführende Anleitungen
+
+- [Chats exportieren und importieren](export-import.md): Dateiformate, Import und Sammelexport.
+- [Chat-Verzweigungen](branches.md): Verzweigungsgruppen und das Löschen von Verzweigungen.
+- [Einstellungsprofile](settings-profiles.md): die Profile, die du auf viele Chats anwenden kannst.
+- [Fenster, Panels und Layouts](windows-and-layouts.md#float-a-panel-beside-your-work-computer): **Chats** in einem eigenen Fenster öffnen.

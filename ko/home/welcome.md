@@ -60,14 +60,14 @@ Professor Mari에게 부탁하면 개인 위젯을 만들어 줍니다. 설치�
 | 위젯 | 하는 일 | 처음부터 표시 |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari**(Professor Mari에게 묻기)는 Professor Mari와의 채팅을 엽니다. | 예 |
-| **Recent chats**(최근 채팅) | 최근 채팅입니다. 하나를 클릭하면 다시 열립니다. 비어 있으면 **Your chats will show here**(채팅이 여기에 표시됩니다)라고 표시됩니다. | 예 |
-| **Learn the engine**(엔진 배우기) | **Documentation**, **Replay tutorial**(튜토리얼 다시 보기), **Read FAQ**(FAQ 보기)로 가는 링크입니다. | 예 |
+| **Recent Chats**(최근 채팅) | 최근 채팅입니다. 하나를 클릭하면 다시 열립니다. 비어 있으면 **Your chats will show here**(채팅이 여기에 표시됩니다)라고 표시됩니다. | 예 |
+| **Learn the Engine**(엔진 배우기) | **Documentation**, **Replay tutorial**(튜토리얼 다시 보기), **Read FAQ**(FAQ 보기)로 가는 링크입니다. | 예 |
 | **What's New**(새 소식) | **See what's new**(새로운 기능 보기)와 **Read release notes**(릴리스 노트 보기)입니다. | 예 |
 | **Community**(커뮤니티) | **Discord**, **Support**, **Credits**로 가는 링크입니다. | 예 |
 | **Character Library**(캐릭터 라이브러리) | 날마다 새로 고른 내 캐릭터입니다. | 아니요 |
-| **Discovery desk**(탐색 데스크) | 아직 설치하지 않은 에이전트입니다. **Browse agents**(에이전트 둘러보기)는 카탈로그를 엽니다. | 아니요 |
+| **Discovery Desk**(탐색 데스크) | 아직 설치하지 않은 에이전트입니다. **Browse agents**(에이전트 둘러보기)는 카탈로그를 엽니다. | 아니요 |
 | **Character of the Day**(오늘의 캐릭터) | 라이브러리의 캐릭터 하나를 **Start a chat**(채팅 시작), **View character**(캐릭터 보기)와 함께 보여 줍니다. | 아니요 |
-| **Clock & calendar**(시계 및 달력) | 오늘 날짜와 시간입니다. | 아니요 |
+| **Clock & Calendar**(시계 및 달력) | 오늘 날짜와 시간입니다. | 아니요 |
 | **Achievements** | 최근 업적과 가장 가까운 다음 업적입니다. Achievements 설정이 켜져 있어야 합니다. | 아니요 |
 
 ## 도움받는 곳

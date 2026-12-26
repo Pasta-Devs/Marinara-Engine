@@ -12,7 +12,7 @@ Antes de começar, abra o painel **Presets** pela barra superior. As ferramentas
 
 Para uma primeira tentativa, escolha **Static Result** (resultado estático): ele não precisa de mais nada.
 
-### Como criar uma ferramenta
+<a id="creating-a-tool"></a>
 
 1. Abra **Presets → Tools** pela barra superior.
 2. Clique em **Create tool** (criar ferramenta, ícone de mais). Um editor de ferramenta em branco se abre.
@@ -28,6 +28,8 @@ Regras para nomes e descrições:
 - O nome tem de 1 a 100 caracteres. A descrição tem de 1 a 500 caracteres.
 - Duas ferramentas não podem ter o mesmo nome, e uma ferramenta não pode usar um nome integrado, como `roll_dice`, `update_game_state`, `set_expression`, `trigger_event`, `search_lorebook`, `web_search`, `web_fetch` ou `update_about_me`. Um conflito mostra uma mensagem como `"your_name" is a reserved built-in tool name.`
 - Se você sair do editor com alterações não salvas, uma faixa oferece **Keep editing** (continuar editando), **Discard** (descartar) ou **Save & close** (salvar e fechar).
+
+### Gerencie as suas ferramentas
 
 No topo da aba **Tools** ficam estes botões:
 
@@ -45,7 +47,6 @@ Cada ferramenta da lista mostra:
 - **Edit tool** (editar ferramenta) e **Delete Tool** (excluir ferramenta)
 
 Arraste uma ferramenta pela alça para reordenar a lista. A ordem serve só para exibição. Durante uma busca, você não pode arrastar as ferramentas. Sem ferramentas, a lista mostra **No tools yet**.
-
 
 ### Organizar ferramentas em pastas
 

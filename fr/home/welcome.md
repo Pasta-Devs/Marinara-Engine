@@ -60,14 +60,14 @@ Professor Mari peut te créer un widget personnel si tu le lui demandes. Les age
 | Widget | Ce qu'il fait | Affiché au départ |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** (demander à Professor Mari) ouvre son chat. | Oui |
-| **Recent chats** (chats récents) | Tes derniers chats. Clique sur l'un d'eux pour le rouvrir. Quand il est vide : **Your chats will show here**. | Oui |
-| **Learn the engine** (découvrir l'application) | Des liens vers **Documentation**, **Replay tutorial** (revoir le tutoriel) et **Read FAQ** (lire la FAQ). | Oui |
+| **Chats récents** | Tes derniers chats. Clique sur l'un d'eux pour le rouvrir. Quand il est vide : **Your chats will show here**. | Oui |
+| **Découvrir l'application** | Des liens vers **Documentation**, **Replay tutorial** (revoir le tutoriel) et **Read FAQ** (lire la FAQ). | Oui |
 | **What's New** (nouveautés) | **See what's new** (voir les nouveautés) et **Read release notes** (lire les notes de version). | Oui |
 | **Community** (communauté) | Des liens vers **Discord**, **Support** et **Credits**. | Oui |
 | **Character Library** (bibliothèque de personnages) | Une nouvelle sélection de tes personnages chaque jour. | Non |
-| **Discovery desk** (bureau des découvertes) | Les agents que tu n'as pas installés. **Browse agents** (parcourir les agents) ouvre le catalogue. | Non |
+| **Bureau des découvertes** | Les agents que tu n'as pas installés. **Browse agents** (parcourir les agents) ouvre le catalogue. | Non |
 | **Character of the Day** (personnage du jour) | Un personnage de ta bibliothèque, avec **Start a chat** (lancer un chat) et **View character** (voir le personnage). | Non |
-| **Clock & calendar** (horloge et calendrier) | La date et l'heure du jour. | Non |
+| **Horloge et calendrier** | La date et l'heure du jour. | Non |
 | **Achievements** | Tes derniers succès et ceux qui sont les plus proches. Le réglage Achievements doit être activé. | Non |
 
 ## Où trouver de l'aide

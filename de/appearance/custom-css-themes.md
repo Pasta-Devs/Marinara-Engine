@@ -1,8 +1,8 @@
 # Eigene CSS-Themes (Theme Library)
 
-Ein eigenes CSS-Theme färbt ganz Marinara neu ein. In der **Theme Library** (Theme-Bibliothek) legst du Themes an, importierst und exportierst sie und wechselst zwischen ihnen. Diese Anleitung listet außerdem die CSS-Variablen und Klassen auf, die ein Theme nutzen kann, und erklärt, wie Themes mit Card CSS zusammenspielen. Für eine schnelle Änderung ohne CSS siehe [Fertige Stile für Chat-Fenster](#ready-made-chat-window-styles).
+Ein eigenes CSS-Theme färbt ganz Marinara neu ein. In der **Theme Library** (Theme-Bibliothek) legst du Themes an, importierst und exportierst sie und wechselst zwischen ihnen. Diese Anleitung listet außerdem die CSS-Variablen und Klassen auf, die ein Theme nutzen kann, und erklärt, wie Themes mit Card CSS zusammenspielen. Für eine schnelle Änderung ohne CSS siehe [Chat-Widget-Stil](appearance-settings.md#chat-widget-style).
 
-Bevor du anfängst: Öffnest du Marinara von einem anderen Gerät aus, etwa vom Handy, braucht der Server ein Admin-Secret, bevor du Themes anlegen, bearbeiten, importieren, aktivieren oder entfernen kannst. Auf dem Rechner, auf dem der Server läuft, ist kein Secret nötig.
+Bevor du anfängst: Öffnest du Marinara von einem anderen Gerät aus, etwa vom Handy, braucht der Server ein Admin-Secret, bevor du Themes anlegen, bearbeiten, importieren oder entfernen kannst. Zum Wechseln auf ein bereits installiertes Theme brauchst du kein Secret. Auf dem Rechner, auf dem der Server läuft, ist kein Secret nötig.
 
 1. Setze auf dem Server `ADMIN_SECRET` in der Datei `.env`.
 2. Öffne in der App **Settings → Advanced → Admin Access** (Einstellungen → Erweitert → Admin-Zugriff) und trag denselben Wert ein.
@@ -13,7 +13,7 @@ Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md) und die [Anle
 
 CSS steht für Cascading Style Sheets und ist der Code, der Farben, Rahmen und Abstände festlegt. Ein Theme ist ein Block CSS, der den Seitenhintergrund, die Akzentfarbe, Karten, Rahmen, Text und mehr ändern kann.
 
-Themes liegen in der **Theme Library** auf deinem Marinara-Server und erscheinen deshalb auf jedem Gerät, das sich mit demselben Server verbindet. Die meisten anderen Darstellungseinstellungen bleiben auf einem einzigen Gerät. Aktiv sein kann immer nur ein Theme, behalten kannst du so viele, wie du willst.
+Themes liegen in der **Theme Library** auf deinem Marinara-Server und erscheinen deshalb auf jedem Gerät, das sich mit demselben Server verbindet. Aktiv sein kann immer nur ein Theme, behalten kannst du so viele, wie du willst.
 
 ## Wo die Theme Library steckt
 
@@ -70,42 +70,11 @@ Wenn es nicht funktioniert hat: Sieht die App falsch aus, prüf sowohl das aktiv
 
 ## Fertige Stile für Chat-Fenster
 
-Bevor du anfängst: Dafür brauchst du kein CSS.
+<a id="carry-the-style-into-the-chat"></a>
 
-1. Öffne **Settings → Appearance → App**.
-2. Such unten in **App Style** den Eintrag **Chat widget style** (Chat-Widget-Stil).
-3. Wähl einen Stil.
+**Chat-Widget-Stil** gestaltet Chat-Schaltflächen, Fenster und Abschnitte ohne CSS neu. Siehe [Chat-Widget-Stil](appearance-settings.md#chat-widget-style) und [Den Stil in den Chat übernehmen](appearance-settings.md#carry-the-style-into-the-chat).
 
-| Stil | Aussehen |
-| --- | --- |
-| **Default** (Standard) | Das ursprüngliche Aussehen. |
-| **Dottore** | Eisblaue Instrumentenrahmen, helle Metallkanten und abgeschrägte Ecken. |
-| **Prof. Mari** | Goldgesäumte Märchenbuchrahmen, Edelsteinblau und Primogems an den Fenstertiteln. Seine Schaltflächen nutzen denselben Hintergrund wie seine Fenster. |
-
-Jeder Stil hat eine eigene Schrift, funktioniert im hellen und dunklen Modus und gestaltet Schaltflächen, Fenster und aufklappbare Abschnitte gemeinsam. Die Wahl eines Stils setzt **Font** (Schrift), **Shape** (Form) und alle drei Farben zurück. Deine Fensterpositionen bleiben erhalten.
-
-Diese Einstellungen kannst du einzeln ändern:
-
-- **Font** und **Shape** folgen dem Stil (**Preset font**, **Preset shape**), bis du etwas anderes wählst.
-- **Border & Buttons Color** (Rahmen- und Schaltflächenfarbe) färbt Umrisse und Schaltflächensymbole. Symbole nutzen die erste Farbe eines Farbverlaufs.
-- **Background Color** (Hintergrundfarbe) füllt Schaltflächen, Fenster, aufklappbare Abschnitte und Eingabefelder.
-- **Text Color** (Textfarbe) färbt den Widget-Text. Farbverläufe erscheinen auf Überschriften und Beschriftungen, und Eingabefelder nutzen die erste Farbe.
-
-Jede Farbe hat einen Farbwähler für eine einheitliche Farbe und eine Option für einen Farbverlauf. **Reset color** (Farbe zurücksetzen) neben einer Einstellung folgt wieder den hellen oder dunklen Farben des Stils. Dekorative Embleme behalten ihre ursprünglichen Farben.
-
-### Den Stil in den Chat übertragen
-
-Drei Schalter unter den Farbwählern erweitern den Stil. Jeder ist anfangs aus und funktioniert für sich. Schaltest du einen aus, kehrt dieser Teil zur üblichen Chatgestaltung zurück, und die Wahl eines anderen Stils behält deine Schalterstellungen bei.
-
-| Schalter | Was er anwendet |
-| --- | --- |
-| **Use widget font in chat** (Widget-Schrift im Chat nutzen) | Die Widget-Schrift, für Nachrichten, Eingabefelder und Chat-Bedienelemente. |
-| **Use widget shape in chat** (Widget-Form im Chat nutzen) | Die Rahmenform, für Roleplay-Nachrichten (klassisch und Visual Novel), das Game-Dialogfeld, Eingabefelder und Bedienelemente. Conversation-Nachrichten behalten ihre eigene Form. |
-| **Use widget colors in chat** (Widget-Farben im Chat nutzen) | Die Rahmen-, Hintergrund- und Textfarben für diese Bereiche, einschließlich Conversation-Nachrichten. Auch deine eigenen Farben und Farbverläufe gelten dort. Wörtliche Rede behält die eigene Dialogue Highlight Color des jeweiligen Charakters oder der jeweiligen Persona. Eine Nachricht aus HTML, etwa die gestaltete Karte eines Agenten, behält die Textfarben, die sie selbst festlegt. |
-
-Die Verlaufsschaltflächen **Load More** (Mehr laden) und **Show older** (Ältere anzeigen) folgen den Schaltern wie andere Chat-Bedienelemente. Im Game Mode gelten die Schalter außerdem für Randbemerkungen, HUD-Widgets, das Kartenpanel, Charakterbögen, Protokolle, das Inventar, Kampfpanels und Dialogfenster. Professor Mari kann auch eigene Themes für diese Bereiche erstellen.
-
-Ein eigenes Theme kann die Stile weiterhin überschreiben. Die Variablen für Fenster und Abschnitte weiter unten haben Vorrang vor den Farben des Stils. Nutze `--mari-window-font-family` für die Fensterschrift, `--mari-drawer-radius` für die Ecken der Abschnitte und `--mari-window-ornament: none`, um die Verzierung am Titel auszublenden. Um alle Verzierungen des Stils zu entfernen, wähle zuerst **Default**.
+Ein eigenes Theme kann die Stile weiterhin überschreiben. Die Variablen für Fenster und Abschnitte unter [Chat-Fenster und Abschnitte gestalten](#styling-chat-windows-and-drawers) haben Vorrang vor den Farben des Stils. Nutze `--mari-window-font-family` für die Fensterschrift, `--mari-drawer-radius` für die Ecken der Abschnitte und `--mari-window-ornament: none`, um die Verzierung am Titel auszublenden. Um alle Verzierungen des Stils zu entfernen, wähle zuerst **Default**.
 
 <a id="themes-and-card-css"></a>
 
@@ -121,6 +90,8 @@ Marinara kennt zwei Wege, eigenes CSS einzubringen, und beide können gleichzeit
 Ein Theme-Name darf bis zu 200 Zeichen lang sein. Das CSS darf bis zu 256 KiB umfassen, gemessen in UTF-8-Bytes. Ein größeres Theme wird beim Speichern oder Importieren abgelehnt. Das CSS eigener Themes wird außerdem bereinigt, bevor es wirkt: Stile, die eine Datei von einer anderen Website laden, funktionieren nicht. Bette ein Bild oder eine Schrift stattdessen als `data:`-URI ein.
 
 ## Die CSS-Variablen-Referenz
+
+Dieser Abschnitt und die folgenden dienen als Referenz für Theme-Autoren.
 
 Im Theme-Editor gibt es eine ausklappbare **CSS Variable Reference** (CSS-Variablen-Referenz). Ein Klick darauf zeigt die nützlichsten Variablen, die sich überschreiben lassen. Ein Theme verändert die App, indem es diese Variablen in einem `:root`-Block setzt. Die Referenz listet folgende Variablen:
 
@@ -301,7 +272,7 @@ Ist **Tint menus with the accent color** (Menüs mit der Akzentfarbe tönen) unt
 
 ## Schwebende Panels gestalten
 
-Am Computer können Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections und Agents in einem eigenen Fenster schweben (siehe [Ein Panel neben deiner Arbeit schweben lassen (Computer)](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). Diese Fenster sind keine Chat-Fenster, deshalb erreichen die Klassen oben sie nicht. Ein Theme kann diese nutzen:
+Am Computer können Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections und Agents in einem eigenen Fenster schweben (siehe [Ein Panel neben deiner Arbeit schweben lassen (Computer)](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)). Diese Fenster sind keine Chat-Fenster, deshalb erreichen die Klassen oben sie nicht. Ein Theme kann diese nutzen:
 
 | Teil | Klasse oder Attribut |
 | --- | --- |
@@ -396,10 +367,14 @@ Der Charakterbogen eines Regelsatzes sieht in Roleplay und in Game Mode gleich a
 Dieses Beispiel zeigt Rang 2 eines Regelsatzes als zwei Sterne. Füg für jeden Rang, den du ändern willst, ein solches Regelpaar hinzu. Nutze es nur bei einem Regelsatz, der Ränge als Punkte, Namen, römische Zahlen oder Zahlen zeigt: Wo er Probenwerte zeigt, enthält `__rank-value` den Probenwert, und das Beispiel würde ihn ausblenden.
 
 ```css
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value {
   font-size: 0;
 }
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value::after {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value::after {
   content: "★★";
   font-size: 0.6875rem;
 }

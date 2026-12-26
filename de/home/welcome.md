@@ -60,14 +60,14 @@ Professor Mari baut dir ein persönliches Widget, wenn du sie darum bittest. Auc
 | Widget | Was es tut | Anfangs sichtbar |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** (Professor Mari fragen) öffnet ihren Chat. | Ja |
-| **Recent chats** (Letzte Chats) | Deine neuesten Chats. Klick auf einen, um ihn wieder zu öffnen. Ohne Chats: **Your chats will show here**. | Ja |
-| **Learn the engine** (die Engine kennenlernen) | Links zu **Documentation**, **Replay tutorial** (Tutorial wiederholen) und **Read FAQ** (FAQ lesen). | Ja |
+| **Letzte Chats** | Deine neuesten Chats. Klick auf einen, um ihn wieder zu öffnen. Ohne Chats: **Your chats will show here**. | Ja |
+| **Die Engine kennenlernen** | Links zu **Documentation**, **Replay tutorial** (Tutorial wiederholen) und **Read FAQ** (FAQ lesen). | Ja |
 | **What's New** (Neuigkeiten) | **See what's new** (Neuigkeiten ansehen) und **Read release notes** (Release Notes lesen). | Ja |
 | **Community** | Links zu **Discord**, **Support** und **Credits**. | Ja |
 | **Character Library** (Charakterbibliothek) | Jeden Tag eine neue Auswahl deiner Charaktere. | Nein |
-| **Discovery desk** (Entdeckungstisch) | Agenten, die du noch nicht installiert hast. **Browse agents** (Agenten durchsuchen) öffnet den Katalog. | Nein |
+| **Entdeckerecke** | Agenten, die du noch nicht installiert hast. **Browse agents** (Agenten durchsuchen) öffnet den Katalog. | Nein |
 | **Character of the Day** (Charakter des Tages) | Ein Charakter aus deiner Bibliothek, mit **Start a chat** (Chat starten) und **View character** (Charakter ansehen). | Nein |
-| **Clock & calendar** (Uhr und Kalender) | Das heutige Datum und die Uhrzeit. | Nein |
+| **Uhr & Kalender** | Das heutige Datum und die Uhrzeit. | Nein |
 | **Achievements** | Deine neuesten und deine fast erreichten Errungenschaften. Die Achievements-Einstellung muss eingeschaltet sein. | Nein |
 
 ## Wo du Hilfe bekommst

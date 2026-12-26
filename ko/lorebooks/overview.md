@@ -15,17 +15,18 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 ## 로어북 만들고 항목 추가하기
 
 1. 상단 바에서 **Lorebooks** 패널을 여세요.
-2. 더하기 아이콘인 **New**를 클릭하세요. **Create Lorebook**(로어북 만들기) 창이 열립니다.
+2. 더하기 아이콘인 **New**를 클릭하세요. **Create lorebook**(로어북 만들기) 창이 열립니다.
 3. **Name**(이름)을 입력하세요. 반드시 입력해야 하는 필드입니다.
 4. 원하면 **Description**(설명)을 추가하세요.
 5. **Category**(범주)를 고르세요. 기본값은 **Other**입니다. 이 로어북을 캐릭터에 연결할 계획이라면 **Character**를 고르세요. 캐릭터의 선택 창에는 그 범주만 나오기 때문입니다.
-6. **Create Lorebook**을 클릭하세요. 새 로어북이 목록에 나타납니다.
-7. 로어북 행을 클릭하세요. 전체 화면 편집기가 열립니다.
-8. **Entries**(항목) 탭을 클릭하세요.
-9. **Add Entry**(항목 추가)를 클릭하세요. 비어 있는 새 항목 행이 나타납니다.
-10. 행에 `Eldoria` 같은 이름을 입력한 다음 행을 클릭해 여세요.
-11. **Primary Keys**(주요 키워드)에 `Eldoria`를 입력하고 <kbd>Enter</kbd>를 누르세요.
-12. **Content**(내용)에 AI가 받을 텍스트를 작성하세요.
+6. 선택 사항: 벡터화한 항목을 의미로도 찾으려면 **Vectors**(벡터)를 켜세요. 초기값은 **Settings → Advanced → Features → Vectors on for new lorebooks**(설정 → 고급 → 기능 → 새 로어북의 벡터 활성화)를 따르며, 바꾸지 않았다면 꺼져 있습니다. [로어북 의미 검색](semantic-search.md)을 참고하세요.
+7. **Create lorebook**을 클릭하세요. 새 로어북이 목록에 나타납니다.
+8. 로어북 행을 클릭하세요. 전체 화면 편집기가 열립니다.
+9. **Entries**(항목) 탭을 클릭하세요.
+10. **Add Entry**(항목 추가)를 클릭하세요. 비어 있는 새 항목 행이 나타납니다.
+11. 행에 `Eldoria` 같은 이름을 입력한 다음 행을 클릭해 여세요.
+12. **Primary Keys**(주요 키워드)에 `Eldoria`를 입력하고 <kbd>Enter</kbd>를 누르세요.
+13. **Content**(내용)에 AI가 받을 텍스트를 작성하세요.
 
 입력을 멈추고 잠시 지나면 항목이 저절로 저장되고 **Saved automatically**(자동 저장됨)가 표시됩니다. 이제 키워드가 일치할 때마다 이 항목이 프롬프트에 들어갑니다. 키워드, 위치, 타이밍은 [로어북 항목: 키, 위치, 타이밍](entries.md)을 참고하세요.
 
@@ -42,6 +43,8 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 | 채팅 하나에 추가 | **Chat Settings → Lorebooks**(채팅 설정 → 로어북) | 그 채팅만 |
 
 로어북은 전역이면서 동시에 연결될 수 없습니다. **Global**을 켜고 저장하면 캐릭터와 페르소나 연결이 지워집니다.
+
+다른 로어북에 같은 연결을 적용하려면 **Overview** 탭에서 **Copy links**(연결 복사)를 클릭한 다음 다른 로어북을 열고 **Paste links**(연결 붙여넣기)를 클릭한 뒤 저장하세요. 붙여넣기는 그 로어북의 기존 연결에 새 연결을 추가합니다.
 
 활성 상태인 로어북도 **Enabled** 스위치가 켜져 있어야 합니다. 연결 방법은 [로어북을 캐릭터와 페르소나에 연결하기](linking-to-characters.md)를 참고하세요.
 
@@ -63,7 +66,7 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 - **Enabled**는 로어북 전체를 켜고 끕니다. 기본값은 켜짐입니다.
 - **Global**은 로어북을 모든 채팅에서 활성 상태로 만듭니다.
 - **Recursive**는 활성화된 항목의 텍스트가 다른 항목을 더 작동시키게 합니다. 기본값은 꺼짐입니다.
-- **Vectors**(벡터)는 항목이 의미로도 일치하게 합니다. 기본값은 꺼짐이며, 어느 쪽이든 키워드는 그대로 동작합니다.
+- **Vectors**는 항목을 의미로도 찾을 수 있게 합니다. 새 로어북의 초기값은 **Settings → Advanced → Features**(설정 → 고급 → 기능)의 **Vectors on for new lorebooks**(새 로어북의 벡터 활성화, 기본값 꺼짐) 설정이나 **Create lorebook** 창에서 고른 값을 따릅니다. 어느 쪽이든 키워드는 계속 작동합니다.
 
 스위치 아래의 **Semantic search (embeddings)**(시맨틱 검색) 패널은 [로어북 시맨틱 검색](semantic-search.md)에서 다룹니다.
 
@@ -91,9 +94,9 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 
 그 아래에는 마우스를 올리면 이름이 표시되는 아이콘 버튼 세 개가 있습니다.
 
-- **New**는 **Create Lorebook** 창을 엽니다.
-- **Import**(가져오기)는 **Import Lorebook**(로어북 가져오기) 창을 엽니다. [로어북 가져오기와 내보내기](import-export.md)를 참고하세요.
-- **Select**(선택)는 다중 선택을 켜서 여러 로어북을 한 번에 내보내거나 삭제할 수 있게 합니다.
+- **New**는 **Create lorebook** 창을 엽니다.
+- **Import**(가져오기)는 **Import lorebook**(로어북 가져오기) 창을 엽니다. [로어북 가져오기와 내보내기](import-export.md)를 참고하세요.
+- **Select**(선택)는 다중 선택을 켜서 여러 로어북을 한 번에 **Enable**(활성화), **Disable**(비활성화), 내보내기 또는 삭제를 할 수 있게 합니다.
 
 버튼 아래에는 다음이 있습니다.
 
@@ -105,13 +108,13 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 
 ### Lorebooks 패널 띄우기(컴퓨터)
 
-패널 머리글의 **Float Lorebooks**(Lorebooks를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 자기 창에서 열립니다. 넓게 늘리면 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+패널 머리글의 **Float Lorebooks**(Lorebooks를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 자기 창에서 열립니다. 넓게 늘리면 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)를 참고하세요.
 
 ### 카테고리
 
 카테고리는 라이브러리를 정리하기 위한 라벨입니다. 로어북이 언제 활성화되는지는 카테고리로 달라지지 않습니다. 탭은 **All**, **Active**, **World**, **Character**, **NPC**, **Spellbook**, **Other**이며, **Active**에는 열려 있는 채팅과 관련된 로어북이 표시됩니다. 로어북의 카테고리는 **Overview** 탭에서 바꿀 수 있으며, 그 탭에서는 **Other**가 **Uncategorized**로 표시됩니다.
 
-### 로어북 세트 저장하기
+## 로어북 세트 저장하기
 
 로어북 세트는 한 배경 세계에 쓰는 로어북들처럼 함께 쓰는 로어북을 이름을 붙여 묶어 둔 것입니다. 로어북을 하나씩 고르는 대신 묶음 전체를 한 번에 고릅니다. 세트는 내 로어북을 가리킬 뿐 복사하지 않습니다.
 
@@ -127,8 +130,6 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 - Knowledge Router 같은 에이전트의 고정 소스 로어북. [지식 소스: Retrieval 에이전트와 Router 에이전트](../agents/knowledge-sources.md#choose-the-sources)를 참고하세요.
 
 세트를 고르면 그곳에서 골라 둔 로어북이 세트의 로어북으로 바뀝니다. 그런 다음 그 채팅이나 에이전트에 로어북을 더하거나 뺄 수 있으며, 저장된 세트는 바뀌지 않습니다.
-
-한 채팅에서 개별 항목을 켜거나 끄려면 **Chat Settings → Lorebooks**를 열고 로어북 옆의 연필 아이콘인 **Edit lorebook entries**(로어북 항목 편집)를 클릭하세요. 거기서 각 항목의 스위치는 그 채팅에만 적용됩니다. 그 밖의 편집은 로어북 자체를 바꿉니다.
 
 ## 관련 가이드
 

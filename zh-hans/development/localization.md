@@ -4,11 +4,7 @@ Marinara Engine 只本地化应用界面上的文字。模型提示词、用户�
 
 英语是标准语言，也是运行时的回退语言。因此某个社区翻译缺失时，界面显示的是英文原文，而不是翻译键名或一个空白控件。
 
-界面语言在 **Settings > General > App Behavior > Language**(设置 > 通用 > 应用行为 > 语言) 里选择。这里改的只是 Marinara 的控件和说明文字，不影响模型提示词、创作内容和聊天消息。
-
-选择英语以外的语言时，会在需要时下载对应的语言包。**Refresh language pack**(刷新语言包)可获取更新的翻译。下载的语言包保存在 `DATA_DIR/ui-packs`，可离线使用。下载失败不会改变当前语言或已安装的语言包。启动或更新时不会自动下载语言包。
-
-首次从内置翻译的版本升级时，之前选择的非英语语言会回退到英语。请重新选择该语言以下载语言包。用户内容和其他设置均不变。
+界面语言在 **Settings → General → App Behavior → Language**(设置 → 通用 → 应用行为 → 语言) 里选择。这里改的只是 Marinara 的控件和说明文字，不影响模型提示词、创作内容和聊天消息。选择英语以外的语言时，会在需要时下载对应的语言包。**Refresh language pack**(刷新语言包)可获取更新的翻译。下载的语言包保存在 `DATA_DIR/ui-packs`，可离线使用。下载失败不会改变当前语言或已安装的语言包。启动或更新时不会自动下载语言包。
 
 ## 支持的界面语言
 
@@ -78,10 +74,12 @@ packages/client/src/localization/locales/en.json
 3. 只改译文的值。键名、`{{name}}` 这类对标点敏感的标记以及 JSON
    语法都要原样保留。
 4. 把改动提交到 fork 里一个专门的分支上。
-5. 使用下面的命令刷新语言包清单并验证，然后向 **`docs-i18n`** 发起拉取请求，不要以 `staging` 或 `main` 为目标。
+5. 网页编辑器无法运行检查。克隆自己的 fork，切换到该分支，并在旁边保留一份 Engine 的 `staging` 仓库作为英文源文件。按[提交一种新语言的翻译](#submit-a-new-localization)第 5 步中的命令刷新语言包清单并验证，推送后向 **`docs-i18n`** 发起拉取请求，不要以 `staging` 或 `main` 为目标。
 6. 在 PR 描述里写明语言、修正后的含义，以及自己是母语者还是借助了机器翻译。
 
 标题写成 `Improve French UI translation` 这样的形式。同一种语言的多处相关修正可以合并到一个 PR 里。无关的代码改动要单独提。
+
+<a id="submit-a-new-localization"></a>
 
 ## 提交一种新语言的翻译
 
@@ -108,7 +106,7 @@ git checkout -b translation/LOCALE
    node scripts/ui-i18n/validate-packs.mjs /path/to/Engine/packages/client/src/localization/locales/en.json
    ```
 
-6. 新语言还需要一个小型 Engine PR，将语言代码添加到 `packages/shared/src/utils/ui-locales.ts` 中的 `UI_LANGUAGE_CODES`；更新现有语言包无需修改 Engine。发布后，在 **Settings > General** 中选择该语言，并在桌面和移动设备上检查长标签、工具提示、加载和错误状态，以及文本方向。
+6. 新语言还需要一个小型 Engine PR，将语言代码添加到 `packages/shared/src/utils/ui-locales.ts` 中的 `UI_LANGUAGE_CODES`；更新现有语言包无需修改 Engine。发布后，在 **Settings → General** 中选择该语言，并在桌面和移动设备上检查长标签、工具提示、加载和错误状态，以及文本方向。
 7. 把分支推到 fork，然后
    [提交 Pull Request](https://github.com/Pasta-Devs/Marinara-Engine/compare)，把
    `Pasta-Devs/Marinara-Engine:docs-i18n` 选作目标分支。

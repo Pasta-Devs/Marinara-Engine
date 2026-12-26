@@ -28,12 +28,14 @@ Se não funcionou: quando os valores do chat não correspondem a nenhum perfil s
 6. Marque os chats existentes que devem receber o perfil agora.
 7. Toque em **Apply to N chats** (aplicar a N chats) ou em **Save** (salvar) se nenhum estiver marcado.
 
-O criador agrupa os espaços em **Chat**, **Story**, **Pictures** e **Behind the scenes** (chat, história, imagens e nos bastidores). Os espaços são:
+O assistente agrupa os campos assim:
 
-- **Connection**, **Prompt preset** e **Parameters** (conexão, preset de prompt e parâmetros)
-- **Agents**, **Tools** e **Memory & summary** (agentes, ferramentas e memória e resumo)
-- **Persona**, **Lorebooks** e **Background** (plano de fundo)
-- **Image style** e **Translation** (estilo de imagem e tradução)
+| Grupo | Campos |
+| --- | --- |
+| **Chat** | **Connection**, **Prompt preset**, **Agents**, **Tools** |
+| **Story** (história) | **Persona**, **Background**, **Lorebooks** |
+| **Pictures** (imagens) | **Image style** |
+| **Behind the scenes** (nos bastidores) | **Parameters**, **Memory & summary**, **Translation** |
 
 Como preencher os espaços:
 
@@ -63,7 +65,7 @@ Em **Chat Settings**, o botão **Edit** continua abrindo o editor em uma janela 
 Para atualizar um perfil a partir de um chat, aplique-o, mude o chat e depois use a linha de ícones abaixo do menu suspenso.
 
 | Botão | Rótulo | Resultado |
-|---|---|---|
+| --- | --- | --- |
 | Save | **Save current chat settings into this profile** | Substitui os valores salvos no perfil. |
 | Rename | **Rename profile** | Muda o nome. |
 | Import | **Import settings profile (.json)** | Carrega um arquivo de perfil. |
@@ -89,19 +91,15 @@ A estrela ao lado do menu suspenso marca o perfil usado automaticamente nos chat
 
 **Export settings profile (.json)** baixa um arquivo `.marinara-settings-profile.json` que você pode guardar como backup ou compartilhar. **Import settings profile (.json)** cria um perfil novo a partir de um arquivo compatível e nunca sobrescreve um perfil existente. As exportações antigas ainda podem ser importadas. Uma importação que falha mostra **Import failed**.
 
-Os perfis guardam configurações, não os segredos do provedor. Um perfil exportado ou importado também deixa de fora o webhook do espelhamento no Discord, o endereço do DeepLX, a chave do DeepL e o endereço do Intiface. Os perfis que você salva nesta instalação mantêm esses dados. Os arquivos exportados deixam de fora a persona, os lorebooks e as escolhas das variáveis do preset, porque pertencem a esta instalação.
+Os perfis guardam configurações, não os segredos do provedor. Um perfil exportado ou importado também deixa de fora o webhook do espelhamento no Discord, o endereço do DeepLX, a chave do DeepL, o endereço do Intiface e a pasta do Music DJ. Os perfis que você salva nesta instalação mantêm esses dados. Os arquivos exportados deixam de fora a persona, os lorebooks e as escolhas das variáveis do preset, porque pertencem a esta instalação.
 
 ## O perfil Default
 
 Conversation e Roleplay têm, cada um, um perfil **Default** embutido. Aplicá-lo devolve as configurações controladas pelo perfil aos padrões do Marinara para aquele modo. Ele não pode ser renomeado, sobrescrito nem excluído. Os controles desativados dizem **Cannot save into the Default profile**, **Cannot rename the Default profile** e **Cannot delete the Default profile**.
 
-<a id="favorite-window-layouts"></a>
-
 ## Layouts de janelas favoritos
 
-A estrela ao lado de **Reset View** na barra de título de Chat Settings salva um layout de janelas favorito para novos chats. Já a estrela ao lado do menu suspenso **Profile** escolhe o perfil padrão. Veja os passos em [Escolher um layout para novos chats](chat-settings.md#choosing-a-layout-for-new-chats).
-
-Quando um novo chat usa um perfil padrão que tem um layout salvo, esse layout tem prioridade sobre o layout favorito. Um perfil sem layout salvo mantém a disposição do chat, inclusive a que vem de um favorito. Um perfil ainda aplica a própria configuração de dicas de layout (perfis antigos sem essa configuração mostram as dicas) e o próprio modo de Scoped Regex Scripts, ou o padrão do preset de prompt quando não tem um.
+Um perfil com layout salvo tem prioridade sobre o layout favorito (a estrela ao lado de **Reset View**, não a estrela ao lado do menu suspenso **Profile**), e um perfil sem layout mantém a disposição do chat. Veja [Escolher um layout para chats novos](windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 ## O que o perfil inclui
 
@@ -148,3 +146,10 @@ Todo o resto continua como cada chat tem:
 - Se o Noodle pode usar as mensagens do chat.
 
 Advanced Parameters e a descrição de imagens (ligada ou desligada, e qual conexão descreve as imagens) só mudam nos chats que usam a conexão do perfil, porque são definidos para essa conexão. As agendas de personagem só mudam se foram ligadas ou desligadas no chat de onde você salva. Knowledge Retrieval, Knowledge Router, Lorebook Keeper e Expression Engine continuam ligados ou desligados, com os seus modelos de prompt, como cada chat os tem. Cada chat escolhe por conta própria as fontes, o lorebook ou os sprites deles.
+
+## Guias relacionados
+
+- [Visão geral das configurações do chat](chat-settings.md): as configurações que um perfil salva.
+- [Editor de presets e gerenciador de prompts](../prompts/presets.md): presets de prompt, que um perfil pode incluir.
+- [Janelas, painéis e layouts](windows-and-layouts.md): o layout de janelas que um perfil pode salvar.
+- [Como gerenciar a lista de chats](managing-chats.md#applying-a-profile-to-several-chats): aplicar um perfil a vários chats.

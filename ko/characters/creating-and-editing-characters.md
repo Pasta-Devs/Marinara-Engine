@@ -5,14 +5,14 @@
 ## 캐릭터 만들기
 
 1. 상단 바에서 **Characters**(캐릭터)를 클릭하세요. 보이지 않으면 먼저 **More**(더보기)를 여세요.
-2. **New**(새로 만들기) 버튼(더하기 아이콘)을 클릭하세요. **Create Character**(캐릭터 만들기) 창이 열립니다.
+2. **New**(새로 만들기) 버튼(더하기 아이콘)을 클릭하세요. **Create character**(캐릭터 만들기) 창이 열립니다.
 3. **Name \***(이름) 입력란에 이름을 입력하세요. 이름은 필수입니다.
 4. 동그란 아바타 자리를 클릭해 그림을 추가하세요. 이 단계는 선택입니다.
-5. **Create**(만들기)를 클릭하세요.
+5. **Create character**를 클릭하세요.
 
 카드가 빈 필드로 저장되고 Character Editor가 열립니다.
 
-6. **Card**(카드) 탭을 열고 캐릭터가 누구인지 **Description**(설명)에 적으세요. **Dialogue & Greetings**(대화 & 그리팅) 아래에 **First Message**(첫 메시지)도 추가하세요. 첫 메시지는 Roleplay(롤플레이) 채팅이 시작되는 방식입니다.
+6. **Personality & story**(성격과 이야기) 섹션을 열고 캐릭터가 누구인지 **Description**(설명)에 적으세요. 그런 다음 **Greetings & dialogue**(인사말과 대화)를 열고 **First Message**(첫 메시지)를 추가하세요. 첫 메시지는 Roleplay(롤플레이) 채팅이 시작되는 방식입니다.
 7. 헤더의 **Save**(저장)를 클릭하세요.
 
 이미 카드 파일이 있다면 대신 **Import**(가져오기)를 클릭하세요. [캐릭터 카드 가져오기와 내보내기](import-export.md)를 참고하세요.
@@ -21,9 +21,19 @@
 
 채팅을 시작할 때 그 캐릭터를 고르세요. [Roleplay Mode: 시작하기](../roleplay/getting-started.md) 또는 [Conversation Mode: 시작하기](../conversation/getting-started.md)를 참고하세요.
 
+<a id="the-character-editor-at-a-glance"></a>
+
 ## Character Editor 한눈에 보기
 
-Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니다. 화면이 넓으면 탭 버튼이 헤더에 가로로 늘어섭니다. 일부 중간 화면 너비에서는 버튼에 아이콘만 표시됩니다. 버튼에 마우스 포인터를 올리면 이름이 표시됩니다. 화면이 좁으면 이름 아래 메뉴에 모입니다. 탭은 순서대로 **Metadata**(메타데이터), **Card**, **Player Setup**, **Convo**(콘보), **Lorebook**(로어북), **Images**(이미지), **Colors**(색상), **Voice**(음성), **Stats**(스탯), **Advanced**(고급)입니다. 각 탭은 하나로 이어진 긴 양식에서 해당 구역으로 이동하므로, 스크롤해서 볼 수도 있습니다.
+Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니다. 옆 패널에는 섹션이 다섯 그룹으로 나열되며, 편집기에는 한 번에 한 섹션이 표시됩니다. 목록의 각 섹션에는 **Needs a name**(이름 필요)이나 **3 of 5**(5개 중 3개) 같은 짧은 상태가 표시됩니다. 목록 위의 **Find a setting**(설정 찾기)에 입력하면 원하는 필드가 있는 섹션을 찾을 수 있습니다. 화면이 좁으면 목록이 서랍 형태로 접히며, 양식 위의 섹션 이름을 눌러 열 수 있습니다.
+
+| 그룹 | 섹션 |
+| --- | --- |
+| **Who they are**(캐릭터 소개) | **Basics**(기본 정보), **Personality & story** |
+| **How they look**(외모) | **Appearance**(모양), **Colors**(색상), **Images**(이미지) |
+| **How they talk**(말하는 방식) | **Greetings & dialogue**, **Player Setup**(플레이어 설정), **Conversation**, **Voice**(음성) |
+| **Their world**(캐릭터의 세계) | **Lorebook**(로어북), **Game stats**(게임 능력치) |
+| **Behind the scenes**(무대 뒤) | **Prompts & scripts**(프롬프트와 스크립트), **Card details**(카드 세부 정보) |
 
 헤더에는 자주 쓰는 요소가 모여 있습니다.
 
@@ -33,6 +43,7 @@ Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니
 - **…**(**More actions**(추가 작업)) 메뉴에는 다음 항목이 있습니다.
   - **Ask Professor Mari**(Mari 교수님에게 묻기). 이 카드에 관해 Professor Mari에게 질문합니다.
   - **Export character**(캐릭터 내보내기). [캐릭터 카드 가져오기와 내보내기](import-export.md)를 참고하세요.
+  - **Update from card file…**(카드 파일로 업데이트…)와, Card Browser에서 가져온 카드의 **Check for update**(업데이트 확인). [기존 캐릭터 업데이트하기](import-export.md#update-a-character-you-already-have)를 참고하세요.
   - **Move to Personas**(페르소나로 이동). 같은 카드를 페르소나 라이브러리에 넣습니다. [Characters와 Personas 사이에서 카드 옮기기](personas.md#move-a-card-between-characters-and-personas)를 참고하세요.
   - **Import character as persona**(캐릭터를 페르소나로 가져오기). 이 카드를 새 페르소나로 복사합니다. [페르소나](personas.md)를 참고하세요.
   - **Duplicate character**(캐릭터 복제).
@@ -40,56 +51,42 @@ Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니
 
 편집기를 나가면 먼저 변경 내용이 저장됩니다. 저장에 실패하면 초안을 유지한 채 편집기가 열린 상태로 남으므로 다시 시도할 수 있습니다.
 
-별도 가이드가 있는 탭은 다음과 같습니다.
+별도 가이드가 있는 섹션은 다음과 같습니다.
 
-| 탭 | 가이드 |
+| 섹션 | 가이드 |
 | --- | --- |
+| **Appearance**(**Wardrobe**(옷장) 부분) | [옷장: 의상과 변신](wardrobe.md) |
+| **Colors**와 **Game stats** | [캐릭터 색상과 롤플레이 스탯](colors-and-stats.md) |
+| **Images** | [캐릭터 스프라이트](sprites.md)와 [캐릭터와 페르소나 갤러리](galleries.md). 아래의 [이미지](#images)를 참고하세요. |
 | **Player Setup** | [Player Setup](interactive-onboarding.md) |
-| **Convo** | [Conversation Mode 프로필](../conversation/profiles.md) |
+| **Conversation** | [Conversation Mode 프로필](../conversation/profiles.md) |
 | **Lorebook** | [로어북을 캐릭터와 페르소나에 연결하기](../lorebooks/linking-to-characters.md) |
-| **Images** | [캐릭터 스프라이트](sprites.md)와 [캐릭터와 페르소나 갤러리](galleries.md). 아래의 [Images 탭](#images-tab)을 참고하세요. |
-| **Colors**와 **Stats** | [캐릭터 색상과 롤플레이 스탯](colors-and-stats.md) |
 
-아래 절에서는 **Metadata**, **Card**, **Images**, **Voice**, **Advanced** 탭과 아바타, 버전 히스토리를 설명합니다.
-
-
-<a id="images-tab"></a>
-
-## Images 탭
-
-**Images** 탭에서는 이미지 속 캐릭터의 모습을 설정합니다. 상단의 버튼을 눌러 각 구역으로 이동하세요.
-
-- **Character Sheet**(캐릭터 시트). 캐릭터의 참조 이미지입니다. **Manage**(관리)를 클릭해 시트를 만들거나 업로드하거나 고르세요. 이미지 생성 시 아바타보다 우선하려면 **Use as reference image**(참조 이미지로 사용)를 켜세요. [Character Sheet](sprites.md#character-sheet)를 참고하세요.
-- **Selfie instructions**(셀카 지침). 카메라 스타일이나 표정 등 캐릭터의 Conversation 셀카에 넣는 선택 사항입니다. Noodle과 Slurp에서도 각 설정에서 켜면 사용할 수 있습니다. [셀카](../conversation/selfies.md)를 참고하세요.
-- **Sprites**(스프라이트). 표정, 전신 스프라이트, 통화 클립입니다. [캐릭터 스프라이트](sprites.md)를 참고하세요.
-- **Gallery**(갤러리). 캐릭터에 연결해 보관하는 이미지와 동영상입니다. [캐릭터와 페르소나 갤러리](galleries.md)를 참고하세요.
-
-페르소나의 **Images** 탭에도 **Selfie instructions**를 제외한 같은 항목이 있습니다.
+아래에서는 나머지 섹션과 아바타, 버전 히스토리를 설명합니다.
 
 <a id="metadata-tab"></a>
 
-## Metadata 탭
+<a id="basics"></a>
 
-**Metadata** 탭에는 카드의 신원과 정리에 필요한 정보가 들어갑니다. 카드를 분류하고 공유하고 추적하는 데 쓰이며, 대부분은 AI에 전달되지 않습니다.
+## 기본 정보
 
-- **Character ID**(캐릭터 ID). 읽기 전용이며 카드를 저장한 뒤에 나타납니다. **Copy**(복사)를 클릭하면 복사됩니다.
+**Basics** 섹션에는 아바타와 카드의 이름 및 분류에 필요한 정보가 들어갑니다. 대부분은 AI에 전달되지 않습니다.
+
+- 아바타와 자르기 도구입니다. [아바타 추가하기](#add-an-avatar)를 참고하세요.
 - **Name**(이름). 화면에 표시되는 이름입니다. 프롬프트에서는 `{{char}}`로 쓰입니다. `{{char}}`는 Marinara가 캐릭터 이름으로 바꿔 넣는 자리 표시자입니다.
-- **Other names**(다른 이름). `Clark Kent, Kal-El, Mr. Kent`처럼 캐릭터가 쓰는 별명, 전체 이름, 호칭을 입력합니다. 여러 이름을 쉼표로 구분하고 <kbd>Enter</kbd>를 누르거나 **Add**(추가)를 클릭하세요. Roleplay 채팅에서는 이 이름에도 이름 색상을 적용할 수 있습니다. Character Tracker는 이 이름 중 하나로 추적하는 캐릭터를 카드에 연결합니다. [캐릭터 색상](colors-and-stats.md#the-three-colors)을 참고하세요.
 - **Creator**(제작자). 카드를 만든 사람입니다. 공유할 때 제작자를 밝히는 데 씁니다.
-- **Version**(버전). `1.0`처럼 직접 정하는 버전 번호입니다. 옆의 **Automatic versioning**(자동 버전 관리) 스위치를 켜면 이전 버전을 보관하고, 카드가 바뀔 때 이 번호를 올립니다. 버전 히스토리는 이 스위치가 켜져 있을 때만 스냅샷을 저장합니다.
-- **Talkativeness**(수다스러움). 0에서 100퍼센트까지의 슬라이더입니다. 그룹 채팅에서 이 캐릭터가 얼마나 자주 말할지 정합니다. 기본값은 50퍼센트입니다.
+- **Title / comment**(제목 / 설명). `Modern AU version`처럼 이름 아래에 표시되는 짧은 꼬리표입니다.
+- **Other names**(다른 이름). `Clark Kent, Kal-El, Mr. Kent`처럼 캐릭터가 쓰는 별명, 전체 이름, 호칭을 입력합니다. 여러 이름을 쉼표로 구분하고 <kbd>Enter</kbd>를 누르거나 **Add**(추가)를 클릭하세요. Roleplay 채팅에서는 이 이름에도 이름 색상을 적용할 수 있습니다. Character Tracker는 이 이름 중 하나로 추적하는 캐릭터를 카드에 연결합니다. [캐릭터 색상](colors-and-stats.md#the-three-colors)을 참고하세요.
 - **Tags**(태그). 태그 추가 입력란에 태그를 입력하고 <kbd>Enter</kbd>를 누르거나 **Add**(추가)를 클릭하세요. 여러 태그는 쉼표로 구분하세요. 입력란은 라이브러리에서 이미 쓰고 있는 태그를 많이 쓰인 순서대로 추천합니다. 태그 하나는 옆의 X로 지우고, 전부 지울 때는 **Remove All**(전체 삭제)을 클릭하세요.
-- **Creator Notes**(제작자 노트). AI에 절대 전달되지 않는 비공개 메모입니다.
-
-**Split description into fields**(설명을 필드별로 분할)는 **Version** 아래에 있는 버튼입니다. 라벨이 붙은 텍스트(성격, 외모, 배경 이야기, 시나리오, 규칙, 예시 대화)를 **Description**에서 꺼내 각자의 필드로 옮깁니다. 먼저 짧은 요약이 표시되며, 적용하면 카드가 새 버전으로 저장됩니다. **Description**이 비어 있으면 이 버튼은 꺼져 있습니다.
-
-**Version history**(버전 히스토리) 패널도 이 탭에 있습니다. [버전 히스토리](#version-history)를 참고하세요.
+- **Talkativeness**(수다스러움). 0에서 100퍼센트까지의 슬라이더입니다. 그룹 채팅에서 이 캐릭터가 얼마나 자주 말할지 정합니다. 기본값은 50퍼센트입니다.
 
 <a id="card-tab"></a>
 
-## Card 탭
+<a id="personality--story"></a>
 
-**Card** 탭은 글을 작성하는 주요 작업 공간입니다. 위쪽의 바로 가기 링크로 원하는 구역으로 이동할 수 있고, 필드마다 실시간 글자 수가 표시됩니다.
+## 성격과 이야기
+
+**Personality & story** 섹션에는 모델이 캐릭터를 어떻게 이해하고 연기할지 정하는 필드가 있습니다. 필드마다 실시간 글자 수가 표시됩니다.
 
 | 필드 | 쓸 내용 | AI에 전달 |
 | --- | --- | --- |
@@ -97,13 +94,18 @@ Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니
 | **Description** | 캐릭터의 전반적인 정체성과 역할입니다. | 모든 프롬프트 |
 | **Personality**(성격) | 기질, 말버릇, 행동 양식입니다. | 예 |
 | **Backstory**(배경 이야기) | 지나온 이력, 출신, 중요한 인간관계입니다. | 예 |
-| **Appearance**(모양) | 외모, 옷차림, 시각적 특징입니다. AI 아바타 프롬프트의 바탕으로도 쓰입니다. | 예 |
 | **Scenario**(시나리오) | 이 캐릭터로 새 채팅을 시작할 때 쓰는 기본 상황입니다. | 예 |
 | **Public Face** | 카드에서 비공개 내용을 뺀 정보입니다. | 매크로나 설정으로 요청한 곳에서만 전송 |
 
 **Public Face**에는 다른 등장인물이 이 캐릭터에 대해 보거나 알 수 있는 내용을 적습니다. 외모, 태도, 역할, 평판, 공개된 관계 등이 해당합니다. 비밀, 속마음, 비공개 과거와 캐릭터를 연기하는 방법에 관한 지침은 빼세요. 이 필드는 캐릭터 카드의 일부로 전송되지 않습니다. 프롬프트는 `{{publicFace}}` 매크로를 넣은 곳에서만 이를 읽으며, 내 페르소나에는 `{{personaPublicFace}}`를 씁니다. [프롬프트 매크로](../prompts/macros.md#identity-character-and-persona-macros)를 참고하세요. Individual Roleplay 그룹 채팅에서 **Others' Public Faces**를 켜면 다른 캐릭터의 턴에 이 필드를 보냅니다. [추가 Individual 설정](../chats/group-chats.md#more-individual-settings)을 참고하세요. **Characters**(캐릭터) 또는 **Persona**(페르소나) 소스가 **Public Face**인 에이전트는 카드 대신 이 필드를 읽습니다. [그 밖의 설정](../agents/custom-agents.md#other-settings)을 참고하세요. **Send Public Faces**를 켜면 Roleplay에서 Impersonate도 카드 대신 이 필드를 읽습니다. [Impersonate 설정](../chats/guided-and-impersonate.md#the-impersonate-settings)을 참고하세요. 내 페르소나의 경우 Roleplay 채팅의 **Send Public Face**(Public Face 전송)를 켜면 페르소나 카드의 나머지 내용 대신 이 필드를 보냅니다. [Public Face만 전송](choosing-your-persona.md#send-only-your-public-face)을 참고하세요.
 
-**Appearance**에는 **Prose**(서술문)와 **Image tags**(이미지 태그) 탭이 있습니다. **Prose**는 외모를 설명하는 본문입니다. **Image tags**에는 LoRA 트리거 단어(사용자 지정 이미지 스타일을 켜는 키워드)처럼 이미지 프롬프트에 쓸 짧은 태그를 적습니다. 태그를 입력하면 **Use for image prompts**(이미지 프롬프트에 사용)가 체크되고, 탭에 점이 표시되어 사용 중임을 알립니다. 체크된 상태에서 태그가 채워져 있으면 이미지 프롬프트는 태그를 적힌 그대로 쓰고, 서술문은 배경 정보로 남겨 둡니다. 태그를 보관만 하고 쓰지 않으려면 체크를 해제하세요. 그러면 이미지 프롬프트는 **Prose**를 사용합니다. AI 아바타 프롬프트도 태그를 바탕으로 채워집니다. 내레이터는 항상 **Prose**의 내용을 봅니다. **Images** 탭의 **Go to Appearance**(외모로 이동)로 이곳에 올 수 있습니다. 이 탭에는 자체 마법봉이 있습니다. [마법봉으로 이미지 태그 만들기](#image-tags-from-the-wand)를 참고하세요.
+<a id="appearance"></a>
+
+## 외모
+
+**Appearance** 섹션에는 **Appearance** 필드(외모, 옷차림, 시각적 특징)와 [옷장](#dress-a-character-with-the-wardrobe)이 있습니다. 이 필드는 AI에 전달되며 AI 아바타 프롬프트의 바탕으로도 쓰입니다.
+
+**Appearance**에는 **Prose**(서술문)와 **Image tags**(이미지 태그) 탭이 있습니다. **Prose**는 외모를 설명하는 본문입니다. **Image tags**에는 LoRA 트리거 단어(사용자 지정 이미지 스타일을 켜는 키워드)처럼 이미지 프롬프트에 쓸 짧은 태그를 적습니다. 태그를 입력하면 **Use for image prompts**(이미지 프롬프트에 사용)가 체크되고, 탭에 점이 표시되어 사용 중임을 알립니다. 체크된 상태에서 태그가 채워져 있으면 이미지 프롬프트는 태그를 적힌 그대로 쓰고, 서술문은 배경 정보로 남겨 둡니다. 태그를 보관만 하고 쓰지 않으려면 체크를 해제하세요. 그러면 이미지 프롬프트는 **Prose**를 사용합니다. AI 아바타 프롬프트도 태그를 바탕으로 채워집니다. 내레이터는 항상 **Prose**의 내용을 봅니다. **Images** 섹션의 **Go to Appearance**(외모로 이동)로 이곳에 올 수 있습니다. **Image tags** 탭에는 자체 마법봉이 있습니다. [마법봉으로 이미지 태그 만들기](#image-tags-from-the-wand)를 참고하세요.
 
 태그 아래의 **Negative tags**(네거티브 태그)에는 캐릭터를 절대 그리면 안 되는 요소를 적습니다. 예를 들어 긴 머리 캐릭터에 계속 앞머리가 생긴다면 `bangs`를 넣습니다. 이 칸도 **Use for image prompts**를 함께 쓰므로, 입력하면 그 체크도 켜집니다. 위쪽 태그가 비어 있어도 이미지 프롬프트는 **Prose**에 네거티브 태그를 더해 사용합니다. 어디에 들어가는지는 그림에 따라 다릅니다.
 
@@ -113,7 +115,24 @@ Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니
 
 Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨부)를 따릅니다. [Illustrator 에이전트](../media/illustrator-agent.md)를 참고하세요.
 
-**Dialogue & Greetings** 구역에서는 채팅이 어떻게 시작되고 캐릭터가 어떤 말투를 쓰는지 정합니다.
+<a id="images-tab"></a>
+
+<a id="images"></a>
+
+## 이미지
+
+**Images** 섹션에서는 이미지 속 캐릭터의 모습을 설정합니다. 상단의 버튼을 눌러 각 구역으로 이동하세요.
+
+- **Character Sheet**(캐릭터 시트). 캐릭터의 참조 이미지입니다. **Manage**(관리)를 클릭해 시트를 만들거나 업로드하거나 고르세요. 이미지 생성 시 아바타보다 우선하려면 **Use character sheet**(참조 이미지로 사용)를 켜세요. [Character Sheet](sprites.md#character-sheet)를 참고하세요.
+- **Selfie instructions**(셀카 지침). 카메라 스타일이나 표정 등 캐릭터의 Conversation 셀카에 넣는 선택 사항입니다. Noodle과 Slurp에서도 각 설정에서 켜면 사용할 수 있습니다. [셀카](../conversation/selfies.md)를 참고하세요.
+- **Sprites**(스프라이트). 표정, 전신 스프라이트, 통화 클립입니다. [캐릭터 스프라이트](sprites.md)를 참고하세요.
+- **Gallery**(갤러리). 캐릭터에 연결해 보관하는 이미지와 동영상입니다. [캐릭터와 페르소나 갤러리](galleries.md)를 참고하세요.
+
+페르소나의 **Images** 섹션에도 **Selfie instructions**를 제외한 같은 항목이 있습니다.
+
+## 인사말과 대화
+
+**Greetings & dialogue** 섹션에서는 채팅이 어떻게 시작되고 캐릭터가 어떤 말투를 쓰는지 정합니다.
 
 - **First Message**. 새 Roleplay 채팅의 첫 메시지입니다. Conversation(대화)과 Game(게임) 채팅은 인사말로 시작하지 않습니다.
 - **Alternate Greetings**(대체 인사말). 추가로 준비하는 첫 메시지입니다. Roleplay 채팅을 시작할 때 어느 것을 쓸지 고를 수 있습니다. 위아래 컨트롤로 순서를 바꾸고, X로 하나를 지우세요.
@@ -129,7 +148,7 @@ Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨�
 
 <a id="write-a-card-field-with-the-wand"></a>
 
-### 마법봉으로 카드 필드 작성하기
+## 마법봉으로 카드 필드 작성하기
 
 **Summary**, **Description**, **Personality**, **Backstory**, **Appearance**(두 탭 모두), **Scenario**, **Public Face**, **Example Dialogue**, **First Message**와 각 **Alternate Greeting** 필드 위에는 아이콘만 있는 마법봉 버튼이 있습니다. 툴팁에 그 버튼이 작성할 필드가 표시됩니다.
 
@@ -146,7 +165,7 @@ Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨�
 
 <a id="image-tags-from-the-wand"></a>
 
-#### 마법봉으로 이미지 태그 만들기
+### 마법봉으로 이미지 태그 만들기
 
 **Appearance**의 **Image tags** 탭에 있는 마법봉은 카드의 외모 설명, 주로 **Appearance** 자체를 바탕으로 태그를 작성합니다. **Use for image prompts**도 체크합니다.
 
@@ -157,6 +176,8 @@ Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨�
 
 태그는 실제 Danbooru 태그 목록이 아니라 모델이 만들어 내므로, 이미지 모델이 모르는 표현으로 작성될 수 있습니다. 저장하기 전에 태그 줄을 확인하고 수정하세요.
 
+<a id="add-an-avatar"></a>
+
 ## 아바타 추가하기
 
 아바타는 채팅과 라이브러리에서 캐릭터를 나타내는 그림입니다.
@@ -166,7 +187,7 @@ Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨�
 1. 편집기 헤더의 아바타 타일을 클릭하세요.
 2. 이미지 파일을 고르세요. 새 그림이 바로 나타납니다.
 
-캐릭터에 아바타가 생기면 **Metadata** 탭에 아바타 자르기 도구가 나타납니다. 이 도구로 원 안에서 그림을 옮기거나 확대하고, 아바타를 지울 수도 있습니다.
+**Basics** 섹션의 그림에서도 아바타를 업로드하거나 생성하거나 편집할 수 있습니다. 캐릭터에 아바타가 있으면 그곳의 자르기 도구로 원 안에서 그림을 옮기거나 확대·축소하거나 아바타를 제거하세요.
 
 ### AI로 아바타 생성하기
 
@@ -179,11 +200,13 @@ Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨�
 5. **Generate**(생성)를 클릭하세요. 다시 시도하려면 **Regenerate**(재생성)를 클릭하세요.
 6. 결과가 마음에 들면 **Use Avatar**(아바타 사용)를 클릭하세요.
 
-그림 크기는 이미지 생성 설정의 **Portraits**(초상화) 이미지 크기를 따르며, 기본값은 1024 x 1024입니다. **Expose media prompts before sending**(전송 전에 미디어 프롬프트 표시)이 켜져 있으면 요청할 때마다 먼저 프롬프트 검토 단계가 나타납니다.
+그림 크기는 이미지 생성 설정의 **Portraits**(초상화) 이미지 크기를 따르며, 기본값은 1024 x 1024입니다. **Review image and video prompts**(전송 전에 미디어 프롬프트 표시)가 켜져 있으면 요청할 때마다 먼저 프롬프트 검토 단계가 나타납니다.
 
-## Voice 탭
+<a id="voice-tab"></a>
 
-**Voice** 탭에서는 Text to Speech(음성 합성)가 이 캐릭터를 소리 내어 읽을 때 어떤 목소리로 들릴지 정합니다.
+## 음성
+
+**Voice** 섹션에서는 Text to Speech(음성 합성)가 이 캐릭터를 소리 내어 읽을 때 어떤 목소리로 들릴지 정합니다.
 
 - **Voice**. 이 캐릭터의 목소리입니다. 바꾸면 **Save**를 누르지 않아도 바로 저장됩니다. **Connections**(연결)의 **Voice** 작업 설정에 있는 이 캐릭터의 행과 같은 설정입니다. 비워 두면 기본 목소리를 씁니다. AU 사본의 원본처럼 이름이 같은 카드에 목소리가 있으면, 이 카드도 그 목소리를 쓰기 때문에 빈 입력란에 그 목소리 이름이 표시됩니다.
 - **Preview**(미리 듣기). 그 목소리로 짧은 문장을 재생합니다. 문장에는 캐릭터 이름이 들어가고, **Phonetic name**(발음 표기 이름)을 설정했다면 그 이름이 들어갑니다.
@@ -191,9 +214,11 @@ Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨�
 
 Text to Speech가 꺼져 있거나 모든 캐릭터가 한 목소리를 함께 쓰면 **Voice** 입력란 대신 짧은 안내 문구가 표시됩니다. 한 목소리를 함께 쓰는 경우에는 안내 문구에 **Use a voice per character**(캐릭터별 음성 사용)가 함께 나옵니다. **Open Text to Speech settings**(TTS 설정 열기)를 누르면 **Connections**에서 **Voice** 작업 설정이 열립니다. [Text to Speech(TTS) 설정](../media/tts-setup.md)을 참고하세요.
 
-## Advanced 탭
+<a id="advanced-tab"></a>
 
-**Advanced** 탭에는 프롬프트 제어 항목이 있습니다. 평범한 캐릭터라면 비워 두세요. 이 항목은 Conversation, Roleplay, Game 모드에서 적용됩니다. Conversation이나 Game 프리셋은 둘러싼 프롬프트를 바꾸지만, 캐릭터의 Post-History Instructions나 Depth Prompt를 끄지는 않습니다.
+## 프롬프트와 스크립트
+
+**Prompts & scripts** 섹션에는 프롬프트 제어 항목이 있습니다. 평범한 캐릭터라면 비워 두세요. 이 항목은 Conversation, Roleplay, Game 모드에서 적용됩니다. Conversation이나 Game 프리셋은 둘러싼 프롬프트를 바꾸지만, 캐릭터의 Post-History Instructions나 Depth Prompt를 끄지는 않습니다.
 
 - **System Prompt**(시스템 프롬프트). 캐릭터별 지시문입니다. 현재 프리셋의 캐릭터 블록, Conversation의 캐릭터 컨텍스트, Game의 캐릭터 카드를 통해 들어갑니다. 채팅의 주 시스템 프롬프트를 대체하지는 않습니다.
 - **Post-History Instructions**(대화 이후 지시사항). 채팅 기록 뒤, AI가 글을 쓰기 직전에 놓이는 텍스트입니다. "Stay in character" 같은 문구가 그 예입니다.
@@ -232,71 +257,27 @@ Text to Speech가 꺼져 있거나 모든 캐릭터가 한 목소리를 함께 �
 
 ## 옷장으로 캐릭터 입히기
 
-**Wardrobe**(옷장)는 **Card** 탭의 **Appearance** 바로 아래에 있습니다. Appearance 전체를 복사하지 않고 채팅에서 적용할 수 있는 모습을 보관합니다.
+**Wardrobe**는 **Appearance** 섹션의 **Appearance** 필드 아래에 있습니다. 외모에 덧붙이는 의상과 외모를 대체하는 변신을 보관하므로, 카드 전체를 복사하지 않고도 채팅에서 캐릭터의 모습을 바꿀 수 있습니다. **Chat Settings → Wardrobe**(채팅 설정 → 옷장)에서 캐릭터가 착용할 항목을 고르세요. [옷장: 의상과 변신](wardrobe.md)을 참고하세요.
 
-- **의상**은 Appearance에 추가됩니다. 해당 의상을 입는 채팅에서 AI는 Appearance 다음에 `Outfit (name): …`를 읽습니다.
-- **변신**은 늑대인간 모습, 파워업, 변장처럼 Appearance를 대체합니다. AI는 Appearance 대신 `Form (name): …`를 읽으며 기본 의상도 함께 벗습니다. 채팅에서 고른 의상은 그 위에 입힐 수 있습니다.
+## 카드 세부 정보
 
-서술문이 없는 항목도 적용됩니다. AI는 대신 짧은 설명을 읽고, 그것도 없으면 체크된 이미지 태그를 읽습니다. 예를 들어 `Outfit (Pyjamas): striped flannel pyjamas`이며, 모두 없으면 `Current outfit: name`을 읽습니다. 서술문이 없는 변신은 Appearance를 대체하지 않습니다. 카드의 Appearance와 기본 의상이 유지되고 그 뒤에 변신 설명 한 줄이 붙습니다. 이름과 스프라이트 폴더만 있는 모습도 빠지지 않습니다.
+**Card details** 섹션에는 카드를 추적하고 공유하는 데 필요한 정보가 있습니다. 모두 AI에 전달되지 않습니다.
 
-채팅에서 고르기 전까지는 아무것도 바뀌지 않으므로 평소 플레이는 그대로입니다. 유일한 예외는 아래의 **기본 의상**입니다.
-
-1. **Add outfit**(의상 추가)이나 **Add transformation**(변신 추가)을 클릭하세요.
-2. 선택 사항: **Outfit 1**(의상 1) 같은 제목을 클릭하고 `Pyjamas` 같은 이름을 입력하세요. 이름은 60자까지 가능합니다.
-3. 선택 사항: **Description**에 `white terry bathrobe` 같은 한 줄 설명을 120자까지 입력하세요. **Chat Settings › Wardrobe**(채팅 설정 › 옷장)의 항목 메뉴 아래에 표시되며, Character Tracker가 이를 읽고 항목을 고릅니다. 항목을 착용하고 있거나 키워드 태그로 불러오면 스토리도 짧은 `<current_wardrobe>` 상기 문구에서 이를 봅니다(아래 **Keyword tags**(키워드 태그) 참고).
-4. **Prose** 탭에 모습을 적거나, 몇 단어만 적고 마법봉으로 완성하세요(아래 **마법봉으로 항목 완성하기** 참고). **Outfit**(의상)과 **Transformation**(변신)은 언제든 전환할 수 있으며, 스위치 옆의 **?**에 두 종류의 설명이 있습니다.
-5. 선택 사항: **Image tags**를 열고 Appearance에서처럼 이미지 프롬프트용 태그와 **Negative tags**를 추가하세요.
-6. 선택 사항: **Sprites**에서 `Pyjamas` 폴더 같은 스프라이트 폴더를 고르세요. 메뉴에는 표정 폴더와 전신 폴더가 나옵니다. 이름이 같은 얼굴 폴더와 전신 폴더는 하나의 선택지로 표시되며, 한 종류만 있는 폴더는 `Beach (full-body only)`처럼 표시됩니다. 폴더는 **Images** 탭의 **Sprites**에서 만드세요.
-7. 선택 사항: **Images**를 열고 **Add image**(이미지 추가)를 클릭해 모습의 그림을 4장까지 추가하고 각각 설명을 붙이거나, **Generate with AI**(AI로 생성)를 클릭해 그림을 만드세요(아래 **항목 그림 생성하기** 참고).
-8. 선택 사항: **Tags**에 `date, sportswear` 같은 라벨을 입력하고 Enter를 누르거나 **Add**를 클릭하세요. 입력란 아래 목록에서 카드의 다른 항목에 있는 태그를 추천합니다. 태그를 클릭하면 **키워드**가 되어 빛나며 열쇠가 표시됩니다. 아래 **Keyword tags**를 참고하세요.
-9. 선택 사항, 의상만 해당: 삭제 버튼 옆의 별을 클릭하면 카드의 **기본 의상**이 됩니다. 기본 의상은 하나만 지정할 수 있으며, 다른 의상에 별을 붙이면 지정이 옮겨갑니다.
-10. **Save**를 클릭하세요.
-
-**마법봉으로 항목 완성하기**: 열린 항목의 **Prose**와 **Image tags** 행 끝에 있는 마법봉은 그 항목을 다시 쓰며, 새 항목을 만들지는 않습니다. 항목을 만들고 `outfit a for beach` 같은 이름과 서술문 한 줄처럼 몇 가지를 적은 다음 마법봉을 클릭하세요. **Prose**에서는 카드의 **Description**과 **Appearance**를 참고하여 항목에 지금까지 적은 내용으로 이름, **Description**, 서술문을 작성합니다. 의상에는 입고 지닌 것만, 변신에는 바뀐 모습 전체를 작성합니다. `Beach bikini set`처럼 이미 완성된 이름은 유지하고 임시 이름은 바꿉니다. **Image tags**에서는 항목의 태그를 작성합니다. 의상은 카드 자체의 태그가 이미 신체를 다루므로 옷 태그만 작성하고, 변신은 카드의 태그를 대체하므로 모습 전체의 태그를 작성합니다. LoRA 트리거처럼 항목의 글로 설명되지 않는 기존 태그는 맨 앞에 유지하고, **Negative tags**는 그대로 둡니다. 카드의 마법봉과 같은 연결을 사용하며([마법봉으로 카드 필드 작성하기](#write-a-card-field-with-the-wand) 참고), 아직 저장하지 않은 초안만 바꿉니다. 실행 중에 해당 필드를 편집하거나 다른 카드로 전환하면 나중에 도착한 결과가 작업 내용을 덮어쓰지 않습니다.
-
-**항목 그림 생성하기**: 항목의 **Images**에서 **Generate with AI**를 클릭하세요. 의상 전체가 보이도록 머리부터 발끝까지 담는 구도로 아바타 생성기가 열립니다. 프롬프트는 채팅에서 그 항목만 착용했을 때 보내는 방식으로 채워집니다. **Appearance** 뒤에 의상을 붙이거나 변신만 사용하며, 카드가 이미지 태그를 사용하면 네거티브 태그와 함께 이미지 태그로 채웁니다. 카드의 아바타는 닮은 모습을 위한 참조로 제시됩니다. **Add to Pictures**(그림에 추가)를 클릭하면 결과가 항목의 그림에 추가되며, 설명을 붙이거나 **Avatar while worn**(착용 중 아바타)을 체크할 수 있습니다.
-
-**기본 의상**은 평상복처럼 채팅에서 의상을 고르지 않았을 때 캐릭터가 입는 옷입니다. 고른 의상처럼 동작합니다. AI는 Appearance 뒤에서 읽으며, 이미지 태그, 스프라이트 폴더, 참조 이미지도 적용됩니다. 다만 조용히 적용됩니다. 직접 고른 의상은 내레이터가 잊지 않도록 채팅 기록 뒤에서 AI에 다시 알려 주지만, 기본 의상은 그러지 않으므로 스토리가 자유롭게 옷을 바꿀 수 있습니다. 채팅에서 다른 의상을 고르면 기본 의상을 대체하고, **Default (name)**(기본값, name)을 다시 고르면 돌아옵니다. **None**(없음)은 기본 의상까지 완전히 벗기므로 채팅은 카드의 Appearance를 적힌 그대로 읽습니다. 서술문이 있는 변신을 적용해도 자체 모습을 쓰므로 기본 의상을 벗습니다. 그 모습에는 옷이 있을 수도, 없을 수도 있습니다. 메뉴에는 기본 의상이 자체 이름으로도 나옵니다. 여기서 고르면 상기 문구가 포함된 완전한 의상 선택으로 적용되어 어떤 변신 아래에서도 유지됩니다.
-
-**Keyword tags**는 이야기가 관련 상황으로 흘러갈 때 캐릭터가 가지고 있지만 착용하지 않은 의상과 변신을 불러옵니다. 마지막 메시지 2개 중 하나에 키워드가 나오면(완전한 단어로 일치하며 대소문자 구분 없음), `<current_wardrobe>` 메모에 해당 항목과 짧은 설명이 나옵니다. 예를 들어 `Saved outfits Miyu owns that fit the scene, to use only if the story calls for a change` 또는 `Forms Miyu can take that fit the scene, to use only if the story calls for one`입니다. 캐릭터마다 턴당 최대 3개를 나열합니다. 여러 `casual` 의상처럼 더 많이 일치하면 돌아가며 나옵니다. 이미 착용한 항목은 나열하지 않으며, 태그 자체는 AI에 전달되지 않습니다.
-
-채팅에서 캐릭터가 입을 옷을 고르려면 **Chat Settings**를 열고 **Wardrobe**를 펼치세요. 옷장 항목이 있는 각 캐릭터와 페르소나에는 **Outfit** 메뉴가 표시되며, 카드에 변신이 있으면 **Form**(모습) 메뉴도 표시됩니다. **None**을 고르면 의상을 벗고, **Original**을 고르면 변신을 해제합니다. 카드에 기본 의상이 있으면 메뉴에 **Default (name)**도 있으며, 다른 항목을 고르기 전까지 채팅은 이 의상을 입습니다. 같은 의상은 완전한 선택으로 고를 수 있도록 자체 이름으로도 나옵니다. 서술문이 있는 변신을 고른 동안에는 변신이 조용히 적용되는 기본 의상을 벗기므로 메뉴가 대신 **None**에서 시작합니다. 각 메뉴는 자신의 선택만 지우므로 둘 다 지우면 카드가 작성된 모습으로 돌아갑니다. 선택은 카드가 아니라 채팅에 저장되며 다음 답변부터 적용됩니다.
-
-Character Tracker가 의상과 모습을 대신 바꿀 수 있습니다. 트래커의 **Wardrobe** 설정에서 **Change outfits and forms from the story**(이야기에 따라 의상과 모습 변경)를 켜세요. 답변에서 캐릭터가 옷을 갈아입거나 변신하면 트래커가 그 캐릭터의 옷장에서 일치하는 의상이나 모습을 고르며, 짧은 메모로 변경 내용을 알려 줍니다. 어떤 의상으로도 설명되지 않는 옷차림(샤워 후 목욕 가운 등)이라면 의상을 벗길 수도 있습니다. 그러면 캐릭터는 기본 의상도 입지 않고 트래커가 **Outfit** 필드에 적은 옷차림을 따릅니다. 기본 의상의 이름을 지정하면 조용히 다시 입으며, 서술문이 있는 변신 위에서는 직접 고른 의상으로 입습니다. 변신을 끝내면 원래 모습으로 돌아갑니다. 페르소나는 바꾸지 않습니다. 페르소나의 의상과 모습을 같은 방식으로 바꾸려면 **Persona Stats**에서 같은 설정을 켜세요. 페르소나가 채팅에 등장하는 캐릭터 중 하나라면 Character Tracker가 담당합니다. 어느 항목과도 일치하지 않는 이름이면 현재 선택을 유지합니다. 의상을 유지하려면 트래커에서 캐릭터의 **Outfit** 필드를 잠그고, 모습을 유지하려면 **Appearance** 필드를 잠그세요. 내레이터는 다음 답변부터 새 의상을 봅니다. 스와이프나 답변 재생성으로는 변경이 되돌아가지 않습니다. 되돌리고 싶다면 **Wardrobe**에서 의상을 다시 고르세요.
-
-이미지 프롬프트에 적용되는 방식은 다음과 같습니다.
-
-- 카드가 **Image tags**를 사용하면 의상의 체크된 태그를 그 뒤에 붙입니다. 체크된 태그가 없으면 대신 의상의 서술문을 추가합니다. 의상의 **Negative tags**는 카드의 네거티브 태그에 추가됩니다.
-- 변신의 체크된 태그와 네거티브 태그는 카드의 태그를 대체합니다. 이 태그가 없으면 이미지 프롬프트는 변신의 서술문을 사용하며 카드의 태그는 절대 사용하지 않습니다. 서술문도 체크된 태그도 없는 변신은 카드의 태그를 유지합니다.
-- Character Tracker의 의상 설명을 포함해 장면에서 묘사하는 내용이 옷장보다 우선합니다.
-
-스프라이트에 적용되는 방식: 채팅에서 스프라이트 폴더가 있는 항목을 착용하면 즉시 그 폴더의 스프라이트와 이름이 같은 다른 종류(표정 또는 전신)의 폴더를 표시합니다. **Expression Engine**도 여기에서 고릅니다. 의상 폴더에 없는 표정은 폴더에 넣지 않은 스프라이트에서 가져오고, 그것도 없으면 다른 폴더에서 가져옵니다. 변신은 자기 폴더의 스프라이트만 보여 줍니다. 얼굴이나 전신 스프라이트가 전혀 없을 때만 해당 종류를 나머지 스프라이트에서 가져옵니다. 변신과 의상을 둘 다 착용하면 변신의 폴더가 우선합니다. 삭제된 폴더는 없는 것으로 취급합니다. 스프라이트로 만든 2D 아바타도 같은 폴더를 따르며, 저장된 PNGTuber 설정은 폴더에 해당 얼굴이 있으면 그 버전을 보여 줍니다.
-
-내레이터에 적용되는 방식: 무언가 착용한 채팅에서는 채팅 기록 뒤, 프롬프트 끝에 짧은 `<current_wardrobe>` 메모가 붙습니다. 캐릭터와 페르소나가 착용한 각 변신과 의상을 짧은 한 줄로 알려 줍니다. 짧은 설명을 쓰고, 없으면 서술문 앞부분을 씁니다(예: `Raven has taken the "Possessed" form: white hair, red glowing eyes, horns, dark aura.`). 모습은 캐릭터의 외모를 바꾸고 의상은 그 안의 옷차림을 대체한다고 알려 줍니다. 전체 모습은 Appearance에 남습니다. **Keyword tags**로 불러온 항목은 그 뒤에 나옵니다. 아무것도 착용하지 않고 키워드도 일치하지 않는 채팅에는 이 메모를 붙이지 않습니다. Roleplay에서 메모를 다른 곳에 넣으려면 [프리셋](../prompts/presets.md)에 **Current Wardrobe**(현재 옷장) 마커를 추가하고 원하는 곳으로 끄세요. 메모를 빼려면 마커를 숨기세요.
-
-항목을 착용하지 않는 동안 그 폴더는 Expression Engine의 일반 선택에서 빠집니다. 일반 `neutral`은 의상의 `neutral_white`가 아니라 폴더에 넣지 않은 `neutral`을 보여 줍니다. 엔진은 이 스프라이트를 여전히 볼 수 있고 전체 이름으로 고를 수 있으며, 그 폴더에만 있는 표정도 계속 사용됩니다. 어느 항목에도 연결되지 않은 폴더는 이전처럼 동작합니다. **Images › Sprites**(이미지 › 스프라이트)에서 연결된 폴더에는 **Outfit · White Raven**(의상 · White Raven) 같은 배지가 표시됩니다. 클릭하면 옷장에서 해당 항목이 열립니다. 항목으로 돌아와 폴더 선택기 아래의 **Show White Raven in Sprites**(스프라이트에서 White Raven 표시)를 누르면 폴더가 열립니다.
-
-참조 이미지에 적용되는 방식: **Send Avatar References**(아바타 참조 전송)가 켜져 있으면 Illustrator, 셀카, 클립(아바타에서 시작하는 클립 제외)은 착용한 의상의 참조 이미지를 아바타나 Character Sheet 뒤에 보내며, 착용한 변신의 첫 참조 이미지는 아바타나 Character Sheet 대신 보냅니다. **Reference for image generation**이 꺼진 그림은 절대 보내지 않습니다(아래 참고). Illustrator에서는 이 그림도 **Reference pictures go to**를 따르므로 프롬프트 작성 모델도 볼 수 있습니다([Illustrator](../media/illustrator-agent.md) 참고). 셀카는 아바타처럼 항상 이미지 모델로 보냅니다. 캐릭터마다 자신의 그림이 먼저 오고 남은 자리에 의상 그림을 채웁니다. Stability AI처럼 첫 참조 이미지에서 그림을 시작하는 이미지 서비스에는 변신의 첫 참조 이미지만 보냅니다. 첫 프레임이 아바타인 클립에는 옷장 그림을 보내지 않습니다. 아바타에서 시작하고, 없으면 스프라이트에서 시작합니다. 이미지를 재생성할 때는 재생성에 쓰는 연결이 받는 범위에서 같은 그림을 다시 보냅니다. 첫 참조 이미지에서 시작하는 연결에는 변신 그림만 보냅니다. 내보낸 카드에도 이 그림이 포함됩니다. NovelAI V5에서 그림 속 다른 사람이 입은 옷을 쓰려면 의상 그림 아래의 **Only the outfit**(의상만)을 체크하세요. 그러면 NovelAI는 그 사람의 얼굴 대신 옷만 가져옵니다([이미지 제공자](../media/image-providers.md) 참고).
-
-**그림을 아바타로 쓰기**: 의상이나 변신의 **Images**를 여세요. 항목 행의 동그란 그림을 클릭해도 열립니다. 그림 하나 아래의 **Avatar while worn**을 체크하세요. 아바타처럼 구도를 맞추려면 **Adjust crop**(자르기 조정)을 클릭하세요. 해당 항목을 착용한 채팅에서는 이 그림이 캐릭터나 페르소나의 아바타를 대체합니다. 메시지 옆(이전 메시지 포함), 채팅 머리글, 트래커 초상화에 표시됩니다. 카드 자체의 아바타는 유지됩니다. 라이브러리는 원래 아바타를 보여 주며, 다른 채팅은 각각 자신의 옷장 선택을 따릅니다. 착용한 변신이 우선합니다. 자기 그림 중 지정된 것이 있으면 그것을 보여 주고, 없으면 그 아래의 의상에 지정된 그림이 있어도 원래 아바타를 보여 줍니다. 일부 설정은 이보다 우선합니다. 표정 스프라이트가 아바타를 대체하는 곳(**Expression Avatars**(감정 아바타), **Use expression sprites for tracker portraits**(트래커 초상화에 얼굴 표정 스프라이트 사용))에서는 표정 스프라이트가 우선합니다. 트래커에서 설정한 장면 초상화도 우선합니다. 채팅 목록과 알림은 원래 아바타를 유지합니다.
-
-**그림별 아바타와 참조 설정**: 그림마다 **Reference for image generation**도 있으며 기본값은 켜짐입니다. 아바타로만 쓸 그림은 체크를 해제하세요. 그러면 이미지 생성에는 절대 보내지 않습니다. 두 설정은 별개이므로 깔끔한 초상화를 아바타로 쓰면서 여러 각도가 담긴 캐릭터 시트를 참조 이미지로 쓸 수 있습니다. 변신에서는 참조로 지정된 첫 그림이 이미지 생성에서 아바타나 Character Sheet를 대체합니다.
-
-태그를 사용하는 방식: 태그는 사용자와 에이전트를 위한 항목 라벨이며 순서를 바꾸지 않습니다. AI나 이미지 프롬프트에는 절대 보내지 않습니다. 접힌 항목은 이름 아래에 태그를 보여 줍니다. 항목 하나에 최대 20개, 태그 하나에 최대 40자까지 가능합니다. 기존 태그와 대소문자만 다른 태그는 버립니다. 에이전트 패키지는 태그와 함께 항목을 나열하고 `date` 태그가 붙은 의상처럼 태그로 고를 수 있으며, 카드의 나머지는 건드리지 않고 항목의 태그를 바꿀 수 있습니다. **Professor Mari**도 읽고 쓸 수 있습니다.
-
-프리셋은 `{{outfit}}`과 `{{personaOutfit}}`으로 의상만 따로 배치할 수 있습니다. 아무것도 착용하지 않으면 비어 있습니다. Appearance에 이미 의상이 포함되므로 대부분의 프리셋에는 둘 다 필요하지 않습니다.
-
-항목을 제거하려면 휴지통 버튼을 클릭하고 **Delete**를 확인한 다음 **Save**를 클릭하세요. 해당 항목을 고른 채팅은 더 이상 착용하지 않으며, 다른 선택은 유지됩니다.
+- **Character ID**(캐릭터 ID). 읽기 전용이며 카드를 저장한 뒤에 나타납니다. **Copy**(복사)를 클릭하면 복사됩니다.
+- **Version**(버전). `1.0`처럼 직접 정하는 버전 번호입니다. 옆의 **Automatic versioning**(자동 버전 관리) 스위치를 켜면 이전 버전을 보관하고, 카드가 바뀔 때 이 번호를 올립니다. 일반 저장은 이 스위치가 켜져 있을 때만 버전 히스토리에 스냅샷을 추가합니다.
+- **Split description into fields**(설명을 필드별로 분할). 라벨이 붙은 텍스트(성격, 외모, 배경 이야기, 시나리오, 규칙, 예시 대화)를 **Description**에서 꺼내 각자의 필드로 옮기는 버튼입니다. 먼저 짧은 요약이 표시되며, 적용하면 카드가 새 버전으로 저장됩니다. **Description**이 비어 있으면 이 버튼은 꺼져 있습니다.
+- **Creator Notes**(제작자 노트). 사용 팁 등 카드에 관한 메모입니다. AI에 절대 전달되지 않습니다.
+- **Version history**(버전 히스토리) 패널입니다. [버전 히스토리](#version-history)를 참고하세요.
 
 <a id="version-history"></a>
 
 ## 버전 히스토리
 
-**Automatic versioning**이 켜져 있으면 저장할 때마다 **Metadata** 탭의 **Version history**에 스냅샷이 추가될 수 있습니다. 그 전까지는 `Previous card states will appear here after the next edit.`이 표시됩니다. 저장된 스냅샷 수는 카운터로 확인할 수 있습니다. 더 새로운 카드로 캐릭터를 업데이트할 때는 스위치가 꺼져 있어도 항상 먼저 스냅샷을 저장합니다. [이미 있는 캐릭터 업데이트하기](import-export.md#update-a-character-you-already-have)를 참고하세요.
+**Automatic versioning**이 켜져 있으면 저장할 때마다 **Card details** 섹션의 **Version history**에 스냅샷이 추가될 수 있습니다. 그 전까지는 `Previous card states will appear here after the next edit.`이 표시됩니다. 저장된 스냅샷 수는 카운터로 확인할 수 있습니다. 더 새로운 카드로 캐릭터를 업데이트할 때는 스위치가 꺼져 있어도 항상 먼저 스냅샷을 저장합니다. [이미 있는 캐릭터 업데이트하기](import-export.md#update-a-character-you-already-have)를 참고하세요.
 
 저장된 버전과 현재 카드를 비교하려면 다음과 같이 하세요.
 
-1. **Metadata** 탭을 여세요.
+1. **Card details** 섹션을 여세요.
 2. **Version history**에서 저장된 버전을 클릭하세요. 비교 창이 열리고 카드 필드를 나란히 보여 주며, 달라진 필드마다 표시해 줍니다.
 
 이전 버전으로 되돌리려면 다음과 같이 하세요.
@@ -331,5 +312,6 @@ Roleplay 채팅에서는 선택 사항인 에이전트가 장면을 바탕으로
 ## 관련 가이드
 
 - [페르소나](personas.md)
+- [옷장: 의상과 변신](wardrobe.md)
 - [캐릭터 카드 가져오기와 내보내기](import-export.md)
 - [캐릭터 라이브러리 정리하기](library-organization.md)

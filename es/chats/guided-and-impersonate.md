@@ -33,6 +33,8 @@ Después, tu dirección se queda en el cuadro, así que puedes ajustarla y volve
 
 Si no funcionó: la etiqueta del botón debe ser **Regenerate (guided)**. Si dice solo **Regenerate**, el ajuste está desactivado o el cuadro está vacío.
 
+El mensaje recuerda la dirección. Una **Regenerate** posterior con el cuadro vacío vuelve a usarla, así que cada swipe nuevo sigue la misma dirección. Para volver a los swipes sin dirección, quítala como se describe en [Quitar la dirección guardada](#remove-stored-guidance). Vaciar el cuadro de mensaje no la quita.
+
 <a id="read-stored-guidance"></a>
 
 ## Leer la Stored guidance
@@ -43,6 +45,17 @@ Marinara guarda la dirección que dio forma a una respuesta.
 2. Una ventana titulada **Stored guidance** muestra la dirección.
 
 La ventana indica de dónde vino la dirección: **/guided**, **Guided regenerate** o **Game start** (la configuración de Game Mode). Para las direcciones de `/guided` y de regeneración guiada, **Copy /guided** copia un comando `/guided` listo para usar que puedes pegar en otro chat.
+
+<a id="remove-stored-guidance"></a>
+
+## Quitar la dirección guardada
+
+1. Haz clic en el icono **Stored guidance** (un pergamino) en el mensaje de la IA.
+2. Haz clic en **Remove guidance** (Quitar la dirección).
+
+La ventana se cierra. En una regeneración guiada o una respuesta de `/guided`, el icono del pergamino también desaparece. La respuesta que estás viendo conserva su texto. La próxima **Regenerate** escribe un swipe nuevo sin la dirección. Los demás swipes del mensaje conservan su propia dirección. Una dirección de **Game start** no se puede quitar, porque procede de la configuración de Game Mode.
+
+<a id="write-your-reply-with-impersonate"></a>
 
 ## Escribir tu respuesta con Impersonate
 
@@ -106,8 +119,8 @@ Estos ajustes se aplican a cada `/impersonate` en todos tus chats, en todas las 
 | **Preset** | Un preset de prompt (ajuste guardado) solo para las respuestas de impersonate. Predeterminado: **Use chat default** (Usar el predeterminado del chat). Consulta [Presets](../prompts/presets.md). |
 | **Connection** | El modelo para las respuestas de impersonate, por ejemplo uno más barato o más rápido. Predeterminado: **Use chat default**. También puedes elegir **Random** (Aleatorio). Consulta [Conectarte a un proveedor de IA](../connections/connecting-to-a-provider.md). |
 | **Omitir agentes** | Omite los agentes (trackers, enrutadores de lorebook y ayudantes similares) durante impersonate. Así se mantiene rápido y no cambia el estado del mundo. Desactivado de forma predeterminada. Un borrador siempre los omite. Consulta [Agentes](../agents/agents-overview.md). |
-| **Send Public Faces** (Enviar imágenes públicas) | En los chats de Roleplay, un personaje con **Public Face** aparece en el prompt de Impersonate solo con su nombre y su imagen pública. Así, tu respuesta solo sabe lo que tú podrías saber. Esto reemplaza todo lo demás que envía la tarjeta: Description, Personality, Backstory, Appearance, Scenario, System Prompt, el diálogo de ejemplo, los atributos de RPG, Post-History Instructions y Depth Prompt. Si Public Face está vacío, se conserva la tarjeta completa. Las macros de un preset o una plantilla de prompt de Impersonate, como `{{description}}`, siguen enviando lo que indican. El interruptor **Send Public Face** (Enviar imagen pública) del chat no se aplica aquí, así que tu propia persona se envía completa. **Regenerate** conserva el ajuste con el que se escribió el mensaje. Desactivado de forma predeterminada. Consulta [Pestaña Card](../characters/creating-and-editing-characters.md#card-tab). |
-| **Use CYOA as direction** | Al hacer clic en una opción CYOA (choose your own adventure, elige tu propia aventura), se usa como dirección de impersonate en lugar de publicarse. Está desactivado de forma predeterminada. Si **Add CYOA choices to the message box instead of sending them** (Añadir las opciones CYOA al cuadro de mensaje en lugar de enviarlas) está activado en **Settings → General → Input & Editing**, un clic solo añade el texto a tu cuadro de mensaje y este ajuste no tiene efecto. |
+| **Send Public Faces** (Enviar imágenes públicas) | En los chats de Roleplay, un personaje con **Public Face** aparece en el prompt de Impersonate solo con su nombre y su imagen pública. Así, tu respuesta solo sabe lo que tú podrías saber. Esto reemplaza todo lo demás que envía la tarjeta: Description, Personality, Backstory, Appearance, Scenario, System Prompt, el diálogo de ejemplo, los atributos de RPG, Post-History Instructions y Depth Prompt. Si Public Face está vacío, se conserva la tarjeta completa. Las macros de un preset o una plantilla de prompt de Impersonate, como `{{description}}`, siguen enviando lo que indican. El interruptor **Send Public Face** (Enviar imagen pública) del chat no se aplica aquí, así que tu propia persona se envía completa. **Regenerate** conserva el ajuste con el que se escribió el mensaje. Desactivado de forma predeterminada. Consulta [Personalidad e historia](../characters/creating-and-editing-characters.md#personality--story). |
+| **Use CYOA as direction** | Al hacer clic en una opción CYOA (choose your own adventure, elige tu propia aventura), se usa como dirección de impersonate en lugar de publicarse. Está desactivado de forma predeterminada. Si **Add CYOA choices to draft** (Añadir las opciones CYOA al cuadro de mensaje en lugar de enviarlas) está activado en **Settings → General → Input & Editing**, un clic solo añade el texto a tu cuadro de mensaje y este ajuste no tiene efecto. |
 
 ### Establecer un prompt para un solo chat
 
@@ -135,3 +148,22 @@ Las Quick replies añaden alternativas a **Send** con un solo clic, así que no 
 | **Suplantar** | Genera una respuesta de tu persona usando el texto escrito como dirección. Sigue **Destino del resultado** y, en Roleplay, una segunda acción junto a ella hace lo contrario (**Suplantar como borrador** o **Suplantar y publicar**). Se oculta en los chats de Conversation. |
 
 Con una acción activada, su botón aparece junto a **Send**. Con más de una, se agrupan en un botón de tres puntos (**Quick replies**) que abre un menú.
+
+### Respuestas rápidas personalizadas
+
+Una respuesta rápida personalizada es un botón propio que envía un texto fijo: un mensaje, una macro como `{{random}}` o un comando slash como `/continue`.
+
+1. Abre **Settings → General → Input & Editing** y activa **Quick replies**.
+2. En **Custom quick replies** (Respuestas rápidas personalizadas), haz clic en **Add** (Añadir).
+3. Escribe el nombre del botón en **Button label** (Etiqueta del botón).
+4. Escribe lo que envía en el cuadro de abajo (**Message, macro, or /slash command to send**, Mensaje, macro o comando /slash que enviar).
+5. Opcional: haz clic en el botón de icono (**Choose quick reply icon**, Elegir el icono de la respuesta rápida) y elige un emoji.
+
+El botón aparece en el menú de respuestas rápidas junto a **Send** en los chats de Conversation y Roleplay. Al hacer clic, pone su texto en el cuadro de mensaje y lo envía, en lugar de lo que hayas escrito. Una entrada con el cuadro de texto vacío no aparece en el menú. Sin una etiqueta, el botón usa el inicio de su texto. Para quitar una, haz clic en **Remove quick reply** (Quitar respuesta rápida; el botón de papelera).
+
+## Guías relacionadas
+
+- [Comandos slash](slash-commands.md): todos los comandos, incluidos `/guided`, `/impersonate` y `/send`.
+- [Envío y streaming](sending-and-streaming.md): el cuadro de mensaje, el menú del signo más y cómo llegan las respuestas.
+- [Acciones de los mensajes](messages.md): regenerar, swipes y continuar.
+- [Personas de usuario](../characters/personas.md): la persona con cuya voz escribe Impersonate.

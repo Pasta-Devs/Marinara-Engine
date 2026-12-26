@@ -1,6 +1,6 @@
 # Fondos de escena y la galería
 
-Los fondos de escena generados por IA son imágenes de fondo que Marinara Engine crea desde la **Gallery** (Galería). Esta guía muestra cómo crear uno, qué guarda la galería y cómo volver a dibujar o revisar una imagen. Para la biblioteca de subidas elegidas a mano, consulta [Fondos de chat](../appearance/chat-backgrounds.md). Para el agente que elige un fondo en cada turno, consulta [Fondos de roleplay](../roleplay/backgrounds.md).
+Los fondos de escena generados por IA son imágenes de fondo que Marinara Engine crea desde la **Gallery** (Galería) para la escena en la que estás. Crea uno cuando el chat no tenga una imagen para un lugar nuevo. La galería también te permite volver a dibujar o revisar cualquier imagen del chat. Para la biblioteca de subidas elegidas a mano, consulta [Fondos de chat](../appearance/chat-backgrounds.md). Para el agente que elige un fondo en cada turno, consulta [Fondos de roleplay](../roleplay/backgrounds.md).
 
 ## Dónde funcionan los fondos de escena
 
@@ -12,9 +12,11 @@ Scene background generation is available in Roleplay and Game modes.
 
 Antes de empezar: necesitas un modelo de imagen. Configura uno primero si aún no lo has hecho. Consulta [Proveedores de generación de imágenes y configuración](image-providers.md).
 
+<a id="generating-and-applying-a-background-from-the-gallery"></a>
+
 ## Generar y aplicar un fondo desde la galería
 
-La **Gallery** guarda las imágenes y los videos del chat. Es una sección de **Chat Settings** (Ajustes del chat). En una computadora puedes sacarla a su propia ventana (consulta [Vista general de Chat Settings](../chats/chat-settings.md#popping-a-section-out-into-its-own-window)). Su botón **Background** (Fondo) crea el fondo de la escena actual.
+La **Gallery** guarda las imágenes y los videos del chat. Es una sección de **Chat Settings** (Ajustes del chat). En una computadora puedes sacarla a su propia ventana (consulta [Abrir una sección en su propia ventana](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Su botón **Background** (Fondo) crea el fondo de la escena actual.
 
 En Roleplay, el botón **Background** aparece en cuanto el agente **Illustrator** está instalado. No necesitas añadirlo al chat ni activar los agentes. Igual que **Illustrate** (Ilustrar), se ejecuta una vez y no inicia ejecuciones automáticas.
 
@@ -23,8 +25,8 @@ Para generar un fondo:
 1. Abre la sección **Gallery** de **Chat Settings**.
 2. Haz clic en el botón **Background**.
 3. La etiqueta del botón cambia a **Generating...** mientras se crea la imagen.
-4. Un mensaje de estado dice "AI background generation is running. The new background will be applied when it finishes."
-5. Cuando termina, la nueva imagen se aplica a la escena actual de inmediato, y "Background generated." lo confirma.
+4. Un mensaje de estado dice "Illustrator is generating a background image for this scene."
+5. Cuando termina, la nueva imagen se añade a tu biblioteca de fondos y se aplica a la escena actual de inmediato.
 
 El fondo se construye a partir de tu escena actual. En un juego, esto incluye el género, el escenario, la ubicación, el clima y la hora del día. Los fondos generados usan el tamaño de lienzo **Backgrounds**, que es de 1280 por 720 píxeles de forma predeterminada. Puedes cambiar ese tamaño en **Settings** (Configuración), luego **Images & Video**, luego **Canvases**.
 
@@ -34,11 +36,15 @@ Si no funcionó: si Marinara no encuentra ningún modelo de imagen para usar, el
 Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
 ```
 
-Para solucionarlo, establece la tarea **Images** (Imágenes) en la página **Jobs** (Tareas) del panel **Connections** (Conexiones), o dale al agente **Illustrator** su propio modelo de imagen.
+Marinara usa primero el modelo de imagen propio del agente **Illustrator** y luego la tarea **Images** (Imágenes). Para solucionarlo, establece la tarea **Images** en la pestaña **Jobs** (Tareas) del panel **Connections** (Conexiones), o dale al agente **Illustrator** su propio modelo de imagen.
+
+<a id="the-gallery-section"></a>
 
 ## La sección Gallery
 
 La **Gallery** tiene dos pestañas, **Images** y **Videos**. Cada pestaña muestra un recuento de cuántos elementos contiene. La pestaña **Videos** contiene los videos de escena en los chats de Roleplay y de Game, y los mensajes de video en los chats de Conversation.
+
+Esta galería del chat es distinta de la galería de una tarjeta de personaje o persona, que conserva imágenes duraderas con la tarjeta. Consulta [Galerías de personajes y personas](../characters/galleries.md).
 
 En la parte superior de la sección, los botones de acción solo aparecen cuando la función correspondiente aplica al chat:
 

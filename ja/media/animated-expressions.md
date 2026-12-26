@@ -26,7 +26,7 @@ ffmpegをインストールしてシステムから見つけられるように�
 静止画のスプライトと同じウィンドウを使います。
 
 1. キャラクターの場合は**Character Editor**(キャラクターエディター)を、ペルソナの場合は**Persona Editor**(ペルソナエディター)を開きます。
-2. **Sprites**タブを開き、**Facial Expressions**(表情)カテゴリーを開きます。
+2. **Images → Sprites**(画像 → スプライト)を開き、**Facial Expressions**(表情)カテゴリーを開きます。
 3. **Generate Sprite**(スプライトの生成)をクリックします。**Generate Sprites**ウィンドウが開きます。
 4. **Generate animated portraits**(アニメーションするポートレートを生成)にチェックを入れます。ウィンドウがアニメーションモードに切り替わります。画像用の選択欄が動画用の選択欄に変わり、スプライトシート用のグリッド設定が消え、Marinaraは表情を1つずつ作るようになります。
 5. 動画用のアカウントを選びます。
@@ -38,11 +38,11 @@ ffmpegをインストールしてシステムから見つけられるように�
 
 アニメーション表情は1つずつ作られるため、静止画のスプライトより時間がかかります。まずは少数から始めてください。
 
-**Settings → Generations → Overall Generations**(設定 → 生成 → 生成全般)の**Expose media prompts before sending**(送信前にメディアのプロンプトを表示)をオンにしていると、Marinaraがいったん止まり、各プロンプトをサービスへ送る前に読んで編集できます。
+**Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般)の**Review image and video prompts**(送信前にメディアのプロンプトを表示)をオンにしていると、Marinaraがいったん止まり、各プロンプトをサービスへ送る前に読んで編集できます。
 
 ## 長さと縦横比
 
-アニメーション表情はすべて9:16の縦長の立ち絵クリップで、これは変更できません。各クリップの長さを変えるには、**Settings → Generations**(設定 → 生成)を開き、**Video Generation**(動画生成)を探して**Animated expression length**を設定します。デフォルトは3秒です。範囲は1秒から8秒です。Marinaraは幅512ピクセルの小さなループGIFを保存します。クリップが短いほど、ファイルは小さくなり、ループも短くまとまります。
+アニメーション表情はすべて9:16の縦長の立ち絵クリップで、これは変更できません。各クリップの長さを変えるには、**Settings → Images & Video**(設定 → 画像と動画)を開き、**Video Generation**(動画生成)を探して**Animated expression length**を設定します。デフォルトは3秒です。範囲は1秒から8秒です。Marinaraは幅512ピクセルの小さなループGIFを保存します。クリップが短いほど、ファイルは小さくなり、ループも短くまとまります。
 
 <a id="backgrounds-are-not-removed"></a>
 
@@ -62,3 +62,4 @@ ffmpegをインストールしてシステムから見つけられるように�
 - [キャラクターのスプライト(表情と全身)](../characters/sprites.md)
 - [シーン動画の生成](scene-video.md)
 - [ダウンロードできるエージェント一覧](../agents/built-in-agents.md)
+- [2Dと3Dのアバター](../agents/avatars.md)

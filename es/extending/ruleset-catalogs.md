@@ -28,10 +28,15 @@ La cabecera va en `catalogs`, en el nivel superior del archivo, junto a `gm`.
 ```
 
 - `id` y `label`: el ID sigue las reglas de IDs de ficha; la etiqueta da nombre al selector.
-- `holds`: `"rows"` (predeterminado y usado por todos los catálogos anteriores a esta versión), `"creatures"` o `"items"`. Un catálogo de criaturas es un bestiario que lee el combate, y un catálogo de objetos enumera cosas que lleva el grupo. Ninguno de los dos escribe en fichas, declara `feeds` ni aparece nunca en el selector. Consulta [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) y [Objetos](ruleset-items.md) más abajo.
+- `holds`: `"rows"` (predeterminado), `"creatures"` o `"items"`. Un catálogo de criaturas es un bestiario que lee el combate, y un catálogo de objetos enumera cosas que lleva el grupo. Ninguno de los dos escribe en fichas, declara `feeds` ni aparece nunca en el selector. Consulta [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) y [Objetos](ruleset-items.md) más abajo.
 - `feeds`: de una a ocho listas de ficha donde pueden escribir las entradas. Obligatorio para filas y rechazado para criaturas u objetos. Una entrada no puede escribir en otra lista ni colocar un valor que sus columnas no admitan.
 - `filters`: opcional, hasta ocho. Define cómo acotar el selector: `number`, un valor `text` o `tags` (varias palabras). `startFrom` nombra un campo con el que se abre el selector: un personaje con Calling Tinker ve primero las entradas Tinker.
 - `units`: opcional. Define qué significa en el sistema un alcance o tamaño de área del bloque `mechanics`.
+- `entries`: las propias entradas, hasta 2.000 (consulta [Una entrada](#an-entry)).
+- `asset`: opcional, en un paquete en lugar de `entries`. La ruta del archivo propio del catálogo, `catalogs/<catalog id>.json`, para una lista demasiado larga para el archivo de reglas de 512 KB (consulta [Como archivo de paquete](writing-rulesets.md#as-a-package-file)).
+- `from`: opcional. Toma prestado el catálogo completo de otro conjunto de reglas instalado, como las criaturas del SRD (Capability API 1.220). Las entradas que lo acompañan se añaden a las prestadas o reemplazan una del mismo id. Consulta [Catálogos prestados](ruleset-character-builder.md) para ver los detalles.
+
+<a id="an-entry"></a>
 
 ## Una entrada
 
@@ -190,7 +195,7 @@ Es todo o nada. Si no puede pagarse alguna parte, se rechaza el comando entero, 
 
 ## Incluido en el archivo o en uno propio
 
-Un catálogo pequeño se incluye en `ruleset.json`, dentro de `entries` de la cabecera. Uno largo vive en su propio archivo y la cabecera lo nombra con `asset`. Cada catálogo tiene exactamente una de esas opciones.
+Un catálogo pequeño se incluye en `ruleset.json`, dentro de `entries` de la cabecera. Uno largo vive en su propio archivo y la cabecera lo nombra con `asset`. Un catálogo que no toma nada prestado tiene exactamente una de esas opciones. Un catálogo que toma prestado el de otro conjunto de reglas con `from` no tiene `asset`, y puede incluir sus propias `entries` junto a él o ninguna (consulta **Catálogos prestados** en [Constructor de personajes del conjunto de reglas](ruleset-character-builder.md)).
 
 ```json
 { "id": "knacks", "label": "Knacks", "feeds": ["knacks"], "asset": "catalogs/knacks.json" }

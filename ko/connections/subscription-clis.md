@@ -28,7 +28,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 ```
 
 3. Marinara에서 상단 바의 **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요.
-4. **Chat**(채팅) 아래에서 사용하는 서비스를 클릭하세요. 이 서비스들에는 **Sign in**(로그인) 태그가 붙어 있습니다.
+4. 사용하는 서비스를 클릭하세요. **Search providers**(제공자 검색)에 서비스 이름을 입력하거나 **Text**(텍스트) 칩을 클릭하세요. 이 서비스들에는 **Sign in**(로그인) 태그가 붙어 있습니다.
 5. 창에 **Sign in first**(먼저 로그인하세요)라는 안내가 실행할 명령과 함께 표시됩니다. 키 입력란은 없습니다. **Connect**(연결)를 클릭하세요. Marinara가 로그인을 테스트합니다. **Connected**(연결됨)가 표시되면 정상입니다.
 6. 목록에서 모델을 고른 다음 **Done**(완료)을 클릭하세요. Grok CLI에서는 모델을 비워 둘 수도 있으며, 그러면 CLI 자체 기본값을 씁니다([Grok CLI (Subscription)](#grok-cli-subscription) 참고).
 

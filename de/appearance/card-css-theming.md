@@ -45,7 +45,7 @@ Du fügst das CSS in die Karte ein und schaltest es dann im Chat ein.
 
 Die Nachrichten des Charakters ändern sich sofort.
 
-Wenn es nicht funktioniert hat: Die Schaltflächen **Disabled**, **Exclusive** und **Chat** erscheinen nur, wenn ein aktiver Charakter im Chat CSS in seinen **Creator Notes** hat. Persona-CSS allein bringt sie nicht zum Vorschein. Für das Theme einer Persona braucht also auch ein Charakter im Chat einen `<style>`-Block. Prüfe, ob dein `<style>`-Block gespeichert wurde. In Roleplay-Chats liegt **Color Character Names in Text** (Charakternamen im Text einfärben) unter **Characters**, unterhalb von **Add Character** (Charakter hinzufügen).
+Wenn es nicht funktioniert hat: Die Schaltflächen **Disabled**, **Exclusive** und **Chat** erscheinen nur, wenn ein aktiver Charakter im Chat CSS in seinen **Creator Notes** hat. Persona-CSS allein bringt sie nicht zum Vorschein. Für das Theme einer Persona braucht also auch ein Charakter im Chat einen `<style>`-Block. Prüfe, ob dein `<style>`-Block gespeichert wurde.
 
 Der Name leuchtet pink, und der Text wird in jedem Layout zart rosa. Die Bubble-Regel ergänzt einen lila Verlauf mit pinkem Rahmen. `.mari-message-bubble` gibt es nur im Layout **Bubbles** und im Roleplay. Im Standard-Layout **Linear** von Conversation bewirkt die Bubble-Regel deshalb nichts.
 
@@ -241,7 +241,7 @@ Der Sanitizer, der Card CSS bereinigt, entfernt aus Sicherheitsgründen Folgende
 | Blockiert | Warum |
 | --- | --- |
 | `url(https://...)` | Keine Netzwerkanfragen, damit weder Tracking noch Datenabfluss möglich sind. Erlaubt ist nur `url(data:...)` für eingebettete Bilder und Schriften. |
-| `@font-face` mit externen URLs | Erhalten bleiben nur Schriftquellen mit `data:`. Der Familienname wird umbenannt und kann so die App-Schriften nicht überschreiben. |
+| `@font-face` mit externen URLs oder `local()` | Erhalten bleiben nur Schriftquellen mit `data:`, und Regeln mit `local()` werden verworfen. Der Familienname wird umbenannt und kann so die App-Schriften nicht überschreiben. |
 | `@import` | Externe Stylesheets werden nicht geladen. |
 | `:has()`-Selektoren | So können sie keine Elemente außerhalb des Chats ausspähen. |
 | Verschachtelte Regeln, `@scope` innerhalb einer Regel, Deklarationen direkt in `@scope` und Selektoren, die mit `~` oder `+` beginnen | Werden verworfen, damit Card CSS nicht über seinen Geltungsbereich hinausgreift. Schreib gewöhnliche Selektoren. |

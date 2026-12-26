@@ -38,7 +38,7 @@ Noodle 的所有设置都是全局的，对每一个用户角色、每一个聊�
 
 ## Translation(翻译)
 
-**Translate posts automatically**(自动翻译帖子)（默认 **off**，需要 Noodle 1.5.0 或更高版本）会在每一条不由你的用户角色发出的帖子和评论下方显示译文，不用再逐条点击 **Translate**(翻译)。Noodle 沿用从某个聊天的 **Translation** 设置里保存下来的翻译默认设置（**Save translator defaults**(保存翻译默认设置)）。没有保存过默认设置时，它用 Google Translate 翻译成英语。见[消息翻译](../integrations/message-translation.md)。本来就是目标语言的文字不会再多出一份译文，你隐藏的译文会一直保持隐藏，关闭这个开关后，还在等待的翻译会停止。
+**Translate posts automatically**(自动翻译帖子)（默认 **off**）会在每一条不由你的用户角色发出的帖子和评论下方显示译文，不用再逐条点击 **Translate**(翻译)。Noodle 沿用从某个聊天的 **Translation** 设置里保存下来的翻译默认设置（**Save translator defaults**(保存翻译默认设置)）。没有保存过默认设置时，它用 Google Translate 翻译成英语。见[消息翻译](../integrations/message-translation.md)。本来就是目标语言的文字不会再多出一份译文，你隐藏的译文会一直保持隐藏，关闭这个开关后，还在等待的翻译会停止。
 
 不管是自动翻译的，还是点 **Translate** 翻译的，译文都保存在当前这个浏览器里。刷新、离开 Noodle 或者重新加载页面之后，译文会重新显示。换一台设备，或者换成清除了数据的浏览器，就会重新翻译。**Reset Noodle Timeline**(重置 Noodle 时间线) 也会清掉这些译文。
 
@@ -110,7 +110,7 @@ Noodle 先选定活跃账号，然后才去准备首次的资料。只有还没�
 
 如果没有成功：开启了图像生成却没有可用的图像模型，刷新会被拦下，提示“Choose an image generation connection for Noodle first.”生成失败的图像会重试一次。第二次仍然失败的话，刷新照常继续，发布一条干净的纯文字帖子。
 
-这些图像提示词的模板叫 **Noodle Post Image**，可以在 **Settings → Generations → Image Generation Prompt Overrides**(设置 → 生成 → 图像生成提示词覆盖) 里修改。你的图像指令会传进这个模板，结果再经过你的风格方案处理。见[图像与视频的提示词覆盖](../prompts/prompt-overrides.md)和[图像风格方案](../media/style-profiles.md)。Professor Mari 没有角色卡，所以她的图像帖子用的是她内置的头像和参考图。
+这些图像提示词的模板叫 **Noodle Post Image**，可以在 **Settings → Images & Video → Prompt Overrides → Image prompt templates**(设置 → 图像与视频 → 提示词覆盖 → 图像提示词模板) 里修改。你的图像指令会传进这个模板，结果再经过你的风格方案处理。见[图像与视频的提示词覆盖](../media/prompt-overrides.md)和[图像风格方案](../media/style-profiles.md)。Professor Mari 没有角色卡，所以她的图像帖子用的是她内置的头像和参考图。
 
 <a id="image-understanding"></a>
 
@@ -135,7 +135,7 @@ Noodle 先选定活跃账号，然后才去准备首次的资料。只有还没�
 
 ### 自定义写手的语气
 
-写手内置的语气和创作自由度指令可以在 **Settings → Generations → Image Generation Prompt Overrides → Noodle Timeline Voice & Tone** 里重写。这一节的标题虽然写着“Image”，但列表里收的是所有可自定义的 Noodle 和 Conversation 文本提示词。在你保存自己的文字之前，那里的默认文字会跟随 **Enhanced tone & continuity**；保存之后，无论开关是什么状态，都以你的文字为准。
+写手内置的语气和创作自由度指令可以在 **Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone** 里重写。列表的标题虽然写着“Image”，但里面收的是所有可自定义的 Noodle 和 Conversation 文本提示词。在你保存自己的文字之前，那里的默认文字会跟随 **Enhanced tone & continuity**；保存之后，无论开关是什么状态，都以你的文字为准。
 
 这个覆盖项只管说话方式和语气。保证刷新结果有效的那些规则，例如允许哪些结构化动作，始终生效。
 

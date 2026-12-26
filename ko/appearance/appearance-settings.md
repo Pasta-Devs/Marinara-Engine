@@ -13,16 +13,9 @@
 
 1. **Settings**를 여세요.
 2. **Appearance** 탭을 선택하세요.
-3. 위쪽에서 **App**(앱), **Conversation**(대화), **Roleplay**(롤플레이), **Game**(게임) 중 버튼 하나를 고르세요.
+3. 주제를 고르거나 **All settings**를 선택하세요.
 
-이 버튼들은 설정을 채팅 모드별로 묶으며, 탭에는 고른 묶음만 표시됩니다.
-
-| 버튼 | 섹션 |
-| --- | --- |
-| **App** | **App Style**(앱 스타일), **Text & Scale**(텍스트 및 배율), **Atmosphere**(분위기), **Backgrounds**(배경) |
-| **Conversation** | **Conversation Presentation**(대화 표시), **Conversation Theme**(대화 테마) |
-| **Roleplay** | **Tracker Panel**(트래커 패널), **Roleplay Presentation**(롤플레이 표시 방식) |
-| **Game** | **Game Presentation**(게임 연출) |
+주제는 **App Style**(앱 스타일), **Theme Library**(테마 라이브러리), **Text & Scale**(텍스트 및 배율), **Tracker Panel**(트래커 패널), **Conversation Presentation**(대화 표시), **Roleplay Presentation**(롤플레이 표시 방식), **Game Presentation**(게임 연출), **Atmosphere**(분위기), **Backgrounds**(배경)입니다.
 
 처음부터 다시 시작하려면 **App Style** 맨 위의 **Reset Appearance**(외형 초기화)를 클릭하세요. 탭 전체가 Marinara 기본값으로 돌아가고, 현재 채팅의 배경이 지워지며, Theme Library에서 적용해 둔 테마도 꺼집니다.
 
@@ -36,11 +29,11 @@
 
 ### 앱 배경과 강조 색상
 
-**Accent Color**는 단색이나 그라데이션을 받습니다. 그라데이션은 두 가지 이상의 색이 부드럽게 섞이는 표현입니다. 기본값으로 되돌리려면 **Reset to default**(기본값으로 초기화)로 입력란을 비우세요.
+**Accent color**는 단색이나 그라데이션을 받습니다. 그라데이션은 두 가지 이상의 색이 부드럽게 섞이는 표현입니다. 기본값으로 되돌리려면 **Reset to default**(기본값으로 초기화)로 입력란을 비우세요.
 
 | 설정 | 칠하는 곳 | 기본값 |
 | --- | --- | --- |
-| **Accent Color**(강조 색상) | 버튼, 활성 아이콘, 포커스 링, 하이라이트, 패널 외곽선, 채팅 주변의 컨트롤입니다. | **Marinara Gradient**(Marinara 그라디언트). 분홍, 주황, 청록이 섞인 그라데이션입니다 |
+| **Accent color**(강조 색상) | 버튼, 활성 아이콘, 포커스 링, 하이라이트, 패널 외곽선, 채팅 주변의 컨트롤입니다. | **Marinara Gradient**(Marinara 그라디언트). 분홍, 주황, 청록이 섞인 그라데이션입니다 |
 
 앱 기본 화면 틀의 배경을 바꾸려면 **App Style**의 **UI Editor**(UI 편집기)를 사용하세요.
 
@@ -48,14 +41,14 @@
 2. **Background**(배경) 항목을 클릭하고 색이나 그라데이션을 선택하세요.
 3. **Save**(저장)를 클릭하세요.
 
-저장된 배경이 없으면 앱은 Dark에서 `#050312`, Light에서 `#faf8ff`를 사용합니다. 기본값으로 되돌리려면 **Whole app** 항목을 다시 열고 **Reset to default**를 클릭하세요.
+저장된 배경이 없으면 앱은 Dark에서 `#121114`, Light에서 `#faf8ff`를 사용합니다. 기본값으로 되돌리려면 **Whole app** 항목을 다시 열고 **Reset to default**를 클릭하세요.
 
-`#050312` 같은 값은 색을 짧게 적는 방식인 16진수 색상 코드입니다.
+`#121114` 같은 값은 색을 짧게 적는 방식인 16진수 색상 코드입니다.
 
 스위치 두 개가 강조 색상의 동작을 바꿉니다. 한 번에 하나만 켤 수 있습니다.
 
-- **Pulse accent colors**(강조 효과)는 강조 색상에 애니메이션을 적용합니다. 단색은 밝아졌다 어두워지고, 그라데이션은 색 사이를 순환합니다. 기본값은 데스크톱에서 켜짐, 휴대폰에서 꺼짐입니다.
-- **RGB Mode**(RGB 모드)는 강조 색상이 무지개 색을 따라 순환하게 합니다. 저장해 둔 **Accent Color**는 바뀌지 않습니다. 기본값은 꺼짐입니다.
+- **Pulse accent colors**(강조 효과)는 강조 색상에 애니메이션을 적용합니다. 단색은 밝아졌다 어두워지고, 그라데이션은 색 사이를 순환합니다. 기본값은 꺼짐입니다.
+- **RGB Mode**(RGB 모드)는 강조 색상이 무지개 색을 따라 순환하게 합니다. 저장해 둔 **Accent color**는 바뀌지 않습니다. 기본값은 꺼짐입니다.
 
 기기에 모션 줄이기가 설정되어 있으면 두 애니메이션 모두 나타나지 않습니다.
 
@@ -65,16 +58,64 @@
 
 ### 그 밖의 App Style 컨트롤
 
-- **Custom Mouse Pointer**(사용자 지정 마우스 포인터, 기본값 켜짐)는 Marinara의 강조 색상 커서를 사용합니다. 시스템 커서를 쓰거나 사용자 지정 테마에 커서를 맡기려면 끄세요.
+- **Marinara mouse pointer**(사용자 지정 마우스 포인터, 기본값 켜짐)는 Marinara의 강조 색상 커서를 사용합니다. 시스템 커서를 쓰거나 사용자 지정 테마에 커서를 맡기려면 끄세요.
 - **Reduce Ambient Animations & Effects**(앰비언트 애니메이션 및 효과 줄이기)는 장식용 애니메이션, 주변 파티클, 회전하는 미리보기, 텍스트가 서서히 나타나는 효과를 멈춥니다. 기기에 모션 줄이기가 설정되어 있을 때도 Marinara가 같은 동작을 합니다.
 - **Show Dice Rolls as Text**(주사위 굴림을 텍스트로 표시, 기본값 꺼짐)는 움직이는 주사위 대신 각 주사위 굴림을 주사위, 각 결과, 합계가 담긴 짧은 텍스트 한 줄로 보여 줍니다. 주사위 굴림은 그대로 일어나며, 모델과 게임도 그 결과를 그대로 받습니다. 스킬 판정 안의 주사위를 포함해 모든 채팅 모드에 적용됩니다.
 - **Desktop sidebar width**(데스크톱 사이드바 너비)는 컴퓨터에서 사이드바의 너비를 280에서 480 px 사이로 정합니다. **Chats**(채팅)와 **Characters**(캐릭터), **Settings** 같은 패널이 모두 이 사이드바 하나에 열립니다. **Reset width**(너비 초기화)를 누르면 320 px로 돌아갑니다. 사이드바의 안쪽 가장자리를 드래그해도 됩니다. 휴대폰과 태블릿은 전체 화면 패널을 유지합니다.
 - **Sidebar side**(사이드바 위치)는 사이드바를 창의 **Right**(오른쪽)(기본값) 또는 **Left**(왼쪽)에 배치합니다. **Left**를 고르면 상단 바의 좌우가 바뀌어 **Chats**와 패널 버튼은 왼쪽으로, **Home**(홈)은 오른쪽으로 이동합니다. 휴대폰과 태블릿에서도 상단 바의 좌우가 바뀝니다. 세로 화면의 휴대폰에서는 **More**(더보기) 버튼이 왼쪽으로 이동하고, 메뉴도 그쪽에서 열립니다. 패널은 여전히 전체 화면으로 열립니다.
+- **Compact app header**(간결한 앱 머리글)는 상단 바와 **Home** 탭을 한 줄에 배치합니다. 공간이 부족하면 고정한 앱이 먼저 표시됩니다.
+- **Full-width top bar**(전체 너비 상단 막대)는 데스크톱 사이드바와 도킹된 창을 상단 바 아래에 배치해 상단 바 버튼의 위치를 유지합니다.
+- **Disable seasonal Engine themes**(계절별 ME 테마 비활성화)는 명절 장식과 Mari 자동 전환을 끕니다. 명절 Mari의 잠금 해제 시점은 바꾸지 않습니다.
 - **Chat Settings in the top bar**(상단 바에 채팅 설정 표시, 기본값 꺼짐)를 켜면 휴대폰이나 너비 768픽셀 미만의 창에서 **Chat Settings** 버튼이 채팅 위에 뜨는 대신 상단 바의 **More** 버튼 옆에 놓입니다. 모든 채팅 모드에서 작동합니다. 넓은 창에서는 계속 떠 있는 버튼을 사용합니다.
+
+<a id="chat-widget-style"></a>
 
 ### 채팅 위젯 스타일
 
-**App Style** 아래쪽에서 이동 가능한 채팅 버튼, 창, 섹션에 쓸 스타일로 **Default**(기본값), **Dottore**, **Prof. Mari** 중 하나를 고르세요. 폰트, 모양, 세 가지 주요 색상은 따로 바꿀 수 있으며, 세 가지 **Use widget … in chat**(채팅에서 위젯 폰트, 모양, 색상 사용) 스위치를 켜면 그 스타일이 메시지, 입력란, 채팅 컨트롤에도 적용됩니다. **Button size (px)**(버튼 크기, px)는 **Display Size**(디스플레이 사이즈)를 바꾸지 않고 이동 가능한 채팅 버튼과 아이콘의 크기를 바꿉니다. 32에서 96 사이의 값을 입력하거나, 비워 두면 기본값을 씁니다. 모든 컨트롤은 [사용자 지정 CSS 테마](custom-css-themes.md#ready-made-chat-window-styles)를 참고하세요.
+**Chat widget style**(채팅 위젯 스타일)은 이동 가능한 채팅 버튼, 창, 섹션의 모양을 바꿉니다. CSS는 필요하지 않습니다.
+
+1. **Settings → Appearance → App Style**(설정 → 모양 → 앱 스타일)를 여세요.
+2. **App Style** 아래쪽에서 **Chat widget style**을 찾으세요.
+3. 스타일을 고르세요.
+
+| 스타일 | 모습 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Default**(기본값) | 원래 모습입니다. |
+| **Dottore** | 차가운 파란색 계기 프레임, 옅은 금속 테두리, 잘린 모서리입니다. |
+| **Prof. Mari** | 금색 테두리의 동화책 프레임, 보석빛 파란색, 창 제목의 원석 장식입니다. 버튼은 창과 같은 배경을 사용합니다. |
+
+각 스타일에는 자체 폰트가 있고 라이트와 다크 모드에서 모두 작동하며, 버튼, 창, 펼칠 수 있는 섹션의 스타일을 함께 바꿉니다. 스타일을 고르면 **Font**, **Shape**(모양), 세 가지 색상이 모두 초기화됩니다. 창 위치는 유지됩니다.
+
+다음 설정은 따로 바꿀 수 있습니다.
+
+- **Font**와 **Shape**는 다른 값을 고르기 전까지 스타일을 따릅니다(**Preset font**(프리셋 폰트), **Preset shape**(프리셋 모양)). **Font** 목록에는 Marinara에 설치한 폰트도 포함됩니다.
+- **Border and button color**(테두리 및 버튼 색상)는 외곽선과 버튼 아이콘을 바꿉니다. 아이콘은 그라데이션의 첫 번째 색상을 사용합니다.
+- **Background color**(배경 색상)는 버튼, 창, 펼칠 수 있는 섹션, 편집 가능한 필드를 채웁니다.
+- **Text color**(텍스트 색상)는 위젯 글자 색을 바꿉니다. 그라데이션은 제목과 라벨에 표시되며, 편집 가능한 필드에는 첫 번째 색상을 사용합니다.
+
+각 색상에는 단색용 색상 선택기와 그라데이션 선택지가 있습니다. 컨트롤 옆의 **Reset color**(색상 초기화)를 누르면 다시 스타일의 라이트 또는 다크 색상을 따릅니다. 장식 문양은 원래 색상을 유지합니다.
+
+**Button size (px)**(버튼 크기(px))는 **Display Size**(디스플레이 사이즈)를 바꾸지 않고 이동 가능한 채팅 버튼과 아이콘의 크기를 바꿉니다. 32에서 96 사이의 값을 입력하거나, 비워 두면 기본값을 씁니다.
+
+이 선택은 같은 Marinara 서버를 사용하는 모든 브라우저에 동기화됩니다. 휴대폰에서는 **Chat tools**(채팅 도구) 메뉴도 위젯 스타일을 따릅니다.
+
+<a id="carry-the-style-into-the-chat"></a>
+
+#### 채팅에도 스타일 적용하기
+
+색상 선택기 아래의 스위치 세 개는 스타일의 적용 범위를 넓힙니다. 각 스위치는 처음에는 꺼져 있고 독립적으로 작동합니다. 하나를 끄면 해당 부분이 평소 채팅 스타일로 돌아가며, 다른 스타일을 골라도 스위치 선택은 유지됩니다.
+
+| 스위치 | 적용 내용 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Use widget font in chat**(프리셋 폰트 적용) | 메시지, 입력란, 채팅 컨트롤에 위젯 폰트를 적용합니다. |
+| **Use widget shape in chat**(프리셋 모양 적용) | Roleplay 메시지(클래식과 비주얼 노벨), Game 대화 상자, 입력란, 컨트롤에 프레임 모양을 적용합니다. Conversation 메시지는 자체 모양을 유지합니다. |
+| **Use widget colors in chat** | Conversation 메시지를 포함한 해당 영역에 테두리, 배경, 글자 색을 적용합니다. 사용자 지정 색상과 그라데이션도 적용됩니다. 따옴표 안의 대사는 각 캐릭터나 페르소나의 고유한 Dialogue Highlight Color를 유지합니다. 에이전트가 스타일을 적용한 카드처럼 HTML로 된 메시지는 자체 지정한 글자 색을 유지합니다. |
+
+기록 버튼(**Load More**(더 불러오기), **Show older**)도 다른 채팅 컨트롤처럼 스위치를 따릅니다. Game Mode에서는 방백, HUD 위젯, 지도 패널, 캐릭터 시트, 로그, 인벤토리, 전투 패널, 팝업 창에도 적용됩니다. Professor Mari가 이 영역에 쓸 사용자 지정 테마를 만들 수도 있습니다.
+
+사용자 지정 테마가 이 스타일보다 우선할 수 있습니다. [미리 만들어진 채팅 창 스타일](custom-css-themes.md#ready-made-chat-window-styles)을 참고하세요.
+
+<a id="display-size-and-chat-font-size"></a>
 
 ### 디스플레이 사이즈와 채팅 폰트 사이즈
 
@@ -95,6 +136,10 @@
 | **Maximum**(최대) | 34 px |
 
 - **Chat Font Size**(채팅 폰트 사이즈)는 채팅 메시지 글자 크기를 정하는 슬라이더입니다. 범위는 12 px에서 72 px까지이고, 기본값은 16 px입니다.
+- **Bold dialogue in quotes**(따옴표 안의 대사를 굵게 표시, 기본값 켜짐)는 `"I missed you," she said.`의 따옴표 안 단어처럼 채팅 메시지에서 따옴표로 묶인 대사를 굵게 표시합니다. 대사 강조 색상은 계속 적용됩니다. 굵게 표시하지 않고 대사 색상만 유지하려면 끄세요.
+- **Quote style**(따옴표 스타일)은 메시지 입력란과 AI 답변에서 직선형 따옴표와 둥근 따옴표를 통일하는 방식을 정합니다. **Straight**(기본값)는 일반 따옴표를 유지합니다. **Typographic**은 둥근 따옴표와 아포스트로피로 바꿉니다. 두 표시 스위치와 달리 입력하고 저장하는 텍스트 자체를 바꿉니다.
+- **Convert LaTeX symbols**(LaTeX 기호 변환, 기본값 켜짐)는 모델이 쓰는 LaTeX 명령을 일반 기호로 보여 줍니다. `\rightarrow`, `\neq`, `\times`, `\alpha`가 `→`, `≠`, `×`, `α`로 표시됩니다. 코드는 그대로 두며 저장된 메시지는 원문을 유지합니다.
+- **Use solid colors for inline names**(인라인 이름에 단색 강제 적용)는 각 이름 그라데이션에서 가장 밝은 색상을 사용합니다. **Chat Settings → Card Theming**(채팅 설정 → 카드 테마)에서 인라인 이름 색상을 켜야 합니다.
 
 **Font**(폰트) 드롭다운도 같은 섹션에 있습니다. [사용자 지정 폰트와 Google Fonts](fonts.md)를 참고하세요.
 
@@ -113,6 +158,8 @@
 
 **Weather effects**(동적 날씨 효과(비, 눈, 안개 등))는 기본값이 켜짐입니다. 이야기 속 날씨와 시간대에 맞춰 날씨 파티클을 보여 줍니다. 해당 채팅에서 **World State**(월드 트래커) 에이전트가 켜져 있으면 에이전트가 이야기에서 날씨를 읽고, 효과도 저절로 바뀝니다. [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)를 참고하세요. Roleplay에서는 **Chat Settings → Background**(채팅 설정 → 배경)의 **Weather effect**에서 효과를 직접 고를 수도 있습니다. 이야기 속 날씨가 바뀌면 World State 에이전트가 직접 고른 효과를 덮어씁니다.
 
+<a id="backgrounds"></a>
+
 ### 배경
 
 **Backgrounds** 섹션에는 **Chat Background**(채팅 배경화면) 선택기와 **Background Blur**(배경 흐림)가 있습니다. 컨트롤이 두 개 더 있습니다. **Conversation background image opacity**(대화 배경 이미지 불투명도)는 Conversation 모드에서 그라데이션이 보이는 상태로 채팅 배경이 얼마나 진하게 보일지 정합니다. **Chat List Backgrounds**(채팅 목록 배경)는 채팅 목록에서 각 채팅의 배경을 행 뒤에 은은한 배너로 보여 줍니다. **Active & Hovered**, **Every Row**, **Off** 중에서 고르세요. [채팅 배경](chat-backgrounds.md)을 참고하세요.
@@ -129,9 +176,9 @@
 
 ## Roleplay 버튼
 
-**Tracker Panel** 카드에서 **World State in the top bar**(상단 바에 월드 상태 표시, 기본값 꺼짐)를 켜면 휴대폰이나 너비 768픽셀 미만의 창에서 **World State** 버튼이 채팅 위 대신 상단 바의 여유 공간 가운데에 놓입니다. 버튼을 탭하면 World State가 열리고 다시 탭하면 닫힙니다. 넓은 창에서는 달라지지 않습니다.
-
 **Tracker Panel**은 Roleplay 트래커 사이드 패널의 모양을 정합니다. [Roleplay HUD와 트래커](../roleplay/hud-and-trackers.md)를 참고하세요.
+
+**Tracker Panel** 카드에서 **World State in the top bar**(상단 바에 월드 상태 표시, 기본값 꺼짐)를 켜면 휴대폰이나 너비 768픽셀 미만의 창에서 **World State** 버튼이 채팅 위 대신 상단 바의 여유 공간 가운데에 놓입니다. 버튼을 탭하면 World State가 열리고 다시 탭하면 닫힙니다. 넓은 창에서는 달라지지 않습니다.
 
 **Roleplay Presentation**은 Roleplay 메시지의 모양을 정합니다.
 
@@ -145,13 +192,13 @@
 | **Message avatar scale**(메시지 아바타 크기) | 75%에서 250%까지의 슬라이더입니다. 이 기기에만 저장됩니다. | 100% |
 | **Default sprite scale**(기본 스프라이트 배율) | 50%에서 175%까지의 슬라이더입니다. 채팅별로 지정한 스프라이트 크기가 계속 우선합니다. | 100% |
 
-이 섹션에는 **Custom chat width**(사용자 지정 채팅 너비), **Always display swipe menu**, **Reduced paint effects**(렌더링 효과 간소화), **Show Thinking In Messages**(메시지에 추론 표시), **Don't Collapse Thinking**(생각 접지 않기), **Narrator's Cycling Avatars**(내레이터 아바타 순환)도 있습니다. **Reduced paint effects**는 부담이 큰 투명 효과와 그림자를 단순하게 바꿔 화면 이동을 매끄럽게 유지합니다. **Visual Novel display**를 켜면 **Paragraph delay**(문단 지연 시간)를 정할 수 있는 **Auto-play VN paragraphs**(VN 문단 자동 재생), **Dialogue portrait scale**(대화 초상화 배율), **Full-body sprite scale**(전신 스프라이트 크기)도 나타납니다.
+이 섹션에는 **Custom chat width**(사용자 지정 채팅 너비), **Always show swipe controls**, **Simplify Roleplay effects**(렌더링 효과 간소화), **Show reasoning in messages**(메시지에 추론 표시), **Keep reasoning expanded**(생각 접지 않기), **Cycle Narrator avatars**(내레이터 아바타 순환), **Color Narrator avatar borders**(내레이터 아바타 테두리)도 있습니다. **Simplify Roleplay effects**는 부담이 큰 투명 효과와 그림자를 단순하게 바꿔 화면 이동을 매끄럽게 유지합니다. **Color Narrator avatar borders**는 각 캐릭터의 이름 색상이나 그라데이션의 첫 번째 색상을 사용합니다. **Visual Novel display**를 켜면 **Paragraph delay**(문단 지연 시간)를 정할 수 있는 **Auto-play paragraphs**(VN 문단 자동 재생), **Dialogue portrait scale**(대화 초상화 배율), **Full-body sprite scale**(전신 스프라이트 크기)도 나타납니다.
 
 ## Game 버튼
 
-**Game Presentation**의 **Game VN Art**(게임 비주얼노벨 아트)에는 슬라이더가 두 개 있습니다. **Dialogue portrait scale**(75%에서 175%, 기본값 100%)과 **Full-body sprite scale**(75%에서 275%, 기본값 135%)입니다.
+**Game Presentation**의 **Portraits and sprites**(게임 비주얼노벨 아트)에는 슬라이더가 두 개 있습니다. **Dialogue portrait scale**(75%에서 175%, 기본값 100%)과 **Full-body sprite scale**(75%에서 275%, 기본값 135%)입니다.
 
-**Game Dialogue Display**(게임 대사 화면)는 대화 상자의 동작 방식을 정합니다.
+**Dialogue display**(게임 대사 화면)는 대화 상자의 동작 방식을 정합니다.
 
 - **Classic Dialogue Box**(기본값)는 현재 구간 하나만 보여 줍니다. 지난 대사는 **Logs**(로그) 버튼에 있습니다.
 - **History Above Dialogue Box**는 이전 구간을 대화 상자 위쪽에 표시하며, 그 자리에서 세션 전체를 스크롤할 수 있습니다.

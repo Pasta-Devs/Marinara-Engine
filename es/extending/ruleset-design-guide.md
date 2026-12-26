@@ -1,48 +1,29 @@
-# Guía para crear conjuntos de reglas
+# Guía de diseño de conjuntos de reglas
 
-Usa esta página para planificar un conjunto de reglas de Game Mode para tu propio sistema de mesa antes de abrir las páginas de referencia. Explica cómo encajan las partes de un conjunto de reglas, qué decisiones importan más y qué aprendimos al convertir 16 sistemas muy diferentes. La referencia clave por clave empieza en [Escribir conjuntos de reglas de Game Mode](../extending/writing-rulesets.md), y cada sección siguiente enlaza la página que resume.
+<a id="ruleset-creators-guide"></a>
 
-Un conjunto de reglas es un archivo JSON (o un paquete de archivos) que le dice a Marinara Engine cómo funciona tu sistema. El Engine tira entonces cada prueba, aplica cada cambio de ficha y puede resolver peleas completas según tus reglas. Nada en un conjunto de reglas es código, así que diseñas rellenando las mecánicas que el Engine ya conoce. Una mecánica que no conoce es una solicitud de función para el Engine.
+Usa esta página para planificar un conjunto de reglas de Game Mode para tu propio sistema de mesa antes de abrir las páginas de referencia. Explica cómo encajan las partes de un conjunto de reglas, qué decisiones importan más y qué aprendimos al convertir 16 sistemas muy diferentes. Para empezar, probar y compartir un archivo de conjunto de reglas, y para ver las páginas de referencia en orden de lectura, consulta [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md). Cada sección siguiente enlaza la página que resume.
+
+El Engine tira cada prueba, aplica cada cambio de ficha y puede resolver peleas completas según tus reglas. Diseñas rellenando las mecánicas que el Engine ya conoce. Si tu sistema necesita algo que le falta al Engine, [abre una incidencia](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) en el repositorio del Engine y explica qué necesitan tus reglas.
 
 Un número entre paréntesis después de una clave, como (1.135), indica la versión menor de Capability API que la añadió. Un paquete que usa la clave declara esa versión menor o una posterior. Si no se muestra ningún número, la página de referencia enlazada lo indica (consulta [Versionado, pruebas y publicación](#versioning-testing-and-publishing)).
 
 Es fácil confundir dos términos:
 
-- **Classic y Tactical** son _estilos de combate_: una batalla con menús y filas delanteras y traseras, o una batalla sobre un tablero. Cualquier partida, con o sin conjunto de reglas, usa uno de ellos. El tercer estilo, **Narrated**, no tiene pantalla de batalla: el Game Master cuenta la pelea y ninguna regla la resuelve.
+- **Turn-Based** y **Tactical** son _estilos de combate_: una batalla con menús y filas delanteras y traseras, o una batalla sobre un tablero. Cualquier partida, con o sin conjunto de reglas, usa uno de ellos. En un archivo de conjunto de reglas, el id del estilo Turn-Based es `classic`. El tercer estilo, **Narrated**, no tiene pantalla de batalla: el Game Master cuenta la pelea y ninguna regla la resuelve.
 - **Las reglas propias de Marinara** son las que usa una partida cuando no tiene conjunto de reglas. Un conjunto de reglas las sustituye.
 
 ## Anatomía de un conjunto de reglas
 
-Un conjunto de reglas es un archivo JSON de como máximo 512 KB, que se valida entero al importarlo. Los conjuntos de reglas más grandes separan sus catálogos en un paquete. Empieza copiando el ejemplo más cercano a tus dados:
+Un conjunto de reglas es un archivo JSON que se valida entero al importarlo. Los conjuntos de reglas más grandes separan sus catálogos y traducciones en un archivo de paquete. [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md) tiene lo que necesitas para empezar:
 
-- [`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json): 2d6 más un atributo.
-- [`gravewatch.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/gravewatch.json): una reserva de d10.
-- El [paquete completo de 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014) en Marinara-Agents.
+- los [archivos de ejemplo](writing-rulesets.md#start-a-ruleset) para copiar y la línea `$schema` que ofrece autocompletado y comprobaciones de errores de escritura en tu editor
+- [Partes del archivo](writing-rulesets.md#parts-of-the-file): cada clave de nivel superior, el límite de tamaño y las reglas de los id
+- el [archivo de paquete](writing-rulesets.md#as-a-package-file) y dónde se guarda cada tipo de conjunto de reglas compartido
 
-Indícale a tu editor el [JSON Schema](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/extending/ruleset.schema.json) con una línea `$schema` para autocompletar y comprobar errores de escritura.
+Dos reglas dan forma al diseño desde el principio. Mantén los id estables una vez que publiques, porque los personajes guardados, otros conjuntos de reglas que toman prestados tus catálogos y las superposiciones de Experience apuntan a ellos. Y todo lo que llega al modelo (nombres, etiquetas, texto del Game Master) ocupa una sola línea, sin corchetes y sin `{{` ni `}}`.
 
-| Clave                                                            | Qué contiene                                                                                                      | Referencia                                                                                                                                          |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`, `id`, `version`, `name`, `edition`, `license` | Identidad. `version` es un número entero que se aumenta con cada cambio publicado                                             | [Escribir conjuntos de reglas](../extending/writing-rulesets.md)                                                                                               |
-| `coverage`                                                     | Lo que cubre el conjunto de reglas (pruebas, combate y demás) y el resumen de una línea del asistente                              | [Escribir conjuntos de reglas](../extending/writing-rulesets.md)                                                                                               |
-| `resolution`                                                   | Cómo se tira una prueba: uno de cinco tipos, más franjas de resultado, gastos y repeticiones de tirada                                   | [Pruebas](../extending/ruleset-checks.md)                                                                                                           |
-| `sheet`                                                        | Atributos, habilidades, campos, listas, reservas vivas, contadores, estados, contadores de heridas, penalizaciones, migraciones                  | [Fichas](../extending/ruleset-sheets.md)                                                                                                           |
-| `party`, `clocks`                                              | Una ficha compartida del grupo (tripulación, nave, puntos de historia) y relojes de progreso                                                | [Fichas](../extending/ruleset-sheets.md)                                                                                                           |
-| `rests`                                                        | Lo que restaura y elimina cada descanso                                                                                 | [Fichas](../extending/ruleset-sheets.md)                                                                                                           |
-| `gm`, `gmReference`                                            | Texto del Game Master, el resumen por personaje, quién controla a los oponentes y una referencia de reglas de hasta 16,000 caracteres | [Fichas](../extending/ruleset-sheets.md)                                                                                                           |
-| `catalogs`                                                     | Entradas ya preparadas (conjuros, talentos, criaturas), cada una con un bloque `mechanics` opcional                           | [Catálogos](../extending/ruleset-catalogs.md), [Mecánicas](../extending/ruleset-mechanics.md), [Creador](../extending/ruleset-character-builder.md) |
-| `items`                                                        | Categorías, armas, armaduras, munición, botín, dinero, equipo inicial, mercados                                       | [Objetos](../extending/ruleset-items.md)                                                                                                             |
-| `battle`                                                       | Presta los números de tu ficha a las peleas Classic y Tactical propias de Marinara                                           | [Combate](../extending/ruleset-combat.md)                                                                                                           |
-| `combat`                                                       | Resuelve la pelea completa según tus reglas, con bestiario, tablero, reacciones y enfrentamientos                                 | [Combate](../extending/ruleset-combat.md)                                                                                                           |
-| `layers`                                                       | Variantes que un jugador activa para una partida (Low magic, Hard winter)                                                   | [Capas y traducciones](../extending/ruleset-layers-and-translations.md)                                                                         |
-
-**IDs.** El ID del conjunto de reglas usa minúsculas, dígitos y guiones simples (`ember-roads`). Los IDs de la ficha usan minúsculas, dígitos y guiones bajos, y empiezan por una letra (`grit_max`). Mantén los IDs estables una vez que publiques, porque los personajes guardados, otros conjuntos de reglas que toman prestados tus catálogos y las superposiciones de Experiences apuntan a ellos.
-
-**Texto seguro para prompts.** Todo lo que llega al modelo (nombres, etiquetas, texto del Game Master) ocupa una sola línea, sin corchetes y sin `{{` ni `}}`.
-
-**Paquetes.** Un conjunto de reglas demasiado grande para un solo archivo se distribuye como `<id>.ruleset.json`: un manifiesto más `ruleset.json`, hasta 12 archivos `catalogs/<id>.json` de 2 MB cada uno y hasta 40 traducciones, todo en base64. Se rechazan los archivos zip. Un editor de conjuntos de reglas como Pixelforge crea este archivo por ti. El manifiesto declara la versión menor de Capability API que necesita tu conjunto de reglas.
-
-**Cómo se clasifica un conjunto de reglas.** Un archivo importado se convierte en `local/<id>`, uno de un repositorio de GitHub se convierte en `<owner>/<id>` y el del catálogo oficial conserva su ID sin prefijos. Dos autores pueden publicar cada uno un `v20` sin entrar en conflicto.
+<a id="checks-dice-and-the-sheet"></a>
 
 ## Pruebas, dados y la ficha
 
@@ -56,28 +37,30 @@ Tu primera decisión, y la más importante, es `resolution.kind`, porque todo lo
 | `roll-against` | Saca un resultado igual o inferior (o superior) al número de la ficha                                                                                            | Call of Cthulhu, GURPS, BRP, X-in-6 de la vieja escuela                     |
 | `symbol-pool`  | Forma y mejora dados narrativos, cancela los símbolos opuestos                                                                                | Genesys y similares                                                |
 
-Después añade lo que necesite tu sistema. Todo está en [Pruebas de conjuntos de reglas](../extending/ruleset-checks.md):
+Después añade lo que necesite tu sistema. Todo está en [Pruebas de conjuntos de reglas](ruleset-checks.md):
 
-- **Franjas de resultado** (`resolution.outcomes`, 1.135): de dos a ocho resultados con etiqueta según el margen o el total, como grados de éxito, "éxito con un coste" o éxitos difíciles y extremos. Cada franja puede llevar una línea que le diga al Game Master qué significa en la mesa. Esta fue la función que más sistemas necesitaron entre los que convertimos.
+- **Franjas de resultado** (`resolution.outcomes`, 1.135): de dos a ocho resultados con etiqueta según el margen, el total o (en una prueba `roll-against` de valor máximo) una fracción del objetivo, como grados de éxito, "éxito con un coste" o éxitos difíciles y extremos. Cada franja puede llevar una línea que le diga al Game Master qué significa en la mesa. Esta fue la función que más sistemas necesitaron entre los que convertimos.
 - **Pruebas que tiran a su manera** (`resolution.overrides`, 1.140): unas cuantas habilidades con dados diferentes, como habilidades de ladrón con d100 y Abrir puertas con d6 en un juego d20.
 - **Gastar para cambiar una tirada** (`resolution.spend`) y repeticiones gratuitas (`resolution.reroll`): fuerza de voluntad para un éxito, Suerte, puntos de héroe. `perCheck` limita lo que puede comprar una tirada, así que una reserva llena no puede comprar un resultado seguro.
 - **Un amuleto que cambia una tirada**: pon `mechanics.check` en la entrada de catálogo que eligió un personaje, pagado con el coste propio de esa entrada.
 
-**Lo que una prueba aún no puede hacer.** Reservas enfrentadas (se comparan dos participantes que tiran) y reservas que se suman con un dado comodín, como en OpenD6. Ambas necesitan un nuevo tipo de resolución dentro del Engine. Si tu sistema depende de una, abre una solicitud de función en el repositorio del Engine con unas cuantas tiradas resueltas; se convierten en las pruebas.
+**Lo que una prueba todavía no puede hacer.** Reservas enfrentadas (se comparan dos tiradas) y reservas de suma con un dado salvaje, como en OpenD6. Consulta [Qué puede y qué no puede hacer un conjunto de reglas](writing-rulesets.md#what-a-ruleset-can-and-cannot-do) para saber cómo pedir un nuevo tipo de resolución.
 
-**La ficha** ([Fichas de conjuntos de reglas](../extending/ruleset-sheets.md)) contiene atributos, habilidades, campos, listas y valores derivados, más el estado activo que el Engine cambia durante la partida:
+**La ficha** ([Fichas de conjuntos de reglas](ruleset-sheets.md)) contiene atributos, habilidades, campos, listas y valores derivados, más el estado activo que el Engine cambia durante la partida:
 
 - **Reservas** como puntos de golpe, fuerza de voluntad, motas o espacios de conjuro, que se gastan y restauran mediante comandos de ficha y descansos.
 - **Contadores** como estrés, Ruina o XP, con activadores cuando se llenan.
 - **Contadores de heridas**, para una salud que se expresa en niveles con nombre o casillas numeradas en vez de un número, con penalizaciones a las tiradas.
 - **Estados vivos** como una forma, una postura o el ánima, que pueden cambiar las tiradas mientras se mantienen.
-- **Ficha del grupo y relojes**: una tripulación, una nave o puntos de historia compartidos, y relojes de progreso de 4, 6 u 8 segmentos.
+- **Ficha del grupo y relojes**: una tripulación, una nave o puntos de historia compartidos, y relojes de progreso (4, 6 u 8 segmentos de forma predeterminada, cualquier tamaño de 2 a 12).
 
-El Game Master cambia la ficha mediante comandos de ficha que el Engine le enseña automáticamente, con tus propios IDs, así que no los explicas en `gm.sheetGuidance`. El avance permanente (XP, puntos nuevos, subidas de nivel) usa comandos de ficha de catálogo; consulta [Catálogos de conjuntos de reglas](../extending/ruleset-catalogs.md).
+El Game Master cambia la ficha mediante comandos de ficha que el Engine le enseña automáticamente, con tus propios IDs, así que no los explicas en `gm.sheetGuidance`. El avance permanente (XP, puntos nuevos, subidas de nivel) usa comandos de ficha de catálogo; consulta [Catálogos de conjuntos de reglas](ruleset-catalogs.md).
 
-**Crear personajes.** El [creador de personajes](../extending/ruleset-character-builder.md) guía al jugador por los pasos que defines: origen y clase, puntuaciones (tiradas, compradas o asignadas), competencias, conjuros, equipo y dinero inicial, con comprobaciones de legalidad y creación compartida del grupo. Los catálogos pueden tomar prestado el catálogo de otro conjunto de reglas instalado con `from` (1.220), así que una variante de 5e puede reutilizar las criaturas y los conjuros del SRD en vez de copiarlos.
+**Crear personajes.** El [creador de personajes](ruleset-character-builder.md) guía al jugador por los pasos que defines: origen y clase, puntuaciones (tiradas, compradas o asignadas), competencias, conjuros, equipo y dinero inicial, con comprobaciones de legalidad y creación compartida del grupo. Los catálogos pueden tomar prestado el catálogo de otro conjunto de reglas instalado con `from` (1.220), así que una variante de 5e puede reutilizar las criaturas y los conjuros del SRD en vez de copiarlos.
 
 **Texto del Game Master.** `gm.checkGuidance` y `gm.sheetGuidance` (1,500 caracteres cada uno) se envían cada turno, así que mantenlos breves. `gm.worldGuidance` se lee una vez, cuando se crea el mundo ("sin pólvora", "la magia es escasa"). `gmReference` contiene hasta 16,000 caracteres de reglas más completas en el prompt (las instrucciones enviadas a la IA) de sistema estable. `gm.sheetSummary` elige lo que ve el modelo por personaje, y todo lo que aparece ahí cuesta tokens (fragmentos de texto) cada turno. Escríbelo todo con tus propias palabras, nunca copies texto del manual de reglas.
+
+<a id="combat"></a>
 
 ## Combate
 
@@ -85,11 +68,11 @@ Un conjunto de reglas participa en las peleas con uno de tres grados de profundi
 
 | Profundidad          | Qué escribes                                                                        | Qué ocurre en una pelea                                                                                                                                   | Adecuado para                                                          |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Ninguna           | Sin bloque `battle` ni `combat`                                                         | El combate Classic o Tactical propio de Marinara crea a los combatientes por su cuenta. La ficha no cambia                                                              | Sistemas narrativos donde las peleas son ficción (Fate, Blades, Trophy) |
+| Ninguna           | Sin bloque `battle` ni `combat`                                                         | El combate Turn-Based o Tactical propio de Marinara crea a los combatientes por su cuenta. La ficha no cambia                                                              | Sistemas narrativos donde las peleas son ficción (Fate, Blades, Trophy) |
 | Prestar la ficha | Un bloque `battle`: reserva de salud, reserva de energía opcional, espacios de conjuro, hasta 8 listas de habilidades | Los cálculos y dados de Marinara, pero la salud empieza con la misma proporción de la barra que en la ficha, y el resultado se vuelve a escribir en ella                                  | Sistemas ligeros que quieren consecuencias duraderas                     |
 | Tus propias reglas | Un bloque `combat`                                                                      | Tus dados resuelven cada ataque, salvación y enfrentamiento. Los oponentes vienen de tu bestiario o escala de amenaza, y cada coste se escribe en la ficha al producirse | Sistemas tácticos con muchas reglas (5e, Pathfinder, Storyteller, Genesys)   |
 
-**El bloque `combat`** parametriza uno de tres tipos que tiene el Engine: `attack-vs-defense` (dados contra un número de defensa), `dice-pool` (tus reservas, contando éxitos) o `symbol-pool` (dados narrativos con gastos, 1.382). Lo esencial es `health` (una reserva que disminuye, un contador de heridas que se marca o un contador simple que se llena, 1.383), `defense`, `initiative`, `attackRoll`, una `economy` de acciones y las listas que se convierten en `attacks` y `abilities`. Un bloque pequeño completo ocupa unas 25 líneas; el bloque de Ember Roads en [Combate de conjuntos de reglas](../extending/ruleset-combat.md#combat-a-fight-your-own-rules-resolve) es una buena plantilla.
+**El bloque `combat`** parametriza uno de tres tipos que tiene el Engine: `attack-vs-defense` (dados contra un número de defensa), `dice-pool` (tus reservas, contando éxitos) o `symbol-pool` (dados narrativos con gastos, 1.382). Lo esencial es `health` (una reserva que disminuye, un contador de heridas que se marca o un contador simple que se llena, 1.383), `defense`, `initiative`, `attackRoll` (solo para `attack-vs-defense`; `dice-pool` lo rechaza), una `economy` de acciones y las listas que se convierten en `attacks` y `abilities`. Un bloque pequeño puede ocupar unas 25 líneas; el bloque recortado de Ember Roads en [Combate de conjuntos de reglas](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) es una buena plantilla.
 
 Más allá de lo esencial, añade lo que necesite tu sistema:
 
@@ -97,17 +80,17 @@ Más allá de lo esencial, añade lo que necesite tu sistema:
 - **Salvaciones**, concentración, reglas de agonía y reacciones que se mantienen en **ventanas** (una entrada puede esperar a `used`, `aimed`, `hit`, `harmed`, `falls` o `turn-start`).
 - **Enfrentamientos** para agarrar, empujar y liberarse.
 - **Criaturas**: un catálogo de bestiario que lee la pelea, con bloques de estadísticas, acciones, sentidos y lanzamiento de conjuros. Una **escala de amenaza** permite al Game Master inventar un oponente para una pelea, y `combat.threat.budget` (1.803) crea encuentros con un presupuesto de experiencia por dificultad.
-- **Mecánicas de las entradas** en las entradas de catálogo: formas de área, zonas duraderas, muros, invocaciones, curas y sentidos. Consulta [Mecánicas de las entradas de conjuntos de reglas](../extending/ruleset-mechanics.md).
+- **Mecánicas de las entradas** en las entradas de catálogo: formas de área, zonas duraderas, muros, invocaciones, curas y sentidos. Consulta [Mecánicas de las entradas de conjuntos de reglas](ruleset-mechanics.md).
 
-**Classic o Tactical.** Tus propias peleas solo tienen tablero si `combat` declara `distance` (`label`, `perCell`) y la ficha o las criaturas dan movimiento. Sin ellos, una partida Tactical sigue usando tus reglas mediante el teatro de la mente. Si tus reglas dependen de la posición (áreas, alcance, flanqueo), establece `"styles": ["tactical"]` (1.379) para que cada partida con tu conjunto de reglas tenga un tablero.
+**Turn-Based o Tactical.** Tus propias peleas solo tienen tablero si `combat` declara `distance` (`label`, `perCell`) y la ficha o las criaturas dan movimiento. Sin ellos, una partida Tactical sigue usando tus reglas mediante el teatro de la mente. Si tus reglas dependen de la posición (áreas, alcance, flanqueo), establece `"styles": ["tactical"]` (1.379) para que cada partida con tu conjunto de reglas tenga un tablero.
 
-**El arte de criaturas** es independiente de las reglas: un [paquete de criaturas](../extending/writing-creature-packs.md) (`.creatures.json`, más fácil de crear en Pixelforge) dibuja tu bestiario en el tablero Tactical haciendo coincidir los IDs de criatura. Lo que no tiene arte conserva una ficha.
+**El arte de criaturas** es independiente de las reglas: un [paquete de criaturas](writing-creature-packs.md) (`.creatures.json`, más fácil de crear en Pixelforge) dibuja tu bestiario en el tablero Tactical haciendo coincidir los IDs de criatura. Lo que no tiene arte conserva una ficha.
 
-**Los límites conocidos** se enumeran en [Todavía no](../extending/ruleset-combat.md#not-yet). Los que más afectaron a las conversiones fueron las tiradas de defensa enfrentadas (Esquivar y Contraatacar, Parar y Bloquear), las localizaciones de impacto, la iniciativa por bando y las reacciones a reacciones. El Game Master los narra alrededor de la pelea del Engine.
+**Los límites conocidos** se enumeran en [Todavía no](ruleset-combat.md#not-yet). Los que más afectaron a las conversiones fueron las tiradas de defensa enfrentadas (Esquivar y Contraatacar, Parar y Bloquear), las localizaciones de impacto, la iniciativa por bando y las reacciones a reacciones. El Game Master los narra alrededor de la pelea del Engine.
 
 ## La IA de combate: mentes, temperamentos y quién controla a los oponentes
 
-El Engine controla a cada oponente y compañero de IA que no controle nadie más, sin una llamada al modelo por turno. Es independiente del conjunto de reglas: la probamos con conversiones de Storyteller, Exalted, juegos de la vieja escuela, Call of Cthulhu, GURPS y Genesys, además de 5e. Funciona sin ninguna de las claves siguientes; estas hacen que tus criaturas peleen según su naturaleza. Todas están en [Mecánicas de las entradas de conjuntos de reglas](../extending/ruleset-mechanics.md), y el diseño está en [IA de combate de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+El Engine controla a cada oponente y compañero de IA que no controle nadie más, sin una llamada al modelo por turno. Es independiente del conjunto de reglas: la probamos con conversiones de Storyteller, Exalted, juegos de la vieja escuela, Call of Cthulhu, GURPS y Genesys, además de 5e. Funciona sin ninguna de las claves siguientes; estas hacen que tus criaturas peleen según su naturaleza. Todas están en [Mecánicas de las entradas de conjuntos de reglas](ruleset-mechanics.md), y el diseño está en [IA de combate de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Clave                                                               | Qué controla                                                                                                                                                                                                          | API            |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -126,9 +109,11 @@ El Engine controla a cada oponente y compañero de IA que no controle nadie más
 
 **Sistemas narrativos.** De forma predeterminada, el Engine controla a los enemigos ordinarios y el Game Master controla a los jefes. Para un sistema cuya oposición es ficción en vez de daño (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` permite al modelo interpretar a cada oponente según su personaje. Solo tiene efecto cuando el jugador activó "GM directs bosses" (El GM dirige a los jefes) en la configuración, porque ese es su consentimiento para las llamadas al modelo durante las peleas.
 
-**Sin un bloque de combate**, tus partidas siguen teniendo moral en las peleas Classic y Tactical: cada enemigo que no sea jefe ni carezca de mente obtiene una puntuación de 2 a 12 según su mente y temperamento, y los enemigos pensantes pueden rendirse. Quien escribe el encuentro puede marcar el `leader` de un bando.
+**Sin un bloque de combate**, tus partidas siguen teniendo moral en las peleas Turn-Based y Tactical: cada enemigo que no sea jefe ni carezca de mente obtiene una puntuación de 2 a 12 según su mente y temperamento, y los enemigos pensantes pueden rendirse. Quien escribe el encuentro puede marcar el `leader` de un bando.
 
 **Temperamento del grupo.** Cada miembro del grupo recibe un temperamento a partir de su Description (Descripción) cuando empieza una partida, y solo cambia por motivos de la historia en la revisión de final de sesión. Los compañeros de IA pelean según ese temperamento. Un conjunto de reglas no lo establece, pero tu texto del Game Master puede apoyarse en él.
+
+<a id="layers-overlays-and-migrations"></a>
 
 ## Capas, superposiciones y migraciones
 
@@ -145,7 +130,7 @@ Una capa no puede añadir un campo, valor, habilidad, reserva, descanso, vendedo
 
 **Las superposiciones** (1.355) permiten que el paquete de mapas de una Experience añada criaturas, estados, estados de ficha, objetos y contadores (1.367) a tu conjunto de reglas mientras esa Experience esté activa. Mantén los monstruos y el botín específicos de la aventura en una superposición, no en tu conjunto de reglas base. Una superposición que reutiliza uno de tus IDs, o que no encaja, se omite entera, lo que es otro motivo para mantener los IDs estables. Referencia: [superposiciones de conjuntos de reglas](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
 
-**Las migraciones** (`sheet.migrations`, 1.77) indican cómo se trasladan los personajes guardados cuando renombras un campo, divides un nivel en niveles por clase o divides una reserva. Añadir elementos no necesita migración; aumenta `sheet.version` cuando cambia la estructura de la ficha. Referencia: [Capas, traducciones y migraciones](../extending/ruleset-layers-and-translations.md).
+**Las migraciones** (`sheet.migrations`, 1.77) indican cómo se trasladan los personajes guardados cuando renombras un campo, divides un nivel en niveles por clase o divides una reserva. Añadir elementos no necesita migración; aumenta `sheet.version` cuando cambia la estructura de la ficha. Referencia: [Capas, traducciones y migraciones](ruleset-layers-and-translations.md).
 
 ## Traducciones
 
@@ -166,7 +151,7 @@ Una traducción usa la cadena en inglés como clave, palabra por palabra:
 - **En el catálogo oficial**, cada idioma es un paquete separado, `<id>-<version>.<language>.json`, enumerado en `locales` en la entrada del catálogo con su URL, sha256, tamaño y un nombre y descripción de tienda traducidos. El Engine descarga solo el paquete de su idioma actual y lo sustituye cuando cambia el idioma. Incluir los 11 idiomas del SRD en un solo archivo aumentó la descarga de 7 MB a 34 MB, por eso los paquetes están separados.
 - Una traducción corregida no necesita una nueva `version`.
 
-El paquete del SRD distribuye 11 idiomas de esta forma y es el modelo que debes copiar. Referencia: [Traducciones](../extending/ruleset-layers-and-translations.md#translations).
+El paquete del SRD distribuye 11 idiomas de esta forma y es el modelo que debes copiar. Referencia: [Traducciones](ruleset-layers-and-translations.md#translations).
 
 ## El paquete de 5e (SRD 5.1): un ejemplo de tamaño completo
 
@@ -213,27 +198,19 @@ Convertimos 16 sistemas de una colección de la comunidad a este formato, desde 
 
 **Importan dos números de versión.** La `version` de tu conjunto de reglas es un número entero que aumentas con cada cambio publicado. Una versión instalada nunca se reescribe, y cada partida permanece ligada a la versión exacta con la que se creó, así que una campaña en curso nunca cambia sus cálculos. La versión de **Capability API** indica qué funciones del Engine necesita tu archivo. El manifiesto de un paquete declara `schemaVersion: 2` y `capabilityApi: { "major": 1, "minor": N }`, donde N es la versión menor más alta de cualquier clave que uses, para que nunca se ofrezca tu conjunto de reglas a un Engine más antiguo. Los conjuntos de reglas del catálogo oficial necesitan al menos 1.374. Un archivo simple que importas no necesita nada, porque el Engine que lo lee lo valida.
 
-**El ciclo del borrador.** Editar, aumentar `version`, importar, iniciar una partida nueva. Se rechaza importar la misma versión con contenido diferente. Las versiones antiguas permanecen instaladas hasta que retires el conjunto de reglas. Aumenta `sheet.version` cuando cambia la estructura de la ficha y escribe una migración cuando se trasladan valores.
+**El ciclo de borrador** (editar, aumentar `version`, importar, iniciar una partida nueva) se explica en [Cambiar un conjunto de reglas que ya importaste](writing-rulesets.md#change-a-ruleset-you-already-imported). Aumenta `sheet.version` cuando cambie la forma de la ficha y escribe una migración cuando se muevan valores.
 
 **Pruebas.**
 
 - Usa la línea `$schema` para que tu editor detecte errores de escritura y tipos incorrectos mientras escribes.
-- Impórtalo: activa **Settings → Advanced → Danger Zone → Allow custom Agent imports** (Configuración → Avanzado → Zona de peligro → Permitir importaciones de agentes personalizados), y después usa **Agents → Import agents → Game Mode ruleset** (Agentes → Importar agentes → Conjunto de reglas de Game Mode). La revisión enumera cada problema con su ruta antes de guardar nada, incluidos los nombres que no apuntan a nada.
+- Impórtalo (consulta [Probar tu conjunto de reglas](writing-rulesets.md#try-your-ruleset)). La revisión enumera cada problema con su ruta antes de guardar nada, incluidos los nombres que no apuntan a nada.
 - Juega unas cuantas pruebas de cada tipo que declaraste, incluidas las excepciones, los gastos y cada franja de resultado. El registro muestra los cálculos reales.
-- Si tienes un bloque `combat`, pelea tanto en Classic como en Tactical, con compañeros de IA, contra criaturas de cada mente. Vigila los estancamientos (nadie puede alcanzar a nadie), el fuego amigo de las áreas y los enemigos que nunca usan sus mejores acciones.
+- Si tienes un bloque `combat`, pelea en cada estilo que permita (consulta `combat.styles`), con compañeros de IA, contra criaturas de cada mente. Vigila los estancamientos (nadie puede alcanzar a nadie), el fuego amigo de las áreas y los enemigos que nunca usan sus mejores acciones.
 - Activa y desactiva cada capa, y cambia el idioma del Engine si distribuyes traducciones.
 - Si una Experience superpone contenido a tu conjunto de reglas, `POST /api/game/experience/check` informa de lo que no encaja.
 - Pide a alguien que pruebe el juego sin conocer tu sistema que cree un personaje con el creador.
 
-**Publicación.** Hay cinco vías, desde la más sencilla (detalles en [Compartir tu conjunto de reglas](../extending/writing-rulesets.md#sharing-your-ruleset)):
-
-1. Envía el archivo `.json`.
-2. Envía un paquete `.ruleset.json`, con catálogos y traducciones dentro.
-3. Ponlo en un repositorio público de GitHub en `rulesets/` (como máximo 32 archivos). Los usuarios añaden el repositorio como fuente personalizada, y se clasifica bajo tu nombre de GitHub.
-4. Propón su inclusión en el catálogo oficial con un pull request a [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents), organizado como `ruleset-5e-2014`. Esto es para sistemas muy jugados con licencias claras.
-5. Distribuye una Experience cuyo paquete de mapas superponga contenido de aventura a tu conjunto de reglas.
-
-**Licencias.** Publica solo texto de reglas que tengas derecho a compartir. Muchos sistemas tienen un documento de referencia con licencia abierta; pon su ID SPDX y la atribución requerida en `license`. Un conjunto de reglas necesita sobre todo nombres y números, así que escribe todo el texto del Game Master con tus propias palabras.
+**Publicación.** Puedes enviar el archivo, enviar un archivo de paquete `.ruleset.json`, publicar desde un repositorio público de GitHub o proponer el conjunto de reglas para el catálogo oficial. [Compartir tu conjunto de reglas](writing-rulesets.md#sharing-your-ruleset) explica los pasos y límites de cada opción, y [Licencias](writing-rulesets.md#licensing) indica qué texto de reglas puedes publicar. Para añadir contenido de aventura a un conjunto de reglas sin cambiarlo, distribuye una Experience cuyo paquete de mapas se superponga a él (consulta [Capas, superposiciones y migraciones](#layers-overlays-and-migrations)).
 
 ### Antes de compartir
 
@@ -248,7 +225,7 @@ Convertimos 16 sistemas de una colección de la comunidad a este formato, desde 
 
 ## Guías relacionadas
 
-- [Escribir conjuntos de reglas de Game Mode](../extending/writing-rulesets.md)
+- [Escribir conjuntos de reglas de Game Mode](writing-rulesets.md)
 - [Arquitectura de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), para cambiar el código de reglas del Engine
 - [IA de combate de Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [Jugar con un conjunto de reglas](../game/rulesets.md)

@@ -28,7 +28,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 ```
 
 3. En Marinara, haz clic en **Connections** (Conexiones) en la barra superior y luego en **Add** (Añadir).
-4. En **Chat**, haz clic en tu servicio. Estos servicios tienen la etiqueta **Sign in** (Iniciar sesión).
+4. Haz clic en tu servicio. Escribe su nombre en **Search providers** (Buscar proveedores), o haz clic en la ficha **Text** (Texto). Estos servicios tienen la etiqueta **Sign in** (Iniciar sesión).
 5. La ventana dice **Sign in first** (Inicia sesión primero) y nombra el comando. No hay campo de clave. Haz clic en **Connect** (Conectar). Marinara prueba el inicio de sesión. **Connected** significa que funciona.
 6. Elige un modelo de la lista y luego haz clic en **Done** (Listo). Con Grok CLI también puedes dejar el modelo vacío, lo que usa el predeterminado de la propia CLI (consulta [Grok CLI (Subscription)](#grok-cli-subscription)).
 

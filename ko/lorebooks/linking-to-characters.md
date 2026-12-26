@@ -13,12 +13,14 @@
 
 대부분은 연결하면 됩니다. 로어북까지 담긴 카드를 공유할 계획일 때만 내장하세요.
 
-## 편집기의 Lorebook 탭
+<a id="the-lorebook-tab-in-the-editor"></a>
 
-캐릭터 편집기와 페르소나 편집기 모두 **Lorebook**(로어북) 탭이 있습니다.
+## 편집기의 Lorebook 섹션
+
+캐릭터 편집기와 페르소나 편집기 모두 **Their world**(캐릭터의 세계) 그룹에 **Lorebook**(로어북) 섹션이 있습니다.
 
 1. 편집할 캐릭터나 페르소나를 여세요.
-2. **Lorebook** 탭을 클릭하세요. **Lorebooks**(로어북) 섹션에는 **New**(추가)와 **Assign Lorebook**(로어북 할당) 두 버튼이 있습니다.
+2. **Lorebook** 섹션을 여세요. **Lorebooks**(로어북) 부분에는 **New**(추가)와 **Assign Lorebook**(로어북 할당) 두 버튼이 있습니다.
 
 **New**는 이 캐릭터나 페르소나에 이미 연결되고 카테고리가 **Character**(캐릭터)로 지정된 새 로어북을 만듭니다. **Assign Lorebook**은 이미 가지고 있는 로어북을 연결합니다.
 
@@ -26,7 +28,7 @@
 
 시작하기 전에: 선택 창에는 **Category**(범주)가 **Character**인 로어북만 나옵니다. 페르소나에서도 마찬가지입니다. 로어북이 보이지 않으면 그 로어북을 열고 **Overview**(개요) 탭에서 **Category**를 **Character**로 바꾼 다음 다시 시도하세요.
 
-1. **Lorebook** 탭에서 **Assign Lorebook**을 클릭하세요.
+1. **Lorebook** 섹션에서 **Assign Lorebook**을 클릭하세요.
 2. 검색창에 이름의 일부를 입력하세요.
 3. 로어북을 클릭하세요. 체크 표시가 나타납니다.
 4. **Scope**(범위)를 이름이 붙은 **All chats with**(이름 포함 모든 채팅)로 그대로 두거나 바꾸세요(아래 참고).
@@ -52,7 +54,7 @@
 
 시작하기 전에: 먼저 로어북을 캐릭터에 할당하세요(위 참고).
 
-1. 캐릭터를 열고 **Lorebook** 탭을 클릭하세요.
+1. 캐릭터를 열고 **Lorebook** 섹션을 여세요.
 2. 로어북 행에서 **Embed into card**(카드에 내장)를 클릭하세요.
 
 행에 **Embedded**(내장됨) 배지가 나타나고, 이제 항목이 카드와 함께 내보내집니다.
@@ -69,7 +71,7 @@
 - **Edit Embedded Lorebook**(내장된 로어북 편집)은 연결된 그 로어북을 엽니다. 편집한 내용은 카드의 사본에 다시 동기화됩니다.
 - **Remove from card**(카드에서 제거)는 내장 사본을 삭제합니다. 따로 연결된 로어북은 그대로 남습니다.
 
-다른 도구에서 가져온 카드에는 내장 로어북이 딸려 오는 경우가 많습니다. **Import Embedded Lorebook**을 클릭하면 편집할 수 있는 버전을 얻을 수 있습니다.
+다른 도구에서 가져온 카드에는 내장 로어북이 들어 있는 경우가 많습니다. 카드를 가져올 때 연결된 로어북을 만들거나([로어북이 내장된 카드](../characters/import-export.md#cards-with-a-built-in-lorebook) 참고), 나중에 **Import Embedded Lorebook**로 만들 수 있습니다.
 
 ## Chat Settings의 Lorebooks 섹션
 
@@ -95,9 +97,11 @@
 - 눈 가림 아이콘(**Disable in this chat**, 이 채팅에서 비활성화)은 자동으로 켜진 로어북을 연결은 끊지 않고 이 채팅에서만 숨깁니다. 그러면 이름에 취소선이 그어지고 **Disabled**(비활성화됨) 배지가 붙습니다.
 - 눈 아이콘(**Enable in this chat**, 이 채팅에서 활성화)은 그 로어북을 다시 켭니다.
 
+한 채팅에서 항목을 개별적으로 켜거나 끄려면 로어북 옆의 연필 아이콘(**Edit lorebook entries**(로어북 항목 편집))을 클릭하세요. 여기서 각 항목의 스위치는 해당 채팅만 바꿉니다. 다른 편집은 로어북 자체를 바꿉니다.
+
 ### Lorebook Token Budget
 
-**Lorebook Token Budget**(로어북 토큰 예산)은 이 채팅이 추가할 수 있는 로어북 텍스트의 토큰 수를 제한합니다. 기본값은 8192이고, 0이면 제한이 없습니다. 이 제한은 로어북마다 있는 **Token Budget**에 더해 적용됩니다. [로어북 토큰 예산과 재귀 스캔](token-budgets.md)을 참고하세요.
+이 섹션에는 채팅이 추가할 수 있는 로어북 텍스트의 최대량인 **Lorebook Token Budget**(로어북 토큰 예산)도 있습니다. [채팅의 Lorebook Token Budget 설정하기](token-budgets.md#set-the-chats-lorebook-token-budget)를 참고하세요.
 
 ## 관련 가이드
 

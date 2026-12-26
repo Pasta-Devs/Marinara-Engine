@@ -31,13 +31,13 @@ Game Mode 和 **Animate illustration**(让插图动起来) 始终从图片开始
 
 **Google AI Studio** 覆盖两个模型系列。**Gemini Omni** 使用 `gemini-omni-flash-preview`，**Google Veo** 使用 `veo-3.1-generate-preview`。运行哪一个，取决于你选的模型。
 
-使用 **ComfyUI** 时，填 `http://127.0.0.1:8188`，并把 API 格式的视频工作流粘贴到 **ComfyUI workflow (required)**(ComfyUI 工作流，必填) 里。工作流是必填的。占位符和输出节点见 [ComfyUI 工作流设置](comfyui.md#comfyui-video-workflows)。
+使用 **ComfyUI** 时，填 `http://127.0.0.1:8188`，并把 API 格式的视频工作流粘贴到 **ComfyUI workflow (required)**(ComfyUI 工作流，必填) 里。占位符和输出节点见 [ComfyUI 工作流设置](comfyui.md#comfyui-video-workflows)。
 
-使用 **SwarmUI** 时，Marinara 会填入 `http://127.0.0.1:7801`。把 API 格式的视频工作流粘贴到 **ComfyUI workflow (required)** 里。工作流是必填的。SwarmUI 用不了 `%reference_image_name%` 占位符，所以要改用 `%reference_image%`。如果你的服务器要求账号，就把 Swarm Auth Token 粘贴到 **API key**(API 密钥)。
+使用 **SwarmUI** 时，Marinara 会填入 `http://127.0.0.1:7801`。把 API 格式的视频工作流粘贴到 **ComfyUI workflow (required)** 里。SwarmUI 用不了 `%reference_image_name%` 占位符，所以要改用 `%reference_image%`。如果你的服务器要求账号，就把 Swarm Auth Token 粘贴到 **API key**(API 密钥)。
 
 ### 设为默认视频模型
 
-想让没有自己视频模型的聊天也能用某个视频模型，就在 **Connections** 面板的 **Jobs**(分工) 页面上设置 **Video** 工作。Chat Settings(聊天设置) 里显示为 **Default video provider**(默认视频服务商)。既没有聊天模型也没有默认模型时，视频操作会提示你先选一个。
+想让没有自己视频模型的聊天也能用某个视频模型，就在 **Connections** 面板的 **Jobs**(分工) 选项卡上设置 **Video** 工作。Chat Settings(聊天设置) 里显示为 **Default video provider**(默认视频服务商)。既没有聊天模型也没有默认模型时，视频操作会提示你先选一个。
 
 ### 视频提示词指令
 
@@ -73,7 +73,7 @@ Seedance 必须通过公网链接获取你的参考图。本地的 Marinara 服�
 
 ## 从 Gallery 生成视频
 
-Roleplay 和 Game Mode 聊天都能从 Gallery 生成场景视频。打开 **Chat Settings**，展开 **Gallery**。Gallery 有 **Images**(图片) 和 **Videos**(视频) 两个选项卡，各自带数量。
+Roleplay 和 Game Mode 聊天都能从 Gallery 生成场景视频。打开 **Chat Settings**，展开 **Gallery**。Gallery 有 **Images**(图片) 和 **Videos**(视频) 两个选项卡，各自带数量。这是聊天的 Gallery，不是角色卡上的 Gallery（见[角色与用户角色图库](../characters/galleries.md)）。
 
 ### 在 Roleplay 中
 
@@ -81,9 +81,9 @@ Gallery 顶部操作行里的 **Video** 会为最新回复生成一段短片，�
 
 - **First frame**：遵循 Illustrator 的 **First frame** 设置。可以是为最新回复新画的一张 Illustrator 图片（先画图，再做动画）、角色的头像或立绘，或者不用图片。没有选择时，短片只根据故事生成。
 - **头像**：短片从你的描述中最先点名的人开始，也包括你的用户角色。只要写出其他人不共用的一部分名字，并以大写字母开头即可（例如用“Lena”指代“Dr. Lena Kowalski”）。没有点名任何人时，从聊天的角色开始。
-- **检查**：开启 **Expose media prompts before sending**(发送前显示媒体提示词) 后，可以先检查和修改短片的提示词。
+- **检查**：开启 **Review image and video prompts**(发送前显示媒体提示词) 后，可以先检查和修改短片的提示词。
 - **上下文**：AI 读取的近期消息数量与 Illustrator 生成图片时相同（Illustrator 的 **Context Size**(上下文大小)，在它设置界面的 **Agent Budget**(智能体预算) 下）。
-- **无图片时**：短片从头像开始或不使用图片时，AI 会自己描述场景。它的指令是 **Settings → Generations → Video Generation Prompt Overrides**(设置 → 生成 → 视频生成提示词覆盖) 下的 **Roleplay Clip Director**(Roleplay 短片导演)。
+- **无图片时**：短片从头像开始或不使用图片时，AI 会自己描述场景。它的指令是 **Settings → Images & Video → Prompt Overrides → Video prompt templates**(设置 → 图像与视频 → 提示词覆盖 → 视频提示词模板) 下的 **Roleplay Clip Director**(Roleplay 短片导演)。
 
 生成好的短片会直接在最新回复下方播放，即使图片来自更早的回复也是如此。短片不会自己在悬浮窗口里打开。想让短片悬浮显示，就在 **Videos** 下使用 **Pin video to chat**(把视频固定到聊天)。点短片的 **X** 按钮可以把它从消息里移除，它仍会留在 Gallery 里。
 
@@ -91,7 +91,7 @@ Gallery 顶部操作行里的 **Video** 会为最新回复生成一段短片，�
 
 1. 确认 **Images** 下至少有一张图片。用 **Illustrate**(生成插图) 生成，或上传一张。
 2. 点击 Gallery 顶部操作行里的 **Video**。
-3. 如果在 **Settings → Generations → Overall Generations**(设置 → 生成 → 总体生成) 下开启了 **Expose media prompts before sending**，先查看或修改提示词，再点击 **Generate**(生成)。取消不会发出请求。
+3. 如果在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 总体生成) 下开启了 **Review image and video prompts**，先查看或修改提示词，再点击 **Generate**(生成)。取消不会发出请求。
 4. 按钮会显示 **Generating...**，同时有一条横幅提示视频正在生成。
 5. 完成后，短片会出现在 **Videos** 下。
 
@@ -103,7 +103,7 @@ Gallery 顶部操作行里的 **Video** 会为最新回复生成一段短片，�
 2. 把鼠标移到图片上。
 3. 点击 **Animate illustration** 按钮，也就是胶片图标。
 
-开启提示词检查后，会弹出一个窗口，显示为这张图片编译出的确切提示词、时长、宽高比和分辨率。你的修改只对这一段短片生效。在 Roleplay 中，规划动作的 AI 读取的近期消息数量与 Illustrator 相同，截止到图片所属的那条回复。它的可复用指令是 **Settings → Generations → Video Generation Prompt Overrides** 下的 **Roleplay Gallery Animation Director**(Roleplay 图库动画导演)。
+开启提示词检查后，会弹出一个窗口，显示为这张图片编译出的确切提示词、时长、宽高比和分辨率。你的修改只对这一段短片生效。在 Roleplay 中，规划动作的 AI 读取的近期消息数量与 Illustrator 相同，截止到图片所属的那条回复。它的可复用指令是 **Settings → Images & Video → Prompt Overrides → Video prompt templates** 下的 **Roleplay Gallery Animation Director**(Roleplay 图库动画导演)。
 
 **Videos** 下的每段短片都能就地播放，并显示时长和模型名。可以使用 **Pin video to chat** 或 **Download scene video**(下载场景视频)。还没有短片时，选项卡显示 **No videos yet**。
 
@@ -169,16 +169,16 @@ Game Mode 还有第二个生成场景视频的地方：**Game Assets**(游戏素
 
 ## 视频生成设置
 
-有些视频默认值是应用全局的。打开 **Settings → Generations**(设置 → 生成)，找到 **Video Generation** 一节，它的说明是“Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls”。
+有些视频默认值是应用全局的。打开 **Settings → Images & Video**(设置 → 图像与视频)，找到 **Video Generation** 一节，它的说明是“Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls”。
 
 - **Scene video fallback length**(场景视频备用时长)：只在所选视频模型没有自己的时长时使用。默认 10 秒，范围是 1 到 60。
-- **Video Generation Prompt Overrides**：编辑可复用的视频提示词模板。**Roleplay Gallery Animation Director** 设置在生成 Roleplay Gallery 短片之前发给 Prompt Model 的指令。其中的 `${durationSeconds}` 变量会变成短片时长。
-- **Videos per reply**(每条回复的视频数)：Conversation 角色在一条回复中能发送多少条视频消息，以及 Illustrator 为一条 Roleplay 回复添加多少段短片。默认 3，范围是 1 到 10。每个 Conversation 角色最多发送一段。这项设置是为群聊和一次请求多个视频的情况准备的。调高它可以让更多角色发送短片。调低它可以节省请求。超出上限的短片会被跳过。`/video` 和 Gallery 的 **Video** 按钮不计入。
+- 同一选项卡 **Prompt Overrides**(提示词覆盖) 分区中的 **Video prompt templates**(视频提示词模板)：编辑可复用的视频提示词。**Roleplay Gallery Animation Director** 设置在生成 Roleplay Gallery 短片之前发给 Prompt Model 的指令。其中的 `${durationSeconds}` 变量会变成短片时长。
+- **Max videos per reply**(每条回复的最大视频数)：Conversation 角色在一条回复中能发送多少条视频消息，以及 Illustrator 为一条 Roleplay 回复添加多少段短片。默认 3，范围是 1 到 10。每个 Conversation 角色最多发送一段。这项设置是为群聊和一次请求多个视频的情况准备的。调高它可以让更多角色发送短片。调低它可以节省请求。超出上限的短片会被跳过。`/video` 和 Gallery 的 **Video** 按钮不计入。
 - **Animated expression length**(动态表情时长) 属于会动的角色立绘。见[动态表情](animated-expressions.md)。
 
 ## 分镜
 
-可下载的 Storyboard 智能体会在 Roleplay 和 Game Mode 里生成有序的关键帧图像和短片。开启动画后，Marinara 会用所选的视频模型和这个智能体的 **Storyboard Video Prompt**，把每一张成功的关键帧做成动画。见 [Storyboard 智能体指南](../game/storyboard.md)。
+可下载的 Storyboard 智能体会把场景变成有序的关键帧图片，还能用视频模型把它们做成动画。见 [Storyboard 智能体指南](../game/storyboard.md)。ComfyUI 中的 LTX 2.3 工作流见 [Game Mode 中的 LTX 2.3 分镜](ltx-2-3-storyboards.md)。
 
 ## 故障排查
 
@@ -206,6 +206,6 @@ Seedance 需要你的图片的公网链接。在本地服务器上，打开 Seed
 
 - [动态表情](animated-expressions.md)
 - [Storyboard 智能体指南](../game/storyboard.md)
-- [Game Mode 中的 LTX 2.3 分镜](../game/ltx-2-3-storyboards.md)
+- [Game Mode 中的 LTX 2.3 分镜](ltx-2-3-storyboards.md)
 - [支持的 AI 服务商](../connections/providers-reference.md)
 - [服务器配置参考](../CONFIGURATION.md)

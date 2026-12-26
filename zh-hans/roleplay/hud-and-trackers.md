@@ -6,6 +6,8 @@
 
 ## 开启 HUD
 
+开始之前：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装需要的追踪器智能体，例如 **World State**。
+
 1. 用聊天里的滑块按钮打开 **Chat Settings**(聊天设置)。
 2. 进入 **Agents**(智能体)，开启 **Enable Agents**(启用智能体)。
 3. 从开关下方的列表里添加智能体。想要一个基础的 HUD，先添加 **World State**。想要更多，再添加 **Persona Stats**、**Character Tracker** 或 **Quest Tracker**。
@@ -79,7 +81,7 @@
 
 想让追踪器现在就更新，而不是等下一条消息，点击它里面的圆形箭头按钮。它只针对最新的回合重跑这一个追踪器。提示文字会写明是哪个追踪器，比如 **Re-run world state tracker only**。
 
-想让某个追踪器只在你要求时运行，打开 **Chat Settings → Agents → Trackers Control**(聊天设置 → 智能体 → 追踪器控制)，在 **Individual tracker schedule**(单独的追踪器运行计划) 下开启这个追踪器。手动追踪器不会在每次回复之后运行。原先开着旧版 **Manual Trackers**(手动追踪器) 开关的聊天，会在那里显示所有追踪器都已开启。
+想让某个追踪器只在你要求时运行，打开 **Chat Settings → Agents → Trackers Control**(聊天设置 → 智能体 → 追踪器控制)，在 **Individual tracker schedule**(单独的追踪器运行计划) 下开启这个追踪器。手动追踪器不会在每次回复之后运行。
 
 只要至少有一个手动追踪器，就会出现一个刷新按钮：手机上在 HUD 行里，电脑上在 Trackers 窗口标题旁。点它可以为当前回合运行这些手动追踪器。
 
@@ -206,6 +208,6 @@ Marinara 会保存一份副本，所以之后可以删除原图。对于角色�
 
 - [可下载智能体参考](../agents/built-in-agents.md)
 - [智能体：聊天里的 AI 帮手](../agents/agents-overview.md)
-- [角色颜色与角色扮演属性](../characters/colors-and-stats.md)：**Stats** 选项卡设定用户角色或角色一开始有哪些状态条和属性。
+- [角色颜色与角色扮演属性](../characters/colors-and-stats.md)：**Game stats**(游戏属性) 板块设定用户角色或角色一开始有哪些状态条和属性。
 - [Roleplay 模式：入门](getting-started.md)
 - [Game Mode：HUD 小组件](../game/hud-widgets.md)

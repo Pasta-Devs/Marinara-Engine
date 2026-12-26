@@ -192,7 +192,7 @@ O aplicativo para computador só responde ao próprio computador, a menos que a 
 3. No Marinara, clique em **Restart Server** (reiniciar o servidor) em **Settings → Advanced → Server & Updates** (Configurações → Avançado → Servidor e atualizações).
 4. Defina um login. Veja [Acesso remoto](../REMOTE_ACCESS.md#option-1-login-recommended).
 
-Depois disso, **Settings → Advanced → Access** (Configurações → Avançado → Acesso) mostra o endereço para o celular e um QR code dele.
+Depois disso, **Settings → Advanced → Access** (Configurações → Avançado → Acesso) mostra o endereço para o celular e um QR code dele. Para os próximos passos, veja [Acesso pelo celular ou tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 <a id="let-professor-mari-change-marinaras-own-code"></a>
 
@@ -201,6 +201,8 @@ Depois disso, **Settings → Advanced → Access** (Configurações → Avançad
 O modo de código-fonte é para quem quer que a [Professor Mari](../home/professor-mari.md) mude como o próprio Marinara funciona. O aplicativo passa a rodar o Marinara a partir de uma cópia do código-fonte, os arquivos com que o programa é compilado, e ela pode editar essa cópia. Você não precisa dele para mais nada. Ele fica desativado até você ativar.
 
 Antes de começar, confira se o disco onde está `desktop-settings.json` tem 4 GB livres (veja [Encontrar os seus dados e configurações](#find-your-data-and-settings)). Cerca de 2,5 GB continuam ocupados depois.
+
+<a id="turn-on-source-mode"></a>
 
 ### Ativar o modo de código-fonte
 
@@ -239,27 +241,27 @@ O aplicativo recusa uma mudança que salvaria os seus dados de um jeito que a ve
 
 ### Quando o aplicativo é atualizado
 
-O aplicativo é atualizado como sempre, e as mudanças da sua cópia vão junto. Se o modo de código-fonte está ativado, isto acontece depois da atualização:
+O aplicativo é atualizado como sempre, e as mudanças na sua cópia vão junto. Se o modo de código-fonte estiver ativado, isto acontece depois da atualização:
 
-1. Marinara inicia com a versão embutida, então você pode continuar na hora.
-2. O aplicativo baixa o código-fonte da versão nova e aplica as mudanças nele. Uma janela de progresso mostra o andamento. **Cancel** interrompe tudo por enquanto.
-3. Quando a cópia nova está compilada, Marinara reinicia, o que corta uma resposta que ele esteja escrevendo. Depois ele roda a partir da cópia nova, e o aplicativo exclui a antiga.
+1. Marinara inicia com a versão embutida, para que você possa continuar na hora.
+2. O aplicativo baixa o código-fonte da nova versão e aplica as mudanças sobre ele. Uma janela de progresso mostra o andamento. **Cancel** interrompe o processo por enquanto.
+3. Quando a nova cópia está compilada, Marinara reinicia, o que corta uma resposta que ele esteja escrevendo. Depois, roda a partir da nova cópia, e o aplicativo exclui a antiga.
 
-São baixados cerca de 150 MB e as bibliotecas que são novas nessa versão. É preciso ter 2 GB livres. Se você está sem internet ou clica em **Cancel**, o aplicativo mantém a cópia antiga e tenta de novo na próxima vez que iniciar.
+Isso baixa cerca de 150 MB e as bibliotecas novas nesta versão. São necessários 2 GB de espaço livre. Se você estiver sem conexão com a internet ou clicar em **Cancel**, o aplicativo mantém a cópia antiga e tenta de novo na próxima inicialização.
 
-Se o modo de código-fonte está desativado, o aplicativo não baixa nada depois de uma atualização. As mudanças vão junto quando você ativa o modo de código-fonte de novo.
+Se o modo de código-fonte estiver desativado, o aplicativo não baixa nada depois de uma atualização. As mudanças vão junto quando você ativa o modo de código-fonte de novo.
 
-### Se uma mudança não se encaixar na versão nova
+### Se uma mudança não se encaixar na nova versão
 
-Uma versão nova pode ter outro texto nas mesmas linhas que você ou a Professor Mari alterou. O aplicativo diz então quais são esses arquivos, até dez deles, e não aplica nada. `logs/server.log`, na pasta de dados, lista todos. Marinara roda a versão embutida, o modo de código-fonte fica desativado, e a sua cópia antiga continua como estava.
+Uma nova versão pode ter outro texto nas mesmas linhas que você ou a Professor Mari alteraram. Nesse caso, o aplicativo lista esses arquivos, até dez deles, e não aplica nada. O arquivo `logs/server.log` na pasta de dados lista todos eles. Marinara roda a versão embutida, o modo de código-fonte fica desativado, e a cópia antiga continua como estava.
 
-1. Clique em **Accept** nessa mensagem para continuar sem as mudanças nesses arquivos. Todas as outras mudanças vão junto. Para fazer isso depois, ative o modo de código-fonte de novo. O aplicativo mostra os mesmos arquivos antes de você aceitar.
-2. Quando Marinara estiver rodando a partir da cópia nova, peça à Professor Mari para refazer as mudanças que faltam. Ela as encontra na pasta `left-out-changes` da cópia nova, ao lado dos arquivos como eram antes da mudança. **Settings → Advanced → Source mode** mostra onde está essa pasta.
+1. Clique em **Accept** nessa mensagem para continuar sem as mudanças nesses arquivos. Todas as outras mudanças vão junto. Para fazer isso depois, ative o modo de código-fonte de novo. O aplicativo lista os mesmos arquivos antes de você aceitar.
+2. Quando Marinara rodar a partir da nova cópia, peça à Professor Mari para refazer as mudanças que ficaram de fora. Ela as encontra na pasta `left-out-changes` da nova cópia, ao lado dos arquivos como estavam antes da mudança. **Settings → Advanced → Source mode** mostra onde essa pasta está.
 3. Exclua a pasta `left-out-changes` quando não precisar mais dela.
 
-O aplicativo também mantém a cópia antiga com todas as mudanças, na pasta `source`, ao lado de `desktop-settings.json`. O nome da pasta dela tem o número da versão antiga. Você pode excluí-la, junto com a pasta de mesmo nome que termina em `.tools`.
+O aplicativo também mantém a cópia antiga com todas as mudanças, na pasta `source` ao lado de `desktop-settings.json`. A pasta tem o número da versão antiga no nome. Você pode excluí-la, junto com a pasta de mesmo nome que termina em `.tools`.
 
-Uma mudança também pode se encaixar e mesmo assim não funcionar com a versão nova, e então a cópia nova não compila ou não inicia de primeira. Nesse caso, o aplicativo também mantém a cópia antiga. Veja [Se uma compilação falhar](#if-a-build-fails).
+Uma mudança também pode se encaixar, mas não funcionar com a nova versão, impedindo que a nova cópia seja compilada ou inicie de primeira. Nesse caso, o aplicativo também mantém a cópia antiga. Veja [Se uma compilação falhar](#if-a-build-fails).
 
 ### Desativar o modo de código-fonte
 

@@ -1,6 +1,6 @@
 # Tła scen i galeria
 
-Tła scen generowane przez AI to obrazy tła, które aplikacja Marinara Engine tworzy z poziomu sekcji **Gallery** (galeria). Z tego przewodnika dowiesz się, jak utworzyć tło, co zawiera galeria i jak narysować obraz od nowa albo go sprawdzić. Bibliotekę wgranych obrazów wybieranych ręcznie opisuje przewodnik [Tła czatu](../appearance/chat-backgrounds.md). Agenta, który dobiera tło w każdej turze, opisuje przewodnik [Tła w trybie Roleplay](../roleplay/backgrounds.md).
+Tła scen generowane przez AI to obrazy tła, które aplikacja Marinara Engine tworzy z poziomu sekcji **Gallery** (galeria) dla bieżącej sceny. Utwórz takie tło, gdy w czacie brakuje obrazu nowego miejsca. Galeria pozwala też narysować od nowa lub sprawdzić dowolny obraz czatu. Bibliotekę wgranych obrazów wybieranych ręcznie opisuje przewodnik [Tła czatu](../appearance/chat-backgrounds.md). Agenta, który dobiera tło w każdej turze, opisuje przewodnik [Tła w trybie Roleplay](../roleplay/backgrounds.md).
 
 ## Gdzie działają tła scen
 
@@ -12,9 +12,11 @@ Scene background generation is available in Roleplay and Game modes.
 
 Zanim zaczniesz: potrzebny jest model obrazów. Jeśli jeszcze go nie masz, najpierw go skonfiguruj. Zobacz [Dostawcy generowania obrazów i konfiguracja](image-providers.md).
 
+<a id="generating-and-applying-a-background-from-the-gallery"></a>
+
 ## Generowanie i ustawianie tła z poziomu sekcji Gallery
 
-**Gallery** zbiera obrazy i wideo z danego czatu. Jest sekcją w **Chat Settings** (ustawienia czatu). Na komputerze możesz otworzyć ją w osobnym oknie (zobacz [Panel **Chat Settings** – przegląd](../chats/chat-settings.md#popping-a-section-out-into-its-own-window)). Jej przycisk **Background** (tło) tworzy grafikę tła dla bieżącej sceny.
+**Gallery** zbiera obrazy i wideo z danego czatu. Jest sekcją w **Chat Settings** (ustawienia czatu). Na komputerze możesz otworzyć ją w osobnym oknie (zobacz [Otwieranie sekcji we własnym oknie](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Jej przycisk **Background** (tło) tworzy grafikę tła dla bieżącej sceny.
 
 W trybie Roleplay przycisk **Background** pojawia się od razu po zainstalowaniu agenta **Illustrator**. Nie trzeba dodawać tego agenta do czatu ani włączać agentów. Podobnie jak przycisk **Illustrate** (zilustruj), przycisk **Background** uruchamia generowanie jednorazowo i nie włącza automatycznych uruchomień.
 
@@ -23,8 +25,8 @@ Jak wygenerować tło:
 1. Otwórz sekcję **Gallery** w **Chat Settings**.
 2. Kliknij przycisk **Background**.
 3. Na czas tworzenia obrazu napis na przycisku zmienia się na **Generating...**.
-4. Komunikat o stanie brzmi: "AI background generation is running. The new background will be applied when it finishes."
-5. Po zakończeniu nowy obraz od razu trafia do bieżącej sceny, a potwierdza to komunikat "Background generated.".
+4. Komunikat o stanie brzmi: "Illustrator is generating a background image for this scene."
+5. Po zakończeniu nowy obraz trafia do twojej biblioteki teł i od razu zostaje ustawiony w bieżącej scenie.
 
 Tło powstaje na podstawie bieżącej sceny. W grze liczą się też gatunek, świat, lokalizacja, pogoda i pora dnia. Wygenerowane tła mają rozmiar obszaru roboczego **Backgrounds**, domyślnie 1280 na 720 pikseli. Rozmiar da się zmienić w sekcji **Settings** (ustawienia), dalej **Images & Video** (obrazy i wideo), dalej **Canvases** (obszary robocze).
 
@@ -34,11 +36,15 @@ Jeśli się nie udało: gdy Marinara nie znajdzie modelu obrazów, którego mog�
 Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
 ```
 
-Aby to naprawić, ustaw zadanie **Images** (obrazy) na stronie **Jobs** (zadania) panelu **Connections** (Połączenia) albo przypisz agentowi **Illustrator** jego własny model obrazów.
+Marinara używa najpierw własnego modelu obrazów agenta **Illustrator**, a potem zadania **Images**. Aby to naprawić, ustaw zadanie **Images** (obrazy) na zakładce **Jobs** (zadania) panelu **Connections** (Połączenia) albo przypisz agentowi **Illustrator** jego własny model obrazów.
+
+<a id="the-gallery-section"></a>
 
 ## Sekcja Gallery
 
 Sekcja **Gallery** ma dwie zakładki: **Images** i **Videos**. Każda z nich pokazuje liczbę elementów, które zawiera. Zakładka **Videos** zawiera wideo ze scen w czatach Roleplay i Game oraz wiadomości wideo w czatach Conversation.
+
+Ta galeria czatu różni się od galerii na karcie postaci lub persony, która trwale przechowuje grafiki razem z kartą. Zobacz [Galerie postaci i person](../characters/galleries.md).
 
 Na górze sekcji przyciski akcji pojawiają się tylko wtedy, gdy dana funkcja dotyczy tego czatu:
 

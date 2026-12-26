@@ -15,7 +15,7 @@
 1. 打开聊天。
 2. 打开 **Chat Settings**(聊天设置)，找到 **Agents** 部分。
 3. 开启 **Enable Agents**(启用智能体)。这是总开关，关闭时这个聊天不会运行任何智能体。
-4. 点击 **Add Agent**(添加智能体)，打开该智能体所属的分组（比如 **Writer Agents**(写作智能体) 或 **Misc Agents**(其他智能体)），然后选中它。
+4. 点击 **Add agent**(添加智能体)，打开该智能体所属的分组（比如 **Writer Agents**(写作智能体) 或 **Misc Agents**(其他智能体)），然后选中它。
 
 添加过的智能体会列为已激活，每个后面带一个小的移除按钮。智能体随时都可以添加或移除。
 
@@ -45,6 +45,8 @@
 3. 在 **Reference lorebook**(参考世界书) 里选择一本世界书。
 
 这个选择只属于当前聊天中的这个智能体。匹配的条目遵循正常的世界书触发规则，提供给这个智能体，手动重试时也一样。这项设置不会把这本书加给主回复或无关的智能体，但一起运行的智能体也可能看到相同的条目。已删除或不可用的世界书不会提供任何条目。
+
+<a id="when-agents-run"></a>
 
 ## 智能体什么时候运行
 
@@ -93,13 +95,14 @@
 
 打开 **Agents** 面板（右侧选项卡里的 Sparkles 图标），点击 **Agent Organizer**。桌面端和移动端都能用。
 
-在电脑上，**Agents** 面板可以浮成独立窗口，在聊天旁边保持打开，让 Chats 继续占用侧边栏。宽窗口会把卡片分列显示。从窗口里打开智能体或 **Browse agents**(浏览智能体)，窗口就会移进侧边栏，等你关闭所打开的内容后再飞回去。见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+在电脑上，**Agents** 面板可以浮成独立窗口，在聊天旁边保持打开，让 Chats 继续占用侧边栏。宽窗口会把卡片分列显示。从窗口里打开智能体或 **Browse agents**(浏览智能体)，面板就会移进侧边栏，等你关闭所打开的内容后，再回到自己的窗口。见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
 
-- **Home**(主页) 显示精选智能体，以及每个分区的一排智能体：**Apps**(应用)、**Chat games**(聊天游戏)、**Trackers**(追踪器) 和 **Writing help**(写作帮助)。
+- **Home**(首页) 显示精选智能体、**Starter kits**(入门套装)（为一种玩法搭配的一组智能体），以及每个分区的一排智能体，例如 **Apps**(应用)、**Chat games**(聊天游戏)、**Writing help**(写作辅助)、**Memory & lore**(记忆与世界设定) 和 **Trackers**(追踪器)。
+- **Not installed**(未安装) 列出还可以获取的智能体。
 - **Updates**(更新) 列出有新版本的已安装智能体。**Installed**(已安装) 列出你拥有的全部内容，附带版本和大小。
 - 搜索和模式筛选可以缩小每份列表的范围。
 - 选中一个智能体，可以看到它的说明、下载体积、权限、兼容性和 **Version history**(版本历史)。点击 **Get** 安装。**⋯** 菜单里有 **Uninstall**(卸载)。
-- 标题旁的 **⋯** 菜单里有 **Update all**(全部更新)、**Install all**(全部安装)、**Refresh catalog**(刷新目录) 和 **Uninstall all**(全部卸载)。
+- 标题旁的 **⋯** 菜单里有 **Update all**(全部更新)（有更新时）、**Install all**(全部安装)、**Custom Sources**(自定义来源)（服务器允许时，见[智能体仓库与外部扩展](agent-repositories.md)）、**Refresh catalog**(刷新目录) 和 **Uninstall All**(全部卸载)。
 
 已安装的智能体分成 **Apps**、**Writer Agents**、**Tracker Agents**(追踪器智能体) 和 **Misc Agents** 几组，你自己做的则放在 **Custom Agents**(自定义智能体)。**Apps** 是有自己 Home 标签页的包，比如 Noodle 和 Slurp。它们单独使用，不用添加到聊天里。
 
@@ -137,5 +140,6 @@
 - [可下载智能体参考](built-in-agents.md)
 - [2D 和 3D 虚拟形象](avatars.md)
 - [创建自定义智能体](custom-agents.md)
+- [智能体仓库与外部扩展](agent-repositories.md)
 - [智能体审批与 Agent Suite](approvals-and-agent-suite.md)
 - [Roleplay 的 HUD 与追踪器](../roleplay/hud-and-trackers.md)

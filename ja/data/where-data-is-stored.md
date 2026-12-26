@@ -44,7 +44,7 @@ Marinara Engine(以下Marinara)は手元のコンピューターで動き、キ�
 | `long-term-memory` | 長期記憶エージェント用のデータ |
 | `lorebooks/images`、`prompts/images`、`agents/images`、`connections/images` | ロアブック、プリセット、エージェント、アカウントに付けた画像 |
 
-データフォルダーには、`backups/`([自動バックアップ](backup-and-restore.md#automatic-backups))と、暗号化キーのファイルも入っています。**Download Backup**には、表のすべてのフォルダー、`storage`、キーのファイルが含まれます。開発者は[ファイルネイティブストレージ](../development/file-storage.md)を読んでください。
+データフォルダーには、`backups/`([自動バックアップ](backup-and-restore.md#automatic-backups))、暗号化キーのファイル、**Agent Organizer**(エージェント整理)からインストールしたエージェントが入る`capability-packages/`もあります([エージェントリポジトリーと外部拡張機能](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)を参照)。ログイン情報とサインイン済みのブラウザーは`.remote-login.json`と`.remote-sessions.json`に、管理者用シークレットのフィンガープリントは`.admin-secret.json`に保存されます。**Download Backup**には、表のすべてのフォルダー、`storage`、キーのファイルが含まれます。開発者は[ファイルネイティブストレージ](../development/file-storage.md)を読んでください。
 
 ## 暗号化キーのファイルを残す
 

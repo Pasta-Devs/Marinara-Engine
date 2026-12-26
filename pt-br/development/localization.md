@@ -6,12 +6,8 @@ criado por você, o conteúdo gerado no chat, os identificadores, os valores de 
 O inglês é o idioma canônico e também a alternativa usada em tempo de execução. Quando falta uma tradução da comunidade, a tela mostra o
 texto em inglês, e não a chave de tradução nem um controle vazio.
 
-O idioma da interface se escolhe na seção **Settings > General > App Behavior > Language** (Configurações). A escolha muda
-os controles e as explicações do Marinara, não os prompts enviados ao modelo, o conteúdo criado por você nem as mensagens do chat.
-
-Ao selecionar um idioma diferente do inglês, o pacote é baixado se necessário. **Refresh language pack** (atualizar o pacote de idioma) busca novas traduções. Os pacotes baixados ficam em `DATA_DIR/ui-packs` e funcionam offline. Se um download falhar, o idioma atual e o pacote instalado permanecem intactos. Os pacotes nunca são baixados automaticamente na inicialização ou atualização.
-
-Na primeira atualização de uma versão que incluía as traduções, um idioma diferente do inglês selecionado antes volta ao inglês. Selecione o idioma novamente para baixá-lo. Nenhum conteúdo do usuário ou outro ajuste é alterado.
+O idioma da interface se escolhe na seção **Settings → General → App Behavior → Language** (Configurações). A escolha muda
+os controles e as explicações do Marinara, não os prompts enviados ao modelo, o conteúdo criado por você nem as mensagens do chat. Ao selecionar um idioma diferente do inglês, o pacote é baixado se necessário. **Refresh language pack** (atualizar o pacote de idioma) busca novas traduções. Os pacotes baixados ficam em `DATA_DIR/ui-packs` e funcionam offline. Se um download falhar, o idioma atual e o pacote instalado permanecem intactos. Os pacotes nunca são baixados automaticamente na inicialização ou atualização.
 
 ## Idiomas de interface com suporte
 
@@ -83,12 +79,14 @@ Para uma pequena correção de redação, o editor web do GitHub já resolve:
 3. Mude apenas o valor traduzido. Preserve a chave, os marcadores sensíveis à pontuação, como `{{name}}`, e a sintaxe
    JSON.
 4. Faça o commit da mudança em uma branch focada dentro do seu fork.
-5. Atualize o manifesto e valide o pacote com o comando abaixo. Depois abra um pull request para **`docs-i18n`**, não para `staging` ou `main`.
+5. O editor web não consegue executar a verificação. Clone o seu fork, faça checkout dessa branch e mantenha um checkout de Engine em `staging` ao lado dele como fonte em inglês. Atualize o manifesto do pacote e valide-o com os comandos do passo 5 de [Enviar uma localização nova](#submit-a-new-localization), envie as alterações e abra um pull request para **`docs-i18n`**, não para `staging` ou `main`.
 6. Na descrição do PR, diga qual é o idioma, explique o sentido corrigido e informe se você tem fluência no idioma
    ou usou ajuda de máquina.
 
 Use um título como `Improve French UI translation`. Várias correções relacionadas ao mesmo locale podem ir em um só PR.
 Deixe mudanças de código não relacionadas em outro lugar.
+
+<a id="submit-a-new-localization"></a>
 
 ## Enviar uma localização nova
 
@@ -116,7 +114,7 @@ Depois:
    node scripts/ui-i18n/validate-packs.mjs /path/to/Engine/packages/client/src/localization/locales/en.json
    ```
 
-6. Idiomas novos também precisam de um pequeno PR de Engine adicionando seu código a `UI_LANGUAGE_CODES` em `packages/shared/src/utils/ui-locales.ts`; atualizar pacotes existentes não exige mudanças em Engine. Depois da publicação, selecione o idioma em **Settings > General** e confira no computador e no celular. Verifique rótulos longos, dicas, estados de carregamento e erro e a direção do texto.
+6. Idiomas novos também precisam de um pequeno PR de Engine adicionando seu código a `UI_LANGUAGE_CODES` em `packages/shared/src/utils/ui-locales.ts`; atualizar pacotes existentes não exige mudanças em Engine. Depois da publicação, selecione o idioma em **Settings → General** e confira no computador e no celular. Verifique rótulos longos, dicas, estados de carregamento e erro e a direção do texto.
 7. Envie a branch para o seu fork e
    [abra um pull request](https://github.com/Pasta-Devs/Marinara-Engine/compare), escolhendo
    `Pasta-Devs/Marinara-Engine:docs-i18n` como base.

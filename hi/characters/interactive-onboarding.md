@@ -13,7 +13,7 @@
 ## लेखक के तौर पर इसे सेट करना
 
 1. Character Editor में कैरेक्टर खोलें। देखें [कैरेक्टर बनाना और एडिट करना](creating-and-editing-characters.md)।
-2. **Card** के बगल वाला **Player Setup** टैब खोलें।
+2. **How they talk** (वे कैसे बात करते हैं) ग्रुप में **Player Setup** सेक्शन खोलें।
 3. **Ask players these questions** (खिलाड़ियों से ये सवाल पूछें) चालू करें। स्विच के नीचे **How Player Setup works** (Player Setup कैसे काम करता है) नाम की एक छोटी गाइड दिखती है।
 
 स्विच बंद करने से Player Setup की फ़ील्ड छिप जाती हैं, लेकिन आपका लिखा हुआ बना रहता है।
@@ -66,7 +66,7 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 ### कैरेक्टर के सवाल
 
-उसी टैब में एक दूसरी लिस्ट है, **Character Questions** (कैरेक्टर के सवाल)। ये पर्सोना के सवालों की तरह ही काम करते हैं, पर जवाब पर्सोना में नहीं, चैट में सेव होते हैं। नाम को कार्ड की अपनी किसी फ़ील्ड (**Description**, **Personality**, **Backstory**, **Appearance** या **Scenario**) में लगाएँ, क्योंकि मॉडल यही फ़ील्ड पढ़ता है। Conversation चैट में मॉडल कार्ड का **About Me** और **Convo Behavior** भी पढ़ता है, जो **Convo** टैब में हैं, इसलिए वहाँ भी नाम काम करता है, और Convo टैब वही **Available variables** देता है।
+उसी सेक्शन में एक दूसरी लिस्ट है, **Character Questions** (कैरेक्टर के सवाल)। ये पर्सोना के सवालों की तरह ही काम करते हैं, पर जवाब पर्सोना में नहीं, चैट में सेव होते हैं। नाम को कार्ड की अपनी किसी फ़ील्ड (**Description**, **Personality**, **Backstory**, **Appearance** या **Scenario**) में लगाएँ, क्योंकि मॉडल यही फ़ील्ड पढ़ता है। Conversation चैट में मॉडल कार्ड का **About Me** और **Convo Behavior** भी पढ़ता है, जो **Conversation** सेक्शन में हैं, इसलिए वहाँ भी नाम काम करता है, और वह सेक्शन वही **Available variables** देता है।
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

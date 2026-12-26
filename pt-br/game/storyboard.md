@@ -47,7 +47,7 @@ O cartão do Storyboard tem dois botões liga/desliga:
 
 A geração automática só roda enquanto o agente está ativo naquele jogo, e não refaz o storyboard de um turno que já tem um. Use a ação manual da Gallery quando quiser outro storyboard do último turno.
 
-Com **Expose media prompts before sending** (mostrar os prompts de mídia antes de enviar) ativado nas configurações de geração, um storyboard manual do Game pode mostrar os prompts de imagem compilados para revisão. Os storyboards automáticos pulam a revisão, para não interromper a partida.
+Com **Review image and video prompts** (mostrar os prompts de mídia antes de enviar) ativado (**Settings → Images & Video → Overall Generations**), um storyboard manual do Game pode mostrar os prompts de imagem compilados para revisão. Os storyboards automáticos pulam a revisão, para não interromper a partida.
 
 ### Configurações do Game
 
@@ -60,7 +60,7 @@ Abra **Chat Settings → Agents → Storyboards**.
 | **Automatic Storyboard Animations** | Vem de Automatic generation | Clipes MP4 para cada quadro-chave. |
 | **Keyframes per Turn** | 3 (de 1 a 200) | Número desejado de quadros. Turnos curtos podem render menos. |
 | **Animation Clip Duration** | 5 segundos (de 1 a 15) | Duração pedida para cada clipe. O serviço pode limitá-la. |
-| **Viewer Display** | Floating | Visualizador arrastável ou o plano de fundo inteiro do Game. |
+| **Viewer Display** | **Floating viewer** (visualizador flutuante) | **Floating viewer** (arrastável) ou **Game background** (plano de fundo do Game). |
 | **Illustration Planner** | Still Keyframes | Planeja ilustrações estáticas finalizadas. |
 | **Animation Planner** | Comic Page Animation | Planeja primeiros quadros prontos para animar e as direções de movimento. |
 | **Use Storyboard Template** | On | Aplica o formatador final de ilustração selecionado. |
@@ -131,7 +131,7 @@ Lista de conferência do Game:
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off
 - **Use NovelAI Character Prompts**: Off
-- **Queue media generation requests**: On
+- **Queue image and video requests** (enfileirar requisições de geração de mídia): ativado
 - Ajuste as tags positivas, as negativas e as de ilustração conforme a necessidade
 
 O template de repasse direto envia as tags enxutas do NovelAI vindas do planejador, sem envolvê-las no formatador normal em prosa.
@@ -140,7 +140,7 @@ O template de repasse direto envia as tags enxutas do NovelAI vindas do planejad
 
 Cadeia: **Illustration Planner** Still Keyframes como alternativa só para imagens estáticas, **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
 
-Em uma GPU com 8 GB de VRAM, comece com um quadro-chave em 480p. Depois que funcionar, avance para três quadros-chave e tamanhos maiores. Para a conta do ComfyUI, os marcadores e o teste completo, veja [Storyboards com LTX 2.3 no Game Mode](ltx-2-3-storyboards.md).
+Em uma GPU com 8 GB de VRAM, comece com um quadro-chave em 480p. Depois que funcionar, avance para três quadros-chave e tamanhos maiores. Para a conta do ComfyUI, os marcadores e o teste completo, veja [Storyboards com LTX 2.3 no Game Mode](../media/ltx-2-3-storyboards.md).
 
 <a id="roleplay-storyboards"></a>
 
@@ -228,10 +228,6 @@ Para personagens mais estáveis:
 
 Cada quadro-chave é uma tarefa de imagem separada. Os storyboards animados acrescentam uma tarefa de vídeo por quadro-chave bem-sucedido, então um storyboard animado de três quadros pode fazer três pedidos de imagem e três pedidos de vídeo. Ao testar um serviço novo ou uma configuração local, comece com imagens estáticas e um quadro-chave. Aumente o número de quadros, a duração dos clipes e o intervalo automático só depois que o caminho básico funcionar.
 
-## Jogos do sistema antigo de storyboard
-
-Chats de Game existentes podem conter configurações da antiga interface de storyboard nativa. Quando o pacote está instalado, Marinara mantém esses valores como ajustes próprios do chat, então um jogo antigo pode se comportar de um jeito diferente dos padrões atuais do agente. Abra **Chat Settings → Agents → Storyboards** e use o controle de redefinição de cada campo para que ele volte a seguir o padrão do agente. Essas configurações são apenas dados de migração. A geração continua exigindo o pacote instalado e ativo no jogo.
-
 <a id="troubleshooting"></a>
 
 ## Solução de problemas
@@ -262,6 +258,12 @@ Uma tarefa do serviço pode ter falhado, estourado o tempo limite ou esbarrado e
 
 Ative o modo Debug e procure por `storyboard` no log do servidor para ver o planejador, o prompt de imagem compilado, a escolha das referências e o prompt de vídeo. Os logs de debug podem conter texto privado dos chats, então limpe essas informações antes de compartilhar.
 
+<a id="games-from-the-older-storyboard-system"></a>
+
+### Um jogo antigo ignora os padrões do agente
+
+Chats de Game existentes podem conter configurações da antiga interface de storyboard nativa. Quando o pacote está instalado, Marinara mantém esses valores como ajustes próprios do chat, então um jogo antigo pode se comportar de um jeito diferente dos padrões atuais do agente. Abra **Chat Settings → Agents → Storyboards** e use o controle de redefinição de cada campo para que ele volte a seguir o padrão do agente. Essas configurações são apenas dados de migração. A geração continua exigindo o pacote instalado e ativo no jogo.
+
 ## Guias relacionados
 
 - [Agentes: ajudantes de IA para os seus chats](../agents/agents-overview.md)
@@ -270,4 +272,4 @@ Ative o modo Debug e procure por `storyboard` no log do servidor para ver o plan
 - [Roleplay Mode: primeiros passos](../roleplay/getting-started.md)
 - [Provedores de geração de imagens e configuração](../media/image-providers.md)
 - [Geração de vídeo de cena](../media/scene-video.md)
-- [Storyboards com LTX 2.3 no Game Mode](ltx-2-3-storyboards.md)
+- [Storyboards com LTX 2.3 no Game Mode](../media/ltx-2-3-storyboards.md)

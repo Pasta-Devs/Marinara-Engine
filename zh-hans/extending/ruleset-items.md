@@ -15,6 +15,8 @@
 - [在战斗中使用物品](#using-items-in-a-fight)
 - [Turn-Based 与 Tactical 战斗中的物品](#items-in-turn-based-and-tactical-battles)
 - [战利品](#loot)
+- [采集与配方](#gathering-and-recipes)
+- [补给](#supplies)
 - [金钱](#money)
 - [初始装备](#starting-gear)
 - [市场](#markets)
@@ -102,7 +104,7 @@
 - `rarityCaps`：可选，每个稀有度最多一项。Game Master 自创的物品在该稀有度下最多能给出多少：`stats` 中列出的每个数字数值的最大值（在该数值自身范围之内，取整数的数值须为整数），以及 `bonus`(Capability API 1.53)，即其穿戴或携带调整值所能增加的最大固定加值。在带 `bonus` 的稀有度下，以骰子表示的加值会被省略，因为骰子无法限制到一个数字；惩罚从不受限。自创物品受此约束；目录列出的物品属于你，从不受限。
 - `propose`：默认为 `true`。设为 `false` 时禁止 Game Master 自创规则集的物品。
 - `native`：默认为 `true`。设为 `false` 时，在使用该规则集的游戏中关闭 Game Mode 自带的无类型物品（见**什么会读取物品**）。Game Master 仍可自创物品，用规则集的词汇书写。
-- `freeform`：玩家手动输入的物品会成为什么。`"plain"`(默认) 将它保留为没有规则的物品，与现在一样。`"refuse"` 只允许规则集的物品。
+- `freeform`：玩家手动输入的物品会成为什么。`"plain"`(默认) 将它保留为没有规则的物品。`"refuse"` 只允许规则集的物品。
 - `lootTables`(Capability API 1.63)：可选，最多 24 个。打赢的战斗中的生物，以及 Game Master 的 `[loot:]` 会掉落什么（见下文“战利品”）。
 - `gathering`(Capability API 1.870)：可选，最多 40 个。世界地图上的采集点会掷哪个战利品表（见下文“采集与配方”）。
 - `recipes`(Capability API 1.870)：可选，最多 64 个。队伍可以在营地或工坊制作什么（见下文“采集与配方”）。
@@ -163,7 +165,7 @@
 - **名称能找到你的物品。** 玩家输入的名称，或 Game Master 在 `[inventory: action="add"]` 中写的名称，只要是你某件物品的 `label`(不区分大小写)，就会添加那件物品。两件物品标签相同时，名称找到的是目录中先列出的那一件。
 - **`stack`** 会被遵守：添加、设置、合并或给予超过上限时，会填满这一叠并开始新的一叠。
 - **`freeform: "refuse"`** 让玩家只能使用你的物品：选择器，以及属于你物品的名称。
-- **`native: false`** 让 Game Master 只能使用你的物品和它自创的物品：两者都不是的名称会被拒绝（`not-ruleset-item`），但已持有的东西仍可以继续添加，它的指令也会这样说明。战斗不再询问模型物品栏中的物品有什么作用，因此只有你的物品参与战斗：在规则集战斗中是手持的武器和物品的使用（见下文“战斗中的武器”），在 Turn-Based 或 Tactical 战斗中是带 `use` 的物品（见下文“Turn-Based 与 Tactical 战斗中的物品”）。玩家输入的内容仍遵循 `freeform`，而队伍携带的东西无论哪种情况都会在新会话中回来。
+- **`native: false`** 让 Game Master 只能使用你的物品和它自创的物品：两者都不是的名称会被拒绝（`not-ruleset-item`），但已持有的东西仍可以继续添加，它的指令也会这样说明。战斗不会询问模型物品栏中的物品有什么作用，因此只有你的物品参与战斗：在规则集战斗中是手持的武器和物品的使用（见下文“战斗中的武器”），在 Turn-Based 或 Tactical 战斗中是带 `use` 的物品（见下文“Turn-Based 与 Tactical 战斗中的物品”）。玩家输入的内容仍遵循 `freeform`，而队伍携带的东西无论哪种情况都会在新会话中回来。
 - **物品是什么**会显示在选中的那一叠上：按标签显示其类别、稀有度和标签，它给出的数值、摘要，以及一叠能容纳多少。选择器还会显示它的 `cost`。Game Master 会看到物品栏中你的每件物品，连同类别、稀有度、标签，以及你保留 `promptVisible` 的数值，例如 `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`。
 
 - **`slots`**：占用槽位的物品可以由携带者装备，前提是对应槽位有空；较大的一叠中，会取出一件单独成叠来穿戴。物品栏会按角色显示每个已占用的槽位。
@@ -264,8 +266,7 @@ Gravewatch 在骰池上展示了同样的做法：已绑定的 Dawn bell 为 War
 
 `combat.conditions[]` 和 `combat.levels[]` 可以给予 `resist`、`vulnerable`、`immune`(各 1–30 项) 和 `conditionImmunities`(1–40 个状态 ID)。它们在状态持续期间或等级阈值达到时生效。新获得的状态免疫会结束已经生效的该状态，并防止再次施加它。免疫优先于抗性；抗性与易伤相互抵消。多重抗性从不会让伤害减半两次。
 
-`resist` 和 `immune` 使用生物的写法：一个伤害词，或 `{ "type": "bludgeoning",
-"except": ["magical"] }`。打击上任何被指定的标签都会绕过该项。`vulnerable` 仍是普通的伤害词。同样的例外写法也适用于物品的 `worn` 和 `carried` 效果。在 `items.tags` 中声明例外标签，并把它们放在武器或法术的性质上。例如，Stoneskin 是这样一个状态映射：
+`resist` 和 `immune` 使用生物的写法：一个伤害词，或 `{ "type": "bludgeoning", "except": ["magical"] }`。打击上任何被指定的标签都会绕过该项。`vulnerable` 仍是普通的伤害词。同样的例外写法也适用于物品的 `worn` 和 `carried` 效果。在 `items.tags` 中声明例外标签，并把它们放在武器或法术的性质上。例如，Stoneskin 是这样一个状态映射：
 
 ```json
 {
@@ -364,16 +365,7 @@ Armor of invulnerability 在其 `worn` 效果中使用同样的 `resist` 数组�
 - `floor`：一次命中至少造成的伤害，可以直接写下，或从物品的某个数字数值读取。
   骰池战斗中吸收后的伤害，或求和战斗的伤害，会在抗性减半之前提高到这个值，日志也会说明。
   消耗型打击掷出的是攻击者自身的数字，从不提高。
-- `onHit`：打击造成的伤害达到 `atLeast` 时，目标会受到的最多四种状态，持续其自身的 `rounds` 个回合；
-  没有它时，持续到被某种东西移除。
-  伤害指吸收和抗性之后实际作用于目标的部分；
-  夺取型打击夺取的是先攻而不是造成伤害，因此不会施加状态。
-  每一项还可以带 `save: { "save": <save id>, "difficulty": n }`，目标在状态即将施加时进行该豁免，
-  成功则不受该状态；
-  以及 `saveEnds: { "save", "difficulty", "at": "turn-start" | "turn-end" | "damaged" }`，让状态持续到持有者在每个回合开始或结束时、
-  或在受到大于零的伤害时通过该豁免为止（此时它没有 `rounds`）。
-  两者都算作针对该状态的豁免，武器为魔法武器时还算作针对魔法的豁免（Capability API 1.169）。
-  5e 的 sword of wounding：`{ "condition": "wounded", "atLeast": 1, "saveEnds": { "save": "con_save", "difficulty": 15, "at": "turn-start" } }`。
+- `onHit`：打击造成的伤害达到 `atLeast` 时，目标会受到的最多四种状态，持续其自身的 `rounds` 个回合；没有它时，持续到被某种东西移除。伤害指吸收和抗性之后实际作用于目标的部分；夺取型打击夺取的是先攻而不是造成伤害，因此不会施加状态。每一项还可以带 `save: { "save": <save id>, "difficulty": n }`，目标在状态即将施加时进行该豁免，成功则不受该状态；以及 `saveEnds: { "save", "difficulty", "at": "turn-start" | "turn-end" | "damaged" }`，让状态持续到持有者在每个回合开始或结束时、或在受到大于零的伤害时通过该豁免为止（此时它没有 `rounds`）。两者都算作针对该状态的豁免，武器为魔法武器时还算作针对魔法的豁免（Capability API 1.169）。5e 的 sword of wounding：`{ "condition": "wounded", "atLeast": 1, "saveEnds": { "save": "con_save", "difficulty": 15, "at": "turn-start" } }`。
 - `plus`：每次命中额外最多三项数值，每项写作 `{ "dice", "flat", "type", "save", "targetIs", "when" }`，各自掷骰、各有类型、各自受抗性影响（Capability API 1.169）。
   `save` 指定其自身的 `difficulty` 和 `onSuccess`(`half` 或 `none`)。
   `targetIs` 只对属于这些生物类型或标签的目标造成它（见战斗页面[每个键](ruleset-combat.md#every-key)下的“生物类型与目标测试”）。

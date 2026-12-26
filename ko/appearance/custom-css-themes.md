@@ -1,8 +1,8 @@
 # 사용자 지정 CSS 테마(Theme Library)
 
-사용자 지정 CSS 테마는 Marinara 전체를 다시 칠합니다. **Theme Library**(테마 라이브러리)에서 테마를 만들고, 가져오고, 내보내고, 바꿀 수 있습니다. 이 가이드에서는 테마에서 쓸 수 있는 CSS 변수와 클래스, 테마가 Card CSS와 함께 동작하는 방식도 설명합니다. CSS 없이 빠르게 바꾸려면 [바로 쓸 수 있는 채팅 창 스타일](#ready-made-chat-window-styles)을 참고하세요.
+사용자 지정 CSS 테마는 Marinara 전체를 다시 칠합니다. **Theme Library**(테마 라이브러리)에서 테마를 만들고, 가져오고, 내보내고, 바꿀 수 있습니다. 이 가이드에서는 테마에서 쓸 수 있는 CSS 변수와 클래스, 테마가 Card CSS와 함께 동작하는 방식도 설명합니다. CSS 없이 빠르게 바꾸려면 [채팅 위젯 스타일](appearance-settings.md#chat-widget-style)을 참고하세요.
 
-시작하기 전에: 휴대폰 같은 다른 기기에서 Marinara를 연다면, 테마를 만들고, 편집하고, 가져오고, 활성화하고, 제거하기 전에 서버에 관리자 시크릿이 있어야 합니다. 서버를 실행하는 컴퓨터에서는 시크릿이 필요 없습니다.
+시작하기 전에: 휴대폰 같은 다른 기기에서 Marinara를 연다면, 테마를 만들고, 편집하고, 가져오고, 제거하기 전에 서버에 관리자 시크릿이 있어야 합니다. 이미 설치된 테마로 바꾸는 데는 시크릿이 필요 없습니다. 서버를 실행하는 컴퓨터에서는 시크릿이 필요 없습니다.
 
 1. 서버의 `.env` 파일에 `ADMIN_SECRET`을 설정하세요.
 2. 앱에서 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)를 열고 같은 값을 입력하세요.
@@ -13,7 +13,7 @@
 
 CSS는 Cascading Style Sheets의 줄임말로, 색, 테두리, 여백을 정하는 코드입니다. 테마는 페이지 배경, 강조색, 카드, 테두리, 글자 등을 바꿀 수 있는 CSS 덩어리입니다.
 
-테마는 Marinara 서버의 **Theme Library**에 저장되므로 같은 서버에 접속하는 모든 기기와 동기화됩니다. 다른 모양 설정은 대부분 한 기기에만 남습니다. 한 번에 활성화할 수 있는 테마는 하나뿐이며, 테마는 원하는 만큼 보관할 수 있습니다.
+테마는 Marinara 서버의 **Theme Library**에 저장되므로 같은 서버에 접속하는 모든 기기와 동기화됩니다. 한 번에 활성화할 수 있는 테마는 하나뿐이며, 테마는 원하는 만큼 보관할 수 있습니다.
 
 ## Theme Library 위치
 
@@ -70,42 +70,11 @@ CSS는 Cascading Style Sheets의 줄임말로, 색, 테두리, 여백을 정하�
 
 ## 바로 쓸 수 있는 채팅 창 스타일
 
-시작하기 전에: 이 방법에는 CSS가 필요 없습니다.
+<a id="carry-the-style-into-the-chat"></a>
 
-1. **Settings → Appearance → App**(설정 → 모양 → 앱)을 여세요.
-2. **App Style** 아래쪽에서 **Chat widget style**(채팅 위젯 스타일)을 찾으세요.
-3. 스타일을 고르세요.
+**Chat widget style**(채팅 위젯 스타일)은 CSS 없이 채팅 버튼, 창, 섹션의 스타일을 바꿉니다. [채팅 위젯 스타일](appearance-settings.md#chat-widget-style)과 [채팅에도 스타일 적용하기](appearance-settings.md#carry-the-style-into-the-chat)를 참고하세요.
 
-| 스타일 | 모습 |
-| --- | --- |
-| **Default**(기본값) | 원래 모습입니다. |
-| **Dottore** | 얼음빛 파란색 계기판 프레임, 옅은 금속색 테두리, 잘린 모서리. |
-| **Prof. Mari** | 금색 테두리의 이야기책 프레임, 보석 같은 파란색, 창 제목의 Primogem. 버튼 배경은 창 배경과 같습니다. |
-
-각 스타일에는 고유한 글꼴이 있고, 라이트 모드와 다크 모드에서 모두 동작하며, 버튼, 창, 펼치는 섹션을 함께 꾸밉니다. 스타일을 고르면 **Font**(폰트), **Shape**(모양), 세 가지 색상이 모두 초기화됩니다. 창 위치는 그대로 유지됩니다.
-
-다음 항목은 따로 바꿀 수 있습니다.
-
-- **Font**와 **Shape**는 다른 값을 고르기 전까지 스타일을 따릅니다(**Preset font**(프리셋 폰트), **Preset shape**(프리셋 모양)).
-- **Border & Buttons Color**(테두리 및 버튼 색상)는 윤곽선과 버튼 아이콘의 색을 바꿉니다. 아이콘은 그라데이션의 첫 색을 사용합니다.
-- **Background Color**(배경 색상)는 버튼, 창, 펼치는 섹션, 편집 가능한 필드를 채웁니다.
-- **Text Color**(텍스트 색상)는 위젯 글자의 색을 바꿉니다. 그라데이션은 제목과 라벨에 나타나고, 편집 가능한 필드는 첫 색을 사용합니다.
-
-각 색상에는 단색을 고르는 색상 선택기와 그라데이션 옵션이 있습니다. 컨트롤 옆의 **Reset color**(색상 초기화)를 누르면 다시 스타일의 라이트 모드나 다크 모드 색상을 따릅니다. 장식 문양은 원래 색을 유지합니다.
-
-### 채팅에 스타일 적용하기
-
-색상 선택기 아래의 스위치 세 개로 스타일을 채팅까지 넓힐 수 있습니다. 각 스위치는 꺼진 상태로 시작하며 독립적으로 동작합니다. 스위치를 끄면 해당 부분이 원래 채팅 스타일로 돌아가고, 다른 스타일을 골라도 스위치 선택은 유지됩니다.
-
-| 스위치 | 적용하는 내용 |
-| --- | --- |
-| **Use widget font in chat**(채팅에서 위젯 폰트 사용) | 위젯 글꼴. 메시지, 입력란, 채팅 컨트롤에 적용됩니다. |
-| **Use widget shape in chat**(채팅에서 위젯 모양 사용) | 프레임 모양. Roleplay 메시지(클래식 및 비주얼 노벨), Game 대화 상자, 입력란, 컨트롤에 적용됩니다. Conversation 메시지는 원래 모양을 유지합니다. |
-| **Use widget colors in chat**(채팅에서 위젯 색상 사용) | 해당 영역의 테두리, 배경, 글자 색상. Conversation 메시지도 포함합니다. 사용자 지정 색상과 그라데이션도 적용됩니다. 따옴표 안의 대사는 각 캐릭터나 페르소나에 지정된 Dialogue Highlight Color를 그대로 유지합니다. 에이전트의 스타일 카드처럼 HTML로 된 메시지는 자체적으로 지정한 글자 색상을 유지합니다. |
-
-기록 버튼인 **Load More**(더 불러오기)와 **Show older**(이전 보기)도 다른 채팅 컨트롤처럼 이 스위치를 따릅니다. Game Mode에서는 스위치가 부가 발언, HUD 위젯, 지도 패널, 캐릭터 시트, 로그, 인벤토리, 전투 패널과 팝업 창에도 적용됩니다. Professor Mari가 이 영역의 사용자 지정 테마를 만들어 줄 수도 있습니다.
-
-사용자 지정 테마로 스타일을 덮어쓸 수도 있습니다. 아래의 창 및 드로어 변수는 스타일의 색상보다 우선합니다. 창 글꼴에는 `--mari-window-font-family`, 섹션 모서리에는 `--mari-drawer-radius`를 사용하고, 제목 장식을 숨기려면 `--mari-window-ornament: none`을 사용하세요. 스타일 장식을 모두 없애려면 먼저 **Default**를 고르세요.
+사용자 지정 테마로 스타일을 덮어쓸 수도 있습니다. [채팅 창과 드로어 꾸미기](#styling-chat-windows-and-drawers)의 창 및 드로어 변수는 스타일의 색상보다 우선합니다. 창 글꼴에는 `--mari-window-font-family`, 섹션 모서리에는 `--mari-drawer-radius`를 사용하고, 제목 장식을 숨기려면 `--mari-window-ornament: none`을 사용하세요. 스타일 장식을 모두 없애려면 먼저 **Default**(기본값)를 고르세요.
 
 <a id="themes-and-card-css"></a>
 
@@ -121,6 +90,8 @@ Marinara에는 사용자 지정 CSS를 넣는 방법이 두 가지 있으며, �
 테마 이름은 200자까지 쓸 수 있습니다. CSS는 UTF-8 바이트 기준으로 최대 256 KiB입니다. 이보다 큰 테마는 저장하거나 가져올 때 거부됩니다. 사용자 지정 테마의 CSS는 실행 전에 걸러지기도 하므로, 다른 웹사이트에서 파일을 불러오는 스타일은 동작하지 않습니다. 대신 이미지나 글꼴을 `data:` URI로 심으세요.
 
 ## CSS 변수 참조
+
+이 섹션과 이후 섹션은 테마 작성자를 위한 참고 자료입니다.
 
 테마 편집기에는 펼칠 수 있는 **CSS Variable Reference**(CSS 변수 참조) 항목이 있습니다. 이 항목을 클릭하면 덮어쓸 수 있는 가장 쓸모 있는 변수를 볼 수 있습니다. 테마는 `:root` 블록에서 이 변수들의 값을 정하는 방식으로 앱의 모양을 바꿉니다. 참조 목록에 나오는 변수는 다음과 같습니다.
 
@@ -301,7 +272,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 
 ## 플로팅 패널 꾸미기
 
-컴퓨터에서는 Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents를 별도 창으로 띄울 수 있습니다([작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer) 참고). 이 창들은 채팅 창이 아니므로 위의 클래스가 적용되지 않습니다. 테마에서는 다음을 사용할 수 있습니다.
+컴퓨터에서는 Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents를 별도 창으로 띄울 수 있습니다([작업 옆에 패널 띄워 두기](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer) 참고). 이 창들은 채팅 창이 아니므로 위의 클래스가 적용되지 않습니다. 테마에서는 다음을 사용할 수 있습니다.
 
 | 부분 | 클래스 또는 속성 |
 | --- | --- |
@@ -394,10 +365,14 @@ Conversation 말풍선의 기본 최대 너비는 `32rem`입니다. **Use widget
 예를 들어 다음 CSS는 한 규칙 집합의 등급 2를 별 두 개로 표시합니다. 바꾸려는 등급마다 이런 규칙을 한 쌍씩 추가하세요. 등급을 점, 이름, 로마 숫자, 숫자로 표시하는 규칙 집합에만 사용하세요. 등급을 판정 값으로 표시하는 규칙 집합에서는 `__rank-value`에 판정 값이 들어 있으므로 이 CSS가 판정 값을 가려 버립니다.
 
 ```css
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value {
   font-size: 0;
 }
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value::after {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value::after {
   content: "★★";
   font-size: 0.6875rem;
 }

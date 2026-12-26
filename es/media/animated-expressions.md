@@ -26,7 +26,7 @@ Instala ffmpeg de modo que tu sistema pueda encontrarlo, o define la variable de
 Usas la misma ventana que para los sprites fijos.
 
 1. Abre el **Character Editor** (Editor de personaje) de un personaje, o el **Persona Editor** (Editor de persona) de una persona.
-2. Abre la pestaña **Sprites** y luego la categoría **Facial Expressions**.
+2. Abre **Images → Sprites** (Imágenes → Sprites) y luego la categoría **Facial Expressions**.
 3. Haz clic en **Generate Sprite**. Se abre la ventana **Generate Sprites**.
 4. Marca **Generate animated portraits**. La ventana cambia al modo animado. El selector de imagen se convierte en un selector de video, los controles de cuadrícula para las hojas de sprites desaparecen y Marinara crea una expresión a la vez.
 5. Elige tu cuenta de video.
@@ -38,11 +38,11 @@ Mientras se ejecuta, ves "Generating animated portrait GIFs...". Cuando termina,
 
 Las expresiones animadas tardan más que los sprites fijos, porque se crean una a la vez. Empieza con unas pocas.
 
-Con **Expose media prompts before sending** activado (**Settings → Generations → Overall Generations**, Configuración → Generaciones → Generaciones generales), Marinara se detiene para que puedas leer y editar cada prompt (las instrucciones enviadas a la IA) antes de que vaya al servicio.
+Con **Review image and video prompts** (Mostrar los prompts de medios antes de enviar) activado (**Settings → Images & Video → Overall Generations**, Configuración → Imágenes y video → Generaciones generales), Marinara se detiene para que puedas leer y editar cada prompt (las instrucciones enviadas a la IA) antes de que vaya al servicio.
 
 ## Duración y forma
 
-Toda expresión animada es un clip de retrato vertical en 9:16, una forma que no puedes cambiar. Para cambiar cuánto dura cada clip, abre **Settings → Generations**, busca **Video Generation** y define **Animated expression length**. El valor predeterminado es 3 segundos. El rango va de 1 a 8 segundos. Marinara guarda un GIF pequeño en bucle, de 512 píxeles de ancho. Un clip más corto da un archivo más pequeño y un bucle más ajustado.
+Toda expresión animada es un clip de retrato vertical en 9:16, una forma que no puedes cambiar. Para cambiar cuánto dura cada clip, abre **Settings → Images & Video** (Configuración → Imágenes y video), busca **Video Generation** y define **Animated expression length**. El valor predeterminado es 3 segundos. El rango va de 1 a 8 segundos. Marinara guarda un GIF pequeño en bucle, de 512 píxeles de ancho. Un clip más corto da un archivo más pequeño y un bucle más ajustado.
 
 <a id="backgrounds-are-not-removed"></a>
 
@@ -62,3 +62,4 @@ A los sprites fijos se les puede quitar el fondo para que el personaje flote sob
 - [Sprites de personaje](../characters/sprites.md)
 - [Generación de video de escena](scene-video.md)
 - [Referencia de agentes descargables](../agents/built-in-agents.md)
+- [Avatares 2D y 3D](../agents/avatars.md)

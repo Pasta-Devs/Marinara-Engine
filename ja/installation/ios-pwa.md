@@ -1,55 +1,32 @@
 # iOS / iPadOS PWAガイド
 
-iPhoneやiPadでMarinara Engineを使います。AppleはこれらのデバイスでMarinaraのサーバーを動かすことを許可していないため、別のデバイスで動いているサーバーをSafariで開きます。そのあと、PWAとしてホーム画面に保存できます。PWA(Progressive Web App)とは、アプリのように専用のウィンドウで開くWebサイトのことです。
-
-## 最短の手順
-
-1. コンピューター、自宅のサーバー、Androidのスマートフォンのいずれかで、Marinaraをインストールして起動します(下の一覧を参照)。起動したままにしておきます。
-2. そのコンピューターでログインを設定します。[リモートアクセス](../REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。
-3. そのコンピューターのMarinaraで**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)を開きます。**Open on a phone or tablet**(スマートフォンやタブレットで開く)に、アドレスとそのQRコードが表示されます。アドレスが表示されない場合は、下の[アドレスを自分で調べる](#find-the-address-yourself)を参照してください。
-4. iPhoneまたはiPadのカメラでQRコードを読み取るか、**Safari**を開いてそのアドレスにアクセスします。
-
-iPhoneやiPadでは`127.0.0.1`を使わないでください。このアドレスはiPhone自身を指します。
+iPhoneやiPadでMarinara Engineを使います。これらのデバイスではまだMarinaraを実行できないため、別のデバイスで動いているMarinaraをSafariで開きます。その後、PWAとしてホーム画面に保存できます。PWA(Progressive Web App)は、アプリのように専用のウィンドウで開くウェブサイトです。
 
 ## サーバーを動かす場所
 
-サーバーは次のいずれかで動かせます。
+次のいずれかでMarinaraを起動し、そのまま動かしておいてください。
 
-- WindowsのPC: [Windowsインストールガイド](windows.md)。
-- MacまたはLinuxのコンピューター: [macOS / Linuxインストールガイド](macos-linux.md)。
-- Termuxを入れたAndroidのスマートフォン: [Android(Termux)インストールガイド](android-termux.md)。
-- DockerまたはPodmanのコンテナー: [コンテナーでの実行](containers.md)。
+- [デスクトップアプリ](desktop-app.md)を使うWindows、macOS、Linuxのコンピューター。その後、[ほかのデバイスから接続できるようにする](desktop-app.md#let-other-devices-connect)に従ってください。
+- [DockerまたはPodman](containers.md)を使うホームサーバーやコンピューター。
+- 以前のインストール: [Windows](windows.md)、[macOSまたはLinux](macos-linux.md)、[AndroidのTermux](android-termux.md)。
 
-## Safariから接続する
+[Androidアプリ](android-app.md)は、ほかのデバイスにサービスを提供できません。
 
-始める前に: サーバーが動いていて、手元のデバイスの接続を許可している必要があります。通常はログインを使います。[リモートアクセス](../REMOTE_ACCESS.md)を参照してください。
-
-1. サーバーのデバイスとiPhoneまたはiPadを、自宅のWi-Fiなどの同じネットワークにつなぎます。別の場所から接続するには、Tailscaleを使います。Tailscaleは、インターネット越しに複数のデバイスをプライベートなネットワークでつなぐ無料のツールです。
-2. サーバーのデバイスのMarinaraで**Settings → Advanced → Access**を開きます。**Open on a phone or tablet**に、アドレス(たとえば`http://192.168.1.42:7860`)とそのQRコードが表示されます。アドレスが複数ある場合は、iPhoneまたはiPadが使っているネットワークのものを選びます。アドレスが表示されない場合は、下の[アドレスを自分で調べる](#find-the-address-yourself)を参照してください。
-3. iPhoneまたはiPadのカメラでQRコードを読み取るか、**Safari**を開いてそのアドレスにアクセスします。
-4. Marinaraのホーム画面が表示されます。
-
-サインインのページが表示された場合は、サーバーのユーザー名とパスワードでサインインします。セットアップのページが表示された場合は、サーバーのログにある1回限りのセットアップコードを入力し、ユーザー名とパスワードを決めます。[リモートアクセス](../REMOTE_ACCESS.md)を参照してください。
-
-うまくいかなかった場合: サーバーがまだ動いているか、両方のデバイスが同じネットワークかTailscaleにつながっているかを確認してください。IPアドレスとポートも確認します。[Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md)を参照してください。
-
+<a id="quick-path"></a>
+<a id="connect-from-safari"></a>
 <a id="find-the-address-yourself"></a>
 
-### アドレスを自分で調べる
+## SafariでMarinaraを開く
 
-**Access**にアドレスが表示されない場合(たとえばDocker)や、サーバーにブラウザーがない場合の方法です。**Access**に、Marinaraがこのコンピューターだけに応答すると表示されている場合は、代わりに[スマートフォンやタブレットからのアクセス](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)の手順に従ってください。Dockerでは、先にポートを公開します。[別のデバイスからMarinaraを開く](containers.md#open-marinara-from-another-device)を参照してください。
+1. サーバー側のデバイスで[スマートフォンやタブレットからのアクセス](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)に従い、ログインを設定して、**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)でアドレスを確認してください。アドレスが表示されない場合は、[自分でアドレスを調べる](../REMOTE_ACCESS.md#find-the-address-yourself)を参照してください。
+2. iPhoneやiPadのカメラでQRコードを読み取るか、**Safari**を開いて、`http://192.168.1.42:7860`などのアドレスにアクセスしてください。
+3. サーバーのユーザー名とパスワードでサインインしてください。代わりにセットアップページが表示された場合は、サーバーのログにある一度限りのセットアップコードを入力し、ユーザー名とパスワードを決めてください。
 
-1. サーバーのコンピューターでターミナル(コマンドを入力するウィンドウ)を開いて次のコマンドのどれかを実行し、`192.168.1.42`のような形のアドレスを読み取ります。Termuxではコマンドは不要です。起動スクリプトが`LAN access:`のあとにアドレス全体を表示します。そのアドレスを**Safari**で開き、手順2は飛ばします。これらのアドレスは同じネットワークで使えます。別のネットワークからは、手順2でサーバーのTailscaleアドレスを使います。[Tailscaleでどこからでも接続する](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)を参照してください。
+Marinaraのホーム画面が読み込まれます。iPhoneやiPadでは`127.0.0.1`を使わないでください。このアドレスはiPhone自身を指します。別のネットワークから接続するには、[Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)を使ってください。
 
-   - Windows(コマンドプロンプト): `ipconfig`。**IPv4 Address**(IPv4アドレス)を読み取ります。
-   - Linux: `hostname -I`。
-   - macOS: `ipconfig getifaddr en0`。
+うまくいかない場合: サーバーが引き続き動いていることと、両方のデバイスが同じネットワークまたはTailscaleに接続していることを確認してください。IPアドレスとポートも確認してください。[Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device)を参照してください。
 
-2. iPhoneまたはiPadで**Safari**を開いて、次のアドレスにアクセスします。`<host-ip>`はそのIPアドレスに置き換えます。デフォルトのポートは`7860`です。
-
-```text
-http://<host-ip>:7860
-```
+<a id="add-to-home-screen"></a>
 
 ## ホーム画面に追加する
 
@@ -91,7 +68,7 @@ Safariが古いバージョンのアプリを保持し続けたり、保存し�
 - ログインがまだない場合は、サーバーのログにある1回限りのセットアップコードを、セットアップページで入力します。
 - サーバーがコードを表示しない場合は、サーバーのデバイスで**Settings → Advanced → Access**からログインを設定します。
 - **403**は、iPhoneが`IP_ALLOWLIST`に入っていないことを意味する場合があります。そのリストは、サーバーの管理者が変更します。
-- PWAからサーバーのログインをリセットすることはできません。サーバーの管理者が、サーバー上のMarinaraのフォルダーで`node scripts/reset-login.mjs`を実行するか(Dockerでは`docker exec <container> node scripts/reset-login.mjs`)、`.env`で設定したログインを変更します。
+- PWAからサーバーのログインをリセットすることはできません。サーバーの所有者はリセットできます。[方法1: ログイン](../REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。
 
 [アップデート後にログインできなくなった場合](../REMOTE_ACCESS.md#locked-out-after-updating)を参照してください。
 

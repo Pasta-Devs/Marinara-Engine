@@ -11,8 +11,8 @@ Bevor du anfängst: Leg ein Lorebook an und öffne es. Siehe [Lorebooks – Übe
 Die Werkzeugleiste bietet diese Bedienelemente:
 
 - **Search entries…** (Einträge durchsuchen) filtert nach Name, Schlüsselwörtern oder Inhalt.
-- Das Sortiermenü bietet **Order**, **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** und **Oldest**. Die ↓-Optionen sortieren vom höchsten zum niedrigsten Wert.
-- **Select** (Auswählen) schaltet die Mehrfachauswahl ein, damit du mehrere Einträge kopieren, verschieben oder löschen kannst.
+- Das Sortiermenü bietet **Prompt-Reihenfolge** (die Stelle der Einträge im Prompt, dann **Reihenfolge** innerhalb jeder Stelle), **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** und **Oldest**. Die ↓-Optionen sortieren vom höchsten zum niedrigsten Wert.
+- **Auswählen** schaltet die Stapelbearbeitung ein, damit du mehrere Einträge auf einmal ändern, kopieren, verschieben oder löschen kannst. Siehe [Viele Einträge auf einmal bearbeiten](#edit-many-entries-at-once).
 - **Add Folder** (Ordner hinzufügen) legt einen Ordner an (siehe [Eintrags-Ordner](#entry-folders)).
 - **Add Entry** (Eintrag hinzufügen) legt ganz oben einen leeren Eintrag an.
 
@@ -216,6 +216,43 @@ Die vollständige Liste steht unter [Prompt-Makros](../prompts/macros.md).
 
 Ist **Recursive** an, durchsucht Marinara den ausgewerteten Inhalt aktivierter Einträge erneut. Text, den ein Makro erzeugt, kann weitere Einträge auslösen.
 
+<a id="edit-many-entries-at-once"></a>
+
+## Viele Einträge auf einmal bearbeiten
+
+1. Klick auf dem Tab **Einträge** auf **Auswählen**. Ein Hinweis zeigt, dass du im Stapelbearbeitungsmodus bist.
+2. Markiere die gewünschten Einträge oder klick auf **Alle auswählen**, um jeden Eintrag auszuwählen, der zur aktuellen Suche passt. Halte <kbd>Shift</kbd> gedrückt und klick auf einen Eintrag, um einen Bereich auszuwählen.
+3. Nimm eine Änderung vor. Änderst du einen ausgewählten Eintrag, gilt die Änderung für alle ausgewählten Einträge. Namen, Beschreibungen, Schlüssel und Inhalte bleiben für jeden Eintrag eigen.
+4. Oder nutze das Panel **N Einträge gesammelt bearbeiten**:
+   - **Status**: **Aktivieren**, **Deaktivieren**, **Konstant an** oder **Konstant aus**.
+   - **Ordner**: Wähle einen Ordner oder **Kein Ordner (oberste Ebene)** und klick dann auf **Verschieben**.
+   - **Schlüssel**: Wähle **Primäre Schlüssel** oder **Sekundäre Schlüssel**, gib durch Kommas getrennte Schlüssel ein und klick dann auf **Hinzufügen** oder **Entfernen**.
+   - **Reihenfolge, Tiefe**: **Reihenfolge festlegen** und **Tiefe festlegen**.
+   - **Wahrscheinlichkeit**: ein neuer Wert oder leer für immer.
+5. Um die ausgewählten Einträge in ein anderes Lorebook zu kopieren oder zu verschieben, klick auf **Kopieren** oder **Verschieben** und wähle das **Ziel-Lorebook**. **Löschen** entfernt sie nach deiner Bestätigung.
+6. Klick auf **Fertig**, um die Stapelbearbeitung zu verlassen.
+
+## Einem Eintrag Referenzbilder hinzufügen
+
+Ein Eintrag kann bis zu vier **Referenzbilder** enthalten, etwa eine Karte oder ein Porträt. Wenn der Eintrag aktiviert wird, kann Marinara sie mit dem Prompt senden, sofern das Modell Bilder annimmt und in der Anfrage Platz ist. Werden die Bilder weggelassen, bleibt der Eintragstext trotzdem erhalten.
+
+1. Öffne das Panel des Eintrags.
+2. Klick unter **Referenzbilder** auf **Bild hinzufügen** und wähle eine PNG-, JPEG- oder WebP-Datei mit höchstens 5 MB.
+
+Nimmt das Modell keine Bilder an oder enthält die Anfrage schon zu viele, überspringt Marinara die Bilder und zeigt einen Hinweis. Der Eintragstext und die Bildunterschriften werden trotzdem gesendet.
+
+## Ein Lorebook auf Probleme prüfen
+
+Das Panel **Lorebook prüfen** oben auf dem Tab **Einträge** listet Einträge auf, die möglicherweise nicht wie erwartet funktionieren, zum Beispiel:
+
+- ein Eintrag ohne Schlüssel, der nicht **Konstant** ist, oder ein Eintrag mit leerem Inhalt
+- ein sehr kurzer Schlüssel oder ein häufiges Wort, das zu oft auslösen könnte
+- ein Schlüssel, den auch ein anderer Eintrag verwendet, oder Inhalt, den ein anderer Eintrag wiederholt
+- ein ungültiger oder sehr langsamer **Regex**-Schlüssel, der als einfacher Text abgeglichen wird
+- ein Eintrag über dem Token-Limit oder ein ausgeschalteter Eintrag
+
+Filtere die Liste nach **Fehler**, **Warnungen** oder **Hinweise** und klick auf **Zum Eintrag**, um einen Eintrag zu öffnen. Wenn alles in Ordnung ist, zeigt das Panel das an.
+
 ## Das Werkzeug Keyword test
 
 Das Panel **Keyword test** (Schlüsselwort-Test) oben im Tab **Entries** prüft deine Schlüsselwörter ohne Chat.
@@ -240,7 +277,7 @@ Ordner gruppieren Einträge innerhalb eines Lorebooks. Mit den Bibliotheks-Ordne
 - **Clone folder** (Ordner klonen) kopiert den Ordner samt allen Einträgen und Unterordnern.
 - **Delete folder** (Ordner löschen) entfernt nur den Ordner. Sein Inhalt rückt auf die oberste Ebene.
 
-Als Gruppen erscheinen Ordner nur, wenn du nach **Order** sortierst und keine Suche aktiv ist. Sonst siehst du eine flache Liste und den Hinweis **Folder view paused (clear search and sort by Order)**.
+Als Gruppen erscheinen Ordner nur, wenn du nach **Prompt-Reihenfolge** sortierst und keine Suche aktiv ist. Sonst siehst du eine flache Liste und den Hinweis **Folder view paused (clear search and sort by Order)**.
 
 ## Fehlerbehebung
 

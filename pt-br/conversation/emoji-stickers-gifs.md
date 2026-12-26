@@ -78,17 +78,21 @@ Antes de começar: a busca de GIFs precisa de uma chave de API gratuita do Giphy
 
 Os resultados de GIF usam a classificação adulta do Giphy. Você não pode mudá-la no aplicativo, então os resultados podem incluir GIFs adultos. Não existe uma fonte de GIFs só seguros.
 
+<a id="tag-a-gallery-image-as-an-emoji-or-sticker"></a>
+
 ## Marque uma imagem da galeria como emoji ou sticker
 
 Qualquer imagem em uma Character Gallery ou Persona Gallery pode virar um emoji ou sticker. Ela funciona só em chats que incluem esse personagem ou persona.
 
 1. Abra o **Character Editor** ou o **Persona Editor**.
-2. Abra a aba **Gallery** e depois a subaba **Images**.
+2. Abra a seção **Images**, vá para **Gallery** e depois abra **Images**.
 3. Passe o mouse sobre uma imagem e clique no botão de tag no canto superior esquerdo.
 4. Escolha **Make emoji** ou **Make sticker**.
 5. Na janela **Custom Emoji** ou **Custom Sticker**, digite um nome.
 
 O botão de tag agora mostra o nome. Os mesmos limites de tamanho valem, e uma imagem grande demais mostra um erro vermelho. Para mudar depois, clique no botão de tag de novo para **Rename**, uma opção de troca como **Switch to sticker**, ou uma opção de remoção como **Remove emoji**. A imagem também continua sendo uma imagem normal da galeria.
+
+Um emoji ou sticker da galeria é separado dos conjuntos globais da caixa de mensagem. Se o nome dele for igual a um nome global, a versão da galeria prevalece naquele chat. Não há verificação de nomes repetidos, então escolha um nome diferente para cada imagem. Ao trocar um sticker por um emoji, o limite de tamanho dos emojis é verificado, então um sticker maior que 256 por 256 continua sendo sticker.
 
 ## Preferências de seleção
 
@@ -111,7 +115,7 @@ Uma descrição diz o que um emoji ou sticker mostra e a sensação que transmit
 - Para escrever uma, clique em **Edit** na aba **Custom emojis** ou **Stickers** e depois no pequeno botão de descrição no canto de um bloco. Para um emoji ou sticker marcado na galeria, clique no botão de tag dele e escolha **Add description** (adicionar descrição).
 - Para a IA escrever as descrições, clique em **Edit** e depois em **Describe with AI** (descrever com IA). O modelo **Image reading** (leitura de imagens) examina cada imagem e escreve uma descrição curta. Se alguns já tiverem descrição, escolha **Describe only the … without** (descrever apenas os … sem descrição) ou **Describe all … again** (descrever todos os … novamente).
 
-Antes de começar: as descrições por IA precisam de um modelo que consiga ler imagens. Marinara usa o modelo **Image reading** se você definir um na página **Jobs** (tarefas) de **Connections** (Conexões); caso contrário, usa o modelo dos seus agentes.
+Antes de começar: as descrições por IA precisam de um modelo que consiga ler imagens. Marinara usa o modelo **Image reading** se você definir um na aba **Jobs** (tarefas) de **Connections** (Conexões); caso contrário, usa o modelo dos seus agentes.
 
 Duas configurações em **Selection preferences** usam as descrições:
 

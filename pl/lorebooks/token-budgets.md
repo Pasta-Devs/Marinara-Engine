@@ -26,6 +26,8 @@ Pole **Entry Limit** liczy wpisy, a nie tokeny. Lorebook przestaje dodawać wpis
 
 Przykładowo przy polu **Token Budget** ustawionym na 2048 pojedynczy wpis o długości 3000 tokenów nigdy nie zostanie dodany. Zmniejsz limit, jeśli lorebook zajmuje za dużo miejsca. Zwiększ go, jeśli ważne wpisy stale są pomijane.
 
+<a id="set-the-chats-lorebook-token-budget"></a>
+
 ## Ustawianie pola Lorebook Token Budget w czacie
 
 1. Otwórz czat.

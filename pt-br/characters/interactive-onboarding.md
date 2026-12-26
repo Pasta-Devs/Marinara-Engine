@@ -13,7 +13,7 @@ Um card também pode fazer perguntas do personagem, cujas respostas são salvas 
 ## Configurar o recurso como autor
 
 1. Abra o personagem no Character Editor. Veja [Criando e editando personagens](creating-and-editing-characters.md).
-2. Abra a aba **Player Setup**, ao lado de **Card**.
+2. Abra a seção **Player Setup**, no grupo **How they talk** (como falam).
 3. Ative o botão liga/desliga **Ask players these questions** (fazer estas perguntas aos jogadores). Um guia curto, **How Player Setup works** (como o Player Setup funciona), aparece abaixo do botão.
 
 Desativar o botão esconde os campos do Player Setup, mas mantém o que você escreveu.
@@ -64,7 +64,7 @@ A **Rendered preview** (prévia renderizada), no fim, mostra a persona montada a
 
 ### Perguntas do personagem
 
-A mesma aba tem uma segunda lista, **Character Questions** (perguntas do personagem). Elas funcionam como as perguntas da persona, mas as respostas são salvas no chat, não em uma persona. Coloque o nome em um dos campos do próprio card (**Description**, **Personality**, **Backstory**, **Appearance** ou **Scenario**), porque esses são os campos que o modelo lê. Em chats de Conversation, o modelo também lê o **About Me** e o **Convo Behavior** do card, na aba **Convo**, então um nome ali também funciona, e a aba Convo oferece as mesmas **Available variables**.
+A mesma seção tem uma segunda lista, **Character Questions** (perguntas do personagem). Elas funcionam como as perguntas da persona, mas as respostas são salvas no chat, não em uma persona. Coloque o nome em um dos campos do próprio card (**Description**, **Personality**, **Backstory**, **Appearance** ou **Scenario**), porque esses são os campos que o modelo lê. Em chats de Conversation, o modelo também lê o **About Me** e o **Convo Behavior** do card, na seção **Conversation**, então um nome ali também funciona, e essa seção oferece as mesmas **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

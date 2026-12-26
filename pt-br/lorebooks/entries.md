@@ -11,8 +11,8 @@ Abra um lorebook pelo painel **Lorebooks**. O editor tem duas abas, **Overview**
 A barra de ferramentas tem estes controles.
 
 - **Search entries…** (buscar entradas) filtra por nome, chaves ou conteúdo.
-- O menu de ordenação oferece **Order**, **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** e **Oldest**. As opções com ↓ ordenam do maior para o menor.
-- **Select** (selecionar) liga a seleção múltipla, para você copiar, mover ou excluir várias entradas.
+- O menu de ordenação oferece **Prompt order** (ordem dos prompts: onde as entradas ficam no prompt e depois **Order** dentro de cada posição), **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** e **Oldest**. As opções ↓ ordenam do maior para o menor.
+- **Select** ativa a edição em lote, para você mudar, copiar, mover ou excluir várias entradas de uma vez. Veja [Editar várias entradas de uma vez](#edit-many-entries-at-once).
 - **Add Folder** (adicionar pasta) cria uma pasta (veja [Pastas de entradas](#entry-folders)).
 - **Add Entry** (adicionar entrada) acrescenta uma entrada em branco no topo.
 
@@ -216,6 +216,43 @@ Para a lista completa, veja [Macros de prompt](../prompts/macros.md).
 
 Com **Recursive** (varredura recursiva) ativado, Marinara varre de novo o conteúdo expandido das entradas ativadas. O texto que uma macro produz pode acionar outras entradas.
 
+<a id="edit-many-entries-at-once"></a>
+
+## Editar várias entradas de uma vez
+
+1. Na aba **Entries**, clique em **Select**. Uma nota informa que você está no modo de edição em lote.
+2. Marque as entradas desejadas ou clique em **Select all** (selecionar tudo) para escolher todas as entradas que correspondem à busca atual. Use <kbd>Shift</kbd>+clique em uma entrada para selecionar um intervalo.
+3. Faça uma mudança. Uma mudança feita em uma entrada selecionada se aplica a todas as selecionadas. Os nomes, as descrições, as palavras-chave e o conteúdo das entradas continuam individuais.
+4. Ou use o painel **Bulk edit N entries** (editar N entradas em massa):
+   - **Status**: **Enable** (ativar), **Disable** (desativar), **Constant on** (constante ativado) ou **Constant off** (constante desativado).
+   - **Folder** (pasta): escolha uma pasta, ou **No folder (top level)** (sem pasta: nível superior), e clique em **Move** (mover).
+   - **Keys** (palavras-chave): escolha **Primary keys** (palavras-chave primárias) ou **Secondary keys** (palavras-chave secundárias), digite as palavras-chave separadas por vírgulas e clique em **Add** ou **Remove**.
+   - **Order, depth** (ordem, profundidade): **Set order** (definir a ordem) e **Set depth** (definir a profundidade).
+   - **Probability** (probabilidade): um novo valor ou vazio para sempre.
+5. Para copiar ou mover as entradas selecionadas para outro lorebook, clique em **Copy** (copiar) ou **Move** e escolha o **Destination lorebook** (lorebook de destino). **Delete** as remove depois que você confirma.
+6. Clique em **Done** (concluído) para sair da edição em lote.
+
+## Acrescentar imagens de referência a uma entrada
+
+Uma entrada pode ter até quatro **Reference images** (imagens de referência), como um mapa ou um retrato. Quando a entrada é ativada, Marinara pode enviá-las com o prompt, se o modelo aceitar imagens e houver espaço na requisição. Deixar as imagens de fora nunca descarta o texto da entrada.
+
+1. Abra o painel da entrada.
+2. Em **Reference images**, clique em **Add image** (adicionar imagem) e escolha um arquivo PNG, JPEG ou WebP de até 5 MB.
+
+Se o modelo não aceitar imagens, ou a requisição já tiver imagens demais, Marinara ignora as imagens e mostra um aviso. O texto e as legendas da entrada continuam sendo enviados.
+
+## Verificar se um lorebook tem problemas
+
+O painel **Check lorebook** (verificar o lorebook) no topo da aba **Entries** lista entradas que podem não funcionar como você espera, como:
+
+- uma entrada sem palavras-chave que não é **Constant**, ou com conteúdo vazio
+- uma palavra-chave muito curta ou comum, que pode ativar a entrada com frequência demais
+- uma palavra-chave que outra entrada também usa, ou conteúdo que outra entrada repete
+- uma palavra-chave **Regex** inválida ou muito lenta, que é comparada como texto simples
+- uma entrada acima do limite de tokens, ou que está desligada
+
+Filtre a lista por **Errors** (erros), **Warnings** (avisos) ou **Notes** (anotações) e clique em **Go to entry** (ir para a entrada) para abrir uma entrada. Quando não há problemas, o painel informa isso.
+
 ## A ferramenta Keyword test
 
 O painel **Keyword test** (teste de palavras-chave), no topo da aba **Entries**, confere as suas chaves sem um chat.
@@ -240,7 +277,7 @@ As pastas agrupam entradas dentro de um mesmo lorebook. Elas são independentes 
 - **Clone folder** (clonar pasta) copia a pasta com todas as entradas e subpastas.
 - **Delete folder** (excluir pasta) remove só a pasta. O conteúdo dela sobe para o nível superior.
 
-As pastas só aparecem como grupos quando você ordena por **Order** sem busca. Caso contrário, você vê uma lista simples e o aviso **Folder view paused (clear search and sort by Order)**.
+As pastas só aparecem como grupos quando você ordena por **Prompt order** sem busca. Caso contrário, você vê uma lista simples e a nota **Folder view paused (clear search and sort by Order)** (visualização por pastas pausada: limpe a busca e ordene por Ordem).
 
 ## Solução de problemas
 

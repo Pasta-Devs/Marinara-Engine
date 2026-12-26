@@ -6,6 +6,8 @@ Use o painel de mapa para ver onde a sua equipe está e para movê-la. Este guia
 
 Game Mode mostra um painel de mapa na tela do jogo. Ele traz o nome do mapa atual, o dia de jogo e um ícone de céu que indica a hora do dia.
 
+Esta página trata do mapa comum do Game. Para um mapa de lugares dentro de outros lugares, como uma costa, uma cidade e uma estalagem, instale o agente World Maps. Veja [World Maps](../agents/hierarchical-maps.md) e [Mapa-múndi hierárquico e o mapa comum do Game](../agents/hierarchical-maps.md#hierarchical-world-map-versus-the-regular-game-map).
+
 - **No computador**, o mapa é um painel embutido, fácil de consultar num relance. Você pode arrastá-lo e travá-lo no lugar. Para entender como funcionam os painéis arrastáveis, veja [Game Mode: widgets do HUD](hud-widgets.md).
 - **No celular**, toque em **Map** (mapa) para abrir o painel. O botão dele começa perto do canto superior esquerdo e pode ser arrastado pelo chat. Use **Lock window** (travar janela) para manter o botão no lugar e **Close** (fechar) para voltar a ele. A posição fica salva com o chat. O mapa do celular usa o estilo de widget do chat definido em **Settings → Appearance → App**, e o botão dele fica separado do menu de três pontos **Chat tools** (ferramentas do chat).
 
@@ -66,7 +68,7 @@ Quando o relógio passa da meia-noite, o número do dia aumenta em um.
 
 O jogo acompanha o clima com contas fixas, e não com a IA. O clima depende do bioma (o tipo de lugar onde a equipe está, como deserto, ártico, litoral ou montanha) e da estação do ano. Alguns exemplos são céu limpo, nublado, chuva, tempestade, neve, nevasca, neblina e tempestade de areia. O clima muda com mais frequência quando você viaja ou faz um descanso longo, às vezes quando explora e raramente nas outras situações. Ele dá cor à maneira como o GM descreve cada cena.
 
-Para ver o clima na tela, ative **Dynamic weather effects (rain, snow, fog, etc.)** nas configurações de aparência. Ela vem ativada por padrão. Partículas de chuva, neve e neblina aparecem então sobre o jogo e combinam com o clima e a hora do dia. Veja [Configurações de aparência](../appearance/appearance-settings.md).
+Para ver o clima na tela, ative **Settings → Appearance → Weather effects** (Configurações → Aparência → Efeitos de clima dinâmicos: chuva, neve, neblina etc.). Ela vem ativada por padrão. Partículas de chuva, neve e neblina aparecem então sobre o jogo e combinam com o clima e a hora do dia. Veja [Configurações de aparência](../appearance/appearance-settings.md).
 
 ## Moral da equipe
 

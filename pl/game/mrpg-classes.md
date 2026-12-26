@@ -59,7 +59,7 @@ Zakładka **Classes** (klasy) arkusza postaci opisuje każdą klasę i wymienia 
 
 ## Wybieranie drzewek postaci
 
-**Główne drzewko.** Wybierz je przed grą w sekcji **Game Mode** zakładki **Stats** na karcie postaci z biblioteki albo persony (zobacz [Wybory MRPG na karcie](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Po pozostawieniu opcji **Auto** drzewko jest odczytywane z opisu postaci, a w grze również z jej klasy i zdolności. Postać, której karta nie wskazuje żadnego drzewka, zaczyna jako Blade. Dopóki postać nie zdobędzie pierwszego punktu doświadczenia, drzewko można też zmienić w grze na zakładce **Classes** jej arkusza, w polu **Main tree** (główne drzewko).
+**Główne drzewko.** Wybierz je przed grą w części **Game Mode** sekcji **Game stats** (statystyki gry) na karcie postaci z biblioteki albo persony (zobacz [Wybory MRPG na karcie](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Po pozostawieniu opcji **Auto** drzewko jest odczytywane z opisu postaci, a w grze również z jej klasy i zdolności. Postać, której karta nie wskazuje żadnego drzewka, zaczyna jako Blade. Dopóki postać nie zdobędzie pierwszego punktu doświadczenia, drzewko można też zmienić w grze na zakładce **Classes** jej arkusza, w polu **Main tree** (główne drzewko).
 
 **Mocne i słabe statystyki.** Ta sama sekcja karty pozwala wybrać maksymalnie dwie statystyki, w których postać jest **Strong in** (mocna), i jedną, w której jest **Weak in** (słaba). Każda gra od nowa losuje ukryty rozwój każdej postaci, a te wybory wpływają na rzut. Nie ustawiają żadnych liczb.
 
@@ -142,7 +142,7 @@ Testy poza walką korzystają ze statystyk MRPG postaci, które daje jej aktywna
 
 **Osoba dołączająca do trwającej gry.** Towarzysz, który dołącza po rozpoczęciu gry, wchodzi do niej na poziomie nadanym przez Game Master. Większość zaczyna na niskim poziomie, ale doświadczony wojownik może zacząć blisko poziomu drużyny. Game Master może też dać mu szybszy rozwój niektórych statystyk, jeśli ma surowy talent i szybko nadrobi zaległości, albo lepsze statystyki początkowe, jeśli już wiele potrafi. Nowa osoba, o której Game Master nic nie powie, zaczyna na poziomie 1.
 
-**Goście w grze współdzielonej.** Każdy gość tworzy własną postać, gdy dołącza do pokoju: nadaje jej nazwę, opisuje ją, podaje **koncepcję postaci** dla mistrza gry oraz dokonuje tych samych wyborów w sekcji **Game Mode** co na karcie (drzewko początkowe, mocne statystyki i słaba statystyka). Wybranie jednej ze swoich person uzupełnia te pola jej danymi. W koncepcji powiedz mistrzowi gry, kim jest twoja postać i jak ma wejść do historii. Game Master wpisuje postać w historię i wybiera jej siostrzane drzewko.
+**Goście w grze współdzielonej.** Gry współdzielone są wyłączone, dopóki właściciel serwera nie włączy trybu wieloosobowego. Zobacz [Tryb wieloosobowy](../settings/multiplayer.md). Każdy gość tworzy własną postać, gdy dołącza do pokoju: nadaje jej nazwę, opisuje ją, podaje **koncepcję postaci** dla mistrza gry oraz dokonuje tych samych wyborów w sekcji **Game Mode** co na karcie (drzewko początkowe, mocne statystyki i słaba statystyka). Wybranie jednej ze swoich person uzupełnia te pola jej danymi. W koncepcji powiedz mistrzowi gry, kim jest twoja postać i jak ma wejść do historii. Game Master wpisuje postać w historię i wybiera jej siostrzane drzewko.
 
 - **Nowa gra.** Wszyscy – gospodarz i goście – zaczynają na poziomie 1.
 - **Trwająca gra.** Game Master ustala też poziom początkowy, rozwój i statystyki gościa, tak jak w przypadku każdego nowego członka drużyny.
@@ -154,7 +154,7 @@ Testy umiejętności każdego gracza korzystają ze statystyk jego własnej post
 
 ## Przenoszenie gry Legacy do MRPG
 
-Gra Legacy zachowuje swoje arkusze Legacy tak długo, jak chcesz. Aby ją przenieść, otwórz **Journal** (dziennik), a na zakładce **All** (wszystko) znajdź kartę **MRPG classes** (klasy MRPG). Wybierz **Upgrade** (ulepszenie).
+Gra Legacy zachowuje swoje arkusze Legacy tak długo, jak chcesz. Aby ją przenieść, otwórz **Journal** (dziennik), a na zakładce **Timeline** (Oś czasu) znajdź kartę **MRPG classes** (klasy MRPG). Wybierz **Upgrade** (ulepszenie).
 
 Dla każdego członka drużyny karta pokazuje:
 

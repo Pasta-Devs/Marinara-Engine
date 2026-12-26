@@ -7,13 +7,13 @@
 시작하기 전에: 기기에 캐릭터 카드 파일을 준비하세요. 대신 온라인에서 카드를 찾으려면 [Card Browser](bot-browser.md)를 참고하세요.
 
 1. 상단 바에서 **Characters**(캐릭터)를 클릭하세요. 보이지 않으면 먼저 **More**(더보기)를 여세요.
-2. 툴바에서 다운로드 화살표가 그려진 아이콘인 **Import**를 클릭하세요. **Import Character**(캐릭터 가져오기) 창이 열립니다.
+2. 툴바에서 다운로드 화살표가 그려진 아이콘인 **Import**를 클릭하세요. **Import character**(캐릭터 가져오기) 창이 열립니다.
 3. 아래의 가져오기 옵션을 설정하세요. 이 옵션은 이번에 가져오는 파일 전체에 적용됩니다.
 4. 창 위에 파일을 놓거나, 창을 탭하거나 클릭해 기기의 파일 선택 창을 여세요. 파일을 여러 개 고를 수 있고, 형식이 서로 달라도 됩니다.
 5. 결과 목록이 나올 때까지 기다리세요. 파일마다 초록색 체크 표시가 나타나거나, 빨간색 표시와 함께 오류가 나타납니다. 표시되는 문구는 `Imported "Name"`, `Imported "Name" with its embedded lorebook`, `Imported "Name" without creating the embedded lorebook` 중 하나입니다.
 6. **Characters**에서 새 캐릭터를 찾으세요.
 
-Marinara는 파일 형식 4가지를 받습니다.
+Marinara는 다음 파일 형식을 받습니다.
 
 | 파일 형식 | 설명 |
 | --- | --- |
@@ -21,6 +21,7 @@ Marinara는 파일 형식 4가지를 받습니다.
 | **.png** | 카드 데이터가 그림 안에 숨겨진 카드 이미지입니다. |
 | **.charx** | zip 파일로 저장된 카드 패키지입니다. |
 | **.marinara** | Marinara 내보내기 파일입니다. |
+| **.zip** | 일괄 내보내기처럼 카드 파일 여러 개를 담은 zip입니다. Marinara가 압축을 풀고 각 카드를 가져옵니다. |
 
 Marinara 내보내기 파일이 정보를 가장 많이 담습니다. 나머지 형식은 SillyTavern, Chub, Risu 같은 도구에서 나온 것입니다.
 
@@ -41,16 +42,18 @@ Marinara 내보내기 파일이 정보를 가장 많이 담습니다. 나머지 
 
 정규식 스크립트는 텍스트를 찾아 바꾸는 작은 규칙입니다. 규칙을 모든 곳에 적용하려는 것이 아니라면 **Character only**를 그대로 두세요. 분할은 내레이터 카드, 세계관 카드, 캐릭터 여러 명이 담긴 카드를 바꾸지 않고 그대로 둡니다.
 
+<a id="cards-with-a-built-in-lorebook"></a>
+
 ### 로어북이 들어 있는 카드
 
 로어북은 AI가 채팅 도중 찾아보는 배경 정보 모음입니다. 카드에 로어북이 내장되어 있으면 가져오기가 잠시 멈추고 **Embedded lorebook found**(내장 로어북을 찾음)가 표시됩니다. 파일 목록과 함께 항목이 몇 개인지 보여 줍니다. 이번에 가져오는 파일 전체에 적용할 선택지 하나를 고르세요.
 
-- **Import Lorebook**(로어북 가져오기)은 캐릭터에 연결된 독립 Marinara 로어북도 함께 만듭니다.
-- **No Import**(가져오지 않음)는 로어북을 카드 안에만 둡니다.
+- **Import lorebook**(로어북 가져오기)은 캐릭터에 연결된 독립 Marinara 로어북도 함께 만듭니다.
+- **Skip lorebook**(가져오지 않음)는 로어북을 카드 안에만 둡니다.
 
 ### SillyTavern 폴더 통째로 가져오기
 
-SillyTavern 설치본 전체를 옮기려면 **Settings**(설정)의 **Imports**(가져오기) 탭에 있는 일괄 가져오기 기능을 쓰세요. 캐릭터, 채팅, 프리셋, 로어북을 한꺼번에 가져옵니다. [SillyTavern에서 가져오기](../data/importing-from-sillytavern.md)를 참고하세요.
+SillyTavern 설치본 전체를 옮기려면 **Settings → Data**(설정 → 데이터)의 일괄 가져오기 기능을 쓰세요. 캐릭터, 채팅, 프리셋, 로어북을 한꺼번에 가져옵니다. [SillyTavern에서 가져오기](../data/importing-from-sillytavern.md)를 참고하세요.
 
 <a id="update-a-character-you-already-have"></a>
 
@@ -74,7 +77,7 @@ SillyTavern 설치본 전체를 옮기려면 **Settings**(설정)의 **Imports**
 ### 캐릭터 편집기에서 업데이트하기
 
 1. 캐릭터를 열고 변경 사항이 있다면 먼저 저장하세요.
-2. **Save**(저장) 옆의 **⋯**를 클릭하고 **Update from card file…**(카드 파일로 업데이트…)를 고르세요.
+2. **Save**(저장) 옆의 **…**(**More actions**(추가 작업))를 클릭하고 **Update from card file…**(카드 파일로 업데이트…)를 고르세요.
 3. 새 카드(.png, .json, .charx)를 고르고 선택 사항을 확인한 뒤 **Update**(업데이트)를 클릭하세요.
 
 [Card Browser](bot-browser.md)에서 다운로드한 캐릭터라면 같은 메뉴에 **Check for update**(업데이트 확인)가 있습니다. Card Browser에서 해당 카드 페이지가 열리므로 새 버전을 비교하고 가져올 수 있습니다.
@@ -89,11 +92,11 @@ SillyTavern 설치본 전체를 옮기려면 **Settings**(설정)의 **Imports**
 | **Use the card's notes**(카드의 노트 사용) | 내 노트를 카드의 노트로 대체합니다. |
 | **Keep mine**(내 노트 유지) | 내 노트를 그대로 유지합니다. |
 
-이 기능이 생기기 전에 가져온 카드는 원래 노트를 기억하지 못하므로, 첫 병합에서는 아직 없는 줄만 추가합니다.
+Marinara에 카드의 원래 노트 사본이 없으면 첫 병합에서는 아직 없는 줄만 추가합니다.
 
 ### 업데이트 되돌리기
 
-캐릭터를 열고 **Metadata**(메타데이터) 탭에서 **Version history**를 찾아 업데이트 전 버전을 복원하세요. [버전 히스토리](creating-and-editing-characters.md#version-history)을 참고하세요.
+캐릭터를 열고 **Card details**(카드 세부 정보) 섹션에서 **Version history**를 찾아 업데이트 전 버전을 복원하세요. [버전 히스토리](creating-and-editing-characters.md#version-history)을 참고하세요.
 
 ## 캐릭터 내보내기
 
@@ -113,16 +116,32 @@ SillyTavern 설치본 전체를 옮기려면 **Settings**(설정)의 **Imports**
 
 **Marinara Native**와 **Compatible PNG Card**는 카드의 [Player Setup](interactive-onboarding.md)을 유지하므로, 누군가 그 카드를 Marinara로 가져와도 카드가 여전히 질문을 합니다. **Compatible JSON**은 Player Setup을 빼고 내보냅니다.
 
+<a id="export-many-characters-at-once"></a>
+
 ## 캐릭터 여러 개 한꺼번에 내보내기
 
 1. 상단 바에서 **Characters**를 클릭하세요(보이지 않으면 먼저 **More**를 여세요).
 2. 툴바에서 체크 표시 아이콘인 **Select**(선택)를 클릭하고 내보낼 캐릭터에 체크하세요.
-3. 아래쪽 막대에서 **Export**(내보내기)를 클릭하세요. Marinara가 `marinara-characters.zip`을 다운로드합니다.
+3. 아래쪽 막대의 **Export**를 클릭하세요. **Export Character** 창이 열립니다.
+4. 형식을 고르세요. Marinara가 선택한 형식의 파일을 캐릭터마다 하나씩 담은 zip 하나를 다운로드합니다. 파일 이름은 `marinara-characters.zip`, `compatible-characters.zip`, `compatible-png-characters.zip` 중 하나입니다.
 
-zip 안에는 캐릭터마다 **Marinara Native** 파일이 하나씩 들어 있습니다. 일괄 내보내기에는 PNG나 JSON 선택지가 없습니다. 그 형식이 필요하면 캐릭터를 하나씩 내보내세요. 캐릭터를 선택하는 다른 방법은 [캐릭터 라이브러리 정리하기](library-organization.md#export-or-delete-many-characters)를 참고하세요.
+캐릭터를 하나만 선택하면 zip 없이 해당 캐릭터의 파일을 받습니다. 캐릭터를 선택하는 다른 방법은 [캐릭터 라이브러리 정리하기](library-organization.md#export-or-delete-many-characters)를 참고하세요.
+
+<a id="import-and-export-personas"></a>
+
+## 페르소나 가져오기와 내보내기
+
+페르소나는 캐릭터와 같은 가져오기 도구와 내보내기 형식을 사용합니다.
+
+- **가져오기**: **Personas**(페르소나) 패널에서 **Import**를 클릭하세요. **Import Persona**(페르소나 가져오기) 창은 **Import character**와 같은 파일 형식과 옵션을 지원하며, 각 카드를 페르소나에 추가합니다.
+- **페르소나 하나 내보내기**: 페르소나를 열고 **…**(**More actions**)를 클릭한 다음 **Export persona**(페르소나 내보내기)를 클릭하세요. **Export Persona**(페르소나 내보내기) 창에는 **Marinara Native**, **Compatible JSON**, **Compatible PNG Card**가 있습니다. **Marinara Native**는 Marinara의 모든 페르소나 세부 정보, 스프라이트, 첨부된 로어북을 유지합니다.
+- **여러 개 내보내기**: **Personas** 패널에서 **Select**를 클릭하고 페르소나를 선택한 다음 **Export**를 클릭하세요. 선택한 형식의 파일을 페르소나마다 하나씩 담은 zip 하나를 받습니다.
+
+캐릭터 카드를 페르소나로 쓰거나 그 반대로 쓰려면 [Characters와 Personas 사이에서 카드 옮기기](personas.md#move-a-card-between-characters-and-personas)를 참고하세요.
 
 ## 관련 가이드
 
 - [캐릭터 만들기와 편집](creating-and-editing-characters.md)
 - [Card Browser: 캐릭터 찾아서 가져오기](bot-browser.md)
+- [페르소나](personas.md)
 - [SillyTavern에서 가져오기](../data/importing-from-sillytavern.md)

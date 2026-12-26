@@ -192,7 +192,7 @@ L'application de bureau ne répond qu'à son propre ordinateur, sauf si la ligne
 3. Dans Marinara, clique sur **Restart Server** (redémarrer le serveur) dans **Settings → Advanced → Server & Updates** (Paramètres → Avancé → Serveur et mises à jour).
 4. Définis une connexion, c'est-à-dire un nom d'utilisateur et un mot de passe. Voir [Accès à distance](../REMOTE_ACCESS.md#option-1-login-recommended).
 
-**Settings → Advanced → Access** (Paramètres → Avancé → Accès) affiche ensuite l'adresse à utiliser sur ton téléphone et son QR code.
+**Settings → Advanced → Access** (Paramètres → Avancé → Accès) affiche ensuite l'adresse à utiliser sur ton téléphone et son QR code. Pour la suite des étapes, consulte [Accès depuis un téléphone ou une tablette](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 <a id="let-professor-mari-change-marinaras-own-code"></a>
 
@@ -201,6 +201,8 @@ L'application de bureau ne répond qu'à son propre ordinateur, sauf si la ligne
 Le mode code source est destiné à ceux qui veulent que [Professor Mari](../home/professor-mari.md) change le fonctionnement de Marinara lui-même. L'application exécute alors Marinara à partir d'une copie de son code source, c'est-à-dire des fichiers à partir desquels le programme est compilé, et Professor Mari peut modifier cette copie. Tu n'en as besoin pour rien d'autre. Il est désactivé tant que tu ne l'actives pas.
 
 Avant de commencer, vérifie que le disque où se trouve `desktop-settings.json` a 4 Go de libres (voir [Trouver tes données et tes réglages](#find-your-data-and-settings)). Environ 2,5 Go restent occupés ensuite.
+
+<a id="turn-on-source-mode"></a>
 
 ### Activer le mode code source
 
@@ -241,25 +243,25 @@ L'application refuse une modification qui enregistrerait tes données d'une faç
 
 L'application se met à jour comme d'habitude, et les modifications de ta copie suivent. Si le mode code source est activé, voici ce qui se passe après la mise à jour :
 
-1. Marinara démarre avec sa version intégrée : tu peux donc continuer tout de suite.
-2. L'application télécharge le code source de la nouvelle version et y reporte les modifications. Une fenêtre de progression montre où elle en est. **Cancel** arrête l'opération pour l'instant.
+1. Marinara démarre avec sa version intégrée, pour que tu puisses continuer tout de suite.
+2. L'application télécharge le code source de la nouvelle version et y applique les modifications. Une fenêtre de progression indique où en est l'opération. **Annuler** l'arrête pour le moment.
 3. Une fois la nouvelle copie compilée, Marinara redémarre, ce qui interrompt une réponse en cours d'écriture. Il s'exécute ensuite depuis la nouvelle copie, et l'application supprime l'ancienne.
 
-L'application télécharge environ 150 Mo, plus les bibliothèques nouvelles dans cette version. Il faut 2 Go de libres. Si tu es hors ligne ou si tu cliques sur **Cancel**, l'application garde ton ancienne copie et réessaie à son prochain démarrage.
+Cela télécharge environ 150 Mo ainsi que les bibliothèques nouvelles dans cette version. Il faut 2 Go d'espace libre. Si tu es hors ligne ou si tu cliques sur **Annuler**, l'application garde ton ancienne copie et réessaie au prochain démarrage.
 
 Si le mode code source est désactivé, l'application ne télécharge rien après une mise à jour. Les modifications suivent quand tu réactives le mode code source.
 
-### Si une modification ne correspond plus à la nouvelle version
+### Si une modification ne correspond pas à la nouvelle version
 
-Une nouvelle version peut contenir un autre texte dans les lignes que toi ou Professor Mari avez modifiées. L'application nomme alors ces fichiers, dix au plus, et ne met rien en place. `logs/server.log`, dans le dossier de données, les nomme tous. Marinara exécute sa version intégrée, le mode code source est désactivé, et ton ancienne copie reste telle quelle.
+Une nouvelle version peut contenir un autre texte aux mêmes lignes que celles modifiées par toi ou Professor Mari. L'application indique alors les noms de ces fichiers, jusqu'à dix, et ne met rien en place. `logs/server.log`, dans le dossier de données, les nomme tous. Marinara exécute sa version intégrée, le mode code source est désactivé et ton ancienne copie reste telle quelle.
 
-1. Clique sur **Accept** dans ce message pour continuer sans les modifications de ces fichiers. Toutes les autres suivent. Pour le faire plus tard, réactive le mode code source. L'application nomme les mêmes fichiers avant que tu acceptes.
-2. Quand Marinara s'exécute depuis la nouvelle copie, demande à Professor Mari de refaire les modifications manquantes. Elle les trouve dans le dossier `left-out-changes` de la nouvelle copie, à côté des fichiers tels qu'ils étaient avant la modification. **Settings → Advanced → Source mode** indique où se trouve ce dossier.
+1. Clique sur **Accepter** dans ce message pour continuer sans les modifications de ces fichiers. Toutes les autres modifications suivent. Pour le faire plus tard, réactive le mode code source. L'application indique les mêmes fichiers avant que tu acceptes.
+2. Quand Marinara s'exécute depuis la nouvelle copie, demande à Professor Mari de refaire les modifications manquantes. Elle les trouve dans le dossier `left-out-changes` de la nouvelle copie, à côté des fichiers tels qu'ils étaient avant la modification. **Paramètres → Avancé → Mode code source** indique où se trouve ce dossier.
 3. Supprime le dossier `left-out-changes` quand tu n'en as plus besoin.
 
-L'application garde aussi l'ancienne copie avec toutes ses modifications, dans le dossier `source`, à côté de `desktop-settings.json`. Le nom de son dossier contient l'ancien numéro de version. Tu peux le supprimer, avec le dossier du même nom qui se termine par `.tools`.
+L'application garde aussi l'ancienne copie avec toutes ses modifications, dans le dossier `source`, à côté de `desktop-settings.json`. Le nom du dossier contient le numéro de l'ancienne version. Tu peux le supprimer, ainsi que le dossier du même nom qui se termine par `.tools`.
 
-Une modification peut aussi correspondre et ne pas fonctionner avec la nouvelle version, si bien que la nouvelle copie ne se compile pas ou ne démarre pas au début. L'application garde alors aussi l'ancienne copie. Voir [Si la compilation échoue](#if-a-build-fails).
+Une modification peut aussi correspondre à la nouvelle version sans fonctionner avec elle, si bien que la nouvelle copie ne se compile pas ou ne démarre pas au premier essai. L'application garde alors aussi l'ancienne copie. Voir [Si la compilation échoue](#if-a-build-fails).
 
 ### Désactiver le mode code source
 

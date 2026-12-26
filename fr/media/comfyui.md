@@ -51,7 +51,7 @@ Un workflow au format API n'a rien à voir avec le workflow normal de l'éditeur
 
 ## Workflows vidéo ComfyUI
 
-Ajoute un compte **ComfyUI** sous **Images & video** et ouvre son modèle vidéo. Colle un workflow au format API dans le champ obligatoire **ComfyUI workflow (optional)**. WAN 2.2 et les autres graphes vidéo locaux fonctionnent, à condition que le même workflow s'exécute dans ComfyUI et enregistre un MP4 via une sortie comme le node **SaveVideo** du cœur de ComfyUI.
+Ajoute un compte **ComfyUI** sous **Images & video** et ouvre son modèle vidéo. Colle un workflow au format API dans le champ **Workflow ComfyUI (obligatoire)**. WAN 2.2 et les autres graphes vidéo locaux fonctionnent, à condition que le même workflow s'exécute dans ComfyUI et enregistre un MP4 via une sortie comme le node **SaveVideo** du cœur de ComfyUI.
 
 Les workflows vidéo acceptent ces placeholders, à garder entre guillemets :
 
@@ -60,9 +60,14 @@ Les workflows vidéo acceptent ces placeholders, à garder entre guillemets :
 | `%prompt%` | Le prompt de scène ou d'animation compilé. |
 | `%width%`, `%height%` | `832×480` en 480p ou `1280×720` en 720p, inversés en 9:16. |
 | `%seed%` | Une nouvelle graine aléatoire sur 32 bits. |
-| `%length%` | La durée du clip, en nombre d'images à 16 fps. |
+| `%length%` | La durée du clip, en nombre d'images selon le réglage **Images par seconde (FPS)** de la connexion (16 par défaut). |
+| `%fps%` | Le nombre d'images par seconde de la connexion, de 1 à 120. |
+| `%length_s%`, `%duration_seconds%` | La durée du clip en secondes. |
 | `%model%` | La valeur Model de la connexion, si elle est renseignée. |
 | `%reference_image_name%` | Le nom du fichier de première image téléversé, pour un node **LoadImage** de ComfyUI. |
+| `%reference_image%` | La première image sous forme de données base64, pour les workflows qui l'acceptent ainsi (SwarmUI a besoin de celui-ci). |
+
+Les workflows de storyboard LTX 2.3 peuvent aussi utiliser `%global_prompt%`, `%local_prompts%` et `%segment_lengths%`. Voir [Storyboards LTX 2.3](ltx-2-3-storyboards.md#placeholders).
 
 Marinara met le workflow en file via `/prompt`, interroge `/history`, puis télécharge le MP4 indiqué dans une sortie `gifs` ou `images`. Les actions image-vers-vidéo fournissent `%reference_image_name%` ; les tests de connexion en texte seul, non. Garde donc cette entrée facultative si le même workflow doit gérer les deux cas.
 
@@ -192,7 +197,7 @@ Le résultat peut être plus cohérent qu'avec un workflow générique unique, m
 
 - [Fournisseurs de génération d'images et configuration](image-providers.md) présente tous les services d'images pris en charge et les réglages d'image communs.
 - [Génération de vidéos de scène](scene-video.md) présente les connexions vidéo et tous les endroits où la vidéo de scène apparaît.
-- [Storyboards LTX 2.3 dans Game Mode](../game/ltx-2-3-storyboards.md) présente un workflow LTX Director API, ses placeholders et les réglages Game recommandés.
+- [Storyboards LTX 2.3 dans Game Mode](ltx-2-3-storyboards.md) présente un workflow LTX Director API, ses placeholders et les réglages Game recommandés.
 - [Profils de style d'image](style-profiles.md) explique les styles de prompt réutilisables de Marinara.
 - [Agent Illustrator](illustrator-agent.md) présente l'illustration automatique des scènes.
 - [Référence de configuration du serveur](../CONFIGURATION.md) documente l'accès depuis le réseau local et les délais d'expiration ComfyUI.

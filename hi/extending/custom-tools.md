@@ -12,7 +12,7 @@
 
 पहली बार आज़माने के लिए **Static Result** चुनें: इसके लिए और कुछ नहीं चाहिए।
 
-### टूल बनाना
+<a id="creating-a-tool"></a>
 
 1. ऊपर की पट्टी से **Presets → Tools** खोलें।
 2. **Create tool** (प्लस आइकन) पर क्लिक करें। खाली टूल एडिटर खुल जाता है।
@@ -28,6 +28,8 @@
 - नाम 1 से 100 वर्ण का होता है। विवरण 1 से 500 वर्ण का होता है।
 - दो टूल का नाम एक जैसा नहीं हो सकता, और कोई टूल बिल्ट-इन नाम इस्तेमाल नहीं कर सकता, जैसे `roll_dice`, `update_game_state`, `set_expression`, `trigger_event`, `search_lorebook`, `web_search`, `web_fetch` या `update_about_me`। नाम टकराने पर `"your_name" is a reserved built-in tool name.` जैसा संदेश दिखता है।
 - बिना सेव किए बदलावों के साथ एडिटर से बाहर निकलने पर एक बैनर **Keep editing**, **Discard** या **Save & close** के विकल्प देता है।
+
+### अपने टूल सँभालें
 
 **Tools** टैब के ऊपर ये बटन हैं:
 

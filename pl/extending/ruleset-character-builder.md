@@ -2,6 +2,26 @@
 
 Ta strona pomoże ci dodać prowadzony kreator, który tworzy postać krok po kroku, od rasy i klasy po wyniki, biegłości, zaklęcia i sprzęt. Jest przeznaczona dla osób piszących zestawy zasad. Zanim zaczniesz, przeczytaj przewodnik [Pisanie zestawów zasad Game Mode](writing-rulesets.md).
 
+Sekcje na tej stronie:
+
+- [Jak zadeklarować kreator](#how-a-builder-is-declared)
+- [Rodzaje kroków](#step-kinds)
+- [Co daje wybór](#what-a-pick-gives)
+- [Etapowe rozdzielanie kropek](#staged-rating-allocation)
+- [Wspólne budżety i wyceniane zakupy](#shared-budgets-and-priced-purchases)
+- [Więcej opcji arkusza, rzutów i katalogów](#more-sheet-roll-and-catalog-options)
+- [Zakupy dwukierunkowe, posiadane i wymieniane](#two-way-owned-and-traded-purchases)
+- [Nazwane wiersze](#named-rows)
+- [Oferty warunkowe i reguły tworzenia postaci](#conditional-offers-and-creation-rules)
+- [Obliczane wartości atrybutów i efekty stosowane do jednego rzutu](#worked-out-scores-and-effects-on-one-roll)
+- [Monety początkowe i wartości początkowe](#starting-coins-and-starting-values)
+- [Wyceniane wybory, profile i wcześniejsze fazy](#priced-picks-profiles-and-earlier-phases)
+- [Wiersze jako testy i rzuty przy tworzeniu postaci](#rows-as-checks-and-creation-rolls)
+- [Liczone wybory i miejsca wyboru](#counted-choices-and-choice-slots)
+
+<a id="how-a-builder-is-declared"></a>
+## Jak zadeklarować kreator
+
 Arkusz może deklarować `sheet.builder` (Capability API 1.86). Edytor arkusza, w edytorach postaci i person oraz w opcji **Edit sheet** (edytuj arkusz) w grze, otwiera się wtedy na widoku **Guided** (prowadzony) obok pełnego formularza **All fields** (wszystkie pola): kroki u góry, każdy z plakietką liczącą wybory, na które jeszcze czeka, przyciski **Back** (wstecz) i **Next** (dalej), które nigdy nie blokują (gracz może zostawić wybory na później), a obok nich postać w obecnym stanie: to, co zapisały kroki, wartości atrybutów, wartości wskazane przez `gm.sheetSummary` (klasa pancerza, premia biegłości) oraz wyszkolone rzuty obronne i umiejętności.
 
 ```json
@@ -23,6 +43,9 @@ Arkusz może deklarować `sheet.builder` (Capability API 1.86). Edytor arkusza, 
   ]
 }
 ```
+
+<a id="step-kinds"></a>
+## Rodzaje kroków
 
 Do 32 kroków, każdy jako `{ id, label, kind, ... }`; pakiet z więcej niż 16 krokami deklaruje Capability API 1.112, a z więcej niż 24 – Capability API 1.768:
 
@@ -48,6 +71,9 @@ Do 32 kroków, każdy jako `{ id, label, kind, ... }`; pakiet z więcej niż 16 
 
 Krok początkowego sprzętu może zawierać `"strict": true` (Capability API 1.109). W trybie wyłącznie dozwolonych opcji, który jest domyślny, oferuje tylko sprzęt, którego `fits` daje prawdę na arkuszu w obecnym stanie, bez stanu bieżącego, oraz sprzęt bez `fits`; nie ma listy Other gear. Dla 5e umieść `fits: { "value": { "field": "wizard_level" }, "atLeast": 1 }` w komplecie Wizard i odpowiednie pole poziomu klasy w każdym innym komplecie klasy; pomiń `fits` w komplecie Acolyte, aby pasował do każdego. Tryb swobodnej edycji znów oferuje każdy komplet. Selektor ekwipunku czyści wybór, który przestaje pasować po zmianie klasy lub wyjściu ze swobodnej edycji, i podaje powód; sprawdza też dopasowanie przed pobraniem sprzętu. Bez pasującego sprzętu krok pokazuje stan pusty, a Next pozostaje dostępne. Kroki bez `strict` nadal oferują każdy komplet. Tryb jest lokalny dla każdego ekranu i nie jest zapisywany razem z zapisaną budową postaci ani wysyłany na serwer.
 
+<a id="what-a-pick-gives"></a>
+## Co daje wybór
+
 To, co daje wybór, to `grants` jego wpisu, odczytywane wyłącznie przez kreator:
 
 ```json
@@ -71,6 +97,9 @@ To, co daje wybór, to `grants` jego wpisu, odczytywane wyłącznie przez kreato
 - Wybór zapisuje też jednorazowo `rows` wpisu. Wpis może mieć `grants` i w ogóle nie mieć `rows` (klasa, której zdolności pochodzą z innego katalogu), a katalog, którego wpisy jedynie przyznają, nie potrzebuje `feeds`; selektor katalogu nigdy nie oferuje takich wpisów.
 
 Odznaczenie odbiera to, co dał wybór, i tylko to: jego zwiększenia (w takim zakresie, w jakim granice wartości pozwoliły na wzrost), wyszkolenie, wartości pól i wiersze. To, co arkusz już miał od samego gracza (umiejętność wyszkolona ręcznie, wiersz dodany z selektora katalogu), pozostaje jego, a edycja w **All fields** pozostaje, dopóki nie zmieni się odpowiedź kreatora dla tej wartości. Wpis wybrany w dwóch krokach z jednego katalogu przyznaje raz, a wpis ukryty przez warstwy gry nadal liczy się za to, co dał. Pole ustawiane przez wybór (`sets`) jest zapisywane tylko wtedy, gdy jest jeszcze puste lub kreator już za nie odpowiada, więc poziom wpisany ręcznie nigdy nie zostaje nadpisany; wartość, za którą odpowiada kreator, a którą gracz zmienia w jego kroku pól, pozostaje wartością kreatora i znika, gdy późniejszy wybór przestaje jej wymagać. Wybory gracza są przechowywane obok arkusza, więc krok można później ponownie otworzyć.
+
+<a id="staged-rating-allocation"></a>
+## Etapowe rozdzielanie kropek
 
 **Etapowe rozdzielanie kropek (Capability API 1.152).** Krok `allocate` kupuje jedną kropkę za punkt, z własnym budżetem i limitami przy tworzeniu postaci. Nie zmienia metody ani zapisanych odpowiedzi pojedynczego kroku `abilities`. Użyj osobnych kroków dla atrybutów, cnót (Virtues) i późniejszych darmowych punktów:
 
@@ -140,6 +169,9 @@ Interfejs pokazuje wartości bazowe lub wcześniejsze, darmowe, kupione i łącz
 
 Zapisane `builder.allocations[stepId]` przechowuje indeksy miejsc priorytetów według identyfikatora grupy, płatne przyrosty `bought` i opcjonalne `notes` według stałych kluczy celów `kind/id` (na przykład `ability/strength`). `annotations: true` oferuje do 1000 znaków na cel na objaśnienia dziedzictwa lub specjalizacje; kreator nie ocenia tego tekstu. Zastosowane przyrosty należą osobno do każdego etapu. Ponowne otwarcie nigdy nie przyznaje ponownie przyznań ani nie uzupełnia zasobów, a opisanie istniejącego arkusza zapisuje wybory bez jego przepisywania, także po zakończeniu opisywania. Odznaczenie przelicza darmowe wartości i płatne etapy, zachowując ręczne różnice.
 
+<a id="shared-budgets-and-priced-purchases"></a>
+## Wspólne budżety i wyceniane zakupy
+
 **Wspólne budżety i wyceniane zakupy (Capability API 1.153).** Zadeklaruj do 12 pul tworzenia postaci w `sheet.builder.pools`. Kilka kroków `spend` może używać jednej puli; osobne pule utrzymują niezależność punktów zawodu i zainteresowań osobistych. Budżety to niebieżące odwołania do wartości, łącznie z istniejącymi obliczeniami `sum`, `scale`, `multiply`, `min`, `max`, `stepTable`, `enumTable` i `listSum`. Ich rozstrzygnięta wartość musi być skończona i mieścić się między 0 a 100 000. Brakujące źródło jest oznaczane jako "not configured".
 
 ```json
@@ -200,6 +232,9 @@ z regułą, której `value` odczytuje `tier2`, a `max` odczytuje liczbę z pozio
 
 **Oferty bez ceny (Capability API 1.207).** `cost` oferty wydatku (lub nadpisania) może mieć postać `{ "unpriced": true }`, dopóki źródło nie podało ceny: oferta jest pokazywana z notatką, blokuje pulę, nic nie kosztując, i nigdy nie zostaje kupiona. Zakup zapisany z ceną, która później przestaje być określona, staje się nieaktywny i zostaje zachowany do naprawy.
 
+<a id="more-sheet-roll-and-catalog-options"></a>
+## Więcej opcji arkusza, rzutów i katalogów
+
 **Więcej pól (Capability API 1.876).** Arkusz może deklarować do 320 pól. Od 1.208 limit wynosi 240, a przed nią 160. Rangi umiejętności, rangi kategorii, potencjały i sumy z Rolemastera wymagają tego miejsca.
 
 **Rzuty zapisywane do atrybutu (Capability API 1.209).** Rzut kroku `roll` może wskazywać `ability` zamiast `field` (dokładnie jedno z nich). Wynik jest utrzymywany we własnych granicach atrybutu. Z `gain` rzuca się test przeciw wartości i tylko wynik wyższy od niej dodaje przyrost, który kreator zachowuje następnie jako zwiększenie: ponowne rzucenie lub kupienie wartości zachowuje poprawę na wierzchu. Bez `gain` wynik jest zapisywany jak wartość wpisana ręcznie i zachowywany, dopóki nie zmieni się własna odpowiedź kreatora dla tej wartości. Obliczanego atrybutu nie można rzucać, a każdy atrybut rzuca się najwyżej raz na krok.
@@ -226,6 +261,9 @@ z regułą, której `value` odczytuje `tier2`, a `max` odczytuje liczbę z pozio
 
 **Dłuższe listy rozwoju (Capability API 1.219).** `sheet.advancement.fields` przyjmuje do 64 pól (wcześniej 24), więc gra, w której poziom podnosi wiele pól, np. komórki dla każdego poziomu zaklęć i listy biegłości, może pozwolić Mistrzowi Gry podnieść je wszystkie. Lista z więcej niż 24 polami wymaga 1.219.
 
+<a id="two-way-owned-and-traded-purchases"></a>
+## Zakupy dwukierunkowe, posiadane i wymieniane
+
 **Zakupy dwukierunkowe, posiadane i wymieniane (Capability API 1.164).** `"direction": "both"` pozwala jednej ofercie podnosić i obniżać swoją wartość od punktu startowego (jej `baseline`, jeśli zadeklarowano, musi odpowiadać arkuszowi): każdy krok w górę kosztuje cenę z krzywej, a każdy krok w dół poniżej startu zwraca ją jako kredyt, w granicach `creditLimit` i limitów puli. Rejestr działa zawsze tylko w jedną stronę, więc obniżenie kupionej wartości cofa ostatni zakup po cenie, jaką zapłacono, a podniesienie obniżonej spłaca jej kredyt; kupowanie i obniżanie nigdy nie tworzy kredytu. Taki cel ma w całym kreatorze jedną ofertę. ST z GURPS to `{ "target": { "ability": "st" }, "direction": "both", "baseline": 10, "min": 7, "max": 14, "cost": { "flat": 10 } }`; koszt z tabeli wycenia kroki ułamkowe, np. Basic Speed. `"direction": "increase"` i `"decrease"` jawnie oznaczają ofertę jednokierunkową (`"decrease"` to opisane wyżej obniżenie, z wartością wyjściową i kredytem).
 
 `"effect": "ownership"` wycenia ofertę na jej własnej drabinie, od jej `baseline` (lub `min`) w górę, a arkusz zachowuje wyższą z własnej wartości i kupionego poziomu: jednopunktowa znajomość (familiarity) z GURPS jest opłacana i wymieniana, nawet gdy wartość domyślna jest już lepsza, a jej zwrot nic arkusza nie kosztuje.
@@ -246,6 +284,9 @@ z regułą, której `value` odczytuje `tier2`, a `max` odczytuje liczbę z pozio
 Kreator przechowuje płatne zmiany ze znakiem i ich pierwotne ceny pod stałymi identyfikatorami kroków i ofert, z najwyżej 1000 wierszami zakupów na ofertę. Zwrot usuwa ostatni wiersz i dokładnie odwraca jego wkład i zapisaną cenę, łącznie z usunięciem kredytu. Nigdy nie zwraca darmowej wartości. Nie wydaje się bieżącego XP, ekwipunku, waluty ani zasobów drużyny.
 
 Zmiana profesji, darmowych przyznań lub źródeł budżetu zachowuje rejestr. Nieprawidłowe zakupy są nieaktywne; pula pokazuje pierwotne wydatki, ujemną liczbę pozostałych punktów przy przekroczeniu i proponowaną nową cenę. Wspólne cele zawieszają też zależne zakupy w innych pulach. **Reprice saved purchases** (przelicz ceny zapisanych zakupów) jawnie przyjmuje dozwoloną nową cenę dla puli; w przeciwnym razie zwróć wiersze zakupów, aby ją naprawić. Żaden zakup nie jest po cichu usuwany ani sprzedawany. Niewydane punkty mają charakter informacyjny. Back i Next pozostają dostępne, a **All fields** zachowuje widoczne ręczne nadpisania w granicach schematu. Opisanie istniejącej postaci i ponowne otwarcie zapisanych wyborów nigdy nie przyznaje kropek ponownie.
+
+<a id="named-rows"></a>
+## Nazwane wiersze
 
 **Nazwane wiersze (Capability API 1.154).** Krok `rows` pozwala graczowi podczas tworzenia postaci dodawać, edytować i usuwać własne wiersze na jednej z list arkusza: sługi, kontakty, rytuały i ich składniki albo cokolwiek innego, czego nie wymienia katalog.
 
@@ -280,6 +321,9 @@ Krok wierszy może określać, ilu wierszy wymaga, przez `countFrom` (Capability
 }
 ```
 
+<a id="conditional-offers-and-creation-rules"></a>
+## Oferty warunkowe i reguły tworzenia postaci
+
 **Oferty warunkowe, granice odczytywane z arkusza i reguły tworzenia postaci (Capability API 1.155).** Oferta wydatku może też zawierać:
 
 - `when: Ref`: oferta jest dostępna tylko wtedy, gdy wartość daje na arkuszu sprzed zakupów wynik powyżej 0, np. własne umiejętności zawodu albo Background, który może wziąć plemię. Oferta nigdy niekupiona zostawia pulę bez zmian; zapisane zakupy w ofercie, której postać nie może już wziąć, zostają, nieaktywne, do naprawy.
@@ -311,6 +355,9 @@ Tak jak budżety i nadpisania, nie mogą one odczytywać kupowanego celu. Wybór
 
 Niespełniona reguła nigdy nie blokuje Back, Next ani **All fields**.
 
+<a id="worked-out-scores-and-effects-on-one-roll"></a>
+## Obliczane wartości atrybutów i efekty stosowane do jednego rzutu
+
 **Obliczane wartości atrybutów i efekty stosowane do jednego rzutu (Capability API 1.156).** Atrybut może zawierać `value: Ref[]` (od 1 do 8): jego wartość to suma tych odwołań, utrzymywana w zakresie `min` i `max` i pokazywana tylko do odczytu. Atrybut z Blades to suma jego zaznaczonych akcji; Perception z GURPS to `[{ "abilityScore": "iq" }, { "field": "perception_bought" }]`, a umiejętności rzucane z nim podążają za tym, co kupiono. Wartości pochodne, ograniczenia i umiejętności mogą odczytywać obliczaną wartość atrybutu, ale żadna z nich nie może odczytywać innej, nawet przez wartość pochodną. Kreator nigdy jej nie ustawia, a cokolwiek dla niej zapisano, jest ignorowane.
 
 Lista może deklarować `contextual`, aby jej wiersze stosowały się do rzutu, gdy Mistrz Gry je wskaże:
@@ -332,6 +379,9 @@ Lista może deklarować `contextual`, aby jej wiersze stosowały się do rzutu, 
 `name` to kolumna, po której Mistrz Gry wskazuje wiersz. `skill` (opcjonalne) zawiera umiejętność, do której stosuje się wiersz, po identyfikatorze lub etykiecie; pusta komórka dotyczy każdego testu. `bonus` (kolumna liczbowa) i `dice` (kolumna kości) dodają do testu, w zestawie z pulą jako kości. `to: "saves"` stosuje wiersze zamiast tego do rzutów obronnych. W zestawie z pulą `check: { dice?, successes?, double?, explode? }` daje każdemu zastosowanemu wierszowi ten sam efekt na pulę, np. specjalizacja, w której dziesiątki eksplodują.
 
 Wpis katalogu może zawierać `mechanics.contextual` z `effects` (`own-checks-advantage` i inne efekty testów i rzutów obronnych), `modifiers` dla `checks` lub `saves`, zawężającymi `skills` i `saves`, efektem puli `check` oraz `cost: [{ "pool": "...", "amount": 1 }]`, płaconym raz przy rzucie, do którego jest stosowany. Mistrz Gry zapisuje w teście `apply="Strong Back; Quick Eye"` (do czterech nazw). Test zmieniają tylko nazwy, które się do niego stosują: wiersz innej umiejętności, nazwa dzielona przez dwa wiersze i koszt, którego pula nie może pokryć, niczego nie zmieniają. Samo posiadanie wiersza nigdy nie zmienia rzutu. Zapis wymienia w `from`, co zastosowano.
+
+<a id="starting-coins-and-starting-values"></a>
+## Monety początkowe i wartości początkowe
 
 **Losowane i odczytywane z arkusza monety początkowe (Capability API 1.157).** Pozycja monet w początkowym sprzęcie może zawierać `roll` (kości, np. `"2d6"`) lub `countFrom` (Ref odczytywane z arkusza posiadacza) zamiast `count`, nigdy oba, a `times` (od 1 do 10000) mnoży każde z nich:
 
@@ -358,6 +408,9 @@ Selektor pokazuje kości ("5d4 gold, rolled when taken"). Rzut następuje raz, g
 Każdy zapis wskazuje pole arkusza i albo `value` (stałą wartość lub Ref dla pola liczbowego), albo `remaining`, czyli to, co zostało niewydane w puli kreatora. Krok pokazuje każde pole teraz i wartość, na jaką zostanie ustawione; jego plakietka czeka, aż gracz je ustawi. Zapisane wartości są zachowywane razem z kreatorem, więc ponowne otwarcie, import postaci ani późniejsza zmiana POW nigdy ich ponownie nie zapisują. Gdy arkusz od tego czasu się zmienił, krok pokazuje, co zastąpiłoby ponowne ustawienie, a robi to tylko przycisk **Set again** (ustaw ponownie) gracza. Postać opisywana tak, jaka już jest, nigdy nie jest nadpisywana.
 
 Pula bieżąca może deklarować `startFrom: Ref`, aby zaczynać od wartości odczytanej z arkusza zamiast od pełnej lub pustej, utrzymywanej między 0 a jej maksimum, a zwykły tor może deklarować `startFrom` zamiast `default`. Wskazując pole zapisane przez krok inicjalizacji, SAN zaczyna od POW, z którego go ustawiono, i pozostaje tam, gdzie zostawi go gra: zapisana wartość bieżąca zawsze ma pierwszeństwo przed punktem startowym puli.
+
+<a id="priced-picks-profiles-and-earlier-phases"></a>
+## Wyceniane wybory, profile i wcześniejsze fazy
 
 **Wyceniane wybory i wiersze (Capability API 1.159).** Krok katalogu lub krok wierszy może wskazywać `pool` kreatora i `cost`, więc to, co gracz wybiera lub zapisuje, jest opłacane z tej samej puli co kroki wydatków. Koszt kroku katalogu to liczba lub `{ "filter": "tier" }`, własny filtr liczbowy wpisu. Koszt kroku wierszy to liczba lub `{ "column": "cost" }`, odczytywane z każdego wiersza; ujemna cena to kredyt, utrzymywany w granicy `creditLimit` puli, więc wada finansuje cechy. Krok wierszy może też wskazywać `from`, katalog wierszy zasilający jego listę: gracz dodaje kopię wiersza wpisu tyle razy, ile chce, a każda kopia jest jego własnym wierszem, osobno wycenianym i usuwanym:
 
@@ -390,6 +443,9 @@ Profilem postaci jest pierwszy profil, którego `when` daje wynik powyżej 0, a 
 
 Krok katalogu lub krok inicjalizacji może deklarować `reads: { "before": "step_id" }`. `offeredWhen` jego wpisów i jego `upTo` (albo wartości kroku inicjalizacji) odczytują wtedy arkusz w takim stanie, w jakim tworzą go kroki przed tym krokiem: wszystko, co późniejsze kroki wybrały, przyznały lub kupiły, jest cofane, a to, co wpisał gracz, zostaje zachowane. Krok wieloklasowości odczytuje wartości atrybutów sprzed zwiększenia z tego poziomu; migawka Humanity odczytuje cnoty sprzed darmowych punktów, niezależnie od tego, jak gracz przechodził tam i z powrotem między krokami.
 
+<a id="rows-as-checks-and-creation-rolls"></a>
+## Wiersze jako testy i rzuty przy tworzeniu postaci
+
 **Wiersze, które same są testami (Capability API 1.161).** Lista może deklarować do czterech `checks`, więc każdy wiersz zapisany przez gracza jest testem, którego Mistrz Gry może zażądać po nazwie:
 
 ```json
@@ -410,6 +466,9 @@ Krok katalogu lub krok inicjalizacji może deklarować `reads: { "before": "step
 ```
 
 Krok `kind: "roll"` wymienia do 12 `rolls`, każdy zapisywany do liczbowego `field`: Luck, punkty życia, pieniądze początkowe. `best` (2 lub 3) rzuca tyle razy i zachowuje najlepszy wynik; `floor` (liczba lub Ref) to najniższy dopuszczalny wynik, np. 1 punkt życia albo potencjał nigdy niższy niż jego statystyka; `gain` czyni z niego zamiast tego test poprawy, rzucany przeciw polu i dodający `gain` tylko wtedy, gdy wynik jest wyższy, tak jak poprawa EDU w CoC. Każdy rzut jest zachowywany z wynikami kości i z nimi pokazywany. Wykonany rzut pozostaje; ponowne otwarcie kreatora nigdy nie rzuca ponownie, a oferuje to tylko krok z `retry: true`. Dla postaci opisywanej nigdy się nie rzuca.
+
+<a id="counted-choices-and-choice-slots"></a>
+## Liczone wybory i miejsca wyboru
 
 **Liczone wybory i ograniczenia tworzenia postaci (Capability API 1.151).** Każdy krok może zawierać `when: Ref` (pokazuj go i stosuj tylko wtedy, gdy niebieżąca wartość arkusza jest powyżej zera) oraz `requiredWhen: Ref` (licz niedokończone wybory w jego plakietce tylko wtedy, gdy wartość jest powyżej zera). Ukryte kroki zachowują zapisane odpowiedzi. Next i Back pozostają dostępne nawet przy niepełnych lub nieprawidłowych wyborach; All fields pozostaje swobodną edycją.
 

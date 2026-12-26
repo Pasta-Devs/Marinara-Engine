@@ -36,7 +36,7 @@ Im Game Mode ist dieser Abschnitt als deine Ingame-Party formuliert, trägt aber
 
 ### Den Namen in Nachrichten einfärben
 
-In einem Roleplay-Chat findest du im Abschnitt **Persona** die Option **Color Persona Name in Text** (Persona-Namen im Text einfärben). Sie färbt in Nachrichten den Namen deiner Persona, ihren Conversation-Anzeigenamen und ihre **Other names** (Weitere Namen) in der Namensfarbe der Persona ein. Bis du die Einstellung änderst, folgt sie **Color Character Names in Text** (Charakternamen im Text einfärben) im Abschnitt **Characters** (Charaktere). Ein gleichnamiger Charakter im Chat behält seine eigene Farbe. Damit die Farbe sichtbar wird, braucht die Persona eine Namensfarbe im Tab **Colors** (Farben).
+In einem Roleplay-Chat findest du im Abschnitt **Persona** die Option **Color Persona Name in Text** (Persona-Namen im Text einfärben). Sie färbt in Nachrichten den Namen deiner Persona, ihren Conversation-Anzeigenamen und ihre **Other names** (Weitere Namen) in der Namensfarbe der Persona ein. Bis du die Einstellung änderst, folgt sie **Color Character Names in Text** (Charakternamen im Text einfärben) im Abschnitt **Characters** (Charaktere). Ein gleichnamiger Charakter im Chat behält seine eigene Farbe. Damit die Farbe sichtbar wird, braucht die Persona eine Namensfarbe im Abschnitt **Farben** des Persona-Editors.
 
 <a id="send-only-your-public-face"></a>
 
@@ -49,7 +49,7 @@ In einem Roleplay-Chat hat der Abschnitt **Persona** außerdem die Option **Send
 - Agenten folgen ihrer eigenen Quelle **Persona**. Siehe [Weitere Einstellungen](../agents/custom-agents.md#other-settings).
 - Makros wie `{{persona}}` oder `{{personaBackstory}}` in einem Preset senden weiterhin, was sie benennen. Der Schalter ändert den Marker **Persona** des Presets. Siehe [Presets](../prompts/presets.md).
 
-Was du in **Public Face** schreibst, erfährst du unter [Tab „Card“](personas.md#card-tab).
+Was du in **Public Face** schreibst, erfährst du unter [Persönlichkeit & Geschichte](personas.md#personality--story).
 
 ## Beim Anlegen eines Chats
 

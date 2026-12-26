@@ -45,7 +45,7 @@ Tu ajoutes le CSS à la fiche, puis tu l'actives dans le chat.
 
 Les messages du personnage changent aussitôt.
 
-Si ça n'a pas marché : les boutons **Disabled**, **Exclusive** et **Chat** n'apparaissent que si un personnage actif du chat a du CSS dans son champ **Creator Notes**. Le CSS d'un persona seul ne les fait pas apparaître : le thème d'un persona a donc besoin, lui aussi, d'un personnage du chat avec un bloc `<style>`. Vérifie que ton bloc `<style>` a bien été enregistré. Dans les chats Roleplay, **Color Character Names in Text** (colorer les noms des personnages dans le texte) se trouve dans **Characters**, sous **Add Character** (ajouter un personnage).
+Si ça n'a pas marché : les boutons **Disabled**, **Exclusive** et **Chat** n'apparaissent que si un personnage actif du chat a du CSS dans son champ **Creator Notes**. Le CSS d'un persona seul ne les fait pas apparaître : le thème d'un persona a donc besoin, lui aussi, d'un personnage du chat avec un bloc `<style>`. Vérifie que ton bloc `<style>` a bien été enregistré.
 
 Le nom brille en rose et le texte passe au rose pâle, dans toutes les mises en page. La règle de bulle ajoute un dégradé violet et une bordure rose. `.mari-message-bubble` n'existe que dans la mise en page **Bubbles** et en roleplay : dans **Linear**, la mise en page Conversation par défaut, la règle de bulle ne produit donc rien.
 
@@ -241,7 +241,7 @@ Le nettoyage retire ces éléments pour des raisons de sécurité.
 | Bloqué | Pourquoi |
 | --- | --- |
 | `url(https://...)` | Aucune requête réseau, pour éviter le pistage et les fuites de données. Seul `url(data:...)` est autorisé, pour les images et les polices intégrées. |
-| `@font-face` avec des URL externes | Seules les sources de police en `data:` sont conservées. Le nom de la famille est renommé, pour qu'il ne puisse pas remplacer les polices de l'application. |
+| `@font-face` avec des URL externes ou `local()` | Seules les sources de police en `data:` sont conservées, et une règle qui utilise `local()` est supprimée. Le nom de la famille est renommé, pour qu'il ne puisse pas remplacer les polices de l'application. |
 | `@import` | Aucun chargement de feuille de style externe. |
 | Sélecteurs `:has()` | Ils ne peuvent pas sonder des éléments hors du chat. |
 | Règles imbriquées, `@scope` à l'intérieur d'une règle, déclarations placées directement dans `@scope` et sélecteurs qui commencent par `~` ou `+` | Supprimés, pour que le CSS de fiche ne puisse pas sortir de sa portée. Écris des sélecteurs ordinaires. |

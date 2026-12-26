@@ -12,7 +12,7 @@ Bevor du anfängst, öffne über die obere Leiste das Panel **Presets**. Tools l
 
 Für einen ersten Versuch wähle **Static Result**: Dieser Typ braucht sonst nichts.
 
-### So legst du ein Tool an
+<a id="creating-a-tool"></a>
 
 1. Öffne über die obere Leiste **Presets → Tools**.
 2. Klick auf **Create tool** (Werkzeug erstellen, Plus-Symbol). Ein leerer Tool-Editor öffnet sich.
@@ -28,6 +28,8 @@ Regeln für Namen und Beschreibungen:
 - Der Name ist 1 bis 100 Zeichen lang, die Beschreibung 1 bis 500 Zeichen.
 - Zwei Tools dürfen nicht denselben Namen tragen, und ein Tool darf keinen eingebauten Namen wie `roll_dice`, `update_game_state`, `set_expression`, `trigger_event`, `search_lorebook`, `web_search`, `web_fetch` oder `update_about_me` verwenden. Bei einer Kollision erscheint eine Meldung wie `"your_name" is a reserved built-in tool name.`
 - Verlässt du den Editor mit ungespeicherten Änderungen, bietet ein Banner **Keep editing**, **Discard** oder **Save & close** an.
+
+### Deine Tools verwalten
 
 Oben im Tab **Tools** findest du:
 

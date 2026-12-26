@@ -27,7 +27,7 @@
 
 开始之前，先请 [Professor Mari](../home/professor-mari.md) 创建一个扩展。她可以保存代码，但不能批准或启用它。这个区块没有 New Draft(新建草稿) 按钮，也没有导入控件。
 
-1. 打开 **Settings → Addons → Personal Extensions**(设置 → 插件 → 个人扩展)。没有草稿时，这里显示：“Ask Professor Mari to create an extension for you. Nothing runs until you enable it and approve the exact code hash.”
+1. 打开 **Settings → Addons → Personal Extensions**(设置 → 插件 → 个人扩展)。没有草稿时，这里显示：“Ask Professor Mari to create an extension.”
 2. 打开草稿并阅读代码。核对哈希值和 **Requested access** 列表。
 3. 只有在你认可这个确切版本时，才选择 **Review and Run**。
 
@@ -75,7 +75,7 @@ Windows 和 Android 上没有受支持的进程沙箱，所以服务器扩展不
 
 ## 允许第三方导入
 
-第三方导入默认是锁定并隐藏的，因为它们会运行别人写的代码。打开它需要两步：
+第三方导入默认是锁定并隐藏的，因为它们会运行别人写的代码。打开它需要两步。第一步是服务器管理者的许可，第二步是你表示接受：
 
 1. 在运行 Marinara 的电脑上，在 `.env` 文件里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，然后重启 Marinara。参见[服务器配置参考](../CONFIGURATION.md)。
 2. 打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，阅读警告，然后开启 **Allow third-party extension imports**(允许导入第三方扩展)。
@@ -94,8 +94,11 @@ Windows 和 Android 上没有受支持的进程沙箱，所以服务器扩展不
 
 - 它的代码在 Marinara 的页面里运行，没有沙箱。
 - 它可以读取聊天和角色卡、使用浏览器存储、发起网络请求，并调用 Marinara 自己的 API。
+- 必须完成这两步，还要单独确认一条警告。
 - 只有在你检查过并信任这个确切版本之后，才启用它。
 - Professor Mari 的草稿不能申请这项权限。
+
+作者需要的详细说明见[旧版扩展与整页扩展](writing-personal-extensions.md#legacy-and-full-page-extensions)。
 
 旧版记录、随档案导入的记录、手动存入的记录以及来源不明的记录，也都按外部扩展处理。在这两步都完成之前，它们会保持隐藏，无法批准，也不会运行。
 
@@ -103,11 +106,15 @@ Windows 和 Android 上没有受支持的进程沙箱，所以服务器扩展不
 
 如果没有成功：如果导入控件没有出现，请确认两步都已完成，并且你是在服务器电脑上操作，或者已经在 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 中保存了管理员密钥。
 
+<a id="export-revisions-and-recovery"></a>
+
 ## 导出、修订版本与恢复
 
-用扩展的导出操作可以下载一个可移植的扩展包。导出和恢复的扩展包都保持禁用状态。恢复某个修订版本，也会让它回到禁用的草稿状态。
+在扩展上选择 **Export**(导出)，下载一个可移植的扩展包。批准状态绝不会导出。导出和恢复的扩展包都保持禁用状态。恢复某个修订版本、导入档案或恢复备份，也会让扩展回到禁用的草稿状态，直到你重新审查。
 
-**Settings → Addons → Extension revision history**(设置 → 插件 → 扩展版本历史) 决定每个个人扩展和外部扩展保留多少个旧代码版本。默认是 **10**。可选 **0** 到 **10**，其中 **0** 表示关闭历史记录。降低上限时，会在永久删除较早的修订版本之前要求确认。当前代码、批准状态、启用状态和已保存的扩展数据都会保留。通过 Professor Mari 进行的修改也遵循同一上限。
+**Delete**(删除) 会删除扩展及其私有存储，无法撤销。以后可能还需要这些代码的话，先导出。
+
+**Settings → Addons → Revision history**(设置 → 插件 → 版本历史) 下的 **Previous revisions to keep**(保留的旧版本数量) 决定每个个人扩展和外部扩展保留多少个旧代码版本。默认是 **10**。可选 **0** 到 **10**，其中 **0** 表示关闭历史记录。降低上限时，会在永久删除较早的修订版本之前要求确认。当前代码、批准状态、启用状态和已保存的扩展数据都会保留。通过 Professor Mari 进行的修改也遵循同一上限。
 
 如果扩展出了问题，选择 **Disable**(禁用)。如果界面无法使用，请停止 Marinara，把对应 `installed_extensions` 记录的 `enabled` 值设为 `"false"`。绝不要手动设置 `approvedHash`。
 

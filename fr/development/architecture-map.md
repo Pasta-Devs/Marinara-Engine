@@ -81,7 +81,7 @@ API Fastify, stockage natif sur fichiers et intégrations de fournisseurs. Ce pa
 Structure actuelle de premier niveau :
 
 - `app.ts`, `index.ts` : fabrique de l'application, amorçage, service des fichiers statiques, hydratation du stockage fichier et seeders.
-- `routes` : de nombreux fichiers de routes. La plupart sont de simples API CRUD, mais `game.routes.ts` est un gros fichier d'orchestration. `generate.routes.ts` enregistre les routes de génération, et `services/generation/run-generation.ts` exécute chaque génération. Un dossier `routes/generate/` regroupe les morceaux extraits jusqu'ici du chemin de génération, dont la chaîne de sortie des tokens (`generation-stream-output.ts`), les tours d'appels d'outils (`tool-rounds.ts`), l'analyse des commandes de réponse et le nettoyage du texte, ainsi que l'enregistrement de la réponse (`save-generated-reply.ts`).
+- `routes` : de nombreux fichiers de routes. La plupart sont de simples API CRUD. `game.routes.ts` contient les routes d'orchestration de Game Mode, avec les ressources, les packs de plateaux, les packs de créatures, l'inventaire, les systèmes de règles, les packs de tuiles et les mondes répartis dans des fichiers voisins `game-*.routes.ts`. `generate.routes.ts` enregistre les routes de génération, et `services/generation/run-generation.ts` exécute chaque génération. Un dossier `routes/generate/` regroupe les morceaux extraits jusqu'ici du chemin de génération, dont la chaîne de sortie des tokens (`generation-stream-output.ts`), les tours d'appels d'outils (`tool-rounds.ts`), l'analyse des commandes de réponse et le nettoyage du texte, ainsi que l'enregistrement de la réponse (`save-generated-reply.ts`).
 - `services/storage` : couche de façade du stockage pour les chats, les personnages, les prompts, les lorebooks, les réglages, les assets, les thèmes et l'état du jeu.
 - `services/llm` : registre des fournisseurs, contrat de base des fournisseurs, fournisseurs compatibles OpenAI, passerelle vers le sidecar local.
 - `services/prompt` : assemblage partagé du prompt pour la génération hors Game Mode.
@@ -90,7 +90,7 @@ Structure actuelle de premier niveau :
 - `services/sidecar` : gestion des modèles, analyse de scène, post-traitement de scène.
 - `platform/local-models` : exécution locale, avec les téléchargements de modèles, l'installation des environnements d'exécution, les processus des modèles et les threads de travail.
 - `services/agents` : exécution des agents et routage des connaissances.
-- Fondations de fonctionnalités : `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (stockage et génération des modèles d'avatars, et classificateur d'émotions des agents d'avatars), `speech-to-text.service.ts` et `discord-webhook.ts`.
+- Fondations de fonctionnalités : `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (paquets d'agents facultatifs), `services/multiplayer`, `services/extensions` (Personal Extensions), `services/decision`, `services/spatial-context` (cartes hiérarchiques), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (interrupteurs de fonctionnalités), `services/avatars` (stockage et génération des modèles d'avatars, et classificateur d'émotions des agents d'avatars), `speech-to-text.service.ts` et `discord-webhook.ts`.
 - `bin/mari.ts` : l'outil en ligne de commande `mari` (la seule entrée `bin` du package), qui communique avec un serveur local en cours d'exécution.
 - `assets/` : les données fournies avec le serveur, dont les arrière-plans et ressources de jeu par défaut, les packs de plateaux et les tuiles de la carte du monde, les compétences de Mari, le plugin Claude Code, les fichiers de verrouillage des dépendances d'exécution et le script qui lance les extensions personnelles.
 - `db/schema` : définitions des tables fichier pour les données stockées sous `DATA_DIR/storage`.
@@ -164,13 +164,18 @@ Ces fichiers risquent le plus de ralentir les travaux à venir, parce qu'ils mé
 
 | Fichier | Section | Préoccupation |
 | --- | --- | --- |
+| `packages/shared/src/schemas/ruleset.schema.ts` | systèmes de règles | Un seul fichier de schéma contient tout le contrat des systèmes de règles. |
+| `packages/shared/src/features/ruleset-combat/resolve.ts` | combat des systèmes de règles | La résolution du combat pour chaque fonctionnalité des systèmes de règles tient dans un seul module. |
 | `packages/server/src/services/generation/run-generation.ts` | génération partagée et agents | Streaming, prompt, agents, stockage et effets de bord cohabitent dans une seule fonction. |
-| `packages/server/src/routes/game.routes.ts` | `MODE-GAME` | Handlers d'API, flux du GM, analyse de scène, assets, combat et persistance sont couplés. |
 | `packages/client/src/components/game/GameSurface.tsx` | `MODE-GAME` | Rendu, orchestration de l'état, assets, logs, narration, combat et effets sont couplés. |
-| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | divers réglages du chat | L'extraction des sections est en cours dans `features/chat-settings/sections`, mais le panneau latéral reste gros. |
+| `packages/server/src/services/capability-packages/package-install-gate.ts` | paquets d'agents facultatifs | La validation de l'installation pour tout le contrat des paquets de capacités se fait à un seul point de contrôle. |
+| `packages/server/src/services/game/ruleset-combat-director.service.ts` | `MODE-GAME` | Combats résolus par le système de règles : registre des étapes, menus d'actions et mise à jour des fiches. |
+| `packages/server/src/services/mari-db/mari-db.service.ts` | Professor Mari | Lectures et modifications de nombreuses tables de la base de données par Professor Mari, avec masquage des secrets. |
+| `packages/client/src/components/panels/SettingsPanel.tsx` | réglages | De nombreux onglets et contrôles des réglages partagent un gros composant. |
+| `packages/server/src/services/advanced-memory.ts` | mémoire | Résumés de chat, réglages de mémoire et rappel partagent un seul service. |
 | `packages/client/src/components/game/GameNarration.tsx` | `MODE-GAME` | Le rendu de l'affichage et le formatage des commandes sont étroitement couplés. |
 | `packages/client/src/components/game/GameCombatUI.tsx` | `MODE-GAME` | L'affichage du combat, les contrôles et les logs peuvent devenir des panneaux et des hooks plus petits. |
-| `packages/client/src/components/chat/RoleplayHUD.tsx` | `MODE-ROLEPLAY` | Une découpe est en partie faite via `RoleplayHUDActionsMenu.tsx` et `RoleplayHUDPanels.tsx`. |
+| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | divers réglages du chat | L'extraction des sections est en cours dans `features/chat-settings/sections`, mais le panneau latéral reste gros. |
 
 ## Structure cible
 
@@ -256,7 +261,7 @@ packages/shared/src/
   utils/
 ```
 
-L'ancienne organisation à plat en `types`, `schemas` et `constants` ne raconte plus toute l'histoire. `packages/shared/src/features/` héberge désormais les agents, les appels de fonction, les packages de dossiers, les jeux au tour par tour, les ensembles de règles et le combat, ainsi que le générateur de mondes. Le premier nettoyage de `shared` doit se limiter aux types et se faire par petites touches, pas par un déplacement massif de fichiers.
+L'ancienne organisation à plat en `types`, `schemas` et `constants` ne raconte plus toute l'histoire. `packages/shared/src/features/` héberge désormais les agents, les appels de fonction, les packages de dossiers, les jeux au tour par tour, les ensembles de règles et le combat, ainsi que le générateur de mondes. Le premier nettoyage de shared doit se limiter aux types et se faire par petites touches, pas par un déplacement massif de fichiers.
 
 ## Règles de migration
 

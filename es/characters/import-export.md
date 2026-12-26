@@ -7,13 +7,13 @@ Una tarjeta de personaje es un archivo que contiene un personaje: nombre, descri
 Antes de empezar: ten un archivo de tarjeta de personaje en tu dispositivo. Si prefieres buscar tarjetas en internet, consulta [Card Browser](bot-browser.md).
 
 1. Haz clic en **Characters** (Personajes) en la barra de navegación superior. Si no lo ves, abre primero **More** (Más).
-2. Haz clic en **Import** (Importar) en la barra de herramientas (el icono con una flecha de descarga). Se abre la ventana **Import Character** (Importar personaje).
+2. Haz clic en **Import** (Importar) en la barra de herramientas (el icono con una flecha de descarga). Se abre la ventana **Import character** (Importar personaje).
 3. Configura las opciones de importación de abajo. Se aplican a cada archivo de este lote.
 4. Suelta tus archivos en la ventana, o tócala o haz clic en ella para abrir el selector de archivos de tu dispositivo. Puedes elegir varios archivos, y pueden ser de tipos distintos.
 5. Espera la lista de resultados. Cada archivo muestra una marca verde, o una marca roja con un error. El texto es `Imported "Name"`, `Imported "Name" with its embedded lorebook` o `Imported "Name" without creating the embedded lorebook`.
 6. Busca el nuevo personaje en **Characters**.
 
-Marinara acepta cuatro tipos de archivo:
+Marinara acepta estos tipos de archivo:
 
 | Tipo de archivo | Qué es |
 | --- | --- |
@@ -21,6 +21,7 @@ Marinara acepta cuatro tipos de archivo:
 | **.png** | Una imagen de tarjeta con los datos de la tarjeta ocultos dentro de la imagen. |
 | **.charx** | Un paquete de tarjeta guardado como archivo zip. |
 | **.marinara** | Un archivo de exportación de Marinara. |
+| **.zip** | Varios archivos de tarjeta en un zip, como una exportación masiva. Marinara lo descomprime e importa cada tarjeta. |
 
 Una exportación de Marinara conserva el mayor detalle. Los otros tipos vienen de SillyTavern, Chub, Risu y herramientas similares.
 
@@ -41,16 +42,18 @@ Si no funcionó: lee el mensaje rojo junto al archivo. Los demás archivos del l
 
 Los scripts de regex son pequeñas reglas de reemplazo de texto. Mantén **Character only** a menos que quieras las reglas en todas partes. La división deja tal cual las tarjetas de narrador, de mundo y de varios personajes.
 
+<a id="cards-with-a-built-in-lorebook"></a>
+
 ### Tarjetas con un lorebook integrado
 
 Un lorebook (libro de trasfondo) es un conjunto de datos de fondo que la IA consulta durante un chat. Si una tarjeta tiene uno integrado, la importación se detiene y muestra **Embedded lorebook found** (Lorebook incrustado encontrado). Enumera cada archivo y cuántas entradas tiene. Elige una opción para todo el lote:
 
-- **Import Lorebook** (Importar lorebook) también crea un lorebook independiente de Marinara vinculado al personaje.
-- **No Import** (No importar) conserva el lorebook solo dentro de la tarjeta.
+- **Import lorebook** (Importar lorebook) también crea un lorebook independiente de Marinara vinculado al personaje.
+- **Skip lorebook** (Omitir lorebook) conserva el lorebook solo dentro de la tarjeta.
 
 ### Importar una carpeta completa de SillyTavern
 
-Para mover una instalación entera de SillyTavern, usa el importador masivo de **Settings** (Configuración), en la pestaña **Imports** (Importaciones). Trae juntos los personajes, chats, presets y lorebooks. Consulta [Importar desde SillyTavern](../data/importing-from-sillytavern.md).
+Para mover una instalación entera de SillyTavern, usa el importador masivo de **Settings → Data** (Configuración → Datos). Trae juntos los personajes, chats, presets y lorebooks. Consulta [Importar desde SillyTavern](../data/importing-from-sillytavern.md).
 
 <a id="update-a-character-you-already-have"></a>
 
@@ -74,7 +77,7 @@ Cuando quien creó una tarjeta publica una versión más reciente, puedes actual
 ### Desde el editor de personajes
 
 1. Abre el personaje y guarda primero cualquier cambio.
-2. Haz clic en **⋯** junto a **Guardar** y elige **Actualizar desde un archivo de tarjeta…**.
+2. Haz clic en **…** (**More actions**, Más acciones) junto a **Save** (Guardar) y elige **Update from card file…** (Actualizar desde un archivo de tarjeta…).
 3. Elige la tarjeta más reciente (.png, .json o .charx), revisa las opciones y haz clic en **Actualizar**.
 
 Para un personaje descargado del [Card Browser](bot-browser.md), el mismo menú tiene **Buscar actualización**. Abre la página de esa tarjeta en el Card Browser, donde puedes comparar e importar la versión más reciente.
@@ -89,11 +92,11 @@ Notas del creador es el texto breve debajo de cada tarjeta en **Personajes**, y 
 | **Usar las notas de la tarjeta** | Las notas de la tarjeta reemplazan las tuyas. |
 | **Conservar las mías** | Tus notas se quedan exactamente como están. |
 
-Las tarjetas importadas antes de esta función no recuerdan sus notas originales, así que la primera combinación solo agrega las líneas que aún no tienes.
+Cuando Marinara no tiene una copia de las notas originales de la tarjeta, la primera combinación solo agrega las líneas que aún no tienes.
 
 ### Deshacer una actualización
 
-Abre el personaje, busca **Historial de versiones** en la pestaña **Metadatos** y restaura la versión anterior a la actualización. Consulta [Historial de versiones](creating-and-editing-characters.md#version-history).
+Abre el personaje, busca **Version history** (Historial de versiones) en la sección **Card details** (Detalles de la tarjeta) y restaura la versión anterior a la actualización. Consulta [Historial de versiones](creating-and-editing-characters.md#version-history).
 
 ## Exportar un personaje
 
@@ -113,16 +116,32 @@ Los tres formatos conservan el **Title / comment** del personaje, la nota breve 
 
 El [Player Setup](interactive-onboarding.md) de una tarjeta se conserva con **Marinara Native** y **Compatible PNG Card**, así que la tarjeta sigue haciendo sus preguntas cuando alguien la importa en Marinara. **Compatible JSON** lo omite.
 
+<a id="export-many-characters-at-once"></a>
+
 ## Exportar muchos personajes a la vez
 
 1. Haz clic en **Characters** en la barra de navegación superior (o primero en **More**, si no aparece).
 2. Haz clic en **Select** (Seleccionar) en la barra de herramientas (el icono de marca de verificación) y marca los personajes que quieres.
-3. Haz clic en **Export** (Exportar) en la barra de abajo. Marinara descarga `marinara-characters.zip`.
+3. Haz clic en **Export** (Exportar) en la barra de abajo. Se abre la ventana **Export Character** (Exportar personaje).
+4. Elige un formato. Marinara descarga un zip con un archivo por personaje en ese formato: `marinara-characters.zip`, `compatible-characters.zip` o `compatible-png-characters.zip`.
 
-El zip contiene un archivo **Marinara Native** por personaje. La exportación masiva no tiene opción de PNG ni de JSON. Para esos formatos, usa la exportación de un solo personaje. Para más formas de seleccionar personajes, consulta [Organizar tu biblioteca de personajes](library-organization.md#export-or-delete-many-characters).
+Con un solo personaje seleccionado, obtienes su archivo sin un zip. Para más formas de seleccionar personajes, consulta [Organizar tu biblioteca de personajes](library-organization.md#export-or-delete-many-characters).
+
+<a id="import-and-export-personas"></a>
+
+## Importar y exportar personas
+
+Las personas usan el mismo importador y los mismos formatos de exportación que los personajes.
+
+- **Importar**: haz clic en **Import** en el panel **Personas**. La ventana **Import Persona** (Importar persona) acepta los mismos tipos de archivo y opciones que **Import character**, y añade cada tarjeta a tus personas.
+- **Exportar una persona**: ábrela, haz clic en **…** (**More actions**) y luego en **Export persona** (Exportar persona). La ventana **Export Persona** (Exportar persona) ofrece **Marinara Native**, **Compatible JSON** y **Compatible PNG Card**. **Marinara Native** conserva todos los detalles de la persona de Marinara, los sprites y los lorebooks adjuntos.
+- **Exportar varias**: en el panel **Personas**, haz clic en **Select** (Seleccionar), marca las personas y haz clic en **Export**. Obtienes un zip con un archivo por persona en el formato que elijas.
+
+Para usar una tarjeta de personaje como persona, o al revés, consulta [Mover una tarjeta entre Characters y Personas](personas.md#move-a-card-between-characters-and-personas).
 
 ## Guías relacionadas
 
 - [Crear y editar personajes](creating-and-editing-characters.md)
 - [Card Browser: buscar e importar personajes](bot-browser.md)
+- [Personas](personas.md)
 - [Importar desde SillyTavern](../data/importing-from-sillytavern.md)

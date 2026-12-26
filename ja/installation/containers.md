@@ -68,7 +68,7 @@ docker volume inspect PROJECT_marinara-data
 
 `PROJECT_marinara-data`は、1つ目のコマンドが表示した名前に置き換えてください。
 
-Marinaraは初回起動時に、ボリューム内の`/app/data/.env`に空の設定ファイルも作成します。サーバーの設定はここに追加してください。再起動やイメージのアップデートのあとも残ります。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
+Marinaraは初回起動時に、ボリューム内の`/app/data/.env`に空の設定ファイルも作成します。サーバーの設定はここに追加してください。再起動やイメージのアップデートのあとも残ります。これは`docker-compose.yml`の隣にある`.env`とは別です。Composeがそちらを読むのは、`docker-compose.yml`の`${...}`の値(`PORT`や`TRUSTED_HOSTS`など)を埋めるためだけです。それ以外の行はMarinaraには渡されません。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
 
 コンテナーは起動のたびに、アプリが書き込めるようにデータフォルダーの所有権を直します。rootとして起動して所有権を直し、そのあとroot以外のユーザーに切り替えます。これはボリュームでも、自分のコンピューターからマウントしたフォルダーでも動作します。
 
@@ -108,7 +108,7 @@ Docker Desktop、OrbStack、rootless Docker(rootなしで動かすDocker)では�
    docker compose up -d
    ```
 
-6. 別のデバイスで`http://YOUR_COMPUTER_IP:7860`を開きます。`PORT`を設定した場合は、そのポートを使います。ページでログインを求められます。
+6. 別のデバイスで`http://YOUR_COMPUTER_IP:7860`を開きます。`PORT`を設定した場合は、そのポートを使います。ページでログインを求められます。コンピューターのIPアドレスを調べるには、[自分でアドレスを調べる](../REMOTE_ACCESS.md#find-the-address-yourself)を参照してください。
 
 `BASIC_AUTH_USER`と`BASIC_AUTH_PASS`を省いた場合は、代わりに1回限りのセットアップコードを求められます。ログからコードを探し、新しいユーザー名とパスワードと一緒にページで入力してください。
 

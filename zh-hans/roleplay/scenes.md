@@ -1,6 +1,6 @@
 # 场景：分支出一段角色扮演
 
-场景是从 Conversation(对话模式) 聊天里分支出来的一段短小的角色扮演。想插一段闪回、一次约会或一场打斗，又不想丢掉主线时，就用它。
+场景是从另一个聊天（通常是 Conversation(对话模式) 聊天）里分支出来的一段短小的角色扮演。想插一段闪回、一次约会或一场打斗，又不想丢掉主线时，就用它。
 
 每个场景都是一段独立的 Roleplay 聊天，有自己的背景、角色和开场消息。场景开着的时候，原来的 Conversation 聊天里会出现一张卡片，写着 **A scene is in progress**，上面有一个 **Go to Scene**(前往场景) 按钮。
 
@@ -11,20 +11,20 @@
 开始之前：打开一段已经有一些消息的 Conversation 聊天。见 [Conversation 模式：入门](../conversation/getting-started.md)。
 
 1. 在消息框里输入 `/scene` 和一句简短描述。`/rp` 的效果一样。例如：`/scene we sneak into the old library at midnight`
-2. 按 <kbd>Enter</kbd>。**Scene Prompt Setup**(场景提示词设置) 会打开。
+2. 按 <kbd>Enter</kbd>。**Scene prompt setup**(场景提示词设置) 会打开。
 3. 如果看到 **Scene persona**(场景用户角色)，选择由谁来扮演你。**Use the Conversation persona**(使用 Conversation 聊天的用户角色) 会沿用这段 Conversation 的用户角色。
 4. 如果看到 **Scene characters**(场景角色)，保持 **Let the scene planner choose characters**(让场景规划器选择角色) 开启，就由 Marinara 来挑。也可以关掉它，自己选择至少一个角色。
 5. 选择一个 **Prompt preset**(提示词预设)。保留 **None**(无)，就使用默认 Roleplay [设置方案](../chats/settings-profiles.md#choosing-the-default-profile)的预设。Marinara 会记住你的选择，供下一个场景使用。
 6. 在 **POV**(视角) 下选择 **First Person**、**Second Person** 或 **Third Person**。
 7. 在 **Tense**(时态) 下选择 **Past**、**Present** 或 **Future**。
 8. 可选：在 **Extra instructions**(额外说明) 里写点提示，引导场景走向。
-9. 点击 **Plan Scene**(规划场景)。
+9. 点击 **Plan scene**(规划场景)。
 
 场景会作为一段新的 Roleplay 聊天出现在你的聊天列表里，开场消息交代好当前情境。在设置窗口里点击 **Cancel**(取消)，就会停下来，不创建场景。
 
 只要聊天积累了足够多的历史，单独输入 `/scene` 也行。如果聊天里还一条消息都没有，Marinara 会请你先补一句描述，或者先聊几句。
 
-角色也可以提议开始一个场景。它的回复旁会出现一个 **Set up scene**(设置场景) 邀请。点击它打开 **Scene Prompt Setup**，然后从第 3 步接着做。**Cancel** 会关闭设置，邀请仍然可用，刷新页面后也一样。
+角色也可以提议开始一个场景。它的回复旁会出现一个 **Set up scene**(设置场景) 邀请。点击它打开 **Scene prompt setup**，然后从第 3 步接着做。**Cancel** 会关闭设置，邀请仍然可用，刷新页面后也一样。
 
 场景的开场方式：
 
@@ -79,7 +79,7 @@ Clone 会保留原场景，Convert 不会。
 
 ## 场景的内容分级
 
-Marinara 规划场景时，会根据场景内容将其分为 **SFW** 或 **NSFW**，场景的内容规则也遵循这个分级。从 Game Mode(游戏模式) 聊天发起的场景则沿用游戏的内容分级、分级指南、暴力程度、故事风格和内容边界。见[故事风格、暴力程度和内容边界](../game/getting-started.md#story-style-violence-and-content-boundaries)。
+Marinara 规划场景时，会根据场景内容将其分为 **SFW** 或 **NSFW**，场景的内容规则也遵循这个分级。从 Game Mode(游戏模式) 聊天发起的场景则沿用游戏的内容分级、分级指南、暴力程度、故事风格和内容边界。见[故事风格、暴力程度和内容边界](../game/story-settings.md#story-style-violence-and-content-boundaries)。
 
 ## 场景与已连接聊天
 

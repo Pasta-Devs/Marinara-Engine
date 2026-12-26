@@ -26,7 +26,7 @@ Si el preset tiene variables, se abre la ventana **Configure Preset Variables** 
 ## Crear un preset
 
 1. Abre el panel **Presets** desde la barra superior.
-2. Haz clic en **New** (Nuevo; el icono de más). Se abre la ventana **Create Preset** (Crear preset).
+2. Haz clic en **Create preset** (Crear preset; el icono de más). Se abre la ventana **Create preset**.
 3. Escribe un **Name** (Nombre). Es obligatorio. Agrega una **Description** (Descripción) si quieres.
 4. Haz clic en **Create** (Crear). El preset se abre en el **Preset Editor**.
 5. Arma el prompt en la pestaña **Sections** (Secciones).
@@ -48,16 +48,16 @@ Cada fila muestra el nombre, el formato de envoltura, el número de secciones y 
 
 ### Hacer flotar el panel Presets (computadora)
 
-Haz clic en **Float Presets** (Hacer flotar Presets) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista de cada pestaña muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Haz clic en **Float Presets** (Hacer flotar Presets) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista de cada pestaña muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Las pestañas del Preset Editor
 
 | Pestaña | Qué contiene |
 | --- | --- |
 | **Overview** (Resumen) | Nombre, descripción, formato de envoltura y autor. |
+| **Parameters** (Parámetros) | Los ajustes de generación iniciales. Consulta [Parámetros de generación](generation-parameters.md). |
 | **Sections** | La estructura del prompt, construida a partir de bloques y marcadores. |
 | **Prompts** | Los prompts de modo de los chats de Conversation y Game. |
-| **Parameters** (Parámetros) | Los ajustes de generación iniciales. Consulta [Parámetros de generación](generation-parameters.md). |
 | **Regex** | Los scripts de regex vinculados a este preset y el **Scoped regex default** (Valor predeterminado de los regex limitados). Consulta [Scripts de regex](../extending/regex-scripts.md). |
 
 ### Pestaña Overview
@@ -79,7 +79,7 @@ Dos tarjetas de solo lectura muestran los recuentos de **Sections** y **Groups**
 
 #### Ajustes de historia de la partida
 
-Un preset puede aplicar un estilo de historia, un nivel de violencia y límites de contenido a Game Mode, para que no tengas que configurarlos en cada partida. Consulta [Estilo de historia, violencia y límites de contenido](../game/getting-started.md#story-style-violence-and-content-boundaries).
+Un preset puede aplicar un estilo de historia, un nivel de violencia y límites de contenido a Game Mode, para que no tengas que configurarlos en cada partida. Consulta [Estilo de historia, violencia y límites de contenido](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 1. En la pestaña **Prompts**, bajo **Game story settings** (Ajustes de historia de la partida), activa **Bring story settings to games that use this preset** (Aplicar los ajustes de historia a las partidas que usen este preset).
 2. Elige un **Story style** (Estilo de historia) y un nivel de **Violence** (Violencia). **Follow rating** (Seguir la clasificación) mantiene la violencia de cada partida en el valor predeterminado de su clasificación.
@@ -134,10 +134,9 @@ La fila de un marcador muestra una insignia **MARKER**. No puedes escribir en la
 
 Cinco marcadores menos comunes:
 
-- **Current Scene Summary** y **Recalled Scenes** colocan los resúmenes que crea Advanced Memory Recall. Sin un marcador **Recalled Scenes**, aparecen antes del historial del chat. Consulta [Memoria](../agents/memory.md).
+- **Current Scene Summary** y **Recalled Scenes** colocan los resúmenes que crea Advanced Memory Recall. Sin un marcador **Recalled Scenes**, aparecen antes del historial del chat. Consulta [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
 - **Others' Public Faces** (Imágenes públicas de los demás) coloca las imágenes públicas de los demás personajes en un chat grupal de Roleplay en modo Individual con **Others' Public Faces** activado. Ponlo junto a **Character Info** o **Persona** para mantener unido al reparto. Sin este marcador, o con el marcador oculto, van justo después del primer mensaje de sistema. Consulta [Chats grupales y conversaciones grupales](../chats/group-chats.md).
 - **Current Wardrobe** (Vestuario actual) coloca la nota sobre lo que lleva puesto cada uno en este chat. Sin este marcador, va justo después del historial del chat. Oculta el marcador para omitir la nota. Consulta [Crear y editar personajes](../characters/creating-and-editing-characters.md).
-
 - **ID Macro Cards** coloca las tarjetas de personaje que traes a un prompt escribiendo el ID de la tarjeta de un personaje entre llaves dobles. Sin este marcador, van en el lugar predeterminado. Consulta [Macros de prompt](macros.md).
 
 Sin un marcador **Dialogue Examples** activado, el diálogo de ejemplo no vacío se agrega a **Character Info** después del escenario, en el formato de envoltura del preset. Agrega el marcador para elegir la ubicación. Marinara nunca lo incluye dos veces.
@@ -210,17 +209,37 @@ Debajo del menú desplegable, una insignia muestra de dónde viene el prompt.
 
 El cuadro de texto muestra el prompt en uso. Edítalo para crear una copia local del chat. Si tu texto coincide exactamente con el del preset o el predeterminado, Marinara lo trata como no personalizado. Mientras exista una edición personalizada, aparece un icono de restablecer (su tooltip dice **Reset to default prompt**).
 
-Los chats de Game agregan más controles. **Story style**, **Violence**, **Content boundaries** y **Rating guidelines** (Directrices de clasificación) definen qué puede contener la historia de la partida. Consulta [Cambiarlos durante una partida](../game/getting-started.md#change-them-during-a-game). Otros dos dan forma al prompt. **GM prompt style** (Estilo de prompt del GM) solo sustituye el prompt de Game, y una edición local del chat sigue teniendo prioridad. **Extra instructions** (Instrucciones adicionales) agrega texto al prompt de Game, hasta 2000 caracteres, como "Write in the style of Terry Pratchett."
+Los chats de Game agregan más controles. **Story style**, **Violence**, **Content boundaries** y **Rating guidelines** (Directrices de clasificación) definen qué puede contener la historia de la partida. Consulta [Cambiarlos durante una partida](../game/story-settings.md#change-them-during-a-game). Otros dos dan forma al prompt. **GM prompt style** (Estilo de prompt del GM) solo sustituye el prompt de Game, y una edición local del chat sigue teniendo prioridad. **Extra instructions** (Instrucciones adicionales) agrega texto al prompt de Game, hasta 2000 caracteres, como "Write in the style of Terry Pratchett."
 
 <a id="order-sections-for-prompt-caching"></a>
 
 ## Ordenar las secciones para guardar el prompt en caché
 
-La caché de prompts permite que un servicio reutilice el principio de un prompt que ya leyó, para que los chats largos cuesten menos y respondan antes. El servicio solo reutiliza el prompt hasta el primer texto que cambió desde el último mensaje. Las memorias recuperadas cambian con casi cada mensaje, así que, delante del historial del chat, dejan todo el historial fuera de la caché.
+La caché de prompts permite que un servicio reutilice el principio de un prompt que ya leyó, para que los chats largos cuesten menos y respondan antes. El servicio solo reutiliza el prompt hasta el primer texto que cambió desde el último mensaje. Por eso, mantén el texto que no cambia cerca del principio y coloca el que cambia a menudo hacia el final del prompt. La facturación y la longitud mínima para usar la caché dependen del proveedor y del modelo.
 
-Para colocarlas tú, agrega un marcador **Memory Recall** al preset. Arrástralo debajo de **Chat History**, o establece su **Position** en **Depth (from end of chat)** (Profundidad: desde el final del chat) para ponerlo dentro del historial. Las memorias leídas antes de la historia hacen que las respuestas se ajusten más a ellas, así que la posición predeterminada sigue siendo antes del historial.
+Texto que suele cambiar de un mensaje al siguiente:
 
-Los resúmenes que recupera **Semantic retrieval** cambian de la misma manera. Un marcador **Older Summaries** los mueve debajo del historial. Consulta [Mover los resúmenes recuperados con Older Summaries](#move-recalled-summaries-with-older-summaries).
+- **Memorias recuperadas.** Delante del historial del chat, dejan todo el historial fuera de la caché. Para colocarlas tú, agrega un marcador **Memory Recall** al preset. Arrástralo debajo de **Chat History**, o establece su **Position** en **Depth (from end of chat)** (Profundidad: desde el final del chat) para ponerlo dentro del historial. Las memorias leídas antes de la historia hacen que las respuestas se ajusten más a ellas, así que la posición predeterminada sigue siendo antes del historial.
+- **Resúmenes recuperados.** Los resúmenes que recupera **Semantic retrieval** cambian de la misma manera. Un marcador **Older Summaries** los mueve debajo del historial. Consulta [Mover los resúmenes recuperados con Older Summaries](#move-recalled-summaries-with-older-summaries).
+- **Detalles que cambian durante la historia**, como entradas de lorebook o secciones de agentes. Colócalos entre **Chat History** y **Recent History**. Consulta [Dividir el historial con Recent History](#split-the-history-with-recent-history).
+- **Bloques de decisión y variables de preset.** Un cambio de rama de decisión, o de un valor de variable que modifica una decisión, detiene la reutilización a partir de ese punto. Una parte anterior sin cambios se puede seguir reutilizando. Consulta [Bloques de decisión y caché de prompts](#decision-blocks-and-prompt-caching).
+- **Historial del chat recortado.** Cuando **Limit Context Messages** (Limitar mensajes de contexto) elimina el mensaje más antiguo en cada turno, el principio del historial cambia en cada turno. Consulta [Descartar mensajes antiguos por etapas](generation-parameters.md#drop-old-messages-in-steps).
+
+En una cuenta directa de Anthropic con **Enable prompt caching** (Activar caché de prompts) activado, Marinara marca el final del prompt del sistema y un mensaje del chat situado **Cache depth** (Profundidad de caché) mensajes antes del más reciente (5 de forma predeterminada). Un cambio antes del historial puede invalidar el límite del sistema y el historial posterior. Un cambio después del límite marcado del historial puede conservar la parte en caché. Consulta la [guía de caché de prompts de Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) o la [guía de caché de prompts de OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) actuales del proveedor.
+
+<a id="decision-blocks-and-prompt-caching"></a>
+
+### Bloques de decisión y caché de prompts
+
+Una sección puede contener un bloque de decisión, `{{#if decision:"..."}}`, para que esa parte solo se envíe cuando una declaración sobre el chat sea verdadera. Consulta [Consultar al Decision model](conditional-prompts.md#asking-the-decision-model).
+
+Coloca los bloques de decisión que cambian a menudo hacia el final del prompt, como en las instrucciones posteriores al historial o en una nota del autor a poca profundidad. Mantén una decisión cerca del principio solo cuando su respuesta cambie rara vez. Las opciones de las variables de preset funcionan igual, porque su texto se coloca donde aparece `{{name}}`. La caché de respuestas propia de Marinara, que reutiliza las respuestas de decisión al regenerar, es independiente de la caché de prompts del proveedor. Consulta [Reutilización de respuestas](conditional-prompts.md#answer-reuse).
+
+Las declaraciones en secciones y grupos desactivados nunca se preguntan y no cuentan para **Decision statements per turn** (Declaraciones de decisión por turno).
+
+## Comprobar qué recibió la IA
+
+**Peek Prompt** muestra el prompt completamente ensamblado de un mensaje. Es la manera más rápida de depurar una respuesta rara. Consulta [Peek Prompt: ver qué recibió la IA](../chats/peek-prompt.md).
 
 <a id="split-the-history-with-recent-history"></a>
 
@@ -267,20 +286,6 @@ Para agregarlo, haz clic en **Add Section** y luego en **Older Summaries**. Se c
 - Solo se usa el primer **Older Summaries** de un preset.
 - Con la insignia **Exact Text Model Request**, **Peek Prompt** muestra adónde fue cada resumen. Su **Live Preview** no recupera nada, así que allí todos los resúmenes están en **Chat Summary**.
 - Las versiones antiguas de Marinara no reconocen **Older Summaries** y pueden rechazar un preset que lo contenga cuando lo importes.
-
-<a id="decision-blocks-and-prompt-caching"></a>
-
-## Bloques de decisión y caché de prompts
-
-Una sección puede contener un bloque de decisión, `{{#if decision:"..."}}`, para que esa parte solo se envíe cuando una declaración sobre el chat sea verdadera. Consulta [Consultar al Decision model](conditional-prompts.md#asking-the-decision-model).
-
-Coloca al final del prompt los bloques de decisión que cambian a menudo, por ejemplo en las instrucciones posteriores al historial. Una rama que cambia puede impedir que un proveedor reutilice el prompt desde ese punto, así que un cambio temprano pierde la mayor parte del ahorro de caché. Una parte anterior sin cambios todavía se puede reutilizar. Mantén una decisión cerca del inicio solo cuando su respuesta cambie poco. Consulta [Caché de prompts](conditional-prompts.md#prompt-caching).
-
-Las declaraciones en secciones y grupos desactivados nunca se preguntan y no cuentan para **Decision statements per turn** (Declaraciones de decisión por turno).
-
-## Comprobar qué recibió la IA
-
-**Peek Prompt** muestra el prompt completamente ensamblado de un mensaje. Es la manera más rápida de depurar una respuesta rara. Consulta [Peek Prompt: ver qué recibió la IA](../chats/peek-prompt.md).
 
 ## Guías relacionadas
 

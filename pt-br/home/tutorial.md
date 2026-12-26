@@ -5,15 +5,15 @@ O tutorial é um tour guiado que começa na primeira vez que você abre Marinara
 ## Repita o tutorial
 
 1. Vá para a tela inicial.
-2. Clique no favorito **Tutorial** ou em **Replay tutorial** (repetir o tutorial) no widget **Learn the engine** (conhecer o Engine).
+2. Clique no favorito **Tutorial** ou em **Replay tutorial** (repetir o tutorial) no widget **Learn the Engine** (conhecer o Engine).
 
 O tour recomeça da primeira etapa. No celular, toque no botão de favoritos à esquerda das abas para ver os favoritos.
 
 ## Pule o tutorial
 
-Todo cartão tem um botão para pular. No primeiro cartão, ele aparece como **Skip Tutorial** (pular o tutorial). Nos cartões seguintes, aparece como **Skip** (pular). Clique nele para encerrar o tour na hora.
+Todo cartão tem um botão para pular. No primeiro cartão, ele aparece como **Skip Tutorial** (pular o tutorial). Nos cartões seguintes, aparece como **Skip** (pular). Clique nele, ou pressione <kbd>Esc</kbd>, para encerrar o tour na hora.
 
-- **Skip**, **Skip Tutorial** e **Get Started** (começar) marcam o tour como concluído, então ele não começa mais sozinho. Eles também podem liberar a conquista **Diligent Student**.
+- **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> e **Get Started** (começar) marcam o tour como concluído, então ele não começa mais sozinho. Eles também podem liberar a conquista **Diligent Student**.
 - Só **Get Started** salva o idioma dos guias que você escolheu no último cartão (o idioma dos guias dentro do aplicativo). **Skip** deixa esse idioma como estava. Você pode mudá-lo depois em **Settings → General** (Configurações → Geral).
 
 ## Como o tour funciona
@@ -46,7 +46,7 @@ No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo d
 | 14 | **Home: Your Story Hub** | Volta para a tela inicial. A tela inicial é onde você continua um chat, começa um novo e organiza os widgets. |
 | 15 | **Ask Me Where Things Are** | A barra de busca no topo da tela inicial. No celular, o cartão diz para você puxar para baixo a partir da barra superior do aplicativo. |
 | 16 | **Guides and Home Controls** | Os favoritos **Documentation**, **Tutorial**, **FAQ** e **Widgets**. |
-| 17 | **Migrating from SillyTavern?** | O botão **Settings** de novo. Abre **Settings** na aba **Imports**. |
+| 17 | **Migrating from SillyTavern?** | O botão **Settings** de novo. Abre **Settings** na aba **Data** (dados). |
 | 18 | **You're All Set!** | O botão do painel **Connections** mais uma vez. |
 | 19 | **One Last Thing: Guide Language** | O favorito **Documentation**. Uma lista **Documentation Language** (idioma da documentação) define o idioma dos guias dentro do aplicativo. Os guias ainda não traduzidos aparecem em inglês. |
 

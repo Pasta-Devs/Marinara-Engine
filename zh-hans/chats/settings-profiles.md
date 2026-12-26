@@ -28,12 +28,14 @@
 6. 勾选现在就要套用这个方案的已有聊天。
 7. 点击 **Apply to N chats**(套用到 N 个聊天)；如果一个都没勾，则点击 **Save**(保存)。
 
-构建器把槽位分为 **Chat**(聊天)、**Story**(故事)、**Pictures**(图片) 和 **Behind the scenes**(幕后) 几组。槽位有：
+构建器按以下方式分组槽位：
 
-- **Connection**(连接)、**Prompt preset**(提示词预设) 和 **Parameters**(参数)
-- **Agents**(智能体)、**Tools**(工具) 和 **Memory & summary**(记忆与摘要)
-- **Persona**(用户角色)、**Lorebooks**(世界书) 和 **Background**(背景)
-- **Image style**(图像风格) 和 **Translation**(翻译)
+| 分组 | 槽位 |
+| --- | --- |
+| **Chat**(聊天) | **Connection**(连接)、**Prompt preset**(提示词预设)、**Agents**(智能体)、**Tools**(工具) |
+| **Story**(故事) | **Persona**(用户角色)、**Background**(背景)、**Lorebooks**(世界书) |
+| **Pictures**(图片) | **Image style**(图像风格) |
+| **Behind the scenes**(幕后) | **Parameters**(参数)、**Memory & summary**(记忆与摘要)、**Translation**(翻译) |
 
 填写槽位的方法：
 
@@ -88,7 +90,7 @@ Chat Settings 中的 **Edit** 仍会在聊天上方弹出方案编辑窗口。
 
 **Export settings profile (.json)** 会下载一个 `.marinara-settings-profile.json` 文件，可以留作备份，也可以分享给别人。**Import settings profile (.json)** 会用兼容的文件新建一个方案，绝不会覆盖已有方案。旧版本导出的文件同样可以导入。导入失败时会显示 **Import failed**。
 
-方案里存的是设置，不包含服务商的机密信息。导出或导入的方案也不会带上 Discord 镜像的 webhook、DeepLX 地址、DeepL 密钥和 Intiface 地址。在这个安装上保存的方案会保留它们。导出的文件不包含用户角色、世界书和预设变量的选择，因为它们属于这个安装。
+方案里存的是设置，不包含服务商的机密信息。导出或导入的方案也不会带上 Discord 镜像的 webhook、DeepLX 地址、DeepL 密钥、Intiface 地址和 Music DJ 文件夹。在这个安装上保存的方案会保留它们。导出的文件不包含用户角色、世界书和预设变量的选择，因为它们属于这个安装。
 
 ## Default 方案
 
@@ -98,9 +100,7 @@ Conversation 和 Roleplay 各自内置了一个 **Default**(默认) 方案。套
 
 ## 收藏窗口布局
 
-Chat Settings 标题栏里 **Reset View**(重置视图) 旁的星标，会为新聊天保存一个收藏窗口布局。**Profile** 下拉菜单旁的星标则用来选择默认方案。具体步骤见[为新聊天选择布局](chat-settings.md#choosing-a-layout-for-new-chats)。
-
-新聊天使用的默认方案如果保存了布局，这个布局优先于收藏布局。没有保存布局的方案会保留聊天当前的排列，包括来自收藏的排列。方案仍会套用自己的布局提示设置（没有这个设置的旧方案会显示提示），以及自己的 Scoped Regex Scripts(限定正则脚本) 模式；没有设定模式时，使用提示词预设的默认值。
+保存了布局的方案优先于收藏布局（**Reset View**(重置视图) 旁的星标，不是 **Profile** 下拉菜单旁的星标）；没有保存布局的方案会保留聊天原本的排列。见[为新聊天选择布局](windows-and-layouts.md#choose-a-layout-for-new-chats)。
 
 ## 方案包含哪些内容
 
@@ -147,3 +147,10 @@ Chat Settings 标题栏里 **Reset View**(重置视图) 旁的星标，会为新
 - Noodle 能否使用它的消息。
 
 Advanced Parameters 和图像描述（是否开启，以及由哪个连接描述图像）只在使用方案所用连接的聊天里改变，因为它们是针对那个连接设置的。角色日程只有在你执行保存的聊天里被开启或关闭过，才会改变。Knowledge Retrieval、Knowledge Router、Lorebook Keeper 和 Expression Engine 的开关状态及其提示词模板，都保持各个聊天原有的设置。它们的来源、世界书或立绘由每个聊天自己选择。
+
+## 相关指南
+
+- [聊天设置总览](chat-settings.md)：方案保存的设置。
+- [Preset Editor 与 Prompt Manager](../prompts/presets.md)：方案可以包含的提示词预设。
+- [窗口、面板与布局](windows-and-layouts.md)：方案可以保存的窗口布局。
+- [管理聊天列表](managing-chats.md#applying-a-profile-to-several-chats)：给多个聊天套用方案。

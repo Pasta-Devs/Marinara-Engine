@@ -5,15 +5,15 @@
 ## 重看引导教程
 
 1. 回到主页。
-2. 点击 **Tutorial**(教程) 书签，或者点击 **Learn the engine**(了解引擎) 小组件里的 **Replay tutorial**(重看教程)。
+2. 点击 **Tutorial**(教程) 书签，或者点击 **Learn the Engine**(了解引擎) 小组件里的 **Replay tutorial**(重看教程)。
 
 教程会从第一步重新开始。在手机上，点击标签页左侧的书签按钮就能看到这些书签。
 
 ## 跳过引导教程
 
-每张卡片上都有跳过按钮。第一张卡片上写的是 **Skip Tutorial**(跳过教程)，之后的卡片上写的是 **Skip**(跳过)。点击它就会立刻结束教程。
+每张卡片上都有跳过按钮。第一张卡片上写的是 **Skip Tutorial**(跳过教程)，之后的卡片上写的是 **Skip**(跳过)。点击它，或按 <kbd>Esc</kbd>，就会立刻结束教程。
 
-- **Skip**、**Skip Tutorial** 和 **Get Started**(开始使用) 都会把教程标记为已完成，之后它不会再自动开始。它们还可能解锁 **Diligent Student** 成就。
+- **Skip**、**Skip Tutorial**、<kbd>Esc</kbd> 和 **Get Started**(开始使用) 都会把教程标记为已完成，之后它不会再自动开始。它们还可能解锁 **Diligent Student** 成就。
 - 只有 **Get Started** 会保存你在最后一张卡片上选的指南语言（也就是应用内指南使用的语言）。**Skip** 会保持原样。之后可以在 **Settings → General**(设置 → 常规) 里修改。
 
 ## 教程是怎么进行的
@@ -46,7 +46,7 @@
 | 14 | **Home: Your Story Hub** | 回到主页。主页是你继续聊天、开始新聊天和摆放小组件的地方。 |
 | 15 | **Ask Me Where Things Are** | 主页顶部的搜索栏。在手机上，卡片会提示你从应用的顶栏往下拉。 |
 | 16 | **Guides and Home Controls** | **Documentation**(文档)、**Tutorial**、**FAQ**(常见问题) 和 **Widgets**(小组件) 书签。 |
-| 17 | **Migrating from SillyTavern?** | 又轮到 **Settings** 按钮。打开 **Settings** 的 **Imports**(导入) 选项卡。 |
+| 17 | **Migrating from SillyTavern?** | 又轮到 **Settings** 按钮。打开 **Settings** 的 **Data**(数据) 选项卡。 |
 | 18 | **You're All Set!** | 再一次轮到 **Connections** 面板按钮。 |
 | 19 | **One Last Thing: Guide Language** | **Documentation** 书签。**Documentation Language**(文档语言) 列表用来设置应用内指南的语言。还没翻译的指南会以英文显示。 |
 

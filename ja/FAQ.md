@@ -6,17 +6,9 @@ Marinara Engineについてのよくある質問に、短く答えます。各�
 
 ## スマートフォンやほかのデバイスからMarinara Engineを使うには?
 
-Marinaraは1台のコンピューターでサーバーとして動き、ブラウザーで開いて使います。起動スクリプトはほかのデバイスからもサーバーに届くようにしますが、ホストのコンピューターでログイン(ユーザー名とパスワード)を設定するまでは、アクセス制御がブロックします。それまでは、離れたデバイスには**Access blocked**ページだけが表示されます。
+Marinaraは1台のコンピューターでサーバーとして動き、ほかのデバイスのブラウザーで開いて使います。サーバーに接続できるようにし、ログイン(ユーザー名とパスワード)を設定するまでは、ほかのデバイスからのアクセスはブロックされます。それまでは、離れたデバイスに**Access blocked**ページが表示され、サーバーログにある1回限りのセットアップコードを入力するフォームが表示されます。Tailscale経由でIPアドレスを使って直接接続するデバイスには、ログインは不要です。[Tailscaleでどこからでも接続する](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)を参照してください。
 
-デスクトップアプリは、最初は自分のコンピューターからの接続にしか応答しません。下の手順の前に、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)の手順を行ってください。Androidでは、ブラウザーの代わりに[Androidアプリ](installation/android-app.md#connect-to-marinara-on-another-device)を使えます。
-
-1. ホストのコンピューターでMarinaraを起動したままにします。
-2. ホストのコンピューターのMarinaraで**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)を開きます。**Open on a phone or tablet**(スマートフォンやタブレットで開く)に、アドレスとそのQRコードが表示されます。アドレスが複数ある場合は、ほかのデバイスが使っているネットワークのものを選びます。アドレスが表示されない場合(Dockerの場合や、Marinaraがホストのコンピューターだけに応答する場合)は、[スマートフォンやタブレットからのアクセス](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)の手順に従います。
-3. ほかのデバイスのカメラでQRコードを読み取るか、ブラウザーでそのアドレス(たとえば`http://192.168.1.42:7860`)を開きます。
-4. ログインを設定します。ほかのデバイスからMarinaraを開くと、ブロックのページに**Setup code**(セットアップコード)のフォームがあります。ホストのコンピューターのサーバーログで1回限りのコードを探し(Dockerでは`docker logs <container> 2>&1 | grep "setup code"`を実行します)、新しいユーザー名とパスワードと一緒に入力します。または、ホストですでにサインインしているブラウザーで、**Settings → Advanced → Access**を開きます。
-5. サインインします。パスワードを入力せずにデバイスを追加するには、**Settings → Advanced → Access**の**Add a device**(デバイスを追加)を使います。
-
-通常のデスクトップインストールでは、同じコンピューター(`127.0.0.1`)からのアクセスにパスワードは要りません。同じコンピューター上のリバースプロキシはリモートの訪問者として扱われ、ログインが必要です。すべての方法、セットアップコード、Dockerについては[リモートアクセス](REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。別々のネットワークにあるデバイスには、Tailscaleを使います。[Tailscaleでどこからでも接続する](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)を参照してください。接続できないときは[トラブルシューティング](TROUBLESHOOTING.md)を参照してください。
+準備ができたら、サーバーのコンピューターで**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)を開きます。**Open on a phone or tablet**(スマートフォンやタブレットで開く)のQRコードをほかのデバイスで読み取るか、表示されたアドレスを入力します。デスクトップアプリとDockerでは、先にもう1つ手順が必要です。すべての手順は[スマートフォンやタブレットからのアクセス](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)を参照してください。別々のネットワークにあるデバイスには、[Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)を使います。接続できないときは[モバイルや別のデバイスでアプリが読み込まれない](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device)を参照してください。
 
 ## Marinaraのモバイルアプリはありますか?
 
@@ -39,13 +31,13 @@ Termux APKでは、ランチャーに**Open in browser**(ブラウザーで開�
 
 ## Windowsインストーラー、起動スクリプト、Termuxは使い続けられますか?
 
-はい、このリリースではまだ使えます。今後のリリースで削除されます。Windowsインストーラーと起動スクリプトにはデスクトップアプリが、TermuxにはAndroidアプリが取って代わります。チャットとキャラクターを引き継ぐには、[既存のインストールからアプリに移行する](UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。Docker、Podman、`pnpm start`を使ったソースからの実行は、これからも使えます。
+はい、今のところは使えます。今後のリリースで削除されます。Windowsインストーラーと起動スクリプトにはデスクトップアプリが、TermuxにはAndroidアプリが取って代わります。チャットとキャラクターを引き継ぐには、[既存のインストールからアプリに移行する](UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。Docker、Podman、`pnpm start`を使ったソースからの実行は、これからも使えます。
 
 <a id="can-i-play-with-other-people"></a>
 
 ## ほかの人と一緒にプレイできますか?
 
-はい。オプションのマルチプレイヤーでは、複数の人で1つのConversation、Roleplay、Gameを共有できます。全員が設定をオンにしてから、ホストするか参加します。ゲストにAIキーは不要です。パスワードがあっても、知らないホストが安全になるわけではありません。オンにする前に[マルチプレイヤーの設定、警告、制限](CONFIGURATION.md#optional-multiplayer)を読んでください。
+はい。オプションのマルチプレイヤーでは、複数の人で1つのConversation、Roleplay、Gameを共有できます。全員が設定をオンにしてから、ホストするか参加します。ゲストにAIキーは不要です。パスワードがあっても、知らないホストが安全になるわけではありません。オンにする前に[マルチプレイヤー](settings/multiplayer.md)で設定、警告、制限を読んでください。
 
 ## 3つのチャットモードとは?
 

@@ -8,19 +8,13 @@ Calls는 선택 사항인 패키지입니다. **Agents**(에이전트) → **Age
 
 Marinara는 브라우저에서 마이크나 카메라를 녹음합니다. 입력 모드(아래 참고)에 따라 내 음성은 내 컴퓨터에서 텍스트로 바뀌거나, 채팅에 고른 모델로 전송됩니다. 응답은 TTS 서비스로 소리 내어 읽습니다. 통화가 끝나면 짧은 요약이 Conversation에 돌아옵니다. 전체 기록은 별도의 통화 저장소에 남습니다.
 
-## 필요한 것
-
-- 설치된 **Calls**.
-- 캐릭터가 한 명 이상 있는 Conversation 채팅과 응답을 쓰는 모델의 계정.
-- 채팅 설정에서 켠 **Audio/Video Calls**와 **Call Audio Pipeline**.
-- 선택 사항: 캐릭터가 말하게 하려면 Text to Speech 계정. 없으면 캐릭터는 텍스트로 답합니다.
-- 선택 사항: 기본 마이크 모드는 Local Whisper를 한 번 다운로드해야 합니다([Local Whisper 다운로드](#download-local-whisper) 참고). 대신 통화 채팅에 입력해도 됩니다.
-
 ## 첫 통화 설정하기
 
-**시작하기 전에:** 캐릭터가 한 명 이상 있는 Conversation 채팅과 응답을 쓰는 모델의 계정이 필요합니다([AI 제공자에 연결하기](../connections/connecting-to-a-provider.md) 참고).
+<a id="what-you-need"></a>
 
-1. 선택 사항: Text to Speech를 설정하세요([Text to Speech 설정](#set-up-text-to-speech) 참고). 설정하지 않으면 모든 캐릭터가 텍스트로만 참여합니다.
+시작하기 전에: **Calls**를 설치하고 캐릭터가 한 명 이상 있는 Conversation 채팅을 여세요. 응답을 쓰는 모델의 계정도 필요합니다([AI 제공자에 연결하기](../connections/connecting-to-a-provider.md) 참고). Text to Speech는 선택 사항이며, 없으면 캐릭터가 텍스트로 응답합니다. 기본 마이크 모드에는 Local Whisper를 한 번 다운로드해야 합니다([Local Whisper 다운로드하기](#download-local-whisper) 참고). 통화 채팅에 직접 입력할 수도 있습니다.
+
+1. 선택 사항: Text to Speech를 설정하세요([Text to Speech 설정](#set-up-text-to-speech) 참고).
 2. 채팅을 연 다음 **Chat Settings**(채팅 설정) → **Agents** → **Calls**를 여세요.
 3. **Audio/Video Calls**를 켜세요. 대화 이름 옆에 통화 버튼이 나타납니다.
 4. **Call Audio Pipeline**을 켜세요. 입력만 하거나 듣기만 하더라도 이 설정이 없으면 통화를 시작할 수 없습니다. 마이크도 이 설정이 켭니다.
@@ -44,7 +38,7 @@ Marinara는 브라우저에서 마이크나 카메라를 녹음합니다. 입력
 
 Text to Speech는 어떤 캐릭터가 어떤 목소리로 말할 수 있는지 정합니다. 전체 단계는 [Text to Speech(TTS) 설정](../media/tts-setup.md)을 참고하세요. 간단한 절차는 다음과 같습니다.
 
-1. **Connections**(연결)를 열고 **Jobs**(작업) 페이지에서 **Voice**(음성)를 클릭하세요.
+1. **Connections**(연결)를 열고 **Jobs**(작업) 탭에서 **Voice**(음성)를 클릭하세요.
 2. 음성 모델이나 음성 서비스를 고르세요. 고르면 음성 합성이 켜집니다. 키와 주소는 모델의 계정에서 가져옵니다.
 3. **Voice** 행에서 톱니바퀴를 클릭해 **Voice settings**를 여세요.
 4. **Who speaks**에서 **Shared voice**를 고르거나 **Character and persona voices**에서 캐릭터와 페르소나마다 목소리를 지정하세요. 목소리가 다르면 그룹 통화에서 누가 말하는지 알아듣기 쉽습니다.
@@ -92,8 +86,6 @@ Marinara가 찾을 수 있는 음성이 없는 캐릭터는 이번 통화에서 
 
 통화 중에 Conversation을 벗어나면 채팅 이름, 경과 시간, **End call**이 있는 떠 있는 팝아웃으로 줄어듭니다. 팝아웃을 클릭하면 돌아옵니다. 다른 곳을 둘러보는 동안에도 통화는 계속됩니다.
 
-백그라운드 재생과 아래의 마이크 설정을 사용하려면 Calls 1.6.0 이상이 필요합니다.
-
 다른 탭으로 이동해도 Marinara는 음성 답변을 계속 재생하려고 합니다. 브라우저에서 재생을 일시 정지하면 통화 탭으로 돌아와 화면을 클릭하거나 탭해 다시 재생하세요.
 
 ### 마이크 설정
@@ -114,12 +106,12 @@ Marinara가 찾을 수 있는 음성이 없는 캐릭터는 이번 통화에서 
 
 이 부분은 선택 사항이며 고급 기능입니다. **Character video presence**는 정지된 아바타 타일을 캐릭터의 AI 생성 반복 클립으로 바꿉니다. 기본값은 꺼짐입니다. 이 스위치는 **Chat Settings** → **Agents** → **Calls**에 있습니다.
 
-**시작하기 전에:** **Connections**에서 Video Generation 계정을 추가하고, 하나를 **Default for Videos**로 지정하거나 매번 고르세요.
+시작하기 전에: **Connections**에서 동영상 생성 계정을 추가하고 **Jobs**(작업) 탭의 **Video**(동영상) 작업에 지정하거나 매번 고르세요.
 
 1. 캐릭터 편집기나 페르소나 편집기를 여세요.
-2. **Sprites**(스프라이트) 탭을 연 다음 **Clips** 하위 탭을 여세요.
+2. **Images**(이미지) 섹션을 열고 **Sprites**(스프라이트)로 이동한 다음 **Clips**(클립)를 여세요. **Clips**는 Calls가 설치되어 있을 때만 표시됩니다.
 3. **Generate Clips**(클립 생성)를 클릭하세요. 직접 만든 클립을 추가하려면 **Upload extra**(추가 업로드)를 클릭하세요.
-4. **Generate Call Clips**(통화 클립 생성) 창에서 **Video Generation Connection**을 고르고 **Use avatar as reference**(아바타를 참조로 사용)를 선택하세요.
+4. **Generate call clips**(통화 클립 생성) 창에서 **Video generation model**을 고르고 **Use avatar as reference**(아바타를 참조로 사용)를 선택하세요.
 5. 만들 표준 클립을 고르세요. **Idle**, **Talking**, **Laughing**, **Angry**, **Crying**, **Sighing**입니다. **Clip name**(영상 이름)과 동작 설명으로 사용자 지정 클립 하나를 직접 정의할 수도 있습니다.
 
 소리 내어 말하는 차례에 Marinara는 `[sighs]` 같은 대사 속 음성 신호를 읽고, 어울리는 반응 클립을 고른 다음 Idle로 돌아갑니다. 클립이 없어도 통화는 막히지 않으며, 그 캐릭터는 정지된 아바타로 표시됩니다. 잘라 낸 클립은 잘라 낸 범위 안에서 반복됩니다. [캐릭터 스프라이트(표정과 전신)](../characters/sprites.md)를 참고하세요.
@@ -161,7 +153,7 @@ Local Whisper는 Marinara를 실행하는 컴퓨터에서 내 음성을 텍스�
 
 Local Whisper가 내 언어나 억양을 잘 알아듣지 못하면 음성을 다른 음성 인식 서버로 보내세요. OpenAI 음성 인식 형식(`/audio/transcriptions` 주소)을 받는 서버라면 직접 운영하든 OpenAI나 Groq 같은 서비스를 쓰든 상관없이 작동합니다.
 
-1. **Connections**를 열고 **Jobs** 페이지에서 **Dictation**(받아쓰기) 옆의 톱니바퀴를 클릭하세요. **Speech to text**(음성 인식) 서버 설정이 여기에 있습니다. Calls를 설치하지 않았으면 숨겨집니다.
+1. **Connections**를 열고 **Jobs** 탭에서 **Dictation**(받아쓰기) 옆의 톱니바퀴를 클릭하세요. **Speech to text**(음성 인식) 서버 설정이 여기에 있습니다. Calls를 설치하지 않았으면 숨겨집니다.
 2. **Server URL**(서버 URL)을 입력하세요. 예를 들면 `http://localhost:8000/v1`입니다.
 3. 서버가 요구하면 **API key**(API 키)를 입력하세요. 암호화해서 저장하며 가려진 채로 표시됩니다.
 4. 서버가 쓰는 **Model**(모델) 이름을 입력하세요. 비워 두면 `whisper-1`을 보냅니다.

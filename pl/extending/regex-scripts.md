@@ -22,7 +22,7 @@ She smiles Hello there.
 
 Twoje globalne skrypty znajdują się w panelu **Presets** (presety), w sekcji **Regexes** (skrypty regex). Otwórz go przyciskiem **Presets** na górnym pasku.
 
-### Jak utworzyć skrypt regex
+<a id="creating-a-regex-script"></a>
 
 1. Otwórz **Presets** i znajdź **Regexes**.
 2. Kliknij **Create regex** (utworzenie skryptu regex). Otwiera się pełny edytor.
@@ -55,6 +55,7 @@ Aby znaleźć skrypt, wpisz tekst w polu **Search regexes** (szukaj skryptów re
 Kliknij nazwę folderu, żeby go rozwinąć lub zwinąć. Wyłącz przełącznik folderu, żeby wstrzymać jego skrypty we wszystkich czatach. Nagłówek pokazuje **Paused** (wstrzymane). Każdy skrypt zachowuje zapisane ustawienie przełącznika. Włączony skrypt we wstrzymanym folderze ma szary przełącznik i etykietę **Paused by folder** (wstrzymane przez folder). Folder wewnątrz wstrzymanego folderu też jest wstrzymany. Usunięcie folderu przenosi skrypty do folderu nadrzędnego albo na poziom główny, gdzie działają zgodnie z własnymi przełącznikami. Foldery mogą zawierać inne foldery: zobacz [Foldery w folderach](../characters/library-organization.md#folders-inside-folders).
 
 Foldery grupują skrypty bez zmiany kolejności ich uruchamiania. Kliknij **Execution order** (kolejność wykonania), żeby zobaczyć pełną listę w kolejności uruchamiania. Przeciągnij skrypt za uchwyt, żeby zmienić kolejność. Jeśli nie ma folderów, lista jest już w tej kolejności. W tym widoku ikona pauzy oznacza włączony skrypt, którego folder jest wstrzymany.
+
 ### Zmienianie kilku skryptów naraz
 
 1. Kliknij **Select regex scripts**.
@@ -105,7 +106,7 @@ Gdy skrypt ma ciąg do przycięcia, pole **Usuwaj z** określa, skąd ciągi są
 - **Całego wyniku**: z całej wiadomości po zastąpieniu, nawet tam, gdzie wzorzec nie pasuje. To ustawienie początkowe nowych skryptów.
 - **Dopasowanego tekstu (jak w aplikacji SillyTavern)**: tylko z dopasowanego tekstu wstawianego z powrotem przez `$0`, `{{match}}` lub `$1`. Tekst wpisany w polu **Zastąp przez** i reszta wiadomości pozostają bez zmian, a tam, gdzie wzorzec nie pasuje, nic się nie zmienia.
 
-Skrypty importowane z aplikacji SillyTavern używają opcji **Dopasowanego tekstu**. Skrypty zaimportowane przed wprowadzeniem tej opcji używały ustawienia **Całego wyniku**; jeśli któryś teraz usuwa zbyt dużo, zaimportuj go ponownie albo przełącz na **Dopasowanego tekstu**.
+Skrypty importowane z aplikacji SillyTavern używają opcji **Dopasowanego tekstu**. Jeśli starszy zaimportowany skrypt usuwa zbyt dużo, zobacz [Starsze skrypty i wiadomości](#older-scripts-and-messages).
 
 ### Sekcja **Live Test**
 
@@ -130,7 +131,7 @@ Wklej przykładowy tekst, a wynik pojawi się pod **Result:**. **Live Test** spr
 - **Only Prompt** (tylko prompt): zmienia to, co otrzymuje model, co widać też w podglądzie promptu. Widok i zapisana wiadomość pozostają bez zmian. Użyj go, żeby usunąć coś, co model uparcie kopiuje.
 - **Both** (oba): zmienia widok i tekst promptu.
 
-W przypadku twoich własnych wiadomości skrypt **User Input** w trybie **Only Display** albo **Both** przepisuje wiadomość tuż przed jej wysłaniem. Zmienia się zapisana i wysłana wiadomość, a nie tylko jej wygląd. Dla wychodzących wiadomości nie ma trybu działającego wyłącznie na widok.
+Skrypty **User Input** działają tak samo jak na odpowiedziach AI, tak jak w aplikacji SillyTavern. Skrypt **Only Display** zmienia wygląd twojej wiadomości w czacie, a wiadomość jest zapisywana tak, jak ją wpisujesz. **Both** zmienia też to, co otrzymuje model, a **Only Prompt** zmienia tylko to. Wiadomości importowane z aplikacji SillyTavern są zapisywane w oryginalnej postaci, więc skrypty są do nich stosowane.
 
 ### Kolejność wykonania i zakres głębokości
 
@@ -155,7 +156,7 @@ Dotyczy to trybów **Only Prompt** i **Both** w czacie **Roleplay** z grupowym t
 Skrypt może należeć do wybranych postaci, zamiast działać wszędzie. Są dwa sposoby.
 
 - W edytorze: włącz **Specific Characters** (wybrane postacie) w sekcji **Apply To** i wybierz jedną lub kilka postaci. Przy wyłączonym przełączniku skrypt "Applies to all characters". Gdy jest włączony, wybierz co najmniej jedną postać.
-- Przy postaci: otwórz postać, przejdź do zakładki **Advanced** (zaawansowane) i znajdź sekcję **Regex Scripts** (skrypty regex). Wymienia ona tylko skrypty tej postaci i ma własne przyciski **Create regex**, importu i eksportu. Najpierw zapisz postać, bo inaczej sekcja informuje, że nie można jeszcze dodać skryptów.
+- Na karcie postaci: otwórz postać, przejdź do sekcji **Prompts & scripts** (prompty i skrypty) i znajdź **Regex Scripts** (skrypty regex). Widać tam tylko skrypty tej postaci oraz osobne przyciski **Create regex**, importu i eksportu. Najpierw zapisz postać, inaczej pojawi się informacja, że nie można jeszcze dodawać skryptów.
 
 Otwarcie pełnego edytora z tej sekcji opuszcza edytor postaci (Character Editor). Jeśli postać ma niezapisane zmiany, aplikacja najpierw cię ostrzega.
 
@@ -175,9 +176,20 @@ Skrypty przypisane do postaci nie działają same z siebie w każdym czacie. Ste
 
 - Ustaw go jako ustawienie domyślne presetu.
 - Zapisz go w swoim [domyślnym profilu ustawień](../chats/settings-profiles.md#choosing-the-default-profile).
-- Wybierz go, a potem kliknij gwiazdkę ulubionego układu obok **Reset View** (zobacz [Wybieranie układu dla nowych czatów](../chats/chat-settings.md#choosing-a-layout-for-new-chats)).
+- Wybierz go, a potem kliknij gwiazdkę ulubionego układu obok **Reset View** (zobacz [Wybór układu dla nowych czatów](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats)).
 
 Pod trybami panel wypisuje przypisane skrypty każdej postaci, każdy z własnym przełącznikiem. To przełącznik samego skryptu, więc zmienia skrypt we wszystkich czatach. Tryb steruje skryptami działającymi po stronie widoku. Skrypty promptu zawsze idą za postacią, która generuje odpowiedź.
+
+<a id="limit-a-script-to-prompt-presets"></a>
+
+## Ograniczenie skryptu do presetów promptów
+
+Skrypt może też działać tylko wtedy, gdy używane są określone presety promptów. Są na to dwa sposoby.
+
+- W edytorze włącz **Specific Prompt Presets** (Wybrane presety promptów) w sekcji **Apply To** i wybierz co najmniej jeden preset za pomocą **Add prompt preset…** (Dodaj preset promptu…). Skrypt działa wtedy tylko wtedy, gdy jeden z tych presetów jest aktywny. Przy wyłączonym przełączniku skrypt ma opis "Applies to all prompt presets". Przy włączonym wybierz co najmniej jeden preset.
+- W presecie: otwórz preset i przejdź do sekcji **Regex**. Karta **Regex Scripts** zawiera skrypty powiązane z tym presetem. Kliknij **Create regex**, żeby utworzyć skrypt od razu powiązany z tym presetem, albo użyj **Add existing script** (Dodaj istniejący skrypt), żeby powiązać istniejący skrypt.
+
+Powiązanie globalnego skryptu z presetem sprawia, że przestaje on działać z innymi presetami. Ta sama sekcja zawiera ustawienie **Scoped regex default** presetu; zobacz [Presety](../prompts/presets.md).
 
 <a id="import-and-replace-scripts"></a>
 
@@ -202,7 +214,7 @@ Ten wybór pojawia się w oknie importu pojedynczej postaci i w zbiorczym imporc
 4. Zaimportuj zaktualizowany pakiet.
 5. Jeśli pakiet ma własny folder, przenieś do niego nowe skrypty.
 
-Wpisy, których nie udało się usunąć, pozostają zaznaczone, żeby można było ponowić próbę. Niezaznaczone skrypty pozostają na miejscu. Przypisania do presetów nadal są dostępne w edytorze regexów.
+Wpisy, których nie udało się usunąć, pozostają zaznaczone, żeby dało się spróbować ponownie. Niezaznaczone skrypty pozostają na miejscu. Żeby nowe skrypty działały tylko z określonymi presetami promptów, zobacz [Ograniczenie skryptu do presetów promptów](#limit-a-script-to-prompt-presets).
 
 <a id="safety-and-performance"></a>
 
@@ -224,6 +236,13 @@ Jeśli widzisz ten komunikat, skróć i uprość wzorzec. Unikaj takich konstruk
 Pojedyncze powtórzenie w rodzaju `a+` albo `(a+)` lub jeden szeroki symbol wieloznaczny, np. pojedyncze `.*`, są w porządku.
 
 Nawet bezpieczny wzorzec ma limit czasu na jedną zamianę w długiej wiadomości. Jeśli skrypt trwa zbyt długo przy jednej wiadomości, aplikacja pomija ten skrypt tylko dla tej wiadomości. Skrypt pozostaje włączony i próbuje ponownie przy następnej wiadomości. Najpierw przetestuj nowy wzorzec w sekcji **Live Test** na krótkim przykładowym tekście.
+
+<a id="older-scripts-and-messages"></a>
+
+## Starsze skrypty i wiadomości
+
+- **Usuwaj z** w starszych importach: skrypty zaimportowane przed wprowadzeniem opcji **Usuwaj z** używają ustawienia **Całego wyniku**. Jeśli któryś usuwa zbyt dużo, zaimportuj go ponownie albo przełącz na **Dopasowanego tekstu**.
+- Twoje starsze wiadomości: niektóre mają już wyniki działania skryptów **Only Display** i **Both** w zapisanym tekście. Są wyświetlane w zapisanej postaci, żeby skrypt nie działał dwa razy.
 
 ## Powiązane przewodniki
 

@@ -42,7 +42,7 @@ Conversation – это режим чата в стиле мессенджера
 | **Schedule Updates** | Изменить свой текущий статус. | Нет |
 | **Cross-Post** | Отправить сообщение в другой чат. | Нет |
 | **Memories** | Создавать воспоминания для других персонажей. | Нет |
-| **Scenes** | Начать сцену с погружением. | Нет |
+| **Scenes** | Начинать сцену с погружением в историю. См. [Сцены](../roleplay/scenes.md). | Нет |
 | **Influence** | Повлиять на связанный чат. | Нет |
 | **Notes** | Сохранить долговременные заметки для связанного чата. | Нет |
 | **Reactions** | Отвечать на сообщения значками эмодзи. | Нет |
@@ -93,16 +93,6 @@ Conversation – это режим чата в стиле мессенджера
 
 Чат Conversation не использует **First Message** карточки персонажа, а также ее **Dialogue Highlight Color** и **Message Box Color**. **Name Display Color** по-прежнему окрашивает имя над каждым сообщением. См. [Где видны заданные цвета](../characters/colors-and-stats.md#where-your-colors-show).
 
-## Связанные возможности
-
-- [Селфи](selfies.md): персонажи присылают сгенерированные фотографии себя.
-- [Аудио- и видеозвонки в режиме Conversation](calls.md)
-- [Настольные игры в режиме Conversation](table-games.md): начните игру командой `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` или `/rps`.
-- [Расписания персонажей и автономные сообщения](schedules.md)
-- [Профили в режиме Conversation](profiles.md)
-- [Пользовательские эмодзи, стикеры и GIF](emoji-stickers-gifs.md)
-- [Связь чата Conversation с чатом Roleplay или Game](../chats/connected-chats.md)
-
 ## Устранение неполадок
 
 | Симптом | Решение |
@@ -113,3 +103,16 @@ Conversation – это режим чата в стиле мессенджера
 | Селфи не похоже на персонажа | См. [Селфи](selfies.md). |
 
 Другая помощь: [Устранение неполадок в приложении Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="related-features"></a>
+
+## Смежные руководства
+
+- [Селфи](selfies.md): персонажи присылают сгенерированные фотографии себя.
+- [Аудио- и видеозвонки в режиме Conversation](calls.md)
+- [Настольные игры в режиме Conversation](table-games.md): начните игру командой `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` или `/rps`.
+- [Расписания персонажей и автономные сообщения](schedules.md)
+- [Профили в режиме Conversation](profiles.md)
+- [Пользовательские эмодзи, стикеры и GIF](emoji-stickers-gifs.md)
+- [Сцены: ответвление Roleplay](../roleplay/scenes.md): начало короткой сцены Roleplay из чата.
+- [Связь чата Conversation с чатом Roleplay или Game](../chats/connected-chats.md)

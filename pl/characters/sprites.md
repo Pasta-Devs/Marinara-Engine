@@ -9,18 +9,17 @@ Są dwa rodzaje sprite'ów:
 - **Facial Expressions** (wyrazy twarzy) to portrety dla nastrojów takich jak radość, smutek albo złość.
 - **Full-body** (całe sylwetki) to obrazy całej postaci w pozach takich jak idle, walk albo battle stance.
 
-Sprite'y widać na ekranie w trybie Roleplay Mode i Game Mode, ale nie w czatach w trybie Conversation. Wgrywać je można w każdym trybie, bo postać zachowuje swoje sprite'y w każdym czacie. Persona ma tę samą sekcję **Sprites** (sprite'y).
+Sprite'y widać na ekranie w trybie Roleplay Mode i Game Mode, ale nie w czatach w trybie Conversation. Wgrywać je można w każdym trybie, bo postać zachowuje swoje sprite'y w każdym czacie. Persona ma tę samą część **Sprites** (sprite'y), która działa w ten sam sposób.
 
 ## Gdzie znaleźć sprite'y
 
 1. Otwórz postać (albo personę) w jej edytorze.
-2. Kliknij zakładkę **Images** (obrazy), a potem **Sprites** u góry zakładki.
+2. Otwórz sekcję **Images** (obrazy), a potem kliknij **Sprites** u góry sekcji.
 3. Na górze wybierz kategorię: **Facial Expressions**, **Full-body** albo **Clips**.
 
 Poniższe sekcje opisują kategorie **Facial Expressions** i **Full-body**. Kategoria **Clips** (klipy) należy do funkcji rozmów. Zobacz [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md).
 
 <a id="upload-your-own-sprites"></a>
-
 ## Wgrywanie własnych sprite'ów
 
 Można wgrać obrazy PNG, JPEG, GIF, WebP, AVIF i SVG. Najlepiej wyglądają pliki PNG z przezroczystością, bo puste miejsce wokół postaci pozostaje przezroczyste. Nieprawidłowy obraz podany jako zamiennik zostaje odrzucony, a zapisany sprite zostaje bez zmian.
@@ -32,24 +31,15 @@ Można wgrać obrazy PNG, JPEG, GIF, WebP, AVIF i SVG. Najlepiej wyglądają pli
 3. Kliknij **Upload images** (wgrywanie obrazów), przejdź do swojego folderu i zaznacz znajdujące się w nim obrazy. Można zaznaczyć kilka naraz.
 4. W oknie **Import images** (import obrazów) kliknij **Import** (import). **Cancel** (anulowanie) niczego nie dodaje.
 
-Nazwa każdego pliku staje się nazwą sprite'a (jego etykietą). Żeby później zmienić nazwę, otwórz sprite'a. Nowe sprite'y pojawiają się w siatce, poza folderami. Podfoldery nie są skanowane. Żeby uporządkować zaimportowane sprite'y, użyj przycisku **New folder** (nowy folder).
+<a id="upload-a-whole-folder"></a>
 
-W edytorze persony pojedynczy sprite wgrywa się przez pole nazwy w sekcji **Add Sprite** (dodawanie sprite'a) i przycisk **Upload** (wgranie).
+Nazwa każdego pliku staje się nazwą sprite'a (jego etykietą). Żeby później zmienić nazwę, otwórz sprite'a. Nowe sprite'y pojawiają się w siatce, poza folderami. Podfoldery nie są skanowane, więc żeby wgrać cały folder, otwórz go w oknie wyboru plików i zaznacz wszystkie jego obrazy. Żeby uporządkować zaimportowane sprite'y, użyj przycisku **New folder** (nowy folder).
 
-### Wgrywanie całego folderu
-
-Wgrywanie całego folderu jest dostępne w edytorze persony. W przypadku postaci użyj opisanego wyżej przycisku **Upload images** i zaznacz obrazy w swoim folderze.
-
-1. Otwórz zakładkę **Images** persony i kliknij **Sprites**.
-2. W sekcji **Add Sprite** kliknij **Upload Folder** (wgranie folderu).
-3. Wskaż folder z obrazami.
-
-Nazwa każdego pliku bez rozszerzenia staje się nazwą sprite'a. Wiersz postępu pokazuje "Uploading X/Y sprites". Podfoldery stają się opcjonalnymi folderami sprite'ów. Plik `catalog.json` z eksportu przywraca też foldery i zmienione etykiety. Nieprawidłowy wpis folderu zostaje zgłoszony, a nadające się obrazy i tak się importują.
+Aby dodać jeden sprite z typowym wyrazem twarzy, kliknij nazwę obok **Quick add:** (Szybkie dodawanie:) w **Add sprites** i wybierz obraz.
 
 Jeśli to nie zadziałało: nieudany lub częściowy import zgłasza błąd zamiast sukcesu z zerem obrazów. Sprawdź typy plików wymienione wyżej.
 
 <a id="name-variants"></a>
-
 ### Warianty nazw
 
 | Nazwa pliku | Co oznacza |
@@ -61,7 +51,6 @@ Jeśli to nie zadziałało: nieudany lub częściowy import zgłasza błąd zami
 Agent Expression Engine widzi zarówno wyraz twarzy (`happy`), jak i pełną nazwę (`happy_pajamas`). Jeśli żaden sprite nie pasuje do wszystkich słów, najpierw pomijane jest ostatnie słowo. Gdy więc brakuje sprite'a `happy_pajamas_wounded`, używany jest sprite `happy_pajamas`, a potem dowolny sprite happy.
 
 <a id="how-sprites-show-up-in-your-chat"></a>
-
 ## Jak sprite'y pokazują się na czacie
 
 O tym, kiedy i jak pojawiają się sprite'y, decydujesz w ustawieniach czatu, a nie w edytorze postaci.
@@ -100,12 +89,11 @@ Kiedy właściciel sprite'ów jest już włączony, na kafelku **Expression Engi
 Rozmiar i stopień przezroczystości ustawiają cztery suwaki. **Expression Size** i **Full-body Size** działają w zakresie od 5% do 200%. **Expression Opacity** i **Full-body Opacity** działają w zakresie od 0% do 100%. Rozmiary i krycie startują na 100%.
 
 <a id="generate-sprites-with-ai"></a>
-
 ## Generowanie sprite'ów przy pomocy AI
 
 Zanim zaczniesz: dodaj połączenie do generowania obrazów. Do animowanych sprite'ów potrzebne jest też połączenie wideo. Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 
-1. Otwórz **Add sprites** i kliknij **Generate Sprite** (generowanie sprite'a). W edytorze persony ten przycisk jest w sekcji **Add Sprite**. Otwiera się okno **Generate Sprites**.
+1. Otwórz **Add sprites** i kliknij **Generate Sprite** (generowanie sprite'a). Otwiera się okno **Generate Sprites**.
 2. Na górze wybierz źródło: **Expressions (Portrait)** albo **Full-body**.
 3. Wybierz połączenie w polu **Image Generation Connection** (połączenie do generowania obrazów).
 4. Opcjonalnie dodaj maksymalnie cztery **Reference Images** (Obrazy referencyjne) albo zaznacz pole wyboru, żeby użyć bieżącego awatara lub arkusza postaci jako referencji. Gdy postać ma już sprite'y, opcja **Użyj zapisanego sprite'a jako obrazu referencyjnego** jest włączona: do żądania dołączana jest jej twarz w spoczynku (neutralna, jeśli taka istnieje), żeby nowe sprite'y wyglądały podobnie do tych, które już masz.
@@ -133,14 +121,14 @@ Obraz, który już ma przezroczyste tło, nigdy nie jest czyszczony ponownie: us
 
 ### Ręczne czyszczenie jednego sprite'a
 
-Otwórz podgląd sprite'a postaci i użyj jego działania czyszczenia z ikoną różdżki albo kliknij obrazek sprite'a persony. Edytor czyszczenia pozwala wymazać tło, domalować fragmenty z powrotem i sprawdzić efekt na tle ciemnym, jasnym oraz w szachownicę. Zmiany da się cofać, przywrócić oryginał i na koniec zatwierdzić.
+Otwórz podgląd sprite'a i użyj jego działania czyszczenia z ikoną różdżki. Edytor czyszczenia pozwala wymazać tło, domalować fragmenty z powrotem i sprawdzić efekt na tle ciemnym, jasnym oraz w szachownicę. Zmiany da się cofać, przywrócić oryginał i na koniec zatwierdzić.
 
 ### Czyszczenie wielu sprite'ów naraz
 
-1. W edytorze postaci kliknij **Select** (zaznaczanie) i wybierz sprite'y. W edytorze persony przycisk czyszczenia działa na zaznaczone sprite'y albo, gdy nic nie zaznaczono, na widoczną kategorię.
+1. Kliknij **Select** i wybierz sprite'y.
 2. Kliknij **Clean Backgrounds** (czyszczenie teł).
 3. Ustaw suwak **Cleanup strength** (siła czyszczenia) w zakresie od **Soft** (łagodnie) do **Aggressive** (agresywnie), od 0 do 100. Startuje na 35. Wyższa wartość usuwa więcej tła, ale może podgryźć samą postać.
-4. Potwierdź.
+4. Kliknij **Clean N sprites** (Oczyść N sprite'ów; N to liczba zaznaczonych sprite'ów).
 
 Marinara zachowuje kopię bezpieczeństwa. Pojawia się wiersz "Last cleanup has a restore point" z przyciskiem **Undo Cleanup** (cofnięcie czyszczenia). Kliknij go, żeby przywrócić każdy zmieniony sprite.
 
@@ -150,14 +138,16 @@ Automatyczne czyszczenie najpierw bada obraz. Szybkie wbudowane czyszczenie radz
 
 ## Zarządzanie sprite'ami
 
-Otwórz sprite'a postaci, żeby zobaczyć jego podgląd i dostępne działania. Sprite'y persony mają działania na samym kafelku.
+Otwórz sprite'a, żeby zobaczyć jego podgląd i dostępne działania.
 
 - **Frame** (kadrowanie) przycina obraz tak, żeby postać stała tam, gdzie chcesz.
 - **Download** (pobranie) zapisuje plik sprite'a.
 - **Replace** (zamiana) wgrywa nowy obraz pod tą samą nazwą.
-- **Rename** (zmiana nazwy; w podglądzie postaci) zmienia etykietę, do 160 znaków, i zachowuje uchwyt pliku oraz adres URL, więc istniejące odwołania do obrazu dalej działają.
-- **Folder** (folder; w podglądzie postaci) albo **Move sprite** (przeniesienie sprite'a; na kafelku persony) wybiera folder albo **No folder** (bez folderu) bez przeciągania.
-- **Delete** (usunięcie) usuwa ten sprite po potwierdzeniu. W edytorze persony **Delete All** (usunięcie wszystkich) z nazwą kategorii usuwa całą kategorię, nawet przy aktywnym wyszukiwaniu.
+- **Rename** (zmiana nazwy) zmienia etykietę, do 160 znaków, i zachowuje uchwyt pliku oraz adres URL, więc istniejące odwołania do obrazu dalej działają.
+- **Folder** (folder) wybiera folder albo **No folder** (bez folderu) bez przeciągania.
+- **Delete** (usunięcie) usuwa ten sprite po potwierdzeniu. Aby usunąć wiele sprite'ów, użyj **Select**, a potem **Delete selected** (Usuń zaznaczone).
+
+<a id="folders-and-selection"></a>
 
 ### Foldery i zaznaczanie
 
@@ -169,12 +159,12 @@ Kliknij **Select**, żeby pokazać pola wyboru i **Select all sprites** (zaznacz
 
 ### Character Sheet
 
-**Character Sheet** jest u góry zakładki **Images**, nad sprite'ami. Kliknij **Manage** (zarządzanie), żeby otworzyć sekcję. Tam utworzysz albo wgrasz arkusz. Włącz **Use as reference image** (użycie jako obrazu referencyjnego), żeby arkusz miał pierwszeństwo przy odwzorowaniu wyglądu postaci.
+**Character Sheet** jest u góry sekcji **Images**, nad sprite'ami. Kliknij **Manage** (zarządzanie), żeby otworzyć sekcję. Tam utworzysz albo wgrasz arkusz. Włącz **Use character sheet** (użycie arkusza postaci), żeby arkusz miał pierwszeństwo przy odwzorowaniu wyglądu postaci.
 
 ## Eksportowanie sprite'ów
 
 1. Otwórz **Images → Sprites**.
-2. Kliknij **Export** (eksport) nad siatką postaci albo w sekcji **Add Sprite** persony.
+2. Kliknij **Export** (eksport) nad siatką sprite'ów.
 3. Wybierz **Expressions only** albo **Full-body only**, żeby wyeksportować bieżącą kategorię, albo **All sprites**, żeby wyeksportować wszystko.
 
 Dostajesz plik zip z plikami sprite'ów i plikiem `catalog.json` z etykietami i folderami. Natywne eksporty postaci i person oraz kopie zapasowe profilu również zachowują te dane.
@@ -186,10 +176,16 @@ Dostajesz plik zip z plikami sprite'ów i plikiem `catalog.json` z etykietami i 
 - [Tryb Roleplay: pierwsze kroki](../roleplay/getting-started.md)
 - [Game Mode: pierwsze kroki](../game/getting-started.md)
 - [Rozmowy audio i wideo w trybie Conversation](../conversation/calls.md)
-- [Animowane wyrazy twarzy](../media/animated-expressions.md)
+- [Animowane wyrazy twarzy](../media/animated-expressions.md): zamienianie sprite'ów w zapętlone animowane portrety.
+- [Awatary 2D i 3D](../agents/avatars.md#making-an-avatar-from-a-sprite): tworzenie mówiącego awatara 2D ze sprite'ów.
+- [Garderoba: stroje i przemiany](wardrobe.md): przypisywanie folderu sprite'ów do stroju.
 - [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md)
 
-## Informacje dla deweloperów: API sprite'ów i linki
+<a id="reference-for-developers-sprite-api-and-links"></a>
+
+## Dla deweloperów: API sprite'ów i linki
+
+Ta sekcja jest dla osób piszących narzędzia lub rozszerzenia. Nie jest potrzebna do korzystania ze sprite'ów.
 
 `GET /api/sprites/:ownerId` zwraca wszystkie sprite'y, w folderach i luzem. `GET /api/sprites/:ownerId/catalog` dokłada foldery i przypisania dla narzędzi, które importują po jednym folderze. Każdy sprite ma stały uchwyt `expression`, edytowalny `label`, `folderId` i adres URL. Do przypisania używaj identyfikatorów folderów. Tablica `folders` to zapisana kolejność, którą edytor pokazuje odwrotnie, żeby nowe foldery były na górze. Kolejność folderów nie ustala priorytetu ani dostępności dla agentów.
 

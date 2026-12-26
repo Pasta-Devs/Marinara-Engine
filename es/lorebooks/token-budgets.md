@@ -26,6 +26,8 @@ Marinara aplica dos presupuestos cada vez que arma un prompt. Una entrada se omi
 
 Por ejemplo, con un **Token Budget** de 2048, una sola entrada de 3000 tokens nunca se puede añadir. Baja un presupuesto si un lorebook ocupa demasiado espacio. Súbelo si entradas importantes se siguen omitiendo.
 
+<a id="set-the-chats-lorebook-token-budget"></a>
+
 ## Configurar el Lorebook Token Budget del chat
 
 1. Abre un chat.

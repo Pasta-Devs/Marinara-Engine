@@ -105,7 +105,7 @@ Baner pokazuje **CRITICAL SUCCESS**, **SUCCESS** (sukces), **FAILURE** (porażka
 
 ### Testy umiejętności w łagodnej grze
 
-W grze ze stylem historii **Gentle** (Łagodny) GM prosi o mniej testów, a sam rzut działa tak samo. Zobacz [Łagodny styl historii](getting-started.md#the-gentle-story-style).
+W grze ze stylem historii **Gentle** (Łagodny) GM prosi o mniej testów, a sam rzut działa tak samo. Zobacz [Łagodny styl historii](story-settings.md#the-gentle-story-style).
 
 - GM prosi o test tylko wtedy, gdy umiejętności lub wybory twojej postaci mogą zmienić wynik.
 - Nigdy nie wykonuje rzutu dotyczącego czegoś, na co postać nie ma wpływu lub co jest częścią tego, kim jest, na przykład niepełnosprawności, przewlekłej choroby, jej ciała lub pochodzenia. Historia pokazuje to jako część postaci, wraz ze sposobami, na jakie już sobie z tym radzi.

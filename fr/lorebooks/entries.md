@@ -11,8 +11,8 @@ Ouvre un lorebook depuis le panneau **Lorebooks**. L'éditeur a deux onglets, **
 La barre d'outils propose ces contrôles.
 
 - **Search entries…** filtre par nom, par clés ou par contenu.
-- Le menu de tri propose **Order**, **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** et **Oldest**. Les options ↓ trient du plus grand au plus petit.
-- **Select** (sélectionner) active la sélection multiple, pour copier, déplacer ou supprimer plusieurs entrées.
+- Le menu de tri propose **Ordre du prompt** (l'emplacement des entrées dans le prompt, puis **Ordre** au sein de chaque emplacement), **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** et **Oldest**. Les options ↓ trient du plus grand au plus petit.
+- **Sélectionner** active l'édition groupée, pour modifier, copier, déplacer ou supprimer plusieurs entrées à la fois. Voir [Modifier plusieurs entrées à la fois](#edit-many-entries-at-once).
 - **Add Folder** (ajouter un dossier) crée un dossier (voir [Les dossiers d'entrées](#entry-folders)).
 - **Add Entry** (ajouter une entrée) ajoute une entrée vide en haut de la liste.
 
@@ -216,6 +216,43 @@ Pour la liste complète, voir [Macros de prompt](../prompts/macros.md).
 
 Quand **Recursive** (récursif) est activé, Marinara réanalyse le contenu développé des entrées activées. Le texte produit par une macro peut déclencher d'autres entrées.
 
+<a id="edit-many-entries-at-once"></a>
+
+## Modifier plusieurs entrées à la fois
+
+1. Dans l'onglet **Entrées**, clique sur **Sélectionner**. Une note indique que tu es en mode d'édition groupée.
+2. Coche les entrées voulues, ou clique sur **Tout sélectionner** pour choisir toutes celles qui correspondent à la recherche actuelle. Fais <kbd>Shift</kbd>+clic sur une entrée pour sélectionner une plage.
+3. Fais une modification. Une modification appliquée à une entrée sélectionnée s'applique à toutes les entrées sélectionnées. Les noms, descriptions, clés et contenus restent propres à chaque entrée.
+4. Ou utilise le panneau **Modifier N entrées en groupe** :
+   - **État** : **Activer**, **Désactiver**, **Constante activée** ou **Constante désactivée**.
+   - **Dossier** : choisis un dossier, ou **Aucun dossier (niveau supérieur)**, puis clique sur **Se déplacer**.
+   - **Clés** : choisis **Clés principales** ou **Clés secondaires**, saisis les clés séparées par des virgules, puis clique sur **Ajouter** ou **Retirer**.
+   - **Ordre, profondeur** : **Définir l'ordre** et **Définir la profondeur**.
+   - **Probabilité** : une nouvelle valeur, ou vide pour toujours.
+5. Pour copier ou déplacer les entrées sélectionnées vers un autre lorebook, clique sur **Copier** ou **Se déplacer** et choisis le **Lorebook de destination**. **Supprimer** les retire après confirmation.
+6. Clique sur **Terminé** pour quitter l'édition groupée.
+
+## Ajouter des images de référence à une entrée
+
+Une entrée peut contenir jusqu'à quatre **Images de référence**, comme une carte ou un portrait. Quand l'entrée s'active, Marinara peut les envoyer avec le prompt, si le modèle accepte les images et si la requête a assez de place. Omettre les images ne retire jamais le texte de l'entrée.
+
+1. Ouvre le panneau de l'entrée.
+2. Sous **Images de référence**, clique sur **Ajouter une image** et choisis un fichier PNG, JPEG ou WebP de 5 Mo maximum.
+
+Si le modèle n'accepte pas les images, ou si la requête en contient déjà trop, Marinara les ignore et affiche un avis. Le texte et les légendes de l'entrée sont toujours envoyés.
+
+## Vérifier les problèmes d'un lorebook
+
+Le panneau **Vérifier le lorebook**, en haut de l'onglet **Entrées**, liste les entrées qui risquent de ne pas fonctionner comme prévu, par exemple :
+
+- une entrée sans clés qui n'est pas **Constante**, ou dont le contenu est vide
+- une clé très courte ou un mot courant, qui risque donc de se déclencher trop souvent
+- une clé qu'une autre entrée utilise aussi, ou un contenu qu'une autre entrée répète
+- une clé **Regex** invalide ou très lente, qui est comparée comme du texte brut
+- une entrée qui dépasse la limite de tokens, ou qui est désactivée
+
+Filtre la liste par **Erreurs**, **Avertissements** ou **Remarques**, puis clique sur **Aller à l'entrée** pour ouvrir une entrée. Quand tout va bien, le panneau le dit.
+
 ## L'outil Keyword test
 
 Le panneau **Keyword test** (test de mots-clés), en haut de l'onglet **Entries**, vérifie tes clés sans chat.
@@ -240,7 +277,7 @@ Les dossiers regroupent des entrées à l'intérieur d'un même lorebook. Ils so
 - **Clone folder** (cloner le dossier) copie le dossier avec toutes ses entrées et ses sous-dossiers.
 - **Delete folder** (supprimer le dossier) ne supprime que le dossier. Son contenu remonte au niveau supérieur.
 
-Les dossiers ne s'affichent comme des groupes que si tu tries par **Order** sans recherche. Sinon, tu vois une liste à plat et la note **Folder view paused (clear search and sort by Order)**.
+Les dossiers s'affichent en groupes seulement quand tu tries par **Ordre du prompt** sans recherche. Sinon, tu vois une liste à plat et la note **Folder view paused (clear search and sort by Order)**.
 
 ## Dépannage
 

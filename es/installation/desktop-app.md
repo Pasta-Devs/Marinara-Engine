@@ -192,7 +192,7 @@ La app de escritorio solo responde a su propia computadora, a menos que la líne
 3. En Marinara, haz clic en **Restart Server** (Reiniciar el servidor) en **Settings → Advanced → Server & Updates** (Configuración → Avanzado → Servidor y actualizaciones).
 4. Configura un inicio de sesión. Consulta [Acceso remoto](../REMOTE_ACCESS.md#option-1-login-recommended).
 
-Después, **Settings → Advanced → Access** (Configuración → Avanzado → Acceso) muestra la dirección para tu teléfono y un código QR con ella.
+Después, **Settings → Advanced → Access** (Configuración → Avanzado → Acceso) muestra la dirección para tu teléfono y un código QR con ella. Para los demás pasos, consulta [Acceso desde un teléfono o una tableta](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 <a id="let-professor-mari-change-marinaras-own-code"></a>
 
@@ -201,6 +201,8 @@ Después, **Settings → Advanced → Access** (Configuración → Avanzado → 
 El modo de código fuente es para quienes quieren que [Professor Mari](../home/professor-mari.md) cambie cómo funciona el propio Marinara. La app ejecuta entonces Marinara desde una copia de su código fuente, los archivos a partir de los que se compila el programa, y ella puede editar esa copia. No lo necesitas para nada más. Está desactivado hasta que lo activas.
 
 Antes de empezar, comprueba que el disco donde está `desktop-settings.json` tenga 4 GB libres (consulta [Encontrar tus datos y ajustes](#find-your-data-and-settings)). Unos 2,5 GB quedan ocupados.
+
+<a id="turn-on-source-mode"></a>
 
 ### Activar el modo de código fuente
 
@@ -237,29 +239,29 @@ La app dice qué falló y ejecuta su versión integrada. El modo de código fuen
 
 La app rechaza un cambio que guardaría tus datos de una forma que su versión integrada no puede leer. Marinara sigue funcionando entonces como antes.
 
-### Cuando la app se actualiza
+### Cuando se actualiza la app
 
-La app se actualiza como siempre, y los cambios de tu copia pasan a la versión nueva. Si el modo de código fuente está activado, esto ocurre después de la actualización:
+La app se actualiza como siempre, y los cambios de tu copia pasan a la versión nueva. Si el modo de código fuente está activado, después de la actualización ocurre lo siguiente:
 
-1. Marinara se inicia con su versión integrada, así que puedes seguir de inmediato.
-2. La app descarga el código fuente de la versión nueva y le aplica los cambios. Una ventana de progreso muestra cuánto lleva. **Cancel** lo detiene por ahora.
-3. Cuando la copia nueva está compilada, Marinara se reinicia, y eso corta la respuesta que esté escribiendo. Después se ejecuta desde la copia nueva, y la app borra la antigua.
+1. Marinara arranca con su versión integrada, para que puedas continuar de inmediato.
+2. La app descarga el código fuente de la versión nueva y aplica los cambios sobre él. Una ventana de progreso muestra cuánto ha avanzado. **Cancel** lo detiene por ahora.
+3. Cuando la copia nueva está compilada, Marinara se reinicia, lo que corta la respuesta que esté escribiendo. Después se ejecuta desde la copia nueva, y la app borra la antigua.
 
-Se descargan unos 150 MB y las bibliotecas que son nuevas en esta versión. Hacen falta 2 GB libres. Si no tienes conexión o haces clic en **Cancel**, la app conserva tu copia antigua y vuelve a intentarlo la próxima vez que se inicia.
+Esto descarga unos 150 MB y las bibliotecas nuevas de esta versión. Necesita 2 GB de espacio libre. Si no tienes conexión a internet o haces clic en **Cancel**, la app conserva tu copia antigua y vuelve a intentarlo la próxima vez que arranca.
 
 Si el modo de código fuente está desactivado, la app no descarga nada después de una actualización. Los cambios pasan a la versión nueva cuando vuelves a activar el modo de código fuente.
 
 ### Si un cambio no encaja en la versión nueva
 
-Una versión nueva puede tener otro texto en las mismas líneas que cambiaste tú o Professor Mari. La app nombra entonces esos archivos, hasta diez, y no aplica nada. `logs/server.log`, en la carpeta de datos, los nombra todos. Marinara ejecuta su versión integrada, el modo de código fuente está desactivado y tu copia antigua se queda como estaba.
+Una versión nueva puede tener otro texto en las mismas líneas que tú o Professor Mari cambiaron. La app muestra entonces los nombres de esos archivos, hasta diez, y no aplica nada. `logs/server.log`, en la carpeta de datos, muestra los nombres de todos ellos. Marinara ejecuta su versión integrada, el modo de código fuente queda desactivado y tu copia antigua se conserva tal como estaba.
 
-1. Haz clic en **Accept** en ese mensaje para seguir sin los cambios de esos archivos. Todos los demás cambios pasan a la versión nueva. Para hacerlo más tarde, vuelve a activar el modo de código fuente. La app nombra los mismos archivos antes de que aceptes.
+1. Haz clic en **Accept** en ese mensaje para continuar sin los cambios de esos archivos. Todos los demás cambios pasan a la versión nueva. Para hacerlo más tarde, vuelve a activar el modo de código fuente. La app muestra los mismos archivos antes de que aceptes.
 2. Cuando Marinara se ejecute desde la copia nueva, pídele a Professor Mari que vuelva a hacer los cambios que faltan. Los encuentra en la carpeta `left-out-changes` de la copia nueva, junto a los archivos tal como estaban antes del cambio. **Settings → Advanced → Source mode** muestra dónde está esa carpeta.
 3. Borra la carpeta `left-out-changes` cuando ya no la necesites.
 
-La app también conserva la copia antigua con todos sus cambios, en la carpeta `source`, junto a `desktop-settings.json`. El nombre de su carpeta lleva el número de la versión antigua. Puedes borrarla, junto con la carpeta del mismo nombre que termina en `.tools`.
+La app también conserva la copia antigua con todos sus cambios en la carpeta `source`, junto a `desktop-settings.json`. La carpeta lleva el número de la versión antigua en su nombre. Puedes borrarla, junto con la carpeta del mismo nombre que termina en `.tools`.
 
-Un cambio también puede encajar y aun así no funcionar con la versión nueva, de modo que la copia nueva al principio no se compila o no se inicia. La app conserva entonces también la copia antigua. Consulta [Si falla una compilación](#if-a-build-fails).
+Un cambio también puede encajar pero no funcionar con la versión nueva, de modo que la copia nueva no se compile o no arranque al principio. En ese caso, la app también conserva la copia antigua. Consulta [Si falla una compilación](#if-a-build-fails).
 
 ### Desactivar el modo de código fuente
 

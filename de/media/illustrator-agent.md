@@ -16,7 +16,7 @@ Den Prompt schreibt der Illustrator selbst, das Bild zeichnet aber ein separates
 
 Ein Bildmodell gibst du ihm auf einem von zwei Wegen.
 
-1. Leg im Panel **Connections** (Verbindungen) auf der Seite **Jobs** (Aufgaben) die Aufgabe **Images** (Bilder) fest.
+1. Leg im Panel **Connections** (Verbindungen) im Tab **Jobs** (Aufgaben) die Aufgabe **Images** (Bilder) fest.
 2. Oder gib dem Illustrator im Fenster **Open Setup** (Einrichtung öffnen) ein eigenes Bildmodell.
 
 Findet die App kein Bildmodell, schlägt das Bild fehl, und du wirst aufgefordert, eines auszuwählen.
@@ -85,9 +85,11 @@ Ist **Send Avatar References** für Bilder eingeschaltet, legt **Reference pictu
 - **Prompt writer**: nur das promptschreibende Modell des Illustrators. Es sieht sie sich an und beschreibt im Bild-Prompt, was es darauf sieht.
 - **Both**: das Bildmodell und das promptschreibende Modell.
 
-Das promptschreibende Modell hilft bei Bildmodellen, die Referenzbilder verwerfen, etwa NovelAI V5. Dafür muss es Bilder lesen können. Lehnt es sie ab, wird seine Anfrage ohne Bilder erneut gesendet, und es bekommt bis zum Neustart des Servers keine mehr. Ist seine Verbindung als nicht bildlesend markiert, bekommt es keine. Bilder an das promptschreibende Modell zu senden kostet bei jedem Lauf Tokens. Es werden bis zu vier Bilder gesendet: die der in `[illustrate: characters="…"]` genannten Karten oder andernfalls die der aktiven Charaktere und der Persona des Chats, dann die Bilder ihrer getragenen [Garderobeneinträge](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe), dann die Bilder aktiver Lorebook-Einträge. **What to carry over from the pictures** legt fest, was das Modell übernimmt, etwa nur das Aussehen und nicht den Kunststil. Ein Roleplay-Chat kann unter **Send Avatar References** seine eigene Einstellung für **Reference pictures go to** festlegen.
+Das promptschreibende Modell hilft bei Bildmodellen, die Referenzbilder verwerfen, etwa NovelAI V5. Dafür muss es Bilder lesen können. Lehnt es sie ab, wird seine Anfrage ohne Bilder erneut gesendet, und es bekommt bis zum Neustart des Servers keine mehr. Ist seine Verbindung als nicht bildlesend markiert, bekommt es keine. Bilder an das promptschreibende Modell zu senden kostet bei jedem Lauf Tokens. Es werden bis zu vier Bilder gesendet: die der in `[illustrate: characters="…"]` genannten Karten oder andernfalls die der aktiven Charaktere und der Persona des Chats, dann die Bilder ihrer getragenen [Garderobeneinträge](../characters/wardrobe.md#reference-pictures), dann die Bilder aktiver Lorebook-Einträge. **What to carry over from the pictures** legt fest, was das Modell übernimmt, etwa nur das Aussehen und nicht den Kunststil. Ein Roleplay-Chat kann unter **Send Avatar References** seine eigene Einstellung für **Reference pictures go to** festlegen.
 
 In einem Roleplay-Chat gehen auch die Bilder unter **Reference images** (Referenzbilder) eines Lorebook-Eintrags an das Bildmodell, wenn der Eintrag für die Antwort aktiv ist. Nutze sie für ein Kostüm, einen Gegenstand oder einen Raum, zu dem das Bild passen soll. Du musst dafür nichts einschalten. Nur ein Bilddienst, der Referenzbilder annimmt, bekommt sie. Stability AI, Arli AI, SD Web UI und Draw Things bekommen keine, weil sie das Bild sonst ausgehend vom Bild des Eintrags zeichnen würden. Bei eingeschaltetem **Send Avatar References** folgen sie wie die Avatare **Reference pictures go to**: **Prompt writer** sendet sie stattdessen an das promptschreibende Modell, nach den Bildern der Besetzung. Sie kommen nach dem **Location reference image** aus [World Maps](../agents/hierarchical-maps.md) und den Avataren, mit höchstens sechs Bildern insgesamt. Ein Eintrag, dessen **Position** auf **Outlet** steht, sendet seine Bilder nur, wenn sein Outlet verwendet wird, und nie über die Schaltfläche **Illustrate** (Illustrieren) der Gallery.
+
+<a id="control-how-often-it-draws"></a>
 
 ## Festlegen, wie oft er zeichnet
 
@@ -114,7 +116,7 @@ Clips nutzen das Videomodell unter **Scene Videos** (Szenenvideos), und jeder Cl
 - Mit **Clips only** ist jeder Lauf ein Clip, das **Video Run Interval** bestimmt, wie oft Illustrator läuft, und das **Image Run Interval** wird ausgeblendet.
 - Ein Chat ohne eigenen Wert nutzt das **Video Run Interval** aus dem Fenster **Open Setup**, sonst 5.
 - **0**: keine Clips von sich aus, auch nicht für Bilder per `[illustrate]`; sie bekommen stattdessen ihr Bild.
-- Eine Antwort erhält höchstens **Videos per reply** Clips. Die Einstellung steht unter **Settings → Generations → Video Generation** (Einstellungen → Generierungen → Videogenerierung).
+- Eine Antwort erhält höchstens **Videos pro Antwort** Clips. Die Einstellung steht unter **Einstellungen → Bilder und Videos → Videogenerierung** (Einstellungen → Generierungen → Videogenerierung).
 - Du kannst weiterhin ein Bild aus der Gallery animieren. Mit **Clips only** erzeugt die Schaltfläche **Illustrate** einer Nachricht einen Clip.
 - Ein Swipe einer Antwort mit Clip zählt als neue Antwort und kann einen eigenen Clip bekommen. Der frühere Swipe behält seinen Clip.
 
@@ -166,7 +168,7 @@ Feste Merkmale stammen aus dem Feld **Appearance**. Enthält es bereits Danbooru
 
 Ist **Attach Card Appearance** an, bekommt das Modell außerdem den vollständigen Appearance-Text jeder Karte und Persona im Chat, damit lange Karten und Ensemble-Karten nicht gekürzt werden. Ensemble-Karten, die mehrere Charaktere als `[NAME] tags | [NAME] tags` beschreiben, werden nach Charakteren aufgeteilt. Das Modell kopiert feste Merkmale in die passende Figurenbeschreibung, behandelt die Kleidungs-Tags der Karte als Vorgabe, die der Tracker oder die Szene überschreibt, und ignoriert Charaktere, die nicht in der Szene vorkommen. Kommen Figurenbeschreibungen zurück, fügt Marinara dem Haupt-Prompt nur für einen sichtbaren Charakter eine Aussehenszeile hinzu, dem das Modell keine Figurenbeschreibung mitgegeben hat. Lässt das Modell die Figurenbeschreibungen ganz weg, fügt Marinara die Zeile nur für die Charaktere hinzu, die es als sichtbar aufgeführt hat, und lässt einen aus, dessen Tags schon im Haupt-Prompt stehen.
 
-Du musst nichts einstellen. Figurenbeschreibungen gibt es nur bei NovelAI auf dem eigenen Host des Anbieters; ein Proxy oder ein anderer Dienst ist nicht betroffen. Ist **Expose media prompts before sending** (Medien-Prompts vor dem Senden anzeigen) an, listet das Prüffenster die Figurenbeschreibungen schreibgeschützt unter dem Haupt-Prompt auf. Den Haupt-Prompt bearbeitest du wie gewohnt.
+Du musst nichts einstellen. Figurenbeschreibungen gibt es nur bei NovelAI auf dem eigenen Host des Anbieters; ein Proxy oder ein anderer Dienst ist nicht betroffen. Ist **Medien-Prompts vor dem Senden aussetzen** (Medien-Prompts vor dem Senden anzeigen) an, listet das Prüffenster die Figurenbeschreibungen schreibgeschützt unter dem Haupt-Prompt auf. Den Haupt-Prompt bearbeitest du wie gewohnt.
 
 ## Galeriespeicherung und Prompt-Ansicht
 

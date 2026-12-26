@@ -47,7 +47,7 @@ Storyboardカードには、スイッチが2つあります。
 
 自動生成が動くのは、そのGameでエージェントが有効なあいだだけです。また、すでに絵コンテのあるターンに対して、絵コンテを作り直すことはありません。直近のターンにもう1つ絵コンテが欲しいときは、Galleryの手動操作を使います。
 
-Generationの設定で**Expose media prompts before sending**(送信前にメディアのプロンプトを表示)がオンの場合、手動のGameの絵コンテでは、組み立て済みの画像プロンプトを表示して確認できます。自動の絵コンテは、プレイが止まらないように確認を省きます。
+**Review image and video prompts**(送信前にメディアのプロンプトを表示)がオンの場合(**Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般))、手動のGame Storyboardでは、組み立てた画像プロンプトを確認できます。自動のStoryboardでは、ゲームが止まらないよう確認をスキップします。
 
 ### Gameの設定
 
@@ -60,7 +60,7 @@ Generationの設定で**Expose media prompts before sending**(送信前にメデ
 | **Automatic Storyboard Animations** | Automatic generationに従う | キーフレームごとにMP4のクリップを作ります。 |
 | **Keyframes per Turn** | 3(範囲は1から200) | 目標とするフレームの枚数です。ターンが短いと枚数が減ることがあります。 |
 | **Animation Clip Duration** | 5秒(範囲は1から15) | クリップ1本ごとに要求する長さです。サービスによっては範囲内に丸められることがあります。 |
-| **Viewer Display** | Floating | ドラッグできるビューアーか、Game全体の背景かを選びます。 |
+| **Viewer Display** | **Floating viewer**(フローティングビューアー) | **Floating viewer**(ドラッグ可能)または**Game background**(Gameの背景)。 |
 | **Illustration Planner** | Still Keyframes | 完成した静止画のイラストを計画します。 |
 | **Animation Planner** | Comic Page Animation | アニメーション向きの最初のフレームと動きの指示を計画します。 |
 | **Use Storyboard Template** | On | 選んだ最終的なイラスト整形プロンプトを適用します。 |
@@ -131,7 +131,7 @@ Gameのチェックリストは次のとおりです。
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off
 - **Use NovelAI Character Prompts**: Off
-- **Queue media generation requests**: On
+- **Queue image and video requests**: On
 - ポジティブ、ネガティブ、イラストの各タグは必要に応じて調整します。
 
 このそのまま渡すテンプレートは、プランナーの作った簡潔なNovelAIのタグを、通常の文章形式の整形プロンプトで包まずに送ります。
@@ -140,7 +140,7 @@ Gameのチェックリストは次のとおりです。
 
 流れ: **Illustration Planner**は静止画だけの場合の受け皿としてStill Keyframes、**Animation Planner**はLTX Simple Image-to-Video、**Storyboard Illustration Prompt**はStoryboard First Frame、**Storyboard Video Prompt**はNarration Passthrough、**Use Storyboard Template**はOnです。
 
-VRAMが8 GBのGPUでは、480pのキーフレーム1枚から始めます。うまく動いたら、キーフレーム3枚やより大きなサイズへ進めます。ComfyUIのアカウント、プレースホルダー、確認手順の全体は[Game ModeのLTX 2.3絵コンテ](ltx-2-3-storyboards.md)を参照してください。
+VRAMが8 GBのGPUでは、480pのキーフレーム1枚から始めます。うまく動いたら、キーフレーム3枚やより大きなサイズへ進めます。ComfyUIのアカウント、プレースホルダー、確認手順の全体は[Game ModeのLTX 2.3絵コンテ](../media/ltx-2-3-storyboards.md)を参照してください。
 
 <a id="roleplay-storyboards"></a>
 
@@ -228,10 +228,6 @@ Stage 3の**Image-aware shot planning**(画像を考慮したショット計画)
 
 キーフレーム1枚ごとに、別々の画像ジョブが動きます。アニメーション付きの絵コンテでは、成功したキーフレーム1枚につき動画ジョブが1件増えるため、3枚構成のアニメーション付きの絵コンテでは、画像のリクエストが3件、動画のリクエストが3件になることがあります。新しいサービスやローカルの環境を試すときは、静止画とキーフレーム1枚から始めます。フレームの枚数、クリップの長さ、自動生成の間隔を上げるのは、基本の流れが動いてからにします。
 
-## 旧来の絵コンテの仕組みで作ったGame
-
-既存のGameのチャットには、以前の内蔵の絵コンテUIで設定した値が残っていることがあります。パッケージをインストールすると、Marinaraはそれをチャットごとの上書きとして保持するため、古いGameは現在のエージェントのデフォルトとは違う動きをすることがあります。**Chat Settings → Agents → Storyboards**を開き、各欄のリセット操作を使うと、その欄が再びエージェントのデフォルトに従います。これらの設定は移行用のデータにすぎません。生成には、そのGameでパッケージがインストールされ、オンになっていることが引き続き必要です。
-
 <a id="troubleshooting"></a>
 
 ## トラブルシューティング
@@ -262,6 +258,12 @@ Stage 3の**Image-aware shot planning**(画像を考慮したショット計画)
 
 プランナー、組み立て済みの画像プロンプト、参照画像の選択、動画のプロンプトを確認するには、Debugモードをオンにして、サーバーのログを`storyboard`で検索します。デバッグのログにはチャットの私的な本文が含まれることがあるので、共有する前に見せたくない部分を取り除いてください。
 
+<a id="games-from-the-older-storyboard-system"></a>
+
+### 古いゲームがエージェントのデフォルト設定に従わない
+
+既存のGameのチャットには、以前の内蔵の絵コンテUIで設定した値が残っていることがあります。パッケージをインストールすると、Marinaraはそれをチャットごとの上書きとして保持するため、古いGameは現在のエージェントのデフォルトとは違う動きをすることがあります。**Chat Settings → Agents → Storyboards**を開き、各欄のリセット操作を使うと、その欄が再びエージェントのデフォルトに従います。これらの設定は移行用のデータにすぎません。生成には、そのGameでパッケージがインストールされ、オンになっていることが引き続き必要です。
+
 ## 関連ガイド
 
 - [エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)
@@ -270,4 +272,4 @@ Stage 3の**Image-aware shot planning**(画像を考慮したショット計画)
 - [Roleplayモード: はじめに](../roleplay/getting-started.md)
 - [画像生成プロバイダーと設定](../media/image-providers.md)
 - [シーン動画の生成](../media/scene-video.md)
-- [Game ModeのLTX 2.3絵コンテ](ltx-2-3-storyboards.md)
+- [Game ModeのLTX 2.3絵コンテ](../media/ltx-2-3-storyboards.md)

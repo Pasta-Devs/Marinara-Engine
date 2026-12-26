@@ -1,6 +1,6 @@
 # Branches de chat
 
-Une branche est une copie d'un chat jusqu'à un message donné. Sers-t'en pour essayer un autre chemin pendant que l'original reste intact. Ce guide explique comment créer des branches, passer de l'une à l'autre, les afficher, les renommer, les supprimer, les exporter et les importer.
+Une branche est une copie d'un chat jusqu'à un message donné. Sers-t'en pour essayer un autre chemin pendant que l'original reste intact.
 
 Toutes les branches d'un même chat sont regroupées. Dans la liste des chats, le chat garde une seule ligne et affiche un compteur de branches. Quand au moins une branche du groupe enregistre le chat dont elle provient, clique sur le compteur pour ouvrir l'arbre ; une branche sans cette information se place directement sous le chat. Si aucune branche du groupe n'a cette information (branches anciennes ou importées), le groupe reste sur une seule ligne ; ouvre alors ses branches depuis **Chat Branches** (branches du chat). Une branche créée à partir d'une branche s'imbrique sous elle : tu vois donc un arbre. Chaque branche a un nom d'affichage et une date de dernière activité : tu peux ainsi les étiqueter "fin amicale" et "fin sombre". Le nom d'affichage est indépendant du nom du chat. Un groupe Game garde une seule ligne, car les sessions Game sont des sessions numérotées, pas des branches.
 
@@ -17,7 +17,7 @@ La branche :
 - Utilise les mêmes **Card Field Alternatives** (alternatives des champs de la fiche) que le chat source. Si tu en changes une dans la branche, le chat source reste tel qu'il était. Voir [Utiliser un champ alternatif dans certains chats](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Copie chaque message avec tous ses swipes, et retient quel swipe était actif. Voir [Actions sur un message](messages.md).
 - Copie l'état des trackers et du jeu lié aux messages copiés.
-- Conserve le travail d'Advanced Memory dans un chat Roleplay. Les souvenirs des scènes antérieures, déjà terminées, restent prêts à être rappelés. La scène à partir de laquelle tu crées la branche redevient la scène en cours, et ses anciens souvenirs sont supprimés. Voir [Mémoire et résumés de chat](../agents/memory.md).
+- Conserve le travail d'Advanced Memory dans un chat Roleplay. Les souvenirs des scènes antérieures, déjà terminées, restent prêts à être rappelés. La scène à partir de laquelle tu crées la branche redevient la scène en cours, et ses anciens souvenirs sont supprimés. Voir [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Reste dans le même dossier de chats que la source.
 
 Les résumés du jour et de la semaine ne sont pas repris. Les résumés glissants entièrement compris dans les messages copiés sont repris. Les résumés qui traversent le point de branchement, ainsi que les anciens résumés sans données de messages, sont laissés de côté, et la branche recommence ces résumés à zéro.
@@ -26,7 +26,7 @@ Si ça n'a pas marché : **Branch from here** n'apparaît pas dans un chat de sc
 
 ## La section Chat Branches
 
-Ouvre **Chat Settings** (réglages du chat) et déplie **Chat Branches**, sous **Chat Name** (nom du chat). Son en-tête indique le nombre de branches. Sur un ordinateur, tu peux en faire une fenêtre séparée. Voir [Vue d'ensemble des Chat Settings](chat-settings.md#popping-a-section-out-into-its-own-window).
+Ouvre **Chat Settings** (réglages du chat) et déplie **Chat Branches**, sous **Chat Name** (nom du chat). Son en-tête indique le nombre de branches. Sur un ordinateur, tu peux en faire une fenêtre séparée. Voir [Détacher une section dans sa propre fenêtre](windows-and-layouts.md#pop-a-section-out-into-its-own-window).
 
 La section liste toutes les branches du chat, en commençant par celle que tu consultes. Chaque ligne indique le nom d'affichage et l'heure de la dernière modification. Clique sur une ligne pour passer à cette branche.
 
@@ -37,7 +37,7 @@ Boutons au-dessus de la liste :
 | **Branch graph** (graphe des branches) | Ouvre la fenêtre du graphe. Voir plus bas. |
 | **JSONL**, **Text**, **Markdown**, **Story** | Exportent la branche que tu consultes. Voir [Exporter et importer des chats](export-import.md). |
 | **Export a range** (exporter une plage) | Exporte une partie du chat. Non disponible en Game Mode. Voir [Exporter et importer des chats](export-import.md#export-part-of-a-chat). |
-| **Import** (importer) | Ajoute un fichier `.jsonl` comme nouvelle branche. Voir plus bas. |
+| **Import** | Ajoute un fichier `.jsonl` comme nouvelle branche. Voir [Importer un chat comme nouvelle branche](export-import.md#import-a-chat-as-a-new-branch). |
 | **Stats** (statistiques) | Ouvre les statistiques du chat pour la branche que tu consultes. |
 
 ### Voir le graphe des branches
@@ -65,6 +65,8 @@ Le graphe s'actualise quand tu crées une branche, renommes ou supprimes un chat
 
 Un nom vide ou inchangé est ignoré.
 
+<a id="delete-a-branch"></a>
+
 ### Supprimer une branche
 
 1. Dans **Chat Branches**, clique sur le bouton en forme de corbeille sur la ligne de la branche.
@@ -76,10 +78,7 @@ Avec deux branches ou plus, **Delete All Branches** (supprimer toutes les branch
 
 ### Importer un fichier comme nouvelle branche
 
-1. Dans **Chat Branches**, clique sur **Import**.
-2. Choisis un fichier `.jsonl` exporté depuis SillyTavern ou Marinara.
-
-Marinara l'ajoute comme nouvelle branche dans le groupe du chat en cours, affiche "Imported N messages as a new branch", puis bascule dessus.
+**Importer** dans **Branches du chat** ajoute un fichier `.jsonl` de SillyTavern ou Marinara au chat ouvert comme nouvelle branche. Voir [Importer un chat comme nouvelle branche](export-import.md#import-a-chat-as-a-new-branch).
 
 ## Comment les branches sont liées
 
@@ -89,3 +88,10 @@ Cette section s'adresse aux personnes qui développent à partir des données de
 - Créer une branche d'une branche enregistre cette dernière comme parent, et non la racine d'origine.
 - Dès qu'au moins une branche d'un groupe enregistre sa source, cliquer sur le compteur dans la liste des chats ouvre l'arbre. Une branche dont la source est inconnue se place directement sous le chat. Un groupe sans source connue garde une seule ligne, et ses branches s'ouvrent depuis **Chat Branches**.
 - Supprimer un chat parent ne change pas la source enregistrée de ses enfants. Supprimer tout le groupe supprime tous les chats qu'il contient.
+
+## Guides associés
+
+- [Exporter et importer des chats](export-import.md) : exporter une branche ou en importer une depuis un fichier.
+- [Gérer ta liste de chats](managing-chats.md) : les groupes de branches dans la liste des chats.
+- [Scènes : créer une branche Roleplay](../roleplay/scenes.md) : **Cloner à partir d'ici** dans les chats de scène.
+- [Actions sur les messages](messages.md) : les swipes, copiés avec la branche.

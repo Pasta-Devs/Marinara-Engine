@@ -233,7 +233,7 @@ En la página **2D Avatars**, elige un personaje o una persona y luego usa **Mak
 
 1. Elige **All faces** (Todas las caras: las 29 emociones), **Main faces** (Caras principales: las seis), **Missing faces** (Caras que faltan: las que aún no se han guardado) o elige tú las caras. Cada emoción extra está en la fila de su cara principal hasta que tiene su propia cara.
 2. Las caras se dibujan por lotes, primero las principales. Los modelos GPT Image más antiguos dibujan una cara por imagen. Una imagen que falla se vuelve a intentar una vez. Si vuelve a fallar, el proceso se detiene con **Retry picture** (Reintentar imagen). **Review prompt** (Revisar prompt) muestra el prompt de esa imagen y por qué falló. Edítalo y haz clic en **Retry picture** para volver a intentarlo con tu edición, que solo cambia esa imagen. **Cancel** (Cancelar) conserva las caras ya creadas.
-3. Con **Expose media prompts before sending** (Mostrar los prompts de medios antes de enviar) activado, revisas todos los prompts a la vez antes de que se envíe el primero. Cada cara se dibuja con los ojos abiertos y la boca cerrada, para que las imágenes de parpadeo y de habla tengan algo que cerrar y abrir.
+3. Con **Review image and video prompts** (Mostrar los prompts de medios antes de enviar) activado, revisas todos los prompts a la vez antes de que se envíe el primero. Cada cara se dibuja con los ojos abiertos y la boca cerrada, para que las imágenes de parpadeo y de habla tengan algo que cerrar y abrir.
 4. Marinara dibuja las caras sobre un color liso, quita ese color y las guarda como sprites del personaje o de la persona. Un sprite nuevo reemplaza al que tiene el mismo nombre, así que cámbiale el nombre en el último paso para conservar el anterior.
 
 Debajo de **Make faces from the avatar**, una línea como `Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization.` cuenta las caras a partir de tus sprites guardados, así que es correcta cuando vuelves más tarde. Una cara cuenta cuando un sprite tiene su nombre, en cualquier carpeta, como `happy`, `Happy` o `happy_2`. Una cara con otro nombre, como `joy` para happy, hace que happy siga faltando. Si un proceso se detuvo antes de terminar, selecciona **Make missing faces** (Crear las caras que faltan) para abrir el creador de caras solo con las caras que faltan elegidas. **Missing faces** nunca elige una cara que ya guardaste.
@@ -249,7 +249,7 @@ Cada cara que muestra el avatar para una emoción es una fila, con sus imágenes
 La línea debajo del título cuenta todas las imágenes, como `Pictures saved: 40 of 58. Still to make: 8. Waiting for a missing face: 10.` Una cara que todavía no está creada no tiene fila, porque sus imágenes se dibujan a partir de ella. Una cara cuyo sprite se eliminó tampoco tiene nada a partir de lo cual dibujar, así que sus imágenes también esperan. Una emoción que se muestra con su propia cara bajo otro nombre, como `scared` para fear, usa las imágenes de esa cara y no se cuenta como en espera. La última tarjeta nombra las caras que hay que crear, con **Make missing faces**. Al guardarlas se añaden sus filas y se conservan las imágenes ya guardadas.
 
 1. Revisa **Image model** (Modelo de imagen). Tu cuenta de imagen predeterminada ya viene elegida.
-2. Haz clic en **Make** (Crear) para una imagen que falta, o en el botón **Make N pictures** (Crear N imágenes) para todas. Cada imagen es una solicitud de imagen. Con **Expose media prompts before sending** activado (en la configuración), ves y editas cada prompt primero.
+2. Haz clic en **Make** (Crear) para una imagen que falta, o en el botón **Make N pictures** (Crear N imágenes) para todas. Cada imagen es una solicitud de imagen. Con **Review image and video prompts** activado (en la configuración), ves y editas cada prompt primero.
 3. Las imágenes nuevas aparecen de una en una. Selecciona **Keep** (Conservar) en las buenas y **Try again** (Intentar de nuevo) en las demás. **Try again** también vuelve a dibujar una imagen que ya tienes. La imagen que se está volviendo a dibujar se queda atenuada, con un indicador de carga. **Cancel** la detiene, también en el servidor. Si **Try again** falla, la imagen anterior se queda. Para rehacer una imagen conservada, selecciona primero **Kept** (Conservada) para soltarla.
 4. Selecciona **Save kept pictures** (Guardar imágenes conservadas). Se convierten en las imágenes de parpadeo y de habla del avatar, junto a una copia del sprite a partir del cual se dibujaron, para que siempre queden alineadas. Si reemplazas un sprite antes de guardar, vuelve a crear sus imágenes.
 
@@ -268,7 +268,7 @@ Algunas cuentas no pueden editar imágenes, como Pollinations, Together AI, Hord
 
 Un avatar de malla generado mueve la cabeza, los ojos, las cejas y la boca, y parpadea y habla con sus propios párpados y su propia boca. El cabello se mueve con la cabeza. Las manos, los mechones de cabello sueltos y los accesorios colgantes no tienen rigging. Los sprites pequeños se construyen a partir de una copia más grande para que la boca encaje en la cara. Cuando la cara ocupa la mayor parte de un sprite grande, se usa una copia más pequeña para que siga siendo rápido.
 
-Tu sprite se envía a la cuenta de imagen para las imágenes de parpadeo y de habla (y a su cuenta de imagen de respaldo si hay una configurada y acepta una referencia), y al modelo de chat para un avatar de malla. Una cuenta que no puede editar imágenes solo recibe el prompt, que incluye la apariencia. Los prompts vienen con el agente 2D Avatars. Con **Expose media prompts before sending** activado, puedes leer y cambiar cada prompt. Con el modo de depuración activado, cada prompt se escribe en el registro del servidor.
+Tu sprite se envía a la cuenta de imagen para las imágenes de parpadeo y de habla (y a su cuenta de imagen de respaldo si hay una configurada y acepta una referencia), y al modelo de chat para un avatar de malla. Una cuenta que no puede editar imágenes solo recibe el prompt, que incluye la apariencia. Los prompts vienen con el agente 2D Avatars. Con **Review image and video prompts** activado, puedes leer y cambiar cada prompt. Con el modo de depuración activado, cada prompt se escribe en el registro del servidor.
 
 ## Crea tu propio modelo
 
@@ -345,3 +345,6 @@ Un chat muestra todos los avatares configurados y activados en el orden de sus p
 
 - [Agentes: ayudantes de IA para tus chats](agents-overview.md)
 - [Referencia de agentes descargables](built-in-agents.md)
+- [Sprites de personajes](../characters/sprites.md)
+- [Expresiones animadas](../media/animated-expressions.md)
+- [Configuración de texto a voz (TTS)](../media/tts-setup.md)

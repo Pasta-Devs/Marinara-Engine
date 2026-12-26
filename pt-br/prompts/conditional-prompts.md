@@ -70,7 +70,7 @@ No specific scene is set.
 
 Qualquer um dos lados da condição pode ser:
 
-1. Uma palavra-chave de campo ou de identidade, como `char`, `user`, `group`, `persona`, `description`, `personality`, `scenario`, `input`, `model` ou `reasoning`. Elas leem os mesmos valores das macros correspondentes. `group` lista os outros personagens ativos, sem contar quem está respondendo no momento.
+1. Uma palavra-chave de campo ou de identidade, como `char` (também `character` ou `speaker`), `user`, `group`, `persona`, `description`, `personality`, `scenario`, `outfit`, `personaOutfit`, `input`, `model` ou `reasoning`. Elas leem os mesmos valores das macros correspondentes. `group` lista os outros personagens ativos, sem contar quem está respondendo no momento.
 2. Um valor literal entre aspas, como `"Alice"`.
 3. O nome de uma variável de preset, como `length`. Veja [Variáveis de preset](preset-variables.md).
 4. Uma consulta explícita de variável, escrita como `var:name` ou `var.name`.
@@ -81,7 +81,7 @@ Uma palavra solta que não seja palavra-chave é tratada como nome de variável.
 
 ### Aspas
 
-Coloque o texto fixo entre aspas duplas retas ou aspas simples retas. Dentro de um valor entre aspas, escape uma aspa com barra invertida e escreva `\n` para quebrar a linha. Sempre coloque entre aspas um literal que tenha espaço, como `"Dr Smith"`. Um valor de várias palavras sem aspas é lido como um único nome de variável.
+Coloque o texto fixo entre aspas duplas ou simples, retas ou curvas. Dentro de um valor entre aspas, escape uma aspa com barra invertida e escreva `\n` para quebrar a linha. Sempre coloque entre aspas um literal que tenha espaço, como `"Dr Smith"`. Um valor de várias palavras sem aspas é lido como um único nome de variável.
 
 ## Blocos de grupo para vários personagens
 
@@ -174,8 +174,6 @@ O modelo escolhe entre "angry", "sad" e "none of these". Escreva a declaração 
 
 Para dizer o que uma opção significa na sua história, acrescente critérios depois dela, separados por dois-pontos, com o mesmo tipo de aspas nas duas partes: `== "angry":"Kaelen raises his voice, makes threats or breaks something"`. O modelo continua respondendo "angry". Se uma opção tiver critérios diferentes em vários lugares, valem os primeiros.
 
-<a id="sticky-and-cooldown"></a>
-
 ### Sticky e cooldown
 
 Acrescente `sticky:` e `cooldown:` depois de uma declaração para manter a resposta dela por alguns turnos, em vez de perguntar em todo turno.
@@ -195,8 +193,6 @@ Keep combat pacing rules in effect.
 - O Peek Prompt mostra a resposta retida e nunca avança um temporizador.
 
 Para uma entrada de lorebook ativada pelo campo **Decision** dela, use os próprios **Sticky** e **Cooldown** da entrada.
-
-<a id="until-and-while"></a>
 
 ### Until e while
 
@@ -224,8 +220,6 @@ Com **sticky**, acrescente `:and` (também `:restrict`) ou `:or` (também `:exte
 | `while:"..." sticky:5` ou `while:"...":or sticky:5` | Por pelo menos mais 5 turnos, e depois enquanto a declaração while for verdadeira. |
 | `while:"...":and sticky:5` | Por no máximo mais 5 turnos, e se desativa mais cedo se a declaração while for falsa. |
 
-<a id="checking-every-few-turns"></a>
-
 ### Verificar a cada poucos turnos
 
 Acrescente `every:N` para perguntar uma declaração apenas a cada N turnos.
@@ -240,8 +234,6 @@ Describe the new weather in a sentence.
 - Regenerar ou dar swipe não avança a programação.
 - Sticky e cooldown continuam retendo a resposta. `every:` só decide quando perguntar uma declaração que não está retida.
 - Uma declaração escrita em vários lugares usa o menor `every:`.
-
-<a id="priority"></a>
 
 ### Prioridade
 
@@ -277,14 +269,12 @@ Você pode combinar todos os modificadores em qualquer ordem: `decision:"..." pr
 
 ### Sem resposta significa não
 
-Uma condição de decisão é falsa sempre que não há resposta: nenhum modelo de decisão foi definido, ele não respondeu a tempo ou falhou. Para `decision_choice:`, toda comparação é falsa. Planeje levando isso em conta.
+Uma condição de decisão é falsa sempre que não há resposta: nenhum modelo de decisão foi definido, ele não respondeu a tempo ou falhou. Para `decision_choice:`, toda comparação é falsa.
 
-- Use uma decisão para acrescentar ou cortar orientações, nunca para levar conteúdo de que a história depende.
 - Dê a cada bloco de decisão um padrão: nada, ou um `{{else}}` adequado a qualquer turno.
 - Não encadeie decisões de modo que uma resposta errada mude várias outras.
-- Não condicione consentimento, avisos de conteúdo ou instruções de segurança a uma decisão.
 
-Qualquer modelo pode errar. Escreva para "um modelo de decisão", não para um produto específico.
+Qualquer modelo pode responder errado. Para o restante destas orientações, veja [Planejar para respostas erradas](../connections/decision-models.md#plan-for-wrong-answers).
 
 <a id="writing-statements"></a>
 
@@ -307,8 +297,6 @@ Para testar a redação:
 
 ### Limites e custo
 
-<a id="statement-allowance"></a>
-
 #### Orçamento de declarações
 
 **Decision statements per turn**, em **Decision model**, tem padrão de 32. Não é um limite único para todas as solicitações de decisão nem para os gastos. Marinara o aplica em etapas.
@@ -323,9 +311,7 @@ Só entram no plano de uma etapa as declarações que ela pode usar: seções e 
 
 #### Solicitações e tempo
 
-Em uma conta Decision hospedada, um turno pode fazer várias solicitações cobradas. As declarações podem ser agrupadas, mas a ativação de lorebooks, o conteúdo de entradas recém-ativadas, as correspondências recursivas e as fases de agentes podem exigir mais lotes. Um modelo de chat local acrescenta tempo de processamento em vez de cobranças e responde a um `decision_choice:` com uma pergunta de sim ou não por opção.
-
-Cada solicitação tem um tempo limite: 1,5 segundo por padrão para uma conta Decision hospedada, ou 4 segundos para uma conta de modelo de chat compatível com OpenAI ou um modelo local. Veja [Tempos limite](../connections/decision-models.md#time-limits). Um modelo local de raciocínio se abstém antes da resposta, a menos que você ative **Also gate agents that run before the reply** (avaliar também os agentes que rodam antes da resposta).
+Em uma conta Decision hospedada, um turno pode fazer várias solicitações cobradas. As declarações podem ser agrupadas, mas a ativação de lorebooks, o conteúdo de entradas recém-ativadas, as correspondências recursivas e as fases de agentes podem exigir mais lotes. Um modelo de chat local acrescenta tempo de processamento em vez de cobranças e responde a um `decision_choice:` com uma pergunta de sim ou não por opção. Cada declaração tem um tempo limite que depende do modelo de decisão. Veja [Tempos limite](../connections/decision-models.md#time-limits).
 
 <a id="answer-reuse"></a>
 
@@ -335,15 +321,9 @@ Marinara normalmente reutiliza as respostas bem-sucedidas para o mesmo turno e o
 
 As respostas ausentes ou que falharam não vão para o cache, então uma nova tentativa pode perguntar de novo e seguir outro ramo. As declarações dos prompts de agentes seguem as mesmas regras. Rodar um agente de novo manualmente reutiliza as respostas ainda em cache para as entradas dele. Veja [Declarações de decisão no prompt do agente](../agents/custom-agents.md#decision-statements-in-the-agents-prompt).
 
-<a id="prompt-caching"></a>
-
 #### Cache de prompts
 
-O cache de prompts do provedor é separado do cache de respostas do Marinara. Ele pode reutilizar um início inalterado do prompt enviado ao seu modelo de chat. Mudar um ramo de decisão pode impedir a reutilização a partir daquele ponto, embora uma parte anterior inalterada ainda possa se qualificar. A cobrança depende do provedor.
-
-Coloque os blocos de decisão que mudam com frequência no fim do prompt, como nas instruções depois do histórico ou em uma nota do autor pouco profunda. Mantenha uma decisão perto do início somente quando a resposta dela raramente muda. As opções de variáveis de preset funcionam do mesmo jeito, porque o texto delas entra onde `{{name}}` aparece.
-
-Em uma conta Anthropic direta com **Enable prompt caching** (ativar o cache de prompt) ligado, Marinara marca o fim do prompt de sistema e uma mensagem do chat que fica **Cache depth** (profundidade do cache) mensagens antes da mais recente (5 por padrão). Uma mudança antes do histórico pode invalidar o limite do sistema e o histórico posterior. Uma mudança depois do limite marcado no histórico pode preservar a parte em cache. Os comprimentos mínimos de cache variam por modelo. Veja o guia atual do provedor: o [guia de cache de prompts da Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) ou o [guia de cache de prompts da OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching).
+O cache de prompt do provedor, que reaproveita um início de prompt sem mudanças, é separado deste cache de respostas. Uma ramificação de decisão alterada pode impedir esse reaproveitamento a partir de onde ela está, então coloque os blocos de decisão que mudam com frequência perto do fim do prompt. Veja [Ordenar as seções para o cache de prompt](presets.md#order-sections-for-prompt-caching).
 
 <a id="when-a-decision-branch-never-appears"></a>
 
@@ -352,7 +332,7 @@ Em uma conta Anthropic direta com **Enable prompt caching** (ativar o cache de p
 Causas prováveis, em ordem:
 
 1. Nenhum modelo de decisão foi definido. Toda condição de decisão é falsa. O editor mostra um aviso sob qualquer campo que use uma.
-2. O modelo de decisão não está respondendo: chave errada, falta de créditos ou limite de solicitações em uma conta hospedada, um modelo local parado ou lento demais, ou um modelo de decisão instalado que não iniciou.
+2. O modelo de decisão não está respondendo: chave errada, falta de créditos ou limite de solicitações em uma conta hospedada, um modelo local parado ou lento demais, ou um modelo de decisão instalado que não iniciou. Veja a [solução de problemas de modelos de decisão](../connections/decision-models.md#troubleshooting).
 3. É um modelo de raciocínio que se abstém antes da resposta.
 4. Há declarações demais na etapa de planejamento, acima do orçamento.
 5. Ele responde, mas abaixo do limiar. Geralmente é a redação.

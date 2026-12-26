@@ -11,7 +11,7 @@
 
 ペルソナは説明が空の状態で作成され、Persona Editor(ペルソナエディター)で開きます。
 
-5. **Card**タブを開き、**Description**に自分の名前、見た目、ふるまいを書きます。
+5. **Personality & story**(性格と物語)セクションを開き、**Description**に自分の名前、見た目、ふるまいを書きます。
 6. ヘッダーの**Save**(保存)をクリックします。
 
 その後、使いたいチャットでペルソナを選びます。[チャットで使うペルソナの選択](choosing-your-persona.md)を参照してください。
@@ -42,7 +42,7 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 
 ### Personasパネルを浮かべる(コンピューター)
 
-パネルのヘッダーにあるピクチャーインピクチャーのボタン**Float Personas**(Personasをフローティング表示)をクリックするか、ヘッダーを強めにドラッグすると、パネルが専用のウィンドウで作業画面の横に開きます。広げるとリストの行が2列で表示され、とても広いウィンドウでは3列になります。移動、ドッキング、閉じる操作はSettingsと同じです。[作業画面の横にパネルを浮かべる](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)を参照してください。
+パネルのヘッダーにあるピクチャーインピクチャーのボタン**Float Personas**(Personasをフローティング表示)をクリックするか、ヘッダーを強めにドラッグすると、パネルが専用のウィンドウで作業画面の横に開きます。広げるとリストの行が2列で表示され、とても広いウィンドウでは3列になります。移動、ドッキング、閉じる操作はSettingsと同じです。[作業画面の横にパネルを浮かべる](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)を参照してください。
 
 ## Persona Editor
 
@@ -56,37 +56,28 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 
 エディターを離れると、先に変更が保存されます。保存に失敗した場合は、下書きを残したままエディターが開いた状態になります。
 
-タブは、**Metadata**、**Card**、**Convo**、**Lorebook**、**Images**(画像)、**Colors**、**Stats**の順に並びます。各タブを押すと、1つの長いフォームの中の対応するセクションへ移動します。
+ペルソナエディターは[キャラクターエディター](creating-and-editing-characters.md#the-character-editor-at-a-glance)と同じように動作します。サイドパネルにセクションがグループごとに並び、エディターには1つずつ表示されます。以下では、異なる点を説明します。
 
-ペルソナエディターは[キャラクターエディター](creating-and-editing-characters.md)と同じように動作します。以下では、異なる点を説明します。
-
-| タブ | ペルソナ固有の注意点 |
+| セクション | ペルソナ固有の注意点 |
 | --- | --- |
-| **Metadata** | 識別情報とライブラリーでの扱いに関する項目です。この表の下の一覧を参照してください。 |
-| **Card** | 下の[Cardタブ](#card-tab)を参照してください。 |
-| **Convo** | Conversationモードでのみ使われる欄です。[Conversationモードのプロフィール](../conversation/profiles.md)を参照してください。 |
-| **Lorebook** | このペルソナがチャットにいるときに発動するロアブックのエントリーを紐付けます。[ロアブックの概要](../lorebooks/overview.md)を参照してください。 |
-| **Images** | **Character Sheet**(キャラクターシート)、**Sprites**(GameとRoleplayで使う立ち絵。**Facial Expressions**、**Full-body**、**Clips**、**Upload Folder**(フォルダーをアップロード))、**Gallery**(資料用の画像と動画。**Upload Persona Images**(ペルソナ画像のアップロード)、**Upload Persona Videos**(ペルソナ動画のアップロード))があります。[キャラクターのスプライト](sprites.md)と[キャラクターとペルソナのギャラリー](galleries.md)を参照してください。 |
+| **Basics**(基本情報) | アバター、**Name**(名前)、**Creator**(作成者)、**Title / comment**(タイトル / コメント)、**Phonetic name**(読み仮名。音声合成が自分の名前を読み上げるときにだけ使います)、**Other names**(別名)、**Tags**(タグ)です。Roleplayチャットでは、別名にも名前の色を付けられます。[メッセージ内のペルソナ名の色](choosing-your-persona.md#color-your-name-in-messages)を参照してください。 |
+| **Personality & story**(性格と物語) | 下の[Personality & story](#personality--story)を参照してください。 |
+| **Appearance**(外見) | 見た目を設定します。キャラクターと同じく、**Image tags**(画像タグ)と**Wardrobe**(ワードローブ)があります。 |
 | **Colors** | 名前、セリフ、メッセージボックスの色です。[キャラクターの色とロールプレイ用ステータス](colors-and-stats.md)を参照してください。 |
-| **Stats** | ステータスバーとRPGの能力値です。下の[Statsタブ](#stats-tab)を参照してください。 |
+| **Images**(画像) | **Character Sheet**(キャラクターシート)、**Sprites**(スプライト)、**Gallery**(ギャラリー)があり、キャラクターと同じです。[キャラクターのスプライト](sprites.md)と[キャラクターとペルソナのギャラリー](galleries.md)を参照してください。 |
+| **Dialogue**(会話) | **Example Dialogue**(会話例): やり取りの見本です。`<START>`で区切ります。ペルソナには`{{user}}`、相手のキャラクターには`{{char}}`を使います。ペルソナには挨拶メッセージはありません。 |
+| **Conversation** | Conversationモードでのみ使われる欄です。[Conversationモードのプロフィール](../conversation/profiles.md)を参照してください。 |
+| **Lorebook**(ロアブック) | このペルソナがチャットにいるときに発動するロアブックを紐付けます。[キャラクターとペルソナへのロアブックの紐付け](../lorebooks/linking-to-characters.md)を参照してください。 |
+| **Game stats**(ゲームのステータス) | ステータスバーとRPGの能力値です。[ペルソナのステータス](colors-and-stats.md#persona-stats)を参照してください。 |
+| **Card details**(カードの詳細) | **Copy**(コピー)付きの**Persona ID**、**Automatic versioning**(自動バージョン管理)スイッチ付きの**Version**(バージョン。デフォルトは`1.0`)、**Creator Notes**(作成者のメモ。AIには送られません)、**Version history**(バージョン履歴)です。 |
 
-**Metadata**タブには次の項目があります。
-
-- **Copy**(コピー)付きの**Persona ID**。
-- アバターの切り抜き。
-- **Name**と**Creator**。
-- **Other names**(別名)。ペルソナの愛称、フルネーム、敬称などです。Roleplayチャットでは、これらにも名前の色を付けられます。[メッセージ内のペルソナ名の色](choosing-your-persona.md#color-your-name-in-messages)を参照してください。
-- **Phonetic name**(読み仮名)。音声合成が自分の名前を読み上げるときにだけ使われます。
-- **Title / comment**。短いラベルです。
-- **Version**。デフォルトは`1.0`で、**Automatic versioning**(自動バージョン管理)のスイッチがあります。
-- **Tags**。
-- **Creator Notes**。AIには送られません。
+ペルソナには**Greetings & dialogue**(挨拶と会話)、**Player Setup**(プレイヤー設定)、**Voice**(音声)、**Prompts & scripts**(プロンプトとスクリプト)のセクションはありません。
 
 <a id="card-tab"></a>
 
-### Cardタブ
+### Personality & story
 
-**Card**タブには、AIに自分のことを伝える欄があります。各欄には推定トークン数がリアルタイムで表示されます。
+**Personality & story**(性格と物語)セクションには、AIに自分のことを伝える欄があります。
 
 | 欄 | 書く内容 | AIへの送信 |
 | --- | --- | --- |
@@ -94,42 +85,27 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 | **Description** | 全体的な人物像と役割です。 | 毎回のプロンプト |
 | **Personality** | 気質、ふるまい、話し方の癖です。 | はい |
 | **Backstory** | 経歴、出自、人間関係です。 | はい |
-| **Appearance** | 外見、服装、見た目の詳細です。 | はい |
 | **Scenario** | ロールプレイでのデフォルトの状況です。 | はい |
 | **Public Face**(周囲に知られている情報) | カードから非公開情報を除いた内容。 | `{{personaPublicFace}}`を使うか、エージェントの**Persona**ソースを**Public Face**に設定するか、Roleplayチャットの**Send Public Face**を使ったときのみ |
-| **Example Dialogue**(会話例) | やり取りの見本です。`<START>`で区切ります。ペルソナには`{{user}}`、相手のキャラクターには`{{char}}`を使います。 | はい |
 
-**Appearance**の**Image tags**(画像タグ)タブとその**Negative tags**(避けたい語)、そして**Public Face**は、キャラクターと同じように動作します。[Cardタブ](creating-and-editing-characters.md#card-tab)を参照してください。Roleplayチャットでは、カードのほかの部分の代わりに**Public Face**を送ることもできます。[Public Faceだけの送信](choosing-your-persona.md#send-only-your-public-face)を参照してください。テキスト欄はマクロに対応しています。
+**Public Face**と、**Appearance**の**Image tags**(画像タグ)タブおよびその**Negative tags**(避けたい語)は、キャラクターと同じように動作します。[Personality & story](creating-and-editing-characters.md#personality--story)と[Appearance](creating-and-editing-characters.md#appearance)を参照してください。Roleplayチャットでは、カードのほかの部分の代わりに**Public Face**を送ることもできます。[Public Faceだけの送信](choosing-your-persona.md#send-only-your-public-face)を参照してください。テキスト欄はマクロに対応しています。
 
 次の機能は、対象がペルソナになるだけで、キャラクターと同じように動作します。
 
 - 各欄の上にある杖のボタンで、その欄を書いてもらえます。[杖でカードの欄を書く](creating-and-editing-characters.md#write-a-card-field-with-the-wand)を参照してください。
+- **Appearance**の**Wardrobe**(ワードローブ)には衣装や変身を保存でき、チャットの**Chat Settings → Wardrobe**(チャット設定 → ワードローブ)で選べます。[ワードローブ: 衣装と変身](wardrobe.md)を参照してください。
 - 各欄の下にある**Add Alternative Field**(代替項目を追加)を使うと、選んだチャットで別のバージョンを使えます。**Active in**の一覧にはこのペルソナを使うチャットだけが表示され、チャットが別のペルソナを選ぶと割り当ては休止します。代替項目にはそれぞれ名前を付けられ、**Chat Settings → Card Field Alternatives**(チャット設定 → カード項目の代替)で切り替えられます。[選択したチャットで代替項目を使う](creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats)を参照してください。
-- **Version history**(バージョン履歴)は**Metadata**タブにあります。最初の編集の前は`Previous persona states will appear here after the next edit.`と表示されます。**Reset**(リセット)はすべてのスナップショットを削除し、バージョンを1.0に設定します。[バージョン履歴](creating-and-editing-characters.md#version-history)を参照してください。
+- **Version history**(バージョン履歴)は**Card details**(カードの詳細)セクションにあります。最初の編集の前は`Previous persona states will appear here after the next edit.`と表示されます。**Reset**(リセット)はすべてのスナップショットを削除し、バージョンを1.0に設定します。[バージョン履歴](creating-and-editing-characters.md#version-history)を参照してください。
 
 <a id="stats-tab"></a>
 
-### Statsタブ
+### Game stats
 
-**Stats**タブは、独立した2つのブロックに分かれています。どちらもHUDに反映されます。HUDとは、チャット中に画面に表示されるステータスのパネルです。
-
-- **Enable Persona Stats**(ペルソナのステータスを有効化)は、ステータスバーをオンにします。ステータスバーとは、空腹や気分などの状態を示すメーターです。新しく有効にすると、Satiety、Energy、Hygiene、Moodが、いずれも最大100のうち100の状態で用意されます。値は物語の進行に合わせて**Persona Stats**エージェントが調整します。
-- **Enable Roleplay Stats**(ロールプレイ用ステータスを有効にする)は、Pools(HPやMPなどのバー)とAttributes(筋力などの数値)をオンにします。どちらも[キャラクターの色とロールプレイ用ステータス](colors-and-stats.md)で説明しています。新しく有効にすると、HPとMPが最大100のうち100、STR、DEX、CON、INT、WIS、CHAが10で用意されます。これらは、戦闘とGame Modeのため、また任意のダイスロールのために、ペルソナといっしょに送られます。エージェントがこれらを更新することはありません。
-
-**Game Mode Icon**(Game Modeのアイコン)ブロックでは、Game Modeの戦闘で自分のトークンに表示する画像を設定します。[Game Modeのアイコン](colors-and-stats.md#game-mode-icon)を参照してください。Game Modeのルールセット(卓上ゲーム風のゲームのためのルール一式)がインストールされていると、**Ruleset sheets**(ルールセットのシート)ブロックに、そのルールセットでの自分の開始時の構成が入ります。[ルールセットのシート](colors-and-stats.md#ruleset-sheets)を参照してください。ここで設定した値は、新しいチャットの開始時のデフォルトです。
+**Game stats**(ゲームのステータス)セクションには、独立した2つのブロックがあります。**Enable Persona Stats**(Persona Statsを有効にする)は空腹や気分などの状態を示すステータスバーで、物語の進行に合わせて**Persona Stats**エージェントが調整します。**Enable Roleplay Stats**(ロールプレイ用ステータスを有効にする)はHPなどのプールや筋力などの能力値です。**Game Mode Icon**(Game Modeのアイコン)もあり、Game Modeのルールセットがインストールされていると**Ruleset sheets**(ルールセットのシート)も表示されます。ここで設定した値は、新しいチャットの開始時のデフォルトです。[ペルソナのステータス](colors-and-stats.md#persona-stats)と[エージェントによるステータスの更新](colors-and-stats.md#how-agents-update-your-stats)を参照してください。
 
 ## ペルソナのインポートとエクスポート
 
-インポートするには、**Personas**パネルの**Import**(インポート)をクリックします。**Import Persona**(ペルソナのインポート)ウィンドウでは`.marinara`と`.json`のファイルを扱え、複数のファイルを一度に読み込めます。Marinaraのファイルは、詳細、スプライト、ギャラリーの構成を丸ごと復元します。ほかのツールの一般的なJSONファイルは、項目ごとに対応付けて新しいペルソナに取り込まれます。名前は必須です。各ファイルには成功か失敗かの印が表示されます。
-
-エクスポートするには、エディターで**…**をクリックしてから**Export persona**を選ぶか、選択モードで**Export**(エクスポート)を使います。**Export Persona**(ペルソナのエクスポート)ウィンドウでは、2つの形式を選べます。
-
-| 形式 | 書き出される内容 |
-| --- | --- |
-| **Marinara Native** | Marinaraのペルソナの詳細、スプライト、紐付けたロアブックのすべてです。Marinaraのインストール環境どうしでペルソナを移すときに使います。 |
-| **Compatible JSON** | ペルソナの基本的な欄だけです。ほかのツール向けです。 |
-
-一括エクスポートでは、ペルソナごとに1ファイルを収めたzipファイルが1つダウンロードされます。
+ペルソナのインポートウィンドウとエクスポート形式はキャラクターと同じです。インポートするには、**Personas**パネルの**Import**(インポート)をクリックします。**Import Persona**(ペルソナをインポート)ウィンドウでは**Import character**(キャラクターをインポート)と同じファイルを扱え、複数を一度に読み込めます。エクスポートするには、エディターで**…**をクリックしてから**Export persona**(ペルソナをエクスポート)を選ぶか、選択モードで**Export**(エクスポート)を使います。**Export Persona**(ペルソナをエクスポート)ウィンドウでは、**Marinara Native**(Marinara形式)、**Compatible JSON**(互換JSON)、**Compatible PNG Card**(互換PNGカード)を選べます。[ペルソナのインポートとエクスポート](import-export.md#import-and-export-personas)を参照してください。
 
 ## ペルソナの複製と削除
 
@@ -160,6 +136,7 @@ Persona Editorの**…**メニューの**Move to Characters**(キャラクター
 
 - [チャットで使うペルソナの選択](choosing-your-persona.md)
 - [キャラクターの色とロールプレイ用ステータス](colors-and-stats.md)
+- [ワードローブ: 衣装と変身](wardrobe.md)
 - [キャラクターの作成と編集](creating-and-editing-characters.md)
 - [Conversationモードのプロフィール](../conversation/profiles.md)
 - [マクロ](../prompts/macros.md)

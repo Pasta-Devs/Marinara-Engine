@@ -4,6 +4,8 @@ Narrative Director एक एजेंट (जवाबों के साथ-�
 
 ## चैट में Narrative Director जोड़ना
 
+शुरू करने से पहले: **Agents → Agent Organizer** (एजेंट → Agent Organizer) से **Narrative Director** इंस्टॉल करें।
+
 1. चैट में स्लाइडर वाले बटन से **Chat Settings** (चैट सेटिंग्स) खोलें, और **Agents** (एजेंट) में जाएँ।
 2. **Enable Agents** चालू करें, फिर **Narrative Director** एजेंट जोड़ें।
 

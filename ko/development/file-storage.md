@@ -47,6 +47,10 @@ ID별 카드 라우트(`/api/characters/:id/...`)는 두 라이브러리의 카�
 
 형식 11 이하는 페르소나를 `personas`, `persona_card_versions`, `persona_images`, `persona_groups`에 보관했습니다. 이 테이블은 일반적인 파일별 복구로 불러올 수 있도록 `RETIRED_FILE_BACKED_TABLES`에 계속 등록되며, 시작할 때 `mergeLegacyPersonaTables()`가 ID를 유지한 채 한 번 합칩니다(`db/persona-library-migration.ts`). 캐릭터가 이미 사용하는 ID가 있으면 아무것도 쓰기 전에 저장소 차단 페이지로 시작을 막습니다. 충돌이 없으면 매니페스트를 12로 올리고 행을 캐릭터 테이블에 플러시하며, `storage/persona-library-merge.done`에 병합한 키를 기록하고 이전 디렉터리를 각각 `tables/<name>.pre-v12`로 보관합니다. 프로필 백업은 이전 설치에서도 가져올 수 있도록 여전히 형식 11 구조의 페르소나를 4개 페르소나 테이블에 담습니다. 가져올 때는 다시 대응시킵니다(`services/backup/profile-card-tables.ts`).
 
+### 채팅 요약 항목(형식 13)
+
+`STORAGE_VERSION`은 13입니다. 채팅 요약 항목은 채팅 행의 `metadata.summaryEntries` 대신 `chat_summary_entries` 테이블에 항목당 한 행씩 저장되며, `chatId`별로 샤딩됩니다. `db/summary-entries-migration.ts`의 `moveSummaryEntriesOutOfChatRows()`는 채팅 메타데이터에 남아 있는 항목을 행으로 옮기며 항목 id를 기준으로 병합합니다. 다운그레이드한 뒤 형식 12 빌드가 항목을 메타데이터에 다시 쓰기 때문에, 한 번만 실행하지 않고 시작할 때마다 실행합니다. 처리에 실패한 채팅은 로그에 기록하고 다음 시작 때 다시 시도합니다. 형식 12 빌드는 통합 요약을 임의로 만든 항목 하나로 표시하므로 형식 버전을 올렸습니다.
+
 ## 실행 중 동작 방식
 
 `packages/server/src/db/file-backed-store.ts`의 `createFileNativeDB()`가 시작 시점에 테이블 스냅샷을 메모리로 읽어 들입니다. `db/file-table-store.ts`는 행을 메모리에 두고 Node 모듈을 가져오지 않은 채 쿼리와 트랜잭션을 실행하며, `platform/file-table-disk.ts`는 파일을 읽고 씁니다. 서버는 `db/file-query.ts`가 제공하는 파일 네이티브 연산으로 그 행들을 읽고 바꿉니다. `db/schema/`에 정의된 내용에 필요한 테이블 및 열 메타데이터는 `db/file-schema.ts`가 이름 충돌 없이 만들어 줍니다.

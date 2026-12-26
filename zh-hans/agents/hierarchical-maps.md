@@ -1,8 +1,6 @@
 # World Maps：搭建地图、编写内容与移动
 
-> **当前兼容性：** 本指南对应 World Maps **1.8.1**，它支持 Marinara Engine **2.5.2 到 3.x**，适用于 Roleplay 和 Game 聊天。
-
-World Maps 给你的故事提供一张地图，上面的地点可以层层嵌套，比如一段海岸、一座城镇、一个城区和一家旅店。Marinara 始终知道队伍在哪里，AI 会据此保持前后一致。想试试的话：在 **Agent Organizer**(智能体管理器) 里安装 **World Maps**，重启，然后按[快速上手](#quick-start)操作。
+World Maps 给你的故事提供一张地图，上面的地点可以层层嵌套，比如一段海岸、一座城镇、一个城区和一家旅店。它适用于 Roleplay 和 Game 聊天。Marinara 始终知道队伍在哪里，AI 会据此保持前后一致。想试试的话：在 **Agent Organizer**(智能体管理器) 里安装 **World Maps**，重启，然后按[快速上手](#quick-start)操作。
 
 世界不再只是一段自由文本的位置，而是一组层层嵌套的地点：
 
@@ -300,6 +298,8 @@ Game Mode 多出一张 **Hierarchical world map**。**You are here** 标出当�
 
 当最新一条用户消息确立了队伍的抵达时，生成出来的 Game 回复可以发出那条隐藏命令来更新层级位置。之后当前地点的详细信息会为 GM、队伍、场景配图和符合条件的分镜参考提供依据。
 
+<a id="hierarchical-world-map-versus-the-regular-game-map"></a>
+
 ## 层级世界地图和普通 Game 地图的区别
 
 Game 里可以同时存在两套地图系统：
@@ -360,7 +360,7 @@ Game 里可以同时存在两套地图系统：
 
 ## 自定义自动配图提示词
 
-打开 **Settings → Generations → Prompt Overrides**(设置 → 生成 → 提示词覆盖)，选择 **Maps location artwork**。这是 Maps 预览和生成自动地点配图时使用的全局模板。变量写作 `${variableName}` 的形式，可以从编辑器里插入。
+打开 **Settings → Images & Video → Prompt Overrides**(设置 → 图像与视频 → 提示词覆盖)，选择 **Maps location artwork**。这是 Maps 预览和生成自动地点配图时使用的全局模板。变量写作 `${variableName}` 的形式，可以从编辑器里插入。
 
 | 变量 | 含义 |
 | --------------------------------------------------- | ---------------------------------------------------------- |
@@ -426,7 +426,7 @@ World Maps 用到世界设定的地方有两处：
 
 分享文件之前，请检查列出的世界书、条目数、预计大小，以及可展开的地点与世界设定对应关系。完整的世界书可能含有私密或与地图无关的笔记。
 
-保持 **Include map artwork** 开启，就会把引用到的地点图片和子地图背景一起打包进同一个文件。想要更小的备份时就关掉它。旧的 `.hierarchical-map.json` 文件依然可以导入。
+保持 **Include map artwork** 开启，就会把引用到的地点图片和子地图背景一起打包进同一个文件。想要更小的备份时就关掉它。`.hierarchical-map.json` 文件也可以导入。
 
 ### 导入地图并恢复便携世界设定
 
@@ -516,7 +516,7 @@ World Maps 用到世界设定的地方有两处：
 
 ### 自动配图提示词里带上了不想要的内容
 
-- 总是出现 Game 题材：打开 **Settings → Generations → Prompt Overrides → Maps location artwork**，删掉 `${genreLine}` 并保存。
+- 总是出现 Game 题材：打开 **Settings → Images & Video → Prompt Overrides → Maps location artwork**，删掉 `${genreLine}` 并保存。
 - 战役画风该关的时候却出现了：检查 **Chat Settings → Illustrator → Use campaign art style**。关闭时，`${campaignArtStyle}` 和 `${campaignArtStyleLine}` 为空。
 - 每张子地点图里都冒出父级地标：除非确有必要，模板里别用 `${parentLocationDescription}` 和 `${locationPath}`。
 - 负向提示词里有意料之外的文字：确认之前先修改负向字段，然后检查全局负向图像设置。Maps 模板只负责拼正向提示词。

@@ -16,12 +16,12 @@ Marinaraは自分のデバイスで動きます。下の表から、使ってい
 - **Windows、macOS、Linux:** デスクトップアプリを使います。ファイルを1つダウンロードするだけで、Marinaraが専用のウィンドウで開きます。そのコンピューターですでにMarinaraを使っている場合は、アプリがデータのコピーを提案します。
 - **Android:** Androidアプリを使います。スマートフォンだけでMarinaraを動かします。別のデバイスのMarinaraを開くこともできます。
 - **家庭内のサーバーなど、画面のないコンピューター:** DockerまたはPodmanを使います。コンテナーならNode.jsは不要で、ビルドも行いませんが、先にDockerをインストールする必要があります。
-- **iPhoneやiPad:** これらのデバイスではMarinaraのサーバーを動かせません。コンピューター、家庭内のサーバー、Androidデバイスのいずれかでサーバーを動かし、Safariで開きます。手順はiOSのガイドで説明しています。
+- **iPhoneまたはiPad:** これらのデバイスでは、まだMarinaraを動かせません。コンピューターまたはホームサーバーで動かし、Safariで開いてください。iOSガイドで手順を説明しています。
 - **コードを編集したい場合:** ソースから実行します。コードをダウンロードし、自分のコンピューターでアプリをビルドする方法です。[Windowsでランチャーを使わない方法](installation/windows.md#manual-setup-without-the-launcher)または[macOSとLinuxでランチャーを使わない方法](installation/macos-linux.md#manual-setup-without-the-launcher)を参照してください。
 
 ### 以前からのインストール方法
 
-次の方法は、このリリースではまだ使えますが、今後のリリースで削除されます。新しくインストールする場合は、上のアプリのどちらかを使ってください。データをアプリに移すには、[既存のインストールからアプリに移行する](UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。
+新しくインストールする場合は、上にあるアプリのいずれかを使ってください。これらの方法は今後のリリースで削除されます。[既存のインストールからアプリに移行する](UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。
 
 | 以前からの方法 | ガイド |
 | --- | --- |
@@ -44,19 +44,11 @@ Marinaraは自分のデバイスで動きます。下の表から、使ってい
 http://127.0.0.1:7860
 ```
 
-`127.0.0.1`はこのデバイスを指します。`7860`はデフォルトのポートで、アプリが待ち受ける番号です。ランチャー(Marinaraを起動するスクリプト)は、同じネットワーク上のほかのデバイスからもMarinaraに届くようにしますが、ログインを設定するまでそれらのデバイスはブロックされたままです。デスクトップアプリは、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)の手順を行うまで、このコンピューターからの接続にしか応答しません。DockerまたはPodmanでインストールした場合は、ポートの行を変更するまで、このデバイスからの接続にしか応答しません。[コンテナー](installation/containers.md#open-marinara-from-another-device)を参照してください。
+`127.0.0.1`は、このデバイスを指します。`7860`はデフォルトのポートで、アプリが接続を待ち受ける番号です。
 
 ## スマートフォンでMarinaraを開く
 
-Androidのスマートフォンでは、[Androidアプリ](installation/android-app.md)を使えば、ほかのデバイスなしでMarinaraを動かせます。別の場所で動いているMarinaraを開く手順は、次のとおりです。
-
-1. コンピューターまたは家庭内のサーバーにMarinaraをインストールして起動します。
-   デスクトップアプリの場合は、先に[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)の手順に従ってください。DockerまたはPodmanの場合は、先に[別のデバイスからMarinaraを開く](installation/containers.md#open-marinara-from-another-device)の手順に従ってください。
-2. そのデバイスでログインを設定します。[リモートアクセス](REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。
-3. そのデバイスのMarinaraで**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)を開きます。**Open on a phone or tablet**(スマートフォンやタブレットで開く)に、アドレスとそのQRコードが表示されます。アドレスが複数ある場合は、スマートフォンが使っているネットワークのものを選びます。アドレスが表示されない場合は、[スマートフォンやタブレットからのアクセス](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)の手順に従ってください。
-4. スマートフォンのカメラでQRコードを読み取るか、ブラウザーでそのアドレスを開きます。Androidアプリでは、[アプリから接続](installation/android-app.md#connect-to-marinara-on-another-device)します。
-
-iPhoneの場合は、[iOS / iPadOS](installation/ios-pwa.md)を参照してください。
+Androidのスマートフォンでは、[Androidアプリ](installation/android-app.md)で、ほかのデバイスなしにMarinaraを動かせます。コンピューターやホームサーバーで動くMarinaraをスマートフォンから開くには、[スマートフォンやタブレットからのアクセス](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)を参照してください。iPhoneについては、[iOSとiPadOS](installation/ios-pwa.md)を参照してください。
 
 ## インストールが終わったら
 
@@ -64,12 +56,7 @@ iPhoneの場合は、[iOS / iPadOS](installation/ios-pwa.md)を参照してく�
 
 ## 関連ガイド
 
-- [デスクトップアプリのインストールガイド](installation/desktop-app.md)
-- [Androidアプリのインストールガイド](installation/android-app.md)
-- [コンテナーでの実行(Docker / Podman)](installation/containers.md)
-- [Windowsインストールガイド](installation/windows.md)
-- [macOS / Linuxインストールガイド](installation/macos-linux.md)
-- [Android(Termux)インストールガイド](installation/android-termux.md)
-- [iOS / iPadOS](installation/ios-pwa.md)
 - [Marinara Engineのアップデート](UPGRADING.md)
+- [リモートアクセス: ログインとIP許可リスト](REMOTE_ACCESS.md)
+- [サーバー設定リファレンス](CONFIGURATION.md)
 - [Marinara Engineをはじめる](home/welcome.md)

@@ -68,7 +68,7 @@ docker volume inspect PROJECT_marinara-data
 
 `PROJECT_marinara-data`는 첫 번째 명령이 출력한 이름으로 바꾸세요.
 
-또한 Marinara는 처음 시작할 때 볼륨 안의 `/app/data/.env`에 빈 설정 파일을 만듭니다. 서버 설정은 여기에 추가하세요. 다시 시작하거나 이미지를 업데이트해도 설정이 유지됩니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
+또한 Marinara는 처음 시작할 때 볼륨 안의 `/app/data/.env`에 빈 설정 파일을 만듭니다. 서버 설정은 여기에 추가하세요. 다시 시작하거나 이미지를 업데이트해도 설정이 유지됩니다. 이 파일은 `docker-compose.yml` 옆의 `.env`와 다릅니다. Compose는 그 파일을 `docker-compose.yml`의 `${...}` 값(예: `PORT`, `TRUSTED_HOSTS`)을 채우는 데만 읽습니다. 그 밖의 줄은 Marinara에 전달되지 않습니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
 
 컨테이너는 시작할 때마다 앱이 쓸 수 있도록 데이터 폴더의 소유권을 바로잡습니다. root로 시작해 소유권을 바로잡은 뒤, root가 아닌 사용자로 전환합니다. 이 동작은 볼륨에도, 내 컴퓨터에서 마운트한 폴더에도 적용됩니다.
 
@@ -108,7 +108,7 @@ Docker Desktop, OrbStack, rootless Docker(root 없이 실행하는 Docker)에서
    docker compose up -d
    ```
 
-6. 다른 기기에서 `http://YOUR_COMPUTER_IP:7860`을 여세요. `PORT`를 설정했다면 그 포트를 쓰세요. 페이지에서 로그인을 요구합니다.
+6. 다른 기기에서 `http://YOUR_COMPUTER_IP:7860`을 여세요. `PORT`를 설정했다면 그 포트를 쓰세요. 페이지에서 로그인을 요구합니다. 컴퓨터의 IP 주소를 찾으려면 [주소 직접 찾기](../REMOTE_ACCESS.md#find-the-address-yourself)를 참고하세요.
 
 `BASIC_AUTH_USER`와 `BASIC_AUTH_PASS`를 넣지 않으면 페이지가 대신 1회용 설정 코드를 요구합니다. 로그에서 코드를 찾은 뒤, 새 사용자 이름과 비밀번호와 함께 페이지에 입력하세요.
 

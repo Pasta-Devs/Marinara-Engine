@@ -16,7 +16,7 @@ El Illustrator escribe el prompt, pero un modelo de imagen aparte dibuja la imag
 
 Dale un modelo de imagen de una de estas dos maneras.
 
-1. Establece la tarea **Images** (Imágenes) en la página **Jobs** (Tareas) del panel **Connections** (Conexiones).
+1. Establece la tarea **Images** (Imágenes) en la pestaña **Jobs** (Tareas) del panel **Connections** (Conexiones).
 2. O dale al Illustrator su propio modelo de imagen en su pantalla **Open Setup** (Abrir la configuración).
 
 Si no se encuentra ningún modelo de imagen, la imagen falla y la app te pide que elijas uno.
@@ -85,9 +85,11 @@ Con **Send Avatar References** activado para imágenes, **Reference pictures go 
 - **Prompt writer** (Redactor de prompts): solo el modelo que escribe los prompts del Illustrator, que las examina y describe lo que ve en el prompt de imagen.
 - **Both** (Ambos): el modelo de imagen y el modelo que escribe el prompt.
 
-El modelo que escribe el prompt permite sortear los modelos de imagen que descartan las imágenes de referencia, como NovelAI V5. Debe ser un modelo que lea imágenes. Si las rechaza, su solicitud se envía de nuevo sin las imágenes, y ese modelo no recibe ninguna hasta que se reinicia el servidor. Un modelo cuya conexión está marcada como incapaz de leer imágenes no recibe ninguna. Enviar imágenes al modelo que escribe el prompt cuesta tokens en cada ejecución. Se envían hasta cuatro imágenes: las de las tarjetas nombradas en `[illustrate: characters="…"]` o, si no, las de los personajes activos y la persona del chat, luego las de sus elementos de [vestuario](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe) puestos y, después, las de las entradas de lorebook activas. **What to carry over from the pictures** (Qué conservar de las imágenes) indica qué copia el modelo que escribe el prompt, como solo la apariencia y no el estilo de arte. Un chat de Roleplay puede establecer su propio **Reference pictures go to** en **Send Avatar References**.
+El modelo que escribe el prompt permite sortear los modelos de imagen que descartan las imágenes de referencia, como NovelAI V5. Debe ser un modelo que lea imágenes. Si las rechaza, su solicitud se envía de nuevo sin las imágenes, y ese modelo no recibe ninguna hasta que se reinicia el servidor. Un modelo cuya conexión está marcada como incapaz de leer imágenes no recibe ninguna. Enviar imágenes al modelo que escribe el prompt cuesta tokens en cada ejecución. Se envían hasta cuatro imágenes: las de las tarjetas nombradas en `[illustrate: characters="…"]` o, si no, las de los personajes activos y la persona del chat, luego las de sus elementos de [vestuario](../characters/wardrobe.md#reference-pictures) puestos y, después, las de las entradas de lorebook activas. **What to carry over from the pictures** (Qué conservar de las imágenes) indica qué copia el modelo que escribe el prompt, como solo la apariencia y no el estilo de arte. Un chat de Roleplay puede establecer su propio **Reference pictures go to** en **Send Avatar References**.
 
 En un chat de Roleplay, las imágenes de las **Reference images** (Imágenes de referencia) de una entrada de lorebook (libro de trasfondo) también van al modelo de imagen cuando la entrada está activa en la respuesta. Úsalas para un disfraz, un objeto o una habitación con los que deba coincidir la imagen. No hace falta activar ningún ajuste. Solo las recibe un servicio de imágenes que acepta imágenes de referencia. Stability AI, Arli AI, SD Web UI y Draw Things no reciben ninguna, porque empezarían la imagen a partir de la imagen de la entrada. Con **Send Avatar References** activado, siguen **Reference pictures go to** como los avatares: **Prompt writer** las envía al escritor, después de las imágenes del elenco. Van después de la **Location reference image** (Imagen de referencia de ubicación) de [World Maps](../agents/hierarchical-maps.md) y de los avatares, con un máximo de seis imágenes en total. Una entrada con **Position** (Posición) establecida en **Outlet** solo envía sus imágenes cuando se usa su Outlet, y nunca desde el botón **Illustrate** (Ilustrar) de la Gallery.
+
+<a id="control-how-often-it-draws"></a>
 
 ## Controlar con qué frecuencia dibuja
 
@@ -114,7 +116,7 @@ Los clips usan el modelo de video de **Scene Videos** (Videos de escena), y cada
 - Con **Clips only**, cada ejecución es un clip, **Video Run Interval** establece con qué frecuencia se ejecuta Illustrator e **Image Run Interval** se oculta.
 - Un chat sin valor propio usa el **Video Run Interval** de la pantalla **Open Setup**, o 5.
 - **0**: no crea clips por iniciativa propia, ni siquiera para las imágenes de `[illustrate]`, que reciben su imagen en su lugar.
-- Una respuesta recibe como máximo **Videos per reply** (Videos por respuesta) clips (**Settings → Generations → Video Generation**, Configuración → Generaciones → Generación de video).
+- Una respuesta recibe como máximo **Max videos per reply** (Videos por respuesta) clips (**Settings → Images & Video → Video Generation**, Configuración → Imágenes y video → Generación de video).
 - Puedes seguir animando una imagen desde la Gallery. Con **Clips only**, el botón **Illustrate** de un mensaje crea un clip.
 - Un swipe de una respuesta que recibió un clip cuenta como una respuesta nueva y puede recibir su propio clip. El swipe anterior conserva el suyo.
 
@@ -166,7 +168,7 @@ Los rasgos fijos provienen del campo **Appearance**. Si ya contiene etiquetas Da
 
 Con **Attach Card Appearance** activado, el modelo también recibe el texto completo de Appearance de todas las tarjetas y personas del chat, para que no se recorten las tarjetas largas o de varios personajes. Las tarjetas de varios personajes que los describen con el formato `[NAME] tags | [NAME] tags` se desglosan por personaje. El modelo copia los rasgos fijos en la descripción correspondiente, trata las etiquetas de ropa de la tarjeta como un valor predeterminado sobre el que tienen prioridad el tracker o la escena, e ignora a los personajes que no están en la escena. Cuando vuelven descripciones, Marinara añade una línea de apariencia al prompt principal solo para un personaje visible al que el modelo dejó sin descripción. Cuando el modelo omite las descripciones por completo, Marinara añade la línea solo para los personajes que enumeró como visibles, y omite a uno cuyas etiquetas ya están en el prompt principal.
 
-No hace falta ningún ajuste. Las descripciones solo aparecen con NovelAI en su propio servidor, así que un proxy u otro servicio no se ven afectados. Con **Expose media prompts before sending** (Mostrar los prompts de medios antes de enviar) activado, la ventana de revisión lista las descripciones debajo del prompt principal, en solo lectura. Edita el prompt principal como siempre.
+No hace falta ningún ajuste. Las descripciones solo aparecen con NovelAI en su propio servidor, así que un proxy u otro servicio no se ven afectados. Con **Review image and video prompts** (Mostrar los prompts de medios antes de enviar) activado, la ventana de revisión lista las descripciones debajo del prompt principal, en solo lectura. Edita el prompt principal como siempre.
 
 ## Guardado en galerías e inspección del prompt
 

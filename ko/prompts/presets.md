@@ -26,7 +26,7 @@
 ## 프리셋 만들기
 
 1. 상단 표시줄에서 **Presets** 패널을 여세요.
-2. **New**(플러스 아이콘)를 클릭하세요. **Create Preset**(프리셋 만들기) 창이 열립니다.
+2. **Create preset**(프리셋 만들기, 플러스 아이콘)를 클릭하세요. **Create preset** 창이 열립니다.
 3. **Name**(이름)을 입력하세요. 필수 입력란입니다. 원하면 **Description**(설명)도 추가하세요.
 4. **Create**(만들기)를 클릭하세요. 프리셋이 **Preset Editor**에서 열립니다.
 5. **Sections**(섹션) 탭에서 프롬프트를 구성하세요.
@@ -48,16 +48,16 @@
 
 ### Presets 패널 띄우기(컴퓨터)
 
-패널 머리글의 **Float Presets**(Presets를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 자기 창에서 열립니다. 넓게 늘리면 각 탭의 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+패널 머리글의 **Float Presets**(Presets를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 자기 창에서 열립니다. 넓게 늘리면 각 탭의 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)를 참고하세요.
 
 ## Preset Editor의 탭
 
 | 탭 | 담긴 내용 |
 | --- | --- |
 | **Overview**(개요) | 이름, 설명, 래핑 형식, 작성자. |
+| **Parameters**(파라미터) | 시작 생성 설정. [생성 파라미터](generation-parameters.md)를 참고하세요. |
 | **Sections** | 블록과 마커로 짜는 프롬프트 구조. |
 | **Prompts** | Conversation 채팅과 Game 채팅의 모드 프롬프트. |
-| **Parameters**(파라미터) | 시작 생성 설정. [생성 파라미터](generation-parameters.md)를 참고하세요. |
 | **Regex**(정규식) | 이 프리셋에 연결된 정규식 스크립트와 **Scoped regex default**(범위 정규식 기본값). [정규식 스크립트](../extending/regex-scripts.md)를 참고하세요. |
 
 ### Overview 탭
@@ -79,7 +79,7 @@
 
 #### 게임 스토리 설정
 
-프리셋에 스토리 스타일, 폭력 묘사 수준, 콘텐츠 제한 사항을 담아 Game Mode에 적용하면 게임마다 설정할 필요가 없습니다. [스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항](../game/getting-started.md#story-style-violence-and-content-boundaries)을 참고하세요.
+프리셋에 스토리 스타일, 폭력 묘사 수준, 콘텐츠 제한 사항을 담아 Game Mode에 적용하면 게임마다 설정할 필요가 없습니다. [스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항](../game/story-settings.md#story-style-violence-and-content-boundaries)을 참고하세요.
 
 1. **Prompts** 탭에서 **Game story settings**(게임 스토리 설정) 아래의 **Bring story settings to games that use this preset**(이 프리셋을 사용하는 게임에 스토리 설정 적용)을 켜세요.
 2. **Story style**(스토리 스타일)과 **Violence**(폭력 묘사) 수준을 고르세요. **Follow rating**(등급 따르기)은 각 게임의 폭력 묘사를 해당 등급의 기본값으로 유지합니다.
@@ -132,7 +132,7 @@
 
 드물게 쓰는 마커가 다섯 가지 더 있습니다.
 
-- **Current Scene Summary**(현재 장면 요약)와 **Recalled Scenes**(회상된 장면)는 Advanced Memory Recall이 만든 요약을 배치합니다. **Recalled Scenes** 마커가 없으면 요약은 채팅 기록 앞에 나타납니다. [Memory Recall과 채팅 요약](../agents/memory.md)을 참고하세요.
+- **Current Scene Summary**(현재 장면 요약)와 **Recalled Scenes**(회상된 장면)는 Advanced Memory Recall이 만든 요약을 배치합니다. **Recalled Scenes** 마커가 없으면 요약은 채팅 기록 앞에 나타납니다. [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement)을 참고하세요.
 - **Others' Public Faces**(다른 캐릭터의 Public Face)는 Individual 모드의 그룹 Roleplay 채팅에서 **Others' Public Faces**가 켜져 있을 때 다른 캐릭터의 Public Face를 배치합니다. 등장인물 정보를 한데 모으려면 **Character Info**나 **Persona** 옆에 두세요. 이 마커가 없거나 숨겨져 있으면 첫 번째 시스템 메시지 바로 뒤에 들어갑니다. [그룹 채팅과 여럿이 나누는 대화](../chats/group-chats.md)를 참고하세요.
 - **Current Wardrobe**(현재 옷장)는 이 채팅에서 모두가 착용하는 옷차림에 관한 메모를 배치합니다. 이 마커가 없으면 채팅 기록 바로 뒤에 들어갑니다. 메모를 빼려면 마커를 숨기세요. [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)을 참고하세요.
 - **ID Macro Cards**(ID 매크로 카드)는 캐릭터의 카드 ID를 이중 중괄호 안에 입력해 프롬프트로 불러온 캐릭터 카드를 배치합니다. 이 마커가 없으면 기본 위치에 들어갑니다. [프롬프트 매크로](macros.md)를 참고하세요.
@@ -207,17 +207,37 @@
 
 텍스트 상자에는 사용 중인 프롬프트가 표시됩니다. 내용을 고치면 채팅 전용 사본이 만들어집니다. 입력한 글이 프리셋이나 기본값과 완전히 같으면 Marinara는 사용자 지정이 아닌 것으로 처리합니다. 사용자 지정 편집본이 있는 동안에는 툴팁이 **Reset to default prompt**(기본 프롬프트로 초기화)인 초기화 아이콘이 나타납니다.
 
-Game 채팅에는 컨트롤이 더 있습니다. **Story style**, **Violence**, **Content boundaries**, **Rating guidelines**(등급 지침)는 게임 이야기에 무엇이 들어갈 수 있는지 정합니다. [게임 도중 변경하기](../game/getting-started.md#change-them-during-a-game)를 참고하세요. 프롬프트를 조정하는 컨트롤도 두 개 있습니다. **GM prompt style**(GM 프롬프트 스타일)은 Game 프롬프트만 대체하며, 채팅 전용 편집본이 여전히 우선합니다. **Extra instructions**(추가 지침)는 Game 프롬프트에 글을 덧붙입니다. 길이는 2000자까지이며, "Write in the style of Terry Pratchett." 같은 지시를 넣을 수 있습니다.
+Game 채팅에는 컨트롤이 더 있습니다. **Story style**, **Violence**, **Content boundaries**, **Rating guidelines**(등급 지침)는 게임 이야기에 무엇이 들어갈 수 있는지 정합니다. [게임 도중 변경하기](../game/story-settings.md#change-them-during-a-game)를 참고하세요. 프롬프트를 조정하는 컨트롤도 두 개 있습니다. **GM prompt style**(GM 프롬프트 스타일)은 Game 프롬프트만 대체하며, 채팅 전용 편집본이 여전히 우선합니다. **Extra instructions**(추가 지침)는 Game 프롬프트에 글을 덧붙입니다. 길이는 2000자까지이며, "Write in the style of Terry Pratchett." 같은 지시를 넣을 수 있습니다.
 
 <a id="order-sections-for-prompt-caching"></a>
 
 ## 프롬프트 캐시를 위한 섹션 순서 정하기
 
-프롬프트 캐시는 서비스가 이미 읽은 프롬프트의 앞부분을 재사용하게 하므로, 긴 채팅의 비용이 줄고 답변이 빨라집니다. 서비스는 지난 메시지 이후 처음 바뀐 텍스트 앞까지만 프롬프트를 재사용합니다. 회상한 기억은 거의 매 메시지마다 바뀌므로, 채팅 기록 앞에 있으면 기록 전체가 캐시에서 제외됩니다.
+프롬프트 캐시는 서비스가 이미 읽은 프롬프트의 앞부분을 재사용하게 하므로, 긴 채팅의 비용이 줄고 답변이 빨라집니다. 서비스는 지난 메시지 이후 처음 바뀐 텍스트 앞까지만 프롬프트를 재사용합니다. 따라서 바뀌지 않는 텍스트는 위쪽에 두고, 자주 바뀌는 텍스트는 프롬프트 뒤쪽에 두세요. 요금과 캐시에 필요한 최소 길이는 제공자와 모델에 따라 다릅니다.
 
-기억을 직접 배치하려면 프리셋에 **Memory Recall** 마커를 추가하세요. **Chat History** 아래로 끌거나 **Position**을 **Depth (from end of chat)**로 설정해 기록 안에 넣으세요. 이야기보다 먼저 읽은 기억은 답변이 그 기억을 더 잘 따르게 하므로, 기본 위치는 기록 앞을 유지합니다.
+메시지마다 자주 바뀌는 텍스트:
 
-**Semantic retrieval**이 회상하는 요약도 같은 식으로 바뀝니다. **Older Summaries** 마커를 쓰면 그 요약을 기록 아래로 옮길 수 있습니다. [회상된 요약을 Older Summaries로 옮기기](#move-recalled-summaries-with-older-summaries)를 참고하세요.
+- **회상한 기억.** 채팅 기록 앞에 있으면 기록 전체가 캐시에서 제외됩니다. 기억을 직접 배치하려면 프리셋에 **Memory Recall** 마커를 추가하세요. **Chat History** 아래로 끌거나 **Position**을 **Depth (from end of chat)**로 설정해 기록 안에 넣으세요. 이야기보다 먼저 읽은 기억은 답변이 그 기억을 더 잘 따르게 하므로, 기본 위치는 기록 앞을 유지합니다.
+- **회상한 요약.** **Semantic retrieval**이 회상하는 요약도 같은 식으로 바뀝니다. **Older Summaries** 마커를 쓰면 그 요약을 기록 아래로 옮길 수 있습니다. [회상된 요약을 Older Summaries로 옮기기](#move-recalled-summaries-with-older-summaries)를 참고하세요.
+- 로어북 항목이나 에이전트 섹션처럼 **이야기 도중 바뀌는 세부 정보**. **Chat History**와 **Recent History** 사이에 두세요. [Recent History로 기록 나누기](#split-the-history-with-recent-history)를 참고하세요.
+- **판정 블록과 프리셋 변수.** 판정 분기나 판정이 바꾼 변수 값이 달라지면 그 지점부터 재사용이 중단됩니다. 바뀌지 않은 앞부분은 여전히 재사용할 수 있습니다. [판정 블록과 프롬프트 캐시](#decision-blocks-and-prompt-caching)를 참고하세요.
+- **잘라 낸 채팅 기록.** **Limit Context Messages**(메시지 컨텍스트 제한)가 매 턴 가장 오래된 메시지를 제외하면 기록의 시작 부분도 매 턴 바뀝니다. [오래된 메시지를 단계적으로 제외하기](generation-parameters.md#drop-old-messages-in-steps)를 참고하세요.
+
+직접 연결한 Anthropic 계정에서 **Enable prompt caching**(프롬프트 캐싱 활성화)을 켜면, Marinara는 시스템 프롬프트의 끝과 최신 메시지에서 **Cache depth**(캐시 깊이)개만큼 앞선 채팅 메시지(기본값 5)에 표시를 합니다. 기록 앞의 내용이 바뀌면 시스템 경계와 그 뒤 기록의 캐시가 무효화될 수 있습니다. 표시된 기록 경계 뒤의 내용이 바뀌면 캐시된 부분을 유지할 수 있습니다. 제공자의 최신 [Anthropic 프롬프트 캐시 가이드](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) 또는 [OpenAI 프롬프트 캐시 가이드](https://developers.openai.com/api/docs/guides/prompt-caching)를 참고하세요.
+
+<a id="decision-blocks-and-prompt-caching"></a>
+
+### 판정 블록과 프롬프트 캐시
+
+섹션에 `{{#if decision:"..."}}` 판정 블록을 넣으면, 채팅에 관한 문장이 참일 때만 그 부분을 보냅니다. [Decision 모델에 묻기](conditional-prompts.md#asking-the-decision-model)를 참고하세요.
+
+자주 바뀌는 판정 블록은 기록 뒤 지침이나 깊이가 얕은 작가 노트처럼 프롬프트 뒤쪽에 두세요. 답이 거의 바뀌지 않는 판정만 위쪽에 두세요. 프리셋 변수 옵션도 텍스트가 `{{name}}`이 있는 곳에 들어가므로 같은 원리가 적용됩니다. 재생성 시 판정 답변을 재사용하는 Marinara 자체 답변 캐시는 제공자의 프롬프트 캐시와 별개입니다. [답변 재사용](conditional-prompts.md#answer-reuse)을 참고하세요.
+
+비활성화된 섹션과 그룹의 문장은 절대 묻지 않으며, **Decision statements per turn**(턴당 판단문 수)에도 포함되지 않습니다.
+
+## AI가 받은 내용 확인하기
+
+**Peek Prompt**는 메시지에 대해 조립이 끝난 프롬프트 전체를 보여 줍니다. 이상한 답변의 원인을 찾는 가장 빠른 방법입니다. [Peek Prompt: AI가 받은 내용 확인하기](../chats/peek-prompt.md)를 참고하세요.
 
 <a id="split-the-history-with-recent-history"></a>
 
@@ -264,20 +284,6 @@ Game 채팅에는 컨트롤이 더 있습니다. **Story style**, **Violence**, 
 - 프리셋에서는 첫 번째 **Older Summaries**만 쓰입니다.
 - **Peek Prompt**(프롬프트 미리보기)의 **Exact Text Model Request** 배지 아래에는 각 요약이 어디에 들어갔는지 표시됩니다. **Live Preview**는 아무것도 회상하지 않으므로, 거기서는 모든 요약이 **Chat Summary**에 들어 있습니다.
 - 예전 Marinara 버전은 **Older Summaries**를 인식하지 못하므로, 이 마커가 들어 있는 프리셋을 가져올 때 거부할 수 있습니다.
-
-<a id="decision-blocks-and-prompt-caching"></a>
-
-## 판정 블록과 프롬프트 캐시
-
-섹션에 `{{#if decision:"..."}}` 판정 블록을 넣으면, 채팅에 관한 문장이 참일 때만 그 부분을 보냅니다. [Decision 모델에 묻기](conditional-prompts.md#asking-the-decision-model)를 참고하세요.
-
-자주 바뀌는 판정 블록은 기록 뒤 지침처럼 프롬프트 뒷부분에 두세요. 분기가 바뀌면 제공자가 그 지점부터 프롬프트를 재사용하지 못할 수 있으므로, 앞부분이 바뀌면 캐시 절감 효과를 대부분 잃습니다. 그보다 앞의 바뀌지 않은 부분은 여전히 재사용될 수 있습니다. 답이 거의 바뀌지 않을 때만 판정을 앞부분에 두세요. [프롬프트 캐시](conditional-prompts.md#prompt-caching)를 참고하세요.
-
-비활성화된 섹션과 그룹의 문장은 절대 묻지 않으며, **Decision statements per turn**(턴당 판단문 수)에도 포함되지 않습니다.
-
-## AI가 받은 내용 확인하기
-
-**Peek Prompt**는 메시지에 대해 조립이 끝난 프롬프트 전체를 보여 줍니다. 이상한 답변의 원인을 찾는 가장 빠른 방법입니다. [Peek Prompt: AI가 받은 내용 확인하기](../chats/peek-prompt.md)를 참고하세요.
 
 ## 관련 가이드
 

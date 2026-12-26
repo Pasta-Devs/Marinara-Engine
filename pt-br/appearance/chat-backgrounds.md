@@ -4,25 +4,20 @@ A biblioteca de planos de fundo guarda as imagens que você envia e escolhe na m
 
 O plano de fundo do chat aparece em todos os modos de chat. Nos chats de Conversation, o gradiente do **Conversation Theme** (tema do Conversation) fica por cima da imagem, e **Conversation background image opacity** (opacidade da imagem de fundo no Conversation) define com que intensidade a imagem aparece. Veja [Configurações de aparência](appearance-settings.md).
 
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
+
 ## Como mudar o plano de fundo de um chat
 
 Antes de começar: abra o chat que você quer mudar. O plano de fundo escolhido vale para esse chat.
 
-1. Abra **Settings** (Configurações), depois **Appearance** (Aparência) e então o botão **App**.
-2. Em **Backgrounds** (planos de fundo), toque em **Browse library** (navegar pela biblioteca).
-3. Toque em uma imagem. Ela vira o plano de fundo deste chat, e a janela se fecha.
+1. Abra **Settings → Appearance → Backgrounds** (Configurações → Aparência → Planos de fundo). O seletor mostra uma prévia do plano de fundo atual, ou **Default background** (plano de fundo padrão) quando nenhum foi escolhido. Abaixo dele, até três planos de fundo **Recent** (recentes) ficam a um toque de distância.
+2. Clique em **Choose from library** (navegar pela biblioteca). A janela **Background library** (biblioteca de planos de fundo) abre.
+3. Clique em uma miniatura. Aparece um sinal de confirmação, a imagem vira o plano de fundo deste chat e a janela se fecha.
 
-Para usar uma imagem sua, importe-a primeiro (veja [Importar um plano de fundo](#import-a-background)).
+Para restaurar o plano de fundo padrão, clique em **Reset to default** (voltar ao padrão) na prévia ou clique de novo na miniatura selecionada. Para usar uma imagem sua, importe-a primeiro (veja [Importar um plano de fundo](#import-a-background)).
 
-## Onde encontrar os planos de fundo
-
-1. Abra **Settings**.
-2. Escolha a aba **Appearance** e depois o botão **App**.
-3. Localize a seção **Backgrounds**.
-
-Ela tem o seletor **Chat Background** (plano de fundo do chat), o controle deslizante **Background Blur** (desfoque do plano de fundo) e os controles **Conversation background image opacity** e **Chat List Backgrounds** (veja [Configurações de aparência](appearance-settings.md)).
-
-O seletor mostra uma prévia do plano de fundo atual, ou **Default background** (plano de fundo padrão) quando nenhum foi escolhido. Abaixo dele, até três planos de fundo **Recent** (recentes) ficam a um toque de distância. Clique em **Browse library** para abrir a janela **Background Library** (biblioteca de planos de fundo).
+A seção **Backgrounds** também tem o controle deslizante **Background Blur** (desfoque do plano de fundo) e o controle **Chat List Backgrounds** (planos de fundo da lista de chats); veja [Configurações de aparência](appearance-settings.md#backgrounds).
 
 ## A biblioteca de planos de fundo
 
@@ -46,12 +41,6 @@ Os botões **All sources**, **My uploads** e **Game assets**, de **Filter by sou
 As imagens novas aparecem na grade com a etiqueta **My upload**.
 
 Cada arquivo precisa ser JPG, PNG, GIF, WebP ou AVIF, com até 20 MB. Marinara verifica o que há dentro do arquivo, não o nome dele. Um arquivo que não é imagem renomeado para `.png` é recusado.
-
-### Escolher um plano de fundo para o chat atual
-
-1. Abra **Browse library**.
-2. Clique em uma miniatura. Aparece um sinal de confirmação, a imagem vira o plano de fundo deste chat e a janela se fecha.
-3. Para voltar ao padrão, clique de novo na miniatura escolhida ou clique no X (**Clear selection**) da prévia.
 
 ### Buscar e filtrar
 
@@ -91,8 +80,6 @@ Só as imagens **My upload** podem receber tags.
 
 Para tirar uma tag, clique nela durante a edição de tags.
 
-<a id="download-a-background"></a>
-
 ### Baixar um plano de fundo
 
 Clique no ícone de download (**Download background**) de qualquer imagem, inclusive as embutidas. No iPhone ou iPad, a folha de compartilhamento se abre. Se ela não abrir, toque em **Save file** (salvar arquivo) na mensagem que aparece.
@@ -130,9 +117,9 @@ Em 0, o valor aparece como **Off**, e os planos de fundo ficam nítidos. O padr�
 | --- | --- |
 | O **Chat Background** de um chat | Com aquele chat, no servidor. Ele acompanha o chat em qualquer dispositivo. |
 | As pastas e as atribuições delas | No servidor, junto com a biblioteca. |
-| O plano de fundo padrão do Roleplay e o **Background Blur** | Por dispositivo. Eles não sincronizam entre navegadores nem entre dispositivos. |
+| O plano de fundo padrão do Roleplay e o **Background Blur** | Com as configurações do aplicativo. Eles sincronizam com outros navegadores e dispositivos que usam o mesmo servidor. |
 
-Para o modelo completo de sincronização, veja [Configurações de aparência](appearance-settings.md).
+Para conhecer o modelo completo de sincronização, veja [Como as configurações sincronizam entre dispositivos](../settings/settings-overview.md#how-settings-sync-across-devices).
 
 ## Guias relacionados
 

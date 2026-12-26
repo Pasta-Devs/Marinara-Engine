@@ -33,6 +33,8 @@
 
 うまくいかなかった場合: ボタンのラベルが**Regenerate (guided)**になっている必要があります。**Regenerate**としか表示されない場合は、設定がオフか、入力欄が空です。
 
+メッセージには指示が記憶されます。後で入力欄を空にして**Regenerate**を実行しても、その指示が再び使われるので、新しいスワイプはどれも同じ指示に従います。指示のないスワイプに戻すには、[保存された指示の削除](#remove-stored-guidance)の手順で削除してください。入力欄を空にするだけでは削除されません。
+
 <a id="read-stored-guidance"></a>
 
 ## Stored guidanceを読む
@@ -43,6 +45,17 @@ Marinaraは、返信を方向づけた指示を保存します。
 2. **Stored guidance**というタイトルのウィンドウに、指示が表示されます。
 
 ウィンドウには、指示の出どころを示すラベルが付きます。**/guided**、**Guided regenerate**、**Game start**(Game Modeの設定)のいずれかです。`/guided`とガイド付き再生成の指示では、**Copy /guided**で、そのまま使える`/guided`コマンドをコピーできます。別のチャットに貼り付けて使えます。
+
+<a id="remove-stored-guidance"></a>
+
+## 保存された指示の削除
+
+1. AIのメッセージにある、巻物の形をした**Stored guidance**(保存された指示)のアイコンをクリックします。
+2. **Remove guidance**(指示を削除)をクリックします。
+
+ウィンドウが閉じます。ガイド付きの再生成や`/guided`による返信では、巻物のアイコンも消えます。表示中の返信の文章は変わりません。次の**Regenerate**では、指示なしで新しいスワイプが生成されます。同じメッセージのほかのスワイプには、それぞれの指示が残ります。**Game start**の指示はGame Modeの設定から来るため、削除できません。
+
+<a id="write-your-reply-with-impersonate"></a>
 
 ## Impersonateで自分の返信を書かせる
 
@@ -106,8 +119,8 @@ Impersonateは、次の自分のメッセージを、ペルソナの口調でモ
 | **Preset** | impersonateの返信にだけ使うプロンプトプリセットです。デフォルトは**Use chat default**です。[プリセット](../prompts/presets.md)を参照してください。 |
 | **Connection** | impersonateの返信に使うモデルです。より安価なモデルや速いモデルなどを選べます。デフォルトは**Use chat default**です。**Random**も選べます。[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。 |
 | **エージェントをスキップ** | Impersonate中にエージェント（トラッカー、ロアブックのルーターなど）を省略します。処理を速め、世界の状態の変更を防ぎます。既定はオフです。下書きでは常に省略します。[エージェント](../agents/agents-overview.md)を参照してください。 |
-| **Send Public Faces**(公開情報を送信) | Roleplayチャットでは、**Public Face**(周囲に知られている情報)のあるキャラクターは、名前とPublic FaceだけがImpersonateのプロンプトに入ります。それにより、返信が知るのは自分の立場で知り得る情報に限られます。これらはカードのほかの情報(Description、Personality、Backstory、Appearance、Scenario、System Prompt、会話例、RPGの属性、Post-History Instructions、Depth Prompt)を置き換えます。Public Faceが空ならカード全体を使います。Impersonateのプリセットやプロンプトテンプレートに入れた`{{description}}`などのマクロは、引き続き指定された内容を送信します。チャットの**Send Public Face**(公開情報だけを送信)スイッチはここでは適用されないため、自分のペルソナはすべての内容が送られます。**Regenerate**(再生成)では、そのメッセージを書いた時点の設定を使います。デフォルトではオフです。[Cardタブ](../characters/creating-and-editing-characters.md#card-tab)を参照してください。 |
-| **Use CYOA as direction** | CYOA(choose your own adventure、選択肢で進む形式)の選択肢をクリックしたときに、それを投稿する代わりに、impersonateの指示として使います。デフォルトではオフです。**Settings → General → Input & Editing**で**Add CYOA choices to the message box instead of sending them**(CYOAの選択肢を送信せずメッセージ入力欄に追加する)がオンの場合、クリックしても文章がメッセージ欄に追加されるだけで、この設定は効果がありません。 |
+| **Send Public Faces**(公開情報を送信) | Roleplayチャットでは、**Public Face**(周囲に知られている情報)のあるキャラクターは、名前とPublic FaceだけがImpersonateのプロンプトに入ります。それにより、返信が知るのは自分の立場で知り得る情報に限られます。これらはカードのほかの情報(Description、Personality、Backstory、Appearance、Scenario、System Prompt、会話例、RPGの属性、Post-History Instructions、Depth Prompt)を置き換えます。Public Faceが空ならカード全体を使います。Impersonateのプリセットやプロンプトテンプレートに入れた`{{description}}`などのマクロは、引き続き指定された内容を送信します。チャットの**Send Public Face**(公開情報だけを送信)スイッチはここでは適用されないため、自分のペルソナはすべての内容が送られます。**Regenerate**(再生成)では、そのメッセージを書いた時点の設定を使います。デフォルトではオフです。[性格と物語](../characters/creating-and-editing-characters.md#personality--story)を参照してください。 |
+| **Use CYOA as direction** | CYOA(choose your own adventure、選択肢で進む形式)の選択肢をクリックしたときに、それを投稿する代わりに、impersonateの指示として使います。デフォルトではオフです。**Settings → General → Input & Editing**で**Add CYOA choices to draft**(CYOAの選択肢をクリックしても送信せず、メッセージ欄に追加します)がオンの場合、クリックしても文章がメッセージ欄に追加されるだけで、この設定は効果がありません。 |
 
 ### 1つのチャットにプロンプトを設定する
 
@@ -135,3 +148,22 @@ Quick repliesは、ワンクリックで使える、**Send**の代わりの操�
 | **なりすまし** | 入力した文章を指示としてペルソナ側の返答を生成します。**結果の送り先**に従い、Roleplayでは隣のもう1つの操作が逆の動作をします（**なりすましを下書きに**または**なりすまして投稿**）。Conversationチャットでは非表示です。 |
 
 オンの操作が1つだけのときは、そのボタンが**Send**の隣に表示されます。2つ以上のときは、点が3つ並んだボタン(**Quick replies**)にまとまり、押すとメニューが開きます。
+
+### カスタムのクイック返信
+
+カスタムのクイック返信は、決まった文章を送る自分専用のボタンです。メッセージ、`{{random}}`などのマクロ、`/continue`などのスラッシュコマンドを送れます。
+
+1. **Settings → General → Input & Editing**(設定 → 一般 → 入力と編集)を開き、**Quick replies**(クイック返信)をオンにします。
+2. **Custom quick replies**(カスタムのクイック返信)で、**Add**(追加)をクリックします。
+3. **Button label**(ボタンのラベル)にボタンの名前を入力します。
+4. 下の欄(**Message, macro, or /slash command to send**(送信するメッセージ、マクロ、/スラッシュコマンド))に、送信する内容を入力します。
+5. 任意: アイコンボタン(**Choose quick reply icon**(クイック返信のアイコンを選択))をクリックし、絵文字を選びます。
+
+ConversationとRoleplayのチャットで、**Send**の隣にあるクイック返信メニューにボタンが表示されます。クリックすると、入力済みの文章を置き換えてボタンの文章がメッセージ入力欄に入り、送信されます。文章の欄が空の項目は、メニューに表示されません。ラベルがない場合、ボタンには文章の冒頭が使われます。削除するには、**Remove quick reply**(クイック返信を削除、ゴミ箱のボタン)をクリックしてください。
+
+## 関連ガイド
+
+- [スラッシュコマンド](slash-commands.md): `/guided`、`/impersonate`、`/send`を含むすべてのコマンド。
+- [送信とストリーミング](sending-and-streaming.md): メッセージ入力欄、プラスメニュー、返信の届き方。
+- [メッセージの操作](messages.md): 再生成、スワイプ、続きの生成。
+- [ユーザーのペルソナ](../characters/personas.md): Impersonateがなりきって書くペルソナ。

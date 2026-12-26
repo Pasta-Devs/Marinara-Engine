@@ -11,7 +11,7 @@ A persona é o card de personagem que representa você em um chat: o seu nome, a
 
 A persona é criada com a descrição vazia e abre no Persona Editor (editor de persona).
 
-5. Abra a aba **Card** e escreva a sua **Description**: o seu nome, a sua aparência e o seu jeito de agir.
+5. Abra a seção **Personality & story** (personalidade e história) e escreva a sua **Description**: o seu nome, a sua aparência e o seu jeito de agir.
 6. Clique em **Save** (salvar) no cabeçalho.
 
 Depois, escolha a persona no chat em que quiser usá-la. Veja [Escolhendo a persona de um chat](choosing-your-persona.md).
@@ -42,7 +42,7 @@ Em **Manual order**, arraste uma linha ou pressione <kbd>Alt</kbd>+<kbd>Up</kbd>
 
 ### Deixar o painel Personas flutuando (computador)
 
-Clique em **Float Personas** (deixar Personas flutuando) no cabeçalho do painel, o botão de picture-in-picture, ou puxe o cabeçalho com firmeza, para abrir o painel em uma janela própria ao lado do seu trabalho. Com o painel esticado na largura, a lista mostra as linhas em duas colunas, e em três numa janela muito larga. Mover, encaixar e fechar funcionam como em Settings: veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Clique em **Float Personas** (deixar Personas flutuando) no cabeçalho do painel, o botão de picture-in-picture, ou puxe o cabeçalho com firmeza, para abrir o painel em uma janela própria ao lado do seu trabalho. Com o painel esticado na largura, a lista mostra as linhas em duas colunas, e em três numa janela muito larga. Mover, encaixar e fechar funcionam como em Settings: veja [Deixar um painel flutuando ao lado do seu trabalho](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## O Persona Editor
 
@@ -56,37 +56,30 @@ Abrir uma persona troca a área do chat pelo Persona Editor em página inteira. 
 
 Sair do editor salva as suas mudanças antes. Se o salvamento falhar, o editor continua aberto com o seu rascunho.
 
-As abas, nesta ordem, são **Metadata**, **Card**, **Convo**, **Lorebook**, **Images** (imagens), **Colors** e **Stats**. Cada aba leva à sua seção de um único formulário longo.
+O editor de persona funciona como o [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): um painel lateral lista as seções em grupos, e o editor mostra uma por vez. As observações abaixo tratam do que é diferente.
 
-O editor de persona funciona como o [Character Editor](creating-and-editing-characters.md). As observações abaixo tratam do que é diferente.
-
-| Aba | Observações específicas da persona |
+| Seção | Observações específicas da persona |
 | --- | --- |
-| **Metadata** | Detalhes de identidade e de biblioteca. Veja a lista abaixo desta tabela. |
-| **Card** | Veja [Aba Card](#card-tab) abaixo. |
-| **Convo** | Campos usados só no modo Conversation. Veja [Perfis do Conversation Mode](../conversation/profiles.md). |
-| **Lorebook** | Anexe entradas de lorebook que são ativadas quando esta persona está no chat. Veja [Visão geral dos lorebooks](../lorebooks/overview.md). |
-| **Images** | **Character Sheet** (ficha do personagem), **Sprites** (imagens em pé para Game Mode e Roleplay, com **Facial Expressions**, **Full-body**, **Clips** e **Upload Folder**) e **Gallery** (imagens e vídeos de referência, com **Upload Persona Images** e **Upload Persona Videos**). Veja [Sprites de personagem](sprites.md) e [Galerias de personagem e de persona](galleries.md). |
+| **Basics** (informações básicas) | O avatar, **Name**, **Creator**, **Title / comment**, **Phonetic name** (usado só quando o Text to Speech lê o seu nome), **Other names** e **Tags**. Nos chats de Roleplay, os outros nomes podem aparecer na cor do nome. Veja [Dê cor ao nome nas mensagens](choosing-your-persona.md#color-your-name-in-messages). |
+| **Personality & story** | Veja [Personalidade e história](#personality--story) abaixo. |
+| **Appearance** (aparência) | A sua aparência, com **Image tags** (tags de imagem) e o **Wardrobe**, como nos personagens. |
 | **Colors** | Cores do nome, do diálogo e da caixa de mensagem. Veja [Cores do personagem e Status de Roleplay](colors-and-stats.md). |
-| **Stats** | Barras de status e Status de Roleplay. Veja [Aba Stats](#stats-tab) abaixo. |
+| **Images** (imagens) | **Character Sheet** (ficha do personagem), **Sprites** e **Gallery**, como nos personagens. Veja [Sprites de personagem](sprites.md) e [Galerias de personagem e de persona](galleries.md). |
+| **Dialogue** (diálogo) | **Example Dialogue** (diálogo de exemplo): trocas de mensagens de exemplo. Separe-as com `<START>`. Use `{{user}}` para a sua persona e `{{char}}` para o outro personagem. Uma persona não tem saudações. |
+| **Conversation** | Campos usados só no modo Conversation. Veja [Perfis do Conversation Mode](../conversation/profiles.md). |
+| **Lorebook** | Anexe lorebooks que são ativados quando esta persona está no chat. Veja [Vincular lorebooks a personagens e personas](../lorebooks/linking-to-characters.md). |
+| **Game stats** (status de jogo) | Barras de status e atributos de RPG. Veja [Status da persona](colors-and-stats.md#persona-stats). |
+| **Card details** (detalhes do card) | **Persona ID** com **Copy**, **Version** (padrão `1.0`) com um botão liga/desliga **Automatic versioning**, **Creator Notes** (nunca enviadas à IA) e **Version history**. |
 
-A aba **Metadata** mostra:
-
-- **Persona ID**, com **Copy** (copiar).
-- O recorte do avatar.
-- **Name** e **Creator**.
-- **Other names** (outros nomes), como apelidos, nomes completos ou títulos pelos quais a persona também é conhecida. Nos chats de Roleplay, eles podem aparecer na cor do nome. Veja [Dê cor ao nome nas mensagens](choosing-your-persona.md#color-your-name-in-messages).
-- **Phonetic name**, usado só quando o Text to Speech (TTS) lê o seu nome em voz alta.
-- **Title / comment**, um rótulo curto.
-- **Version**, com padrão `1.0`, e um botão liga/desliga **Automatic versioning** (versionamento automático).
-- **Tags**.
-- **Creator Notes**, que nunca são enviadas à IA.
+Uma persona não tem as seções **Greetings & dialogue** (saudações e diálogo), **Player Setup** (configuração do jogador), **Voice** ou **Prompts & scripts**.
 
 <a id="card-tab"></a>
 
-### Aba Card
+<a id="personality--story"></a>
 
-A aba **Card** guarda os campos que descrevem você para a IA. Cada um tem uma estimativa de tokens ao vivo.
+### Personalidade e história
+
+A seção **Personality & story** guarda os campos que descrevem você para a IA.
 
 | Campo | O que escrever | Enviado à IA |
 | --- | --- | --- |
@@ -94,42 +87,27 @@ A aba **Card** guarda os campos que descrevem você para a IA. Cada um tem uma e
 | **Description** | A sua identidade e o seu papel em termos gerais. | Em todo prompt |
 | **Personality** | Temperamento, comportamento, jeitos de falar. | Sim |
 | **Backstory** | História, origem, relações. | Sim |
-| **Appearance** | Aparência, roupas, detalhes visuais. | Sim |
 | **Scenario** | A sua situação padrão nos roleplays. | Sim |
 | **Public Face** (face pública) | O card sem as partes privadas. | Só por `{{personaPublicFace}}`, se a fonte **Persona** de um agente estiver definida como **Public Face** ou pela opção **Send Public Face** de um chat de Roleplay |
-| **Example Dialogue** (diálogo de exemplo) | Trocas de mensagens de exemplo. Separe-as com `<START>`. Use `{{user}}` para a sua persona e `{{char}}` para o outro personagem. | Sim |
 
-A aba **Tags de imagem** de **Appearance**, com as **Negative tags**, e **Public Face** funcionam como nos personagens. Veja [A aba Card](creating-and-editing-characters.md#card-tab). Um chat de Roleplay também pode enviar o seu **Public Face** no lugar do resto do seu card. Veja [Envie só a sua face pública](choosing-your-persona.md#send-only-your-public-face). As caixas de texto aceitam macros.
+**Public Face** e a aba **Image tags** de **Appearance**, com as **Negative tags** (tags negativas), funcionam como nos personagens. Veja [Personalidade e história](creating-and-editing-characters.md#personality--story) e [Aparência](creating-and-editing-characters.md#appearance). Um chat de Roleplay também pode enviar o seu **Public Face** no lugar do resto do seu card. Veja [Envie só a sua face pública](choosing-your-persona.md#send-only-your-public-face). As caixas de texto aceitam macros.
 
 Estes recursos funcionam como nos personagens, com a persona como assunto:
 
 - O botão de varinha acima de cada campo escreve o campo para você. Veja [Escreva um campo do card com a varinha](creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+- O **Wardrobe** (guarda-roupa) em **Appearance** guarda roupas e transformações que um chat pode escolher em **Chat Settings → Wardrobe** (configurações do chat → guarda-roupa). Veja [Guarda-roupa: roupas e transformações](wardrobe.md).
 - **Add Alternative Field** (adicionar campo alternativo), abaixo de cada campo, dá a chats selecionados uma versão diferente. A lista **Active in** (ativo em) mostra só os chats que usam esta persona, e as atribuições ficam suspensas quando um chat escolhe outra persona. Você pode dar um nome a cada alternativa e trocar entre elas em **Chat Settings → Card Field Alternatives** (configurações do chat → alternativas dos campos do card). Veja [Use um campo alternativo em chats selecionados](creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
-- **Version history** (histórico de versões) fica na aba **Metadata**. Antes da sua primeira edição, ele mostra `Previous persona states will appear here after the next edit.` **Reset** exclui todos os instantâneos e define a versão como 1.0. Veja [Histórico de versões](creating-and-editing-characters.md#version-history).
+- **Version history** (histórico de versões) fica na seção **Card details**. Antes da sua primeira edição, ele mostra `Previous persona states will appear here after the next edit.` **Reset** exclui todos os instantâneos e define a versão como 1.0. Veja [Histórico de versões](creating-and-editing-characters.md#version-history).
 
 <a id="stats-tab"></a>
 
-### Aba Stats
+### Status de jogo
 
-A aba **Stats** tem dois blocos separados. Os dois alimentam o HUD, o painel de status mostrado na tela durante um chat.
-
-- **Enable Persona Stats** liga as barras de status, medidores de necessidades como fome e humor. Ao ativar do zero, você recebe Satiety, Energy, Hygiene e Mood, cada uma em 100 de 100. O agente **Persona Stats** ajusta esses valores conforme a história avança.
-- **Enable Roleplay Stats** (Ativar Status de Roleplay) liga os Pools (barras como HP e MP) e os Attributes (números como força). Os dois são explicados em [Cores do personagem e Status de Roleplay](colors-and-stats.md). Ao ativar do zero, você recebe HP e MP em 100 de 100 e STR, DEX, CON, INT, WIS e CHA em 10. Esses valores são enviados com a persona para o combate e o Game Mode, e para as rolagens opcionais. Os agentes não os atualizam.
-
-Um bloco **Game Mode Icon** (ícone de Game Mode) define a imagem do seu token em um combate de Game Mode. Veja [Ícone de Game Mode](colors-and-stats.md#game-mode-icon). Quando há um conjunto de regras de Game Mode (as regras de um jogo no estilo RPG de mesa) instalado, um bloco **Ruleset sheets** (fichas de conjuntos de regras) guarda a sua configuração inicial para ele. Veja [Fichas de conjuntos de regras](colors-and-stats.md#ruleset-sheets). Os valores que você define são o ponto de partida padrão dos chats novos.
+A seção **Game stats** tem dois blocos separados: **Enable Persona Stats** (barras de status para necessidades como fome e humor, que o agente **Persona Stats** ajusta conforme a história avança) e **Enable Roleplay Stats** (reservas como HP e atributos como força). Ela também tem **Game Mode Icon** (ícone de Game Mode) e, quando há um conjunto de regras de Game Mode instalado, **Ruleset sheets** (fichas de conjuntos de regras). Os valores que você define são o ponto de partida padrão dos chats novos. Veja [Status da persona](colors-and-stats.md#persona-stats) e [Como os agentes atualizam os seus status](colors-and-stats.md#how-agents-update-your-stats).
 
 ## Importar e exportar personas
 
-Para importar, clique em **Import** no painel **Personas**. A janela **Import Persona** aceita arquivos `.marinara` e `.json`, inclusive vários de uma vez. Um arquivo do Marinara restaura todos os detalhes, os sprites e a estrutura da galeria. Um arquivo JSON genérico, vindo de outra ferramenta, é mapeado campo a campo para uma persona nova. O nome é obrigatório. Cada arquivo mostra uma marca de sucesso ou de falha.
-
-Para exportar, clique em **…** e depois em **Export persona** no editor ou use **Export** (exportar) no modo de seleção. A janela **Export Persona** oferece dois formatos:
-
-| Formato | O que você recebe |
-| --- | --- |
-| **Marinara Native** | Todos os detalhes da persona no Marinara, os sprites e os lorebooks anexados. Use este formato para levar uma persona de uma instalação do Marinara para outra. |
-| **Compatible JSON** | Só os campos simples da persona, para outras ferramentas. |
-
-A exportação em massa baixa um único zip, com um arquivo por persona.
+As personas usam a mesma janela de importação e os mesmos formatos de exportação dos personagens. Para importar, clique em **Import** no painel **Personas**. A janela **Import Persona** aceita os mesmos arquivos de **Import character**, vários de uma vez. Para exportar, clique em **…** e depois em **Export persona** no editor ou use **Export** (exportar) no modo de seleção. A janela **Export Persona** oferece **Marinara Native**, **Compatible JSON** e **Compatible PNG Card**. Veja [Importar e exportar personas](import-export.md#import-and-export-personas).
 
 ## Duplicar ou excluir uma persona
 
@@ -147,8 +125,7 @@ Para excluir, clique em **Delete** em uma linha ou em **Delete persona** no menu
 - As pastas pertencem a uma biblioteca só, então o card sai das pastas dele.
 - Uma mensagem oferece **Undo** (desfazer) por alguns segundos. Ele move o card de volta para as pastas de onde saiu.
 - Professor Mari continua como personagem.
-- Em um chat em que você interpreta o card, continua interpretando-o, agora como um card da nova biblioteca. Os lorebooks, a roupa
-  e o histórico de mensagens dele nesse chat continuam com ele.
+- Em um chat em que você interpreta o card, continua interpretando-o, agora como um card da nova biblioteca. Os lorebooks, a roupa e o histórico de mensagens dele nesse chat continuam com ele.
 - Um Game mantém o jogador depois de uma movimentação. Um novo jogador de Game ainda precisa vir das suas personas.
 
 Para manter o card e fazer uma cópia independente na outra biblioteca, use **Add persona as character** ou **Import character as persona**.
@@ -161,6 +138,7 @@ Para manter o card e fazer uma cópia independente na outra biblioteca, use **Ad
 
 - [Escolhendo a persona de um chat](choosing-your-persona.md)
 - [Cores do personagem e Status de Roleplay](colors-and-stats.md)
+- [Guarda-roupa: roupas e transformações](wardrobe.md)
 - [Criando e editando personagens](creating-and-editing-characters.md)
 - [Perfis do Conversation Mode](../conversation/profiles.md)
 - [Macros](../prompts/macros.md)

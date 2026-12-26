@@ -4,25 +4,20 @@ In der Hintergrund-Bibliothek liegen Bilder, die du hochlädst und von Hand hint
 
 Ein Chat-Hintergrund erscheint in allen Chat-Modi. In Conversation-Chats bleibt der Farbverlauf aus **Conversation Theme** über dem Bild, und **Conversation background image opacity** (Deckkraft des Hintergrundbilds in Conversation) legt fest, wie stark das Bild durchscheint. Siehe [Darstellungseinstellungen](appearance-settings.md).
 
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
+
 ## Den Hintergrund eines Chats ändern
 
 Bevor du anfängst: Öffne den Chat, den du ändern willst. Der Hintergrund, den du wählst, gilt für diesen Chat.
 
-1. Öffne **Settings** (Einstellungen), dann **Appearance** (Darstellung), dann die Schaltfläche **App**.
-2. Tippe in **Backgrounds** (Hintergründe) auf **Browse library** (Bibliothek durchsuchen).
-3. Tippe auf ein Bild. Es wird zum Hintergrund dieses Chats, und das Fenster schließt sich.
+1. Öffne **Einstellungen → Darstellung → Hintergründe**. Die Auswahl zeigt eine Vorschau des aktuellen Hintergrunds oder **Standardhintergrund**, wenn keiner gewählt ist. Darunter liegen unter **Zuletzt verwendet** bis zu drei Hintergründe, die du mit einem Tipp wählst.
+2. Klick auf **Choose from library**. Das Fenster **Hintergrundbibliothek** öffnet sich.
+3. Klick auf ein Vorschaubild. Ein Häkchen erscheint, das Bild wird zum Hintergrund dieses Chats, und das Fenster schließt sich.
 
-Um ein eigenes Bild zu nutzen, importiere es zuerst (siehe [Einen Hintergrund importieren](#import-a-background)).
+Um den Standardhintergrund wiederherzustellen, klick in der Vorschau auf **Auf Standard zurücksetzen** oder erneut auf das ausgewählte Vorschaubild. Um ein eigenes Bild zu nutzen, importiere es zuerst (siehe [Einen Hintergrund importieren](#import-a-background)).
 
-## Wo die Hintergründe liegen
-
-1. Öffne **Settings**.
-2. Wähle den Tab **Appearance** und dann die Schaltfläche **App**.
-3. Suche den Abschnitt **Backgrounds**.
-
-Er enthält die Auswahl **Chat Background** (Chat-Hintergrund), den Schieberegler **Background Blur** (Hintergrundunschärfe) sowie die Bedienelemente **Conversation background image opacity** und **Chat List Backgrounds** (Hintergründe in der Chat-Liste). Mehr dazu unter [Darstellungseinstellungen](appearance-settings.md).
-
-Die Auswahl zeigt eine Vorschau des aktuellen Hintergrunds oder **Default background**, wenn keiner gewählt ist. Darunter liegen unter **Recent** (zuletzt genutzt) bis zu drei Hintergründe, die du mit einem Tipp wählst. Klick auf **Browse library**, um das Fenster **Background Library** (Hintergrund-Bibliothek) zu öffnen.
+Im Bereich **Hintergründe** findest du außerdem den Schieberegler **Hintergrundunschärfe** und die Einstellung **Hintergründe der Chatliste** (siehe [Darstellungseinstellungen](appearance-settings.md#backgrounds)).
 
 ## Die Hintergrund-Bibliothek
 
@@ -46,12 +41,6 @@ Die Schaltflächen unter **Filter by source** (nach Herkunft filtern) – **All 
 Die neuen Bilder erscheinen im Raster mit der Beschriftung **My upload**.
 
 Jede Datei muss JPG, PNG, GIF, WebP oder AVIF sein und darf bis zu 20 MB groß sein. Marinara prüft, was in der Datei steckt, nicht ihren Namen. Eine Datei, die kein Bild ist und auf `.png` umbenannt wurde, wird abgelehnt.
-
-### Einen Hintergrund für den aktuellen Chat wählen
-
-1. Öffne **Browse library**.
-2. Klick auf ein Vorschaubild. Ein Häkchen erscheint, das Bild wird zum Hintergrund dieses Chats, und das Fenster schließt sich.
-3. Zurück zum Standard geht es mit einem erneuten Klick auf das gewählte Vorschaubild oder mit dem X (**Clear selection**, Auswahl aufheben) auf der Vorschau.
 
 ### Suchen und filtern
 
@@ -130,9 +119,9 @@ Bei 0 zeigt er **Off**, und die Hintergründe bleiben scharf. Der Standard ist 0
 | --- | --- |
 | Der **Chat Background** eines Chats | Mit diesem Chat auf dem Server. Er begleitet den Chat auf jedes Gerät. |
 | Ordner und ihre Zuordnungen | Auf dem Server, zusammen mit der Bibliothek. |
-| Der Standard-Hintergrund für Roleplay und **Background Blur** | Pro Gerät. Sie werden nicht zwischen Browsern oder Geräten synchronisiert. |
+| Der Standardhintergrund für Roleplay und **Background Blur** | In deinen App-Einstellungen. Sie werden mit anderen Browsern und Geräten synchronisiert, die denselben Server nutzen. |
 
-Das vollständige Sync-Modell steht unter [Darstellungseinstellungen](appearance-settings.md).
+Wie die Synchronisierung insgesamt funktioniert, steht unter [Wie Einstellungen zwischen Geräten synchronisiert werden](../settings/settings-overview.md#how-settings-sync-across-devices).
 
 ## Verwandte Anleitungen
 

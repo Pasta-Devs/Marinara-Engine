@@ -45,7 +45,7 @@ Añades CSS a la tarjeta y luego lo activas en el chat.
 
 Los mensajes del personaje cambian de inmediato.
 
-Si no funcionó: los botones **Disabled**, **Exclusive** y **Chat** solo aparecen cuando un personaje activo del chat tiene CSS en sus **Creator Notes**. El CSS de una persona por sí solo no los muestra, así que el tema de una persona también necesita un personaje en el chat con un bloque `<style>`. Comprueba que tu bloque `<style>` se guardó. En los chats de Roleplay, **Color Character Names in Text** (colorear los nombres de personajes en el texto) está en **Characters**, debajo de **Add Character** (Añadir personaje).
+Si no funcionó: los botones **Disabled**, **Exclusive** y **Chat** solo aparecen cuando un personaje activo del chat tiene CSS en sus **Creator Notes**. El CSS de una persona por sí solo no los muestra, así que el tema de una persona también necesita un personaje en el chat con un bloque `<style>`. Comprueba que tu bloque `<style>` se guardó.
 
 El nombre brilla en rosa y el texto se vuelve rosa suave en todas las disposiciones. La regla de la burbuja añade un degradado morado con un borde rosa. `.mari-message-bubble` solo existe en la disposición **Bubbles** y en roleplay, así que en la disposición predeterminada **Linear** de Conversation la regla de la burbuja no hace nada.
 
@@ -241,7 +241,7 @@ El saneador elimina lo siguiente por seguridad.
 | Bloqueado | Por qué |
 | --- | --- |
 | `url(https://...)` | Sin peticiones de red, para evitar el rastreo y las fugas de datos. Solo se permite `url(data:...)`, para imágenes y fuentes en línea. |
-| `@font-face` con URLs externas | Solo se conservan las fuentes `data:`. El nombre de la familia se renombra para que no pueda anular las fuentes de la app. |
+| `@font-face` con URLs externas o `local()` | Solo se conservan las fuentes `data:`, y se elimina cualquier regla que use `local()`. El nombre de la familia se renombra para que no pueda anular las fuentes de la app. |
 | `@import` | Sin cargar hojas de estilo externas. |
 | Selectores `:has()` | No pueden sondear elementos fuera del chat. |
 | Reglas anidadas, `@scope` dentro de una regla, declaraciones escritas directamente en `@scope` y selectores que empiezan por `~` o `+` | Se eliminan, para que el Card CSS no pueda salir de su ámbito. Escribe selectores normales. |

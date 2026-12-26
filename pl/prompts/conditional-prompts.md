@@ -70,7 +70,7 @@ No specific scene is set.
 
 Każda strona warunku może być:
 
-1. Słowem kluczowym pola lub tożsamości, na przykład `char`, `user`, `group`, `persona`, `description`, `personality`, `scenario`, `input`, `model` albo `reasoning`. Odczytują one te same wartości co odpowiadające im makra. `group` wymienia pozostałe aktywne postacie, bez tej, która właśnie odpowiada.
+1. Słowem kluczowym pola lub tożsamości, na przykład `char` (także `character` lub `speaker`), `user`, `group`, `persona`, `description`, `personality`, `scenario`, `outfit`, `personaOutfit`, `input`, `model` albo `reasoning`. Odczytują one te same wartości co odpowiadające im makra. `group` wymienia pozostałe aktywne postacie, bez tej, która właśnie odpowiada.
 2. Wartością w cudzysłowie, na przykład `"Alice"`.
 3. Nazwą zmiennej presetu, na przykład `length`. Zobacz [Zmienne presetu](preset-variables.md).
 4. Jawnym odwołaniem do zmiennej, zapisanym jako `var:name` albo `var.name`.
@@ -81,7 +81,7 @@ Gołe słowo, które nie jest słowem kluczowym, Marinara bierze za nazwę zmien
 
 ### Cudzysłowy
 
-Stały tekst ujmij w prosty cudzysłów podwójny albo pojedynczy. Wewnątrz wartości w cudzysłowie znak cudzysłowu poprzedź ukośnikiem wstecznym, a nową linię zapisz jako `\n`. Wartość ze spacją, taką jak `"Dr Smith"`, zawsze ujmuj w cudzysłów. Kilka słów bez cudzysłowu Marinara czyta jako jedną nazwę zmiennej.
+Stały tekst ujmij w cudzysłów podwójny albo pojedynczy, prosty lub typograficzny. Wewnątrz wartości w cudzysłowie znak cudzysłowu poprzedź ukośnikiem wstecznym, a nową linię zapisz jako `\n`. Wartość ze spacją, taką jak `"Dr Smith"`, zawsze ujmuj w cudzysłów. Kilka słów bez cudzysłowu Marinara czyta jako jedną nazwę zmiennej.
 
 ## Bloki grupowe dla wielu postaci
 
@@ -277,14 +277,12 @@ Wszystkie modyfikatory można łączyć w dowolnej kolejności: `decision:"..." 
 
 ### Brak odpowiedzi oznacza nie
 
-Warunek decyzyjny jest fałszywy zawsze, gdy nie ma odpowiedzi: model decyzyjny nie został wybrany, nie odpowiedział na czas albo zawiódł. Dla `decision_choice:` każde porównanie jest fałszywe. Uwzględnij to w projekcie.
+Warunek decyzyjny jest fałszywy zawsze, gdy nie ma odpowiedzi: model decyzyjny nie został wybrany, nie odpowiedział na czas albo zawiódł. Dla `decision_choice:` każde porównanie jest fałszywe.
 
-- Używaj decyzji do dodawania lub przycinania wskazówek, nigdy do przenoszenia treści, od której zależy historia.
 - Daj każdemu blokowi decyzyjnemu wartość domyślną: nic albo `{{else}}`, które pasuje do każdej tury.
 - Nie łącz decyzji tak, by jedna błędna odpowiedź zmieniała kilka innych.
-- Nie uzależniaj zgody, ostrzeżeń o treści ani instrukcji bezpieczeństwa od decyzji.
 
-Każdy model może odpowiedzieć błędnie. Pisz dla "modelu decyzyjnego", a nie dla jednego produktu.
+Każdy model może odpowiedzieć błędnie. Dalsze wskazówki znajdziesz w sekcji [Przygotuj się na błędne odpowiedzi](../connections/decision-models.md#plan-for-wrong-answers).
 
 <a id="writing-statements"></a>
 
@@ -323,9 +321,7 @@ Do planu danego etapu wchodzą tylko stwierdzenia, których ten etap może uży�
 
 #### Żądania i czas
 
-Przy hostowanym koncie Decision jedna tura może wysłać kilka płatnych żądań. Stwierdzenia można grupować, ale aktywacja lorebooka, treść nowo aktywowanych wpisów, dopasowania rekurencyjne i fazy agentów mogą wymagać kolejnych grup. Lokalny model czatu zamiast opłat dodaje czas przetwarzania i odpowiada na `decision_choice:` osobnym pytaniem tak/nie dla każdej opcji.
-
-Każde żądanie ma limit czasu: domyślnie 1,5 sekundy dla hostowanego konta Decision albo 4 sekundy dla konta z modelem czatu zgodnym z OpenAI lub dla modelu lokalnego. Zobacz [Limity czasu](../connections/decision-models.md#time-limits). Lokalny model rozumujący wstrzymuje się przed odpowiedzią, chyba że włączysz **Also gate agents that run before the reply** (sprawdzaj także agentów działających przed odpowiedzią).
+Przy hostowanym koncie Decision jedna tura może wysłać kilka płatnych żądań. Stwierdzenia można grupować, ale aktywacja lorebooka, treść nowo aktywowanych wpisów, dopasowania rekurencyjne i fazy agentów mogą wymagać kolejnych grup. Lokalny model czatu zamiast opłat dodaje czas przetwarzania i odpowiada na `decision_choice:` osobnym pytaniem tak/nie dla każdej opcji. Każde stwierdzenie ma limit czasu zależny od modelu decyzyjnego. Zobacz [Limity czasu](../connections/decision-models.md#time-limits).
 
 <a id="answer-reuse"></a>
 
@@ -339,11 +335,7 @@ Brakujące lub nieudane odpowiedzi nie trafiają do pamięci podręcznej, więc 
 
 #### Pamięć podręczna promptu
 
-Pamięć podręczna promptu u dostawcy jest oddzielna od pamięci podręcznej odpowiedzi w aplikacji Marinara. Może ponownie wykorzystać niezmieniony początek promptu wysyłanego do modelu czatu. Zmiana gałęzi decyzyjnej może zatrzymać ponowne użycie od tego miejsca dalej, choć wcześniejsza niezmieniona część nadal może się kwalifikować. Rozliczenia zależą od dostawcy.
-
-Umieszczaj często zmieniające się bloki decyzyjne późno w prompcie, na przykład w instrukcjach po historii albo w płytkiej notatce autora. Decyzję blisko początku zostaw tylko wtedy, gdy jej odpowiedź rzadko się zmienia. Tak samo działają opcje zmiennych presetu, bo ich tekst trafia tam, gdzie występuje `{{name}}`.
-
-Przy bezpośrednim koncie Anthropic z włączonym **Enable prompt caching** (włącz pamięć podręczną promptu) Marinara oznacza koniec promptu systemowego oraz wiadomość czatu oddaloną o **Cache depth** (głębokość pamięci podręcznej) wiadomości od najnowszej (domyślnie 5). Zmiana przed historią może unieważnić granicę systemową i późniejszą historię. Zmiana po oznaczonej granicy historii może zachować część z pamięci podręcznej. Minimalne długości pamięci podręcznej zależą od modelu. Zobacz aktualny [przewodnik Anthropic po pamięci podręcznej promptu](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) lub [przewodnik OpenAI po pamięci podręcznej promptu](https://developers.openai.com/api/docs/guides/prompt-caching).
+Pamięć podręczna promptów u dostawcy, która ponownie wykorzystuje niezmieniony początek promptu, jest niezależna od tej pamięci odpowiedzi. Zmieniona gałąź decyzyjna może przerwać to wykorzystanie od miejsca, w którym się znajduje, więc umieszczaj często zmieniające się bloki decyzyjne późno w prompcie. Zobacz [Układanie sekcji pod kątem pamięci podręcznej promptów](presets.md#order-sections-for-prompt-caching).
 
 <a id="when-a-decision-branch-never-appears"></a>
 
@@ -352,7 +344,7 @@ Przy bezpośrednim koncie Anthropic z włączonym **Enable prompt caching** (wł
 Najbardziej prawdopodobne przyczyny, w kolejności:
 
 1. Nie wybrano modelu decyzyjnego. Każdy warunek decyzyjny jest fałszywy. Edytor pokazuje ostrzeżenie pod każdym polem, które go używa.
-2. Model decyzyjny nie odpowiada: błędny klucz, brak środków lub limit żądań na koncie hostowanym, model lokalny zatrzymany lub zbyt wolny albo zainstalowany model decyzyjny, który nie wystartował.
+2. Model decyzyjny nie odpowiada: błędny klucz, brak środków lub limit żądań na koncie hostowanym, model lokalny zatrzymany lub zbyt wolny albo zainstalowany model decyzyjny, który nie wystartował. Zobacz [Rozwiązywanie problemów z modelami decyzyjnymi](../connections/decision-models.md#troubleshooting).
 3. To model rozumujący, który wstrzymuje się przed odpowiedzią.
 4. Zbyt wiele stwierdzeń na etapie planowania, ponad limit.
 5. Odpowiada, ale poniżej swojego progu. Zwykle chodzi o sformułowanie.

@@ -6,6 +6,22 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 
 所有机制都不是必须用的。你可以跳过战斗和骰子，只玩故事。
 
+## 各个专题在哪
+
+- [Game Mode：战斗](combat.md)：遭遇战、行动菜单、伤害计算和快速反应事件。
+- [Game Mode：MRPG 职业](mrpg-classes.md)：选择职业、属性、等级与晋升、职业人物卡、共享游戏，以及把 Legacy 游戏迁移过去的方法。
+- [Game Mode：故事设置](story-settings.md)：内容分级、故事风格、暴力程度和内容边界。
+- [Game Mode：队伍与 NPC](party-and-npcs.md)：Character Profiles、人物卡和冒险日志。
+- [Game Mode：会话与存档](sessions-and-saves.md)：结束和开始会话、会话历史和检查点。
+- [Game Mode：地图、时间与天气](map-time-weather.md)：地图视图、时钟、天气和士气。
+- [Game Mode：骰子与技能检定](dice-and-skill-checks.md)：骰子菜单和技能检定规则。
+- [使用规则集游玩](rulesets.md)：获取、选择和构建规则集，以及规则集的检定和人物卡。
+- [Game Mode：规则集战斗](fighting-on-a-ruleset.md)：按规则集自身规则结算的战斗。
+- [Game Mode：HUD 小组件](hud-widgets.md)：屏幕上的状态小组件。
+- [游戏素材](game-assets.md)：音乐、音效、立绘和背景素材库。
+- [Storyboard 智能体指南](storyboard.md)：Game Mode 和 Roleplay 的分镜。
+- [Roleplay 模式：入门](../roleplay/getting-started.md)：作者注释在这里的用法也一样。
+
 ## 开始之前
 
 只需要一样东西：一个给 GM 用的 AI 账号。还没添加的话，见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
@@ -36,7 +52,7 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 
 | 步骤 | 设置内容 |
 | --- | --- |
-| **Connection**(连接) | **Game Name**(游戏名称)、运行 GM 的 **Model**，以及可选的 **Scene effects model**。**Game Mode**(游戏玩法) 卡片目前只显示 **VN**。 |
+| **Connection**(连接) | **Game Name**(游戏名称)、运行 GM 的 **Model**，以及可选的 **Scene effects model**。所有新游戏都是 **VN** 游戏。 |
 | **World**(世界) | 类型、背景、基调、难度、内容分级、故事风格、暴力程度、内容边界和语言。**Combat Preference**(战斗偏好) 为 **Turn-Based**(回合制)、**Tactical**(网格战斗) 或 **Narrated**(叙述式战斗)（见[战斗](combat.md)）。所有新游戏都采用 **MRPG**(Marinara RPG) 职业（见 [MRPG 职业](mrpg-classes.md)）。安装了规则集时，会出现 **Rules**(规则) 选项（见[选择规则](#choose-rules)）。 |
 | **Party**(队伍) | 你的用户角色（你扮演的角色）、**Game Master Mode**、队伍成员和 **GM intro message**(GM 开场消息)（见 [GM 开场消息](#the-gm-intro-message)）。每位成员的 MRPG 起始树来自其卡片的 **Game Mode** 区块（见[选择角色的树](mrpg-classes.md#choose-a-characters-trees)）。 |
 | **Goals**(目标) | 你想从这场冒险里得到什么。 |
@@ -46,9 +62,17 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 
 背景和目标下方给出的点子，每次打开向导都会变化。在 Tactical 游戏中，GM 会为每场战斗写一段简述，Marinara 据此生成棋盘。见[战斗](combat.md#tactical-battles-and-terrain)。
 
-**World** 步骤里还有针对首领的战斗选项。**GM directs bosses**(GM 控制首领) 默认开启。它让 GM 用你的 GM 连接来决定首领的回合，这可能要花一点时间。普通敌人自己做决定，除非 **GM directs bosses** 开启、且游戏的规则集把对手交给 Game Master 操控（见 [Game Master 文本](../extending/ruleset-sheets.md#game-master-text)）。**GM directs bosses** 开启时，**Game Master also plays named and brilliant opponents**(Game Master 也扮演有名有姓、才智超群的对手)（默认开启）让 GM 也扮演有名字的角色和非常聪明的敌人。另有两个选项始终显示：**Companions fight on their own**(同伴自主战斗)（默认开启；关掉它就由你自己操控整个队伍）和 **Let cruel opponents strike the fallen**(允许残忍的对手攻击倒下的角色)（默认关闭）。新游戏还提供 **Permadeath**(永久死亡)（默认关闭）：队伍成员若在战斗中倒下，且战斗结束前没有获救，就会永远离队。见[战斗](combat.md)。
+**World** 步骤里还有战斗选项。见[战斗](combat.md)。
 
-下载了 **Hierarchical Maps** 智能体（现在叫 World Maps，见 [World Maps](../agents/hierarchical-maps.md)）并开启 **Enable Agents** 后，**Features** 步骤还可以起草一份 **Hierarchical world map**(分层世界地图)、使用已保存的地图模板，或者关联一个共享世界。
+| 选项 | 默认值 | 作用 |
+| --- | --- | --- |
+| **GM directs bosses**(由 GM 指挥首领) | 开启 | GM 用你的 GM 连接来决定首领的回合，这可能要花一点时间。普通敌人自己做决定，除非游戏的规则集把对手交给游戏主持人操控（见 [Game Master 文本](../extending/ruleset-sheets.md#game-master-text)）。 |
+| **Game Master also plays named and brilliant opponents**(游戏主持人也指挥有名字和才智超群的对手) | 开启 | **GM directs bosses** 开启时显示。GM 也会扮演有名字的角色和非常聪明的敌人。 |
+| **Companions fight on their own**(同伴自主战斗) | 开启 | 关掉它就由你自己操控整个队伍。 |
+| **Let cruel opponents strike the fallen**(允许残忍的对手攻击倒下的角色) | 关闭 | 标为残忍的对手，例如食尸鬼或魔鬼，可能攻击已经倒下、濒临死亡的角色。 |
+| **Permadeath**(永久死亡) | 关闭 | 仅限新游戏。队伍成员若在战斗中倒下，且战斗结束前没有获救，就会永远离队。见[人物卡](mrpg-classes.md#the-character-sheet)。 |
+
+下载了 [World Maps](../agents/hierarchical-maps.md) 智能体并开启 **Enable Agents** 后，**Features** 步骤还可以起草一份 **Hierarchical world map**(分层世界地图)、使用已保存的地图模板，或者关联一个共享世界。
 
 ### 值得先了解的默认值
 
@@ -58,7 +82,7 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 | Tone | Heroic | 可多选。 |
 | Difficulty | Normal | **Casual**、**Normal**、**Hard** 或 **Brutal**。设置越高，战斗越难：MRPG 游戏会出现更多、更强的敌人（见 [MRPG 游戏中的战斗](combat.md#battles-in-an-mrpg-game)），Legacy 游戏中的敌人则会打得更重（见[难度缩放](combat.md#difficulty-scaling)）。 |
 | Content Rating (sexual content)(内容分级（性内容）) | SFW | **SFW** 或 **NSFW**。只涉及性内容。NSFW 只是允许，不会强制出现。 |
-| Story style(故事风格) | Standard(标准) | **Gentle**(温和) 会让 GM 带来的压力更小。见[故事风格、暴力程度和内容边界](#story-style-violence-and-content-boundaries)。 |
+| Story style(故事风格) | Standard(标准) | **Gentle**(温和) 会让 GM 带来的压力更小。见 [Game Mode：故事设置](story-settings.md)。 |
 | Violence(暴力程度) | Serious(严重)（SFW）或 Graphic(血腥)（NSFW） | **Mild**(轻微)、**Serious** 或 **Graphic**。与内容分级分开设置。 |
 | Content boundaries(内容边界) | 无 | GM 会从故事中排除的主题。 |
 | Language | English | 游戏内所有文字都用这个语言书写。 |
@@ -72,48 +96,13 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 | Start Muted | Off | 开局时所有音频静音。 |
 | Game Presentation | Standard | 见下文。 |
 
-<a id="story-style-violence-and-content-boundaries"></a>
+<a id="the-gentle-story-style"></a><a id="change-them-during-a-game"></a>
+<a id="content-boundaries"></a>
+<a id="edit-the-rating-guidelines"></a>
 
 ### 故事风格、暴力程度和内容边界
 
-**World** 步骤有四项设置，决定故事可以包含什么内容，以及这些内容带来的冲击有多大。它们集中在 **Content Rating (sexual content)** 下方。游戏开始后，除了内容分级，其余都可以修改。见[在游戏中修改这些设置](#change-them-during-a-game)。
-
-| 设置 | 决定什么 |
-| --- | --- |
-| **Content Rating (sexual content)** | **SFW**：允许恋爱和亲昵互动，性场景会淡出跳过。**NSFW**：性场景可以露骨描写。这项设置不决定其他内容。 |
-| **Story style** | **Standard**：失误和坏运气会带来切实的后果。**Gentle**：挑战仍然存在，但挫折不会升级为惩罚或创伤。 |
-| **Violence** | **Mild**、**Serious** 或 **Graphic**：决定如何呈现暴力。SFW 的初始值为 **Serious**，NSFW 为 **Graphic**，与这两种分级原本的含义一致。 |
-| **Content boundaries** | 绝不希望在故事中出现的主题，每行一项，例如 `harm to animals`。 |
-
-<a id="the-gentle-story-style"></a>
-
-#### 温和故事风格
-
-如果想享受故事和角色，又不想让 GM 惩罚每一次小失误，就选 **Gentle**。在 **Gentle** 下：
-
-- 挫折会让你花费时间、丢点面子、消耗资源或绕些弯路。GM 不会用受伤、羞辱、失去在乎的人，或你没有主动让故事走向的创伤来回应这些挫折。
-- GM 只会在角色自身的技能或选择能影响结果时要求技能检定。它不会针对角色无法控制的事掷骰，例如残障、健康状况、身体或出身。见[温和游戏中的技能检定](dice-and-skill-checks.md#skill-checks-in-a-gentle-game)。
-- 世界的规划带着温情：剧情线既源于创伤，也源于希望和关系；转折会带来惊喜，而不是背叛感。
-
-**Gentle** 只替换内置 GM 指令。如果你自己写了 **GM Prompt**，GM 会保留你的文字。战斗、伤害和难度设置在两种风格下的运作方式相同。
-
-#### 内容边界
-
-每行写一个主题，最多 40 个主题，总计 2,000 个字符。超出任一上限的内容都会被忽略。GM 会把每一项都视为硬性限制，优先于分级、基调、任何角色的性格和剧情。它不会提起这些主题，也不会用它们作为威胁、转折或背景故事，甚至不会暗示。如果你主动提起，GM 也只会简短带过，然后转向其他内容。内容边界适用于两种故事风格和两种分级，自定义分级指南也不能取消这些限制。
-
-> **注意：** 故事由 AI 模型编写，因此 Marinara 无法保证列出的主题绝不出现。如果出现了，可以切换备选回复或编辑回复。
-
-#### 编辑分级指南
-
-在分级按钮下方展开 **Edit rating guidelines**(编辑分级指南)，可以查看根据所选分级、暴力程度和故事风格发送给 GM 的文字。编辑它即可为这局游戏制定自己的内容规则，点击 **Reset to default**(重置为默认值) 则恢复内置文字。只要没有改动，它就会跟随所选的分级、暴力程度和风格变化。
-
-<a id="change-them-during-a-game"></a>
-
-#### 在游戏中修改这些设置
-
-打开 **Chat Settings → Prompt Preset**(聊天设置 → 提示词预设)。在游戏中，这个区域还提供 **Story style**、**Violence**、**Content boundaries** 和 **Rating guidelines**(分级指南)。修改从下一回合开始生效。内容分级本身在游戏创建后就固定了。
-
-提示词预设也可以携带故事风格、暴力程度和内容边界，方便在每局游戏中复用。见[游戏故事设置](../prompts/presets.md#game-story-settings)。
+**World** 步骤有四项设置，决定故事可以包含什么内容，以及这些内容带来的冲击有多大：**Content Rating (sexual content)**、**Story style**（**Standard** 或压力更小的 **Gentle**）、**Violence** 和 **Content boundaries**（GM 会从故事中排除的主题）。游戏开始后，除了内容分级，其余都可以在 **Chat Settings → Prompt Preset**(聊天设置 → 提示词预设) 中修改。见 [Game Mode：故事设置](story-settings.md)，其中包括[内容边界](story-settings.md#content-boundaries)和[编辑分级指南](story-settings.md#edit-the-rating-guidelines)。
 
 <a id="choose-rules"></a>
 
@@ -131,7 +120,7 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 - **Defined**(固定)：把第一条消息原样输入。游戏会以这段文字开场，重新生成也会得到相同的文字。
 - **Guided**(引导)：描述开场应该怎样进行，比如从哪里开始、有谁在场。GM 会据此写出开场。
 
-文字最多 8,000 个字符。其中不能包含双花括号，**Guided** 的文字也不能包含方括号。文字无法使用时，输入框会告诉你。世界的故事可以设定自己的开场。这时输入框会显示为锁定，你无法更改。
+文字最多 8,000 个字符。其中不能包含双花括号，**Guided** 的文字也不能包含方括号。文字无法使用时，输入框会告诉你。有些游戏的创作者已经设置好了开场。这时输入框会显示为锁定，你无法更改。
 
 ### Storyboard Optimized 呈现方式
 
@@ -155,6 +144,21 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 
 当前生效的模式会在菜单里显示 **On**。再点一次同一个菜单项就能关掉它。
 
+<a id="interrupt-the-gm"></a>
+
+### 打断 GM
+
+GM 正在写作时，可以用 **Interrupt**(打断) 按钮插话。输入的内容只有发送后才会提交。
+
+1. 点击 **Interrupt**。一个标题为 **Attempt to Interrupt?**(要尝试打断吗？) 的窗口会打开。
+2. 选择一项：
+   - **No**(否) 取消操作，让 GM 继续写。
+   - **Force interrupt**(强制打断) 直接插话，不会告诉 GM 你打断了它。输入框会出现绿色边框。
+   - **Yes**(是) 尝试在故事中打断，GM 可能阻止这次行动。输入框变红，应用会提示“using dice recommended”，同时骰子按钮闪动。掷骰可以帮上忙。
+3. 输入消息并发送。
+
+改变主意时，按 **Resume**(继续)。这会取消尚未提交的打断，让叙述继续。
+
 <a id="the-games-controls"></a>
 
 ## 游戏控件
@@ -169,7 +173,7 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 | **Game Assets**(游戏素材)（文件夹） | 场景媒体和 Asset Browser。见[游戏素材](game-assets.md)。 |
 | **Connected chat**(所连聊天) | 游戏关联到 Conversation 时显示。见[所连聊天](../chats/connected-chats.md#switching-between-connected-chats)。 |
 
-选择一个工具，电脑上会在可移动窗口中打开它，手机上则打开全宽面板。在电脑上，拖动工具的按钮即可移动它。在手机上，可以移动三点菜单，或者解锁后重新排列里面的工具。见[控制窗口及其按钮](../chats/chat-settings.md#control-windows-and-their-buttons)。
+选择一个工具，电脑上会在可移动窗口中打开它，手机上则打开全宽面板。在电脑上，拖动工具的按钮即可移动它。在手机上，可以移动三点菜单，或者解锁后重新排列里面的工具。见[控制窗口及其按钮](../chats/windows-and-layouts.md#control-windows-and-their-buttons)。
 
 也可以把某个控件留在 **Chat Settings** 里。打开控件的窗口，选择 **Put back in Chat Settings**(放回聊天设置)。它会作为可展开区域出现在那里，用它的弹出按钮可以再变回窗口。每局游戏都会保存你的选择。**Reset View**(重置视图) 会恢复初始布局。
 
@@ -192,7 +196,7 @@ Game Mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 
 Game Mode 会发起三种 AI 请求：
 
-1. **世界生成。** 点击 **Start Game** 时只跑一次。这是一次大请求，返回世界总览、初始地图、NPC、队伍人物卡和小组件。
+1. **世界生成。** 点击 **Create world** 时执行一次。一个大请求会返回世界概览、起始地图、NPC、队伍人物卡和小组件。
 2. **游戏回合。** 每条消息都会带上当前状态重新组一份提示词。GM 负责叙述并更新世界。战斗回合的数值由引擎而不是模型计算，所以结果保持公平。
 3. **会话摘要。** 结束一个会话时，GM 会写一份回顾和连贯性备注。开始下一个会话时，它会写一小段承接消息。更早的会话会被压缩成摘要，这样长战役也能装进模型。
 
@@ -235,7 +239,7 @@ Claude 和 Grok 订阅账号不支持原生工具调用。相关控件会说明�
 
 ### 明明选了黑暗基调，GM 却讲得很欢快
 
-检查游戏的 **Story style** 是否设为 **Standard**：**Gentle** 会刻意减轻挫折的冲击（见[温和故事风格](#the-gentle-story-style)）。有些模型总是保持乐观。在向导的偏好栏里写一条明确的指令，比如“叙述保持阴郁，失败不要美化”。或者换一个默认口吻贴合这个基调的模型。
+检查游戏的 **Story style** 是否设为 **Standard**：**Gentle** 会刻意减轻挫折的冲击（见[温和故事风格](story-settings.md#the-gentle-story-style)）。有些模型总是保持乐观。在向导的偏好栏里写一条明确的指令，比如“叙述保持阴郁，失败不要美化”。或者换一个默认口吻贴合这个基调的模型。
 
 <a id="the-model-declines-a-turn"></a>
 
@@ -246,16 +250,3 @@ Claude 和 Grok 订阅账号不支持原生工具调用。相关控件会说明�
 1. 重试这一回合。有些拒绝只是偶发。
 2. 如果编辑过分级指南，打开 **Chat Settings → Prompt Preset**，将 **Rating guidelines** 重置为内置文字。
 3. 为这局游戏换一个模型。
-
-## 各个专题在哪
-
-- [Game Mode：战斗](combat.md)：遭遇战、行动菜单、伤害计算和快速反应事件。
-- [Game Mode：MRPG 职业](mrpg-classes.md)：选择职业、属性、等级与晋升、职业人物卡、共享游戏，以及把 Legacy 游戏迁移过去的方法。
-- [Game Mode：队伍与 NPC](party-and-npcs.md)：Character Profiles、人物卡和冒险日志。
-- [Game Mode：会话与存档](sessions-and-saves.md)：结束和开始会话、会话历史和检查点。
-- [Game Mode：地图、时间与天气](map-time-weather.md)：地图视图、时钟、天气和士气。
-- [Game Mode：骰子与技能检定](dice-and-skill-checks.md)：骰子菜单和技能检定规则。
-- [Game Mode：HUD 小组件](hud-widgets.md)：屏幕上的状态小组件。
-- [游戏素材](game-assets.md)：音乐、音效、立绘和背景素材库。
-- [Storyboard 智能体指南](storyboard.md)：Game Mode 和 Roleplay 的分镜。
-- [Roleplay 模式：入门](../roleplay/getting-started.md)：作者注释在这里的用法也一样。

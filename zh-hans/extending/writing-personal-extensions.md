@@ -13,10 +13,10 @@
 选择能完成任务且权限最少的运行时：
 
 | 运行时 | 适用场景 | 重要边界 |
-| --- | --- | --- |
+| ---------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Sandboxed Browser Extension | 私有状态、当前聊天上下文、按钮、菜单操作，以及由 Marinara 渲染的面板 | 无法访问 Marinara DOM、Cookie、浏览器存储、网络或任意 HTML |
 | Server Extension | 需要托管计时器和扩展私有存储的后台逻辑 | 独立的操作系统沙箱；无法访问 Marinara 文件、密钥、网络、子进程或原生模块 |
-| Full-page External Extension | 需要访问 Marinara 页面或同源 API 的旧代码 | 没有沙箱；只用于已经逐字检查且完全信任的代码 |
+| Full page External Extension | 需要访问 Marinara 页面或同源 API 的旧代码 | 没有沙箱；只用于已经逐字检查且完全信任的代码 |
 
 Browser Extensions 可在所有受支持的平台上运行。Server Extensions 需要 macOS Seatbelt 或 Linux Bubblewrap。选择 Server Extension 前，请先查看[平台表](personal-extensions.md#platform-support)。
 
@@ -124,9 +124,11 @@ marinara.onCleanup(() => panel.remove());
 
 普通 UI 请使用[由 Marinara 渲染的面板](#add-a-marinara-rendered-panel)，需要感知聊天的行为请使用[当前聊天上下文](#use-active-chat-context)，自定义 `/roll` 写法则使用[骰子格式](#add-a-dice-format)。扩展状态应保存在 `marinara.storage` 中，而不是浏览器存储中。
 
-`showWindow({ title, elements, onEvent, onClose })` 会返回带有 `update({ title?, elements? })` 和 `close()` 的句柄。包内 CSS 会为这些沙箱 iframe 窗口设置样式；由主机渲染的内容始终使用 Marinara 自己的主题和控件。
+`showWindow({ title, elements, onEvent, onClose })` 会在不透明源 iframe 中打开临时窗口，使用与面板相同的固定控件，并返回带有 `update({ title?, elements? })` 和 `close()` 的句柄。包内 CSS 会为这些沙箱 iframe 窗口设置样式；由主机渲染的内容始终使用 Marinara 自己的主题和控件。如果希望这个工具能从 Marinara 的常规导航里进入，优先用界面贡献。
 
-安全 Browser 运行时不提供 DOM 或网络 API。请勿绕过这项边界。如果缺少实用能力，请请求范围明确的主机能力，而不要默认改用整页访问权限。
+安全 Browser 运行时不提供 DOM 或网络 API。请勿绕过这项边界。如果缺少实用能力，请在 [Marinara Engine GitHub 仓库](https://github.com/Pasta-Devs/Marinara-Engine/issues)提交 issue，请求范围明确的主机能力，而不要默认改用整页访问权限。
+
+<a id="context-capabilities"></a>
 
 ### 上下文能力
 
@@ -138,11 +140,11 @@ marinara.onCleanup(() => panel.remove());
 }
 ```
 
-- `read_active_characters` 会填充当前聊天中角色卡的受限字段。
-- `read_active_persona` 会填充已选用户角色的受限字段。
-- `full_page_access` 会选择不带沙箱的兼容运行时，且仅供 External Extensions 使用。
+- `read_active_characters` 用当前聊天中角色卡的有限字段填充 `characters`。
+- `read_active_persona` 用当前聊天选中的用户角色的有限字段填充 `persona`。
+- `full_page_access` 会选择不带沙箱的兼容运行时，且仅供 External Extensions 使用。见[旧版与整页扩展](#legacy-and-full-page-extensions)。
 
-更改能力会改变可执行代码的哈希、禁用扩展，并要求重新审核。
+没有相应权限时，`characters` 就一直是 `[]`，`persona` 就一直是 `null`。扩展申请的每一项权限，Marinara 都会在 **Requested access**(申请的权限) 里列出，并在精确哈希审批窗口里再列一次。增删任何一项能力都会改变可执行代码的哈希值，扩展随之禁用，需要重新批准。各权限返回的确切字段见[使用当前聊天的上下文](#use-active-chat-context)。
 
 <a id="what-a-browser-extension-can-do"></a>
 
@@ -153,16 +155,6 @@ Browser Extension 运行在一个不透明源沙箱 iframe 里的专用 Worker �
 扩展可以用 `marinara.ui.registerContribution(...)` 添加顶栏或侧边面板操作、Extensions 菜单项和常驻的右侧面板。这些界面由 Marinara 用当前主题和一组固定控件渲染：标题、文本、预格式化输出、按钮、文本输入框、下拉菜单、开关、滑块、颜色控件和间隔块。扩展只提供内容和状态，永远不提供 HTML、CSS、URL、React 组件或主机事件处理函数。
 
 不管来源是什么，所有沙箱内的 Browser Extension 都适用同一套界面能力和规则。导入的第三方扩展（External Extension）默认也运行在这个安全运行时里，除非它的扩展包明确申请 **Full page access**(整页访问)，或者使用了下文介绍的沙箱之前的 `marinara.extension` 格式。
-
-### 估算文本的 Token 数
-
-Browser、Full page access 和 Server Personal Extensions 都可以使用 Marinara 内置的文本 Token 数估算函数：
-
-```js
-const tokens = marinara.estimateTextTokens(text);
-```
-
-函数签名是 `estimateTextTokens(text: string): number`，`@marinara-engine/shared` 导出的 `PersonalExtensionTokenApi` 类型也描述了这个接口。调用是同步的，不需要额外能力，返回的是 Marinara 不依赖特定模型的 Token 数估算值，并非分词器计算的精确结果。在旧版 Engine 上，调用前先检查 `typeof marinara.estimateTextTokens === "function"`。
 
 <a id="add-a-marinara-rendered-panel"></a>
 
@@ -242,7 +234,7 @@ marinara.ui.registerContribution({
 
 ### 使用当前聊天的上下文
 
-Browser Extension API 第 5 版会给出一组不透明标识符，指向 Marinara 当前显示的那个聊天：
+`marinara.context`会给出一组不透明标识符，指向 Marinara 当前显示的那个聊天：
 
 ```js
 const renderForContext = async ({ chatId, characterId, characterIds, personaId, characters, persona }) => {
@@ -270,19 +262,7 @@ marinara.onCleanup(unsubscribe);
 
 `marinara.context.get()` 返回同样的当前快照，但不建立订阅。没有活动聊天时，`chatId` 为 `null`，`characterIds` 为空。只有聊天中恰好只有一个角色参与时，`characterId` 才有值；群聊会通过 `characterIds` 给出全部参与角色，`characterId` 保持为 `null`。`personaId` 只有在 `read_active_persona` 获批后才有值。
 
-聊天 ID 和角色 ID 始终可用，扩展可以拿它们给自己的私有存储划分命名空间。要拿到记录里的字段，需要在扩展清单里声明一个或两个可选权限：
-
-```json
-{
-  "runtime": "client",
-  "capabilities": ["read_active_characters", "read_active_persona"]
-}
-```
-
-- `read_active_characters` 会为参与当前聊天的角色卡填充 `characters`。
-- `read_active_persona` 会为当前聊天所选的用户角色填充 `persona`。
-
-没有相应权限时，对应的值就一直是 `[]` 或 `null`。扩展申请的每一项权限，Marinara 都会在 **Requested access**(申请的权限) 里列出，并在精确哈希审批窗口里再列一次。增删任何一项权限都会改变可执行代码的哈希值，扩展随之禁用，需要重新批准。
+聊天和角色 ID 始终可用，扩展可以用它们为自己的私有存储划分命名空间。`characters` 和 `persona` 记录字段需要[上下文能力](#context-capabilities)中的可选权限。
 
 角色快照只包含 `id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe` 和 `conversationDisplayName`。用户角色快照只包含 `id`、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe` 和 `conversationDisplayName`。文本在跨过沙箱桥之前长度就已经受限。
 
@@ -292,7 +272,7 @@ Marinara 绝不会发送消息、创作者备注、系统提示词、历史后�
 
 ### 添加骰子格式
 
-Browser Extension API 第 6 版允许扩展为 `/roll` 添加自己的写法，例如叙事骰池。扩展解析写法，指定要掷哪些骰子；Marinara 用自身安全的掷骰器掷出骰子，再把骰面交回扩展。扩展可以解释掷骰结果的含义，但不能决定掷出了什么。
+`marinara.dice.registerFormat`允许扩展为 `/roll` 添加自己的写法，例如叙事骰池。扩展解析写法，指定要掷哪些骰子；Marinara 用自身安全的掷骰器掷出骰子，再把骰面交回扩展。扩展可以解释掷骰结果的含义，但不能决定掷出了什么。
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -325,6 +305,8 @@ marinara.onCleanup(() => format.remove());
 
 骰子格式适用于浏览器中的 `/roll`。游戏主持人的 `roll_dice` 工具和其他服务端掷骰仍使用内置写法和规则集骰子。在旧版 Engine 上调用前，先检查 `typeof marinara.dice?.registerFormat === "function"`。
 
+<a id="legacy-and-full-page-extensions"></a>
+
 ### 旧版扩展与整页扩展
 
 天气控制器、提示词编辑器这类比较完整的工作流，都是合适的贡献用例。它们的安全移植版可以用一个菜单入口或顶栏入口，配合逐步更新的面板来实现。已有的扩展包如果会注入 DOM 浮层、查询 Marinara 的 CSS 选择器、遍历 React 内部结构或调用同源 `/api` 路由，就无法原样导入安全运行时。
@@ -342,13 +324,11 @@ marinara.onCleanup(() => format.remove());
 
 **整页访问权限不是一项沙箱能力。** 获批的 JavaScript 和 CSS 直接运行在 Marinara 的页面里。这些代码能读取或修改当前浏览器会话可见的一切，能查看聊天和角色卡，能使用浏览器存储、发起网络请求、调用同源的 Marinara API。它的实际页面权限，和你往浏览器控制台里粘贴一段代码没有区别。Professor Mari 的草稿不能申请这项权限。
 
-整页扩展应使用 `marinara.fetch(...)` 发送网络请求。它的签名和返回结果与 `window.fetch` 相同，同时让 **Settings > Addons > External Extensions**(设置 → 插件 → 外部扩展) 能够显示该扩展在当前会话中的请求数、响应所报告的传输字节数、近期请求频率，以及持续高流量警告。整页访问的代码属于受信任的页面代码，因此仍可直接调用原始的 `window.fetch`，但这些请求无法归属于该扩展。
+整页扩展应使用 `marinara.fetch(...)` 发送网络请求。它的签名和返回结果与 `window.fetch` 相同，同时让 **Settings → Addons → External Extensions**(设置 → 插件 → 外部扩展) 能够显示该扩展在当前会话中的请求数、响应所报告的传输字节数、近期请求频率，以及持续高流量警告。整页访问的代码属于受信任的页面代码，因此仍可直接调用原始的 `window.fetch`，但这些请求无法归属于该扩展。
 
 Marinara 会把不带显式 `capabilities` 字段的旧版 `kind: "marinara.extension"` v1 封装识别成沙箱之前的老扩展包，并在导入时给它分配 **Full page access**。这样 WeatherTweaker 这类旧扩展包就能走进正确的审查流程，而不是在 Worker 里悄无声息地失败。如果一个新扩展包用了这种封装、却想留在安全运行时里，就必须写上 `"capabilities": []`。
 
 External Extension 的两道开关和精确哈希审批依然适用。代码、CSS 或权限一旦变化，扩展就会自动禁用，需要重新批准。禁用时，Marinara 会移除自己插入的脚本和样式表节点，取消通过兼容 API 创建的计时器，并执行通过 `marinara.onCleanup(...)` 注册的回调。由于页面代码可以创建未登记的监听器、计时器、全局变量和 DOM 改动，清理只能做到尽力而为；禁用扩展后如果还有残留，刷新一下页面。
-
-旧的 `marinara.ui.showWindow(...)` API 仍然可用，它会在不透明源 iframe 里开一个临时窗口，用的是同一组固定控件，返回 `update(...)` 和 `close()` 句柄。如果希望这个工具能从 Marinara 的常规导航里进入，优先用界面贡献。
 
 ## Server Extension 快速入门
 
@@ -395,9 +375,19 @@ marinara.onCleanup(() => marinara.clearInterval(timer));
 
 `docs/examples/personal-extensions/server-minimal/` 中提供了同一个可运行包。
 
-服务器代码会获得 `marinara.runtime`、`marinara.version`、扩展身份信息、`log`、`storage`、托管计时器和 `onCleanup`。它无法访问文件系统、进程、网络、模块加载功能或 Marinara 数据库。
+服务器代码会获得 `marinara.runtime`、`marinara.version`、扩展身份信息、`log`、`storage`、`estimateTextTokens`、托管计时器和 `onCleanup`。它无法访问文件系统、进程、网络、模块加载功能或 Marinara 数据库。
 
 主机无法建立 Seatbelt 或 Bubblewrap 时，Server Extensions 会保持禁用。这是平台限制，不是扩展错误。
+
+## 估算文本的 Token 数
+
+Browser、Full page access 和 Server Personal Extensions 都可以使用 Marinara 内置的文本 Token 数估算函数：
+
+```js
+const tokens = marinara.estimateTextTokens(text);
+```
+
+函数签名是 `estimateTextTokens(text: string): number`，`@marinara-engine/shared` 导出的 `PersonalExtensionTokenApi` 类型也描述了这个接口。调用是同步的，不需要额外能力，返回的是 Marinara 不依赖特定模型的 Token 数估算值，并非分词器计算的精确结果。在旧版 Engine 上，调用前先检查 `typeof marinara.estimateTextTokens === "function"`。
 
 ## 包和清单参考
 
@@ -421,11 +411,11 @@ marinara.onCleanup(() => marinara.clearInterval(timer));
 ### 验证限制
 
 | 内容 | 当前边界 |
-| --- | --- |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
 | 名称 / 版本 / 说明 | 200 个字符 / 64 个字符 / 2,000 个字符 |
 | Browser 或 Server JS | 每个字段没有单独的源码上限；外层文件、压缩包或请求的边界仍然适用 |
 | CSS | 256 KiB |
-| 导入的 ZIP | 压缩后 32 MiB，每个文本条目 2 MiB，解压后文本总量 16 MiB |
+| 导入的 ZIP | 压缩后 256 MiB，每个文本条目 2 MiB，解压后文本总量 16 MiB |
 | 私有存储 | 每个扩展最多 1,000,000 字节的序列化 JSON |
 
 ZIP、请求、沙箱消息和存储限制分别保护不同的传输或运行时边界；它们不是针对可执行源码的政策。
@@ -436,9 +426,9 @@ ZIP、请求、沙箱消息和存储限制分别保护不同的传输或运行�
 - 编辑代码、CSS、运行时或能力会清除批准并禁用扩展。
 - 重新导入同名项目会在确认后更新现有记录。逐字节完全相同的重新导入会保留当前哈希和批准；可执行内容发生变化则会清除批准。数字版本表示降级时，Marinara 会发出警告。
 - **Export**(导出) 会把当前清单和源文件写入可移植包。批准状态绝不会导出。
-- 恢复修订版本、导入档案或恢复备份后，扩展会保持禁用，直到重新审核。
-- **Disable**(禁用) 会停止运行时和已注册的清理操作。如果整页代码产生了未注册的副作用，可能需要重新加载页面。
-- **Delete**(删除) 会删除已安装记录。如果以后可能还需要源码，请先导出。
+- **Disable**(禁用) 会停止运行时，并执行已注册的清理操作。如果整页代码产生了未注册的副作用，可能需要重新加载页面。
+
+版本历史、恢复、删除，以及修复出问题的扩展，见[导出、版本与恢复](personal-extensions.md#export-revisions-and-recovery)。
 
 ## 调试
 
@@ -460,4 +450,4 @@ CSS、私有存储、导入压缩包和运行时消息分别有独立的安全�
 - [Personal Extensions](personal-extensions.md)
 - [服务器配置](../CONFIGURATION.md)
 - [故障排除](../TROUBLESHOOTING.md)
-- [Personal Extension 架构](../development/personal-extensions.md)
+- [个人扩展架构](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)，供维护者参考

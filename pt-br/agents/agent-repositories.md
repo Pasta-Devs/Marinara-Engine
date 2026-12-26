@@ -1,0 +1,80 @@
+# Repositórios de agentes e External Extensions
+
+Marinara instala seus agentes oficiais de um catálogo confiável. Este guia trata das outras fontes: arquivos de agentes de outras pessoas, repositórios do GitHub de agentes e conjuntos de regras de Game Mode, e extensões de terceiros. Cada uma fica bloqueada até você liberá-la de propósito, porque executa prompts ou código que ninguém verificou.
+
+<a id="how-installed-agent-packages-are-kept"></a>
+
+## Como os pacotes de agentes instalados são mantidos
+
+Instale agentes oficiais opcionais pelo aplicativo: **Agents → Agent Organizer** (agentes → Organizador de agentes). Marinara escolhe o catálogo [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) que corresponde à sua versão principal.
+
+- **Atualizações:** Marinara pergunta antes de baixar uma nova versão de um pacote instalado. **Not now** (agora não) mantém a versão atual e deixa **Update** (atualizar) no Agent Organizer. Uma instalação nova não tem pacotes.
+- **Onde os pacotes ficam:** `DATA_DIR/capability-packages`. Volumes do Docker, pastas de dados personalizadas, backups e atualizações normais os preservam. Isso vale para o aplicativo para computador, Docker e Termux. O iOS e outros navegadores usam os pacotes do servidor que os hospeda.
+- **Uso do disco:** Marinara mantém a versão atual e a anterior de cada pacote e exclui as versões mais antigas e as cópias temporárias em `DATA_DIR/capability-runtime-snapshots`. Os dados dos pacotes nunca são excluídos.
+- **Sem internet:** Os pacotes instalados continuam funcionando na versão que têm quando o GitHub está inacessível, uma atualização é recusada ou a verificação falha.
+
+<a id="allow-custom-agent-imports"></a>
+
+## Permitir importações de agentes personalizados
+
+Arquivos, pastas e repositórios externos de agentes ficam bloqueados. Para permiti-los, ative **Allow custom Agent imports** (permitir importações de agentes personalizados) em **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo). Isso não exige variável de ambiente. Os controles de importação ficam desativados até você fazer isso.
+
+Cada importação mostra primeiro os recursos solicitados pelo agente, e cada permissão precisa da sua aprovação. Desligar o botão liga/desliga interrompe os agentes importados. Os agentes criados no Marinara e os pacotes oficiais não são afetados. Para ver as etapas de importação e o que Marinara remove de um agente importado, veja [Importar e exportar agentes](custom-agents.md#import-and-export-agents).
+
+<a id="add-a-custom-agent-repository"></a>
+
+## Adicionar um repositório de agentes personalizados
+
+Os repositórios ficam desativados por padrão porque seus prompts e ferramentas não foram verificados.
+
+1. No computador que executa Marinara, defina `ENABLE_CUSTOM_AGENT_REPOS=true` no `.env`. Veja [Editar o arquivo .env](../CONFIGURATION.md#edit-the-env-file).
+2. Ative **Allow custom Agent imports** em **Settings → Advanced → Danger Zone**.
+3. Abra **Agents → Agent Organizer → Custom Sources** (agentes → Organizador de agentes → Fontes personalizadas) e informe o endereço de um repositório público do GitHub. Só são aceitas URLs da raiz de repositórios do GitHub.
+4. Confira a prévia e confirme para adicionar a fonte.
+
+A sincronização é manual. Marinara nunca clona nem consulta repositórios em segundo plano. Aplicar alterações posteriores de uma fonte também exige a sua confirmação.
+
+### O que um repositório pode conter
+
+Um repositório publica agentes, conjuntos de regras de Game Mode ou ambos. Na raiz:
+
+- `agents.json` é um array no formato de agente para download:
+
+  ```json
+  [
+    {
+      "id": "continuity-helper",
+      "name": "Continuity Helper",
+      "description": "Checks recent turns for contradictions.",
+      "phase": "post_processing",
+      "enabledByDefault": false,
+      "category": "writer",
+      "defaultPromptTemplate": "Check {{messages}} for continuity errors."
+    }
+  ]
+  ```
+
+- `rulesets` guarda um conjunto de regras por arquivo `.json`, até 32 arquivos de 512 KB. Só são lidos os arquivos diretamente dentro dessa pasta. A prévia lista o nome, a versão e a abrangência de cada conjunto de regras. O texto de Game Master de um conjunto de regras vai para o modelo em toda partida que o usa, então instale apenas de pessoas em quem você confia.
+
+Os conjuntos de regras importados recebem o nome do proprietário do repositório, como `alice/my-5e`, para nunca usarem um nome oficial. Todas as versões são mantidas, e uma partida usa a versão exata com que começou. Se a mesma versão chegar com conteúdo diferente, Marinara mantém a instalada e orienta você a pedir ao autor que aumente o número da versão. Um arquivo que Marinara não consegue ler é listado com o motivo e ignorado.
+
+### O que uma sincronização muda
+
+Na sincronização, os valores remotos de prompt, configurações e ferramentas substituem os valores gerenciados pelo repositório mostrados na prévia. Suas escolhas de conta e imagens continuam locais. Se um agente desaparecer da origem, ele continua como um agente local normal e perde apenas o vínculo com o repositório. Remover uma fonte funciona do mesmo jeito, e seus conjuntos de regras continuam instalados.
+
+## Permitir que um agente leia sua própria saída anterior
+
+Agentes personalizados podem ativar **Previous output** (saída anterior) em **Context Sources** (fontes de contexto) para ler sua própria última saída bem-sucedida, incluindo um campo privado de contexto JSON. Veja [Outras configurações](custom-agents.md#other-settings).
+
+<a id="allow-external-extensions"></a>
+
+## Permitir External Extensions
+
+Importações de extensões de terceiros precisam de duas autorizações: `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` (a permissão do operador do servidor) e **Allow third-party extension imports** (permitir a importação de extensões de terceiros) em **Settings → Advanced → Danger Zone** (a sua aceitação). A seção **External Extensions** (extensões externas) aparece então em **Settings → Addons**. Para ver as etapas, os formatos de arquivo e os riscos de **Full page access** (acesso total à página), veja [Permitir importações de terceiros](../extending/personal-extensions.md#allow-third-party-imports).
+
+## Guias relacionados
+
+- [Agentes: ajudantes de IA para os seus chats](agents-overview.md)
+- [Criar agentes personalizados](custom-agents.md)
+- [Personal Extensions](../extending/personal-extensions.md)
+- [Referência de configuração do servidor](../CONFIGURATION.md#privileged-apis-admin_secret)

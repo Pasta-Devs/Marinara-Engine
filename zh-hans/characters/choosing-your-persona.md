@@ -36,7 +36,7 @@
 
 ### 为消息中的用户角色名字着色
 
-在 Roleplay 聊天中，**Persona** 区域有 **Color Persona Name in Text**(为正文中的用户角色名称着色) 开关。它会用用户角色的名字颜色显示消息中的用户角色名字、Conversation 显示名称和 **Other names**(其他名字)。在你改动这项设置前，它会跟随 **Characters** 区域的 **Color Character Names in Text**(为正文中的角色名称着色) 设置。聊天中如果有同名角色，该角色仍用自己的颜色。要显示颜色，先在用户角色的 **Colors**(颜色) 选项卡中设置名字颜色。
+在 Roleplay 聊天中，**Persona** 区域有 **Color Persona Name in Text**(为正文中的用户角色名称着色) 开关。它会用用户角色的名字颜色显示消息中的用户角色名字、Conversation 显示名称和 **Other names**(其他名字)。在你改动这项设置前，它会跟随 **Characters** 区域的 **Color Character Names in Text**(为正文中的角色名称着色) 设置。聊天中如果有同名角色，该角色仍用自己的颜色。要显示颜色，先在 Persona Editor(用户角色编辑器) 的 **Colors**(颜色) 区域中设置用户角色的名字颜色。
 
 <a id="send-only-your-public-face"></a>
 
@@ -49,7 +49,7 @@
 - 智能体按各自的 **Persona** 来源设置读取。见[其他设置](../agents/custom-agents.md#other-settings)。
 - 预设里的 `{{persona}}`、`{{personaBackstory}}` 等宏仍会发送各自指定的内容。这个开关改变的是预设中的 **Persona** 标记。见[预设](../prompts/presets.md)。
 
-**Public Face** 该写什么，见[Card 选项卡](personas.md#card-tab)。
+**Public Face** 该写什么，见[性格与故事](personas.md#personality--story)。
 
 ## 新建聊天时
 

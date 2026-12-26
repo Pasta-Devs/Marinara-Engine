@@ -7,11 +7,8 @@ Dateipfade und gespeicherte Maschinenwerte.
 Englisch ist das kanonische Locale und zugleich der Fallback zur Laufzeit. Fehlt eine Übersetzung aus der Community,
 erscheint deshalb der englische Text – und nicht ein Schlüsselname oder ein leeres Bedienelement.
 
-Die Oberflächensprache wählst du unter **Settings > General > App Behavior > Language** (Einstellungen > Allgemein >
-App-Verhalten > Sprache). Die Auswahl wirkt sich auf Marinaras Bedienelemente und Hinweistexte aus, nicht auf
+Die Oberflächensprache wählst du unter **Einstellungen → Allgemein → App-Verhalten → Sprache**. Die Auswahl wirkt sich auf Marinaras Bedienelemente und Hinweistexte aus, nicht auf
 Prompts, selbst verfasste Inhalte oder Chat-Nachrichten. Wählst du eine andere Sprache als Englisch, wird ihr Paket bei Bedarf heruntergeladen. **Refresh language pack** (Sprachpaket aktualisieren) lädt neue Übersetzungen. Heruntergeladene Pakete liegen unter `DATA_DIR/ui-packs` und funktionieren offline. Schlägt der Download fehl, bleiben die aktuelle Sprache und das installierte Paket unverändert. Beim Start oder Update werden Pakete nie automatisch heruntergeladen.
-
-Beim ersten Update von einer Version mit mitgelieferten Übersetzungen fällt eine zuvor gewählte andere Sprache auf Englisch zurück. Wähle die Sprache erneut, um sie herunterzuladen. Eigene Inhalte und andere Einstellungen bleiben unverändert.
 
 ## Unterstützte Oberflächensprachen
 
@@ -84,12 +81,14 @@ Für eine kleine Formulierungskorrektur genügt der Web-Editor von GitHub:
 3. Ändere nur den übersetzten Wert. Der Schlüssel, zeichengenaue Platzhalter wie `{{name}}` und die JSON-Syntax
    bleiben erhalten.
 4. Committe die Änderung in deinem Fork auf einen eng umrissenen Branch.
-5. Aktualisiere das Paketmanifest und validiere es mit dem folgenden Befehl. Öffne dann einen Pull Request gegen **`docs-i18n`**, nicht gegen `staging` oder `main`.
+5. Der Web-Editor kann die Prüfung nicht ausführen. Klone deinen Fork, checke den Branch aus und halte daneben eine Engine-Entwicklungs-Installation von `staging` als englische Quelle bereit. Aktualisiere das Paketmanifest und validiere es mit den Befehlen aus Schritt 5 unter [Eine neue Lokalisierung einreichen](#submit-a-new-localization). Pushe den Branch und öffne dann einen Pull Request gegen **`docs-i18n`**, nicht gegen `staging` oder `main`.
 6. Nenne in der PR-Beschreibung die Sprache, erläutere die korrigierte Bedeutung und gib an, ob du die Sprache
    fließend beherrschst oder maschinell nachgeholfen hast.
 
 Wähle einen Titel wie `Improve French UI translation`. Mehrere zusammenhängende Korrekturen an einem Locale dürfen
 sich einen PR teilen. Unabhängige Codeänderungen gehören separat.
+
+<a id="submit-a-new-localization"></a>
 
 ## Eine neue Lokalisierung einreichen
 
@@ -117,7 +116,7 @@ Danach:
    node scripts/ui-i18n/validate-packs.mjs /path/to/Engine/packages/client/src/localization/locales/en.json
    ```
 
-6. Für neue Sprachen ist zusätzlich ein kleiner Engine-PR nötig, der ihren Code zu `UI_LANGUAGE_CODES` in `packages/shared/src/utils/ui-locales.ts` hinzufügt. Aktualisierungen vorhandener Pakete benötigen keine Engine-Änderung. Wähle die Sprache nach der Veröffentlichung unter **Settings > General** und prüfe sie auf Desktop und Mobilgerät: lange Beschriftungen, Tooltips, Lade- und Fehlerzustände sowie die Schreibrichtung.
+6. Für neue Sprachen ist zusätzlich ein kleiner Engine-PR nötig, der ihren Code zu `UI_LANGUAGE_CODES` in `packages/shared/src/utils/ui-locales.ts` hinzufügt. Aktualisierungen vorhandener Pakete benötigen keine Engine-Änderung. Wähle die Sprache nach der Veröffentlichung unter **Einstellungen → Allgemein** und prüfe sie auf Desktop und Mobilgerät: lange Beschriftungen, Tooltips, Lade- und Fehlerzustände sowie die Schreibrichtung.
 7. Schieb den Branch in deinen Fork und
    [öffne einen Pull Request](https://github.com/Pasta-Devs/Marinara-Engine/compare); wähle dabei
    `Pasta-Devs/Marinara-Engine:docs-i18n` als Basis.

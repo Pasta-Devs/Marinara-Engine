@@ -45,12 +45,12 @@ RoleplayとConversationで別々に保存されます。各モードのすべて
 | **Stored guidance**(保存された指示) | この返信を方向づけた指示を表示します。指示を使って作った返信と、Impersonateで作った返信のみ。 |
 | **View model thoughts**(モデルの思考を表示) | モデルの隠れた推論を開きます。モデルが推論を返した場合のみ。 |
 | **Show original before rewrite**(書き直し前の原文を表示) / **Show rewritten version**(書き直し後を表示) | エージェント(返信と並行して動く補助機能)がメッセージを書き直したときに、元の文章と書き直した文章を切り替えます。 |
-| **Mark as new start**(新しい開始点にする) | Roleplayのみ。Advanced Memory(Marinaraの長期記憶機能)がオンのとき、モデルによるチャットの記憶をこのメッセージから始めます。[Advanced Memory](../agents/memory.md)を参照してください。 |
+| **Mark as new start**(新しい開始点にする) | Roleplayのみ。Advanced Memory(Marinaraの長期記憶機能)がオンのとき、モデルによるチャットの記憶をこのメッセージから始めます。[Advanced Memory Recall](../agents/advanced-memory.md)を参照してください。 |
 | **Speak** / **Stop speaking** | Text to Speechがオンのとき、メッセージを読み上げます。 |
 | **Voice controls** | Roleplayのみ。このメッセージの読み上げ、一時停止、キャッシュ済み音声の消去、音量の操作を開きます。 |
 | **Pause speaking**(読み上げを一時停止) / **Resume speaking**(読み上げを再開) / **Restart speaking**(読み上げをやり直す) | Text to Speech(メッセージを音声で読み上げる機能)がオンで読み上げ中のとき、音声を操作します。 |
 
-詳しくは次を参照してください: [Peek Prompt](peek-prompt.md)、[チャットの分岐](branches.md)、[シーン](../roleplay/scenes.md)(シーンのチャットとは、チャットから分岐した短いRoleplayです)、[メッセージの翻訳](../integrations/message-translation.md)、[Text to Speech (TTS)の設定](../media/tts-setup.md)、[ガイド付き生成とImpersonate](guided-and-impersonate.md)、[非公開メモ](../roleplay/getting-started.md#your-private-notes)。
+詳しくは次を参照してください: [Peek Prompt](peek-prompt.md)、[チャットの分岐](branches.md)、[シーン](../roleplay/scenes.md)(シーンのチャットとは、チャットから分岐した短いRoleplayです)、[メッセージの翻訳](../integrations/message-translation.md)、[Text to Speech (TTS)の設定](../media/tts-setup.md)、[ガイド付き生成とImpersonate](guided-and-impersonate.md)、[非公開メモ](../roleplay/commands.md#your-private-notes)。
 
 ## メッセージの編集
 
@@ -61,20 +61,20 @@ RoleplayとConversationで別々に保存されます。各モードのすべて
 
 **Settings → General → Input & Editing**(設定 → 一般 → 入力と編集)にある2つの設定を使うと、編集をすばやく始められます。どちらもデフォルトでオンです。
 
-- **Up Arrow edits last message**(上矢印キーで最後のメッセージを編集): 入力欄が空のときに<kbd>Up</kbd>を押します。
-- **Double-click edits messages**(ダブルクリックでメッセージを編集): Roleplayのメッセージをダブルクリックまたはダブルタップします。
+- **Up arrow edits last message**(上矢印キーで最後のメッセージを編集): 入力欄が空のときに<kbd>Up</kbd>を押します。
+- **Double-click edits messages in Roleplay**(ダブルクリックでメッセージを編集): Roleplayのメッセージをダブルクリックまたはダブルタップします。
 
 ## メッセージの削除
 
-1. メッセージの**Delete**(削除)をクリックします。**Delete message**(メッセージの削除)ダイアログが開きます。
+1. メッセージの**Delete**(削除)をクリックします。**Delete message?**(メッセージを削除)ダイアログが開きます。
 2. 選択肢を1つ選びます。
 
 | 選択肢 | 動作 |
 | --- | --- |
-| **Delete only this swipe (1/3)** | 表示中のスワイプを削除します。スワイプが2つ以上あるときだけ表示されます。 |
-| **Delete all other swipes** | 表示中のスワイプを残し、ほかのスワイプを削除します。スワイプが2つ以上あるときだけ表示されます。 |
-| **Delete this message** | メッセージを、すべてのスワイプごと削除します。 |
-| **Delete more** | このメッセージとそれより下のメッセージをすべて選択し、選択バーを開きます。 |
+| **Delete this swipe only (1 of 3)**(このスワイプのみ削除(1/3)) | 表示中のスワイプを削除します。スワイプが複数あるときだけ表示されます。 |
+| **Delete other swipes**(ほかのスワイプをすべて削除) | 表示中のスワイプを残し、ほかを削除します。スワイプが複数あるときだけ表示されます。 |
+| **Delete message**(このメッセージを削除) | メッセージとそのすべてのスワイプを削除します。 |
+| **Select more messages…**(さらに削除) | このメッセージと、それより下のすべてのメッセージを選択し、選択バーを開きます。 |
 | **Cancel** | ダイアログを閉じます。 |
 
 選択バーが出ているあいだは、メッセージをクリックすると選択に加わります。**Select all messages above**(上のメッセージをすべて選択)と**Select all messages below**(下のメッセージをすべて選択)は選択範囲を広げ、**Unselect all**(すべての選択を解除)は選択を解除します。**Delete selected**(選択したものを削除)で、選択したメッセージを削除します。バーには選択中の件数が表示されます。
@@ -89,7 +89,7 @@ RoleplayとConversationで別々に保存されます。各モードのすべて
 - 数字の入力欄で、スワイプに直接移動します。番号を入力して<kbd>Enter</kbd>を押してください。ラベルは**Jump to swipe 1-N**です。
 - いちばん新しいスワイプを表示しているときは、次へ進むボタンが**Generate next swipe**(次のスワイプを生成)に変わり、新しいスワイプを作ります。
 
-最後のスワイプは削除できません。削除しようとすると「Cannot delete the last remaining swipe」と表示されます。代わりに**Delete this message**を使ってください。
+最後のスワイプは削除できません。削除しようとすると「Cannot delete the last remaining swipe」と表示されます。代わりに**Delete message**を使ってください。
 
 ## 再生成、続きの生成、やり直し
 
@@ -121,11 +121,11 @@ Marinaraは、新しい文章の前に空行を1つ入れます。最後の文�
 
 Roleplayのグループチャットでは、**Hide from AI**を押すとアバターの選択画面が開きます。グループのアバターを選ぶと全員から隠し、キャラクターを1人以上選ぶとそのキャラクターからだけ隠します。メッセージに付く目に斜線のマークで、誰が見られないかがわかります。キャラクターが1人のチャットでは、ボタンを押すとそのまま隠す、または隠すのをやめます。
 
-あるキャラクターからメッセージを隠しても、そのキャラクターはメッセージ内のささやきを受け取ります。ただし、それ以外の部分は受け取りません。全員から隠すと、ささやきも届かなくなります。[ささやきと秘密](../roleplay/getting-started.md#whispers-and-secrets)を参照してください。
+あるキャラクターからメッセージを隠しても、そのキャラクターはメッセージ内のささやきを受け取ります。ただし、それ以外の部分は受け取りません。全員から隠すと、ささやきも届かなくなります。[ささやきと秘密](../roleplay/commands.md#whispers-and-secrets)を参照してください。
 
 範囲を指定して隠すには、`/hide`と`/unhide`を使います。[スラッシュコマンド](slash-commands.md)を参照してください。メッセージ番号は、最初のメッセージを1として数えます。
 
-Advanced Memoryの**Decide who sees new messages**(新しいメッセージを見られる相手を決める)がオンの場合、1人ずつ返信するグループチャットでは、新しいメッセージがその場にいないキャラクターから自動的に隠されます。自分で選んだ設定が常に優先されます。[新しいメッセージを見られる相手の決定](../agents/memory.md#deciding-who-sees-new-messages)を参照してください。
+Advanced Memoryの**Decide who sees new messages**(新しいメッセージを見られる相手を決める)がオンの場合、1人ずつ返信するグループチャットでは、新しいメッセージがその場にいないキャラクターから自動的に隠されます。自分で選んだ設定が常に優先されます。[新しいメッセージを見られる相手の決定](../agents/advanced-memory.md#deciding-who-sees-new-messages)を参照してください。
 
 <a id="message-display-toggles"></a>
 
@@ -138,4 +138,11 @@ Advanced Memoryの**Decide who sees new messages**(新しいメッセージを�
 | **Show message numbers** | オフ | 各メッセージの番号です。`/goto`、`/hide`、`/unhide`で使う番号と同じです。 |
 | **Show token usage on messages** | オフ | AIの返信ごとの、プロンプトと生成分のトークン数です(トークンとは、モデルが数える文章の小さな単位です)。取得できる場合は、キャッシュのヒット数と返信にかかった時間も表示します。 |
 | **Show model name on messages** | オフ | 各返信を書いたモデルです。 |
-| **Show "older messages not sent" note**(「送信されなかった古いメッセージ」の注記を表示) | オン | 古いメッセージがプロンプトに収まらなかったとき、返信の下に「1109 older messages not sent」のような注記を表示します。返信が途中で切れた、または空だったことを伝える注記は常に表示されます。 |
+| **Show when older messages were left out**(古いメッセージが省かれたときに表示) | オン | 古いメッセージがプロンプトに収まらなかったとき、返信の下に「1109 older messages not sent」などの注記を表示します。返信が途切れたり空だったりする場合の注記は、常に表示されます。 |
+
+## 関連ガイド
+
+- [メッセージの送信とストリーミング](sending-and-streaming.md): 返信の送信、停止、再試行。
+- [チャットの分岐](branches.md): **Branch from here**と分岐の一覧。
+- [ガイド付き生成とImpersonate](guided-and-impersonate.md): ガイド付きの再生成と保存された指示。
+- [スラッシュコマンド一覧](slash-commands.md): `/continue`、`/hide`、`/unhide`、`/goto`。

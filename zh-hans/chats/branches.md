@@ -1,6 +1,6 @@
 # 聊天分支
 
-分支是聊天截至某条消息的一份副本。想试试另一条走向、同时让原聊天保持不变时，就用分支。本指南介绍分支的创建、切换、查看、改名、删除、导出和导入。
+分支是聊天截至某条消息的一份副本。想试试另一条走向、同时让原聊天保持不变时，就用分支。
 
 同一个聊天的所有分支会归到一组。在聊天列表里，聊天仍只占一行，旁边显示分支数量。只要组内至少有一个分支记录了它源自哪个聊天，点击数量就能打开分支树；没有这项记录的分支直接放在聊天下面。如果组内没有任何分支有这项记录（较早的或导入的分支），这一组就始终只占一行，要从 **Chat Branches**(聊天分支) 打开它的分支。从分支再开的分支会嵌套在它下面，所以你看到的是一棵树。每个分支都有显示名称和最后活跃时间，所以可以把它们标成“友好结局”和“黑暗结局”。显示名称和聊天名称是两回事。Game 聊天组始终只占一行，因为 Game 会话是编号的会话，不是分支。
 
@@ -17,7 +17,7 @@ Marinara 会把截至这条消息（含这条）的聊天复制成一个名为 *
 - 使用与来源聊天相同的 **Card Field Alternatives**(卡片字段替代版本)。在分支里更改其中一项，来源聊天保持不变。见[在选定聊天中使用替代字段](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats)。
 - 复制每一条消息，包括全部备选回复，以及当前激活的是哪一条。见[消息操作](messages.md)。
 - 复制与这些消息绑定的追踪器状态和游戏状态。
-- 在 Roleplay 聊天里保留 Advanced Memory 已经做好的工作。更早的、已经结束的场景的记忆仍然可以回忆。你作为分支起点的那个场景会重新变成进行中的场景，它原来的记忆会被丢弃。见[记忆功能与聊天摘要](../agents/memory.md)。
+- 在 Roleplay 聊天里保留 Advanced Memory 已经做好的工作。更早的、已经结束的场景的记忆仍然可以回忆。你作为分支起点的那个场景会重新变成进行中的场景，它原来的记忆会被丢弃。见[Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history)。
 - 留在来源聊天所在的同一个聊天文件夹里。
 
 按天和按周的摘要不会带过来。完全落在被复制消息范围之内的滚动摘要会带过来。跨过分支点的摘要，以及没有消息数据的旧摘要，都不会带过来，新分支会重新生成这些摘要。
@@ -26,7 +26,7 @@ Marinara 会把截至这条消息（含这条）的聊天复制成一个名为 *
 
 ## Chat Branches 区域
 
-打开 **Chat Settings**(聊天设置)，展开 **Chat Name**(聊天名称) 下方的 **Chat Branches**。它的标题显示分支数量。在电脑上可以把它弹出为独立窗口。见[聊天设置](chat-settings.md#popping-a-section-out-into-its-own-window)。
+打开 **Chat Settings**(聊天设置)，展开 **Chat Name**(聊天名称) 下方的 **Chat Branches**。它的标题显示分支数量。在电脑上可以把它弹出为独立窗口。见[把分区弹出为独立窗口](windows-and-layouts.md#pop-a-section-out-into-its-own-window)。
 
 这个区域列出这个聊天的每个分支，你正在看的排在最前面。每行显示显示名称和最近更新时间。点击某一行就会切换到那个分支。
 
@@ -37,7 +37,7 @@ Marinara 会把截至这条消息（含这条）的聊天复制成一个名为 *
 | **Branch graph**(分支图) | 打开分支图窗口。见下文。 |
 | **JSONL**、**Text**、**Markdown**、**Story** | 导出你正在看的分支。见[导出与导入聊天](export-import.md)。 |
 | **Export a range**(导出指定范围) | 导出聊天的一部分。Game 中没有。见[导出与导入聊天](export-import.md#export-part-of-a-chat)。 |
-| **Import**(导入) | 把一个 `.jsonl` 文件添加为新分支。见下文。 |
+| **Import**(导入) | 把一个 `.jsonl` 文件添加为新分支。见[把聊天导入为新分支](export-import.md#import-a-chat-as-a-new-branch)。 |
 | **Stats**(统计) | 打开你正在看的分支的聊天统计。 |
 
 ### 查看分支图
@@ -65,6 +65,8 @@ Marinara 会把截至这条消息（含这条）的聊天复制成一个名为 *
 
 名称为空或没有改动时会被忽略。
 
+<a id="delete-a-branch"></a>
+
 ### 删除一个分支
 
 1. 在 **Chat Branches** 中，点击分支那一行的垃圾桶按钮。
@@ -76,10 +78,7 @@ Marinara 会把截至这条消息（含这条）的聊天复制成一个名为 *
 
 ### 把文件导入成新分支
 
-1. 在 **Chat Branches** 中点击 **Import**。
-2. 选择一个从 SillyTavern 或 Marinara 导出的 `.jsonl` 文件。
-
-Marinara 会把它添加成当前聊天组里的一个新分支，显示“Imported N messages as a new branch”，然后切换到这个分支。
+**Chat Branches** 中的 **Import** 会把 SillyTavern 或 Marinara 的 `.jsonl` 文件添加到当前聊天中，作为一个新分支。见[把聊天导入为新分支](export-import.md#import-a-chat-as-a-new-branch)。
 
 ## 分支之间如何关联
 
@@ -89,3 +88,10 @@ Marinara 会把它添加成当前聊天组里的一个新分支，显示“Impor
 - 从一个分支再开分支时，记录的父级是那个分支，而不是最初的根聊天。
 - 只要组内至少有一个分支记录了来源，点击聊天列表里的数量就会打开分支树。来源不明的分支直接放在聊天下面。没有任何已知来源的聊天组只占一行，它的分支要从 **Chat Branches** 进入。
 - 删除父聊天不会改变子分支记录的来源。删除整个分支组会删掉组里的每一个聊天。
+
+## 相关指南
+
+- [导出与导入聊天](export-import.md)：导出分支，或从文件导入分支。
+- [管理聊天列表](managing-chats.md)：聊天列表中的分支组。
+- [场景：分支出一段角色扮演](../roleplay/scenes.md)：场景聊天中的 **Clone from here**。
+- [消息操作](messages.md)：分支会复制的备选回复。

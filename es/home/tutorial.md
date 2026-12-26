@@ -5,15 +5,15 @@ El tutorial es un recorrido guiado que empieza la primera vez que abres Marinara
 ## Volver a ver el tutorial
 
 1. Ve a la pantalla de inicio.
-2. Haz clic en el marcador **Tutorial**, o haz clic en **Replay tutorial** (Repetir tutorial) en el widget **Learn the engine** (Aprende a usar el motor).
+2. Haz clic en el marcador **Tutorial**, o haz clic en **Replay tutorial** (Repetir tutorial) en el widget **Learn the Engine** (Aprende a usar el motor).
 
 El recorrido empieza otra vez desde el primer paso. En un teléfono, toca el botón de marcadores a la izquierda de las pestañas para ver los marcadores.
 
 ## Saltar el tutorial
 
-Cada tarjeta tiene un botón para saltar. En la primera tarjeta dice **Skip Tutorial** (Saltar tutorial). En las tarjetas posteriores dice **Skip** (Saltar). Haz clic en él para terminar el recorrido de inmediato.
+Cada tarjeta tiene un botón para saltar. En la primera tarjeta dice **Skip Tutorial** (Saltar tutorial). En las tarjetas posteriores dice **Skip** (Saltar). Haz clic en él, o pulsa <kbd>Esc</kbd>, para terminar el recorrido de inmediato.
 
-- **Skip**, **Skip Tutorial** y **Get Started** (Empezar) marcan los tres el recorrido como completado, así que no vuelve a empezar por sí solo. También pueden desbloquear el logro **Diligent Student**.
+- **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> y **Get Started** (Empezar) marcan el recorrido como completado, así que no vuelve a empezar por sí solo. También pueden desbloquear el logro **Diligent Student**.
 - Solo **Get Started** guarda el idioma de las guías que elegiste en la última tarjeta (el idioma de las guías de la app). **Skip** lo deja como estaba. Puedes cambiarlo más tarde en **Settings → General** (Configuración → General).
 
 ## Cómo funciona el recorrido
@@ -46,7 +46,7 @@ En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debaj
 | 14 | **Home: Your Story Hub** (Inicio: tu centro de historias) | Vuelve a la pantalla de inicio. La pantalla de inicio es donde continúas un chat, empiezas uno nuevo y organizas los widgets. |
 | 15 | **Ask Me Where Things Are** (Pregúntame dónde están las cosas) | La barra de búsqueda de la parte superior de la pantalla de inicio. En un teléfono, la tarjeta te indica que deslices hacia abajo desde la barra superior de la app. |
 | 16 | **Guides and Home Controls** (Guías y controles de inicio) | Los marcadores **Documentation** (Documentación), **Tutorial**, **FAQ** y **Widgets**. |
-| 17 | **Migrating from SillyTavern?** (¿Migrando desde SillyTavern?) | De nuevo el botón **Settings**. Abre **Settings** en la pestaña **Imports** (Importaciones). |
+| 17 | **Migrating from SillyTavern?** (¿Migrando desde SillyTavern?) | De nuevo el botón **Settings**. Abre **Settings** en la pestaña **Data** (Datos). |
 | 18 | **You're All Set!** (¡Todo listo!) | El botón del panel **Connections** una vez más. |
 | 19 | **One Last Thing: Guide Language** (Una última cosa: el idioma de las guías) | El marcador **Documentation**. Una lista **Documentation Language** (Idioma de la documentación) establece el idioma de las guías de la app. Las guías que todavía no están traducidas se muestran en inglés. |
 

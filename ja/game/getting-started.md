@@ -6,6 +6,22 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 すべての仕組みを使う必要はありません。戦闘とダイスを使わずに、物語を楽しむために遊ぶこともできます。
 
+## 各トピックの解説はどこにあるか
+
+- [Game Mode: 戦闘](combat.md): エンカウント、アクションメニュー、ダメージの計算、クイックタイムイベント
+- [Game Mode: MRPGクラス](mrpg-classes.md): クラスの選択、ステータス、レベルとクラスアップ、クラスシート、共有ゲーム、Legacyゲームの移行
+- [Game Mode: 物語の設定](story-settings.md): コンテンツのレーティング、物語のスタイル、暴力表現、コンテンツの制限です。
+- [Game Mode: パーティーとNPC](party-and-npcs.md): Character Profiles、シート、Adventure Journal
+- [Game Mode: セッションとセーブデータ](sessions-and-saves.md): セッションの終了と開始、履歴、チェックポイント
+- [Game Mode: マップ、時間、天候](map-time-weather.md): マップの表示、時計、天候、士気
+- [Game Mode: ダイスとスキル判定](dice-and-skill-checks.md): ダイスのメニューとスキル判定のルール
+- [ルールセットで遊ぶ](rulesets.md): ルールセットの入手、選択、作成、判定、シートです。
+- [Game Mode: ルールセットでの戦闘](fighting-on-a-ruleset.md): ルールセットが独自のルールで解決する戦闘です。
+- [Game Mode: HUDウィジェット](hud-widgets.md): 画面上の状態ウィジェット
+- [ゲームアセット](game-assets.md): 音楽、効果音、スプライト、背景のライブラリー
+- [Storyboardエージェントガイド](storyboard.md): Game ModeとRoleplayの絵コンテ
+- [Roleplayモード: はじめに](../roleplay/getting-started.md): Author's Notesは、ここでも同じように使えます。
+
 ## 始める前に
 
 必要なものは1つだけです。ゲームマスター用のAIのアカウントです。まだ追加していない場合は[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
@@ -36,7 +52,7 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 | ステップ | 設定する内容 |
 | --- | --- |
-| **Connection** | **Game Name**(ゲーム名)、GMを動かす**Model**(モデル)、任意の**Scene effects model**(シーン効果のモデル)です。**Game Mode**(ゲームモード)のカードには、今のところ**VN**だけが表示されます。 |
+| **Connection** | **Game Name**(ゲーム名)、GMを動かす**Model**(モデル)、任意の**Scene effects model**(シーン効果のモデル)です。新しいゲームはすべて**VN**ゲームです。 |
 | **World** | ジャンル、舞台、雰囲気、難易度、コンテンツ区分、物語のスタイル、暴力表現、コンテンツの制限、言語です。**Combat Preference**(戦闘の種類)は**Turn-Based**(ターン制のメニュー式戦闘)、**Tactical**(グリッド式戦闘)、**Narrated**(語りによる戦闘)のいずれかです([戦闘](combat.md)を参照)。新しいゲームはすべて**MRPG**(Marinara RPG)クラスで遊びます([MRPGクラス](mrpg-classes.md)を参照)。ルールセットがインストールされていると、**Rules**(ルール)の選択肢が表示されます([ルールを選ぶ](#choose-rules)を参照)。 |
 | **Party** | 自分のペルソナ(自分が演じるキャラクター)、**Game Master Mode**(ゲームマスターのモード)、パーティーメンバー、**GM intro message**(GMの導入メッセージ)です([GMの導入メッセージ](#the-gm-intro-message)を参照)。各メンバーの開始時のMRPGツリーは、そのカードの**Game Mode**セクションから決まります([キャラクターのツリーを選ぶ](mrpg-classes.md#choose-a-characters-trees)を参照)。 |
 | **Goals** | 冒険に何を求めるかです。 |
@@ -46,9 +62,17 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 舞台と目標の下に表示されるアイデアは、ウィザードを開くたびに変わります。Tacticalのゲームでは、GMが戦闘ごとに短い概要を書き、Marinaraがそれをもとに盤面を作ります。[戦闘](combat.md#tactical-battles-and-terrain)を参照してください。
 
-**World**のステップには、ボスに関する戦闘の選択肢もあります。**GM directs bosses**(GMがボスを操作)はデフォルトでオンです。GMの接続を使ってGMがボスのターンを決めるため、少し時間がかかることがあります。通常の敵は自分で行動を決めます。ただし、**GM directs bosses**がオンで、ゲームのルールセットが敵側をGame Masterに任せている場合は別です([Game Master向けの文章](../extending/ruleset-sheets.md#game-master-text)を参照)。**GM directs bosses**がオンの間は、**Game Master also plays named and brilliant opponents**(名前のある敵と非常に賢い敵もGame Masterが演じる、デフォルトでオン)によって、名前のあるキャラクターや非常に賢い敵もGMが演じます。さらに2つの選択肢が常に表示されます。**Companions fight on their own**(仲間が自分で戦う、デフォルトでオン。オフにするとパーティー全体を自分で操作します)と、**Let cruel opponents strike the fallen**(残酷な相手が倒れた者を攻撃できるようにする、デフォルトでオフ)です。新しいゲームでは**Permadeath**(永久死、デフォルトでオフ)も選べます。戦闘で倒れ、戦闘終了までに救出されなかったパーティーメンバーは永久に失われます。[戦闘](combat.md)を参照してください。
+**World**のステップには、戦闘の選択肢もあります。[戦闘](combat.md)を参照してください。
 
-**Hierarchical Maps**エージェント(現在の名前はWorld Maps。[World Maps](../agents/hierarchical-maps.md)を参照)をダウンロードし、**Enable Agents**をオンにしていると、**Features**のステップで**Hierarchical world map**の下書きを作ったり、保存したマップのテンプレートを使ったり、共有された世界をリンクしたりもできます。
+| 選択肢 | デフォルト | 働き |
+| --- | --- | --- |
+| **GM directs bosses**(GMがボスを指揮) | オン | GMの接続を使ってGMがボスのターンを決めるため、少し時間がかかることがあります。通常の敵は自分で行動を決めます。ただし、ゲームのルールセットが敵側をGame Masterに任せている場合は別です([Game Master向けの文章](../extending/ruleset-sheets.md#game-master-text)を参照)。 |
+| **Game Master also plays named and brilliant opponents**(ゲームマスターが名前のある相手や並外れた知性を持つ相手も操作) | オン | **GM directs bosses**がオンの間に表示されます。名前のあるキャラクターや非常に賢い敵もGMが演じます。 |
+| **Companions fight on their own**(仲間が自分で戦う) | オン | オフにするとパーティー全体を自分で操作します。 |
+| **Let cruel opponents strike the fallen**(残酷な相手が倒れた者を攻撃できるようにする) | オフ | グールやデヴィルなど、残酷とされる相手は、すでに倒れて瀕死のキャラクターを攻撃することがあります。 |
+| **Permadeath**(永久死) | オフ | 新しいゲームだけの設定です。戦闘で倒れ、戦闘終了までに救出されなかったパーティーメンバーは永久に失われます。[キャラクターシート](mrpg-classes.md#the-character-sheet)を参照してください。 |
+
+[World Maps](../agents/hierarchical-maps.md)エージェントをダウンロードし、**Enable Agents**をオンにしていると、**Features**のステップで**Hierarchical world map**の下書きを作ったり、保存したマップのテンプレートを使ったり、共有された世界をリンクしたりもできます。
 
 ### 覚えておきたいデフォルト
 
@@ -58,7 +82,7 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 | Tone | Heroic | 複数選択できます。 |
 | Difficulty | Normal | **Casual**、**Normal**、**Hard**、**Brutal**のいずれかです。上の設定ほど戦闘が難しくなります。MRPGゲームでは敵が増えて強くなり([ゲームでのMRPG戦闘](combat.md#battles-in-an-mrpg-game)を参照)、Legacyゲームでは敵の攻撃が重くなります([難易度による補正](combat.md#difficulty-scaling)を参照)。 |
 | Content Rating (sexual content) | SFW | **SFW**か**NSFW**です。性的な内容だけを対象にします。NSFWは性的な内容を許可するだけで、強制はしません。 |
-| Story style | Standard | **Gentle**(穏やか)では、GMがストレスを抑えて進行します。[物語のスタイル、暴力表現、コンテンツの制限](#story-style-violence-and-content-boundaries)を参照してください。 |
+| Story style | Standard | **Gentle**(穏やか)では、GMがストレスを抑えて進行します。[Game Mode: 物語の設定](story-settings.md)を参照してください。 |
 | Violence | Serious (SFW)またはGraphic (NSFW) | **Mild**(軽度)、**Serious**(深刻)、**Graphic**(生々しい)のいずれかです。コンテンツのレーティングとは別に設定します。 |
 | Content boundaries | なし | GMが物語に出さない題材です。 |
 | Language | English | ゲーム内のテキストはすべてこの言語で書かれます。 |
@@ -72,48 +96,13 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 | Start Muted | Off | すべての音声をミュートした状態でゲームを始めます。 |
 | Game Presentation | Standard | 下記を参照してください。 |
 
-<a id="story-style-violence-and-content-boundaries"></a>
+<a id="the-gentle-story-style"></a><a id="change-them-during-a-game"></a>
+<a id="content-boundaries"></a>
+<a id="edit-the-rating-guidelines"></a>
 
 ### 物語のスタイル、暴力表現、コンテンツの制限
 
-**World**(世界)のステップには、物語に何を含めるか、どれほど厳しい展開にするかを決める4つの設定があります。**Content Rating (sexual content)**(コンテンツのレーティング(性的な内容))の下にまとまっています。コンテンツのレーティング以外は、ゲーム開始後も変更できます。[ゲーム中の変更](#change-them-during-a-game)を参照してください。
-
-| 設定 | 決める内容 |
-| --- | --- |
-| **Content Rating (sexual content)** | **SFW**(全年齢向け): 恋愛や愛情表現は含まれますが、性的な場面は暗転で省略されます。**NSFW**(成人向け): 性的な場面を露骨に描写できます。これ以外の内容は決めません。 |
-| **Story style**(物語のスタイル) | **Standard**(標準): ミスや不運は、実際の不利益につながります。**Gentle**(穏やか): 本物の困難はありますが、挫折が罰やトラウマにまで発展することはありません。 |
-| **Violence**(暴力表現) | **Mild**(軽度)、**Serious**(深刻)、**Graphic**(生々しい): 暴力の描写方法です。初期値はSFWでは**Serious**、NSFWでは**Graphic**で、それぞれのレーティングが従来含んでいた表現に相当します。 |
-| **Content boundaries**(コンテンツの制限) | `harm to animals`のように、物語に絶対に出したくない題材を1行に1つずつ書きます。 |
-
-<a id="the-gentle-story-style"></a>
-
-#### Gentleの物語のスタイル
-
-小さなミスのたびにGMから罰を受けることなく、物語やキャラクターを楽しみたい場合は**Gentle**(穏やか)を選んでください。**Gentle**では、次のようになります。
-
-- 挫折によって失うのは時間、面目、資源であり、遠回りが必要になることもあります。GMは、その代わりにけが、屈辱、大切な人の喪失、望んで向かったわけではないトラウマを与えることはありません。
-- GMがスキル判定を求めるのは、キャラクター自身のスキルや選択が結果を左右するときだけです。障害、疾患、身体、生い立ちなど、キャラクターが制御できないものをダイスで判定することはありません。[Gentleのゲームでのスキル判定](dice-and-skill-checks.md#skill-checks-in-a-gentle-game)を参照してください。
-- 世界は温かみを持って計画されます。物語の展開は、傷だけでなく希望や人間関係からも生まれ、どんでん返しは裏切りではなく驚きをもたらします。
-
-**Gentle**が置き換えるのは、内蔵のGMへの指示だけです。独自の**GM Prompt**(GMのプロンプト)を書いた場合、GMはその文章を使い続けます。戦闘、ダメージ、難易度の設定は、どちらのスタイルでも同じように働きます。
-
-#### Content boundaries
-
-題材を1行に1つずつ、最大40件、合計2,000文字まで書いてください。どちらかの上限を超えた部分は除外されます。GMは、それぞれを必ず守る制限として扱い、レーティング、トーン、どのキャラクターの性格、物語の筋書きよりも優先します。その題材を持ち出したり、脅し、どんでん返し、背景設定に使ったり、ほのめかしたりしません。自分からその題材を持ち出した場合も、GMは短く扱って先に進みます。制限はどちらの物語のスタイルでも、どちらのレーティングでも働き、独自のレーティングのガイドラインで解除することもできません。
-
-> **Note:** 物語を書くのはAIモデルなので、Marinaraは指定した題材が絶対に登場しないとは保証できません。紛れ込んだ場合は、返信をスワイプするか編集してください。
-
-#### レーティングのガイドラインの編集
-
-レーティングのボタンの下にある**Edit rating guidelines**(レーティングのガイドラインを編集)を展開すると、選択したレーティング、暴力表現、物語のスタイルに応じてGMに送られる文章を確認できます。編集すると、このゲーム独自のコンテンツルールを設定できます。内蔵の文章に戻すには、**Reset to default**(デフォルトに戻す)をクリックしてください。変更しない間は、選んだレーティング、暴力表現、スタイルに合わせて内容が変わります。
-
-<a id="change-them-during-a-game"></a>
-
-#### ゲーム中の変更
-
-**Chat Settings → Prompt Preset**(チャット設定 → プロンプトプリセット)を開いてください。ゲームでは、このセクションに**Story style**(物語のスタイル)、**Violence**(暴力表現)、**Content boundaries**(コンテンツの制限)、**Rating guidelines**(レーティングのガイドライン)もあります。変更は次のターンから適用されます。コンテンツのレーティング自体は、ゲームを作成すると固定されます。
-
-プロンプトプリセットに物語のスタイル、暴力表現のレベル、制限を保存して、毎回のゲームで再利用することもできます。[Game story settings](../prompts/presets.md#game-story-settings)を参照してください。
+**World**(世界)のステップには、物語に何を含めるか、どれほど厳しい展開にするかを決める4つの設定があります。**Content Rating (sexual content)**(コンテンツのレーティング(性的な内容))、**Story style**(物語のスタイル。**Standard**(標準)か、ストレスを抑えた**Gentle**(穏やか))、**Violence**(暴力表現)、**Content boundaries**(コンテンツの制限。GMが物語に出さない題材)です。コンテンツのレーティング以外は、ゲーム開始後も**Chat Settings → Prompt Preset**(チャット設定 → プロンプトプリセット)で変更できます。[Game Mode: 物語の設定](story-settings.md)の[コンテンツの制限](story-settings.md#content-boundaries)と[レーティングのガイドラインを編集](story-settings.md#edit-the-rating-guidelines)も参照してください。
 
 <a id="choose-rules"></a>
 
@@ -131,7 +120,7 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 - **Defined**(指定): 最初のメッセージを、表示したい文章のとおりに入力します。ゲームはこの文章で始まり、再生成しても同じ文章になります。
 - **Guided**(ガイド付き): どこから始まるか、誰がいるかなど、始まり方を説明します。GMはそれをもとに導入部分を書きます。
 
-文章は8,000文字までです。二重の波かっこは含められず、**Guided**の文章には角かっこも含められません。文章が使えない場合は、欄にその旨が表示されます。世界のストーリーが独自の導入を設定していることもあります。その場合、欄にはその導入がロックされた状態で表示され、変更できません。
+文章は8,000文字までです。二重の波かっこは含められず、**Guided**の文章には角かっこも含められません。文章が使えない場合は、欄にその旨が表示されます。作成者が導入を設定したゲームもあります。その場合、欄にはその導入がロックされた状態で表示され、変更できません。
 
 ### Storyboard Optimized
 
@@ -155,6 +144,21 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 
 選択中のモードには、メニューに**On**と表示されます。オフにするには、同じ項目をもう一度クリックします。
 
+<a id="interrupt-the-gm"></a>
+
+### GMへの割り込み
+
+GMが文章を書いている間は、**Interrupt**(割り込み)ボタンで割り込めます。入力した内容は、送信するまで確定しません。
+
+1. **Interrupt**をクリックします。**Attempt to Interrupt?**(割り込みを試みますか?)というウィンドウが開きます。
+2. いずれかを選びます。
+   - **No**(いいえ)はキャンセルし、GMはそのまま書き続けます。
+   - **Force interrupt**(強制割り込み)は確実に割り込みます。割り込んだことはGMに伝わりません。入力欄に緑色の枠線が付きます。
+   - **Yes**(はい)は物語内での割り込みを試みますが、GMが拒む場合もあります。入力欄が赤くなり、「using dice recommended」というヒントが表示され、ダイスボタンが点滅します。ダイスを振ると役立つことがあります。
+3. メッセージを入力して送信します。
+
+気が変わったら、**Resume**(再開)を押してください。保留中の割り込みが取り消され、語りが続きます。
+
 <a id="the-games-controls"></a>
 
 ## Gameの操作
@@ -169,7 +173,7 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 | **Game Assets**(ゲームアセット、フォルダー) | シーンのメディアとAsset Browserです。[ゲームアセット](game-assets.md)を参照してください。 |
 | **Connected chat**(接続したチャット) | ゲームがConversationにリンクされているときに表示されます。[接続したチャット](../chats/connected-chats.md#switching-between-connected-chats)を参照してください。 |
 
-ツールを選ぶと、コンピューターでは移動できるウィンドウ、スマートフォンでは画面幅いっぱいのパネルで開きます。コンピューターでは、ツールのボタンをドラッグして移動できます。スマートフォンでは、3点アイコンのメニューを動かすか、ロックを解除して中のツールを並べ替えます。[操作ウィンドウとボタン](../chats/chat-settings.md#control-windows-and-their-buttons)を参照してください。
+ツールを選ぶと、コンピューターでは移動できるウィンドウ、スマートフォンでは画面幅いっぱいのパネルで開きます。コンピューターでは、ツールのボタンをドラッグして移動できます。スマートフォンでは、3点アイコンのメニューを動かすか、ロックを解除して中のツールを並べ替えます。[操作ウィンドウとボタン](../chats/windows-and-layouts.md#control-windows-and-their-buttons)を参照してください。
 
 操作を**Chat Settings**(チャット設定)の中に置くこともできます。操作のウィンドウを開き、**Put back in Chat Settings**(Chat Settingsに戻す)を選びます。すると、展開できるセクションとしてそこに表示され、その切り離しボタンで再びウィンドウにできます。選択はゲームごとに保存されます。**Reset View**(表示をリセット)で最初の配置に戻ります。
 
@@ -192,7 +196,7 @@ Game Modeでもっとも難しいのは世界の生成です。項目の欠け�
 
 Game Modeは3種類のAIリクエストを行います。
 
-1. **世界の生成。** **Start Game**(ゲーム開始)をクリックしたときに1回だけ行います。世界の概要、開始時のマップ、NPC、パーティーのシート、ウィジェットを返す、1回の大きなリクエストです。
+1. **世界の生成。** **Create world**(世界を作成)をクリックしたときに1回だけ行います。世界の概要、開始時のマップ、NPC、パーティーのシート、ウィジェットを返す、1回の大きなリクエストです。
 2. **ゲームのターン。** メッセージを送るたびに、現在の状態を含む新しいプロンプトを組み立てます。GMが語り、世界を更新します。戦闘のラウンドの計算はモデルではなくエンジンが行うので、結果は公平です。
 3. **セッションの要約。** セッションを終了すると、GMが振り返りと継続用のメモを書きます。次のセッションを始めるときは、短いつなぎのメッセージを書きます。古いセッションは要約に圧縮されるので、長いキャンペーンでもモデルに収まります。
 
@@ -235,7 +239,7 @@ ClaudeとGrokのサブスクリプションのアカウントは、ネイティ�
 
 ### 暗いトーンを選んだのにGMが明るく語る
 
-ゲームの**Story style**(物語のスタイル)が**Standard**(標準)になっているか確認してください。**Gentle**(穏やか)は、意図的に挫折の影響を軽くします([Gentleの物語のスタイル](#the-gentle-story-style)を参照)。明るい調子のままのモデルもあります。ウィザードの希望欄に、「語りは重い調子を保ち、失敗を和らげないこと」のようなはっきりした指示を書き足してください。または、もともとの語り口がそのトーンに合うモデルに切り替えます。
+ゲームの**Story style**(物語のスタイル)が**Standard**(標準)になっているか確認してください。**Gentle**(穏やか)は、意図的に挫折の影響を軽くします([Gentleの物語のスタイル](story-settings.md#the-gentle-story-style)を参照)。明るい調子のままのモデルもあります。ウィザードの希望欄に、「語りは重い調子を保ち、失敗を和らげないこと」のようなはっきりした指示を書き足してください。または、もともとの語り口がそのトーンに合うモデルに切り替えます。
 
 <a id="the-model-declines-a-turn"></a>
 
@@ -246,16 +250,3 @@ ClaudeとGrokのサブスクリプションのアカウントは、ネイティ�
 1. ターンを再試行します。一度だけ拒否される場合もあります。
 2. レーティングのガイドラインを編集していた場合は、**Chat Settings → Prompt Preset**(チャット設定 → プロンプトプリセット)を開き、**Rating guidelines**(レーティングのガイドライン)を内蔵の文章に戻します。
 3. このゲームで別のモデルを試します。
-
-## 各トピックの解説はどこにあるか
-
-- [Game Mode: 戦闘](combat.md): エンカウント、アクションメニュー、ダメージの計算、クイックタイムイベント
-- [Game Mode: MRPGクラス](mrpg-classes.md): クラスの選択、ステータス、レベルとクラスアップ、クラスシート、共有ゲーム、Legacyゲームの移行
-- [Game Mode: パーティーとNPC](party-and-npcs.md): Character Profiles、シート、Adventure Journal
-- [Game Mode: セッションとセーブデータ](sessions-and-saves.md): セッションの終了と開始、履歴、チェックポイント
-- [Game Mode: マップ、時間、天候](map-time-weather.md): マップの表示、時計、天候、士気
-- [Game Mode: ダイスとスキル判定](dice-and-skill-checks.md): ダイスのメニューとスキル判定のルール
-- [Game Mode: HUDウィジェット](hud-widgets.md): 画面上の状態ウィジェット
-- [ゲームアセット](game-assets.md): 音楽、効果音、スプライト、背景のライブラリー
-- [Storyboardエージェントガイド](storyboard.md): Game ModeとRoleplayの絵コンテ
-- [Roleplayモード: はじめに](../roleplay/getting-started.md): Author's Notesは、ここでも同じように使えます。

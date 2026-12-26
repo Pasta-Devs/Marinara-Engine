@@ -27,7 +27,7 @@ Wenn es nicht funktioniert hat: Fehlen die Import-Schaltflächen, ist einer der 
 
 Bevor du anfängst: Bitte [Professor Mari](../home/professor-mari.md), eine Erweiterung zu erstellen. Sie kann den Code speichern, ihn aber weder freigeben noch aktivieren. In diesem Bereich gibt es keine Schaltfläche **New Draft** (neuer Entwurf) und kein Bedienelement zum Importieren.
 
-1. Öffne **Settings → Addons → Personal Extensions**. Ohne Entwürfe steht dort: „Ask Professor Mari to create an extension for you. Nothing runs until you enable it and approve the exact code hash.“
+1. Öffne **Settings → Addons → Personal Extensions**. Ohne Entwürfe steht dort: „Bitte Professor Mari, eine Erweiterung zu erstellen.“
 2. Öffne den Entwurf und lies den Code. Prüf den Hash und die Liste **Requested access**.
 3. Wähle **Review and Run** nur, wenn du genau diese Version akzeptierst.
 
@@ -75,7 +75,7 @@ Unter Windows und Android gibt es keine unterstützte Prozess-Sandbox, deshalb s
 
 ## Importe von Fremdanbietern erlauben
 
-Importe von Fremdanbietern sind standardmäßig gesperrt und ausgeblendet, weil sie Code ausführen, den andere geschrieben haben. Zwei Schritte geben sie frei:
+Importe von Fremdanbietern sind standardmäßig gesperrt und ausgeblendet, weil sie Code ausführen, den andere geschrieben haben. Zwei Schritte geben sie frei. Der erste ist die Erlaubnis des Host-Betreibers, der zweite deine Zustimmung:
 
 1. Setze auf dem Rechner, auf dem Marinara läuft, `ENABLE_EXTERNAL_EXTENSIONS=true` in der Datei `.env` und starte Marinara danach neu. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
 2. Öffne **Settings → Advanced → Danger Zone**, scroll unter die Bedienelemente zum Löschen von Daten, lies die Warnung und schalte **Allow third-party extension imports** (Importe von Fremdanbietern erlauben) ein.
@@ -94,8 +94,11 @@ Ein Import bringt nie eine Freigabe mit und kann sich nicht selbst aktivieren. D
 
 - Sein Code läuft in Marinaras Seite, ohne Sandbox.
 - Es kann Chats und Karten lesen, den Browser-Speicher nutzen, Netzwerkanfragen stellen und Marinaras eigene APIs aufrufen.
+- Beide Schritte müssen abgeschlossen sein, und du musst eine separate Warnung bestätigen.
 - Aktiviere es erst, wenn du genau diese Version geprüft hast und ihr vertraust.
 - Entwürfe von Professor Mari können diese Berechtigung nicht anfordern.
+
+Details für Autoren findest du unter [Legacy-Erweiterungen und Erweiterungen mit vollem Seitenzugriff](writing-personal-extensions.md#legacy-and-full-page-extensions).
 
 Als extern gelten außerdem alte Einträge, aus einem Profil importierte, von Hand abgelegte und solche unbekannter Herkunft. Sie bleiben ausgeblendet, lassen sich nicht freigeben und laufen nicht, bis beide Schritte erledigt sind.
 
@@ -103,11 +106,15 @@ Schaltest du einen der beiden Schritte wieder aus, werden alle importierten Erwe
 
 Wenn es nicht funktioniert hat: Erscheinen die Bedienelemente zum Importieren nicht, prüf, ob beide Schritte erledigt sind und ob du am Server-Rechner arbeitest oder das Admin-Secret unter **Settings → Advanced → Admin Access** gespeichert hast.
 
+<a id="export-revisions-and-recovery"></a>
+
 ## Export, Fassungen und Notfallhilfe
 
-Über die Export-Aktion einer Erweiterung lädst du ein portables Paket herunter. Exportierte und wiederhergestellte Pakete bleiben deaktiviert. Stellst du eine frühere Fassung wieder her, wird daraus ebenfalls wieder ein deaktivierter Entwurf.
+Wähle bei einer Erweiterung **Exportieren**, um ein portables Paket herunterzuladen. Die Freigabe wird nie exportiert. Exportierte und wiederhergestellte Pakete bleiben deaktiviert. Auch nach dem Wiederherstellen einer Fassung, dem Importieren eines Profils oder dem Wiederherstellen eines Backups ist die Erweiterung wieder ein deaktivierter Entwurf, bis du sie erneut prüfst.
 
-**Settings → Addons → Extension revision history** legt für jede Personal Extension und jede externe Erweiterung fest, wie viele frühere Code-Fassungen erhalten bleiben. Der Standard ist **10**. Wähle **0** bis **10**; **0** schaltet den Verlauf ab. Senkst du das Limit, wirst du um Bestätigung gebeten, bevor ältere Fassungen endgültig gelöscht werden. Aktueller Code, Freigaben, der Aktivierungszustand und gespeicherte Erweiterungsdaten bleiben erhalten. Änderungen über Professor Mari halten sich an dasselbe Limit.
+**Löschen** entfernt die Erweiterung und ihren privaten Erweiterungsspeicher unwiderruflich. Exportiere sie vorher, wenn du den Code später noch brauchen könntest.
+
+**Anzahl früherer Versionen** unter **Einstellungen → Add-ons → Versionsverlauf für Erweiterungen** legt für jede Personal Extension und jede externe Erweiterung fest, wie viele frühere Code-Fassungen erhalten bleiben. Der Standard ist **10**. Wähle **0** bis **10**; **0** schaltet den Verlauf ab. Senkst du das Limit, wirst du um Bestätigung gebeten, bevor ältere Fassungen endgültig gelöscht werden. Aktueller Code, Freigaben, der Aktivierungszustand und gespeicherte Erweiterungsdaten bleiben erhalten. Änderungen über Professor Mari halten sich an dasselbe Limit.
 
 Verhält sich eine Erweiterung daneben, wähle **Disable** (deaktivieren). Ist die Oberfläche nicht erreichbar, beende Marinara und setze im passenden `installed_extensions`-Eintrag den Wert `enabled` auf `"false"`. Setze `approvedHash` niemals von Hand.
 

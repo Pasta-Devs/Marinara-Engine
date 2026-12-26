@@ -26,6 +26,8 @@ Das **Entry Limit** zählt Einträge, nicht Tokens. Ein Lorebook fügt keine wei
 
 Ein Beispiel: Bei einem **Token Budget** von 2048 kann ein einzelner Eintrag mit 3000 Tokens nie hinzukommen. Senke ein Budget, wenn ein Lorebook zu viel Platz belegt. Erhöhe es, wenn wichtige Einträge immer wieder übersprungen werden.
 
+<a id="set-the-chats-lorebook-token-budget"></a>
+
 ## Das Lorebook Token Budget des Chats festlegen
 
 1. Öffne einen Chat.

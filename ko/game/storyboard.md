@@ -47,7 +47,7 @@ Storyboard 카드에는 스위치가 2개 있습니다.
 
 자동 생성은 그 게임에서 에이전트가 활성화돼 있을 때만 실행되며, 이미 스토리보드가 있는 턴에는 스토리보드를 다시 만들지 않습니다. 가장 최근 턴의 스토리보드를 하나 더 만들고 싶다면 Gallery의 수동 조작을 쓰세요.
 
-Generation 설정에서 **Expose media prompts before sending**(전송 전에 미디어 프롬프트 표시)이 켜져 있으면, 수동으로 만드는 Game 스토리보드는 완성된 이미지 프롬프트를 먼저 보여 주고 검토하게 할 수 있습니다. 자동 스토리보드는 게임 진행이 멈추지 않도록 검토를 건너뜁니다.
+**Review image and video prompts**(전송 전에 미디어 프롬프트 표시)가 켜져 있으면(**Settings → Images & Video → Overall Generations**(설정 → 이미지 및 동영상 → 전체 생성)), 수동으로 만드는 Game 스토리보드는 완성된 이미지 프롬프트를 먼저 보여 주고 검토하게 할 수 있습니다. 자동 스토리보드는 게임 진행이 멈추지 않도록 검토를 건너뜁니다.
 
 ### Game 설정
 
@@ -60,7 +60,7 @@ Generation 설정에서 **Expose media prompts before sending**(전송 전에 �
 | **Automatic Storyboard Animations** | Automatic generation 값을 따름 | 키프레임마다 MP4 클립을 만듭니다. |
 | **Keyframes per Turn**(턴당 키프레임 수) | 3(1에서 200까지) | 프레임의 목표 개수입니다. 턴이 짧으면 더 적게 나올 수 있습니다. |
 | **Animation Clip Duration**(애니메이션 클립 길이) | 5초(1에서 15까지) | 클립 하나에 요청하는 길이입니다. 서비스에 따라 허용 범위로 조정될 수 있습니다. |
-| **Viewer Display** | Floating | 끌어서 옮기는 뷰어 또는 Game 배경 전체입니다. |
+| **Viewer Display** | **Floating viewer**(플로팅 뷰어) | **Floating viewer**(끌어서 이동 가능) 또는 **Game background**(게임 배경). |
 | **Illustration Planner**(일러스트 플래너) | Still Keyframes | 완성형 정지 일러스트를 계획합니다. |
 | **Animation Planner**(애니메이션 플래너) | Comic Page Animation | 애니메이션에 바로 쓸 첫 프레임과 움직임 지시를 계획합니다. |
 | **Use Storyboard Template**(스토리보드 템플릿 사용) | On | 선택한 최종 일러스트 포맷터를 적용합니다. |
@@ -131,7 +131,7 @@ Game 확인 목록:
 - **Attach Card Appearance**(카드 외형 첨부): Off
 - **Send Avatar References**(아바타 참조 전송): Off
 - **Use NovelAI Character Prompts**(NovelAI 캐릭터 프롬프트 사용): Off
-- **Queue media generation requests**(미디어 생성 요청 대기열 사용): On
+- **Queue image and video requests**(미디어 생성 요청 대기열 사용): On
 - 긍정 태그, 부정 태그, 일러스트 태그는 필요에 맞게 조정하세요.
 
 이 전달용 템플릿은 플래너가 만든 간결한 NovelAI 태그를 평소의 문장형 포맷터로 감싸지 않고 그대로 보냅니다.
@@ -140,7 +140,7 @@ Game 확인 목록:
 
 체인: **Illustration Planner** Still Keyframes(정지 이미지만 만들 때의 대체 선택지), **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
 
-VRAM이 8 GB인 GPU라면 480p에서 키프레임 1개로 시작하세요. 잘 작동하면 키프레임 3개와 더 큰 크기로 늘려 가세요. ComfyUI 계정, 플레이스홀더, 전체 확인 절차는 [Game Mode의 LTX 2.3 스토리보드](ltx-2-3-storyboards.md)를 참고하세요.
+VRAM이 8 GB인 GPU라면 480p에서 키프레임 1개로 시작하세요. 잘 작동하면 키프레임 3개와 더 큰 크기로 늘려 가세요. ComfyUI 계정, 플레이스홀더, 전체 확인 절차는 [Game Mode의 LTX 2.3 스토리보드](../media/ltx-2-3-storyboards.md)를 참고하세요.
 
 <a id="roleplay-storyboards"></a>
 
@@ -228,10 +228,6 @@ Stage 3의 **Image-aware shot planning**(이미지 인식 샷 기획)은 동영�
 
 키프레임 하나하나가 별개의 이미지 작업입니다. 움직이는 스토리보드는 성공한 키프레임마다 동영상 작업을 하나씩 더하므로, 프레임 3개짜리 움직이는 스토리보드는 이미지 요청 3개와 동영상 요청 3개를 만들 수 있습니다. 새 서비스나 로컬 설정을 시험할 때는 정지 이미지와 키프레임 1개로 시작하세요. 기본 흐름이 작동하는 것을 확인한 뒤에 프레임 개수, 클립 길이, 자동 생성 간격을 올리세요.
 
-## 예전 Storyboard 시스템으로 만든 게임
-
-기존 Game 채팅에는 예전 내장 Storyboard 화면에서 지정한 설정이 남아 있을 수 있습니다. 패키지를 설치하면 Marinara는 그 값을 채팅별 재정의로 보존하므로, 예전 게임은 현재 에이전트 기본값과 다르게 동작할 수 있습니다. **Chat Settings → Agents → Storyboards**를 열고 항목마다 되돌리기 컨트롤을 써서 그 항목이 다시 에이전트 기본값을 따르게 하세요. 이 설정은 이전 버전에서 옮겨 온 데이터일 뿐입니다. 생성하려면 여전히 패키지가 설치돼 있고 그 게임에서 켜져 있어야 합니다.
-
 <a id="troubleshooting"></a>
 
 ## 문제 해결
@@ -262,6 +258,12 @@ Stage 3의 **Image-aware shot planning**(이미지 인식 샷 기획)은 동영�
 
 플래너, 완성된 이미지 프롬프트, 참조 이미지 선택, 동영상 프롬프트를 확인하려면 Debug mode(디버그 모드)를 켜고 서버 로그에서 `storyboard`를 검색하세요. 디버그 로그에는 비공개 채팅 내용이 담길 수 있으므로 공유하기 전에 민감한 내용을 지우세요.
 
+<a id="games-from-the-older-storyboard-system"></a>
+
+### 이전 게임이 에이전트 기본값을 따르지 않을 때
+
+기존 Game 채팅에는 예전 내장 Storyboard 화면에서 지정한 설정이 남아 있을 수 있습니다. 패키지를 설치하면 Marinara는 그 값을 채팅별 재정의로 보존하므로, 예전 게임은 현재 에이전트 기본값과 다르게 동작할 수 있습니다. **Chat Settings → Agents → Storyboards**를 열고 항목마다 되돌리기 컨트롤을 써서 그 항목이 다시 에이전트 기본값을 따르게 하세요. 이 설정은 이전 버전에서 옮겨 온 데이터일 뿐입니다. 생성하려면 여전히 패키지가 설치돼 있고 그 게임에서 켜져 있어야 합니다.
+
 ## 관련 가이드
 
 - [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)
@@ -270,4 +272,4 @@ Stage 3의 **Image-aware shot planning**(이미지 인식 샷 기획)은 동영�
 - [Roleplay Mode: 시작하기](../roleplay/getting-started.md)
 - [이미지 생성 제공자](../media/image-providers.md)
 - [장면 동영상 생성](../media/scene-video.md)
-- [Game Mode의 LTX 2.3 스토리보드](ltx-2-3-storyboards.md)
+- [Game Mode의 LTX 2.3 스토리보드](../media/ltx-2-3-storyboards.md)

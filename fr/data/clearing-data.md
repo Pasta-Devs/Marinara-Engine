@@ -1,8 +1,10 @@
 # Effacer ou réinitialiser tes données
 
-Supprime définitivement une partie ou la totalité de tes données avec le bouton **Danger Zone** (zone de danger). Il n'y a pas d'annulation. Pour supprimer un seul chat ou un seul personnage, utilise plutôt son propre bouton de suppression. Voir [Gérer les chats](../chats/managing-chats.md) et [Créer et modifier des personnages](../characters/creating-and-editing-characters.md).
+Supprime définitivement une partie ou la totalité de tes données avec le bouton **Danger Zone** (zone de danger). Il n'y a pas d'annulation.
 
-**Avant de commencer :** fais une sauvegarde. Il n'y a ni corbeille ni poubelle. Voir [Sauvegarder et restaurer Marinara](backup-and-restore.md). Si tu ouvres Marinara depuis un autre appareil, tu as aussi besoin du secret d'administration. Voir [Accès à distance](../REMOTE_ACCESS.md).
+Pour supprimer un seul chat ou un seul personnage, utilise plutôt son propre bouton de suppression. Voir [Gérer les chats](../chats/managing-chats.md) et [Créer et modifier des personnages](../characters/creating-and-editing-characters.md).
+
+**Avant de commencer :** garde une sauvegarde. Il n'y a ni corbeille ni poubelle. L'étape de confirmation peut en enregistrer une pour toi, ou tu peux en télécharger une d'abord. Voir [Sauvegarder et restaurer Marinara](backup-and-restore.md). Si tu ouvres Marinara depuis un autre appareil, tu as aussi besoin du secret d'administration. Voir [Accès à distance](../REMOTE_ACCESS.md).
 
 ## Effacer certaines catégories
 
@@ -10,17 +12,23 @@ Supprime définitivement une partie ou la totalité de tes données avec le bout
 2. Vérifie chaque catégorie que tu veux supprimer. **Select All** (tout sélectionner) coche toutes les cases. Quand tout est coché, le même bouton affiche **Clear Selection** (effacer la sélection) et décoche tout.
 3. Clique sur **Clear Selected Data**. Il reste désactivé jusqu'à ce que tu coches une catégorie.
 4. Lis l'avertissement. Il indique combien de catégories tu as choisies.
-5. Clique sur **Confirm Delete**, ou sur **Cancel**. Rien n'est supprimé avant ta confirmation.
+5. Laisse **Faire d'abord une sauvegarde** activé pour tout copier dans le dossier `backups/` avant de supprimer. Cela prend plus de temps et nécessite un espace libre à peu près équivalent à la taille de tes données. Si la sauvegarde échoue, rien n'est supprimé.
+6. Clique sur **Confirm Delete**, ou sur **Cancel**. Rien n'est supprimé avant ta confirmation.
 
-Quand ça marche, un message indique que les données choisies ont été effacées. Si la requête échoue, un message d'erreur apparaît ("Failed to clear selected data."). Certaines données peuvent déjà être effacées, alors vérifie ce qui reste. Vérifie aussi que tu as l'accès d'administration.
+L'effacement continue si tu fermes les réglages. Les grandes bibliothèques peuvent prendre quelques minutes. Quand ça marche, un message indique que les données choisies ont été effacées. Si la requête échoue, un message d'erreur apparaît ("Failed to clear selected data."). Certaines données peuvent déjà être effacées, alors vérifie ce qui reste. Vérifie aussi que tu as l'accès d'administration.
 
 ## Tout effacer
 
 1. Dans **Danger Zone**, clique sur **Clear All Data**. Tu n'as pas besoin de cocher les cases une par une.
-2. L'avertissement demande : "Delete all supported data categories except Professor Mari? There is no undo."
-3. Clique sur **Confirm Delete**, ou sur **Cancel** pour arrêter.
+2. L'avertissement demande : "Delete all supported data except Professor Mari? This cannot be undone."
+3. Laisse **Faire d'abord une sauvegarde** activé, ou désactive-le.
+4. Clique sur **Confirm Delete**, ou sur **Cancel** pour arrêter.
 
 Cela revient à cocher les huit cases.
+
+## Si l'effacement s'est interrompu
+
+Tout ce qui a déjà été supprimé le reste. **Danger Zone** indique qu'un effacement n'est pas terminé et nomme les catégories. Clique sur **Terminer la suppression**, puis sur **Confirm Delete**, pour supprimer le reste. Le message "Clearing stopped partway" signifie la même chose : relance l'effacement pour le terminer.
 
 ## Les huit catégories de données
 

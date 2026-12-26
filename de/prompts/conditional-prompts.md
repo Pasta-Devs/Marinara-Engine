@@ -70,7 +70,7 @@ No specific scene is set.
 
 Auf jeder Seite einer Bedingung kann Folgendes stehen:
 
-1. Ein Feld- oder Identitäts-Schlüsselwort wie `char`, `user`, `group`, `persona`, `description`, `personality`, `scenario`, `input`, `model` oder `reasoning`. Diese lesen dieselben Werte wie die passenden Makros. `group` listet die übrigen aktiven Charaktere auf, ohne den gerade antwortenden Charakter.
+1. Ein Feld- oder Identitäts-Schlüsselwort wie `char` (auch `character` oder `speaker`), `user`, `group`, `persona`, `description`, `personality`, `scenario`, `outfit`, `personaOutfit`, `input`, `model` oder `reasoning`. Diese lesen dieselben Werte wie die passenden Makros. `group` listet die übrigen aktiven Charaktere auf, ohne den gerade antwortenden Charakter.
 2. Ein Literal in Anführungszeichen, etwa `"Alice"`.
 3. Der Name einer Preset-Variablen, etwa `length`. Siehe [Preset-Variablen](preset-variables.md).
 4. Ein ausdrücklicher Variablenzugriff in der Form `var:name` oder `var.name`.
@@ -81,7 +81,7 @@ Ein bloßes Wort, das kein Schlüsselwort ist, behandelt Marinara als Variablenn
 
 ### Anführungszeichen
 
-Setz festen Text in gerade doppelte oder gerade einfache Anführungszeichen. Innerhalb eines Werts in Anführungszeichen maskierst du ein Anführungszeichen mit einem Backslash, und `\n` steht für einen Zeilenumbruch. Ein Literal mit Leerzeichen gehört immer in Anführungszeichen, etwa `"Dr Smith"`. Ein mehrteiliger Wert ohne Anführungszeichen gilt als ein einziger Variablenname.
+Setz festen Text in doppelte oder einfache Anführungszeichen, gerade oder typografische. Innerhalb eines Werts in Anführungszeichen maskierst du ein Anführungszeichen mit einem Backslash, und `\n` steht für einen Zeilenumbruch. Ein Literal mit Leerzeichen gehört immer in Anführungszeichen, etwa `"Dr Smith"`. Ein mehrteiliger Wert ohne Anführungszeichen gilt als ein einziger Variablenname.
 
 ## Gruppenblöcke für mehrere Charaktere
 
@@ -277,14 +277,12 @@ Alle Zusätze lassen sich in beliebiger Reihenfolge kombinieren: `decision:"..."
 
 ### Keine Antwort bedeutet nein
 
-Eine Decision-Bedingung ist falsch, sobald keine Antwort vorliegt: Es ist kein Decision-Modell ausgewählt, es hat nicht rechtzeitig geantwortet, oder es ist fehlgeschlagen. Bei `decision_choice:` ist dann jeder Vergleich falsch. Plane dafür.
+Eine Decision-Bedingung ist falsch, sobald keine Antwort vorliegt: Es ist kein Decision-Modell ausgewählt, es hat nicht rechtzeitig geantwortet, oder es ist fehlgeschlagen. Bei `decision_choice:` ist dann jeder Vergleich falsch.
 
-- Nutze eine Decision, um Anweisungen zu ergänzen oder zu kürzen, nie für Inhalte, auf die die Geschichte angewiesen ist.
 - Gib jedem Decision-Block einen Standard: nichts oder ein `{{else}}`, das in jedem Zug passt.
 - Verkette Decisions nicht so, dass eine falsche Antwort mehrere weitere verändert.
-- Mach Einverständnis, Inhaltshinweise oder Sicherheitsanweisungen nicht von einer Decision abhängig.
 
-Jedes Modell kann falsch antworten. Schreib für „ein Decision-Modell“, nicht für ein bestimmtes Produkt.
+Jedes Modell kann falsch antworten. Weitere Hinweise findest du unter [Falsche Antworten einplanen](../connections/decision-models.md#plan-for-wrong-answers).
 
 <a id="writing-statements"></a>
 
@@ -323,9 +321,7 @@ In den Plan einer Phase kommen nur Aussagen, die sie nutzen kann: aktivierte Pre
 
 #### Anfragen und Zeit
 
-Bei einem gehosteten Decision-Konto kann ein Zug mehrere berechnete Anfragen verursachen. Aussagen lassen sich bündeln, doch Lorebook-Aktivierung, neu aktivierte Eintragsinhalte, rekursive Treffer und Agentenphasen können weitere Bündel brauchen. Ein lokales Chat-Modell verursacht statt Gebühren zusätzliche Rechenzeit und beantwortet `decision_choice:` mit einer Ja/Nein-Frage pro Option.
-
-Jede Anfrage hat ein Zeitlimit: standardmäßig 1,5 Sekunden bei einem gehosteten Decision-Konto oder 4 Sekunden bei einem Konto für ein OpenAI-kompatibles Chat-Modell oder einem lokalen Modell. Siehe [Zeitlimits](../connections/decision-models.md#time-limits). Ein lokales Modell, das zuerst nachdenkt, hält sich vor der Antwort zurück, sofern du **Also gate agents that run before the reply** (auch Agenten vor der Antwort prüfen) nicht einschaltest.
+Bei einem gehosteten Decision-Konto kann ein Zug mehrere berechnete Anfragen verursachen. Aussagen lassen sich bündeln, doch Lorebook-Aktivierung, neu aktivierte Eintragsinhalte, rekursive Treffer und Agentenphasen können weitere Bündel brauchen. Ein lokales Chat-Modell verursacht statt Gebühren zusätzliche Rechenzeit und beantwortet `decision_choice:` mit einer Ja/Nein-Frage pro Option. Jede Aussage hat ein Zeitlimit, das vom Decision-Modell abhängt. Siehe [Zeitlimits](../connections/decision-models.md#time-limits).
 
 <a id="answer-reuse"></a>
 
@@ -339,11 +335,7 @@ Fehlende oder fehlgeschlagene Antworten werden nicht zwischengespeichert. Eine W
 
 #### Prompt-Caching
 
-Der Prompt-Cache des Anbieters ist unabhängig von Marinaras Antwort-Cache. Er kann einen unveränderten Anfang des Prompts wiederverwenden, der an dein Chat-Modell geht. Ein wechselnder Decision-Zweig kann die Wiederverwendung ab dieser Stelle verhindern, auch wenn ein früherer unveränderter Teil weiterhin infrage kommen kann. Die Abrechnung hängt vom Anbieter ab.
-
-Setze Decision-Blöcke, die oft wechseln, spät in den Prompt, etwa in Post-History-Anweisungen oder eine Autorennotiz mit geringer Tiefe. Lass eine Decision nur dann weit oben, wenn ihre Antwort selten wechselt. Für Variablenoptionen eines Presets gilt dasselbe, weil ihr Text dort landet, wo `{{name}}` steht.
-
-Bei einem direkten Anthropic-Konto mit eingeschaltetem **Enable prompt caching** (Prompt-Caching aktivieren) markiert Marinara das Ende des System-Prompts und eine Chat-Nachricht, die **Cache depth** (Cache-Tiefe) Nachrichten vor der neuesten liegt (standardmäßig 5). Eine Änderung vor dem Verlauf kann die System-Grenze und den späteren Verlauf ungültig machen. Eine Änderung nach der markierten Verlaufsgrenze kann den zwischengespeicherten Teil erhalten. Die Mindestlänge für den Cache hängt vom Modell ab. Siehe die aktuelle Anleitung des Anbieters zum [Anthropic-Prompt-Caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) oder zum [OpenAI-Prompt-Caching](https://developers.openai.com/api/docs/guides/prompt-caching).
+Der Prompt-Cache des Anbieters, der einen unveränderten Prompt-Anfang wiederverwendet, ist von diesem Antwort-Cache getrennt. Ein geänderter Decision-Zweig kann die Wiederverwendung ab seiner Position verhindern. Setze häufig wechselnde Decision-Blöcke deshalb spät im Prompt ein. Siehe [Abschnitte für Prompt-Caching anordnen](presets.md#order-sections-for-prompt-caching).
 
 <a id="when-a-decision-branch-never-appears"></a>
 
@@ -352,7 +344,7 @@ Bei einem direkten Anthropic-Konto mit eingeschaltetem **Enable prompt caching**
 Die wahrscheinlichsten Ursachen, in dieser Reihenfolge:
 
 1. Es ist kein Decision-Modell ausgewählt. Jede Decision-Bedingung ist falsch. Der Editor zeigt unter jedem Feld, das eine verwendet, eine Warnung.
-2. Das Decision-Modell antwortet nicht: ein falscher Key, kein Guthaben oder ein Anfragelimit bei einem gehosteten Konto, ein gestopptes oder zu langsames lokales Modell oder ein installiertes Entscheidungsmodell, das nicht gestartet ist.
+2. Das Decision-Modell antwortet nicht: ein falscher Key, kein Guthaben oder ein Anfragelimit bei einem gehosteten Konto, ein gestopptes oder zu langsames lokales Modell oder ein installiertes Entscheidungsmodell, das nicht gestartet ist. Siehe die [Fehlerbehebung für Decision-Modelle](../connections/decision-models.md#troubleshooting).
 3. Es ist ein Modell, das zuerst nachdenkt und sich vor der Antwort zurückhält.
 4. Zu viele Aussagen in der Planungsphase, mehr als das Kontingent erlaubt.
 5. Es antwortet, aber unterhalb seiner Schwelle. Meist liegt das an der Formulierung.

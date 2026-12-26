@@ -28,7 +28,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 ```
 
 3. W aplikacji Marinara Engine kliknij **Connections** (Połączenia) na górnym pasku, a potem **Add** (dodaj).
-4. W sekcji **Chat** (czat) kliknij swoją usługę. Te usługi mają etykietę **Sign in** (logowanie).
+4. Kliknij swoją usługę. Wpisz jej nazwę w polu **Search providers** (Szukaj dostawców) albo kliknij kafelek **Text** (Tekst). Te usługi mają etykietę **Sign in** (logowanie).
 5. Okno pokazuje **Sign in first** (najpierw się zaloguj) i podaje polecenie. Nie ma pola klucza. Kliknij **Connect** (połącz). Marinara testuje logowanie. **Connected** oznacza, że działa.
 6. Wybierz model z listy, a potem kliknij **Done** (gotowe). W przypadku Grok CLI możesz też zostawić model pusty, co oznacza użycie domyślnego modelu narzędzia CLI (zobacz [Grok CLI (Subscription)](#grok-cli-subscription)).
 

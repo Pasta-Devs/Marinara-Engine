@@ -1,6 +1,6 @@
 # Game Mode 中的 LTX 2.3 分镜
 
-本指南介绍如何把本地的 LTX 2.3 ComfyUI 图生视频工作流接到 Game Mode(游戏模式) 的分镜上，让每一帧分镜都变成一段短视频片段。这是一套进阶配置，面向有本地 GPU 和 ComfyUI 的玩家。有些玩家把它叫作 Story Mode。在 Marinara 里，相关控件的名称是 **Game Mode** 和 **Storyboards**(分镜)。
+本指南介绍如何把本地的 LTX 2.3 ComfyUI 图生视频工作流接到 Game Mode(游戏模式) 的分镜上，让每一帧分镜都变成一段短视频片段。这是一套进阶配置，面向有本地 GPU 和 ComfyUI 的玩家，以 [ComfyUI 视频工作流](comfyui.md#comfyui-video-workflows)为基础。有些玩家把它叫作 Story Mode。在 Marinara 里，相关控件的名称是 **Game Mode** 和 **Storyboards**(分镜)。
 
 这套配置是配合 **Krea 2** 生成的首帧图像和 **Z-Image Turbo Narrative** 这个 Image Style(图像风格) 调出来的。只要图像账号能接受描述性的自然语言场景提示词，别的图像账号应该也能用。LTX 视频在本地的 ComfyUI 里渲染。首帧图像是在本地生成还是走托管服务，取决于你选的图像账号。
 
@@ -18,11 +18,11 @@
 
 需要准备：
 
-1. 一套能正常工作、并且 Marinara 访问得到的本地 ComfyUI。见 [ComfyUI 工作流设置](../media/comfyui.md)。
+1. 一套能正常工作、并且 Marinara 访问得到的本地 ComfyUI。见 [ComfyUI 工作流设置](comfyui.md)。
 2. 一块显存够用的 GPU(显存就是显卡上的内存)。8 GB 显存的显卡可以做第一次测试，用 480p 和 1 个关键帧。
 3. 可编辑的 `ltx-director-simple` 工作流（或者任何一张能在 ComfyUI 里完整跑通的等价 LTX 2.3 图生视频流程图），以及它的 API 格式导出文件 `ltx-director-simple-api`。
 4. Marinara 里一个用来生成首帧插图的图像账号。
-5. **Storyboard** 智能体：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 下载，并在 **Chat Settings → Agents**(聊天设置 → 智能体) 里为这局游戏开启。见 [Storyboard 智能体指南](storyboard.md)。
+5. **Storyboard** 智能体：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 下载，并在 **Chat Settings → Agents**(聊天设置 → 智能体) 里为这局游戏开启。见 [Storyboard 智能体指南](../game/storyboard.md)。
 
 可编辑的工作流和它的 API 导出是两个不同的文件。先在 ComfyUI 里打开 `ltx-director-simple`，把 ComfyUI Manager 报告缺失的自定义节点全部装上，并在 ComfyUI 里测通这张流程图。然后把 `ltx-director-simple-api` 导入 Marinara。之后每改一次节点或模型，都要重新按 API 格式导出流程图，并替换 Marinara 账号里保存的 JSON。不要把普通的可视化编辑器工作流粘贴进 Marinara。
 
@@ -41,6 +41,8 @@ Marinara 的简化路径只往 LTX Director 的全局提示词输入里放一段
 ```
 
 LTX Director 节点照样可以处理图像条件、引导数据、音频和两个采样阶段。“简化”指的是 Marinara 发过去的是一段连贯的图生视频文字，而不是一条 Prompt Relay 时间线。
+
+<a id="placeholders"></a>
 
 ### 占位符
 
@@ -252,7 +254,7 @@ API 工作流和已安装的流程图对不上。检查是不是删了某个节�
 
 ## 相关指南
 
-- [Storyboard 智能体指南](storyboard.md)
-- [ComfyUI 工作流设置](../media/comfyui.md)
-- [场景视频生成](../media/scene-video.md)
-- [Game Mode：入门](getting-started.md)
+- [ComfyUI 工作流设置](comfyui.md)
+- [场景视频生成](scene-video.md)
+- [Storyboard 智能体指南](../game/storyboard.md)
+- [Game Mode：入门](../game/getting-started.md)

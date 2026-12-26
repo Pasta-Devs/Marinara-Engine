@@ -54,6 +54,8 @@ Un [proxy de inicio de sesión](../REMOTE_ACCESS.md#login-proxies-forward-auth) 
 
 La app pide permiso para usar la cámara cuando tocas **Scan**. En Android 17 y versiones más recientes, Android también pregunta por **Nearby devices** (Dispositivos cercanos) la primera vez. Concede el permiso, porque sin él la app no puede acceder a tu red.
 
+<a id="switch-between-your-phone-and-another-device"></a>
+
 ### Cambiar entre tu teléfono y otro dispositivo
 
 La app abre el último Marinara que usaste. Para cambiar, ve a **Settings → Advanced → Engine in This App** (Configuración → Avanzado → Engine en esta app). Toca **Connect to another device** (Conectar a otro dispositivo) si Marinara se ejecuta en tu teléfono, o **Switch Engine** (Cambiar de Engine) si se ejecuta en otro dispositivo. También puedes mantener pulsado el icono de la app y tocar **Change server** (Cambiar de servidor).

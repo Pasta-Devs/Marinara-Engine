@@ -59,7 +59,7 @@ Marinara najpierw rozwiązuje wbudowane makra, takie jak `{{user}}` i `{{char}}`
 
 Wartość opcji może zawierać blok decyzyjny, `{{#if decision:"..."}}`, jak każdy tekst promptu. Pytane są tylko opcje wybrane w czacie i liczą się do **Decision statements per turn** (stwierdzenia decyzyjne na turę). Dla zmiennej **Random Pick** pytane są wszystkie opcje z puli, bo każda może zostać wylosowana. Zobacz [Pytanie modelu decyzyjnego](conditional-prompts.md#asking-the-decision-model).
 
-Wartość zmiennej trafia tam, gdzie stoi jej `{{name}}`. Jeśli decyzja zmienia tę wartość blisko początku presetu, możesz stracić dużą część ponownego użycia pamięci podręcznej promptu w usłudze. Często zmienianą treść umieszczaj dalej. Zobacz [Bloki decyzyjne i pamięć podręczna promptu](presets.md#decision-blocks-and-prompt-caching).
+Wartość zmieniana przez decyzję może uniemożliwić ponowne użycie pamięci podręcznej promptu od miejsca, w którym stoi jej `{{name}}`. Zobacz [Bloki decyzyjne i pamięć podręczna promptu](presets.md#decision-blocks-and-prompt-caching).
 
 ## Powitania
 

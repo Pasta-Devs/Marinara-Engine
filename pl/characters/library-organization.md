@@ -8,7 +8,7 @@ Z górnej części panelu możesz:
 
 - Kliknąć **Download** (pobranie), żeby otworzyć [Card Browser](bot-browser.md) i znaleźć postacie w publicznych serwisach.
 - Kliknąć **Open Library** (otwarcie biblioteki), żeby otworzyć większą, pełnoekranową siatkę tych samych postaci.
-- Kliknąć **New** (nowa, ikona plusa), żeby otworzyć okno **Create Character** (tworzenie postaci).
+- Kliknąć **New** (nowa, ikona plusa), żeby otworzyć okno **Utwórz postać**.
 - Kliknąć **Import** (import, ikona pobierania), żeby zaimportować plik postaci. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
 - Kliknąć **Select** (zaznaczanie, ikona ptaszka), żeby włączyć tryb zaznaczania do działań zbiorczych.
 
@@ -18,7 +18,7 @@ Każdy wiersz pokazuje awatar, nazwę, opcjonalną linię z tytułem, autora i w
 
 ### Pływające okno panelu Characters (komputer)
 
-Kliknij **Float Characters** (pływające okno Characters) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Kliknij **Float Characters** (pływające okno Characters) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 <a id="search"></a>
 
@@ -89,7 +89,7 @@ Folderu nie da się umieścić w nim samym ani w żadnym z jego podfolderów, an
 
 ### Folder jako skład czatu grupowego
 
-Każdy folder jest też zapisanym składem postaci do czatów grupowych. Podczas przygotowywania czatu z więcej niż jedną postacią **Add from Folder** (dodanie z folderu) dodaje wszystkie postacie z folderu w jednym kroku. Zobacz [Czaty grupowe w trybach Conversation i Roleplay](../chats/group-chats.md).
+Każdy folder jest też zapisanym składem postaci do czatów grupowych. Podczas przygotowywania czatu z więcej niż jedną postacią przycisk **Dodaj wszystkie** przy folderze w selektorze postaci dodaje wszystkie postacie z tego folderu w jednym kroku. Zobacz [Czaty grupowe w trybach Conversation i Roleplay](../chats/group-chats.md).
 
 ## Ulubione i tagi
 
@@ -105,7 +105,7 @@ Możesz też wybrać **Favorites** na liście rozwijanej sortowania, żeby przen
 
 ### Tagi
 
-Tagi to etykiety takie jak `fantasy` albo `slow burn`. Dodaje się je w edytorze postaci. Zobacz [Tworzenie i edycja postaci](creating-and-editing-characters.md#metadata-tab). W panelu kliknij kafelek tagu w dowolnym wierszu, żeby zawęzić listę do postaci z tym samym tagiem.
+Tagi to etykiety takie jak `fantasy` albo `slow burn`. Dodaje się je w edytorze postaci. Zobacz [Podstawy](creating-and-editing-characters.md#basics). W panelu kliknij kafelek tagu w dowolnym wierszu, żeby zawęzić listę do postaci z tym samym tagiem.
 
 Gdy postacie mają tagi, pojawia się przycisk **Tags** (tagi) z liczbą, na przykład **Tags (12)**. Kliknij go, żeby rozwinąć pełną listę:
 
@@ -125,7 +125,7 @@ Gdy postacie mają tagi, pojawia się przycisk **Tags** (tagi) z liczbą, na prz
 
 Pasek akcji ma dwa przyciski:
 
-- **Export** (eksport) pobiera zaznaczone postacie jako jeden plik zip o nazwie `marinara-characters.zip`, w natywnym formacie aplikacji Marinara Engine.
+- **Export** (eksport) otwiera okno **Eksportuj postać**, w którym wybierasz format. Marinara pobiera jeden plik zip z osobnym plikiem dla każdej postaci albo tylko plik danej postaci, gdy zaznaczona jest jedna. Zobacz [Eksport wielu postaci naraz](import-export.md#export-many-characters-at-once).
 - **Delete** usuwa zaznaczone postacie. Najpierw pojawia się pytanie: **Delete N characters?**
 
 W trybie zaznaczania da się też przeciągnąć zaznaczone postacie razem do folderu. Formaty plików opisuje przewodnik [Importowanie i eksportowanie kart postaci](import-export.md).

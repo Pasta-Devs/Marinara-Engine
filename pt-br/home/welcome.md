@@ -60,14 +60,14 @@ A Professor Mari pode criar um widget pessoal para você, se você pedir. Os age
 | Widget | O que faz | Aparece no início |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** (falar com a Professor Mari) abre o chat dela. | Sim |
-| **Recent chats** (chats recentes) | Os seus chats mais recentes. Clique em um para reabri-lo. Vazio: **Your chats will show here** (os seus chats vão aparecer aqui). | Sim |
-| **Learn the engine** (conhecer o Engine) | Links para **Documentation**, **Replay tutorial** (repetir o tutorial) e **Read FAQ** (ler o FAQ). | Sim |
+| **Recent Chats** (chats recentes) | Os seus chats mais recentes. Clique em um para reabri-lo. Vazio: **Your chats will show here** (os seus chats vão aparecer aqui). | Sim |
+| **Learn the Engine** (conhecer o Engine) | Links para **Documentation**, **Replay tutorial** (repetir o tutorial) e **Read FAQ** (ler o FAQ). | Sim |
 | **What's New** (novidades) | **See what's new** (ver as novidades) e **Read release notes** (ler as notas de versão). | Sim |
 | **Community** (comunidade) | Links para **Discord**, **Support** e **Credits**. | Sim |
 | **Character Library** (biblioteca de personagens) | Uma seleção nova dos seus personagens a cada dia. | Não |
-| **Discovery desk** (mesa de descobertas) | Agentes que você ainda não instalou. **Browse agents** (navegar pelos agentes) abre o catálogo. | Não |
+| **Discovery Desk** (mesa de descobertas) | Agentes que você ainda não instalou. **Browse agents** (navegar pelos agentes) abre o catálogo. | Não |
 | **Character of the Day** (personagem do dia) | Um personagem da sua biblioteca, com **Start a chat** (começar um chat) e **View character** (ver o personagem). | Não |
-| **Clock & calendar** (relógio e calendário) | A data e a hora de hoje. | Não |
+| **Clock & Calendar** (relógio e calendário) | A data e a hora de hoje. | Não |
 | **Achievements** (conquistas) | As suas conquistas mais recentes e as mais perto de sair. Precisa da configuração Achievements ativada. | Não |
 
 ## Onde buscar ajuda

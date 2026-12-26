@@ -6,12 +6,12 @@ Este no es un perfil de ajustes (un conjunto guardado de opciones del chat, cons
 
 ## Dónde están estos campos
 
-Los campos están en una pestaña llamada **Convo**.
+Los campos están en la sección **Conversation** del editor.
 
 1. Abre el personaje en el **Character Editor** (Editor de personajes), o la persona en el **Persona Editor** (Editor de personas). Para llegar, abre el panel **Personajes** o **Personas** desde la barra superior y luego haz clic en la tarjeta (consulta [Crear y editar personajes](../characters/creating-and-editing-characters.md) y [Personas de usuario](../characters/personas.md)).
-2. Haz clic en la pestaña **Convo**.
+2. Haz clic en **Conversation** en el panel lateral del editor.
 
-La pestaña contiene **Convo Display Name**, **About Me** y **Convo Behavior**. En un personaje también tiene **Weekly schedule** (con **Edit schedule** o **Create schedule**, consulta [horarios](schedules.md)). Las indicaciones para las selfies del personaje están ahora en la pestaña **Images** (Imágenes), en **Selfie instructions** (Instrucciones para selfies) (consulta [Selfies](selfies.md)).
+La sección contiene **Convo Display Name**, **About Me** y **Convo Behavior**. En un personaje también tiene **Weekly schedule** (con **Edit schedule** o **Create schedule**, consulta [horarios](schedules.md)). Las indicaciones para las selfies del personaje están en la sección **Images** (Imágenes), en **Selfie instructions** (Instrucciones para selfies) (consulta [Selfies](selfies.md)).
 
 ## Definir un nombre visible
 

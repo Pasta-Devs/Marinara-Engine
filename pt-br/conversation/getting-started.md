@@ -42,7 +42,7 @@ Cada família tem a sua própria chave. Todas começam ativadas, exceto **Videos
 | **Schedule Updates** | Mudar o seu status atual. | Não |
 | **Cross-Post** | Enviar uma mensagem para outro chat. | Não |
 | **Memories** | Criar memórias para outros personagens. | Não |
-| **Scenes** | Iniciar uma cena imersiva. | Não |
+| **Scenes** | Iniciar uma cena imersiva. Veja [Cenas](../roleplay/scenes.md). | Não |
 | **Influence** | Influenciar um chat conectado. | Não |
 | **Notes** | Salvar notas duradouras para um chat conectado. | Não |
 | **Reactions** | Reagir a mensagens com selos de emoji. | Não |
@@ -93,16 +93,6 @@ Quando um personagem escreve em um chat que você não está vendo, uma bolha de
 
 Um chat de Conversation não usa a **First Message** do cartão de personagem, nem a **Dialogue Highlight Color** e a **Message Box Color** dele. A **Name Display Color** ainda colore o nome acima de cada mensagem. Veja [Onde as suas cores aparecem](../characters/colors-and-stats.md#where-your-colors-show).
 
-## Recursos relacionados
-
-- [Selfies](selfies.md): os personagens enviam fotos geradas deles mesmos.
-- [Chamadas de áudio e vídeo no Conversation](calls.md)
-- [Jogos de mesa](table-games.md): inicie um jogo com `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` ou `/rps`.
-- [Agendas de personagens e mensagens autônomas](schedules.md)
-- [Perfis do Conversation Mode](profiles.md)
-- [Emojis, stickers e GIFs personalizados](emoji-stickers-gifs.md)
-- [Chats conectados](../chats/connected-chats.md)
-
 ## Solução de problemas
 
 | Sintoma | Solução |
@@ -113,3 +103,16 @@ Um chat de Conversation não usa a **First Message** do cartão de personagem, n
 | Uma selfie não se parece com o personagem | Veja [Selfies](selfies.md). |
 
 Mais ajuda: [Solução de problemas do Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="related-features"></a>
+
+## Guias relacionados
+
+- [Selfies](selfies.md): os personagens enviam fotos geradas deles mesmos.
+- [Chamadas de áudio e vídeo no Conversation](calls.md)
+- [Jogos de mesa](table-games.md): inicie um jogo com `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` ou `/rps`.
+- [Agendas de personagens e mensagens autônomas](schedules.md)
+- [Perfis do Conversation Mode](profiles.md)
+- [Emojis, stickers e GIFs personalizados](emoji-stickers-gifs.md)
+- [Cenas: ramificar um Roleplay](../roleplay/scenes.md): iniciar uma cena curta de Roleplay a partir de um chat.
+- [Chats conectados](../chats/connected-chats.md)

@@ -60,14 +60,14 @@ Professor Mari puede crearte un widget personal si se lo pides. Los agentes inst
 | Widget | Qué hace | Visible al principio |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** (Pregúntale a Professor Mari) abre su chat. | Sí |
-| **Recent chats** (Chats recientes) | Tus últimos chats. Haz clic en uno para reabrirlo. Vacío: **Your chats will show here** (Tus chats aparecerán aquí). | Sí |
-| **Learn the engine** (Aprende a usar el motor) | Enlaces a **Documentation**, **Replay tutorial** (Repetir tutorial) y **Read FAQ** (Leer la FAQ). | Sí |
+| **Recent Chats** (Chats recientes) | Tus últimos chats. Haz clic en uno para reabrirlo. Vacío: **Your chats will show here** (Tus chats aparecerán aquí). | Sí |
+| **Learn the Engine** (Aprende a usar el motor) | Enlaces a **Documentation**, **Replay tutorial** (Repetir tutorial) y **Read FAQ** (Leer la FAQ). | Sí |
 | **What's New** (Novedades) | **See what's new** (Ver las novedades) y **Read release notes** (Leer las notas de la versión). | Sí |
 | **Community** (Comunidad) | Enlaces a **Discord**, **Support** y **Credits**. | Sí |
 | **Character Library** (Biblioteca de personajes) | Una selección nueva de tus personajes cada día. | No |
-| **Discovery desk** (Mesa de descubrimientos) | Agentes que no has instalado. **Browse agents** (Explorar agentes) abre el catálogo. | No |
+| **Discovery Desk** (Mesa de descubrimientos) | Agentes que no has instalado. **Browse agents** (Explorar agentes) abre el catálogo. | No |
 | **Character of the Day** (Personaje del día) | Un personaje de tu biblioteca, con **Start a chat** (Empezar un chat) y **View character** (Ver personaje). | No |
-| **Clock & calendar** (Reloj y calendario) | La fecha y la hora de hoy. | No |
+| **Clock & Calendar** (Reloj y calendario) | La fecha y la hora de hoy. | No |
 | **Achievements** | Tus logros más recientes y los más cercanos. Necesita el ajuste de logros activado. | No |
 
 ## Dónde conseguir ayuda

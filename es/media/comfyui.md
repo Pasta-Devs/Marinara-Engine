@@ -51,7 +51,7 @@ Un flujo de trabajo en formato API es diferente del flujo de trabajo normal del 
 
 ## Flujos de trabajo de video de ComfyUI
 
-Añade una cuenta de **ComfyUI** en **Images & video** y abre su modelo de video. Pega un flujo de trabajo en formato API en el campo obligatorio **ComfyUI workflow (optional)**. WAN 2.2 y otros grafos de video locales son compatibles siempre que el mismo flujo de trabajo se ejecute en ComfyUI y guarde un MP4 mediante una salida como el nodo central **SaveVideo**.
+Añade una cuenta de **ComfyUI** en **Images & video** y abre su modelo de video. Pega un flujo de trabajo en formato API en el campo **ComfyUI workflow (required)** (Flujo de trabajo de ComfyUI: obligatorio). WAN 2.2 y otros grafos de video locales son compatibles siempre que el mismo flujo de trabajo se ejecute en ComfyUI y guarde un MP4 mediante una salida como el nodo central **SaveVideo**.
 
 Los flujos de trabajo de video pueden usar estos marcadores de posición, que se mantienen entre comillas:
 
@@ -60,9 +60,14 @@ Los flujos de trabajo de video pueden usar estos marcadores de posición, que se
 | `%prompt%`               | El prompt compilado de la escena o de la animación.                 |
 | `%width%`, `%height%`    | `832×480` para 480p o `1280×720` para 720p, invertidos para 9:16.   |
 | `%seed%`                 | Una nueva semilla aleatoria de 32 bits.                             |
-| `%length%`               | Duración del clip como número de fotogramas a 16 fps.               |
+| `%length%`               | Duración del clip como número de fotogramas según **Frames per second (FPS)** (Fotogramas por segundo: FPS) de la conexión (16 de forma predeterminada). |
+| `%fps%`                  | Los fotogramas por segundo de la conexión, de 1 a 120.               |
+| `%length_s%`, `%duration_seconds%` | Duración del clip en segundos.                             |
 | `%model%`                | El valor Model de la conexión, cuando hay uno definido.             |
 | `%reference_image_name%` | El nombre de archivo del primer fotograma subido para un nodo **LoadImage** de ComfyUI. |
+| `%reference_image%`      | El primer fotograma como datos en base64, para los flujos de trabajo que lo reciben así (SwarmUI necesita este). |
+
+Los flujos de trabajo de storyboards de LTX 2.3 también pueden usar `%global_prompt%`, `%local_prompts%` y `%segment_lengths%`. Consulta [Storyboards de LTX 2.3](ltx-2-3-storyboards.md#placeholders).
 
 Marinara encola el flujo de trabajo mediante `/prompt`, consulta `/history` y descarga el MP4 nombrado en una salida `gifs` o `images`. Las acciones de imagen a video proporcionan `%reference_image_name%`; las pruebas de conexión solo de texto no lo hacen, así que mantén esa entrada opcional cuando el mismo flujo de trabajo deba admitir ambas.
 
@@ -192,7 +197,7 @@ Esto puede dar resultados más consistentes que un solo flujo de trabajo genéri
 
 - [Proveedores y configuración de generación de imágenes](image-providers.md) cubre todos los servicios de imagen compatibles y los ajustes de imagen compartidos.
 - [Generación de video de escena](scene-video.md) cubre las conexiones de video y todas las superficies de video de escena.
-- [Storyboards de LTX 2.3 en Game Mode](../game/ltx-2-3-storyboards.md) cubre un flujo de trabajo de la API de LTX Director, los marcadores de posición y los ajustes de Game recomendados.
+- [Storyboards de LTX 2.3 en Game Mode](ltx-2-3-storyboards.md) cubre un flujo de trabajo de la API de LTX Director, los marcadores de posición y los ajustes de Game recomendados.
 - [Perfiles de estilo de imagen](style-profiles.md) explica los estilos de prompt reutilizables de Marinara.
 - [Agente Illustrator](illustrator-agent.md) cubre la ilustración automática de escenas.
 - [Referencia de configuración del servidor](../CONFIGURATION.md) documenta el acceso a la red local y los tiempos de espera de ComfyUI.

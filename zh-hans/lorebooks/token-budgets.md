@@ -26,6 +26,8 @@ Marinara 每次组装提示词时都会套用两种预算。只要某个条目�
 
 举个例子，**Token Budget** 是 2048 时，单个 3000 Token 的条目永远加不进去。某本世界书占的位置太多，就调低预算；重要条目老是被跳过，就把预算调高。
 
+<a id="set-the-chats-lorebook-token-budget"></a>
+
 ## 设置聊天的 Lorebook Token Budget
 
 1. 打开一个聊天。

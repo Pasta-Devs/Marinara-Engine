@@ -67,7 +67,7 @@ Chats와 패널은 사이드바를 공유하므로 모든 화면 크기에서 �
 
 클라이언트는 UI 상태와 런타임 상태를 `packages/client/src/stores/`의 Zustand 스토어 묶음으로 관리합니다. 저장되는 스토어는 `ui.store.ts`입니다. 단, 크기를 바꿀 수 있는 대화 상자의 크기만은 `modal-sizes.store.ts`가 별도의 저장소 키에 담으므로, 크기를 바꿔도 UI 스냅샷을 다시 쓰지 않습니다. 나머지는 채팅, 에이전트, 게임, 로컬 모델 런타임, 번역, 대화 상자, 백필의 런타임 상태를 담습니다.
 
-현재 스토어 파일은 `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, `ui.store.ts`입니다. 테이블 게임 스토어는 다운로드 가능한 각 패키지로 옮겨졌으며, `conversation-games.store.ts`는 Conversation 게임 선택기와 설정만 추적합니다. `combat-screen.store.ts`는 표시 중인 전투 화면과 라운드를 추적하므로, 그때만 상단 바에 전투 조작 버튼이 뜹니다. `roleplay-sheet.store.ts`는 Roleplay 채팅에서 어떤 멤버의 규칙 집합 시트를 열었는지 추적합니다.
+현재 스토어 파일은 `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, `ui.store.ts`입니다. 테이블 게임 스토어는 다운로드 가능한 각 패키지로 옮겨졌으며, `conversation-games.store.ts`는 Conversation 게임 선택기와 설정만 추적합니다. `combat-screen.store.ts`는 표시 중인 전투 화면과 라운드를 추적하므로, 그때만 상단 바에 전투 조작 버튼이 뜹니다. `roleplay-sheet.store.ts`는 Roleplay 채팅에서 어떤 멤버의 규칙 집합 시트를 열었는지 추적합니다. `impersonate-draft.store.ts`는 사용자가 보내기 전에 Impersonate가 메시지 입력란에 작성하는 채팅별 초안을 담습니다.
 
 #### `ui.store.ts`: 설정과 UI 외형
 
@@ -91,13 +91,13 @@ Chats와 패널은 사이드바를 공유하므로 모든 화면 크기에서 �
 저장하지 않습니다. 현재 채팅 세션을 추적합니다.
 
 - `activeChatId`: 화면에 표시 중인 채팅.
-- `messages`: 현재 메시지 배열.
-- `isStreaming`, `streamBuffer`: 진행 중인 생성.
+- `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: 진행 중인 생성.
 - `inputDrafts`: 채팅별 임시 메시지.
-- `currentInput`: 채팅 입력란의 현재 값.
 - `perChatTyping`: 입력 중 표시 상태.
 - `unreadCounts`, `chatNotifications`: 알림 배지.
 - `abortControllers`: 진행 중인 생성 취소.
+
+메시지는 이 스토어가 아니라 React Query 캐시(`useChatMessages`)에 있습니다. 현재 입력값은 스토어 필드가 아니라 `chat.store.ts`의 모듈 수준 스냅샷이며 자체 접근 함수를 갖습니다. 따라서 입력할 때 스토어 구독자가 다시 렌더링되지 않습니다.
 
 #### `agent.store.ts`: 에이전트 실행
 
@@ -107,8 +107,8 @@ Chats와 패널은 사이드바를 공유하므로 모든 화면 크기에서 �
 - `thoughtBubbles`: 실시간으로 보여 주는 에이전트의 사고 과정.
 - `echoMessages`: echo chamber(가상 시청자 채팅).
 - `cyoaChoices`: 분기 선택지 UI.
-- `debugLog`: 성능 지표와 토큰 사용량.
-- `failedAgentTypes`: 오류가 난 에이전트(재시도 UI용).
+- `lastResults`, `taskProgress`: 에이전트별 최신 결과와 실시간 진행 상황 항목.
+- `failedAgentTypes`, `failedAgentFailures`: 오류가 난 에이전트(재시도 UI용).
 
 #### `game-state.store.ts`: RPG 보조 정보
 
@@ -461,7 +461,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 샌드박스 코드입니다. Addons UI는 `use-personal-extensions.ts`를 씁니다. `PersonalExtensionInjector.tsx`는 승인된 Browser 코드를 불투명 출처의 샌드박스 iframe 안 전용 Worker에서 실행하고, 변경할 수 없는 현재 채팅 컨텍스트 스냅샷을 중계합니다. 컨텍스트 필드는 항상 존재합니다. 활성 채팅 밖에서는 `chatId`와 `characterId`가 `null`이고 `characterIds`는 비어 있습니다. 현재 캐릭터 카드와 선택된 페르소나의 제한된 필드를 쓰려면 해시에 묶인 권한을 따로 선언해야 합니다. 서버 확장은 별도의 Node 프로세스에서 macOS Seatbelt나 Linux Bubblewrap 안에서 실행되며, 둘 다 없으면 실행을 거부합니다. 외부 소스는 목록 표시, 승인, 실행의 각 경계마다 `.env` 게이트와 Danger Zone 옵트인이 모두 필요합니다.
 
-이 기능을 고치기 전에 [Personal Extension 아키텍처](personal-extensions.md)를 읽어 보세요.
+이 기능을 고치기 전에 [Personal Extension 아키텍처](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)를 읽어 보세요.
 
 ## 공유 패키지(`packages/shared`)
 
@@ -522,7 +522,7 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 
 ## API 엔드포인트
 
-서버(`packages/server`)는 `/api` 아래에 REST API를 제공합니다. 아래는 전체 목록이 아니라 큰 그림입니다. 정확한 기준은 `packages/server/src/routes/index.ts` 파일과 개별 라우트 파일입니다.
+서버(`packages/server`)는 `/api` 아래에 REST API를 제공합니다. 아래는 전체 목록이 아니라 큰 그림입니다. 정확한 기준은 `packages/server/src/routes/index.ts` 파일과 개별 라우트 파일입니다. 여기에 등록되어 있지만 아래에서 설명하지 않는 접두사는 `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` 및 `/api/utility-sidecar`입니다.
 
 ### 핵심 리소스
 
@@ -538,7 +538,6 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 | `/api/regex-scripts` | GET, POST, PUT, PATCH, DELETE | 정규식 스크립트 CRUD, `PUT /reorder`, `PUT /enabled` |
 | `/api/library-folders/regex` | GET, POST, PATCH, DELETE | 정규식 폴더 CRUD, 일시 중지 상태, `POST /move` |
 | `/api/library-folders/functions` | GET, POST, PATCH, DELETE | 사용자 지정 도구 폴더 CRUD, 일시 중지 상태, `POST /move` |
-
 
 `PUT /api/regex-scripts/enabled`는 `scriptIds`와 `enabled`를 받습니다. ID가 하나라도 없으면 스크립트를 하나도 수정하지 않고 404를 반환합니다. 목록은 저장된 `enabled`와 별도로 `pausedByFolder`를 포함합니다. `PUT /api/custom-tools/enabled`는 `toolIds`를 받아 같은 방식으로 동작하며, 도구 목록에도 `pausedByFolder`가 들어갑니다. 일시 중지된 폴더의 도구는 모델에 제공하지 않습니다.
 

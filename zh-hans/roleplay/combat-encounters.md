@@ -1,10 +1,12 @@
 # 战斗遭遇战（Roleplay）
 
-战斗遭遇战会给 Roleplay(角色扮演) 场景配上一块回合制战斗界面，有生命条、敌人和队伍列表，还有战斗日志。这个功能是可选的。不用它的话，聊天和以前完全一样。Game Mode(游戏模式) 有自己的一套独立战斗系统，见 [Game Mode：战斗](../game/combat.md)。
+战斗遭遇战会给 Roleplay(角色扮演) 场景配上一块回合制战斗界面，有生命条、敌人和队伍列表，还有战斗日志。这个功能是可选的。不用它的话，聊天就按普通的 Roleplay 方式游玩。Game Mode(游戏模式) 有自己的一套独立战斗系统，见[这是哪种战斗？](../game/combat.md#which-combat-is-this)。
 
 ## 开启战斗
 
 智能体是随回复一起运行的帮手。**Combat**(战斗) 智能体负责加上战斗功能。它默认关闭，所以要在每个聊天里单独打开。
+
+开始之前：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装 **Combat**。
 
 1. 打开聊天。用聊天里的滑块按钮打开 **Chat Settings**(聊天设置)。
 2. 进入 **Agents**(智能体)。
@@ -56,15 +58,20 @@ AI 结算这一回合期间，界面显示“Processing action...”，你的按
 
 摘要生成失败时，按钮会变成 **Close Anyway**(仍然关闭)。点它就能不带摘要直接回到场景。
 
+## 让角色发起战斗
+
+开启 **Combat** 命令，场景进入战斗时，角色就可以用 `[combat]` 发起战斗。见[让角色发起战斗](commands.md#let-characters-start-a-fight)。
+
 ## 和 Game Mode 战斗的区别
 
-- Roleplay 的遭遇战由你自己用 **Encounter** 发起。Game Mode 里则是游戏主持人（GM）在剧情需要时开战。
+- Roleplay 的遭遇战由你用 **Encounter** 发起，也可以由角色用 **Combat** 命令发起。Game Mode 里则是游戏主持人（GM）在剧情需要时开战。
 - Roleplay 战斗需要 **Combat** 智能体，Game Mode 战斗不需要。
 - 两套系统用的是不同的战斗界面。
 
 ## 相关指南
 
 - [Roleplay 模式：入门](getting-started.md)
+- [Roleplay 命令](commands.md)
 - [智能体：聊天里的 AI 帮手](../agents/agents-overview.md)
 - [可下载智能体参考](../agents/built-in-agents.md)
 - [Game Mode：战斗](../game/combat.md)

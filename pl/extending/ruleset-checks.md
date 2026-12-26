@@ -231,6 +231,8 @@ Blades in the Dark i Trophy Dark rzucają garścią kości d6 i odczytują tylko
 
 Zapis zachowuje postać sumy (`resolution="sum"`, `modifier="0"`, zachowane kości jako suma) i dodaje `highest="1"`, a tam, gdzie to ma zastosowanie, `zeroDice="true"` i `dark="N"`; ciemne kości są ostatnie w `rolls`. Wynik oparty wyłącznie na jasnych kościach zapisuje też `darkOutcome="light"`, więc karta rzutu wyróżnia tylko zachowane jasne kości, także po ponownym wczytaniu. Zestaw tego rodzaju nie ma własnej walki, więc `combat` obok niego jest odrzucane.
 
+<a id="roll-against-roll-at-most-or-at-least-the-sheets-number"></a>
+
 ### `roll-against`: rzut najwyżej (lub co najmniej) równy liczbie z arkusza
 
 Call of Cthulhu, GURPS i procenty złodzieja ze starej szkoły rzucają przeciw liczbie z arkusza, zamiast dodawać ją do kości. Capability API 1.139.
@@ -329,7 +331,7 @@ Te mechaniki nadal wymagają własnego rodzaju rozstrzygania:
 - **Pule przeciwstawne** rozstrzygają dwie postacie naraz; test ma jedną rzucającą postać.
 - **Sumowane pule z dziką kością** (jak w OpenD6) sumują kości, traktując jedną szczególnie.
 
-Obie rzeczy wcześniej pomijane przez ten rodzaj są już modelowane; poniższa sekcja Wydawanie zasobów na zmianę rzutu wyjaśnia jak. Własna reguła systemu, "wydaj punkt za sukces" albo "wydaj punkt, aby ponownie rzucić nieudanymi kośćmi", to `resolution.spend`. Ponowny rzut przyznawany przez system za darmo, gdy wymaga tego sytuacja, to opisane wyżej `resolution.reroll`. Ponowny rzut należący do czegoś wybranego przez postać zapisuje się jako `mechanics.check` wpisu katalogu i opłaca kosztem tego wpisu.
+Wydawanie zasobów na zmianę rzutu jest obsługiwane: zobacz [Wydawanie zasobów na zmianę rzutu](#spending-to-change-a-roll). Własna reguła systemu, "wydaj punkt za sukces" albo "wydaj punkt, aby ponownie rzucić nieudanymi kośćmi", to `resolution.spend`. Ponowny rzut przyznawany przez system za darmo, gdy wymaga tego sytuacja, to opisane wyżej `resolution.reroll`. Ponowny rzut należący do czegoś wybranego przez postać zapisuje się jako `mechanics.check` wpisu katalogu i opłaca kosztem tego wpisu.
 
 ## Przedziały wyników: więcej niż sukces lub porażka
 
@@ -348,7 +350,7 @@ Wiele systemów odczytuje test jako jeden z kilku wyników, a nie samo zaliczeni
 }
 ```
 
-- `by`: z czego odczytuje się przedziały. `"margin"` (domyślnie) oznacza, o ile wynik przekroczył wymaganie testu: suma minus trudność albo sukcesy netto puli minus wymagane sukcesy. `"total"` to sam wynik: suma albo sukcesy netto, bez względu na trudność.
+- `by`: z czego odczytuje się przedziały. `"margin"` (domyślnie) oznacza, o ile wynik przekroczył wymaganie testu: suma minus trudność albo sukcesy netto puli minus wymagane sukcesy. `"total"` to sam wynik: suma albo sukcesy netto, bez względu na trudność. `"fraction"` działa tylko dla wariantu `at-most` testu `roll-against`: `atLeast` każdego przedziału to część wartości docelowej (zobacz [roll-against](#roll-against-roll-at-most-or-at-least-the-sheets-number)).
 - `tiers`: od dwóch do ośmiu przedziałów, **od najlepszego**. `atLeast` to najniższa liczba trafiająca do przedziału; wartość każdego przedziału jest niższa niż poprzedniego, a ostatni przedział jej nie ma, bo wyłapuje wszystko poniżej. `success` określa, czy przedział jest sukcesem, a `critical` oznacza go jako krytyczny w swoim rodzaju (krytyczny sukces, gdy `success` jest prawdą, krytyczna porażka, gdy nie jest). Co najmniej jeden przedział musi być sukcesem i co najmniej jeden porażką. `text` to opcjonalna linia do 200 znaków, która mówi Game Master, co przedział znaczy przy stole ("You do it, but the Game Master adds a complication").
 - `on`: `"critical-success"` lub `"critical-failure"` sprawia, że do przedziału trafia wynik krytyczny, niezależnie od liczby, i nic innego nigdy tam nie trafia. Taki przedział nie ma `atLeast`; przedział krytycznego sukcesu jest sukcesem, a przedział krytycznej porażki nie, i może być najwyżej po jednym z każdego. "Dwie szóstki" w Blades in the Dark to przedział krytycznego sukcesu nad przedziałem pojedynczej szóstki; pozostałe przedziały, odczytywane z liczby, stosują między sobą powyższe reguły.
 - `naturals: "shift"`: najwyższa ścianka pojedynczej kości przesuwa wynik o jeden przedział w górę, a najniższa o jeden w dół, nigdy poza skrajne przedziały. Wymaga jednej kości i zastępuje `resolution.naturals`, więc ustaw obok niego obie jego wartości na `none`.
@@ -377,6 +379,8 @@ Niektóre gry rzucają większość testów w jeden sposób, a kilka w inny: gra
 - `set` zawiera klucze rozstrzygania tego samego rodzaju co zestaw, które w tych testach zastępują klucze zestawu. `null` usuwa klucz: jedynki z exwod, które nie anulują sukcesów przy preferowanym atrybucie, to `"cancel": null`. Nie można zmienić rodzaju, matematyki arkusza (`abilityModifier`, `proficiency`, `proficiencyTiers`, `penaltyFrom`, `spend`, `adjust`) ani `difficultyLadder`. Pula symboli blokuje też swoje `symbols` i `dice`. Rozstrzygnięcie utworzone przez nadpisanie jest sprawdzane tak jak własne rozstrzygnięcie zestawu, więc wskazana w nim ścianka musi istnieć na jego kościach.
 - `when`: opcjonalne. Wartość z arkusza rzucającego; nadpisanie obowiązuje tylko tam, gdzie nie wynosi ona 0, np. pole liczbowe 0 lub 1 dla preferowanego atrybutu. Bez niego nadpisanie obowiązuje zawsze.
 - Używa się pierwszego nadpisania, które wskazuje test i którego `when` jest spełnione. Test pojawia się w najwyżej jednym nadpisaniu bez `when`.
+
+<a id="spending-to-change-a-roll"></a>
 
 ## Wydawanie zasobów na zmianę rzutu
 

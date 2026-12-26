@@ -12,7 +12,7 @@ Avant de commencer, ouvre le panneau **Presets** depuis la barre du haut. Les ou
 
 Pour un premier essai, choisis **Static Result** (résultat fixe) : il n'a besoin de rien d'autre.
 
-### Création d'un outil
+<a id="creating-a-tool"></a>
 
 1. Ouvre **Presets → Tools** depuis la barre du haut.
 2. Clique sur **Create tool** (créer un outil, icône plus). Un éditeur d'outil vierge s'ouvre.
@@ -28,6 +28,8 @@ Règles pour les noms et les descriptions :
 - Le nom compte de 1 à 100 caractères. La description compte de 1 à 500 caractères.
 - Deux outils ne peuvent pas porter le même nom, et un outil ne peut pas utiliser un nom intégré comme `roll_dice`, `update_game_state`, `set_expression`, `trigger_event`, `search_lorebook`, `web_search`, `web_fetch` ou `update_about_me`. Un conflit affiche un message comme `"your_name" is a reserved built-in tool name.`
 - Si tu quittes l'éditeur avec des modifications non enregistrées, une bannière propose **Keep editing** (continuer à modifier), **Discard** (abandonner) ou **Save & close** (enregistrer et fermer).
+
+### Gérer tes outils
 
 Les boutons en haut de l'onglet **Tools** sont :
 

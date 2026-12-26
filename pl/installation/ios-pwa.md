@@ -1,55 +1,32 @@
 # Przewodnik po PWA na iOS / iPadOS
 
-Korzystaj z aplikacji Marinara Engine na urządzeniu iPhone lub iPad. Apple nie pozwala uruchomić serwera Marinara na tych urządzeniach, więc w przeglądarce Safari otwierasz serwer działający na innym urządzeniu. Potem możesz zapisać go na ekranie głównym jako PWA. PWA (Progressive Web App) to strona internetowa, która otwiera się we własnym oknie, jak aplikacja.
-
-## Szybka ścieżka
-
-1. Zainstaluj i uruchom aplikację Marinara na komputerze, serwerze domowym albo telefonie z systemem Android (zobacz listę niżej). Nie wyłączaj jej.
-2. Ustaw logowanie na tym komputerze. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md#option-1-login-recommended).
-3. W aplikacji Marinara na tym komputerze przejdź do **Settings → Advanced → Access** (ustawienia, zaawansowane, dostęp). W sekcji **Open on a phone or tablet** (otwórz na telefonie lub tablecie) zobaczysz adres i jego kod QR. Jeśli nie ma tam adresu, zobacz niżej sekcję [Samodzielne ustalanie adresu](#find-the-address-yourself).
-4. Na urządzeniu iPhone lub iPad zeskanuj kod QR aparatem albo otwórz przeglądarkę **Safari** i przejdź pod ten adres.
-
-Nie używaj adresu `127.0.0.1` na urządzeniu iPhone lub iPad. Ten adres oznacza sam iPhone.
+Korzystaj z aplikacji Marinara Engine na urządzeniu iPhone lub iPad. Marinara nie może jeszcze działać na tych urządzeniach, więc w przeglądarce Safari otwierasz aplikację Marinara działającą na innym urządzeniu. Potem możesz zapisać ją na ekranie początkowym jako PWA. PWA (Progressive Web App) to strona internetowa otwierana we własnym oknie, jak aplikacja.
 
 ## Gdzie działa serwer
 
-Serwer może działać:
+Uruchom aplikację Marinara na jednym z tych urządzeń i pozostaw ją uruchomioną:
 
-- Na komputerze z systemem Windows: [Przewodnik instalacji w systemie Windows](windows.md).
-- Na komputerze Mac lub z systemem Linux: [Przewodnik instalacji na macOS i Linux](macos-linux.md).
-- Na telefonie z systemem Android i aplikacją Termux: [Przewodnik instalacji na Android (Termux)](android-termux.md).
-- W kontenerze Docker lub Podman: [Uruchamianie w kontenerze](containers.md).
+- Komputer z systemem Windows, macOS lub Linux z [aplikacją desktopową](desktop-app.md). Następnie wykonaj kroki z sekcji [Zezwalanie innym urządzeniom na połączenie](desktop-app.md#let-other-devices-connect).
+- Serwer domowy lub komputer z [kontenerem Docker lub Podman](containers.md).
+- Wcześniejsza instalacja: [Windows](windows.md), [macOS lub Linux](macos-linux.md) albo [Termux na systemie Android](android-termux.md).
 
-## Łączenie z przeglądarki Safari
+[Aplikacja na system Android](android-app.md) nie może obsługiwać innych urządzeń.
 
-Zanim zaczniesz: serwer musi działać i wpuszczać twoje urządzenie, zwykle po zalogowaniu. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md).
-
-1. Podłącz urządzenie z serwerem oraz iPhone lub iPad do tej samej sieci, na przykład do domowego Wi-Fi. Żeby łączyć się z innego miejsca, użyj narzędzia Tailscale, bezpłatnego narzędzia, które łączy urządzenia w prywatną sieć przez internet.
-2. W aplikacji Marinara na urządzeniu z serwerem przejdź do **Settings → Advanced → Access**. W sekcji **Open on a phone or tablet** zobaczysz adres, na przykład `http://192.168.1.42:7860`, i jego kod QR. Jeśli adresów jest kilka, wybierz ten z sieci, której używa iPhone lub iPad. Jeśli nie ma tam adresu, zobacz niżej sekcję [Samodzielne ustalanie adresu](#find-the-address-yourself).
-3. Na urządzeniu iPhone lub iPad zeskanuj kod QR aparatem albo otwórz przeglądarkę **Safari** i przejdź pod ten adres.
-4. Wczyta się strona startowa aplikacji Marinara.
-
-Jeśli zobaczysz stronę logowania, zaloguj się nazwą użytkownika i hasłem serwera. Jeśli zobaczysz stronę konfiguracji, wpisz jednorazowy kod konfiguracji z logu serwera i wybierz nazwę użytkownika oraz hasło. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md).
-
-Jeśli to nie zadziałało: sprawdź, czy serwer nadal działa i czy oba urządzenia są w tej samej sieci albo w sieci Tailscale. Sprawdź adres IP i port. Zobacz [Rozwiązywanie problemów w aplikacji Marinara Engine](../TROUBLESHOOTING.md).
-
+<a id="quick-path"></a>
+<a id="connect-from-safari"></a>
 <a id="find-the-address-yourself"></a>
 
-### Samodzielne ustalanie adresu
+## Otwieranie aplikacji Marinara w przeglądarce Safari
 
-Zrób to, gdy sekcja **Access** nie pokazuje adresu, na przykład w kontenerze Docker, albo gdy na serwerze nie ma przeglądarki. Jeśli sekcja **Access** informuje, że aplikacja Marinara odpowiada tylko temu komputerowi, wykonaj zamiast tego kroki z sekcji [Dostęp z telefonu lub tabletu](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet). W kontenerze Docker najpierw opublikuj port: zobacz [Otwieranie aplikacji Marinara na innym urządzeniu](containers.md#open-marinara-from-another-device).
+1. Na urządzeniu z serwerem wykonaj kroki z sekcji [Dostęp z telefonu lub tabletu](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet): ustaw logowanie i znajdź adres w **Settings → Advanced → Access** (Ustawienia → Zaawansowane → Dostęp). Jeśli nie ma tam adresu, zobacz [Samodzielne znalezienie adresu](../REMOTE_ACCESS.md#find-the-address-yourself).
+2. Na urządzeniu iPhone lub iPad zeskanuj kod QR aparatem albo otwórz przeglądarkę **Safari** i przejdź pod ten adres, na przykład `http://192.168.1.42:7860`.
+3. Zaloguj się nazwą użytkownika i hasłem serwera. Jeśli zamiast tego zobaczysz stronę konfiguracji, wpisz jednorazowy kod konfiguracji z logu serwera i wybierz nazwę użytkownika oraz hasło.
 
-1. Na komputerze z serwerem uruchom jedno polecenie w terminalu (oknie, w którym wpisuje się polecenia) i odczytaj adres, który wygląda jak `192.168.1.42`. W aplikacji Termux polecenie nie jest potrzebne: program uruchamiający wyświetla cały adres po `LAN access:`. Otwórz ten adres w przeglądarce **Safari** i pomiń krok 2. Te adresy działają w tej samej sieci. Z innej sieci użyj w kroku 2 adresu serwera w sieci Tailscale: zobacz [Łączenie z dowolnego miejsca przez sieć Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
+Wczyta się ekran główny aplikacji Marinara. Nie używaj adresu `127.0.0.1` na urządzeniu iPhone lub iPad. Ten adres oznacza sam iPhone. Aby połączyć się z innej sieci, użyj [Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
 
-   - Windows (wiersz polecenia): `ipconfig`. Odczytaj wartość **IPv4 Address** (adres IPv4).
-   - Linux: `hostname -I`.
-   - macOS: `ipconfig getifaddr en0`.
+Jeśli to nie zadziałało: sprawdź, czy serwer nadal działa i czy oba urządzenia są w tej samej sieci albo w sieci Tailscale. Sprawdź adres IP i port. Zobacz [Rozwiązywanie problemów w aplikacji Marinara Engine](../TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 
-2. Na urządzeniu iPhone lub iPad otwórz przeglądarkę **Safari** i przejdź pod ten adres. W miejsce `<host-ip>` wpisz ustalony adres IP. Domyślny port to `7860`.
-
-```text
-http://<host-ip>:7860
-```
+<a id="add-to-home-screen"></a>
 
 ## Dodawanie do ekranu głównego
 
@@ -67,7 +44,6 @@ PWA działa najlepiej przez HTTPS, czyli bezpieczne połączenie, którego adres
 Samo narzędzie Tailscale nie zamienia adresu na HTTPS. Użyj konfiguracji Tailscale, która udostępnia HTTPS, albo poproś właściciela serwera o ustawienie aplikacji Marinara za HTTPS. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md#serving-over-https).
 
 <a id="clearing-and-reinstalling-the-pwa"></a>
-
 ## Czyszczenie i ponowna instalacja aplikacji PWA
 
 Przeglądarka Safari czasem trzyma starszą wersję aplikacji albo zapisana aplikacja się zacina. Zwykle pomaga ponowna instalacja. Czaty, postacie i ustawienia są na serwerze, więc ponowna instalacja ich nie usuwa.
@@ -91,7 +67,7 @@ Przeglądarka Safari czasem trzyma starszą wersję aplikacji albo zapisana apli
 - Jeśli logowania nie ma, wpisz na stronie konfiguracji jednorazowy kod konfiguracji z logu serwera.
 - Jeśli serwer nie wypisuje kodu, ustaw logowanie na urządzeniu z serwerem w **Settings → Advanced → Access**.
 - Kod **403** może oznaczać, że twojego urządzenia iPhone nie ma na liście `IP_ALLOWLIST`. Tę listę zmienia właściciel serwera.
-- PWA nie może zresetować logowania serwera. Właściciel serwera uruchamia `node scripts/reset-login.mjs` w folderze aplikacji Marinara na serwerze (w kontenerze Docker: `docker exec <container> node scripts/reset-login.mjs`) albo zmienia logowanie ustawione w `.env`.
+- PWA nie może zresetować logowania na serwerze. Właściciel serwera może je zresetować: zobacz [Opcja 1: Logowanie](../REMOTE_ACCESS.md#option-1-login-recommended).
 
 Zobacz [Zablokowany dostęp po aktualizacji](../REMOTE_ACCESS.md#locked-out-after-updating).
 

@@ -47,7 +47,7 @@ Die Karte Storyboard hat zwei Schalter:
 
 Die Automatik läuft nur, solange der Agent für dieses Spiel aktiv ist, und legt für einen Zug, der schon ein Storyboard hat, kein neues an. Willst du für den letzten Zug ein weiteres, nimm die manuelle Aktion in der Gallery.
 
-Ist **Expose media prompts before sending** (Medien-Prompts vor dem Senden anzeigen) in den Generation-Einstellungen an, kann ein manuelles Game-Storyboard seine kompilierten Bild-Prompts zur Prüfung zeigen. Automatische Storyboards überspringen die Prüfung, damit das Spiel nicht stockt.
+Ist **Medien-Prompts vor dem Senden aussetzen** eingeschaltet (**Einstellungen → Bilder und Videos → Allgemeine Generierungen**), kann ein manuelles Game-Storyboard seine zusammengesetzten Bild-Prompts zur Prüfung anzeigen. Automatische Storyboards überspringen die Prüfung, damit das Spiel nicht pausiert.
 
 ### Game-Einstellungen
 
@@ -60,7 +60,7 @@ Ist **Expose media prompts before sending** (Medien-Prompts vor dem Senden anzei
 | **Automatic Storyboard Animations** | Ergibt sich aus Automatic generation | MP4-Clips zu jedem Keyframe. |
 | **Keyframes per Turn** | 3 (1 bis 200) | Zielzahl der Bilder. Kurze Züge ergeben womöglich weniger. |
 | **Animation Clip Duration** | 5 Sekunden (1 bis 15) | Gewünschte Länge jedes Clips. Ein Dienst kann sie kappen. |
-| **Viewer Display** | Floating | Verschiebbarer Viewer oder vollflächiger Game-Hintergrund. |
+| **Viewer-Anzeige** | **Schwebender Viewer** | **Schwebender Viewer** (verschiebbar) oder **Game-Hintergrund**. |
 | **Illustration Planner** | Still Keyframes | Plant fertige Standbild-Illustrationen. |
 | **Animation Planner** | Comic Page Animation | Plant animationsfertige Ausgangsbilder und Bewegungsanweisungen. |
 | **Use Storyboard Template** | On | Wendet den gewählten finalen Illustrations-Formatierer an. |
@@ -131,7 +131,7 @@ Checkliste fürs Spiel:
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off
 - **Use NovelAI Character Prompts**: Off
-- **Queue media generation requests**: On
+- **Mediengenerierungsanfragen in Warteschlange einreihen**: An
 - Pass die positiven und negativen Tags sowie die Illustrations-Tags nach Bedarf an
 
 Die Durchreich-Vorlage schickt die kompakten NovelAI-Tags des Planners los, ohne sie in den üblichen Fließtext-Formatierer zu verpacken.
@@ -140,7 +140,7 @@ Die Durchreich-Vorlage schickt die kompakten NovelAI-Tags des Planners los, ohne
 
 Kette: **Illustration Planner** Still Keyframes als Rückfalloption für reine Standbilder, **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
 
-Bei einer GPU mit 8 GB VRAM startest du mit einem einzigen Keyframe in 480p. Läuft das, gehst du in Richtung drei Keyframes und größerer Auflösungen. Das ComfyUI-Konto, die Platzhalter und den vollständigen Test findest du unter [LTX-2.3-Storyboards im Game Mode](ltx-2-3-storyboards.md).
+Bei einer GPU mit 8 GB VRAM startest du mit einem einzigen Keyframe in 480p. Läuft das, gehst du in Richtung drei Keyframes und größerer Auflösungen. Das ComfyUI-Konto, die Platzhalter und den vollständigen Test findest du unter [LTX-2.3-Storyboards im Game Mode](../media/ltx-2-3-storyboards.md).
 
 ## Roleplay-Storyboards
 
@@ -226,10 +226,6 @@ Für gleichbleibende Charaktere:
 
 Jedes Keyframe ist ein eigener Bildauftrag. Animierte Storyboards fügen pro erfolgreichem Keyframe einen Videoauftrag hinzu, ein animiertes Storyboard mit drei Bildern kann also drei Bild- und drei Videoanfragen auslösen. Testest du einen neuen Dienst oder ein lokales Setup, fang mit Standbildern und einem einzigen Keyframe an. Bildzahl, Cliplänge und Automatik-Intervall erhöhst du erst, wenn der Grundablauf funktioniert.
 
-## Spiele aus dem älteren Storyboard-System
-
-Bestehende Game-Chats können noch Einstellungen aus der älteren, eingebauten Storyboard-Oberfläche enthalten. Marinara behält sie bei der Installation des Pakets als Überschreibungen pro Chat, deshalb kann sich ein älteres Spiel anders verhalten, als es die aktuellen Standardwerte des Agenten vorgeben. Öffne **Chat Settings → Agents → Storyboards** und nutze bei jedem Feld die Schaltfläche zum Zurücksetzen, damit es wieder dem Standard des Agenten folgt. Diese Einstellungen sind reine Migrationsdaten. Für die Generierung muss das Paket weiterhin installiert und für das Spiel eingeschaltet sein.
-
 <a id="troubleshooting"></a>
 
 ## Fehlerbehebung
@@ -260,6 +256,12 @@ Ein Auftrag beim Dienst ist vielleicht fehlgeschlagen, ins Zeitlimit gelaufen od
 
 Schalte den Debug-Modus ein und such im Server-Log nach `storyboard`, um Planner, kompilierten Bild-Prompt, Auswahl der Referenzen und Video-Prompt zu sehen. Debug-Logs können private Chat-Texte enthalten, also bereinige sie, bevor du sie weitergibst.
 
+<a id="games-from-the-older-storyboard-system"></a>
+
+### Ein älteres Spiel ignoriert die Agenten-Standardwerte
+
+Bestehende Game-Chats können noch Einstellungen aus der älteren, eingebauten Storyboard-Oberfläche enthalten. Marinara behält sie bei der Installation des Pakets als Überschreibungen pro Chat, deshalb kann sich ein älteres Spiel anders verhalten, als es die aktuellen Standardwerte des Agenten vorgeben. Öffne **Chat Settings → Agents → Storyboards** und nutze bei jedem Feld die Schaltfläche zum Zurücksetzen, damit es wieder dem Standard des Agenten folgt. Diese Einstellungen sind reine Migrationsdaten. Für die Generierung muss das Paket weiterhin installiert und für das Spiel eingeschaltet sein.
+
 ## Verwandte Anleitungen
 
 - [Agenten: KI-Helfer für deine Chats](../agents/agents-overview.md)
@@ -268,4 +270,4 @@ Schalte den Debug-Modus ein und such im Server-Log nach `storyboard`, um Planner
 - [Roleplay Mode: Erste Schritte](../roleplay/getting-started.md)
 - [Anbieter für Bildgenerierung und Einrichtung](../media/image-providers.md)
 - [Szenenvideos generieren](../media/scene-video.md)
-- [LTX-2.3-Storyboards im Game Mode](ltx-2-3-storyboards.md)
+- [LTX-2.3-Storyboards im Game Mode](../media/ltx-2-3-storyboards.md)

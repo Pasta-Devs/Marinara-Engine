@@ -38,7 +38,7 @@ Noodleの設定はすべてグローバルで、すべてのペルソナとチ�
 
 ## Translation(翻訳)
 
-**Translate posts automatically**(投稿を自動翻訳)をオンにすると、自分のペルソナ以外が書いたすべての投稿とコメントの下に翻訳が表示されます。1件ずつ**Translate**(翻訳)をクリックする必要はありません。デフォルトは**off**で、Noodle 1.5.0以降が必要です。Noodleは、チャットの**Translation**(翻訳)設定にある**Save translator defaults**(翻訳のデフォルト設定を保存)で保存したデフォルト設定を使います。保存したデフォルト設定がない場合は、Google Translateで英語に翻訳します。[メッセージの翻訳](../integrations/message-translation.md)を参照してください。すでに翻訳先の言語で書かれている文章には翻訳を追加せず、自分で隠した翻訳は隠したままになり、スイッチをオフにすると、まだ待機中の翻訳は止まります。
+**Translate posts automatically**(投稿を自動翻訳)をオンにすると、自分のペルソナ以外が書いたすべての投稿とコメントの下に翻訳が表示されます。1件ずつ**Translate**(翻訳)をクリックする必要はありません。デフォルトは**off**です。Noodleは、チャットの**Translation**(翻訳)設定にある**Save translator defaults**(翻訳のデフォルト設定を保存)で保存したデフォルト設定を使います。保存したデフォルト設定がない場合は、Google Translateで英語に翻訳します。[メッセージの翻訳](../integrations/message-translation.md)を参照してください。すでに翻訳先の言語で書かれている文章には翻訳を追加せず、自分で隠した翻訳は隠したままになり、スイッチをオフにすると、まだ待機中の翻訳は止まります。
 
 翻訳は、自動で作ったものも**Translate**で作ったものも、このブラウザーに保存されます。更新した後も、Noodleを離れて戻った後も、再読み込みした後も、翻訳はまた表示されます。別のデバイスや、データを消去したブラウザーでは、あらためて翻訳します。**Reset Noodle Timeline**(Noodleのタイムラインをリセット)を実行したときも、翻訳は消えます。
 
@@ -110,7 +110,7 @@ Noodleは、初回のプロフィールを用意する前にアクティブな�
 
 うまくいかなかった場合: 画像生成がオンでも使える画像モデルがないと、「Choose an image generation connection for Noodle first.」と表示されて更新が止まります。画像の生成に失敗すると1回だけ再試行します。もう一度失敗した場合は、更新はそのまま続き、テキストだけのきれいな投稿を公開します。
 
-これらの画像プロンプトのテンプレートは**Noodle Post Image**です。**Settings → Generations → Image Generation Prompt Overrides**(設定 → 生成 → 画像生成のPrompt Overrides)で編集します。画像の指示はこのテンプレートに入り、その結果がスタイルプロファイルを通ります。[画像と動画のPrompt Overrides](../prompts/prompt-overrides.md)と[画像スタイルプロファイル](../media/style-profiles.md)を参照してください。Professor Mariにはキャラクターカードがないため、画像の投稿には組み込みのアバターと参照用のイラストを使います。
+これらの画像プロンプトのテンプレートは**Noodle Post Image**です。**Settings → Images & Video → Prompt Overrides → Image prompt templates**(設定 → 画像と動画 → プロンプトの上書き → 画像プロンプトのテンプレート)で編集します。画像の指示はこのテンプレートに入り、その結果がスタイルプロファイルを通ります。[画像と動画のPrompt Overrides](../media/prompt-overrides.md)と[画像スタイルプロファイル](../media/style-profiles.md)を参照してください。Professor Mariにはキャラクターカードがないため、画像の投稿には組み込みのアバターと参照用のイラストを使います。
 
 <a id="image-understanding"></a>
 
@@ -135,7 +135,7 @@ Noodleは、初回のプロフィールを用意する前にアクティブな�
 
 ### 書き手の語り口をカスタマイズする
 
-書き手の組み込みの語り口と創作の自由度に関する指示は、**Settings → Generations → Image Generation Prompt Overrides → Noodle Timeline Voice & Tone**(設定 → 生成 → 画像生成のPrompt Overrides → Noodle Timeline Voice & Tone)で書き換えられます。セクション名には「Image」とありますが、この一覧には、カスタマイズできるNoodleとConversationのテキストプロンプトがすべて入っています。そこに表示されるデフォルトの文章は、自分の文章を保存するまでは**Enhanced tone & continuity**に従い、保存した後はその設定に関係なく自分の文章が使われます。
+書き手の組み込みの語り口と創作の自由度に関する指示は、**Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone**(設定 → 画像と動画 → プロンプトの上書き → 画像プロンプトのテンプレート → Noodle Timeline Voice & Tone)で書き換えられます。一覧の名前には「Image」とありますが、ここには、カスタマイズできるNoodleとConversationのテキストプロンプトがすべて入っています。そこに表示されるデフォルトの文章は、自分の文章を保存するまでは**Enhanced tone & continuity**に従い、保存した後はその設定に関係なく自分の文章が使われます。
 
 この上書きが対象にするのは語り口だけです。どの構造化された操作が許されるかなど、更新を正しく保つためのルールは常に有効です。
 

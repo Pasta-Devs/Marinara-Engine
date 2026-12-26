@@ -28,12 +28,14 @@ Wenn es nicht funktioniert hat: Passen die Werte des Chats zu keinem gespeichert
 6. Hak die bestehenden Chats an, die das Profil jetzt bekommen sollen.
 7. Tippe auf **Apply to N chats** oder, wenn nichts angehakt ist, auf **Save** (Speichern).
 
-Der Builder gruppiert die Steckplätze unter **Chat**, **Story**, **Pictures** (Bilder) und **Behind the scenes** (hinter den Kulissen). Die Steckplätze sind:
+Der Assistent gruppiert die Felder so:
 
-- **Connection** (Verbindung), **Prompt preset** und **Parameters** (Parameter)
-- **Agents** (Agenten), **Tools** und **Memory & summary** (Gedächtnis und Zusammenfassung)
-- **Persona**, **Lorebooks** und **Background** (Hintergrund)
-- **Image style** (Bildstil) und **Translation** (Übersetzung)
+| Gruppe | Felder |
+| --- | --- |
+| **Chat** | **Verbindung**, **Prompt-Preset**, **Agenten**, **Tools** |
+| **Geschichte** | **Persona**, **Hintergrund**, **Lorebooks** |
+| **Bilder** | **Bildstil** |
+| **Hinter den Kulissen** | **Parameter**, **Erinnerungen & Zusammenfassung**, **Übersetzung** |
 
 So füllst du die Steckplätze:
 
@@ -89,7 +91,7 @@ Der Stern neben dem Dropdown-Menü markiert das Profil, das neue Chats in diesem
 
 **Export settings profile (.json)** lädt eine Datei `.marinara-settings-profile.json` herunter, die du als Backup aufheben oder weitergeben kannst. **Import settings profile (.json)** legt aus einer passenden Datei ein neues Profil an und überschreibt nie ein vorhandenes. Auch ältere Exporte lassen sich weiterhin importieren. Schlägt ein Import fehl, erscheint **Import failed**.
 
-Profile speichern Einstellungen, keine Zugangsdaten von Anbietern. Ein exportiertes oder importiertes Profil lässt außerdem den Webhook des Discord-Mirrors, die DeepLX-Adresse, den DeepL-Key und die Intiface-Adresse weg. Profile, die du in dieser Installation speicherst, behalten sie. Exportierte Dateien enthalten weder Persona noch Lorebooks noch die Auswahl für Preset-Variablen, da diese zu dieser Installation gehören.
+Profile speichern Einstellungen, keine Zugangsdaten von Anbietern. Ein exportiertes oder importiertes Profil lässt außerdem den Webhook des Discord-Mirrors, die DeepLX-Adresse, den DeepL-Key, die Intiface-Adresse und den Music-DJ-Ordner weg. Profile, die du in dieser Installation speicherst, behalten sie. Exportierte Dateien enthalten weder Persona noch Lorebooks noch die Auswahl für Preset-Variablen, da diese zu dieser Installation gehören.
 
 ## Das Profil „Default“
 
@@ -99,9 +101,7 @@ Conversation und Roleplay haben jeweils ein eingebautes Profil **Default**. Wend
 
 ## Bevorzugte Fensteranordnungen
 
-Der Stern neben **Reset View** (Ansicht zurücksetzen) in der Titelleiste von Chat Settings speichert eine Lieblingsanordnung für neue Chats. Der Stern neben dem Dropdown-Menü **Profile** legt dagegen das Standardprofil fest. Die Schritte stehen unter [Eine Anordnung für neue Chats wählen](chat-settings.md#choosing-a-layout-for-new-chats).
-
-Nutzt ein neuer Chat ein Standardprofil mit gespeicherter Anordnung, hat diese Anordnung Vorrang vor der Lieblingsanordnung. Ein Profil ohne gespeicherte Anordnung behält die Anordnung des Chats bei, auch wenn sie von einem Favoriten stammt. Ein Profil übernimmt weiterhin seine eigene Einstellung für die Hinweise zur Anordnung (ältere Profile ohne diese Einstellung zeigen die Hinweise an) und seinen eigenen Modus für Scoped Regex Scripts oder, wenn es keinen hat, den Standard des Prompt-Presets.
+Ein Profil mit gespeichertem Layout hat Vorrang vor dem Lieblingslayout (dem Stern neben **Reset View**, nicht dem neben der Auswahlliste **Profile**). Ein Profil ohne Layout behält die Anordnung des Chats bei. Siehe [Ein Layout für neue Chats wählen](windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 ## Was in einem Profil steckt
 
@@ -148,3 +148,10 @@ Alles andere behält jeder Chat so, wie er es hat:
 - Ob Noodle seine Nachrichten verwenden darf.
 
 Advanced Parameters und die Bildbeschreibung (an oder aus und welche Verbindung Bilder beschreibt) ändern sich nur in Chats, die die Verbindung des Profils nutzen, weil sie für diese Verbindung festgelegt werden. Charakter-Zeitpläne ändern sich nur, wenn sie im Chat, aus dem du speicherst, ein- oder ausgeschaltet wurden. Knowledge Retrieval, Knowledge Router, Lorebook Keeper und Expression Engine bleiben samt ihren Prompt-Vorlagen so an oder aus, wie jeder Chat sie eingestellt hat. Ihre Quellen, ihr Lorebook oder ihre Sprites wählt jeder Chat selbst.
+
+## Verwandte Anleitungen
+
+- [Chat-Einstellungen – Überblick](chat-settings.md): die Einstellungen, die ein Profil speichert.
+- [Preset-Editor und Prompt-Manager](../prompts/presets.md): Prompt-Presets, die ein Profil enthalten kann.
+- [Fenster, Panels und Layouts](windows-and-layouts.md): das Fensterlayout, das ein Profil speichern kann.
+- [Deine Chat-Liste verwalten](managing-chats.md#applying-a-profile-to-several-chats): ein Profil auf mehrere Chats anwenden.

@@ -51,7 +51,7 @@ Tippe `/selfie` ins Nachrichtenfeld oder klicke in der **Gallery** des Chats auf
    - `/selfie me in the rain`: deine Persona. `myself` und der Name deiner Persona funktionieren ebenfalls.
    - `/selfie Emma with="James, me" at the beach`: ein Gruppen-Selfie. Emma macht es, und James und du seid darauf zu sehen. `with=` steht nach dem Namen und nimmt bis zu 6 Beteiligte auf. Verwende einen vollständigen Namen, einen eindeutigen Vornamen oder `me`.
 2. Klicke auf **Send** oder drücke <kbd>Enter</kbd>, wenn **Send on Enter** in deinem Chatmodus aktiv ist. Wenn das Befehlsmenü noch offen ist, drück <kbd>Enter</kbd> erneut zum Senden.
-3. Ist **Expose media prompts before sending** unter **Settings → Generations → Overall Generations** an, prüfe oder bearbeite den Prompt und klicke auf **Generate**. Beim Abbrechen wird keine Anfrage gesendet.
+3. Ist **Medien-Prompts vor dem Senden aussetzen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an, prüfe oder bearbeite den Prompt und klicke auf **Generate**. Beim Abbrechen wird keine Anfrage gesendet.
 
 Das Selfie erscheint als neue Nachricht der Person, die es macht, und wird in der Gallery gespeichert. Dein eigenes Selfie erscheint als deine Nachricht und löst keine Antwort aus. Sende eine Nachricht, wenn die Charaktere antworten sollen. Spätere Antworten erhalten wie bei einem automatisch gesendeten Selfie eine kurze Notiz zum Bildinhalt.
 
@@ -92,7 +92,7 @@ Wenn es nicht funktioniert hat: Siehst du den Text `[selfie...]` wörtlich in ei
 3. Bearbeite die Prompts, wenn du willst, auch die **Character prompts**. Wähle ein **Image model**, oder behalte den **Chat's image provider**.
 4. Klicke auf **Generate image**.
 
-Das neue Bild ersetzt das alte in der Nachricht. Das alte bleibt in der Gallery. Jeder Versuch ist eine Bildanfrage. Bilder, die vor dieser Option entstanden, nutzten das Selfie-Konto des Chats, und ihre negativen und Charakter-Prompts wurden nicht gespeichert.
+Das neue Bild ersetzt das alte in der Nachricht. Das alte bleibt in der Gallery. Lässt du den Prompt unverändert, behält das neue Bild den Satz, der beschreibt, was es zeigt. Nachdem du den Prompt oder die **Charakter-Prompts** bearbeitet oder **Bild mit Inpainting bearbeiten** genutzt hast, hat es keinen solchen Satz. Jeder Versuch ist eine Bildanfrage.
 
 <a id="video-messages"></a>
 
@@ -113,7 +113,7 @@ Lässt sich ein Clip nicht zum Chat hinzufügen, ist er trotzdem unter dem Tab *
 - **Video model**: das Video-Konto. **Default video provider** nutzt deinen Standard.
 - **First frame**: das Bild, mit dem der Clip beginnt (siehe unten).
 
-`/video` und die Gallery-Schaltfläche **Video** funktionieren in beiden Fällen und ignorieren das Intervall. Wischst du über eine Antwort, die einen Clip gesendet hat, lässt der neue Swipe seinen eigenen Clip senden. In einem Gruppenchat kann jeder Charakter pro Antwort einen Clip senden, bis zu **Videos per reply** (standardmäßig 3) unter **Settings → Generations → Video Generation**.
+`/video` und die Gallery-Schaltfläche **Video** funktionieren in beiden Fällen und ignorieren das Intervall. Wischst du über eine Antwort, die einen Clip gesendet hat, lässt der neue Swipe seinen eigenen Clip senden. In einem Gruppenchat kann jeder Charakter pro Antwort einen Clip senden, bis zu **Videos pro Antwort** (standardmäßig 3) unter **Einstellungen → Bilder und Videos → Videogenerierung**.
 
 Optionen für **First frame**:
 
@@ -122,9 +122,9 @@ Optionen für **First frame**:
 - **Avatar or sprite**: der Avatar, oder ein Ganzkörper-Sprite, wenn es keinen Avatar gibt.
 - **Prompt only (no picture)**: kein Bild. Manche ComfyUI-Workflows schlagen ohne eines fehl. Schließt **Send Avatar References** Videos ein, heißt diese Option **Prompt only (avatar from Send Avatar References)** und beginnt vom Avatar aus.
 
-Ist **Expose media prompts before sending** an, prüfst du den Selfie-Prompt zusammen mit dem Clip-Prompt.
+Ist **Medien-Prompts vor dem Senden aussetzen** an, prüfst du den Selfie-Prompt zusammen mit dem Clip-Prompt.
 
-Bilder in anderen Formaten, etwa WebP, werden für den Videodienst umgewandelt. Eine Videonachricht ist eine Videoanfrage, plus eine Bildanfrage, wenn sie mit einem neuen Selfie beginnt. Dein **Prompt Model** schreibt den Videoprompt, und **Settings → Generations → Video Generation Prompt Overrides → Conversation Video Message** enthält seine Anweisungen.
+Bilder in anderen Formaten, etwa WebP, werden für den Videodienst umgewandelt. Eine Videonachricht ist eine Videoanfrage, plus eine Bildanfrage, wenn sie mit einem neuen Selfie beginnt. Dein **Prompt Model** schreibt den Videoprompt, und seine Anweisungen stehen unter **Einstellungen → Bilder und Videos → Prompt-Überschreibungen** bei **Video-Generierungs-Prompt-Überride** (siehe [Prompt-Überschreibungen für Bild und Video](../media/prompt-overrides.md)).
 
 ## Referenz: das Selfie-Tag
 

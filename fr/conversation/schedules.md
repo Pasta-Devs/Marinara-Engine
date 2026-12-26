@@ -4,7 +4,7 @@ Les messages autonomes sont des messages qu'un personnage t'envoie en premier, a
 
 Les emplois du temps sont facultatifs. Quand ils sont désactivés, les personnages te contactent quand même selon leur sociabilité (la fréquence à laquelle un personnage lance une conversation) et ta présence.
 
-Aller à : [Activer les emplois du temps](#turn-on-schedules) si tu veux seulement un emploi du temps.
+Si tu veux seulement un emploi du temps, va à [Activer les emplois du temps](#turn-on-schedules).
 
 ## Activer les messages autonomes
 
@@ -83,7 +83,7 @@ Ouvre **Advanced timing** dans **Tuning** pour trois contrôles de plus.
 - **Delay while you're away** : des minutes en plus avant que le personnage réponde quand son statut est **Away**. Laisse vide pour un délai aléatoire de 1 à 3 minutes. Tu peux utiliser de 0 à 120.
 - **Delay while you're busy** : la même chose quand son statut est **Busy**. Laisse vide pour un délai aléatoire de 2 à 5 minutes. Tu peux utiliser de 0 à 120.
 
-Une réponse déclenchée par une `@mention` attend aussi ces délais : avec 0, le personnage répond donc tout de suite. Si tu laisses un champ vide, cette réponse arrive plus vite : de 5 à 15 secondes quand le statut est **Away**, de 30 à 90 secondes quand il est **Busy**.
+Une réponse déclenchée par une `@mention` attend aussi ces délais : avec 0, le personnage répond donc tout de suite. Si tu laisses un champ vide, une réponse à une `@mention` arrive plus vite : de 5 à 15 secondes quand le statut est **Away**, de 30 à 90 secondes quand il est **Busy**.
 
 <a id="shared-time-link-characters-schedules"></a>
 
@@ -225,8 +225,23 @@ Avec **Schedule Updates** activé dans **Chat Settings → Agents → Commands**
 
 Dans un chat de groupe où chaque personnage répond dans sa propre réponse (voir [Chats de groupe](../chats/group-chats.md)), les personnages partagent une limite quotidienne et un rythme. Après le check-in d'un personnage, le check-in suivant de n'importe qui attend comme une relance. Tout personnage dont l'attente est écoulée peut l'envoyer, et celui qui a le moins de check-ins ce jour-là passe en premier. Après une longue absence, un seul personnage fait un check-in.
 
+<a id="let-group-characters-talk-to-each-other"></a>
+
+## Laisser les personnages du groupe parler entre eux
+
+Active **Échanges entre personnages** dans **Réglages du chat → Messages autonomes** pour laisser les personnages parler entre eux, pas seulement avec toi. Cette option est désactivée par défaut et n'apparaît que dans un chat de groupe. Elle fonctionne avec ou sans emplois du temps des personnages.
+
+- **Après ton message.** Dans un chat **Individuel**, une fois que les personnages t'ont répondu, un autre personnage répond au dernier après une courte pause. Plus un personnage est sociable, plus il a de chances d'être celui qui répond. Jusqu'à deux autres réponses peuvent suivre, chacune selon la sociabilité du personnage qui répond. Envoyer un nouveau message ou appuyer sur **Arrêter** met fin à l'échange. Cela fonctionne que **Messages autonomes** soit activé ou non, uniquement dans le chat ouvert, et ne compte pas dans la limite quotidienne de messages. Dans un chat **Groupé**, les personnages parlent déjà entre eux dans une seule réponse.
+- **De leur propre initiative.** Seulement si **Messages autonomes** est aussi activé. Quand le chat reste silencieux pendant le délai de prise de nouvelles d'un personnage, celui-ci peut lancer une conversation avec les autres. Les personnages plus sociables le font plus souvent. Un personnage hors ligne, occupé, mis en pause dans le groupe ou dans une scène ne participe pas. Les personnages ne commencent qu'une fois que tu as écrit dans le chat.
+- **La forme des échanges.** Dans un chat **Groupé**, le personnage qui commence et les autres parlent dans une seule réponse. Dans un chat **Individuel**, les autres répondent un à un, jusqu'à trois réponses par échange. Après une prise de nouvelles, les autres peuvent aussi y répondre de la même façon.
+- **Quand ils font une pause.** Après deux échanges que tu n'as pas vus, les personnages attendent que tu ouvres le chat. Après six échanges depuis ton dernier message, ils attendent que tu écrives quelque chose, que tu les aies lus ou non. Chaque échange sans réponse de ta part allonge aussi un peu l'attente avant le suivant.
+- **Limites.** Les échanges qui commencent de leur propre initiative et les réponses à une prise de nouvelles partagent la limite quotidienne de messages autonomes. Dans un groupe **Individuel**, les échanges et les réponses à une `@mention` n'utilisent jamais la dernière prise de nouvelles du jour du groupe.
+- **Où cela fonctionne.** Les échanges qui commencent de leur propre initiative se font tant que Marinara est ouvert, dans ce chat ou en arrière-plan, ainsi que sur le serveur quand aucun navigateur n'a Marinara ouvert.
+- **Avec un Roleplay lié.** Quand le chat suit le temps de son Roleplay, les personnages ne commencent pas d'échange pendant que tu joues ce Roleplay.
+
 ## Guides associés
 
 - [Mode Conversation : premiers pas](getting-started.md)
 - [Profils du mode Conversation](profiles.md)
 - [Vue d'ensemble des réglages du chat](../chats/chat-settings.md)
+- [Chats de groupe et conversations de groupe](../chats/group-chats.md)

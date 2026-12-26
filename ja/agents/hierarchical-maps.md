@@ -1,8 +1,6 @@
 # World Maps: 設定、作成、移動
 
-> **対応バージョン:** このガイドはWorld Maps **1.8.1**に対応しています。このバージョンは、RoleplayとGameのチャットでMarinara Engine **2.5.2～3.x**をサポートします。
-
-World Mapsを使うと、海岸、町、地区、宿屋のように、場所の中に別の場所を入れられるマップを物語に持たせられます。Marinaraはパーティーが今どこにいるかを常に把握し、AIはそれを使って一貫性を保ちます。試すには、**Agent Organizer**(エージェント管理)で**World Maps**をインストールして再起動し、[クイックスタート](#quick-start)の手順に従ってください。
+World Mapsを使うと、海岸、町、地区、宿屋のように、場所の中に別の場所を入れられるマップを物語に持たせられます。RoleplayとGameのチャットで使えます。Marinaraはパーティーが今どこにいるかを常に把握し、AIはそれを使って一貫性を保ちます。試すには、**Agent Organizer**(エージェント管理)で**World Maps**をインストールして再起動し、[クイックスタート](#quick-start)の手順に従ってください。
 
 場所を1つの自由入力テキストとして持つのではなく、世界を入れ子になった場所の集まりとして表します。
 
@@ -300,6 +298,8 @@ Game Modeには**Hierarchical world map**が加わります。**You are here**�
 
 直近のユーザーメッセージがパーティーの到着をはっきり示している場合、生成されたGameの返答は、階層上の場所を更新する隠しコマンドを出力できます。更新後は現在地の情報が、GM、パーティー、シーンの画像、条件を満たす絵コンテの参照の土台になります。
 
+<a id="hierarchical-world-map-versus-the-regular-game-map"></a>
+
 ## 階層のワールドマップと通常のGameマップの違い
 
 Gameには2種類のマップの仕組みが共存できます。
@@ -359,7 +359,7 @@ Map表示を使う親では、**Child map background**を別途開きます。Ga
 
 ## 自動生成の画像プロンプトをカスタマイズする
 
-**Settings → Generations → Prompt Overrides**を開き、**Maps location artwork**を選びます。これは、Mapsが場所の画像をプレビューして自動生成するときに使う全体のテンプレートです。変数は`${variableName}`の形式で書き、エディターから挿入できます。
+**Settings → Images & Video → Prompt Overrides**を開き、**Maps location artwork**を選びます。これは、Mapsが場所の画像をプレビューして自動生成するときに使う全体のテンプレートです。変数は`${variableName}`の形式で書き、エディターから挿入できます。
 
 | 変数 | 意味 |
 | --- | --- |
@@ -425,7 +425,7 @@ World Mapsは、ロアを2つの形で使います。
 
 ファイルを共有する前に、一覧に表示されたロアブック、エントリー数、推定サイズ、展開できる場所とロアの対応を確認してください。完全なロアブックには、非公開のメモや関係のないメモが含まれていることがあります。
 
-**Include map artwork**(マップの画像を含める)をオンのままにすると、参照している場所の画像と子マップの背景を同じファイルにまとめます。バックアップを小さくしたいときはオフにしてください。古い`.hierarchical-map.json`ファイルも引き続きインポートできます。
+**Include map artwork**(マップの画像を含める)をオンのままにすると、参照している場所の画像と子マップの背景を同じファイルにまとめます。バックアップを小さくしたいときはオフにしてください。`.hierarchical-map.json`ファイルもインポートできます。
 
 ### マップをインポートしてポータブルロアを復元する
 
@@ -515,7 +515,7 @@ World Mapsは、ロアを2つの形で使います。
 
 ### 自動生成の画像プロンプトに不要な内容が入る
 
-- Gameのジャンルが必ず入る: **Settings → Generations → Prompt Overrides → Maps location artwork**を開き、`${genreLine}`を削除して保存します。
+- Gameのジャンルが必ず入る: **Settings → Images & Video → Prompt Overrides → Maps location artwork**を開き、`${genreLine}`を削除して保存します。
 - オフのはずのキャンペーンの画風が入る: **Chat Settings → Illustrator → Use campaign art style**を確認します。オフのときは、`${campaignArtStyle}`と`${campaignArtStyleLine}`は空になります。
 - 親の目印がすべての子の画像に入る: 必要な場合を除き、テンプレートで`${parentLocationDescription}`と`${locationPath}`を使わないでください。
 - ネガティブのプロンプトに身に覚えのない文字列が入る: 確定する前にネガティブの欄を編集し、そのうえで全体のネガティブ画像設定を確認します。Mapsのテンプレートが組み立てるのはポジティブのプロンプトだけです。

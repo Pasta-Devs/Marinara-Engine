@@ -4,7 +4,7 @@
 
 如果只想删除一个聊天或一个角色，请改用它自己的删除按钮。参见[管理聊天](../chats/managing-chats.md)和[创建与编辑角色](../characters/creating-and-editing-characters.md)。
 
-**开始之前：** 先做一份备份。这里没有垃圾桶或回收站。参见[备份与恢复 Marinara](backup-and-restore.md)。如果你从其他设备使用 Marinara，还需要管理员密钥。参见[远程访问](../REMOTE_ACCESS.md)。
+**开始之前：** 保留一份备份。这里没有垃圾桶或回收站。确认步骤可以替你保存备份，也可以先下载一份。参见[备份与恢复 Marinara](backup-and-restore.md)。如果你从其他设备使用 Marinara，还需要管理员密钥。参见[远程访问](../REMOTE_ACCESS.md)。
 
 ## 清除部分类别
 
@@ -12,17 +12,23 @@
 2. 勾选你想删除的每个类别。**Select All**(全选) 会勾选所有复选框。全部勾选后，同一个按钮会变成 **Clear Selection**(取消全选)，并取消勾选这些复选框。
 3. 点击 **Clear Selected Data**(清除选中的数据)。在你勾选一个类别之前，该按钮一直处于禁用状态。
 4. 阅读警告。它会显示你选中了多少个类别。
-5. 点击 **Confirm Delete**(确认删除)，或点击 **Cancel**(取消) 停止。确认之前，不会删除任何内容。
+5. 保持 **Save a backup first**(先保存备份) 开启，删除前会把所有内容复制到 `backups/` 文件夹。这会花更长时间，需要的可用空间约等于数据大小。如果备份失败，不会删除任何内容。
+6. 点击 **Confirm Delete**(确认删除)，或点击 **Cancel**(取消) 停止。确认之前，不会删除任何内容。
 
-操作成功时，会显示一条消息，说明所选数据已清除。如果请求失败，会出现错误信息 “Failed to clear selected data.”。部分数据可能已经被清除，请检查剩余的内容。请确认你拥有管理员权限。
+关闭 Settings 后，清除仍会继续。较大的库可能需要几分钟。操作成功时，会显示一条消息，说明所选数据已清除。如果请求失败，会出现错误信息 “Failed to clear selected data.”。部分数据可能已经被清除，请检查剩余的内容。请确认你拥有管理员权限。
 
 ## 清除全部数据
 
 1. 在 **Danger Zone** 中点击 **Clear All Data**(清除全部数据)。无需勾选任何复选框。
-2. 警告会询问：“Delete all supported data categories except Professor Mari? There is no undo.”
-3. 点击 **Confirm Delete**(确认删除)，或点击 **Cancel**(取消) 停止。
+2. 警告会询问：“Delete all supported data except Professor Mari? This cannot be undone.”
+3. 保持 **Save a backup first** 开启，或者将它关闭。
+4. 点击 **Confirm Delete**(确认删除)，或点击 **Cancel**(取消) 停止。
 
 效果与勾选全部八个复选框后清除相同。
+
+## 清除中途停止时
+
+已经删除的内容不会恢复。**Danger Zone** 会提示清除未完成，并列出相关类别。点击 **Finish clearing**(完成清理)，再点击 **Confirm Delete**，删除剩余内容。“Clearing stopped partway”也表示同样的情况：再运行一次以完成清除。
 
 ## 八类数据
 
