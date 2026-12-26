@@ -170,6 +170,15 @@ class QCTestCase: XCTestCase {
         return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
     }
 
+    /// Runs `away` and says how much of this machine's processor time nobody wanted meanwhile, in percent.
+    func idle(during away: () throws -> Void) throws -> Double {
+        let before = try host("/qc/machine")
+        try away()
+        let after = try host("/qc/machine")
+        let part = { (name: String) in (after[name] as? Double ?? 0) - (before[name] as? Double ?? 0) }
+        return 100 * part("idle") / max(part("all"), 1)
+    }
+
     // MARK: The app's test driver
 
     private func driver(_ method: String, _ path: String, json: [String: Any]? = nil) throws -> [String: Any] {

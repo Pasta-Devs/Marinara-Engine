@@ -24,11 +24,13 @@
 // GET /qc/insecure redirects to the login page. GET /qc/basic asks for a login (HTTP Basic), and GET /qc/state says how often /api/once was requested.
 // GET /qc/app says whether the core on this phone has made its folder in the app's data on the iPhone simulator (IPHONE,
 // or else the one that runs) ({"engineFolder": true}), which it does when it starts. GET /qc/provider names the port of a
-// stand-in provider for the core on that phone (interface-cases.mjs), and how many calls it has had.
+// stand-in provider for the core on that phone (interface-cases.mjs), and how many calls it has had. GET /qc/machine
+// says for how long this machine's processors have had nothing to do ("idle"), of all their time ("all"), in ms.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
+import { cpus } from "node:os";
 import { join } from "node:path";
 import { startProvider } from "./interface-cases.mjs";
 import { sh } from "./ios-core-app.mjs";
@@ -286,6 +288,14 @@ async function standIn(request, response) {
   const json = (value) => send(response, 200, { "Content-Type": "application/json" }, JSON.stringify(value));
   if (path === "/qc/state") return json({ onceRequests });
   if (path === "/qc/provider") return json({ port: provider.port, calls: provider.calls.length });
+  if (path === "/qc/machine") {
+    const each = cpus().map(({ times: { idle, user, nice, sys, irq } }) => ({
+      idle,
+      all: idle + user + nice + sys + irq,
+    }));
+    const sum = (/** @type {"idle" | "all"} */ what) => each.reduce((total, one) => total + one[what], 0);
+    return json({ idle: sum("idle"), all: sum("all") });
+  }
   if (path === "/qc/app") {
     const device = process.env.IPHONE || "booted";
     const data = await sh("xcrun", ["simctl", "get_app_container", device, "net.marinaraengine.app", "data"]).catch(

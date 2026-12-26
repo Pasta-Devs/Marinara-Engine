@@ -172,9 +172,9 @@ With the permission, Android also shows **Finishing your reply** while a longer 
 
 ### Testing them
 
-`pnpm --dir mobile check` type-checks both page scripts, and `node scripts/run-regressions.mjs --filter scripts/regressions/native-apps/` runs them in a stand-in window. The emulator's checks turn the switch on, answer Android's question both ways and count what Android shows, with the app behind Home, with the screen off and in front (`scripts/emulator-interface.mjs` for this phone's Engine, `scripts/emulator-this-phone.mjs` for one on another device). On the iPhone simulator `FilesTests` and `ThisPhoneTests` do the same, and the other UI tests look at what a frame and a sign-in page have.
+`pnpm --dir mobile check` type-checks both page scripts, and `node scripts/run-regressions.mjs --filter scripts/regressions/native-apps/` runs them in a stand-in window. The emulator's checks turn the switch on, answer Android's question both ways and count what Android shows, with the app behind Home, with the screen off and in front (`scripts/emulator-interface.mjs` for this phone's Engine, `scripts/emulator-this-phone.mjs` for one on another device). On the iPhone simulator `FilesTests` and `ThisPhoneTests` do the same, and the other UI tests look at what a frame and a sign-in page have. `FilesTests` leaves the app up to three times for its reply. On a Mac that had no processor time to spare in any of them the reply cannot end off the screen, and the test says so instead of failing.
 
-What they cannot show: the sound, how a phone's maker treats an app off the screen, how long a real iPhone lets a reply go on, and an iPhone with its screen locked.
+What they do not show: the sound, how a phone's maker treats an app off the screen, how long a real iPhone lets a reply go on, and an iPhone with its screen locked.
 
 ## The core in the app
 
