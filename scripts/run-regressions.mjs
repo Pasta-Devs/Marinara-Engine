@@ -66,8 +66,9 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // The phone bundle built and started four times, streamed replies, and two answers held past close()'s 4 s deadline:
   // 30 to 36 s in the CI pool.
   ['scripts/regressions/server/web-core-first-boot.regression.ts', 120_000],
-  // The phone bundle built and started twice, and a backup download of 200 MiB built and read back: about 9 s alone.
-  ['scripts/regressions/server/web-core-file-features.regression.ts', 90_000],
+  // The phone bundle built and started several times, and a backup download of 200 MiB built and read back: 60 to 75 s in
+  // the CI pool.
+  ['scripts/regressions/server/web-core-file-features.regression.ts', 120_000],
   // The phone bundle built once and started about a dozen times: about 15 s alone on a Mac.
   ['scripts/regressions/capability-packages/iphone-official-packages.regression.ts', 120_000],
   // The phone bundle built twice and a type-checker pass over its 1,500 first-party files: about 16 s alone on a Mac

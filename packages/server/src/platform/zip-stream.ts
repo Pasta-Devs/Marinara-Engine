@@ -3,6 +3,7 @@
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { crc32, createDeflateRaw } from "node:zlib";
+import { buildEndOfCentralDirectory } from "../lib/zip-headers.js";
 
 /** A byte stream that pulls the next chunk only after the previous one drained (backpressure). */
 export function toByteStream(chunks: AsyncIterable<string | Buffer>): Readable {
@@ -95,11 +96,5 @@ export async function* streamZip(
     offset += header.length + record.name.length;
     yield Buffer.concat([header, record.name]);
   }
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(records.length, 8);
-  end.writeUInt16LE(records.length, 10);
-  end.writeUInt32LE(offset - directoryOffset, 12);
-  end.writeUInt32LE(directoryOffset, 16);
-  yield end;
+  yield buildEndOfCentralDirectory(records.length, offset - directoryOffset, directoryOffset, offset);
 }

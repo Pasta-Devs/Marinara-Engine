@@ -1,5 +1,7 @@
-// Create Backup and Download Backup (#10605): the backup's name, writing it, and the prepared downloads Safari polls
-// for. routes/backup.routes.ts checks access and answers the requests.
+// Create Backup, and the downloads the server prepares before a browser fetches them (#10605): a full backup and a
+// profile export (profile-export.ts). A page asks for one, polls its state and opens the finished file by a link that
+// works once, so neither it nor the server holds the file (#11684). routes/backup.routes.ts checks access and answers
+// the requests.
 import { bytesToBase64Url } from "@marinara-engine/shared";
 import { flushDB, type DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -11,6 +13,7 @@ import {
   removeTemporaryFolder,
 } from "../../platform/backup/backup-route-files.js";
 import { writeFullBackupArchive } from "../../platform/backup/profile-archive.js";
+import { ProfileExportRefusedError } from "./profile-archive-rules.js";
 
 /** `marinara-backup-<date>_<time>`, the name a new backup folder or download gets. */
 function newBackupName() {
@@ -24,138 +27,175 @@ export async function createBackup(db: DB): Promise<string> {
   return createBackupFolder(db, newBackupName());
 }
 
-/** A full backup ZIP in a temporary folder, which the caller removes once the download is sent. */
-export async function writeBackupDownload(db: DB) {
+/** A file to prepare: how it is written, and what its download is called. */
+export type DownloadContent = {
+  /** One download of a kind is prepared at a time. */
+  kind: "backup" | "profile";
+  /** Two requests for one kind and format share the download being prepared; another format has to wait. */
+  format?: string;
+  /** What the privileged-access check and the log call it. */
+  feature: string;
+  folderPrefix: string;
+  filename: string;
+  contentType: string;
+  /** Writes the file to `filePath`; `folder` is the temporary folder it is in. */
+  write: (filePath: string, folder: string) => Promise<{ omittedCount?: number } | void>;
+};
+
+/** Download Backup's file. */
+export function backupDownload(db: DB): DownloadContent {
   const backupName = newBackupName();
-  const { dir: tempDir, path: archivePath } = await createTemporaryArchivePath(
-    "marinara-backup-download-",
-    `${backupName}.zip`,
-  );
+  return {
+    kind: "backup",
+    feature: "Backup download",
+    folderPrefix: "marinara-backup-download-",
+    filename: `${backupName}.zip`,
+    contentType: "application/zip",
+    write: async (filePath, folder) => {
+      const { omittedEntries } = await writeFullBackupArchive(db, filePath, backupName, folder);
+      return { omittedCount: omittedEntries.length };
+    },
+  };
+}
+
+export type PreparedDownload = {
+  content: DownloadContent;
+  tempDir: string;
+  archivePath: string;
+  size: number;
+  omittedCount?: number;
+};
+
+/** Writes a download at once, into a temporary folder that the caller removes when it is sent. */
+export async function writeDownload(content: DownloadContent): Promise<PreparedDownload> {
+  const { dir: tempDir, path: archivePath } = await createTemporaryArchivePath(content.folderPrefix, content.filename);
   try {
-    const { omittedEntries } = await writeFullBackupArchive(db, archivePath, backupName, tempDir);
-    const size = await archiveFileSize(archivePath);
-    return { backupName, tempDir, archivePath, size, omittedCount: omittedEntries.length };
+    const written = await content.write(archivePath, tempDir);
+    return { content, tempDir, archivePath, size: await archiveFileSize(archivePath), ...written };
   } catch (err) {
     await removeTemporaryFolder(tempDir).catch(() => {});
     throw err;
   }
 }
 
-export type BackupDownloadJob = {
+export type DownloadJob = Omit<PreparedDownload, "size"> & {
   status: "preparing" | "ready" | "failed";
-  backupName: string;
-  tempDir: string;
-  archivePath: string;
   createdAt: number;
   completedAt?: number;
   stallWarningIssued?: boolean;
   workPromise?: Promise<void>;
   size?: number;
-  omittedCount?: number;
-  error?: string;
+  /** Of a failed job: the message, and with a refusal what else the page gets (its code, for one). */
+  failure?: { error: string } & Record<string, unknown>;
   downloadToken: string;
 };
 
 /**
- * Backup downloads prepared in the background, one at a time, so Safari can poll short status requests instead of
+ * Downloads prepared in the background, one of a kind at a time, so Safari can poll short status requests instead of
  * waiting on one request that may be cut off. A finished job is removed an hour after it ends.
  */
-export function createBackupDownloadJobs(db: DB) {
-  const backupDownloadJobs = new Map<string, BackupDownloadJob>();
-  let activeBackupDownloadJobId: string | null = null;
-  const removeBackupDownloadJob = async (jobId: string) => {
-    const job = backupDownloadJobs.get(jobId);
+export function createDownloadJobs() {
+  type Started = { jobId: string; status: DownloadJob["status"] };
+  const jobs = new Map<string, DownloadJob>();
+  /** The download being prepared, by its kind, from the request that started it on. */
+  const active = new Map<DownloadContent["kind"], { format?: string; started: Promise<Started> }>();
+  /** The files handed over in the last hour. Another page that waits for one hears that instead of an error. */
+  const handedOver = new Map<string, { filename: string; at: number }>();
+  const removeJob = async (jobId: string) => {
+    const job = jobs.get(jobId);
     if (job?.status === "preparing") return;
-    backupDownloadJobs.delete(jobId);
+    jobs.delete(jobId);
     if (job) await removeTemporaryFolder(job.tempDir).catch(() => {});
   };
-  const backupDownloadCleanupTimer = setInterval(
+  const cleanupTimer = setInterval(
     () => {
       const cutoff = Date.now() - 60 * 60 * 1_000;
-      for (const [jobId, job] of backupDownloadJobs) {
+      for (const [jobId, job] of jobs) {
         if (job.status === "preparing") {
           if (job.createdAt < cutoff && !job.stallWarningIssued) {
             job.stallWarningIssued = true;
-            logger.warn("[backup] Asynchronous backup download job %s is still preparing after one hour", jobId);
+            logger.warn("[backup] %s job %s is still preparing after one hour", job.content.feature, jobId);
           }
           continue;
         }
-        if ((job.completedAt ?? job.createdAt) < cutoff) void removeBackupDownloadJob(jobId);
+        if ((job.completedAt ?? job.createdAt) < cutoff) void removeJob(jobId);
       }
+      for (const [jobId, { at }] of handedOver) if (at < cutoff) handedOver.delete(jobId);
     },
     5 * 60 * 1_000,
   );
-  backupDownloadCleanupTimer.unref();
+  cleanupTimer.unref();
+
+  const begin = async (content: DownloadContent): Promise<Started> => {
+    const { kind } = content;
+    const jobId = crypto.randomUUID();
+    let tempDir: string;
+    let archivePath: string;
+    try {
+      ({ dir: tempDir, path: archivePath } = await createTemporaryArchivePath(content.folderPrefix, content.filename));
+    } catch (error) {
+      active.delete(kind);
+      throw error;
+    }
+    const job: DownloadJob = {
+      status: "preparing",
+      content,
+      tempDir,
+      archivePath,
+      createdAt: Date.now(),
+      downloadToken: bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32))),
+    };
+    jobs.set(jobId, job);
+
+    job.workPromise = (async () => {
+      try {
+        const written = await content.write(archivePath, tempDir);
+        job.size = await archiveFileSize(archivePath);
+        job.omittedCount = written?.omittedCount;
+        job.status = "ready";
+      } catch (error) {
+        if (error instanceof ProfileExportRefusedError) {
+          job.failure = { ...error.reply, error: error.message };
+        } else {
+          job.failure = { error: getBackupErrorMessage(error, `${content.feature} failed`) };
+          logger.error(error, "[backup] %s failed", content.feature);
+        }
+        // Nobody can fetch what was written so far, and a full disk may be why it failed.
+        await removeTemporaryFolder(tempDir).catch(() => {});
+        job.status = "failed";
+      } finally {
+        job.completedAt = Date.now();
+        active.delete(kind);
+      }
+    })();
+    return { jobId, status: job.status };
+  };
 
   return {
-    get: (jobId: string) => backupDownloadJobs.get(jobId),
+    get: (jobId: string) => jobs.get(jobId),
+    handedOver: (jobId: string) => handedOver.get(jobId),
 
-    /**
-     * Starts preparing a download, or returns the one being prepared. Null when one is being prepared but its job is
-     * already gone.
-     */
-    async start(): Promise<{ jobId: string; status: BackupDownloadJob["status"] } | null> {
-      if (activeBackupDownloadJobId) {
-        const activeJob = backupDownloadJobs.get(activeBackupDownloadJobId);
-        return activeJob ? { jobId: activeBackupDownloadJobId, status: activeJob.status } : null;
-      }
-      const jobId = crypto.randomUUID();
-      activeBackupDownloadJobId = jobId;
-      const backupName = newBackupName();
-      let tempDir: string;
-      let archivePath: string;
-      try {
-        ({ dir: tempDir, path: archivePath } = await createTemporaryArchivePath(
-          "marinara-backup-download-",
-          `${backupName}.zip`,
-        ));
-      } catch (error) {
-        activeBackupDownloadJobId = null;
-        throw error;
-      }
-      const job: BackupDownloadJob = {
-        status: "preparing",
-        backupName,
-        tempDir,
-        archivePath,
-        createdAt: Date.now(),
-        downloadToken: bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32))),
-      };
-      backupDownloadJobs.set(jobId, job);
-
-      job.workPromise = (async () => {
-        try {
-          const { omittedEntries } = await writeFullBackupArchive(db, archivePath, backupName, tempDir);
-          const archiveSize = await archiveFileSize(archivePath);
-          job.status = "ready";
-          job.completedAt = Date.now();
-          job.size = archiveSize;
-          job.omittedCount = omittedEntries.length;
-        } catch (error) {
-          job.status = "failed";
-          job.completedAt = Date.now();
-          job.error = getBackupErrorMessage(error, "Backup download failed");
-          logger.error(error, "[backup] Asynchronous backup download failed");
-        } finally {
-          if (activeBackupDownloadJobId === jobId) activeBackupDownloadJobId = null;
-        }
-      })();
-      void job.workPromise;
-      return { jobId, status: job.status };
+    /** Starts preparing a download, or joins the one of its kind being prepared. Null when that one has another format. */
+    async start(content: DownloadContent): Promise<Started | null> {
+      const current = active.get(content.kind);
+      if (current) return current.format === content.format ? current.started : null;
+      const started = begin(content);
+      active.set(content.kind, { format: content.format, started });
+      return started;
     },
 
-    /** Hands a ready job's archive to its download: the job leaves the list, and the reply removes its folder. */
+    /** Hands a ready job's file to its download: the job leaves the list, and the reply removes its folder. */
     release(jobId: string) {
-      backupDownloadJobs.delete(jobId);
+      const job = jobs.get(jobId);
+      if (job) handedOver.set(jobId, { filename: job.content.filename, at: Date.now() });
+      jobs.delete(jobId);
     },
 
     /** Waits for the downloads being prepared, then removes every job's folder. */
     async close() {
-      clearInterval(backupDownloadCleanupTimer);
-      await Promise.allSettled(
-        [...backupDownloadJobs.values()].flatMap((job) => (job.workPromise ? [job.workPromise] : [])),
-      );
-      await Promise.all([...backupDownloadJobs.keys()].map(removeBackupDownloadJob));
+      clearInterval(cleanupTimer);
+      await Promise.allSettled([...jobs.values()].flatMap((job) => (job.workPromise ? [job.workPromise] : [])));
+      await Promise.all([...jobs.keys()].map(removeJob));
     },
   };
 }

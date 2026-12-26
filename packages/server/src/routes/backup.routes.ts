@@ -23,12 +23,12 @@ import {
   removeBackupFolder,
   removeTemporaryFolder,
   removeUnfinishedBackupFolders,
-  saveUploadedArchive,
+  writeArchiveStream,
 } from "../platform/backup/backup-route-files.js";
 import {
-  buildCompatibleProfileZip,
-  buildNativeProfileJsonExport,
-  writeProfileZipExport,
+  profileExportDownload,
+  profileJsonExport,
+  type ProfileExportFormat,
 } from "../services/backup/profile-export.js";
 import {
   clearStoppedImports,
@@ -39,10 +39,19 @@ import {
 } from "../services/backup/safety-copies.js";
 import { listPreImportBackups, preImportBackupSavedAt } from "../platform/backup/safety-copy-files.js";
 import { notFound } from "../utils/not-found.js";
-import { ProfileArchiveTooLargeError } from "../platform/backup/stored-zip.js";
-import { PROFILE_IMPORT_BODY_LIMIT_BYTES, type ProfileImportInput } from "../services/backup/profile-archive-rules.js";
+import {
+  PROFILE_IMPORT_BODY_LIMIT_BYTES,
+  ProfileExportRefusedError,
+  type ProfileImportInput,
+} from "../services/backup/profile-archive-rules.js";
 import { readProfileImportArchive } from "../platform/backup/profile-archive.js";
-import { createBackup, createBackupDownloadJobs, writeBackupDownload } from "../services/backup/backup-downloads.js";
+import {
+  backupDownload,
+  createBackup,
+  createDownloadJobs,
+  writeDownload,
+  type PreparedDownload,
+} from "../services/backup/backup-downloads.js";
 import {
   createProfileImportPreviews,
   importProfile,
@@ -67,7 +76,6 @@ export {
   writeStoredBackupArchiveForRegression,
 } from "../platform/backup/profile-archive.js";
 
-const PROFILE_EXPORT_JSON_TOO_LARGE_CODE = "PROFILE_EXPORT_JSON_TOO_LARGE";
 const PROFILE_IMPORT_RUNNING_CODE = "PROFILE_IMPORT_RUNNING";
 const SAFETY_COPY_CHANGED_CODE = "SAFETY_COPY_CHANGED";
 
@@ -79,7 +87,10 @@ export function isPreparedBackupDownloadTokenValid(expected: string, provided: u
   return typeof provided === "string" && provided.length > 0 && safeCompareString(provided, expected);
 }
 
-type ExportFormat = "native" | "compatible" | "zip";
+/** Any other format than these two is the native one, which older callers don't name. */
+function profileExportFormat(format: unknown): ProfileExportFormat {
+  return format === "compatible" || format === "zip" ? format : "native";
+}
 
 function sendProfileImportRequestError(reply: FastifyReply, err: ProfileImportRequestError) {
   const message = err.message || "Profile import file could not be read.";
@@ -107,49 +118,33 @@ function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
     if (cleaned) return;
     cleaned = true;
     void removeTemporaryFolder(dirPath).catch((err) => {
-      logger.warn(err, "[backup] Failed to remove temporary profile ZIP");
+      logger.warn(err, "[backup] Failed to remove the temporary folder of a download");
     });
   };
   reply.raw.once("finish", cleanup);
   reply.raw.once("close", cleanup);
 }
 
-async function sendNativeProfileZipExport(app: FastifyInstance, reply: FastifyReply) {
-  const { tempDir, archivePath, size } = await writeProfileZipExport(app.db);
+/** Streams a written download and removes its folder afterwards. */
+async function sendDownload(reply: FastifyReply, download: PreparedDownload) {
+  const { content, tempDir, archivePath, size, omittedCount } = download;
+  // The page can leave while its file is written. No event then ends the reply once more to remove the folder.
+  if (reply.raw.destroyed) {
+    await removeTemporaryFolder(tempDir);
+    return reply.hijack();
+  }
   try {
     cleanupTempDirAfterReply(reply, tempDir);
+    if (omittedCount !== undefined) reply.header("X-Marinara-Backup-Omitted-Count", omittedCount.toString());
     return reply
-      .header("Content-Disposition", `attachment; filename="marinara-profile.zip"`)
-      .header("Content-Type", "application/zip")
+      .header("Content-Type", content.contentType)
+      .header("Content-Disposition", `attachment; filename="${content.filename}"`)
       .header("Content-Length", size.toString())
       .send(openArchiveFile(archivePath));
   } catch (err) {
     await removeTemporaryFolder(tempDir).catch(() => {});
     throw err;
   }
-}
-
-function sendProfileJsonTooLarge(reply: FastifyReply, estimatedBytes: number, limitBytes: number) {
-  return reply.status(413).send({
-    error: "Profile export is too large for JSON",
-    code: PROFILE_EXPORT_JSON_TOO_LARGE_CODE,
-    message: "This profile is too large for the JSON profile exporter. Export it as a profile ZIP instead.",
-    fallbackFormat: "zip",
-    estimatedBytes,
-    limitBytes,
-  });
-}
-
-async function sendNativeProfileJsonExport(app: FastifyInstance, reply: FastifyReply) {
-  const profileJson = await buildNativeProfileJsonExport(app.db);
-  if ("tooLarge" in profileJson) {
-    return sendProfileJsonTooLarge(reply, profileJson.tooLarge.estimatedBytes, profileJson.tooLarge.limitBytes);
-  }
-  return reply
-    .header("Content-Type", "application/json; charset=utf-8")
-    .header("Content-Disposition", `attachment; filename="marinara-profile.json"`)
-    .header("Content-Length", profileJson.bytes.toString())
-    .send(profileJson.body);
 }
 
 async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImportInput> {
@@ -173,7 +168,7 @@ async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImp
       if (receivedFile) throw new ProfileImportRequestError("Only one profile archive is allowed.");
       receivedFile = true;
       const fileStream = part.file as typeof part.file & { truncated?: boolean };
-      await saveUploadedArchive(fileStream, archivePath);
+      await writeArchiveStream(fileStream, archivePath);
       if (fileStream.truncated) throw new ProfileImportRequestError("Profile archive upload was truncated.");
     }
     if (!receivedFile) throw new ProfileImportRequestError("No profile archive uploaded.");
@@ -208,8 +203,8 @@ export async function backupRoutes(app: FastifyInstance) {
   // The routes answer only after this, so no import or backup is running yet.
   await clearStoppedImports(app.db);
   await removeUnfinishedBackupFolders();
-  const backupDownloads = createBackupDownloadJobs(app.db);
-  app.addHook("onClose", async () => backupDownloads.close());
+  const downloads = createDownloadJobs();
+  app.addHook("onClose", async () => downloads.close());
 
   const profileImportPreviews = createProfileImportPreviews();
   app.addHook("onClose", async () => profileImportPreviews.close());
@@ -264,19 +259,9 @@ export async function backupRoutes(app: FastifyInstance) {
   // API. Preferred on Android where the on-disk data folder isn't reachable.
   app.post("/download", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
-    let tempDir: string | null = null;
     try {
-      const download = await writeBackupDownload(app.db);
-      tempDir = download.tempDir;
-      cleanupTempDirAfterReply(reply, tempDir);
-      return reply
-        .header("Content-Type", "application/zip")
-        .header("Content-Disposition", `attachment; filename="${download.backupName}.zip"`)
-        .header("Content-Length", download.size.toString())
-        .header("X-Marinara-Backup-Omitted-Count", download.omittedCount.toString())
-        .send(openArchiveFile(download.archivePath));
+      return sendDownload(reply, await writeDownload(backupDownload(app.db)));
     } catch (err) {
-      if (tempDir) await removeTemporaryFolder(tempDir).catch(() => {});
       return sendBackupRouteError(reply, err, "Backup download");
     }
   });
@@ -286,21 +271,42 @@ export async function backupRoutes(app: FastifyInstance) {
   // the client poll short status requests before opening the finished stream.
   app.post("/download/start", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
-    const started = await backupDownloads.start();
+    const started = await downloads.start(backupDownload(app.db));
     if (!started) return reply.status(409).send({ error: "A backup download is already being prepared" });
     return reply.status(202).send(started);
   });
+
+  // The same for Export Profile, whose page reads the status and the file from the two routes below as well.
+  app.post<{ Querystring: { format?: string } }>(
+    "/export-profile/start",
+    { config: { rateLimit: BACKUP_RATE_LIMIT } },
+    async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
+      const started = await downloads.start(profileExportDownload(app.db, profileExportFormat(req.query.format)));
+      if (!started) {
+        return reply.status(409).send({
+          error: "Another profile export is still being prepared. Try again when it is done.",
+        });
+      }
+      return reply.status(202).send(started);
+    },
+  );
 
   app.get<{ Params: { jobId: string } }>(
     "/download/status/:jobId",
     { config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
-      if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
-      const job = backupDownloads.get(req.params.jobId);
-      if (!job) return notFound(reply, "Backup download job not found or expired");
+      const job = downloads.get(req.params.jobId);
+      const feature = job?.content.feature ?? "Backup download";
+      if (!requirePrivilegedAccess(req, reply, { feature })) return;
+      if (!job) {
+        const handedOver = downloads.handedOver(req.params.jobId);
+        if (!handedOver) return notFound(reply, "Download not found or expired");
+        return reply.send({ status: "handed-over", filename: handedOver.filename });
+      }
       return reply.send({
         status: job.status,
-        filename: `${job.backupName}.zip`,
+        filename: job.content.filename,
         ...(job.status === "ready"
           ? {
               size: job.size,
@@ -308,7 +314,7 @@ export async function backupRoutes(app: FastifyInstance) {
               downloadUrl: buildPreparedBackupDownloadUrl(req.params.jobId, job.downloadToken),
             }
           : {}),
-        ...(job.status === "failed" ? { error: job.error ?? "Backup download failed" } : {}),
+        ...(job.status === "failed" ? job.failure : {}),
       });
     },
   );
@@ -318,24 +324,24 @@ export async function backupRoutes(app: FastifyInstance) {
     { exposeHeadRoute: false, config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
       const jobId = req.params.jobId;
-      const job = backupDownloads.get(jobId);
+      const job = downloads.get(jobId);
+      // Two pages can wait for one file. The page that opens the link second stays as it is: on a 204 a browser leaves
+      // nowhere, where an error would take the place of the app. A browser names a page load in Sec-Fetch-Mode only over
+      // HTTPS or on this computer, and the iPhone app leaves that header out, but every page load asks for HTML.
+      const pageLoad = req.headers["sec-fetch-mode"] === "navigate" || req.headers.accept?.includes("text/html");
+      if (!job && pageLoad) return reply.status(204).send();
+      const feature = job?.content.feature ?? "Backup download";
       const oneTimeCapabilityAuthorized = job
         ? isPreparedBackupDownloadTokenValid(job.downloadToken, req.query.token)
         : false;
-      if (!requirePrivilegedAccess(req, reply, { feature: "Backup download", oneTimeCapabilityAuthorized })) return;
-      if (!job) return notFound(reply, "Backup download job not found or expired");
-      if (job.status === "failed") return reply.status(500).send({ error: job.error ?? "Backup download failed" });
+      if (!requirePrivilegedAccess(req, reply, { feature, oneTimeCapabilityAuthorized })) return;
+      if (!job) return notFound(reply, "Download not found or expired");
+      if (job.status === "failed") return reply.status(500).send(job.failure);
       if (job.status !== "ready" || job.size === undefined) {
-        return reply.status(409).send({ error: "Backup is still being prepared" });
+        return reply.status(409).send({ error: "This download is still being prepared" });
       }
-      backupDownloads.release(jobId);
-      cleanupTempDirAfterReply(reply, job.tempDir);
-      return reply
-        .header("Content-Type", "application/zip")
-        .header("Content-Disposition", `attachment; filename="${job.backupName}.zip"`)
-        .header("Content-Length", job.size.toString())
-        .header("X-Marinara-Backup-Omitted-Count", String(job.omittedCount ?? 0))
-        .send(openArchiveFile(job.archivePath));
+      downloads.release(jobId);
+      return sendDownload(reply, { ...job, size: job.size });
     },
   );
 
@@ -356,33 +362,22 @@ export async function backupRoutes(app: FastifyInstance) {
   });
 
   // Profile Export
-  // Native keeps the original profile JSON shape; ZIP is offered when JSON gets too large.
-  app.get<{ Querystring: { format?: ExportFormat } }>("/export-profile", async (req, reply) => {
+  // Native keeps the original profile JSON shape; ZIP is offered when JSON gets too large. The page asks for a prepared
+  // download instead (/export-profile/start); this one request with the whole file as its answer is for other callers.
+  app.get<{ Querystring: { format?: string } }>("/export-profile", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
 
     try {
-      if (req.query.format === "compatible") {
-        const zip = await buildCompatibleProfileZip(app.db);
-        const buffer = zip.toBuffer();
-        return reply
-          .header("Content-Type", "application/zip")
-          .header("Content-Disposition", `attachment; filename="marinara-compatible-export.zip"`)
-          .header("Content-Length", buffer.length.toString())
-          .send(buffer);
-      }
-
-      if (req.query.format === "zip") {
-        return await sendNativeProfileZipExport(app, reply);
-      }
-
-      return await sendNativeProfileJsonExport(app, reply);
+      const format = profileExportFormat(req.query.format);
+      if (format !== "native") return sendDownload(reply, await writeDownload(profileExportDownload(app.db, format)));
+      const { body, bytes } = await profileJsonExport(app.db);
+      return reply
+        .header("Content-Type", "application/json; charset=utf-8")
+        .header("Content-Disposition", `attachment; filename="marinara-profile.json"`)
+        .header("Content-Length", bytes.toString())
+        .send(body);
     } catch (err) {
-      if (err instanceof ProfileArchiveTooLargeError) {
-        return reply.status(413).send({
-          error: "Profile ZIP export is too large",
-          message: err.message,
-        });
-      }
+      if (err instanceof ProfileExportRefusedError) return reply.status(413).send(err.reply);
       return sendBackupRouteError(reply, err, "Profile export");
     }
   });
