@@ -10,8 +10,10 @@ Zanim zaczniesz: przygotuj plik karty postaci na swoim urządzeniu. Jeśli wolis
 2. Kliknij **Import** (import) na pasku narzędzi (ikona ze strzałką pobierania). Otwiera się okno **Importuj postać**.
 3. Ustaw opisane niżej opcje importu. Obowiązują dla każdego pliku w tej partii.
 4. Upuść pliki na to okno albo je dotknij lub kliknij, żeby otworzyć okno wyboru plików na swoim urządzeniu. Możesz wybrać kilka plików, także różnych typów.
-5. Poczekaj na listę wyników. Przy każdym pliku widać zielony znak zaznaczenia albo czerwony znak z błędem. Tekst brzmi `Imported "Name"`, `Imported "Name" with its embedded lorebook` albo `Imported "Name" without creating the embedded lorebook`.
+5. Poczekaj, aż okno samo się zamknie. Komunikat brzmi `Imported "Name"` albo podaje liczbę zaimportowanych postaci.
 6. Nową postać znajdziesz w panelu **Characters**.
+
+Okno pozostaje otwarte z listą wyników, gdy coś wymaga uwagi: import pliku się nie udał (czerwony znak z błędem), karta została pominięta, nie udało się utworzyć wbudowanego lorebooka albo opcja **Split description into fields** przeniosła tekst.
 
 Marinara przyjmuje te typy plików:
 
@@ -72,7 +74,7 @@ Gdy autor karty opublikuje nowszą wersję, możesz zaktualizować swoją kopię
    - **Pomiń tę kartę**: pomiń ją.
 4. Wybierz, czy włączyć **Użyj obrazu z nowej karty**, i co zrobić z polem **Notatki twórcy** (zobacz niżej).
 5. Kliknij **Kontynuuj**. Jeśli karta ma wbudowany lorebook, następny krok pyta o niego jak zwykle. Powiązany lorebook aktualizowanej postaci otrzymuje nowe wpisy, zamiast tworzyć drugą kopię.
-6. Wynik brzmi `Updated "Name". Its old card is in Version history.`
+6. Okno się zamyka, a komunikat brzmi `Updated "Name". Its old card is in Version history.` Jeśli jakaś karta została pominięta, okno pozostaje otwarte i pokazuje wyniki.
 
 ### Z edytora postaci
 

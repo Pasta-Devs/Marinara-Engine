@@ -17,8 +17,8 @@ Marinara erkennt den Dateityp selbst, und du brauchst weder ein Konto noch einen
 1. Öffne das Panel **Lorebooks**.
 2. Klick in der oberen Leiste auf das Symbol mit dem Download-Pfeil, das mittlere von drei Symbolen. Sein Tooltip lautet **Import** (Importieren). Das Plus-Symbol ist **New** (Neu), das Häkchen-Symbol **Select** (Auswählen).
 3. Tippe oder klick im Fenster **Lorebook importieren** auf das Feld mit dem Text **Lege eine oder mehrere Lorebook-Dateien hier ab oder klick zum Durchsuchen** und wähle deine Dateien aus. Am Computer kannst du Dateien auch auf das Feld ziehen. Du kannst mehrere auf einmal wählen und die Dateitypen mischen.
-4. Warte die Ergebnisse ab. Jede Datei bekommt ein grünes Häkchen mit **Imported lorebook** oder eine rote Markierung mit einem Fehler. Bei mehreren Dateien zeigt eine Zusammenfassung, wie viele Importe geklappt haben und wie viele fehlgeschlagen sind.
-5. Klick auf **Close** (Schließen). Die neuen Lorebooks stehen im Panel **Lorebooks**.
+4. Warte, bis sich das Fenster von selbst schließt. Eine Meldung nennt das Lorebook oder sagt, wie viele importiert wurden. Die neuen Lorebooks stehen im Panel **Lorebooks**.
+5. Bleibt das Fenster offen, lies den Hinweis neben jeder Datei und klick dann auf **Close** (Schließen). Das passiert, wenn eine Datei fehlgeschlagen ist (eine rote Markierung mit einem Fehler) oder wenn Marinara Einträge an eine andere Stelle im Prompt verschoben hat, etwa solche, die SillyTavern neben die Autorennotiz setzt.
 
 Als Erstellungsdatum übernimmt Marinara das Datum aus der Datei.
 

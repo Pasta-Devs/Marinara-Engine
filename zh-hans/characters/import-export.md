@@ -10,8 +10,10 @@
 2. 点击工具栏里的 **Import**(导入)（带下载箭头的图标）。**Import character**(导入角色) 窗口随即打开。
 3. 设置下面的导入选项。这些选项对本批次的每个文件都生效。
 4. 把文件拖到窗口上，或者轻点或点击窗口，打开设备的文件选择器。可以一次选多个文件，格式混着放也没问题。
-5. 等待结果列表出现。每个文件要么显示绿色对勾，要么显示红色标记加一条错误信息。提示文字是 `Imported "Name"`、`Imported "Name" with its embedded lorebook` 或 `Imported "Name" without creating the embedded lorebook`。
+5. 等待窗口自动关闭。会有一条消息显示 `Imported "Name"`，或导入了多少个角色。
 6. 到 **Characters** 里找到新导入的角色。
+
+如果有内容需要你留意，窗口会保持打开并显示结果列表：有文件导入失败（红色标记和一条错误信息）、你跳过了某张角色卡、内置世界书未能创建，或者 **Split description into fields** 移动了文字。
 
 Marinara 支持以下文件类型：
 
@@ -72,7 +74,7 @@ Marinara 导出文件保留的细节最多。其他几种格式来自 SillyTaver
    - **Skip this card**(跳过此角色卡)：不导入这张卡。
 4. 选择是否 **Use the new card's picture**(使用新角色卡的图片)，以及如何处理 **Creator's Notes**(创作者注释)（见下文）。
 5. 点击 **Continue**(继续)。如果角色卡内置了世界书，下一步仍会照常询问。更新角色时，已关联的世界书会用新条目刷新，不会再复制一本。
-6. 结果会显示 `Updated "Name". Its old card is in Version history.`
+6. 窗口关闭，并出现消息 `Updated "Name". Its old card is in Version history.` 如果你跳过了某张角色卡，窗口会保持打开并列出结果。
 
 ### 从角色编辑器更新
 

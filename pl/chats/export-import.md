@@ -70,7 +70,7 @@ Tworzy to nowe czaty z plików `.jsonl` zapisanych przez aplikację Marinara lub
 2. Kliknij **Import**.
 3. Upuść jeden lub więcej plików na okno albo kliknij je, żeby wybrać pliki. Każdy plik może być czatem `.jsonl` lub archiwum `.zip` z czatami `.jsonl`.
 
-Okno pokazuje każdy plik wraz z wynikiem, na przykład "Imported N messages". Następnie Marinara przełącza się na zakładkę trybu zaimportowanego czatu i go otwiera. Przy kilku plikach otwiera ostatni.
+Okno samo się zamyka, a komunikat mówi, co zaimportowano. Następnie Marinara przełącza się na zakładkę trybu zaimportowanego czatu i go otwiera. Przy kilku plikach otwiera ostatni. Okno pozostaje otwarte z listą, gdy import pliku się nie udał albo gdy warto sprawdzić czat, na przykład dlatego, że jego persony nie ma w bibliotece.
 
 Eksport z aplikacji Marinara zachowuje swój tryb. Plik z aplikacji SillyTavern staje się czatem Roleplay. Czat, którego plik podaje imię postaci, zostaje powiązany z postacią o tym imieniu w twojej bibliotece. Więcej o plikach z aplikacji SillyTavern znajdziesz w przewodniku [Import z SillyTavern](../data/importing-from-sillytavern.md).
 

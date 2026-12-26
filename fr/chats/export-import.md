@@ -72,7 +72,7 @@ Cela crée de nouveaux chats à partir de fichiers `.jsonl` enregistrés par Mar
 2. Clique sur **Importer**.
 3. Dépose un ou plusieurs fichiers sur la fenêtre, ou clique dessus pour les parcourir. Chaque fichier peut être un chat `.jsonl` ou un `.zip` de chats `.jsonl`.
 
-La fenêtre liste chaque fichier avec son résultat, par exemple "Imported N messages". Marinara passe ensuite à l'onglet du mode du chat importé et l'ouvre. Avec plusieurs fichiers, il ouvre le dernier.
+La fenêtre se ferme toute seule et un message indique ce qui a été importé. Marinara passe ensuite à l'onglet du mode du chat importé et l'ouvre. Avec plusieurs fichiers, il ouvre le dernier. La fenêtre reste ouverte avec une liste quand un fichier a échoué ou qu'un chat est à vérifier, par exemple parce que son persona n'est pas dans ta bibliothèque.
 
 Un export Marinara conserve son mode. Un fichier SillyTavern devient un chat Roleplay. Un chat dont le fichier nomme un personnage est lié au personnage portant ce nom dans ta bibliothèque. Pour en savoir plus sur les fichiers SillyTavern, voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
 
