@@ -807,6 +807,7 @@ Terms in `installation/desktop-app.md`, `installation/android-app.md` and the gu
 - *Leave the app during a reply* is **Passer à une autre application pendant une réponse**, because *quitter* is the word for *quit*, which cuts the reply off.
 - New anchors above translated headings: `desktop-app-problems`, `android-app-problems` and `android-problems` in `TROUBLESHOOTING.md`; `desktop-app`, `android-app` and `move-an-existing-install-into-an-app` in `UPGRADING.md`; `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`; `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`; `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`.
 - *Spell-check* (`installation/desktop-app.md`, #11624) is **le correcteur orthographique**.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **faire un clic droit**, and an *underlined word* is **un mot souligné**. Glosses: **Add to dictionary** (ajouter au dictionnaire), **Cut** (couper), **Paste** (coller). **Copy** stays bare there, because the guide glosses it earlier.
 
 These are translation choices, not a new native-reader review.
 

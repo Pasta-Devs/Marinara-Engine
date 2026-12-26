@@ -1096,6 +1096,7 @@ New guides `installation/desktop-app.md` and `installation/android-app.md`, and 
 - Android and Windows settings: **Nearby devices**(附近的设备), **Restricted**(受限), **Clear storage**(清除存储空间), **Stop**(停止), **Installed apps**(已安装的应用).
 - New English anchors sit above every translated heading that a guide links to by fragment, among them `<a id="manual-setup-without-the-launcher"></a>` in `installation/windows.md` and `installation/macos-linux.md`, `<a id="find-the-data-folder"></a>` in `data/where-data-is-stored.md` and `<a id="when-marinara-downloads-claude-code"></a>` in `connections/subscription-clis.md`.
 - *Spell-check* (`installation/desktop-app.md`, #11624) is **拼写检查**.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **右键点击**, and an *underlined word* is **带下划线的单词**. Glosses: **Add to dictionary**(添加到词典), **Cut**(剪切), **Paste**(粘贴). **Copy** stays bare there, because the guide glosses it earlier.
 
 These are translation choices, not a new native-reader review.
 

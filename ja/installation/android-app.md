@@ -75,6 +75,8 @@ Marinara EngineのAndroidアプリは、スマートフォンやタブレット�
 
 アプリで別のデバイスのMarinaraを開いている場合は、そのデバイスが処理を行います。このとき使えないのは、別ウィンドウでの表示だけです。
 
+スマートフォン自体でMarinaraを動かしている場合は、**Settings → Advanced → Background Requests**(設定 → 詳細設定 → バックグラウンドのリクエスト)で、バックグラウンドで行われる2つのダウンロードをオフにできます。**Marinara notices**(Marinaraのお知らせ)は、セキュリティ上の問題などを伝える[メンテナーからの警告](../CONFIGURATION.md#marinara-notices)を1時間ごとにダウンロードします。**Background model list refresh**(モデル一覧のバックグラウンド更新)は、[オンラインサービスのモデル一覧](../CONFIGURATION.md#background-model-list-refresh)を1日1回ダウンロードします。2つ目のオンとオフを切り替えたら、アプリを閉じてもう一度開いてください。
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 返信の途中でアプリを離れる

@@ -75,6 +75,8 @@ As ferramentas personalizadas que executam um script funcionam no celular, mas v
 
 Quando o aplicativo mostra um Marinara de outro dispositivo, é esse dispositivo que faz o trabalho. Aí só faltam as janelas separadas.
 
+Quando Marinara roda no próprio celular, você pode desativar dois downloads em segundo plano em **Settings → Advanced → Background Requests** (Configurações → Avançado → Requisições em segundo plano). **Marinara notices** (avisos do Marinara) é o download, a cada hora, de [alertas dos mantenedores](../CONFIGURATION.md#marinara-notices), por exemplo sobre um problema de segurança. **Background model list refresh** (atualização das listas de modelos em segundo plano) é o download diário das [listas de modelos dos seus serviços online](../CONFIGURATION.md#background-model-list-refresh). Depois de ativar ou desativar o segundo, feche o aplicativo e abra de novo.
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Sair do aplicativo durante uma resposta

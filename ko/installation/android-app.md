@@ -75,6 +75,8 @@ Marinara를 휴대폰 자체에서 실행하면 일부 기능은 작동하지 �
 
 앱에서 다른 기기의 Marinara를 열었다면 작업은 그 기기가 합니다. 이때 쓸 수 없는 것은 별도 창뿐입니다.
 
+Marinara를 휴대폰 자체에서 실행할 때는 **Settings → Advanced → Background Requests**(설정 → 고급 → 백그라운드 요청)에서 백그라운드 다운로드 두 가지를 끌 수 있습니다. **Marinara notices**(Marinara 공지)는 보안 문제 등을 알리는 [메인테이너의 경고](../CONFIGURATION.md#marinara-notices)를 매시간 다운로드합니다. **Background model list refresh**(백그라운드 모델 목록 새로고침)는 [온라인 서비스의 모델 목록](../CONFIGURATION.md#background-model-list-refresh)을 하루에 한 번 다운로드합니다. 두 번째 항목을 켜거나 끈 다음에는 앱을 닫았다가 다시 여세요.
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 답변을 쓰는 동안 앱에서 나가기

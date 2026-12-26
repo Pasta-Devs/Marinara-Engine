@@ -153,7 +153,7 @@ Bevor du anfängst: Installiere Calls. Der Bereich ist ohne es verborgen.
 
 Ein Papierkorbsymbol, **Delete Local Whisper**, entfernt das Modell. Calls zu deinstallieren löscht auch heruntergeladene Whisper-Modelle. Eine Neuinstallation lädt ein Modell erst wieder herunter, wenn du es wählst.
 
-Wenn es nicht funktioniert hat: In einem Lite-Build von Marinara siehst du „Local Whisper is disabled in Lite mode. Use a full Marinara install to download and run the local speech model.“ Siehst du eine Meldung über die „native ONNX runtime“, fehlt die Sprach-Engine für deine Plattform. Installiere die Abhängigkeiten mit demselben Node-Build neu, mit dem du Marinara ausführst, und starte dann neu.
+Wenn es nicht funktioniert hat: „This device can't run the local model for this.“ (Dieses Gerät kann das lokale Modell dafür nicht ausführen.) bedeutet, dass es für dein Gerät keine Sprach-Engine gibt, etwa für Android oder einen Mac mit Intel-Prozessor. [Nutze dort einen eigenen Speech-to-Text-Server](#use-your-own-speech-to-text-server). Ein Lite-Build enthält die Sprach-Engine nicht, also sagt seine Meldung, dass du eine vollständige Installation brauchst. Sagt die Meldung, dass deiner Installation ein Teil fehlt, installiere die Abhängigkeiten mit demselben Node-Build neu, mit dem du Marinara ausführst, und starte dann neu.
 
 <a id="use-your-own-speech-to-text-server"></a>
 

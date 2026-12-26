@@ -42,6 +42,8 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 这个服务通过 Claude Code 使用你的 Claude 套餐。如果你电脑上的 Claude Code 不低于 Marinara 需要的版本，并且 `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` 不是 `false`，Marinara 就运行它；否则运行 Marinara 自己的那份 Claude Code。
 
+Marinara 启动 Claude Code 时，会关闭它的使用统计、错误报告和更新检查。要重新打开这些功能，就在运行 Marinara 的电脑上，往 [`.env` 文件](../CONFIGURATION.md#edit-the-env-file)里加一行 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=`，`=` 后面什么都不写。
+
 它在模型编辑器（**Edit model**(编辑模型)）里多出三项控件：提示词缓存、**Fast mode**(快速模式) 和 **Diagnose model routing**(诊断模型路由)。下文会逐一介绍，不用它们也能聊天。
 
 <a id="when-marinara-downloads-claude-code"></a>
