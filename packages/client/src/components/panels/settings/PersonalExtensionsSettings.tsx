@@ -227,7 +227,7 @@ export function ExtensionRevisionHistorySettings() {
 export function ExternalExtensionsPhoneNote({ id }: { id?: string }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--marinara-app-accent-static)]">
+    <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
       <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
       <p id={id}>
         {t("settings.externalExtensions.onPhone", {

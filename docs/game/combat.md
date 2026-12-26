@@ -77,7 +77,7 @@ Choose **Narrated** to write your way through a fight instead of playing it on a
 A Narrated battle leaves out everything that belongs to the battle screen:
 
 - **Numbers.** There are no health bars, action menu, board or combat log, and Marinara rolls nothing for the fight.
-- **Battle narration** and **Turn order**. Both settings are hidden while Narrated is chosen.
+- **Battle narration** and **Turn order**. Both settings are hidden while Narrated is chosen, and so are the boss and companion options on the **New Game** page.
 - **Rewards.** Marinara drops no loot and pays no experience, so characters on MRPG classes do not gain levels from these fights. The GM can still give items in the story.
 - **A ruleset's own fights.** A ruleset that resolves its own fights leaves them to the GM. Its sheets and checks work as before.
 

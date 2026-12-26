@@ -4936,40 +4936,43 @@ function GameSetupWizardInner({
           />
         </div>
       </OvRow>
-      <div className="ov-gsp__nested">
-        {pageSwitch({
-          label: localizeUi("game.combat.director.setupLabel"),
-          description: localizeUi("game.combat.director.setupHelp"),
-          checked: gmBossControl,
-          onChange: setGmBossControl,
-        })}
-        {gmBossControl &&
-          pageSwitch({
-            label: localizeUi("game.combat.director.namedLabel"),
-            description: localizeUi("game.combat.director.namedHelp"),
-            checked: gmNamedControl,
-            onChange: setGmNamedControl,
+      {/* All of these are for the battle screens, which Narrated never opens. */}
+      {combatStyle !== "narrated" && (
+        <div className="ov-gsp__nested">
+          {pageSwitch({
+            label: localizeUi("game.combat.director.setupLabel"),
+            description: localizeUi("game.combat.director.setupHelp"),
+            checked: gmBossControl,
+            onChange: setGmBossControl,
           })}
-        {pageSwitch({
-          label: localizeUi("game.combat.director.companionsLabel"),
-          description: localizeUi("game.combat.director.companionsHelp"),
-          checked: companionsOnTheirOwn,
-          onChange: setCompanionsOnTheirOwn,
-        })}
-        {pageSwitch({
-          label: localizeUi("game.combat.director.cruelLabel"),
-          description: localizeUi("game.combat.director.cruelHelp"),
-          checked: cruelOpponents,
-          onChange: setCruelOpponents,
-        })}
-        {classicClasses &&
-          pageSwitch({
-            label: localizeUi("game.combat.director.permadeathLabel"),
-            description: localizeUi("game.combat.director.permadeathHelp"),
-            checked: permadeath,
-            onChange: setPermadeath,
+          {gmBossControl &&
+            pageSwitch({
+              label: localizeUi("game.combat.director.namedLabel"),
+              description: localizeUi("game.combat.director.namedHelp"),
+              checked: gmNamedControl,
+              onChange: setGmNamedControl,
+            })}
+          {pageSwitch({
+            label: localizeUi("game.combat.director.companionsLabel"),
+            description: localizeUi("game.combat.director.companionsHelp"),
+            checked: companionsOnTheirOwn,
+            onChange: setCompanionsOnTheirOwn,
           })}
-      </div>
+          {pageSwitch({
+            label: localizeUi("game.combat.director.cruelLabel"),
+            description: localizeUi("game.combat.director.cruelHelp"),
+            checked: cruelOpponents,
+            onChange: setCruelOpponents,
+          })}
+          {classicClasses &&
+            pageSwitch({
+              label: localizeUi("game.combat.director.permadeathLabel"),
+              description: localizeUi("game.combat.director.permadeathHelp"),
+              checked: permadeath,
+              onChange: setPermadeath,
+            })}
+        </div>
+      )}
       {!isNewGame && chatMetadata?.gameRuleset != null && (
         <GameRulesetUpdate chatId={activeChatId} pin={chatMetadata.gameRuleset} variant="wizard" />
       )}
