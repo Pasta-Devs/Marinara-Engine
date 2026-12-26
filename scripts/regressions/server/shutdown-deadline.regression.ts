@@ -40,10 +40,11 @@ function runChild(body: string, timeoutMs: number) {
   return { ...result, elapsedMs: Date.now() - startedAt };
 }
 
-// Budget arithmetic: the lane runner gives this whole file 30 s. Each child
-// carries an 8 s in-child hang sentinel (exit 7) inside a 9 s spawnSync
-// timeout, plus a 2 s managed-restart check, so worst-case children (29 s) report their own
-// assertion messages before the runner would kill the lane tree bare.
+// Budget arithmetic: each of the six children carries an 8 s in-child hang sentinel (exit 7) inside a 9 s spawnSync
+// timeout, so worst-case children (54 s) report their own assertion messages before the lane runner would kill the lane
+// tree bare: it gives this file 90 s (REGRESSION_TIMEOUTS_MS in scripts/run-regressions.mjs). The 9 s covers the start
+// of Node with tsx and the helper's import too, so no child gets less: one that had 2 s was killed there (143 instead
+// of its own code) on a busy CI runner (#11765).
 
 // ── Stage 2: a close stuck past the force deadline exits 0 on its own ───────
 {
@@ -117,10 +118,45 @@ armShutdownDeadline({ server: { closeAllConnections() {} } }, "managed restart",
   connectionDeadlineMs: 10,
   forceExitDeadlineMs: 40,
   exitCode: 75,
-});`,
-    2_000,
+});
+// Unref'd: only the deadline's own timer may keep this child running until it fires.
+setTimeout(() => process.exit(7), 8_000).unref();
+`,
+    9_000,
   );
   assert.equal(child.status, 75, "A forced managed restart must retain the supervisor exit code");
+}
+
+// ── A process that stood still past both deadlines (#11765) ─────────────────
+// Both timers are overdue when it goes on, and they run one straight after the other. A close that was only waiting for
+// the connections must still get to write its last save; one that is stuck is still forced out.
+for (const [close, status] of [
+  ["saves", 3],
+  ["stuck", 0],
+] as const) {
+  const child = runChild(
+    `import { writeFile } from "node:fs/promises";
+import { armShutdownDeadline } from ${JSON.stringify(helperUrl)};
+const save = async () => {
+  await writeFile(new URL("last-save.txt", import.meta.url), "saved", "utf8");
+  process.exit(3);
+};
+armShutdownDeadline(
+  { server: { closeAllConnections() { if (${close === "saves"}) void save(); } } },
+  "lane held ${close}",
+  { connectionDeadlineMs: 100, forceExitDeadlineMs: 400 },
+);
+setTimeout(() => process.exit(7), 8_000);
+Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+`,
+    9_000,
+  );
+  assert.equal(
+    child.status,
+    status,
+    `held past both deadlines, a close that ${close}: exit ${child.status}\n${child.stdout}${child.stderr}`,
+  );
+  assert.match(child.stdout, /severing open connections/u);
 }
 
 // ── Source pins: every unbounded close path stays armed ─────────────────────

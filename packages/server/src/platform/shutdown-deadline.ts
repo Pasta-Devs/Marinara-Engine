@@ -1,5 +1,9 @@
 import { logger } from "../lib/logger.js";
-import { SHUTDOWN_CONNECTION_DEADLINE_MS, SHUTDOWN_FORCE_EXIT_DEADLINE_MS } from "../lib/shutdown-steps.js";
+import {
+  SHUTDOWN_CONNECTION_DEADLINE_MS,
+  SHUTDOWN_FORCE_EXIT_DEADLINE_MS,
+  STORE_CLOSE_RESERVE_MS,
+} from "../lib/shutdown-steps.js";
 import { noteSessionExitKind } from "./session-postmortem.js";
 
 /**
@@ -35,8 +39,11 @@ export function armShutdownDeadline(
 ): void {
   const connectionDeadlineMs = options.connectionDeadlineMs ?? SHUTDOWN_CONNECTION_DEADLINE_MS;
   const forceExitDeadlineMs = options.forceExitDeadlineMs ?? SHUTDOWN_FORCE_EXIT_DEADLINE_MS;
+  const armedAt = performance.now();
+  let severedAt = -Infinity;
 
   const connectionTimer = setTimeout(() => {
+    severedAt = performance.now();
     logger.warn(
       "Graceful shutdown (%s) still waiting after %d ms; severing open connections so the close can finish",
       context,
@@ -49,15 +56,7 @@ export function armShutdownDeadline(
     }
   }, connectionDeadlineMs);
 
-  // This timer is deliberately REFERENCED - no handle kept, no unref
-  // (#5863): a pending await app.close() does not keep the event
-  // loop alive, so a never-settling onClose hook that has already released
-  // its handles would otherwise let Node exit naturally before this fires -
-  // recording a "clean" exit for a close that may have skipped the flush,
-  // the exact lie the "forced" stamp exists to prevent. Successful shutdowns
-  // are unaffected: every caller ends with an explicit process.exit right
-  // after close, which preempts this timer.
-  setTimeout(() => {
+  const forceExit = () => {
     logger.warn(
       "Graceful shutdown (%s) exceeded %d ms; forcing exit now, before a supervisor escalates to SIGKILL",
       context,
@@ -72,6 +71,23 @@ export function armShutdownDeadline(
     // matters for triage. The process "exit" hook writes the stamp.
     noteSessionExitKind("forced");
     process.exit(options.exitCode ?? 0);
+  };
+  // This timer is deliberately REFERENCED - no handle kept, no unref
+  // (#5863): a pending await app.close() does not keep the event
+  // loop alive, so a never-settling onClose hook that has already released
+  // its handles would otherwise let Node exit naturally before this fires -
+  // recording a "clean" exit for a close that may have skipped the flush,
+  // the exact lie the "forced" stamp exists to prevent. Successful shutdowns
+  // are unaffected: every caller ends with an explicit process.exit right
+  // after close, which preempts this timer.
+  setTimeout(() => {
+    // A process that stood still past both deadlines (#11765: a machine short of memory, a suspended one) runs both
+    // timers in one turn: connections cut and the exit forced a moment later, with the saves still in memory. When the
+    // close has had less than half of its time after the cut, it gets until STORE_CLOSE_RESERVE_MS past this deadline,
+    // which is still within a supervisor's 10 s. A close that finishes exits by itself, in a few milliseconds.
+    const now = performance.now();
+    if (now - severedAt >= (forceExitDeadlineMs - connectionDeadlineMs) / 2) forceExit();
+    else setTimeout(forceExit, armedAt + forceExitDeadlineMs + STORE_CLOSE_RESERVE_MS - now);
   }, forceExitDeadlineMs);
 
   // The connection watchdog is advisory: if the loop empties there are no
