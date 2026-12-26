@@ -164,7 +164,11 @@ test("Done stays across a reload until Mari opens that run", async ({ page, requ
 test("Failed stays across a reload until Mari opens that run", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "One pill run on desktop is enough proof.");
   test.setTimeout(120_000);
-  const { provider, url } = await startFixtureProvider([{ delayMs: 3_000, status: 400 }]);
+  // The model fails only once her window is closed: a failure she shows in her window counts as seen.
+  const windowClosed = deferred();
+  const { provider, url } = await startFixtureProvider([
+    { delayMs: 3_000, waitUntil: windowClosed.promise, status: 400 },
+  ]);
   let connectionId = "";
   try {
     ({ connectionId } = await openMari(page, request, url));
@@ -172,6 +176,7 @@ test("Failed stays across a reload until Mari opens that run", async ({ page, re
     await page.locator('[data-component="GlobalOmnibar.Mari"]').locator("textarea:visible").fill("Fail please");
     await page.keyboard.press("Control+Enter");
     await closeMari(page);
+    windowClosed.resolve();
     await expect(pill(page)).toHaveAttribute("data-state", "error", { timeout: 60_000 });
 
     await page.reload();
@@ -184,6 +189,50 @@ test("Failed stays across a reload until Mari opens that run", async ({ page, re
     await page.reload();
     await expect(pill(page)).toHaveCount(0, { timeout: 30_000 });
   } finally {
+    windowClosed.resolve();
+    if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+    provider.close();
+  }
+});
+
+test("a message sent before her connection has loaded still goes out after her window closes", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "One early send on desktop is enough proof.");
+  test.setTimeout(120_000);
+  const answer = "Here is the answer to an early message.";
+  const windowClosed = deferred();
+  const { provider, url } = await startFixtureProvider([
+    { delayMs: 0, action: { say: answer, commands: [], stop: true } },
+  ]);
+  let connectionId = "";
+  try {
+    ({ connectionId } = await openMari(page, request, url));
+    // Only her chat says which Connection she uses here, so her window cannot know it before it closes (#11683).
+    await page.route(
+      (target) => target.pathname === "/api/chats/internal/professor-mari",
+      async (route) => {
+        await windowClosed.promise;
+        await route.continue().catch(() => undefined);
+      },
+    );
+    await bootAndOpenMari(page);
+    await mariPane(page).locator("textarea:visible").fill("Say hello early");
+    await page.keyboard.press("Control+Enter");
+    await closeMari(page);
+    windowClosed.resolve();
+    await expect(pill(page)).toHaveAttribute("data-state", "finished", { timeout: 60_000 });
+
+    // The message and its answer are in her thread, and nothing is left in the box to send twice.
+    await pill(page).click();
+    await expect(mariPane(page).getByText(answer)).toBeVisible();
+    await expect(mariPane(page).locator(".mari-user-request")).toHaveCount(1);
+    await expect(mariPane(page).locator("textarea:visible")).toHaveValue("");
+    await closeMari(page);
+    await expect(pill(page)).toHaveCount(0);
+  } finally {
+    windowClosed.resolve();
     if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
     provider.close();
   }
