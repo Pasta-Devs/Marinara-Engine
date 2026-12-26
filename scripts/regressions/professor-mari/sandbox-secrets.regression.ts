@@ -177,6 +177,8 @@ try {
   const refusedWrites = [
     `${data}/capability-packages/installed.json`,
     `${data}/capability-packages/versions/pkg/1.0.0/client.js`,
+    // A library folder there is refused as part of the data folder, not as an installed library.
+    `${data}/capability-packages/node_modules/pkg/index.js`,
     `${data}/sidecar-runtime/llama/llama-server`,
     `${data}/.mari-workspace/bin/git`,
     `${data}/.remote-sessions.json`,

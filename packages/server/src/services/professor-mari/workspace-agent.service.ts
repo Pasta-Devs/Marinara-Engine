@@ -148,7 +148,7 @@ import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "../../platform/workspace-shell-sandbox.js";
 import { hasDesktopShell } from "../../platform/desktop-shell.js";
 import { getHostCapabilities, type HostCapabilities } from "../../platform/host.js";
-import { MARI_WRITABLE_DATA_FOLDERS } from "./workspace-change-policy.js";
+import { MARI_WRITABLE_DATA_FOLDERS, PACKAGE_STORE_WRITE_REFUSAL } from "./workspace-change-policy.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
 import { activeHandbookIds, parseHandbookTurn, renderActiveHandbooksPrompt } from "./sticky-handbooks.js";
@@ -3135,7 +3135,18 @@ function bashEngineRegion(output: string): string {
   return markers.length > 0 ? output.slice(0, Math.min(...markers)) : output;
 }
 
+/** Opens the output of a shell line that left a manifest in a library folder; the line's own output follows. */
+export const LIBRARY_LEFTOVER_HEADER = `${PACKAGE_STORE_WRITE_REFUSAL}\n\nOther parts of the line may have run:\n`;
+
 export function isStagedSensitiveMutation(result: WorkspaceCommandResult): boolean {
+  // That line failed, but another file it changed can still wait for approval.
+  if (result.name === "bash" && !result.success && result.output.startsWith(LIBRARY_LEFTOVER_HEADER)) {
+    return isStagedSensitiveMutation({
+      ...result,
+      success: true,
+      output: result.output.slice(LIBRARY_LEFTOVER_HEADER.length),
+    });
+  }
   if (!result.success) return false;
   if ((result.name === "write" || result.name === "edit") && result.output.startsWith(STAGED_SENSITIVE_CHANGE_PREFIX)) {
     return true;
