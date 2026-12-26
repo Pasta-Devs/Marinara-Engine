@@ -161,10 +161,14 @@ final class FilesTests: QCTestCase {
             photoLibrary.tap()
             let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
             XCTAssertTrue(photo.waitForExistence(timeout: 60), "a photo of the simulator's library")
-            photo.tap()
             // Not "Add": the page under the picker has a button of that name.
             let done = app.buttons["Done"].firstMatch
-            XCTAssertTrue(done.waitForExistence(timeout: 30), "the picker's Done")
+            // On a slow simulator the picker shows its photos before it takes a tap, and Done comes only with a chosen one.
+            for attempt in 1...3 where !done.exists {
+                photo.tap()
+                if !done.waitForExistence(timeout: 30) { print("[mobile-qc] tap \(attempt) chose no photo") }
+            }
+            XCTAssertTrue(done.exists, "the picker's Done")
             done.tap()
             try waitFor("the avatar") {
                 let one = try api("GET", "/api/characters/\(adaId)") as? [String: Any]
