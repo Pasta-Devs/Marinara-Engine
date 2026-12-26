@@ -24,6 +24,7 @@ const { createChatPresetsStorage } =
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { withChatMetadataPatchQueue } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { runNamedCases } = await import("../fixtures/named-cases.js");
 
 // ── A made-up service for the replies and the embeddings ──
@@ -35,6 +36,8 @@ let embedsAtOnce = 0;
 let mostEmbedsAtOnce = 0;
 /** Called before a request for memories is answered. A case holds the answer back by returning a promise. */
 let beforeEmbeddingAnswer: () => Promise<void> | void = () => {};
+/** The service then turns every request for memories down. */
+let embedderDown = false;
 const provider = await startFakeProvider(async (request, response, raw) => {
   const body = JSON.parse(raw);
   if (request.url?.endsWith("/embeddings")) {
@@ -44,6 +47,11 @@ const provider = await startFakeProvider(async (request, response, raw) => {
       mostEmbedsAtOnce = Math.max(mostEmbedsAtOnce, ++embedsAtOnce);
       await beforeEmbeddingAnswer();
       embedsAtOnce--;
+      if (embedderDown) {
+        response.writeHead(400, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: { message: "The made-up embedder is down." } }));
+        return;
+      }
     }
     response.writeHead(200, { "content-type": "application/json" });
     response.end(JSON.stringify({ data: texts.map((_, index) => ({ index, embedding: [1, 0, 0] })) }));
@@ -65,7 +73,8 @@ app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 await app.register(chatPresetsRoutes, { prefix: "/api/chat-presets" });
-const connection = await createConnectionsStorage(db).create({
+const connections = createConnectionsStorage(db);
+const connection = await connections.create({
   name: "Recall off fixture",
   provider: "custom",
   baseUrl: `${provider.origin}/v1`,
@@ -88,7 +97,7 @@ async function makeChat(count: number, metadata: Record<string, unknown> = {}) {
   return { id: chat.id, name };
 }
 
-async function writeMessages(chatId: string, name: string, from: number, count: number) {
+async function writeMessages(chatId: string, name: string, from: number, count: number, minutesApart = 1) {
   await chats.createMessagesBatch(
     chatId,
     Array.from({ length: count }, (_, offset) => {
@@ -97,7 +106,7 @@ async function writeMessages(chatId: string, name: string, from: number, count: 
         role: index % 2 ? ("assistant" as const) : ("user" as const),
         characterId: null,
         content: `${name}_MESSAGE_${index}_END`,
-        createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+        createdAt: new Date(Date.UTC(2026, 0, 1, 0, index * minutesApart)).toISOString(),
       };
     }),
   );
@@ -132,7 +141,7 @@ const groupsOfFive = (count: number, skip: number[] = []) => {
 };
 
 async function until(what: string, check: () => Promise<boolean> | boolean) {
-  const end = Date.now() + 30_000;
+  const end = Date.now() + 10_000;
   while (!(await check())) {
     assert.ok(Date.now() < end, `timed out waiting until ${what}`);
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -146,6 +155,13 @@ const untilMemories = (chatId: string, count: number) =>
 async function letEarlierRepliesFinish() {
   const other = await makeChat(3, { enableMemoryRecall: true });
   await reply(other.id);
+  await untilMemories(other.id, 1);
+}
+
+/** Catch-ups run one after another, so once a later one has ended the earlier ones have too. */
+async function letEarlierCatchUpsFinish() {
+  const other = await makeChat(5);
+  await saveMetadata(other.id, { enableMemoryRecall: true });
   await untilMemories(other.id, 1);
 }
 
@@ -290,15 +306,71 @@ const cases = [
       await saveMetadata(chat.id, { enableMemoryRecall: false });
       held.release();
       await untilMemories(chat.id, 64);
-      // Catch-ups run one after another, so when this one ends the first has ended too.
-      const next = await makeChat(5);
-      await saveMetadata(next.id, { enableMemoryRecall: true });
-      await untilMemories(next.id, 1);
+      await letEarlierCatchUpsFinish();
       assert.equal((await memoriesOf(chat.id)).length, 64);
       await saveMetadata(chat.id, { enableMemoryRecall: true });
       await untilMemories(chat.id, 80);
       assert.deepEqual(messagesIn(await memoriesOf(chat.id)), groupsOfFive(400));
       assert.equal(embeddedTextsOf(chat.name).length, 80, "nothing is embedded twice");
+    },
+  },
+  {
+    name: "turning recall off also stops a catch-up that waits for its turn on the chat",
+    async run() {
+      const chat = await makeChat(400, { enableMemoryRecall: true });
+      const held = holdEmbeddingRequest(1);
+      await reply(chat.id);
+      await held.asked();
+      await saveMetadata(chat.id, { enableMemoryRecall: false });
+      await saveMetadata(chat.id, { enableMemoryRecall: true });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await saveMetadata(chat.id, { enableMemoryRecall: false });
+      held.release();
+      await untilMemories(chat.id, 64);
+      await letEarlierCatchUpsFinish();
+      assert.equal(embeddedTextsOf(chat.name).length, 64);
+    },
+  },
+  {
+    name: "an embedder that is replaced during a catch-up gets no more of the chat",
+    async run() {
+      const chat = await makeChat(400);
+      const held = holdEmbeddingRequest(1);
+      await saveMetadata(chat.id, { enableMemoryRecall: true });
+      await held.asked();
+      await connections.update(connection.id, { embeddingModel: "another-embedding" });
+      held.release();
+      await untilMemories(chat.id, 64);
+      await letEarlierCatchUpsFinish();
+      await connections.update(connection.id, { embeddingModel: "fixture-embedding" });
+      assert.equal(embeddedTextsOf(chat.name).length, 64);
+    },
+  },
+  {
+    name: "a part of the catch-up does not end between messages written at the same time",
+    async run() {
+      const chat = await makeChat(0);
+      await writeMessages(chat.id, chat.name, 0, 325, 0);
+      await saveMetadata(chat.id, { enableMemoryRecall: true });
+      await untilMemories(chat.id, 65);
+    },
+  },
+  {
+    name: "a rebuild that fails after a message changed says so",
+    async run() {
+      const chat = await makeChat(20);
+      const held = holdEmbeddingRequest(1);
+      const rebuild = app.inject({ method: "POST", url: `/api/chats/${chat.id}/memories/refresh` });
+      await held.asked();
+      await chats.updateMessageContent((await chats.listMessages(chat.id))[12]!.id, "EDITED_MESSAGE_12_END");
+      beforeEmbeddingAnswer = () => {
+        embedderDown = true;
+      };
+      held.release();
+      const { statusCode } = await rebuild;
+      embedderDown = false;
+      assert.ok(statusCode >= 400, `the rebuild answered ${statusCode}`);
+      assert.deepEqual(messagesIn(await memoriesOf(chat.id)), groupsOfFive(10));
     },
   },
   {
@@ -319,6 +391,23 @@ const cases = [
       assert.equal(applied.statusCode, 200, applied.body);
       await untilMemories(chat.id, 2);
       assert.equal(embeddedTextsOf(chat.name).length, 2);
+
+      // The switch goes off while the profile waits to be applied: the profile turns it on again.
+      const raced = await makeChat(10, { enableMemoryRecall: true });
+      let applying!: Promise<{ statusCode: number }>;
+      await withChatMetadataPatchQueue(raced.id, async () => {
+        applying = app
+          .inject({
+            method: "POST",
+            url: `/api/chat-presets/${profile.id}/apply/${raced.id}`,
+            payload: { keepModel: true },
+          })
+          .then((response) => response);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        await chats.patchMetadata(raced.id, { enableMemoryRecall: false }, { metadataQueueHeld: true });
+      });
+      assert.equal((await applying).statusCode, 200);
+      await untilMemories(raced.id, 2);
     },
   },
   {
@@ -362,6 +451,17 @@ const cases = [
       assert.ok(
         prompts.some((prompt) => prompt.includes("AGENT_TASK") && prompt.includes(`${read.name}_MESSAGE_0_END`)),
       );
+
+      // The agent leaves the chat while a long backlog is prepared for it.
+      const left = await makeChat(400, { enableAgents: true, activeAgentIds: [reader.type] });
+      const held = holdEmbeddingRequest(1);
+      await reply(left.id);
+      await held.asked();
+      await saveMetadata(left.id, { activeAgentIds: [] });
+      held.release();
+      await untilMemories(left.id, 64);
+      await letEarlierRepliesFinish();
+      assert.equal(embeddedTextsOf(left.name).length, 64);
     },
   },
 ];
@@ -373,6 +473,7 @@ try {
       run: async () => {
         embedRequests = [];
         beforeEmbeddingAnswer = () => {};
+        embedderDown = false;
         await run();
       },
     })),

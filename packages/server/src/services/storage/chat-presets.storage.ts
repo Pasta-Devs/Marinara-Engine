@@ -421,6 +421,8 @@ export function createChatPresetsStorage(db: DB) {
         keepPersona?: boolean;
         keepModel?: boolean;
         keepPromptPreset?: boolean;
+        /** As in `patchMetadata`: after the row is written, while the metadata queue is still held. */
+        afterWrite?: (previous: Record<string, unknown>, saved: Record<string, unknown>) => void;
       } = {},
     ) {
       return withChatMetadataPatchQueue(chatId, async () => {
@@ -568,6 +570,7 @@ export function createChatPresetsStorage(db: DB) {
               })
               .where(eq(chats.id, chatId)),
         );
+        options.afterWrite?.(currentMetadata, newMetadata);
 
         const updatedRows = await db.select().from(chats).where(eq(chats.id, chatId));
         return updatedRows[0] ?? null;

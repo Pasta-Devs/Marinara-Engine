@@ -29,7 +29,7 @@ Memory Recall uses embeddings. An embedding is a numeric fingerprint of what a m
 
 The setting is per chat. It starts on in Conversation chats, and in Roleplay or Game chats that have an active Scene. It starts off in other chats.
 
-While Memory Recall is off, Marinara makes no new chunks for the chat. The chunks it already has are kept. When you turn it on, Marinara catches up in the background and makes chunks from the messages written while it was off. You can keep chatting. On a long chat this takes a moment. With an account for embeddings, the catch-up sends those older messages to that service.
+While Memory Recall is off, Marinara makes no new chunks for the chat, unless one of its custom agents reads them. The chunks it already has are kept. When you turn it on, Marinara catches up in the background and makes chunks from the messages written while it was off. You can keep chatting. On a long chat this takes a moment. With an account for embeddings, the catch-up sends those older messages to that service.
 
 If it did not work: Memory Recall needs an embedding source (next section). If you set none, Marinara uses its built-in model, so most people can skip that section. Check that **Memory Recall** appears at all. Some container builds, known as Marinara Lite, turn it off completely.
 

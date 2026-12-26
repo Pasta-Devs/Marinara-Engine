@@ -2375,7 +2375,7 @@ export function createChatsStorage(db: DB) {
         metadataQueueHeld?: boolean;
         allowRoomKeys?: readonly RoomMetadataKey[];
         /** Synchronous side effects after a successful row write, while the metadata queue is still held. */
-        afterWrite?: (previous: MetadataPatch, saved: MetadataPatch) => void;
+        afterWrite?: (previous: MetadataPatch, saved: MetadataPatch, chatMode: string) => void;
         /**
          * Hand an updater `current` with the chat's summary entries (#10629), which the row no longer holds. An updater
          * that returns `summaryEntries` must set this: without it, it would rebuild them from an empty list.
@@ -2454,7 +2454,7 @@ export function createChatsStorage(db: DB) {
             })
             .where(eq(chats.id, id)),
         );
-        opts.afterWrite?.(current, merged);
+        opts.afterWrite?.(current, merged, existing.mode);
         return this.getById(id);
       };
       return opts.metadataQueueHeld ? applyPatch() : withChatMetadataPatchQueue(id, applyPatch);

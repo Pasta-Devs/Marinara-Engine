@@ -199,7 +199,6 @@ import {
   normalizeWorldCustomFields,
   normalizeTrackerFieldLocksForState,
   customAgentHasCapability,
-  getAgentContextSources,
   parseLorebookWriterOrder,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   normalizeChatSummaryEntries,
@@ -682,7 +681,7 @@ import {
   type FilePageSource,
 } from "../knowledge/file-pages.js";
 import { messageReplySchema, PROFESSOR_MARI_ID, type GenerationParameterSendMap } from "@marinara-engine/shared";
-import { chatMemoryRecallIsOn } from "../chats/chat-memory-recall.js";
+import { chatMemoriesAreRead } from "../chats/chat-memory-recall.js";
 import { chunkAndEmbedMessages } from "../memory-recall.js";
 import { isMemoryRecallVectorizerAvailable, resolveMemoryRecallEmbeddingSource } from "../memory-recall-embedding.js";
 import { postToDiscordWebhook } from "../discord-webhook.js";
@@ -2692,19 +2691,6 @@ export function createGenerationRunner(
           : pipelineConfiguredPromptAgents
         ).push(agent);
       }
-      // An agent of this chat that is given recalled memories gets them with Memory Recall off too, on this turn or the
-      // next time it runs.
-      const agentsReadMemories =
-        chatEnableAgents &&
-        configuredPromptAgents.some((agent) => {
-          if (!perChatAgentSet.has(agent.type)) return false;
-          const settings = effectiveAgentSettingsById.get(agent.id) ?? {};
-          const isCustomAgent = !BUILT_IN_AGENTS.some((builtIn) => builtIn.id === agent.type);
-          return (
-            customAgentHasCapability(settings, "access_vectors") &&
-            getAgentContextSources({ isCustomAgent, settings }).recalledMemories
-          );
-        });
       const activeAgentOrder = new Map(chatActiveAgentIds.map((agentId, index) => [agentId, index]));
       characterActivityAgentConfigs.sort(
         (left, right) =>
@@ -17745,7 +17731,7 @@ export function createGenerationRunner(
                 })
                 .catch((error) => logger.error(error, "[advanced-memory] Message visibility failed"));
             }
-          } else if (memoryRecallVectorizerAvailable && (enableMemoryRecall || agentsReadMemories)) {
+          } else if (memoryRecallVectorizerAvailable) {
             chunkAndEmbedMessages(
               db,
               input.chatId,
@@ -17753,7 +17739,7 @@ export function createGenerationRunner(
               {
                 embeddingSource: memoryRecallEmbeddingSource,
                 readBehindMessageCount: steppedLimitFloor(contextMessageLimit, historyDropStep),
-                keepGoing: async () => agentsReadMemories || (await chatMemoryRecallIsOn(chats, input.chatId)),
+                isWanted: () => chatMemoriesAreRead(db, chats, input.chatId),
               },
             ).catch((err) => logger.error(err, "[memory-recall] Background chunking failed"));
           }

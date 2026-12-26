@@ -1261,7 +1261,11 @@ export async function chatsRoutes(app: FastifyInstance) {
           });
         }
       }
-      const followMemoryModeChange = (previous: Record<string, unknown>, saved: Record<string, unknown>) => {
+      const followMemoryModeChange = (
+        previous: Record<string, unknown>,
+        saved: Record<string, unknown>,
+        chatMode: string,
+      ) => {
         if (
           incoming.enableMemoryRecall === true &&
           !normalizeAdvancedMemorySettings(saved.advancedMemory).enabled &&
@@ -1269,7 +1273,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         ) {
           createAdvancedMemoryService(app.db).cancelActiveOperation(req.params.id);
         }
-        catchUpWhenMemoryRecallTurnsOn(app.db, storage, chat, previous, saved);
+        catchUpWhenMemoryRecallTurnsOn(app.db, storage, { id: req.params.id, mode: chatMode }, previous, saved);
       };
       const mergeIncoming = (freshMeta: Record<string, unknown>) => ({
         ...incoming,

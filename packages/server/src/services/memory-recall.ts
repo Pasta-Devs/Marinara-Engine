@@ -191,8 +191,8 @@ export interface ChunkAndEmbedMessagesOptions extends MemoryRecallEmbeddingOptio
    * active prompt window.
    */
   readBehindMessageCount?: number | null;
-  /** Asked before each further pass over a long backlog; false leaves the rest for a later call. */
-  keepGoing?: () => Promise<boolean>;
+  /** Asked before each pass, once it is this call's turn on the chat. False leaves the rest for a later call. */
+  isWanted?: () => Promise<boolean>;
 }
 
 /** `more`: messages are left to chunk. `failed`: the embedder gave no usable vectors. */
@@ -655,7 +655,10 @@ async function chunkAndEmbedPass(
   // Only chunk complete groups — leftover messages wait for next round
   const completeCount = Math.floor(unchunked.length / CHUNK_SIZE) * CHUNK_SIZE;
   // A replacement goes in whole, since it takes the place of an index that still works until then.
-  const passCount = replaceExisting ? completeCount : Math.min(completeCount, CHUNKS_PER_PASS * CHUNK_SIZE);
+  let passCount = replaceExisting ? completeCount : Math.min(completeCount, CHUNKS_PER_PASS * CHUNK_SIZE);
+  // The next pass starts after a time, so a pass does not end between messages with the same one.
+  while (passCount < completeCount && unchunked[passCount]!.createdAt === unchunked[passCount - 1]!.createdAt)
+    passCount += CHUNK_SIZE;
   for (let i = 0; i < passCount; i += CHUNK_SIZE) {
     const group = unchunked.slice(i, i + CHUNK_SIZE);
     const lines = group.map((m) => {
@@ -776,10 +779,12 @@ export async function chunkAndEmbedMessages(
   nameMap: { userName: string; characterNames: Record<string, string> },
   options: ChunkAndEmbedMessagesOptions = {},
 ): Promise<void> {
-  let pass = await serializeMemoryMutation(chatId, () => chunkAndEmbedPass(db, chatId, nameMap, options));
-  while (pass === "more" && (!options.keepGoing || (await options.keepGoing()))) {
-    pass = await serializeMemoryMutation(chatId, () =>
-      chunkAndEmbedPass(db, chatId, nameMap, options, { firstPass: false }),
+  let pass: ChunkingPass = "more";
+  for (let firstPass = true; pass === "more"; firstPass = false) {
+    pass = await serializeMemoryMutation(chatId, async () =>
+      !options.isWanted || (await options.isWanted())
+        ? chunkAndEmbedPass(db, chatId, nameMap, options, { firstPass })
+        : "done",
     );
   }
 }
@@ -803,6 +808,10 @@ export async function rebuildMemoryChunks(
       );
     // A message changed while it ran: carry on from there.
     while (pass === "more") pass = await chunkAndEmbedPass(db, chatId, nameMap, options, { firstPass: false });
+    if (pass === "failed")
+      throw new Error(
+        "Memory rebuild stopped at a message that changed because embeddings were unavailable or invalid",
+      );
 
     const rebuilt = await db
       .select({ id: memoryChunks.id })
