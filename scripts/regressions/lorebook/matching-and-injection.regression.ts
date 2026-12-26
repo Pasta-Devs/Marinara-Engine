@@ -116,6 +116,155 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a whole-word key matches between any two characters that are not part of a word",
+    run() {
+      const wholeWord = (key: string, text: string, caseSensitive = false) =>
+        testPrimaryKeys([key], text, { useRegex: false, matchWholeWords: true, caseSensitive }).matched;
+      const matching: Array<[string, string]> = [
+        ["Rose", "Rose"],
+        ["Rose", "rose, at the start"],
+        ["Rose", "at the end, ROSE"],
+        ["Rose", "she said “Rose” and left"],
+        ["Rose", "‘rose’s scent"],
+        ["Rose", "a prose, a rose"],
+        ["Rose", "🌹Rose🌹"],
+        ["Rose", "\ud83crose\udf39"],
+        ["Rose", "\udf39rose\ud83c"],
+        ["🌹", "a 🌹 b"],
+        ["🌹", "🌹🌹"],
+        ["Роза", "«роза»"],
+        ["薔薇", "「薔薇」"],
+        ["night rose", "The Night Rose."],
+        ["c++", "in c++, or c"],
+      ];
+      for (const [key, text] of matching) assert.equal(wholeWord(key, text), true, `${key} in ${text}`);
+      const other: Array<[string, string]> = [
+        ["Rose", ""],
+        ["Rose", "roses"],
+        ["Rose", "prose"],
+        ["Rose", "_rose"],
+        ["Rose", "rose2"],
+        ["Rose", "érose"],
+        // Letters and digits outside the first 65,536 characters are two units long, and still part of a word.
+        ["Rose", "𝒜rose"],
+        ["Rose", "rose𝒜"],
+        ["Rose", "𝟙rose𝟙"],
+        ["🌹", "a🌹 🌹b"],
+        ["Роза", "розами"],
+        ["薔薇", "紅薔薇"],
+      ];
+      for (const [key, text] of other) assert.equal(wholeWord(key, text), false, `${key} in ${text}`);
+      assert.equal(wholeWord("Rose", "“Rose”", true), true);
+      assert.equal(wholeWord("Rose", "“rose”", true), false);
+    },
+  },
+  {
+    name: "one lorebook scan puts each text it searches together once and lowercases it once",
+    run() {
+      const filler = " The rain keeps falling on the harbor wall.".repeat(8);
+      const contents = [
+        `The “Lantern” burns.${filler}`,
+        `Mira finds a Compass, Роза and 薔薇.${filler}`,
+        `A tide turns.${filler}`,
+        `Who lit the beacon?${filler}`,
+      ];
+      let contentReads = 0;
+      const messages = contents.map((content, index) => ({
+        role: index % 2 === 0 ? "assistant" : "user",
+        get content() {
+          contentReads += 1;
+          return content;
+        },
+      }));
+      const plain = {
+        lorebookId: "book",
+        content: "lore",
+        keys: [] as string[],
+        secondaryKeys: [] as string[],
+        enabled: true,
+        constant: false,
+        selective: false,
+        selectiveLogic: "and",
+        probability: null,
+        scanDepth: null as number | null,
+        matchWholeWords: false,
+        caseSensitive: false,
+        useRegex: false,
+        characterFilterIds: [],
+        characterTagFilters: [],
+        generationTriggerFilters: [],
+        additionalMatchingSources: [] as string[],
+        activationConditions: [],
+        schedule: null,
+        group: "",
+        position: 0,
+        order: 0,
+        embedding: null,
+      };
+      // Each entry: does it activate, and what is it. The four depths see 2 (the scan's own), all, 1 and 3 messages.
+      const entries: Array<[boolean, Partial<typeof plain>]> = [
+        [false, { keys: ["lantern"] }],
+        [true, { keys: ["lantern"], scanDepth: 0 }],
+        [true, { keys: ["LANTERN"], scanDepth: 0, matchWholeWords: true }],
+        [true, { keys: ["Lantern"], scanDepth: 0, matchWholeWords: true, caseSensitive: true }],
+        [false, { keys: ["lantern"], scanDepth: 0, caseSensitive: true }],
+        [false, { keys: ["compass"], scanDepth: 1 }],
+        [false, { keys: ["compass"], scanDepth: 2 }],
+        [true, { keys: ["compass"], scanDepth: 3 }],
+        [true, { keys: ["роза"], scanDepth: 3, matchWholeWords: true }],
+        [false, { keys: ["роз"], scanDepth: 3, matchWholeWords: true }],
+        [true, { keys: ["薔薇"], scanDepth: 3, matchWholeWords: true }],
+        [true, { keys: ["tide"] }],
+        [true, { keys: ["nothing", "BEACON"], scanDepth: 1 }],
+        [true, { keys: ["b[aeiou]+con"], scanDepth: 1, useRegex: true }],
+        [true, { keys: ["tide"], selective: true, secondaryKeys: ["turns"] }],
+        [false, { keys: ["tide"], selective: true, secondaryKeys: ["lantern"] }],
+        [true, { keys: ["tide"], selective: true, selectiveLogic: "not", secondaryKeys: ["lantern"] }],
+        // Only an entry that asks for the character's description is searched against it, at any depth.
+        [true, { keys: ["moonstone"], scanDepth: 1, additionalMatchingSources: ["character_description"] }],
+        [true, { keys: ["moonstone"], scanDepth: 0, additionalMatchingSources: ["character_description"] }],
+        [false, { keys: ["moonstone"], scanDepth: 0 }],
+        [false, { keys: ["lantern"], scanDepth: 1, additionalMatchingSources: ["character_description"] }],
+        // The pinned opening message is searched at the scan's own depth and at every other one but "scan all".
+        [true, { keys: ["prologue"] }],
+        [true, { keys: ["prologue"], scanDepth: 1 }],
+        [false, { keys: ["prologue"], scanDepth: 0 }],
+      ];
+      const book = Array.from({ length: 5 }, (_, copy) =>
+        entries.map(([, entry], index) => ({ ...plain, ...entry, id: `${copy}-${index}`, name: `${copy}-${index}` })),
+      ).flat();
+
+      const { toLocaleLowerCase } = String.prototype;
+      let lowercased = 0;
+      String.prototype.toLocaleLowerCase = function (this: string, ...args) {
+        if (this.length > filler.length) lowercased += 1;
+        return toLocaleLowerCase.apply(this, args);
+      };
+      let activated: ReturnType<typeof scanForActivatedEntries>;
+      try {
+        activated = scanForActivatedEntries(messages, book as any, {
+          scanDepth: 2,
+          pinnedScanMessages: [{ role: "assistant", content: "A prologue." }],
+          additionalMatchingSourceText: { character_description: `She wears a moonstone.${filler}` } as any,
+        });
+      } finally {
+        String.prototype.toLocaleLowerCase = toLocaleLowerCase;
+      }
+      assert.deepEqual(
+        activated.map(({ entry }) => entry.id).sort(),
+        book
+          .filter((_, index) => entries[index % entries.length]![0])
+          .map((entry) => entry.id)
+          .sort(),
+      );
+      // Four depths, two of them also with the description, and the latest user message, which ranks a match.
+      assert.equal(lowercased, 7, "each text is lowercased once");
+      // With and without the description, "scan all" reads four messages and depth 1 reads one. Depths 2 and 3 read
+      // two and three, the scan's own depth two, and the latest user message is read by itself.
+      assert.ok(contentReads <= 18, `${contentReads} reads of a message's text for ${book.length} entries`);
+    },
+  },
+  {
     name: "lorebook keyword matching can pin opening messages outside recent scan depth",
     run() {
       const entry = {
