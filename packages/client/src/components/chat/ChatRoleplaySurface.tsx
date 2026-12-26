@@ -89,6 +89,7 @@ import { usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { ChatMessage } from "./ChatMessage";
+import { PendingTypingDots } from "./PendingTypingDots";
 import { StoryPhoneScope } from "./StoryPhoneScope";
 import { ChatInput } from "./ChatInput";
 import { CyoaChoices } from "./CyoaChoices";
@@ -342,6 +343,7 @@ function RoleplayLiveStreamText({
   chatId,
   emptyLabel,
   renderText,
+  caret,
   completedParagraphOnly = false,
   paragraphIndex,
   onParagraphCount,
@@ -349,13 +351,16 @@ function RoleplayLiveStreamText({
   chatId: string;
   emptyLabel: string;
   renderText: (text: string) => ReactNode;
+  /** Follows the text. Until there is text the waiting dots stand in its place. */
+  caret?: ReactNode;
   completedParagraphOnly?: boolean;
   paragraphIndex?: number;
   onParagraphCount?: (count: number) => void;
 }) {
   const [text, setText] = useState("");
   const textRef = useRef("");
-  const content = hasVisibleStreamText(text) ? renderText(text) : emptyLabel;
+  const waiting = !hasVisibleStreamText(text);
+  const content = waiting ? emptyLabel : renderText(text);
   const showsHtmlRef = useRef(false);
   useLayoutEffect(() => {
     showsHtmlRef.current = isHtmlContent(content);
@@ -412,7 +417,16 @@ function RoleplayLiveStreamText({
     };
   }, [chatId, completedParagraphOnly, onParagraphCount, paragraphIndex]);
 
-  return <>{content}</>;
+  return (
+    <>
+      {content}
+      {waiting ? (
+        <PendingTypingDots label={null} small className="ml-1.5 inline-flex align-middle" dotClassName="bg-current" />
+      ) : (
+        caret
+      )}
+    </>
+  );
 }
 
 function StreamingIndicator({
@@ -478,11 +492,12 @@ function StreamingIndicator({
         }}
         isStreaming
         streamingOutputStarted={streamingOutputStarted}
-        streamingContent={(renderText) => (
+        streamingContent={(renderText, caret) => (
           <RoleplayLiveStreamText
             chatId={activeChatId}
             emptyLabel={t("chat.message.thinking")}
             renderText={renderText}
+            caret={caret}
             completedParagraphOnly={visualNovel}
             paragraphIndex={visualNovelParagraphIndex}
             onParagraphCount={onVisualNovelParagraphCount}
@@ -542,11 +557,12 @@ function RegeneratingMessageContent({
       streamingOutputStarted={isContinuation || streamingOutputStarted}
       visualNovelParagraphIndex={visualNovelParagraphIndex}
       onVisualNovelParagraphCount={onVisualNovelParagraphCount}
-      streamingContent={(renderText) => (
+      streamingContent={(renderText, caret) => (
         <RoleplayLiveStreamText
           chatId={msg.chatId}
           emptyLabel={t("chat.message.thinking")}
           renderText={renderText}
+          caret={caret}
           completedParagraphOnly={rest.visualNovel}
           paragraphIndex={visualNovelParagraphIndex}
           onParagraphCount={onVisualNovelParagraphCount}

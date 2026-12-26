@@ -1571,7 +1571,7 @@ export function ConversationView({
           >
             <PendingTypingDots
               className="mari-typing-dots gap-0.5"
-              dotClassName="bg-[var(--text-secondary)]"
+              dotClassName="bg-[var(--text-secondary,currentColor)]"
               label={liveTypingLabel}
               small
             />
