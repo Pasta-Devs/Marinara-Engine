@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { SEASONAL_PREVIEW_PARAM, SEASONAL_THEMES } from "../packages/client/src/lib/seasonal-themes.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -336,3 +337,45 @@ test("Home: the decorative loops rest after 30 seconds without input and run aga
   await expect(html).not.toHaveAttribute("data-marinara-idle-rest");
   await expect.poll(decorativeLoops).toEqual(awake);
 });
+
+for (const { id } of SEASONAL_THEMES) {
+  test(`Home: the ${id} sky holds still while nobody looks and goes on from there @desktop-only`, async ({ page }) => {
+    await page.clock.install();
+    await page.goto(`/?${SEASONAL_PREVIEW_PARAM}=${id}`);
+    await page.getByRole("button", { name: "Keep it" }).click({ timeout: 30_000 });
+    // Every endless animation of the theme's decorations, by any name: its state and how far it has run.
+    const loops = () =>
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter(
+            (animation) =>
+              animation.effect?.getTiming().iterations === Infinity &&
+              !!(animation.effect as KeyframeEffect).target?.closest(".mari-seasonal-home"),
+          )
+          .map((animation) => ({ playState: animation.playState, time: Number(animation.currentTime) })),
+      );
+    const states = async () => [...new Set((await loops()).map(({ playState }) => playState))];
+    const setFocused = (focused: boolean) =>
+      page.evaluate((hasFocus) => {
+        Object.defineProperty(document, "hasFocus", { configurable: true, value: () => hasFocus });
+        window.dispatchEvent(new Event(hasFocus ? "focus" : "blur"));
+      }, focused);
+
+    await page.mouse.move(2, 2);
+    await expect.poll(states).toEqual(["running"]);
+    await setFocused(false);
+    await expect.poll(states).toEqual(["paused"]);
+    await setFocused(true);
+    await expect.poll(states).toEqual(["running"]);
+
+    await page.clock.runFor(31_000);
+    await expect(page.locator("html")).toHaveAttribute("data-marinara-idle-rest", "true");
+    await expect.poll(states).toEqual(["paused"]);
+    const held = await loops();
+
+    await page.mouse.move(240, 320);
+    await expect.poll(states).toEqual(["running"]);
+    for (const [index, { time }] of (await loops()).entries()) expect(time).toBeGreaterThanOrEqual(held[index]!.time);
+  });
+}

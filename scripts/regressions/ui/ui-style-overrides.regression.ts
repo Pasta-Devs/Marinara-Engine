@@ -5,6 +5,7 @@ import {
   hexAlpha,
   hexToHsv,
   hsvToHex,
+  isOpaqueCssPaint,
   normalizeHexColor,
   paintSrgbColor,
   READABLE_TEXT_CONTRAST,
@@ -270,6 +271,38 @@ assert.deepEqual(paintSrgbColor([10, 20, 30], "rgb(255, 0, 0)"), [255, 0, 0]);
 assert.deepEqual(paintSrgbColor([10, 20, 30], "rgba(0, 0, 0, 0)"), [10, 20, 30], "transparent paints nothing");
 // A hex color is never a computed value: App.tsx's hidden probe hands it over as color(srgb …).
 for (const unread of ["garbage", "#ff000080", ""]) assert.deepEqual(paintSrgbColor([10, 20, 30], unread), [10, 20, 30]);
+
+// The tracker panel blurs the scene behind it only while its colour lets some of it show (#11698).
+for (const paint of [
+  "#09090b",
+  "#FFF",
+  "#112233ff",
+  " rgb(10, 20, 30) ",
+  "rgba(10, 20, 30, 1)",
+  "hsl(210 40% 20% / 100%)",
+  "oklch(0.4 0.1 250)",
+  "RebeccaPurple",
+  "linear-gradient(135deg, #1e90ff, #22a6b3 80%)",
+  "conic-gradient(from 45deg at 50% 50%, rgb(1 2 3), white)",
+])
+  assert.equal(isOpaqueCssPaint(paint), true, `${paint} hides what is behind it`);
+for (const paint of [
+  "#09090bf2",
+  "#fff8",
+  "rgba(10, 20, 30, 0.95)",
+  "rgb(10 20 30 / 95%)",
+  "hsla(210, 40%, 20%, .5)",
+  "transparent",
+  "currentColor",
+  "linear-gradient(135deg, #1e90ff, #22a6b380)",
+  "linear-gradient(#000, transparent)",
+  // Made from another colour, which the text does not give: the blur stays.
+  "var(--card)",
+  "color-mix(in srgb, #112233 50%, transparent)",
+  "rgb(from #112233 r g b / 0.4)",
+  "",
+])
+  assert.equal(isOpaqueCssPaint(paint), false, `${paint || "no colour"} counts as see-through`);
 assert.equal(
   sanitizeAppCss(buildUiStyleOverridesCss({ "top-bar": { background: "#11223380" } })),
   ':root [data-component="TopBar"]{background:#11223380!important}',

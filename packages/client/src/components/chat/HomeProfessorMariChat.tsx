@@ -14,7 +14,10 @@ import {
   useState,
 } from "react";
 import { replaceEqualDeep, useQueryClient } from "@tanstack/react-query";
-import { professorMariWorkspaceStatusKeys } from "../../hooks/use-professor-mari-workspace-status";
+import {
+  followProfessorMariWorkspaceStatus,
+  professorMariWorkspaceStatusKeys,
+} from "../../hooks/use-professor-mari-workspace-status";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { useMariPresence, useMarkMariRunSeen } from "../../hooks/use-mari-presence";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -1348,7 +1351,7 @@ export function HomeProfessorMariChat({
               }
             : next;
         // An idle poll of the same chat keeps the object it has and every part that did not change, so a poll that
-        // read nothing new does not re-render every row of her transcript each 15 s (#10139). While a run is active
+        // read nothing new does not re-render every row of her transcript (#10139). While a run is active
         // every poll is a new object: the detached-run recovery below counts them. The first poll after a chat
         // switch is new throughout, even when it equals the chat before: the review priming below waits for a
         // review list with a new identity.
@@ -1368,8 +1371,8 @@ export function HomeProfessorMariChat({
   }, [loadMemories, refreshWorkspaceStatus]);
 
   // #5725: the status payload is CHAT-SCOPED (effective mode for the active
-  // chat), so a chat switch must refetch it immediately - the 15s interval
-  // alone leaves the shield showing the PREVIOUS chat's mode in exactly the
+  // chat), so a chat switch must refetch it immediately - waiting for news of
+  // her status leaves the shield showing the PREVIOUS chat's mode in exactly the
   // window where the user reads it and decides to send. The guard drops the
   // response if the user switched again while it was in flight.
   useEffect(() => {
@@ -1514,7 +1517,8 @@ export function HomeProfessorMariChat({
   );
   useEffect(() => {
     if (!pageActive) return;
-    void refreshWorkspaceStatus().catch((error) => {
+    const status = followProfessorMariWorkspaceStatus(qc, refreshWorkspaceStatus);
+    status.read().catch((error) => {
       setWorkspaceStatus((current) => current && { ...current, error: "Workspace status unavailable" });
       reportWorkspaceToolsIssue(
         error,
@@ -1522,16 +1526,14 @@ export function HomeProfessorMariChat({
       );
     });
     const refreshVisibleWorkspaceStatus = () => {
-      if (document.hidden) return;
-      void refreshWorkspaceStatus().catch(() => undefined);
+      if (!document.hidden) status.read().catch(() => undefined);
     };
-    const timer = window.setInterval(refreshVisibleWorkspaceStatus, 15_000);
     document.addEventListener("visibilitychange", refreshVisibleWorkspaceStatus);
     return () => {
-      window.clearInterval(timer);
+      status.stop();
       document.removeEventListener("visibilitychange", refreshVisibleWorkspaceStatus);
     };
-  }, [pageActive, refreshWorkspaceStatus, localizeUi, reportWorkspaceToolsIssue]);
+  }, [pageActive, qc, refreshWorkspaceStatus, localizeUi, reportWorkspaceToolsIssue]);
 
   // Recovery for runs this client is no longer attached to (#5719): if the
   // status poll watches a server-side run finish while no local send closure

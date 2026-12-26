@@ -48,7 +48,7 @@ import { usePageActivity } from "../../hooks/use-page-activity";
 import { useCapabilityAgentRegistry, useCapabilityClientModules } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { FeatureAgentDetailHost } from "../agents/FeatureAgentDetailHost";
-import { getCssBackgroundStyle } from "../../lib/css-colors";
+import { getCssBackgroundStyle, isOpaqueCssPaint } from "../../lib/css-colors";
 import { resolveFeatureAgentPackage } from "../../lib/feature-agent-package";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
@@ -672,6 +672,8 @@ export function AppShell({
   const trackerPanelBackgroundStyle = trackerPanelHasCustomBackground
     ? getCssBackgroundStyle(trackerPanelBackgroundColor)
     : undefined;
+  // A blur nobody can see: the GPU still worked it out again for every frame the scene under the panel changed.
+  const trackerPanelShowsScene = !isOpaqueCssPaint(trackerPanelBackgroundColor);
 
   // Use the same available-width decision as navigation and back dismissal.
   const [isMobile, setIsMobile] = useState(isMobileShellViewport);
@@ -1572,7 +1574,8 @@ export function AppShell({
         data-tracker-size-profile={trackerPanelSizeProfile}
         aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
         className={cn(
-          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-2xl transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)] transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          trackerPanelShowsScene && "backdrop-blur-2xl",
           side === "left" ? "rounded-r-xl" : "rounded-l-xl",
         )}
         style={{
@@ -1805,7 +1808,9 @@ export function AppShell({
               data-component="TrackerDataSidebarMobile"
               aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
               className={cn(
-                "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-xl",
+                // contain: layout keeps the sheet the frame for fixed content in it, as its blur does when it has one.
+                "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] [contain:layout]",
+                trackerPanelShowsScene && "backdrop-blur-xl",
                 MOBILE_SHELL_PANEL_TOP_CLASS,
                 MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
                 MOBILE_SHELL_PANEL_X_CLASS,

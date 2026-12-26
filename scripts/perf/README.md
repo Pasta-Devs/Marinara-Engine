@@ -233,4 +233,6 @@ How to read it:
 - `idle-animation-guard.mjs`: fails when an endless animation keeps running on something nobody can see on a phone or
   tablet (battery). Then it leaves Home untouched on a computer (1280 by 860, a mouse) for 30 seconds, prints the
   endless animations still running, and fails if a decorative loop is among them (the idle rest) or does not start
-  again after a pointer move. It needs a character on the server. `node scripts/perf/idle-animation-guard.mjs [baseUrl]`.
+  again after a pointer move. It does the same with each seasonal theme on Home (`?seasonalPreview=`), where every
+  endless animation the theme brings must rest, and must also hold still while the window has no focus. A new
+  `seasonal-*.css` file is picked up without a change here. It needs a character on the server. `node scripts/perf/idle-animation-guard.mjs [baseUrl]`.

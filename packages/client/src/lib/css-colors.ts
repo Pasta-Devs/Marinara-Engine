@@ -194,6 +194,28 @@ export const withAlpha = (hex: string, alpha: number) => (alpha >= 1 ? hex : `${
 /** Alpha (0-1) of a `#rrggbb` or `#rrggbbaa` colour. */
 export const hexAlpha = (hex: string) => (hex.length === 9 ? Number.parseInt(hex.slice(7), 16) / 255 : 1);
 
+const CSS_COLOR_WITH_CHANNELS_RE = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\((.*)\)$/;
+const CSS_COLOR_FROM_ANOTHER_RE =
+  /\b(?:var|color-mix|light-dark)\(|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(\s*from\b/;
+
+/**
+ * Whether a colour or gradient lets nothing behind it show: every colour in it has an alpha of 1. One made from another
+ * colour (a variable, a mix) counts as see-through, since its text does not say.
+ */
+export function isOpaqueCssPaint(value: string): boolean {
+  const paint = value.trim().toLowerCase();
+  if (!paint || CSS_COLOR_FROM_ANOTHER_RE.test(paint)) return false;
+  const stops = isCssGradient(paint) ? getCssGradientColorStops(paint, "transparent") : null;
+  if (stops) return stops.every(isOpaqueCssPaint);
+  const hex = normalizeHexColor(paint);
+  if (hex) return hexAlpha(hex) === 1;
+  const channels = paint.match(CSS_COLOR_WITH_CHANNELS_RE)?.[1];
+  // The alpha comes after a slash, or fourth in the comma form.
+  const alpha = channels === undefined ? undefined : (channels.split("/")[1] ?? channels.split(",")[3])?.trim();
+  if (alpha) return Number.parseFloat(alpha) >= (alpha.endsWith("%") ? 100 : 1);
+  return channels !== undefined || (/^[a-z]+$/.test(paint) && paint !== "transparent" && paint !== "currentcolor");
+}
+
 /** Two gradient stops starting from `color`: it, then a shade lighter (dark colours) or darker; null without a colour. */
 export function gradientStopsFromColor(color: string | null | undefined): [string, string] | null {
   const hex = color ? normalizeHexColor(color) : null;

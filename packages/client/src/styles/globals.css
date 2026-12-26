@@ -5370,7 +5370,8 @@ html[data-marinara-reduced-effects="true"] .mari-home-discovery-card {
 
 /* The app's decorative loops hold their frame while nobody uses it: while the tab or window is inactive, and after
    30 seconds without input (data-marinara-idle-rest). App.tsx owns both flags; Home only consumes them. At rest Mari's
-   pixel scene still types while she works, because that shows she is busy. */
+   pixel scene still types while she works, because that shows she is busy. A seasonal theme's sky
+   (themes/seasonal-*.css) also holds still under Reduce ambient effects. */
 html[data-marinara-effects-paused="true"] .mari-home-professor-idle,
 html[data-marinara-effects-paused="true"] .mari-home-professor-blink,
 html[data-marinara-effects-paused="true"] .mari-professor-pixel-scene [data-part="sprite"],
@@ -5381,7 +5382,9 @@ html[data-marinara-idle-rest="true"] .mari-home-browser-star,
 html[data-marinara-idle-rest="true"] :is(.mari-home-professor-idle, .mari-home-professor-blink),
 html[data-marinara-idle-rest="true"] .mari-professor-pixel-scene[data-state="idle"] [data-part="sprite"],
 html[data-marinara-idle-rest="true"] .mari-professor-pixel-scene[data-state="idle"] [data-part="screen"] span,
-html[data-marinara-idle-rest="true"] :is(.y2k-star, .y2k-star-md, .y2k-star-lg, .animate-float) {
+html[data-marinara-idle-rest="true"] :is(.y2k-star, .y2k-star-md, .y2k-star-lg, .animate-float),
+html:is([data-marinara-reduced-effects="true"], [data-marinara-effects-paused="true"], [data-marinara-idle-rest="true"])
+  .mari-seasonal-home__sky {
   animation-play-state: paused !important;
 }
 

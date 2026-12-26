@@ -104,10 +104,6 @@
     width: 1.6rem;
   }
 }
-html[data-marinara-reduced-effects="true"] .mari-seasonal-home__sky,
-html[data-marinara-effects-paused="true"] .mari-seasonal-home__sky {
-  animation-play-state: paused;
-}
 @media (prefers-reduced-motion: reduce) {
   .mari-seasonal-home__sky {
     animation: none !important;
