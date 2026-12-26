@@ -2,6 +2,7 @@
 // Pure functions (no DOM and no mesh-avatar import), so the setup panel can use the names without loading
 // the runtime, and scripts/regressions/avatars/avatar-2d-renderers.regression.ts can pin the mapping.
 import type { AvatarEmotion, AvatarExpressionMap, AvatarFrameInput, AvatarViseme } from "@marinara-engine/shared";
+import { AVATAR_RENDER_BUDGET } from "../../contract";
 
 /** mesh-avatar 0.1.1 emotion tags (setEmotion): the same six names as the avatar emotions. */
 export const MESH_AVATAR_EMOTION_TAGS: readonly AvatarEmotion[] = [
@@ -82,6 +83,18 @@ export const MESH_AVATAR_EMOTION_EYE_OPEN: Readonly<Record<AvatarEmotion, number
 export function easeMeshAvatarEyes(current: number, emotion: AvatarEmotion, seconds: number): number {
   const target = MESH_AVATAR_EMOTION_EYE_OPEN[emotion];
   return current + (target - current) * (1 - Math.exp(-Math.max(0, seconds) * 9));
+}
+
+/** The longest step mesh-avatar moves by, in seconds. */
+const MAX_STEP_SECONDS = 0.05;
+
+/** The time since the last drawing, in steps mesh-avatar can take; the last one is drawn. At a low frame rate the
+ *  motion so keeps its speed. */
+export function meshAvatarSteps(dtMs: number): number[] {
+  const steps: number[] = [];
+  let left = Math.max(0, Math.min(AVATAR_RENDER_BUDGET.maxFrameGapMs, dtMs) / 1000);
+  for (; left > MAX_STEP_SECONDS; left -= MAX_STEP_SECONDS) steps.push(MAX_STEP_SECONDS);
+  return [...steps, left];
 }
 
 /** Parameter overrides (setParameters) for one frame: the head held still for reduced motion or with idle

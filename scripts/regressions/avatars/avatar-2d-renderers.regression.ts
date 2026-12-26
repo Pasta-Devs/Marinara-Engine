@@ -20,8 +20,9 @@ import { fileURLToPath } from "node:url";
 
 const layers = await import("../../../packages/client/src/features/avatars/renderers/pngtuber/pngtuber-layers.ts");
 const face = await import("../../../packages/client/src/features/avatars/renderers/mesh-avatar/mesh-avatar-face.ts");
-const { resolveAvatarImage } =
+const { resolveAvatarImage, withSpriteAvatar } =
   await import("../../../packages/client/src/features/avatars/stage/avatar-stage-logic.ts");
+const { AVATAR_NEUTRAL_FRAME } = await import("../../../packages/shared/src/index.ts");
 
 // ── Sprites → PNGTuber setup ──
 const sprite = (expression: string) => ({ expression, url: `/api/sprites/c/file/${expression}.png` });
@@ -362,6 +363,47 @@ assert.equal(clock.waitMs, 6000, "the next wait is drawn afresh");
 assert.equal(layers.pngtuberHop(0), 0);
 assert.equal(layers.pngtuberHop(layers.PNGTUBER_HOP_MS / 2), 1);
 assert.equal(layers.pngtuberHop(layers.PNGTUBER_HOP_MS), 0);
+
+// Drawn every 150 ms, as a phone draws a quiet avatar beside a model on the device, a PNGTuber still breathes in time:
+// after a quarter of a breath it stands tallest.
+{
+  const { createAvatarRenderer } =
+    await import("../../../packages/client/src/features/avatars/renderers/pngtuber/pngtuber-renderer.ts");
+  const heights: number[] = [];
+  const context = new Proxy({} as Record<string, unknown>, {
+    get:
+      (_, name) =>
+      (...args: number[]) =>
+        void (name === "scale" && heights.push(args[1]!)),
+    set: () => true,
+  });
+  const owner = { ownerType: "character", ownerId: "c" } as const;
+  const RealImage = globalThis.Image;
+  globalThis.Image = class {
+    naturalWidth = 100;
+    naturalHeight = 100;
+    onload: (() => void) | null = null;
+    set src(url: string) {
+      if (url) this.onload?.();
+    }
+  } as unknown as typeof Image;
+  const renderer = createAvatarRenderer();
+  try {
+    await renderer.mount({
+      owner,
+      config: withSpriteAvatar(owner, null, data)!,
+      canvas: { width: 100, height: 100, getContext: () => context } as unknown as HTMLCanvasElement,
+      resolveImage: () => "face.png",
+      reducedMotion: false,
+      signal: new AbortController().signal,
+    });
+    for (let drawing = 0; drawing < 6; drawing += 1) renderer.update(AVATAR_NEUTRAL_FRAME, 150);
+  } finally {
+    renderer.dispose();
+    globalThis.Image = RealImage;
+  }
+  assert.equal(heights.at(-1)?.toFixed(5), "1.01000", "after 0.9 s of a 3.6 s breath");
+}
 assert.deepEqual(layers.fitPngtuberPicture(200, 400, 100, 100, 0.1), { x: 0, y: 200, width: 200, height: 200 });
 assert.deepEqual(layers.fitPngtuberPicture(400, 200, 100, 100, 0.1), { x: 110, y: 20, width: 180, height: 180 });
 
@@ -447,6 +489,21 @@ for (const [emotion, eyes] of Object.entries({ happy: 0.8, angry: 0.72, sad: 0.7
   );
 }
 assert.ok(face.easeMeshAvatarEyes(1, "surprised", 1 / 30) < 1.18, "the eyes ease toward a new face");
+// Beside a model on this device a quiet avatar draws every 100 ms, on a phone every 150 to 200 ms, and moves on by all
+// of that time. A longer stop, such as a hidden tab, is not made up for.
+for (const [dtMs, moved] of [
+  [16, 16],
+  [50, 50],
+  [100, 100],
+  [150, 150],
+  [200, 200],
+  [5000, 250],
+  [-5, 0],
+] as const) {
+  const steps = face.meshAvatarSteps(dtMs);
+  assert.equal(Math.round(steps.reduce((total, step) => total + step, 0) * 1000), moved, `${dtMs} ms`);
+  assert.ok(steps.length > 0 && steps.every((step) => step <= 0.05), "in steps mesh-avatar can take");
+}
 assert.deepEqual(face.meshAvatarOverrides({ blink: 0.5 }, { still: false, blink: true, eyeOpen: 0.8 }), {
   eyeLOpen: 0.4,
   eyeROpen: 0.4,
