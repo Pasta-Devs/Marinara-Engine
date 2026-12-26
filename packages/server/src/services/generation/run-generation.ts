@@ -28,6 +28,7 @@ import {
   AUDIO_MIME_MAP,
   getRoleplaySoundSource,
   resolvePersonaStatsFieldSettings,
+  resolveShownTrackers,
   utf8ByteLength,
   bytesToBase64,
 } from "@marinara-engine/shared";
@@ -2666,12 +2667,28 @@ export function createGenerationRunner(
           .map((agent) => agent.type as string),
       );
       const chatActiveAgentIds = rawChatActiveAgentIds.filter((agentId) => !deletedBuiltInAgentTypes.has(agentId));
-      const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
-        agentsEnabled: chatEnableAgents,
+      // The prompt shows a tracker's data for a custom agent that stands in for it too (#11762). The agents' own
+      // context keeps going by the trackers that are on.
+      const shownTrackers = resolveShownTrackers({
+        chatMode,
         activeAgentIds: chatActiveAgentIds,
+        configuredAgents: configuredPromptAgents,
+        agentImportsEnabled: customAgentImportsEnabled,
         personaFieldSettings,
+      });
+      const livePromptPools = {
+        agentsEnabled: chatEnableAgents,
         characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
         readSnapshot: () => rawSelectedGameStateSnapshotPromise,
+      };
+      const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
+        ...livePromptPools,
+        ...shownTrackers,
+      });
+      const agentLivePools = await resolveLivePromptPools({
+        ...livePromptPools,
+        activeAgentIds: chatActiveAgentIds,
+        personaFieldSettings,
       });
       const agentPromptTemplateSelections = normalizeAgentPromptTemplateSelectionMap(chatMeta.agentPromptTemplateIds);
       const hasPerChatAgentList = chatActiveAgentIds.length > 0;
@@ -3664,6 +3681,7 @@ export function createGenerationRunner(
         const runtimeSectionEligibleAgentTypes = buildRuntimeAgentSectionEligibleTypes({
           enableAgents: chatEnableAgents,
           activeAgentIds: chatActiveAgentIds,
+          customAgentTrackers: shownTrackers.customAgentTrackers,
           chatMode,
           configuredAgents: pipelineConfiguredPromptAgents.map((agent) => ({
             type: agent.type,
@@ -7170,8 +7188,8 @@ export function createGenerationRunner(
           chatMacroVariables: preGenerationVariables,
         });
         omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
-        agentContext.personaPoolsLive = personaPoolsLive;
-        agentContext.liveCharacterPoolKeys = liveCharacterPoolKeys;
+        agentContext.personaPoolsLive = agentLivePools.personaPoolsLive;
+        agentContext.liveCharacterPoolKeys = agentLivePools.liveCharacterPoolKeys;
         omitPersonaStatsFieldsFromAgentContext(agentContext, personaFieldSettings);
 
         const latestBeholderState = await loadPriorBeholderState({
@@ -7187,12 +7205,11 @@ export function createGenerationRunner(
         // state a preset's Agent Data section shows, as of before this reply (#9658).
         agentContext.trackerMacroData = buildCommittedTrackerSections({
           chatEnableAgents,
-          activeAgentIds: chatActiveAgentIds,
+          ...shownTrackers,
           latestGameState,
           beholderState: latestBeholderState,
           wrapFormat,
           characterFieldsOff,
-          personaFieldSettings,
         });
 
         // Free keyword and cadence checks have already removed ineligible agents.
@@ -7983,13 +8000,12 @@ export function createGenerationRunner(
         injectCommittedTrackerContext({
           messages: finalMessages,
           chatEnableAgents,
-          activeAgentIds: chatActiveAgentIds,
+          ...shownTrackers,
           latestGameState,
           beholderState: latestBeholderState,
           chatMetadata: chatMeta,
           wrapFormat,
           characterFieldsOff,
-          personaFieldSettings,
           presentRange: activeChatSummarySource.layout?.presentRange,
           placeSection: (agentType, content) => {
             const tokens = runtimeAgentSectionTokens.get(agentType);

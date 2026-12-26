@@ -83,11 +83,14 @@ export function toRuntimeAgentSectionType(
 export function buildRuntimeAgentSectionEligibleTypes(input: {
   enableAgents: boolean;
   activeAgentIds: string[];
+  /** Trackers the chat's custom agents stand in for (#11762): their saved state fills the section, installed or not. */
+  customAgentTrackers?: readonly string[];
   chatMode?: ChatMode;
   configuredAgents?: Array<{ type: string; phase: string; settings?: unknown }>;
 }): Set<RuntimeAgentSectionType> {
   const eligible = new Set<RuntimeAgentSectionType>();
   if (!input.enableAgents || input.activeAgentIds.length === 0) return eligible;
+  for (const tracker of input.customAgentTrackers ?? []) eligible.add(tracker);
 
   const activeAgentIds = new Set(input.activeAgentIds);
 

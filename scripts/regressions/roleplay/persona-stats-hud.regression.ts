@@ -240,6 +240,92 @@ for (const surface of surfaces) {
   for (const marker of Object.values(markers)) assert.ok(!hiddenMarkup.includes(marker), "all fields can be hidden");
 }
 
+// A custom agent of a tracker result type turns on that tracker's section, with its own persona fields (#11762).
+{
+  const { chatKeys } = await import("../../../packages/client/src/lib/chat-keys.js");
+  const { useChatStore } = await import("../../../packages/client/src/stores/chat.store.js");
+  const { useTrackerPanelModel } =
+    await import("../../../packages/client/src/features/tracker-panel/hooks/use-tracker-panel-model.js");
+  const chatId = "custom-agents-only";
+  // Server rendering reads the store's initial state.
+  const initialChatState = useChatStore.getInitialState();
+  initialChatState.activeChatId = chatId;
+  const own = (type: string, resultType: string, extra: Record<string, unknown> = {}) => ({
+    type,
+    settings: JSON.stringify({
+      resultType,
+      customCapabilities: { edit_trackers: true },
+      customAgentPermissionsExplicit: true,
+      ...extra,
+    }),
+  });
+  client.setQueryData(
+    ["agents"],
+    [
+      { type: "persona-stats", settings: JSON.stringify({ personaFieldsOn: ["pools"] }) },
+      own("own-persona", "persona_stats_update", { personaFieldsOn: ["outfit"] }),
+      own("own-fields", "custom_tracker_update"),
+      own("own-world", "game_state_update"),
+      own("own-cast", "character_tracker_update"),
+      own("own-items", "inventory_tracker_update"),
+      own("powerless", "custom_tracker_update", { customCapabilities: {} }),
+    ],
+  );
+  const openChat = (activeAgentIds: string[], enableAgents = true) =>
+    client.setQueryData(chatKeys.detail(chatId), {
+      id: chatId,
+      mode: "roleplay",
+      characterIds: [],
+      metadata: { enableAgents, activeAgentIds },
+    });
+  const shownSections = () => {
+    let sections: string[] = [];
+    render(
+      React.createElement(() => {
+        sections = useTrackerPanelModel({
+          activeChatId: chatId,
+          presentCharacters: [],
+          trackerPanelSectionOrder: ["world", "persona", "characters", "inventory", "quests", "custom"],
+          trackerPanelUseExpressionSprites: false,
+        }).orderedTrackerSections;
+        return null;
+      }),
+    );
+    return sections;
+  };
+  for (const [agent, section] of [
+    ["own-world", "world"],
+    ["own-persona", "persona"],
+    ["own-cast", "characters"],
+    ["own-items", "inventory"],
+    ["own-fields", "custom"],
+  ] as const) {
+    openChat([agent]);
+    assert.deepEqual(shownSections(), [section], `${agent} alone turns on its section`);
+    openChat([agent], false);
+    assert.deepEqual(shownSections(), [], `${agent} shows nothing with agents off`);
+  }
+  openChat(["powerless"]);
+  assert.deepEqual(shownSections(), [], "an agent without Edit trackers turns nothing on");
+
+  const rerunnable = () =>
+    render(React.cloneElement(surfaces[0]!(), { onRerunSingleTracker: noop })).includes("Re-run persona tracker");
+  openChat(["own-persona"]);
+  for (const surface of surfaces) {
+    const markup = render(surface());
+    assert.ok(markup.includes(markers.outfit), "the custom agent's own persona fields show");
+    assert.ok(!markup.includes(markers.pools), "the Persona Stats agent is off, so its fields do not decide");
+  }
+  assert.equal(rerunnable(), false, "there is no Persona Stats agent to run again");
+  openChat(["persona-stats", "own-persona"]);
+  for (const surface of surfaces) {
+    const markup = render(surface());
+    assert.ok(markup.includes(markers.pools) && !markup.includes(markers.outfit), "the Persona Stats agent decides");
+  }
+  assert.equal(rerunnable(), true, "the Persona Stats agent can run again");
+  initialChatState.activeChatId = null;
+}
+
 // A picked NPC portrait is sent until the server confirms it.
 {
   const chatId = "npc-picks";

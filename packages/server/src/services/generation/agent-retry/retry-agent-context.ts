@@ -59,6 +59,7 @@ import {
 import { createPersonaGalleryStorage } from "../../storage/persona-gallery.storage.js";
 import { injectMemoryRecallContext } from "../memory-recall-context.js";
 import { buildCommittedTrackerSections } from "../committed-tracker-context.js";
+import { loadShownTrackers } from "../shown-trackers.js";
 import {
   loadCharacterTrackerFieldsOff,
   loadPersonaStatsFieldSettings,
@@ -993,14 +994,13 @@ export async function buildRetryAgentContext(args: {
       : null;
   agentContext.trackerMacroData = buildCommittedTrackerSections({
     chatEnableAgents: isChatAgentsEnabled(chatMeta),
-    activeAgentIds: activeTrackerTypes,
+    ...(await loadShownTrackers(db, { chatMode, activeAgentIds: activeTrackerTypes })),
     latestGameState: trackerStateRow,
     beholderState: beholderConfig
       ? await agentsStore.getPreviousOutput(beholderConfig.id, chatId, trackerStateMessageId)
       : null,
     wrapFormat,
     characterFieldsOff,
-    personaFieldSettings,
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,

@@ -191,6 +191,7 @@ export * from "./features/agents/tracker-portrait-rewrite-settings.js";
 export * from "./features/agents/tracker-character-fields.js";
 export * from "./features/agents/tracker-persona-fields.js";
 export * from "./features/agents/tracker-wardrobe-settings.js";
+export * from "./features/agents/custom-agent-trackers.js";
 export * from "./features/agents/writer-reference-settings.js";
 export {
   BUILT_IN_AGENT_MANIFESTS,

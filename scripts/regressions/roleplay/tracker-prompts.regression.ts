@@ -102,6 +102,28 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a number stored as a tracker value reaches the prompt as its text (#11762)",
+    run() {
+      // Rows saved before numbers became text; saving again is not needed to see them.
+      const stored = { name: "Level", value: 10 };
+      assert.equal(
+        buildCommittedTrackerContextBlock({
+          chatEnableAgents: true,
+          activeAgentIds: ["world-state", "character-tracker", "persona-stats", "custom-tracker"],
+          chatMetadata: {},
+          wrapFormat: "none",
+          personaFieldSettings: resolvePersonaStatsFieldSettings({ personaFieldsOn: ["customFields"] }),
+          latestGameState: {
+            worldCustomFields: [stored],
+            presentCharacters: [{ name: "Mira", customFields: { Level: 10 } }],
+            playerStats: { personaCustomFields: [stored], customTrackerFields: [stored] },
+          },
+        }),
+        "Context:\nLevel: 10\n\n- Mira (Level: 10)\n\nLevel: 10\n\n- Level: 10",
+      );
+    },
+  },
+  {
     name: "roleplay tracker lorebook context is opt-in and keeps author notes",
     run() {
       const context = makeRegressionAgentContext({

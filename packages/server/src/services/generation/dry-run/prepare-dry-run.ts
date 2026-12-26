@@ -69,11 +69,7 @@ import {
   selectAdvancedMemoryMessages,
   selectAdvancedMemoryWhisperOnlyIds,
 } from "../../advanced-memory.js";
-import {
-  loadCharacterTrackerFieldsOff,
-  loadPersonaStatsFieldSettings,
-  resolveLivePromptPools,
-} from "../../agents/agent-tracker-context.js";
+import { loadCharacterTrackerFieldsOff, resolveLivePromptPools } from "../../agents/agent-tracker-context.js";
 import { loadPriorBeholderState } from "../../agents/beholder-state.js";
 import { getCapabilityPromptContextPackageIds } from "../../capability-packages/capability-prompt-context.service.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
@@ -157,6 +153,7 @@ import {
   COMMITTED_TRACKER_AGENT_TYPES,
   injectCommittedTrackerContext,
 } from "../committed-tracker-context.js";
+import { loadShownTrackers } from "../shown-trackers.js";
 import { withConnectionAdmissionProvider } from "../connection-admission.js";
 import { decodeDeferredRelocationConditionals } from "../conversation-context-macros.js";
 import {
@@ -385,7 +382,10 @@ export async function prepareDryRun(
     impersonate,
     impersonateBlockAgents: false,
   });
-  const personaFieldSettings = await loadPersonaStatsFieldSettings(agentsStore);
+  const shownTrackers = await loadShownTrackers(db, {
+    chatMode: chatMode as ChatMode,
+    activeAgentIds: dryRunActiveAgentIds,
+  });
   const supportsHiddenFromAI = chatMode === "conversation" || chatMode === "roleplay";
   let startIdx = 0;
   for (let i = allChatMessages.length - 1; i >= 0; i--) {
@@ -458,8 +458,7 @@ export async function prepareDryRun(
   // A dry run without tracker injection sends no live values, so the cards keep theirs.
   const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
     agentsEnabled: dryRunChatEnableAgents && resolvedInjectTrackers,
-    activeAgentIds: dryRunActiveAgentIds,
-    personaFieldSettings,
+    ...shownTrackers,
     characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
     readSnapshot: readGameSnapshot,
   });
@@ -1202,13 +1201,12 @@ export async function prepareDryRun(
         return buildCommittedTrackerContextBlock({
           presentRange,
           chatEnableAgents: includeTrackers && dryRunChatEnableAgents,
-          activeAgentIds: dryRunActiveAgentIds,
+          ...shownTrackers,
           latestGameState: snap,
           beholderState: dryRunBeholderState,
           chatMetadata: chatMeta,
           wrapFormat: trackerWrapFormat,
           characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
-          personaFieldSettings,
         });
       },
       advancedMemoryEnabled,
@@ -1226,6 +1224,7 @@ export async function prepareDryRun(
     const eligibleTypes = buildRuntimeAgentSectionEligibleTypes({
       enableAgents: dryRunChatEnableAgents,
       activeAgentIds: dryRunActiveAgentIds,
+      customAgentTrackers: shownTrackers.customAgentTrackers,
       chatMode: chatMode as "roleplay" | "conversation" | "game",
       configuredAgents: (await agentsStore.list()).filter((agent) => !isAgentConfigDeleted(agent.settings)),
     });
@@ -1588,9 +1587,8 @@ export async function prepareDryRun(
       beholderState: dryRunBeholderState,
       chatMetadata: chatMeta,
       chatEnableAgents: resolvedInjectTrackersForRun && dryRunChatEnableAgents,
-      activeAgentIds: dryRunActiveAgentIds,
+      ...shownTrackers,
       characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
-      personaFieldSettings,
       presentRange,
       placeSection: (agentType, content) => {
         const tokens = trackerSectionTokens.get(agentType);

@@ -43,6 +43,7 @@ import {
   shouldHoldForTextRewrite,
   TEXT_REWRITE_PENDING_MESSAGE,
 } from "../../../packages/server/src/services/generation/prose-guardian-settings.js";
+import { logger } from "../../../packages/server/src/lib/logger.js";
 import { parseRouterResponse } from "../../../packages/server/src/services/agents/knowledge-router.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import {
@@ -982,6 +983,43 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         }
 
         assert.equal(capture.calls.length, 2, `${phase} agents with different contexts must not share a batch`);
+      }
+    },
+  },
+  {
+    name: "a Pre-Generation agent's tracker result is dropped with a warning that names the agent and the type (#11760)",
+    async run() {
+      const warnings: string[] = [];
+      const warn = logger.warn;
+      logger.warn = ((...args: unknown[]) => warnings.push(args.join(" "))) as typeof logger.warn;
+      try {
+        for (const [resultType, reply, injected, dropped] of [
+          ["custom_tracker_update", '{"fields":[{"name":"Coins","value":"10"}]}', [], true],
+          ["context_injection", "Coins matter here.", ["Coins matter here."], false],
+        ] as const) {
+          warnings.length = 0;
+          const agent = {
+            ...makeRegressionAgentConfig({
+              type: "custom-purse",
+              name: "Purse Keeper",
+              isCustomAgent: true,
+              phase: "pre_generation",
+              promptTemplate: "Track the purse.",
+              settings: { resultType, customCapabilities: { edit_trackers: true } },
+            }),
+            provider: makeCapturingProvider(reply).provider,
+            model: "regression-model",
+          } as unknown as ResolvedAgent;
+          const injections = await runPreGenerationAgents([agent], makeRegressionAgentContext());
+          assert.deepEqual(
+            injections.map((injection) => injection.text),
+            injected,
+          );
+          const named = warnings.filter((line) => line.includes("Purse Keeper") && line.includes(resultType));
+          assert.equal(named.length, dropped ? 1 : 0, resultType);
+        }
+      } finally {
+        logger.warn = warn;
       }
     },
   },

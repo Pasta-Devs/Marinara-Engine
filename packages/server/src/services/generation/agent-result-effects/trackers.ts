@@ -3,10 +3,14 @@
 import {
   applyQuestUpdatesToPlayerStats,
   buildQuestJournalData,
+  isJsonRecord,
   isTrackerRowsUpdate,
+  mapTrackerReplyRows,
   normalizeTrackerFieldLocksForState,
+  pickTrackerReplyFields,
   resolvePersonaStatsFieldSettings,
   trackerFieldLocksAreEmpty,
+  trackerReplyText,
   type AgentResult,
 } from "@marinara-engine/shared";
 import { and, eq } from "../../../db/file-query.js";
@@ -172,6 +176,12 @@ export async function applyInventoryTrackerResult(result: AgentResult, deps: Age
   }
 }
 
+/** A Custom Tracker row as a reply may set it: a name and a value. Locks are the user's. */
+function customTrackerRowFromReply(row: unknown): unknown {
+  const field = pickTrackerReplyFields(row, ["name", "value"]);
+  return isJsonRecord(field) && "value" in field ? { ...field, value: trackerReplyText(field.value) } : field;
+}
+
 /** Custom Tracker agent: the user-defined tracker fields. */
 export async function applyCustomTrackerResult(result: AgentResult, deps: AgentResultEffectDeps): Promise<void> {
   if (!deps.trackers.canEditTrackers(result)) return;
@@ -182,7 +192,7 @@ export async function applyCustomTrackerResult(result: AgentResult, deps: AgentR
     const lockState = lockStateOf(snapshot);
     const fields =
       resolveTrackerGroupUpdate(
-        data.fields,
+        mapTrackerReplyRows(data.fields, customTrackerRowFromReply),
         parseSnapshotPlayerStats(snapshot).customTrackerFields ?? [],
         lockState,
         "customTrackerFields",
