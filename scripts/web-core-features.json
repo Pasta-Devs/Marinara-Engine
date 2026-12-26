@@ -197,6 +197,7 @@
     "Headers.prototype[Symbol.iterator]": { "mdn": "api.Headers.@@iterator", "ios": "10.3", "webview": "42" },
     "History.prototype.back": { "mdn": "api.History.back", "ios": "1", "webview": "4.4" },
     "History.prototype.pushState": { "mdn": "api.History.pushState", "ios": "4", "webview": "4.4" },
+    "History.prototype.replaceState": { "mdn": "api.History.replaceState", "ios": "4", "webview": "4.4" },
     "History.prototype.state": { "mdn": "api.History.state", "ios": "6", "webview": "4.4" },
     "ImageBitmap.prototype.close": { "mdn": "api.ImageBitmap.close", "ios": "15", "webview": "52" },
     "ImageBitmap.prototype.height": { "mdn": "api.ImageBitmap.height", "ios": "15", "webview": "50" },

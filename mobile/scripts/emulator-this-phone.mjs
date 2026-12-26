@@ -15,7 +15,8 @@
 // - the connect box's Scan: Android asks for the camera then and only once, and the box says how to allow it after a no;
 //   with the camera allowed there is a picture, and leaving the app stops it; an Engine's page gets no camera even then,
 //   and its field for a new photo opens Android's picker with the camera refused as well as allowed;
-// - TalkBack's tree holds the whole connect box each time that Change server opens it after a page with much text;
+// - TalkBack's tree holds the whole connect box each time that Change server opens it after a page with much text, and
+//   Back closes a box that Change server opened over an open one;
 // - Settings > Advanced in the phone's Engine leads to the connect box, and from the Engine on this machine to the start
 //   button: only by a tap, not from a script, another address or a frame, and a draft just typed is still there after;
 //   the User-Agent holds the app's name;
@@ -665,6 +666,14 @@ await part("TalkBack reaches the whole connect box each time, also after a page 
     assert.equal((await choices()).view, "box");
     assert.deepEqual(await reached(strings.notices.title), CONTROLS, `round ${round}`);
   }
+  // Once more over the open box, which Back then closes as before.
+  await shown().run(`document.body.id = "qc-old"`);
+  changeServer();
+  await waitFor("a new page", () => shown().run(`!document.getElementById("qc-old")`), 20_000);
+  assert.equal((await choices()).view, "box");
+  pressBack();
+  await waitFor("Back to show the start button", async () => (await choices()).view === "start", 10_000);
+  assert.ok(inFront(), "the app is still in front");
 });
 
 /** The chats that the two drafts below are in, and what they say. */
