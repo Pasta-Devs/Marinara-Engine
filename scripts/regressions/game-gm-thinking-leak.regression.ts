@@ -217,6 +217,15 @@ console.log("game-gm-thinking-leak regression passed");
       },
       "a command under it stays with the turn, the summary is lifted",
     );
+    for (const layout of [
+      '**Assessing the route**\n\nI am weighing the next beat.\n[world: days="1"]\n\nA day passes.',
+      '**Assessing the route**\n[world: days="1"]\nI am weighing the next beat.\n\nA day passes.',
+    ])
+      assert.equal(
+        extractLeadingGmPlanning(layout).content,
+        '[world: days="1"]\n\nA day passes.',
+        "a quoted command argument doesn't stop the lift",
+      );
     const quoted = '**Reviewing the response**\n\nI\'ve checked the narration against "use present tense".';
     assert.deepEqual(extractLeadingGmPlanning(quoted), { content: "", planning: quoted }, "a quoted instruction in it");
   }

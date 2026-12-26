@@ -95,7 +95,9 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     const [title = "", ...under] = (paragraphs[at] ?? "").split("\n");
     if (!THOUGHT_TITLE.test(title) || !DESK_TITLE.test(title)) break;
     // "**Evening**" names a time; "**Building the response**" over a paragraph about the writing is a doing.
-    const body = under.join("").trim() ? under.join(" ") : (paragraphs[at + 2] ?? "");
+    // Command lines are the turn's own and move to the content, so only the prose is read.
+    const underProse = proseOf(under.join("\n"));
+    const body = underProse || proseOf(paragraphs[at + 2] ?? "");
     // A scene writes letters and composes songs too, so "Writing ..." counts only when it is about the reply.
     if ((ING_NOUN.test(title) || /^\s*\*\*(?:writ|compos)ing\b/i.test(title)) && !DESK_WORDS.test(`${title} ${body}`))
       break;
@@ -111,12 +113,8 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     )
       break;
     let end = at;
-    if (under.join("").trim()) {
-      if (!THOUGHT_START.test(under.join(" ").trim())) break;
-    } else {
-      if (!THOUGHT_START.test((paragraphs[at + 2] ?? "").trim())) break;
-      end = at + 2;
-    }
+    if (!THOUGHT_START.test(body)) break;
+    if (!underProse) end = at + 2;
     while (THOUGHT_VOICE.test((paragraphs[end + 2] ?? "").trim()) && !/["“”[]/.test(paragraphs[end + 2] ?? ""))
       end += 2;
     at = end + 2;
@@ -136,6 +134,15 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
       .join("\n")
       .trim(),
   };
+}
+
+/** A paragraph's prose, its command lines left out. */
+function proseOf(paragraph: string): string {
+  return paragraph
+    .split("\n")
+    .filter((line) => !COMMAND_LINE.test(line))
+    .join(" ")
+    .trim();
 }
 
 /** A line that is only a command tag, such as `[world: days="1"]`. */
