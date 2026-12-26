@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -161,10 +161,11 @@ try {
   // A heading that starts exactly at the cut leaves the section before it whole, so only it is listed.
   await writeFile(
     join(workspaceRoot, "docs", "settings", "edge.md"),
-    `# Edge\n\n## A\n\n${"x".repeat(984)}\n## B\nbody\n`,
+    `# Edge\n\n## A\n\n${"x".repeat(985)}\n## B\nbody\n`,
     "utf8",
   );
   const edge = await readCanonicalDocumentation(workspaceRoot, "docs/settings/edge.md", undefined, 1_000);
+  assert.equal((await readFile(join(workspaceRoot, "docs", "settings", "edge.md"), "utf8")).indexOf("## B"), 1_000);
   assert.deepEqual(edge.laterHeadings, ["B"]);
   // Offsets count both characters of a CRLF line ending, as the excerpt does.
   await writeFile(
