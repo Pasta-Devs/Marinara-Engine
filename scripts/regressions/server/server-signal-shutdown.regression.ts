@@ -16,9 +16,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const root = resolve(import.meta.dirname, "../../..");
 const serverRequire = createRequire(join(root, "packages/server/package.json"));
-// #8947: a pending notices lookup of raw.githubusercontent.com holds process.exit() until the resolver answers
-// (~30 s on a stalled CI resolver). Every server below (spawn, PTY and Windows fixtures) inherits this.
+// #8947, #11765: a pending lookup of raw.githubusercontent.com holds process.exit() until the resolver answers (~30 s on
+// a stalled CI resolver), and the launcher ends the server after 10. Two things look it up at every start: the notices,
+// and the official Agent catalog. Only https is fetched for a catalog, so this one is refused before a lookup. Every
+// server below (spawn, PTY and Windows fixtures) inherits both.
 process.env.MARINARA_NOTICES_ENABLED = "false";
+process.env.MARINARA_AGENT_CATALOG_URL = "http://127.0.0.1/catalog.json";
 const dir = mkdtempSync(join(tmpdir(), "marinara-signal-shutdown-"));
 
 // #11270: the desktop app asks its server to stop when the app is gone (MARINARA_STOP_WITH_PARENT), which the server
@@ -109,7 +112,7 @@ type LogFormat = "json" | "pretty";
 type LogReader = "stalled" | "closed" | "killed" | "late" | "reading";
 let logChildren = 0;
 type LogExit = "exit" | "held" | "forced" | "uncaught";
-async function exitWithLog(format: LogFormat, exit: LogExit, output: string, reader: LogReader) {
+async function exitWithLog(format: LogFormat, exit: LogExit, output: string, reader: LogReader, clock = "") {
   const name = `log-exit-${format}-${exit}-${output}-${reader}`;
   const record = join(dir, `${name}-${++logChildren}.txt`);
   const recorded = (pattern: RegExp) =>
@@ -124,6 +127,7 @@ async function exitWithLog(format: LogFormat, exit: LogExit, output: string, rea
       record,
       exit,
       output,
+      clock,
     ],
     {
       env: {
@@ -180,7 +184,7 @@ async function exitWithLog(format: LogFormat, exit: LogExit, output: string, rea
     const elapsed = Date.now() - startedAt;
     assert.equal(running(), false, `${name}: still running ${elapsed} ms after process.exit()`);
     if (reader === "late" || reader === "reading") await closed;
-    return { name, elapsed, code: child.exitCode, text, errors };
+    return { name, elapsed, code: child.exitCode, text, errors, outOfTime: recorded(/^(out of time)$/mu) !== null };
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
     if (pid && isRunning(pid)) process.kill(pid, "SIGKILL");
@@ -190,6 +194,9 @@ async function exitWithLog(format: LogFormat, exit: LogExit, output: string, rea
 const logFormats = ["json", "pretty"] as const;
 const logCases: Array<() => Promise<void>> = [];
 let slowestEnded = 0;
+// The runs that must deliver every line, and those of them that used up the logger's time limit on a slow machine.
+const timedCases = { json: 0, pretty: 0 };
+const ranOutOfTime = { json: 0, pretty: 0 };
 // An output that takes nothing: the logger gives its last lines 500 ms (LOG_EXIT_FLUSH_MS), and a busy runner gets two
 // seconds more to end the process. Before, these took ten seconds or never ended.
 const logReaders: LogReader[] = ["closed", "killed"];
@@ -213,12 +220,26 @@ for (const format of logFormats) {
   // An output that takes them: every line arrives whole, once and in order, in each of these runs.
   const lastLines = ["saves written", "server closed", "stopped"];
   const linesArrive = async (exit: LogExit, output: string, reader: LogReader, fillers: number) => {
-    const { name, text } = await exitWithLog(format, exit, output, reader);
-    const line = /filler (\d+) (x+) end|\[shutdown\] ([a-z ]+)/gu;
-    const arrived = [...text.matchAll(line)].map((match) => match[3] ?? `${match[1]}, ${match[2]!.length} long`);
     const size = output === "long" ? 300_000 : 1_000;
     const logged = [...Array.from({ length: fillers }, (_, filler) => `${filler}, ${size} long`), ...lastLines];
-    assert.deepEqual(arrived, logged, `${name}: every line arrives, whole, once and in order`);
+    const line = /filler (\d+) (x+) end|\[shutdown\] ([a-z ]+)/gu;
+    const linesOf = (text: string) =>
+      [...text.matchAll(line)].map((match) => match[3] ?? `${match[1]}, ${match[2]!.length} long`);
+    timedCases[format]++;
+    let result = await exitWithLog(format, exit, output, reader);
+    if (result.outOfTime && linesOf(result.text).length < logged.length) {
+      // The logger had 500 ms (LOG_EXIT_FLUSH_MS) and used them all: this machine was too slow to get 300 KB through the
+      // pipe in that time (#11765). The end of the log is lost then, by that limit, and only the end. Whether the logger
+      // drops a line itself shows in a second run, whose clock gives it several seconds.
+      const { name, text, elapsed } = result;
+      const whole = linesOf(text.slice(0, text.lastIndexOf("\n") + 1));
+      assert.deepEqual(whole, logged.slice(0, whole.length), `${name}: what arrived in ${elapsed} ms is the beginning`);
+      ranOutOfTime[format]++;
+      result = await exitWithLog(format, exit, output, reader, "slow-clock");
+    }
+    const how = `${result.outOfTime ? "after the time limit" : "with time left"}, ${result.elapsed} ms after the exit`;
+    const message = `${result.name}: every line arrives, whole, once and in order (ended ${how})\n${result.errors}`;
+    assert.deepEqual(linesOf(result.text), logged, message);
   };
   if (format === "json") {
     // One line that is longer than a pipe holds goes out in parts, and the process exits after the first of them.
@@ -249,6 +270,12 @@ await Promise.all(
   }),
 );
 if (logFailures.length) throw new AggregateError(logFailures, `${logFailures.length} of ${logCases.length} failed`);
+for (const format of logFormats) {
+  const [ran, all] = [ranOutOfTime[format], timedCases[format]];
+  if (ran) console.log(`${ran} of ${all} ${format} exits used up the log's time limit and were asked again with more.`);
+  // Now and then is a slow moment. Every time is a log that no longer gets its lines out within the limit.
+  assert.ok(ran < all, `Every one of ${all} ${format} exits used up the log's time limit`);
+}
 console.log(`The log let ${logCases.length} exits end in time, and every line reached an output that took it.`);
 console.log(`The exits that something else ended took up to ${slowestEnded} ms.`);
 
@@ -299,13 +326,33 @@ if (process.platform === "win32") {
   }
   process.exit(0);
 }
+// Loaded by the launcher and, through it, by the server. The CI runner has pipes, not a terminal; emulate its isTTY
+// branch without introducing a PTY dependency. Signals themselves target real process IDs. The rest says what can hold an
+// exit: Node waits for every name lookup still on its way, so this server must ask for none.
+const preload = `
+import dns from "node:dns";
+import { writeSync } from "node:fs";
+import { isIP } from "node:net";
+Object.defineProperty(process.stdin, "isTTY", { value: true });
+const say = (text) => {
+  try {
+    writeSync(2, "fixture: " + process.pid + " " + text + "\\n");
+  } catch {}
+};
+for (const from of [dns, dns.promises]) {
+  const { lookup } = from;
+  from.lookup = (host, ...rest) => {
+    if (!isIP(host)) say("looked up " + host);
+    return lookup.call(from, host, ...rest);
+  };
+}
+process.once("exit", () => say("exits at " + Date.now() + " with " + process.getActiveResourcesInfo().join(", ")));
+`;
 const child = spawn(
   process.execPath,
   [
-    // The CI runner has pipes, not a terminal; emulate its isTTY branch without
-    // introducing a PTY dependency. Signals themselves target real process IDs.
     "--import",
-    "data:text/javascript,Object.defineProperty(process.stdin,'isTTY',{value:true})",
+    `data:text/javascript,${encodeURIComponent(preload)}`,
     join(root, "scripts/run-server.mjs"),
     "--import",
     pathToFileURL(serverRequire.resolve("tsx/esm")).href,
@@ -336,6 +383,15 @@ child.stderr.on("data", (chunk) => {
   output += chunk;
 });
 const exited = new Promise<number | null>((done) => child.once("exit", done));
+let interruptedAt = 0;
+// What a miss needs to explain itself on a runner (#11765). The server's own lines carry their time.
+const report = () => {
+  const now = Date.now();
+  const when = interruptedAt
+    ? `${now - interruptedAt} ms after the interrupt at ${interruptedAt}`
+    : "not interrupted yet";
+  return `${when}; the output ends:\n${output.slice(-6_000)}`;
+};
 // Match the restart fixture's cold native-CI boot allowance without relaxing shutdown checks.
 const startupTimeout = 60_000;
 let deadline = setTimeout(() => child.kill("SIGKILL"), startupTimeout);
@@ -345,7 +401,7 @@ async function waitFor(predicate: () => boolean, timeout = 8_000) {
   const started = Date.now();
   while (!predicate() && Date.now() - started < timeout && child.exitCode === null)
     await new Promise((done) => setTimeout(done, 25));
-  assert.ok(predicate(), output);
+  assert.ok(predicate(), report());
 }
 try {
   await waitFor(() => output.includes("Marinara Engine server listening"), startupTimeout);
@@ -363,13 +419,17 @@ try {
     "POST /api/chats HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 10000\r\n\r\n{",
   );
   await waitFor(() => output.includes('"msg":"incoming request"'));
+  interruptedAt = Date.now();
   child.kill("SIGINT");
   await waitFor(() => output.includes("Received SIGINT; shutting down"), 2_000);
   process.kill(serverPid, "SIGINT");
-  assert.equal(await exited, 0, "A graceful server shutdown must not become a launcher error");
-  assert.ok(output.includes("Shutdown complete"), `Repeated interrupts must finish graceful close: ${output}`);
-  assert.ok(!output.includes("forcing exit now"), output);
-  assert.throws(() => process.kill(serverPid!, 0), "No server may survive the launcher");
+  const code = await exited;
+  assert.equal(code, 0, `A graceful server shutdown must not become a launcher error: ${report()}`);
+  assert.ok(output.includes("Shutdown complete"), `Repeated interrupts must finish graceful close: ${report()}`);
+  assert.ok(!output.includes("forcing exit now"), report());
+  assert.throws(() => process.kill(serverPid!, 0), `No server may survive the launcher: ${report()}`);
+  // A lookup that a stalled resolver never answers would hold the exit until the launcher's SIGKILL.
+  assert.ok(!/^fixture: \d+ looked up/mu.test(output), `The server must look up no name: ${report()}`);
 } finally {
   socket?.destroy();
   child.kill("SIGTERM");
