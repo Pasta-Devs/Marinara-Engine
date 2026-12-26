@@ -99,7 +99,10 @@ export async function executeSourceCli(
       case "off":
         return { ok: false, error: "Source mode is off, so there is no copy to build." };
       case "no-answer":
-        return { ok: false, error: "The desktop app did not answer. `mari source status` says how source mode is." };
+        return {
+          ok: false,
+          error: `The desktop app has not answered yet. It may still build the copy once this reply is over, and then restart the Engine. ${COMES_BACK} \`mari source status\` says whether it is building.`,
+        };
       default:
         return { ok: false, error: SOURCE_MODE_ELSEWHERE };
     }

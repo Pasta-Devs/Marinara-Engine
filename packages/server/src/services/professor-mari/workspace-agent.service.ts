@@ -3809,6 +3809,11 @@ export class ProfessorMariWorkspaceService {
     return this.active;
   }
 
+  /** Resolves once her last change is over. Stop frees the slot before a stopped command has put unreviewed files back. */
+  changesSettled() {
+    return this.commands.serializeWorkspaceMutation(async () => {});
+  }
+
   async abort() {
     this.abortController?.abort();
     this.abortController = null;

@@ -29,8 +29,9 @@ export async function sourceModeRoutes(app: FastifyInstance) {
       const mari = getProfessorMariWorkspaceService(app);
       // The build runs outside her sandbox, so it does not start on files that she is still changing. And the restart
       // would lose a change of hers that waits for approval.
-      if (mari.isRunActive() || mari.getSecurityReviews().length > 0)
-        return { answer: "busy" } satisfies SourceModeReply;
+      const busy = () => mari.isRunActive() || mari.getSecurityReviews().length > 0;
+      if (!busy()) await mari.changesSettled();
+      if (busy()) return { answer: "busy" } satisfies SourceModeReply;
     }
     const { answered, said } = requestSourceMode(what);
     // The Engine restarts once the window has the answer, or is gone.
