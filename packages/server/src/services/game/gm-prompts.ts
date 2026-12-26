@@ -38,6 +38,7 @@ import type { CharacterSpriteInfo } from "./sprite.service.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../tts-emotion-guidance.js";
 import {
   GM_DM_PLAYER_LINE,
+  gmDmConclusionLines,
   gmDmPlayerInputLines,
   gmDmRoleBlock,
   gmDmStoryBlock,
@@ -3158,11 +3159,15 @@ export function buildSessionConclusionPrompt(args: {
   includeCharacterCards: boolean;
   /** The player's hard limits: no new twist, arc or plan may be built on them. */
   contentBoundaries?: string[];
+  /** A human DM or Co-DM ran the game. */
+  dm?: GmDmContext | null;
 }): string {
   const normalizedLanguage = normalizePromptLanguage(args.language);
   const boundaries = gameContentBoundariesBlock(args.contentBoundaries ?? [], true);
+  const dmLines = gmDmConclusionLines(args.dm);
   return [
     ...(boundaries ? [boundaries, ``] : []),
+    ...(dmLines.length ? [...dmLines, ``] : []),
     `Review this completed game session and return all end-of-session continuity updates in one JSON object.`,
     `Return JSON with exactly these top-level keys and no others: summary, campaignProgression, nextSessionPlan, characterCards.`,
     ``,

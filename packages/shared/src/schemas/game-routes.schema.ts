@@ -14,7 +14,7 @@ import {
   GAME_VIOLENCE_LEVELS,
   GAME_CONTENT_BOUNDARIES_MAX_CHARS,
 } from "../constants/game-story-style.js";
-import { GAME_DM_MODES, GAME_DM_STORY_MAX_CHARS } from "../constants/game-dm-mode.js";
+import { GAME_DM_MODES, GAME_DM_OPENING_MAX_CHARS, GAME_DM_STORY_MAX_CHARS } from "../constants/game-dm-mode.js";
 import { rulesetRefSchema, RULESET_REF_MAX_OPTIONS } from "./ruleset.schema.js";
 import { storyScriptSchema } from "../features/world/story.js";
 import {
@@ -350,6 +350,7 @@ export const gameRouteSetupConfigSchema = z.object({
   dmAiStartsFights: z.boolean().optional(),
   dmAiPlaysParty: z.boolean().optional(),
   dmStory: z.string().max(GAME_DM_STORY_MAX_CHARS).nullable().optional(),
+  dmOpening: z.string().max(GAME_DM_OPENING_MAX_CHARS).nullable().optional(),
   gmCharacterId: z.string().nullable().optional(),
   gmVoice: z
     .object({ id: z.string().trim().min(1).max(TTS_VOICE_MAX_LENGTH), source: z.string().trim().min(1).max(200) })

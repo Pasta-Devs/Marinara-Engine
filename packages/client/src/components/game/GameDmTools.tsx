@@ -220,6 +220,16 @@ export function GameDmMoveForm({
               ),
             )}
           </div>
+          {move.kind === "check" && (
+            <label className="flex items-center gap-1.5 text-[0.6875rem] text-foreground/70">
+              <input
+                type="checkbox"
+                checked={!!move.hidden}
+                onChange={(event) => onChange({ ...move, hidden: event.target.checked })}
+              />
+              {t("game.dm.moves.hidden")}
+            </label>
+          )}
           <p className="text-[0.625rem] italic text-foreground/45">
             {moveReady ? t("game.dm.moves.preview", { text: writeGameDmMove(move) }) : t("game.dm.moves.needMore")}
           </p>
@@ -339,11 +349,14 @@ export function GameDmTools({
                 className={TOOL_BUTTON}
                 onClick={() => {
                   const name = answerLine(answer.text, "Name") || answer.text.split("\n")[0] || "";
-                  // The secret stays with the DM: it goes to their notes, not to the GM.
+                  // The secret goes to the GM in the move (a note the players never see) and to the DM's notes.
                   const lines = answer.text.split("\n");
                   const secret = answerLine(answer.text, "Secret");
                   const rest = lines.filter((line) => !/^\s*(name|secret)\s*:/iu.test(line)).join("; ");
-                  addMove({ kind: "npc", what: name, detail: rest });
+                  const detail = [rest, secret ? `Their secret, kept until the story reveals it: ${secret}` : ""]
+                    .filter(Boolean)
+                    .join(". ");
+                  addMove({ kind: "npc", what: name, detail });
                   if (secret && onNote) onNote(`${name}: ${secret}`);
                   setAnswer(null);
                 }}

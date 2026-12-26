@@ -287,6 +287,8 @@ export interface GameSetupConfig {
   dmAiPlaysParty?: boolean;
   /** The story the human wrote for the campaign. The Game Master follows it in every mode and never rewrites it. */
   dmStory?: string | null;
+  /** With `dmMode` "player", the opening scene the DM wrote: the game starts by staging it. */
+  dmOpening?: string | null;
   /** Classic Game Mode or the Overworld RPG (see `GameStyle`), stored as `chat.metadata.gameStyle`.
    *  Absent in setups made before the choice: read as Overworld with a world, Classic without. */
   gameStyle?: GameStyle;

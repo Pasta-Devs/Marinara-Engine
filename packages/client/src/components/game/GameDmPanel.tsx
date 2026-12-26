@@ -26,6 +26,15 @@ interface GameDmPanelProps {
   onToggleWide?: () => void;
 }
 
+// "Story settings" and "Edit plan" on the full DM screen open this panel on its settings, whether the panel is
+// already showing or opens with the window.
+let settingsAsked = false;
+const settingsListeners = new Set<() => void>();
+export function askGameDmSettings() {
+  settingsAsked = true;
+  settingsListeners.forEach((listener) => listener());
+}
+
 /** The game's DM panel: the DM screen (the game at a glance, one-tap moves, private notes), and who runs the game
  *  and the story the human wrote, changed at any point in the game. */
 export function GameDmPanel({
@@ -43,7 +52,21 @@ export function GameDmPanel({
   const [draft, setDraft] = useState<GameDmFieldsValue>(() => gameDmFieldsFromConfig(setupConfig));
   useEffect(() => setDraft(gameDmFieldsFromConfig(setupConfig)), [setupConfig]);
   const humanDm = resolveGameDmMode(setupConfig) !== "ai";
-  const [view, setView] = useState<"screen" | "settings">(humanDm && screen ? "screen" : "settings");
+  const [view, setView] = useState<"screen" | "settings">(() => {
+    if (settingsAsked) {
+      settingsAsked = false;
+      return "settings";
+    }
+    return humanDm && screen ? "screen" : "settings";
+  });
+  useEffect(() => {
+    const listener = () => {
+      settingsAsked = false;
+      setView("settings");
+    };
+    settingsListeners.add(listener);
+    return () => void settingsListeners.delete(listener);
+  }, []);
   const showScreen = humanDm && !!screen && view === "screen";
   const saved = gameDmFieldsFromConfig(setupConfig);
   const changed = JSON.stringify(gameDmConfigFields(draft)) !== JSON.stringify(gameDmConfigFields(saved));

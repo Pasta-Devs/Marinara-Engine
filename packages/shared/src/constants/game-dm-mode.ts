@@ -24,6 +24,9 @@ export type GameDmMode = (typeof GAME_DM_MODES)[number];
 /** The most characters of the story a DM writes for the campaign. */
 export const GAME_DM_STORY_MAX_CHARS = 12_000;
 
+/** The longest opening scene a DM may write for the game's start. */
+export const GAME_DM_OPENING_MAX_CHARS = 4_000;
+
 export const GAME_DM_DIRECTION_TAG = "[DM direction]";
 export const GAME_DM_NARRATION_TAG = "[DM narration]";
 
@@ -36,6 +39,7 @@ type DmConfig =
       dmAiStartsFights?: unknown;
       dmAiPlaysParty?: unknown;
       dmStory?: unknown;
+      dmOpening?: unknown;
     }
   | null
   | undefined;
@@ -48,6 +52,21 @@ export interface GameDmSettings {
   aiPlaysParty: boolean;
   /** The story the human wrote, trimmed. Empty when none. */
   story: string;
+  /** With a human DM, the opening scene they wrote for the game's start, trimmed. Empty when none. */
+  opening: string;
+  /** The step of that story the DM marked as happening now (metadata `gameDmBeat`), when one is. */
+  now?: string;
+}
+
+const GAME_DM_STORY_STEP = /^\s*(?:[-*•]|\d+[.)]|#{1,6})\s+(.+)$/u;
+
+/** The steps of the DM's story: its list items and headings, in order (at most 30). */
+export function gameDmStorySteps(story: string | null | undefined): string[] {
+  return (story ?? "")
+    .split("\n")
+    .map((line) => GAME_DM_STORY_STEP.exec(line)?.[1]?.trim() ?? "")
+    .filter(Boolean)
+    .slice(0, 30);
 }
 
 export function resolveGameDmMode(config: DmConfig): GameDmMode {
@@ -63,15 +82,22 @@ export function resolveGameDmSettings(config: DmConfig): GameDmSettings {
     aiStartsFights: mode === "ai" || config?.dmAiStartsFights === true,
     aiPlaysParty: mode !== "player" || config?.dmAiPlaysParty !== false,
     story,
+    opening:
+      mode === "player" && typeof config?.dmOpening === "string"
+        ? config.dmOpening.trim().slice(0, GAME_DM_OPENING_MAX_CHARS)
+        : "",
   };
 }
 
 /** The human DM settings of a chat's metadata (its `gameSetupConfig`). */
 export function gameDmSettingsFromMetadata(metadata: Record<string, unknown> | null | undefined): GameDmSettings {
   const config = metadata?.gameSetupConfig;
-  return resolveGameDmSettings(
+  const settings = resolveGameDmSettings(
     config && typeof config === "object" && !Array.isArray(config) ? (config as DmConfig) : null,
   );
+  const beat = metadata?.gameDmBeat;
+  const now = typeof beat === "number" ? gameDmStorySteps(settings.story)[beat] : undefined;
+  return now && settings.mode !== "ai" ? { ...settings, now } : settings;
 }
 
 export interface GameDmTurnParts {
@@ -129,7 +155,8 @@ export function writeGameDmTurn(parts: Partial<GameDmTurnParts>): string {
  */
 export function splitGameDmAsides(text: string): { text: string; asides: string[] } {
   const asides: string[] = [];
-  const rest = text.replace(/\(\(([\s\S]*?)\)\)/gu, (_match, inner: string) => {
+  // A "((" never closed runs to the end of the message: a forgotten "))" must not put a secret into the story.
+  const rest = text.replace(/\(\(([\s\S]*?)(?:\)\)|$)/gu, (_match, inner: string) => {
     if (inner.trim()) asides.push(inner.trim());
     return "";
   });
@@ -204,6 +231,8 @@ export interface GameDmMove {
   amount?: string;
   /** A place for a scene change, a note on a person brought in, a reason to end the session. */
   detail?: string;
+  /** A check the players don't see rolled: only what it leads to shows. */
+  hidden?: boolean;
 }
 
 const clean = (value: string | undefined) =>
@@ -225,6 +254,8 @@ export function writeGameDmMove(move: GameDmMove): string {
   switch (move.kind) {
     case "check":
       if (!what) return "";
+      if (move.hidden)
+        return `Roll a hidden ${what} check${amount ? ` (DC ${amount})` : ""} for ${who} now. Don't ask for it, show the roll or mention it: only let the result shape what happens or what they notice.`;
       return `Call for a ${what} check${amount ? ` (DC ${amount})` : ""} from ${who} now, and let the Engine roll it. Tell what follows from the result.`;
     case "fight":
       return `Start a fight now${what ? ` against: ${what}` : ""}. Set it up from this scene.`;
