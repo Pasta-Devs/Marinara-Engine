@@ -146,12 +146,16 @@ const CLAUDE_MIN_THINKING_TOKENS = 1024;
  * The connection's saved Reasoning Effort, and its Max Tokens plus room for thinking. Most providers take thinking from
  * the same limit, and without the room a long translation stops mid-sentence (#11733). The room is sized for the level
  * this request sends, or for the model's own level when it thinks without one. A model without a Reasoning Effort
- * setting keeps the plain limit.
+ * setting keeps the plain limit. `claudeMaxTokens` is a lower limit for this connection only: a fallback connection
+ * reads `options`, and has its own cap.
  */
 function translationReasoningOptions(
   conn: { provider: string; model: string; maxTokensOverride: number | null; defaultParameters: unknown },
   defaultMaxTokens: number,
-): Pick<ChatOptions, "maxTokens" | "reasoningEffort" | "enableThinking" | "enabledParameters"> {
+): {
+  options: Pick<ChatOptions, "maxTokens" | "reasoningEffort" | "enableThinking" | "enabledParameters">;
+  claudeMaxTokens?: number;
+} {
   const { provider, model, maxTokensOverride } = conn;
   const stored = resolveStoredChatOptions(conn.defaultParameters, provider, model);
   const { reasoningEffort } = stored;
@@ -163,6 +167,7 @@ function translationReasoningOptions(
   const capped = (tokens: number) =>
     clampGenerationMaxOutputTokens({ provider, model, maxTokens: tokens, maxTokensOverride });
   let maxTokens = capped(resolveStoredMaxTokens(conn.defaultParameters, defaultMaxTokens));
+  let claudeMaxTokens: number | undefined;
 
   if (provider !== "anthropic") {
     const withHeadroom =
@@ -181,16 +186,14 @@ function translationReasoningOptions(
   } else if (enableThinking && maxTokensOverride && !isClaudeStrictRequestModel(model)) {
     // On these models it adds the room after applying the connection's cap, so what it adds has to fit under the cap:
     // up to twice the answer's tokens, or up to the answer's own number (16000 at most) for the older manual budgets.
-    if (maxTokensOverride <= CLAUDE_MIN_THINKING_TOKENS) {
-      enabledParameters.reasoningEffort = false;
-    } else {
-      const manual = isClaudeManualThinkingModel(model);
-      const mostRoom = manual ? 16000 : resolveThinkingHeadroom(reasoningEffort, maxTokensOverride);
-      const answer = Math.max(maxTokensOverride - mostRoom, Math.floor(maxTokensOverride / (manual ? 2 : 3)));
-      maxTokens = Math.min(maxTokens, answer, maxTokensOverride - CLAUDE_MIN_THINKING_TOKENS);
-    }
+    if (maxTokensOverride <= CLAUDE_MIN_THINKING_TOKENS)
+      return { options: { maxTokens, enabledParameters: { ...enabledParameters, reasoningEffort: false } } };
+    const manual = isClaudeManualThinkingModel(model);
+    const mostRoom = manual ? 16000 : resolveThinkingHeadroom(reasoningEffort, maxTokensOverride);
+    const answer = Math.max(maxTokensOverride - mostRoom, Math.floor(maxTokensOverride / (manual ? 2 : 3)));
+    claudeMaxTokens = Math.min(maxTokens, answer, maxTokensOverride - CLAUDE_MIN_THINKING_TOKENS);
   }
-  return { maxTokens, reasoningEffort, enableThinking, enabledParameters };
+  return { options: { maxTokens, reasoningEffort, enableThinking, enabledParameters }, claudeMaxTokens };
 }
 
 // AI Translation (via configured LLM connection)
@@ -219,19 +222,25 @@ async function translateWithAI(
     throw Object.assign(new Error("No base URL configured for this connection"), { statusCode: 400 });
   }
 
+  const primary = createLLMProvider(
+    conn.provider,
+    baseUrl,
+    conn.apiKey,
+    conn.maxContext,
+    conn.openrouterProvider,
+    conn.maxTokensOverride,
+    conn.claudeFastMode === "true",
+    conn.treatAsLocalEndpoint === "true",
+    conn.defaultParameters,
+  );
+  const { options, claudeMaxTokens } = translationReasoningOptions(conn, primary.maxTokensOverrideValue ?? 4096);
+  if (claudeMaxTokens) {
+    const complete = primary.chatComplete.bind(primary);
+    primary.chatComplete = (messages, sent) => complete(messages, { ...sent, maxTokens: claudeMaxTokens });
+  }
   const fallbackConnection = await connections.getFallbackForMain();
   const provider = withConnectionFallbackProvider({
-    primary: createLLMProvider(
-      conn.provider,
-      baseUrl,
-      conn.apiKey,
-      conn.maxContext,
-      conn.openrouterProvider,
-      conn.maxTokensOverride,
-      conn.claudeFastMode === "true",
-      conn.treatAsLocalEndpoint === "true",
-      conn.defaultParameters,
-    ),
+    primary,
     primaryConnectionId: conn.id,
     fallbackConnection,
     fallbackBaseUrl: fallbackConnection ? resolveBaseUrl(fallbackConnection) : "",
@@ -263,7 +272,7 @@ async function translateWithAI(
       model: conn.model,
       debugMode: input.debugMode,
       temperature: 0.3,
-      ...translationReasoningOptions(conn, provider.maxTokensOverrideValue ?? 4096),
+      ...options,
     },
   );
 

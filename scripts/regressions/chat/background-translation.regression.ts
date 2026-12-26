@@ -29,10 +29,16 @@ let duringTranslation: (() => Promise<unknown>) | undefined;
 let translated = "Zapisane tłumaczenie.";
 const prompts: string[] = [];
 const requests: Record<string, any>[] = [];
+let claudeFails = false;
 const provider = await startFakeProvider(async (req, res, raw) => {
   const body = JSON.parse(raw);
   requests.push(body);
   if (req.url?.endsWith("/messages")) {
+    if (claudeFails) {
+      res.writeHead(400, { "content-type": "application/json" });
+      res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "fixture" } }));
+      return;
+    }
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ content: [{ type: "text", text: translated }], stop_reason: "end_turn" }));
     return;
@@ -230,6 +236,12 @@ try {
     ["low", 9216],
     ["high", 16384],
   ] as const;
+  // Sonnet's answer is lowered to fit its thinking under the cap. A fallback with nothing saved gets the whole limit,
+  // and no level when the cap left none for Sonnet either.
+  const fallback = [
+    [5000, 4998, true],
+    [1024, 1024, false],
+  ] as const;
   try {
     await runNamedCases([
       ...gemini.map(([name, fields, defaults, thinking, maxOutputTokens]) => ({
@@ -276,6 +288,39 @@ try {
             temperature: 0.3,
             reasoning_effort: reasoningEffort,
           });
+        },
+      })),
+      ...fallback.map(([cap, claudeMaxTokens, thinks]) => ({
+        name: `Fallback after Sonnet 4.6, cap ${cap}`,
+        run: async () => {
+          const connections = createConnectionsStorage(db);
+          const saved = { apiKey: "fixture", baseUrl: provider.origin };
+          const backup = await connections.create({ name: "Fallback", ...saved, ...flash, fallbackForMain: true });
+          const main = await connections.create({
+            name: "Main",
+            ...saved,
+            baseUrl: `${provider.origin}/v1`,
+            provider: "anthropic",
+            model: "claude-sonnet-4-6",
+            maxTokensOverride: cap,
+          });
+          await connections.updateDefaultParameters(main.id, high);
+          claudeFails = true;
+          try {
+            const response = await translateApp.inject({
+              method: "POST",
+              url: "/api/translate/",
+              payload: { provider: "ai", connectionId: main.id, text: "A long reply.", targetLanguage: "pl" },
+            });
+            assert.equal(response.statusCode, 200, response.body);
+          } finally {
+            claudeFails = false;
+            await connections.remove(backup.id);
+          }
+          const [toClaude, toFallback] = requests.slice(-2);
+          assert.equal(toClaude!.max_tokens, claudeMaxTokens);
+          assert.equal(toFallback!.generationConfig.maxOutputTokens, cap);
+          assert.equal("thinkingConfig" in toFallback!.generationConfig, thinks);
         },
       })),
     ]);
