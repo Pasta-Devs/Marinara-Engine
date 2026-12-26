@@ -9,7 +9,10 @@ export function LevelUps({ ups }: { ups: MarinaraFightGrowth["levelUps"] }) {
   const up = ups[ups.length - 1];
   if (!first || !up) return null;
   return (
-    <div data-level-up={up.level} className="mt-0.5 rounded-md border border-amber-300/40 bg-amber-300/15 px-2 py-1">
+    <div
+      data-level-up={up.level}
+      className="mt-0.5 rounded-md border border-[var(--primary)]/40 bg-[var(--primary)]/15 px-2 py-1"
+    >
       <strong className="font-semibold">
         {up.classOnly
           ? t("game.combat.marinara.classLevelUp")

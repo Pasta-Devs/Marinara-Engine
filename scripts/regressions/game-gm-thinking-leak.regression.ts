@@ -200,6 +200,35 @@ console.log("game-gm-thinking-leak regression passed");
   assert.deepEqual(extractLeadingGmPlanning(building), { content: "", planning: building }, "a doing, not a noun");
   const writing = "**Writing the response**\n\nI am writing the response to the player.";
   assert.deepEqual(extractLeadingGmPlanning(writing), { content: "", planning: writing }, "writing the reply");
+  assert.equal(
+    extractLeadingGmPlanning(
+      "**Reviewing the response**\n\nI've checked the narration and command syntax.\n\nThe gate opens.",
+    ).content,
+    "The gate opens.",
+  );
+  {
+    const withCommand =
+      '**Reviewing the response**\n\nI\'ve checked the narration.\n[world: days="1"]\n\nA day passes.';
+    assert.deepEqual(
+      extractLeadingGmPlanning(withCommand),
+      {
+        content: '[world: days="1"]\n\nA day passes.',
+        planning: "**Reviewing the response**\n\nI've checked the narration.",
+      },
+      "a command under it stays with the turn, the summary is lifted",
+    );
+    for (const layout of [
+      '**Assessing the route**\n\nI am weighing the next beat.\n[world: days="1"]\n\nA day passes.',
+      '**Assessing the route**\n[world: days="1"]\nI am weighing the next beat.\n\nA day passes.',
+    ])
+      assert.equal(
+        extractLeadingGmPlanning(layout).content,
+        '[world: days="1"]\n\nA day passes.',
+        "a quoted command argument doesn't stop the lift",
+      );
+    const quoted = '**Reviewing the response**\n\nI\'ve checked the narration against "use present tense".';
+    assert.deepEqual(extractLeadingGmPlanning(quoted), { content: "", planning: quoted }, "a quoted instruction in it");
+  }
   const crafting = "I am crafting the response to the player in the requested narrative format.";
   assert.deepEqual(extractLeadingGmPlanning(crafting), { content: "", planning: crafting }, "the reply's own writing");
   // The same with no title over it (company campaign, 2026-12-23).
@@ -218,8 +247,11 @@ console.log("game-gm-thinking-leak regression passed");
     "**Running for Home**\n\nI am running toward the gate.",
     "**Watching the Gate**\n\nI am tracking the guard through the courtyard.",
     "**Writing to Mother**\n\nI am writing a letter by candlelight.",
+    "**Watching the Gate**\n\nI've checked the guard's pockets.",
     "**Morning in Longling**\n\nI am checking the horses before the others wake.",
     "I am checking the guard's instructions before opening the gate.",
+    '**Assessing the gate**\n\nI am assessing the guards. "Stay close," I whisper.',
+    "**Assessing the gate**\n\nI've checked the guard's pockets.\n\nThe gate opens.",
   ])
     assert.deepEqual(extractLeadingGmPlanning(story), { content: story, planning: "" }, "a titled scene stays");
 }

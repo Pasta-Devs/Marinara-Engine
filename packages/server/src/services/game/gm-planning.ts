@@ -64,7 +64,7 @@ const ING_NOUN =
  *  on ...", "My focus is ..."), never a narrator saying where they are or what they do ("I am alone in the courtyard", "I am running toward the
  *  gate"): only a doing of the desk. */
 const THOUGHT_START =
-  /^\s*(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am)\s+(?:now |currently |also |carefully )?(?:verify|check|assess|analy[sz]|consider|review|evaluat|determin|calculat|recalculat|plann|draft|craft|formulat|refin|focus|ensur|integrat|finali[sz]|structur|examin|process|interpret|defin|confirm|outlin|synthesi[sz]|construct|track|manag|weigh|prioriti[sz]|decid|map|navigat|balanc|establish|organi[sz]|incorporat|prepar|select|choos|aim|work|writ|compos)ing\b|i(?:'ve|’ve| have)\s+(?:now |also |finally )?(?:settled|decided|determined|confirmed|established|chosen|planned|outlined|verified|reviewed|assessed|considered|mapped|finali[sz]ed)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/iu;
+  /^\s*(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am)\s+(?:now |currently |also |carefully )?(?:verify|check|assess|analy[sz]|consider|review|evaluat|determin|calculat|recalculat|plann|draft|craft|formulat|refin|focus|ensur|integrat|finali[sz]|structur|examin|process|interpret|defin|confirm|outlin|synthesi[sz]|construct|track|manag|weigh|prioriti[sz]|decid|map|navigat|balanc|establish|organi[sz]|incorporat|prepar|select|choos|aim|work|writ|compos)ing\b|i(?:'ve|’ve| have)\s+(?:now |also |finally )?(?:settled|decided|determined|confirmed|established|chosen|planned|outlined|verified|reviewed|assessed|considered|mapped|finali[sz]ed|checked|drafted|crafted|written|composed)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/iu;
 /** The words such a summary speaks in: "I am assessing ...", "I've settled on ...", "My focus is ...". */
 const THOUGHT_VOICE =
   /(?:^|[.!?]\s+)(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am|'ve|’ve| have|'ll|’ll| will)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/i;
@@ -95,30 +95,58 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     const [title = "", ...under] = (paragraphs[at] ?? "").split("\n");
     if (!THOUGHT_TITLE.test(title) || !DESK_TITLE.test(title)) break;
     // "**Evening**" names a time; "**Building the response**" over a paragraph about the writing is a doing.
-    const body = under.join("").trim() ? under.join(" ") : (paragraphs[at + 2] ?? "");
+    // Command lines are the turn's own and move to the content, so only the prose is read.
+    const underProse = proseOf(under.join("\n"));
+    const body = underProse || proseOf(paragraphs[at + 2] ?? "");
     // A scene writes letters and composes songs too, so "Writing ..." counts only when it is about the reply.
     if ((ING_NOUN.test(title) || /^\s*\*\*(?:writ|compos)ing\b/i.test(title)) && !DESK_WORDS.test(`${title} ${body}`))
       break;
+    // A quoted line is somebody speaking, unless the summary is about the writing and quotes its instructions.
+    if (/["“”]/.test(body) && !DESK_WORDS.test(body)) break;
+    // "I've checked the guard's pockets" is a deed in the story; a summary's "I've checked" is about the writing,
+    // follows another summary, or settles on a choice.
+    if (
+      at === 0 &&
+      /^\s*(?:(?:now|next|so|currently),?\s+)?i(?:'ve|’ve| have)\b/i.test(body) &&
+      !DESK_WORDS.test(body) &&
+      !/\b(?:settled|decided) on\b/i.test(body)
+    )
+      break;
     let end = at;
-    if (under.join("").trim()) {
-      if (!THOUGHT_START.test(under.join(" ").trim())) break;
-    } else {
-      if (!THOUGHT_START.test((paragraphs[at + 2] ?? "").trim())) break;
-      end = at + 2;
-    }
+    if (!THOUGHT_START.test(body)) break;
+    if (!underProse) end = at + 2;
     while (THOUGHT_VOICE.test((paragraphs[end + 2] ?? "").trim()) && !/["“”[]/.test(paragraphs[end + 2] ?? ""))
       end += 2;
     at = end + 2;
   }
   if (at === 0) return { content: text, planning: "" };
+  // A command line inside a lifted summary is the turn's own: it stays with the turn, ahead of the scene.
+  const lifted = paragraphs
+    .slice(0, at - 1)
+    .join("")
+    .split("\n");
+  const commands = lifted.filter((line) => COMMAND_LINE.test(line)).map((line) => line.trim());
+  const rest = paragraphs.slice(at).join("").trimStart();
   return {
-    content: paragraphs.slice(at).join("").trimStart(),
-    planning: paragraphs
-      .slice(0, at - 1)
-      .join("")
+    content: commands.length ? [commands.join("\n"), rest].filter(Boolean).join("\n\n") : rest,
+    planning: lifted
+      .filter((line) => !COMMAND_LINE.test(line))
+      .join("\n")
       .trim(),
   };
 }
+
+/** A paragraph's prose, its command lines left out. */
+function proseOf(paragraph: string): string {
+  return paragraph
+    .split("\n")
+    .filter((line) => !COMMAND_LINE.test(line))
+    .join(" ")
+    .trim();
+}
+
+/** A line that is only a command tag, such as `[world: days="1"]`. */
+const COMMAND_LINE = /^\s*\[[a-z][\w-]*:[^\]\n]*\](?:\s*\[[a-z][\w-]*:[^\]\n]*\])*\s*$/i;
 
 /** One short `Label: ...` line, the label a few capitalized words; never a speaker's quoted line. */
 const LABELLED_LINE = /^\s*(?:[*_#>-]+\s*)?([A-Z][\p{L}'’]*(?:[ /&][\p{L}'’]+){0,2})(?:[*_]+)?\s*:(?:[*_]+)?\s*(.*)$/u;
