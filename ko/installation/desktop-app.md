@@ -99,6 +99,8 @@ AppImage는 앱 전체가 들어 있는 파일 하나입니다. 시스템에는 
 
 이 동작을 바꾸려면 트레이 아이콘 메뉴의 **Keep running when the window is closed**(창을 닫아도 계속 실행)를 쓰세요. Marinara를 멈추려면 같은 메뉴에서 **Quit Marinara Engine**(Marinara Engine 종료)을 고르세요.
 
+<a id="use-the-tray-icon"></a>
+
 ## 트레이 아이콘 사용하기
 
 앱이 실행되는 동안 앱 아이콘이 Windows에서는 작업 표시줄의 알림 영역에, macOS에서는 메뉴 막대에, Linux에서는 시스템 트레이에 표시됩니다. Windows에서는 화살표 안에 숨겨져 있을 수 있습니다.
@@ -118,6 +120,10 @@ AppImage는 앱 전체가 들어 있는 파일 하나입니다. 시스템에는 
 | **Hardware acceleration**(하드웨어 가속) | 그래픽 카드를 써서 창을 그립니다. 기본값은 켜짐입니다. 바꾼 설정은 앱을 다시 시작해야 적용되며, 앱이 다시 시작할지 묻습니다. |
 | **Move data folder…**(데이터 폴더 이동…) | 데이터를 다른 폴더나 드라이브로 옮깁니다. |
 | **Quit Marinara Engine** | Marinara를 멈춥니다. |
+
+이 컴퓨터에서 모델을 실행한다면 **Hardware acceleration**을 꺼서 그래픽 카드의 메모리를 모델에 남겨 두세요. 그러면 프로세서가 창을 그리므로, 앱이 [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls)(앰비언트 애니메이션 및 효과 줄이기)도 켭니다. 이 Marinara를 여는 다른 기기도 이 설정을 함께 씁니다.
+
+효과를 유지하려면 **Settings → Appearance → App Style**(설정 → 모양 → 앱 스타일)에서 **Reduce motion and effects**를 끄세요. 앱은 다음에 **Hardware acceleration**을 끌 때만 이 설정을 다시 켭니다. **Hardware acceleration**을 다시 켜면 효과도 돌아옵니다. 단, 설정을 직접 바꾼 경우에는 그대로 둡니다.
 
 Linux 데스크톱에 아이콘이 보이지 않는다면 앱을 한 번 더 시작하세요. 그러면 창이 다시 나타납니다. 종료하려면 <kbd>Ctrl</kbd>+<kbd>Q</kbd>를 누르세요.
 

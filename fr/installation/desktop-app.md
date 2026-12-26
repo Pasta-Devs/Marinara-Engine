@@ -99,6 +99,8 @@ Si ça n'a pas marché, le message indique quoi faire, par exemple fermer l'anci
 
 Pour changer cela, utilise **Keep running when the window is closed** (continuer en arrière-plan quand la fenêtre est fermée) dans le menu de l'icône de notification. Pour arrêter Marinara, choisis **Quit Marinara Engine** (quitter Marinara Engine) dans le même menu.
 
+<a id="use-the-tray-icon"></a>
+
 ## Utiliser l'icône de notification
 
 Pendant que l'application tourne, son icône se trouve dans la zone de notification de la barre des tâches sous Windows, dans la barre des menus sous macOS, ou dans la zone de notification du bureau sous Linux. Windows peut la masquer sous la flèche.
@@ -118,6 +120,10 @@ Pendant que l'application tourne, son icône se trouve dans la zone de notificat
 | **Hardware acceleration** (accélération matérielle) | Dessine la fenêtre avec la carte graphique. Activé par défaut. Un changement demande un redémarrage, que l'application te propose. |
 | **Move data folder…** (déplacer le dossier de données…) | Déplace tes données vers un autre dossier ou un autre disque. |
 | **Quit Marinara Engine** | Arrête Marinara. |
+
+Si tu fais tourner un modèle sur cet ordinateur, désactive **Hardware acceleration** pour lui laisser la mémoire de la carte graphique. C'est alors ton processeur qui dessine la fenêtre, donc l'application active aussi [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls) (réduire les animations et effets d'ambiance). Les autres appareils qui ouvrent ce Marinara partagent ce réglage.
+
+Pour garder les effets, désactive **Reduce motion and effects** dans **Settings → Appearance → App Style** (Paramètres → Apparence → Style de l'application). L'application ne le réactive que la prochaine fois que tu désactives **Hardware acceleration**. Quand tu réactives **Hardware acceleration**, les effets reviennent aussi, sauf si tu as changé le réglage toi-même.
 
 Si ton bureau Linux n'affiche pas d'icône, relance l'application pour faire revenir la fenêtre. Pour quitter, appuie sur <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 

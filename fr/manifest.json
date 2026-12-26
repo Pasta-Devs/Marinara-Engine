@@ -93,8 +93,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "3ba06adf4690c05c441fb070db8168b7d496f3bd32260e24d3ff8d08c72314bc",
-      "bytes": 23139
+      "sha256": "88b595a1c5f3c002b77fb708274e2c100491ac3d6c1f457c894e047318156c2e",
+      "bytes": 23379
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -573,8 +573,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "ef51a61109afe00826755de0668008f953586d14af4cdee4ba0a320af1ef3966",
-      "bytes": 26172
+      "sha256": "7fa0b8b4118383b724f33db3624723eff02377bda56ec5d2e28da4e37327845a",
+      "bytes": 27027
     },
     {
       "path": "installation/ios-pwa.md",

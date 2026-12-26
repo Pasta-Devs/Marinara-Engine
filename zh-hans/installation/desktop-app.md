@@ -99,6 +99,8 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 想改变这一点，就使用托盘图标菜单里的 **Keep running when the window is closed**(关闭窗口后继续运行)。要停止 Marinara，在同一个菜单里选择 **Quit Marinara Engine**(退出 Marinara Engine)。
 
+<a id="use-the-tray-icon"></a>
+
 ## 使用托盘图标
 
 应用运行期间，它的图标会出现在 Windows 任务栏的通知区域、macOS 的菜单栏，或 Linux 的系统托盘里。Windows 可能会把它收进箭头里面。
@@ -118,6 +120,10 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 | **Hardware acceleration**(硬件加速) | 用显卡绘制窗口。默认开启。更改后需要重启，应用会提示你重启。 |
 | **Move data folder…**(移动数据文件夹…) | 把你的数据移到另一个文件夹或驱动器。 |
 | **Quit Marinara Engine** | 停止 Marinara。 |
+
+如果你在这台电脑上运行模型，就关闭 **Hardware acceleration**，把显卡的内存留给模型。这时窗口由处理器绘制，所以应用还会开启 [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls)(减少环境动画和特效)。打开这个 Marinara 的其他设备也共用这项设置。
+
+想保留特效，就在 **Settings → Appearance → App Style**(设置 → 外观 → 应用样式) 里关闭 **Reduce motion and effects**。只有你下次再关闭 **Hardware acceleration** 时，应用才会重新开启它。重新开启 **Hardware acceleration** 后，特效也会恢复，除非你自己改过这项设置。
 
 如果你的 Linux 桌面不显示图标，再启动一次应用，窗口就会重新出现。要退出，按 <kbd>Ctrl</kbd>+<kbd>Q</kbd>。
 

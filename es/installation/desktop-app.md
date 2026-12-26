@@ -99,6 +99,8 @@ Si no funcionó, el mensaje dice qué hacer, como cerrar el Marinara anterior o 
 
 Para cambiar esto, usa **Keep running when the window is closed** (Seguir en ejecución al cerrar la ventana) en el menú del icono de la bandeja. Para detener Marinara, elige **Quit Marinara Engine** (Salir de Marinara Engine) en el mismo menú.
 
+<a id="use-the-tray-icon"></a>
+
 ## Usar el icono de la bandeja
 
 Mientras la app está en ejecución, su icono está en el área de notificación de la barra de tareas de Windows, en la barra de menús de macOS o en la bandeja del sistema en Linux. Windows puede ocultarlo debajo de la flecha.
@@ -118,6 +120,10 @@ Mientras la app está en ejecución, su icono está en el área de notificación
 | **Hardware acceleration** (Aceleración por hardware) | Dibuja la ventana con la tarjeta gráfica. Activado de forma predeterminada. Para aplicar un cambio hay que reiniciar, y la app te lo ofrece. |
 | **Move data folder…** (Mover la carpeta de datos…) | Mueve tus datos a otra carpeta u otra unidad. |
 | **Quit Marinara Engine** | Detiene Marinara. |
+
+Si ejecutas un modelo en esta computadora, desactiva **Hardware acceleration** para dejarle la memoria de la tarjeta gráfica. Entonces el procesador dibuja la ventana, así que la app también activa [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls) (reducir animaciones y efectos ambientales). Los demás dispositivos que abren este Marinara comparten ese ajuste.
+
+Para conservar los efectos, desactiva **Reduce motion and effects** en **Settings → Appearance → App Style** (Configuración → Apariencia → Estilo de la app). La app solo lo vuelve a activar la próxima vez que desactives **Hardware acceleration**. Cuando vuelves a activar **Hardware acceleration**, los efectos también vuelven, salvo que hayas cambiado el ajuste por tu cuenta.
 
 Si tu escritorio de Linux no muestra ningún icono, vuelve a iniciar la app para recuperar la ventana. Para salir, pulsa <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 
