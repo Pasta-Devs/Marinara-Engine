@@ -865,7 +865,8 @@ export function combatDirectorView(s: CombatDirectorState): DirectedCombatView {
     ...(outcome && (s.loot?.length || s.marinara?.growth?.length)
       ? {
           spoils: {
-            loot: (s.loot ?? []).map(({ name, quantity }) => ({ name, quantity })),
+            // A drop no bag could carry was left behind, so it is no spoil.
+            loot: (s.loot ?? []).filter((item) => item.quantity > 0).map(({ name, quantity }) => ({ name, quantity })),
             ...(s.marinara?.growth?.length
               ? {
                   growth: s.marinara.growth.map((one) => ({
