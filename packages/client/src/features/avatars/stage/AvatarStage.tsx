@@ -33,6 +33,7 @@ import { useMatchMedia } from "../../../hooks/use-match-media";
 import { useReducedAmbientEffects } from "../../../hooks/use-reduced-ambient-effects";
 import { useTTSConfig } from "../../../hooks/use-tts";
 import { api } from "../../../lib/api-client";
+import { isOnDeviceModelWriting, useChatStore } from "../../../stores/chat.store";
 import {
   avatarModelKeys,
   type AvatarDirector,
@@ -264,10 +265,11 @@ export function AvatarStage({
     const tick = (now: number) => {
       frameRequest = requestAnimationFrame(tick);
       let drew = false;
+      const modelWriting = isOnDeviceModelWriting(useChatStore.getState());
       for (const [ownerId, slot] of slots) {
         let clock = clocks.get(ownerId);
         if (!clock) clocks.set(ownerId, (clock = { lastDrawMs: loopStarted, talking: false, costMs: 0 }));
-        if (!avatarDrawDue(clock, now, { phone, underLoad })) continue;
+        if (!avatarDrawDue(clock, now, { phone, underLoad, modelWriting })) continue;
         const started = performance.now();
         const dtMs = Math.min(now - clock.lastDrawMs, 250);
         clock.lastDrawMs = now;

@@ -5409,6 +5409,7 @@ html[data-marinara-reduced-effects="true"] .game-expression-reaction__symbol,
 html[data-marinara-reduced-effects="true"] .shimmer,
 html[data-marinara-reduced-effects="true"] .animate-ping,
 html[data-marinara-reduced-effects="true"] .animate-pulse,
+html[data-marinara-reduced-effects="true"] .mari-writing-caret,
 html[data-marinara-reduced-effects="true"] .animate-float,
 html[data-marinara-reduced-effects="true"] .animate-pulse-ring,
 html[data-marinara-reduced-effects="true"] .glimmer-streaming,
@@ -7318,11 +7319,24 @@ strong {
   animation: pulse-ring 2s ease-out infinite;
 }
 
+/* The caret after a reply that is being written. It blinks in steps, like any text caret, so it draws two frames a
+   second: a fade draws one per screen refresh for as long as the reply takes, beside a model that may need the chip. */
+@keyframes mari-writing-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.mari-writing-caret {
+  animation: mari-writing-caret 1s steps(1, end) infinite;
+}
+
 /* Phones reserve continuous compositing for meaningful live content.
    Loading and progress animations remain active. */
 @media (hover: none) and (pointer: coarse) {
   .animate-ping,
   .animate-pulse,
+  .mari-writing-caret,
   .animate-float,
   .animate-pulse-ring,
   .pulse-glow,
