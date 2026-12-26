@@ -3,7 +3,10 @@
 // to the DM's composer, where they change any word before they send it.
 import {
   extractLeadingThinkingBlocks,
+  gameContentBoundariesBlock,
   gameDmSettingsFromMetadata,
+  resolveGameContentBoundaries,
+  resolveGameRatingGuidelines,
   parseGmTags,
   readGameDmTurn,
   type GameRouteDmAssistInput,
@@ -59,6 +62,9 @@ export function buildDmAssistPrompt(args: {
   setting: string;
   language: string;
   difficulty?: string;
+  /** The game's rating guidelines and the player's hard limits, which the DM's tools keep to as the GM does. */
+  rating?: string;
+  boundaries?: readonly string[];
 }): { system: string; user: string } {
   const notes = args.text.trim();
   const tasks: Record<GameRouteDmAssistInput["kind"], string> = {
@@ -75,7 +81,11 @@ export function buildDmAssistPrompt(args: {
     task,
     `Write in ${args.language || "English"}. Output only the text, with no heading, preface or notes.`,
     `Keep to the story so far and the DM's story. Never reveal a secret before the story reaches it.`,
-  ].join("\n");
+    ...(args.rating ? [`<rating_guidelines>`, args.rating, `</rating_guidelines>`] : []),
+    ...(args.boundaries?.length ? [gameContentBoundariesBlock(args.boundaries, true)] : []),
+  ]
+    .filter(Boolean)
+    .join("\n");
   const user = [
     args.setting ? `<setting>\n${args.setting}\n</setting>` : "",
     args.partyNames.length ? `<party>\n${args.partyNames.join(", ")}\n</party>` : "",
@@ -122,6 +132,8 @@ export function createDmAssist(db: DB) {
       setting: [setup.genre, setup.setting, setup.tone].filter((part) => typeof part === "string" && part).join(" / "),
       language: typeof setup.language === "string" ? setup.language : "English",
       difficulty: typeof setup.difficulty === "string" ? setup.difficulty : "",
+      rating: resolveGameRatingGuidelines(setup),
+      boundaries: resolveGameContentBoundaries(setup),
     });
     const debug = input.debugMode === true || isDebugAgentsEnabled();
     const connections = createConnectionsStorage(db);

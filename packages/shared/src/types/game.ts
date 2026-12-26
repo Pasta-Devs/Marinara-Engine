@@ -217,6 +217,10 @@ export interface GameNpc {
   role?: string;
   /** The voice the player picked for this NPC in the Adventure Journal (#10907). Absent is the automatic voice. */
   ttsVoice?: GameNpcVoice | null;
+  /** A person a human DM added on the DM screen: the Game Master is told their look and secret every turn. */
+  dmAdded?: boolean;
+  /** What the players don't know about them yet (only the Game Master reads it). */
+  secret?: string;
 }
 
 /** A text to speech voice picked for one NPC or the GM, and the voice source it belongs to (`getTTSVoiceSourceKey`). */

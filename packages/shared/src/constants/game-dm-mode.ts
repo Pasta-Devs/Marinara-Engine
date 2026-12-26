@@ -171,7 +171,11 @@ export function splitGameDmAsides(text: string): { text: string; asides: string[
 
 /** Text from someone who is not the DM, with any DM tag made plain words, so it can never direct the Game Master. */
 export function neutralizeGameDmTags(text: string): string {
-  return text.replace(DM_TAG_LINE, (_match, kind: string) => `(DM ${kind.toLowerCase()}) `);
+  // Anywhere in the text, however it is spaced, and with invisible characters taken out first: a model may read a
+  // tag a line-start check would miss.
+  return text
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/gu, "")
+    .replace(/\[\s*DM\s+(direction|narration)\s*\]\s*/giu, (_match, kind: string) => `(DM ${kind.toLowerCase()}) `);
 }
 
 /** A player message as the other players see it: only the action. The DM's scene reaches them as the Game Master's

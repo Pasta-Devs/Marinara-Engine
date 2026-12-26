@@ -79,7 +79,8 @@ const TOOL_BUTTON =
   "inline-flex min-h-7 items-center gap-1 rounded-lg px-2 text-[0.6875rem] font-medium text-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9";
 const FIELD =
   "min-h-8 w-full min-w-0 rounded-md bg-foreground/5 px-2 text-xs text-foreground/85 outline-none ring-1 ring-foreground/10 placeholder:text-foreground/35 focus:ring-foreground/30";
-const PANEL = "relative rounded-lg border border-foreground/10 bg-foreground/5 p-2 pr-7 text-xs text-foreground/80";
+const PANEL =
+  "relative rounded-lg border border-foreground/10 bg-foreground/5 p-2 pr-7 text-xs text-foreground/80 max-sm:pr-11";
 
 type MoveField = "who" | "what" | "amount" | "detail";
 /** Each move's fields, with the label key of each and whether the move needs it. */
@@ -161,7 +162,7 @@ export function GameDmMoveForm({
             role="radio"
             aria-checked={move?.kind === kind}
             className={cn(
-              "rounded-md px-2 py-1 text-[0.6875rem] ring-1 transition-colors",
+              "rounded-md px-2 py-1 text-[0.6875rem] ring-1 transition-colors max-sm:min-h-10 max-sm:px-3",
               move?.kind === kind
                 ? "bg-foreground/15 text-foreground ring-foreground/30"
                 : "text-foreground/65 ring-foreground/10 hover:bg-foreground/10",
@@ -394,7 +395,7 @@ export function GameDmTools({
           <button
             type="button"
             aria-label={t("game.dm.tools.close")}
-            className="absolute right-1 top-1 rounded p-1 text-foreground/40 hover:text-foreground/80"
+            className="absolute right-1 top-1 rounded p-1 text-foreground/40 hover:text-foreground/80 max-sm:p-2.5"
             onClick={() => setAnswer(null)}
           >
             <X size={12} />
@@ -408,7 +409,7 @@ export function GameDmTools({
           <button
             type="button"
             aria-label={t("game.dm.moves.close")}
-            className="absolute right-1 top-1 rounded p-1 text-foreground/40 hover:text-foreground/80"
+            className="absolute right-1 top-1 rounded p-1 text-foreground/40 hover:text-foreground/80 max-sm:p-2.5"
             onClick={() => {
               setMovesOpen(false);
               setMove(null);

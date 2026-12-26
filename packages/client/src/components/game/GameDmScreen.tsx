@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -96,11 +96,12 @@ function stance(reputation: number | undefined): "hostile" | "unfriendly" | "neu
   return "close";
 }
 const STANCE_COLOR: Record<ReturnType<typeof stance>, string> = {
-  hostile: "bg-red-500/15 text-red-300",
-  unfriendly: "bg-orange-500/15 text-orange-300",
+  // Darker text on light themes, so each badge stays readable on both.
+  hostile: "bg-red-500/15 text-red-700 dark:text-red-300",
+  unfriendly: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
   neutral: "bg-[var(--accent)] text-[var(--muted-foreground)]",
-  friendly: "bg-emerald-500/15 text-emerald-300",
-  close: "bg-sky-500/15 text-sky-300",
+  friendly: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  close: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
 };
 
 const same = (a: string | null | undefined, b: string | null | undefined) => {
@@ -193,7 +194,7 @@ export function GameDmScreen({
   const editLink = (label: string, section: "storyScript" | "story" | "npcs") => (
     <button
       type="button"
-      className="inline-flex items-center gap-1 text-[0.6875rem] text-[var(--primary)] hover:underline"
+      className="inline-flex min-h-7 items-center gap-1 text-[0.6875rem] text-[var(--primary)] hover:underline max-sm:min-h-10"
       onClick={() => editData(section)}
     >
       <Pencil size={11} aria-hidden="true" />
@@ -227,6 +228,7 @@ export function GameDmScreen({
       emoji: "👤",
       description: about,
       descriptionSource: "user",
+      dmAdded: true,
       ...(secret ? { secret } : {}),
       gender: null,
       pronouns: null,
@@ -248,8 +250,14 @@ export function GameDmScreen({
     setPerson(null);
   };
 
-  const pick = (kind: GameDmMoveKind, fields: Partial<GameDmMove> = {}) =>
+  // A move picked anywhere (a party card, a person) opens its form with the moves: on a phone that is the Scene
+  // tab, and the form scrolls into view wherever it is.
+  const movesRef = useRef<HTMLElement>(null);
+  const pick = (kind: GameDmMoveKind, fields: Partial<GameDmMove> = {}) => {
     setMove({ kind, who: "", what: "", amount: "", detail: "", ...fields });
+    setTab("scene");
+    requestAnimationFrame(() => movesRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  };
   const unqueue = (aside: string) => {
     if (!draft) return;
     const at = draft.text.indexOf(`((${aside}))`);
@@ -522,7 +530,7 @@ export function GameDmScreen({
   );
 
   const moves = (
-    <section className="@container flex flex-col gap-2">
+    <section ref={movesRef} className="@container flex scroll-mt-4 flex-col gap-2">
       <h3 className={TITLE}>{t("game.dm.screen.quick")}</h3>
       <div className="grid grid-cols-2 gap-1.5 @[28rem]:grid-cols-3">
         {(
@@ -698,7 +706,7 @@ export function GameDmScreen({
               aria-pressed={(shownGroups === people ? "@all" : peopleView) === chip.key}
               onClick={() => setPeopleView(chip.key)}
               className={cn(
-                "inline-flex min-h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-[0.6875rem] ring-1 transition-colors",
+                "inline-flex min-h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-[0.6875rem] ring-1 transition-colors max-sm:min-h-9",
                 (shownGroups === people ? "@all" : peopleView) === chip.key
                   ? "bg-[var(--primary)]/15 text-[var(--primary)] ring-[var(--primary)]/40"
                   : "text-[var(--muted-foreground)] ring-[var(--border)] hover:text-[var(--foreground)]",
