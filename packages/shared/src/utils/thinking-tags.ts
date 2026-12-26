@@ -133,6 +133,13 @@ export function extractLeadingThinkingBlocks(text: string, customTags?: unknown)
   };
 }
 
+/** What a reply that opens a thinking block and never closes it had thought so far; null for any other reply. */
+export function unclosedThinking(text: string, customTags?: unknown): string | null {
+  const opening = findLeadingOpening(text, toInternalThinkingTagPairs(customTags));
+  if (!opening || indexOfInsensitive(text, opening.pair.closeLower, opening.end) >= 0) return null;
+  return text.slice(opening.end).trim();
+}
+
 export interface InlineThinkingStreamFilterResult {
   visible: string;
   thinking: string;

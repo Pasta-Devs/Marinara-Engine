@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { extractLeadingThinkingBlocks } from "../../packages/shared/src/utils/thinking-tags.js";
+import { extractLeadingThinkingBlocks, unclosedThinking } from "../../packages/shared/src/utils/thinking-tags.js";
 import { buildGmFormatReminder } from "../../packages/server/src/services/game/gm-prompts.js";
 import { thinkingOnlyReplyPromotable } from "../../packages/server/src/services/generation/empty-response-reason.js";
 import { extractLeadingGmPlanning, stripStrayRuleLines } from "../../packages/server/src/services/game/gm-planning.js";
+import { gameBrokenTurn } from "../../packages/server/src/services/game/game-broken-turn.js";
 
 // Game Mode showed the GM's planning as narration. The format reminder told every model to
 // "Think step by step" with nowhere to put it, so a model without a native thinking channel
@@ -183,3 +184,88 @@ assert.equal(stripStrayRuleLines(book), book);
 assert.equal(stripStrayRuleLines("A list:\n- one\n- two"), "A list:\n- one\n- two");
 
 console.log("game-gm-thinking-leak regression passed");
+
+// A thinking model's summary came back as the whole reply and stood in the story (wuxia playtest, 2026-12-23).
+{
+  const summary =
+    "**Analyzing current time and setting**\n\nI am assessing the exact temporal and environmental context, noting the quiet pre-dawn hours. The cool spring air frames the struggles of the prefecture.";
+  const scene = "**Longling** wakes slowly.\n\nI am tired, the innkeeper says, and sets down the tea.";
+  assert.deepEqual(extractLeadingGmPlanning(summary), { content: "", planning: summary }, "a summary is no reply");
+  assert.deepEqual(
+    extractLeadingGmPlanning(`${summary}\n\n**Planning the scene**\nI've settled on the inn.\n\n${scene}`),
+    { content: scene, planning: `${summary}\n\n**Planning the scene**\nI've settled on the inn.` },
+    "the scene behind it stays",
+  );
+  // The same with no title over it (company campaign, 2026-12-23).
+  const untitled = "I am verifying the exact syntax for our resource adjustments and the scene that follows.";
+  assert.deepEqual(extractLeadingGmPlanning(untitled), { content: "", planning: untitled }, "nor is one with no title");
+  assert.deepEqual(extractLeadingGmPlanning(`${untitled}\n\nMist hangs over the yard.`), {
+    content: "Mist hangs over the yard.",
+    planning: untitled,
+  });
+  for (const story of [
+    scene,
+    "**Morning in Longling**\n\nThe rain has stopped.",
+    "**Burning Lantern Inn**\n\nMist hangs over the yard.",
+    "I am checking the horses when the bell rings.\n\nThe yard falls quiet.",
+  ])
+    assert.deepEqual(extractLeadingGmPlanning(story), { content: story, planning: "" }, "a titled scene stays");
+}
+
+// Thinking behind the commands a turn opened with (campaign, day 9): the commands stay, and the player is offered
+// another try, since nothing was told.
+{
+  const commands = '[world: days="9" result="ok"][place: name="Uplandrest" size="village" result="ok"]';
+  const thinking = [
+    "**Assessing current state and travel**",
+    "I am reviewing my recent travels, carefully examining the current state and my exact location within the context of the prompt instructions.",
+    "**Recalculating dwindling party logistics**",
+    "I am tracking my grueling solo journey toward Uplandrest, noting that provisions have completely run out.",
+    "**Navigating final roadside combat**",
+    "I am managing the sudden interruption just before Uplandrest, ensuring I trigger the Burrow Rat fight first.",
+  ].join("\n\n");
+  const only = extractLeadingGmPlanning(`${commands}${thinking}`);
+  assert.equal(only.content, commands);
+  assert.equal(only.planning, thinking);
+  assert.equal(gameBrokenTurn(only.content, { thinkingLifted: true }), "wordless");
+  const scene = "Rats pour out of the ditch beside the road.";
+  assert.equal(extractLeadingGmPlanning(`${commands}${thinking}\n\n${scene}`).content, `${commands}\n\n${scene}`);
+  const story = `${commands}\n\nThe road ends at a village gate.`;
+  assert.equal(extractLeadingGmPlanning(story).content, story);
+}
+const told = { thinkingLifted: false, finishReason: "stop" };
+assert.equal(
+  gameBrokenTurn('[place: name="Mill"]', told),
+  null,
+  "a turn of commands alone is the Game Master's choice",
+);
+assert.equal(
+  gameBrokenTurn(
+    "I'm Claude, an AI assistant made by Anthropic. I don't share my internal instructions, but I'm glad to help with whatever you're working on.",
+    told,
+  ),
+  "refusal",
+);
+for (const line of [
+  "I'm Claudette, the innkeeper's girl. Come in out of the rain.",
+  "As an airship drifts over the square, the bells begin.",
+  '"I am an AI," says the lamp on the desk, and the room goes quiet.',
+])
+  assert.equal(gameBrokenTurn(line, told), null, line);
+const cut = { thinkingLifted: false, finishReason: "length" };
+assert.equal(gameBrokenTurn("The gate opens.\n\n[Bryn Ashdown (Son", cut), "cut");
+assert.equal(gameBrokenTurn("The gate opens onto a yard full of", cut), "cut");
+assert.equal(gameBrokenTurn('The gate opens. "Come in."\n[place: name="Mill"]', cut), null);
+assert.equal(gameBrokenTurn("The gate opens onto a yard full of", told), null);
+
+// A provider that says nothing of why it stopped: a short turn ending mid-sentence is cut, a longer one is trusted.
+const silent = { thinkingLifted: false, finishReason: undefined };
+assert.equal(gameBrokenTurn("The gate opens onto a yard full of", silent), "cut");
+assert.equal(gameBrokenTurn("The gate opens.", silent), null);
+assert.equal(gameBrokenTurn(`${"The road goes on. ".repeat(90)}And on`, silent), null);
+assert.equal(
+  unclosedThinking("<think>\nCurrent state: Day 76, 00:07 (midnight) in Zandorhold ("),
+  "Current state: Day 76, 00:07 (midnight) in Zandorhold (",
+);
+assert.equal(unclosedThinking("<think>plan</think>\nThe gate opens."), null);
+assert.equal(unclosedThinking("The gate opens."), null);
