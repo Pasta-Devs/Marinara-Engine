@@ -1,0 +1,24 @@
+# Temporary, for #11714: shows how a queue behaves with the concurrency block of mobile-testflight.yml. Removed before
+# the pull request is ready for review.
+name: Temporary queue check (expression)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [staging]
+    paths:
+      - .github/workflows/temp-queue-expression.yml
+
+permissions: {}
+
+concurrency:
+  group: temp-queue-expression-${{ github.event_name == 'workflow_dispatch' && 'upload' || github.ref }}
+  queue: ${{ github.event_name == 'workflow_dispatch' && 'max' || 'single' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  hold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: sleep 75
