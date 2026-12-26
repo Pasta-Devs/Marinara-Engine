@@ -2,6 +2,7 @@
 //
 // One small object in the synced settings. Every start of the app reads it, so this file stays free of the cards, which
 // load on their own only when the introduction is on screen (ai-introduction-cards.ts).
+import { isJsonRecord } from "@marinara-engine/shared";
 
 /**
  * `new`: a new install, which is asked once the tour has ended. `no`: asked, and answered No, or "go on" dismissed.
@@ -47,10 +48,6 @@ const MADE = ["character", "persona", "connection", "chat"] as const satisfies r
 /** Longer than any id the app makes; a longer one is damage. */
 const MAX_ID_LENGTH = 200;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isId(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= MAX_ID_LENGTH;
 }
@@ -60,9 +57,9 @@ function isId(value: unknown): value is string {
  * asked and not running. A damaged part of a good value is dropped on its own.
  */
 export function readIntroduction(value: unknown): IntroductionState | null {
-  if (!isRecord(value) || !INTRODUCTION_STATUSES.includes(value.status as IntroductionStatus)) return null;
-  const savedChoices = isRecord(value.choices) ? value.choices : {};
-  const savedMade = isRecord(value.made) ? value.made : {};
+  if (!isJsonRecord(value) || !INTRODUCTION_STATUSES.includes(value.status as IntroductionStatus)) return null;
+  const savedChoices = isJsonRecord(value.choices) ? value.choices : {};
+  const savedMade = isJsonRecord(value.made) ? value.made : {};
   const choices: Record<string, string> = {};
   for (const [key, allowed] of Object.entries(CHOICES)) {
     const saved = savedChoices[key];
