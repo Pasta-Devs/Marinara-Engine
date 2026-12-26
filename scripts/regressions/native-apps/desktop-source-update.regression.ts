@@ -112,6 +112,8 @@ const first = await versionOf("3.0.0", "a", {
   "packages/server/src/she-removed.ts": lines(),
   "packages/server/src/she-removed-they-changed.ts": lines(),
   "packages/server/src/both-removed.ts": lines(),
+  "packages/server/src/her-file/deep/one.ts": lines(),
+  "packages/server/src/their-file/one.ts": lines(),
   "packages/client/public/picture.png": PICTURE,
   "packages/client/public/clash.png": PICTURE,
 });
@@ -128,6 +130,8 @@ const second = await versionOf("3.1.0", "b", {
   "packages/server/src/she-removed-they-changed.ts": lines({ 5: "their line 5" }),
   "packages/server/src/they-added.ts": "theirs\n",
   "packages/server/src/both-added.ts": "the same in both\n",
+  "packages/server/src/her-file/deep/one.ts": lines(),
+  "packages/server/src/their-file": "theirs\n",
   "packages/client/public/picture.png": PICTURE,
   "packages/client/public/clash.png": Buffer.concat([PICTURE, Buffer.from([5])]),
 });
@@ -344,7 +348,7 @@ const isWhole = (old: CopyPlaces, hers: Files) =>
 /** Everything that writes or removes. */
 const WRITES = {
   "node:fs": ["mkdirSync", "writeFileSync", "renameSync"],
-  "node:fs/promises": ["mkdir", "writeFile", "open", "rm", "cp", "chmod"],
+  "node:fs/promises": ["mkdir", "writeFile", "open", "rm", "rmdir", "cp", "chmod"],
 };
 const knownProgram = join(scratch, "known-program");
 writeFileSync(knownProgram, program.text, { mode: 0o755 });
@@ -504,8 +508,11 @@ try {
             "packages/client/public/clash.png": Buffer.concat([PICTURE, Buffer.from([4])]),
             "data/hers.json": "{}",
           },
-          ["she-removed.ts", "she-removed-they-changed.ts", "both-removed.ts"].map(source),
+          ["she-removed.ts", "she-removed-they-changed.ts", "both-removed.ts", "their-file/one.ts"].map(source),
         );
+        // A file of hers in the place of a folder.
+        rmSync(join(places.folder, source("her-file")), { recursive: true });
+        put(places.folder, { [source("her-file")]: "hers\n" });
         if (!windows) chmodSync(join(places.folder, source("tool.sh")), 0o755);
         const before = snapshot(dirname(places.folder));
         serve(second);
@@ -551,6 +558,8 @@ try {
           [source("windows.ts")]: lines({ 2: "her line 2", 9: "their line 9" }, "\r\n"),
           [source("their-windows.ts")]: lines({ 2: "her line 2", 9: "their line 9" }),
           [source("both-added.ts")]: "the same in both\n",
+          [source("her-file")]: "hers\n",
+          [source("their-file")]: "theirs\n",
           [source("tool.sh")]: "#!/bin/sh\n",
           "data/hers.json": "{}",
           // What did not fit is the new version's own.
@@ -577,10 +586,17 @@ try {
         assert.equal(app.mode.state().leftOut, join(folder, LEFT_OUT));
         assert.deepEqual(Object.keys(snapshot(left)).sort(), [
           ...doNotFit.filter((path) => !path.includes("she-removed")).map((path) => `changed/${path}`),
+          "files.json",
           ...doNotFit.filter((path) => !path.includes("they-added")).map((path) => `original/${path}`),
         ]);
         assert.equal(read(left, `changed/${CLASH}`), lines({ 5: "her line 5" }));
         assert.equal(read(left, `original/${CLASH}`), lines());
+        const kinds = (path: string) =>
+          /she-removed/u.test(path) ? "removed" : /added/u.test(path) ? "added" : "changed";
+        assert.deepEqual(
+          JSON.parse(read(left, "files.json")),
+          Object.fromEntries(doNotFit.map((path) => [path, kinds(path)])),
+        );
         // The earlier copy stays with everything of hers, less what only its own version can use.
         await until(() => !readRecord(app.places)?.before, "the update is over");
         await sleep(20);
@@ -770,15 +786,21 @@ try {
     {
       name: "without the archive of the earlier version, or with a damaged one, only what the app did not change fits",
       run: async () => {
+        const removed = "packages/server/src/she-removed-they-changed.ts";
         for (const damage of ["gone", "cut"]) {
-          const { userData, places } = await changedCopy(FITS);
+          const { userData, places } = await changedCopy(FITS, [removed]);
           if (damage === "gone") rmSync(places.archive);
           else writeFileSync(places.archive, first.archive.subarray(0, 400));
           serve(second);
           const app = await run(userData, second);
+          app.shell.accepts = true;
           await app.settled();
-          assert.match(app.questions[0], new RegExp(`version 3\\.1\\.0: ${SERVER_FILE}\\. The app`, "u"));
+          assert.match(app.questions[0], new RegExp(`version 3\\.1\\.0: ${SERVER_FILE}, ${removed}\\. The app`, "u"));
           assert.ok(has(places.folder, FITS));
+          // There is no file to keep of the removed one, and the changed one has no original: the list names both.
+          const left = join(app.places.folder, LEFT_OUT, basename(places.folder));
+          assert.deepEqual(Object.keys(snapshot(left)).sort(), [`changed/${SERVER_FILE}`, "files.json"]);
+          assert.deepEqual(JSON.parse(read(left, "files.json")), { [SERVER_FILE]: "changed", [removed]: "removed" });
         }
       },
     },
@@ -905,6 +927,8 @@ try {
         assert.ok(!existsSync(join(app.places.folder, "packages/linked")));
         const note = `${LEFT_OUT}/${basename(places.folder)}/changed/packages/linked`;
         assert.ok(read(app.places.folder, note).startsWith("A link to "));
+        const kinds = JSON.parse(read(app.places.folder, `${LEFT_OUT}/${basename(places.folder)}/files.json`));
+        assert.deepEqual(kinds, { "packages/linked": "link" });
         assert.equal(read(outside, "secret.txt"), "the person's\n");
       },
     },

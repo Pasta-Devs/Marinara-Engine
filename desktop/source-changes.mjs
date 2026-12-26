@@ -5,7 +5,7 @@
 import { isUtf8 } from "node:buffer";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { cp, lstat, mkdir, readdir, readFile, readlink, rm, stat, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, readdir, readFile, readlink, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import {
   LEFT_OUT,
@@ -222,8 +222,8 @@ const asText = (bytes) => (isUtf8(bytes) && !bytes.includes(0) ? Buffer.from(byt
  * own, checked against its list, and nothing else is in there yet. Nothing in it runs before this is done.
  *
  * Where the app's own file is the same in both versions, the changed one is taken whole. Where both changed it, the two
- * are merged by lines. What does not fit is left out: the folder has the new version's own file then, and in LEFT_OUT
- * the changed one and the one it was made from.
+ * are merged by lines. What does not fit is left out: the folder has the new version's own file then, and LEFT_OUT has
+ * the changed one, the one it was made from if there is one, and in `files.json` what kind of change each was.
  * @param {{ places: CopyPlaces, list: SourceList }} older @param {string} folder @param {SourceList} list
  * @param {AbortSignal} signal
  * @returns {Promise<{ changes: Change[], leftOut: string[], taken: string }>} `leftOut` has the paths that do not fit.
@@ -263,8 +263,14 @@ export async function putBack(older, folder, list, signal) {
   const take = async ({ path, kind, hash }, bytes) => {
     const theirs = now.get(path)?.[1];
     if (kind === "removed") {
-      if (theirs !== undefined && moved(path)) return false;
+      if (theirs === undefined) return true;
+      if (moved(path)) return false;
       await rm(join(folder, path), { force: true });
+      try {
+        for (let above = dirname(path); above !== "."; above = dirname(above)) await rmdir(join(folder, above));
+      } catch {
+        // There is something in it. An empty one would be in the way of a file of hers with its name.
+      }
       return true;
     }
     if (kind === "other" || !bytes) return false;
@@ -293,8 +299,8 @@ export async function putBack(older, folder, list, signal) {
     return true;
   };
 
-  /** @type {string[]} */
-  const leftOut = [];
+  /** The kind of change by the path of its file. @type {Map<string, string>} */
+  const leftOut = new Map();
   // What was removed goes first: something else of hers can be in its place.
   const inOrder = [...changes].sort((a, b) => Number(b.kind === "removed") - Number(a.kind === "removed"));
   for (const change of inOrder) {
@@ -304,14 +310,18 @@ export async function putBack(older, folder, list, signal) {
     const bytes = kind === "changed" || kind === "added" ? await readFile(file) : null;
     if (bytes && sha256(bytes) !== change.hash) throw new Error(`${path} was changed while the app read it`);
     if (await take(change, bytes)) continue;
-    leftOut.push(path);
+    leftOut.set(path, kind === "other" ? "link" : kind);
     const link = kind === "other" ? await readlink(file).catch(() => null) : null;
     const changed = bytes ?? (link === null ? null : Buffer.from(`A link to ${link}\n`));
     if (changed) await write(join(own, "changed", path), changed);
     const original = originals.get(path);
     if (original) await write(join(own, "original", path), original);
   }
-  return { changes, leftOut: leftOut.sort(), taken: together(changes) };
+  if (leftOut.size > 0) {
+    const kinds = JSON.stringify(Object.fromEntries(leftOut), null, 2);
+    await write(join(own, "files.json"), Buffer.from(`${kinds}\n`));
+  }
+  return { changes, leftOut: [...leftOut.keys()].sort(), taken: together(changes) };
 }
 
 // ── The earlier copy ──

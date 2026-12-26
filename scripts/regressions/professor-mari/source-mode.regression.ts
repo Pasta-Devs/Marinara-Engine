@@ -354,7 +354,7 @@ try {
         const leftOut = join(copy, "left-out-changes");
         const after = (await asked("mari source status", { ...state, running: true, problem: null, leftOut })).output;
         assert.equal(JSON.parse(after.slice(after.indexOf("{"), after.lastIndexOf("}") + 1)).leftOut.folder, leftOut);
-        assert.match(after, /did not fit this one\..*Make each change again/u);
+        assert.match(after, /did not fit this one\..*`files\.json` says .*Make each change again/u);
 
         // Not through the route that a terminal's `mari` and other programs use.
         sent.length = 0;

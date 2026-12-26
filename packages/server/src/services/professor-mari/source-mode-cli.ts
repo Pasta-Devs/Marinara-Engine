@@ -22,7 +22,7 @@ const COMES_BACK =
 
 /** #11632: what an update of the app could not take along, in the folder that desktop/source-copy.mjs calls LEFT_OUT. */
 const LEFT_OUT_NOTE =
-  "Changes from the copy of an earlier version that did not fit this one. In the folder of that version, `changed` has the changed files and `original` the same files before the change; a file only in `original` was removed, and one only in `changed` was added. Make each change again in the source where it still makes sense, then rebuild. The user can delete the folder after that.";
+  "Changes from the copy of an earlier version that did not fit this one. In the folder of that version, `files.json` says for each file whether it was `changed`, `added`, `removed` or a `link`. The folder `changed` has the files with the changes, and `original` the same files before them, unless the app no longer had those. Make each change again in the source where it still makes sense, then rebuild. The user can delete the folder after that.";
 
 type SourceCliResult = { ok: boolean; output?: unknown; error?: string };
 
