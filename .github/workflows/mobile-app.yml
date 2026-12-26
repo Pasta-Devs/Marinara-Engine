@@ -585,7 +585,7 @@ jobs:
     needs: check
     if: needs.check.outputs.ios == 'true'
     runs-on: xcode-27
-    timeout-minutes: 95
+    timeout-minutes: 105
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
@@ -594,8 +594,8 @@ jobs:
       IOS_RUNTIME: iOS-27-2
       IPHONE_NAME: iPhone 17
       IPAD_NAME: iPad Air 11-inch (M4)
-      # The Engine's port. The stand-in sites take five of the next six (ios-sites.mjs), and the app's test driver the
-      # tenth after it.
+      # The Engine's port. The stand-in sites take the next eight (ios-sites.mjs), and the app's test driver the tenth
+      # after it.
       QC_PORT: "7860"
       QC_OUT: ${{ github.workspace }}/mobile-qc
     steps:

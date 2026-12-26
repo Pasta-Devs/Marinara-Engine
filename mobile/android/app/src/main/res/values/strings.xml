@@ -10,6 +10,8 @@
     <string name="sign_in_remember">Remember on this phone</string>
     <string name="sign_in_button">Sign in</string>
     <string name="sign_in_cancel">Cancel</string>
+    <!-- What a screen reader says for the bar above a sign-in page on another site. The bar shows the host name alone. -->
+    <string name="sign_in_bar_host">Signing in at %1$s</string>
     <string name="saved_message">Saved %1$s to Downloads.</string>
     <string name="saved_open">Open</string>
     <string name="saved_close">Close</string>

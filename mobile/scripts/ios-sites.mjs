@@ -8,16 +8,19 @@
 // to the simulator as a trusted root), then serves, on 127.0.0.1 and ::1, at the ports after the Engine's (QC_PORT,
 // 7860 when that is not set):
 //   7861  http   a site that stands in for an Engine; as localhost it is the other origin of the site's frames
-//   7863  http   an address that redirects to another site
+//   7862  http   a stand-in for an Engine whose proxy wants a sign-in on another site (sign-in-sites.mjs)
+//   7863  http   an address that redirects to no web page
 //   7864  https  the stand-in, with a certificate nobody trusts
 //   7865  https  the stand-in, with a certificate from <folder>/ca.pem
 //   7866  http   another service on the same host, which asks for a login (HTTP Basic) on every address
+//   7867  http   the login page of 7862, which goes by the name localhost
+//   7868  http   the identity provider that this page can send on to, which goes by [::1]
 // The stand-in has buttons that save files the ways the Engine's client does, one whose file redirects to another
 // origin, a button that shares an image, a frame on its origin and one on another origin. Each frame reports to the
 // page what it found (window.qcFrames): whether it has Capacitor or any script message handler, and what came of its
 // microphone request. Its buttons offer a download, load a file of the page's origin into the page (target=_top) and
 // open it in a new window, which the app must all refuse. The frames report their clicks to the page (window.qcClicks).
-// GET /qc/basic asks for a login (HTTP Basic), and GET /qc/state says how often /api/once was requested.
+// GET /qc/insecure redirects to the login page. GET /qc/basic asks for a login (HTTP Basic), and GET /qc/state says how often /api/once was requested.
 // GET /qc/app says whether the core on this phone has made its folder in the app's data on the iPhone simulator (IPHONE,
 // or else the one that runs) ({"engineFolder": true}), which it does when it starts.
 import { execFileSync } from "node:child_process";
@@ -26,6 +29,7 @@ import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
 import { join } from "node:path";
 import { sh } from "./ios-core-app.mjs";
+import { signInSites } from "./sign-in-sites.mjs";
 
 const folder = process.argv[2];
 if (!folder) throw new Error("Usage: ios-sites.mjs <folder for the certificates>");
@@ -252,6 +256,7 @@ async function standIn(request, response) {
     return send(response, 302, { Location: `http://${other}:${sitePort}/files/link.bin` });
   }
   if (path === "/qc/basic") return askForLogin(response, "Stand-in");
+  if (path === "/qc/insecure") return send(response, 302, { Location: `${signIn.signIn}/login` });
   if (path === "/api/frame-file") {
     const headers = {
       "Content-Type": "text/plain",
@@ -288,15 +293,23 @@ function askForLogin(response, realm) {
 }
 
 /** @param {import("node:http").IncomingMessage} _request @param {import("node:http").ServerResponse} response */
-const redirect = (_request, response) => send(response, 302, { Location: "https://example.com/" });
+const redirect = (_request, response) => send(response, 302, { Location: "mailto:mobile-qc@example.com" });
+
+const signIn = {
+  engine: `http://127.0.0.1:${enginePort + 2}`,
+  signIn: `http://localhost:${enginePort + 7}`,
+  provider: `http://[::1]:${enginePort + 8}`,
+};
+const signInListeners = signInSites(signIn, "mobile-qc");
 
 for (const host of ["127.0.0.1", "::1"]) {
   createServer(standIn).listen(sitePort, host);
+  createServer(signInListeners.engine).listen(enginePort + 2, host);
+  createServer(signInListeners.signIn).listen(enginePort + 7, host);
+  createServer(signInListeners.provider).listen(enginePort + 8, host);
   createServer(redirect).listen(enginePort + 3, host);
   createSecureServer(tls("untrusted"), standIn).listen(enginePort + 4, host);
   createSecureServer(tls("trusted"), standIn).listen(enginePort + 5, host);
   createServer((_request, response) => askForLogin(response, "Another service")).listen(enginePort + 6, host);
 }
-console.log(
-  `[ios-sites] serving on ${sitePort} and ${enginePort + 3} to ${enginePort + 6}; the root to trust is ${join(folder, "ca.pem")}`,
-);
+console.log(`[ios-sites] serving on ${sitePort} to ${enginePort + 8}; the root to trust is ${join(folder, "ca.pem")}`);

@@ -44,6 +44,8 @@ Before you start, make sure that the other device lets your phone in and has a l
 3. Tap **Connect**.
 4. Sign in when Marinara asks for the login.
 
+A [login proxy](../REMOTE_ACCESS.md#login-proxies-forward-auth) in front of Marinara can show its own sign-in page in the app, but Google's sign-in page refuses to open there.
+
 The app asks for the camera when you tap **Scan**. On Android 17 and newer, Android also asks about **Nearby devices** the first time. Allow it, because the app cannot reach your network without it.
 
 ### Switch between your phone and another device
