@@ -18,13 +18,13 @@ Jede Karte hat eine Schaltfläche zum Überspringen. Auf der ersten Karte heißt
 
 ## So funktioniert die Tour
 
-Die Tour zeigt immer nur eine Karte auf einmal. Jede Karte hat einen Titel, eine kurze Erklärung und Fortschrittspunkte. Auf einem normalen Desktop-Bildschirm hebt ein pulsierender Ring die Schaltfläche hervor, um die es auf der Karte geht.
+Die Tour zeigt immer nur eine Karte auf einmal. Jede Karte hat einen Titel, eine kurze Erklärung und Fortschrittspunkte. Ein Ring hebt die Schaltfläche hervor, um die es auf der Karte geht. Der Ring pulsiert auf dem Computer und bleibt auf einem Touchscreen ruhig.
 
 Manche Schritte öffnen außerdem gleich das passende Panel oder den passenden Tab für dich. Der Schritt **Connections** (Verbindungen) öffnet zum Beispiel das Panel **Connections**.
 
-Klick auf **Next** (Weiter), um zur nächsten Karte zu kommen. Im letzten Schritt heißt die Schaltfläche **Get Started**.
+Klick auf **Next** (Weiter), um zur nächsten Karte zu kommen, oder auf **Back** (Zurück), um zur vorherigen zurückzukehren. Die erste Karte hat keine Schaltfläche **Back**. Im letzten Schritt heißt **Next** stattdessen **Get Started**.
 
-Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig unter der oberen Leiste. Auch hier markiert ein Ring die Schaltfläche. Bei **Chats** und den Panels ist das die Schaltfläche **More** (Mehr, drei Striche) in der oberen Leiste, weil sie dort über deren Menü geöffnet werden. Panels öffnen sich trotzdem und legen sich dann bildschirmfüllend über die Oberfläche.
+Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig unter der oberen Leiste. Bei **Chats** und den Panels liegt der Ring um die Schaltfläche **More** (Mehr, drei Striche) in der oberen Leiste, weil sie dort über deren Menü geöffnet werden. Panels öffnen sich trotzdem und legen sich dann bildschirmfüllend über die Oberfläche.
 
 ## Referenz: die 19 Schritte
 

@@ -18,13 +18,13 @@ Chaque carte a un bouton pour passer la visite. Sur la première carte, il affic
 
 ## Fonctionnement de la visite
 
-La visite affiche une carte à la fois. Chaque carte comporte un titre, une courte explication et des points de progression. Sur un écran d'ordinateur classique, un anneau pulsant met en évidence le bouton dont parle la carte.
+La visite affiche une carte à la fois. Chaque carte comporte un titre, une courte explication et des points de progression. Un anneau met en évidence le bouton dont parle la carte. L'anneau pulse sur un ordinateur et reste fixe sur un écran tactile.
 
 Certaines étapes ouvrent aussi pour toi le panneau ou l'onglet correspondant. Par exemple, l'étape **Connections** ouvre le panneau **Connections**.
 
-Clique sur **Next** (suivant) pour passer à la carte suivante. À la dernière étape, le bouton affiche **Get Started**.
+Clique sur **Next** (suivant) pour passer à la carte suivante, ou sur **Back** (retour) pour revenir à la précédente. La première carte n'a pas de bouton **Back**. À la dernière étape, **Next** affiche **Get Started**.
 
-Sur un téléphone ou un autre écran étroit, chaque carte s'affiche centrée sous la barre supérieure. Là aussi, un anneau signale le bouton. Pour **Chats** et les panneaux, c'est le bouton **More** (plus, trois traits) de la barre supérieure, car c'est son menu qui les ouvre. Les panneaux s'ouvrent quand même, en plein écran par-dessus l'application.
+Sur un téléphone ou un autre écran étroit, chaque carte s'affiche centrée sous la barre supérieure. Pour **Chats** et les panneaux, l'anneau entoure le bouton **More** (plus, trois traits) de la barre supérieure, car c'est son menu qui les ouvre. Les panneaux s'ouvrent quand même, en plein écran par-dessus l'application.
 
 ## Référence : les 19 étapes
 

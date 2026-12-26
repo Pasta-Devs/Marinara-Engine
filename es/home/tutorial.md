@@ -18,13 +18,13 @@ Cada tarjeta tiene un botón para saltar. En la primera tarjeta dice **Skip Tuto
 
 ## Cómo funciona el recorrido
 
-El recorrido muestra una tarjeta a la vez. Cada tarjeta tiene un título, una explicación corta y puntos de progreso. En una pantalla de escritorio normal, un anillo que pulsa resalta el botón del que habla la tarjeta.
+El recorrido muestra una tarjeta a la vez. Cada tarjeta tiene un título, una explicación corta y puntos de progreso. Un anillo resalta el botón del que habla la tarjeta. El anillo pulsa en una computadora y permanece quieto en una pantalla táctil.
 
 Algunos pasos también abren por ti el panel o la pestaña correspondiente. Por ejemplo, el paso **Connections** (Conexiones) abre el panel **Connections**.
 
-Haz clic en **Next** (Siguiente) para pasar a la siguiente tarjeta. En el último paso, el botón dice **Get Started**.
+Haz clic en **Next** (Siguiente) para pasar a la siguiente tarjeta, o en **Back** (Atrás) para volver a la anterior. La primera tarjeta no tiene botón **Back**. En el último paso, **Next** dice **Get Started**.
 
-En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debajo de la barra superior. Aquí también un anillo marca el botón. Para **Chats** y los paneles, es el botón **More** (Más, tres líneas) de la barra superior, porque ahí se abren desde su menú. Los paneles se siguen abriendo, como superposiciones a pantalla completa.
+En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debajo de la barra superior. Para **Chats** y los paneles, el anillo rodea el botón **More** (Más, tres líneas) de la barra superior, porque ahí se abren desde su menú. Los paneles se siguen abriendo, como superposiciones a pantalla completa.
 
 ## Referencia: los 19 pasos
 

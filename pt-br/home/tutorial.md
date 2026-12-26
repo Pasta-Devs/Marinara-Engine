@@ -18,13 +18,13 @@ Todo cartão tem um botão para pular. No primeiro cartão, ele aparece como **S
 
 ## Como o tour funciona
 
-O tour mostra um cartão por vez. Cada cartão traz um título, uma explicação curta e pontinhos de progresso. Em uma tela de computador normal, um anel pulsante destaca o botão de que o cartão está falando.
+O tour mostra um cartão por vez. Cada cartão traz um título, uma explicação curta e pontinhos de progresso. Um anel destaca o botão de que o cartão está falando. O anel pulsa no computador e fica parado em uma tela sensível ao toque.
 
 Algumas etapas também abrem para você o painel ou a aba correspondente. A etapa **Connections** (Conexões), por exemplo, abre o painel **Connections**.
 
-Clique em **Next** (avançar) para ir ao próximo cartão. Na última etapa, o botão mostra **Get Started**.
+Clique em **Next** (avançar) para ir ao próximo cartão ou em **Back** (voltar) para retornar ao anterior. O primeiro cartão não tem o botão **Back**. Na última etapa, **Next** mostra **Get Started**.
 
-No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo da barra superior. Aqui também um anel marca o botão. Para **Chats** e os painéis, é o botão **More** (mais, três linhas) da barra superior, porque ali eles abrem pelo menu dele. Os painéis continuam abrindo, como sobreposições em tela cheia.
+No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo da barra superior. Para **Chats** e os painéis, o anel fica em volta do botão **More** (mais, três linhas) da barra superior, porque ali eles abrem pelo menu dele. Os painéis continuam abrindo, como sobreposições em tela cheia.
 
 ## Referência: as 19 etapas
 
