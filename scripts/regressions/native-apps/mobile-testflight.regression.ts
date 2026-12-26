@@ -1,15 +1,23 @@
 // The iPhone TestFlight workflow's App Store Connect script (mobile/scripts/app-store-connect.mjs): the API token it
-// signs with the team key, the message that names each missing setting and where it goes, and what each state of an
-// uploaded build means for the run. Then the uploads that start by themselves after merges into staging
-// (scripts/testflight-after-merges.mjs, run by .github/workflows/mobile-testflight-auto.yml): which merge starts one,
-// and that a GitHub call that fails is no decision.
+// signs with the team key, the message that names each missing setting and where it goes, what each state of an uploaded
+// build means for the run, and the wait for Apple, against a stand-in server. Then the uploads that start by themselves
+// after merges into staging (scripts/testflight-after-merges.mjs, run by .github/workflows/mobile-testflight-auto.yml):
+// which merge starts one, that a GitHub call that fails is no decision, and that uploads wait for each other instead of
+// cancelling one another.
 import assert from "node:assert/strict";
 import { generateKeyPairSync, verify } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appStoreToken, buildOutcome, readKey } from "../../../mobile/scripts/app-store-connect.mjs";
+import {
+  appStoreToken,
+  buildOutcome,
+  readKey,
+  RETRIES,
+  waitForBuild,
+} from "../../../mobile/scripts/app-store-connect.mjs";
 import { DAILY_LIMIT, decideUpload, uploadAfterMerge } from "../../testflight-after-merges.mjs";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
@@ -36,6 +44,62 @@ function messageOf(run: () => unknown) {
 const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
 // The workflow writes the secret's text with printf '%s\n', so the file ends with a newline.
 const folder = keysFolder(`${pem}\n`);
+
+type Answer = { status?: number; body?: unknown; end?: "cut" | "drop" | "never" };
+/** What App Store Connect lists for the build, whose processing went as far as `processingState`. */
+const listed = (processingState: string): Answer => ({
+  body: {
+    data: [{ id: "b", type: "builds", attributes: { processingState } }],
+    included: [{ id: "d", type: "buildBetaDetails", attributes: { internalBuildState: "READY_FOR_BETA_TESTING" } }],
+  },
+});
+/** An error with a text of Apple's, which the line about asking again leaves out. */
+const failing = (status: number): Answer => ({
+  status,
+  body: { errors: [{ code: "UNEXPECTED_ERROR", detail: "Try again later" }] },
+});
+
+/**
+ * Waits for build 53.12.1 against a stand-in for App Store Connect that gives `answers` in turn when it is asked for
+ * the build, the last one from then on. Gives back how the wait ended, how often it asked and what it logged.
+ */
+async function waitWith(answers: Answer[], options: { minutes?: number; pause?: number; timeout?: number } = {}) {
+  let asked = 0;
+  const secrets = new Set([KEY_ID, ISSUER_ID]);
+  const apple = await startFakeProvider((request, response) => {
+    const token = request.headers.authorization ?? "";
+    assert.match(token, /^Bearer /u);
+    secrets.add(token.slice("Bearer ".length));
+    // The upload's record, which only adds Apple's reasons.
+    if (!request.url?.startsWith("/v1/builds?")) return response.end(JSON.stringify({ data: [] }));
+    const { status = 200, body, end } = answers[Math.min(asked, answers.length - 1)]!;
+    asked += 1;
+    if (end === "never") return;
+    if (end === "drop") return request.socket.destroy();
+    response.writeHead(status, { "content-type": "application/json" });
+    if (end === "cut") return response.write('{"data":[', () => request.socket.destroy());
+    response.end(typeof body === "string" ? body : JSON.stringify(body));
+  });
+  const { log } = console;
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  const lines: string[] = [];
+  let error = "";
+  try {
+    // In CI this file's own run has a summary, which is not the place for these.
+    delete process.env.GITHUB_STEP_SUMMARY;
+    console.log = (line: string) => void lines.push(line);
+    const key = readKey({ ...settings(), API_PRIVATE_KEYS_DIR: folder });
+    await waitForBuild(key, "6700000000", "2.5.4", "53.12.1", { api: apple.origin, pause: 0.01, ...options });
+  } catch (thrown) {
+    error = (thrown as Error).message;
+  } finally {
+    console.log = log;
+    if (summary !== undefined) process.env.GITHUB_STEP_SUMMARY = summary;
+    await apple.close();
+  }
+  for (const secret of secrets) assert.ok(![...lines, error].join("\n").includes(secret), "a secret was logged");
+  return { asked, error, retries: lines.filter((line) => line.includes("Asking again")) };
+}
 
 const NOW = Date.UTC(2026, 11, 26, 18);
 const HOUR = 60 * 60_000;
@@ -221,6 +285,67 @@ await runNamedCases([
     },
   },
   {
+    name: "one failed answer does not end the wait for Apple, whatever failed",
+    run: async () => {
+      const failed: [Answer, RegExp][] = [
+        [failing(500), /answered 500\./u],
+        [{ status: 503, body: "<html>Service Unavailable</html>" }, /answered 503\./u],
+        [failing(429), /answered 429\./u],
+        [{ end: "drop" }, /no whole answer/u],
+        [{ end: "cut" }, /no whole answer/u],
+      ];
+      for (const [answer, line] of failed) {
+        const { asked, error, retries } = await waitWith([answer, listed("PROCESSING"), listed("VALID")]);
+        assert.equal(error, "", String(line));
+        assert.equal(asked, 3, String(line));
+        assert.equal(retries.length, 1, String(line));
+        assert.match(retries[0]!, line);
+        assert.doesNotMatch(retries[0]!, /Try again later|UNEXPECTED_ERROR|html|\n/u);
+      }
+      // Not `asked`: on a slow machine a good answer may take longer than this too, and is asked for again.
+      const silent = await waitWith([{ end: "never" }, listed("VALID")], { timeout: 0.5 });
+      assert.equal(silent.error, "");
+      assert.match(silent.retries[0]!, /no whole answer \(TimeoutError\)/u);
+    },
+  },
+  {
+    name: "the wait gives up after too many failed answers in a row, and an answer in between starts the count again",
+    run: async () => {
+      const inARow = Array.from({ length: RETRIES }, () => failing(502));
+      const down = await waitWith([...inARow, failing(502), listed("VALID")]);
+      assert.equal(down.asked, RETRIES + 1);
+      assert.match(down.error, /answered 502 .*Try again later.* The upload went through/u);
+      const twice = await waitWith([...inARow, listed("PROCESSING"), ...inARow, listed("VALID")]);
+      assert.equal(twice.error, "");
+      assert.equal(twice.asked, 2 * RETRIES + 2);
+    },
+  },
+  {
+    name: "a refused build and a key Apple does not take end the wait at once",
+    run: async () => {
+      // Each after one failed answer, so that a wait which asks again still knows when not to.
+      const refused = await waitWith([failing(503), listed("INVALID"), listed("VALID")]);
+      assert.match(refused.error, /^Apple refused build 2\.5\.4 \(53\.12\.1\)/u);
+      assert.equal(refused.asked, 2);
+      for (const status of [401, 403]) {
+        const { asked, error } = await waitWith([failing(503), failing(status), listed("VALID")]);
+        assert.match(error, new RegExp(`^App Store Connect answered ${status} `, "u"));
+        assert.equal(asked, 2, String(status));
+      }
+    },
+  },
+  {
+    name: "the wait's time limit holds while Apple still works on the build and while requests fail",
+    run: async () => {
+      // One pause is longer than the whole wait.
+      for (const answer of [listed("PROCESSING"), failing(503)]) {
+        const { asked, error } = await waitWith([answer, listed("VALID")], { minutes: 0.001, pause: 0.1 });
+        assert.match(error, /^Apple had not finished build 2\.5\.4 \(53\.12\.1\)/u);
+        assert.equal(asked, 1);
+      }
+    },
+  },
+  {
     name: "a merge starts an upload unless a newer merge that changes the app has its own run",
     run: () => {
       assert.equal(starts(), true);
@@ -278,6 +403,31 @@ await runNamedCases([
       assert.equal(starts({ uploads: [upload(waiting)] }), true);
       const own = upload({ ...waiting, triggering_actor: { login: "github-actions[bot]" } });
       assert.equal(starts({ uploads: [own] }), true);
+    },
+  },
+  {
+    name: "uploads wait for each other and none is cancelled, and a pull request's newer build replaces its older one",
+    run: () => {
+      const block = /^concurrency:\n((?: {2}.*\n)+)/mu.exec(workflowText("mobile-testflight.yml"))?.[1] ?? "";
+      const settingsFor = (event_name: string) =>
+        Object.fromEntries(
+          [...block.matchAll(/^ {2}([\w-]+): (.*)\$\{\{ (.*) \}\}$/gmu)].map(([, name, text, expression]) => {
+            // These expressions mean the same in JavaScript.
+            const value = new Function("github", `return ${expression}`)({ event_name, ref: "refs/pull/1/merge" });
+            return [name, text ? text + value : value];
+          }),
+        );
+      assert.deepEqual(settingsFor("workflow_dispatch"), {
+        group: "mobile-testflight-upload",
+        queue: "max",
+        "cancel-in-progress": false,
+      });
+      // GitHub fails a run whose group has `max` and cancels what is in progress, before its first job.
+      assert.deepEqual(settingsFor("pull_request"), {
+        group: "mobile-testflight-refs/pull/1/merge",
+        queue: "single",
+        "cancel-in-progress": true,
+      });
     },
   },
   {
