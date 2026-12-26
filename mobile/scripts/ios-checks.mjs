@@ -95,15 +95,22 @@ const results = Object.fromEntries(
 /** The steps' environment, to which each step can add. @type {Record<string, string>} */
 const env = {};
 
-/** Whether a step's `if` holds, for the conditions the job uses. @param {string} [condition] */
+/**
+ * Whether a step's `if` holds, for the conditions the job uses. GitHub runs the job's parts side by side, each on a Mac of
+ * its own. This Mac is every part, so a step of any part runs.
+ * @param {string} [condition]
+ */
 function holds(condition = "success()") {
-  const text = condition.replace(/^\$\{\{(.*)\}\}$/s, "$1").trim();
+  const text = condition
+    .replace(/^\$\{\{(.*)\}\}$/s, "$1")
+    .replace(/matrix\.part [!=]= '[\w-]+'/g, "true")
+    .trim();
   const terms = /(always|success|cancelled)\(\)/.test(text) ? text : `success() && ${text}`;
   return terms
     .split("&&")
     .map((part) => {
       const term = part.trim();
-      if (term === "always()" || term === "!cancelled()") return true;
+      if (["always()", "!cancelled()", "true"].includes(term)) return true;
       if (term === "success()") return !failed;
       const step = results[/^steps\.([\w-]+)\.outcome == 'success'$/.exec(term)?.[1] ?? ""];
       if (!step) throw new Error(`${basename(self)} cannot read the condition "${condition}".`);

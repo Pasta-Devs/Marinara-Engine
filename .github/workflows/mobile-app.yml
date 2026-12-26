@@ -3,19 +3,19 @@ name: Mobile App
 # The Android app (mobile/): its type-check and Prettier, then a debug APK with the Engine's core and interface inside,
 # uploaded to the run (never to a release), and a release build in which only the connect screen's own call may start
 # the core or its server. Both APKs must carry the backup rules: the Engine's data folder moves to a new phone, and
-# nothing goes to a cloud backup. Then checks on an Android emulator. First what Android copies off the phone under
-# those rules. Then the app's native HTTP for the Engine's core, against a test server on the runner. Then the Engine's
-# files in the app's own folder: the contract's cases through the app's channel, timings, who can reach the files, and a
-# write cut short by stopping the app. Then the choice between the Engine on this phone and one on another device, made
-# on the screen as a person does, in the debug build and in the release build. Then the core itself in its own web view,
-# driven through the app's relay: its start, requests, streams, the app's life and the numbers. Then that a message
-# between the core and the app does not wait for the app's UI thread, with the numbers, and who may open a socket for
-# one. Then the Engine's own interface on that core: Home, a chat, files in and out, and the guards around its server.
-# Then the client: connect to an Engine started on the runner, relaunch straight into it, sign in through the app's own
-# dialog, save files from a stand-in site into Downloads, then change server and see the Engine's Home. Beside that job,
-# Android 17's local network permission and its Back gesture on an Android 17 emulator (android-17). The iPhone and iPad
-# app gets the checks of the Engine's files, of the core's HTTP, of the Engine's interface on its core and of the choice,
-# and the same client checks, on iOS simulators (ios-simulator, see mobile/README.md).
+# nothing goes to a cloud backup. Then checks on Android emulators, in parts that run side by side (android-emulator):
+# what Android copies off the phone under those rules. The app's native HTTP for the Engine's core, against a test server
+# on the runner. The Engine's files in the app's own folder: the contract's cases through the app's channel, timings, who
+# can reach the files, and a write cut short by stopping the app. The choice between the Engine on this phone and one on
+# another device, made on the screen as a person does, in the debug build and in the release build. The core itself in
+# its own web view, driven through the app's relay: its start, requests, streams, the app's life and the numbers. That a
+# message between the core and the app does not wait for the app's UI thread, with the numbers, and who may open a socket
+# for one. The Engine's own interface on that core: Home, a chat, files in and out, and the guards around its server. The
+# client: connect to an Engine started on the runner, relaunch straight into it, sign in through the app's own dialog,
+# save files from a stand-in site into Downloads, then change server and see the Engine's Home. Beside them, Android 17's
+# local network permission and its Back gesture on an Android 17 emulator (android-17). The iPhone and iPad app gets the
+# checks of the Engine's files, of the core's HTTP, of the Engine's interface on its core and of the choice, and the same
+# client checks, on iOS simulators, in parts too (ios-simulator, see mobile/README.md).
 #
 # On a pull request it runs when the app, the core bundle's build, the server's files that only a phone uses or this
 # workflow change. The check job runs the type-check and Prettier for every such change and works out which app the pull
@@ -35,7 +35,7 @@ on:
         default: false
   schedule:
     # GitHub reads the schedule on main and runs it there. All it does is start this workflow on staging (the job nightly).
-    # Clear of the other scheduled runs: a run takes up to an hour and a half, and playwright.yml's matrix starts at 08:17.
+    # Clear of the other scheduled runs: playwright.yml's matrix starts at 08:17.
     - cron: "47 5 * * *"
   pull_request:
     branches: [staging, main]
@@ -311,11 +311,21 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The checks on an emulator, in parts that run side by side, each on a runner and an emulator of its own:
+  # - core: the Engine's core in the app. It builds nothing.
+  # - interface: what Android copies off the phone, the app's native HTTP, the Engine's files in the app's folder, what
+  #   the core's channels wait for and the Engine's interface on that core.
+  # - connect: the choice between two Engines, and the client.
+  # A part that fails fails the run, and the others run to their end. A new check goes into the part that ends first.
   emulator:
     name: android-emulator
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [core, interface, connect]
     # Nothing here needs onnxruntime-node's CUDA add-on (see playwright.yml).
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
@@ -331,6 +341,12 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # Installs Android's image, creates the emulator and boots it while the steps below build and download.
+      - name: Start booting the emulator
+        run: |
+          nohup bash -c 'scripts/perf/setup-android.sh --no-smoke; echo $? > "$RUNNER_TEMP/boot.result"' \
+            >"$RUNNER_TEMP/boot.log" 2>&1 &
+
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
@@ -340,9 +356,15 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: pnpm
+          cache: ${{ matrix.part != 'core' && 'pnpm' || '' }}
 
+      # The Engine that the emulator connects to, and the one whose profile the check of the interface moves over. The
+      # low-memory build is the one Termux makes. It leaves out the type-checks, which Pull Request Checks and android-17
+      # run, and compresses the client less, which no check reads.
       - name: Build Marinara Engine
+        if: matrix.part != 'core'
+        env:
+          MARINARA_LOW_MEMORY_BUILD: "1"
         run: |
           pnpm install --frozen-lockfile
           pnpm build
@@ -352,6 +374,7 @@ jobs:
       # test only) lets it count as this computer, with no login. The runner's network address counts as another
       # device, which needs the login.
       - name: Start the Engine with a login
+        if: matrix.part != 'core'
         run: |
           password="$(openssl rand -hex 16)"
           # The UI test's log shows what it types cut short, so its beginnings are masked too.
@@ -372,16 +395,22 @@ jobs:
           path: ${{ runner.temp }}/apk
 
       - name: Download the release build
+        if: matrix.part == 'connect'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-release-for-the-emulator
           path: ${{ runner.temp }}/release
 
-      - name: Boot the emulator
-        run: scripts/perf/setup-android.sh --no-smoke
+      - name: Wait for the emulator
+        timeout-minutes: 15
+        run: |
+          until [ -s "$RUNNER_TEMP/boot.result" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/boot.log"
+          exit "$(cat "$RUNNER_TEMP/boot.result")"
 
       # Android's own backup service, through the emulator's local test transport. Nothing leaves the emulator.
       - name: Check what Android copies off the phone
+        if: matrix.part == 'interface'
         timeout-minutes: 10
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
@@ -389,9 +418,10 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node mobile/scripts/emulator-backup.mjs "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Runs before the Engine check, which ends with the emulator gone. The emulator reaches the check's own test server
-      # at 10.0.2.2 and at the runner's network address, so one request can be pinned to each.
+      # The emulator reaches the check's own test server at 10.0.2.2 and at the runner's network address, so one request can
+      # be pinned to each.
       - name: Check the app's native HTTP on the emulator
+        if: matrix.part == 'interface'
         timeout-minutes: 15
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
@@ -400,8 +430,9 @@ jobs:
           node mobile/scripts/emulator-http.mjs "$APK" --lan "$(hostname -I | awk '{print $1}')" \
             --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Before the client check, which ends on the Engine's Home (the emulator stops soon after it draws Home).
+      # Before the check of the interface, which ends on the Engine's Home (the emulator stops soon after it draws Home).
       - name: Keep the Engine's files in the app's folder on the emulator
+        if: matrix.part == 'interface'
         timeout-minutes: 20
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
@@ -413,6 +444,7 @@ jobs:
       # Starts the app from the launcher and taps, with no adb extra. It draws the Engine's Home with settings that the
       # emulator outlives (lightenDrawing() in emulator-kit.mjs), and removes the app at its end.
       - name: Choose the Engine on this phone, and one on another device, on the emulator
+        if: matrix.part == 'connect'
         timeout-minutes: 20
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
@@ -422,8 +454,9 @@ jobs:
             --release "$RUNNER_TEMP/release/release-for-the-emulator.apk" --out "$RUNNER_TEMP/mobile-qc" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Before the client check, which ends with the emulator gone. The core's provider stand-in runs on this runner.
+      # The core's provider stand-in runs on this runner.
       - name: Run the Engine's core in the app on the emulator
+        if: matrix.part == 'core'
         timeout-minutes: 25
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
@@ -434,6 +467,7 @@ jobs:
       # How long a message between the core and the app waits for the app's UI thread, over the web view's listeners and
       # over the core's sockets. It fails when a socket waits for that thread, or lets in who may not open one.
       - name: Measure what the core's channels wait for on the emulator
+        if: matrix.part == 'interface'
         timeout-minutes: 10
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
@@ -441,9 +475,9 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node mobile/scripts/emulator-channels.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Before the client check, which ends with the emulator gone. This one draws the Engine's Home too, with settings
-      # that the emulator outlives (see the script).
+      # Last in its part. It draws the Engine's Home, with settings that the emulator outlives (see the script).
       - name: Show the Engine's interface on the app's core on the emulator
+        if: matrix.part == 'interface'
         timeout-minutes: 20
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
@@ -452,6 +486,7 @@ jobs:
           node mobile/scripts/emulator-interface.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Connect, relaunch, sign in and save files on the emulator
+        if: matrix.part == 'connect'
         timeout-minutes: 15
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
@@ -462,7 +497,7 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       # adb waits without end for a device that has gone, hence the time limits. The emulator stops about a minute
-      # after the app draws the Engine's Home, so after a passing check it is usually gone here.
+      # after the app draws the Engine's Home, so after a passing check it is usually gone here, and then there is no log.
       - name: Collect the logs
         if: always()
         timeout-minutes: 5
@@ -471,21 +506,21 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mobile-qc"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/mobile-qc/" 2>/dev/null || true
           timeout 10 "$adb" devices -l || true
-          timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/mobile-qc/logcat.txt" 2>/dev/null || true
+          [ "$(timeout 10 "$adb" get-state)" != device ] ||
+            timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/mobile-qc/logcat.txt" 2>/dev/null || true
           cp /tmp/android-qc/emulator.log "$RUNNER_TEMP/mobile-qc/" 2>/dev/null || true
 
       - name: Upload the screenshots and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mobile-app-emulator
+          name: mobile-app-emulator-${{ matrix.part }}
           path: ${{ runner.temp }}/mobile-qc/
           if-no-files-found: ignore
           retention-days: 7
 
   # Android 17's local network permission (mobile/android/.../LocalNetwork.java) and its Back gesture. A job of its own
-  # beside android-emulator, which boots Android 15 and takes over half an hour: this one takes 6 minutes, and neither's
-  # failure hides the other.
+  # beside android-emulator, which boots Android 15.
   android-17:
     name: android-17
     needs: apk
@@ -576,16 +611,31 @@ jobs:
   # (mobile/ios/App/AppUITests/): the choice of the Engine on this phone, in the debug build and in the release build, and
   # the client on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
   # mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
+  #
+  # On GitHub they run in parts side by side, each on a Mac of its own. Every part builds the Engine and
+  # the debug app for itself, in under three minutes, and then boots its simulator:
+  # - interface: the Engine's files, then the interface on the core.
+  # - this-phone: the choice of the Engine on this phone. It alone builds, checks and uploads the release build.
+  # - iphone: the core's HTTP, the times of the starts and the client on the iPhone.
+  # - ipad: the client and the pictures on the iPad.
+  # A part that fails fails the run, and the others run to their end. The organization's plan runs five macOS jobs at a
+  # time, for all pull requests together, so a new check goes into the part that ends first and not into one more part.
+  #
   # A developer's Mac runs this job's run blocks too: `pnpm --dir mobile check:ios` (mobile/scripts/ios-checks.mjs) reads
-  # them from this file. It takes its own values for DEVELOPER_DIR and the lines from IOS_RUNTIME down, and leaves the
-  # uses steps out. A step whose id starts with build- can be skipped there, one with check- can be asked for by name,
-  # and the others always run. When it cannot read an expression, a condition or a step's key, the check job fails.
+  # them from this file. It is every part at once, so it runs the steps of all parts in their order here. It takes its own
+  # values for DEVELOPER_DIR and the lines from IOS_RUNTIME down, and leaves the uses steps out. A step whose id starts
+  # with build- can be skipped there, one with check- can be asked for by name, and the others always run. When it cannot
+  # read an expression, a condition or a step's key, the check job fails.
   ios:
     name: ios-simulator
     needs: check
     if: needs.check.outputs.ios == 'true'
     runs-on: xcode-27
-    timeout-minutes: 105
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [interface, this-phone, iphone, ipad]
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
@@ -609,22 +659,23 @@ jobs:
         with:
           run_install: false
 
+      # No cache of the packages: here it takes longer to unpack than they take to download.
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
 
       - name: Install the app's packages
         id: build-packages
         run: pnpm --dir mobile install --frozen-lockfile
 
+      # On GitHub the low-memory build, which is the one Termux makes. It leaves out the type-checks, which Pull Request
+      # Checks and android-17 run, and compresses the client less, which the app leaves out anyway. A developer's Mac makes
+      # the whole build, whose declarations an editor reads.
       - name: Build Marinara Engine
         id: build-engine
         run: |
+          [ "$GITHUB_ACTIONS" != true ] || export MARINARA_LOW_MEMORY_BUILD=1
           pnpm install --frozen-lockfile
           pnpm build
 
@@ -663,6 +714,7 @@ jobs:
       # carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
       - name: Build for release and check what it holds
         id: build-release
+        if: matrix.part == 'this-phone'
         run: |
           xcodebuild build -quiet -project "$PROJECT" -scheme App -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO
@@ -682,6 +734,7 @@ jobs:
       # A workflow artifact only, kept for a week. It runs in a simulator, not on a phone.
       - name: Zip the simulator build
         id: build-zip
+        if: matrix.part == 'this-phone'
         run: |
           mkdir -p "$RUNNER_TEMP/app"
           zip="$RUNNER_TEMP/app/marinara-engine-$VERSION-ios-simulator.zip"
@@ -689,6 +742,7 @@ jobs:
           echo "The release build for the simulator, zipped: $(stat -f %z "$zip") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the simulator build
+        if: matrix.part == 'this-phone'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: marinara-engine-${{ env.VERSION }}-ios-simulator
@@ -700,6 +754,7 @@ jobs:
       # counts it as this computer (no login), and at the runner's network address as another device (the login).
       - name: Start the Engine with a login and the stand-in sites
         id: engine
+        if: matrix.part != 'interface'
         run: |
           password="$(openssl rand -hex 16)"
           # The UI test's log shows what it types cut short, so its beginnings are masked too.
@@ -721,18 +776,21 @@ jobs:
           done
           tail -50 "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log"; exit 1
 
-      # The keyboard's setting is the Simulator app's, for every simulator, so a developer's Mac keeps its own.
+      # After the builds, not beside them: a simulator's first boot keeps GitHub's Mac (3 cores, 7 GB of memory) busy for
+      # about 20 minutes, and builds beside it take longer than the two in a row. The checks run meanwhile, those that time
+      # the app last. The keyboard's setting is the Simulator app's, for every simulator, so a developer's Mac keeps its own.
       - name: Boot the iPhone simulator
         id: iphone
+        if: matrix.part != 'ipad'
         run: |
           [ "$GITHUB_ACTIONS" != true ] || defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl boot "$IPHONE"
           xcrun simctl bootstatus "$IPHONE" -b
-          xcrun simctl keychain "$IPHONE" add-root-cert "$RUNNER_TEMP/sites/ca.pem"
 
       # Before the UI tests, which start with an app that was never opened: the check deletes the app at its end.
       - name: Keep the Engine's files in the app's folder on the iPhone
         id: check-files
+        if: matrix.part == 'interface'
         timeout-minutes: 20
         run: |
           node mobile/scripts/ios-device-files.mjs --device "$IPHONE" \
@@ -743,7 +801,7 @@ jobs:
       # end. Its test servers run on this machine, whose network the simulator shares.
       - name: Send the core's requests from the iPhone
         id: check-http
-        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && matrix.part == 'iphone' }}
         timeout-minutes: 12
         run: |
           node mobile/scripts/ios-http.mjs --device "$IPHONE" \
@@ -752,8 +810,8 @@ jobs:
       # Like the two above, it deletes the app at its end. Its stand-in provider runs on this machine.
       - name: Show the Engine's interface on the iPhone's own core
         id: check-interface
-        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
-        timeout-minutes: 25
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && matrix.part == 'interface' }}
+        timeout-minutes: 30
         run: |
           node mobile/scripts/ios-interface.mjs --device "$IPHONE" \
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
@@ -763,7 +821,7 @@ jobs:
       # start, and it fails only when a start takes longer than any runner's. Before the UI tests, which slow a start down.
       - name: Time the app's starts on the iPhone
         id: check-launch
-        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && matrix.part == 'iphone' }}
         timeout-minutes: 10
         run: |
           node mobile/scripts/ios-launch-times.mjs --device "$IPHONE" --engine "http://127.0.0.1:$QC_PORT" \
@@ -775,7 +833,7 @@ jobs:
       # away than the film it makes otherwise.
       - name: Choose the Engine on this phone, as a person does
         id: check-this-phone
-        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && matrix.part == 'this-phone' }}
         timeout-minutes: 30
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
@@ -803,21 +861,24 @@ jobs:
       # Runs after a failed check above too, so that one run shows all.
       - name: Connect, sign in, save files and check the boundary on the iPhone
         id: check-iphone
-        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && matrix.part == 'iphone' }}
         timeout-minutes: 35
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
           TEST_RUNNER_ENGINE_USER: mobileqc
         run: |
+          # The authority of the stand-in site that the app must trust.
+          xcrun simctl keychain "$IPHONE" add-root-cert "$RUNNER_TEMP/sites/ca.pem"
           TEST_RUNNER_ENGINE_REMOTE="$QC_REMOTE" TEST_RUNNER_ENGINE_PASSWORD="$QC_PASSWORD" \
             xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPHONE" \
             -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/IPhoneTests \
             -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
 
-      # Runs after a failed iPhone step too, so that one run shows both. Booting the iPad takes about eight minutes.
+      # Runs after a failed iPhone step too, so that one run shows both. The iPhone is shut down first: two simulators at
+      # once slow GitHub's Mac down so much that checks fail.
       - name: Connect and see Home on the iPad
         id: check-ipad
-        if: ${{ !cancelled() && steps.engine.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.engine.outcome == 'success' && matrix.part == 'ipad' }}
         timeout-minutes: 25
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
@@ -836,10 +897,13 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/files-ipad.xcresult" || failed=1
           exit "$failed"
 
+      # Without the simulators: beside one, reading a test's result took GitHub's Mac up to three minutes.
       - name: Collect the screenshots and logs
         if: always()
         timeout-minutes: 5
         run: |
+          xcrun simctl shutdown "$IPHONE" || true
+          xcrun simctl shutdown "$IPAD" || true
           mkdir -p "$QC_OUT"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log" "$QC_OUT/" 2>/dev/null || true
           for device in this-phone files this-phone-release iphone ipad files-ipad; do
@@ -863,7 +927,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mobile-app-ios-simulator
+          name: mobile-app-ios-simulator-${{ matrix.part }}
           path: ${{ env.QC_OUT }}/
           if-no-files-found: ignore
           retention-days: 7
