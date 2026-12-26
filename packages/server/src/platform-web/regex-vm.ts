@@ -50,14 +50,19 @@ function replaceWithNothing(regex: BoundedRegExp, text: string): string {
   return result + text.slice(next);
 }
 
-export const runRegexWithTimeout: typeof Platform.runRegexWithTimeout = (call, regex, text, timeoutMs) => {
+/** The matcher for one call, whose time starts now. */
+function boundedFor(regex: RegExp, timeoutMs: number, shortcuts: boolean): BoundedRegExp {
   // Node's vm takes a whole number of milliseconds from 1 up, and says so in these words.
   if (!Number.isInteger(timeoutMs)) throw outOfRange("options.timeout", "an integer", timeoutMs);
   if (timeoutMs < 1 || timeoutMs > 4_294_967_295) {
     throw outOfRange("options.timeout", ">= 1 && <= 4294967295", timeoutMs);
   }
   const budget: Budget = { timeoutMs, deadline: performance.now() + timeoutMs };
-  const bounded = new BoundedRegExp(regex.source, regex.flags, budget, call !== "replace");
+  return new BoundedRegExp(regex.source, regex.flags, budget, shortcuts);
+}
+
+export const runRegexWithTimeout: typeof Platform.runRegexWithTimeout = (call, regex, text, timeoutMs) => {
+  const bounded = boundedFor(regex, timeoutMs, call !== "replace");
   if (call === "test") return bounded.test(String(text));
   if (call === "replace") {
     if (typeof text !== "string") throw new TypeError("__text.replace is not a function");
@@ -66,4 +71,21 @@ export const runRegexWithTimeout: typeof Platform.runRegexWithTimeout = (call, r
   const hits: number[] = [];
   for (let index = 0; index < text.length; index += 1) if (bounded.test(String(text[index]))) hits.push(index);
   return hits;
+};
+
+export const countReplacedWithTimeout: typeof Platform.countReplacedWithTimeout = (regex, texts, timeoutMs) => {
+  let done = 0;
+  try {
+    // As for "replace" above: no shortcuts, since the web view's own RegExp runs once this has passed.
+    const bounded = boundedFor(regex, timeoutMs, false);
+    for (const text of texts) {
+      if (typeof text !== "string") break;
+      bounded.lastIndex = 0;
+      replaceWithNothing(bounded, text);
+      done += 1;
+    }
+  } catch {
+    // As on a computer: the caller runs the text it stopped at on its own, which says what is wrong with it.
+  }
+  return done;
 };

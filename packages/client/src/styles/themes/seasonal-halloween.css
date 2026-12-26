@@ -202,11 +202,6 @@
   }
 }
 
-html[data-marinara-reduced-effects="true"] .mari-seasonal-home__sky,
-html[data-marinara-effects-paused="true"] .mari-seasonal-home__sky {
-  animation-play-state: paused;
-}
-
 @media (prefers-reduced-motion: reduce) {
   /* !important: the per-bat rules above are more specific. */
   .mari-seasonal-home__sky {

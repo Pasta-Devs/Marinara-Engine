@@ -85,8 +85,17 @@ export function launcherNotice({ launcher, version, retired = false, platform = 
   ].map((line) => (line ? `  ${line}` : ""));
 }
 
-// realpathSync: Node names this module by its real path, also when the install is opened through a link.
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// The same question as in protect-launcher-data.mjs, which says why it resolves folder links (#11741).
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   const launcher = process.env.MARINARA_LAUNCHER;
   if (LAUNCHERS.includes(launcher)) {
     const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));

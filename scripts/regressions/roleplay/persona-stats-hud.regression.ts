@@ -305,6 +305,7 @@ for (const surface of surfaces) {
     Audio: class extends EventTarget {},
     document: Object.assign(new EventTarget(), { visibilityState: "visible", hasFocus: () => true }),
     window: globalThis,
+    location: { hostname: "localhost" },
     addEventListener: page.addEventListener.bind(page),
     removeEventListener: page.removeEventListener.bind(page),
     dispatchEvent: page.dispatchEvent.bind(page),

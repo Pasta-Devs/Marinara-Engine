@@ -23,6 +23,13 @@ export function legacyFightOptions(options: MultiplayerFight["options"]) {
     }));
 }
 
+/** Guests from before turn notices reject a message's `brokenTurn` and the `wordless-turn` event. Apply to a
+ * schema-validated copy, like `stripAdventureFields`. */
+export function stripTurnNotices(snapshot: MultiplayerSnapshot) {
+  snapshot.messages = snapshot.messages.filter((message) => message.event?.type !== "wordless-turn");
+  for (const message of snapshot.messages) delete message.brokenTurn;
+}
+
 /** Older version 1 guests reject unknown fields. Apply to a schema-validated copy so that
  * one guest's capabilities cannot affect the host or another guest. */
 export function stripAdventureFields(snapshot: MultiplayerSnapshot) {

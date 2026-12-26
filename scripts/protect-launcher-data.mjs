@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { chmod, cp, lstat, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, resolve, sep } from "node:path";
 import { parseEnv } from "node:util";
@@ -784,9 +785,24 @@ async function main() {
   throw new Error("Usage: node scripts/protect-launcher-data.mjs <snapshot|restore-if-missing|check-target <ref>|unshard>");
 }
 
-// pathToFileURL handles Windows drive letters; new URL(path, "file:") parses
-// "D:" as a URL scheme and crashes fileURLToPath with ERR_INVALID_URL_SCHEME.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Whether Node was started with this file. Node names a module by its real path, so when the install is opened through a
+// folder link (a junction on Windows), the path it was started with has to be resolved before the two are the same.
+// Without that main() never runs, and the start scripts read the exit code 0 as success (#11741).
+// Every other script that a launcher runs and another file imports carries the same function. It is no shared module,
+// because the Docker images and the desktop app copy single files out of scripts/.
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  // pathToFileURL handles Windows drive letters; new URL(path, "file:") parses
+  // "D:" as a URL scheme and crashes fileURLToPath with ERR_INVALID_URL_SCHEME.
+  if (import.meta.url === pathToFileURL(process.argv[1]).href) return true;
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   main().catch((error) => {
     console.error(`  [ERROR] Could not protect launcher data: ${error instanceof Error ? error.message : error}`);
     process.exitCode = 1;

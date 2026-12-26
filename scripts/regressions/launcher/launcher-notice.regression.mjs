@@ -3,15 +3,29 @@
 //   - the update guard refuses a target without the start script, or with a stub that carries the marker, and only for
 //     a start script: the installers and the Termux APK, which name none, see no new answer,
 //   - the real scripts, run in a made-up checkout, print the notice, tell the server which of them started it, finish
-//     the run that updates, and start the version they have when the update target dropped them.
+//     the run that updates, and start the version they have when the update target dropped them,
+//   - every script a launcher runs also works when the install is opened through a folder link (#11741, #11747).
 // Windows runs start.bat, the other systems the two shell scripts. run-launcher-regressions.mjs names this file, so
 // Platform Artifact Checks run it on Windows and macOS too.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { formatUpdateReminder, LATEST_RELEASE_URL } from "../../check-launcher-update.mjs";
 import { launcherNotice, launcherReplacement, MOVE_GUIDE_URL } from "../../launcher-notice.mjs";
 import { LAUNCHERS, targetSupportsLauncher } from "../../protect-launcher-data.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
@@ -324,6 +338,13 @@ try {
     return folder;
   };
 
+  /** Opens an install through a folder link: a junction on Windows, which needs no special rights. */
+  const linkTo = (folder) => {
+    const link = `${folder} link`;
+    symlinkSync(folder, link, "junction");
+    return link;
+  };
+
   const checkStart = (launcher) => {
     const noticeAt = (output, retired) => {
       const notice = launcherNotice({ launcher, version: "3.0.0", retired }).join("\n");
@@ -340,12 +361,13 @@ try {
     assert.equal(git(updating, "rev-parse", "HEAD"), ordinary, `${launcher} must still update to an ordinary target`);
 
     // Refused: the target dropped the script (stable channel) or left a stub with the marker (staging channel).
-    for (const [branch, retiredTarget] of [
-      ["main", deleted],
-      ["staging", stubs],
+    for (const [branch, retiredTarget, linked] of [
+      ["main", deleted, false],
+      ["staging", stubs, false],
+      ["main", deleted, true],
     ]) {
       const refusing = install(branch, first, retiredTarget);
-      const output = start(refusing, launcher);
+      const output = start(linked ? linkTo(refusing) : refusing, launcher);
       assert.match(output, /Not updating: newer versions no\n\s+longer run from /u);
       assert.doesNotMatch(output, /older than your data format|could not verify/iu);
       noticeAt(output, true);
@@ -353,10 +375,182 @@ try {
     }
   };
 
+  // ── The scripts a start script asks, through a folder link ──
+
+  // Node names a script by its real path and hands it the path it was started with. A script that compares the two
+  // without resolving the link does nothing and ends with 0, which a start script reads as "checked". The start scripts
+  // pass a relative path: Windows keeps the link in the current folder. Other systems don't, so there only the absolute
+  // path goes through the link.
+  const realInstall = install("main", first, deleted);
+  const linkedInstall = linkTo(realInstall);
+  // Stands in for GitHub, whose newest release is always one ahead of the made-up install.
+  const newerRelease = "https://github.com/Pasta-Devs/Marinara-Engine/releases/tag/v3.0.1";
+  const standInForGitHub = join(temporary, "stand-in-for-github.mjs");
+  writeFileSync(
+    standInForGitHub,
+    `globalThis.fetch = async (url) => ({ ok: url === ${JSON.stringify(LATEST_RELEASE_URL)}, url: ${JSON.stringify(newerRelease)} });\n`,
+  );
+  const updateAvailable = { NODE_OPTIONS: `--import=${pathToFileURL(standInForGitHub).href}` };
+  // How to call each script a launcher runs so that it has something to say here. One that does nothing shows.
+  const launcherScripts = {
+    "check-client-build.mjs": {},
+    "check-launcher-update.mjs": { env: updateAvailable },
+    "check-port-available.mjs": { env: { PORT: "none" } },
+    "check-workspace-install.mjs": {},
+    "launcher-notice.mjs": { env: { MARINARA_LAUNCHER: "start.sh" } },
+    "protect-launcher-data.mjs": { args: ["check-target", deleted], env: { MARINARA_LAUNCHER: "start.sh" } },
+    "read-launcher-env.mjs": { args: [".env", "SSL_CERT"] },
+    "run-server.mjs": { args: ["--open-browser"] },
+  };
+  for (const path of [
+    ...Object.keys(launcherScripts).map((name) => `scripts/${name}`),
+    "scripts/server-supervisor.mjs",
+    "packages/server/scripts/write-build-meta.mjs",
+  ])
+    cpSync(join(repositoryRoot, path), join(realInstall, path));
+  /** Runs one of an install's scripts the way a start script does, or by its whole path. */
+  const runScript = (folder, way, script, args = [], env = {}) => {
+    const path = join("scripts", script);
+    const result = spawnSync(process.execPath, [way === "relative" ? path : join(folder, path), ...args], {
+      cwd: folder,
+      env: { ...environment, ...env },
+      encoding: "utf8",
+    });
+    return { status: result.status, output: `${result.stdout}${result.stderr}` };
+  };
+
+  const checkEveryScript = () => {
+    const launched = new Set();
+    for (const launcher of [
+      ...LAUNCHERS,
+      "start-local.bat",
+      "win/installer/install.bat",
+      "win/installer/installer.nsi",
+      "android/app/src/main/java/com/marinara/engine/MainActivity.java",
+    ])
+      for (const [, name] of launcherBytes(launcher)
+        .toString("utf8")
+        .matchAll(/\bnode (?:\.\.\/){0,2}scripts[\\/]([\w-]+\.mjs)/gu))
+        launched.add(name);
+    assert.deepEqual(
+      [...launched].sort(),
+      Object.keys(launcherScripts),
+      "launcherScripts must say how to call each script a launcher runs, and no other",
+    );
+    write(realInstall, ".env", "SSL_CERT=cert.pem\n");
+    rmSync(join(realInstall, "packages/client/dist"), { recursive: true, force: true });
+    const silent = [];
+    for (const [script, { args, env }] of Object.entries(launcherScripts)) {
+      const expected = runScript(realInstall, "relative", script, args, env);
+      assert.notDeepEqual(expected, { status: 0, output: "" }, `${script} must have something to say here`);
+      for (const way of ["relative", "absolute"]) {
+        const linked = runScript(linkedInstall, way, script, args, env);
+        if (!isDeepStrictEqual(linked, expected)) silent.push({ script, way, linked, expected });
+      }
+    }
+    assert.deepEqual(silent, [], "a script must do the same through a folder link as without one");
+  };
+
+  // Node puts the first argument where a script's path would be when it is given code instead of a script.
+  const checkImports = () => {
+    const importable = Object.keys(launcherScripts).filter(
+      (name) => !["check-port-available.mjs", "run-server.mjs"].includes(name),
+    );
+    const urls = importable.map((name) => pathToFileURL(join(realInstall, "scripts", name)).href);
+    const code = `for (const url of ${JSON.stringify(urls)}) await import(url);`;
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", code, "no-such-file"], {
+      cwd: realInstall,
+      env: { ...environment, ...updateAvailable, MARINARA_LAUNCHER: "start.sh" },
+      encoding: "utf8",
+    });
+    assert.deepEqual({ status: result.status, output: `${result.stdout}${result.stderr}` }, { status: 0, output: "" });
+  };
+
+  const linkedCases = ["relative", "absolute"].flatMap((way) => {
+    const run = (script, args, env) => runScript(linkedInstall, way, script, args, env);
+    return [
+      {
+        name: "check-target refuses",
+        run: () => {
+          const refuses = (status, target, env) => {
+            const result = run("protect-launcher-data.mjs", ["check-target", target], env);
+            assert.equal(result.status, status, `expected exit code ${status}, got ${JSON.stringify(result)}`);
+          };
+          refuses(3, deleted, { MARINARA_LAUNCHER: "start.sh" });
+          const storage = join(temporary, "format-1000");
+          write(storage, "manifest.json", JSON.stringify({ version: 1000 }));
+          refuses(2, ordinary, { FILE_STORAGE_DIR: storage });
+        },
+      },
+      {
+        name: "the data is copied before an update and put back",
+        run: () => {
+          const copies = join(temporary, ".marinara-engine-update-backups");
+          const data = join(linkedInstall, "packages/server/data");
+          rmSync(copies, { recursive: true, force: true });
+          write(data, "characters.json", "kept");
+          assert.equal(run("protect-launcher-data.mjs", ["snapshot"]).status, 0);
+          assert.ok(existsSync(copies), "snapshot must leave a copy");
+          rmSync(data, { recursive: true });
+          assert.equal(run("protect-launcher-data.mjs", ["restore-if-missing"]).status, 0);
+          assert.equal(readFileSync(join(data, "characters.json"), "utf8"), "kept");
+        },
+      },
+      {
+        name: "read-launcher-env.mjs prints the setting",
+        run: () => {
+          write(linkedInstall, ".env", "SSL_CERT=cert.pem\n");
+          assert.deepEqual(run("read-launcher-env.mjs", [".env", "SSL_CERT"]), { status: 0, output: "cert.pem" });
+        },
+      },
+      {
+        name: "check-workspace-install.mjs reports what is missing",
+        run: () => {
+          const result = run("check-workspace-install.mjs");
+          assert.equal(result.status, 1, `expected exit code 1, got ${JSON.stringify(result)}`);
+          assert.match(result.output, /Incomplete Marinara dependency install/u);
+        },
+      },
+      {
+        name: "check-client-build.mjs fails a missing client build and passes a complete one",
+        run: () => {
+          const dist = join(linkedInstall, "packages/client/dist");
+          rmSync(dist, { recursive: true, force: true });
+          const missing = run("check-client-build.mjs");
+          assert.equal(missing.status, 1, `expected exit code 1, got ${JSON.stringify(missing)}`);
+          assert.match(missing.output, /Client build is incomplete/u);
+          for (const [file, content] of [
+            ["index.html", '<script type="module" src="/assets/index.js"></script>'],
+            [".vite/manifest.json", JSON.stringify({ "index.html": { file: "assets/index.js", isEntry: true } })],
+            ["assets/index.js", "built"],
+            ["multiplayer/guest.js", "built"],
+            ["multiplayer/guest.css", "built"],
+          ])
+            write(dist, file, content);
+          assert.deepEqual(run("check-client-build.mjs"), { status: 0, output: "" });
+        },
+      },
+      {
+        name: "check-launcher-update.mjs says that a new version is out",
+        run: () =>
+          assert.deepEqual(run("check-launcher-update.mjs", [], updateAvailable), {
+            status: 0,
+            output: `${formatUpdateReminder("3.0.0", "3.0.1", newerRelease)}\n`,
+          }),
+      },
+    ].map((regression) => ({ ...regression, name: `through a folder link, ${way} path: ${regression.name}` }));
+  });
+
   await runNamedCases([
     { name: "the notice fits a phone's terminal and names the files a release has", run: checkNotices },
     { name: "the start scripts carry no marker, and start.bat keeps its place", run: checkStartScripts },
     { name: "the guard refuses a target without the start script", run: checkGuard },
+    ...linkedCases,
+    {
+      name: "through a folder link, every script a launcher runs does what it does without one",
+      run: checkEveryScript,
+    },
+    { name: "imported, those scripts do nothing, also when Node was started with no file", run: checkImports },
     ...(process.platform === "win32" ? ["start.bat"] : ["start.sh", "start-termux.sh"]).map((launcher) => ({
       name: `${launcher} prints the notice, updates, and stays when the target dropped it`,
       run: () => checkStart(launcher),

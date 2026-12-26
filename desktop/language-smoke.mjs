@@ -80,6 +80,7 @@ const POLISH = {
   "desktop.tray.quit": "Zakończ Marinara Engine",
   "desktop.restart.questionOff": "Uruchomić Marinara Engine ponownie, aby wyłączyć akcelerację sprzętową?",
   "desktop.restart.detail": "Zmiana zadziała przy następnym uruchomieniu Marinara Engine.",
+  "desktop.restart.reducedEffects": "Ograniczenie ruchu i efektów zostanie włączone.",
   "desktop.button.later": "Później",
 };
 /** What a pack from the network could hold. The texts that do not fit their place must show in English. */
@@ -347,7 +348,7 @@ try {
     // Back on: what this run started with, so nothing is asked.
     await clickTray("hardware-acceleration");
     assert.equal(question.message, POLISH["desktop.restart.questionOff"]);
-    assert.equal(question.detail, POLISH["desktop.restart.detail"]);
+    assert.equal(question.detail, `${POLISH["desktop.restart.detail"]} ${POLISH["desktop.restart.reducedEffects"]}`);
     assert.deepEqual(question.buttons, ["Restart now", "Później"], "the pack lacks the first button: English");
     assert.deepEqual([question.defaultId, question.cancelId], [0, 1]);
   });

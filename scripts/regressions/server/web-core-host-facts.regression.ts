@@ -576,6 +576,30 @@ try {
         assert.equal(computer.regexTimeout.vmRegexExecutor(regex, text), false);
       },
     },
+    {
+      name: "regex: one call proves many texts for a replacement, and stops at the one that backtracks without end",
+      run() {
+        for (const { call, regex, text } of ORDINARY_REGEX) {
+          if (call !== "replace") continue;
+          for (const { regexVm, regexTimeout } of [computer, phone]) {
+            // A sticky pattern starts each text from its beginning, whatever it matched in the one before.
+            const texts = [text as string, "", text as string];
+            assert.equal(regexVm.countReplacedWithTimeout(regex, texts, 1000), 3, String(regex));
+            assert.deepEqual(regexTimeout.regexReplaceFinishes(regex, texts), [true, true, true], String(regex));
+          }
+        }
+        const { regex, text } = CATASTROPHIC;
+        for (const [name, { regexVm, regexTimeout }] of Object.entries({ computer, phone })) {
+          assert.equal(regexVm.countReplacedWithTimeout(regex, [], TIMEOUT_MS), 0, name);
+          assert.equal(regexVm.countReplacedWithTimeout(regex, ["a", 7 as never, "a"], TIMEOUT_MS), 1, name);
+          const started = performance.now();
+          assert.equal(regexVm.countReplacedWithTimeout(regex, ["a", text, "a"], TIMEOUT_MS), 1, name);
+          const took = performance.now() - started;
+          assert.ok(took >= TIMEOUT_MS - 1 && took < TIMEOUT_MS + LATE_MS, `${name} took ${took} ms`);
+          assert.deepEqual(regexTimeout.regexReplaceFinishes(regex, ["a", text, "aa"]), [true, false, true], name);
+        }
+      },
+    },
   ]);
 } finally {
   rmSync(dir, { recursive: true, force: true });

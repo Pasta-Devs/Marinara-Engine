@@ -1593,6 +1593,29 @@ export function GameNarration({
 
   const outcomeNarrationFailed =
     !!latestAssistant && parseMessageExtraRecord(latestAssistant.extra).gameOutcomeNarrationFailed === true;
+  // A newer turn saved without visible text (a command anchor) is the turn now in play: an older reply's notice, and
+  // its Regenerate, would point at a turn whose effects are already behind the newer one.
+  const newerHiddenTurn = useMemo(() => {
+    // With no visible reply yet (an opening turn that told nothing), any hidden turn is the newest one.
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const msg = messages[i]!;
+      if (msg.id === latestAssistant?.id) return null;
+      if ((msg.role === "assistant" || msg.role === "narrator") && !isVisibleGameMessage(msg)) return msg;
+    }
+    return null;
+  }, [latestAssistant, messages]);
+  // That hidden turn keeps its own notice when it stopped while still thinking, so a reload still says it told nothing.
+  // Regenerate works on the newest visible reply, so this notice comes without it.
+  const hiddenWordlessTurn =
+    !!newerHiddenTurn && parseMessageExtraRecord(newerHiddenTurn.extra).gameBrokenTurn === "wordless";
+  const brokenTurn = hiddenWordlessTurn
+    ? "wordless"
+    : (latestAssistant &&
+        !outcomeNarrationFailed &&
+        !newerHiddenTurn &&
+        parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
+      null;
+  const retryBrokenTurn = hiddenWordlessTurn ? undefined : onRetryTurn;
   const lastAutoTranslation = useRef<{ id: string; source: string } | null>(null);
   const serverTranslation = useGenerationStatus(
     latestAssistant?.chatId ?? null,
@@ -4414,7 +4437,7 @@ export function GameNarration({
   // allowed over the advance controls, so this is the only thing telling the player the
   // turn is not finished.
   const narrationNeedsAttention =
-    (outcomeNarrationFailed && !isStreaming && !scenePreparing) ||
+    ((outcomeNarrationFailed || !!brokenTurn) && !isStreaming && !scenePreparing) ||
     (!!sceneAnalysisFailed && !active) ||
     (!!generationFailed && !isStreaming && !scenePreparing && !sceneAnalysisFailed && !!onRetryGeneration) ||
     !!combatGenerationFailed ||
@@ -5494,14 +5517,31 @@ export function GameNarration({
               </div>
             )}
 
-            {outcomeNarrationFailed && !isStreaming && !scenePreparing && (
+            {(outcomeNarrationFailed || !!brokenTurn) && !isStreaming && !scenePreparing && (
               <div
                 role="status"
                 className="flex flex-wrap items-center gap-2 py-3 text-sm text-[var(--muted-foreground)]"
               >
-                <span>{localizeUi("ui.game.gamenarration.outcomeNarrationFailed")}</span>
-                {onRetryTurn && (
-                  <button type="button" onClick={onRetryTurn} className={NARRATION_ACTION_BTN}>
+                <span>
+                  {/* A shared room's reply can't be regenerated, so its notice only says what went wrong. */}
+                  {localizeUi(
+                    brokenTurn === "wordless"
+                      ? retryBrokenTurn
+                        ? "ui.game.gamenarration.brokenTurnWordless"
+                        : "ui.game.gamenarration.brokenTurnWordlessRoom"
+                      : brokenTurn === "refusal"
+                        ? retryBrokenTurn
+                          ? "ui.game.gamenarration.brokenTurnRefusal"
+                          : "ui.game.gamenarration.brokenTurnRefusalRoom"
+                        : brokenTurn
+                          ? retryBrokenTurn
+                            ? "ui.game.gamenarration.brokenTurnCut"
+                            : "ui.game.gamenarration.brokenTurnCutRoom"
+                          : "ui.game.gamenarration.outcomeNarrationFailed",
+                  )}
+                </span>
+                {retryBrokenTurn && (
+                  <button type="button" onClick={retryBrokenTurn} className={NARRATION_ACTION_BTN}>
                     <RefreshCw size={12} />
                     {localizeUi("ui.game.gamenarration.retryOutcomeNarration")}
                   </button>
@@ -5523,11 +5563,16 @@ export function GameNarration({
               </div>
             )}
 
-            {!scenePreparing && !active && !isStreaming && !sceneAnalysisFailed && !outcomeNarrationFailed && (
-              <p className="text-sm text-[var(--muted-foreground)]">
-                {localizeUi("ui.game.gamenarration.sendAnActionToBeginTheScene")}
-              </p>
-            )}
+            {!scenePreparing &&
+              !active &&
+              !isStreaming &&
+              !sceneAnalysisFailed &&
+              !outcomeNarrationFailed &&
+              !brokenTurn && (
+                <p className="text-sm text-[var(--muted-foreground)]">
+                  {localizeUi("ui.game.gamenarration.sendAnActionToBeginTheScene")}
+                </p>
+              )}
 
             {!scenePreparing && active && active.type === "dialogue" && (
               <>

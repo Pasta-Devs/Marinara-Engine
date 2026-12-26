@@ -27,6 +27,8 @@
 		A1B2C3D40000000000000106 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000006 /* Strings.swift */; };
 		A1B2C3D40000000000000107 /* DebugDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000007 /* DebugDriver.swift */; };
 		A1B2C3D4000000000000010B /* BackgroundWork.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000B /* BackgroundWork.swift */; };
+		A1B2C3D4000000000000010D /* ReplyNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000D /* ReplyNotifications.swift */; };
+		A1B2C3D4000000000000010E /* engine-page.js in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000E /* engine-page.js */; };
 		A1B2C3D40000000000000108 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D40000000000000111 /* QCTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000011 /* QCTestCase.swift */; };
 		A1B2C3D40000000000000112 /* AppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000012 /* AppUITests.swift */; };
@@ -65,6 +67,8 @@
 		A1B2C3D40000000000000006 /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000007 /* DebugDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugDriver.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000B /* BackgroundWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundWork.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000D /* ReplyNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyNotifications.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000E /* engine-page.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "engine-page.js"; sourceTree = "<group>"; };
 		A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1B2C3D40000000000000011 /* QCTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QCTestCase.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000012 /* AppUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUITests.swift; sourceTree = "<group>"; };
@@ -125,6 +129,8 @@
 				A1B2C3D40000000000000006 /* Strings.swift */,
 				A1B2C3D40000000000000007 /* DebugDriver.swift */,
 				A1B2C3D4000000000000000B /* BackgroundWork.swift */,
+				A1B2C3D4000000000000000D /* ReplyNotifications.swift */,
+				A1B2C3D4000000000000000E /* engine-page.js */,
 				A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -247,6 +253,7 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				A1B2C3D40000000000000108 /* PrivacyInfo.xcprivacy in Resources */,
+				A1B2C3D4000000000000010E /* engine-page.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -275,6 +282,7 @@
 				A1B2C3D40000000000000106 /* Strings.swift in Sources */,
 				A1B2C3D40000000000000107 /* DebugDriver.swift in Sources */,
 				A1B2C3D4000000000000010B /* BackgroundWork.swift in Sources */,
+				A1B2C3D4000000000000010D /* ReplyNotifications.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

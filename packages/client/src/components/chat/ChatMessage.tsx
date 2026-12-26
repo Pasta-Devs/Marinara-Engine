@@ -4206,7 +4206,7 @@ export const ChatMessage = memo(function ChatMessage({
           streamingContent ? (
           <>
             {streamingContent(renderStreamingText)}
-            <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-blue-400" />
+            <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-blue-400" />
           </>
         ) : isStreaming && !message.content ? (
           <PendingTypingDots className="mari-message-typing py-0.5" dotClassName="bg-blue-400/60" />
@@ -4217,7 +4217,7 @@ export const ChatMessage = memo(function ChatMessage({
             ) : null}
             {diceReplacesContent ? null : showTranslationOnly ? renderedTranslationOnly : renderedContent}
             {isStreaming && (
-              <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-blue-400" />
+              <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-blue-400" />
             )}
           </>
         )}
@@ -5571,7 +5571,7 @@ export const ChatMessage = memo(function ChatMessage({
                   {isStreaming && streamingContent ? (
                     <>
                       {streamingContent(renderStreamingText)}
-                      <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-white/70" />
+                      <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-white/70" />
                     </>
                   ) : isStreaming && !message.content ? (
                     <PendingTypingDots
@@ -5585,7 +5585,7 @@ export const ChatMessage = memo(function ChatMessage({
                       ) : null}
                       {diceReplacesContent ? null : showTranslationOnly ? renderedTranslationOnly : renderedContent}
                       {isStreaming && (
-                        <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-white/70" />
+                        <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-white/70" />
                       )}
                     </>
                   )}

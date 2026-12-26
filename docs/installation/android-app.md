@@ -77,6 +77,16 @@ When Marinara runs on the phone itself, you can turn off two background download
 
 You can use another app or lock the phone while Marinara writes a reply. It finishes in the background. Android can show the notification **Finishing your reply** while it does.
 
+To get a notification when the reply is ready:
+
+1. Open **Settings → General → Notifications**.
+2. Under **System Notifications**, turn on **Generation completions**. Android asks whether the app may send you notifications.
+3. Tap **Allow**.
+
+The notification shows who wrote and "Open Marinara to read it." Tap it to open the app. If you did not allow notifications, you can still allow them for Marinara Engine in Android's settings.
+
+When the app shows a Marinara on another device, you get this notification only for a reply that is ready within a few seconds after you leave the app. For longer replies, use [push notifications](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed).
+
 Do not swipe the app away from the list of recent apps, and do not tap **Stop** in Android's list of active apps. The unfinished reply would be lost. A reply can also break off when the app's battery use is set to **Restricted** in Android's settings.
 
 ## Update the app

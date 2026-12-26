@@ -4,6 +4,7 @@ import { normalizeAdvancedMemorySettings, normalizeSemanticSummaryRetrievalSetti
 import { toastError } from "../../lib/error-text";
 import {
   Suspense,
+  isValidElement,
   lazy,
   useCallback,
   useEffect,
@@ -17,6 +18,7 @@ import {
   type RefObject,
 } from "react";
 import { isMessageShadowedByLiveStream } from "../../lib/generation-stream-policy";
+import { createLiveTextPacer } from "../../lib/stream-pacing";
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
 import { ROLEPLAY_TTS_PARAGRAPH_EVENT, type RoleplayTTSParagraphDetail } from "../../lib/roleplay-vn-tts";
 import { ttsService } from "../../lib/tts-service";
@@ -332,6 +334,10 @@ function CrossfadeBackground({
 
 const hasVisibleStreamText = (text: string) => /\S/u.test(text);
 
+/** Whether `renderText` took the reply's HTML path. Its result says so, whether the model or a display script wrote the tag. */
+const isHtmlContent = (content: ReactNode) =>
+  isValidElement<{ dangerouslySetInnerHTML?: unknown }>(content) && !!content.props.dangerouslySetInnerHTML;
+
 function RoleplayLiveStreamText({
   chatId,
   emptyLabel,
@@ -349,9 +355,22 @@ function RoleplayLiveStreamText({
 }) {
   const [text, setText] = useState("");
   const textRef = useRef("");
+  const content = hasVisibleStreamText(text) ? renderText(text) : emptyLabel;
+  const showsHtmlRef = useRef(false);
+  useLayoutEffect(() => {
+    showsHtmlRef.current = isHtmlContent(content);
+  }, [content]);
 
   useLayoutEffect(() => {
     let frame: number | null = null;
+    const pacer = createLiveTextPacer(
+      (next) => {
+        textRef.current = next;
+        setText(next);
+      },
+      () => showsHtmlRef.current,
+      textRef.current,
+    );
     const readBuffer = (state: ReturnType<typeof useChatStore.getState>) => {
       const buffer = state.streamBuffers.get(chatId) ?? (state.activeChatId === chatId ? state.streamBuffer : "");
       const continuation = state.continuationStreams.get(chatId);
@@ -378,10 +397,7 @@ function RoleplayLiveStreamText({
           next = "";
         }
       }
-      if (textRef.current !== next) {
-        textRef.current = next;
-        setText(next);
-      }
+      pacer.next(next);
     };
     const schedule = () => {
       if (frame === null) frame = requestAnimationFrame(apply);
@@ -391,11 +407,12 @@ function RoleplayLiveStreamText({
     const unsubscribe = useChatStore.subscribe(readBuffer, schedule);
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
+      pacer.stop();
       unsubscribe();
     };
   }, [chatId, completedParagraphOnly, onParagraphCount, paragraphIndex]);
 
-  return <>{hasVisibleStreamText(text) ? renderText(text) : emptyLabel}</>;
+  return <>{content}</>;
 }
 
 function StreamingIndicator({

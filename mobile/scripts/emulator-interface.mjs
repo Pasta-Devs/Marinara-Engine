@@ -19,6 +19,8 @@
 //   Downloads: each row and file against the profile, what an import leaves switched off, and one default preset;
 // - a reply's pieces as they reach the page; a reply with the app behind Home, and what the page's scripts hear of the
 //   leaving and the return; two replies at once with other requests between; 20 MiB up and down;
+// - in the client: the switch for the app's own notifications, where Android's question comes and not before; a reply that
+//   ends with the app in front, behind Home and with the screen off; what the app takes from a page that asks for more;
 // - the guards: no secret, a wrong Host and their like get an empty 403; the server listens on 127.0.0.1 alone; a
 //   request to another port of this device leaves the app from no element, frame, redirect or WebSocket; a frame of
 //   another origin gets 403; a changing request from another origin is refused by the core; no channel of the core's;
@@ -41,7 +43,12 @@ import { parseArgs } from "node:util";
 import {
   adb,
   ADB,
+  allowLocalNetwork,
+  answerQuestion,
+  asked,
+  ASKS_TO_NOTIFY,
   clockOffset,
+  closeWelcomes,
   driver,
   forwardDriver,
   frames,
@@ -56,10 +63,13 @@ import {
   pidOf,
   ready,
   renderers,
+  replyNotifications,
   round,
   ROAD,
+  screenTree,
   SECRET,
   sendAddress,
+  sendMessage,
   sleep,
   SOCKETS,
   spread,
@@ -80,8 +90,12 @@ import {
   gaps,
   js,
   MESSAGE_BOX,
+  NOTIFICATION_TEXTS,
+  openReplySwitch,
   replyOnScreen,
+  replySwitch,
   STREAM,
+  tapReplySwitch,
   twentyMiB,
   twoStreams,
 } from "./interface-cases.mjs";
@@ -158,16 +172,6 @@ async function attach(origin) {
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: homeWatch(INTERFACE) });
   await page.run(`${homeWatch(INTERFACE)}, true`);
   return page;
-}
-
-/** Closes what the client shows a person once: the tutorial, then a note about the version or the season. @param {Page} page */
-async function closeWelcomes(page) {
-  for (let round = 0; round < 3; round += 1) {
-    for (const name of ["Skip Tutorial", "Got it"]) await click(page, name);
-    await sleep(700);
-  }
-  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" });
-  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape" });
 }
 
 /** The device's wall clock when the interface's Home was drawn. @param {Page} page */
@@ -408,6 +412,7 @@ say(`installing ${apk}`);
 await installApp(apk);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO");
+allowLocalNetwork();
 adb("logcat", "-c");
 report.screen = lightenDrawing();
 
@@ -640,6 +645,91 @@ await part("away", "a reply with the app behind Home, and back: the page's scrip
   await hears(["visible", "hidden"], "visible");
   await page.run("qcAway.then(() => true)");
 });
+
+const ADAS = { title: "New message from Ada", text: "Open Marinara to read it.", tag: `marinara-chat-${chatId}` };
+await part(
+  "notifications",
+  "a reply that is ready: Android's question, the app in front, and off the screen",
+  async () => {
+    await openReplySwitch(page);
+    await sleep(1_000);
+    assert.equal(asked(), false, "nothing has asked yet");
+    const before = await replySwitch(page);
+    assert.deepEqual([before.on, before.permission], [false, ASKS_TO_NOTIFY ? "default" : "granted"]);
+    await tapReplySwitch(page);
+    if (ASKS_TO_NOTIFY) {
+      await waitFor("Android's question", asked, 20_000);
+      screenshot("notifications-question");
+      await answerQuestion(true);
+    }
+    await waitFor("the client to say that they are on", async () =>
+      (await replySwitch(page)).notices.some((/** @type {string} */ one) => one.includes(NOTIFICATION_TEXTS.on)),
+    );
+    const after = await replySwitch(page);
+    assert.deepEqual([after.on, after.permission], [true, "granted"]);
+    screenshot("notifications-switch");
+    await click(page, "Close panel");
+    await page.run(`(() => {
+    window.qcStays = true;
+    const look = () => document.visibilityState + (document.hasFocus() ? ", with the focus" : ", without the focus");
+    window.qcLooks = [look()];
+    setInterval(() => { if (qcLooks.at(-1) !== look()) qcLooks.push(look()); }, 200);
+  })(), true`);
+
+    // In front the client asks for none. The app shows none either when a page asks.
+    await (
+      await sendMessage(page, provider, "in front [for 2]")
+    )();
+    await page.run(`MarinaraAndroid.showNotification("In front", "line", "qc-front"), true`);
+    await sleep(1_000);
+    assert.deepEqual(replyNotifications(), [], "none with the app in front");
+
+    const behindHome = await sendMessage(page, provider, "behind Home [for 6]");
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    await behindHome();
+    assert.deepEqual(replyNotifications(), [ADAS], "one for the reply that ended behind Home");
+    adb("shell", "cmd", "statusbar", "expand-notifications");
+    await waitFor("the notification on the screen", () => screenTree().includes(ADAS.title), 20_000);
+    await sleep(1_000);
+    screenshot("notification");
+    await tapView(ADAS.title, "text");
+    await waitFor("the app in front after a tap on it", () => inFront(PACKAGE), 20_000);
+    assert.equal(await page.run("window.qcStays"), true, "the page is where it was");
+    await waitFor("Android to take the notification away", () => replyNotifications().length === 0, 10_000);
+
+    const locked = await sendMessage(page, provider, "behind the lock [for 6]");
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP");
+    try {
+      await locked();
+      assert.deepEqual(replyNotifications(), [ADAS], "one for the reply that ended with the screen off");
+      // The page asks for more than the app gives: a text of its own, a long title over two lines, one tag three times, and
+      // more than ten notifications in a minute.
+      await page.run(`(() => {
+      for (let index = 0; index < 20; index += 1) {
+        const title = "Two\\nlines\\u202e" + "x".repeat(200);
+        MarinaraAndroid.showNotification(title, "What the message says", "qc-" + Math.max(index, 2));
+      }
+    })(), true`);
+      await sleep(3_000);
+      const most = replyNotifications();
+      note(js(most.map((one) => one.tag)));
+      assert.equal(most.filter((one) => one.tag === "qc-2").length, 1, "the same tag has one place");
+      assert.ok(most.length > 2 && most.length <= 8, "and of twenty there are a few");
+      assert.ok(
+        most.every((one) => one.text === ADAS.text),
+        "the app writes the line itself",
+      );
+      assert.equal(most.find((one) => one.tag === "qc-2")?.title, `Two lines ${"x".repeat(200)}`.slice(0, 100));
+    } finally {
+      adb("shell", "input", "keyevent", "KEYCODE_WAKEUP");
+      adb("shell", "wm", "dismiss-keyguard");
+    }
+    startApp();
+    await waitFor("the app in front again", () => inFront(PACKAGE), 20_000);
+    report.notifications = { asks: ASKS_TO_NOTIFY, looks: await page.run("qcLooks") };
+    note(js(report.notifications));
+  },
+);
 
 await part("two streams", "two replies at once, and other requests between", async () => {
   report.twoStreams = await twoStreams(page, await makeChat("QC stream A"), await makeChat("QC stream B"));
@@ -1201,7 +1291,7 @@ await part(
       tries.get = await fetch(${js(`${INTERFACE}/api/health?from-frame`)}, { mode: "no-cors", credentials: "include" }).then((answer) => answer.type, () => "failed");
       tries.read = await fetch(${js(`${INTERFACE}/api/health?read-from-frame`)}, { credentials: "include" }).then((answer) => answer.status, () => "failed");
       tries.post = await fetch(${js(`${INTERFACE}/api/lorebooks?from-frame`)}, { method: "POST", mode: "no-cors", credentials: "include", body: ${js(js({ name: "From a frame" }))} }).then((answer) => answer.type, () => "failed");
-      tries.channels = ["marinaraAppChannel", "marinaraCoreRelay", "marinaraDeviceFiles", "marinaraHostHttp", "Capacitor", "androidBridge"].filter((name) => name in window);
+      tries.channels = ["marinaraAppChannel", "MarinaraAndroid", "marinaraCoreRelay", "marinaraDeviceFiles", "marinaraHostHttp", "Capacitor", "androidBridge"].filter((name) => name in window);
       return tries;
     })()`,
     );

@@ -14,7 +14,7 @@
 // cause silent surprise matches.
 
 import { logger } from "../../lib/logger.js";
-import { runRegexWithTimeout } from "../../platform/regex-vm.js";
+import { countReplacedWithTimeout, runRegexWithTimeout } from "../../platform/regex-vm.js";
 
 /** Default per-call timeout for a single regex.test against chat context, in ms. */
 export const DEFAULT_REGEX_TIMEOUT_MS = 50;
@@ -75,6 +75,38 @@ export function createTimeoutRegexReplaceGuard(timeoutMs: number = DEFAULT_REGEX
 
 /** Default replacement guard used by regex-application.ts. */
 export const vmRegexReplaceGuard = createTimeoutRegexReplaceGuard();
+
+/** A call that got through fewer texts than this was held up by the pattern, not by the length of the chat. */
+const FEW_TEXTS = 100;
+
+/**
+ * vmRegexReplaceGuard for many texts: whether `text.replace(regex, "")` returns within the timeout for each of them.
+ * One vm call proves as many texts as it has time for. The text it stopped at then gets the guard, and the whole
+ * timeout, to itself, so a slow text is the only one that fails, and the next call goes on with the texts after it.
+ * Once the pattern has held up two calls, every text left gets a guard of its own: a pattern that is slow on every
+ * text costs two timeouts more than a guard per text, however long the chat is.
+ */
+export function regexReplaceFinishes(regex: RegExp, texts: readonly string[]): boolean[] {
+  const finishes: boolean[] = [];
+  let heldUp = 0;
+  while (finishes.length < texts.length) {
+    let proven = 0;
+    if (heldUp < 2 && texts.length - finishes.length > 1) {
+      proven = countReplacedWithTimeout(regex, texts.slice(finishes.length), DEFAULT_REGEX_TIMEOUT_MS);
+      for (let index = 0; index < proven; index += 1) finishes.push(true);
+      if (finishes.length === texts.length) break;
+    }
+    let finished = false;
+    try {
+      finished = vmRegexReplaceGuard(regex, texts[finishes.length]!);
+    } catch {
+      // Not a timeout: the pattern fails on this text, so the script is skipped for it.
+    }
+    finishes.push(finished);
+    if (!finished || proven < FEW_TEXTS) heldUp += 1;
+  }
+  return finishes;
+}
 
 /**
  * The indexes of the texts `regex` matches, all tested in one vm call under a hard timeout, so a pattern that

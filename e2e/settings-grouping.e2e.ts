@@ -638,6 +638,55 @@ test("Settings search focuses each field, including an anchor on the field itsel
   }
 });
 
+/**
+ * Holds the page's animation frames back, as WebKit can (CI run 49056629554). The function it returns lets them run and
+ * waits until a Settings search jump, which takes two, has landed.
+ */
+async function holdFrames(page: Page) {
+  await page.evaluate(() => {
+    const held = new Map<number, FrameRequestCallback>();
+    let next = -1;
+    const { requestAnimationFrame: request, cancelAnimationFrame: cancel } = window;
+    window.requestAnimationFrame = (callback) => {
+      held.set(next, callback);
+      return next--;
+    };
+    window.cancelAnimationFrame = (id) => {
+      if (!held.delete(id)) cancel(id);
+    };
+    Object.assign(window, {
+      releaseFrames: () => {
+        window.requestAnimationFrame = request;
+        window.cancelAnimationFrame = cancel;
+        for (const callback of held.values()) request(callback);
+      },
+    });
+  });
+  return () =>
+    page.evaluate(async () => {
+      (window as typeof window & { releaseFrames: () => void }).releaseFrames();
+      for (let frame = 0; frame < 3; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+}
+
+test("A field reached before the Settings search jump lands keeps focus and all that is typed", async ({ page }) => {
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("request timeouts");
+  const releaseFrames = await holdFrames(page);
+  await pane.getByRole("button", { name: /Advanced › Request timeouts/u }).click();
+  const limit = pane.getByRole("textbox", { name: "Text generation", exact: true });
+  await expect(limit).toHaveValue(/\d/u);
+  await limit.click();
+  await limit.fill("12");
+  await releaseFrames();
+  await page.keyboard.type("34");
+  await expect(limit).toBeFocused();
+  await expect(limit).toHaveValue("1234");
+  await limit.blur();
+  await expect(pane.getByRole("button", { name: "Save timeouts", exact: true })).toBeEnabled();
+});
+
 for (const openShortcuts of [false, true]) {
   const name = openShortcuts
     ? "Keyboard Shortcuts keeps focus when video settings finish loading"
@@ -655,28 +704,8 @@ for (const openShortcuts of [false, true]) {
       await page.goto("/");
       const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
       await search.fill("Conversation call clips");
-      // WebKit can hold animation frames back (CI run 49056629554), so the search jump's frames came after the
-      // settings had loaded and Keyboard Shortcuts had taken focus. Hold them the same way until both have happened.
-      if (openShortcuts)
-        await page.evaluate(() => {
-          const held = new Map<number, FrameRequestCallback>();
-          let next = -1;
-          const { requestAnimationFrame: request, cancelAnimationFrame: cancel } = window;
-          window.requestAnimationFrame = (callback) => {
-            held.set(next, callback);
-            return next--;
-          };
-          window.cancelAnimationFrame = (id) => {
-            if (!held.delete(id)) cancel(id);
-          };
-          Object.assign(window, {
-            releaseFrames: () => {
-              window.requestAnimationFrame = request;
-              window.cancelAnimationFrame = cancel;
-              for (const callback of held.values()) request(callback);
-            },
-          });
-        });
+      // The search jump's frames came after the settings had loaded and Keyboard Shortcuts had taken focus.
+      const releaseFrames = openShortcuts ? await holdFrames(page) : undefined;
       await search.press("Enter");
       await expect(page.locator('#settings-section-video-generation [aria-busy="true"]')).toBeVisible();
       const clips = page.locator("#settings-control-video-call-clips");
@@ -687,10 +716,7 @@ for (const openShortcuts of [false, true]) {
         await expect(shortcuts).toBeVisible();
         finishLoading();
         await expect(clips).toBeAttached();
-        await page.evaluate(async () => {
-          (window as typeof window & { releaseFrames: () => void }).releaseFrames();
-          for (let frame = 0; frame < 3; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
-        });
+        await releaseFrames!();
         await expect(clips).not.toHaveAttribute("data-settings-search-target", "true");
         await expect.poll(() => shortcuts.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
       } else {

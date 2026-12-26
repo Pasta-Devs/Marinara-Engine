@@ -232,7 +232,27 @@ try {
     "A valid but oversized snapshot is withheld",
   );
   const snapshot = (output as { state: { snapshot: Record<string, unknown> } }).state.snapshot;
-  snapshot.messages = [];
+  // Turn notices (#11746) go only to guests that say they read them.
+  snapshot.messages = [
+    {
+      id: "message_cut00001",
+      actorId: null,
+      actorName: "GM",
+      kind: "assistant",
+      text: "The gate",
+      createdAt: "2026-09-29T10:00:00.000Z",
+      brokenTurn: "cut",
+    },
+    {
+      id: "message_word0001",
+      actorId: null,
+      actorName: "GM",
+      kind: "event",
+      text: "",
+      createdAt: "2026-09-29T10:00:00.000Z",
+      event: { type: "wordless-turn" },
+    },
+  ];
   snapshot.suggestions = ["Follow the river"];
   snapshot.game = {
     state: "exploration",
@@ -266,6 +286,24 @@ try {
   assert.deepEqual(updated.game.adventure.places, ["Bridge"]);
   assert.equal(updated.game.bag[0].control.version, "I".repeat(43));
   assert.deepEqual(updated.suggestions, ["Follow the river"]);
+  for (const older of [legacy, updated])
+    assert.deepEqual(
+      older.messages.map((m: Record<string, unknown>) => [m.id, m.brokenTurn]),
+      [["message_cut00001", undefined]],
+    );
+  const noticed = (
+    await post(listener.port, message, { headers: { "x-marinara-adventure": "1", "x-marinara-turn-notices": "1" } })
+  ).data.state.snapshot;
+  assert.deepEqual(
+    noticed.messages.map((m: Record<string, unknown>) => [
+      m.id,
+      m.brokenTurn ?? (m.event as { type: string } | undefined)?.type,
+    ]),
+    [
+      ["message_cut00001", "cut"],
+      ["message_word0001", "wordless-turn"],
+    ],
+  );
   output = valid;
   enabled = false;
   const disabledCalls = calls;

@@ -378,7 +378,8 @@ const packagedServerEnv = () =>
  */
 let windowSecret = "";
 
-// Off, Chromium draws in software and the app stays off the GPU, which leaves its memory to local models.
+// Off, Chromium draws in software and the app stays off the GPU, which leaves its memory to local models. The window's
+// page is told (createWindow), and the client turns Reduce motion and effects on.
 const hardwareAcceleration = settings.hardwareAcceleration;
 if (!hardwareAcceleration) app.disableHardwareAcceleration();
 
@@ -635,6 +636,8 @@ function createWindow() {
       nodeIntegration: false,
       devTools,
       preload: join(import.meta.dirname, "preload.cjs"),
+      // What this run started with: a change in the tray menu takes effect at the next start.
+      additionalArguments: hardwareAcceleration ? [] : ["--marinara-hardware-acceleration=off"],
     },
   });
   // The client asks for the focus when its notification is clicked (preload.cjs).
@@ -820,7 +823,8 @@ async function changeHardwareAcceleration(/** @type {boolean} */ on) {
   const { response } = await showMessage({
     type: "question",
     message: t(on ? "desktop.restart.questionOn" : "desktop.restart.questionOff"),
-    detail: t("desktop.restart.detail"),
+    // Without acceleration the client turns its calm look on (packages/client/src/lib/hardware-acceleration.ts).
+    detail: on ? t("desktop.restart.detail") : `${t("desktop.restart.detail")} ${t("desktop.restart.reducedEffects")}`,
     buttons: [t("desktop.restart.now"), t("desktop.button.later")],
     defaultId: 0,
     cancelId: 1,
