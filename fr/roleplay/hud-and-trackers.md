@@ -75,6 +75,8 @@ Les agents trackers écrasent les valeurs du HUD après chaque tour. Le mode ver
 
 Pour déverrouiller, clique de nouveau sur le même bouton (**Unlock field**). Pour quitter le mode verrouillage, clique de nouveau sur l'interrupteur du haut (**Exit lock mode**). Le mode verrouillage est partagé par tout le HUD : l'activer dans un tracker fait apparaître les boutons de verrouillage partout.
 
+Les verrous valent aussi pour les [agents personnalisés](../agents/custom-agents.md#what-a-tracker-agent-may-return) qui modifient des trackers.
+
 Si un personnage suivi comme personnage secondaire reçoit sa propre fiche dans le chat, le tracker transfère son entrée à la fiche à sa prochaine exécution, avec les verrouillages et les champs masqués. La fiche garde son propre portrait. Si elle indique un nom plus court dans **Other names** (autres noms), le tracker l'associe à la fiche et continue d'afficher le nom utilisé dans le récit.
 
 ## Relancer un tracker

@@ -837,3 +837,11 @@ These are translation choices, not a new native-reader review.
 - `installation/desktop-app.md` has `<a id="if-a-build-fails"></a>` above "Si falla una compilación", because the new section "If a change does not fit the new version" links there.
 
 These are translation choices, not a new native-reader review.
+
+## What a tracker agent may return (2026-12-26, #11694)
+
+- `agents/custom-agents.md`: a *tracker agent* is **el agente tracker**, *the short form* of a reply is **la forma corta**, *a whole list* is **una lista completa**, and a JSON *key* is **la clave**.
+- **Tracker data** (Datos de los trackers), **All** (Todos) and **Custom fields** (Campos personalizados) under **Context Sources** take their glosses from the UI pack.
+- `agents/custom-agents.md` has `<a id="what-a-tracker-agent-may-return"></a>` above the new section, because its own list and `roleplay/hud-and-trackers.md` link there.
+
+These are translation choices, not a new native-reader review.
