@@ -192,7 +192,7 @@ export function GameDmScreen({
       {screen.party.map((member) => {
         const low = member.hp && member.hp.max > 0 && member.hp.value / member.hp.max < 0.35;
         return (
-          <div key={member.name} className={cn(CARD, "flex flex-col gap-2")}>
+          <div key={member.name} className={cn(CARD, "@container flex flex-col gap-2")}>
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-[var(--foreground)]">{member.name}</p>
@@ -236,7 +236,7 @@ export function GameDmScreen({
                   .join(" · ")}
               </p>
             ) : null}
-            <div className="grid grid-cols-4 gap-1">
+            <div className="grid grid-cols-2 gap-1 @[17rem]:grid-cols-4">
               {(
                 [
                   ["check", Dices],
@@ -387,9 +387,9 @@ export function GameDmScreen({
   );
 
   const moves = (
-    <section className="flex flex-col gap-2">
+    <section className="@container flex flex-col gap-2">
       <h3 className={TITLE}>{t("game.dm.screen.quick")}</h3>
-      <div className={cn("grid gap-1.5", layout === "full" || wide ? "grid-cols-3" : "grid-cols-2")}>
+      <div className="grid grid-cols-2 gap-1.5 @[28rem]:grid-cols-3">
         {(
           [
             ["check", Dices],
@@ -605,7 +605,7 @@ export function GameDmScreen({
 
   if (layout === "pane") {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="@container flex flex-col gap-3">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">{scene}</div>
           {onToggleWide && (
@@ -620,7 +620,7 @@ export function GameDmScreen({
             </button>
           )}
         </div>
-        <div className={cn("grid gap-4", wide ? "grid-cols-2" : "grid-cols-1")}>
+        <div className={cn("grid gap-4", wide && "@[40rem]:grid-cols-2")}>
           <div className="flex min-w-0 flex-col gap-4">
             {party}
             {queueBox}
