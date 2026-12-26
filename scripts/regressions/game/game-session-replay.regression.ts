@@ -2,11 +2,9 @@
 // holds a replayable session.
 import assert from "node:assert/strict";
 import type { Chat, Message } from "../../../packages/shared/src/types/chat.js";
-import {
-  buildGameSessionReplayTurns,
-  findReplayStoryboardKeyframe,
-} from "../../../packages/client/src/lib/game-session-replay.js";
+import { buildGameSessionReplayTurns } from "../../../packages/client/src/lib/game-session-replay.js";
 import { findReplayableGameSessionChat } from "../../../packages/client/src/lib/game-session-resolution.js";
+import { findReplayStoryboardKeyframe } from "../../../packages/client/src/lib/game-storyboard-keyframes.js";
 
 const replayMessages = [
   { id: "start", chatId: "session-1", role: "user", content: "[start game]" },

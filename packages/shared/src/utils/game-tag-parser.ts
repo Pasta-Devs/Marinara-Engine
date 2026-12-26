@@ -15,7 +15,6 @@ import {
   stripEngineResultBlocks,
   renderOocNotes,
 } from "./game-narration-text.js";
-import { stripGameBranchDelimiters } from "./dice-branch.js";
 import { stripClockCommandTags } from "./clock-command-tag.js";
 import { stripSheetCommandTags } from "./sheet-command-tag.js";
 import { readResolvedInventoryTagBody, type ResolvedInventoryTag } from "./inventory-command-tag.js";
@@ -891,55 +890,6 @@ export function parseGmTags(content: string, options: { lastState?: boolean } = 
 
   result.cleanContent = text.trim();
   return result;
-}
-
-/** Strip all GM command tags from text, returning clean display content. */
-export function stripGmTags(content: string): string {
-  let text = renderOocNotes(stripEngineResultBlocks(content));
-  text = extractFlatTags(text, /\[music:/gi).remaining;
-  text = extractFlatTags(text, /\[sfx:/gi).remaining;
-  text = extractFlatTags(text, /\[bg:/gi).remaining;
-  text = extractFlatTags(text, /\[ambient:/gi).remaining;
-  text = extractFlatTags(text, /\[qte:/gi).remaining;
-  text = extractFlatTags(text, /\[state:/gi).remaining;
-  text = extractFlatTags(text, /\[reputation:/gi).remaining;
-  text = extractFlatTags(text, /\[combat:/gi).remaining;
-  text = extractFlatTags(text, /\[direction:/gi).remaining;
-  text = extractFlatTags(text, /\[widget:/gi).remaining;
-  text = extractFlatTags(text, /\[map:/gi).remaining;
-  text = text.replace(/\[dialogue:\s*npc="[^"]*"\]/gi, "");
-  text = extractFlatTags(text, /\[session_end:/gi, false, true).remaining;
-  text = extractFlatTags(text, /\[skill_check:/gi).remaining;
-  text = extractFlatTags(text, /\[status:/gi).remaining;
-  text = extractFlatTags(text, /\[element_attack:/gi).remaining;
-  text = extractFlatTags(text, /\[inventory:/gi).remaining;
-  text = extractFlatTags(text, /\[party_change:/gi).remaining;
-  text = extractFlatTags(text, /\[party_add:/gi).remaining;
-  text = extractFlatTags(text, /\[mrpg_join:/gi).remaining;
-  text = text.replace(/\[party-turn\]/gi, "");
-  text = text.replace(/\[party-chat\]/gi, "");
-  text = extractFlatTags(text, /\[dice:/gi).remaining;
-  // The one-request dice branch delimiters. Three of the four are unreachable by
-  // everything below: `stripUnknownBracketTags` and the `[\w+:` catch-all both require a
-  // `:` after the name, and `[on success]` has a space before its `]` while `[/branch]`
-  // is not a `[name:` head at all. The prose between them is kept — a block only reaches
-  // this stripper when the engine's chance pass never ran for it, and deleting narration
-  // the player already read would be the worse failure.
-  // The Engine resolves every sheet command and rewrites it with the outcome it actually
-  // applied, so the bookkeeping is never narration.
-  text = stripClockCommandTags(stripSheetCommandTags(text));
-  text = stripGameBranchDelimiters(text);
-  // Quote-aware catch-all for any remaining [tag: ...] the model may invent
-  text = stripUnknownBracketTags(text);
-  // Balanced bracket stripping for tags whose content may contain nested []
-  text = stripMapUpdateTag(text);
-  text = stripBalancedTag(text, "[choices:");
-  text = stripBalancedTag(text, "[Note:");
-  text = stripBalancedTag(text, "[Book:");
-  // Catch-all: strip any remaining [tag: ...] brackets the model may invent
-  text = extractFlatTags(text, /\[\w+:/g, false, true).remaining;
-  text = stripDanglingTagClosers(text);
-  return text.trim();
 }
 
 const GAME_NARRATION_EFFECT_PREFIX_RE =

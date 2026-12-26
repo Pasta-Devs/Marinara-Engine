@@ -362,47 +362,6 @@ function boundaryBefore(text: string, index: number): boolean {
   return index === 0 || /\s/.test(text[index - 1]!) || OPENERS.includes(text[index - 1]!);
 }
 
-/**
- * The label the draft already ends with, as a name the ghost just completed: the draft's last word, or its
- * last two or three words joined ("Alice in Wonderland"). Case-insensitive; the longest wins.
- */
-export function completedNameAt(draft: string, labels: readonly string[]): { start: number; label: string } | null {
-  const tail = draft.trimEnd();
-  const lowerTail = tail.toLowerCase();
-  let best: { start: number; label: string } | null = null;
-  for (const raw of labels) {
-    const label = raw.trim();
-    if (label.length <= 2) continue;
-    const start = lowerTail.length - label.length;
-    if (start < 0 || !lowerTail.endsWith(label.toLowerCase()) || !boundaryBefore(tail, start)) continue;
-    if (!best || label.length > best.label.length) best = { start, label };
-  }
-  return best;
-}
-
-/**
- * The pick the second Tab makes on a just-completed name. The ghost inserts the label's suffix, so the draft
- * always ends with a full label; the object it names is the row with that label.
- */
-export function linkCompletedReference(
-  draft: string,
-  labels: readonly string[],
-  refs: readonly MariComposerReference[],
-): { value: string; caret: number; ref: MariComposerReference } | null {
-  const found = completedNameAt(draft, labels);
-  if (!found) return null;
-  const lower = found.label.trim().toLowerCase();
-  const ref = refs.find((item) => item.label.trim().toLowerCase() === lower);
-  if (!ref) return null;
-  // The reference's own token, not the typed casing: the draft is searched for exactly this text.
-  const token = formatReferenceToken(ref.label);
-  return {
-    value: `${draft.slice(0, found.start)}${token}${draft.slice(found.start + found.label.length)}`,
-    caret: found.start + token.length,
-    ref,
-  };
-}
-
 /** Where each reference's token still sits in the draft, in order (one slot per reference, null when its
  * text was edited or removed). The same token twice takes its occurrences in turn.
  */
