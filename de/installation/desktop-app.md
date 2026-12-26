@@ -99,6 +99,8 @@ Hat es nicht funktioniert, sagt dir die Meldung, was zu tun ist, etwa das frühe
 
 Ändern kannst du das mit **Keep running when the window is closed** (weiterlaufen, wenn das Fenster geschlossen wird) im Menü des Tray-Symbols. Um Marinara zu beenden, wähl im selben Menü **Quit Marinara Engine** (Marinara Engine beenden).
 
+<a id="use-the-tray-icon"></a>
+
 ## Das Tray-Symbol nutzen
 
 Solange die App läuft, findest du ihr Symbol unter Windows im Infobereich der Taskleiste, unter macOS in der Menüleiste und unter Linux im Infobereich des Desktops. Windows blendet es manchmal aus, dann findest du es unter dem Pfeil.
@@ -118,6 +120,10 @@ Solange die App läuft, findest du ihr Symbol unter Windows im Infobereich der T
 | **Hardware acceleration** (Hardwarebeschleunigung) | Zeichnet das Fenster mit der Grafikkarte. Standardmäßig an. Eine Änderung braucht einen Neustart, den die App dir anbietet. |
 | **Move data folder…** (Datenordner verschieben…) | Verschiebt deine Daten in einen anderen Ordner oder auf ein anderes Laufwerk. |
 | **Quit Marinara Engine** | Beendet Marinara. |
+
+Wenn du auf diesem Computer ein Modell ausführst, schalte **Hardware acceleration** aus, damit der Speicher der Grafikkarte für das Modell frei bleibt. Dein Prozessor zeichnet dann das Fenster, deshalb schaltet die App auch [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls) (Umgebungsanimationen und Effekte reduzieren) ein. Andere Geräte, die dieses Marinara öffnen, teilen diese Einstellung.
+
+Um die Effekte zu behalten, schalte **Reduce motion and effects** in **Settings → Appearance → App Style** (Einstellungen → Erscheinungsbild → App-Stil) aus. Die App schaltet die Einstellung erst wieder ein, wenn du **Hardware acceleration** das nächste Mal ausschaltest. Wenn du **Hardware acceleration** wieder einschaltest, kommen auch die Effekte zurück, außer du hast die Einstellung selbst geändert.
 
 Zeigt dein Linux-Desktop kein Symbol, starte die App noch einmal, um das Fenster zurückzuholen. Zum Beenden drückst du <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 

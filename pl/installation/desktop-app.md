@@ -99,6 +99,8 @@ Jeśli to nie zadziałało, komunikat podpowiada, co zrobić, na przykład zamkn
 
 Żeby to zmienić, użyj opcji **Keep running when the window is closed** (Działaj dalej po zamknięciu okna) w menu ikony w zasobniku. Żeby zatrzymać aplikację, wybierz w tym samym menu **Quit Marinara Engine** (Zakończ Marinara Engine).
 
+<a id="use-the-tray-icon"></a>
+
 ## Ikona w zasobniku
 
 Gdy aplikacja działa, jej ikona jest w obszarze powiadomień paska zadań (Windows), na pasku menu (macOS) albo w zasobniku systemowym (Linux). System Windows może ją ukryć pod strzałką.
@@ -118,6 +120,10 @@ Gdy aplikacja działa, jej ikona jest w obszarze powiadomień paska zadań (Wind
 | **Hardware acceleration** (Akceleracja sprzętowa) | Rysuje okno za pomocą karty graficznej. Domyślnie włączone. Zmiana wymaga ponownego uruchomienia, które aplikacja sama proponuje. |
 | **Move data folder…** (Przenieś folder danych…) | Przenosi dane do innego folderu lub na inny dysk. |
 | **Quit Marinara Engine** | Zatrzymuje aplikację. |
+
+Jeśli uruchamiasz model na tym komputerze, wyłącz **Hardware acceleration**, żeby zostawić mu pamięć karty graficznej. Okno rysuje wtedy procesor, więc aplikacja włącza też [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls) (ograniczenie animacji i efektów otoczenia). To ustawienie działa też na innych urządzeniach, które otwierają tę samą kopię aplikacji Marinara Engine.
+
+Żeby zachować efekty, wyłącz **Reduce motion and effects** w **Settings → Appearance → App Style** (ustawienia, wygląd, styl aplikacji). Aplikacja włączy to ustawienie ponownie dopiero wtedy, gdy następnym razem wyłączysz **Hardware acceleration**. Gdy włączysz **Hardware acceleration** z powrotem, efekty też wrócą, chyba że to ustawienie zostało zmienione ręcznie.
 
 Jeśli w twoim systemie Linux nie widać ikony, uruchom aplikację jeszcze raz, a okno wróci. Żeby zakończyć jej pracę, naciśnij <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 

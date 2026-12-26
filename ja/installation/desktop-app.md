@@ -99,6 +99,8 @@ AppImageは、アプリ全体が入った1つのファイルです。システ�
 
 この動作を変えるには、トレイアイコンのメニューにある**Keep running when the window is closed**(ウィンドウを閉じても動作を続ける)を使います。Marinaraを停止するには、同じメニューで**Quit Marinara Engine**(Marinara Engineを終了)を選びます。
 
+<a id="use-the-tray-icon"></a>
+
 ## トレイアイコンを使う
 
 アプリが動いているあいだ、そのアイコンはWindowsではタスクバーの通知領域、macOSではメニューバー、Linuxではシステムトレイに表示されます。Windowsでは、矢印の中に隠れていることがあります。
@@ -118,6 +120,10 @@ AppImageは、アプリ全体が入った1つのファイルです。システ�
 | **Hardware acceleration**(ハードウェアアクセラレーション) | グラフィックカードを使ってウィンドウを描画します。デフォルトでオンです。変更を反映するには再起動が必要で、アプリが再起動を提案します。 |
 | **Move data folder…**(データフォルダーを移動…) | データを別のフォルダーやドライブに移します。 |
 | **Quit Marinara Engine**(Marinara Engineを終了) | Marinaraを停止します。 |
+
+このコンピューターでモデルを動かす場合は、**Hardware acceleration**をオフにすると、グラフィックカードのメモリをモデルに残せます。その場合はプロセッサーがウィンドウを描画するため、アプリは[**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls)(環境アニメーションとエフェクトを減らす)もオンにします。この設定は、同じMarinaraを開くほかのデバイスにも共有されます。
+
+エフェクトを残すには、**Settings → Appearance → App Style**(設定 → 外観 → アプリのスタイル)で**Reduce motion and effects**をオフにします。アプリがもう一度オンにするのは、次に**Hardware acceleration**をオフにしたときだけです。**Hardware acceleration**をオンに戻すと、エフェクトも元に戻ります。ただし、この設定を自分で変更した場合は変わりません。
 
 Linuxデスクトップにアイコンが表示されない場合は、アプリをもう一度起動するとウィンドウが戻ります。終了するには<kbd>Ctrl</kbd>+<kbd>Q</kbd>を押します。
 
