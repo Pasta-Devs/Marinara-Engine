@@ -17641,6 +17641,8 @@
   "ui.modals.import.dropProfileFiles": "Drop one or more profile files here or click to browse",
   "ui.modals.import.dropRegexFiles": "Drop one or more regex files here or click to browse",
   "ui.modals.import.dropToolFiles": "Drop one or more tool files here or click to browse",
+  "ui.modals.import.importedItems_one": "Imported {{count}} item",
+  "ui.modals.import.importedItems_other": "Imported {{count}} items",
   "ui.modals.import.jsonl": ".jsonl",
   "ui.modals.import.markdown": ".md",
   "ui.modals.import.ruleset": ".ruleset.json",

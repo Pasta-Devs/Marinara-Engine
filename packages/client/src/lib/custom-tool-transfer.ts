@@ -277,7 +277,7 @@ export async function importCustomToolEntries(
   entries: FolderPackageImportEntry[],
   createCustomTool: { mutateAsync: (data: Record<string, unknown>) => Promise<unknown> },
 ) {
-  let imported = 0;
+  const importedNames: string[] = [];
   const failed: string[] = [];
   const reviews: CustomToolImportReview[] = [];
   for (const entry of entries) {
@@ -285,11 +285,11 @@ export async function importCustomToolEntries(
     if (!prepared) continue;
     try {
       await createCustomTool.mutateAsync(prepared.config);
-      imported++;
+      importedNames.push(prepared.config.name);
       if (prepared.review) reviews.push(prepared.review);
     } catch (error) {
       failed.push(error instanceof Error ? error.message : `Failed to import ${prepared.config.name}`);
     }
   }
-  return { imported, failed, reviews };
+  return { imported: importedNames.length, importedNames, failed, reviews };
 }

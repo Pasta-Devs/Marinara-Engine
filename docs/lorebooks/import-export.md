@@ -17,8 +17,8 @@ Marinara detects the file type for you, and you need no account or API key.
 1. Open the **Lorebooks** panel.
 2. Click the download-arrow icon in the top row, the middle of three icons. Its tooltip is **Import**. The plus icon is **New** and the check-mark icon is **Select**.
 3. In the **Import lorebook** window, tap or click the box that says **Drop one or more lorebook files here or click to browse**, and pick your files. On a computer you can also drop files on the box. You can pick several at once, and mix the file types.
-4. Wait for the results. Each file shows a green check with **Imported lorebook**, or a red mark with an error. With several files, a summary line shows how many succeeded and failed.
-5. Click **Close**. The new lorebooks are in the **Lorebooks** panel.
+4. Wait until the window closes by itself. A message names the lorebook, or says how many came in. The new lorebooks are in the **Lorebooks** panel.
+5. If the window stays open, read the note next to each file, then click **Close**. This happens when a file failed (a red mark with an error) or when Marinara moved entries to another place in the prompt, such as those SillyTavern puts beside the Author's Note.
 
 Marinara keeps the file's own date as the created date.
 

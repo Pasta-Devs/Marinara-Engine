@@ -569,6 +569,7 @@ export function PresetsPanel() {
           if (entries.length === 0) throw new Error(localizeUi("ui.panels.regexsection.noScriptsFound"));
 
           let imported = 0;
+          let lastName = "";
           let maxSavedOrder = orderBase - 1;
           const failed: string[] = [];
           const warnings: string[] = [];
@@ -588,6 +589,7 @@ export function PresetsPanel() {
             try {
               await importRegexScript.mutateAsync(normalized);
               imported++;
+              lastName = normalized.name;
               if (typeof normalized.order === "number" && normalized.order > maxSavedOrder) {
                 maxSavedOrder = normalized.order;
               }
@@ -627,8 +629,12 @@ export function PresetsPanel() {
               message:
                 failed.length > 0
                   ? localizeUi("ui.panels.regexsection.importedWithSkipped", { imported, skipped: failed.length })
-                  : localizeUi("ui.panels.regexsection.importedCount", { count: imported }),
+                  : imported === 1
+                    ? localizeUi("ui.modals.importcharactermodal.importedName", { name: lastName })
+                    : localizeUi("ui.panels.regexsection.importedCount", { count: imported }),
               details: [...warnings, ...failed],
+              count: imported,
+              partial: warnings.length > 0 || failed.length > 0,
             });
           } else {
             nextResults.push({
@@ -717,15 +723,20 @@ export function PresetsPanel() {
             throw new Error(localizeUi("ui.panels.functionssection.noFunctionsFoundInFile"));
           }
 
-          const { imported, failed, reviews } = await importCustomToolEntries(entries, createCustomTool);
+          const { imported, importedNames, failed, reviews } = await importCustomToolEntries(entries, createCustomTool);
           allReviews.push(...reviews);
 
           if (imported > 0) {
             nextResults.push({
               filename: file.name,
               success: true,
-              message: localizeUi("ui.panels.functionssection.importedFunctions", { count: imported }),
+              message:
+                imported === 1
+                  ? localizeUi("ui.modals.importcharactermodal.importedName", { name: importedNames[0] })
+                  : localizeUi("ui.panels.functionssection.importedFunctions", { count: imported }),
               details: failed,
+              count: imported,
+              partial: imported < entries.length,
             });
           } else {
             nextResults.push({

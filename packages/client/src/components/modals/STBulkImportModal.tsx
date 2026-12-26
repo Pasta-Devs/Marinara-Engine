@@ -21,11 +21,14 @@ import {
   Regex,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { cn } from "../../lib/utils";
 import { api } from "../../lib/api-client";
+import type { TFunction } from "i18next";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { describeBulkImportReport, type STBulkImportReport, type STNotBroughtOver } from "../../lib/st-import-report";
+import { useCloseIfOpen } from "../../lib/import-notice";
 import { Checkbox } from "../ui/Checkbox";
 import { uiLocale } from "../../lib/format";
 
@@ -143,6 +146,31 @@ function buildInitialSelection(scan: ScanResult): SelectionState {
     personas: scan.personas.map((item) => item.id),
     regexScripts: (scan.regexScripts ?? []).map((item) => item.id),
   };
+}
+
+const IMPORTED_COUNT_KEYS = [
+  ["characters", "ui.modals.stbulkimportmodal.importedCharacters"],
+  ["chats", "ui.modals.stbulkimportmodal.importedChats"],
+  ["groupChats", "ui.modals.stbulkimportmodal.importedGroupChats"],
+  ["presets", "ui.modals.stbulkimportmodal.importedPresets"],
+  ["lorebooks", "ui.modals.stbulkimportmodal.importedLorebooks"],
+  ["backgrounds", "ui.modals.stbulkimportmodal.importedBackgrounds"],
+  ["personas", "ui.modals.stbulkimportmodal.importedPersonas"],
+  ["regexScripts", "ui.panels.regexsection.importedCount"],
+] as const;
+
+/** What came in, or null when something failed, was skipped or needs reading. */
+function describeWholeImport(result: ImportResult, t: TFunction): string | null {
+  const notBroughtOver = Object.values(result.report?.notBroughtOver ?? {});
+  const skipped = Object.values(result.skipped ?? {});
+  if (!result.success || result.errors.length > 0) return null;
+  if ([...notBroughtOver, ...skipped].some((count) => count > 0)) return null;
+  if (describeBulkImportReport(result.report, t).length > 0) return null;
+  const counts = IMPORTED_COUNT_KEYS.flatMap(([kind, key]) => {
+    const count = result.imported[kind] ?? 0;
+    return count > 0 ? [t(key, { count })] : [];
+  });
+  return counts.length > 0 ? counts.join(", ") : null;
 }
 
 function formatModifiedAt(value: string | null) {
@@ -330,6 +358,31 @@ export function STBulkImportModal({ open, onClose }: Props) {
     });
   }, []);
 
+  const closeIfOpen = useCloseIfOpen(open, handleClose);
+  const selectedNames = Object.entries(selection).flatMap(([kind, ids]) =>
+    ids.map((id) => scanResult?.[kind as CategoryKey]?.find((item) => item.id === id)?.name),
+  );
+  const onlySelectedName = selectedNames.length === 1 ? selectedNames[0] : undefined;
+  /** Everything came in and there is nothing to read: say so and close. Otherwise the last step shows it. */
+  const finishImport = useCallback(
+    (result: ImportResult) => {
+      qc.invalidateQueries();
+      const summary = describeWholeImport(result, localizeUi);
+      if (summary === null) {
+        setImportResult(result);
+        setPhase("done");
+        return;
+      }
+      closeIfOpen();
+      if (onlySelectedName) {
+        toast.success(localizeUi("ui.modals.importcharactermodal.importedName", { name: onlySelectedName }));
+      } else {
+        toast.success(localizeUi("ui.modals.stbulkimportmodal.importComplete"), { description: summary });
+      }
+    },
+    [closeIfOpen, localizeUi, onlySelectedName, qc],
+  );
+
   // Picks up an import the server is still running when this window lost its progress stream
   // (closed, reloaded, connection dropped). The old window said "failed" here, and running it
   // again imported every chat a second time.
@@ -354,9 +407,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
         if (job.progress) setProgress(job.progress);
         if (!job.running) {
           if (job.result) {
-            setImportResult(job.result);
-            setPhase("done");
-            qc.invalidateQueries();
+            finishImport(job.result);
             return;
           }
           break;
@@ -368,7 +419,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
     } finally {
       followingRef.current = false;
     }
-  }, [qc, localizeUi]);
+  }, [finishImport, localizeUi]);
 
   // Opening the window while an import runs shows that import instead of a fresh form.
   useEffect(() => {
@@ -451,10 +502,8 @@ export function STBulkImportModal({ open, onClose }: Props) {
             if (eventType === "progress") {
               setProgress(parsed as ImportProgress);
             } else if (eventType === "done") {
-              setImportResult(parsed as ImportResult);
               finished = true;
-              setPhase("done");
-              qc.invalidateQueries();
+              finishImport(parsed as ImportResult);
             }
           } catch {
             // Ignore malformed SSE chunks
@@ -491,9 +540,8 @@ export function STBulkImportModal({ open, onClose }: Props) {
     regexScriptScope,
     folderPath,
     folderToken,
-    qc,
+    finishImport,
     selection,
-    localizeUi,
     skipAlreadyImported,
     followImport,
   ]);
