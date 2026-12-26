@@ -108,8 +108,9 @@ export function createServerRequests(shell, now = () => performance.now()) {
       if (!mode.state().on) return { value: { answer: "off" } };
       return alone(mode, async () => {
         const refused = mode.storageProblem();
-        // rebuild() refuses it as well, and tells the person.
-        if (refused) return { answered: { answer: "refused", message: refused.message }, act: () => mode.rebuild() };
+        // Told only: the server hears that nothing is built, so nothing is, whatever the copy has by then.
+        if (refused)
+          return { answered: { answer: "refused", message: refused.message }, act: async () => mode.refuse(refused) };
         return { answered: { answer: "accepted" }, act: () => mode.rebuild() };
       });
     },

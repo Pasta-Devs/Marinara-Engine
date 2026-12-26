@@ -9721,7 +9721,7 @@
   "settings.serverRestart.sheet.troubleshooting": "Troubleshooting",
   "settings.serverRestart.unavailable": "This server cannot restart itself. Stop it and start it again where you started it, for example in its terminal.",
   "settings.sourceMode.builtIn": "On, but Marinara Engine runs its built-in version.",
-  "settings.sourceMode.busy": "The app is busy, or one of its questions is still open. Try again when that is done.",
+  "settings.sourceMode.busy": "The app or Professor Mari is still working, or a question of the app is open. Try again when that is done.",
   "settings.sourceMode.description": "Run Marinara Engine from a copy of its source, which Professor Mari can change when you ask her to.",
   "settings.sourceMode.failed": "The app did not answer. Try again.",
   "settings.sourceMode.folder": "The copy of the source is in",

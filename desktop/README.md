@@ -242,7 +242,7 @@ On macOS the server of the copy and the build run on Electron's helper for plug-
 
 On Linux the app removes sharp's native build after each install, for the reason in [Pictures on Linux](#pictures-on-linux), and sharp uses its WebAssembly build.
 
-`rebuildSourceCopy` builds the copy again after a change in it. The built-in Engine runs meanwhile, because the build replaces files that a server of the copy reads. If **Cancel** or an update that is under way stops it before the build begins, the copy stays as it was and the Engine runs from it.
+`rebuildSourceCopy` builds the copy again after a change in it. The built-in Engine runs meanwhile, because the build replaces files that a server of the copy reads. The build runs outside Professor Mari's sandbox, so it reads only files that she has finished with. It begins once her run is over, **Build again** is answered `busy` while she works, and while the app builds, her tools change nothing in the copy. If **Cancel** or an update that is under way stops it before the build begins, the copy stays as it was and the Engine runs from it.
 
 ### When something fails
 
@@ -259,7 +259,7 @@ The output of the install and the build is in the app's log (`logs/server.log` i
 
 ### The storage format
 
-A changed copy could write the person's data in a newer storage format. The built-in Engine, which is the way back, would then refuse to open it. So before a rebuild stops or builds anything, before the build itself and before each start of a copy, the app compares two numbers in the copy with its own: the one in `storage-format.json`, and `STORAGE_VERSION` in `packages/server/src/db/file-backed-store.ts`, read as text. Both have to be there and equal the number in the app's list. If not, the app builds and starts nothing, leaves the copy as it is, and says that the changed source would save the data in a way that the installed app cannot read. The Engine that runs goes on.
+A changed copy could write the person's data in a newer storage format. The built-in Engine, which is the way back, would then refuse to open it. So before a rebuild stops or builds anything, before the build itself and before each start of a copy, the app compares two numbers in the copy with its own: the one in `storage-format.json`, and `STORAGE_VERSION` in `packages/server/src/db/file-backed-store.ts`, read as text. Both have to be there and equal the number in the app's list. After a build and before each start the app reads `STORAGE_VERSION` in the built file too, because the source can have been changed back after the build read it. If a number differs, the app builds and starts nothing, leaves the copy as it is, and says that the changed source would save the data in a way that the installed app cannot read. The Engine that runs goes on, and a server that asked for the build is told so.
 
 This guards against an accident, not against code that lies on purpose.
 
@@ -288,7 +288,7 @@ What the shell trusts:
 
 - **The server only asks.** A request cannot press **Accept**, name a folder or an address, or leave out the question. The buttons are in a message box of the system, outside the page.
 - **Only the server that runs gets an answer.** Requests of a server that the app has stopped, unknown names and requests without an `id` are ignored.
-- **One thing at a time.** While a question is open, or the app builds the copy, installs an update or moves the data folder, a request is answered `busy` and shows nothing.
+- **One thing at a time.** While a question is open, or the app builds the copy, installs an update or moves the data folder, a request is answered `busy` and shows nothing. A refused rebuild ends with its answer: a copy that is corrected meanwhile needs a new request.
 - **Her reason is text from a model.** `plainReason` takes out control characters, line breaks and marks that change the direction of text, turns double quotes into single ones and cuts the rest after 200 characters. It stands above the app's own sentences, in quotation marks, in a line that says whose words it is. **Decline** is the default button of a question that she asked, so an Enter meant for the page accepts nothing.
 - **A Decline lasts.** After a Decline of a question that she asked, her next requests are answered `declined` without a question for ten minutes. The switch in Settings still asks at once.
 

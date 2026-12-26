@@ -5583,7 +5583,7 @@ export class ProfessorMariWorkspaceService {
         this.activeSteerRun = null;
         this.active = false;
       }
-      this.commands.runEnded();
+      this.commands.runEnded(controller.signal);
     }
     return outcome;
   }

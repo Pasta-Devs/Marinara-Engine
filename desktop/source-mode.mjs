@@ -185,13 +185,19 @@ export function createSourceMode(shell) {
     const problem = list && places && readRecord(places) ? otherStorageFormat(places.folder, list) : null;
     return problem && { ...problem, message: sentence(problem) };
   }
+  /** Says why a copy that would write another storage format is not built. @param {Told} problem */
+  function refuse(problem) {
+    log(`Not built (${problem.detail}).`);
+    why = problem;
+    shell.tell(t("desktop.source.notRebuilt"), problem.message);
+  }
   /** Whether the server's next start is the copy's. */
   const works = () =>
     !givenUp &&
     !!list &&
     !!places &&
     !whyNotStarted(readRecord(places), list) &&
-    !otherStorageFormat(places.folder, list);
+    !otherStorageFormat(places.folder, list, true);
 
   /** What a run that built the copy comes to, once the next server is ready. @returns {SourceOutcome} */
   function whatRuns() {
@@ -331,6 +337,8 @@ export function createSourceMode(shell) {
         },
       });
       log(`The copy is built after ${((Date.now() - began) / 1000).toFixed(1)} s.`);
+      const built = otherStorageFormat(places.folder, list, true);
+      if (built) throw new SourceError(built.reason, built.detail);
       writeRecord(places, { ...made, state: "ready" });
       givenUp = false;
       early = 0;
@@ -481,18 +489,18 @@ export function createSourceMode(shell) {
     async rebuild() {
       const other = work ? null : storageProblem();
       if (other) {
-        log(`Not built (${other.detail}).`);
-        why = other;
-        shell.tell(t("desktop.source.notRebuilt"), other.message);
+        refuse(other);
         return { outcome: "failed", problem: other };
       }
       const result = await run("rebuilding", t("desktop.source.rebuilding"), async (signal, show) => {
         refuseDuringUpdate();
         if (!list || !places) throw new SourceError("no-list");
+        const cancelled = new Promise((_done, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
+        // Also when the built-in Engine runs already: Professor Mari's run is over then, so the build reads no file that
+        // she is still changing.
+        await Promise.race([shell.said(), cancelled]);
         if (startedAt > 0) {
-          const cancelled = new Promise((_done, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
           // A server that is still starting is waited for first, so that a cancel meanwhile leaves no restart behind.
-          await Promise.race([shell.said(), cancelled]);
           await Promise.race([new Promise((ready) => shell.whenServerReady(() => ready(null))), cancelled]);
           await Promise.race([shell.restartServer(), cancelled]);
         }
@@ -526,6 +534,7 @@ export function createSourceMode(shell) {
 
     /** Why the copy that is there may not be built or started: it would write another storage format. */
     storageProblem,
+    refuse,
 
     /** What source mode is now, for whoever shows it. Its texts are in the app's language. */
     state() {
@@ -560,7 +569,7 @@ export function createSourceMode(shell) {
       const record = places && readRecord(places);
       const problem =
         list && places
-          ? (whyNotStarted(record, list) ?? otherStorageFormat(places.folder, list))
+          ? (whyNotStarted(record, list) ?? otherStorageFormat(places.folder, list, true))
           : { reason: /** @type {const} */ ("no-list"), detail: "" };
       if (!problem && places) {
         startedAt = Date.now();

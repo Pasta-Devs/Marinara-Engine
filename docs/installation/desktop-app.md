@@ -188,7 +188,7 @@ The desktop app answers only its own computer, unless the `HOST` line in its `.e
 
 Source mode is for people who want [Professor Mari](../home/professor-mari.md) to change how Marinara itself works. The app then runs Marinara from a copy of its source, the files that the program is built from, and she can edit that copy. You need it for nothing else. It is off until you turn it on.
 
-Before you start, check that the disk with the app's folder has 4 GB free. About 2.5 GB of that stays in use.
+Before you start, check that the disk that holds `desktop-settings.json` has 4 GB free (see [Find your data and settings](#find-your-data-and-settings)). About 2.5 GB of that stays in use.
 
 ### Turn on source mode
 

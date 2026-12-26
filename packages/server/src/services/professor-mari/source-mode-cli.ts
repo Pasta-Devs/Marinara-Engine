@@ -28,14 +28,27 @@ export function isSourceMode(): boolean {
   return engineSource && !sourceCheckout;
 }
 
-const isHelpFlag = (token: string) => token === "--help" || token === "-h";
+const isHelpFlag = (token: string | undefined) => token === "--help" || token === "-h";
 
-/** Whether a `mari` command builds the copy again. In source mode that is also what `mari code reload request` does. */
+/**
+ * Whether a `mari` command builds the copy again. In source mode that is also what `mari code reload request` does. Only
+ * the first words count: a flag further on that names a file is read by where the command runs (parseDirectMariArgv), and
+ * the Permissions Mode has to get the answer that the run gets.
+ */
 export function isSourceRebuildArgv(argv: string[]): boolean {
-  if (argv.some(isHelpFlag)) return false;
-  const [group, sub, request] = argv;
-  if (group === "source") return sub === "rebuild";
-  return group === "code" && sub === "reload" && request === "request" && isSourceMode();
+  const [group, sub, request, after] = argv;
+  if (group === "source") return sub === "rebuild" && !isHelpFlag(request);
+  return group === "code" && sub === "reload" && request === "request" && !isHelpFlag(after) && isSourceMode();
+}
+
+export const SOURCE_MODE_BUILDING_REFUSAL =
+  "The app is building the copy of the source now, so its files stay as they are until it is done. Nothing was changed. `mari source status` says when the app is done; make the change after that.";
+
+/** The app builds outside her sandbox, so it reads only files that she has finished with. */
+export async function refuseWhileAppBuilds(): Promise<void> {
+  if (!isSourceMode()) return;
+  const state = await readSourceMode();
+  if (state.available && state.work) throw new Error(SOURCE_MODE_BUILDING_REFUSAL);
 }
 
 /** The words after --reason, quoted or not. */

@@ -60,17 +60,22 @@ const { buildMariSystemPrompt, isMutatingWorkspaceCommand, ProfessorMariWorkspac
   await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
 const { SOURCE_MODE_CHECK_REFUSAL, SOURCE_MODE_DEPENDENCY_REFUSAL, SOURCE_MODE_FILE_REFUSAL, SOURCE_MODE_NO_GIT } =
   await import("../../../packages/server/src/services/professor-mari/workspace-change-policy.js");
+const { SOURCE_MODE_BUILDING_REFUSAL } =
+  await import("../../../packages/server/src/services/professor-mari/source-mode-cli.js");
 const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
 
 type Sent = { type: string; id: string; name?: string; values?: unknown };
 const sent: Sent[] = [];
 let reply: (name: string) => unknown = () => undefined;
+/** What the app is doing with the copy, which her file tools ask first. */
+let work: "rebuilding" | null = null;
 Object.defineProperty(process, "connected", { value: true, configurable: true });
 Object.defineProperty(process, "send", {
   configurable: true,
   value: (message: Sent) => {
     sent.push(message);
-    const value = message.type === "marinara:request" ? reply(message.name!) : undefined;
+    const idle = message.name === "source-mode:state" ? { available: true, on: true, work } : undefined;
+    const value = message.type === "marinara:request" ? (reply(message.name!) ?? idle) : undefined;
     if (value) process.emit("message", { type: "marinara:answer", id: message.id, value }, undefined);
     return true;
   },
@@ -110,6 +115,8 @@ try {
     assert.ok(!output.includes(OWN_SECRET), what);
   };
   const read = (...path: string[]) => readFileSync(join(root, ...path), "utf8");
+  const changes = (command: string) =>
+    isMutatingWorkspaceCommand({ id: "x", name: "bash", arguments: { command } } as never);
   const inCheckout = <T>(look: () => T): T => {
     delete process.env.MARINARA_PACKAGED_APP;
     try {
@@ -236,6 +243,30 @@ try {
       },
     },
     {
+      name: "source mode: while the app builds the copy, she reads it but changes nothing in it",
+      run: async () => {
+        const before = read("source", "3.0.0-01234567", "packages/server/src/index.ts");
+        work = "rebuilding";
+        try {
+          const path = "packages/server/src/index.ts";
+          await works("read", { path });
+          for (const [name, args] of [
+            ["write", { path, content: "half\n" }],
+            ["edit", { path, edits: [{ oldText: "greeting", newText: "half" }] }],
+            ["copy", { source: path, destination: "packages/server/src/copy.ts" }],
+            ["move", { source: path, destination: "packages/server/src/moved.ts" }],
+            ["remove", { path }],
+          ] as const)
+            await refused(name, args, SOURCE_MODE_BUILDING_REFUSAL);
+          // Where this computer has no sandbox, that is what a shell command hears.
+          await refused("bash", { command: "echo half > packages/server/src/half.ts" }, /building the copy|sandbox/iu);
+          assert.equal(read("source", "3.0.0-01234567", path), before);
+        } finally {
+          work = null;
+        }
+      },
+    },
+    {
       name: "source mode: mari code says what it cannot do without Git and pnpm, and dependency stays off",
       run: async () => {
         // A .git above the copy, as in a home folder that is a repository, is not the copy's.
@@ -281,7 +312,15 @@ try {
         const nameless = await asked("mari source request", { answer: "accepted" });
         assert.ok(!nameless.request && nameless.output.includes("needs --reason"), "without a reason it asks nothing");
 
-        for (const command of ["mari source rebuild", "mari code reload request --kind server"]) {
+        // A name of a file in the copy that swallows the flag after it: held as a build, and run as one.
+        put(join(copy, "x -h"), "");
+        for (const command of [
+          "mari source rebuild",
+          "mari code reload request --kind server",
+          "mari source rebuild --file x -h",
+          "mari code reload request --file x -h",
+        ]) {
+          assert.equal(changes(command), true, command);
           const { request, output } = await asked(command, { answer: "accepted" });
           assert.equal(request?.name, "source-mode:rebuild", command);
           assert.match(output, /restarts the Engine once you have finished this reply/u);
@@ -308,8 +347,6 @@ try {
     {
       name: "a build waits for the user as the edit does, and a request for source mode does not",
       run: () => {
-        const changes = (command: string) =>
-          isMutatingWorkspaceCommand({ id: "x", name: "bash", arguments: { command } } as never);
         for (const command of ["mari source rebuild", "mari code reload request --reason done"])
           assert.equal(changes(command), true, command);
         for (const command of [
@@ -353,6 +390,16 @@ try {
         assert.deepEqual(kinds(), ["marinara:request", "marinara:said"]);
         assert.equal(sent[1].id, sent[0].id);
         assert.match(JSON.stringify(await chats.listMessages(chat.id)), /The app builds it now/u);
+
+        // A run that ends after a newer one has begun speaks only for itself.
+        const { commands } = service as unknown as { commands: { runEnded(signal: AbortSignal): void } };
+        const [older, newer] = [new AbortController(), new AbortController()];
+        sent.length = 0;
+        await bash("mari source rebuild", newer.signal);
+        commands.runEnded(older.signal);
+        assert.deepEqual(kinds(), ["marinara:request"]);
+        commands.runEnded(newer.signal);
+        assert.deepEqual(kinds(), ["marinara:request", "marinara:said"]);
 
         // Stopped while the question is open: she is told nothing any more, and an Accept then waits for nobody.
         sent.length = 0;

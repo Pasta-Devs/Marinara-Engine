@@ -119,6 +119,13 @@ const smoke = (globalThis.smoke = { shown: [], questions: [], press: null, answe
 require("node:module").registerHooks({
   load(url, context, next) { smoke.modules.push(url.split("/").pop()); return next(url, context); },
 });
+const pageAsks = (press) =>
+  fetch("/api/source-mode" + (press ? "/" + press : ""), press ? { method: "POST", headers: { "x-marinara-csrf": "1" } } : {})
+    .then((response) => response.json());
+smoke.settingsAsks = (origin, press) => {
+  const window = BrowserWindow.getAllWindows().find(({ webContents }) => webContents.getURL().startsWith(origin));
+  return window.webContents.executeJavaScript("(" + pageAsks + ")(" + JSON.stringify(press) + ")");
+};
 app.focus = () => {};
 BrowserWindow.prototype.show = function () {};
 BrowserWindow.prototype.isVisible = () => false;
@@ -238,12 +245,7 @@ const shown = async () => JSON.parse(await act("JSON.stringify(smoke.shown.splic
  */
 const settingsAsks = (press) =>
   /** @type {NonNullable<typeof app>} */ (app).evaluate(
-    `require("electron").BrowserWindow.getAllWindows().find(({ webContents }) => webContents.getURL().startsWith("${origin}"))
-      .webContents.executeJavaScript(${JSON.stringify(
-        `fetch("/api/source-mode${press ? `/${press}` : ""}", ${JSON.stringify(
-          press ? { method: "POST", headers: { "x-marinara-csrf": "1" } } : {},
-        )}).then((response) => response.json())`,
-      )})`,
+    `smoke.settingsAsks("${origin}", ${JSON.stringify(press ?? null)})`,
     true,
   );
 /** Professor Mari's request, as her server sends it. @param {string} id @param {string} reason */

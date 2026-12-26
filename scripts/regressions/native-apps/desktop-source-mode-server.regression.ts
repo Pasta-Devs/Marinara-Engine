@@ -30,6 +30,8 @@ const { appWindowHook } = await import("../../../packages/server/src/middleware/
 const { askDesktopShell, hasDesktopShell, saidToDesktopShell } =
   await import("../../../packages/server/src/platform/desktop-shell.js");
 const { sourceModeRoutes } = await import("../../../packages/server/src/routes/source-mode.routes.js");
+const { getProfessorMariWorkspaceService } =
+  await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
 
 type Sent = { type: string; id: string; name?: string; values?: unknown };
 const sent: Sent[] = [];
@@ -150,6 +152,14 @@ try {
             assert.deepEqual([request.name, request.values], [name, undefined]);
             assert.deepEqual(said, { type: "marinara:said", id: request.id });
           }
+
+          // A build reads the copy outside Professor Mari's sandbox, so it does not start while she may be changing it.
+          const mari = getProfessorMariWorkspaceService(app) as unknown as { active: boolean };
+          mari.active = true;
+          sent.length = 0;
+          const busy = await app.inject({ method: "POST", url: "/api/source-mode/rebuild", headers: fromWindow });
+          assert.deepEqual([busy.json(), sent], [{ answer: "busy" }, []]);
+          mari.active = false;
 
           shell(false);
           for (const [method, path] of calls) {

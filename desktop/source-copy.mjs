@@ -20,6 +20,7 @@ export const LIST_FILE = "source-files.json";
 /** The two places of the storage format in the source: the launchers read the first, and the store writes the second. */
 const FORMAT_FILE = "storage-format.json";
 const STORE_FILE = "packages/server/src/db/file-backed-store.ts";
+const BUILT_STORE_FILE = "packages/server/dist/db/file-backed-store.js";
 /** GitHub's archives of this repository, each by its full commit. */
 export const ARCHIVES = "https://codeload.github.com/Pasta-Devs/Marinara-Engine/tar.gz/";
 export const REGISTRY = "https://registry.npmjs.org/";
@@ -271,20 +272,26 @@ export function whyNotStarted(record, list) {
 
 /**
  * Why the app does not build or start a copy: its Engine would write the data in another storage format than the app's
- * own, which then could not open it. Both places have to be there with the app's number. This is there for a mistake,
- * not for code that hides what it writes.
- * @param {string} folder The copy's. @param {SourceList} list @returns {SourceProblem | null}
+ * own, which then could not open it. Both places have to be there with the app's number, and so has the built file of a
+ * copy that is about to run, because a build can have read another number than the source has now. This is there for a
+ * mistake, not for code that hides what it writes.
+ * @param {string} folder The copy's. @param {SourceList} list @param {boolean} [built] @returns {SourceProblem | null}
  */
-export function otherStorageFormat(folder, list) {
+export function otherStorageFormat(folder, list, built = false) {
   const own = list.storageFormat;
   try {
     const declared = JSON.parse(readFileSync(join(folder, FORMAT_FILE), "utf8"))?.storageFormat;
-    const store = readFileSync(join(folder, STORE_FILE), "utf8");
-    // Every value it is given, also one in a comment: a number that is not certain counts as another one.
-    const written = [...store.matchAll(/\bSTORAGE_VERSION\s*=(?!=)([^;\n]*)/gu)].map(([, value]) => value.trim());
-    const same = declared === own && written.length > 0 && written.every((value) => value === String(own));
-    if (own !== undefined && same) return null;
-    const found = `${FORMAT_FILE} has ${declared}, and the store has ${written.join(" and ") || "none"}`;
+    const written = [STORE_FILE, ...(built ? [BUILT_STORE_FILE] : [])].map((file) => {
+      const store = readFileSync(join(folder, file), "utf8");
+      // The copy's build leaves out "export" there.
+      if (!/^(?:export )?const STORAGE_VERSION\b/mu.test(store)) return "none";
+      // Every value it is given, with or without a type, and also in a comment: a number that is not certain counts as
+      // another one.
+      const values = [...store.matchAll(/\bSTORAGE_VERSION\s*(?::[^=;\n]*)?=(?!=)([^;\n]*)/gu)];
+      return [...new Set(values.map(([, value]) => value.trim()))].join(" and ") || "none";
+    });
+    if (own !== undefined && declared === own && written.every((value) => value === String(own))) return null;
+    const found = `${FORMAT_FILE} has ${declared}, and the store has ${written.join(", built ")}`;
     return { reason: "storage", detail: `${found}, instead of ${own}`.slice(0, 500) };
   } catch (error) {
     return { reason: "storage", detail: `${/** @type {Error} */ (error).message}`.slice(0, 500) };

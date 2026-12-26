@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
+import { createRequire } from "node:module";
 import {
   copyFileSync,
   existsSync,
@@ -23,7 +24,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { setImmediate as nextTurn, setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
@@ -131,11 +132,13 @@ const changed = (path: string, change: Partial<Entry>) =>
 const FORMAT = 13;
 const FORMAT_FILE = "storage-format.json";
 const STORE_FILE = "packages/server/src/db/file-backed-store.ts";
-/** Writes the two places that name a copy's storage format. */
-function writeFormat(folder: string, declared: string, store: string) {
-  mkdirSync(join(folder, "packages/server/src/db"), { recursive: true });
+const BUILT_STORE_FILE = "packages/server/dist/db/file-backed-store.js";
+/** Writes the two places that name a copy's storage format, and the file that the build makes of the second one. */
+function writeFormat(folder: string, declared: string, store: string, built = store) {
+  for (const file of [STORE_FILE, BUILT_STORE_FILE]) mkdirSync(dirname(join(folder, file)), { recursive: true });
   writeFileSync(join(folder, FORMAT_FILE), declared);
   writeFileSync(join(folder, STORE_FILE), store);
+  writeFileSync(join(folder, BUILT_STORE_FILE), built);
 }
 const declares = (format: unknown) => `${JSON.stringify({ storageFormat: format })}\n`;
 const stores = (format: unknown) => `// The store.\nexport const STORAGE_VERSION = ${format};\n`;
@@ -527,6 +530,17 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         assert.deepEqual(await waitFor(result, "the rebuild ends"), { outcome: "cancelled" });
         assert.deepEqual([starts, told, state()], [["built-in"], [BUILT_IN], "failed"]);
 
+        // The built-in Engine runs already: the build still waits until Professor Mari's run is over.
+        let said = () => {};
+        shell.said = () => new Promise<void>((done) => (said = done));
+        result = mode.rebuild();
+        for (let turn = 0; turn < 20; turn++) await nextTurn();
+        assert.equal(state(), "failed", "nothing reads the files that she is still changing");
+        said();
+        await until(() => state() === "building", "the build begins");
+        shell.cancel();
+        assert.deepEqual(await waitFor(result, "the rebuild ends"), { outcome: "cancelled" });
+
         // The copy is gone while its server runs: the built-in Engine takes over before the person is told so.
         const lost = await builtCopy("gone");
         rmSync(lost.places.folder, { recursive: true });
@@ -562,12 +576,32 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
           [declares(FORMAT), stores(14)],
           [declares(FORMAT), stores("13 + 1")],
           [declares(FORMAT), `// const STORAGE_VERSION = 13;\n${stores(14)}`],
+          [declares(FORMAT), "// Before: STORAGE_VERSION = 13;\nexport const STORAGE_VERSION: number = 14;\n"],
+          [declares(FORMAT), "// export const STORAGE_VERSION = 13;\nexport const { STORAGE_VERSION } = formats;\n"],
           [declares(FORMAT), "export const STORAGE_FORMAT = 13;\n"],
           [declares("13"), stores(FORMAT)],
           ["{", stores(FORMAT)],
           ["null", stores(FORMAT)],
         ])
           assert.equal(of(json, source), "storage", `${json}${source}`);
+        // Before a start, what was built counts too: the source can have been changed back after the build read it.
+        // As the copy's build makes that file (buildLowMemoryServer in packages/server/scripts/build.mjs).
+        const { transformSync } = createRequire(join(repositoryRoot, "packages/server/package.json"))("esbuild");
+        const { code } = transformSync(store, { loader: "ts", format: "esm", target: "es2022" });
+        writeFormat(folder, declared, store, code);
+        assert.equal(otherStorageFormat(folder, { ...list, storageFormat }, true), null);
+        assert.equal(
+          otherStorageFormat(folder, { ...list, storageFormat: storageFormat + 1 }, true)?.reason,
+          "storage",
+        );
+        for (const [built, expected] of [
+          [stores(FORMAT), undefined],
+          [stores(14), "storage"],
+        ]) {
+          writeFormat(folder, declares(FORMAT), stores(FORMAT), built);
+          assert.equal(otherStorageFormat(folder, app, true)?.reason, expected, built);
+          assert.equal(otherStorageFormat(folder, app), null, "a build makes that file again");
+        }
         rmSync(join(folder, STORE_FILE));
         assert.equal(otherStorageFormat(folder, app)?.reason, "storage", "one of the places is gone");
         // An app that does not know its own number starts no copy.
@@ -577,7 +611,7 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
     {
       name: "a copy with another storage format is not built or started, and the running Engine and the copy stay",
       run: async () => {
-        const { mode, shell, places, starts, told, asked } = await builtCopy("format");
+        const { mode, shell, places, starts, told, restart, asked } = await builtCopy("format");
         const store = join(places.folder, STORE_FILE);
         for (const [declared, source] of [
           [declares(14), stores(14)],
@@ -605,7 +639,17 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         assert.deepEqual([refused.outcome, refused.problem.reason], ["failed", "storage"]);
         assert.deepEqual([asked(), told, shell.settings.sourceMode], [0, ["Source mode was not turned on"], false]);
         writeFormat(places.folder, declares(FORMAT), stores(FORMAT));
-        assert.ok(mode.turnOn(), "it goes on once the format is the app's again");
+        const again = mode.turnOn();
+        const next = await restart();
+        next.stopped();
+        next.ready();
+        const outcome = await waitFor(again, "it goes on once the format is the app's again");
+        assert.deepEqual([outcome, starts], [{ outcome: "done", running: true }, ["copy", "copy"]]);
+
+        // Built from another number than the source has by now.
+        writeFormat(places.folder, declares(FORMAT), stores(FORMAT), stores(14));
+        assert.equal(mode.toStart(), null, "the built-in Engine starts");
+        assert.equal(mode.state().problem?.reason, "storage");
       },
     },
     {
@@ -724,6 +768,7 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
           turnOn: () => running("on"),
           leave: () => running("off"),
           rebuild: () => running("rebuild"),
+          refuse: ({ message }: { message: string }) => void did.push(`told: ${message}`),
         };
         const server = (name: string) => ({
           name,
@@ -829,9 +874,12 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         const refused = request("source-mode:rebuild");
         assert.deepEqual(await refused.answer(), { answer: "refused", message: "another format" });
         await requests.receive(current as never, { type: "marinara:said", id: refused.id });
-        finish();
         await nextTurn();
-        assert.deepEqual(did.splice(0), ["rebuild", "rebuild"], "which tells the person why");
+        assert.deepEqual(
+          did.splice(0),
+          ["rebuild", "told: another format"],
+          "it tells the person why, and builds nothing",
+        );
         first = request("source-mode:off");
         await opened(4);
         questions[3].press(false);

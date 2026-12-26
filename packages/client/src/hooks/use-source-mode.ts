@@ -6,6 +6,7 @@ import { sourceModeKeys } from "../lib/query-keys";
 import { useServerIsDesktopApp } from "./use-update-channel";
 
 const PATH = "/source-mode";
+const isRefused = (error: unknown) => error instanceof ApiError && error.status === 403;
 
 /**
  * How the installed desktop app's source mode is (#11632), or undefined where a page has no say in it: only the app's
@@ -16,11 +17,13 @@ export function useSourceMode({ follow = false } = {}) {
     queryKey: sourceModeKeys.state,
     queryFn: () => api.get<SourceModeState>(PATH),
     enabled: useServerIsDesktopApp(),
-    retry: (failures, error) => !(error instanceof ApiError && error.status === 403) && failures < 1,
+    retry: (failures, error) => !isRefused(error) && failures < 1,
     retryOnMount: false,
     // Professor Mari may start a build while this is open.
     refetchInterval: ({ state }) => {
-      if (!follow || !state.data?.available) return false;
+      // The first answer can fail to come, and the section would stay away.
+      if (!state.data) return state.error && !isRefused(state.error) ? 10_000 : false;
+      if (!follow || !state.data.available) return false;
       return state.data.work ? 1_500 : 10_000;
     },
   });

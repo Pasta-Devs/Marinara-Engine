@@ -43,7 +43,7 @@ import type {
 import { getMariDbService, normalizeAppDataActionName, probeAppDataCall } from "../mari-db/mari-db.service.js";
 import { collectArgumentNotes } from "../mari-db/tool-error.js";
 import { parseDirectMariArgv } from "./mari-argv.js";
-import { executeSourceCli, isSourceMode, isSourceRebuildArgv } from "./source-mode-cli.js";
+import { executeSourceCli, isSourceMode, isSourceRebuildArgv, refuseWhileAppBuilds } from "./source-mode-cli.js";
 import { mariWorkspaceSessionId } from "./mari-session.js";
 import {
   elideDataUrls,
@@ -293,8 +293,8 @@ export class WorkspaceCommands {
   // her mutations so path validation and the operation cannot overlap another
   // agent mutation; user and host processes remain outside this sandbox boundary.
   private workspaceMutationTail: Promise<void> = Promise.resolve();
-  /** Tells the desktop app that her run is over: it waits for that before it restarts the Engine (#11632). */
-  private saidToApp: Array<() => void> = [];
+  /** Tells the desktop app that a run of hers is over, by the run's signal: it waits for that to restart the Engine. */
+  private readonly saidToApp = new Map<AbortSignal, Array<() => void>>();
   /** Handbook skills read (or gated once) per Mari chat session; see skillGateRefusal. */
   private readonly skillsSeenBySession = new Map<string, Set<string>>();
 
@@ -308,9 +308,10 @@ export class WorkspaceCommands {
     private readonly getRun: () => WorkspaceRunScope,
   ) {}
 
-  /** Her run is over and saved, so the app may restart the Engine for what she asked it. */
-  runEnded() {
-    for (const said of this.saidToApp.splice(0)) said();
+  /** This run is over and saved, so the app may restart the Engine for what she asked it in the run (#11632). */
+  runEnded(signal: AbortSignal) {
+    for (const said of this.saidToApp.get(signal) ?? []) said();
+    this.saidToApp.delete(signal);
   }
 
   setWorkspaceRoot(workspaceRoot: string) {
@@ -520,6 +521,7 @@ export class WorkspaceCommands {
     command: WorkspaceCommandCall,
     signal: AbortSignal,
   ): Promise<WorkspaceCommandExecution | string> {
+    if (["edit", "write", "copy", "move", "remove"].includes(command.name)) await refuseWhileAppBuilds();
     switch (command.name) {
       case "docs_search": {
         const query = stringArg(command.arguments, "query");
@@ -1006,6 +1008,7 @@ export class WorkspaceCommands {
     // workspace without watching Stop, so on a phone the refusal could take minutes and Stop waited for it.
     const shellSandbox = getWorkspaceShellSandboxStatus();
     if (!shellSandbox.available) throw new Error(workspaceShellRefusal(shellSandbox.reason));
+    await refuseWhileAppBuilds();
     // #5786: the deny list is spawn-time-only, so a command can create a NEW
     // sensitive-by-name file no rule covers. Fingerprint the sensitive set
     // before the run; whatever changed unreviewed afterwards is reverted and
@@ -1288,7 +1291,10 @@ export class WorkspaceCommands {
         ? {
             mode: "read",
             command,
-            ...(await executeSourceCli(argv, { signal, onSaid: (said) => void this.saidToApp.push(said) })),
+            ...(await executeSourceCli(argv, {
+              signal,
+              onSaid: (said) => void this.saidToApp.set(signal, [...(this.saidToApp.get(signal) ?? []), said]),
+            })),
           }
         : await getMariDbService(this.app.db).executeCli({
             argv,
