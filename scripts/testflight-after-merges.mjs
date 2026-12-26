@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 const BRANCH = "staging";
 const UPLOAD_WORKFLOW = "mobile-testflight.yml";
 const MERGE_WORKFLOW = "mobile-testflight-auto.yml";
-/** Uploads in 24 hours, those started by hand included, after which this starts no more. */
+/** Uploads in 24 hours, those started by hand and re-runs included, after which this starts no more. */
 export const DAILY_LIMIT = 8;
 const DAY = 24 * 60 * 60_000;
 /** The waits before each new try, in seconds. With 20 s a call they stay inside the job's ten minutes. */
@@ -37,6 +37,8 @@ export function decideUpload({ commit, runNumber, mergeRuns, head, uploads, now,
   // The workflow's runs on pull requests only build the app.
   const sent = uploads.filter((run) => run.event === "workflow_dispatch");
   // With no newer run, the app is the same at this commit and at the head.
+  // ponytail: an upload by hand of a commit between the two is not recognised, which costs one more upload of the same
+  // app. Compare the commits' files if that ever happens often.
   const same = sent.find(
     (run) =>
       (run.head_sha === head || run.head_sha === commit) &&
@@ -46,7 +48,12 @@ export function decideUpload({ commit, runNumber, mergeRuns, head, uploads, now,
     const state = same.status === "completed" ? "has been uploaded" : "is being uploaded";
     return { start: false, reason: `this version of the app ${state} already (commit ${same.head_sha.slice(0, 10)})` };
   }
-  const today = sent.filter((run) => now - Date.parse(run.created_at) < DAY).length;
+  // A re-run uploads again and keeps its run's created_at, so every attempt counts.
+  const recent = (time) => now - Date.parse(time) < DAY;
+  const today = sent.reduce(
+    (count, run) => count + (recent(run.created_at) ? run.run_attempt : Number(recent(run.run_started_at))),
+    0,
+  );
   const byHand = `Actions > iPhone TestFlight > Run workflow, from ${BRANCH}`;
   if (today >= limit) {
     return {
@@ -57,6 +64,8 @@ export function decideUpload({ commit, runNumber, mergeRuns, head, uploads, now,
   }
   // The upload workflow's concurrency group keeps one run waiting behind the one that uploads, and a new run cancels it.
   // One of this script's own may be replaced, since the new one holds its changes too. Someone else's may not.
+  // ponytail: an upload started by hand in the seconds between this answer and the start is still replaced. `queue: max`
+  // in that workflow's concurrency group would keep both.
   if (sent.some((run) => run.status === "pending" && run.triggering_actor?.login !== "github-actions[bot]")) {
     return {
       start: false,

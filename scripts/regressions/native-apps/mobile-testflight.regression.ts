@@ -42,12 +42,14 @@ const HOUR = 60 * 60_000;
 const COMMIT = "a".repeat(40);
 const HEAD = "b".repeat(40);
 /** A run of the upload workflow as GitHub lists it: started by hand and succeeded for another commit, an hour ago. */
-const upload = (over: object = {}) => ({
+const upload = ({ hoursAgo = 1, ...over }: { hoursAgo?: number; [field: string]: unknown } = {}) => ({
   event: "workflow_dispatch",
   head_sha: "c".repeat(40),
   status: "completed",
   conclusion: "success",
-  created_at: new Date(NOW - HOUR).toISOString(),
+  created_at: new Date(NOW - hoursAgo * HOUR).toISOString(),
+  run_started_at: new Date(NOW - hoursAgo * HOUR).toISOString(),
+  run_attempt: 1,
   triggering_actor: { login: "someone" },
   ...over,
 });
@@ -222,22 +224,26 @@ await runNamedCases([
     },
   },
   {
-    name: "the limit counts the uploads of the last 24 hours, by hand or not, failed or not",
+    name: "the limit counts the uploads of the last 24 hours, by hand or not, failed or not, re-runs included",
     run: () => {
       assert.equal(DAILY_LIMIT, 8);
       const seven = [
         ...Array.from({ length: 5 }, () => upload()),
         upload({ conclusion: "failure" }),
-        upload({ created_at: new Date(NOW - 24 * HOUR + 1000).toISOString() }),
+        upload({ hoursAgo: 23.9 }),
       ];
       assert.equal(starts({ uploads: seven }), true);
-      const old = upload({ created_at: new Date(NOW - 24 * HOUR).toISOString() });
+      const old = upload({ hoursAgo: 24 });
       const notCounted = Array.from({ length: 9 }, () => [upload({ event: "pull_request" }), old]).flat();
       assert.equal(starts({ uploads: [...seven, ...notCounted] }), true);
       const eighth = decide({ uploads: [...seven, upload({ triggering_actor: { login: "github-actions[bot]" } })] });
       assert.equal(eighth.start, false);
       assert.equal(eighth.warn, true);
       assert.match(eighth.reason, /Actions > iPhone TestFlight > Run workflow/u);
+      // A re-run keeps its run's created_at and uploads once more.
+      const again = { run_attempt: 2, run_started_at: new Date(NOW - HOUR).toISOString() };
+      assert.equal(starts({ uploads: [...seven, upload({ hoursAgo: 30, ...again })] }), false);
+      assert.equal(starts({ uploads: [...seven.slice(1), upload(again)] }), false);
     },
   },
   {
