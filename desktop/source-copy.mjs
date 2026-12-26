@@ -36,7 +36,7 @@ const BUILD_LIMIT_MS = 60 * 60_000;
 /**
  * @typedef {"no-list" | "no-room" | "room-unknown" | "offline" | "not-found" | "busy" | "answer" | "different" | "pnpm" |
  *   "install" | "build" | "cancelled" | "cut-off" | "stopped" | "late" | "blocked" | "storage" | "gone" | "other-version" |
- *   "does-not-fit" | "other"} SourceReason
+ *   "does-not-fit" | "no-earlier-list" | "other"} SourceReason
  */
 /** Why source mode stopped: source-mode.mjs has the sentence for each reason, and the detail goes to the log. */
 export class SourceError extends Error {
@@ -339,7 +339,8 @@ function compareVersions(a, b) {
 /**
  * The copy of an earlier version, whose changes belong in the copy of this one, or null: the one of the highest version,
  * and of several with that version the one that the app wrote about last. When that is newer than the app, someone has
- * installed an older app, and every copy is left alone.
+ * installed an older app, and every copy is left alone. Its `list` is null when that is gone or damaged: the app cannot
+ * tell what was changed then.
  * @param {string} home @param {{ version: string, commit: string }} app
  */
 export function earlierCopy(home, app) {
@@ -353,12 +354,14 @@ export function earlierCopy(home, app) {
   copies.sort((a, b) => compareVersions(b.record.version, a.record.version) || b.at - a.at);
   const [last] = copies;
   if (!last || compareVersions(last.record.version, app.version) > 0) return null;
+  /** @type {SourceList | null} */
+  let list = null;
   try {
-    const list = readList(last.places.own);
-    return list && { ...last, list };
+    list = readList(last.places.own);
   } catch {
-    return null;
+    // It is no JSON any more.
   }
+  return { ...last, list: list?.files ? list : null };
 }
 /** @typedef {NonNullable<ReturnType<typeof earlierCopy>>} EarlierCopy */
 
@@ -436,7 +439,7 @@ export async function makeDownloadFolder(home, kept) {
  */
 export function placeCopy(downloaded, places, list, earlier) {
   writeRecord(places, { version: list.version, commit: list.commit, state: "building", ...earlier });
-  writeFileSync(places.list, JSON.stringify(list));
+  writeFileSync(places.list, JSON.stringify(list), { flush: true });
   renameTrying(downloaded, places.folder);
 }
 

@@ -18,6 +18,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -807,6 +808,44 @@ try {
             [SERVER_FILE]: { change: "changed", original: "not available" },
             [removed]: { change: "removed", original: "not available" },
           });
+        }
+      },
+    },
+    {
+      name: "an earlier copy whose list cannot be read stops an update, and moved away it does not",
+      run: async () => {
+        for (const damage of ["gone", "cut"]) {
+          const { userData, places } = await changedCopy(FITS);
+          if (damage === "gone") rmSync(places.list);
+          else writeFileSync(places.list, readFileSync(places.list).subarray(0, 400));
+          const before = snapshot(dirname(places.folder));
+          serve(second);
+          const app = await run(userData, second);
+          await app.settled();
+          assert.deepEqual([app.starts, app.questions, app.shell.titles], [["built-in"], [], []]);
+          const says = `The app cannot tell what was changed in the copy from version 3.0.0,`;
+          const how = `move ${places.folder} to another place and turn source mode on again.`;
+          assert.deepEqual(
+            app.told.map(({ message, detail }) => [message, detail.startsWith(says), detail.includes(how)]),
+            [[BUILT_IN, true, true]],
+          );
+          assert.equal(app.mode.state().problem?.reason, "no-earlier-list");
+          const again = await run(userData, second, app.shell.settings);
+          await again.settled();
+          assert.deepEqual([again.starts, again.told], [["built-in"], []], "it is told once");
+          assert.equal((await again.mode.rebuild()).outcome, "failed");
+          assert.ok(again.told[0].detail.startsWith(says));
+
+          again.mode.turnOff();
+          const { detail } = again.mode.question("on");
+          assert.ok(detail.includes(how) && !detail.includes("come along"), detail);
+          assert.equal((await again.mode.turnOn()).outcome, "failed");
+          assert.ok(again.told[1].detail.startsWith(says));
+          assert.deepEqual([asked, snapshot(dirname(places.folder))], [[], before], "nothing is asked for or written");
+
+          renameSync(places.folder, join(userData, "moved away"));
+          assert.deepEqual(await again.mode.turnOn(), { outcome: "done", running: true });
+          assert.ok(has(again.places.folder, { [SERVER_FILE]: second.files[SERVER_FILE] }));
         }
       },
     },

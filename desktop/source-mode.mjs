@@ -202,6 +202,8 @@ export function createSourceMode(shell) {
         return t("desktop.source.doesNotFit", {
           ...{ copy: values.copy, running: list?.version ?? "", files: values.files, folder: values.folder },
         });
+      case "no-earlier-list":
+        return t("desktop.source.noEarlierList", { copy: values.copy, folder: values.folder });
       default:
         return t("desktop.source.failed", { detail: detail.split("\n")[0].replace(/\.$/u, "") });
     }
@@ -246,6 +248,13 @@ export function createSourceMode(shell) {
 
   /** The copy of an earlier version, while this one has none. */
   const earlier = () => (list && places && !readRecord(places) ? earlierCopy(home, list) : null);
+  /** Why nothing of an earlier copy can come along, when the app cannot tell what was changed in it. */
+  function unlisted() {
+    const from = earlier();
+    if (!from || from.list) return null;
+    const { list: detail, folder } = from.places;
+    return new SourceError("no-earlier-list", detail, { copy: from.record.version, folder });
+  }
   /** The free space that a new copy needs. @param {EarlierCopy | null} from */
   const roomFor = (from) => (from && existsSync(from.places.store) ? UPDATE_ROOM : ROOM);
   /** Which files of an earlier copy the person knows are left out. @param {EarlierCopy} from */
@@ -261,7 +270,7 @@ export function createSourceMode(shell) {
   function updateLeft() {
     if (!list || !places) return false;
     const record = readRecord(places);
-    if (!record) return earlierCopy(home, list) !== null;
+    if (!record) return !!earlierCopy(home, list)?.list;
     const { reason } = whyNotStarted(record, list) ?? {};
     return !!record.before && !!reason && !["build", "storage", "stopped", "late", "blocked"].includes(reason);
   }
@@ -395,7 +404,9 @@ export function createSourceMode(shell) {
     show(t("desktop.source.puttingBack"), 0.2);
     const { putBack } = await import("./source-changes.mjs");
     const copy = basename(from.places.folder);
-    const { changes, leftOut, taken } = await putBack(from, folder, list, signal);
+    // A copy without a list does not get here (unlisted).
+    const older = { places: from.places, list: /** @type {import("./source-copy.mjs").SourceList} */ (from.list) };
+    const { changes, leftOut, taken } = await putBack(older, folder, list, signal);
     log(`${changes.length} files are changed in ${copy}. ${leftOut.length} of them do not fit ${list.version}.`);
     for (const path of leftOut) log(`| does not fit: ${path}`);
     const known = toLeaveOut(from);
@@ -536,6 +547,8 @@ export function createSourceMode(shell) {
       throw new SourceError("other-version", problem.detail, { copy: found?.version ?? "" });
     const other = found && storageProblem();
     if (other) throw new SourceError(other.reason, other.detail);
+    const blind = unlisted();
+    if (blind) throw blind;
     const from = found ? null : earlierCopy(home, list);
     try {
       if (!found) await download(list, places, from, signal, show);
@@ -715,10 +728,15 @@ export function createSourceMode(shell) {
       // The new copy gets the libraries that the earlier one downloaded.
       const less = !!from && existsSync(from.places.store);
       const download = Math.ceil(((list?.download ?? 0) + (less ? 0 : LIBRARIES)) / STEP) * STEP;
+      const blind = unlisted();
       const lines = [
         ...(reason === undefined ? [] : [t("desktop.source.askedBy", { reason })]),
         t("desktop.source.about"),
-        ...(from ? [t("desktop.source.comeAlong", { copy: from.record.version })] : []),
+        ...(blind
+          ? [sentence({ reason: blind.reason, detail: "" }, blind.values)]
+          : from
+            ? [t("desktop.source.comeAlong", { copy: from.record.version })]
+            : []),
         ...(from && leftOut.length > 0
           ? [
               t("desktop.source.leavesOut", {
@@ -767,7 +785,7 @@ export function createSourceMode(shell) {
         const record = readRecord(places);
         const problem = whyNotStarted(record, list);
         if (problem?.reason === "gone" || problem?.reason === "other-version")
-          throw new SourceError(problem.reason, problem.detail, { copy: record?.version ?? "" });
+          throw unlisted() ?? new SourceError(problem.reason, problem.detail, { copy: record?.version ?? "" });
         await build(list, places, signal, show);
       });
       if (result.outcome === "busy") return result;
@@ -850,11 +868,12 @@ export function createSourceMode(shell) {
       const versions = record ? [record.version] : copiedVersions(home);
       const reason = !record && list && versions.length > 0 ? "other-version" : problem.reason;
       const message = sentence({ reason, detail: problem.detail }, { copy: versions.join(", ") });
-      why = { reason, detail: problem.detail, message };
-      log(`Starting the built-in Engine. ${message}`);
+      const blind = unlisted();
+      why = blind ? told(blind) : { reason, detail: problem.detail, message };
+      log(`Starting the built-in Engine. ${why.message}`);
       // A failure was told when it happened. The others are told here, once.
       if (record?.state === "failed") return null;
-      if (toldNow(reason)) tellBuiltIn(message);
+      if (toldNow(why.reason)) tellBuiltIn(why.message);
       return null;
     },
 
