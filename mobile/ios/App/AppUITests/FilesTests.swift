@@ -317,7 +317,7 @@ final class FilesTests: QCTestCase {
     /// Sends a message in the open chat, once the page's provider has the call for the reply.
     private func send(_ text: String) throws {
         let calls = try host("/qc/provider")["calls"] as? Int ?? 0
-        try waitFor("the message box", timeout: 60) {
+        try waitFor("the message box") {
             try uncover()
             return try js("""
                 const box = document.querySelector("textarea.mari-chat-input-textarea");
@@ -452,7 +452,7 @@ final class FilesTests: QCTestCase {
 
     /// Waits until something of this run's name is in a list of the Engine's.
     private func waitForOne(_ path: String) throws {
-        try waitFor("what was picked in \(path)", timeout: 60) {
+        try waitFor("what was picked in \(path)") {
             (try js("return await (await fetch(\(quote(path)))).text()") as? String)?.contains(ada) == true
         }
     }

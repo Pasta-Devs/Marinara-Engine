@@ -276,7 +276,7 @@ final class ThisPhoneTests: QCTestCase {
     /// Makes a chat, which the page opens at its next load, and answers its id.
     private func makeChat() throws -> String {
         // The tutorial of a first visit closes whatever chat is open.
-        try waitFor("the end of the tutorial", timeout: 60) {
+        try waitFor("the end of the tutorial") {
             try js(
                 "[...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Skip Tutorial')?.click(); "
                     + "return JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state.hasCompletedOnboarding === true"

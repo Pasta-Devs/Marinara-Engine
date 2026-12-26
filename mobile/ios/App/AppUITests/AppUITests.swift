@@ -86,7 +86,7 @@ final class IPhoneTests: QCTestCase {
                 // A phone asks once before the app reaches the local network; the simulator may not.
                 shot("03-local-network-prompt")
                 try allowPrompt(reason: "on your own network")
-                try waitFor("the Engine or an error", timeout: 60) {
+                try waitFor("the Engine or an error") {
                     try enginePage(remote, path: "/login")
                         || (state()["front"] as? String == "connect" && !connectError().isEmpty)
                 }
@@ -121,8 +121,7 @@ final class IPhoneTests: QCTestCase {
         try step("a link to another site opens in Safari, and the app stays on the Engine") {
             try js("location.href = 'https://example.com/'; return true")
             XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari in front")
-            app.activate()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+            comeBack()
             XCTAssertTrue(try enginePage(remote, path: "/login"))
         }
 
@@ -177,7 +176,7 @@ final class IPhoneTests: QCTestCase {
 
         try step("the Engine's own login page with the keyboard, and its session survives a relaunch") {
             try js("location.href = '/login'; return true")
-            try waitFor("the Engine's sign-in page", timeout: 60) { try enginePage(remote, path: "/login") }
+            try waitFor("the Engine's sign-in page") { try enginePage(remote, path: "/login") }
             let name = app.webViews.textFields["Username"]
             XCTAssertTrue(name.waitForExistence(timeout: 15), "the login page's Username field")
             name.tap()
@@ -209,17 +208,19 @@ final class IPhoneTests: QCTestCase {
                 springboard.swipeLeft()
                 swipes += 1
             }
+            // The Home Screen never rests under an icon's menu.
+            waitForRest(atMost: 5)
             icon.press(forDuration: 1.5)
             let action = springboard.buttons["Change server"]
-            if !action.waitForExistence(timeout: 10) {
+            if !action.waitForExistence(timeout: 30) {
                 // A slow Home Screen takes the hold for "edit the Home Screen". Home ends that.
                 XCUIDevice.shared.press(.home)
                 icon.press(forDuration: 1)
             }
-            XCTAssertTrue(action.waitForExistence(timeout: 10), "the quick action")
+            XCTAssertTrue(action.waitForExistence(timeout: 30), "the quick action")
             shot("09-quick-action")
             action.tap()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
             try waitFor("the connect screen") { try connectScreenReady() }
             XCTAssertEqual(try connectField(), remote)
             XCTAssertEqual(try connectView(), "start")
@@ -242,7 +243,7 @@ final class IPhoneTests: QCTestCase {
 
         try step("connecting to \(site), a site that stands in for an Engine") {
             try typeAddress(site)
-            try waitFor("the site and both frames' reports", timeout: 60) {
+            try waitFor("the site and both frames' reports") {
                 try enginePage(site) && js("return window.qcFrames.length") as? Int == 2
             }
         }
@@ -343,7 +344,7 @@ final class IPhoneTests: QCTestCase {
             let before = try reached().count
             try tapInPage(app.webViews.buttons[button], button)
             var file: [String: Any] = [:]
-            try waitFor("the file in the save dialog", timeout: 60) {
+            try waitFor("the file in the save dialog") {
                 let now = try state()
                 let files = now["reached"] as? [[String: Any]] ?? []
                 guard files.count > before, now["presented"] as? String == "UIDocumentPickerViewController" else {
@@ -443,8 +444,7 @@ final class IPhoneTests: QCTestCase {
                 if sentAway {
                     print("[mobile-qc] the other origin's address opened in Safari")
                     _ = safari.wait(for: .runningForeground, timeout: 30)
-                    app.activate()
-                    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app in front again")
+                    comeBack()
                 }
                 if try js("return window.qcRedirectClicks") as? Int ?? 0 > 0 { break }
                 guard attempt < 3 else { throw QCError("The taps on Save redirect did not reach the page") }
@@ -470,13 +470,13 @@ final class IPhoneTests: QCTestCase {
             let cancel = app.buttons["Cancel"]
             func dialogUp() throws -> Bool { try state()["presented"] as? String == "UIDocumentPickerViewController" }
             try tapInPage(app.webViews.buttons["Save path"], "Save path")
-            try waitFor("the first save dialog", timeout: 60) { try dialogUp() }
+            try waitFor("the first save dialog") { try dialogUp() }
             try startDownload(site + "/files/link.bin")
-            try waitFor("the second file downloaded", timeout: 60) { try reached().count == before + 2 }
+            try waitFor("the second file downloaded") { try reached().count == before + 2 }
             XCTAssertTrue(cancel.waitForExistence(timeout: 60), "the first save dialog's Cancel")
             pause(2)
             cancel.tap()
-            try waitFor("the second file's save dialog", timeout: 60) {
+            try waitFor("the second file's save dialog") {
                 try logged("Cancelled saving") == cancelled + 1 && logged("Showed the save dialog for") == shown + 2
                     && dialogUp()
             }
@@ -552,7 +552,7 @@ final class IPhoneTests: QCTestCase {
         app.launch()
         try showConnectScreen()
         try typeAddress(site)
-        try waitFor("the stand-in site", timeout: 60) { try enginePage(site) }
+        try waitFor("the stand-in site") { try enginePage(site) }
 
         try step("the page shares an image, and Save Image asks for Photos with the app's reason") {
             app.webViews.buttons["Share image"].tap()
@@ -580,7 +580,7 @@ final class IPhoneTests: QCTestCase {
 
         try step("a page of an https Engine the phone trusts may use the microphone, after the system's prompt") {
             try typeAddress(trusted)
-            try waitFor("the site and both frames' reports", timeout: 60) {
+            try waitFor("the site and both frames' reports") {
                 try enginePage(trusted) && js("return window.qcFrames.length") as? Int == 2
             }
             let frames = try js("return window.qcFrames") as? [[String: Any]] ?? []
@@ -618,11 +618,11 @@ final class IPhoneTests: QCTestCase {
 
         try step("when iOS ends the page's process the app loads it again, and the third time shows the connect screen") {
             try killEnginePage()
-            try waitFor("the page loaded again", timeout: 60) {
+            try waitFor("the page loaded again") {
                 try logged("process ended (1 in") == 1 && enginePage(trusted)
             }
             try killEnginePage()
-            try waitFor("the page loaded again", timeout: 60) {
+            try waitFor("the page loaded again") {
                 try logged("process ended (2 in") == 1 && enginePage(trusted)
             }
             try killEnginePage()
@@ -651,13 +651,13 @@ final class IPhoneTests: QCTestCase {
         let secret = "mobile-qc-typed-secret"
         /// Waits for a page of the sign-in, and for the bar to name its host.
         func signInPage(_ site: String, _ path: String, named name: String) throws {
-            try waitFor("the sign-in page \(site)\(path)", timeout: 60) { try enginePage(site, path: path) }
+            try waitFor("the sign-in page \(site)\(path)") { try enginePage(site, path: path) }
             try waitFor("the bar with its host", timeout: 15) { host.exists && host.label == "Signing in at \(name)" }
         }
         func loginPage() throws { try signInPage(login, "/login", named: "localhost") }
         /// Waits for the Engine's page behind the login, with no bar over it.
         func engineBehindLogin() throws {
-            try waitFor("the page behind the login", timeout: 60) { try enginePage(gate, path: "/") }
+            try waitFor("the page behind the login") { try enginePage(gate, path: "/") }
             try waitFor("the bar to go", timeout: 15) { !host.exists && !cancel.exists }
             XCTAssertEqual(try state()["engineTop"] as? Double, 0, "the page has the whole screen")
         }
@@ -813,8 +813,7 @@ final class IPhoneTests: QCTestCase {
                 if leave.isEmpty { app.webViews.links["Another site"].tap() } else { try js(leave) }
                 try waitFor("the app to leave the screen", timeout: 30) { app.state != .runningForeground }
                 XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari in front")
-                app.activate()
-                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+                comeBack()
                 XCTAssertTrue(try enginePage(gate, path: "/"))
             }
             try js("history.back(); return true")
@@ -867,7 +866,7 @@ final class IPhoneTests: QCTestCase {
             try expire("?remembers")
             before = try logged(ended)
             try js("location.href = '/api/file'; return true")
-            try waitFor("the file in the save dialog", timeout: 60) {
+            try waitFor("the file in the save dialog") {
                 let now = try state()
                 return (now["reached"] as? [[String: Any]])?.last?["name"] as? String == "mobile-qc-after-sign-in.zip"
                     && now["presented"] as? String == "UIDocumentPickerViewController"
@@ -890,7 +889,7 @@ final class IPhoneTests: QCTestCase {
             let errorLost = try connectError()
             XCTAssertTrue(errorLost.hasPrefix("The sign-in page did not load"), errorLost)
             try typeAddress(trusted)
-            try waitFor("the https site", timeout: 60) { try enginePage(trusted) }
+            try waitFor("the https site") { try enginePage(trusted) }
             try markConnectPage()
             try js("location.href = '/qc/insecure'; return true")
             try waitFor("the connect screen", timeout: 30) { try connectScreenReady() }

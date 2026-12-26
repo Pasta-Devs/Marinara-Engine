@@ -84,7 +84,7 @@ jobs:
         run: rm -rf "$RUNNER_TEMP/private_keys"
 
   # The Release archive with signing off, on the same runner image and Xcode as the Mobile App workflow's ios-simulator
-  # job. No secret reaches this job.
+  # jobs. No secret reaches this job.
   archive:
     name: release-archive
     needs: configuration
