@@ -19,7 +19,7 @@ Si tu n'as encore aucun compte, la fenêtre d'ajout de compte s'ouvre d'abord et
 
 Marinara n'inclut pas d'IA en ligne. La plupart des gens se connectent à un service en ligne. Tu peux aussi télécharger le **Built-in model**, un petit modèle qui tourne sur ton ordinateur sans clé API. Il convient aux petites tâches d'assistance, pas à ton chat principal. Voir [Configuration du modèle intégré](../connections/local-model.md).
 
-À la première ouverture, Marinara te demande ta langue. Une courte visite guidée démarre ensuite. Voir [Le tutoriel de première ouverture](tutorial.md). Tu bloques sur une étape ? Demande à Professor Mari, l'assistante intégrée : [Professor Mari, ton assistante intégrée](professor-mari.md).
+À la première ouverture, Marinara te demande ta langue. Une courte visite guidée démarre ensuite. Voir [Le tutoriel de première ouverture](tutorial.md). À la fin de la visite, Professor Mari te propose de créer avec toi ton premier personnage et ton premier chat, étape par étape. Tu peux aussi commencer cela plus tard : voir [Suivre l'introduction au roleplay avec l'IA](tutorial.md#play-the-introduction-to-ai-roleplay). Tu bloques sur une étape ? Demande à Professor Mari, l'assistante intégrée : [Professor Mari, ton assistante intégrée](professor-mari.md).
 
 <a id="choose-your-language"></a>
 
@@ -38,7 +38,7 @@ L'écran d'accueil s'affiche quand aucun chat n'est ouvert. Il ressemble à un n
 
 - **Onglets.** **Professor** ouvre Professor Mari. Certains agents installés ajoutent leur propre onglet. Pour revenir à la page principale depuis n'importe quel onglet, clique sur **Home** (accueil), en haut à gauche de la barre supérieure. Si l'option **Sidebar side** (côté de la barre latérale) est réglée sur **Left** (gauche) dans **Settings → Appearance → App** (Paramètres → Apparence → Application), **Home** est en haut à droite.
 - **Barre de recherche.** Sur ordinateur, clique sur la barre sous les onglets, ou appuie sur <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> sur un Mac), pour trouver des chats, des personnages, des réglages et plus encore. Les téléphones, les tablettes et les fenêtres étroites n'affichent pas cette barre.
-- **Marque-pages.** Des liens rapides vers **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** (succès) et **Widgets**. **Achievements** n'apparaît que si le réglage Achievements est activé. Les marque-pages ne s'affichent que sur la page principale. Sur un téléphone, une tablette ou une fenêtre étroite, touche le bouton des marque-pages, **Open bookmarks** (ouvrir les marque-pages), à gauche des onglets pour les voir sous forme de liste.
+- **Marque-pages.** Des liens rapides vers **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **Introduction to AI roleplay** (introduction au roleplay avec l'IA), **FAQ**, **Achievements** (succès) et **Widgets**. **Achievements** n'apparaît que si le réglage Achievements est activé. Les marque-pages ne s'affichent que sur la page principale. Sur un téléphone, une tablette ou une fenêtre étroite, touche le bouton des marque-pages, **Open bookmarks** (ouvrir les marque-pages), à gauche des onglets pour les voir sous forme de liste.
 
 Au milieu, tu vois le logo, la mention **Marinara Engine** et le numéro de version. En dessous, les boutons **Conversation**, **Roleplay** et **Game** lancent chacun un nouveau chat dans ce mode.
 
@@ -72,7 +72,7 @@ Professor Mari peut te créer un widget personnel si tu le lui demandes. Les age
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** (demander à Professor Mari) ouvre son chat. | Oui |
 | **Chats récents** | Tes derniers chats. Clique sur l'un d'eux pour le rouvrir. Quand il est vide : **Your chats will show here**. | Oui |
-| **Découvrir l'application** | Des liens vers **Documentation**, **Replay tutorial** (revoir le tutoriel) et **Read FAQ** (lire la FAQ). | Oui |
+| **Découvrir l'application** | Des liens vers **Documentation**, **Replay tutorial** (revoir le tutoriel), **Introduction to AI roleplay** (introduction au roleplay avec l'IA) et **Read FAQ** (lire la FAQ). | Oui |
 | **What's New** (nouveautés) | **See what's new** (voir les nouveautés) et **Read release notes** (lire les notes de version). | Oui |
 | **Community** (communauté) | Des liens vers **Discord**, **Support** et **Credits**. | Oui |
 | **Character Library** (bibliothèque de personnages) | Une nouvelle sélection de tes personnages chaque jour. | Non |

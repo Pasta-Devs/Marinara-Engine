@@ -19,7 +19,7 @@ Hast du noch kein Konto, öffnet sich zuerst das Fenster zum Hinzufügen eines K
 
 Eine Online-KI bringt Marinara nicht mit. Die meisten verbinden sich mit einem Online-Dienst. Du kannst auch das **Built-in model** herunterladen, ein kleines Modell, das ohne API-Key auf deinem Computer läuft. Es eignet sich für leichte Hilfsaufgaben, nicht für deinen Haupt-Chat. Siehe [Eingebautes Modell einrichten](../connections/local-model.md).
 
-Beim ersten Öffnen fragt Marinara nach deiner Sprache. Danach startet eine kurze geführte Tour. Siehe [Das Tutorial beim ersten Start](tutorial.md). Hängst du bei einem Schritt fest? Frag Professor Mari, die eingebaute Assistentin: [Professor Mari, deine Assistentin in der App](professor-mari.md).
+Beim ersten Öffnen fragt Marinara nach deiner Sprache. Danach startet eine kurze geführte Tour. Siehe [Das Tutorial beim ersten Start](tutorial.md). Nach der Tour bietet dir Professor Mari an, Schritt für Schritt deinen ersten Charakter und deinen ersten Chat mit dir zu erstellen. Du kannst das auch später starten: siehe [Die Einführung in KI-Roleplay durchspielen](tutorial.md#play-the-introduction-to-ai-roleplay). Hängst du bei einem Schritt fest? Frag Professor Mari, die eingebaute Assistentin: [Professor Mari, deine Assistentin in der App](professor-mari.md).
 
 <a id="choose-your-language"></a>
 
@@ -38,7 +38,7 @@ Der Home-Bildschirm erscheint, solange kein Chat geöffnet ist. Er sieht aus wie
 
 - **Tabs.** **Professor** öffnet Professor Mari. Manche installierten Agenten fügen einen eigenen Tab hinzu. Um von einem Tab zurück zur Hauptseite zu kommen, klick oben links in der oberen Leiste auf **Home** (Startseite). Steht **Sidebar side** (Position der Seitenleiste) unter **Settings → Appearance → App** (Einstellungen → Darstellung → App) auf **Left** (Links), ist **Home** stattdessen oben rechts.
 - **Suchleiste.** Am Computer klickst du auf die Leiste unter den Tabs oder drückst <kbd>Strg</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> auf dem Mac), um Chats, Charaktere, Einstellungen und mehr zu finden. Auf Handys, Tablets und in schmalen Fenstern fehlt diese Leiste.
-- **Lesezeichen.** Schnelllinks zu **Discord**, **Support**, **Credits**, **Documentation** (Dokumentation), **Tutorial**, **FAQ**, **Achievements** (Errungenschaften) und **Widgets**. **Achievements** erscheint nur, wenn die Achievements-Einstellung eingeschaltet ist. Lesezeichen erscheinen nur auf der Hauptseite. Auf dem Handy, dem Tablet oder in einem schmalen Fenster tippst du links neben den Tabs auf die Lesezeichen-Schaltfläche **Open bookmarks** (Lesezeichen öffnen), um sie als Liste zu sehen.
+- **Lesezeichen.** Schnelllinks zu **Discord**, **Support**, **Credits**, **Documentation** (Dokumentation), **Tutorial**, **Introduction to AI roleplay** (Einführung in KI-Roleplay), **FAQ**, **Achievements** (Errungenschaften) und **Widgets**. **Achievements** erscheint nur, wenn die Achievements-Einstellung eingeschaltet ist. Lesezeichen erscheinen nur auf der Hauptseite. Auf dem Handy, dem Tablet oder in einem schmalen Fenster tippst du links neben den Tabs auf die Lesezeichen-Schaltfläche **Open bookmarks** (Lesezeichen öffnen), um sie als Liste zu sehen.
 
 In der Mitte siehst du das Logo, den Schriftzug **Marinara Engine** und die Versionsnummer. Darunter startet jede der Schaltflächen **Conversation**, **Roleplay** und **Game** einen neuen Chat im jeweiligen Modus.
 
@@ -72,7 +72,7 @@ Professor Mari baut dir ein persönliches Widget, wenn du sie darum bittest. Auc
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** (Professor Mari fragen) öffnet ihren Chat. | Ja |
 | **Letzte Chats** | Deine neuesten Chats. Klick auf einen, um ihn wieder zu öffnen. Ohne Chats: **Your chats will show here**. | Ja |
-| **Die Engine kennenlernen** | Links zu **Documentation**, **Replay tutorial** (Tutorial wiederholen) und **Read FAQ** (FAQ lesen). | Ja |
+| **Die Engine kennenlernen** | Links zu **Documentation**, **Replay tutorial** (Tutorial wiederholen), **Introduction to AI roleplay** (Einführung in KI-Roleplay) und **Read FAQ** (FAQ lesen). | Ja |
 | **What's New** (Neuigkeiten) | **See what's new** (Neuigkeiten ansehen) und **Read release notes** (Release Notes lesen). | Ja |
 | **Community** | Links zu **Discord**, **Support** und **Credits**. | Ja |
 | **Character Library** (Charakterbibliothek) | Jeden Tag eine neue Auswahl deiner Charaktere. | Nein |

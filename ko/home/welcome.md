@@ -19,7 +19,7 @@ Marinara Engine은 AI 캐릭터와 채팅하고 롤플레이하는 앱입니다.
 
 Marinara에는 온라인 AI가 들어 있지 않습니다. 대부분은 온라인 서비스에 연결합니다. API 키 없이 내 컴퓨터에서 실행되는 작은 모델인 **Built-in model**을 다운로드할 수도 있습니다. 가벼운 보조 작업에 적합하며, 주력 채팅용은 아닙니다. [내장 모델 설정](../connections/local-model.md)을 참고하세요.
 
-Marinara를 처음 열면 먼저 언어를 묻습니다. 그다음 짧은 안내 투어가 시작됩니다. [첫 실행 튜토리얼](tutorial.md)을 참고하세요. 단계 중간에 막히면 내장 어시스턴트인 Professor Mari에게 물어보세요. [Professor Mari, 앱 안의 어시스턴트](professor-mari.md)를 참고하세요.
+Marinara를 처음 열면 먼저 언어를 묻습니다. 그다음 짧은 안내 투어가 시작됩니다. [첫 실행 튜토리얼](tutorial.md)을 참고하세요. 투어가 끝나면 Professor Mari가 첫 캐릭터와 첫 채팅을 단계별로 함께 만들자고 제안합니다. 이것은 나중에 시작할 수도 있습니다. [AI 롤플레이 입문](tutorial.md#play-the-introduction-to-ai-roleplay)을 참고하세요. 단계 중간에 막히면 내장 어시스턴트인 Professor Mari에게 물어보세요. [Professor Mari, 앱 안의 어시스턴트](professor-mari.md)를 참고하세요.
 
 <a id="choose-your-language"></a>
 
@@ -38,7 +38,7 @@ Marinara를 처음 열면 먼저 언어를 묻습니다. 그다음 짧은 안내
 
 - **탭.** **Professor**(교수님)는 Professor Mari를 엽니다. 설치한 에이전트 중 일부는 자체 탭을 추가합니다. 어느 탭에서든 메인 페이지로 돌아가려면 상단 바 왼쪽 위의 **Home**(홈)을 클릭하세요. **Settings → Appearance → App**(설정 → 모양 → 앱)에서 **Sidebar side**(사이드바 위치)를 **Left**(왼쪽)로 설정했다면 **Home**은 오른쪽 위에 있습니다.
 - **검색 바.** 컴퓨터에서는 탭 아래의 바를 클릭하거나 <kbd>Ctrl</kbd>+<kbd>K</kbd>(Mac에서는 <kbd>⌘</kbd>+<kbd>K</kbd>)를 눌러 채팅, 캐릭터, 설정 등을 찾을 수 있습니다. 휴대폰, 태블릿, 좁은 창에서는 이 바가 표시되지 않습니다.
-- **북마크.** **Discord**, **Support**(지원), **Credits**(크레딧), **Documentation**(문서), **Tutorial**(튜토리얼), **FAQ**, **Achievements**(업적), **Widgets**(위젯)로 바로 가는 링크입니다. **Achievements**는 Achievements 설정이 켜져 있을 때만 보입니다. 북마크는 메인 페이지에서만 표시됩니다. 휴대폰, 태블릿, 좁은 창에서는 탭 왼쪽의 북마크 버튼인 **Open bookmarks**(북마크 열기)를 탭하면 북마크를 목록으로 볼 수 있습니다.
+- **북마크.** **Discord**, **Support**(지원), **Credits**(크레딧), **Documentation**(문서), **Tutorial**(튜토리얼), **Introduction to AI roleplay**(AI 롤플레이 입문), **FAQ**, **Achievements**(업적), **Widgets**(위젯)로 바로 가는 링크입니다. **Achievements**는 Achievements 설정이 켜져 있을 때만 보입니다. 북마크는 메인 페이지에서만 표시됩니다. 휴대폰, 태블릿, 좁은 창에서는 탭 왼쪽의 북마크 버튼인 **Open bookmarks**(북마크 열기)를 탭하면 북마크를 목록으로 볼 수 있습니다.
 
 가운데에는 로고, **Marinara Engine**이라는 글자, 버전 번호가 있습니다. 그 아래의 **Conversation**(대화), **Roleplay**(롤플레이), **Game**(게임) 버튼은 각각 해당 모드로 새 채팅을 시작합니다.
 
@@ -72,7 +72,7 @@ Professor Mari에게 부탁하면 개인 위젯을 만들어 줍니다. 설치�
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari**(Professor Mari에게 묻기)는 Professor Mari와의 채팅을 엽니다. | 예 |
 | **Recent Chats**(최근 채팅) | 최근 채팅입니다. 하나를 클릭하면 다시 열립니다. 비어 있으면 **Your chats will show here**(채팅이 여기에 표시됩니다)라고 표시됩니다. | 예 |
-| **Learn the Engine**(엔진 배우기) | **Documentation**, **Replay tutorial**(튜토리얼 다시 보기), **Read FAQ**(FAQ 보기)로 가는 링크입니다. | 예 |
+| **Learn the Engine**(엔진 배우기) | **Documentation**, **Replay tutorial**(튜토리얼 다시 보기), **Introduction to AI roleplay**(AI 롤플레이 입문), **Read FAQ**(FAQ 보기)로 가는 링크입니다. | 예 |
 | **What's New**(새 소식) | **See what's new**(새로운 기능 보기)와 **Read release notes**(릴리스 노트 보기)입니다. | 예 |
 | **Community**(커뮤니티) | **Discord**, **Support**, **Credits**로 가는 링크입니다. | 예 |
 | **Character Library**(캐릭터 라이브러리) | 날마다 새로 고른 내 캐릭터입니다. | 아니요 |
