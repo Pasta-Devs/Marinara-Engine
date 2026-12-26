@@ -45,7 +45,7 @@ Você acrescenta o CSS ao card e depois liga o recurso no chat.
 
 As mensagens do personagem mudam na hora.
 
-Se não funcionou: os botões **Disabled**, **Exclusive** e **Chat** só aparecem quando um personagem ativo no chat tem CSS no campo **Creator Notes**. O CSS de persona sozinho não faz os botões aparecerem, então o tema de uma persona também precisa de um personagem no chat com um bloco `<style>`. Verifique se o seu bloco `<style>` foi salvo. Nos chats de Roleplay, **Color Character Names in Text** (colorir os nomes dos personagens no texto) fica em **Characters**, logo abaixo de **Add Character** (adicionar personagem).
+Se não funcionou: os botões **Disabled**, **Exclusive** e **Chat** só aparecem quando um personagem ativo no chat tem CSS no campo **Creator Notes**. O CSS de persona sozinho não faz os botões aparecerem, então o tema de uma persona também precisa de um personagem no chat com um bloco `<style>`. Verifique se o seu bloco `<style>` foi salvo.
 
 O nome ganha um brilho rosa e o texto fica rosa-claro em todos os layouts. A regra da bolha acrescenta um degradê roxo com borda rosa. `.mari-message-bubble` só existe no layout **Bubbles** e no roleplay, então no layout padrão de Conversation, o **Linear**, a regra da bolha não faz nada.
 
@@ -241,7 +241,7 @@ O sanitizador remove estes itens por segurança.
 | Bloqueado | Motivo |
 | --- | --- |
 | `url(https://...)` | Nada de requisições de rede, para evitar rastreamento e vazamento de dados. Só `url(data:...)` é permitido, para imagens e fontes embutidas. |
-| `@font-face` com URLs externas | Só ficam as fontes de origem `data:`. O nome da família é renomeado, para não sobrepor as fontes do aplicativo. |
+| `@font-face` com URLs externas ou `local()` | Só ficam as fontes de origem `data:`, e uma regra que usa `local()` é descartada. O nome da família é renomeado, para não sobrepor as fontes do aplicativo. |
 | `@import` | Nada de carregar folhas de estilo externas. |
 | Seletores `:has()` | Não podem sondar elementos fora do chat. |
 | Regras aninhadas, `@scope` dentro de uma regra, declarações escritas diretamente em `@scope` e seletores que começam com `~` ou `+` | Descartados, para que o Card CSS não alcance nada fora do próprio escopo. Escreva seletores comuns. |

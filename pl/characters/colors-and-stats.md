@@ -1,13 +1,15 @@
 # Kolory postaci i Statystyki Roleplay
 
-Zakładki **Colors** (kolory) i **Stats** (statystyki) znajdują się zarówno w edytorze postaci, jak i w edytorze persony. Kolory zmieniają wygląd postaci albo persony na czacie. Statystyki ustawiają wartości, które da się śledzić, takie jak zdrowie czy głód.
+Sekcje **Colors** (kolory) i **Game stats** (statystyki gry) znajdują się zarówno w edytorze postaci, jak i w edytorze persony. Kolory zmieniają wygląd postaci albo persony na czacie. Statystyki ustawiają wartości, które da się śledzić, takie jak zdrowie czy głód.
 
-## Zakładka **Colors**
+<a id="the-colors-tab"></a>
 
-Zakładka **Colors** ustawia trzy kolory: kolor imienia, kolor dialogu i kolor pola wiadomości. Zostaw pole puste, żeby dana część używała koloru z motywu aplikacji.
+## Ustawianie kolorów postaci
+
+Sekcja **Colors** ustawia trzy kolory: kolor imienia, kolor dialogu i kolor pola wiadomości. Zostaw pole puste, żeby dana część używała koloru z motywu aplikacji.
 
 1. Otwórz postać albo personę w jej edytorze.
-2. Kliknij zakładkę **Colors**.
+2. Otwórz sekcję **Kolory**.
 3. Panel **Preview** (podgląd) z podglądem na żywo pokazuje przykładowe imię i dymek wiadomości, a pod nim są pola kolorów. Podgląd odświeża się przy każdej zmianie koloru, jeszcze przed zapisem.
 
 ### Przycisk **Extract Colors from Avatar**
@@ -32,7 +34,7 @@ Każdy z nich ustaw w polu wyboru koloru albo wpisz wartość:
 linear-gradient(90deg, #f59e0b, #ef4444)
 ```
 
-**Other names** (inne nazwy), np. przezwiska, pełne imiona i nazwiska lub tytuły takie jak `Clark Kent, Kal-El, Mr. Kent`, znajdziesz w zakładce **Metadata** (metadane), pod polem **Name** (nazwa). W wiadomościach w czatach Roleplay mają ten sam kolor co główne imię. Włącz tę opcję osobno dla każdego czatu: **Color Character Names in Text** (kolorowanie imion postaci w tekście) w **Chat Settings → Characters** (ustawienia czatu, postacie) oraz **Color Persona Name in Text** (kolorowanie imienia persony w tekście) w **Chat Settings → Persona** (ustawienia czatu, persona).
+**Other names** (inne nazwy), np. przezwiska, pełne imiona i nazwiska lub tytuły takie jak `Clark Kent, Kal-El, Mr. Kent`, znajdziesz w sekcji **Basics** (podstawy), pod polem **Name** (nazwa). W wiadomościach w czatach Roleplay mają ten sam kolor co główne imię. Włącz tę opcję osobno dla każdego czatu: **Color Character Names in Text** (kolorowanie imion postaci w tekście) w **Chat Settings → Characters** (ustawienia czatu, postacie) oraz **Color Persona Name in Text** (kolorowanie imienia persony w tekście) w **Chat Settings → Persona** (ustawienia czatu, persona).
 
 Przezroczystość zmienisz w **Settings → Appearance → Roleplay Presentation → Roleplay Messages Background Opacity** (ustawienia, wygląd, prezentacja trybu Roleplay, nieprzezroczystość tła wiadomości w trybie Roleplay).
 
@@ -50,11 +52,13 @@ Punkty zaczepienia tła w niestandardowym motywie oraz CSS karty nadal mogą nad
 - Kolor dialogu koloruje tekst w cudzysłowach dialogowych, zarówno w prostych cudzysłowach, jak i w innych ich stylach. Ten tekst da się też pogrubić w sekcji **Settings** (Ustawienia). Czaty Conversation z niego nie korzystają.
 - Kolor pola wiadomości ustawia tło dymków wiadomości danej postaci albo persony w czatach Roleplay. Czaty Conversation i Game z niego nie korzystają.
 
-## Zakładka **Stats**
+<a id="the-stats-tab"></a>
 
-Zakładka **Stats** ustawia liczby takie jak HP (punkty zdrowia), STR (siła) czy pasek głodu. Po włączeniu statystyk Marinara dopisuje wartości do promptu (prompt to tekst, który Marinara wysyła do AI), dzięki czemu AI zna aktualny stan. Ustawione wartości są domyślnymi wartościami startowymi dla nowych czatów. Później agenci mogą zmieniać część z nich w trakcie gry (zobacz [Jak agenci aktualizują statystyki](#how-agents-update-your-stats)).
+## Konfiguracja statystyk
 
-Zakładki **Stats** postaci i persony mają różny układ.
+Sekcja **Game stats** ustawia liczby takie jak HP (punkty zdrowia), STR (siła) czy pasek głodu. Po włączeniu statystyk Marinara dopisuje wartości do promptu (prompt to tekst, który Marinara wysyła do AI), dzięki czemu AI zna aktualny stan. Ustawione wartości są domyślnymi wartościami startowymi dla nowych czatów. Później agenci mogą zmieniać część z nich w trakcie gry (zobacz [Jak agenci aktualizują statystyki](#how-agents-update-your-stats)).
+
+Sekcje **Game stats** postaci i persony mają różny układ.
 
 ### Statystyki postaci
 
@@ -65,9 +69,11 @@ Postać ma jeden przełącznik, **Enable Roleplay Stats** (Włącz Statystyki Ro
 
 Kliknij **Add** (dodaj), aby dodać pulę albo atrybut, i X w wierszu, aby go usunąć.
 
+<a id="persona-stats"></a>
+
 ### Statystyki persony
 
-Zakładka **Stats** persony ma dwa osobne bloki, każdy z własnym przełącznikiem.
+Sekcja **Game stats** persony ma dwa osobne bloki, każdy z własnym przełącznikiem.
 
 - **Persona Status Bars** (paski stanu persony), włączane przełącznikiem **Enable Persona Stats** (włączenie statystyk persony), śledzą potrzeby fizyczne i psychiczne. Paski startowe to Satiety, Energy, Hygiene i Mood, każdy na poziomie 100 ze 100. W sekcji **Status Bars** każdy pasek ma kolor, ikonę, nazwę i wartość maksymalną. Kliknij **Add**, aby dodać pasek, a X, aby go usunąć.
 - **Enable Roleplay Stats** (Włącz Statystyki Roleplay) działa tak samo jak w karcie postaci. Daje personie sekcję **Pools** (na starcie HP i MP na poziomie 100 ze 100) oraz sekcję **Attributes** (na starcie STR, DEX, CON, INT, WIS i CHA o wartości 10).
@@ -76,7 +82,7 @@ Zakładka **Stats** persony ma dwa osobne bloki, każdy z własnym przełącznik
 
 JSON to format danych zapisywany zwykłym tekstem. Pozwala skopiować cały zestaw pasków stanu do innej persony albo wkleić zestaw z przewodnika.
 
-1. W zakładce **Stats** persony włącz **Enable Persona Stats**.
+1. W sekcji **Game stats** persony włącz **Enable Persona Stats**.
 2. Obok tytułu sekcji **Status Bars** kliknij **JSON**. Paski wyświetlają się jako lista i każdy ma `name`, `value`, `max` i `color`. Wartość `value` to punkt startowy paska w nowym czacie.
 3. Skopiuj tekst albo zastąp go listą, której potrzebujesz.
 4. Kliknij **Save** (zapis) w nagłówku.
@@ -87,7 +93,7 @@ Jeśli tekst nie jest poprawnym kodem JSON, pasek nie ma którejś z tych warto�
 
 ### Wybory MRPG na karcie
 
-Obie zakładki **Stats** mają sekcję **Game Mode** (tryb Game Mode) z blokiem **MRPG** dla gier korzystających z klas MRPG (czyli każdej nowej gry). Gra losuje statystyki MRPG każdej postaci od nowa, więc karta nie przechowuje liczb, a tylko trzy wybory. Kreator przeprowadza przez nie krok po kroku:
+Obie sekcje **Game stats** mają sekcję **Game Mode** (tryb Game Mode) z blokiem **MRPG** dla gier korzystających z klas MRPG (czyli każdej nowej gry). Gra losuje statystyki MRPG każdej postaci od nowa, więc karta nie przechowuje liczb, a tylko trzy wybory. Kreator przeprowadza przez nie krok po kroku:
 
 1. **Tree** (drzewko): drzewko, w którym postać zaczyna. Opcja **Auto** (automatycznie) odczytuje je z opisu i osobowości na karcie oraz pokazuje, które drzewko z nich wynika.
 2. **Strong in** (mocne statystyki): maksymalnie dwie statystyki, w których postać dobrze się rozwija. Przy każdej statystyce podano jej działanie.
@@ -104,7 +110,7 @@ Znajdująca się pod blokiem sekcja **Roleplay Stats** (Statystyki Roleplay) zaw
 
 ### Ikona trybu Game Mode
 
-Obie zakładki **Stats** mają blok **Game Mode Icon** (ikona trybu Game Mode). Ustawia on obraz na okrągłym tokenie tej postaci lub persony na planszy podczas walki w trybie Game Mode. Mały token obok opcji pokazuje, co pojawi się na planszy.
+Obie sekcje **Game stats** mają blok **Game Mode Icon** (ikona trybu Game Mode). Ustawia on obraz na okrągłym tokenie tej postaci lub persony na planszy podczas walki w trybie Game Mode. Mały token obok opcji pokazuje, co pojawi się na planszy.
 
 - **Avatar** (awatar) to opcja domyślna. Używa awatara, a gdy go nie ma, inicjałów.
 - **Custom image** (własny obraz) używa obrazu z galerii danej karty. Wybierz jeden z pokazanych tam obrazów albo prześlij nowy, który zostanie dodany do galerii. Zanim z tego skorzystasz, zapisz kartę co najmniej raz.
@@ -116,7 +122,7 @@ Ten sam obraz pojawia się dla tej postaci w innych stylach walki. Jeśli usunie
 
 ### Arkusze zestawów zasad
 
-Po instalacji zestawu zasad Game Mode, na przykład 5e (SRD 5.1), obie zakładki **Stats** dostają pod opisanymi wyżej sekcjami blok **Ruleset sheets** (arkusze zestawów zasad). Ma on po jednym rozwijanym wpisie na każdy zainstalowany zestaw. Pojawia się też wtedy, gdy karta nadal przechowuje arkusz zestawu, którego już nie masz.
+Po instalacji zestawu zasad Game Mode, na przykład 5e (SRD 5.1), obie sekcje **Game stats** dostają pod opisanymi wyżej sekcjami blok **Ruleset sheets** (arkusze zestawów zasad). Ma on po jednym rozwijanym wpisie na każdy zainstalowany zestaw. Pojawia się też wtedy, gdy karta nadal przechowuje arkusz zestawu, którego już nie masz.
 
 Arkusz to początkowa konfiguracja tej postaci dla danego zestawu zasad. Nowa gra na tym zestawie bierze jego kopię. Zmiany wprowadzone w grze zostają w tej grze i nigdy nie wracają na kartę.
 
@@ -139,7 +145,7 @@ Arkusze zestawów zasad są niezależne od **Enable Roleplay Stats** (Włącz St
 
 ## Jak agenci aktualizują statystyki
 
-Zakładka **Stats** ustawia stan początkowy czatu. Agenci aktualizują tylko wartości należące do trackerów.
+Sekcja **Game stats** ustawia stan początkowy czatu. Agenci aktualizują tylko wartości należące do trackerów.
 
 | Wartość | Kto ją zmienia |
 | --- | --- |
@@ -148,7 +154,7 @@ Zakładka **Stats** ustawia stan początkowy czatu. Agenci aktualizują tylko wa
 | **Pools** persony, takie jak HP | Agent **Persona Stats**, gdy w **Persona fields** (polach persony) włączone jest **RPG pools** (pule RPG). Każdy czat zaczyna od podanych tu wartości. |
 | **Roleplay Stats** (Statystyki Roleplay), takie jak STR i DEX | Żaden agent. Są wysyłane razem z kartą na potrzeby walki i trybu Game Mode oraz opcjonalnych rzutów w trybie Roleplay lub Game Mode. |
 
-Jeśli nie włączysz odpowiedniego agenta, wartości należące do trackerów pozostają na ustawionych przez ciebie wartościach domyślnych. Sama zakładka **Stats** niczego nie aktualizuje w trakcie gry. Sposób włączania tych agentów opisuje przewodnik [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md).
+Jeśli nie włączysz odpowiedniego agenta, wartości należące do trackerów pozostają na ustawionych przez ciebie wartościach domyślnych. Sama sekcja **Game stats** niczego nie aktualizuje w trakcie gry. Sposób włączania tych agentów opisuje przewodnik [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md).
 
 ## Jak statystyki wyglądają na pasku HUD
 

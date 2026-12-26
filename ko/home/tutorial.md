@@ -5,15 +5,15 @@
 ## 튜토리얼 다시 보기
 
 1. 홈 화면으로 이동하세요.
-2. **Tutorial**(튜토리얼) 북마크를 클릭하거나, **Learn the engine**(엔진 배우기) 위젯에서 **Replay tutorial**(튜토리얼 다시 보기)을 클릭하세요.
+2. **Tutorial**(튜토리얼) 북마크를 클릭하거나, **Learn the Engine**(엔진 배우기) 위젯에서 **Replay tutorial**(튜토리얼 다시 보기)을 클릭하세요.
 
 투어가 첫 단계부터 다시 시작합니다. 휴대폰에서는 탭 왼쪽의 북마크 버튼을 탭하면 북마크가 보입니다.
 
 ## 튜토리얼 건너뛰기
 
-카드마다 건너뛰기 버튼이 있습니다. 첫 카드에서는 **Skip Tutorial**(튜토리얼 건너뛰기)이라고 표시됩니다. 그다음 카드부터는 **Skip**(건너뛰기)이라고 표시됩니다. 이 버튼을 클릭하면 투어가 곧바로 끝납니다.
+카드마다 건너뛰기 버튼이 있습니다. 첫 카드에서는 **Skip Tutorial**(튜토리얼 건너뛰기)이라고 표시됩니다. 그다음 카드부터는 **Skip**(건너뛰기)이라고 표시됩니다. 이 버튼을 클릭하거나 <kbd>Esc</kbd>를 누르면 투어가 곧바로 끝납니다.
 
-- **Skip**, **Skip Tutorial**, **Get Started**(시작하기)는 모두 투어를 마친 것으로 기록하므로, 투어가 다시 저절로 시작하지 않습니다. 이 버튼으로 **Diligent Student**(성실한 학생) 업적이 열릴 수도 있습니다.
+- **Skip**, **Skip Tutorial**, <kbd>Esc</kbd>, **Get Started**(시작하기)는 모두 투어를 마친 것으로 기록하므로, 투어가 다시 저절로 시작하지 않습니다. 이 버튼으로 **Diligent Student**(성실한 학생) 업적이 열릴 수도 있습니다.
 - 마지막 카드에서 고른 가이드 언어(앱 안 가이드의 언어)를 저장하는 것은 **Get Started**뿐입니다. **Skip**은 언어를 그대로 둡니다. 나중에 **Settings → General**(설정 → 일반)에서 바꿀 수 있습니다.
 
 ## 투어 작동 방식
@@ -46,7 +46,7 @@
 | 14 | **Home: Your Story Hub**(홈: 이야기의 중심) | 홈으로 돌아갑니다. 홈은 채팅을 이어 가고, 새 채팅을 시작하고, 위젯을 배치하는 곳입니다. |
 | 15 | **Ask Me Where Things Are**(위치가 궁금하면 저에게 물어보세요) | 홈 맨 위의 검색 바입니다. 휴대폰에서는 카드가 앱의 상단 바에서 아래로 당기라고 안내합니다. |
 | 16 | **Guides and Home Controls**(가이드와 홈 설정) | **Documentation**(문서), **Tutorial**, **FAQ**, **Widgets**(위젯) 북마크입니다. |
-| 17 | **Migrating from SillyTavern?**(SillyTavern에서 이전하시나요?) | 다시 **Settings** 버튼입니다. **Imports**(가져오기) 탭이 선택된 상태로 **Settings**를 엽니다. |
+| 17 | **Migrating from SillyTavern?**(SillyTavern에서 이전하시나요?) | 다시 **Settings** 버튼입니다. **Data**(데이터) 탭이 선택된 상태로 **Settings**를 엽니다. |
 | 18 | **You're All Set!**(모든 준비가 끝났습니다!) | 한 번 더 **Connections** 패널 버튼입니다. |
 | 19 | **One Last Thing: Guide Language**(마지막으로: 가이드 언어) | **Documentation** 북마크입니다. **Documentation Language**(문서 언어) 목록에서 앱 안 가이드의 언어를 정합니다. 아직 번역되지 않은 가이드는 영어로 표시됩니다. |
 

@@ -13,16 +13,9 @@ Szukasz czegoś innego?
 
 1. Otwórz panel **Settings**.
 2. Wybierz zakładkę **Appearance**.
-3. Wybierz przycisk na górze: **App** (aplikacja), **Conversation**, **Roleplay** albo **Game**.
+3. Wybierz temat albo **All settings** (wszystkie ustawienia).
 
-Przyciski dzielą ustawienia według trybu czatu, a zakładka pokazuje tylko wybraną grupę.
-
-| Przycisk | Sekcje |
-| --- | --- |
-| **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
-| **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
-| **Game** | **Game Presentation** |
+Tematy to **Styl aplikacji**, **Biblioteka motywów**, **Tekst i skala**, **Panel trackerów**, **Prezentacja rozmowy**, **Prezentacja trybu Roleplay**, **Prezentacja gry**, **Atmosfera** i **Tła**.
 
 Żeby zacząć od nowa, kliknij **Reset Appearance** (przywrócenie domyślnego wyglądu) na górze sekcji **App Style**. Przycisk przywraca całą zakładkę do ustawień domyślnych aplikacji Marinara Engine, czyści tło bieżącego czatu i wyłącza aktywny motyw z biblioteki Theme Library.
 
@@ -34,13 +27,13 @@ W sekcji **App Style** lista rozwijana **Color Scheme** (schemat kolorów) ma op
 
 **Visual Style** (styl wizualny) ma dwa kafelki. **Default (Marinara)** to retrowy wygląd w stylu Y2K z efektami poświaty. **SillyTavern** to czysty, minimalistyczny wygląd. To ustawienie zmienia wyłącznie wygląd i nie ma nic wspólnego z importem z aplikacji SillyTavern.
 
-### Tło aplikacji i Accent Color
+### Tło aplikacji i Kolor akcentu
 
-**Accent Color** przyjmuje jednolity kolor albo gradient, czyli płynne przejście między dwoma lub większą liczbą kolorów. Żeby wrócić do wartości domyślnej, wyczyść pole przyciskiem **Reset to default** (przywrócenie wartości domyślnej).
+**Kolor akcentu** przyjmuje jednolity kolor albo gradient, czyli płynne przejście między dwoma lub większą liczbą kolorów. Żeby wrócić do wartości domyślnej, wyczyść pole przyciskiem **Reset to default** (przywrócenie wartości domyślnej).
 
 | Ustawienie | Co koloruje | Domyślnie |
 | --- | --- | --- |
-| **Accent Color** (kolor akcentu) | Przyciski, aktywne ikony, obwódki fokusu, podświetlenia, kontury paneli i kontrolki wokół czatu. | **Marinara Gradient** (gradient Marinara), mieszanka różu, pomarańczu i cyjanu |
+| **Kolor akcentu** (kolor akcentu) | Przyciski, aktywne ikony, obwódki fokusu, podświetlenia, kontury paneli i kontrolki wokół czatu. | **Marinara Gradient** (gradient Marinara), mieszanka różu, pomarańczu i cyjanu |
 
 Żeby zmienić tło głównej powłoki aplikacji, użyj **UI Editor** (edytor interfejsu) w **App Style**:
 
@@ -48,14 +41,14 @@ W sekcji **App Style** lista rozwijana **Color Scheme** (schemat kolorów) ma op
 2. Kliknij **Background** (tło) i wybierz kolor albo gradient.
 3. Kliknij **Save** (zapis).
 
-Bez zapisanego tła aplikacja używa `#050312` w trybie Dark i `#faf8ff` w trybie Light. Żeby wrócić do domyślnego tła, otwórz ponownie **Whole app** i kliknij **Reset to default**.
+Bez zapisanego tła aplikacja używa `#121114` w trybie Dark i `#faf8ff` w trybie Light. Żeby wrócić do domyślnego tła, otwórz ponownie **Whole app** i kliknij **Reset to default**.
 
-Wartość taka jak `#050312` to szesnastkowy kod koloru, czyli krótki zapis barwy.
+Wartość taka jak `#121114` to szesnastkowy kod koloru, czyli krótki zapis barwy.
 
 Zachowaniem akcentu sterują dwa przełączniki. Naraz może być włączony tylko jeden.
 
-- **Pulse accent colors** animuje kolor akcentu. Kolory jednolite rozjaśniają się i przygasają, a gradienty przechodzą po kolei przez swoje barwy. Domyślnie jest włączony na komputerze i wyłączony na telefonie.
-- **RGB Mode** przeprowadza akcent przez tęczową paletę. Zapisany kolor **Accent Color** pozostaje bez zmian. Domyślnie jest wyłączony.
+- **Pulse accent colors** animuje kolor akcentu. Kolory jednolite rozjaśniają się i przygasają, a gradienty przechodzą po kolei przez swoje barwy. Domyślnie jest wyłączony.
+- **RGB Mode** przeprowadza akcent przez tęczową paletę. Zapisany kolor **Kolor akcentu** pozostaje bez zmian. Domyślnie jest wyłączony.
 
 Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 
@@ -65,16 +58,62 @@ Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 
 ### Pozostałe kontrolki sekcji App Style
 
-- **Custom Mouse Pointer** (własny wskaźnik myszy, domyślnie włączony) wyświetla kursor aplikacji Marinara Engine w kolorze akcentu. Wyłącz go, żeby korzystać z kursora systemowego albo żeby o kursorze decydował własny motyw.
+- **Własny kursor myszy** (domyślnie włączony) wyświetla kursor aplikacji Marinara Engine w kolorze akcentu. Wyłącz go, żeby korzystać z kursora systemowego albo żeby o kursorze decydował własny motyw.
 - **Reduce Ambient Animations & Effects** (ograniczenie animacji i efektów otoczenia) zatrzymuje ozdobne animacje, cząsteczki otoczenia, obracające się podglądy i stopniowe odsłanianie tekstu. Marinara robi to też wtedy, gdy urządzenie prosi o ograniczenie ruchu.
 - **Show Dice Rolls as Text** (rzuty kośćmi jako tekst, domyślnie wyłączone) pokazuje każdy rzut kośćmi jako krótki wiersz tekstu z kośćmi, ich wynikami i sumą zamiast animowanych kości. Rzuty nadal się odbywają, a model i gra nadal dostają ich wyniki. Działa to w każdym trybie czatu, także dla kości w testach umiejętności.
 - **Szerokość paska bocznego na komputerze** ustawia szerokość paska bocznego na komputerze w zakresie od 280 do 480 px. **Czaty** i panele, takie jak **Postacie** czy **Ustawienia**, otwierają się w tym samym pasku bocznym. Przycisk **Resetuj szerokość** przywraca 320 px. Możesz też przeciągnąć wewnętrzną krawędź paska. Telefony i tablety zachowują panele pełnoekranowe.
 - **Strona paska bocznego** umieszcza pasek po stronie **Prawa** (domyślnej) lub **Lewa** okna. Przy opcji **Lewa** górny pasek zostaje odbity: **Czaty** i przyciski paneli przesuwają się w lewo, a **Strona główna** w prawo. Na telefonach i tabletach górny pasek też zostaje odbity: na telefonie trzymanym pionowo przycisk **Więcej** przesuwa się w lewo, a jego menu otwiera się z tej strony. Panele nadal otwierają się tam na pełnym ekranie.
+- **Compact app header** (kompaktowy nagłówek aplikacji) umieszcza górny pasek i zakładki **Strona główna** w jednym wierszu. Gdy brakuje miejsca, przypięte aplikacje mają pierwszeństwo.
+- **Full-width top bar** (górny pasek na całą szerokość) umieszcza pasek boczny na komputerze i zadokowane okna pod górnym paskiem, więc jego przyciski pozostają na miejscu.
+- **Wyłącz sezonowe motywy ME** wyłącza świąteczne dekoracje i automatyczne zmiany Mari. Nie zmienia terminów odblokowania świątecznych wersji Mari.
 - **Chat Settings in the top bar** (ustawienia czatu na górnym pasku, domyślnie wyłączone) przenosi przycisk **Chat Settings** znad czatu na górny pasek, obok **More** (więcej), na telefonie lub w oknie o szerokości poniżej 768 pikseli. Działa w każdym trybie czatu. W szerszych oknach przycisk nadal pływa nad czatem.
 
 ### Chat widget style
 
-Na dole sekcji **App Style** wybierz **Default** (domyślny), **Dottore** lub **Prof. Mari** dla przesuwanych przycisków, okien i sekcji czatu. Czcionkę, kształt i trzy główne kolory można zmieniać osobno, a trzy przełączniki **Use widget … in chat** (użycie … widgetu w czacie) przenoszą styl na wiadomości, pola wpisywania i kontrolki czatu. **Button size (px)** (rozmiar przycisków w pikselach) zmienia rozmiar przesuwanych przycisków czatu i ich ikon bez zmiany ustawienia **Display Size** (rozmiar wyświetlania). Wpisz wartość od 32 do 96 albo zostaw pole puste, żeby użyć rozmiaru domyślnego. Wszystkie kontrolki opisuje przewodnik [Własne motywy CSS](custom-css-themes.md#ready-made-chat-window-styles).
+**Styl widgetów czatu** zmienia wygląd przesuwanych przycisków, okien i sekcji czatu. Nie wymaga CSS.
+
+1. Otwórz **Ustawienia → Wygląd → Styl aplikacji**.
+2. Na dole sekcji **Styl aplikacji** znajdź **Styl widgetów czatu**.
+3. Wybierz styl.
+
+| Styl | Wygląd |
+| --- | --- |
+| **Domyślny** | Oryginalny wygląd. |
+| **Dottore** | Lodowoniebieskie ramki przyrządów, krawędzie z jasnego metalu i ścięte narożniki. |
+| **Prof. Mari** | Bajkowe ramki ze złotymi wykończeniami, błękit szlachetnych kamieni i Primogemy na tytułach okien. Przyciski używają tego samego tła co okna. |
+
+Każdy styl ma własną czcionkę, działa w trybie jasnym i ciemnym oraz nadaje wspólny wygląd przyciskom, oknom i rozwijanym sekcjom. Wybór stylu resetuje ustawienia **Czcionka**, **Kształt** i wszystkie trzy kolory. Pozycje okien pozostają.
+
+Te ustawienia możesz zmieniać osobno:
+
+- **Czcionka** i **Kształt** podążają za stylem (**Czcionka presetu**, **Kształt presetu**), dopóki nie wybierzesz innych. Lista **Czcionka** zawiera czcionki zainstalowane w aplikacji Marinara Engine.
+- **Kolor obramowań i przycisków** zmienia obrysy i ikony przycisków. Ikony używają pierwszego koloru gradientu.
+- **Kolor tła** wypełnia przyciski, okna, rozwijane sekcje i pola edycji.
+- **Kolor tekstu** zmienia tekst widgetów. Gradienty pojawiają się na nagłówkach i etykietach, a pola edycji używają pierwszego koloru.
+
+Każdy kolor ma selektor jednolitego koloru i opcję gradientu. **Resetuj kolor** obok kontrolki przywraca kolory stylu dla trybu jasnego lub ciemnego. Ozdobne emblematy zachowują oryginalne kolory.
+
+**Rozmiar przycisków (px)** zmienia rozmiar przesuwanych przycisków czatu i ich ikon bez zmiany ustawienia **Rozmiar wyświetlania**. Wpisz wartość od 32 do 96 albo zostaw pole puste, żeby użyć rozmiaru domyślnego.
+
+Te wybory synchronizują się ze wszystkimi przeglądarkami korzystającymi z tego samego serwera Marinara. Na telefonie menu **Narzędzia czatu** też używa stylu widgetów.
+
+<a id="carry-the-style-into-the-chat"></a>
+
+#### Przenoszenie stylu do czatu
+
+Trzy przełączniki pod selektorami kolorów rozszerzają działanie stylu. Każdy jest początkowo wyłączony i działa niezależnie. Wyłączenie przywraca zwykły wygląd danej części czatu, a wybór innego stylu zachowuje ustawienia przełączników.
+
+| Przełącznik | Co stosuje |
+| --- | --- |
+| **Zastosuj czcionkę presetu** | Czcionkę widgetów do wiadomości, pól wpisywania i kontrolek czatu. |
+| **Zastosuj kształt presetu** | Kształt ramki do wiadomości Roleplay (klasycznych i Visual Novel), pola dialogowego Game, pól wpisywania i kontrolek. Wiadomości Conversation zachowują własny kształt. |
+| **Zastosuj kolory presetu** | Kolory obramowania, tła i tekstu do tych obszarów, w tym wiadomości Conversation. Obowiązują też własne kolory i gradienty. Dialog w cudzysłowie zachowuje własny kolor wyróżnienia dialogów postaci lub persony. Wiadomość z HTML, na przykład stylizowana karta agenta, zachowuje zdefiniowane przez siebie kolory tekstu. |
+
+Przyciski historii (**Wczytaj więcej**, **Pokaż starsze**) stosują przełączniki tak jak inne kontrolki czatu. W trybie Game Mode obejmują one też uwagi poboczne, widgety paska HUD, panel mapy, arkusze postaci, dzienniki, Ekwipunek, panele walki i okna dialogowe. Asystentka Professor Mari może też tworzyć własne motywy dla tych obszarów.
+
+Własny motyw może nadpisać te style. Zobacz [Gotowe style okien czatu](custom-css-themes.md#ready-made-chat-window-styles).
+
+<a id="display-size-and-chat-font-size"></a>
 
 ### Display Size i Chat Font Size
 
@@ -95,6 +134,10 @@ W sekcji **Text & Scale**:
 | **Maximum** | 34 px |
 
 - **Chat Font Size** (rozmiar czcionki czatu) to suwak rozmiaru tekstu wiadomości w czacie, od 12 px do 72 px. Domyślnie jest to 16 px.
+- **Pogrubiaj dialogi w cudzysłowie** (domyślnie włączone) pogrubia dialog w cudzysłowie w wiadomościach czatu, na przykład słowa wewnątrz cudzysłowu w `"I missed you," she said.` Kolory wyróżnienia dialogów nadal obowiązują. Wyłącz tę opcję, żeby zachować kolor dialogu bez pogrubienia.
+- **Styl cudzysłowów** określa, jak proste i typograficzne cudzysłowy są ujednolicane w polu wiadomości i odpowiedziach AI. **Straight** (proste, domyślnie) zachowuje proste znaki. **Typographic** (typograficzne) zamienia je na typograficzne cudzysłowy i apostrofy. W odróżnieniu od dwóch przełączników wyświetlania zmienia wpisywany i zapisywany tekst.
+- **Konwertuj symbole LaTeX** (domyślnie włączone) wyświetla komendy LaTeX pisane przez modele jako zwykłe symbole: `\rightarrow`, `\neq`, `\times` i `\alpha` pojawiają się jako `→`, `≠`, `×` i `α`. Kod pozostaje bez zmian, a zapisane wiadomości zachowują oryginalny tekst.
+- **Use solid colors for inline names** (jednolite kolory imion w tekście) używa najjaśniejszego koloru z gradientu każdego imienia. Wymaga włączonych kolorów imion w tekście w sekcji **Chat Settings → Card Theming** (ustawienia czatu, stylowanie kart).
 
 W tej samej sekcji jest lista rozwijana **Font** (czcionka). Zobacz [Własne czcionki i Google Fonts](fonts.md).
 
@@ -113,6 +156,8 @@ Wyczyszczenie pola koloru przywraca wartość domyślną schematu.
 
 Przełącznik **Weather effects** (efekty pogody) jest domyślnie włączony. Pokazuje cząsteczki pogodowe zgodnie z pogodą i porą dnia w historii. Gdy dla czatu włączony jest agent **World State**, odczytuje on pogodę z historii, a efekt zmienia się sam. Zobacz [Agenci: pomocnicy AI w czatach](../agents/agents-overview.md). W trybie Roleplay efekt możesz też wybrać samodzielnie z listy rozwijanej **Weather effect** (efekt pogody) w **Chat Settings → Background** (ustawienia czatu, tło). Agent World State zastępuje twój wybór, gdy pogoda w historii się zmieni.
 
+<a id="backgrounds"></a>
+
 ### Sekcja Backgrounds
 
 Sekcja **Backgrounds** (tła) zawiera selektor **Chat Background** (tło czatu) i **Background Blur** (rozmycie tła). Są tu też dwie inne kontrolki. **Conversation background image opacity** (nieprzezroczystość obrazu tła w trybie Conversation) ustawia, jak mocno widać tło czatu w trybie Conversation; gradient nadal pozostaje widoczny. **Chat List Backgrounds** (tła na liście czatów) pokazuje tło każdego czatu jako przygaszony baner za jego wierszem na liście czatów. Wybierz **Active & Hovered** (aktywny i wskazany kursorem), **Every Row** (każdy wiersz) albo **Off** (wyłączone). Zobacz [Tła czatu](chat-backgrounds.md).
@@ -129,9 +174,9 @@ Sekcja **Backgrounds** (tła) zawiera selektor **Chat Background** (tło czatu) 
 
 ## Przycisk Roleplay
 
-**World State in the top bar** (stan świata na górnym pasku, domyślnie wyłączone, na karcie **Tracker Panel**) przenosi przycisk **World State** znad czatu na górny pasek na telefonie lub w oknie o szerokości poniżej 768 pikseli. Przycisk pojawia się pośrodku wolnego miejsca. Dotknij go, aby otworzyć World State, i dotknij ponownie, aby zamknąć. W szerszych oknach nic się nie zmienia.
-
 Sekcja **Tracker Panel** odpowiada za styl bocznego panelu trackerów w trybie Roleplay. Zobacz [Pasek HUD i trackery w trybie Roleplay](../roleplay/hud-and-trackers.md).
+
+**World State in the top bar** (stan świata na górnym pasku, domyślnie wyłączone, na karcie **Tracker Panel**) przenosi przycisk **World State** znad czatu na górny pasek na telefonie lub w oknie o szerokości poniżej 768 pikseli. Przycisk pojawia się pośrodku wolnego miejsca. Dotknij go, aby otworzyć World State, i dotknij ponownie, aby zamknąć. W szerszych oknach nic się nie zmienia.
 
 Sekcja **Roleplay Presentation** (prezentacja trybu Roleplay) odpowiada za styl wiadomości w trybie Roleplay.
 
@@ -145,13 +190,13 @@ Sekcja **Roleplay Presentation** (prezentacja trybu Roleplay) odpowiada za styl 
 | **Message avatar scale** | Suwak od 75% do 250%. Zapisywane tylko na tym urządzeniu. | 100% |
 | **Default sprite scale** | Suwak od 50% do 175%. Rozmiar sprite'ów ustawiony dla czatu nadal ma pierwszeństwo. | 100% |
 
-W tej sekcji są też **Custom chat width** (własna szerokość czatu), **Always display swipe menu**, **Reduced paint effects** (ograniczone efekty rysowania, czyli spłaszczenie kosztownej przezroczystości i cieni, żeby nawigacja pozostała płynna), **Show Thinking In Messages** (pokazywanie myślenia w wiadomościach), **Don't Collapse Thinking** (bez zwijania myślenia) i **Narrator's Cycling Avatars** (zmieniające się awatary narratora). Przy włączonym **Visual Novel display** pojawiają się też **Auto-play VN paragraphs** (automatyczne odtwarzanie akapitów VN) z ustawieniem **Paragraph delay** (opóźnienie akapitu), **Dialogue portrait scale** i **Full-body sprite scale**.
+W tej sekcji są też **Custom chat width** (własna szerokość czatu), **Always display swipe menu**, **Ograniczone efekty renderowania** (spłaszcza kosztowną przezroczystość i cienie, żeby nawigacja pozostała płynna), **Pokazuj myślenie w wiadomościach**, **Nie zwijaj myślenia**, **Przełączane awatary narratora** i **Obramowania awatara narratora** (używa koloru imienia każdej postaci lub pierwszego koloru gradientu). Przy włączonym **Visual Novel display** pojawiają się też **Automatyczne odtwarzanie akapitów VN** z ustawieniem **Paragraph delay** (opóźnienie akapitu), **Dialogue portrait scale** i **Full-body sprite scale**.
 
 ## Przycisk Game
 
-W sekcji **Game Presentation** grupa **Game VN Art** (grafika VN w trybie Game) ma dwa suwaki: **Dialogue portrait scale** (od 75% do 175%, domyślnie 100%) i **Full-body sprite scale** (od 75% do 275%, domyślnie 135%).
+W sekcji **Game Presentation** grupa **Grafika VN w grze** ma dwa suwaki: **Dialogue portrait scale** (od 75% do 175%, domyślnie 100%) i **Full-body sprite scale** (od 75% do 275%, domyślnie 135%).
 
-**Game Dialogue Display** decyduje o zachowaniu pola dialogowego.
+**Wyświetlanie dialogów w grze** decyduje o zachowaniu pola dialogowego.
 
 - **Classic Dialogue Box** (klasyczne pole dialogowe, domyślnie) pokazuje jeden aktywny fragment. Wcześniejsze linijki są dostępne pod przyciskiem **Logs** (dziennik).
 - **History Above Dialogue Box** (historia nad polem dialogowym) pokazuje wcześniejsze fragmenty nad polem, a cała sesja pozostaje tam do przewijania.

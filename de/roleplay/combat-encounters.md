@@ -1,10 +1,12 @@
 # Kampfbegegnungen (Roleplay)
 
-Eine Kampfbegegnung gibt einer Roleplay-Szene einen zugbasierten Kampfbildschirm mit Lebensbalken, Gegner- und Party-Listen und einem Kampfprotokoll. Sie ist optional. Ein Chat ohne sie läuft wie bisher. Game Mode hat ein eigenes, davon getrenntes Kampfsystem: siehe [Game Mode: Kampf](../game/combat.md).
+Eine Kampfbegegnung gibt einer Roleplay-Szene einen zugbasierten Kampfbildschirm mit Lebensbalken, Gegner- und Party-Listen und einem Kampfprotokoll. Sie ist optional. Ein Chat ohne sie spielt sich wie normales Roleplay. Game Mode hat ein eigenes, davon getrenntes Kampfsystem: siehe [Welches Kampfsystem ist gemeint?](../game/combat.md#which-combat-is-this).
 
 ## Kämpfe einschalten
 
 Ein Agent ist ein Helfer, der neben den Antworten mitläuft. Der Agent **Combat** (Kampf) bringt die Kampffunktion mit. Standardmäßig ist er aus, du schaltest ihn also pro Chat ein.
+
+Bevor du anfängst: Installiere **Combat** über **Agenten → Agentenverwaltung**.
 
 1. Öffne den Chat. Öffne **Chat Settings** (Chat-Einstellungen) über die Schieberegler-Schaltfläche im Chat.
 2. Wechsle zu **Agents** (Agenten).
@@ -56,15 +58,20 @@ Wenn es nicht funktioniert hat: Liefert die KI Daten, die die App nicht lesen ka
 
 Schlägt die Zusammenfassung fehl, heißt die Schaltfläche **Close Anyway**. Klick darauf, um ohne Zusammenfassung in die Szene zurückzukehren.
 
+## Charaktere einen Kampf beginnen lassen
+
+Schalte den Befehl **Kampf** ein, damit ein Charakter mit `[combat]` einen Kampf beginnen kann, wenn die Szene in einen Kampf übergeht. Siehe [Charaktere einen Kampf beginnen lassen](commands.md#let-characters-start-a-fight).
+
 ## Unterschiede zum Kampf im Game Mode
 
-- Eine Roleplay-Begegnung startest du selbst über **Encounter**. Im Game Mode startet der Game Master den Kampf, sobald die Geschichte es verlangt.
+- Eine Roleplay-Begegnung startest du über **Encounter**, oder ein Charakter startet sie mit dem Befehl **Kampf**. Im Game Mode startet der Game Master den Kampf, sobald die Geschichte es verlangt.
 - Der Roleplay-Kampf braucht den Agenten **Combat**. Der Kampf im Game Mode braucht ihn nicht.
 - Die beiden Systeme nutzen unterschiedliche Kampfbildschirme.
 
 ## Verwandte Anleitungen
 
 - [Roleplay Mode: Erste Schritte](getting-started.md)
+- [Roleplay-Befehle](commands.md)
 - [Agenten: KI-Helfer für deine Chats](../agents/agents-overview.md)
 - [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md)
 - [Game Mode: Kampf](../game/combat.md)

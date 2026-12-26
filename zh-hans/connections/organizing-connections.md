@@ -2,24 +2,26 @@
 
 本指南介绍如何在 **Connections**(连接) 面板里把账号和模型整理干净：折叠、加星标、移动、移除、文件夹、Shuffle(随机轮换) 和导出。添加账号见[连接 AI 服务商](connecting-to-a-provider.md)。
 
-在电脑上，**Connections** 面板可以浮成独立窗口。它打开时会留出足够宽度，把 **Jobs**(分工) 页面、设备或另一个模型列表放在账号列表旁边。见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+在电脑上，**Connections** 面板可以浮成独立窗口。它打开时会留出足够宽度，把模型设置、设备或另一个模型列表放在账号列表旁边。见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
 
 ## 账号列表
 
-面板在 **Jobs** 摘要下方列出你的账号。每个账号显示它的图片、名称、模型数量和地址。有需要你处理的情况时，账号会在名称旁边注明：**Off**(关闭)、**Needs key**、**Low balance**(余额不足，按账号所用的货币计剩余不到 1) 或 **No credit left**(余额已用完)。Marinara 能读取账号的余额或套餐用量时，会在 **Edit account**(编辑账号) 的 **Usage and balance**(用量与余额) 下显示出来。模型行显示模型的图片、名称和徽章，比如它负责的工作（**Main**(主模型)、**Agents**(智能体)、**Images**(图像)）、**Custom settings**(自定义设置)、价格，或者订阅里包含的模型会显示 **Plan**(套餐)。**Built-in model**(内置模型) 卡片位于 **Jobs** 摘要下方。见[内置模型设置](local-model.md)。
+面板的 **Accounts**(账号) 标签页列出你的账号。每个账号显示它的图片、名称、模型数量和地址。有需要你处理的情况时，账号会在名称旁边注明：**Off**(关闭)、**Needs key**、**Low balance**(余额不足，按账号所用的货币计剩余不到 1) 或 **No credit left**(余额已用完)。Marinara 能读取账号的余额或套餐用量时，会在 **Edit account**(编辑账号) 的 **Usage and balance**(用量与余额) 下显示出来。模型行显示模型的图片、名称和徽章，比如它负责的工作（**Main**(主模型)、**Agents**(智能体)、**Images**(图像)）、**Custom settings**(自定义设置)、价格，或者订阅里包含的模型会显示 **Plan**(套餐)。Marinara 在这台设备上运行的模型位于 **Built-in**(内置) 标签页。见[内置模型设置](local-model.md)。
 
-点击账号行可以把它的模型折叠起来，再点一次重新显示。Marinara 会记住哪些账号折叠了。面板顶部的 **More actions**(更多操作，三个点) 里有这些项：
+点击账号行可以把它的模型折叠起来，再点一次重新显示。Marinara 会记住哪些账号折叠了。
+
+在 **Accounts** 标签页顶部，**Add**(添加) 打开 **Add account**(添加账号)，**Import / Export**(导入 / 导出) 打开 **Import / Export Connections**(导入 / 导出连接)（见[导出与导入](#export-and-import)）。搜索框 **Search N models**(搜索 N 个模型) 会随输入筛选列表。旁边的 **Sort accounts**(账号排序) 用来给账号排序：**Manual order**(手动排序)（拖动调整顺序）、**A-Z**、**Z-A**、**Newest**(最新) 或 **Oldest**(最早)。**New Folder**(新建文件夹) 用来添加文件夹（见[文件夹](#folders)）。
+
+搜索框旁边的 **More actions**(更多操作，三个点) 里有这些项：
 
 | 项 | 作用 |
 | --- | --- |
+| **Select models**(选择模型) | 可以一次移动、导出或删除多个模型。 |
+| **Export all accounts**(导出全部账号) | 见[导出与导入](#export-and-import)。 |
 | **Fold all accounts**(折叠全部账号)、**Open all accounts**(展开全部账号) | 折叠或展开所有账号。 |
-| **Sort: Custom**(排序：自定义)、**Sort: A–Z**、**Sort: Z–A**、**Sort: Newest**(排序：最新)、**Sort: Oldest**(排序：最早) | 给账号排序。 |
+| **Group by account**(按账号分组)、**Group by folder**(按文件夹分组) | 切换模型的分组方式。见[文件夹](#folders)。 |
 | **Show only Off or Needs key**(只显示 Off 或 Needs key 的账号) | 只列出需要处理的账号。有账号需要处理时才会显示这一项。 |
-| **Show cost badges**(显示费用徽章) | 显示每个模型的价格。 |
-| **Group by folder**(按文件夹分组)、**Group by account**(按账号分组) | 切换模型的分组方式。见[文件夹](#folders)。 |
-| **Import account**(导入账号)、**Export all accounts**(导出全部账号) | 见[导出与导入](#export-and-import)。 |
-
-**Search models and accounts**(搜索模型和账号) 会随输入筛选列表。你有 8 个或更多模型时它才会显示。
+| **Show cost badges**(显示费用徽章)、**Prices, plan badges and balances**(价格、套餐徽章与余额) | 显示每个模型的价格，以及 Marinara 从所用服务读取的套餐徽章和余额。 |
 
 有些账号能用到多家开发商的模型，比如 NanoGPT 或代理。它们的模型会分在 **via NanoGPT** 这样的标题下面。
 
@@ -50,7 +52,7 @@
 
 ## 星标模型
 
-星标用来标记想快速找到的模型。加了星标的模型会列在每个模型选择器靠上的 **Starred**(星标) 下：**Jobs** 页面的 **Model for**(用于……的模型) 窗口、**Model for this chat**(此聊天的模型)，以及 **Chat Settings**(聊天设置) 和智能体编辑器里的模型字段。
+星标用来标记想快速找到的模型。加了星标的模型会列在每个模型选择器靠上的 **Starred**(星标) 下：**Jobs**(分工) 标签页的 **Model for**(用于……的模型) 窗口、**Model for this chat**(此聊天的模型)，以及 **Chat Settings**(聊天设置) 和智能体编辑器里的模型字段。
 
 要给模型加星标，在账号的 **Add model** 列表里点它的星标，或者在模型的 **⋯** 菜单里选 **Star**(加星标)。把某项工作交给模型，也会把它保存下来。
 
@@ -64,7 +66,7 @@
 
 | 操作 | 作用 |
 | --- | --- |
-| **Use for…** | 打开工作列表。点击其中一项即可分配给模型，和在 **Jobs** 页面上选择一样。已分配的工作会带勾。 |
+| **Use for…** | 打开工作列表。点击其中一项即可分配给模型，和在 **Jobs** 标签页上选择一样。已分配的工作会带勾。 |
 | **Edit model**(编辑模型) | 打开它的设置。点击模型行效果相同。 |
 | **Move to account…**(移到账号…) | 把模型移到另一个账号。之后它使用那个账号的密钥。 |
 | **Folder**(文件夹) | 把模型放进文件夹。 |
@@ -85,7 +87,7 @@
 - 从浮动的 **Connections** 窗口里打开模型，设置打开期间，那个窗口会移进侧边栏。列表留在那里，方便切换模型。
 - 点击列表里的另一个模型，就会改为显示它的设置。如果有未保存的改动，Marinara 会先询问：**Keep editing**(继续编辑)、**Discard**(放弃) 或 **Save & close**(保存并关闭)。
 - 窗口较宽时，设置会分成两列，减少滚动。
-- 和之前一样，**Escape** 或 **×** 可以关闭它。如果 **Connections** 窗口之前移进了侧边栏，它会飞回原来位置的窗口并保持打开，侧边栏恢复之前的内容。在手机上，模型设置仍会在底部面板里打开。
+- **Escape** 或 **×** 可以关闭它。如果 **Connections** 窗口之前移进了侧边栏，它会飞回原来位置的窗口并保持打开，侧边栏恢复之前的内容。在手机上，模型设置仍会在底部面板里打开。
 
 <a id="folders"></a>
 
@@ -127,7 +129,7 @@ Shuffle 让聊天每写一条回复就换一个模型。用它可以把请求分
 
 如果某条回复挑中的模型失败了，而 **Main** 设置了 **If it fails**(失败时) 模型，就会改由那个模型写这条回复。一条通知会说明失败的是哪个模型以及简短原因，例如“key rejected”、“rate limited”或“not found”；服务返回了错误码时，也会一并显示。这条回复会保留一个小小的 **Fallback**(后备) 标签。点按它或把鼠标指向它，就能再次看到同一行说明。
 
-在 **Model for this chat** 里选的模型只改变这个聊天。要更改新聊天用的模型，在 **Jobs** 摘要里设置 **Main**。
+在 **Model for this chat** 里选的模型只改变这个聊天。要更改新聊天用的模型，在 **Jobs** 标签页里设置 **Main**。
 
 <a id="export-and-import"></a>
 
@@ -138,8 +140,9 @@ Shuffle 让聊天每写一条回复就换一个模型。用它可以把请求分
 > **警告：** 导出文件里绝不包含 API 密钥。导入之后，要逐个打开账号，重新填写密钥。永远不要把密钥分享给任何人。
 
 - **导出单个模型：** 用 **Edit model** 打开它，点击 **Export model**(导出模型)。
-- **导出全部：** 打开 **More actions**，选择 **Export all accounts**。Marinara 会提醒你文件里不含密钥。点击 **Export**(导出)。
-- **导入：** 打开 **More actions**，选择 **Import account**。把一个或多个文件（`.json`、`.jsonl` 或 `.zip`）拖进窗口，或者点击窗口浏览选择。你导出的 `marinara-connections.zip` 也可以导入。每个导入的账号在你补上密钥之前，密钥都是空的。
+- **导出部分或全部：** 点击 **Import / Export**，再点击 **Export**(导出)。勾选想要的模型，再点击 **Export (N)**(导出（N）)。要一次导出所有账号，打开 **More actions**，选择 **Export all accounts**。Marinara 会提醒你文件里不含密钥。点击 **Export**。
+- **导出所选模型：** 在 **More actions** 里选择 **Select models**，勾选模型，再点击底部栏中的 **Export**。
+- **导入：** 点击 **Import / Export**，再点击 **Import**(导入)。把一个或多个文件（`.json`、`.jsonl` 或 `.zip`）拖进窗口，或者点击窗口浏览选择。你导出的 `marinara-connections.zip` 也可以导入。每个导入的账号在你补上密钥之前，密钥都是空的。
 
 单个模型下载下来是一个 `.connection.json` 文件。多个则一起打包成 `marinara-connections.zip`。星标会一并导出。服务的模型目录不会，所以第一次打开该账号的模型时会重新加载。
 

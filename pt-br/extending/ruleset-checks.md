@@ -231,6 +231,8 @@ Blades in the Dark e Trophy Dark rolam um punhado de d6 e leem só o maior. Capa
 
 O registro mantém a forma somada (`resolution="sum"`, `modifier="0"`, os dados mantidos como total) e acrescenta `highest="1"`, com `zeroDice="true"` e `dark="N"` quando se aplicam; os dados sombrios são os últimos em `rolls`. Um resultado só dos dados claros também registra `darkOutcome="light"`, para que o cartão destaque só os dados claros mantidos, inclusive depois de recarregar. Um conjunto desse tipo não tem luta própria, então `combat` é recusado ao lado dele.
 
+<a id="roll-against-roll-at-most-or-at-least-the-sheets-number"></a>
+
 ### `roll-against`: rolar no máximo (ou no mínimo) o número da ficha
 
 Call of Cthulhu, GURPS e as porcentagens de um ladrão old-school rolam contra um número da ficha em vez de somá-lo aos dados. Capability API 1.139.
@@ -329,7 +331,7 @@ Estas mecânicas ainda precisam de um tipo de resolução próprio:
 - **Reservas opostas** resolvem dois personagens ao mesmo tempo; um teste tem um único rolador.
 - **Reservas somadas com um dado especial** (como em OpenD6) somam os dados e tratam um deles de forma diferente.
 
-As duas coisas que esse tipo deixava de fora já estão modeladas; a seção sobre gastar para mudar uma rolagem, abaixo, explica como. Uma regra do próprio sistema, "spend a point for a success" ou "spend a point to throw the failures again", é `resolution.spend`. Uma nova rolagem que o sistema concede de graça quando a situação pede é `resolution.reroll`, acima. Uma que pertence a algo escolhido pelo personagem é `mechanics.check` numa entrada de catálogo, paga com o custo da própria entrada.
+Gastar para mudar uma rolagem está previsto: veja [Gastar para mudar uma rolagem](#spending-to-change-a-roll). Uma regra do próprio sistema, "spend a point for a success" ou "spend a point to throw the failures again", é `resolution.spend`. Uma nova rolagem que o sistema concede de graça quando a situação pede é `resolution.reroll`, acima. Uma que pertence a algo escolhido pelo personagem é `mechanics.check` numa entrada de catálogo, paga com o custo da própria entrada.
 
 ## Faixas de resultado: mais que sucesso ou falha
 
@@ -348,7 +350,7 @@ Muitos sistemas leem um teste como um entre vários resultados, e não como um s
 }
 ```
 
-- `by`: de onde as faixas são lidas. `"margin"` (o padrão) é quanto o resultado passou do que o teste exigia: um total somado menos a dificuldade, ou os sucessos líquidos de uma reserva menos os sucessos exigidos. `"total"` é o próprio resultado: o total somado, ou os sucessos líquidos, seja qual for a dificuldade.
+- `by`: de onde as faixas são lidas. `"margin"` (o padrão) é quanto o resultado passou do que o teste exigia: um total somado menos a dificuldade, ou os sucessos líquidos de uma reserva menos os sucessos exigidos. `"total"` é o próprio resultado: o total somado, ou os sucessos líquidos, seja qual for a dificuldade. `"fraction"` só funciona em um teste `roll-against` com `at-most`: o `atLeast` de cada faixa é uma fração do alvo (veja [roll-against](#roll-against-roll-at-most-or-at-least-the-sheets-number)).
 - `tiers`: de duas a oito faixas, **da melhor para a pior**. `atLeast` é o menor número que cai numa faixa; o de cada faixa é menor que o da anterior, e a última faixa não tem nenhum, porque captura tudo abaixo. `success` diz se a faixa é um sucesso, e `critical` a marca como crítica do seu tipo (um sucesso crítico quando `success` é verdadeiro, uma falha crítica quando não é). Pelo menos uma faixa precisa ter sucesso, e pelo menos uma precisa falhar. `text` é uma linha opcional, de até 200 caracteres, que diz ao Game Master o que a faixa significa na mesa ("You do it, but the Game Master adds a complication").
 - `on`: `"critical-success"` ou `"critical-failure"` faz de uma faixa aquela em que cai um crítico, diga o número o que disser, e nada mais cai ali. Ela não tem `atLeast`; uma faixa de sucesso crítico é um sucesso, uma de falha crítica não é, e há no máximo uma de cada. Os "dois seis" de Blades in the Dark são uma faixa de sucesso crítico acima da faixa de um único seis; as outras faixas, as lidas a partir do número, seguem entre si as regras acima.
 - `naturals: "shift"`: a face máxima de um dado único move o resultado uma faixa para cima, e a face mínima uma faixa para baixo, nunca além das pontas. Exige um único dado e substitui `resolution.naturals`, então defina os dois como `none` ao lado dele.
@@ -377,6 +379,8 @@ Alguns jogos rolam a maioria dos testes de um jeito e alguns de outro: um jogo o
 - `set` contém chaves de resolução do próprio tipo do conjunto, que substituem as do conjunto nesses testes. `null` retira uma chave: os 1 do exwod que não anulam num atributo favorecido são `"cancel": null`. O tipo, a matemática da ficha (`abilityModifier`, `proficiency`, `proficiencyTiers`, `penaltyFrom`, `spend`, `adjust`) e a `difficultyLadder` não podem ser alterados. Uma reserva de símbolos também trava seus `symbols` e `dice`. A resolução que uma substituição produz é verificada como a do próprio conjunto, então uma face que ela nomeia precisa existir nos dados.
 - `when`: opcional. Um valor da ficha de quem rola; a substituição só se aplica onde ele não é 0, como um campo numérico de 0 ou 1 para um atributo favorecido. Sem ele, a substituição sempre se aplica.
 - Vale a primeira substituição que nomeia o teste e cujo `when` é verdadeiro. Um teste aparece em no máximo uma substituição sem `when`.
+
+<a id="spending-to-change-a-roll"></a>
 
 ## Gastar para mudar uma rolagem
 

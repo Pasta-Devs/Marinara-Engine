@@ -1,6 +1,6 @@
 # Ramificações de chat
 
-Uma ramificação é uma cópia de um chat até uma mensagem. Use-a para testar um caminho diferente enquanto o original fica a salvo. Este guia mostra como criar, trocar, visualizar, renomear, excluir, exportar e importar ramificações.
+Uma ramificação é uma cópia de um chat até uma mensagem. Use-a para testar um caminho diferente enquanto o original fica a salvo.
 
 Todas as ramificações de um chat ficam agrupadas. Na lista de chats, o chat mantém uma única linha e mostra um contador de ramificações. Quando pelo menos uma ramificação do grupo registra de qual chat veio, clique no contador para abrir a árvore; uma ramificação sem esse registro fica diretamente abaixo do chat. Se nenhuma ramificação do grupo tem o registro (ramificações antigas ou importadas), o grupo continua em uma só linha; abra as ramificações dele em **Chat Branches** (ramificações do chat). Uma ramificação criada a partir de outra ramificação fica aninhada abaixo dela, então você vê uma árvore. Cada ramificação tem um nome de exibição e a hora em que esteve ativa pela última vez, então você pode rotulá-las como "final feliz" e "final sombrio". O nome de exibição é independente do nome do chat. Um grupo de Game mantém uma só linha, porque as sessões de Game são sessões numeradas, não ramificações.
 
@@ -17,7 +17,7 @@ A ramificação:
 - Usa as mesmas **Card Field Alternatives** (alternativas dos campos do card) do chat de origem. Mudar uma delas na ramificação não altera o chat de origem. Veja [Use um campo alternativo em chats selecionados](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Copia todas as mensagens, com todos os swipes e a informação de qual swipe estava ativo. Veja [Ações de mensagem](messages.md).
 - Copia o estado de tracker e de jogo ligado às mensagens copiadas.
-- Mantém o trabalho do Advanced Memory em um chat de Roleplay. As memórias de cenas anteriores já concluídas continuam prontas para serem lembradas. A cena a partir da qual você ramifica volta a ser a cena em andamento, e as memórias antigas dela são descartadas. Veja [Memory Recall e resumos do chat](../agents/memory.md).
+- Mantém o trabalho do Advanced Memory em um chat de Roleplay. As memórias de cenas anteriores já concluídas continuam prontas para serem lembradas. A cena a partir da qual você ramifica volta a ser a cena em andamento, e as memórias antigas dela são descartadas. Veja [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Fica na mesma pasta de chats que o chat de origem.
 
 Os resumos diários e semanais não são levados junto. Os resumos contínuos que ficam totalmente dentro das mensagens copiadas são levados junto. Os resumos que cruzam o ponto da ramificação, e os resumos antigos sem dados de mensagem, ficam de fora, e a ramificação começa esses resumos do zero.
@@ -26,7 +26,7 @@ Se não funcionou: **Branch from here** não aparece em um chat de cena. Os chat
 
 ## A seção Chat Branches
 
-Abra **Chat Settings** (configurações do chat) e expanda **Chat Branches**, abaixo de **Chat Name** (nome do chat). O cabeçalho da seção mostra o número de ramificações. No computador, você pode destacá-la em uma janela própria. Veja [Chat Settings](chat-settings.md#popping-a-section-out-into-its-own-window).
+Abra **Chat Settings** (configurações do chat) e expanda **Chat Branches**, abaixo de **Chat Name** (nome do chat). O cabeçalho da seção mostra o número de ramificações. No computador, você pode destacá-la em uma janela própria. Veja [Destacar uma seção em uma janela própria](windows-and-layouts.md#pop-a-section-out-into-its-own-window).
 
 A seção lista todas as ramificações do chat, com a que você está vendo em primeiro lugar. Cada linha mostra o nome de exibição e a hora da última atualização. Clique em uma linha para trocar para aquela ramificação.
 
@@ -37,10 +37,8 @@ Botões acima da lista:
 | **Branch graph** (gráfico de ramificações) | Abre a janela do gráfico. Veja abaixo. |
 | **JSONL**, **Text** (texto), **Markdown**, **Story** (história) | Exportam a ramificação que você está vendo. Veja [Exportar e importar chats](export-import.md). |
 | **Export a range** (exportar um intervalo) | Exporta uma parte do chat. Não aparece no Game. Veja [Exportar e importar chats](export-import.md#export-part-of-a-chat). |
-| **Import** (importar) | Adiciona um arquivo `.jsonl` como nova ramificação. Veja abaixo. |
+| **Import** (importar) | Adiciona um arquivo `.jsonl` como nova ramificação. Veja [Importar um chat como nova ramificação](export-import.md#import-a-chat-as-a-new-branch). |
 | **Stats** (estatísticas) | Abre as estatísticas do chat para a ramificação que você está vendo. |
-
-<a id="see-the-branch-graph"></a>
 
 ### Ver o gráfico de ramificações
 
@@ -67,6 +65,8 @@ O gráfico se atualiza quando você cria uma ramificação, renomeia ou exclui u
 
 Um nome vazio ou não alterado é ignorado.
 
+<a id="delete-a-branch"></a>
+
 ### Excluir uma ramificação
 
 1. Em **Chat Branches**, clique no botão de lixeira na linha da ramificação.
@@ -78,10 +78,7 @@ Com duas ou mais ramificações, **Delete All Branches** (excluir todas as ramif
 
 ### Importar um arquivo como nova ramificação
 
-1. Em **Chat Branches**, clique em **Import**.
-2. Escolha um arquivo `.jsonl` exportado do SillyTavern ou do Marinara.
-
-Marinara adiciona o arquivo como nova ramificação no grupo do chat atual, mostra "Imported N messages as a new branch" e troca para essa ramificação.
+**Import** em **Chat Branches** adiciona um arquivo `.jsonl` do SillyTavern ou do Marinara ao chat aberto como uma nova ramificação. Veja [Importar um chat como nova ramificação](export-import.md#import-a-chat-as-a-new-branch).
 
 ## Como as ramificações são ligadas
 
@@ -91,3 +88,10 @@ Esta seção é para quem desenvolve sobre os dados das ramificações.
 - Ramificar uma ramificação registra essa ramificação como a ramificação pai, não a raiz original.
 - Assim que pelo menos uma ramificação de um grupo registra a origem, clicar no contador na lista de chats abre a árvore. Uma ramificação de origem desconhecida fica diretamente abaixo do chat. Um grupo sem nenhuma origem conhecida mantém uma só linha, e as ramificações dele são acessadas por **Chat Branches**.
 - Excluir um chat pai não muda a origem registrada dos filhos dele. Excluir o grupo inteiro exclui todos os chats do grupo.
+
+## Guias relacionados
+
+- [Exportar e importar chats](export-import.md): exportar uma ramificação ou importar uma de um arquivo.
+- [Como gerenciar a lista de chats](managing-chats.md): grupos de ramificações na lista de chats.
+- [Cenas: ramificar um Roleplay](../roleplay/scenes.md): **Clone from here** em chats de cena.
+- [Ações de mensagem](messages.md): swipes, que uma ramificação copia.

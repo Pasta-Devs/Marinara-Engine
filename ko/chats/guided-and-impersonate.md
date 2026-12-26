@@ -33,6 +33,8 @@
 
 작동하지 않는 경우: 버튼 라벨이 **Regenerate (guided)**여야 합니다. **Regenerate**라고만 표시되면 설정이 꺼져 있거나 입력란이 비어 있는 것입니다.
 
+메시지는 지침을 기억합니다. 나중에 입력란이 빈 상태에서 **Regenerate**를 실행하면 그 지침을 다시 사용하므로 새 스와이프마다 같은 방향을 따릅니다. 지침 없는 스와이프로 돌아가려면 [저장된 지침 삭제하기](#remove-stored-guidance)에 따라 지침을 삭제하세요. 메시지 입력란을 비워도 지침은 삭제되지 않습니다.
+
 <a id="read-stored-guidance"></a>
 
 ## 저장된 지침 확인하기
@@ -43,6 +45,17 @@ Marinara는 답변의 방향을 잡은 지침을 저장해 둡니다.
 2. **Stored guidance** 창에 그 방향이 표시됩니다.
 
 창에는 방향이 어디에서 왔는지가 표시됩니다. **/guided**, **Guided regenerate**(유도 재생성), Game Mode(게임 모드) 설정 단계를 뜻하는 **Game start**(게임 시작) 중 하나입니다. `/guided`와 유도 재생성으로 준 방향에서는 **Copy /guided**(/guided 복사)가 바로 쓸 수 있는 `/guided` 명령어를 복사합니다. 이 명령어는 다른 채팅에 붙여 넣을 수 있습니다.
+
+<a id="remove-stored-guidance"></a>
+
+## 저장된 지침 삭제하기
+
+1. AI 메시지에서 **Stored guidance**(저장된 지침) 아이콘(두루마리)을 클릭하세요.
+2. **Remove guidance**(지침 제거)를 클릭하세요.
+
+창이 닫힙니다. 지침을 적용한 재생성이나 `/guided` 답변에서는 두루마리 아이콘도 사라집니다. 지금 보고 있는 답변의 텍스트는 그대로 유지됩니다. 다음 **Regenerate**는 지침 없이 새 스와이프를 씁니다. 메시지의 다른 스와이프는 각자의 지침을 유지합니다. **Game start** 지침은 Game Mode 설정에서 온 것이므로 삭제할 수 없습니다.
+
+<a id="write-your-reply-with-impersonate"></a>
 
 ## Impersonate로 내 답장 쓰기
 
@@ -106,8 +119,8 @@ Impersonate는 내 다음 메시지를 모델이 페르소나의 말투로 대�
 | **Preset**(프리셋) | Impersonate 답변에만 쓰는 프롬프트 프리셋입니다. 기본값: **Use chat default**(채팅 기본값 사용). [Preset Editor와 프롬프트 관리](../prompts/presets.md)를 참고하세요. |
 | **Connection**(연결) | Impersonate 답변에 쓸 모델로, 더 저렴하거나 빠른 모델을 지정할 수 있습니다. 기본값: **Use chat default**. **Random**(무작위)도 고를 수 있습니다. [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요. |
 | **에이전트 생략** | Impersonate 중 에이전트(트래커, 로어북 라우터 등)를 건너뜁니다. 속도를 높이고 세계 상태가 바뀌는 것을 막습니다. 기본적으로 꺼져 있습니다. 초안은 항상 건너뜁니다. [에이전트](../agents/agents-overview.md)를 참고하세요. |
-| **Send Public Faces** | Roleplay 채팅에서 **Public Face**가 있는 캐릭터는 이름과 Public Face만 Impersonate 프롬프트에 들어갑니다. 따라서 나의 답장은 내가 알 수 있는 정보만 바탕으로 작성됩니다. 그 밖에 카드에서 보내는 Description, Personality, Backstory, Appearance, Scenario, System Prompt, 대화 예시, RPG 속성, Post-History Instructions, Depth Prompt는 이 정보로 대체됩니다. Public Face가 비어 있으면 전체 카드를 유지합니다. Impersonate 프리셋이나 프롬프트 템플릿에 넣은 `{{description}}` 같은 매크로는 지정한 내용을 그대로 보냅니다. 채팅의 **Send Public Face**(Public Face 전송) 스위치는 여기에 적용되지 않으므로 내 페르소나는 전체 내용이 전송됩니다. **Regenerate**(재생성)에서는 원래 메시지를 작성할 때의 설정을 적용합니다. 기본값은 꺼짐입니다. [Card 탭](../characters/creating-and-editing-characters.md#card-tab)을 참고하세요. |
-| **Use CYOA as direction**(CYOA를 지침으로 사용) | CYOA(choose your own adventure) 선택지를 클릭하면 그 내용을 올리지 않고 Impersonate 방향으로 씁니다. 기본값은 꺼짐입니다. **Settings → General → Input & Editing**에서 **Add CYOA choices to the message box instead of sending them**(CYOA 선택지를 전송하지 않고 메시지 입력란에 추가)이 켜져 있으면, 클릭해도 텍스트가 메시지 입력란에 추가되기만 하고 이 설정은 효과가 없습니다. |
+| **Send Public Faces** | Roleplay 채팅에서 **Public Face**가 있는 캐릭터는 이름과 Public Face만 Impersonate 프롬프트에 들어갑니다. 따라서 나의 답장은 내가 알 수 있는 정보만 바탕으로 작성됩니다. 그 밖에 카드에서 보내는 Description, Personality, Backstory, Appearance, Scenario, System Prompt, 대화 예시, RPG 속성, Post-History Instructions, Depth Prompt는 이 정보로 대체됩니다. Public Face가 비어 있으면 전체 카드를 유지합니다. Impersonate 프리셋이나 프롬프트 템플릿에 넣은 `{{description}}` 같은 매크로는 지정한 내용을 그대로 보냅니다. 채팅의 **Send Public Face**(Public Face 전송) 스위치는 여기에 적용되지 않으므로 내 페르소나는 전체 내용이 전송됩니다. **Regenerate**(재생성)에서는 원래 메시지를 작성할 때의 설정을 적용합니다. 기본값은 꺼짐입니다. [성격과 이야기](../characters/creating-and-editing-characters.md#personality--story)를 참고하세요. |
+| **Use CYOA as direction**(CYOA를 지침으로 사용) | CYOA(choose your own adventure) 선택지를 클릭하면 그 내용을 올리지 않고 Impersonate 방향으로 씁니다. 기본값은 꺼짐입니다. **Settings → General → Input & Editing**에서 **Add CYOA choices to draft**(CYOA 선택지를 전송하지 않고 메시지 입력란에 추가)이 켜져 있으면, 클릭해도 텍스트가 메시지 입력란에 추가되기만 하고 이 설정은 효과가 없습니다. |
 
 ### 한 채팅에만 프롬프트 지정하기
 
@@ -135,3 +148,22 @@ Quick replies는 **Send** 대신 쓸 수 있는 원클릭 동작을 추가하므
 | **Impersonate** | 입력한 텍스트를 지시로 사용해 페르소나의 답변을 생성합니다. **결과 위치**를 따르며, Roleplay에서는 옆의 두 번째 동작이 반대로 작동합니다(**Impersonate 초안 작성** 또는 **Impersonate 후 게시**). Conversation 채팅에서는 숨겨집니다. |
 
 동작이 하나만 켜져 있으면 그 버튼이 **Send** 옆에 놓입니다. 둘 이상이면 메뉴를 여는 점 세 개 버튼(**Quick replies**) 하나로 묶입니다.
+
+### 사용자 지정 퀵 리플라이
+
+사용자 지정 퀵 리플라이는 정해진 텍스트를 보내는 나만의 버튼입니다. 메시지, `{{random}}` 같은 매크로, `/continue` 같은 슬래시 명령어를 보낼 수 있습니다.
+
+1. **Settings → General → Input & Editing**을 열고 **Quick replies**를 켜세요.
+2. **Custom quick replies** 아래에서 **Add**(추가)를 클릭하세요.
+3. **Button label**에 버튼 이름을 입력하세요.
+4. 아래 상자(**Message, macro, or /slash command to send**)에 보낼 내용을 입력하세요.
+5. 선택 사항: 아이콘 버튼(**Choose quick reply icon**(퀵 리플라이 아이콘 선택))을 클릭하고 이모지를 고르세요.
+
+버튼은 Conversation과 Roleplay 채팅에서 **Send** 옆의 퀵 리플라이 메뉴에 나타납니다. 클릭하면 입력해 둔 내용 대신 버튼의 텍스트가 메시지 입력란에 들어가고 전송됩니다. 텍스트 상자가 비어 있는 항목은 메뉴에 표시되지 않습니다. 이름이 없으면 텍스트의 앞부분을 버튼 이름으로 씁니다. 삭제하려면 **Remove quick reply**(휴지통 버튼)를 클릭하세요.
+
+## 관련 가이드
+
+- [슬래시 명령어](slash-commands.md): `/guided`, `/impersonate`, `/send`를 포함한 모든 명령어.
+- [메시지 보내기와 스트리밍](sending-and-streaming.md): 메시지 입력란, 더하기 메뉴, 답변이 도착하는 방식.
+- [메시지 작업](messages.md): 재생성, 스와이프, 이어쓰기.
+- [사용자 페르소나](../characters/personas.md): Impersonate가 대신 글을 쓰는 페르소나.

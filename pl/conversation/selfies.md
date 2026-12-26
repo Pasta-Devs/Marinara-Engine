@@ -51,7 +51,7 @@ Wpisz `/selfie` w polu wiadomości albo kliknij **Selfie** w sekcji **Gallery** 
    - `/selfie me in the rain`: twoja persona. Działają też `myself` i imię twojej persony.
    - `/selfie Emma with="James, me" at the beach`: selfie grupowe. Emma robi zdjęcie, a James i ty się na nim pojawiacie. `with=` umieść po imieniu osoby robiącej zdjęcie. Możesz podać do 6 osób, używając pełnego imienia i nazwiska, jednoznacznego imienia lub `me`.
 2. Kliknij **Send** lub naciśnij <kbd>Enter</kbd>, jeśli **Send on Enter** jest włączone dla twojego trybu czatu. Jeśli menu komend jest jeszcze otwarte, naciśnij <kbd>Enter</kbd> ponownie, żeby wysłać polecenie.
-3. Jeśli **Expose media prompts before sending** jest włączone (**Settings → Generations → Overall Generations**), przejrzyj lub edytuj prompt i kliknij **Generate**. Anulowanie nie wysyła żądania.
+3. Jeśli **Pokazuj polecenia mediów przed wysłaniem** jest włączone (**Ustawienia → Obrazy i wideo → Ogólne generowanie**), przejrzyj lub edytuj prompt i kliknij **Generate**. Anulowanie nie wysyła żądania.
 
 Selfie pojawia się w nowej wiadomości osoby, która je robi, i zapisuje się w Gallery. Twoje selfie jest wysyłane jako twoja wiadomość i nie wywołuje odpowiedzi. Wyślij wiadomość, jeśli postacie mają odpowiedzieć. Późniejsze odpowiedzi dostają krótką notatkę o obrazie, tak samo jak przy selfie postaci.
 
@@ -92,7 +92,7 @@ Jeśli to nie zadziałało: gdy w wiadomości widzisz dosłowny tekst `[selfie..
 3. Jeśli chcesz, edytuj prompty, w tym **Character prompts**. Wybierz **Image model** albo zostaw **Chat's image provider**.
 4. Kliknij **Generate image**.
 
-Nowy obraz zastępuje stary w wiadomości. Stary zostaje w galerii (Gallery). Każda próba to jedno żądanie obrazu. Obrazy zrobione, zanim ta opcja istniała, nie mają zapisanego promptu selfie czatu ani promptów negatywnych i promptów postaci.
+Nowy obraz zastępuje stary w wiadomości. Stary zostaje w galerii (Gallery). Jeśli zostawisz prompt bez zmian, nowy obraz zachowa zdanie opisujące, co przedstawia. Po edycji promptu lub **Character prompts** albo użyciu **Inpaint image** nie ma tego zdania. Każda próba to jedno żądanie obrazu.
 
 <a id="video-messages"></a>
 
@@ -113,7 +113,7 @@ Otwórz **Chat Settings → Agents → Illustrator Settings**, **Video messages*
 - **Video model**: konto wideo. **Default video provider** używa twojego ustawienia domyślnego.
 - **First frame**: obraz, od którego zaczyna się klip (patrz niżej).
 
-`/video` i przycisk **Video** w galerii działają tak czy inaczej i ignorują ten odstęp. Przesunięcie swipe odpowiedzi, która wysłała klip, pozwala nowemu swipe'owi wysłać własny. W czacie grupowym każda postać może wysłać jeden klip na odpowiedź, do **Videos per reply** (domyślnie 3) w **Settings → Generations → Video Generation**.
+`/video` i przycisk **Video** w galerii działają tak czy inaczej i ignorują ten odstęp. Przesunięcie swipe odpowiedzi, która wysłała klip, pozwala nowemu swipe'owi wysłać własny. W czacie grupowym każda postać może wysłać jeden klip na odpowiedź, do **Filmy na odpowiedź** (domyślnie 3) w **Ustawienia → Obrazy i wideo → Generowanie wideo**.
 
 Opcje **First frame**:
 
@@ -122,9 +122,9 @@ Opcje **First frame**:
 - **Avatar or sprite**: awatar albo sprite całej postaci, jeśli nie ma awatara.
 - **Prompt only (no picture)**: bez obrazu. Niektóre przepływy ComfyUI nie działają bez obrazu. Jeśli włączono **Send Avatar References**, a obejmuje on wideo, ta opcja czyta **Prompt only (avatar from Send Avatar References)** i zaczyna od awatara.
 
-Gdy **Expose media prompts before sending** jest włączone, przeglądasz prompt selfie razem z promptem klipu.
+Gdy **Pokazuj polecenia mediów przed wysłaniem** jest włączone, przeglądasz prompt selfie razem z promptem klipu.
 
-Obrazy w innych formatach, takich jak WebP, są konwertowane dla usługi wideo. Jedna wiadomość wideo to jedno żądanie wideo, plus żądanie obrazu, gdy zaczyna się od nowego selfie. Twój **Prompt Model** pisze prompt wideo, a **Settings → Generations → Video Generation Prompt Overrides → Conversation Video Message** zawiera jego instrukcje.
+Obrazy w innych formatach, takich jak WebP, są konwertowane dla usługi wideo. Jedna wiadomość wideo to jedno żądanie wideo, plus żądanie obrazu, gdy zaczyna się od nowego selfie. Twój **Prompt Model** pisze prompt wideo, a jego instrukcje znajdziesz w **Ustawienia → Obrazy i wideo → Nadpisania poleceń**, w sekcji **Video prompt templates** (szablony promptów wideo; zobacz [Nadpisywanie promptów obrazów i wideo](../media/prompt-overrides.md)).
 
 ## Odniesienie: tag selfie
 

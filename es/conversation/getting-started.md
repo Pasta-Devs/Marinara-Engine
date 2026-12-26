@@ -42,7 +42,7 @@ Cada familia tiene su propio interruptor. Todas empiezan activadas excepto **Vid
 | **Schedule Updates** | Cambiar su estado actual. | No |
 | **Cross-Post** | Enviar un mensaje a otro chat. | No |
 | **Memories** | Crear memorias para otros personajes. | No |
-| **Scenes** | Iniciar una escena inmersiva. | No |
+| **Scenes** | Iniciar una escena inmersiva. Consulta [Escenas](../roleplay/scenes.md). | No |
 | **Influence** | Influir en un chat conectado. | No |
 | **Notes** | Guardar notas duraderas para un chat conectado. | No |
 | **Reactions** | Reaccionar a los mensajes con insignias de emoji. | No |
@@ -93,16 +93,6 @@ Cuando un personaje escribe en un chat que no estás viendo, aparece una burbuja
 
 Un chat de Conversation no usa el **First Message** (Primer mensaje) de la tarjeta de personaje ni su **Dialogue Highlight Color** (Color de resalte del diálogo) y **Message Box Color** (Color del cuadro de mensaje). El **Name Display Color** (Color del nombre) sigue coloreando el nombre encima de cada mensaje. Consulta [Dónde se muestran tus colores](../characters/colors-and-stats.md#where-your-colors-show).
 
-## Funciones relacionadas
-
-- [Selfies](selfies.md): los personajes envían fotos generadas de sí mismos.
-- [Llamadas de audio y video de Conversation](calls.md)
-- [Juegos de mesa](table-games.md): inicia una partida con `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` o `/rps`.
-- [Horarios de personajes y mensajes autónomos](schedules.md)
-- [Perfiles de Conversation Mode](profiles.md)
-- [Emojis, stickers y GIF personalizados](emoji-stickers-gifs.md)
-- [Chats conectados](../chats/connected-chats.md)
-
 ## Solución de problemas
 
 | Síntoma | Solución |
@@ -113,3 +103,16 @@ Un chat de Conversation no usa el **First Message** (Primer mensaje) de la tarje
 | Una selfie no se parece al personaje | Consulta [Selfies](selfies.md). |
 
 Más ayuda: [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="related-features"></a>
+
+## Guías relacionadas
+
+- [Selfies](selfies.md): los personajes envían fotos generadas de sí mismos.
+- [Llamadas de audio y video de Conversation](calls.md)
+- [Juegos de mesa](table-games.md): inicia una partida con `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` o `/rps`.
+- [Horarios de personajes y mensajes autónomos](schedules.md)
+- [Perfiles de Conversation Mode](profiles.md)
+- [Emojis, stickers y GIF personalizados](emoji-stickers-gifs.md)
+- [Escenas: ramificar un Roleplay](../roleplay/scenes.md): iniciar una escena corta de Roleplay desde un chat.
+- [Chats conectados](../chats/connected-chats.md)

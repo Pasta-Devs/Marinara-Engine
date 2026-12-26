@@ -26,7 +26,7 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 정지 스프라이트를 만들 때와 같은 창을 사용합니다.
 
 1. 캐릭터는 **Character Editor**(캐릭터 편집기)를, 페르소나는 **Persona Editor**(페르소나 편집기)를 여세요.
-2. **Sprites**(스프라이트) 탭을 열고 **Facial Expressions**(표정) 카테고리를 여세요.
+2. **Images → Sprites**(이미지 → 스프라이트)를 열고 **Facial Expressions**(표정) 카테고리를 여세요.
 3. **Generate Sprite**(스프라이트 생성)를 클릭하세요. **Generate Sprites**(스프라이트 생성) 창이 열립니다.
 4. **Generate animated portraits**(애니메이션 초상화 생성)를 체크하세요. 창이 애니메이션 모드로 바뀝니다. 이미지 선택기가 동영상 선택기로 바뀌고, 스프라이트 시트용 격자 컨트롤이 사라지며, Marinara가 표정을 하나씩 만듭니다.
 5. 동영상 계정을 고르세요.
@@ -38,11 +38,11 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 
 애니메이션 표정은 하나씩 만들어지므로 정지 스프라이트보다 오래 걸립니다. 처음에는 몇 개만 만들어 보세요.
 
-**Expose media prompts before sending**(전송 전에 미디어 프롬프트 표시)이 켜져 있으면(**Settings → Generations → Overall Generations**(설정 → 생성 → 전체 생성)) Marinara가 잠시 멈추므로, 각 프롬프트가 서비스로 가기 전에 읽고 고칠 수 있습니다.
+**Review image and video prompts**(전송 전에 미디어 프롬프트 표시)가 켜져 있으면(**Settings → Images & Video → Overall Generations**(설정 → 이미지 및 동영상 → 전체 생성)) Marinara가 잠시 멈추므로, 각 프롬프트가 서비스로 가기 전에 읽고 고칠 수 있습니다.
 
 ## 길이와 형태
 
-모든 애니메이션 표정은 9:16 비율의 세로로 긴 초상화 클립이며, 이 비율은 바꿀 수 없습니다. 클립 하나의 재생 길이를 바꾸려면 **Settings → Generations**(설정 → 생성)를 열고 **Video Generation**을 찾아 **Animated expression length**(애니메이션 표정 길이)를 설정하세요. 기본값은 3초입니다. 범위는 1초에서 8초입니다. Marinara는 가로 512픽셀의 작은 반복 GIF를 저장합니다. 클립이 짧을수록 파일이 작아지고 반복이 촘촘해집니다.
+모든 애니메이션 표정은 9:16 비율의 세로로 긴 초상화 클립이며, 이 비율은 바꿀 수 없습니다. 클립 하나의 재생 길이를 바꾸려면 **Settings → Images & Video**(설정 → 이미지 및 동영상)를 열고 **Video Generation**을 찾아 **Animated expression length**(애니메이션 표정 길이)를 설정하세요. 기본값은 3초입니다. 범위는 1초에서 8초입니다. Marinara는 가로 512픽셀의 작은 반복 GIF를 저장합니다. 클립이 짧을수록 파일이 작아지고 반복이 촘촘해집니다.
 
 <a id="backgrounds-are-not-removed"></a>
 
@@ -62,3 +62,4 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 - [캐릭터 스프라이트](../characters/sprites.md)
 - [장면 동영상 생성](scene-video.md)
 - [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)
+- [2D와 3D 아바타](../agents/avatars.md)

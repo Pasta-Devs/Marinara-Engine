@@ -1,6 +1,6 @@
 # Escenas: ramificar un roleplay
 
-Una escena es un roleplay breve que se ramifica a partir de un chat de Conversation. Úsala para un flashback, una cita o una pelea, sin perder el hilo principal.
+Una escena es un roleplay breve que se ramifica a partir de otro chat, normalmente un chat de Conversation. Úsala para un flashback, una cita o una pelea, sin perder el hilo principal.
 
 Cada escena es su propio chat de Roleplay, con su propio fondo, sus propios personajes y su propio mensaje de apertura. Mientras está abierta, el chat de Conversation original muestra una tarjeta que dice **A scene is in progress** (Hay una escena en curso), con un botón **Go to Scene** (Ir a la escena).
 
@@ -11,20 +11,20 @@ Mientras una escena está en curso, sus personajes no responden en el chat de Co
 Antes de empezar: abre un chat de Conversation que ya tenga algunos mensajes. Consulta [Conversation Mode: primeros pasos](../conversation/getting-started.md).
 
 1. En el cuadro de mensaje, escribe `/scene` y una descripción breve. `/rp` hace lo mismo. Por ejemplo: `/scene we sneak into the old library at midnight`
-2. Pulsa <kbd>Enter</kbd>. Se abre **Scene Prompt Setup** (Preparación del prompt de escena).
+2. pulsa <kbd>Enter</kbd>. se abre **Scene Prompt Setup** (Preparación del prompt de escena).
 3. Si ves **Scene persona** (Persona de la escena), elige qué persona te representa. **Use the Conversation persona** (Usar la persona de Conversation) conserva la persona de la Conversation.
 4. Si ves **Scene characters** (Personajes de la escena), deja activado **Let the scene planner choose characters** (Dejar que el planificador de escenas elija los personajes) para que Marinara elija. O desactívalo y elige al menos un personaje.
 5. Elige un **Prompt preset** (Preset de prompt). Déjalo en **None** (Ninguno) para usar el preset de tu [perfil de ajustes](../chats/settings-profiles.md#choosing-the-default-profile) predeterminado de Roleplay. Marinara recuerda tu elección para la siguiente escena.
 6. En **POV**, elige **First Person**, **Second Person** o **Third Person**.
 7. En **Tense**, elige **Past**, **Present** o **Future**.
 8. Opcional: escribe notas en **Extra instructions** para dirigir la escena.
-9. Haz clic en **Plan Scene**.
+9. Haz clic en **Plan scene**.
 
 La escena se abre como un nuevo chat de Roleplay en tu lista de chats, con un mensaje de apertura que plantea la situación. Haz clic en **Cancel** (Cancelar) en la ventana de preparación para detenerte sin crear una escena.
 
 `/scene` solo también funciona cuando la conversación tiene suficiente historial. Si la conversación aún no tiene mensajes, Marinara te pide que añadas una descripción o que chatees primero.
 
-Un personaje también puede pedir iniciar una escena. Junto a su respuesta aparece una invitación **Set up scene** (Configurar escena). Haz clic en ella para abrir **Scene Prompt Setup** y luego continúa desde el paso 3. **Cancel** cierra la preparación, y la invitación sigue disponible, incluso después de recargar.
+Un personaje también puede pedir iniciar una escena. Junto a su respuesta aparece una invitación **set up scene** (Configurar escena). Haz clic en ella para abrir **Scene prompt Setup** y luego continúa desde el paso 3. **Cancel** cierra la preparación, y la invitación sigue disponible, incluso después de recargar.
 
 Cómo se abre la escena:
 
@@ -79,7 +79,7 @@ Clonar mantiene abierta la escena original. Convertir no.
 
 ## La clasificación del contenido de una escena
 
-Cuando Marinara planifica una escena, la clasifica como **SFW** o **NSFW** según de qué trate, y las reglas de contenido de la escena siguen esa clasificación. Una escena iniciada desde un chat de Game Mode sigue en cambio los ajustes de esa partida: su clasificación del contenido, directrices de clasificación, nivel de violencia, estilo de historia y límites de contenido. Consulta [Estilo de historia, violencia y límites de contenido](../game/getting-started.md#story-style-violence-and-content-boundaries).
+Cuando Marinara planifica una escena, la clasifica como **SFW** o **NSFW** según de qué trate, y las reglas de contenido de la escena siguen esa clasificación. Una escena iniciada desde un chat de Game Mode sigue en cambio los ajustes de esa partida: su clasificación del contenido, directrices de clasificación, nivel de violencia, estilo de historia y límites de contenido. Consulta [Estilo de historia, violencia y límites de contenido](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 ## Escenas y chats conectados
 

@@ -7,7 +7,7 @@ Text to Speech (TTS)は、チャットのメッセージとゲームの語りを
 1. 上部バーの**Connections**(接続)をクリックし、**Add**(追加)をクリックします。
 2. 種類のチップで**Voice**(音声)をクリックし、サービスを選んで**API key**(APIキー)にキーを貼り付けます。**Connect**(接続)をクリックします。
 3. **Found in … — use it for:**で**Voice**にチェックを入れ、**Done**(完了)をクリックします。Voiceのモデルを選ぶと音声合成がオンになります。
-4. **Jobs**(役割)ページで**Voice**の横にある歯車をクリックし、**Preview**(試聴)でサンプルを聴きます。チャットでは、メッセージの下の**Speak**(読み上げ)をクリックします。
+4. **Jobs**(役割)タブで**Voice**の横にある歯車をクリックし、**Preview**(試聴)でサンプルを聴きます。チャットでは、メッセージの下の**Speak**(読み上げ)をクリックします。
 
 ## 音声合成をオンにする
 
@@ -35,7 +35,7 @@ Marinaraは音声サービスごとに、キー、アドレス、モデル、声
 
 すでに**Audio**(音声)アカウントを追加していれば([対応しているAIプロバイダー](../connections/providers-reference.md#audio)を参照)、詳細を入力し直す必要はありません。そのアカウントの音声モデルが**Voice**(音声)の選択画面に表示されます。
 
-1. **Jobs**(役割)ページの**Voice**をクリックしてモデルを選びます。
+1. **Jobs**(役割)タブの**Voice**をクリックしてモデルを選びます。
 2. 行の歯車をクリックして、声やほかの設定を選びます。
 
 Marinaraはアカウントのアドレス、キー、モデル、**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を使うので、音声の設定にはそれらの欄が表示されません。キーはアカウントに残り、音声の設定へコピーしたりブラウザーへ送信したりしません。キーの更新など、アカウントの変更はすぐに反映されます。
@@ -85,7 +85,7 @@ KokoroやAllTalkなど、OpenAIの音声形式を受け付ける音声サーバ�
 
 ### リクエストのタイムアウト
 
-Marinaraは1行の読み上げにつき最大60秒待ちます。自分のコンピューター、特にノートパソコン上の音声サーバーでは、長い行にさらに時間がかかることがあります。**Voice settings**(音声の設定)の**More**(その他)にある**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を大きくしてください。**Jobs**(役割)ページで**Voice**(音声)の横にある歯車から開けます。範囲は10～3,600秒です。
+Marinaraは1行の読み上げにつき最大60秒待ちます。自分のコンピューター、特にノートパソコン上の音声サーバーでは、長い行にさらに時間がかかることがあります。**Voice settings**(音声の設定)の**More**(その他)にある**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を大きくしてください。**Jobs**(役割)タブで**Voice**(音声)の横にある歯車から開けます。範囲は10～3,600秒です。
 
 Audioアカウントには固有の**Request timeout (seconds)**があり、モデルの**Edit model**(モデルの編集)で**Default voice**(デフォルトの声)の下、および**Voice settings**にあります。**Voice**に選んだアカウントも含め、Audioアカウント経由の読み上げにはアカウントの上限を使います。**Voice settings**の上限は、**Preview**(試聴)など、その設定から生成する読み上げに適用します。時間がかかりすぎた場合は、Marinaraが待った秒数と、変更すべき設定がエラーに表示されます。
 
@@ -107,7 +107,7 @@ Audioアカウントには固有の**Request timeout (seconds)**があり、モ�
 2. 左の一覧からキャラクターかペルソナを選び、右の一覧から声を選びます。
 3. 必要な人数分、繰り返します。
 
-キャラクターの声は、**Character Editor**(キャラクターエディター)の**Voice**(声)タブでも設定できます。変更対象は同じ行です。声を共有している場合は、タブに**All characters share one voice right now.**と表示されます。**Use a voice per character**(キャラクターごとの声を使う)をクリックし、声を選びます。**Open Text to Speech settings**(音声合成の設定を開く)から**Voice settings**(音声の設定)へ移動できます。**Character and persona voices**内の**Refresh**(再読み込み)で声の一覧を読み込み直します。先にキャラクターを作成してください。キャラクターがいなければ、声を割り当てる前にキャラクターかペルソナを追加するよう案内が出ます。
+キャラクターの声は、**Character Editor**(キャラクターエディター)の**Voice**(声)セクションでも設定できます。変更対象は同じ行です。声を共有している場合は、セクションに**All characters share one voice right now.**と表示されます。**Use a voice per character**(キャラクターごとの声を使う)をクリックし、声を選びます。**Open Text to Speech settings**(音声合成の設定を開く)から**Voice settings**(音声の設定)へ移動できます。**Character and persona voices**内の**Refresh**(再読み込み)で声の一覧を読み込み直します。先にキャラクターを作成してください。キャラクターがいなければ、声を割り当てる前にキャラクターかペルソナを追加するよう案内が出ます。
 
 個別の声がないキャラクターは、名前が一致するカード(AU版のコピー元など)の声を使います。それもなければ、共有の声を使います。[キャラクターの作成と編集](../characters/creating-and-editing-characters.md)を参照してください。
 
@@ -150,7 +150,7 @@ Audioアカウントには固有の**Request timeout (seconds)**があり、モ�
 | --- | --- |
 | OpenAI-compatible | 0.25倍から4.0倍 |
 | PocketTTS | 互換ラッパーでは0.25から4.0。公式サーバーは速さを自身で制御します。 |
-| ElevenLabs | 0.7倍から1.2倍 |
+| ElevenLabs | 0.7～1.2倍。Eleven v3とv4のモデルには速度設定がないため、スライダーはオフになります。 |
 | xAI Voice | 0.7倍から1.5倍 |
 
 保存済みの速さが範囲外の場合は、いちばん近い許容値に収められます。ElevenLabsには、さらに2つの項目があります。**Language**(言語を指定するか、**Auto detect**のままにします)と、**Stability**(表情豊かな話し方から安定した話し方まで)です。
@@ -215,13 +215,13 @@ Marinaraは生成した音声をブラウザーに保存し、同じ行を2回�
 
 ### Phonetic name(通話での読み方)
 
-声がキャラクターやペルソナの名前を正しく読めないときは、**Phonetic name**(読み仮名)を追加し、どう読むかを入力してください。**Character Editor**(キャラクターエディター)では、**Voice**タブにあります。**Persona Editor**(ペルソナエディター)では、基本情報の欄と並んでいます。これが使われるのは、Conversationの音声通話とビデオ通話のときだけです。**Speak**、自動再生、Game Modeの語りでは使われません。
+声がキャラクターやペルソナの名前を正しく読めないときは、**Phonetic name**(読み仮名)を追加し、どう読むかを入力してください。**Character Editor**(キャラクターエディター)では、**Voice**セクションにあります。**Persona Editor**(ペルソナエディター)では、基本情報の欄と並んでいます。これが使われるのは、Conversationの音声通話とビデオ通話のときだけです。**Speak**、自動再生、Game Modeの語りでは使われません。
 
 <a id="troubleshooting"></a>
 
 ## トラブルシューティング
 
-- **何も読み上げない**: **Jobs**(役割)ページで**Voice**(音声)が**Off**(オフ)の下にないか確かめてください。次に、対応する**Auto-play**(自動再生)のトグルを確認するか、メッセージの**Speak**(読み上げ)を使います。
+- **何も読み上げない**: **Jobs**(役割)タブで**Voice**(音声)が**Off**(オフ)の下にないか確かめてください。次に、対応する**Auto-play**(自動再生)のトグルを確認するか、メッセージの**Speak**(読み上げ)を使います。
 - **Voiceの行にThe voice account is missingと表示される**: 音声モデルのアカウントが削除されたか使えなくなっています。別の音声モデルを選んでください。[アカウントのVoiceモデルの利用](#use-a-voice-model-from-an-account)を参照してください。
 - **一覧に声がない**: **Voice**の行にモデルと有効なキーがあることを確認し、**Refresh voices from provider**をクリックしてください。公式PocketTTSサーバーでは、Marinara内蔵の一覧を使います。互換PocketTTSラッパーの場合は、`<Base URL>/v1/voices`が応答するか確かめてください。
 - **ElevenLabsが読み上げない**: プレースホルダーの「Select an ElevenLabs voice」ではなく、実際の声を選んでください。**Model**が読み上げモデルであり、IDに`ttv`を含む音声デザイン用モデルでないことも確認します。
@@ -229,43 +229,23 @@ Marinaraは生成した音声をブラウザーに保存し、同じ行を2回�
 - **ローカルアドレスにある自前のサーバーがブロックされる**: `.env`で`TTS_LOCAL_URLS_ENABLED`をオンにします。これで、ElevenLabs形式のサーバーについて、Marinaraがローカルアドレスやプライベートアドレスへ接続できるようになります。PocketTTSと、**Own speech server**(自分の音声サーバー)などのOpenAI-compatibleのサーバーには、この設定は不要です。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
 - **すぐに試す**: **Voice settings**(音声の設定)で**Preview**(試聴)をクリックすると、現在の設定で短いサンプルを聞けます。
 
-## リファレンス: 音楽、効果音、Gacha Forge
-
-これらのセクションは、上級者向けの設定です。
-
+<a id="reference-music-sound-effects-and-gacha-forge"></a>
 <a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
 
-### 互換オーディオサーバーでGameの音楽と効果音を生成する
+## 音楽と効果音
 
-1. **Connections → Add account**(接続 → アカウントの追加)で**Music**(音楽)をクリックし、**Own music server**(自分の音楽サーバー)をクリックします。**Server address**(サーバーのアドレス)とキーを入力して、**Connect**(接続)をクリックします。アカウントのモデルエディターが開きます。既存の**Music & Sound Effects**(音楽と効果音)のアカウントを変更する場合は、代わりに**Edit model**(モデルの編集)でそのアカウントを開き、**Custom compatible server**(カスタム互換サーバー)を選びます。
-2. アドレスとキーを確認し、音楽や効果音のサーバーのモデルを入力します。
-3. **Generation API format**を設定し、サーバーが提供するエンドポイントパスを入力します。パスが空の機能は使えません。
-4. **Music generation**(音楽生成)、**Sound-effect generation**(効果音生成)、またはその両方をオンにします。
-5. Gameのセットアップかゲームの音声設定で、このアカウントを選びます。読み上げ用のアカウントは、**Voice**(音声)の役割の設定で別に選んでおきます。
-
-エンドポイントのパスは、アカウントのBase URLに追加されます。`http://localhost:8002/v1`の場合は`chat/completions`を指定すると、`/v1/chat/completions`にアクセスします。ローカルのHTTPエンドポイントには、`.env`で`TTS_LOCAL_URLS_ENABLED=true`の設定が必要です。
-
-対応するAPI形式は次の2種類です。
-
-- **Prompt JSON → MP3 audio**は`{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }`を送信し、MP3のバイト列を受け取ります。Gameの音楽はコンテキストトラックの長さ(デフォルトは120秒)を使います。効果音は5秒を要求します。
-- **Chat Completions → inline audio (ACE-Step compatible)**は、`model`、ユーザーの`messages`を1件、`stream: false`、および`duration`、`instrumental: true`、`format: "mp3"`を持つ`audio_config`を送信します。`choices[0].message.audio`内のインラインのMP3を受け付けます。形式は、base64データURLを含むACE-StepのオーディオURL配列、またはbase64の`data`を持つオブジェクトです。[ACE-Step互換APIの仕様](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md)を参照してください。リモートの結果URLや非同期ジョブAPIには対応していません。
-
-サーバーが実装している機能だけをオンにしてください。OpenAI互換の音声エンドポイントがあるだけでは、音楽や効果音に対応しているとは限りません。Infermaticなどのサービスは、これらの形式のいずれかを提供するか、アダプターを用意する必要があります。Infermaticの実際の音楽エンドポイントは、ここでは検証していません。ElevenLabsやSunoAPIのネイティブ生成には、**Music & Sound Effects**でそのソースを使ってください。[アカウントリファレンス](../connections/providers-reference.md#music--sound-effects)を参照してください。
-
-生成したコンテキスト音楽は、エリアや遭遇段階ごとに1回作曲され、再利用されます。同じ効果音には、オーディオキャッシュを使います。生成エラーが起きても、キャッシュは再試行に使える状態で残ります。
+音楽と効果音の生成には、**Voice**の役割とは別の**Music & Sound Effects**(音楽と効果音)アカウントを使います。独自の互換オーディオサーバーも含め、設定方法は[音楽と効果音の生成](music.md#generate-music-and-sound-effects)を参照してください。
 
 <a id="gacha-forge-dialogue-and-audio"></a>
 
 ### Gacha Forgeの会話と音声
 
-Gacha Forge 1.11.0以降では、**Voice**(音声)の役割で選んだアカウントと、キャラクターごとの声の割り当てを使います。
+Gacha Forgeでは、**Voice**(音声)の役割で選んだアカウントと、キャラクターごとの声の割り当てを使います。
 
 - **Read character dialogue**(キャラクターの会話を読み上げる)をオンにすると、声が割り当てられたインポート済みキャラクターの会話を読み上げます。この設定は、新しいワールドの**Lore**(背景設定)のセットアップステップ、または既存のワールドの場合はGacha Forge自体のワールド設定にあります。ナレーション、思考、EngineのキャラクターIDを持たない生成ユニット、声のないキャラクターは読み上げません。名前があるだけで、ほかのキャラクターの声を借りることはありません。
 - **Voice**の役割が**Off**でなければ、選んだAudioアカウントを使えます。
-- 同梱のGameの音楽と効果音には、生成用のアカウントは不要です。新しいトラックを作曲するには、Gacha Forgeで**Generate music and sound effects**(音楽と効果音を生成する)をオンにし、**Audio connection**(オーディオ接続)でMusic & Sound Effectsのアカウントを選んでください。この欄は、生成がオンのときに表示されます。Home、戦闘、ボス、ストーリーシーン、キャラクターストーリーのトラックは、初めて必要になったときに生成され、その後は再利用されます。これらのリクエストには、自分のサービスのアカウントが使われます。
+- 同梱のGameの音楽と効果音には、生成用のアカウントは不要です。新しいトラックを作曲するには、Gacha Forgeで**Generate music and sound effects**(音楽と効果音を生成する)をオンにし、**Audio connection**(オーディオ接続)でMusic & Sound Effectsのアカウントを選んでください。この欄は、生成がオンのときに表示されます。Home、戦闘、ボス、ストーリーシーン、キャラクターストーリーのトラックは、初めて必要になったときに生成され、その後は再利用されます。これらのリクエストには、自分のサービスのアカウントが使われます。[音楽と効果音の生成](music.md#generate-music-and-sound-effects)を参照してください。
 - 右上のミュートボタンは、音楽、会話、効果音をまとめて消音します。Gacha Forgeの見た目の設定には、この3つの個別の音量調整(0を含む)と、自動再生の待ち時間(デフォルトは**3秒**で、テキストの表示と会話の読み上げが終わったあとに始まります)があります。選択肢は引き続きプレイヤーを待ちます。シーンを離れると、会話の読み上げは取り消されます。ワールドを離れると、そのワールドの音声は止まります。
-
-これらの操作を使うには、Engineとあわせて、インストール済みのGacha Forgeパッケージもアップデートしてください。
 
 ## 関連ガイド
 

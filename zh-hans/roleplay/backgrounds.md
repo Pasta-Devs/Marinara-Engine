@@ -10,16 +10,16 @@ Roleplay(角色扮演) 聊天会在消息后面铺一整张场景图。你可以
 
 不想让智能体挑图时，可以用这个办法给当前打开的聊天固定一张图片。它只改变这一个聊天。
 
-1. 打开这个聊天，再打开 **Settings → Appearance**(设置 → 外观)，找到 **Backgrounds**(背景)。
-2. 在 **Chat Background**(聊天背景) 下面，选一张上传的图片，或者一张游戏素材背景。
+1. 打开聊天，用聊天里的滑块按钮打开 **Chat Settings**，再展开 **Background**。
+2. 点击 **Choose from library**(从图库选择)，选一张上传的图片，或者一张游戏素材背景。
 
-这张图会出现在消息后面。想换回默认背景，点击 **Chat Background** 旁边的 **Remove**(移除)。
-
-还没有图片？先上传一张。见[聊天背景](../appearance/chat-backgrounds.md)。
+这张图会出现在消息后面。想换回默认背景，点击预览上的 **Reset to default**(重置为默认值)。**Settings → Appearance → Backgrounds**(设置 → 外观 → 背景) 里也有同样的选择器。上传、文件夹、标签，以及新 Roleplay 聊天的默认背景，见[聊天背景](../appearance/chat-backgrounds.md)。
 
 ## 让 Background 智能体挑选背景
 
 **Background** 智能体是随回复一起运行的帮手。每次回复之后，它会读取当前场景，从你所有的背景里挑出最贴合的一张。它只挑现成的图片。自动生成新图是 **Illustrator** 智能体的活。
+
+开始之前：从 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装 **Background**。
 
 1. 打开 Roleplay 聊天。
 2. 用聊天里的滑块按钮打开 **Chat Settings**(聊天设置)。
@@ -137,17 +137,7 @@ Illustrator 通常只按运行间隔检查场景，所以到新地点后，可�
 
 ## 手动生成背景
 
-Marinara 会根据场景（题材、设定、地点、天气和时间）拼出一段图像提示词，生成一张新背景。
-
-开始之前：安装 **Illustrator** 智能体并给它设置一个图像生成账号，或者把某个图像生成账号设为默认。见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。不需要把 Illustrator 添加到聊天里。
-
-1. 用聊天里的滑块按钮打开 **Chat Settings**，展开 **Gallery**(图库)。
-2. 点击 **Background**。生成期间按钮显示 **Generating...**，Gallery 里会显示“Illustrator is generating a background image for this scene.”
-3. 等它完成。新图片会加进背景图库，并应用到当前场景。
-
-手动生成优先用 Illustrator 智能体的图像账号，其次用你的默认图像生成账号。它在 Roleplay 和 Game Mode(游戏模式) 里可用，Conversation(对话模式) 里不可用。
-
-如果没有成功：出现“Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.”这条消息，说明 Marinara 找不到图像账号。设置一个之后再试。如果没有 **Background** 按钮，说明还没安装 Illustrator。
+点击 **Chat Settings** 的 **Gallery** 分区中的 **Background**，即可按当前场景生成新背景。这需要安装 **Illustrator** 智能体（不必添加到聊天），并准备一个图像账号。新图片会加入背景库并应用到场景。操作步骤和失败时的处理方法，见[从 Gallery 生成并应用背景](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery)。
 
 <a id="make-a-weather-or-time-of-day-version-yourself"></a>
 
@@ -202,7 +192,7 @@ Illustrator 的图像账号会从原图重新绘制，图库图片也可以，�
 
 ## 背景图库与模糊
 
-可选的这些图片就放在同一个 **Backgrounds** 部分。导入、标签、改名、删除、**Background Blur**(背景模糊) 滑块，以及新建 Roleplay 聊天的默认背景，都在[聊天背景](../appearance/chat-backgrounds.md)里讲。
+Background 智能体从背景库里挑选图片。导入、标记、重命名或删除图片，调整 **Background Blur**(背景模糊) 滑块，或选择新 Roleplay 聊天的默认背景，见[聊天背景](../appearance/chat-backgrounds.md)。
 
 ## 相关指南
 

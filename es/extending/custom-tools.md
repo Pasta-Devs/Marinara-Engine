@@ -12,7 +12,7 @@ Antes de empezar, abre el panel **Presets** desde la barra superior. Las herrami
 
 Para una primera prueba, elige **Static Result**: no necesita nada más.
 
-### Cómo crear una herramienta
+<a id="creating-a-tool"></a>
 
 1. Abre **Presets → Tools** desde la barra superior.
 2. Haz clic en **Create tool** (Crear herramienta, icono de signo más). Se abre un editor de herramientas en blanco.
@@ -28,6 +28,8 @@ Reglas para nombres y descripciones:
 - El nombre tiene de 1 a 100 caracteres. La descripción tiene de 1 a 500 caracteres.
 - Dos herramientas no pueden compartir un nombre, y una herramienta no puede usar un nombre integrado como `roll_dice`, `update_game_state`, `set_expression`, `trigger_event`, `search_lorebook`, `web_search`, `web_fetch` o `update_about_me`. Un choque muestra un mensaje como `"your_name" is a reserved built-in tool name.`
 - Si sales del editor con cambios sin guardar, un aviso ofrece **Keep editing** (Seguir editando), **Discard** (Descartar) o **Save & close** (Guardar y cerrar).
+
+### Administrar tus herramientas
 
 En la parte superior de la pestaña **Tools** están estos botones:
 

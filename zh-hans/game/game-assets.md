@@ -31,7 +31,7 @@ Asset Browser 里的 **Backgrounds** 和 **Sprites** 文件夹一开始是空的
 **Asset Browser** 是游戏素材的文件管理器。从 **Settings**(设置) 打开：
 
 1. 打开 **Settings**。
-2. 切到 **Imports**(导入) 选项卡。
+2. 切到 **Data**(数据) 选项卡。
 3. 找到 **Game Assets**(游戏素材)，点击 **Asset Browser**。
 
 也可以从游戏里打开：
@@ -57,7 +57,7 @@ Marinara 会按[文件类型和大小](#file-types-and-sizes)里的规则检查�
 
 ### 从 Settings 上传
 
-1. 打开 **Settings**，切到 **Imports** 选项卡。
+1. 打开 **Settings**，切到 **Data** 选项卡。
 2. 在 **Game Assets** 里，从 **Type**(类型) 中选一个分类：**Music**、**Ambient**、**Sound Effects**、**Sprites** 或 **Backgrounds**。
 3. 在 **Folder**(文件夹) 里设置目标位置，或者保留默认值。
 4. 点击 **Choose Files**(选择文件)，选中你的文件。
@@ -94,7 +94,7 @@ Marinara 会按[文件类型和大小](#file-types-and-sizes)里的规则检查�
 每首音乐都必须放在 `state/genre/intensity` 这样的三层路径下，例如 `exploration/fantasy/calm`。路径对不上，上传就会失败。Game Mode 正是靠这套结构判断什么时候播放哪首曲子。
 
 - State：`exploration`、`dialogue`、`combat`、`travel_rest`。
-- Genre：`fantasy`、`horror`、`romance`、`mystery`、`scifi`、`modern`、`slice_of_life`、`adventure`、`drama`、`custom`，或者某个设定的类别（见下文），例如 `wuxia`。
+- Genre：`fantasy`、`horror`、`romance`、`mystery`、`scifi`、`modern`、`slice_of_life`、`adventure`、`drama` 或 `custom`。
 - Intensity：`calm`、`tense`、`intense`。
 
 环境音、音效、立绘和背景的文件夹没有这条规则，子文件夹可以随意命名。
@@ -145,7 +145,7 @@ Game Mode 和 Roleplay(角色扮演) 的 **Sound Cues**(音效提示) 靠文件�
 
 **开始之前：** 在 **Connections**(连接) 的 **Embeddings**(嵌入) 工作里选一个模型，或者保留 **Marinara's own search**(Marinara 自带的搜索)。见[嵌入](../connections/providers-reference.md#embeddings)。
 
-1. 打开 **Settings**，切到 **Imports** 选项卡。
+1. 打开 **Settings**，切到 **Data** 选项卡。
 2. 在 **Game Assets** 里开启 **Match assets by meaning**。
 
 这项设置默认关闭。开启后，Marinara 会把每个音乐、环境音、音效和背景文件向量化：为每个文件算一次这组数字。素材库很大时需要一段时间，完成之前，场景可能会用按词匹配的结果。之后只有新增或改动过的文件才会向量化，比如上传之后或点击 **Rescan** 之后。如果你更换了 **Embeddings** 模型，Marinara 会重新向量化整个素材库。

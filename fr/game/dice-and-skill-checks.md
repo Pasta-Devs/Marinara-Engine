@@ -105,7 +105,7 @@ Le bandeau affiche **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** ou **CRITICAL 
 
 ### Jets de compétence dans une partie Gentle
 
-Dans une partie dont le style d'histoire est **Gentle** (doux), le GM demande moins de jets de compétence, et le jet lui-même fonctionne de la même façon. Voir [Le style d'histoire Gentle](getting-started.md#the-gentle-story-style).
+Dans une partie dont le style d'histoire est **Gentle** (doux), le GM demande moins de jets de compétence, et le jet lui-même fonctionne de la même façon. Voir [Le style d'histoire Gentle](story-settings.md#the-gentle-story-style).
 
 - Le GM ne demande un jet que lorsque les compétences ou les choix de ton personnage peuvent changer l'issue.
 - Il ne fait jamais de jet contre quelque chose que ton personnage ne peut pas contrôler ou qui fait partie de lui, comme un handicap, une maladie chronique, son corps ou ses origines. L'histoire le présente comme un aspect de sa personne, avec les façons dont il s'y adapte déjà.

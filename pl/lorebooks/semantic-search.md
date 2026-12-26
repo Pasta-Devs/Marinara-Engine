@@ -12,7 +12,15 @@ Najpierw potrzebujesz źródła embeddingów, potem przełącznika **Vectors** (
 
 ### Krok 1: wybierz źródło embeddingów
 
-Zanim zaczniesz: potrzebujesz konta, którego usługa oferuje embeddingi, albo modelu wbudowanego. Nie każda usługa oferuje embeddingi. Jeśli twoja ich nie ma, edytor podpowiada, żeby wybrać osobne konto przeznaczone do embeddingów.
+Źródło embeddingów to model zamieniający tekst na wektory. Są trzy rodzaje:
+
+| Źródło | Wymaga | Konfiguracja |
+| --- | --- | --- |
+| **Wbudowany model (embeddingi)** | Jednorazowego pobrania. Działa na twoim komputerze bez klucza API. | [Korzystanie z wbudowanego modelu embeddingów](../connections/local-model.md#use-the-built-in-embedding-model) |
+| **Model wbudowany** | Już pobranego wbudowanego modelu czatu. Ukryty w wersjach Lite. | [Konfiguracja modelu wbudowanego](../connections/local-model.md) |
+| Konto z modelem embeddingów | Usługi oferującej embeddingi. Nie każda je oferuje; jeśli twoja ich nie ma, edytor podpowiada, żeby wybrać osobne konto przeznaczone do embeddingów. | Opcja 1 poniżej |
+
+Dla większości osób **Wbudowany model (embeddingi)** to najprostszy wybór.
 
 Opcja 1: konto z modelem embeddingów.
 
@@ -24,13 +32,13 @@ Opcja 1: konto z modelem embeddingów.
 
 Żeby wysyłać żądania embeddingów przez klucz i adres innego konta, wybierz to konto w polu **Embedding provider** (dostawca embeddingów). Domyślna wartość to **Same as this provider** (ten sam dostawca). Jeśli wybrane konto ma własny model embeddingów, Marinara go używa. W przeciwnym razie używa nazwy modelu wpisanej tutaj.
 
-Opcja 2: model wbudowany. Działa na twoim komputerze bez klucza API, a na liście wyboru nazywa się **Built-in model** (model wbudowany). Pojawia się po pobraniu i jest ukryty w wersjach Lite. Zobacz [Konfiguracja modelu wbudowanego](../connections/local-model.md).
+Opcja 2: model wbudowany. Pobierz **Wbudowany model (embeddingi)** w **Połączenia → Built-in**, a potem kliknij **Używaj do embeddingów**. Zobacz [Korzystanie z wbudowanego modelu embeddingów](../connections/local-model.md#use-the-built-in-embedding-model). Wbudowany model czatu też może tworzyć embeddingi i po pobraniu pojawia się na liście wyboru jako **Model wbudowany**.
 
 Żeby jedno źródło stało się domyślne dla każdego konta, które nie ustawia własnego, otwórz **Connections** i wybierz je w zadaniu **Embeddings** (embeddingi). Własne ustawienie konta nadal ma pierwszeństwo. Domyślna pozycja, **Marinara's own search** (własne wyszukiwanie aplikacji Marinara), zachowuje wbudowane rozwiązanie zapasowe.
 
 ### Krok 2: włącz Vectors
 
-W nowych lorebookach wyszukiwanie semantyczne jest wyłączone.
+Nowy lorebook zaczyna z wyłączoną opcją **Wektory**, chyba że włączysz **Wektory** w oknie **Utwórz lorebook** albo **Wektory włączone dla nowych lorebooków** w **Ustawienia → Zaawansowane → Funkcje**.
 
 1. Otwórz lorebook i zostań na zakładce **Overview** (Przegląd).
 2. Włącz **Vectors**. Gdy przełącznik jest włączony, wpisy można znaleźć także po znaczeniu. Gdy jest wyłączony, słowa kluczowe działają dalej, a lorebook nie jest wektoryzowany.
@@ -39,7 +47,7 @@ Kiedy **Vectors** jest wyłączony, panel pokazuje napis "Semantic search is dis
 
 ### Krok 3: zwektoryzuj wpisy
 
-1. W panelu **Semantic search (embeddings)** wybierz źródło z listy rozwijanej. Pierwsza opcja to **No semantic search**. Zaraz po niej stoi **Built-in model**, o ile jest dostępny, a dalej twoje pasujące konta.
+1. W panelu **Semantic search (embeddings)** wybierz źródło z listy rozwijanej. Pierwsza opcja to **No semantic search**. Dalej są pobrane modele wbudowane (**Wbudowany model (embeddingi)**, a potem **Model wbudowany**), a dalej twoje pasujące konta.
 2. Kliknij **Vectorize N missing**, na przykład "Vectorize 5 missing".
 3. Zaczekaj. Kafelek pokazuje postęp, na przykład "8/12 entries vectorized", i robi się zielony, gdy wszystkie wpisy są gotowe.
 
@@ -72,7 +80,7 @@ Niski **Score Threshold**, na przykład 0.2, przepuszcza więcej wpisów, ale gr
 
 Zapisane wektory należą do modelu, który je stworzył. Po zmianie modelu użyj **Re-vectorize N entries** albo **Re-vectorize all**, żeby wszystkie wpisy korzystały z tego samego modelu. Wektoryzacja w trybie "tylko brakujące", która zwraca inny rozmiar wektora, zostaje odrzucona z komunikatem "Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models."
 
-Jedna awaria jest cicha. Podczas czatu Marinara tworzy embedding twoich wiadomości modelem embeddingów aktywnego konta albo modelem z jego pola **Embedding provider**. Jeśli konto nie ustawia żadnego z nich, używa źródła z zadania **Embeddings** albo modelu wbudowanego. Jeśli rozmiar wektora tego modelu różni się od wektorów twoich wpisów, Marinara pomija te wpisy przy dopasowaniu semantycznym i nie pokazuje żadnego błędu. Wektoryzuj tym samym źródłem, którego używasz w czacie, i powtarzaj wektoryzację po każdej zmianie modelu.
+Podczas czatu Marinara tworzy embedding twoich wiadomości modelem embeddingów aktywnego konta albo modelem z jego pola **Embedding provider**. Jeśli konto nie ustawia żadnego z nich, używa źródła z zadania **Embeddings** albo modelu wbudowanego. Wpisy zwektoryzowane innym modelem są pomijane przy dopasowaniu semantycznym. Gdy wpisy zwektoryzowano innym modelem niż domyślny dla zadania **Embeddingi**, panel ostrzega o tym, podając ich liczbę, i oferuje **Wektoryzuj ponownie za pomocą:** tego modelu. Wektoryzuj tym samym źródłem, którego używasz w czacie, i powtarzaj wektoryzację po każdej zmianie modelu.
 
 ## Wyszukiwanie semantyczne a agent Knowledge Router
 

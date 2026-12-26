@@ -2,32 +2,49 @@
 
 Utilise cette page pour décider comment ton ensemble de règles intervient dans un combat : le bloc `battle` prête la fiche au combat de Marinara, et le bloc `combat` résout l'intégralité du combat selon les règles propres à l'ensemble, avec son bestiaire, son plateau, ses réactions et ses confrontations. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game Mode](writing-rulesets.md).
 
+Si ton ensemble de règles a besoin de quelque chose qu'Engine ne sait pas encore faire, [ouvre une issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new/choose) sur le dépôt de Marinara Engine et indique ce dont tes règles ont besoin.
+
 Sections de cette page :
 
 - [Batailles : prêter la fiche au combat de Marinara](#battles-lending-the-sheet-to-marinaras-combat)
   - [Ce qui entre et ce qui revient](#what-is-carried-in-and-what-is-carried-out)
   - [Comment une entrée devient une compétence](#how-an-entry-becomes-a-skill)
 - [Combat : une lutte résolue par tes propres règles](#combat-a-fight-your-own-rules-resolve)
-  - [Toutes les clés](#every-key)
-  - [Sauvegardes contre des états, des dégâts ou la magie](#saves-against-conditions-damage-or-magic)
-  - [L'agonie comme un seul compteur](#dying-as-one-counter)
-  - [Quatre degrés de réussite](#four-degrees-of-success)
-  - [Un combat lancé en réserves : dice-pool](#a-fight-thrown-in-pools-dice-pool)
-  - [Un combat lancé avec des dés à symboles : symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
-  - [Dés de dégâts minimum](#minimum-damage-dice)
-  - [Un coup qui étourdit](#a-hit-that-dazes)
-  - [La cible détermine le type de blessure](#the-target-chooses-the-wound-kind)
-  - [Une initiative que les attaques déplacent](#initiative-that-attacks-move)
-  - [Ce qu'un combat lit dans mechanics](#what-a-fight-reads-from-mechanics)
-  - [Créatures : un bestiaire lu par le combat](#creatures-a-bestiary-a-fight-reads)
-  - [Positions : un combat sur un plateau](#positions-a-fight-on-a-board)
   - [Ce que le combat fait de ton bloc sur le serveur](#what-a-fight-does-with-your-block-on-the-server)
   - [À l'écran](#on-screen)
-  - [Confrontations : agripper, pousser, se libérer](#contests-grabbing-shoving-breaking-free)
-  - [Attaques suivantes et actions qui coûtent plus cher](#later-attacks-and-actions-that-cost-more)
+- [Toutes les clés](#every-key)
+  - [Actions et états](#actions-and-conditions)
+  - [Dégâts et nombres qu'un état modifie](#damage-and-numbers-a-condition-changes)
+  - [Niveaux qui comptent comme des états](#levels-that-count-as-conditions)
+  - [Confrontations, agonie, dégâts et menace](#contests-dying-damage-and-threat)
+  - [Clés expliquées ailleurs](#keys-explained-elsewhere)
+- [Attaques et dégâts](#attacks-and-damage)
+  - [Ce qu'un combat lit dans `mechanics`](#what-a-fight-reads-from-mechanics)
+- [Comment les jets sont résolus](#how-rolls-are-resolved)
+  - [Quatre degrés de réussite](#four-degrees-of-success)
+  - [Un combat lancé en réserves : `dice-pool`](#a-fight-thrown-in-pools-dice-pool)
+  - [Un combat lancé avec des dés à symboles : `symbol-pool`](#a-fight-thrown-in-symbol-dice-symbol-pool)
+- [Sauvegardes, états et agonie](#saves-conditions-and-dying)
+  - [Sauvegardes contre des états, des dégâts ou la magie](#saves-against-conditions-damage-or-magic)
   - [États avec une valeur](#conditions-with-a-value)
-  - [Fenêtres : maintenir le combat ouvert](#windows-holding-the-fight-open)
-  - [Pas encore](#not-yet)
+  - [L'agonie comme un seul compteur](#dying-as-one-counter)
+- [Tours, actions et confrontations](#turns-actions-and-contests)
+  - [Attaques suivantes et actions qui coûtent plus cher](#later-attacks-and-actions-that-cost-more)
+  - [Confrontations : agripper, pousser, se libérer](#contests-grabbing-shoving-breaking-free)
+- [Créatures et adversaires](#creatures-and-opponents)
+  - [Créatures : un bestiaire lu par le combat](#creatures-a-bestiary-a-fight-reads)
+- [Positions : un combat sur un plateau](#positions-a-fight-on-a-board)
+  - [Déplacement et marche qui coûte une action](#movement-and-walking-that-costs-an-action)
+  - [Autres façons de se déplacer et vol](#other-ways-of-moving-and-flying)
+  - [Allonge, portée et zones](#reach-range-and-areas)
+  - [Ligne de vue, abri et hauteur](#line-of-sight-cover-and-height)
+  - [Frappes sur quelqu'un qui s'éloigne](#strikes-at-somebody-walking-away)
+  - [Ce qu'un adversaire fait du plateau](#what-an-opponent-does-with-a-board)
+- [Fenêtres : maintenir le combat ouvert](#windows-holding-the-fight-open)
+  - [Indiquer le moment qu'une entrée attend](#saying-which-moment-an-entry-waits-for)
+  - [Répondre à un sort ou seulement à certains coups](#answering-one-spell-or-only-some-blows)
+  - [Chutes, alliés, cibles et débuts de tour](#falls-allies-targets-and-turn-starts)
+- [Pas encore](#not-yet)
 
 <a id="battles-lending-the-sheet-to-marinaras-combat"></a>
 
@@ -111,7 +128,7 @@ Le bloc `battle` prête les nombres de la fiche au combat en gardant l'arithmét
 }
 ```
 
-C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le brouillon 5e utilise les mêmes clés pour d20 :
+C'est une copie abrégée du bloc Ember Roads : la version complète dans [`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json) contient aussi `distance`, le mouvement, l'allonge, un niveau `wounded`, des tests, des confrontations et une échelle de menace. La copie de test 5e du moteur utilise les mêmes clés pour d20 :
 
 ```json
 "combat": {
@@ -147,9 +164,31 @@ C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le br
 }
 ```
 
+<a id="what-a-fight-does-with-your-block-on-the-server"></a>
+
+### Ce que le combat fait de ton bloc sur le serveur
+
+Une partie dont l'ensemble de règles déclare `combat` obtient un combat résolu par celui-ci, dans la même bataille sauvegardée qu'Engine a toujours utilisée :
+
+- **Qui participe.** Le Game Master indique qui combat ; Engine lit les nombres de chaque membre du groupe dans sa propre fiche. Un membre sans fiche pour ton ensemble de règles est refusé par son nom plutôt que de recevoir des nombres que tu n'as pas écrits.
+- **D'où viennent les nombres d'un adversaire**, dans cet ordre : la créature nommée par le Game Master dans ton bestiaire ; puis celle dont le libellé correspond au nom de l'adversaire ; puis un bloc de statistiques proposé pour ce combat par le Game Master, ajusté à ton échelle de menace ; enfin, une créature simple construite avec les nombres du palier. Chaque solution de repli et chaque ajustement est consigné en mots simples pour que le combat puisse expliquer son intervention. Un ensemble de règles sans entrée de bestiaire, proposition ni échelle de menace refuse le combat plutôt que d'en inventer un.
+- **Tes fiches font foi.** Santé, réserves, états, concentration et compteurs de ta règle d'agonie sont écrits selon les propres règles de la fiche après chaque action acceptée ; un rechargement en plein combat montre donc exactement ce qu'il a laissé, sans bilan final qui pourrait le contredire.
+- **Ton menu est la seule source de légalité.** Tout acteur, joueur ou adversaire, choisit un identifiant dans le même menu produit par ton bloc. Un adversaire joué par Engine y choisit avec les tactiques d'Engine ; un adversaire joué par le Game Master est invité à choisir un identifiant dans ce même menu, voit tes nombres et n'apprend jamais ce que feront les dés.
+- **Tes dés.** Un combat possède sa propre graine et un curseur ; relu depuis le disque, il reprend donc avec les dés qu'il aurait lancés.
+
+<a id="on-screen"></a>
+
+### À l'écran
+
+Le combat se joue sur l'écran de bataille dans tes mots. Le menu contient tes attaques, tes capacités, tes confrontations et les actions standard que tu as listées, chacune indiquant ce qu'elle dépense dans tes budgets et réserves. L'ordre des tours, le round, chaque état nommé avec ses rounds restants, les points temporaires, la concentration et les deux compteurs de ta règle d'agonie sont affichés. Une règle d'agonie avec `kind: "value"` s'affiche comme un seul compteur dessiné en pips, avec meurtri et condamné à côté lorsqu'ils dépassent 0. Le journal dit chaque test : "Mira's recovery check: 15 against 12, success. Dying 2 to 1." Le résumé du combat pour le Game Master donne l'agonie, meurtri et condamné en chiffres. Le journal imprime le calcul réel dans tes termes : "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit." Chaque action acceptée est écrite sur la fiche au moment où elle se produit ; un rechargement en plein combat est donc exact, et le Game Master reçoit ensuite l'instruction de ne pas changer ces nombres à nouveau.
+
+Un combat avec positions est dessiné sur le plateau plutôt que sur la scène des portraits ; voir Positions pour les interactions du joueur. Chaque distance, sur le plateau, dans le menu et dans le journal, est exprimée dans TON unité : "Juno moves to 4, 6 for 6 paces and has 2 paces left."
+
 <a id="every-key"></a>
 
-### Toutes les clés
+## Toutes les clés
+
+Voici toutes les clés du bloc `combat`, avec ce qu'elles acceptent et ce qu'elles font.
 
 - `kind` : `"attack-vs-defense"` (un camp lance les dés contre la défense de l'autre ; toucher inflige des dégâts), `"dice-pool"` (voir Un combat lancé en réserves) ou `"symbol-pool"` (voir Un combat lancé avec des dés à symboles). Chaque clé ci-dessous a le même sens dans tous les cas, lue à la manière dont ce type lit les nombres.
 - `health` : obligatoire. Ce que retire le combat : `{ "pool": "grit" }`, une réserve qui diminue et dont le tampon temporaire absorbe les dégâts d'abord s'il existe ; ou `{ "track": "harm" }`, une piste de blessures MARQUÉE. Une piste de blessures exige `damageKinds` à côté. Ou `{ "track": "wounds" }`, qui nomme une piste ordinaire (sans `levels` ni `boxes`) qui SE REMPLIT de son `min` à son `max` (Capability API 1.383) : les dégâts ajoutent des points, les soins les retirent, et une piste à son `max` est hors de combat, comme une réserve à zéro. C'est le cas des blessures de Genesys, avec le seuil de blessures comme `max` ; un système où l'on ne tombe qu'AU-DELÀ du seuil donne à `max` un point de plus. Une piste de santé ordinaire commence à son `default` (pas à un `startFrom`), ne peut pas commencer à son `max` et n'accepte pas de `damageKinds`. Un `max` calculé par la fiche est propre à chaque personnage, comme le maximum d'une réserve. Aucune piste n'accorde de points temporaires.
@@ -170,12 +209,16 @@ C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le br
   }
   ```
 
+<a id="actions-and-conditions"></a>
+
+### Actions et états
+
 - `abilities` : facultatif. Listes dont les lignes marquées par catalogue sont des capacités, filtrées comme `battle.skills` avec `onlyWhen` et `alwaysWhen`. Leurs effets sont le `mechanics` de l'entrée ; le bloc fixe le `budget` par défaut, le `toHit` ajouté si elle lance pour toucher et la `saveDifficulty` des sauvegardes. Une entrée demandant une sauvegarde, propre ou terminant un état appliqué, est refusée si sa liste n'a pas `saveDifficulty` : une sauvegarde contre rien réussirait toujours. Avec Capability API 1.108, `byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }` choisit les références selon la classe d'une ligne. Un clerc 3 / magicien 2 peut dériver l'attaque du clerc de la maîtrise plus la Sagesse et son DD de 8 plus cette attaque, et ceux du magicien de l'Intelligence. La colonne doit exister dans la liste de la source, et `values` contient de 1 à 20 entrées. Chaque entrée peut remplacer l'une ou l'autre référence ; une référence omise, une valeur de colonne absente ou une valeur non listée garde la référence propre de la source. Le combat, le résumé de ligne de la fiche et le résumé du Game Master lisent les mêmes nombres par ligne. `stamp` et `byColumn` exigent tous deux schemaVersion 2 et capabilityApi 1.108 ou plus récent.
   `actions` (Capability API 1.856) s'écrit `{ "column": "beats" }` : combien de son budget coûte une utilisation d'une ligne, lu dans une colonne numérique de la même liste. Seul un nombre entier de 1 à 10 compte. Une cellule vide, un 0 ou autre chose vaut 1. Le `mechanics.actions` propre à une entrée passe en premier. Voir [Attaques suivantes et actions qui coûtent plus cher](#later-attacks-and-actions-that-cost-more).
   `invented: false` (Capability API 1.874) : un adversaire que le Game Master invente ne reçoit rien de cette liste, boss ou non – par exemple les sorts d'un package 2e. La fiche d'une créature de bestiaire la reçoit toujours, tout comme celle du groupe. Seul `false` est accepté ; omets la clé pour que les adversaires inventés puissent avoir la liste.
 - `standard` : facultatif, liste fermée `dash`, `disengage`, `dodge`, `help`, `hide`, `ready`. `dodge` (attaques reçues lancées deux fois en gardant la pire) et `help` (prochaine attaque de l'allié lancée deux fois en gardant la meilleure) sont toujours résolus. `dash` (un autre déplacement complet) et `disengage` (personne ne frappe pour ton éloignement ce tour) sont résolus sur plateau et seulement enregistrés sans lui. `hide` se contente de marquer son utilisateur comme caché, sauf si `combat.hiding` en fait un vrai jet (Capability API 1.287). `ready` se contente de marquer son utilisateur comme ayant préparé une action et ne retient rien, sauf si `combat.readying` le rend réel (Capability API 1.288) ; [Ready](ruleset-mechanics.md) décrit les deux.
 - `standardCosts` : facultatif (Capability API 1.856). Ce qu'une action standard dépense du premier budget quand celui-ci en contient plus d'une : `{ "ready": 2 }` fait coûter deux au fait de préparer. Chaque prix est un nombre entier de 1 à 10, et chaque action nommée doit figurer dans ta liste `standard`. Une action standard qu'une entrée accorde sur un autre budget coûte toujours une unité de ce budget.
-- `standardEffects` : facultatif, effets d'une action standard absents de son indicateur. Seul `dodge` en a aujourd'hui : `{ "dodge": { "saves": ["dex_save"] } }` indique les sauvegardes lancées deux fois en gardant la meilleure tant qu'il dure. Nomme seulement des sauvegardes déclarées, et seulement si `standard` comprend `dodge`. Sans cela, esquiver rend plus difficile à toucher, sans autre effet. `{ "help": { "beside": true } }` (Capability API 1.771) ne propose l'action Help (aider) qu'à côté d'un adversaire, et l'aide ne compte que contre un adversaire qui se trouvait à côté de celui qui aide ; cela nécessite `help` dans ta liste `standard`.
+- `standardEffects` : facultatif, effets d'une action standard absents de son indicateur. `dodge` et `help` en ont aujourd'hui. `{ "dodge": { "saves": ["dex_save"] } }` indique les sauvegardes lancées deux fois en gardant la meilleure tant qu'il dure. Nomme seulement des sauvegardes déclarées, et seulement si `standard` comprend `dodge`. Sans cela, esquiver rend plus difficile à toucher, sans autre effet. `{ "help": { "beside": true } }` (Capability API 1.771) ne propose l'action Help (aider) qu'à côté d'un adversaire, et l'aide ne compte que contre un adversaire qui se trouvait à côté de celui qui aide ; cela nécessite `help` dans ta liste `standard`.
 - `conditions` : facultatif. Associe TES identifiants d'états à leurs effets pour que fiche et combat partagent un registre : un personnage empoisonné le reste ensuite. Liste fermée : `own-attacks-advantage`, `own-attacks-disadvantage`, `attacks-against-advantage`, `attacks-against-disadvantage`, `attacks-against-adjacent-advantage`, `attacks-against-far-disadvantage`, `attacks-from-adjacent-critical`, `cannot-act`, `cannot-react`, `speed-zero`, `half-move-to-stand`, `ends-on-damage`, `own-saves-advantage`, `own-saves-disadvantage`, `own-checks-advantage`, `own-checks-disadvantage`, `resist-all`, `cannot-target-source`, `cannot-target-source-side` (1.278) et `cannot-approach-source`. `failsSaves` nomme les sauvegardes échouées sans jet. Les six effets nécessitant distance ou déplacement (`attacks-against-adjacent-advantage`, `attacks-against-far-disadvantage`, `attacks-from-adjacent-critical`, `speed-zero`, `half-move-to-stand`, `cannot-approach-source`) n'agissent que sur plateau ; voir Positions. `cannot-react` exclut le porteur des fenêtres ouvertes par un déplacement : il n'est jamais interrogé. Quatre clés s'ajoutent :
   - `modifiers` : les nombres qu'il modifie tant qu'il dure. Voir Les nombres qu'un état modifie, ci-dessous.
   - `saves` : sauvegardes visées par les deux effets de sauvegarde et par tout modificateur de sauvegarde. Sans cette clé, toutes ; la déclarer sans l'un ni l'autre à côté est refusé.
@@ -200,64 +243,72 @@ C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le br
     - `onEnd` : `{ "applies": [{ "condition": "lethargic", "duration": { "rounds": 1 } }] }`, ce qu'il laisse derrière lui quand il prend fin pour de bon (il s'épuise, une sauvegarde ou des dégâts y mettent fin, la concentration est rompue), jamais quand il est appliqué de nouveau. Il dure quelques `rounds` (jamais `"until-save"` ni `"instant"`). Laissé en plein milieu du propre tour de son porteur, ses rounds commencent au tour suivant : un round correspond donc à tout le tour suivant.
   - Quand un combat prend fin, quelle que soit la façon, chaque état qu'il a appliqué avec un décompte, un `endsAfter` ou une concentration quitte la fiche sans rien laisser derrière lui, et la concentration prend fin. Un état sans décompte (l'état à terre causé par une chute) reste.
 
-  `own-saves-advantage` et son contraire lancent deux fois et gardent un jet, comme les attaques ; ils s'annulent. `own-checks-advantage` et son contraire font de même pour le camp du porteur dans une confrontation, là où un combat fait ses tests d'attribut, et pour ses tests hors combat. `resist-all` réduit de moitié tous les dégâts en plus des défenses propres à la cible et s'annule avec une vulnérabilité de la même manière. `cannot-target-source` interdit de viser l'auteur de l'état avec quoi que ce soit (`cannot-target-source-side`, 1.278 : ni quiconque de son camp, sauf si c'est celui du porteur). `cannot-approach-source` interdit de s'en rapprocher davantage que la case actuelle, chemin compris : contourner jusqu'à une case aussi éloignée reste permis ; passer près de lui puis ressortir de l'autre côté ne l'est pas.
+<a id="damage-and-numbers-a-condition-changes"></a>
 
-  ```json
-  { "condition": "restrained", "effects": ["own-saves-disadvantage"], "saves": ["dex_save"] }
-  ```
+### Dégâts et nombres qu'un état modifie
 
-  **Dégâts qu'un état modifie (Capability API 1.133).** `damage` modifie ce que son porteur inflige ; `damage-taken` modifie ce que son porteur subit. Les deux acceptent `flat`, `dice` (et `minus`), ou `times: 0.5 | 2`. Les ajouts se produisent une fois par coup d'attaque réussi, même quand le coup a plusieurs clauses de dégâts ; les critiques doublent les dés ajoutés comme l'ensemble double ses autres dés. Les sauvegardes et les coups automatiques n'en reçoivent aucun. `times` modifie l'ensemble du coup après les ajouts et avant la résistance, en arrondissant le total vers le bas une seule fois pour toutes ses clauses. Les quantités ajoutées affrontent la résistance selon leur propre `damageType`, ou selon le type du coup s'il est omis. Les ajouts du même type rejoignent cette quantité avant la résistance.
+`own-saves-advantage` et son contraire lancent deux fois et gardent un jet, comme les attaques ; ils s'annulent. `own-checks-advantage` et son contraire font de même pour le camp du porteur dans une confrontation, là où un combat fait ses tests d'attribut, et pour ses tests hors combat. `resist-all` réduit de moitié tous les dégâts en plus des défenses propres à la cible et s'annule avec une vulnérabilité de la même manière. `cannot-target-source` interdit de viser l'auteur de l'état avec quoi que ce soit (`cannot-target-source-side`, 1.278 : ni quiconque de son camp, sauf si c'est celui du porteur). `cannot-approach-source` interdit de s'en rapprocher davantage que la case actuelle, chemin compris : contourner jusqu'à une case aussi éloignée reste permis ; passer près de lui puis ressortir de l'autre côté ne l'est pas.
 
-  `attacks` vaut `weapon`, `spell` ou `any` (par défaut). Les lignes de liste d'attaques et les attaques d'objets équipés sont des armes, tout comme les jets d'attaque à cible unique des blocs de statistiques ; les capacités de catalogue (incantation des créatures comprise) et les utilisations d'objets sont des attaques de sort ou autres. `blow: "melee" | "ranged"` suit 1.118 : une arme de lancer utilisée à portée d'allonge compte donc comme au corps à corps. `ability` nomme l'attribut choisi pour le jet d'attaque : l'attribut d'une ligne, ou le premier meilleur attribut proposé par un objet (finesse comprise). Les actions simples des blocs de statistiques n'en ont pas et ne correspondent jamais à une restriction d'attribut. Ces clés et `damageType` sont refusés sur les autres cibles de modificateur. `fromSource: true` est réservé à `damage-taken` : le coup doit venir de celui qui a appliqué l'état suivi. Un état non suivi, un niveau ou un objet n'a pas de source d'application et ne peut pas y correspondre.
+```json
+{ "condition": "restrained", "effects": ["own-saves-disadvantage"], "saves": ["dex_save"] }
+```
 
-  En 5e, déclare ces identifiants d'états sur la fiche, puis place ces entrées dans `combat.conditions` :
+**Dégâts qu'un état modifie (Capability API 1.133).** `damage` modifie ce que son porteur inflige ; `damage-taken` modifie ce que son porteur subit. Les deux acceptent `flat`, `dice` (et `minus`), ou `times: 0.5 | 2`. Les ajouts se produisent une fois par coup d'attaque réussi, même quand le coup a plusieurs clauses de dégâts ; les critiques doublent les dés ajoutés comme l'ensemble double ses autres dés. Les sauvegardes et les coups automatiques n'en reçoivent aucun, sauf si la modification définit `alsoUnrolled` (Capability API 1.471 ou plus récent). `times` modifie l'ensemble du coup après les ajouts et avant la résistance, en arrondissant le total vers le bas une seule fois pour toutes ses clauses. Les quantités ajoutées affrontent la résistance selon leur propre `damageType`, ou selon le type du coup s'il est omis. Les ajouts du même type rejoignent cette quantité avant la résistance.
 
-  ```json
-  [
-    {
-      "condition": "divine_favor",
-      "modifiers": [{ "to": "damage", "attacks": "weapon", "dice": "1d4", "damageType": "radiant" }]
-    },
-    {
-      "condition": "rage",
-      "modifiers": [{ "to": "damage", "attacks": "weapon", "blow": "melee", "ability": "str", "flat": 2 }]
-    },
-    {
-      "condition": "enfeebled",
-      "modifiers": [{ "to": "damage", "attacks": "weapon", "ability": "str", "times": 0.5 }]
-    },
-    {
-      "condition": "hunters_mark",
-      "modifiers": [{ "to": "damage-taken", "attacks": "weapon", "fromSource": true, "dice": "1d6" }]
-    }
-  ]
-  ```
+`attacks` vaut `weapon`, `spell` ou `any` (par défaut). Les lignes de liste d'attaques et les attaques d'objets équipés sont des armes, tout comme les jets d'attaque à cible unique des blocs de statistiques ; les capacités de catalogue (incantation des créatures comprise) et les utilisations d'objets sont des attaques de sort ou autres. `blow: "melee" | "ranged"` suit 1.118 : une arme de lancer utilisée à portée d'allonge compte donc comme au corps à corps. `ability` nomme l'attribut choisi pour le jet d'attaque : l'attribut d'une ligne, ou le premier meilleur attribut proposé par un objet (finesse comprise). Une action de bloc de statistiques n'en a pas, sauf si elle nomme sa propre `ability` ; une action simple ne correspond donc jamais à une restriction d'attribut. Ces clés et `damageType` sont refusés sur les autres cibles de modificateur. `fromSource: true` est réservé à `damage-taken` : le coup doit venir de celui qui a appliqué l'état suivi. Un état non suivi, un niveau ou un objet n'a pas de source d'application et ne peut pas y correspondre.
 
-  Divine Favor et Rage s'appliquent à leur lanceur ; Ray of Enfeeblement et Hunter's Mark s'appliquent à leur cible. Hex utilise l'entrée `damage-taken` de la marque avec `attacks: "any"` et `damageType: "necrotic"`. Les niveaux et les effets `worn`, `carried` et `otherwise` d'exigence des objets partagent ces modificateurs. Le menu d'attaque ne compte que les ajouts et multiplicateurs propres au porteur ; la marque d'une cible n'y est jamais promise. Les résumés de la fiche et du prompt décrivent les modificateurs de dégâts propres au porteur, et la vue de bataille décrit aussi ceux qu'il reçoit. Les packages qui utilisent l'une ou l'autre cible exigent schemaVersion 2 et capabilityApi 1.133 ou plus récent, y compris quand l'objet se trouve dans un fichier de catalogue séparé.
+En 5e, déclare ces identifiants d'états sur la fiche, puis place ces entrées dans `combat.conditions` :
 
-  **Les nombres qu'un état modifie.** Chaque entrée de `modifiers` nomme ce qu'elle modifie, `to`, et de combien :
-  - `defense` : le nombre qu'une attaque contre le porteur doit atteindre. Un nombre fixe uniquement.
-  - `attacks`, `saves`, `checks` : les jets d'attaque, sauvegardes et tests de confrontation du porteur. Un nombre fixe, ou des `dice` lancés à chaque jet (`"1d4"`) ; `minus: true` retire les dés au lieu de les ajouter.
-  - `speed` : la distance que parcourt le porteur, dans ton unité de distance (`flat`), ou `times` 0.5 ou 2 pour la moitié ou le double, appliqué après tous les changements fixes. Lu seulement sur un plateau, comme `speed-zero`.
-  - `health-max` : `times` 0.5 et rien d'autre réduit de moitié le maximum de santé du porteur, arrondi vers le bas et jamais en dessous de 1 (Capability API 1.115). Une piste de santé à cases n'a pas de maximum à réduire de moitié. La santé au-dessus du maximum réduit est perdue au début du combat, et les soins ne le dépassent jamais.
+```json
+[
+  {
+    "condition": "divine_favor",
+    "modifiers": [{ "to": "damage", "attacks": "weapon", "dice": "1d4", "damageType": "radiant" }]
+  },
+  {
+    "condition": "rage",
+    "modifiers": [{ "to": "damage", "attacks": "weapon", "blow": "melee", "ability": "str", "flat": 2 }]
+  },
+  {
+    "condition": "enfeebled",
+    "modifiers": [{ "to": "damage", "attacks": "weapon", "ability": "str", "times": 0.5 }]
+  },
+  {
+    "condition": "hunters_mark",
+    "modifiers": [{ "to": "damage-taken", "attacks": "weapon", "fromSource": true, "dice": "1d6" }]
+  }
+]
+```
 
-  Un modificateur avec `flat` peut aussi porter `kind`, et un état qui porte une `value` peut écrire `perValue` à la place de `flat` (y compris dans une entrée de `budgets`). Les deux relèvent de Capability API 1.860 : voir [États avec une valeur](#conditions-with-a-value).
+Divine Favor et Rage s'appliquent à leur lanceur ; Ray of Enfeeblement et Hunter's Mark s'appliquent à leur cible. Hex utilise l'entrée `damage-taken` de la marque avec `attacks: "any"` et `damageType: "necrotic"`. Les niveaux et les effets `worn`, `carried` et `otherwise` d'exigence des objets partagent ces modificateurs. Le menu d'attaque ne compte que les ajouts et multiplicateurs propres au porteur ; la marque d'une cible n'y est jamais promise. Les résumés de la fiche et du prompt décrivent les modificateurs de dégâts propres au porteur, et la vue de bataille décrit aussi ceux qu'il reçoit. Les packages qui utilisent l'une ou l'autre cible exigent schemaVersion 2 et capabilityApi 1.133 ou plus récent, y compris quand l'objet se trouve dans un fichier de catalogue séparé.
 
-  Un modificateur de `checks` peut nommer ses propres `skills`, et un modificateur de `saves` ses propres `saves`, qui le restreignent à la place de ceux de l'état. L'un comme l'autre peut faire lancer deux fois avec `mode: "advantage"` ou `"disadvantage"`, compté avec les effets du même nom et s'annulant comme eux, avec ou sans nombre à côté ; un même état peut ainsi rendre Sneak plus difficile et Climb plus facile à la fois. Ces trois clés nécessitent Capability API 1.53.
+**Les nombres qu'un état modifie.** Chaque entrée de `modifiers` nomme ce qu'elle modifie, `to`, et de combien :
+- `defense` : le nombre qu'une attaque contre le porteur doit atteindre. Un nombre fixe uniquement.
+- `attacks`, `saves`, `checks` : les jets d'attaque, sauvegardes et tests de confrontation du porteur. Un nombre fixe, ou des `dice` lancés à chaque jet (`"1d4"`) ; `minus: true` retire les dés au lieu de les ajouter.
+- `speed` : la distance que parcourt le porteur, dans ton unité de distance (`flat`), ou `times` 0.5 ou 2 pour la moitié ou le double, appliqué après tous les changements fixes. Lu seulement sur un plateau, comme `speed-zero`.
+- `health-max` : `times` 0.5 et rien d'autre réduit de moitié le maximum de santé du porteur, arrondi vers le bas et jamais en dessous de 1 (Capability API 1.115). Une piste de santé à cases n'a pas de maximum à réduire de moitié. La santé au-dessus du maximum réduit est perdue au début du combat, et les soins ne le dépassent jamais.
 
-  ```json
-  { "condition": "muddy", "modifiers": [{ "to": "checks", "skills": ["sneak"], "mode": "disadvantage" }] }
-  ```
+Un modificateur avec `flat` peut aussi porter `kind`, et un état qui porte une `value` peut écrire `perValue` à la place de `flat` (y compris dans une entrée de `budgets`). Les deux relèvent de Capability API 1.860 : voir [États avec une valeur](#conditions-with-a-value).
 
-  Un nombre fixe porte son propre signe, et 0 est refusé. Chaque modificateur apparaît dans le journal à côté du jet qu'il a modifié, avec le nom de l'état ("12 + 5 + 3 (Blessed) = 20"), et les chances de toucher et de gagner affichées dans le menu en tiennent compte. Les états se cumulent entre eux ; le même état deux fois reste un seul état.
+Un modificateur de `checks` peut nommer ses propres `skills`, et un modificateur de `saves` ses propres `saves`, qui le restreignent à la place de ceux de l'état. L'un comme l'autre peut faire lancer deux fois avec `mode: "advantage"` ou `"disadvantage"`, compté avec les effets du même nom et s'annulant comme eux, avec ou sans nombre à côté ; un même état peut ainsi rendre Sneak plus difficile et Climb plus facile à la fois. Ces trois clés nécessitent Capability API 1.53.
 
-  ```json
-  "conditions": [
-    { "condition": "blessed", "modifiers": [{ "to": "attacks", "dice": "1d4" }, { "to": "saves", "dice": "1d4" }] },
-    { "condition": "shielded", "modifiers": [{ "to": "defense", "flat": 5 }] },
-    { "condition": "slowed", "modifiers": [{ "to": "speed", "times": 0.5 }, { "to": "defense", "flat": -2 }] }
-  ]
-  ```
+```json
+{ "condition": "muddy", "modifiers": [{ "to": "checks", "skills": ["sneak"], "mode": "disadvantage" }] }
+```
+
+Un nombre fixe porte son propre signe, et 0 est refusé. Chaque modificateur apparaît dans le journal à côté du jet qu'il a modifié, avec le nom de l'état ("12 + 5 + 3 (Blessed) = 20"), et les chances de toucher et de gagner affichées dans le menu en tiennent compte. Les états se cumulent entre eux ; le même état deux fois reste un seul état.
+
+```json
+"conditions": [
+  { "condition": "blessed", "modifiers": [{ "to": "attacks", "dice": "1d4" }, { "to": "saves", "dice": "1d4" }] },
+  { "condition": "shielded", "modifiers": [{ "to": "defense", "flat": 5 }] },
+  { "condition": "slowed", "modifiers": [{ "to": "speed", "times": 0.5 }, { "to": "defense", "flat": -2 }] }
+]
+```
+
+<a id="levels-that-count-as-conditions"></a>
+
+### Niveaux qui comptent comme des états
 
 - `levels` : facultatif. Des niveaux d'une piste vivante qui comptent comme des états tant que la piste est assez haute : c'est ainsi que s'exprime un état qui empire par degrés, comme l'épuisement. Chaque entrée nomme une `track` ordinaire (pas une piste de blessures), le niveau `at` auquel il commence et ce qu'il fait, avec les mêmes `effects`, `modifiers`, `failsSaves`, `saves` et `skills` qu'un état. Chaque niveau atteint par la piste compte : ils s'additionnent donc à mesure qu'elle monte. Un niveau n'a pas d'auteur et ne prend fin que lorsque ce qu'il lit redescend ; `half-move-to-stand`, `ends-on-damage`, `cannot-target-source`, `cannot-target-source-side` et `cannot-approach-source` y sont donc refusés. Seul un combattant doté d'une fiche a des pistes. Le journal nomme un niveau par sa piste et son nombre ("- 1 (Heat 3)").
 
@@ -293,6 +344,10 @@ C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le br
 
   Les modificateurs, les niveaux et les effets de test nécessitent Capability API 1.45.
 
+<a id="contests-dying-damage-and-threat"></a>
+
+### Confrontations, agonie, dégâts et menace
+
 - `checks` et `contests` : facultatifs. Ce que lit une confrontation, et les confrontations que n'importe qui peut engager en combat : agripper, pousser, se libérer. Voir Confrontations, ci-dessous. Capability API 1.43.
 - `concentration` : facultatif. Champ vivant `text` enregistrant l'effet maintenu, `save` imposée par les dégâts, `floor` minimal de difficulté et `fromDamage`, part des dégâts qui la fixe si elle est supérieure. Commencer une autre capacité concentrée termine la première ; rater la sauvegarde la termine et retire les états qu'elle maintenait.
 - `dying` : facultatif, avec `kind: "saves"` ou `kind: "value"`. Avec `"saves"`, deux pistes comptant les jets (le nombre nécessaire est leur maximum), `dice`, `succeedAt`, effets des faces extrêmes (`naturals.max` : `revive-1` ou `success` ; `naturals.min` : `one-failure` ou `two-failures`), coût des dégâts à terre (`damageWhileDown`, `criticalWhileDown`) et `condition` du personnage à terre. Sans bloc, zéro santé met à terre et les soins le ramènent.
@@ -311,142 +366,99 @@ C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le br
 
   Le GM reçoit la valeur de chaque palier et le budget de l'équipe avant d'écrire un combat. Un combat qu'il invente et dont la valeur dépasse ce budget est abaissé : l'adversaire inventé de plus grande valeur descend d'un palier, puis l'opération se répète jusqu'à respecter le budget ; un combat comprenant un boss peut atteindre l'étape supérieure. Une créature de bestiaire et une créature qui revient d'un combat précédent sont comptées telles quelles, et le combat d'une histoire reste tel que son auteur l'a écrit. Les ajustements du combat indiquent ce qui a été abaissé.
 
-<a id="saves-against-conditions-damage-or-magic"></a>
+<a id="keys-explained-elsewhere"></a>
 
-### Sauvegardes contre des états, des dégâts ou la magie
+### Clés expliquées ailleurs
 
-Un modificateur avec `to: "saves"` peut porter `against`. Il faut au moins l'un de `conditions` (identifiants d'états de la fiche), `damage` (types de dégâts) ou `magic: true`. Une seule correspondance suffit ; `saves` restreint toujours la sauvegarde concernée, en s'y ajoutant comme un ET. Utilise le `mode: "advantage"` du modificateur, pas `effects`, pour restreindre ainsi l'avantage. Ces modificateurs fonctionnent sur les états, les niveaux de piste ou dérivés atteints et les effets d'objets. Pour les traits de race, dérive une valeur du choix de race de la fiche et attache le modificateur à un niveau atteint quand cette valeur vaut 1. Exemples de modificateurs :
+Clés expliquées plus bas dans cette page : `symbols` (Un combat lancé avec des dés à symboles), `damage` (Dés de dégâts minimum), `daze` (Un coup qui étourdit), `creatureTypes` et `sizes` (Créatures), `styles`, `distance`, `ranged`, `cover`, `elevation` et `opportunity` (Positions), et `signatureAtTurnStart` (Fenêtres). `hiding` et `readying` sont décrits sous `standard` ci-dessus.
 
-```json
-[
-  {
-    "$comment": "Dwarven Resilience",
-    "to": "saves",
-    "mode": "advantage",
-    "against": { "conditions": ["poisoned"], "damage": ["poison"] }
-  },
-  { "$comment": "Fey Ancestry", "to": "saves", "mode": "advantage", "against": { "conditions": ["charmed"] } },
-  {
-    "$comment": "Gnome Cunning",
-    "to": "saves",
-    "saves": ["int_save", "wis_save", "cha_save"],
-    "mode": "advantage",
-    "against": { "magic": true }
-  }
-]
-```
+Clés expliquées dans d'autres pages :
 
-Brave utilise `conditions: ["frightened"]`. Magic Resistance utilise `magic: true` sans `saves`, sur un niveau dérivé de la fiche ou un niveau de piste d'une créature. Les `applies` d'une action comptent même si la sauvegarde empêche l'état ; ses dégâts incluent chaque clause `plus`. Les noms de dégâts sont comparés sans tenir compte de la casse. La magie désigne la qualité `"magical"` de 1.101 : les `mechanics.qualities` d'un catalogue (même sans dégâts), le `damage.qualities` d'une action de créature, ou les tags d'un objet arme. Un sort doit porter cette qualité ; son nom ou son catalogue seuls ne le rendent pas magique. Une sauvegarde pour mettre fin à un état, y compris `saveWhenDamaged` et `saveEnds.at: "damaged"`, ne vaut que contre cet état. Les sauvegardes de concentration et contre la mort ne valent contre rien. Hors combat, les demandes de sauvegarde du Game Master ne portent ni source ni état structurés ; `against` ne correspond jamais à ces demandes. La fiche, les détails d'objet, les détails de bataille et le résumé de fiche du Game Master affichent ces restrictions. Nécessite schemaVersion 2 et capabilityApi 1.134 ou plus récent.
+- `roundSeconds` : combien de secondes de temps de jeu dure un round, de 1 à 3 600 (5e : 6). Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `display` : comment l'écran de combat affiche ton système : un nom court pour la colonne de défense, le masquage de cette colonne et les réserves de la fiche affichées sous un tour. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `offHand` : le budget qui paie une deuxième attaque avec une arme dans l'autre main, et si ses dégâts conservent un attribut positif. Sans cette clé, il n'y a pas d'attaques avec l'autre main. Voir [Objets des ensembles de règles](ruleset-items.md).
+- `sheetHides` : les colonnes de listes de fiche dont les mots ajoutent des résistances, des vulnérabilités, des immunités ou des immunités aux états. Voir [Objets des ensembles de règles](ruleset-items.md).
+- `poses` : les états vivants qui font dessiner leur porteur en train de se faufiler, et les capacités qui se lancent en priant. Lu uniquement par les illustrations et les marques du combat. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `mounts` : monter une créature consentante du même camp. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `underwater` : combattre sous l'eau et retenir son souffle. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `jumping` : les sauts en longueur et en hauteur. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `languages` : les lignes de listes de fiche qui nomment les langues d'un personnage. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `senses` : les sens qui fonctionnent là où les yeux ne suffisent pas, comme la vision dans le noir, la vision aveugle et la vision véritable, jusqu'à 12. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `sight` : l'effet sur les attaques du fait de ne pas être vu, le sens qui correspond à la vue et le fonctionnement de l'obscurité et de la lumière dans un combat. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `components` : ce que l'utilisation de quelque chose peut exiger, comme les composantes verbales, somatiques et matérielles de 5e, jusqu'à 8. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `casting` : combien de sorts un tour peut contenir, comme la règle de 5e sur les sorts lancés avec une action bonus. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `behavior` : comment chaque combattant joué par le moteur mène un combat (tempérament, rôle, cibles et plus), sauf si son type de créature ou son bloc de statistiques indique autre chose. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `minds` : le degré de réflexion qu'un combattant joué par le moteur consacre au combat, lu depuis l'une de ses valeurs de caractéristique selon cinq paliers au plus. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
+- `morale` : quand un combattant joué par le moteur perd courage, et s'il fuit ou se rend. Voir [Mécaniques des entrées d'un ensemble de règles](ruleset-mechanics.md).
 
-<a id="dying-as-one-counter"></a>
+<a id="attacks-and-damage"></a>
 
-### L'agonie comme un seul compteur
+## Attaques et dégâts
 
-Certains systèmes tiennent l'agonie comme un seul nombre qui monte et descend, et non comme deux décomptes de jets. `combat.dying` avec `kind: "value"` (Capability API 1.875) applique cette règle en combat, et la fiche garde ce qu'elle laisse. Le bloc nomme trois pistes vivantes de ta fiche et les nombres que la règle utilise :
+Voici comment une attaque, un sort ou une utilisation choisie dans le menu devient un jet et une quantité.
 
-```json
-"dying": {
-  "kind": "value",
-  "track": "dying",
-  "wounded": "wounded",
-  "doomed": "doomed",
-  "diesAt": { "derived": "dies_at" },
-  "down": { "normal": 1, "critical": 2 },
-  "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
-  "damageWhileDown": { "normal": 1, "critical": 2 },
-  "condition": "unconscious",
-  "movesInitiative": true,
-  "rescue": { "pool": "hero_points" }
-}
-```
+<a id="what-a-fight-reads-from-mechanics"></a>
 
-| Clé | Rôle |
-| --- | --- |
-| `track` | Le compteur que porte un personnage à terre. Obligatoire. |
-| `wounded` | Facultatif. Un deuxième compteur : chaque fois que l'agonie prend fin, il monte de 1, sauf si elle s'achève par un `rescue` ou par des soins qui disent `sparesWounded`. Un personnage qui retombe commence à mourir d'autant plus haut. |
-| `doomed` | Facultatif. Un troisième compteur qui abaisse le nombre qui tue. Il est effacé quand le personnage meurt. |
-| `diesAt` | Où le compteur tue : un nombre entier de 1 à 20, ou une valeur que calcule ta fiche, de sorte qu'un don puisse la relever. |
-| `down` | Jusqu'où un coup qui met le personnage à terre porte le compteur, et jusqu'où le porte un coup critique. De 1 à 10 chacun. |
-| `recovery` | Le test simple fait au début de chaque tour du personnage : un dé (`count` vaut toujours 1) avec `sides` de 2 à 1000, contre `dc` plus le compteur actuel. `dc` est un nombre entier de 1 à 100 ou, à partir de Capability API 1.876, une valeur que calcule ta fiche, de sorte qu'un don puisse l'abaisser. |
-| `damageWhileDown` | De combien un coup relève le compteur tant que le personnage est à terre, et de combien le relève un coup critique. |
-| `condition` | Facultatif. L'état dans lequel se trouve le personnage à terre. |
-| `movesInitiative` | Facultatif, seulement `true`. Un personnage qui tombe joue juste avant le tour pendant lequel il est tombé. |
-| `rescue` | Facultatif (Capability API 1.876). `pool` nomme une réserve vivante, comme des points de héros, dépensée en entier pour garder le personnage en vie quand le compteur le tuerait. Ce ne peut pas être la réserve où la santé est conservée. |
+### Ce qu'un combat lit dans `mechanics`
 
-`track`, `wounded` et `doomed` doivent être trois pistes vivantes simples et différentes. Une piste de blessures est refusée, de même qu'une piste qui peut être masquée ou celle où la santé est conservée. Chacune compte à partir de 0 : un `min` ou un `default` autre que 0 est donc refusé, ainsi qu'un `startFrom`. Un `diesAt` fixe, écrit comme un nombre ou comme une `const`, doit être un nombre entier de 1 à 20 et ne doit pas dépasser le maximum de `track`. Un `diesAt` que calcule ta fiche est ramené à ce maximum ; donne donc à la piste d'agonie un maximum au moins égal à la limite la plus haute que `diesAt` peut donner. Sinon le compteur ne peut pas lire la limite, et un personnage à la limite aurait le même aspect qu'un personnage juste en deçà.
+`kind` détermine si `amount` représente des dégâts ou des soins ; toute entrée marquée `reaction` reste hors du menu, tout comme une entrée `utility`, sauf si elle modifie ce que le tour lui-même peut contenir (voir ci-dessous). `attackRoll` effectue un jet contre la défense de la cible avec le `toHit` de la liste ; `autoHit` saute entièrement cette étape. `save` lance la sauvegarde de la cible contre la `saveDifficulty` de la liste, et `onSuccess` détermine si une réussite subit la moitié ou rien. `targetCount` indique combien de cibles elle peut viser. Une capacité sans jet d'attaque (une zone contre laquelle chacun effectue une sauvegarde, quelque chose qui touche) lance ses dés UNE FOIS pour toutes les cibles ; une capacité qui lance pour toucher chaque cible relance ses dés à chaque coup au but. `applies` impose des états à ce qu'elle affecte, chacun avec une `duration` de `instant` (sans horloge propre : il reste jusqu'à ce que quelque chose le retire), `until-save` (qui exige `saveEnds` à côté) ou `{ "rounds": n }`, et éventuellement un `saveEnds` qui nomme la sauvegarde et indique si elle se répète à `turn-end` ou `turn-start`. Les rounds se décomptent sur les propres tours du porteur, à la fin de chacun ; `{ "rounds": 1, "at": "turn-start" }` les décompte au début de chacun, ce qui permet de dire "jusqu'au début de ton prochain tour". `"of": "source"` (Capability API 1.119) compte plutôt les tours de celui qui l'a appliqué, à partir de son prochain tour, ce qui permet de dire "jusqu'à la fin de ton prochain tour" à propos de quelqu'un d'autre. Le `{ "duration": { "rounds": 1, "of": "source" }, "endsAfter": "attacked" }` de Guiding Bolt donne l'avantage au prochain jet d'attaque contre sa cible avant la fin du prochain tour du lanceur. Si la source quitte le combat, les rounds se décomptent sur les propres tours du porteur. Le `delays` d'un état de combat (Capability API 1.120) retarde ce qu'utilise son porteur : une action tirée de l'un de ses `catalogs`, payée avec son `budget`, lance un dé de `chance.sides` faces et, à `chance.atLeast` ou plus, elle ne se produit pas encore. Au début du prochain tour du porteur, elle est achevée avec ce même budget et se poursuit comme elle l'aurait fait, réponses comprises ; s'il ne peut pas agir ou n'a plus rien de ce budget, elle est perdue. Ce qu'elle a coûté reste dépensé dans tous les cas. Le Slow de 5e s'écrit `"delays": { "catalogs": ["spells"], "budget": "action", "chance": { "sides": 20, "atLeast": 11 } }`. `endsAfter` retire l'état après le premier `own-attack` (le prochain jet d'attaque du porteur), `attacked` (le prochain jet d'attaque fait contre le porteur) ou `own-save` (la prochaine sauvegarde du porteur), quoi que dise son horloge ; `{ "duration": { "rounds": 1 }, "endsAfter": "own-attack" }` signifie donc "sur sa prochaine attaque avant la fin de son prochain tour". Un état qui dure le temps d'une attaque dure toute cette attaque, dégâts compris, et un nouvel état infligé par le même coup reste. Les deux nécessitent Capability API 1.45. `temporary` accorde des points temporaires à la réserve de santé, qui ne se cumulent jamais : la plus grande protection reste. `scales` augmente la quantité du nombre de DÉS supplémentaires que sa table donne pour la valeur lue. `cost` se paie par la commande `use` de la fiche elle-même, et `budget` remplace la partie de l'économie dépensée.
 
-Un `recovery.dc` que calcule ta fiche est lu sur la fiche même du personnage en agonie à chaque test. Une fraction est tronquée à un nombre entier, et le résultat est maintenu entre 1 et 100. Si la fiche ne donne aucun nombre, `dc` vaut 1.
-
-Ce qu'un combat en fait, pour un membre de l'équipe qui a une fiche :
-
-| Moment | Résultat |
-| --- | --- |
-| Tombe à 0 | Le compteur passe à `down.normal`, ou à `down.critical` après un coup critique ou un échec critique du personnage lui-même à une sauvegarde contre des dégâts qui sont passés, plus meurtri. La `condition` lui est appliquée, sauf si la chute le tue. |
-| Tombe, avec `movesInitiative` | Son tour passe juste avant le tour pendant lequel il est tombé : le premier test est donc à un round de là. Personne ne perd ni ne répète un tour. Quand l'initiative est une `resource` ou est relancée à chaque round (`each`), le round suivant suit plutôt ces nombres, et le test peut donc arriver plus tôt. |
-| Début de son tour | Le test de récupération. Atteindre la difficulté est une réussite, rester en deçà un échec. Dix points ou plus au-delà, dans un sens ou dans l'autre, donnent un résultat critique. La face la plus haute du dé relève le résultat d'un cran et la plus basse l'abaisse d'un cran. Le compteur change de -2, -1, +1 ou +2. |
-| Blessé alors qu'il est à terre | Le compteur monte de `damageWhileDown.normal`, ou de `.critical` après un coup critique ou un tel échec critique. Meurtri n'est pas ajouté une seconde fois. |
-| Le compteur atteint 0 par un test, ou quelqu'un le stabilise | Meurtri monte de 1. Il reste à 0 de santé et garde la `condition`, et il ne fait plus de tests. |
-| Blessé alors qu'il est stable à 0 | L'agonie recommence comme s'il venait de tomber, meurtri compris. |
-| Soigné au-dessus de 0 | La `condition` lui est retirée, et il agit à son prochain tour. Celui qui était encore en agonie voit son compteur passer à 0 et meurtri monte de 1, sauf si les soins disent `sparesWounded`. Celui qui était déjà stable a reçu son meurtri quand le compteur a atteint 0, et les soins le laissent tel quel. |
-| Le compteur atteint `diesAt` moins condamné | Le personnage est mort. Condamné est d'abord effacé, puis l'agonie est écrite comme `diesAt`, de sorte que la fiche indique toujours qu'il est mort. |
-| Le compteur atteindrait cette limite, avec `rescue` | Si la réserve contient au moins 1, elle est dépensée en entier et le personnage vit : le compteur passe à 0, meurtri reste tel quel, et le personnage reste stable à 0 de santé, avec la `condition` posée. Avec la réserve vide, il meurt. |
-| Condamné ramène la limite à 0 | Mort immédiate. |
-
-Quelques précisions :
-
-- **L'état reste.** Tant que quelqu'un est à 0 sous cette règle, rien ne lui retire la `condition` : ni les dégâts, ni une durée qui s'épuise, ni la fin du combat. Il part quand le personnage est soigné au-dessus de 0. Un autre état qui prend fin avec les dégâts, lui, prend fin.
-- **L'agonie commence d'abord.** Ce que la chute déclenche ensuite compte comme un mal subi à terre : la chute d'un volant, ou le mal d'un effet que sa concentration retenait.
-- **Ce que couvre un sauvetage.** Il répond à toute montée du compteur jusqu'à la limite : une chute, un coup reçu à terre, un test de récupération raté ou un échec critique aux premiers secours. Il se fait tout seul, et le journal dit ce qui a été dépensé. Quand condamné abaisse la limite jusqu'à l'endroit où se trouve le personnage, rien n'est dépensé et il meurt. Il en va de même d'un effet qui tue net, et rien n'est dépensé contre un coup qui, de toute façon, tuerait à coup sûr. Après un sauvetage, un autre coup fait recommencer l'agonie comme pour n'importe quel personnage stable.
-- **Le test est simple.** Les effets qui modifient les sauvegardes ne le touchent pas.
-- **Arriver à 0.** Un personnage qui commence le combat à 0 de santé est lu sur la fiche : un compteur d'agonie au-dessus de 0 est gardé, et un compteur à 0 n'est stable que là où la fiche porte la marque de stabilité. Sinon il commence à mourir à `down.normal` plus meurtri, comme s'il venait de tomber. Un compteur d'agonie laissé sur un personnage dont la santé est au-dessus de 0 est effacé au début du combat, sans ajouter de meurtri. Un membre de l'équipe qui est une créature du bestiaire avec une fiche suit la même règle.
-- **Adversaires et alliés sans fiche.** Un adversaire à 0 est hors combat, comme dans tout combat, et il en va de même d'un allié qui combat avec un bloc de caractéristiques sans fiche.
-- **Plus personne debout.** Le combat est perdu dès que plus personne dans l'équipe n'est debout, même si un membre est encore en agonie. Il continue seulement tant qu'un membre en agonie a un `regenerates` qui fonctionne à 0, ce qui peut le remettre debout au début de son tour.
-- **Mort instantanée.** Sous cette règle, la force d'un coup ne tue jamais à elle seule. Un coup ne tue que s'il amène le compteur à sa limite. `instantDeath` appartient à `kind: "saves"` et n'est pas lu ici.
-- **Held Ground.** Tant qu'il tient, ceux qu'il abat restent stables. Quand il lâche en combat et que la libération les met à 0, ils commencent aussitôt à mourir, et rien n'est lancé pour ce qu'ils doivent (une libération qui ne les met pas à 0 les tue). Hors combat, une dette de Held Ground se paie en sauvegardes contre la mort, que cette règle ne lance pas ; le Game Master en est informé et la règle lui-même, comme pour un ensemble de règles sans règle d'agonie.
-
-Hors combat, la même règle s'applique aux commandes de fiche du Game Master, au bouton **Rest** (repos), aux objets utilisés et aux objets qui blessent au toucher. Blesser quelqu'un à 0 fait monter l'agonie, de même que chaque mal qu'un état inflige au fil des jours : trois jours qui le blessent chacun la font monter trois fois, qu'ils passent ensemble ou un à un, et le mal qui le ramène à 0 fait commencer l'agonie. Le soigner y met fin et fait monter meurtri s'il était encore en agonie, et un personnage mort n'est ni soigné ni ramené par un repos au moyen d'une simple commande. Dans une même réponse du Game Master, une chute compte une fois, quelle que soit la façon de l'écrire : l'agonie monte du plus grand des deux nombres, celui que le Game Master a écrit à la main et celui de la règle, jamais de leur somme. Les modifications que fait un joueur sur sa propre fiche ne déclenchent pas la règle, même si une fiche à sa limite indique toujours la mort. La santé conservée sur une piste et non dans une réserve n'est pas réglée hors combat, comme pour le type saves.
-
-`rescue` et `sparesWounded` fonctionnent aussi là. Les maux sont réglés dans l'ordre où ils sont écrits, si bien qu'un mal plus tardif trouve la réserve vide. Tant qu'un personnage est en agonie, le résumé de fiche du Game Master donne le compteur avec sa limite et le nombre que son prochain test de récupération doit atteindre : "Dying 2 of 4 (recovery DC 12)". Un personnage qu'on ne peut plus sauver pour une autre raison, comme un niveau avec `defeats`, ne reçoit pas ce nombre.
-
-Ce qui reste au Game Master :
-
-- Dépenser une réserve pour sortir de l'agonie avant qu'elle ne tue. `rescue` n'agit qu'à la limite.
-- La mort instantanée par un seul coup énorme. La règle ne lit pas `instantDeath`.
-- Meurtri qui prend fin après un traitement ou un repos. Cela se passe hors combat.
-- Les attaques non létales et la régénération qui maintient l'agonie sous la mort.
-- Les tests de récupération des adversaires.
-- Les tests de récupération dans l'histoire, que le Game Master peut mener en augmentant ou en diminuant l'agonie à la main.
-
-Un ensemble de règles qui utilise la clé déclare Capability API 1.875, et une version plus ancienne d'Engine le refuse. Un `recovery.dc` lu sur la fiche, `rescue`, `sparesWounded`, ainsi que le `recoveryDc` et le `raisesDying` d'une confrontation nécessitent 1.876.
-
-<a id="first-aid-and-healing-that-spares-wounded"></a>
-
-#### Premiers secours et soins qui ne font pas monter meurtri
-
-Les premiers secours sont une confrontation contre le propre nombre de récupération du personnage en agonie (Capability API 1.876). `recoveryDc` s'ajoute à ce qu'il aurait à atteindre à un test de récupération à l'instant même :
+`plus` contient jusqu'à trois quantités SUPPLÉMENTAIRES sur le même coup, à côté de `amount`, chacune avec son propre jet et son propre type ("and 2d6 fire"). Une clause est `{ "dice": "2d6", "flat": 1, "type": "fire" }` et peut porter sa propre `save`, `{ "save": "con_save", "difficulty": 13, "onSuccess": "none" | "half" }`, que lance la CIBLE indépendamment de ce que l'action lui demandait déjà : `none` supprime toute cette clause en cas de réussite, `half` en laisse la moitié, et le reste du coup demeure intact dans les deux cas. Sans `difficulty`, elle reprend le nombre utilisé par la sauvegarde de l'action, puis la `saveDifficulty` de la liste. Un critique double les dés de chaque clause selon la même règle que ceux de la première quantité ; une clause sans `type` reprend le type de dégâts du coup, et le coup entier reste UN test de concentration, avec les dégâts additionnés, et un test de chute. Une clause nécessite un `amount` à accompagner, et un `heal` n'en porte aucune.
 
 ```json
 {
-  "id": "first_aid",
-  "label": "Administer First Aid",
-  "budget": "actions",
-  "actions": 2,
-  "attacker": { "checks": ["medicine"] },
-  "targets": "ally",
-  "targetDying": true,
-  "recoveryDc": 5,
-  "onWin": { "stabilizes": true },
-  "onCriticalLoss": { "raisesDying": 1 }
+  "kind": "attack",
+  "attackRoll": true,
+  "amount": { "dice": "1d8" },
+  "damageType": "piercing",
+  "plus": [{ "dice": "2d6", "type": "fire" }]
 }
 ```
 
-Pour quelqu'un à agonie 2 avec un `dc` de 10, c'est un test contre 17. Une réussite le laisse stable, et meurtri monte de 1 comme d'habitude. Un échec critique fait monter son agonie de 1, ce qui peut le tuer ou déclencher un `rescue`.
+Trois clés indiquent ce qu'une entrée fait à l'économie du tour lui-même, et une entrée `utility` qui en déclare une est proposée au lieu d'être écartée :
 
-- **`recoveryDc`** est un nombre de 0 à 100. Il nécessite `"targetDying": true` et une règle d'agonie avec `kind: "value"`, et il prend la place de `defender`, `difficulty` et `defenderDc`. Le combat ne propose la confrontation que contre quelqu'un en agonie qui n'est pas encore stable.
-- **`onCriticalLoss.raisesDying`** est un nombre entier de 1 à 10. Il nécessite les mêmes deux choses, et un combat à quatre résultats (`attackRoll.outcomes` sur `"resolution"`), comme tout ce qui se trouve dans `onCriticalLoss`. Il peut figurer seul ou à côté de `appliesToActor`.
-- **Un outil qu'elle exige.** Un objet porté peut maintenir un état sur celui qui le porte (`worn.keepsOn`), et le `actorHolds` de la confrontation peut demander cet état : les premiers secours ne sont donc proposés qu'à quelqu'un qui a les outils sous la main.
+- `free` : elle ne coûte aucun budget. Elle paie toujours le `cost` indiqué et ne peut pas aussi nommer un `budget`.
+- `gives` : `[{ "budget": "action", "count": 1 }]`, jusqu'à quatre. L'utiliser ajoute immédiatement à ces budgets, avec un plafond égal à ce qu'un tour contient plus le don, pour que rien ne puisse être mis de côté pour un tour ultérieur.
+- `standard` : `{ "actions": ["dash", "disengage", "hide"], "budget": "bonus" }`. Son détenteur peut effectuer ces actions standard avec CE budget. Elles sont proposées à côté des actions ordinaires sous la forme `standard:<id>@<budget>`, et l'entrée elle-même reste hors du menu lorsqu'elle n'est que cette permission, car une permission n'est pas quelque chose que l'on exécute.
 
-Des soins qui mettent fin à l'agonie sans faire monter meurtri disent `"sparesWounded": true`, sur une entrée de catalogue ou sur l'utilisation d'un objet. C'est refusé sur tout ce qui n'est pas un `heal`, et dans un ensemble de règles dont la règle d'agonie n'a pas de `wounded`.
+Deux clés de plus disent ce que coûte une attaque ou une utilisation (Capability API 1.856). Elles se placent sur toute entrée prise dans le menu et sur l'`use` d'un objet :
+
+- `actions` : un nombre entier de 1 à 10, combien de son budget coûte une utilisation. Un quand la clé est omise. Le prix entier sort d'un seul budget : celui de l'entrée (son `budget`, ou celui de sa liste), ou un budget qu'un `grants` d'état lui offre. Les actions supplémentaires qu'un état ajoute au budget propre de l'entrée comptent pour le prix. Un budget accordé est séparé et n'est jamais ajouté à celui de l'entrée, donc deux unités laissées sur l'un et une sur l'autre ne paient pas une utilisation qui en coûte trois. Une utilisation n'est proposée que tant qu'un budget contient le prix entier. Elle ne peut pas s'écrire à côté de `free`, sur une entrée qui ne donne que la permission d'une action `standard` ou `hiding`, car personne n'en effectue, ni à côté d'un `rescue` qui ne nomme aucun `budget`, car rien ne le paierait. Le nombre propre à l'entrée passe avant la colonne `actions` de la liste.
+- `lighter: true` : une attaque faite avec cette entrée prend les échelons `lighter` de `combat.attackRoll.multipleAttack` à la place des échelons habituels. Elle est refusée si ces échelons ne sont pas écrits. L'`attack` d'un objet prend la même clé.
+
+Voir [Attaques suivantes et actions qui coûtent plus cher](#later-attacks-and-actions-that-cost-more).
+
+Une entrée du nouveau `kind: "rider"` est PASSIVE : personne ne l'exécute, elle n'apparaît jamais au menu et ajoute automatiquement une clause de dégâts au premier coup au but admissible d'une période. Elle porte `rider` et rien d'autre qui puisse être exécuté :
+
+```json
+{
+  "kind": "rider",
+  "rider": {
+    "on": "hit",
+    "sources": ["attacks"],
+    "requires": { "column": "finesse" },
+    "when": ["advantage", "ally-adjacent-no-disadvantage"],
+    "oncePer": "turn",
+    "amount": { "dice": "1d6" }
+  },
+  "scales": {
+    "from": { "field": "level" },
+    "table": [
+      [1, 0],
+      [3, 1]
+    ]
+  }
+}
+```
+
+`sources` nomme les listes d'attaques dont elle provient et `requires` une colonne vraie de leurs lignes ; ainsi, un effet supplémentaire qui ne se déclenche qu'avec certaines armes les précise sans qu'Engine sache ce qu'est une arme. N'indiquer ni l'un ni l'autre signifie n'importe quel coup au but de son détenteur. Une arme tenue depuis le sac n'est pas une ligne ; `weapons` (Capability API 1.70) nomme donc aussi les tags d'objet sur lesquels il se déclenche : `"weapons": { "tags": ["finesse",
+"ranged"] }` se déclenche sur un coup au but avec une arme tenue portant l'un ou l'autre tag, frappe de la main secondaire comprise. Ne nommer que `weapons` ne se déclenche sur aucune ligne, et ne nommer que des lignes ne se déclenche sur aucune arme tenue. `when` accepte N'IMPORTE LAQUELLE des options : `advantage` est l'orientation finale du jet d'attaque, et `ally-adjacent` désigne un allié de l'attaquant debout et capable d'agir, à une case de la cible sur un plateau et n'importe où sans plateau. `ally-adjacent-no-disadvantage` (Capability API 1.126) exige aussi que le jet final ne soit pas avec désavantage une fois avantage et désavantage annulés ; l'exemple ci-dessus l'utilise pour Sneak Attack. `oncePer` vaut `turn` (renouvelé au début de chaque tour, de sorte qu'un coup porté pendant qu'un autre agit peut encore en bénéficier) ou `round`. `amount` augmente avec le `scales` de l'entrée, et `type` est le type de dégâts, celui du coup par défaut.
+
+<a id="how-rolls-are-resolved"></a>
+
+## Comment les jets sont résolus
+
+Ces sections expliquent comment lire un jet par degrés de réussite, par nombre de réussites ou par symboles.
 
 <a id="four-degrees-of-success"></a>
 
@@ -548,6 +560,87 @@ Gravewatch est écrit ainsi : ses gardiens lancent une valeur et un métier, abs
 
 **Déclarer dans l'ordre inverse n'est pas implémenté.** Certains systèmes font déclarer son action à chacun avant que quiconque n'agisse, du plus lent au plus rapide. Dans un combat où chaque combattant choisit une action quand vient son tour, déclarer en premier ne change rien de ce que lit une règle ; une clé n'aurait donc rien à dire.
 
+<a id="minimum-damage-dice"></a>
+
+#### Dés de dégâts minimum
+
+Un combat en réserves peut garder des dés même contre une forte absorption, comme le fait **Overwhelming** dans Exalted :
+
+```json
+"damage": { "minimum": { "derived": "overwhelming" } }
+```
+
+C'est `combat.damage.minimum`, une référence de valeur lue sur la fiche actuelle de l'**attaquant**. Après que l'absorption statique a retiré des dés de la première réserve de dégâts d'un coup, la réserve est relevée à au moins ce nombre. Ce sont des dés entiers, arrondis vers le bas et bornés entre zéro et `resolution.pool.max`, pas des réussites automatiques : chaque dé restant peut échouer. L'absorption lancée retire toujours des réussites après le jet de dégâts ; elle ne réduit pas une réserve de dés, donc le minimum ne protège pas les réussites contre elle. La résistance et l'immunité s'appliquent toujours. Les coups qui dépensent de l'initiative ignorent le minimum, comme ils ignorent les dégâts d'arme et l'absorption ; les coups qui prennent de l'initiative l'utilisent.
+
+Une arme peut remplacer le minimum commun avec `item.attack.damage.minimum`. Il accepte les mêmes références de valeur sur son porteur, ou `{ "stat": "overwhelming" }` pour l'une des statistiques numériques propres à l'objet. Un zéro déclaré remplace aussi le minimum commun. Cela diffère du `floor` d'arme existant, qui garantit une quantité de dégâts après absorption. Les clauses de dégâts supplémentaires et les effets supplémentaires ne reçoivent pas d'autre minimum. Le registre du combat et le journal affichent le minimum résolu à côté des dés. La clé de combat et la clé d'arme nécessitent toutes deux **Capability API 1.146** dans un package, y compris pour les armes dans des fichiers de catalogue externes.
+
+<a id="a-hit-that-dazes"></a>
+
+#### Un coup qui étourdit
+
+```json
+"daze": {
+  "over": { "abilityScore": "stamina" },
+  "measure": "damage",
+  "condition": "dazed",
+  "text": "The blow leaves them reeling until their next turn passes."
+}
+```
+
+`combat.daze` est destiné aux combats en réserves. `over` lit la fiche actuelle de la **cible**, juste avant le coup. Un seul coup doit infliger **strictement plus** de dégâts que ce nombre, après absorption, sauvegardes et résistance. Ses clauses de dégâts comptent ensemble ; des coups séparés ne s'accumulent jamais pour étourdir. Sur une piste qui marque par coup, un coup qui inflige des dégâts compte comme un niveau. Un coup qui prend de l'initiative plutôt que de la santé ne peut pas étourdir. `measure` ne vaut pour l'instant que `"damage"`.
+
+La cible saute exactement son prochain tour. D'autres coups étourdissants avant ce tour n'ajoutent pas de tours sautés. Le tour sauté fait quand même avancer les décomptes des états et le reste de la gestion des tours, y compris les changements de round et l'initiative relancée. Enregistrer puis recharger le combat conserve le saut en attente. `condition`, quand il est présent, nomme un état déclaré de la fiche. Le combat le marque jusqu'à ce que le tour sauté soit passé ou que le combat prenne fin. Un état déjà présent est laissé en place ; l'immunité contre l'état empêche la marque mais pas le saut. `text` est une narration facultative, pas un autre effet. Le journal et le contexte de combat du Game Master enregistrent le coup et le saut. La clé nécessite **Capability API 1.147**.
+
+<a id="the-target-chooses-the-wound-kind"></a>
+
+#### La cible détermine le type de blessure
+
+Ajoute `remap` à l'association `combat.damageKinds` existante ; garde ses `default`, `byType` et `marks` :
+
+```json
+"damageKinds": {
+  "default": "bashing",
+  "byType": { "bullet": "lethal", "fire": "aggravated" },
+  "marks": "per-point",
+  "remap": [
+    { "when": { "field": "vampire" }, "from": "lethal", "to": "bashing", "tags": ["firearm"] }
+  ]
+}
+```
+
+Un combat en réserves choisit d'abord le type de l'attaque avec son association ordinaire, puis lit le `when` de chaque remappage sur la **cible**. Un nombre non nul active la règle. `from` et `to` doivent tous deux être des types de la piste de blessures de santé. La première règle qui correspond l'emporte ; les remappages ne s'enchaînent pas. On peut en donner au plus 12. Avec `tags`, au moins un doit correspondre à l'attaque : une arme porte déjà `item.tags`, et les mécaniques de catalogue et les dégâts de créature portent déjà `qualities`. Ces noms viennent de `items.tags`. Sans `tags`, toute attaque de ce type peut correspondre. Aucun nouveau champ de tag d'attaque n'est nécessaire.
+
+Le type obtenu décide à la fois de l'**absorption** et des marques de blessure. Ainsi, le coup létal d'une arme à feu peut devenir contondant contre un vampire et utiliser l'absorption contondante ; la même arme à feu contre quelqu'un d'autre, ou une lame contre ce vampire, garde son type ordinaire. Le _type_ de dégâts d'origine de l'attaque reste inchangé pour la résistance et l'immunité. Chaque clause de dégâts utilise son propre type et les tags de l'attaque. Le registre du combat et le journal montrent les types d'origine et remappés, et la prévision de dégâts lit la même règle. Une créature simple sans fiche peut satisfaire une référence constante, mais ne peut pas fournir de valeurs de fiche pour ces règles ; donne-lui une fiche de créature pour cela. Seule la nouvelle clé `remap` nécessite **Capability API 1.148** ; les associations de types de dégâts plus anciennes gardent leur compatibilité existante.
+
+<a id="initiative-that-attacks-move"></a>
+
+#### Une initiative que les attaques déplacent
+
+Certains systèmes à réserve gardent l'initiative comme un nombre pour tout le combat et laissent les attaques le déplacer : une façon d'attaquer la prend à la cible, une autre dépense celle de l'attaquant comme dégâts, et quiconque tombe jusqu'à une ligne fixée s'effondre. Un combat `dice-pool` peut l'exprimer (Capability API 1.48) :
+
+```json
+"initiative": {
+  "pool": { "abilityMod": "nerve" },
+  "plus": 3,
+  "resource": {
+    "base": 3,
+    "styles": [
+      { "id": "press", "label": "Press", "takes": { "gain": 1 } },
+      { "id": "telling", "label": "Telling blow", "spends": { "onMiss": [[0, 1], [6, 2], [11, 3]] } }
+    ],
+    "crash": { "at": 0, "condition": "reeling", "bonus": 5, "recoverAfter": 3 }
+  }
+}
+```
+
+- **L'ouverture.** Chacun lance `pool` dés au début du combat, et les réussites plus `plus` forment son nombre ; `resource` exige donc `pool` : des dés additionnés donnent un ordre, pas un nombre de dés. L'`initiativeModifier` d'une créature est sa réserve, puisque tout nombre qu'ajoute un combat à réserve est en dés. Le nombre est conservé : il n'est jamais relancé (`each` est refusé à côté de `resource`), et au début de chaque round l'ordre est trié selon les nombres du moment.
+- **Styles.** Chaque attaque (une ligne d'attaque, une capacité ou une entrée de catalogue qui lance pour toucher et inflige des dégâts, l'action d'une créature qui en inflige, et une action faite d'autres actions) est proposée une fois par style, et un joueur choisit le style avant la cible. Jusqu'à quatre ; chacun prend ou dépense, et au moins un prend. Un choix qui ne nomme aucun style se fait dans le premier ; un choix dans un style où l'attaque n'est pas proposée est refusé. Une attaque garde le style dans lequel elle a été faite jusqu'à sa fin, même quand une réponse change le nombre de son auteur avant qu'elle ne touche.
+- **Un style qui prend.** Sur un coup au but, les dégâts sont lancés comme d'habitude (les dés supplémentaires du coup, les dés de l'arme, l'absorption par type, les réussites automatiques), et ce qu'ils comptent est retiré du nombre de la cible plutôt que de sa santé. L'attaquant gagne le tout plus `gain`.
+- **Un style qui dépense.** Proposé seulement tant que le nombre de l'attaquant est au-dessus de la ligne d'effondrement (0 si tu ne donnes pas de `crash`), et jamais pour une action faite d'autres actions, puisqu'un nombre se dépense sur un seul coup. Sur un coup au but, les dégâts sont le nombre de l'attaquant au moment de l'attaque, en dés contre la cible de dégâts, et rien d'autre : ni dés d'arme, ni dés supplémentaires du coup, ni réussites automatiques, ni absorption. Il marque la santé selon le type de blessure propre à l'attaque. Une fois l'attaque terminée, un nombre qui a touché quelque part revient à `base`, et un nombre qui n'a rien touché perd ce qu'indique `onMiss` pour le nombre avec lequel l'attaque a été faite (une table à seuils : paires `[at least, lose]`, croissantes ; rien sous le premier palier).
+- **L'effondrement.** Un nombre qui tombe à `crash.at` ou en dessous s'est effondré : la `condition` (l'un de tes états, facultatif) est infligée, et celui qui l'a fait tomber là gagne `bonus`. Un échec qui fait s'effondrer son propre auteur ne donne de bonus à personne. Un combattant effondré ne peut pas dépenser. L'effondrement prend fin, état compris, quand son nombre repasse au-dessus de la ligne, après `recoverAfter` de ses propres tours (son nombre revient à `base` au début de ce tour), et quand le combat se termine, quelle qu'en soit l'issue. Quelqu'un dont le jet d'ouverture est sur la ligne ou en dessous commence le combat effondré. `base` doit être au-dessus de `crash.at`, sinon y revenir le ferait s'effondrer à nouveau.
+
+Le menu montre la prévision propre à chaque style : la chance de toucher, et ce que prendrait un style qui prend ou les dégâts que ferait un style qui dépense. Le panneau d'état montre le nombre de chacun, et le journal indique chaque changement et sa raison : "Ada gains 5 initiative for crashing Rats, and is on 14." Le sélecteur du moteur évalue un coup qui prend un tour à l'avance : prendre puis dépenser, comparé à dépenser maintenant puis de nouveau depuis la base.
+
 <a id="a-fight-thrown-in-symbol-dice-symbol-pool"></a>
 
 ### Un combat lancé avec des dés à symboles : `symbol-pool`
@@ -588,540 +681,383 @@ Le moteur achète, pour chaque camp, les dépenses qui valent le plus avec les s
 
 **Ce qui reste au Game Master.** Le coût d'une dépense appartient à l'ensemble de règles, pas à chaque arme : une arme avec sa propre valeur critique s'écrit donc comme une dépense partagée par l'ensemble ; la table propre à un critique est à lancer par le Game Master. L'avantage sur une sauvegarde, un test ou une confrontation n'achète rien : seul le jet d'une attaque se dépense. L'amélioration des dés de difficulté en combat n'est pas implémentée.
 
-<a id="minimum-damage-dice"></a>
+<a id="saves-conditions-and-dying"></a>
 
-### Dés de dégâts minimum
+## Sauvegardes, états et agonie
 
-Un combat en réserves peut garder des dés même contre une forte absorption, comme le fait **Overwhelming** dans Exalted :
+Ces sections expliquent contre quoi une sauvegarde protège, les états qui portent un nombre et l'agonie.
 
-```json
-"damage": { "minimum": { "derived": "overwhelming" } }
-```
+<a id="saves-against-conditions-damage-or-magic"></a>
 
-C'est `combat.damage.minimum`, une référence de valeur lue sur la fiche actuelle de l'**attaquant**. Après que l'absorption statique a retiré des dés de la première réserve de dégâts d'un coup, la réserve est relevée à au moins ce nombre. Ce sont des dés entiers, arrondis vers le bas et bornés entre zéro et `resolution.pool.max`, pas des réussites automatiques : chaque dé restant peut échouer. L'absorption lancée retire toujours des réussites après le jet de dégâts ; elle ne réduit pas une réserve de dés, donc le minimum ne protège pas les réussites contre elle. La résistance et l'immunité s'appliquent toujours. Les coups qui dépensent de l'initiative ignorent le minimum, comme ils ignorent les dégâts d'arme et l'absorption ; les coups qui prennent de l'initiative l'utilisent.
+### Sauvegardes contre des états, des dégâts ou la magie
 
-Une arme peut remplacer le minimum commun avec `item.attack.damage.minimum`. Il accepte les mêmes références de valeur sur son porteur, ou `{ "stat": "overwhelming" }` pour l'une des statistiques numériques propres à l'objet. Un zéro déclaré remplace aussi le minimum commun. Cela diffère du `floor` d'arme existant, qui garantit une quantité de dégâts après absorption. Les clauses de dégâts supplémentaires et les effets supplémentaires ne reçoivent pas d'autre minimum. Le registre du combat et le journal affichent le minimum résolu à côté des dés. La clé de combat et la clé d'arme nécessitent toutes deux **Capability API 1.146** dans un package, y compris pour les armes dans des fichiers de catalogue externes.
-
-<a id="a-hit-that-dazes"></a>
-
-### Un coup qui étourdit
+Un modificateur avec `to: "saves"` peut porter `against`. Il faut au moins l'un de `conditions` (identifiants d'états de la fiche), `damage` (types de dégâts) ou `magic: true`. Une seule correspondance suffit ; `saves` restreint toujours la sauvegarde concernée, en s'y ajoutant comme un ET. Utilise le `mode: "advantage"` du modificateur, pas `effects`, pour restreindre ainsi l'avantage. Ces modificateurs fonctionnent sur les états, les niveaux de piste ou dérivés atteints et les effets d'objets. Pour les traits de race, dérive une valeur du choix de race de la fiche et attache le modificateur à un niveau atteint quand cette valeur vaut 1. Exemples de modificateurs :
 
 ```json
-"daze": {
-  "over": { "abilityScore": "stamina" },
-  "measure": "damage",
-  "condition": "dazed",
-  "text": "The blow leaves them reeling until their next turn passes."
-}
-```
-
-`combat.daze` est destiné aux combats en réserves. `over` lit la fiche actuelle de la **cible**, juste avant le coup. Un seul coup doit infliger **strictement plus** de dégâts que ce nombre, après absorption, sauvegardes et résistance. Ses clauses de dégâts comptent ensemble ; des coups séparés ne s'accumulent jamais pour étourdir. Sur une piste qui marque par coup, un coup qui inflige des dégâts compte comme un niveau. Un coup qui prend de l'initiative plutôt que de la santé ne peut pas étourdir. `measure` ne vaut pour l'instant que `"damage"`.
-
-La cible saute exactement son prochain tour. D'autres coups étourdissants avant ce tour n'ajoutent pas de tours sautés. Le tour sauté fait quand même avancer les décomptes des états et le reste de la gestion des tours, y compris les changements de round et l'initiative relancée. Enregistrer puis recharger le combat conserve le saut en attente. `condition`, quand il est présent, nomme un état déclaré de la fiche. Le combat le marque jusqu'à ce que le tour sauté soit passé ou que le combat prenne fin. Un état déjà présent est laissé en place ; l'immunité contre l'état empêche la marque mais pas le saut. `text` est une narration facultative, pas un autre effet. Le journal et le contexte de combat du Game Master enregistrent le coup et le saut. La clé nécessite **Capability API 1.147**.
-
-<a id="the-target-chooses-the-wound-kind"></a>
-
-### La cible détermine le type de blessure
-
-Ajoute `remap` à l'association `combat.damageKinds` existante ; garde ses `default`, `byType` et `marks` :
-
-```json
-"damageKinds": {
-  "default": "bashing",
-  "byType": { "bullet": "lethal", "fire": "aggravated" },
-  "marks": "per-point",
-  "remap": [
-    { "when": { "field": "vampire" }, "from": "lethal", "to": "bashing", "tags": ["firearm"] }
-  ]
-}
-```
-
-Un combat en réserves choisit d'abord le type de l'attaque avec son association ordinaire, puis lit le `when` de chaque remappage sur la **cible**. Un nombre non nul active la règle. `from` et `to` doivent tous deux être des types de la piste de blessures de santé. La première règle qui correspond l'emporte ; les remappages ne s'enchaînent pas. On peut en donner au plus 12. Avec `tags`, au moins un doit correspondre à l'attaque : une arme porte déjà `item.tags`, et les mécaniques de catalogue et les dégâts de créature portent déjà `qualities`. Ces noms viennent de `items.tags`. Sans `tags`, toute attaque de ce type peut correspondre. Aucun nouveau champ de tag d'attaque n'est nécessaire.
-
-Le type obtenu décide à la fois de l'**absorption** et des marques de blessure. Ainsi, le coup létal d'une arme à feu peut devenir contondant contre un vampire et utiliser l'absorption contondante ; la même arme à feu contre quelqu'un d'autre, ou une lame contre ce vampire, garde son type ordinaire. Le _type_ de dégâts d'origine de l'attaque reste inchangé pour la résistance et l'immunité. Chaque clause de dégâts utilise son propre type et les tags de l'attaque. Le registre du combat et le journal montrent les types d'origine et remappés, et la prévision de dégâts lit la même règle. Une créature simple sans fiche peut satisfaire une référence constante, mais ne peut pas fournir de valeurs de fiche pour ces règles ; donne-lui une fiche de créature pour cela. Seule la nouvelle clé `remap` nécessite **Capability API 1.148** ; les associations de types de dégâts plus anciennes gardent leur compatibilité existante.
-
-<a id="initiative-that-attacks-move"></a>
-
-### Une initiative que les attaques déplacent
-
-Certains systèmes à réserve gardent l'initiative comme un nombre pour tout le combat et laissent les attaques le déplacer : une façon d'attaquer la prend à la cible, une autre dépense celle de l'attaquant comme dégâts, et quiconque tombe jusqu'à une ligne fixée s'effondre. Un combat `dice-pool` peut l'exprimer (Capability API 1.48) :
-
-```json
-"initiative": {
-  "pool": { "abilityMod": "nerve" },
-  "plus": 3,
-  "resource": {
-    "base": 3,
-    "styles": [
-      { "id": "press", "label": "Press", "takes": { "gain": 1 } },
-      { "id": "telling", "label": "Telling blow", "spends": { "onMiss": [[0, 1], [6, 2], [11, 3]] } }
-    ],
-    "crash": { "at": 0, "condition": "reeling", "bonus": 5, "recoverAfter": 3 }
-  }
-}
-```
-
-- **L'ouverture.** Chacun lance `pool` dés au début du combat, et les réussites plus `plus` forment son nombre ; `resource` exige donc `pool` : des dés additionnés donnent un ordre, pas un nombre de dés. L'`initiativeModifier` d'une créature est sa réserve, puisque tout nombre qu'ajoute un combat à réserve est en dés. Le nombre est conservé : il n'est jamais relancé (`each` est refusé à côté de `resource`), et au début de chaque round l'ordre est trié selon les nombres du moment.
-- **Styles.** Chaque attaque (une ligne d'attaque, une capacité ou une entrée de catalogue qui lance pour toucher et inflige des dégâts, l'action d'une créature qui en inflige, et une action faite d'autres actions) est proposée une fois par style, et un joueur choisit le style avant la cible. Jusqu'à quatre ; chacun prend ou dépense, et au moins un prend. Un choix qui ne nomme aucun style se fait dans le premier ; un choix dans un style où l'attaque n'est pas proposée est refusé. Une attaque garde le style dans lequel elle a été faite jusqu'à sa fin, même quand une réponse change le nombre de son auteur avant qu'elle ne touche.
-- **Un style qui prend.** Sur un coup au but, les dégâts sont lancés comme d'habitude (les dés supplémentaires du coup, les dés de l'arme, l'absorption par type, les réussites automatiques), et ce qu'ils comptent est retiré du nombre de la cible plutôt que de sa santé. L'attaquant gagne le tout plus `gain`.
-- **Un style qui dépense.** Proposé seulement tant que le nombre de l'attaquant est au-dessus de la ligne d'effondrement (0 si tu ne donnes pas de `crash`), et jamais pour une action faite d'autres actions, puisqu'un nombre se dépense sur un seul coup. Sur un coup au but, les dégâts sont le nombre de l'attaquant au moment de l'attaque, en dés contre la cible de dégâts, et rien d'autre : ni dés d'arme, ni dés supplémentaires du coup, ni réussites automatiques, ni absorption. Il marque la santé selon le type de blessure propre à l'attaque. Une fois l'attaque terminée, un nombre qui a touché quelque part revient à `base`, et un nombre qui n'a rien touché perd ce qu'indique `onMiss` pour le nombre avec lequel l'attaque a été faite (une table à seuils : paires `[at least, lose]`, croissantes ; rien sous le premier palier).
-- **L'effondrement.** Un nombre qui tombe à `crash.at` ou en dessous s'est effondré : la `condition` (l'un de tes états, facultatif) est infligée, et celui qui l'a fait tomber là gagne `bonus`. Un échec qui fait s'effondrer son propre auteur ne donne de bonus à personne. Un combattant effondré ne peut pas dépenser. L'effondrement prend fin, état compris, quand son nombre repasse au-dessus de la ligne, après `recoverAfter` de ses propres tours (son nombre revient à `base` au début de ce tour), et quand le combat se termine, quelle qu'en soit l'issue. Quelqu'un dont le jet d'ouverture est sur la ligne ou en dessous commence le combat effondré. `base` doit être au-dessus de `crash.at`, sinon y revenir le ferait s'effondrer à nouveau.
-
-Le menu montre la prévision propre à chaque style : la chance de toucher, et ce que prendrait un style qui prend ou les dégâts que ferait un style qui dépense. Le panneau d'état montre le nombre de chacun, et le journal indique chaque changement et sa raison : "Ada gains 5 initiative for crashing Rats, and is on 14." Le sélecteur du moteur évalue un coup qui prend un tour à l'avance : prendre puis dépenser, comparé à dépenser maintenant puis de nouveau depuis la base.
-
-<a id="what-a-fight-reads-from-mechanics"></a>
-
-### Ce qu'un combat lit dans `mechanics`
-
-`kind` détermine si `amount` représente des dégâts ou des soins ; toute entrée marquée `reaction` reste hors du menu, tout comme une entrée `utility`, sauf si elle modifie ce que le tour lui-même peut contenir (voir ci-dessous). `attackRoll` effectue un jet contre la défense de la cible avec le `toHit` de la liste ; `autoHit` saute entièrement cette étape. `save` lance la sauvegarde de la cible contre la `saveDifficulty` de la liste, et `onSuccess` détermine si une réussite subit la moitié ou rien. `targetCount` indique combien de cibles elle peut viser. Une capacité sans jet d'attaque (une zone contre laquelle chacun effectue une sauvegarde, quelque chose qui touche) lance ses dés UNE FOIS pour toutes les cibles ; une capacité qui lance pour toucher chaque cible relance ses dés à chaque coup au but. `applies` impose des états à ce qu'elle affecte, chacun avec une `duration` de `instant` (sans horloge propre : il reste jusqu'à ce que quelque chose le retire), `until-save` (qui exige `saveEnds` à côté) ou `{ "rounds": n }`, et éventuellement un `saveEnds` qui nomme la sauvegarde et indique si elle se répète à `turn-end` ou `turn-start`. Les rounds se décomptent sur les propres tours du porteur, à la fin de chacun ; `{ "rounds": 1, "at": "turn-start" }` les décompte au début de chacun, ce qui permet de dire "jusqu'au début de ton prochain tour". `"of": "source"` (Capability API 1.119) compte plutôt les tours de celui qui l'a appliqué, à partir de son prochain tour, ce qui permet de dire "jusqu'à la fin de ton prochain tour" à propos de quelqu'un d'autre. Le `{ "duration": { "rounds": 1, "of": "source" }, "endsAfter": "attacked" }` de Guiding Bolt donne l'avantage au prochain jet d'attaque contre sa cible avant la fin du prochain tour du lanceur. Si la source quitte le combat, les rounds se décomptent sur les propres tours du porteur. Le `delays` d'un état de combat (Capability API 1.120) retarde ce qu'utilise son porteur : une action tirée de l'un de ses `catalogs`, payée avec son `budget`, lance un dé de `chance.sides` faces et, à `chance.atLeast` ou plus, elle ne se produit pas encore. Au début du prochain tour du porteur, elle est achevée avec ce même budget et se poursuit comme elle l'aurait fait, réponses comprises ; s'il ne peut pas agir ou n'a plus rien de ce budget, elle est perdue. Ce qu'elle a coûté reste dépensé dans tous les cas. Le Slow de 5e s'écrit `"delays": { "catalogs": ["spells"], "budget": "action", "chance": { "sides": 20, "atLeast": 11 } }`. `endsAfter` retire l'état après le premier `own-attack` (le prochain jet d'attaque du porteur), `attacked` (le prochain jet d'attaque fait contre le porteur) ou `own-save` (la prochaine sauvegarde du porteur), quoi que dise son horloge ; `{ "duration": { "rounds": 1 }, "endsAfter": "own-attack" }` signifie donc "sur sa prochaine attaque avant la fin de son prochain tour". Un état qui dure le temps d'une attaque dure toute cette attaque, dégâts compris, et un nouvel état infligé par le même coup reste. Les deux nécessitent Capability API 1.45. `temporary` accorde des points temporaires à la réserve de santé, qui ne se cumulent jamais : la plus grande protection reste. `scales` augmente la quantité du nombre de DÉS supplémentaires que sa table donne pour la valeur lue. `cost` se paie par la commande `use` de la fiche elle-même, et `budget` remplace la partie de l'économie dépensée.
-
-`plus` contient jusqu'à trois quantités SUPPLÉMENTAIRES sur le même coup, à côté de `amount`, chacune avec son propre jet et son propre type ("and 2d6 fire"). Une clause est `{ "dice": "2d6", "flat": 1, "type": "fire" }` et peut porter sa propre `save`, `{ "save": "con_save", "difficulty": 13, "onSuccess": "none" | "half" }`, que lance la CIBLE indépendamment de ce que l'action lui demandait déjà : `none` supprime toute cette clause en cas de réussite, `half` en laisse la moitié, et le reste du coup demeure intact dans les deux cas. Sans `difficulty`, elle reprend le nombre utilisé par la sauvegarde de l'action, puis la `saveDifficulty` de la liste. Un critique double les dés de chaque clause selon la même règle que ceux de la première quantité ; une clause sans `type` reprend le type de dégâts du coup, et le coup entier reste UN test de concentration, avec les dégâts additionnés, et un test de chute. Une clause nécessite un `amount` à accompagner, et un `heal` n'en porte aucune.
-
-```json
-{
-  "kind": "attack",
-  "attackRoll": true,
-  "amount": { "dice": "1d8" },
-  "damageType": "piercing",
-  "plus": [{ "dice": "2d6", "type": "fire" }]
-}
-```
-
-Trois clés indiquent ce qu'une entrée fait à l'économie du tour lui-même, et une entrée `utility` qui en déclare une est proposée au lieu d'être écartée :
-
-- `free` : elle ne coûte aucun budget. Elle paie toujours le `cost` indiqué et ne peut pas aussi nommer un `budget`.
-- `gives` : `[{ "budget": "action", "count": 1 }]`, jusqu'à quatre. L'utiliser ajoute immédiatement à ces budgets, avec un plafond égal à ce qu'un tour contient plus le don, pour que rien ne puisse être mis de côté pour un tour ultérieur.
-- `standard` : `{ "actions": ["dash", "disengage", "hide"], "budget": "bonus" }`. Son détenteur peut effectuer ces actions standard avec CE budget. Elles sont proposées à côté des actions ordinaires sous la forme `standard:<id>@<budget>`, et l'entrée elle-même reste hors du menu lorsqu'elle n'est que cette permission, car une permission n'est pas quelque chose que l'on exécute.
-
-Deux clés de plus disent ce que coûte une attaque ou une utilisation (Capability API 1.856). Elles se placent sur toute entrée prise dans le menu et sur l'`use` d'un objet :
-
-- `actions` : un nombre entier de 1 à 10, combien de son budget coûte une utilisation. Un quand la clé est omise. Le prix entier sort d'un seul budget : celui de l'entrée (son `budget`, ou celui de sa liste), ou un budget qu'un `grants` d'état lui offre. Les actions supplémentaires qu'un état ajoute au budget propre de l'entrée comptent pour le prix. Un budget accordé est séparé et n'est jamais ajouté à celui de l'entrée, donc deux unités laissées sur l'un et une sur l'autre ne paient pas une utilisation qui en coûte trois. Une utilisation n'est proposée que tant qu'un budget contient le prix entier. Elle ne peut pas s'écrire à côté de `free`, sur une entrée qui ne donne que la permission d'une action `standard` ou `hiding`, car personne n'en effectue, ni à côté d'un `rescue` qui ne nomme aucun `budget`, car rien ne le paierait. Le nombre propre à l'entrée passe avant la colonne `actions` de la liste.
-- `lighter: true` : une attaque faite avec cette entrée prend les échelons `lighter` de `combat.attackRoll.multipleAttack` à la place des échelons habituels. Elle est refusée si ces échelons ne sont pas écrits. L'`attack` d'un objet prend la même clé.
-
-Voir [Attaques suivantes et actions qui coûtent plus cher](#later-attacks-and-actions-that-cost-more).
-
-Une entrée du nouveau `kind: "rider"` est PASSIVE : personne ne l'exécute, elle n'apparaît jamais au menu et ajoute automatiquement une clause de dégâts au premier coup au but admissible d'une période. Elle porte `rider` et rien d'autre qui puisse être exécuté :
-
-```json
-{
-  "kind": "rider",
-  "rider": {
-    "on": "hit",
-    "sources": ["attacks"],
-    "requires": { "column": "finesse" },
-    "when": ["advantage", "ally-adjacent-no-disadvantage"],
-    "oncePer": "turn",
-    "amount": { "dice": "1d6" }
-  },
-  "scales": {
-    "from": { "field": "level" },
-    "table": [
-      [1, 0],
-      [3, 1]
-    ]
-  }
-}
-```
-
-`sources` nomme les listes d'attaques dont elle provient et `requires` une colonne vraie de leurs lignes ; ainsi, un effet supplémentaire qui ne se déclenche qu'avec certaines armes les précise sans qu'Engine sache ce qu'est une arme. N'indiquer ni l'un ni l'autre signifie n'importe quel coup au but de son détenteur. Une arme tenue depuis le sac n'est pas une ligne ; `weapons` (Capability API 1.70) nomme donc aussi les tags d'objet sur lesquels il se déclenche : `"weapons": { "tags": ["finesse",
-"ranged"] }` se déclenche sur un coup au but avec une arme tenue portant l'un ou l'autre tag, frappe de la main secondaire comprise. Ne nommer que `weapons` ne se déclenche sur aucune ligne, et ne nommer que des lignes ne se déclenche sur aucune arme tenue. `when` accepte N'IMPORTE LAQUELLE des options : `advantage` est l'orientation finale du jet d'attaque, et `ally-adjacent` désigne un allié de l'attaquant debout et capable d'agir, à une case de la cible sur un plateau et n'importe où sans plateau. `ally-adjacent-no-disadvantage` (Capability API 1.126) exige aussi que le jet final ne soit pas avec désavantage une fois avantage et désavantage annulés ; l'exemple ci-dessus l'utilise pour Sneak Attack. `oncePer` vaut `turn` (renouvelé au début de chaque tour, de sorte qu'un coup porté pendant qu'un autre agit peut encore en bénéficier) ou `round`. `amount` augmente avec le `scales` de l'entrée, et `type` est le type de dégâts, celui du coup par défaut.
-
-<a id="creatures-a-bestiary-a-fight-reads"></a>
-
-### Créatures : un bestiaire lu par le combat
-
-Un catalogue qui déclare `"holds": "creatures"` contient des adversaires au lieu de lignes de fiche. Il n'alimente aucune liste, le sélecteur de l'éditeur de fiches ne le propose jamais, et tous ses nombres utilisent les clés déjà déclarées par ton bloc `combat`. Il nécessite un bloc `combat` et une échelle `threat`, car une créature est classée sous l'un de tes propres paliers.
-
-```json
-{
-  "id": "road_trouble",
-  "label": "Road trouble",
-  "holds": "creatures",
-  "filters": [{ "id": "tier", "label": "How bad", "type": "text" }],
-  "entries": [
-    {
-      "id": "rust-jackal",
-      "label": "Rust Jackal",
-      "summary": "A lean thing that lives on the metal roads.",
-      "filters": { "tier": "Pack trouble" },
-      "creature": {
-        "health": { "dice": "3d6" },
-        "defense": 6,
-        "initiativeModifier": 1,
-        "speed": 16,
-        "abilities": { "brawn": 1, "wits": 0, "heart": -1 },
-        "tier": "pack",
-        "actions": [
-          {
-            "id": "bite",
-            "name": "Bite",
-            "budget": "act",
-            "toHit": 2,
-            "damage": { "dice": "1d6", "flat": 1, "type": "cut" },
-            "reach": 2
-          },
-          {
-            "id": "worry",
-            "name": "Worry",
-            "budget": "act",
-            "toHit": 2,
-            "damage": { "dice": "1d4", "type": "cut" },
-            "applies": [{ "condition": "shaken", "duration": { "rounds": 2 } }]
-          },
-          {
-            "id": "snap_and_worry",
-            "name": "Snap and worry",
-            "budget": "act",
-            "sequence": [
-              { "action": "bite", "times": 1 },
-              { "action": "worry", "times": 1 }
-            ]
-          }
-        ]
-      }
-    }
-  ]
-}
-```
-
-Les nombres ci-dessous sont la manière directe d'écrire une créature. Une créature écrite dans les termes de ton ensemble de règles, sous forme de `sheet`, tire plutôt `health`, `defense`, `initiativeModifier`, `speed`, `abilities`, `saves`, `checks`, `soak` et `hardness` de cette fiche (voir "Une créature écrite dans les termes de ton ensemble de règles", ci-dessous).
-
-- `health` : un nombre, ou `{ "dice": "3d6", "flat": 2 }`, lancé une fois à la création du combat. Une prévision lit la moyenne, donc un menu ne promet jamais un dé que personne n'a lancé.
-- `defense`, `initiativeModifier`, `speed` : ce contre quoi l'attaque est lancée, ce qui est ajouté à l'initiative (ou, quand l'initiative est lancée comme une réserve, combien de dés elle lance) et la distance parcourue en un tour, dans ton unité de distance.
-- `abilities` et `saves` : indexés par les identifiants de caractéristiques et de sauvegardes déclarés par ta fiche. Une sauvegarde absente vaut zéro.
-- `checks` : ce qu'elle ajoute dans une confrontation, indexé par les identifiants de `combat.checks`. Un test qu'elle ne nomme pas vaut zéro. Capability API 1.43.
-- `soak` : dans un combat `dice-pool` uniquement, ce qu'elle absorbe : `all` pour toute blessure, `byKind` pour un type de ta piste de santé. Capability API 1.47.
-- `hardness` : quand l'initiative est un nombre que les attaques déplacent, un coup qui dépense et dont les dés sont inférieurs à cette valeur ne fait rien. Capability API 1.56.
-- `speeds` et `hover` : la façon dont elle se déplace en plus de la marche (voir Autres façons de se déplacer, sous Positions). Capability API 1.113.
-- `shield: true` : ses mains sont prises, donc l'alternative `twoHanded` d'une action ne s'applique pas. Capability API 1.102.
-- `size` : l'une des `combat.sizes`, par identifiant, que lit le `maxSizeAbove` d'une confrontation (voir Tailles et DD d'évasion). Capability API 1.103.
-- `type` et `tags` : l'un des `combat.creatureTypes.types` et jusqu'à huit de ses `tags`, par identifiant, que lisent les tests de cible (voir Types de créatures et tests de cible). Capability API 1.168.
-- `resist`, `vulnerable`, `immune` : types de dégâts comparés sans tenir compte de la casse et vérifiés contre `combat.damageTypes` si tu en déclares. Une entrée `resist` ou `immune` peut aussi dire ce qui la traverse, `{ "type": "tearing", "except": ["silver"] }` : un coup porté par une arme (un objet) qui porte l'un de ces tags d'objet est subi tel quel (Capability API 1.55, voir [Les armes en combat](ruleset-items.md#weapons-in-a-fight)), tout comme une action dont les `damage.qualities` ou une entrée de catalogue dont les `mechanics.qualities` en nomment un (Capability API 1.101). `conditionImmunities` nomme tes propres états, ou une piste que lisent tes `combat.levels` (Capability API 1.115).
-- `tier` : le barreau de `combat.threat` auquel elle appartient.
-- `loot` (Capability API 1.63) : l'identifiant de la table de butin qu'un combat gagné lance pour elle (voir [Butin](ruleset-items.md#loot)).
-- `inventory` (Capability API 1.795) : ce qu'elle peut porter au début d'un combat, jusqu'à 16 lignes. Chaque ligne nomme l'un de tes objets (`item`, sous la forme `<catalog>/<entry>`) ou l'une de tes tables de butin (`table`), avec `chance` (sur cent, 100 par défaut) et `count` (un nombre ou des dés, 1 par défaut ; une table est tirée autant de fois). Un `item` qui n'est pas l'un de tes objets, comme un sort, est refusé. Elle utilise ce qu'elle peut pendant le combat : une créature dotée d'une `sheet` utilise ses objets comme un membre de l'équipe, et un simple bloc de statistiques utilise un objet dont le `use` est consommé à l'utilisation et ne lit rien de son utilisateur (une potion, une huile). Ce qui lui reste tombe lorsqu'elle est vaincue, en plus de son `loot` ; si elle s'enfuit, elle l'emporte. Le GM (maître du jeu) peut à la place donner à un adversaire son propre inventaire (`carrying` dans la rencontre), qui remplace ces lignes.
-- `traits` : de courtes paires nom/texte montrées au Game Master. Elles ne sont jamais résolues, donc tout ce qui contient des nombres appartient à une action.
-- `signaturePoints` : points rendus au début de son propre tour et dépensés pour les actions `signature`.
-- `riders` : jusqu'à quatre, identiques au `rider` d'une entrée de catalogue, écrits sur le bloc. Chacun vaut `{ "id": "pack", "name": "Pack", "on": "hit", "oncePer": "turn" | "round", "amount": { "dice": "1d6" } }`, avec un `type` facultatif et un `actions` facultatif qui nomme les actions de ce bloc sur lesquelles il se déclenche. L'effet supplémentaire d'un bloc ne lit aucune liste de fiche : `sources` et `requires` sont donc les deux clés qu'il ne possède pas. Une créature écrite sous forme de fiche reçoit les effets supplémentaires de ses listes, exactement comme un personnage.
-- `actions` : jusqu'à douze, chacune avec son propre `id`. Une action porte ce qu'un bloc de statistiques écrit à la main porte (`toHit`, `autoHit`, `damage`, `save`, `applies`, `targetCount`, `reach`, `range`, `area`), plus quatre éléments propres aux créatures. `reach` est sa portée de frappe, `range` sa portée de lancer ou de tir et `area` sa forme d'impact, le tout dans ton unité de distance ; `range` peut être un simple nombre ou `{ "normal": 30, "long": 120 }` si elle porte plus loin avec une pénalité, et `area` vaut `{ "shape": "burst" | "cone" | "line", "size": n, "friendlyFire": false }` (voir Positions) :
-  - `uses` : `{ "per": "encounter" | "day", "count": n }`. Lorsqu'ils sont épuisés, l'action quitte le menu.
-  - `recharge` : `{ "dice": { "count": 1, "sides": 6 }, "from": 5 }`. Elle commence le combat disponible, est dépensée à l'utilisation, puis lance les dés au début du propre tour de la créature : `from` ou plus la rétablit. Le journal contient les dés dans les deux cas.
-  - `damage.alternatives` (Capability API 1.102) : jusqu'à quatre quantités qu'elle inflige à la place de la première, chacune `{ "when": ..., "dice": "1d10", "flat": 3 }`, la première qui s'applique l'emportant. Le type, les clauses et les qualités restent ceux de l'action. `"when": "twoHanded"` s'applique sauf si la créature a `"shield": true`, ce qui correspond au "or 8 (1d10 + 3) slashing damage if used with two hands" de 5e ; `"when": { "selfHealthAtMost": 0.5 }` s'applique tant que sa santé ne dépasse pas cette part de son maximum, ce qui correspond au "or 5 (2d4) piercing damage if the swarm has half of its hit points or fewer" d'une nuée. La prévision du menu et le coup la lisent tous deux telle qu'elle est.
-  - `sequence` : d'autres actions du même bloc, dans l'ordre, chacune avec sa propre cible. **C'est ainsi que s'écrit une créature qui frappe deux fois en une action.** Un budget paie toute la séquence. Une séquence ne porte rien de propre et ne peut jamais nommer une autre séquence.
-  - `actions` et `lighter` (Capability API 1.856) : `actions` est combien de son budget coûte une utilisation, un nombre entier de 1 à 10 (un quand il est omis), et `lighter: true` fait prendre à ses attaques les échelons `lighter` de `combat.attackRoll.multipleAttack`. Une séquence est payée une fois, par ses propres `actions`, et les actions qu'elle nomme ne sont pas facturées de nouveau. Une action `free`, `signature` ou `lair` ne dépense aucun budget, donc elle ne prend pas d'`actions`. Voir [Attaques suivantes et actions qui coûtent plus cher](#later-attacks-and-actions-that-cost-more).
-  - `signature` : `{ "cost": n }`, payée avec les points de la créature plutôt qu'un budget et uniquement pendant qu'un autre agit : le combat la propose dans la fenêtre entre deux tours (voir Fenêtres).
-  - `reaction` : le même objet que le `mechanics.reaction` d'une entrée de catalogue (voir Fenêtres) : l'action ne figure sur le menu d'aucun tour et est proposée à la place au moment qu'elle nomme. Une réaction n'est pas aussi une action distinctive, et aucune séquence ne peut en faire une.
-  - `self: true` : elle s'applique à la créature elle-même plutôt qu'à quelqu'un d'autre, et ne prend donc ni `targetCount` ni `area`. Les deux nécessitent Capability API 1.46. Une parade (Parry) est les deux, avec un état `parrying` qui ajoute 2 à la défense :
-
-    ```json
-    {
-      "id": "parry",
-      "name": "Parry",
-      "budget": "reaction",
-      "self": true,
-      "reaction": { "on": "hit" },
-      "applies": [{ "condition": "parrying", "duration": { "rounds": 1 }, "endsAfter": "attacked" }]
-    }
-    ```
-- Une sauvegarde nécessite une difficulté sur l'action elle-même : `save.difficulty` pour une sauvegarde imposée par l'action, ou `saveDifficulty` pour un état qui prend fin sur sauvegarde lorsque l'action n'a pas sa propre sauvegarde. Une action de bloc s'écrit avec des nombres simples même sur une créature dotée d'une fiche : ce nombre réside donc sur l'action. La sauvegarde d'une clause peut omettre sa `difficulty` et reprendre ce même nombre.
-- `damage.plus` est la même liste de clauses que le `plus` d'une entrée de catalogue, et se lit exactement de la même manière : `"damage": { "dice": "1d6", "flat": 2, "type": "piercing", "plus": [{ "dice": "1d4", "type": "fire" }] }` est une morsure qui porte la chaleur comme quantité distincte, avec sa propre résistance et son propre doublement.
-
-Une action de créature peut rendre des points de vie avec `heal` (des dés, une quantité fixe ou les deux), plafonnés au maximum de sa cible. `targets: "ally"` atteint son propre camp, elle-même comprise ; `targets: "any"` atteint l'un ou l'autre camp. Sans `targets`, elle atteint l'autre camp comme avant. Ces clés nécessitent Capability API 1.121. Un soin ne porte ni `damage`, ni `toHit`, ni `save`, ni `area` ; `targets` n'accepte ni `self` ni `sequence`, et une séquence ne porte aucune de ces clés. Le Healing Touch d'un deva s'écrit :
-
-```json
-{
-  "id": "healing_touch",
-  "name": "Healing Touch",
-  "budget": "action",
-  "heal": { "dice": "4d8", "flat": 2 },
-  "targets": "ally",
-  "uses": { "per": "day", "count": 3 }
-}
-```
-
-Le `spellcasting` d'une créature (Capability API 1.123) lance des sorts de catalogue sans dépenser d'emplacements ni de points. Ses `saveDifficulty` et `toHit` fournissent les nombres du sort ; une créature avec une `sheet` peut les omettre pour utiliser les nombres d'incantation de sa fiche. Une créature simple doit fournir chaque nombre dont ses sorts ont besoin. Chaque `entry` nomme une entrée de catalogue existante avec des `mechanics`. Des `uses` omis signifient à volonté ; `level` est le niveau de lancement pour la mise à l'échelle `perCostStep`, ou la base de l'entrée s'il est omis. L'entrée fournit toujours son budget, ses cibles, sa concentration, ses réactions, ses zones et ses invocations. La liste d'une dryade pourrait s'écrire ainsi ; ces identifiants de sorts sont donnés à titre d'illustration et doivent être fournis dans un catalogue `spells` :
-
-```json
-"spellcasting": {
-  "saveDifficulty": 14,
-  "spells": [
-    { "entry": "spells/druidcraft" },
-    { "entry": "spells/entangle", "uses": { "per": "day", "count": 3 } },
-    { "entry": "spells/goodberry", "uses": { "per": "day", "count": 3 } },
-    { "entry": "spells/barkskin", "uses": { "per": "day", "count": 1 } },
-    { "entry": "spells/pass-without-trace", "uses": { "per": "day", "count": 1 } },
-    { "entry": "spells/shillelagh", "uses": { "per": "day", "count": 1 } }
-  ]
-}
-```
-
-Pour un cercle de guenaudes, ajoute `"coven": { "id": "marsh_hags", "size": 3, "within": 30 }` à côté de `spells` et `"coven": true` sur chaque sort partagé. Ces sorts ne sont proposés que tant qu'au moins trois combattants debout du camp du lanceur portent cet identifiant de cercle, chacun à 30 unités de distance de l'ensemble ou moins du lanceur, en simple distance de cases. Sans plateau, tous les membres debout comptent. Les utilisations de chaque sort forment une réserve commune à ce cercle, indexée par identifiant de cercle et par entrée. Un bloc de cercle nécessite un sort de cercle et un sort de cercle nécessite le bloc ; les entrées en double sont refusées. Une créature proposée par le Game Master perd son `spellcasting` quand elle est ramenée dans les limites, car une échelle de menace ne peut pas borner une liste de sorts.
-
-La copie de test d'un brouillon 5e utilisée par le moteur, `docs/development/ruleset-5e-2014.example.json`, contient un bestiaire de cinq créatures écrites à la main, couvrant une séquence, une recharge, une sauvegarde avec un état, des résistances et immunités, des utilisations limitées, des points d'actions distinctives et une créature écrite sous forme de fiche. Le bestiaire complet du SRD se trouve dans le fichier `catalogs/creatures.json` du [package officiel 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014).
-
-#### Une créature écrite dans les termes de ton ensemble de règles
-
-Une créature ne doit pas forcément s'écrire avec des nombres simples. Donne-lui plutôt une `sheet`, avec exactement la structure d'une fiche de personnage, et le combat la construit comme un membre du groupe : sa santé, sa défense, ses sauvegardes, son initiative, sa vitesse et chaque attaque et capacité de ses listes résultent de tes propres formules de fiche. C'est ainsi qu'un ensemble de règles indique que ses adversaires possèdent les mêmes caractéristiques, compétences et listes que ses personnages, quelles qu'elles soient. Le Toll Warden d'Ember Roads :
-
-```json
-{
-  "id": "toll-warden",
-  "label": "Toll Warden",
-  "creature": {
-    "tier": "pack",
-    "traits": [{ "name": "Knows the road", "text": "It will not follow anyone past the last milestone." }],
-    "sheet": {
-      "abilities": { "brawn": 2, "wits": 1, "heart": 1 },
-      "skills": { "sway": "trained" },
-      "fields": { "calling": "Hauler", "toughness": 3 },
-      "lists": {
-        "gear": [{ "name": "Toll hook", "swing": "brawn", "damage": "1d6", "harm": "cut" }],
-        "knacks": [{ "name": "Hold the Line", "_catalog": "knacks/hold-the-line" }]
-      }
-    }
-  }
-}
-```
-
-- **Chaque partie est facultative** : `abilities`, `skills`, `saves`, `bonuses`, `fields` et `lists`, indexés par les identifiants déclarés dans ta fiche. Tout élément omis prend la valeur par défaut de ta fiche, exactement comme sur un personnage vierge. Le Grit du gardien vaut 9 parce que ton `grit_max` additionne 4, sa Toughness et son Brawn, et sa Guard vaut 7 pour une raison similaire.
-- **Chaque nombre n'a qu'une source.** Une créature avec une fiche ne fournit pas aussi `health`, `defense`, `initiativeModifier`, `speed`, `abilities`, `saves` ou `checks`, et Engine refuse le fichier si elle le fait. Elle peut n'avoir aucune `actions` propre, puisque ses listes définissent ce qu'elle fait. Une créature sans fiche fournit toujours les trois premiers et au moins une action.
-- **Elle est vérifiée comme les données d'auteur qu'elle est.** Chaque identifiant doit être déclaré par ta fiche ; une compétence ou sauvegarde prend l'un des paliers de maîtrise que tu lui proposes ; un champ, score, bonus ou colonne contient ce qu'il est déclaré contenir (un entier dans son intervalle, une de ses valeurs, etc.), et une liste ne contient pas plus de lignes qu'elle n'en autorise. Il n'y a pas de partie `live`, car le combat conserve les dépenses de la créature.
-- **Une ligne peut provenir d'un catalogue.** `_catalog: "<catalog>/<entry>"` nomme l'entrée dont une ligne a été sélectionnée, comme sur une fiche de personnage, et le combat lit dans cette entrée le coût et l'effet de la ligne. Le catalogue doit alimenter cette liste. Quand le catalogue est intégré au fichier, l'entrée doit s'y trouver ; quand il possède son propre fichier, une ligne qui nomme une entrée absente de ce fichier ne donne rien à la créature. Les catalogues nommés par les fiches d'un bestiaire sont chargés pour le combat avec le bestiaire.
-- **Ce que l'entrée indique à côté de la fiche compte toujours** : `tier`, `traits`, `actions`, `signaturePoints`, `riders`, `resist`, `vulnerable`, `immune` et `conditionImmunities`.
-- **Elle paie dans ses propres réserves.** Elles commencent pleines ; elle les dépense pour ce que lui donnent ses listes, et les paiements supérieurs (un sort avec un emplacement supérieur) lui sont proposés exactement comme à un membre du groupe, qu'Engine ou le Game Master décide pour elle. Hold the Line coûte de la Luck au gardien.
-- **Avec une piste de blessures, sa santé est la piste.** Un coup marque la propre piste de la créature selon tes `damageKinds`, après application de ses `resist`, `vulnerable` et `immune` ; une créature immunisée à un type de dégâts n'en reçoit donc aucune marque.
-- **Elle reste un adversaire.** À zéro, elle est hors combat plutôt que mourante ; elle ne lance jamais de sauvegarde contre la mort ; l'écran montre ce qu'il montrait toujours d'un adversaire et rien de sa fiche, et aucune de ses dépenses n'est réécrite ailleurs, même si un personnage porte le même nom.
-- **Une fiche dont la santé totale est nulle** est exclue du combat, et le journal d'ouverture explique pourquoi, plutôt que de faire entrer quelque chose que personne ne peut blesser.
-- Une couche qui retire une valeur d'un de tes champs énumérés ne supprime jamais une créature qui l'utilise : tant que la couche est active, ce champ prend sa valeur par défaut pour la créature, exactement comme pour un personnage, et la créature n'est pas refusée pour cette raison.
-- Un Game Master peut aussi en inventer une, qui reste limitée à son palier (voir Adversaires que personne n'a écrits).
-- Un package qui en fournit une déclare Capability API 1.34.
-
-Le Toll Sergeant du brouillon 5e est la même chose sur une fiche d20 : son Armor Class, ses points de vie, ses sauvegardes et ses deux frappes par action proviennent de ses propres champs et de sa liste d'attaques.
-
-#### Adversaires que personne n'a écrits
-
-Lorsqu'un Game Master invente un adversaire, Engine ramène la proposition sur ton échelle `threat` avant tout jet : la santé dans la plage du palier ; la défense, le bonus d'attaque et les difficultés de sauvegarde au maximum à deux au-dessus du palier ; et les dégâts diminués jusqu'à ce que le meilleur round de la créature (sa séquence la plus forte ou son action individuelle la plus forte, mesurée contre une cible) entre dans le `damagePerRound` du palier. Il réduit d'abord le nombre de dés, puis la partie fixe, puis une frappe d'une séquence, et seulement ensuite la taille du dé, sans jamais réduire quoi que ce soit à néant. Les noms absents de ton ensemble de règles sont retirés : types de dégâts, états et sauvegardes inconnus, ainsi que tout ce qui dépasse les six premières actions. Un palier jamais déclaré se rabat sur le bas de ton échelle. Chaque changement est renvoyé sous forme d'une phrase simple pour que le journal puisse expliquer son intervention.
-
-Une invention peut aussi s'écrire sous forme de `sheet`, comme une créature de bestiaire ; c'est ainsi qu'un mage inventé obtient emplacements et sorts. Le Game Master voit les identifiants de ta fiche et ce que chacun peut contenir, les listes lues par le combat et les noms que tes catalogues leur proposent ; ainsi, un sort est nommé plutôt que décrit : une ligne qui nomme une entrée de catalogue, quelle que soit sa casse, devient cette entrée, et les propres valeurs du Game Master (comme la préparation d'un sort) s'appliquent par-dessus. La fiche est lue avec tolérance, car un modèle l'a écrite : un nom absent de ton ensemble de règles est retiré, une valeur est ajustée à son champ ou sa colonne, et les nombres écrits à côté de la fiche ne sont pas utilisés.
-
-Une créature inventée qui n'est pas un boss est limitée à ce que ton ensemble de règles lui ouvre. Un filtre de catalogue avec `startFrom` nomme le champ de fiche qui organise ses entrées (la liste de sorts du package 5e par `class`), et une créature inventée ne conserve que les entrées dont le filtre correspond à sa propre valeur de ce champ, selon la comparaison utilisée à l'ouverture du sélecteur. Ainsi, un Sorcerer n'a jamais toute la liste de sorts, et une créature sans classe indiquée ne reçoit rien d'un catalogue organisé par classe. Les choix laissés ouverts sont ensuite complétés sans interroger à nouveau le Game Master : pour chaque liste dont les lignes ne comptent qu'une fois choisies (`onlyWhen` sur une source de capacités de combat), parmi les entrées accessibles qu'elle peut payer avec ses propres réserves, chaque réserve qu'elle possède reçoit un petit nombre d'entrées (davantage pour une créature plus compétente), tout comme ce qu'elle peut utiliser à volonté. Ce qu'elle reçoit dépend de son tempérament et de sa compétence, les mêmes qui gouvernent son combat : une créature protectrice ou de soutien cherche ce qui soutient son camp ; une téméraire, les dégâts ; une méthodique ou patiente, ce qui entrave un ennemi ; et plus elle est compétente, plus elle risque de porter une réaction, un contre ou tout autre élément qui modifie le tour. Le tirage vient de la graine du combat, donc un même combat complète toujours de la même façon. Une ligne que le Game Master a nommée dans une telle liste compte comme choisie.
-
-Une liste dont la source de capacités de combat indique `invented: false` est retirée de ce que le Game Master voit pour une fiche inventée, et les lignes qu'il y écrit sont écartées, boss ou non, avec une phrase qui les nomme.
-
-Un boss appartient entièrement au Game Master, en tant qu'exception possible : rien ne lui est retiré hormis une liste fermée, et rien n'est complété.
-
-Puis l'un comme l'autre est limité à son palier :
-
-- La santé entre dans la plage du palier par l'unique champ dont elle est lue : le maximum de la réserve est ce champ, ou une `sum` contenant exactement un champ (le maximum de points de vie de 5e, la Toughness d'Ember Roads). Une formule de santé sans champ unique reste telle quelle, et le journal le précise. La longueur d'une piste de blessures t'appartient et ne change jamais.
-- Une fois la créature construite, la défense, le bonus d'attaque et les difficultés de sauvegarde sont limités à deux au-dessus du palier, et les dégâts diminuent jusqu'à ce que son meilleur round entre dans le `damagePerRound` du palier, en comptant le plus gros paiement qu'elle peut se permettre. Ce qu'achète un paiement supérieur diminue d'abord, puis les dés, la partie fixe, une frappe, et seulement ensuite la taille du dé.
-
-Ton propre bestiaire n'est jamais plafonné. Ce sont des données que tu as écrites, donc Engine les accepte telles quelles.
-
-#### Créatures rencontrées dans la nature
-
-Capability API 1.863 ajoute trois clés pour les rencontres dans la nature sur la carte du monde d'une partie, où l'équipe rencontre au hasard les créatures des lieux sur les routes et dans la nature. Engine vérifie ces clés lorsqu'il importe ton ensemble de règles. Les rencontres dans la nature qui les lisent ne sont pas encore dans cette version ; pour l'instant, ces clés ne font donc que préparer ton bestiaire à leur arrivée. Un ensemble de règles qui utilise l'une d'elles déclare 1.863.
-
-La carte du monde donne à chaque portion de territoire un niveau de danger de 1 à 30 : faible là où commence une partie, plus élevé vers ses confins lointains et hostiles. `combat.threat.wildLevels` indique quels niveaux de ton équipe cette plage couvre, sous la forme `[lowest, highest]`. Un ensemble de règles 5e écrirait `[1, 20]`. Sans cette clé, Engine utilisera le `byLevel` le plus bas et le plus haut de ton budget de rencontre, ou 1 à 20 si tu n'as pas de budget.
-
-Chaque créature peut indiquer où elle vit :
-
-```json
-"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
-```
-
-Les terrains sont `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground` et `urban`. Une créature avec `habitats` ne sera rencontrée que sur ces terrains. Une créature sans cette clé sera rencontrée partout où ne vit aucune créature qui nomme le terrain.
-
-Écris `"wild": false` sur une créature qui ne devrait jamais être rencontrée au hasard, comme un antagoniste prévu pour une scène précise ou une forme qu'un sort donne à quelqu'un. Une créature avec `legendaryResistance`, `lairInitiative` ou `signaturePoints` compte comme un boss et n'est jamais rencontrée au hasard non plus.
-
-<a id="positions-a-fight-on-a-board"></a>
-
-### Positions : un combat sur un plateau
-
-Un combat se déroule dans l'imagination jusqu'à ce que ton bloc indique la valeur d'une case de plateau. Déclare `distance` et il peut se jouer sur une grille ; mouvement, allonge, portées, zones, ligne de vue, couverture et frappes sur quelqu'un qui s'éloigne prennent alors un sens. Chacun est un nombre que tu as écrit ; Engine fournit le plateau et rien d'autre.
-
-```json
-"distance": { "label": "ft", "perCell": 5 },
-"ranged": { "long": "disadvantage", "adjacentFoe": "disadvantage" },
-"cover": { "bonus": 2, "threeQuarters": 5, "saves": ["dex_save"], "creatures": true },
-"opportunity": { "budget": "reaction" }
-```
-
-Ember Roads n'en déclare qu'une ligne, et rien d'autre ; c'est tout l'intérêt : le reste n'est pas obligatoire.
-
-```json
-"distance": { "label": "paces", "perCell": 2 }
-```
-
-**La case.** `distance.perCell` indique combien de TON unité vaut une case, et `label` nomme cette unité. Toutes les distances du monde du bloc l'utilisent : `economy.movement`, la `speed` d'une créature, le `reach` et le `range` d'une arme, et le `reach` et le `range` d'une action de créature. Un catalogue qui déclare son propre `units.distance` convertit ses `mechanics.range` et `area.size` avec son propre `perCell` ; sinon, il utilise celui-ci. Une distance supérieure à zéro est arrondie à la case la plus proche, jamais à aucune : tout ce à quoi tu as donné un nombre atteint donc au moins une case. Zéro n'est pas une courte distance et conserve son sens propre : un `mechanics.range` de 0 signifie soi-même ou contact (toucher quelqu'un d'autre atteint la case voisine), et une colonne d'arme `reach` ou `range` valant 0 sur une ligne signifie que cette ligne n'a pas cette distance.
-
-**Le combat utilise-t-il un plateau ?** Deux éléments doivent concorder : ton bloc déclare `distance`, et la partie du joueur utilise le style de combat Tactical. Avec le style Turn-Based, ou un ensemble de règles sans `distance`, le combat reste dans l'imagination : n'importe qui peut viser n'importe qui, et rien de ce qui suit n'est lu. Avec le style Narrated, aucun de tes combats ne démarre : le Game Master raconte le combat dans l'histoire, et ton bloc `combat` ne résout rien.
-
-**Les styles qu'une partie peut utiliser.** `combat.styles` nomme les styles de combat qu'une partie utilisant ton ensemble peut jouer, par identifiant : `classic`, `tactical`, `narrated`, ou un style enregistré par un client (jusqu'à 8, chacun une seule fois, et au moins l'un de `classic`, `tactical` et `narrated`). Sans cette clé, tous les styles sont proposés, comme avant. Un ensemble dont les règles exigent un plateau (zones, allonge, couverture, prise en tenaille) indique `"styles": ["tactical"]` : l'assistant New Game et les réglages de la partie ne proposent alors que Tactical, et ses combats ont donc toujours des positions. Une partie déjà sauvegardée avec un style absent de ta liste utilise le premier de ceux que tu listes que le client peut dessiner (le premier style intégré de ta liste, sur un client qui n'a aucun des styles enregistrés que tu listes), et une partie ne peut être créée, ni modifiée dans ses réglages, pour utiliser un style absent de ta liste. Un combat déjà en cours conserve le style avec lequel il a commencé. La liste s'applique que le directeur de combat soit activé ou non : elle limite donc aussi les batailles Turn-Based et Tactical propres à Marinara utilisant ton ensemble. Un ensemble qui utilise `styles` nécessite Capability API 1.379, ou 1.878 si `narrated` est le seul des trois qu'il liste. Ajoute `narrated` à la liste si ton ensemble doit laisser ce choix aux joueurs.
-
-```json
-"combat": {
-  "kind": "attack-vs-defense",
-  "styles": ["tactical"],
-  "distance": { "label": "feet", "perCell": 5 }
-}
-```
-
-**Ce que voit le joueur.** Le plateau est dessiné avec le terrain du style tactique. Chaque case est un bouton, accessible au pointeur ou aux touches fléchées, et indique sa nature, son occupant et ce qu'en fait le choix en cours. Marcher éclaire les cases proposées par le menu, chacune avec son coût DANS TON UNITÉ, trace le chemin et marque en ambre toute case dont le chemin provoquerait la frappe de quelqu'un, nommé sous le plateau. Une option qui prend une cible éclaire les personnes admissibles, à la fois sur le plateau et dans la liste. Une option avec une `area` vise une case, et celle sous le pointeur indique qui serait touché, alliés compris. Le mouvement restant apparaît à côté de tes budgets, toujours dans ton unité. L'écran ne mesure rien : chaque case, coût, chemin, cible et point de visée est envoyé par le serveur.
-
-**Mouvement.** Le déplacement autorisé d'un tour vaut `economy.movement` pour un membre du groupe, ou la `speed` de la créature, divisé par `perCell` et arrondi VERS LE BAS, sans jamais descendre sous une case tant qu'elle peut bouger. Il se recharge au début du propre tour de son détenteur et peut se dépenser avant, entre et après les actions : marcher, frapper, marcher encore. Sous `economy.movementCosts`, un tour commence sans déplacement, et la marche s'achète à la place (voir **Marcher en dépensant une action** plus bas). Entrer dans une case coûte un, ou davantage en terrain difficile. Huit directions, toutes au même coût, car les grilles de jeu de rôle sur table visées fonctionnent ainsi. On peut traverser un allié mais s'arrêter sur personne ; un adversaire est un mur ; on ne peut entrer dans rien de solide ni couper un coin entre deux cases solides.
-
-**Marcher en dépensant une action** (Capability API 1.864). Laissé tel quel, chaque tour commence avec toute sa marche et `dash` en ajoute une autre. Un système où se déplacer dépense l'une des actions du tour écrit `movementCosts` dans `combat.economy` :
-
-```json
-"economy": {
-  "budgets": [{ "id": "action", "label": "Action", "per": "turn", "count": 3 }],
-  "movement": { "field": "speed" },
-  "movementCosts": { "budget": "action" }
-}
-```
-
-`budget` est le budget dont une marche est payée. Il doit être l'un des `budgets` et avoir `per: "turn"`, pour que ce qu'une marche a acheté ne passe pas au tour suivant. La clé demande aussi `economy.movement` et `combat.distance.perCell`, car sans eux il n'y a pas de marche à acheter ni de plateau.
-
-- Un tour, et un combat, commence sans déplacement pour marcher.
-- Choisir une marche plus longue que ce qui reste achète une marche complète pour 1 de ce budget, autant de fois que la marche en a besoin, en un seul choix. Il n'y a pas de bouton à part. Le prix est payé quand la marche commence, et une marche qu'une réaction met en pause n'est pas facturée de nouveau quand elle reprend.
-- Quand celui dont c'est le tour choisit autre chose qui dépense ce budget (une frappe, un sort, se relever), ce qui reste de la marche est perdu. Les options gratuites, les réactions et tout ce qui est payé sur un autre budget n'y mettent pas fin. Ce que l'option accorde elle-même, comme un `dash`, est conservé.
-- Se relever, monter en selle et descendre coûtent 1 de ce budget et aucun déplacement.
-- Sauter, une marche prudente, sortir en grimpant et voler vers le haut ou vers le bas sont aussi des déplacements. Chacun est proposé quand ce qui reste couvre son coût, ou quand acheter une marche le couvrirait, et achète ce dont il a besoin de la même façon.
-- Une marche achetée ajoute tous les modes de déplacement à la fois, vol et nage compris. Une marche qui les mélange est facturée sur la plus rapide.
-
-Prends une marche de 25 sur une grille de cinq pieds, dans un tour de trois actions sur terrain dégagé :
-
-| Le tour | Actions dépensées |
-| --- | --- |
-| Marcher 20 ft | 1 |
-| Marcher 40 ft | 2 |
-| Marcher 75 ft | 3 |
-| Marcher 80 ft | Non proposé |
-| Marcher 10 ft, frapper, marcher 10 ft | 3. Les 15 ft qui restent après la première marche sont perdus à la frappe, donc la seconde marche achète de nouveau une marche complète. |
-| Frapper trois fois | Aucune marche n'est proposée |
-| Marcher 25 ft, puis une option qui coûte 2 | 3 |
-
-`dash` fonctionne comme avant : il accorde une marche complète pour ce qu'il coûte. Un ensemble de règles avec des coûts de marche laisse généralement `dash` hors de `standard`. Un état qui accorde `dash` sur son propre budget est la façon d'écrire une action supplémentaire qui ne peut être dépensée qu'à se déplacer.
-
-Sur le plateau, chaque case que le budget restant peut atteindre est éclairée avec sa distance. Une case qui coûte des actions ajoute "1 action" ou "2 actions" et est dessinée dans une teinte plus pâle. Le journal du combat ajoute "(spends 2 actions)" à une marche qui a acheté du déplacement.
-
-**Autres façons de se déplacer** (Capability API 1.113). Les `speeds` d'une créature donnent la façon dont elle se déplace en plus de la marche, `{ "fly": 60, "swim": 30, "climb": 30, "burrow": 20 }` dans ton unité, et `"hover": true` indique qu'un volant n'a pas besoin de mouvement pour rester en l'air (il lui faut une vitesse `fly`). Celles d'un membre de l'équipe viennent de la fiche par `economy.movementModes`, des références de valeur indexées de la même façon, comme le seraient la vitesse de nage d'une race ou la vitesse de vol d'un sort ; une valeur nulle signifie qu'il ne se déplace pas de cette façon. `speed` et `economy.movement` restent la marche. Sur un plateau :
-
-- le crédit de mouvement est celui de la façon la plus rapide dont ils se déplacent, et chaque case parcourue est retirée de toutes les façons à la fois : une créature qui marche à 30 et vole à 60 peut marcher 10 puis voler 40, et ne jamais marcher au-delà de 30 ;
-- un volant entre dans toute case non solide pour une case, eau et marche de n'importe quelle hauteur comprises ;
-- un nageur traverse l'eau pour une case, et marche sur la terre ferme ;
-- un grimpeur franchit une marche de n'importe quelle hauteur pour ce que coûte le sol sur lequel il pose le pied ;
-- la vitesse de creusement d'un fouisseur est transmise au Game Master et compte comme une marche, puisqu'un plateau n'a pas de sol à creuser.
-
-Chaque pas se fait de la façon la moins coûteuse à laquelle il reste assez de mouvement. Un combat sans plateau n'en lit rien, et quelqu'un qui ne fait que marcher se déplace exactement comme avant.
-
-**Hauteur de vol** (Capability API 1.114). Sur un plateau dont l'ensemble donne `combat.elevation.levelHeight` et `combat.distance.perCell`, un volant se voit proposer Fly up et Fly down là où il se trouve, chacun coûtant un niveau de son vol (un niveau de 5 pieds sur des cases de 5 pieds vaut une case). Jusqu'à 20 niveaux au-dessus du sol qu'il survole. Tant qu'il est en l'air :
-
-- il ne fait que voler, une case par pas, au-dessus de tout ce qui n'est pas solide ;
-- la distance entre lui et n'importe qui d'autre est la plus grande de la distance au sol et de la hauteur qui les sépare : une épée d'une allonge de 5 pieds ne peut pas toucher un dragon à 30 pieds de haut, et sa propre morsure ne peut pas non plus toucher le chevalier ;
-- il a l'avantage de la hauteur sur quiconque est plus bas, comme le lui donnerait une colline ;
-- quitter l'allonge de quelqu'un pour qui il est trop haut ne provoque aucune frappe ;
-- abattu, jeté à terre ou ramené à une vitesse nulle, il tombe sur le sol en dessous comme le dit `falling`, sauf s'il a `hover`.
-
-Voler sur un sol aussi haut que lui, ou plus haut, le fait atterrir, comme un volant au sol vole sur une falaise. Aucune nouvelle clé : un moteur antérieur à 1.114 garde les volants au sol, donc un package qui compte sur la hauteur déclare 1.114.
-
-**En l'air** (Capability API 1.354). Sur tout plateau, le fait qu'un volant soit en l'air est un état qui lui est propre : un volant sans marche, ou avec `hover`, commence en l'air ; un volant au sol décolle avec l'action gratuite Take off, en volant vers le haut, ou par un pas que seul son vol lui permet (au-dessus de l'eau, ou là où voler coûte moins cher que marcher), et redescend avec l'action gratuite Land (seulement s'il peut marcher), ou quand il est jeté à terre, abattu ou ramené à une vitesse nulle, sauf s'il fait du vol stationnaire. Fly down jusqu'au sol le garde en l'air à la hauteur du sol jusqu'à son atterrissage. Son illustration de créature est celle du vol tant qu'il est en l'air. Aucune autre règle ne lit encore cet état.
-
-**Allonge et portée.** Une ligne d'arme les tire de `combat.attacks[].reach` et `.range`, chacun étant une colonne de la même liste ou le même nombre sur toutes les lignes :
-
-```json
-"attacks": [
+[
   {
-    "list": "attacks",
-    "budget": "action",
-    "name": "name",
-    "toHit": { "ability": { "column": "ability" } },
-    "damage": { "dice": { "column": "damage" } },
-    "reach": { "column": "reach" },
-    "range": { "normal": { "column": "range" }, "long": { "column": "long_range" } }
+    "$comment": "Dwarven Resilience",
+    "to": "saves",
+    "mode": "advantage",
+    "against": { "conditions": ["poisoned"], "damage": ["poison"] }
+  },
+  { "$comment": "Fey Ancestry", "to": "saves", "mode": "advantage", "against": { "conditions": ["charmed"] } },
+  {
+    "$comment": "Gnome Cunning",
+    "to": "saves",
+    "saves": ["int_save", "wis_save", "cha_save"],
+    "mode": "advantage",
+    "against": { "magic": true }
   }
 ]
 ```
 
-Une colonne qui vaut 0 sur une ligne indique que cette ligne n'a pas cette distance ; c'est ainsi qu'une épée ordinaire figure dans la même liste qu'une hache de lancer. Une ligne sans allonge atteint une case. Une action de créature utilise son propre `reach` ou `range`, et une capacité de catalogue utilise `mechanics.range` (0 signifie soi-même ou contact, soit une case lorsqu'elle vise quelqu'un d'autre).
+Brave utilise `conditions: ["frightened"]`. Magic Resistance utilise `magic: true` sans `saves`, sur un niveau dérivé de la fiche ou un niveau de piste d'une créature. Les `applies` d'une action comptent même si la sauvegarde empêche l'état ; ses dégâts incluent chaque clause `plus`. Les noms de dégâts sont comparés sans tenir compte de la casse. La magie désigne la qualité `"magical"` de 1.101 : les `mechanics.qualities` d'un catalogue (même sans dégâts), le `damage.qualities` d'une action de créature, ou les tags d'un objet arme. Un sort doit porter cette qualité ; son nom ou son catalogue seuls ne le rendent pas magique. Une sauvegarde pour mettre fin à un état, y compris `saveWhenDamaged` et `saveEnds.at: "damaged"`, ne vaut que contre cet état. Les sauvegardes de concentration et contre la mort ne valent contre rien. Hors combat, les demandes de sauvegarde du Game Master ne portent ni source ni état structurés ; `against` ne correspond jamais à ces demandes. La fiche, les détails d'objet, les détails de bataille et le résumé de fiche du Game Master affichent ces restrictions. Nécessite schemaVersion 2 et capabilityApi 1.134 ou plus récent.
 
-Une ligne avec LES DEUX est une arme de lancer : dans son allonge, c'est une frappe ; au-delà, un tir. Les règles de tir ci-dessous ne l'affectent donc pas en main, et elle permet de frapper quelqu'un qui passe, contrairement à un arc.
+<a id="conditions-with-a-value"></a>
 
-Une action de créature peut aussi porter l'`area` dans laquelle elle touche, dans ton unité : `{ "shape": "cone",
-"size": 15 }`, avec `"friendlyFire": false` pour épargner son camp. C'est ainsi qu'un souffle devient un vrai cône sur le plateau plutôt qu'un nombre de cibles. Une séquence n'a pas de forme propre ; les actions qu'elle nomme ont les leurs. Un combat sans plateau ignore la forme et utilise `targetCount` ; une entrée de créature peut donc porter les deux et rester fidèle dans les deux cas.
+### États avec une valeur
 
-**Jusqu'où envoyer une forme.** `range` le dit : une boule lancée à cent pieds en possède un. Sans portée, une explosion se produit là où elle est posée, sur la case de l'acteur, et un cône ou une ligne peut viser n'importe où dans la longueur qu'il dessine, car la case n'y indique que la direction. Cela vaut autant pour le `mechanics.area` d'une entrée de catalogue que pour l'aire d'une créature.
+Certains états portent un nombre : frightened 2 met un -2 aux jets, et slowed 1 retire une action à un tour. Donne une `value` à l'état et le combat garde le nombre, le fait baisser et l'affiche. Les clés ci-dessous sont facultatives. Elles nécessitent Capability API 1.860, et un package qui en livre une la déclare.
 
-`ranged` indique le coût d'un tir au-delà de sa distance ordinaire `normal`, ou avec quelqu'un du camp adverse dans la case voisine. Chacun vaut `"disadvantage"` ou `"normal"` ; omets le bloc et aucun ne coûte quoi que ce soit. Une frappe n'est jamais un tir, donc aucune règle ne l'affecte, ni une arme de lancer utilisée dans sa propre allonge.
-
-**Zones.** Le `mechanics.area` d'une entrée devient une vraie forme sur le plateau, visant une case plutôt qu'une personne, et `targetCount` n'y décide rien : la forme détermine combien elle atteint. Tous ceux qui occupent ces cases sont touchés, amis comme ennemis, sauf si l'entrée indique `"friendlyFire": false`.
-
-```
-burst, size 2, aimed at X        cone, size 3, aimed right      line, size 3, aimed right
-. . . . .                        . . . .                        . . . .
-. # # # .                        . . # .                        A # # #
-. # X # .                        A # # #                        . . . .
-. # # # .                        . . # .
-. . . . .                        . . . .
-```
-
-Une explosion englobe toutes les cases à une distance inférieure ou égale à sa taille de la case visée. Un cône part de l'acteur vers cette case, aussi large à chaque pas qu'il est éloigné. Une ligne suit la même direction, sur une case de large. Les trois s'arrêtent devant tout élément solide.
-
-Une ligne sur la `mechanics.area` d'une entrée ou l'`area` d'une action de créature peut porter `width` dans la même unité que `size`, arrondie en cases avec un minimum d'une case (Capability API 1.128), par exemple `{ "shape": "line", "size": 60, "width": 10 }` pour une ligne de 60 pieds large de 10 pieds ; omets-le pour une case, et une largeur paire en cases place sa colonne supplémentaire à gauche du lanceur.
-
-**Ligne de vue et couverture.** Une ligne droite de cases entre les deux : un mur ou une montagne sur cette ligne bloque un tir et empêche une zone de s'étendre au-delà, et la cible n'apparaît pas au menu. On voit par-dessus l'eau : un tir traverse une rivière, et une zone en ligne continue au-dessus. Les combats propres du moteur utilisent le même test de vue.
-
-La couverture se lit depuis l'endroit où se tient l'attaquant, selon les lignes de coin de la règle optionnelle de grille du DMG : depuis le meilleur coin de l'attaquant, une ligne vers chaque coin de la case de la cible. Trois ou quatre lignes passant par un mur ou une montagne donnent une couverture aux trois quarts ; une seule ligne qui en traverse un, ou qui traverse un terrain offrant une couverture (bois, ruines), donne une demi-couverture ; un terrain bas seul ne donne jamais plus qu'une demi-couverture. Une cible que l'attaquant ne peut pas voir du tout a une couverture totale et n'apparaît pas au menu. Contre une attaque, une cible qui se tient sur un terrain offrant une couverture a au moins une demi-couverture, comme toujours ; une sauvegarde n'est aidée que par ce qui se trouve entre elle et l'effet.
-
-- `cover.bonus` est ce qu'une demi-couverture ajoute à la défense contre laquelle une attaque est lancée, et le journal le précise.
-- `cover.threeQuarters` (Capability API 1.74) est ce qu'ajoute une couverture aux trois quarts ; sans lui, `bonus` sert pour les deux.
-- `cover.saves` (1.74) nomme les sauvegardes que la couverture aide aussi, contre la sauvegarde propre d'une action (jamais une sauvegarde qui met fin à un état ou maintient la concentration) : depuis l'endroit où tombe une explosion, et depuis son auteur pour tout le reste. Le journal le dit aussi.
-- `cover.creatures` (1.74) fait de toute personne qui se trouve sur le chemin une demi-couverture, amie ou ennemie.
-- Une sauvegarde dont le texte dit que la cible ne bénéficie d'aucune couverture (le Sacred Flame de 5e) indique `"ignoresCover": true` (1.74), sur le `mechanics.save` d'une entrée, le `save` d'une action de créature ou le `save` de l'utilisation d'un objet.
-
-**Hauteur.** Un plateau peut avoir de la hauteur, jusqu'à trois niveaux, et tout combat positionné se déplace et voit en en tenant compte, quoi que dise l'ensemble : monter d'un niveau coûte une case de plus, descendre ne coûte rien, une marche de deux niveaux ou plus est une falaise que personne ne franchit à pied (et sur laquelle personne n'est poussé), et un sol plus haut que les deux extrémités bloque la vue. En tirant vers le bas depuis un terrain plus élevé, une couverture basse entre les deux ne cache rien. Un ensemble indique ce que son système ajoute avec `elevation` (Capability API 1.75, et cela nécessite `distance`) :
+Cet exemple est pour un système inventé. Dread porte un nombre jusqu'à 4 et baisse de 1 à la fin du tour de son porteur. Mire retire une action par point. Les deux sont des états que la fiche liste, et `action` est le premier budget de `combat.economy`.
 
 ```json
-"elevation": {
-  "levelHeight": 5,
-  "highGround": "advantage",
-  "rangeBonus": 1,
-  "falling": { "per": 10, "dice": { "count": 1, "sides": 6 }, "max": 20, "type": "bludgeoning", "prone": "prone" }
+{
+  "conditions": [
+    {
+      "condition": "dread",
+      "value": { "max": 4, "decreases": { "at": "turn-end", "by": 1 } },
+      "modifiers": [
+        { "to": "attacks", "perValue": -1, "kind": "status" },
+        { "to": "saves", "perValue": -1, "kind": "status" },
+        { "to": "checks", "perValue": -1, "kind": "status" },
+        { "to": "defense", "perValue": -1, "kind": "status" }
+      ]
+    },
+    {
+      "condition": "mire",
+      "value": { "max": 3 },
+      "budgets": [{ "budget": "action", "perValue": -1 }]
+    }
+  ]
 }
 ```
 
-- `levelHeight` est la hauteur d'un niveau dans la distance propre de l'ensemble.
-- `highGround` est ce que frapper vers le bas depuis un terrain plus élevé donne à un jet d'attaque : `"advantage"`, ou `{ "bonus": n }`, retiré de la défense contre laquelle l'attaque est lancée. S'il est omis, il ne donne rien.
-- `rangeBonus` est le nombre de cases supplémentaires que porte un tir depuis un terrain plus élevé.
-- `falling` est ce que fait une chute : quelqu'un poussé d'une marche de deux niveaux ou plus atterrit en dessous et subit `dice` pour chaque `per` de la chute (niveaux multipliés par `levelHeight`), au plus `max` dés, de `type`, puis reçoit l'état `prone`, quand il y en a un. Les dés sont lancés comme le système lance les dégâts : additionnés, ou sous `dice-pool` comptés comme des réussites dont on retire l'absorption. Une chute est un coup comme un autre : elle peut donc mettre quelqu'un à terre ou rompre sa concentration. Le journal indique de quelle hauteur il est tombé. Sans `falling`, la chute est notée et ne fait rien.
+#### Le nombre
 
-**Frappes sur quelqu'un qui s'éloigne.** Déclare `opportunity.budget` : lorsqu'un combattant quitte en marchant l'allonge d'un ennemi debout, capable d'agir, disposant de ce budget et d'une arme de mêlée, le déplacement S'ARRÊTE là où il est et cet ennemi est invité à frapper ou non. Accepter dépense le budget et se résout exactement comme la même attaque pendant son propre tour ; laisser passer ne coûte rien. Dans les deux cas, la marche reprend où elle a été suspendue, en payant chaque case traversée ; une frappe qui fait tomber le personnage en mouvement termine sa marche là où il tombe. Une occasion chacun pour toute la marche, quel que soit le nombre de fois où le chemin quitte la même allonge. `disengage` l'empêche pour le reste du tour, et un ensemble de règles sans `opportunity` n'a rien de tout cela.
+- **`value`** porte un entier de 1 à `max`, et `max` va de 1 à 100. `decreases` l'abaisse de `by` (1 à `max`) quand le tour de son porteur commence ou se termine, et à 0 l'état est terminé. Les `rounds` ou la sauvegarde avec lesquels l'état a été appliqué se déroulent comme toujours. Un état avec une `value` n'accepte ni `stacks` ni `oneAtATime`, car c'est déjà un seul nombre.
+- **`perValue`** est un changement fixe multiplié par le nombre, donc `-1` sous dread 2 vaut -2. Il se met sur un modificateur à la place de `flat`, de -100 à 100, et sur une entrée de `budgets` à la place de `flat`, de -10 à 10. Il est refusé sur un modificateur qui a aussi `flat`, `dice`, `times`, `mode` ou `atLeast`, et sur un état sans `value`. Un niveau ou un objet n'a pas de nombre propre, ils écrivent donc `flat`.
+- **Un budget est rogné au début d'un tour.** Mire 1 retire son action quand le prochain tour de son porteur commence, jamais au milieu d'un tour, si bien qu'une action qu'un état ou un allié a donnée en cours de tour n'est pas mangée par lui.
+- **L'appliquer.** `applies` accepte `"value": 2`, un entier simple de 1 à 100 et pas au-dessus du `max` de l'état. La même clé acceptait déjà un nombre lu sur la fiche du lanceur, et les deux formes fonctionnent. Sans nombre donné, l'état s'applique à 1.
+- **L'appliquer de nouveau.** Le nombre le plus haut compte, et les nombres ne s'additionnent jamais. Dread 1 sur dread 3 laisse dread 3. À nombre égal, celui qui dure le plus longtemps reste. Deux nombres égaux qui se terminent de manières différentes, comme l'un par une sauvegarde et l'autre par ses rounds, restent tous deux jusqu'à ce que les deux soient terminés.
+- **Deux durées.** Un nombre plus bas qui dure plus longtemps attend dessous. Mire 2 pendant 1 round sur mire 1 pendant 6 rounds donne mire 2, et quand le 1 round est écoulé c'est mire 1 pour les 5 autres. Un nombre en attente déroule ses rounds et baisse comme celui du dessus, et il prend le relais dès que celui-ci se termine.
+- **Ce qui se termine.** La fin propre d'un effet, comme ses rounds, sa sauvegarde, la chute de sa source ou la concentration qui le tient, ne retire que son propre nombre, et ce qui attend dessous prend le relais. Un remède retire tout, quoi qu'il attende dessous.
 
-La demande est une FENÊTRE, et elle suspend tout le combat : rien d'autre ne bouge avant la réponse de toutes les personnes interrogées. Le joueur répond à la fenêtre d'un membre du groupe, avec la frappe ou **Pass** (passer) à côté ; les autres sont gérées par celui qui les joue, un boss du Game Master par la décision du Game Master lui-même. Voir Fenêtres ci-dessous.
+<a id="numbers-of-one-kind"></a>
 
-**Ce qu'un adversaire fait du plateau.** Un adversaire que personne ne joue évalue chaque case accessible face à chaque option qu'il pourrait y prendre, retire des points pour chaque frappe provoquée par la marche et préfère rester immobile s'il peut déjà faire de son mieux depuis sa position. Sans rien à portée, il se rapproche et sprinte d'abord si ta liste `standard` contient `dash`. Sous `movementCosts`, il pèse une marche qui coûte une action face à une frappe, se rapproche en partant de zéro déplacement, ne dépense pas une dernière action sur un Disengage qui ne peut pas l'éloigner, ne se téléporte pas là où une marche abordable suffirait et ne sprinte pas avec un `dash` payé sur le budget de marche.
+#### Des nombres du même genre
 
-**Refus possibles.** `out-of-reach` (au-delà de la portée), `no-line-of-sight` (un obstacle solide), `unreachable` (une case que la marche ne peut payer ou sur laquelle elle ne peut finir) et `bad-cell` (une forme visant un endroit interdit).
+Sur un même jet, deux pénalités d'un même genre ne s'additionnent pas. Donne à chaque modificateur un `kind`, un nom que choisit ton ensemble de règles, et chaque genre compte son meilleur bonus et sa pire pénalité. Un bonus et une pénalité du même genre comptent tous les deux. Les genres ne se distinguent que par leur nom, donc `"status"` et `"item"` s'additionnent, et un modificateur sans `kind` aussi.
 
-<a id="what-a-fight-does-with-your-block-on-the-server"></a>
+```json
+{
+  "conditions": [
+    { "condition": "cowed", "modifiers": [{ "to": "attacks", "flat": -2, "kind": "status" }] },
+    { "condition": "bolstered", "modifiers": [{ "to": "attacks", "flat": 1, "kind": "status" }] },
+    { "condition": "cursed", "modifiers": [{ "to": "attacks", "flat": -1 }] }
+  ]
+}
+```
 
-### Ce que le combat fait de ton bloc sur le serveur
+Un combattant cowed, bolstered et cursed subit -2 et +1 pour status, soit -1, et le -1 de la malédiction, qui n'a pas de genre : -2 en tout. Cowed et dread ensemble prennent le pire des deux.
 
-Une partie dont l'ensemble de règles déclare `combat` obtient un combat résolu par celui-ci, dans la même bataille sauvegardée qu'Engine a toujours utilisée :
+- Le ciblage vient d'abord. Une pénalité qui ne s'applique qu'aux attaques à distance ne rivalise que sur une attaque à distance.
+- Sur les dégâts, les genres rivalisent au sein d'un même type de dégâts. Un modificateur qui ne nomme pas de `damageType` s'ajoute au type propre du coup, donc sur un coup de feu il rivalise avec un modificateur qui nomme le feu.
+- `kind` se met sur un modificateur `flat` ou `perValue` d'un état, d'un niveau ou d'un objet, et sur les modificateurs du `contextual` propre à une entrée. Il est refusé à côté de `dice`, `times`, `diceTimes`, `criticalDice`, `mode`, `add`, `atLeast` et `rescue`, et il demande un `flat` ou un `perValue`.
+- La pénalité de `multipleAttack` n'a pas de genre, elle s'additionne donc toujours.
+- Un jet ne nomme que la pénalité qui a compté : "14 + 9 - 2 (Dread 2) = 21".
 
-- **Qui participe.** Le Game Master indique qui combat ; Engine lit les nombres de chaque membre du groupe dans sa propre fiche. Un membre sans fiche pour ton ensemble de règles est refusé par son nom plutôt que de recevoir des nombres que tu n'as pas écrits.
-- **D'où viennent les nombres d'un adversaire**, dans cet ordre : la créature nommée par le Game Master dans ton bestiaire ; puis celle dont le libellé correspond au nom de l'adversaire ; puis un bloc de statistiques proposé pour ce combat par le Game Master, ajusté à ton échelle de menace ; enfin, une créature simple construite avec les nombres du palier. Chaque solution de repli et chaque ajustement est consigné en mots simples pour que le combat puisse expliquer son intervention. Un ensemble de règles sans entrée de bestiaire, proposition ni échelle de menace refuse le combat plutôt que d'en inventer un.
-- **Tes fiches font foi.** Santé, réserves, états, concentration et compteurs de ta règle d'agonie sont écrits selon les propres règles de la fiche après chaque action acceptée ; un rechargement en plein combat montre donc exactement ce qu'il a laissé, sans bilan final qui pourrait le contredire.
-- **Ton menu est la seule source de légalité.** Tout acteur, joueur ou adversaire, choisit un identifiant dans le même menu produit par ton bloc. Un adversaire joué par Engine y choisit avec les tactiques d'Engine ; un adversaire joué par le Game Master est invité à choisir un identifiant dans ce même menu, voit tes nombres et n'apprend jamais ce que feront les dés.
-- **Tes dés.** Un combat possède sa propre graine et un curseur ; relu depuis le disque, il reprend donc avec les dés qu'il aurait lancés.
+#### Résultats qui appliquent un état
 
-<a id="on-screen"></a>
+Une entrée `applies` peut porter `on`, les identifiants des bandes de résultat (`resolution.outcomes.tiers`) de la sauvegarde de l'action qui l'appliquent, une sauvegarde réussie comprise. Sans `on`, une entrée s'applique quand la sauvegarde est ratée. Elle demande `attackRoll.outcomes` sur `"resolution"` (voir [Quatre degrés de réussite](#four-degrees-of-success)), et ne s'applique que sur une action qui lance une sauvegarde.
 
-### À l'écran
+Une action de créature inventée, Wail, qui applique un nombre de dread différent à chaque résultat. Un échec critique envoie aussi la cible courir pendant un round :
 
-Le combat se joue sur l'écran de bataille dans tes mots. Le menu contient tes attaques, tes capacités, tes confrontations et les actions standard que tu as listées, chacune indiquant ce qu'elle dépense dans tes budgets et réserves. L'ordre des tours, le round, chaque état nommé avec ses rounds restants, les points temporaires, la concentration et les deux compteurs de ta règle d'agonie sont affichés. Une règle d'agonie avec `kind: "value"` s'affiche comme un seul compteur dessiné en pips, avec meurtri et condamné à côté lorsqu'ils dépassent 0. Le journal dit chaque test : "Mira's recovery check: 15 against 12, success. Dying 2 to 1." Le résumé du combat pour le Game Master donne l'agonie, meurtri et condamné en chiffres. Le journal imprime le calcul réel dans tes termes : "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit." Chaque action acceptée est écrite sur la fiche au moment où elle se produit ; un rechargement en plein combat est donc exact, et le Game Master reçoit ensuite l'instruction de ne pas changer ces nombres à nouveau.
+```json
+{
+  "id": "wail",
+  "name": "Wail",
+  "budget": "action",
+  "save": { "save": "wis_save", "difficulty": 14, "onSuccess": "none" },
+  "applies": [
+    { "condition": "dread", "value": 1, "on": ["success"], "duration": "instant" },
+    { "condition": "dread", "value": 2, "on": ["failure"], "duration": "instant" },
+    { "condition": "dread", "value": 3, "on": ["critical_failure"], "duration": "instant" },
+    { "condition": "fleeing", "on": ["critical_failure"], "duration": { "rounds": 1 } }
+  ]
+}
+```
 
-Un combat avec positions est dessiné sur le plateau plutôt que sur la scène des portraits ; voir Positions pour les interactions du joueur. Chaque distance, sur le plateau, dans le menu et dans le journal, est exprimée dans TON unité : "Juno moves to 4, 6 for 6 paces and has 2 paces left."
+Une réussite critique n'applique rien. Le même état peut être listé plusieurs fois quand chaque entrée dit son `on`, et aucune bande ne peut être nommée deux fois pour un même état.
+
+#### Hors d'un combat
+
+- **Sur la fiche.** Le nombre est enregistré avec l'état, et un combat part du nombre que tient la fiche. Un état qui décompte à chaque tour, comme dread, se termine avec le combat, comme tout ce qui a une horloge de rounds. Un état sans `decreases` ni horloge de rounds garde ensuite son nombre.
+- **Le Game Master** fixe le nombre avec `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. Contrairement à un sort, cela fixe exactement le nombre, il peut donc aussi l'abaisser. Sur un état sans `value`, le `value` de la commande est ignoré et elle fonctionne comme avant.
+- **L'écran de fiche** donne à un état avec une valeur un nombre à augmenter ou diminuer.
+- **Les tests hors d'un combat** lisent les mêmes pénalités et la même règle pour les genres.
+
+#### Limites
+
+- `kind` ne voit que les modificateurs. Un bonus déjà compté dans le nombre propre d'une fiche, comme l'armure dans la défense, n'a pas de genre.
+- Tant que le combat se déroule, un nombre plus bas en attente ne fait aucune sauvegarde avant de prendre le relais. Quand le combat se termine, les sauvegardes qui comptent des réussites ou des échecs sont aussi lancées pour les nombres en attente.
+- Une dissipation retire chaque nombre qu'ont appliqué ses sorts, y compris un nombre en attente, et laisse les nombres appliqués par autre chose.
+- Hors d'un combat, la fiche garde un nombre et une horloge par état. Un nombre plus haut appliqué pour quelques jours remplace un nombre plus bas, et l'état se termine quand ces jours sont écoulés, même là où le plus bas n'avait pas d'horloge. De deux horloges à un même nombre, la fiche garde celle qui dure le plus de jours entiers quand chaque jour se passe à se reposer, et à égalité celle qui dure le plus longtemps quand aucun jour ne se passe ainsi.
+- Deux sorts d'un même lanceur au même niveau ne se distinguent pas par la dissipation de l'un d'eux, donc les deux nombres peuvent partir.
+- `raisesMax` est refusé sur un état avec une valeur. Augmente le maximum de santé avec un état à part.
+- Avec `appliesOneOf`, un état est listé une fois, avec chaque résultat dans son `on`. Le même état ne peut pas nommer un résultat deux fois, quels que soient leurs `paidSteps`. Avec `sustains`, un état ne peut pas durer différemment à des résultats différents.
+- Une commande du Game Master pendant un combat est remplacée par la fiche propre du combat à son pas suivant, comme pour toute valeur de la fiche.
+
+<a id="dying-as-one-counter"></a>
+
+### L'agonie comme un seul compteur
+
+Certains systèmes tiennent l'agonie comme un seul nombre qui monte et descend, et non comme deux décomptes de jets. `combat.dying` avec `kind: "value"` (Capability API 1.875) applique cette règle en combat, et la fiche garde ce qu'elle laisse. Le bloc nomme trois pistes vivantes de ta fiche et les nombres que la règle utilise :
+
+```json
+"dying": {
+  "kind": "value",
+  "track": "dying",
+  "wounded": "wounded",
+  "doomed": "doomed",
+  "diesAt": { "derived": "dies_at" },
+  "down": { "normal": 1, "critical": 2 },
+  "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
+  "damageWhileDown": { "normal": 1, "critical": 2 },
+  "condition": "unconscious",
+  "movesInitiative": true,
+  "rescue": { "pool": "hero_points" }
+}
+```
+
+| Clé | Rôle |
+| --- | --- |
+| `track` | Le compteur que porte un personnage à terre. Obligatoire. |
+| `wounded` | Facultatif. Un deuxième compteur : chaque fois que l'agonie prend fin, il monte de 1, sauf si elle s'achève par un `rescue` ou par des soins qui disent `sparesWounded`. Un personnage qui retombe commence à mourir d'autant plus haut. |
+| `doomed` | Facultatif. Un troisième compteur qui abaisse le nombre qui tue. Il est effacé quand le personnage meurt. |
+| `diesAt` | Où le compteur tue : un nombre entier de 1 à 20, ou une valeur que calcule ta fiche, de sorte qu'un don puisse la relever. |
+| `down` | Jusqu'où un coup qui met le personnage à terre porte le compteur, et jusqu'où le porte un coup critique. De 1 à 10 chacun. |
+| `recovery` | Le test simple fait au début de chaque tour du personnage : un dé (`count` vaut toujours 1) avec `sides` de 2 à 1000, contre `dc` plus le compteur actuel. `dc` est un nombre entier de 1 à 100 ou, à partir de Capability API 1.876, une valeur que calcule ta fiche, de sorte qu'un don puisse l'abaisser. |
+| `damageWhileDown` | De combien un coup relève le compteur tant que le personnage est à terre, et de combien le relève un coup critique. |
+| `condition` | Facultatif. L'état dans lequel se trouve le personnage à terre. |
+| `movesInitiative` | Facultatif, seulement `true`. Un personnage qui tombe joue juste avant le tour pendant lequel il est tombé. |
+| `rescue` | Facultatif (Capability API 1.876). `pool` nomme une réserve vivante, comme des points de héros, dépensée en entier pour garder le personnage en vie quand le compteur le tuerait. Ce ne peut pas être la réserve où la santé est conservée. |
+
+`track`, `wounded` et `doomed` doivent être trois pistes vivantes simples et différentes. Une piste de blessures est refusée, de même qu'une piste qui peut être masquée ou celle où la santé est conservée. Chacune compte à partir de 0 : un `min` ou un `default` autre que 0 est donc refusé, ainsi qu'un `startFrom`. Un `diesAt` fixe, écrit comme un nombre ou comme une `const`, doit être un nombre entier de 1 à 20 et ne doit pas dépasser le maximum de `track`. Un `diesAt` que calcule ta fiche est ramené à ce maximum ; donne donc à la piste d'agonie un maximum au moins égal à la limite la plus haute que `diesAt` peut donner. Sinon le compteur ne peut pas lire la limite, et un personnage à la limite aurait le même aspect qu'un personnage juste en deçà.
+
+Un `recovery.dc` que calcule ta fiche est lu sur la fiche même du personnage en agonie à chaque test. Une fraction est tronquée à un nombre entier, et le résultat est maintenu entre 1 et 100. Si la fiche ne donne aucun nombre, `dc` vaut 1.
+
+#### Ce qui arrive à quelqu'un à l'agonie
+
+Ce qu'un combat en fait, pour un membre de l'équipe qui a une fiche :
+
+| Moment | Résultat |
+| --- | --- |
+| Tombe à 0 | Le compteur passe à `down.normal`, ou à `down.critical` après un coup critique ou un échec critique du personnage lui-même à une sauvegarde contre des dégâts qui sont passés, plus meurtri. La `condition` lui est appliquée, sauf si la chute le tue. |
+| Tombe, avec `movesInitiative` | Son tour passe juste avant le tour pendant lequel il est tombé : le premier test est donc à un round de là. Personne ne perd ni ne répète un tour. Quand l'initiative est une `resource` ou est relancée à chaque round (`each`), le round suivant suit plutôt ces nombres, et le test peut donc arriver plus tôt. |
+| Début de son tour | Le test de récupération. Atteindre la difficulté est une réussite, rester en deçà un échec. Dix points ou plus au-delà, dans un sens ou dans l'autre, donnent un résultat critique. La face la plus haute du dé relève le résultat d'un cran et la plus basse l'abaisse d'un cran. Le compteur change de -2, -1, +1 ou +2. |
+| Blessé alors qu'il est à terre | Le compteur monte de `damageWhileDown.normal`, ou de `.critical` après un coup critique ou un tel échec critique. Meurtri n'est pas ajouté une seconde fois. |
+| Le compteur atteint 0 par un test, ou quelqu'un le stabilise | Meurtri monte de 1. Il reste à 0 de santé et garde la `condition`, et il ne fait plus de tests. |
+| Blessé alors qu'il est stable à 0 | L'agonie recommence comme s'il venait de tomber, meurtri compris. |
+| Soigné au-dessus de 0 | La `condition` lui est retirée, et il agit à son prochain tour. Celui qui était encore en agonie voit son compteur passer à 0 et meurtri monte de 1, sauf si les soins disent `sparesWounded`. Celui qui était déjà stable a reçu son meurtri quand le compteur a atteint 0, et les soins le laissent tel quel. |
+| Le compteur atteint `diesAt` moins condamné | Le personnage est mort. Condamné est d'abord effacé, puis l'agonie est écrite comme `diesAt`, de sorte que la fiche indique toujours qu'il est mort. |
+| Le compteur atteindrait cette limite, avec `rescue` | Si la réserve contient au moins 1, elle est dépensée en entier et le personnage vit : le compteur passe à 0, meurtri reste tel quel, et le personnage reste stable à 0 de santé, avec la `condition` posée. Avec la réserve vide, il meurt. |
+| Condamné ramène la limite à 0 | Mort immédiate. |
+
+Quelques précisions :
+
+- **L'état reste.** Tant que quelqu'un est à 0 sous cette règle, rien ne lui retire la `condition` : ni les dégâts, ni une durée qui s'épuise, ni la fin du combat. Il part quand le personnage est soigné au-dessus de 0. Un autre état qui prend fin avec les dégâts, lui, prend fin.
+- **L'agonie commence d'abord.** Ce que la chute déclenche ensuite compte comme un mal subi à terre : la chute d'un volant, ou le mal d'un effet que sa concentration retenait.
+- **Ce que couvre un sauvetage.** Il répond à toute montée du compteur jusqu'à la limite : une chute, un coup reçu à terre, un test de récupération raté ou un échec critique aux premiers secours. Il se fait tout seul, et le journal dit ce qui a été dépensé. Quand condamné abaisse la limite jusqu'à l'endroit où se trouve le personnage, rien n'est dépensé et il meurt. Il en va de même d'un effet qui tue net, et rien n'est dépensé contre un coup qui, de toute façon, tuerait à coup sûr. Après un sauvetage, un autre coup fait recommencer l'agonie comme pour n'importe quel personnage stable.
+- **Le test est simple.** Les effets qui modifient les sauvegardes ne le touchent pas.
+- **Arriver à 0.** Un personnage qui commence le combat à 0 de santé est lu sur la fiche : un compteur d'agonie au-dessus de 0 est gardé, et un compteur à 0 n'est stable que là où la fiche porte la marque de stabilité. Sinon il commence à mourir à `down.normal` plus meurtri, comme s'il venait de tomber. Un compteur d'agonie laissé sur un personnage dont la santé est au-dessus de 0 est effacé au début du combat, sans ajouter de meurtri. Un membre de l'équipe qui est une créature du bestiaire avec une fiche suit la même règle.
+- **Adversaires et alliés sans fiche.** Un adversaire à 0 est hors combat, comme dans tout combat, et il en va de même d'un allié qui combat avec un bloc de caractéristiques sans fiche.
+- **Plus personne debout.** Le combat est perdu dès que plus personne dans l'équipe n'est debout, même si un membre est encore en agonie. Il continue seulement tant qu'un membre en agonie a un `regenerates` qui fonctionne à 0, ce qui peut le remettre debout au début de son tour.
+- **Mort instantanée.** Sous cette règle, la force d'un coup ne tue jamais à elle seule. Un coup ne tue que s'il amène le compteur à sa limite. `instantDeath` appartient à `kind: "saves"` et n'est pas lu ici.
+- **Held Ground.** Tant qu'il tient, ceux qu'il abat restent stables. Quand il lâche en combat et que la libération les met à 0, ils commencent aussitôt à mourir, et rien n'est lancé pour ce qu'ils doivent (une libération qui ne les met pas à 0 les tue). Hors combat, une dette de Held Ground se paie en sauvegardes contre la mort, que cette règle ne lance pas ; le Game Master en est informé et la règle lui-même, comme pour un ensemble de règles sans règle d'agonie.
+
+Hors combat, la même règle s'applique aux commandes de fiche du Game Master, au bouton **Rest** (repos), aux objets utilisés et aux objets qui blessent au toucher. Blesser quelqu'un à 0 fait monter l'agonie, de même que chaque mal qu'un état inflige au fil des jours : trois jours qui le blessent chacun la font monter trois fois, qu'ils passent ensemble ou un à un, et le mal qui le ramène à 0 fait commencer l'agonie. Le soigner y met fin et fait monter meurtri s'il était encore en agonie, et un personnage mort n'est ni soigné ni ramené par un repos au moyen d'une simple commande. Dans une même réponse du Game Master, une chute compte une fois, quelle que soit la façon de l'écrire : l'agonie monte du plus grand des deux nombres, celui que le Game Master a écrit à la main et celui de la règle, jamais de leur somme. Les modifications que fait un joueur sur sa propre fiche ne déclenchent pas la règle, même si une fiche à sa limite indique toujours la mort. La santé conservée sur une piste et non dans une réserve n'est pas réglée hors combat, comme pour le type saves.
+
+`rescue` et `sparesWounded` fonctionnent aussi là. Les maux sont réglés dans l'ordre où ils sont écrits, si bien qu'un mal plus tardif trouve la réserve vide. Tant qu'un personnage est en agonie, le résumé de fiche du Game Master donne le compteur avec sa limite et le nombre que son prochain test de récupération doit atteindre : "Dying 2 of 4 (recovery DC 12)". Un personnage qu'on ne peut plus sauver pour une autre raison, comme un niveau avec `defeats`, ne reçoit pas ce nombre.
+
+Ce qui reste au Game Master :
+
+- Dépenser une réserve pour sortir de l'agonie avant qu'elle ne tue. `rescue` n'agit qu'à la limite.
+- La mort instantanée par un seul coup énorme. La règle ne lit pas `instantDeath`.
+- Meurtri qui prend fin après un traitement ou un repos. Cela se passe hors combat.
+- Les attaques non létales et la régénération qui maintient l'agonie sous la mort.
+- Les tests de récupération des adversaires.
+- Les tests de récupération dans l'histoire, que le Game Master peut mener en augmentant ou en diminuant l'agonie à la main.
+
+Un ensemble de règles qui utilise la clé déclare Capability API 1.875, et une version plus ancienne d'Engine le refuse. Un `recovery.dc` lu sur la fiche, `rescue`, `sparesWounded`, ainsi que le `recoveryDc` et le `raisesDying` d'une confrontation nécessitent 1.876.
+
+<a id="first-aid-and-healing-that-spares-wounded"></a>
+
+#### Premiers secours et soins qui ne font pas monter meurtri
+
+Les premiers secours sont une confrontation contre le propre nombre de récupération du personnage en agonie (Capability API 1.876). `recoveryDc` s'ajoute à ce qu'il aurait à atteindre à un test de récupération à l'instant même :
+
+```json
+{
+  "id": "first_aid",
+  "label": "Administer First Aid",
+  "budget": "actions",
+  "actions": 2,
+  "attacker": { "checks": ["medicine"] },
+  "targets": "ally",
+  "targetDying": true,
+  "recoveryDc": 5,
+  "onWin": { "stabilizes": true },
+  "onCriticalLoss": { "raisesDying": 1 }
+}
+```
+
+Pour quelqu'un à agonie 2 avec un `dc` de 10, c'est un test contre 17. Une réussite le laisse stable, et meurtri monte de 1 comme d'habitude. Un échec critique fait monter son agonie de 1, ce qui peut le tuer ou déclencher un `rescue`.
+
+- **`recoveryDc`** est un nombre de 0 à 100. Il nécessite `"targetDying": true` et une règle d'agonie avec `kind: "value"`, et il prend la place de `defender`, `difficulty` et `defenderDc`. Le combat ne propose la confrontation que contre quelqu'un en agonie qui n'est pas encore stable.
+- **`onCriticalLoss.raisesDying`** est un nombre entier de 1 à 10. Il nécessite les mêmes deux choses, et un combat à quatre résultats (`attackRoll.outcomes` sur `"resolution"`), comme tout ce qui se trouve dans `onCriticalLoss`. Il peut figurer seul ou à côté de `appliesToActor`.
+- **Un outil qu'elle exige.** Un objet porté peut maintenir un état sur celui qui le porte (`worn.keepsOn`), et le `actorHolds` de la confrontation peut demander cet état : les premiers secours ne sont donc proposés qu'à quelqu'un qui a les outils sous la main.
+
+Des soins qui mettent fin à l'agonie sans faire monter meurtri disent `"sparesWounded": true`, sur une entrée de catalogue ou sur l'utilisation d'un objet. C'est refusé sur tout ce qui n'est pas un `heal`, et dans un ensemble de règles dont la règle d'agonie n'a pas de `wounded`.
+
+<a id="turns-actions-and-contests"></a>
+
+## Tours, actions et confrontations
+
+Ces sections expliquent ce qu'un tour peut dépenser et les mouvements qui sont des confrontations plutôt que des attaques.
+
+<a id="later-attacks-and-actions-that-cost-more"></a>
+
+### Attaques suivantes et actions qui coûtent plus cher
+
+Certains systèmes donnent trois actions à un tour, font coûter deux de ces actions à certaines choses, et imposent une pénalité à chaque attaque après la première. Deux groupes de clés le disent, et tous deux nécessitent Capability API 1.856. Ces règles de coût s'appliquent à tout ensemble de règles, qu'il utilise ou non ces clés :
+
+- Une téléportation jumelée à une frappe gratuite coûte ce que coûte la téléportation quand la frappe passe en premier.
+- Un sort gratuit lancé par un sort qui duplique les autres coûte ce que coûte ce dernier.
+- Une variante d'un sort sans ligne propre dans une liste, lancée par une créature, permise par un état, ou rangée dans un objet ou une créature, dépense le budget de la liste de son sort.
+- Les dégâts attendus d'une `sequence` laissent de côté une action de suivi dont la première attaque ne peut pas atteindre cette cible, ainsi qu'une attaque faite uniquement en l'air (`whileFlying`) par une créature au sol. Un adversaire qui choisit une action lit ce nombre.
+- Une `sequence` faite uniquement d'attaques `whileFlying` n'est pas proposée à une créature au sol.
+
+#### Une pénalité sur les attaques suivantes
+
+Écris `multipleAttack` dans `attackRoll`. La première attaque d'un tour ne subit aucune pénalité, la deuxième prend le premier échelon, la troisième le deuxième, et le dernier échelon se répète pour chaque attaque suivante.
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  }
+}
+```
+
+- **Ce qui compte comme une attaque.** Tout ce qui lance pour toucher : une arme, une attaque de sort, l'action d'une créature, chaque attaque d'une `sequence` et une confrontation marquée `strike`. La pénalité d'une confrontation ne touche que le jet de l'attaquant, jamais celui du défenseur.
+- **Une attaque, quel que soit le nombre de cibles.** Une seule utilisation visant plusieurs cibles, ou couvrant une zone, est une attaque. Chaque jet qu'elle contient prend la même pénalité.
+- **Seulement pendant le tour de l'attaquant.** Une attaque faite en réaction pendant son propre tour compte comme n'importe quelle autre. Une attaque faite hors de son tour ne subit aucune pénalité et n'est pas comptée, sauf si elle a été préparée (voir le point suivant). Les actions de repaire et les actions légendaires ne subissent aucune pénalité et ne sont pas comptées non plus.
+- **Une attaque préparée** prend la place qu'elle avait quand son utilisateur l'a préparée, et la pénalité de cette place, même quand elle part au tour de quelqu'un d'autre. Préparée après une attaque, elle est la deuxième attaque. Une attaque faite après la préparation n'y change rien.
+- **Une attaque reportée à un tour ultérieur** compte une fois, quand elle porte, et pas au tour où elle a été commencée.
+- **Les attaques légères.** L'attaque effectuée décide des échelons qu'elle prend. Marque une arme d'une colonne booléenne et nomme cette colonne dans `lighter.column`, ou écris `lighter: true` sur le `mechanics` d'une entrée de catalogue, l'action d'une créature ou l'`attack` d'un objet. Écrire `lighter` quelque part sans `lighter.steps` est refusé.
+- **Dés additionnés seulement.** Un combat `dice-pool` ou `symbol-pool` refuse `multipleAttack`.
+- **Ce que voit un joueur.** Les chances du menu, celles d'une fenêtre et celles qu'évalue un adversaire incluent toutes la pénalité. Le journal la nomme par sa place dans le tour : "12 + 9 - 5 (second attack) = 16", puis "third attack", puis "attack 4" et ainsi de suite.
+
+#### Une action qui coûte plus d'une
+
+Donne un prix à une action avec `actions`, un nombre entier de 1 à 10. L'origine du prix se décide par la première correspondance :
+
+1. L'`actions` propre à l'entrée : le `mechanics` d'une entrée de catalogue, l'`use` d'un objet, l'action d'une créature ou une confrontation.
+2. La colonne `actions` d'une liste de capacités : `{ "list": "knacks", "budget": "beats", "actions": { "column": "beats" } }` dans `combat.abilities` lit le prix de chaque ligne dans sa colonne `beats`. Seul un nombre entier de 1 à 10 compte dans une colonne. Une cellule vide, un 0 ou autre chose vaut 1.
+3. Un.
+
+Comment se paie un prix :
+
+- **Tout d'un seul budget.** Une action n'est proposée que tant qu'un budget contient le prix entier. Les actions supplémentaires qu'un état ajoute au budget propre de l'action comptent, car elles sont dans ce budget. Un budget accordé par un état est séparé : il n'est jamais ajouté à celui de l'acteur, donc il ne paie l'action que lorsqu'il contient le prix entier à lui seul.
+- **Plusieurs frappes pour une dépense.** Quand une liste d'attaques achète plusieurs frappes d'une seule dépense (`strikes`), le prix est celui de la dépense, et les frappes restantes restent gratuites.
+- **Actions standard.** `standardCosts` leur donne un prix par leur nom : `"standardCosts": { "ready": 2 }`. Une action standard qu'une entrée accorde sur un autre budget coûte toujours une unité de ce budget, quoi que dise la colonne `actions` de la ligne de cette entrée.
+- **Ready.** Seule une action qui en coûte un peut être préparée, et la préparer coûte `standardCosts.ready`. La réaction qui déclenche l'action préparée en coûte une.
+- **Lancements retenus et étalés.** Un lancement reporté au tour suivant, ou qui prend plusieurs tours, paie son propre prix chaque fois qu'il paie.
+- **Toujours un.** L'entretien (`sustains`), déplacer une zone, se défaire de quelque chose et ramasser quelque chose coûtent un.
+- **Ce que voit un joueur.** Une option qui coûte plus d'un le dit, "Spends 2 × Beat", et sa marque de budget affiche le nombre. Le menu du Game Master dit la même chose. Un adversaire compare la valeur d'une option à deux actions par action : il ne renonce donc pas à deux bonnes attaques pour un sort qui vaut à peine plus qu'une. Un refus indique que le budget était inférieur au prix, pas seulement qu'il était vide.
+
+#### Un tour de trois actions
+
+Cet exemple transforme le budget `act` d'Ember Roads en trois beats par tour (son identifiant reste `act`, car les confrontations et Second Breath le dépensent et le donnent par cet identifiant). Il contient un sort qui en coûte deux, un couteau léger et un Ready qui en coûte deux. Il ne montre que les clés que ces deux règles touchent ; le reste du bloc est comme dans celui d'Ember Roads ci-dessus. Il est écrit pour une fiche dont la liste `gear` possède les colonnes nommées dans `attacks` et une colonne booléenne `nimble`, et dont la liste `knacks` possède une colonne numérique `beats`.
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  },
+  "economy": {
+    "budgets": [
+      { "id": "act", "label": "Beat", "per": "turn", "count": 3 },
+      { "id": "answer", "label": "Answer", "per": "round", "count": 1 }
+    ]
+  },
+  "standard": ["dodge", "ready"],
+  "standardCosts": { "ready": 2 },
+  "readying": { "budget": "answer" },
+  "attacks": [
+    {
+      "list": "gear",
+      "budget": "act",
+      "name": "name",
+      "toHit": { "ability": { "column": "swing" } },
+      "damage": { "dice": { "column": "damage" }, "ability": { "column": "swing" }, "type": { "column": "harm" } }
+    }
+  ],
+  "abilities": [{ "list": "knacks", "budget": "act", "actions": { "column": "beats" } }]
+}
+```
+
+Une entrée de la liste `knacks` qui lance pour toucher et écrit son propre prix, lequel passe avant la colonne `beats` :
+
+```json
+{
+  "id": "ember-lance",
+  "label": "Ember Lance",
+  "rows": [{ "list": "knacks", "values": { "name": "Ember Lance" } }],
+  "mechanics": {
+    "kind": "attack",
+    "attackRoll": true,
+    "amount": { "dice": "3d6" },
+    "damageType": "fire",
+    "actions": 2
+  }
+}
+```
+
+Deux tours avec ces règles :
+
+| Beats restants | Attaque | Pénalité sur le jet |
+| --- | --- | --- |
+| 3 | Ember Lance, 2 beats, la première attaque | aucune |
+| 1 | Une frappe d'épée, la deuxième attaque | -5 |
+
+| Beats restants | Attaque | Pénalité sur le jet |
+| --- | --- | --- |
+| 3 | Une frappe de couteau, la première attaque | aucune |
+| 2 | Une frappe de couteau, la deuxième attaque | -4 |
+| 1 | Une frappe d'épée, la troisième attaque | -10 |
+
+L'épée n'est pas marquée `nimble`, donc elle prend l'échelon ordinaire pour la troisième attaque, quel que soit celui qu'a pris le couteau avant. Avec un beat retiré par un état, le tour en compte deux : Ember Lance est toujours proposé, et rien après lui. Ready coûte deux beats, donc il est proposé avec deux ou trois restants, et il peut retenir une attaque à un beat mais pas Ember Lance. Une frappe d'épée préparée après une attaque au tour du personnage part à -5, au tour de quelqu'un d'autre. Préparée en premier, avec la frappe faite après elle, elle part sans pénalité. Une action de repaire, ou un lancement légendaire, se fait sur un tour emprunté : elle reçoit assez de beats pour payer son prix, quel que soit ce qu'a laissé le tour propre de la créature, et elle ne subit aucune pénalité, même après trois attaques de son propre tour.
 
 <a id="contests-grabbing-shoving-breaking-free"></a>
 
@@ -1241,236 +1177,416 @@ Le total de 8 manque de 7, ce qui est un échec, et le 1 naturel le fait descend
 - **Au menu**, la confrontation montre une seule chance de gagner : une réussite et une réussite critique ensemble. Un adversaire que joue le moteur pèse les quatre résultats : les dégâts, ce que chaque réussite applique et ce qu'un échec critique appliquerait à l'adversaire lui-même.
 - **Le journal** nomme la sauvegarde ou le test contre lequel la confrontation a été lancée et son DC. Dans un combat à quatre résultats, il nomme aussi la bande, avec le libellé que lui donne ton ensemble de règles.
 
-<a id="later-attacks-and-actions-that-cost-more"></a>
+<a id="creatures-and-opponents"></a>
 
-### Attaques suivantes et actions qui coûtent plus cher
+## Créatures et adversaires
 
-Certains systèmes donnent trois actions à un tour, font coûter deux de ces actions à certaines choses, et imposent une pénalité à chaque attaque après la première. Deux groupes de clés le disent, et tous deux nécessitent Capability API 1.856. Un ensemble de règles qui n'en écrit aucun joue comme avant, à trois coûts, une prévision et une entrée du menu près, qui étaient faux et sont désormais justes pour tout ensemble de règles :
+Ces sections présentent les adversaires d'un combat, qu'ils soient écrits ou inventés.
 
-- Une téléportation jumelée à une frappe gratuite coûte ce que coûte la téléportation quand la frappe passe en premier. Elle était gratuite auparavant.
-- Un sort gratuit lancé par un sort qui duplique les autres coûte ce que coûte ce dernier. Il était gratuit auparavant.
-- Une variante d'un sort sans ligne propre dans une liste, lancée par une créature, permise par un état, ou rangée dans un objet ou une créature, dépense le budget de la liste de son sort. Elle dépensait le premier budget de l'ensemble de règles auparavant.
-- Les dégâts attendus d'une `sequence` laissent de côté une action de suivi dont la première attaque ne peut pas atteindre cette cible, ainsi qu'une attaque faite uniquement en l'air (`whileFlying`) par une créature au sol. Ils comptaient les deux auparavant, et un adversaire qui choisit une action lit ce nombre.
-- Une `sequence` faite uniquement d'attaques `whileFlying` n'est pas proposée à une créature au sol. Elle dépensait l'action sans rien faire auparavant.
+<a id="creatures-a-bestiary-a-fight-reads"></a>
 
-#### Une pénalité sur les attaques suivantes
+### Créatures : un bestiaire lu par le combat
 
-Écris `multipleAttack` dans `attackRoll`. La première attaque d'un tour ne subit aucune pénalité, la deuxième prend le premier échelon, la troisième le deuxième, et le dernier échelon se répète pour chaque attaque suivante.
-
-```json
-"combat": {
-  "attackRoll": {
-    "dice": { "count": 1, "sides": 20 },
-    "multipleAttack": {
-      "steps": [-5, -10],
-      "lighter": { "column": "nimble", "steps": [-4, -8] }
-    }
-  }
-}
-```
-
-- **Ce qui compte comme une attaque.** Tout ce qui lance pour toucher : une arme, une attaque de sort, l'action d'une créature, chaque attaque d'une `sequence` et une confrontation marquée `strike`. La pénalité d'une confrontation ne touche que le jet de l'attaquant, jamais celui du défenseur.
-- **Une attaque, quel que soit le nombre de cibles.** Une seule utilisation visant plusieurs cibles, ou couvrant une zone, est une attaque. Chaque jet qu'elle contient prend la même pénalité.
-- **Seulement pendant le tour de l'attaquant.** Une attaque faite en réaction pendant son propre tour compte comme n'importe quelle autre. Une attaque faite hors de son tour ne subit aucune pénalité et n'est pas comptée, sauf si elle a été préparée (voir le point suivant). Les actions de repaire et les actions légendaires ne subissent aucune pénalité et ne sont pas comptées non plus.
-- **Une attaque préparée** prend la place qu'elle avait quand son utilisateur l'a préparée, et la pénalité de cette place, même quand elle part au tour de quelqu'un d'autre. Préparée après une attaque, elle est la deuxième attaque. Une attaque faite après la préparation n'y change rien.
-- **Une attaque reportée à un tour ultérieur** compte une fois, quand elle porte, et pas au tour où elle a été commencée.
-- **Les attaques légères.** L'attaque effectuée décide des échelons qu'elle prend. Marque une arme d'une colonne booléenne et nomme cette colonne dans `lighter.column`, ou écris `lighter: true` sur le `mechanics` d'une entrée de catalogue, l'action d'une créature ou l'`attack` d'un objet. Écrire `lighter` quelque part sans `lighter.steps` est refusé.
-- **Dés additionnés seulement.** Un combat `dice-pool` ou `symbol-pool` refuse `multipleAttack`.
-- **Ce que voit un joueur.** Les chances du menu, celles d'une fenêtre et celles qu'évalue un adversaire incluent toutes la pénalité. Le journal la nomme par sa place dans le tour : "12 + 9 - 5 (second attack) = 16", puis "third attack", puis "attack 4" et ainsi de suite.
-
-#### Une action qui coûte plus d'une
-
-Donne un prix à une action avec `actions`, un nombre entier de 1 à 10. L'origine du prix se décide par la première correspondance :
-
-1. L'`actions` propre à l'entrée : le `mechanics` d'une entrée de catalogue, l'`use` d'un objet, l'action d'une créature ou une confrontation.
-2. La colonne `actions` d'une liste de capacités : `{ "list": "knacks", "budget": "beats", "actions": { "column": "beats" } }` dans `combat.abilities` lit le prix de chaque ligne dans sa colonne `beats`. Seul un nombre entier de 1 à 10 compte dans une colonne. Une cellule vide, un 0 ou autre chose vaut 1.
-3. Un.
-
-Comment se paie un prix :
-
-- **Tout d'un seul budget.** Une action n'est proposée que tant qu'un budget contient le prix entier. Les actions supplémentaires qu'un état ajoute au budget propre de l'action comptent, car elles sont dans ce budget. Un budget accordé par un état est séparé : il n'est jamais ajouté à celui de l'acteur, donc il ne paie l'action que lorsqu'il contient le prix entier à lui seul.
-- **Plusieurs frappes pour une dépense.** Quand une liste d'attaques achète plusieurs frappes d'une seule dépense (`strikes`), le prix est celui de la dépense, et les frappes restantes restent gratuites.
-- **Actions standard.** `standardCosts` leur donne un prix par leur nom : `"standardCosts": { "ready": 2 }`. Une action standard qu'une entrée accorde sur un autre budget coûte toujours une unité de ce budget, quoi que dise la colonne `actions` de la ligne de cette entrée.
-- **Ready.** Seule une action qui en coûte un peut être préparée, et la préparer coûte `standardCosts.ready`. La réaction qui déclenche l'action préparée en coûte une.
-- **Lancements retenus et étalés.** Un lancement reporté au tour suivant, ou qui prend plusieurs tours, paie son propre prix chaque fois qu'il paie.
-- **Toujours un.** L'entretien (`sustains`), déplacer une zone, se défaire de quelque chose et ramasser quelque chose coûtent un.
-- **Ce que voit un joueur.** Une option qui coûte plus d'un le dit, "Spends 2 × Beat", et sa marque de budget affiche le nombre. Le menu du Game Master dit la même chose. Un adversaire compare la valeur d'une option à deux actions par action : il ne renonce donc pas à deux bonnes attaques pour un sort qui vaut à peine plus qu'une. Un refus indique que le budget était inférieur au prix, pas seulement qu'il était vide.
-
-#### Un tour de trois actions
-
-Cet exemple transforme le budget `act` d'Ember Roads en trois beats par tour (son identifiant reste `act`, car les confrontations et Second Breath le dépensent et le donnent par cet identifiant). Il contient un sort qui en coûte deux, un couteau léger et un Ready qui en coûte deux. Il ne montre que les clés que ces deux règles touchent ; le reste du bloc est comme dans celui d'Ember Roads ci-dessus. Il est écrit pour une fiche dont la liste `gear` possède les colonnes nommées dans `attacks` et une colonne booléenne `nimble`, et dont la liste `knacks` possède une colonne numérique `beats`.
-
-```json
-"combat": {
-  "attackRoll": {
-    "dice": { "count": 1, "sides": 20 },
-    "multipleAttack": {
-      "steps": [-5, -10],
-      "lighter": { "column": "nimble", "steps": [-4, -8] }
-    }
-  },
-  "economy": {
-    "budgets": [
-      { "id": "act", "label": "Beat", "per": "turn", "count": 3 },
-      { "id": "answer", "label": "Answer", "per": "round", "count": 1 }
-    ]
-  },
-  "standard": ["dodge", "ready"],
-  "standardCosts": { "ready": 2 },
-  "readying": { "budget": "answer" },
-  "attacks": [
-    {
-      "list": "gear",
-      "budget": "act",
-      "name": "name",
-      "toHit": { "ability": { "column": "swing" } },
-      "damage": { "dice": { "column": "damage" }, "ability": { "column": "swing" }, "type": { "column": "harm" } }
-    }
-  ],
-  "abilities": [{ "list": "knacks", "budget": "act", "actions": { "column": "beats" } }]
-}
-```
-
-Une entrée de la liste `knacks` qui lance pour toucher et écrit son propre prix, lequel passe avant la colonne `beats` :
+Un catalogue qui déclare `"holds": "creatures"` contient des adversaires au lieu de lignes de fiche. Il n'alimente aucune liste, le sélecteur de l'éditeur de fiches ne le propose jamais, et tous ses nombres utilisent les clés déjà déclarées par ton bloc `combat`. Il nécessite un bloc `combat` et une échelle `threat`, car une créature est classée sous l'un de tes propres paliers.
 
 ```json
 {
-  "id": "ember-lance",
-  "label": "Ember Lance",
-  "rows": [{ "list": "knacks", "values": { "name": "Ember Lance" } }],
-  "mechanics": {
-    "kind": "attack",
-    "attackRoll": true,
-    "amount": { "dice": "3d6" },
-    "damageType": "fire",
-    "actions": 2
-  }
-}
-```
-
-Deux tours avec ces règles :
-
-| Beats restants | Attaque | Pénalité sur le jet |
-| --- | --- | --- |
-| 3 | Ember Lance, 2 beats, la première attaque | aucune |
-| 1 | Une frappe d'épée, la deuxième attaque | -5 |
-
-| Beats restants | Attaque | Pénalité sur le jet |
-| --- | --- | --- |
-| 3 | Une frappe de couteau, la première attaque | aucune |
-| 2 | Une frappe de couteau, la deuxième attaque | -4 |
-| 1 | Une frappe d'épée, la troisième attaque | -10 |
-
-L'épée n'est pas marquée `nimble`, donc elle prend l'échelon ordinaire pour la troisième attaque, quel que soit celui qu'a pris le couteau avant. Avec un beat retiré par un état, le tour en compte deux : Ember Lance est toujours proposé, et rien après lui. Ready coûte deux beats, donc il est proposé avec deux ou trois restants, et il peut retenir une attaque à un beat mais pas Ember Lance. Une frappe d'épée préparée après une attaque au tour du personnage part à -5, au tour de quelqu'un d'autre. Préparée en premier, avec la frappe faite après elle, elle part sans pénalité. Une action de repaire, ou un lancement légendaire, se fait sur un tour emprunté : elle reçoit assez de beats pour payer son prix, quel que soit ce qu'a laissé le tour propre de la créature, et elle ne subit aucune pénalité, même après trois attaques de son propre tour.
-
-<a id="conditions-with-a-value"></a>
-
-### États avec une valeur
-
-Certains états portent un nombre : frightened 2 met un -2 aux jets, et slowed 1 retire une action à un tour. Donne une `value` à l'état et le combat garde le nombre, le fait baisser et l'affiche. Un ensemble de règles qui n'écrit aucune des clés ci-dessous se joue comme avant. Elles nécessitent Capability API 1.860, et un package qui en livre une la déclare.
-
-Cet exemple est pour un système inventé. Dread porte un nombre jusqu'à 4 et baisse de 1 à la fin du tour de son porteur. Mire retire une action par point. Les deux sont des états que la fiche liste, et `action` est le premier budget de `combat.economy`.
-
-```json
-{
-  "conditions": [
+  "id": "road_trouble",
+  "label": "Road trouble",
+  "holds": "creatures",
+  "filters": [{ "id": "tier", "label": "How bad", "type": "text" }],
+  "entries": [
     {
-      "condition": "dread",
-      "value": { "max": 4, "decreases": { "at": "turn-end", "by": 1 } },
-      "modifiers": [
-        { "to": "attacks", "perValue": -1, "kind": "status" },
-        { "to": "saves", "perValue": -1, "kind": "status" },
-        { "to": "checks", "perValue": -1, "kind": "status" },
-        { "to": "defense", "perValue": -1, "kind": "status" }
-      ]
-    },
-    {
-      "condition": "mire",
-      "value": { "max": 3 },
-      "budgets": [{ "budget": "action", "perValue": -1 }]
+      "id": "rust-jackal",
+      "label": "Rust Jackal",
+      "summary": "A lean thing that lives on the metal roads.",
+      "filters": { "tier": "Pack trouble" },
+      "creature": {
+        "health": { "dice": "3d6" },
+        "defense": 6,
+        "initiativeModifier": 1,
+        "speed": 16,
+        "abilities": { "brawn": 1, "wits": 0, "heart": -1 },
+        "tier": "pack",
+        "actions": [
+          {
+            "id": "bite",
+            "name": "Bite",
+            "budget": "act",
+            "toHit": 2,
+            "damage": { "dice": "1d6", "flat": 1, "type": "cut" },
+            "reach": 2
+          },
+          {
+            "id": "worry",
+            "name": "Worry",
+            "budget": "act",
+            "toHit": 2,
+            "damage": { "dice": "1d4", "type": "cut" },
+            "applies": [{ "condition": "shaken", "duration": { "rounds": 2 } }]
+          },
+          {
+            "id": "snap_and_worry",
+            "name": "Snap and worry",
+            "budget": "act",
+            "sequence": [
+              { "action": "bite", "times": 1 },
+              { "action": "worry", "times": 1 }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
 ```
 
-#### Le nombre
+Les nombres ci-dessous sont la manière directe d'écrire une créature. Une créature écrite dans les termes de ton ensemble de règles, sous forme de `sheet`, tire plutôt `health`, `defense`, `initiativeModifier`, `speed`, `abilities`, `saves`, `checks`, `soak` et `hardness` de cette fiche (voir "Une créature écrite dans les termes de ton ensemble de règles", ci-dessous).
 
-- **`value`** porte un entier de 1 à `max`, et `max` va de 1 à 100. `decreases` l'abaisse de `by` (1 à `max`) quand le tour de son porteur commence ou se termine, et à 0 l'état est terminé. Les `rounds` ou la sauvegarde avec lesquels l'état a été appliqué se déroulent comme toujours. Un état avec une `value` n'accepte ni `stacks` ni `oneAtATime`, car c'est déjà un seul nombre.
-- **`perValue`** est un changement fixe multiplié par le nombre, donc `-1` sous dread 2 vaut -2. Il se met sur un modificateur à la place de `flat`, de -100 à 100, et sur une entrée de `budgets` à la place de `flat`, de -10 à 10. Il est refusé sur un modificateur qui a aussi `flat`, `dice`, `times`, `mode` ou `atLeast`, et sur un état sans `value`. Un niveau ou un objet n'a pas de nombre propre, ils écrivent donc `flat`.
-- **Un budget est rogné au début d'un tour.** Mire 1 retire son action quand le prochain tour de son porteur commence, jamais au milieu d'un tour, si bien qu'une action qu'un état ou un allié a donnée en cours de tour n'est pas mangée par lui.
-- **L'appliquer.** `applies` accepte `"value": 2`, un entier simple de 1 à 100 et pas au-dessus du `max` de l'état. La même clé acceptait déjà un nombre lu sur la fiche du lanceur, et les deux formes fonctionnent. Sans nombre donné, l'état s'applique à 1.
-- **L'appliquer de nouveau.** Le nombre le plus haut compte, et les nombres ne s'additionnent jamais. Dread 1 sur dread 3 laisse dread 3. À nombre égal, celui qui dure le plus longtemps reste. Deux nombres égaux qui se terminent de manières différentes, comme l'un par une sauvegarde et l'autre par ses rounds, restent tous deux jusqu'à ce que les deux soient terminés.
-- **Deux durées.** Un nombre plus bas qui dure plus longtemps attend dessous. Mire 2 pendant 1 round sur mire 1 pendant 6 rounds donne mire 2, et quand le 1 round est écoulé c'est mire 1 pour les 5 autres. Un nombre en attente déroule ses rounds et baisse comme celui du dessus, et il prend le relais dès que celui-ci se termine.
-- **Ce qui se termine.** La fin propre d'un effet, comme ses rounds, sa sauvegarde, la chute de sa source ou la concentration qui le tient, ne retire que son propre nombre, et ce qui attend dessous prend le relais. Un remède retire tout, quoi qu'il attende dessous.
+- `health` : un nombre, ou `{ "dice": "3d6", "flat": 2 }`, lancé une fois à la création du combat. Une prévision lit la moyenne, donc un menu ne promet jamais un dé que personne n'a lancé.
+- `defense`, `initiativeModifier`, `speed` : ce contre quoi l'attaque est lancée, ce qui est ajouté à l'initiative (ou, quand l'initiative est lancée comme une réserve, combien de dés elle lance) et la distance parcourue en un tour, dans ton unité de distance.
+- `abilities` et `saves` : indexés par les identifiants de caractéristiques et de sauvegardes déclarés par ta fiche. Une sauvegarde absente vaut zéro.
+- `checks` : ce qu'elle ajoute dans une confrontation, indexé par les identifiants de `combat.checks`. Un test qu'elle ne nomme pas vaut zéro. Capability API 1.43.
+- `soak` : dans un combat `dice-pool` uniquement, ce qu'elle absorbe : `all` pour toute blessure, `byKind` pour un type de ta piste de santé. Capability API 1.47.
+- `hardness` : quand l'initiative est un nombre que les attaques déplacent, un coup qui dépense et dont les dés sont inférieurs à cette valeur ne fait rien. Capability API 1.56.
+- `speeds` et `hover` : la façon dont elle se déplace en plus de la marche (voir Autres façons de se déplacer, sous Positions). Capability API 1.113.
+- `shield: true` : ses mains sont prises, donc l'alternative `twoHanded` d'une action ne s'applique pas. Capability API 1.102.
+- `size` : l'une des `combat.sizes`, par identifiant, que lit le `maxSizeAbove` d'une confrontation (voir Tailles et DD d'évasion). Capability API 1.103.
+- `type` et `tags` : l'un des `combat.creatureTypes.types` et jusqu'à huit de ses `tags`, par identifiant, que lisent les tests de cible (voir Types de créatures et tests de cible). Capability API 1.168.
+- `resist`, `vulnerable`, `immune` : types de dégâts comparés sans tenir compte de la casse et vérifiés contre `combat.damageTypes` si tu en déclares. Une entrée `resist` ou `immune` peut aussi dire ce qui la traverse, `{ "type": "tearing", "except": ["silver"] }` : un coup porté par une arme (un objet) qui porte l'un de ces tags d'objet est subi tel quel (Capability API 1.55, voir [Les armes en combat](ruleset-items.md#weapons-in-a-fight)), tout comme une action dont les `damage.qualities` ou une entrée de catalogue dont les `mechanics.qualities` en nomment un (Capability API 1.101). `conditionImmunities` nomme tes propres états, ou une piste que lisent tes `combat.levels` (Capability API 1.115).
+- `tier` : le barreau de `combat.threat` auquel elle appartient.
+- `loot` (Capability API 1.63) : l'identifiant de la table de butin qu'un combat gagné lance pour elle (voir [Butin](ruleset-items.md#loot)).
+- `inventory` (Capability API 1.795) : ce qu'elle peut porter au début d'un combat, jusqu'à 16 lignes. Chaque ligne nomme l'un de tes objets (`item`, sous la forme `<catalog>/<entry>`) ou l'une de tes tables de butin (`table`), avec `chance` (sur cent, 100 par défaut) et `count` (un nombre ou des dés, 1 par défaut ; une table est tirée autant de fois). Un `item` qui n'est pas l'un de tes objets, comme un sort, est refusé. Elle utilise ce qu'elle peut pendant le combat : une créature dotée d'une `sheet` utilise ses objets comme un membre de l'équipe, et un simple bloc de statistiques utilise un objet dont le `use` est consommé à l'utilisation et ne lit rien de son utilisateur (une potion, une huile). Ce qui lui reste tombe lorsqu'elle est vaincue, en plus de son `loot` ; si elle s'enfuit, elle l'emporte. Le GM (maître du jeu) peut à la place donner à un adversaire son propre inventaire (`carrying` dans la rencontre), qui remplace ces lignes.
+- `traits` : de courtes paires nom/texte montrées au Game Master. Elles ne sont jamais résolues, donc tout ce qui contient des nombres appartient à une action.
+- `signaturePoints` : points rendus au début de son propre tour et dépensés pour les actions `signature`.
+- `riders` : jusqu'à quatre, identiques au `rider` d'une entrée de catalogue, écrits sur le bloc. Chacun vaut `{ "id": "pack", "name": "Pack", "on": "hit", "oncePer": "turn" | "round", "amount": { "dice": "1d6" } }`, avec un `type` facultatif et un `actions` facultatif qui nomme les actions de ce bloc sur lesquelles il se déclenche. L'effet supplémentaire d'un bloc ne lit aucune liste de fiche : `sources` et `requires` sont donc les deux clés qu'il ne possède pas. Une créature écrite sous forme de fiche reçoit les effets supplémentaires de ses listes, exactement comme un personnage.
+- `actions` : jusqu'à seize (douze avant Capability API 1.754), chacune avec son propre `id`. Une action porte ce qu'un bloc de statistiques écrit à la main porte (`toHit`, `autoHit`, `damage`, `save`, `applies`, `targetCount`, `reach`, `range`, `area`), plus quatre éléments propres aux créatures. `reach` est sa portée de frappe, `range` sa portée de lancer ou de tir et `area` sa forme d'impact, le tout dans ton unité de distance ; `range` peut être un simple nombre ou `{ "normal": 30, "long": 120 }` si elle porte plus loin avec une pénalité, et `area` vaut `{ "shape": "burst" | "cone" | "line", "size": n, "friendlyFire": false }` (voir Positions) :
+  - `uses` : `{ "per": "encounter" | "day", "count": n }`. Lorsqu'ils sont épuisés, l'action quitte le menu.
+  - `recharge` : `{ "dice": { "count": 1, "sides": 6 }, "from": 5 }`. Elle commence le combat disponible, est dépensée à l'utilisation, puis lance les dés au début du propre tour de la créature : `from` ou plus la rétablit. Le journal contient les dés dans les deux cas.
+  - `damage.alternatives` (Capability API 1.102) : jusqu'à quatre quantités qu'elle inflige à la place de la première, chacune `{ "when": ..., "dice": "1d10", "flat": 3 }`, la première qui s'applique l'emportant. Le type, les clauses et les qualités restent ceux de l'action. `"when": "twoHanded"` s'applique sauf si la créature a `"shield": true`, ce qui correspond au "or 8 (1d10 + 3) slashing damage if used with two hands" de 5e ; `"when": { "selfHealthAtMost": 0.5 }` s'applique tant que sa santé ne dépasse pas cette part de son maximum, ce qui correspond au "or 5 (2d4) piercing damage if the swarm has half of its hit points or fewer" d'une nuée. La prévision du menu et le coup la lisent tous deux telle qu'elle est.
+  - `sequence` : d'autres actions du même bloc, dans l'ordre, chacune avec sa propre cible. **C'est ainsi que s'écrit une créature qui frappe deux fois en une action.** Un budget paie toute la séquence. Une séquence ne porte rien de propre et ne peut jamais nommer une autre séquence.
+  - `actions` et `lighter` (Capability API 1.856) : `actions` est combien de son budget coûte une utilisation, un nombre entier de 1 à 10 (un quand il est omis), et `lighter: true` fait prendre à ses attaques les échelons `lighter` de `combat.attackRoll.multipleAttack`. Une séquence est payée une fois, par ses propres `actions`, et les actions qu'elle nomme ne sont pas facturées de nouveau. Une action `free`, `signature` ou `lair` ne dépense aucun budget, donc elle ne prend pas d'`actions`. Voir [Attaques suivantes et actions qui coûtent plus cher](#later-attacks-and-actions-that-cost-more).
+  - `signature` : `{ "cost": n }`, payée avec les points de la créature plutôt qu'un budget et uniquement pendant qu'un autre agit : le combat la propose dans la fenêtre entre deux tours (voir Fenêtres).
+  - `reaction` : le même objet que le `mechanics.reaction` d'une entrée de catalogue (voir Fenêtres) : l'action ne figure sur le menu d'aucun tour et est proposée à la place au moment qu'elle nomme. Une réaction n'est pas aussi une action distinctive, et aucune séquence ne peut en faire une.
+  - `self: true` : elle s'applique à la créature elle-même plutôt qu'à quelqu'un d'autre, et ne prend donc ni `targetCount` ni `area`. Les deux nécessitent Capability API 1.46. Une parade (Parry) est les deux, avec un état `parrying` qui ajoute 2 à la défense :
 
-<a id="numbers-of-one-kind"></a>
+    ```json
+    {
+      "id": "parry",
+      "name": "Parry",
+      "budget": "reaction",
+      "self": true,
+      "reaction": { "on": "hit" },
+      "applies": [{ "condition": "parrying", "duration": { "rounds": 1 }, "endsAfter": "attacked" }]
+    }
+    ```
+- Une sauvegarde nécessite une difficulté sur l'action elle-même : `save.difficulty` pour une sauvegarde imposée par l'action, ou `saveDifficulty` pour un état qui prend fin sur sauvegarde lorsque l'action n'a pas sa propre sauvegarde. Une action de bloc s'écrit avec des nombres simples même sur une créature dotée d'une fiche : ce nombre réside donc sur l'action. La sauvegarde d'une clause peut omettre sa `difficulty` et reprendre ce même nombre.
+- `damage.plus` est la même liste de clauses que le `plus` d'une entrée de catalogue, et se lit exactement de la même manière : `"damage": { "dice": "1d6", "flat": 2, "type": "piercing", "plus": [{ "dice": "1d4", "type": "fire" }] }` est une morsure qui porte la chaleur comme quantité distincte, avec sa propre résistance et son propre doublement.
 
-#### Des nombres du même genre
-
-Sur un même jet, deux pénalités d'un même genre ne s'additionnent pas. Donne à chaque modificateur un `kind`, un nom que choisit ton ensemble de règles, et chaque genre compte son meilleur bonus et sa pire pénalité. Un bonus et une pénalité du même genre comptent tous les deux. Les genres ne se distinguent que par leur nom, donc `"status"` et `"item"` s'additionnent, et un modificateur sans `kind` aussi.
+Une action de créature peut rendre des points de vie avec `heal` (des dés, une quantité fixe ou les deux), plafonnés au maximum de sa cible. `targets: "ally"` atteint son propre camp, elle-même comprise ; `targets: "any"` atteint l'un ou l'autre camp. Sans `targets`, elle atteint l'autre camp. Ces clés nécessitent Capability API 1.121. Un soin ne porte ni `damage`, ni `toHit`, ni `save`, ni `area` ; `targets` n'accepte ni `self` ni `sequence`, et une séquence ne porte aucune de ces clés. Le Healing Touch d'un deva s'écrit :
 
 ```json
 {
-  "conditions": [
-    { "condition": "cowed", "modifiers": [{ "to": "attacks", "flat": -2, "kind": "status" }] },
-    { "condition": "bolstered", "modifiers": [{ "to": "attacks", "flat": 1, "kind": "status" }] },
-    { "condition": "cursed", "modifiers": [{ "to": "attacks", "flat": -1 }] }
-  ]
-}
-```
-
-Un combattant cowed, bolstered et cursed subit -2 et +1 pour status, soit -1, et le -1 de la malédiction, qui n'a pas de genre : -2 en tout. Cowed et dread ensemble prennent le pire des deux.
-
-- Le ciblage vient d'abord. Une pénalité qui ne s'applique qu'aux attaques à distance ne rivalise que sur une attaque à distance.
-- Sur les dégâts, les genres rivalisent au sein d'un même type de dégâts. Un modificateur qui ne nomme pas de `damageType` s'ajoute au type propre du coup, donc sur un coup de feu il rivalise avec un modificateur qui nomme le feu.
-- `kind` se met sur un modificateur `flat` ou `perValue` d'un état, d'un niveau ou d'un objet, et sur les modificateurs du `contextual` propre à une entrée. Il est refusé à côté de `dice`, `times`, `diceTimes`, `criticalDice`, `mode`, `add`, `atLeast` et `rescue`, et il demande un `flat` ou un `perValue`.
-- La pénalité de `multipleAttack` n'a pas de genre, elle s'additionne donc toujours.
-- Un jet ne nomme que la pénalité qui a compté : "14 + 9 - 2 (Dread 2) = 21".
-
-#### Résultats qui appliquent un état
-
-Une entrée `applies` peut porter `on`, les identifiants des bandes de résultat (`resolution.outcomes.tiers`) de la sauvegarde de l'action qui l'appliquent, une sauvegarde réussie comprise. Sans `on`, une entrée s'applique quand la sauvegarde est ratée, comme avant. Elle demande `attackRoll.outcomes` sur `"resolution"` (voir [Quatre degrés de réussite](#four-degrees-of-success)), et ne s'applique que sur une action qui lance une sauvegarde.
-
-Un sort inventé, Wail, qui applique un nombre de dread différent à chaque résultat. Un échec critique envoie aussi la cible courir pendant un round :
-
-```json
-{
-  "id": "wail",
-  "name": "Wail",
+  "id": "healing_touch",
+  "name": "Healing Touch",
   "budget": "action",
-  "save": { "save": "wis_save", "difficulty": 14, "onSuccess": "none" },
-  "applies": [
-    { "condition": "dread", "value": 1, "on": ["success"], "duration": "instant" },
-    { "condition": "dread", "value": 2, "on": ["failure"], "duration": "instant" },
-    { "condition": "dread", "value": 3, "on": ["critical_failure"], "duration": "instant" },
-    { "condition": "fleeing", "on": ["critical_failure"], "duration": { "rounds": 1 } }
+  "heal": { "dice": "4d8", "flat": 2 },
+  "targets": "ally",
+  "uses": { "per": "day", "count": 3 }
+}
+```
+
+Le `spellcasting` d'une créature (Capability API 1.123) lance des sorts de catalogue sans dépenser d'emplacements ni de points. Ses `saveDifficulty` et `toHit` fournissent les nombres du sort ; une créature avec une `sheet` peut les omettre pour utiliser les nombres d'incantation de sa fiche. Une créature simple doit fournir chaque nombre dont ses sorts ont besoin. Chaque `entry` nomme une entrée de catalogue existante avec des `mechanics`. Des `uses` omis signifient à volonté ; `level` est le niveau de lancement pour la mise à l'échelle `perCostStep`, ou la base de l'entrée s'il est omis. L'entrée fournit toujours son budget, ses cibles, sa concentration, ses réactions, ses zones et ses invocations. La liste d'une dryade pourrait s'écrire ainsi ; ces identifiants de sorts sont donnés à titre d'illustration et doivent être fournis dans un catalogue `spells` :
+
+```json
+"spellcasting": {
+  "saveDifficulty": 14,
+  "spells": [
+    { "entry": "spells/druidcraft" },
+    { "entry": "spells/entangle", "uses": { "per": "day", "count": 3 } },
+    { "entry": "spells/goodberry", "uses": { "per": "day", "count": 3 } },
+    { "entry": "spells/barkskin", "uses": { "per": "day", "count": 1 } },
+    { "entry": "spells/pass-without-trace", "uses": { "per": "day", "count": 1 } },
+    { "entry": "spells/shillelagh", "uses": { "per": "day", "count": 1 } }
   ]
 }
 ```
 
-Une réussite critique n'applique rien. Le même état peut être listé plusieurs fois quand chaque entrée dit son `on`, et aucune bande ne peut être nommée deux fois pour un même état.
+Pour un cercle de guenaudes, ajoute `"coven": { "id": "marsh_hags", "size": 3, "within": 30 }` à côté de `spells` et `"coven": true` sur chaque sort partagé. Ces sorts ne sont proposés que tant qu'au moins trois combattants debout du camp du lanceur portent cet identifiant de cercle, chacun à 30 unités de distance de l'ensemble ou moins du lanceur, en simple distance de cases. Sans plateau, tous les membres debout comptent. Les utilisations de chaque sort forment une réserve commune à ce cercle, indexée par identifiant de cercle et par entrée. Un bloc de cercle nécessite un sort de cercle et un sort de cercle nécessite le bloc ; les entrées en double sont refusées. Une créature proposée par le Game Master perd son `spellcasting` quand elle est ramenée dans les limites, car une échelle de menace ne peut pas borner une liste de sorts.
 
-#### Hors d'un combat
+La copie de test 5e utilisée par le moteur, `docs/development/ruleset-5e-2014.example.json`, contient un bestiaire de cinq créatures écrites à la main, couvrant une séquence, une recharge, une sauvegarde avec un état, des résistances et immunités, des utilisations limitées, des points d'actions distinctives et une créature écrite sous forme de fiche. Le bestiaire complet du SRD se trouve dans le fichier `catalogs/creatures.json` du [package officiel 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014).
 
-- **Sur la fiche.** Le nombre est enregistré avec l'état, et un combat part du nombre que tient la fiche. Un état qui décompte à chaque tour, comme dread, se termine avec le combat, comme tout ce qui a une horloge de rounds. Un état sans `decreases` ni horloge de rounds garde ensuite son nombre.
-- **Le Game Master** fixe le nombre avec `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. Contrairement à un sort, cela fixe exactement le nombre, il peut donc aussi l'abaisser. Sur un état sans `value`, le `value` de la commande est ignoré et elle fonctionne comme avant.
-- **L'écran de fiche** donne à un état avec une valeur un nombre à augmenter ou diminuer.
-- **Les tests hors d'un combat** lisent les mêmes pénalités et la même règle pour les genres.
+#### Une créature écrite dans les termes de ton ensemble de règles
 
-#### Limites
+Une créature ne doit pas forcément s'écrire avec des nombres simples. Donne-lui plutôt une `sheet`, avec exactement la structure d'une fiche de personnage, et le combat la construit comme un membre du groupe : sa santé, sa défense, ses sauvegardes, son initiative, sa vitesse et chaque attaque et capacité de ses listes résultent de tes propres formules de fiche. C'est ainsi qu'un ensemble de règles indique que ses adversaires possèdent les mêmes caractéristiques, compétences et listes que ses personnages, quelles qu'elles soient. Le Toll Warden d'Ember Roads :
 
-- `kind` ne voit que les modificateurs. Un bonus déjà compté dans le nombre propre d'une fiche, comme l'armure dans la défense, n'a pas de genre.
-- Tant que le combat se déroule, un nombre plus bas en attente ne fait aucune sauvegarde avant de prendre le relais. Quand le combat se termine, les sauvegardes qui comptent des réussites ou des échecs sont aussi lancées pour les nombres en attente.
-- Une dissipation retire chaque nombre qu'ont appliqué ses sorts, y compris un nombre en attente, et laisse les nombres appliqués par autre chose.
-- Hors d'un combat, la fiche garde un nombre et une horloge par état. Un nombre plus haut appliqué pour quelques jours remplace un nombre plus bas, et l'état se termine quand ces jours sont écoulés, même là où le plus bas n'avait pas d'horloge. De deux horloges à un même nombre, la fiche garde celle qui dure le plus de jours entiers quand chaque jour se passe à se reposer, et à égalité celle qui dure le plus longtemps quand aucun jour ne se passe ainsi.
-- Deux sorts d'un même lanceur au même niveau ne se distinguent pas par la dissipation de l'un d'eux, donc les deux nombres peuvent partir.
-- `raisesMax` est refusé sur un état avec une valeur. Augmente le maximum de santé avec un état à part.
-- Avec `appliesOneOf`, un état est listé une fois, avec chaque résultat dans son `on`. Le même état ne peut pas nommer un résultat deux fois, quels que soient leurs `paidSteps`. Avec `sustains`, un état ne peut pas durer différemment à des résultats différents.
-- Une commande du Game Master pendant un combat est remplacée par la fiche propre du combat à son pas suivant, comme pour toute valeur de la fiche.
+```json
+{
+  "id": "toll-warden",
+  "label": "Toll Warden",
+  "creature": {
+    "tier": "pack",
+    "traits": [{ "name": "Knows the road", "text": "It will not follow anyone past the last milestone." }],
+    "sheet": {
+      "abilities": { "brawn": 2, "wits": 1, "heart": 1 },
+      "skills": { "sway": "trained" },
+      "fields": { "calling": "Hauler", "toughness": 3 },
+      "lists": {
+        "gear": [{ "name": "Toll hook", "swing": "brawn", "damage": "1d6", "harm": "cut" }],
+        "knacks": [{ "name": "Hold the Line", "_catalog": "knacks/hold-the-line" }]
+      }
+    }
+  }
+}
+```
+
+- **Chaque partie est facultative** : `abilities`, `skills`, `saves`, `bonuses`, `fields` et `lists`, indexés par les identifiants déclarés dans ta fiche. Tout élément omis prend la valeur par défaut de ta fiche, exactement comme sur un personnage vierge. Le Grit du gardien vaut 9 parce que ton `grit_max` additionne 4, sa Toughness et son Brawn, et sa Guard vaut 7 pour une raison similaire.
+- **Chaque nombre n'a qu'une source.** Une créature avec une fiche ne fournit pas aussi `health`, `defense`, `initiativeModifier`, `speed`, `abilities`, `saves` ou `checks`, et Engine refuse le fichier si elle le fait. Elle peut n'avoir aucune `actions` propre, puisque ses listes définissent ce qu'elle fait. Une créature sans fiche fournit toujours les trois premiers et au moins une action.
+- **Elle est vérifiée comme les données d'auteur qu'elle est.** Chaque identifiant doit être déclaré par ta fiche ; une compétence ou sauvegarde prend l'un des paliers de maîtrise que tu lui proposes ; un champ, score, bonus ou colonne contient ce qu'il est déclaré contenir (un entier dans son intervalle, une de ses valeurs, etc.), et une liste ne contient pas plus de lignes qu'elle n'en autorise. Il n'y a pas de partie `live`, car le combat conserve les dépenses de la créature.
+- **Une ligne peut provenir d'un catalogue.** `_catalog: "<catalog>/<entry>"` nomme l'entrée dont une ligne a été sélectionnée, comme sur une fiche de personnage, et le combat lit dans cette entrée le coût et l'effet de la ligne. Le catalogue doit alimenter cette liste. Quand le catalogue est intégré au fichier, l'entrée doit s'y trouver ; quand il possède son propre fichier, une ligne qui nomme une entrée absente de ce fichier ne donne rien à la créature. Les catalogues nommés par les fiches d'un bestiaire sont chargés pour le combat avec le bestiaire.
+- **Ce que l'entrée indique à côté de la fiche compte toujours** : `tier`, `traits`, `actions`, `signaturePoints`, `riders`, `resist`, `vulnerable`, `immune` et `conditionImmunities`.
+- **Elle paie dans ses propres réserves.** Elles commencent pleines ; elle les dépense pour ce que lui donnent ses listes, et les paiements supérieurs (un sort avec un emplacement supérieur) lui sont proposés exactement comme à un membre du groupe, qu'Engine ou le Game Master décide pour elle. Hold the Line coûte de la Luck au gardien.
+- **Avec une piste de blessures, sa santé est la piste.** Un coup marque la propre piste de la créature selon tes `damageKinds`, après application de ses `resist`, `vulnerable` et `immune` ; une créature immunisée à un type de dégâts n'en reçoit donc aucune marque.
+- **Elle reste un adversaire.** À zéro, elle est hors combat plutôt que mourante ; elle ne lance jamais de sauvegarde contre la mort ; l'écran montre ce qu'il montrait toujours d'un adversaire et rien de sa fiche, et aucune de ses dépenses n'est réécrite ailleurs, même si un personnage porte le même nom.
+- **Une fiche dont la santé totale est nulle** est exclue du combat, et le journal d'ouverture explique pourquoi, plutôt que de faire entrer quelque chose que personne ne peut blesser.
+- Une couche qui retire une valeur d'un de tes champs énumérés ne supprime jamais une créature qui l'utilise : tant que la couche est active, ce champ prend sa valeur par défaut pour la créature, exactement comme pour un personnage, et la créature n'est pas refusée pour cette raison.
+- Un Game Master peut aussi en inventer une, qui reste limitée à son palier (voir Adversaires que personne n'a écrits).
+- Un package qui en fournit une déclare Capability API 1.34.
+
+Le Toll Sergeant de la copie de test 5e est la même chose sur une fiche d20 : son Armor Class, ses points de vie, ses sauvegardes et ses deux frappes par action proviennent de ses propres champs et de sa liste d'attaques.
+
+#### Adversaires que personne n'a écrits
+
+Lorsqu'un Game Master invente un adversaire, Engine ramène la proposition sur ton échelle `threat` avant tout jet : la santé dans la plage du palier ; la défense, le bonus d'attaque et les difficultés de sauvegarde au maximum à deux au-dessus du palier ; et les dégâts diminués jusqu'à ce que le meilleur round de la créature (sa séquence la plus forte ou son action individuelle la plus forte, mesurée contre une cible) entre dans le `damagePerRound` du palier. Il réduit d'abord le nombre de dés, puis la partie fixe, puis une frappe d'une séquence, et seulement ensuite la taille du dé, sans jamais réduire quoi que ce soit à néant. Les noms absents de ton ensemble de règles sont retirés : types de dégâts, états et sauvegardes inconnus, ainsi que tout ce qui dépasse les six premières actions. Un palier jamais déclaré se rabat sur le bas de ton échelle. Chaque changement est renvoyé sous forme d'une phrase simple pour que le journal puisse expliquer son intervention.
+
+Une invention peut aussi s'écrire sous forme de `sheet`, comme une créature de bestiaire ; c'est ainsi qu'un mage inventé obtient emplacements et sorts. Le Game Master voit les identifiants de ta fiche et ce que chacun peut contenir, les listes lues par le combat et les noms que tes catalogues leur proposent ; ainsi, un sort est nommé plutôt que décrit : une ligne qui nomme une entrée de catalogue, quelle que soit sa casse, devient cette entrée, et les propres valeurs du Game Master (comme la préparation d'un sort) s'appliquent par-dessus. La fiche est lue avec tolérance, car un modèle l'a écrite : un nom absent de ton ensemble de règles est retiré, une valeur est ajustée à son champ ou sa colonne, et les nombres écrits à côté de la fiche ne sont pas utilisés.
+
+Une créature inventée qui n'est pas un boss est limitée à ce que ton ensemble de règles lui ouvre. Un filtre de catalogue avec `startFrom` nomme le champ de fiche qui organise ses entrées (la liste de sorts du package 5e par `class`), et une créature inventée ne conserve que les entrées dont le filtre correspond à sa propre valeur de ce champ, selon la comparaison utilisée à l'ouverture du sélecteur. Ainsi, un Sorcerer n'a jamais toute la liste de sorts, et une créature sans classe indiquée ne reçoit rien d'un catalogue organisé par classe. Les choix laissés ouverts sont ensuite complétés sans interroger à nouveau le Game Master : pour chaque liste dont les lignes ne comptent qu'une fois choisies (`onlyWhen` sur une source de capacités de combat), parmi les entrées accessibles qu'elle peut payer avec ses propres réserves, chaque réserve qu'elle possède reçoit un petit nombre d'entrées (davantage pour une créature plus compétente), tout comme ce qu'elle peut utiliser à volonté. Ce qu'elle reçoit dépend de son tempérament et de sa compétence, les mêmes qui gouvernent son combat : une créature protectrice ou de soutien cherche ce qui soutient son camp ; une téméraire, les dégâts ; une méthodique ou patiente, ce qui entrave un ennemi ; et plus elle est compétente, plus elle risque de porter une réaction, un contre ou tout autre élément qui modifie le tour. Le tirage vient de la graine du combat, donc un même combat complète toujours de la même façon. Une ligne que le Game Master a nommée dans une telle liste compte comme choisie.
+
+Une liste dont la source de capacités de combat indique `invented: false` est retirée de ce que le Game Master voit pour une fiche inventée, et les lignes qu'il y écrit sont écartées, boss ou non, avec une phrase qui les nomme.
+
+Un boss appartient entièrement au Game Master, en tant qu'exception possible : rien ne lui est retiré hormis une liste fermée, et rien n'est complété.
+
+Puis l'un comme l'autre est limité à son palier :
+
+- La santé entre dans la plage du palier par l'unique champ dont elle est lue : le maximum de la réserve est ce champ, ou une `sum` contenant exactement un champ (le maximum de points de vie de 5e, la Toughness d'Ember Roads). Une formule de santé sans champ unique reste telle quelle, et le journal le précise. La longueur d'une piste de blessures t'appartient et ne change jamais.
+- Une fois la créature construite, la défense, le bonus d'attaque et les difficultés de sauvegarde sont limités à deux au-dessus du palier, et les dégâts diminuent jusqu'à ce que son meilleur round entre dans le `damagePerRound` du palier, en comptant le plus gros paiement qu'elle peut se permettre. Ce qu'achète un paiement supérieur diminue d'abord, puis les dés, la partie fixe, une frappe, et seulement ensuite la taille du dé.
+
+Ton propre bestiaire n'est jamais plafonné. Ce sont des données que tu as écrites, donc Engine les accepte telles quelles.
+
+#### Créatures rencontrées dans la nature
+
+Capability API 1.863 ajoute trois clés pour les rencontres dans la nature sur la carte du monde d'une partie, où l'équipe rencontre au hasard les créatures des lieux sur les routes et dans la nature. Engine vérifie ces clés lorsqu'il importe ton ensemble de règles. Les rencontres dans la nature qui les lisent ne sont pas encore dans cette version ; pour l'instant, ces clés ne font donc que préparer ton bestiaire à leur arrivée. Un ensemble de règles qui utilise l'une d'elles déclare 1.863.
+
+La carte du monde donne à chaque portion de territoire un niveau de danger de 1 à 30 : faible là où commence une partie, plus élevé vers ses confins lointains et hostiles. `combat.threat.wildLevels` indique quels niveaux de ton équipe cette plage couvre, sous la forme `[lowest, highest]`. Un ensemble de règles 5e écrirait `[1, 20]`. Sans cette clé, Engine utilisera le `byLevel` le plus bas et le plus haut de ton budget de rencontre, ou 1 à 20 si tu n'as pas de budget.
+
+Chaque créature peut indiquer où elle vit :
+
+```json
+"creature": { "tier": "pack", "habitats": ["forest", "swamp"], "…": "…" }
+```
+
+Les terrains sont `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground` et `urban`. Une créature avec `habitats` ne sera rencontrée que sur ces terrains. Une créature sans cette clé sera rencontrée partout où ne vit aucune créature qui nomme le terrain.
+
+Écris `"wild": false` sur une créature qui ne devrait jamais être rencontrée au hasard, comme un antagoniste prévu pour une scène précise ou une forme qu'un sort donne à quelqu'un. Une créature avec `legendaryResistance`, `lairInitiative` ou `signaturePoints` compte comme un boss et n'est jamais rencontrée au hasard non plus.
+
+<a id="positions-a-fight-on-a-board"></a>
+
+## Positions : un combat sur un plateau
+
+Un combat se déroule dans l'imagination jusqu'à ce que ton bloc indique la valeur d'une case de plateau. Déclare `distance` et il peut se jouer sur une grille ; mouvement, allonge, portées, zones, ligne de vue, couverture et frappes sur quelqu'un qui s'éloigne prennent alors un sens. Chacun est un nombre que tu as écrit ; Engine fournit le plateau et rien d'autre.
+
+```json
+"distance": { "label": "ft", "perCell": 5 },
+"ranged": { "long": "disadvantage", "adjacentFoe": "disadvantage" },
+"cover": { "bonus": 2, "threeQuarters": 5, "saves": ["dex_save"], "creatures": true },
+"opportunity": { "budget": "reaction" }
+```
+
+Ember Roads n'en déclare qu'une ligne, et rien d'autre ; c'est tout l'intérêt : le reste n'est pas obligatoire.
+
+```json
+"distance": { "label": "paces", "perCell": 2 }
+```
+
+**La case.** `distance.perCell` indique combien de TON unité vaut une case, et `label` nomme cette unité. Toutes les distances du monde du bloc l'utilisent : `economy.movement`, la `speed` d'une créature, le `reach` et le `range` d'une arme, et le `reach` et le `range` d'une action de créature. Un catalogue qui déclare son propre `units.distance` convertit ses `mechanics.range` et `area.size` avec son propre `perCell` ; sinon, il utilise celui-ci. Une distance supérieure à zéro est arrondie à la case la plus proche, jamais à aucune : tout ce à quoi tu as donné un nombre atteint donc au moins une case. Zéro n'est pas une courte distance et conserve son sens propre : un `mechanics.range` de 0 signifie soi-même ou contact (toucher quelqu'un d'autre atteint la case voisine), et une colonne d'arme `reach` ou `range` valant 0 sur une ligne signifie que cette ligne n'a pas cette distance.
+
+**Le combat utilise-t-il un plateau ?** Deux éléments doivent concorder : ton bloc déclare `distance`, et la partie du joueur utilise le style de combat Tactical. Avec le style Turn-Based, ou un ensemble de règles sans `distance`, le combat se déroule dans l'imagination : n'importe qui peut viser n'importe qui, et rien de ce qui suit n'est lu. Avec le style Narrated, aucun de tes combats ne démarre : le Game Master raconte le combat dans l'histoire, et ton bloc `combat` ne résout rien.
+
+**Les styles qu'une partie peut utiliser.** `combat.styles` nomme les styles de combat qu'une partie utilisant ton ensemble peut jouer, par identifiant : `classic`, `tactical`, `narrated`, ou un style enregistré par un client (jusqu'à 8, chacun une seule fois, et au moins l'un de `classic`, `tactical` et `narrated`). Sans cette clé, tous les styles sont proposés. Le style `classic` est celui que l'application appelle **Turn-Based**. Un ensemble dont les règles exigent un plateau (zones, allonge, couverture, prise en tenaille) indique `"styles": ["tactical"]` : l'assistant New Game et les réglages de la partie ne proposent alors que Tactical, et ses combats ont donc toujours des positions. Une partie déjà sauvegardée avec un style absent de ta liste utilise le premier de ceux que tu listes que le client peut dessiner (le premier style intégré de ta liste, sur un client qui n'a aucun des styles enregistrés que tu listes), et une partie ne peut être créée, ni modifiée dans ses réglages, pour utiliser un style absent de ta liste. Un combat déjà en cours conserve le style avec lequel il a commencé. La liste s'applique que le directeur de combat soit activé ou non : elle limite donc aussi les batailles Turn-Based et Tactical propres à Marinara utilisant ton ensemble. Un ensemble qui utilise `styles` nécessite Capability API 1.379, ou 1.878 si `narrated` est le seul des trois qu'il liste. Ajoute `narrated` à la liste si ton ensemble doit laisser ce choix aux joueurs.
+
+```json
+"combat": {
+  "kind": "attack-vs-defense",
+  "styles": ["tactical"],
+  "distance": { "label": "feet", "perCell": 5 }
+}
+```
+
+**Ce que voit le joueur.** Le plateau est dessiné avec le terrain du style tactique. Chaque case est un bouton, accessible au pointeur ou aux touches fléchées, et indique sa nature, son occupant et ce qu'en fait le choix en cours. Marcher éclaire les cases proposées par le menu, chacune avec son coût DANS TON UNITÉ, trace le chemin et marque en ambre toute case dont le chemin provoquerait la frappe de quelqu'un, nommé sous le plateau. Une option qui prend une cible éclaire les personnes admissibles, à la fois sur le plateau et dans la liste. Une option avec une `area` vise une case, et celle sous le pointeur indique qui serait touché, alliés compris. Le mouvement restant apparaît à côté de tes budgets, toujours dans ton unité. L'écran ne mesure rien : chaque case, coût, chemin, cible et point de visée est envoyé par le serveur.
+
+<a id="movement-and-walking-that-costs-an-action"></a>
+
+### Déplacement et marche qui coûte une action
+
+**Mouvement.** Le déplacement autorisé d'un tour vaut `economy.movement` pour un membre du groupe, ou la `speed` de la créature, divisé par `perCell` et arrondi VERS LE BAS, sans jamais descendre sous une case tant qu'elle peut bouger. Il se recharge au début du propre tour de son détenteur et peut se dépenser avant, entre et après les actions : marcher, frapper, marcher encore. Sous `economy.movementCosts`, un tour commence sans déplacement, et la marche s'achète à la place (voir **Marcher en dépensant une action** plus bas). Entrer dans une case coûte un, ou davantage en terrain difficile. Huit directions, toutes au même coût, car les grilles de jeu de rôle sur table visées fonctionnent ainsi. On peut traverser un allié mais s'arrêter sur personne ; un adversaire est un mur ; on ne peut entrer dans rien de solide ni couper un coin entre deux cases solides.
+
+**Marcher en dépensant une action** (Capability API 1.864). Laissé tel quel, chaque tour commence avec toute sa marche et `dash` en ajoute une autre. Un système où se déplacer dépense l'une des actions du tour écrit `movementCosts` dans `combat.economy` :
+
+```json
+"economy": {
+  "budgets": [{ "id": "action", "label": "Action", "per": "turn", "count": 3 }],
+  "movement": { "field": "speed" },
+  "movementCosts": { "budget": "action" }
+}
+```
+
+`budget` est le budget dont une marche est payée. Il doit être l'un des `budgets` et avoir `per: "turn"`, pour que ce qu'une marche a acheté ne passe pas au tour suivant. La clé demande aussi `economy.movement` et `combat.distance.perCell`, car sans eux il n'y a pas de marche à acheter ni de plateau.
+
+- Un tour, et un combat, commence sans déplacement pour marcher.
+- Choisir une marche plus longue que ce qui reste achète une marche complète pour 1 de ce budget, autant de fois que la marche en a besoin, en un seul choix. Il n'y a pas de bouton à part. Le prix est payé quand la marche commence, et une marche qu'une réaction met en pause n'est pas facturée de nouveau quand elle reprend.
+- Quand celui dont c'est le tour choisit autre chose qui dépense ce budget (une frappe, un sort, se relever), ce qui reste de la marche est perdu. Les options gratuites, les réactions et tout ce qui est payé sur un autre budget n'y mettent pas fin. Ce que l'option accorde elle-même, comme un `dash`, est conservé.
+- Se relever, monter en selle et descendre coûtent 1 de ce budget et aucun déplacement.
+- Sauter, une marche prudente, sortir en grimpant et voler vers le haut ou vers le bas sont aussi des déplacements. Chacun est proposé quand ce qui reste couvre son coût, ou quand acheter une marche le couvrirait, et achète ce dont il a besoin de la même façon.
+- Une marche achetée ajoute tous les modes de déplacement à la fois, vol et nage compris. Une marche qui les mélange est facturée sur la plus rapide.
+
+Prends une marche de 25 sur une grille de cinq pieds, dans un tour de trois actions sur terrain dégagé :
+
+| Le tour | Actions dépensées |
+| --- | --- |
+| Marcher 20 ft | 1 |
+| Marcher 40 ft | 2 |
+| Marcher 75 ft | 3 |
+| Marcher 80 ft | Non proposé |
+| Marcher 10 ft, frapper, marcher 10 ft | 3. Les 15 ft qui restent après la première marche sont perdus à la frappe, donc la seconde marche achète de nouveau une marche complète. |
+| Frapper trois fois | Aucune marche n'est proposée |
+| Marcher 25 ft, puis une option qui coûte 2 | 3 |
+
+`dash` accorde une marche complète pour ce qu'il coûte. Un ensemble de règles avec des coûts de marche laisse généralement `dash` hors de `standard`. Un état qui accorde `dash` sur son propre budget est la façon d'écrire une action supplémentaire qui ne peut être dépensée qu'à se déplacer.
+
+Sur le plateau, chaque case que le budget restant peut atteindre est éclairée avec sa distance. Une case qui coûte des actions ajoute "1 action" ou "2 actions" et est dessinée dans une teinte plus pâle. Le journal du combat ajoute "(spends 2 actions)" à une marche qui a acheté du déplacement.
+
+<a id="other-ways-of-moving-and-flying"></a>
+
+### Autres façons de se déplacer et vol
+
+**Autres façons de se déplacer** (Capability API 1.113). Les `speeds` d'une créature donnent la façon dont elle se déplace en plus de la marche, `{ "fly": 60, "swim": 30, "climb": 30, "burrow": 20 }` dans ton unité, et `"hover": true` indique qu'un volant n'a pas besoin de mouvement pour rester en l'air (il lui faut une vitesse `fly`). Celles d'un membre de l'équipe viennent de la fiche par `economy.movementModes`, des références de valeur indexées de la même façon, comme le seraient la vitesse de nage d'une race ou la vitesse de vol d'un sort ; une valeur nulle signifie qu'il ne se déplace pas de cette façon. `speed` et `economy.movement` restent la marche. Sur un plateau :
+
+- le crédit de mouvement est celui de la façon la plus rapide dont ils se déplacent, et chaque case parcourue est retirée de toutes les façons à la fois : une créature qui marche à 30 et vole à 60 peut marcher 10 puis voler 40, et ne jamais marcher au-delà de 30 ;
+- un volant entre dans toute case non solide pour une case, eau et marche de n'importe quelle hauteur comprises ;
+- un nageur traverse l'eau pour une case, et marche sur la terre ferme ;
+- un grimpeur franchit une marche de n'importe quelle hauteur pour ce que coûte le sol sur lequel il pose le pied ;
+- la vitesse de creusement d'un fouisseur est transmise au Game Master et compte comme une marche, puisqu'un plateau n'a pas de sol à creuser.
+
+Chaque pas se fait de la façon la moins coûteuse à laquelle il reste assez de mouvement. Un combat sans plateau n'en lit rien, et quelqu'un qui ne fait que marcher n'est pas affecté.
+
+**Hauteur de vol** (Capability API 1.114). Sur un plateau dont l'ensemble donne `combat.elevation.levelHeight` et `combat.distance.perCell`, un volant se voit proposer Fly up et Fly down là où il se trouve, chacun coûtant un niveau de son vol (un niveau de 5 pieds sur des cases de 5 pieds vaut une case). Jusqu'à 20 niveaux au-dessus du sol qu'il survole. Tant qu'il est en l'air :
+
+- il ne fait que voler, une case par pas, au-dessus de tout ce qui n'est pas solide ;
+- la distance entre lui et n'importe qui d'autre est la plus grande de la distance au sol et de la hauteur qui les sépare : une épée d'une allonge de 5 pieds ne peut pas toucher un dragon à 30 pieds de haut, et sa propre morsure ne peut pas non plus toucher le chevalier ;
+- il a l'avantage de la hauteur sur quiconque est plus bas, comme le lui donnerait une colline ;
+- quitter l'allonge de quelqu'un pour qui il est trop haut ne provoque aucune frappe ;
+- abattu, jeté à terre ou ramené à une vitesse nulle, il tombe sur le sol en dessous comme le dit `falling`, sauf s'il a `hover`.
+
+Voler sur un sol aussi haut que lui, ou plus haut, le fait atterrir, comme un volant au sol vole sur une falaise. Aucune nouvelle clé : un moteur antérieur à 1.114 garde les volants au sol, donc un package qui compte sur la hauteur déclare 1.114.
+
+**En l'air** (Capability API 1.354). Sur tout plateau, le fait qu'un volant soit en l'air est un état qui lui est propre : un volant sans marche, ou avec `hover`, commence en l'air ; un volant au sol décolle avec l'action gratuite Take off, en volant vers le haut, ou par un pas que seul son vol lui permet (au-dessus de l'eau, ou là où voler coûte moins cher que marcher), et redescend avec l'action gratuite Land (seulement s'il peut marcher), ou quand il est jeté à terre, abattu ou ramené à une vitesse nulle, sauf s'il fait du vol stationnaire. Fly down jusqu'au sol le garde en l'air à la hauteur du sol jusqu'à son atterrissage. Son illustration de créature est celle du vol tant qu'il est en l'air. Aucune autre règle ne lit encore cet état.
+
+<a id="reach-range-and-areas"></a>
+
+### Allonge, portée et zones
+
+**Allonge et portée.** Une ligne d'arme les tire de `combat.attacks[].reach` et `.range`, chacun étant une colonne de la même liste ou le même nombre sur toutes les lignes :
+
+```json
+"attacks": [
+  {
+    "list": "attacks",
+    "budget": "action",
+    "name": "name",
+    "toHit": { "ability": { "column": "ability" } },
+    "damage": { "dice": { "column": "damage" } },
+    "reach": { "column": "reach" },
+    "range": { "normal": { "column": "range" }, "long": { "column": "long_range" } }
+  }
+]
+```
+
+Une colonne qui vaut 0 sur une ligne indique que cette ligne n'a pas cette distance ; c'est ainsi qu'une épée ordinaire figure dans la même liste qu'une hache de lancer. Une ligne sans allonge atteint une case. Une action de créature utilise son propre `reach` ou `range`, et une capacité de catalogue utilise `mechanics.range` (0 signifie soi-même ou contact, soit une case lorsqu'elle vise quelqu'un d'autre).
+
+Une ligne avec LES DEUX est une arme de lancer : dans son allonge, c'est une frappe ; au-delà, un tir. Les règles de tir ci-dessous ne l'affectent donc pas en main, et elle permet de frapper quelqu'un qui passe, contrairement à un arc.
+
+Une action de créature peut aussi porter l'`area` dans laquelle elle touche, dans ton unité : `{ "shape": "cone",
+"size": 15 }`, avec `"friendlyFire": false` pour épargner son camp. C'est ainsi qu'un souffle devient un vrai cône sur le plateau plutôt qu'un nombre de cibles. Une séquence n'a pas de forme propre ; les actions qu'elle nomme ont les leurs. Un combat sans plateau ignore la forme et utilise `targetCount` ; une entrée de créature peut donc porter les deux et rester fidèle dans les deux cas.
+
+**Jusqu'où envoyer une forme.** `range` le dit : une boule lancée à cent pieds en possède un. Sans portée, une explosion se produit là où elle est posée, sur la case de l'acteur, et un cône ou une ligne peut viser n'importe où dans la longueur qu'il dessine, car la case n'y indique que la direction. Cela vaut autant pour le `mechanics.area` d'une entrée de catalogue que pour l'aire d'une créature.
+
+`ranged` indique le coût d'un tir au-delà de sa distance ordinaire `normal`, ou avec quelqu'un du camp adverse dans la case voisine. Chacun vaut `"disadvantage"` ou `"normal"` ; omets le bloc et aucun ne coûte quoi que ce soit. Une frappe n'est jamais un tir, donc aucune règle ne l'affecte, ni une arme de lancer utilisée dans sa propre allonge.
+
+**Zones.** Le `mechanics.area` d'une entrée devient une vraie forme sur le plateau, visant une case plutôt qu'une personne, et `targetCount` n'y décide rien : la forme détermine combien elle atteint. Tous ceux qui occupent ces cases sont touchés, amis comme ennemis, sauf si l'entrée indique `"friendlyFire": false`.
+
+```
+burst, size 1, aimed at X        cone, size 3, aimed right      line, size 3, aimed right
+. . . . .                        . . . .                        . . . .
+. # # # .                        . . # .                        A # # #
+. # X # .                        A # # #                        . . . .
+. # # # .                        . . # .
+. . . . .                        . . . .
+```
+
+Une explosion englobe toutes les cases à une distance inférieure ou égale à sa taille de la case visée. Un cône part de l'acteur vers cette case, aussi large à chaque pas qu'il est éloigné. Une ligne suit la même direction, sur une case de large. Les trois s'arrêtent devant tout élément solide.
+
+Une ligne sur la `mechanics.area` d'une entrée ou l'`area` d'une action de créature peut porter `width` dans la même unité que `size`, arrondie en cases avec un minimum d'une case (Capability API 1.128), par exemple `{ "shape": "line", "size": 60, "width": 10 }` pour une ligne de 60 pieds large de 10 pieds ; omets-le pour une case, et une largeur paire en cases place sa colonne supplémentaire à gauche du lanceur.
+
+<a id="line-of-sight-cover-and-height"></a>
+
+### Ligne de vue, abri et hauteur
+
+**Ligne de vue et couverture.** Une ligne droite de cases entre les deux : un mur ou une montagne sur cette ligne bloque un tir et empêche une zone de s'étendre au-delà, et la cible n'apparaît pas au menu. On voit par-dessus l'eau : un tir traverse une rivière, et une zone en ligne continue au-dessus. Les combats propres du moteur utilisent le même test de vue.
+
+La couverture se lit depuis l'endroit où se tient l'attaquant, selon les lignes de coin de la règle optionnelle de grille du DMG : depuis le meilleur coin de l'attaquant, une ligne vers chaque coin de la case de la cible. Trois ou quatre lignes passant par un mur ou une montagne donnent une couverture aux trois quarts ; une seule ligne qui en traverse un, ou qui traverse un terrain offrant une couverture (bois, ruines), donne une demi-couverture ; un terrain bas seul ne donne jamais plus qu'une demi-couverture. Une cible que l'attaquant ne peut pas voir du tout a une couverture totale et n'apparaît pas au menu. Contre une attaque, une cible qui se tient sur un terrain offrant une couverture a au moins une demi-couverture, comme toujours ; une sauvegarde n'est aidée que par ce qui se trouve entre elle et l'effet.
+
+- `cover.bonus` est ce qu'une demi-couverture ajoute à la défense contre laquelle une attaque est lancée, et le journal le précise.
+- `cover.threeQuarters` (Capability API 1.74) est ce qu'ajoute une couverture aux trois quarts ; sans lui, `bonus` sert pour les deux.
+- `cover.saves` (1.74) nomme les sauvegardes que la couverture aide aussi, contre la sauvegarde propre d'une action (jamais une sauvegarde qui met fin à un état ou maintient la concentration) : depuis l'endroit où tombe une explosion, et depuis son auteur pour tout le reste. Le journal le dit aussi.
+- `cover.creatures` (1.74) fait de toute personne qui se trouve sur le chemin une demi-couverture, amie ou ennemie.
+- Une sauvegarde dont le texte dit que la cible ne bénéficie d'aucune couverture (le Sacred Flame de 5e) indique `"ignoresCover": true` (1.74), sur le `mechanics.save` d'une entrée, le `save` d'une action de créature ou le `save` de l'utilisation d'un objet.
+
+**Hauteur.** Un plateau peut avoir de la hauteur, jusqu'à trois niveaux, et tout combat positionné se déplace et voit en en tenant compte, quoi que dise l'ensemble : monter d'un niveau coûte une case de plus, descendre ne coûte rien, une marche de deux niveaux ou plus est une falaise que personne ne franchit à pied (et sur laquelle personne n'est poussé), et un sol plus haut que les deux extrémités bloque la vue. En tirant vers le bas depuis un terrain plus élevé, une couverture basse entre les deux ne cache rien. Un ensemble indique ce que son système ajoute avec `elevation` (Capability API 1.75, et cela nécessite `distance`) :
+
+```json
+"elevation": {
+  "levelHeight": 5,
+  "highGround": "advantage",
+  "rangeBonus": 1,
+  "falling": { "per": 10, "dice": { "count": 1, "sides": 6 }, "max": 20, "type": "bludgeoning", "prone": "prone" }
+}
+```
+
+- `levelHeight` est la hauteur d'un niveau dans la distance propre de l'ensemble.
+- `highGround` est ce que frapper vers le bas depuis un terrain plus élevé donne à un jet d'attaque : `"advantage"`, ou `{ "bonus": n }`, retiré de la défense contre laquelle l'attaque est lancée. S'il est omis, il ne donne rien.
+- `rangeBonus` est le nombre de cases supplémentaires que porte un tir depuis un terrain plus élevé.
+- `falling` est ce que fait une chute : quelqu'un poussé d'une marche de deux niveaux ou plus atterrit en dessous et subit `dice` pour chaque `per` de la chute (niveaux multipliés par `levelHeight`), au plus `max` dés, de `type`, puis reçoit l'état `prone`, quand il y en a un. Les dés sont lancés comme le système lance les dégâts : additionnés, ou sous `dice-pool` comptés comme des réussites dont on retire l'absorption. Une chute est un coup comme un autre : elle peut donc mettre quelqu'un à terre ou rompre sa concentration. Le journal indique de quelle hauteur il est tombé. Sans `falling`, la chute est notée et ne fait rien.
+
+<a id="strikes-at-somebody-walking-away"></a>
+
+### Frappes sur quelqu'un qui s'éloigne
+
+**Frappes sur quelqu'un qui s'éloigne.** Déclare `opportunity.budget` : lorsqu'un combattant quitte en marchant l'allonge d'un ennemi debout, capable d'agir, disposant de ce budget et d'une arme de mêlée, le déplacement S'ARRÊTE là où il est et cet ennemi est invité à frapper ou non. Accepter dépense le budget et se résout exactement comme la même attaque pendant son propre tour ; laisser passer ne coûte rien. Dans les deux cas, la marche reprend où elle a été suspendue, en payant chaque case traversée ; une frappe qui fait tomber le personnage en mouvement termine sa marche là où il tombe. Une occasion chacun pour toute la marche, quel que soit le nombre de fois où le chemin quitte la même allonge. `disengage` l'empêche pour le reste du tour, et un ensemble de règles sans `opportunity` n'a rien de tout cela.
+
+La demande est une FENÊTRE, et elle suspend tout le combat : rien d'autre ne bouge avant la réponse de toutes les personnes interrogées. Le joueur répond à la fenêtre d'un membre du groupe, avec la frappe ou **Pass** (passer) à côté ; les autres sont gérées par celui qui les joue, un boss du Game Master par la décision du Game Master lui-même. Voir Fenêtres ci-dessous.
+
+<a id="what-an-opponent-does-with-a-board"></a>
+
+### Ce qu'un adversaire fait du plateau
+
+**Ce qu'un adversaire fait du plateau.** Un adversaire que personne ne joue évalue chaque case accessible face à chaque option qu'il pourrait y prendre, retire des points pour chaque frappe provoquée par la marche et préfère rester immobile s'il peut déjà faire de son mieux depuis sa position. Sans rien à portée, il se rapproche et sprinte d'abord si ta liste `standard` contient `dash`. Sous `movementCosts`, il pèse une marche qui coûte une action face à une frappe, se rapproche en partant de zéro déplacement, ne dépense pas une dernière action sur un Disengage qui ne peut pas l'éloigner, ne se téléporte pas là où une marche abordable suffirait et ne sprinte pas avec un `dash` payé sur le budget de marche.
+
+**Refus possibles.** `out-of-reach` (au-delà de la portée), `no-line-of-sight` (un obstacle solide), `unreachable` (une case que la marche ne peut payer ou sur laquelle elle ne peut finir) et `bad-cell` (une forme visant un endroit interdit).
 
 <a id="windows-holding-the-fight-open"></a>
 
-### Fenêtres : maintenir le combat ouvert
+## Fenêtres : maintenir le combat ouvert
 
 Certains moments appartiennent à quelqu'un d'autre que l'acteur en cours. Engine maintient le combat ouvert pour cette personne plutôt que de décider pour elle ; cette pause est une fenêtre.
 
@@ -1498,6 +1614,10 @@ Ce que fait une fenêtre, quelle que soit son origine :
 - **Elle est sauvegardée avec le combat.** Une partie fermée au milieu d'une marche revient avec les mêmes personnes à interroger et les mêmes cases à parcourir.
 
 Tu ne déclares rien pour les deux premières : un ensemble de règles avec `opportunity.budget` obtient l'une, un bestiaire avec `signaturePoints` obtient l'autre, et un ensemble de règles sans aucun des deux ne les voit jamais.
+
+<a id="saying-which-moment-an-entry-waits-for"></a>
+
+### Indiquer le moment qu'une entrée attend
 
 **Indiquer le moment qu'une entrée attend.** Écris `mechanics.reaction` comme un objet plutôt que `true` :
 
@@ -1556,6 +1676,10 @@ L'attaque reprend exactement où elle a été retenue : le reste de ses cibles e
 
 Un package qui nomme un moment nécessite Capability API 1.33, et un package qui utilise `used` ou `against` nécessite 1.44. Un package qui attend `hit` nécessite 1.46.
 
+<a id="answering-one-spell-or-only-some-blows"></a>
+
+### Répondre à un sort ou seulement à certains coups
+
 **Répondre à un sort par son nom** (Capability API 1.117). `against` peut nommer des `entries` sous la forme `<catalog>/<entry>` à côté de `catalogs`, et l'une ou l'autre correspondance ouvre le moment. `also` prend la même réponse à jusqu'à trois autres moments, chacun avec son propre `against`. Le `noDamageFrom` d'un état écarte entièrement de son porteur les dégâts de ces entrées tant qu'il dure, quel que soit leur type. Le Shield de 5e se prend quand une attaque touche et quand Magic Missile vise son lanceur, et sous son effet Magic Missile ne fait rien :
 
 ```json
@@ -1582,6 +1706,10 @@ Seul le premier moment peut annuler : une réaction qui annule n'a donc pas d'`a
 ```
 
 Les deux clés peuvent aussi s'écrire sur un moment de `also`, et `blow` seulement sur un moment `hit`.
+
+<a id="falls-allies-targets-and-turn-starts"></a>
+
+### Chutes, alliés, cibles et débuts de tour
 
 **Rattraper une chute** (Capability API 1.124). Une réaction sur `falls`, y compris dans `also`, répond à une créature qui tombe d'un rebord ou à un volant forcé de redescendre au sol, avant que la chute n'inflige des dégâts ou ne la mette à terre. Sa portée et le camp qu'elle vise sont vérifiés par rapport à celui qui tombe, et sa réponse s'applique à cette créature. Pour Feather Fall, donne ces mécaniques à l'entrée et déclare `feather_falling` dans les états vivants de la fiche :
 
@@ -1665,18 +1793,18 @@ Son entrée `combat.conditions` s'écrit `{ "condition": "feather_falling", "fal
 
 <a id="not-yet"></a>
 
-### Pas encore
+## Pas encore
 
-Dit clairement, car un ensemble de règles ne doit pas promettre ce qu'Engine ne fait pas :
+Dit clairement, car un ensemble de règles ne doit pas promettre ce qu'Engine ne fait pas. Si tes règles ont besoin de l'une de ces possibilités, ou de toute autre chose qu'Engine ne sait pas encore faire, [ouvre une issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new/choose) sur le dépôt de Marinara Engine et indique ce dont tes règles ont besoin.
 
-- **Au-delà du plateau modeste** : pas de vol au-dessus des obstacles. Une créature n'est déplacée que par sa propre marche, celle d'une monture, une téléportation, ce qui la pousse (une confrontation, une entrée, l'action d'une créature ou une zone) et quiconque la traîne.
+- **Au-delà du plateau modeste** : un volant ne peut toujours pas traverser une case solide, quelle que soit sa hauteur. Une créature n'est déplacée que par sa propre marche, celle d'une monture, une téléportation, ce qui la pousse (une confrontation, une entrée, l'action d'une créature ou une zone) et quiconque la traîne.
 - **Une confrontation est simple.** Son jet n'ouvre aucune fenêtre, mais une chute qu'elle provoque peut recevoir une réponse.
 - **Une entrée ne peut attendre que six moments**, `used`, `aimed`, `hit`, `harmed`, `falls` et `turn-start` (voir Fenêtres, ci-dessus). Ce sont les moments qu'Engine remarque pour une entrée ; les deux autres fenêtres, quelqu'un qui s'éloigne et la pause entre deux tours, sont ouvertes par le combat lui-même et ne sont pas des moments qu'une entrée peut demander. Il n'existe pas de moment pour un jet de sauvegarde ou une mort.
 - **Pas d'enchaînement.** Le combat conserve une fenêtre plutôt qu'une pile, donc rien ouvert à l'intérieur d'une fenêtre n'en ouvre une autre : un contre ne peut pas être contré à son tour, ce qu'inflige une réaction n'ouvre aucun autre moment, et une attaque faite à l'intérieur d'une fenêtre n'est pas retenue quand elle touche. Une chute à laquelle on peut répondre, causée pendant une fenêtre, est retenue jusqu'à la fermeture de celle-ci, puis interrogée à son tour.
 - **Seul un jet d'attaque est un coup au but.** Ce qui atteint sa cible sans jet (des fléchettes qui touchent, une zone contre laquelle chacun fait une sauvegarde) n'ouvre aucun moment `hit`.
-- **Les modificateurs de dégâts concernent les coups d'attaque.** Une réponse peut placer un modificateur de dégâts sur son porteur ou réduire de moitié les dégâts reçus avec `resist-all` ; les modificateurs de dégâts ne modifient jamais un effet fondé uniquement sur une sauvegarde.
+- **Les modificateurs de dégâts concernent les coups d'attaque.** Une réponse peut placer un modificateur de dégâts sur son porteur ou réduire de moitié les dégâts reçus avec `resist-all` ; les modificateurs de dégâts ne modifient jamais un effet fondé uniquement sur une sauvegarde, sauf s'ils définissent `alsoUnrolled`.
 - **Rien n'est remboursé.** Le coût d'une action annulée reste dépensé.
-- **Ce qu'un état modifie est une liste fermée.** La défense, les jets d'attaque, les sauvegardes, les tests de confrontation, la vitesse, le maximum de santé, les dégâts infligés et les dégâts subis (aussi pour les niveaux et les effets d'objets). Les modificateurs de dégâts ne modifient que les coups d'attaque ; ils ne s'ajoutent jamais aux dégâts fondés sur une sauvegarde ni aux coups automatiques.
+- **Ce qu'un état modifie est une liste fermée.** La défense, les jets d'attaque, les sauvegardes, les tests de confrontation, la vitesse, le maximum de santé, les dégâts infligés et les dégâts subis (aussi pour les niveaux et les effets d'objets). Les modificateurs de dégâts ne modifient que les coups d'attaque ; ils ne s'ajoutent aux dégâts fondés sur une sauvegarde ou aux coups automatiques que s'ils définissent `alsoUnrolled`.
 - **Une créature écrite en nombres simples n'a pas de piste de blessures.** Dans un ensemble de règles dont la santé est une piste, cette créature perd toujours des points ; donne-lui une `sheet` et les coups qu'elle reçoit marqueront des cases, d'abord atténués par ses propres `resist`, `vulnerable` et `immune`.
 - **Un effet supplémentaire se déclenche seul.** `on` n'a qu'une valeur, `hit` : le premier coup au but admissible de la période l'applique, sans moment où l'on te demande si tu souhaites en dépenser un.
 - **Un nombre que les attaques déplacent est simple.** Un coup qui dépense lance le nombre et rien d'autre : aucune arme ne le modifie, son `floor` compris (une cible robuste absorbe un coup qui prend, et sa dureté arrête un coup qui dépense, mais rien d'autre ne réduit l'un ou l'autre) ; un effondrement prend fin après un nombre fixe de tours, quelle que soit sa profondeur ; et une attaque faite dans une fenêtre (une frappe sur quelqu'un qui s'éloigne, une réaction, une action distinctive) se fait dans le premier style.

@@ -27,7 +27,7 @@ Personal Extension(개인 확장)은 Marinara에 버튼, 패널, 도우미 기�
 
 시작하기 전에 [Professor Mari](../home/professor-mari.md)에게 확장을 만들어 달라고 요청하세요. Professor Mari는 코드를 저장할 수는 있지만 승인하거나 활성화할 수는 없습니다. 이 섹션에는 New Draft 버튼도, 가져오기 컨트롤도 없습니다.
 
-1. **Settings → Addons → Personal Extensions**(설정 → 애드온 → 개인 확장)를 여세요. 초안이 없으면 "Ask Professor Mari to create an extension for you. Nothing runs until you enable it and approve the exact code hash."(Mari 교수님에게 확장 만들기를 요청하세요. 사용자가 활성화하고 정확한 코드 해시를 승인하기 전에는 아무것도 실행되지 않습니다.)라고 표시됩니다.
+1. **Settings → Addons → Personal Extensions**(설정 → 애드온 → 개인 확장)를 여세요. 초안이 없으면 "Ask Professor Mari to create an extension."라고 표시됩니다.
 2. 초안을 열고 코드를 읽으세요. 해시와 **Requested access** 목록을 확인하세요.
 3. 그 버전을 그대로 받아들일 때만 **Review and Run**을 선택하세요.
 
@@ -75,7 +75,7 @@ Windows와 Android에는 지원되는 프로세스 샌드박스가 없으므로 
 
 ## 서드파티 가져오기 허용하기
 
-서드파티 가져오기는 다른 사람이 작성한 코드를 실행하므로 기본적으로 잠겨 있고 화면에도 나오지 않습니다. 두 단계를 거치면 열립니다.
+서드파티 가져오기는 다른 사람이 작성한 코드를 실행하므로 기본적으로 잠겨 있고 화면에도 나오지 않습니다. 두 단계를 거치면 열립니다. 첫 번째는 호스트 운영자의 허용이고, 두 번째는 사용자의 동의입니다.
 
 1. Marinara를 실행하는 컴퓨터의 `.env` 파일에 `ENABLE_EXTERNAL_EXTENSIONS=true`를 설정한 다음 Marinara를 다시 시작하세요. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
 2. **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)을 열고, 데이터 삭제 컨트롤 아래로 스크롤한 다음, 경고를 읽고 **Allow third-party extension imports**(서드파티 확장 가져오기 허용)를 켜세요.
@@ -94,8 +94,11 @@ Windows와 Android에는 지원되는 프로세스 샌드박스가 없으므로 
 
 - 코드가 샌드박스 없이 Marinara의 페이지 안에서 실행됩니다.
 - 채팅과 카드를 읽고, 브라우저 저장소를 사용하고, 네트워크 요청을 보내고, Marinara 자체 API를 호출할 수 있습니다.
+- 두 단계를 모두 마치고 별도의 경고에도 동의해야 합니다.
 - 그 버전을 직접 검사하고 신뢰할 수 있을 때만 활성화하세요.
 - Professor Mari의 초안은 이 권한을 요청할 수 없습니다.
+
+작성자를 위한 자세한 내용은 [구형 확장과 전체 페이지 확장](writing-personal-extensions.md#legacy-and-full-page-extensions)을 참고하세요.
 
 구형 레코드, 프로필로 가져온 레코드, 수동으로 저장한 레코드, 출처를 알 수 없는 레코드도 외부 확장으로 취급합니다. 이런 레코드는 숨겨진 채로 승인할 수 없으며, 두 단계를 모두 마치기 전에는 실행되지 않습니다.
 
@@ -103,11 +106,15 @@ Windows와 Android에는 지원되는 프로세스 샌드박스가 없으므로 
 
 작동하지 않는 경우: 가져오기 컨트롤이 나타나지 않으면 두 단계를 모두 마쳤는지, 그리고 서버 컴퓨터에서 접속했거나 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)에 관리자 시크릿을 저장했는지 확인하세요.
 
+<a id="export-revisions-and-recovery"></a>
+
 ## 내보내기, 개정판, 복구
 
-확장의 내보내기 동작을 쓰면 옮겨 쓸 수 있는 패키지를 다운로드할 수 있습니다. 내보낸 패키지와 복원한 패키지는 비활성화 상태를 유지합니다. 개정판을 복원해도 비활성화된 초안으로 돌아갑니다.
+**Export**(내보내기)를 선택하면 확장을 옮겨 쓸 수 있는 패키지로 다운로드할 수 있습니다. 승인은 절대 내보내지 않습니다. 내보낸 패키지와 복원한 패키지는 비활성화 상태를 유지합니다. 개정판 복원, 프로필 가져오기, 백업 복원 시에도 다시 검토할 때까지 확장은 비활성화된 초안으로 돌아갑니다.
 
-**Settings → Addons → Extension revision history**(설정 → 애드온 → 확장 수정 기록)에서 모든 개인 확장과 외부 확장의 이전 코드 버전을 몇 개 보관할지 정합니다. 기본값은 **10**입니다. **0**부터 **10**까지 고를 수 있으며, **0**이면 기록이 꺼집니다. 한도를 줄이면 오래된 개정판을 영구적으로 삭제하기 전에 확인을 요청합니다. 현재 코드, 승인, 활성화 상태, 저장된 확장 데이터는 보존됩니다. Professor Mari를 통한 편집에도 같은 한도가 적용됩니다.
+**Delete**(삭제)는 확장과 해당 확장의 전용 저장소를 삭제하며, 되돌릴 수 없습니다. 나중에 코드가 필요할 수 있다면 먼저 내보내세요.
+
+**Settings → Addons → Revision history**(설정 → 애드온 → 확장 수정 기록)의 **Previous revisions to keep**(보관할 이전 수정본 수)에서 모든 개인 확장과 외부 확장의 이전 코드 버전을 몇 개 보관할지 정합니다. 기본값은 **10**입니다. **0**부터 **10**까지 고를 수 있으며, **0**이면 기록이 꺼집니다. 한도를 줄이면 오래된 개정판을 영구적으로 삭제하기 전에 확인을 요청합니다. 현재 코드, 승인, 활성화 상태, 저장된 확장 데이터는 보존됩니다. Professor Mari를 통한 편집에도 같은 한도가 적용됩니다.
 
 확장이 이상하게 동작하면 **Disable**(비활성화)를 선택하세요. 화면을 쓸 수 없다면 Marinara를 중지하고 해당 `installed_extensions` 레코드의 `enabled` 값을 `"false"`로 바꾸세요. `approvedHash`는 절대 직접 설정하지 마세요.
 

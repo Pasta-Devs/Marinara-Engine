@@ -70,7 +70,7 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 | `/emote` | 스프라이트 표정을 나열하거나 바꿉니다. 별칭은 `/emotion`, `/sprite`입니다. 형식은 `/emote [expression]`입니다. |
 | `/roll` | 주사위를 굴리고 결과를 게시합니다. 별칭은 `/r`, `/dice`입니다. 형식은 `/roll [dice (optional)]`입니다. |
 | `/random` | 모델에게 뜻밖의 사건을 넣도록 요청합니다. 별칭은 `/rand`, `/event`입니다. |
-| `/scene` | 대화에서 갈라져 나오는 Roleplay 장면을 시작합니다. 별칭은 `/rp`입니다. 형식은 `/scene [description (optional)]`입니다. |
+| `/scene` | 채팅에서 갈라져 나오는 Roleplay 장면을 시작합니다. Conversation과 Roleplay에서 작동합니다. 별칭은 `/rp`입니다. 형식은 `/scene [description (optional)]`입니다. |
 | `/illustrate` | Roleplay 전용입니다. 갤러리 이미지를 생성합니다. Illustrator 에이전트가 필요합니다. 별칭은 `/ill`입니다. 형식은 `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`입니다. |
 | `/html` | Roleplay 전용입니다. 최근 답변 끝에 `a spellbook page` 같은 이야기 속 아티팩트를 하나 만듭니다. 형식은 `/html [what you want]`입니다. |
 | `/video` | Roleplay 전용입니다. 최근 답변이나 직접 설명한 내용으로 짧은 클립을 만들어 그 답변 아래에 둡니다. Illustrator의 **First frame**(첫 프레임) 설정을 따릅니다. Illustrator가 필요합니다. 형식은 `/video [description]`입니다. |
@@ -79,7 +79,7 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 | `/impersonate_post` | **Result goes to**와 관계없이 페르소나의 답변을 즉시 작성하고 게시합니다. `/impp`, `/imp_post`도 가능합니다. 형식: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | 이 채팅에서 `/impersonate`가 쓰는 지시문을 설정합니다. 별칭은 `/imp_prompt`입니다. 형식은 `/impersonate_prompt [prompt or reset]`입니다. |
 
-대부분 Roleplay에서 가장 잘 동작합니다. `/scene`은 Conversation에서 실행합니다. `/impersonate`와 `/impersonate_prompt`는 Conversation에서 쓸 수 없습니다.
+대부분 Roleplay에서 가장 잘 동작합니다. `/impersonate`와 `/impersonate_prompt`는 Conversation에서 쓸 수 없습니다.
 
 ### 답변 이끌기
 
@@ -136,11 +136,11 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout`은 에이전트가 필요 없으며, **HTML Artifacts**(HTML 아티팩트)가 켜져 있든 꺼져 있든 동작합니다. **Roleplay Commands**(Roleplay 명령) 아래에서 **HTML Artifacts**를 켜 두면 내레이터도 `[html: prompt="..."]`로 같은 것을 요청할 수 있습니다. [요청형 아티팩트](../roleplay/getting-started.md#artifacts-on-demand)를 참고하세요.
+`/html a terminal readout`은 에이전트가 필요 없으며, **HTML Artifacts**(HTML 아티팩트)가 켜져 있든 꺼져 있든 동작합니다. **Roleplay Commands**(Roleplay 명령) 아래에서 **HTML Artifacts**를 켜 두면 내레이터도 `[html: prompt="..."]`로 같은 것을 요청할 수 있습니다. [요청형 아티팩트](../roleplay/commands.md#artifacts-on-demand)를 참고하세요.
 
 ### 내 답변 쓰기
 
-`/impersonate ask about the weather`는 페르소나의 말투로 답변을 씁니다. 페르소나는 나를 대신하는 캐릭터이며, 프롬프트에서는 `{{user}}`로 표시됩니다. 이 두 명령어는 Conversation에서 쓸 수 없습니다.
+`/impersonate ask about the weather`는 페르소나의 말투로 답변을 씁니다. [Impersonate로 내 답변 쓰기](guided-and-impersonate.md#write-your-reply-with-impersonate)를 참고하세요.
 
 ## Conversation 모드 명령어
 
@@ -165,3 +165,10 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 /status idle
 /status online Alice
 ```
+
+## 관련 가이드
+
+- [Guided Generation과 Impersonate](guided-and-impersonate.md): `/guided`, `/impersonate`와 빠른 답변.
+- [메시지 보내기와 스트리밍](sending-and-streaming.md#the-plus-menu): 자주 쓰는 명령어를 대신 실행하는 더하기 메뉴.
+- [메시지 동작: 편집, 삭제, 스와이프, 재생성](messages.md): `/continue`, `/hide`, `/goto`의 사용 맥락.
+- [프롬프트 매크로](../prompts/macros.md): 메시지에서 쓸 수 있는 이중 중괄호 매크로.

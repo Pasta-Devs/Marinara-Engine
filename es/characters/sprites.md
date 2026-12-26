@@ -9,12 +9,12 @@ Hay dos tipos de sprite:
 - Las **Facial Expressions** (expresiones faciales) son imágenes de retrato para estados de ánimo como feliz, triste o enojado.
 - Las imágenes **Full-body** (cuerpo completo) son imágenes de cuerpo entero para poses como reposo, caminar o postura de batalla.
 
-Los sprites aparecen en pantalla en Roleplay Mode y Game Mode, no en los chats de Conversation. Puedes subirlos en cualquier modo, porque un personaje conserva sus sprites en todos los chats. Una persona, el personaje que te representa, tiene la misma sección **Sprites**.
+Los sprites aparecen en pantalla en Roleplay Mode y Game Mode, no en los chats de Conversation. Puedes subirlos en cualquier modo, porque un personaje conserva sus sprites en todos los chats. Una persona, el personaje que te representa, tiene la misma parte **Sprites**, y funciona de la misma forma.
 
 ## Encontrar los sprites
 
 1. Abre un personaje (o una persona) en su editor.
-2. Haz clic en la pestaña **Images** (Imágenes) y luego en **Sprites** en la parte superior.
+2. Abre la sección **Images** (Imágenes) y luego haz clic en **Sprites** en la parte superior.
 3. En la parte superior, elige una categoría: **Facial Expressions**, **Full-body** o **Clips**.
 
 Las secciones de abajo cubren **Facial Expressions** y **Full-body**. **Clips** forma parte de la función de llamadas. Consulta [Llamadas de audio y video de Conversation](../conversation/calls.md).
@@ -32,19 +32,11 @@ Puedes subir imágenes PNG, JPEG, GIF, WebP, AVIF y SVG. Los archivos PNG transp
 3. Haz clic en **Upload images** (subir imágenes), entra en tu carpeta y selecciona sus imágenes. Puedes seleccionar varias a la vez.
 4. En el cuadro de diálogo **Import images** (importar imágenes), haz clic en **Import** (importar). **Cancel** (cancelar) no añade nada.
 
-El nombre de cada archivo se convierte en el nombre del sprite (su etiqueta). Abre un sprite para cambiarle el nombre más tarde. Los sprites nuevos aparecen en la cuadrícula, fuera de cualquier carpeta. Las subcarpetas no se escanean. Usa **New folder** (nueva carpeta) para organizar los sprites importados.
+<a id="upload-a-whole-folder"></a>
 
-En el editor de personas, usa el campo de nombre y el botón **Upload** (subir) de **Add Sprite** (añadir sprite) para un solo sprite.
+El nombre de cada archivo se convierte en el nombre del sprite (su etiqueta). Abre un sprite para cambiarle el nombre más tarde. Los sprites nuevos aparecen en la cuadrícula, fuera de cualquier carpeta. Las subcarpetas no se escanean, así que, para subir una carpeta entera, ábrela en el selector de archivos y selecciona todas sus imágenes. Usa **New folder** (nueva carpeta) para organizar los sprites importados.
 
-### Subir una carpeta entera
-
-La subida de una carpeta entera está disponible en el editor de personas. Para los personajes, usa **Upload images** como se explica arriba y selecciona las imágenes que hay dentro de tu carpeta.
-
-1. Abre la pestaña **Images** de la persona y haz clic en **Sprites**.
-2. En el cuadro **Add Sprite**, haz clic en **Upload Folder** (subir carpeta).
-3. Elige la carpeta que contiene tus imágenes.
-
-El nombre de cada archivo sin su sufijo se convierte en el nombre del sprite. Una línea de progreso indica "Uploading X/Y sprites". Las subcarpetas se convierten en carpetas de sprites opcionales. Un `catalog.json` de una exportación también restaura las carpetas y las etiquetas editadas. Una entrada de carpeta no válida se informa mientras las imágenes utilizables se importan igualmente.
+Para añadir un sprite de una expresión común, haz clic en un nombre junto a **Quick add:** (Añadido rápido:) en **Add sprites** y elige la imagen.
 
 Si no funcionó: una importación fallida o parcial informa del fallo en lugar de mostrar un éxito con cero imágenes. Revisa los tipos de archivo de arriba.
 
@@ -105,7 +97,7 @@ Cuatro controles deslizantes ajustan el tamaño y el nivel de transparencia. **E
 
 Antes de empezar: añade una conexión de generación de imágenes. Para sprites animados también necesitas una conexión de video. Consulta [Conectarte a un proveedor de IA](../connections/connecting-to-a-provider.md).
 
-1. Abre **Add sprites** y haz clic en **Generate Sprite** (generar sprite). En el editor de personas, el botón está en **Add Sprite**. Se abre la ventana **Generate Sprites** (generar sprites).
+1. Abre **Add sprites** y haz clic en **Generate Sprite** (generar sprite). Se abre la ventana **Generate Sprites** (generar sprites).
 2. Elige una fuente en la parte superior: **Expressions (Portrait)** o **Full-body**.
 3. Elige una **Image Generation Connection** (conexión de generación de imágenes).
 4. Opcionalmente, añade hasta cuatro **Imágenes de referencia**, o marca una casilla para usar el avatar actual o la hoja de personaje como referencia. Cuando el personaje ya tiene sprites, **Usar un sprite guardado como imagen de referencia** está activado: su rostro en reposo (neutral cuando lo hay) acompaña la solicitud, para que los nuevos sprites se parezcan a los que tienes.
@@ -129,18 +121,18 @@ En la fuente **Expressions (Portrait)**, **Generate animated portraits** (genera
 
 Un sprite se ve mejor cuando solo se muestra el personaje. Los sprites generados usan transparencia nativa cuando el modelo la admite. De lo contrario, Marinara quita un color de fondo plano y adaptativo con un borde suave, y limpia ese color del cabello, la tela y otros píxeles parcialmente transparentes. Los sprites más antiguos con fondo blanco siguen funcionando.
 
-Una imagen que ya tiene un fondo transparente nunca se vuelve a limpiar: quitar el fondo solo suavizaría bordes que ya están bien. Cuando un modelo que dibuja imágenes transparentes devuelve una con fondo sólido de todos modos, Marinara la deja tal como se dibujó y lo indica en el paso de revisión. Haz clic en **Aplicar la limpieza** para quitar ese fondo, o conserva las imágenes como están.
+Una imagen que ya tiene un fondo transparente nunCa se vuelve a limpiar: quitar el fondo solo suavizaría bordes que ya están bien. Cuando un modelo que dibuja imágenes transparentes devuelve una con fondo sólido de todos modos, Marinara la deja tal como se dibujó y lo indica en el paso de revisión. Haz clic en **Aplicar la limpieza** para quitar ese fondo, o conserva las imágenes como están.
 
 ### Limpiar un sprite a mano
 
-Abre la vista previa del sprite de personaje y usa su acción de limpieza con la varita, o haz clic en la imagen de un sprite de persona. El editor de limpieza te permite borrar el fondo, volver a pintar áreas y comprobar el resultado sobre fondos oscuros, claros y de tablero de ajedrez. Puedes deshacer, restablecer al original y aplicar cuando termines.
+Abre la vista previa del sprite y usa su acción de limpieza con la varita. El editor de limpieza te permite borrar el fondo, volver a pintar áreas y comprobar el resultado sobre fondos oscuros, claros y de tablero de ajedrez. Puedes deshacer, restablecer al original y aplicar cuando termines.
 
 ### Limpiar muchos sprites de una vez
 
-1. En el editor de personajes, haz clic en **Select** (seleccionar) y elige sprites. En el editor de personas, el botón de limpieza se aplica a los sprites seleccionados o, si no hay ninguno seleccionado, a la categoría visible.
+1. Haz clic en **Select** (Seleccionar) y elige sprites.
 2. Haz clic en **Clean Backgrounds** (limpiar fondos).
 3. Ajusta el control deslizante **Cleanup strength** (intensidad de limpieza), de **Soft** a **Aggressive**, de 0 a 100. Empieza en 35. Un valor más alto quita más fondo pero puede recortar parte del personaje.
-4. Confirma.
+4. Haz clic en **Clean N sprites** (Limpiar N sprites; N es la cantidad que seleccionaste).
 
 Marinara conserva una copia de seguridad. Una línea indica "Last cleanup has a restore point" con **Undo Cleanup** (deshacer limpieza). Haz clic en él para dejar cada sprite afectado como estaba.
 
@@ -150,14 +142,16 @@ La limpieza automática examina primero la imagen. La limpieza rápida integrada
 
 ## Gestionar sprites
 
-Abre un sprite de personaje para previsualizarlo y ver sus acciones. Los sprites de persona mantienen sus acciones en la miniatura.
+Abre un sprite para previsualizarlo y ver sus acciones.
 
 - **Frame** (encuadrar) recorta la imagen para que el personaje quede donde quieres.
 - **Download** (descargar) guarda el archivo del sprite.
 - **Replace** (reemplazar) sube una nueva imagen sobre el mismo nombre.
-- **Rename** (renombrar; en la vista previa del personaje) cambia su etiqueta, de hasta 160 caracteres, y conserva su identificador de archivo y su URL, así que las referencias a la imagen que ya existen siguen funcionando.
-- **Folder** (carpeta; en la vista previa del personaje) o **Move sprite** (mover sprite; en la miniatura de persona) elige una carpeta, o **No folder** (sin carpeta), sin arrastrar.
-- **Delete** (eliminar) quita ese sprite después de que lo confirmes. En el editor de personas, **Delete All** (eliminar todo) seguido del nombre de la categoría quita toda la categoría, aunque haya una búsqueda activa.
+- **Rename** (renombrar) cambia su etiqueta, de hasta 160 caracteres, y conserva su identificador de archivo y su URL, así que las referencias a la imagen que ya existen siguen funcionando.
+- **Folder** (carpeta) elige una carpeta, o **No folder** (sin carpeta), sin arrastrar.
+- **Delete** (eliminar) quita ese sprite después de que confirmes. Para eliminar varios, usa **Select** y luego **Delete selected** (Eliminar seleccionados).
+
+<a id="folders-and-selection"></a>
 
 ### Carpetas y selección
 
@@ -171,12 +165,12 @@ Haz clic en **Select** para mostrar las casillas y **Select all sprites** (selec
 
 ### Character Sheet
 
-La **Character Sheet** (Hoja del personaje) está arriba, en la pestaña **Images**, encima de los sprites. Para abrirla, haz clic en **Manage** (Gestionar). Crea o sube ahí una hoja. Activa **Use as reference image** (usar como imagen de referencia) para que se prefiera para el parecido del personaje.
+La **Character Sheet** (Hoja del personaje) está arriba, en la sección **Images**, encima de los sprites. Para abrirla, haz clic en **Manage** (Gestionar). Crea o sube ahí una hoja. Activa **Use character sheet** (Usar hoja del personaje) para que se prefiera para el parecido del personaje.
 
 ## Exportar sprites
 
 1. Abre **Images → Sprites**.
-2. Haz clic en **Export** (exportar) encima de la cuadrícula del personaje, o en el cuadro **Add Sprite** de la persona.
+2. Haz clic en **Export** (exportar) encima de la cuadrícula de sprites.
 3. Elige **Expressions only** o **Full-body only** para exportar la categoría actual, o **All sprites** para exportarlo todo.
 
 Obtienes un zip con los archivos de los sprites y un `catalog.json` con las etiquetas y las carpetas. Las exportaciones nativas de personajes y personas, y las copias de seguridad del perfil, también conservan esos datos.
@@ -188,10 +182,16 @@ Obtienes un zip con los archivos de los sprites y un `catalog.json` con las etiq
 - [Roleplay Mode: primeros pasos](../roleplay/getting-started.md)
 - [Game Mode: primeros pasos](../game/getting-started.md)
 - [Llamadas de audio y video de Conversation](../conversation/calls.md)
-- [Expresiones animadas](../media/animated-expressions.md)
+- [Expresiones animadas](../media/animated-expressions.md): convierte sprites en retratos animados en bucle.
+- [Avatares 2D y 3D](../agents/avatars.md#making-an-avatar-from-a-sprite): crea un avatar 2D que hable a partir de tus sprites.
+- [Vestuario: atuendos y transformaciones](wardrobe.md): vincula una carpeta de sprites con un atuendo.
 - [Referencia de agentes descargables](../agents/built-in-agents.md)
 
-## Referencia para desarrolladores: API de sprites y enlaces
+<a id="reference-for-developers-sprite-api-and-links"></a>
+
+## Para desarrolladores: API de sprites y enlaces
+
+Esta sección es para quienes escriben herramientas o extensiones. No la necesitas para usar sprites.
 
 `GET /api/sprites/:ownerId` devuelve todos los sprites, archivados o sueltos. `GET /api/sprites/:ownerId/catalog` añade las carpetas y la pertenencia, para las herramientas que importan una carpeta cada vez. Cada sprite tiene un identificador estable `expression`, una `label` editable, un `folderId` y una URL. Usa los ID de carpeta para la pertenencia. El arreglo `folders` es el orden guardado, que el editor muestra al revés para que las carpetas nuevas aparezcan primero. El orden de las carpetas no fija la prioridad ni la disponibilidad para los agentes.
 

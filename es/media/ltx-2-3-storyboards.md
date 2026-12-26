@@ -1,6 +1,6 @@
 # Storyboards de LTX 2.3 en Game Mode
 
-Esta guía conecta un flujo de trabajo local de imagen a video de LTX 2.3 en ComfyUI con los Storyboards (secuencias de viñetas) de Game Mode, para que cada fotograma del storyboard se convierta en un clip de video corto. Es una configuración avanzada para jugadores con una GPU local y ComfyUI. Algunos jugadores lo llaman Story Mode. En Marinara los controles se llaman **Game Mode** y **Storyboards**.
+Esta guía conecta un flujo de trabajo local de imagen a video de LTX 2.3 en ComfyUI con los Storyboards (secuencias de viñetas) de Game Mode, para que cada fotograma del storyboard se convierta en un clip de video corto. Es una configuración avanzada para jugadores con una GPU local y ComfyUI, y se basa en los [flujos de trabajo de video de ComfyUI](comfyui.md#comfyui-video-workflows). Algunos jugadores lo llaman Story Mode. En Marinara los controles se llaman **Game Mode** y **Storyboards**.
 
 La configuración se desarrolló con imágenes de primer fotograma de **Krea 2** y el Image Style **Z-Image Turbo Narrative**. Otras cuentas de imagen deberían funcionar si aceptan prompts (instrucciones enviadas a la IA) de escena descriptivos en lenguaje natural. El video de LTX se renderiza localmente en ComfyUI. Que la imagen del primer fotograma sea local o alojada depende de la cuenta de imagen que elijas.
 
@@ -18,11 +18,11 @@ La ilustración es el primer fotograma del clip. LTX recibe tanto una imagen de 
 
 Necesitas:
 
-1. Un ComfyUI local que funcione y que Marinara pueda alcanzar. Consulta [Configuración del flujo de trabajo de ComfyUI](../media/comfyui.md).
+1. Un ComfyUI local que funcione y que Marinara pueda alcanzar. Consulta [Configuración del flujo de trabajo de ComfyUI](comfyui.md).
 2. Una GPU con suficiente VRAM (la memoria de tu tarjeta gráfica). Una tarjeta de 8 GB puede servir para una primera prueba a 480p con un keyframe (fotograma clave).
 3. El flujo de trabajo editable `ltx-director-simple`, o un grafo equivalente de imagen a video de LTX 2.3 que se complete en ComfyUI, y su exportación en formato API `ltx-director-simple-api`.
 4. Una cuenta de imagen en Marinara para las ilustraciones del primer fotograma.
-5. El agente **Storyboard**, descargado desde **Agents → Agent Organizer** (Agentes → Organizador de agentes) y activado para la partida en **Chat Settings → Agents** (Ajustes del chat → Agentes). Consulta [Guía del agente Storyboard](storyboard.md).
+5. El agente **Storyboard**, descargado desde **Agents → Agent Organizer** (Agentes → Organizador de agentes) y activado para la partida en **Chat Settings → Agents** (Ajustes del chat → Agentes). Consulta [Guía del agente Storyboard](../game/storyboard.md).
 
 El flujo de trabajo editable y su exportación API son archivos distintos. Abre `ltx-director-simple` en ComfyUI, instala cada nodo personalizado que ComfyUI Manager indique que falta y prueba el grafo ahí. Importa `ltx-director-simple-api` en Marinara. Después de cada cambio de nodo o de modelo, vuelve a exportar el grafo en formato API y reemplaza el JSON de la cuenta de Marinara. No pegues en Marinara el flujo de trabajo normal del editor visual.
 
@@ -41,6 +41,8 @@ La ruta simple de Marinara pone un prompt completo en la entrada del prompt glob
 ```
 
 El nodo LTX Director todavía puede manejar el condicionamiento de imagen, los datos de guía, el audio y las dos etapas de muestreo. "Simple" significa que Marinara envía un párrafo coherente de imagen a video en lugar de una línea de tiempo de Prompt Relay.
+
+<a id="placeholders"></a>
 
 ### Marcadores de posición
 
@@ -252,7 +254,7 @@ Referencias oficiales:
 
 ## Guías relacionadas
 
-- [Guía del agente Storyboard](storyboard.md)
-- [Configuración del flujo de trabajo de ComfyUI](../media/comfyui.md)
-- [Generación de video de escena](../media/scene-video.md)
-- [Game Mode: primeros pasos](getting-started.md)
+- [Configuración del flujo de trabajo de ComfyUI](comfyui.md)
+- [Generación de video de escena](scene-video.md)
+- [Guía del agente Storyboard](../game/storyboard.md)
+- [Game Mode: primeros pasos](../game/getting-started.md)

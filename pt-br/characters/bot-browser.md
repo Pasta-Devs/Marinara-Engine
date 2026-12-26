@@ -42,7 +42,7 @@ CharacterTavern reformulou o site e não oferece mais a conexão que Marinara us
 
 1. Clique em **Open CharacterTavern** (abrir CharacterTavern) no aviso. O site abre em uma nova aba.
 2. Baixe o arquivo do card em character-tavern.com.
-3. Clique em **Import Character** (importar personagem) no aviso e escolha o arquivo. Veja [Importar e exportar cards de personagem](import-export.md).
+3. Clique em **Import character** (importar personagem) no aviso e escolha o arquivo. Veja [Importar e exportar cards de personagem](import-export.md).
 
 Os personagens que você já importou de lá continuam na sua biblioteca.
 
@@ -97,7 +97,7 @@ Antes de começar: para conversar com o personagem, você vai precisar de uma co
 3. Clique em **Import** (importar). A janela **Import Card** abre e pergunta **Where should this card live?**
 4. Se quiser, marque **Split description into fields** (dividir a descrição em campos). Veja [Opções de importação](import-export.md#import-options).
 5. Clique em **Import as Character** para adicioná-lo a **Characters**, ou em **Import as Persona** para adicioná-lo a **Personas**.
-6. Se o card tiver um lorebook embutido, um painel **Embedded lorebook found** mostra quantas entradas ele tem. Clique em **Import Lorebook** para criar também um lorebook independente, ou em **No Import** para mantê-lo só dentro do card. **Back** volta para o passo 5.
+6. Se o card tiver um lorebook embutido, um painel **Embedded lorebook found** mostra quantas entradas ele tem. Clique em **Import lorebook** para criar também um lorebook independente, ou em **Skip lorebook** (pular lorebook) para mantê-lo só dentro do card. Veja [Cards com um lorebook embutido](import-export.md#cards-with-a-built-in-lorebook). **Back** volta para o passo 5.
 7. Espere enquanto o botão mostra **Importing...**. Uma mensagem diz `Imported "Name" successfully!`
 8. Abra **Characters** (ou **Personas**) para encontrá-lo.
 
@@ -107,7 +107,7 @@ Se não funcionou: leia a mensagem de erro no aviso que aparece na tela. Em **Ja
 
 Se o card que você importa já está na sua biblioteca (baixado antes da mesma página, ou com o mesmo nome e criador), a importação pausa em **Já está na biblioteca**. Escolha **Atualizar "Nome"** para atualizar a sua cópia no próprio lugar, **Adicionar como novo personagem** para manter os dois, ou **Pular este card**. Para vincular o card a um personagem que chegou por outro caminho, clique em **Atualizar um personagem que você já tem…** na janela **Import Card** e escolha o personagem na lista. Veja [Atualizar um personagem que você já tem](import-export.md#update-a-character-you-already-have).
 
-Para procurar uma versão mais nova de um card que você baixou aqui, abra o personagem, clique em **⋯** ao lado de **Save** (salvar) e escolha **Procurar atualização**. O Card Browser abre nesse card.
+Para procurar uma versão mais nova de um card que você baixou aqui, abra o personagem, clique em **…** (**More actions**, mais ações) ao lado de **Save** (salvar) e escolha **Procurar atualização**. O Card Browser abre nesse card.
 
 ### Download as PNG
 

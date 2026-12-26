@@ -4,7 +4,7 @@ Panel **Czaty** zawiera wszystkie twoje czaty. Służy do zakładania, wyszukiwa
 
 Na komputerze **Czaty** otwierają się w pasku bocznym, w tym samym miejscu co **Postacie** i pozostałe panele. Widać tylko jeden panel naraz: otwarcie panelu zastępuje **Czaty**, a kliknięcie **Czaty** je przywraca. Pasek boczny jest po prawej, chyba że ustawisz opcję **Strona paska bocznego** na **Lewa** (zobacz [Ustawienia wyglądu](../appearance/appearance-settings.md#other-app-style-controls)). Na telefonie lub tablecie panel otwiera się na pełnym ekranie.
 
-Na komputerze panel **Chats** (Czaty) może też unosić się we własnym oknie obok czatu, żeby pozostać otwarty, gdy inny panel zajmuje pasek boczny: kliknij **Float Chats** (pływające okno czatów) w jego nagłówku albo wyciągnij nagłówek. Czat wybrany w oknie otwiera się za nim, a okno pozostaje otwarte. Zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Na komputerze panel **Chats** (Czaty) może też unosić się we własnym oknie obok czatu, żeby pozostać otwarty, gdy inny panel zajmuje pasek boczny: kliknij **Float Chats** (pływające okno czatów) w jego nagłówku albo wyciągnij nagłówek. Czat wybrany w oknie otwiera się za nim, a okno pozostaje otwarte. Zobacz [Pływające okno panelu obok twojej pracy](windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Lista czatów i zakładki trybów
 
@@ -23,7 +23,7 @@ Każdy wiersz pokazuje nazwę czatu i awatary jego postaci. W czatach w trybie C
 Zanim zaczniesz: dodaj co najmniej jedno konto w **Connections** (Połączenia). Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 
 1. Kliknij zakładkę wybranego trybu.
-2. Dotknij przycisku **+** u góry panelu. Jego etykieta to **New Conversation**, **New Roleplay** albo **New Game**, zgodnie z zakładką.
+2. Dotknij **Add** (Dodaj, przycisk **+**) u góry panelu.
 
 Marinara tworzy czat i go otwiera. Obok otwierają się panel **Chat Settings** (ustawienia czatu) i kreator konfiguracji. Czat startuje z nazwą **New Conversation**, **New Roleplay** albo **New Game**. Jeśli dla trybu Conversation lub Roleplay zapisano domyślny profil ustawień oznaczony gwiazdką, Marinara stosuje go do nowego czatu. Zobacz [Profile ustawień](settings-profiles.md).
 
@@ -31,15 +31,7 @@ Jeśli to nie zadziałało: gdy nie ma zapisanego konta, zamiast czatu otwiera s
 
 ## Importowanie czatu
 
-Możesz zaimportować zapis czatu w pliku `.jsonl` z aplikacji SillyTavern lub Marinara Engine.
-
-1. Kliknij zakładkę trybu, w którym ma się znaleźć czat.
-2. Dotknij przycisku **Import** (import) u góry panelu. Jego etykieta to **Import SillyTavern or Marinara chat JSONL**.
-3. Wybierz plik `.jsonl`.
-
-Marinara tworzy czat, otwiera go i pokazuje **Imported N messages**. Formaty eksportu i eksport zbiorczy opisuje przewodnik [Eksport i import czatów](export-import.md).
-
-Jeśli to nie zadziałało: na dole ekranu pojawia się krótki komunikat **Import failed** z przyczyną. Przyjmowane są tylko pliki `.jsonl`.
+**Import / Export** (import / eksport) u góry panelu otwiera okno **Import / Export Chats** (import / eksport czatów). Importuje ono czaty `.jsonl` z aplikacji SillyTavern lub Marinara albo archiwum `.zip` z takimi czatami i eksportuje czaty jako jeden plik `.zip`. Zobacz [Import czatu jako nowego czatu](export-import.md#import-a-chat-as-a-new-chat) i [Eksport kilku czatów naraz](export-import.md#export-several-chats-at-once).
 
 ## Zmiana nazwy czatu
 
@@ -52,20 +44,14 @@ Nazwa czatu jest tylko dla ciebie. Nie trafia do modelu.
 Jak otworzyć ten panel, opisuje [Panel **Chat Settings** – przegląd](chat-settings.md).
 
 <a id="delete-a-chat"></a>
-
 ## Usuwanie czatu
 
 1. Dotknij przycisku kosza w wierszu czatu. Na komputerze pojawia się on po najechaniu kursorem na wiersz.
-2. W oknie **Delete Chat** (usunięcie czatu) kliknij **Delete** (usuń).
+2. W oknie **Delete chat** (usunięcie czatu) kliknij **Delete** (usuń).
 
 Usunięcie jest nieodwracalne. Zatrzymuje też odpowiedź, która wciąż się pisze w tym czacie.
 
-Jeśli czat ma kilka gałęzi, okno podaje ich liczbę i daje dwie możliwości:
-
-- **Delete This Branch Only** (usunięcie tylko tej gałęzi) usuwa klikniętą gałąź.
-- **Delete All N branches** (usunięcie wszystkich N gałęzi) usuwa wszystkie gałęzie w grupie.
-
-Jak zarządzać gałęziami bez usuwania czatu, opisuje [Gałęzie czatu](branches.md).
+Jeśli czat ma kilka gałęzi, okno podaje ich liczbę i oferuje **Delete This Branch Only** (usunięcie tylko tej gałęzi) albo **Delete All N branches** (usunięcie wszystkich N gałęzi). Zarządzanie gałęziami bez usuwania czatu opisuje sekcja [Usuwanie gałęzi](branches.md#delete-a-branch).
 
 O tych oknach decyduje ustawienie całej aplikacji **Confirm before deleting** (potwierdzanie przed usunięciem). Domyślnie jest włączone. Znajdziesz je w **Settings → General** (ustawienia, ogólne).
 
@@ -112,22 +98,24 @@ Menu sortowania **Sort chats** (sortowanie czatów) ma takie opcje:
 | **Oldest** (najstarsze) | Najpierw najstarsze. |
 | **A-Z** i **Z-A** | Według nazwy. |
 
-Gdy którykolwiek czat w zakładce ma tag, pojawia się kafelek **Tags (N)** (tagi). Kliknij go, żeby rozwinąć tagi, a potem kliknij tag, żeby zobaczyć tylko czaty z tym tagiem. Kliknij **Clear** (wyczyszczenie), żeby usunąć filtr. W tym panelu nie da się dodać tagów do czatu.
+Gdy którykolwiek czat w zakładce ma tag, pojawia się przycisk **Tags (N)** (tagi, N). Kliknij go, żeby otworzyć listę tagów:
 
-Lista pokazuje naraz 100 czatów. Kliknij **Load more** (wczytanie kolejnych), żeby zobaczyć następną porcję.
+- Kliknij tag, żeby pokazać tylko czaty, które go mają. Kliknij ponownie, żeby zamiast tego ukryć czaty z tym tagiem (tag jest wyświetlany jako **− tag**). Trzecie kliknięcie usuwa go z filtra.
+- Przy kilku tagach wybierz **Any (OR)** (dowolny, LUB), żeby pokazać czaty z dowolnym z nich, albo **All (AND)** (wszystkie, ORAZ), żeby pokazać czaty ze wszystkimi.
+- Kliknij **Clear** (Wyczyść), żeby usunąć wszystkie filtry tagów.
+
+Ten panel nie pozwala dodawać tagów do czatu.
 
 <a id="selecting-multiple-chats"></a>
-
 ## Zaznaczanie wielu czatów
 
-1. Kliknij przycisk **Select chats** (wybór czatów) ze znakiem zaznaczenia u góry panelu.
+1. Kliknij **More actions** (Więcej działań, przycisk **⋯** obok menu sortowania), a potem **Select chats** (Zaznacz).
 2. Kliknij każdy czat, który chcesz zaznaczyć. Zamiast się otwierać, wiersze pokazują pole wyboru.
 3. Użyj paska na dole, który pokazuje liczbę zaznaczonych czatów.
 
-**Export** (eksport) pobiera zaznaczone czaty jako jeden plik `.zip` z plikami `.jsonl`. **Delete** prosi o potwierdzenie w oknie **Delete Chats** (usunięcie czatów), a potem je usuwa. **Move** (przenieś) przenosi je do wybranego folderu. Kliknij ponownie przycisk ze znakiem zaznaczenia, żeby wyjść z trybu zaznaczania. Przełączenie zakładki też czyści zaznaczenie.
+**Export** pobiera zaznaczone czaty jako jeden plik `.zip` z plikami `.jsonl` (zobacz [Eksport kilku czatów naraz](export-import.md#export-several-chats-at-once)). **Delete** prosi o potwierdzenie w oknie **Delete Chats**, a potem je usuwa. **Move** umieszcza je w wybranym folderze. Aby wyjść z trybu zaznaczania, kliknij **Done** (Gotowe) na pasku albo wybierz **More actions → Cancel selection** (Więcej działań → anulowanie zaznaczenia). Zmiana zakładki też czyści zaznaczenie.
 
 <a id="applying-a-profile-to-several-chats"></a>
-
 ### Zastosowanie profilu do wielu czatów
 
 W zakładkach Conversation i Roleplay przycisk **Profile** (profil) stosuje [profil ustawień](settings-profiles.md) do każdego zaznaczonego czatu. Wybierz **Default** (domyślny), aby przywrócić im ustawienia domyślne, co wyłącza wiadomości autonomiczne. Świadomość innych czatów jest domyślnie włączona, więc Default zostawia ją włączoną. Aby wyłączyć obie funkcje w wielu czatach naraz, zapisz profil z obiema wyłączonymi i zastosuj go.
@@ -142,4 +130,11 @@ Jeśli czatu nie da się zmienić, pozostaje on zaznaczony, a komunikat podaje, 
 
 ## Ostatnie czaty na ekranie startowym
 
-Ekran startowy ma widget **Recent chats** (ostatnie czaty) z twoimi najnowszymi czatami. Każdy czat pokazuje swoją nazwę, plakietkę trybu i ostatnią wiadomość. Kliknij czat, żeby go otworzyć. Gdy nie ma czatów, widget pokazuje napis **Your chats will show here**. Zobacz [Widgety ekranu głównego](../home/welcome.md#home-widgets).
+Ekran startowy ma widget **Recent Chats** (ostatnie czaty) z twoimi najnowszymi czatami. Każdy czat pokazuje swoją nazwę, plakietkę trybu i ostatnią wiadomość. Kliknij czat, żeby go otworzyć. Gdy nie ma czatów, widget pokazuje napis **Your chats will show here**. Zobacz [Widgety ekranu głównego](../home/welcome.md#home-widgets).
+
+## Powiązane przewodniki
+
+- [Eksport i import czatów](export-import.md): formaty plików, import i eksport zbiorczy.
+- [Gałęzie czatu](branches.md): grupy gałęzi i usuwanie gałęzi.
+- [Profile ustawień](settings-profiles.md): profile, które możesz zastosować do wielu czatów.
+- [Okna, panele i układy](windows-and-layouts.md#float-a-panel-beside-your-work-computer): otwieranie panelu **Chats** w osobnym oknie.

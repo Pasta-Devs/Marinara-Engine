@@ -1,6 +1,6 @@
 # Wysyłanie wiadomości i streaming
 
-Wpisz wiadomość, wyślij ją i patrz, jak pojawia się odpowiedź. Ten przewodnik opisuje wysyłanie, załączniki, streaming, zatrzymywanie odpowiedzi, ponawianie i odczytywanie błędów.
+Wpisz wiadomość, wyślij ją i patrz, jak pojawia się odpowiedź. Dołącz pliki, zatrzymaj odpowiedź, ponów ją albo odczytaj błąd, gdy się pojawi.
 
 ## Wysyłanie wiadomości
 
@@ -51,7 +51,7 @@ Model zobaczy obraz tylko wtedy, gdy obsługuje analizę obrazu. Dla modelu, kt�
 2. Opcjonalnie: w **Who's in it** (kto jest na obrazie) zaznacz postacie, które mają się pojawić, a dla swojej persony wybierz **Me** (ja). Ich wygląd zostanie dodany do opisu.
 3. Opcjonalnie: włącz **Write the prompt for me** (napisz za mnie prompt). Model Prompt Model czatu utworzy prompt obrazu z opisu i wyglądu wybranych osób zamiast przekazywać twoje słowa wprost. Czyta tylko te informacje, bez rozmowy. Ustawienie jest zapamiętywane dla wszystkich czatów. Jeśli czat nie ma modelu Prompt Model lub model zawiedzie, formularz pokaże powód i nic nie narysuje.
 4. Wybierz **Shape** (kształt): **Square** (kwadratowy), **Wide** (poziomy) lub **Tall** (pionowy). Używają odpowiednio rozmiarów **Portraits**, **Backgrounds** i **Illustrations** z sekcji **Settings → Images & Video → Canvases** (ustawienia, obrazy i wideo, obszary robocze), zachowując wybrany kształt.
-5. Wybierz **Generate** (wygeneruj). Utworzenie obrazu może potrwać minutę. Jeśli w ustawieniach włączysz **Expose media prompts before sending** (pokaż prompty multimediów przed wysłaniem), najpierw zobaczysz prompt i możesz go edytować.
+5. Wybierz **Generate** (wygeneruj). Utworzenie obrazu może potrwać minutę. Jeśli w **Ustawienia → Obrazy i wideo → Ogólne generowanie** włączysz **Pokazuj polecenia mediów przed wysłaniem**, najpierw zobaczysz prompt i możesz go edytować.
 6. W **How it's sent** (jak zostanie wysłany) wybierz, jak model odczyta obraz. Przy **Sent in the chat** (wysłany na czacie) model odczyta, że to ty go wysyłasz. Przy **Reference for the narrator** (referencja dla narratora) potraktuje go jako referencję od ciebie, poza fabułą. Po każdym otwarciu formularza Conversation wybiera **Sent in the chat**, a Roleplay **Reference for the narrator**. Model odczytuje twój opis obrazu.
 7. Wybierz **Attach**. Obraz pojawi się jako znacznik nad polem wpisywania, tak jak załączony plik, i zostanie wysłany z następną wiadomością.
 
@@ -185,3 +185,10 @@ Jeśli błąd się powtarza, zobacz [Rozwiązywanie problemów](../TROUBLESHOOTI
 ## Wolne łącza i karty na telefonie
 
 Długa odpowiedź może chwilę potrwać. Możesz ją zatrzymać w każdej chwili. Na telefonie przeglądarka może wstrzymać kartę z czatem, gdy przełączysz się gdzie indziej. Jeśli odpowiedź była w trakcie streamingu, Marinara pokazuje **Finishing in background...** (kończenie w tle), a potem sprawdza, czy odpowiedź zakończyła się na serwerze. Jeśli się nie pojawiła, odśwież czat za chwilę.
+
+## Powiązane przewodniki
+
+- [Działania na wiadomościach: edycja, usuwanie, swipe, ponowne generowanie](messages.md): co możesz zrobić z wiadomością po jej wysłaniu.
+- [Komendy slash](slash-commands.md): wszystkie komendy uruchamiane przez menu plusa i inne.
+- [Galerie postaci i person](../characters/galleries.md): obrazy, które możesz wyświetlać w wiadomościach.
+- [Rozwiązywanie problemów z aplikacją Marinara Engine](../TROUBLESHOOTING.md): rozwiązania powracających błędów.

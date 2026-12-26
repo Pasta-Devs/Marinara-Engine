@@ -4,7 +4,7 @@ O painel **Chats** guarda todos os seus chats. Use-o para começar, encontrar, o
 
 No computador, **Chats** abre na barra lateral, no mesmo lugar que **Personagens** e os outros painéis. Só um aparece por vez: abrir um painel substitui **Chats**, e clicar em **Chats** traz a lista de volta. A barra lateral fica à direita, a menos que você defina **Lado da barra lateral** como **Esquerda** (veja [Configurações de aparência](../appearance/appearance-settings.md#other-app-style-controls)). No celular ou tablet, ela abre como um painel em tela cheia.
 
-No computador, **Chats** também pode flutuar em uma janela própria ao lado do chat, para continuar aberto enquanto um painel usa a barra lateral: clique em **Float Chats** (deixar os Chats flutuando) no cabeçalho dele ou arraste o cabeçalho para fora. Um chat que você escolhe na janela abre atrás dela, e a janela continua aberta. Veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+No computador, **Chats** também pode flutuar em uma janela própria ao lado do chat, para continuar aberto enquanto um painel usa a barra lateral: clique em **Float Chats** (deixar os Chats flutuando) no cabeçalho dele ou arraste o cabeçalho para fora. Um chat que você escolhe na janela abre atrás dela, e a janela continua aberta. Veja [Deixar um painel flutuando ao lado do seu trabalho](windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## A lista de chats e as abas de modo
 
@@ -23,7 +23,7 @@ Cada linha mostra o nome do chat e os avatares dos personagens dele. Nos chats d
 Antes de começar: adicione pelo menos uma conta em **Connections** (Conexões). Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
 
 1. Clique na aba do modo que você quer.
-2. Toque no botão **+** no topo do painel. O rótulo dele é **New Conversation**, **New Roleplay** ou **New Game**, conforme a aba.
+2. Toque em **Add** (adicionar, o botão **+**) no topo do painel.
 
 Marinara cria e abre o chat. **Chat Settings** (configurações do chat) e um assistente de configuração abrem ao lado dele. O chat começa com o nome **New Conversation**, **New Roleplay** ou **New Game**. Se você salvou um perfil de configurações padrão marcado com estrela para Conversation ou Roleplay, Marinara o aplica ao chat novo. Veja [Perfis de configurações](settings-profiles.md).
 
@@ -31,15 +31,7 @@ Se não funcionou: sem nenhuma conta salva, a janela **Add account** (adicionar 
 
 ## Importar um chat
 
-Você pode importar um registro de chat `.jsonl` do SillyTavern ou do Marinara.
-
-1. Clique na aba do modo em que o chat deve entrar.
-2. Toque no botão **Import** (importar) no topo do painel. O rótulo dele é **Import SillyTavern or Marinara chat JSONL**.
-3. Escolha o seu arquivo `.jsonl`.
-
-Marinara cria o chat, abre-o e mostra **Imported N messages**. Para os formatos de exportação e a exportação em lote, veja [Exportar e importar chats](export-import.md).
-
-Se não funcionou: uma mensagem pequena na parte de baixo da tela diz **Import failed**, com o motivo. Só arquivos `.jsonl` são aceitos.
+**Import / Export** (importar / exportar) no topo do painel abre a janela **Import / Export Chats** (importar / exportar chats). Ela importa chats `.jsonl` do SillyTavern ou do Marinara, ou um `.zip` deles, e exporta chats em um único `.zip`. Veja [Importar um chat como um novo chat](export-import.md#import-a-chat-as-a-new-chat) e [Exportar vários chats de uma vez](export-import.md#export-several-chats-at-once).
 
 ## Renomear um chat
 
@@ -56,16 +48,11 @@ Veja [Chat Settings](chat-settings.md) para saber como abrir o painel.
 ## Excluir um chat
 
 1. Toque no botão de lixeira na linha do chat. No computador, ele aparece quando você aponta o mouse para a linha.
-2. Na caixa de diálogo **Delete Chat** (excluir chat), clique em **Delete** (excluir).
+2. Na caixa de diálogo **Delete chat** (excluir chat), clique em **Delete** (excluir).
 
 A exclusão é definitiva. Ela também interrompe qualquer resposta que ainda esteja sendo escrita para aquele chat.
 
-Se o chat tiver várias ramificações, a caixa de diálogo diz quantas são e oferece duas opções:
-
-- **Delete This Branch Only** (excluir só esta ramificação) remove a ramificação em que você clicou.
-- **Delete All N branches** (excluir todas as N ramificações) remove todas as ramificações do grupo.
-
-Para gerenciar as ramificações sem excluir o chat, veja [Ramificações de chat](branches.md).
+Se o chat tiver várias ramificações, a janela informa quantas e oferece **Delete This Branch Only** (excluir só esta ramificação) ou **Delete All N branches** (excluir todas as N ramificações). Para gerenciar ramificações sem excluir o chat, veja [Excluir uma ramificação](branches.md#delete-a-branch).
 
 A configuração geral do aplicativo **Confirm before deleting** (confirmar antes de excluir) controla essas caixas de diálogo. Ela vem ativada por padrão e fica em **Settings → General** (Configurações → Geral).
 
@@ -112,19 +99,23 @@ O menu de ordenação (**Sort chats**) tem estas opções:
 | **Oldest** (mais antigos) | Os mais antigos primeiro. |
 | **A-Z** e **Z-A** | Por nome. |
 
-Quando algum chat da aba tem uma tag, aparece um chip **Tags (N)**. Clique nele para expandir as tags e depois clique em uma tag para mostrar só os chats que a têm. Clique em **Clear** (limpar) para tirar o filtro. Este painel não consegue adicionar tags a um chat.
+Quando algum chat da aba tem uma tag, aparece um botão **Tags (N)**. Clique nele para abrir a lista de tags:
 
-A lista mostra 100 chats por vez. Clique em **Load more** (carregar mais) para ver o próximo lote.
+- Clique em uma tag para mostrar só os chats com ela. Clique de novo para ocultar os chats com ela (a tag aparece como **− tag**). Um terceiro clique a remove do filtro.
+- Com várias tags, escolha **Any (OR)** (qualquer: OU) para mostrar chats com qualquer uma delas, ou **All (AND)** (todas: E) para chats com todas elas.
+- Clique em **Clear** (limpar) para remover todos os filtros de tags.
+
+Este painel não pode acrescentar tags a um chat.
 
 <a id="selecting-multiple-chats"></a>
 
 ## Como selecionar vários chats
 
-1. Clique no botão de marca de seleção, **Select chats** (selecionar chats), no topo do painel.
+1. Clique em **More actions** (mais ações, o botão **⋯** ao lado do menu de ordenação) e depois em **Select chats** (selecionar chats).
 2. Clique em cada chat que você quer. As linhas mostram uma caixa de seleção em vez de abrir o chat.
 3. Use a barra na parte de baixo, que mostra quantos chats estão selecionados.
 
-**Export** (exportar) baixa os chats selecionados como um único arquivo `.zip` com arquivos `.jsonl`. **Delete** pede a sua confirmação em uma caixa de diálogo **Delete Chats** (excluir chats) e depois remove os chats. **Move** (mover) coloca os chats em uma pasta que você escolhe. Clique de novo no botão de marca de seleção para sair do modo de seleção. Trocar de aba também limpa a seleção.
+**Export** baixa os chats selecionados em um único arquivo `.zip` de arquivos `.jsonl` (veja [Exportar vários chats de uma vez](export-import.md#export-several-chats-at-once)). **Delete** pede confirmação na janela **Delete Chats** (excluir chats) e depois os remove. **Move** coloca os chats em uma pasta que você escolhe. Para sair do modo de seleção, clique em **Done** na barra ou escolha **More actions → Cancel selection** (mais ações → cancelar seleção). Mudar de aba também limpa a seleção.
 
 <a id="applying-a-profile-to-several-chats"></a>
 
@@ -142,4 +133,11 @@ Se um chat não puder ser alterado, ele continua selecionado e uma mensagem info
 
 ## Chats recentes na tela inicial
 
-A tela inicial tem um widget **Recent chats** (chats recentes) com os seus chats mais recentes. Cada um mostra o nome, um selo do modo e a última mensagem. Clique em um chat para abri-lo. Sem nenhum chat, o widget mostra **Your chats will show here** (os seus chats vão aparecer aqui). Veja [Widgets da tela inicial](../home/welcome.md#home-widgets).
+A tela inicial tem um widget **Recent Chats** (chats recentes) com os seus chats mais recentes. Cada um mostra o nome, um selo do modo e a última mensagem. Clique em um chat para abri-lo. Sem nenhum chat, o widget mostra **Your chats will show here** (os seus chats vão aparecer aqui). Veja [Widgets da tela inicial](../home/welcome.md#home-widgets).
+
+## Guias relacionados
+
+- [Exportar e importar chats](export-import.md): formatos de arquivo, importação e exportação em lote.
+- [Ramificações de chat](branches.md): grupos de ramificações e exclusão de ramificações.
+- [Perfis de configurações](settings-profiles.md): os perfis que você pode aplicar a muitos chats.
+- [Janelas, painéis e layouts](windows-and-layouts.md#float-a-panel-beside-your-work-computer): abrir **Chats** em sua própria janela flutuante.

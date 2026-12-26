@@ -68,7 +68,7 @@ docker volume inspect PROJECT_marinara-data
 
 Troque `PROJECT_marinara-data` pelo nome que o primeiro comando mostrou.
 
-Marinara também cria um arquivo de configurações vazio em `/app/data/.env`, dentro do volume, na primeira inicialização. Adicione as configurações do servidor nesse arquivo. Elas sobrevivem a reinícios e a atualizações de imagem. Veja a [Referência de configuração do servidor](../CONFIGURATION.md).
+Marinara também cria um arquivo de configurações vazio em `/app/data/.env`, dentro do volume, na primeira inicialização. Adicione as configurações do servidor nesse arquivo. Elas sobrevivem a reinícios e a atualizações de imagem. Esse não é o `.env` ao lado de `docker-compose.yml`: o Compose lê aquele arquivo apenas para preencher os valores `${...}` em `docker-compose.yml`, como `PORT` e `TRUSTED_HOSTS`. Qualquer outra linha nele não chega ao Marinara. Veja a [Referência de configuração do servidor](../CONFIGURATION.md).
 
 A cada inicialização, o contêiner corrige o dono da pasta de dados para que o aplicativo consiga escrever nela. Ele começa como root, corrige o dono e depois troca para um usuário sem privilégios de root. Isso funciona para o volume e para uma pasta que você monta a partir do seu computador.
 
@@ -108,7 +108,7 @@ O Docker Desktop, o OrbStack e o Docker sem root (rootless) mostram todos os dis
    docker compose up -d
    ```
 
-6. No outro dispositivo, abra `http://YOUR_COMPUTER_IP:7860`. Se você definiu `PORT`, use essa porta. A página pede o seu login.
+6. No outro dispositivo, abra `http://YOUR_COMPUTER_IP:7860`. Se você definiu `PORT`, use essa porta. A página pede o seu login. Para encontrar o endereço IP do computador, veja [Encontrar o endereço por conta própria](../REMOTE_ACCESS.md#find-the-address-yourself).
 
 Se você deixar de fora `BASIC_AUTH_USER` e `BASIC_AUTH_PASS`, a página pede um código de configuração de uso único no lugar. Encontre o código nos logs e depois digite-o na página com um novo nome de usuário e uma nova senha.
 

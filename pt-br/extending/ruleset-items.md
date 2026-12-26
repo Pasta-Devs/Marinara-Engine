@@ -15,6 +15,8 @@ Seções desta página:
 - [Usar itens numa luta](#using-items-in-a-fight)
 - [Itens nas batalhas Turn-Based e Tactical](#items-in-turn-based-and-tactical-battles)
 - [Loot](#loot)
+- [Coleta e receitas](#gathering-and-recipes)
+- [Suprimentos](#supplies)
 - [Dinheiro](#money)
 - [Equipamento inicial](#starting-gear)
 - [Mercados](#markets)
@@ -102,7 +104,7 @@ O bloco fica em `items`, no nível superior do arquivo. Este é o de Ember Roads
 - `rarityCaps`: opcional, no máximo um por raridade. O máximo que um item inventado pelo Game Master pode conceder naquela raridade: o maior valor de cada estatística numérica nomeada em `stats`, dentro da própria faixa da estatística, e um número inteiro para uma estatística que só aceita inteiros, e `bonus` (Capability API 1.53), o maior bônus fixo que um dos seus modificadores de item vestido ou carregado pode adicionar. Numa raridade com `bonus`, um bônus em dados é omitido, já que dados não podem ser limitados a um número; uma penalidade nunca é limitada. Um item inventado fica sujeito a isso; os itens que seus catálogos listam são seus e nunca são limitados.
 - `propose`: `true` por padrão. `false` proíbe o Game Master de inventar itens do seu conjunto.
 - `native`: `true` por padrão. `false` desativa os itens sem tipo próprios do Game Mode nas partidas do seu conjunto (veja **O que lê os itens**). O Game Master ainda pode inventar itens, escritos no vocabulário do seu conjunto.
-- `freeform`: o que vira um item que o jogador digita. `"plain"` (o padrão) o mantém como um item sem regras, como hoje. `"refuse"` permite só itens do seu conjunto.
+- `freeform`: o que vira um item que o jogador digita. `"plain"` (o padrão) o mantém como um item sem regras. `"refuse"` permite só itens do seu conjunto.
 - `lootTables` (Capability API 1.63): opcional, até 24. O que as criaturas de uma luta vencida e o `[loot:]` do Game Master deixam cair (veja Loot, abaixo).
 - `gathering` (Capability API 1.870): opcional, até 40. Qual tabela de loot um ponto de coleta no mapa do mundo rola (veja **Coleta e receitas**, abaixo).
 - `recipes` (Capability API 1.870): opcional, até 64. O que o grupo pode fazer num acampamento ou numa oficina (veja **Coleta e receitas**, abaixo).
@@ -163,7 +165,7 @@ Tudo acima é verificado quando o conjunto é importado, e seus catálogos de it
 - **Nomes encontram seus itens.** Um nome que o jogador digita, ou que o Game Master escreve em `[inventory: action="add"]`, e que seja o `label` de um dos seus itens, com qualquer combinação de maiúsculas e minúsculas, adiciona esse item. Quando dois itens compartilham um rótulo, o nome encontra o que seus catálogos listam primeiro.
 - **`stack`** é respeitado: adicionar, definir, juntar ou dar além dele enche a pilha e começa uma nova.
 - **`freeform: "refuse"`** deixa ao jogador só os seus itens: o seletor e os nomes que são seus itens.
-- **`native: false`** deixa ao Game Master só os seus itens e os que ele inventa: um nome que não é nenhum dos dois é recusado (`not-ruleset-item`), enquanto mais unidades de algo que já está com o grupo ainda podem ser adicionadas, e as instruções dele dizem isso. Uma luta não pergunta mais a um modelo o que os itens do inventário fazem, então só os seus itens lutam: numa luta do conjunto, suas armas empunhadas e os usos dos seus itens (veja Armas numa luta, abaixo), e numa batalha Turn-Based ou Tactical, seus itens com um `use` (veja Itens nas batalhas Turn-Based e Tactical, abaixo). O que o jogador digita continua seguindo `freeform`, e o que o grupo carregava volta numa nova sessão de qualquer forma.
+- **`native: false`** deixa ao Game Master só os seus itens e os que ele inventa: um nome que não é nenhum dos dois é recusado (`not-ruleset-item`), enquanto mais unidades de algo que já está com o grupo ainda podem ser adicionadas, e as instruções dele dizem isso. Uma luta não pergunta a um modelo o que os itens do inventário fazem, então só os seus itens lutam: numa luta do conjunto, suas armas empunhadas e os usos dos seus itens (veja Armas numa luta, abaixo), e numa batalha Turn-Based ou Tactical, seus itens com um `use` (veja Itens nas batalhas Turn-Based e Tactical, abaixo). O que o jogador digita continua seguindo `freeform`, e o que o grupo carregava volta numa nova sessão de qualquer forma.
 - **O que um item é** aparece na pilha selecionada: sua categoria, raridade e tags pelos rótulos, as estatísticas que concede, seu resumo e quantos uma pilha comporta. O seletor também mostra seu `cost`. O Game Master vê cada um dos seus itens que estão no inventário com categoria, raridade, tags e as estatísticas que você deixou `promptVisible`, como `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`**: um item que ocupa espaços pode ser equipado por quem o carrega, enquanto tiver esses espaços livres, e um item de uma pilha maior é separado numa pilha própria para ser vestido. O inventário mostra cada espaço em uso por personagem.
@@ -264,8 +266,7 @@ Gravewatch mostra o mesmo numa reserva: o sino da aurora vinculado adiciona um d
 
 `combat.conditions[]` e `combat.levels[]` podem conceder `resist`, `vulnerable`, `immune` (de 1 a 30 entradas cada) e `conditionImmunities` (de 1 a 40 IDs de condição). Eles se aplicam enquanto a condição vale ou o limiar do nível é atingido. Uma imunidade a condição recém-adquirida encerra essa condição, se já estiver ativa, e impede que ela seja aplicada de novo. A imunidade prevalece sobre a resistência; resistência e vulnerabilidade se anulam. Várias resistências nunca reduzem o dano à metade duas vezes.
 
-`resist` e `immune` usam a forma das criaturas: uma palavra de dano ou `{ "type": "bludgeoning",
-"except": ["magical"] }`. Qualquer tag nomeada no golpe ignora essa entrada. `vulnerable` continua sendo palavras de dano simples. A mesma forma de exceção funciona nos efeitos `worn` e `carried` dos itens. Declare as tags de exceção em `items.tags` e coloque-as nas qualidades da arma ou da magia. Por exemplo, Stoneskin é um mapeamento de condição:
+`resist` e `immune` usam a forma das criaturas: uma palavra de dano ou `{ "type": "bludgeoning", "except": ["magical"] }`. Qualquer tag nomeada no golpe ignora essa entrada. `vulnerable` continua sendo palavras de dano simples. A mesma forma de exceção funciona nos efeitos `worn` e `carried` dos itens. Declare as tags de exceção em `items.tags` e coloque-as nas qualidades da arma ou da magia. Por exemplo, Stoneskin é um mapeamento de condição:
 
 ```json
 {
@@ -359,7 +360,7 @@ Uma arma pode ter outras formas de fazer seu ataque, uma parceira na mão inábi
   "offHand": { "budget": "quick", "ability": "full" }
   ```
 
-  Depois que quem a empunha atacou neste turno com uma arma marcada `offHand`, cada outra arma desse tipo que ele veste oferece um segundo ataque com aquele orçamento, chamado "Silver coffin nail, off hand" no menu. `ability` é `full` (o padrão) ou `penalty-only`, que soma o atributo de dano só quando ele tira algo, como faz o combate com duas armas de 5e. Um ataque com a mão inábil é um único golpe, quantos ataques o ataque principal compre, e nunca um golpe contra quem se afasta. Uma arma marcada `offHand` exige o `offHand` do bloco de combate. `fullWhen` (Capability API 1.97) é um valor da ficha de quem luta: acima de 0, a mão inábil dessa pessoa mantém o atributo inteiro, diga o que disser `ability`, como faz o estilo Two-Weapon Fighting de 5e.
+Depois que quem a empunha atacou neste turno com uma arma marcada `offHand`, cada outra arma desse tipo que ele veste oferece um segundo ataque com aquele orçamento, chamado "Silver coffin nail, off hand" no menu. `ability` é `full` (o padrão) ou `penalty-only`, que soma o atributo de dano só quando ele tira algo, como faz o combate com duas armas de 5e. Um ataque com a mão inábil é um único golpe, quantos ataques o ataque principal compre, e nunca um golpe contra quem se afasta. Uma arma marcada `offHand` exige o `offHand` do bloco de combate. `fullWhen` (Capability API 1.97) é um valor da ficha de quem luta: acima de 0, a mão inábil dessa pessoa mantém o atributo inteiro, diga o que disser `ability`, como faz o estilo Two-Weapon Fighting de 5e.
 
 - `floor`: o mínimo que um acerto causa, escrito diretamente ou lido de uma estatística numérica do item. O dano de uma luta de reserva depois da absorção, ou o dano de uma luta somada, é elevado a ele antes que uma resistência o reduza à metade, e o registro diz isso. Um golpe que gasta rola o número de quem o faz e nunca é elevado.
 - `onHit`: até quatro das suas condições que o alvo recebe quando o dano que o golpe causou chegou a `atLeast`, por `rounds` dos turnos dele ou, sem isso, até que algo as remova. O dano é o que o atingiu depois da absorção e das resistências; um golpe que toma retira iniciativa em vez de causar dano, então não impõe nenhuma condição. Uma entrada também pode ter `save: { "save": <save id>, "difficulty": n }`, que o alvo rola quando a condição seria imposta, com um sucesso evitando-a, e `saveEnds: { "save", "difficulty", "at": "turn-start" | "turn-end" | "damaged" }`, que a faz durar até que quem a porta passe nessa salvaguarda no início ou no fim de cada turno dele ou ao receber dano acima de zero (ela então não tem `rounds`). As duas contam como salvaguardas contra essa condição, e contra magia quando a arma é mágica (Capability API 1.169). A sword of wounding de 5e: `{ "condition": "wounded", "atLeast": 1, "saveEnds": { "save": "con_save", "difficulty": 15, "at": "turn-start" } }`.
@@ -523,6 +524,7 @@ O mapa do mundo do Game Mode vai receber pontos de coleta (ervas, minério, made
 O Engine recusa uma linha cuja tabela você não declara, um item de receita que seus catálogos não têm e duas receitas com o mesmo ID. Um item num catálogo emprestado de outro conjunto de regras ou mantido num arquivo próprio é verificado só quanto ao catálogo na importação, como o equipamento inicial, então o que quer que execute a receita ainda precisa encontrar o item antes de mudar as bolsas. Um pacote que inclui qualquer uma das chaves declara Capability API 1.870.
 
 <a id="supplies"></a>
+
 ## Suprimentos
 
 Alguns jogos fazem o grupo contar rações, tochas e forragem. Capability API 1.873 adiciona `supplies` ao bloco `items`: quais dos seus itens o grupo consome fora das cidades, com que rapidez e o que acontece quando acabam. Assim como a coleta e as receitas, eles são para o mapa do mundo do Game Mode, que é um trabalho separado e planejado. Até que ele os leia, eles são verificados na importação e nada mais os usa:

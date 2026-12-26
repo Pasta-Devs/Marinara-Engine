@@ -36,9 +36,11 @@ Der GM aktualisiert die Widget-Werte, während die Geschichte voranschreitet. Ve
 1. Such das Widget-Panel am linken oder rechten Bildschirmrand.
 2. Klick in der Kopfzeile des Widgets auf die Stift-Schaltfläche (**Edit**).
 3. Ändere die Werte im Editor-Fenster, etwa den **Maximum value** (Maximalwert) bei einem Balken.
-4. Klick auf **Save Changes** (Änderungen speichern).
+4. Klick auf **Widget aktualisieren**.
 
 Ein Klick auf die Kopfzeile des Widgets klappt seinen Inhalt zu oder auf.
+
+<a id="move-and-lock-panels"></a>
 
 ## Panels verschieben und fixieren
 

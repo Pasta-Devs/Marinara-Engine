@@ -27,7 +27,7 @@ Su ventana se abre en el centro de la pantalla, sobre la app atenuada. Para segu
 - Flota por encima de los paneles acoplados. Si la sueltas en un borde donde hay un panel acoplado, conserva el borde y el panel se coloca junto a ella. Mientras se mantiene sobre ese borde, el panel se desliza un poco hacia dentro para mostrarlo.
 - Junto a un editor, si la sueltas en el borde izquierdo, se acopla como acompañante del editor. Tira con firmeza de su cabecera para sacarla de nuevo a una ventana flotante: al principio se resiste, y vuelve a su sitio si la sueltas demasiado pronto. ¿La separaste sin querer? Llévala de vuelta al punto donde empezaste a tirar y suéltala, y vuelve a donde estaba.
 - Vuelve a abrirse flotando, donde la dejaste.
-- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. En una computadora se pliega hasta su retrato y sube a la barra superior, igual que al tirar hacia abajo sale de ella (también desde la ventana centrada, con **X** o un clic a su lado). Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Prof. Mari), el mismo botón, para volver a la ventana centrada.
+- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. En una computadora se pliega hasta su retrato y sube a la barra superior. Una Mari centrada se cierra de la misma forma, con **X** o un clic a su lado. Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Prof. Mari), el mismo botón, para volver a la ventana centrada.
 - Abrir Search con <kbd>Ctrl</kbd>+<kbd>J</kbd> dentro de ella o con **Back to Search** (Volver a la búsqueda) muestra la Search centrada de siempre. Al volver con ella, aparece donde flotaba.
 
 ## Crear un personaje con Mari
@@ -210,6 +210,30 @@ Las respuestas breves están desactivadas hasta que activas **Quick answers in S
 - **Wait after typing** (Esperar después de escribir) define cuánto espera Search. **Answer with** (Responder con) elige quién responde: un modelo que hayas descargado, **Same as Prof. Mari** (Igual que Professor Mari) u otra cuenta. Cada respuesta es una solicitud breve, así que una cuenta de pago puede costar dinero.
 - Si una respuesta falla, la tarjeta dice por qué. **Choose a model** (Elegir un modelo) solo aparece cuando falta una clave o un modelo. El mensaje del propio servicio está en **Details** (Detalles).
 
+## Leer la FAQ
+
+Haz clic En el marcador **FAQ**, o en **Read FAQ** (Leer la FAQ) en el widget **Learn the engine** (Aprende a usar el motor), para abrir **Professor Mari's FAQ** (La FAQ de Professor Mari). Es una lista fija y escrita, no el chat con IA, así que no conoce tu configuración. Escribe en **Search FAQ** (Buscar en la FAQ) para filtrar. Cada pregunta tiene una etiqueta de categoría como **Setup** (Configuración), **Connections** o **Game Mode**. Toca una pregunta para leer la respuesta.
+
+## Límites y seguridad
+
+- No puede garantizar que su conocimiento integrado coincida con la versión de tu app. Para cualquier cosa que dependa de la versión, confía en las guías y en las notas de la versión.
+- Crear contenido nuevo suele ser seguro. Editar contenido existente necesita más cuidado. Nombra el elemento y el campo exactos: "haz más corto el saludo de Luna, mantén su personalidad" es más seguro que "reescribe este personaje".
+- Si dice que terminó pero la app no lo muestra, confía en la app y termina la tarea en el panel correspondiente.
+- Cuando llegas a Marinara desde otro dispositivo, sus acciones de edición necesitan tener configurado el acceso remoto. Consulta [Acceso remoto: inicio de sesión y lista de IP permitidas](../REMOTE_ACCESS.md).
+
+## Solución de problemas
+
+| Síntoma | Solución |
+| --- | --- |
+| Sin respuesta | Comprueba la cuenta que se muestra en **Context**, o elige una con el botón de conexión. Si no hay ninguna, añade una en **Connections**. |
+| La lista **Connections** se abre cuando pulsas enviar | No hay ninguna cuenta elegida. Elige una, o haz clic en **Add a connection**. |
+| Un traspaso tiene el elemento equivocado | Quita el elemento de contexto, cambia al chat correcto de Professor Mari y vuelve a abrir el traspaso desde el lugar de origen. |
+| Un resultado no aparece en un editor | Haz clic en **Open** en la tarjeta del resultado. Puede que la lista de elementos estuviera desactualizada. |
+| Una solicitud falla | Lee el fallo, corrige el problema indicado y luego haz clic en **Retry**. |
+| No puede leer tu imagen | Cambia a una cuenta cuyo modelo admita la entrada de imágenes. |
+| Las consultas a Fandom fallan | Necesitan una conexión a internet. |
+| Las acciones se bloquean con un error de permiso | Llegas a Marinara a través de una red. Configura primero el acceso remoto. |
+
 ## Referencia: ajustes, skills y memorias
 
 ### Línea de estado y píldora de la barra superior
@@ -222,7 +246,7 @@ Abre **Search and Professor Mari settings → Professor Mari** (ajustes de búsq
 
 Todas las versiones de Mari tienen las mismas herramientas y permisos. Cuando Mari consulta una guía, selecciona un enlace en **Sources** (fuentes), debajo de la respuesta, para abrir la sección que consultó.
 
-**Golden Chad Mari** aparece tras 100 horas de juego. Puedes elegir **Feral Raccoon Mari** todo el año. **Party Mari** aparece por primera vez el 29 de diciembre de 2026 y **After-Party Mari** el 1 de enero de 2027 a las 4 de la mañana, hora local. Después de su primera aparición, puedes elegir a cada Mari festiva en cualquier momento, aunque desactives los temas de temporada.
+**Golden Chad Mari** aparece tras 100 horas de juego. Puedes elegir **Feral Raccoon Mari** todo el año. **Party Mari** se puede elegir desde el 29 de diciembre de 2026 y **After-Party Mari** desde el 1 de enero de 2027 a las 4 de la mañana, hora local. A partir de entonces, puedes elegir a cada Mari festiva en cualquier momento, aunque desactives los temas de temporada.
 
 Si activas los temas de temporada, Marinara cambia de Mari automáticamente cada año según la hora local de tu dispositivo.
 
@@ -261,30 +285,6 @@ Una memoria es una preferencia fija que ella conserva, como la forma en que te g
 Abre **Context** en su cabecera para ver qué acompaña a tu próximo mensaje, qué se queda en este chat y cómo trabaja: el modelo, el presupuesto de contexto y si su shell se ejecuta en un entorno aislado. La cabecera también muestra las aprobaciones pendientes, los Skills y las Memories. **Context** no concede acceso adicional.
 
 Cuando una solicitud falla, el chat conserva el motivo y muestra **Retry** (Reintentar) cuando puedes volver a enviarla. Corrige primero el problema de cuenta, entorno aislado o acceso que se indique. Si tu pregunta no se guardó, vuelve al cuadro de mensaje con sus archivos. **Retry** y **Retry with another model** (Reintentar con otro modelo) envían entonces lo que hay en el cuadro.
-
-## Leer la FAQ
-
-Haz clic en el marcador **FAQ**, o en **Read FAQ** (Leer la FAQ) en el widget **Learn the engine** (Aprende a usar el motor), para abrir **Professor Mari's FAQ** (La FAQ de Professor Mari). Es una lista fija y escrita, no el chat con IA, así que no conoce tu configuración. Escribe en **Search FAQ** (Buscar en la FAQ) para filtrar. Cada pregunta tiene una etiqueta de categoría como **Setup** (Configuración), **Connections** o **Game Mode**. Toca una pregunta para leer la respuesta.
-
-## Límites y seguridad
-
-- No puede garantizar que su conocimiento integrado coincida con la versión de tu app. Para cualquier cosa que dependa de la versión, confía en las guías y en las notas de la versión.
-- Crear contenido nuevo suele ser seguro. Editar contenido existente necesita más cuidado. Nombra el elemento y el campo exactos: "haz más corto el saludo de Luna, mantén su personalidad" es más seguro que "reescribe este personaje".
-- Si dice que terminó pero la app no lo muestra, confía en la app y termina la tarea en el panel correspondiente.
-- Cuando llegas a Marinara desde otro dispositivo, sus acciones de edición necesitan tener configurado el acceso remoto. Consulta [Acceso remoto: inicio de sesión y lista de IP permitidas](../REMOTE_ACCESS.md).
-
-## Solución de problemas
-
-| Síntoma | Solución |
-| --- | --- |
-| Sin respuesta | Comprueba la cuenta que se muestra en **Context**, o elige una con el botón de conexión. Si no hay ninguna, añade una en **Connections**. |
-| La lista **Connections** se abre cuando pulsas enviar | No hay ninguna cuenta elegida. Elige una, o haz clic en **Add a connection**. |
-| Un traspaso tiene el elemento equivocado | Quita el elemento de contexto, cambia al chat correcto de Professor Mari y vuelve a abrir el traspaso desde el lugar de origen. |
-| Un resultado no aparece en un editor | Haz clic en **Open** en la tarjeta del resultado. Puede que la lista de elementos estuviera desactualizada. |
-| Una solicitud falla | Lee el fallo, corrige el problema indicado y luego haz clic en **Retry**. |
-| No puede leer tu imagen | Cambia a una cuenta cuyo modelo admita la entrada de imágenes. |
-| Las consultas a Fandom fallan | Necesitan una conexión a internet. |
-| Las acciones se bloquean con un error de permiso | Llegas a Marinara a través de una red. Configura primero el acceso remoto. |
 
 ## Referencia para uso avanzado
 

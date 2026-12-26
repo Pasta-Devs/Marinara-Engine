@@ -44,7 +44,7 @@ Marinara работает на вашем компьютере и сохраня
 | `long-term-memory` | Данные агента долговременной памяти |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Изображения, прикрепленные к лорбукам, пресетам, агентам и аккаунтам |
 
-В папке данных также лежат `backups/` (ваши [автоматические резервные копии](backup-and-restore.md#automatic-backups)) и файл ключа шифрования. **Download Backup** включает каждую папку из таблицы, `storage` и файл ключа. Разработчики могут прочитать руководство [Файловое хранилище](../development/file-storage.md).
+В папке данных также лежат `backups/` (ваши [автоматические резервные копии](backup-and-restore.md#automatic-backups)), файл ключа шифрования и `capability-packages/` с агентами, которые вы установили через **Agent Organizer** (организатор агентов; см. [Репозитории агентов и внешние расширения](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Данные входа и браузеров, в которых выполнен вход, хранятся в `.remote-login.json` и `.remote-sessions.json`, а отпечаток секрета администратора – в `.admin-secret.json`. **Download Backup** включает каждую папку из таблицы, `storage` и файл ключа. Разработчики могут прочитать руководство [Файловое хранилище](../development/file-storage.md).
 
 ## Сохраните файл с ключом шифрования
 

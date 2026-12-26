@@ -68,7 +68,7 @@ docker volume inspect PROJECT_marinara-data
 
 Reemplaza `PROJECT_marinara-data` con el nombre que imprimió el primer comando.
 
-Marinara también crea un archivo de configuración vacío en `/app/data/.env` dentro del volumen en el primer arranque. Añade ahí las configuraciones del servidor. Sobreviven a los reinicios y a las actualizaciones de imagen. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
+Marinara también crea un archivo de configuración vacío en `/app/data/.env` dentro del volumen en el primer arranque. Añade ahí las configuraciones del servidor. Sobreviven a los reinicios y a las actualizaciones de imagen. Este no es el archivo `.env` junto a `docker-compose.yml`: Compose lee ese otro archivo solo para rellenar los valores `${...}` de `docker-compose.yml`, como `PORT` y `TRUSTED_HOSTS`. Cualquier otra línea que contenga no llega a Marinara. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
 
 Cada vez que el contenedor arranca, corrige la propiedad de la carpeta de datos para que la app pueda escribir en ella. Arranca como root, corrige la propiedad y luego cambia a un usuario sin privilegios de root. Esto funciona para el volumen y para una carpeta que montes desde tu computadora.
 
@@ -108,7 +108,7 @@ Docker Desktop, OrbStack y Docker sin root (rootless) muestran todos los disposi
    docker compose up -d
    ```
 
-6. En el otro dispositivo, abre `http://YOUR_COMPUTER_IP:7860`. Si definiste `PORT`, usa ese puerto. La página pide tu inicio de sesión.
+6. En el otro dispositivo, abre `http://YOUR_COMPUTER_IP:7860`. Si definiste `PORT`, usa ese puerto. La página pide tu inicio de sesión. Para encontrar la dirección IP de la computadora, consulta [Encontrar la dirección por tu cuenta](../REMOTE_ACCESS.md#find-the-address-yourself).
 
 Si omites `BASIC_AUTH_USER` y `BASIC_AUTH_PASS`, la página pide en su lugar un código de configuración de un solo uso. Búscalo en los registros y luego escríbelo en la página con un nombre de usuario y una contraseña nuevos.
 

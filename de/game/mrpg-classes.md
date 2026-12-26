@@ -59,7 +59,7 @@ Der Tab **Classes** des Charakterbogens beschreibt jede Klasse und führt ihre F
 
 ## Die Bäume eines Charakters wählen
 
-**Hauptbaum.** Wähle ihn vor dem Spiel im Abschnitt **Game Mode** des Tabs **Stats** einer Karte für einen Bibliothekscharakter oder eine Persona aus (siehe [MRPG-Auswahl auf einer Karte](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Bleibt er auf **Auto**, wird er aus der Beschreibung des Charakters abgeleitet, im Spiel zusätzlich aus seiner Klasse und seinen Fähigkeiten. Nennt die Karte keinen Baum, beginnt der Charakter als Blade. Solange ein Charakter noch keine Erfahrung erhalten hat, kannst du ihn auch im Spiel ändern: im Tab **Classes** seines Bogens unter **Main tree** (Hauptbaum).
+**Hauptbaum.** Wähle ihn vor dem Spiel im Abschnitt **Game Mode** des Abschnitts **Game stats** einer Karte für einen Bibliothekscharakter oder eine Persona aus (siehe [MRPG-Auswahl auf einer Karte](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Bleibt er auf **Auto**, wird er aus der Beschreibung des Charakters abgeleitet, im Spiel zusätzlich aus seiner Klasse und seinen Fähigkeiten. Nennt die Karte keinen Baum, beginnt der Charakter als Blade. Solange ein Charakter noch keine Erfahrung erhalten hat, kannst du ihn auch im Spiel ändern: im Tab **Classes** seines Bogens unter **Main tree** (Hauptbaum).
 
 **Starke und schwache Werte.** Im selben Kartenabschnitt kannst du bis zu zwei Werte festlegen, in denen der Charakter **Strong in** (stark) ist, und einen, in dem er **Weak in** (schwach) ist. Jedes Spiel würfelt das verborgene Wachstum jedes Charakters neu aus; diese Auswahl beeinflusst den Wurf. Sie legt keine Zahlen fest.
 
@@ -142,7 +142,7 @@ Proben außerhalb eines Kampfes nutzen die MRPG-Werte des Charakters, die ihm se
 
 **Wer zu einem laufenden Spiel stößt.** Ein Gefährte, der nach Spielbeginn zur Party stößt, beginnt auf der Stufe, die der Game Master vorgibt. Die meisten starten auf einer niedrigen Stufe, ein erfahrener Kämpfer vielleicht nahe an der Stufe der Party. Der Game Master kann ihm außerdem bei manchen Werten schnelleres Wachstum geben, wenn ein ungeschliffenes Talent rasch aufholen soll, oder von Anfang an bessere Werte, wenn jemand bereits fähig ist. Sagt der Game Master nichts dazu, beginnt der Neuzugang auf Stufe 1.
 
-**Gäste in einem geteilten Spiel.** Jeder Gast erstellt beim Beitritt zum Raum seinen eigenen Charakter: einen Namen, eine Beschreibung, ein **Charakterkonzept** für den Game Master und dieselbe Auswahl unter **Game Mode** wie auf einer Karte (Startbaum, starke Werte und schwacher Wert). Wenn du eine deiner Personas auswählst, werden diese Angaben daraus übernommen. Im Konzept erklärst du dem Game Master, wer dein Charakter ist und wie du möchtest, dass er in die Geschichte kommt. Der Game Master fügt den Charakter in die Geschichte ein und wählt seinen Schwesterbaum.
+**Gäste in einem geteilten Spiel.** Geteilte Spiele sind ausgeschaltet, solange der Serverbesitzer Multiplayer nicht einschaltet. Siehe [Multiplayer](../settings/multiplayer.md). Jeder Gast erstellt beim Beitritt zum Raum seinen eigenen Charakter: einen Namen, eine Beschreibung, ein **Charakterkonzept** für den Game Master und dieselbe Auswahl unter **Game Mode** wie auf einer Karte (Startbaum, starke Werte und schwacher Wert). Wenn du eine deiner Personas auswählst, werden diese Angaben daraus übernommen. Im Konzept erklärst du dem Game Master, wer dein Charakter ist und wie du möchtest, dass er in die Geschichte kommt. Der Game Master fügt den Charakter in die Geschichte ein und wählt seinen Schwesterbaum.
 
 - **Ein neues Spiel.** Alle, Gastgeber und Gäste, beginnen auf Stufe 1.
 - **Ein laufendes Spiel.** Der Game Master bestimmt außerdem Startstufe, Wachstum und Werte des Gasts wie bei jedem anderen Neuzugang.
@@ -154,7 +154,7 @@ Die Fertigkeitsproben jedes Spielers lesen die Werte seines eigenen Charakters.
 
 ## Ein Legacy-Spiel auf MRPG umstellen
 
-Ein Legacy-Spiel behält seine Legacy-Bögen, solange du möchtest. Öffne zum Umstellen das **Journal** und such im Tab **All** die Karte **MRPG classes** (MRPG-Klassen). Wähle **Upgrade** (Upgrade durchführen).
+Ein Legacy-Spiel behält seine Legacy-Bögen, solange du möchtest. Öffne zum Umstellen das **Journal** und such im Tab **Timeline** die Karte **MRPG classes** (MRPG-Klassen). Wähle **Upgrade** (Upgrade durchführen).
 
 Die Karte zeigt für jedes Partymitglied:
 

@@ -36,7 +36,7 @@ En Game Mode esta sección se presenta como tu grupo dentro del juego, pero aún
 
 ### Colorear tu nombre en los mensajes
 
-En un chat de Roleplay, la sección **Persona** tiene la opción **Color Persona Name in Text** (Colorear el nombre de la persona en el texto). Aplica el color del nombre de tu persona a su nombre, su nombre visible en Conversation y sus **Other names** (Otros nombres) dentro de los mensajes. Hasta que la cambies, sigue el ajuste **Color Character Names in Text** (Colorear los nombres de los personajes en el texto) de la sección **Characters** (Personajes). Si un personaje del chat tiene el mismo nombre, conserva su propio color. Para que se vea, tu persona necesita un color de nombre en la pestaña **Colors** (Colores).
+En un chat de Roleplay, la sección **Persona** tiene la opción **Color Persona Name in Text** (Colorear el nombre de la persona en el texto). Aplica el color del nombre de tu persona a su nombre, su nombre visible en Conversation y sus **Other names** (Otros nombres) dentro de los mensajes. Hasta que la cambies, sigue el ajuste **Color Character Names in Text** (Colorear los nombres de los personajes en el texto) de la sección **Characters** (Personajes). Si un personaje del chat tiene el mismo nombre, conserva su propio color. Para que se vea, tu persona necesita un color de nombre en la sección **Colors** (Colores) del Persona Editor.
 
 <a id="send-only-your-public-face"></a>
 
@@ -49,7 +49,7 @@ En un chat de Roleplay, la sección **Persona** también tiene **Send Public Fac
 - Los agentes siguen su propia fuente **Persona**. Consulta [Otros ajustes](../agents/custom-agents.md#other-settings).
 - Las macros de un preset como `{{persona}}` o `{{personaBackstory}}` siguen enviando lo que indican. El interruptor cambia el marcador **Persona** del preset. Consulta [Presets](../prompts/presets.md).
 
-Consulta [Pestaña Card](personas.md#card-tab) para saber qué escribir en **Public Face**.
+Consulta [Personalidad e historia](personas.md#personality--story) para saber qué escribir en **Public Face**.
 
 ## Cuando creas un chat
 

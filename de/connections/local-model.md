@@ -4,22 +4,24 @@ Das **Built-in model** (eingebautes Modell) ist ein kleines KI-Modell, das Marin
 
 Weil es klein ist, eignet es sich für Hilfsaufgaben im Hintergrund: Tracker-Agenten (Helfer, die Details der Geschichte festhalten), Szeneneffekte im Game Mode, Lorebook-Embeddings und Decision-Prüfungen. Für gutes Roleplay oder Bearbeitungen durch Professor Mari ist es zu schwach. Nimm dafür ein stärkeres Konto. Siehe [Verbindung zu einem KI-Anbieter herstellen](connecting-to-a-provider.md).
 
-Fehlt die Karte **Built-in model**, hast du eine „Lite“-Installation, eine abgespeckte Version ohne die lokale Runtime.
+Du findest es auf dem Tab **Built-in** im Panel **Verbindungen**, unter **Auf diesem Gerät**, zusammen mit den anderen Modellen, die Marinara dort ausführen kann: dem **Built-in decision model**, dem Modell **Integriertes Modell (Embeddings)**, einer eingebauten Stimme und dem Diktatmodell. Fehlt dort **Integriertes Modell**, hast du eine „Lite“-Installation, eine abgespeckte Version ohne die lokale Runtime.
 
 ## Das eingebaute Modell herunterladen
 
 Bevor du anfängst, stell sicher, dass du genug freien Speicherplatz und Arbeitsspeicher (RAM) für das Modell hast. Die Größen stehen in der Tabelle unten.
 
-1. Klick in der oberen Leiste auf **Connections** (Verbindungen).
-2. Such unter der Übersicht **Jobs** (Aufgaben) die Karte **Built-in model**. Sie zeigt **Not downloaded**.
-3. Klick auf die Karte oder auf ihre Schaltfläche **Download** (Herunterladen). Ein Fenster mit dem Titel **Built-in model** öffnet sich.
+1. Klick in der oberen Leiste auf **Verbindungen** und dann auf den Tab **Built-in**.
+2. Klick auf **Integriertes Modell**. Es zeigt **Nicht heruntergeladen**. Seine Seite öffnet sich.
+3. Klick auf **Laufzeit-Einstellungen**. Ein Fenster mit dem Titel **Integriertes Modell** öffnet sich.
 4. Wähl unter **Which model?** ein Modell. **Gemma 4 E2B — Q8 (Best Quality)** trägt die Kennzeichnung **Recommended** (empfohlen). Hat dein Rechner wenig Arbeitsspeicher, wähl **Q4_K_M**. Es braucht rund 3,4 GB RAM statt 5,4 GB.
 5. Klick unten auf die Schaltfläche **Download**. Sie zeigt die Modellgröße, zum Beispiel **Download 5.0 GB**.
 6. Warte. Das Fenster zeigt drei Schritte: **Install runtime**, **Download model** und **Start and test**. Eine Runtime ist das Programm, das das Modell ausführt. Fehlt sie, installiert Marinara sie zuerst.
 7. Zeigt das Fenster den Modellnamen mit einem grünen Punkt, klick auf **Test**. Ein Feld mit dem Titel **Local test message** meldet **Succeeded** und zeigt, wie lange die Antwort gedauert hat.
 8. Klick auf **Done** (Fertig).
 
-Die Karte zeigt jetzt **Ready**, dazu die Modellgröße und die Aufgaben, die das Modell übernimmt.
+Die Zeile **Integriertes Modell** zeigt jetzt seinen Zustand, etwa **Läuft**, und die Aufgaben, die es übernimmt. Wenn eine Meldung dich dazu auffordert, starte Marinara vollständig neu, bevor du das Modell nutzt.
+
+Für einen schnellen Download ohne das Fenster klick in der Zeile **Integriertes Modell** auf **Herunterladen** oder auf seiner Seite auf **Jetzt herunterladen**. Marinara lädt das kleinere Preset herunter (Q4_K_M oder 4-bit MLX auf Apple Silicon).
 
 Wenn es nicht funktioniert hat:
 
@@ -27,7 +29,7 @@ Wenn es nicht funktioniert hat:
 - **Local runtime failed to start.** Siehe [Fehlerbehebung](#troubleshooting).
 - **Download failed.** Das Fenster zeigt den Fehler. Prüf deine Internetverbindung und den freien Speicherplatz und klick dann erneut auf die Download-Schaltfläche.
 
-Du erreichst dieses Fenster auch über **Add** (Hinzufügen) im Panel **Connections**, unter **Built-in model** im Fenster **Add account** (Konto hinzufügen).
+Solange du noch keine Konten hast, fragt das leere Panel **Verbindungen**: **Woher kommen deine Modelle?** Seine Schaltfläche **Integriertes Modell** öffnet dieselbe Seite.
 
 ### Kuratierte Presets
 
@@ -45,7 +47,7 @@ Auf Apple Silicon erscheinen stattdessen zwei MLX-Presets:
 | 8-bit MLX (Best Quality) | 5,5 GB | 7,0 GB |
 | 4-bit MLX (Smaller, Faster) | 3,4 GB | 4,5 GB |
 
-Marinara behält immer nur ein eingebautes Modell auf der Festplatte. Wählst du ein anderes Modell, ersetzt es das erste. Um später zu wechseln, öffne die Karte und klick im Fenster **Built-in model** auf **Change model** (Modell wechseln). Auf der Seite der Karte wechseln die Schaltflächen neben **Model** (Modell) zwischen den Presets und bitten dich vorher, die Download-Größe zu bestätigen.
+Marinara behält immer nur ein eingebautes Modell auf der Festplatte. Wählst du ein anderes Modell, ersetzt es das erste. Um später zu wechseln, öffne die Seite des Modells, klick auf **Laufzeit-Einstellungen** und dann im Fenster **Integriertes Modell** auf **Modell ändern**. Auf der Seite des Modells wechseln die Schaltflächen neben **Modell** (**Q8** und **Q4**, jeweils mit Größenangabe) zwischen den Presets und bitten dich vorher, die Download-Größe zu bestätigen.
 
 ### Ein eigenes Modell nutzen
 
@@ -60,7 +62,7 @@ Auf Apple Silicon heißt **Find files** stattdessen **Validate repo**, und das R
 
 ## Das eingebaute Modell für Hilfsaufgaben nutzen
 
-Öffne die Karte **Built-in model**, nachdem das Modell heruntergeladen ist. Ihre Seite zeigt den Zustand, den Arbeitsspeicherverbrauch und **Used by** (genutzt von) und hat diese Bedienelemente:
+Klick auf dem Tab **Built-in** auf **Integriertes Modell**, nachdem das Modell heruntergeladen ist. Seine Seite zeigt den Zustand, den Arbeitsspeicherverbrauch und **Verwendet von** und hat diese Bedienelemente:
 
 | Bedienelement | Funktion |
 | --- | --- |
@@ -74,11 +76,13 @@ In der Game-Einrichtung kann **Scene effects model** (Modell für Szeneneffekte)
 
 ### Lorebook-Embeddings
 
-Embeddings sind Zahlen, mit denen ein Lorebook nach Bedeutung suchen kann. Um sie mit dem eingebauten Modell zu erzeugen, wähl **Built-in model (on this device)** als Vektorisierungsmodell des Lorebooks. Schalte vorher **Use for tracker agents (roleplay)** oder **Use for game scene analysis** ein, sonst schlägt die Anfrage fehl. Dieser Weg braucht die GGUF-Runtime und funktioniert daher nicht auf Apple Silicon mit MLX. Siehe [Semantische Suche für Lorebooks](../lorebooks/semantic-search.md).
+Embeddings sind Zahlen, mit denen ein Lorebook oder Memory Recall nach Bedeutung suchen kann. Nutze dafür das separate Modell **Integriertes Modell (Embeddings)**. Siehe [Das eingebaute Embedding-Modell nutzen](#use-the-built-in-embedding-model).
+
+Das eingebaute Modell selbst kann ebenfalls Embeddings erzeugen. Wähl im Panel **Semantische Suche (Embeddings)** des Lorebooks **Integriertes Modell** als Quelle. Setze in seinen Runtime-Einstellungen **Pooling-Typ** auf **Mittelwert** und schalte vorher **Für Tracker-Agenten verwenden (Roleplay)** oder **Für Game-Szenenanalysen verwenden** ein, sonst schlägt die Anfrage fehl. Dieser Weg braucht die GGUF-Runtime und funktioniert daher nicht auf Apple Silicon mit MLX. Siehe [Semantische Suche für Lorebooks](../lorebooks/semantic-search.md).
 
 ### Decision-Modell
 
-Du kannst das eingebaute Modell auch als Decision-Modell wählen. Siehe [Decision-Modelle](decision-models.md).
+Du kannst das eingebaute Modell auch als Decision-Modell wählen. Siehe [Das eingebaute Modell nutzen](decision-models.md#use-the-built-in-model). Ein speziell dafür entwickeltes Decision-Modell, das daneben läuft, findest du unter [Das eingebaute Decision-Modell installieren](#install-the-built-in-decision-model).
 
 ### Chat-Modell
 
@@ -88,9 +92,62 @@ So chattest du mit dem eingebauten Modell:
 2. Wähl in **Model for this chat** (Modell für diesen Chat) den Eintrag **Built-in model (on this device)**. Er steht ganz unten in der Liste und erscheint, sobald das Modell heruntergeladen ist.
 3. Schick eine Nachricht. Eine Warnung weist darauf hin, dass das Modell klein ist und Antworten deshalb langsam, kurz oder von geringer Qualität sein können.
 
+<a id="use-the-built-in-embedding-model"></a>
+
+## Das eingebaute Embedding-Modell nutzen
+
+**Integriertes Modell (Embeddings)** ist ein separates Embedding-Modell, das Marinara ohne Konto auf deinem eigenen Rechner ausführt. Es ermöglicht die semantische Suche in Lorebooks und Memory Recall. Es läuft mit dem Programm llama.cpp, das das eingebaute Modell installiert. Lade deshalb zuerst das eingebaute Modell herunter.
+
+1. Klick in der oberen Leiste auf **Verbindungen** und dann auf den Tab **Built-in**.
+2. Klick auf **Integriertes Modell** und scrolle dann zu **Integriertes Modell (Embeddings)**.
+3. Wähl unter **Modell** ein Modell.
+4. Klick auf **Herunterladen** mit dem Namen und der Größe des Modells und bestätige. Das Fenster zeigt die Download-Größe, den Arbeitsspeicherverbrauch und die Lizenz.
+5. Klick auf **Für Embeddings verwenden**, um es der Aufgabe **Embeddings** zuzuweisen.
+
+| Modell | Download | Gut geeignet für |
+| --- | --- | --- |
+| Qwen3-Embedding-0.6B (**Empfohlen**) | 0,64 GB | Beste Textergebnisse, lange Texte |
+| EmbeddingGemma-300M | 0,33 GB | Kleinere Rechner, kürzere Texte |
+| Nemotron-3.5-Embed-1B | 2,06 GB | Text und Bilder |
+
+Nemotron-3.5-Embed-1B liest auch Bilder. Nutzt du es als Modell für **Embeddings**, findet [Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page) PDF-Seiten anhand ihres Bildinhalts, [Assets nach Bedeutung zuordnen](../game/game-assets.md#match-assets-by-meaning) betrachtet Hintergrundbilder und die [Wiederverwendung von Hintergründen](../media/illustrator-agent.md#check-pictures-with-a-decision-model) betrachtet die Bilder in deiner Bibliothek. Es braucht mehr Arbeitsspeicher (rund 3,6 GB während der Arbeit) und liest ein Bild auf einem Prozessor in etwa 10 bis 15 Sekunden, auf einer Grafikkarte schneller. Beim Download wird auch das neuere Programm llama.cpp heruntergeladen, das die Decision-Modelle nutzen, falls dein Rechner es noch nicht hat. Polnisch wird nicht unterstützt.
+
+Unter **Läuft auf** wählst du **Grafikkarte** (der Standard, der bei Bedarf auf den Prozessor zurückgreift) oder **Nur Prozessor**. **Dateien entfernen** stoppt das Modell und löscht seine Dateien.
+
+Ein Modellwechsel ist sicher: Marinara vermischt nie Vektoren zweier Modelle. Vektorisiere deine Lorebooks und Erinnerungen nach einem Wechsel erneut. Dateiseiten, Asset-Zuordnungen und Hintergrundbilder werden von selbst neu verarbeitet. Einstellungen für Embeddings in Konten findest du unter [Embeddings](providers-reference.md#embeddings).
+
+<a id="install-the-built-in-decision-model"></a>
+
+## Das eingebaute Decision-Modell installieren
+
+Das **Built-in decision model** ist ein speziell für Entscheidungen entwickeltes Modell, das Marinara herunterlädt und neben dem eingebauten Modell auf deinem Rechner ausführt. Nichts verlässt deinen Rechner. Sein Arbeitsspeicherverbrauch kommt zu dem deines Chat-Modells hinzu. Welches du installieren möchtest, kannst du unter [Welches eingebaute Decision-Modell](decision-models.md#which-built-in-decision-model) entscheiden.
+
+1. Klick in der oberen Leiste auf **Verbindungen** und dann auf den Tab **Built-in**.
+2. Klick auf **Integriertes Modell** und scrolle dann zu **Built-in model (decisions)**. In einer Lite-Installation hat das Decision-Modell diese Seite für sich allein.
+3. Wähl in der Liste **Modell** ein Modell. Darunter siehst du seine Beschreibung, dann **Antworten** und **Liest** (siehe [Was eine Modellseite auflistet](decision-models.md#what-a-model-page-lists)), seine Sprachen und Lizenzen.
+4. Klick auf **Herunterladen** mit dem Namen und der Größe des Modells. Bestätige die Größe, die Hardware-Einschätzung und die Lizenzen. Vorher wird nichts heruntergeladen.
+5. Klick auf **Für Entscheidung verwenden** oder auf dem Tab **Aufgaben** auf **Entscheidung** und wähle **Built-in model (decisions)**.
+
+Bevor etwas heruntergeladen wird, prüft Marinara, ob dein Rechner das Modell ausführen kann: das System, die Prozessorfunktionen, die Grafikkarte und ihre Bibliotheken sowie den freien Arbeitsspeicher. Ein Modell, das nicht läuft, bleibt in der Liste, trägt die Kennzeichnung **(hier nicht ausführbar)** und nennt den Grund.
+
+Sobald ein Modell gelaufen ist, zeigt seine Seite unter **Auf diesem Computer** auch, wie lange es dort gebraucht hat: für einige Chat-Züge, ein Bild und bei Modellen, die Clips lesen, einen Clip. Diese Zeiten stammen von deinem eigenen Rechner. So erkennst du, wie viel langsamer die Prüfung einer Aussage wird, wenn sie ein Bild anfordert.
+
+Zum Wechseln wähl ein anderes Modell aus der Liste. Ein bereits heruntergeladenes Modell ist mit **(heruntergeladen)** markiert, und **Dieses Modell verwenden** wechselt ohne erneuten Download dorthin.
+
+Weitere Bedienelemente auf der Seite:
+
+- **Ausschalten** stoppt das Modell und behält seine Dateien. **Einschalten** startet es wieder.
+- **Läuft auf** wählt auf einem Rechner mit mehreren NVIDIA-Karten die Karte aus. Eine Änderung stoppt das Modell, das anschließend auf der neuen Karte wieder startet.
+- **Startet** steht standardmäßig auf **Wenn ein Agent es zum ersten Mal braucht**, alternativ auf **Mit Marinara**.
+- **Aus einem Repository installieren** nimmt ein Decision-Modell auf Hugging Face als `owner/model-name` entgegen: einen Open-Jev-Checkpoint, eine GGUF-Datei, die sich als Decision-Modell ausweist, oder ein Valen-GGUF-Paket. Häng `:Q8_0` an den Namen an, um eine bestimmte Größe einer GGUF-Datei zu wählen. Klick auf **Prüfen**. Marinara liest die Angaben der Dateien über sich selbst und zeigt Größe und Lizenzen. Ein Repository, dessen Eignung es nicht bestätigen kann, wird mit einer Begründung abgelehnt. Klick dann auf **Dieses herunterladen und installieren**.
+- **Dateien entfernen** löscht das Modell und seine Runtime.
+- **Neu installieren** erscheint, wenn das installierte Modell nicht starten kann, weil seine Dateien oder seine Runtime fehlen oder veraltet sind, meist nach einem Update. Das Modell trägt die Kennzeichnung **Neuinstallation nötig**. Die Neuinstallation behält bereits vollständig heruntergeladene Dateien, sodass meist nur die Runtime erneut heruntergeladen wird.
+
+Die erste Antwort eines Modells nach dem Start dauert länger. Deshalb stellt Marinara während des Ladens eine Frage zum Aufwärmen. Schlägt das fehl, startet das Modell trotzdem, und die erste echte Frage verursacht die Verzögerung. Stoppt das Modell direkt nach dem Start, nennt die Seite den Grund, etwa eine fehlende Prozessorfunktion.
+
 ## Runtime-Einstellungen
 
-Um sie zu öffnen, klick auf der Seite der Karte auf **Runtime settings** (Runtime-Einstellungen) oder im Fenster **Built-in model** auf **Settings** (Einstellungen). Sie sind in vier Gruppen aufgeteilt. Dropdown-Menüs und Schalter speichern sofort. Die Zahlenfelder speichern, wenn du auf **Apply settings** (Einstellungen übernehmen) klickst. **Physical batch size** und **Custom GPU layers** haben jeweils ein eigenes **Apply** (Übernehmen).
+Um sie zu öffnen, klick auf der Seite des Modells auf **Runtime settings** (Runtime-Einstellungen) oder im Fenster **Built-in model** auf **Settings** (Einstellungen). Sie sind in vier Gruppen aufgeteilt. Dropdown-Menüs und Schalter speichern sofort. Die Zahlenfelder speichern, wenn du auf **Apply settings** (Einstellungen übernehmen) klickst. **Physical batch size** und **Custom GPU layers** haben jeweils ein eigenes **Apply** (Übernehmen).
 
 **Speed** (Geschwindigkeit)
 
@@ -120,7 +177,7 @@ Um sie zu öffnen, klick auf der Seite der Karte auf **Runtime settings** (Runti
 | Einstellung | Standard | Funktion |
 | --- | --- | --- |
 | **Native tool calls** | On | Erlaubt dem Modell, Tools zu nutzen. Professor Mari und eigene Agenten brauchen die Option eingeschaltet. |
-| **Max parallel agent jobs** | 2 | Wie viele Aufgaben gleichzeitig laufen. 1 bis 16. |
+| **Gleichzeitig** | Automatisch | Wie viele Anfragen das Modell gleichzeitig bearbeitet. Jede hält eine eigene Kopie des Kontexts im Arbeitsspeicher. **Automatisch** wählt 2, wenn genug Platz für beide ist, sonst 1, und zeigt die Auswahl an, etwa **Automatisch (derzeit 2)**. Du kannst auch 1, 2, 3, 4, 6 oder 8 wählen. |
 | **Pooling type** | None | Wie das Modell Text für die Lorebook-Suche in Zahlen umwandelt. Wähl **Mean** für Lorebook-Embeddings. |
 | **Physical batch size** | 512 | Textmenge pro Batch für Lorebook-Embeddings. 128 bis 32768. Erhöhe den Wert, wenn lange Einträge scheitern. Gemma funktioniert oft mit 1024. |
 
@@ -144,19 +201,20 @@ Marinara lädt nur die llama.cpp-, MLX- und uv-Versionen herunter, die für dein
 
 ## Lokales Sprachmodell
 
-Das **Local speech model** (lokales Sprachmodell) wandelt für Conversation-Anrufe deine Stimme auf deinem eigenen Rechner in Text um. Es ist ein Whisper-Modell, also ein Speech-to-Text-Modell. Es braucht das Agentenpaket **Calls**, das du unter **Agents → Agent Organizer** installierst.
+Das **Local speech model** (lokales Sprachmodell; auf dem Tab **Built-in** als **Integriertes Modell (Diktat)**) wandelt für Conversation-Anrufe deine Stimme auf deinem eigenen Rechner in Text um. Es ist ein Whisper-Modell, also ein Speech-to-Text-Modell. Es braucht das Agentenpaket **Calls**, das du unter **Agents → Agent Organizer** installierst.
 
-1. Öffne das Panel **Connections** und klick auf **Local speech model** in der Karte **On this device** (auf diesem Gerät).
-2. Wähl unter **Local speech model** ein Modell im Dropdown-Menü.
-3. Klick auf **Download Whisper**.
-4. Warte auf **Ready**. Starte Marinara vollständig neu, bevor du Calls nutzt.
+1. Klick in der oberen Leiste auf **Verbindungen** und dann auf den Tab **Built-in**.
+2. Klick auf **Integriertes Modell (Diktat)**.
+3. Wähl unter **Modell** ein Modell.
+4. Klick auf **Herunterladen** mit dem Namen und der Größe des Modells.
+5. Warte, bis der Download abgeschlossen ist. Starte Marinara vollständig neu, bevor du Calls nutzt.
 
 | Modell | Download | RAM im Betrieb |
 | --- | --- | --- |
 | Whisper Tiny (Multilingual) | rund 180 MB | rund 350 MB |
 | Whisper Base (Multilingual) | rund 320 MB | rund 650 MB |
 
-Tiny ist die beste erste Wahl für Handys und ältere Rechner. Base ist bei undeutlicher Sprache genauer, startet aber langsamer. Um das heruntergeladene Modell zu entfernen, klick auf **Delete Local Whisper** (die Papierkorb-Schaltfläche). Deinstallierst du Calls, wird es ebenfalls entfernt.
+Tiny ist die beste erste Wahl für Handys und ältere Rechner. Base ist bei undeutlicher Sprache genauer, startet aber langsamer. Um das heruntergeladene Modell zu entfernen, klick auf seiner Seite auf **Dateien entfernen**. Dieselbe Auswahl findest du unter **Lokales Sprachmodell** in den Einstellungen der Aufgabe **Diktat** auf dem Tab **Aufgaben**. Deinstallierst du Calls, wird es ebenfalls entfernt.
 
 Dein Audio bleibt auf deinem Rechner. Nur der Text geht an dein Chat-Modell. Um es in einem Anruf zu nutzen, stell die Audioeingabe des Anrufs auf Local Whisper. Siehe [Audio- und Videoanrufe in Conversation](../conversation/calls.md). Schaltest du stattdessen den Server unter **Speech to text** ein, schicken Anrufe deine Sprache dorthin. Siehe [Einen eigenen Speech-to-Text-Server nutzen](../conversation/calls.md#use-your-own-speech-to-text-server).
 
@@ -167,7 +225,7 @@ Dein Audio bleibt auf deinem Rechner. Nur der Text geht an dein Chat-Modell. Um 
 | Symptom | Lösung |
 | --- | --- |
 | **Sidecar runtime install is disabled** (eine Fehlermeldung). | Siehe [Runtime-Installationen erlauben](#allow-runtime-installs). |
-| **Local runtime failed to start.** Das Fenster zeigt den Fehler und einen Pfad zur Log-Datei. Die Karte zeigt **Local runtime unavailable**. | Klick auf **Retry startup** (Start wiederholen). Klappt das nicht, klick auf **Reinstall runtime** (Runtime neu installieren) oder wähl ein anderes **Runtime target**. **Continue without local AI** (ohne lokale KI weitermachen) schaltet die Hilfs-Schalter aus, und Marinara funktioniert ohne das Modell weiter. |
+| **Local runtime failed to start.** Das Fenster zeigt den Fehler und einen Pfad zur Log-Datei. Die Seite des Modells zeigt **Local runtime unavailable**. | Klick auf **Retry startup** (Start wiederholen). Klappt das nicht, klick auf **Reinstall runtime** (Runtime neu installieren) oder wähl ein anderes **Runtime target**. **Continue without local AI** (ohne lokale KI weitermachen) schaltet die Hilfs-Schalter aus, und Marinara funktioniert ohne das Modell weiter. |
 | Der Runtime-Download meldet eine abweichende Größe oder SHA-256-Prüfsumme. | Marinara hat die Datei verworfen. Aktualisiere Marinara und versuch es erneut. Scheitert es weiterhin, öffne die Datei nicht selbst. Melde das Runtime Target und den Fehler. |
 | Die Lorebook-Suche meldet, das lokale Modell sei nicht aktiviert. | Schalte **Use for tracker agents (roleplay)** oder **Use for game scene analysis** ein und vektorisiere dann erneut. |
 | Ein Banner im Game Mode meldet **Local scene helper failed to start**. | Klick im Banner auf **Open Local AI Model**, um es erneut zu versuchen, das Modell zu wechseln oder die lokale Szenenanalyse abzuschalten. |

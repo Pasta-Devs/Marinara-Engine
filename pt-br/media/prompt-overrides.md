@@ -1,12 +1,12 @@
 # Prompt Overrides para imagem e vídeo
 
-Os Prompt Overrides (substituições de prompt) são editores dos modelos de prompt que Marinara usa para escrever os prompts dos modelos de imagem e de vídeo. Use um deles para mudar como retratos, selfies, sprites, arte de cena, storyboards ou clipes de vídeo são descritos para o modelo.
+Quando Marinara cria uma imagem ou um clipe de vídeo, escreve um prompt para o modelo de imagem ou vídeo a partir de um modelo de texto. As substituições de prompt permitem editar esses modelos de texto para mudar como retratos, selfies, sprites, arte de cena, storyboards ou clipes de vídeo são descritos ao modelo.
 
-Eles não mudam o prompt enviado ao seu modelo de chat. Para isso, use um preset. Veja [Editor de presets e gerenciador de prompts](presets.md) e [Parâmetros de geração](generation-parameters.md).
+Esses modelos de texto afetam só imagens e vídeo. Para mudar o que é enviado ao modelo de chat, edite um preset: veja [Editor de presets e gerenciador de prompts](../prompts/presets.md).
 
 Um sprite é uma arte do personagem, como uma expressão ou uma pose. Um storyboard é um conjunto de quadros ilustrados de um turno do Game Mode ou de um episódio de Roleplay concluído.
 
-Antes de começar: os Prompt Overrides só importam para os recursos que geram imagens ou vídeos, e esses recursos precisam antes de uma conta de geração de imagens ou de vídeos. Sem ela, o modelo de prompt nunca é usado. Veja [Provedores de geração de imagens e configuração](../media/image-providers.md) e [Geração de vídeo de cena](../media/scene-video.md).
+Antes de começar: os Prompt Overrides só importam para os recursos que geram imagens ou vídeos, e esses recursos precisam antes de uma conta de geração de imagens ou de vídeos. Sem ela, o modelo de prompt nunca é usado. Veja [Provedores de geração de imagens e configuração](image-providers.md) e [Geração de vídeo de cena](scene-video.md).
 
 ## Encontrar os editores
 
@@ -59,15 +59,15 @@ Os botões **Generate with AI** dos editores de personagem, persona, guarda-roup
 | Editor de lorebook → capa → **Generate with AI** | **Lorebook Cover** |
 | **Sprites** → **Full-body** (corpo inteiro) → **Generate Sprites** (gerar sprites) | **Full-Body Sprite Framing**, adicionado depois do modelo do sprite de corpo inteiro |
 
-**Character Avatar Portrait** e **Wardrobe Outfit Picture** são o prompt de imagem ao qual as tags do seu perfil de estilo são adicionadas. `${appearance}` é a aparência informada na janela **Generate with AI**. Para um item do guarda-roupa, é o personagem usando o item. A aparência só é enviada onde o seu modelo tem `${appearance}`. O texto embutido depende da **Prompt grammar** (gramática do prompt) do seu perfil de estilo de imagem. Com **Natural language** ou **Hybrid**, e com o perfil de estilo **Off** (desativado), é uma frase. Com **Tags** ou **Danbooru tags**, são tags. Quando o perfil já tem as próprias tags de avatar, o texto de avatar embutido ali é só `${appearance}`. Um modelo que você salva é enviado como você o escreveu, seja qual for a gramática. As tags que o seu perfil de estilo já adiciona, como `upper body`, não são enviadas duas vezes. Veja [Perfis de estilo de imagem](../media/style-profiles.md).
+**Character Avatar Portrait** e **Wardrobe Outfit Picture** são o prompt de imagem ao qual as tags do seu perfil de estilo são adicionadas. `${appearance}` é a aparência informada na janela **Generate with AI**. Para um item do guarda-roupa, é o personagem usando o item. A aparência só é enviada onde o seu modelo tem `${appearance}`. O texto embutido depende da **Prompt grammar** (gramática do prompt) do seu perfil de estilo de imagem. Com **Natural language** ou **Hybrid**, e com o perfil de estilo **Off** (desativado), é uma frase. Com **Tags** ou **Danbooru tags**, são tags. Quando o perfil já tem as próprias tags de avatar, o texto de avatar embutido ali é só `${appearance}`. Um modelo que você salva é enviado como você o escreveu, seja qual for a gramática. As tags que o seu perfil de estilo já adiciona, como `upper body`, não são enviadas duas vezes. Veja [Perfis de estilo de imagem](style-profiles.md).
 
 O modelo **Full-Body Sprite Framing** pode ser salvo em branco. Um enquadramento em branco não adiciona nada depois do prompt do sprite. As tags negativas de corpo inteiro, como `cropped legs`, continuam.
 
 ## Guias relacionados
 
-- [Provedores de geração de imagens e configuração](../media/image-providers.md)
-- [Geração de vídeo de cena](../media/scene-video.md)
-- [Perfis de estilo de imagem](../media/style-profiles.md)
+- [Provedores de geração de imagens e configuração](image-providers.md)
+- [Geração de vídeo de cena](scene-video.md)
+- [Perfis de estilo de imagem](style-profiles.md)
 - [Configurações do Noodle e transferência para os chats](../agents/noodle-settings.md)
-- [Editor de presets e gerenciador de prompts](presets.md)
-- [Parâmetros de geração](generation-parameters.md)
+- [Editor de presets e gerenciador de prompts](../prompts/presets.md)
+- [Parâmetros de geração](../prompts/generation-parameters.md)

@@ -6,17 +6,9 @@ Kurze Antworten auf häufige Fragen zu Marinara Engine. Jede verlinkt auf die An
 
 ## Wie erreiche ich Marinara Engine vom Handy oder von einem anderen Gerät aus?
 
-Marinara läuft als Server auf einem Computer, und du öffnest die App im Browser. Die Startskripte lassen andere Geräte den Server erreichen, die Zugriffskontrolle blockiert sie aber, bis du auf dem Host-Computer eine Anmeldung (einen Benutzernamen und ein Passwort) einrichtest. Bis dahin sieht ein entferntes Gerät nur die Seite **Access blocked**.
+Marinara läuft als Server auf einem Computer, und du öffnest die App auf dem anderen Gerät im Browser. Andere Geräte bleiben blockiert, bis der Server erreichbar und eine Anmeldung (ein Benutzername und ein Passwort) eingerichtet ist. Bis dahin sieht ein entferntes Gerät die Seite **Access blocked** mit einem Formular für den einmaligen Einrichtungscode aus dem Server-Log. Ein Gerät, das sich direkt über seine IP-Adresse per Tailscale verbindet, braucht keine Anmeldung: siehe [Mit Tailscale von überall aus verbinden](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
 
-Die Desktop-App antwortet zuerst nur dem eigenen Computer. Folge vor den Schritten [Andere Geräte verbinden](installation/desktop-app.md#let-other-devices-connect). Unter Android kannst du statt des Browsers die [Android-App](installation/android-app.md#connect-to-marinara-on-another-device) nutzen.
-
-1. Lass Marinara auf dem Host-Computer laufen.
-2. Gehe in Marinara auf dem Host-Computer zu **Settings → Advanced → Access** (Einstellungen → Erweitert → Zugriff). Unter **Open on a phone or tablet** (auf dem Handy oder Tablet öffnen) siehst du die Adresse und einen QR-Code dazu. Werden mehrere Adressen angezeigt, wähle die für das Netzwerk, in dem das andere Gerät ist. Wird dort keine Adresse angezeigt (in Docker oder wenn Marinara nur dem Host-Computer antwortet), folge [Zugriff vom Handy oder Tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
-3. Scanne den QR-Code auf dem anderen Gerät mit der Kamera oder öffne die Adresse im Browser, zum Beispiel `http://192.168.1.42:7860`.
-4. Richte eine Anmeldung ein. Öffne Marinara auf dem anderen Gerät: Die blockierte Seite hat ein Formular **Setup code** (Einrichtungscode). Den einmaligen Code findest du im Server-Log auf dem Host-Computer (unter Docker führst du `docker logs <container> 2>&1 | grep "setup code"` aus). Gib ihn dann zusammen mit einem neuen Benutzernamen und Passwort ein. Oder öffne in einem Browser, der auf dem Host schon angemeldet ist, **Settings → Advanced → Access**.
-5. Melde dich an. Um weitere Geräte ohne Passworteingabe hinzuzufügen, nutze **Add a device** (Gerät hinzufügen) in **Settings → Advanced → Access**.
-
-Bei gewöhnlichen Desktop-Installationen braucht derselbe Computer (`127.0.0.1`) kein Passwort. Ein Reverse-Proxy auf demselben Computer zählt als entfernter Besucher und braucht die Anmeldung. Alle Optionen, Einrichtungscodes und Docker erklärt [Fernzugriff](REMOTE_ACCESS.md#option-1-login-recommended). Für Geräte in verschiedenen Netzwerken nimm Tailscale: siehe [Mit Tailscale von überall aus verbinden](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). Klappt die Verbindung nicht, siehe [Fehlerbehebung](TROUBLESHOOTING.md).
+Öffne danach auf dem Server-Rechner **Einstellungen → Erweitert → Zugriff**. Scanne unter **Open on a phone or tablet** den QR-Code mit dem anderen Gerät oder gib die angezeigte Adresse ein. Bei der Desktop-App und Docker ist vorher ein zusätzlicher Schritt nötig. Alle Schritte stehen unter [Zugriff vom Handy oder Tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet). Für Geräte in verschiedenen Netzwerken nutze [Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). Klappt die Verbindung nicht, siehe [Die App lädt auf dem Handy oder einem anderen Gerät nicht](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 
 ## Gibt es eine Handy-App für Marinara?
 
@@ -39,13 +31,13 @@ In der Termux-APK bietet der Launcher **Open in browser** (im Browser öffnen), 
 
 ## Kann ich den Windows-Installer, die Startskripte oder Termux weiter nutzen?
 
-Ja, in diesem Release funktionieren sie noch. Ein späteres Release entfernt sie. Die Desktop-App ersetzt den Windows-Installer und die Startskripte, und die Android-App ersetzt Termux. Wie du deine Chats und Charaktere mitnimmst, steht unter [Eine vorhandene Installation in eine App umziehen](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman und der Start aus dem Quellcode mit `pnpm start` bleiben.
+Ja, vorerst. Ein späteres Release entfernt sie. Die Desktop-App ersetzt den Windows-Installer und die Startskripte, und die Android-App ersetzt Termux. Wie du deine Chats und Charaktere mitnimmst, steht unter [Eine vorhandene Installation in eine App umziehen](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman und der Start aus dem Quellcode mit `pnpm start` bleiben.
 
 <a id="can-i-play-with-other-people"></a>
 
 ## Kann ich mit anderen Menschen spielen?
 
-Ja. Mit dem optionalen Mehrspielermodus teilen sich mehrere Menschen einen Conversation-, Roleplay- oder Game-Chat. Alle schalten die Einstellung ein und hosten dann oder treten bei. Gäste brauchen keinen KI-Key. Ein Passwort macht einen unbekannten Host nicht sicher. Lies vor dem Einschalten [Einrichtung, Warnungen und Grenzen des Mehrspielermodus](CONFIGURATION.md#optional-multiplayer).
+Ja. Mit dem optionalen Mehrspielermodus teilen sich mehrere Menschen einen Conversation-, Roleplay- oder Game-Chat. Alle schalten die Einstellung ein und hosten dann oder treten bei. Gäste brauchen keinen KI-Key. Ein Passwort macht einen unbekannten Host nicht sicher. Lies vor dem Einschalten die Hinweise zur Einrichtung, die Warnungen und die Grenzen unter [Mehrspielermodus](settings/multiplayer.md).
 
 ## Was sind die drei Chat-Modi?
 

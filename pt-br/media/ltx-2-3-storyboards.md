@@ -1,6 +1,6 @@
 # Storyboards com LTX 2.3 no Game Mode
 
-Este guia conecta um workflow local de imagem para vídeo do LTX 2.3 no ComfyUI aos Storyboards do Game Mode, para que cada quadro do storyboard vire um clipe de vídeo curto. É uma configuração avançada, para jogadores com uma GPU local e o ComfyUI. Alguns jogadores chamam isso de Story Mode. No Marinara, os controles se chamam **Game Mode** e **Storyboards**.
+Este guia conecta um workflow local de imagem para vídeo do LTX 2.3 no ComfyUI aos Storyboards do Game Mode, para que cada quadro do storyboard vire um clipe de vídeo curto. É uma configuração avançada, para jogadores com uma GPU local e o ComfyUI, e se baseia em [Workflows de vídeo do ComfyUI](comfyui.md#comfyui-video-workflows). Alguns jogadores chamam isso de Story Mode. No Marinara, os controles se chamam **Game Mode** e **Storyboards**.
 
 A configuração foi montada com imagens de primeiro quadro do **Krea 2** e com o Image Style **Z-Image Turbo Narrative**. Outras contas de imagem devem funcionar, desde que aceitem prompts de cena descritivos em linguagem natural. O vídeo LTX é renderizado localmente no ComfyUI. Já a imagem do primeiro quadro é local ou hospedada de acordo com a conta de imagem que você escolher.
 
@@ -18,11 +18,11 @@ A ilustração é o primeiro quadro do clipe. O LTX recebe ao mesmo tempo uma im
 
 Você precisa de:
 
-1. Um ComfyUI local funcionando e acessível para Marinara. Veja [Configuração de workflows do ComfyUI](../media/comfyui.md).
+1. Um ComfyUI local funcionando e acessível para Marinara. Veja [Configuração de workflows do ComfyUI](comfyui.md).
 2. Uma GPU com VRAM suficiente (a memória da sua placa de vídeo). Uma placa de 8 GB pode servir para um primeiro teste em 480p com um quadro-chave.
 3. O workflow editável `ltx-director-simple`, ou um grafo equivalente de imagem para vídeo do LTX 2.3 que conclua no ComfyUI, e a exportação dele em formato de API, `ltx-director-simple-api`.
 4. Uma conta de imagem no Marinara para as ilustrações do primeiro quadro.
-5. O agente **Storyboard**, baixado em **Agents → Agent Organizer** (agentes → Organizador de agentes) e ativado para a partida em **Chat Settings → Agents** (configurações do chat → agentes). Veja [Guia do agente Storyboard](storyboard.md).
+5. O agente **Storyboard**, baixado em **Agents → Agent Organizer** (agentes → Organizador de agentes) e ativado para a partida em **Chat Settings → Agents** (configurações do chat → agentes). Veja [Guia do agente Storyboard](../game/storyboard.md).
 
 O workflow editável e a exportação de API dele são arquivos diferentes. Abra `ltx-director-simple` no ComfyUI, instale todos os nós personalizados que o ComfyUI Manager apontar como ausentes e teste o grafo por lá. Importe `ltx-director-simple-api` no Marinara. A cada mudança de nó ou de modelo, exporte o grafo de novo em formato de API e substitua o JSON na conta do Marinara. Não cole no Marinara o workflow normal do editor visual.
 
@@ -41,6 +41,8 @@ O caminho simples do Marinara coloca um prompt completo na entrada de prompt glo
 ```
 
 O nó LTX Director continua podendo cuidar do condicionamento de imagem, dos dados de guia, do áudio e dos dois estágios de amostragem. "Simple" quer dizer que Marinara envia um parágrafo coerente de imagem para vídeo, em vez de uma linha do tempo do Prompt Relay.
+
+<a id="placeholders"></a>
 
 ### Marcadores
 
@@ -252,7 +254,7 @@ Referências oficiais:
 
 ## Guias relacionados
 
-- [Guia do agente Storyboard](storyboard.md)
-- [Configuração de workflows do ComfyUI](../media/comfyui.md)
-- [Geração de vídeo de cena](../media/scene-video.md)
-- [Game Mode: primeiros passos](getting-started.md)
+- [Configuração de workflows do ComfyUI](comfyui.md)
+- [Geração de vídeo de cena](scene-video.md)
+- [Guia do agente Storyboard](../game/storyboard.md)
+- [Game Mode: primeiros passos](../game/getting-started.md)

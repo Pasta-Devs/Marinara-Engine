@@ -1,12 +1,48 @@
 # Acesso remoto: login e lista de IPs permitidos
 
-Neste guia você aprende a acessar Marinara Engine a partir de outro dispositivo, como o celular, um notebook ou um contêiner Docker. Ele cobre a opção principal, um login. Também trata da lista de IPs permitidos, dos proxies de login, do HTTPS, do Admin Access e da mensagem de bloqueio ao salvar (CSRF). Quase tudo aqui é configurado no arquivo `.env` do servidor, e não dentro do aplicativo.
+Este guia explica como acessar Marinara Engine de outro dispositivo, como um celular ou notebook, e como impedir o acesso de desconhecidos. Ele cobre a opção principal, um login. Também cobre a lista de IPs permitidos, proxies de login, HTTPS, Admin Access e a mensagem de CSRF "save blocked". A maioria das configurações fica no arquivo `.env` do servidor. Você também pode configurar o login pelo aplicativo.
 
 Um rápido glossário para acompanhar o guia:
 
-- Arquivo `.env`: um arquivo de configurações em texto simples, na pasta do Marinara Engine, ao lado do arquivo `package.json`.
+- Arquivo `.env`: um arquivo de configurações em texto simples que o servidor lê. O local depende de como você instalou Marinara; veja [Onde fica o arquivo .env](#where-the-env-file-lives).
 - Loopback: a própria máquina que está rodando o servidor. O endereço dela é `127.0.0.1` ou `localhost`.
 - Acesso remoto: abrir Marinara em qualquer dispositivo que NÃO seja a máquina que roda o servidor.
+
+<a id="access-from-a-phone-or-tablet"></a>
+
+## Acesso pelo celular ou tablet
+
+Use estas etapas para abrir Marinara de um celular, tablet ou outro computador na mesma rede. Para um dispositivo em outra rede, use [Tailscale](#connect-from-anywhere-with-tailscale).
+
+Antes de começar, permita que outros dispositivos acessem o servidor:
+
+- **Inicializadores** (`start.bat`, `start.sh`, `start-termux.sh`, o instalador do Windows): não é preciso fazer nada. Eles escutam em todas as interfaces de rede.
+- **Aplicativo para computador:** siga [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect).
+- **Docker ou Podman:** siga [Abrir Marinara de outro dispositivo](installation/containers.md#open-marinara-from-another-device).
+- **`pnpm start`:** defina `HOST=0.0.0.0` no `.env` e reinicie.
+- **Aplicativo Android:** um Marinara que roda no aplicativo responde só a esse aplicativo, então outros dispositivos não podem abri-lo.
+
+1. Configure um login (veja [Opção 1](#option-1-login-recommended)). No outro dispositivo, você pode fazer isso na página que bloqueia o acesso, com o código de configuração de uso único do registro do servidor.
+2. No computador que executa Marinara, abra **Settings → Advanced → Access** (Configurações → Avançado → Acesso). Em **Open on a phone or tablet** (abrir em um celular ou tablet), você vê o endereço e um QR code dele, por exemplo `http://192.168.1.50:7860`. Se houver vários endereços, escolha o da rede usada pelo outro dispositivo.
+3. No outro dispositivo, escaneie o QR code com a câmera ou abra o endereço em um navegador. No aplicativo Android, [conecte-se a ele](installation/android-app.md#connect-to-marinara-on-another-device).
+4. Entre com seu nome de usuário e senha. Para adicionar mais dispositivos sem digitar a senha, use **Add a device** (adicionar um dispositivo) em **Settings → Advanced → Access**.
+
+Não use `127.0.0.1` nem `localhost` no outro dispositivo. Esse endereço significa o próprio dispositivo. Em um iPhone ou iPad, você pode então salvar Marinara na Tela de Início: veja [Adicionar à Tela de Início](installation/ios-pwa.md#add-to-home-screen).
+
+<a id="find-the-address-yourself"></a>
+
+### Encontrar o endereço por conta própria
+
+**Access** não mostra endereço no Docker, porque Marinara não consegue ver o endereço do próprio computador ali. Se aparecer **Marinara answers only this computer**, defina `HOST` como explicado acima primeiro. Para encontrar o endereço:
+
+- Windows (Prompt de Comando): execute `ipconfig` e leia o **IPv4 Address** (endereço IPv4).
+- Linux: execute `hostname -I`.
+- macOS: execute `ipconfig getifaddr en0`.
+- Termux: o inicializador mostra o endereço completo depois de `LAN access:`.
+
+No outro dispositivo, abra `http://<address>:7860`, com o seu próprio `PORT` se você o alterou. No Docker, use a porta que você publicou.
+
+Se a página não carregar, talvez o servidor esteja inacessível. Confira a configuração `HOST`, o valor de `PORT` e o firewall. Se aparecer um 403, o dispositivo está acessível, mas ainda não tem permissão para entrar. Confira de novo o login ou a lista de IPs permitidos. Para outras causas, veja [O aplicativo não carrega no celular ou em outro dispositivo](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 
 <a id="connect-from-anywhere-with-tailscale"></a>
 
@@ -16,7 +52,7 @@ O [Tailscale](https://tailscale.com) é uma rede privada para os seus próprios 
 
 1. Instale o Tailscale no computador que roda Marinara e no seu outro dispositivo. Baixe em [tailscale.com/download](https://tailscale.com/download).
 2. Entre no Tailscale com a mesma conta nos dois dispositivos.
-3. Inicie Marinara com `start.sh`, `start.bat`, `start-termux.sh` ou o instalador do Windows. Essas formas de iniciar deixam outros dispositivos se conectarem. Se você usa `pnpm start`, primeiro acrescente `HOST=0.0.0.0` ao seu arquivo `.env` (veja [Onde fica o arquivo .env](#where-the-env-file-lives)).
+3. Inicie Marinara com `start.sh`, `start.bat`, `start-termux.sh` ou o instalador do Windows. Essas formas de iniciar deixam outros dispositivos se conectarem. Se você usa `pnpm start`, primeiro acrescente `HOST=0.0.0.0` ao seu arquivo `.env` (veja [Onde fica o arquivo .env](#where-the-env-file-lives)). Para o aplicativo para computador, siga [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect).
 4. Descubra o endereço Tailscale do computador do Marinara. Abra o aplicativo do Tailscale nele ou execute `tailscale ip -4`. O endereço começa com `100.`, por exemplo `100.101.102.103`.
 5. No outro dispositivo, ative o Tailscale e abra `http://100.101.102.103:7860` em um navegador. Use o seu próprio endereço, e a sua `PORT` se você a mudou. Marinara abre sem página de login.
 
@@ -32,7 +68,7 @@ Para proteger os seus dados, uma instalação nova do Marinara recusa conexões 
 
 1. Loopback (`127.0.0.1` ou `::1`), a própria máquina que roda o servidor. Os visitantes que um proxy reverso ou túnel na mesma máquina repassa não contam; veja [Proxies reversos e túneis no mesmo computador](#reverse-proxies-and-tunnels-on-the-same-computer).
 2. Dispositivos Tailscale da sua tailnet. Tailscale é uma ferramenta de rede privada, e os endereços dela usam a faixa `100.64.0.0/10`.
-3. Clientes Docker no mesmo host. Marinara reconhece a faixa de bridge usual `172.16.0.0/12` e o gateway padrão exato do contêiner, o que cobre também o Docker Desktop e faixas de endereços personalizadas.
+3. Clientes Docker no mesmo host. Marinara reconhece as redes do próprio contêiner e seu gateway padrão exato, o que também cobre Docker Desktop e faixas de endereços personalizadas, e apenas enquanto nenhum login, `IP_ALLOWLIST` ou `TRUSTED_AUTH_PROXY` estiver configurado. Com `BYPASS_AUTH_DOCKER=true`, ele também confia em toda a faixa de bridge `172.16.0.0/12`, mesmo depois de um login ser configurado; veja [Controle de acesso](CONFIGURATION.md#access-control).
 
 Todo o resto, como o celular na mesma rede Wi-Fi ou um cliente vindo da internet pública, fica bloqueado até você definir um login. Um dispositivo bloqueado que abre Marinara no navegador vê uma página escura de configuração. O título dela diz **This Marinara Engine install needs a login before remote devices can connect.** A página tem um formulário para o código de configuração de uso único do log do servidor, para que você defina o login a partir desse dispositivo.
 
@@ -42,11 +78,7 @@ Se você não fizer nada e nunca definir uma senha, Marinara continua restrito a
 
 ## Onde fica o arquivo .env
 
-Todas as configurações de acesso ficam no arquivo `.env`, na raiz do projeto, ao lado do arquivo `package.json`. Se você ainda não tem um, copie o exemplo:
-
-```bash
-cp .env.example .env
-```
+O local do `.env` depende de como você instalou Marinara: o aplicativo para computador o mantém na pasta de dados, o Docker em `/app/data/.env` e as outras instalações na pasta do projeto. Marinara cria um arquivo vazio na primeira inicialização. Veja [Editar o arquivo .env](CONFIGURATION.md#edit-the-env-file) para consultar a tabela e saber como adicionar uma linha.
 
 Abra o arquivo `.env` em qualquer editor de texto. A maioria das configurações de acesso, incluindo Basic Auth, a lista de IPs permitidos, o segredo de administrador e as origens de CSRF, entra em vigor em poucos segundos, sem reiniciar. Algumas configurações de baixo nível ainda precisam de reinício, entre elas a variável `PORT`, a variável `HOST` e os caminhos dos certificados HTTPS.
 
@@ -56,13 +88,14 @@ Pode acontecer de outros dispositivos não alcançarem o servidor de jeito nenhu
 HOST=0.0.0.0
 ```
 
-Os inicializadores de shell (`start.bat`, `start.sh`) definem `HOST=0.0.0.0` para você. Executar `pnpm start` diretamente não faz isso.
+Os inicializadores (`start.bat`, `start.sh`, `start-termux.sh`) definem `HOST=0.0.0.0` para você. Executar `pnpm start` diretamente ou o aplicativo para computador não faz isso.
 
 O endereço de bind padrão depende de como você inicia o Marinara:
 
 | Forma de iniciar | Padrão de `HOST` |
 | --- | --- |
 | `pnpm start`, `start-local.bat` | `127.0.0.1` |
+| Aplicativo para computador | `127.0.0.1`, a menos que seu `.env` defina `HOST` |
 | `start.sh`, `start.bat`, instalador do Windows, `start-termux.sh` | `0.0.0.0` |
 | Imagem Docker | `0.0.0.0` dentro do contêiner |
 | `docker-compose.yml` | Publica a porta somente em `127.0.0.1` |
@@ -293,7 +326,7 @@ Você precisa de um certificado e de uma chave antes de definir as variáveis `S
 
 ## Admin Access e ações privilegiadas
 
-Algumas ações são especialmente delicadas: limpar dados, criar ou baixar backups, importar e exportar perfis, instalar temas e agentes e instalar o runtime de modelo local. Elas exigem um segredo compartilhado à parte, chamado segredo de administrador, além da opção de acesso que você escolheu acima.
+Algumas ações são especialmente sensíveis: limpar dados, criar ou baixar backups, importar e exportar perfis, instalar temas e agentes e instalar o ambiente de execução do **Built-in model** (modelo embutido). Elas precisam de um segredo compartilhado separado, chamado segredo de administrador, além da opção de acesso que você escolheu acima.
 
 Na máquina de loopback, essas ações costumam funcionar sem o segredo de administrador. Em um dispositivo remoto, você precisa configurar o segredo. Você pode criá-lo no aplicativo ou defini-lo no `.env`.
 
@@ -368,29 +401,13 @@ Origens de loopback, endereços comuns de LAN, Tailscale (`100.64.0.0/10`) e bri
 
 Digamos que você conecte Marinara a um provedor de IA local, por exemplo um que roda na sua própria máquina. A requisição pode ser recusada com uma mensagem sobre uma "private, loopback, metadata, or reserved IP range". Essa é outra verificação de segurança, chamada proteção contra SSRF. SSRF quer dizer server-side request forgery, ou falsificação de requisição pelo lado do servidor. Ela impede o servidor de chamar endereços privados sem a sua autorização. O erro informa a variável exata a definir no arquivo `.env`, como `PROVIDER_LOCAL_URLS_ENABLED`. Veja a [Referência de configuração do servidor](CONFIGURATION.md) para a lista completa.
 
-<a id="access-from-a-phone-or-tablet"></a>
-
-## Acesso pelo celular ou tablet
-
-Para abrir Marinara no celular ou no tablet dentro da mesma rede:
-
-1. Verifique se o servidor escuta em todas as interfaces, com `HOST=0.0.0.0` no arquivo `.env`.
-2. Defina um login (Opção 1 acima). No celular, você pode fazê-lo na página que bloqueia o dispositivo, com o código de configuração do log do servidor.
-3. No computador que roda Marinara, vá em **Settings → Advanced → Access**. Em **Open on a phone or tablet** (abrir no celular ou no tablet), você vê o endereço e um QR code dele, por exemplo `http://192.168.1.50:7860`. Se houver vários endereços, escolha o da rede que o seu celular usa.
-4. No celular, escaneie o QR code com a câmera ou abra o endereço em um navegador.
-5. Entre com o seu nome de usuário e a sua senha.
-
-No Docker, Marinara não consegue ver o endereço do computador, então **Access** não mostra endereço nem QR code. Publique a porta primeiro (veja [Abrir Marinara em outro dispositivo](installation/containers.md#open-marinara-from-another-device)). Depois, encontre o endereço IP local do computador nas configurações de rede dele, por exemplo `192.168.1.50`. No celular, abra `http://192.168.1.50:7860` em um navegador. A porta padrão é `7860`.
-
-Se a página não carregar de jeito nenhum, talvez o servidor não esteja acessível. Confira `HOST=0.0.0.0` e o valor da variável `PORT`. Se aparecer um 403, o dispositivo alcança o servidor, mas ainda não tem permissão. Revise a opção que você escolheu acima.
-
 <a id="locked-out-after-updating"></a>
 
 ## Bloqueado depois de atualizar
 
-As versões mais novas pedem login quando uma visita chega por um proxy reverso, um túnel, o Tailscale Serve ou o Tailscale Funnel. As versões antigas deixavam essas visitas entrarem sem senha. Se agora você vê uma página de login, uma página de configuração ou um **403**, é por isso.
+Marinara pede um login quando um acesso chega por um proxy reverso, um túnel, Tailscale Serve ou Tailscale Funnel. As versões até a 2.5.0 permitiam esses acessos sem senha, então, depois de atualizar, você pode ver uma página de login, uma página de configuração ou um **403**.
 
-**Nota de atualização:** se você usa o Tailscale Serve, ou outro proxy no mesmo computador, e nunca definiu uma senha, os seus outros dispositivos ficam bloqueados depois da atualização. Um proxy no mesmo computador geralmente fala com um servidor que escuta só no loopback, então o servidor não imprime código de configuração. Defina o login no computador que roda Marinara.
+Se você nunca definiu uma senha, seus outros dispositivos ficam bloqueados. Um proxy no mesmo computador geralmente se comunica com um servidor que escuta apenas em loopback, então o servidor não mostra um código de configuração. Configure o login no computador que executa Marinara.
 
 Para voltar a entrar:
 
@@ -406,4 +423,4 @@ O Marinara pede aos mecanismos de busca que não indexem as suas páginas (`X-Ro
 
 - [Referência de configuração do servidor](CONFIGURATION.md) para a lista completa das configurações do arquivo `.env` e dos casos especiais.
 - [Solução de problemas do Marinara Engine](TROUBLESHOOTING.md) para erros de conexão, acesso pelo celular e mais.
-- [Perguntas frequentes](FAQ.md) para um passo a passo rápido de como acessar Marinara de outro dispositivo.
+- [Perguntas frequentes](FAQ.md) para respostas curtas a dúvidas comuns.

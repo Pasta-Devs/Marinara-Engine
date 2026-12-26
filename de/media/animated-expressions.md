@@ -26,7 +26,7 @@ Installiere ffmpeg so, dass dein System es findet, oder setz die Umgebungsvariab
 Du nutzt dasselbe Fenster wie für statische Sprites.
 
 1. Öffne den **Character Editor** (Charakter-Editor) für einen Charakter oder den **Persona Editor** (Persona-Editor) für eine Persona.
-2. Öffne den Tab **Sprites** und dann die Kategorie **Facial Expressions** (Gesichtsausdrücke).
+2. Öffne **Bilder → Sprites** und dann die Kategorie **Facial Expressions** (Gesichtsausdrücke).
 3. Klick auf **Generate Sprite** (Sprite generieren). Das Fenster **Generate Sprites** öffnet sich.
 4. Setz das Häkchen bei **Generate animated portraits** (animierte Porträts generieren). Das Fenster schaltet in den Animationsmodus um. Die Bildauswahl wird zur Videoauswahl, die Raster-Einstellungen für Sprite-Sheets verschwinden, und Marinara erstellt einen Gesichtsausdruck nach dem anderen.
 5. Wähl dein Videokonto.
@@ -38,11 +38,11 @@ Während des Vorgangs siehst du „Generating animated portrait GIFs...“. Ist 
 
 Animierte Gesichtsausdrücke dauern länger als statische Sprites, weil sie einzeln nacheinander entstehen. Fang mit wenigen an.
 
-Ist **Expose media prompts before sending** (Medien-Prompts vor dem Senden anzeigen) an – zu finden unter **Settings → Generations → Overall Generations** –, hält Marinara an, damit du jeden Prompt lesen und bearbeiten kannst, bevor er an den Dienst geht.
+Ist **Medien-Prompts vor dem Senden aussetzen** an – zu finden unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** –, hält Marinara an, damit du jeden Prompt lesen und bearbeiten kannst, bevor er an den Dienst geht.
 
 ## Länge und Format
 
-Jeder animierte Gesichtsausdruck ist ein hochformatiger Porträtclip im Seitenverhältnis 9:16, das sich nicht ändern lässt. Um festzulegen, wie lange jeder Clip läuft, öffne **Settings → Generations**, such **Video Generation** und stell **Animated expression length** ein. Der Standard sind 3 Sekunden, möglich sind 1 bis 8 Sekunden. Marinara speichert ein kleines GIF in Endlosschleife, 512 Pixel breit. Ein kürzerer Clip ergibt eine kleinere Datei und eine knappere Schleife.
+Jeder animierte Gesichtsausdruck ist ein hochformatiger Porträtclip im Seitenverhältnis 9:16, das sich nicht ändern lässt. Um festzulegen, wie lange jeder Clip läuft, öffne **Einstellungen → Bilder und Videos**, such **Video Generation** und stell **Animated expression length** ein. Der Standard sind 3 Sekunden, möglich sind 1 bis 8 Sekunden. Marinara speichert ein kleines GIF in Endlosschleife, 512 Pixel breit. Ein kürzerer Clip ergibt eine kleinere Datei und eine knappere Schleife.
 
 <a id="backgrounds-are-not-removed"></a>
 
@@ -62,3 +62,4 @@ Bei statischen Sprites lässt sich der Hintergrund entfernen, sodass der Charakt
 - [Charakter-Sprites](../characters/sprites.md)
 - [Szenenvideos generieren](scene-video.md)
 - [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md)
+- [2D- und 3D-Avatare](../agents/avatars.md)

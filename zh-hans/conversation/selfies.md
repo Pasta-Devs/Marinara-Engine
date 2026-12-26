@@ -51,7 +51,7 @@
    - `/selfie me in the rain`：你的用户角色在雨中自拍。也可以写 `myself` 或用户角色的名字。
    - `/selfie Emma with="James, me" at the beach`：集体自拍。Emma 拍照，James 和你一起入镜。`with=` 放在拍照人的名字后面，最多可添加 6 人。可以写全名、仅一位角色使用的名，或 `me`。
 2. 点击 **Send**。如果当前聊天模式开启了 **Send on Enter**，也可以按 <kbd>Enter</kbd>。如果命令菜单还开着，再按一次<kbd>Enter</kbd>即可发送。
-3. 如果开启了 **Expose media prompts before sending**（**Settings → Generations → Overall Generations**），请检查或编辑提示词，然后点击 **Generate**(生成)。取消则不会发送请求。
+3. 如果开启了 **Review image and video prompts**（**Settings → Images & Video → Overall Generations**），请检查或编辑提示词，然后点击 **Generate**(生成)。取消则不会发送请求。
 
 自拍会以拍照人物的一条新消息发出，同时存入图库。你自己的自拍会作为你的消息发出，不会请求回复。如果希望角色回答，请再发送一条消息。之后的回复会像处理角色发来的自拍一样，读到简短的照片内容备注。
 
@@ -92,7 +92,7 @@
 3. 如需要，可编辑提示词，包括 **Character prompts**(角色提示词)。选择一个 **Image model**(图像模型)，或保留 **Chat's image provider**(聊天的图像服务商)。
 4. 点击 **Generate image**(生成图片)。
 
-新图片会替换消息中的旧图片，旧图片仍保留在 Gallery 中。每次尝试都会消耗一次图像请求。在此选项出现之前制作的图片，使用的是聊天的自拍账号，而且当时没有保存它们的负面提示词和角色提示词。
+新图片会替换消息中的旧图片，旧图片仍保留在 Gallery 中。每次尝试都会消耗一次图像请求。
 
 <a id="video-messages"></a>
 ## 视频消息
@@ -112,7 +112,7 @@
 - **Video model**：视频账号。选择 **Default video provider**(默认视频服务商) 即使用你的默认设置。
 - **First frame**：短片开始所用的图片（见下文）。
 
-无论上述设置如何，`/video` 和 Gallery 中的 **Video** 按钮都能使用，并且会忽略间隔。对发送过短片的回复进行滑动切换时，新的备选回复也可以发送它自己的短片。在群聊中，每个角色每条回复可以发送一段短片，直至 **Settings → Generations → Video Generation** 下的 **Videos per reply**(默认为 3)。
+无论上述设置如何，`/video` 和 Gallery 中的 **Video** 按钮都能使用，并且会忽略间隔。对发送过短片的回复进行滑动切换时，新的备选回复也可以发送它自己的短片。在群聊中，每个角色每条回复可以发送一段短片，直至 **Settings → Images & Video → Video Generation** 下的 **Max videos per reply**(默认为 3)。
 
 **First frame** 的选项：
 
@@ -121,9 +121,9 @@
 - **Avatar or sprite**：使用头像；没有头像时使用全身立绘。
 - **Prompt only (no picture)**：不使用图片。有些 ComfyUI 工作流没有图片就会失败。如果 **Send Avatar References** 包含视频，此选项会显示为 **Prompt only (avatar from Send Avatar References)**，并从头像开始。
 
-开启 **Expose media prompts before sending** 后，你可以同时检查自拍提示词和短片提示词。
+开启 **Review image and video prompts** 后，你可以同时检查自拍提示词和短片提示词。
 
-WebP 等其他格式的图片，会先为视频服务转换格式。一条视频消息是一次视频请求；如果从新自拍开始，还会再加一次图像请求。视频提示词由你的 **Prompt Model** 撰写，其指令保存在 **Settings → Generations → Video Generation Prompt Overrides → Conversation Video Message** 中。
+WebP 等其他格式的图片，会先为视频服务转换格式。一条视频消息是一次视频请求；如果从新自拍开始，还会再加一次图像请求。视频提示词由你的 **Prompt Model** 撰写，其指令位于 **Settings → Images & Video → Prompt Overrides**(设置 → 图像与视频 → 提示词覆盖) 下的 **Video prompt templates**(视频提示词模板) 中（见[图像与视频的提示词覆盖](../media/prompt-overrides.md)）。
 
 ## 参考：自拍标记
 

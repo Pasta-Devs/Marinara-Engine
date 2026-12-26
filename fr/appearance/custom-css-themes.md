@@ -1,8 +1,8 @@
 # Thèmes CSS personnalisés (Theme Library)
 
-Un thème CSS personnalisé repeint l'ensemble de Marinara. Utilise la **Theme Library** (bibliothèque de thèmes) pour créer, importer, exporter et changer de thème. Ce guide liste aussi les variables et les classes CSS qu'un thème peut utiliser, et explique comment les thèmes cohabitent avec le CSS de fiche. Pour un changement rapide sans CSS, voir [Styles de fenêtres de chat prêts à utiliser](#ready-made-chat-window-styles).
+Un thème CSS personnalisé repeint l'ensemble de Marinara. Utilise la **Theme Library** (bibliothèque de thèmes) pour créer, importer, exporter et changer de thème. Ce guide liste aussi les variables et les classes CSS qu'un thème peut utiliser, et explique comment les thèmes cohabitent avec le CSS de fiche. Pour un changement rapide sans CSS, voir [Style des widgets de chat](appearance-settings.md#chat-widget-style).
 
-Avant de commencer : si tu ouvres Marinara depuis un autre appareil, comme un téléphone, le serveur a besoin d'un secret d'administration avant que tu puisses créer, modifier, importer, activer ou supprimer des thèmes. Sur l'ordinateur qui fait tourner le serveur, aucun secret n'est nécessaire.
+Avant de commencer : si tu ouvres Marinara depuis un autre appareil, comme un téléphone, le serveur a besoin d'un secret d'administration avant que tu puisses créer, modifier, importer ou supprimer des thèmes. Passer à un thème déjà installé ne demande aucun secret. Sur l'ordinateur qui fait tourner le serveur, aucun secret n'est nécessaire.
 
 1. Sur le serveur, définis `ADMIN_SECRET` dans le fichier `.env`.
 2. Dans l'application, ouvre **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur) et saisis la même valeur.
@@ -13,7 +13,7 @@ Voir la [Référence de configuration du serveur](../CONFIGURATION.md) et le [gu
 
 Le CSS, abréviation de Cascading Style Sheets, est le code qui définit les couleurs, les bordures et les espacements. Un thème est un bloc de CSS qui peut changer l'arrière-plan de la page, la couleur d'accentuation, les cartes, les bordures, le texte et plus encore.
 
-Les thèmes vivent dans la **Theme Library**, sur ton serveur Marinara : ils se synchronisent donc sur tous les appareils connectés au même serveur. La plupart des autres réglages d'apparence restent sur un seul appareil. Un seul thème peut être actif à la fois, et tu peux en garder autant que tu veux.
+Les thèmes vivent dans la **Theme Library**, sur ton serveur Marinara : ils se synchronisent donc sur tous les appareils connectés au même serveur. Un seul thème peut être actif à la fois, et tu peux en garder autant que tu veux.
 
 ## Où trouver la Theme Library
 
@@ -70,42 +70,11 @@ Si ça n'a pas marché : quand l'application a une drôle d'allure, vérifie à 
 
 ## Styles de fenêtres de chat prêts à utiliser
 
-Avant de commencer : aucun CSS n'est nécessaire.
+<a id="carry-the-style-into-the-chat"></a>
 
-1. Ouvre **Settings → Appearance → App** (Paramètres → Apparence → Application).
-2. En bas de **App Style**, repère **Chat widget style** (style des widgets du chat).
-3. Choisis un style.
+**Style des widgets du chat** modifie l'apparence des boutons, fenêtres et sections du chat sans CSS. Voir [Style des widgets de chat](appearance-settings.md#chat-widget-style) et [Appliquer le style au chat](appearance-settings.md#carry-the-style-into-the-chat).
 
-| Style | Apparence |
-| --- | --- |
-| **Default** | L'apparence d'origine. |
-| **Dottore** | Des cadres d'instruments bleu glacé, des bordures en métal clair et des coins coupés. |
-| **Prof. Mari** | Des cadres de conte bordés d'or, des bleus de pierres précieuses et des Primo-gemmes sur les titres des fenêtres. Ses boutons ont le même fond que ses fenêtres. |
-
-Chaque style a sa propre police, fonctionne en mode clair et sombre, et habille ensemble les boutons, les fenêtres et les sections repliables. Choisir un style réinitialise **Font** (police), **Shape** (forme) et les trois couleurs. Les positions de tes fenêtres ne changent pas.
-
-Tu peux changer ces éléments séparément :
-
-- **Font** et **Shape** suivent le style (**Preset font**, **Preset shape**) jusqu'à ce que tu en choisisses d'autres.
-- **Border & Buttons Color** (couleur des bordures et des boutons) change les contours et les icônes des boutons. Les icônes utilisent la première couleur d'un dégradé.
-- **Background Color** (couleur de fond) remplit les boutons, les fenêtres, les sections repliables et les champs modifiables.
-- **Text Color** (couleur du texte) change le texte des widgets. Les dégradés apparaissent sur les titres et les étiquettes, et les champs modifiables utilisent la première couleur.
-
-Chaque couleur propose un sélecteur de couleur pour une couleur unie et une option de dégradé. **Reset color** (réinitialiser la couleur), à côté d'un contrôle, revient aux couleurs claires ou sombres du style. Les écussons décoratifs gardent leurs couleurs d'origine.
-
-### Étendre le style au chat
-
-Trois interrupteurs sous les sélecteurs de couleur étendent le style. Chacun est désactivé au départ et fonctionne seul. En désactiver un rétablit le style habituel du chat pour cette partie, et choisir un autre style conserve tes choix d'interrupteurs.
-
-| Interrupteur | Ce qu'il applique |
-| --- | --- |
-| **Use widget font in chat** (utiliser la police du widget dans le chat) | La police des widgets, pour les messages, les champs de saisie et les contrôles du chat. |
-| **Use widget shape in chat** (utiliser la forme du widget dans le chat) | La forme du cadre, pour les messages Roleplay (classique et visual novel), la boîte de dialogue Game, les champs de saisie et les contrôles. Les messages Conversation gardent leur propre forme. |
-| **Use widget colors in chat** (utiliser les couleurs du widget dans le chat) | Les couleurs de bordure, de fond et de texte de ces zones, y compris les messages Conversation. Tes couleurs et dégradés personnalisés s'appliquent aussi. Les dialogues entre guillemets gardent la Dialogue Highlight Color (couleur de surbrillance des dialogues) propre à chaque personnage ou persona. Un message composé de HTML, comme la carte mise en forme d'un agent, garde les couleurs de texte qu'il définit lui-même. |
-
-Les boutons d'historique, **Load More** (en charger plus) et **Show older** (afficher les plus anciens), suivent les interrupteurs comme les autres contrôles du chat. En Game Mode, les interrupteurs s'appliquent aussi aux apartés, aux widgets du HUD, au panneau de carte, aux fiches de personnage, aux journaux, à l'inventaire, aux panneaux de combat et aux boîtes de dialogue. Professor Mari peut aussi créer des thèmes personnalisés pour ces zones.
-
-Un thème personnalisé peut toujours remplacer les styles. Les variables de fenêtres et de tiroirs ci-dessous ont la priorité sur les couleurs du style. Utilise `--mari-window-font-family` pour la police des fenêtres, `--mari-drawer-radius` pour les coins des sections et `--mari-window-ornament: none` pour masquer l'ornement du titre. Pour retirer toute la décoration du style, choisis d'abord **Default**.
+Un thème personnalisé peut toujours remplacer les styles. Les variables de fenêtres et de tiroirs dans [Styliser les fenêtres et tiroirs de chat](#styling-chat-windows-and-drawers) ont la priorité sur les couleurs du style. Utilise `--mari-window-font-family` pour la police des fenêtres, `--mari-drawer-radius` pour les coins des sections et `--mari-window-ornament: none` pour masquer l'ornement du titre. Pour retirer toute la décoration du style, choisis d'abord **Default**.
 
 <a id="themes-and-card-css"></a>
 
@@ -121,6 +90,8 @@ Marinara propose deux façons d'ajouter du CSS personnalisé, et les deux peuven
 Un nom de thème peut atteindre 200 caractères. Le CSS peut peser jusqu'à 256 Kio, mesurés en octets UTF-8. Au-delà, le thème est refusé à l'enregistrement comme à l'import. Le CSS des thèmes personnalisés est aussi nettoyé avant de s'appliquer : les styles qui chargent un fichier depuis un autre site web ne fonctionnent pas. Intègre plutôt une image ou une police sous forme d'URI `data:`.
 
 ## La référence des variables CSS
+
+Cette section et les suivantes servent de référence aux auteurs de thèmes.
 
 L'éditeur de thème contient une section dépliable **CSS Variable Reference** (référence des variables CSS). Clique dessus pour voir les variables les plus utiles à redéfinir. Un thème modifie l'application en donnant une valeur à ces variables dans un bloc `:root`. La référence liste ces variables :
 
@@ -301,7 +272,7 @@ Quand **Tint menus with the accent color** (teinter les menus avec la couleur d'
 
 ## Habiller les panneaux flottants
 
-Sur ordinateur, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections et Agents peuvent flotter dans leur propre fenêtre (voir [Faire flotter un panneau à côté de ton travail (ordinateur)](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). Ces fenêtres ne sont pas des fenêtres de chat, donc les classes ci-dessus ne les atteignent pas. Un thème peut utiliser celles-ci :
+Sur ordinateur, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections et Agents peuvent flotter dans leur propre fenêtre (voir [Faire flotter un panneau à côté de ton travail (ordinateur)](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)). Ces fenêtres ne sont pas des fenêtres de chat, donc les classes ci-dessus ne les atteignent pas. Un thème peut utiliser celles-ci :
 
 | Élément | Classe ou attribut |
 | --- | --- |
@@ -392,10 +363,14 @@ La fiche de personnage d'un ensemble de règles a le même aspect en Roleplay et
 Par exemple, ce code affiche le rang 2 d'un ensemble de règles sous forme de deux étoiles. Ajoute une paire de règles comme celles-ci pour chaque rang que tu veux changer. Ne t'en sers que pour un ensemble de règles qui affiche les rangs sous forme de points, de noms, de chiffres romains ou de nombres : quand il affiche des valeurs de test, `__rank-value` contient la valeur de test, et ce code la masquerait.
 
 ```css
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value {
   font-size: 0;
 }
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value::after {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value::after {
   content: "★★";
   font-size: 0.6875rem;
 }

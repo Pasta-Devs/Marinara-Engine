@@ -2,8 +2,6 @@
 
 Professor Mari est l'assistante intégrée de l'écran d'accueil. Elle explique l'application, t'aide à la configurer, et crée ou modifie pour toi des personnages, des personas, des lorebooks et des presets. Tu peux annuler ses modifications depuis l'encart de modification pendant une durée limitée (voir [Réviser ses modifications](#reviewing-her-changes)).
 
-<a id="where-to-find-her"></a>
-
 ## Où la trouver
 
 1. Va sur l'écran d'accueil. Il s'affiche quand aucun chat n'est ouvert.
@@ -27,7 +25,7 @@ Sa fenêtre s'ouvre au milieu de l'écran, par-dessus l'application assombrie. P
 - Elle flotte par-dessus les panneaux ancrés. Dépose-la sur un bord où un panneau est ancré, et elle garde le bord : le panneau se place à côté d'elle. Tant qu'elle survole ce bord, le panneau glisse un peu vers l'intérieur pour le montrer.
 - À côté d'un éditeur, la déposer sur le bord gauche l'ancre comme compagne de l'éditeur. Tire fermement sur son en-tête pour la détacher de nouveau dans une fenêtre flottante : elle résiste d'abord, et revient à sa place si tu relâches trop tôt. Détachée par erreur ? Ramène-la à l'endroit où tu as commencé à tirer et relâche : elle retourne là où elle était.
 - Elle se rouvre en mode flottant, là où tu l'as laissée.
-- Appuie sur <kbd>Esc</kbd> dans sa fenêtre, ou clique sur **X**, pour la fermer. Sur un ordinateur, elle se replie dans son portrait et remonte dans la barre supérieure, à l'inverse du geste qui la fait sortir (même depuis la fenêtre centrée, avec **X** ou un clic à côté d'elle). Clique sur **Dock Prof. Mari back** (réancrer Prof. Mari), le même bouton, pour revenir à la fenêtre centrée.
+- Appuie sur <kbd>Esc</kbd> dans sa fenêtre, ou clique sur **X**, pour la fermer. Sur un ordinateur, elle se replie dans son portrait et remonte dans la barre supérieure. Mari se ferme de la même façon quand elle est centrée, avec **X** ou un clic à côté d'elle. Clique sur **Dock Prof. Mari back** (réancrer Prof. Mari), le même bouton, pour revenir à la fenêtre centrée.
 - Ouvrir Search (<kbd>Ctrl</kbd>+<kbd>J</kbd> dans sa fenêtre, ou **Back to Search** (retour à Search)) affiche Search au centre, comme d'habitude. Revenir vers elle la replace là où elle flottait.
 
 ## Créer un personnage avec Mari
@@ -165,8 +163,6 @@ Saisis `/` au début d'une ligne ou après une espace pour afficher la liste de 
 | `/permissions` | Choisit ce qu'elle a le droit de modifier |
 | `/approvals` | Ouvre les modifications qui t'attendent (seulement tant qu'une est en attente) |
 
-<a id="sending-messages-while-she-works"></a>
-
 ## Envoyer des messages pendant qu'elle travaille
 
 Le champ de message reste ouvert pendant qu'elle travaille. C'est toi qui choisis quand ton message lui parvient.
@@ -208,6 +204,30 @@ Les réponses rapides sont désactivées tant que tu n'actives pas **Quick answe
 - **Wait after typing** (attendre après la saisie) règle le délai d'attente de Search. **Answer with** (répondre avec) choisit qui répond : un modèle que tu as téléchargé, **Same as Prof. Mari** (la même connexion que Prof. Mari), ou un autre compte. Chaque réponse est une seule requête courte : un compte payant peut donc coûter de l'argent.
 - Si une réponse échoue, l'encart en donne la raison. **Choose a model** (choisir un modèle) n'apparaît que si une clé ou un modèle manque. Le message propre au service se trouve sous **Details** (détails).
 
+## Lire la FAQ
+
+Clique sur le marque-page **FAQ**, ou sur **Read FAQ** (lire la FAQ) dans le widget **Découvrir l'application**, pour ouvrir **Professor Mari's FAQ** (la FAQ de Professor Mari). C'est une liste fixe, rédigée à l'avance, pas le chat avec l'IA : elle ne connaît donc pas ta configuration. Saisis du texte dans **Search FAQ** (rechercher dans la FAQ) pour filtrer. Chaque question porte un tag de catégorie, par exemple **Setup**, **Connections** ou **Game Mode**. Touche une question pour lire la réponse.
+
+## Limites et sécurité
+
+- Elle ne peut pas garantir que ses connaissances intégrées correspondent à ta version de l'application. Pour tout ce qui dépend de la version, fie-toi aux guides et aux notes de version.
+- Créer du contenu est en général sans risque. Modifier du contenu existant demande plus d'attention. Nomme l'élément et le champ exacts : "raccourcis le message d'accueil de Luna, garde sa personnalité" est plus sûr que "réécris ce personnage".
+- Si elle annonce avoir terminé mais que l'application ne le montre pas, fie-toi à l'application et termine la tâche dans le panneau correspondant.
+- Quand tu rejoins Marinara depuis un autre appareil, ses actions de modification demandent un accès à distance configuré. Voir [Accès à distance : connexion et liste d'autorisation d'IP](../REMOTE_ACCESS.md).
+
+## Dépannage
+
+| Symptôme | Solution |
+| --- | --- |
+| Aucune réponse | Vérifie le compte affiché dans **Context**, ou choisis-en un avec le bouton de connexion. S'il n'y en a aucun, ajoutes-en un dans **Connections**. |
+| La liste **Connections** s'ouvre quand tu appuies sur envoyer | Aucun compte n'est choisi. Choisis-en un, ou clique sur **Add a connection**. |
+| Un transfert contient le mauvais élément | Retire l'élément de contexte, passe au bon chat Professor Mari, puis relance le transfert depuis l'endroit où tu as commencé. |
+| Un résultat n'apparaît pas dans un éditeur | Clique sur **Open** sur l'encart du résultat. La liste des éléments n'était peut-être pas à jour. |
+| Une demande échoue | Lis l'échec, corrige le problème indiqué, puis clique sur **Retry**. |
+| Elle n'arrive pas à lire ton image | Passe à un compte dont le modèle prend en charge les images en entrée. |
+| Les recherches Fandom échouent | Elles ont besoin d'une connexion internet. |
+| Actions bloquées par une erreur de permission | Tu rejoins Marinara par le réseau. Commence par configurer l'accès à distance. |
+
 ## Référence : réglages, Skills et souvenirs
 
 ### Ligne d'état et pastille de la barre supérieure
@@ -220,7 +240,7 @@ Ouvre **Search and Professor Mari settings → Professor Mari** (réglages de la
 
 Toutes les versions de Mari ont les mêmes outils et autorisations. Quand Mari consulte un guide, sélectionne un lien dans **Sources** (sources) sous sa réponse pour ouvrir la section qu'elle a consultée.
 
-**Golden Chad Mari** apparaît après 100 heures de jeu. Tu peux choisir **Feral Raccoon Mari** toute l'année. **Party Mari** apparaît pour la première fois le 29 décembre 2026 et **After-Party Mari** le 1er janvier 2027 à 4 h du matin, heure locale. Après sa première apparition, tu peux choisir chaque Mari de fête à tout moment, même si tu désactives les thèmes saisonniers.
+**Golden Chad Mari** apparaît après 100 heures de jeu. Tu peux choisir **Feral Raccoon Mari** toute l'année. **Party Mari** peut être choisie à partir du 29/12/2026 et **After-Party Mari** à partir du 01/01/2027 à 04:00, heure locale. À partir de ces dates, tu peux choisir chaque Mari de fête à tout moment, même si tu désactives les thèmes saisonniers.
 
 Si tu actives les thèmes saisonniers, Marinara change automatiquement de Mari chaque année selon l'heure locale de ton appareil.
 
@@ -259,30 +279,6 @@ Un souvenir est une préférence durable qu'elle garde, par exemple les mots-cl�
 Ouvre **Context** dans son en-tête pour voir ce qui accompagne ton prochain message, ce qui reste dans ce chat et comment elle travaille : le modèle, le budget de contexte et si son shell s'exécute dans un bac à sable. L'en-tête affiche aussi les approbations en attente, les Skills et les souvenirs. **Context** n'accorde aucun accès supplémentaire.
 
 Quand une demande échoue, le chat conserve la raison et affiche **Retry** (réessayer) quand tu peux la renvoyer. Corrige d'abord le problème indiqué : compte, bac à sable ou accès. Si ta question n'a pas été enregistrée, elle revient dans le champ de message avec ses fichiers. **Retry** et **Retry with another model** (réessayer avec un autre modèle) envoient alors ce qui se trouve dans le champ.
-
-## Lire la FAQ
-
-Clique sur le marque-page **FAQ**, ou sur **Read FAQ** (lire la FAQ) dans le widget **Learn the engine** (découvrir l'application), pour ouvrir **Professor Mari's FAQ** (la FAQ de Professor Mari). C'est une liste fixe, rédigée à l'avance, pas le chat avec l'IA : elle ne connaît donc pas ta configuration. Saisis du texte dans **Search FAQ** (rechercher dans la FAQ) pour filtrer. Chaque question porte un tag de catégorie, par exemple **Setup**, **Connections** ou **Game Mode**. Touche une question pour lire la réponse.
-
-## Limites et sécurité
-
-- Elle ne peut pas garantir que ses connaissances intégrées correspondent à ta version de l'application. Pour tout ce qui dépend de la version, fie-toi aux guides et aux notes de version.
-- Créer du contenu est en général sans risque. Modifier du contenu existant demande plus d'attention. Nomme l'élément et le champ exacts : "raccourcis le message d'accueil de Luna, garde sa personnalité" est plus sûr que "réécris ce personnage".
-- Si elle annonce avoir terminé mais que l'application ne le montre pas, fie-toi à l'application et termine la tâche dans le panneau correspondant.
-- Quand tu rejoins Marinara depuis un autre appareil, ses actions de modification demandent un accès à distance configuré. Voir [Accès à distance : connexion et liste d'autorisation d'IP](../REMOTE_ACCESS.md).
-
-## Dépannage
-
-| Symptôme | Solution |
-| --- | --- |
-| Aucune réponse | Vérifie le compte affiché dans **Context**, ou choisis-en un avec le bouton de connexion. S'il n'y en a aucun, ajoutes-en un dans **Connections**. |
-| La liste **Connections** s'ouvre quand tu appuies sur envoyer | Aucun compte n'est choisi. Choisis-en un, ou clique sur **Add a connection**. |
-| Un transfert contient le mauvais élément | Retire l'élément de contexte, passe au bon chat Professor Mari, puis relance le transfert depuis l'endroit où tu as commencé. |
-| Un résultat n'apparaît pas dans un éditeur | Clique sur **Open** sur l'encart du résultat. La liste des éléments n'était peut-être pas à jour. |
-| Une demande échoue | Lis l'échec, corrige le problème indiqué, puis clique sur **Retry**. |
-| Elle n'arrive pas à lire ton image | Passe à un compte dont le modèle prend en charge les images en entrée. |
-| Les recherches Fandom échouent | Elles ont besoin d'une connexion internet. |
-| Actions bloquées par une erreur de permission | Tu rejoins Marinara par le réseau. Commence par configurer l'accès à distance. |
 
 ## Référence pour les utilisateurs avancés
 

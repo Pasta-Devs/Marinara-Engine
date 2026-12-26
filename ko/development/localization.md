@@ -6,10 +6,8 @@ Marinara Engine은 앱 인터페이스 문구만 번역합니다. 모델 프롬�
 영어는 기준 로케일이자 실행 중 대체 언어입니다. 그래서 커뮤니티 번역이 빠져 있어도 번역 키나 빈 컨트롤이
 아니라 영어 문구가 표시됩니다.
 
-인터페이스 언어는 **Settings > General > App Behavior > Language**(설정 > 일반 > 앱 동작 > 언어)에서
+인터페이스 언어는 **Settings → General → App Behavior → Language**(설정 → 일반 → 앱 동작 → 언어)에서
 고릅니다. 여기서 바뀌는 것은 Marinara의 조작 요소와 안내 문구이며, 모델 프롬프트나 직접 작성한 콘텐츠, 채팅 메시지는 그대로입니다. 영어 이외의 언어를 선택하면 필요한 경우 해당 언어 팩을 다운로드합니다. **Refresh language pack**(언어 팩 새로고침)으로 최신 번역을 받을 수 있습니다. 다운로드한 팩은 `DATA_DIR/ui-packs`에 저장되며 오프라인에서도 작동합니다. 다운로드에 실패해도 현재 언어와 설치된 팩은 바뀌지 않습니다. 시작하거나 업데이트할 때 팩을 자동으로 다운로드하지 않습니다.
-
-번역을 함께 제공하던 버전에서 처음 업그레이드하면 이전에 선택한 영어 이외의 언어가 영어로 돌아갑니다. 해당 언어를 다시 선택하여 다운로드하세요. 사용자 콘텐츠와 다른 설정은 바뀌지 않습니다.
 
 ## 지원하는 인터페이스 언어
 
@@ -81,12 +79,14 @@ packages/client/src/localization/locales/en.json
 3. 번역된 값만 바꾸세요. 키, `{{name}}`처럼 문장 부호에 민감한 토큰, JSON 문법은 그대로
    두어야 합니다.
 4. 포크에 만든 전용 브랜치에 변경을 커밋하세요.
-5. 아래 명령으로 팩 매니페스트를 갱신하고 검증한 다음, `staging`이나 `main`이 아닌 **`docs-i18n`**을 대상으로 풀 리퀘스트를 여세요.
+5. 웹 편집기에서는 검사를 실행할 수 없습니다. 포크를 복제하고 해당 브랜치를 체크아웃한 다음, 영어 원문을 참조할 Engine `staging` 체크아웃을 옆에 준비하세요. [새 언어 번역 제출하기](#submit-a-new-localization)의 5단계 명령으로 팩 매니페스트를 갱신하고 검증한 뒤 푸시하세요. 그런 다음 `staging`이나 `main`이 아닌 **`docs-i18n`**을 대상으로 풀 리퀘스트를 여세요.
 6. PR 설명에는 언어, 어떤 의미를 바로잡았는지, 그리고 해당 언어에 능숙한 사람인지 기계 번역을 썼는지
    적으세요.
 
 제목은 `Improve French UI translation`처럼 붙이세요. 한 로케일에 대한 관련 수정 여러 건은 PR 하나로 묶어도
 됩니다. 관련 없는 코드 변경은 따로 분리하세요.
+
+<a id="submit-a-new-localization"></a>
 
 ## 새 언어 번역 제출하기
 
@@ -114,7 +114,7 @@ git checkout -b translation/LOCALE
    node scripts/ui-i18n/validate-packs.mjs /path/to/Engine/packages/client/src/localization/locales/en.json
    ```
 
-6. 새 언어는 `packages/shared/src/utils/ui-locales.ts`의 `UI_LANGUAGE_CODES`에 코드를 추가하는 작은 Engine PR도 필요합니다. 기존 팩 업데이트에는 Engine 변경이 필요하지 않습니다. 게시한 뒤 **Settings > General**에서 언어를 선택하고 데스크톱과 모바일 모두에서 확인하세요. 긴 레이블, 툴팁, 로딩 및 오류 상태, 텍스트 방향을 점검하세요.
+6. 새 언어는 `packages/shared/src/utils/ui-locales.ts`의 `UI_LANGUAGE_CODES`에 코드를 추가하는 작은 Engine PR도 필요합니다. 기존 팩 업데이트에는 Engine 변경이 필요하지 않습니다. 게시한 뒤 **Settings → General**에서 언어를 선택하고 데스크톱과 모바일 모두에서 확인하세요. 긴 레이블, 툴팁, 로딩 및 오류 상태, 텍스트 방향을 점검하세요.
 7. 브랜치를 포크에 푸시하고
    [풀 리퀘스트를 여세요](https://github.com/Pasta-Devs/Marinara-Engine/compare). 이때 base로
    `Pasta-Devs/Marinara-Engine:docs-i18n`을 고르세요.

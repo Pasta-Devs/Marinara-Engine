@@ -1,8 +1,6 @@
 # World Maps: 설정, 제작, 이동
 
-> **현재 호환 버전:** 이 가이드는 World Maps **1.8.1** 기준이며, World Maps 1.8.1은 Roleplay와 Game 채팅에서 Marinara Engine **2.5.2~3.x**를 지원합니다.
-
-World Maps는 해안, 마을, 구역, 여관처럼 서로의 안에 들어갈 수 있는 장소들로 이야기의 지도를 만들어 줍니다. Marinara는 파티가 어디에 있는지 항상 알고 있고, AI는 그 정보로 일관성을 유지합니다. 써 보려면 **Agent Organizer**에서 **World Maps**를 설치하고 다시 시작한 다음 [빠르게 시작하기](#quick-start)를 따르세요.
+World Maps는 해안, 마을, 구역, 여관처럼 서로의 안에 들어갈 수 있는 장소들로 이야기의 지도를 만들어 줍니다. Roleplay와 Game 채팅에서 작동합니다. Marinara는 파티가 어디에 있는지 항상 알고 있고, AI는 그 정보로 일관성을 유지합니다. 써 보려면 **Agent Organizer**에서 **World Maps**를 설치하고 다시 시작한 다음 [빠르게 시작하기](#quick-start)를 따르세요.
 
 현재 위치를 자유 입력 문구 하나로 두는 대신, 세계는 겹겹이 중첩된 장소의 모음이 됩니다.
 
@@ -300,6 +298,8 @@ Game Mode(게임 모드)에는 **Hierarchical world map**(계층형 세계 지�
 
 가장 최근 사용자 메시지가 파티의 도착을 분명히 정하면, 생성된 Game 응답이 계층 위치를 갱신하는 숨은 명령을 낼 수 있습니다. 그러면 현재 장소 정보가 GM, 파티, 장면 아트, 조건을 만족하는 스토리보드 참조의 근거가 됩니다.
 
+<a id="hierarchical-world-map-versus-the-regular-game-map"></a>
+
 ## 계층형 세계 지도와 일반 Game 지도의 차이
 
 Game에는 두 가지 지도 체계가 함께 있을 수 있습니다.
@@ -360,7 +360,7 @@ Gallery 이미지 하나가 두 역할을 모두 맡고 있을 때 **Remove refe
 
 ## 자동 아트워크 프롬프트 바꾸기
 
-**Settings → Generations → Prompt Overrides**(설정 → 생성 → 프롬프트 재정의)를 열고 **Maps location artwork**를 선택하세요. 이것은 Maps가 자동 장소 아트워크를 미리 보고 생성할 때 쓰는 전역 틀입니다. 변수는 `${variableName}` 형태이며 편집기에서 삽입할 수 있습니다.
+**Settings → Images & Video → Prompt Overrides**(설정 → 이미지 및 동영상 → 프롬프트 재정의)를 열고 **Maps location artwork**를 선택하세요. 이것은 Maps가 자동 장소 아트워크를 미리 보고 생성할 때 쓰는 전역 틀입니다. 변수는 `${variableName}` 형태이며 편집기에서 삽입할 수 있습니다.
 
 | 변수 | 의미 |
 | --- | --- |
@@ -426,7 +426,7 @@ World Maps는 로어를 두 가지 방식으로 씁니다.
 
 파일을 공유하기 전에 나열된 로어북, 항목 수, 예상 크기, 펼쳐 볼 수 있는 장소-로어 대응을 확인하세요. 전체 로어북에는 비공개 메모나 지도와 무관한 메모가 들어 있을 수 있습니다.
 
-참조된 장소 이미지와 하위 지도 배경까지 한 파일에 묶으려면 **Include map artwork**를 켜 둔 채로 두세요. 더 작은 백업을 원할 때는 이 옵션을 끄세요. 예전 `.hierarchical-map.json` 파일도 계속 가져올 수 있습니다.
+참조된 장소 이미지와 하위 지도 배경까지 한 파일에 묶으려면 **Include map artwork**를 켜 둔 채로 두세요. 더 작은 백업을 원할 때는 이 옵션을 끄세요. `.hierarchical-map.json` 파일도 가져올 수 있습니다.
 
 ### 지도를 가져와 휴대 로어 복원하기
 
@@ -516,7 +516,7 @@ World Maps는 로어를 두 가지 방식으로 씁니다.
 
 ### 자동 아트워크 프롬프트에 원하지 않는 내용이 들어갑니다
 
-- Game 장르가 항상 나오는 경우: **Settings → Generations → Prompt Overrides → Maps location artwork**를 열고 `${genreLine}`을 지운 다음 저장하세요.
+- Game 장르가 항상 나오는 경우: **Settings → Images & Video → Prompt Overrides → Maps location artwork**를 열고 `${genreLine}`을 지운 다음 저장하세요.
 - 꺼 두었는데도 캠페인 스타일이 나오는 경우: **Chat Settings → Illustrator → Use campaign art style**을 확인하세요. 꺼져 있으면 `${campaignArtStyle}`과 `${campaignArtStyleLine}`은 빈 값이 됩니다.
 - 상위 지형지물이 모든 하위 장소 이미지에 나오는 경우: 꼭 필요한 경우가 아니면 틀에서 `${parentLocationDescription}`과 `${locationPath}`를 쓰지 마세요.
 - 부정 프롬프트에 예상하지 못한 문구가 있는 경우: 확정하기 전에 부정 프롬프트란을 편집한 다음 전역 부정 이미지 설정을 확인하세요. Maps 틀은 긍정 프롬프트만 만듭니다.

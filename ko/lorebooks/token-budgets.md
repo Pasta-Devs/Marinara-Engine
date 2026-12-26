@@ -26,6 +26,8 @@ Marinara는 프롬프트를 만들 때마다 예산 2가지를 적용합니다. 
 
 예를 들어 **Token Budget**이 2048이면 3000 토큰짜리 항목 하나는 절대 추가될 수 없습니다. 로어북이 자리를 너무 많이 차지하면 예산을 낮추세요. 중요한 항목이 계속 빠진다면 예산을 올리세요.
 
+<a id="set-the-chats-lorebook-token-budget"></a>
+
 ## 채팅의 Lorebook Token Budget 설정하기
 
 1. 채팅을 여세요.

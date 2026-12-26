@@ -105,7 +105,7 @@ Das Banner zeigt **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** oder **CRITICAL 
 
 ### Fertigkeitsproben in einem Gentle-Spiel
 
-In einem Spiel mit dem Erzählstil **Gentle** (Behutsam) verlangt der GM weniger Proben. Der Wurf selbst funktioniert genauso. Siehe [Der Erzählstil Gentle](getting-started.md#the-gentle-story-style).
+In einem Spiel mit dem Erzählstil **Gentle** (Behutsam) verlangt der GM weniger Proben. Der Wurf selbst funktioniert genauso. Siehe [Der Erzählstil Gentle](story-settings.md#the-gentle-story-style).
 
 - Der GM verlangt nur dann eine Probe, wenn die Fähigkeiten oder Entscheidungen deines Charakters den Ausgang beeinflussen können.
 - Er würfelt nie gegen etwas, das dein Charakter nicht beeinflussen kann oder das zu ihm gehört, etwa eine Behinderung, eine chronische Erkrankung, seinen Körper oder seine Herkunft. Die Geschichte zeigt es als Teil des Charakters, zusammen mit den Wegen, die er bereits gefunden hat, damit umzugehen.

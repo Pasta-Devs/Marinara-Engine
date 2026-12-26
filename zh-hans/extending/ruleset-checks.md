@@ -231,6 +231,8 @@ Blades in the Dark 和 Trophy Dark 掷一把 d6，只读取其中最高的一颗
 
 记录保留求和的形式（`resolution="sum"`、`modifier="0"`，保留的骰子作为总和），并加上 `highest="1"`，适用时还有 `zeroDice="true"` 和 `dark="N"`；暗骰是 `rolls` 中的最后几颗。只读明骰的结果还会记录 `darkOutcome="light"`，因此骰子卡只高亮保留的明骰，重新加载后也是如此。这类规则集没有自己的战斗，因此与它并列的 `combat` 会被拒绝。
 
+<a id="roll-against-roll-at-most-or-at-least-the-sheets-number"></a>
+
 ### `roll-against`：掷出不超过（或不低于）人物卡数值的结果
 
 Call of Cthulhu、GURPS 以及老派盗贼的百分比技能，都是对照人物卡上的数字掷骰，而不是把数字加到骰子上。Capability API 1.139。
@@ -329,7 +331,7 @@ Genesys 先用一项特征值和一项技能等级组建骰池，再加入对立
 - **对抗骰池**同时结算两个角色，而一次检定只有一个掷骰者。
 - **带狂野骰的求和骰池**(如 OpenD6) 将骰子相加并特殊处理其中一颗。
 
-该类型过去遗漏的另外两项现在都已建模，下方“消费资源改变掷骰”说明其方式。系统自身的规则，如“花一点换一次成功”或“花一点把失败的骰子再掷一次”，是 `resolution.spend`。情境需要时系统免费给予的重掷，是上文的 `resolution.reroll`。属于角色实际选取内容的重掷，则是目录条目的 `mechanics.check`，用该条目自己的成本购买。
+也支持消费资源来改变掷骰：见[消费资源改变掷骰](#spending-to-change-a-roll)。系统自身的规则，如“花一点换一次成功”或“花一点把失败的骰子再掷一次”，是 `resolution.spend`。情境需要时系统免费给予的重掷，是上文的 `resolution.reroll`。属于角色实际选取内容的重掷，则是目录条目的 `mechanics.check`，用该条目自己的成本购买。
 
 ## 结果档：不只是成功或失败
 
@@ -348,7 +350,7 @@ Genesys 先用一项特征值和一项技能等级组建骰池，再加入对立
 }
 ```
 
-- `by`：结果档读取的依据。`"margin"`(默认) 是结果超出检定所需的量：求和总数减去难度，或骰池净成功数减去所需成功数。`"total"` 是结果本身：求和总数或净成功数，无论难度是多少。
+- `by`：结果档读取的依据。`"margin"`(默认) 是结果超出检定所需的量：求和总数减去难度，或骰池净成功数减去所需成功数。`"total"` 是结果本身：求和总数或净成功数，无论难度是多少。`"fraction"` 只适用于 `at-most` 的 `roll-against` 检定：每个档位的 `atLeast` 是目标值的一个比例（见 [roll-against](#roll-against-roll-at-most-or-at-least-the-sheets-number)）。
 - `tiers`：两到八个结果档，**最好的在前**。`atLeast` 是落入该档的最低数字；每档的值都低于前一档，最后一档没有这个值，因为它接住以下的一切。`success` 说明该档是否算成功，`critical` 将其标记为同类中的大成功或大失败（`success` 为真时是大成功，否则是大失败）。至少要有一档成功、一档失败。`text` 是可选的一行文字，最多 200 字符，告诉 Game Master 该档在牌桌上意味着什么（“You do it, but the Game Master adds a complication”）。
 - `on`：`"critical-success"` 或 `"critical-failure"` 让某一档成为大成功或大失败所落入的那一档，无论数字是多少，其他任何结果都不会落入这里。它没有 `atLeast`；大成功的档算成功，大失败的档不算；每种最多一档。Blades in the Dark 的“两个六”就是位于单个六那一档之上的大成功档；其余从数字读取的结果档，彼此之间遵循上面的规则。
 - `naturals: "shift"`：单颗骰子的最高面让结果提高一档，最低面让结果降低一档，但不会越过两端。它需要单颗骰子，并取代 `resolution.naturals`，因此请在它旁边把那两项都设为 `none`。
@@ -377,6 +379,8 @@ Genesys 先用一项特征值和一项技能等级组建骰池，再加入对立
 - `set` 保存规则集自身类型的结算键，对这些检定取代规则集原有的键。`null` 移除一个键：exwod 中受青睐属性上不会抵消的 1，就是 `"cancel": null`。类型、人物卡计算（`abilityModifier`、`proficiency`、`proficiencyTiers`、`penaltyFrom`、`spend`、`adjust`）和 `difficultyLadder` 都不能更改。符号骰池还会锁定其 `symbols` 和 `dice`。覆盖产生的结算方式会像规则集自己的一样接受检查，因此它指定的点数必须存在于其骰子上。
 - `when`：可选。掷骰者人物卡上的一个值；只有它不为 0 时覆盖才适用，例如表示受青睐属性的 0 或 1 数字字段。没有它时，覆盖始终适用。
 - 第一个指定了该检定、且 `when` 成立的覆盖就是所用的覆盖。一项检定最多只能出现在一个不带 `when` 的覆盖中。
+
+<a id="spending-to-change-a-roll"></a>
 
 ## 消费资源改变掷骰
 

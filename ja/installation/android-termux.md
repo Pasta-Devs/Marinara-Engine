@@ -1,6 +1,6 @@
 # Android(Termux)インストールガイド
 
-> **Note:** 新しくインストールする場合は、[Androidアプリ](android-app.md)を使ってください。Termuxなしで、スマートフォンだけでMarinaraを動かせます。チャットとキャラクターをアプリに移すには、[Termuxからデータを移す](android-app.md#move-your-data-over-from-termux)を参照してください。Termuxを使う方法は、このリリースではまだ使えますが、今後のリリースで削除されます。
+> **Note:** 新しくインストールする場合は、[Androidアプリ](android-app.md)を使ってください。Termuxなしで、スマートフォンだけでMarinaraを動かせます。チャットとキャラクターをアプリに移すには、[Termuxからデータを移す](android-app.md#move-your-data-over-from-termux)を参照してください。この方法は今後のリリースで削除されます。[既存のインストールをアプリに移行する](../UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。
 
 AndroidのスマートフォンやタブレットのTermuxの中で、Marinara Engineを動かすためのガイドです。Termuxは、スマートフォンに小さなLinuxシステムを用意する無料のアプリです。セットアップには、ほとんどの手順を代わりに行うアプリであるTermux APKを使う方法と、Termuxで手作業で進める方法があります。
 
@@ -82,7 +82,7 @@ cd Marinara-Engine
 
 ## 別のデバイスからMarinaraを開く
 
-起動スクリプトは、同じWi-Fi上のほかのデバイスからもMarinaraに届くようにしますが、ログインを設定するまでそれらのデバイスをブロックします。[よくある質問](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device)と[リモートアクセス](../REMOTE_ACCESS.md)を参照してください。
+起動スクリプトは、同じWi-Fi上のほかのデバイスからもMarinaraに届くようにしますが、ログインを設定するまでそれらのデバイスをブロックします。ほかのデバイス向けのアドレスは、`LAN access:`の後に表示されます。手順は、[スマートフォンやタブレットからアクセスする](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)を参照してください。
 
 アップデート後に別のデバイスからサインインできない場合は、[アップデート後にログインできなくなった場合](../REMOTE_ACCESS.md#locked-out-after-updating)を参照してください。Termuxで次のコマンドを実行すると、アプリのログインが削除され、すべてのブラウザーがサインアウトされます。
 

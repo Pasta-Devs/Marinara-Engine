@@ -4,25 +4,20 @@
 
 聊天背景在所有聊天模式里都会显示。在 Conversation(对话模式) 聊天里，**Conversation Theme**(Conversation 主题) 的渐变会叠在图片上方，**Conversation background image opacity**(Conversation 背景图片不透明度) 决定图片显示得有多明显。见[外观设置](appearance-settings.md)。
 
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
+
 ## 更换聊天背景
 
 开始之前：先打开想更换背景的聊天。你挑的背景会应用到这个聊天。
 
-1. 打开 **Settings**(设置)，再打开 **Appearance**(外观)，然后点 **App**(应用) 按钮。
-2. 在 **Backgrounds**(背景) 里点按 **Browse library**(浏览背景库)。
-3. 点按一张图片。它会成为这个聊天的背景，窗口随即关闭。
+1. 打开 **Settings → Appearance → Backgrounds**(设置 → 外观 → 背景)。背景控件会显示当前图片的预览，还没选图片时显示 **Default background**(默认背景)。它下方有最多三张 **Recent**(最近使用) 背景，点一下就能选。
+2. 点击 **Choose from library**(从图库选择)。**Background library**(背景库) 窗口随即打开。
+3. 点击一张缩略图。上面会出现一个对勾，这张图成为这个聊天的背景，窗口随即关闭。
 
-想用自己的图片，先导入它（见[导入背景](#import-a-background)）。
+要恢复默认背景，点击预览上的 **Reset to default**(重置为默认值)，或再次点击已选中的缩略图。想用自己的图片，先导入它（见[导入背景](#import-a-background)）。
 
-## 背景在哪里
-
-1. 打开 **Settings**。
-2. 选择 **Appearance** 选项卡，再点 **App** 按钮。
-3. 找到 **Backgrounds** 区块。
-
-这里有 **Chat Background**(聊天背景) 选择器、**Background Blur**(背景模糊) 滑块，以及 **Conversation background image opacity** 和 **Chat List Backgrounds**(聊天列表背景) 两项控件（见[外观设置](appearance-settings.md)）。
-
-选择器会显示当前背景的预览，还没选背景时显示 **Default background**(默认背景)。它下方有最多三张 **Recent**(最近使用) 背景，点一下就能选。点击 **Browse library** 会打开 **Background Library**(背景库) 窗口。
+**Backgrounds**(背景) 分区还有 **Background Blur**(背景模糊) 滑块和 **Chat List Backgrounds**(聊天列表背景) 控件（见[外观设置](appearance-settings.md#backgrounds)）。
 
 ## 背景库
 
@@ -46,12 +41,6 @@
 新图片会带着 **My upload** 标签出现在网格里。
 
 每个文件都必须是 JPG、PNG、GIF、WebP 或 AVIF 格式，最大 20 MB。Marinara 检查的是文件里的实际内容，而不是文件名。把非图片文件改名成 `.png`，照样会被拒绝。
-
-### 给当前聊天挑一张背景
-
-1. 打开 **Browse library**。
-2. 点击一张缩略图。上面会出现一个对勾，这张图成为这个聊天的背景，窗口随即关闭。
-3. 想恢复默认，就再点一次选中的缩略图，或者点击预览上的 X(**Clear selection**(清除选择))。
 
 ### 搜索和筛选
 
@@ -130,9 +119,9 @@
 | --- | --- |
 | 某个聊天的 **Chat Background** | 随该聊天保存在服务器上，在任何设备上都跟着这个聊天走。 |
 | 文件夹和归属关系 | 保存在服务器上，与背景库放在一起。 |
-| 默认 Roleplay 背景和 **Background Blur** | 按设备保存，不会在不同浏览器或设备之间同步。 |
+| 默认 Roleplay 背景和 **Background Blur** | 随应用设置保存，会同步到使用同一服务器的其他浏览器和设备。 |
 
-完整的同步规则见[外观设置](appearance-settings.md)。
+完整的同步规则见[设置如何跨设备同步](../settings/settings-overview.md#how-settings-sync-across-devices)。
 
 ## 相关指南
 

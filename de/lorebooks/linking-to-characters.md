@@ -13,12 +13,14 @@ Verknüpfe ein Lorebook mit einem Charakter oder einer Persona, und es schaltet 
 
 Meistens ist Verknüpfen die richtige Wahl. Bette nur ein, wenn du die Karte mitsamt Lorebook weitergeben willst.
 
-## Der Lorebook-Tab im Editor
+<a id="the-lorebook-tab-in-the-editor"></a>
 
-Sowohl der Charakter-Editor als auch der Persona-Editor haben einen Tab **Lorebook**.
+## Der Lorebook-Bereich im Editor
+
+Der Charakter-Editor und der Persona-Editor haben beide einen Bereich **Lorebook** in der Gruppe **Their world**.
 
 1. Öffne einen Charakter oder eine Persona zum Bearbeiten.
-2. Klick auf den Tab **Lorebook**. Der Bereich **Lorebooks** hat zwei Schaltflächen: **New** (Neu) und **Assign Lorebook** (Lorebook zuweisen).
+2. Öffne den Bereich **Lorebook**. Der Bereich **Lorebooks** hat zwei Schaltflächen: **New** (Neu) und **Assign Lorebook** (Lorebook zuweisen).
 
 **New** legt ein Lorebook an, das bereits mit diesem Charakter oder dieser Persona verknüpft ist und dessen Kategorie auf **Character** steht. **Assign Lorebook** verknüpft ein Lorebook, das du schon hast.
 
@@ -26,7 +28,7 @@ Sowohl der Charakter-Editor als auch der Persona-Editor haben einen Tab **Lorebo
 
 Bevor du anfängst: Die Auswahl zeigt nur Lorebooks, deren **Category** (Kategorie) **Character** ist, auch bei Personas. Fehlt ein Lorebook, öffne es, setz im Tab **Overview** (Übersicht) die **Category** auf **Character** und versuch es erneut.
 
-1. Klick im Tab **Lorebook** auf **Assign Lorebook**.
+1. Klick im Bereich **Lorebook** auf **Assign Lorebook**.
 2. Tipp einen Teil des Namens ins Suchfeld.
 3. Klick auf das Lorebook. Ein Häkchen erscheint.
 4. Lass **Scope** (Geltungsbereich) auf **All chats with** mit dem Namen stehen oder ändere ihn (siehe unten).
@@ -52,7 +54,7 @@ Um den Geltungsbereich später zu ändern, klick in der Zeile auf **Scope**, pas
 
 Bevor du anfängst: Weise das Lorebook zuerst dem Charakter zu (siehe oben).
 
-1. Öffne den Charakter und klick auf den Tab **Lorebook**.
+1. Öffne den Charakter und seinen Bereich **Lorebook**.
 2. Klick in der Zeile des Lorebooks auf **Embed into card** (in Karte einbetten).
 
 In der Zeile erscheint ein **Embedded**-Badge, und die Einträge werden ab jetzt mit der Karte exportiert.
@@ -69,7 +71,7 @@ Hat eine Karte ein eingebettetes Lorebook, erscheinen unter der Liste der zugewi
 - **Edit Embedded Lorebook** (eingebettetes Lorebook bearbeiten) öffnet dieses verknüpfte Lorebook. Deine Änderungen werden in die Kopie in der Karte übernommen.
 - **Remove from card** (aus Karte entfernen) löscht die eingebettete Kopie. Ein separat verknüpftes Lorebook bleibt unangetastet.
 
-Viele Karten aus anderen Tools bringen ein eingebettetes Lorebook mit. Klick auf **Import Embedded Lorebook**, um eine bearbeitbare Fassung zu bekommen.
+Viele Karten aus anderen Tools bringen ein eingebettetes Lorebook mit. Du kannst das verknüpfte Lorebook beim Import der Karte anlegen (siehe [Karten mit eingebautem Lorebook](../characters/import-export.md#cards-with-a-built-in-lorebook)) oder später über **Eingebettetes Lorebook importieren**.
 
 ## Der Bereich Lorebooks in den Chat Settings
 
@@ -95,9 +97,11 @@ Was aktiv ist, kannst du nur für diesen Chat ändern.
 - Das durchgestrichene Auge (**Disable in this chat**, in diesem Chat deaktivieren) blendet ein automatisches Lorebook hier aus, ohne die Verknüpfung zu lösen. Es zeigt dann einen durchgestrichenen Namen und ein Badge **Disabled**.
 - Das Auge-Symbol (**Enable in this chat**, in diesem Chat aktivieren) schaltet es wieder ein.
 
+Um einzelne Einträge in einem Chat ein- oder auszuschalten, klick neben einem Lorebook auf das Stiftsymbol (**Lorebook-Einträge bearbeiten**). Der Schalter eines Eintrags wirkt dort nur in diesem Chat. Alle anderen Änderungen dort gelten für das Lorebook selbst.
+
 ### Lorebook Token Budget
 
-**Lorebook Token Budget** begrenzt, wie viele Tokens Lorebook-Text dieser Chat hinzufügen kann. Der Standard ist 8192, und 0 bedeutet keine Grenze. Die Grenze gilt zusätzlich zum eigenen **Token Budget** jedes Lorebooks. Siehe [Token-Budgets und Rekursion bei Lorebooks](token-budgets.md).
+Der Bereich enthält auch das **Lorebook-Token-Budget** des Chats, also die maximale Menge an Lorebook-Text, die dieser Chat hinzufügen kann. Siehe [Das Lorebook-Token-Budget des Chats festlegen](token-budgets.md#set-the-chats-lorebook-token-budget).
 
 ## Verwandte Anleitungen
 

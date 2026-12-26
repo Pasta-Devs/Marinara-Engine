@@ -1,6 +1,6 @@
 # सीन बैकग्राउंड और Gallery
 
-AI से बने सीन बैकग्राउंड वे बैकड्रॉप इमेज हैं जो Marinara Engine **Gallery** (गैलरी) से बनाता है। इस गाइड में बताया गया है कि बैकग्राउंड कैसे बनाएँ, Gallery में क्या रहता है, और किसी इमेज को दोबारा कैसे बनाएँ या जाँचें। हाथ से चुनी जाने वाली अपलोड लाइब्रेरी के लिए [चैट बैकग्राउंड](../appearance/chat-backgrounds.md) देखें। हर टर्न पर बैकड्रॉप चुनने वाले एजेंट के लिए [Roleplay के बैकग्राउंड](../roleplay/backgrounds.md) देखें।
+AI से बने सीन बैकग्राउंड वे बैकड्रॉप इमेज हैं जो Marinara Engine आपके मौजूदा सीन के लिए **Gallery** (गैलरी) से बनाता है। जब चैट में नई जगह की कोई तस्वीर न हो, तो एक बनाएँ। Gallery से आप चैट की किसी भी इमेज को दोबारा बना या जाँच सकते हैं। हाथ से चुनी जाने वाली अपलोड लाइब्रेरी के लिए [चैट बैकग्राउंड](../appearance/chat-backgrounds.md) देखें। हर टर्न पर बैकड्रॉप चुनने वाले एजेंट के लिए [Roleplay के बैकग्राउंड](../roleplay/backgrounds.md) देखें।
 
 ## सीन बैकग्राउंड कहाँ काम करते हैं
 
@@ -12,9 +12,11 @@ Scene background generation is available in Roleplay and Game modes.
 
 शुरू करने से पहले: आपको एक इमेज मॉडल चाहिए। अगर अब तक सेट नहीं किया है, तो पहले सेट कर लें। [इमेज जेनरेशन प्रोवाइडर और सेटअप](image-providers.md) देखें।
 
+<a id="generating-and-applying-a-background-from-the-gallery"></a>
+
 ## Gallery से बैकग्राउंड जेनरेट करना और लगाना
 
-**Gallery** में चैट की इमेज और वीडियो रहते हैं। यह **Chat Settings** (चैट सेटिंग्स) का एक सेक्शन है। कंप्यूटर पर इसे अलग विंडो में भी खोल सकते हैं (देखें [चैट सेटिंग्स का ओवरव्यू](../chats/chat-settings.md#popping-a-section-out-into-its-own-window))। इसका **Background** बटन मौजूदा सीन के लिए बैकग्राउंड आर्ट बनाता है।
+**Gallery** में चैट की इमेज और वीडियो रहते हैं। यह **Chat Settings** (चैट सेटिंग्स) का एक सेक्शन है। कंप्यूटर पर इसे अलग विंडो में भी खोल सकते हैं (देखें [सेक्शन को अलग विंडो में खोलना](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window))। इसका **Background** बटन मौजूदा सीन के लिए बैकग्राउंड आर्ट बनाता है।
 
 Roleplay में **Background** बटन **Illustrator** एजेंट इंस्टॉल होते ही दिखने लगता है। इसके लिए Illustrator को चैट में जोड़ने या एजेंट चालू करने की ज़रूरत नहीं है। **Illustrate** की तरह यह भी एक बार चलता है और अपने आप चलने वाले रन शुरू नहीं करता।
 
@@ -23,8 +25,8 @@ Roleplay में **Background** बटन **Illustrator** एजेंट इ�
 1. **Chat Settings** में **Gallery** सेक्शन खोलें।
 2. **Background** बटन पर क्लिक करें।
 3. इमेज बनने तक बटन का लेबल बदलकर **Generating...** हो जाता है।
-4. एक स्टेटस संदेश दिखता है: "AI background generation is running. The new background will be applied when it finishes."
-5. काम पूरा होते ही नई इमेज मौजूदा सीन पर तुरंत लग जाती है, और "Background generated." इसकी पुष्टि करता है।
+4. एक स्टेटस संदेश दिखता है: "Illustrator is generating a background image for this scene."
+5. काम पूरा होते ही नई इमेज आपकी बैकग्राउंड लाइब्रेरी में जुड़ जाती है और मौजूदा सीन पर तुरंत लग जाती है।
 
 बैकग्राउंड आपके मौजूदा सीन के आधार पर बनता है। गेम में इसमें जॉनर, सेटिंग, जगह, मौसम और दिन का समय शामिल रहता है। जेनरेट किए गए बैकग्राउंड **Backgrounds** कैनवास साइज़ पर बनते हैं, जो डिफ़ॉल्ट रूप से 1280 गुणा 720 पिक्सेल है। यह साइज़ **Settings** (सेटिंग्स), फिर **Images & Video** (इमेज और वीडियो), फिर **Canvases** (कैनवास) में बदल सकते हैं।
 
@@ -34,11 +36,15 @@ Roleplay में **Background** बटन **Illustrator** एजेंट इ�
 Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
 ```
 
-इसे ठीक करने के लिए **Connections** (कनेक्शन) पैनल में **Jobs** (काम) पेज पर **Images** (इमेज) काम सेट करें, या **Illustrator** एजेंट को उसका अपना इमेज मॉडल दें।
+Marinara पहले **Illustrator** एजेंट का अपना इमेज मॉडल इस्तेमाल करता है, फिर **Images** (इमेज) वाला काम। इसे ठीक करने के लिए **Connections** (कनेक्शन) पैनल में **Jobs** (काम) टैब पर **Images** काम सेट करें, या **Illustrator** एजेंट को उसका अपना इमेज मॉडल दें।
+
+<a id="the-gallery-section"></a>
 
 ## Gallery सेक्शन
 
 **Gallery** में दो टैब हैं, **Images** और **Videos**। हर टैब पर उसमें मौजूद आइटम की गिनती दिखती है। **Videos** टैब में Roleplay और Game चैट के सीन वीडियो रहते हैं, और Conversation चैट के वीडियो संदेश।
+
+चैट की यह Gallery कैरेक्टर या पर्सोना कार्ड की Gallery से अलग है, जो कार्ड के साथ लंबे समय तक रहने वाली आर्ट रखती है। [कैरेक्टर और पर्सोना गैलरी](../characters/galleries.md) देखें।
 
 सेक्शन के ऊपर एक्शन बटन तभी दिखते हैं, जब उनसे जुड़ा फ़ीचर उस चैट पर लागू होता है:
 

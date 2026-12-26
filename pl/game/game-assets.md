@@ -31,7 +31,7 @@ Wbudowane pliki i foldery są chronione. Nie da się ich usunąć ani przenieś�
 **Asset Browser** to menedżer plików dla zasobów gry. Otwórz go z panelu **Settings** (Ustawienia):
 
 1. Otwórz **Settings**.
-2. Przejdź do zakładki **Imports**.
+2. Przejdź do zakładki **Data**.
 3. Znajdź sekcję **Game Assets** i kliknij **Asset Browser**.
 
 Albo otwórz go z gry:
@@ -57,7 +57,7 @@ Musisz być wewnątrz folderu kategorii. Jeśli upuścisz pliki na najwyższym p
 
 ### Wgrywanie z panelu Settings
 
-1. Otwórz **Settings** i przejdź do zakładki **Imports**.
+1. Otwórz **Settings** i przejdź do zakładki **Data**.
 2. W sekcji **Game Assets** wybierz kategorię z listy **Type**: **Music**, **Ambient**, **Sound Effects**, **Sprites** albo **Backgrounds**.
 3. Ustaw miejsce docelowe w polu **Folder** albo zostaw wartość domyślną.
 4. Kliknij **Choose Files** i zaznacz pliki.
@@ -94,7 +94,7 @@ Pliki audio i obrazy mogą mieć do 50 MB każdy. Pliki tekstowe mogą mieć do 
 Każda ścieżka muzyczna musi leżeć w trzypoziomowej ścieżce `state/genre/intensity`, na przykład `exploration/fantasy/calm`. Jeśli ścieżka nie pasuje, wgrywanie kończy się błędem. Dzięki temu układowi Game Mode wie, kiedy odtworzyć każdą ścieżkę.
 
 - Stan: `exploration`, `dialogue`, `combat`, `travel_rest`.
-- Gatunek: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, `custom` albo rodzina stylistyczna settingu (zobacz niżej), na przykład `wuxia`.
+- Gatunek: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama` albo `custom`.
 - Intensywność: `calm`, `tense`, `intense`.
 
 Foldery dźwięków otoczenia, efektów dźwiękowych, sprite'ów i teł nie mają takiej zasady. Ich podfoldery możesz nazywać dowolnie.
@@ -145,7 +145,7 @@ Game Mode i **Sound Cues** (sygnały dźwiękowe) w trybie Roleplay wybierają z
 
 **Zanim zaczniesz:** wybierz model w zadaniu **Embeddings** (embeddingi) w panelu **Connections** (Połączenia) albo zostaw **Marinara's own search** (własne wyszukiwanie aplikacji Marinara). Zobacz [Embeddingi](../connections/providers-reference.md#embeddings).
 
-1. Otwórz **Settings** i przejdź do zakładki **Imports**.
+1. Otwórz **Settings** i przejdź do zakładki **Data**.
 2. W sekcji **Game Assets** włącz **Match assets by meaning**.
 
 Ustawienie jest początkowo wyłączone. Po jego włączeniu Marinara wektoryzuje każdy plik muzyki, dźwięku otoczenia, efektu dźwiękowego i tła, czyli raz tworzy liczby dla każdego pliku. Przy dużej bibliotece to trochę trwa, a do tego czasu scena może korzystać z dopasowania po słowach. Potem wektoryzowane są tylko nowe lub zmienione pliki, na przykład po wgraniu albo po użyciu **Rescan**. Jeśli zmienisz model w zadaniu **Embeddings**, Marinara ponownie wektoryzuje bibliotekę.

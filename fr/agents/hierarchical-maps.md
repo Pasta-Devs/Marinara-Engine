@@ -1,8 +1,6 @@
 # World Maps : installation, création et déplacements
 
-> **Compatibilité actuelle :** ce guide correspond à World Maps **1.8.1**, qui prend en charge Marinara Engine **2.5.2 à 3.x** dans les chats Roleplay et Game.
-
-World Maps donne à ton histoire une carte de lieux qui peuvent s'emboîter les uns dans les autres, par exemple une côte, une ville, un quartier et une auberge. Marinara sait toujours où se trouve l'équipe, et l'IA s'en sert pour rester cohérente. Pour l'essayer : installe **World Maps** dans **Agent Organizer** (organisateur d'agents), redémarre, puis suis le [Démarrage rapide](#quick-start).
+World Maps donne à ton histoire une carte de lieux qui peuvent s'emboîter les uns dans les autres, par exemple une côte, une ville, un quartier et une auberge. Cela fonctionne dans les chats Roleplay et Game. Marinara sait toujours où se trouve l'équipe, et l'IA s'en sert pour rester cohérente. Pour l'essayer : installe **World Maps** dans **Agent Organizer** (organisateur d'agents), redémarre, puis suis le [Démarrage rapide](#quick-start).
 
 Au lieu d'un seul lieu en texte libre, le monde est un ensemble de lieux imbriqués :
 
@@ -300,6 +298,8 @@ Game Mode ajoute une **Hierarchical world map** (carte hiérarchique du monde). 
 
 Quand le dernier message de l'utilisateur établit l'arrivée de l'équipe, la réponse générée par Game peut émettre la commande cachée qui met à jour le lieu hiérarchique. Les détails du lieu actuel ancrent alors le GM (le maître du jeu), l'équipe, les illustrations de la scène et la référence de Storyboard éligible.
 
+<a id="hierarchical-world-map-versus-the-regular-game-map"></a>
+
 ## Carte hiérarchique du monde ou carte de Game classique
 
 Une partie Game peut contenir deux systèmes de carte :
@@ -359,7 +359,7 @@ Ce sont les prompts positifs et négatifs exactement tels qu'affichés dans la r
 
 ## Personnaliser le prompt d'illustration automatique
 
-Ouvre **Settings → Generations → Prompt Overrides** (Paramètres → générations → redéfinitions de prompt) et sélectionne **Maps location artwork**. C'est le modèle global utilisé par Maps pour prévisualiser et générer les illustrations de lieu automatiques. Les variables s'écrivent avec la syntaxe `${variableName}` et s'insèrent depuis l'éditeur.
+Ouvre **Paramètres → Images et vidéo → Remplacements de prompt** et sélectionne **Maps location artwork**. C'est le modèle global utilisé par Maps pour prévisualiser et générer les illustrations de lieu automatiques. Les variables s'écrivent avec la syntaxe `${variableName}` et s'insèrent depuis l'éditeur.
 
 | Variable                                            | Signification                                              |
 | --------------------------------------------------- | ---------------------------------------------------------- |
@@ -425,7 +425,7 @@ Utilise **Export** depuis un chat, un modèle ou l'éditeur d'un monde partagé 
 
 Avant de partager le fichier, vérifie les lorebooks listés, le nombre d'entrées, la taille estimée et la correspondance dépliable entre lieux et lore. Les lorebooks complets peuvent contenir des notes privées ou sans rapport.
 
-Laisse **Include map artwork** (inclure les illustrations de la carte) activé pour regrouper dans le même fichier les images de lieu référencées et les arrière-plans des cartes d'enfants. Désactive-le quand tu veux une sauvegarde plus petite. Les anciens fichiers `.hierarchical-map.json` restent importables.
+Laisse **Include map artwork** (inclure les illustrations de la carte) activé pour regrouper dans le même fichier les images de lieu référencées et les arrière-plans des cartes d'enfants. Désactive-le quand tu veux une sauvegarde plus petite. Les fichiers `.hierarchical-map.json` peuvent aussi être importés.
 
 ### Importer une carte et restaurer son lore portable
 
@@ -515,7 +515,7 @@ Aucun chemin passant par des parents et des enfants actifs et par des liens dire
 
 ### Les prompts d'illustration automatiques contiennent des éléments indésirables
 
-- Le genre de Game apparaît toujours : ouvre **Settings → Generations → Prompt Overrides → Maps location artwork**, retire `${genreLine}` et enregistre.
+- Le genre de Game apparaît toujours : ouvre **Paramètres → Images et vidéo → Remplacements de prompt → Maps location artwork**, retire `${genreLine}` et enregistre.
 - Le style de campagne apparaît alors qu'il devrait être désactivé : vérifie **Chat Settings → Illustrator → Use campaign art style**. Quand cet interrupteur est désactivé, `${campaignArtStyle}` et `${campaignArtStyleLine}` sont vides.
 - Un point de repère parent apparaît sur toutes les images d'enfant : évite `${parentLocationDescription}` et `${locationPath}` dans le modèle, sauf s'ils sont nécessaires.
 - Le prompt négatif contient du texte inattendu : modifie le champ négatif avant de confirmer, puis vérifie le réglage d'image négatif global. Le modèle de Maps ne construit que le prompt positif.

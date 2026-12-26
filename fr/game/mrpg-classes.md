@@ -59,7 +59,7 @@ L'onglet **Classes** de la fiche du personnage décrit chaque classe et liste se
 
 ## Choisir les arbres d'un personnage
 
-**Arbre principal.** Choisis-le avant la partie, dans la section **Game Mode** de l'onglet **Stats** (caractéristiques) d'une fiche de personnage ou de persona de la bibliothèque (voir [Choix MRPG sur une fiche](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Laisse-le sur **Auto** (automatique) pour qu'il soit déduit de la description du personnage et, dans la partie, de sa classe et de ses capacités aussi. Un personnage dont la fiche ne nomme aucun arbre commence comme Blade. Tant qu'un personnage n'a pas gagné sa première expérience, tu peux aussi le modifier dans la partie, dans l'onglet **Classes** de sa fiche, sous **Main tree** (arbre principal).
+**Arbre principal.** Choisis-le avant la partie, dans la section **Game Mode** de la section **Game stats** (caractéristiques de jeu) d'une fiche de personnage ou de persona de la bibliothèque (voir [Choix MRPG sur une fiche](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Laisse-le sur **Auto** (automatique) pour qu'il soit déduit de la description du personnage et, dans la partie, de sa classe et de ses capacités aussi. Un personnage dont la fiche ne nomme aucun arbre commence comme Blade. Tant qu'un personnage n'a pas gagné sa première expérience, tu peux aussi le modifier dans la partie, dans l'onglet **Classes** de sa fiche, sous **Main tree** (arbre principal).
 
 **Caractéristiques fortes et faibles.** La même section de la fiche te permet de choisir jusqu'à deux caractéristiques dans lesquelles le personnage est **Strong in** (fort) et une dans laquelle il est **Weak in** (faible). Chaque partie tire à nouveau la progression cachée de chaque personnage, et ces choix orientent ce tirage. Ils ne définissent aucun nombre.
 
@@ -142,7 +142,7 @@ Les jets hors combat utilisent les caractéristiques MRPG du personnage, celles 
 
 **Un personnage qui rejoint une partie en cours.** Un compagnon qui rejoint l'équipe après le début de la partie arrive au niveau que lui attribue le Game Master. La plupart commencent à un niveau faible, tandis qu'un combattant aguerri peut commencer près du niveau de l'équipe. Le Game Master peut aussi lui donner une progression plus rapide de certaines caractéristiques, pour un talent brut qui rattrapera son retard, ou de meilleures caractéristiques dès le départ, pour quelqu'un qui a déjà un bon niveau. Un nouveau venu au sujet duquel le Game Master ne précise rien commence au niveau 1.
 
-**Invités dans une partie partagée.** Chaque invité construit son propre personnage lorsqu'il rejoint le salon : un nom, une description, un **concept de personnage** pour le Game Master et les mêmes choix de **Game Mode** qu'une fiche (arbre de départ, caractéristiques fortes et caractéristique faible). Choisir l'un de tes personas renseigne ces champs à partir de celui-ci. Utilise le concept pour indiquer au Game Master qui est ton personnage et comment tu aimerais qu'il entre dans l'histoire. Le Game Master intègre le personnage à l'histoire et choisit son arbre frère.
+**Invités dans une partie partagée.** Les parties partagées sont désactivées tant que la personne qui gère le serveur n'active pas le multijoueur. Voir [Multijoueur](../settings/multiplayer.md). Chaque invité construit son propre personnage lorsqu'il rejoint le salon : un nom, une description, un **concept de personnage** pour le Game Master et les mêmes choix de **Game Mode** qu'une fiche (arbre de départ, caractéristiques fortes et caractéristique faible). Choisir l'un de tes personas renseigne ces champs à partir de celui-ci. Utilise le concept pour indiquer au Game Master qui est ton personnage et comment tu aimerais qu'il entre dans l'histoire. Le Game Master intègre le personnage à l'histoire et choisit son arbre frère.
 
 - **Une nouvelle partie.** Tout le monde, l'hôte comme les invités, commence au niveau 1.
 - **Une partie en cours.** Le Game Master définit aussi le niveau de départ, la progression et les caractéristiques de l'invité, comme pour tout nouveau venu.
@@ -154,7 +154,7 @@ Les jets de compétence de chaque joueur utilisent les caractéristiques de son 
 
 ## Faire passer une partie Legacy à MRPG
 
-Une partie Legacy conserve ses fiches Legacy aussi longtemps que tu le souhaites. Pour la faire passer à MRPG, ouvre **Journal**, puis trouve l'encart **MRPG classes** (classes MRPG) dans l'onglet **All** (tout). Sélectionne **Upgrade** (mettre à niveau).
+Une partie Legacy conserve ses fiches Legacy aussi longtemps que tu le souhaites. Pour la faire passer à MRPG, ouvre **Journal**, puis trouve l'encart **MRPG classes** (classes MRPG) dans l'onglet **Timeline** (chronologie). Sélectionne **Upgrade** (mettre à niveau).
 
 Pour chaque membre de l'équipe, l'encart affiche :
 

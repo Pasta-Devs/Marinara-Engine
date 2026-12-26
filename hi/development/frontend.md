@@ -67,7 +67,7 @@ Marinara Engine एक AI चैट ऐप है जिसमें Conversatio
 
 UI और रनटाइम स्टेट के लिए क्लाइंट `packages/client/src/stores/` में Zustand स्टोर का एक सेट इस्तेमाल करता है। परसिस्ट होने वाला स्टोर `ui.store.ts` है। `modal-sizes.store.ts` सिर्फ़ उन डायलॉग का आकार रखता है जिनका आकार बदला जा सकता है, और वह भी अपनी अलग स्टोरेज कुंजी में, ताकि आकार बदलने से UI स्नैपशॉट कभी दोबारा न लिखा जाए। बाकी स्टोर चैट, एजेंट, गेम, लोकल मॉडल रनटाइम, ट्रांसलेशन, डायलॉग और बैकफ़िल की रनटाइम स्टेट रखते हैं।
 
-अभी की स्टोर फ़ाइलें ये हैं: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, और `ui.store.ts`। टेबल-गेम के स्टोर उनके डाउनलोड होने वाले पैकेज में चले गए हैं; `conversation-games.store.ts` सिर्फ़ Conversation के गेम पिकर और सेटअप पर नज़र रखता है। `combat-screen.store.ts` खुली लड़ाई की स्क्रीन और उसका राउंड याद रखता है, ताकि ऊपर की पट्टी पर कॉम्बैट कंट्रोल तभी दिखें। `roleplay-sheet.store.ts` याद रखता है कि Roleplay चैट में किस सदस्य की रूलसेट शीट खुली है।
+अभी की स्टोर फ़ाइलें ये हैं: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, और `ui.store.ts`। टेबल-गेम के स्टोर उनके डाउनलोड होने वाले पैकेज में चले गए हैं; `conversation-games.store.ts` सिर्फ़ Conversation के गेम पिकर और सेटअप पर नज़र रखता है। `combat-screen.store.ts` खुली लड़ाई की स्क्रीन और उसका राउंड याद रखता है, ताकि ऊपर की पट्टी पर कॉम्बैट कंट्रोल तभी दिखें। `roleplay-sheet.store.ts` याद रखता है कि Roleplay चैट में किस सदस्य की रूलसेट शीट खुली है। `impersonate-draft.store.ts` हर चैट का वह ड्राफ़्ट रखता है जो Impersonate यूज़र के भेजने से पहले संदेश बॉक्स में लिखता है।
 
 #### `ui.store.ts`: सेटिंग्स और UI क्रोम
 
@@ -91,13 +91,13 @@ UI और रनटाइम स्टेट के लिए क्लाइं
 परसिस्ट नहीं होता। चालू चैट सेशन पर नज़र रखता है:
 
 - `activeChatId`: कौन-सी चैट दिख रही है।
-- `messages`: अभी का संदेश ऐरे।
-- `isStreaming`, `streamBuffer`: जेनरेशन चल रहा है।
+- `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: जेनरेशन चल रहा है।
 - `inputDrafts`: हर चैट के ड्राफ़्ट संदेश।
-- `currentInput`: चैट इनपुट की अभी की वैल्यू।
 - `perChatTyping`: टाइपिंग इंडिकेटर की स्टेट।
 - `unreadCounts`, `chatNotifications`: नोटिफ़िकेशन बैज।
 - `abortControllers`: चल रहे जेनरेशन रद्द करना।
+
+संदेश इस स्टोर में नहीं हैं: वे React Query कैश (`useChatMessages`) में रहते हैं। चैट इनपुट की मौजूदा वैल्यू `chat.store.ts` में मॉड्यूल-स्तर का स्नैपशॉट है, जिसके अपने एक्सेसर हैं। यह स्टोर की फ़ील्ड नहीं है, इसलिए टाइप करने से स्टोर के सब्सक्राइबर दोबारा रेंडर नहीं होते।
 
 #### `agent.store.ts`: एजेंट एक्ज़ीक्यूशन
 
@@ -107,8 +107,8 @@ UI और रनटाइम स्टेट के लिए क्लाइं
 - `thoughtBubbles`: एजेंट की सोच, जो रियल टाइम में दिखती है।
 - `echoMessages`: echo chamber (नकली दर्शक चैट)।
 - `cyoaChoices`: विकल्पों वाला ब्रांचिंग UI।
-- `debugLog`: परफ़ॉर्मेंस मेट्रिक और टोकन खर्च।
-- `failedAgentTypes`: जिन एजेंट में गड़बड़ी हुई (रीट्राई UI के लिए)।
+- `lastResults`, `taskProgress`: हर एजेंट का सबसे नया नतीजा और लाइव प्रगति की एंट्री।
+- `failedAgentTypes`, `failedAgentFailures`: जिन एजेंट में गड़बड़ी हुई (रीट्राई UI के लिए)।
 
 #### `game-state.store.ts`: RPG साथी
 
@@ -461,7 +461,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 Personal Extensions सर्वर पर सेव, हैश से हूबहू मंज़ूर किया गया सैंडबॉक्स्ड कोड होता है। Addons UI `use-personal-extensions.ts` इस्तेमाल करता है; `PersonalExtensionInjector.tsx` मंज़ूर हुए Browser कोड को एक opaque-origin सैंडबॉक्स्ड iframe के अंदर अलग Worker में चलाता है और चालू चैट के कॉन्टेक्स्ट के न बदलने वाले स्नैपशॉट पहुँचाता है। कॉन्टेक्स्ट के फ़ील्ड हमेशा मौजूद रहते हैं; चालू चैट के बाहर `chatId` और `characterId` `null` होते हैं और `characterIds` खाली रहता है। चालू कैरेक्टर कार्ड और चुने हुए पर्सोना के सीमित फ़ील्ड के लिए अलग से घोषित, हैश से बँधी परमिशन चाहिए। सर्वर एक्सटेंशन एक अलग Node प्रोसेस में, macOS Seatbelt या Linux Bubblewrap के अंदर चलते हैं, और दोनों में से कोई बैकएंड न मिलने पर बंद हो जाते हैं। बाहरी सोर्स के लिए `.env` गेट चाहिए, और लिस्टिंग, मंज़ूरी तथा रनटाइम, तीनों सीमाओं पर Danger Zone वाली सहमति भी।
 
-इस फ़ीचर में बदलाव से पहले [पर्सनल एक्सटेंशन का आर्किटेक्चर](personal-extensions.md) पढ़ें।
+इस फ़ीचर में बदलाव से पहले [पर्सनल एक्सटेंशन का आर्किटेक्चर](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md) पढ़ें।
 
 ## साझा पैकेज (`packages/shared`)
 
@@ -522,7 +522,7 @@ Personal Extensions सर्वर पर सेव, हैश से हूब
 
 ## API एंडपॉइंट
 
-सर्वर (`packages/server`) `/api` के नीचे REST API देता है। यह ऊपरी स्तर का मैप है, पूरी सूची नहीं। सच्चाई का स्रोत `packages/server/src/routes/index.ts` फ़ाइल और अलग-अलग रूट फ़ाइलें हैं।
+सर्वर (`packages/server`) `/api` के नीचे REST API देता है। यह ऊपरी स्तर का मैप है, पूरी सूची नहीं। सच्चाई का स्रोत `packages/server/src/routes/index.ts` फ़ाइल और अलग-अलग रूट फ़ाइलें हैं। वहाँ रजिस्टर किए गए, पर नीचे न बताए गए प्रीफ़िक्स में `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` और `/api/utility-sidecar` शामिल हैं।
 
 ### मुख्य रिसोर्स
 

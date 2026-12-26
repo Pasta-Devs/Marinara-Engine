@@ -11,7 +11,7 @@ Una persona es la tarjeta de personaje que te representa en un chat: tu nombre, 
 
 La persona se crea con una descripción vacía y se abre en el Persona Editor.
 
-5. Abre la pestaña **Card** (Tarjeta) y escribe tu **Description** (Descripción): tu nombre, tu aspecto y cómo actúas.
+5. Abre la sección **Personality & story** (Personalidad e historia) y escribe tu **Description** (Descripción): tu nombre, tu aspecto y cómo actúas.
 6. Haz clic en **Save** (Guardar) en el encabezado.
 
 Después, elígela en el chat donde quieras usarla. Consulta [Elegir tu persona en un chat](choosing-your-persona.md).
@@ -42,7 +42,7 @@ En **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <
 
 ### Hacer flotar el panel Personas (computadora)
 
-Haz clic en **Float Personas** (Hacer flotar Personas) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Haz clic en **Float Personas** (Hacer flotar Personas) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## El Persona Editor
 
@@ -56,37 +56,30 @@ Al abrir una persona, el área de chat se reemplaza por el Persona Editor a pág
 
 Al salir del editor, primero se guardan tus cambios. Si el guardado falla, el editor permanece abierto con tu borrador.
 
-Las pestañas, en orden, son **Metadata**, **Card**, **Convo**, **Lorebook**, **Images** (Imágenes), **Colors** y **Stats**. Cada pestaña salta a su sección de un único formulario largo.
+El editor de personas funciona como el [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance): un panel lateral enumera sus secciones en grupos y el editor muestra una a la vez. Las notas de abajo cubren lo que cambia.
 
-El editor de personas funciona como el [Character Editor](creating-and-editing-characters.md). Las notas de abajo cubren lo que cambia.
-
-| Pestaña | Notas propias de las personas |
+| Sección | Notas propias de las personas |
 | --- | --- |
-| **Metadata** (Metadatos) | Datos de identidad y de biblioteca. Consulta la lista debajo de esta tabla. |
-| **Card** | Consulta [Pestaña Card](#card-tab) más abajo. |
-| **Convo** | Campos que solo se usan en el modo Conversation. Consulta [Perfiles de Conversation Mode](../conversation/profiles.md). |
-| **Lorebook** | Adjunta entradas de lorebook (libro de trasfondo) que se activan cuando esta persona está en el chat. Consulta [Descripción general de los lorebooks](../lorebooks/overview.md). |
-| **Images** | **Character Sheet** (Hoja del personaje), **Sprites** (arte de pie para Game y Roleplay, **Facial Expressions** (Expresiones faciales), **Full-body** (Cuerpo completo) y **Clips**, y **Upload Folder** (Subir carpeta)) y **Gallery** (imágenes y videos de referencia, con **Upload Persona Images** (Subir imágenes de la persona) y **Upload Persona Videos** (Subir videos de la persona)). Consulta [Sprites de personaje](sprites.md) y [Galerías de personajes y personas](galleries.md). |
+| **Basics** (Datos básicos) | El avatar, **Name**, **Creator** (Creador), **Title / comment** (Título / comentario), **Phonetic name** (Nombre fonético, que solo se usa cuando el texto a voz lee tu nombre), **Other names** (Otros nombres) y **Tags**. Los chats de Roleplay pueden mostrar tus otros nombres con el color del nombre. Consulta [Colorear tu nombre en los mensajes](choosing-your-persona.md#color-your-name-in-messages). |
+| **Personality & story** | Consulta [Personalidad e historia](#personality--story) más abajo. |
+| **Appearance** (Apariencia) | Tu aspecto, con **Image tags** (Etiquetas de imagen) y **Wardrobe** (Vestuario), como en los personajes. |
 | **Colors** (Colores) | Colores del nombre, del diálogo y del cuadro de mensaje. Consulta [Colores del personaje y Estadísticas de Roleplay](colors-and-stats.md). |
-| **Stats** (Estadísticas) | Barras de estado y atributos RPG. Consulta [Pestaña Stats](#stats-tab) más abajo. |
+| **Images** (Imágenes) | **Character Sheet** (Hoja del personaje), **Sprites** y **Gallery** (Galería), igual que en los personajes. Consulta [Sprites de personaje](sprites.md) y [Galerías de personajes y personas](galleries.md). |
+| **Dialogue** (Diálogo) | **Example Dialogue** (Diálogo de ejemplo): intercambios de muestra. Sepáralos con `<START>`. Usa `{{user}}` para tu persona y `{{char}}` para el otro personaje. Una persona no tiene saludos. |
+| **Conversation** | Campos que solo se usan en el modo Conversation. Consulta [Perfiles de Conversation Mode](../conversation/profiles.md). |
+| **Lorebook** | Adjunta lorebooks (libros de trasfondo) que se activan cuando esta persona está en el chat. Consulta [Vincular lorebooks a personajes y personas](../lorebooks/linking-to-characters.md). |
+| **Game stats** (Estadísticas de juego) | Barras de estado y atributos RPG. Consulta [Estadísticas de la persona](colors-and-stats.md#persona-stats). |
+| **Card details** (Detalles de la tarjeta) | **Persona ID** (ID de persona) con **Copy** (Copiar), **Version** (Versión, predeterminada `1.0`) con un interruptor **Automatic versioning** (Control de versiones automático), **Creator Notes** (Notas del creador, que nunca se envían a la IA) y **Version history** (Historial de versiones). |
 
-La pestaña **Metadata** muestra:
-
-- **Persona ID** (ID de persona), con **Copy** (Copiar).
-- El recorte del avatar.
-- **Name** y **Creator** (Creador).
-- **Other names** (Otros nombres), apodos, nombres completos o títulos por los que también se conoce a la persona. Los chats de Roleplay pueden mostrarlos con el color del nombre. Consulta [Colorear tu nombre en los mensajes](choosing-your-persona.md#color-your-name-in-messages).
-- **Phonetic name** (Nombre fonético), que solo se usa cuando el texto a voz (text-to-speech) lee tu nombre.
-- **Title / comment** (Título / comentario), una etiqueta corta.
-- **Version** (Versión), con `1.0` como valor predeterminado y un interruptor **Automatic versioning** (Control de versiones automático).
-- **Tags**.
-- **Creator Notes** (Notas del creador), que nunca se envían a la IA.
+Una persona no tiene sección **Greetings & dialogue** (Saludos y diálogo), **Player Setup** (Configuración del jugador), **Voice** (Voz) ni **Prompts & scripts** (Prompts y scripts).
 
 <a id="card-tab"></a>
 
-### Pestaña Card
+<a id="personality--story"></a>
 
-La pestaña **Card** contiene los campos que te describen ante la IA. Cada uno tiene una estimación en vivo de tokens (fragmentos de texto).
+### Personalidad e historia
+
+La sección **Personality & story** contiene los campos que te describen ante la IA.
 
 | Campo | Qué escribir | Se envía a la IA |
 | --- | --- | --- |
@@ -94,42 +87,27 @@ La pestaña **Card** contiene los campos que te describen ante la IA. Cada uno t
 | **Description** | Tu identidad y tu rol generales. | En cada prompt |
 | **Personality** (Personalidad) | Temperamento, comportamiento, hábitos de habla. | Sí |
 | **Backstory** (Trasfondo) | Historia, origen, relaciones. | Sí |
-| **Appearance** (Apariencia) | Aspecto, ropa, detalles visuales. | Sí |
 | **Scenario** (Escenario) | Tu situación predeterminada en los roleplays. | Sí |
 | **Public Face** (Imagen pública) | La tarjeta sin sus partes privadas. | Solo con `{{personaPublicFace}}`, cuando la fuente **Persona** de un agente está en **Public Face** o con **Send Public Face** en un chat de Roleplay |
-| **Example Dialogue** (Diálogo de ejemplo) | Intercambios de muestra. Sepáralos con `<START>`. Usa `{{user}}` para tu persona y `{{char}}` para el otro personaje. | Sí |
 
-La pestaña **Etiquetas de imagen** de **Apariencia**, con sus **Negative tags**, y **Faceta pública** funcionan igual que en los personajes. Consulta [Pestaña Card](creating-and-editing-characters.md#card-tab). Un chat de Roleplay también puede enviar tu **Public Face** en lugar del resto de tu tarjeta. Consulta [Enviar solo tu imagen pública](choosing-your-persona.md#send-only-your-public-face). Los cuadros de texto admiten macros.
+**Public Face** y la pestaña **Image tags** de **Appearance**, con sus **Negative tags** (Etiquetas negativas), funcionan igual que en los personajes. Consulta [Personalidad e historia](creating-and-editing-characters.md#personality--story) y [Apariencia](creating-and-editing-characters.md#appearance). Un chat de Roleplay también puede enviar tu **Public Face** en lugar del resto de tu tarjeta. Consulta [Enviar solo tu imagen pública](choosing-your-persona.md#send-only-your-public-face). Los cuadros de texto admiten macros.
 
 Estas funciones son iguales que en los personajes, pero con la persona como sujeto:
 
 - El botón de varita encima de cada campo lo escribe por ti. Consulta [Escribir un campo de la tarjeta con la varita](creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+- **Wardrobe**, en **Appearance**, contiene atuendos y transformaciones que un chat puede elegir en **Chat Settings → Wardrobe** (Ajustes del chat → Vestuario). Consulta [Vestuario: atuendos y transformaciones](wardrobe.md).
 - **Add Alternative Field** (Añadir campo alternativo), debajo de cada campo, da a los chats seleccionados una versión distinta. La lista **Active in** (Activo en) solo muestra los chats que usan esta persona, y las asignaciones se pausan cuando un chat elige otra persona. Puedes poner nombre a cada alternativa y cambiar entre ellas desde **Chat Settings → Card Field Alternatives** (Ajustes del chat → Alternativas de campos de la tarjeta). Consulta [Usar un campo alternativo en chats seleccionados](creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
-- **Version history** (Historial de versiones) está en la pestaña **Metadata**. Antes de tu primera edición dice `Previous persona states will appear here after the next edit.` **Reset** (Restablecer) elimina todas las instantáneas y establece la versión en 1.0. Consulta [Historial de versiones](creating-and-editing-characters.md#version-history).
+- **Version history** está en la sección **Card details**. Antes de tu primera edición dice `Previous persona states will appear here after the next edit.` **Reset** (Restablecer) elimina todas las instantáneas y establece la versión en 1.0. Consulta [Historial de versiones](creating-and-editing-characters.md#version-history).
 
 <a id="stats-tab"></a>
 
-### Pestaña Stats
+### Estadísticas de juego
 
-La pestaña **Stats** tiene dos bloques separados. Ambos alimentan el HUD, el panel de estadísticas que se muestra en pantalla durante un chat.
-
-- **Enable Persona Stats** (Activar estadísticas de la persona) activa las barras de estado, indicadores de necesidades como el hambre y el ánimo. Un bloque recién activado empieza con Satiety, Energy, Hygiene y Mood, cada una en 100 de 100. El agente **Persona Stats** las ajusta a medida que avanza la historia.
-- **Enable Roleplay Stats** (Activar Estadísticas de Roleplay) activa los Pools (barras como HP y MP) y los Attributes (números como la fuerza). Ambos se explican en [Colores del personaje y Estadísticas de Roleplay](colors-and-stats.md). Un bloque recién activado empieza con HP y MP en 100 de 100 y STR, DEX, CON, INT, WIS y CHA en 10. Se envían con la persona para el combate y Game Mode, y para las tiradas opcionales. Los agentes no los actualizan.
-
-Un bloque **Game Mode Icon** (Icono de Game Mode) define la imagen de tu ficha en un combate de Game Mode. Consulta [Icono de Game Mode](colors-and-stats.md#game-mode-icon). Cuando hay instalado un conjunto de reglas de Game Mode (un conjunto de reglas para juegos de estilo de mesa), un bloque **Ruleset sheets** (Fichas de conjuntos de reglas) contiene tu configuración inicial para él. Consulta [Fichas de conjuntos de reglas](colors-and-stats.md#ruleset-sheets). Los valores que estableces son los predeterminados de inicio para los chats nuevos.
+La sección **Game stats** tiene dos bloques separados: **Enable Persona Stats** (Activar estadísticas de la persona), barras de estado para necesidades como el hambre y el ánimo que el agente **Persona Stats** ajusta a medida que avanza la historia, y **Enable Roleplay Stats** (Activar Estadísticas de Roleplay), reservas como HP y atributos como la fuerza. También tiene **Game Mode Icon** (Icono de Game Mode) y, cuando hay instalado un conjunto de reglas de Game Mode, **Ruleset sheets** (Fichas de conjuntos de reglas). Los valores que estableces son los predeterminados de inicio para los chats nuevos. Consulta [Estadísticas de la persona](colors-and-stats.md#persona-stats) y [Cómo actualizan los agentes tus estadísticas](colors-and-stats.md#how-agents-update-your-stats).
 
 ## Importar y exportar personas
 
-Para importar, haz clic en **Import** en el panel **Personas**. La ventana **Import Persona** acepta archivos `.marinara` y `.json`, y varios a la vez. Un archivo de Marinara restaura todos los datos, los sprites y la estructura de la galería. Un archivo JSON genérico de otra herramienta se mapea campo por campo en una persona nueva. El nombre es obligatorio. Cada archivo muestra una marca de éxito o de fallo.
-
-Para exportar, haz clic en **…** y luego en **Export persona** en el editor, o usa **Export** (Exportar) en el modo de selección. La ventana **Export Persona** (Exportar persona) ofrece dos formatos:
-
-| Formato | Qué obtienes |
-| --- | --- |
-| **Marinara Native** (Nativo de Marinara) | Todos los datos de persona de Marinara, los sprites y los lorebooks adjuntos. Úsalo para mover una persona entre instalaciones de Marinara. |
-| **Compatible JSON** (JSON compatible) | Solo los campos simples de la persona, para otras herramientas. |
-
-Una exportación en lote descarga un solo zip con un archivo por persona.
+Las personas usan la misma ventana de importación y los mismos formatos de exportación que los personajes. Para importar, haz clic en **Import** en el panel **Personas**. La ventana **Import Persona** acepta los mismos archivos que **Import character** (Importar personaje), varios a la vez. Para exportar, haz clic en **…** y luego en **Export persona** en el editor, o usa **Export** (Exportar) en el modo de selección. La ventana **Export Persona** (Exportar persona) ofrece **Marinara Native** (Nativo de Marinara), **Compatible JSON** (JSON compatible) y **Compatible PNG Card** (Tarjeta PNG compatible). Consulta [Importar y exportar personas](import-export.md#import-and-export-personas).
 
 ## Duplicar o eliminar una persona
 
@@ -160,6 +138,7 @@ Para conservar la tarjeta y crear una copia independiente en la otra biblioteca,
 
 - [Elegir tu persona en un chat](choosing-your-persona.md)
 - [Colores del personaje y Estadísticas de Roleplay](colors-and-stats.md)
+- [Vestuario: atuendos y transformaciones](wardrobe.md)
 - [Crear y editar personajes](creating-and-editing-characters.md)
 - [Perfiles de Conversation Mode](../conversation/profiles.md)
 - [Macros](../prompts/macros.md)

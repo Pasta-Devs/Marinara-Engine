@@ -2,14 +2,14 @@
 
 Enlaza un chat de Conversation con un chat de Roleplay o de Game para que ambos compartan el contexto. Con un Roleplay, eliges qué es la Conversation: un lugar para hablar de la historia fuera de personaje (OOC), o tus mensajes de texto con los personajes dentro de la historia.
 
-La sección **Connected Chats** (Chats conectados) de **Chat Settings** (Ajustes del chat) contiene dos funciones distintas. Un enlace de **Connected Chats** es de uno a uno y lo configuras a mano. **Cross-Chat Awareness** (Conciencia entre chats) es un interruptor que funciona por sí solo y permite que un personaje recuerde sus otros chats de Conversation.
+La sección **Connected Chats** (Chats conectados) de **Chat Settings** (Ajustes del chat) contiene dos funciones distintas. Un enlace de **Connected Chats** es de uno a uno y lo configuras a mano. **Cross-Chat Awareness** (Conciencia entre chats) no necesita ningún enlace: permite que un personaje recuerde sus otros chats de Conversation. Consulta [Cross-Chat Awareness](#cross-chat-awareness).
 
 ## Cómo funciona un enlace
 
 Un enlace une una Conversation con un chat de Roleplay o de Game. Cada chat puede tener un solo enlace a la vez.
 
-- La Conversation lee automáticamente los mensajes recientes del chat de historia enlazado, en cada turno, junto con su escena actual del tracker World State (lugar, hora, fecha, clima). Si enlazas un Roleplay, [Detalles de la historia](#detalles-de-la-historia) te permite incluir también a los personajes u ocultar tanto la escena como los personajes.
-- Los personajes pasan información en el otro sentido con comandos, que se describen más abajo. Cuando el enlace es parte de la historia de un Roleplay, tus mensajes de texto nuevos también se unen a esa historia. Si no, el chat de historia no lee la Conversation de vuelta.
+- La Conversation lee automáticamente los mensajes recientes del chat de historia enlazado, en cada turno, junto con su escena actual del tracker World State (lugar, hora, fecha, clima). Si enlazas un Roleplay, [Detalles de la historia](#story-details) te permite incluir también a los personajes u ocultar tanto la escena como los personajes.
+- Los personajes pasan información en el otro sentido con comandos. Consulta [Pasar información a través del enlace](#passing-information-across-the-link). Cuando el enlace es parte de la historia de un Roleplay, tus mensajes de texto nuevos también se unen a esa historia. Si no, el chat de historia no lee la Conversation de vuelta.
 
 ## Enlazar una Conversation con un chat de Roleplay o de Game
 
@@ -20,7 +20,7 @@ Antes de empezar: ten listos los dos chats. Consulta [Gestionar tu lista de chat
 3. Haz clic en **Link to Roleplay or Game**.
 4. Busca el chat en el selector y haz clic en él.
 
-La sección ahora muestra el nombre y el modo del chat enlazado, con un pequeño botón para desenlazar. Haz clic en el nombre para abrir ese chat. Si es un Roleplay, también pregunta [qué es la Conversation](#out-of-character-or-part-of-the-story).
+La sección entonces muestra el nombre y el modo del chat enlazado, con un pequeño botón para desenlazar. Haz clic en el nombre para abrir ese chat. Si es un Roleplay, también pregunta [qué es la Conversation](#out-of-character-or-part-of-the-story).
 
 Si no funcionó: en el selector solo aparecen los chats que aún no están enlazados. Desenlaza primero el otro chat.
 
@@ -44,7 +44,6 @@ Puedes cambiar en cualquier momento. Lo que se dijo mientras la Conversation est
 Algunos enlaces empiezan de otra forma o no permiten elegir:
 
 - Al enlazar un chat privado con el Roleplay que lo abrió, sigue siendo parte de la historia, porque ya lo era.
-- Los enlaces anteriores a esta opción siguen funcionando como antes: parte de la historia si **Follow roleplay time** (Seguir el tiempo del Roleplay) o **Allow character DMs** estaba activado, y fuera de personaje en caso contrario. Si un enlace así está ahora fuera de personaje, los mensajes de la historia ya no llegan a él.
 - Un enlace con un Game no permite elegir, y una escena en curso tampoco.
 
 <a id="count-the-roleplay-as-time-together"></a>
@@ -53,12 +52,12 @@ Algunos enlaces empiezan de otra forma o no permiten elegir:
 
 ## Tiempo juntos
 
-**Time together** (Tiempo juntos) es un interruptor de la sección **Connected Chats** de una Conversation enlazada con un Roleplay o un Game. Un chat privado abierto desde un Roleplay también lo muestra y cuenta el tiempo que pasas en ese Roleplay. El interruptor está desactivado de forma predeterminada y antes se llamaba **Follow roleplay time**.
+**Time together** (Tiempo juntos) es un interruptor de la sección **Connected Chats** de una Conversation enlazada con un Roleplay o un Game. Un chat privado abierto desde un Roleplay también lo muestra y cuenta el tiempo que pasas en ese Roleplay. El interruptor está desactivado de forma predeterminada.
 
 Cuando está activado, tu tiempo con los personajes del chat enlazado cuenta como tiempo con ellos en la Conversation:
 
 - Los mensajes autónomos esperan mientras juegas el chat enlazado. Un turno nuevo allí termina una serie de mensajes de seguimiento en curso, igual que lo haría una respuesta en la Conversation. Los tiempos, las esperas y el límite diario no cambian.
-- Los mensajes autónomos ya no les dicen a los personajes que has estado en silencio o ausente.
+- Los mensajes autónomos no les dicen a los personajes que has estado en silencio o ausente.
 - **Last contact** en la tarjeta de presencia cuenta los mensajes de los personajes en el chat enlazado.
 
 Funciona igual tanto si la Conversation está fuera de personaje como si es parte de la historia.
@@ -70,7 +69,7 @@ Funciona igual tanto si la Conversation está fuera de personaje como si es part
 Entonces la Conversation consiste en mensajes de texto entre tú y los personajes de la historia, no en un chat sobre la historia desde fuera:
 
 - El Roleplay recibe lo que la Conversation le pasa como mensajes de texto que los personajes conocen, no como notas fuera de personaje.
-- El Roleplay ya no ofrece a sus personajes la etiqueta `<ooc>`.
+- El Roleplay no ofrece a sus personajes la etiqueta `<ooc>`.
 - Un mensaje directo del Roleplay, el del narrador o el tuyo con `/dm`, ata los dos chats entre sí durante un tiempo. Dura hasta 8 rondas, y una ronda es tu mensaje y las respuestas a él. Cuando el chat pasa algo con `[influence]`, o cuando vuelves a escribir en el Roleplay, termina después de 2 rondas más. Cada `[influence]` posterior le da 2 rondas otra vez, pero nunca más de las 8 en total. El siguiente mensaje directo lo inicia de nuevo.
 - Durante ese tiempo, los personajes de la Conversation se guían por el tiempo de la historia: la hora y la fecha del tracker World State del Roleplay, o lo que muestran sus mensajes recientes. El reloj real y los horarios de los personajes para hoy quedan fuera del prompt (las instrucciones enviadas a la IA). Un personaje que según su horario está ocupado o desconectado responde a tu mensaje sin espera. Un estado que pongas tú sigue contando. Después vuelven el reloj y los horarios. Las horas de los mensajes del chat, la presencia y los mensajes autónomos siempre siguen el tiempo real.
 - Un reloj junto al nombre del personaje, en la parte superior de la Conversation, indica que tu próximo mensaje sigue el tiempo de la historia. Selecciona el nombre para ver qué hora es allí y durante cuántas rondas más.
@@ -103,21 +102,27 @@ El objetivo proviene de un campo personalizado llamado **Goal** o **Goals** en l
 
 En la Conversation no se ejecuta ningún tracker ni se envían solicitudes adicionales. Los campos que ocultes en una tarjeta del tracker o desactives en los ajustes del Character Tracker quedan excluidos. Si el Character Tracker está desactivado en el Roleplay, la Conversation solo recibe la escena. Los enlaces con un Game no ofrecen este interruptor.
 
-## Cross-Chat Awareness
+### Cross-Chat Awareness
 
-**Cross-Chat Awareness** es un interruptor de la sección **Connected Chats** de una Conversation. Su descripción dice "Characters know what happens in their other chats". Cuando un personaje está en más de un chat de Conversation, puede recordar y mencionar lo que ocurrió en los otros. Marinara empareja esos chats por personaje compartido, no por usuario compartido. Está activado de forma predeterminada y no necesita ningún enlace.
+Sin ningún enlace, una Conversation también puede conocer los otros chats de sus personajes. **Cross-Chat Awareness** es un interruptor de la sección **Connected Chats** de una Conversation. Su descripción dice "Characters know what happens in their other chats". Cuando un personaje está en más de un chat de Conversation, puede recordar y mencionar lo que ocurrió en los otros. Marinara empareja esos chats por personaje compartido, no por usuario compartido. Está activado de forma predeterminada.
 
-Cada línea indica quién habló. Una respuesta en un chat grupal en modo Merged se divide en una línea por personaje, una tarjeta **From** de un Roleplay se lee como lo que dijo la historia, y lo que una respuesta pasó con `[influence]` se lee como algo pasado. Los mensajes ocultos para un personaje también siguen ocultos para ese personaje en sus otros chats.
+En el prompt, cada línea de otro chat indica quién habló. Una respuesta en un chat grupal en modo Merged se divide en una línea por personaje, una tarjeta **From** de un Roleplay se lee como lo que dijo la historia, y lo que una respuesta pasó con `[influence]` se lee como algo pasado. Los mensajes ocultos para un personaje también siguen ocultos para ese personaje en sus otros chats.
+
+<a id="passing-information-across-the-link"></a>
 
 ## Pasar información a través del enlace
 
-Los personajes escriben estos comandos dentro de sus mensajes, y Marinara los quita del texto que ves. No necesitas hacer nada. Así es como los dos chats se comunican entre sí. Las etiquetas antiguas `<influence>` y `<note>` siguen funcionando.
+Los personajes escriben estos comandos dentro de sus mensajes, y Marinara los quita del texto que ves. No necesitas hacer nada. Las etiquetas `<influence>` y `<note>` también funcionan.
 
 | Comando | Qué hace |
 | --- | --- |
 | `[influence]` | Un empujón único desde la Conversation hacia el chat de historia enlazado, o desde un chat privado hacia el Roleplay que lo abrió. La siguiente respuesta de la historia lo usa. Un Roleplay lo conserva en el historial de esa respuesta, así que los turnos posteriores todavía lo conocen y, cuando el enlace es parte de la historia, también saben si vino de mensajes de texto privados o de un chat grupal. Si regeneras esa respuesta, lo usa de nuevo, y si la respuesta falla, la siguiente lo recibe. Un Game lo usa una vez, cuando empieza la siguiente respuesta. |
 | `[note]` | Guarda un dato duradero de la Conversation, o de un chat privado, en el chat de historia. Permanece en el prompt del chat de historia en cada turno hasta que lo borras. |
 | `<ooc>` | Permite que un personaje de Roleplay salga de la historia y responda a la Conversation enlazada. Marinara publica el texto allí. |
+
+### Conversation Notes
+
+Los datos `[note]` guardados aparecen en una sección **Conversation Notes** (Notas de la conversación) en **Chat Settings** del chat de historia. Cada nota tiene un botón de eliminar. **Clear all notes** (Borrar todas las notas) las quita todas después de que confirmes, y esto no se puede deshacer. Si no hay notas, la sección dice que las notas guardadas con `[note]` aparecerán allí.
 
 <a id="texts-join-the-story"></a>
 
@@ -152,7 +157,7 @@ Las tarjetas muestran lo que pasó de un chat al otro. Cada una tiene un botón 
 
 <a id="text-a-character-from-the-story"></a>
 
-### Escribir a un personaje desde la historia
+## Escribir a un personaje desde la historia
 
 Para escribir a un personaje sin salir del Roleplay, abre el menú más junto al cuadro de mensaje y elige **Text a character** (Escribir a un personaje), o escribe `/dm`. Elige a quién escribes y redacta el mensaje. Con una Conversation enlazada, la lista también empieza con **Everyone in the linked chat** (Todos en el chat enlazado): el mensaje entra como uno normal y el grupo responde como de costumbre. Cuando eliges a un personaje y el chat enlazado tiene varios, el mensaje empieza con `@Name`, para que ese personaje responda. **Send to** (Enviar a) te deja elegir **Linked chat** (Chat enlazado) o **Private chat** (Chat privado). Sin una Conversation enlazada, o cuando ese personaje no está en ella, el mensaje va a un chat privado con él, que Marinara crea la primera vez.
 
@@ -175,10 +180,6 @@ Para cualquier otro mensaje:
 
 Con `group`, el mensaje va a todos en el chat enlazado, sin elegir a ningún personaje. Si ese chat está fuera de personaje, es un mensaje corriente allí y no forma parte de la historia.
 
-### Conversation Notes
-
-Los datos `[note]` guardados aparecen en una sección **Conversation Notes** (Notas de la conversación) en **Chat Settings** del chat de historia. Cada nota tiene un botón de eliminar. **Clear all notes** (Borrar todas las notas) las quita todas después de que confirmes, y esto no se puede deshacer. Si no hay notas, la sección dice que las notas guardadas con `[note]` aparecerán allí.
-
 <a id="switching-between-connected-chats"></a>
 
 ## Cambiar entre chats conectados
@@ -189,8 +190,15 @@ Para mantener el control dentro de Chat Settings, elige **Put back in Chat Setti
 
 ## Otros controles en esta sección
 
-- **Discord webhook URL**: un cuadro sin etiqueta, solo con un marcador de posición que empieza por `https://discord.com/api/webhooks/`. Pega una URL de webhook para reflejar los mensajes del chat en un canal de Discord. Tiene su propia guía.
+- **Discord Mirror** (Espejo de Discord): un campo con un marcador de posición que empieza por `https://discord.com/api/webhooks/`. Pega una URL de webhook para reflejar los mensajes del chat en un canal de Discord. Consulta [Espejo de mensajes de Discord](../integrations/discord-mirror.md).
 - **Allow Noodle references** (Permitir referencias de Noodle): permite que la línea de tiempo de Noodle extraiga mensajes recientes de este chat. Está desactivado de forma predeterminada y solo aparece cuando Noodle está instalado.
 - **Allow character DMs** (Permitir mensajes directos de personajes), en Roleplay: permite que un personaje de Roleplay abra un nuevo mensaje directo de Conversation contigo desde dentro de la historia. Está desactivado de forma predeterminada y funciona incluso sin enlace. Si el Roleplay está enlazado con una Conversation que es parte de la historia y el personaje está en ella, el mensaje llega allí en su lugar. Todos los demás te escriben en un chat privado. Encima del mensaje, una tarjeta **From** con el nombre del Roleplay muestra el mensaje del Roleplay al que responde. El personaje lee esa tarjeta como contexto de la historia, no como algo que escribiste tú en el mensaje directo. La respuesta del Roleplay muestra una tarjeta **Text from** donde se envió el mensaje directo, y el narrador lo recuerda en turnos posteriores. El narrador también puede enviar un mensaje directo a un chat privado con ese personaje en lugar del enlazado.
 
 Mientras respondes al mensaje directo de un personaje, a la Conversation se le dice que se trata de mensajes de texto y que encontrarse en persona con ese personaje continúa en el Roleplay. Pasa lo que resulta de esos mensajes de texto con `[influence]` cuando ese comando está activado, en lugar de iniciar una escena con `[scene]`. Los planes con otros personajes del mismo chat todavía pueden iniciar una escena.
+
+## Guías relacionadas
+
+- [Modo Conversation: primeros pasos](../conversation/getting-started.md): mensajes autónomos y horarios.
+- [Modo Roleplay: primeros pasos](../roleplay/getting-started.md): el lado de la historia de un enlace.
+- [Peek Prompt: ver qué recibió la IA](peek-prompt.md): ver qué leyó un chat del otro.
+- [Referencia de comandos con barra](slash-commands.md): `/dm` y los demás comandos.

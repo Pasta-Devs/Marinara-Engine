@@ -42,7 +42,7 @@ CharacterTavern hat seine Website neu aufgebaut und bietet den Zugang, den Marin
 
 1. Klick im Hinweis auf **Open CharacterTavern** (CharacterTavern öffnen). Die Seite öffnet sich in einem neuen Tab.
 2. Lade die Kartendatei von character-tavern.com herunter.
-3. Klick im Hinweis auf **Import Character** (Charakter importieren) und wähl die Datei aus. Siehe [Charakterkarten importieren und exportieren](import-export.md).
+3. Klick im Hinweis auf **Charakter importieren** und wähl die Datei aus. Siehe [Charakterkarten importieren und exportieren](import-export.md).
 
 Charaktere, die du bereits von dort importiert hast, bleiben in deiner Bibliothek.
 
@@ -97,7 +97,7 @@ Bevor du anfängst: Zum Chatten mit dem Charakter brauchst du eine funktionieren
 3. Klick auf **Import** (Importieren). Das Fenster **Import Card** öffnet sich und fragt **Where should this card live?**
 4. Kreuz optional **Split description into fields** (Beschreibung in Felder aufteilen) an. Siehe [Importoptionen](import-export.md#import-options).
 5. Klick auf **Import as Character**, um die Karte zu **Characters** hinzuzufügen, oder auf **Import as Persona**, um sie zu **Personas** hinzuzufügen.
-6. Hat die Karte ein eingebettetes Lorebook, zeigt ein Panel **Embedded lorebook found**, wie viele Einträge es hat. Klick auf **Import Lorebook**, um zusätzlich ein eigenständiges Lorebook anzulegen, oder auf **No Import**, um es nur in der Karte zu behalten. **Back** führt zurück zu Schritt 5.
+6. Hat die Karte ein eingebettetes Lorebook, zeigt ein Panel **Embedded lorebook found**, wie viele Einträge es hat. Klick auf **Lorebook importieren**, um zusätzlich ein eigenständiges Lorebook anzulegen, oder auf **Skip lorebook**, um es nur in der Karte zu behalten. Siehe [Karten mit eingebautem Lorebook](import-export.md#cards-with-a-built-in-lorebook). **Back** führt zurück zu Schritt 5.
 7. Warte, solange die Schaltfläche **Importing...** zeigt. Eine Meldung lautet `Imported "Name" successfully!`
 8. Öffne **Characters** (oder **Personas**), um die importierte Karte zu finden.
 
@@ -107,7 +107,7 @@ Wenn es nicht funktioniert hat: Lies die Fehlermeldung in der Toast-Meldung. Bei
 
 Ist die importierte Karte schon in deiner Bibliothek (früher von derselben Seite heruntergeladen oder mit demselben Namen und Ersteller), hält der Import bei **Bereits in deiner Bibliothek** an. Wähle **„Name“ aktualisieren**, um deine Kopie direkt zu aktualisieren, **Als neuen Charakter hinzufügen**, um beide zu behalten, oder **Diese Karte überspringen**. Um die Karte mit einem Charakter zu verknüpfen, der auf einem anderen Weg kam, klick im Fenster **Karte importieren** auf **Einen vorhandenen Charakter aktualisieren…** und wähle ihn aus der Liste. Siehe [Einen vorhandenen Charakter aktualisieren](import-export.md#update-a-character-you-already-have).
 
-Um nach einer neueren Version einer hier heruntergeladenen Karte zu suchen, öffne den Charakter, klick neben **Speichern** auf **⋯** und wähle **Nach Update suchen**. Der Card Browser öffnet sich bei dieser Karte.
+Um nach einer neueren Version einer hier heruntergeladenen Karte zu suchen, öffne den Charakter, klick neben **Speichern** auf **…** (**Weitere Aktionen**) und wähle **Nach Update suchen**. Der Card Browser öffnet sich bei dieser Karte.
 
 ### Download as PNG
 

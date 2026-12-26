@@ -1,6 +1,8 @@
 # Game Mode : jouer avec un ensemble de règles
 
-Un ensemble de règles explique à Game Mode le fonctionnement d'un système sur table : les dés d'un test, le contenu de la feuille de personnage, les ressources dépensées, ce qu'un repos rend et, pour certains ensembles de règles, le déroulement d'un combat entier. Utilise ce guide pour obtenir un ensemble de règles, le choisir pour une partie et voir ce qui change en jeu. Une partie sans ensemble de règles utilise les règles propres à Marinara, décrites dans les autres guides de Game Mode.
+Un ensemble de règles indique à Marinara comment fonctionne un système de jeu sur table : quels dés lancer pour un test, ce qui figure sur la fiche de personnage, quelles ressources dépenser, ce qu'un repos restaure et, pour certains ensembles, comment se déroule tout un combat. Ce guide explique comment obtenir ou créer un ensemble de règles et utiliser ses tests et ses fiches, en Game Mode et en Roleplay. Une partie sans ensemble de règles utilise les règles propres à Marinara, décrites dans les autres guides de Game Mode.
+
+Pour jouer un chat Roleplay avec un ensemble de règles, voir [Roleplay : jouer avec un ensemble de règles](../roleplay/rulesets.md).
 
 <a id="get-a-ruleset"></a>
 
@@ -13,14 +15,25 @@ Pour installer un ensemble de règles officiel comme 5e (SRD 5.1) :
 3. Trouve l'ensemble de règles. Les ensembles de règles portent l'étiquette **Rules** (règles).
 4. Choisis **Install** (installer).
 
-Lance ensuite une nouvelle partie et choisis-le (voir plus bas). Les ensembles de règles viennent de deux endroits :
+Lance ensuite une nouvelle partie et choisis-le (voir ci-dessous). Les ensembles de règles viennent de trois sources :
 
 - Les ensembles de règles **officiels** s'installent comme ci-dessus.
 - Les ensembles de règles de la **communauté** s'importent depuis un fichier ou depuis le dépôt GitHub d'un auteur. Ils sont rangés selon leur provenance, comme `local/ember-roads` ou `alice/v20`.
+- **Tes propres** ensembles de règles sont créés avec le [constructeur d'ensembles de règles](#make-your-own-ruleset).
 
 Chacun de ces ensembles fonctionne aussi dans un chat Roleplay. Voir [Roleplay : jouer avec un ensemble de règles](../roleplay/rulesets.md).
 
-L'import utilise le même interrupteur **Allow custom Agent imports** (autoriser l'import d'agents personnalisés) que les agents importés. Tant qu'il est désactivé, les ensembles de règles importés sont exclus des nouvelles parties, et les parties qui en utilisent déjà un continuent de fonctionner. Une partie sur un ensemble de règles importé se joue toujours sur la version exacte avec laquelle elle a été créée. Pour écrire le tien, voir [Écrire des ensembles de règles Game Mode](../extending/writing-rulesets.md).
+L'import utilise le même interrupteur **Autoriser l'import d'agents personnalisés** que les agents importés (**Paramètres → Avancé → Zone de danger**). Tant qu'il est désactivé, les ensembles de règles importés sont exclus des nouvelles parties, et les parties qui en utilisent déjà un continuent de fonctionner. Une partie sur un ensemble de règles importé utilise toujours la version exacte sur laquelle elle a été créée.
+
+### Importer un fichier d'ensemble de règles
+
+Avant de commencer : active **Autoriser l'import d'agents personnalisés**.
+
+1. Ouvre le panneau **Agents** et choisis **Importer des agents** (l'icône de téléchargement en haut du panneau).
+2. Choisis **Ensemble de règles Game Mode**, puis le fichier `.json` ou `.ruleset.json` de l'ensemble de règles.
+3. Lis les informations de vérification et choisis **Importer**.
+
+L'ensemble de règles apparaît dans la section **Règles** du panneau et dans le choix **Règles** de l'assistant de configuration. Pour en savoir plus, notamment sur l'import d'une version modifiée, voir [Essayer ton ensemble de règles](../extending/writing-rulesets.md#try-your-ruleset). Pour écrire un fichier d'ensemble de règles à la main, voir [Écrire des ensembles de règles de Game Mode](../extending/writing-rulesets.md).
 
 Le texte propre à un ensemble de règles, comme les noms de compétences, les sorts et le texte du Game Master (GM, le maître du jeu), suit la langue définie dans **Settings** (Paramètres). Un ensemble de règles officiel ne télécharge que la traduction dans cette langue, en récupère une nouvelle quand tu changes de langue, et utilise l'anglais pour une langue qu'il n'a pas. Un ensemble de règles importé depuis un fichier ne garde que la traduction dans la langue que tu avais lors de l'import. Pour changer de langue, importe à nouveau le fichier.
 
@@ -164,6 +177,8 @@ Certains nombres de la fiche appartiennent à l'ensemble de règles : une ressou
 
 Les valeurs vivantes appartiennent au message dans lequel elles ont changé. Si tu passes à une autre version d'un tour par un swipe (une réponse alternative), ou si tu le régénères, la fiche revient à son état d'avant ce tour : rien n'est donc dépensé deux fois.
 
+<a id="edit-the-ruleset-sheet"></a>
+
 ### Modifier la fiche de l'ensemble de règles
 
 Change la construction du personnage elle-même, par exemple après une montée de niveau.
@@ -183,6 +198,76 @@ Si ça n'a pas marché et que le package de l'ensemble de règles a été suppri
 Certains ensembles de règles tiennent une fiche pour toute l'équipe, comme un équipage ou une compagnie. Elle s'affiche sur l'écran de jeu près de la carte, sous le nom que lui donne l'ensemble de règles. Clique sur ce nom pour l'ouvrir. Le GM la tient à jour comme la fiche de chaque personnage et, quand l'ensemble de règles le permet, tu peux la modifier aussi. Si quelqu'un d'autre a enregistré la fiche d'équipe pendant que tu la modifiais, tu vois sa version. **Save** (enregistrer) la remplace par la tienne, et **Cancel** (annuler) garde la sienne.
 
 Un ensemble de règles peut aussi utiliser des **Progress clocks** (horloges de progression) : des cercles divisés en segments que le GM remplit à mesure que quelque chose monte, comme une alarme qui se déclenche. Elles s'affichent près de la carte, chacune avec son nombre de segments remplis, et indiquent **Done** une fois pleines.
+
+<a id="make-your-own-ruleset"></a>
+
+## Créer ton propre ensemble de règles
+
+Le constructeur d'ensembles de règles crée un petit ensemble de règles à partir d'un formulaire : la façon dont les tests se lancent, ce qui figure sur la fiche et ce qui est dit au narrateur ou au GM. Utilise-le pour un système que Marinara n'a pas. Un ensemble de règles que tu crées fonctionne comme un ensemble installé, en Roleplay et en Game Mode : il apparaît dans le choix **Règles** de l'assistant de configuration des nouvelles parties.
+
+Le constructeur s'ouvre depuis la section **Réglages du chat → Ensemble de règles** d'un chat Roleplay. Les salons multijoueurs n'ont pas cette section.
+
+Avant de commencer : active **Autoriser l'import d'agents personnalisés** (**Paramètres → Avancé → Zone de danger**), car le constructeur enregistre l'ensemble de règles comme le fait un import.
+
+1. Ouvre un chat Roleplay, puis **Réglages du chat → Ensemble de règles**, et clique sur **Nouvel ensemble de règles…**.
+2. Saisis un nom dans **Name** (nom).
+3. Sous **Dice** (dés), choisis comment les tests se lancent (voir le tableau ci-dessous). Ce choix remplit des caractéristiques, des réserves et des pistes de départ, que tu peux modifier.
+4. Modifie **Difficulties** (difficultés), **Stats** (caractéristiques), **Skills** (compétences) et le reste du formulaire. La plupart des sections s'expliquent d'elles-mêmes en une ligne sous leur titre.
+5. Clique sur **Create ruleset** (créer l'ensemble de règles).
+
+Marinara enregistre l'ensemble de règles. Dans un chat sans ensemble de règles, elle active aussi le nouveau. Un chat qui a déjà un ensemble de règles le garde, avec ses fiches ; pour changer, choisis le nouvel ensemble de règles dans la liste.
+
+Si un ensemble de règles installé lance déjà les dés de la façon que tu as choisie, la section **Dice** le nomme. Chaque ensemble de règles est une fiche distincte sur chaque personnage : pour garder une seule fiche par personnage, joue avec cet ensemble de règles ou modifie-le au lieu d'en créer un autre.
+
+| Dés | Comment un test se lance |
+| --- | --- |
+| **d20 + modifier** (d20 + modificateur) | Un d20 plus la caractéristique et la compétence, contre un nombre de difficulté. |
+| **2d6 bands** (2d6 par paliers) | 2d6 plus la caractéristique : 10 ou plus est une réussite forte, 7 à 9 une réussite faible, 6 ou moins un échec. |
+| **Dice pool** (réserve de dés) | Un dé par point de caractéristique et de compétence. Chaque dé qui atteint le nombre cible compte. Tu choisis d6 ou d10, et la cible. |
+| **Highest d6** (d6 le plus haut) | Un d6 par point, en gardant le plus haut : 6 est une réussite totale, 4 ou 5 une réussite partielle, deux 6 une réussite critique. |
+| **Percentile** (pourcentage) | Un d100. Le test réussit à un résultat égal ou inférieur au nombre de la compétence. |
+| **Hope and Fear** (espoir et peur) | Deux d12 plus la caractéristique. Le dé le plus haut indique si le résultat s'accompagne d'Espoir ou de Peur. |
+| **No dice** (sans dés) | Aucun dé n'est lancé. La caractéristique et la compétence sont additionnées et comparées à la difficulté. |
+
+<a id="change-a-ruleset-you-made"></a>
+
+### Modifier un ensemble de règles que tu as créé
+
+1. Active l'ensemble de règles pour un chat Roleplay.
+2. Dans **Chat Settings → Ruleset**, clique sur **Edit ruleset** (modifier l'ensemble de règles).
+3. Fais tes modifications et clique sur **Save new version** (enregistrer une nouvelle version).
+
+Le chat passe à la nouvelle version et garde chaque fiche. Renommer une caractéristique, une compétence, une réserve ou une colonne de liste conserve ce que chaque personnage y a inscrit. Un autre chat sur le même ensemble de règles passe à la nouvelle version quand tu cliques sur **Ajouter les fiches manquantes** dans ce chat. Une partie de Game Mode garde la version exacte sur laquelle elle a été créée.
+
+Le bouton **Edit ruleset** apparaît pour un ensemble de règles que tu as créé ou importé depuis un fichier, quand le formulaire peut le contenir en entier : un ensemble créé par le constructeur, ou un fichier écrit à la main qui n'utilise que ce que montre le formulaire. Le bouton n'apparaît pas pour un ensemble de règles issu d'un package ou d'un dépôt. Le constructeur n'ouvre jamais un ensemble de règles qui contient davantage, comme des règles de combat ou des commentaires : il ne peut donc pas perdre ce qu'il ne montre pas. Le bouton n'apparaît par ailleurs que dans un chat qui joue la version la plus récente ; dans un chat sur une version plus ancienne, clique d'abord sur **Add missing sheets**.
+
+<a id="lay-out-the-sheet"></a>
+
+### Organiser la fiche
+
+| Dans le formulaire | Sur la fiche |
+| --- | --- |
+| L'ordre des lignes | Les caractéristiques, compétences, réserves, pistes, champs et onglets de listes s'affichent dans l'ordre du formulaire. Fais glisser une ligne par sa poignée pour la déplacer, ou mets le focus sur la poignée et appuie sur les touches fléchées haut et bas. |
+| Le **Group** (groupe) d'une caractéristique ou d'une compétence | Les caractéristiques ou compétences du même groupe s'affichent sous un même titre. |
+| **Skill ranks** (rangs de compétence) | Les rangs que tu choisis pour chaque compétence sur la fiche, chacun avec ce qu'il ajoute : au total d'un jet de d20 ou de 2d6, des dés pour une réserve, des points pour un pourcentage. |
+| **Show ranks on the sheet as** (afficher les rangs sur la fiche sous forme de) | Ce que la fiche affiche à côté de chaque compétence et de chaque sauvegarde entraînées : **Check value (+2)** (valeur de test), le **Rank name** (nom du rang), **Dots (●●○)** (points), **Roman numerals (II)** (chiffres romains) ou le **Rank number (2)** (numéro du rang). Les tests et la copie de la fiche que reçoit le narrateur ne changent pas. |
+| **Practice meter** (jauge de pratique) | Chaque compétence entraînée montre où elle en est vers son prochain rang, de 0 à 99 %. La pratique dans l'histoire fait monter la jauge, et une montée de rang la fait repartir de zéro. Tu peux la corriger sur la fiche. Sous **No meter for:** (pas de jauge pour), coche un groupe pour en exclure les compétences. |
+| **Number** (nombre), **Bar** (barre) ou **Dots** (points) sur une réserve ou une piste | Le nombre seul, une barre de remplissage à côté, ou une rangée de points remplis jusqu'à ce nombre, un point par unité. Plus de 20 points s'affichent sous forme de barre. |
+| **Lists** (listes) | Chaque liste a son propre onglet, qui porte le nom de la liste sauf si tu saisis un autre nom d'onglet. Les listes qui ont le même nom d'onglet partagent un onglet. |
+| Les colonnes d'une liste | Chaque ligne a un nom, plus tes colonnes : **Text** (texte), **Number** ou **Checkbox** (case à cocher). La première colonne de cases à cocher s'affiche sous forme de coche à côté de chaque nom. |
+
+<a id="tell-the-narrator-about-your-rules"></a>
+
+### Expliquer tes règles au narrateur
+
+La section **Prompts** contient ce qui est dit au narrateur, ou au GM d'une partie, sur ton ensemble de règles. **Tests** et **Tenue des fiches** affichent un texte par défaut ; laisse l'un ou l'autre vide pour utiliser ce texte. Les retours à la ligne deviennent des espaces. Les noms et les prompts ne peuvent contenir ni crochets ni doubles accolades, car les balises et les macros du narrateur les utilisent.
+
+| Zone | À quoi elle sert |
+| --- | --- |
+| **Checks** | Quand demander un test, et comment choisir la compétence et la difficulté. |
+| **Keeping the sheets** | Comment les fiches changent en cours de jeu. |
+| **Rules reference** (référence des règles) | Les règles maison et tout ce que le narrateur doit toujours avoir sous les yeux. |
+| **World (Game Mode)** | Lue une fois, quand une partie de Game Mode est créée avec l'ensemble de règles, pour que son monde convienne aux règles. |
 
 ## Guides associés
 

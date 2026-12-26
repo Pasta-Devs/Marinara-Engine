@@ -70,7 +70,7 @@
 | `/emote` | 列出或切换立绘表情。也可以用 `/emotion`、`/sprite`。格式：`/emote [expression]`。 |
 | `/roll` | 掷骰子并把结果发出来。也可以用 `/r`、`/dice`。格式：`/roll [dice (optional)]`。 |
 | `/random` | 让模型加一个意外事件。也可以用 `/rand`、`/event`。 |
-| `/scene` | 从这段对话分支出一个 Roleplay 场景。也可以用 `/rp`。格式：`/scene [description (optional)]`。 |
+| `/scene` | 从聊天分支出一个 Roleplay 场景。在 Conversation 和 Roleplay 中都能使用。也可以用 `/rp`。格式：`/scene [description (optional)]`。 |
 | `/illustrate` | 仅限 Roleplay。生成一张图库图像，需要 Illustrator 智能体。也可以用 `/ill`。格式：`/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`。 |
 | `/html` | 仅限 Roleplay。在最新回复的末尾生成一件世界观内的物件，例如 `a spellbook page`。格式：`/html [what you want]`。 |
 | `/video` | 仅限 Roleplay。为最新回复或你的描述生成一段短片，显示在这条回复下方。遵循 Illustrator 的 **First frame**(首帧) 设置，需要 Illustrator。格式：`/video [description]`。 |
@@ -79,7 +79,7 @@
 | `/impersonate_post` | 立即撰写并发布用户角色的回复，不受 **Result goes to** 影响。也可用 `/impp`、`/imp_post`。格式：`/impersonate_post [direction (optional)]`。 |
 | `/impersonate_prompt` | 设定本聊天里 `/impersonate` 使用的指令。也可以用 `/imp_prompt`。格式：`/impersonate_prompt [prompt or reset]`。 |
 
-这些命令大多在 Roleplay 中效果最好。`/scene` 要在 Conversation 中运行。`/impersonate` 和 `/impersonate_prompt` 在 Conversation 中不可用。
+这些命令大多在 Roleplay 中效果最好。`/impersonate` 和 `/impersonate_prompt` 在 Conversation 中不可用。
 
 ### 引导回复
 
@@ -136,11 +136,11 @@
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` 不需要智能体，无论 **HTML Artifacts**(HTML 物件) 是否开启都能用。在 **Roleplay Commands**(Roleplay 命令) 下开启 **HTML Artifacts** 后，旁白也可以用 `[html: prompt="..."]` 发出同样的请求。见[按需生成物件](../roleplay/getting-started.md#artifacts-on-demand)。
+`/html a terminal readout` 不需要智能体，无论 **HTML Artifacts**(HTML 物件) 是否开启都能用。在 **Roleplay Commands**(Roleplay 命令) 下开启 **HTML Artifacts** 后，旁白也可以用 `[html: prompt="..."]` 发出同样的请求。见[按需生成物件](../roleplay/commands.md#artifacts-on-demand)。
 
 ### 代写你的回复
 
-`/impersonate ask about the weather` 会用你的用户角色的口吻写一条回复。用户角色就是在聊天里代表你的那个角色，在提示词里写作 `{{user}}`。这两条命令在 Conversation 中不可用。
+`/impersonate ask about the weather` 会用你的用户角色的口吻写一条回复。见[用 Impersonate 代写回复](guided-and-impersonate.md#write-your-reply-with-impersonate)。
 
 ## Conversation 模式命令
 
@@ -165,3 +165,10 @@
 /status idle
 /status online Alice
 ```
+
+## 相关指南
+
+- [引导生成与代写回复](guided-and-impersonate.md)：`/guided`、`/impersonate` 和快捷回复。
+- [发送消息与流式输出](sending-and-streaming.md#the-plus-menu)：加号菜单，替你运行常用命令。
+- [消息操作：编辑、删除、备选回复、重新生成](messages.md)：`/continue`、`/hide` 和 `/goto` 的使用场景。
+- [提示词宏](../prompts/macros.md)：可以在消息里使用的双花括号宏。

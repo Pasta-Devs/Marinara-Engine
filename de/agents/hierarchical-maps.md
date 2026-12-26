@@ -1,8 +1,6 @@
 # World Maps: Einrichten, Erstellen und Reisen
 
-> **Aktuelle Kompatibilität:** Diese Anleitung beschreibt World Maps **1.8.1**. Diese Version unterstützt Marinara Engine **2.5.2 bis 3.x** in Roleplay- und Game-Chats.
-
-World Maps gibt deiner Geschichte eine Karte aus Orten, die ineinander liegen können, etwa eine Küste, eine Stadt, ein Viertel und ein Gasthaus. Marinara weiß immer, wo die Party gerade ist, und die KI nutzt das, um stimmig zu bleiben. Zum Ausprobieren: Installiere **World Maps** im **Agent Organizer** (Agentenverwaltung), starte neu und folge dann dem [Schnellstart](#quick-start).
+World Maps gibt deiner Geschichte eine Karte aus Orten, die ineinander liegen können, etwa eine Küste, eine Stadt, ein Viertel und ein Gasthaus. Das funktioniert in Roleplay- und Game-Chats. Marinara weiß immer, wo die Party gerade ist, und die KI nutzt das, um stimmig zu bleiben. Zum Ausprobieren: Installiere **World Maps** im **Agent Organizer** (Agentenverwaltung), starte neu und folge dann dem [Schnellstart](#quick-start).
 
 Statt eines einzelnen Ortes als Freitext besteht die Welt aus verschachtelten Orten:
 
@@ -300,6 +298,8 @@ Game Mode ergänzt eine **Hierarchical world map**. **You are here** markiert de
 
 Legt deine letzte Nachricht die Ankunft der Party fest, darf die generierte Game-Antwort den verborgenen Befehl ausgeben, der den hierarchischen Ort aktualisiert. Die Details des aktuellen Ortes dienen dann dem GM, der Party, der Szenengrafik und der infrage kommenden Storyboard-Referenz als Grundlage.
 
+<a id="hierarchical-world-map-versus-the-regular-game-map"></a>
+
 ## Hierarchische Weltkarte im Vergleich zur gewöhnlichen Game-Karte
 
 Game kann zwei Kartensysteme enthalten:
@@ -360,7 +360,7 @@ An den Anbieter gehen genau die bearbeiteten positiven und negativen Prompts aus
 
 ## Den automatischen Grafik-Prompt anpassen
 
-Öffne **Settings → Generations → Prompt Overrides** und wähl **Maps location artwork**. Das ist die globale Vorlage für Vorschau und Generierung automatischer Ortsgrafiken. Variablen nutzen die Syntax `${variableName}` und lassen sich aus dem Editor heraus einfügen.
+Öffne **Einstellungen → Bilder und Videos → Prompt-Überschreibungen** und wähl **Maps location artwork**. Das ist die globale Vorlage für Vorschau und Generierung automatischer Ortsgrafiken. Variablen nutzen die Syntax `${variableName}` und lassen sich aus dem Editor heraus einfügen.
 
 | Variable | Bedeutung |
 | --- | --- |
@@ -426,7 +426,7 @@ Nutze **Export** im Editor eines Chats, einer Vorlage oder einer gemeinsamen Wel
 
 Prüfe vor dem Teilen die aufgelisteten Lorebooks, die Eintragszahl, die geschätzte Größe und die ausklappbare Zuordnung von Orten zu Lore. Vollständige Lorebooks können private oder unbeteiligte Notizen enthalten.
 
-Lass **Include map artwork** aktiv, damit referenzierte Ortsbilder und Unterkarten-Hintergründe in derselben Datei landen. Schalte es für ein kleineres Backup aus. Ältere `.hierarchical-map.json`-Dateien lassen sich weiterhin importieren.
+Lass **Include map artwork** aktiv, damit referenzierte Ortsbilder und Unterkarten-Hintergründe in derselben Datei landen. Schalte es für ein kleineres Backup aus. Auch `.hierarchical-map.json`-Dateien lassen sich importieren.
 
 ### Eine Karte importieren und portable Lore wiederherstellen
 
@@ -516,7 +516,7 @@ Kein Weg über aktive über- oder untergeordnete Orte und verfügbare Direktverk
 
 ### Automatische Grafik-Prompts enthalten unerwünschtes Material
 
-- Das Game-Genre taucht immer auf: Öffne **Settings → Generations → Prompt Overrides → Maps location artwork**, entferne `${genreLine}` und speichere.
+- Das Game-Genre taucht immer auf: Öffne **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Maps location artwork**, entferne `${genreLine}` und speichere.
 - Der Kampagnenstil taucht auf, obwohl er aus sein sollte: Prüf **Chat Settings → Illustrator → Use campaign art style**. Steht der Schalter aus, sind `${campaignArtStyle}` und `${campaignArtStyleLine}` leer.
 - Ein übergeordnetes Wahrzeichen taucht in jedem untergeordneten Bild auf: Vermeide `${parentLocationDescription}` und `${locationPath}` in der Vorlage, solange sie nicht nötig sind.
 - Der negative Prompt enthält unerwarteten Text: Bearbeite das negative Feld vor dem Bestätigen und prüf danach die globale negative Bild-Einstellung. Die Vorlage von Maps baut nur den positiven Prompt.

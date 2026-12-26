@@ -42,7 +42,7 @@ CharacterTavern 重建了网站，不再提供 Marinara 原先使用的连接。
 
 1. 点击说明里的 **Open CharacterTavern**(打开 CharacterTavern)。网站会在新选项卡里打开。
 2. 从 character-tavern.com 下载角色卡文件。
-3. 点击说明里的 **Import Character**(导入角色)，选择这个文件。参见[导入和导出角色卡](import-export.md)。
+3. 点击说明里的 **Import character**(导入角色)，选择这个文件。参见[导入和导出角色卡](import-export.md)。
 
 之前从它导入的角色仍然留在角色库里。
 
@@ -97,7 +97,7 @@ PlotLight 会限制应用向它发请求的速度。太快的话，Marinara 会�
 3. 点击 **Import**(导入)。**Import Card**(导入角色卡) 窗口会打开，并询问 **Where should this card live?**
 4. 可以勾选 **Split description into fields**(把描述拆分到各字段)。参见[导入选项](import-export.md#import-options)。
 5. 点击 **Import as Character**(导入为角色) 把它加入 **Characters**，或者点击 **Import as Persona**(导入为用户角色) 把它加入 **Personas**。
-6. 如果角色卡内嵌了世界书，**Embedded lorebook found**(发现内嵌世界书) 面板会显示它有多少条目。点击 **Import Lorebook**(导入世界书) 另外创建一本独立的世界书，或者点击 **No Import**(不导入) 只把它留在角色卡里。**Back**(返回) 回到第 5 步。
+6. 如果角色卡内嵌了世界书，**Embedded lorebook found**(发现内嵌世界书) 面板会显示它有多少条目。点击 **Import lorebook**(导入世界书) 另外创建一本独立的世界书，或者点击 **Skip lorebook**(跳过世界书) 只把它留在角色卡里。见[自带世界书的角色卡](import-export.md#cards-with-a-built-in-lorebook)。**Back**(返回) 回到第 5 步。
 7. 按钮显示 **Importing...** 时稍等。随后会出现一条消息：`Imported "Name" successfully!`
 8. 打开 **Characters** 或 **Personas** 找到它。
 
@@ -107,7 +107,7 @@ PlotLight 会限制应用向它发请求的速度。太快的话，Marinara 会�
 
 如果导入的角色卡已经在角色库里（之前从同一页面下载过，或名称和创作者相同），导入会停在 **Already in your library**(库中已存在)。选择 **Update "Name"**(更新“Name”) 就地更新现有角色，**Add as a new character**(添加为新角色) 保留两份，或 **Skip this card**(跳过此角色卡)。要把角色卡关联到通过其他途径获取的角色，点击 **Import Card** 窗口里的 **Update a character you already have…**(更新已有角色…)，再从列表里选择。见[更新已有角色](import-export.md#update-a-character-you-already-have)。
 
-要检查从这里下载的角色卡有没有新版，打开角色，点击 **Save**(保存) 旁边的 **⋯**，选择 **Check for update**(检查更新)。Card Browser 会打开这张角色卡。
+要检查从这里下载的角色卡有没有新版，打开角色，点击 **Save**(保存) 旁边的 **…**（**More actions**(更多操作)），选择 **Check for update**(检查更新)。Card Browser 会打开这张角色卡。
 
 ### Download as PNG
 

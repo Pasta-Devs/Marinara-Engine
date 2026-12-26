@@ -70,7 +70,7 @@ Mets entre guillemets les noms qui contiennent des espaces. Les anciennes formes
 | `/emote` | Liste ou change une expression de sprite. Alias : `/emotion`, `/sprite`. Format : `/emote [expression]`. |
 | `/roll` | Lance des dés et publie le résultat. Alias : `/r`, `/dice`. Format : `/roll [dice (optional)]`. |
 | `/random` | Demande au modèle d'ajouter un événement surprise. Alias : `/rand`, `/event`. |
-| `/scene` | Démarre une scène Roleplay qui crée une branche à partir de la conversation. Alias : `/rp`. Format : `/scene [description (optional)]`. |
+| `/scene` | Démarre une scène Roleplay qui crée une branche à partir du chat. Fonctionne en Conversation et en Roleplay. Alias : `/rp`. Format : `/scene [description (optional)]`. |
 | `/illustrate` | Roleplay uniquement. Génère une image de galerie. Nécessite l'agent Illustrator. Alias : `/ill`. Format : `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Roleplay uniquement. Crée un artefact propre à l'univers de l'histoire, comme `a spellbook page`, à la fin de la dernière réponse. Format : `/html [what you want]`. |
 | `/video` | Roleplay uniquement. Crée un court clip de la dernière réponse, ou de ta description, sous cette réponse. Suit le réglage **First frame** (première image) d'Illustrator. Nécessite Illustrator. Format : `/video [description]`. |
@@ -79,7 +79,7 @@ Mets entre guillemets les noms qui contiennent des espaces. Les anciennes formes
 | `/impersonate_post` | Écrit et publie immédiatement la réponse de ton persona, quel que soit le réglage **Result goes to**. Aussi `/impp`, `/imp_post`. Format : `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Définit l'instruction qu'utilise `/impersonate` dans ce chat. Alias : `/imp_prompt`. Format : `/impersonate_prompt [prompt or reset]`. |
 
-La plupart donnent le meilleur résultat en Roleplay. `/scene` se lance depuis une Conversation. `/impersonate` et `/impersonate_prompt` ne sont pas disponibles en Conversation.
+La plupart donnent le meilleur résultat en Roleplay. `/impersonate` et `/impersonate_prompt` ne sont pas disponibles en Conversation.
 
 ### Orienter une réponse
 
@@ -136,11 +136,11 @@ Avec `characters=`, indique les personnes qui figurent sur l'image, séparées p
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` ne nécessite aucun agent et fonctionne que **HTML Artifacts** (artefacts HTML) soit activé ou non. Le narrateur peut faire la même demande avec `[html: prompt="..."]` quand **HTML Artifacts** est activé sous **Roleplay Commands** (commandes Roleplay). Voir [Artefacts à la demande](../roleplay/getting-started.md#artifacts-on-demand).
+`/html a terminal readout` ne nécessite aucun agent et fonctionne que **HTML Artifacts** (artefacts HTML) soit activé ou non. Le narrateur peut faire la même demande avec `[html: prompt="..."]` quand **HTML Artifacts** est activé sous **Roleplay Commands** (commandes Roleplay). Voir [Artefacts à la demande](../roleplay/commands.md#artifacts-on-demand).
 
 ### Écrire ta réponse
 
-`/impersonate ask about the weather` écrit une réponse avec la voix de ton persona. Ton persona est le personnage qui te représente, écrit `{{user}}` dans les prompts. Ces deux commandes ne sont pas disponibles en Conversation.
+`/impersonate ask about the weather` écrit une réponse avec la voix de ton persona. Voir [Écrire ta réponse avec Impersonate](guided-and-impersonate.md#write-your-reply-with-impersonate).
 
 ## Commandes du mode Conversation
 
@@ -165,3 +165,10 @@ Les commandes de jeu ouvrent l'écran de configuration du jeu concerné, et chac
 /status idle
 /status online Alice
 ```
+
+## Guides associés
+
+- [Génération guidée et Impersonate](guided-and-impersonate.md) : `/guided`, `/impersonate` et réponses rapides.
+- [Envoyer des messages et suivre leur génération](sending-and-streaming.md#the-plus-menu) : le menu plus, qui exécute les commandes courantes pour toi.
+- [Actions sur les messages : modifier, supprimer, swipe et régénérer](messages.md) : `/continue`, `/hide` et `/goto` en contexte.
+- [Macros de prompt](../prompts/macros.md) : les macros à doubles accolades utilisables dans les messages.

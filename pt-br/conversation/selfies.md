@@ -51,7 +51,7 @@ Digite `/selfie` na caixa de mensagem ou clique em **Selfie** na seção **Galle
    - `/selfie me in the rain`: a sua persona. `myself` e o nome dela também funcionam.
    - `/selfie Emma with="James, me" at the beach`: uma selfie em grupo. Emma tira a selfie. James e você aparecem nela. Coloque `with=` depois do nome de quem tira a selfie. Você pode incluir até 6 pessoas, usando o nome completo, o primeiro nome quando for único ou `me`.
 2. Clique em **Send** ou pressione <kbd>Enter</kbd> se **Send on Enter** estiver ativado para o seu modo de chat. Se o menu de comandos ainda estiver aberto, pressione <kbd>Enter</kbd> de novo para enviar.
-3. Se **Expose media prompts before sending** estiver ativado (**Settings → Generations → Overall Generations**), revise ou edite o prompt e clique em **Generate**. Se você cancelar, nenhuma requisição é enviada.
+3. Se **Review image and video prompts** estiver ativado (**Settings → Images & Video → Overall Generations**), revise ou edite o prompt e clique em **Generate**. Se você cancelar, nenhuma requisição é enviada.
 
 A selfie chega como uma nova mensagem de quem a tirou e é salva na Gallery. Sua própria selfie é publicada como sua mensagem e não pede uma resposta. Envie uma mensagem quando quiser que os personagens respondam. As respostas posteriores recebem uma nota curta sobre a imagem, como nas selfies que um personagem envia.
 
@@ -92,7 +92,7 @@ Se não funcionou: quando você vê o texto literal `[selfie...]` em uma mensage
 3. Edite os prompts, se quiser, incluindo os **Character prompts**. Escolha um **Image model**, ou mantenha o **Chat's image provider**.
 4. Clique em **Generate image**.
 
-A imagem nova substitui a antiga na mensagem. A antiga continua na Gallery. Cada tentativa é uma requisição de imagem. As imagens feitas antes de esta opção existir usam a conta de selfie do chat, e os prompts negativo e de personagem delas não foram salvos.
+A imagem nova substitui a antiga na mensagem. A antiga continua na Gallery. Cada tentativa é uma requisição de imagem.
 
 <a id="video-messages"></a>
 
@@ -113,7 +113,7 @@ Abra **Chat Settings → Agents → Illustrator Settings**, **Video messages**.
 - **Video model**: a conta de vídeo. **Default video provider** usa o seu padrão.
 - **First frame**: a imagem de que o clipe parte (veja abaixo).
 
-`/video` e o botão **Video** da Gallery funcionam de qualquer forma e ignoram o intervalo. Dar swipe em uma resposta que enviou um clipe deixa o novo swipe enviar o próprio. Em um chat em grupo, cada personagem pode enviar um clipe por resposta, até **Videos per reply** (3 por padrão) em **Settings → Generations → Video Generation**.
+`/video` e o botão **Video** da Gallery funcionam de qualquer forma e ignoram o intervalo. Dar swipe em uma resposta que enviou um clipe deixa o novo swipe enviar o próprio. Em um chat em grupo, cada personagem pode enviar um clipe por resposta, até **Max videos per reply** (3 por padrão) em **Settings → Images & Video → Video Generation**.
 
 Opções de **First frame**:
 
@@ -122,9 +122,9 @@ Opções de **First frame**:
 - **Avatar or sprite**: o avatar, ou um sprite de corpo inteiro se não houver avatar.
 - **Prompt only (no picture)**: nenhuma imagem. Alguns fluxos do ComfyUI falham sem uma. Se **Send Avatar References** inclui vídeos, isto lê **Prompt only (avatar from Send Avatar References)** e parte do avatar.
 
-Com **Expose media prompts before sending** ativada, você revisa o prompt da selfie junto com o prompt do clipe.
+Com **Review image and video prompts** ativada, você revisa o prompt da selfie junto com o prompt do clipe.
 
-As imagens em outros formatos, como WebP, são convertidas para o serviço de vídeo. Uma mensagem em vídeo é uma requisição de vídeo, mais uma requisição de imagem quando ela começa de uma selfie nova. O seu **Prompt Model** escreve o prompt do vídeo, e **Settings → Generations → Video Generation Prompt Overrides → Conversation Video Message** guarda as instruções dele.
+As imagens em outros formatos, como WebP, são convertidas para o serviço de vídeo. Uma mensagem em vídeo é uma requisição de vídeo, mais uma requisição de imagem quando ela começa de uma selfie nova. O seu **Prompt Model** escreve o prompt do vídeo, e as instruções dele ficam em **Settings → Images & Video → Prompt Overrides**, em **Video prompt templates** (modelos de prompt de vídeo; veja [Substituições de prompt para imagem e vídeo](../media/prompt-overrides.md)).
 
 ## Referência: a tag de selfie
 

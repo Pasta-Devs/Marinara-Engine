@@ -4,7 +4,7 @@
 
 컴퓨터에서는 **Chats**가 **Characters**(캐릭터)와 다른 패널처럼 사이드바에 열립니다. 한 번에 하나만 표시됩니다. 패널을 열면 **Chats**를 대체하고, **Chats**를 클릭하면 다시 돌아옵니다. **Sidebar side**(사이드바 위치)를 **Left**(왼쪽)로 설정하지 않으면 사이드바는 오른쪽에 있습니다([모양 설정](../appearance/appearance-settings.md#other-app-style-controls) 참고). 휴대폰이나 태블릿에서는 전체 화면 시트로 열립니다.
 
-컴퓨터에서는 **Chats**를 채팅 옆의 자기 창으로 띄울 수도 있으므로, 다른 패널이 사이드바를 사용해도 열린 채로 유지됩니다. 머리글의 **Float Chats**(Chats를 떠 있는 창으로 열기)를 클릭하거나 머리글을 밖으로 끄세요. 창에서 고른 채팅은 창 뒤에서 열리고 창은 열린 채로 유지됩니다. [작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+컴퓨터에서는 **Chats**를 채팅 옆의 자기 창으로 띄울 수도 있으므로, 다른 패널이 사이드바를 사용해도 열린 채로 유지됩니다. 머리글의 **Float Chats**(Chats를 떠 있는 창으로 열기)를 클릭하거나 머리글을 밖으로 끄세요. 창에서 고른 채팅은 창 뒤에서 열리고 창은 열린 채로 유지됩니다. [작업 옆에 패널 띄워 두기](windows-and-layouts.md#float-a-panel-beside-your-work-computer)를 참고하세요.
 
 ## 채팅 목록과 모드 탭
 
@@ -23,7 +23,7 @@
 시작하기 전에: **Connections**(연결)에서 계정을 하나 이상 추가하세요. [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요.
 
 1. 원하는 모드의 탭을 클릭하세요.
-2. 패널 위쪽의 **+** 버튼을 탭하세요. 버튼의 라벨은 탭에 따라 **New Conversation**(새 대화), **New Roleplay**(새 롤플레이), **New Game**(새 게임) 중 하나입니다.
+2. 패널 위쪽의 **Add**(추가, **+** 버튼)를 탭하세요.
 
 Marinara가 채팅을 만들고 엽니다. 그 옆에 **Chat Settings**(채팅 설정)와 설정 마법사가 함께 열립니다. 채팅의 처음 이름은 **New Conversation**, **New Roleplay**, **New Game** 중 하나입니다. Conversation이나 Roleplay용 기본 설정 프로필을 별표로 저장해 두었다면 Marinara가 새 채팅에 그 프로필을 적용합니다. [설정 프로필](settings-profiles.md)을 참고하세요.
 
@@ -31,15 +31,7 @@ Marinara가 채팅을 만들고 엽니다. 그 옆에 **Chat Settings**(채팅 �
 
 ## 채팅 가져오기
 
-SillyTavern이나 Marinara의 `.jsonl` 채팅 기록을 가져올 수 있습니다.
-
-1. 가져온 채팅이 들어갈 모드의 탭을 클릭하세요.
-2. 패널 위쪽의 **Import**(가져오기) 버튼을 탭하세요. 버튼의 라벨은 **Import SillyTavern or Marinara chat JSONL**입니다.
-3. `.jsonl` 파일을 고르세요.
-
-Marinara가 채팅을 만들어 열고 **Imported N messages**(메시지 N개를 가져왔습니다)를 표시합니다. 내보내기 형식과 일괄 내보내기는 [채팅 내보내기와 가져오기](export-import.md)를 참고하세요.
-
-작동하지 않는 경우: 화면 아래쪽에 **Import failed**(가져오기 실패)라는 짧은 메시지가 이유와 함께 표시됩니다. `.jsonl` 파일만 가져올 수 있습니다.
+패널 위쪽의 **Import / Export**(가져오기 / 내보내기)는 **Import / Export Chats**(채팅 가져오기 / 내보내기) 창을 엽니다. SillyTavern이나 Marinara의 `.jsonl` 채팅 또는 이 파일들을 묶은 `.zip`을 가져오고, 채팅을 `.zip` 하나로 내보냅니다. [새 채팅으로 가져오기](export-import.md#import-a-chat-as-a-new-chat)와 [여러 채팅을 한 번에 내보내기](export-import.md#export-several-chats-at-once)를 참고하세요.
 
 ## 채팅 이름 바꾸기
 
@@ -56,16 +48,11 @@ Marinara가 채팅을 만들어 열고 **Imported N messages**(메시지 N개를
 ## 채팅 삭제하기
 
 1. 채팅 줄의 휴지통 버튼을 탭하세요. 컴퓨터에서는 줄에 마우스를 올리면 버튼이 나타납니다.
-2. **Delete Chat**(채팅 삭제) 창에서 **Delete**(삭제)를 클릭하세요.
+2. **Delete chat**(채팅 삭제) 창에서 **Delete**(삭제)를 클릭하세요.
 
 삭제는 되돌릴 수 없습니다. 그 채팅에서 아직 작성 중이던 답변도 함께 멈춥니다.
 
-채팅에 분기가 여러 개 있으면 창에 분기 개수가 표시되고, 두 가지 선택지가 나옵니다.
-
-- **Delete This Branch Only**(이 분기만 삭제)는 클릭한 분기를 지웁니다.
-- **Delete All N branches**는 묶음 안의 모든 분기를 지웁니다.
-
-채팅을 지우지 않고 분기를 관리하려면 [채팅 분기](branches.md)를 참고하세요.
+채팅에 분기가 여러 개 있으면 창에 개수가 표시되고 **Delete This Branch Only**(이 분기만 삭제)와 **Delete All N branches** 중에서 고를 수 있습니다. 채팅을 삭제하지 않고 분기를 관리하려면 [분기 삭제하기](branches.md#delete-a-branch)를 참고하세요.
 
 이 확인 창은 앱 전체 설정인 **Confirm before deleting**(삭제 전 확인하기)이 제어합니다. 기본값은 켜짐입니다. **Settings → General**(설정 → 일반)에 있습니다.
 
@@ -112,19 +99,23 @@ Marinara가 채팅을 만들어 열고 **Imported N messages**(메시지 N개를
 | **Oldest**(오래된순) | 가장 오래된 채팅이 먼저 옵니다. |
 | **A-Z**와 **Z-A** | 이름순입니다. |
 
-탭 안의 채팅 중 하나라도 태그가 있으면 **Tags (N)**(태그(N)) 칩이 나타납니다. 칩을 클릭해 태그를 펼친 다음 태그를 클릭하면 그 태그가 붙은 채팅만 표시됩니다. 필터를 없애려면 **Clear**(지우기)를 클릭하세요. 이 패널에서는 채팅에 태그를 추가할 수 없습니다.
+탭 안의 채팅 중 하나라도 태그가 있으면 **Tags (N)**(태그(N)) 버튼이 나타납니다. 클릭하면 태그 목록이 열립니다:
 
-목록에는 한 번에 채팅이 100개씩 표시됩니다. 다음 묶음을 보려면 **Load more**(더 보기)를 클릭하세요.
+- 태그를 클릭하면 그 태그가 붙은 채팅만 표시됩니다. 다시 클릭하면 그 태그가 붙은 채팅을 숨깁니다(태그는 **− tag**로 표시됩니다). 세 번째 클릭하면 필터에서 빠집니다.
+- 태그가 여러 개면 **Any (OR)**(하나라도, OR)를 골라 하나라도 붙은 채팅을 표시하거나, **All (AND)**(모두, AND)를 골라 모두 붙은 채팅을 표시하세요.
+- 모든 태그 필터를 없애려면 **Clear**(지우기)를 클릭하세요.
+
+이 패널에서는 채팅에 태그를 추가할 수 없습니다.
 
 <a id="selecting-multiple-chats"></a>
 
 ## 채팅 여러 개 선택하기
 
-1. 패널 위쪽의 체크 표시 버튼(**Select chats**)을 클릭하세요.
+1. **More actions**(추가 작업, 정렬 메뉴 옆의 **⋯** 버튼)를 클릭한 다음 **Select chats**(채팅 선택)를 클릭하세요.
 2. 원하는 채팅을 하나씩 클릭하세요. 채팅이 열리지 않고 줄에 체크박스가 표시됩니다.
 3. 아래쪽 막대를 쓰세요. 막대에는 선택한 채팅 개수가 표시됩니다.
 
-**Export**(내보내기)는 선택한 채팅을 `.jsonl` 파일들이 담긴 `.zip` 파일 하나로 다운로드합니다. **Delete**는 **Delete Chats**(채팅 삭제) 창에서 확인을 받은 뒤 채팅을 지웁니다. **Move**(이동)는 선택한 채팅을 고른 폴더에 넣습니다. 선택 모드를 끝내려면 체크 표시 버튼을 다시 클릭하세요. 탭을 바꿔도 선택이 해제됩니다.
+**Export**(내보내기)는 선택한 채팅을 `.jsonl` 파일들이 담긴 `.zip` 파일 하나로 다운로드합니다([여러 채팅을 한 번에 내보내기](export-import.md#export-several-chats-at-once) 참고). **Delete**는 **Delete Chats**(채팅 삭제) 창에서 확인을 받은 뒤 채팅을 지웁니다. **Move**(이동)는 선택한 채팅을 고른 폴더에 넣습니다. 선택 모드를 끝내려면 막대의 **Done**(완료)을 클릭하거나 **More actions → Cancel selection**을 고르세요. 탭을 바꿔도 선택이 해제됩니다.
 
 <a id="applying-a-profile-to-several-chats"></a>
 
@@ -142,4 +133,11 @@ Conversation과 Roleplay 탭에서는 **Profile**(프로필)이 선택한 모든
 
 ## 홈 화면의 최근 채팅
 
-홈 화면에는 가장 최근 채팅을 보여 주는 **Recent chats**(최근 채팅) 위젯이 있습니다. 채팅마다 이름, 모드 배지, 마지막 메시지가 표시됩니다. 채팅을 클릭하면 그 채팅이 열립니다. 채팅이 하나도 없으면 위젯에 **Your chats will show here**(채팅이 여기에 표시됩니다)라고 표시됩니다. [홈 위젯](../home/welcome.md#home-widgets)을 참고하세요.
+홈 화면에는 가장 최근 채팅을 보여 주는 **Recent Chats**(최근 채팅) 위젯이 있습니다. 채팅마다 이름, 모드 배지, 마지막 메시지가 표시됩니다. 채팅을 클릭하면 그 채팅이 열립니다. 채팅이 하나도 없으면 위젯에 **Your chats will show here**(채팅이 여기에 표시됩니다)라고 표시됩니다. [홈 위젯](../home/welcome.md#home-widgets)을 참고하세요.
+
+## 관련 가이드
+
+- [채팅 내보내기와 가져오기](export-import.md): 파일 형식, 가져오기, 일괄 내보내기.
+- [채팅 분기](branches.md): 분기 그룹과 분기 삭제.
+- [설정 프로필](settings-profiles.md): 여러 채팅에 적용할 수 있는 프로필.
+- [창, 패널, 레이아웃](windows-and-layouts.md#float-a-panel-beside-your-work-computer): **Chats**를 별도 창으로 띄우기.

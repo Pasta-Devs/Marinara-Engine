@@ -132,7 +132,8 @@ Cuando alguien añade el agente a un chat, un menú desplegable **Prompt Mode** 
 - **Model override** (Modelo alternativo): usa un modelo distinto para este agente, por ejemplo uno más barato. Déjalo vacío para usar el modelo del chat. El agente envía los parámetros de generación guardados en esa conexión. Consulta [Parámetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
 - **Agent Budget**: **Context Size** es cuántos mensajes recientes lee el agente (5 de forma predeterminada). **Max Output Tokens** es el espacio de salida reservado (4096 de forma predeterminada, de 128 a 32768).
 - **Add as Prompt Section**: expone la salida más reciente del agente como una sección que puedes colocar en un preset (ajuste guardado) de prompt.
-- **Context Sources** (Fuentes de contexto): lo que lee el agente además de sus instrucciones. **Characters** (Personajes) y **Persona** tienen tres opciones cada uno: **Off** (Desactivado), **Full card** (Tarjeta completa) o **Public Face** (Imagen pública). **Public Face** envía solo el nombre y el campo **Public Face** de la tarjeta. Si ese campo está vacío, solo se envía el nombre. Para escribir uno, consulta [Pestaña Card](../characters/creating-and-editing-characters.md#card-tab). Cuando varios agentes comparten una solicitud, cada fuente usa la opción más amplia entre ellos: **Full card**, luego **Public Face** y después **Off**.
+- **Context Sources** (Fuentes de contexto): lo que lee el agente además de sus instrucciones. **Characters** (Personajes) y **Persona** tienen tres opciones cada uno: **Off** (Desactivado), **Full card** (Tarjeta completa) o **Public Face** (Imagen pública). **Public Face** envía solo el nombre y el campo **Public Face** de la tarjeta. Si ese campo está vacío, solo se envía el nombre. Para escribir uno, consulta [Personalidad e historia](../characters/creating-and-editing-characters.md#personality--story). Cuando varios agentes comparten una solicitud, cada fuente usa la opción más amplia entre ellos: **Full card**, luego **Public Face** y después **Off**.
+- **Previous output** (Salida anterior, en **Context Sources**): el agente lee su última salida correcta. Con **JSON context output** (Salida de contexto en JSON), devuelve `{"text":"main prompt content","agent-context":"private continuation context"}`. Solo `text` entra en el prompt principal. **Hide output as spoilers** (Ocultar la salida como spoiler) mantiene contraídas las salidas guardadas. Las regeneraciones omiten el turno reemplazado, y los mensajes eliminados o los swipes inactivos no pueden aportar contexto.
 
 Las macros como `{{user}}` y `{{char}}` funcionan en **Prompt Template**. Consulta [Macros](../prompts/macros.md).
 
@@ -163,6 +164,8 @@ Después de cada respuesta, el agente devuelve JSON como este:
 
 Marinara sustituye la respuesta por `editedText`. Las notas de `changes` aparecen como un breve resumen.
 
+<a id="import-and-export-agents"></a>
+
 ## Importar y exportar agentes
 
 Para exportar un agente, haz clic en **Export agent** (Exportar agente, el icono de subir) en la barra superior del editor. El archivo contiene el prompt y los ajustes del agente, nunca definiciones de herramientas personalizadas. Para exportar varios, usa **Select agents** (Seleccionar agentes) en el panel **Agents**, elígelos y expórtalos.
@@ -170,7 +173,7 @@ Para exportar un agente, haz clic en **Export agent** (Exportar agente, el icono
 Las importaciones externas están bloqueadas de forma predeterminada.
 
 1. Abre **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro) y activa **Allow custom Agent imports** (Permitir importaciones de agentes personalizados). No hace falta ningún cambio en `.env`.
-2. En el panel **Agents**, haz clic en **Import agents** (Importar agentes) y elige archivos de agente o una carpeta.
+2. En el panel **Agents**, haz clic en **Import agents** (Importar agentes) y elige archivos de agente o una carpeta. Para sincronizar agentes desde un repositorio, consulta [Añadir un repositorio de agentes personalizados](agent-repositories.md#add-a-custom-agent-repository).
 3. Revisa la lista de permisos que muestra Marinara. Aprueba solo lo que necesita el agente. Las capacidades sin marcar permanecen bloqueadas.
 
 Este bloqueo solo afecta a los agentes de archivos, carpetas o repositorios personalizados. Los agentes que creas y los agentes oficiales de **Agent Organizer** (Organizador de agentes) funcionan con normalidad. Cada archivo importado recibe una nueva identidad personalizada, así que no puede reemplazar a un agente oficial.
@@ -227,6 +230,7 @@ Los agentes instalados desde Marinara-Agents procesan los prompts de la misma ma
 ## Guías relacionadas
 
 - [Agentes: ayudantes de IA para tus chats](agents-overview.md)
+- [Repositorios de agentes y extensiones externas](agent-repositories.md)
 - [Modelos de decisión](../connections/decision-models.md)
 - [Referencia de agentes descargables](built-in-agents.md)
 - [Herramientas personalizadas](../extending/custom-tools.md)

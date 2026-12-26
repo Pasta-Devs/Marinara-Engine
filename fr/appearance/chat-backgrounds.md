@@ -4,25 +4,20 @@ La bibliothèque d'arrière-plans rassemble les images que tu téléverses et qu
 
 Un arrière-plan de chat s'affiche dans tous les modes de chat. Dans les chats Conversation, le dégradé de **Conversation Theme** (thème de Conversation) reste par-dessus l'image, et **Conversation background image opacity** (opacité de l'image d'arrière-plan en Conversation) règle la visibilité de l'image. Voir [Réglages d'apparence](appearance-settings.md).
 
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
+
 ## Changer l'arrière-plan d'un chat
 
 Avant de commencer : ouvre le chat que tu veux modifier. L'arrière-plan que tu choisis s'applique à ce chat.
 
-1. Ouvre **Settings** (Paramètres), puis **Appearance** (apparence), puis le bouton **App**.
-2. Dans **Backgrounds** (arrière-plans), touche **Browse library** (parcourir la bibliothèque).
-3. Touche une image. Elle devient l'arrière-plan de ce chat, et la fenêtre se ferme.
+1. Ouvre **Paramètres → Apparence → Arrière-plans**. Le sélecteur affiche un aperçu de l'image actuelle, ou **Fond par défaut** quand aucune n'est choisie. En dessous, jusqu'à trois arrière-plans **Récents** sont accessibles d'une seule touche.
+2. Clique sur **Choisir dans la bibliothèque**. La fenêtre **Bibliothèque de fonds** s'ouvre.
+3. Clique sur une miniature. Une coche apparaît, l'image devient l'arrière-plan de ce chat, et la fenêtre se ferme.
 
-Pour utiliser ta propre image, importe-la d'abord (voir [Importer un arrière-plan](#import-a-background)).
+Pour rétablir l'arrière-plan par défaut, clique sur **Rétablir la valeur par défaut** sur l'aperçu, ou clique à nouveau sur la vignette sélectionnée. Pour utiliser ta propre image, importe-la d'abord (voir [Importer un arrière-plan](#import-a-background)).
 
-## Où trouver les arrière-plans
-
-1. Ouvre **Settings**.
-2. Choisis l'onglet **Appearance**, puis le bouton **App**.
-3. Repère la section **Backgrounds**.
-
-Elle contient le sélecteur **Chat Background** (arrière-plan du chat), le curseur **Background Blur** (flou d'arrière-plan), ainsi que les contrôles **Conversation background image opacity** et **Chat List Backgrounds** (arrière-plans de la liste des chats). Voir [Réglages d'apparence](appearance-settings.md).
-
-Le sélecteur affiche un aperçu de l'arrière-plan actuel, ou **Default background** quand aucun n'est choisi. En dessous, jusqu'à trois arrière-plans **Recent** (récents) sont accessibles d'une seule touche. Clique sur **Browse library** pour ouvrir la fenêtre **Background Library** (bibliothèque d'arrière-plans).
+La section **Arrière-plans** contient aussi le curseur **Flou de l'arrière-plan** et le réglage **Fonds dans la liste des chats** (voir [Réglages d'apparence](appearance-settings.md#backgrounds)).
 
 ## La bibliothèque d'arrière-plans
 
@@ -46,12 +41,6 @@ Les boutons **Filter by source** (filtrer par source), **All sources**, **My upl
 Les nouvelles images apparaissent dans la grille avec l'étiquette **My upload**.
 
 Chaque fichier doit être au format JPG, PNG, GIF, WebP ou AVIF et peser au plus 20 Mo. Marinara vérifie le contenu du fichier, pas son nom. Un fichier qui n'est pas une image, renommé en `.png`, est refusé.
-
-### Choisir un arrière-plan pour le chat en cours
-
-1. Ouvre **Browse library**.
-2. Clique sur une miniature. Une coche apparaît, l'image devient l'arrière-plan de ce chat, et la fenêtre se ferme.
-3. Pour revenir à l'arrière-plan par défaut, clique de nouveau sur la miniature sélectionnée, ou clique sur la croix (**Clear selection**, effacer la sélection) sur l'aperçu.
 
 ### Chercher et filtrer
 
@@ -91,8 +80,6 @@ Seules les images **My upload** peuvent être taguées.
 
 Pour retirer un tag, clique dessus pendant la modification des tags.
 
-<a id="download-a-background"></a>
-
 ### Télécharger un arrière-plan
 
 Clique sur l'icône de téléchargement (**Download background**, télécharger l'arrière-plan) sur n'importe quelle image, y compris les images intégrées. Sur iPhone ou iPad, la feuille de partage s'ouvre. Si elle ne s'ouvre pas, touche **Save file** (enregistrer le fichier) dans le message qui s'affiche.
@@ -130,9 +117,9 @@ Le réglage **Background Blur** adoucit l'arrière-plan derrière le chat pour r
 | --- | --- |
 | L'arrière-plan **Chat Background** d'un chat | Avec ce chat, sur le serveur. Il suit le chat sur tous les appareils. |
 | Les dossiers et leurs affectations | Sur le serveur, avec la bibliothèque. |
-| L'arrière-plan Roleplay par défaut et **Background Blur** | Par appareil. Ils ne se synchronisent pas entre navigateurs ni entre appareils. |
+| L'arrière-plan Roleplay par défaut et **Background Blur** | Avec tes réglages de l'application. Ils se synchronisent avec les autres navigateurs et appareils qui utilisent le même serveur. |
 
-Pour le détail du modèle de synchronisation, voir [Réglages d'apparence](appearance-settings.md).
+Pour le fonctionnement complet de la synchronisation, voir [Comment les réglages se synchronisent entre appareils](../settings/settings-overview.md#how-settings-sync-across-devices).
 
 ## Guides associés
 

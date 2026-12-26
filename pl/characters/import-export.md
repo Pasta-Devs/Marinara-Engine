@@ -7,13 +7,13 @@ Karta postaci to jeden plik z jedną postacią: jej nazwą, opisem, osobowości�
 Zanim zaczniesz: przygotuj plik karty postaci na swoim urządzeniu. Jeśli wolisz poszukać kart w internecie, zobacz [Card Browser](bot-browser.md).
 
 1. Kliknij **Characters** (postacie) na górnym pasku nawigacji. Jeśli tej pozycji nie widzisz, najpierw otwórz **More** (więcej).
-2. Kliknij **Import** (import) na pasku narzędzi (ikona ze strzałką pobierania). Otwiera się okno **Import Character** (import postaci).
+2. Kliknij **Import** (import) na pasku narzędzi (ikona ze strzałką pobierania). Otwiera się okno **Importuj postać**.
 3. Ustaw opisane niżej opcje importu. Obowiązują dla każdego pliku w tej partii.
 4. Upuść pliki na to okno albo je dotknij lub kliknij, żeby otworzyć okno wyboru plików na swoim urządzeniu. Możesz wybrać kilka plików, także różnych typów.
 5. Poczekaj na listę wyników. Przy każdym pliku widać zielony znak zaznaczenia albo czerwony znak z błędem. Tekst brzmi `Imported "Name"`, `Imported "Name" with its embedded lorebook` albo `Imported "Name" without creating the embedded lorebook`.
 6. Nową postać znajdziesz w panelu **Characters**.
 
-Marinara przyjmuje cztery typy plików:
+Marinara przyjmuje te typy plików:
 
 | Typ pliku | Co to jest |
 | --- | --- |
@@ -21,6 +21,7 @@ Marinara przyjmuje cztery typy plików:
 | **.png** | Obrazek karty z danymi karty ukrytymi wewnątrz obrazu. |
 | **.charx** | Pakiet karty zapisany jako plik zip. |
 | **.marinara** | Plik eksportu aplikacji Marinara Engine. |
+| **.zip** | Kilka plików kart w jednym archiwum zip, na przykład z eksportu zbiorczego. Marinara rozpakowuje je i importuje każdą kartę. |
 
 Eksport z aplikacji Marinara Engine zachowuje najwięcej szczegółów. Pozostałe typy pochodzą z SillyTavern, Chub, Risu i podobnych narzędzi.
 
@@ -41,16 +42,18 @@ Jeśli to nie zadziałało: przeczytaj czerwony komunikat obok pliku. Pozostałe
 
 Skrypty regex to małe reguły zamiany tekstu. Zostaw **Character only**, chyba że reguły mają działać wszędzie. Podział nie zmienia kart narratora, kart świata ani kart z wieloma postaciami.
 
+<a id="cards-with-a-built-in-lorebook"></a>
+
 ### Karty z wbudowanym lorebookiem
 
 Lorebook to zbiór faktów o tle historii, do których AI zagląda w trakcie czatu. Jeśli karta ma wbudowany lorebook, import zatrzymuje się i pokazuje **Embedded lorebook found** (znaleziono wbudowany lorebook). Widać tam każdy plik i liczbę jego wpisów. Wybierz jedną opcję dla całej partii:
 
-- **Import Lorebook** (import lorebooka) tworzy dodatkowo osobny lorebook aplikacji Marinara Engine powiązany z postacią.
-- **No Import** (bez importu) zostawia lorebook wyłącznie wewnątrz karty.
+- **Importuj lorebook** tworzy dodatkowo osobny lorebook aplikacji Marinara Engine powiązany z postacią.
+- **Skip lorebook** (pominięcie lorebooka) zostawia lorebook wyłącznie wewnątrz karty.
 
 ### Importowanie całego folderu SillyTavern
 
-Aby przenieść całą instalację SillyTavern, użyj importera zbiorczego w panelu **Settings** (Ustawienia), w zakładce **Imports** (import). Przenosi on jednocześnie postacie, czaty, presety i lorebooki. Zobacz [Importowanie z SillyTavern](../data/importing-from-sillytavern.md).
+Aby przenieść całą instalację SillyTavern, użyj importera zbiorczego w **Ustawienia → Dane**. Przenosi on jednocześnie postacie, czaty, presety i lorebooki. Zobacz [Importowanie z SillyTavern](../data/importing-from-sillytavern.md).
 
 <a id="update-a-character-you-already-have"></a>
 
@@ -74,7 +77,7 @@ Gdy autor karty opublikuje nowszą wersję, możesz zaktualizować swoją kopię
 ### Z edytora postaci
 
 1. Otwórz postać i najpierw zapisz zmiany.
-2. Kliknij **⋯** obok **Zapisz** i wybierz **Zaktualizuj z pliku karty...**.
+2. Kliknij **…** (**Więcej działań**) obok **Zapisz** i wybierz **Zaktualizuj z pliku karty...**.
 3. Wybierz nowszą kartę (.png, .json lub .charx), sprawdź opcje i kliknij **Zaktualizuj**.
 
 Dla postaci pobranej z [przeglądarki kart](bot-browser.md) to samo menu zawiera opcję **Sprawdź aktualizację**. Otwiera ona stronę tej karty w przeglądarce kart, gdzie możesz porównać i zaimportować nowszą wersję.
@@ -89,11 +92,11 @@ Notatki twórcy to krótki tekst pod każdą kartą w sekcji **Postacie**. Niekt
 | **Użyj notatek z karty** | Twoje notatki zostają zastąpione notatkami z karty. |
 | **Zachowaj moje** | Twoje notatki pozostają dokładnie takie, jakie są. |
 
-Karty zaimportowane przed wprowadzeniem tej funkcji nie pamiętają pierwotnych notatek, więc pierwsze scalenie tylko dodaje wiersze, których jeszcze nie masz.
+Gdy Marinara nie ma kopii pierwotnych notatek karty, pierwsze scalenie tylko dodaje wiersze, których jeszcze nie masz.
 
 ### Cofanie aktualizacji
 
-Otwórz postać, znajdź sekcję **Historia wersji** na zakładce **Metadane** i przywróć wersję sprzed aktualizacji. Zobacz [Historia wersji](creating-and-editing-characters.md#version-history).
+Otwórz postać, znajdź **Historia wersji** w sekcji **Card details** (szczegóły karty) i przywróć wersję sprzed aktualizacji. Zobacz [Historia wersji](creating-and-editing-characters.md#version-history).
 
 ## Eksportowanie postaci
 
@@ -113,16 +116,32 @@ Wszystkie trzy formaty zachowują pole **Title / comment** postaci, czyli krótk
 
 Funkcja [Player Setup](interactive-onboarding.md) zapisana w karcie zostaje zachowana w formatach **Marinara Native** i **Compatible PNG Card**, więc karta nadal zadaje swoje pytania, gdy ktoś zaimportuje ją do aplikacji Marinara Engine. Format **Compatible JSON** ją pomija.
 
+<a id="export-many-characters-at-once"></a>
+
 ## Eksportowanie wielu postaci naraz
 
 1. Kliknij **Characters** na górnym pasku nawigacji (albo najpierw **More**, jeśli tej pozycji nie widać).
 2. Kliknij **Select** (wybór) na pasku narzędzi (ikona znaku zaznaczenia) i zaznacz wybrane postacie.
-3. Kliknij **Export** (eksport) na pasku na dole. Marinara pobiera plik `marinara-characters.zip`.
+3. Kliknij **Export** (eksport) na pasku na dole. Otwiera się okno **Eksportuj postać**.
+4. Wybierz format. Marinara pobiera jedno archiwum zip z jednym plikiem na postać w tym formacie: `marinara-characters.zip`, `compatible-characters.zip` lub `compatible-png-characters.zip`.
 
-W pliku zip jest jeden plik **Marinara Native** na każdą postać. Eksport zbiorczy nie ma opcji PNG ani JSON. Do tych formatów użyj eksportu pojedynczej postaci. Więcej sposobów zaznaczania postaci opisuje przewodnik [Porządkowanie biblioteki postaci](library-organization.md#export-or-delete-many-characters).
+Gdy zaznaczysz jedną postać, otrzymasz jej plik bez archiwum zip. Więcej sposobów zaznaczania postaci opisuje przewodnik [Porządkowanie biblioteki postaci](library-organization.md#export-or-delete-many-characters).
+
+<a id="import-and-export-personas"></a>
+
+## Importowanie i eksportowanie person
+
+Persony korzystają z tego samego importera i formatów eksportu co postacie.
+
+- **Import**: kliknij **Importuj** w panelu **Persony**. Okno **Importuj personę** przyjmuje te same typy plików i opcje co **Importuj postać** i dodaje każdą kartę do twoich person.
+- **Eksport jednej persony**: otwórz ją, kliknij **…** (**Więcej działań**), a potem **Eksportuj personę**. Okno **Eksportuj personę** oferuje formaty **Marinara Native**, **Compatible JSON** i **Compatible PNG Card**. **Marinara Native** zachowuje wszystkie szczegóły persony z aplikacji Marinara, sprite'y i dołączone lorebooki.
+- **Eksport wielu person**: w panelu **Persony** kliknij **Zaznacz**, zaznacz persony i kliknij **Eksportuj**. Otrzymasz jedno archiwum zip z jednym plikiem na personę w wybranym formacie.
+
+Aby użyć karty postaci jako persony lub odwrotnie, zobacz [Przenoszenie karty między postaciami a personami](personas.md#move-a-card-between-characters-and-personas).
 
 ## Powiązane przewodniki
 
 - [Tworzenie i edycja postaci](creating-and-editing-characters.md)
 - [Card Browser: wyszukiwanie i importowanie postaci](bot-browser.md)
+- [Persony](personas.md)
 - [Importowanie z SillyTavern](../data/importing-from-sillytavern.md)

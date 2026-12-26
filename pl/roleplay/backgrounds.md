@@ -10,16 +10,16 @@ Przypięte miejsca i miejsca z galerii same przełączają obraz tylko wtedy, gd
 
 Użyj tej opcji, aby za otwartym czatem stale widniał jeden obraz, zamiast zostawiać wybór agentowi. Zmienia to tylko ten czat.
 
-1. Otwórz czat. Potem otwórz **Settings → Appearance** (ustawienia, wygląd) i znajdź sekcję **Backgrounds** (tła).
-2. W polu **Chat Background** (tło czatu) wskaż wgrany obraz albo jedno z teł z zasobów gry.
+1. Otwórz czat, potem **Ustawienia czatu** przyciskiem z suwakami w czacie i rozwiń **Tło**.
+2. Kliknij **Choose from library** (wybór z biblioteki) i wskaż wgrany obraz albo jedno z teł z zasobów gry.
 
-Obraz widać za twoimi wiadomościami. Aby wrócić do domyślnego tła, kliknij **Remove** (usunięcie) obok pola **Chat Background**.
-
-Nie masz jeszcze żadnych obrazów? Najpierw wgraj jakiś. Zobacz [Tła czatu](../appearance/chat-backgrounds.md).
+Obraz widać za twoimi wiadomościami. Aby wrócić do domyślnego tła, kliknij **Przywróć domyślne** na podglądzie. **Ustawienia → Wygląd → Tła** zawiera ten sam selektor. Wgrywanie, foldery, tagi i domyślne tło nowych czatów Roleplay opisuje przewodnik [Tła czatu](../appearance/chat-backgrounds.md).
 
 ## Pozwól agentowi Background dobierać tło
 
 Agent **Background** to pomocnik, który działa obok odpowiedzi. Po każdej odpowiedzi czyta bieżącą scenę i spośród wszystkich twoich teł wybiera obraz, który pasuje najlepiej. Wybiera wyłącznie istniejące obrazy. Nowe obrazy tworzy automatycznie agent **Illustrator**.
+
+Zanim zaczniesz: zainstaluj agenta **Background** z sekcji **Agents → Agent Organizer** (agenci, organizowanie agentów).
 
 1. Otwórz czat w trybie Roleplay.
 2. Otwórz **Chat Settings** (ustawienia czatu) przyciskiem z suwakami w czacie.
@@ -137,17 +137,7 @@ Jeśli się nie udało: bez wybranego modelu decyzyjnego lista jest wyszarzona i
 
 ## Wygeneruj tło ręcznie
 
-Na podstawie sceny (gatunek, świat, miejsce, pogoda i pora dnia) Marinara buduje prompt obrazu (prompt to tekst, który Marinara wysyła do AI) i tworzy nowe tło.
-
-Zanim zaczniesz: zainstaluj agenta **Illustrator** i ustaw dla niego konto do generowania obrazów albo oznacz jedno konto do generowania obrazów jako domyślne. Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md). Nie musisz dodawać agenta Illustrator do czatu.
-
-1. Otwórz **Chat Settings** przyciskiem z suwakami w czacie i rozwiń sekcję **Gallery** (galeria).
-2. Kliknij **Background**. W trakcie pracy przycisk pokazuje **Generating...**, a w sekcji Gallery widać komunikat "Illustrator is generating a background image for this scene."
-3. Zaczekaj, aż generowanie się zakończy. Nowy obraz trafia do biblioteki teł i zostaje ustawiony w scenie.
-
-Ręczne generowanie korzysta z konta obrazów agenta Illustrator, a w razie jego braku z twojego domyślnego konta do generowania obrazów. Działa w trybach Roleplay i Game Mode, ale nie w trybie Conversation.
-
-Jeśli to nie zadziałało: komunikat "Choose an image generation connection for the Illustrator agent, or mark one as the default image connection." oznacza, że Marinara nie znalazła żadnego konta obrazów. Ustaw je i spróbuj ponownie. Jeśli brakuje przycisku **Background**, agent Illustrator nie jest zainstalowany.
+Kliknij **Tło** w sekcji **Galeria** w panelu **Ustawienia czatu**, żeby utworzyć nowe tło na podstawie bieżącej sceny. Wymaga to zainstalowanego agenta **Illustrator** (nie musi być dodany do czatu) i konta do obrazów. Nowy obraz trafia do biblioteki teł i zostaje ustawiony w scenie. Kroki i pomoc w razie niepowodzenia opisuje sekcja [Generowanie i ustawianie tła z galerii](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
 
 <a id="make-a-weather-or-time-of-day-version-yourself"></a>
 
@@ -202,7 +192,7 @@ Obrazy nazywające miejsca działają jak przypięte miejsca w każdym czacie z 
 
 ## Biblioteka teł i rozmycie
 
-Obrazy do wyboru znajdują się w tej samej sekcji **Backgrounds**. Import, tagi, zmianę nazw, usuwanie, suwak **Background Blur** i domyślne tło nowych czatów w trybie Roleplay opisuje przewodnik [Tła czatu](../appearance/chat-backgrounds.md).
+Agent Background wybiera z twojej biblioteki teł. Importowanie, tagowanie, zmianę nazw i usuwanie obrazów, ustawianie suwaka **Rozmycie tła** oraz wybór domyślnego tła nowych czatów Roleplay opisuje przewodnik [Tła czatu](../appearance/chat-backgrounds.md).
 
 ## Powiązane przewodniki
 

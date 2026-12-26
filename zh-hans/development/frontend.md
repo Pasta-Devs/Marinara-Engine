@@ -67,7 +67,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 
 客户端在 `packages/client/src/stores/` 下放了一组 Zustand store，用来管理界面和运行时状态。持久化的是 `ui.store.ts`；`modal-sizes.store.ts` 只保存可调整大小的窗口尺寸，而且用的是自己的存储键，所以调整大小永远不会重写界面快照。其余保存的是聊天、智能体、游戏、本地模型运行时、翻译、窗口和回填的运行时状态。
 
-现有的 store 文件有：`agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`modal-sizes.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts` 和 `ui.store.ts`。桌面游戏的 store 已经移进各自的可下载包里；`conversation-games.store.ts` 只记录 Conversation 游戏选择器和设置。`combat-screen.store.ts` 追踪当前显示的战斗界面和回合，顶栏只在战斗界面显示时提供战斗控件。`roleplay-sheet.store.ts` 追踪 Roleplay 聊天当前打开的是哪位成员的规则集人物卡。
+现有的 store 文件有：`agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`impersonate-draft.store.ts`、`modal-sizes.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts` 和 `ui.store.ts`。桌面游戏的 store 已经移进各自的可下载包里；`conversation-games.store.ts` 只记录 Conversation 游戏选择器和设置。`combat-screen.store.ts` 追踪当前显示的战斗界面和回合，顶栏只在战斗界面显示时提供战斗控件。`roleplay-sheet.store.ts` 追踪 Roleplay 聊天当前打开的是哪位成员的规则集人物卡。`impersonate-draft.store.ts` 保存每个聊天中 Impersonate 在用户发送前写入消息框的草稿。
 
 #### `ui.store.ts`：设置与界面外壳
 
@@ -91,13 +91,13 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 不持久化，跟踪当前聊天会话：
 
 - `activeChatId`：当前显示的是哪个聊天。
-- `messages`：当前的消息数组。
-- `isStreaming`、`streamBuffer`：正在进行的生成。
+- `isStreaming`、`streamingChatId`、`streamBuffer` / `streamBuffers`：正在进行的生成。
 - `inputDrafts`：每个聊天各自的草稿消息。
-- `currentInput`：聊天输入框的当前内容。
 - `perChatTyping`：正在输入指示器的状态。
 - `unreadCounts`、`chatNotifications`：通知角标。
 - `abortControllers`：取消进行中的生成。
+
+消息不在这个 store 里，而是保存在 React Query 缓存（`useChatMessages`）中。当前输入值是 `chat.store.ts` 中的模块级快照，有自己的访问函数，不是 store 字段，所以输入时不会让订阅 store 的组件重新渲染。
 
 #### `agent.store.ts`：智能体执行
 
@@ -107,8 +107,8 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 - `thoughtBubbles`：实时显示的智能体思考过程。
 - `echoMessages`：echo chamber(模拟观众聊天)。
 - `cyoaChoices`：分支选项界面。
-- `debugLog`：性能指标和 Token 用量。
-- `failedAgentTypes`：出错的智能体（用于重试界面）。
+- `lastResults`、`taskProgress`：每个智能体的最新结果和实时进度条目。
+- `failedAgentTypes`、`failedAgentFailures`：出错的智能体（用于重试界面）。
 
 #### `game-state.store.ts`：RPG 伴生数据
 
@@ -461,7 +461,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批的沙箱代码。Addons 界面使用 `use-personal-extensions.ts`；`PersonalExtensionInjector.tsx` 把已审批的 Browser 代码托管在一个专用 Worker 中，该 Worker 位于不透明来源的沙箱 iframe 内，并由它中转不可变的当前聊天上下文快照。上下文字段始终存在；不在活动聊天中时，`chatId` 和 `characterId` 为 `null`，`characterIds` 为空。要访问当前角色卡和所选用户角色的受限字段，需要单独声明、且与哈希绑定的权限。服务器端扩展在独立的 Node 进程里运行，外面套 macOS Seatbelt 或 Linux Bubblewrap；两种后端都不可用时直接拒绝运行。使用外部来源需要开启 `.env` 门禁，并在列出、审批和运行三个边界上都完成 Danger Zone 的确认。
 
-改动这个功能之前请先看[个人扩展架构](personal-extensions.md)。
+改动这个功能之前请先看[个人扩展架构](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)。
 
 ## 共享包（`packages/shared`）
 
@@ -522,7 +522,7 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 
 ## API 端点
 
-服务器（`packages/server`）在 `/api` 下暴露 REST API。下面是高层次的全景图，不是完整清单。以 `packages/server/src/routes/index.ts` 和各个路由文件为准。
+服务器（`packages/server`）在 `/api` 下暴露 REST API。下面是高层次的全景图，不是完整清单。以 `packages/server/src/routes/index.ts` 和各个路由文件为准。那里还注册了以下前缀，但下文没有介绍：`/api/access`、`/api/admin`、`/api/android-auth`、`/api/audio`、`/api/chat-insights`、`/api/connection-accounts`、`/api/csrf`、`/api/custom-agent-repositories`、`/api/decision`、`/api/docs`、`/api/library-folders`、`/api/local-models`、`/api/multiplayer`、`/api/notices`、`/api/source-mode`、`/api/ui-languages` 和 `/api/utility-sidecar`。
 
 ### 核心资源
 
@@ -538,7 +538,6 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 | `/api/regex-scripts` | GET, POST, PUT, PATCH, DELETE | 正则脚本的增删改查、`PUT /reorder` 和 `PUT /enabled` |
 | `/api/library-folders/regex` | GET, POST, PATCH, DELETE | 正则脚本文件夹的增删改查、暂停状态和 `POST /move` |
 | `/api/library-folders/functions` | GET, POST, PATCH, DELETE | 自定义工具文件夹的增删改查、暂停状态和 `POST /move` |
-
 
 `PUT /api/regex-scripts/enabled` 接收 `scriptIds` 和 `enabled`。如果任一 ID 不存在，它会返回 404，且不会更新任何脚本。正则脚本列表除了保存的 `enabled` 状态，还包含 `pausedByFolder`。`PUT /api/custom-tools/enabled` 以同样的方式处理 `toolIds`，自定义工具列表也包含 `pausedByFolder`。暂停文件夹中的工具不会提供给模型。
 

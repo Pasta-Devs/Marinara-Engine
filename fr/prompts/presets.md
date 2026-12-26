@@ -26,7 +26,7 @@ Si le preset a des variables, la fenêtre **Configure Preset Variables** (config
 ## Créer un preset
 
 1. Ouvre le panneau **Presets** depuis la barre du haut.
-2. Clique sur **New** (nouveau), l'icône plus. La fenêtre **Create Preset** (créer un preset) s'ouvre.
+2. Clique sur **Créer un preset** (l'icône plus). La fenêtre **Créer un preset** s'ouvre.
 3. Saisis un **Name** (nom). Ce champ est obligatoire. Ajoute une **Description** si tu veux.
 4. Clique sur **Create** (créer). Le preset s'ouvre dans le **Preset Editor**.
 5. Construis le prompt dans l'onglet **Sections**.
@@ -48,16 +48,16 @@ Chaque ligne affiche le nom, le format d'encapsulation, le nombre de sections et
 
 ### Faire flotter le panneau Presets (ordinateur)
 
-Clique sur **Float Presets** (faire flotter Presets) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste de chaque onglet sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Clique sur **Float Presets** (faire flotter Presets) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste de chaque onglet sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Les onglets du Preset Editor
 
 | Onglet | Ce qu'il contient |
 | --- | --- |
 | **Overview** (vue d'ensemble) | Le nom, la description, le format d'encapsulation et l'auteur. |
+| **Parameters** (paramètres) | Les réglages de génération de départ. Voir [Paramètres de génération](generation-parameters.md). |
 | **Sections** | La structure du prompt, bâtie à partir de blocs et de marqueurs. |
 | **Prompts** | Les prompts de mode des chats Conversation et Game. |
-| **Parameters** (paramètres) | Les réglages de génération de départ. Voir [Paramètres de génération](generation-parameters.md). |
 | **Regex** | Les scripts regex liés à ce preset et le réglage **Scoped regex default** (mode par défaut des regex à portée limitée). Voir [Scripts regex](../extending/regex-scripts.md). |
 
 ### Onglet Overview
@@ -79,7 +79,7 @@ Deux cartes en lecture seule affichent le nombre de **Sections** et de **Groups*
 
 #### Réglages d'histoire du jeu
 
-Un preset peut apporter un style d'histoire, un niveau de violence et des limites de contenu au Game Mode, pour t'éviter de les définir à chaque partie. Voir [Style de l'histoire, violence et limites de contenu](../game/getting-started.md#story-style-violence-and-content-boundaries).
+Un preset peut apporter un style d'histoire, un niveau de violence et des limites de contenu au Game Mode, pour t'éviter de les définir à chaque partie. Voir [Style de l'histoire, violence et limites de contenu](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 1. Dans l'onglet **Prompts**, sous **Game story settings** (réglages d'histoire du jeu), active **Bring story settings to games that use this preset** (appliquer les réglages d'histoire aux parties qui utilisent ce preset).
 2. Choisis un **Story style** (style de l'histoire) et un niveau de **Violence**. **Follow rating** (suivre la classification) conserve pour chaque partie le niveau de violence par défaut de sa classification.
@@ -134,7 +134,7 @@ Une ligne de marqueur affiche un badge **MARKER**. Tu ne peux pas écrire dans l
 
 Cinq marqueurs plus rares :
 
-- **Current Scene Summary** (résumé de la scène en cours) et **Recalled Scenes** (scènes rappelées) placent les résumés produits par Advanced Memory Recall. Sans marqueur **Recalled Scenes**, ils apparaissent avant l'historique du chat. Voir [Mémoire](../agents/memory.md).
+- **Current Scene Summary** (résumé de la scène en cours) et **Recalled Scenes** (scènes rappelées) placent les résumés produits par Advanced Memory Recall. Sans marqueur **Recalled Scenes**, ils apparaissent avant l'historique du chat. Voir [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
 - **Others' Public Faces** (images publiques des autres) place les images publiques des autres personnages dans un chat de groupe Individual en Roleplay où **Others' Public Faces** est activé. Mets-le à côté de **Character Info** ou **Persona** pour réunir toute la distribution. Sans ce marqueur, ou s'il est masqué, elles viennent juste après le premier message système. Voir [Chats de groupe et conversations de groupe](../chats/group-chats.md).
 - **Current Wardrobe** (garde-robe actuelle) place la note sur ce que ce chat fait porter à chacun. Sans ce marqueur, elle vient juste après l'historique du chat. Masque le marqueur pour omettre la note. Voir [Créer et modifier des personnages](../characters/creating-and-editing-characters.md).
 - **ID Macro Cards** place les fiches de personnage que tu fais entrer dans un prompt en tapant l'identifiant de fiche d'un personnage entre doubles accolades. Sans ce marqueur, elles vont à l'emplacement par défaut. Voir [Macros de prompt](macros.md).
@@ -209,17 +209,37 @@ Sous le menu déroulant, un badge indique d'où vient le prompt.
 
 Le champ de texte montre le prompt utilisé. Modifie-le pour créer une copie locale au chat. Si ton texte correspond exactement au preset ou au prompt par défaut, Marinara considère qu'il n'est pas personnalisé. Tant qu'une modification personnalisée existe, une icône de réinitialisation apparaît (infobulle **Reset to default prompt**).
 
-Les chats Game ajoutent d'autres contrôles. **Story style**, **Violence**, **Content boundaries** et **Rating guidelines** (règles de classification) définissent ce que l'histoire de la partie peut contenir. Voir [Les modifier pendant une partie](../game/getting-started.md#change-them-during-a-game). Deux autres contrôles façonnent le prompt. **GM prompt style** (style de prompt du GM) ne remplace que le prompt Game, et une modification locale au chat l'emporte toujours. **Extra instructions** (instructions supplémentaires) ajoute du texte au prompt Game, jusqu'à 2 000 caractères, par exemple "Write in the style of Terry Pratchett."
+Les chats Game ajoutent d'autres contrôles. **Story style**, **Violence**, **Content boundaries** et **Rating guidelines** (règles de classification) définissent ce que l'histoire de la partie peut contenir. Voir [Les modifier pendant une partie](../game/story-settings.md#change-them-during-a-game). Deux autres contrôles façonnent le prompt. **GM prompt style** (style de prompt du GM) ne remplace que le prompt Game, et une modification locale au chat l'emporte toujours. **Extra instructions** (instructions supplémentaires) ajoute du texte au prompt Game, jusqu'à 2 000 caractères, par exemple "Write in the style of Terry Pratchett."
 
 <a id="order-sections-for-prompt-caching"></a>
 
 ## Ordonner les sections pour la mise en cache des prompts
 
-La mise en cache des prompts permet à un service de réutiliser le début d'un prompt qu'il a déjà lu, pour que les longs chats coûtent moins cher et répondent plus vite. Le service ne réutilise le prompt que jusqu'au premier texte modifié depuis le dernier message. Les souvenirs rappelés changent à presque chaque message : placés avant l'historique du chat, ils empêchent donc de mettre tout cet historique en cache.
+La mise en cache du prompt permet à un service de réutiliser le début d'un prompt qu'il a déjà lu, pour que les longs chats coûtent moins cher et répondent plus vite. Le service ne réutilise le prompt que jusqu'au premier texte qui a changé depuis le dernier message. Garde donc les textes stables vers le début et place les textes qui changent souvent vers la fin du prompt. La facturation et la longueur minimale mise en cache dépendent du fournisseur et du modèle.
 
-Pour choisir leur emplacement, ajoute un marqueur **Memory Recall** au preset. Fais-le glisser sous **Historique du chat**, ou règle sa **Position** sur **Profondeur (depuis la fin du chat)** pour le placer dans l'historique. Les souvenirs lus avant l'histoire orientent davantage les réponses vers leur contenu : leur emplacement par défaut reste donc avant l'historique.
+Textes qui changent souvent d'un message à l'autre :
 
-Les résumés que **Semantic retrieval** rappelle changent de la même façon. Un marqueur **Older Summaries** les déplace sous l'historique. Voir [Déplacer les résumés rappelés avec Older Summaries](#move-recalled-summaries-with-older-summaries).
+- **Souvenirs rappelés.** Placés avant l'historique du chat, ils empêchent sa mise en cache complète. Pour choisir leur emplacement, ajoute un marqueur **Memory Recall** au preset. Fais-le glisser sous **Historique du chat**, ou règle sa **Position** sur **Profondeur (depuis la fin du chat)** pour le placer dans l'historique. Les souvenirs lus avant l'histoire orientent davantage les réponses vers leur contenu : leur emplacement par défaut reste donc avant l'historique.
+- **Résumés rappelés.** Les résumés que **Semantic retrieval** rappelle changent de la même façon. Un marqueur **Older Summaries** les déplace sous l'historique. Voir [Déplacer les résumés rappelés avec Older Summaries](#move-recalled-summaries-with-older-summaries).
+- **Détails qui changent pendant l'histoire**, comme les entrées de lorebook ou les sections d'agents. Place-les entre **Historique du chat** et **Recent History**. Voir [Séparer l'historique avec Recent History](#split-the-history-with-recent-history).
+- **Blocs de décision et variables de preset.** Un changement de branche de décision, ou de valeur d'une variable modifiée par une décision, interrompt la réutilisation à partir de cet endroit. Une partie antérieure inchangée reste réutilisable. Voir [Blocs de décision et mise en cache du prompt](#decision-blocks-and-prompt-caching).
+- **Historique du chat tronqué.** Quand **Limiter les messages du contexte** supprime le plus ancien message à chaque tour, le début de l'historique change à chaque tour. Voir [Retirer les anciens messages par étapes](generation-parameters.md#drop-old-messages-in-steps).
+
+Sur un compte Anthropic direct avec **Activer la mise en cache du prompt** activé, Marinara marque la fin du prompt système et un message du chat situé à **Profondeur du cache** messages du plus récent (5 par défaut). Un changement avant l'historique peut invalider la limite du système et l'historique qui suit. Un changement après la limite marquée dans l'historique peut préserver la partie en cache. Voir les guides actuels des fournisseurs : [mise en cache du prompt Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) ou [mise en cache du prompt OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching).
+
+<a id="decision-blocks-and-prompt-caching"></a>
+
+### Blocs de décision et cache de prompts
+
+Une section peut contenir un bloc de décision, `{{#if decision:"..."}}`, pour que cette partie ne soit envoyée que si un énoncé sur le chat est vrai. Voir [Interroger le modèle de décision](conditional-prompts.md#asking-the-decision-model).
+
+Place les blocs de décision qui changent souvent vers la fin du prompt, par exemple dans les instructions après l'historique ou dans une note de l'auteur à faible profondeur. Ne garde une décision vers le début que si sa réponse change rarement. Les options des variables de preset fonctionnent de la même façon, car leur texte apparaît là où se trouve `{{name}}`. Le cache de réponses propre à Marinara, qui réutilise les réponses aux décisions lors d'une régénération, est distinct du cache de prompt du fournisseur. Voir [Réutilisation des réponses](conditional-prompts.md#answer-reuse).
+
+Les énoncés des sections et des groupes désactivés ne sont jamais interrogés et ne comptent pas dans **Decision statements per turn** (énoncés de décision par tour).
+
+## Vérifier ce que l'IA a reçu
+
+**Peek Prompt** montre le prompt entièrement assemblé pour un message. C'est le moyen le plus rapide de comprendre une réponse étrange. Voir [Peek Prompt : voir ce que l'IA a reçu](../chats/peek-prompt.md).
 
 <a id="split-the-history-with-recent-history"></a>
 
@@ -266,20 +286,6 @@ Pour l'ajouter, clique sur **Add Section**, puis sur **Older Summaries**. Le mar
 - Seul le premier marqueur **Older Summaries** d'un preset est utilisé.
 - **Peek Prompt** montre où est allé chaque résumé, avec le badge **Exact Text Model Request**. Son **Live Preview** ne rappelle rien : tous les résumés y sont donc dans **Chat Summary**.
 - Les anciennes versions de Marinara ne connaissent pas **Older Summaries** et peuvent refuser un preset qui en contient un lors de l'import.
-
-<a id="decision-blocks-and-prompt-caching"></a>
-
-## Blocs de décision et cache de prompts
-
-Une section peut contenir un bloc de décision, `{{#if decision:"..."}}`, pour que cette partie ne soit envoyée que si un énoncé sur le chat est vrai. Voir [Interroger le modèle de décision](conditional-prompts.md#asking-the-decision-model).
-
-Place les blocs de décision qui changent souvent vers la fin du prompt, par exemple dans les instructions après l'historique. Une branche modifiée peut empêcher un fournisseur de réutiliser le prompt à partir de ce point : un changement placé tôt fait donc perdre l'essentiel des économies de cache. Une partie antérieure inchangée peut encore être réutilisée. Ne garde une décision vers le haut que si sa réponse change rarement. Voir [Cache de prompts](conditional-prompts.md#prompt-caching).
-
-Les énoncés des sections et des groupes désactivés ne sont jamais interrogés et ne comptent pas dans **Decision statements per turn** (énoncés de décision par tour).
-
-## Vérifier ce que l'IA a reçu
-
-**Peek Prompt** montre le prompt entièrement assemblé pour un message. C'est le moyen le plus rapide de comprendre une réponse étrange. Voir [Peek Prompt : voir ce que l'IA a reçu](../chats/peek-prompt.md).
 
 ## Guides associés
 

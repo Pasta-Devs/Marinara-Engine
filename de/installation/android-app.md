@@ -54,6 +54,8 @@ Ein [Login-Proxy](../REMOTE_ACCESS.md#login-proxies-forward-auth) vor Marinara k
 
 Tippst du auf **Scan**, bittet die App um Zugriff auf die Kamera. Ab Android 17 fragt Android beim ersten Mal außerdem nach **Nearby devices** (Geräte in der Nähe). Erlaub es, denn sonst erreicht die App dein Netzwerk nicht.
 
+<a id="switch-between-your-phone-and-another-device"></a>
+
 ### Zwischen deinem Handy und einem anderen Gerät wechseln
 
 Die App öffnet das Marinara, das du zuletzt genutzt hast. Zum Wechseln gehst du zu **Settings → Advanced → Engine in This App** (Einstellungen → Erweitert → Engine in dieser App). Tipp auf **Connect to another device** (mit einem anderen Gerät verbinden), wenn Marinara auf deinem Handy läuft, oder auf **Switch Engine** (Engine wechseln), wenn es auf einem anderen Gerät läuft. Du kannst auch das App-Symbol gedrückt halten und auf **Change server** (Server wechseln) tippen.

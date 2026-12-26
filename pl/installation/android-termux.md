@@ -1,6 +1,6 @@
 # Przewodnik instalacji na Android (Termux)
 
-> **Uwaga:** Przy nowej instalacji użyj [aplikacji na system Android](android-app.md). Działa ona na telefonie samodzielnie, bez aplikacji Termux. Jak przenieść do niej czaty i postacie, opisuje sekcja [Przenoszenie danych ze środowiska Termux](android-app.md#move-your-data-over-from-termux). Termux nadal działa w tym wydaniu, a późniejsze wydanie usunie ten sposób.
+> **Uwaga:** Przy nowej instalacji użyj [aplikacji na system Android](android-app.md). Działa ona na telefonie samodzielnie, bez aplikacji Termux. Jak przenieść do niej czaty i postacie, opisuje sekcja [Przenoszenie danych ze środowiska Termux](android-app.md#move-your-data-over-from-termux). Późniejsze wydanie usunie ten sposób; zobacz [Przenoszenie istniejącej instalacji do aplikacji](../UPGRADING.md#move-an-existing-install-into-an-app).
 
 Uruchom aplikację Marinara Engine na telefonie lub tablecie z systemem Android wewnątrz aplikacji Termux. Ta darmowa aplikacja daje telefonowi mały system Linux. Konfigurację da się przeprowadzić przez plik APK dla środowiska Termux, czyli aplikację, która wykonuje większość kroków, albo ręcznie w środowisku Termux.
 
@@ -82,7 +82,7 @@ Podczas aktualizacji program uruchamiający usuwa też nieużywane pakiety z lok
 
 ## Otwieranie aplikacji Marinara Engine z innego urządzenia
 
-Program uruchamiający pozwala innym urządzeniom w twojej sieci Wi-Fi łączyć się z aplikacją Marinara Engine, ale blokuje je, dopóki nie ustawisz logowania. Zobacz [Najczęściej zadawane pytania](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device) i [Dostęp zdalny](../REMOTE_ACCESS.md).
+Program uruchamiający pozwala innym urządzeniom w twojej sieci Wi-Fi łączyć się z aplikacją Marinara Engine, ale blokuje je, dopóki nie ustawisz logowania. Adres dla innych urządzeń wypisuje po `LAN access:`. Instrukcje znajdziesz w sekcji [Dostęp z telefonu lub tabletu](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 Jeśli inne urządzenie nie może się zalogować po aktualizacji, zobacz [Zablokowany dostęp po aktualizacji](../REMOTE_ACCESS.md#locked-out-after-updating). W aplikacji Termux to polecenie usuwa logowanie do aplikacji i wylogowuje wszystkie przeglądarki:
 

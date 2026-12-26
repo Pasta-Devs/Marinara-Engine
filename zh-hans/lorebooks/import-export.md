@@ -4,16 +4,19 @@
 
 ## 可以导入哪些文件
 
-Marinara 会自动判断文件类型。两类都是 `.json` 文件，不需要账号，也不需要 API 密钥。
+Marinara 会自动判断文件类型，不需要账号，也不需要 API 密钥。
 
-- 从 Marinara 导出的世界书。所有字段和文件夹都会保留。
-- 来自其他工具的 World Info 文件，比如 SillyTavern 的 World Info，或者 V2 角色卡的“character-book”格式。Marinara 会把这些字段映射到自己的字段上。
+| 文件 | 说明 |
+| --- | --- |
+| `.json` | 从 Marinara 导出的世界书，保留所有字段和文件夹；或来自其他工具的 World Info 文件，比如 SillyTavern 的 World Info，或者 V2 角色卡的“character-book”格式。Marinara 会把这些字段映射到自己的字段上。 |
+| `.md` 或 `.csv` | 使用 Marinara 导出格式的 Markdown 或 CSV 文件。每个文件都会成为一本以文件名命名的新世界书。格式见[从 Markdown 或 CSV 导入条目](#import-entries-from-markdown-or-csv)。 |
+| `.zip` | 一个 zip 中包含多个上述文件，例如批量导出。Marinara 会解压并逐个导入文件。 |
 
 ## 导入世界书
 
 1. 打开 **Lorebooks**(世界书) 面板。
 2. 点击顶部一排三个图标中间的那个下载箭头图标，它的提示文字是 **Import**(导入)。加号图标是 **New**(新建)，对勾图标是 **Select**(选择)。
-3. 在 **Import Lorebook**(导入世界书) 窗口里，点按或点击写着 **Drop one or more lorebook files here or click to browse** 的方框，选择你的 `.json` 文件。在电脑上也可以把文件拖到方框上。可以一次选多个，也可以把 Marinara 文件和 World Info 文件混在一起。
+3. 在 **Import lorebook**(导入世界书) 窗口里，点按或点击写着 **Drop one or more lorebook files here or click to browse** 的方框，选择文件。在电脑上也可以把文件拖到方框上。可以一次选多个，也可以混合不同文件类型。
 4. 等待结果。每个文件要么显示绿色对勾和 **Imported lorebook**，要么显示红色标记和一条错误信息。有多个文件时，会有一行汇总显示成功和失败各多少个。
 5. 点击 **Close**(关闭)。新的世界书就出现在 **Lorebooks** 面板里了。
 
@@ -41,7 +44,7 @@ Chub 无法筛除成人世界书，因此它们始终会显示。标签中提到
 ## 导出世界书
 
 1. 在 **Lorebooks** 面板里点击一本世界书，打开它。
-2. 点击编辑器标题栏右上角附近的导出图标，它的提示文字是 **Export lorebook**(导出世界书)。
+2. 点击编辑器标题栏里的 **…**（**More actions**(更多操作)），再点击 **Export lorebook**(导出世界书)。
 3. 在 **Export Lorebook** 窗口里选择一种格式。浏览器会下载这个文件。
 
 | 格式 | 得到什么 | 用途 |
@@ -55,15 +58,18 @@ Chub 无法筛除成人世界书，因此它们始终会显示。标签中提到
 
 1. 在 **Lorebooks** 面板里点击对勾图标（**Select**）。
 2. 勾选每本想导出的世界书。
-3. 点击底部栏里的 **Export**(导出)。
+3. 点击底部栏里的 **Export**(导出)。**Export Lorebook** 窗口随即打开。
+4. 选择格式。浏览器会下载一个 zip，例如 `marinara-lorebooks.zip`，里面每本世界书对应一个所选格式的文件。
 
-浏览器会下载 `marinara-lorebooks.zip`。批量导出始终使用 **Marinara Native**，所以导入回来时什么都不会丢。
+只选中一本世界书时，下载的是该世界书的文件，不打包成 zip。要把 zip 导入回来，在 **Import lorebook** 窗口中导入它。使用 **Marinara Native**，才能保留所有字段和文件夹。
+
+<a id="import-entries-from-markdown-or-csv"></a>
 
 ## 从 Markdown 或 CSV 导入条目
 
 你可以从 Markdown 或 CSV 文本文件向世界书添加条目，比如你导出后编辑过的文件。
 
-1. 打开这本世界书，点击编辑器标题栏里的 **Import entries from Markdown or CSV**(从 Markdown 或 CSV 导入条目)。
+1. 打开这本世界书，点击编辑器标题栏里的 **…**（**More actions**），再点击 **Import entries from Markdown or CSV**(从 Markdown 或 CSV 导入条目)。
 2. 在 **Import entries**(导入条目) 窗口里点击 **Choose file**(选择文件)，或者把文本粘贴到输入框里。
 3. 检查 **Format**(格式)。Marinara 会根据文本猜测格式。
 4. 查看预览。Markdown 每个条目用一个 `## Name` 标题，可选一行 `Keys: a, b`，然后是正文。CSV 要有一行表头，包含 name、keys 和 content，可选 folder、enabled、constant 和 probability 列。预览会显示有多少条目已就绪，并按行列出错误和警告。

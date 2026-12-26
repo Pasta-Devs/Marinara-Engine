@@ -47,7 +47,7 @@ La tarjeta Storyboard tiene dos interruptores:
 
 La generación automática solo se ejecuta mientras el agente está activo en ese juego, y no vuelve a crear un Storyboard para un turno que ya tiene uno. Usa la acción manual de la Gallery cuando quieras otro para el último turno.
 
-Si **Expose media prompts before sending** (Mostrar los prompts de medios antes de enviar) está activado en la configuración de Generation, un Storyboard manual de Game puede mostrar sus prompts de imagen compilados para que los revises. Los Storyboards automáticos se saltan la revisión para que la partida no se detenga.
+Si **Review image and video prompts** (Mostrar los prompts de medios antes de enviar) está activado (**Settings → Images & Video → Overall Generations**, Configuración → Imágenes y video → Generaciones generales), un Storyboard manual de Game puede mostrar sus prompts de imagen compilados para que los revises. Los Storyboards automáticos se saltan la revisión para que la partida no se detenga.
 
 ### Ajustes de Game
 
@@ -60,7 +60,7 @@ Abre **Chat Settings → Agents → Storyboards**.
 | **Automatic Storyboard Animations** | Se deriva de Automatic generation | Clips MP4 para cada fotograma clave. |
 | **Keyframes per Turn** (Fotogramas clave por turno) | 3 (de 1 a 200) | Cantidad de fotogramas que se busca. Los turnos cortos pueden dar menos. |
 | **Animation Clip Duration** (Duración del clip de animación) | 5 segundos (de 1 a 15) | Duración que se pide para cada clip. Un servicio puede recortarla. |
-| **Viewer Display** (Visualización del visor) | Floating | Visor arrastrable o fondo completo de Game. |
+| **Viewer Display** (Visualización del visor) | **Floating viewer** (Visor flotante) | **Floating viewer** (arrastrable) o **Game background** (Fondo de Game). |
 | **Illustration Planner** (Planificador de ilustraciones) | Still Keyframes | Planea ilustraciones fijas completas. |
 | **Animation Planner** (Planificador de animación) | Comic Page Animation | Planea primeros fotogramas listos para animar e indicaciones de movimiento. |
 | **Use Storyboard Template** (Usar la plantilla del storyboard) | On | Aplica el formateador de ilustración final seleccionado. |
@@ -131,7 +131,7 @@ Lista de comprobación del juego:
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off
 - **Use NovelAI Character Prompts**: Off
-- **Queue media generation requests**: On
+- **Queue image and video requests** (Poner en cola las solicitudes de generación de medios): Activado
 - Ajusta las etiquetas positivas, negativas y de ilustración según lo necesites
 
 La plantilla de paso directo envía las etiquetas compactas de NovelAI del planificador sin envolverlas en el formateador en prosa habitual.
@@ -140,7 +140,7 @@ La plantilla de paso directo envía las etiquetas compactas de NovelAI del plani
 
 Cadena: **Illustration Planner** Still Keyframes como alternativa solo para imágenes fijas, **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
 
-Con una GPU de 8 GB de VRAM, empieza con un solo fotograma clave a 480p. Cuando funcione, pasa a tres fotogramas clave y a tamaños más grandes. Para la cuenta de ComfyUI, los marcadores de posición y la prueba completa, consulta [Storyboards de LTX 2.3 en Game Mode](ltx-2-3-storyboards.md).
+Con una GPU de 8 GB de VRAM, empieza con un solo fotograma clave a 480p. Cuando funcione, pasa a tres fotogramas clave y a tamaños más grandes. Para la cuenta de ComfyUI, los marcadores de posición y la prueba completa, consulta [Storyboards de LTX 2.3 en Game Mode](../media/ltx-2-3-storyboards.md).
 
 <a id="roleplay-storyboards"></a>
 
@@ -228,10 +228,6 @@ Para lograr personajes más constantes:
 
 Cada fotograma clave es un trabajo de imagen aparte. Los Storyboards animados añaden un trabajo de video por cada fotograma clave que salga bien, así que un Storyboard animado de tres fotogramas puede hacer tres solicitudes de imagen y tres solicitudes de video. Cuando pruebes un servicio nuevo o una configuración local, empieza con imágenes fijas y un solo fotograma clave. Sube la cantidad de fotogramas, la duración de los clips y el intervalo automático solo cuando el camino básico funcione.
 
-## Juegos del sistema de Storyboard anterior
-
-Los chats de Game existentes pueden conservar ajustes de la antigua interfaz de Storyboard integrada. Marinara los conserva como anulaciones por chat cuando el paquete está instalado, así que un juego antiguo puede comportarse de forma distinta a los valores predeterminados actuales del agente. Abre **Chat Settings → Agents → Storyboards** y usa el control de restablecer de cada campo para que vuelva a seguir el valor predeterminado del agente. Estos ajustes son solo datos de migración. La generación sigue necesitando que el paquete esté instalado y activo en el juego.
-
 <a id="troubleshooting"></a>
 
 ## Solución de problemas
@@ -262,6 +258,12 @@ Puede que un trabajo del servicio haya fallado, agotado el tiempo de espera o al
 
 Activa el modo Debug y busca `storyboard` en el registro del servidor para ver el planificador, el prompt de imagen compilado, la selección de referencias y el prompt de video. Los registros de depuración pueden contener texto privado del chat, así que límpialos antes de compartirlos.
 
+<a id="games-from-the-older-storyboard-system"></a>
+
+### Una partida anterior ignora los valores predeterminados del agente
+
+Los chats de Game existentes pueden conservar ajustes de la antigua interfaz de Storyboard integrada. Marinara los conserva como anulaciones por chat cuando el paquete está instalado, así que un juego antiguo puede comportarse de forma distinta a los valores predeterminados actuales del agente. Abre **Chat Settings → Agents → Storyboards** y usa el control de restablecer de cada campo para que vuelva a seguir el valor predeterminado del agente. Estos ajustes son solo datos de migración. La generación sigue necesitando que el paquete esté instalado y activo en el juego.
+
 ## Guías relacionadas
 
 - [Agentes: ayudantes de IA para tus chats](../agents/agents-overview.md)
@@ -270,4 +272,4 @@ Activa el modo Debug y busca `storyboard` en el registro del servidor para ver e
 - [Modo Roleplay: primeros pasos](../roleplay/getting-started.md)
 - [Proveedores de generación de imágenes y configuración](../media/image-providers.md)
 - [Generación de video de escena](../media/scene-video.md)
-- [Storyboards de LTX 2.3 en Game Mode](ltx-2-3-storyboards.md)
+- [Storyboards de LTX 2.3 en Game Mode](../media/ltx-2-3-storyboards.md)

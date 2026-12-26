@@ -70,7 +70,7 @@ Coloque entre aspas os nomes que têm espaços. As formas antigas com o nome pri
 | `/emote` | Lista ou troca uma expressão de sprite. Também `/emotion`, `/sprite`. Formato: `/emote [expression]`. |
 | `/roll` | Rola dados e publica o resultado. Também `/r`, `/dice`. Formato: `/roll [dice (optional)]`. |
 | `/random` | Pede que o modelo acrescente um evento surpresa. Também `/rand`, `/event`. |
-| `/scene` | Começa uma cena de Roleplay que se ramifica a partir da conversa. Também `/rp`. Formato: `/scene [description (optional)]`. |
+| `/scene` | Começa uma cena de Roleplay que se ramifica a partir do chat. Funciona em Conversation e Roleplay. Também `/rp`. Formato: `/scene [description (optional)]`. |
 | `/illustrate` | Só em Roleplay. Gera uma imagem de galeria. Precisa do agente Illustrator. Também `/ill`. Formato: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Só em Roleplay. Cria um artefato do mundo da história, como `a spellbook page`, no fim da resposta mais recente. Formato: `/html [what you want]`. |
 | `/video` | Só em Roleplay. Cria um clipe curto da resposta mais recente, ou da sua descrição, abaixo dessa resposta. Segue a configuração **First frame** (primeiro quadro) do Illustrator. Precisa do Illustrator. Formato: `/video [description]`. |
@@ -79,7 +79,7 @@ Coloque entre aspas os nomes que têm espaços. As formas antigas com o nome pri
 | `/impersonate_post` | Escreve e publica a resposta da persona imediatamente, seja qual for o valor de **Result goes to**. Também `/impp`, `/imp_post`. Formato: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Define a instrução que `/impersonate` usa neste chat. Também `/imp_prompt`. Formato: `/impersonate_prompt [prompt or reset]`. |
 
-A maioria funciona melhor em Roleplay. `/scene` é executado a partir de um chat de Conversation. `/impersonate` e `/impersonate_prompt` não estão disponíveis em Conversation.
+A maioria funciona melhor em Roleplay. `/impersonate` e `/impersonate_prompt` não estão disponíveis em Conversation.
 
 ### Conduza uma resposta
 
@@ -136,11 +136,11 @@ Em `characters=`, indique quem aparece na imagem, separando os nomes por vírgul
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` não precisa de agente e funciona com **HTML Artifacts** (artefatos HTML) ativado ou não. O narrador pode pedir o mesmo com `[html: prompt="..."]` quando **HTML Artifacts** está ativado em **Roleplay Commands** (comandos de Roleplay). Veja [Artefatos sob demanda](../roleplay/getting-started.md#artifacts-on-demand).
+`/html a terminal readout` não precisa de agente e funciona com **HTML Artifacts** (artefatos HTML) ativado ou não. O narrador pode pedir o mesmo com `[html: prompt="..."]` quando **HTML Artifacts** está ativado em **Roleplay Commands** (comandos de Roleplay). Veja [Artefatos sob demanda](../roleplay/commands.md#artifacts-on-demand).
 
 ### Escreva a sua resposta
 
-`/impersonate ask about the weather` escreve uma resposta com a voz da sua persona. A persona é o personagem que representa você, escrito `{{user}}` nos prompts. Estes dois comandos não estão disponíveis em Conversation.
+`/impersonate ask about the weather` escreve uma resposta com a voz da sua persona. Veja [Escrever a sua resposta com Impersonate](guided-and-impersonate.md#write-your-reply-with-impersonate).
 
 ## Comandos do modo Conversation
 
@@ -165,3 +165,10 @@ Os comandos de jogo abrem a tela de configuração daquele jogo, e cada um só a
 /status idle
 /status online Alice
 ```
+
+## Guias relacionados
+
+- [Geração guiada e Impersonate](guided-and-impersonate.md): `/guided`, `/impersonate` e respostas rápidas.
+- [Enviar mensagens e streaming](sending-and-streaming.md#the-plus-menu): o menu do botão de mais, que executa os comandos comuns para você.
+- [Ações de mensagem: editar, excluir, swipe e regenerar](messages.md): `/continue`, `/hide` e `/goto` em contexto.
+- [Macros de prompt](../prompts/macros.md): as macros com chaves duplas que você pode usar em mensagens.

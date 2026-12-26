@@ -60,14 +60,14 @@ Professor Mari może zrobić dla ciebie osobisty widget, jeśli ją o to poprosi
 | Widget | Co robi | Widoczny od początku |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** (zapytaj Professor Mari) otwiera jej czat. | Tak |
-| **Recent chats** (ostatnie czaty) | Twoje najnowsze czaty. Kliknij czat, żeby otworzyć go ponownie. Gdy nie ma czatów: **Your chats will show here**. | Tak |
-| **Learn the engine** (poznaj aplikację) | Linki do **Documentation**, **Replay tutorial** (powtórz samouczek) i **Read FAQ** (przeczytaj FAQ). | Tak |
+| **Recent Chats** (Ostatnie czaty) | Twoje najnowsze czaty. Kliknij czat, żeby otworzyć go ponownie. Gdy nie ma czatów: **Your chats will show here**. | Tak |
+| **Learn the Engine** (Poznaj silnik) | Linki do **Documentation**, **Replay tutorial** (powtórz samouczek) i **Read FAQ** (przeczytaj FAQ). | Tak |
 | **What's New** (co nowego) | **See what's new** (zobacz nowości) i **Read release notes** (przeczytaj informacje o wydaniu). | Tak |
 | **Community** (społeczność) | Linki do **Discord**, **Support** i **Credits**. | Tak |
 | **Character Library** (biblioteka postaci) | Codziennie nowy wybór twoich postaci. | Nie |
-| **Discovery desk** (biurko odkryć) | Agenci, których nie masz zainstalowanych. **Browse agents** (przeglądanie agentów) otwiera katalog. | Nie |
+| **Discovery Desk** (Biurko odkryć) | Agenci, których nie masz zainstalowanych. **Browse agents** (przeglądanie agentów) otwiera katalog. | Nie |
 | **Character of the Day** (postać dnia) | Jedna postać z twojej biblioteki, z przyciskami **Start a chat** (rozpoczęcie czatu) i **View character** (podgląd postaci). | Nie |
-| **Clock & calendar** (zegar i kalendarz) | Dzisiejsza data i godzina. | Nie |
+| **Clock & Calendar** (Zegar i kalendarz) | Dzisiejsza data i godzina. | Nie |
 | **Achievements** | Twoje ostatnie i najbliższe osiągnięcia. Wymaga włączonego ustawienia Achievements. | Nie |
 
 ## Gdzie szukać pomocy

@@ -70,7 +70,7 @@ Komenda `/remind` przyjmuje czas z jednostką `h` (godziny), `m` (minuty) lub `s
 | `/emote` | Wypisuje wyrazy twarzy sprite'ów albo przełącza wyraz twarzy. Także `/emotion`, `/sprite`. Format: `/emote [expression]`. |
 | `/roll` | Rzuca kośćmi i wysyła wynik. Także `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Prosi model o dodanie niespodziewanego wydarzenia. Także `/rand`, `/event`. |
-| `/scene` | Zaczyna scenę Roleplay, która odgałęzia się od rozmowy. Także `/rp`. Format: `/scene [description (optional)]`. |
+| `/scene` | Zaczyna scenę Roleplay, która odgałęzia się od czatu. Działa w trybach Conversation i Roleplay. Także `/rp`. Format: `/scene [description (optional)]`. |
 | `/illustrate` | Tylko Roleplay. Generuje obraz do galerii. Wymaga agenta Illustrator. Także `/ill`. Format: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Tylko Roleplay. Tworzy jeden artefakt ze świata opowieści, na przykład `a spellbook page`, na końcu najnowszej odpowiedzi. Format: `/html [what you want]`. |
 | `/video` | Tylko Roleplay. Tworzy krótki klip z najnowszej odpowiedzi lub na podstawie twojego opisu i umieszcza go pod tą odpowiedzią. Korzysta z ustawienia **First frame** (pierwsza klatka) agenta Illustrator. Wymaga agenta Illustrator. Format: `/video [description]`. |
@@ -79,7 +79,7 @@ Komenda `/remind` przyjmuje czas z jednostką `h` (godziny), `m` (minuty) lub `s
 | `/impersonate_post` | Od razu pisze i publikuje odpowiedź persony, niezależnie od ustawienia **Result goes to**. Także `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Ustawia instrukcję, z której `/impersonate` korzysta w tym czacie. Także `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
 
-Większość z nich sprawdza się najlepiej w trybie Roleplay. `/scene` uruchamia się z czatu Conversation. `/impersonate` i `/impersonate_prompt` nie są dostępne w trybie Conversation.
+Większość z nich sprawdza się najlepiej w trybie Roleplay. `/impersonate` i `/impersonate_prompt` nie są dostępne w trybie Conversation.
 
 ### Kierowanie odpowiedzią
 
@@ -136,11 +136,11 @@ W `characters=` podaj osoby na obrazie, rozdzielając je przecinkami. Użyj nazw
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` nie wymaga agenta i działa niezależnie od tego, czy opcja **HTML Artifacts** (artefakty HTML) jest włączona. Narrator może poprosić o to samo znacznikiem `[html: prompt="..."]`, gdy opcja **HTML Artifacts** jest włączona w sekcji **Roleplay Commands** (komendy Roleplay). Zobacz [Artefakty na żądanie](../roleplay/getting-started.md#artifacts-on-demand).
+`/html a terminal readout` nie wymaga agenta i działa niezależnie od tego, czy opcja **HTML Artifacts** (artefakty HTML) jest włączona. Narrator może poprosić o to samo znacznikiem `[html: prompt="..."]`, gdy opcja **HTML Artifacts** jest włączona w sekcji **Roleplay Commands** (komendy Roleplay). Zobacz [Artefakty na żądanie](../roleplay/commands.md#artifacts-on-demand).
 
 ### Pisanie własnej odpowiedzi
 
-`/impersonate ask about the weather` pisze odpowiedź głosem twojej persony. Persona to postać, która reprezentuje ciebie, w promptach zapisywana jako `{{user}}`. Te dwie komendy nie są dostępne w trybie Conversation.
+`/impersonate ask about the weather` pisze odpowiedź głosem twojej persony. Zobacz [Pisanie odpowiedzi za pomocą Impersonate](guided-and-impersonate.md#write-your-reply-with-impersonate).
 
 ## Komendy trybu Conversation
 
@@ -165,3 +165,10 @@ Komenda `/status` nadpisuje obecność postaci. Status może mieć wartość `on
 /status idle
 /status online Alice
 ```
+
+## Powiązane przewodniki
+
+- [Generowanie z instrukcją i Impersonate](guided-and-impersonate.md): `/guided`, `/impersonate` i szybkie odpowiedzi.
+- [Wysyłanie i strumieniowanie wiadomości](sending-and-streaming.md#the-plus-menu): menu plusa, które uruchamia za ciebie popularne komendy.
+- [Działania na wiadomościach: edycja, usuwanie, swipe, ponowne generowanie](messages.md): `/continue`, `/hide` i `/goto` w praktyce.
+- [Makra promptów](../prompts/macros.md): makra w podwójnych nawiasach klamrowych, których możesz używać w wiadomościach.

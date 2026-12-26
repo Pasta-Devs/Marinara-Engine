@@ -6,12 +6,12 @@ To nie jest profil ustawień (zapisany zestaw opcji czatu, zobacz [Profile ustaw
 
 ## Gdzie są te pola
 
-Pola znajdują się w zakładce o nazwie **Convo**.
+Pola znajdują się w sekcji **Conversation** edytora.
 
 1. Otwórz postać w panelu **Character Editor** (edytor postaci) albo personę w panelu **Persona Editor** (edytor persony). Aby tam trafić, otwórz panel **Postacie** lub **Persony** z górnego paska, a potem kliknij kartę (zobacz [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md) i [Persony użytkownika: tworzenie i edycja](../characters/personas.md)).
-2. Kliknij zakładkę **Convo**.
+2. Kliknij **Conversation** w panelu bocznym edytora.
 
-Zakładka zawiera **Convo Display Name**, **About Me** i **Convo Behavior**. Przy postaci ma też **Weekly schedule** (z przyciskiem **Edit schedule** lub **Create schedule**, zobacz [harmonogramy](schedules.md)). Wskazówki dla selfie postaci są teraz w zakładce **Images** (obrazy), w polu **Selfie instructions** (instrukcje do selfie). Zobacz [Selfie](selfies.md).
+Sekcja zawiera **Convo Display Name**, **About Me** i **Convo Behavior**. Przy postaci ma też **Weekly schedule** (z przyciskiem **Edit schedule** lub **Create schedule**, zobacz [harmonogramy](schedules.md)). Wskazówki dla selfie postaci są w sekcji **Images** (obrazy), w polu **Selfie instructions** (instrukcje do selfie). Zobacz [Selfie](selfies.md).
 
 ## Ustaw nazwę wyświetlaną
 

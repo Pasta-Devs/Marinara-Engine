@@ -172,6 +172,27 @@ Entonces un personaje puede nombrar una canción para Spotify, o describir una p
 
 Marinara también puede componer música instrumental y efectos de sonido nuevos, sin Music DJ. Game Mode y Gacha Forge crean ambos, y las **Sound Cues** (Señales de sonido) de Roleplay crean efectos de sonido. Para ello necesitas una cuenta **Music & Sound Effects** (Música y efectos de sonido) de ElevenLabs, SunoAPI o de tu propio servidor compatible. Para añadir una, abre **Connections → Add account** (Conexiones → Añadir cuenta) y haz clic en **Music**. Consulta [Añadir una cuenta de música y efectos de sonido](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) y [Efectos de sonido y música generados](../game/game-assets.md#generated-sound-effects-and-music).
 
+<a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
+
+### Música de Game y efectos de sonido en un servidor de audio compatible
+
+1. En **Connections → Add account** (Conexiones → Añadir cuenta), haz clic en **Music** (Música) y luego en **Own music server** (Servidor de música propio). Escribe la **Server address** (Dirección del servidor) y la clave, y haz clic en **Connect** (Conectar). Se abre el editor del modelo de la cuenta. Para cambiar una cuenta existente de **Music & Sound Effects** (Música y efectos de sonido), ábrela con **Edit model** (Editar modelo) y elige **Custom compatible server** (Servidor compatible personalizado).
+2. Comprueba la dirección y la clave, e introduce el modelo de tu servidor de música o de efectos de sonido.
+3. Configura **Generation API format** (Formato de la API de generación) e introduce las rutas de endpoint que ofrece tu servidor. Una ruta vacía deja esa función sin disponibilidad.
+4. Activa **Music generation** (Generación de música), **Sound-effect generation** (Generación de efectos de sonido) o ambas.
+5. Selecciona esta cuenta en la configuración de Game o en los ajustes de audio de la partida. Mantén tu cuenta de voz seleccionada por separado en los ajustes de voz de la tarea **Voice** (Voz). Consulta [Configuración de Text to Speech (TTS)](tts-setup.md).
+
+Las rutas de endpoint se añaden a la Base URL de la cuenta. Para `http://localhost:8002/v1`, usa `chat/completions` para llegar a `/v1/chat/completions`. Los endpoints HTTP locales necesitan `TTS_LOCAL_URLS_ENABLED=true` en `.env`.
+
+Se admiten dos formatos de API:
+
+- **Prompt JSON → MP3 audio** (Prompt JSON → Audio MP3) envía `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }` y espera bytes MP3. La música de Game usa la duración de la pista de contexto (120 segundos de forma predeterminada). Los efectos de sonido piden 5 segundos.
+- **Chat Completions → inline audio (ACE-Step compatible)** (Chat Completions → Audio en línea: compatible con ACE-Step) envía `model`, una entrada de usuario en `messages`, `stream: false` y `audio_config` con `duration`, `instrumental: true` y `format: "mp3"`. Acepta MP3 en línea desde `choices[0].message.audio`, ya sea un arreglo de URL de audio de ACE-Step con una URL de datos base64 o un objeto con `data` en base64. Consulta el [contrato de API compatible con ACE-Step](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md). No se admiten URL de resultados remotos ni API de trabajos asíncronos.
+
+Activa solo lo que implemente tu servidor. Un endpoint de voz compatible con OpenAI por sí solo no significa que admita música o efectos de sonido. Un servicio como Infermatic debe ofrecer uno de estos formatos o proporcionar un adaptador. Para la generación nativa de ElevenLabs o SunoAPI, usa esa fuente en **Music & Sound Effects**. Consulta la [referencia de cuentas](../connections/providers-reference.md#music--sound-effects).
+
+La música de contexto generada se compone una vez por área o nivel de encuentro y se reutiliza. Los efectos de sonido repetidos usan la caché de audio. Un error de generación deja la caché disponible para reintentar.
+
 ## Solución de problemas
 
 - **El minirreproductor no aparece**: activa **Music Player** en **Settings → General → App Behavior**.

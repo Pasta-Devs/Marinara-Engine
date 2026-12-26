@@ -7,13 +7,13 @@ Une fiche de personnage est un fichier unique qui contient un personnage : son n
 Avant de commencer : il te faut un fichier de fiche de personnage sur ton appareil. Pour trouver plutôt des fiches en ligne, voir [Card Browser](bot-browser.md).
 
 1. Clique sur **Characters** (personnages) dans la barre de navigation du haut. Si tu ne le vois pas, ouvre d'abord **More** (plus).
-2. Clique sur **Import** (importer) dans la barre d'outils (l'icône avec une flèche de téléchargement). La fenêtre **Import Character** (importer un personnage) s'ouvre.
+2. Clique sur **Import** (importer) dans la barre d'outils (l'icône avec une flèche de téléchargement). La fenêtre **Importer un personnage** s'ouvre.
 3. Règle les options d'import décrites plus bas. Elles s'appliquent à tous les fichiers de ce lot.
 4. Dépose tes fichiers sur la fenêtre, ou touche-la ou clique dessus pour ouvrir le sélecteur de fichiers de ton appareil. Tu peux choisir plusieurs fichiers, et leurs types peuvent être mélangés.
 5. Attends la liste des résultats. Chaque fichier affiche une coche verte, ou une marque rouge avec une erreur. Le texte est `Imported "Name"`, `Imported "Name" with its embedded lorebook` ou `Imported "Name" without creating the embedded lorebook`.
 6. Retrouve le nouveau personnage dans **Characters**.
 
-Marinara accepte quatre types de fichiers :
+Marinara accepte les types de fichiers suivants :
 
 | Type de fichier | De quoi il s'agit |
 | --- | --- |
@@ -21,6 +21,7 @@ Marinara accepte quatre types de fichiers :
 | **.png** | Une image de fiche, avec les données de la fiche dissimulées dans l'image. |
 | **.charx** | Un paquet de fiche, enregistré sous forme de fichier zip. |
 | **.marinara** | Un fichier d'export Marinara. |
+| **.zip** | Plusieurs fichiers de fiches dans un zip, par exemple un export groupé. Marinara le décompresse et importe chaque fiche. |
 
 Un export Marinara conserve le plus de détails. Les autres types viennent de SillyTavern, Chub, Risu et d'outils similaires.
 
@@ -41,16 +42,18 @@ Si ça n'a pas marché : lis le message rouge à côté du fichier. Les autres f
 
 Les scripts regex sont de petites règles de remplacement de texte. Garde **Character only**, sauf si tu veux ces règles partout. La répartition ne touche pas aux fiches de narrateur, d'univers ou à plusieurs personnages.
 
+<a id="cards-with-a-built-in-lorebook"></a>
+
 ### Fiches avec un lorebook intégré
 
 Un lorebook est un recueil de faits de contexte que l'IA consulte pendant un chat. Si une fiche en contient un, l'import s'interrompt et affiche **Embedded lorebook found**. Chaque fichier y est listé avec son nombre d'entrées. Choisis une option pour tout le lot :
 
-- **Import Lorebook** (importer le lorebook) crée aussi un lorebook Marinara autonome, lié au personnage.
-- **No Import** (ne pas importer) garde le lorebook uniquement à l'intérieur de la fiche.
+- **Importer un lorebook** crée aussi un lorebook Marinara autonome, lié au personnage.
+- **Ne pas importer** garde le lorebook uniquement à l'intérieur de la fiche.
 
 ### Importer un dossier SillyTavern complet
 
-Pour déplacer une installation SillyTavern entière, utilise l'importateur par lot de **Settings** (Paramètres), dans l'onglet **Imports**. Il récupère ensemble les personnages, les chats, les presets et les lorebooks. Voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
+Pour déplacer une installation SillyTavern entière, utilise l'outil d'import groupé dans **Paramètres → Données**. Il reprend les personnages, les chats, les presets et les lorebooks ensemble. Voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
 
 <a id="update-a-character-you-already-have"></a>
 
@@ -74,7 +77,7 @@ Quand l'auteur d'une fiche publie une nouvelle version, tu peux mettre à jour t
 ### Depuis l'éditeur de personnage
 
 1. Ouvre le personnage et enregistre d'abord les modifications éventuelles.
-2. Clique sur **⋯** à côté de **Enregistrer** et choisis **Mettre à jour depuis un fichier de fiche…**.
+2. Clique sur **…** (**Plus d'actions**) à côté de **Save** et choisis **Update from card file…**.
 3. Choisis la fiche plus récente (.png, .json ou .charx), vérifie les choix et clique sur **Mettre à jour**.
 
 Pour un personnage téléchargé depuis le [Card Browser](bot-browser.md), le même menu propose **Rechercher une mise à jour**. Il ouvre la page de cette fiche dans le Card Browser, où tu peux comparer et importer la nouvelle version.
@@ -89,11 +92,11 @@ Les notes du créateur sont le court texte sous chaque fiche dans **Personnages*
 | **Utiliser les notes de la fiche** | Tes notes sont remplacées par celles de la fiche. |
 | **Garder mes notes** | Tes notes restent exactement telles quelles. |
 
-Les fiches importées avant cette fonctionnalité ne conservent pas leurs notes d'origine : la première fusion ajoute donc seulement les lignes que tu n'as pas encore.
+Quand Marinara n'a pas de copie des notes d'origine de la fiche, la première fusion n'ajoute que les lignes que tu n'as pas encore.
 
 ### Annuler une mise à jour
 
-Ouvre le personnage, trouve **Historique des versions** dans l'onglet **Métadonnées** et restaure la version d'avant la mise à jour. Voir [Historique des versions](creating-and-editing-characters.md#version-history).
+Ouvre le personnage, repère **Historique des versions** dans la section **Détails de la fiche** et restaure la version d'avant la mise à jour. Voir [Historique des versions](creating-and-editing-characters.md#version-history).
 
 ## Exporter un personnage
 
@@ -113,16 +116,32 @@ Les trois formats conservent le **Title / comment** du personnage, la courte not
 
 Le [Player Setup](interactive-onboarding.md) d'une fiche est conservé par **Marinara Native** et **Compatible PNG Card** : la fiche pose donc toujours ses questions quand quelqu'un l'importe dans Marinara. **Compatible JSON** le laisse de côté.
 
+<a id="export-many-characters-at-once"></a>
+
 ## Exporter plusieurs personnages d'un coup
 
 1. Clique sur **Characters** dans la barre de navigation du haut (ou d'abord sur **More**, s'il n'apparaît pas).
 2. Clique sur **Select** (sélectionner) dans la barre d'outils (l'icône de coche) et coche les personnages voulus.
-3. Clique sur **Export** (exporter) dans la barre du bas. Marinara télécharge `marinara-characters.zip`.
+3. Clique sur **Export** dans la barre du bas. La fenêtre **Exporter le personnage** s'ouvre.
+4. Choisis un format. Marinara télécharge un zip avec un fichier par personnage dans ce format : `marinara-characters.zip`, `compatible-characters.zip` ou `compatible-png-characters.zip`.
 
-Le zip contient un fichier **Marinara Native** par personnage. L'export par lot ne propose ni PNG ni JSON. Pour ces formats, passe par l'export d'un seul personnage. Pour d'autres façons de sélectionner des personnages, voir [Organiser ta bibliothèque de personnages](library-organization.md#export-or-delete-many-characters).
+Avec un seul personnage sélectionné, tu obtiens directement son fichier, sans zip. Pour d'autres façons de sélectionner des personnages, voir [Organiser ta bibliothèque de personnages](library-organization.md#export-or-delete-many-characters).
+
+<a id="import-and-export-personas"></a>
+
+## Importer et exporter des personas
+
+Les personas utilisent le même outil d'import et les mêmes formats d'export que les personnages.
+
+- **Importer** : clique sur **Importer** dans le panneau **Personas**. La fenêtre **Importer un persona** accepte les mêmes types de fichiers et options que **Importer un personnage**, et ajoute chaque fiche à tes personas.
+- **Exporter un persona** : ouvre-le, clique sur **…** (**Plus d'actions**), puis sur **Exporter le persona**. La fenêtre **Exporter le persona** propose **Marinara Native**, **Compatible JSON** et **Compatible PNG Card**. **Marinara Native** conserve tous les détails du persona propres à Marinara, les sprites et les lorebooks joints.
+- **Exporter plusieurs personas** : dans le panneau **Personas**, clique sur **Sélectionner**, coche les personas et clique sur **Exporter**. Tu obtiens un zip avec un fichier par persona dans le format choisi.
+
+Pour utiliser une fiche de personnage comme persona, ou l'inverse, voir [Déplacer une fiche entre Personnages et Personas](personas.md#move-a-card-between-characters-and-personas).
 
 ## Guides associés
 
 - [Créer et modifier des personnages](creating-and-editing-characters.md)
 - [Card Browser : trouver et importer des personnages](bot-browser.md)
+- [Personas](personas.md)
 - [Importer depuis SillyTavern](../data/importing-from-sillytavern.md)

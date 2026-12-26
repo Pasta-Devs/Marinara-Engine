@@ -40,7 +40,7 @@ Der Schritt für den Key zeigt außerdem diese Felder. Lass sie leer, solange du
 - **Name (optional)**: der Name, den das Panel anzeigt. Leer bedeutet: der Name des Dienstes. Ein zweites Konto für denselben Dienst bekommt die letzten 4 Zeichen seines Keys, etwa `OpenAI · …a1b2`.
 - **Address** (Adresse): wohin Marinara die Anfragen schickt. Ist das Feld leer, nutzt Marinara die eigene Adresse des Dienstes. Füll es nur für einen Proxy, ein Gateway oder einen Server aus, den du selbst betreibst. Dienste mit Anmeldung auf deinem Rechner zeigen es nicht an. Bei einem Dienst, der das Chatformat von OpenAI nutzt, funktioniert auch eine vollständige Adresse, die auf `/chat/completions` endet. Marinara verwendet dann für jede Anfrage den Teil davor.
 - **Requests per minute** (Anfragen pro Minute): bremst Marinara bei diesem Konto. Leer bedeutet kein Limit. Erlaubt sind Werte von 1 bis 600.
-- **Parallel jobs** (parallele Aufgaben): wie viele Anfragen gleichzeitig laufen. Leer bedeutet kein Limit, außer bei einem Custom-Konto auf deinem eigenen Rechner oder im Heimnetzwerk (oder einem als selbst gehostet markierten Konto): Dort bedeutet leer zwei Anfragen gleichzeitig. Erlaubt sind Werte von 1 bis 16. In **Edit account** (Konto bearbeiten) heißt dieselbe Einstellung **Parallel requests** (parallele Anfragen). Warten Anfragen auf einen freien Platz, kommen sie nach Aufgaben geordnet an die Reihe: zuerst Agenten, die vor der Antwort laufen, dann die Antwort, dann Agenten, die parallel dazu oder danach laufen, und zuletzt alles andere. Bei zwei oder mehr gleichzeitigen Anfragen bleibt immer ein Platz für die Antwort frei.
+- **Parallel jobs** (parallele Aufgaben): wie viele Anfragen gleichzeitig laufen. Leer bedeutet kein Limit, außer bei einem Custom-Konto auf deinem eigenen Rechner oder im Heimnetzwerk (oder einem als selbst gehostet markierten Konto): Dort bedeutet leer zwei Anfragen gleichzeitig. Erlaubt sind Werte von 1 bis 16. In **Edit account** (Konto bearbeiten) heißt dieselbe Einstellung **Parallel requests** (parallele Anfragen). Warten Anfragen auf einen freien Platz, hat die Antwort Vorrang vor Arbeiten im Hintergrund. Siehe [Anfragen werden nach Aufgaben geordnet](local-self-hosted.md#requests-go-in-task-order).
 
 Manche Dienste nutzen statt eines Keys eine Anmeldung auf deinem Rechner. Sie tragen die Markierung **Sign in** und haben kein Key-Feld. Siehe [Abo-Verbindungen für Claude, ChatGPT und Grok](subscription-clis.md). Für einen Server auf deinem eigenen Rechner siehe [Ein lokales oder selbst gehostetes Modell verbinden](local-self-hosted.md). Nach einem fehlgeschlagenen Test erscheint **Continue anyway** (trotzdem fortfahren). Damit speicherst du das Konto ohne bestandenen Test.
 
@@ -64,13 +64,20 @@ Startest du einen Chat, bevor du ein Modell hast, öffnet Marinara zuerst das Fe
 
 ## Das Connections-Panel
 
-Konten verwaltest du im Panel **Connections**. Von oben nach unten zeigt es:
+Konten verwaltest du im Panel **Connections**. Oben hat es drei Tabs:
 
-- **Search models and accounts** (Modelle und Konten durchsuchen), ein Suchfeld, das die Liste beim Tippen filtert. Es erscheint, sobald du 8 oder mehr Modelle hast.
-- **Add**, das **Add account** öffnet, und **More actions** (Weitere Aktionen, drei Punkte) mit **Import account** (Konto importieren), **Export all accounts** (alle Konten exportieren), Sortieren, Einklappen und Gruppieren.
-- Die Übersicht **Jobs** (Aufgaben). Sie zeigt dein **Main**-Modell und einen Satz zu den übrigen Aufgaben. Siehe [Das Modell für jede Aufgabe wählen](#choosing-the-model-for-each-job).
-- Die Karte **Built-in model**. Siehe [Eingebautes Modell einrichten](local-model.md).
-- Deine Konten, jeweils mit den gespeicherten Modellen darunter. Siehe [Verbindungen organisieren](organizing-connections.md).
+| Tab | Inhalt |
+| --- | --- |
+| **Konten** | Deine Konten, jeweils mit den gespeicherten Modellen darunter. Siehe [Verbindungen organisieren](organizing-connections.md). |
+| **Aufgaben** | Welches Modell welche Aufgabe übernimmt. Siehe [Das Modell für jede Aufgabe wählen](#choosing-the-model-for-each-job). Der Tab wird markiert, wenn eine Aufgabe Aufmerksamkeit braucht. |
+| **Built-in** | Die Modelle, die Marinara auf diesem Gerät ausführt, unter **Auf diesem Gerät**, sowie Modellserver, die es auf deinem Computer gefunden hat. Siehe [Eingebautes Modell einrichten](local-model.md). Auf einem Handy erscheint der Tab nur, wenn es etwas anzuzeigen gibt. |
+
+Der Tab **Konten** hat oben diese Bedienelemente:
+
+- **Hinzufügen** öffnet **Konto hinzufügen**, und **Importieren / Exportieren** öffnet **Verbindungen importieren / exportieren**. Siehe [Exportieren und importieren](organizing-connections.md#export-and-import).
+- Das Suchfeld **N Modelle durchsuchen** filtert die Liste beim Tippen.
+- **Sort accounts** neben dem Suchfeld und **Weitere Aktionen** (drei Punkte) mit **Select models**, **Alle Konten exportieren** sowie Einstellungen zum Einklappen, Gruppieren und für Kennzeichnungen.
+- **Neuer Ordner**. Siehe [Ordner](organizing-connections.md#folders).
 
 Ein **Konto** ist ein gespeicherter Key, eine gespeicherte Anmeldung oder eine gespeicherte Adresse für einen Dienst. Nutzt du zwei Keys für denselben Dienst, hast du zwei Konten. Ein **Modell** ist ein einzelnes KI-Modell, das du aus einem Konto gespeichert hast. Jedes gespeicherte Modell behält seine eigenen Einstellungen.
 
@@ -80,9 +87,7 @@ Ein **Konto** ist ein gespeicherter Key, eine gespeicherte Anmeldung oder eine g
 
 Eine Aufgabe ist etwas, das ein Modell für dich erledigt. **Main** schreibt die Antworten in deinen Chats, **Agents** (Agenten) betreibt die Hilfsagenten, und andere Aufgaben erzeugen Bilder, sprechen oder beantworten Ja/Nein-Fragen für Agenten.
 
-Die Übersicht **Jobs** oben im Panel zeigt die Zeile **Main** und einen Satz wie „Every other job that is on follows Main, except Images.“ (Jede andere eingeschaltete Aufgabe folgt Main, außer Images). Eine Aufgabe, die Main folgt, nutzt das Main-Modell. Ausgeschaltete Aufgaben stehen auf der Seite **Jobs**. Eine Aufgabe mit einem Problem, etwa weil das Konto ihres Modells ausgeschaltet ist, bekommt eine eigene Zeile mit einer Schaltfläche zum Beheben.
-
-Um alle Aufgaben zu sehen, klick auf **All jobs** (alle Aufgaben) oder auf die Überschrift **Jobs**. Die Seite **Jobs** listet sie in dieser Reihenfolge:
+Um alle Aufgaben zu sehen, klick im Panel **Verbindungen** auf den Tab **Aufgaben**. Eine Aufgabe, die Main folgt, nutzt das Main-Modell. Eine Aufgabe mit einem Problem, etwa weil das Konto ihres Modells ausgeschaltet ist, wird mit ihrem eigenen Modell und einer Schaltfläche zum Beheben aufgeführt. Der Tab **Aufgaben** listet die Aufgaben in dieser Reihenfolge:
 
 | Teil | Inhalt |
 | --- | --- |
@@ -91,7 +96,7 @@ Um alle Aufgaben zu sehen, klick auf **All jobs** (alle Aufgaben) oder auf die �
 | **Follow Main** (Main folgen), **Follow Agents** (Agenten folgen) | Aufgaben, die das Modell von Main oder von Agents nutzen, als kleine Schaltflächen. |
 | **Off** | Aufgaben, die noch kein Modell haben, als kleine Schaltflächen. **Pick** (Auswählen) bedeutet, dass deine Konten Modelle dafür haben. **Add** bedeutet, dass sie keine haben, und **Set up** (Einrichten) bedeutet, dass für die Aufgabe zuerst etwas installiert werden muss. |
 
-Jede Aufgabe steht genau einmal auf der Seite. Klick oben auf der Seite auf **Connections**, um zur Liste zurückzukehren.
+Neben Main, Agents und den Medienaufgaben enthält die Seite **Bilder lesen** und **Zeitpläne**. **Zeitpläne** ist das Modell, das Charakterzeitpläne schreibt (siehe [Zeitpläne](../conversation/schedules.md)); solange es kein Modell hat, folgt es dem Chat-Modell und dann Main. Jede Aufgabe steht genau einmal auf der Seite. Klick auf den Tab **Konten**, um zur Liste zurückzukehren.
 
 Um das Modell für eine Aufgabe zu ändern, klick auf ihre Zeile oder ihre Schaltfläche. **Model for** (Modell für) diese Aufgabe öffnet sich, außer bei drei Zeilen. **Decision** und **Embeddings** öffnen ihre eigenen Regler (siehe [Decision-Modelle](decision-models.md) und [Unterstützte KI-Anbieter](providers-reference.md#embeddings)). **Dictation** (Diktat) öffnet die Spracheinrichtung. **Voice**, **Dictation** und **Image reading** (Bilder lesen) haben außerdem ein Zahnrad, das ihr Einstellungsfenster öffnet; bei **Image reading** steht darin, was das Modell gefragt wird (siehe [Bildbeschreibungen](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Wählst du ein Modell für **Voice**, wird Text to Speech eingeschaltet.
 

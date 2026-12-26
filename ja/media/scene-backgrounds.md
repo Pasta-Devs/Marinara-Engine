@@ -1,6 +1,6 @@
 # シーン背景とギャラリー
 
-AIが生成するシーン背景とは、Marinara Engineが**Gallery**(ギャラリー)から作る背景画像です。このガイドでは、背景の作り方、Galleryに入っているもの、画像を描き直したり確認したりする方法を説明します。手動でアップロードして選ぶライブラリーについては[チャットの背景](../appearance/chat-backgrounds.md)を、ターンごとに背景を選ぶエージェントについては[Roleplayの背景](../roleplay/backgrounds.md)を参照してください。
+AIが生成するシーン背景とは、Marinara Engineが現在のシーンに合わせて**Gallery**(ギャラリー)から作る背景画像です。新しい場所の画像がチャットにないときに作ってください。Galleryでは、チャットの画像を描き直したり確認したりすることもできます。手動でアップロードして選ぶライブラリーについては[チャットの背景](../appearance/chat-backgrounds.md)を、ターンごとに背景を選ぶエージェントについては[Roleplayの背景](../roleplay/backgrounds.md)を参照してください。
 
 ## シーン背景が使える場所
 
@@ -12,9 +12,11 @@ Scene background generation is available in Roleplay and Game modes.
 
 始める前に: 画像モデルが必要です。まだ用意していない場合は、先に設定してください。[画像生成プロバイダーと設定](image-providers.md)を参照してください。
 
+<a id="generating-and-applying-a-background-from-the-gallery"></a>
+
 ## Galleryから背景を生成して適用する
 
-**Gallery**には、チャットの画像と動画が保存されます。**Chat Settings**(チャット設定)内のセクションです。コンピューターでは、独立したウィンドウとして切り離すこともできます([Chat Settingsの概要](../chats/chat-settings.md#popping-a-section-out-into-its-own-window)を参照)。その**Background**(背景)ボタンで、現在のシーンに合わせた背景を作れます。
+**Gallery**には、チャットの画像と動画が保存されます。**Chat Settings**(チャット設定)内のセクションです。コンピューターでは、独立したウィンドウとして切り離すこともできます([セクションを独立したウィンドウに切り離す](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)を参照)。その**Background**(背景)ボタンで、現在のシーンに合わせた背景を作れます。
 
 Roleplayでは、**Illustrator**エージェントをインストールした時点で**Background**ボタンが表示されます。チャットに追加する必要も、エージェントをオンにする必要もありません。**Illustrate**(イラスト生成)と同じく1回だけ動き、自動実行は始まりません。
 
@@ -23,8 +25,8 @@ Roleplayでは、**Illustrator**エージェントをインストールした時
 1. **Chat Settings**内の**Gallery**セクションを開きます。
 2. **Background**ボタンをクリックします。
 3. 画像を作成している間、ボタンの表示が**Generating...**に変わります。
-4. 状態メッセージに「AI background generation is running. The new background will be applied when it finishes.」と表示されます。
-5. 生成が終わると、新しい画像がすぐに現在のシーンへ適用され、「Background generated.」と表示されます。
+4. 状態メッセージに「Illustrator is generating a background image for this scene.」と表示されます。
+5. 生成が終わると、新しい画像が背景ライブラリーに追加され、すぐに現在のシーンへ適用されます。
 
 背景は現在のシーンをもとに作られます。ゲーム中であれば、ジャンル、舞台設定、現在地、天候、時間帯が反映されます。生成される背景のサイズは**Backgrounds**のキャンバスサイズに従い、デフォルトは1280×720ピクセルです。このサイズは**Settings**(設定)、**Images & Video**(画像と動画)、**Canvases**(キャンバス)の順に開いて変更できます。
 
@@ -34,11 +36,15 @@ Roleplayでは、**Illustrator**エージェントをインストールした時
 Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
 ```
 
-解決するには、**Connections**(接続)パネルの**Jobs**(役割)ページで**Images**(画像)の役割を設定するか、**Illustrator**エージェントに専用の画像モデルを指定してください。
+Marinaraはまず**Illustrator**エージェント専用の画像モデルを使い、次に**Images**の役割を使います。解決するには、**Connections**(接続)パネルの**Jobs**(役割)タブで**Images**(画像)の役割を設定するか、**Illustrator**エージェントに専用の画像モデルを指定してください。
+
+<a id="the-gallery-section"></a>
 
 ## Galleryセクション
 
 **Gallery**には**Images**と**Videos**の2つのタブがあります。各タブには保持している項目数が表示されます。**Videos**タブには、RoleplayとGameのチャットではシーン動画が、Conversationのチャットでは動画メッセージが入ります。
+
+このチャットのGalleryは、キャラクターやペルソナのカードにあるGalleryとは別のものです。カードのGalleryは、残しておきたい画像をカードと一緒に保存します。[キャラクターとペルソナのギャラリー](../characters/galleries.md)を参照してください。
 
 セクション上部の操作ボタンは、対応する機能がそのチャットで使えるときだけ表示されます。
 

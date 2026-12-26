@@ -47,7 +47,7 @@ La carte Storyboard a deux interrupteurs :
 
 La génération automatique ne fonctionne que tant que l'agent est actif pour cette partie, et ne recrée pas de storyboard pour un tour qui en a déjà un. Utilise l'action manuelle de la galerie quand tu en veux un autre pour le dernier tour.
 
-Si **Expose media prompts before sending** (afficher les prompts médias avant l'envoi) est activé dans les réglages de génération, un storyboard de jeu créé à la main peut afficher ses prompts d'image compilés pour relecture. Les storyboards automatiques sautent la relecture pour ne pas interrompre la partie.
+Si **Afficher les prompts médias avant l'envoi** est activé (**Paramètres → Images et vidéo → Générations en général**), un storyboard de jeu créé à la main peut afficher ses prompts d'image compilés pour relecture. Les storyboards automatiques sautent la relecture pour ne pas interrompre la partie.
 
 ### Réglages de la partie
 
@@ -60,7 +60,7 @@ Ouvre **Chat Settings → Agents → Storyboards**.
 | **Automatic Storyboard Animations** | Repris du réglage Automatic generation | Clips MP4 pour chaque image-clé. |
 | **Keyframes per Turn** | 3 (de 1 à 200) | Nombre d'images visé. Un tour court peut en produire moins. |
 | **Animation Clip Duration** | 5 secondes (de 1 à 15) | Durée demandée pour chaque clip. Un service peut la ramener dans ses propres limites. |
-| **Viewer Display** | Floating | Visionneuse déplaçable, ou arrière-plan complet du jeu. |
+| **Viewer Display** | **Visionneuse flottante** | **Visionneuse flottante** (déplaçable) ou **Arrière-plan du jeu**. |
 | **Illustration Planner** | Still Keyframes | Planifie des illustrations fixes abouties. |
 | **Animation Planner** | Comic Page Animation | Planifie des premières images prêtes pour l'animation et des indications de mouvement. |
 | **Use Storyboard Template** | On | Applique le formateur d'illustration final sélectionné. |
@@ -131,7 +131,7 @@ Liste de vérification de la partie :
 - **Attach Card Appearance** : Off
 - **Send Avatar References** : Off
 - **Use NovelAI Character Prompts** : Off
-- **Queue media generation requests** : On
+- **Mettre les requêtes de génération de médias en file d'attente** : On
 - Ajuste au besoin les tags positifs, négatifs et d'illustration
 
 Le gabarit de transmission directe envoie les tags NovelAI compacts du planificateur sans les envelopper dans le formateur en prose habituel.
@@ -140,7 +140,7 @@ Le gabarit de transmission directe envoie les tags NovelAI compacts du planifica
 
 Chaîne : **Illustration Planner** Still Keyframes, en repli pour les images fixes seules, **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
 
-Avec un GPU doté de 8 Go de VRAM, commence par une seule image-clé en 480p. Une fois que ça marche, passe progressivement à trois images-clés et à des tailles plus grandes. Pour le compte ComfyUI, les placeholders et le test complet, voir [Storyboards LTX 2.3 dans Game Mode](ltx-2-3-storyboards.md).
+Avec un GPU doté de 8 Go de VRAM, commence par une seule image-clé en 480p. Une fois que ça marche, passe progressivement à trois images-clés et à des tailles plus grandes. Pour le compte ComfyUI, les placeholders et le test complet, voir [Storyboards LTX 2.3 dans Game Mode](../media/ltx-2-3-storyboards.md).
 
 <a id="roleplay-storyboards"></a>
 
@@ -228,10 +228,6 @@ Pour des personnages plus stables :
 
 Chaque image-clé est une tâche d'image distincte. Les storyboards animés ajoutent une tâche vidéo par image-clé réussie : un storyboard animé de trois images peut donc lancer trois requêtes d'image et trois requêtes vidéo. Quand tu testes un nouveau service ou une configuration locale, commence par des images fixes et une seule image-clé. N'augmente le nombre d'images, la durée des clips et l'intervalle automatique qu'une fois le fonctionnement de base au point.
 
-## Les parties créées avec l'ancien système de storyboard
-
-Les chats Game existants peuvent contenir des réglages de l'ancienne interface Storyboard intégrée. Quand le package est installé, Marinara les garde comme remplacements propres au chat : une ancienne partie peut donc se comporter autrement que les valeurs par défaut actuelles de l'agent. Ouvre **Chat Settings → Agents → Storyboards** et utilise la commande de réinitialisation de chaque champ pour qu'il suive à nouveau la valeur par défaut de l'agent. Ces réglages ne sont que des données de migration. La génération exige toujours que le package soit installé et activé pour la partie.
-
 <a id="troubleshooting"></a>
 
 ## Dépannage
@@ -262,6 +258,12 @@ Une tâche du service a peut-être échoué, expiré ou atteint une limite de d�
 
 Active le mode Debug et cherche `storyboard` dans le log du serveur pour voir le planificateur, le prompt d'image compilé, la sélection des références et le prompt vidéo. Les logs de debug peuvent contenir du texte de chat privé : nettoie-les avant de les partager.
 
+<a id="games-from-the-older-storyboard-system"></a>
+
+### Une ancienne partie ignore les réglages par défaut de l'agent
+
+Les chats Game existants peuvent contenir des réglages de l'ancienne interface Storyboard intégrée. Quand le package est installé, Marinara les garde comme remplacements propres au chat : une ancienne partie peut donc se comporter autrement que les valeurs par défaut actuelles de l'agent. Ouvre **Chat Settings → Agents → Storyboards** et utilise la commande de réinitialisation de chaque champ pour qu'il suive à nouveau la valeur par défaut de l'agent. Ces réglages ne sont que des données de migration. La génération exige toujours que le package soit installé et activé pour la partie.
+
 ## Guides associés
 
 - [Agents : des aides IA pour tes chats](../agents/agents-overview.md)
@@ -270,4 +272,4 @@ Active le mode Debug et cherche `storyboard` dans le log du serveur pour voir le
 - [Mode Roleplay : premiers pas](../roleplay/getting-started.md)
 - [Fournisseurs de génération d'images et configuration](../media/image-providers.md)
 - [Génération de vidéos de scène](../media/scene-video.md)
-- [Storyboards LTX 2.3 dans Game Mode](ltx-2-3-storyboards.md)
+- [Storyboards LTX 2.3 dans Game Mode](../media/ltx-2-3-storyboards.md)

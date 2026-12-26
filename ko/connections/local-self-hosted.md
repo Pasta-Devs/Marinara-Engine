@@ -9,7 +9,7 @@
 시작하기 전에 모델 서버를 설치하고, 실행하고, 모델을 불러오세요. 예를 들어 `ollama.com`에서 Ollama를 다운로드하고 안내에 따라 모델을 받으세요. Marinara는 서버에 연결할 뿐이며 서버를 대신 실행해 주지 않습니다. 서버는 내 컴퓨터의 웹 주소에서 요청에 응답하며, 이 주소를 엔드포인트라고 합니다.
 
 1. 상단 바에서 **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요. **Add account**(계정 추가) 창이 열립니다.
-2. **Chat**(채팅) 아래에서 사용하는 서버를 클릭하세요. **Ollama**, **LM Studio**, **KoboldCpp**, **llama.cpp** 중 하나입니다. 이 타일에는 **Self-hosted**(자체 호스팅) 태그가 붙어 있습니다. 다른 서버라면 **OpenAI-compatible address**(OpenAI 호환 주소)를 클릭하세요.
+2. 사용하는 서버를 클릭하세요(**Search providers**(제공자 검색)에 이름을 입력하거나 **Text**(텍스트) 칩을 클릭하세요). **Ollama**, **LM Studio**, **KoboldCpp**, **llama.cpp** 중 하나입니다. 이 타일에는 **Self-hosted**(자체 호스팅) 태그가 붙어 있습니다. 다른 서버라면 **OpenAI-compatible address**(OpenAI 호환 주소)를 클릭하세요.
 3. **Server address**(서버 주소)를 확인하세요. 이름이 나온 네 서버는 주소가 미리 채워져 있습니다. 다른 서버라면 그 서버의 주소를 입력하세요. 아래 표를 참고하세요. `/chat/completions`로 끝나는 전체 채팅 주소도 쓸 수 있습니다. Marinara는 그 앞부분을 씁니다.
 4. **API key (optional)**(API 키, 선택 사항)은 비워 두세요. 대부분의 로컬 서버는 키가 필요 없습니다. 계정에 이름을 붙이려면 **Name (optional)**(이름, 선택 사항)에 입력하세요.
 5. **Connect**(연결)를 클릭하세요. Marinara가 주소를 테스트합니다. **Connected**(연결됨)가 표시되면 서버에 접속한 것입니다.
@@ -30,7 +30,7 @@ Kokoro나 AllTalk 같은 음성 서버를 직접 운영한다면 [직접 운영�
 
 - 내 컴퓨터나 네트워크의 서버용 계정을 새로 만들면 **Default** 모델이 들어 있습니다.
 - 나중에 추가하려면 계정의 **⋯**을 클릭하고 **Add model**을 고르세요. **Default**가 첫 번째 행에 있습니다.
-- **Default**도 다른 모델처럼 사용하세요. **Jobs**(작업) 페이지에서 **Main**(메인) 같은 작업을 맡기거나 **Model for this chat**(이 채팅의 모델)에서 고르세요.
+- **Default**도 다른 모델처럼 사용하세요. **Jobs**(작업) 탭에서 **Main**(메인) 같은 작업을 맡기거나 **Model for this chat**(이 채팅의 모델)에서 고르세요.
 - 패널에서 **Default**를 클릭하면 이름이 있는 모델처럼 매개변수와 프롬프트 프리셋 등의 자체 설정을 지정할 수 있습니다.
 
 **Default**는 내 컴퓨터나 네트워크의 서버와 자체 기본값이 있는 Grok CLI에 표시됩니다([구독 CLI](subscription-clis.md) 참고). 호스팅된 API 서비스에는 모델 이름이 필요합니다.
@@ -85,6 +85,8 @@ Android에서는 이 설정을 따로 지정하지 않으면 기본적으로 켜
 ## 판정에 모델 사용하기
 
 같은 모델이 두 번째 사본을 불러오지 않고도 에이전트 활성화 확인 같은 판정 질문에 답할 수 있습니다. 패널에서 그 모델의 **⋯**을 클릭하고 **Use for…** → **Decision**(판단)을 고르세요. 이 항목은 모델 이름이 있는 OpenAI 호환 모델에 표시됩니다. [Decision 모델](decision-models.md#on-a-server-you-already-run)을 참고하세요.
+
+<a id="requests-go-in-task-order"></a>
 
 ## 작업 순서에 따른 요청 처리
 

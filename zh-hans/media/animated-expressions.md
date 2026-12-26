@@ -26,7 +26,7 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 用的窗口和生成静态立绘时是同一个。
 
 1. 打开角色的 **Character Editor**(角色编辑器)，或者用户角色的 **Persona Editor**(用户角色编辑器)。
-2. 打开 **Sprites**(立绘) 选项卡，再进入 **Facial Expressions**(面部表情) 分类。
+2. 打开 **Images → Sprites**(图片 → 立绘)，再进入 **Facial Expressions**(面部表情) 分类。
 3. 点击 **Generate Sprite**(生成立绘)，**Generate Sprites** 窗口随即打开。
 4. 勾选 **Generate animated portraits**(生成动态立绘)。窗口会切换到动态模式：图像选择器变成视频选择器，立绘表用的网格设置消失，Marinara 改为一次生成一个表情。
 5. 选择你的视频账号。
@@ -38,11 +38,11 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 
 动态表情一次只生成一个，所以比静态立绘慢。先从少量开始。
 
-在 **Settings → Generations → Overall Generations**(设置 → 生成 → 总体生成) 里开启 **Expose media prompts before sending**(发送前显示媒体提示词) 后，Marinara 会暂停，让你在每条提示词发给服务之前先读一遍、改一改。
+在 **Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 总体生成) 里开启 **Review image and video prompts**(发送前显示媒体提示词) 后，Marinara 会暂停，让你在每条提示词发给服务之前先读一遍、改一改。
 
 ## 时长与画面比例
 
-每个动态表情都是 9:16 的竖版立绘片段，这个比例无法更改。要调整每段片段的时长，打开 **Settings → Generations**(设置 → 生成)，找到 **Video Generation**，设置 **Animated expression length**(动态表情时长)。默认 3 秒，范围是 1 到 8 秒。Marinara 保存的是一个宽 512 像素的小体积循环 GIF。片段越短，文件越小，循环也越紧凑。
+每个动态表情都是 9:16 的竖版立绘片段，这个比例无法更改。要调整每段片段的时长，打开 **Settings → Images & Video**(设置 → 图像与视频)，找到 **Video Generation**，设置 **Animated expression length**(动态表情时长)。默认 3 秒，范围是 1 到 8 秒。Marinara 保存的是一个宽 512 像素的小体积循环 GIF。片段越短，文件越小，循环也越紧凑。
 
 <a id="backgrounds-are-not-removed"></a>
 
@@ -62,3 +62,4 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 - [角色立绘](../characters/sprites.md)
 - [场景视频生成](scene-video.md)
 - [可下载智能体参考](../agents/built-in-agents.md)
+- [2D 与 3D 虚拟形象](../agents/avatars.md)

@@ -21,7 +21,7 @@ Powrót do wcześniejszego momentu opisuje sekcja [Jak gra zapisuje postępy](#h
 W **Session** (sesja) kończy się sesje, zaczyna nowe i czyta historię.
 
 1. Otwórz czat w trybie Game Mode.
-2. Kliknij lub dotknij przycisk **Session** (ikona pióra) blisko prawego górnego rogu czatu. Możesz przeciągnąć go w inne miejsce (zobacz [Okna narzędzi i ich przyciski](../chats/chat-settings.md#control-windows-and-their-buttons)).
+2. Kliknij lub dotknij przycisk **Session** (ikona pióra) blisko prawego górnego rogu czatu. Możesz przeciągnąć go w inne miejsce (zobacz [Okna narzędzi i ich przyciski](../chats/windows-and-layouts.md#control-windows-and-their-buttons)).
 3. **Session** otwiera się w oknie na komputerze albo w panelu na całą szerokość ekranu na telefonie. Pierwszy wiersz pokazuje numer bieżącej sesji i jej status.
 4. Do wyboru są dwie zakładki: **Session History** (historia sesji) i **Journal** (dziennik). Do sterowania sesjami zostań w zakładce **Session History**.
 
@@ -35,11 +35,11 @@ Zakończ sesję, kiedy chcesz zamknąć rozdział i pozwolić GM go podsumować.
 
 1. Otwórz **Session** i zostań w zakładce **Session History**.
 2. Znajdź na górze bieżącą sesję, opisaną jako **Session N (Current)**.
-3. W tym wierszu kliknij przycisk **End Session** (zakończenie sesji) – małą kwadratową ikonę. Wiersz ma kilka małych przycisków z ikonami, więc najedź na nie kursorem, żeby przeczytać ich podpowiedzi. Okno o tytule **End Session** prosi o potwierdzenie.
+3. W tym wierszu kliknij przycisk **Zakończ sesję** – małą kwadratową ikonę. Wiersz ma kilka małych przycisków z ikonami, więc najedź na nie kursorem, żeby przeczytać ich podpowiedzi. Okno o tytule **Zakończ sesję** prosi o potwierdzenie.
 4. Opcjonalnie wpisz notatkę w polu **What do you want to happen in the next session (optional)?** (do 5000 znaków). Zostaw je puste, żeby GM poprowadził historię po swojemu.
-5. Kliknij **End Session** w oknie. Kliknij **Cancel**, żeby się wycofać.
+5. Kliknij **Zakończ sesję** w oknie. Kliknij **Cancel**, żeby się wycofać.
 
-Gdy GM pisze podsumowanie, tytuł okna zmienia się na **Ending Session**. Zaczekaj na tym ekranie, aż praca się skończy. Sesja zostaje wtedy oznaczona jako zamknięta i pojawia się w historii.
+Gdy GM pisze podsumowanie, tytuł okna zmienia się na **Kończenie sesji**. Zaczekaj na tym ekranie, aż praca się skończy. Sesja zostaje wtedy oznaczona jako zamknięta i pojawia się w historii.
 
 Jeśli to nie zadziałało, sprawdź, czy model GM jest osiągalny. Podsumowanie to zapytanie do modelu i może się nie udać jak każde inne. Spróbuj ponownie i zobacz [Rozwiązywanie problemów w aplikacji Marinara Engine](../TROUBLESHOOTING.md).
 
@@ -135,7 +135,7 @@ Gdy GM coś pomyli, na przykład reputację postaci NPC albo zadanie, które wci
 
 Jeśli to nie zadziałało, edytor podaje powód i zachowuje twoją kopię roboczą, żeby można było ją poprawić. Jeśli gra zmieniła te same dane w trakcie twojej edycji, zapis zostaje odrzucony, żeby nie cofnąć zmiany wprowadzonej przez grę. **Reload** (ponowne wczytanie) pokazuje wersję gry i odrzuca twoje kopie robocze.
 
-Zmienić możesz takie sekcje: **Party Cards** (karty drużyny), **Party Sheet** (arkusz drużyny), **NPCs** (postacie NPC), **Journal**, **Player Notes** (notatki gracza), **Inventory** (ekwipunek), **Story** (opowieść), **Session Summaries** (podsumowania sesji), **World Edits** (ręczne zmiany świata), **Story Script** (skrypt fabuły) i **HUD Widgets** (widgety paska HUD). Sekcja pojawia się tylko wtedy, gdy gra ma takie dane, więc w grze bez świata nie ma sekcji **World Edits**. Sekcje takie jak **World** (świat), **Maps & Position** (mapy i pozycja), **Time, Weather & Morale** (czas, pogoda i morale), **Combat** (walka) i **Settings** (ustawienia) mają oznaczenie **Read-only** (tylko do odczytu): możesz je czytać i przeszukiwać, ale gra prowadzi je sama. Preferencje promptów, obrazów, muzyki i kości zmienia się w panelu **Chat Settings** (ustawienia czatu).
+Zmienić możesz takie sekcje: **Party Cards** (karty drużyny), **Party Sheet** (arkusz drużyny), **NPCs** (postacie NPC), **Journal**, **Player Notes** (notatki gracza), **Inventory** (ekwipunek), **Story** (opowieść), **Session Summaries** (podsumowania sesji) i **HUD Widgets** (widgety paska HUD). Sekcja pojawia się tylko wtedy, gdy gra ma takie dane, więc w grze bez arkusza drużyny nie ma sekcji **Party Sheet**. Sekcje takie jak **Maps & Position** (mapy i pozycja), **Time, Weather & Morale** (czas, pogoda i morale), **Combat** (walka) i **Settings** (ustawienia) mają oznaczenie **Read-only** (tylko do odczytu): możesz je czytać i przeszukiwać, ale gra prowadzi je sama. Preferencje promptów, obrazów, muzyki i kości zmienia się w panelu **Chat Settings** (ustawienia czatu).
 
 Zasady, których pilnuje sprawdzanie:
 
@@ -143,7 +143,6 @@ Zasady, których pilnuje sprawdzanie:
 - Reputacja postaci NPC mieści się w zakresie od -100 do 100.
 - W sekcji **Inventory** możesz zmienić liczbę sztuk przedmiotu, jego przydomek i to, kto go niesie, a także to, czy jest noszony, zestrojony albo włączony. Pomiń stos, żeby go usunąć, albo dodaj stos bez id, żeby dodać przedmiot.
 - W sekcji **Session Summaries** zmienić można tylko tekst sesji.
-- **World Edits** przechowuje twoje ręczne zmiany nałożone na świat, na przykład nowe nazwy miejsc albo dodane osoby. Sam świat nigdy się nie zmienia.
 
 Okno działa jak State Editor w trybie Roleplay. Zobacz [State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
@@ -160,7 +159,7 @@ Aby wrócić:
 1. Otwórz **Game controls → Checkpoints** (Kontrolki gry, punkty kontrolne). Są wymienione od najnowszego.
 2. Kliknij **Load** (wczytanie) przy wybranym momencie.
 
-**Load** cofa grę do tamtej chwili. Tracker, mapa, **World Edits**, opowieść, karty i arkusze drużyny, postacie NPC, dziennik, twoje notatki, ekwipunek, podsumowania sesji, plany fabularne GM, widgety paska HUD, czas, pogoda i morale – wszystko to wraca do ówczesnego stanu. Komunikat systemowy oznacza miejsce, w którym grę cofnięto. Twoje ustawienia zostają bez zmian. **Delete** (usunięcie) usuwa punkt kontrolny na dobre.
+**Load** cofa grę do tamtej chwili. Tracker, mapa, opowieść, karty i arkusze drużyny, postacie NPC, dziennik, twoje notatki, ekwipunek, podsumowania sesji, plany fabularne GM, widgety paska HUD, czas, pogoda i morale – wszystko to wraca do ówczesnego stanu. Komunikat systemowy oznacza miejsce, w którym grę cofnięto. Twoje ustawienia zostają bez zmian. **Delete** (usunięcie) usuwa punkt kontrolny na dobre.
 
 Aby cofnąć tylko jedną nieudaną turę, użyj **Retry turn** (ponowienie tury) w **Game controls** albo swipe'em przejdź do innego wariantu odpowiedzi.
 

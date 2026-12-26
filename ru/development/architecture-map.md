@@ -81,7 +81,7 @@ API на Fastify, файловое хранилище и интеграции с
 Как выглядит верхний уровень:
 
 - `app.ts`, `index.ts`: фабрика приложения, запуск, отдача статики, наполнение файлового хранилища, начальные данные.
-- `routes`: много файлов маршрутов. Большинство – тонкие API для CRUD, но `game.routes.ts` – крупный файл оркестрации. `generate.routes.ts` регистрирует маршруты генерации, а `services/generation/run-generation.ts` выполняет каждую генерацию. В папке `routes/generate/` лежат части, выделенные из пути генерации на данный момент, включая цепочку вывода токенов (`generation-stream-output.ts`), раунды вызовов инструментов (`tool-rounds.ts`), разбор команд ответа и очистку текста, а также сохранение ответа (`save-generated-reply.ts`).
+- `routes`: много файлов маршрутов. Большинство – тонкие API для CRUD. В `game.routes.ts` находятся маршруты оркестрации Game Mode, а ресурсы, пакеты досок, существ и тайлов, инвентарь, наборы правил и миры вынесены в соседние файлы `game-*.routes.ts`. `generate.routes.ts` регистрирует маршруты генерации, а `services/generation/run-generation.ts` выполняет каждую генерацию. В папке `routes/generate/` лежат части, выделенные из пути генерации на данный момент, включая цепочку вывода токенов (`generation-stream-output.ts`), раунды вызовов инструментов (`tool-rounds.ts`), разбор команд ответа и очистку текста, а также сохранение ответа (`save-generated-reply.ts`).
 - `services/storage`: слой-фасад хранилища для чатов, персонажей, промптов, лорбуков, настроек, ресурсов, тем оформления, состояния игры.
 - `services/llm`: реестр провайдеров, базовый контракт провайдера, провайдеры, совместимые с OpenAI, мост к локальному sidecar.
 - `services/prompt`: общая сборка промпта для генерации вне Game Mode.
@@ -90,7 +90,7 @@ API на Fastify, файловое хранилище и интеграции с
 - `services/sidecar`: управление моделями, анализ сцены, постобработка сцены.
 - `platform/local-models`: локальная среда выполнения: загрузка моделей, установка сред выполнения, процессы моделей и рабочие потоки.
 - `services/agents`: выполнение агентов и маршрутизация знаний.
-- Основы функций: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (хранение моделей аватаров, генерация и классификатор эмоций для агентов аватаров), `speech-to-text.service.ts` и `discord-webhook.ts`.
+- Основы функций: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (необязательные пакеты агентов), `services/multiplayer`, `services/extensions` (Personal Extensions), `services/decision`, `services/spatial-context` (иерархические карты), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (переключатели функций), `services/avatars` (хранение моделей аватаров, генерация и классификатор эмоций для агентов аватаров), `speech-to-text.service.ts` и `discord-webhook.ts`.
 - `bin/mari.ts`: утилита командной строки `mari` (единственная запись `bin` пакета), которая обращается к запущенному локальному серверу.
 - `assets/`: данные, которые поставляются с сервером, например стандартные фоны и игровые ресурсы, наборы полей, тайлы карты мира, навыки Mari, плагин Claude Code, файлы фиксации версий зависимостей среды выполнения и скрипт запуска личных расширений.
 - `db/schema`: определения файловых таблиц для данных, которые лежат в `DATA_DIR/storage`.
@@ -164,13 +164,18 @@ API на Fastify, файловое хранилище и интеграции с
 
 | Файл | Раздел | Проблема |
 | --- | --- | --- |
+| `packages/shared/src/schemas/ruleset.schema.ts` | наборы правил | Один файл схемы содержит весь контракт набора правил. |
+| `packages/shared/src/features/ruleset-combat/resolve.ts` | бой по набору правил | Расчет боя для всех возможностей наборов правил находится в одном модуле. |
 | `packages/server/src/services/generation/run-generation.ts` | общая генерация и агенты | Стриминг, промпт, агенты, хранилище и побочные эффекты собраны в одной функции. |
-| `packages/server/src/routes/game.routes.ts` | `MODE-GAME` | Обработчики API, сценарий GM, анализ сцены, ресурсы, бой и сохранение данных сцеплены друг с другом. |
 | `packages/client/src/components/game/GameSurface.tsx` | `MODE-GAME` | Отрисовка, управление состоянием, ресурсы, журналы, повествование, бой и эффекты сцеплены друг с другом. |
-| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | смешанные настройки чата | Разделы постепенно выносятся в `features/chat-settings/sections`, но выдвижная панель все еще большая. |
+| `packages/server/src/services/capability-packages/package-install-gate.ts` | необязательные пакеты агентов | Проверка установки всего контракта пакета возможностей собрана в одном модуле проверки. |
+| `packages/server/src/services/game/ruleset-combat-director.service.ts` | `MODE-GAME` | Бои, рассчитываемые по набору правил: учет шагов, меню действий и запись результатов в листы. |
+| `packages/server/src/services/mari-db/mari-db.service.ts` | Professor Mari | Чтение и правки базы данных Professor Mari во многих таблицах, с маскировкой секретов. |
+| `packages/client/src/components/panels/SettingsPanel.tsx` | настройки | Многие вкладки и элементы управления настроек собраны в одном крупном компоненте. |
+| `packages/server/src/services/advanced-memory.ts` | память | Сводки чатов, настройки памяти и извлечение воспоминаний используют один сервис. |
 | `packages/client/src/components/game/GameNarration.tsx` | `MODE-GAME` | Отрисовка на экране и форматирование команд тесно сцеплены. |
 | `packages/client/src/components/game/GameCombatUI.tsx` | `MODE-GAME` | Показ боя, элементы управления и журналы можно разбить на меньшие панели и хуки. |
-| `packages/client/src/components/chat/RoleplayHUD.tsx` | `MODE-ROLEPLAY` | Часть уже вынесена в `RoleplayHUDActionsMenu.tsx` и `RoleplayHUDPanels.tsx`. |
+| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | смешанные настройки чата | Разделы постепенно выносятся в `features/chat-settings/sections`, но выдвижная панель все еще большая. |
 
 ## Целевая структура
 

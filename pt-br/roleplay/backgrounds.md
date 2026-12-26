@@ -10,16 +10,16 @@ Os lugares fixados e os da galeria só mudam a imagem sozinhos quando Marinara s
 
 Use isto para manter uma imagem atrás do chat aberto, em vez de deixar o agente escolher. A mudança vale só para esse chat.
 
-1. Abra o chat. Depois abra **Settings → Appearance** (Configurações → Aparência) e localize **Backgrounds**.
-2. Em **Chat Background**, escolha uma imagem enviada por você ou um dos planos de fundo dos seus recursos de jogo.
+1. Abra o chat, depois abra **Chat Settings** (configurações do chat) pelo botão de controles deslizantes no chat e expanda **Background** (plano de fundo).
+2. Clique em **Choose from library** (navegar pela biblioteca) e escolha uma imagem enviada por você ou um dos planos de fundo dos recursos de jogo.
 
-Você vê a imagem atrás das mensagens. Para voltar ao padrão, clique em **Remove** ao lado de **Chat Background**.
-
-Ainda não tem imagens? Envie uma primeiro. Veja [Planos de fundo do chat](../appearance/chat-backgrounds.md).
+Você vê a imagem atrás das mensagens. Para voltar ao padrão, clique em **Reset to default** (voltar ao padrão) na prévia. **Settings → Appearance → Backgrounds** (Configurações → Aparência → Planos de fundo) tem o mesmo seletor. Para saber sobre envio, pastas, tags e o plano de fundo padrão para novos chats de Roleplay, veja [Planos de fundo do chat](../appearance/chat-backgrounds.md).
 
 ## Deixar o agente Background escolher o plano de fundo
 
 O agente **Background** é um ajudante que roda junto com as respostas. Depois de cada resposta, ele lê a cena atual e escolhe, entre todos os seus planos de fundo, a imagem mais adequada. Ele só escolhe imagens que já existem. O agente **Illustrator** cria imagens novas automaticamente.
+
+Antes de começar: instale **Background** em **Agents → Agent Organizer** (agentes → Organizador de agentes).
 
 1. Abra o chat de Roleplay.
 2. Abra **Chat Settings** (configurações do chat) pelo botão de controles deslizantes no chat.
@@ -67,8 +67,6 @@ O que acontece:
 - O clima é lido do agente **World State** ou de uma verificação do modelo de decisão (abaixo).
 - Isso cobre todos os planos de fundo da sua biblioteca, sejam escolhidos por você ou pelo agente Background, ou pintados pelo Illustrator, além dos lugares fixados e dos planos de fundo da galeria que acompanham um personagem. O agente **Background** escolhe entre as imagens comuns, e a versão com o clima correspondente é mostrada quando existe.
 
-<a id="windows-where-the-moving-weather-falls"></a>
-
 ### Janelas: onde o clima em movimento aparece
 
 Na primeira vez que uma imagem de ambiente interno recebe uma versão de clima, o Illustrator também pergunta ao modelo de imagem onde estão as janelas da imagem. Ele salva a resposta como uma pequena máscara em preto e branco, compartilhada por todas as versões de clima daquele cômodo. O clima em movimento (riscos de chuva, flocos de neve, pétalas) é então desenhado só no vidro.
@@ -76,8 +74,6 @@ Na primeira vez que uma imagem de ambiente interno recebe uma versão de clima, 
 - Um cômodo sem janelas não recebe clima em movimento, apenas a cor do clima e os clarões dos relâmpagos.
 - Uma aurora, uma chuva de meteoros e outros climas sem nada caindo ficam estáticos: a imagem os mostra e nada se move sobre ela.
 - As máscaras ficam em `backgrounds/weather-masks` na sua pasta de dados.
-
-<a id="remake-a-weather-picture-or-its-windows"></a>
 
 ### Refazer uma imagem de clima ou suas janelas
 
@@ -88,8 +84,6 @@ Enquanto o chat mostra uma versão de clima, **Configurações do chat → Agent
 - **Sem efeitos climáticos em movimento** desativa a máscara para esse cômodo. As versões de clima dele mostram apenas a cor do clima e os relâmpagos. **Refazer janelas** reativa a máscara.
 
 Se não funcionou: confira se o World State do chat mostra um **Clima** (ou se a verificação de clima abaixo está ativada) e se o **Illustrator** está adicionado ao chat com um modelo de imagem.
-
-<a id="time-of-day-versions-of-backgrounds"></a>
 
 ## Versões dos fundos por hora do dia
 
@@ -114,8 +108,6 @@ Enquanto o chat mostra uma versão de horário, aparece a mesma linha das imagen
 
 No seletor **Planos de fundo**, as versões ficam sob a imagem original; o cartão mostra quantas existem. Pressione **Versões** ao lado da contagem de fundos para mostrar cada versão em seu próprio cartão.
 
-<a id="check-every-reply-with-a-decision-model"></a>
-
 ## Verificar cada resposta com um modelo de decisão
 
 O Illustrator normalmente só examina a cena no intervalo de execução dele, então um novo lugar pode esperar algumas respostas pelo plano de fundo. Um [modelo de decisão](../connections/decision-models.md), um modelo pequeno de sim ou não, pode verificar cada resposta.
@@ -137,19 +129,7 @@ Se não funcionou: sem um modelo de decisão escolhido, a lista fica desativada 
 
 ## Gerar um plano de fundo na mão
 
-Marinara monta um prompt de imagem a partir da cena (gênero, cenário, local, clima e horário) e cria um plano de fundo novo.
-
-Antes de começar: instale o agente **Illustrator** e defina uma conta de geração de imagens para ele, ou marque uma conta de geração de imagens como padrão. Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md). Não é preciso adicionar o Illustrator ao chat.
-
-1. Abra **Chat Settings** pelo botão de controles deslizantes no chat e expanda **Gallery** (galeria).
-2. Clique em **Background**. Ele mostra **Generating...** enquanto trabalha, e a Gallery diz "Illustrator is generating a background image for this scene."
-3. Espere terminar. A imagem nova entra na sua biblioteca de planos de fundo e é aplicada à cena.
-
-A geração manual usa a conta de imagens do agente Illustrator e, na falta dela, a sua conta padrão de geração de imagens. Ela funciona nos modos Roleplay e Game, não no Conversation Mode.
-
-Se não funcionou: a mensagem "Choose an image generation connection for the Illustrator agent, or mark one as the default image connection." significa que Marinara não encontrou nenhuma conta de imagens. Defina uma e tente de novo. Se o botão **Background** não aparece, o Illustrator não está instalado.
-
-<a id="make-a-weather-or-time-of-day-version-yourself"></a>
+Clique em **Background** na seção **Gallery** de **Chat Settings** para criar um plano de fundo a partir da cena atual. É preciso ter o agente **Illustrator** instalado (sem precisar adicioná-lo ao chat) e uma conta de imagem. A nova imagem é adicionada à biblioteca de planos de fundo e aplicada à cena. Para os passos e o que fazer se falhar, veja [Gerar e aplicar um plano de fundo pela galeria](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
 
 ## Criar você mesmo uma versão de clima ou hora do dia
 
@@ -202,7 +182,7 @@ As imagens que indicam lugares funcionam como lugares fixados em todos os chats 
 
 ## A biblioteca e o desfoque
 
-As imagens que você escolhe ficam nessa mesma seção **Backgrounds**. A importação, as tags, a renomeação, a exclusão, o controle deslizante **Background Blur** e o plano de fundo padrão dos novos chats de Roleplay estão em [Planos de fundo do chat](../appearance/chat-backgrounds.md).
+O agente Background escolhe imagens da biblioteca de planos de fundo. Para importar, marcar, renomear ou excluir imagens, ajustar o controle deslizante **Background Blur** ou escolher o plano de fundo padrão para novos chats de Roleplay, veja [Planos de fundo do chat](../appearance/chat-backgrounds.md).
 
 ## Guias relacionados
 

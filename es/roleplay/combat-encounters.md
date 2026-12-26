@@ -1,10 +1,12 @@
 # Encuentros de combate (Roleplay)
 
-Un encuentro de combate le da a una escena de Roleplay una pantalla de batalla por turnos, con barras de salud, listas de enemigos y del grupo, y un registro de combate. Es opcional. Un chat sin él funciona como antes. Game Mode tiene su propio combate aparte: consulta [Combate de Game Mode](../game/combat.md).
+Un encuentro de combate le da a una escena de Roleplay una pantalla de batalla por turnos, con barras de salud, listas de enemigos y del grupo, y un registro de combate. Es opcional. Un chat sin él se juega como un Roleplay normal. Game Mode tiene su propio combate aparte: consulta [¿Qué combate es este?](../game/combat.md#which-combat-is-this).
 
 ## Activar el combate
 
 Un agente es un ayudante que se ejecuta junto con las respuestas. El agente **Combat** añade la función de batalla. Está desactivado de forma predeterminada, así que lo activas en cada chat.
+
+Antes de empezar: instala **Combat** desde **Agents → Agent Organizer** (Agentes → Organizador de agentes).
 
 1. Abre el chat. Abre **Chat Settings** (Ajustes del chat) con el botón de controles deslizantes del chat.
 2. Ve a **Agents**.
@@ -56,15 +58,20 @@ Si no funcionó: si la IA devuelve datos que la app no puede leer, aparece una p
 
 Si el resumen falla, el botón dice **Close Anyway**. Haz clic en él para volver a la escena sin resumen.
 
+## Dejar que los personajes inicien una pelea
+
+Activa el comando **Combat** para que un personaje inicie una pelea con `[combat]` cuando la escena pase al combate. Consulta [Dejar que los personajes inicien una pelea](commands.md#let-characters-start-a-fight).
+
 ## En qué se diferencia del combate de Game Mode
 
-- Un encuentro de Roleplay lo inicias tú con **Encounter**. En Game Mode, el Game Master (director del juego) inicia el combate cuando la historia lo requiere.
+- Un encuentro de Roleplay lo inicias con **Encounter**, o lo inicia un personaje con el comando **Combat**. En Game Mode, el Game Master (director del juego) inicia el combate cuando la historia lo requiere.
 - El combate de Roleplay necesita el agente **Combat**. El combate de Game Mode no.
 - Los dos sistemas usan pantallas de batalla diferentes.
 
 ## Guías relacionadas
 
 - [Roleplay Mode: primeros pasos](getting-started.md)
+- [Comandos de Roleplay](commands.md)
 - [Agentes: ayudantes de IA para tus chats](../agents/agents-overview.md)
 - [Referencia de agentes descargables](../agents/built-in-agents.md)
 - [Combate de Game Mode](../game/combat.md)

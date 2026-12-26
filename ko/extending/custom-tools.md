@@ -12,7 +12,7 @@
 
 처음이라면 **Static Result**(고정 응답)를 고르세요. 다른 준비가 필요 없습니다.
 
-### 단계별로 도구 만들기
+<a id="creating-a-tool"></a>
 
 1. 상단 바에서 **Presets → Tools**를 여세요.
 2. 더하기 아이콘인 **Create tool**(도구 만들기)을 클릭하세요. 빈 도구 편집기가 열립니다.
@@ -28,6 +28,8 @@
 - 이름은 1자에서 100자까지, 설명은 1자에서 500자까지입니다.
 - 두 도구가 같은 이름을 쓸 수 없고, `roll_dice`, `update_game_state`, `set_expression`, `trigger_event`, `search_lorebook`, `web_search`, `web_fetch`, `update_about_me` 같은 기본 제공 이름도 쓸 수 없습니다. 이름이 겹치면 `"your_name" is a reserved built-in tool name.` 같은 메시지가 나옵니다.
 - 저장하지 않은 변경 사항을 남긴 채 편집기를 벗어나면 **Keep editing**(계속 편집), **Discard**(변경 취소), **Save & close**(저장 & 닫기)를 고르는 배너가 나타납니다.
+
+### 도구 관리하기
 
 **Tools** 탭 상단에 다음 버튼이 있습니다.
 

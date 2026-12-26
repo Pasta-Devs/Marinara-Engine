@@ -51,7 +51,7 @@
    - `/selfie me in the rain`: 自分のペルソナを撮ります。`myself`やペルソナの名前も使えます。
    - `/selfie Emma with="James, me" at the beach`: Emmaが撮るグループの自撮り写真に、Jamesと自分が写ります。名前の後ろの`with=`で最大6人を指定できます。フルネーム、その名のキャラクターが1人だけなら名、または`me`が使えます。
 2. **Send**をクリックします。チャットモードで**Send on Enter**がオンなら<kbd>Enter</kbd>を押しても送れます。コマンドメニューが開いている場合は、送信するために<kbd>Enter</kbd>をもう一度押します。
-3. **Expose media prompts before sending**がオンの場合(**Settings → Generations → Overall Generations**)は、プロンプトを確認または編集して、**Generate**をクリックします。取り消すと、リクエストは送られません。
+3. **Review image and video prompts**がオンの場合(**Settings → Images & Video → Overall Generations**)は、プロンプトを確認または編集して、**Generate**をクリックします。取り消すと、リクエストは送られません。
 
 自撮り写真は、その人物からの新しいメッセージとして届き、ギャラリーにも保存されます。自分の自撮り写真は自分のメッセージとして投稿され、返信は要求しません。キャラクターに返事をしてほしいときは、メッセージを送ります。キャラクターが送った自撮り写真と同じように、その後の返信には写真の内容を伝える短いメモが渡ります。
 
@@ -92,7 +92,7 @@
 3. 必要ならプロンプトを編集します(**Character prompts**を含みます)。**Image model**を選ぶか、**Chat's image provider**のままにします。
 4. **Generate image**をクリックします。
 
-新しい画像が、メッセージの古い画像に置き換わります。古い画像はギャラリーに残ります。1回の試行は、画像リクエスト1回です。このオプションができる前に作った画像は、チャットの自撮り写真のプロンプトを保存していないため、ネガティブプロンプトとキャラクターのプロンプトも保存されていません。
+新しい画像が、メッセージの古い画像に置き換わります。古い画像はギャラリーに残ります。プロンプトを変えなければ、新しい画像にも、その内容を説明する文が残ります。プロンプトや**Character prompts**を編集した場合や、**Inpaint image**を使った場合は、その文はなくなります。1回の試行は、画像リクエスト1回です。
 
 <a id="video-messages"></a>
 
@@ -113,7 +113,7 @@
 - **Video model**: 動画アカウントです。**Default video provider**は、デフォルトのアカウントを使います。
 - **First frame**: クリップを始める画像です(下記を参照)。
 
-`/video`とギャラリーの**Video**ボタンは、どちらの設定でも動作し、間隔を無視します。クリップを送った返信をスワイプすると、新しいスワイプで、その返信ならではのクリップを送れます。グループチャットでは、**Settings → Generations → Video Generation**の**Videos per reply**(デフォルトは3)の範囲で、各キャラクターが返信ごとに1つのクリップを送れます。
+`/video`とギャラリーの**Video**ボタンは、どちらの設定でも動作し、間隔を無視します。クリップを送った返信をスワイプすると、新しいスワイプで、その返信ならではのクリップを送れます。グループチャットでは、**Settings → Images & Video → Video Generation**の**Max videos per reply**(応答ごとの動画数)(デフォルトは3)の範囲で、各キャラクターが返信ごとに1つのクリップを送れます。
 
 **First frame**の選択肢は次のとおりです。
 
@@ -122,9 +122,9 @@
 - **Avatar or sprite**: アバター。アバターがなければ、全身のスプライトを使います。
 - **Prompt only (no picture)**: 画像なしです。ComfyUIのワークフローには、これがないと失敗するものがあります。**Send Avatar References**に動画が含まれている場合は、**Prompt only (avatar from Send Avatar References)**と読み替えて、アバターから始めます。
 
-**Expose media prompts before sending**がオンの場合は、動画プロンプトと一緒に自撮り写真のプロンプトも確認します。
+**Review image and video prompts**がオンの場合は、動画プロンプトと一緒に自撮り写真のプロンプトも確認します。
 
-WebPなど別の形式の画像は、動画サービス向けに変換されます。動画メッセージ1つは、動画リクエスト1回です。新しい自撮り写真から始める場合は、画像リクエストがもう1回加わります。**Prompt Model**が、動画のプロンプトを書きます。**Settings → Generations → Video Generation Prompt Overrides → Conversation Video Message**が、その指示を持ちます。
+WebPなど別の形式の画像は、動画サービス向けに変換されます。動画メッセージ1つは、動画リクエスト1回です。新しい自撮り写真から始める場合は、画像リクエストがもう1回加わります。**Prompt Model**が、動画のプロンプトを書きます。その指示は、**Settings → Images & Video → Prompt Overrides**(設定 → 画像と動画 → プロンプトの上書き)の**Video prompt templates**(動画プロンプトテンプレート)にあります([画像と動画のプロンプトの上書き](../media/prompt-overrides.md)を参照)。
 
 ## リファレンス: 自撮り写真のタグ
 

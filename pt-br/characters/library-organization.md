@@ -8,7 +8,7 @@ No topo do painel, você pode:
 
 - Clicar em **Download** (baixar) para abrir o [Card Browser](bot-browser.md) e encontrar personagens em sites públicos.
 - Clicar em **Open Library** (abrir a biblioteca) para abrir uma grade maior, em página inteira, com os mesmos personagens.
-- Clicar em **New** (o ícone de mais) para abrir a janela **Create Character**.
+- Clicar em **New** (o ícone de mais) para abrir a janela **Create character**.
 - Clicar em **Import** (o ícone de download) para importar um arquivo de personagem. Veja [Importar e exportar cards de personagem](import-export.md).
 - Clicar em **Select** (o ícone de check) para ligar o modo de seleção e agir em lote.
 
@@ -18,7 +18,7 @@ Cada linha mostra o avatar, o nome, uma linha de título opcional, o criador e a
 
 ### Deixar o painel Characters flutuando (computador)
 
-Clique em **Float Characters** (deixar Characters flutuando) no cabeçalho do painel, o botão de picture-in-picture, ou puxe o cabeçalho com firmeza, para abrir o painel em uma janela própria ao lado do seu trabalho. Com o painel esticado na largura, a lista mostra as linhas em duas colunas, e em três numa janela muito larga. Mover, encaixar e fechar funcionam como em Settings: veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Clique em **Float Characters** (deixar Characters flutuando) no cabeçalho do painel, o botão de picture-in-picture, ou puxe o cabeçalho com firmeza, para abrir o painel em uma janela própria ao lado do seu trabalho. Com o painel esticado na largura, a lista mostra as linhas em duas colunas, e em três numa janela muito larga. Mover, encaixar e fechar funcionam como em Settings: veja [Deixar um painel flutuando ao lado do seu trabalho](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 <a id="search"></a>
 
@@ -89,7 +89,7 @@ Uma pasta não pode ficar dentro de si mesma nem de uma das próprias subpastas,
 
 ### Usar uma pasta como equipe de chat em grupo
 
-Cada pasta também é uma equipe salva para chats em grupo. Quando você monta um chat com mais de um personagem, **Add from Folder** (adicionar a partir de uma pasta) adiciona todos os personagens de uma pasta em uma única etapa. Veja [Chats em grupo e conversas em grupo](../chats/group-chats.md).
+Cada pasta também é uma equipe salva para chats em grupo. Quando você monta um chat com mais de um personagem, **Add all** (adicionar todos) em uma pasta no seletor de personagens adiciona todos os personagens dela em uma única etapa. Veja [Chats em grupo e conversas em grupo](../chats/group-chats.md).
 
 ## Favoritos e tags
 
@@ -105,7 +105,7 @@ Você também pode escolher **Favorites** no menu suspenso de ordenação para l
 
 ### Tags
 
-As tags são etiquetas como `fantasy` ou `slow burn`. Você as adiciona no editor de personagem. Veja [Criando e editando personagens](creating-and-editing-characters.md#metadata-tab). No painel, clique em um chip de tag em qualquer linha para filtrar a lista aos personagens que compartilham essa tag.
+As tags são etiquetas como `fantasy` ou `slow burn`. Você as adiciona no editor de personagem. Veja [Informações básicas](creating-and-editing-characters.md#basics). No painel, clique em um chip de tag em qualquer linha para filtrar a lista aos personagens que compartilham essa tag.
 
 Quando os seus personagens têm tags, aparece um botão **Tags** com uma contagem, como **Tags (12)**. Clique nele para expandir a lista completa:
 
@@ -125,7 +125,7 @@ Para esconder uma tag em vez disso, use `-tag:` na caixa de busca, como mostrado
 
 A barra de ações tem dois botões:
 
-- **Export** (exportar) baixa os personagens selecionados em um único zip chamado `marinara-characters.zip`, no formato nativo do Marinara.
+- **Export** (exportar) abre a janela **Export Character** (exportar personagem), onde você escolhe um formato. Marinara baixa um zip com um arquivo por personagem, ou apenas o arquivo daquele personagem quando só um está selecionado. Veja [Exportar vários personagens de uma vez](import-export.md#export-many-characters-at-once).
 - **Delete** remove os personagens selecionados. Marinara pede confirmação antes: **Delete N characters?**
 
 No modo de seleção, você também pode arrastar juntos os personagens selecionados para dentro de uma pasta. Para os formatos de arquivo, veja [Importar e exportar cards de personagem](import-export.md).

@@ -1,8 +1,10 @@
 # Limpar ou redefinir os seus dados
 
-Exclua de forma permanente alguns dos seus dados ou todos eles com a **Danger Zone**. Não há como desfazer. Para excluir um chat ou um personagem, use o botão de excluir próprio dele. Veja [Gerenciando chats](../chats/managing-chats.md) e [Criando e editando personagens](../characters/creating-and-editing-characters.md).
+Exclua de forma permanente alguns dos seus dados ou todos eles com a **Danger Zone**. Não há como desfazer.
 
-**Antes de começar:** faça um backup. Não existe lixeira. Veja [Fazer backup e restaurar o Marinara](backup-and-restore.md). Se você usa o Marinara a partir de outro dispositivo, você também precisa do segredo de administrador. Veja [Acesso remoto](../REMOTE_ACCESS.md).
+Para excluir um chat ou um personagem, use o botão de excluir próprio dele. Veja [Gerenciando chats](../chats/managing-chats.md) e [Criando e editando personagens](../characters/creating-and-editing-characters.md).
+
+**Antes de começar:** mantenha um backup. Não existe lixeira. A etapa de confirmação pode salvar um para você, ou você pode baixar um antes. Veja [Fazer backup e restaurar o Marinara](backup-and-restore.md). Se você usa o Marinara a partir de outro dispositivo, você também precisa do segredo de administrador. Veja [Acesso remoto](../REMOTE_ACCESS.md).
 
 ## Limpar algumas categorias
 
@@ -10,17 +12,23 @@ Exclua de forma permanente alguns dos seus dados ou todos eles com a **Danger Zo
 2. Marque cada categoria que você quer excluir. **Select All** marca todas as caixas. Quando todas estão marcadas, o mesmo botão mostra **Clear Selection** e desmarca todas.
 3. Clique em **Clear Selected Data**. Ele fica desativado até você marcar uma categoria.
 4. Leia o aviso. Ele mostra quantas categorias você escolheu.
-5. Clique em **Confirm Delete**, ou em **Cancel** para parar. Nada é excluído até você confirmar.
+5. Deixe **Save a backup first** (salvar um backup primeiro) ativado para copiar tudo para a pasta `backups/` antes de excluir. Demora mais e precisa de espaço livre equivalente ao tamanho dos seus dados. Se o backup falhar, nada é excluído.
+6. Clique em **Confirm Delete**, ou em **Cancel** para parar. Nada é excluído até você confirmar.
 
-Quando funciona, uma mensagem diz que os dados selecionados foram limpos. Se a requisição falhar, aparece uma mensagem de erro ("Failed to clear selected data."). Alguns dados já podem ter sido limpos, então confira o que sobrou. Confira se você tem acesso de administrador.
+A limpeza continua se você fechar Settings. Bibliotecas grandes podem levar alguns minutos. Quando funciona, uma mensagem diz que os dados selecionados foram limpos. Se a requisição falhar, aparece uma mensagem de erro ("Failed to clear selected data."). Alguns dados já podem ter sido limpos, então confira o que sobrou. Confira se você tem acesso de administrador.
 
 ## Limpar tudo
 
 1. Em **Danger Zone**, clique em **Clear All Data**. Você não precisa marcar nenhuma caixa.
-2. O aviso pergunta: "Delete all supported data categories except Professor Mari? There is no undo."
-3. Clique em **Confirm Delete**, ou em **Cancel** para parar.
+2. O aviso pergunta: "Delete all supported data except Professor Mari? This cannot be undone."
+3. Deixe **Save a backup first** ativado ou desative-o.
+4. Clique em **Confirm Delete**, ou em **Cancel** para parar.
 
 Isso faz o mesmo que marcar todas as oito categorias.
+
+## Se a limpeza parou no meio
+
+Tudo o que já foi excluído continua excluído. A **Danger Zone** informa que uma limpeza não terminou e indica as categorias. Clique em **Finish clearing** (concluir a limpeza) e depois em **Confirm Delete** para excluir o restante. A mensagem "Clearing stopped partway" significa o mesmo: execute de novo para terminar.
 
 ## As oito categorias de dados
 

@@ -54,6 +54,8 @@ Un [proxy de connexion](../REMOTE_ACCESS.md#login-proxies-forward-auth) placé d
 
 L'application demande l'accès à l'appareil photo quand tu touches **Scan**. À partir d'Android 17, Android t'interroge aussi sur **Nearby devices** (appareils à proximité) la première fois. Accepte, car sans cette autorisation l'application ne peut pas atteindre ton réseau.
 
+<a id="switch-between-your-phone-and-another-device"></a>
+
 ### Passer de ton téléphone à un autre appareil
 
 L'application ouvre le dernier Marinara que tu as utilisé. Pour en changer, va dans **Settings → Advanced → Engine in This App** (Paramètres → Avancé → Engine dans cette application). Touche **Connect to another device** (se connecter à un autre appareil) quand Marinara tourne sur ton téléphone, ou **Switch Engine** (changer d'Engine) quand il tourne sur un autre appareil. Tu peux aussi appuyer longuement sur l'icône de l'application et toucher **Change server** (changer de serveur).

@@ -1,6 +1,6 @@
 # Guide d'installation Android (Termux)
 
-> **Remarque :** pour une nouvelle installation, utilise l'[application Android](android-app.md). Elle fait tourner Marinara directement sur le téléphone, sans Termux. Pour faire passer tes chats et tes personnages dans l'application, voir [Reprendre tes données depuis Termux](android-app.md#move-your-data-over-from-termux). Termux fonctionne encore dans cette version, et une version ultérieure supprimera cette méthode.
+> **Remarque :** pour une nouvelle installation, utilise l'[application Android](android-app.md). Elle fait tourner Marinara directement sur le téléphone, sans Termux. Pour faire passer tes chats et tes personnages dans l'application, voir [Reprendre tes données depuis Termux](android-app.md#move-your-data-over-from-termux). Une version ultérieure supprimera cette méthode ; voir [Passer d'une installation existante à une application](../UPGRADING.md#move-an-existing-install-into-an-app).
 
 Fais tourner Marinara Engine sur un téléphone ou une tablette Android dans Termux, une application gratuite qui apporte à ton téléphone un petit système Linux. Tu peux tout mettre en place avec l'APK Termux, une application qui fait la plupart des étapes à ta place, ou à la main dans Termux.
 
@@ -82,7 +82,7 @@ Pendant les mises à jour, le lanceur supprime aussi les paquets inutilisés de 
 
 ## Ouvrir Marinara depuis un autre appareil
 
-Le lanceur permet aux autres appareils de ton Wi-Fi d'atteindre Marinara, mais il les bloque tant que tu n'as pas défini de connexion. Voir la [FAQ](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device) et [Accès à distance](../REMOTE_ACCESS.md).
+Le lanceur permet aux autres appareils de ton Wi-Fi d'atteindre Marinara, mais il les bloque tant que tu n'as pas défini de connexion. Il affiche l'adresse pour les autres appareils après `LAN access:`. Pour les étapes, voir [Accès depuis un téléphone ou une tablette](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 Si un autre appareil ne peut pas se connecter après une mise à jour, voir [Verrouillé après une mise à jour](../REMOTE_ACCESS.md#locked-out-after-updating). Dans Termux, cette commande supprime la connexion définie dans l'application et déconnecte tous les navigateurs :
 

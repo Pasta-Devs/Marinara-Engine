@@ -2,7 +2,7 @@
 
 このページは、Marinara Engineが接続できる主なサービスのリファレンスです。サービスごとに、APIキーの入手先、デフォルトのアドレス、知っておきたいクセをまとめています。アカウントを順を追って追加する方法は、先に[AIプロバイダーへの接続](connecting-to-a-provider.md)を読んでください。
 
-サービスは、**Add account**(アカウントの追加)ウィンドウで、用途ごとのセクションから選びます。セクションは**Chat**(チャット)、**Images & video**(画像と動画)、**Voice**(音声)、**Decisions**(判定)です。タイルには、以下に挙げる名前が表示されます。アドレスとは、Marinaraがリクエストを送る宛先のWebアドレスです。アカウントエディターでは**Address**(アドレス)、モデルエディターでは**Base URL**(ベースURL)と呼ばれます。既知のサービスなら、Marinaraが自動で入力します。変更するのは、プロキシや自分で動かしているサーバーを使う場合だけにしてください。
+サービスは、**Add account**(アカウントの追加)ウィンドウで選びます。1つのリストにまとまっており、**Search providers**(プロバイダーを検索)に入力するか、種類のチップ(**Text**(テキスト)、**Image**(画像)、**Video**(動画)、**Voice**(音声)、**Decision**(判定)、**Music**(音楽))をクリックすると、その種類を生成するサービスだけを表示できます。タイルには、以下に挙げる名前が表示されます。アドレスとは、Marinaraがリクエストを送る宛先のWebアドレスです。アカウントエディターでは**Address**(アドレス)、モデルエディターでは**Base URL**(ベースURL)と呼ばれます。既知のサービスなら、Marinaraが自動で入力します。変更するのは、プロキシや自分で動かしているサーバーを使う場合だけにしてください。
 
 モデルは頻繁に入れ替わるため、このページには一覧を載せていません。接続すると、選択画面にモデルの一覧が読み込まれます。読み込み直すには、選択画面で**Refresh model list**(モデル一覧を更新)をクリックします。
 
@@ -96,10 +96,10 @@ Googleのドキュメントに沿ったMarinaraのコード内の注記による
 | 旧バージョンのGPT、DeepSeek、Grok、Kimiなど | スイッチのオンとオフにかかわらず、サービスが独自にキャッシュします | サービスが決定 |
 
 Marinaraは、前のメッセージのキャッシュが残るように、各チャットで同じバックエンドを使い続けることもOpenRouterに求めます。これはスイッチがオフでも機能します。**Preferred provider**を設定すると、代わりにそのバックエンドに固定します。
+
 OpenAI自身がGPT-5.6以降を実行する場合、チャット履歴はキャッシュされたままです。Google Vertexが実行する場合、新しいメッセージがキャッシュから読み込むのはシステムプロンプトだけで、プロンプト全体がキャッシュから読み込まれるのは、変更せずに再送信したプロンプトだけです。AzureやAmazon Bedrockなど、OpenRouterがGPTを振り分ける他のサービスはテストされていません。OpenRouterに最初にOpenAIを試させるには、モデルの**Preferred provider**を`openai`に設定してください。OpenAIがリクエストを受けられない場合、OpenRouterが別のサービスに送ることがあり、そのメッセージではチャット履歴をキャッシュなしで読み直します。
 
-
-メッセージ間でプロンプトの先頭が変わらない場合に、キャッシュの節約効果が最も大きくなります。[プロンプトキャッシュ](../prompts/conditional-prompts.md#prompt-caching)を参照してください。
+メッセージ間でプロンプトの先頭が変わらない場合に、キャッシュの節約効果が最も大きくなります。[プロンプトキャッシュに合わせたセクションの順序](../prompts/presets.md#order-sections-for-prompt-caching)を参照してください。
 
 > **注:** キャッシュへの書き込みは通常の入力より費用がかかります。たとえばClaudeでは、5分のキャッシュで1.25倍、1時間のキャッシュで2倍です。読み取りは大幅に安くなります。OpenRouterの[プロンプトキャッシュガイド](https://openrouter.ai/docs/guides/best-practices/prompt-caching)を参照してください。
 
@@ -143,7 +143,9 @@ NanoGPTのサブスクリプションがある場合、アカウントに現在�
 
 **Z.AI**は、GLMモデル(GLM 5.4、GLM 5.3、GLM 5.3 Flash、およびそれ以前のモデル)を独自のAPIで提供しています。GLM 5.2、5.3、5.4のモデルは、**Maximum**(最大)の推論レベルを受け付けます。デフォルトのアドレスは従量課金用のエンドポイントです。Z.AIのCoding Planは別のエンドポイントを使うため、Coding Planのキーはここでは動作しない場合があります。
 
-GLM 5.4はGLM Coding Planでのみ利用できます。使うには、アカウントの**Address**(アドレス)を`https://api.z.ai/api/coding/paas/v4`に設定します。GLM 5.4は常に思考するため、**Reasoning Effort**(推論の度合い)の選択肢は**Low**、**High**、**Max**で、**Off**はありません。
+GLM 5.4はGLM Coding Planでのみ利用できます。使うには、アカウントの**Address**(アドレス)を`https://api.z.ai/api/coding/paas/v4`に設定します。
+
+GLM 5.3とGLM 5.4は常に思考するため、Marinaraは**Reasoning Effort**(推論の度合い)を**Low**、**High**、**Max**のいずれかで送信し、**Off**では送りません。
 
 ### DeepSeek
 
@@ -171,7 +173,7 @@ DeepSeekには、**OpenAI**にDeepSeekのアドレスを指定するのではな
 
 ## 画像と動画
 
-**Images & video**(画像と動画)の下にある各タイルには、それぞれ独自のアドレスがあり、キーが必要かどうかもタイルごとに異なります。タイルは、Stability AI、Together AI、NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0と、ローカルサーバーのComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI)、Draw Things、Block Entropyです。Draw Things、ComfyUI、SwarmUI、SD Web UI、RunPodには**Self-hosted**(セルフホスト)のタグが付きます。
+**Add account**で**Image**または**Video**をクリックすると、これらのタイルが表示されます。それぞれに独自のアドレスと、キーが必要かどうかの決まりがあります。タイルはStability AI、Together AI、NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropyと、自分で動かすサーバーのComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI)、Draw Thingsです。Draw Things、ComfyUI、SwarmUI、SD Web UI、RunPodには**Self-hosted**(セルフホスト)のタグが付いています。
 
 OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画のモデルは、そのサービスのチャット用アカウントから使います。チャット用のアカウントを追加し、そのアカウントで**Image**(画像)または**Video**(動画)のモデルを選んでください。
 
@@ -179,11 +181,11 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画�
 
 ## Decision
 
-**Decisions**(判定)の下にあるタイルは、**TypeSafe**(デフォルトのアドレスは`https://api.typesafe.ai`)、**Own decision server**(自分の判定サーバー)、**Built-in model (decisions)**(判定用の内蔵モデル)です。**Add**(追加)の種類の**Decision**(判定)には、これらに加え、独自の判定モデルを持つ**NanoGPT**、**OpenRouter**、**Google Gemini**も表示されます([NanoGPT経由](decision-models.md#through-nanogpt)、[OpenRouterまたはGoogle Gemini経由](decision-models.md#through-openrouter-or-google-gemini)を参照)。ほかのOpenAIのチャット形式を使うチャットサービスも判定に使えますが、対数確率(考えられる各回答のスコア)を返すモデルに限られます。Decisionモデルは、チャットについてのはい・いいえの質問に答えます。[Decisionモデル](decision-models.md)を参照してください。
+**Add account**の**Decision**の種類チップには、**TypeSafe**(デフォルトのアドレスは`https://api.typesafe.ai`)、**Own decision server**(自分の判定サーバー)と、独自の判定モデルを提供する**NanoGPT**、**OpenRouter**、**Google Gemini**が並びます([NanoGPT経由](decision-models.md#through-nanogpt)と[OpenRouterまたはGoogle Gemini経由](decision-models.md#through-openrouter-or-google-gemini)を参照)。OpenAIのチャット形式を使うほかのチャットサービスでも判定できますが、対数確率(回答候補ごとのスコア)を返すモデルが必要です。判定モデルは、チャットについてのはい・いいえの質問に答えます。[判定モデル](decision-models.md)を参照してください。
 
 ## Audio
 
-**Voice**(音声)の下にある音声サービスは、キャラクターの声とナレーションを読み上げます。**Audio source**(音声の提供元)を選びます。
+オーディオサービスは、キャラクターの声やナレーションを読み上げます。**Add account**で**Voice**をクリックすると、これらのサービスが表示されます。**Audio source**(音声ソース)を選んでください。
 
 | ソース | 内容 |
 | --- | --- |
@@ -196,7 +198,7 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画�
 
 ソースごとに、デフォルトのアドレスとモデルが入力されます。**Default voice**(デフォルトの声)は、キャラクターごとの声など、より細かい指定がないときに使われる声です。**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)は、Marinaraが読み上げる1行を待つ時間です。音声サーバーが遅い場合は値を大きくしてください。
 
-Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs**(役割)ページの**Voice**(音声)をクリックします。アカウントを使ってメッセージを読み上げるには、**Voice**にそのアカウントのモデルを選びます。[Text to Speech (TTS)の設定](../media/tts-setup.md)と[音声の接続を使う](../media/tts-setup.md#use-a-voice-model-from-an-account)を参照してください。
+Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs**(役割)タブの**Voice**(音声)をクリックします。アカウントを使ってメッセージを読み上げるには、**Voice**にそのアカウントのモデルを選びます。[Text to Speech (TTS)の設定](../media/tts-setup.md)と[音声の接続を使う](../media/tts-setup.md#use-a-voice-model-from-an-account)を参照してください。
 
 <a id="music--sound-effects"></a>
 
@@ -208,7 +210,7 @@ Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs
 
 - **ElevenLabs**: デフォルトのアドレスは`https://api.elevenlabs.io`です。ElevenLabsのキーが必要です。音楽と効果音には別々のモデル欄があります。
 - **SunoAPI**: デフォルトのアドレスは`https://apibox.erweima.ai`です。[sunoapi.org](https://sunoapi.org/)のキーが必要で、音楽をオンにする場合は公開HTTPSの**SunoAPI music callback URL**(SunoAPIの音楽コールバックURL)も必要です。これはSunoAPI独自のサービスで、Sunoのサブスクリプションへのサインインではありません。
-- **Custom compatible server**(カスタム互換サーバー、**Add account**では**Own music server**): 自分のサーバーのアドレスです。音楽または効果音の明示的なエンドポイントパスと、対応するリクエスト形式が必要です。[互換オーディオの入出力仕様](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server)を参照してください。
+- **Custom compatible server**(カスタム互換サーバー、**Add account**では**Own music server**): 自分のサーバーのアドレスです。音楽または効果音の明示的なエンドポイントパスと、対応するリクエスト形式が必要です。[互換オーディオの入出力仕様](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server)を参照してください。
 
 注意点:
 
@@ -216,7 +218,7 @@ Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs
 - 音楽スタイルのプロンプトは最大1,000文字、効果音のプロンプトは最大500文字です。
 - リクエストごとに、プロバイダーの料金が発生する場合があります。[音楽API](https://docs.sunoapi.org/suno-api/generate-music)と[効果音API](https://docs.sunoapi.org/suno-api/generate-sounds)を参照してください。SunoAPIの効果音は、有料アカウントではまだ検証していません。
 
-アップグレードすると、生成がオンになっている各Audioアカウントに、別のMusic & Sound Effectsアカウントが追加されます。以前の独立したElevenLabsのGame設定からも専用のアカウントが作成される場合があるため、複数表示されることがあります。読み上げ用のアカウントと声の割り当ては変わらず、保存済みのGameのアカウントIDも変わりません。生成が動作するのは、対応する移行済みのアカウントが利用でき、音楽または効果音のオプションがオンになっている場合だけです。それ以外の場合は、適切な別のアカウントを選んでください。移行されたアカウントを削除しても、再起動で再作成されることはありません。プロファイルから復元したエンドポイントは、ローカルで確認して保存するまで使えません。
+このアカウントの種類がなかったバージョンからアップグレードすると、AudioアカウントからMusic & Sound Effectsアカウントが作成されることがあります。[データと任意のダウンロード](../UPGRADING.md#your-data-and-optional-downloads)を参照してください。
 
 生成オーディオはGameごとにオンにします。または、Roleplayのコマンド設定で**Sound effects**(効果音)をオンにすると、`[sound: description]`を使えます。Gacha Forgeには独自のオーディオ生成設定があります。生成がオフでも、同梱のGameの音声は使えます。
 
@@ -228,23 +230,13 @@ Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs
 
 **Anthropic**、**Claude (Subscription)**、**OpenAI (ChatGPT)**、**Grok CLI (Subscription)**は埋め込みを作れません。これらを使う場合は、**Embedding provider**(埋め込み用のプロバイダー)ドロップダウンで、OpenAI互換のアカウント、**Google Gemini**、**Built-in model**(内蔵モデル)など、ほかのアカウントを借ります。
 
-独自の埋め込み設定がないすべてのアカウントで1つの埋め込みの生成元を使うには、**Jobs**(役割)ページの**Embeddings**(埋め込み)をクリックします。**Marinara's own search**(Marinara独自の検索)を選ぶと、内蔵の埋め込みモデルを使い続けます。アカウント自身の埋め込みモデルや**Embedding provider**の設定は、引き続き優先されます。変更した後は、ロアブックと記憶をベクトル化し直してください。[ロアブックのセマンティック検索](../lorebooks/semantic-search.md)を参照してください。
+独自の埋め込み設定がないすべてのアカウントで1つの埋め込みの生成元を使うには、**Jobs**(役割)タブの**Embeddings**(埋め込み)をクリックします。**Marinara's own search**(Marinara独自の検索)を選ぶと、内蔵の埋め込みモデルを使い続けます。アカウント自身の埋め込みモデルや**Embedding provider**の設定は、引き続き優先されます。変更した後は、ロアブックと記憶をベクトル化し直してください。[ロアブックのセマンティック検索](../lorebooks/semantic-search.md)を参照してください。
 
 <a id="built-in-embedding-model"></a>
 
 ### 内蔵の埋め込みモデル
 
-Marinaraは、アカウントなしで自分のコンピューター上で埋め込みモデルを動かせます。**接続**を開き、**内蔵**タブに移動して、**内蔵モデル**を開いてください。**内蔵モデル(埋め込み)**までスクロールし、**モデル**でモデルを選んでダウンロードします。**埋め込みに使用**を選ぶと、**埋め込み**の役割に設定されます。
-
-| モデル | ダウンロード | 向いている用途 |
-| -------------------------------------- | -------- | -------------------------------- |
-| Qwen3-Embedding-0.6B (**おすすめ**) | 0.64 GB | テキストで最も高精度、長文 |
-| EmbeddingGemma-300M | 0.33 GB | 小型のコンピューター、短いテキスト |
-| Nemotron-3.5-Embed-1B | 2.06 GB | テキストと画像 |
-
-Nemotron-3.5-Embed-1Bは画像も読み取れます。**埋め込み**モデルとして使うと、[Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page)はPDFページに写っている内容から検索し、[アセットを意味で照合](../game/game-assets.md#match-assets-by-meaning)は背景画像を、[背景の再利用](../media/illustrator-agent.md#check-pictures-with-a-decision-model)はライブラリーの画像を見て判断します。メモリーはより多く必要で(動作中は約3.6 GB)、画像1枚の読み取りにはプロセッサーで約10～15秒かかります。グラフィックカードなら、より速く読み取れます。ダウンロード時には、判断モデルが使う新しいllama.cppプログラムも、コンピューターにまだなければダウンロードされます。ポーランド語には対応していません。
-
-モデルは安全に切り替えられます。Marinaraは2つのモデルのベクトルを混ぜず、新しいモデルで作り直します。
+Marinaraは、アカウントを使わずに、自分のコンピューターで埋め込みモデルを動かすこともできます。**Built-in**(内蔵)タブの**Built-in model (embeddings)**(内蔵モデル(埋め込み))です。選べるモデルとダウンロード方法については、[内蔵の埋め込みモデルを使う](local-model.md#use-the-built-in-embedding-model)を参照してください。
 
 <a id="timeouts"></a>
 

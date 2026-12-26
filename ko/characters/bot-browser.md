@@ -42,7 +42,7 @@ CharacterTavern이 사이트를 개편하면서 Marinara가 쓰던 연결을 더
 
 1. 안내에서 **Open CharacterTavern**(CharacterTavern 열기)을 클릭하세요. 새 탭에서 사이트가 열립니다.
 2. character-tavern.com에서 카드 파일을 다운로드하세요.
-3. 안내에서 **Import Character**(캐릭터 가져오기)를 클릭하고 파일을 고르세요. [캐릭터 카드 가져오기와 내보내기](import-export.md)를 참고하세요.
+3. 안내에서 **Import character**(캐릭터 가져오기)를 클릭하고 파일을 고르세요. [캐릭터 카드 가져오기와 내보내기](import-export.md)를 참고하세요.
 
 이미 CharacterTavern에서 가져온 캐릭터는 라이브러리에 그대로 남아 있습니다.
 
@@ -97,7 +97,7 @@ PlotLight는 앱이 요청을 보낼 수 있는 빈도를 제한합니다. 너�
 3. **Import**(가져오기)를 클릭하세요. **Import Card**(카드 가져오기) 창이 열리고 **Where should this card live?**(이 카드를 어디에 저장할까요?)라고 묻습니다.
 4. 필요하면 **Split description into fields**(설명을 필드별로 분할)를 체크하세요. [가져오기 옵션](import-export.md#import-options)을 참고하세요.
 5. **Characters**에 추가하려면 **Import as Character**(캐릭터로 가져오기)를, **Personas**에 추가하려면 **Import as Persona**(페르소나로 가져오기)를 클릭하세요.
-6. 카드에 내장 로어북이 있으면 **Embedded lorebook found**(내장 로어북을 찾음) 패널에 항목 수가 표시됩니다. 독립 로어북도 만들려면 **Import Lorebook**(로어북 가져오기)을, 카드 안에만 두려면 **No Import**(가져오지 않음)를 클릭하세요. **Back**(뒤로)을 누르면 5단계로 돌아갑니다.
+6. 카드에 내장 로어북이 있으면 **Embedded lorebook found**(내장 로어북을 찾음) 패널에 항목 수가 표시됩니다. 독립 로어북도 만들려면 **Import lorebook**(로어북 가져오기)을, 카드 안에만 두려면 **Skip lorebook**(가져오지 않음)을 클릭하세요. [로어북이 내장된 카드](import-export.md#cards-with-a-built-in-lorebook)를 참고하세요. **Back**(뒤로)을 누르면 5단계로 돌아갑니다.
 7. 버튼에 **Importing...**(가져오는 중...)이 표시되는 동안 기다리세요. `Imported "Name" successfully!`라는 메시지가 표시됩니다.
 8. **Characters**(또는 **Personas**)를 열어 가져온 캐릭터를 찾으세요.
 
@@ -107,7 +107,7 @@ PlotLight는 앱이 요청을 보낼 수 있는 빈도를 제한합니다. 너�
 
 가져오는 카드가 이미 라이브러리에 있으면(같은 페이지에서 전에 다운로드했거나 이름과 제작자가 같으면) 가져오기가 **Already in your library**(이미 라이브러리에 있음)에서 멈춥니다. 기존 사본을 업데이트하려면 **Update "Name"**("Name" 업데이트), 둘 다 유지하려면 **Add as a new character**(새 캐릭터로 추가), 제외하려면 **Skip this card**(이 카드 건너뛰기)를 고르세요. 다른 경로로 온 캐릭터에 카드를 연결하려면 **Import Card** 창에서 **Update a character you already have…**(이미 보유한 캐릭터 업데이트…)를 클릭하고 목록에서 고르세요. [이미 보유한 캐릭터 업데이트하기](import-export.md#update-a-character-you-already-have)를 참고하세요.
 
-여기서 다운로드한 카드의 새 버전을 찾으려면 캐릭터를 열고 **Save**(저장) 옆의 **⋯**를 클릭한 다음 **Check for update**(업데이트 확인)를 고르세요. 해당 카드로 Card Browser가 열립니다.
+여기서 다운로드한 카드의 새 버전을 찾으려면 캐릭터를 열고 **Save**(저장) 옆의 **…**(**More actions**(추가 작업))를 클릭한 다음 **Check for update**(업데이트 확인)를 고르세요. 해당 카드로 Card Browser가 열립니다.
 
 ### PNG로 다운로드하기
 

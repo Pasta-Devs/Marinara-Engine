@@ -28,48 +28,13 @@ O painel tem seis abas. Escolha um tópico na aba ou selecione **All settings** 
 - **Images & Video** (Imagens e vídeo) contém **Overall Generations** (Gerações em geral), **Style Profiles** (Perfis de estilo), **Canvases** (Telas), **Video Generation** (Geração de vídeos) e **Prompt Overrides** (Substituições de prompt). Você pode usar esses controles sem instalar o Illustrator.
 - **Addons** (Complementos) contém **Revision history** (Histórico de revisões de extensões) e **Personal Extensions** (Extensões pessoais). Quando você libera as **External Extensions** (Extensões externas), elas também aparecem nessa aba. Veja [Extensões pessoais](../extending/personal-extensions.md).
 - **Data** (Dados) contém **Backup & Restore** (Backup e restauração), **Game Assets** (Recursos do jogo), **SillyTavern Import** (Importação do SillyTavern) e **Storage Optimization** (Otimização do armazenamento). Veja [Fazer backup e restaurar o Marinara](../data/backup-and-restore.md).
-- A aba **Advanced** (avançado) reúne controles de acesso, atualizações, diagnóstico, tempos de espera, parâmetros, ferramentas de mensagens e exclusão de dados. Veja [A aba Advanced](#the-advanced-tab).
-
-<a id="float-a-panel-beside-your-work-computer"></a>
+- **Advanced**: acesso, multijogador, botões liga/desliga de recursos, atualizações, diagnósticos, tempos limite, parâmetros, ferramentas de mensagem e exclusão de dados. Veja [A aba Advanced](#the-advanced-tab).
 
 ### Deixar um painel flutuando ao lado do seu trabalho (computador)
 
-Settings, **Chats**, **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** e **Agents** podem flutuar, cada um em uma janela própria. Todos funcionam do mesmo jeito; aqui Settings serve de exemplo.
+<a id="float-an-editor-over-the-chat-computer"></a>
 
-Settings abre na barra lateral. Para dar mais espaço a ele, clique em **Float Settings** (deixar as Configurações flutuando) no cabeçalho dele, o botão de picture-in-picture. O botão aparece quando a janela do aplicativo tem pelo menos 1.024 pixels de largura e o aplicativo não está no layout de celular. Settings abre em uma janela própria, perto do meio da tela na primeira vez e, depois, onde você o moveu por último. Por alguns segundos, o cabeçalho dele mostra **Drag and drop it** (arraste e solte).
-
-Você também pode puxar Settings direto da barra lateral: arraste o cabeçalho com firmeza. No começo ele resiste e depois se destaca em uma janela sob o ponteiro. Se você soltar antes de ele se destacar, ele volta ao lugar. Destacou sem querer? Ainda segurando, leve-o de volta ao ponto onde começou a puxar e solte, ou solte-o na borda da barra lateral, e ele volta para a barra lateral. Se você arrastá-lo até essa borda mais tarde, ela o encaixa ao lado da barra lateral.
-
-Você também pode puxar um painel pelo botão dele na barra superior: pressione o botão e arraste com firmeza para longe dele. No começo o botão se estica atrás do ponteiro, depois o painel cresce a partir dele como uma janela sob o ponteiro, onde quer que estivesse antes, e você pode soltá-lo em uma borda para encaixá-lo. Um gesto rápido precisa ir mais longe, para que passar o ponteiro pela barra superior não puxe um painel. Um clique no botão continua abrindo e fechando o painel. Mudou de ideia? Solte a janela de volta sobre o botão dela, na hora ou depois, enquanto ainda estiver aberta, e o painel é guardado ali, fechado. Clique no botão para abri-lo na barra lateral de novo.
-
-- Arraste o cabeçalho para movê-lo. Arraste uma borda ou um canto para mudar o tamanho. Uma janela flutuante se move por cima dos painéis encaixados, como por cima da barra lateral.
-- Enquanto você arrasta um painel, o botão dele na barra superior brilha. Aproxime o ponteiro desse botão e ele brilha mais e balança (com movimento reduzido ativado, só brilha mais): solte ali, e o painel é guardado no botão dele, fechado. A barra lateral continua mostrando o que mostrava. Clique no botão para abrir o painel na barra lateral de novo. Se você começar a arrastar bem ao lado desse botão, afaste-se dele primeiro.
-- Solte-o na borda esquerda ou direita da tela para encaixá-lo ali: o aplicativo abre espaço para ele. Arraste a borda interna dele para mudar a largura. Solte-o na borda superior para que ele ocupe a tela abaixo da barra superior, até a barra lateral enquanto ela estiver aberta. Arraste a borda dele por cima da barra lateral se quiser que ele fique maior. Um contorno mostra onde ele vai ficar. As bordas são as bordas da tela, também com painéis encaixados nelas. Com a [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) encaixada do mesmo lado, ela mantém a borda e Settings se encaixa ao lado dela.
-- Uma janela larga mostra as seis abas em uma fileira. Escolha **All settings** para ver as seções em duas colunas. As listas de Characters, Personas, Lorebooks e Presets mostram as linhas em duas colunas, e em três numa janela muito larga. Agents também mostra seus cartões em colunas. Connections abre com largura suficiente para mostrar o que você abrir (a página **Jobs**, um dispositivo ou outra lista de modelos) ao lado da lista dele. Chats mantém uma coluna.
-- Chats flutua do mesmo jeito: arraste o cabeçalho da lista de chats ou puxe-o pelo botão **Chats**. Enquanto ele flutua, o botão **Chats** abre e fecha a janela dele, e um chat que você escolhe na janela abre atrás dela, enquanto ela continua aberta. Guardado no botão dele, ele fecha; o botão **Chats** passa a abri-lo na barra lateral de novo.
-- Abra um personagem, uma persona, um lorebook, um preset, um modelo ou um agente (ou um regex ou uma função em **Presets**, ou **Browse agents** em **Agents**) pela janela flutuante, ou crie um personagem, uma persona ou um preset nela, e a janela sai do caminho enquanto você edita: ela voa para a barra lateral, para não esconder o editor, e a lista continua à vista para trocar de item. Feche o editor e a lista voa de volta para a janela dela, aberta onde você a deixou, e a barra lateral mostra o que mostrava antes. Se você abriu outra coisa na barra lateral enquanto editava, ela continua lá, e a janela fica fechada até você clicar no botão dela. Uma janela encaixada, ou um painel na barra lateral, fica onde está.
-- Vários painéis podem flutuar ao mesmo tempo. Clique em uma janela para trazê-la para a frente. Os painéis encaixados ficam abaixo das janelas flutuantes. A Prof. Mari é a exceção: encaixada, ela continua acima delas.
-- Cada borda da tela comporta um painel. Solte um painel em uma borda que outro painel ocupa, ou abra um que estava encaixado ali, e o outro painel desliza para fora da borda para uma janela própria. A Prof. Mari mantém a borda dela: o painel se encaixa ao lado dela.
-- As janelas encaixadas sempre deixam espaço para todos os botões da barra superior. Uma janela encaixada para de alargar ali, e uma borda sem espaço continua escura, então a janela fica onde você a soltou. Se o espaço depois ficar pequeno demais para as janelas encaixadas, mesmo na menor largura delas (uma janela do aplicativo menor, ou a barra lateral se abre), o painel encaixado por último desliza para fora para uma janela própria.
-- O ícone de engrenagem e todos os links para Settings abrem a janela flutuante, onde você a deixou. Os botões dos outros painéis na barra superior fazem o mesmo. Pressione <kbd>Esc</kbd> dentro dela, ou clique em **X**, para fechá-la. Em um campo de texto que tem texto, <kbd>Esc</kbd> age sobre o campo: clique em **X** ou saia do campo primeiro. Fechada assim, ou pelo botão dela na barra superior, a janela encolhe para dentro desse botão, para você ver onde ela foi parar. Um painel na barra lateral faz o mesmo ao fechar e, com movimento reduzido ativado, os dois fecham de uma vez.
-- Clique em **Dock Settings back into the sidebar** (encaixar as Configurações de volta na barra lateral), o mesmo botão, para devolvê-lo à barra lateral. **Reset Appearance** (restaurar a aparência; em **Settings → Appearance**) faz isso com todos os painéis.
-- Flutuar e encaixar mantêm o seu lugar: a busca, as pastas abertas e a posição da rolagem continuam como estavam.
-- Em uma janela com menos de 1.024 pixels de largura, ou quando o aplicativo usa o layout de celular, os painéis abrem na barra lateral. Eles voltam a flutuar quando a janela tem pelo menos 1.024 pixels de largura e o aplicativo sai do layout de celular.
-
-- Clique em **Home** (início, o logotipo) para liberar a tela. Todas as janelas flutuantes livres e os editores abertos em página inteira ou flutuando livremente se fecham. Janelas e editores encaixados em uma borda ou ocupando toda a tela continuam abertos, assim como a barra lateral. Uma biblioteca que tenha passado para a barra lateral durante a edição volta para a própria janela. Ao fechar, o editor de personagem, persona, lorebook ou predefinição salva as mudanças. Se uma função, um script regex ou um agente tiver mudanças não salvas, o app pergunta antes. **Cancel** (cancelar) deixa tudo como estava.
-
-### Deixe um editor flutuando sobre o chat (computador)
-
-Os editores de personagem, persona, lorebook, predefinição, função, regex e agente abrem em página inteira, assim como a página de configurações de um agente do pacote. Páginas de pacote que desenham o próprio cabeçalho não têm o botão **Float** (deixar flutuando). Elas só flutuam se o último editor aberto estava flutuando. Para continuar lendo o chat enquanto edita, clique em **Float** no cabeçalho do editor (o botão de imagem em imagem, com o nome do editor, como **Float Character** ou **Float Agent**) ou puxe o cabeçalho para baixo com firmeza. O editor se destaca em uma janela sobre o chat, que continua ativo por baixo. O que você digitou fica como estava.
-
-- Mova, redimensione e encaixe a janela nas bordas da tela como um painel flutuante. Ela se sobrepõe às janelas dos painéis. Clique em uma delas para trazê-la para a frente. Uma janela estreita usa o layout estreito. Nos editores de seção, escolha uma seção na lista no topo. No editor de agentes, as configurações aparecem em uma coluna.
-- O cabeçalho, assim como o de um painel, diz qual é o editor (**Character**, **Persona** e assim por diante) e tem os botões **Back to a full page** (voltar à página inteira, o botão de imagem em imagem) e **Close the editor** (fechar o editor). Ao fechar com **Close the editor** ou com <kbd>Esc</kbd> na última etapa, a janela encolhe e volta para o botão do painel na barra superior.
-- Esses editores compartilham uma janela. Se você abrir um lorebook a partir de um personagem, ele abre nessa mesma janela. O editor lembra que estava flutuando e onde estava para o próximo editor que você abrir.
-- Escolha outro chat enquanto o editor flutua e ele continua aberto por cima do chat. Encaixado em uma borda ou ocupando toda a tela, ele também continua aberto quando você clica em **Home**.
-- Solte a janela sobre o botão do painel na barra superior para fechá-la: **Characters**, **Personas**, **Lorebooks**, **Presets** para predefinições, funções e scripts regex, ou **Agents** para agentes. O próximo editor volta a abrir em página inteira. Não dá para soltar ali uma função, um script regex ou um agente com mudanças não salvas. Salve antes ou use **Close the editor**.
-- <kbd>Esc</kbd> dentro da janela volta uma etapa, como o botão **Back** do editor.
-- Prof. Mari mantém a própria janela. Ela não se encaixa ao lado de um editor flutuante.
-- No layout de celular, os editores continuam a abrir em um painel inferior.
+No computador, clique em **Float Settings** (deixar Configurações flutuando) no cabeçalho de Settings (o botão de picture-in-picture) para abrir Settings em uma janela própria que você pode mover, redimensionar ou encaixar em uma borda da tela. Os outros painéis e os editores flutuam do mesmo jeito: veja [Deixar um painel flutuando ao lado do seu trabalho](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer) e [Deixar um editor flutuando sobre o chat](../chats/windows-and-layouts.md#float-an-editor-over-the-chat-computer).
 
 ## A aba General
 
@@ -97,7 +62,7 @@ Cada seção da aba **General** fica em **Settings → General**.
 
 Abra **General → Search and Professor Mari** para ajustar essas opções no próprio painel. Os botões de configurações da busca e da Mari abrem os mesmos controles em janelas próprias. Veja [Professor Mari](../home/professor-mari.md).
 
-Os idiomas da interface são árabe, chinês simplificado, inglês, francês, alemão, hindi, japonês, coreano, polonês, português do Brasil, russo e espanhol. Para melhorar uma tradução ou adicionar um idioma, veja [Localização da interface](../development/localization.md).
+Os idiomas da interface são árabe, chinês simplificado, inglês, francês, alemão, hindi, japonês, coreano, polonês, português do Brasil, russo e espanhol. Para melhorar uma tradução ou adicionar um idioma, veja [Localização da interface](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) no GitHub.
 
 Em **Documentation Language**, o inglês já vem embutido. Escolha outro idioma e clique em **Download & Replace**. O Marinara baixa esse pacote de idioma uma vez e remove o anterior, então guarda um só idioma baixado. Os guias ainda não traduzidos abrem em inglês, com um pequeno selo `EN`. A busca da documentação funciona no idioma ativo. A sua escolha continua valendo depois das atualizações, e o pacote se renova depois de uma atualização quando as traduções dele mudaram. Se os guias baixados sumirem ou ficarem danificados, aparece o botão **Fix documentation**. Ele baixa o pacote de novo, ou devolve os guias ao inglês se a fonte do download não puder ser acessada.
 
@@ -150,27 +115,16 @@ Configurações em **Settings → General → Input & Editing**:
 | **Intuitive swipe navigation** | Alterna entre os swipes (várias respostas guardadas em uma mensagem) com as setas do teclado ou com um toque deslizante. |
 | **Reroll past the newest swipe** | Gera uma resposta nova quando você passa do swipe mais recente. |
 | **Up arrow edits last message** | Pressione Up Arrow em um campo vazio para editar a sua última mensagem. |
-| **Double-click edits messages** | Dê um duplo clique em uma mensagem de Roleplay para editá-la. |
+| **Double-click edits messages in Roleplay** (clique duplo edita as mensagens) | Dê um clique duplo em uma mensagem de Roleplay para editá-la. |
 
 A seção **Responses** tem **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (ativado por padrão) e **Messages per page**. Veja [Enviar mensagens e streaming](../chats/sending-and-streaming.md). Para as ações de mensagem, veja [Ações de mensagem](../chats/messages.md).
 
 ### Text Rules
 
-Essas regras mudam o tratamento do texto do chat em **Settings → Appearance → Text & Scale**. **Bold dialogue in quotes** e **Convert LaTeX symbols** mudam só a aparência do texto, então as suas mensagens salvas continuam iguais. **Quote style** reescreve as aspas no texto que você digita e salva.
+<a id="bold-dialogue-in-quotes"></a>
+<a id="convert-latex-symbols"></a>
 
-| Configuração | O que ela faz |
-| --- | --- |
-| **Bold dialogue in quotes** | Mostra em negrito o texto entre aspas. Ativado por padrão. |
-| **Convert LaTeX symbols** | Mostra os comandos de matemática LaTeX como símbolos. O código fica intacto. Ativado por padrão. |
-| **Quote style** | **Straight** mantém as aspas simples (padrão). **Typographic** as reescreve como aspas e apóstrofos curvos. |
-
-#### Bold dialogue in quotes
-
-Com esta opção ativada, as palavras entre aspas em `"I missed you," she said.` aparecem em negrito. Desative para manter a cor do diálogo sem o negrito.
-
-#### Convert LaTeX symbols
-
-Alguns modelos escrevem matemática como comandos LaTeX. Com esta opção ativada, `\rightarrow`, `\neq`, `\times` e `\alpha` aparecem como `→`, `≠`, `×` e `α`.
+**Bold dialogue in quotes** (diálogo entre aspas em negrito), **Quote style** (estilo das aspas) e **Convert LaTeX symbols** (converter símbolos LaTeX) ficam em **Settings → Appearance → Text & Scale**. Veja [Tamanho da interface e da fonte do chat](../appearance/appearance-settings.md#display-size-and-chat-font-size).
 
 ### Automatically load external images
 
@@ -180,17 +134,27 @@ Este botão fica em **Settings → General → App Behavior**. Com esta opção 
 
 ## A aba Advanced
 
-| Seção | Leia mais |
-| --- | --- |
-| **Server & Updates** | [Acesso remoto](../REMOTE_ACCESS.md) e [Atualizando o Marinara Engine](../UPGRADING.md) |
-| **Features** | [Chaves de recursos](../configuration/features.md) |
-| **Debug & Support** | [Depuração e suporte](#depuração-e-suporte) |
-| **Message Tools** | [Message Tools](#message-tools) |
-| **Danger Zone** | [Limpar ou redefinir os seus dados](../data/clearing-data.md) |
+As seções aparecem nesta ordem. Algumas só aparecem em um aplicativo ou só no computador.
+
+| Seção | O que contém | Saiba mais |
+| --- | --- | --- |
+| **Engine in This App** (Engine neste aplicativo) | Qual Engine o aplicativo do celular abre: o do celular ou o de outro dispositivo. Só nos aplicativos para celular. | [Aplicativo Android](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Access** (acesso) | O login que permite a outros dispositivos abrir Marinara. Não aparece no aplicativo do celular. | [Acesso remoto](../REMOTE_ACCESS.md) |
+| **Multiplayer** (multijogador) | Hospedar sessões compartilhadas e entrar nelas. Não aparece no aplicativo do celular. | [Multijogador](multiplayer.md) |
+| **Features** (recursos) | Comportamentos opcionais do servidor, todos desligados por padrão. | [Botões liga/desliga de recursos](features.md) |
+| **Server & Updates** (servidor e atualizações) | Acesso de administrador, reinicialização do servidor, atualizações e **Refresh App** (atualizar o aplicativo). No aplicativo do celular, esta seção é **App Version**. | [Atualizando Marinara Engine](../UPGRADING.md) e [Acesso de administrador](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Source mode** (Modo de código-fonte) | Executa o aplicativo para computador a partir de uma cópia do código-fonte. Só na janela do aplicativo para computador. | [Aplicativo para computador](../installation/desktop-app.md#turn-on-source-mode) |
+| **Debug & Support** (depuração e suporte) | Diagnósticos de suporte, registros de depuração e o console do servidor. | [Depuração e suporte](#debug-and-support) |
+| **Background Requests** (Requisições em segundo plano) | Desliga os avisos e a atualização das listas de modelos em segundo plano quando Marinara roda no próprio celular. | [Avisos do Marinara](../CONFIGURATION.md#marinara-notices) |
+| **Custom Script Tools** (ferramentas de script personalizadas) | Permite que ferramentas personalizadas executem um script quando Marinara roda no próprio celular. | [APIs privilegiadas](../CONFIGURATION.md#privileged-apis-admin_secret) |
+| **Request timeouts** (tempos limite das requisições) | Quanto tempo texto, agentes e mídia esperam por um backend lento. | [Tempos limite](../CONFIGURATION.md#timeouts) |
+| **Model Request Parameters** (parâmetros de requisição do modelo) | Campos extras de requisição que você pode reutilizar, como Top A ou uma semente. | [Parâmetros de geração](../prompts/generation-parameters.md) |
+| **Message Tools** (ferramentas de mensagem) | Botões liga/desliga de exibição e exportação de mensagens. | [Ferramentas de mensagem](#message-tools) |
+| **Danger Zone** (Zona de perigo) | Exclusão de dados e os botões liga/desliga que liberam importações de agentes personalizados e extensões. | [Limpar ou redefinir os seus dados](../data/clearing-data.md) |
 
 ### Message Tools
 
-Estes botões ficam em **Settings → Advanced → Message Tools**. Todos vêm desativados por padrão, exceto **Show context usage** e **Show "older messages not sent" note**.
+Estes botões ficam em **Settings → Advanced → Message Tools**. Todos vêm desativados por padrão, exceto **Show context usage** e **Show when older messages were left out** (mostrar o aviso de mensagens antigas não enviadas).
 
 | Botão | O que ele faz |
 | --- | --- |
@@ -200,7 +164,7 @@ Estes botões ficam em **Settings → Advanced → Message Tools**. Todos vêm d
 | **Show token usage on messages** | Mostra a contagem de tokens de prompt e de resposta por mensagem. |
 | **Show context usage** | Mostra o quanto a janela de contexto estava cheia na última requisição medida, nos seletores de conexão e nas configurações do chat de Game. |
 | **Show message numbers** | Mostra um número em cada mensagem. |
-| **Show "older messages not sent" note** | Mostra um aviso abaixo da resposta mais recente quando as mensagens mais antigas não couberam no prompt. Uma resposta cortada ou vazia continua mostrando o próprio aviso. |
+| **Show when older messages were left out** | Mostra um aviso abaixo da resposta mais recente quando as mensagens mais antigas não couberam no prompt. Uma resposta cortada ou vazia continua mostrando o próprio aviso. |
 | **Include reasoning in exports** | Inclui o raciocínio oculto do modelo nas exportações de chat. |
 | **Include private notes in exports** | Inclui as suas notas privadas de mensagem nas exportações em JSONL e em texto. Mantenha desativado quando for compartilhar uma transcrição. |
 
@@ -213,6 +177,8 @@ Para saber mais, veja [Ações de mensagem](../chats/messages.md), [Personas](..
 Abra **Settings → Advanced → Debug & Support** (Configurações → Avançado → Depuração e suporte). **Copy Support Diagnostics** (copiar dados de diagnóstico para o suporte) copia as informações para um pedido de suporte. **Debug mode** (modo de depuração) registra as requisições ao modelo e as respostas. **Show tap timings** (mostrar tempos de resposta ao toque) mede quanto tempo o dispositivo leva para responder a toques e cliques.
 
 **Open Console** (abrir console) mostra os registros recentes do servidor em uma janela móvel somente para leitura. Use o console no computador que roda o servidor ou salve o segredo de administrador em **Server & Updates → Admin Access** (Servidor e atualizações → Acesso de administrador). No computador, use o botão de destacar para abrir o console em uma janela separada.
+
+<a id="how-settings-sync-across-devices"></a>
 
 ## Como as configurações são sincronizadas entre dispositivos
 

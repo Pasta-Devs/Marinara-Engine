@@ -7,13 +7,7 @@ fichiers et les valeurs machine enregistrées.
 L'anglais est la langue de référence et le repli au moment de l'exécution. Quand une traduction communautaire manque,
 l'interface affiche donc le texte anglais plutôt qu'une clé de traduction ou un contrôle vide.
 
-La langue de l'interface se choisit dans **Settings** (Paramètres) > **General** > **App Behavior** > **Language**. Ce
-choix change les contrôles et les explications de Marinara, pas les prompts, le contenu que tu as écrit ni les messages
-des chats.
-
-Choisir une langue autre que l'anglais télécharge son pack si nécessaire. **Refresh language pack** (actualiser le pack de langue) récupère les nouvelles traductions. Les packs téléchargés sont conservés dans `DATA_DIR/ui-packs` et fonctionnent hors ligne. Un échec de téléchargement laisse la langue actuelle et le pack installé inchangés. Aucun pack n'est téléchargé automatiquement au démarrage ou lors d'une mise à jour.
-
-Lors de la première mise à jour depuis une version qui incluait les traductions, une langue autre que l'anglais sélectionnée auparavant revient à l'anglais. Sélectionne-la de nouveau pour la télécharger. Les contenus personnels et les autres réglages restent inchangés.
+La langue de l'interface se choisit dans **Paramètres → Général → Comportement de l'application → Langue**. Ce choix change les contrôles et les explications de Marinara, pas les prompts, le contenu que tu as écrit ni les messages des chats. Choisir une langue autre que l'anglais télécharge son pack si nécessaire. **Actualiser le pack de langue** récupère les nouvelles traductions. Les packs téléchargés sont conservés dans `DATA_DIR/ui-packs` et fonctionnent hors ligne. Un échec de téléchargement laisse la langue actuelle et le pack installé inchangés. Aucun pack n'est téléchargé automatiquement au démarrage ou lors d'une mise à jour.
 
 ## Langues d'interface prises en charge
 
@@ -86,12 +80,14 @@ Pour une petite correction de formulation, l'éditeur web de GitHub suffit :
 3. Ne modifie que la valeur traduite. Conserve sa clé, les jetons sensibles à la ponctuation comme `{{name}}` et la
    syntaxe JSON.
 4. Enregistre le commit sur une branche dédiée dans ton fork.
-5. Actualise le manifeste et valide le pack avec la commande ci-dessous, puis ouvre un pull request vers **`docs-i18n`**, pas vers `staging` ni `main`.
+5. L'éditeur web ne peut pas lancer la vérification. Clone ton fork, passe sur cette branche et garde à côté une copie de travail d'Engine sur `staging` pour la source anglaise. Actualise le manifeste du pack et valide-le avec les commandes de l'étape 5 de [Proposer une nouvelle langue](#submit-a-new-localization), pousse la branche, puis ouvre un pull request vers **`docs-i18n`**, pas vers `staging` ni `main`.
 6. Dans la description de la PR, indique la langue, explique le sens corrigé et précise si tu parles couramment la
    langue ou si tu as utilisé une aide automatique.
 
 Choisis un titre du style `Improve French UI translation`. Plusieurs corrections liées sur une même langue peuvent
 tenir dans une seule PR. Garde à part les modifications de code sans rapport.
+
+<a id="submit-a-new-localization"></a>
 
 ## Proposer une nouvelle langue
 
@@ -119,7 +115,7 @@ Ensuite :
    node scripts/ui-i18n/validate-packs.mjs /path/to/Engine/packages/client/src/localization/locales/en.json
    ```
 
-6. Une nouvelle langue nécessite aussi un petit PR d'Engine ajoutant son code à `UI_LANGUAGE_CODES` dans `packages/shared/src/utils/ui-locales.ts`. Les mises à jour de packs existants ne nécessitent aucune modification d'Engine. Après publication, sélectionne la langue dans **Settings > General** et vérifie-la sur ordinateur et mobile : libellés longs, infobulles, états de chargement et d'erreur, ainsi que sens de lecture.
+6. Une nouvelle langue nécessite aussi un petit PR d'Engine ajoutant son code à `UI_LANGUAGE_CODES` dans `packages/shared/src/utils/ui-locales.ts`. Les mises à jour de packs existants ne nécessitent aucune modification d'Engine. Après publication, sélectionne la langue dans **Paramètres → Général** et vérifie-la sur ordinateur et mobile : libellés longs, infobulles, états de chargement et d'erreur, ainsi que sens de lecture.
 7. Pousse la branche vers ton fork, puis
    [ouvre une pull request](https://github.com/Pasta-Devs/Marinara-Engine/compare) en choisissant
    `Pasta-Devs/Marinara-Engine:docs-i18n` comme base.

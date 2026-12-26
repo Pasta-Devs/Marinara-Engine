@@ -1,6 +1,6 @@
 # Szenen-Hintergründe und die Gallery
 
-KI-generierte Szenen-Hintergründe sind Hintergrundbilder, die Marinara Engine aus der **Gallery** (Galerie) heraus erstellt. In dieser Anleitung erfährst du, wie du einen solchen Hintergrund erstellst, was die Gallery enthält und wie du ein Bild neu zeichnest oder vorab prüfst. Die Bibliothek selbst hochgeladener Bilder, aus der du von Hand auswählst, beschreibt [Chat-Hintergründe](../appearance/chat-backgrounds.md). Den Agenten, der in jedem Zug einen Hintergrund auswählt, beschreibt [Roleplay-Hintergründe](../roleplay/backgrounds.md).
+KI-generierte Szenen-Hintergründe sind Hintergrundbilder, die Marinara Engine aus der **Galerie** heraus für deine aktuelle Szene erstellt. Erstelle eines, wenn der Chat noch kein Bild für einen neuen Ort hat. In der Galerie kannst du auch jedes Chat-Bild neu zeichnen oder prüfen. Die Bibliothek selbst hochgeladener Bilder, aus der du von Hand auswählst, beschreibt [Chat-Hintergründe](../appearance/chat-backgrounds.md). Den Agenten, der in jedem Zug einen Hintergrund auswählt, beschreibt [Roleplay-Hintergründe](../roleplay/backgrounds.md).
 
 ## Wo Szenen-Hintergründe funktionieren
 
@@ -12,9 +12,11 @@ Scene background generation is available in Roleplay and Game modes.
 
 Bevor du loslegst: Du brauchst ein Bildmodell. Richte zuerst eines ein, falls noch nicht geschehen. Siehe [Anbieter für Bildgenerierung und Einrichtung](image-providers.md).
 
+<a id="generating-and-applying-a-background-from-the-gallery"></a>
+
 ## Hintergrund aus der Gallery generieren und anwenden
 
-Die **Gallery** enthält die Bilder und Videos eines Chats. Sie ist ein Abschnitt von **Chat Settings** (Chat-Einstellungen). Am Computer kannst du sie in ein eigenes Fenster auslagern (siehe [Chat Settings im Überblick](../chats/chat-settings.md#popping-a-section-out-into-its-own-window)). Mit ihrer Schaltfläche **Background** (Hintergrund) erstellst du ein Hintergrundbild für die aktuelle Szene.
+Die **Gallery** enthält die Bilder und Videos eines Chats. Sie ist ein Abschnitt von **Chat Settings** (Chat-Einstellungen). Am Computer kannst du sie in ein eigenes Fenster auslagern (siehe [Einen Abschnitt in ein eigenes Fenster auslagern](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Mit ihrer Schaltfläche **Background** (Hintergrund) erstellst du ein Hintergrundbild für die aktuelle Szene.
 
 In Roleplay erscheint die Schaltfläche **Background**, sobald der Agent **Illustrator** installiert ist. Du musst ihn weder dem Chat hinzufügen noch Agenten aktivieren. Wie **Illustrate** (Illustrieren) startet sie einen einzelnen Lauf und keine automatischen Läufe.
 
@@ -23,8 +25,8 @@ So generierst du einen Hintergrund:
 1. Öffne den Abschnitt **Gallery** in **Chat Settings**.
 2. Klick auf die Schaltfläche **Background**.
 3. Während das Bild entsteht, wechselt die Beschriftung auf **Generating...**.
-4. Eine Statusmeldung lautet: „AI background generation is running. The new background will be applied when it finishes.“
-5. Ist es fertig, wird das neue Bild sofort auf die aktuelle Szene angewendet, und „Background generated.“ bestätigt das.
+4. Eine Statusmeldung lautet: „Illustrator generiert ein Hintergrundbild für diese Szene.“
+5. Ist es fertig, wird das neue Bild deiner Hintergrundbibliothek hinzugefügt und sofort auf die aktuelle Szene angewendet.
 
 Als Vorlage dient die aktuelle Szene. In einem Spiel fließen Genre, Setting, Ort, Wetter und Tageszeit mit ein. Generierte Hintergründe nutzen die Leinwandgröße **Backgrounds**, standardmäßig 1280 mal 720 Pixel. Ändern lässt sich diese Größe unter **Settings** (Einstellungen), dann **Images & Video**, dann **Canvases**.
 
@@ -34,11 +36,15 @@ Falls es nicht geklappt hat: Findet Marinara kein Bildmodell, das es nutzen kann
 Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
 ```
 
-Zur Abhilfe setzt du auf der Seite **Jobs** (Aufgaben) des Panels **Connections** (Verbindungen) die Aufgabe **Images** (Bilder), oder du gibst dem Agenten **Illustrator** ein eigenes Bildmodell.
+Marinara nutzt zuerst das eigene Bildmodell des Agenten **Illustrator**, dann die Aufgabe **Bilder**. Zur Abhilfe setzt du im Tab **Aufgaben** des Panels **Verbindungen** die Aufgabe **Bilder**, oder du gibst dem Agenten **Illustrator** ein eigenes Bildmodell.
+
+<a id="the-gallery-section"></a>
 
 ## Der Gallery-Abschnitt
 
 Die **Gallery** hat zwei Tabs: **Images** und **Videos**. Jeder Tab zeigt an, wie viele Einträge er enthält. Der Tab **Videos** enthält in Roleplay- und Game-Chats die Szenenvideos und in Conversation-Chats die Videonachrichten.
+
+Diese Chat-Galerie unterscheidet sich von der Galerie auf einer Charakter- oder Personakarte, die Bilder dauerhaft bei der Karte aufbewahrt. Siehe [Charakter- und Persona-Galerien](../characters/galleries.md).
 
 Oben im Abschnitt erscheinen Schaltflächen jeweils nur dann, wenn die passende Funktion für den Chat infrage kommt:
 

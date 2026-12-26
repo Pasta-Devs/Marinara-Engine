@@ -1,6 +1,24 @@
 # Game Mode: combate
 
-El combate de Game Mode es de tres tipos: batallas **Turn-Based** con menús, batallas **Tactical** en cuadrícula y batallas **Narrated** (Narradas), que se cuentan en la historia sin pantalla de batalla. Eliges entre ellos con **Combat Preference** (Preferencia de combate) en el paso **World** (Mundo) del asistente de configuración. Para cambiarlo más tarde, abre **Chat Settings** (Ajustes del chat), expande **Combat Style** (Estilo de combate) y elige un **Battle system** (Sistema de batalla). Un conjunto de reglas que resuelve sus propias peleas puede limitar las opciones. En una batalla Turn-Based o Tactical, el Game Master (GM, la IA que dirige el juego) plantea el encuentro y narra el resultado. Marinara resuelve las acciones de la batalla con matemáticas de dados fijas, así que la IA nunca decide quién golpea. En una batalla Narrated, el GM lo decide todo. Consulta [Batallas Narrated](#narrated-battles).
+El combate de Game Mode es de tres tipos: batallas **Turn-Based** con menús, batallas **Tactical** en cuadrícula y batallas **Narrated** (Narradas), que se cuentan en la historia sin pantalla de batalla. En una batalla Turn-Based o Tactical, el Game Master (GM, la IA que dirige el juego) plantea la pelea y narra el resultado, pero Marinara resuelve cada acción con matemáticas de dados fijas, así que la IA nunca decide quién golpea.
+
+<a id="which-combat-is-this"></a>
+
+## ¿De qué combate se trata?
+
+Marinara tiene tres tipos de combate, cada uno con su propia guía:
+
+| Dónde peleas | Quién decide el resultado | Guía |
+| --- | --- | --- |
+| Un chat de Roleplay con el agente **Combat** | La pantalla de batalla del agente | [Encuentros de combate (Roleplay)](../roleplay/combat-encounters.md) |
+| Una partida de Game Mode con las reglas propias de Marinara (MRPG o Legacy) | Las matemáticas de dados de Marinara | Esta página |
+| Una partida de Game Mode con un conjunto de reglas que resuelve sus propias peleas, como 5e (SRD 5.1) | Las reglas del conjunto | [Peleas con un conjunto de reglas](fighting-on-a-ruleset.md) |
+
+Un conjunto de reglas que solo presta su ficha a las batallas conserva el combate de esta página. Consulta [Qué ocurre en las batallas](rulesets.md#what-happens-in-battles).
+
+## Elegir un sistema de batalla
+
+Eliges entre Turn-Based, Tactical y Narrated con **Combat Preference** (Preferencia de combate) en el paso **World** (Mundo) del asistente de configuración. Para cambiarlo más tarde, abre **Chat Settings** (Ajustes del chat), expande **Combat Style** (Estilo de combate) y elige un **Battle system** (Sistema de batalla). Un conjunto de reglas que resuelve sus propias peleas puede limitar las opciones. En una batalla Narrated, el GM lo decide todo. Consulta [Batallas Narrated](#narrated-battles).
 
 ## Iniciar un encuentro
 
@@ -8,9 +26,11 @@ Tú no inicias el combate por tu cuenta. El GM inicia una pelea cuando la histor
 
 La pantalla muestra tu grupo en un lado y los enemigos en el otro. Cada luchador tiene una barra de salud (HP, puntos de vida) y, si usa habilidades, una barra de magia (MP, puntos de magia). Arriba se muestra **Next:** seguido del nombre de quien actúa a continuación, y **Round** con el número de ronda.
 
-La forma de decidir una pelea depende del sistema de personajes de la partida. Todas las partidas nuevas usan clases **MRPG**: cada luchador combate con las estadísticas, habilidades y equipo de su clase (consulta [Batallas en una partida MRPG](#battles-in-an-mrpg-game)). Una partida **Legacy**, creada antes de las clases MRPG, usa las reglas anteriores de Ataque y Defensa de [Cómo funcionan las matemáticas del combate](#how-combat-math-works). Las pantallas y los botones de abajo son iguales para ambas.
+La forma de decidir una pelea depende del sistema de personajes de la partida. Todas las partidas nuevas usan clases **MRPG**: cada luchador combate con las estadísticas, habilidades y equipo de su clase (consulta [Batallas en una partida MRPG](#battles-in-an-mrpg-game)). Una partida **Legacy**, creada antes de las clases MRPG, usa las reglas anteriores de Ataque y Defensa de [Referencia: partidas Legacy](#reference-legacy-games). Las pantallas y los botones de abajo son iguales para ambas.
 
-> **Nota:** En una partida con un conjunto de reglas que resuelve sus propias peleas, como 5e (SRD 5.1), la pelea sigue el conjunto de reglas, no esta página. Consulta [Peleas con un conjunto de reglas](fighting-on-a-ruleset.md). Un conjunto de reglas que solo presta su ficha a las batallas conserva el combate de esta página. Consulta [Qué ocurre en las batallas](rulesets.md#what-happens-in-battles).
+<a id="interrupt-the-gm"></a>
+
+Para intervenir mientras el GM escribe, consulta [Interrumpir al GM](getting-started.md#interrupt-the-gm).
 
 ## Jugar una batalla Turn-Based
 
@@ -30,8 +50,6 @@ En tu turno, elige una acción:
 Después de elegir, la ronda se resuelve. Los resultados aparecen como números de daño flotantes, barras de salud que cambian y líneas en **Combat Log** (Registro de combate). Un cartel de **Victory!** aparece cuando ganas, y un cartel de **Defeat...** si tu grupo cae.
 
 En una partida con un conjunto de reglas, **Items** hace lo que dice el conjunto para sus propios objetos: cuánto curan o dañan y qué estados añaden. Un objeto con cargas se ofrece mientras le quede un uso. Si un objeto pide antes una prueba, esta se tira, y si falla, el objeto se gasta para nada. Un objeto al que el conjunto no da ningún uso no se ofrece. El resto de los objetos hacen lo que el GM decidió al empezar la pelea, salvo que el conjunto de reglas desactive los objetos propios de Game Mode.
-
-<a id="battle-narration"></a>
 
 ## Narración de batalla
 
@@ -67,7 +85,7 @@ El combate Tactical sitúa a tu grupo y a los enemigos en un campo de batalla en
 
 Si el tablero muestra **Resolving…** (Resolviendo…), espera un momento. **Restart** (Reiniciar) vuelve a empezar la batalla desde el principio en el mismo campo de batalla, después de que lo confirmes.
 
-Quién actúa y cuándo depende de **Turn order** (Orden de turnos). Consulta [Orden de turnos](#turn-order). Los tableros hechos a mano y las reglas del terreno están en [Batallas tácticas y terreno](#tactical-battles-and-terrain).
+Quién actúa y cuándo depende de **Turn order** (Orden de turnos). Consulta [Orden de turnos](#turn-order). Los tableros y las reglas de terreno se explican en [Batallas Tactical y terreno](#tactical-battles-and-terrain).
 
 <a id="narrated-battles"></a>
 
@@ -93,8 +111,6 @@ Si la música de batalla sigue sonando después de una pelea, el GM todavía no 
 
 En una partida con clases MRPG, cada miembro del grupo combate con su clase activa: sus estadísticas, sus habilidades y el equipo de su ficha (consulta [Clases MRPG](mrpg-classes.md)). Los oponentes combaten según su categoría: minion, standard, elite o boss. Un panel junto a la pelea muestra quién actúa a continuación, la clase, el nivel, la fila y los recursos de cada luchador y, al final, lo que ganó el grupo.
 
-<a id="turns-skills-and-resources"></a>
-
 ### Turnos, habilidades y recursos
 
 - **Orden de turnos.** No hay tiradas de iniciativa. Los luchadores actúan en una línea temporal, y cada acción retrasa el turno siguiente de un luchador en menor medida cuanto mayor es su Speed, por lo que los luchadores rápidos actúan más a menudo.
@@ -109,7 +125,7 @@ En una partida con clases MRPG, cada miembro del grupo combate con su clase acti
 - La **probabilidad de acertar** aumenta con el Skill y la Luck del atacante y disminuye con el Speed y la Luck del objetivo. Nunca baja del 25%.
 - Los **golpes críticos** dependen del Skill del atacante frente a la Luck del objetivo y causan el doble de daño.
 - **Daño.** Un ataque con arma causa la Strength más la potencia del ataque, menos la Defense del objetivo. Un conjuro, o un golpe con un bastón, una varita o un foco, usa Magic contra Resistance. La potencia aumenta un poco con el nivel, como lo haría con equipo mejor.
-- **Tipos de daño.** Cada golpe tiene un tipo: cortante, perforante o contundente para las armas; un elemento (fuego, hielo, rayo, viento, madera, tierra, agua o metal); o luz u oscuridad. Un enemigo puede ser débil ante un tipo (recibe un 50% más), resistirlo (recibe la mitad), ser inmune o absorberlo. Una debilidad o resistencia se muestra en el enemigo una vez que un golpe la ha descubierto, y el grupo la recuerda para todos los enemigos de ese tipo. Las debilidades elementales de los enemigos siguen el ciclo de cinco fases, en el que cada elemento vence al siguiente: la madera separa la tierra, la tierra contiene el agua, el agua apaga el fuego, el fuego funde el metal y el metal corta la madera.
+- **Tipos de daño.** Cada golpe tiene un tipo: cortante, perforante o contundente para las armas; un elemento (fuego, hielo, rayo, viento, madera, tierra, agua o metal); luz, oscuridad, veneno o magia pura (con la que golpea un Channeler cuando deja de canalizar). Un enemigo puede ser débil ante un tipo (recibe un 50% más), resistirlo (recibe la mitad), ser inmune o absorberlo. Una debilidad o resistencia se muestra en el enemigo una vez que un golpe la ha descubierto, y el grupo la recuerda para todos los enemigos de ese tipo. Las debilidades elementales de los enemigos siguen el ciclo de cinco fases, en el que cada elemento vence al siguiente: la madera separa la tierra, la tierra contiene el agua, el agua apaga el fuego, el fuego funde el metal y el metal corta la madera.
 
 <a id="rows"></a>
 
@@ -117,15 +133,11 @@ En una partida con clases MRPG, cada miembro del grupo combate con su clase acti
 
 Una batalla Turn-Based tiene una fila delantera y una trasera en cada lado. Un golpe cuerpo a cuerpo contra la fila trasera causa la mitad de daño, en ambos sentidos, mientras que los ataques a distancia y los conjuros causan todo el daño a cualquiera de las filas. Cuando no queda nadie en la fila delantera de un bando, su fila trasera pasa a ser la delantera. Cada clase tiene una fila predeterminada, y puedes cambiar la fila de un personaje en la pestaña **Status** (Estado) de su ficha. Las batallas Tactical no tienen filas: las posiciones del tablero deciden quién puede alcanzar a quién.
 
-<a id="taunts-yielding-and-taming"></a>
-
 ### Provocaciones, rendición y domesticación
 
 - **Provoke.** El Provoke de un Sentinel hace que todos los enemigos ataquen al Sentinel durante 2 turnos. En un tablero, un enemigo que no pueda alcanzarlo se acerca todo lo posible y se prepara en su lugar.
 - **Rendición.** Un enemigo inteligente que está perdiendo puede rendirse o huir. Cuando los únicos enemigos que quedan se han rendido, la pelea pregunta **Spare them** (Perdonarlos) o **Finish them** (Acabar con ellos). De cualquier forma, el grupo recibe su botín y experiencia. Un enemigo que lleva un tesoro y huye escapa con su premio.
 - **Domesticación.** Un Tracker puede domesticar a una bestia salvaje que esté por debajo del 30% de HP. Sale de la pelea y se convierte en compañero, que se conserva incluso si después se pierde la pelea.
-
-<a id="after-the-fight"></a>
 
 ### Después de la pelea
 
@@ -133,18 +145,13 @@ Una pelea ganada da experiencia a todos los que combatieron (consulta [Niveles y
 
 En una partida MRPG, la **Difficulty** (Dificultad) decide cuántos enemigos hay y lo fuertes que son, en vez de multiplicar su daño. En **Brutal**, los enemigos pueden estar varios niveles por encima del grupo.
 
-## Interrumpir al GM
+## Mecánicas de jefe y botín
 
-Mientras el GM escribe, puedes intervenir con el botón **Interrupt** (Interrumpir). Nada de lo que escribas se confirma hasta que lo envías.
+Los enemigos fuertes pueden tener mecánicas de jefe, reglas especiales que el GM escribe para esa pelea. Una mecánica se activa según un horario, por ejemplo cada pocas rondas, o cuando el jefe baja de un nivel de salud fijado. Puede golpear a todo tu grupo, aplicar un buff al jefe o aplicar un efecto de estado. Cuando una se activa, **Combat Log** la muestra para que puedas reaccionar.
 
-1. Haz clic en **Interrupt**. Se abre una ventana titulada **Attempt to Interrupt?** (¿Intentar interrumpir?).
-2. Elige una opción:
-   - **No** cancela y deja que el GM siga escribiendo.
-   - **Force Interrupt** (Forzar interrupción) interviene de forma limpia. Al GM no se le dice que interrumpiste. Tu campo de entrada recibe un contorno verde.
-   - **Yes** (Sí) intenta una interrupción dentro de la historia que el GM puede resistir. Tu campo de entrada se pone rojo y la app sugiere "using dice recommended" mientras el botón de dados palpita. Tirar los dados puede ayudar.
-3. Escribe tu mensaje y envíalo.
+Cuando ganas, los enemigos sueltan botín, que va directamente a las bolsas del grupo. Los objetos tienen una rareza, que va de common a uncommon, rare, epic y legendary. Una dificultad más alta inclina los objetos que caen hacia los más raros y reparte un poco más de ellos. Una notificación indica lo que cayó, y al GM se le dice que ya está en tus bolsas.
 
-Si cambias de idea, haz clic en **Resume** (Reanudar). Retira la interrupción pendiente y la narración continúa.
+Lo que cae depende de tu ambientación. En una partida cuyo conjunto de reglas tiene sus propias tablas de botín, los enemigos sueltan en su lugar los objetos del conjunto, y un conjunto que desactiva los objetos propios de Game Mode suelta solo los suyos.
 
 ## Quick-Time Events
 
@@ -156,11 +163,15 @@ Para desactivar los QTE, si juegas con un lector de pantalla o sin límite de ti
 
 En un teléfono, los botones de acción se fijan en la parte inferior de la pantalla. Los paneles que no caben pasan a un cajón que se desliza hacia arriba, con cuatro pestañas: **Party** (Grupo: los miembros y su salud), **Boss Mechanics** (Mecánicas de jefe: las reglas especiales de la pelea), **Dialogue** (Diálogo: las líneas de batalla que dicen los luchadores) y **Combat Log** (Registro de combate: el registro ronda a ronda). Toca una pestaña para abrir su cajón. Toca fuera del cajón o su botón de cerrar para cerrarlo.
 
-<a id="how-combat-math-works"></a>
+<a id="reference-legacy-games"></a>
 
-## Cómo funcionan las matemáticas del combate
+## Referencia: partidas Legacy
 
 Las reglas de esta sección son para partidas **Legacy** y para partidas cuyo conjunto de reglas presta su ficha a las batallas de Marinara. Una partida con clases **MRPG**, como todas las partidas nuevas, combate según las reglas de [Batallas en una partida MRPG](#battles-in-an-mrpg-game).
+
+<a id="how-combat-math-works"></a>
+
+### Cómo funcionan las matemáticas del combate
 
 Cada ronda se decide con matemáticas de dados fijas, no con la IA. Esto hace que el combate sea justo y consistente. Un d20 es un dado de veinte caras (del 1 al 20). Para las batallas Tactical, consulta también [Orden de turnos](#turn-order) y [Visión, cobertura y altura](#sight-cover-and-height).
 
@@ -177,7 +188,7 @@ Cada ronda se decide con matemáticas de dados fijas, no con la IA. Esto hace qu
 
 <a id="difficulty-scaling"></a>
 
-### Escalado de dificultad
+#### Escalado de dificultad
 
 En una partida Legacy, a continuación el daño se escala según la **Difficulty** que fijas en el asistente de configuración. Después se aplican los modificadores del clima y de los efectos de estado. El multiplicador solo se aplica a los ataques de los enemigos, así que en una partida más difícil los enemigos golpean más fuerte mientras el daño de tu grupo sigue igual.
 
@@ -190,27 +201,19 @@ En una partida Legacy, a continuación el daño se escala según la **Difficulty
 
 Estos multiplicadores pertenecen a las reglas propias de Marinara. Un conjunto de reglas aporta su propia política de dificultad.
 
-## Efectos de estado y reacciones elementales
+### Efectos de estado y reacciones elementales
 
-Esta sección describe las batallas Legacy. Una partida MRPG tiene sus propios tipos de daño (consulta [Golpes y daño](#hitting-and-damage)), y los efectos de sus habilidades, como Poisoned, Asleep o Slowed, se describen en cada habilidad.
+Una partida MRPG tiene sus propios tipos de daño (consulta [Golpes y daño](#hitting-and-damage)), y los efectos de sus habilidades, como Poisoned, Asleep o Slowed, se describen en cada habilidad.
 
 Un efecto de estado es un cambio temporal en el Ataque, la Defensa, la Velocidad o el HP de un luchador. Los buffs ayudan y los debuffs perjudican. Un estado dura un número fijo de rondas y luego desaparece. Los efectos de tipo veneno drenan HP cada ronda y los de tipo regeneración lo restauran. Congelado, aturdido y aprisionado hacen que el luchador se salte su turno.
 
 Algunos ataques y habilidades llevan un elemento. El primer elemento que golpea a un objetivo deja un aura, un rastro persistente. Un elemento distinto que golpee al mismo objetivo activa una reacción elemental, que añade daño extra y, a menudo, un efecto de estado. Entre las reacciones están Melt, Shatter, Overload, Superconduct, Toxic Blaze, Purification, Eclipse y Electrotoxin. Ocurren automáticamente, y no tienes que activarlas.
 
-### Elementos
+#### Elementos
 
-Un juego usa los seis elementos clásicos: fuego, hielo, rayo, veneno, sagrado y sombra.
+Una partida Legacy usa los seis elementos clásicos: fuego, hielo, rayo, veneno, sagrado y sombra.
 
-La lluvia y las tormentas en terreno abierto debilitan los elementos parecidos al fuego y refuerzan los parecidos al rayo. En un combate táctico, un elemento golpea más fuerte contra uno al que vence y más débil contra uno que lo vence.
-
-## Mecánicas de jefe y botín
-
-Los enemigos fuertes pueden tener mecánicas de jefe, reglas especiales que el GM escribe para esa pelea. Una mecánica se activa según un horario, por ejemplo cada pocas rondas, o cuando el jefe baja de un nivel de salud fijado. Puede golpear a todo tu grupo, aplicar un buff al jefe o aplicar un efecto de estado. Cuando una se activa, **Combat Log** la muestra para que puedas reaccionar.
-
-Cuando ganas, los enemigos sueltan botín, que va directamente a las bolsas del grupo. Los objetos tienen una rareza, que va de common a uncommon, rare, epic y legendary. Una dificultad más alta inclina los objetos que caen hacia los más raros y reparte un poco más de ellos. Una notificación indica lo que cayó, y al GM se le dice que ya está en tus bolsas.
-
-Lo que cae depende de tu ambientación. En una partida cuyo conjunto de reglas tiene sus propias tablas de botín, los enemigos sueltan en su lugar los objetos del conjunto, y un conjunto que desactiva los objetos propios de Game Mode suelta solo los suyos.
+La lluvia y las tormentas en terreno abierto debilitan el fuego y refuerzan el rayo. En un combate táctico, un elemento golpea más fuerte contra uno al que vence y más débil contra uno que lo vence.
 
 ## Referencia: batallas tácticas
 
@@ -218,7 +221,9 @@ Lo que cae depende de tu ambientación. En una partida cuyo conjunto de reglas t
 
 ### Batallas tácticas y terreno
 
-No hay ajustes del campo de batalla que completar al crear una partida. Cada pelea recibe su propio tablero, generado a partir de una semilla nueva y de la descripción breve del GM para la escena. El GM proporciona el entorno, la formación y una descripción breve del terreno, que puede pedir áreas de terreno y barreras cerca del centro o de un borde. Marinara crea las casillas y las posiciones iniciales exactas. El campo de batalla aceptado se guarda, por lo que recargar restaura ese tablero.
+<a id="battlefield-scenes"></a>
+
+No hay ajustes del campo de batalla que completar al crear una partida. Cada pelea recibe su propio tablero, generado a partir de una semilla nueva y de la descripción breve del GM para la escena. El GM proporciona el entorno, la formación y una descripción breve del terreno, que puede pedir áreas de terreno y barreras cerca del centro o de un borde. Marinara crea las casillas y las posiciones iniciales exactas, distribuidas según el tipo de lugar donde ocurre la pelea: un bosque tiene árboles entre los que esconderse, una mazmorra tiene paredes y pasillos, una ciudad tiene calles. El campo de batalla aceptado se guarda, por lo que recargar restaura ese tablero.
 
 Marinara comprueba la descripción y la distribución. Conserva el terreno solicitado sin dejar de garantizar que el encuentro sea accesible.
 
@@ -258,14 +263,10 @@ Para cambiarlo, abre **Chat Settings**, expande **Combat Style** y elige un **Tu
 - **Cobertura.** Algo entre el atacante y el objetivo protege al objetivo. Una casilla de bosque o de ruinas en medio, o un muro o una montaña que tapa parte de la vista, da media cobertura. Un muro o una montaña que tapa la mayor parte de la vista da cobertura de tres cuartos. La media cobertura resta 15 puntos porcentuales a la probabilidad de acierto, y la de tres cuartos, 30. La bonificación de la casilla del propio objetivo y su cobertura no se suman: cuenta la mejor.
 - **Altura. ** En un tablero con montañas, una montaña tiene dos niveles de altura y el terreno que la rodea, uno. Subir un nivel caminando cuesta un punto de movimiento más, y bajar no cuesta nada. Un escalón de dos niveles o más es un acantilado, por el que nadie puede caminar. El terreno elevado también bloquea la visión entre dos casillas más bajas. Atacar hacia abajo desde un terreno elevado suma 10 a la probabilidad de acierto, un ataque a distancia desde un terreno elevado llega una casilla más lejos, y una cobertura baja, como un bosque, no oculta a un objetivo visto desde arriba.
 
-### Escenas del campo de batalla
-
-Un tablero táctico se distribuye como el tipo de lugar en el que ocurre la pelea: un bosque tiene árboles entre los que esconderse, una mazmorra tiene muros y pasillos, una ciudad tiene calles.
-
 ## Guías relacionadas
 
 - [Game Mode: peleas con un conjunto de reglas](fighting-on-a-ruleset.md)
 - [Game Mode: dados y pruebas de habilidad](dice-and-skill-checks.md)
 - [Game Mode: grupo y NPC](party-and-npcs.md)
 - [Game Mode: primeros pasos](getting-started.md)
-- [Encuentros de combate en Roleplay](../roleplay/combat-encounters.md)
+- [Encuentros de combate (Roleplay)](../roleplay/combat-encounters.md)

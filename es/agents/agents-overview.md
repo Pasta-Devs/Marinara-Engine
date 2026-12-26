@@ -15,7 +15,7 @@ Antes de empezar: instala primero el agente. Abre el panel **Agents** (el icono 
 1. Abre el chat.
 2. Abre **Chat Settings** (Ajustes del chat) y busca la sección **Agents** (Agentes).
 3. Activa **Enable Agents** (Activar agentes). Este es el interruptor maestro: cuando está desactivado, no se ejecuta ningún agente en este chat.
-4. Haz clic en **Add Agent** (Añadir agente), abre el grupo al que pertenece el agente (como **Writer Agents** o **Misc Agents**) y elígelo.
+4. Haz clic en **Add agent** (Añadir agente), abre el grupo al que pertenece el agente (como **Writer Agents** o **Misc Agents**) y elígelo.
 
 Los agentes que añadiste aparecen como activos, cada uno con un pequeño botón para quitarlo. Puedes añadir o quitar agentes en cualquier momento.
 
@@ -45,6 +45,8 @@ Opciones dentro de **Trackers Control**:
 3. Elige un libro en **Reference lorebook** (Lorebook de referencia).
 
 La elección pertenece a este agente en este chat. Las entradas coincidentes siguen las reglas de activación habituales de los lorebooks y van a este agente, también en los reintentos manuales. Este ajuste no añade el libro a la respuesta principal ni a agentes no relacionados, pero los agentes que se ejecutan juntos también pueden ver las mismas entradas. Los libros eliminados o no disponibles no aportan nada.
+
+<a id="when-agents-run"></a>
 
 ## Cuándo se ejecutan los agentes
 
@@ -95,13 +97,14 @@ Si ves la advertencia, quita los agentes que no necesites o mueve algunos a una 
 
 Abre el panel **Agents** (el icono de las estrellas, Sparkles, en las pestañas del lado derecho) y haz clic en **Agent Organizer**. Funciona en computadora y en el teléfono.
 
-En una computadora, el panel **Agents** puede flotar en su propia ventana, para permanecer abierto junto al chat mientras Chats conserva la barra lateral. Una ventana ancha muestra sus tarjetas en columnas. Abre un agente o **Browse agents** (Explorar agentes) desde la ventana, y esta pasa a la barra lateral hasta que cierres lo que abriste; entonces vuelve a su sitio. Consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+En una computadora, el panel **Agents** puede flotar en su propia ventana, para permanecer abierto junto al chat mientras Chats conserva la barra lateral. Una ventana ancha muestra sus tarjetas en columnas. Abre un agente o **Browse agents** (Explorar agentes) desde la ventana, y el panel pasa a la barra lateral hasta que cierres lo que abriste; entonces vuelve a su propia ventana. Consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
-- **Home** (Inicio) muestra agentes destacados y un estante para cada sección: **Apps**, **Chat games** (Juegos de chat), **Trackers** (Agentes de seguimiento) y **Writing help** (Ayuda para escribir).
+- **Home** (Inicio) muestra agentes destacados, **Starter kits** (Kits de inicio: conjuntos de agentes para un tipo de juego) y un estante para cada sección, como **Apps**, **Chat games** (Juegos de chat), **Writing help** (Ayuda para escribir), **Memory & lore** (Memoria y trasfondo) y **Trackers** (Agentes de seguimiento).
+- **Not installed** (No instalados) enumera los agentes que aún puedes obtener.
 - **Updates** (Actualizaciones) enumera los agentes instalados que tienen una versión más reciente. **Installed** (Instalados) enumera todo lo que tienes, con la versión y el tamaño.
 - La búsqueda y el filtro de modo acotan todas las listas.
 - Selecciona un agente para ver su descripción, tamaño de descarga, permisos, compatibilidad y **Version history** (Historial de versiones). Haz clic en **Get** para instalarlo. El menú **⋯** ofrece **Uninstall** (Desinstalar).
-- El menú **⋯** junto al título tiene **Update all** (Actualizar todo), **Install all** (Instalar todo), **Refresh catalog** (Refrescar catálogo) y **Uninstall all** (Desinstalar todo).
+- El menú **⋯** junto al título tiene **Update all** (Actualizar todo) (cuando hay actualizaciones), **Install all** (Instalar todo), **Custom Sources** (Fuentes personalizadas) (cuando tu servidor las permite, consulta [Repositorios de agentes y extensiones externas](agent-repositories.md)), **Refresh catalog** (Refrescar catálogo) y **Uninstall All** (Desinstalar todos).
 
 Los agentes instalados se agrupan como **Apps**, **Writer Agents**, **Tracker Agents** y **Misc Agents**, además de **Custom Agents** para los que tú crees. Las **Apps** son paquetes con su propia pestaña Home, como Noodle y Slurp. Las usas de forma independiente en lugar de añadirlas a un chat.
 
@@ -137,5 +140,6 @@ Cuando actualizas desde una versión del Engine que incluía estas funciones, Ma
 - [Referencia de agentes descargables](built-in-agents.md)
 - [Avatares 2D y 3D](avatars.md)
 - [Crear agentes personalizados](custom-agents.md)
+- [Repositorios de agentes y extensiones externas](agent-repositories.md)
 - [Aprobaciones de agentes y el Agent Suite](approvals-and-agent-suite.md)
 - [HUD y trackers de Roleplay](../roleplay/hud-and-trackers.md)

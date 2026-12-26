@@ -6,12 +6,12 @@
 
 ## これらの欄がある場所
 
-これらの欄は、**Convo**というタブにあります。
+これらの欄は、エディターの**Conversation**セクションにあります。
 
 1. キャラクターは**Character Editor**で、ペルソナは**Persona Editor**で開きます。開くには、上部バーから**Characters**パネルまたは**Personas**パネルを開き、カードをクリックします([キャラクターの作成と編集](../characters/creating-and-editing-characters.md)と[ペルソナの作成と編集](../characters/personas.md)を参照)。
-2. **Convo**タブをクリックします。
+2. エディターのサイドパネルで**Conversation**をクリックします。
 
-このタブには、**Convo Display Name**、**About Me**、**Convo Behavior**があります。キャラクターにはさらに、**Weekly schedule**があり、**Edit schedule**または**Create schedule**が表示されます。[キャラクタースケジュールと自律メッセージ](schedules.md)を参照してください。キャラクターの自撮り写真の指示は、**Images**(画像)タブの**Selfie instructions**(自撮り写真の指示)に移動しました。[自撮り写真](selfies.md)を参照してください。
+このセクションには、**Convo Display Name**、**About Me**、**Convo Behavior**があります。キャラクターにはさらに、**Weekly schedule**があり、**Edit schedule**または**Create schedule**が表示されます。[キャラクタースケジュールと自律メッセージ](schedules.md)を参照してください。キャラクターの自撮り写真の指示は、**Images**(画像)セクションの**Selfie instructions**(自撮り写真の指示)にあります。[自撮り写真](selfies.md)を参照してください。
 
 ## 表示名を設定する
 

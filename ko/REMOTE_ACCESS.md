@@ -1,12 +1,48 @@
 # 원격 접근: 로그인과 IP 허용 목록
 
-이 가이드에서는 휴대폰, 노트북, Docker 컨테이너처럼 다른 기기에서 Marinara Engine에 접근하는 방법을 설명합니다. 주된 선택지는 로그인입니다. IP 허용 목록, 로그인 프록시, HTTPS, Admin Access(관리자 접근), "save blocked" CSRF 메시지도 함께 다룹니다. 여기 나오는 설정은 거의 전부 앱이 아니라 서버의 `.env` 파일에 있습니다.
+이 가이드에서는 휴대폰이나 노트북처럼 다른 기기에서 Marinara Engine에 접근하고 낯선 사람의 접속을 막는 방법을 설명합니다. 주된 선택지는 로그인입니다. IP 허용 목록, 로그인 프록시, HTTPS, Admin Access(관리자 접근), "save blocked" CSRF 메시지도 함께 다룹니다. 여기 나오는 설정은 대부분 서버의 `.env` 파일에 있습니다. 로그인은 앱에서도 설정할 수 있습니다.
 
 이 가이드에서 반복해서 쓰는 용어를 먼저 정리합니다.
 
-- `.env` 파일: Marinara Engine 폴더 안, `package.json` 옆에 있는 일반 텍스트 설정 파일입니다.
+- `.env` 파일: 서버가 읽는 일반 텍스트 설정 파일입니다. 위치는 Marinara 설치 방법에 따라 다릅니다. [.env 파일의 위치](#where-the-env-file-lives)를 참고하세요.
 - 루프백: 서버를 실제로 실행하고 있는 컴퓨터입니다. 주소는 `127.0.0.1` 또는 `localhost`입니다.
 - 원격 접근: 서버를 실행하는 컴퓨터가 아닌 다른 기기에서 Marinara를 여는 것입니다.
+
+<a id="access-from-a-phone-or-tablet"></a>
+
+## 휴대폰이나 태블릿에서 접근하기
+
+같은 네트워크의 휴대폰, 태블릿, 다른 컴퓨터에서 Marinara를 열려면 다음 단계를 따르세요. 다른 네트워크의 기기에서는 대신 [Tailscale](#connect-from-anywhere-with-tailscale)을 사용하세요.
+
+시작하기 전에 다른 기기에서 서버에 접속할 수 있게 설정하세요.
+
+- **런처**(`start.bat`, `start.sh`, `start-termux.sh`, Windows 설치 프로그램): 따로 할 일이 없습니다. 모든 네트워크 인터페이스에서 요청을 받습니다.
+- **데스크톱 앱:** [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 따르세요.
+- **Docker 또는 Podman:** [다른 기기에서 Marinara 열기](installation/containers.md#open-marinara-from-another-device)를 따르세요.
+- **`pnpm start`:** `.env`에 `HOST=0.0.0.0`을 설정하고 재시작하세요.
+- **Android 앱:** 앱 안에서 실행되는 Marinara는 그 앱의 요청에만 응답하므로 다른 기기에서는 열 수 없습니다.
+
+1. 로그인을 설정하세요([선택지 1](#option-1-login-recommended) 참고). 다른 기기에서는 서버 로그의 1회용 설정 코드를 써서, 막힌 페이지에서 바로 설정할 수 있습니다.
+2. Marinara를 실행하는 컴퓨터에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소(예: `http://192.168.1.50:7860`)와 그 주소의 QR 코드가 표시됩니다. 주소가 여러 개면 다른 기기가 쓰는 네트워크의 주소를 고르세요.
+3. 다른 기기의 카메라로 QR 코드를 스캔하거나 브라우저에서 그 주소를 여세요. Android 앱에서는 대신 [해당 서버에 연결](installation/android-app.md#connect-to-marinara-on-another-device)하세요.
+4. 사용자 이름과 비밀번호로 로그인하세요. 비밀번호를 입력하지 않고 기기를 더 추가하려면 **Settings → Advanced → Access**의 **Add a device**(기기 추가)를 사용하세요.
+
+다른 기기에서는 `127.0.0.1`이나 `localhost`를 사용하지 마세요. 이 주소는 기기 자신을 뜻합니다. iPhone이나 iPad에서는 이후 Marinara를 홈 화면에 저장할 수 있습니다. [홈 화면에 추가하기](installation/ios-pwa.md#add-to-home-screen)를 참고하세요.
+
+<a id="find-the-address-yourself"></a>
+
+### 주소 직접 찾기
+
+Docker에서는 Marinara가 컴퓨터의 주소를 볼 수 없어 **Access**에 주소가 표시되지 않습니다. **Marinara answers only this computer**라고 나오면 먼저 위 설명대로 `HOST`를 설정하세요. 주소를 찾는 방법은 다음과 같습니다.
+
+- Windows(명령 프롬프트): `ipconfig`를 실행하고 **IPv4 Address**(IPv4 주소)를 확인하세요.
+- Linux: `hostname -I`를 실행하세요.
+- macOS: `ipconfig getifaddr en0`를 실행하세요.
+- Termux: 런처가 `LAN access:` 뒤에 전체 주소를 출력합니다.
+
+다른 기기에서 `http://<address>:7860`을 여세요. `PORT`를 바꿨다면 바꾼 포트를 쓰세요. Docker에서는 공개한 포트를 사용하세요.
+
+페이지가 아예 열리지 않으면 서버에 닿지 못하는 상태일 수 있습니다. `HOST` 설정, `PORT` 값, 방화벽을 확인하세요. 대신 403이 나온다면 서버에는 닿았지만 아직 허용되지 않은 것입니다. 로그인이나 허용 목록을 다시 확인하세요. 다른 원인은 [모바일이나 다른 기기에서 앱이 열리지 않을 때](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device)를 참고하세요.
 
 <a id="connect-from-anywhere-with-tailscale"></a>
 
@@ -16,7 +52,7 @@
 
 1. Marinara를 실행하는 컴퓨터와 다른 기기 양쪽에 Tailscale을 설치하세요. [tailscale.com/download](https://tailscale.com/download)에서 받을 수 있습니다.
 2. 두 기기 모두 같은 계정으로 Tailscale에 로그인하세요.
-3. `start.sh`, `start.bat`, `start-termux.sh` 또는 Windows 설치 프로그램으로 Marinara를 시작하세요. 이 방법으로 시작하면 다른 기기에서 접속할 수 있습니다. 대신 `pnpm start`로 실행한다면 먼저 `.env` 파일에 `HOST=0.0.0.0`을 추가하세요([.env 파일의 위치](#where-the-env-file-lives) 참고).
+3. `start.sh`, `start.bat`, `start-termux.sh` 또는 Windows 설치 프로그램으로 Marinara를 시작하세요. 이 방법으로 시작하면 다른 기기에서 접속할 수 있습니다. 대신 `pnpm start`로 실행한다면 먼저 `.env` 파일에 `HOST=0.0.0.0`을 추가하세요([.env 파일의 위치](#where-the-env-file-lives) 참고). 데스크톱 앱에서는 [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 따르세요.
 4. Marinara 컴퓨터의 Tailscale 주소를 확인하세요. 그 컴퓨터에서 Tailscale 앱을 열거나 `tailscale ip -4`를 실행하세요. 주소는 `100.`으로 시작하며, 예를 들면 `100.101.102.103`입니다.
 5. 다른 기기에서 Tailscale을 켜고 브라우저로 `http://100.101.102.103:7860`을 여세요. 주소는 내 주소로 바꾸고, `PORT`를 바꿨다면 바꾼 포트를 쓰세요. Marinara가 로그인 페이지 없이 열립니다.
 
@@ -32,7 +68,7 @@ Marinara는 데이터를 보호하기 위해, 로그인을 설정하기 전까�
 
 1. 루프백(`127.0.0.1` 또는 `::1`), 즉 서버를 실행하는 컴퓨터 자신입니다. 같은 컴퓨터의 리버스 프록시나 터널이 전달한 방문자는 여기에 포함되지 않습니다. [같은 컴퓨터의 리버스 프록시와 터널](#reverse-proxies-and-tunnels-on-the-same-computer)을 참고하세요.
 2. tailnet 안의 Tailscale 기기입니다. Tailscale은 사설 네트워크 도구이고, 주소는 `100.64.0.0/10` 범위를 씁니다.
-3. 같은 호스트의 Docker 클라이언트입니다. Marinara는 흔히 쓰는 `172.16.0.0/12` 브리지 범위와 컨테이너의 기본 게이트웨이 주소를 정확히 알아보며, 여기에는 Docker Desktop과 사용자 지정 주소 풀도 포함됩니다.
+3. 같은 호스트의 Docker 클라이언트입니다. Marinara는 컨테이너 자체 네트워크와 컨테이너의 기본 게이트웨이 주소를 정확히 알아보며, 여기에는 Docker Desktop과 사용자 지정 주소 풀도 포함됩니다. 단, 로그인, `IP_ALLOWLIST`, `TRUSTED_AUTH_PROXY` 중 어느 것도 설정되지 않았을 때만 신뢰합니다. `BYPASS_AUTH_DOCKER=true`이면 로그인을 설정한 뒤에도 전체 `172.16.0.0/12` 브리지 범위를 신뢰합니다. [접근 제어](CONFIGURATION.md#access-control)를 참고하세요.
 
 그 밖의 기기는 로그인을 설정하기 전까지 모두 차단됩니다. 같은 Wi-Fi에 연결된 휴대폰이나 공용 인터넷의 클라이언트도 마찬가지입니다. 차단된 기기에서 브라우저로 Marinara를 열면 어두운 색의 안내 페이지가 나타납니다. 제목은 **This Marinara Engine install needs a login before remote devices can connect.**입니다. 이 페이지에는 서버 로그에 나오는 1회용 설정 코드를 입력하는 양식이 있어, 그 기기에서 바로 로그인을 설정할 수 있습니다.
 
@@ -42,11 +78,7 @@ Marinara는 데이터를 보호하기 위해, 로그인을 설정하기 전까�
 
 ## .env 파일의 위치
 
-접근 관련 설정은 모두 프로젝트 루트의 `.env` 파일, 즉 `package.json` 옆에 있는 파일에 들어 있습니다. 아직 없다면 예시 파일을 복사하세요.
-
-```bash
-cp .env.example .env
-```
+`.env`의 위치는 Marinara 설치 방법에 따라 다릅니다. 데스크톱 앱은 데이터 폴더에, Docker는 `/app/data/.env`에, 다른 방식의 설치는 프로젝트 폴더에 둡니다. Marinara는 처음 시작할 때 빈 파일을 만듭니다. 위치 표와 줄을 추가하는 방법은 [.env 파일 편집하기](CONFIGURATION.md#edit-the-env-file)를 참고하세요.
 
 `.env`는 아무 텍스트 편집기로나 열면 됩니다. Basic Auth, IP 허용 목록, 관리자 시크릿, CSRF 출처를 비롯한 대부분의 접근 설정은 재시작 없이 몇 초 안에 적용됩니다. 다만 `PORT`, `HOST`, HTTPS 인증서 경로처럼 저수준 설정 몇 가지는 여전히 재시작이 필요합니다.
 
@@ -56,13 +88,14 @@ cp .env.example .env
 HOST=0.0.0.0
 ```
 
-셸 런처(`start.bat`, `start.sh`)는 `HOST=0.0.0.0`을 알아서 설정합니다. `pnpm start`를 직접 실행할 때는 설정되지 않습니다.
+런처(`start.bat`, `start.sh`, `start-termux.sh`)는 `HOST=0.0.0.0`을 알아서 설정합니다. `pnpm start`를 직접 실행하거나 데스크톱 앱을 실행할 때는 설정되지 않습니다.
 
 Marinara를 시작하는 방법별 기본 바인드 주소는 다음과 같습니다.
 
 | 시작 방법 | `HOST` 기본값 |
 | --- | --- |
 | `pnpm start`, `start-local.bat` | `127.0.0.1` |
+| 데스크톱 앱 | `.env`에 `HOST`를 설정하지 않으면 `127.0.0.1` |
 | `start.sh`, `start.bat`, Windows 설치 프로그램, `start-termux.sh` | `0.0.0.0` |
 | Docker 이미지 | 컨테이너 안에서 `0.0.0.0` |
 | `docker-compose.yml` | 포트를 `127.0.0.1`에만 공개합니다 |
@@ -293,7 +326,7 @@ SSL_KEY=/path/to/key.pem
 
 ## Admin Access와 권한이 필요한 작업
 
-특히 민감한 작업이 있습니다. 데이터 삭제, 백업 생성과 다운로드, 프로필 가져오기와 내보내기, 테마와 에이전트 설치, Local Model 런타임 설치가 그렇습니다. 이런 작업에는 위에서 고른 접근 방식과 별개로, 관리자 시크릿이라고 부르는 공유 비밀 문자열이 따로 필요합니다.
+특히 민감한 작업이 있습니다. 데이터 삭제, 백업 생성과 다운로드, 프로필 가져오기와 내보내기, 테마와 에이전트 설치, **Built-in model**(내장 모델) 런타임 설치가 그렇습니다. 이런 작업에는 위에서 고른 접근 방식과 별개로, 관리자 시크릿이라고 부르는 공유 비밀 문자열이 따로 필요합니다.
 
 루프백 컴퓨터에서는 관리자 시크릿 없이도 대체로 동작합니다. 원격 기기에서는 시크릿을 설정해야 합니다. 시크릿은 앱에서 만들거나 `.env`에 설정할 수 있습니다.
 
@@ -368,29 +401,13 @@ TRUSTED_HOSTS=chat.example.com
 
 직접 쓰는 컴퓨터에서 돌아가는 로컬 AI 제공자에 Marinara를 연결한다고 해 보겠습니다. "private, loopback, metadata, or reserved IP range"를 언급하는 메시지와 함께 요청이 거부될 수 있습니다. 이것은 SSRF 보호라는 또 다른 안전 장치입니다. SSRF는 server-side request forgery, 즉 서버 측 요청 위조를 뜻합니다. 허용하기 전까지 서버가 사설 주소로 요청을 보내지 못하게 막습니다. 오류 메시지에는 `PROVIDER_LOCAL_URLS_ENABLED`처럼 설정해야 할 `.env` 변수 이름이 정확히 적혀 있습니다. 전체 목록은 [서버 설정 참고 문서](CONFIGURATION.md)를 참고하세요.
 
-<a id="access-from-a-phone-or-tablet"></a>
-
-## 휴대폰이나 태블릿에서 접근하기
-
-같은 네트워크의 휴대폰이나 태블릿에서 Marinara를 열려면 다음과 같이 하세요.
-
-1. `.env`에 `HOST=0.0.0.0`을 넣어 서버가 모든 인터페이스에서 요청을 받는지 확인하세요.
-2. 로그인을 설정하세요(위 선택지 1). 휴대폰에서는 서버 로그의 설정 코드를 써서, 막힌 페이지에서 바로 설정할 수 있습니다.
-3. Marinara를 실행하는 컴퓨터에서 **Settings → Advanced → Access**로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소(예: `http://192.168.1.50:7860`)와 그 주소의 QR 코드가 표시됩니다. 주소가 여러 개면 휴대폰이 쓰는 네트워크의 주소를 고르세요.
-4. 휴대폰 카메라로 QR 코드를 스캔하거나 브라우저에서 그 주소를 여세요.
-5. 사용자 이름과 비밀번호로 로그인하세요.
-
-Docker에서는 Marinara가 컴퓨터의 주소를 볼 수 없어서 **Access**에 주소와 QR 코드가 표시되지 않습니다. 먼저 포트를 공개하세요([다른 기기에서 Marinara 열기](installation/containers.md#open-marinara-from-another-device) 참고). 그다음 컴퓨터의 네트워크 설정에서 로컬 IP 주소(예: `192.168.1.50`)를 확인하세요. 휴대폰 브라우저에서 `http://192.168.1.50:7860`을 여세요. 기본 포트는 `7860`입니다.
-
-페이지가 아예 열리지 않으면 서버에 닿지 못하는 상태일 수 있습니다. `HOST=0.0.0.0`과 `PORT` 값을 확인하세요. 대신 403이 나온다면 서버에는 닿았지만 아직 허용되지 않은 것입니다. 위에서 고른 방식을 다시 확인하세요.
-
 <a id="locked-out-after-updating"></a>
 
 ## 업데이트 후 접속이 막혔을 때
 
-새 버전은 리버스 프록시, 터널, Tailscale Serve, Tailscale Funnel을 거쳐 들어오는 접속에 로그인을 요구합니다. 이전 버전은 이런 접속을 비밀번호 없이 들여보냈습니다. 이제 로그인 페이지, 설정 페이지 또는 **403**이 보인다면 이 때문입니다.
+Marinara는 리버스 프록시, 터널, Tailscale Serve, Tailscale Funnel을 거쳐 들어오는 접속에 로그인을 요구합니다. 2.5.0까지의 버전은 이런 접속을 비밀번호 없이 들여보냈으므로, 업데이트 후 로그인 페이지, 설정 페이지 또는 **403**이 보일 수 있습니다.
 
-**업그레이드 안내:** Tailscale Serve나 같은 컴퓨터의 다른 프록시를 쓰면서 비밀번호를 설정한 적이 없다면, 업데이트 후 다른 기기가 접속할 수 없게 됩니다. 같은 컴퓨터의 프록시는 보통 루프백에서만 요청을 받는 서버에 접속하므로 서버가 설정 코드를 출력하지 않습니다. 대신 Marinara를 실행하는 컴퓨터에서 로그인을 설정하세요.
+비밀번호를 설정한 적이 없다면 다른 기기가 접속할 수 없습니다. 같은 컴퓨터의 프록시는 보통 루프백에서만 요청을 받는 서버에 접속하므로 서버가 설정 코드를 출력하지 않습니다. 대신 Marinara를 실행하는 컴퓨터에서 로그인을 설정하세요.
 
 다시 들어가려면:
 
@@ -406,4 +423,4 @@ Marinara는 검색 엔진에 페이지를 색인하지 말아 달라고 요청�
 
 - `.env` 설정의 전체 목록과 예외 상황은 [서버 설정 참고 문서](CONFIGURATION.md)를 참고하세요.
 - 접속 오류, 모바일 접근 등은 [Marinara Engine 문제 해결](TROUBLESHOOTING.md)을 참고하세요.
-- 다른 기기에서 Marinara에 접근하는 과정을 간단히 훑어보려면 [자주 묻는 질문](FAQ.md)을 참고하세요.
+- 흔한 질문의 짧은 답변은 [자주 묻는 질문](FAQ.md)을 참고하세요.

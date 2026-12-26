@@ -105,7 +105,7 @@ El banner muestra **CRITICAL SUCCESS**, **SUCCESS** (Éxito), **FAILURE** (Fallo
 
 ### Pruebas de habilidad en una partida Gentle
 
-En una partida con el estilo de historia **Gentle** (Suave), el GM pide menos pruebas, y la tirada en sí funciona igual. Consulta [El estilo de historia Gentle](getting-started.md#the-gentle-story-style).
+En una partida con el estilo de historia **Gentle** (Suave), el GM pide menos pruebas, y la tirada en sí funciona igual. Consulta [El estilo de historia Gentle](story-settings.md#the-gentle-story-style).
 
 - El GM pide una prueba solo cuando la habilidad o la elección de tu propio personaje puede cambiar el resultado.
 - Nunca hace tiradas contra algo que tu personaje no puede controlar o que forma parte de quien es, como una discapacidad, una condición crónica, su cuerpo o su trasfondo. La historia lo muestra como parte del personaje, junto con las formas en que ya se adapta.

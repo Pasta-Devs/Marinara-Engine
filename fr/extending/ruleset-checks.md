@@ -231,6 +231,8 @@ Blades in the Dark et Trophy Dark lancent une poignée de d6 et ne lisent que le
 
 Le registre garde la forme d'une somme (`resolution="sum"`, `modifier="0"`, les dés gardés comme total) et ajoute `highest="1"`, avec `zeroDice="true"` et `dark="N"` quand ils s'appliquent ; les dés sombres sont les derniers de `rolls`. Un résultat lu sur les seuls dés clairs enregistre aussi `darkOutcome="light"`, pour que la carte ne mette en évidence que les dés clairs gardés, y compris après un rechargement. Un ensemble de ce type n'a pas de combat propre : `combat` est donc refusé à côté.
 
+<a id="roll-against-roll-at-most-or-at-least-the-sheets-number"></a>
+
 ### `roll-against` : obtenir au plus (ou au moins) le nombre de la fiche
 
 Call of Cthulhu, GURPS et les pourcentages du voleur des anciennes éditions se lancent contre un nombre de la fiche au lieu de s'ajouter aux dés. Capability API 1.139.
@@ -329,7 +331,7 @@ Ces mécaniques ont encore besoin de leur propre type de résolution :
 - **Réserves opposées** résolvent deux personnages à la fois ; un test n'a qu'un lanceur.
 - **Réserves additionnées avec un dé spécial** (comme dans OpenD6) additionnent les dés en traitant l'un d'eux à part.
 
-Les deux éléments autrefois exclus sont maintenant modélisés ; la section sur les dépenses pour modifier un jet, ci-dessous, explique comment. Une règle du système lui-même, "spend a point for a success" ou "spend a point to throw the failures again", est `resolution.spend`. Une relance que le système accorde gratuitement quand la situation l'exige est `resolution.reroll`, ci-dessus. Celle qui appartient à un élément choisi par le personnage est `mechanics.check` sur une entrée de catalogue, payée avec le coût de cette entrée.
+Les dépenses pour modifier un jet sont prises en charge : voir [Dépenser pour modifier un jet](#spending-to-change-a-roll). Une règle du système lui-même, "spend a point for a success" ou "spend a point to throw the failures again", est `resolution.spend`. Une relance que le système accorde gratuitement quand la situation l'exige est `resolution.reroll`, ci-dessus. Celle qui appartient à un élément choisi par le personnage est `mechanics.check` sur une entrée de catalogue, payée avec le coût de cette entrée.
 
 ## Bandes de résultat : plus que réussite ou échec
 
@@ -348,7 +350,7 @@ Beaucoup de systèmes lisent un test comme l'un de plusieurs résultats plutôt 
 }
 ```
 
-- `by` : ce sur quoi les bandes sont lues. `"margin"` (par défaut) est l'écart entre le résultat et ce que le test exigeait : un total additionné moins sa difficulté, ou les réussites nettes d'une réserve moins les réussites nécessaires. `"total"` est le résultat lui-même : le total additionné, ou les réussites nettes, quelle qu'ait été la difficulté.
+- `by` : ce sur quoi les bandes sont lues. `"margin"` (par défaut) est l'écart entre le résultat et ce que le test exigeait : un total additionné moins sa difficulté, ou les réussites nettes d'une réserve moins les réussites nécessaires. `"total"` est le résultat lui-même : le total additionné, ou les réussites nettes, quelle qu'ait été la difficulté. `"fraction"` fonctionne uniquement pour un test de type `at-most` avec `roll-against` : le `atLeast` de chaque bande est une fraction de la cible (voir [roll-against](#roll-against-roll-at-most-or-at-least-the-sheets-number)).
 - `tiers` : de deux à huit bandes, **la meilleure d'abord**. `atLeast` est le plus petit nombre qui tombe dans une bande ; celui de chaque bande est inférieur à celui de la précédente, et la dernière bande n'en a pas, car elle capte tout ce qui est en dessous. `success` indique si la bande est une réussite, et `critical` la marque comme critique dans son genre (une réussite critique quand `success` est vrai, un échec critique sinon). Au moins une bande doit réussir et au moins une doit échouer. `text` est une ligne facultative, jusqu'à 200 caractères, qui dit au Game Master ce que la bande signifie à la table ("You do it, but the Game Master adds a complication").
 - `on` : `"critical-success"` ou `"critical-failure"` fait d'une bande celle où tombe un critique, quoi que dise le nombre, et rien d'autre n'y tombe jamais. Elle n'a pas d'`atLeast`, une bande sur une réussite critique est une réussite et une bande sur un échec critique n'en est pas une, et il y en a au plus une de chaque. Les "deux six" de Blades in the Dark sont une bande sur une réussite critique placée au-dessus de la bande d'un seul six ; les autres bandes, celles lues sur le nombre, suivent entre elles les règles ci-dessus.
 - `naturals: "shift"` : la face la plus haute d'un seul dé déplace le résultat d'une bande vers le meilleur, et sa face la plus basse d'une bande vers le pire, sans jamais dépasser les extrémités. Il exige un seul dé et remplace `resolution.naturals` : mets donc les deux à `none` à côté.
@@ -377,6 +379,8 @@ Certains jeux lancent la plupart des tests d'une façon et quelques-uns d'une au
 - `set` contient des clés de résolution du type propre à l'ensemble, qui remplacent celles de l'ensemble pour ces tests. `null` retire une clé : les 1 d'exwod qui n'annulent pas sur un attribut favori s'écrivent `"cancel": null`. Le type, le calcul de la fiche (`abilityModifier`, `proficiency`, `proficiencyTiers`, `penaltyFrom`, `spend`, `adjust`) et `difficultyLadder` ne peuvent pas être modifiés. Une réserve à symboles verrouille aussi ses `symbols` et ses `dice`. La résolution produite par un remplacement est vérifiée comme celle de l'ensemble : une face qu'il nomme doit donc exister sur ses dés.
 - `when` : facultatif. Une valeur de la fiche du lanceur ; le remplacement ne s'applique que là où elle ne vaut pas 0, par exemple un champ numérique à 0 ou 1 pour un attribut favori. Sans lui, le remplacement s'applique toujours.
 - Le premier remplacement qui nomme le test et dont le `when` est vérifié est celui qui sert. Un test figure dans au plus un remplacement sans `when`.
+
+<a id="spending-to-change-a-roll"></a>
 
 ## Dépenser pour modifier un jet
 

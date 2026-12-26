@@ -15,17 +15,18 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 ## 创建世界书并添加条目
 
 1. 从顶栏打开 **Lorebooks**(世界书) 面板。
-2. 点击 **New**(新建，加号图标)。**Create Lorebook**(新建世界书) 窗口随即打开。
+2. 点击 **New**(新建，加号图标)。**Create lorebook**(创建世界书) 窗口随即打开。
 3. 填写 **Name**(名称)。这一项必填。
 4. 想写的话，加上 **Description**(描述)。
 5. 选一个 **Category**(分类)，默认是 **Other**(其他)。如果要把这本世界书关联到角色，就选 **Character**(角色)，因为角色的选择器只列出这个分类。
-6. 点击 **Create Lorebook**。新世界书会出现在列表里。
-7. 点击这本世界书所在的行，整页编辑器随即打开。
-8. 点击 **Entries**(条目) 选项卡。
-9. 点击 **Add Entry**(添加条目)。一个新的空白条目行会出现。
-10. 在这一行里输入名称，比如 `Eldoria`，然后点击这一行把它展开。
-11. 在 **Primary Keys**(主关键词) 里输入 `Eldoria`，按 <kbd>Enter</kbd>。
-12. 在 **Content**(内容) 里写下给 AI 的文本。
+6. 可选：开启 **Vectors**(向量)，让条目在向量化后也能按含义匹配。初始状态由 **Settings → Advanced → Features → Vectors on for new lorebooks**(设置 → 高级 → 功能 → 新世界书默认启用向量) 决定，不改的话默认关闭。见[世界书的语义搜索](semantic-search.md)。
+7. 点击 **Create lorebook**。新世界书会出现在列表里。
+8. 点击这本世界书所在的行，整页编辑器随即打开。
+9. 点击 **Entries**(条目) 选项卡。
+10. 点击 **Add Entry**(添加条目)。一个新的空白条目行会出现。
+11. 在这一行里输入名称，比如 `Eldoria`，然后点击这一行把它展开。
+12. 在 **Primary Keys**(主关键词) 里输入 `Eldoria`，按 <kbd>Enter</kbd>。
+13. 在 **Content**(内容) 里写下给 AI 的文本。
 
 停止输入后过一小会儿，条目会自动保存，你会看到 **Saved automatically**。从现在起，只要关键词匹配，这个条目就会加入提示词。关键词、位置和时机见[世界书条目：关键词、位置与时机](entries.md)。
 
@@ -42,6 +43,8 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 | 添加到单个聊天 | **Chat Settings → Lorebooks**(聊天设置 → 世界书) | 仅这个聊天 |
 
 一本世界书不能既是全局的又是关联的。打开 **Global** 后保存，它的角色和用户角色关联就会被清除。
+
+要让另一本世界书使用相同的关联，在 **Overview** 选项卡里点击 **Copy links**(复制关联)，打开另一本世界书，点击 **Paste links**(粘贴关联) 并保存。粘贴会在该世界书已有的关联基础上添加。
 
 生效的世界书仍然需要打开自己的 **Enabled** 开关。关联的方法见[把世界书关联到角色和用户角色](linking-to-characters.md)。
 
@@ -63,7 +66,7 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 - **Enabled** 打开或关闭整本世界书，默认开启。
 - **Global** 让这本世界书在所有聊天中生效。
 - **Recursive** 让已触发条目的文本再去触发更多条目，默认关闭。
-- **Vectors**(向量) 让条目也能按含义匹配，默认关闭。无论开不开，关键词都照常工作。
+- **Vectors** 让条目也能按含义匹配。新世界书的初始状态取决于 **Settings → Advanced → Features**(设置 → 高级 → 功能) 中的 **Vectors on for new lorebooks**(新世界书默认启用向量)（默认关闭），或在 **Create lorebook** 窗口里的选择。无论开关如何，关键词仍然有效。
 
 开关下方的 **Semantic search (embeddings)**(语义搜索与嵌入) 面板在[世界书的语义搜索](semantic-search.md)里介绍。
 
@@ -91,9 +94,9 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 
 下方有三个图标按钮，将鼠标悬停在上面即可看到名称。
 
-- **New** 打开 **Create Lorebook** 窗口。
-- **Import**(导入) 打开 **Import Lorebook**(导入世界书) 窗口。见[导入与导出世界书](import-export.md)。
-- **Select**(选择) 开启多选，可以一次导出或删除多本世界书。
+- **New** 打开 **Create lorebook** 窗口。
+- **Import**(导入) 打开 **Import lorebook**(导入世界书) 窗口。见[导入与导出世界书](import-export.md)。
+- **Select**(选择) 开启多选，可以一次对多本世界书执行 **Enable**(启用)、**Disable**(禁用)、导出或删除。
 
 按钮下方：
 
@@ -105,13 +108,13 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 
 ### 让 Lorebooks 面板浮动（电脑）
 
-点击面板标题栏里的 **Float Lorebooks**(让 Lorebooks 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+点击面板标题栏里的 **Float Lorebooks**(让 Lorebooks 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
 
 ### 分类
 
 分类是给你的库用的标签，不影响世界书何时生效。选项卡有 **All**(全部)、**Active**(生效中，即与当前打开的聊天相关的世界书)、**World**(世界)、**Character**、**NPC**、**Spellbook**(法术书) 和 **Other**。你可以在世界书的 **Overview** 选项卡上更改分类，在那里 **Other** 叫作 **Uncategorized**(未分类)。
 
-### 保存世界书组合
+## 保存世界书组合
 
 世界书组合是一组起了名字、搭配使用的世界书，比如某个设定用到的那几本世界书。选择时可以一次选中整组，不必一本本地选。组合只是指向你的世界书，不会复制它们。
 
@@ -127,8 +130,6 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 - 智能体的固定来源世界书，比如 Knowledge Router 的。见[知识源：Knowledge Retrieval 与 Knowledge Router 智能体](../agents/knowledge-sources.md#choose-the-sources)。
 
 选择组合会替换那里已选的世界书。之后你可以为那个聊天或智能体再添加或移除世界书，已保存的组合不会改变。
-
-要在某一个聊天里单独开关条目，打开 **Chat Settings → Lorebooks**，点击世界书旁边的铅笔图标（**Edit lorebook entries**(编辑世界书条目)）。那里每个条目的开关只影响这个聊天。在那里做的其他编辑会改动世界书本身。
 
 ## 相关指南
 

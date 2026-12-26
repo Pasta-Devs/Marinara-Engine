@@ -36,9 +36,11 @@ GM aktualizuje wartości widgetów wraz z rozwojem historii. Jeśli pominie aktu
 1. Znajdź panel widgetu przy lewej lub prawej krawędzi ekranu.
 2. Kliknij przycisk z ołówkiem (**Edit**) w nagłówku widgetu.
 3. Zmień wartości w oknie edytora, na przykład **Maximum value** paska.
-4. Kliknij **Save Changes** (zapisanie zmian).
+4. Kliknij **Update Widget** (aktualizacja widgetu).
 
 Kliknij nagłówek widgetu, żeby zwinąć lub rozwinąć jego zawartość.
+
+<a id="move-and-lock-panels"></a>
 
 ## Przesuwanie i blokowanie paneli
 

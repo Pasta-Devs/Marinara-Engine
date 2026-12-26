@@ -15,6 +15,8 @@ Secciones de esta página:
 - [Usar objetos en un combate](#using-items-in-a-fight)
 - [Objetos en batallas Turn-Based y Tactical](#items-in-turn-based-and-tactical-battles)
 - [Botín](#loot)
+- [Recolección y recetas](#gathering-and-recipes)
+- [Suministros](#supplies)
 - [Dinero](#money)
 - [Equipo inicial](#starting-gear)
 - [Mercados](#markets)
@@ -102,7 +104,7 @@ El bloque va en `items`, en el nivel superior del archivo. Este es el de Ember R
 - `rarityCaps`: opcional, como máximo una por rareza. Lo máximo que puede dar un objeto que inventa el Game Master en esa rareza: el valor más alto de cada estadística numérica nombrada en `stats`, dentro del rango de esa estadística y como número entero si la estadística admite enteros, y `bonus` (Capability API 1.53), la bonificación fija más alta que puede sumar uno de sus modificadores al llevarse puesto o encima. En una rareza con `bonus`, se omite una bonificación en dados, porque los dados no pueden limitarse a un número; una penalización nunca se limita. Un objeto inventado queda sujeto a ello; los objetos que enumeran tus catálogos son tuyos y nunca se limitan.
 - `propose`: `true` de forma predeterminada. `false` prohíbe al Game Master inventar objetos de tu conjunto.
 - `native`: `true` de forma predeterminada. `false` desactiva los objetos sin tipo propios de Game Mode en las partidas de tu conjunto (consulta **Dónde se leen los objetos**). El Game Master puede seguir inventando objetos, escritos con las palabras de tu conjunto.
-- `freeform`: en qué se convierte un objeto que escribe el jugador. `"plain"` (predeterminado) lo conserva como objeto sin reglas, como hasta ahora. `"refuse"` solo permite objetos de tu conjunto.
+- `freeform`: en qué se convierte un objeto que escribe el jugador. `"plain"` (predeterminado) lo conserva como objeto sin reglas. `"refuse"` solo permite objetos de tu conjunto.
 - `lootTables` (Capability API 1.63): opcional, hasta 24. Lo que sueltan las criaturas de un combate ganado y el `[loot:]` del Game Master (consulta Botín, más abajo).
 - `gathering` (Capability API 1.870): opcional, hasta 40. Qué tabla de botín tira un punto de recolección en el mapa del mundo (consulta Recolección y recetas, más abajo).
 - `recipes` (Capability API 1.870): opcional, hasta 64. Lo que el grupo puede hacer en un campamento o un taller (consulta Recolección y recetas, más abajo).
@@ -163,7 +165,7 @@ Todo lo anterior se comprueba al importar el conjunto, y tus catálogos de objet
 - **Los nombres encuentran tus objetos.** Un nombre que escribe el jugador, o uno que escribe el Game Master en `[inventory: action="add"]`, que sea la `label` de uno de tus objetos, con cualquier combinación de mayúsculas, añade ese objeto. Si dos objetos comparten etiqueta, un nombre encuentra el que tus catálogos enumeran primero.
 - **`stack`** se respeta: añadir, fijar, combinar o dar por encima de él llena la pila y empieza una nueva.
 - **`freeform: "refuse"`** deja al jugador solo tus objetos: el selector y los nombres que son tus objetos.
-- **`native: false`** deja al Game Master solo tus objetos y los que inventa: se rechaza un nombre que no es ninguna de las dos cosas (`not-ruleset-item`), aunque sigue pudiendo añadirse más de algo que ya se tiene, y sus instrucciones lo indican. Un combate ya no pregunta a un modelo qué hacen los objetos del inventario, así que solo combaten tus objetos: en un combate del conjunto, tus armas empuñadas y los usos de tus objetos (consulta Armas en un combate, más abajo), y en una batalla Turn-Based o Tactical, tus objetos con un `use` (consulta Objetos en batallas Turn-Based y Tactical, más abajo). Lo que escribe el jugador sigue rigiéndose por `freeform`, y lo que llevaba el grupo vuelve en una sesión nueva en cualquier caso.
+- **`native: false`** deja al Game Master solo tus objetos y los que inventa: se rechaza un nombre que no es ninguna de las dos cosas (`not-ruleset-item`), aunque sigue pudiendo añadirse más de algo que ya se tiene, y sus instrucciones lo indican. Un combate no pregunta a un modelo qué hacen los objetos del inventario, así que solo combaten tus objetos: en un combate del conjunto, tus armas empuñadas y los usos de tus objetos (consulta Armas en un combate, más abajo), y en una batalla Turn-Based o Tactical, tus objetos con un `use` (consulta Objetos en batallas Turn-Based y Tactical, más abajo). Lo que escribe el jugador sigue rigiéndose por `freeform`, y lo que llevaba el grupo vuelve en una sesión nueva en cualquier caso.
 - **Qué es un objeto** se muestra en la pila seleccionada: su categoría, rareza y propiedades por sus etiquetas, las estadísticas que da, su resumen y cuántos contiene una pila. El selector también muestra su `cost`. El Game Master ve cada uno de tus objetos que tiene con su categoría, rareza, propiedades y las estadísticas que dejaste en `promptVisible`, como `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`**: un objeto que ocupa ranuras puede equiparlo quien lo lleva mientras tenga esas ranuras libres, y un objeto de una pila mayor se separa en su propia pila para llevarlo puesto. El inventario muestra cada ranura en uso por personaje.
@@ -264,8 +266,7 @@ Gravewatch muestra lo mismo en una reserva: la Dawn bell vinculada añade un dad
 
 `combat.conditions[]` y `combat.levels[]` pueden conceder `resist`, `vulnerable`, `immune` (de 1 a 30 entradas cada uno) y `conditionImmunities` (de 1 a 40 IDs de estado). Se aplican mientras dura el estado o mientras se alcanza el umbral del nivel. Una inmunidad a un estado recién obtenida termina ese estado si ya está activo e impide volver a aplicarlo. La inmunidad tiene prioridad sobre la resistencia; la resistencia y la vulnerabilidad se anulan. Varias resistencias nunca reducen el daño a la mitad dos veces.
 
-`resist` e `immune` usan la forma de las criaturas: una palabra de daño o `{ "type": "bludgeoning",
-"except": ["magical"] }`. Cualquier etiqueta nombrada en el golpe se salta esa entrada. `vulnerable` sigue siendo solo palabras de daño. La misma forma de excepción funciona en los efectos `worn` y `carried` de los objetos. Declara las etiquetas de excepción en `items.tags` y ponlas en las cualidades del arma o del conjuro. Por ejemplo, Stoneskin es una asignación de estado:
+`resist` e `immune` usan la forma de las criaturas: una palabra de daño o `{ "type": "bludgeoning", "except": ["magical"] }`. Cualquier etiqueta nombrada en el golpe se salta esa entrada. `vulnerable` sigue siendo solo palabras de daño. La misma forma de excepción funciona en los efectos `worn` y `carried` de los objetos. Declara las etiquetas de excepción en `items.tags` y ponlas en las cualidades del arma o del conjuro. Por ejemplo, Stoneskin es una asignación de estado:
 
 ```json
 {
@@ -525,6 +526,7 @@ Está previsto añadir al mapa del mundo de Game Mode puntos de recolección (hi
 El Engine rechaza una línea cuya tabla no declares, un objeto de receta que tus catálogos no tengan y dos recetas con un mismo ID. De un objeto en un catálogo tomado de otro conjunto de reglas o guardado en su propio archivo solo se comprueba su catálogo al importar, como ocurre con el equipo inicial, así que lo que elabore la receta deberá encontrar el objeto antes de cambiar las bolsas. Un paquete que incluya cualquiera de las dos claves declara Capability API 1.870.
 
 <a id="supplies"></a>
+
 ## Suministros
 
 En algunos juegos, el grupo debe llevar la cuenta de las raciones, las antorchas y el forraje. Capability API 1.873 añade `supplies` al bloque `items`: cuáles de tus objetos consume el grupo durante sus viajes, a qué ritmo y qué ocurre cuando se agotan. Al igual que la recolección y las recetas, están destinados al mapa del mundo de Game Mode, un trabajo aparte que está previsto. Hasta que este los lea, se comprueban al importar y nada más los usa:

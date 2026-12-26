@@ -6,6 +6,8 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 
 ## HUD 켜기
 
+시작 전: **Agents → Agent Organizer**(에이전트 → 에이전트 오거나이저)에서 **World State** 같은 원하는 트래커 에이전트를 설치하세요.
+
 1. 채팅 안의 슬라이더 버튼으로 **Chat Settings**(채팅 설정)를 여세요.
 2. **Agents**(에이전트)로 이동해 **Enable Agents**(에이전트 활성화)를 켜세요.
 3. 스위치 아래 목록에서 에이전트를 추가하세요. 기본 HUD라면 먼저 **World State**를 추가하세요. 더 많이 보려면 **Persona Stats**, **Character Tracker**, **Quest Tracker**를 추가하세요.
@@ -79,7 +81,7 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 
 다음 메시지를 기다리지 않고 트래커를 바로 갱신하려면 트래커 안의 원형 화살표 버튼을 클릭하세요. 가장 최근 턴에 대해 그 트래커만 다시 실행합니다. 툴팁에는 **Re-run world state tracker only**(월드 트래커만 재실행)처럼 트래커 이름이 들어갑니다.
 
-요청할 때만 트래커가 실행되게 하려면 **Chat Settings → Agents → Trackers Control**(채팅 설정 → 에이전트 → 트래커 제어)을 열고 **Individual tracker schedule**(개별 트래커 스케줄)에서 그 트래커를 켜세요. 수동 트래커는 답변마다 실행되지 않습니다. 예전 **Manual Trackers** 스위치를 켜 두었던 채팅에서는 그곳의 트래커가 모두 켜진 상태로 표시됩니다.
+요청할 때만 트래커가 실행되게 하려면 **Chat Settings → Agents → Trackers Control**(채팅 설정 → 에이전트 → 트래커 제어)을 열고 **Individual tracker schedule**(개별 트래커 스케줄)에서 그 트래커를 켜세요. 수동 트래커는 답변마다 실행되지 않습니다.
 
 수동 트래커가 하나라도 있으면 새로고침 버튼이 나타납니다. 휴대폰에서는 HUD 줄에, 컴퓨터에서는 Trackers 창 제목 옆에 있습니다. 이 버튼을 클릭하면 현재 턴에 대해 수동 트래커를 실행합니다.
 
@@ -206,6 +208,6 @@ Marinara는 사본을 저장하므로 원본은 나중에 삭제해도 됩니다
 
 - [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)
 - [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)
-- [캐릭터 색상과 롤플레이 스탯](../characters/colors-and-stats.md): **Stats**(스탯) 탭에서 페르소나나 캐릭터가 처음 갖는 막대와 능력치를 정합니다.
+- [캐릭터 색상과 롤플레이 스탯](../characters/colors-and-stats.md): **Game stats**(게임 능력치) 섹션에서 페르소나나 캐릭터가 처음 갖는 막대와 능력치를 정합니다.
 - [Roleplay Mode: 시작하기](getting-started.md)
 - [Game Mode: HUD 위젯](../game/hud-widgets.md)

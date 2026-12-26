@@ -22,11 +22,10 @@ Z **Chat Settings** (ustawienia czatu):
 Jeśli preset ma zmienne, otwiera się okno **Configure Preset Variables** (konfiguracja zmiennych presetu). Zobacz [Zmienne presetu](preset-variables.md). Przełączenie na inny preset kasuje wcześniejsze wybory zmiennych.
 
 <a id="create-a-preset"></a>
-
 ## Tworzenie presetu
 
 1. Otwórz panel **Presets** z górnego paska.
-2. Kliknij **New** (nowy, ikona plusa). Otwiera się okno **Create Preset** (tworzenie presetu).
+2. Kliknij **Create preset** (Utwórz preset, ikona plusa). Otworzy się okno **Create preset**.
 3. Wpisz nazwę w polu **Name** (nazwa). To pole jest wymagane. Jeśli chcesz, dodaj opis w polu **Description** (opis).
 4. Kliknij **Create** (utwórz). Preset otwiera się w **Preset Editor**.
 5. Zbuduj prompt w zakładce **Sections** (sekcje).
@@ -48,16 +47,16 @@ Każdy wiersz pokazuje nazwę, format opakowania, liczbę sekcji i autora. Plaki
 
 ### Pływające okno panelu Presets (komputer)
 
-Kliknij **Float Presets** (pływające okno Presets) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w każdej zakładce w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Kliknij **Float Presets** (pływające okno Presets) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w każdej zakładce w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Zakładki panelu Preset Editor
 
 | Zakładka | Co zawiera |
 | --- | --- |
 | **Overview** | Nazwa, opis, format opakowania i autor. |
+| **Parameters** | Początkowe ustawienia generowania. Zobacz [Parametry generowania](generation-parameters.md). |
 | **Sections** | Struktura promptu, zbudowana z bloków i znaczników. |
 | **Prompts** | Prompty trybów dla czatów Conversation i Game. |
-| **Parameters** | Początkowe ustawienia generowania. Zobacz [Parametry generowania](generation-parameters.md). |
 | **Regex** | Skrypty regex powiązane z tym presetem oraz **Scoped regex default** (domyślny tryb skryptów regex przypisanych do postaci). Zobacz [Skrypty regex](../extending/regex-scripts.md). |
 
 ### Zakładka Overview
@@ -76,10 +75,9 @@ Dwa kafelki tylko do odczytu pokazują liczniki **Sections** i **Groups**.
 - **Game Mode** to pole tekstowe na prompt trybu Game w tym presecie. Zostaw je puste, żeby używać wbudowanego promptu.
 
 <a id="game-story-settings"></a>
-
 #### Ustawienia historii gry
 
-Preset może przenosić styl historii, poziom przemocy i granice treści do trybu Game Mode, aby nie trzeba było ustawiać ich dla każdej gry. Zobacz [Styl historii, przemoc i granice treści](../game/getting-started.md#story-style-violence-and-content-boundaries).
+Preset może przenosić styl historii, poziom przemocy i granice treści do trybu Game Mode, aby nie trzeba było ustawiać ich dla każdej gry. Zobacz [Styl historii, przemoc i granice treści](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 1. W zakładce **Prompts**, w sekcji **Game story settings** (Ustawienia historii gry), włącz **Bring story settings to games that use this preset** (Przenoś ustawienia historii do gier korzystających z tego presetu).
 2. Wybierz **Story style** (Styl historii) i poziom **Violence** (Przemoc). **Follow rating** (Zgodnie z kategorią treści) zachowuje w każdej grze domyślny poziom przemocy dla jej kategorii treści.
@@ -104,7 +102,6 @@ Gdy aktualizacja przynosi nową wersję presetu, Marinara wprowadza ją tylko wt
 Ten preset dostarcza tekst promptu, ale żadnych parametrów generowania, więc jego zakładka **Parameters** nie ma żadnych ustawień. Jego starsze zapisane ustawienia próbkowania, rozumowania, formatowania i tokenów są ignorowane, a zamiast nich obowiązują ustawienia twojego konta, nadpisania czatu i wartości domyślne aplikacji.
 
 <a id="sections-and-markers"></a>
-
 ## Sekcje i znaczniki
 
 W zakładce **Sections** budujesz prompt. Sekcje składają się w całość od góry do dołu.
@@ -132,10 +129,9 @@ Wiersz znacznika ma plakietkę **MARKER**. W większości znaczników nie da si�
 
 Pięć rzadziej używanych znaczników:
 
-- **Current Scene Summary** (podsumowanie bieżącej sceny) i **Recalled Scenes** (przywołane sceny) umieszczają podsumowania tworzone przez Advanced Memory Recall. Bez znacznika **Recalled Scenes** pojawiają się one przed historią czatu. Zobacz [Memory Recall i podsumowania czatu](../agents/memory.md).
+- **Current Scene Summary** (podsumowanie bieżącej sceny) i **Recalled Scenes** (przywołane sceny) umieszczają podsumowania tworzone przez Advanced Memory Recall. Bez znacznika **Recalled Scenes** pojawiają się one przed historią czatu. Zobacz [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
 - **Others' Public Faces** (publiczny wizerunek innych postaci) umieszcza publiczne wizerunki pozostałych postaci w grupowym czacie Roleplay w trybie Individual z włączoną opcją **Others' Public Faces**. Umieść go obok **Character Info** lub **Persona**, żeby opisy całej obsady były razem. Bez tego znacznika albo gdy jest ukryty trafiają one tuż po pierwszej wiadomości systemowej. Zobacz [Czaty grupowe](../chats/group-chats.md).
 - **Current Wardrobe** (bieżąca garderoba) umieszcza notatkę o tym, czego wszyscy używają w tym czacie. Bez tego znacznika trafia ona tuż po historii czatu. Ukryj znacznik, żeby pominąć notatkę. Zobacz [Tworzenie i edycja postaci](../characters/creating-and-editing-characters.md).
-
 - **ID Macro Cards** (karty wstawiane makrem identyfikatora) umieszcza karty postaci, które wciągasz do promptu, wpisując identyfikator karty postaci w podwójnych nawiasach klamrowych. Bez tego znacznika trafiają w domyślne miejsce. Zobacz [Makra promptów](macros.md).
 
 Bez włączonego znacznika **Dialogue Examples** niepuste przykładowe dialogi trafiają do **Character Info** za scenariuszem, w formacie opakowania presetu. Dodaj ten znacznik, żeby wybrać ich miejsce. Marinara nigdy nie wstawia ich dwa razy.
@@ -176,7 +172,6 @@ Każda sekcja ma w swoim edytorze ustawienie **Position** (pozycja).
 - **Depth (from end of chat)** (głębokość od końca czatu) umieszcza ją określoną liczbę wiadomości przed końcem czatu, według liczby **Depth**. Głębokość 0 oznacza miejsce za ostatnią wiadomością. Używaj tego do przypomnień, które model ma widzieć blisko najnowszych wiadomości.
 
 <a id="wrap-formats"></a>
-
 ## Formaty opakowania
 
 Pole **Wrap Format** w zakładce **Overview** ustala, jak opakowana jest każda sekcja.
@@ -192,7 +187,6 @@ XML pasuje do większości modeli. Pozostałe formaty wypróbuj tylko wtedy, gdy
 Aby wysłać jeden **Prompt Block** bez jego tagu lub nagłówka, rozwiń go i włącz przełącznik **Send without wrapper** (wysyłanie bez opakowania). Tag grupy nadal może go otaczać, więc jeśli blok ma być zupełnie bez opakowania, usuń go z grupy. Znaczniki zawsze zachowują swoje opakowanie, a przełącznik jest ukryty, gdy format to **NONE**.
 
 <a id="conversation-and-game-chats"></a>
-
 ## Czaty Conversation i Game
 
 Te czaty nie budują promptu z sekcji. Korzystają z jednego promptu trybu. W **Chat Settings** sekcja **Prompt Preset** ma listę rozwijaną **Prompt source** (źródło promptu) z twoimi presetami. Na początku stoi na **Default conversation prompt** albo **Default game prompt**, a gdy nie masz żadnych presetów, pokazuje **No presets available**. W panelu **Presets** przycisk przypisania pokazuje "Prompt presets are not available in conversation mode."
@@ -208,20 +202,37 @@ Pod listą rozwijaną plakietka pokazuje, skąd pochodzi prompt.
 
 Pole tekstowe pokazuje prompt, który jest w użyciu. Edytuj je, żeby utworzyć lokalną kopię dla tego czatu. Jeśli twój tekst dokładnie odpowiada presetowi lub wartości domyślnej, Marinara traktuje go jako niezmieniony. Dopóki istnieje własna zmiana, widać ikonę resetowania (podpowiedź **Reset to default prompt**).
 
-Czaty Game mają więcej kontrolek. **Story style**, **Violence**, **Content boundaries** i **Rating guidelines** (Wytyczne kategorii treści) określają, co może zawierać historia gry. Zobacz [Zmiana ustawień podczas gry](../game/getting-started.md#change-them-during-a-game). Dwie kolejne kształtują prompt. **GM prompt style** (styl promptu mistrza gry) zastępuje tylko prompt trybu Game, a lokalna zmiana w czacie nadal ma pierwszeństwo. **Extra instructions** (dodatkowe instrukcje) dodaje tekst do promptu trybu Game, do 2000 znaków, na przykład "Write in the style of Terry Pratchett."
+Czaty Game mają więcej kontrolek. **Story style**, **Violence**, **Content boundaries** i **Rating guidelines** (Wytyczne kategorii treści) określają, co może zawierać historia gry. Zobacz [Zmiana ustawień podczas gry](../game/story-settings.md#change-them-during-a-game). Dwie kolejne kształtują prompt. **GM prompt style** (styl promptu mistrza gry) zastępuje tylko prompt trybu Game, a lokalna zmiana w czacie nadal ma pierwszeństwo. **Extra instructions** (dodatkowe instrukcje) dodaje tekst do promptu trybu Game, do 2000 znaków, na przykład "Write in the style of Terry Pratchett."
 
 <a id="order-sections-for-prompt-caching"></a>
-
 ## Kolejność sekcji a pamięć podręczna promptów
 
-Pamięć podręczna promptów pozwala usłudze ponownie wykorzystać już odczytany początek promptu, dzięki czemu długie czaty kosztują mniej i szybciej odpowiadają. Usługa wykorzystuje prompt tylko do pierwszego tekstu, który zmienił się od poprzedniej wiadomości. Przywołane wspomnienia zmieniają się niemal z każdą wiadomością, więc umieszczone przed historią czatu uniemożliwiają zapisanie całej historii w pamięci podręcznej.
+Pamięć podręczna promptów pozwala usłudze ponownie wykorzystać już odczytany początek promptu, dzięki czemu długie czaty kosztują mniej i odpowiadają szybciej. Usługa ponownie wykorzystuje prompt tylko do pierwszego tekstu, który zmienił się od poprzedniej wiadomości. Dlatego tekst, który się nie zmienia, trzymaj blisko początku, a ten, który zmienia się często, umieszczaj pod koniec promptu. Rozliczanie i minimalna długość tekstu zapisywanego w pamięci podręcznej zależą od dostawcy i modelu.
 
-Aby samodzielnie wybrać ich miejsce, dodaj do presetu znacznik **Przywoływanie pamięci**. Przeciągnij go pod sekcję **Historia czatu** albo ustaw jego pole **Pozycja** na **Głębokość (od końca czatu)**, aby umieścić go wewnątrz historii. Wspomnienia odczytane przed historią pomagają zachować większą zgodność odpowiedzi z nimi, więc domyślnie pozostają przed historią.
+Tekst, który często zmienia się między wiadomościami:
 
-Podsumowania, które przywołuje **Semantic retrieval**, zmieniają się w ten sam sposób. Znacznik **Older Summaries** przenosi je pod historię. Zobacz [Przenoszenie przywołanych podsumowań za pomocą Older Summaries](#move-recalled-summaries-with-older-summaries).
+- **Przywołane wspomnienia.** Przed historią czatu uniemożliwiają zapis całej historii w pamięci podręcznej. Aby samodzielnie wybrać ich miejsce, dodaj do presetu znacznik **Przywoływanie pamięci**. Przeciągnij go pod sekcję **Historia czatu** albo ustaw jego pole **Pozycja** na **Głębokość (od końca czatu)**, aby umieścić go wewnątrz historii. Wspomnienia odczytane przed historią pomagają zachować większą zgodność odpowiedzi z nimi, więc domyślnie pozostają przed historią.
+- **Przywołane podsumowania.** Podsumowania, które przywołuje **Semantic retrieval**, zmieniają się w ten sam sposób. Znacznik **Older Summaries** przenosi je pod historię. Zobacz [Przenoszenie przywołanych podsumowań za pomocą Older Summaries](#move-recalled-summaries-with-older-summaries).
+- **Szczegóły zmieniające się w trakcie historii**, takie jak wpisy lorebooków lub sekcje agentów. Umieść je między **Chat History** a **Recent History**. Zobacz [Podział historii za pomocą Recent History](#split-the-history-with-recent-history).
+- **Bloki decyzyjne i zmienne presetu.** Zmieniona gałąź decyzji lub wartość zmiennej zmieniona przez decyzję zatrzymuje ponowne wykorzystanie promptu od tego miejsca. Niezmieniony wcześniejszy fragment nadal można wykorzystać. Zobacz [Bloki decyzyjne i pamięć podręczna promptu](#decision-blocks-and-prompt-caching).
+- **Przycięta historia czatu.** Gdy **Limit Context Messages** usuwa najstarszą wiadomość co turę, początek historii zmienia się co turę. Zobacz [Usuwanie starych wiadomości partiami](generation-parameters.md#drop-old-messages-in-steps).
+
+Na bezpośrednim koncie Anthropic z włączonym **Enable prompt caching** (Włącz zapis promptu w pamięci podręcznej) Marinara oznacza koniec promptu systemowego i wiadomość czatu oddaloną od najnowszej o liczbę wiadomości z **Cache depth** (Głębokość pamięci podręcznej; domyślnie 5). Zmiana przed historią może unieważnić zapis do granicy promptu systemowego i późniejszą historię. Zmiana za oznaczoną granicą historii może zachować część w pamięci podręcznej. Zobacz aktualny [przewodnik Anthropic po pamięci podręcznej promptów](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) lub [przewodnik OpenAI po pamięci podręcznej promptów](https://developers.openai.com/api/docs/guides/prompt-caching) danego dostawcy.
+
+<a id="decision-blocks-and-prompt-caching"></a>
+### Bloki decyzyjne i pamięć podręczna promptu
+
+Sekcja może zawierać blok decyzyjny `{{#if decision:"..."}}`, dzięki czemu ta część jest wysyłana tylko wtedy, gdy stwierdzenie o czacie jest prawdziwe. Zobacz [Pytanie modelu decyzyjnego](conditional-prompts.md#asking-the-decision-model).
+
+Bloki decyzyjne, które często się zmieniają, umieszczaj pod koniec promptu, na przykład w instrukcjach po historii lub notatce autora o małej głębokości. Trzymaj decyzję blisko początku tylko wtedy, gdy jej odpowiedź rzadko się zmienia. Opcje zmiennych presetu działają tak samo, ponieważ ich tekst trafia tam, gdzie pojawia się `{{name}}`. Własna pamięć podręczna odpowiedzi aplikacji Marinara, która ponownie wykorzystuje odpowiedzi na decyzje przy ponownym generowaniu, jest oddzielna od pamięci podręcznej promptów dostawcy. Zobacz [Ponowne wykorzystanie odpowiedzi](conditional-prompts.md#answer-reuse).
+
+Stwierdzenia w wyłączonych sekcjach i grupach nigdy nie są zadawane i nie liczą się do **Decision statements per turn** (stwierdzenia decyzyjne na turę).
+
+## Sprawdzanie, co dostało AI
+
+**Peek Prompt** pokazuje kompletnie złożony prompt dla danej wiadomości. To najszybszy sposób na zdiagnozowanie dziwnej odpowiedzi. Zobacz [Peek Prompt: zobacz, co dostał model AI](../chats/peek-prompt.md).
 
 <a id="split-the-history-with-recent-history"></a>
-
 ## Podział historii za pomocą Recent History
 
 **Recent History** wysyła najnowsze wiadomości czatu w miejscu tego znacznika, a **Chat History** wysyła starsze. Sekcje umieszczone między tymi dwoma znacznikami trafiają między starsze i nowsze wiadomości. Wykorzystaj to do szczegółów, które zmieniają się w trakcie historii, takich jak miejsce sceny lub obecne osoby. Szczegóły, które nigdy się nie zmieniają, pozostają nad **Chat History**.
@@ -241,7 +252,6 @@ Pomaga to na dwa sposoby. Model czyta zmieniające się szczegóły blisko najno
 - Starsze wersje aplikacji Marinara Engine nie rozpoznają **Recent History** i mogą odrzucić preset z tym znacznikiem podczas importu.
 
 <a id="move-recalled-summaries-with-older-summaries"></a>
-
 ## Przenoszenie przywołanych podsumowań za pomocą Older Summaries
 
 W długim czacie Roleplay z włączonym **Semantic retrieval** odpowiedź dostaje najnowsze podsumowania oraz starsze, które pasują do tego, co dzieje się teraz. Bez tego znacznika **Chat Summary** zawiera jedne i drugie. Z nim **Chat Summary** zachowuje najnowsze podsumowania, a **Older Summaries** wysyła przywołane w miejscu, w którym stoi. Zobacz [Semantic retrieval](../agents/memory.md#semantic-retrieval).
@@ -265,20 +275,6 @@ Aby go dodać, kliknij **Add Section**, a potem **Older Summaries**. Znacznik tr
 - Używany jest tylko pierwszy znacznik **Older Summaries** w presecie.
 - **Peek Prompt** pokazuje pod plakietką **Exact Text Model Request**, gdzie trafiło każde podsumowanie. Jego **Live Preview** niczego nie przywołuje, więc wszystkie podsumowania są tam w **Chat Summary**.
 - Starsze wersje aplikacji Marinara Engine nie rozpoznają **Older Summaries** i mogą odrzucić preset z tym znacznikiem podczas importu.
-
-<a id="decision-blocks-and-prompt-caching"></a>
-
-## Bloki decyzyjne i pamięć podręczna promptu
-
-Sekcja może zawierać blok decyzyjny `{{#if decision:"..."}}`, dzięki czemu ta część jest wysyłana tylko wtedy, gdy stwierdzenie o czacie jest prawdziwe. Zobacz [Pytanie modelu decyzyjnego](conditional-prompts.md#asking-the-decision-model).
-
-Bloki decyzyjne, które często się zmieniają, umieszczaj pod koniec promptu, na przykład w instrukcjach po historii. Zmieniona gałąź może uniemożliwić dostawcy ponowne użycie promptu od tego miejsca, więc wczesna zmiana traci większość oszczędności z pamięci podręcznej. Niezmieniona wcześniejsza część nadal może zostać użyta ponownie. Decyzję blisko początku zostawiaj tylko wtedy, gdy jej odpowiedź rzadko się zmienia. Zobacz [Pamięć podręczna promptu](conditional-prompts.md#prompt-caching).
-
-Stwierdzenia w wyłączonych sekcjach i grupach nigdy nie są zadawane i nie liczą się do **Decision statements per turn** (stwierdzenia decyzyjne na turę).
-
-## Sprawdzanie, co dostało AI
-
-**Peek Prompt** pokazuje kompletnie złożony prompt dla danej wiadomości. To najszybszy sposób na zdiagnozowanie dziwnej odpowiedzi. Zobacz [Peek Prompt: zobacz, co dostał model AI](../chats/peek-prompt.md).
 
 ## Powiązane przewodniki
 

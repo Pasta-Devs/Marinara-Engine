@@ -28,10 +28,15 @@ L'en-tête va dans `catalogs`, au premier niveau du fichier, à côté de `gm`.
 ```
 
 - `id` et `label` : l'identifiant suit les règles des identifiants de fiche ; le libellé nomme le sélecteur.
-- `holds` : `"rows"` (valeur par défaut, et celle de tous les catalogues antérieurs à cette version), `"creatures"` ou `"items"`. Un catalogue de créatures est un bestiaire lu par le combat, et un catalogue d'objets liste ce que transporte une équipe. Aucun des deux n'écrit dans une fiche, ne déclare `feeds` ni n'apparaît dans le sélecteur. Consulte [Créatures](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) et [Objets](ruleset-items.md) ci-dessous.
+- `holds` : `"rows"` (valeur par défaut), `"creatures"` ou `"items"`. Un catalogue de créatures est un bestiaire lu par le combat, et un catalogue d'objets liste ce que transporte une équipe. Aucun des deux n'écrit dans une fiche, ne déclare `feeds` ni n'apparaît dans le sélecteur. Consulte [Créatures](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) et [Objets](ruleset-items.md) ci-dessous.
 - `feeds` : les une à huit listes de fiche où ses entrées peuvent écrire. Obligatoire pour les lignes, refusé pour les créatures et les objets. Une entrée ne peut écrire ni dans une autre liste, ni une valeur que ses colonnes ne peuvent contenir.
 - `filters` : facultatif, jusqu'à huit. Définit comment réduire le sélecteur : `number`, une valeur `text` ou `tags` (plusieurs mots). `startFrom` nomme le champ utilisé à l'ouverture : un personnage dont Calling vaut Tinker voit d'abord les entrées Tinker.
 - `units` : facultatif. Définit le sens d'une portée ou d'une taille de zone dans le bloc `mechanics` d'une entrée.
+- `entries` : les entrées elles-mêmes, jusqu'à 2 000 (voir [Une entrée](#an-entry)).
+- `asset` : facultatif, dans un package à la place de `entries`. Le chemin du fichier propre au catalogue, `catalogs/<catalog id>.json`, pour une liste trop longue pour le fichier d'ensemble de règles de 512 Ko (voir [Comme fichier de package](writing-rulesets.md#as-a-package-file)).
+- `from` : facultatif. Emprunte tout le catalogue d'un autre ensemble de règles installé, comme les créatures du SRD (Capability API 1.220). Les entrées à côté s'ajoutent aux entrées empruntées ou remplacent celles de même identifiant. Voir [Catalogues empruntés](ruleset-character-builder.md) pour les détails.
+
+<a id="an-entry"></a>
 
 ## Une entrée
 
@@ -184,14 +189,13 @@ Ce qui est dépensé :
 }
 ```
 
-Un combat propose une telle réserve à côté des réserves supérieures du groupe propre au sort, et un paiement depuis elle fait grandir le sort d'autant de crans que son niveau dépasse celui du sort : un emplacement de pacte de niveau 3 paie Magic Missile comme le ferait un emplacement de niveau 3. Une utilisation dont la propre réserve est vide est toujours proposée, payée seulement depuis une réserve supérieure ou une réserve qui paie pour elle : un sort de niveau 1 se lance ainsi avec un emplacement de niveau 2 une fois les emplacements de niveau 1 épuisés. `targetsPerCostStep` (1.171, de 1 à 10) sur les `mechanics` d'une entrée ajoute autant de cibles pour chaque cran dont elle est payée au-dessus, jusqu'à 20 au plus : Hold Person s'écrit `"targetCount": 1,
-"targetsPerCostStep": 1`.
+Un combat propose une telle réserve à côté des réserves supérieures du groupe propre au sort, et un paiement depuis elle fait grandir le sort d'autant de crans que son niveau dépasse celui du sort : un emplacement de pacte de niveau 3 paie Magic Missile comme le ferait un emplacement de niveau 3. Une utilisation dont la propre réserve est vide est toujours proposée, payée seulement depuis une réserve supérieure ou une réserve qui paie pour elle : un sort de niveau 1 se lance ainsi avec un emplacement de niveau 2 une fois les emplacements de niveau 1 épuisés. `targetsPerCostStep` (1.171, de 1 à 10) sur les `mechanics` d'une entrée ajoute autant de cibles pour chaque cran dont elle est payée au-dessus, jusqu'à 20 au plus : Hold Person s'écrit `"targetCount": 1, "targetsPerCostStep": 1`.
 
 C'est tout ou rien. Si une partie du prix ne peut pas être payée, toute la commande est refusée, rien ne change et le joueur est averti. Une entrée gratuite, comme un tour de magie ou une capacité passive, est acceptée sans rien changer.
 
 ## Dans le fichier, ou dans son propre fichier
 
-Un petit catalogue est intégré à `ruleset.json`, dans les `entries` de son en-tête. Un long catalogue a son fichier, nommé par `asset` dans l'en-tête. Il possède exactement l'une de ces deux formes.
+Un petit catalogue est intégré à `ruleset.json`, dans les `entries` de son en-tête. Un long catalogue a son fichier, nommé par `asset` dans l'en-tête. Un catalogue qui n'emprunte rien possède exactement l'une de ces deux formes. Un catalogue qui emprunte celui d'un autre ensemble de règles avec `from` n'a pas de `asset` et peut avoir ses propres `entries` à côté, ou aucune (voir **Catalogues empruntés** dans [Constructeur de personnage des ensembles de règles](ruleset-character-builder.md)).
 
 ```json
 { "id": "knacks", "label": "Knacks", "feeds": ["knacks"], "asset": "catalogs/knacks.json" }

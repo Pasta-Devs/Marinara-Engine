@@ -1,6 +1,6 @@
 # 장면: Roleplay 분기하기
 
-장면은 Conversation(대화) 채팅에서 갈라져 나온 짧은 롤플레이입니다. 원래 이야기의 흐름을 잃지 않고 회상, 데이트, 싸움 같은 순간을 다룰 때 쓰세요.
+장면은 다른 채팅, 보통 Conversation(대화) 채팅에서 갈라져 나온 짧은 롤플레이입니다. 원래 이야기의 흐름을 잃지 않고 회상, 데이트, 싸움 같은 순간을 다룰 때 쓰세요.
 
 장면은 하나하나가 배경, 캐릭터, 여는 메시지를 따로 갖는 독립된 Roleplay(롤플레이) 채팅입니다. 장면이 열려 있는 동안 원래 Conversation 채팅에는 **A scene is in progress**(장면이 진행 중입니다)라고 적힌 카드와 **Go to Scene**(장면으로 이동) 버튼이 표시됩니다.
 
@@ -11,20 +11,20 @@
 시작하기 전에: 메시지가 어느 정도 쌓인 Conversation 채팅을 여세요. [Conversation Mode: 시작하기](../conversation/getting-started.md)를 참고하세요.
 
 1. 메시지 입력란에 `/scene`과 짧은 설명을 입력하세요. `/rp`도 똑같이 동작합니다. 예: `/scene we sneak into the old library at midnight`
-2. <kbd>Enter</kbd>를 누르세요. **Scene Prompt Setup**(장면 프롬프트 설정)이 열립니다.
+2. <kbd>Enter</kbd>를 누르세요. **Scene prompt setup**(장면 프롬프트 설정)이 열립니다.
 3. **Scene persona**(장면 페르소나)가 보이면 나를 연기할 페르소나를 고르세요. **Use the Conversation persona**(대화 페르소나 사용)는 Conversation의 페르소나를 그대로 씁니다.
 4. **Scene characters**(장면 캐릭터)가 보이면 **Let the scene planner choose characters**(장면 플래너가 캐릭터를 선택하도록 허용)를 켜 둔 채로 두어 Marinara가 고르게 하세요. 또는 끄고 캐릭터를 한 명 이상 고르세요.
 5. **Prompt preset**(프롬프트 프리셋)을 고르세요. 기본 Roleplay [설정 프로필](../chats/settings-profiles.md#choosing-the-default-profile)의 프리셋을 쓰려면 **None**(없음)으로 두세요. Marinara는 다음 장면을 위해 이 선택을 기억합니다.
 6. **POV**(시점)에서 **First Person**(1인칭), **Second Person**(2인칭), **Third Person**(3인칭) 중 하나를 고르세요.
 7. **Tense**(시제)에서 **Past**, **Present**, **Future** 중 하나를 고르세요.
 8. 선택 사항: 장면을 이끌 메모를 **Extra instructions**(추가 지침)에 입력하세요.
-9. **Plan Scene**(장면 계획)을 클릭하세요.
+9. **Plan scene**(장면 계획)을 클릭하세요.
 
 장면은 채팅 목록에 새 Roleplay 채팅으로 열리며, 상황을 잡아 주는 여는 메시지가 함께 표시됩니다. 장면을 만들지 않고 그만두려면 설정 창에서 **Cancel**(취소)을 클릭하세요.
 
 대화 기록이 충분하면 `/scene`만 입력해도 됩니다. 대화에 아직 메시지가 없으면 Marinara는 설명을 덧붙이거나 먼저 대화를 나누라고 안내합니다.
 
-캐릭터도 장면을 시작하자고 제안할 수 있습니다. 그 캐릭터의 답변 옆에 **Set up scene**(장면 설정) 초대가 나타납니다. 초대를 클릭해 **Scene Prompt Setup**을 연 다음 3단계부터 이어서 진행하세요. **Cancel**은 설정을 닫으며, 새로고침한 뒤에도 초대는 그대로 남습니다.
+캐릭터도 장면을 시작하자고 제안할 수 있습니다. 그 캐릭터의 답변 옆에 **Set up scene**(장면 설정) 초대가 나타납니다. 초대를 클릭해 **Scene prompt setup**을 연 다음 3단계부터 이어서 진행하세요. **Cancel**은 설정을 닫으며, 새로고침한 뒤에도 초대는 그대로 남습니다.
 
 장면은 다음과 같이 시작됩니다.
 
@@ -79,7 +79,7 @@ Marinara는 그 메시지까지(그 메시지 포함)의 메시지로 새 단독
 
 ## 장면의 콘텐츠 등급
 
-Marinara는 장면을 계획할 때 장면의 내용에 따라 **SFW**(일반용) 또는 **NSFW**(성인용) 등급을 정하며, 장면의 콘텐츠 규칙은 그 등급을 따릅니다. Game Mode 채팅에서 시작한 장면은 대신 해당 게임의 콘텐츠 등급, 등급 지침, 폭력 묘사 수준, 스토리 스타일, 콘텐츠 제한 사항을 따릅니다. [스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항](../game/getting-started.md#story-style-violence-and-content-boundaries)을 참고하세요.
+Marinara는 장면을 계획할 때 장면의 내용에 따라 **SFW**(일반용) 또는 **NSFW**(성인용) 등급을 정하며, 장면의 콘텐츠 규칙은 그 등급을 따릅니다. Game Mode 채팅에서 시작한 장면은 대신 해당 게임의 콘텐츠 등급, 등급 지침, 폭력 묘사 수준, 스토리 스타일, 콘텐츠 제한 사항을 따릅니다. [스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항](../game/story-settings.md#story-style-violence-and-content-boundaries)을 참고하세요.
 
 ## 장면과 연결된 채팅
 

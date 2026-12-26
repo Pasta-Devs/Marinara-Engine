@@ -1,6 +1,6 @@
 # Gałęzie czatu
 
-Gałąź to kopia czatu do wybranej wiadomości. Pozwala sprawdzić inny przebieg, a oryginał pozostaje bezpieczny. Ten przewodnik opisuje tworzenie, przełączanie, wyświetlanie, zmianę nazwy, usuwanie, eksport i import gałęzi.
+Gałąź to kopia czatu do wybranej wiadomości. Pozwala sprawdzić inny przebieg, a oryginał pozostaje bezpieczny.
 
 Wszystkie gałęzie jednego czatu są zgrupowane. Na liście czatów czat zachowuje jeden wiersz i pokazuje liczbę gałęzi. Gdy co najmniej jedna gałąź w grupie ma zapisane, z którego czatu powstała, kliknij tę liczbę, żeby rozwinąć drzewo; gałąź bez takiego zapisu znajduje się bezpośrednio pod czatem. Jeśli żadna gałąź w grupie nie ma tego zapisu (starsze lub zaimportowane gałęzie), grupa zostaje w jednym wierszu, a jej gałęzie otwiera się z sekcji **Chat Branches** (gałęzie czatu). Gałąź utworzona z gałęzi jest zagnieżdżona pod nią, więc widać drzewo. Każda gałąź ma nazwę wyświetlaną i czas ostatniej aktywności, więc da się je opisać na przykład jako "przyjazne zakończenie" i "mroczne zakończenie". Nazwa wyświetlana jest niezależna od nazwy czatu. Grupa Game zajmuje jeden wiersz, bo sesje Game to numerowane sesje, a nie gałęzie.
 
@@ -17,7 +17,7 @@ Nowa gałąź:
 - Używa tych samych ustawień **Card Field Alternatives** (alternatywne pola karty) co czat źródłowy. Zmiana któregoś z nich w gałęzi nie wpływa na czat źródłowy. Zobacz [Alternatywne pola w wybranych czatach](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Kopiuje każdą wiadomość ze wszystkimi swipe'ami i informacją o tym, który swipe był aktywny. Zobacz [Działania na wiadomości](messages.md).
 - Kopiuje stan trackerów i stan gry powiązane ze skopiowanymi wiadomościami.
-- Zachowuje pracę Advanced Memory w czacie w trybie Roleplay. Wspomnienia wcześniejszych, zakończonych scen pozostają gotowe do przywołania. Scena, od której tworzysz gałąź, znów staje się sceną w toku, a jej stare wspomnienia zostają odrzucone. Zobacz [Memory Recall i podsumowania czatu](../agents/memory.md).
+- Zachowuje pracę Advanced Memory w czacie w trybie Roleplay. Wspomnienia wcześniejszych, zakończonych scen pozostają gotowe do przywołania. Scena, od której tworzysz gałąź, znów staje się sceną w toku, a jej stare wspomnienia zostają odrzucone. Zobacz [Zaawansowane przywoływanie wspomnień](../agents/advanced-memory.md#prepare-existing-history).
 - Zostaje w tym samym folderze czatów co czat źródłowy.
 
 Podsumowania dzienne i tygodniowe nie są przenoszone. Podsumowania bieżące, które w całości mieszczą się w skopiowanych wiadomościach, są przenoszone. Podsumowania, które przekraczają punkt utworzenia gałęzi, oraz stare podsumowania bez danych o wiadomościach są pomijane, a gałąź tworzy je od nowa.
@@ -26,7 +26,7 @@ Jeśli to nie zadziałało: w czacie sceny przycisk **Branch from here** się ni
 
 ## Sekcja Chat Branches
 
-Otwórz **Chat Settings** (ustawienia czatu) i rozwiń sekcję **Chat Branches** pod **Chat Name** (nazwa czatu). Jej nagłówek pokazuje liczbę gałęzi. Na komputerze możesz wydzielić ją do osobnego okna. Zobacz [Panel **Chat Settings** – przegląd](chat-settings.md#popping-a-section-out-into-its-own-window).
+Otwórz **Chat Settings** (ustawienia czatu) i rozwiń sekcję **Chat Branches** pod **Chat Name** (nazwa czatu). Jej nagłówek pokazuje liczbę gałęzi. Na komputerze możesz wydzielić ją do osobnego okna. Zobacz [Wydzielanie sekcji do osobnego okna](windows-and-layouts.md#pop-a-section-out-into-its-own-window).
 
 Sekcja wypisuje wszystkie gałęzie czatu, a oglądana gałąź jest na pierwszym miejscu. Każdy wiersz pokazuje nazwę wyświetlaną i czas ostatniej aktualizacji. Kliknij wiersz, żeby przełączyć się na tę gałąź.
 
@@ -37,7 +37,7 @@ Przyciski nad listą:
 | **Branch graph** (graf gałęzi) | Otwiera okno grafu. Opis poniżej. |
 | **JSONL**, **Text**, **Markdown**, **Story** | Eksportują oglądaną gałąź. Zobacz [Eksport i import czatów](export-import.md). |
 | **Export a range** (eksport zakresu) | Eksportuje część czatu. Niedostępne w trybie Game. Zobacz [Eksport i import czatów](export-import.md#export-part-of-a-chat). |
-| **Import** (import) | Dodaje plik `.jsonl` jako nową gałąź. Opis poniżej. |
+| **Import** (import) | Dodaje plik `.jsonl` jako nową gałąź. Zobacz [Import czatu jako nowej gałęzi](export-import.md#import-a-chat-as-a-new-branch). |
 | **Stats** (statystyki) | Otwiera statystyki czatu dla oglądanej gałęzi. |
 
 ### Wyświetlanie grafu gałęzi
@@ -65,6 +65,8 @@ Graf aktualizuje się po utworzeniu gałęzi, zmianie nazwy lub usunięciu czatu
 
 Pusta albo niezmieniona nazwa jest ignorowana.
 
+<a id="delete-a-branch"></a>
+
 ### Usuwanie gałęzi
 
 1. W sekcji **Chat Branches** kliknij przycisk z koszem w wierszu gałęzi.
@@ -76,10 +78,7 @@ Przy co najmniej dwóch gałęziach na dole sekcji pojawia się przycisk **Delet
 
 ### Importowanie pliku jako nowej gałęzi
 
-1. W sekcji **Chat Branches** kliknij **Import**.
-2. Wybierz plik `.jsonl` wyeksportowany z aplikacji SillyTavern lub Marinara Engine.
-
-Marinara dodaje go jako nową gałąź w grupie bieżącego czatu, pokazuje komunikat "Imported N messages as a new branch" i przełącza się na nią.
+**Import** w sekcji **Chat Branches** dodaje plik `.jsonl` z aplikacji SillyTavern lub Marinara do otwartego czatu jako nową gałąź. Zobacz [Import czatu jako nowej gałęzi](export-import.md#import-a-chat-as-a-new-branch).
 
 ## Jak gałęzie są ze sobą powiązane
 
@@ -89,3 +88,10 @@ Ta sekcja jest dla osób, które budują rozwiązania na danych gałęzi.
 - Utworzenie gałęzi z gałęzi zapisuje tę gałąź jako rodzica, a nie pierwotny czat główny.
 - Gdy co najmniej jedna gałąź w grupie ma zapisane źródło, kliknięcie liczby na liście czatów rozwija drzewo. Gałąź o nieznanym źródle znajduje się bezpośrednio pod czatem. Grupa bez żadnego znanego źródła zajmuje jeden wiersz, a do jej gałęzi przechodzi się z sekcji **Chat Branches**.
 - Usunięcie czatu nadrzędnego nie zmienia zapisanego źródła jego dzieci. Usunięcie całej grupy usuwa każdy jej czat.
+
+## Powiązane przewodniki
+
+- [Eksportowanie i importowanie czatów](export-import.md): eksport gałęzi lub import z pliku.
+- [Zarządzanie listą czatów](managing-chats.md): grupy gałęzi na liście czatów.
+- [Sceny: odgałęzienie Roleplay](../roleplay/scenes.md): **Sklonuj od tego miejsca** w czatach scen.
+- [Akcje wiadomości](messages.md): swipe'y kopiowane przez gałąź.

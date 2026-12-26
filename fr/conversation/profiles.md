@@ -6,12 +6,12 @@ Ce n'est pas un profil de réglages (un ensemble enregistré d'options de chat, 
 
 ## Où se trouvent ces champs
 
-Les champs sont dans un onglet nommé **Convo**.
+Les champs se trouvent dans la section **Conversation** de l'éditeur.
 
 1. Ouvre le personnage dans le **Character Editor** (éditeur de personnage), ou la persona dans le **Persona Editor** (éditeur de persona). Pour y aller, ouvre le panneau **Personnages** ou **Personas** depuis la barre du haut, puis clique sur la fiche (voir [Créer et modifier des personnages](../characters/creating-and-editing-characters.md) et [Personas utilisateur](../characters/personas.md)).
-2. Clique sur l'onglet **Convo**.
+2. Clique sur **Conversation** dans le panneau latéral de l'éditeur.
 
-L'onglet contient **Convo Display Name**, **About Me** et **Convo Behavior**. Sur un personnage, il a aussi **Weekly schedule** (avec **Edit schedule** ou **Create schedule**, voir [emplois du temps](schedules.md)). Les directives pour les selfies du personnage se trouvent désormais dans l'onglet **Images** (images), sous **Selfie instructions** (instructions pour les selfies) (voir [Selfies](selfies.md)).
+La section contient **Convo Display Name**, **About Me** et **Convo Behavior**. Sur un personnage, elle a aussi **Weekly schedule** (avec **Edit schedule** ou **Create schedule**, voir [emplois du temps](schedules.md)). Les directives pour les selfies du personnage se trouvent dans la section **Images** (images), sous **Selfie instructions** (instructions pour les selfies) (voir [Selfies](selfies.md)).
 
 ## Définir un nom d'affichage
 

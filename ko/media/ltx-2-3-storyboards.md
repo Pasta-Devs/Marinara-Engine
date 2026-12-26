@@ -1,6 +1,6 @@
 # Game Mode의 LTX 2.3 스토리보드
 
-이 가이드에서는 로컬 LTX 2.3 ComfyUI 이미지-투-비디오 워크플로를 Game Mode(게임 모드) 스토리보드에 연결해, 스토리보드 프레임 하나하나를 짧은 동영상 클립으로 만드는 방법을 설명합니다. 로컬 GPU와 ComfyUI를 갖춘 플레이어를 위한 고급 설정입니다. 이 기능을 Story Mode라고 부르는 플레이어도 있습니다. Marinara에서 컨트롤 이름은 **Game Mode**와 **Storyboards**(스토리보드)입니다.
+이 가이드에서는 로컬 LTX 2.3 ComfyUI 이미지-투-비디오 워크플로를 Game Mode(게임 모드) 스토리보드에 연결해, 스토리보드 프레임 하나하나를 짧은 동영상 클립으로 만드는 방법을 설명합니다. 로컬 GPU와 ComfyUI를 갖춘 플레이어를 위한 고급 설정이며, [ComfyUI 동영상 워크플로](comfyui.md#comfyui-video-workflows)를 바탕으로 합니다. 이 기능을 Story Mode라고 부르는 플레이어도 있습니다. Marinara에서 컨트롤 이름은 **Game Mode**와 **Storyboards**(스토리보드)입니다.
 
 이 설정은 **Krea 2** 첫 프레임 이미지와 **Z-Image Turbo Narrative** Image Style을 기준으로 다듬었습니다. 서술형 자연어 장면 프롬프트를 받아들이는 이미지 계정이라면 다른 것도 동작할 것입니다. LTX 동영상은 ComfyUI에서 로컬로 렌더링됩니다. 첫 프레임 이미지가 로컬에서 만들어지는지 호스팅 서비스에서 만들어지는지는 고른 이미지 계정에 따라 달라집니다.
 
@@ -18,11 +18,11 @@
 
 다음이 필요합니다.
 
-1. Marinara가 접근할 수 있고 제대로 동작하는 로컬 ComfyUI. [ComfyUI 워크플로 설정](../media/comfyui.md)을 참고하세요.
+1. Marinara가 접근할 수 있고 제대로 동작하는 로컬 ComfyUI. [ComfyUI 워크플로 설정](comfyui.md)을 참고하세요.
 2. VRAM(그래픽 카드의 메모리)이 충분한 GPU. 8 GB 카드라면 480p, 키프레임 1개로 첫 테스트를 할 수 있습니다.
 3. 편집 가능한 `ltx-director-simple` 워크플로(또는 ComfyUI에서 끝까지 실행되는 동등한 LTX 2.3 이미지-투-비디오 그래프)와 그 API 형식 내보내기 파일인 `ltx-director-simple-api`.
 4. 첫 프레임 삽화를 만들 Marinara의 이미지 계정.
-5. **Agents → Agent Organizer**(에이전트 → Agent Organizer)에서 다운로드하고 **Chat Settings → Agents**(채팅 설정 → 에이전트)에서 해당 게임에 켠 **Storyboard** 에이전트. [스토리보드 에이전트 가이드](storyboard.md)를 참고하세요.
+5. **Agents → Agent Organizer**(에이전트 → Agent Organizer)에서 다운로드하고 **Chat Settings → Agents**(채팅 설정 → 에이전트)에서 해당 게임에 켠 **Storyboard** 에이전트. [스토리보드 에이전트 가이드](../game/storyboard.md)를 참고하세요.
 
 편집용 워크플로와 API 내보내기 파일은 서로 다른 파일입니다. ComfyUI에서 `ltx-director-simple`을 열고, ComfyUI Manager가 누락되었다고 알려 주는 사용자 지정 노드를 모두 설치한 다음, 그래프를 그 자리에서 테스트하세요. Marinara에는 `ltx-director-simple-api`를 가져오세요. 노드나 모델을 바꿀 때마다 그래프를 API 형식으로 다시 내보내고 Marinara 계정에 저장된 JSON을 교체하세요. 일반 비주얼 편집기용 워크플로를 Marinara에 붙여넣지 마세요.
 
@@ -41,6 +41,8 @@
 ```
 
 LTX Director 노드는 여전히 이미지 컨디셔닝, 가이드 데이터, 오디오, 두 단계 샘플링을 처리할 수 있습니다. "간단하다"는 말은 Marinara가 Prompt Relay 타임라인 대신 앞뒤가 이어지는 이미지-투-비디오 문단 하나를 보낸다는 뜻입니다.
+
+<a id="placeholders"></a>
 
 ### 플레이스홀더
 
@@ -252,7 +254,7 @@ GPU 계열과, ComfyUI가 텍스트 인코더, VAE, 업스케일러를 올린 �
 
 ## 관련 가이드
 
-- [스토리보드 에이전트 가이드](storyboard.md)
-- [ComfyUI 워크플로 설정](../media/comfyui.md)
-- [장면 동영상 생성](../media/scene-video.md)
-- [Game Mode: 시작하기](getting-started.md)
+- [ComfyUI 워크플로 설정](comfyui.md)
+- [장면 동영상 생성](scene-video.md)
+- [스토리보드 에이전트 가이드](../game/storyboard.md)
+- [Game Mode: 시작하기](../game/getting-started.md)

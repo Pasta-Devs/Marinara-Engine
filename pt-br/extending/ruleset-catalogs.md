@@ -28,10 +28,15 @@ O cabeçalho fica em `catalogs`, no nível superior do arquivo, ao lado de `gm`.
 ```
 
 - `id` e `label`: o ID segue as regras de IDs da ficha; o rótulo dá nome ao seletor.
-- `holds`: `"rows"` (padrão, usado por todos os catálogos anteriores a esta versão), `"creatures"` ou `"items"`. Um catálogo de criaturas é um bestiário lido pela luta, e um catálogo de itens lista o que um grupo carrega. Nenhum dos dois escreve em fichas, declara `feeds` ou aparece no seletor. Veja [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) e [Itens](ruleset-items.md) abaixo.
+- `holds`: `"rows"` (padrão), `"creatures"` ou `"items"`. Um catálogo de criaturas é um bestiário lido pela luta, e um catálogo de itens lista o que um grupo carrega. Nenhum dos dois escreve em fichas, declara `feeds` ou aparece no seletor. Veja [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) e [Itens](ruleset-items.md) abaixo.
 - `feeds`: de uma a oito listas da ficha onde as entradas podem escrever. Obrigatório num catálogo de linhas e recusado num catálogo de criaturas ou de itens. Uma entrada não pode escrever em outra lista nem colocar um valor que suas colunas não aceitam.
 - `filters`: opcional, até oito. Define como filtrar o seletor: `number`, um valor `text` ou `tags` (várias palavras). `startFrom` nomeia um campo usado ao abrir: um personagem cujo Calling é Tinker vê primeiro entradas Tinker.
 - `units`: opcional. Define o significado de alcance ou tamanho de área no bloco `mechanics` de uma entrada.
+- `entries`: as próprias entradas, até 2.000 (veja [Uma entrada](#an-entry)).
+- `asset`: opcional, em um pacote no lugar de `entries`. O caminho do arquivo próprio do catálogo, `catalogs/<catalog id>.json`, para uma lista longa demais para o arquivo de conjunto de regras de 512 KB (veja [Como arquivo de pacote](writing-rulesets.md#as-a-package-file)).
+- `from`: opcional. Usa um catálogo inteiro de outro conjunto de regras instalado, como as criaturas do SRD (Capability API 1.220). Entradas ao lado dele complementam as emprestadas ou substituem uma com o mesmo ID. Veja os detalhes em [Catálogos emprestados](ruleset-character-builder.md).
+
+<a id="an-entry"></a>
 
 ## Uma entrada
 
@@ -184,14 +189,13 @@ O que é gasto:
 }
 ```
 
-Uma luta oferece uma reserva assim ao lado das reservas maiores do próprio grupo da magia, e um pagamento com ela aumenta a magia em tantos passos quantos o nível dela estiver acima do da magia: um espaço de pacto de 3º nível paga Magic Missile como um espaço de 3º nível pagaria. Um uso cuja própria reserva está vazia continua sendo oferecido, pago só por uma reserva maior ou por uma que paga por ela, então uma magia de 1º nível é conjurada com um espaço de 2º nível depois que os espaços de 1º nível acabam. `targetsPerCostStep` (1.171, de 1 a 10) nas `mechanics` de uma entrada soma essa quantidade de alvos para cada passo acima em que é paga, até no máximo 20: Hold Person é `"targetCount": 1,
-"targetsPerCostStep": 1`.
+Uma luta oferece uma reserva assim ao lado das reservas maiores do próprio grupo da magia, e um pagamento com ela aumenta a magia em tantos passos quantos o nível dela estiver acima do da magia: um espaço de pacto de 3º nível paga Magic Missile como um espaço de 3º nível pagaria. Um uso cuja própria reserva está vazia continua sendo oferecido, pago só por uma reserva maior ou por uma que paga por ela, então uma magia de 1º nível é conjurada com um espaço de 2º nível depois que os espaços de 1º nível acabam. `targetsPerCostStep` (1.171, de 1 a 10) nas `mechanics` de uma entrada soma essa quantidade de alvos para cada passo acima em que é paga, até no máximo 20: Hold Person é `"targetCount": 1, "targetsPerCostStep": 1`.
 
 É tudo ou nada. Se qualquer parte não puder ser paga, o comando inteiro é recusado, nada muda e o jogador é avisado. Uma entrada sem custo, como um truque ou característica passiva, é aceita sem mudar nada.
 
 ## Dentro do arquivo ou num arquivo próprio
 
-Um catálogo pequeno fica dentro de `ruleset.json`, em `entries` do cabeçalho. Um longo fica num arquivo próprio, nomeado por `asset` no cabeçalho. Cada catálogo tem exatamente uma dessas opções.
+Um catálogo pequeno fica dentro de `ruleset.json`, em `entries` do cabeçalho. Um longo fica num arquivo próprio, nomeado por `asset` no cabeçalho. Um catálogo que não pega nada emprestado tem exatamente uma dessas opções. Um catálogo que usa o de outro conjunto de regras com `from` não tem `asset` e pode trazer `entries` próprias ao lado dele ou nenhuma (veja **Catálogos emprestados** em [Criador de personagens de conjuntos de regras](ruleset-character-builder.md)).
 
 ```json
 { "id": "knacks", "label": "Knacks", "feeds": ["knacks"], "asset": "catalogs/knacks.json" }

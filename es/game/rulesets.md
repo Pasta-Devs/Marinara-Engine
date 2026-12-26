@@ -1,6 +1,8 @@
 # Game Mode: jugar con un conjunto de reglas
 
-Un conjunto de reglas explica a Game Mode cómo funciona un sistema de mesa: qué dados tira una prueba, qué contiene la ficha de personaje, qué recursos se gastan, qué recupera un descanso y, en algunos conjuntos de reglas, cómo se libra una pelea completa. Usa esta guía para obtener un conjunto de reglas, elegirlo para una partida y ver qué cambia al jugar. Una partida sin conjunto de reglas usa las reglas propias de Marinara, descritas en las demás guías de Game Mode.
+Un conjunto de reglas explica a Marinara cómo funciona un sistema de mesa: qué dados tira una prueba, qué contiene la ficha de personaje, qué recursos se gastan, qué recupera un descanso y, en algunos conjuntos de reglas, cómo se libra una pelea completa. Esta guía explica cómo obtener o crear un conjunto de reglas y usar sus pruebas y fichas, en Game Mode y en Roleplay. Una partida sin conjunto de reglas usa las reglas propias de Marinara, descritas en las demás guías de Game Mode.
+
+Para jugar un chat de Roleplay con un conjunto de reglas, consulta [Roleplay: jugar con un conjunto de reglas](../roleplay/rulesets.md).
 
 <a id="get-a-ruleset"></a>
 
@@ -13,14 +15,25 @@ Para instalar un conjunto de reglas oficial, como 5e (SRD 5.1):
 3. Busca el conjunto de reglas. Los conjuntos de reglas están marcados con **Rules** (Reglas).
 4. Selecciona **Install** (Instalar).
 
-Después, empieza una partida nueva y elígelo (consulta más abajo). Los conjuntos de reglas vienen de dos lugares:
+Después, empieza una partida nueva y elígelo (consulta más abajo). Los conjuntos de reglas vienen de tres lugares:
 
 - Los conjuntos de reglas **oficiales** se instalan como se indica arriba.
 - Los conjuntos de reglas **de la comunidad** se importan desde un archivo o desde el repositorio de GitHub de quien los creó. Se archivan según su origen, como `local/ember-roads` o `alice/v20`.
+- **Tus propios** conjuntos de reglas se crean con el [creador de conjuntos de reglas](#make-your-own-ruleset).
 
 Cualquiera de estos también funciona en un chat de Roleplay. Consulta [Roleplay: jugar con un conjunto de reglas](../roleplay/rulesets.md).
 
-Importarlos usa el mismo interruptor **Allow custom Agent imports** (Permitir importaciones de agentes personalizados) que los agentes importados. Mientras está desactivado, los conjuntos de reglas importados se dejan fuera de las partidas nuevas, y las partidas que ya usan uno siguen funcionando. Una partida con un conjunto de reglas importado siempre se juega con la versión exacta con la que se creó. Para escribir el tuyo, consulta [Escribir conjuntos de reglas de Game Mode](../extending/writing-rulesets.md).
+Importarlos usa el mismo interruptor **Allow custom Agent imports** (Permitir importaciones de agentes personalizados) que los agentes importados (**Settings → Advanced → Danger Zone**, Configuración → Avanzado → Zona de peligro). Mientras está desactivado, los conjuntos de reglas importados se dejan fuera de las partidas nuevas, y las partidas que ya usan uno siguen funcionando. Una partida con un conjunto de reglas importado siempre se juega con la versión exacta con la que se creó.
+
+### Importar un archivo de conjunto de reglas
+
+Antes de empezar: activa **Allow custom Agent imports**.
+
+1. Abre el panel **Agents** y elige **Import agents** (Importar agentes), el icono de descarga en la parte superior del panel.
+2. Selecciona **Game Mode ruleset** (Conjunto de reglas de Game Mode) y elige el archivo `.json` o `.ruleset.json` del conjunto de reglas.
+3. Lee la revisión y elige **Import** (Importar).
+
+El conjunto de reglas aparece en la sección **Rules** del panel y en la opción **Rules** del asistente de configuración. Para más detalles, como importar una versión modificada, consulta [Probar tu conjunto de reglas](../extending/writing-rulesets.md#try-your-ruleset). Para escribir un archivo de conjunto de reglas a mano, consulta [Escribir conjuntos de reglas de Game Mode](../extending/writing-rulesets.md).
 
 El texto propio de un conjunto de reglas, como los nombres de las habilidades, los conjuros y el texto para el Game Master (GM), sigue el idioma elegido en **Settings** (Configuración). Un conjunto de reglas oficial descarga solo la traducción de ese idioma, obtiene una nueva cuando cambias de idioma y recurre al inglés para un idioma que no tiene. Un conjunto de reglas importado desde un archivo conserva solo la traducción del idioma que tenías al importarlo. Para cambiarlo, importa el archivo de nuevo.
 
@@ -164,6 +177,8 @@ Algunos números de la ficha pertenecen al conjunto de reglas: un recurso de cla
 
 Los valores vivos pertenecen al mensaje en el que ocurrieron. Si cambias a otra versión de un turno con un swipe (respuesta alternativa), o lo regeneras, la ficha vuelve a como estaba antes de ese turno, así que nada se gasta dos veces.
 
+<a id="edit-the-ruleset-sheet"></a>
+
 ### Editar la ficha del conjunto
 
 Cambia la construcción en sí, por ejemplo tras subir de nivel.
@@ -183,6 +198,76 @@ Si no funcionó y el paquete del conjunto de reglas se eliminó o es más antigu
 Algunos conjuntos de reglas llevan una ficha para todo el grupo, como una tripulación o una compañía. Aparece en la pantalla del juego cerca del mapa, con el nombre que le da el conjunto de reglas. Haz clic en el nombre para abrirla. El GM la mantiene al día igual que la ficha de cada personaje y, donde el conjunto de reglas lo permite, tú también puedes editarla. Si otra persona guardó la ficha del grupo mientras editabas, ves su versión. **Save** (Guardar) la reemplaza por la tuya y **Cancel** (Cancelar) conserva la suya.
 
 Un conjunto de reglas también puede usar **Progress clocks** (Relojes de progreso): círculos divididos en segmentos que el GM va llenando a medida que algo aumenta, como una alarma que se extiende. Aparecen cerca del mapa, cada uno con cuántos segmentos están llenos, y muestran **Done** (Completado) cuando están llenos.
+
+<a id="make-your-own-ruleset"></a>
+
+## Crear tu propio conjunto de reglas
+
+El creador de conjuntos de reglas hace un conjunto pequeño a partir de un formulario: cómo se tiran las pruebas, qué contiene la ficha y qué se le indica al narrador o al GM. Úsalo para un sistema que Marinara no tenga. Un conjunto de reglas que crees funciona como uno instalado, en Roleplay y en Game Mode: aparece en la opción **Rules** del asistente de configuración para las partidas nuevas.
+
+El creador se abre desde la sección **Chat Settings → Ruleset** (Ajustes del chat → Conjunto de reglas) de un chat de Roleplay. Las salas multijugador no tienen esta sección.
+
+Antes de empezar: activa **Allow custom Agent imports** (**Settings → Advanced → Danger Zone**), porque el creador guarda el conjunto de reglas de la misma forma que una importación.
+
+1. Abre un chat de Roleplay, luego **Chat Settings → Ruleset**, y haz clic en **New ruleset…** (Nuevo conjunto de reglas…).
+2. Escribe un **Name** (Nombre).
+3. En **Dice** (Dados), elige cómo se tiran las pruebas (consulta la tabla de abajo). Al elegir uno se rellenan los atributos, las reservas y los contadores iniciales, que puedes cambiar.
+4. Cambia **Difficulties** (Dificultades), **Stats** (Atributos), **Skills** (Habilidades) y el resto del formulario. La mayoría de las secciones se explican en una línea bajo su título.
+5. Haz clic en **Create ruleset** (Crear conjunto de reglas).
+
+Marinara guarda el conjunto de reglas. En un chat sin conjunto de reglas, además activa el nuevo. Un chat que ya tiene un conjunto de reglas lo conserva junto con sus fichas; para cambiar, elige el nuevo conjunto de reglas en la lista.
+
+Si un conjunto de reglas instalado ya tira de la forma que elegiste, la sección **Dice** lo nombra. Cada conjunto de reglas es una ficha aparte en cada personaje, así que, para mantener una sola ficha por personaje, juega o edita ese conjunto de reglas en lugar de crear otro.
+
+| Dados | Cómo se tira una prueba |
+| --- | --- |
+| **d20 + modifier** (d20 + modificador) | Un d20 más el atributo y la habilidad, contra un número de dificultad. |
+| **2d6 bands** (Franjas de 2d6) | 2d6 más el atributo: 10 o más es un acierto fuerte, de 7 a 9 un acierto débil y 6 o menos un fallo. |
+| **Dice pool** (Reserva de dados) | Un dado por cada punto de atributo y de habilidad. Cuenta cada dado que alcanza el número objetivo. Eliges d6 o d10 y el objetivo. |
+| **Highest d6** (d6 más alto) | Un d6 por punto, quedándote con el más alto: 6 es un éxito completo, 4 o 5 uno parcial, y dos 6 un crítico. |
+| **Percentile** (Percentil) | Un d100. La prueba tiene éxito con un resultado igual o inferior al número de la habilidad. |
+| **Hope and Fear** (Esperanza y Miedo) | Dos d12 más el atributo. El dado más alto indica si el resultado llega con Esperanza o con Miedo. |
+| **No dice** (Sin dados) | No se tira nada. El atributo y la habilidad se suman y se comparan con la dificultad. |
+
+<a id="change-a-ruleset-you-made"></a>
+
+### Cambiar un conjunto de reglas que creaste
+
+1. Activa el conjunto de reglas para un chat de Roleplay.
+2. En **Chat Settings → Ruleset**, haz clic en **Edit ruleset** (Editar conjunto de reglas).
+3. Haz tus cambios y haz clic en **Save new version** (Guardar nueva versión).
+
+El chat pasa a la versión nueva y conserva todas las fichas. Renombrar un atributo, una habilidad, una reserva o una columna de lista conserva lo que cada personaje tiene en ella. Otro chat con el mismo conjunto de reglas pasa a la versión nueva cuando haces clic en **Add missing sheets** (Añadir las fichas que faltan) en ese chat. Una partida de Game Mode conserva la versión exacta con la que se creó.
+
+**Edit ruleset** aparece para un conjunto de reglas que creaste o importaste desde un archivo, cuando el formulario puede contenerlo entero: uno que hizo el constructor, o un archivo escrito a mano que solo usa lo que muestra el formulario. No aparece para un conjunto de reglas de un paquete o de un repositorio. El constructor nunca abre un conjunto de reglas que tenga algo más, como reglas de combate o comentarios, así que no puede perder lo que no muestra. Además, solo aparece en un chat que juega la versión más nueva; en un chat con una más antigua, haz clic primero en **Add missing sheets**.
+
+<a id="lay-out-the-sheet"></a>
+
+### Organizar la ficha
+
+| En el formulario | En la ficha |
+| --- | --- |
+| El orden de las filas | Los atributos, las habilidades, las reservas, los contadores, los campos y las pestañas de listas se muestran en el orden del formulario. Arrastra una fila por su tirador para moverla, o coloca el foco en el tirador y pulsa las teclas de flecha arriba y abajo. |
+| El **Group** (Grupo) de un atributo o de una habilidad | Los atributos o las habilidades con el mismo grupo se muestran bajo un mismo encabezado. |
+| **Skill ranks** (Rangos de habilidad) | Los rangos que eliges para cada habilidad en la ficha, cada uno con lo que añade: al total en una tirada de d20 o de 2d6, dados en una reserva, puntos en un percentil. |
+| **Show ranks on the sheet as** (Mostrar los rangos en la ficha como) | Lo que muestra la ficha junto a cada habilidad y salvación entrenada: **Check value (+2)** (Valor de prueba: +2), **Rank name** (Nombre del rango), **Dots (●●○)** (Círculos: ●●○), **Roman numerals (II)** (Números romanos: II) o **Rank number (2)** (Número de rango: 2). Las pruebas y la copia de la ficha que tiene el narrador no cambian. |
+| **Practice meter** (Medidor de práctica) | Cada habilidad entrenada muestra cuánto ha avanzado hacia su siguiente rango, de 0 a 99%. La práctica en la historia hace subir el medidor, y una subida de rango lo reinicia. Puedes corregirlo en la ficha. En **No meter for:** (Sin medidor para), marca un grupo para dejar fuera sus habilidades. |
+| **Number** (Número), **Bar** (Barra) o **Dots** (Círculos) en una reserva o un contador | Solo el número, una barra de relleno a su lado o una fila de círculos rellenos hasta él, un círculo por punto. Más de 20 círculos se muestran como una barra. |
+| **Lists** (Listas) | Cada lista tiene su propia pestaña, con el nombre de la lista salvo que escribas otro nombre de pestaña. Las listas con el mismo nombre de pestaña comparten pestaña. |
+| Las columnas de una lista | Cada fila tiene un nombre, más tus columnas: **Text** (Texto), **Number** o **Checkbox** (Casilla de verificación). La primera columna de casillas de verificación se muestra como una marca de verificación junto a cada nombre. |
+
+<a id="tell-the-narrator-about-your-rules"></a>
+
+### Contarle tus reglas al narrador
+
+La sección **Prompts** contiene lo que se le indica al narrador, o al GM en una partida, sobre tu conjunto de reglas. **Checks** (Pruebas) y **Keeping the sheets** (Mantener las fichas) muestran un valor predeterminado; deja cualquiera de los dos vacío para usarlo. Los saltos de línea se convierten en espacios. Los nombres y los prompts no pueden contener corchetes ni llaves dobles, porque las etiquetas y los macros del narrador los usan.
+
+| Cuadro | Para qué sirve |
+| --- | --- |
+| **Checks** | Cuándo pedir una prueba y cómo elegir la habilidad y la dificultad. |
+| **Keeping the sheets** | Cómo cambian las fichas durante el juego. |
+| **Rules reference** (Referencia de reglas) | Las reglas de la casa y cualquier otra cosa que el narrador deba tener siempre delante. |
+| **World (Game Mode)** (Mundo: Game Mode) | Se lee una vez cuando se crea una partida de Game Mode con el conjunto de reglas, para que su mundo encaje con las reglas. |
 
 ## Guías relacionadas
 

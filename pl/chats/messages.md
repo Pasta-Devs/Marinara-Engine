@@ -45,12 +45,12 @@ Tryby Roleplay i Conversation zachowują osobne ustawienia. Obowiązują one we 
 | **Stored guidance** (zapisana wskazówka) | Pokazuje wskazówkę, która pokierowała tą odpowiedzią. Tylko przy odpowiedziach powstałych na podstawie wskazówki albo przez Impersonate. |
 | **View model thoughts** (podgląd myśli modelu) | Otwiera ukryte rozumowanie modelu. Tylko wtedy, gdy model zwrócił rozumowanie. |
 | **Show original before rewrite** (pokazanie oryginału) / **Show rewritten version** (pokazanie wersji przepisanej) | Przełącza między tekstem oryginalnym a przepisanym, gdy agent (pomocnik działający obok odpowiedzi) przepisał wiadomość. |
-| **Mark as new start** (oznacz jako nowy początek) | Tylko w trybie Roleplay. Gdy włączona jest funkcja Advanced Memory (pamięć długoterminowa aplikacji Marinara Engine), pamięć modelu o czacie zaczyna się od tej wiadomości. Zobacz [Memory Recall i podsumowania czatu](../agents/memory.md). |
+| **Mark as new start** (oznacz jako nowy początek) | Tylko w trybie Roleplay. Gdy włączona jest funkcja Advanced Memory (pamięć długoterminowa aplikacji Marinara Engine), pamięć modelu o czacie zaczyna się od tej wiadomości. Zobacz [Zaawansowane przywoływanie wspomnień](../agents/advanced-memory.md). |
 | **Speak** (czytaj na głos) / **Stop speaking** (zatrzymaj odczyt) | Czyta wiadomość na głos, gdy synteza mowy jest włączona. |
 | **Voice controls** (sterowanie odczytem) | Tylko w trybie Roleplay. Otwiera opcje czytania, wstrzymania, wyczyszczenia dźwięku z pamięci podręcznej i zmiany głośności dla tej wiadomości. |
 | **Pause speaking** (wstrzymanie mowy) / **Resume speaking** (wznowienie mowy) / **Restart speaking** (odtworzenie mowy od nowa) | Steruje odczytem na głos, gdy włączona jest funkcja Text to Speech (synteza mowy, czyli głos czytający wiadomości) i trwa odczyt. |
 
-Więcej: [Peek Prompt](peek-prompt.md), [Gałęzie czatu](branches.md), [Sceny](../roleplay/scenes.md) (czat sceny to krótki czat w trybie Roleplay odgałęziony od innego czatu), [Tłumaczenie wiadomości](../integrations/message-translation.md), [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md), [Sterowane generowanie i Impersonate](guided-and-impersonate.md), [prywatne notatki](../roleplay/getting-started.md#your-private-notes).
+Więcej: [Peek Prompt](peek-prompt.md), [Gałęzie czatu](branches.md), [Sceny](../roleplay/scenes.md) (czat sceny to krótki czat w trybie Roleplay odgałęziony od innego czatu), [Tłumaczenie wiadomości](../integrations/message-translation.md), [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md), [Sterowane generowanie i Impersonate](guided-and-impersonate.md), [prywatne notatki](../roleplay/commands.md#your-private-notes).
 
 ## Edytowanie wiadomości
 
@@ -61,20 +61,20 @@ Więcej: [Peek Prompt](peek-prompt.md), [Gałęzie czatu](branches.md), [Sceny](
 
 Dwa ustawienia w **Settings → General → Input & Editing** (ustawienia, ogólne, wprowadzanie i edycja) pozwalają szybciej zacząć edycję. Oba są domyślnie włączone.
 
-- **Up Arrow edits last message** (edycja ostatniej wiadomości strzałką w górę): naciśnij <kbd>Up</kbd>, gdy pole wpisywania jest puste.
-- **Double-click edits messages** (edycja wiadomości dwukrotnym kliknięciem): kliknij dwukrotnie albo dotknij dwukrotnie wiadomości w trybie Roleplay.
+- **Strzałka w górę edytuje ostatnią wiadomość**: naciśnij <kbd>Up</kbd>, gdy pole wpisywania jest puste.
+- **Podwójne kliknięcie edytuje wiadomości**: kliknij dwukrotnie albo dotknij dwukrotnie wiadomości w trybie Roleplay.
 
 ## Usuwanie wiadomości
 
-1. Kliknij **Delete** na wiadomości. Otwiera się okno **Delete message** (usunięcie wiadomości).
+1. Kliknij **Delete** na wiadomości. Otwiera się okno **Usuń wiadomość**.
 2. Wybierz jedną z opcji.
 
 | Opcja | Do czego służy |
 | --- | --- |
-| **Delete only this swipe (1/3)** (usunięcie tylko tego swipe'a) | Usuwa swipe, który właśnie widzisz. Pojawia się tylko wtedy, gdy wiadomość ma więcej niż jeden swipe. |
-| **Delete all other swipes** (usunięcie wszystkich pozostałych swipe'ów) | Zachowuje oglądany swipe i usuwa resztę. Pojawia się tylko wtedy, gdy wiadomość ma więcej niż jeden swipe. |
-| **Delete this message** (usunięcie tej wiadomości) | Usuwa wiadomość razem ze wszystkimi jej swipe'ami. |
-| **Delete more** (usunięcie kolejnych) | Zaznacza tę wiadomość i każdą poniżej, a potem otwiera pasek zaznaczania. |
+| **Usuń tylko ten swipe (1/3)** | Usuwa swipe, który właśnie widzisz. Pojawia się tylko wtedy, gdy wiadomość ma więcej niż jeden swipe. |
+| **Usuń wszystkie pozostałe swipe'y** | Zachowuje oglądany swipe i usuwa resztę. Pojawia się tylko wtedy, gdy wiadomość ma więcej niż jeden swipe. |
+| **Usuń tę wiadomość** | Usuwa wiadomość razem ze wszystkimi jej swipe'ami. |
+| **Usuń więcej** | Zaznacza tę wiadomość i każdą poniżej, a potem otwiera pasek zaznaczania. |
 | **Cancel** | Zamyka okno. |
 
 Na pasku zaznaczania klikaj wiadomości, żeby dodać je do zaznaczenia. **Select all messages above** (zaznaczenie wszystkich wiadomości powyżej) i **Select all messages below** (zaznaczenie wszystkich wiadomości poniżej) rozszerzają zaznaczenie, **Unselect all** (odznaczenie wszystkich) je czyści, a **Delete selected** (usunięcie zaznaczonych) usuwa zaznaczone wiadomości. Pasek pokazuje, ile wiadomości jest zaznaczonych.
@@ -89,7 +89,7 @@ Swipe to jedna wersja odpowiedzi AI. Jedna wiadomość może mieścić kilka swi
 - Pole liczbowe przenosi do wybranego swipe'a. Wpisz numer i naciśnij <kbd>Enter</kbd>. Etykieta pola to **Jump to swipe 1-N**.
 - Gdy widzisz najnowszy swipe, przycisk do przodu zmienia się w **Generate next swipe** (wygenerowanie kolejnego swipe'a) i tworzy nowy swipe.
 
-Ostatniego swipe'a nie da się usunąć. Aplikacja zgłasza wtedy "Cannot delete the last remaining swipe". Użyj zamiast tego opcji **Delete this message**.
+Ostatniego swipe'a nie da się usunąć. Aplikacja zgłasza wtedy "Cannot delete the last remaining swipe". Użyj zamiast tego opcji **Usuń tę wiadomość**.
 
 ## Ponowne generowanie, kontynuacja i ponowna próba
 
@@ -121,11 +121,11 @@ Kliknij **Hide from AI**, żeby w kolejnych turach wiadomość nie trafiała do 
 
 W czacie grupowym w trybie Roleplay przycisk **Hide from AI** otwiera wybór awatarów. Wybierz awatar grupy, żeby ukryć wiadomość przed wszystkimi, albo jedną lub kilka postaci, żeby ukryć ją tylko przed nimi. Znacznik z przekreślonym okiem na wiadomości pokazuje, kto jej nie widzi. W czacie z jedną postacią przycisk od razu ukrywa albo odkrywa wiadomość.
 
-Jeśli ukryjesz wiadomość przed jedną postacią, ta postać nadal dostaje zawarty w niej szept, ale nic z reszty wiadomości. Ukrycie przed wszystkimi usuwa też szepty. Zobacz [Szepty i sekrety](../roleplay/getting-started.md#whispers-and-secrets).
+Jeśli ukryjesz wiadomość przed jedną postacią, ta postać nadal dostaje zawarty w niej szept, ale nic z reszty wiadomości. Ukrycie przed wszystkimi usuwa też szepty. Zobacz [Szepty i sekrety](../roleplay/commands.md#whispers-and-secrets).
 
 Aby ukryć zakres wiadomości, użyj komend `/hide` i `/unhide`. Zobacz [Lista komend slash](slash-commands.md). Numery wiadomości zaczynają się od 1 przy pierwszej wiadomości.
 
-Gdy w funkcji Advanced Memory włączona jest opcja **Decide who sees new messages** (decydowanie, kto widzi nowe wiadomości), nowe wiadomości w czacie grupowym, w którym postacie odpowiadają po kolei, są automatycznie ukrywane przed nieobecnymi postaciami. Twój własny wybór zawsze ma pierwszeństwo. Zobacz [Decydowanie, kto widzi nowe wiadomości](../agents/memory.md#deciding-who-sees-new-messages).
+Gdy w funkcji Advanced Memory włączona jest opcja **Decide who sees new messages** (decydowanie, kto widzi nowe wiadomości), nowe wiadomości w czacie grupowym, w którym postacie odpowiadają po kolei, są automatycznie ukrywane przed nieobecnymi postaciami. Twój własny wybór zawsze ma pierwszeństwo. Zobacz [Decydowanie, kto widzi nowe wiadomości](../agents/advanced-memory.md#deciding-who-sees-new-messages).
 
 <a id="message-display-toggles"></a>
 
@@ -138,4 +138,11 @@ Znajdują się w **Settings → Advanced → Message Tools** (ustawienia, zaawan
 | **Show message numbers** (pokazywanie numerów wiadomości) | Wyłączony | Numer na każdej wiadomości – te same numery, których używają `/goto`, `/hide` i `/unhide`. |
 | **Show token usage on messages** (pokazywanie zużycia tokenów na wiadomościach) | Wyłączony | Tokeny promptu i odpowiedzi dla każdej odpowiedzi AI (token to mały kawałek tekstu, który liczy model), a jeśli dane są dostępne, także trafienia w pamięci podręcznej i czas odpowiedzi. |
 | **Show model name on messages** (pokazywanie nazwy modelu na wiadomościach) | Wyłączony | Model, który napisał każdą odpowiedź. |
-| **Show "older messages not sent" note** (pokazanie informacji o niewysłanych starszych wiadomościach) | Włączony | Informację pod odpowiedzią, na przykład "1109 older messages not sent", gdy starsze wiadomości nie zmieściły się w prompcie. Informacje o uciętej albo pustej odpowiedzi pokazują się zawsze. |
+| **Show when older messages were left out** (pokazywanie, kiedy pominięto starsze wiadomości) | Włączony | Informację pod odpowiedzią, na przykład "1109 older messages not sent", gdy starsze wiadomości nie zmieściły się w prompcie. Informacje o uciętej albo pustej odpowiedzi pokazują się zawsze. |
+
+## Powiązane przewodniki
+
+- [Wysyłanie wiadomości i odpowiedzi strumieniowe](sending-and-streaming.md): wysyłanie, zatrzymywanie i ponawianie odpowiedzi.
+- [Gałęzie czatu](branches.md): **Utwórz gałąź od tego miejsca** i lista gałęzi.
+- [Sterowane generowanie i Impersonate](guided-and-impersonate.md): sterowane ponowne generowanie i zapisane wskazówki.
+- [Komendy slash](slash-commands.md): `/continue`, `/hide`, `/unhide` i `/goto`.

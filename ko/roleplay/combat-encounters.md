@@ -1,10 +1,12 @@
 # 전투 인카운터(Roleplay)
 
-이 가이드에서는 Roleplay의 전투 인카운터를 설명합니다. 전투 인카운터는 Roleplay 장면에 체력 막대, 적과 파티 목록, 전투 로그를 갖춘 턴제 전투 화면을 더합니다. 선택 기능이며, 이 기능을 쓰지 않는 채팅은 지금까지와 똑같이 동작합니다. Game Mode에는 이와 별개인 자체 전투가 있습니다. [Game Mode: 전투](../game/combat.md)를 참고하세요.
+이 가이드에서는 Roleplay의 전투 인카운터를 설명합니다. 전투 인카운터는 Roleplay 장면에 체력 막대, 적과 파티 목록, 전투 로그를 갖춘 턴제 전투 화면을 더합니다. 선택 기능이며, 이 기능을 쓰지 않는 채팅은 일반 Roleplay로 진행됩니다. Game Mode에는 이와 별개인 자체 전투가 있습니다. [어떤 전투인가요?](../game/combat.md#which-combat-is-this)를 참고하세요.
 
 ## 전투 켜기
 
 에이전트는 답변과 나란히 실행되는 도우미입니다. **Combat**(전투) 에이전트는 전투 기능을 더합니다. 기본값은 꺼짐이므로 채팅마다 켜야 합니다.
+
+시작하기 전에: **Agents → Agent Organizer**(에이전트 → 에이전트 오거나이저)에서 **Combat**을 설치하세요.
 
 1. 채팅을 여세요. 채팅 안의 슬라이더 버튼으로 **Chat Settings**(채팅 설정)를 여세요.
 2. **Agents**(에이전트)로 이동하세요.
@@ -56,15 +58,20 @@ AI가 턴을 처리하는 동안에는 "Processing action..."이 표시되고 �
 
 요약이 실패하면 버튼이 **Close Anyway**(그래도 닫기)로 바뀝니다. 이 버튼을 클릭하면 요약 없이 장면으로 돌아갑니다.
 
+## 캐릭터가 전투를 시작하게 하기
+
+**Combat** 명령을 켜면 장면이 전투로 이어질 때 캐릭터가 `[combat]`으로 전투를 시작할 수 있습니다. [캐릭터가 전투를 시작하게 하기](commands.md#let-characters-start-a-fight)를 참고하세요.
+
 ## Game Mode 전투와의 차이
 
-- Roleplay 인카운터는 **Encounter**로 직접 시작합니다. Game Mode에서는 이야기에 필요할 때 Game Master가 전투를 시작합니다.
+- Roleplay 인카운터는 **Encounter**로 시작하거나 캐릭터가 **Combat** 명령으로 시작합니다. Game Mode에서는 이야기에 필요할 때 Game Master가 전투를 시작합니다.
 - Roleplay 전투에는 **Combat** 에이전트가 필요합니다. Game Mode 전투에는 필요하지 않습니다.
 - 두 시스템은 서로 다른 전투 화면을 씁니다.
 
 ## 관련 가이드
 
 - [Roleplay Mode: 시작하기](getting-started.md)
+- [Roleplay 명령](commands.md)
 - [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)
 - [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)
 - [Game Mode: 전투](../game/combat.md)

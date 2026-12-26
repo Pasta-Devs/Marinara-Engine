@@ -13,7 +13,7 @@
 ## 作者如何设置
 
 1. 在 Character Editor 里打开这个角色，见[创建和编辑角色](creating-and-editing-characters.md)。
-2. 打开 **Player Setup** 选项卡，它就在 **Card** 旁边。
+2. 打开 **How they talk**(说话方式) 分组中的 **Player Setup** 区域。
 3. 开启 **Ask players these questions**(向玩家提出这些问题)。开关下方会出现一份简短的 **How Player Setup works**(Player Setup 的用法) 说明。
 
 关闭这个开关会隐藏 Player Setup 的字段，但已经写好的内容会保留。
@@ -64,7 +64,7 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 ### 角色问题
 
-同一个选项卡里还有第二个列表，**Character Questions**(角色问题)。它们的用法和用户角色问题一样，但回答保存在聊天里，而不是用户角色里。把名称写进角色卡自己的某个字段（**Description**、**Personality**、**Backstory**、**Appearance** 或 **Scenario**），因为模型读取的正是这些字段。在 Conversation 聊天里，模型还会读取角色卡在 **Convo** 选项卡上的 **About Me** 和 **Convo Behavior**，所以名称写在那里也可以，Convo 选项卡提供同样的 **Available variables**。
+同一个区域里还有第二个列表，**Character Questions**(角色问题)。它们的用法和用户角色问题一样，但回答保存在聊天里，而不是用户角色里。把名称写进角色卡自己的某个字段（**Description**、**Personality**、**Backstory**、**Appearance** 或 **Scenario**），因为模型读取的正是这些字段。在 Conversation 聊天里，模型还会读取角色卡在 **Conversation**(对话) 区域里的 **About Me** 和 **Convo Behavior**，所以名称写在那里也可以，该区域提供同样的 **Available variables**。
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

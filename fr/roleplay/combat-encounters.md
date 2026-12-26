@@ -1,10 +1,12 @@
 # Rencontres de combat (Roleplay)
 
-Une rencontre de combat ajoute à une scène Roleplay un écran de bataille tour par tour, avec des barres de vie, la liste des ennemis et de l'équipe, et un journal de combat. Elle est facultative. Un chat sans elle fonctionne comme avant. Game Mode a son propre combat, distinct : voir [Le combat en Game Mode](../game/combat.md).
+Une rencontre de combat ajoute à une scène Roleplay un écran de bataille tour par tour, avec des barres de vie, la liste des ennemis et de l'équipe, et un journal de combat. Elle est facultative. Un chat sans elle se joue comme un Roleplay ordinaire. Game Mode a son propre combat, distinct : voir [De quel combat s'agit-il ?](../game/combat.md#which-combat-is-this).
 
 ## Activer le combat
 
 Un agent est un assistant qui travaille en parallèle des réponses. L'agent **Combat** ajoute la fonctionnalité de bataille. Il est désactivé par défaut : tu l'actives donc chat par chat.
+
+Avant de commencer : installe **Combat** depuis **Agents → Agent Organizer**.
 
 1. Ouvre le chat. Ouvre **Chat Settings** (réglages du chat) avec le bouton de curseurs dans le chat.
 2. Va dans **Agents**.
@@ -56,15 +58,20 @@ Si ça n'a pas marché : si l'IA renvoie des données que l'application ne peut 
 
 Si le résumé échoue, le bouton affiche **Close Anyway** (fermer quand même). Clique dessus pour revenir à la scène sans résumé.
 
+## Laisser les personnages déclencher un combat
+
+Active la commande **Combat** pour laisser un personnage déclencher un affrontement avec `[combat]` quand la scène tourne au combat. Voir [Laisser les personnages déclencher un combat](commands.md#let-characters-start-a-fight).
+
 ## Les différences avec le combat de Game Mode
 
-- En Roleplay, c'est toi qui lances une rencontre avec **Encounter**. En Game Mode, c'est le Game Master (le maître du jeu) qui déclenche le combat quand l'histoire l'exige.
+- En Roleplay, tu lances une rencontre avec **Encounter**, ou un personnage en déclenche une avec la commande **Combat**. En Game Mode, c'est le Game Master (le maître du jeu) qui déclenche le combat quand l'histoire l'exige.
 - Le combat en Roleplay a besoin de l'agent **Combat**. Le combat de Game Mode, non.
 - Les deux systèmes utilisent des écrans de bataille différents.
 
 ## Guides associés
 
 - [Mode Roleplay : premiers pas](getting-started.md)
+- [Commandes Roleplay](commands.md)
 - [Agents : des aides IA pour tes chats](../agents/agents-overview.md)
 - [Référence des agents téléchargeables](../agents/built-in-agents.md)
 - [Le combat en Game Mode](../game/combat.md)

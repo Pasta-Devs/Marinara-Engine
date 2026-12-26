@@ -28,10 +28,15 @@ Der Kopf steht in `catalogs` auf der obersten Ebene der Datei neben `gm`.
 ```
 
 - `id` und `label`: Die ID folgt den Regeln für Bogen-IDs; die Beschriftung benennt die Auswahl.
-- `holds`: `"rows"` (Standard und der Wert aller vor dieser Veröffentlichung geschriebenen Kataloge), `"creatures"` oder `"items"`. Ein Kreaturenkatalog ist ein Bestiarium für Kämpfe, und ein Gegenstandskatalog listet Dinge auf, die eine Gruppe mit sich führt. Keiner von beiden schreibt etwas auf einen Bogen, deklariert `feeds` oder wird je in der Auswahl angeboten. Siehe unten [Kreaturen](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) und [Gegenstände](ruleset-items.md).
+- `holds`: `"rows"` (Standard), `"creatures"` oder `"items"`. Ein Kreaturenkatalog ist ein Bestiarium für Kämpfe, und ein Gegenstandskatalog listet Dinge auf, die eine Gruppe mit sich führt. Keiner von beiden schreibt etwas auf einen Bogen, deklariert `feeds` oder wird je in der Auswahl angeboten. Siehe unten [Kreaturen](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) und [Gegenstände](ruleset-items.md).
 - `feeds`: Die Listen deines Bogens, in die Einträge dieses Katalogs schreiben dürfen, mindestens eine und höchstens acht. Für Zeilenkataloge erforderlich, bei Kreaturen- und Gegenstandskatalogen nicht erlaubt. Ein Eintrag kann niemals in eine hier nicht genannte Liste schreiben oder einen Wert ablegen, den die Spalten der Liste nicht aufnehmen können.
 - `filters`: Optional, höchstens acht. Die Filter, mit denen die Auswahl eingegrenzt werden kann. Ein Filter ist `number`, ein `text`-Wert oder `tags` (mehrere Wörter). `startFrom` nennt ein Bogenfeld, mit dessen Wert die Auswahl startet. Hat ein Charakter die Berufung Tinker, sieht er dadurch zuerst Tinker-Einträge.
 - `units`: Optional. Was eine Reichweite oder Flächengröße im `mechanics`-Block eines Eintrags in deinem System bedeutet.
+- `entries`: Die Einträge selbst, bis zu 2.000 (siehe [Ein Eintrag](#an-entry)).
+- `asset`: Optional, in einem Paket anstelle von `entries`. Der Pfad der eigenen Katalogdatei, `catalogs/<catalog id>.json`, für eine Liste, die zu lang für die 512-KB-Regelsatzdatei ist (siehe [Als Paketdatei](writing-rulesets.md#as-a-package-file)).
+- `from`: Optional. Übernimmt den gesamten Katalog eines anderen installierten Regelsatzes, etwa die Kreaturen des SRD (Capability API 1.220). Einträge daneben ergänzen die übernommenen oder ersetzen einen mit derselben ID. Einzelheiten findest du unter [Übernommene Kataloge](ruleset-character-builder.md).
+
+<a id="an-entry"></a>
 
 ## Ein Eintrag
 
@@ -184,14 +189,13 @@ Was verbraucht wird:
 }
 ```
 
-Ein Kampf bietet einen solchen Pool neben den höheren Pools der eigenen Gruppe des Zaubers an, und eine Zahlung daraus lässt den Zauber um so viele Stufen wachsen, wie seine Stufe über der des Zaubers liegt: Ein Paktplatz des 3. Grades bezahlt Magic Missile so, wie es ein Zauberplatz des 3. Grades täte. Eine Nutzung, deren eigener Pool leer ist, wird weiterhin angeboten, bezahlt nur aus einem höheren Pool oder einem, der für sie bezahlt; ein Zauber des 1. Grades wird also mit einem Zauberplatz des 2. Grades gewirkt, sobald die Plätze des 1. Grades aufgebraucht sind. `targetsPerCostStep` (1.171, 1 bis 10) in den `mechanics` eines Eintrags fügt für jede Stufe, um die er höher bezahlt wird, so viele Ziele hinzu, höchstens bis 20: Hold Person ist `"targetCount": 1,
-"targetsPerCostStep": 1`.
+Ein Kampf bietet einen solchen Pool neben den höheren Pools der eigenen Gruppe des Zaubers an, und eine Zahlung daraus lässt den Zauber um so viele Stufen wachsen, wie seine Stufe über der des Zaubers liegt: Ein Paktplatz des 3. Grades bezahlt Magic Missile so, wie es ein Zauberplatz des 3. Grades täte. Eine Nutzung, deren eigener Pool leer ist, wird weiterhin angeboten, bezahlt nur aus einem höheren Pool oder einem, der für sie bezahlt; ein Zauber des 1. Grades wird also mit einem Zauberplatz des 2. Grades gewirkt, sobald die Plätze des 1. Grades aufgebraucht sind. `targetsPerCostStep` (1.171, 1 bis 10) in den `mechanics` eines Eintrags fügt für jede Stufe, um die er höher bezahlt wird, so viele Ziele hinzu, höchstens bis 20: Hold Person ist `"targetCount": 1, "targetsPerCostStep": 1`.
 
 Es gilt alles oder nichts. Kann ein Teil nicht bezahlt werden, wird der gesamte Befehl abgelehnt, nichts verändert und der Spieler informiert. Ein völlig kostenloser Eintrag, etwa ein Zaubertrick oder ein passives Merkmal, wird angenommen und verändert nichts.
 
 ## Direkt in der Regelsatzdatei oder als eigene Datei
 
-Ein kleiner Katalog steht direkt in `ruleset.json`, im Feld `entries` des Katalogkopfs. Ein langer Katalog liegt in einer eigenen Datei, die der Kopf stattdessen mit `asset` nennt. Ein Katalog enthält genau eines von beiden.
+Ein kleiner Katalog steht direkt in `ruleset.json`, im Feld `entries` des Katalogkopfs. Ein langer Katalog liegt in einer eigenen Datei, die der Kopf stattdessen mit `asset` nennt. Ein Katalog, der nichts übernimmt, enthält genau eines von beiden. Ein Katalog, der mit `from` den Katalog eines anderen Regelsatzes übernimmt, hat kein `asset` und darf daneben eigene `entries` enthalten oder auch keine (siehe **Übernommene Kataloge** in [Charaktererstellung im Regelsatz](ruleset-character-builder.md)).
 
 ```json
 { "id": "knacks", "label": "Knacks", "feeds": ["knacks"], "asset": "catalogs/knacks.json" }

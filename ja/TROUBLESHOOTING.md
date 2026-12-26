@@ -26,15 +26,17 @@
 
 どれも効かない場合は、**Debug mode**(デバッグモード)をオンにして、サーバーコンソールを読んでください。[さらに助けを求める](#get-more-help)を参照してください。
 
+<a id="app-not-loading-on-mobile--another-device"></a>
+
 ## モバイルや別のデバイスでアプリが読み込まれない
 
-スマートフォン、タブレット、別のコンピューターからMarinaraを開けませんか?
+スマートフォン、タブレット、別のコンピューターからMarinaraを開けない場合です。設定手順は、[スマートフォンやタブレットからのアクセス](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)を参照してください。
 
 原因の多くは、次の3つのどれかです。
 
-- **アドレス。** サーバーはデフォルトで`127.0.0.1`(このコンピューターのみ)を待ち受けます。ランチャーは`HOST=0.0.0.0`を設定します。`pnpm start`で起動した場合は、先に`.env`で`HOST=0.0.0.0`を設定してください。デスクトップアプリの場合は、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)を参照してください。Androidアプリの中で動いているMarinaraは、そのアプリにしか応答しません。
+- **アドレス。** ページがタイムアウトします。`HOST=0.0.0.0`が設定されていない場合、サーバーは`127.0.0.1`(このコンピューターのみ)を待ち受けます。ランチャーはこの設定を行います。`pnpm start`やデスクトップアプリでは、自分で設定してください。デスクトップアプリの場合は、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)を参照してください。Dockerではポートを公開してください。[別のデバイスからMarinaraを開く](installation/containers.md#open-marinara-from-another-device)を参照してください。Androidアプリの中で動いているMarinaraは、そのアプリにしか応答しません。
 - **ネットワーク。** 両方のデバイスが同じWi-Fiネットワークにつながっている必要があり、ファイアウォールがポートをふさいでいてはいけません。デフォルトのポートは`7860`で、`PORT`を設定した場合はその値です。
-- **ログイン。** ログインを設定してください。遮断されているデバイスで、サーバーのログにある1回限りのセットアップコードを、新しいユーザー名とパスワードと一緒に入力します。Dockerでは、`docker logs <container> 2>&1 | grep "setup code"`でコードを確認できます。または、すでにサインインしているブラウザーで、**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)から設定します。ヘッドレスサーバーでは、`ssh -L 7860:127.0.0.1:7860 user@server`を実行し、`http://localhost:7860`を開いて**Settings**(設定)を使います。[リモートアクセス](REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。
+- **ログイン。** ページに**Access blocked**と表示されるか、**403**が返されます。サーバーログのワンタイムセットアップコードを使うか、**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)でログインを設定してください。[方法1: ログイン](REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。`IP_ALLOWLIST`が設定されている場合は、デバイスのアドレスを追加するか、その設定を削除してください。一覧にないデバイスには、ログインしていても**403**が返されます。
 
 ほかにも、次の原因が考えられます。
 
@@ -44,7 +46,8 @@
 - **Untrusted request host**と表示される。公開ドメインやリバースプロキシのドメインでは、`.env`の`TRUSTED_HOSTS`にそのホスト名を正確に追加してください。IPアドレスで直接アクセスする場合は、引き続き受け入れられます。
 - **ローカルの名前で開くとサインインを求められる。** `IP_ALLOWLIST`に載っているデバイス、Tailscale上のデバイス、[プライベートネットワークのバイパス](REMOTE_ACCESS.md#private-network-bypass-reference)のフラグで通したデバイスがパスワードを省略できるのは、IPアドレス、このコンピューター自身の名前、または`TRUSTED_HOSTS`にある名前でMarinaraを開いた場合だけです。それ以外の`.local`、`.home.arpa`、ラベルが1つだけの名前では、ログインが必要です。IPアドレスでMarinaraを開くか、`.env`の`TRUSTED_HOSTS`にその名前を追加してください。Dockerでは、使っているLAN名を追加してください。サーバーログには、そのデバイスと名前が記録されます。
 - **管理者用シークレットを何度も間違えた。** 15分以内に10回、異なる間違った管理者用シークレットが入力されると、そのデバイスからのリスクのある操作は**429 Too Many Requests**で失敗します。15分待つかサーバーを再起動してから、**Admin Access**に正しいシークレットを入力してください。
-- そのデバイスから**リスクのある操作がブロックされる**(バックアップ、データの消去、アップデート)。サーバーのコンピューター上で**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)を開いて**Make admin secret**(管理者用シークレットを作成)をクリックするか、サーバーの`.env`に`ADMIN_SECRET`を設定します。もう一方のデバイスで、そのシークレットを**Admin Access**に入力し、**Save**(保存)をクリックします。
+- そのデバイスから**リスクのある操作がブロックされる**(バックアップ、データの消去、アップデート)。サーバーのコンピューター上で管理者用シークレットを作り、もう一方のデバイスに保存してください。[管理者アクセス](REMOTE_ACCESS.md#admin-access-and-privileged-actions)を参照してください。
+- <a id="installing-as-a-pwa-on-android-chrome-fails-behind-a-login"></a>**ログインを設定した環境でAndroid ChromeからMarinaraをアプリとしてインストールできない。** HTTPSのアドレスを使ってサインインし、Marinaraをアップデートしたあとに再読み込みしてください。アプリは認証情報付きでマニフェストを要求するため、ログインはオンのままでかまいません。それでもインストールできない場合は、プロキシが`/manifest.json`を、ログインページやエラーではなくJSONとして返しているか確認してください。
 
 [リモートアクセス](REMOTE_ACCESS.md)と[よくある質問](FAQ.md)を参照してください。アップデート後にサインインできなくなった場合は、[アップデート後にログインできなくなった場合](REMOTE_ACCESS.md#locked-out-after-updating)を参照してください。
 
@@ -93,7 +96,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 1. ハードリフレッシュします。
 2. それでも直らない場合は、**Settings → Advanced → Updates**(設定 → 詳細設定 → アップデート)を開き、**Refresh App**(アプリの再読み込み)をクリックします。
 
-**Refresh App**は、ブラウザーのサービスワーカー(通知を表示する、裏側で動くスクリプト)と、以前のバージョンのMarinaraがアプリ用に保存したデータを削除してから、再読み込みします。データは変わらず、サーバーもアップデートされません。アプリ本体をアップデートするには、[Marinara Engineのアップデート](UPGRADING.md)を参照してください。
+**Refresh App**は現在のバージョンのページを再読み込みし、データはそのまま残します。[ブラウザーでアプリを再読み込みする](UPGRADING.md#refresh-the-app-in-your-browser)を参照してください。
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 
@@ -121,17 +124,9 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 Marinaraは明らかなダウングレードをブロックします。ランチャーは互換性のないバージョンになる自動アップデートをスキップし、アプリ内のアップデーターはこのページを案内するエラーを表示します。
 
-アップデートしてから古いバージョンに戻した場合は、アップデート前に作ったバックアップを復元してください。[古いバージョンへダウングレードする](UPGRADING.md#downgrading-to-an-older-version)を参照してください。以下は技術的な詳細です。
+アップデートしてから古いバージョンに戻した場合は、アップデート前に作ったバックアップを復元してください。[古いバージョンへダウングレードする](UPGRADING.md#downgrading-to-an-older-version)を参照してください。ストレージ形式についても説明しています。
 
-バージョン2.5.4はストレージ形式13を使用します。古いビルドでは、この形式のデータを安全に読み込めません。バージョン2.5.3に戻すには、アップグレード前に作成した完全なバックアップを復元してください。
-
-形式8、9、10では、それぞれMMDアバター、接続とアカウントのリンク、GLB/FBXアバターが追加されました。形式11から、ペルソナをキャラクターカードとして保存するようになりました。形式12でペルソナをキャラクターのテーブルに移し、形式13で**Chat Summary**(チャットの要約)の各項目をチャットのメタデータから別のテーブルに移しました。
-
-形式12では、以前のペルソナのファイルを、既存の`.pre-v11`のコピーとともに`storage/tables/personas.pre-v12/`に残します。
-
-形式8以降のデータで古いビルドに戻すには、そのアップグレード前の完全なバックアップが必要です。下のコマンドは、古いチャットファイルの配置だけを変換します。形式番号を手作業で変更しないでください。[古いバージョンへダウングレードする](UPGRADING.md#downgrading-to-an-older-version)を参照してください。
-
-形式8より前のデータでは、チャットファイルの配置を変換します。
+下のコマンドは、ストレージ形式8より前のデータでのみ使えます。チャットファイルの配置を変換します。
 
 1. Marinaraサーバーを停止します。
 2. Marinaraのフォルダーで、次を実行します。
@@ -152,46 +147,15 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ## インストールと起動の問題
 
-### Termux: 「CANNOT LINK EXECUTABLE "node"」と表示される
-
-Termuxが`CANNOT LINK EXECUTABLE "node"`と一緒に、`cannot locate symbol`または`library ... not found`を表示します。Termuxのほかの部分はそのままで、Node.jsだけがアップグレードされています。このとき、Termux APK(`marinara-engine-android.apk`)が**Could not verify that this Marinara Android build can safely read your stored data**と表示して止まることがあります。原因はデータではなく、APKをインストールし直しても直りません。
-
-1. Termuxで、次を実行します。
-
-   ```bash
-   pkg upgrade -y
-   ```
-
-2. Termux APKで**Install / Start Marinara**(Marinaraのインストール/起動)をタップします。手動でインストールした場合は、`cd "$HOME/Marinara-Engine" && ./start-termux.sh`を実行します。
-
-アップグレード中に設定ファイルを残すかどうか聞かれたら、Enterキーを押して今の設定ファイルを残してください。現在のランチャーとTermux APKは、このアップグレードを自動で実行します。
-
-### Termux: クライアントのビルド時にメモリー不足になる
-
-Viteが`Reached heap limit`または`JavaScript heap out of memory`で止まります。アップデートしてから、`./start-termux.sh`を再実行してください。クライアントのビルドは、専用の1536 MiBのヒープを使います。上限は端末のRAMの半分ですが、1280 MiBを下回ることはありません。自分で設定した`NODE_OPTIONS`のヒープ上限が優先されるため、以前の1024 MiBの指定は削除してください。再試行する前に、ほかのアプリを閉じてください。RAMが約3 GB未満のスマートフォンでは、それでもメモリーが足りなくなることがあります。ビルドの失敗を直すために、チャットやプロファイルを削除しないでください。
-
 ### デスクトップ: クライアントの型チェック中にメモリー不足になる
 
 ビルドが止まり、`The client type-check needs about 2.5 GiB of Node.js heap`と表示されます。`NODE_OPTIONS`の上限が小さすぎ、ビルドは自分で設定した上限をそのまま使います。`--max-old-space-size`を2560以上に引き上げてください。`NODE_OPTIONS`に`--max-old-space-size-percentage`が含まれている場合は、こちらがもう一方より優先されるため、代わりにこちらを引き上げてください。または、両方のオプションを削除します。そのあと、もう一度ランチャーを実行してください。データには影響しません。
 
-### Termux: マルチプレイヤーのゲストファイルが見つからない
+### Restart Server後にサーバーが戻らない
 
-起動時に、`packages/client/dist/multiplayer/guest.js`が見つからないと表示されます。Marinaraをアップデートし、`./start-termux.sh`を再実行してください。これでクライアントのビルドがすべて実行されます。マルチプレイヤーをオンにする必要はありません。
+Marinaraは`start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh`、または`pnpm start`で起動してください。これらはサーバーをランチャーにつないだ状態に保ち、古いプロセスが終了したあとに代わりのプロセスを起動します。アプリ内からの再起動では、4秒後に残っている接続を閉じ、8秒後に強制終了します。強制終了すると、保留中の書き込みが中断されることがあります。`node`で直接起動した場合や開発用の監視プロセスは置き換えられないため、自分で停止して起動し直してください。Dockerでは、コンテナーの再起動ポリシーが使われます。Windowsでは、ランチャーのコンソールで<kbd>Ctrl</kbd>+<kbd>C</kbd>を押し、**Shutdown complete**と表示されるのを待ってから閉じてください。
 
-### Termux: Marinaraを開くとサーバーが停止する、またはSharpを読み込めない
-
-Sharpは、Marinaraがサムネイルやスプライトに使う画像ライブラリーです。AndroidではWebAssemblyのフォールバックを通じて動作します。Marinaraをアップデートし、ランチャーに依存関係を再インストールさせてください。アップデートする前にサーバーが停止してしまう場合は、Termuxで次のようにインストールを手動で修復します。
-
-```bash
-cd ~/Marinara-Engine
-rm -f node_modules/.modules.yaml
-SHARP_IGNORE_GLOBAL_LIBVIPS=1 pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile --prefer-offline
-./start-termux.sh
-```
-
-チャットや設定には影響しません。それでもSharpを読み込めない場合、Marinaraは画像処理をオフにした状態で動き続けます。作成済みのサムネイルはそのまま表示され、新しいサムネイルにはフルサイズの画像が使われます。スプライトの生成と内蔵の背景除去は使えません。Sharpを別のバージョンに置き換えないでください。報告用に、エラー出力全体を残しておいてください。
-
-<a id="browser-opens-before-startup-finishes"></a>
+1つ目のサーバーが動いている間は、同じデータフォルダーで2つ目のサーバーを起動しないでください。残っているプロセスを先に停止してください。
 
 ### 起動が完了する前にブラウザーが開く
 
@@ -252,11 +216,9 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 1. **Chat Settings → Memory Recall**(チャット設定 → 記憶の呼び出し)を開き、**Enable Memory Recall**がオンになっているか確かめます。
 2. **Access memories for this chat**を開きます。**Memories for This Chat**で、各チャンクの状態を確認します。
 3. **Waiting for vector**は、その記憶がまだ処理中であることを示します。少し待ってから、もう一度チャットしてください。
-4. **Embedding unavailable**は、使える埋め込みの生成元が1つもないことを示します。埋め込み用のアカウントを設定するか、内蔵モデルを読み込ませてください。すべてのチャットで1つの生成元を使うには、**Connections**(接続)の**Jobs**(役割)ページにある**Embeddings**(埋め込み)で選びます。
+4. **Embedding unavailable**は、使える埋め込みの生成元が1つもないことを示します。埋め込み用のアカウントを設定するか、内蔵モデルを読み込ませてください。すべてのチャットで1つの生成元を使うには、**Connections**(接続)の**Jobs**(役割)タブにある**Embeddings**(埋め込み)で選びます。
 
 記憶が作られるには、新しいメッセージが5件以上必要です。呼び出しでは新しいメッセージと強く一致する記憶だけが表示されるため、記憶があっても何も返らないことがあります。
-
-<a id="advanced-memory-says-scenes-need-attention"></a>
 
 ### Advanced Memoryでシーンに対応が必要と表示される
 
@@ -266,7 +228,7 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 2. **Fix**をクリックします。補助モデルを使って、直せるシーンをすべて修復します。自分で編集した要約が変更されることはありません。
 3. **need your review**の下にある各シーン番号を選び、**Access memories for this chat**で本文とキャラクターを確認してから、**Save correction**(修正を保存)をクリックします。
 
-**Fix**がエラーで止まった場合は、補助モデルのアカウントを確認してから、**Resume processing**(処理を再開)か、もう一度**Fix**をクリックしてください。[記憶の問題を直す](agents/memory.md#fixing-memory-problems)を参照してください。
+**Fix**がエラーで止まった場合は、補助モデルのアカウントを確認してから、**Resume processing**(処理を再開)か、もう一度**Fix**をクリックしてください。[記憶の問題を直す](agents/advanced-memory.md#fixing-memory-problems)を参照してください。
 
 ### 要約が生成されない
 
@@ -334,7 +296,7 @@ pnpm backgroundremover:install
 ## 音声、通話、TTS
 
 - **通話でキャラクターが話さない。** **Voice**(音声)の役割にモデルが設定されていません。**Connections**(接続)を開き、**All jobs**(すべての役割)をクリックし、**Voice**をクリックして音声モデルを選びます。次に歯車をクリックして声を選びます。声がないキャラクターはテキストだけで表示されます。
-- **音声が「No audio after N s」で止まる。** 音声サーバーの応答が、Marinaraの待ち時間より遅くなっています。ノートパソコン上のローカルサーバーでは、よくあることです。`N`は、現在のタイムアウトの値です。**Voice settings**(音声の設定)の**More**(その他)にある**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を大きくしてください。このウィンドウは**Jobs**(役割)ページの**Voice**の横にある歯車で開きます。または、メッセージに記載された音声モデルの**Edit model**(モデルの編集)でタイムアウトを変更します。[リクエストのタイムアウト](media/tts-setup.md#request-timeout)を参照してください。
+- **音声が「No audio after N s」で止まる。** 音声サーバーの応答が、Marinaraの待ち時間より遅くなっています。ノートパソコン上のローカルサーバーでは、よくあることです。`N`は、現在のタイムアウトの値です。**Voice settings**(音声の設定)の**More**(その他)にある**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を大きくしてください。このウィンドウは**Jobs**(役割)タブの**Voice**の横にある歯車で開きます。または、メッセージに記載された音声モデルの**Edit model**(モデルの編集)でタイムアウトを変更します。[リクエストのタイムアウト](media/tts-setup.md#request-timeout)を参照してください。
 - **マイクが動かない。** **Agents → Agent Organizer**から**Calls**をインストールします。次に**Connections**(接続)を開き、**On this device**(このデバイス上)のカードで**Local speech model**(ローカル音声モデル)を探して、Whisperのモデルを選び、**Download Whisper**(Whisperをダウンロード)をクリックします。Firefoxにはブラウザーの音声認識がないため、この手順が必要です。Callsをアンインストールすると、そのWhisperのモデルも削除されます。自分のサーバーを使うこともできます。[自分の音声認識サーバーを使う](conversation/calls.md#use-your-own-speech-to-text-server)を参照してください。
 - **「This device can't run the local model for this.」**(このデバイスでは、これに使うローカルモデルを動かせません)と表示される。Androidと、Intelプロセッサーを搭載したMacでは、Marinaraの小さなモデル(独自の検索、内蔵の音声、ローカル音声モデル、アバターの気分リーダー)を動かせません。代わりに使えるもの([自分の音声認識サーバー](conversation/calls.md#use-your-own-speech-to-text-server)など)は、メッセージに書かれています。Liteビルドにはこれらのモデルが含まれていないため、通常のインストールが必要だというメッセージが表示されます。
 
@@ -349,13 +311,15 @@ Music DJエージェントのSpotifyモードは、OAuthを使います。OAuth�
 
 いちばんすっきりする解決策は、MarinaraをHTTPSで提供することです。
 
+## スケジュールと時刻
+
+### ConversationのスケジュールやNoodleが間違ったタイムゾーンを使う、または`Etc/Unknown`と表示される
+
+Conversationのスケジュールについては、ConversationのChat Settingsか、キャラクターのスケジュールエディターで**Schedule timezone**(スケジュールのタイムゾーン)を選びます。**Use device**(デバイスに合わせる)で元に戻せます。
+
+Noodleやそのほかのサーバーのジョブについては、`.env`から空の`TZ=`の行を削除し、Marinaraを再起動してホストのタイムゾーンを使わせてください。タイムゾーンを指定するには、`TZ=Europe/Warsaw`のようなIANA名を使います。
+
 ## ストレージとデータ
-
-### Restart Server後にサーバーが戻らない
-
-Marinaraは`start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh`、または`pnpm start`で起動してください。これらはサーバーをランチャーにつないだ状態に保ち、古いプロセスが終了したあとに代わりのプロセスを起動します。アプリ内からの再起動では、4秒後に残っている接続を閉じ、8秒後に強制終了します。強制終了すると、保留中の書き込みが中断されることがあります。`node`で直接起動した場合や開発用の監視プロセスは置き換えられないため、自分で停止して起動し直してください。Dockerでは、コンテナーの再起動ポリシーが使われます。Windowsでは、ランチャーのコンソールで<kbd>Ctrl</kbd>+<kbd>C</kbd>を押し、**Shutdown complete**と表示されるのを待ってから閉じてください。
-
-1つ目のサーバーが動いている間は、同じデータフォルダーで2つ目のサーバーを起動しないでください。残っているプロセスを先に停止してください。
 
 ### 起動時に別のプロセスがデータフォルダーを使っているかもしれないと表示される
 
@@ -390,12 +354,6 @@ Marinaraは、`.charx`カード、`.marinara`パッケージ、エージェン�
 
 **Package contains too many files**は、エージェントパッケージまたはリポジトリーに8,192個を超えるファイルが含まれていることを示します。**.marinara package has too many entries**は、`.marinara`パッケージに8個を超える項目が含まれていることを示します。余分なファイルを取り除いてから、もう一度試してください。
 
-### ConversationのスケジュールやNoodleが間違ったタイムゾーンを使う、または`Etc/Unknown`と表示される
-
-Conversationのスケジュールについては、ConversationのChat Settingsか、キャラクターのスケジュールエディターで**Schedule timezone**(スケジュールのタイムゾーン)を選びます。**Use device**(デバイスに合わせる)で元に戻せます。
-
-Noodleやそのほかのサーバーのジョブについては、`.env`から空の`TZ=`の行を削除し、Marinaraを再起動してホストのタイムゾーンを使わせてください。タイムゾーンを指定するには、`TZ=Europe/Warsaw`のようなIANA名を使います。
-
 <a id="desktop-app-problems"></a>
 
 ## デスクトップアプリの問題
@@ -419,7 +377,7 @@ Noodleやそのほかのサーバーのジョブについては、`.env`から�
 
 ## Androidアプリの問題
 
-[Androidアプリ](installation/android-app.md)(`marinara-engine-android-app.apk`)についての問題です。TermuxのMarinaraについては、[Androidの問題](#android-problems)を参照してください。
+[Androidアプリ](installation/android-app.md)(`marinara-engine-android-app.apk`)についての問題です。TermuxのMarinaraについては、[Termuxの問題](#termux-problems)を参照してください。
 
 | メッセージまたは症状 | 対処法 |
 | --- | --- |
@@ -436,11 +394,13 @@ Noodleやそのほかのサーバーのジョブについては、`.env`から�
 
 <a id="android-problems"></a>
 
-## Androidの問題
+<a id="termux-problems"></a>
+
+## Termuxの問題
 
 TermuxのMarinaraについての問題です。Termux APK(`marinara-engine-android.apk`)を使っている場合も、使っていない場合も含みます。ここでの「アプリ」は、Termux APKを指します。Termuxを必要としないAndroidアプリについては、[Androidアプリの問題](#android-app-problems)を参照してください。
 
-<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a><a id="androidアプリがconnectingまたはwaiting-for-serverから進まない"></a>
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a>
 
 ### Termux APKがConnectingまたはWaiting for Serverから進まない
 
@@ -472,6 +432,41 @@ APKが管理するTermuxのインストールでは、インストールごと�
 
 ローカルの`mari`コマンドも、同じファイルを自動で読み込みます。このシークレットを、スクリーンショットや問題の報告に含めないでください。
 
+### Termux: 「CANNOT LINK EXECUTABLE "node"」と表示される
+
+Termuxが`CANNOT LINK EXECUTABLE "node"`と一緒に、`cannot locate symbol`または`library ... not found`を表示します。Termuxのほかの部分はそのままで、Node.jsだけがアップグレードされています。このとき、Termux APK(`marinara-engine-android.apk`)が**Could not verify that this Marinara Android build can safely read your stored data**と表示して止まることがあります。原因はデータではなく、APKをインストールし直しても直りません。
+
+1. Termuxで、次を実行します。
+
+   ```bash
+   pkg upgrade -y
+   ```
+
+2. Termux APKで**Install / Start Marinara**(Marinaraのインストール/起動)をタップします。手動でインストールした場合は、`cd "$HOME/Marinara-Engine" && ./start-termux.sh`を実行します。
+
+アップグレード中に設定ファイルを残すかどうか聞かれたら、Enterキーを押して今の設定ファイルを残してください。現在のランチャーとTermux APKは、このアップグレードを自動で実行します。
+
+### Termux: クライアントのビルド時にメモリー不足になる
+
+Viteが`Reached heap limit`または`JavaScript heap out of memory`で止まります。アップデートしてから、`./start-termux.sh`を再実行してください。クライアントのビルドは、専用の1536 MiBのヒープを使います。上限は端末のRAMの半分ですが、1280 MiBを下回ることはありません。自分で設定した`NODE_OPTIONS`のヒープ上限が優先されるため、以前の1024 MiBの指定は削除してください。再試行する前に、ほかのアプリを閉じてください。RAMが約3 GB未満のスマートフォンでは、それでもメモリーが足りなくなることがあります。ビルドの失敗を直すために、チャットやプロファイルを削除しないでください。
+
+### Termux: マルチプレイヤーのゲストファイルが見つからない
+
+起動時に、`packages/client/dist/multiplayer/guest.js`が見つからないと表示されます。Marinaraをアップデートし、`./start-termux.sh`を再実行してください。これでクライアントのビルドがすべて実行されます。マルチプレイヤーをオンにする必要はありません。
+
+### Termux: Marinaraを開くとサーバーが停止する、またはSharpを読み込めない
+
+Sharpは、Marinaraがサムネイルやスプライトに使う画像ライブラリーです。AndroidではWebAssemblyのフォールバックを通じて動作します。Marinaraをアップデートし、ランチャーに依存関係を再インストールさせてください。アップデートする前にサーバーが停止してしまう場合は、Termuxで次のようにインストールを手動で修復します。
+
+```bash
+cd ~/Marinara-Engine
+rm -f node_modules/.modules.yaml
+SHARP_IGNORE_GLOBAL_LIBVIPS=1 pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile --prefer-offline
+./start-termux.sh
+```
+
+チャットや設定には影響しません。それでもSharpを読み込めない場合、Marinaraは画像処理をオフにした状態で動き続けます。作成済みのサムネイルはそのまま表示され、新しいサムネイルにはフルサイズの画像が使われます。スプライトの生成と内蔵の背景除去は使えません。Sharpを別のバージョンに置き換えないでください。報告用に、エラー出力全体を残しておいてください。
+
 ### Androidのアップデートが終了ステータス134で止まる
 
 ビルドの途中で、Androidのメモリーが足りなくなりました。もう一度ランチャーを実行してください。
@@ -496,7 +491,7 @@ Termuxをバッテリー最適化の対象から外し、バックグラウン�
 
 ### Androidのアップデート中に依存関係のインストールで空き容量が足りなくなる
 
-アップデート中に一時的に大きな容量を使うのは、たいてい、何回かリリースをまたいだあとや再インストールが中断されたあとの、pnpmの依存関係のストアが原因です。現在のランチャーは古いパッケージを削除し、アプリ内のアップデートはAndroid用のパッケージだけをインストールします。古いランチャーで端末の容量がいっぱいになった場合は、空き容量を確保してから、もう一度試してください。
+アップデート中に一時的に大きな容量を使うのは、たいてい、何回かリリースをまたいだあとや再インストールが中断されたあとの、pnpmの依存関係のストアが原因です。ランチャーは古いパッケージを削除し、アプリ内のアップデートはAndroid用のパッケージだけをインストールします。それでも端末の容量がいっぱいの場合は、空き容量を確保してから、もう一度試してください。
 
 ```bash
 cd Marinara-Engine
@@ -505,7 +500,7 @@ pnpm store prune
 ./start-termux.sh
 ```
 
-`data`、`storage`、`marinara-engine.db`は削除しないでください。チャットや設定が入っている可能性があります。それでも止まる場合は、`Installing dependencies`以降の行を控え、スマートフォンの空き容量とメモリーも報告に含めてください。
+`data`や`storage`フォルダーは、チャットや設定が入っているため削除しないでください。それでも止まる場合は、`Installing dependencies`以降の行を記録し、端末の空き容量とメモリー容量も報告に含めてください。
 
 ### AndroidでStableとStagingを切り替えるとアプリ内アップデートが失敗する
 
@@ -519,6 +514,8 @@ pnpm store prune
 
 ## Dockerの問題
 
+コンテナー内でServer Extensionが対応するサンドボックスを利用できないと表示する場合は、[Server Extensionが対応するサンドボックスを利用できないと表示される](#a-server-extension-says-no-supported-sandbox-is-available)を参照してください。
+
 ### ボリュームマウントでコンテナーの権限エラーが出る
 
 - アップデート後の名前付きボリューム: `docker compose pull && docker compose up -d`を実行します。公式イメージは、起動時に所有権を修復します。
@@ -528,6 +525,29 @@ pnpm store prune
 ### Raspberry Pi 4でLiteコンテナーがクラッシュする
 
 Raspberry Pi 4などのARMデバイスで、AIへのリクエストを送るたびにliteイメージが再起動する場合は、終了コードを確認してください。終了コード132やSIGILL(CPUが実行できない命令に行き当たったこと)は、一部のARMチップでliteイメージのNodeビルドに起きる、既知の上流の問題を示しています。そのデバイスでは、通常のイメージを使ってください。
+
+## 拡張機能の問題
+
+### AddonsにExternal Extensionsが表示されない
+
+このセクションは、2つの条件がどちらも満たされるまで表示されません。
+
+1. ホストの`.env`に`ENABLE_EXTERNAL_EXTENSIONS=true`を設定します。
+2. 少し待ってから、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、データ削除の操作より下までスクロールして、**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)をオンにします。
+
+スイッチが無効になっている場合は、ホスト側のフラグがまだfalseか、アプリが変更をまだ検知していません。[サーバー設定](CONFIGURATION.md)で説明している、実際に使われている`.env`を編集したか確認してください。Dockerでは通常`/app/data/.env`です。
+
+スマートフォンの[Androidアプリ](installation/android-app.md)でMarinaraを動かしている場合、このスイッチは常に無効で、**External Extensions**にはインポートボタンの代わりにメッセージが表示されます。他の人が作った拡張機能を使うには、**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップして、コンピューターのMarinaraに接続してください。
+
+どちらかの条件が満たされていない間は、外部拡張機能の記録は表示されず、実行もできません。条件を満たし直しても、それらが再び有効になることはありません。
+
+### インポートしたブラウザー拡張機能は表示されるのに動かない
+
+**Settings → Addons → External Extensions**(設定 → アドオン → 外部拡張機能)でその拡張機能を開き、**Requested access**(要求されている権限)を読みます。機能の宣言がない`marinara.extension` v1形式の古いパッケージには、**Full page access**(ページ全体へのアクセス)と表示されます。承認するのは、自分で中身を確認して信頼できるハッシュだけにしてください。
+
+機能の一覧を空にして再エクスポートされたパッケージは、安全なサンドボックス拡張機能として扱われるため、ページのDOMを必要とするコードは動きません。マニフェストに`full_page_access`を追加するのは、そのコードがページ全体、ブラウザーのストレージ、ネットワークAPI、セッションにアクセスできるようになることを受け入れる場合だけにしてください。
+
+ページ全体にアクセスする拡張機能を無効にしたあと、ツールバーの項目、オーバーレイ、リスナーが残っている場合は、Marinaraを再読み込みしてください。ページのコードはMarinaraが追跡しない副作用を起こすことがあるため、後片付けは可能な範囲でしか行われません。
 
 <a id="a-server-extension-says-no-supported-sandbox-is-available"></a>
 
@@ -554,29 +574,6 @@ Dockerのデフォルトのseccompプロファイルは追加した権限に合�
 
 Windows、Android、そのほかの非対応のホストでは、Server Extensionの実行が拒否されます。Browser Extensionは、引き続きそれぞれのサンドボックスで動きます。
 
-## 拡張機能の問題
-
-### AddonsにExternal Extensionsが表示されない
-
-このセクションは、2つの条件がどちらも満たされるまで表示されません。
-
-1. ホストの`.env`に`ENABLE_EXTERNAL_EXTENSIONS=true`を設定します。
-2. 少し待ってから、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、データ削除の操作より下までスクロールして、**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)をオンにします。
-
-スイッチが無効になっている場合は、ホスト側のフラグがまだfalseか、アプリが変更をまだ検知していません。[サーバー設定](CONFIGURATION.md)で説明している、実際に使われている`.env`を編集したか確認してください。Dockerでは通常`/app/data/.env`です。
-
-スマートフォンの[Androidアプリ](installation/android-app.md)でMarinaraを動かしている場合、このスイッチは常に無効で、**External Extensions**にはインポートボタンの代わりにメッセージが表示されます。他の人が作った拡張機能を使うには、**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップして、コンピューターのMarinaraに接続してください。
-
-どちらかの条件が満たされていない間は、外部拡張機能の記録は表示されず、実行もできません。条件を満たし直しても、それらが再び有効になることはありません。
-
-### インポートしたブラウザー拡張機能は表示されるのに動かない
-
-**Settings → Addons → External Extensions**(設定 → アドオン → 外部拡張機能)でその拡張機能を開き、**Requested access**(要求されている権限)を読みます。機能の宣言がない`marinara.extension` v1形式の古いパッケージには、**Full page access**(ページ全体へのアクセス)と表示されます。承認するのは、自分で中身を確認して信頼できるハッシュだけにしてください。
-
-機能の一覧を空にして再エクスポートされたパッケージは、安全なサンドボックス拡張機能として扱われるため、ページのDOMを必要とするコードは動きません。マニフェストに`full_page_access`を追加するのは、そのコードがページ全体、ブラウザーのストレージ、ネットワークAPI、セッションにアクセスできるようになることを受け入れる場合だけにしてください。
-
-ページ全体にアクセスする拡張機能を無効にしたあと、ツールバーの項目、オーバーレイ、リスナーが残っている場合は、Marinaraを再読み込みしてください。ページのコードはMarinaraが追跡しない副作用を起こすことがあるため、後片付けは可能な範囲でしか行われません。
-
 <a id="multiplayer-connection-or-turn-problems"></a>
 
 ## マルチプレイヤーの接続・ターンの問題
@@ -584,7 +581,7 @@ Windows、Android、そのほかの非対応のホストでは、Server Extensio
 | 症状 | 対処法 |
 | --- | --- |
 | 操作できない | 各プレイヤーの`.env`に`MULTIPLAYER_ENABLED=true`を設定し、Marinaraを再起動して**Enable multiplayer**(マルチプレイヤーを有効にする)を選びます。Androidのネイティブアプリからはゲストとして参加できません。 |
-| ホストを開始できない | ホストの`.env`で証明書と秘密鍵のパスを両方確認します。`7861`など、空いているポートをルームに使います。[ホストのHTTPSアドレスの準備](CONFIGURATION.md#prepare-the-hosts-https-address)を参照してください。 |
+| ホストを開始できない | ホストの`.env`で証明書と秘密鍵のパスを両方確認します。`7861`など、空いているポートをルームに使います。[ホストのHTTPSアドレスの準備](settings/multiplayer.md#prepare-the-hosts-https-address)を参照してください。 |
 | 招待が使えない | ゲストのEngineがルームのポートに接続でき、そのホスト名と正確に一致する証明書を信頼しているか確認します。Tailscaleでは両方のEngineを同じネットワークに接続し、`.ts.net`で終わる完全な名前を使います。証明書の検証は有効のままにし、通常のMarinaraのポートは公開しないでください。 |
 | 証明書が変わった | 新しいコードを依頼します。パスワードを入力する前に**Host fingerprint**(ホストのフィンガープリント)をホストと照合してください。 |
 | 承認待ち | ホストに**Players**(プレイヤー)を開いて**Approve**(承認)を選んでもらいます。承認されるまで履歴は表示されません。 |
@@ -592,15 +589,11 @@ Windows、Android、そのほかの非対応のホストでは、Server Extensio
 | ゲームが待機中のまま | **Players**を確認します。オフラインの人がいる場合、ホストは**Record pass**(パスを記録)、**Remove player**(プレイヤーを外す)、**Pause session**(セッションを一時停止)のいずれかを選べます。 |
 | ゲームマスター(GM)が応答しない | ホストのAIへの接続と生成回数の上限を確認します。セットアップに失敗した場合はもう一度**Start game**(ゲームを開始)を選びます。**Try the round again**(ラウンドを再試行)が表示されたら、これを選ぶと全員の行動を保持できます。 |
 | ラウンドが中断した | 先に保存済みのナレーションとゲームの状態を確認します。GMが返信した後でキャラクターの変更を保存できなかった場合は、**Try the round again**で保存を完了できます。**Resume session**(セッションを再開)は保留中の変更を保存して先に進みます。 |
-| コマンドが制限されている、メディアが表示されない | ゲストにも[シーンの共有](CONFIGURATION.md#share-a-scene)を許可するようホストに依頼します。コマンドについては[マルチプレイヤーの互換性](development/multiplayer.md#command-and-feature-compatibility)を確認します。他の参加者から受け取ったファイルや拡張機能は絶対にインストールしないでください。 |
+| コマンドが制限されている、メディアが表示されない | ゲストにも[シーンの共有](settings/multiplayer.md#share-a-scene)を許可するようホストに依頼します。コマンドについては[共有ルームで使える機能](settings/multiplayer.md#what-works-in-a-shared-room)を確認します。他の参加者から受け取ったファイルや拡張機能は絶対にインストールしないでください。 |
 
 編集中にシートが更新されたら、残したい変更をコピーします。**Discard edits**(編集を破棄)を選んで最新のシートを読み込み、変更をもう一度適用します。**Character**(キャラクター)が見つからない場合は、両者がMarinaraを更新していて、ホストがゲームを開始していることを確認します。
 
 接続エラーを報告するときは、モード、プラットフォーム、表示されたエラー、承認がうまくいったかどうかを含めてください。招待、ルームのパスワード、セッショントークン、非公開の履歴、APIキーは投稿しないでください。
-
-## ログインを設定した環境でAndroid ChromeからPWAとしてインストールできない
-
-HTTPSのアドレスを使ってサインインし、Marinaraをアップデートしたあとに再読み込みしてください。アプリは認証情報付きでマニフェストを要求するため、ログインはオンのままでかまいません。それでもインストールできない場合は、プロキシが`/manifest.json`を、ログインページやエラーではなくJSONとして返しているか確認してください。
 
 <a id="get-more-help"></a>
 
@@ -626,6 +619,7 @@ HTTPSのアドレスを使ってサインインし、Marinaraをアップデー�
 - [内蔵モデルのセットアップ](connections/local-model.md)
 - [Game Mode: はじめに](game/getting-started.md)
 - [設定の概要](settings/settings-overview.md)
+- [マルチプレイヤー](settings/multiplayer.md)
 
 <details>
 <summary>メンテナー向け: 固定したローカルランタイムのアップデート</summary>

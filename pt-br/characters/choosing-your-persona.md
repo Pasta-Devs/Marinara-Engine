@@ -36,7 +36,7 @@ No Game Mode, essa seção aparece como a sua equipe dentro do jogo, mas continu
 
 ### Dê cor ao nome nas mensagens
 
-Em um chat de Roleplay, a seção **Persona** tem a opção **Color Persona Name in Text** (colorir o nome da persona no texto). Ela aplica a cor do nome da persona ao nome, ao nome de exibição em Conversation e aos **Other names** (outros nomes) nas mensagens. Até você mudar a opção, ela segue **Color Character Names in Text** (colorir os nomes dos personagens no texto) na seção **Characters** (personagens). Um personagem com o mesmo nome mantém a própria cor. Para ver o efeito, defina a cor do nome da persona na aba **Colors** (cores).
+Em um chat de Roleplay, a seção **Persona** tem a opção **Color Persona Name in Text** (colorir o nome da persona no texto). Ela aplica a cor do nome da persona ao nome, ao nome de exibição em Conversation e aos **Other names** (outros nomes) nas mensagens. Até você mudar a opção, ela segue **Color Character Names in Text** (colorir os nomes dos personagens no texto) na seção **Characters** (personagens). Um personagem com o mesmo nome mantém a própria cor. Para ver o efeito, defina a cor do nome da persona na seção **Colors** (cores) do Persona Editor.
 
 <a id="send-only-your-public-face"></a>
 
@@ -49,7 +49,7 @@ Em um chat de Roleplay, a seção **Persona** também tem a opção **Send Publi
 - Os agentes seguem a própria fonte **Persona**. Veja [Outras configurações](../agents/custom-agents.md#other-settings).
 - Macros como `{{persona}}` ou `{{personaBackstory}}` em um preset ainda enviam o conteúdo que indicam. A opção muda o marcador **Persona** do preset. Veja [Presets](../prompts/presets.md).
 
-Veja [A aba Card](personas.md#card-tab) para saber o que escrever em **Public Face**.
+Veja [Personalidade e história](personas.md#personality--story) para saber o que escrever em **Public Face**.
 
 ## Na criação de um chat
 

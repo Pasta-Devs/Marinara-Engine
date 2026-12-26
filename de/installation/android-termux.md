@@ -1,6 +1,6 @@
 # Installationsanleitung für Android (Termux)
 
-> **Hinweis:** Nimm für eine neue Installation die [Android-App](android-app.md). Mit ihr läuft Marinara eigenständig auf dem Handy, ohne Termux. Wie du deine Chats und Charaktere in die App holst, steht unter [Daten aus Termux übernehmen](android-app.md#move-your-data-over-from-termux). Termux funktioniert in diesem Release noch, ein späteres Release entfernt diesen Weg.
+> **Hinweis:** Nimm für eine neue Installation die [Android-App](android-app.md). Mit ihr läuft Marinara eigenständig auf dem Handy, ohne Termux. Wie du deine Chats und Charaktere in die App holst, steht unter [Daten aus Termux übernehmen](android-app.md#move-your-data-over-from-termux). Ein späteres Release entfernt diesen Weg; siehe [Eine bestehende Installation in eine App umziehen](../UPGRADING.md#move-an-existing-install-into-an-app).
 
 In dieser Anleitung erfährst du, wie du Marinara Engine auf einem Android-Handy oder -Tablet in Termux betreibst, einer kostenlosen App, die deinem Handy ein kleines Linux-System gibt. Einrichten kannst du es mit der Termux-APK, einer App, die dir die meisten Schritte abnimmt, oder von Hand in Termux.
 
@@ -82,7 +82,7 @@ Bei Updates entfernt der Launcher außerdem nicht mehr benötigte Pakete aus sei
 
 ## Marinara von einem anderen Gerät öffnen
 
-Der Launcher macht Marinara für andere Geräte in deinem WLAN erreichbar, blockiert sie aber, bis du eine Anmeldung einrichtest. Siehe die [FAQ](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device) und [Fernzugriff](../REMOTE_ACCESS.md).
+Der Launcher macht Marinara für andere Geräte in deinem WLAN erreichbar, blockiert sie aber, bis du eine Anmeldung einrichtest. Er gibt die Adresse für andere Geräte nach `LAN access:` aus. Die Schritte findest du unter [Zugriff von einem Handy oder Tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 Kann sich ein anderes Gerät nach einem Update nicht anmelden, siehe [Ausgesperrt nach dem Update](../REMOTE_ACCESS.md#locked-out-after-updating). In Termux entfernt dieser Befehl die App-Anmeldung und meldet alle Browser ab:
 

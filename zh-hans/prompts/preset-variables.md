@@ -59,7 +59,7 @@ Marinara 会先解析 `{{user}}` 和 `{{char}}` 这类内置宏。然后，它�
 
 选项值和其他提示词文本一样，可以包含判定块 `{{#if decision:"..."}}`。只会询问聊天已选中的选项，它们会计入 **Decision statements per turn**(每回合判定陈述数)。对于 **Random Pick** 变量，池子里的每个选项都会被询问，因为任何一个都可能被抽中。见[询问 Decision 模型](conditional-prompts.md#asking-the-decision-model)。
 
-变量值会出现在它的 `{{name}}` 所在的位置。如果判定在预设靠前的位置改变了这个值，可能会损失服务商的大部分提示词缓存复用。把频繁变化的内容放到后面。见[判定块与提示词缓存](presets.md#decision-blocks-and-prompt-caching)。
+由判定改变的值，可能会使提示词缓存从其 `{{name}}` 所在的位置起无法复用。见[判定块与提示词缓存](presets.md#decision-blocks-and-prompt-caching)。
 
 ## 开场白
 

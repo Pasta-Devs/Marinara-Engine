@@ -2,7 +2,7 @@
 
 本页是一份参考资料，列出 Marinara Engine 能连接的主要服务：每个服务去哪里拿 API 密钥、默认地址是什么，以及有哪些特殊之处。想一步步添加账号，请先读[连接 AI 服务商](connecting-to-a-provider.md)。
 
-服务是在 **Add account**(添加账号) 窗口里选的，按用途分在不同的分区下：**Chat**(聊天)、**Images & video**(图像与视频)、**Voice**(声音) 或 **Decisions**(判定)。按钮上的名称与下文一致。地址是 Marinara 发送请求的网址。它在账号编辑器里叫 **Address**(地址)，在模型编辑器里叫 **Base URL**(基础 URL)。已知服务的地址由 Marinara 自动填好。只有使用代理或自己运行的服务器时才需要改。
+服务是在 **Add account**(添加账号) 窗口里选的。所有服务都在同一个列表中：在 **Search providers**(搜索服务商) 里输入，或点击类型按钮（**Text**(文本)、**Image**(图像)、**Video**(视频)、**Voice**(声音)、**Decision**(判定) 或 **Music**(音乐)），只显示能生成该类型内容的服务。按钮上的名称与下文一致。地址是 Marinara 发送请求的网址。它在账号编辑器里叫 **Address**(地址)，在模型编辑器里叫 **Base URL**(基础 URL)。已知服务的地址由 Marinara 自动填好。只有使用代理或自己运行的服务器时才需要改。
 
 模型变动频繁，所以本页不列出它们。连接之后，模型列表会在选择器里载入。在选择器里点击 **Refresh model list**(刷新模型列表) 可以重新载入。
 
@@ -96,10 +96,10 @@
 | 旧版 GPT、DeepSeek、Grok、Kimi 等 | 无论开关是否开启，服务商都会自行缓存 | 由服务商决定 |
 
 Marinara 还会要求 OpenRouter 让每个聊天始终使用同一个后端，这样上一条消息的缓存仍然可用。即使关闭开关，这也会生效。如果设置了 **Preferred provider**，则会固定到指定后端。
+
 OpenAI 自己运行 GPT-5.6 及更新版本时，聊天历史会一直留在缓存中。由 Google Vertex 运行时，新消息只从缓存读取系统提示词，只有原样重发的提示词才会从缓存完整读取。OpenRouter 把 GPT 转给的其他服务商（例如 Azure 和 Amazon Bedrock）尚未测试。要让 OpenRouter 先尝试 OpenAI，请把模型的 **Preferred provider** 设为 `openai`。OpenAI 无法接收请求时，OpenRouter 仍可能把它转给其他服务商，这条消息就会不经缓存重新读取聊天历史。
 
-
-消息之间提示词的开头保持不变时，缓存最省钱。见[提示词缓存](../prompts/conditional-prompts.md#prompt-caching)。
+消息之间提示词的开头保持不变时，缓存最省钱。见[为提示词缓存安排分区顺序](../prompts/presets.md#order-sections-for-prompt-caching)。
 
 > **注意：** 写入缓存比普通输入更贵，例如 Claude 的 5 分钟缓存写入费用为 1.25 倍，1 小时缓存为 2 倍。读取缓存则便宜得多。见 OpenRouter 的[提示词缓存指南](https://openrouter.ai/docs/guides/best-practices/prompt-caching)。
 
@@ -143,7 +143,9 @@ OpenAI 自己运行 GPT-5.6 及更新版本时，聊天历史会一直留在缓�
 
 **Z.AI** 通过自有 API 提供 GLM 模型（GLM 5.4、GLM 5.3、GLM 5.3 Flash 及更早的模型）。GLM 5.2、5.3 和 5.4 模型接受 **Maximum**(最高) 推理级别。默认地址是按用量付费的端点。Z.AI 的 Coding Plan 使用另一个端点，所以 Coding Plan 的密钥在这里可能用不了。
 
-GLM 5.4 只在 GLM Coding Plan 里提供。要使用它，把账号的 **Address** 设为 `https://api.z.ai/api/coding/paas/v4`。GLM 5.4 始终会思考，所以它的 **Reasoning Effort**(推理强度) 只有 **Low**、**High** 和 **Max**，没有 **Off**(关闭)。
+GLM 5.4 只在 GLM Coding Plan 里提供。要使用它，把账号的 **Address** 设为 `https://api.z.ai/api/coding/paas/v4`。
+
+GLM 5.3 和 GLM 5.4 始终会思考，所以 Marinara 发送给它们的 **Reasoning Effort**(推理强度) 会是 **Low**、**High** 或 **Max**，绝不会是 **Off**(关闭)。
 
 ### DeepSeek
 
@@ -171,7 +173,7 @@ GLM 5.4 只在 GLM Coding Plan 里提供。要使用它，把账号的 **Address
 
 ## 图像与视频
 
-**Images & video** 下的每个按钮都有自己的地址，以及自己那套是否需要密钥的规则。这些按钮包括 Stability AI、Together AI、NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0，以及本地服务器：ComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI)、Draw Things 和 Block Entropy。Draw Things、ComfyUI、SwarmUI、SD Web UI 和 RunPod 带有 **Self-hosted**(自托管) 标签。
+在 **Add account** 中点击 **Image** 或 **Video**，即可列出这些按钮。每个按钮都有自己的地址，以及自己那套是否需要密钥的规则。这些按钮包括 Stability AI、Together AI、NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropy，以及自己运行的服务器：ComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI) 和 Draw Things。Draw Things、ComfyUI、SwarmUI、SD Web UI 和 RunPod 带有 **Self-hosted**(自托管) 标签。
 
 OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视频模型，来自你在该服务上的聊天账号。先添加聊天账号，再在上面选择 **Image** 或 **Video**(视频) 模型。
 
@@ -179,13 +181,13 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 ## Decision
 
-**Decisions** 下的按钮有 **TypeSafe**(默认地址 `https://api.typesafe.ai`)、**Own decision server**(自有判定服务器) 和 **Built-in model (decisions)**(内置模型，判定)。**Add**(添加) 中的 **Decision**(判定) 类型按钮会列出这些选项，以及有自己判定模型的 **NanoGPT**、**OpenRouter** 和 **Google Gemini**，见[通过 NanoGPT](decision-models.md#through-nanogpt)和[通过 OpenRouter 或 Google Gemini](decision-models.md#through-openrouter-or-google-gemini)。其他使用 OpenAI 聊天格式的聊天服务也能做判定，但只限返回对数概率（每个可能答案的分数）的模型。Decision 模型回答关于你聊天的是或否问题。见 [Decision 模型](decision-models.md)。
+**Add account** 中的 **Decision** 类型按钮会列出 **TypeSafe**(默认地址 `https://api.typesafe.ai`)、**Own decision server**(自有判定服务器)，以及有自己判定模型的 **NanoGPT**、**OpenRouter** 和 **Google Gemini**（见[通过 NanoGPT](decision-models.md#through-nanogpt)和[通过 OpenRouter 或 Google Gemini](decision-models.md#through-openrouter-or-google-gemini)）。其他使用 OpenAI 聊天格式的聊天服务也能做判定，但只限返回对数概率（每个可能答案的分数）的模型。Decision 模型回答关于你聊天的是或否问题。见 [Decision 模型](decision-models.md)。
 
 <a id="audio"></a>
 
 ## 音频
 
-**Voice** 下的音频服务负责说出角色的声音和旁白。选择一个 **Audio source**(音频来源)：
+音频服务负责说出角色的声音和旁白。在 **Add account** 中点击 **Voice**，即可列出这些服务。选择一个 **Audio source**(音频来源)：
 
 | 来源 | 说明 |
 | --- | --- |
@@ -198,7 +200,7 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 每个来源都会填好默认的地址和模型。**Default voice**(默认声音) 是在没有设置更具体的声音（比如单个角色的声音）时使用的声音。**Request timeout (seconds)**(请求超时，单位为秒) 是 Marinara 等待一句语音的时长。语音服务器较慢时调高它。
 
-要选择 Marinara 默认使用的语音账号，在 **Jobs**(分工) 页面上点击 **Voice**(声音)。要用某个语音账号朗读消息，就为 **Voice** 选择它的模型。见[Text to Speech (TTS) 设置](../media/tts-setup.md)和[使用账号中的语音模型](../media/tts-setup.md#use-a-voice-model-from-an-account)。
+要选择 Marinara 默认使用的语音账号，在 **Jobs**(分工) 选项卡上点击 **Voice**(声音)。要用某个语音账号朗读消息，就为 **Voice** 选择它的模型。见[Text to Speech (TTS) 设置](../media/tts-setup.md)和[使用账号中的语音模型](../media/tts-setup.md#use-a-voice-model-from-an-account)。
 
 <a id="music--sound-effects"></a>
 
@@ -210,7 +212,7 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 - **ElevenLabs**：默认地址 `https://api.elevenlabs.io`。需要 ElevenLabs 密钥。音乐和音效有各自的模型字段。
 - **SunoAPI**：默认地址 `https://apibox.erweima.ai`。需要 [sunoapi.org](https://sunoapi.org/) 的密钥；开启音乐时，还需要一个公开的 HTTPS **SunoAPI music callback URL**(SunoAPI 音乐回调 URL)。这是 SunoAPI 自己的服务，不是用 Suno 订阅账号登录。
-- **Custom compatible server**(自定义兼容服务器)（在 **Add account** 里叫 **Own music server**）：你服务器的地址。需要明确的音乐或音效端点路径，以及受支持的请求格式。见[兼容音频协议](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server)。
+- **Custom compatible server**(自定义兼容服务器)（在 **Add account** 里叫 **Own music server**）：你服务器的地址。需要明确的音乐或音效端点路径，以及受支持的请求格式。见[兼容音频协议](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server)。
 
 注意：
 
@@ -218,7 +220,7 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 - 音乐风格提示词最多 1,000 个字符，音效提示词最多 500 个字符。
 - 每次请求都可能在服务商那里产生费用。见[音乐 API](https://docs.sunoapi.org/suno-api/generate-music) 和[音效 API](https://docs.sunoapi.org/suno-api/generate-sounds)。SunoAPI 音效尚未用付费账号验证过。
 
-升级时，每个开启了生成的 Audio 账号都会多出一个单独的 Music & Sound Effects 账号。旧版独立的 ElevenLabs Game 设置也可能创建自己的账号，所以你可能会看到不止一个。语音账号和声音分配保持不变，已保存的 Game 账号 ID 也不会变。只有对应的迁移账号可用，并且开启了音乐或音效选项时，才能生成。否则，请选另一个合适的账号。删除迁移出来的账号后，重启时不会重新创建它。从档案恢复的端点，在你本地检查并保存之前都不可用。
+从还没有这种账号类型的版本升级时，可能会根据 Audio 账号创建 Music & Sound Effects 账号。见[数据与可选下载](../UPGRADING.md#your-data-and-optional-downloads)。
 
 按游戏单独开启生成音频，或者在 Roleplay 的命令设置里开启 **Sound effects**(音效)，就能使用 `[sound: description]`。Gacha Forge 有自己的生成音频设置。关闭生成时，Game 自带的音频仍然可用。
 
@@ -230,23 +232,13 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 **Anthropic**、**Claude (Subscription)**、**OpenAI (ChatGPT)** 和 **Grok CLI (Subscription)** 无法生成嵌入。遇到这几家，就用 **Embedding provider**(嵌入服务商) 下拉菜单借用另一个账号，比如某个 OpenAI 兼容账号、**Google Gemini** 或 **Built-in model**(内置模型)。
 
-想让所有没有自己嵌入设置的账号都使用同一个嵌入来源，在 **Jobs** 页面上点击 **Embeddings**(嵌入)。**Marinara's own search**(Marinara 自带的搜索) 会保留内置的嵌入模型。账号自己的嵌入模型或 **Embedding provider** 仍然优先。更改之后，请重新向量化你的世界书和记忆。见[世界书的语义搜索](../lorebooks/semantic-search.md)。
+想让所有没有自己嵌入设置的账号都使用同一个嵌入来源，在 **Jobs** 选项卡上点击 **Embeddings**(嵌入)。**Marinara's own search**(Marinara 自带的搜索) 会保留内置的嵌入模型。账号自己的嵌入模型或 **Embedding provider** 仍然优先。更改之后，请重新向量化你的世界书和记忆。见[世界书的语义搜索](../lorebooks/semantic-search.md)。
 
 <a id="built-in-embedding-model"></a>
 
 ### 内置嵌入模型
 
-Marinara 可以在你的电脑上运行嵌入模型，不需要账号。打开**连接**，切到**内置**选项卡，再打开**内置模型**。向下滚动到**内置模型（嵌入）**，在**模型**里选一个模型并下载。**用于嵌入**会把它设为**嵌入**工作所用的模型。
-
-| 模型 | 下载大小 | 适合用途 |
-| -------------------------------------- | -------- | -------------------------------- |
-| Qwen3-Embedding-0.6B (**推荐**) | 0.64 GB | 文本效果最佳，适合长文本 |
-| EmbeddingGemma-300M | 0.33 GB | 配置较低的电脑、较短的文本 |
-| Nemotron-3.5-Embed-1B | 2.06 GB | 文本和图片 |
-
-Nemotron-3.5-Embed-1B 也能读取图片。把它设为**嵌入**模型后，[知识检索](../agents/knowledge-sources.md#search-files-by-page)会按画面内容查找 PDF 页面，[按含义匹配素材](../game/game-assets.md#match-assets-by-meaning)会查看背景图片，[背景复用](../media/illustrator-agent.md#check-pictures-with-a-decision-model)会查看图库里的图片。它需要更多内存（运行时约 3.6 GB），使用处理器读取一张图片约需 10 到 15 秒，使用显卡则更快。如果电脑上还没有决策模型所用的新版 llama.cpp 程序，下载时也会一并下载。它不支持波兰语。
-
-可以安全切换模型：Marinara 不会混用两个模型的向量，而是用新模型重新生成。
+Marinara 也能在自己的电脑上运行嵌入模型，不需要账号：它就是 **Built-in**(内置) 选项卡上的 **Built-in model (embeddings)**(内置模型，嵌入)。可选模型和下载方法见[使用内置嵌入模型](local-model.md#use-the-built-in-embedding-model)。
 
 <a id="timeouts"></a>
 

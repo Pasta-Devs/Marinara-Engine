@@ -13,12 +13,14 @@ Podepnij lorebook do postaci albo persony, a będzie się sam włączał w odpow
 
 Najczęściej wystarczy podpięcie. Osadzaj tylko wtedy, gdy zamierzasz udostępnić kartę razem z jej lorebookiem.
 
-## Zakładka **Lorebook** w edytorze
+<a id="the-lorebook-tab-in-the-editor"></a>
 
-Zakładkę **Lorebook** ma zarówno edytor postaci, jak i edytor persony.
+## Sekcja **Lorebook** w edytorze
+
+Edytor postaci i edytor persony mają sekcję **Lorebook** w grupie **Their world** (ich świat).
 
 1. Otwórz postać albo personę do edycji.
-2. Kliknij zakładkę **Lorebook**. Sekcja **Lorebooks** (lorebooki) ma dwa przyciski: **New** (nowy) i **Assign Lorebook** (podpięcie lorebooka).
+2. Otwórz sekcję **Lorebook**. Sekcja **Lorebooks** (lorebooki) ma dwa przyciski: **New** (nowy) i **Assign Lorebook** (podpięcie lorebooka).
 
 **New** tworzy lorebook od razu podpięty do tej postaci lub persony, z kategorią ustawioną na **Character**. **Assign Lorebook** podpina lorebook, który już masz.
 
@@ -26,7 +28,7 @@ Zakładkę **Lorebook** ma zarówno edytor postaci, jak i edytor persony.
 
 Zanim zaczniesz: lista wyboru pokazuje tylko lorebooki, których pole **Category** ma wartość **Character**, także przy edycji persony. Jeśli jakiegoś lorebooka brakuje, otwórz go, ustaw **Category** na **Character** na zakładce **Overview** i spróbuj ponownie.
 
-1. W zakładce **Lorebook** kliknij **Assign Lorebook**.
+1. W sekcji **Lorebook** kliknij **Assign Lorebook**.
 2. Wpisz fragment nazwy w polu wyszukiwania.
 3. Kliknij lorebook. Pojawia się znacznik wyboru.
 4. Zostaw **Scope** (zasięg) na opcji **All chats with** z nazwą albo zmień to ustawienie (zobacz niżej).
@@ -52,7 +54,7 @@ Lorebooka globalnego nie da się dodatkowo podpiąć. Zobacz [Lorebooki – prze
 
 Zanim zaczniesz: najpierw podepnij lorebook do postaci (zobacz wyżej).
 
-1. Otwórz postać i kliknij zakładkę **Lorebook**.
+1. Otwórz postać i jej sekcję **Lorebook**.
 2. W wierszu lorebooka kliknij **Embed into card** (osadzenie w karcie).
 
 W wierszu pojawia się plakietka **Embedded**, a wpisy eksportują się od teraz razem z kartą.
@@ -69,7 +71,7 @@ Kiedy karta ma osadzony lorebook, pod listą podpiętych pojawiają się te kont
 - **Edit Embedded Lorebook** otwiera ten podpięty lorebook. Zmiany trafiają z powrotem do kopii w karcie.
 - **Remove from card** usuwa osadzoną kopię. Osobno podpięty lorebook zostaje nietknięty.
 
-Wiele kart zaimportowanych z innych narzędzi przychodzi z osadzonym lorebookiem. Kliknij **Import Embedded Lorebook**, żeby dostać wersję do edycji.
+Wiele kart zaimportowanych z innych narzędzi przychodzi z osadzonym lorebookiem. Możesz utworzyć powiązany lorebook podczas importu karty (zobacz [Karty z wbudowanym lorebookiem](../characters/import-export.md#cards-with-a-built-in-lorebook)) albo później za pomocą **Import Embedded Lorebook**.
 
 ## Sekcja **Lorebooks** w panelu **Chat Settings**
 
@@ -95,9 +97,11 @@ Zestaw aktywnych lorebooków da się zmienić tylko dla tego czatu.
 - Ikona przekreślonego oka (**Disable in this chat**) ukrywa tutaj automatycznie włączany lorebook bez usuwania podpięcia. Lorebook ma wtedy przekreśloną nazwę i plakietkę **Disabled**.
 - Ikona oka (**Enable in this chat**) włącza go z powrotem.
 
+Żeby włączyć lub wyłączyć pojedyncze wpisy w jednym czacie, kliknij ikonę ołówka (**Edytuj wpisy lorebooka**) obok lorebooka. Przełącznik każdego wpisu zmienia tam tylko ten czat. Pozostałe zmiany w tym miejscu dotyczą samego lorebooka.
+
 ### Lorebook Token Budget
 
-**Lorebook Token Budget** ogranicza, ile tokenów tekstu z lorebooków może dodać ten czat. Domyślna wartość to 8192, a 0 oznacza brak limitu. Działa dodatkowo obok własnego **Token Budget** każdego lorebooka. Zobacz [Limity tokenów i rekurencja w lorebookach](token-budgets.md).
+Sekcja zawiera też **Lorebook Token Budget** czatu, czyli maksymalną ilość tekstu z lorebooków, którą ten czat może dodać. Zobacz [Ustawianie limitu tokenów lorebooków w czacie](token-budgets.md#set-the-chats-lorebook-token-budget).
 
 ## Powiązane przewodniki
 

@@ -12,7 +12,7 @@ API 키는 서비스가 발급하는 비밀 코드로, Marinara가 내 계정을
 4. **Connect**(연결)를 클릭하세요. Marinara가 계정을 테스트합니다.
 5. **Found in … — use it for:** 아래에서 **Images**를 체크하세요. 서비스가 모델 목록을 제공하지 않으면 행에 모델 ID를 입력하세요. **Done**(완료)을 클릭하세요.
 6. 이미지 모델을 열고 **Test image**(이미지 테스트)를 클릭하세요. Marinara가 작은 시험용 그림을 만듭니다.
-7. 5단계에서 **Images**를 체크하면 **Connections** 패널의 **Jobs**(작업) 페이지에 있는 **Images** 작업도 설정됩니다. 나중에 바꾸려면 거기서 **Images**를 클릭하세요.
+7. 5단계에서 **Images**를 체크하면 **Connections** 패널의 **Jobs**(작업) 탭에 있는 **Images** 작업도 설정됩니다. 나중에 바꾸려면 거기서 **Images**를 클릭하세요.
 
 계정에 이미지 모델을 하나 더 추가하려면 그 계정의 **⋯** 메뉴를 열고 **Add model**(모델 추가)을 클릭하세요. 창 전체에 대한 설명은 [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요.
 
@@ -94,7 +94,7 @@ GPT Image 2.6은 짧게 반복 재생되는 GIF도 만들 수 있습니다. Mari
 | 보내는 그림 | 없음. GIF는 프롬프트만으로 그립니다 |
 | 투명 배경 | 지원하지 않음 |
 
-OpenAI는 더 많은 프레임을 허용하지만 GIF 하나에 허용되는 픽셀 수는 공개하지 않으므로, Marinara는 작은 프레임 12개까지만 씁니다. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs와 그 밖의 서비스는 GIF를 만들 수 없습니다. Marinara는 아무것도 보내기 전에 이런 요청을 거부하므로 비용이 전혀 들지 않습니다. **OpenAI-compatible** 계정에는 OpenAI와 같은 방식으로 요청을 보내 봅니다.
+OpenAI는 더 많은 프레임을 허용하지만 GIF 하나에 허용되는 픽셀 수는 공개하지 않으므로, Marinara는 작은 프레임 12개까지만 씁니다. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**와 그 밖의 서비스는 GIF를 만들 수 없습니다. Marinara는 아무것도 보내기 전에 이런 요청을 거부하므로 비용이 전혀 들지 않습니다. **OpenAI-compatible** 계정에는 OpenAI와 같은 방식으로 요청을 보내 봅니다.
 
 실패한 GIF를 정지 이미지로 대신하는 일은 없습니다. 서비스가 정지 이미지로 응답하면 요청은 실패합니다. **Images** 작업의 **If it fails**(실패하면) 모델은 GIF를 만들 수 있을 때만 시도합니다.
 
@@ -213,7 +213,7 @@ Marinara가 값을 채워 넣을 자리마다 워크플로에 다음 문자열�
 
 서비스마다 **Prompt prefix**(프롬프트 접두사)와 **Negative prefix**(네거티브 접두사) 입력란도 있습니다. 여기에 넣은 글은 이 모델에서 보내는 모든 프롬프트 앞에 붙습니다. AUTOMATIC1111 / Forge와 ComfyUI에는 **Clip skip**(클립 건너뛰기) 입력란이 있습니다. AUTOMATIC1111 / Forge에는 **Restore faces**(얼굴 복원) 토글이 추가로 있습니다. ComfyUI에는 참조 이미지가 없을 때 1x1 플레이스홀더를 업로드하는 토글이 추가로 있으며, 이 토글은 참조 플레이스홀더를 쓰는 사용자 지정 워크플로에서만 의미가 있습니다. NovelAI에는 **Guidance rescale**(가이던스 리스케일)과 **UC preset**(UC 프리셋)이 추가로 있습니다.
 
-NovelAI의 **Steps**(단계)와 **Prompt guidance**(프롬프트 가이던스)는 기본적으로 비어 있으며, 이는 **Automatic**(자동)을 뜻합니다. Marinara는 모델에 맞는 NovelAI 자체 기본값을 보내고, 이 값은 빈 입력란에 표시됩니다. 스텝 수는 23이고, 가이던스는 V5에서 7, V4.5에서 5, V4에서 5.5입니다. 직접 정한 값을 쓰려면 숫자를 입력하세요. 자동으로 되돌리려면 입력란을 비우세요. 이 설정이 생기기 전에 예전의 내장된 값인 28 스텝이나 가이던스 6으로 저장된 연결은 이제 자동으로 정해지는 값을 사용합니다.
+NovelAI의 **Steps**(단계)와 **Prompt guidance**(프롬프트 가이던스)는 기본적으로 비어 있으며, 이는 **Automatic**(자동)을 뜻합니다. Marinara는 모델에 맞는 NovelAI 자체 기본값을 보내고, 이 값은 빈 입력란에 표시됩니다. 스텝 수는 23이고, 가이던스는 V5에서 7, V4.5에서 5, V4에서 5.5입니다. 직접 정한 값을 쓰려면 숫자를 입력하세요. 자동으로 되돌리려면 입력란을 비우세요.
 
 NovelAI에는 **Background dataset for backgrounds**(배경에 배경 데이터셋 사용) 설정도 있으며, 기본값은 꺼짐입니다. 켜면 V4.5와 V5 모델에서 배경 그림(캐릭터와 페르소나 Gallery 배경, 채팅과 Illustrator 장면 배경, 채팅 갤러리의 장소 그림, 게임 배경)의 프롬프트 앞에 NovelAI의 `background dataset` 태그가 붙습니다. NovelAI의 배경 데이터셋은 사진에 가까운 그림을 만드는 경향이 있으므로, 배경을 애니메이션풍 채팅에 맞추려면 꺼 두세요.
 
@@ -256,13 +256,15 @@ NovelAI 정밀 참조는 `nai-diffusion-4-5-full`이나 `nai-diffusion-5-full` �
 
 이 비용을 제한하려면 연결의 NovelAI 설정에서 **Reference pictures per image**(이미지당 참조 이미지 수)를 설정하세요. 비워 두면 제한이 없습니다. 스타일 참조도 이 수에 포함됩니다. 채팅 그림(Illustrator, 셀카, Regenerate)의 참조가 한도보다 많으면 Marinara는 로어북 그림, Maps 장소, 의상 그림 순으로 제외하고 캐릭터 자체 그림을 가장 오래 유지합니다. Game Mode나 에이전트 패키지처럼 같은 연결로 보내는 다른 기능은 앞쪽 그림을 유지합니다. 한도가 0이면 참조 이미지를 전혀 보내지 않습니다.
 
-V5에서는 채팅 그림(Illustrator, 셀카, Regenerate)이 각 참조의 용도를 NovelAI에 알려 줍니다. 아바타, Character Sheet, 변신 그림은 캐릭터가 누구인지 보여 주므로 **Prefer same outfit**을 끄고 보내며 프롬프트의 옷차림이 우선합니다. 착용한 의상의 그림은 이를 켜고 보내므로 의상이 유지됩니다. 옷장에서 **Only the outfit**(의상만)으로 지정한 그림은 NovelAI의 Outfit 참조로 보내 얼굴이 아니라 옷만 가져옵니다. 프롬프트에 한두 단어라도 옷차림을 적으면 가장 잘 작동합니다. 프롬프트에 옷차림이 없으면 NovelAI는 여전히 참조 이미지에서 의상을 복사합니다. 장소와 로어북 그림은 이전처럼 보냅니다.
+V5에서는 채팅 그림(Illustrator, 셀카, Regenerate)이 각 참조의 용도를 NovelAI에 알려 줍니다. 아바타, Character Sheet, 변신 그림은 캐릭터가 누구인지 보여 주므로 **Prefer same outfit**을 끄고 보내며 프롬프트의 옷차림이 우선합니다. 착용한 의상의 그림은 이를 켜고 보내므로 의상이 유지됩니다. 옷장에서 **Only the outfit**(의상만)으로 지정한 그림은 NovelAI의 Outfit 참조로 보내 얼굴이 아니라 옷만 가져옵니다. 프롬프트에 한두 단어라도 옷차림을 적으면 가장 잘 작동합니다. 프롬프트에 옷차림이 없으면 NovelAI는 여전히 참조 이미지에서 의상을 복사합니다. 장소와 로어북 그림은 기존 설정을 유지합니다.
 
 **Character references without their art style**(그림체를 제외한 캐릭터 참조)은 이 그림을 Character & Style 대신 NovelAI의 Character 참조로 보내므로 그림은 캐릭터의 정체성과 옷차림을 전달하고, 프롬프트의 스타일 태그가 그림체를 정합니다. 캐릭터의 옷장에서 의상을 생성할 때 보내는 아바타 그림과 Otome Hearth 같은 에이전트 패키지가 그리는 캐릭터도 이 설정을 따릅니다. 기본값은 꺼짐이며 V5에만 적용됩니다.
 
-## 미디어 생성 요청을 순서대로 처리하기
+<a id="queue-media-generation-requests"></a>
 
-**Queue media generation requests**(미디어 생성 요청 대기열 사용) 토글은 **Settings → Generations → Overall Generations**(설정 → 생성 → 전체 생성)에 있습니다. 기본값은 켜짐입니다.
+## 이미지와 동영상 요청을 순서대로 처리하기
+
+**Queue image and video requests**(미디어 생성 요청 대기열 사용) 토글은 **Settings → Images & Video → Overall Generations**(설정 → 이미지 및 동영상 → 전체 생성)에 있습니다. 기본값은 켜짐입니다.
 
 켜져 있으면 Marinara는 이미지 작업은 이미지 계정마다, 동영상 작업은 동영상 계정마다 별도의 대기열에서 하나씩 순서대로 보냅니다. 같은 계정의 이미지와 동영상은 함께 실행될 수 있습니다. 이미지나 동영상을 요청하는 모든 기능에 적용되며, Illustrator, 트래커, 명령, Gallery, Game 에셋, Slurp 같은 다운로드한 에이전트가 모두 여기에 해당합니다. 주소와 API 키가 같은 모델 두 개는 대기열을 공유합니다. 서로 다른 계정은 여전히 동시에 실행됩니다. NovelAI는 작업 사이에 짧게 쉬기도 하며, NovelAI가 바쁘다고 응답하면 Marinara는 기다렸다가 두 번 더 시도합니다.
 

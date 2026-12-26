@@ -21,7 +21,7 @@ Depuis le menu plus ou la zone de saisie, tu peux aussi ouvrir l'aperçu avant t
 - Tape `/prompt` dans la zone de message et envoie la commande.
 - Ou tape exactement ce texte et envoie-le : `{{prompt}}`
 
-**Peek prompt** dans le menu plus conserve ton brouillon. Si tu envoies `/prompt` ou l'un des textes `{{prompt}}`, `{{prompt_preview}}` ou `{{preview_prompt}}` seul, Marinara vide la zone et ouvre la fenêtre sans envoyer de message.
+**Peek prompt** dans le menu plus conserve ton brouillon. Si tu envoies la commande ou l'un des textes `{{prompt}}`, `{{prompt_preview}}` ou `{{preview_prompt}}` seul, Marinara vide la zone et ouvre la fenêtre sans envoyer de message.
 
 ## Ce que montre la fenêtre
 
@@ -39,7 +39,7 @@ En dessous, un panneau d'informations peut afficher le service et le modèle, un
 
 Le reste, c'est le prompt découpé en sections repliables, chacune avec sa propre estimation approximative de tokens. Les messages du chat sont regroupés sous **Chat History** (historique du chat). Pour une requête exacte enregistrée, le service a pu fusionner plusieurs tours du chat en un seul bloc : déplie chaque bloc pour voir tout le texte. Clique sur l'en-tête d'une section pour l'ouvrir ou la fermer.
 
-Certains textes sont ajoutés à une profondeur donnée dans le chat : les **Notes de l'auteur** et les entrées World Info réglées sur **@Depth**. Avec **Post-traitement des messages** réglé sur **Appliquer** (par défaut), le modèle reçoit ce texte dans le message utilisateur voisin ; il apparaît donc dans un message **Toi**. L'aperçu le signale avec son propre titre, comme **Note de l'auteur · envoyée dans ton message** ou **World Info @depth 4 · envoyé dans ton message**. Avec **Ne pas appliquer**, il est envoyé dans son propre message **Système**.
+Certains textes sont ajoutés à une profondeur donnée dans le chat : les **Notes de l'auteur**, les entrées World Info réglées sur **@Depth** et le **Prompt en profondeur** d'un personnage. Avec **Post-traitement des messages** réglé sur **Appliquer** (par défaut), le modèle reçoit ce texte dans le message utilisateur voisin ; il apparaît donc dans un message **Toi**. L'aperçu le signale avec son propre titre, comme **Note de l'auteur · envoyée dans ton message**, **World Info @depth 4 · envoyé dans ton message** ou **Prompt en profondeur du personnage @depth 4 · envoyé dans ce message**. Avec **Ne pas appliquer**, il est envoyé dans son propre message **Système**. Le prompt en profondeur d'un personnage est inséré avec le rôle défini sur la fiche : s'il est réglé sur le rôle assistant, il rejoint ou devient plutôt un message de l'assistant.
 
 Avec le badge **Exact Text Model Request**, tu lis la requête telle qu'elle a été envoyée pour cette réponse. Elle a été enregistrée avant tout ce qui s'est exécuté après la réponse, comme un résumé automatique ou le masquage de messages : elle peut donc contenir des messages que la prochaine réponse ne recevra pas. Clique sur **Show current context** (afficher le contexte actuel) pour construire le prompt à partir du chat tel qu'il est maintenant, sans l'envoyer. Clique sur **Show sent request** (afficher la requête envoyée) pour revenir en arrière.
 
@@ -99,4 +99,11 @@ Si ça n'a pas marché : **Could not prepare the decision test. Check the chat c
 
 Les tests utilisent le chat et les réglages actuels, même si tu as ouvert Peek Prompt depuis une ancienne réponse. Ils ne reconstituent pas les requêtes de décision d'origine. Ils couvrent les énoncés du prompt et les décisions des lorebooks, pas l'activation des agents ni les décisions après la réponse.
 
-Quand **Use Decision model** (utiliser le modèle de décision) est activé pour Advanced Memory (la fonctionnalité de mémoire à long terme de Marinara, voir [Mémoire et résumés de chat](../agents/memory.md)), le panneau affiche aussi **Advanced Memory activity** (activité d'Advanced Memory). Ces rapports enregistrés montrent le dernier rappel et la dernière vérification de fin de scène, avec leur modèle, leur durée, leurs scores, leurs sélections et l'état du repli. Ils décrivent des appels passés, pas l'aperçu actuel, et peuvent apparaître même quand le prompt ne contient aucun énoncé de décision. Les swipes compatibles peuvent réutiliser un rapport de rappel précédent. Chaque rapport conserve jusqu'à 128 résultats, les sélectionnés en premier, et compte les autres. Les nouveaux rapports apparaissent après le prochain appel admissible au modèle de décision. Les consulter n'envoie aucune requête au modèle.
+Quand **Use Decision model** (utiliser le modèle de décision) est activé pour Advanced Memory (la fonctionnalité de mémoire à long terme de Marinara, voir [Rappel de mémoire avancé](../agents/advanced-memory.md)), le panneau affiche aussi **Advanced Memory activity** (activité d'Advanced Memory). Ces rapports enregistrés montrent le dernier rappel et la dernière vérification de fin de scène, avec leur modèle, leur durée, leurs scores, leurs sélections et l'état du repli. Ils décrivent des appels passés, pas l'aperçu actuel, et peuvent apparaître même quand le prompt ne contient aucun énoncé de décision. Les swipes compatibles peuvent réutiliser un rapport de rappel précédent. Chaque rapport conserve jusqu'à 128 résultats, les sélectionnés en premier, et compte les autres. Les nouveaux rapports apparaissent après le prochain appel admissible au modèle de décision. Les consulter n'envoie aucune requête au modèle.
+
+## Guides associés
+
+- [Paramètres de génération](../prompts/generation-parameters.md) : les valeurs envoyées avec le prompt.
+- [Budgets de tokens et récursion des lorebooks](../lorebooks/token-budgets.md) : pourquoi une entrée a été laissée de côté.
+- [Mémoire et résumés de chat](../agents/memory.md) : les souvenirs qu'un prompt peut contenir.
+- [Résoudre les problèmes de Marinara Engine](../TROUBLESHOOTING.md) : des solutions aux problèmes courants.

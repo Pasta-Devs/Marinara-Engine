@@ -31,13 +31,13 @@ Game Mode और **Animate illustration** (इलस्ट्रेशन एन
 
 **Google AI Studio** में दो मॉडल परिवार आते हैं। **Gemini Omni** `gemini-omni-flash-preview` इस्तेमाल करता है। **Google Veo** `veo-3.1-generate-preview` इस्तेमाल करता है। कौन-सा चलेगा, यह आपके चुने हुए मॉडल से तय होता है।
 
-**ComfyUI** के लिए `http://127.0.0.1:8188` इस्तेमाल करें और **ComfyUI workflow (required)** में API फ़ॉर्मैट वाला वीडियो वर्कफ़्लो पेस्ट करें। यह ज़रूरी है। प्लेसहोल्डर और आउटपुट नोड के लिए देखें [ComfyUI वर्कफ़्लो सेटअप](comfyui.md#comfyui-video-workflows)।
+**ComfyUI** के लिए `http://127.0.0.1:8188` इस्तेमाल करें और **ComfyUI workflow (required)** में API फ़ॉर्मैट वाला वीडियो वर्कफ़्लो पेस्ट करें। प्लेसहोल्डर और आउटपुट नोड के लिए देखें [ComfyUI वर्कफ़्लो सेटअप](comfyui.md#comfyui-video-workflows)।
 
-**SwarmUI** के लिए Marinara `http://127.0.0.1:7801` भर देता है। **ComfyUI workflow (required)** में API फ़ॉर्मैट वाला वीडियो वर्कफ़्लो पेस्ट करें। यह ज़रूरी है। SwarmUI `%reference_image_name%` प्लेसहोल्डर इस्तेमाल नहीं कर सकता, इसलिए `%reference_image%` इस्तेमाल करें। अगर आपके सर्वर पर अकाउंट ज़रूरी है, तो **API key** में Swarm Auth Token पेस्ट करें।
+**SwarmUI** के लिए Marinara `http://127.0.0.1:7801` भर देता है। **ComfyUI workflow (required)** में API फ़ॉर्मैट वाला वीडियो वर्कफ़्लो पेस्ट करें। SwarmUI `%reference_image_name%` प्लेसहोल्डर इस्तेमाल नहीं कर सकता, इसलिए `%reference_image%` इस्तेमाल करें। अगर आपके सर्वर पर अकाउंट ज़रूरी है, तो **API key** में Swarm Auth Token पेस्ट करें।
 
 ### इसे डिफ़ॉल्ट वीडियो मॉडल बनाएँ
 
-जिस चैट का अपना वीडियो मॉडल न हो, उसमें कोई वीडियो मॉडल इस्तेमाल करने के लिए **Connections** पैनल के **Jobs** (काम) पेज पर **Video** काम सेट करें। Chat Settings में यह **Default video provider** के नाम से दिखता है। न चैट का मॉडल हो और न डिफ़ॉल्ट, तो वीडियो वाले एक्शन एक चेतावनी दिखाकर मॉडल चुनने को कहते हैं।
+जिस चैट का अपना वीडियो मॉडल न हो, उसमें कोई वीडियो मॉडल इस्तेमाल करने के लिए **Connections** पैनल के **Jobs** (काम) टैब पर **Video** काम सेट करें। Chat Settings में यह **Default video provider** के नाम से दिखता है। न चैट का मॉडल हो और न डिफ़ॉल्ट, तो वीडियो वाले एक्शन एक चेतावनी दिखाकर मॉडल चुनने को कहते हैं।
 
 ### Video prompting instructions
 
@@ -73,7 +73,7 @@ Seedance को आपकी रेफ़रेंस इमेज किसी 
 
 ## Gallery से वीडियो बनाना
 
-Roleplay और Game Mode की चैट में Gallery से सीन वीडियो बनाए जा सकते हैं। **Chat Settings** (चैट सेटिंग्स) खोलें और **Gallery** फैलाएँ। Gallery में एक **Images** टैब और एक **Videos** टैब होता है, दोनों पर गिनती दिखती है।
+Roleplay और Game Mode की चैट में Gallery से सीन वीडियो बनाए जा सकते हैं। **Chat Settings** (चैट सेटिंग्स) खोलें और **Gallery** फैलाएँ। Gallery में एक **Images** टैब और एक **Videos** टैब होता है, दोनों पर गिनती दिखती है। यह चैट की Gallery है, कैरेक्टर कार्ड वाली Gallery नहीं (देखें [कैरेक्टर और पर्सोना गैलरी](../characters/galleries.md))।
 
 ### Roleplay में
 
@@ -81,7 +81,7 @@ Gallery के ऊपर एक्शन पंक्ति का **Video** स
 
 - **First frame**: Illustrator की **First frame** सेटिंग के मुताबिक चलता है। यह सबसे नए जवाब की नई Illustrator तस्वीर (पहले बनती है, फिर एनिमेट होती है), कैरेक्टर का अवतार या स्प्राइट, या कोई तस्वीर नहीं हो सकता है। कोई न चुना हो, तो क्लिप सिर्फ़ कहानी से बनती है।
 - **अवतार**: क्लिप उससे शुरू होती है जिसका नाम आपके विवरण में सबसे पहले आता है, आपका पर्सोना भी। नाम का ऐसा हिस्सा काफ़ी है जो किसी और के नाम में न हो, बड़े अक्षर के साथ ("Dr. Lena Kowalski" के लिए "Lena")। किसी का नाम न हो, तो यह चैट के कैरेक्टर से शुरू होती है।
-- **रिव्यू**: **Expose media prompts before sending** चालू हो, तो आप पहले क्लिप का प्रॉम्प्ट देख और एडिट कर सकते हैं।
+- **रिव्यू**: **Review image and video prompts** चालू हो, तो आप पहले क्लिप का प्रॉम्प्ट देख और एडिट कर सकते हैं।
 - **कॉन्टेक्स्ट**: AI उतने ही हाल के संदेश पढ़ता है जितने Illustrator किसी तस्वीर के लिए पढ़ता है (Illustrator की सेटअप स्क्रीन पर **Agent Budget** के नीचे उसका **Context Size**)।
 - **बिना तस्वीर**: जब क्लिप बिना तस्वीर के या किसी अवतार से शुरू होती है, तो AI खुद सीन का विवरण लिखता है। उसके निर्देश **Settings → Generations → Video Generation Prompt Overrides** (सेटिंग्स → जेनरेशन → वीडियो जेनरेशन प्रॉम्प्ट ओवरराइड) के नीचे **Roleplay Clip Director** में हैं।
 
@@ -91,7 +91,7 @@ Gallery के ऊपर एक्शन पंक्ति का **Video** स
 
 1. पक्का करें कि **Images** में कम से कम एक तस्वीर है। **Illustrate** इस्तेमाल करें या कोई तस्वीर अपलोड करें।
 2. Gallery के ऊपर एक्शन पंक्ति में **Video** पर क्लिक करें।
-3. अगर **Expose media prompts before sending** चालू है (**Settings → Generations → Overall Generations**), तो प्रॉम्प्ट देखें या बदलें और **Generate** पर क्लिक करें। कैंसिल करने पर कोई रिक्वेस्ट शुरू नहीं होती।
+3. अगर **Review image and video prompts** चालू है (**Settings → Images & Video → Overall Generations**), तो प्रॉम्प्ट देखें या बदलें और **Generate** पर क्लिक करें। कैंसिल करने पर कोई रिक्वेस्ट शुरू नहीं होती।
 4. बटन पर **Generating...** दिखता है और एक बैनर बताता है कि वीडियो जेनरेशन चल रहा है।
 5. काम पूरा होने पर क्लिप **Videos** में आ जाती है।
 
@@ -169,16 +169,16 @@ Game Mode में Gallery और Game Assets से बनने वाले 
 
 ## वीडियो जेनरेशन सेटिंग्स
 
-कुछ वीडियो डिफ़ॉल्ट पूरे ऐप पर लागू होते हैं। **Settings → Generations** खोलें और **Video Generation** ढूँढें ("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls")।
+कुछ वीडियो डिफ़ॉल्ट पूरे ऐप पर लागू होते हैं। **Settings → Images & Video** खोलें और **Video Generation** ढूँढें ("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls")।
 
 - **Scene video fallback length**: सिर्फ़ तब इस्तेमाल होती है जब चुने गए वीडियो मॉडल की अपनी कोई लंबाई न हो। डिफ़ॉल्ट 10 सेकंड है। रेंज 1 से 60 है।
-- **Video Generation Prompt Overrides**: दोबारा इस्तेमाल होने वाले वीडियो प्रॉम्प्ट टेम्पलेट बदलें। **Roleplay Gallery Animation Director** वे निर्देश तय करता है जो Roleplay Gallery क्लिप से पहले Prompt Model को भेजे जाते हैं। इसके `${durationSeconds}` वेरिएबल की जगह क्लिप की लंबाई आ जाती है।
-- **Videos per reply** (हर जवाब में वीडियो): Conversation कैरेक्टर एक जवाब में कितने वीडियो संदेश भेज सकते हैं, और Illustrator एक Roleplay जवाब में कितनी क्लिप जोड़ता है। डिफ़ॉल्ट 3 है। रेंज 1 से 10 है। हर Conversation कैरेक्टर ज़्यादा से ज़्यादा एक भेजता है। यह ग्रुप चैट के लिए और एक साथ कई वीडियो माँगने के लिए है। ज़्यादा कैरेक्टर को क्लिप भेजने देने के लिए इसे बढ़ाएँ। रिक्वेस्ट बचाने के लिए घटाएँ। सीमा से ऊपर की क्लिप छोड़ दी जाती हैं। `/video` और Gallery का **Video** बटन इसमें नहीं गिने जाते।
+- उसी टैब के **Prompt Overrides** सेक्शन में **Video prompt templates**: दोबारा इस्तेमाल होने वाले वीडियो प्रॉम्प्ट एडिट करें। **Roleplay Gallery Animation Director** तय करता है कि Roleplay Gallery क्लिप से पहले Prompt Model को कौन से निर्देश भेजे जाएँ। उसका `${durationSeconds}` वेरिएबल क्लिप की लंबाई बन जाता है।
+- **Max videos per reply** (हर जवाब में वीडियो): Conversation कैरेक्टर एक जवाब में कितने वीडियो संदेश भेज सकते हैं, और Illustrator एक Roleplay जवाब में कितनी क्लिप जोड़ता है। डिफ़ॉल्ट 3 है। रेंज 1 से 10 है। हर Conversation कैरेक्टर ज़्यादा से ज़्यादा एक भेजता है। यह ग्रुप चैट के लिए और एक साथ कई वीडियो माँगने के लिए है। ज़्यादा कैरेक्टर को क्लिप भेजने देने के लिए इसे बढ़ाएँ। रिक्वेस्ट बचाने के लिए घटाएँ। सीमा से ऊपर की क्लिप छोड़ दी जाती हैं। `/video` और Gallery का **Video** बटन इसमें नहीं गिने जाते।
 - **Animated expression length** एनिमेटेड पोर्ट्रेट स्प्राइट से जुड़ी है। देखें [एनिमेटेड एक्सप्रेशन](animated-expressions.md)।
 
 ## स्टोरीबोर्ड
 
-डाउनलोड किया जा सकने वाला Storyboard एजेंट Roleplay और Game Mode में क्रम से लगी कीफ़्रेम इमेज और क्लिप बनाता है। एनिमेशन चालू होने पर Marinara हर कामयाब कीफ़्रेम को चुने गए वीडियो मॉडल और एजेंट के **Storyboard Video Prompt** से एनिमेट करता है। देखें [Storyboard एजेंट गाइड](../game/storyboard.md)।
+डाउनलोड किया जाने वाला Storyboard Agent सीन को क्रम में लगी कीफ़्रेम तस्वीरों में बदलता है और आपके वीडियो मॉडल से उन्हें एनिमेट कर सकता है। देखें [Storyboard एजेंट गाइड](../game/storyboard.md)। ComfyUI में LTX 2.3 वर्कफ़्लो के लिए [Game Mode में LTX 2.3 Storyboard](ltx-2-3-storyboards.md) देखें।
 
 ## समस्या-समाधान
 
@@ -206,6 +206,6 @@ Seedance को आपकी तस्वीर का सार्वजनि�
 
 - [एनिमेटेड एक्सप्रेशन](animated-expressions.md)
 - [Storyboard एजेंट गाइड](../game/storyboard.md)
-- [Game Mode में LTX 2.3 स्टोरीबोर्ड](../game/ltx-2-3-storyboards.md)
+- [Game Mode में LTX 2.3 स्टोरीबोर्ड](ltx-2-3-storyboards.md)
 - [समर्थित AI प्रोवाइडर](../connections/providers-reference.md)
 - [सर्वर कॉन्फ़िगरेशन रेफ़रेंस](../CONFIGURATION.md)

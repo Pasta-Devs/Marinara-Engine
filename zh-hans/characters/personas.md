@@ -11,7 +11,7 @@
 
 新建出来的用户角色描述是空的，并会在 Persona Editor(用户角色编辑器) 中打开。
 
-5. 打开 **Card**(卡片) 选项卡，写好你的 **Description**(描述)：你的名字、长相和行为方式。
+5. 打开 **Personality & story**(性格与故事) 分区，写好你的 **Description**(描述)：你的名字、长相和行为方式。
 6. 点击顶部标题栏里的 **Save**(保存)。
 
 然后在想使用它的聊天里选择它，见[在聊天里选择用户角色](choosing-your-persona.md)。
@@ -42,7 +42,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 ### 让 Personas 面板浮动（电脑）
 
-点击面板标题栏里的 **Float Personas**(让 Personas 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+点击面板标题栏里的 **Float Personas**(让 Personas 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
 
 ## Persona Editor
 
@@ -56,37 +56,30 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 离开编辑器时，会先保存你的改动。如果保存失败，编辑器会保持打开，草稿也会保留。
 
-选项卡依次是 **Metadata**(元数据)、**Card**、**Convo**(对话)、**Lorebook**(世界书)、**Images**(图像)、**Colors**(颜色) 和 **Stats**(属性)。每个选项卡都会跳到同一张长表单里对应的分区。
+用户角色编辑器的用法和[角色编辑器](creating-and-editing-characters.md#the-character-editor-at-a-glance)一样：侧面板按组列出各个分区，编辑器一次显示一个。下面只说明不同之处。
 
-用户角色编辑器的用法和[角色编辑器](creating-and-editing-characters.md)一样。下面只说明不同之处。
-
-| 选项卡 | 用户角色的特别说明 |
+| 分区 | 用户角色的特别说明 |
 | --- | --- |
-| **Metadata** | 身份信息和库信息，见表格下方的列表。 |
-| **Card** | 见下文的 [Card 选项卡](#card-tab)。 |
-| **Convo** | 只在 Conversation(对话模式) 下使用的字段，见 [Conversation Mode 个人资料](../conversation/profiles.md)。 |
-| **Lorebook** | 挂上世界书条目，这个用户角色在聊天里时，这些条目就会触发。见[世界书总览](../lorebooks/overview.md)。 |
-| **Images** | 包含 **Character Sheet**(角色设定图)、**Sprites**（Game 和 Roleplay 中使用的立绘，包括 **Facial Expressions**(面部表情)、**Full-body**(全身)、**Clips**(片段) 和 **Upload Folder**(上传文件夹)）以及 **Gallery**（参考图和视频，提供 **Upload Persona Images**(上传用户角色图片) 和 **Upload Persona Videos**(上传用户角色视频)）。见[角色立绘](sprites.md)和[角色与用户角色图库](galleries.md)。 |
+| **Basics**(基本信息) | 头像、**Name**、**Creator**(作者)、**Title / comment**(标题/备注)、**Phonetic name**(读音名)（只在语音合成朗读你的名字时使用）、**Other names**(其他名字) 和 **Tags**。在 Roleplay 聊天中，其他名字也可以显示为名字颜色。见[为消息中的用户角色名字着色](choosing-your-persona.md#color-your-name-in-messages)。 |
+| **Personality & story** | 见下文的[性格与故事](#personality--story)。 |
+| **Appearance**(外观) | 你的长相，包含 **Image tags**(图片标签) 和 **Wardrobe**(衣橱)，与角色相同。 |
 | **Colors** | 名字、对话和消息框的颜色。见[角色颜色与角色扮演属性](colors-and-stats.md)。 |
-| **Stats** | 状态条和角色扮演属性。见下文的 [Stats 选项卡](#stats-tab)。 |
+| **Images**(图像) | **Character Sheet**(人物卡)、**Sprites**(立绘) 和 **Gallery**(图库)，与角色相同。见[角色立绘](sprites.md)和[角色与用户角色图库](galleries.md)。 |
+| **Dialogue**(对白) | **Example Dialogue**(对话示例)：示例对话。用 `<START>` 分隔各段，用 `{{user}}` 表示你的用户角色，用 `{{char}}` 表示对方角色。用户角色没有开场白。 |
+| **Conversation**(对话模式) | 只在 Conversation 模式下使用的字段，见 [Conversation Mode 个人资料](../conversation/profiles.md)。 |
+| **Lorebook**(世界书) | 挂上这个用户角色在聊天里时会激活的世界书。见[将世界书关联到角色和用户角色](../lorebooks/linking-to-characters.md)。 |
+| **Game stats**(游戏属性) | 状态条和角色扮演属性。见[用户角色属性](colors-and-stats.md#persona-stats)。 |
+| **Card details**(卡片详情) | **Persona ID**(用户角色 ID)，带 **Copy**(复制)；**Version**(版本)，默认 `1.0`，带 **Automatic versioning**(自动版本号) 开关；**Creator Notes**(创作者备注)，永远不会发给 AI；以及 **Version history**(版本历史)。 |
 
-**Metadata** 选项卡显示：
-
-- **Persona ID**，带 **Copy**(复制)。
-- 头像裁剪。
-- **Name** 和 **Creator**(作者)。
-- **Other names**(其他名字)。用户角色还会用到的昵称、全名或头衔。在 Roleplay 聊天中，这些名字也可以显示为名字颜色。见[为消息中的用户角色名字着色](choosing-your-persona.md#color-your-name-in-messages)。
-- **Phonetic name**(读音名)，只在语音合成朗读你的名字时使用。
-- **Title / comment**(标题/备注)，一段简短的标签。
-- **Version**(版本)，默认是 `1.0`，带一个 **Automatic versioning**(自动版本号) 开关。
-- **Tags**。
-- **Creator Notes**(创作者备注)，永远不会发给 AI。
+用户角色没有 **Greetings & dialogue**(开场白与对白)、**Player Setup**(玩家设置)、**Voice**(声音) 或 **Prompts & scripts**(提示词与脚本) 分区。
 
 <a id="card-tab"></a>
 
-### Card 选项卡
+<a id="personality--story"></a>
 
-**Card** 选项卡放的是向 AI 描述你的那些字段。每个字段都有实时的 Token(模型切分文本的最小单位) 估算。
+### 性格与故事
+
+**Personality & story** 分区放的是向 AI 描述你的那些字段。
 
 | 字段 | 写什么 | 是否发给 AI |
 | --- | --- | --- |
@@ -94,42 +87,27 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 | **Description** | 你的总体身份和定位。 | 每一次提示词 |
 | **Personality**(性格) | 性情、行为方式、说话习惯。 | 是 |
 | **Backstory**(背景故事) | 经历、出身、人际关系。 | 是 |
-| **Appearance**(外观) | 长相、穿着、视觉细节。 | 是 |
 | **Scenario**(场景设定) | 你在角色扮演中的默认处境。 | 是 |
 | **Public Face**(公开形象) | 不含私密内容的角色卡。 | 仅通过 `{{personaPublicFace}}`，或在智能体的 **Persona** 来源设为 **Public Face**、Roleplay 聊天开启 **Send Public Face** 时 |
-| **Example Dialogue**(对话示例) | 示例对话。用 `<START>` 分隔各段，用 `{{user}}` 表示你的用户角色，用 `{{char}}` 表示对方角色。 | 是 |
 
-**Appearance** 的 **Image tags**(图片标签) 标签页及其 **Negative tags**(负向标签)，还有 **Public Face**，都与角色上的用法一样，见 [Card 选项卡](creating-and-editing-characters.md#card-tab)。Roleplay 聊天也可以只发送你的 **Public Face**，代替你角色卡的其他内容。见[只发送你的公开形象](choosing-your-persona.md#send-only-your-public-face)。这些文本框支持宏。
+**Public Face**，以及 **Appearance** 的 **Image tags** 标签页及其 **Negative tags**(负向标签)，都与角色上的用法一样。见[性格与故事](creating-and-editing-characters.md#personality--story)和[外观](creating-and-editing-characters.md#appearance)。Roleplay 聊天也可以只发送你的 **Public Face**，代替你角色卡的其他内容。见[只发送你的公开形象](choosing-your-persona.md#send-only-your-public-face)。这些文本框支持宏。
 
 下面这些功能和角色上的一样，只是对象换成了用户角色：
 
 - 每个字段上方的魔杖按钮可以替你写这个字段，见[用魔杖生成角色卡字段](creating-and-editing-characters.md#write-a-card-field-with-the-wand)。
+- **Appearance** 下的 **Wardrobe** 保存服装和变身形态，聊天里可以在 **Chat Settings → Wardrobe**(聊天设置 → 衣橱) 中选择。见[衣橱：服装与变身形态](wardrobe.md)。
 - 每个字段下方的 **Add Alternative Field**(添加替代字段) 可以让选定的聊天使用另一个版本。**Active in**(在……中启用) 列表只显示使用这个用户角色的聊天；聊天改选其他用户角色后，分配会暂停。每个替代版本都可以命名，也可以在 **Chat Settings → Card Field Alternatives**(聊天设置 → 卡片字段替代版本) 里切换。见[在选定聊天中使用替代字段](creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats)。
-- **Version history**(版本历史) 在 **Metadata** 选项卡上。第一次编辑之前，它显示的是 `Previous persona states will appear here after the next edit.`。**Reset**(重置) 会删除所有快照，并把版本设为 1.0。见[版本历史](creating-and-editing-characters.md#version-history)。
+- **Version history** 在 **Card details** 分区里。第一次编辑之前，它显示的是 `Previous persona states will appear here after the next edit.`。**Reset**(重置) 会删除所有快照，并把版本设为 1.0。见[版本历史](creating-and-editing-characters.md#version-history)。
 
 <a id="stats-tab"></a>
 
-### Stats 选项卡
+### 游戏属性
 
-**Stats** 选项卡分成两个独立的区块。两者都会送到 HUD，也就是聊天时显示在屏幕上的属性面板。
-
-- **Enable Persona Stats**(启用用户角色属性) 会开启状态条，也就是饥饿、心情这类需求的量表。新开启时会有 Satiety、Energy、Hygiene 和 Mood 四条，数值都是 100，满值 100。**Persona Stats** 智能体会随着剧情推进调整它们。
-- **Enable Roleplay Stats**(启用角色扮演属性) 会开启 Pools(HP、MP 这类条) 和 Attributes(力量这类数值)。两者的说明见[角色颜色与角色扮演属性](colors-and-stats.md)。新开启时，HP 和 MP 都是 100，满值 100，STR、DEX、CON、INT、WIS 和 CHA 都是 10。这些数值会随用户角色一起发送，用于战斗和 Game Mode，以及可选的掷骰。智能体不会更新它们。
-
-**Game Mode Icon**(游戏模式图标) 区块设置你在 Game Mode 战斗中的棋子图片，见 [Game Mode 图标](colors-and-stats.md#game-mode-icon)。安装了 Game Mode 规则集（桌游式玩法的一套规则）后，**Ruleset sheets**(规则集人物卡) 区块会保存你在该规则集下的初始配置，见[规则集人物卡](colors-and-stats.md#ruleset-sheets)。这里设置的数值是新聊天的起始默认值。
+**Game stats** 分区有两个独立的区块：**Enable Persona Stats**(启用用户角色状态)（饥饿、心情这类需求的状态条，由 **Persona Stats**(用户角色属性) 智能体随着剧情推进调整）和 **Enable Roleplay Stats**(启用角色扮演属性)（HP 这类资源池和力量这类属性）。其中还有 **Game Mode Icon**(游戏模式图标)，安装 Game Mode 规则集后还会有 **Ruleset sheets**(规则集人物卡)。这里设置的数值是新聊天的起始默认值。见[用户角色属性](colors-and-stats.md#persona-stats)和[智能体如何更新属性](colors-and-stats.md#how-agents-update-your-stats)。
 
 ## 导入和导出用户角色
 
-要导入，在 **Personas** 面板里点击 **Import**。**Import Persona** 窗口接受 `.marinara` 和 `.json` 文件，也可以一次导入多个。Marinara 文件会完整恢复细节、立绘和图库结构。其他工具导出的普通 JSON 文件会逐字段映射成一个新的用户角色，其中名称是必需的。每个文件都会显示成功或失败的标记。
-
-要导出，在编辑器里点击 **…**，再点击 **Export persona**，或者在选择模式下用 **Export**(导出)。**Export Persona**(导出用户角色) 窗口提供两种格式：
-
-| 格式 | 得到的内容 |
-| --- | --- |
-| **Marinara Native** | 全部 Marinara 用户角色细节、立绘和挂载的世界书。在两个 Marinara 安装之间搬用户角色时用它。 |
-| **Compatible JSON** | 只有普通的用户角色字段，给其他工具用。 |
-
-批量导出会下载一个 zip 文件，每个用户角色各占一个文件。
+用户角色与角色使用相同的导入窗口和导出格式。要导入，在 **Personas** 面板里点击 **Import**。**Import Persona** 窗口接受与 **Import character**(导入角色) 相同的文件，也可以一次导入多个。要导出，在编辑器里点击 **…**，再点击 **Export persona**，或者在选择模式下用 **Export**(导出)。**Export Persona**(导出用户角色) 窗口提供 **Marinara Native**(Marinara 原生格式)、**Compatible JSON**(兼容 JSON) 和 **Compatible PNG Card**(兼容 PNG 角色卡)。见[导入和导出用户角色](import-export.md#import-and-export-personas)。
 
 ## 复制或删除用户角色
 
@@ -160,6 +138,7 @@ Persona Editor 的 **…** 菜单里的 **Move to Characters**，以及 Characte
 
 - [在聊天里选择用户角色](choosing-your-persona.md)
 - [角色颜色与角色扮演属性](colors-and-stats.md)
+- [衣橱：服装与变身形态](wardrobe.md)
 - [创建和编辑角色](creating-and-editing-characters.md)
 - [Conversation Mode 个人资料](../conversation/profiles.md)
 - [宏](../prompts/macros.md)

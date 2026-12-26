@@ -16,7 +16,7 @@ External Extensionsは、[サードパーティー製拡張機能のインポー
 | --- | --- | --- |
 | Sandboxed Browser Extension | 非公開状態、アクティブチャットのコンテキスト、ボタン、メニュー操作、Marinaraが描画するパネル | MarinaraのDOM、Cookie、ブラウザーストレージ、ネットワーク、任意のHTMLにはアクセス不可 |
 | Server Extension | 管理対象タイマーと拡張機能専用ストレージを必要とするバックグラウンドロジック | 独立したOSサンドボックス。Marinaraのファイルやシークレット、ネットワーク、子プロセス、ネイティブモジュールにはアクセス不可 |
-| Full-page External Extension | Marinaraのページまたは同一オリジンAPIを必要とするレガシーコード | サンドボックスなし。内容を完全に確認し、全面的に信頼できるコードにのみ使用 |
+| Full page External Extension | Marinaraのページまたは同一オリジンAPIを必要とするレガシーコード | サンドボックスなし。内容を完全に確認し、全面的に信頼できるコードにのみ使用 |
 
 Browser Extensionsは、サポート対象のすべてのプラットフォームで動作します。Server Extensionsには、macOSのSeatbeltまたはLinuxのBubblewrapが必要です。Server Extensionを選ぶ前に[プラットフォーム表](personal-extensions.md#platform-support)を確認してください。
 
@@ -124,9 +124,11 @@ marinara.onCleanup(() => panel.remove());
 
 通常のUIには[Marinaraが描画するパネル](#add-a-marinara-rendered-panel)を、チャットに応じた動作には[アクティブチャットのコンテキスト](#use-active-chat-context)を、独自の`/roll`記法には[ダイス形式](#add-a-dice-format)を使用してください。拡張機能の状態はブラウザーストレージではなく`marinara.storage`に保存します。
 
-`showWindow({ title, elements, onEvent, onClose })`は、`update({ title?, elements? })`と`close()`を持つハンドルを返します。パッケージCSSはサンドボックス化されたiframeウィンドウを装飾します。ホストが描画するコントリビューションは、常にMarinara独自のテーマとコントロールを使用します。
+`showWindow({ title, elements, onEvent, onClose })`は、opaque originのiframe内に一時的なウィンドウを開きます。パネルと同じ決められたコントロールを使い、`update({ title?, elements? })`と`close()`を持つハンドルを返します。パッケージCSSはサンドボックス化されたiframeウィンドウを装飾します。ホストが描画するコントリビューションは、常にMarinara独自のテーマとコントロールを使用します。Marinaraの通常の画面移動からツールを開けるようにしたい場合は、コントリビューションを選んでください。
 
-安全なBrowserランタイムには、DOM APIもネットワークAPIもありません。この境界を回避しないでください。役に立つ機能が足りない場合は、デフォルトの選択として全ページアクセスへ切り替えるのではなく、範囲を絞ったホスト機能をリクエストしてください。
+安全なBrowserランタイムには、DOM APIもネットワークAPIもありません。この境界を回避しないでください。役に立つ機能が足りない場合は、デフォルトの選択として全ページアクセスへ切り替えるのではなく、[Marinara EngineのGitHubリポジトリー](https://github.com/Pasta-Devs/Marinara-Engine/issues)のissueで、範囲を絞ったホスト機能をリクエストしてください。
+
+<a id="context-capabilities"></a>
 
 ### コンテキスト機能
 
@@ -138,11 +140,11 @@ marinara.onCleanup(() => panel.remove());
 }
 ```
 
-- `read_active_characters`は、アクティブチャット内のキャラクターカードについて、範囲を限定したフィールドを設定します。
-- `read_active_persona`は、選択したペルソナについて、範囲を限定したフィールドを設定します。
-- `full_page_access`は、サンドボックスのない互換ランタイムを選択します。External Extensionsでのみ使用できます。
+- `read_active_characters`は、アクティブチャット内のキャラクターカードについて、範囲を限定したフィールドを`characters`に設定します。
+- `read_active_persona`は、アクティブチャットで選択したペルソナについて、範囲を限定したフィールドを`persona`に設定します。
+- `full_page_access`は、サンドボックスのない互換ランタイムを選択します。External Extensionsでのみ使用できます。[旧形式と全ページアクセスの拡張機能](#legacy-and-full-page-extensions)を参照してください。
 
-機能を変更すると実行可能コードのハッシュが変わり、拡張機能が無効になって、再レビューが必要になります。
+対応する権限がなければ、`characters`は`[]`、`persona`は`null`のままです。Marinaraは要求されたすべての権限を**Requested access**(要求されたアクセス)に表示し、正確なハッシュを承認するダイアログでも再度表示します。機能を追加したり削除したりすると実行可能コードのハッシュが変わり、拡張機能が無効になって、あらためて承認が必要になります。各権限が返す正確なフィールドは、[アクティブチャットのコンテキストの利用](#use-active-chat-context)に一覧があります。
 
 <a id="what-a-browser-extension-can-do"></a>
 
@@ -153,16 +155,6 @@ Browser Extensionは、opaque originのサンドボックス化されたiframe�
 拡張機能は`marinara.ui.registerContribution(...)`で、上部バーやサイドパネルの操作、Extensionsメニューの項目、右側に常駐するパネルを追加できます。Marinaraはこうした表示面を、現在のテーマと決められたコントロール一式で描画します。使えるのは、見出し、テキスト、整形済みの出力、ボタン、テキスト入力、セレクト、トグル、スライダー、色のコントロール、スペーサーです。拡張機能が渡せるのは内容と状態だけで、HTML、CSS、URL、Reactコンポーネント、ホスト側のイベントハンドラーは渡せません。
 
 これらのUIの機能と規則は、配布元にかかわらず、サンドボックス化されたBrowser Extensionすべてで共通です。インポートしたサードパーティー製の拡張機能(External Extension)も、パッケージが明示的に**Full page access**(ページ全体へのアクセス)を要求するか、後述するサンドボックス導入前の`marinara.extension`形式を使っていないかぎり、この安全なランタイムで動きます。
-
-### テキストのトークン数を推定する
-
-Browser、Full page access、ServerのPersonal Extensionsでは、Marinaraに組み込まれたテキストのトークン数推定機能を使えます。
-
-```js
-const tokens = marinara.estimateTextTokens(text);
-```
-
-シグネチャは`estimateTextTokens(text: string): number`です。`@marinara-engine/shared`からエクスポートされる`PersonalExtensionTokenApi`型にも定義されています。呼び出しは同期的に処理され、追加の機能は必要ありません。返される値はモデルに依存しないMarinaraの推定トークン数で、トークナイザーによる正確な計数ではありません。古いEngineでは、呼び出す前に`typeof marinara.estimateTextTokens === "function"`を確認してください。
 
 <a id="add-a-marinara-rendered-panel"></a>
 
@@ -242,7 +234,7 @@ marinara.ui.registerContribution({
 
 ### アクティブチャットのコンテキストの利用
 
-Browser Extension APIのバージョン5では、Marinaraがいま表示しているチャットの識別子を、中身のわからない値として公開します。
+`marinara.context`は、Marinaraがいま表示しているチャットの識別子を、中身のわからない値として公開します。
 
 ```js
 const renderForContext = async ({ chatId, characterId, characterIds, personaId, characters, persona }) => {
@@ -270,19 +262,7 @@ marinara.onCleanup(unsubscribe);
 
 `marinara.context.get()`は、購読せずに同じ最新のスナップショットを返します。アクティブなチャットがないときは、`chatId`が`null`になり、`characterIds`は空になります。`characterId`に値が入るのは、参加しているキャラクターがちょうど1人のときだけです。グループチャットでは参加者全員が`characterIds`に入り、`characterId`は`null`のままです。`personaId`に値が入るのは、`read_active_persona`が承認されている場合だけです。
 
-チャットとキャラクターのIDは常に取得でき、拡張機能が自分の非公開ストレージを名前空間で分けるのに使えます。レコードのフィールドを受け取るには、拡張機能のマニフェストで次の任意の権限の片方、または両方が必要です。
-
-```json
-{
-  "runtime": "client",
-  "capabilities": ["read_active_characters", "read_active_persona"]
-}
-```
-
-- `read_active_characters`があると、アクティブチャットに参加しているカードの情報が`characters`に入ります。
-- `read_active_persona`があると、アクティブチャットで選ばれているペルソナの情報が`persona`に入ります。
-
-権限がなければ、値は`[]`または`null`のままです。Marinaraは要求されたすべての権限を**Requested access**(要求されている権限)に表示し、正確なハッシュを承認するダイアログでも再度表示します。権限を追加したり削除したりすると実行可能コードのハッシュが変わるため、拡張機能は無効になり、あらためて承認が必要になります。
+チャットとキャラクターのIDは常に取得でき、拡張機能が自分の非公開ストレージを名前空間で分けるのに使えます。レコードのフィールドである`characters`と`persona`には、[コンテキスト機能](#context-capabilities)にある任意の権限が必要です。
 
 キャラクターのスナップショットに含まれるのは、`id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe`、`conversationDisplayName`だけです。ペルソナのスナップショットに含まれるのは、`id`、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe`、`conversationDisplayName`だけです。テキストは、サンドボックスのブリッジを越える前に長さが制限されます。
 
@@ -292,7 +272,7 @@ Marinaraは、メッセージ、作成者ノート、システムプロンプト
 
 ### ダイス形式の追加
 
-Browser Extension APIのバージョン6では、ナラティブダイスのプールなど、拡張機能独自の記法を`/roll`に追加できます。拡張機能が記法を読み取って振るダイスを指定し、Marinaraが自身の安全なダイスローラーでそれを振って、出目を返します。拡張機能が決められるのはロールの意味であって、出目そのものではありません。
+`marinara.dice.registerFormat`を使うと、ナラティブダイスのプールなど、拡張機能独自の記法を`/roll`に追加できます。拡張機能が記法を読み取って振るダイスを指定し、Marinaraが自身の安全なダイスローラーでそれを振って、出目を返します。拡張機能が決められるのはロールの意味であって、出目そのものではありません。
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -325,6 +305,8 @@ marinara.onCleanup(() => format.remove());
 
 ダイス形式が対応するのは、ブラウザーの`/roll`です。Game Masterの`roll_dice`ツールと、それ以外のサーバー側のロールでは、引き続き組み込みの記法とルールセットのダイスを使います。古いEngineで呼び出す前に、`typeof marinara.dice?.registerFormat === "function"`を確認してください。
 
+<a id="legacy-and-full-page-extensions"></a>
+
 ### 旧形式と全ページアクセスの拡張機能
 
 天気を操作するツール、プロンプトのエディター、その他の本格的なワークフローは、コントリビューションの用途として妥当です。安全な形に移植する場合は、メニューや上部バーのランチャーに、順次更新していくパネルを組み合わせられます。DOMのオーバーレイを挿入する、MarinaraのCSSセレクターを参照する、Reactの内部構造をたどる、同一オリジンの`/api`ルートを呼び出す、といった既存のパッケージは、そのままでは安全なランタイムにインポートできません。
@@ -342,13 +324,11 @@ External ExtensionがホストのDOMアクセスに依存する場合は、次�
 
 **Full page accessはサンドボックスの機能ではありません。** 承認されたJavaScriptとCSSは、Marinaraのページの中で動きます。そのコードは、いま開いているブラウザーのセッションから見えるものをすべて読み取ったり書き換えたりでき、チャットやカードを調べ、ブラウザーストレージを使い、ネットワーク通信を行い、同一オリジンのMarinaraのAPIを呼び出せます。実質的なページ上の権限は、ブラウザーのコンソールに貼り付けたコードと変わりません。Professor Mariの草案がこれを要求することはできません。
 
-全ページアクセスの拡張機能では、ネットワークリクエストに`marinara.fetch(...)`を使ってください。シグネチャと戻り値は`window.fetch`と同じですが、**Settings > Addons > External Extensions**(設定 > アドオン > 外部拡張機能)に、その拡張機能のセッション中のリクエスト数、レスポンスが報告する転送バイト数、直近のリクエスト頻度、トラフィックが多い状態が続いた場合の警告を表示できます。全ページアクセスは信頼されたページコードとして動くため、`window.fetch`の直接呼び出しも引き続き利用できます。ただし、そのリクエストを拡張機能に紐付けることはできません。
+全ページアクセスの拡張機能では、ネットワークリクエストに`marinara.fetch(...)`を使ってください。シグネチャと戻り値は`window.fetch`と同じですが、**Settings → Addons → External Extensions**(設定 → アドオン → 外部拡張機能)に、その拡張機能のセッション中のリクエスト数、レスポンスが報告する転送バイト数、直近のリクエスト頻度、トラフィックが多い状態が続いた場合の警告を表示できます。全ページアクセスは信頼されたページコードとして動くため、`window.fetch`の直接呼び出しも引き続き利用できます。ただし、そのリクエストを拡張機能に紐付けることはできません。
 
 Marinaraは、`capabilities`フィールドを明示していない古い`kind: "marinara.extension"`のv1形式を、サンドボックス導入前のパッケージとみなし、インポート時に**Full page access**を割り当てます。これにより、WeatherTweakerのような旧来のパッケージが、Workerの中で黙って失敗する代わりに、正しい確認の流れに進みます。この形式を使いながら安全なランタイムで動かしたい最近のパッケージは、`"capabilities": []`を明記してください。
 
 External Extensionの2つのゲートと、正確なハッシュの承認は引き続き適用されます。コード、CSS、権限のいずれかが変わると拡張機能は無効になり、あらためて承認が必要になります。無効にすると、Marinaraはスクリプトとスタイルシートのノードを取り除き、互換API経由で作られたタイマーを取り消し、`marinara.onCleanup(...)`で登録されたコールバックを実行します。ページ側のコードは、登録されていないリスナー、タイマー、グローバル変数、DOMの変更を作れるため、後片付けは可能な範囲にとどまります。拡張機能を無効にしたあとに何か残っているようなら、ページを再読み込みしてください。
-
-古い`marinara.ui.showWindow(...)`APIも引き続き使えます。opaque originのiframeの中に一時的なウィンドウを開くためのものです。使えるコントロールは同じで、`update(...)`と`close()`のハンドルを返します。Marinaraの通常の画面移動からツールに行き着くようにしたい場合は、コントリビューションのほうを選んでください。
 
 ## Server Extensionクイックスタート
 
@@ -395,9 +375,19 @@ marinara.onCleanup(() => marinara.clearInterval(timer));
 
 同じ実行可能なパッケージは`docs/examples/personal-extensions/server-minimal/`にあります。
 
-サーバーコードには、`marinara.runtime`、`marinara.version`、拡張機能の識別情報、`log`、`storage`、管理対象タイマー、`onCleanup`が渡されます。ファイルシステム、プロセス、ネットワーク、モジュール読み込み、Marinaraデータベースにはアクセスできません。
+サーバーコードには、`marinara.runtime`、`marinara.version`、拡張機能の識別情報、`log`、`storage`、`estimateTextTokens`、管理対象タイマー、`onCleanup`が渡されます。ファイルシステム、プロセス、ネットワーク、モジュール読み込み、Marinaraデータベースにはアクセスできません。
 
 ホストがSeatbeltまたはBubblewrapを確立できない場合、Server Extensionsは無効なままです。これはプラットフォームの制限であり、拡張機能のエラーではありません。
+
+## テキストのトークン数を推定する
+
+Browser、Full page access、ServerのPersonal Extensionsでは、Marinaraに組み込まれたテキストのトークン数推定機能を使えます。
+
+```js
+const tokens = marinara.estimateTextTokens(text);
+```
+
+シグネチャは`estimateTextTokens(text: string): number`です。`@marinara-engine/shared`からエクスポートされる`PersonalExtensionTokenApi`型にも定義されています。呼び出しは同期的に処理され、追加の機能は必要ありません。返される値はモデルに依存しないMarinaraの推定トークン数で、トークナイザーによる正確な計数ではありません。古いEngineでは、呼び出す前に`typeof marinara.estimateTextTokens === "function"`を確認してください。
 
 ## パッケージとマニフェストのリファレンス
 
@@ -425,7 +415,7 @@ marinara.onCleanup(() => marinara.clearInterval(timer));
 | 名前 / バージョン / 説明 | 200文字 / 64文字 / 2,000文字 |
 | BrowserまたはServerのJS | フィールドごとのソース上限なし。外側のファイル、アーカイブ、リクエストの上限は適用 |
 | CSS | 256 KiB |
-| インポートするZIP | 圧縮時32 MiB、テキストエントリーごとに2 MiB、展開したテキスト全体で16 MiB |
+| インポートするZIP | 圧縮時256 MiB、テキストエントリーごとに2 MiB、展開したテキスト全体で16 MiB |
 | 専用ストレージ | 拡張機能ごとにシリアライズ済みJSONを1,000,000バイト |
 
 ZIP、リクエスト、サンドボックスメッセージ、ストレージの各上限は、それぞれ異なる転送境界またはランタイム境界を保護します。実行可能ソースコードのポリシーではありません。
@@ -436,9 +426,9 @@ ZIP、リクエスト、サンドボックスメッセージ、ストレージ�
 - コード、CSS、ランタイム、機能を編集すると承認が解除され、拡張機能が無効になります。
 - 同じ名前を再インポートすると、確認後に既存レコードが更新されます。バイト単位で同一の再インポートでは、現在のハッシュと承認が維持されます。実行可能な内容が変わると承認が解除されます。数字のバージョンがダウングレードを示す場合、Marinaraが警告します。
 - **Export**(エクスポート)は、現在のマニフェストとソースファイルをポータブルパッケージに書き出します。承認はエクスポートされません。
-- リビジョンの復元、プロファイルのインポート、バックアップの復元後は、再レビューするまで拡張機能が無効なままです。
-- **Disable**(無効にする)は、ランタイムと登録済みのクリーンアップを停止します。全ページアクセスのコードが未登録の副作用を作成した場合、ページの再読み込みが必要になることがあります。
-- **Delete**(削除)は、インストール済みレコードを削除します。後でソースが必要になる可能性がある場合は、先にエクスポートしてください。
+- **Disable**(無効にする)は、ランタイムを停止し、登録済みのクリーンアップを実行します。全ページアクセスのコードが未登録の副作用を作成した場合、ページの再読み込みが必要になることがあります。
+
+変更履歴、復元、削除、動かなくなった拡張機能の復旧については、[エクスポート、リビジョン、復旧](personal-extensions.md#export-revisions-and-recovery)で説明しています。
 
 ## デバッグ
 
@@ -460,4 +450,4 @@ CSS、専用ストレージ、インポートアーカイブ、ランタイム�
 - [Personal Extensions](personal-extensions.md)
 - [サーバー設定](../CONFIGURATION.md)
 - [トラブルシューティング](../TROUBLESHOOTING.md)
-- [Personal Extensionのアーキテクチャ](../development/personal-extensions.md)
+- [Personal Extensionのアーキテクチャ](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)(メンテナー向け)

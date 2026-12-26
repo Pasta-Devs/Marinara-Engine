@@ -13,7 +13,7 @@ Une fiche peut aussi poser des questions sur le personnage, dont les réponses s
 ## Le configurer en tant qu'auteur
 
 1. Ouvre le personnage dans le Character Editor. Voir [Créer et modifier des personnages](creating-and-editing-characters.md).
-2. Ouvre l'onglet **Player Setup**, à côté de **Card**.
+2. Ouvre la section **Player Setup**, dans le groupe **How they talk** (façon de parler).
 3. Active **Ask players these questions** (poser ces questions aux joueurs). Un court guide **How Player Setup works** (fonctionnement de Player Setup) apparaît sous l'interrupteur.
 
 Désactiver l'interrupteur masque les champs de Player Setup, mais conserve ce que tu as écrit.
@@ -66,7 +66,7 @@ La section **Rendered preview** (aperçu du rendu), en bas, montre le persona co
 
 ### Questions sur le personnage
 
-Le même onglet contient une seconde liste, **Character Questions** (questions sur le personnage). Elles fonctionnent comme les questions de persona, mais les réponses sont enregistrées dans le chat, pas dans un persona. Place le nom dans l'un des champs propres à la fiche (**Description**, **Personality**, **Backstory**, **Appearance** ou **Scenario**), car ce sont les champs que lit le modèle. Dans les chats Conversation, le modèle lit aussi **About Me** et **Convo Behavior** de la fiche, dans l'onglet **Convo** : un nom placé là fonctionne donc aussi, et l'onglet Convo propose les mêmes **Available variables**.
+La même section contient une seconde liste, **Character Questions** (questions sur le personnage). Elles fonctionnent comme les questions de persona, mais les réponses sont enregistrées dans le chat, pas dans un persona. Place le nom dans l'un des champs propres à la fiche (**Description**, **Personality**, **Backstory**, **Appearance** ou **Scenario**), car ce sont les champs que lit le modèle. Dans les chats Conversation, le modèle lit aussi **About Me** et **Convo Behavior** de la fiche, dans la section **Conversation** : un nom placé là fonctionne donc aussi, et cette section propose les mêmes **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

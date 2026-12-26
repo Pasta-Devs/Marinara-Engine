@@ -12,7 +12,7 @@
 
 第一次尝试时，选 **Static Result**(静态结果)：它不需要任何其他东西。
 
-### 创建工具的步骤
+<a id="creating-a-tool"></a>
 
 1. 从顶栏打开 **Presets → Tools**。
 2. 点击 **Create tool**(创建工具)（加号图标）。一个空白的工具编辑器会打开。
@@ -28,6 +28,8 @@
 - 名称为 1 到 100 个字符，说明为 1 到 500 个字符。
 - 两个工具不能重名，工具也不能使用内置名称，例如 `roll_dice`、`update_game_state`、`set_expression`、`trigger_event`、`search_lorebook`、`web_search`、`web_fetch` 或 `update_about_me`。名称冲突时会显示类似 `"your_name" is a reserved built-in tool name.` 的消息。
 - 如果你带着未保存的改动离开编辑器，会出现一条横幅，提供 **Keep editing**(继续编辑)、**Discard**(放弃) 或 **Save & close**(保存并关闭)。
+
+### 管理工具
 
 **Tools** 选项卡顶部有以下按钮：
 

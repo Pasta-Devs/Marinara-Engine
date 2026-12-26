@@ -1,6 +1,6 @@
 # macOS / Linuxインストールガイド
 
-> **Note:** 新しくインストールする場合は、[デスクトップアプリ](desktop-app.md)を使ってください。Node.js、Git、ブラウザーは不要で、すでにあるインストールからデータをコピーできます。`start.sh`ランチャーは、このリリースではまだ使えますが、今後のリリースで削除されます。[手動セットアップ](#manual-setup-without-the-launcher)は、これからも使えます。
+> **Note:** 新しくインストールする場合は、[デスクトップアプリ](desktop-app.md)を使ってください。Node.js、Git、ブラウザーは不要で、すでにあるインストールからデータをコピーできます。`start.sh`ランチャーは今後のリリースで削除されます。[既存のインストールをアプリに移行する](../UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。[手動セットアップ](#manual-setup-without-the-launcher)は、これからも使えます。
 
 MacまたはLinuxのコンピューターにMarinara Engineをインストールし、`start.sh`ランチャーで起動します。インストール後、Marinaraは自分のコンピューターで動きます。
 

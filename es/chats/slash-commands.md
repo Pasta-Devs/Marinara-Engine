@@ -70,7 +70,7 @@ Escribe entre comillas los nombres que contienen espacios. Las formas anteriores
 | `/emote` | Enumera o cambia una expresión del sprite. También `/emotion`, `/sprite`. Formato: `/emote [expression]`. |
 | `/roll` | Tira dados y publica el resultado. También `/r`, `/dice`. Formato: `/roll [dice (optional)]`. |
 | `/random` | Pide al modelo que añada un evento sorpresa. También `/rand`, `/event`. |
-| `/scene` | Inicia una escena de Roleplay que se ramifica a partir de la conversación. También `/rp`. Formato: `/scene [description (optional)]`. |
+| `/scene` | Inicia una escena de Roleplay que se ramifica a partir del chat. Funciona en Conversation y Roleplay. También `/rp`. Formato: `/scene [description (optional)]`. |
 | `/illustrate` | Solo en Roleplay. Genera una imagen de galería. Necesita el agente Illustrator. También `/ill`. Formato: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Solo en Roleplay. Crea un artefacto dentro del mundo, como `a spellbook page`, al final de la respuesta más reciente. Formato: `/html [what you want]`. |
 | `/video` | Solo en Roleplay. Crea un clip corto de la respuesta más reciente, o de tu descripción, debajo de esa respuesta. Sigue el ajuste **First frame** (Primer fotograma) de Illustrator. Necesita Illustrator. Formato: `/video [description]`. |
@@ -79,7 +79,7 @@ Escribe entre comillas los nombres que contienen espacios. Las formas anteriores
 | `/impersonate_post` | Escribe y publica la respuesta de tu persona de inmediato, sin importar **Result goes to**. También `/impp`, `/imp_post`. Formato: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Establece la instrucción que usa `/impersonate` en este chat. También `/imp_prompt`. Formato: `/impersonate_prompt [prompt or reset]`. |
 
-La mayoría funcionan mejor en Roleplay. `/scene` se ejecuta desde una Conversation. `/impersonate` e `/impersonate_prompt` no están disponibles en Conversation.
+La mayoría funcionan mejor en Roleplay. `/impersonate` e `/impersonate_prompt` no están disponibles en Conversation.
 
 ### Guiar una respuesta
 
@@ -136,11 +136,11 @@ Con `template=`, el texto que escribes, de hasta 2.000 caracteres, le dice al mo
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` no necesita ningún agente y funciona tanto si **HTML Artifacts** (Artefactos HTML) está activado como si no. El narrador puede pedir lo mismo con `[html: prompt="..."]` cuando **HTML Artifacts** está activado en **Roleplay Commands** (Comandos de Roleplay). Consulta [Artefactos bajo demanda](../roleplay/getting-started.md#artifacts-on-demand).
+`/html a terminal readout` no necesita ningún agente y funciona tanto si **HTML Artifacts** (Artefactos HTML) está activado como si no. El narrador puede pedir lo mismo con `[html: prompt="..."]` cuando **HTML Artifacts** está activado en **Roleplay Commands** (Comandos de Roleplay). Consulta [Artefactos bajo demanda](../roleplay/commands.md#artifacts-on-demand).
 
 ### Escribir tu respuesta
 
-`/impersonate ask about the weather` escribe una respuesta con la voz de tu persona. Tu persona es el personaje que te representa, escrito `{{user}}` en los prompts. Estos dos comandos no están disponibles en Conversation.
+`/impersonate ask about the weather` escribe una respuesta con la voz de tu persona. Consulta [Escribir tu respuesta con Impersonate](guided-and-impersonate.md#write-your-reply-with-impersonate).
 
 ## Comandos del modo Conversation
 
@@ -165,3 +165,10 @@ Los comandos de juegos abren la pantalla de configuración de ese juego, y cada 
 /status idle
 /status online Alice
 ```
+
+## Guías relacionadas
+
+- [Generación guiada e Impersonate](guided-and-impersonate.md): `/guided`, `/impersonate` y respuestas rápidas.
+- [Enviar mensajes y usar streaming](sending-and-streaming.md#the-plus-menu): el menú de más, que ejecuta los comandos comunes por ti.
+- [Acciones de mensajes: editar, borrar, swipe y regenerar](messages.md): `/continue`, `/hide` y `/goto` en contexto.
+- [Macros de prompt](../prompts/macros.md): las macros entre llaves dobles que puedes usar en los mensajes.

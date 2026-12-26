@@ -1,6 +1,6 @@
 # Android (Termux) 安装指南
 
-> **注意：** 全新安装时，请使用 [Android 应用](android-app.md)。它可以独立在手机上运行 Marinara，不需要 Termux。要把聊天和角色带过去，参见[从 Termux 迁移数据](android-app.md#move-your-data-over-from-termux)。Termux 在这个版本里仍然可用，以后的某个版本会移除这种方式。
+> **注意：** 全新安装时，请使用 [Android 应用](android-app.md)。它可以独立在手机上运行 Marinara，不需要 Termux。要把聊天和角色带过去，参见[从 Termux 迁移数据](android-app.md#move-your-data-over-from-termux)。以后的某个版本会移除这种方式；见[将现有安装迁移到应用](../UPGRADING.md#move-an-existing-install-into-an-app)。
 
 在 Android 手机或平板上，通过 Termux 运行 Marinara Engine。Termux 是一个免费应用，能在手机上提供一套小型 Linux 系统。可以用 Termux APK 来配置，这个应用会替你完成大部分步骤；也可以在 Termux 里手动安装。
 
@@ -82,7 +82,7 @@ cd Marinara-Engine
 
 ## 从其他设备打开 Marinara
 
-启动脚本会让同一个 Wi-Fi 下的其他设备连到 Marinara，但在你设置登录之前，会把它们挡在外面。参见[常见问题](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device)和[远程访问](../REMOTE_ACCESS.md)。
+启动脚本会让同一个 Wi-Fi 下的其他设备连到 Marinara，但在你设置登录之前，会把它们挡在外面。它会在 `LAN access:` 后面打印供其他设备使用的地址。操作步骤见[从手机或平板访问](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)。
 
 如果更新后其他设备无法登录，参见[更新后被锁在外面](../REMOTE_ACCESS.md#locked-out-after-updating)。在 Termux 里运行这条命令，会移除应用登录，并让所有浏览器退出登录：
 

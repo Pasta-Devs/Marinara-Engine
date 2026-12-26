@@ -1,12 +1,12 @@
 # Prompt Overrides pour l'image et la vidéo
 
-Les Prompt Overrides (remplacements de prompt) sont des éditeurs pour les gabarits dont Marinara se sert pour rédiger les prompts destinés aux modèles d'image et de vidéo. Un prompt, c'est le texte envoyé au modèle. Sers-toi de l'un de ces éditeurs pour changer la façon dont les portraits, les selfies, les sprites, les illustrations de scène, les storyboards ou les clips vidéo sont décrits au modèle.
+Quand Marinara crée une image ou un clip vidéo, il rédige un prompt pour le modèle d'image ou de vidéo à partir d'un gabarit. Les Prompt Overrides (remplacements de prompt) te permettent de modifier ces gabarits pour changer la façon dont les portraits, les selfies, les sprites, les illustrations de scène, les storyboards ou les clips vidéo sont décrits au modèle.
 
-Ils ne changent pas le prompt envoyé à ton modèle de chat. Pour cela, utilise un preset. Voir [Éditeur de presets et gestionnaire de prompts](presets.md) et [Paramètres de génération](generation-parameters.md).
+Ces gabarits ne concernent que les images et les vidéos. Pour modifier ce qui est envoyé à ton modèle de chat, modifie plutôt un preset : voir [Éditeur de presets et gestionnaire de prompts](../prompts/presets.md).
 
 Un sprite est un élément d'illustration d'un personnage, par exemple une expression ou une pose. Un storyboard est une série d'images illustrées tirées d'un tour de Game Mode ou d'un épisode de Roleplay terminé.
 
-Avant de commencer : les Prompt Overrides ne comptent que pour les fonctionnalités qui génèrent des images ou des vidéos, et celles-ci demandent d'abord un compte de génération d'images ou de vidéos. Sans ce compte, le gabarit ne sert jamais. Voir [Fournisseurs de génération d'images et configuration](../media/image-providers.md) et [Génération de vidéos de scène](../media/scene-video.md).
+Avant de commencer : les Prompt Overrides ne comptent que pour les fonctionnalités qui génèrent des images ou des vidéos, et celles-ci demandent d'abord un compte de génération d'images ou de vidéos. Sans ce compte, le gabarit ne sert jamais. Voir [Fournisseurs de génération d'images et configuration](image-providers.md) et [Génération de vidéos de scène](scene-video.md).
 
 ## Trouver les éditeurs
 
@@ -59,15 +59,15 @@ Les boutons **Generate with AI** des éditeurs de personnage, de persona, de gar
 | Éditeur de lorebook → couverture → **Generate with AI** | **Lorebook Cover** |
 | **Sprites** → **Full-body** (corps entier) → **Generate Sprites** | **Full-Body Sprite Framing**, ajouté après le gabarit du sprite de corps entier |
 
-**Character Avatar Portrait** et **Wardrobe Outfit Picture** sont le prompt d'image auquel s'ajoutent les tags de ton profil de style. `${appearance}` est l'apparence saisie dans la fenêtre **Generate with AI**. Pour un élément de garde-robe, c'est le personnage qui porte cet élément. L'apparence n'est envoyée que là où ton gabarit contient `${appearance}`. Le texte intégré dépend de la **Prompt grammar** (grammaire du prompt) de ton profil de style d'image. Avec **Natural language** ou **Hybrid**, et avec le profil de style **Off** (désactivé), c'est une phrase. Avec **Tags** ou **Danbooru tags**, ce sont des tags. Quand le profil a déjà ses propres tags d'avatar, le texte d'avatar intégré se réduit à `${appearance}`. Un gabarit que tu enregistres est envoyé tel que tu l'as écrit, quelle que soit la grammaire. Les tags que ton profil de style ajoute déjà, comme `upper body`, ne sont pas envoyés deux fois. Voir [Profils de style d'image](../media/style-profiles.md).
+**Character Avatar Portrait** et **Wardrobe Outfit Picture** sont le prompt d'image auquel s'ajoutent les tags de ton profil de style. `${appearance}` est l'apparence saisie dans la fenêtre **Generate with AI**. Pour un élément de garde-robe, c'est le personnage qui porte cet élément. L'apparence n'est envoyée que là où ton gabarit contient `${appearance}`. Le texte intégré dépend de la **Prompt grammar** (grammaire du prompt) de ton profil de style d'image. Avec **Natural language** ou **Hybrid**, et avec le profil de style **Off** (désactivé), c'est une phrase. Avec **Tags** ou **Danbooru tags**, ce sont des tags. Quand le profil a déjà ses propres tags d'avatar, le texte d'avatar intégré se réduit à `${appearance}`. Un gabarit que tu enregistres est envoyé tel que tu l'as écrit, quelle que soit la grammaire. Les tags que ton profil de style ajoute déjà, comme `upper body`, ne sont pas envoyés deux fois. Voir [Profils de style d'image](style-profiles.md).
 
 **Full-Body Sprite Framing** peut être enregistré vide. Un cadrage vide n'ajoute rien après le prompt du sprite. Les tags négatifs de corps entier, comme `cropped legs`, restent.
 
 ## Guides associés
 
-- [Fournisseurs de génération d'images et configuration](../media/image-providers.md)
-- [Génération de vidéos de scène](../media/scene-video.md)
-- [Profils de style d'image](../media/style-profiles.md)
+- [Fournisseurs de génération d'images et configuration](image-providers.md)
+- [Génération de vidéos de scène](scene-video.md)
+- [Profils de style d'image](style-profiles.md)
 - [Réglages de Noodle et reprise vers les chats](../agents/noodle-settings.md)
-- [Éditeur de presets et gestionnaire de prompts](presets.md)
-- [Paramètres de génération](generation-parameters.md)
+- [Éditeur de presets et gestionnaire de prompts](../prompts/presets.md)
+- [Paramètres de génération](../prompts/generation-parameters.md)

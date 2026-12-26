@@ -21,7 +21,7 @@ Pour revenir à un moment antérieur, voir [Comment ta partie s'enregistre](#how
 Dans **Session**, tu termines des sessions, en démarres de nouvelles et consultes ton historique.
 
 1. Ouvre un chat Game Mode.
-2. Clique ou appuie sur le bouton **Session** (la plume), près du coin supérieur droit du chat. Tu peux le déplacer ailleurs (voir [Fenêtres de contrôles et leurs boutons](../chats/chat-settings.md#control-windows-and-their-buttons)).
+2. Clique ou appuie sur le bouton **Session** (la plume), près du coin supérieur droit du chat. Tu peux le déplacer ailleurs (voir [Fenêtres de contrôles et leurs boutons](../chats/windows-and-layouts.md#control-windows-and-their-buttons)).
 3. **Session** s'ouvre dans une fenêtre sur ordinateur ou dans un panneau sur toute la largeur sur téléphone. Sa première ligne affiche le numéro et le statut de la session en cours.
 4. Il contient deux onglets : **Session History** (historique des sessions) et **Journal**. Reste sur **Session History** pour les contrôles de session.
 
@@ -35,11 +35,11 @@ Termine une session quand tu veux clore un chapitre et laisser le GM le résumer
 
 1. Ouvre **Session** et reste sur **Session History**.
 2. Trouve en haut la session en cours, avec la mention **Session N (Current)**.
-3. Sur cette ligne, clique sur le bouton **End Session** (terminer la session), la petite icône carrée. La ligne compte plusieurs petits boutons à icône : passe le pointeur dessus pour lire leurs infobulles. Une boîte de dialogue intitulée **End Session** te demande de confirmer.
+3. Sur cette ligne, clique sur le bouton **Terminer la session**, la petite icône carrée. La ligne compte plusieurs petits boutons à icône : passe le pointeur dessus pour lire leurs infobulles. Une boîte de dialogue intitulée **Terminer la session** te demande de confirmer.
 4. Facultatif : écris une note dans le champ **What do you want to happen in the next session (optional)?** (jusqu'à 5 000 caractères). Laisse-le vide pour laisser le GM mener l'histoire.
-5. Clique sur **End Session** dans la boîte de dialogue. Clique sur **Cancel** (annuler) pour renoncer.
+5. Clique sur **Terminer la session** dans la boîte de dialogue. Clique sur **Cancel** (annuler) pour renoncer.
 
-Le titre de la boîte de dialogue devient **Ending Session** pendant que le GM rédige le résumé. Reste sur cet écran jusqu'à la fin. La session est alors marquée comme conclue et apparaît dans ton historique.
+Le titre de la boîte de dialogue devient **Fin de la session** pendant que le GM rédige le résumé. Reste sur cet écran jusqu'à la fin. La session est alors marquée comme conclue et apparaît dans ton historique.
 
 Si ça n'a pas marché, vérifie que ton modèle de GM est joignable. Le résumé est une requête au modèle et peut échouer comme n'importe quelle autre. Réessaie, et consulte [Résoudre les problèmes de Marinara Engine](../TROUBLESHOOTING.md).
 
@@ -135,7 +135,7 @@ Quand le GM se trompe, par exemple sur la réputation d'un PNJ ou sur une quête
 
 Si ça n'a pas marché, l'éditeur explique pourquoi et garde ton brouillon pour que tu puisses le corriger. Si la partie a modifié les mêmes données pendant que tu les modifiais, l'enregistrement est refusé pour ne pas annuler le changement de la partie. **Reload** (recharger) affiche la version de la partie et abandonne tes brouillons.
 
-Tu peux modifier ces sections : **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries**, **World Edits**, **Story Script** et **HUD Widgets**. Une section n'apparaît que si la partie contient ces données : une partie sans monde n'a donc pas de **World Edits**. Des sections comme **World**, **Maps & Position**, **Time, Weather & Morale**, **Combat** et **Settings** portent la mention **Read-only** : tu peux les lire et y faire des recherches, mais c'est le jeu qui les gère. Les préférences de prompt, d'image, de musique et de dés se changent dans **Chat Settings** (réglages du chat).
+Tu peux modifier ces sections : **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** et **HUD Widgets**. Une section n'apparaît que si la partie contient ces données : une partie sans feuille d'équipe n'a donc pas de **Party Sheet**. Des sections comme **Maps & Position**, **Time, Weather & Morale**, **Combat** et **Settings** portent la mention **Read-only** : tu peux les lire et y faire des recherches, mais c'est le jeu qui les gère. Les préférences de prompt, d'image, de musique et de dés se changent dans **Chat Settings** (réglages du chat).
 
 Règles appliquées par les vérifications :
 
@@ -143,7 +143,6 @@ Règles appliquées par les vérifications :
 - La réputation d'un PNJ va de -100 à 100.
 - Dans **Inventory**, tu peux changer la quantité d'un objet, son surnom, la personne qui le transporte, et indiquer s'il est équipé, harmonisé ou allumé. Omets une pile pour la supprimer, ou ajoutes-en une sans identifiant pour ajouter un objet.
 - Dans **Session Summaries**, seul le texte d'une session peut changer.
-- **World Edits** contient tes modifications à la main par-dessus le monde, comme des lieux renommés ou des personnes ajoutées. Le monde lui-même ne change jamais.
 
 La fenêtre fonctionne comme le State Editor de Roleplay. Voir [Le State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
@@ -160,7 +159,7 @@ Pour revenir en arrière :
 1. Ouvre **Game controls → Checkpoints** (contrôles du jeu → points de contrôle). Ils sont listés du plus récent au plus ancien.
 2. Clique sur **Load** (charger) sur le moment voulu.
 
-**Load** ramène la partie à ce moment-là. Le tracker, la carte, les **World Edits**, l'histoire, les fiches et les feuilles de l'équipe, les PNJ, le journal, tes notes, l'inventaire, les résumés de session, les plans du GM pour l'histoire, les widgets du HUD, le temps, la météo et le moral reviennent tous en arrière. Un message système indique où la partie a été ramenée en arrière. Tes réglages restent tels quels. **Delete** (supprimer) supprime définitivement un point de contrôle.
+**Load** ramène la partie à ce moment-là. Le tracker, la carte, l'histoire, les fiches et les feuilles de l'équipe, les PNJ, le journal, tes notes, l'inventaire, les résumés de session, les plans du GM pour l'histoire, les widgets du HUD, le temps, la météo et le moral reviennent tous en arrière. Un message système indique où la partie a été ramenée en arrière. Tes réglages restent tels quels. **Delete** (supprimer) supprime définitivement un point de contrôle.
 
 Pour annuler un seul mauvais tour, utilise **Retry turn** (relancer le tour) dans **Game controls**, ou passe à une autre version de la réponse avec un swipe.
 

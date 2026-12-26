@@ -172,6 +172,27 @@ Conversationでは、Music DJをエージェントとして追加できません
 
 Marinaraは、Music DJを使わずに、新しいインストゥルメンタルの音楽や効果音を作ることもできます。Game ModeとGacha Forgeは両方を作り、Roleplayの**Sound Cues**(効果音の合図)は効果音を作ります。それには、ElevenLabs、SunoAPI、または自分の互換サーバーの**Music & Sound Effects**(音楽と効果音)のアカウントが必要です。追加するには、**Connections → Add account**(接続 → アカウントの追加)を開き、**Music**(音楽)をクリックします。[Music & Sound Effectsのアカウントを追加する](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account)と[生成される効果音と音楽](../game/game-assets.md#generated-sound-effects-and-music)を参照してください。
 
+<a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
+
+### 互換オーディオサーバーでのGameの音楽と効果音
+
+1. **Connections → Add account**(接続 → アカウントの追加)で、**Music**(音楽)、**Own music server**(自分の音楽サーバー)の順にクリックします。**Server address**(サーバーアドレス)とキーを入力し、**Connect**(接続)をクリックします。アカウントのモデルエディターが開きます。既存の**Music & Sound Effects**(音楽と効果音)アカウントを変更する場合は、**Edit model**(モデルを編集)で開き、**Custom compatible server**(カスタム互換サーバー)を選びます。
+2. アドレスとキーを確認し、音楽や効果音のサーバーのモデルを入力します。
+3. **Generation API format**(生成APIの形式)を設定し、サーバーが提供するエンドポイントパスを入力します。パスが空欄の機能は使えません。
+4. **Music generation**(音楽生成)、**Sound-effect generation**(効果音生成)、または両方をオンにします。
+5. Gameのセットアップまたはゲームのオーディオ設定で、このアカウントを選びます。音声用のアカウントは、**Voice**(音声)の役割の音声設定で、別に選んだままにしてください([Text to Speech (TTS)の設定](tts-setup.md)を参照)。
+
+エンドポイントパスは、アカウントのBase URLに追加されます。`http://localhost:8002/v1`の場合、`chat/completions`を使うと`/v1/chat/completions`に届きます。ローカルのHTTPエンドポイントには、`.env`で`TTS_LOCAL_URLS_ENABLED=true`を設定する必要があります。
+
+対応するAPI形式は2つあります。
+
+- **Prompt JSON → MP3 audio**(プロンプトJSON → MP3音声)は、`{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }`をPOSTし、MP3のバイト列を受け取ります。Gameの音楽には、場面に応じた曲の長さ(デフォルトは120秒)を使います。効果音は5秒で要求します。
+- **Chat Completions → inline audio (ACE-Step compatible)**(Chat Completions → インライン音声(ACE-Step互換))は、`model`、ユーザーの`messages`エントリー1つ、`stream: false`、そして`duration`、`instrumental: true`、`format: "mp3"`を含む`audio_config`をPOSTします。`choices[0].message.audio`内のインラインMP3を受け取ります。形式は、base64データURLを含むACE-Stepの音声URL配列、またはbase64の`data`を含むオブジェクトです。[ACE-Step互換APIの仕様](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md)を参照してください。リモートの結果URLと非同期ジョブAPIには対応していません。
+
+サーバーが実装している機能だけをオンにしてください。OpenAI互換の音声エンドポイントがあるだけでは、音楽や効果音にも対応しているとは限りません。Infermaticなどのサービスでは、これらの形式のいずれかを提供するか、アダプターを用意する必要があります。ElevenLabsやSunoAPIのネイティブな生成には、**Music & Sound Effects**で該当する生成元を使ってください。[アカウントのリファレンス](../connections/providers-reference.md#music--sound-effects)を参照してください。
+
+場面に応じた音楽は、エリアや遭遇の段階ごとに一度だけ生成され、再利用されます。繰り返す効果音には音声キャッシュを使います。生成に失敗しても、再試行できるようキャッシュは利用可能なまま残ります。
+
 ## トラブルシューティング
 
 - **ミニプレイヤーが見当たらない**: **Settings → General → App Behavior**(設定 → 一般 → アプリの動作)で**Music Player**をオンにします。

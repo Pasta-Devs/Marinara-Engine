@@ -70,7 +70,7 @@ No specific scene is set.
 
 条件的左边或右边可以是：
 
-1. 字段或身份关键词，例如 `char`、`user`、`group`、`persona`、`description`、`personality`、`scenario`、`input`、`model` 或 `reasoning`。它们读取的值和同名的宏一致。`group` 列出其他在场角色，不含本次回复者。
+1. 字段或身份关键词，例如 `char`（也可用 `character` 或 `speaker`）、`user`、`group`、`persona`、`description`、`personality`、`scenario`、`outfit`、`personaOutfit`、`input`、`model` 或 `reasoning`。它们读取的值和同名的宏一致。`group` 列出其他在场角色，不含本次回复者。
 2. 带引号的字面值，例如 `"Alice"`。
 3. 预设变量名，例如 `length`。见[预设变量](preset-variables.md)。
 4. 显式变量查找，写作 `var:name` 或 `var.name`。
@@ -81,7 +81,7 @@ No specific scene is set.
 
 ### 引号规则
 
-固定文字用直双引号或直单引号括起来。引号内部用反斜杠转义引号，用 `\n` 表示换行。带空格的字面值一定要加引号，例如 `"Dr Smith"`。不加引号的多词值会被当成一个变量名。
+固定文字用双引号或单引号括起来，直引号和弯引号都可以。引号内部用反斜杠转义引号，用 `\n` 表示换行。带空格的字面值一定要加引号，例如 `"Dr Smith"`。不加引号的多词值会被当成一个变量名。
 
 ## 面向多角色的分组块
 
@@ -277,14 +277,12 @@ Describe the new weather in a sentence.
 
 ### 没有答案就是否
 
-只要没有答案，判定条件就是假：没有设置 Decision 模型、模型没有及时回答，或者调用失败。对 `decision_choice:`，每个比较都是假。设计时要考虑这一点。
+只要没有答案，判定条件就是假：没有设置 Decision 模型、模型没有及时回答，或者调用失败。对 `decision_choice:`，每个比较都是假。
 
-- 用判定来增减指导内容，绝不要用它承载故事必不可少的内容。
 - 给每个判定块一个默认值：什么都不输出，或者一个在任何回合都合适的 `{{else}}`。
 - 不要串联判定，免得一个错误答案改变其他好几个判定。
-- 不要用判定控制同意、内容警告或安全指令。
 
-任何模型都可能答错。按“一个 Decision 模型”来写，不要针对某一款产品。
+任何模型都可能答错。其余建议见[为错误答案做好准备](../connections/decision-models.md#plan-for-wrong-answers)。
 
 <a id="writing-statements"></a>
 
@@ -323,9 +321,7 @@ Describe the new weather in a sentence.
 
 #### 请求与耗时
 
-用托管的 Decision 账号时，一个回合可能发出多个计费请求。陈述可以批量处理，但世界书激活、新激活条目的内容、递归匹配和智能体阶段可能需要更多批次。本地聊天模型增加的是处理时间而不是费用，它回答 `decision_choice:` 时，每个选项问一个是/否问题。
-
-每个请求都有时限：托管 Decision 账号默认 1.5 秒，兼容 OpenAI 的聊天模型账号或本地模型为 4 秒。见[时限](../connections/decision-models.md#time-limits)。本地推理模型在回复之前不作判定，除非开启 **Also gate agents that run before the reply**(也判定回复前运行的智能体)。
+用托管的 Decision 账号时，一个回合可能发出多个计费请求。陈述可以批量处理，但世界书激活、新激活条目的内容、递归匹配和智能体阶段可能需要更多批次。本地聊天模型增加的是处理时间而不是费用，它回答 `decision_choice:` 时，每个选项问一个是/否问题。每条语句都有时限，具体取决于 Decision 模型。见[时限](../connections/decision-models.md#time-limits)。
 
 <a id="answer-reuse"></a>
 
@@ -339,11 +335,7 @@ Marinara 通常会在同一回合、同一 Decision 模型下复用成功的答�
 
 #### 提示词缓存
 
-服务商的提示词缓存与 Marinara 的答案缓存是两回事。它可以复用发给聊天模型的提示词中没有变化的开头部分。改变一个判定分支，可能让从那里开始的部分无法复用，不过更早且没有变化的部分仍可能符合条件。计费方式取决于服务商。
-
-经常变化的判定块放在提示词靠后的位置，例如历史之后的指令或较浅深度的作者注。只有答案很少变化时，才把判定留在靠前的位置。预设变量选项也一样，因为它们的文字会出现在 `{{name}}` 所在的位置。
-
-直连 Anthropic 的账号开启 **Enable prompt caching**(启用提示词缓存) 时，Marinara 会标记系统提示词的末尾，以及从最新消息往前数第 **Cache depth**(缓存深度) 条的那条聊天消息（默认 5）。历史之前的改动可能让系统边界和之后的历史失效。标记的历史边界之后的改动，可以保留已缓存的部分。最小缓存长度因模型而异。见服务商最新的 [Anthropic 提示词缓存指南](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)或 [OpenAI 提示词缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching)。
+服务商的提示词缓存会复用提示词开头未变动的部分，与这里的答案缓存是两回事。判定分支变化后，从该位置往后的内容可能无法复用，所以把经常变化的判定块放在提示词靠后的位置。见[为提示词缓存安排分区顺序](presets.md#order-sections-for-prompt-caching)。
 
 <a id="when-a-decision-branch-never-appears"></a>
 
@@ -352,7 +344,7 @@ Marinara 通常会在同一回合、同一 Decision 模型下复用成功的答�
 可能的原因，按可能性排序：
 
 1. 没有设置 Decision 模型。所有判定条件都是假。编辑器会在使用判定的字段下面显示警告。
-2. Decision 模型没有回答：托管账号的密钥错误、没有额度或被限流，本地模型已停止或太慢，或者已安装的判定模型没有启动。
+2. Decision 模型没有回答：托管账号的密钥错误、没有额度或被限流，本地模型已停止或太慢，或者已安装的判定模型没有启动。见 [Decision 模型故障排查](../connections/decision-models.md#troubleshooting)。
 3. 它是推理模型，在回复之前不作判定。
 4. 规划阶段的陈述太多，超过了额度。
 5. 它回答了，但低于阈值。这通常是措辞的问题。

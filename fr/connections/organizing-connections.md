@@ -2,24 +2,26 @@
 
 Ce guide explique comment garder tes comptes et tes modèles bien rangés dans le panneau **Connections** (Connexions) : repli, étoiles, déplacement, retrait, dossiers, Shuffle (le mélange de modèles) et export. Pour ajouter un compte, consulte [Se connecter à un fournisseur d'IA](connecting-to-a-provider.md).
 
-Sur un ordinateur, le panneau **Connections** peut flotter dans sa propre fenêtre. Il s'ouvre assez large pour afficher la page **Jobs** (tâches), un appareil ou une autre liste de modèles à côté de la liste des comptes. Voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Sur un ordinateur, le panneau **Connections** peut flotter dans sa propre fenêtre. Il s'ouvre assez large pour afficher les réglages d'un modèle, un appareil ou une autre liste de modèles à côté de la liste des comptes. Voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## La liste des comptes
 
-Sous le récapitulatif **Jobs**, le panneau liste tes comptes. Chaque compte affiche son image, son nom, son nombre de modèles et son adresse. Quand un compte demande ton attention, il l'indique à côté de son nom : **Off** s'il est désactivé, **Needs key** s'il lui manque une clé, **Low balance** quand son solde est inférieur à 1 dans sa devise, ou **No credit left** quand il n'a plus de crédit. Quand Marinara peut lire le solde d'un compte ou la consommation de son forfait, ces informations s'affichent dans **Edit account** (modifier le compte), sous **Usage and balance** (utilisation et solde). Une ligne de modèle affiche l'image du modèle, son nom et des badges, comme la tâche dont il s'occupe (**Main**, **Agents**, **Images**), **Custom settings** (réglages personnalisés), son prix, ou **Plan** (forfait) pour les modèles inclus dans un abonnement. La carte **Built-in model** (modèle intégré) se trouve sous le récapitulatif **Jobs**. Voir [Configuration du modèle intégré](local-model.md).
+L'onglet **Comptes** du panneau liste tes comptes. Chaque compte affiche son image, son nom, son nombre de modèles et son adresse. Quand un compte demande ton attention, il l'indique à côté de son nom : **Off** s'il est désactivé, **Needs key** s'il lui manque une clé, **Low balance** quand son solde est inférieur à 1 dans sa devise, ou **No credit left** quand il n'a plus de crédit. Quand Marinara peut lire le solde d'un compte ou la consommation de son forfait, ces informations s'affichent dans **Edit account** (modifier le compte), sous **Usage and balance** (utilisation et solde). Une ligne de modèle affiche l'image du modèle, son nom et des badges, comme la tâche dont il s'occupe (**Main**, **Agents**, **Images**), **Custom settings** (réglages personnalisés), son prix, ou **Plan** (forfait) pour les modèles inclus dans un abonnement. Les modèles que Marinara fait tourner sur cet appareil se trouvent dans l'onglet **Built-in** (intégré). Voir [Configuration du modèle intégré](local-model.md).
 
-Clique sur la ligne d'un compte pour replier ses modèles, et clique de nouveau pour les afficher. Marinara se souvient des comptes que tu as repliés. **More actions** (plus d'actions, trois points), en haut du panneau, propose ces éléments :
+Clique sur la ligne d'un compte pour replier ses modèles, et clique de nouveau pour les afficher. Marinara se souvient des comptes que tu as repliés.
+
+En haut de l'onglet **Comptes**, **Ajouter** ouvre **Ajouter un compte** et **Import / Export** (importer / exporter) ouvre **Import / Export Connections** (importer / exporter les connexions), voir [Exporter et importer](#export-and-import). La zone de recherche, **Rechercher dans N modèles**, filtre la liste au fil de la saisie. **Sort accounts** (trier les comptes), à côté, trie les comptes : **Ordre manuel** (fais glisser pour réordonner), **A-Z**, **Z-A**, **Plus récents** ou **Plus anciens**. **Nouveau dossier** ajoute un dossier, voir [Dossiers](#folders).
+
+**Plus d'actions** (trois points), à côté de la zone de recherche, propose ces éléments :
 
 | Élément | Ce qu'il fait |
 | --- | --- |
+| **Sélectionner des modèles** | Permet de déplacer, d'exporter ou de supprimer plusieurs modèles d'un coup. |
+| **Exporter tous les comptes** | Voir [Exporter et importer](#export-and-import). |
 | **Fold all accounts** (replier tous les comptes), **Open all accounts** (ouvrir tous les comptes) | Replie ou ouvre tous les comptes. |
-| **Sort: Custom** (tri : personnalisé), **Sort: A–Z**, **Sort: Z–A**, **Sort: Newest** (tri : plus récents), **Sort: Oldest** (tri : plus anciens) | Trie les comptes. |
+| **Group by account** (regrouper par compte), **Group by folder** (regrouper par dossier) | Change la façon dont les modèles sont regroupés. Voir [Dossiers](#folders). |
 | **Show only Off or Needs key** (afficher seulement les comptes Off ou Needs key) | Ne liste que les comptes qui demandent ton attention. Cet élément apparaît quand un compte demande ton attention. |
-| **Show cost badges** (afficher les badges de coût) | Affiche le prix de chaque modèle. |
-| **Group by folder** (regrouper par dossier), **Group by account** (regrouper par compte) | Change la façon dont les modèles sont regroupés. Voir [Dossiers](#folders). |
-| **Import account** (importer un compte), **Export all accounts** (exporter tous les comptes) | Voir [Exporter et importer](#export-and-import). |
-
-**Search models and accounts** (rechercher des modèles et des comptes) filtre la liste au fil de la saisie. Cette zone de recherche apparaît dès que tu as 8 modèles ou plus.
+| **Afficher les badges de coût**, **Prices, plan badges and balances** (prix, badges de forfait et soldes) | Affiche le prix de chaque modèle, ainsi que les badges de forfait et les soldes que Marinara lit auprès de tes services. |
 
 Certains comptes donnent accès aux modèles de plusieurs créateurs, comme NanoGPT ou un proxy. Leurs modèles sont regroupés sous des intitulés comme **via NanoGPT**.
 
@@ -50,7 +52,7 @@ Chaque compte affiche l'icône de son service. Les icônes sont livrées avec Ma
 
 ## Modèles favoris
 
-Une étoile marque les modèles que tu veux retrouver vite. Les modèles étoilés sont listés sous **Starred** (favoris), près du haut de chaque sélecteur de modèle : les fenêtres **Model for** (modèle pour) de la page **Jobs**, **Model for this chat** (modèle pour ce chat), et les champs de modèle dans **Chat Settings** (réglages du chat) et dans l'éditeur d'agent.
+Une étoile marque les modèles que tu veux retrouver vite. Les modèles étoilés sont listés sous **Starred** (favoris), près du haut de chaque sélecteur de modèle : les fenêtres **Model for** (modèle pour) de l'onglet **Jobs**, **Model for this chat** (modèle pour ce chat), et les champs de modèle dans **Chat Settings** (réglages du chat) et dans l'éditeur d'agent.
 
 Pour étoiler un modèle, clique sur son étoile dans la liste **Add model** du compte, ou choisis **Star** (étoiler) dans le menu **⋯** du modèle. Confier une tâche à un modèle l'enregistre aussi.
 
@@ -64,7 +66,7 @@ Clique sur **⋯** sur la ligne d'un modèle :
 
 | Action | Ce qu'elle fait |
 | --- | --- |
-| **Use for…** (utiliser pour…) | Ouvre la liste des tâches. Clique sur une tâche pour la confier au modèle, comme sur la page **Jobs**. Une coche indique les tâches déjà attribuées. |
+| **Use for…** (utiliser pour…) | Ouvre la liste des tâches. Clique sur une tâche pour la confier au modèle, comme sur l'onglet **Jobs**. Une coche indique les tâches déjà attribuées. |
 | **Edit model** (modifier le modèle) | Ouvre ses réglages. Cliquer sur la ligne du modèle fait la même chose. |
 | **Move to account…** (déplacer vers un compte…) | Déplace le modèle vers un autre compte. Il utilise alors la clé de ce compte. |
 | **Folder** (dossier) | Range le modèle dans un dossier. |
@@ -85,7 +87,7 @@ Sur un ordinateur, les réglages d'un modèle s'ouvrent dans une fenêtre flotta
 - Ouvre un modèle depuis une fenêtre **Connections** flottante : cette fenêtre rejoint la barre latérale pendant que les réglages sont ouverts. La liste y reste pour que tu puisses changer de modèle.
 - Clique sur un autre modèle dans la liste pour afficher ses réglages à la place. Si tu as des modifications non enregistrées, Marinara te demande d'abord quoi faire : **Keep editing** (continuer à modifier), **Discard** (abandonner) ou **Save & close** (enregistrer et fermer).
 - Quand la fenêtre est large, les réglages se présentent sur deux colonnes pour limiter le défilement.
-- **Escape** ou **×** la ferme, comme avant. Si la fenêtre **Connections** avait rejoint la barre latérale, elle revient dans sa propre fenêtre, ouverte là où tu l'avais laissée, et la barre latérale affiche ce qu'elle affichait avant. Sur un téléphone, les réglages d'un modèle s'ouvrent toujours dans un panneau.
+- **Escape** ou **×** la ferme. Si la fenêtre **Connections** avait rejoint la barre latérale, elle revient dans sa propre fenêtre, ouverte là où tu l'avais laissée, et la barre latérale affiche ce qu'elle affichait avant. Sur un téléphone, les réglages d'un modèle s'ouvrent toujours dans un panneau.
 
 <a id="folders"></a>
 
@@ -127,7 +129,7 @@ Un nouveau modèle commence à 1. Un poids peut être n'importe quel nombre de 0
 
 Si le modèle choisi pour une réponse échoue et que **Main** a un modèle **If it fails** (en cas d'échec), c'est ce modèle qui écrit la réponse. Un avis nomme le modèle qui a échoué et une courte raison, comme "key rejected", "rate limited" ou "not found", avec le code d'erreur quand le service en a envoyé un. La réponse garde une petite étiquette **Fallback** (secours). Touche-la, ou pointe dessus, pour revoir la même ligne.
 
-Un choix dans **Model for this chat** ne change que ce chat. Pour changer le modèle des nouveaux chats, définis **Main** dans le récapitulatif **Jobs**.
+Un choix dans **Model for this chat** ne change que ce chat. Pour changer le modèle des nouveaux chats, définis **Main** sur l'onglet **Jobs**.
 
 <a id="export-and-import"></a>
 
@@ -138,8 +140,9 @@ Tu peux exporter des comptes dans un fichier pour les sauvegarder ou les transf�
 > **Avertissement :** les exports n'incluent jamais les clés API. Après l'import, ouvre chaque compte et saisis de nouveau sa clé. Ne partage jamais une clé avec qui que ce soit.
 
 - **Exporter un seul modèle :** ouvre-le avec **Edit model** et clique sur **Export model** (exporter le modèle).
-- **Tout exporter :** ouvre **More actions** et choisis **Export all accounts**. Marinara te rappelle que le fichier ne contient aucune clé. Clique sur **Export** (exporter).
-- **Importer :** ouvre **More actions** et choisis **Import account**. Dépose un ou plusieurs fichiers (`.json`, `.jsonl` ou `.zip`) sur la fenêtre, ou clique pour aller les chercher. Cela inclut le fichier `marinara-connections.zip` que tu as exporté. Chaque compte importé a une clé vide tant que tu ne l'as pas renseignée.
+- **Exporter une partie ou la totalité :** clique sur **Import / Export**, puis sur **Exporter**. Coche les modèles souhaités et clique sur **Exporter (N)**. Pour exporter tous les comptes d'un coup, ouvre **More actions** et choisis **Export all accounts**. Marinara te rappelle que le fichier ne contient aucune clé. Clique sur **Export** (exporter).
+- **Exporter les modèles sélectionnés :** choisis **Sélectionner des modèles** dans **Plus d'actions**, coche les modèles, puis clique sur **Exporter** dans la barre du bas.
+- **Importer :** clique sur **Import / Export**, puis sur **Importer**. Dépose un ou plusieurs fichiers (`.json`, `.jsonl` ou `.zip`) sur la fenêtre, ou clique pour aller les chercher. Cela inclut le fichier `marinara-connections.zip` que tu as exporté. Chaque compte importé a une clé vide tant que tu ne l'as pas renseignée.
 
 Un modèle seul est téléchargé sous la forme d'un fichier `.connection.json`. Plusieurs sont téléchargés ensemble dans `marinara-connections.zip`. Les étoiles sont incluses. Le catalogue de modèles du service ne l'est pas : il se recharge donc la première fois que tu ouvres les modèles du compte.
 

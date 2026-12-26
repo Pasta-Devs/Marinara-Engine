@@ -4,21 +4,24 @@
 
 ## 选择应用字体
 
-1. 打开 **Settings**(设置)，点击 **Appearance**(外观) 选项卡，再点击 **App**(应用) 按钮。
-2. 找到 **Text & Scale**(文字与缩放) 区域。
-3. 打开 **Font**(字体) 下拉菜单，选一款字体。
+1. 打开 **Settings**(设置)，点击 **Appearance**(外观) 选项卡，再点击 **App**(应用) 按钮。找到 **Text & Scale**(文字与缩放) 区域。
+2. 打开 **Font**(字体) 下拉菜单，选一款字体。
 
 获取新字体最简单的方法是 [Google Fonts](#downloading-from-google-fonts)。默认是 **Default (Inter)**，这是一款为屏幕阅读挑选的清爽字体。自己添加的字体会出现在同一个下拉菜单里，排在它下面。
 
 字体选择会跨设备同步。连到同一台 Marinara 服务器的每个浏览器都会切换到这款字体。见[设置总览](../settings/settings-overview.md)。
 
-聊天组件另有单独的 **Font** 选项，位于 **Chat widget style**(聊天组件样式) 下。在那里开启 **Use widget font in chat**(在聊天中使用组件字体)，消息、输入框和聊天控件也会使用这款字体。见[现成的聊天窗口样式](custom-css-themes.md#ready-made-chat-window-styles)。
+聊天组件另有单独的 **Font** 选项，位于 **Chat widget style**(聊天组件样式) 下。在那里开启 **Use widget font in chat**(在聊天中使用组件字体)，消息、输入框和聊天控件也会使用这款字体。见[聊天组件样式](appearance-settings.md#chat-widget-style)。
+
+选用默认字体时，预设编辑器里的提示词字段和角色的 Example Dialogue(对话示例) 使用等宽字体。选用其他任何字体时，它们也会跟着用那款字体。其他提示词字段，例如智能体的提示词模板，始终使用等宽字体。
+
+<a id="open-fonts-folder"></a>
 
 ## 添加自己的字体
 
 开始之前：字体放在服务器上的一个文件夹里。服务器就是运行 Marinara 的那台电脑。如果 Marinara 跑在你自己的电脑上，那台电脑就是服务器，而数据文件夹是 Marinara 存放你的数据的地方。
 
-1. 点击 **Font** 下拉菜单旁边的 **Open Fonts Folder**(打开字体文件夹)，打开服务器上的 `data/fonts/`。也可以自己在 Marinara 的数据文件夹里找到 `data/fonts/` 文件夹。
+1. 点击 **Font** 下拉菜单旁边的 **Open Fonts Folder**(打开字体文件夹)。它会在服务器电脑的文件管理器里打开 `data/fonts/`，而不是在你正在使用的设备上打开。从手机或另一台电脑连接时，自己找到服务器上的 `data/fonts/` 文件夹。
 2. 把字体文件复制进去。
 3. 进入 **Settings → Appearance → App → Text & Scale**(设置 → 外观 → 应用 → 文字与缩放)。
 4. 打开 **Font** 下拉菜单，你的字体就在列表里。
@@ -47,12 +50,6 @@ Marinara 读取 `.ttf`、`.otf`、`.woff` 和 `.woff2` 文件，其他类型一�
 
 - 如果 Marinara 连不上 Google Fonts，检查网络连接。
 - 如果提示找不到字体，核对拼写，并在 Google Fonts 网站上确认这款字体有 Regular(400) 样式。Marinara 只下载这一种字重。
-
-## Open Fonts Folder 按钮
-
-**Font** 下拉菜单旁边的 **Open Fonts Folder** 按钮，会在服务器那台电脑的文件管理器里打开 `data/fonts/`，而不是在你正在使用的设备上打开。如果 Marinara 跑在你自己的电脑上，它会替你打开这个文件夹。从手机或另一台电脑连过来时，就自己把字体文件复制到服务器的 `data/fonts/` 文件夹里。
-
-选用默认字体时，预设编辑器里的提示词字段和角色的 Example Dialogue(对话示例) 使用等宽字体。选用其他任何字体时，它们也会跟着用那款字体。其他提示词字段，例如智能体的提示词模板，始终使用等宽字体。
 
 ## 相关指南
 

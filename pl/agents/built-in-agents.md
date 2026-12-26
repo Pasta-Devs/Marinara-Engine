@@ -1,6 +1,6 @@
 # Agenci do pobrania: przegląd pakietów
 
-Ten przewodnik wymienia oficjalnych agentów od twórców aplikacji Marinara Engine, dostępnych w sekcji **Agents → Agent Organizer** (agenci, organizowanie agentów), z podziałem na grupy. Świeża instalacja nie zawiera żadnych agentów. Ich źródła i katalog są publicznie dostępne w repozytorium [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Przy każdym agencie znajdziesz opis tego, co robi, kiedy się uruchamia, gdzie działa i jakie ma najważniejsze ustawienia. O instalacji i włączaniu agentów przeczytaj najpierw w przewodniku [Agenci: pomocnicy AI](agents-overview.md). Pozycje oznaczone jako **staging only** (tylko staging) są dostępne dla użytkowników wersji staging aplikacji Marinara Engine; użytkownicy wersji stabilnej zobaczą je po opublikowaniu pakietu w kanale stabilnym.
+Ten przewodnik wymienia oficjalnych agentów od twórców aplikacji Marinara Engine, dostępnych w sekcji **Agents → Agent Organizer** (agenci, organizowanie agentów), z podziałem na grupy, w których pojawiają się w **Ustawienia czatu → Agenci**. **Agent Organizer** dzieli tych samych agentów na własne sekcje, takie jak **Chat games** (gry czatowe) i **Adventure tools** (narzędzia przygody). Świeża instalacja nie zawiera żadnych agentów. Ich źródła i katalog są publicznie dostępne w repozytorium [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Przy każdym agencie znajdziesz opis tego, co robi, kiedy się uruchamia, gdzie działa i jakie ma najważniejsze ustawienia. O instalacji i włączaniu agentów przeczytaj najpierw w przewodniku [Agenci: pomocnicy AI](agents-overview.md). Pozycje oznaczone jako **staging only** (tylko staging) są dostępne dla użytkowników wersji staging aplikacji Marinara Engine; użytkownicy wersji stabilnej zobaczą je po opublikowaniu pakietu w kanale stabilnym.
 
 ## Jak czytać ten przegląd
 
@@ -8,13 +8,11 @@ Zainstaluj agenta z **Agent Organizer**, a potem dodaj go do każdego czatu, w k
 
 Każda pozycja pokazuje te same szybkie informacje.
 
-- **Faza** lub **Integracja**: kiedy uruchamia się agent działający w potoku generowania. Faza **Pre-Generation** (przed generowaniem) działa przed odpowiedzią i może dodać tekst do promptu, czyli do tekstu, który Marinara wysyła do AI. Faza **Parallel** (równolegle) działa w tym samym czasie co odpowiedź i nie widzi gotowego tekstu. Faza **Post-Processing** (po wygenerowaniu) działa po odpowiedzi i może ją odczytać. Część agentów potrafi ją też przepisać. Pakiety funkcji, takie jak World Maps, Calls i gry w trybie Conversation, zamiast tego wpinają się w swój ekran czatu. Aplikacje otwierają się we własnej zakładce **Home** (ekran główny).
+- **Faza** lub **Integracja**: kiedy uruchamia się agent działający w potoku generowania: **Pre-Generation**, **Parallel** lub **Post-Processing** (zobacz [Kiedy działają agenci](agents-overview.md#when-agents-run)). Pakiety funkcji, takie jak World Maps, Calls i gry w trybie Conversation, zamiast tego wpinają się w swój ekran czatu. Aplikacje otwierają się we własnej zakładce **Home** (ekran główny).
 - **Gdzie działa**: tryby czatu, które przyjmują danego agenta. Większość agentów działa w trybie Roleplay.
 - **Najważniejsze ustawienia**: ustawienia, które najprawdopodobniej zmienisz, na karcie agenta w panelu **Chat Settings** (ustawienia czatu).
 
-Odstęp uruchamiania sprawia, że agent działa raz na kilka wiadomości użytkownika i asystenta, a nie po każdej wiadomości. Można go ustawić maksymalnie na 100.
-
-W trybie Roleplay odstęp uruchamiania agenta Illustrator ustawia się osobno dla każdego czatu, na karcie tego agenta w panelu **Chat Settings**. Wartość z jego konfiguracji jest domyślna dla czatów, które nie mają własnej. Agent Illustrator przyjmuje też wartość **0**: wtedy nigdy nie uruchamia się automatycznie i pozostaje dostępny w działaniach galerii.
+Odstęp uruchamiania sprawia, że agent działa raz na kilka wiadomości użytkownika i asystenta, a nie po każdej wiadomości. Można go ustawić maksymalnie na 100. Odstęp dla agenta Illustrator ustawia się osobno dla każdego czatu; zobacz [Ustawianie częstotliwości rysowania](../media/illustrator-agent.md#control-how-often-it-draws).
 
 <a id="activation-keywords-and-questions"></a>
 
@@ -22,7 +20,7 @@ W trybie Roleplay odstęp uruchamiania agenta Illustrator ustawia się osobno dl
 
 Większość agentów potoku ma tę samą sekcję **Activation Keywords** (słowa wyzwalające) co [agenci własni](custom-agents.md#activation-keywords). Wypełnij ją, aby pomijać agenta w turach, w których nie ma nic do zrobienia. Na przykład w przypadku agenta Prose Guardian wpisz te same słowa co na liście **Banned Words** i ustaw **Scan Depth** na 1. Agent uruchomi się tylko wtedy, gdy jedno z nich pojawi się w nowej odpowiedzi. Dopasowanie obejmuje dowolny fragment słowa i ignoruje wielkość liter, więc `voss` pasuje także do `Vossberg`. Kosztem jest tylko dodatkowe uruchomienie. Zamiast słów możesz użyć [pytania wyzwalającego](custom-agents.md#activation-questions), na które model Decision odpowiada tak lub nie.
 
-Pozostaw sekcję pustą, a agent będzie działać jak wcześniej. Tracker, który pominie turę, zachowa ostatni stan do następnego uruchomienia. Storyboard, Illustrator, Knowledge Retrieval i Knowledge Router mają własne reguły aktywacji i nie pokazują tej sekcji.
+Pozostaw sekcję pustą, a agent będzie działać w każdej turze, na którą pozwala jego harmonogram. Tracker, który pominie turę, zachowa ostatni stan do następnego uruchomienia. Storyboard, Illustrator, Knowledge Retrieval i Knowledge Router mają własne reguły aktywacji i nie pokazują tej sekcji.
 
 <a id="apps"></a>
 
@@ -47,7 +45,6 @@ Prywatna aplikacja społecznościowa dla twoich postaci. Zamieniaj postacie i pe
 - **Integracja**: aplikacja we własnej zakładce **Slurp** w **Home**.
 - **Gdzie działa**: Home.
 - **Najważniejsze ustawienia**: zainstaluj ją, uruchom aplikację ponownie, gdy pojawi się prośba, a potem otwórz **Home → Slurp**. Żeby postacie z czatu pamiętały ostatnie wpisy i wiadomości z zakładki Slurp, włącz **Include Slurp activity** (uwzględnianie aktywności w Slurp) w **Chat Settings** tego czatu, w sekcji **Connected Chats** (połączone czaty). W ustawieniach Slurp przenoszenie treści do czatów musi być też włączone dla tego trybu czatu. **Slurp Settings → Autopurge** (ustawienia Slurp, automatyczne czyszczenie) usuwa stare multimedia Slurp, żeby oszczędzać miejsce. Domyślnie jest wyłączone.
-- **Starsze nazwy**: starsze katalogi pokazują ją jako **Slurp Remastered**, obok wycofanego pakietu **Slurp Legacy**, który nie dostaje już aktualizacji.
 - **Pełny przewodnik**: [Przewodnik pakietu Slurp](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md).
 
 ### Gacha Forge
@@ -75,7 +72,6 @@ Książka, którą piszesz wspólnie z modelem. Ustaw fabułę, obsadę i lorebo
 
 - **Integracja**: aplikacja we własnej zakładce **Story Writer** w **Home**.
 - **Gdzie działa**: Home.
-- **Dostępność**: wymaga aplikacji Marinara Engine w wersji nowszej niż **v2.5.1** (następnego wydania albo aktualnej wersji staging).
 - **Najważniejsze ustawienia**: zainstaluj ją, uruchom aplikację ponownie, gdy pojawi się prośba, a potem otwórz **Home → Story Writer** i wybierz połączenie tekstowe na pasku bocznym. Historie są zapisywane na twoim serwerze Marinara. Możesz zaczynać nowe, wracać do starych i pobierać je jako Markdown albo zwykły tekst.
 - **Pełny przewodnik**: [Przewodnik pakietu Story Writer](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/story-writer/README.md).
 
@@ -133,7 +129,7 @@ Tworzy jednorazowe popchnięcie fabuły, gdy o to poprosisz. Kiedy ten agent jes
 
 - **Faza**: Pre-Generation.
 - **Gdzie działa**: tylko Roleplay.
-- **Najważniejsze ustawienia**: **Story Push Mode** (tryb popychania fabuły) z opcjami **Natural**, która rozwija bieżące wątki, i **Random Event**, która dodaje prawdopodobną niespodziankę. Agent może też prowadzić ukryty wątek długoterminowy o nazwie **Secret Plot**. Zobacz [Narrative Director i Secret Plot](../roleplay/narrative-director.md).
+- **Najważniejsze ustawienia**: nie ma ustawienia popychania fabuły. Kliknij **Push Story** nad polem wiadomości i wybierz **Naturalnie** (rozwinięcie bieżących wątków) lub **Losowo** (dodanie prawdopodobnej niespodzianki) dla następnej odpowiedzi. Agent może też prowadzić ukryty wątek długoterminowy o nazwie **Secret Plot**. Zobacz [Narrative Director i Secret Plot](../roleplay/narrative-director.md).
 
 ### Knowledge Retrieval
 
@@ -197,7 +193,7 @@ Kiedy postać wraca po opuszczeniu sceny, tracker używa jej ostatnich zapisanyc
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: Roleplay.
-- **Najważniejsze ustawienia**: **Add as Prompt Section** (domyślnie włączone) oraz opcjonalne ustawienie **Auto-Generate NPC Avatars** z własną listą wyboru połączenia do obrazów. Przełącznik **Include the outfit in portraits** (uwzględnianie stroju na portretach) jest domyślnie włączony. Wyłącz go, żeby portrety powstawały na podstawie samego wyglądu. **Change outfits and forms from the story** (zmiana strojów i form na podstawie fabuły; domyślnie wyłączone, w sekcji **Wardrobe** (garderoba)) pozwala trackerowi przełączyć postać w czacie na pasujący strój lub formę z garderoby jej karty, gdy fabuła zmienia jej ubranie albo ją przemienia, lub ponownie je zdjąć, tak żeby sprite'y nadążały za zmianami (zobacz [Ubieranie postaci przy użyciu garderoby](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe)). Ustawienie **Wardrobe instruction** (instrukcja garderoby) jest dodawane po prompcie trackera i można je edytować. Własny agent zwracający wyniki Character Tracker i mogący edytować trackery ma to samo ustawienie. Sekcja **Character fields** (pola postaci) ma przełącznik dla pól **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts** i **Stats** – wszystkie są domyślnie włączone. Wyłączone pole znika z promptu trackera, kart postaci, kart drużyny w trybie Game Mode oraz ze stanu trackera przekazywanego do promptów czatu, agentów i własnych narzędzi, na wszystkich czatach (agent Storyboard nadal odczytuje zapisane wartości). Zapisane wcześniej wartości pozostają i wracają po ponownym włączeniu pola. Nowe portrety postaci NPC powstają na podstawie pola **Look**, więc zostaw je włączone, jeśli używasz opcji **Auto-Generate NPC Avatars**. Pole **Default custom fields** (domyślne pola własne) przyjmuje po jednej nazwie w wierszu. Postacie dodawane przez tracker od tego momentu dostają te pola własne, a tracker otrzymuje prośbę o ich wypełnienie w tej samej aktualizacji, która je dodaje. Już śledzone postacie zachowują swoje dotychczasowe pola.
+- **Najważniejsze ustawienia**: **Add as Prompt Section** (domyślnie włączone) oraz opcjonalne ustawienie **Auto-Generate NPC Avatars** z własną listą wyboru połączenia do obrazów. Przełącznik **Include the outfit in portraits** (uwzględnianie stroju na portretach) jest domyślnie włączony. Wyłącz go, żeby portrety powstawały na podstawie samego wyglądu. **Change outfits and forms from the story** (zmiana strojów i form na podstawie fabuły; domyślnie wyłączone, w sekcji **Wardrobe** (garderoba)) pozwala trackerowi przełączyć postać w czacie na pasujący strój lub formę z garderoby jej karty, gdy fabuła zmienia jej ubranie albo ją przemienia, lub ponownie je zdjąć, tak żeby sprite'y nadążały za zmianami (zobacz [Zmiana strojów przez agenta Character Tracker](../characters/wardrobe.md#let-the-character-tracker-change-outfits)). Ustawienie **Wardrobe instruction** (instrukcja garderoby) jest dodawane po prompcie trackera i można je edytować. Własny agent zwracający wyniki Character Tracker i mogący edytować trackery ma to samo ustawienie. Sekcja **Character fields** (pola postaci) ma przełącznik dla pól **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts** i **Stats** – wszystkie są domyślnie włączone. Wyłączone pole znika z promptu trackera, kart postaci, kart drużyny w trybie Game Mode oraz ze stanu trackera przekazywanego do promptów czatu, agentów i własnych narzędzi, na wszystkich czatach (agent Storyboard nadal odczytuje zapisane wartości). Zapisane wcześniej wartości pozostają i wracają po ponownym włączeniu pola. Nowe portrety postaci NPC powstają na podstawie pola **Look**, więc zostaw je włączone, jeśli używasz opcji **Auto-Generate NPC Avatars**. Pole **Default custom fields** (domyślne pola własne) przyjmuje po jednej nazwie w wierszu. Postacie dodawane przez tracker od tego momentu dostają te pola własne, a tracker otrzymuje prośbę o ich wypełnienie w tej samej aktualizacji, która je dodaje. Już śledzone postacie zachowują swoje dotychczasowe pola.
 
 ### Beholder
 
@@ -217,7 +213,7 @@ Kiedy postać wraca po opuszczeniu sceny, tracker używa jej ostatnich zapisanyc
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: Roleplay.
-- **Najważniejsze ustawienia**: **Add as Prompt Section** (domyślnie włączone). **Change outfits and forms from the story** (zmiana strojów i form na podstawie fabuły, domyślnie wyłączone w **Wardrobe**) pozwala wybrać pasujący strój lub formę z garderoby persony, gdy w fabule zmienia ona ubranie lub przechodzi przemianę. Działa tak jak Character Tracker dla postaci (zobacz [Ubierz postać za pomocą garderoby](../characters/creating-and-editing-characters.md)). W **Persona fields** (pola persony) są przełączniki **Status**, **Status bars** (paski stanu), **RPG pools** (pule RPG), **Outfit** (strój) i **Custom fields** (pola niestandardowe). **Status** i **Status bars** są domyślnie włączone, a pozostałe wyłączone. **RPG pools** śledzi HP, MP i inne pule ze statystyk Roleplay persony w każdym czacie. Pule zaczynają od wartości z karty persony, a atrybuty pozostają takie, jak ustawiono na karcie. **Outfit** to krótki wiersz opisujący ubranie persony, niezależny od garderoby. Dla **Custom fields** wpisz po jednej nazwie w wierszu w **Custom field names** (nazwy pól niestandardowych). Czat, w którym nie ma pól persony, zaczyna od tych pól, a agent je uzupełnia. Wyłączone pole nie trafia do promptu agenta, trackerów ani stanu trackerów przekazywanego w promptach, w żadnym czacie. Zapisane wartości pozostają i wracają po ponownym włączeniu pola. Zobacz [Kolory postaci i Statystyki Roleplay](../characters/colors-and-stats.md).
+- **Najważniejsze ustawienia**: **Add as Prompt Section** (domyślnie włączone). **Change outfits and forms from the story** (zmiana strojów i form na podstawie fabuły, domyślnie wyłączone w **Wardrobe**) pozwala wybrać pasujący strój lub formę z garderoby persony, gdy w fabule zmienia ona ubranie lub przechodzi przemianę. Działa tak jak Character Tracker dla postaci (zobacz [Garderoba: stroje i przemiany](../characters/wardrobe.md)). W **Persona fields** (pola persony) są przełączniki **Status**, **Status bars** (paski stanu), **RPG pools** (pule RPG), **Outfit** (strój) i **Custom fields** (pola niestandardowe). **Status** i **Status bars** są domyślnie włączone, a pozostałe wyłączone. **RPG pools** śledzi HP, MP i inne pule ze statystyk Roleplay persony w każdym czacie. Pule zaczynają od wartości z karty persony, a atrybuty pozostają takie, jak ustawiono na karcie. **Outfit** to krótki wiersz opisujący ubranie persony, niezależny od garderoby. Dla **Custom fields** wpisz po jednej nazwie w wierszu w **Custom field names** (nazwy pól niestandardowych). Czat, w którym nie ma pól persony, zaczyna od tych pól, a agent je uzupełnia. Wyłączone pole nie trafia do promptu agenta, trackerów ani stanu trackerów przekazywanego w promptach, w żadnym czacie. Zapisane wartości pozostają i wracają po ponownym włączeniu pola. Zobacz [Kolory postaci i Statystyki Roleplay](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 
@@ -278,11 +274,11 @@ Dodaje do fabuły zagnieżdżone miejsca i powiązania przestrzenne. Tworzysz re
 
 ## Agenci różni
 
-Agenci różni wnoszą dodatki: obrazy, muzykę, reakcje publiczności i aktualizacje kart postaci.
+Agenci różni wnoszą dodatki: obrazy, muzykę, reakcje publiczności i aktualizacje kart postaci. Ta grupa zawiera też pakiety funkcji, takie jak Calls, Storyboard i 2D and 3D Avatars, oraz gry czatowe w trybie Conversation (od UNO po Wordle), które **Agent Organizer** wymienia w sekcji **Chat games**.
 
 ### Echo Chamber
 
-Symuluje publiczność reagującą na żywo na twoją scenę w pływającym widgecie **Echo** w obszarze czatu. Co 30 sekund odsłania jedną nową reakcję.
+Symuluje publiczność reagującą na żywo na twoją scenę w pływającym widgecie **Echo** w obszarze czatu. Domyślnie co 30 sekund odsłania jedną nową reakcję. Możesz zmienić ten odstęp w ustawieniach, w zakresie od 1 do 300 sekund.
 
 - **Faza**: Parallel.
 - **Gdzie działa**: Roleplay.
@@ -303,8 +299,8 @@ Wyciąga trwałe wspomnienia z podsumowań czatu, zapisów o postaciach i lorebo
 Tworzy obrazy i filmy. Pisze prompty wizualne do ważnych momentów i wysyła je do twojej usługi obrazów lub wideo.
 
 - **Faza**: Post-Processing.
-- **Gdzie działa**: Roleplay.
-- **Najważniejsze ustawienia**: domyślnie agent Illustrator działa raz na 5 wiadomości użytkownika i asystenta. Zmień to polem **Image Run Interval** (odstęp między obrazami) na jego karcie w każdym czacie Roleplay. Automatyczne klipy korzystają z **Video Run Interval** (odstęp między klipami), gdy **Illustrator makes** ma wartość **Pictures and clips** lub **Clips only**. Ustaw **Video Run Interval** na **0**, aby wyłączyć automatyczne klipy. Wśród ustawień są **Prompt Model**, **Image Style**, **Attach Card Appearance** i **Send Avatar References**. Pełną konfigurację opisuje przewodnik [Agent Illustrator](../media/illustrator-agent.md).
+- **Gdzie działa**: Roleplay. Tryb Game Mode korzysta zamiast tego z przełącznika **Ilustrator gry** w panelu **Ustawienia czatu**, a instalacja agenta Illustrator dodaje też selfie w trybie Conversation.
+- **Najważniejsze ustawienia**: **Image Run Interval** (odstęp między obrazami) i **Video Run Interval** (odstęp między klipami), ustawiane osobno dla każdego czatu (zobacz [Ustawianie częstotliwości rysowania](../media/illustrator-agent.md#control-how-often-it-draws)). Wśród ustawień są **Prompt Model**, **Image Style**, **Attach Card Appearance** i **Send Avatar References**. Pełną konfigurację opisuje przewodnik [Agent Illustrator](../media/illustrator-agent.md).
 
 ### Lorebook Keeper
 

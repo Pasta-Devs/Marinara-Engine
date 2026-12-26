@@ -1,6 +1,8 @@
 # Game Mode: Mit einem Regelsatz spielen
 
-Ein Regelsatz erklärt Game Mode, wie ein Tischrollenspiel funktioniert: welche Würfel eine Probe wirft, was auf dem Charakterbogen steht, welche Ressourcen verbraucht werden, was eine Rast wiederherstellt und bei manchen Regelsätzen auch, wie ein ganzer Kampf abläuft. In dieser Anleitung erfährst du, wie du einen Regelsatz bekommst, ihn für ein Spiel auswählst und was sich im Spiel ändert. Ein Spiel ohne Regelsatz läuft mit Marinaras eigenen Regeln, die in den anderen Anleitungen zu Game Mode beschrieben sind.
+Ein Regelsatz sagt Marinara, wie ein Tabletop-System funktioniert: welche Würfel eine Probe wirft, was auf dem Charakterbogen steht, welche Ressourcen verbraucht werden, was eine Rast zurückgibt und bei manchen Regelsätzen, wie ein ganzer Kampf abläuft. In dieser Anleitung erfährst du, wie du einen Regelsatz bekommst oder erstellst und seine Proben und Bögen nutzt, in Game Mode und in Roleplay. Ein Spiel ohne Regelsatz nutzt Marinaras eigene Regeln, die in den anderen Game-Mode-Anleitungen beschrieben sind.
+
+Wenn du einen Roleplay-Chat nach einem Regelsatz spielen möchtest, siehe [Roleplay: Nach einem Regelsatz spielen](../roleplay/rulesets.md).
 
 <a id="get-a-ruleset"></a>
 
@@ -13,14 +15,25 @@ So installierst du einen offiziellen Regelsatz wie 5e (SRD 5.1):
 3. Such den Regelsatz. Regelsätze sind mit **Rules** gekennzeichnet.
 4. Klick auf **Install** (Installieren).
 
-Starte dann ein neues Spiel und wähl ihn aus (siehe unten). Regelsätze kommen aus zwei Quellen:
+Starte dann ein neues Spiel und wähl ihn aus (siehe unten). Regelsätze kommen aus drei Quellen:
 
 - **Offizielle** Regelsätze installierst du wie oben beschrieben.
 - **Community**-Regelsätze importierst du aus einer Datei oder aus dem GitHub-Repository eines Autors. Sie werden nach ihrer Herkunft abgelegt, etwa `local/ember-roads` oder `alice/v20`.
+- **Eigene** Regelsätze erstellst du mit dem [Regelsatz-Baukasten](#make-your-own-ruleset).
 
 Jeder dieser Regelsätze funktioniert auch in einem Roleplay-Chat. Siehe [Roleplay: Mit einem Regelsatz spielen](../roleplay/rulesets.md).
 
-Der Import nutzt denselben Schalter **Allow custom Agent imports** (Import eigener Agenten erlauben) wie importierte Agenten. Solange er aus ist, bleiben importierte Regelsätze bei neuen Spielen außen vor, und Spiele, die bereits einen nutzen, funktionieren weiter. Ein Spiel mit einem importierten Regelsatz läuft immer mit genau der Version, mit der es angelegt wurde. Wie du einen eigenen schreibst, steht unter [Regelsätze für Game Mode schreiben](../extending/writing-rulesets.md).
+Der Import nutzt denselben Schalter **Import eigener Agenten erlauben** wie importierte Agenten (**Einstellungen → Erweitert → Gefahrenzone**). Solange er aus ist, bleiben importierte Regelsätze bei neuen Spielen außen vor, und Spiele, die bereits einen nutzen, funktionieren weiter. Ein Spiel mit einem importierten Regelsatz läuft immer mit genau der Version, mit der es angelegt wurde.
+
+### Eine Regelsatzdatei importieren
+
+Bevor du anfängst: Schalte **Import eigener Agenten erlauben** ein.
+
+1. Öffne das Panel **Agenten** und wähle **Agenten importieren** (das Download-Symbol oben im Panel).
+2. Wähle **Regelsatz für Game Mode** und die `.json`- oder `.ruleset.json`-Datei des Regelsatzes.
+3. Lies die Prüfung und wähle **Importieren**.
+
+Der Regelsatz erscheint im Abschnitt **Regeln** des Panels und in der Auswahl **Regeln** des Einrichtungsassistenten. Mehr dazu, etwa zum Import einer geänderten Version, findest du unter [Deinen Regelsatz ausprobieren](../extending/writing-rulesets.md#try-your-ruleset). Wenn du eine Regelsatzdatei von Hand schreiben möchtest, siehe [Game-Mode-Regelsätze schreiben](../extending/writing-rulesets.md).
 
 Die eigenen Texte eines Regelsatzes, etwa Fertigkeitsnamen, Zauber und Texte für den Game Master (GM), richten sich nach der unter **Settings** (Einstellungen) gewählten Sprache. Ein offizieller Regelsatz lädt nur die Übersetzung für diese Sprache herunter, holt beim Sprachwechsel eine neue und greift bei einer Sprache, die ihm fehlt, auf Englisch zurück. Ein aus einer Datei importierter Regelsatz behält nur die Übersetzung für die Sprache, die beim Import eingestellt war. Um zu wechseln, importierst du die Datei erneut.
 
@@ -164,6 +177,8 @@ Manche Zahlen auf dem Bogen gehören dem Regelsatz: Eine Klassenressource, deren
 
 Live-Werte gehören zu der Nachricht, in der sie entstanden sind. Wechselst du per Swipe (alternative Antwort) zu einer anderen Version eines Zuges oder generierst ihn neu, kehrt der Bogen auf den Stand vor diesem Zug zurück, damit nichts doppelt ausgegeben wird.
 
+<a id="edit-the-ruleset-sheet"></a>
+
 ### Den Regelsatzbogen bearbeiten
 
 Hier änderst du den Charakteraufbau selbst, etwa nach einem Stufenaufstieg.
@@ -183,6 +198,76 @@ Wenn es nicht funktioniert hat und das Paket des Regelsatzes entfernt wurde oder
 Manche Regelsätze führen einen Bogen für die ganze Party, etwa für eine Crew oder eine Kompanie. Er erscheint auf dem Spielbildschirm nahe der Karte, unter dem Namen, den der Regelsatz ihm gibt. Klick auf den Namen, um ihn zu öffnen. Der GM hält ihn aktuell wie die Bögen der einzelnen Charaktere, und wo der Regelsatz es erlaubt, kannst du ihn auch selbst bearbeiten. Hat jemand anderes den Party-Bogen gespeichert, während du ihn bearbeitet hast, siehst du dessen Fassung. **Save** (Speichern) ersetzt sie durch deine, **Cancel** (Abbrechen) behält die andere.
 
 Ein Regelsatz kann außerdem **Progress clocks** (Fortschrittsuhren) nutzen: Kreise, die in Segmente geteilt sind und die der GM füllt, während sich etwas aufbaut, etwa ein Alarm, der ausgelöst wird. Sie erscheinen nahe der Karte, jeweils mit der Zahl der gefüllten Segmente, und zeigen **Done** (fertig), sobald sie voll sind.
+
+<a id="make-your-own-ruleset"></a>
+
+## Einen eigenen Regelsatz erstellen
+
+Mit dem Regelsatz-Baukasten erstellst du über ein Formular einen kleinen Regelsatz: wie Proben gewürfelt werden, was auf dem Bogen steht und was der Erzähler oder GM erfährt. Nutze ihn für ein System, das Marinara noch nicht hat. Ein selbst erstellter Regelsatz funktioniert wie ein installierter, in Roleplay und in Game Mode: Er erscheint bei neuen Spielen in der Auswahl **Regeln** des Einrichtungsassistenten.
+
+Du öffnest den Editor im Abschnitt **Chat-Einstellungen → Regelsatz** eines Roleplay-Chats. Räume im Mehrspielermodus haben diesen Abschnitt nicht.
+
+Bevor du anfängst: Schalte **Import eigener Agenten erlauben** ein (**Einstellungen → Erweitert → Gefahrenzone**), denn der Editor speichert den Regelsatz auf dieselbe Weise wie ein Import.
+
+1. Öffne einen Roleplay-Chat, dann **Chat-Einstellungen → Regelsatz**, und klick auf **Neuer Regelsatz…**.
+2. Gib unter **Name** einen Namen ein.
+3. Wähl unter **Dice** (Würfel), wie Proben gewürfelt werden (siehe die Tabelle unten). Die Auswahl trägt einen Grundstock an Attributen, Ressourcen und Leisten ein, den du ändern kannst.
+4. Ändere **Difficulties** (Schwierigkeiten), **Stats** (Attribute), **Skills** (Fertigkeiten) und den Rest des Formulars. Die meisten Abschnitte erklären sich in einer Zeile unter ihrer Überschrift selbst.
+5. Klick auf **Create ruleset** (Regelsatz erstellen).
+
+Marinara speichert den Regelsatz. In einem Chat ohne Regelsatz schaltet es den neuen außerdem ein. Ein Chat, der schon einen Regelsatz hat, behält ihn und seine Bögen. Um zu wechseln, wähl den neuen Regelsatz in der Liste.
+
+Wenn ein installierter Regelsatz schon so würfelt, wie du es gewählt hast, nennt der Abschnitt **Dice** ihn. Jeder Regelsatz ist bei jedem Charakter ein eigener Bogen. Willst du einen Bogen pro Charakter behalten, spiel oder bearbeite deshalb diesen Regelsatz, statt einen weiteren zu erstellen.
+
+| Würfel | So wird eine Probe gewürfelt |
+| --- | --- |
+| **d20 + modifier** (d20 + Modifikator) | Ein d20 plus Attribut und Fertigkeit, gegen einen Schwierigkeitswert. |
+| **2d6 bands** (2d6 mit Ergebnisbereichen) | 2d6 plus das Attribut: 10 oder mehr ist ein starker Treffer, 7 bis 9 ein schwacher Treffer, 6 oder weniger ein Fehlschlag. |
+| **Dice pool** (Würfelpool) | Ein Würfel pro Punkt in Attribut und Fertigkeit. Jeder Würfel, der den Zielwert erreicht, zählt. Du wählst d6 oder d10 und den Zielwert. |
+| **Highest d6** (höchster d6) | Ein d6 pro Punkt, der höchste wird behalten: Eine 6 ist ein voller Erfolg, eine 4 oder 5 ein Teilerfolg, zweimal die 6 ein kritischer Erfolg. |
+| **Percentile** (Prozentwurf) | Ein d100. Die Probe gelingt bei einem Ergebnis gleich dem Wert der Fertigkeit oder darunter. |
+| **Hope and Fear** (Hoffnung und Furcht) | Zwei d12 plus das Attribut. Der höhere Würfel sagt, ob das Ergebnis mit Hoffnung oder mit Furcht einhergeht. |
+| **No dice** (keine Würfel) | Es wird nichts geworfen. Attribut und Fertigkeit werden addiert und mit der Schwierigkeit verglichen. |
+
+<a id="change-a-ruleset-you-made"></a>
+
+### Einen selbst erstellten Regelsatz ändern
+
+1. Schalte den Regelsatz für einen Roleplay-Chat ein.
+2. Klick in **Chat Settings → Ruleset** auf **Edit ruleset** (Regelsatz bearbeiten).
+3. Nimm deine Änderungen vor und klick auf **Save new version** (neue Version speichern).
+
+Der Chat wechselt zur neuen Version und behält jeden Bogen. Benennst du ein Attribut, eine Fertigkeit, eine Ressource oder eine Listenspalte um, bleibt erhalten, was jeder Charakter darin stehen hat. Ein anderer Chat mit demselben Regelsatz wechselt zur neuen Version, wenn du in diesem Chat auf **Add missing sheets** klickst. Ein Game-Mode-Spiel behält genau die Version, mit der es erstellt wurde.
+
+**Edit ruleset** erscheint bei einem Regelsatz, den du erstellt oder aus einer Datei importiert hast, wenn das Formular ihn vollständig abbilden kann: einer, den der Baukasten erstellt hat, oder eine von Hand geschriebene Datei, die nur nutzt, was das Formular zeigt. Bei einem Regelsatz aus einem Paket oder einem Repository fehlt die Schaltfläche. Der Baukasten öffnet nie einen Regelsatz mit mehr Inhalt, etwa Kampfregeln oder Kommentaren, und kann deshalb nichts verlieren, was er nicht zeigt. **Edit ruleset** erscheint außerdem nur in einem Chat, der nach der neuesten Version spielt. Klick in einem Chat mit einer älteren Version zuerst auf **Add missing sheets**.
+
+<a id="lay-out-the-sheet"></a>
+
+### Den Bogen gestalten
+
+| Im Formular | Auf dem Bogen |
+| --- | --- |
+| Die Reihenfolge der Zeilen | Attribute, Fertigkeiten, Ressourcen, Leisten, Felder und Listen-Tabs erscheinen in der Reihenfolge des Formulars. Zieh eine Zeile an ihrem Griff, um sie zu verschieben, oder fokussiere den Griff und drück die Pfeiltasten nach oben und unten. |
+| Die **Group** (Gruppe) eines Attributs oder einer Fertigkeit | Attribute oder Fertigkeiten mit derselben Gruppe stehen unter einer gemeinsamen Überschrift. |
+| **Skill ranks** (Fertigkeitsränge) | Die Ränge, die du für jede Fertigkeit auf dem Bogen festlegst, jeweils mit dem, was sie hinzufügen: zur Summe bei einem d20- oder 2d6-Wurf, Würfel bei einem Pool, Punkte bei einem Prozentwurf. |
+| **Show ranks on the sheet as** (Ränge auf dem Bogen anzeigen als) | Was der Bogen neben jeder ausgebildeten Fertigkeit und jedem Rettungswurf zeigt: **Check value (+2)** für den Probenwert, den **Rank name** (Rangname), **Dots (●●○)** für Punkte, **Roman numerals (II)** für römische Zahlen oder die **Rank number (2)** für die Rangnummer. Proben und die Kopie des Bogens, die der Erzähler bekommt, bleiben gleich. |
+| **Practice meter** (Übungsanzeige) | Jede ausgebildete Fertigkeit zeigt, wie weit sie auf dem Weg zu ihrem nächsten Rang ist, von 0 bis 99 %. Übung in der Geschichte lässt die Anzeige steigen, und ein Rangaufstieg setzt sie zurück. Du kannst sie auf dem Bogen korrigieren. Hak unter **No meter for:** (keine Anzeige für) eine Gruppe an, um ihre Fertigkeiten auszunehmen. |
+| **Number** (Zahl), **Bar** (Balken) oder **Dots** (Punkte) bei einer Ressource oder Leiste | Nur die Zahl, ein Füllbalken daneben oder eine Reihe von Punkten, bis zum Wert gefüllt, ein Punkt pro Wertpunkt. Mehr als 20 Punkte werden als Balken angezeigt. |
+| **Lists** (Listen) | Jede Liste bekommt einen eigenen Tab, benannt nach der Liste, sofern du keinen anderen Tab-Namen eingibst. Listen mit demselben Tab-Namen teilen sich einen Tab. |
+| Die Spalten einer Liste | Jede Zeile hat einen Namen und dazu deine Spalten: **Text**, **Number** oder **Checkbox** (Kontrollkästchen). Die erste Spalte mit Kontrollkästchen erscheint als Häkchen neben jedem Namen. |
+
+<a id="tell-the-narrator-about-your-rules"></a>
+
+### Dem Erzähler deine Regeln erklären
+
+Im Abschnitt **Prompts** steht, was der Erzähler oder der GM eines Spiels über deinen Regelsatz erfährt. **Proben** und **Bögen aktuell halten** zeigen einen Standardtext; lass das jeweilige Feld leer, um ihn zu verwenden. Zeilenumbrüche werden zu Leerzeichen. Namen und Prompts dürfen keine eckigen Klammern oder doppelten geschweiften Klammern enthalten, weil die Tags und Makros des Erzählers sie verwenden.
+
+| Feld | Wofür es da ist |
+| --- | --- |
+| **Checks** | Wann eine Probe angefordert wird und wie Fertigkeit und Schwierigkeit gewählt werden. |
+| **Keeping the sheets** | Wie sich die Bögen im Spiel ändern. |
+| **Rules reference** (Regelreferenz) | Hausregeln und alles andere, was der Erzähler immer vor sich haben soll. |
+| **World (Game Mode)** | Wird einmal gelesen, wenn ein Spiel in Game Mode mit dem Regelsatz angelegt wird, damit seine Welt zu den Regeln passt. |
 
 ## Verwandte Anleitungen
 

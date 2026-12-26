@@ -9,12 +9,12 @@ Existem dois tipos de sprite:
 - **Facial Expressions** (expressões faciais) são retratos para humores como feliz, triste ou bravo.
 - **Full-body** (corpo inteiro) são imagens do corpo todo para poses como parado, andando ou em posição de combate.
 
-Os sprites aparecem na tela no Roleplay Mode e no Game Mode, não nos chats de Conversation. Você pode fazer upload deles em qualquer modo, porque o personagem mantém os sprites dele em todos os chats. A persona tem a mesma seção **Sprites**.
+Os sprites aparecem na tela no Roleplay Mode e no Game Mode, não nos chats de Conversation. Você pode fazer upload deles em qualquer modo, porque o personagem mantém os sprites dele em todos os chats. A persona tem a mesma parte **Sprites**, e ela funciona do mesmo jeito.
 
 ## Encontre os sprites
 
 1. Abra um personagem (ou uma persona) no editor dele.
-2. Clique na aba **Images** (imagens) e depois em **Sprites** no topo.
+2. Abra a seção **Images** e clique em **Sprites** no topo dela.
 3. No topo, escolha uma categoria: **Facial Expressions**, **Full-body** ou **Clips**.
 
 As seções abaixo explicam **Facial Expressions** e **Full-body**. **Clips** faz parte do recurso de chamadas. Veja [Chamadas de áudio e vídeo no Conversation](../conversation/calls.md).
@@ -32,19 +32,11 @@ Você pode fazer upload de imagens PNG, JPEG, GIF, WebP, AVIF e SVG. Arquivos PN
 3. Clique em **Upload images** (fazer upload de imagens), entre na sua pasta e selecione as imagens dela. Você pode selecionar várias juntas.
 4. Na janela **Import images** (importar imagens), clique em **Import** (importar). **Cancel** (cancelar) não adiciona nada.
 
-O nome de cada arquivo vira o nome do sprite (o rótulo dele). Abra um sprite para renomeá-lo depois. Os novos sprites aparecem na grade, fora de qualquer pasta. Subpastas não são analisadas. Use **New folder** (nova pasta) para organizar os sprites importados.
+<a id="upload-a-whole-folder"></a>
 
-No editor de persona, use o campo de nome e o botão **Upload** de **Add Sprite** (adicionar sprite) para um único sprite.
+O nome de cada arquivo vira o nome do sprite (o rótulo dele). Abra um sprite para renomeá-lo depois. Os novos sprites aparecem na grade, fora de qualquer pasta. Subpastas não são analisadas, então, para enviar uma pasta inteira, abra-a no seletor de arquivos e selecione todas as imagens dela. Use **New folder** (nova pasta) para organizar os sprites importados.
 
-### Faça upload de uma pasta inteira
-
-O upload de uma pasta inteira está disponível no editor de persona. Para personagens, use **Upload images**, como acima, e selecione as imagens dentro da sua pasta.
-
-1. Abra a aba **Images** da persona e clique em **Sprites**.
-2. Na caixa **Add Sprite**, clique em **Upload Folder** (enviar pasta).
-3. Escolha a pasta que contém as imagens.
-
-O nome de cada arquivo, sem a extensão, vira o nome do sprite. Uma linha de progresso mostra "Uploading X/Y sprites". Subpastas viram pastas de sprites opcionais. Um `catalog.json` de uma exportação também restaura as pastas e os rótulos editados. Uma entrada de pasta inválida é informada, e as imagens utilizáveis são importadas mesmo assim.
+Para acrescentar um sprite de uma expressão comum, clique em um nome ao lado de **Quick add:** (adição rápida:) em **Add sprites** e escolha a imagem.
 
 Se não funcionou: uma importação com falha ou parcial informa a falha, em vez de mostrar sucesso com zero imagens. Confira os tipos de arquivo acima.
 
@@ -105,7 +97,7 @@ Quatro controles deslizantes definem o tamanho e o nível de transparência. **E
 
 Antes de começar: adicione uma conexão de geração de imagens. Para sprites animados, você também precisa de uma conexão de vídeo. Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
 
-1. Abra **Add sprites** e clique em **Generate Sprite**. No editor de persona, o botão fica em **Add Sprite**. A janela **Generate Sprites** abre.
+1. Abra **Add sprites** e clique em **Generate Sprite**. A janela **Generate Sprites** abre.
 2. Escolha uma origem no topo: **Expressions (Portrait)** ou **Full-body**.
 3. Escolha uma **Image Generation Connection** (conexão de geração de imagens).
 4. Se quiser, adicione até quatro **Reference Images** (imagens de referência), ou marque uma caixa para usar o avatar atual ou a ficha de personagem como referência. Quando o personagem já tem sprites, **Usar um sprite salvo como imagem de referência** fica ativado: o rosto em repouso (neutro, quando houver) acompanha a requisição, para que os novos sprites se pareçam com os que você já tem.
@@ -133,14 +125,14 @@ Uma imagem que já tem fundo transparente nunca passa pela limpeza de novo: a re
 
 ### Limpe um sprite à mão
 
-Abra a prévia do sprite de personagem e use a ação de limpeza com a varinha, ou clique na imagem de um sprite de persona. O editor de limpeza permite apagar o plano de fundo, pintar áreas de volta e conferir o resultado sobre fundos escuro, claro e xadrez. Você pode desfazer, voltar ao original e aplicar quando terminar.
+Abra a prévia do sprite e use a ação de limpeza com a varinha. O editor de limpeza permite apagar o plano de fundo, pintar áreas de volta e conferir o resultado sobre fundos escuro, claro e xadrez. Você pode desfazer, voltar ao original e aplicar quando terminar.
 
 ### Limpe vários sprites de uma vez
 
-1. No editor de personagem, clique em **Select** (selecionar) e escolha os sprites. No editor de persona, o botão de limpeza vale para os sprites selecionados ou, se nenhum estiver selecionado, para a categoria visível.
+1. Clique em **Select** e escolha os sprites.
 2. Clique em **Clean Backgrounds**.
 3. Ajuste o controle deslizante **Cleanup strength** (intensidade da limpeza), de **Soft** a **Aggressive**, de 0 a 100. Ele começa em 35. Um valor maior remove mais plano de fundo, mas pode cortar parte do personagem.
-4. Confirme.
+4. Clique em **Clean N sprites** (limpar N sprites, em que N é a quantidade selecionada).
 
 Marinara guarda uma cópia de proteção. Uma linha mostra "Last cleanup has a restore point" com **Undo Cleanup**. Clique nele para devolver cada sprite afetado ao estado anterior.
 
@@ -150,14 +142,16 @@ A limpeza automática analisa a imagem primeiro. A limpeza integrada e rápida c
 
 ## Gerencie os sprites
 
-Abra um sprite de personagem para ver a prévia e as ações dele. Sprites de persona mantêm as ações no próprio bloco.
+Abra um sprite para ver a prévia e suas ações.
 
 - **Frame** (enquadrar) corta a imagem para deixar o personagem onde você quiser.
 - **Download** salva o arquivo do sprite.
 - **Replace** (substituir) faz upload de uma nova imagem com o mesmo nome.
-- **Rename** (renomear; na prévia do personagem) muda o rótulo, com até 160 caracteres, e mantém o identificador do arquivo e a URL, então as referências à imagem que já existem continuam funcionando.
-- **Folder** (pasta; na prévia do personagem) ou **Move sprite** (mover sprite; no bloco da persona) escolhe uma pasta, ou **No folder** (sem pasta), sem arrastar.
-- **Delete** (excluir) remove esse sprite depois que você confirma. No editor de persona, **Delete All** com o nome da categoria remove a categoria inteira, mesmo com uma busca ativa.
+- **Rename** (renomear) muda o rótulo, com até 160 caracteres, e mantém o identificador do arquivo e a URL, então as referências à imagem que já existem continuam funcionando.
+- **Folder** (pasta) escolhe uma pasta, ou **No folder** (sem pasta), sem arrastar.
+- **Delete** remove esse sprite depois que você confirma. Para excluir vários, use **Select** e depois **Delete selected** (excluir selecionados).
+
+<a id="folders-and-selection"></a>
 
 ### Pastas e seleção
 
@@ -169,12 +163,12 @@ Clique em **Select** para mostrar as caixas de seleção e **Select all sprites*
 
 ### Character Sheet
 
-A seção **Character Sheet** fica no topo da aba **Images**, acima dos sprites. Clique em **Manage** (gerenciar) para abri-la e crie ou envie uma ficha. Ative **Use as reference image** (usar como imagem de referência) para dar preferência à ficha ao reproduzir a aparência do personagem.
+A seção **Character Sheet** fica no topo da seção **Images**, acima dos sprites. Clique em **Manage** (gerenciar) para abri-la e crie ou envie uma ficha. Ative **Use character sheet** (usar ficha de personagem) para dar preferência à ficha ao reproduzir a aparência do personagem.
 
 ## Exporte os sprites
 
 1. Abra **Images → Sprites**.
-2. Clique em **Export** acima da grade do personagem, ou na caixa **Add Sprite** da persona.
+2. Clique em **Export** acima da grade de sprites.
 3. Escolha **Expressions only** ou **Full-body only** para exportar a categoria atual, ou **All sprites** para exportar tudo.
 
 Você recebe um zip com os arquivos dos sprites e um `catalog.json` com os rótulos e as pastas. As exportações nativas de personagens e personas e os backups de perfil também mantêm esses dados.
@@ -186,10 +180,16 @@ Você recebe um zip com os arquivos dos sprites e um `catalog.json` com os rótu
 - [Roleplay Mode: primeiros passos](../roleplay/getting-started.md)
 - [Game Mode: primeiros passos](../game/getting-started.md)
 - [Chamadas de áudio e vídeo no Conversation](../conversation/calls.md)
-- [Expressões animadas](../media/animated-expressions.md)
+- [Expressões animadas](../media/animated-expressions.md): transforme sprites em retratos animados em loop.
+- [Avatares 2D e 3D](../agents/avatars.md#making-an-avatar-from-a-sprite): crie um avatar 2D que fala a partir dos sprites.
+- [Guarda-roupa: roupas e transformações](wardrobe.md): ligue uma pasta de sprites a uma roupa.
 - [Referência dos agentes para download](../agents/built-in-agents.md)
 
-## Referência para desenvolvedores: API de sprites e links
+<a id="reference-for-developers-sprite-api-and-links"></a>
+
+## Para desenvolvedores: API de sprites e links
+
+Esta seção é para quem escreve ferramentas ou extensões. Você não precisa dela para usar sprites.
 
 `GET /api/sprites/:ownerId` retorna todos os sprites, em pastas ou soltos. `GET /api/sprites/:ownerId/catalog` acrescenta as pastas e quais sprites estão em cada uma, para ferramentas que importam uma pasta por vez. Cada sprite tem um identificador estável `expression`, um `label` editável, um `folderId` e uma URL. Use os IDs de pasta para saber em qual pasta está cada sprite. O array `folders` é a ordem salva, que o editor mostra invertida para que as pastas novas apareçam primeiro. A ordem das pastas não define a prioridade nem a disponibilidade para os agentes.
 

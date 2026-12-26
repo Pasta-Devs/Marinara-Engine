@@ -1,6 +1,6 @@
 # Installationsanleitung für Windows
 
-> **Hinweis:** Nimm für eine neue Installation die [Desktop-App](desktop-app.md). Sie braucht weder Node.js noch Git oder einen Browser und kann deine Daten aus einer Installation kopieren, die du schon hast. Der Windows-Installer und `start.bat` funktionieren in diesem Release noch, ein späteres Release entfernt sie. Die [manuelle Einrichtung](#manual-setup-without-the-launcher) bleibt.
+> **Hinweis:** Nimm für eine neue Installation die [Desktop-App](desktop-app.md). Sie braucht weder Node.js noch Git oder einen Browser und kann deine Daten aus einer Installation kopieren, die du schon hast. Ein späteres Release entfernt den Windows-Installer und `start.bat`; siehe [Eine vorhandene Installation in eine App umziehen](../UPGRADING.md#move-an-existing-install-into-an-app). Die [manuelle Einrichtung](#manual-setup-without-the-launcher) bleibt.
 
 Installiere Marinara Engine auf einem Windows-PC, entweder mit dem Windows-Installer oder aus dem Quellcode. Marinara läuft danach auf deinem eigenen PC.
 
@@ -89,10 +89,10 @@ Wenn es nicht funktioniert hat: `[ERROR] Node.js 24 LTS or newer is required` be
 
 Dieser Weg braucht den Befehl `pnpm`. Führ die Befehle im Ordner `Marinara-Engine` aus.
 
-1. Installier pnpm einmalig.
+1. Installier pnpm einmalig. Marinara nutzt pnpm 12.15.0.
 
    ```bat
-   npm install -g pnpm
+   npm install -g pnpm@12.15.0
    ```
 
 2. Installier die Abhängigkeiten (die Bestandteile, die die App braucht), bau die App und starte den Server.
@@ -113,7 +113,7 @@ HOST=0.0.0.0
 
 ## Marinara von einem anderen Gerät öffnen
 
-Der Installer, seine Verknüpfung und `start.bat` lassen andere Geräte in deinem Netzwerk an Marinara heran, doch Marinara blockiert sie, bis du eine Anmeldung einrichtest. Die Schritte stehen unter [Fernzugriff](../REMOTE_ACCESS.md) und in den [Häufigen Fragen](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device).
+Der Installer, seine Verknüpfung und `start.bat` lassen andere Geräte in deinem Netzwerk an Marinara heran, doch Marinara blockiert sie, bis du eine Anmeldung einrichtest. Die Schritte stehen unter [Zugriff vom Handy oder Tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 ## Marinara aktualisieren
 

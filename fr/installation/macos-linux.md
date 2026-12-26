@@ -1,6 +1,6 @@
 # Guide d'installation macOS / Linux
 
-> **Remarque :** pour une nouvelle installation, utilise l'[application de bureau](desktop-app.md). Elle n'a besoin ni de Node.js, ni de Git, ni d'un navigateur, et elle peut copier les données d'une installation que tu as déjà. Le lanceur `start.sh` fonctionne encore dans cette version, et une version ultérieure le supprimera. L'[installation manuelle](#manual-setup-without-the-launcher) reste.
+> **Remarque :** pour une nouvelle installation, utilise l'[application de bureau](desktop-app.md). Elle n'a besoin ni de Node.js, ni de Git, ni d'un navigateur, et elle peut copier les données d'une installation que tu as déjà. Une version ultérieure supprimera le lanceur `start.sh` ; voir [Passer d'une installation existante à une application](../UPGRADING.md#move-an-existing-install-into-an-app). L'[installation manuelle](#manual-setup-without-the-launcher) reste.
 
 Installe Marinara Engine sur un Mac ou un ordinateur Linux et démarre-le avec le lanceur `start.sh`. Marinara tourne ensuite sur ton propre ordinateur.
 

@@ -45,7 +45,7 @@ Najpierw dodajesz CSS do karty, a potem włączasz go na czacie.
 
 Wiadomości postaci od razu zmieniają wygląd.
 
-Jeśli to nie zadziałało: przyciski **Disabled**, **Exclusive** i **Chat** pojawiają się tylko wtedy, gdy aktywna postać w czacie ma kod CSS w polu **Creator Notes**. Sam CSS persony ich nie wywoła, więc motyw persony też wymaga w czacie jednej postaci z blokiem `<style>`. Sprawdź, czy twój blok `<style>` się zapisał. W czatach Roleplay przełącznik **Color Character Names in Text** (kolorowanie imion postaci w tekście) znajduje się w **Characters**, pod **Add Character** (dodanie postaci).
+Jeśli to nie zadziałało: przyciski **Disabled**, **Exclusive** i **Chat** pojawiają się tylko wtedy, gdy aktywna postać w czacie ma kod CSS w polu **Creator Notes**. Sam CSS persony ich nie wywoła, więc motyw persony też wymaga w czacie jednej postaci z blokiem `<style>`. Sprawdź, czy twój blok `<style>` się zapisał.
 
 Nazwa świeci na różowo, a tekst robi się delikatnie różowy w każdym układzie. Reguła dla dymka dodaje fioletowy gradient z różowym obramowaniem. `.mari-message-bubble` istnieje tylko w układzie **Bubbles** i w trybie Roleplay, więc w domyślnym układzie **Linear** trybu Conversation reguła dla dymka nic nie zmienia.
 
@@ -241,7 +241,7 @@ Filtr oczyszczający usuwa te rzeczy ze względów bezpieczeństwa.
 | Zablokowane | Dlaczego |
 | --- | --- |
 | `url(https://...)` | Żadnych zapytań sieciowych, żeby nie dało się śledzić użytkownika ani wyprowadzać danych. Dozwolone jest tylko `url(data:...)`, do obrazów i krojów pisma osadzonych w kodzie. |
-| `@font-face` z zewnętrznymi adresami URL | Zostają wyłącznie źródła krojów pisma w formie `data:`. Nazwa rodziny zostaje zmieniona, żeby nie mogła nadpisać krojów aplikacji. |
+| `@font-face` z zewnętrznymi adresami URL lub `local()` | Zostają wyłącznie źródła krojów pisma w formie `data:`, a reguła używająca `local()` jest odrzucana. Nazwa rodziny zostaje zmieniona, żeby nie mogła nadpisać krojów aplikacji. |
 | `@import` | Żadnego wczytywania zewnętrznych arkuszy stylów. |
 | selektory `:has()` | Nie mogą badać elementów spoza czatu. |
 | Zagnieżdżone reguły, `@scope` wewnątrz reguły, deklaracje umieszczone bezpośrednio w `@scope` oraz selektory zaczynające się od `~` lub `+` | Usuwane, żeby CSS karty nie mógł sięgnąć poza swój zakres. Pisz zwykłe selektory. |

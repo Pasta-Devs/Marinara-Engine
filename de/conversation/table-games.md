@@ -31,7 +31,7 @@ Wenn es nicht funktioniert hat: Der Befehl fehlt oder tut nichts, wenn das Spiel
 
 Andere Wege, ein Spiel zu starten:
 
-- Tippe `/games`, um aus den installierten Spielen zu wählen.
+- Tippe `/games` (oder `/game` oder `/play`), um aus den installierten Spielen zu wählen.
 - Sage es in einer normalen Nachricht, etwa „let's play uno“, „start a game of chess“ oder „deal me into poker“. Das Einrichtungsfenster öffnet sich, und deine Nachricht wird trotzdem gesendet, sodass ein Charakter auf deine Einladung reagieren kann. Das geschieht nur, wenn dieses Spiel noch nicht läuft.
 - Ein Charakter kann von sich aus ein Spiel anbieten oder annehmen. Seine Antwort startet das Spiel dann sofort mit den Standardregeln und ohne Einrichtungsfenster. Ist er beschäftigt oder lehnt ab, sagt er das im Rollenspiel-Ton.
 - Ein Charakter kann das nur tun, wenn der Schalter **Commands** des Spiels an ist (siehe [Charaktere selbst Spiele starten lassen](#let-characters-start-games-on-their-own)).
@@ -95,6 +95,13 @@ Klicke auf **Start game**. Wenn du dran bist, wähle einen der vorgeschlagenen S
 Wähle bei **Tic-Tac-Toe** den Gegner und ob du **X**, **O** oder ein zufälliges Zeichen spielst. X beginnt zuerst. Klicke auf ein leeres Feld, wenn du dran bist. Unerlaubte Züge werden blockiert, und Siege und Unentschieden werden erkannt.
 
 Wähle bei **Rock-Paper-Scissors** den Gegner und ein Match über drei, fünf oder sieben Runden. Wähle **Rock**, **Paper** oder **Scissors**. Die Wahl bleibt verborgen, bis beide gewählt haben, dann werden das Ergebnis und der Spielstand aktualisiert.
+
+## Blackjack, Wordle und weitere Spielpakete
+
+Blackjack und Wordle sind ebenfalls offizielle Spielpakete für Conversation. Installiere sie auf dieselbe Weise. Nach der Installation startest du sie über `/games`, und jedes hat einen eigenen Schalter **Befehle** (siehe [Charaktere Spiele starten lassen](#let-characters-start-games-on-their-own)).
+
+- **Blackjack**: Spiele Blackjack gegen die Bank.
+- **Wordle**: Ein Wort pro Tag, das du mit deinen Charakteren um die Wette errätst.
 
 ## Ein Spiel vorzeitig beenden
 

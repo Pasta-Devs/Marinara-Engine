@@ -33,14 +33,16 @@ Du kannst das später unter **Chat Settings → Autonomous Messaging** ändern. 
 
 ## Wählen, welche Commands ein Charakter nutzen darf
 
-Commands sind Aktionen, die der Charakter selbst auszuführen beschließt. Du tippst sie nicht ein. Öffne nach der Einrichtung **Chat Settings → Agents → Commands**. Der Hauptschalter **Commands** steuert alle Familien: Ist er aus, funktioniert keine Familie. Jede Familie hat einen eigenen Schalter. Alle sind zunächst an, außer **Videos** und **Gallery Pictures**, die du selbst einschalten musst. Familien, die zu einem optionalen Agenten gehören, erscheinen nur, wenn du diesen Agenten unter **Agents → Agent Organizer** installierst.
+Commands sind Aktionen, die der Charakter selbst auszuführen beschließt. Du tippst sie nicht ein. Öffne nach der Einrichtung **Chat Settings → Agents → Commands**. Der Hauptschalter **Commands** steuert alle Familien: Ist er aus, funktioniert keine Familie.
+
+Jede Familie hat einen eigenen Schalter. Alle sind zunächst an, außer **Videos** und **Gallery Pictures**, die du selbst einschalten musst. Familien, die zu einem optionalen Agenten gehören, erscheinen nur, wenn du diesen Agenten unter **Agents → Agent Organizer** installierst.
 
 | Familie | Was ein Charakter tun kann | Braucht einen Agenten |
 | --- | --- | --- |
 | **Schedule Updates** | Seinen aktuellen Status ändern. | Nein |
 | **Cross-Post** | Eine Nachricht in einen anderen Chat senden. | Nein |
 | **Memories** | Erinnerungen für andere Charaktere erstellen. | Nein |
-| **Scenes** | Eine immersive Szene starten. | Nein |
+| **Scenes** | Eine immersive Szene starten. Siehe [Szenen](../roleplay/scenes.md). | Nein |
 | **Influence** | Einen verbundenen Chat beeinflussen. | Nein |
 | **Notes** | Dauerhafte Notizen für einen verbundenen Chat speichern. | Nein |
 | **Reactions** | Auf Nachrichten mit Emoji-Badges reagieren. | Nein |
@@ -91,16 +93,6 @@ Schreibt ein Charakter in einem Chat, den du gerade nicht ansiehst, erscheint am
 
 Ein Conversation-Chat nutzt weder die **First Message** der Charakterkarte noch ihre **Dialogue Highlight Color** und **Message Box Color**. Die **Name Display Color** färbt weiterhin den Namen über jeder Nachricht. Siehe [Wo deine Farben auftauchen](../characters/colors-and-stats.md#where-your-colors-show).
 
-## Verwandte Funktionen
-
-- [Selfies](selfies.md): Charaktere senden generierte Fotos von sich selbst.
-- [Audio- und Videoanrufe in Conversation](calls.md)
-- [Tischspiele](table-games.md): Starte eine Partie mit `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` oder `/rps`.
-- [Zeitpläne der Charaktere und autonome Nachrichten](schedules.md)
-- [Profile in Conversation Mode](profiles.md)
-- [Eigene Emojis, Sticker und GIFs](emoji-stickers-gifs.md)
-- [Eine Conversation mit einem Roleplay oder Game verknüpfen](../chats/connected-chats.md)
-
 ## Fehlerbehebung
 
 | Symptom | Lösung |
@@ -111,3 +103,16 @@ Ein Conversation-Chat nutzt weder die **First Message** der Charakterkarte noch 
 | Ein Selfie sieht dem Charakter nicht ähnlich | Siehe [Selfies](selfies.md). |
 
 Mehr Hilfe: [Fehlerbehebung bei Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="related-features"></a>
+
+## Verwandte Anleitungen
+
+- [Selfies](selfies.md): Charaktere senden generierte Fotos von sich selbst.
+- [Audio- und Videoanrufe in Conversation](calls.md)
+- [Tischspiele](table-games.md): Starte eine Partie mit `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` oder `/rps`.
+- [Zeitpläne der Charaktere und autonome Nachrichten](schedules.md)
+- [Profile in Conversation Mode](profiles.md)
+- [Eigene Emojis, Sticker und GIFs](emoji-stickers-gifs.md)
+- [Szenen: Ein Roleplay verzweigen](../roleplay/scenes.md): eine kurze Roleplay-Szene aus einem Chat starten.
+- [Eine Conversation mit einem Roleplay oder Game verknüpfen](../chats/connected-chats.md)

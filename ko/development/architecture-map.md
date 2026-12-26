@@ -81,7 +81,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 현재 최상위 구성:
 
 - `app.ts`, `index.ts`: 앱 팩토리, 부트스트랩, 정적 파일 서빙, 파일 저장소 하이드레이션, 시더.
-- `routes`: 라우트 파일이 많습니다. 대부분은 얇은 CRUD API지만 `game.routes.ts`는 덩치 큰 오케스트레이션 파일입니다. `generate.routes.ts`는 생성 라우트를 등록하고, `services/generation/run-generation.ts`가 각 생성을 실행합니다. `routes/generate/` 폴더에는 지금까지 생성 경로에서 떼어낸 조각들이 들어 있습니다. 토큰 출력 체인(`generation-stream-output.ts`), 도구 호출 라운드(`tool-rounds.ts`), 답변 명령 파싱과 텍스트 정리, 답변 저장(`save-generated-reply.ts`)이 여기에 포함됩니다.
+- `routes`: 라우트 파일이 많습니다. 대부분은 얇은 CRUD API입니다. `game.routes.ts`에는 Game Mode 오케스트레이션 라우트가 있고, 에셋, 보드 팩, 크리처 팩, 인벤토리, 규칙 집합, 타일 팩, 월드는 같은 디렉터리의 `game-*.routes.ts` 파일로 나뉘어 있습니다. `generate.routes.ts`는 생성 라우트를 등록하고, `services/generation/run-generation.ts`가 각 생성을 실행합니다. `routes/generate/` 폴더에는 지금까지 생성 경로에서 떼어낸 조각들이 들어 있습니다. 토큰 출력 체인(`generation-stream-output.ts`), 도구 호출 라운드(`tool-rounds.ts`), 답변 명령 파싱과 텍스트 정리, 답변 저장(`save-generated-reply.ts`)이 여기에 포함됩니다.
 - `services/storage`: 채팅, 캐릭터, 프롬프트, 로어북, 설정, 에셋, 테마, 세계 상태를 위한 저장소 파사드 계층.
 - `services/llm`: 제공자 레지스트리, 기본 제공자 계약, OpenAI 호환 제공자, 로컬 사이드카 브리지.
 - `services/prompt`: 게임 외 생성에 쓰는 공통 프롬프트 조립.
@@ -90,7 +90,7 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 - `services/sidecar`: 모델 관리, 장면 분석, 장면 후처리.
 - `platform/local-models`: 로컬 런타임(모델 다운로드, 런타임 설치, 모델 프로세스, 워커 스레드).
 - `services/agents`: 에이전트 실행과 지식 라우팅.
-- 기능 기반: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars`(아바타 에이전트용 아바타 모델 저장, 생성, 감정 분류기), `speech-to-text.service.ts`, `discord-webhook.ts`.
+- 기능 기반: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages`(선택적 에이전트 패키지), `services/multiplayer`, `services/extensions`(Personal Extensions), `services/decision`, `services/spatial-context`(계층형 지도), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features`(기능 스위치), `services/avatars`(아바타 에이전트용 아바타 모델 저장, 생성, 감정 분류기), `speech-to-text.service.ts`, `discord-webhook.ts`.
 - `bin/mari.ts`: 실행 중인 로컬 서버와 통신하는 `mari` 명령줄 도구로, 패키지의 유일한 `bin` 항목입니다.
 - `assets/`: 서버에 포함되는 데이터입니다. 기본 배경과 게임 에셋, 보드 팩, 월드 타일, Mari 스킬, Claude Code 플러그인, 런타임 요구 사항 잠금 파일, 개인 확장 기능 실행 스크립트 등이 있습니다.
 - `db/schema`: `DATA_DIR/storage` 아래에 저장되는 데이터의 파일 테이블 정의.
@@ -164,13 +164,18 @@ Fastify API, 파일 네이티브 저장소, 제공자 연동을 담당합니다.
 
 | 파일 | 섹션 | 문제점 |
 | --- | --- | --- |
+| `packages/shared/src/schemas/ruleset.schema.ts` | 규칙 집합 | 스키마 파일 하나에 규칙 집합 계약 전체가 들어 있습니다. |
+| `packages/shared/src/features/ruleset-combat/resolve.ts` | 규칙 집합 전투 | 모든 규칙 집합 기능의 전투 처리가 한 모듈에 있습니다. |
 | `packages/server/src/services/generation/run-generation.ts` | 공통 생성 및 에이전트 | 스트리밍, 프롬프트, 에이전트, 저장소, 부수 효과가 한 함수에 있습니다. |
-| `packages/server/src/routes/game.routes.ts` | `MODE-GAME` | API 핸들러, GM 흐름, 장면 분석, 에셋, 전투, 영속화가 얽혀 있습니다. |
 | `packages/client/src/components/game/GameSurface.tsx` | `MODE-GAME` | 렌더링, 상태 조율, 에셋, 로그, 나레이션, 전투, 이펙트가 얽혀 있습니다. |
-| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | 채팅 설정 혼재 | `features/chat-settings/sections`로 섹션을 떼어내는 작업이 진행 중이지만 드로어는 아직 큽니다. |
+| `packages/server/src/services/capability-packages/package-install-gate.ts` | 선택적 에이전트 패키지 | 기능 패키지 계약 전체의 설치 검증이 하나의 게이트에 있습니다. |
+| `packages/server/src/services/game/ruleset-combat-director.service.ts` | `MODE-GAME` | 규칙 집합으로 처리하는 전투: 단계 원장, 행동 메뉴, 시트에 결과 쓰기. |
+| `packages/server/src/services/mari-db/mari-db.service.ts` | Professor Mari | 시크릿을 가리면서 여러 테이블에 걸쳐 수행하는 Professor Mari의 데이터베이스 읽기와 편집. |
+| `packages/client/src/components/panels/SettingsPanel.tsx` | 설정 | 여러 Settings 탭과 컨트롤이 하나의 큰 컴포넌트에 있습니다. |
+| `packages/server/src/services/advanced-memory.ts` | 기억 | 채팅 요약, 기억 설정, 회상이 하나의 서비스에 있습니다. |
 | `packages/client/src/components/game/GameNarration.tsx` | `MODE-GAME` | 표시 렌더링과 명령 서식 처리가 단단히 붙어 있습니다. |
 | `packages/client/src/components/game/GameCombatUI.tsx` | `MODE-GAME` | 전투 표시, 조작, 로그를 더 작은 패널과 훅으로 나눌 수 있습니다. |
-| `packages/client/src/components/chat/RoleplayHUD.tsx` | `MODE-ROLEPLAY` | `RoleplayHUDActionsMenu.tsx`와 `RoleplayHUDPanels.tsx`로 일부는 이미 분리했습니다. |
+| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | 채팅 설정 혼재 | `features/chat-settings/sections`로 섹션을 떼어내는 작업이 진행 중이지만 드로어는 아직 큽니다. |
 
 ## 목표 구조
 

@@ -1,6 +1,6 @@
 # Nachrichten senden und streamen
 
-Tipp eine Nachricht, schick sie ab und sieh zu, wie die Antwort erscheint. In dieser Anleitung erfährst du, wie du sendest, Dateien anhängst, Antworten streamst, eine Antwort stoppst, es erneut versuchst und eine Fehlermeldung liest.
+Tippe eine Nachricht, sende sie und sieh zu, wie die Antwort erscheint. Hänge Dateien an, stoppe eine Antwort, versuche es erneut oder lies eine Fehlermeldung, wenn eine erscheint.
 
 ## Eine Nachricht senden
 
@@ -49,7 +49,7 @@ Mit **Generate a picture** (Ein Bild generieren) im Abschnitt **Attach** (Anhän
 2. Optional: Markiere unter **Who's in it** (Wer zu sehen ist) die Charaktere im Bild und **Me** (Ich) für deine Persona. Ihr Aussehen kommt zur Beschreibung hinzu.
 3. Optional: Schalte **Write the prompt for me** (Prompt für mich schreiben) ein. Das Prompt-Modell des Chats erstellt dann aus deiner Beschreibung und dem Aussehen der ausgewählten Personen den Bild-Prompt. Es liest nur diese Angaben und keinen Chatverlauf. Die App merkt sich die Einstellung für alle Chats. Fehlt im Chat ein Prompt-Modell oder schlägt es fehl, nennt das Formular den Grund und es wird kein Bild erstellt.
 4. Wähl unter **Shape** (Format) **Square** (Quadratisch), **Wide** (Breit) oder **Tall** (Hoch). Die Formate nutzen die Größen **Portraits**, **Backgrounds** und **Illustrations** unter **Settings → Images & Video → Canvases**, jeweils angepasst an das gewählte Format.
-5. Klick auf **Generate** (Generieren). Ein Bild kann eine Minute dauern. Wenn **Expose media prompts before sending** in Settings an ist, siehst du zuerst den Prompt und kannst ihn bearbeiten.
+5. Klick auf **Generate** (Generieren). Ein Bild kann eine Minute dauern. Wenn **Medien-Prompts vor dem Senden aussetzen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an ist, siehst du zuerst den Prompt und kannst ihn bearbeiten.
 6. Wähle unter **How it's sent** (Wie es gesendet wird), wie das Modell das Bild einordnet. Bei **Sent in the chat** (Im Chat gesendet) liest es, dass du das Bild geschickt hast. Bei **Reference for the narrator** (Vorlage für den Erzähler) liest es, dass du das Bild als Vorlage außerhalb der Geschichte bereitstellst. In Conversation startet das Formular immer mit **Sent in the chat**, in Roleplay mit **Reference for the narrator**. Was das Bild zeigt, erfährt das Modell aus deiner Beschreibung.
 7. Klick auf **Attach**. Das Bild erscheint wie eine angehängte Datei als Chip über dem Eingabefeld und wird mit deiner nächsten Nachricht gesendet.
 
@@ -183,3 +183,10 @@ Tritt ein Fehler immer wieder auf, siehe [Fehlerbehebung](../TROUBLESHOOTING.md)
 ## Langsame Verbindungen und Tabs auf dem Handy
 
 Eine lange Antwort kann eine Weile dauern. Du kannst sie jederzeit stoppen. Auf dem Handy pausiert der Browser einen Chat-Tab womöglich, wenn du zu etwas anderem wechselst. Streamte gerade eine Antwort, zeigt Marinara **Finishing in background...** und prüft dann, ob die Antwort auf dem Server fertig geworden ist. Ist sie nicht aufgetaucht, lade den Chat kurz darauf neu.
+
+## Verwandte Anleitungen
+
+- [Nachrichtenaktionen: Bearbeiten, Löschen, Swipe, neu generieren](messages.md): was du mit einer bereits gesendeten Nachricht tun kannst.
+- [Slash-Befehle – Referenz](slash-commands.md): alle Befehle des Plus-Menüs und weitere.
+- [Charakter- und Persona-Galerien](../characters/galleries.md): Bilder, die du in Nachrichten anzeigen kannst.
+- [Fehlerbehebung für Marinara Engine](../TROUBLESHOOTING.md): Abhilfe bei Fehlern, die immer wieder auftreten.

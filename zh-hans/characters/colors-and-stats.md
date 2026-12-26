@@ -1,13 +1,15 @@
 # 角色颜色与角色扮演属性
 
-**Colors**(颜色) 和 **Stats**(属性) 选项卡在 Character Editor(角色编辑器) 和 Persona Editor(用户角色编辑器) 里都有。Colors 决定角色或用户角色在聊天里的外观，Stats 用来设置可以追踪的数值，例如生命值或饥饿度。
+**Colors**(颜色) 和 **Game stats**(游戏属性) 分区在 Character Editor(角色编辑器) 和 Persona Editor(用户角色编辑器) 里都有。Colors 决定角色或用户角色在聊天里的外观，Stats 用来设置可以追踪的数值，例如生命值或饥饿度。
 
-## Colors 选项卡
+<a id="the-colors-tab"></a>
 
-**Colors** 选项卡设置三种颜色：名字颜色、对话颜色和消息框颜色。哪个输入框留空，对应部分就使用应用主题的颜色。
+## 设置角色的颜色
+
+**Colors** 分区设置三种颜色：名字颜色、对话颜色和消息框颜色。哪个输入框留空，对应部分就使用应用主题的颜色。
 
 1. 在编辑器里打开一个角色或用户角色。
-2. 点击 **Colors** 选项卡。
+2. 打开 **Colors** 分区。
 3. 实时的 **Preview**(预览) 卡片会显示一个示例名字和一个消息气泡，下面是颜色输入框。改动每种颜色时，预览都会立即更新，保存之前就能看到效果。
 
 ### Extract Colors from Avatar
@@ -32,7 +34,7 @@
 linear-gradient(90deg, #f59e0b, #ef4444)
 ```
 
-**Other names**(其他名字) 位于 **Metadata**(元数据) 选项卡的 **Name**(名字) 下方，可以填写昵称、全名或头衔，例如 `Clark Kent, Kal-El, Mr. Kent`。在 Roleplay 聊天消息中，它们会和主要名字使用相同的颜色。你可以按聊天开启这项功能：在 **Chat Settings → Characters**(聊天设置 → 角色) 里打开 **Color Character Names in Text**(为正文中的角色名称着色)，在 **Chat Settings → Persona**(聊天设置 → 用户角色) 里打开 **Color Persona Name in Text**(为正文中的用户角色名称着色)。
+**Other names**(其他名字) 位于 **Basics**(基本信息) 分区的 **Name**(名字) 下方，可以填写昵称、全名或头衔，例如 `Clark Kent, Kal-El, Mr. Kent`。在 Roleplay 聊天消息中，它们会和主要名字使用相同的颜色。你可以按聊天开启这项功能：在 **Chat Settings → Characters**(聊天设置 → 角色) 里打开 **Color Character Names in Text**(为正文中的角色名称着色)，在 **Chat Settings → Persona**(聊天设置 → 用户角色) 里打开 **Color Persona Name in Text**(为正文中的用户角色名称着色)。
 
 要调整透明度，使用 **Settings → Appearance → Roleplay Presentation → Roleplay Messages Background Opacity**(设置 → 外观 → Roleplay 呈现方式 → Roleplay 消息背景不透明度)。
 
@@ -50,11 +52,13 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 - 对话颜色用于对话引号内的文字，直引号和其他样式的引号都算。你还可以在 **Settings**(设置) 里把这段文字设为加粗。Conversation(对话模式) 聊天不使用它。
 - 消息框颜色决定该角色或用户角色在 Roleplay 聊天里的消息气泡背景。Conversation 和 Game Mode(游戏模式) 聊天不使用它。
 
-## Stats 选项卡
+<a id="the-stats-tab"></a>
 
-**Stats** 选项卡设置 HP(生命值)、STR(力量) 或饥饿度条这类数值。开启属性后，Marinara 会把这些数值写进提示词，让 AI 知道当前状态。这里设置的数值是新聊天的起始默认值。开始游玩后，智能体可以修改其中一部分（见[智能体如何更新属性](#how-agents-update-your-stats)）。
+## 设置属性
 
-角色和用户角色的 **Stats** 选项卡布局不同。
+**Game stats** 分区设置 HP(生命值)、STR(力量) 或饥饿度条这类数值。开启属性后，Marinara 会把这些数值写进提示词，让 AI 知道当前状态。这里设置的数值是新聊天的起始默认值。开始游玩后，智能体可以修改其中一部分（见[智能体如何更新属性](#how-agents-update-your-stats)）。
+
+角色和用户角色的 **Game stats** 分区布局不同。
 
 ### 角色属性
 
@@ -65,9 +69,11 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 点击 **Add**(添加) 新增一条资源条或一项属性值，点击某一行的 X 删除它。
 
+<a id="persona-stats"></a>
+
 ### 用户角色属性
 
-用户角色的 **Stats** 选项卡有两个独立区块，各有各的开关。
+用户角色的 **Game stats** 分区有两个独立区块，各有各的开关。
 
 - **Persona Status Bars**(用户角色状态条) 用 **Enable Persona Stats**(启用用户角色属性) 开启，用来追踪生理和心理需求。初始的状态条是 Satiety、Energy、Hygiene 和 Mood，数值都是 100，满值 100。在 **Status Bars**(状态条) 下，每条都有颜色、图标、名字和最大值。点击 **Add** 新增一条，点击 X 删除一条。
 - **Enable Roleplay Stats**(启用角色扮演属性) 的机制和角色卡一样，给你的用户角色提供 **Pools**(初始为 HP 和 MP，数值都是 100，满值 100) 和 **Attributes**(初始为 STR、DEX、CON、INT、WIS 和 CHA，全部为 10)。
@@ -76,7 +82,7 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到另一个用户角色，或者把指南里的一套状态条粘贴进来。
 
-1. 在用户角色的 **Stats** 选项卡里，打开 **Enable Persona Stats**。
+1. 在用户角色的 **Game stats** 分区里，打开 **Enable Persona Stats**。
 2. 点击 **Status Bars** 旁边的 **JSON**。状态条会显示成一个列表，每条都有 `name`、`value`、`max` 和 `color`。`value` 是这条状态条在新聊天里的起始值。
 3. 复制这段文本，或者换成你想要的列表。
 4. 点击标题栏里的 **Save**(保存)。
@@ -87,7 +93,7 @@ JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到
 
 ### 卡片上的 MRPG 选择
 
-两个 **Stats** 选项卡都有一个 **Game Mode**(游戏模式) 区块，其中的 **MRPG** 区块用于采用 MRPG 职业的游戏（也就是所有新游戏）。每局游戏都会为每个角色重新掷出 MRPG 属性，因此卡片不保存数值，只保存三项选择。引导式构建器会逐步询问这些选择：
+两个 **Game stats** 分区都有一个 **Game Mode**(游戏模式) 区块，其中的 **MRPG** 区块用于采用 MRPG 职业的游戏（也就是所有新游戏）。每局游戏都会为每个角色重新掷出 MRPG 属性，因此卡片不保存数值，只保存三项选择。引导式构建器会逐步询问这些选择：
 
 1. **Tree**(树)：角色从哪棵树开始。**Auto**(自动) 会从卡片的描述和性格中判断，并显示由此选出的树。
 2. **Strong in**(强项)：最多两项角色擅长成长的属性。每项属性都会说明自己的作用。
@@ -104,7 +110,7 @@ JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到
 
 ### Game Mode 图标
 
-两个 **Stats** 选项卡都有 **Game Mode Icon**(游戏模式图标) 区块，用来设置 Game Mode 战斗中，这个角色或用户角色在棋盘上的圆形棋子所用的图片。选项旁边的小棋子会显示棋盘上实际画出来的样子。
+两个 **Game stats** 分区都有 **Game Mode Icon**(游戏模式图标) 区块，用来设置 Game Mode 战斗中，这个角色或用户角色在棋盘上的圆形棋子所用的图片。选项旁边的小棋子会显示棋盘上实际画出来的样子。
 
 - **Avatar**(头像) 是默认选项。它使用头像；没有头像时显示姓名首字母。
 - **Custom image**(自定义图片) 使用角色卡自身图库里的图片。可以选一张图库中显示的图片，也可以上传新图片，新图片会加入图库。使用此选项前，要先保存一次角色卡。
@@ -116,7 +122,7 @@ JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到
 
 ### 规则集人物卡
 
-安装了 Game Mode 规则集（例如 5e (SRD 5.1)）后，两个 **Stats** 选项卡都会在上面几个区块下方多出一个 **Ruleset sheets**(规则集人物卡) 区块。每个已安装的规则集对应一个可折叠条目。如果角色卡里还存着你已经没有的规则集的人物卡，这个区块也会出现。
+安装了 Game Mode 规则集（例如 5e (SRD 5.1)）后，两个 **Game stats** 分区都会在上面几个区块下方多出一个 **Ruleset sheets**(规则集人物卡) 区块。每个已安装的规则集对应一个可折叠条目。如果角色卡里还存着你已经没有的规则集的人物卡，这个区块也会出现。
 
 人物卡是这个角色在该规则集下的初始配置。使用该规则集的新游戏会复制一份。在游戏里做的修改只留在那局游戏中，永远不会写回角色卡。
 
@@ -139,7 +145,7 @@ JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到
 
 ## 智能体如何更新属性
 
-**Stats** 选项卡设置的是聊天的初始状态。智能体只会更新由追踪器管理的数值。
+**Game stats** 分区设置的是聊天的初始状态。智能体只会更新由追踪器管理的数值。
 
 | 数值 | 由谁修改 |
 | --- | --- |
@@ -148,7 +154,7 @@ JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到
 | 用户角色的 **Pools**，例如 HP | **Persona Stats** 智能体，在其 **Persona fields**(用户角色字段) 下开启 **RPG pools**(RPG 资源) 时修改。每个聊天从这里的数值开始。 |
 | **Roleplay Stats**(角色扮演属性)，例如 STR 和 DEX | 没有智能体修改。它们会随卡片一起发送，用于战斗和 Game Mode，以及 Roleplay 或 Game Mode 中的可选掷骰。 |
 
-如果不开启对应的智能体，由追踪器管理的数值就一直停在你设定的默认值上。单靠 **Stats** 选项卡，游玩时不会更新任何东西。要开启这些智能体，见[可下载智能体参考](../agents/built-in-agents.md)。
+如果不开启对应的智能体，由追踪器管理的数值就一直停在你设定的默认值上。单靠 **Game stats** 分区，游玩时不会更新任何东西。要开启这些智能体，见[可下载智能体参考](../agents/built-in-agents.md)。
 
 ## 属性在 HUD 里怎么显示
 

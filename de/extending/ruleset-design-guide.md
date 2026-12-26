@@ -1,48 +1,29 @@
-# Leitfaden für Regelsatz-Autoren
+# Leitfaden zum Regelsatz-Design
 
-In dieser Anleitung erfährst du, wie du einen Regelsatz für dein eigenes Tischrollenspiel in Game Mode planst, bevor du die Referenzseiten öffnest. Sie erklärt, wie die Bestandteile eines Regelsatzes zusammenpassen, welche Entscheidungen besonders wichtig sind und was wir bei der Umsetzung von 16 sehr unterschiedlichen Systemen gelernt haben. Die Referenz zu den einzelnen Schlüsseln beginnt unter [Regelsätze für Game Mode schreiben](../extending/writing-rulesets.md). Jeder Abschnitt unten verlinkt die Seite, die er zusammenfasst.
+<a id="ruleset-creators-guide"></a>
 
-Ein Regelsatz ist eine JSON-Datei (oder ein Paket aus Dateien), die Marinara Engine erklärt, wie dein System funktioniert. Die Engine würfelt dann jede Probe, übernimmt jede Bogenänderung und kann ganze Kämpfe nach deinen Regeln ausführen. Ein Regelsatz enthält keinen Code. Du gestaltest ihn also, indem du Mechaniken ausfüllst, die die Engine bereits kennt. Für eine Mechanik, die sie nicht kennt, braucht es einen Funktionswunsch an die Engine.
+In dieser Anleitung erfährst du, wie du einen Regelsatz für dein eigenes Tischrollenspiel in Game Mode planst, bevor du die Referenzseiten öffnest. Sie erklärt, wie die Bestandteile eines Regelsatzes zusammenpassen, welche Entscheidungen besonders wichtig sind und was wir bei der Umsetzung von 16 sehr unterschiedlichen Systemen gelernt haben. Wie du eine Regelsatzdatei anlegst, ausprobierst und teilst sowie die Referenzseiten in Lesereihenfolge findest du unter [Regelsätze für Game Mode schreiben](writing-rulesets.md). Jeder Abschnitt unten verlinkt die Seite, die er zusammenfasst.
+
+Die Engine würfelt jede Probe, übernimmt jede Bogenänderung und kann ganze Kämpfe nach deinen Regeln ausführen. Du gestaltest den Regelsatz, indem du Mechaniken ausfüllst, die die Engine bereits kennt. Wenn dein System etwas braucht, das der Engine noch fehlt, [öffne ein Issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) im Repository der Engine und beschreibe, was deine Regeln benötigen.
 
 Eine Zahl in Klammern nach einem Schlüssel, etwa (1.135), gibt die Minorversion der Capability API an, mit der er hinzukam. Ein Paket, das den Schlüssel nutzt, deklariert diese oder eine neuere Minorversion. Wenn keine Zahl angegeben ist, findest du sie auf der verlinkten Referenzseite (siehe [Versionierung, Tests und Veröffentlichung](#versioning-testing-and-publishing)).
 
 Zwei Begriffe lassen sich leicht verwechseln:
 
-- **Classic und Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf, und keine Regeln werten ihn aus.
+- **Turn-Based** und **Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. In einer Regelsatzdatei lautet die ID des Stils Turn-Based `classic`. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf, und keine Regeln werten ihn aus.
 - **Marinaras eigene Regeln** verwendet ein Spiel, wenn es keinen Regelsatz hat. Ein Regelsatz ersetzt sie.
 
 ## Aufbau eines Regelsatzes
 
-Ein Regelsatz ist eine JSON-Datei von höchstens 512 KB, die beim Import vollständig geprüft wird. Größere Regelsätze lagern ihre Kataloge in ein Paket aus. Kopiere zunächst das Beispiel, dessen Würfelmechanik deiner am nächsten kommt:
+Ein Regelsatz ist eine JSON-Datei, die beim Import vollständig geprüft wird. Größere Regelsätze lagern ihre Kataloge und Übersetzungen in eine Paketdatei aus. Unter [Regelsätze für Game Mode schreiben](writing-rulesets.md) findest du alles für den Einstieg:
 
-- [`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json): 2d6 plus ein Wert.
-- [`gravewatch.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/gravewatch.json): ein d10-Pool.
-- Das vollständige [Paket für 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014) in Marinara-Agents.
+- die [Beispieldateien](writing-rulesets.md#start-a-ruleset) zum Kopieren und die `$schema`-Zeile, mit der dein Editor automatisch vervollständigt und Tippfehler erkennt
+- [Bestandteile der Datei](writing-rulesets.md#parts-of-the-file): alle Schlüssel auf oberster Ebene, die Größenbegrenzung und die ID-Regeln
+- die [Paketdatei](writing-rulesets.md#as-a-package-file) und den Ablageort für jede Art von geteiltem Regelsatz
 
-Verweise deinen Editor mit einer `$schema`-Zeile auf das [JSON-Schema](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/extending/ruleset.schema.json), damit er automatisch vervollständigt und Tippfehler erkennt.
+Zwei Regeln prägen das Design von Anfang an. Halte IDs nach der Veröffentlichung stabil, weil gespeicherte Charaktere, andere Regelsätze, die deine Kataloge übernehmen, und Experience-Overlays auf sie verweisen. Und alles, was das Modell erreicht (Namen, Beschriftungen, Text für den Game Master), steht in einer einzigen Zeile, ohne eckige Klammern und ohne `{{` oder `}}`.
 
-| Schlüssel | Inhalt | Referenz |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`, `id`, `version`, `name`, `edition`, `license` | Identität. `version` ist eine ganze Zahl, die bei jeder veröffentlichten Änderung erhöht wird | [Regelsätze schreiben](../extending/writing-rulesets.md) |
-| `coverage` | Was der Regelsatz abdeckt (Proben, Kämpfe und so weiter) und die einzeilige Zusammenfassung im Einrichtungsassistenten | [Regelsätze schreiben](../extending/writing-rulesets.md) |
-| `resolution` | Wie eine Probe gewürfelt wird: eine von fünf Arten, dazu Ergebnisbereiche, Ressourcenausgaben und Wiederholungswürfe | [Proben](../extending/ruleset-checks.md) |
-| `sheet` | Attribute, Fertigkeiten, Felder, Listen, laufende Pools, Leisten, Zustände, Wundleisten, Abzüge, Migrationen | [Charakterbögen](../extending/ruleset-sheets.md) |
-| `party`, `clocks` | Ein gemeinsamer Gruppenbogen (Crew, Schiff, Geschichtenpunkte) und Fortschrittsuhren | [Charakterbögen](../extending/ruleset-sheets.md) |
-| `rests` | Was jede Rast wiederherstellt und entfernt | [Charakterbögen](../extending/ruleset-sheets.md) |
-| `gm`, `gmReference` | Text für den Game Master, die Zusammenfassung pro Charakter, wer die Gegner spielt und eine Regelreferenz mit bis zu 16,000 Zeichen | [Charakterbögen](../extending/ruleset-sheets.md) |
-| `catalogs` | Vorgefertigte Einträge (Zauber, Talente, Kreaturen), jeder mit einem optionalen `mechanics`-Block | [Kataloge](../extending/ruleset-catalogs.md), [Mechanik](../extending/ruleset-mechanics.md), [Charaktererstellung](../extending/ruleset-character-builder.md) |
-| `items` | Kategorien, Waffen, Rüstungen, Munition, Beute, Geld, Startausrüstung, Märkte | [Gegenstände](../extending/ruleset-items.md) |
-| `battle` | Stellt Marinaras eigenen Classic- und Tactical-Kämpfen die Zahlen deines Bogens bereit | [Kämpfe](../extending/ruleset-combat.md) |
-| `combat` | Führt den gesamten Kampf nach deinen Regeln aus, mit Bestiarium, Brett, Reaktionen und vergleichenden Proben | [Kämpfe](../extending/ruleset-combat.md) |
-| `layers` | Varianten, die ein Spieler für ein einzelnes Spiel einschaltet (Low magic, Hard winter) | [Ebenen und Übersetzungen](../extending/ruleset-layers-and-translations.md) |
-
-**IDs.** Die Regelsatz-ID besteht aus Kleinbuchstaben, Ziffern und einzelnen Bindestrichen (`ember-roads`). IDs innerhalb des Bogens bestehen aus Kleinbuchstaben, Ziffern und Unterstrichen und beginnen mit einem Buchstaben (`grit_max`). Ändere IDs nach der Veröffentlichung nicht mehr, denn gespeicherte Charaktere, andere Regelsätze, die deine Kataloge übernehmen, und Experience-Overlays verweisen darauf.
-
-**Text für Prompts.** Alles, was das Modell erreicht (Namen, Beschriftungen, Text für den Game Master), steht in einer einzigen Zeile, ohne eckige Klammern und ohne `{{` oder `}}`.
-
-**Pakete.** Ein Regelsatz, der für eine einzelne Datei zu groß ist, wird als `<id>.ruleset.json` verteilt: ein Manifest samt `ruleset.json`, bis zu 12 Dateien `catalogs/<id>.json` mit jeweils 2 MB und bis zu 40 Übersetzungen, alles als Base64. ZIP-Dateien werden abgelehnt. Ein Regelsatz-Editor wie Pixelforge erstellt diese Datei für dich. Das Manifest deklariert die Capability-API-Minorversion, die dein Regelsatz braucht.
-
-**Unter welchem Namen ein Regelsatz abgelegt wird.** Eine importierte Datei wird zu `local/<id>`, ein Regelsatz aus einem GitHub-Repository zu `<owner>/<id>`, und einer aus dem offiziellen Katalog behält seine reine ID. Zwei Autoren können jeweils einen `v20` veröffentlichen, ohne einander in die Quere zu kommen.
+<a id="checks-dice-and-the-sheet"></a>
 
 ## Proben, Würfel und der Charakterbogen
 
@@ -56,28 +37,30 @@ Deine erste und wichtigste Entscheidung ist `resolution.kind`, denn sie bestimmt
 | `roll-against` | Auf oder unter (oder über) die Zahl vom Bogen würfeln | Call of Cthulhu, GURPS, BRP, X-aus-6 nach alter Schule |
 | `symbol-pool` | Erzählwürfel zusammenstellen und aufwerten, gegnerische Symbole gegeneinander aufheben | Genesys und ähnliche Systeme |
 
-Ergänze dann, was dein System braucht. Alles steht unter [Proben im Regelsatz](../extending/ruleset-checks.md):
+Ergänze dann, was dein System braucht. Alles steht unter [Proben im Regelsatz](ruleset-checks.md):
 
-- **Ergebnisbereiche** (`resolution.outcomes`, 1.135): zwei bis acht beschriftete Ergebnisse nach Erfolgsabstand oder Gesamtergebnis, etwa Erfolgsgrade, „Erfolg mit einem Preis“ oder schwierige und extreme Erfolge. Jeder Bereich kann eine Zeile enthalten, die dem Game Master erklärt, was er am Spieltisch bedeutet. Diese Funktion wurde bei den umgesetzten Systemen am häufigsten gebraucht.
+- **Ergebnisbereiche** (`resolution.outcomes`, 1.135): zwei bis acht beschriftete Ergebnisse nach Erfolgsabstand, Gesamtergebnis oder (bei einer `roll-against`-Probe, die höchstens den Zielwert erreichen darf) einem Bruchteil des Zielwerts, etwa Erfolgsgrade, „Erfolg mit einem Preis“ oder schwierige und extreme Erfolge. Jeder Bereich kann eine Zeile enthalten, die dem Game Master erklärt, was er am Spieltisch bedeutet. Diese Funktion wurde bei den umgesetzten Systemen am häufigsten gebraucht.
 - **Proben, die auf ihre eigene Art würfeln** (`resolution.overrides`, 1.140): einzelne Fertigkeiten mit anderen Würfeln, etwa Diebesfertigkeiten mit d100 und Open Doors mit d6 in einem d20-Spiel.
 - **Ressourcen ausgeben, um einen Wurf zu ändern** (`resolution.spend`), und kostenlose Wiederholungswürfe (`resolution.reroll`): Willenskraft für einen Erfolg, Glück, Heldenpunkte. `perCheck` begrenzt, was ein einzelner Wurf kaufen kann, damit ein voller Pool keinen sicheren Erfolg kaufen kann.
 - **Ein Talisman, der einen Wurf verändert**: Setze `mechanics.check` an den Katalogeintrag, den ein Charakter gewählt hat; bezahlt wird mit den eigenen Kosten dieses Eintrags.
 
-**Was eine Probe noch nicht kann.** Vergleichende Pools (die Würfe zweier Beteiligter werden verglichen) und Summenpools mit einem Wildwürfel wie in OpenD6. Beide brauchen eine neue Auflösungsart innerhalb der Engine. Wenn dein System davon abhängt, öffne im Engine-Repository einen Funktionswunsch mit einigen durchgerechneten Würfen. Daraus werden die Tests.
+**Was eine Probe noch nicht kann.** Vergleichende Pools (die Würfe zweier Beteiligter werden verglichen) und Summenpools mit einem Wildwürfel wie in OpenD6. Wie du eine neue Auflösungsart anfragst, steht unter [Was ein Regelsatz kann und was nicht](writing-rulesets.md#what-a-ruleset-can-and-cannot-do).
 
-**Der Charakterbogen** ([Charakterbögen im Regelsatz](../extending/ruleset-sheets.md)) enthält Attribute, Fertigkeiten, Felder, Listen und abgeleitete Werte sowie laufende Zustandsdaten, die die Engine während des Spiels verändert:
+**Der Charakterbogen** ([Charakterbögen im Regelsatz](ruleset-sheets.md)) enthält Attribute, Fertigkeiten, Felder, Listen und abgeleitete Werte sowie laufende Zustandsdaten, die die Engine während des Spiels verändert:
 
 - **Pools** wie Trefferpunkte, Willenskraft, Essenz oder Zauberplätze, die durch Bogenbefehle und Rasten verbraucht und wiederhergestellt werden.
 - **Leisten** wie Stress, Ruin oder XP, mit Auslösern, wenn sie sich füllen.
 - **Wundleisten** für Gesundheit, die aus benannten Stufen oder nummerierten Kästchen statt einer Zahl besteht, mit Abzügen auf Würfe.
 - **Live-Zustände** wie eine Gestalt, eine Haltung oder Anima, die Würfe verändern können, solange sie gelten.
-- **Gruppenbogen und Uhren**: eine Crew, ein Schiff oder gemeinsame Geschichtenpunkte und Fortschrittsuhren mit 4, 6 oder 8 Segmenten.
+- **Gruppenbogen und Uhren**: eine Crew, ein Schiff oder gemeinsame Geschichtenpunkte und Fortschrittsuhren (standardmäßig 4, 6 oder 8 Segmente, möglich sind 2 bis 12).
 
-Der Game Master ändert den Bogen durch Bogenbefehle, die ihm die Engine automatisch mit deinen eigenen IDs beibringt. Du erklärst sie also nicht in `gm.sheetGuidance`. Dauerhafte Entwicklung (XP, neue Punkte, Stufenaufstiege) nutzt Katalog-Bogenbefehle; siehe [Kataloge im Regelsatz](../extending/ruleset-catalogs.md).
+Der Game Master ändert den Bogen durch Bogenbefehle, die ihm die Engine automatisch mit deinen eigenen IDs beibringt. Du erklärst sie also nicht in `gm.sheetGuidance`. Dauerhafte Entwicklung (XP, neue Punkte, Stufenaufstiege) nutzt Katalog-Bogenbefehle; siehe [Kataloge im Regelsatz](ruleset-catalogs.md).
 
-**Charaktere erstellen.** Die [Charaktererstellung](../extending/ruleset-character-builder.md) führt einen Spieler durch Schritte, die du festlegst: Herkunft und Klasse, Werte (gewürfelt, gekauft oder zugewiesen), Ausbildungen, Zauber, Ausrüstung und Startgeld, mit Regelprüfungen und gemeinsamer Gruppenerstellung. Kataloge können mit `from` (1.220) den Katalog eines anderen installierten Regelsatzes übernehmen. So kann eine 5e-Variante die Kreaturen und Zauber des SRD wiederverwenden, statt sie zu kopieren.
+**Charaktere erstellen.** Die [Charaktererstellung](ruleset-character-builder.md) führt einen Spieler durch Schritte, die du festlegst: Herkunft und Klasse, Werte (gewürfelt, gekauft oder zugewiesen), Ausbildungen, Zauber, Ausrüstung und Startgeld, mit Regelprüfungen und gemeinsamer Gruppenerstellung. Kataloge können mit `from` (1.220) den Katalog eines anderen installierten Regelsatzes übernehmen. So kann eine 5e-Variante die Kreaturen und Zauber des SRD wiederverwenden, statt sie zu kopieren.
 
 **Text für den Game Master.** `gm.checkGuidance` und `gm.sheetGuidance` (jeweils 1,500 Zeichen) werden in jedem Zug gesendet, halte sie also knapp. `gm.worldGuidance` wird einmal gelesen, wenn die Welt erstellt wird („kein Schießpulver“, „Magie ist selten“). `gmReference` enthält bis zu 16,000 Zeichen ausführlicherer Regeln im stabilen System-Prompt. `gm.sheetSummary` wählt aus, was das Modell pro Charakter sieht, und alles darin kostet in jedem Zug Tokens. Formuliere alles selbst und kopiere keine Regelbuchtexte.
+
+<a id="combat"></a>
 
 ## Kämpfe
 
@@ -85,11 +68,11 @@ Ein Regelsatz beteiligt sich auf einer von drei Stufen am Kampf. Du kannst einfa
 
 | Umfang | Was du schreibst | Was im Kampf geschieht | Geeignet für |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Keiner | Kein `battle`- oder `combat`-Block | Marinaras eigener Classic- oder Tactical-Kampf erstellt die Kämpfer selbst. Der Bogen bleibt unberührt | Narrative Systeme, in denen Kämpfe erzählerisch ablaufen (Fate, Blades, Trophy) |
+| Keiner | Kein `battle`- oder `combat`-Block | Marinaras eigener Turn-Based- oder Tactical-Kampf erstellt die Kämpfer selbst. Der Bogen bleibt unberührt | Narrative Systeme, in denen Kämpfe erzählerisch ablaufen (Fate, Blades, Trophy) |
 | Den Bogen bereitstellen | Ein `battle`-Block: Gesundheitspool, optionaler Energiepool, Zauberplätze, bis zu 8 Fertigkeitslisten | Marinaras Berechnungen und Würfel, aber die Gesundheit beginnt beim gleichen Anteil des Balkens wie auf dem Bogen, und das Ergebnis wird zurückgeschrieben | Einfache Systeme, in denen Folgen bestehen bleiben sollen |
 | Eigene Regeln | Ein `combat`-Block | Deine Würfel lösen jeden Angriff, Rettungswurf und jede vergleichende Probe auf. Gegner stammen aus deinem Bestiarium oder deiner Bedrohungsskala, und alle Kosten werden sofort auf dem Bogen verbucht | Taktische Systeme mit vielen Detailregeln (5e, Pathfinder, Storyteller, Genesys) |
 
-**Der `combat`-Block** legt die Parameter für eine von drei Arten fest, die die Engine kennt: `attack-vs-defense` (Würfel gegen einen Verteidigungswert), `dice-pool` (deine Pools, Erfolge zählen) oder `symbol-pool` (Erzählwürfel mit Ressourcenausgaben, 1.382). Die Grundlagen sind `health` (ein Pool, der heruntergezählt wird, eine Wundleiste, die markiert wird, oder eine gewöhnliche Leiste, die sich füllt, 1.383), `defense`, `initiative`, `attackRoll`, eine Aktionsökonomie unter `economy` und die Listen, aus denen `attacks` und `abilities` werden. Ein vollständiger kleiner Block umfasst ungefähr 25 Zeilen. Der Ember-Roads-Block unter [Kämpfe im Regelsatz](../extending/ruleset-combat.md#combat-a-fight-your-own-rules-resolve) ist eine gute Vorlage.
+**Der `combat`-Block** legt die Parameter für eine von drei Arten fest, die die Engine kennt: `attack-vs-defense` (Würfel gegen einen Verteidigungswert), `dice-pool` (deine Pools, Erfolge zählen) oder `symbol-pool` (Erzählwürfel mit Ressourcenausgaben, 1.382). Die Grundlagen sind `health` (ein Pool, der heruntergezählt wird, eine Wundleiste, die markiert wird, oder eine gewöhnliche Leiste, die sich füllt, 1.383), `defense`, `initiative`, `attackRoll` (nur für `attack-vs-defense`; `dice-pool` lehnt es ab), eine Aktionsökonomie unter `economy` und die Listen, aus denen `attacks` und `abilities` werden. Ein kleiner Block kann ungefähr 25 Zeilen umfassen; der gekürzte Ember-Roads-Block unter [Kämpfe im Regelsatz](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) ist eine gute Vorlage.
 
 Ergänze über die Grundlagen hinaus, was dein System braucht:
 
@@ -97,17 +80,17 @@ Ergänze über die Grundlagen hinaus, was dein System braucht:
 - **Rettungswürfe**, Konzentration, Sterberegeln und Reaktionen, die für bestimmte **Fenster** bereitgehalten werden (ein Eintrag kann auf `used`, `aimed`, `hit`, `harmed`, `falls` oder `turn-start` warten).
 - **Vergleichende Proben** für Packen, Stoßen und Losreißen.
 - **Kreaturen**: ein Bestiariumskatalog, den der Kampf liest, mit Werteblöcken, Aktionen, Sinnen und Zauberwirken. Eine **Bedrohungsskala** lässt den Game Master einen Gegner für einen einzelnen Kampf erfinden, und `combat.threat.budget` (1.803) erstellt Begegnungen mit einem Erfahrungspunktebudget pro Schwierigkeit.
-- **Eintragsmechanik** an Katalogeinträgen: Flächenformen, bleibende Zonen, Wände, Beschwörungen, Kuren und Sinne. Siehe [Mechanik von Regelsatzeinträgen](../extending/ruleset-mechanics.md).
+- **Eintragsmechanik** an Katalogeinträgen: Flächenformen, bleibende Zonen, Wände, Beschwörungen, Kuren und Sinne. Siehe [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md).
 
-**Classic oder Tactical.** Deine eigenen Kämpfe erhalten nur dann ein Brett, wenn `combat` die Entfernung mit `distance` (`label`, `perCell`) deklariert und der Bogen oder die Kreaturen Bewegung vorgeben. Ohne diese Angaben spielt auch ein Tactical-Spiel deine Regeln im Kopfkino. Wenn deine Regeln von Positionen abhängen (Flächen, Reichweite, Flankieren), setze `"styles": ["tactical"]` (1.379), damit jedes Spiel mit deinem Regelsatz ein Brett hat.
+**Turn-Based oder Tactical.** Deine eigenen Kämpfe erhalten nur dann ein Brett, wenn `combat` die Entfernung mit `distance` (`label`, `perCell`) deklariert und der Bogen oder die Kreaturen Bewegung vorgeben. Ohne diese Angaben spielt auch ein Tactical-Spiel deine Regeln im Kopfkino. Wenn deine Regeln von Positionen abhängen (Flächen, Reichweite, Flankieren), setze `"styles": ["tactical"]` (1.379), damit jedes Spiel mit deinem Regelsatz ein Brett hat.
 
-**Kreaturengrafiken** sind von den Regeln getrennt: Ein [Kreaturenpaket](../extending/writing-creature-packs.md) (`.creatures.json`, am einfachsten in Pixelforge erstellt) zeichnet dein Bestiarium auf das Tactical-Brett, indem es Kreaturen-IDs zuordnet. Alles ohne Grafik behält einen Spielstein.
+**Kreaturengrafiken** sind von den Regeln getrennt: Ein [Kreaturenpaket](writing-creature-packs.md) (`.creatures.json`, am einfachsten in Pixelforge erstellt) zeichnet dein Bestiarium auf das Tactical-Brett, indem es Kreaturen-IDs zuordnet. Alles ohne Grafik behält einen Spielstein.
 
-**Bekannte Grenzen** stehen unter [Noch nicht](../extending/ruleset-combat.md#not-yet). Bei den Umsetzungen betraf das am häufigsten vergleichende Verteidigungswürfe (Dodge und Fight Back, Parry und Block), Trefferzonen, Initiative pro Seite und Reaktionen auf Reaktionen. Der Game Master erzählt diese Dinge um den Kampf der Engine herum.
+**Bekannte Grenzen** stehen unter [Noch nicht](ruleset-combat.md#not-yet). Bei den Umsetzungen betraf das am häufigsten vergleichende Verteidigungswürfe (Dodge und Fight Back, Parry und Block), Trefferzonen, Initiative pro Seite und Reaktionen auf Reaktionen. Der Game Master erzählt diese Dinge um den Kampf der Engine herum.
 
 ## Die Kampf-KI: Denkweisen, Temperamente und wer die Gegner spielt
 
-Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne Modellaufruf pro Zug. Sie ist vom Regelsatz unabhängig: Wir haben sie mit Umsetzungen von Storyteller, Exalted, Systemen der alten Schule, Call of Cthulhu, GURPS und Genesys sowie 5e getestet. Sie funktioniert ohne die folgenden Schlüssel. Damit kämpfen deine Kreaturen jedoch ihrer Eigenart entsprechend. Alle stehen unter [Mechanik von Regelsatzeinträgen](../extending/ruleset-mechanics.md), das Design unter [Kampf-KI im Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne Modellaufruf pro Zug. Sie ist vom Regelsatz unabhängig: Wir haben sie mit Umsetzungen von Storyteller, Exalted, Systemen der alten Schule, Call of Cthulhu, GURPS und Genesys sowie 5e getestet. Sie funktioniert ohne die folgenden Schlüssel. Damit kämpfen deine Kreaturen jedoch ihrer Eigenart entsprechend. Alle stehen unter [Mechanik von Regelsatzeinträgen](ruleset-mechanics.md), das Design unter [Kampf-KI im Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Schlüssel | Was er steuert | API |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -126,10 +109,11 @@ Die Engine spielt jeden Gegner und KI-Begleiter, den niemand sonst steuert, ohne
 
 **Narrative Systeme.** Standardmäßig spielt die Engine gewöhnliche Gegner und der Game Master die Bosse. Bei einem System, dessen Gegenspiel über die Erzählung statt über Schaden funktioniert (Fate, Blades, Trophy, Lasers & Feelings), lässt `gm.opposition: "game-master"` das Modell jeden Gegner seiner Rolle entsprechend spielen. Das gilt nur, wenn der Spieler bei der Einrichtung „GM directs bosses“ eingeschaltet hat, denn damit stimmt er Modellaufrufen während der Kämpfe zu.
 
-**Ohne Kampfblock** erhalten deine Spiele trotzdem Moral in Classic- und Tactical-Kämpfen: Jeder Gegner, der kein Boss ist und nicht gedankenlos handelt, bekommt anhand seiner Denkweise und seines Temperaments einen Wert von 2 bis 12. Denkende Gegner können sich ergeben. Der Autor einer Begegnung kann den `leader` einer Seite markieren.
+**Ohne Kampfblock** erhalten deine Spiele trotzdem Moral in Turn-Based- und Tactical-Kämpfen: Jeder Gegner, der kein Boss ist und nicht gedankenlos handelt, bekommt anhand seiner Denkweise und seines Temperaments einen Wert von 2 bis 12. Denkende Gegner können sich ergeben. Der Autor einer Begegnung kann den `leader` einer Seite markieren.
 
 **Temperament der Gruppe.** Jedes Gruppenmitglied erhält beim Spielstart anhand seiner **Description** (Beschreibung) ein Temperament. Dieses ändert sich nur aus Gründen der Geschichte bei der Nachbesprechung am Ende der Spielsitzung. KI-Begleiter kämpfen danach. Ein Regelsatz legt es nicht fest, aber dein Text für den Game Master kann darauf aufbauen.
 
+<a id="layers-overlays-and-migrations"></a>
 ## Ebenen, Overlays und Migrationen
 
 Drei Mechanismen ändern einen Regelsatz, ohne ihn abzuspalten. Nutze eine Ebene für eine Variante, die der Spieler wählt, ein Overlay für Inhalte eines einzelnen Abenteuers und eine Migration, wenn du den Aufbau des Bogens änderst.
@@ -145,7 +129,7 @@ Eine Ebene kann weder ein Feld, einen Wert, eine Fertigkeit, einen Pool, eine Ra
 
 **Overlays** (1.355) lassen das Kartenpaket einer Experience Kreaturen, Zustände, Bogenzustände, Gegenstände und Leisten (1.367) zu deinem Regelsatz hinzufügen, solange diese Experience aktiv ist. Halte abenteuerspezifische Monster und Beute in einem Overlay statt im Basisregelsatz. Ein Overlay, das eine deiner IDs erneut verwendet oder nicht passt, wird vollständig verworfen. Auch deshalb sollten IDs stabil bleiben. Referenz: [Regelsatz-Overlays](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
 
-**Migrationen** (`sheet.migrations`, 1.77) legen fest, wie gespeicherte Charaktere übertragen werden, wenn du ein Feld umbenennst, eine einzelne Stufe in Stufen pro Klasse oder einen Pool aufteilst. Ergänzungen brauchen keine Migration. Erhöhe `sheet.version`, wenn sich der Aufbau des Bogens ändert. Referenz: [Ebenen, Übersetzungen und Migrationen](../extending/ruleset-layers-and-translations.md).
+**Migrationen** (`sheet.migrations`, 1.77) legen fest, wie gespeicherte Charaktere übertragen werden, wenn du ein Feld umbenennst, eine einzelne Stufe in Stufen pro Klasse oder einen Pool aufteilst. Ergänzungen brauchen keine Migration. Erhöhe `sheet.version`, wenn sich der Aufbau des Bogens ändert. Referenz: [Ebenen, Übersetzungen und Migrationen](ruleset-layers-and-translations.md).
 
 ## Übersetzungen
 
@@ -166,7 +150,7 @@ Die Schlüssel einer Übersetzung sind die wortgetreuen englischen Zeichenfolgen
 - **Im offiziellen Katalog** ist jede Sprache ein eigenes Paket, `<id>-<version>.<language>.json`, das unter `locales` im Katalogeintrag mit seiner URL, sha256, Größe sowie einem übersetzten Namen und einer Beschreibung für den Store aufgeführt wird. Die Engine lädt nur das Paket für ihre aktuelle Sprache herunter und tauscht es bei einem Sprachwechsel aus. Als alle 11 SRD-Sprachen in einer Datei ausgeliefert wurden, wuchs der Download von 7 MB auf 34 MB. Deshalb sind die Pakete getrennt.
 - Eine korrigierte Übersetzung braucht keine neue `version`.
 
-Das SRD-Paket liefert auf diese Weise 11 Sprachen aus und dient als Vorbild. Referenz: [Übersetzungen](../extending/ruleset-layers-and-translations.md#translations).
+Das SRD-Paket liefert auf diese Weise 11 Sprachen aus und dient als Vorbild. Referenz: [Übersetzungen](ruleset-layers-and-translations.md#translations).
 
 ## Das Paket für 5e (SRD 5.1): ein vollständiges Beispiel
 
@@ -213,27 +197,19 @@ Wir haben 16 Systeme aus einer Community-Sammlung in dieses Format umgesetzt, vo
 
 **Zwei Versionsnummern sind wichtig.** Die `version` deines Regelsatzes ist eine ganze Zahl, die du bei jeder veröffentlichten Änderung erhöhst. Eine installierte Version wird nie überschrieben, und jedes Spiel bleibt an genau die Version gebunden, mit der es erstellt wurde. Deshalb ändern sich die Berechnungen einer laufenden Kampagne nie. Die Version der **Capability API** gibt an, welche Funktionen der Engine deine Datei braucht. Das Manifest eines Pakets deklariert `schemaVersion: 2` und `capabilityApi: { "major": 1, "minor": N }`, wobei N die höchste Minorversion aller verwendeten Schlüssel ist. So wird dein Regelsatz einer älteren Engine nie angeboten. Regelsätze im offiziellen Katalog brauchen mindestens 1.374. Eine einfache Datei, die du importierst, braucht keine solche Angabe, denn die Engine prüft sie beim Lesen.
 
-**Der Ablauf beim Entwerfen.** Bearbeiten, `version` erhöhen, importieren, neues Spiel beginnen. Der Import derselben Version mit anderem Inhalt wird abgelehnt. Alte Versionen bleiben installiert, bis du den Regelsatz entfernst. Erhöhe `sheet.version`, wenn sich der Aufbau des Bogens ändert, und schreibe eine Migration, wenn Werte verschoben werden.
+**Der Ablauf beim Entwerfen** (bearbeiten, `version` erhöhen, importieren, neues Spiel beginnen) steht unter [Einen bereits importierten Regelsatz ändern](writing-rulesets.md#change-a-ruleset-you-already-imported). Erhöhe `sheet.version`, wenn sich der Aufbau des Bogens ändert, und schreibe eine Migration, wenn Werte verschoben werden.
 
 **Tests.**
 
 - Nutze die `$schema`-Zeile, damit dein Editor Tippfehler und falsche Typen schon beim Schreiben erkennt.
-- Importiere ihn: Schalte **Settings → Advanced → Danger Zone → Allow custom Agent imports** (Einstellungen → Erweitert → Gefahrenbereich → Import eigener Agenten erlauben) ein und nutze dann **Agents → Import agents → Game Mode ruleset** (Agenten → Agenten importieren → Regelsatz für Game Mode). Die Prüfung führt jedes Problem mit seinem Pfad auf, bevor etwas gespeichert wird, auch Namen, die auf nichts verweisen.
+- Importiere ihn (siehe [Deinen Regelsatz ausprobieren](writing-rulesets.md#try-your-ruleset)). Die Prüfung führt jedes Problem mit seinem Pfad auf, bevor etwas gespeichert wird, auch Namen, die auf nichts verweisen.
 - Spiele einige Proben jeder deklarierten Art, einschließlich abweichender Regeln, Ressourcenausgaben und jedes Ergebnisbereichs. Das Protokoll zeigt die tatsächlichen Berechnungen.
-- Wenn du einen `combat`-Block hast, kämpfe sowohl in Classic als auch in Tactical, mit KI-Begleitern und gegen Kreaturen jeder Denkweise. Achte auf Stillstand (niemand kann jemanden erreichen), Flächenschaden an Verbündeten und Gegner, die ihre besten Aktionen nie nutzen.
+- Wenn du einen `combat`-Block hast, kämpfe in jedem Stil, den er erlaubt (siehe `combat.styles`), mit KI-Begleitern und gegen Kreaturen jeder Denkweise. Achte auf Stillstand (niemand kann jemanden erreichen), Flächenschaden an Verbündeten und Gegner, die ihre besten Aktionen nie nutzen.
 - Schalte jede Ebene ein und aus und wechsle die Sprache der Engine, wenn du Übersetzungen mitlieferst.
 - Wenn eine Experience deinen Regelsatz durch ein Overlay ergänzt, meldet `POST /api/game/experience/check`, was nicht passt.
 - Bitte einen Testspieler, der dein System nicht kennt, mit der Charaktererstellung einen Charakter anzulegen.
 
-**Veröffentlichung.** Es gibt fünf Wege, beginnend mit dem einfachsten (Einzelheiten unter [Deinen Regelsatz teilen](../extending/writing-rulesets.md#sharing-your-ruleset)):
-
-1. Verschicke die `.json`-Datei.
-2. Verschicke ein `.ruleset.json`-Paket, das Kataloge und Übersetzungen enthält.
-3. Lege ihn in einem öffentlichen GitHub-Repository unter `rulesets/` ab (höchstens 32 Dateien). Nutzer fügen das Repository als eigene Quelle hinzu, und der Regelsatz wird unter deinem GitHub-Namen abgelegt.
-4. Schlage ihn mit einem Pull Request an [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) für den offiziellen Katalog vor, aufgebaut wie `ruleset-5e-2014`. Das ist für verbreitete Systeme mit geklärten Lizenzrechten gedacht.
-5. Veröffentliche eine Experience, deren Kartenpaket deinen Regelsatz durch ein Overlay mit Abenteuerinhalten ergänzt.
-
-**Lizenzierung.** Veröffentliche nur Regeltexte, die du teilen darfst. Viele Systeme haben ein offen lizenziertes Referenzdokument. Trage dessen SPDX-ID und den geforderten Urheberhinweis unter `license` ein. Ein Regelsatz braucht vor allem Namen und Zahlen. Formuliere deshalb den gesamten Text für den Game Master selbst.
+**Veröffentlichung.** Du kannst die Datei oder eine `.ruleset.json`-Paketdatei verschicken, den Regelsatz aus einem öffentlichen GitHub-Repository veröffentlichen oder ihn für den offiziellen Katalog vorschlagen. Unter [Deinen Regelsatz teilen](writing-rulesets.md#sharing-your-ruleset) stehen die Schritte und Grenzen für jeden Weg, unter [Lizenzierung](writing-rulesets.md#licensing), welche Regeltexte du veröffentlichen darfst. Um Abenteuerinhalte zu einem Regelsatz hinzuzufügen, ohne ihn zu ändern, liefere eine Experience aus, deren Kartenpaket ihn durch ein Overlay ergänzt (siehe [Ebenen, Overlays und Migrationen](#layers-overlays-and-migrations)).
 
 ### Bevor du ihn teilst
 
@@ -248,7 +224,7 @@ Wir haben 16 Systeme aus einer Community-Sammlung in dieses Format umgesetzt, vo
 
 ## Weiterführende Anleitungen
 
-- [Regelsätze für Game Mode schreiben](../extending/writing-rulesets.md)
+- [Regelsätze für Game Mode schreiben](writing-rulesets.md)
 - [Architektur von Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), um den Regelcode der Engine zu ändern
 - [Kampf-KI im Game Mode](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [Mit einem Regelsatz spielen](../game/rulesets.md)

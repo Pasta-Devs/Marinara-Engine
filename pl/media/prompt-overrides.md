@@ -1,12 +1,12 @@
 # Prompt Overrides dla obrazów i wideo
 
-Prompt Overrides (nadpisania promptów) to edytory szablonów, według których Marinara pisze prompty (tekst, który Marinara wysyła do AI) dla modeli obrazów i wideo. Za ich pomocą zmienisz, jak portrety, selfie, sprite'y, grafiki scen, storyboardy albo klipy wideo są opisywane modelowi.
+Gdy Marinara tworzy obraz lub klip wideo, pisze prompt dla modelu obrazów lub wideo na podstawie szablonu. Prompt Overrides pozwalają edytować te szablony, żeby zmienić sposób opisywania modelowi portretów, selfie, sprite'ów, grafik scen, storyboardów lub klipów wideo.
 
-Nie zmieniają one promptu wysyłanego do modelu czatu. Do tego służy preset. Zobacz [Edytor presetów i menedżer promptów](presets.md) i [Parametry generowania](generation-parameters.md).
+Te szablony wpływają tylko na obrazy i wideo. Żeby zmienić treść wysyłaną do modelu czatu, edytuj preset: zobacz [Edytor presetów i menedżer promptów](../prompts/presets.md).
 
 Sprite to element grafiki postaci, na przykład wyraz twarzy albo poza. Storyboard to zestaw ilustrowanych klatek z jednej tury w trybie Game Mode albo z ukończonego odcinka w trybie Roleplay.
 
-Zanim zaczniesz: Prompt Overrides mają znaczenie tylko dla funkcji, które generują obrazy lub wideo, a te wymagają najpierw konta do generowania obrazów lub wideo. Bez niego szablon nigdy nie zostanie użyty. Zobacz [Dostawcy generowania obrazów i konfiguracja](../media/image-providers.md) i [Generowanie wideo sceny](../media/scene-video.md).
+Zanim zaczniesz: Prompt Overrides mają znaczenie tylko dla funkcji, które generują obrazy lub wideo, a te wymagają najpierw konta do generowania obrazów lub wideo. Bez niego szablon nigdy nie zostanie użyty. Zobacz [Dostawcy generowania obrazów i konfiguracja](image-providers.md) i [Generowanie wideo sceny](scene-video.md).
 
 ## Gdzie znaleźć edytory
 
@@ -59,15 +59,15 @@ Każdy z przycisków **Generate with AI** w edytorach postaci, persony, garderob
 | Edytor lorebooka → okładka → **Generate with AI** | **Lorebook Cover** |
 | **Sprites** (sprite'y) → **Full-body** (całe sylwetki) → **Generate Sprites** | **Full-Body Sprite Framing**, dodawany po szablonie sprite'a całej sylwetki |
 
-Szablony **Character Avatar Portrait** i **Wardrobe Outfit Picture** to prompt obrazu, do którego dodawane są tagi twojego profilu stylu. `${appearance}` to wygląd z okna **Generate with AI**. W przypadku elementu garderoby jest to postać ubrana w ten element. Wygląd jest wysyłany tylko tam, gdzie twój szablon zawiera `${appearance}`. Wbudowany tekst zależy od ustawienia **Prompt grammar** twojego profilu stylu obrazów. Dla **Natural language** lub **Hybrid** oraz dla profilu stylu **Off** (wyłączone) jest to zdanie. Dla **Tags** lub **Danbooru tags** są to tagi. Gdy profil ma już własne tagi awatara, wbudowany tekst awatara to wyłącznie `${appearance}`. Zapisany szablon jest wysyłany tak, jak go zapisano, niezależnie od gramatyki. Tagi, które profil stylu i tak dodaje, na przykład `upper body`, nie są wysyłane dwa razy. Zobacz [Profile stylu obrazów](../media/style-profiles.md).
+Szablony **Character Avatar Portrait** i **Wardrobe Outfit Picture** to prompt obrazu, do którego dodawane są tagi twojego profilu stylu. `${appearance}` to wygląd z okna **Generate with AI**. W przypadku elementu garderoby jest to postać ubrana w ten element. Wygląd jest wysyłany tylko tam, gdzie twój szablon zawiera `${appearance}`. Wbudowany tekst zależy od ustawienia **Prompt grammar** twojego profilu stylu obrazów. Dla **Natural language** lub **Hybrid** oraz dla profilu stylu **Off** (wyłączone) jest to zdanie. Dla **Tags** lub **Danbooru tags** są to tagi. Gdy profil ma już własne tagi awatara, wbudowany tekst awatara to wyłącznie `${appearance}`. Zapisany szablon jest wysyłany tak, jak go zapisano, niezależnie od gramatyki. Tagi, które profil stylu i tak dodaje, na przykład `upper body`, nie są wysyłane dwa razy. Zobacz [Profile stylu obrazów](style-profiles.md).
 
 Szablon **Full-Body Sprite Framing** można zapisać jako pusty. Puste kadrowanie nie dodaje niczego po prompcie sprite'a. Negatywne tagi dla całej sylwetki, takie jak `cropped legs`, zostają.
 
 ## Powiązane przewodniki
 
-- [Dostawcy generowania obrazów i konfiguracja](../media/image-providers.md)
-- [Generowanie wideo sceny](../media/scene-video.md)
-- [Profile stylu obrazów](../media/style-profiles.md)
+- [Dostawcy generowania obrazów i konfiguracja](image-providers.md)
+- [Generowanie wideo sceny](scene-video.md)
+- [Profile stylu obrazów](style-profiles.md)
 - [Ustawienia Noodle i przeniesienie do czatów](../agents/noodle-settings.md)
-- [Edytor presetów i menedżer promptów](presets.md)
-- [Parametry generowania](generation-parameters.md)
+- [Edytor presetów i menedżer promptów](../prompts/presets.md)
+- [Parametry generowania](../prompts/generation-parameters.md)

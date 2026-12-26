@@ -5,15 +5,15 @@ Samouczek to oprowadzenie z przewodnikiem, które uruchamia się przy pierwszym 
 ## Ponowne uruchomienie samouczka
 
 1. Przejdź do ekranu głównego.
-2. Kliknij skrót **Tutorial** (samouczek) albo **Replay tutorial** (powtórz samouczek) w widgecie **Learn the engine** (poznaj aplikację).
+2. Kliknij skrót **Tutorial** (samouczek) albo **Replay tutorial** (powtórz samouczek) w widgecie **Learn the Engine** (Poznaj silnik).
 
 Samouczek zaczyna się od nowa, od pierwszego kroku. Na telefonie dotknij przycisku skrótów po lewej stronie zakładek, żeby zobaczyć skróty.
 
 ## Pomijanie samouczka
 
-Na każdej karcie jest przycisk pomijania. Na pierwszej karcie nosi nazwę **Skip Tutorial** (pomiń samouczek). Na kolejnych kartach nosi nazwę **Skip** (pomiń). Kliknij go, żeby od razu zakończyć samouczek.
+Na każdej karcie jest przycisk pomijania. Na pierwszej karcie nosi nazwę **Skip Tutorial** (pomiń samouczek). Na kolejnych kartach nosi nazwę **Skip** (pomiń). Kliknij go albo naciśnij <kbd>Esc</kbd>, żeby od razu zakończyć samouczek.
 
-- Każdy z przycisków **Skip**, **Skip Tutorial** i **Get Started** (zaczynamy) oznacza samouczek jako ukończony, więc nie uruchomi się on już sam. Każdy z nich może też odblokować osiągnięcie **Diligent Student**.
+- **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> i **Get Started** (zaczynamy) oznaczają samouczek jako ukończony, więc nie uruchomi się on już sam. Każdy z nich może też odblokować osiągnięcie **Diligent Student**.
 - Tylko **Get Started** zapisuje język przewodników wybrany na ostatniej karcie (język, w którym wyświetlają się przewodniki w aplikacji). **Skip** zostawia go bez zmian. Później możesz go zmienić w **Settings → General** (ustawienia, ogólne).
 
 ## Jak działa samouczek
@@ -46,7 +46,7 @@ Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, po
 | 14 | **Home: Your Story Hub** | Wraca do ekranu głównego. Na ekranie głównym można kontynuować czat, zacząć nowy i rozmieścić widgety. |
 | 15 | **Ask Me Where Things Are** | Pasek wyszukiwania u góry ekranu głównego. Na telefonie karta mówi, żeby przeciągnąć palcem w dół od górnego paska aplikacji. |
 | 16 | **Guides and Home Controls** | Skróty **Documentation** (dokumentacja), **Tutorial**, **FAQ** (najczęstsze pytania) i **Widgets** (widgety). |
-| 17 | **Migrating from SillyTavern?** | Ponownie przycisk **Settings**. Otwiera panel **Settings** na zakładce **Imports** (import). |
+| 17 | **Migrating from SillyTavern?** | Ponownie przycisk **Settings**. Otwiera panel **Settings** na zakładce **Data** (Dane). |
 | 18 | **You're All Set!** | Jeszcze raz przycisk panelu **Connections**. |
 | 19 | **One Last Thing: Guide Language** | Skrót **Documentation**. Lista **Documentation Language** (język dokumentacji) ustawia język przewodników w aplikacji. Przewodniki, które nie są jeszcze przetłumaczone, wyświetlają się po angielsku. |
 

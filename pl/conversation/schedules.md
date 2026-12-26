@@ -4,7 +4,7 @@ Wiadomości autonomiczne to wiadomości, które postać wysyła do ciebie pierws
 
 Harmonogramy są opcjonalne. Przy wyłączonych harmonogramach postacie nadal odzywają się same zależnie od swojej gadatliwości (jak często postać zaczyna rozmowę) i twojej obecności.
 
-Skocz do: [Włącz harmonogramy](#turn-on-schedules), jeśli potrzebujesz tylko harmonogramu.
+Jeśli potrzebujesz tylko harmonogramu, przejdź do sekcji [Włącz harmonogramy](#turn-on-schedules).
 
 ## Włącz wiadomości autonomiczne
 
@@ -219,8 +219,23 @@ Gdy **Schedule Updates** jest włączone w **Chat Settings → Agents → Comman
 
 W czacie grupowym, w którym każda postać odpowiada osobną wiadomością (zobacz [Czaty grupowe w trybach Conversation i Roleplay](../chats/group-chats.md)), postacie dzielą jeden dzienny limit i jedno tempo. Gdy którakolwiek postać się odezwie, następne odezwanie dowolnej z nich czeka tak jak kolejne odezwanie. Wysłać je może każda postać, której własny czas oczekiwania minął, a pierwsza idzie ta, która danego dnia odezwała się najmniej razy. Po długiej nieobecności odzywa się tylko jedna postać.
 
+<a id="let-group-characters-talk-to-each-other"></a>
+
+## Pozwól postaciom w grupie rozmawiać ze sobą
+
+Włącz **Wymiany między postaciami** w **Chat Settings → Autonomous Messaging** (ustawienia czatu, wiadomości autonomiczne), żeby postacie rozmawiały ze sobą, a nie tylko z tobą. Opcja jest domyślnie wyłączona i pojawia się tylko w czacie grupowym. Działa zarówno z harmonogramami postaci, jak i bez nich.
+
+- **Po twojej wiadomości.** W czacie **Indywidualnie**, gdy postacie odpowiedzą tobie, inna postać po krótkiej przerwie odpowiada ostatniej z nich. Im bardziej gadatliwa postać, tym większa szansa, że to ona odpowie. Mogą nastąpić jeszcze maksymalnie dwie odpowiedzi, każda zależna od gadatliwości odpowiadającej postaci. Wysłanie nowej wiadomości lub naciśnięcie **Stop** kończy wymianę. Działa to niezależnie od tego, czy **Autonomous Messages** jest włączone, tylko w otwartym czacie, i nie wlicza się do dziennego limitu wiadomości. W czacie **Wspólnie** postacie już rozmawiają ze sobą w obrębie jednej odpowiedzi.
+- **Z własnej inicjatywy.** Tylko gdy włączone jest także **Autonomous Messages**. Gdy cisza w czacie trwa przez czas oczekiwania danej postaci na odezwanie, może ona zacząć rozmowę z pozostałymi. Bardziej gadatliwe postacie zaczynają częściej. Postać, która jest offline, zajęta, wstrzymana w grupie albo w scenie, nie bierze udziału. Postacie zaczynają dopiero wtedy, gdy przynajmniej raz napiszesz coś w czacie.
+- **Jak to brzmi.** W czacie **Wspólnie** postać rozpoczynająca i pozostałe rozmawiają w jednej odpowiedzi. W czacie **Indywidualnie** pozostałe odpowiadają pojedynczo, do trzech odpowiedzi na wymianę. Po odezwaniu pozostałe postacie nadal mogą odpowiedzieć w ten sam sposób.
+- **Kiedy następuje przerwa.** Po dwóch wymianach, których nie zobaczysz, postacie czekają, aż otworzysz czat. Po sześciu wymianach od twojej ostatniej wiadomości czekają, aż coś napiszesz, niezależnie od tego, czy je czytasz. Każda wymiana bez twojej odpowiedzi także nieco wydłuża oczekiwanie na następną.
+- **Limity.** Wymiany rozpoczynane z własnej inicjatywy i odpowiedzi na odezwanie dzielą dzienny limit wiadomości autonomicznych. W grupie **Indywidualnie** wymiany i odpowiedzi na `@mention` nigdy nie wykorzystują ostatniego odezwania grupy w danym dniu.
+- **Gdzie to działa.** Wymiany rozpoczynane z własnej inicjatywy działają, gdy aplikacja Marinara Engine jest otwarta, w tym czacie lub w tle, a także na serwerze, gdy żadna przeglądarka nie ma otwartej aplikacji.
+- **Z powiązanym czatem Roleplay.** Gdy czat podąża za czasem swojego czatu Roleplay, postacie nie rozpoczynają wymiany, gdy grasz w tym czacie Roleplay.
+
 ## Powiązane przewodniki
 
 - [Tryb Conversation: pierwsze kroki](getting-started.md)
 - [Profile w trybie Conversation Mode (nazwa wyświetlana, About Me, zachowanie)](profiles.md)
 - [Panel Chat Settings – przegląd](../chats/chat-settings.md)
+- [Czaty grupowe w trybach Conversation i Roleplay](../chats/group-chats.md)

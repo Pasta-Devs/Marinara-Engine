@@ -16,7 +16,7 @@ Illustrator는 프롬프트를 쓰지만, 그림은 별도의 이미지 모델�
 
 이미지 모델을 지정하는 방법은 두 가지입니다.
 
-1. **Connections**(연결) 패널의 **Jobs**(작업) 페이지에서 **Images**(이미지) 작업을 설정하세요.
+1. **Connections**(연결) 패널의 **Jobs**(작업) 탭에서 **Images**(이미지) 작업을 설정하세요.
 2. 또는 Illustrator의 **Open Setup**(설정 열기) 화면에서 Illustrator 전용 이미지 모델을 지정하세요.
 
 이미지 모델을 찾을 수 없으면 그림 생성이 실패하고 앱이 모델을 고르라고 요청합니다.
@@ -85,9 +85,11 @@ Game Mode에는 **Prompt Mode**(프롬프트 모드)나 **Prompt Model**(프롬�
 - **Prompt writer**: Illustrator의 프롬프트 작성 모델에만 보냅니다. 이 모델이 이미지를 보고 그 내용을 이미지 프롬프트에 묘사합니다.
 - **Both**: 이미지 모델과 프롬프트 작성 모델 모두에 보냅니다.
 
-NovelAI V5처럼 참조 이미지를 버리는 이미지 모델을 쓸 때는 프롬프트 작성 모델을 통해 참조 이미지를 활용할 수 있습니다. 이미지를 읽는 작성 모델이 필요합니다. 작성 모델이 이미지를 거부하면 이미지를 빼고 요청을 다시 보내며, 서버를 재시작할 때까지 해당 작성 모델에는 이미지를 보내지 않습니다. 연결에 이미지를 읽지 못한다고 표시된 작성 모델에도 보내지 않습니다. 작성 모델에 이미지를 보내면 실행할 때마다 토큰을 사용합니다. 이미지는 최대 4개를 보냅니다. `[illustrate: characters="…"]`에 이름이 나온 카드의 이미지, 또는 지정하지 않았다면 채팅의 활성 캐릭터와 페르소나의 이미지가 먼저 오고, 착용한 [옷장](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe) 항목의 이미지, 활성 로어북 항목의 이미지가 차례로 이어집니다. **What to carry over from the pictures**는 그림체를 제외한 외모만 가져오는 것처럼 작성 모델이 복사할 내용을 정합니다. Roleplay 채팅은 **Send Avatar References** 아래에서 자체 **Reference pictures go to**를 설정할 수 있습니다.
+NovelAI V5처럼 참조 이미지를 버리는 이미지 모델을 쓸 때는 프롬프트 작성 모델을 통해 참조 이미지를 활용할 수 있습니다. 이미지를 읽는 작성 모델이 필요합니다. 작성 모델이 이미지를 거부하면 이미지를 빼고 요청을 다시 보내며, 서버를 재시작할 때까지 해당 작성 모델에는 이미지를 보내지 않습니다. 연결에 이미지를 읽지 못한다고 표시된 작성 모델에도 보내지 않습니다. 작성 모델에 이미지를 보내면 실행할 때마다 토큰을 사용합니다. 이미지는 최대 4개를 보냅니다. `[illustrate: characters="…"]`에 이름이 나온 카드의 이미지, 또는 지정하지 않았다면 채팅의 활성 캐릭터와 페르소나의 이미지가 먼저 오고, 착용한 [옷장](../characters/wardrobe.md#reference-pictures) 항목의 이미지, 활성 로어북 항목의 이미지가 차례로 이어집니다. **What to carry over from the pictures**는 그림체를 제외한 외모만 가져오는 것처럼 작성 모델이 복사할 내용을 정합니다. Roleplay 채팅은 **Send Avatar References** 아래에서 자체 **Reference pictures go to**를 설정할 수 있습니다.
 
 Roleplay 채팅에서는 로어북 항목이 답변에 활성화되어 있으면 그 항목의 **Reference images**(참조 이미지)에 있는 그림도 이미지 모델로 갑니다. 그림이 맞춰야 할 의상, 소품, 방에 활용하세요. 따로 켜는 설정은 없습니다. 참조 이미지를 받는 이미지 서비스만 이 그림을 받습니다. Stability AI, Arli AI, SD Web UI, Draw Things에는 보내지 않습니다. 이 서비스들은 항목의 그림에서 그림을 시작해 버리기 때문입니다. **Send Avatar References**를 켜면 이 그림도 아바타처럼 **Reference pictures go to**를 따릅니다. **Prompt writer**는 대신 등장인물의 그림 뒤에 이 그림을 붙여 작성 모델로 보냅니다. 이 그림은 [World Maps](../agents/hierarchical-maps.md)의 **Location reference image**와 아바타 다음에 오며, 그림은 모두 합쳐 6장을 넘지 않습니다. **Position**(위치)을 **Outlet**(아웃렛)으로 설정한 항목은 그 Outlet이 쓰일 때만 그림을 보내며, Gallery의 **Illustrate**(이미지 생성) 버튼에서는 보내지 않습니다.
+
+<a id="control-how-often-it-draws"></a>
 
 ## 그리는 빈도 조절하기
 
@@ -114,7 +116,7 @@ Roleplay 채팅의 **Chat Settings → Agents → Illustrator**에는 **Illustra
 - **Clips only**에서는 모든 실행이 클립이 되고, **Video Run Interval**이 Illustrator의 실행 빈도를 정하며, **Image Run Interval**은 숨겨집니다.
 - 값이 없는 채팅은 **Open Setup** 화면의 **Video Run Interval**을 쓰고, 거기에도 없으면 5를 씁니다.
 - **0**: 스스로 클립을 만들지 않습니다. `[illustrate]` 그림도 마찬가지이며, 이때는 그림이 대신 나옵니다.
-- 답변 하나가 받는 클립은 최대 **Videos per reply**(응답당 동영상 수)개입니다. 이 값은 **Settings → Generations → Video Generation**(설정 → 생성 → 동영상 생성)에 있습니다.
+- 답변 하나가 받는 클립은 최대 **Max videos per reply**(응답당 동영상 수)개입니다. 이 값은 **Settings → Images & Video → Video Generation**(설정 → 이미지 및 동영상 → 동영상 생성)에 있습니다.
 - Gallery에서 그림을 애니메이션으로 만드는 기능은 계속 쓸 수 있습니다. **Clips only**에서는 메시지의 **Illustrate** 버튼이 클립을 만듭니다.
 - 클립을 받은 답변을 스와이프하면 새 답변으로 계산되어 자체 클립을 받을 수 있습니다. 이전 스와이프는 기존 클립을 유지합니다.
 
@@ -166,7 +168,7 @@ V5는 최대 22명, V4와 V4.5는 최대 6명을 받습니다. 보이는 캐릭�
 
 **Attach Card Appearance**를 켜면 작성 모델은 채팅에 있는 모든 카드와 페르소나의 Appearance 전문도 받으므로, 긴 카드나 여러 캐릭터를 담은 카드가 잘리지 않습니다. 여러 캐릭터를 `[NAME] tags | [NAME] tags` 형식으로 설명한 카드는 캐릭터별로 나뉘어 나열됩니다. 작성 모델은 고정된 특징을 해당 캐릭터의 설명에 복사하고, 카드의 의상 태그는 트래커나 장면이 덮어쓰는 기본값으로 취급하며, 장면에 없는 캐릭터는 무시합니다. 설명이 돌아오면 Marinara는 작성 모델이 설명을 붙이지 않은 보이는 캐릭터에 대해서만 외형 줄을 메인 프롬프트에 추가합니다. 작성 모델이 설명을 아예 건너뛰면, Marinara는 보이는 캐릭터로 나열된 캐릭터에 대해서만 이 줄을 추가하고, 태그가 이미 메인 프롬프트에 있는 캐릭터는 뺍니다.
 
-별도 설정은 필요 없습니다. 캐릭터별 설명은 NovelAI 자체 호스트를 쓸 때만 나타나므로 프록시나 다른 서비스는 영향을 받지 않습니다. **Expose media prompts before sending**(전송 전에 미디어 프롬프트 표시)을 켜면 검토 창이 메인 프롬프트 아래에 설명을 읽기 전용으로 나열합니다. 메인 프롬프트는 평소처럼 편집하세요.
+별도 설정은 필요 없습니다. 캐릭터별 설명은 NovelAI 자체 호스트를 쓸 때만 나타나므로 프록시나 다른 서비스는 영향을 받지 않습니다. **Review image and video prompts**(전송 전에 미디어 프롬프트 표시)를 켜면 검토 창이 메인 프롬프트 아래에 설명을 읽기 전용으로 나열합니다. 메인 프롬프트는 평소처럼 편집하세요.
 
 ## 갤러리 저장과 프롬프트 확인
 

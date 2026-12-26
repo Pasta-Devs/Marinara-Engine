@@ -47,7 +47,7 @@ Storyboard 卡片上有两个开关：
 
 只有智能体在这局游戏里处于启用状态时，自动生成才会运行；已经有分镜的回合，它也不会再生成一次。想给最近这个回合再做一份，就用 Gallery 里的手动操作。
 
-在 Generation 设置里开启 **Expose media prompts before sending**(发送前显示媒体提示词) 后，手动生成的 Game 分镜可以先把编译好的图像提示词显示出来供检查。自动分镜会跳过检查，以免打断游戏进程。
+开启 **Review image and video prompts**(发送前显示媒体提示词)（**Settings → Images & Video → Overall Generations**(设置 → 图像与视频 → 总体生成)）后，手动生成的 Game 分镜可以先把编译好的图像提示词显示出来供检查。自动分镜会跳过检查，以免打断游戏进程。
 
 ### Game 设置
 
@@ -60,7 +60,7 @@ Storyboard 卡片上有两个开关：
 | **Automatic Storyboard Animations** | 由 Automatic generation 决定 | 为每个关键帧生成的 MP4 片段。 |
 | **Keyframes per Turn** | 3(范围 1 到 200) | 目标帧数。回合太短时可能少于这个数。 |
 | **Animation Clip Duration** | 5 秒（范围 1 到 15） | 每个片段请求的时长。服务可能会把它压到自己允许的范围内。 |
-| **Viewer Display** | Floating | 可拖动的查看器，或者铺满整屏的 Game 背景。 |
+| **Viewer Display** | **Floating viewer**(浮动查看器) | **Floating viewer**（可拖动）或 **Game background**(游戏背景)。 |
 | **Illustration Planner** | Still Keyframes | 规划成品静态插图。 |
 | **Animation Planner** | Comic Page Animation | 规划可直接用于动画的首帧和运动指示。 |
 | **Use Storyboard Template** | On | 套用选中的最终插图格式化器。 |
@@ -131,7 +131,7 @@ Game 侧的检查清单：
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off
 - **Use NovelAI Character Prompts**: Off
-- **Queue media generation requests**: On
+- **Queue image and video requests**(媒体生成请求排队)：开启
 - 正面标签、负面标签和插图标签按需要微调
 
 这个直通模板会把规划器给出的精简 NovelAI 标签原样发出去，不再套上平时那层散文式的格式化器。
@@ -140,7 +140,7 @@ Game 侧的检查清单：
 
 链路：**Illustration Planner** 选 Still Keyframes，作为只出静态图时的回退选项；**Animation Planner** 选 LTX Simple Image-to-Video；**Storyboard Illustration Prompt** 选 Storyboard First Frame；**Storyboard Video Prompt** 选 Narration Passthrough；**Use Storyboard Template** 设为 On。
 
-显存 8 GB 的显卡先从 480p、单个关键帧起步。跑通之后，再往 3 个关键帧和更高分辨率上加。ComfyUI 账号、占位符和完整的测试见 [Game Mode 中的 LTX 2.3 分镜](ltx-2-3-storyboards.md)。
+显存 8 GB 的显卡先从 480p、单个关键帧起步。跑通之后，再往 3 个关键帧和更高分辨率上加。ComfyUI 账号、占位符和完整的测试见 [Game Mode 中的 LTX 2.3 分镜](../media/ltx-2-3-storyboards.md)。
 
 <a id="roleplay-storyboards"></a>
 
@@ -228,10 +228,6 @@ Stage 3 的 **Image-aware shot planning**(图像感知镜头规划) 还会遵循
 
 每个关键帧都是一个独立的图像任务。带动画的分镜还会为每个成功的关键帧再加一个视频任务，所以一段 3 帧的动画分镜可能会发出 3 个图像请求和 3 个视频请求。测试新的服务或本地环境时，先从静态图和单个关键帧开始。基本链路跑通之后，再去加帧数、片段时长和自动间隔。
 
-## 从旧分镜系统沿用下来的游戏
-
-已有的 Game 聊天里可能还留着旧版内置 Storyboard 界面写下的设置。装上这个包之后，Marinara 会把它们保留成按聊天的覆盖设置，所以老游戏的表现可能和现在的智能体默认值不一样。打开 **Chat Settings → Agents → Storyboards**，用每一项的重置控件让它重新跟随智能体默认值。这些设置只是迁移数据。要出图，仍然需要安装这个包，并在这局游戏里启用它。
-
 <a id="troubleshooting"></a>
 
 ## 故障排查
@@ -262,6 +258,12 @@ Stage 3 的 **Image-aware shot planning**(图像感知镜头规划) 还会遵循
 
 开启 Debug 模式，在服务器日志里搜 `storyboard`，就能看到规划器、编译出的图像提示词、参考图选择和视频提示词。调试日志里可能含有私密的聊天内容，分享之前先清理一下。
 
+<a id="games-from-the-older-storyboard-system"></a>
+
+### 旧游戏不使用智能体默认值
+
+已有的 Game 聊天里可能还留着旧版内置 Storyboard 界面写下的设置。装上这个包之后，Marinara 会把它们保留成按聊天的覆盖设置，所以老游戏的表现可能和现在的智能体默认值不一样。打开 **Chat Settings → Agents → Storyboards**，用每一项的重置控件让它重新跟随智能体默认值。这些设置只是迁移数据。要出图，仍然需要安装这个包，并在这局游戏里启用它。
+
 ## 相关指南
 
 - [智能体：聊天里的 AI 帮手](../agents/agents-overview.md)
@@ -270,4 +272,4 @@ Stage 3 的 **Image-aware shot planning**(图像感知镜头规划) 还会遵循
 - [Roleplay 模式：入门](../roleplay/getting-started.md)
 - [图像生成服务商与设置](../media/image-providers.md)
 - [场景视频生成](../media/scene-video.md)
-- [Game Mode 中的 LTX 2.3 分镜](ltx-2-3-storyboards.md)
+- [Game Mode 中的 LTX 2.3 分镜](../media/ltx-2-3-storyboards.md)

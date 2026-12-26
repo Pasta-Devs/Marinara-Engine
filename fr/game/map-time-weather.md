@@ -6,6 +6,8 @@ Utilise le panneau de carte pour voir où se trouve ton équipe et pour la dépl
 
 Le Game Mode affiche un panneau de carte sur l'écran de jeu. Il indique le nom de la carte en cours, le jour de jeu et une icône de ciel pour le moment de la journée.
 
+Cette page couvre la carte Game classique. Pour une carte de lieux imbriqués, comme une côte, une ville et une auberge, installe l'agent World Maps. Voir [World Maps](../agents/hierarchical-maps.md) et [Carte du monde hiérarchique et carte Game classique](../agents/hierarchical-maps.md#hierarchical-world-map-versus-the-regular-game-map).
+
 - **Sur un ordinateur**, la carte s'affiche directement dans un panneau, lisible d'un coup d'œil. Tu peux le faire glisser et le verrouiller en place. Pour le fonctionnement des panneaux déplaçables, voir [Game Mode : widgets HUD](hud-widgets.md).
 - **Sur un téléphone**, touche **Map** (carte) pour ouvrir le panneau. Son bouton commence près du coin supérieur gauche et peut être déplacé dans le chat. Utilise **Lock window** (verrouiller la fenêtre) pour garder le bouton en place, et **Close** (fermer) pour y revenir. La position est enregistrée avec le chat. La carte sur téléphone suit le style des widgets du chat choisi dans **Settings → Appearance → App** (Paramètres → Apparence → Application), et son bouton reste séparé du menu à trois points **Chat tools** (outils du chat).
 
@@ -66,7 +68,7 @@ Quand l'horloge dépasse minuit, le numéro du jour augmente de un.
 
 Le jeu suit la météo avec des calculs fixes, pas avec l'IA. La météo dépend du biome (le type de milieu où se trouve l'équipe, comme le désert, l'arctique, le littoral ou la montagne) et de la saison. On trouve par exemple le ciel dégagé, les nuages, la pluie, l'orage, la neige, le blizzard, le brouillard et la tempête de sable. La météo change le plus souvent lors d'un voyage ou d'un repos long, parfois quand tu explores, et rarement dans les autres cas. Elle influence la façon dont le GM décrit chaque scène.
 
-Pour voir la météo à l'écran, active le réglage **Dynamic weather effects (rain, snow, fog, etc.)** dans les réglages d'apparence. Il est actif par défaut. Des particules de pluie, de neige et de brouillard apparaissent alors par-dessus le jeu et suivent la météo et le moment de la journée. Voir [Réglages d'apparence](../appearance/appearance-settings.md).
+Pour voir la météo à l'écran, active **Paramètres → Apparence → Effets météo dynamiques (pluie, neige, brouillard, etc.)**. Il est actif par défaut. Des particules de pluie, de neige et de brouillard apparaissent alors par-dessus le jeu et suivent la météo et le moment de la journée. Voir [Réglages d'apparence](../appearance/appearance-settings.md).
 
 ## Le moral de l'équipe
 

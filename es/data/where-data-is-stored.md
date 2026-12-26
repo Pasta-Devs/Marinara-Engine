@@ -44,7 +44,7 @@ Tus imágenes, audio y otros archivos están en sus propias carpetas junto a `st
 | `long-term-memory` | Datos del agente de memoria a largo plazo |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Imágenes adjuntas a lorebooks, presets, agentes y cuentas |
 
-La carpeta de datos también contiene `backups/` (tus [copias de seguridad automáticas](backup-and-restore.md#automatic-backups)) y el archivo de la clave de cifrado. **Download Backup** incluye todas las carpetas de la tabla, `storage` y el archivo de la clave. Los desarrolladores pueden leer [Almacenamiento basado en archivos](../development/file-storage.md).
+La carpeta de datos también contiene `backups/` (tus [copias de seguridad automáticas](backup-and-restore.md#automatic-backups)), el archivo de la clave de cifrado y `capability-packages/` con los agentes que instalaste desde **Agent Organizer** (consulta [Repositorios de agentes y extensiones externas](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). El inicio de sesión y los navegadores con la sesión iniciada están en `.remote-login.json` y `.remote-sessions.json`, y la huella del secreto de admin en `.admin-secret.json`. **Download Backup** incluye todas las carpetas de la tabla, `storage` y el archivo de la clave. Los desarrolladores pueden leer [Almacenamiento basado en archivos](../development/file-storage.md).
 
 ## Conserva el archivo de la clave de cifrado
 

@@ -59,7 +59,7 @@ Marinara löst zuerst eingebaute Makros wie `{{user}}` und `{{char}}` auf. Danac
 
 Der Wert einer Option kann wie jeder andere Prompt-Text einen Decision-Block `{{#if decision:"..."}}` enthalten. Nur die Optionen, die im Chat ausgewählt sind, werden abgefragt, und sie zählen zu **Decision statements per turn** (Decision-Aussagen pro Zug). Bei einer Variable vom Typ **Random Pick** wird jede Option im Pool abgefragt, weil jede gezogen werden könnte. Siehe [Das Decision-Modell fragen](conditional-prompts.md#asking-the-decision-model).
 
-Der Wert einer Variable landet dort, wo ihr `{{name}}` steht. Ändert eine Decision diesen Wert weit oben in einem Preset, kann viel von der Prompt-Cache-Wiederverwendung des Dienstes verloren gehen. Setz häufig wechselnde Inhalte weiter nach hinten. Siehe [Decision-Blöcke und Prompt-Caching](presets.md#decision-blocks-and-prompt-caching).
+Ein Wert, den eine Decision ändert, kann die Wiederverwendung des Prompt-Caches ab der Stelle verhindern, an der sein `{{name}}` steht. Siehe [Decision-Blöcke und Prompt-Caching](presets.md#decision-blocks-and-prompt-caching).
 
 ## Begrüßungen
 

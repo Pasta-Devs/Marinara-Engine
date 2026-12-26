@@ -54,6 +54,8 @@ Marinara 前面的[登录代理](../REMOTE_ACCESS.md#login-proxies-forward-auth)
 
 点击 **Scan** 时，应用会请求使用相机。在 Android 17 及更新版本上，Android 第一次还会询问 **Nearby devices**(附近的设备) 权限。请允许它，否则应用无法访问你的网络。
 
+<a id="switch-between-your-phone-and-another-device"></a>
+
 ### 在手机和其他设备之间切换
 
 应用会打开你上次使用的 Marinara。要切换，打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)。如果 Marinara 在手机上运行，点击 **Connect to another device**(连接到其他设备)；如果它在其他设备上运行，点击 **Switch Engine**(切换 Engine)。也可以长按应用图标，然后点击 **Change server**(更换服务器)。

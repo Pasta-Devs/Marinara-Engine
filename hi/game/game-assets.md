@@ -31,7 +31,7 @@ Asset Browser में **Backgrounds** और **Sprites** फ़ोल्डर
 **Asset Browser** गेम एसेट के लिए एक फ़ाइल मैनेजर है। इसे **Settings** (सेटिंग्स) से खोलें:
 
 1. **Settings** खोलें।
-2. **Imports** (इंपोर्ट) टैब पर जाएँ।
+2. **Data** (डेटा) टैब पर जाएँ।
 3. **Game Assets** (गेम एसेट) ढूँढें और **Asset Browser** पर क्लिक करें।
 
 या इसे किसी गेम से खोलें:
@@ -57,7 +57,7 @@ Marinara हर अपलोड को [फ़ाइल के प्रका�
 
 ### Settings से अपलोड करना
 
-1. **Settings** खोलें और **Imports** टैब पर जाएँ।
+1. **Settings** खोलें और **Data** टैब पर जाएँ।
 2. **Game Assets** में **Type** (प्रकार) से कोई श्रेणी चुनें: **Music**, **Ambient**, **Sound Effects**, **Sprites** या **Backgrounds**।
 3. **Folder** (फ़ोल्डर) में मंज़िल तय करें, या डिफ़ॉल्ट रहने दें।
 4. **Choose Files** पर क्लिक करके अपनी फ़ाइलें चुनें।
@@ -94,7 +94,7 @@ Marinara हर अपलोड को [फ़ाइल के प्रका�
 हर म्यूज़िक ट्रैक `state/genre/intensity` वाले तीन स्तर के पथ में होना चाहिए, जैसे `exploration/fantasy/calm`। पथ मेल न खाए तो अपलोड फ़ेल हो जाता है। इसी ढाँचे से Game Mode को पता चलता है कि कौन सा ट्रैक कब बजाना है।
 
 - स्टेट: `exploration`, `dialogue`, `combat`, `travel_rest`।
-- जॉनर: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, `custom`, या किसी सेटिंग की फ़ैमिली (नीचे देखें), जैसे `wuxia`।
+- जॉनर: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama` या `custom`।
 - इंटेंसिटी: `calm`, `tense`, `intense`।
 
 एंबिएंट, साउंड इफ़ेक्ट, स्प्राइट और बैकग्राउंड वाले फ़ोल्डर पर ऐसा कोई नियम नहीं है। उनके सबफ़ोल्डर के नाम अपनी मर्ज़ी से रखें।
@@ -145,7 +145,7 @@ Game Mode और Roleplay में **Sound Cues** किसी एसेट क
 
 **शुरू करने से पहले:** **Connections** (कनेक्शन) में **Embeddings** (एम्बेडिंग) काम के लिए कोई मॉडल चुनें, या **Marinara's own search** (Marinara की अपनी सर्च) रहने दें। देखें [Embeddings](../connections/providers-reference.md#embeddings)।
 
-1. **Settings** खोलें और **Imports** टैब पर जाएँ।
+1. **Settings** खोलें और **Data** टैब पर जाएँ।
 2. **Game Assets** में **Match assets by meaning** चालू करें।
 
 यह सेटिंग शुरू में बंद रहती है। इसे चालू करने पर Marinara हर म्यूज़िक, एंबिएंट, साउंड इफ़ेक्ट और बैकग्राउंड फ़ाइल को वेक्टराइज़ करता है, यानी हर फ़ाइल के लिए एक बार संख्याएँ बनाता है। बड़ी लाइब्रेरी में कुछ समय लगता है, और जब तक यह पूरा न हो, कोई सीन शब्दों वाला मिलान इस्तेमाल कर सकता है। उसके बाद सिर्फ़ नई या बदली हुई फ़ाइलें वेक्टराइज़ होती हैं, जैसे किसी अपलोड या **Rescan** के बाद। **Embeddings** मॉडल बदलने पर Marinara लाइब्रेरी को दोबारा वेक्टराइज़ करता है।

@@ -40,7 +40,7 @@
 - **Name (optional)**(이름, 선택 사항): 패널에 표시되는 이름입니다. 비워 두면 서비스 이름을 씁니다. 같은 서비스의 두 번째 계정에는 `OpenAI · …a1b2`처럼 키의 마지막 4자가 붙습니다.
 - **Address**(주소): Marinara가 요청을 보내는 곳입니다. 비워 두면 Marinara가 서비스 자체 주소를 씁니다. 프록시, 게이트웨이, 직접 운영하는 서버를 쓸 때만 입력하세요. 내 컴퓨터에서 로그인하는 서비스에는 이 필드가 표시되지 않습니다. OpenAI 채팅 형식을 쓰는 서비스라면 `/chat/completions`로 끝나는 전체 주소를 입력해도 됩니다. Marinara는 모든 요청에 그 앞부분을 씁니다.
 - **Requests per minute**(분당 요청 수): 이 계정에서 Marinara의 요청 속도를 늦춥니다. 비워 두면 제한이 없습니다. 1~600 사이의 값을 쓸 수 있습니다.
-- **Parallel jobs**(병렬 작업 수): 동시에 실행되는 요청 수입니다. 비워 두면 제한이 없습니다. 다만 내 컴퓨터나 홈 네트워크에 있는 Custom 계정(또는 자체 호스팅으로 표시된 계정)은 비워 두면 한 번에 2개씩 실행합니다. 1~16 사이의 값을 쓸 수 있습니다. **Edit account**(계정 편집)에서는 같은 설정이 **Parallel requests**(병렬 요청 수)라는 이름으로 표시됩니다. 실행할 자리가 날 때까지 기다리는 요청은 작업 순서에 따라 처리됩니다. 답변 전에 실행되는 에이전트, 답변, 답변과 동시에 또는 이후에 실행되는 에이전트, 나머지 작업 순입니다. 2개 이상으로 설정하면 답변이 실행될 자리는 항상 비어 있습니다.
+- **Parallel jobs**(병렬 작업 수): 동시에 실행되는 요청 수입니다. 비워 두면 제한이 없습니다. 다만 내 컴퓨터나 홈 네트워크에 있는 Custom 계정(또는 자체 호스팅으로 표시된 계정)은 비워 두면 한 번에 2개씩 실행합니다. 1~16 사이의 값을 쓸 수 있습니다. **Edit account**(계정 편집)에서는 같은 설정이 **Parallel requests**(병렬 요청 수)라는 이름으로 표시됩니다. 요청이 실행할 자리를 기다릴 때는 답변이 백그라운드 작업보다 먼저 처리됩니다. [작업 순서에 따른 요청 처리](local-self-hosted.md#requests-go-in-task-order)를 참고하세요.
 
 키 대신 내 컴퓨터의 로그인을 쓰는 서비스도 있습니다. 이런 서비스에는 **Sign in**(로그인) 태그가 붙고 키 입력란이 없습니다. [Claude, ChatGPT, Grok 구독 연결](subscription-clis.md)을 참고하세요. 내 컴퓨터의 서버라면 [로컬 모델 또는 자체 호스팅 모델 연결하기](local-self-hosted.md)를 참고하세요. 테스트가 실패하면 **Continue anyway**(그래도 계속)가 나타납니다. 이 버튼은 테스트를 통과하지 않은 채로 계정을 저장합니다.
 
@@ -64,13 +64,20 @@
 
 ## Connections 패널
 
-계정은 **Connections** 패널에서 관리합니다. 위에서 아래로 다음 항목이 표시됩니다.
+계정은 **Connections** 패널에서 관리합니다. 상단에는 탭 3개가 있습니다.
 
-- **Search models and accounts**(모델 및 계정 검색). 입력하는 대로 목록을 걸러 주는 검색 상자입니다. 모델이 8개 이상이면 표시됩니다.
-- **Add**는 **Add account** 창을 엽니다. **More actions**(추가 작업, 점 3개)에는 **Import account**(연결 가져오기), **Export all accounts**(모든 계정 내보내기), 정렬, 접기, 묶기가 있습니다.
-- **Jobs**(작업) 요약. **Main** 모델과 나머지 작업에 관한 문장 하나를 보여 줍니다. [작업별 모델 고르기](#choosing-the-model-for-each-job)를 참고하세요.
-- **Built-in model** 카드. [내장 모델 설정](local-model.md)을 참고하세요.
-- 내 계정 목록. 계정마다 저장한 모델이 그 아래에 있습니다. [연결 정리하기](organizing-connections.md)를 참고하세요.
+| 탭 | 표시되는 항목 |
+| --- | --- |
+| **Accounts**(계정) | 내 계정과 각 계정 아래에 저장된 모델입니다. [연결 정리하기](organizing-connections.md)를 참고하세요. |
+| **Jobs**(작업) | 작업마다 어떤 모델이 맡는지 표시합니다. [작업별 모델 고르기](#choosing-the-model-for-each-job)를 참고하세요. 주의가 필요한 작업이 있으면 탭에 표시됩니다. |
+| **Built-in**(내장) | **On this device** 아래에는 Marinara가 이 기기에서 실행하는 모델이 표시되며, 컴퓨터에서 발견한 모델 서버도 표시됩니다. [내장 모델 설정](local-model.md)을 참고하세요. 휴대폰에서는 표시할 항목이 있을 때만 탭이 나타납니다. |
+
+**Accounts** 탭 상단에는 다음 컨트롤이 있습니다.
+
+- **Add**는 **Add account** 창을 열고, **Import / Export**(가져오기 / 내보내기)는 **Import / Export Connections**(연결 가져오기 / 내보내기) 창을 엽니다. [내보내기와 가져오기](organizing-connections.md#export-and-import)를 참고하세요.
+- 입력하는 대로 목록을 걸러 주는 **Search N models**(모델 N개 검색) 검색 상자.
+- 검색 상자 옆의 **Sort accounts**와 **More actions**(추가 작업, 점 3개). **More actions**에는 **Select models**, **Export all accounts**(모든 계정 내보내기), 접기, 묶기, 배지 설정이 있습니다.
+- **New Folder**(새 폴더). [폴더](organizing-connections.md#folders)를 참고하세요.
 
 **계정**은 서비스 하나에 대해 저장한 키, 로그인 또는 주소 하나입니다. 같은 서비스의 키를 2개 쓴다면 계정도 2개입니다. **모델**은 계정에서 저장해 둔 AI 모델 하나입니다. 저장한 모델마다 자기 설정이 따로 있습니다.
 
@@ -80,9 +87,7 @@
 
 작업은 모델이 나 대신 하는 일입니다. **Main**(메인)은 채팅의 답변을 쓰고, **Agents**(에이전트)는 보조 에이전트를 실행합니다. 다른 작업은 그림을 만들거나, 말을 하거나, 에이전트를 위해 예/아니요 질문에 답합니다.
 
-패널 맨 위의 **Jobs** 요약에는 **Main** 행과 "Every other job that is on follows Main, except Images." 같은 문장 하나가 표시됩니다. Main을 따르는 작업은 Main 모델을 씁니다. 꺼진 작업은 **Jobs** 페이지에 나열됩니다. 계정이 꺼진 모델을 쓰는 작업처럼 문제가 있는 작업은 해결 버튼과 함께 따로 한 줄에 표시됩니다.
-
-모든 작업을 보려면 **All jobs**(모든 작업)나 **Jobs** 머리글을 클릭하세요. **Jobs** 페이지에는 작업이 다음 순서로 표시됩니다.
+모든 작업을 보려면 **Connections** 패널에서 **Jobs** 탭을 클릭하세요. Main을 따르는 작업은 Main 모델을 씁니다. 계정이 꺼진 모델처럼 문제가 있는 작업은 자체 모델과 수정 버튼이 함께 표시됩니다. **Jobs** 탭에는 다음 순서로 작업이 나열됩니다.
 
 | 부분 | 표시되는 항목 |
 | --- | --- |
@@ -91,7 +96,7 @@
 | **Follow Main**, **Follow Agents**(에이전트 따르기) | Main 모델이나 에이전트 모델을 쓰는 작업. 작은 버튼으로 표시됩니다. |
 | **Off**(꺼짐) | 아직 모델이 없는 작업. 작은 버튼으로 표시됩니다. **Pick**(선택)은 내 계정에 그 작업에 쓸 모델이 있다는 뜻입니다. **Add**는 모델이 없다는 뜻이고, **Set up**은 먼저 무언가를 설치해야 하는 작업이라는 뜻입니다. |
 
-모든 작업은 페이지에 한 번씩만 나옵니다. 목록으로 돌아가려면 페이지 맨 위의 **Connections**를 클릭하세요.
+이 페이지에는 Main, Agents, 미디어 작업 외에도 **Image reading**(이미지 읽기)과 **Schedules**(스케줄)가 있습니다. **Schedules**는 캐릭터 스케줄을 작성하는 모델입니다([스케줄](../conversation/schedules.md) 참고). 모델이 없으면 채팅 모델을 따르고, 그다음 Main을 따릅니다. 모든 작업은 페이지에 한 번씩만 나옵니다. 목록으로 돌아가려면 **Accounts** 탭을 클릭하세요.
 
 작업의 모델을 바꾸려면 그 행이나 버튼을 클릭하세요. 세 행을 빼면 그 작업의 **Model for**(용도별 모델) 창이 열립니다. **Decision**(판단)과 **Embeddings**(임베딩)는 각자의 컨트롤을 엽니다([Decision 모델](decision-models.md)과 [지원하는 AI 제공자](providers-reference.md#embeddings) 참고). **Dictation**(받아쓰기, 음성 인식)은 음성 입력 설정을 엽니다. **Voice**, **Dictation**, **Image reading**(이미지 읽기)의 톱니바퀴를 클릭하면 각각의 설정 창이 열립니다. Image reading의 설정 창에는 모델에 보내는 요청 내용이 있습니다([이미지 캡셔닝](../prompts/generation-parameters.md#what-the-reading-model-is-asked) 참고). **Voice** 모델을 고르면 음성 합성이 켜집니다.
 

@@ -9,7 +9,7 @@
 开始之前，先装好一个模型服务器，启动它，并在里面加载一个模型。比如从 `ollama.com` 下载 Ollama，按它的步骤拉取一个模型。Marinara 只负责连上服务器，不会替你启动它。服务器在你电脑上的某个网址响应请求，这个网址叫端点（endpoint）。
 
 1. 点击顶栏的 **Connections**(连接)，再点击 **Add**(添加)。**Add account**(添加账号) 窗口随即打开。
-2. 在 **Chat**(聊天) 下面点击你的服务器：**Ollama**、**LM Studio**、**KoboldCpp** 或 **llama.cpp**。这些卡片带有 **Self-hosted**(自托管) 标签。其他服务器点击 **OpenAI-compatible address**(OpenAI 兼容地址)。
+2. 点击你的服务器（在 **Search providers**(搜索服务商) 中输入名称，或点击 **Text**(文本) 筛选按钮）：**Ollama**、**LM Studio**、**KoboldCpp** 或 **llama.cpp**。这些卡片带有 **Self-hosted**(自托管) 标签。其他服务器点击 **OpenAI-compatible address**(OpenAI 兼容地址)。
 3. 检查 **Server address**(服务器地址)。上面这四种服务器会自动填好。其他服务器要自己输入地址。见下表。填写以 `/chat/completions` 结尾的完整聊天地址也可以。Marinara 会使用它前面的部分。
 4. **API key (optional)**(API 密钥，可选) 留空。多数本地服务器不需要密钥。想给账号起个名字，就填 **Name (optional)**(名称，可选)。
 5. 点击 **Connect**(连接)。Marinara 会测试这个地址。显示 **Connected** 就说明连上了服务器。
@@ -30,7 +30,7 @@
 
 - 为电脑或网络上的服务器新建账号时，账号一开始就带有一个 **Default** 模型。
 - 之后想添加，点击账号上的 **⋯**，选择 **Add model**。**Default** 是第一行。
-- **Default** 的用法与其他模型一样：在 **Jobs**(分工) 页面上为它分配 **Main**(主模型) 等工作，或在 **Model for this chat**(此聊天的模型) 中选择它。
+- **Default** 的用法与其他模型一样：在 **Jobs**(分工) 选项卡上为它分配 **Main**(主模型) 等工作，或在 **Model for this chat**(此聊天的模型) 中选择它。
 - 在面板里点击 **Default**，即可像具名模型一样为它单独设置参数、提示词预设等。
 
 **Default** 会在服务器位于你的电脑或网络上时显示，也适用于自带默认模型的 Grok CLI（见[订阅服务 CLI](subscription-clis.md)）。托管 API 服务需要模型名称。
@@ -85,6 +85,8 @@ PROVIDER_LOCAL_URLS_ENABLED=true
 ## 用这个模型做判定
 
 同一个模型也能回答判定问题，例如智能体激活检查，不需要再加载一份。在面板里点击这个模型上的 **⋯**，选择 **Use for…** → **Decision**。有模型名称的 OpenAI 兼容模型才会显示这一项。见 [Decision 模型](decision-models.md#on-a-server-you-already-run)。
+
+<a id="requests-go-in-task-order"></a>
 
 ## 请求按任务顺序处理
 

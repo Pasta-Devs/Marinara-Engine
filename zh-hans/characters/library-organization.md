@@ -8,7 +8,7 @@
 
 - 点击 **Download**(下载) 打开 [Card Browser](bot-browser.md)，在公开网站上查找角色。
 - 点击 **Open Library**(打开角色库)，用更大的整页网格查看同一批角色。
-- 点击 **New**(新建)（加号图标）打开 **Create Character**(创建角色) 窗口。
+- 点击 **New**(新建)（加号图标）打开 **Create character**(创建角色) 窗口。
 - 点击 **Import**(导入)（下载图标）导入角色文件，见[导入和导出角色卡](import-export.md)。
 - 点击 **Select**(选择)（对勾图标）开启选择模式，用于批量操作。
 
@@ -18,7 +18,7 @@
 
 ### 让 Characters 面板浮动（电脑）
 
-点击面板标题栏里的 **Float Characters**(让 Characters 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+点击面板标题栏里的 **Float Characters**(让 Characters 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
 
 <a id="search"></a>
 
@@ -89,7 +89,7 @@
 
 ### 把文件夹用作群聊名单
 
-每个文件夹同时也是一份保存好的群聊名单。设置有多个角色的聊天时，**Add from Folder**(从文件夹添加) 能一步把某个文件夹里的全部角色都加进来。见[群聊与 Conversation 模式群聊](../chats/group-chats.md)。
+每个文件夹同时也是一份保存好的群聊名单。设置有多个角色的聊天时，角色选择器里文件夹上的 **Add all**(全部添加) 能一步把它里面的全部角色都加进来。见[群聊与 Conversation 模式群聊](../chats/group-chats.md)。
 
 ## 收藏和标签
 
@@ -105,7 +105,7 @@
 
 ### 标签
 
-标签是 `fantasy` 或 `slow burn` 这样的标记，在角色编辑器里添加，见[创建和编辑角色](creating-and-editing-characters.md#metadata-tab)。在面板里，点击任意一行上的标签小标，列表就会筛选成带这个标签的角色。
+标签是 `fantasy` 或 `slow burn` 这样的标记，在角色编辑器里添加，见[基本信息](creating-and-editing-characters.md#basics)。在面板里，点击任意一行上的标签小标，列表就会筛选成带这个标签的角色。
 
 角色带有标签时，会出现一个带计数的 **Tags**(标签) 按钮，例如 **Tags (12)**。点击它展开完整的标签列表：
 
@@ -125,7 +125,7 @@
 
 操作栏上有两个按钮：
 
-- **Export**(导出) 会把选中的角色打包成一个名为 `marinara-characters.zip` 的 zip 文件下载，使用 Marinara 的原生格式。
+- **Export**(导出) 会打开 **Export Character**(导出角色) 窗口，供你选择格式。Marinara 会下载一个 zip 文件，每个角色各占一个文件；只选了一个角色时，则直接下载该角色的文件。见[批量导出角色](import-export.md#export-many-characters-at-once)。
 - **Delete** 删除选中的角色。删除前会先问你：**Delete N characters?**
 
 在选择模式下，还可以把选中的角色一起拖进某个文件夹。文件格式见[导入和导出角色卡](import-export.md)。

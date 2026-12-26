@@ -14,7 +14,7 @@ Passe Marinara Engine à une version plus récente, vérifie les mises à jour d
 | Termux sur Android | Exécute le lanceur, ou utilise l'APK Termux. Voir [Android (Termux)](#android-termux). |
 | iPhone ou iPad | Mets à jour l'appareil qui fait tourner le serveur. Voir [iPhone et iPad](#iphone-and-ipad). |
 
-L'installateur Windows, les lanceurs `start.bat` et `start.sh`, et Termux sont les anciennes façons de faire tourner Marinara. Dans cette version, ils fonctionnent encore et reçoivent des mises à jour, et une version ultérieure les supprimera. Voir [Passer d'une installation existante à une application](#move-an-existing-install-into-an-app).
+Les lignes Windows, `start.sh` et Termux correspondent aux anciennes façons de faire tourner Marinara. Pour passer à une application, voir [Passer d'une installation existante à une application](#move-an-existing-install-into-an-app).
 
 <a id="back-up-first"></a>
 
@@ -65,7 +65,7 @@ Le lanceur met Marinara à jour à chaque démarrage.
 
 Le lanceur récupère le code le plus récent, réinstalle ce qui a changé, reconstruit et démarre la nouvelle version. Si tu as modifié le code toi-même, il met tes modifications de côté et les remet en place après la mise à jour. S'il n'y arrive pas, il garde ta version actuelle et affiche une note. Il copie tes données avant la mise à jour, et il saute une mise à jour qui mènerait à une version plus ancienne que tes données (voir [Revenir à une ancienne version](#downgrading-to-an-older-version)). Cette copie exclut tes sauvegardes automatiques (les archives zip `marinara-automatic-backup` du dossier `backups/` à l'intérieur du dossier de données). Les autres sauvegardes de ce dossier sont tout de même copiées.
 
-Pour sauter la mise à jour une seule fois, lance `start.bat --skip-update`. Pour garder ta version installée d'un démarrage à l'autre, mets `AUTO_UPDATE_ENABLED=false` dans le fichier `.env` du projet. Cela désactive seulement les mises à jour automatiques. Les commandes manuelles et **Settings → Advanced → Check for Updates** (Paramètres → Avancé → Vérifier les mises à jour) fonctionnent toujours.
+Pour sauter la mise à jour une seule fois, lance `start.bat --skip-update`. Pour garder ta version installée d'un démarrage à l'autre, mets `AUTO_UPDATE_ENABLED=false` dans le fichier `.env` du projet. Cela désactive seulement les mises à jour automatiques. Les commandes manuelles et **Paramètres → Avancé → Serveur et mises à jour → Vérifier les mises à jour** fonctionnent toujours.
 
 Si le lanceur indique que Node.js est trop ancien, installe Node.js 24 LTS (Long Term Support, la version stable recommandée), puis relance Marinara. Tu peux aussi télécharger le tout dernier installateur depuis la page GitHub Releases et l'exécuter.
 
@@ -160,6 +160,8 @@ git checkout -B staging origin/staging
 
 ## Passer d'une installation existante à une application
 
+L'installateur Windows, les lanceurs `start.bat` et `start.sh`, et Termux fonctionnent encore et se mettent à jour dans cette version ; une version ultérieure les supprimera. L'[installation manuelle depuis le code source](installation/macos-linux.md#manual-setup-without-the-launcher) reste disponible.
+
 Les applications copient tes données. Ton installation existante reste telle quelle : tu peux donc y revenir jusqu'à ce que tu la supprimes.
 
 ### De l'installateur Windows ou d'un lanceur à l'application de bureau
@@ -233,11 +235,15 @@ Si ça n'a pas marché : quand le bouton **Apply Update** n'apparaît pas, Marin
 - Les copies Git dont l'application des mises à jour est désactivée affichent une commande manuelle que tu peux copier.
 - Les autres installations affichent un lien **Download** (télécharger) vers la version GitHub.
 
+<a id="refresh-the-app-in-your-browser"></a>
+
 ## Rafraîchir l'application dans ton navigateur
 
 Le bouton **Refresh App** (rafraîchir l'application) se trouve dans la même section **Updates**. Il ne met pas le serveur à jour. Il supprime le service worker (un petit script que ton navigateur utilise pour afficher les notifications) et tout ce qu'une ancienne version de Marinara avait stocké pour l'application, puis charge la version actuelle de la page. Tes chats et tes réglages restent.
 
 Utilise-le quand l'application semble ancienne ou reste blanche alors que le serveur est déjà à jour. Le bouton affiche **Refreshing…** pendant le traitement.
+
+<a id="your-data-and-optional-downloads"></a>
 
 ## Tes données et les téléchargements optionnels
 
@@ -245,34 +251,35 @@ Une mise à jour remplace le code de l'application, pas ton dossier de données 
 
 - **Packages optionnels.** Quand tu mets à jour depuis une version qui embarquait les agents, cartes, appels ou jeux Conversation d'origine, le premier démarrage télécharge les packages optionnels correspondants. Tes sélections, tes réglages et ton historique restent. Garde le serveur connecté pour ce premier démarrage. Si la source de téléchargement est injoignable, Marinara réessaie au démarrage suivant et ne supprime rien.
 - **Langue des guides.** Si tu utilises une langue de documentation téléchargée, choisie dans **Settings → General → Documentation Language** (Paramètres → Général → Langue de la documentation), le premier démarrage après une mise à jour l'actualise. Si elle est injoignable, Marinara garde ton pack installé, affiche en anglais les guides manquants et réessaie au démarrage suivant.
+- **Comptes Music & Sound Effects.** Quand tu mets à jour depuis une version sans ce type de compte, chaque compte Audio dont la génération est activée reçoit un compte Music & Sound Effects distinct. Les anciens réglages ElevenLabs autonomes de Game peuvent créer le leur : tu peux donc en voir plusieurs. Les comptes de synthèse vocale et les attributions de voix restent inchangés, tout comme les ID des comptes Game enregistrés. La génération ne fonctionne que si le compte migré correspondant est disponible et que son option de musique ou d'effets sonores est activée. Sinon, choisis un autre compte adapté. Supprimer un compte migré ne le recrée pas au redémarrage. Les points de terminaison restaurés depuis un profil restent indisponibles tant que tu ne les as pas vérifiés et enregistrés localement.
+- **Chats connectés.** Les liens créés avant le choix **Hors personnage** / **Partie de l'histoire** continuent de fonctionner. Ils comptent comme une partie de l'histoire si **Temps passé ensemble** ou **Autoriser les messages privés des personnages** était activé, et comme hors personnage sinon. Voir [Chats connectés](chats/connected-chats.md).
 - **Langue de l'interface.** Les packs de langue de l'interface sont un téléchargement séparé et manuel. Lors de la première mise à jour depuis une version qui incluait les traductions, l'interface revient à l'anglais. Choisis de nouveau ta langue dans **Settings → General → Language** (Paramètres → Général → Langue). Les mises à jour suivantes conservent les packs téléchargés. Utilise **Refresh language pack** (actualiser le pack de langue) pour obtenir les nouvelles traductions. Les traductions manquantes s'affichent en anglais.
 
 <a id="updating-from-250"></a>
 
-## Mettre à jour depuis la version 2.5.0
+## Serveurs partagés après une mise à jour
 
-Les étapes ci-dessus restent les mêmes. Quelques changements touchent un serveur utilisé par d'autres appareils ou d'autres personnes. Ouvre les détails si c'est ton cas.
+Les étapes de mise à jour sont les mêmes pour un serveur utilisé par d'autres appareils ou personnes. Après une mise à jour depuis la version 2.5.0 ou une version antérieure, vérifie ces points :
 
-<details>
-<summary>Changements pour les serveurs partagés</summary>
-
-- **Un reverse proxy ou un tunnel sur le même ordinateur.** Les visiteurs que nginx, Caddy, Cloudflare Tunnel, Tailscale Serve ou ngrok transmettent à Marinara comptent désormais comme distants. Sans connexion, ils voient la page de configuration, et les sauvegardes et les autres actions protégées demandent le secret d'administration. Voir [Reverse proxies et tunnels sur le même ordinateur](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
+- **Un reverse proxy ou un tunnel sur le même ordinateur.** Les visiteurs que nginx, Caddy, Cloudflare Tunnel, Tailscale Serve ou ngrok transmettent à Marinara comptent comme distants. Sans connexion, ils voient la page de configuration, et les sauvegardes et les autres actions protégées demandent le secret d'administration. Voir [Reverse proxies et tunnels sur le même ordinateur](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
 - **Exception de connexion Tailscale.** Les connexions directes vers l'adresse Tailscale de cet ordinateur passent toujours sans connexion. Les autres connexions depuis `100.64.0.0/10` ne passent plus sans connexion, et les visiteurs de Tailscale Serve et Funnel doivent se connecter. Voir [Contournement Tailscale et Docker](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
-- **Docker avec un mot de passe ou une liste d'autorisation.** Avec une connexion définie (connexion d'application ou Basic Auth), le navigateur de l'ordinateur hôte doit désormais lui aussi la fournir. Il en va de même avec `TRUSTED_AUTH_PROXY`, sauf si c'est le proxy qui se connecte. Si seule `IP_ALLOWLIST` est définie, le navigateur de l'hôte est refusé à moins que tu ne listes la passerelle du conteneur : utilise donc une connexion. Voir [Contournement Tailscale et Docker](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
+- **Docker avec un mot de passe ou une liste d'autorisation.** Avec une connexion définie (connexion d'application ou Basic Auth), le navigateur de l'ordinateur hôte doit lui aussi la fournir. Il en va de même avec `TRUSTED_AUTH_PROXY`, sauf si c'est le proxy qui se connecte. Si seule `IP_ALLOWLIST` est définie, le navigateur de l'hôte est refusé à moins que tu ne listes la passerelle du conteneur : utilise donc une connexion. Voir [Contournement Tailscale et Docker](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Chats et profils déplacés vers une autre installation.** Un journal de chat, un profil de réglages ou un profil complet n'emporte plus son **Discord Mirror** (miroir Discord), son **DeepLX URL** (URL DeepLX), sa **DeepL API Key** (clé API DeepL) ni son **Intiface URL** (URL Intiface) vers une autre installation. Saisis-les de nouveau là-bas. Tes propres profils, ainsi qu'un profil complet restauré sur la même installation, les conservent.
 - **Verrouillé après une mise à jour ?** Voir [Verrouillé après une mise à jour](REMOTE_ACCESS.md#locked-out-after-updating).
-
-</details>
 
 <a id="downgrading-to-an-older-version"></a>
 
 ## Revenir à une ancienne version
 
-Revenir en arrière n'est pas toujours possible. Les versions récentes enregistrent les données dans un format de stockage plus récent, et une build refuse les données dans un format plus récent que celui qu'elle connaît. La version 2.5.4 utilise le format de stockage 13. Pour revenir à la version 2.5.3, restaure une sauvegarde complète faite avant la mise à niveau.
+Une ancienne build ne peut pas ouvrir des données enregistrées dans un format de stockage plus récent. Le format de stockage est un numéro qui décrit la façon dont Marinara organise tes données sur le disque. Il est distinct du numéro de version et ne change que lorsque cette organisation change. La version 2.5.4 utilise le format de stockage 13, que la version 2.5.3 ne peut pas ouvrir.
 
-Les formats 8, 9 et 10 ont ajouté les avatars MMD, les liens entre connexions et comptes, et les avatars GLB/FBX. Depuis le format 11, les personas sont enregistrés sous forme de fiches de personnage. Le format 12 les a déplacés dans la table des personnages. Le format 13 a déplacé les entrées de **Chat Summary** des métadonnées du chat vers une table distincte.
+Le lanceur saute une mise à jour automatique qui mènerait à une version incompatible, et l'outil de mise à jour intégré refuse de l'appliquer. Pour revenir à une ancienne build :
 
-Le lanceur saute une mise à jour automatique qui mènerait à une version incompatible, et le programme de mise à jour intégré refuse d'en appliquer une. Pour revenir à une build plus ancienne, arrête Marinara et restaure une sauvegarde complète faite avant ta mise à jour. La commande de conversion des fichiers de chat ci-dessous ne peut pas convertir les réglages des avatars MMD. Ne change pas le numéro de format à la main.
+1. Arrête Marinara.
+2. Restaure une sauvegarde complète faite avant la mise à jour. Voir [Sauvegarder et restaurer Marinara](data/backup-and-restore.md).
+3. Démarre l'ancienne build.
+
+Ne change pas le numéro de format à la main. Quand tes données sont passées au format 12, Marinara a conservé les anciens fichiers de persona, y compris les éventuelles copies `.pre-v11` antérieures, dans `storage/tables/personas.pre-v12/`.
 
 Si tes données sont antérieures au format de stockage 8, une conversion en une seule commande peut remettre les fichiers de chat dans leur ancienne organisation. Voir [Les chats n'affichent aucun message après un retour à une ancienne version](TROUBLESHOOTING.md#chats-show-no-messages-after-switching-to-an-older-version).
 

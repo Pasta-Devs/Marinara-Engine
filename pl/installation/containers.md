@@ -68,7 +68,7 @@ docker volume inspect PROJECT_marinara-data
 
 W miejsce `PROJECT_marinara-data` wstaw nazwę, którą wypisało pierwsze polecenie.
 
-Przy pierwszym starcie Marinara tworzy też wewnątrz woluminu pusty plik ustawień `/app/data/.env`. Tam dopisuje się ustawienia serwera. Przetrwają restarty i aktualizacje obrazu. Zobacz [Konfiguracja serwera](../CONFIGURATION.md).
+Przy pierwszym starcie Marinara tworzy też wewnątrz woluminu pusty plik ustawień `/app/data/.env`. Tam dopisuje się ustawienia serwera. Przetrwają restarty i aktualizacje obrazu. To nie jest plik `.env` obok `docker-compose.yml`: Compose czyta tamten plik tylko po to, żeby uzupełnić wartości `${...}` w `docker-compose.yml`, takie jak `PORT` i `TRUSTED_HOSTS`. Żaden inny wiersz z tego pliku nie trafia do aplikacji Marinara Engine. Zobacz [Konfiguracja serwera](../CONFIGURATION.md).
 
 Przy każdym starcie kontener poprawia właściciela folderu z danymi, żeby aplikacja mogła w nim zapisywać. Startuje jako root, poprawia właściciela, a potem przełącza się na użytkownika innego niż root. Działa to zarówno dla woluminu, jak i dla folderu podmontowanego z komputera.
 
@@ -108,7 +108,7 @@ W środowiskach Docker Desktop, OrbStack i rootless Docker (Docker bez uprawnie�
    docker compose up -d
    ```
 
-6. Na drugim urządzeniu otwórz `http://YOUR_COMPUTER_IP:7860`. Jeśli ustawiono `PORT`, użyj tego portu. Strona poprosi o dane logowania.
+6. Na drugim urządzeniu otwórz `http://YOUR_COMPUTER_IP:7860`. Jeśli ustawiono `PORT`, użyj tego portu. Strona poprosi o dane logowania. Jak znaleźć adres IP komputera, opisuje sekcja [Samodzielne znajdowanie adresu](../REMOTE_ACCESS.md#find-the-address-yourself).
 
 Jeśli pominiesz `BASIC_AUTH_USER` i `BASIC_AUTH_PASS`, strona poprosi zamiast tego o jednorazowy kod konfiguracji. Znajdź go w logach, a potem wpisz na stronie razem z nową nazwą użytkownika i hasłem.
 

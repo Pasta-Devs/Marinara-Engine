@@ -11,8 +11,8 @@
 工具栏有这些控件。
 
 - **Search entries…** 输入框按名称、关键词或内容筛选条目。
-- 排序菜单的选项有 **Order**、**Entries**、**Name A→Z**、**Name Z→A**、**Tokens ↓**、**Keys ↓**、**Fired ↓**、**Newest** 和 **Oldest**。带 ↓ 的选项按从高到低排序。
-- **Select**(选择) 开启多选，可以一次复制、移动或删除多个条目。
+- 排序菜单的选项有 **Prompt order**(提示词顺序)（先按条目在提示词中的位置，再按每个位置内的 **Order**）、**Entries**、**Name A→Z**、**Name Z→A**、**Tokens ↓**、**Keys ↓**、**Fired ↓**、**Newest** 和 **Oldest**。带 ↓ 的选项按从高到低排序。
+- **Select**(选择) 开启批量编辑，可以一次修改、复制、移动或删除多个条目。见[一次编辑多个条目](#edit-many-entries-at-once)。
 - **Add Folder**(添加文件夹) 新建一个文件夹（见[条目文件夹](#entry-folders)）。
 - **Add Entry**(添加条目) 在列表顶部新建一个空白条目。
 
@@ -216,6 +216,43 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 
 开启 **Recursive**(递归) 后，Marinara 会把已激活条目展开后的内容再扫描一遍。宏产生的文本也能触发更多条目。
 
+<a id="edit-many-entries-at-once"></a>
+
+## 一次编辑多个条目
+
+1. 在 **Entries** 选项卡里点击 **Select**。提示会说明已进入批量编辑模式。
+2. 勾选需要的条目，或点击 **Select all**(全选)，选中所有符合当前搜索的条目。按住 <kbd>Shift</kbd> 点击条目，可以选择一个范围。
+3. 修改设置。对一个选中条目的改动会应用到所有选中条目。条目的名称、描述、关键词和内容仍各自独立。
+4. 也可以使用 **Bulk edit N entries**(批量编辑 N 个条目) 面板：
+   - **Status**(状态)：**Enable**(启用)、**Disable**(禁用)、**Constant on**(开启常驻) 或 **Constant off**(关闭常驻)。
+   - **Folder**(文件夹)：选择文件夹，或 **No folder (top level)**(无文件夹（顶层）)，再点击 **Move**(移动)。
+   - **Keys**(关键词)：选择 **Primary keys**(主关键词) 或 **Secondary keys**(次关键词)，输入用逗号分隔的关键词，再点击 **Add**(添加) 或 **Remove**(移除)。
+   - **Order, depth**(顺序、深度)：**Set order**(设置顺序) 和 **Set depth**(设置深度)。
+   - **Probability**：填入新值，留空则为始终。
+5. 要把选中条目复制或移动到另一本世界书，点击 **Copy**(复制) 或 **Move**，再选择 **Destination lorebook**(目标世界书)。**Delete**(删除) 会在确认后删除条目。
+6. 点击 **Done**(完成) 退出批量编辑。
+
+## 给条目添加参考图
+
+一个条目最多可以附带四张 **Reference images**(参考图)，例如地图或头像。条目激活时，如果模型支持图片且请求还有空间，Marinara 可能会随提示词一起发送这些图片。略去图片绝不会丢掉条目文本。
+
+1. 打开条目的面板。
+2. 在 **Reference images** 下点击 **Add image**(添加图片)，选择一个不超过 5 MB 的 PNG、JPEG 或 WebP 文件。
+
+如果模型不支持图片，或者请求里已经有太多图片，Marinara 会跳过图片并显示提示。条目文本和图片说明仍然会发送。
+
+## 检查世界书的问题
+
+**Entries** 选项卡顶部的 **Check lorebook**(检查世界书) 面板会列出可能不符合预期的条目，例如：
+
+- 没有关键词且不是 **Constant** 的条目，或内容为空的条目
+- 太短或属于常用词的关键词，可能过于频繁地触发
+- 与其他条目共用的关键词，或与其他条目重复的内容
+- 无效或非常慢的 **Regex** 关键词，会按普通文本匹配
+- 超过 Token 上限或已关闭的条目
+
+用 **Errors**(错误)、**Warnings**(警告) 或 **Notes**(备注) 筛选列表，点击 **Go to entry**(转到条目) 打开条目。没有问题时，面板会说明。
+
 ## 关键词测试工具
 
 **Entries** 选项卡顶部的 **Keyword test**(关键词测试) 面板不用聊天就能检验关键词。
@@ -240,7 +277,7 @@ Decision 陈述会增加模型请求，并且共用 **Decision statements per tu
 - **Clone folder**(克隆文件夹) 会复制这个文件夹，连同里面所有的条目和子文件夹。
 - **Delete folder**(删除文件夹) 只删除文件夹本身，里面的内容会移到顶层。
 
-只有按 **Order** 排序且没有搜索时，文件夹才会以分组形式显示。否则你看到的是平铺列表，并附有提示 **Folder view paused (clear search and sort by Order)**。
+只有按 **Prompt order** 排序且没有搜索时，文件夹才会以分组形式显示。否则你看到的是平铺列表，并附有提示 **Folder view paused (clear search and sort by Order)**。
 
 ## 故障排查
 

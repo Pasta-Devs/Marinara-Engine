@@ -192,7 +192,7 @@ Die Desktop-App antwortet nur dem eigenen Computer, solange die Zeile `HOST` in 
 3. Klick in Marinara unter **Settings → Advanced → Server & Updates** (Einstellungen → Erweitert → Server und Updates) auf **Restart Server** (Server neu starten).
 4. Richte eine Anmeldung ein. Siehe [Fernzugriff](../REMOTE_ACCESS.md#option-1-login-recommended).
 
-Unter **Settings → Advanced → Access** (Einstellungen → Erweitert → Zugriff) siehst du dann die Adresse für dein Handy und einen QR-Code dazu.
+Unter **Settings → Advanced → Access** (Einstellungen → Erweitert → Zugriff) siehst du dann die Adresse für dein Handy und einen QR-Code dazu. Die weiteren Schritte findest du unter [Zugriff von einem Handy oder Tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 <a id="let-professor-mari-change-marinaras-own-code"></a>
 
@@ -201,6 +201,8 @@ Unter **Settings → Advanced → Access** (Einstellungen → Erweitert → Zugr
 Der Quellcode-Modus ist für alle, die [Professor Mari](../home/professor-mari.md) ändern lassen wollen, wie Marinara selbst funktioniert. Die App führt Marinara dann aus einer Kopie des Quellcodes aus, also der Dateien, aus denen das Programm gebaut wird, und Professor Mari kann diese Kopie bearbeiten. Für etwas anderes brauchst du ihn nicht. Er ist aus, bis du ihn einschaltest.
 
 Prüf vorher, ob auf dem Laufwerk, auf dem `desktop-settings.json` liegt, 4 GB frei sind (siehe [Deine Daten und Einstellungen finden](#find-your-data-and-settings)). Etwa 2,5 GB davon bleiben belegt.
+
+<a id="turn-on-source-mode"></a>
 
 ### Quellcode-Modus einschalten
 
@@ -237,29 +239,29 @@ Die App sagt, was fehlgeschlagen ist, und führt ihre eingebaute Version aus. De
 
 Die App lehnt eine Änderung ab, die deine Daten so speichern würde, dass die eingebaute Version sie nicht lesen kann. Marinara läuft dann weiter wie vorher.
 
-### Wenn sich die App aktualisiert
+### Wenn die App ein Update erhält
 
-Die App aktualisiert sich wie immer, und die Änderungen in deiner Kopie kommen mit. Ist der Quellcode-Modus an, passiert nach dem Update Folgendes:
+Die App erhält ihre Updates wie gewohnt, und die Änderungen in deiner Kopie kommen mit. Ist der Quellcode-Modus an, passiert nach dem Update Folgendes:
 
-1. Marinara startet mit der eingebauten Version, du kannst also gleich weitermachen.
-2. Die App lädt den Quellcode der neuen Version herunter und überträgt die Änderungen darauf. Ein Fortschrittsfenster zeigt, wie weit sie ist. **Cancel** bricht den Vorgang vorerst ab.
-3. Ist die neue Kopie gebaut, startet Marinara neu, und eine Antwort, die es gerade schreibt, wird dabei abgebrochen. Danach läuft es aus der neuen Kopie, und die App löscht die alte.
+1. Marinara startet mit der eingebauten Version, damit du sofort weitermachen kannst.
+2. Die App lädt den Quellcode der neuen Version herunter und übernimmt deine Änderungen darin. Ein Fortschrittsfenster zeigt, wie weit sie ist. **Abbrechen** stoppt den Vorgang vorerst.
+3. Wenn die neue Kopie gebaut ist, startet Marinara neu. Eine Antwort, die es gerade schreibt, wird dabei abgebrochen. Danach läuft Marinara aus der neuen Kopie, und die App löscht die alte.
 
-Dabei lädt die App etwa 150 MB herunter, dazu die Bibliotheken, die in dieser Version neu sind. Es müssen 2 GB frei sein. Bist du offline oder klickst du auf **Cancel**, behält die App deine alte Kopie und versucht es beim nächsten Start noch einmal.
+Dabei werden etwa 150 MB und die Bibliotheken heruntergeladen, die in dieser Version neu sind. Dafür müssen 2 GB frei sein. Bist du offline oder klickst auf **Abbrechen**, behält die App deine alte Kopie und versucht es beim nächsten Start erneut.
 
 Ist der Quellcode-Modus aus, lädt die App nach einem Update nichts herunter. Die Änderungen kommen mit, wenn du den Quellcode-Modus wieder einschaltest.
 
 ### Wenn eine Änderung nicht zur neuen Version passt
 
-In einer neuen Version kann in den Zeilen, die du oder Professor Mari geändert habt, anderer Text stehen. Die App nennt dann diese Dateien, höchstens zehn davon, und übernimmt nichts. Alle stehen in `logs/server.log` im Datenordner. Marinara läuft mit der eingebauten Version, der Quellcode-Modus ist aus, und deine alte Kopie bleibt, wie sie war.
+Eine neue Version kann in denselben Zeilen, die du oder Professor Mari geändert habt, anderen Text enthalten. Die App nennt dann bis zu zehn dieser Dateien und übernimmt nichts. `logs/server.log` im Datenordner nennt sie alle. Marinara führt die eingebaute Version aus, der Quellcode-Modus ist aus, und deine alte Kopie bleibt unverändert.
 
-1. Klick in dieser Meldung auf **Accept**, um ohne die Änderungen an diesen Dateien weiterzumachen. Alle anderen Änderungen kommen mit. Willst du das später tun, schalte den Quellcode-Modus wieder ein. Die App nennt dieselben Dateien, bevor du zustimmst.
-2. Läuft Marinara aus der neuen Kopie, bitte Professor Mari, die fehlenden Änderungen noch einmal zu machen. Sie findet sie im Ordner `left-out-changes` der neuen Kopie, neben den Dateien, wie sie vor der Änderung waren. **Settings → Advanced → Source mode** zeigt, wo dieser Ordner ist.
+1. Klick in dieser Meldung auf **Accept**, um ohne die Änderungen an diesen Dateien weiterzumachen. Alle anderen Änderungen kommen mit. Wenn du das später machen willst, schalte den Quellcode-Modus wieder ein. Die App nennt dieselben Dateien, bevor du zustimmst.
+2. Wenn Marinara aus der neuen Kopie läuft, bitte Professor Mari, die fehlenden Änderungen noch einmal vorzunehmen. Sie findet sie im Ordner `left-out-changes` der neuen Kopie, neben den Dateien in ihrem Zustand vor der Änderung. **Settings → Advanced → Source mode** zeigt, wo dieser Ordner ist.
 3. Lösch den Ordner `left-out-changes`, wenn du ihn nicht mehr brauchst.
 
-Die App behält auch die alte Kopie mit allen Änderungen, im Ordner `source` neben `desktop-settings.json`. Der Name ihres Ordners enthält die alte Versionsnummer. Du kannst ihn löschen, zusammen mit dem gleichnamigen Ordner, der auf `.tools` endet.
+Die App behält außerdem die alte Kopie mit all ihren Änderungen im Ordner `source` neben `desktop-settings.json`. Der Ordner trägt die alte Versionsnummer im Namen. Du kannst ihn zusammen mit dem gleichnamigen Ordner löschen, dessen Name auf `.tools` endet.
 
-Eine Änderung kann auch passen und trotzdem mit der neuen Version nicht funktionieren, sodass die neue Kopie sich zuerst nicht bauen lässt oder nicht startet. Dann behält die App die alte Kopie ebenfalls. Siehe [Wenn das Bauen fehlschlägt](#if-a-build-fails).
+Eine Änderung kann auch passen, aber mit der neuen Version nicht funktionieren, sodass sich die neue Kopie zunächst nicht bauen oder starten lässt. Dann behält die App die alte Kopie ebenfalls. Siehe [Wenn das Bauen fehlschlägt](#if-a-build-fails).
 
 ### Quellcode-Modus ausschalten
 

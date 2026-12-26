@@ -51,7 +51,7 @@ API形式のワークフローは、通常のビジュアルエディターの�
 
 ## ComfyUIの動画ワークフロー
 
-**Images & video**(画像と動画)で**ComfyUI**のアカウントを追加し、その動画モデルを開きます。必須の**ComfyUI workflow (optional)**(ComfyUIワークフロー、任意)欄に、API形式のワークフローを貼り付けます。WAN 2.2をはじめとするローカルの動画グラフも、同じワークフローがComfyUIで動作し、コアの**SaveVideo**ノードなどの出力からMP4を保存できるのであれば利用できます。
+**Images & video**(画像と動画)で**ComfyUI**のアカウントを追加し、その動画モデルを開きます。**ComfyUI workflow (required)**(ComfyUIワークフロー、必須)欄に、API形式のワークフローを貼り付けます。WAN 2.2をはじめとするローカルの動画グラフも、同じワークフローがComfyUIで動作し、コアの**SaveVideo**ノードなどの出力からMP4を保存できるのであれば利用できます。
 
 動画のワークフローでは、次のプレースホルダーを引用符の中に入れて使えます。
 
@@ -60,9 +60,14 @@ API形式のワークフローは、通常のビジュアルエディターの�
 | `%prompt%`               | 組み立てたシーンまたはアニメーションのプロンプト。                  |
 | `%width%`, `%height%`    | 480pは`832×480`、720pは`1280×720`。9:16では縦横が入れ替わります。 |
 | `%seed%`                 | 新しいランダムな32ビットのシード。                                  |
-| `%length%`               | 16 fps換算のフレーム数で表したクリップの長さ。                      |
+| `%length%` | 接続の**Frames per second (FPS)**(フレームレート(FPS)、デフォルトは16)に基づくフレーム数で表したクリップの長さ。 |
+| `%fps%` | 接続のフレームレート。1から120まで。 |
+| `%length_s%`、`%duration_seconds%` | 秒単位のクリップの長さ。 |
 | `%model%`                | 接続にModelが設定されている場合はその値。                           |
 | `%reference_image_name%` | ComfyUIの**LoadImage**ノード用の、アップロードした先頭フレームのファイル名。 |
+| `%reference_image%` | 最初のフレームのbase64データ。この形式で受け取るワークフロー向けです(SwarmUIにはこちらが必要です)。 |
+
+LTX 2.3の絵コンテワークフローでは、`%global_prompt%`、`%local_prompts%`、`%segment_lengths%`も使えます。[LTX 2.3絵コンテ](ltx-2-3-storyboards.md#placeholders)を参照してください。
 
 Marinaraは`/prompt`でワークフローをキューに入れ、`/history`を監視して、`gifs`または`images`の出力に記載されたMP4をダウンロードします。画像から動画を作る操作では`%reference_image_name%`が渡されますが、テキストだけの接続テストでは渡されません。同じワークフローで両方に対応させたいときは、この入力を必須にしないでください。
 
@@ -192,7 +197,7 @@ RunPodのワークフローはbase64の生データのプレースホルダー�
 
 - [画像生成プロバイダーと設定](image-providers.md)では、対応しているすべての画像サービスと共通の画像設定を説明しています。
 - [シーン動画の生成](scene-video.md)では、動画の接続とシーン動画に関わるすべての画面を説明しています。
-- [Game ModeのLTX 2.3絵コンテ](../game/ltx-2-3-storyboards.md)では、LTX DirectorのAPIワークフロー、プレースホルダー、おすすめのGameの設定を説明しています。
+- [Game ModeのLTX 2.3絵コンテ](ltx-2-3-storyboards.md)では、LTX DirectorのAPIワークフロー、プレースホルダー、おすすめのGameの設定を説明しています。
 - [画像スタイルプロファイル](style-profiles.md)では、Marinaraで使い回せるプロンプトのスタイルを説明しています。
 - [Illustratorエージェント](illustrator-agent.md)では、シーンの自動イラスト生成を説明しています。
 - [サーバー設定リファレンス](../CONFIGURATION.md)では、ローカルネットワークからのアクセスとComfyUIのタイムアウトを説明しています。

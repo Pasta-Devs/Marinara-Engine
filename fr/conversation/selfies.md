@@ -51,7 +51,7 @@ Tape `/selfie` dans le champ du message ou clique sur **Selfie** dans la **Galle
    - `/selfie me in the rain` : ton persona. Tu peux aussi utiliser `myself` ou son nom.
    - `/selfie Emma with="James, me" at the beach` : un selfie de groupe. Emma le prend, James et toi y figurez. `with=` vient après le nom et accepte jusqu'à 6 personnes. Indique leur nom complet, un prénom porté par un seul personnage ou `me`.
 2. Clique sur **Send** ou appuie sur <kbd>Enter</kbd> si **Send on Enter** est activé pour ton mode de chat. Si le menu des commandes est encore ouvert, appuie de nouveau sur <kbd>Enter</kbd> pour envoyer.
-3. Si **Expose media prompts before sending** est activé (dans **Settings → Generations → Overall Generations**), relis ou modifie le prompt et clique sur **Generate**. Annuler n'envoie aucune requête.
+3. Si **Afficher les prompts médias avant l'envoi** est activé (dans **Paramètres → Images et vidéo → Générations en général**), relis ou modifie le prompt et clique sur **Generate**. Annuler n'envoie aucune requête.
 
 Le selfie arrive dans un nouveau message de la personne qui le prend et est enregistré dans la Gallery. Ton propre selfie est publié comme ton message, sans demander de réponse. Envoie un message quand tu veux que les personnages répondent. Les réponses suivantes reçoivent une courte note sur l'image, comme pour un selfie envoyé par un personnage.
 
@@ -92,7 +92,7 @@ Si ça n'a pas marché : quand tu vois le texte littéral `[selfie...]` dans un 
 3. Modifie les prompts si tu le veux, y compris les **Character prompts**. Choisis un **Image model**, ou garde **Chat's image provider**.
 4. Clique sur **Generate image**.
 
-La nouvelle image remplace l'ancienne dans le message. L'ancienne reste dans la Gallery. Chaque essai est une requête d'image. Les images faites avant l'existence de cette option utilisent le compte de selfie du chat, et leurs prompts négatifs et de personnage n'ont pas été enregistrés.
+La nouvelle image remplace l'ancienne dans le message. L'ancienne reste dans la Gallery. Si tu laisses le prompt inchangé, la nouvelle image garde la phrase qui décrit ce qu'elle montre. Si tu modifies le prompt ou les **Prompts de personnage**, ou si tu utilises **Retoucher par inpainting**, elle n'en a plus. Chaque essai est une requête d'image.
 
 <a id="video-messages"></a>
 
@@ -113,7 +113,7 @@ Ouvre **Chat Settings → Agents → Illustrator Settings**, **Video messages**.
 - **Video model** : le compte vidéo. **Default video provider** utilise ton compte par défaut.
 - **First frame** : l'image de départ du clip (voir ci-dessous).
 
-`/video` et le bouton **Video** de la Gallery fonctionnent dans les deux cas et ignorent l'intervalle. Balayer une réponse qui a envoyé un clip laisse le nouveau swipe envoyer le sien. Dans un chat de groupe, chaque personnage peut envoyer un clip par réponse, jusqu'à **Videos per reply** (3 par défaut) sous **Settings → Generations → Video Generation**.
+`/video` et le bouton **Video** de la Gallery fonctionnent dans les deux cas et ignorent l'intervalle. Balayer une réponse qui a envoyé un clip laisse le nouveau swipe envoyer le sien. Dans un chat de groupe, chaque personnage peut envoyer un clip par réponse, jusqu'à **Vidéos par réponse** (3 par défaut) sous **Paramètres → Images et vidéo → Génération de vidéos**.
 
 Options de **First frame** :
 
@@ -122,9 +122,9 @@ Options de **First frame** :
 - **Avatar or sprite** : l'avatar, ou un sprite en pied s'il n'y a pas d'avatar.
 - **Prompt only (no picture)** : certains workflows ComfyUI échouent sans image. Si **Send Avatar References** inclut les vidéos, cela lit **Prompt only** (avatar de Send Avatar References) et démarre depuis l'avatar.
 
-Avec **Expose media prompts before sending** activé, tu relis le prompt du selfie avec le prompt du clip.
+Avec **Afficher les prompts médias avant l'envoi** activé, tu relis le prompt du selfie avec le prompt du clip.
 
-Les images dans d'autres formats, comme WebP, sont converties pour le service vidéo. Un message vidéo est une requête vidéo, plus une requête d'image quand il démarre d'un nouveau selfie. Ton **Prompt Model** écrit le prompt vidéo, et **Settings → Generations → Video Generation Prompt Overrides → Conversation Video Message** contient ses instructions.
+Les images dans d'autres formats, comme WebP, sont converties pour le service vidéo. Un message vidéo est une requête vidéo, plus une requête d'image quand il démarre d'un nouveau selfie. Ton **Prompt Model** écrit le prompt vidéo, et ses instructions se trouvent dans **Paramètres → Images et vidéo → Remplacements de prompt**, sous **Modèles de prompts vidéo** (voir [Remplacements de prompt pour les images et les vidéos](../media/prompt-overrides.md)).
 
 ## Référence : le tag selfie
 

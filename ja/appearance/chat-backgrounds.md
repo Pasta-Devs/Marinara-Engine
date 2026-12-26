@@ -4,25 +4,20 @@
 
 チャットの背景は、すべてのチャットモードで表示されます。Conversationのチャットでは、**Conversation Theme**(Conversationのテーマ)のグラデーションが画像の上に重なったままになり、**Conversation background image opacity**(Conversationの背景画像の不透明度)で画像をどのくらい強く表示するかを決めます。[外観の設定](appearance-settings.md)を参照してください。
 
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
+
 ## チャットの背景を変える
 
 始める前に: 変更したいチャットを開いてください。選んだ背景はそのチャットに適用されます。
 
-1. **Settings**(設定)を開き、**Appearance**(外観)、**App**(アプリ)ボタンの順に進みます。
-2. **Backgrounds**(背景)で**Browse library**(ライブラリーを見る)をタップします。
-3. 画像をタップします。その画像がこのチャットの背景になり、ウィンドウが閉じます。
+1. **Settings → Appearance → Backgrounds**(設定 → 外観 → 背景)を開きます。背景の設定には現在の画像のプレビューが表示されます。何も選んでいないときは**Default background**(デフォルトの背景)と表示されます。その下には**Recent**(最近)の背景が最大3つ並び、1回タップするだけで選べます。
+2. **Choose from library**(ライブラリーを閲覧)をクリックします。**Background library**(背景のライブラリー)ウィンドウが開きます。
+3. サムネイルをクリックします。チェックマークが付き、その画像がこのチャットの背景になって、ウィンドウが閉じます。
 
-自分の画像を使うには、先にインポートしてください([背景のインポート](#import-a-background)を参照)。
+デフォルトの背景に戻すには、プレビューの**Reset to default**(デフォルトに戻す)をクリックするか、選択中のサムネイルをもう一度クリックします。自分の画像を使うには、先にインポートしてください([背景のインポート](#import-a-background)を参照)。
 
-## 背景の場所
-
-1. **Settings**(設定)を開きます。
-2. **Appearance**(外観)タブを選び、**App**(アプリ)ボタンを選びます。
-3. **Backgrounds**(背景)セクションを探します。
-
-このセクションには、**Chat Background**(チャットの背景)ピッカー、**Background Blur**(背景のぼかし)スライダー、**Conversation background image opacity**と**Chat List Backgrounds**(チャット一覧の背景)の設定があります([外観の設定](appearance-settings.md)を参照)。
-
-ピッカーには現在の背景のプレビューが表示されます。何も選んでいないときは**Default background**と表示されます。その下には**Recent**(最近)の背景が最大3つ並び、1回タップするだけで選べます。**Browse library**(ライブラリーを見る)をクリックすると、**Background Library**(背景ライブラリー)ウィンドウが開きます。
+**Backgrounds**セクションには、**Background Blur**(背景のぼかし)スライダーと**Chat List Backgrounds**(チャット一覧の背景)の設定もあります([外観の設定](appearance-settings.md#backgrounds)を参照)。
 
 ## 背景ライブラリー
 
@@ -46,12 +41,6 @@
 新しい画像は、**My upload**ラベル付きでグリッドに並びます。
 
 ファイルはJPG、PNG、GIF、WebP、AVIFのいずれかで、1ファイルあたり20 MBまでです。Marinaraはファイル名ではなく、ファイルの中身を確認します。画像以外のファイルの名前を`.png`に変えても、拒否されます。
-
-### 開いているチャットの背景を選ぶ
-
-1. **Browse library**を開きます。
-2. サムネイルをクリックします。チェックマークが付き、その画像がこのチャットの背景になって、ウィンドウが閉じます。
-3. デフォルトに戻すには、選択中のサムネイルをもう一度クリックするか、プレビューのX(**Clear selection**(選択をクリア))をクリックします。
 
 ### 検索と絞り込み
 
@@ -130,9 +119,9 @@ Roleplayのデフォルト背景とは、新しいRoleplayチャットが最初�
 | --- | --- |
 | チャットごとの**Chat Background** | サーバーに、そのチャットと一緒に保存されます。どのデバイスでもチャットに付いてきます。 |
 | フォルダーと振り分け | サーバーに、ライブラリーと一緒に保存されます。 |
-| Roleplayのデフォルト背景と**Background Blur** | デバイスごとに保存されます。ブラウザーやデバイスの間で同期しません。 |
+| Roleplayのデフォルト背景と**Background Blur** | アプリの設定と一緒に保存されます。同じサーバーを使うほかのブラウザーやデバイスに同期されます。 |
 
-同期の仕組み全体については、[外観の設定](appearance-settings.md)を参照してください。
+同期の仕組み全体については、[デバイス間での設定の同期](../settings/settings-overview.md#how-settings-sync-across-devices)を参照してください。
 
 ## 関連ガイド
 

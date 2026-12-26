@@ -67,7 +67,7 @@ Die großen Editoren und schweren Komponenten lädt `AppShell.tsx` verzögert na
 
 Für Oberflächen- und Laufzeitzustand nutzt der Client mehrere Zustand-Stores unter `packages/client/src/stores/`. `ui.store.ts` ist der persistierte Store; `modal-sizes.store.ts` hält unter einem eigenen Speicherschlüssel nur die Maße größenveränderbarer Dialogfenster, sodass eine Größenänderung nie den UI-Snapshot neu schreibt. Die übrigen halten Laufzeitzustand für Chats, Agenten, Spiele, die lokale Modell-Laufzeit, Übersetzung, Dialogfenster und Backfill.
 
-Aktuell existieren diese Store-Dateien: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` und `ui.store.ts`. Die Stores der Tischspiele sind in ihre herunterladbaren Pakete umgezogen; `conversation-games.store.ts` verfolgt nur noch die Spielauswahl und Einrichtung in Conversation. `combat-screen.store.ts` verfolgt die angezeigte Kampfansicht und ihre Runde, damit die obere Leiste nur dann Kampfsteuerungen zeigt. `roleplay-sheet.store.ts` merkt sich, für welches Mitglied ein Roleplay-Chat gerade einen Regelsatzbogen geöffnet hat.
+Aktuell existieren diese Store-Dateien: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts` und `ui.store.ts`. Die Stores der Tischspiele sind in ihre herunterladbaren Pakete umgezogen; `conversation-games.store.ts` verfolgt nur noch die Spielauswahl und Einrichtung in Conversation. `combat-screen.store.ts` verfolgt die angezeigte Kampfansicht und ihre Runde, damit die obere Leiste nur dann Kampfsteuerungen zeigt. `roleplay-sheet.store.ts` merkt sich, für welches Mitglied ein Roleplay-Chat gerade einen Regelsatzbogen geöffnet hat. `impersonate-draft.store.ts` enthält den Entwurf pro Chat, den Impersonate in die Nachrichtenbox schreibt, bevor der Nutzer ihn sendet.
 
 #### `ui.store.ts`: Einstellungen und Oberflächenrahmen
 
@@ -91,13 +91,13 @@ Synchronisierte eigene Themes liegen nicht in `ui.store.ts`. Sie kommen per Reac
 Nicht persistiert. Verfolgt die aktive Chat-Sitzung:
 
 - `activeChatId`: welcher Chat angezeigt wird.
-- `messages`: das aktuelle Nachrichten-Array.
-- `isStreaming`, `streamBuffer`: laufende Generierung.
+- `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: laufende Generierung.
 - `inputDrafts`: Nachrichtenentwürfe pro Chat.
-- `currentInput`: der aktuelle Wert des Chat-Eingabefelds.
 - `perChatTyping`: Zustand der Tipp-Anzeige.
 - `unreadCounts`, `chatNotifications`: Benachrichtigungs-Badges.
 - `abortControllers`: laufende Generierungen abbrechen.
+
+Nachrichten liegen nicht in diesem Store, sondern im React-Query-Cache (`useChatMessages`). Der aktuelle Eingabewert ist ein Snapshot auf Modulebene in `chat.store.ts` mit eigenen Zugriffsfunktionen, kein Store-Feld. So löst Tippen bei Store-Abonnenten kein erneutes Rendern aus.
 
 #### `agent.store.ts`: Agenten-Ausführung
 
@@ -107,8 +107,8 @@ Verfolgt den Zustand der Agenten-Pipeline während und nach der Generierung:
 - `thoughtBubbles`: die Überlegungen der Agenten, in Echtzeit angezeigt.
 - `echoMessages`: die Echokammer (simulierter Zuschauer-Chat).
 - `cyoaChoices`: die Oberfläche für Verzweigungsentscheidungen.
-- `debugLog`: Leistungsdaten und Token-Verbrauch.
-- `failedAgentTypes`: Agenten mit Fehler (für die Wiederholen-Oberfläche).
+- `lastResults`, `taskProgress`: das neueste Ergebnis pro Agent und laufende Fortschrittseinträge.
+- `failedAgentTypes`, `failedAgentFailures`: Agenten mit Fehler (für die Wiederholen-Oberfläche).
 
 #### `game-state.store.ts`: RPG-Begleiter
 
@@ -459,7 +459,7 @@ Synchronisiertes Theme-CSS kann die eingebaute Accent-Pulse-Engine mit `--marina
 
 Personal Extensions sind auf dem Server gespeicherter Sandbox-Code, der per exaktem Hash freigegeben wird. Die Addons-Oberfläche nutzt `use-personal-extensions.ts`; `PersonalExtensionInjector.tsx` führt freigegebenen Browser-Code in einem eigenen Worker innerhalb eines Sandbox-iframes mit undurchsichtigem Ursprung aus und vermittelt unveränderliche Snapshots des aktiven Chat-Kontexts. Die Kontextfelder sind immer vorhanden; außerhalb eines aktiven Chats sind `chatId` und `characterId` `null`, und `characterIds` ist leer. Begrenzte Felder der aktiven Charakterkarte und der ausgewählten Persona brauchen separat deklarierte, an den Hash gebundene Berechtigungen. Server-Erweiterungen laufen in einem separaten Node-Prozess unter macOS Seatbelt oder Linux Bubblewrap und verweigern den Start, wenn keines von beidem verfügbar ist. Für externe Quellen braucht es zusätzlich die `.env`-Freigabe und das Opt-in in der Danger Zone – geprüft beim Auflisten, bei der Freigabe und zur Laufzeit.
 
-Lies [Architektur der Personal Extensions](personal-extensions.md), bevor du an dieser Funktion etwas änderst.
+Lies [Architektur der Personal Extensions](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md), bevor du an dieser Funktion etwas änderst.
 
 ## Gemeinsames Paket (`packages/shared`)
 
@@ -520,7 +520,7 @@ Die Typdefinitionen der Entitäten liegen in `packages/shared/src/types/`. Eine 
 
 ## API-Endpunkte
 
-Der Server (`packages/server`) stellt REST-APIs unter `/api` bereit. Was folgt, ist eine grobe Landkarte, keine vollständige Liste. Maßgeblich sind die Datei `packages/server/src/routes/index.ts` und die einzelnen Route-Dateien.
+Der Server (`packages/server`) stellt REST-APIs unter `/api` bereit. Was folgt, ist eine grobe Landkarte, keine vollständige Liste. Maßgeblich sind die Datei `packages/server/src/routes/index.ts` und die einzelnen Route-Dateien. Dort registrierte Präfixe, die unten nicht beschrieben werden, sind unter anderem `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` und `/api/utility-sidecar`.
 
 ### Kernressourcen
 

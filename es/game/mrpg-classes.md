@@ -59,7 +59,7 @@ La pestaña **Classes** (Clases) de la ficha de personaje describe cada clase y 
 
 ## Elegir los árboles de un personaje
 
-**Árbol principal.** Elígelo antes de la partida, en la sección **Game Mode** de la pestaña **Stats** (Estadísticas) de un personaje o una persona de la biblioteca (consulta [Elecciones MRPG en una tarjeta](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Déjalo en **Auto** y se deducirá de la descripción del personaje y, dentro de la partida, también de su clase y sus habilidades. Un personaje cuya tarjeta no nombre ningún árbol empieza como Blade. Hasta que un personaje gane su primera experiencia, también puedes cambiarlo dentro de la partida, en la pestaña **Classes** de su ficha, bajo **Main tree** (Árbol principal).
+**Árbol principal.** Elígelo antes de la partida, en la sección **Game Mode** de la sección **Game stats** (Estadísticas de juego) de un personaje o una persona de la biblioteca (consulta [Elecciones MRPG en una tarjeta](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Déjalo en **Auto** y se deducirá de la descripción del personaje y, dentro de la partida, también de su clase y sus habilidades. Un personaje cuya tarjeta no nombre ningún árbol empieza como Blade. Hasta que un personaje gane su primera experiencia, también puedes cambiarlo dentro de la partida, en la pestaña **Classes** de su ficha, bajo **Main tree** (Árbol principal).
 
 **Estadísticas fuertes y débiles.** La misma sección de la tarjeta permite elegir hasta dos estadísticas en las que el personaje es **Strong in** (Fuerte en) y una en la que es **Weak in** (Débil en). Cada partida genera de nuevo el crecimiento oculto de cada personaje, y estas elecciones inclinan ese resultado. No fijan ningún número.
 
@@ -142,7 +142,7 @@ Las pruebas fuera de las batallas usan las estadísticas MRPG del personaje, las
 
 **Alguien que se une a una partida ya empezada.** Un compañero que se une después de que haya empezado la partida entra con el nivel que le da el Game Master. La mayoría empieza con un nivel bajo, y un luchador experimentado puede empezar cerca del nivel del grupo. El Game Master también puede darle un crecimiento más rápido en algunas estadísticas, si es un talento en bruto que se pondrá al día, o mejores estadísticas desde el principio, si ya es competente. Un recién llegado sobre el que el Game Master no dice nada empieza en el nivel 1.
 
-**Invitados en una partida compartida.** Cada invitado crea su propio personaje cuando se une a la sala: un nombre, una descripción, un **concepto de personaje** para el Game Master y las mismas elecciones de **Game Mode** que tiene una tarjeta (árbol inicial, estadísticas fuertes y estadística débil). Elegir una de tus personas rellena estos campos con sus datos. Usa el concepto para decirle al Game Master quién es tu personaje y cómo te gustaría que entrara en la historia. El Game Master integra al personaje en la historia y elige su árbol hermano.
+**Invitados en una partida compartida.** Las partidas compartidas están desactivadas salvo que quien administra el servidor active el modo multijugador. Consulta [Multijugador](../settings/multiplayer.md). Cada invitado crea su propio personaje cuando se une a la sala: un nombre, una descripción, un **concepto de personaje** para el Game Master y las mismas elecciones de **Game Mode** que tiene una tarjeta (árbol inicial, estadísticas fuertes y estadística débil). Elegir una de tus personas rellena estos campos con sus datos. Usa el concepto para decirle al Game Master quién es tu personaje y cómo te gustaría que entrara en la historia. El Game Master integra al personaje en la historia y elige su árbol hermano.
 
 - **Una partida nueva.** Todos, tanto el anfitrión como los invitados, empiezan en el nivel 1.
 - **Una partida ya empezada.** El Game Master también decide el nivel inicial, el crecimiento y las estadísticas del invitado, como con cualquier recién llegado.
@@ -154,7 +154,7 @@ Las pruebas de habilidad de cada jugador leen las estadísticas de su propio per
 
 ## Migrar una partida Legacy a MRPG
 
-Una partida Legacy conserva sus fichas Legacy todo el tiempo que quieras. Para migrarla, abre **Journal** (Diario) y, en la pestaña **All** (Todo), busca la tarjeta **MRPG classes** (Clases MRPG). Selecciona **Upgrade** (Actualizar).
+Una partida Legacy conserva sus fichas Legacy todo el tiempo que quieras. Para migrarla, abre **Journal** (Diario) y, en la pestaña **Timeline** (Línea de tiempo), busca la tarjeta **MRPG classes** (Clases MRPG). Selecciona **Upgrade** (Actualizar).
 
 La tarjeta muestra lo siguiente para cada miembro del grupo:
 

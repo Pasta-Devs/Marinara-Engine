@@ -1,8 +1,8 @@
 # 自定义 CSS 主题（Theme Library）
 
-自定义 CSS 主题会给整个 Marinara 重新上色。在 **Theme Library**(主题库) 里可以创建、导入、导出和切换主题。本指南还会列出主题可用的 CSS 变量和类名，并说明主题和 Card CSS(角色卡 CSS) 之间是什么关系。不写 CSS 也想快速换个样子，见[现成的聊天窗口样式](#ready-made-chat-window-styles)。
+自定义 CSS 主题会给整个 Marinara 重新上色。在 **Theme Library**(主题库) 里可以创建、导入、导出和切换主题。本指南还会列出主题可用的 CSS 变量和类名，并说明主题和 Card CSS(角色卡 CSS) 之间是什么关系。不写 CSS 也想快速换个样子，见[聊天组件样式](appearance-settings.md#chat-widget-style)。
 
-开始之前：如果从另一台设备（比如手机）打开 Marinara，服务器需要先设置管理员密钥，你才能创建、编辑、导入、启用或删除主题。在运行服务器的那台电脑上不需要密钥。
+开始之前：如果从另一台设备（比如手机）打开 Marinara，服务器需要先设置管理员密钥，你才能创建、编辑、导入或删除主题。切换到已安装的主题不需要密钥。在运行服务器的那台电脑上不需要密钥。
 
 1. 在服务器上，于 `.env` 文件中设置 `ADMIN_SECRET`。
 2. 在应用里打开 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)，填入同一个值。
@@ -13,7 +13,7 @@
 
 CSS 全称 Cascading Style Sheets(层叠样式表)，是决定配色、边框和间距的代码。主题就是一段 CSS，可以改页面背景、强调色、卡片、边框、文字等等。
 
-主题存放在 Marinara 服务器上的 **Theme Library** 里，因此会同步到连接同一台服务器的每台设备。其他大多数外观设置只留在本机。同一时间只能启用一个主题，主题想存多少个都可以。
+主题存放在 Marinara 服务器上的 **Theme Library** 里，因此会同步到连接同一台服务器的每台设备。同一时间只能启用一个主题，主题想存多少个都可以。
 
 ## 在哪里找到 Theme Library
 
@@ -70,42 +70,11 @@ CSS 全称 Cascading Style Sheets(层叠样式表)，是决定配色、边框和
 
 ## 现成的聊天窗口样式
 
-开始之前：这不需要写 CSS。
+<a id="carry-the-style-into-the-chat"></a>
 
-1. 打开 **Settings → Appearance → App**(设置 → 外观 → 应用)。
-2. 在 **App Style** 底部找到 **Chat widget style**(聊天组件样式)。
-3. 选一个样式。
+**Chat widget style**(聊天组件样式) 不用写 CSS 就能改变聊天按钮、窗口和区域的样式。见[聊天组件样式](appearance-settings.md#chat-widget-style)和[将样式延伸到聊天中](appearance-settings.md#carry-the-style-into-the-chat)。
 
-| 样式 | 外观 |
-| --- | --- |
-| **Default**(默认) | 原本的外观。 |
-| **Dottore** | 冰蓝色的仪器边框、浅金属色边缘和切角。 |
-| **Prof. Mari** | 镶金边的故事书式边框与宝石蓝，窗口标题带原石装饰。按钮与窗口使用相同背景。 |
-
-每个样式都有自己的字体，适应浅色和深色模式，并同时改变按钮、窗口和可展开区域的样式。选择样式会重置 **Font**(字体)、**Shape**(形状) 和三种颜色。窗口位置保持不变。
-
-以下几项可以单独更改：
-
-- **Font** 和 **Shape** 会跟随样式（**Preset font**(预设字体)、**Preset shape**(预设形状)），直到你另选其他字体或形状。
-- **Border & Buttons Color**(边框与按钮颜色) 改变边框和按钮图标。图标使用渐变的第一个颜色。
-- **Background Color**(背景色) 填充按钮、窗口、可展开区域和可编辑字段的背景。
-- **Text Color**(文字颜色) 改变组件文字。标题和标签可以显示渐变，可编辑字段则使用第一个颜色。
-
-每种颜色都有一个用于纯色的颜色选择器，以及一个渐变选项。控件旁的 **Reset color**(重置颜色) 会让它重新跟随样式的浅色或深色配色。装饰徽记保持原有颜色。
-
-### 把样式延伸到聊天中
-
-颜色选择器下方的三个开关可以把样式延伸到更多地方。每个开关初始都是关闭的，且独立生效。关闭某个开关，就会恢复聊天对应部分原本的样式；选择其他样式不会改变开关状态。
-
-| 开关 | 应用的内容 |
-| --- | --- |
-| **Use widget font in chat**(在聊天中使用组件字体) | 组件字体，用于消息、输入框和聊天控件。 |
-| **Use widget shape in chat**(在聊天中使用组件形状) | 边框形状，用于 Roleplay(角色扮演) 消息（经典布局和视觉小说布局）、Game 对话框、输入框和控件。Conversation 消息保留自己的形状。 |
-| **Use widget colors in chat**(在聊天中使用组件颜色) | 这些区域的边框、背景和文字颜色，也包括 Conversation 消息。自定义颜色和渐变同样适用。引号内的对白仍保留每个角色或用户角色自己的 Dialogue Highlight Color。由 HTML 构成的消息，例如智能体生成的样式卡片，会保留它自己设置的文字颜色。 |
-
-历史按钮（**Load More**(加载更多)、**Show older**(显示更早内容)）和其他聊天控件一样遵循这些开关。在 Game Mode(游戏模式) 中，这些开关还作用于补充发言、HUD 组件、地图面板、人物卡、日志、物品栏、战斗面板和弹窗。也可以让 Professor Mari 为这些区域创建自定义主题。
-
-自定义主题仍可覆盖这些样式。下面的窗口和抽屉变量优先于样式自带的颜色。用 `--mari-window-font-family` 设置窗口字体，`--mari-drawer-radius` 设置区域圆角，`--mari-window-ornament: none` 隐藏标题装饰。想去掉所有样式装饰，先选择 **Default**。
+自定义主题仍可覆盖这些样式。[设置聊天窗口和抽屉的样式](#styling-chat-windows-and-drawers)里的窗口和抽屉变量优先于样式自带的颜色。用 `--mari-window-font-family` 设置窗口字体，`--mari-drawer-radius` 设置区域圆角，`--mari-window-ornament: none` 隐藏标题装饰。想去掉所有样式装饰，先选择 **Default**。
 
 <a id="themes-and-card-css"></a>
 
@@ -121,6 +90,8 @@ Marinara 有两种添加自定义 CSS 的方式，两者可以同时生效。
 主题名最长 200 个字符。CSS 最大 256 KiB，按 UTF-8 字节计算。超过这个大小的主题在保存或导入时会被拒绝。自定义主题的 CSS 在生效前还会先经过清理：从其他网站加载文件的样式不会生效。图片或字体请改为嵌成 `data:` URI。
 
 ## CSS 变量参考
+
+这一节及后面的内容供主题作者参考。
 
 主题编辑器里有一个可折叠的 **CSS Variable Reference**(CSS 变量参考)，点开就能看到最常用的可覆盖变量。主题正是通过在 `:root` 块里设置这些变量来改变应用外观的。参考里列出的变量如下：
 
@@ -301,7 +272,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 
 ## 设置浮动面板的样式
 
-在电脑上，Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections 和 Agents 可以浮在各自独立的窗口里（见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)）。这些窗口不是聊天窗口，所以上面的类名对它们不起作用。主题可以使用下面这些：
+在电脑上，Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections 和 Agents 可以浮在各自独立的窗口里（见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)）。这些窗口不是聊天窗口，所以上面的类名对它们不起作用。主题可以使用下面这些：
 
 | 部分 | 类名或属性 |
 | --- | --- |
@@ -396,10 +367,14 @@ Conversation 气泡的默认宽度上限是 `32rem`。可以设定 `--mari-conve
 例如，下面的规则把某个规则集的第 2 级显示成两颗星。想改哪个等级，就为它加一对这样的规则。只在把等级显示为圆点、名称、罗马数字或数字的规则集上使用：如果规则集显示的是检定值，`__rank-value` 里就是检定值，这段规则会把它隐藏掉。
 
 ```css
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value {
   font-size: 0;
 }
-.mari-ruleset-sheet[data-ruleset="local/my-rules"] .mari-ruleset-sheet__rank[data-rank="2"] .mari-ruleset-sheet__rank-value::after {
+.mari-ruleset-sheet[data-ruleset="local/my-rules"]
+  .mari-ruleset-sheet__rank[data-rank="2"]
+  .mari-ruleset-sheet__rank-value::after {
   content: "★★";
   font-size: 0.6875rem;
 }

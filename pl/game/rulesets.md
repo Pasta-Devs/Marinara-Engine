@@ -1,6 +1,8 @@
 # Game Mode: gra z zestawem zasad
 
-Zestaw zasad mówi trybowi Game Mode, jak działa system stołowy: jakimi kośćmi rzuca test, co jest w arkuszu postaci, jakie zasoby się wydaje, co daje odpoczynek, a w niektórych zestawach także jak rozgrywa się całą walkę. Ten przewodnik opisuje, jak zdobyć zestaw zasad, wybrać go dla gry i co zmienia się w rozgrywce. Gra bez zestawu zasad korzysta z własnych zasad aplikacji Marinara Engine, opisanych w pozostałych przewodnikach po trybie Game Mode.
+Zestaw zasad mówi aplikacji Marinara Engine, jak działa system stołowy: jakimi kośćmi rzuca się w testach, co jest w arkuszu postaci, jakie zasoby się zużywa, co przywraca odpoczynek, a w niektórych zestawach – jak przebiega cała walka. Ten przewodnik opisuje zdobywanie lub tworzenie zestawu zasad oraz korzystanie z jego testów i arkuszy w trybach Game Mode i Roleplay. Gra bez zestawu korzysta z własnych zasad aplikacji Marinara Engine, opisanych w pozostałych przewodnikach po Game Mode.
+
+Aby grać według zestawu zasad w czacie Roleplay, zobacz [Roleplay: gra z zestawem zasad](../roleplay/rulesets.md).
 
 <a id="get-a-ruleset"></a>
 
@@ -13,14 +15,25 @@ Zestaw zasad mówi trybowi Game Mode, jak działa system stołowy: jakimi kość
 3. Znajdź zestaw zasad. Zestawy zasad mają oznaczenie **Rules**.
 4. Kliknij **Install** (instalacja).
 
-Potem rozpocznij nową grę i wybierz zestaw (zobacz niżej). Zestawy zasad pochodzą z dwóch miejsc:
+Następnie rozpocznij nową grę i wybierz go (zobacz niżej). Zestawy zasad pochodzą z trzech źródeł:
 
 - Zestawy **Official** (oficjalne) instaluje się tak, jak opisano wyżej.
 - Zestawy **Community** (społeczność) importuje się z pliku albo z repozytorium GitHub autora. Są zapisywane według pochodzenia, na przykład `local/ember-roads` albo `alice/v20`.
+- **Własne** zestawy zasad powstają w [kreatorze zestawów zasad](#make-your-own-ruleset).
 
 Każdy z tych zestawów działa też w czacie Roleplay. Zobacz [Roleplay: gra z zestawem zasad](../roleplay/rulesets.md).
 
-Import korzysta z tego samego przełącznika **Allow custom Agent imports** (zezwolenie na import własnych agentów) co importowani agenci. Gdy jest wyłączony, zaimportowane zestawy są pomijane w nowych grach, a gry, które już z nich korzystają, działają dalej. Gra na zaimportowanym zestawie zawsze korzysta z dokładnie tej wersji, z którą powstała. Pisanie własnego zestawu opisuje przewodnik [Pisanie zestawów zasad Game Mode](../extending/writing-rulesets.md).
+Import korzysta z tego samego przełącznika **Allow custom Agent imports** co importowani agenci (**Settings → Advanced → Danger Zone**, ustawienia, zaawansowane, strefa zagrożenia). Gdy jest wyłączony, importowane zestawy zasad nie są dostępne w nowych grach, a gry, które już ich używają, nadal działają. Gra na importowanym zestawie zasad zawsze korzysta z dokładnie tej wersji, na której powstała.
+
+### Import pliku zestawu zasad
+
+Zanim zaczniesz: włącz **Allow custom Agent imports**.
+
+1. Otwórz panel **Agents** i wybierz **Import agents** (Importuj agentów, ikona pobierania u góry panelu).
+2. Wybierz **Game Mode ruleset** (zestaw zasad Game Mode) i wskaż plik `.json` lub `.ruleset.json` zestawu zasad.
+3. Przeczytaj podsumowanie do sprawdzenia i wybierz **Import** (Importuj).
+
+Zestaw zasad pojawia się w sekcji **Rules** panelu i w wyborze **Rules** w kreatorze konfiguracji. Więcej informacji, na przykład o importowaniu zmienionej wersji, znajdziesz w sekcji [Wypróbuj swój zestaw zasad](../extending/writing-rulesets.md#try-your-ruleset). Aby napisać plik zestawu zasad ręcznie, zobacz [Pisanie zestawów zasad Game Mode](../extending/writing-rulesets.md).
 
 Własny tekst zestawu zasad, na przykład nazwy umiejętności, zaklęcia i tekst mistrza gry (GM, Game Master), jest w języku ustawionym w **Settings** (Ustawienia). Oficjalny zestaw zasad pobiera tylko tłumaczenie na ten język, po zmianie języka pobiera nowe, a dla języka, którego nie ma, używa tekstu angielskiego. Zestaw zasad zaimportowany z pliku zachowuje tylko tłumaczenie na język wybrany w chwili importu. Żeby zmienić język, zaimportuj plik ponownie.
 
@@ -164,6 +177,8 @@ Niektóre liczby w arkuszu należą do zestawu: maksimum zasobu klasy, które za
 
 Bieżące wartości należą do wiadomości, w której powstały. Jeśli przełączysz się swipe'em na inną wersję tury albo wygenerujesz ją ponownie, arkusz wraca do stanu sprzed tej tury, więc nic nie zostaje wydane dwa razy.
 
+<a id="edit-the-ruleset-sheet"></a>
+
 ### Edycja arkusza zestawu zasad
 
 Tu zmieniasz samą konfigurację postaci, na przykład po awansie.
@@ -183,6 +198,76 @@ Jeśli to nie zadziałało, a pakiet zestawu został usunięty albo jest starszy
 Niektóre zestawy prowadzą arkusz całej drużyny, na przykład załogi albo kompanii. Jest widoczny na ekranie gry w pobliżu mapy, pod nazwą, jaką nadaje mu zestaw. Kliknij nazwę, żeby go otworzyć. GM aktualizuje go tak samo jak arkusz każdej postaci, a gdy zestaw na to pozwala, możesz go też edytować. Jeśli ktoś inny zapisał arkusz drużyny w trakcie twojej edycji, widzisz jego wersję. **Save** (zapisz) zastępuje ją twoją, a **Cancel** (anuluj) zachowuje tamtą.
 
 Zestaw może też używać **Progress clocks** (zegary postępu): kół podzielonych na segmenty, które GM wypełnia, gdy coś narasta, na przykład gdy ktoś podnosi alarm. Są widoczne w pobliżu mapy, każdy z liczbą wypełnionych segmentów, a po wypełnieniu pokazują **Done** (gotowe).
+
+<a id="make-your-own-ruleset"></a>
+
+## Tworzenie własnego zestawu zasad
+
+Kreator zestawów zasad tworzy z formularza niewielki zestaw zasad: jak rzuca się testy, co jest w arkuszu i co przekazuje się narratorowi lub mistrzowi gry. Użyj go dla systemu, którego Marinara nie ma. Utworzony przez ciebie zestaw zasad działa jak zainstalowany, w trybie Roleplay i w trybie Game Mode: pojawia się w wyborze **Rules** kreatora konfiguracji nowych gier.
+
+Kreator otwiera się w sekcji **Chat Settings → Ruleset** (ustawienia czatu, zestaw zasad) czatu Roleplay. Pokoje gry wieloosobowej nie mają tej sekcji.
+
+Zanim zaczniesz: włącz **Allow custom Agent imports** (**Settings → Advanced → Danger Zone**), bo kreator zapisuje zestaw zasad tak samo jak import.
+
+1. Otwórz czat Roleplay, potem **Chat Settings → Ruleset**, i kliknij **New ruleset…** (Nowy zestaw zasad...).
+2. Wypełnij pole **Name** (nazwa).
+3. W sekcji **Dice** (kości) wybierz, jak rzuca się testy (zobacz tabelę niżej). Wybór opcji wypełnia formularz początkowymi statystykami, pulami i licznikami, które możesz zmienić.
+4. Zmień **Difficulties** (trudności), **Stats** (statystyki), **Skills** (umiejętności) i resztę formularza. Większość sekcji wyjaśnia swoje działanie w jednej linii pod tytułem.
+5. Kliknij **Create ruleset** (utwórz zestaw zasad).
+
+Marinara zapisuje zestaw zasad. W czacie bez zestawu zasad dodatkowo włącza nowy zestaw. Czat, który ma już zestaw zasad, zachowuje go razem z arkuszami; aby go zmienić, wybierz nowy zestaw z listy.
+
+Jeśli zainstalowany zestaw zasad już rzuca w wybrany przez ciebie sposób, sekcja **Dice** podaje jego nazwę. Każdy zestaw zasad to osobny arkusz u każdej postaci, więc aby zachować jeden arkusz na postać, graj według tamtego zestawu albo go edytuj, zamiast tworzyć kolejny.
+
+| Kości | Jak rzuca się test |
+| --- | --- |
+| **d20 + modifier** (d20 + modyfikator) | Kość d20 plus statystyka i umiejętność przeciwko liczbie trudności. |
+| **2d6 bands** (przedziały 2d6) | 2d6 plus statystyka: 10 lub więcej to mocne trafienie, od 7 do 9 słabe trafienie, a 6 lub mniej chybienie. |
+| **Dice pool** (pula kości) | Jedna kość za każdy punkt statystyki i umiejętności. Liczy się każda kość, która osiągnie liczbę docelową. Wybierasz d6 albo d10 oraz liczbę docelową. |
+| **Highest d6** (najwyższa d6) | Jedna d6 za każdy punkt, liczy się najwyższa: 6 to pełny sukces, 4 lub 5 częściowy, a 6 na dwóch kościach to sukces krytyczny. |
+| **Percentile** (rzut procentowy) | Kość d100. Test się udaje, gdy wynik jest równy liczbie umiejętności lub od niej niższy. |
+| **Hope and Fear** (nadzieja i strach) | Dwie kości d12 plus statystyka. Wyższa kość mówi, czy wynik przychodzi z Nadzieją, czy ze Strachem. |
+| **No dice** (bez kości) | Nic nie jest rzucane. Statystyka i umiejętność są sumowane i porównywane z trudnością. |
+
+<a id="change-a-ruleset-you-made"></a>
+
+### Zmiana własnego zestawu zasad
+
+1. Włącz zestaw zasad dla czatu Roleplay.
+2. W **Chat Settings → Ruleset** kliknij **Edit ruleset** (edycja zestawu zasad).
+3. Wprowadź zmiany i kliknij **Save new version** (zapisz nową wersję).
+
+Czat przechodzi na nową wersję i zachowuje wszystkie arkusze. Zmiana nazwy statystyki, umiejętności, puli albo kolumny listy zachowuje to, co każda postać w nich ma. Inny czat na tym samym zestawie zasad przechodzi na nową wersję, gdy klikniesz w nim **Add missing sheets**. Gra w trybie Game Mode zachowuje dokładnie tę wersję, na której powstała.
+
+Przycisk **Edit ruleset** pojawia się przy zestawie zasad utworzonym przez ciebie albo zaimportowanym z pliku, gdy formularz mieści go w całości: przy zestawie z kreatora albo przy ręcznie napisanym pliku, który korzysta tylko z tego, co pokazuje formularz. Nie pojawia się przy zestawie zasad z pakietu ani z repozytorium. Kreator nigdy nie otwiera zestawu zasad zawierającego coś więcej, na przykład zasady walki albo komentarze, więc nie może utracić niczego, czego nie pokazuje. Przycisk pojawia się też tylko w czacie korzystającym z najnowszej wersji; w czacie na starszej wersji najpierw kliknij **Add missing sheets**.
+
+<a id="lay-out-the-sheet"></a>
+
+### Układ arkusza
+
+| W formularzu | W arkuszu |
+| --- | --- |
+| Kolejność wierszy | Statystyki, umiejętności, pule, liczniki, pola i zakładki list pojawiają się w kolejności z formularza. Aby przenieść wiersz, przeciągnij go za uchwyt albo ustaw fokus na uchwycie i naciskaj klawisze strzałek w górę i w dół. |
+| **Group** (grupa) statystyki lub umiejętności | Statystyki lub umiejętności z tą samą grupą pojawiają się pod jednym nagłówkiem. |
+| **Skill ranks** (rangi umiejętności) | Rangi, które wybierasz dla każdej umiejętności w arkuszu, każda z tym, co dodaje: do sumy w rzucie d20 lub 2d6, kości w puli, punkty w rzucie procentowym. |
+| **Show ranks on the sheet as** (sposób pokazywania rang w arkuszu) | Co arkusz pokazuje obok każdej wyszkolonej umiejętności i każdego rzutu obronnego: **Check value (+2)** (wartość testu), **Rank name** (nazwa rangi), **Dots (●●○)** (kropki), **Roman numerals (II)** (cyfry rzymskie) albo **Rank number (2)** (numer rangi). Testy i kopia arkusza przekazywana narratorowi pozostają bez zmian. |
+| **Practice meter** (wskaźnik ćwiczenia) | Każda wyszkolona umiejętność pokazuje swój postęp w stronę następnej rangi, od 0 do 99%. Ćwiczenie umiejętności w historii go zwiększa, a awans na wyższą rangę zaczyna go od nowa. Możesz go poprawić w arkuszu. Pod **No meter for:** (bez wskaźnika dla) zaznacz grupę, aby pominąć jej umiejętności. |
+| **Number** (liczba), **Bar** (pasek) lub **Dots** (kropki) przy puli albo liczniku | Sama liczba, obok niej pasek wypełnienia albo rząd kropek wypełnionych do jej wartości, jedna kropka na punkt. Więcej niż 20 kropek pokazuje się jako pasek. |
+| **Lists** (listy) | Każda lista dostaje własną zakładkę, nazwaną tak jak lista, chyba że wpiszesz inną nazwę zakładki. Listy z tą samą nazwą zakładki dzielą zakładkę. |
+| Kolumny listy | Każdy wiersz ma nazwę oraz twoje kolumny: **Text** (tekst), **Number** albo **Checkbox** (pole wyboru). Pierwsza kolumna pól wyboru pokazuje się jako znak zaznaczenia obok każdej nazwy. |
+
+<a id="tell-the-narrator-about-your-rules"></a>
+
+### Opisanie zasad narratorowi
+
+Sekcja **Prompts** (prompty) zawiera to, co przekazuje się narratorowi lub mistrzowi gry o twoim zestawie zasad. Pola **Checks** (testy) i **Keeping the sheets** (prowadzenie arkuszy) pokazują wartość domyślną; zostaw któreś z nich puste, aby użyć wartości domyślnej. Podziały wierszy zamieniają się w spacje. Nazwy i prompty nie mogą zawierać nawiasów kwadratowych ani podwójnych nawiasów klamrowych, bo używają ich znaczniki i makra narratora.
+
+| Pole | Do czego służy |
+| --- | --- |
+| **Checks** | Kiedy prosić o test i jak wybrać umiejętność oraz trudność. |
+| **Keeping the sheets** | Jak arkusze zmieniają się podczas gry. |
+| **Rules reference** (podręczne zasady) | Zasady domowe i wszystko inne, co narrator powinien zawsze mieć przed oczami. |
+| **World (Game Mode)** (świat w trybie Game Mode) | Odczytywane raz, gdy na tym zestawie zasad powstaje gra w trybie Game Mode, żeby jej świat pasował do zasad. |
 
 ## Powiązane przewodniki
 

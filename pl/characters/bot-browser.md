@@ -42,7 +42,7 @@ Serwis CharacterTavern przebudował swoją stronę i nie udostępnia już połą
 
 1. Kliknij **Open CharacterTavern** (otwórz CharacterTavern) w komunikacie. Strona otwiera się w nowej karcie przeglądarki.
 2. Pobierz plik karty ze strony character-tavern.com.
-3. Kliknij **Import Character** (import postaci) w komunikacie i wybierz plik. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
+3. Kliknij **Importuj postać** w komunikacie i wybierz plik. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
 
 Postacie zaimportowane wcześniej z tego serwisu zostają w bibliotece.
 
@@ -97,7 +97,7 @@ Zanim zaczniesz: do czatu z postacią potrzebne będzie działające połączeni
 3. Kliknij **Import**. Otwiera się okno **Import Card** (import karty) z pytaniem **Where should this card live?** (gdzie ma się znaleźć ta karta).
 4. Opcjonalnie zaznacz **Split description into fields** (podział opisu na pola). Zobacz [Opcje importu](import-export.md#import-options).
 5. Kliknij **Import as Character** (import jako postać), żeby dodać ją do panelu **Characters**, albo **Import as Persona** (import jako persona), żeby dodać ją do panelu **Personas**.
-6. Jeśli karta ma wbudowany lorebook, panel **Embedded lorebook found** (znaleziono wbudowany lorebook) pokazuje, ile ma wpisów. Kliknij **Import Lorebook** (import lorebooka), żeby utworzyć też osobny lorebook, albo **No Import** (bez importu), żeby zostawić go tylko w karcie. **Back** (wstecz) wraca do kroku 5.
+6. Jeśli karta ma wbudowany lorebook, panel **Embedded lorebook found** (znaleziono wbudowany lorebook) pokazuje, ile ma wpisów. Kliknij **Importuj lorebook**, żeby utworzyć też osobny lorebook, albo **Skip lorebook** (pomiń lorebook), żeby zostawić go tylko w karcie. Zobacz [Karty z wbudowanym lorebookiem](import-export.md#cards-with-a-built-in-lorebook). **Back** (wstecz) wraca do kroku 5.
 7. Czekaj, dopóki przycisk pokazuje napis **Importing...**. Pojawia się komunikat `Imported "Name" successfully!`
 8. Otwórz **Characters** (albo **Personas**), żeby ją znaleźć.
 
@@ -107,7 +107,7 @@ Jeśli to nie zadziałało: przeczytaj komunikat o błędzie w powiadomieniu. W 
 
 Jeśli importowana karta jest już w twojej bibliotece (została wcześniej pobrana z tej samej strony albo ma to samo imię i twórcę), import zatrzymuje się na ekranie **Już w twojej bibliotece**. Wybierz **Zaktualizuj "Name"**, żeby zaktualizować swoją kopię na miejscu, **Dodaj jako nową postać**, żeby zachować obie, albo **Pomiń tę kartę**. Żeby powiązać kartę z postacią pozyskaną inną drogą, kliknij **Zaktualizuj posiadaną postać...** w oknie **Importuj kartę** i wybierz ją z listy. Zobacz [Aktualizowanie posiadanej postaci](import-export.md#update-a-character-you-already-have).
 
-Żeby poszukać nowszej wersji pobranej tu karty, otwórz postać, kliknij **⋯** obok **Zapisz** i wybierz **Sprawdź aktualizację**. Przeglądarka kart otworzy się na tej karcie.
+Żeby poszukać nowszej wersji pobranej tu karty, otwórz postać, kliknij **…** (**Więcej działań**) obok **Zapisz** i wybierz **Sprawdź aktualizację**. Przeglądarka kart otworzy się na tej karcie.
 
 ### Pobieranie jako PNG
 

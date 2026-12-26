@@ -16,7 +16,7 @@ O Illustrator escreve o prompt, mas quem desenha a imagem é um modelo de imagem
 
 Há dois jeitos de dar um modelo de imagem a ele.
 
-1. Defina a tarefa **Images** na página **Jobs** (tarefas), no painel **Connections** (conexões).
+1. Defina a tarefa **Images** na aba **Jobs** (tarefas), no painel **Connections** (conexões).
 2. Ou dê ao Illustrator um modelo de imagem próprio na tela **Open Setup** (abrir a configuração) dele.
 
 Se nenhum modelo de imagem for encontrado, a imagem falha e o aplicativo pede que você escolha um.
@@ -85,9 +85,11 @@ Com **Send Avatar References** ativado para imagens, **Reference pictures go to*
 - **Prompt writer** (redator do prompt): apenas o redator de prompts do Illustrator, que analisa as imagens e descreve o que vê no prompt de imagem.
 - **Both** (ambos): o modelo de imagem e o redator do prompt.
 
-O redator do prompt é a alternativa para modelos de imagem que descartam imagens de referência, como o NovelAI V5. Ele precisa ser um modelo que lê imagens. Se o redator recusar as imagens, a solicitação é enviada de novo sem elas, e esse redator não recebe mais nenhuma até o servidor reiniciar. Um redator cuja conexão está marcada como incapaz de ler imagens não recebe nenhuma. Enviar imagens ao redator custa tokens a cada execução. São enviadas até quatro imagens: as dos cards nomeados em `[illustrate: characters="…"]`, ou, na ausência deles, as dos personagens ativos e da persona do chat, depois as imagens dos itens de [guarda-roupa](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe) que eles usam, depois as imagens das entradas de lorebook ativas. **What to carry over from the pictures** (o que aproveitar das imagens) define o que o redator copia, como apenas a aparência, sem o estilo artístico. Um chat de Roleplay pode definir seu próprio **Reference pictures go to** em **Send Avatar References**.
+O redator do prompt é a alternativa para modelos de imagem que descartam imagens de referência, como o NovelAI V5. Ele precisa ser um modelo que lê imagens. Se o redator recusar as imagens, a solicitação é enviada de novo sem elas, e esse redator não recebe mais nenhuma até o servidor reiniciar. Um redator cuja conexão está marcada como incapaz de ler imagens não recebe nenhuma. Enviar imagens ao redator custa tokens a cada execução. São enviadas até quatro imagens: as dos cards nomeados em `[illustrate: characters="…"]`, ou, na ausência deles, as dos personagens ativos e da persona do chat, depois as imagens dos itens de [guarda-roupa](../characters/wardrobe.md#reference-pictures) que eles usam, depois as imagens das entradas de lorebook ativas. **What to carry over from the pictures** (o que aproveitar das imagens) define o que o redator copia, como apenas a aparência, sem o estilo artístico. Um chat de Roleplay pode definir seu próprio **Reference pictures go to** em **Send Avatar References**.
 
 Em um chat de Roleplay, as imagens em **Reference images** (imagens de referência) de uma entrada de lorebook também vão para o modelo de imagem, quando a entrada está ativa na resposta. Use-as para um figurino, um objeto de cena ou um ambiente com que a imagem deve combinar. Nenhuma configuração precisa ser ativada para isso. Só um serviço de imagem que aceita imagens de referência as recebe. Stability AI, Arli AI, SD Web UI e Draw Things não recebem nenhuma, porque começariam a imagem a partir da imagem da entrada. Com **Send Avatar References** ativado, elas seguem **Reference pictures go to** como os avatares: **Prompt writer** as envia ao redator, em vez disso, depois das imagens do elenco. Elas vêm depois da **Location reference image** (imagem de referência do local) do [World Maps](../agents/hierarchical-maps.md) e dos avatares, com no máximo seis imagens no total. Uma entrada com **Position** (posição) em **Outlet** só envia as imagens dela quando o Outlet dela é usado, e nunca pelo botão **Illustrate** (ilustrar) da Gallery.
+
+<a id="control-how-often-it-draws"></a>
 
 ## Controle a frequência das imagens
 
@@ -114,7 +116,7 @@ Os clipes usam o modelo de vídeo de **Scene Videos** (vídeos de cena), e cada 
 - Com **Clips only**, toda execução é um clipe, o **Video Run Interval** define a frequência com que o Illustrator roda, e o **Image Run Interval** fica oculto.
 - Um chat sem valor usa o **Video Run Interval** da tela **Open Setup**, ou 5.
 - **0**: nenhum clipe por conta própria, inclusive para as imagens de `[illustrate]`, que recebem a imagem no lugar.
-- Uma resposta recebe no máximo **Videos per reply** clipes (**Settings → Images & Video → Video Generation**).
+- Uma resposta recebe no máximo **Max videos per reply** clipes (**Settings → Images & Video → Video Generation**).
 - Você ainda pode animar uma imagem pela Gallery. Com **Clips only**, o botão **Illustrate** de uma mensagem cria um clipe.
 - Um swipe de uma resposta que recebeu um clipe conta como uma resposta nova e pode receber o próprio clipe. O swipe anterior mantém o clipe dele.
 
@@ -166,7 +168,7 @@ Os traços fixos vêm do campo **Appearance**. Se ele já contém tags Danbooru,
 
 Com **Attach Card Appearance** ativado, esse modelo também recebe o texto completo de Appearance de cada card e persona do chat, para que cards longos ou com vários personagens não sejam cortados. Cards com vários personagens descritos no formato `[NAME] tags | [NAME] tags` são listados por personagem. O modelo copia os traços fixos para a descrição correspondente, trata as tags de roupas do card como um padrão que o tracker ou a cena substitui e ignora personagens que não estão na cena. Quando as descrições voltam, Marinara acrescenta uma linha de aparência ao prompt principal apenas para um personagem visível que o modelo deixou sem descrição. Quando o modelo pula as descrições por completo, Marinara acrescenta a linha apenas para os personagens que ele listou como visíveis e deixa de fora um cujas tags já estão no prompt principal.
 
-Não é preciso configurar nada. As descrições só aparecem com a NovelAI no próprio servidor dela, então um proxy ou outro serviço não é afetado. Com **Expose media prompts before sending** (mostrar os prompts de mídia antes de enviar) ativado, a janela de revisão lista as descrições abaixo do prompt principal, somente leitura. Edite o prompt principal como de costume.
+Não é preciso configurar nada. As descrições só aparecem com a NovelAI no próprio servidor dela, então um proxy ou outro serviço não é afetado. Com **Review image and video prompts** (mostrar os prompts de mídia antes de enviar) ativado, a janela de revisão lista as descrições abaixo do prompt principal, somente leitura. Edite o prompt principal como de costume.
 
 ## Salvar nas galerias e inspecionar o prompt
 

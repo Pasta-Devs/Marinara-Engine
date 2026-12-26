@@ -26,7 +26,7 @@
 ## プリセットを作る
 
 1. 上部バーから**Presets**パネルを開きます。
-2. **New**(新規作成、プラスのアイコン)をクリックします。**Create Preset**ウィンドウが開きます。
+2. **Create preset**(新規作成、プラスのアイコン)をクリックします。**Create preset**ウィンドウが開きます。
 3. **Name**(名前)を入力します。この欄は必須です。必要なら**Description**(説明)も追加します。
 4. **Create**(作成)をクリックします。プリセットが**Preset Editor**で開きます。
 5. **Sections**(セクション)タブでプロンプトを組み立てます。
@@ -48,16 +48,16 @@
 
 ### Presetsパネルを浮かべる(コンピューター)
 
-パネルのヘッダーにあるピクチャーインピクチャーのボタン**Float Presets**(Presetsをフローティング表示)をクリックするか、ヘッダーを強めにドラッグすると、パネルが専用のウィンドウで作業画面の横に開きます。広げると各タブのリストの行が2列で表示され、とても広いウィンドウでは3列になります。移動、ドッキング、閉じる操作はSettingsと同じです。[作業画面の横にパネルを浮かべる](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)を参照してください。
+パネルのヘッダーにあるピクチャーインピクチャーのボタン**Float Presets**(Presetsをフローティング表示)をクリックするか、ヘッダーを強めにドラッグすると、パネルが専用のウィンドウで作業画面の横に開きます。広げると各タブのリストの行が2列で表示され、とても広いウィンドウでは3列になります。移動、ドッキング、閉じる操作はSettingsと同じです。[作業画面の横にパネルを浮かべる](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)を参照してください。
 
 ## Preset Editorのタブ
 
 | タブ | 内容 |
 | --- | --- |
 | **Overview**(概要) | 名前、説明、囲み形式、作成者。 |
+| **Parameters**(パラメーター) | 生成設定の初期値。[生成パラメーター](generation-parameters.md)を参照してください。 |
 | **Sections** | ブロックとマーカーで組み立てる、プロンプトの構造。 |
 | **Prompts** | ConversationチャットとGameチャットで使う、モードごとのプロンプト。 |
-| **Parameters**(パラメーター) | 生成設定の初期値。[生成パラメーター](generation-parameters.md)を参照してください。 |
 | **Regex**(正規表現) | このプリセットにリンクした正規表現スクリプトと、**Scoped regex default**(範囲限定の正規表現のデフォルト)。[正規表現スクリプト](../extending/regex-scripts.md)を参照してください。 |
 
 ### Overviewタブ
@@ -77,7 +77,7 @@
 
 #### Game story settings
 
-プリセットからGame Modeに物語のスタイル、暴力表現のレベル、コンテンツの制限を適用できるので、ゲームごとに設定する必要がありません。[物語のスタイル、暴力表現、コンテンツの制限](../game/getting-started.md#story-style-violence-and-content-boundaries)を参照してください。
+プリセットからGame Modeに物語のスタイル、暴力表現のレベル、コンテンツの制限を適用できるので、ゲームごとに設定する必要がありません。[物語のスタイル、暴力表現、コンテンツの制限](../game/story-settings.md#story-style-violence-and-content-boundaries)を参照してください。
 
 1. **Prompts**(プロンプト)タブの**Game story settings**(ゲームの物語の設定)で、**Bring story settings to games that use this preset**(このプリセットを使うゲームに物語の設定を適用する)をオンにします。
 2. **Story style**(物語のスタイル)と**Violence**(暴力表現)のレベルを選びます。**Follow rating**(レーティングに従う)では、各ゲームの暴力表現が、そのレーティングのデフォルトになります。
@@ -130,7 +130,7 @@
 
 使う機会の少ないマーカーが5つあります。
 
-- **Current Scene Summary**(現在のシーンの要約)と**Recalled Scenes**(呼び出したシーン)は、Advanced Memory Recallが作る要約を配置します。**Recalled Scenes**マーカーがない場合、要約はチャット履歴の前に入ります。[記憶](../agents/memory.md)を参照してください。
+- **Current Scene Summary**(現在のシーンの要約)と**Recalled Scenes**(呼び出したシーン)は、Advanced Memory Recallが作る要約を配置します。**Recalled Scenes**マーカーがない場合、要約はチャット履歴の前に入ります。[Advanced Memory Recall](../agents/advanced-memory.md#preset-placement)を参照してください。
 - **Others' Public Faces**(ほかのキャラクターの公開情報)は、Individualモードで**Others' Public Faces**をオンにしたグループのRoleplayチャットで、ほかのキャラクターのPublic Faceを配置します。登場人物の情報をまとめておくには、**Character Info**か**Persona**の隣に置いてください。このマーカーがない場合や非表示の場合、Public Faceは最初のシステムメッセージの直後に入ります。[グループチャットとグループでの会話](../chats/group-chats.md)を参照してください。
 - **Current Wardrobe**(現在のワードローブ)は、このチャットで全員が身に着けているもののメモを配置します。このマーカーがない場合、メモはチャット履歴の直後に入ります。メモを除くにはマーカーを非表示にしてください。[キャラクターの作成と編集](../characters/creating-and-editing-characters.md)を参照してください。
 - **ID Macro Cards**(IDマクロのカード)は、キャラクターのカードIDを二重の波かっこで囲んで入力し、プロンプトに取り込んだキャラクターカードを配置します。このマーカーがない場合、カードはデフォルトの場所に入ります。[プロンプトマクロ](macros.md)を参照してください。
@@ -205,17 +205,37 @@
 
 テキスト欄には、使用中のプロンプトが表示されます。編集すると、このチャットだけのコピーができます。テキストがプリセットやデフォルトと完全に一致する場合、Marinaraはカスタマイズされていないものとして扱います。カスタムの編集があるあいだは、リセットのアイコン(ツールチップは**Reset to default prompt**)が表示されます。
 
-Gameチャットには、さらに設定があります。**Story style**(物語のスタイル)、**Violence**(暴力表現)、**Content boundaries**(コンテンツの制限)、**Rating guidelines**(レーティングのガイドライン)で、ゲームの物語に何を含めてよいかを設定します。[ゲーム中の変更](../game/getting-started.md#change-them-during-a-game)を参照してください。さらに2つの設定でプロンプトを調整します。**GM prompt style**(GMのプロンプトスタイル)はGameプロンプトだけを置き換えますが、チャットだけの編集があればそちらが優先されます。**Extra instructions**(追加の指示)は、Gameプロンプトに文章を追加します。上限は2000文字で、たとえば「Write in the style of Terry Pratchett.」のように書きます。
+Gameチャットには、さらに設定があります。**Story style**(物語のスタイル)、**Violence**(暴力表現)、**Content boundaries**(コンテンツの制限)、**Rating guidelines**(レーティングのガイドライン)で、ゲームの物語に何を含めてよいかを設定します。[ゲーム中の変更](../game/story-settings.md#change-them-during-a-game)を参照してください。さらに2つの設定でプロンプトを調整します。**GM prompt style**(GMのプロンプトスタイル)はGameプロンプトだけを置き換えますが、チャットだけの編集があればそちらが優先されます。**Extra instructions**(追加の指示)は、Gameプロンプトに文章を追加します。上限は2000文字で、たとえば「Write in the style of Terry Pratchett.」のように書きます。
 
 <a id="order-sections-for-prompt-caching"></a>
 
 ## プロンプトキャッシュに合わせたセクションの順序
 
-プロンプトキャッシュを使うと、サービスは以前に読んだプロンプトの先頭部分を再利用でき、長いチャットの費用と応答時間を減らせます。再利用できるのは、前のメッセージから最初に変わったテキストの手前までです。呼び出す記憶はほぼ毎回変わるため、チャット履歴の前に置くと、履歴全体がキャッシュの対象外になります。
+プロンプトキャッシュを使うと、サービスは以前に読んだプロンプトの先頭部分を再利用でき、長いチャットの費用と応答時間を減らせます。再利用できるのは、前のメッセージから最初に変わったテキストの手前までです。そのため、変わらないテキストを先頭近くに、頻繁に変わるテキストをプロンプトの後ろのほうに置いてください。料金やキャッシュに必要な最小の長さは、プロバイダーとモデルによって異なります。
 
-配置を自分で決めるには、プリセットに**Memory Recall**マーカーを追加してください。**チャット履歴**の下へドラッグするか、**位置**を**深さ(チャットの末尾から)**に設定して履歴の中に置きます。物語より先に記憶を読むと返信がその記憶に沿いやすくなるため、デフォルトは引き続き履歴の前です。
+メッセージごとに変わることが多いテキストは次のとおりです。
 
-**Semantic retrieval**が呼び出す要約も、同じように変わります。**Older Summaries**(古い要約)マーカーを使うと、それらを履歴の下に移せます。[呼び出された要約をOlder Summariesで移す](#move-recalled-summaries-with-older-summaries)を参照してください。
+- **呼び出す記憶。** チャット履歴の前に置くと、履歴全体がキャッシュの対象外になります。配置を自分で決めるには、プリセットに**Memory Recall**マーカーを追加してください。**Chat History**(チャット履歴)の下へドラッグするか、**Position**(位置)を**Depth (from end of chat)**(深さ(チャットの末尾から))に設定して履歴の中に置きます。物語より先に記憶を読むと返信がその記憶に沿いやすくなるため、デフォルトは引き続き履歴の前です。
+- **呼び出す要約。** **Semantic retrieval**が呼び出す要約も、同じように変わります。**Older Summaries**(古い要約)マーカーを使うと、それらを履歴の下に移せます。[呼び出された要約をOlder Summariesで移す](#move-recalled-summaries-with-older-summaries)を参照してください。
+- ロアブックのエントリーやエージェントのセクションなど、**物語の途中で変わる情報**。**Chat History**と**Recent History**(最近の履歴)の間に置いてください。[Recent Historyで履歴を分ける](#split-the-history-with-recent-history)を参照してください。
+- **判定ブロックとプリセット変数。** 判定の分岐や、判定によって変わる変数の値が変わると、その位置以降は再利用されません。それより前の変わらない部分は、引き続き再利用できます。[判定ブロックとプロンプトキャッシュ](#decision-blocks-and-prompt-caching)を参照してください。
+- **切り詰められたチャット履歴。** **Limit Context Messages**(コンテキストのメッセージ数を制限)によって毎ターン最も古いメッセージが外れると、履歴の先頭が毎ターン変わります。[古いメッセージを段階的に外す](generation-parameters.md#drop-old-messages-in-steps)を参照してください。
+
+Anthropicの直接接続のアカウントで**Enable prompt caching**(プロンプトキャッシュを有効にする)がオンの場合、Marinaraはシステムプロンプトの末尾と、最新から**Cache depth**(キャッシュの深さ)件前(デフォルトは5件前)のチャットメッセージに印を付けます。履歴の前に変更があると、システムの境界とその後の履歴のキャッシュが無効になることがあります。印を付けた履歴の境界より後の変更なら、キャッシュ済みの部分を保持できます。プロバイダーの最新の[Anthropicのプロンプトキャッシュガイド](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)または[OpenAIのプロンプトキャッシュガイド](https://developers.openai.com/api/docs/guides/prompt-caching)を参照してください。
+
+<a id="decision-blocks-and-prompt-caching"></a>
+
+### 判定ブロックとプロンプトキャッシュ
+
+セクションに判定ブロック`{{#if decision:"..."}}`を含めると、チャットについての文が真のときだけ、その部分が送信されます。[Decisionモデルへの問い合わせ](conditional-prompts.md#asking-the-decision-model)を参照してください。
+
+頻繁に変わる判定ブロックは、履歴後の指示や深さの浅い作者メモなど、プロンプトの後ろのほうに置いてください。先頭近くに置くのは、答えがめったに変わらない判定だけにしてください。プリセット変数の選択肢も、`{{name}}`のある位置にその文章が入るため、同じように働きます。再生成時に判定の答えを再利用するMarinara自身の回答キャッシュは、プロバイダーのプロンプトキャッシュとは別です。[回答の再利用](conditional-prompts.md#answer-reuse)を参照してください。
+
+無効なセクションやグループの判定文は問い合わせず、**Decision statements per turn**(1ターンあたりの判定文数)にも数えません。
+
+## AIに何が届いたかを確認する
+
+**Peek Prompt**は、あるメッセージについて、組み立て終わったプロンプト全体を表示します。おかしな返信の原因を調べるいちばんの近道です。[Peek Prompt: AIが受け取った内容を確認する](../chats/peek-prompt.md)を参照してください。
 
 <a id="split-the-history-with-recent-history"></a>
 
@@ -262,20 +282,6 @@ Gameチャットには、さらに設定があります。**Story style**(物語
 - プリセット内の最初の**Older Summaries**だけが使われます。
 - **Peek Prompt**の**Exact Text Model Request**バッジの下に、各要約がどこに入ったかが表示されます。**Live Preview**は要約を呼び出さないため、そこではすべての要約が**Chat Summary**に入ります。
 - 古いバージョンのMarinaraは**Older Summaries**に対応していないため、これを含むプリセットをインポートすると拒否される場合があります。
-
-<a id="decision-blocks-and-prompt-caching"></a>
-
-## 判定ブロックとプロンプトキャッシュ
-
-セクションに判定ブロック`{{#if decision:"..."}}`を含めると、チャットについての文が真のときだけ、その部分が送信されます。[Decisionモデルへの問い合わせ](conditional-prompts.md#asking-the-decision-model)を参照してください。
-
-よく変わる判定ブロックは、履歴後の指示など、プロンプトの後方に置いてください。分岐が変わると、プロバイダーはその地点以降のプロンプトを再利用できなくなるため、前方で変わるとキャッシュによる節約の大部分を失います。それより前の変わらない部分は、引き続き再利用できます。判定を先頭近くに置くのは、答えがほとんど変わらない場合だけにしてください。[プロンプトキャッシュ](conditional-prompts.md#prompt-caching)を参照してください。
-
-無効なセクションやグループの判定文は問い合わせず、**Decision statements per turn**(1ターンあたりの判定文数)にも数えません。
-
-## AIに何が届いたかを確認する
-
-**Peek Prompt**は、あるメッセージについて、組み立て終わったプロンプト全体を表示します。おかしな返信の原因を調べるいちばんの近道です。[Peek Prompt: AIが受け取った内容を確認する](../chats/peek-prompt.md)を参照してください。
 
 ## 関連ガイド
 

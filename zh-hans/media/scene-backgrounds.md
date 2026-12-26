@@ -1,6 +1,6 @@
 # 场景背景与 Gallery 面板
 
-AI 生成的场景背景，是 Marinara Engine 在 **Gallery**(图库) 里为你生成的背景图。本指南介绍如何生成背景、Gallery 里有什么，以及如何重画或检查一张图像。手动挑选的上传图库见[聊天背景](../appearance/chat-backgrounds.md)。每回合自动挑背景的智能体见 [Roleplay 背景](../roleplay/backgrounds.md)。
+AI 生成的场景背景，是 Marinara Engine 在 **Gallery**(图库) 里为当前场景生成的背景图。聊天到了新地点却没有对应图片时，就可以生成一张。Gallery 也能重画或检查聊天中的任何图像。手动挑选的上传图库见[聊天背景](../appearance/chat-backgrounds.md)。每回合自动挑背景的智能体见 [Roleplay 背景](../roleplay/backgrounds.md)。
 
 ## 场景背景在哪些模式下可用
 
@@ -12,9 +12,11 @@ Scene background generation is available in Roleplay and Game modes.
 
 开始之前：需要一个图像模型。还没配好的话先去配一个，见[图像生成服务商与设置](image-providers.md)。
 
+<a id="generating-and-applying-a-background-from-the-gallery"></a>
+
 ## 在 Gallery 里生成并应用背景
 
-**Gallery** 保存聊天的图像和视频，是 **Chat Settings**(聊天设置) 里的一个区域。在电脑上可以把它弹出为独立窗口，见[聊天设置概览](../chats/chat-settings.md#popping-a-section-out-into-its-own-window)。它的 **Background**(背景) 按钮用于生成当前场景的背景图。
+**Gallery** 保存聊天的图像和视频，是 **Chat Settings**(聊天设置) 里的一个区域。在电脑上可以把它弹出为独立窗口，见[将区域弹出为独立窗口](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)。它的 **Background**(背景) 按钮用于生成当前场景的背景图。
 
 在 Roleplay 里，只要安装了 **Illustrator** 智能体，**Background** 按钮就会显示。不需要把这个智能体添加到聊天里，也不需要启用智能体。和 **Illustrate**(生成插图) 一样，它只运行一次，不会因此开始自动运行。
 
@@ -23,8 +25,8 @@ Scene background generation is available in Roleplay and Game modes.
 1. 打开 **Chat Settings** 里的 **Gallery** 区域。
 2. 点击 **Background** 按钮。
 3. 出图期间按钮文字会变成 **Generating...**。
-4. 状态消息显示：“AI background generation is running. The new background will be applied when it finishes.”
-5. 生成完成后，新图会立刻应用到当前场景，并显示“Background generated.”确认。
+4. 状态消息显示：“Illustrator is generating a background image for this scene.”
+5. 生成完成后，新图会加入背景库，并立刻应用到当前场景。
 
 背景是根据当前场景生成的。在游戏里，这包括题材、设定、地点、天气和时间。生成的背景使用 **Backgrounds** 画布尺寸，默认为 1280 × 720 像素。这个尺寸可以在 **Settings**(设置) → **Images & Video**(图像与视频) → **Canvases**(画布) 下修改。
 
@@ -34,11 +36,15 @@ Scene background generation is available in Roleplay and Game modes.
 Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
 ```
 
-解决办法：在 **Connections**(连接) 面板的 **Jobs**(分工) 页面上设置 **Images**(图像) 工作，或者给 **Illustrator** 智能体单独指定一个图像模型。
+Marinara 会先使用 **Illustrator** 智能体自己的图像模型，再使用 **Images**(图像) 工作。解决办法：在 **Connections**(连接) 面板的 **Jobs**(分工) 选项卡上设置 **Images** 工作，或者给 **Illustrator** 智能体单独指定一个图像模型。
+
+<a id="the-gallery-section"></a>
 
 ## Gallery 区域
 
 **Gallery** 有 **Images** 和 **Videos**(视频) 两个选项卡，每个选项卡都会显示自己包含多少项。在 Roleplay 和 Game 聊天里，**Videos** 选项卡存放场景视频；在 Conversation 聊天里，它存放视频消息。
+
+这个聊天 Gallery 不同于角色卡或用户角色卡上的 Gallery，后者会随卡片长期保存图片。见[角色与用户角色图库](../characters/galleries.md)。
 
 区域顶部的操作按钮只在对应功能适用于当前聊天时才显示：
 

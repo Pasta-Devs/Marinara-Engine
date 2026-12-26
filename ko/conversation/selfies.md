@@ -51,7 +51,7 @@
    - `/selfie me in the rain`: 내 페르소나입니다. `myself`나 페르소나 이름도 사용할 수 있습니다.
    - `/selfie Emma with="James, me" at the beach`: 단체 셀카입니다. Emma가 찍고, James와 내가 함께 나옵니다. `with=`를 이름 뒤에 붙여 최대 6명까지 지정할 수 있습니다. 전체 이름, 성이 없어도 한 캐릭터가 특정되는 이름, 또는 `me`를 적으세요.
 2. **Send**를 클릭하거나, 이 채팅 모드에서 **Send on Enter**가 켜져 있으면 <kbd>Enter</kbd>를 누르세요. 명령어 메뉴가 아직 열려 있으면 <kbd>Enter</kbd>를 한 번 더 눌러 전송하세요.
-3. **Expose media prompts before sending**(전송 전에 미디어 프롬프트 표시)이 켜져 있으면(**Settings → Generations → Overall Generations**) 프롬프트를 검토하거나 고친 다음 **Generate**를 클릭하세요. 취소하면 요청이 전송되지 않습니다.
+3. **Review image and video prompts**(전송 전에 미디어 프롬프트 표시)가 켜져 있으면(**Settings → Images & Video → Overall Generations**) 프롬프트를 검토하거나 고친 다음 **Generate**를 클릭하세요. 취소하면 요청이 전송되지 않습니다.
 
 셀카는 찍힌 인물이 보낸 새 메시지로 도착하며 갤러리에 저장됩니다. 내 셀카는 내 메시지로 게시되며, 답변을 요청하지 않습니다. 캐릭터에게서 답을 받고 싶다면 메시지를 보내세요. 캐릭터가 보낸 셀카와 마찬가지로, 이후 응답에서는 사진에 무엇이 나오는지 짧은 메모로 알 수 있습니다.
 
@@ -92,7 +92,7 @@
 3. 원한다면 프롬프트를 고치세요. **Character prompts**(캐릭터 프롬프트)도 포함됩니다. **Image model**(이미지 연결)을 고르거나, **Chat's image provider**(채팅의 이미지 연결)를 그대로 두세요.
 4. **Generate image**(이미지 생성)를 클릭하세요.
 
-새 그림이 메시지의 기존 그림을 대신합니다. 기존 그림은 갤러리에 남습니다. 시도할 때마다 이미지 요청 1번이 듭니다. 이 옵션이 생기기 전에 만든 그림은 채팅의 셀카 계정을 쓰며, 그 그림의 네거티브 프롬프트와 캐릭터 프롬프트는 저장되지 않았습니다.
+새 그림이 메시지의 기존 그림을 대신합니다. 기존 그림은 갤러리에 남습니다. 프롬프트를 그대로 두면 새 그림에도 무엇을 보여 주는지 설명하는 문장이 유지됩니다. 프롬프트나 **Character prompts**를 편집하거나 **Inpaint image**를 쓰면 그 문장이 사라집니다. 시도할 때마다 이미지 요청 1번이 듭니다.
 
 <a id="video-messages"></a>
 
@@ -113,7 +113,7 @@
 - **Video model**(비디오 연결): 동영상 계정입니다. **Default video provider**(기본 동영상 연결)는 내 기본값을 씁니다.
 - **First frame**(첫 프레임): 클립이 시작되는 그림입니다(아래 참고).
 
-`/video`와 Gallery의 **Video** 버튼은 어느 쪽이든 작동하며 간격을 무시합니다. 클립을 보낸 응답을 스와이프하면 새 스와이프가 자기 클립을 보낼 수 있습니다. 그룹 채팅에서는 캐릭터마다 응답 하나에 클립 하나를 보낼 수 있고, **Settings** → **Generations** → **Video Generation**(동영상 생성)의 **Videos per reply**(응답당 동영상 수)(기본값 3)까지입니다.
+`/video`와 Gallery의 **Video** 버튼은 어느 쪽이든 작동하며 간격을 무시합니다. 클립을 보낸 응답을 스와이프하면 새 스와이프가 자기 클립을 보낼 수 있습니다. 그룹 채팅에서는 캐릭터마다 응답 하나에 클립 하나를 보낼 수 있고, **Settings → Images & Video → Video Generation**(설정 → 이미지 및 동영상 → 동영상 생성)의 **Max videos per reply**(응답당 동영상 수)(기본값 3)까지입니다.
 
 **First frame** 옵션은 다음과 같습니다.
 
@@ -122,9 +122,9 @@
 - **Avatar or sprite**(아바타 또는 스프라이트): 아바타, 아바타가 없으면 전신 스프라이트.
 - **Prompt only (no picture)**(프롬프트만(그림 없음)): 그림이 없습니다. 일부 ComfyUI 워크플로는 그림 없이는 실패합니다. **Send Avatar References**에 동영상이 포함되어 있으면 이 옵션은 **Prompt only**(아바타 참조에서 가져옴)를 읽고 아바타에서 시작합니다.
 
-**Expose media prompts before sending**을 켜면 클립 프롬프트와 함께 셀카 프롬프트도 검토합니다.
+**Review image and video prompts**를 켜면 클립 프롬프트와 함께 셀카 프롬프트도 검토합니다.
 
-WebP 같은 다른 형식의 그림은 동영상 서비스용으로 변환됩니다. 동영상 메시지 하나는 동영상 요청 1번이며, 새 셀카에서 시작하면 이미지 요청 1번이 더 듭니다. **Prompt Model**이 동영상 프롬프트를 쓰고, **Settings** → **Generations** → **Video Generation Prompt Overrides**(동영상 생성 프롬프트 재정의)의 **Conversation Video Message**에 그 지침이 들어 있습니다.
+WebP 같은 다른 형식의 그림은 동영상 서비스용으로 변환됩니다. 동영상 메시지 하나는 동영상 요청 1번이며, 새 셀카에서 시작하면 이미지 요청 1번이 더 듭니다. **Prompt Model**이 동영상 프롬프트를 쓰고, 그 지침은 **Settings → Images & Video → Prompt Overrides**(설정 → 이미지 및 동영상 → 프롬프트 재정의)의 **Video prompt templates**에 있습니다([이미지와 동영상 프롬프트 재정의](../media/prompt-overrides.md) 참고).
 
 ## 참고: 셀카 태그
 

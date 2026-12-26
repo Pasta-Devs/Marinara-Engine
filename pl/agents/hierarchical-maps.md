@@ -1,8 +1,6 @@
 # World Maps: konfiguracja, tworzenie map i podróże
 
-> **Aktualna zgodność:** Ten przewodnik opisuje pakiet World Maps **1.8.1**, który działa z aplikacją Marinara Engine **2.5.2–3.x** na czatach Roleplay i Game.
-
-World Maps daje fabule mapę miejsc, które mogą leżeć jedno w drugim, na przykład wybrzeże, miasto, dzielnicę i karczmę. Marinara zawsze wie, gdzie jest drużyna, a AI korzysta z tego, żeby zachować spójność. Żeby wypróbować pakiet: zainstaluj **World Maps** w **Agent Organizer** (organizowanie agentów), uruchom aplikację ponownie, a potem wykonaj kroki z sekcji [Szybki start](#quick-start).
+World Maps daje fabule mapę miejsc, które mogą leżeć jedno w drugim, na przykład wybrzeże, miasto, dzielnicę i karczmę. Działa na czatach Roleplay i Game. Marinara zawsze wie, gdzie jest drużyna, a AI korzysta z tego, żeby zachować spójność. Żeby wypróbować pakiet: zainstaluj **World Maps** w **Agent Organizer** (organizowanie agentów), uruchom aplikację ponownie, a potem wykonaj kroki z sekcji [Szybki start](#quick-start).
 
 Zamiast jednego pola tekstowego z miejscem akcji świat to zbiór zagnieżdżonych miejsc:
 
@@ -424,6 +422,8 @@ wygenerowana odpowiedź w trybie Game może wysłać ukrytą komendę zmieniają
 lokalizację w hierarchii. Szczegóły bieżącej lokalizacji stanowią wtedy podstawę
 dla postaci GM, drużyny, grafiki sceny i pasującej referencji dla storyboardu.
 
+<a id="hierarchical-world-map-versus-the-regular-game-map"></a>
+
 ## Hierarchical world map a zwykła mapa Game
 
 Tryb Game może zawierać dwa systemy map:
@@ -515,8 +515,7 @@ negatywnego.
 
 ## Dostosowanie automatycznego promptu grafik
 
-Otwórz **Settings → Generations → Prompt Overrides** (ustawienia, generowanie,
-nadpisywanie promptów) i wybierz pozycję **Maps location artwork**. To globalny
+Otwórz **Ustawienia → Obrazy i wideo → Nadpisania poleceń** i wybierz pozycję **Maps location artwork**. To globalny
 szablon używany przy podglądzie i generowaniu automatycznych grafik lokalizacji.
 Zmienne mają składnię `${variableName}` i można je wstawiać z poziomu edytora.
 
@@ -618,7 +617,7 @@ Przed udostępnieniem pliku sprawdź listę lorebooków, liczbę wpisów, szacow
 
 Pozostaw opcję **Include map artwork** włączoną, aby w tym
 samym pliku umieścić powiązane grafiki lokalizacji i tła map lokalizacji
-podrzędnych. Wyłącz ją, jeśli potrzebujesz mniejszej kopii. Starsze pliki `.hierarchical-map.json` nadal można importować.
+podrzędnych. Wyłącz ją, jeśli potrzebujesz mniejszej kopii. Pliki `.hierarchical-map.json` też można importować.
 
 ### Import mapy i przywracanie przenośnej wiedzy
 
@@ -726,7 +725,7 @@ Otwórz edytor i wybierz **Replace / start over**. W razie potrzeby najpierw zap
 
 ### Automatyczne prompty grafik zawierają niechciane treści
 
-- Zawsze pojawia się gatunek gry: otwórz **Settings → Generations → Prompt Overrides → Maps location artwork**, usuń `${genreLine}` i zapisz.
+- Zawsze pojawia się gatunek gry: otwórz **Ustawienia → Obrazy i wideo → Nadpisania poleceń → Maps location artwork**, usuń `${genreLine}` i zapisz.
 - Styl kampanii pojawia się, choć ma być wyłączony: sprawdź opcję **Chat Settings → Illustrator → Use campaign art style**. Przy wyłączonej opcji `${campaignArtStyle}` i `${campaignArtStyleLine}` są puste.
 - Punkt orientacyjny lokalizacji nadrzędnej pojawia się na każdym obrazie podrzędnym: unikaj `${parentLocationDescription}` i `${locationPath}` w szablonie, o ile nie są potrzebne.
 - Prompt negatywny zawiera nieoczekiwany tekst: popraw pole negatywne przed potwierdzeniem, a potem sprawdź globalne negatywne ustawienie obrazu. Szablon Maps buduje tylko prompt pozytywny.

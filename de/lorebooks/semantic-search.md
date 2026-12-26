@@ -12,7 +12,15 @@ Du brauchst zuerst eine Embedding-Quelle, dann den Schalter **Vectors** (Vektore
 
 ### Schritt 1: Eine Embedding-Quelle wählen
 
-Bevor du anfängst: Du brauchst entweder ein Konto, dessen Dienst Embeddings anbietet, oder das eingebaute Modell. Nicht jeder Dienst bietet Embeddings an. Tut deiner das nicht, weist dich der Editor darauf hin, ein eigenes Embedding-Konto zu wählen.
+Eine Embedding-Quelle ist das Modell, das Text in Vektoren umwandelt. Es gibt drei Arten:
+
+| Quelle | Benötigt | Einrichtung |
+| --- | --- | --- |
+| **Integriertes Modell (Embeddings)** | Einen einmaligen Download. Läuft auf deinem Computer ohne API-Key. | [Das eingebaute Embedding-Modell verwenden](../connections/local-model.md#use-the-built-in-embedding-model) |
+| **Integriertes Modell** | Das bereits heruntergeladene eingebaute Chat-Modell. In Lite-Builds ausgeblendet. | [Eingebautes Modell einrichten](../connections/local-model.md) |
+| Ein Konto mit einem Embedding-Modell | Einen Dienst, der Embeddings anbietet. Das tut nicht jeder Dienst; wenn deiner es nicht tut, fordert dich der Editor auf, ein eigenes Embedding-Konto zu wählen. | Option 1 unten |
+
+Für die meisten ist **Integriertes Modell (Embeddings)** die einfachste Wahl.
 
 Weg 1: ein Konto mit Embedding-Modell.
 
@@ -24,13 +32,13 @@ Weg 1: ein Konto mit Embedding-Modell.
 
 Um Embedding-Anfragen über den Key und die Adresse eines anderen Kontos zu schicken, wähle dieses Konto unter **Embedding provider** (Embedding-Anbieter). Der Standard ist **Same as this provider** (wie dieser Anbieter). Hat das gewählte Konto ein eigenes Embedding-Modell, nutzt Marinara dieses. Andernfalls nutzt es den hier eingetippten Modellnamen.
 
-Weg 2: das eingebaute Modell. Es läuft auf deinem Rechner, braucht keinen API-Key und heißt in der Auswahl **Built-in model** (eingebautes Modell). Es erscheint, nachdem du es heruntergeladen hast, und ist in Lite-Builds ausgeblendet. Siehe [Eingebautes Modell einrichten](../connections/local-model.md).
+Option 2: ein eingebautes Modell. Lade **Integriertes Modell (Embeddings)** unter **Verbindungen → Built-in** herunter und klick dann auf **Für Embeddings verwenden**. Siehe [Das eingebaute Embedding-Modell verwenden](../connections/local-model.md#use-the-built-in-embedding-model). Das eingebaute Chat-Modell kann ebenfalls Embeddings erzeugen und erscheint nach dem Download als **Integriertes Modell** in der Auswahl.
 
 Um eine Quelle zum Standard für jedes Konto zu machen, das keine eigene festlegt, öffne **Connections** und wähle sie in der Aufgabe **Embeddings**. Die Einstellung eines Kontos hat weiterhin Vorrang. Der Standardeintrag **Marinara's own search** (Marinaras eigene Suche) behält den eingebauten Rückfall bei.
 
 ### Schritt 2: Vectors einschalten
 
-Bei neuen Lorebooks ist die semantische Suche aus.
+Ein neues Lorebook beginnt mit ausgeschalteten **Vektoren**, außer du hast **Vektoren** im Fenster **Lorebook erstellen** oder **Vectors on for new lorebooks** unter **Einstellungen → Erweitert → Funktionen** eingeschaltet.
 
 1. Öffne das Lorebook und bleib auf dem Tab **Overview** (Übersicht).
 2. Schalte **Vectors** ein. Ist der Schalter an, lassen sich Einträge auch über ihre Bedeutung finden. Ist er aus, funktionieren Schlüsselwörter weiter, und das Lorebook wird nicht vektorisiert.
@@ -39,7 +47,7 @@ Solange **Vectors** aus ist, zeigt das Panel „Semantic search is disabled by t
 
 ### Schritt 3: Die Einträge vektorisieren
 
-1. Wähle im Panel **Semantic search (embeddings)** im Dropdown-Menü eine Quelle. Die erste Option ist **No semantic search** (keine semantische Suche). Danach folgt **Built-in model**, sofern verfügbar, und dann deine geeigneten Konten.
+1. Wähle im Panel **Semantische Suche (Embeddings)** eine Quelle aus der Auswahlliste. Die erste Option ist **Keine semantische Suche**. Danach kommen die eingebauten Modelle, wenn sie heruntergeladen sind (**Integriertes Modell (Embeddings)**, dann **Integriertes Modell**), und schließlich deine geeigneten Konten.
 2. Klick auf **Vectorize N missing**, zum Beispiel „Vectorize 5 missing“.
 3. Warte. Ein Chip zeigt den Fortschritt, etwa „8/12 entries vectorized“, und wird grün, sobald alle fertig sind.
 
@@ -72,7 +80,7 @@ Ein niedriger **Score Threshold** wie 0.2 lässt mehr Einträge durch, riskiert 
 
 Gespeicherte Vektoren gehören zu dem Modell, das sie erzeugt hat. Nutze nach einem Modellwechsel **Re-vectorize N entries** oder **Re-vectorize all**, damit alle Einträge dasselbe Modell verwenden. Ein Durchlauf nur für fehlende Einträge, der eine andere Vektorgröße liefert, wird mit dieser Meldung abgelehnt: „Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models.“
 
-Ein Fehlerfall tritt ohne Meldung auf. Im Chat bettet Marinara deine Nachrichten mit dem Embedding-Modell des aktiven Kontos ein oder mit dem Modell aus seinem **Embedding provider**. Legt das Konto keins von beiden fest, nutzt Marinara die Quelle der Aufgabe **Embeddings** oder das eingebaute Modell. Weicht die Vektorgröße dieses Modells von den Vektoren deiner Einträge ab, überspringt Marinara diese Einträge bei der semantischen Suche und zeigt keinen Fehler. Vektorisiere mit derselben Quelle, die du im Chat nutzt, und vektorisiere nach jedem Modellwechsel neu.
+Während des Chats erstellt Marinara Embeddings deiner Nachrichten mit dem Embedding-Modell des aktiven Kontos oder dem Modell aus dessen **Embedding provider**. Legt das Konto keines von beiden fest, nutzt es die Quelle der Aufgabe **Embeddings** oder das eingebaute Modell. Einträge, die mit einem anderen Modell vektorisiert wurden, werden beim semantischen Abgleich übersprungen. Wurden Einträge mit einem anderen Modell als deinem **Embeddings**-Standard vektorisiert, warnt das Panel mit einer Anzahl und bietet **Re-vectorize with** diesem Modell an. Vektorisiere mit derselben Quelle, die du im Chat nutzt, und nach jedem Modellwechsel erneut.
 
 ## Semantische Suche und der Knowledge Router
 

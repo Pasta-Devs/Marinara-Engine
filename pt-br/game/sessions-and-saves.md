@@ -21,7 +21,7 @@ Para voltar a um momento anterior, veja [Como o jogo salva](#how-your-game-saves
 Em **Session**, você encerra sessões, inicia novas e lê o histórico.
 
 1. Abra um chat de Game Mode.
-2. Clique ou toque no botão **Session** (a pena), perto do canto superior direito do chat. Você pode arrastá-lo para outro lugar (veja [Janelas de controles e seus botões](../chats/chat-settings.md#control-windows-and-their-buttons)).
+2. Clique ou toque no botão **Session** (a pena), perto do canto superior direito do chat. Você pode arrastá-lo para outro lugar (veja [Janelas de controles e seus botões](../chats/windows-and-layouts.md#control-windows-and-their-buttons)).
 3. **Session** abre como janela no computador ou como painel de largura total no celular. A primeira linha mostra o número e o status da sessão atual.
 4. Ele tem duas abas: **Session History** (histórico de sessões) e **Journal** (diário). Fique em **Session History** para os controles de sessão.
 
@@ -35,11 +35,11 @@ Encerre uma sessão quando quiser fechar um capítulo e deixar o GM resumi-lo.
 
 1. Abra **Session** e fique em **Session History**.
 2. Encontre a sessão atual no topo, com o rótulo **Session N (Current)**.
-3. Nessa linha, clique no botão **End Session** (encerrar sessão), o ícone quadrado pequeno. A linha tem vários botões pequenos de ícone, então passe o ponteiro sobre eles para ler as dicas. Uma janela chamada **End Session** pede confirmação.
+3. Nessa linha, clique no botão **End session** (encerrar sessão), o ícone quadrado pequeno. A linha tem vários botões pequenos de ícone, então passe o ponteiro sobre eles para ler as dicas. Uma janela chamada **End session** pede confirmação.
 4. Opcional: escreva uma nota em **What do you want to happen in the next session (optional)?** (até 5.000 caracteres). Deixe a caixa vazia para que o GM conduza a história.
-5. Clique em **End Session** na janela. Clique em **Cancel** (cancelar) para desistir.
+5. Clique em **End session** na janela. Clique em **Cancel** (cancelar) para desistir.
 
-O título da janela muda para **Ending Session** enquanto o GM escreve o resumo. Espere nesta tela até terminar. A sessão é então marcada como concluída e entra no histórico.
+O título da janela muda para **Ending session** enquanto o GM escreve o resumo. Espere nesta tela até terminar. A sessão é então marcada como concluída e entra no histórico.
 
 Se não funcionou, confira se o modelo do GM está acessível. O resumo é uma requisição ao modelo e pode falhar como qualquer outra. Tente de novo e veja [Solução de problemas do Marinara Engine](../TROUBLESHOOTING.md).
 
@@ -135,7 +135,7 @@ Quando o GM erra alguma coisa, como a reputação de um NPC ou uma missão que c
 
 Se não funcionou, o editor diz por quê e mantém o seu rascunho para você corrigi-lo. Se o jogo alterou os mesmos dados enquanto você editava, o salvamento é recusado para não desfazer a alteração do jogo. **Reload** (recarregar) mostra a versão do jogo e descarta os seus rascunhos.
 
-Você pode alterar estas seções: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries**, **World Edits**, **Story Script** e **HUD Widgets**. Uma seção só aparece quando o jogo tem esses dados, então um jogo sem mundo não tem **World Edits** (edições do mundo). Seções como **World**, **Maps & Position**, **Time, Weather & Morale**, **Combat** e **Settings** são marcadas como **Read-only** (somente leitura): você pode lê-las e buscar nelas, mas o próprio jogo cuida delas. Preferências de prompt, imagem, música e dados são alteradas em **Chat Settings** (configurações do chat).
+Você pode alterar estas seções: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** e **HUD Widgets**. Uma seção só aparece quando o jogo tem esses dados, então um jogo sem ficha de equipe não tem **Party Sheet**. Seções como **Maps & Position**, **Time, Weather & Morale**, **Combat** e **Settings** são marcadas como **Read-only** (somente leitura): você pode lê-las e buscar nelas, mas o próprio jogo cuida delas. Preferências de prompt, imagem, música e dados são alteradas em **Chat Settings** (configurações do chat).
 
 Regras que as verificações aplicam:
 
@@ -143,7 +143,6 @@ Regras que as verificações aplicam:
 - A reputação de um NPC vai de -100 a 100.
 - Em **Inventory**, você pode alterar a quantidade, o apelido e o portador de um item, e se ele está vestido, sintonizado ou ligado. Deixe uma pilha de fora para removê-la, ou adicione uma sem id para adicionar um item.
 - Em **Session Summaries**, só o texto de uma sessão pode mudar.
-- **World Edits** guarda as suas edições manuais sobre o mundo, como lugares renomeados ou pessoas adicionadas. O mundo em si nunca muda.
 
 A janela funciona como o State Editor do Roleplay. Veja [O State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
@@ -160,7 +159,7 @@ Para voltar:
 1. Abra **Game controls → Checkpoints** (controles do jogo → checkpoints). Eles aparecem do mais recente para o mais antigo.
 2. Clique em **Load** (carregar) no momento que você quer.
 
-**Load** leva o jogo de volta àquele momento. O tracker, o mapa, as **World Edits**, a história, os cards e as fichas da equipe, os NPCs, o diário, as suas anotações, o inventário, os resumos de sessão, os planos de história do GM, os widgets do HUD, o tempo, o clima e o moral voltam todos. Uma mensagem de sistema marca o ponto em que o jogo voltou. As suas configurações continuam como estão. **Delete** (excluir) remove um checkpoint de vez.
+**Load** leva o jogo de volta àquele momento. O tracker, o mapa, a história, os cards e as fichas da equipe, os NPCs, o diário, as suas anotações, o inventário, os resumos de sessão, os planos de história do GM, os widgets do HUD, o tempo, o clima e o moral voltam todos. Uma mensagem de sistema marca o ponto em que o jogo voltou. As suas configurações continuam como estão. **Delete** (excluir) remove um checkpoint de vez.
 
 Para desfazer só um turno ruim, use **Retry turn** (repetir o turno) em **Game controls**, ou dê swipe para outra versão da resposta.
 

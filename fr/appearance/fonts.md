@@ -4,21 +4,24 @@ Change la police que Marinara utilise dans toute l'application. Choisis la polic
 
 ## Choisir la police de l'application
 
-1. Ouvre **Settings** (Paramètres) et clique sur l'onglet **Appearance** (Apparence), puis sur le bouton **App** (Application).
-2. Repère la section **Text & Scale** (texte et échelle).
-3. Ouvre le menu déroulant **Font** (police) et choisis une police.
+1. Va dans **Paramètres → Apparence → Texte et échelle**.
+2. Ouvre le menu déroulant **Font** (police) et choisis une police.
 
 Le moyen le plus simple d'obtenir une nouvelle police, c'est [Google Fonts](#downloading-from-google-fonts). La valeur par défaut est **Default (Inter)**, une police sobre retenue pour le confort de lecture à l'écran. Les polices que tu ajoutes apparaissent dans ce même menu déroulant, sous celle-ci.
 
 Ton choix de police se synchronise entre les appareils. Tous les navigateurs connectés au même serveur Marinara l'adoptent. Voir [Vue d'ensemble des paramètres](../settings/settings-overview.md).
 
-Les widgets du chat ont leur propre réglage **Font**, sous **Chat widget style** (style des widgets du chat). Active **Use widget font in chat** (utiliser la police du widget dans le chat) au même endroit pour l'utiliser aussi dans les messages, les champs de saisie et les contrôles du chat. Voir [Styles de fenêtres de chat prêts à utiliser](custom-css-themes.md#ready-made-chat-window-styles).
+Les widgets du chat ont leur propre réglage **Font**, sous **Chat widget style** (style des widgets du chat). Active **Use widget font in chat** (utiliser la police du widget dans le chat) au même endroit pour l'utiliser aussi dans les messages, les champs de saisie et les contrôles du chat. Voir [Style des widgets du chat](appearance-settings.md#chat-widget-style).
+
+Tant que la police par défaut est sélectionnée, les champs de prompt de l'éditeur de presets et le champ Example Dialogue d'un personnage utilisent une police à chasse fixe. Toute autre police s'applique aussi à eux. Les autres champs de prompt, comme le modèle de prompt d'un agent, restent en chasse fixe.
+
+<a id="open-fonts-folder"></a>
 
 ## Ajouter tes propres polices
 
 Avant de commencer : les polices se placent dans un dossier sur le serveur. Le serveur, c'est l'ordinateur qui exécute Marinara. Si tu fais tourner Marinara sur ton propre ordinateur, c'est lui le serveur, et le dossier de données est l'endroit où Marinara garde tes données.
 
-1. Clique sur **Open Fonts Folder** (ouvrir le dossier des polices), à côté du menu déroulant **Font**, pour ouvrir `data/fonts/` sur le serveur. Ou repère toi-même le dossier `data/fonts/` dans le dossier de données de Marinara.
+1. Clique sur **Ouvrir le dossier des polices**, à côté du menu déroulant **Font**. Cela ouvre `data/fonts/` dans l'explorateur de fichiers de l'ordinateur serveur, pas sur l'appareil que tu utilises. Depuis un téléphone ou un second ordinateur, repère toi-même le dossier `data/fonts/` du serveur.
 2. Copie ton fichier de police dedans.
 3. Va dans **Settings → Appearance → App → Text & Scale** (Paramètres → Apparence → Application → Texte et échelle).
 4. Ouvre le menu déroulant **Font**. Ta police figure dans la liste.
@@ -47,12 +50,6 @@ Si ça n'a pas marché, lis le message d'erreur.
 
 - Si Marinara n'arrive pas à joindre Google Fonts, vérifie ta connexion Internet.
 - S'il indique que la police est introuvable, vérifie l'orthographe, et vérifie sur le site Google Fonts que la police propose un style Regular (400). Marinara ne télécharge que cette graisse.
-
-## Open Fonts Folder
-
-Le bouton **Open Fonts Folder**, à côté du menu déroulant **Font**, ouvre `data/fonts/` dans l'explorateur de fichiers de l'ordinateur serveur, pas sur l'appareil que tu utilises. Si tu fais tourner Marinara sur ton propre ordinateur, il t'ouvre le dossier. Depuis un téléphone ou un second ordinateur, copie toi-même tes fichiers de police dans le dossier `data/fonts/` du serveur.
-
-Tant que la police par défaut est sélectionnée, les champs de prompt de l'éditeur de presets et le champ Example Dialogue d'un personnage utilisent une police à chasse fixe. Toute autre police s'applique aussi à eux. Les autres champs de prompt, comme le modèle de prompt d'un agent, restent en chasse fixe.
 
 ## Guides associés
 

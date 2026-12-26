@@ -233,7 +233,7 @@ Na página **2D Avatars**, escolha um personagem ou uma persona e depois use **M
 
 1. Escolha **All faces** (todos os 29 sentimentos), **Main faces** (os seis), **Missing faces** (os que ainda não foram salvos) ou escolha os rostos você mesmo. Cada sentimento extra fica na linha do rosto principal dele até ter um rosto próprio.
 2. Os rostos são desenhados em lotes, primeiro os principais. Os modelos GPT Image mais antigos desenham um rosto por imagem. Uma imagem que falha é tentada mais uma vez. Se falhar de novo, a execução para com **Retry picture** (tentar a imagem novamente). **Review prompt** (revisar o prompt) mostra o prompt daquela imagem e por que ela falhou. Edite o prompt e clique em **Retry picture** para tentar de novo com a sua edição, que muda só aquela imagem. **Cancel** (cancelar) mantém os rostos já criados.
-3. Com **Expose media prompts before sending** (mostrar os prompts de mídia antes de enviar) ligado, você revisa todos os prompts de uma vez antes de o primeiro ser enviado. Todo rosto é desenhado com os olhos abertos e a boca fechada, para que as imagens de piscada e de fala tenham o que fechar e abrir.
+3. Com **Review image and video prompts** (mostrar os prompts de mídia antes de enviar) ligado, você revisa todos os prompts de uma vez antes de o primeiro ser enviado. Todo rosto é desenhado com os olhos abertos e a boca fechada, para que as imagens de piscada e de fala tenham o que fechar e abrir.
 4. Marinara desenha os rostos sobre uma cor lisa, remove essa cor e os salva como sprites do personagem ou da persona. Um sprite novo substitui o que tem o mesmo nome, então renomeie-o no último passo para manter o antigo.
 
 Abaixo de **Make faces from the avatar**, uma linha como `Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization.` conta os rostos a partir dos seus sprites salvos, então ela continua certa quando você volta mais tarde. Um rosto conta quando um sprite tem o nome dele, em qualquer pasta, como `happy`, `Happy` ou `happy_2`. Um rosto com outro nome, como `joy` para happy, deixa happy faltando. Se uma execução parou antes do fim, selecione **Make missing faces** (criar os rostos que faltam) para abrir a criação de rostos só com os rostos que faltam escolhidos. **Missing faces** nunca escolhe um rosto que você já salvou.
@@ -249,7 +249,7 @@ Cada rosto que o avatar mostra para um sentimento é uma linha, com as imagens *
 A linha abaixo do título conta todas as imagens, como `Pictures saved: 40 of 58. Still to make: 8. Waiting for a missing face: 10.` Um rosto que ainda não foi criado não tem linha, porque as imagens dele são desenhadas a partir dele. Um rosto cujo sprite foi excluído também não tem de onde desenhar, então as imagens dele também esperam. Um sentimento mostrado pelo próprio rosto com outro nome, como `scared` para fear, usa as imagens desse rosto e não conta como esperando. O último cartão nomeia os rostos que faltam criar, com **Make missing faces**. Salvá-los acrescenta as linhas deles e mantém as imagens já salvas.
 
 1. Confira **Image model** (modelo de imagem); a sua conta de imagem padrão já vem escolhida.
-2. Clique em **Make** (criar) para uma imagem que falta, ou no botão **Make N pictures** (criar N imagens) para todas. Cada imagem é uma solicitação de imagem. Com **Expose media prompts before sending** ligado (nas configurações), você vê e edita cada prompt antes.
+2. Clique em **Make** (criar) para uma imagem que falta, ou no botão **Make N pictures** (criar N imagens) para todas. Cada imagem é uma solicitação de imagem. Com **Review image and video prompts** ligado (nas configurações), você vê e edita cada prompt antes.
 3. As imagens novas aparecem uma de cada vez. Selecione **Keep** (manter) nas que ficaram boas e **Try again** (tentar de novo) nas outras. **Try again** também redesenha uma imagem que você já tem. A imagem que está sendo redesenhada fica esmaecida, com um indicador de carregamento. **Cancel** interrompe a criação, também no servidor. Se **Try again** falhar, a imagem antiga fica. Para refazer uma imagem mantida, selecione **Kept** (mantida) para liberá-la antes.
 4. Selecione **Save kept pictures** (salvar as imagens mantidas). Elas viram as imagens de piscada e de fala do avatar, ao lado de uma cópia do sprite a partir do qual foram desenhadas, para ficarem sempre alinhadas. Se você substituir um sprite antes de salvar, crie as imagens dele de novo.
 
@@ -268,7 +268,7 @@ Algumas contas não conseguem editar imagens, como Pollinations, Together AI, Ho
 
 Um avatar de malha gerado mexe a cabeça, os olhos, as sobrancelhas e a boca, e pisca e fala com as próprias pálpebras e a própria boca. O cabelo se mexe junto com a cabeça. As mãos, as mechas soltas de cabelo e os acessórios pendurados não são articulados. Os sprites pequenos são montados a partir de uma cópia maior, para que a boca se encaixe no rosto. Quando o rosto ocupa a maior parte de um sprite grande, uma cópia menor é usada para a criação continuar rápida.
 
-O seu sprite vai para a conta de imagem para as imagens de piscada e de fala (e para a conta de imagem de reserva dela, se houver uma definida e se ela aceitar uma referência), e para o modelo de chat para um avatar de malha. Uma conta que não consegue editar imagens recebe só o prompt, que inclui a aparência. Os prompts vêm com o agente 2D Avatars. Com **Expose media prompts before sending** ligado, você pode ler e mudar cada prompt. Com o modo de depuração ligado, todo prompt é gravado no log do servidor.
+O seu sprite vai para a conta de imagem para as imagens de piscada e de fala (e para a conta de imagem de reserva dela, se houver uma definida e se ela aceitar uma referência), e para o modelo de chat para um avatar de malha. Uma conta que não consegue editar imagens recebe só o prompt, que inclui a aparência. Os prompts vêm com o agente 2D Avatars. Com **Review image and video prompts** ligado, você pode ler e mudar cada prompt. Com o modo de depuração ligado, todo prompt é gravado no log do servidor.
 
 ## Faça o seu próprio modelo
 
@@ -345,3 +345,6 @@ Um chat mostra todos os avatares configurados e ligados na ordem dos personagens
 
 - [Agentes: ajudantes de IA para os seus chats](agents-overview.md)
 - [Referência dos agentes para download](built-in-agents.md)
+- [Sprites de personagem](../characters/sprites.md)
+- [Expressões animadas](../media/animated-expressions.md)
+- [Configuração de texto para fala (TTS)](../media/tts-setup.md)

@@ -26,6 +26,8 @@ O **Entry Limit** conta entradas, não tokens. Um lorebook para de acrescentar e
 
 Por exemplo, com um **Token Budget** de 2048, uma única entrada de 3000 tokens nunca consegue entrar. Diminua um orçamento se um lorebook ocupar espaço demais. Aumente-o se entradas importantes continuarem sendo puladas.
 
+<a id="set-the-chats-lorebook-token-budget"></a>
+
 ## Definir o Lorebook Token Budget do chat
 
 1. Abra um chat.

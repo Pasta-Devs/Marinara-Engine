@@ -54,6 +54,8 @@ Marinara 앞에 있는 [로그인 프록시](../REMOTE_ACCESS.md#login-proxies-f
 
 **Scan**을 누르면 앱이 카메라 권한을 요청합니다. Android 17 이상에서는 처음에 **Nearby devices**(근처 기기) 권한도 묻습니다. 이 권한이 없으면 앱이 네트워크에 접근할 수 없으므로 허용하세요.
 
+<a id="switch-between-your-phone-and-another-device"></a>
+
 ### 휴대폰과 다른 기기 사이에서 전환하기
 
 앱은 마지막으로 사용한 Marinara를 엽니다. 전환하려면 **Settings → Advanced → Engine in This App**(설정 → 고급 → 이 앱의 Engine)으로 이동하세요. Marinara가 휴대폰에서 실행 중이면 **Connect to another device**(다른 기기에 연결)를, 다른 기기에서 실행 중이면 **Switch Engine**(Engine 전환)을 누르세요. 앱 아이콘을 길게 누른 다음 **Change server**(서버 변경)를 눌러도 됩니다.

@@ -67,7 +67,7 @@ Marinara Engineは、Conversation、Roleplay、Game Modeの3つのモードを�
 
 UIと実行時の状態には、`packages/client/src/stores/`にあるZustandストア群を使います。永続化しているストアは`ui.store.ts`です。ただし、サイズを変えられるダイアログのサイズだけは`modal-sizes.store.ts`が専用のストレージキーで保持するので、サイズを変えてもUIのスナップショットが書き換えられることはありません。残りは、チャット、エージェント、ゲーム、ローカルモデルのランタイム、翻訳、ダイアログ、バックフィルの実行時状態を保持します。
 
-現在のストアファイルは次のとおりです: `agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`modal-sizes.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts`、`ui.store.ts`。テーブルゲームのストアは、それぞれのダウンロードできるパッケージに移りました。`conversation-games.store.ts`が扱うのは、Conversationのゲームの選択と準備だけです。`combat-screen.store.ts`は表示中の戦闘画面とラウンドを追跡し、戦闘画面の表示中だけ上部バーに戦闘操作を表示します。`roleplay-sheet.store.ts`はRoleplayチャットで開いているメンバーのルールセットシートを追跡します。
+現在のストアファイルは次のとおりです: `agent.store.ts`、`backfill.store.ts`、`chat-tools-menu.store.ts`、`chat.store.ts`、`combat-screen.store.ts`、`conversation-games.store.ts`、`dialog.store.ts`、`encounter.store.ts`、`floating-window.store.ts`、`gallery.store.ts`、`game-asset.store.ts`、`game-mode.store.ts`、`game-state.store.ts`、`impersonate-draft.store.ts`、`modal-sizes.store.ts`、`roleplay-sheet.store.ts`、`sidecar.store.ts`、`translation.store.ts`、`ui.store.ts`。テーブルゲームのストアは、それぞれのダウンロードできるパッケージに移りました。`conversation-games.store.ts`が扱うのは、Conversationのゲームの選択と準備だけです。`combat-screen.store.ts`は表示中の戦闘画面とラウンドを追跡し、戦闘画面の表示中だけ上部バーに戦闘操作を表示します。`roleplay-sheet.store.ts`はRoleplayチャットで開いているメンバーのルールセットシートを追跡します。`impersonate-draft.store.ts`は、送信前にImpersonateがメッセージ欄へ書き込む、チャットごとの下書きを保持します。
 
 #### `ui.store.ts`: 設定とUIの外枠
 
@@ -91,13 +91,13 @@ UIと実行時の状態には、`packages/client/src/stores/`にあるZustandス
 永続化しません。アクティブなチャットセッションを追跡します。
 
 - `activeChatId`: 表示中のチャット。
-- `messages`: 現在のメッセージ配列。
-- `isStreaming`、`streamBuffer`: 生成中の状態。
+- `isStreaming`、`streamingChatId`、`streamBuffer` / `streamBuffers`: 生成中の状態。
 - `inputDrafts`: チャットごとの下書きメッセージ。
-- `currentInput`: チャット入力欄の現在の値。
 - `perChatTyping`: 入力中インジケーターの状態。
 - `unreadCounts`、`chatNotifications`: 通知バッジ。
 - `abortControllers`: 実行中の生成をキャンセルするためのもの。
+
+メッセージはこのストアにはなく、React Queryのキャッシュ(`useChatMessages`)にあります。入力中にストアを購読するコンポーネントが再レンダリングされないよう、現在の入力値はストアのフィールドではなく、`chat.store.ts`内の専用アクセサーを持つモジュールレベルのスナップショットになっています。
 
 #### `agent.store.ts`: エージェントの実行
 
@@ -107,8 +107,8 @@ UIと実行時の状態には、`packages/client/src/stores/`にあるZustandス
 - `thoughtBubbles`: リアルタイムに表示するエージェントの思考。
 - `echoMessages`: エコーチェンバー(視聴者のチャットを模したもの)。
 - `cyoaChoices`: 分岐選択肢のUI。
-- `debugLog`: パフォーマンス指標とトークン使用量。
-- `failedAgentTypes`: エラーになったエージェント(再試行UI用)。
+- `lastResults`、`taskProgress`: エージェントごとの最新の結果と、リアルタイムの進捗項目。
+- `failedAgentTypes`、`failedAgentFailures`: エラーになったエージェント(再試行UI用)。
 
 #### `game-state.store.ts`: RPGコンパニオン
 
@@ -461,7 +461,7 @@ import { api, ApiError } from "@/lib/api-client";
 
 Personal Extensionsは、サーバーに保存され、ハッシュの完全一致で承認される、サンドボックス内で動くコードです。AddonsのUIは`use-personal-extensions.ts`を使います。`PersonalExtensionInjector.tsx`は、承認済みのBrowser用コードを不透明オリジンのサンドボックス化iframe内の専用Workerで実行し、変更不可のアクティブチャットのコンテキストスナップショットを仲介します。コンテキストの項目は常に存在します。アクティブなチャットがないときは`chatId`と`characterId`が`null`になり、`characterIds`は空になります。アクティブなキャラクターカードと選択中のペルソナの一部の項目を読むには、別途宣言してハッシュに紐づけた権限が必要です。サーバー側の拡張機能は、macOSのSeatbeltまたはLinuxのBubblewrap内の独立したNodeプロセスで動き、どちらのバックエンドも使えない場合は動作を停止します。外部ソースを使うには、`.env`のゲートに加えて、一覧表示、承認、実行の各境界でDanger Zoneのオプトインが必要です。
 
-この機能を変更する前に、[Personal Extensionのアーキテクチャ](personal-extensions.md)を読んでください。
+この機能を変更する前に、[Personal Extensionのアーキテクチャ](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md)を読んでください。
 
 ## 共有パッケージ(`packages/shared`)
 
@@ -522,7 +522,7 @@ Personal Extensionsは、サーバーに保存され、ハッシュの完全一�
 
 ## APIエンドポイント
 
-サーバー(`packages/server`)は`/api`以下にREST APIを公開します。以下は全体像であり、網羅した一覧ではありません。正確な情報は`packages/server/src/routes/index.ts`と個々のルートファイルにあります。
+サーバー(`packages/server`)は`/api`以下にREST APIを公開します。以下は全体像であり、網羅した一覧ではありません。正確な情報は`packages/server/src/routes/index.ts`と個々のルートファイルにあります。そこで登録されていても以下で説明していないプレフィックスには、`/api/access`、`/api/admin`、`/api/android-auth`、`/api/audio`、`/api/chat-insights`、`/api/connection-accounts`、`/api/csrf`、`/api/custom-agent-repositories`、`/api/decision`、`/api/docs`、`/api/library-folders`、`/api/local-models`、`/api/multiplayer`、`/api/notices`、`/api/source-mode`、`/api/ui-languages`、`/api/utility-sidecar`があります。
 
 ### 主要リソース
 

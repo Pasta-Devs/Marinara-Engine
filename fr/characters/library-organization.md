@@ -8,7 +8,7 @@ Depuis le haut du panneau, tu peux :
 
 - Cliquer sur **Download** (télécharger) pour ouvrir le [Card Browser](bot-browser.md) et trouver des personnages sur des sites publics.
 - Cliquer sur **Open Library** (ouvrir la bibliothèque) pour ouvrir une grille plus grande, en pleine page, des mêmes personnages.
-- Cliquer sur **New** (nouveau), l'icône plus, pour ouvrir la fenêtre **Create Character** (créer un personnage).
+- Cliquer sur **New** (nouveau), l'icône plus, pour ouvrir la fenêtre **Créer un personnage**.
 - Cliquer sur **Import** (importer), l'icône de téléchargement, pour importer un fichier de personnage. Voir [Importer et exporter des fiches de personnage](import-export.md).
 - Cliquer sur **Select** (sélectionner), l'icône de coche, pour activer le mode sélection et agir en bloc.
 
@@ -18,7 +18,7 @@ Chaque ligne affiche l'avatar, le nom, une ligne de titre facultative, le créat
 
 ### Faire flotter le panneau Characters (ordinateur)
 
-Clique sur **Float Characters** (faire flotter Characters) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Clique sur **Float Characters** (faire flotter Characters) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 <a id="search"></a>
 
@@ -47,11 +47,11 @@ Choisis un ordre dans le menu déroulant de tri, à côté du champ de recherche
 | **Z-A** | Les noms de Z à A. |
 | **Newest** (plus récents) | Les créations les plus récentes d'abord. |
 | **Oldest** (plus anciens) | Les créations les plus anciennes d'abord. |
+| **Favorites** (favoris) | Les favoris d'abord, puis le reste. |
 | **Most tokens** (le plus de tokens) | Les cartes les plus volumineuses d'abord, selon l'estimation affichée sur chaque ligne. Les dossiers sont triés selon le total de leurs cartes. |
 | **Fewest tokens** (le moins de tokens) | Les cartes les moins volumineuses d'abord. |
 
 Le tri par taille t'aide à repérer les cartes à alléger ou à étoffer. Le nombre estime la taille du texte propre à la carte sans passer par le tokenizer de ton modèle. Les personas, les lorebooks et les presets de prompt proposent les deux mêmes tris.
-| **Favorites** (favoris) | Les favoris d'abord, puis le reste. |
 
 Pour définir un ordre manuel, fais glisser une ligne vers le haut ou vers le bas, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne qui a le focus. Dans les deux cas, le tri passe sur **Manual order**.
 
@@ -89,7 +89,7 @@ Un dossier ne peut aller ni dans lui-même, ni dans l'un de ses propres sous-dos
 
 ### Utiliser un dossier comme liste de participants d'un chat de groupe
 
-Chaque dossier est aussi une liste de participants enregistrée pour les chats de groupe. Quand tu configures un chat avec plusieurs personnages, **Add from Folder** (ajouter depuis un dossier) ajoute en une étape tous les personnages d'un dossier. Voir [Chats de groupe et conversations de groupe](../chats/group-chats.md).
+Chaque dossier est aussi une liste de participants enregistrée pour les chats de groupe. Quand tu configures un chat avec plusieurs personnages, **Tout ajouter** sur un dossier du sélecteur de personnages ajoute en une étape tous les personnages qu'il contient. Voir [Chats de groupe et conversations de groupe](../chats/group-chats.md).
 
 ## Favoris et tags
 
@@ -105,7 +105,7 @@ Tu peux aussi choisir **Favorites** dans le menu déroulant de tri pour placer l
 
 ### Tags
 
-Les tags sont des étiquettes comme `fantasy` ou `slow burn`. Tu les ajoutes dans l'éditeur de personnage. Voir [Créer et modifier des personnages](creating-and-editing-characters.md#metadata-tab). Dans le panneau, clique sur une pastille de tag, sur n'importe quelle ligne, pour ne garder que les personnages qui partagent ce tag.
+Les tags sont des étiquettes comme `fantasy` ou `slow burn`. Tu les ajoutes dans l'éditeur de personnage. Voir [Informations de base](creating-and-editing-characters.md#basics). Dans le panneau, clique sur une pastille de tag, sur n'importe quelle ligne, pour ne garder que les personnages qui partagent ce tag.
 
 Dès que tes personnages ont des tags, un bouton **Tags** apparaît avec un nombre, par exemple **Tags (12)**. Clique dessus pour déplier la liste complète :
 
@@ -125,7 +125,7 @@ Pour exclure un tag à la place, utilise `-tag:` dans le champ de recherche, com
 
 La barre d'actions comporte deux boutons :
 
-- **Export** (exporter) télécharge les personnages sélectionnés dans un seul zip nommé `marinara-characters.zip`, au format natif de Marinara.
+- **Exporter** ouvre la fenêtre **Exporter le personnage**, où tu choisis un format. Marinara télécharge un seul zip avec un fichier par personnage, ou seulement le fichier du personnage si un seul est sélectionné. Voir [Exporter plusieurs personnages à la fois](import-export.md#export-many-characters-at-once).
 - **Delete** supprime les personnages sélectionnés. Une confirmation t'est d'abord demandée : **Delete N characters?**
 
 En mode sélection, tu peux aussi faire glisser ensemble les personnages sélectionnés dans un dossier. Pour les formats de fichiers, voir [Importer et exporter des fiches de personnage](import-export.md).

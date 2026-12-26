@@ -60,14 +60,14 @@ Marinara 不自带在线 AI。多数人会连到在线服务。你也可以下�
 | 小组件 | 作用 | 初始是否显示 |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari**(问问 Professor Mari) 会打开她的聊天。 | 是 |
-| **Recent chats**(最近聊天) | 你最近的聊天。点击某个聊天即可重新打开。为空时显示 **Your chats will show here**(你的聊天会显示在这里)。 | 是 |
-| **Learn the engine**(了解引擎) | 链接到 **Documentation**、**Replay tutorial**(重看教程) 和 **Read FAQ**(查看常见问题)。 | 是 |
+| **Recent Chats**(最近聊天) | 你最近的聊天。点击某个聊天即可重新打开。为空时显示 **Your chats will show here**(你的聊天会显示在这里)。 | 是 |
+| **Learn the Engine**(了解引擎) | 链接到 **Documentation**、**Replay tutorial**(重看教程) 和 **Read FAQ**(查看常见问题)。 | 是 |
 | **What's New**(新功能) | **See what's new**(查看新功能) 和 **Read release notes**(查看发行说明)。 | 是 |
 | **Community**(社区) | 链接到 **Discord**、**Support** 和 **Credits**。 | 是 |
 | **Character Library**(角色库) | 每天从你的角色里挑选一批新的展示。 | 否 |
-| **Discovery desk**(发现台) | 你还没安装的智能体。**Browse agents**(浏览智能体) 会打开目录。 | 否 |
+| **Discovery Desk**(发现台) | 你还没安装的智能体。**Browse agents**(浏览智能体) 会打开目录。 | 否 |
 | **Character of the Day**(今日角色) | 从你的角色库里选出的一个角色，带有 **Start a chat**(开始聊天) 和 **View character**(查看角色)。 | 否 |
-| **Clock & calendar**(时钟与日历) | 今天的日期和时间。 | 否 |
+| **Clock & Calendar**(时钟与日历) | 今天的日期和时间。 | 否 |
 | **Achievements** | 你最近获得的成就和最接近完成的成就。需要开启成就设置。 | 否 |
 
 ## 到哪里求助

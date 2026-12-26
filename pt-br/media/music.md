@@ -13,7 +13,7 @@ Antes de começar: abra **Agents** (agentes), selecione **Agent Organizer** (org
 Ele toca música de três fontes.
 
 | Fonte | Conta necessária | Custo | Melhor para |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Spotify** | A sua própria conta do Spotify, e o Spotify Premium para tocar | Configuração gratuita, Premium para tocar | Músicas reais, com nome, nos seus próprios dispositivos |
 | **YouTube** | Uma chave de API do Google, gratuita | Gratuito | Tocar música sem login e sem Premium |
 | **Custom** | Nenhuma | Gratuito | Os seus próprios arquivos de áudio |
@@ -171,6 +171,27 @@ A partir daí, um personagem pode citar uma música para o Spotify, ou descrever
 ## Gere música e efeitos sonoros
 
 Marinara também pode compor música instrumental e efeitos sonoros novos, sem o Music DJ. O Game Mode e o Gacha Forge geram os dois, e os **Sound Cues** (sinais sonoros) do Roleplay geram efeitos sonoros. Para isso, é preciso uma conta **Music & Sound Effects** (música e efeitos sonoros) da ElevenLabs, da SunoAPI ou do seu próprio servidor compatível. Para adicionar uma, abra **Connections → Add account** (Conexões → adicionar conta) e clique em **Music**. Veja [Como adicionar uma conta Music & Sound Effects](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) e [Efeitos sonoros e música gerados](../game/game-assets.md#generated-sound-effects-and-music).
+
+<a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
+
+### Música e efeitos sonoros de Game em um servidor de áudio compatível
+
+1. Em **Connections → Add account** (Conexões → Adicionar conta), clique em **Music** (música), depois em **Own music server** (servidor de música próprio). Digite o **Server address** (endereço do servidor) e a chave, depois clique em **Connect** (conectar). O editor de modelo da conta abre. Para mudar uma conta **Music & Sound Effects** existente, abra-a com **Edit model** (editar modelo) e escolha **Custom compatible server** (servidor compatível personalizado).
+2. Confira o endereço e a chave e informe o modelo do seu servidor de música ou efeitos sonoros.
+3. Defina **Generation API format** (formato da API de geração) e informe os caminhos de endpoint que seu servidor oferece. Um caminho vazio deixa esse recurso indisponível.
+4. Ative **Music generation** (geração de música), **Sound-effect generation** (geração de efeitos sonoros) ou ambos.
+5. Selecione esta conta na configuração do Game ou nas configurações de áudio do jogo. Mantenha a conta de fala selecionada separadamente nas configurações de voz da tarefa **Voice** (veja [Configuração de Text to Speech (TTS)](tts-setup.md)).
+
+Os caminhos de endpoint são adicionados ao Base URL da conta. Para `http://localhost:8002/v1`, use `chat/completions` para chegar a `/v1/chat/completions`. Os endpoints HTTP locais precisam de `TTS_LOCAL_URLS_ENABLED=true` no `.env`.
+
+Dois formatos de API são aceitos:
+
+- **Prompt JSON → MP3 audio** envia `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }` e espera bytes de MP3. A música de Game usa a duração da faixa de contexto (120 segundos por padrão). Os efeitos sonoros pedem 5 segundos.
+- **Chat Completions → inline audio (ACE-Step compatible)** envia `model`, uma entrada de usuário em `messages`, `stream: false` e `audio_config` com `duration`, `instrumental: true` e `format: "mp3"`. Aceita MP3 embutido em `choices[0].message.audio`, seja um array de URLs de áudio do ACE-Step com uma URL de dados base64, seja um objeto com `data` em base64. Veja o [contrato de API compatível com ACE-Step](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md). URLs remotas de resultado e APIs de tarefas assíncronas não são aceitas.
+
+Ative só o que seu servidor implementa. Ter um endpoint de fala compatível com OpenAI não significa que ele aceite música ou efeitos sonoros. Um serviço como Infermatic precisa oferecer um desses formatos ou fornecer um adaptador. Para geração nativa do ElevenLabs ou do SunoAPI, use essa fonte em **Music & Sound Effects**. Veja [a referência de contas](../connections/providers-reference.md#music--sound-effects).
+
+A música de contexto gerada é composta uma vez por área ou nível de encontro e reaproveitada. Efeitos sonoros repetidos usam o cache de áudio. Um erro de geração deixa o cache disponível para uma nova tentativa.
 
 ## Solução de problemas
 

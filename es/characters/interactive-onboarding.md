@@ -13,7 +13,7 @@ Una tarjeta también puede hacer preguntas de personaje, cuyas respuestas se gua
 ## Configurarlo en tu tarjeta
 
 1. Abre el personaje en el Character Editor. Consulta [Crear y editar personajes](creating-and-editing-characters.md).
-2. Abre la pestaña **Player Setup**, junto a **Card** (Tarjeta).
+2. Abre la sección **Player Setup**, en el grupo **How they talk** (Cómo hablan).
 3. Activa **Ask players these questions** (Hacer estas preguntas a los jugadores). Debajo del interruptor aparece una breve guía, **How Player Setup works** (Cómo funciona Player Setup).
 
 Desactivar el interruptor oculta los campos de Player Setup, pero conserva lo que escribiste.
@@ -64,7 +64,7 @@ El cuadro **Rendered preview** (Vista previa procesada) de la parte inferior mue
 
 ### Preguntas de personaje
 
-La misma pestaña tiene una segunda lista, **Character Questions** (Preguntas de personaje). Funcionan como las preguntas de persona, pero las respuestas se guardan en el chat, no en una persona. Pon el nombre en uno de los campos propios de la tarjeta (**Description**, **Personality**, **Backstory**, **Appearance** o **Scenario**), porque esos son los campos que lee el modelo. En los chats de Conversation, el modelo también lee **About Me** y **Convo Behavior** de la tarjeta, en la pestaña **Convo**, así que un nombre ahí también funciona, y la pestaña Convo ofrece las mismas **Available variables**.
+La misma sección tiene una segunda lista, **Character Questions** (Preguntas de personaje). Funcionan como las preguntas de persona, pero las respuestas se guardan en el chat, no en una persona. Pon el nombre en uno de los campos propios de la tarjeta (**Description**, **Personality**, **Backstory**, **Appearance** o **Scenario**), porque esos son los campos que lee el modelo. En los chats de Conversation, el modelo también lee **About Me** y **Convo Behavior** de la tarjeta, en la sección **Conversation**, así que un nombre ahí también funciona, y esa sección ofrece las mismas **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

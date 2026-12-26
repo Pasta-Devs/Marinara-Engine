@@ -1,0 +1,133 @@
+# Roleplay-Befehle
+
+In dieser Anleitung erfährst du, wie Charaktere in einem Roleplay-Chat selbstständig Aktionen ausführen können. Dazu schreiben sie kurze Befehle in eckigen Klammern in ihre Antwort, etwa `[illustrate: ...]`. Marinara liest den Befehl, führt die Aktion aus und blendet den Klammertext aus der Nachricht aus. So können Charaktere von sich aus ein Bild zeigen, einen Ton abspielen, ein Geheimnis bewahren oder einen Kampf beginnen. Alle Befehle sind optional und anfangs ausgeschaltet.
+
+<a id="turn-on-a-command"></a>
+
+## Einen Befehl einschalten
+
+1. Öffne **Chat-Einstellungen → Agenten** und klappe **Befehle** auf.
+2. Schalte oben **Befehle** ein. Alle einzelnen Befehle darin sind anfangs ausgeschaltet.
+3. Schalte die gewünschten Befehle ein. Bei einem ausgegrauten Befehl steht, was ihm noch fehlt.
+
+- **Illustrationen**, **Videoclips**: Füge diesem Chat den Agenten Illustrator hinzu.
+- **Kampf**: Füge diesem Chat den Agenten Combat hinzu.
+- **Soundtrack**: Füge den Agenten Music DJ hinzu und schalte Agenten ein.
+- **Flüstern**: Nutze einen Einzelchat oder einen Gruppenchat mit der Generierung **Einzeln**.
+- **Sound-Cues**: Für Töne aus den Spielressourcen brauchst du nichts weiter. Um neue Töne zu generieren, wähle eine Verbindung für Musik und Soundeffekte mit eingeschalteten Soundeffekten.
+- **Gallery Pictures** (Galeriebilder): Bilder mit einer Beschreibung in der Galerie des jeweiligen Charakters. Bis zu 20 der neuesten werden angeboten, ohne Emojis und Sticker. Siehe [Bilder beschreiben](../characters/galleries.md#describe-pictures).
+- **Dokumente**, **HTML-Artefakte**, **Persönliche Notizen**, **Merkzettel**, **Würfe**, **Direktnachrichten**, **Unterbrechungen**: Du brauchst nichts weiter.
+
+Bei **Würfe**, **Kampf**, **Dokumente** und **Flüstern** wählst du außerdem, wer sie nutzen darf: **Alle** Charaktere oder nur der **Erzähler**. Der Erzähler ist der Charakter, den du unter **Erzähler-Charakter** auswählst. Er kann reine Erzählerbefehle nutzen und die Notizen, Merkzettel und das Geflüster aller lesen.
+
+Wenn es nicht klappt: Einem ausgegrauten Befehl fehlt der passende Agent oder Chat-Typ. Lies die Zeile unter seinem Schalter.
+
+<a id="illustrations"></a>
+
+## Illustrationen
+
+Bevor du anfängst: Füge dem Chat den Agenten Illustrator hinzu und schalte **Illustrationen** ein.
+
+Ein Charakter kann mit `[illustrate: subject="..." characters="..."]` ein Bild anfordern. Das Bild verwendet die Illustrator-Einstellungen des Chats und erscheint unter der Nachricht.
+
+Schalte **Im Text anzeigen** ein, damit jedes Bild innerhalb der Nachricht dort erscheint, wo der Charakter den Befehl geschrieben hat. Wähle ein Bild aus, um seinen Prompt zu sehen, oder entferne es mit **X**. Die Einstellung gilt nur für neue Bilder. Bilder, die der Agent Illustrator selbstständig erstellt, und das Visual-Novel-Layout bleiben unverändert.
+
+Du kannst auch selbst mit `/illustrate` eine Illustration erstellen. In Roleplay brauchst du dafür den Agenten Illustrator.
+
+## Sound-Cues
+
+Schalte **Sound-Cues** ein, damit ein Charakter mit `[sound: description="..."]` einen kurzen Ton abspielen kann. Marinara sucht zuerst in den [Spielressourcen](../game/game-assets.md) nach einem passenden Soundeffekt: unter den mitgelieferten Tönen, deinen Uploads und früher generierten Tönen. Die Suche funktioniert wie in Game Mode anhand der Wörter in Ordner- und Dateinamen sowie nach Bedeutung, wenn [Ressourcen nach Bedeutung finden](../game/game-assets.md#match-assets-by-meaning) eingeschaltet ist.
+
+**Soundquelle** legt fest, was passiert, wenn nichts passt:
+
+| Option | Wenn kein Soundeffekt passt |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Bibliothek, dann generieren** (Standard) | Marinara generiert mit der **Verbindung für Soundeffekte** einen neuen Ton und speichert ihn in den Spielressourcen, wo spätere Sound-Cues ihn finden können. |
+| **Nur Bibliothek** | Es wird kein Ton abgespielt. Marinara generiert nichts, du brauchst also keine Verbindung. |
+
+Wenn es nicht klappt: Lade bei **Nur Bibliothek** einen Ton hoch, dessen Dateiname den Inhalt beschreibt, oder schalte **Ressourcen nach Bedeutung finden** ein.
+
+<a id="artifacts-on-demand"></a>
+
+## Artefakte auf Wunsch
+
+Schalte **HTML-Artefakte** ein, damit der Erzähler ein einzelnes Objekt aus der Spielwelt erstellen kann, etwa eine Zauberbuchseite, ein Schild, eine Skizze auf einem Brief oder eine Terminalanzeige. Der Befehl lautet `[html: prompt="..."]`. Dafür ist kein Agent nötig. Du kannst auch selbst mit `/html <what you want>` eines anfordern.
+
+Das Artefakt erscheint nach Abschluss der Antwort dort, wo der Erzähler den Befehl platziert hat. Im Visual-Novel-Layout siehst du nur einen Marker. Eine Antwort kann höchstens 3 Artefakte erstellen, jedes davon mit einer eigenen Modellanfrage. Die Anfrage nutzt die Verbindung des Agenten **Immersive HTML**, falls vorhanden, sonst deine Standardverbindung für Agenten und danach die Verbindung des Chats. Die Einstellung **Parallele Anfragen** dieser Verbindung (im Konto-Editor) bestimmt, wie viele gleichzeitig laufen. Für eine einfache gestaltete Seite sind die eingebauten Arten unter **Dokumente** kostenlos und sofort verfügbar.
+
+Der Erzähler sieht das HTML des Artefakts nicht. In späteren Runden sieht er eine kurze Textfassung: den lesbaren Text des Artefakts und eine Zeile zu seinem Aussehen. Öffne den Marker „hat den Befehl html verwendet“ unter der Nachricht, um diesen Text zu lesen oder zu bearbeiten oder das Artefakt zu löschen. Das entfernt es auch aus dem Gedächtnis des Erzählers. Schlägt ein Durchlauf fehl, nennt der Marker den Grund.
+
+<a id="let-characters-start-a-fight"></a>
+
+## Charaktere einen Kampf beginnen lassen
+
+Bevor du anfängst: Installiere **Combat** über **Agenten → Agent Organizer**, füge diesem Chat den Agenten **Combat** hinzu und schalte den Befehl **Kampf** ein.
+
+Ein Charakter kann dann mit `[combat]` einen Kampf beginnen, wenn die Szene in einen Kampf übergeht. Der Agent Combat beginnt, eine Begegnung aus der aktuellen Szene zu verfolgen. Bei eingeschaltetem Befehl läuft der Agent Combat nicht nach jeder Antwort: Er wartet auf einen `[combat]`-Befehl oder eine bereits laufende Begegnung.
+
+Wähle unter **Wer einen Kampf beginnen kann**: **Alle** Charaktere oder nur der **Erzähler**. Mit **Begegnung** kannst du weiterhin selbst einen Kampf beginnen. Siehe [Kampfbegegnungen (Roleplay)](combat-encounters.md).
+
+<a id="whispers-and-secrets"></a>
+
+## Geflüster und Geheimnisse
+
+Schalte **Flüstern** für private Bemerkungen, Geheimnisse und Visionen innerhalb einer Antwort ein. Der Befehl lautet `[whisper: character="name" text="the secret"]`. Nenne genau einen Charakter im Chat oder deine Persona. Nur dieser Charakter, der Erzähler und der Absender bekommen den Text in ihren Prompts. Der Absender ist der flüsternde Charakter oder deine Persona, wenn du die Funktion zum Schreiben als Persona nutzt. Ein unbekannter oder mehrdeutiger Name wird ignoriert, damit das Geheimnis nicht nach außen dringt.
+
+- **Ein Geheimnis aufdecken** zeigt Geflüster auf deinem Bildschirm. Das ändert nur, was du siehst, nicht das Wissen der Charaktere. Geflüster an deine Persona ist sofort sichtbar.
+- Mit **Geflüster bearbeiten** änderst du den Text und klickst dann auf **Speichern**. Um Geflüster zu entfernen, leere den Text und klick auf **Speichern**. **Abbrechen** lässt ihn unverändert.
+- Du kannst Geflüster in deine eigene Nachricht schreiben, um einem Charakter etwas zuzuflüstern. Derselbe Klammerbefehl funktioniert auch beim Bearbeiten einer Charakter- oder Erzählernachricht. Der Text darf mehrere Zeilen umfassen und Anführungszeichen behalten, etwa `text=""I love you.""`.
+- Eine Nachricht, die nur Geflüster enthält, wird vor den Charakteren verborgen, die es nicht erreicht.
+- Wenn du eine Nachricht mit **Vor KI verbergen** vor bestimmten Charakteren verbirgst, erhält der Empfänger des Geflüsters weiterhin das Geflüster, aber nichts vom übrigen Nachrichtentext.
+
+Auch Agenten können Geflüster lesen:
+
+- Diese Agenten lesen es: Echo Chamber, Tracker, Lorebook Keeper und Long-Term Memory. In Gruppenchats liest es auch die Antwortreihenfolge **Intelligent**, sodass ein Geflüster den betreffenden Charakter als Nächstes antworten lassen kann.
+- Jedes Geflüster ist als privat gekennzeichnet und nennt seinen Empfänger. Was ein Agent daraus schreibt, etwa einen Lorebook-Eintrag oder eine Tracker-Notiz, kann trotzdem andere Charaktere erreichen.
+- In einem gehosteten Mehrspielerraum erhalten Agenten und die Antwortreihenfolge **Intelligent** kein Geflüster.
+- Relationship Tracker und Memory Nag lesen den Chat selbst und sehen kein Geflüster.
+
+## Notizen in einer zusammengeführten Gruppe
+
+Bei der Generierung **Zusammengeführt (Erzähler)** spricht eine Antwort für alle Charaktere, deshalb verwaltet der Erzähler alle Notizen und Merkzettel:
+
+- Eine Notiz ohne genannten Charakter gehört dem Erzähler selbst, für Handlungsfäden, die er im Blick behalten will. Hast du einen **Erzähler-Charakter** gewählt, gehört sie diesem Charakter.
+- Der Erzähler kann auch eine Notiz für einen einzelnen Charakter führen, etwa zu dessen Geheimnissen oder Plänen. Das Modell sieht sie als Wissen gekennzeichnet, das nur dieser Charakter hat.
+- Stellst du die Gruppe auf die Generierung **Einzeln** um, bleibt jede Notiz bei ihrem Besitzer. Jeder Charakter erhält wieder nur seine eigenen Notizen, und der Erzähler-Charakter liest weiterhin alle.
+
+<a id="your-private-notes"></a>
+
+## Deine privaten Notizen
+
+Schalte **Persönliche Notizen** ein und schreibe dann `[notes: content="your private note"]` in deine eigene Nachricht. Nur der Erzähler erhält diese Notizen, andere Charaktere und gemeinsam genutzte Agenten nicht. Über die Befehlsdetails der Nachricht kannst du eine Notiz bearbeiten oder löschen. Wird ein Charakter deaktiviert oder aus der Gruppe entfernt, erhält der Erzähler dessen Notizen nicht mehr. Schaltest du den Charakter wieder ein, sind sie wieder da.
+
+Du kannst auch eine Notiz zu einer einzelnen Nachricht führen:
+
+1. Wähle unter der Nachricht **Lesezeichen, Anheften oder Notiz**.
+2. Schreibe eine **Private Notiz**. Standardmäßig bleibt sie privat und wird nicht an das Modell gesendet.
+3. Um sie mit dem Modell zu teilen, schalte **Die Notiz dem Erzähler-Charakter zeigen** ein und wähle einen Charakter. Nur dieser Charakter erhält die Notiz neben der betreffenden Nachricht. Das Teilen braucht einen Einzelchat oder die Gruppengenerierung **Einzeln**.
+
+**Notiz entfernen** beendet auch das Teilen.
+
+<a id="video-clips"></a>
+
+## Videoclips
+
+Bevor du anfängst: Füge dem Chat den Agenten Illustrator hinzu und wähle in seinen **Szenenvideos** eine Videoverbindung.
+
+Schalte **Videoclips** ein, damit Charaktere mit `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]` einen kurzen Clip eines Schlüsselmoments anfordern können. Das Modell wird angewiesen, diesen Befehl gegenüber `[illustrate]` zu bevorzugen, wenn es im Moment um Bewegung geht. Der Clip beginnt mit dem Bild, das Illustrators **Erster Frame** festlegt (ein neues Illustrator-Bild, der Avatar oder ein Sprite des Charakters oder keines). Sobald er fertig ist, wird er in der Antwort abgespielt. Ein Clip wird nur angeboten, wenn das **Video-Ausführungsintervall** ihn zulässt, und zählt für **Max videos per reply** (maximale Videos pro Antwort) (**Einstellungen → Bilder und Videos → Video-Generierung**).
+
+<a id="character-interruptions"></a>
+
+## Unterbrechungen durch Charaktere
+
+Schalte **Unterbrechungen** ein, damit ein Charakter die letzte Nachricht abschneiden kann, wenn eine Unterbrechung passt. Der Befehl lautet `[interrupt: part="a verbatim phrase of at least three words"]`. Marinara sucht diese Formulierung in der Nachricht direkt vor der Antwort, behält den Text bis dorthin und beendet ihn mit einem Gedankenstrich. Wörtliche Rede behält ihr schließendes Anführungszeichen. Fehlt die Formulierung oder kommt sie zweimal vor, bleibt die Nachricht unverändert.
+
+Um das Original zurückzuholen, öffne die Befehlsinformationen der Antwort und wähle **Ursprüngliche Nachricht wiederherstellen**. Beim Neugenerieren wird zuerst das vollständige Original wiederhergestellt, damit die neue Antwort erneut entscheiden kann. Wählst du einen vorhandenen Swipe (eine alternative Antwort), gilt dessen Unterbrechung, sofern du sie nicht rückgängig gemacht hast. Spätere manuelle Änderungen von dir bleiben erhalten.
+
+## Verwandte Anleitungen
+
+- [Roleplay: Erste Schritte](getting-started.md)
+- [Kampfbegegnungen (Roleplay)](combat-encounters.md)
+- [Agent Illustrator](../media/illustrator-agent.md)
+- [Slash-Befehle – Referenz](../chats/slash-commands.md)
+- [Festlegen, welche Befehle ein Charakter nutzen darf](../conversation/getting-started.md#choose-which-commands-a-character-can-use) (Conversation)

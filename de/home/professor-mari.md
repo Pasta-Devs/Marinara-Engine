@@ -27,7 +27,7 @@ Ihr Fenster öffnet sich in der Mitte des Bildschirms, über der abgedunkelten A
 - Sie schwebt über angedockten Panels. Lässt du sie an einem Rand los, an dem ein Panel angedockt ist, behält sie den Rand, und das Panel rückt neben sie. Solange sie über diesem Rand schwebt, rutscht das Panel ein Stück herein, um ihn zu zeigen.
 - Neben einem Editor dockt sie als Begleiterin des Editors an, wenn du sie am linken Rand loslässt. Zieh kräftig an ihrer Kopfzeile, um sie wieder als schwebendes Fenster herauszulösen: Sie hält zunächst dagegen und springt zurück, wenn du zu früh loslässt. Versehentlich herausgelöst? Bring sie dorthin zurück, wo du zu ziehen begonnen hast, und lass los, dann kehrt sie dorthin zurück, wo sie war.
 - Sie öffnet sich wieder schwebend, dort, wo du sie gelassen hast.
-- Drück in ihrem Fenster <kbd>Esc</kbd> oder klick auf **X**, um sie zu schließen. Am Computer faltet sie sich in ihr Porträt und steigt zurück in die obere Leiste, so wie ein Herunterziehen sie herausholt (auch aus dem zentrierten Fenster, mit **X** oder einem Klick daneben). Klick auf **Dock Prof. Mari back** (Prof. Mari wieder andocken) – dieselbe Schaltfläche –, um zum zentrierten Fenster zurückzukehren.
+- Drück in ihrem Fenster <kbd>Esc</kbd> oder klick auf **X**, um sie zu schließen. Am Computer faltet sie sich in ihr Porträt und steigt zurück in die obere Leiste. Eine zentrierte Mari schließt du genauso, mit **X** oder einem Klick daneben. Klick auf **Dock Prof. Mari back** (Prof. Mari wieder andocken) – dieselbe Schaltfläche –, um zum zentrierten Fenster zurückzukehren.
 - Öffnest du die Suche – mit <kbd>Strg</kbd>+<kbd>J</kbd> in ihrem Fenster oder über **Back to Search** (zurück zur Suche) –, erscheint die gewohnte zentrierte Suche. Gehst du zu ihr zurück, ist sie wieder dort, wo sie geschwebt hat.
 
 ## Mit Mari einen Charakter erstellen
@@ -208,6 +208,30 @@ Schnelle Antworten sind aus, bis du unter **Search and Professor Mari settings**
 - **Wait after typing** (nach dem Tippen warten) legt fest, wie lange die Suche wartet. **Answer with** (antworten mit) bestimmt, wer antwortet: ein Modell, das du heruntergeladen hast, **Same as Prof. Mari** (dieselbe Verbindung wie Prof. Mari) oder ein anderes Konto. Jede Antwort ist eine kurze Anfrage, über ein kostenpflichtiges Konto kann das also Geld kosten.
 - Schlägt eine Antwort fehl, nennt die Karte den Grund. **Choose a model** (Modell wählen) erscheint nur, wenn ein Key oder ein Modell fehlt. Die eigene Meldung des Dienstes findest du unter **Details**.
 
+## Die FAQ lesen
+
+Klick auf das Lesezeichen **FAQ** oder im Widget **Die Engine kennenlernen** auf **Read FAQ** (FAQ lesen), um **Professor Mari's FAQ** zu öffnen. Das ist eine feste, geschriebene Liste, nicht der KI-Chat, deshalb kennt sie deine Einrichtung nicht. Tipp in **Search FAQ** (FAQ durchsuchen), um zu filtern. Jede Frage trägt ein Kategorie-Tag wie **Setup**, **Connections** oder **Game Mode**. Tipp auf eine Frage, um die Antwort zu lesen.
+
+## Grenzen und Sicherheit
+
+- Sie kann nicht garantieren, dass ihr eingebautes Wissen zu deiner App-Version passt. Bei allem Versionsabhängigen verlass dich auf die Anleitungen und die Release Notes.
+- Neue Inhalte anzulegen ist meist unbedenklich. Bestehende Inhalte zu bearbeiten verlangt mehr Sorgfalt. Nenne genau das Objekt und das Feld: „mach Lunas Begrüßung kürzer, lass ihre Persönlichkeit gleich“ ist sicherer als „schreib diesen Charakter neu“.
+- Sagt sie, sie sei fertig, die App zeigt es aber nicht, dann glaub der App und erledige die Aufgabe im passenden Panel.
+- Erreichst du Marinara von einem anderen Gerät aus, brauchen ihre Bearbeitungsaktionen einen eingerichteten Fernzugriff. Siehe [Fernzugriff: Anmeldung und IP-Allowlist](../REMOTE_ACCESS.md).
+
+## Fehlerbehebung
+
+| Symptom | Lösung |
+| --- | --- |
+| Keine Antwort | Prüf das Konto, das unter **Context** angezeigt wird, oder wähl mit der Verbindungsschaltfläche eines aus. Gibt es keines, leg unter **Connections** eines an. |
+| Beim Absenden öffnet sich die Liste **Connections** | Es ist kein Konto gewählt. Wähl eines aus oder klick auf **Add a connection**. |
+| Eine Übergabe enthält das falsche Objekt | Entferne das Kontextelement, wechsle in den richtigen Professor-Mari-Chat und öffne die Übergabe erneut an der Stelle, an der du angefangen hast. |
+| Ein Ergebnis erscheint nicht in einem Editor | Klick auf der Ergebniskarte auf **Open**. Möglicherweise war die Objektliste veraltet. |
+| Eine Anfrage schlägt fehl | Lies den Fehler, behebe das genannte Problem und klick dann auf **Retry**. |
+| Sie kann dein Bild nicht lesen | Wechsle zu einem Konto, dessen Modell Bilder als Eingabe unterstützt. |
+| Fandom-Abfragen schlagen fehl | Dafür braucht es eine Internetverbindung. |
+| Aktionen scheitern mit einem Berechtigungsfehler | Du erreichst Marinara über ein Netzwerk. Richte zuerst den Fernzugriff ein. |
+
 ## Referenz: Einstellungen, Skills und Erinnerungen
 
 ### Statuslinie und Abzeichen in der oberen Leiste
@@ -220,7 +244,7 @@ Du kannst ihr Fenster schließen, während sie arbeitet. Eine dünne Linie am un
 
 Jede Mari hat dieselben Werkzeuge und Berechtigungen. Liest sie einen Leitfaden, öffnest du den verwendeten Abschnitt über einen Link unter **Sources** (Quellen) unter ihrer Antwort.
 
-**Golden Chad Mari** erscheint nach 100 Stunden Spielzeit. **Feral Raccoon Mari** kannst du das ganze Jahr über wählen. **Party Mari** erscheint erstmals am 29. Dezember 2026, **After-Party Mari** am 1. Januar 2027 um 4 Uhr Ortszeit. Nach ihrem ersten Auftritt kannst du jede Feiertagsvariante von Mari jederzeit wählen, auch wenn du saisonale Designs ausschaltest.
+**Golden Chad Mari** erscheint nach 100 Stunden Spielzeit. **Feral Raccoon Mari** kannst du das ganze Jahr über wählen. **Party Mari** kannst du ab dem 29. Dezember 2026 wählen, **After-Party Mari** ab dem 1. Januar 2027 um 4 Uhr Ortszeit. Ab dann kannst du jede Feiertagsvariante von Mari jederzeit wählen, auch wenn du saisonale Designs ausschaltest.
 
 Bei eingeschalteten saisonalen Designs wechselt Marinara jedes Jahr automatisch die Mari-Variante. Es gilt die Ortszeit deines Geräts.
 
@@ -259,30 +283,6 @@ Eine Erinnerung ist eine dauerhafte Vorliebe, die sie sich merkt, etwa über wel
 Öffne in ihrer Kopfzeile **Context**, um zu sehen, was mit deiner nächsten Nachricht mitgeht, was in diesem Chat bleibt und wie sie arbeitet: das Modell, das Kontextbudget und ob ihre Shell in einer Sandbox läuft. Die Kopfzeile zeigt außerdem ausstehende Freigaben, Skills und Memories. **Context** gewährt keinen zusätzlichen Zugriff.
 
 Schlägt eine Anfrage fehl, behält der Chat den Grund und zeigt **Retry** (wiederholen), wenn sich die Anfrage erneut senden lässt. Behebe zuerst das genannte Problem mit Konto, Sandbox oder Zugriff. Wurde deine Frage nicht gespeichert, kommt sie samt ihren Dateien zurück ins Nachrichtenfeld. **Retry** und **Retry with another model** (mit einem anderen Modell wiederholen) senden dann, was im Feld steht.
-
-## Die FAQ lesen
-
-Klick auf das Lesezeichen **FAQ** oder im Widget **Learn the engine** (die Engine kennenlernen) auf **Read FAQ** (FAQ lesen), um **Professor Mari's FAQ** zu öffnen. Das ist eine feste, geschriebene Liste, nicht der KI-Chat, deshalb kennt sie deine Einrichtung nicht. Tipp in **Search FAQ** (FAQ durchsuchen), um zu filtern. Jede Frage trägt ein Kategorie-Tag wie **Setup**, **Connections** oder **Game Mode**. Tipp auf eine Frage, um die Antwort zu lesen.
-
-## Grenzen und Sicherheit
-
-- Sie kann nicht garantieren, dass ihr eingebautes Wissen zu deiner App-Version passt. Bei allem Versionsabhängigen verlass dich auf die Anleitungen und die Release Notes.
-- Neue Inhalte anzulegen ist meist unbedenklich. Bestehende Inhalte zu bearbeiten verlangt mehr Sorgfalt. Nenne genau das Objekt und das Feld: „mach Lunas Begrüßung kürzer, lass ihre Persönlichkeit gleich“ ist sicherer als „schreib diesen Charakter neu“.
-- Sagt sie, sie sei fertig, die App zeigt es aber nicht, dann glaub der App und erledige die Aufgabe im passenden Panel.
-- Erreichst du Marinara von einem anderen Gerät aus, brauchen ihre Bearbeitungsaktionen einen eingerichteten Fernzugriff. Siehe [Fernzugriff: Anmeldung und IP-Allowlist](../REMOTE_ACCESS.md).
-
-## Fehlerbehebung
-
-| Symptom | Lösung |
-| --- | --- |
-| Keine Antwort | Prüf das Konto, das unter **Context** angezeigt wird, oder wähl mit der Verbindungsschaltfläche eines aus. Gibt es keines, leg unter **Connections** eines an. |
-| Beim Absenden öffnet sich die Liste **Connections** | Es ist kein Konto gewählt. Wähl eines aus oder klick auf **Add a connection**. |
-| Eine Übergabe enthält das falsche Objekt | Entferne das Kontextelement, wechsle in den richtigen Professor-Mari-Chat und öffne die Übergabe erneut an der Stelle, an der du angefangen hast. |
-| Ein Ergebnis erscheint nicht in einem Editor | Klick auf der Ergebniskarte auf **Open**. Möglicherweise war die Objektliste veraltet. |
-| Eine Anfrage schlägt fehl | Lies den Fehler, behebe das genannte Problem und klick dann auf **Retry**. |
-| Sie kann dein Bild nicht lesen | Wechsle zu einem Konto, dessen Modell Bilder als Eingabe unterstützt. |
-| Fandom-Abfragen schlagen fehl | Dafür braucht es eine Internetverbindung. |
-| Aktionen scheitern mit einem Berechtigungsfehler | Du erreichst Marinara über ein Netzwerk. Richte zuerst den Fernzugriff ein. |
 
 ## Referenz für Fortgeschrittene
 

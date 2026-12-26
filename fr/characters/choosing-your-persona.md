@@ -36,7 +36,7 @@ En Game Mode, cette section est présentée comme ton équipe en jeu, mais elle 
 
 ### Colorer ton nom dans les messages
 
-Dans un chat Roleplay, la section **Persona** contient **Color Persona Name in Text** (colorer le nom du persona dans le texte). Cette option affiche le nom de ton persona, son nom d'affichage Conversation et ses **Other names** (autres noms) dans la couleur de son nom à l'intérieur des messages. Tant que tu ne la modifies pas, elle suit **Color Character Names in Text** (colorer les noms des personnages dans le texte) dans la section **Characters** (personnages). Un personnage du chat qui porte le même nom garde sa propre couleur. Pour que la couleur s'affiche, définis celle du nom du persona dans l'onglet **Colors** (couleurs).
+Dans un chat Roleplay, la section **Persona** contient **Color Persona Name in Text** (colorer le nom du persona dans le texte). Cette option affiche le nom de ton persona, son nom d'affichage Conversation et ses **Other names** (autres noms) dans la couleur de son nom à l'intérieur des messages. Tant que tu ne la modifies pas, elle suit **Color Character Names in Text** (colorer les noms des personnages dans le texte) dans la section **Characters** (personnages). Un personnage du chat qui porte le même nom garde sa propre couleur. Pour que la couleur s'affiche, définis celle du nom du persona dans la section **Couleurs** de l'éditeur de persona.
 
 <a id="send-only-your-public-face"></a>
 
@@ -49,7 +49,7 @@ Dans un chat Roleplay, la section **Persona** contient aussi **Send Public Face*
 - Les agents suivent leur propre source **Persona**. Voir [Autres réglages](../agents/custom-agents.md#other-settings).
 - Les macros comme `{{persona}}` ou `{{personaBackstory}}` dans un preset envoient toujours ce qu'elles désignent. Le réglage modifie le marqueur **Persona** du preset. Voir [Presets](../prompts/presets.md).
 
-Pour savoir quoi écrire dans **Public Face**, voir [Onglet Card](personas.md#card-tab).
+Pour savoir quoi écrire dans **Public Face**, voir [Personnalité et histoire](personas.md#personality--story).
 
 ## À la création d'un chat
 

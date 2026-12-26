@@ -42,7 +42,7 @@ Commands वे काम हैं जो कैरेक्टर खुद �
 | **Schedule Updates** | अपना मौजूदा स्टेटस बदलना | नहीं |
 | **Cross-Post** | किसी संदेश को दूसरी चैट में भेजना | नहीं |
 | **Memories** | दूसरे कैरेक्टर के लिए यादें बनाना | नहीं |
-| **Scenes** | एक इमर्सिव सीन शुरू करना | नहीं |
+| **Scenes** | इमर्सिव सीन शुरू करना। देखें [सीन](../roleplay/scenes.md)। | नहीं |
 | **Influence** | किसी जुड़ी हुई चैट को प्रभावित करना | नहीं |
 | **Notes** | किसी जुड़ी हुई चैट के लिए टिकने वाले नोट सेव करना | नहीं |
 | **Reactions** | संदेशों पर इमोजी बैज से रिएक्ट करना | नहीं |
@@ -79,6 +79,8 @@ Commands वे काम हैं जो कैरेक्टर खुद �
 
 आप **Active** रहकर 10 मिनट कुछ न करें तो Marinara **Idle** सेट कर देता है, और आपके लौटने पर फिर **Active** सेट कर देता है। आप खुद कोई स्टेटस चुनें तो यह अपने आप होने वाला बदलाव तब तक रुक जाता है जब तक आप दोबारा **Active** न चुनें। **Idle** चेक-इन को नहीं रोकता। पिल के बगल में स्टेटस बॉक्स है, जो खाली होने पर "What's up?" दिखाता है। वहाँ अपनी मौजूदा गतिविधि लिखें (120 अक्षर तक), ताकि कैरेक्टर को पता रहे। हाल की एंट्री **Recent status** में दिखती हैं, ताकि आप उन्हें दोबारा इस्तेमाल कर सकें।
 
+पिल के बगल में स्टेटस बॉक्स है, जो खाली होने पर "What's up?" दिखाता है। वहाँ अपना मौजूदा काम लिखें (ज़्यादा से ज़्यादा 120 अक्षर), ताकि कैरेक्टर जान सकें कि आप क्या कर रहे हैं।
+
 <a id="react-and-get-notified"></a>
 
 ## रिएक्ट करें और सूचना पाएँ
@@ -91,16 +93,6 @@ Commands वे काम हैं जो कैरेक्टर खुद �
 
 Conversation चैट कैरेक्टर कार्ड का **First Message**, **Dialogue Highlight Color** और **Message Box Color** इस्तेमाल नहीं करती। **Name Display Color** फिर भी हर संदेश के ऊपर नाम को रंगता है। [रंग कहाँ-कहाँ दिखते हैं](../characters/colors-and-stats.md#where-your-colors-show) देखें।
 
-## मिलती-जुलती सुविधाएँ
-
-- [सेल्फ़ी](selfies.md): कैरेक्टर अपनी जेनरेट की हुई तस्वीरें भेजते हैं।
-- [Conversation में ऑडियो और वीडियो कॉल](calls.md)
-- [Conversation मोड के टेबल गेम](table-games.md): `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` या `/rps` से गेम शुरू करें।
-- [कैरेक्टर शेड्यूल और ऑटोनॉमस मैसेजिंग](schedules.md)
-- [Conversation मोड की प्रोफ़ाइल (Display Name, About Me, Behavior)](profiles.md)
-- [कस्टम इमोजी, स्टिकर और GIF](emoji-stickers-gifs.md)
-- [Conversation को Roleplay या Game से जोड़ना](../chats/connected-chats.md)
-
 ## समस्या-समाधान
 
 | लक्षण | हल |
@@ -111,3 +103,16 @@ Conversation चैट कैरेक्टर कार्ड का **First M
 | सेल्फ़ी कैरेक्टर जैसी नहीं दिखती | [सेल्फ़ी](selfies.md) देखें। |
 
 और मदद के लिए [Marinara Engine की समस्याएँ सुलझाना](../TROUBLESHOOTING.md) देखें।
+
+<a id="related-features"></a>
+
+## मिलती-जुलती गाइड
+
+- [सेल्फ़ी](selfies.md): कैरेक्टर अपनी जेनरेट की हुई तस्वीरें भेजते हैं।
+- [Conversation में ऑडियो और वीडियो कॉल](calls.md)
+- [Conversation मोड के टेबल गेम](table-games.md): `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` या `/rps` से गेम शुरू करें।
+- [कैरेक्टर शेड्यूल और ऑटोनॉमस मैसेजिंग](schedules.md)
+- [Conversation मोड की प्रोफ़ाइल (Display Name, About Me, Behavior)](profiles.md)
+- [कस्टम इमोजी, स्टिकर और GIF](emoji-stickers-gifs.md)
+- [सीन: Roleplay की ब्रांच बनाना](../roleplay/scenes.md): चैट से छोटा Roleplay सीन शुरू करें।
+- [Conversation को Roleplay या Game से जोड़ना](../chats/connected-chats.md)

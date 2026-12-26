@@ -47,6 +47,10 @@ storage/
 
 格式 11 和更早版本把用户角色保存在 `personas`、`persona_card_versions`、`persona_images` 和 `persona_groups` 中。这些表仍注册在 `RETIRED_FILE_BACKED_TABLES` 里，让常规的逐文件恢复能够加载它们；`mergeLegacyPersonaTables()` 会在启动时一次性合并它们，id 不变（`db/persona-library-migration.ts`）。如果某个 id 已被角色使用，启动会在任何写入之前被存储受阻页面拦下；否则，清单版本升到 12，行刷入角色表，`storage/persona-library-merge.done` 记录合并过的键，每个旧目录保留为 `tables/<name>.pre-v12`。档案备份仍把用户角色放在四张用户角色表里，采用格式 11 的结构，让旧版安装也能导入；导入时再映射回来（`services/backup/profile-card-tables.ts`）。
 
+### 聊天摘要条目（格式 13）
+
+`STORAGE_VERSION` 为 13。聊天摘要条目存放在 `chat_summary_entries` 表中，每条一个数据行，按 `chatId` 分片，不再放在聊天行的 `metadata.summaryEntries` 中。`db/summary-entries-migration.ts` 中的 `moveSummaryEntriesOutOfChatRows()` 会把仍在聊天元数据里的条目移到数据行中，按条目 id 合并。它每次启动都会运行，而不是只运行一次，因为降级后，格式 12 的构建会把条目写回元数据。某个聊天迁移失败时，会记录日志，并在下次启动时重试。格式 12 的构建会把汇编后的摘要显示为一个虚构的条目，这也是格式版本提高的原因。
+
 ## 运行时模型
 
 `packages/server/src/db/file-backed-store.ts` 中的 `createFileNativeDB()` 在启动时把各表快照载入内存。`db/file-table-store.ts` 把这些行保存在内存中，并在不导入任何 Node 模块的情况下执行查询和事务；`platform/file-table-disk.ts` 负责读写文件。服务器通过 `db/file-query.ts` 暴露的文件原生操作读取和修改这些行。`db/file-schema.ts` 为 `db/schema/` 里的定义提供互不冲突的表元数据和列元数据。

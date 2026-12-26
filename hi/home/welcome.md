@@ -60,14 +60,14 @@ Marinara पहली बार खोलने पर एक छोटा ग�
 | विजेट | यह क्या करता है | शुरू में दिखता है |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** उसकी चैट खोलता है। | हाँ |
-| **Recent chats** | आपकी सबसे नई चैट। किसी चैट को दोबारा खोलने के लिए उस पर क्लिक करें। खाली होने पर: **Your chats will show here**। | हाँ |
-| **Learn the engine** | **Documentation**, **Replay tutorial** और **Read FAQ** के लिंक। | हाँ |
+| **Recent Chats** | आपकी सबसे नई चैट। किसी चैट को दोबारा खोलने के लिए उस पर क्लिक करें। खाली होने पर: **Your chats will show here**। | हाँ |
+| **Learn the Engine** | **Documentation**, **Replay tutorial** और **Read FAQ** के लिंक। | हाँ |
 | **What's New** | **See what's new** और **Read release notes**। | हाँ |
 | **Community** | **Discord**, **Support** और **Credits** के लिंक। | हाँ |
 | **Character Library** | हर दिन आपके कैरेक्टर का एक नया चुनाव। | नहीं |
-| **Discovery desk** | ऐसे एजेंट जो आपने इंस्टॉल नहीं किए। **Browse agents** कैटलॉग खोलता है। | नहीं |
+| **Discovery Desk** | ऐसे एजेंट जो आपने इंस्टॉल नहीं किए। **Browse agents** कैटलॉग खोलता है। | नहीं |
 | **Character of the Day** | आपकी लाइब्रेरी का एक कैरेक्टर, **Start a chat** और **View character** के साथ। | नहीं |
-| **Clock & calendar** | आज की तारीख और समय। | नहीं |
+| **Clock & Calendar** | आज की तारीख और समय। | नहीं |
 | **Achievements** | आपके सबसे नए और सबसे करीबी अचीवमेंट। इसके लिए Achievements सेटिंग चालू होनी चाहिए। | नहीं |
 
 ## मदद कहाँ से मिलेगी

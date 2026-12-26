@@ -1,6 +1,6 @@
 # Guide d'installation sous Windows
 
-> **Remarque :** pour une nouvelle installation, utilise l'[application de bureau](desktop-app.md). Elle n'a besoin ni de Node.js, ni de Git, ni d'un navigateur, et elle peut copier les données d'une installation que tu as déjà. L'installateur Windows et `start.bat` fonctionnent encore dans cette version, et une version ultérieure les supprimera. L'[installation manuelle](#manual-setup-without-the-launcher) reste.
+> **Remarque :** pour une nouvelle installation, utilise l'[application de bureau](desktop-app.md). Elle n'a besoin ni de Node.js, ni de Git, ni d'un navigateur, et elle peut copier les données d'une installation que tu as déjà. Une version ultérieure supprimera l'installateur Windows et `start.bat` ; voir [Passer d'une installation existante à une application](../UPGRADING.md#move-an-existing-install-into-an-app). L'[installation manuelle](#manual-setup-without-the-launcher) reste.
 
 Installe Marinara Engine sur un PC Windows avec l'installateur Windows ou depuis les sources. Marinara tourne ensuite sur ton propre PC.
 
@@ -89,10 +89,10 @@ Si ça n'a pas marché : `[ERROR] Node.js 24 LTS or newer is required` signifie 
 
 Cette voie a besoin de la commande `pnpm`. Lance ces commandes depuis le dossier `Marinara-Engine`.
 
-1. Installe pnpm une seule fois.
+1. Installe pnpm une seule fois. Marinara utilise pnpm 12.15.0.
 
    ```bat
-   npm install -g pnpm
+   npm install -g pnpm@12.15.0
    ```
 
 2. Installe les dépendances (les parties dont l'application a besoin), compile l'application et démarre le serveur.
@@ -113,7 +113,7 @@ HOST=0.0.0.0
 
 ## Ouvrir Marinara depuis un autre appareil
 
-L'installateur, son raccourci et `start.bat` laissent les autres appareils de ton réseau atteindre Marinara, mais Marinara les bloque tant que tu n'as pas défini de connexion. Pour les étapes, voir [Accès à distance](../REMOTE_ACCESS.md) et la [Foire aux questions](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device).
+L'installateur, son raccourci et `start.bat` laissent les autres appareils de ton réseau atteindre Marinara, mais Marinara les bloque tant que tu n'as pas défini de connexion. Pour les étapes, voir [Accès depuis un téléphone ou une tablette](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 ## Mettre à jour Marinara
 

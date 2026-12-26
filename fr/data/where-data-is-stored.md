@@ -44,7 +44,7 @@ Tes images, ton audio et tes autres fichiers sont dans leurs propres dossiers, �
 | `long-term-memory` | Données de l'agent de mémoire à long terme |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attachées aux lorebooks, presets, agents et comptes |
 
-Le dossier de données contient aussi `backups/` (tes [sauvegardes automatiques](backup-and-restore.md#automatic-backups)) et le fichier de clé de chiffrement. **Download Backup** (télécharger la sauvegarde) inclut chaque dossier du tableau, `storage` et le fichier de clé. Les développeurs peuvent lire le [stockage par fichiers](../development/file-storage.md).
+Le dossier de données contient aussi `backups/` (tes [sauvegardes automatiques](backup-and-restore.md#automatic-backups)), le fichier de clé de chiffrement et `capability-packages/`, qui contient les agents que tu as installés depuis **Agent Organizer** (voir [Dépôts d'agents et extensions externes](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). L'identification et les navigateurs connectés se trouvent dans `.remote-login.json` et `.remote-sessions.json`, et l'empreinte du secret d'administration dans `.admin-secret.json`. **Download Backup** (télécharger la sauvegarde) inclut chaque dossier du tableau, `storage` et le fichier de clé. Les développeurs peuvent lire le [stockage par fichiers](../development/file-storage.md).
 
 ## Garde le fichier de clé de chiffrement
 

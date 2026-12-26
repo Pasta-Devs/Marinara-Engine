@@ -28,10 +28,15 @@
 ```
 
 - `id` 与 `label`：ID 遵循人物卡 ID 规则，标签是选择器名称。
-- `holds`：取 `"rows"`(默认，也是本次发布前全部目录的形式)、`"creatures"` 或 `"items"`。生物目录是战斗读取的图鉴，物品目录则列出队伍携带的东西。两者都不写人物卡、不声明 `feeds`，也从不出现在选择器。见下方[生物](ruleset-combat.md#creatures-a-bestiary-a-fight-reads)和[物品](ruleset-items.md)。
+- `holds`：取 `"rows"`(默认)、`"creatures"` 或 `"items"`。生物目录是战斗读取的图鉴，物品目录则列出队伍携带的东西。两者都不写人物卡、不声明 `feeds`，也从不出现在选择器。见下方[生物](ruleset-combat.md#creatures-a-bestiary-a-fight-reads)和[物品](ruleset-items.md)。
 - `feeds`：该目录条目可写入的一到八个人物卡列表。行目录必填，生物目录和物品目录禁止。条目不能写入未列出的列表，也不能写入列无法容纳的值。
 - `filters`：可选，最多八个，说明选择器可按什么缩小范围。筛选项为 `number`、`text` 或 `tags`(多个词)。`startFrom` 指定选择器打开时使用的人物卡字段，所以 Calling 为 Tinker 的角色先看到 Tinker 条目。
 - `units`：可选，说明条目 `mechanics` 块中的射程或区域尺寸在系统中代表什么。
+- `entries`：条目本身，最多 2,000 个（见[条目](#an-entry)）。
+- `asset`：可选，在包中代替 `entries`。它是目录独立文件的路径 `catalogs/<catalog id>.json`，用于长到放不进 512 KB 规则集文件的列表（见[作为包文件](writing-rulesets.md#as-a-package-file)）。
+- `from`：可选，完整借用另一个已安装规则集的目录，例如 SRD 的生物目录（Capability API 1.220）。旁边的条目会添加到借用的条目中，或替换 ID 相同的条目。详情见[借用目录](ruleset-character-builder.md)。
+
+<a id="an-entry"></a>
 
 ## 条目
 
@@ -190,7 +195,7 @@ Game Master 在叙述时使用 `[sheet: ...]` 命令保持各人物卡最新：`
 
 ## 内联或独立文件
 
-小目录内联放在 `ruleset.json` 头部的 `entries` 中。长目录存于独立文件，头部改用 `asset` 指向它。每个目录必须且只能选其中一种。
+小目录内联放在 `ruleset.json` 头部的 `entries` 中。长目录存于独立文件，头部改用 `asset` 指向它。不借用其他目录的目录必须且只能选其中一种。通过 `from` 借用其他规则集目录的目录没有 `asset`，可以同时带上自己的 `entries`，也可以不带（见[规则集角色构建器](ruleset-character-builder.md)中的**借用目录**）。
 
 ```json
 { "id": "knacks", "label": "Knacks", "feeds": ["knacks"], "asset": "catalogs/knacks.json" }

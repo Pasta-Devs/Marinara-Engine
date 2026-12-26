@@ -78,17 +78,21 @@ Bevor du anfängst: Die GIF-Suche braucht einen kostenlosen Giphy-API-Key. Ein K
 
 GIF-Ergebnisse nutzen Giphys Freigabestufe für nicht jugendfreie Inhalte. Du kannst sie in der App nicht ändern, also können Ergebnisse GIFs für Erwachsene enthalten. Es gibt keine rein jugendfreie GIF-Quelle.
 
+<a id="tag-a-gallery-image-as-an-emoji-or-sticker"></a>
+
 ## Ein Galeriebild als Emoji oder Sticker markieren
 
 Jedes Bild in einer Charakter-Galerie oder Persona-Galerie kann ein eigenes Emoji oder ein Sticker werden. Es funktioniert nur in Chats, die diesen Charakter oder diese Persona enthalten.
 
 1. Öffne den **Character Editor** oder den **Persona Editor**.
-2. Öffne den Tab **Gallery** und dann den Unter-Tab **Images**.
+2. Öffne den Abschnitt **Bilder**, geh zu **Galerie** und öffne dann **Bilder**.
 3. Zeige auf ein Bild und klicke auf die Tag-Schaltfläche oben links.
 4. Wähle **Make emoji** oder **Make sticker**.
 5. Tippe im Dialogfenster **Custom Emoji** oder **Custom Sticker** einen Namen ein.
 
 Die Tag-Schaltfläche zeigt nun den Namen. Es gelten dieselben Größenlimits, und ein zu großes Bild zeigt einen roten Fehler. Um es später zu ändern, klicke erneut auf die Tag-Schaltfläche, für **Rename**, eine Umschaltoption wie **Switch to sticker** oder eine Entfernen-Option wie **Remove emoji**. Das Bild bleibt außerdem ein normales Galeriebild.
+
+Ein Galerie-Emoji oder -Sticker ist von den globalen Sammlungen im Nachrichteneditor getrennt. Hat es denselben Namen wie ein globales Bild, hat in diesem Chat die Galerieversion Vorrang. Namen werden nicht auf Eindeutigkeit geprüft. Wähle deshalb für jedes Bild einen eigenen Namen. Beim Wechsel von einem Sticker zu einem Emoji wird das Größenlimit für Emojis geprüft. Ein Sticker, der größer als 256 mal 256 Pixel ist, bleibt daher ein Sticker.
 
 ## Auswahl-Einstellungen
 
@@ -111,7 +115,7 @@ Eine Beschreibung sagt, was ein Emoji oder Sticker zeigt und welches Gefühl es 
 - Um selbst eine zu schreiben, klick im Tab **Custom emojis** oder **Stickers** auf **Edit** (Bearbeiten) und dann auf die kleine Beschreibungsschaltfläche in der Ecke einer Kachel. Bei einem in der Galerie markierten Emoji oder Sticker klick auf die Tag-Schaltfläche und wähle **Add description** (Beschreibung hinzufügen).
 - Um die Beschreibungen von der KI schreiben zu lassen, klick auf **Edit** und dann auf **Describe with AI** (Mit KI beschreiben). Das Modell unter **Image reading** (Bildbeschreibungen) sieht sich jedes Bild an und schreibt eine kurze Beschreibung. Wenn einige schon eine haben, wähle **Describe only the … without** (nur die ohne Beschreibung) oder **Describe all … again** (alle erneut beschreiben).
 
-Bevor du anfängst: KI-Beschreibungen brauchen ein Modell, das Bilder lesen kann. Marinara nutzt das Modell unter **Image reading**, wenn du auf der Seite **Jobs** (Aufgaben) in **Connections** (Verbindungen) eines festgelegt hast, sonst das Modell deiner Agenten.
+Bevor du anfängst: KI-Beschreibungen brauchen ein Modell, das Bilder lesen kann. Marinara nutzt das Modell unter **Image reading**, wenn du auf dem Tab **Jobs** (Aufgaben) in **Connections** (Verbindungen) eines festgelegt hast, sonst das Modell deiner Agenten.
 
 Zwei Einstellungen unter **Selection preferences** (Auswahleinstellungen) nutzen die Beschreibungen:
 

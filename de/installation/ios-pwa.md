@@ -1,55 +1,32 @@
 # Anleitung für iOS / iPadOS (PWA)
 
-Nutze Marinara Engine auf einem iPhone oder iPad. Apple lässt den Marinara-Server auf diesen Geräten nicht laufen, deshalb öffnest du in Safari einen Server, der auf einem anderen Gerät läuft. Danach kannst du ihn als PWA auf deinem Home-Bildschirm ablegen. Eine PWA (Progressive Web App) ist eine Website, die sich wie eine App in einem eigenen Fenster öffnet.
-
-## Der schnelle Weg
-
-1. Installiere und starte Marinara auf einem Rechner, einem Heimserver oder einem Android-Handy (siehe die Liste unten). Lass es laufen.
-2. Richte auf diesem Rechner eine Anmeldung ein. Siehe [Fernzugriff](../REMOTE_ACCESS.md#option-1-login-recommended).
-3. Gehe in Marinara auf diesem Rechner zu **Settings → Advanced → Access** (Einstellungen → Erweitert → Zugriff). Unter **Open on a phone or tablet** (auf dem Handy oder Tablet öffnen) siehst du die Adresse und einen QR-Code dazu. Wird dort keine Adresse angezeigt, siehe [Die Adresse selbst ermitteln](#find-the-address-yourself) weiter unten.
-4. Scanne den QR-Code auf deinem iPhone oder iPad mit der Kamera oder öffne **Safari** und ruf die Adresse auf.
-
-Nimm auf deinem iPhone oder iPad nicht `127.0.0.1`. Diese Adresse bezeichnet das iPhone selbst.
+Nutze Marinara Engine auf einem iPhone oder iPad. Marinara kann auf diesen Geräten noch nicht laufen, deshalb öffnest du in Safari ein Marinara, das auf einem anderen Gerät läuft. Danach kannst du es als PWA auf deinem Home-Bildschirm ablegen. Eine PWA (Progressive Web App) ist eine Website, die sich wie eine App in einem eigenen Fenster öffnet.
 
 ## Wo der Server läuft
 
-Der Server kann auf einem dieser Geräte laufen:
+Lass Marinara auf einem dieser Geräte laufen:
 
-- Ein Windows-PC: [Installationsanleitung für Windows](windows.md).
-- Ein Mac oder Linux-Rechner: [Installationsanleitung für macOS und Linux](macos-linux.md).
-- Ein Android-Handy mit Termux: [Installationsanleitung für Android (Termux)](android-termux.md).
-- Ein Docker- oder Podman-Container: [Im Container betreiben](containers.md).
+- Ein Windows-, macOS- oder Linux-Rechner mit der [Desktop-App](desktop-app.md). Folge dann [Andere Geräte verbinden lassen](desktop-app.md#let-other-devices-connect).
+- Ein Heimserver oder Rechner mit [Docker oder Podman](containers.md).
+- Eine frühere Installation: [Windows](windows.md), [macOS oder Linux](macos-linux.md) oder [Termux auf Android](android-termux.md).
 
-## Verbindung aus Safari herstellen
+Die [Android-App](android-app.md) kann keine anderen Geräte bedienen.
 
-Bevor du anfängst: Der Server muss laufen und dein Gerät hereinlassen, meist über eine Anmeldung. Siehe [Fernzugriff](../REMOTE_ACCESS.md).
-
-1. Bring das Server-Gerät und dein iPhone oder iPad ins selbe Netzwerk, etwa dein WLAN zu Hause. Um dich von anderswo zu verbinden, nutz Tailscale, ein kostenloses Werkzeug, das deine Geräte über das Internet in einem privaten Netzwerk verbindet.
-2. Gehe in Marinara auf dem Server-Gerät zu **Settings → Advanced → Access**. Unter **Open on a phone or tablet** siehst du die Adresse, zum Beispiel `http://192.168.1.42:7860`, und einen QR-Code dazu. Werden mehrere Adressen angezeigt, wähl die für das Netzwerk, in dem dein iPhone oder iPad ist. Wird dort keine Adresse angezeigt, siehe [Die Adresse selbst ermitteln](#find-the-address-yourself) weiter unten.
-3. Scanne den QR-Code auf deinem iPhone oder iPad mit der Kamera oder öffne **Safari** und ruf die Adresse auf.
-4. Der Startbildschirm von Marinara erscheint.
-
-Siehst du eine Anmeldeseite, melde dich mit Benutzername und Passwort des Servers an. Siehst du eine Einrichtungsseite, gib den einmaligen Einrichtungscode aus dem Log des Servers ein und wähl einen Benutzernamen und ein Passwort. Siehe [Fernzugriff](../REMOTE_ACCESS.md).
-
-Wenn es nicht funktioniert hat: Prüf, ob der Server noch läuft und ob beide Geräte im selben Netzwerk oder in Tailscale sind. Prüf die IP-Adresse und den Port. Siehe [Fehlerbehebung in Marinara Engine](../TROUBLESHOOTING.md).
-
+<a id="quick-path"></a>
+<a id="connect-from-safari"></a>
 <a id="find-the-address-yourself"></a>
 
-### Die Adresse selbst ermitteln
+## Marinara in Safari öffnen
 
-Das brauchst du, wenn **Access** keine Adresse zeigt, zum Beispiel in Docker, oder wenn der Server keinen Browser hat. Steht unter **Access**, dass Marinara nur diesem Computer antwortet, folge stattdessen [Zugriff vom Handy oder Tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet). Veröffentliche in Docker zuerst den Port: siehe [Marinara von einem anderen Gerät öffnen](containers.md#open-marinara-from-another-device).
+1. Folge auf dem Server-Gerät [Zugriff vom Handy oder Tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet): Richte eine Anmeldung ein und such die Adresse unter **Einstellungen → Erweitert → Zugriff**. Wird dort keine Adresse angezeigt, siehe [Die Adresse selbst finden](../REMOTE_ACCESS.md#find-the-address-yourself).
+2. Scanne den QR-Code auf deinem iPhone oder iPad mit der Kamera oder öffne **Safari** und ruf die Adresse auf, zum Beispiel `http://192.168.1.42:7860`.
+3. Melde dich mit Benutzername und Passwort des Servers an. Siehst du stattdessen eine Einrichtungsseite, gib den einmaligen Einrichtungscode aus dem Log des Servers ein und wähl einen Benutzernamen und ein Passwort.
 
-1. Führ auf dem Server-Rechner einen Befehl in einem Terminal aus (einem Fenster, in das du Befehle eintippst) und lies die Adresse ab. Sie sieht etwa so aus: `192.168.1.42`. In Termux brauchst du keinen Befehl: Der Launcher gibt die ganze Adresse hinter `LAN access:` aus. Öffne diese Adresse in **Safari** und überspring Schritt 2. Diese Adressen funktionieren im selben Netzwerk. Aus einem anderen Netzwerk nimmst du in Schritt 2 die Tailscale-Adresse des Servers: siehe [Mit Tailscale von überall aus verbinden](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
+Der Startbildschirm von Marinara erscheint. Nimm auf deinem iPhone oder iPad nicht `127.0.0.1`. Diese Adresse bezeichnet das iPhone selbst. Um dich aus einem anderen Netzwerk zu verbinden, nutz [Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
 
-   - Windows (Eingabeaufforderung): `ipconfig`. Lies die **IPv4 Address** (IPv4-Adresse) ab.
-   - Linux: `hostname -I`.
-   - macOS: `ipconfig getifaddr en0`.
+Wenn es nicht funktioniert hat: Prüf, ob der Server noch läuft und ob beide Geräte im selben Netzwerk oder in Tailscale sind. Prüf die IP-Adresse und den Port. Siehe [Fehlerbehebung in Marinara Engine](../TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 
-2. Öffne auf deinem iPhone oder iPad **Safari** und ruf diese Adresse auf. Ersetze `<host-ip>` durch diese IP-Adresse. Der Standard-Port ist `7860`.
-
-```text
-http://<host-ip>:7860
-```
+<a id="add-to-home-screen"></a>
 
 ## Zum Home-Bildschirm hinzufügen
 
@@ -91,7 +68,7 @@ Manchmal behält Safari eine ältere Version der App, oder die gespeicherte App 
 - Gibt es noch keine Anmeldung, gib auf der Einrichtungsseite den einmaligen Einrichtungscode aus dem Server-Log ein.
 - Gibt der Server keinen Code aus, richte die Anmeldung auf dem Server-Gerät unter **Settings → Advanced → Access** ein.
 - Ein **403** kann bedeuten, dass dein iPhone nicht in `IP_ALLOWLIST` steht. Diese Liste ändert der Server-Betreiber.
-- Die PWA kann die Server-Anmeldung nicht zurücksetzen. Der Server-Betreiber führt dafür auf dem Server im Marinara-Ordner `node scripts/reset-login.mjs` aus (in Docker: `docker exec <container> node scripts/reset-login.mjs`) oder ändert eine in `.env` gesetzte Anmeldung.
+- Die PWA kann die Server-Anmeldung nicht zurücksetzen. Der Server-Betreiber kann sie zurücksetzen: siehe [Option 1: Anmeldung](../REMOTE_ACCESS.md#option-1-login-recommended).
 
 Siehe [Ausgesperrt nach dem Update](../REMOTE_ACCESS.md#locked-out-after-updating).
 

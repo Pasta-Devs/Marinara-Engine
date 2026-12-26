@@ -7,7 +7,7 @@
 1. 点击顶栏的 **Connections**(连接)，再点击 **Add**(添加)。
 2. 点击类型筛选项 **Voice**(声音)，选择服务，将密钥粘贴到 **API key**(API 密钥)。点击 **Connect**。
 3. 在 **Found in … — use it for:** 下勾选 **Voice**，然后点击 **Done**。给 Voice 选择模型即开启语音合成。
-4. 点击 **Jobs**(分工) 页面上 **Voice** 旁边的齿轮，再点击 **Preview**(试听) 听一段示例。在聊天中点击消息下方的 **Speak**(朗读)。
+4. 点击 **Jobs**(分工) 选项卡上 **Voice** 旁边的齿轮，再点击 **Preview**(试听) 听一段示例。在聊天中点击消息下方的 **Speak**(朗读)。
 
 ## 开启语音合成
 
@@ -35,7 +35,7 @@ Marinara 分开保存每项语音服务的密钥、地址、模型、声音和�
 
 如果你已经添加 **Audio**(音频) 账号（见[支持的 AI 服务商](../connections/providers-reference.md#audio)），就不用重新填写账号信息。该账号的语音模型会出现在 **Voice** 选择器中。
 
-1. 在 **Jobs** 页面上点击 **Voice** 并选择模型。
+1. 在 **Jobs** 选项卡上点击 **Voice** 并选择模型。
 2. 点击该行的齿轮，选择声音及其他设置。
 
 Marinara 使用该账号的地址、密钥、模型和 **Request timeout (seconds)**(请求超时，单位为秒)，声音设置中不会显示这些字段。密钥留在账号内，既不会复制到声音设置里，也不会发送到浏览器。账号变更立即生效，例如更换密钥。
@@ -85,7 +85,7 @@ PocketTTS 并非 Marinara 内置。单独安装[官方 PocketTTS 服务器](http
 
 ### 请求超时
 
-在 **Voice settings**(声音设置) 的 **More**(更多) 下调高 **Request timeout (seconds)**。点击 **Jobs** 页面上 **Voice** 旁边的齿轮即可打开该窗口。Marinara 默认最多等待每句朗读 60 秒。本地服务器可能需要更长时间，尤其是在笔记本电脑上。可设置为 10 至 3,600 秒。
+在 **Voice settings**(声音设置) 的 **More**(更多) 下调高 **Request timeout (seconds)**。点击 **Jobs** 选项卡上 **Voice** 旁边的齿轮即可打开该窗口。Marinara 默认最多等待每句朗读 60 秒。本地服务器可能需要更长时间，尤其是在笔记本电脑上。可设置为 10 至 3,600 秒。
 
 Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 **Request timeout (seconds)**，位于 **Default voice** 下方。通过该账号朗读的聊天会使用这个时限，包括为 **Voice** 工作选用此账号的聊天。**Voice settings** 中的时限适用于该窗口发出的朗读，包括 **Preview**。若朗读超时，错误消息会列出等待时长和要调整的设置。
 
@@ -107,7 +107,7 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 2. 在左边的列表里选一个角色或用户角色，在右边的列表里选一个声音。
 3. 每个角色或用户角色重复一次。
 
-也可以在 **Character Editor** 的 **Voice** 选项卡中设置角色声音，改动会同步到同一行。角色共用声音时，选项卡会显示 **All characters share one voice right now.**。点击 **Use a voice per character** 后选择声音。点击 **Open Text to Speech settings** 可打开 **Voice settings**。**Character and persona voices** 中的 **Refresh** 会重新加载声音列表。请先创建角色或用户角色。一个都没有时，应用会提示你先添加一个，再分配声音。
+也可以在 **Character Editor** 的 **Voice** 区域中设置角色声音，改动会同步到同一行。角色共用声音时，该区域会显示 **All characters share one voice right now.**。点击 **Use a voice per character** 后选择声音。点击 **Open Text to Speech settings** 可打开 **Voice settings**。**Character and persona voices** 中的 **Refresh** 会重新加载声音列表。请先创建角色或用户角色。一个都没有时，应用会提示你先添加一个，再分配声音。
 
 没有单独配声的角色会使用名字匹配的角色卡的声音，比如 AU 副本对应的原版卡。否则就使用共用声音。参见[创建和编辑角色](../characters/creating-and-editing-characters.md)。
 
@@ -150,7 +150,7 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 | --- | --- |
 | OpenAI-compatible | 0.25 到 4.0 倍 |
 | PocketTTS | 兼容包装服务器上为 0.25 到 4.0。官方服务器自行控制语速。 |
-| ElevenLabs | 0.7 到 1.2 倍 |
+| ElevenLabs | 0.7 到 1.2 倍。Eleven v3 和 v4 模型没有语速设置，因此滑块不可用。 |
 | xAI Voice | 0.7 到 1.5 倍 |
 
 已保存的语速超出范围时，会被收到最接近的允许值。ElevenLabs 还多出两个控件：**Language**(语言)（强制指定一种语言，或保持 **Auto detect**(自动检测)）和 **Stability**(稳定性)（从更有表现力到更稳定一致）。
@@ -215,13 +215,13 @@ Marinara 会把生成的音频保存在你的浏览器里，同一句话不会�
 
 ### Phonetic name(通话中的读音)
 
-如果声音念错了角色或用户角色的名字，就添加一个 **Phonetic name**(读音名)，填上它应该怎么念。在 **Character Editor** 里，它在 **Voice** 选项卡上。在 **Persona Editor**(用户角色编辑器) 里，它和基本信息字段放在一起。它只在 Conversation 的音频和视频通话中使用。**Speak**、自动朗读和 Game Mode 旁白都会忽略它。
+如果声音念错了角色或用户角色的名字，就添加一个 **Phonetic name**(读音名)，填上它应该怎么念。在 **Character Editor** 里，它在 **Voice** 区域上。在 **Persona Editor**(用户角色编辑器) 里，它和基本信息字段放在一起。它只在 Conversation 的音频和视频通话中使用。**Speak**、自动朗读和 Game Mode 旁白都会忽略它。
 
 <a id="troubleshooting"></a>
 
 ## 故障排查
 
-- **没有朗读**：确认 **Jobs** 页面上的 **Voice** 没有列在 **Off** 下；如果在，先给它选择模型。然后检查对应的 **Auto-play** 开关，或点击消息下方的 **Speak**。
+- **没有朗读**：确认 **Jobs** 选项卡上的 **Voice** 没有列在 **Off** 下；如果在，先给它选择模型。然后检查对应的 **Auto-play** 开关，或点击消息下方的 **Speak**。
 - 如果该行显示 **The voice account is missing**，请选择其他语音模型。参见[使用账号中的语音模型](#use-a-voice-model-from-an-account)。
 - 确认 **Voice** 行选有模型且密钥有效，然后点击 **Refresh voices from provider**。官方 PocketTTS 服务器使用 Marinara 的内置列表。如果使用兼容的 PocketTTS 包装服务器，确认 `<Base URL>/v1/voices` 有响应。
 - **ElevenLabs 不出声**：选一个真正的声音，而不是“Select an ElevenLabs voice”占位项。确认 **Model** 是语音合成模型，而不是 ID 里带 `ttv` 的声音设计模型。
@@ -229,43 +229,23 @@ Marinara 会把生成的音频保存在你的浏览器里，同一句话不会�
 - **本地地址上的自建服务器被拦截**：在 `.env` 里开启 `TTS_LOCAL_URLS_ENABLED`。它允许 Marinara 访问 ElevenLabs 风格服务器的本地地址或内网地址。PocketTTS 和 OpenAI 兼容服务器（例如 **Own speech server**）不需要它。参见[服务器配置参考](../CONFIGURATION.md)。
 - **快速测试**：点击 **Voice settings** 中的 **Preview**，试听当前设置下的短样本。
 
-## 参考：音乐、音效和 Gacha Forge
-
-下面几节适用于进阶设置。
-
+<a id="reference-music-sound-effects-and-gacha-forge"></a>
 <a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
 
-### 通过兼容音频服务器生成 Game 音乐和音效
+## 音乐和音效
 
-1. 在 **Connections → Add account**(连接 → 添加账号) 里点击 **Music**(音乐)，再点击 **Own music server**(自有音乐服务器)。填写 **Server address** 和密钥，然后点击 **Connect**。这个账号的模型编辑器会随即打开。要修改已有的 **Music & Sound Effects**(音乐与音效) 账号，则用 **Edit model**(编辑模型) 打开它，选择 **Custom compatible server**(自定义兼容服务器)。
-2. 检查地址和密钥，再填写音乐或音效服务器的模型。
-3. 设置 **Generation API format**(生成 API 格式)，并填入服务器提供的端点路径。路径留空，对应的功能就不可用。
-4. 开启 **Music generation**(音乐生成)、**Sound-effect generation**(音效生成)，或同时开启两项。
-5. 在设置游戏时或在游戏的音频设置中选择该账号。朗读账号仍在 **Voice** 工作中单独设置。
-
-端点路径会接在账号的 Base URL 后面。例如 `http://localhost:8002/v1` 搭配 `chat/completions`，访问的就是 `/v1/chat/completions`。本地 HTTP 端点需要在 `.env` 里设置 `TTS_LOCAL_URLS_ENABLED=true`。
-
-支持两种 API 格式：
-
-- **Prompt JSON → MP3 audio** 发送 `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }`，并期望收到 MP3 字节。Game 音乐使用情境曲目的时长（默认 120 秒）。音效请求 5 秒。
-- **Chat Completions → inline audio (ACE-Step compatible)** 发送 `model`、一条用户 `messages`、`stream: false`，以及带有 `duration`、`instrumental: true` 和 `format: "mp3"` 的 `audio_config`。它接受来自 `choices[0].message.audio` 的内嵌 MP3，可以是包含 base64 数据 URL 的 ACE-Step 音频 URL 数组，也可以是带有 base64 `data` 的对象。参见 [ACE-Step 兼容 API 协议](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md)。不支持远程结果 URL 和异步任务 API。
-
-只开启服务器实际实现的功能。仅有 OpenAI 兼容的语音端点，并不代表支持音乐或音效。Infermatic 这类服务必须提供上述格式之一，或提供适配器。这里没有验证过它实际的音乐端点。要使用 ElevenLabs 或 SunoAPI 的原生生成，在 **Music & Sound Effects** 下选择对应的来源。见[账号参考](../connections/providers-reference.md#music--sound-effects)。
-
-生成的情境音乐按区域或遭遇等级创作一次，之后重复使用。重复的音效使用音频缓存。生成出错后，缓存仍可用于重试。
+音乐和音效生成使用单独的 **Music & Sound Effects**(音乐与音效) 账号，不使用 **Voice** 工作。设置方法（包括自有兼容音频服务器）见[生成音乐和音效](music.md#generate-music-and-sound-effects)。
 
 <a id="gacha-forge-dialogue-and-audio"></a>
 
 ### Gacha Forge 对白与音频
 
-Gacha Forge 1.11.0 及以上版本使用 **Voice** 工作选中的账号和其中为角色分配的声音。
+Gacha Forge 使用 **Voice** 工作选中的账号和其中为角色分配的声音。
 
 - 开启 **Read character dialogue**(朗读角色对白)，就会朗读已分配声音的导入角色的对白。这个开关在新世界设置的 **Lore**(世界设定) 步骤里；已有世界则在 Gacha Forge 自己的世界设置里。旁白、想法、没有 Engine 角色 ID 的生成单位，以及没有声音的角色都保持静音。只凭名字，绝不会借用另一个角色的声音。
 - 只要 **Voice** 工作的设置不是 **Off**，即可使用所选的 Audio 账号。
-- Game 自带的音乐和音效不需要生成账号。要创作新曲目，在 Gacha Forge 里开启 **Generate music and sound effects**(生成音乐和音效)，并在 **Audio connection**(音频连接) 下选择一个 Music & Sound Effects 账号。它在生成开启后才会出现。主页、战斗、首领战、故事场景和角色故事的曲目在首次需要时生成，之后重复使用。这些请求使用你的服务账号。
+- Game 自带的音乐和音效不需要生成账号。要创作新曲目，在 Gacha Forge 里开启 **Generate music and sound effects**(生成音乐和音效)，并在 **Audio connection**(音频连接) 下选择一个 Music & Sound Effects 账号。它在生成开启后才会出现。主页、战斗、首领战、故事场景和角色故事的曲目在首次需要时生成，之后重复使用。这些请求使用你的服务账号。见[生成音乐和音效](music.md#generate-music-and-sound-effects)。
 - 右上角的静音按钮会同时静音音乐、对白和音效。Gacha Forge 的视觉设置里有这三者各自的音量控制（可以调到零），以及自动播放的暂停时长（默认 **3 秒**，在文字显示完毕且语音对白结束之后开始）。选项仍然等待玩家选择。离开场景时，语音对白会被取消。离开世界会停止它的音频。
-
-要获得这些控件，除了 Engine，也要更新已安装的 Gacha Forge 包。
 
 ## 相关指南
 

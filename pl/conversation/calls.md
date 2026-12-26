@@ -8,19 +8,13 @@ Podczas rozmowy postacie z działającym głosem Text to Speech (TTS, tekst zami
 
 Aplikacja nagrywa mikrofon lub kamerę w twojej przeglądarce. Zależnie od trybu wejścia (niżej) twoja mowa jest zamieniana na tekst na twoim komputerze albo wysyłana do modelu wybranego dla czatu. Odpowiedzi są odtwarzane przez twoją usługę TTS. Gdy rozmowa się kończy, krótkie podsumowanie wraca do czatu Conversation. Pełny zapis rozmowy zostaje w osobnym magazynie rozmów.
 
-## Czego potrzebujesz
-
-- Zainstalowanego pakietu **Calls**.
-- Czatu Conversation z co najmniej jedną postacią i konta dla modelu, który pisze odpowiedzi.
-- Włączonych **Audio/Video Calls** i **Call Audio Pipeline** w ustawieniach czatu.
-- Opcjonalnie: konta Text to Speech, aby postacie mówiły. Bez niego odpowiadają tekstem.
-- Opcjonalnie: domyślny tryb mikrofonu wymaga jednorazowego pobrania Local Whisper (zobacz [Pobranie modelu Local Whisper](#download-local-whisper)). Zamiast tego możesz pisać na czacie rozmowy.
-
 ## Skonfiguruj pierwszą rozmowę
 
-Zanim zaczniesz: potrzebujesz czatu Conversation z co najmniej jedną postacią i konta dla modelu, który pisze odpowiedzi (zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md)).
+<a id="what-you-need"></a>
 
-1. Opcjonalnie: skonfiguruj Text to Speech (zobacz [Konfiguracja Text to Speech](#set-up-text-to-speech)). Bez tego każda postać dołącza tylko jako tekst.
+Zanim zaczniesz: zainstaluj **Calls** i otwórz czat Conversation z co najmniej jedną postacią i konta dla modelu, który pisze odpowiedzi (zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md)). Synteza mowy jest opcjonalna: bez niej postacie odpowiadają tekstem. Domyślny tryb mikrofonu wymaga jednorazowego pobrania Local Whisper (zobacz [Pobranie Local Whisper](#download-local-whisper)); możesz też pisać na czacie rozmowy.
+
+1. Opcjonalnie: skonfiguruj Text to Speech (zobacz [Konfiguracja Text to Speech](#set-up-text-to-speech)).
 2. Otwórz czat, a potem **Chat Settings → Agents → Calls** (ustawienia czatu, agenci, rozmowy).
 3. Włącz **Audio/Video Calls**. Obok nazwy rozmowy pojawia się przycisk rozmowy.
 4. Włącz **Call Audio Pipeline**. Bez tego nie można rozpocząć żadnej rozmowy, nawet jeśli tylko piszesz lub tylko słuchasz. Włącza też mikrofon.
@@ -44,7 +38,7 @@ Główny przełącznik **Commands** w tej samej sekcji musi być włączony, aby
 
 Text to Speech decyduje, które postacie mogą mówić i jakim głosem. Pełny opis znajdziesz w [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md). W skrócie:
 
-1. Otwórz **Connections** i kliknij **Voice** na stronie **Jobs** (zadania).
+1. Otwórz **Connections** i kliknij **Voice** w zakładce **Jobs** (zadania).
 2. Wybierz model głosowy albo usługę głosową. Ten wybór włącza syntezę mowy. Konto modelu udostępnia klucz i adres.
 3. Kliknij koło zębate w wierszu **Voice**, aby otworzyć **Voice settings** (ustawienia głosu).
 4. W **Who speaks** (kto mówi) wybierz **Shared voice** (wspólny głos) albo przypisz postaciom i personom ich własne głosy w **Character and persona voices** (głosy postaci i person). Osobne głosy ułatwiają śledzenie rozmów grupowych.
@@ -92,8 +86,6 @@ Jeśli mikrofon jest wyciszony przez dłuższy czas, zobaczysz komunikat "You ar
 
 Jeśli opuścisz czat Conversation podczas rozmowy, ekran zmniejsza się do pływającego okienka z nazwą czatu, upływającym czasem i przyciskiem **End call**. Kliknij okienko, aby wrócić. Rozmowa trwa dalej, gdy przeglądasz aplikację.
 
-Odtwarzanie w tle i opisane poniżej ustawienia mikrofonu wymagają pakietu Calls w wersji 1.6.0 lub nowszej.
-
 Gdy przejdziesz do innej karty, aplikacja Marinara nadal próbuje odtwarzać odpowiedzi głosowe. Jeśli przeglądarka wstrzyma odtwarzanie, wróć do karty z rozmową i kliknij lub dotknij ekranu, żeby je wznowić.
 
 ### Ustawienia mikrofonu
@@ -114,12 +106,12 @@ Soundboard ma cztery wbudowane dźwięki, których nie można usunąć: **Soft C
 
 Ta część jest opcjonalna i zaawansowana. **Character video presence** zastępuje kafelek z nieruchomym awatarem zapętlonym klipem postaci wykonanym przez AI. Domyślnie jest wyłączona. Przełącznik leży w **Chat Settings → Agents → Calls**.
 
-Zanim zaczniesz: dodaj konto Video Generation w **Connections** i oznacz jedno jako **Default for Videos** albo wybieraj je za każdym razem.
+Zanim zaczniesz: dodaj konto do generowania wideo w panelu **Połączenia** i ustaw je dla zadania **Wideo** w zakładce **Zadania** albo wybieraj je za każdym razem.
 
 1. Otwórz edytor postaci lub persony.
-2. Otwórz zakładkę **Sprites**, a potem podzakładkę **Clips**.
+2. Otwórz sekcję **Obrazy**, przejdź do **Sprite'y**, a potem otwórz **Klipy**. **Klipy** pojawiają się tylko wtedy, gdy pakiet Calls jest zainstalowany.
 3. Kliknij **Generate Clips** albo **Upload extra**, aby dodać własne.
-4. W oknie **Generate Call Clips** wybierz **Video Generation Connection** i zaznacz **Use avatar as reference**.
+4. W oknie **Generuj klipy rozmów** wybierz **Video generation model** (model generowania wideo) i zaznacz **Use avatar as reference**.
 5. Wybierz standardowe klipy do wykonania: **Idle**, **Talking**, **Laughing**, **Angry**, **Crying**, **Sighing**. Możesz też zdefiniować jeden własny klip, podając **Clip name** i opis działania.
 
 Podczas mówionej tury aplikacja czyta w linii wskazówki głosowe, takie jak `[sighs]`, wybiera pasujący klip reakcji, a potem wraca do klipu Idle. Brakujący klip nigdy nie blokuje rozmowy: postać pokazuje wtedy nieruchomy awatar. Przycięty klip zapętla się w swoim zakresie przycięcia. Zobacz [Sprite'y postaci (wyrazy twarzy i całe sylwetki)](../characters/sprites.md).
@@ -161,7 +153,7 @@ Jeśli to nie zadziałało: komunikat "This device can't run the local model for
 
 Jeśli Local Whisper słabo radzi sobie z twoim językiem lub akcentem, wyślij głos do innego serwera zamiany mowy na tekst. Działa każdy serwer, który przyjmuje format OpenAI do zamiany mowy na tekst (adres `/audio/transcriptions`), niezależnie od tego, czy uruchamiasz go sam, czy korzystasz z usługi takiej jak OpenAI lub Groq.
 
-1. Otwórz **Connections** i kliknij koło zębate obok **Dictation** (dyktowanie) na stronie **Jobs**. Znajdziesz tam ustawienia serwera **Speech to text** (zamiana mowy na tekst). Są ukryte, dopóki pakiet Calls nie jest zainstalowany.
+1. Otwórz **Connections** i kliknij koło zębate obok **Dictation** (dyktowanie) w zakładce **Jobs**. Znajdziesz tam ustawienia serwera **Speech to text** (zamiana mowy na tekst). Są ukryte, dopóki pakiet Calls nie jest zainstalowany.
 2. Wpisz **Server URL**, na przykład `http://localhost:8000/v1`.
 3. Wpisz **API key**, jeśli serwer go wymaga. Jest zapisywany w postaci zaszyfrowanej i pokazywany zamaskowany.
 4. Wpisz nazwę **Model** używaną przez twój serwer. Zostaw puste, aby wysyłać `whisper-1`.

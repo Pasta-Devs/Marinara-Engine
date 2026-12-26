@@ -31,13 +31,13 @@ Cada serviço preenche um endereço padrão e, quando faz sentido, um modelo pad
 
 O **Google AI Studio** abrange duas famílias. **Gemini Omni** usa `gemini-omni-flash-preview`. **Google Veo** usa `veo-3.1-generate-preview`. O modelo que você escolhe decide qual delas roda.
 
-No **ComfyUI**, use `http://127.0.0.1:8188` e cole um fluxo de trabalho de vídeo em formato de API em **ComfyUI workflow (required)** (fluxo de trabalho do ComfyUI, obrigatório). Ele é obrigatório. Veja [Configuração de workflows do ComfyUI](comfyui.md#comfyui-video-workflows) para conhecer os marcadores e os nós de saída.
+No **ComfyUI**, use `http://127.0.0.1:8188` e cole um fluxo de trabalho de vídeo em formato de API em **ComfyUI workflow (required)** (fluxo de trabalho do ComfyUI, obrigatório). Veja [Configuração de workflows do ComfyUI](comfyui.md#comfyui-video-workflows) para conhecer os marcadores e os nós de saída.
 
-No **SwarmUI**, Marinara preenche `http://127.0.0.1:7801`. Cole um fluxo de trabalho de vídeo em formato de API em **ComfyUI workflow (required)**. Ele é obrigatório. O SwarmUI não consegue usar os marcadores `%reference_image_name%`, então use `%reference_image%`. Se o seu servidor exigir uma conta, cole um Swarm Auth Token em **API key** (chave de API).
+No **SwarmUI**, Marinara preenche `http://127.0.0.1:7801`. Cole um fluxo de trabalho de vídeo em formato de API em **ComfyUI workflow (required)**. O SwarmUI não consegue usar os marcadores `%reference_image_name%`, então use `%reference_image%`. Se o seu servidor exigir uma conta, cole um Swarm Auth Token em **API key** (chave de API).
 
 ### Defina como modelo de vídeo padrão
 
-Para usar um modelo de vídeo quando o chat não tem um próprio, ajuste a tarefa **Video** na página **Jobs** (tarefas) do painel **Connections**. Em Chat Settings, ela aparece como **Default video provider** (provedor de vídeo padrão). Sem um modelo no chat e sem um padrão, as ações de vídeo avisam para você escolher um.
+Para usar um modelo de vídeo quando o chat não tem um próprio, ajuste a tarefa **Video** na aba **Jobs** (tarefas) do painel **Connections**. Em Chat Settings, ela aparece como **Default video provider** (provedor de vídeo padrão). Sem um modelo no chat e sem um padrão, as ações de vídeo avisam para você escolher um.
 
 ### Video prompting instructions
 
@@ -73,7 +73,7 @@ Se o seu servidor Marinara já tiver um endereço público, você pode definir u
 
 ## Gere um vídeo pela galeria
 
-Os chats de Roleplay e de Game Mode podem criar vídeos de cena pela galeria. Abra **Chat Settings** (configurações do chat) e expanda **Gallery** (galeria). A galeria tem uma aba **Images** e uma aba **Videos**, cada uma com um contador.
+Os chats de Roleplay e de Game Mode podem criar vídeos de cena pela galeria. Abra **Chat Settings** (configurações do chat) e expanda **Gallery** (galeria). A galeria tem uma aba **Images** e uma aba **Videos**, cada uma com um contador. Esta é a galeria do chat, não a galeria de um card de personagem (veja [Galerias de personagens e personas](../characters/galleries.md)).
 
 ### No Roleplay
 
@@ -81,9 +81,9 @@ Os chats de Roleplay e de Game Mode podem criar vídeos de cena pela galeria. Ab
 
 - **First frame**: segue a configuração **First frame** do Illustrator. Pode ser uma nova imagem do Illustrator da resposta mais recente (desenhada primeiro e depois animada), o avatar ou sprite do personagem, ou nenhuma imagem. Sem nenhuma escolhida, o clipe é criado só a partir da história.
 - **Avatar**: o clipe parte de quem a sua descrição mencionar primeiro, incluindo a sua persona. Basta uma parte do nome que ninguém mais compartilhe, com inicial maiúscula ("Lena" para "Dr. Lena Kowalski"). Sem ninguém mencionado, ele parte do personagem do chat.
-- **Revisão**: com **Expose media prompts before sending** (mostrar os prompts de mídia antes de enviar) ativado, você pode revisar e editar o prompt do clipe antes.
+- **Revisão**: com **Review image and video prompts** (mostrar os prompts de mídia antes de enviar) ativado, você pode revisar e editar o prompt do clipe antes.
 - **Contexto**: a IA lê a mesma quantidade de mensagens recentes que o Illustrator lê para uma imagem (o **Context Size** do Illustrator, em **Agent Budget**, na tela de configuração dele).
-- **Sem imagem**: quando o clipe parte de nenhuma imagem ou de um avatar, a IA descreve a própria cena. As instruções dela são o **Roleplay Clip Director**, em **Settings → Generations → Video Generation Prompt Overrides** (Configurações → Gerações → Substituições de prompt de geração de vídeos).
+- **Sem imagem**: quando o clipe parte de nenhuma imagem ou de um avatar, a IA descreve a própria cena. As instruções dela são o **Roleplay Clip Director**, em **Settings → Images & Video → Prompt Overrides → Video prompt templates** (Configurações → Imagens e vídeo → Substituições de prompt → Substituições de prompt de geração de vídeos).
 
 O clipe pronto toca no próprio chat, abaixo da resposta mais recente, mesmo quando a imagem veio de uma resposta anterior. Os clipes não abrem sozinhos em uma janela flutuante. Para deixar um flutuando, use **Pin video to chat** (fixar o vídeo no chat) em **Videos**. Para tirar um clipe de uma mensagem, use o botão **X** dele. O clipe continua na galeria.
 
@@ -91,7 +91,7 @@ O clipe pronto toca no próprio chat, abaixo da resposta mais recente, mesmo qua
 
 1. Verifique se há pelo menos uma imagem em **Images**. Use **Illustrate** (ilustrar) ou faça upload de uma.
 2. Clique em **Video** na linha de ações no topo da galeria.
-3. Se **Expose media prompts before sending** estiver ativado (**Settings → Generations → Overall Generations**), revise ou edite o prompt e clique em **Generate** (gerar). Cancelar não inicia nenhuma requisição.
+3. Se **Review image and video prompts** estiver ativado (**Settings → Images & Video → Overall Generations**), revise ou edite o prompt e clique em **Generate** (gerar). Cancelar não inicia nenhuma requisição.
 4. O botão mostra **Generating...**, e uma faixa avisa que a geração de vídeo está em andamento.
 5. Quando terminar, o clipe aparece em **Videos**.
 
@@ -103,7 +103,7 @@ Se não houver imagem, Marinara diz "Add or generate a gallery image before gene
 2. Passe o mouse sobre a imagem.
 3. Clique em **Animate illustration** (o ícone de filme).
 
-Com a revisão de prompt ativada, uma janela mostra o prompt exato compilado, a duração, a proporção e a resolução daquela imagem. A sua edição vale só para aquele clipe. Em Roleplay, a IA que planeja o movimento lê a mesma quantidade de mensagens recentes que o Illustrator, terminando na resposta à qual a imagem pertence. As instruções reaproveitáveis dela são o **Roleplay Gallery Animation Director**, em **Settings → Generations → Video Generation Prompt Overrides**.
+Com a revisão de prompt ativada, uma janela mostra o prompt exato compilado, a duração, a proporção e a resolução daquela imagem. A sua edição vale só para aquele clipe. Em Roleplay, a IA que planeja o movimento lê a mesma quantidade de mensagens recentes que o Illustrator, terminando na resposta à qual a imagem pertence. As instruções reaproveitáveis dela são o **Roleplay Gallery Animation Director**, em **Settings → Images & Video → Prompt Overrides → Video prompt templates**.
 
 Cada clipe em **Videos** toca ali mesmo, com a duração e o nome do modelo. Use **Pin video to chat** ou **Download scene video** (baixar o vídeo de cena). Sem clipes, a aba mostra **No videos yet** (ainda não há vídeos).
 
@@ -169,16 +169,16 @@ Ao criar um chat de Game Mode, o assistente de configuração tem um seletor de 
 
 ## Configurações de geração de vídeo
 
-Alguns padrões de vídeo valem para o aplicativo inteiro. Abra **Settings → Generations** e encontre **Video Generation** ("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls").
+Alguns padrões de vídeo valem para o aplicativo inteiro. Abra **Settings → Images & Video** e encontre **Video Generation** ("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls").
 
 - **Scene video fallback length** (duração de reserva do vídeo de cena): usada só quando o modelo de vídeo selecionado não tem duração própria. O padrão é 10 segundos. A faixa vai de 1 a 60.
-- **Video Generation Prompt Overrides**: edita os modelos reaproveitáveis de prompt de vídeo. **Roleplay Gallery Animation Director** define as instruções enviadas ao Prompt Model antes de um clipe da galeria no Roleplay. A variável `${durationSeconds}` dele vira a duração do clipe.
-- **Videos per reply** (vídeos por resposta): quantas mensagens de vídeo os personagens de Conversation podem enviar em uma resposta e quantos clipes o Illustrator acrescenta a uma resposta de Roleplay. O padrão é 3. A faixa vai de 1 a 10. Cada personagem de Conversation envia no máximo um. A opção existe para chats em grupo e para quando você pede vários vídeos de uma vez. Aumente para deixar mais personagens enviarem um clipe. Diminua para economizar requisições. Os clipes acima do limite são ignorados. `/video` e o botão **Video** da galeria não entram nessa contagem.
+- **Video prompt templates** (substituições de prompt de geração de vídeos), na seção **Prompt Overrides** da mesma aba: edita os prompts de vídeo reaproveitáveis. **Roleplay Gallery Animation Director** define as instruções enviadas ao Prompt Model antes de um clipe da galeria no Roleplay. A variável `${durationSeconds}` dele vira a duração do clipe.
+- **Max videos per reply** (vídeos por resposta): quantas mensagens de vídeo os personagens de Conversation podem enviar em uma resposta e quantos clipes o Illustrator acrescenta a uma resposta de Roleplay. O padrão é 3. A faixa vai de 1 a 10. Cada personagem de Conversation envia no máximo um. A opção existe para chats em grupo e para quando você pede vários vídeos de uma vez. Aumente para deixar mais personagens enviarem um clipe. Diminua para economizar requisições. Os clipes acima do limite são ignorados. `/video` e o botão **Video** da galeria não entram nessa contagem.
 - **Animated expression length** pertence aos sprites animados de retrato. Veja [Expressões animadas](animated-expressions.md).
 
 ## Storyboards
 
-O agente Storyboard, que você baixa à parte, monta imagens de quadro-chave em ordem e clipes no Roleplay e no Game Mode. Com as animações ativadas, Marinara anima cada quadro-chave bem-sucedido com o modelo de vídeo selecionado e o **Storyboard Video Prompt** do agente. Veja o [Guia do agente Storyboard](../game/storyboard.md).
+O Storyboard Agent disponível para download transforma uma cena em imagens ordenadas de quadros-chave e pode animá-las com seu modelo de vídeo. Veja o [Guia do agente Storyboard](../game/storyboard.md). Para um fluxo de trabalho LTX 2.3 no ComfyUI, veja [Storyboards com LTX 2.3 no Game Mode](ltx-2-3-storyboards.md).
 
 ## Solução de problemas
 
@@ -206,6 +206,6 @@ Confira se a conta tem uma chave de API válida e acesso a vídeo. Abra a conta 
 
 - [Expressões animadas](animated-expressions.md)
 - [Guia do agente Storyboard](../game/storyboard.md)
-- [Storyboards com LTX 2.3 no Game Mode](../game/ltx-2-3-storyboards.md)
+- [Storyboards com LTX 2.3 no Game Mode](ltx-2-3-storyboards.md)
 - [Provedores de IA compatíveis](../connections/providers-reference.md)
 - [Referência de configuração do servidor](../CONFIGURATION.md)

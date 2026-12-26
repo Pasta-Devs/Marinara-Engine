@@ -6,6 +6,8 @@ HUD(ヘッドアップディスプレイ)は、Roleplayチャットで物語の�
 
 ## HUDをオンにする
 
+始める前に、**Agents → Agent Organizer**(エージェント → エージェント整理)から**World State**など、使いたいトラッカーエージェントをインストールしてください。
+
 1. チャット内のスライダーボタンで**Chat Settings**(チャット設定)を開きます。
 2. **Agents**に進み、**Enable Agents**(エージェントを有効にする)をオンにします。
 3. スイッチの下の一覧からエージェントを追加します。基本のHUDなら、まず**World State**を追加します。さらに増やすには、**Persona Stats**、**Character Tracker**、**Quest Tracker**を追加します。
@@ -79,7 +81,7 @@ HUD(ヘッドアップディスプレイ)は、Roleplayチャットで物語の�
 
 次のメッセージを待たずにトラッカーを今すぐ更新するには、トラッカーの中にある円形の矢印のボタンをクリックします。そのトラッカーだけを、直近のターンに対して実行し直します。ツールチップにはトラッカーの名前が入り、たとえば**Re-run world state tracker only**と表示されます。
 
-トラッカーを指示したときだけ動かすには、**Chat Settings → Agents → Trackers Control**(チャット設定 → エージェント → トラッカーの管理)を開き、**Individual tracker schedule**(トラッカーごとのスケジュール)でそのトラッカーをオンにします。手動のトラッカーは、返信のたびには動きません。以前の**Manual Trackers**スイッチをオンにしていたチャットでは、そこですべてのトラッカーがオンになっています。
+トラッカーを指示したときだけ動かすには、**Chat Settings → Agents → Trackers Control**(チャット設定 → エージェント → トラッカーの管理)を開き、**Individual tracker schedule**(トラッカーごとのスケジュール)でそのトラッカーをオンにします。手動のトラッカーは、返信のたびには動きません。
 
 手動のトラッカーが1つでもあると、更新ボタンが表示されます。スマートフォンではHUDの列に、コンピューターではTrackersウィンドウのタイトルの横に表示されます。クリックすると、手動のトラッカーを現在のターンに対して実行します。
 
@@ -206,6 +208,6 @@ Marinaraはコピーを保存するので、元の画像はあとで削除して
 
 - [ダウンロードできるエージェント一覧](../agents/built-in-agents.md)
 - [エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)
-- [キャラクターの色とロールプレイ用ステータス](../characters/colors-and-stats.md): **Stats**タブでは、ペルソナやキャラクターが最初に持つバーと属性を設定します。
+- [キャラクターの色とロールプレイ用ステータス](../characters/colors-and-stats.md): **Game stats**(Gameのステータス)セクションでは、ペルソナやキャラクターが最初に持つバーと属性を設定します。
 - [Roleplayモード: はじめに](getting-started.md)
 - [Game Mode: HUDウィジェット](../game/hud-widgets.md)

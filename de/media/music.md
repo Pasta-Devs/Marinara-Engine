@@ -172,6 +172,27 @@ Dann kann ein Charakter einen Song für Spotify nennen oder einen Titel für You
 
 Marinara kann auch ohne Music DJ neue Instrumentalmusik und Soundeffekte komponieren. Der Game Mode und Gacha Forge erzeugen beides, und die **Sound Cues** (Sound-Cues) in Roleplay erzeugen Soundeffekte. Dafür brauchst du ein Konto vom Typ **Music & Sound Effects** (Musik und Soundeffekte) von ElevenLabs, SunoAPI oder deinem eigenen kompatiblen Server. Um eines hinzuzufügen, öffne **Connections → Add account** (Verbindungen → Konto hinzufügen) und klick auf **Music**. Siehe [Ein Konto für Musik und Soundeffekte hinzufügen](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) und [Generierte Soundeffekte und Musik](../game/game-assets.md#generated-sound-effects-and-music).
 
+<a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
+
+### Game-Musik und Soundeffekte auf einem kompatiblen Audioserver
+
+1. Klick unter **Verbindungen → Konto hinzufügen** auf **Musik** und dann auf **Eigener Musikserver**. Gib die **Serveradresse** und den Schlüssel ein und klick auf **Verbinden**. Der Modell-Editor des Kontos öffnet sich. Um stattdessen ein vorhandenes Konto für **Musik & Soundeffekte** zu ändern, öffne es mit **Modell bearbeiten** und wähle **Eigener kompatibler Server**.
+2. Prüfe Adresse und Schlüssel und gib das Modell für deinen Musik- oder Soundeffektserver ein.
+3. Setze **API-Format der Generierung** und trag die Endpunktpfade ein, die dein Server bereitstellt. Bei leerem Pfad bleibt diese Fähigkeit nicht verfügbar.
+4. Schalte **Musikgenerierung**, **Soundeffektgenerierung** oder beides ein.
+5. Wähle dieses Konto in der Game-Einrichtung oder den Audioeinstellungen des Spiels. Lass dein Sprachkonto separat in den Stimmeinstellungen der Aufgabe **Stimme** ausgewählt (siehe [Text to Speech (TTS) einrichten](tts-setup.md)).
+
+Endpunktpfade werden an die Base URL des Kontos angehängt. Für `http://localhost:8002/v1` nimm `chat/completions`, um `/v1/chat/completions` zu erreichen. Lokale HTTP-Endpunkte brauchen `TTS_LOCAL_URLS_ENABLED=true` in `.env`.
+
+Zwei API-Formate werden unterstützt:
+
+- **Prompt-JSON → MP3-Audio** sendet `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }` und erwartet MP3-Bytes. Game-Musik nutzt die Dauer des Kontexttitels (standardmäßig 120 Sekunden). Soundeffekte fordern 5 Sekunden an.
+- **Chat Completions → eingebettetes Audio (ACE-Step-kompatibel)** sendet `model`, einen Nutzer-Eintrag in `messages`, `stream: false` und `audio_config` mit `duration`, `instrumental: true` und `format: "mp3"`. Es nimmt eingebettete MP3-Daten aus `choices[0].message.audio` an: entweder ein ACE-Step-Audio-URL-Array mit einer Base64-Daten-URL oder ein Objekt mit Base64-`data`. Siehe die [Schnittstellenbeschreibung der ACE-Step-kompatiblen API](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md). Entfernte Ergebnis-URLs und asynchrone Auftrags-APIs werden nicht unterstützt.
+
+Schalte nur ein, was dein Server implementiert. Ein OpenAI-kompatibler Sprachendpunkt allein bedeutet nicht, dass er Musik oder Soundeffekte unterstützt. Ein Dienst wie Infermatic muss eines dieser Formate bereitstellen oder einen Adapter liefern. Für die native Generierung über ElevenLabs oder SunoAPI nutze diese Quelle unter **Musik & Soundeffekte**. Siehe die [Kontenreferenz](../connections/providers-reference.md#music--sound-effects).
+
+Generierte Kontextmusik wird einmal pro Gebiet oder Begegnungsstufe komponiert und wiederverwendet. Wiederholte Soundeffekte nutzen den Audio-Cache. Bei einem Generierungsfehler bleibt der Cache für einen erneuten Versuch verfügbar.
+
 ## Fehlerbehebung
 
 - **Der Miniplayer fehlt**: Schalte **Music Player** unter **Settings → General → App Behavior** ein.

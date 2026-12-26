@@ -13,12 +13,14 @@ Vincula un lorebook (libro de trasfondo) a un personaje o a una persona y se act
 
 Casi siempre, vincula. Incrusta solo cuando planees compartir la tarjeta con su lorebook.
 
-## La pestaña Lorebook en el editor
+<a id="the-lorebook-tab-in-the-editor"></a>
 
-Tanto el editor de personajes como el editor de personas tienen una pestaña **Lorebook**.
+## La sección Lorebook en el editor
+
+Tanto el editor de personajes como el editor de personas tienen una sección **Lorebook**, en el grupo **Their world** (Su mundo).
 
 1. Abre un personaje o una persona para editar.
-2. Haz clic en la pestaña **Lorebook**. La sección **Lorebooks** tiene dos botones, **New** (Nuevo) y **Assign Lorebook** (Asignar lorebook).
+2. Abre la sección **Lorebook**. La sección **Lorebooks** tiene dos botones, **New** (Nuevo) y **Assign Lorebook** (Asignar lorebook).
 
 **New** crea un lorebook ya vinculado a este personaje o persona, con su categoría establecida en **Character** (Personaje). **Assign Lorebook** vincula un lorebook que ya tienes.
 
@@ -26,7 +28,7 @@ Tanto el editor de personajes como el editor de personas tienen una pestaña **L
 
 Antes de empezar: el selector solo muestra los lorebooks cuya **Category** (Categoría) es **Character**, también para las personas. Si falta un lorebook, ábrelo, establece **Category** en **Character** en la pestaña **Overview** (Resumen) y vuelve a intentarlo.
 
-1. En la pestaña **Lorebook**, haz clic en **Assign Lorebook**.
+1. En la sección **Lorebook**, haz clic en **Assign Lorebook**.
 2. Escribe parte del nombre en el cuadro de búsqueda.
 3. Haz clic en el lorebook. Aparece una marca de verificación.
 4. Deja **Scope** (Alcance) en **All chats with** (Todos los chats con) seguido del nombre, o cámbialo (consulta abajo).
@@ -52,7 +54,7 @@ Para cambiar el alcance más tarde, haz clic en **Scope** en la fila, ajústalo 
 
 Antes de empezar: asigna primero el lorebook al personaje (consulta arriba).
 
-1. Abre el personaje y haz clic en la pestaña **Lorebook**.
+1. Abre el personaje y su sección **Lorebook**.
 2. En la fila del lorebook, haz clic en **Embed into card** (Incrustar en la tarjeta).
 
 Aparece una insignia **Embedded** (Incrustado) en la fila, y ahora las entradas se exportan con la tarjeta.
@@ -69,7 +71,7 @@ Cuando una tarjeta tiene un lorebook incrustado, estos controles aparecen debajo
 - **Edit Embedded Lorebook** (Editar lorebook incrustado) abre ese lorebook vinculado. Tus ediciones se sincronizan de vuelta en la copia de la tarjeta.
 - **Remove from card** (Quitar de la tarjeta) elimina la copia incrustada. Un lorebook vinculado por separado queda intacto.
 
-Muchas tarjetas importadas de otras herramientas llegan con un lorebook incrustado. Haz clic en **Import Embedded Lorebook** para obtener una versión editable.
+Muchas tarjetas importadas de otras herramientas llegan con un lorebook incrustado. Puedes crear el lorebook vinculado al importar la tarjeta (consulta [Tarjetas con un lorebook integrado](../characters/import-export.md#cards-with-a-built-in-lorebook)), o más tarde con **Import Embedded Lorebook**.
 
 ## La sección Lorebooks de Chat Settings
 
@@ -95,9 +97,11 @@ Puedes cambiar lo que está activo solo para este chat.
 - El icono del ojo tachado (**Disable in this chat**, Desactivar en este chat) oculta aquí un lorebook automático sin desvincularlo. Después muestra un nombre tachado y una insignia **Disabled** (Desactivado).
 - El icono del ojo (**Enable in this chat**, Activar en este chat) lo vuelve a activar.
 
+Para activar o desactivar entradas sueltas en un solo chat, haz clic en el icono de lápiz (**Edit lorebook entries**, Editar las entradas del lorebook) junto a un lorebook. Allí, el interruptor de cada entrada solo cambia ese chat. Las demás ediciones que hagas allí cambian el propio lorebook.
+
 ### Lorebook Token Budget
 
-**Lorebook Token Budget** (Presupuesto de tokens del lorebook) limita cuántos tokens (fragmentos de texto) de texto de lorebook puede añadir este chat. El predeterminado es 8192, y 0 significa sin límite. Se aplica además del **Token Budget** propio de cada lorebook. Consulta [Presupuestos de tokens y recursión de lorebooks](token-budgets.md).
+La sección también incluye el **Lorebook Token Budget** (Presupuesto de tokens del lorebook) del chat, el máximo de texto de lorebook que puede añadir este chat. Consulta [Definir el Lorebook Token Budget del chat](token-budgets.md#set-the-chats-lorebook-token-budget).
 
 ## Guías relacionadas
 

@@ -15,7 +15,7 @@
 1. 채팅을 여세요.
 2. **Chat Settings**(채팅 설정)를 열고 **Agents** 섹션을 찾으세요.
 3. **Enable Agents**(에이전트 활성화)를 켜세요. 전체 스위치이므로, 꺼져 있으면 이 채팅에서는 어떤 에이전트도 실행되지 않습니다.
-4. **Add Agent**(에이전트 추가)를 클릭하고 에이전트가 속한 그룹(**Writer Agents**(작성 에이전트)나 **Misc Agents**(기타 에이전트) 등)을 연 다음 에이전트를 고르세요.
+4. **Add agent**(에이전트 추가)를 클릭하고 에이전트가 속한 그룹(**Writer Agents**(작성 에이전트)나 **Misc Agents**(기타 에이전트) 등)을 연 다음 에이전트를 고르세요.
 
 추가한 에이전트는 활성 상태로 표시되며, 항목마다 작은 제거 버튼이 붙습니다. 에이전트는 언제든 추가하거나 뺄 수 있습니다.
 
@@ -45,6 +45,8 @@
 3. **Reference lorebook**(참조 로어북)에서 책을 고르세요.
 
 이 선택은 이 채팅의 해당 에이전트에만 적용됩니다. 일치하는 항목은 일반 로어북 트리거 규칙을 따르며, 수동 재시도를 포함해 이 에이전트에 전달됩니다. 이 설정은 기본 답변이나 관계없는 에이전트에 그 책을 추가하지 않지만, 함께 실행되는 에이전트도 같은 항목을 볼 수 있습니다. 삭제되었거나 사용할 수 없는 책은 아무것도 제공하지 않습니다.
+
+<a id="when-agents-run"></a>
 
 ## 에이전트가 실행되는 시점
 
@@ -93,13 +95,14 @@
 
 **Agents** 패널(오른쪽 탭의 Sparkles 아이콘)을 열고 **Agent Organizer**를 클릭하세요. 데스크톱과 모바일 모두에서 쓸 수 있습니다.
 
-컴퓨터에서는 **Agents** 패널을 자기 창으로 띄워 채팅 옆에 열어 둔 채 Chats가 사이드바를 쓰게 할 수 있습니다. 넓은 창에서는 카드가 여러 열로 표시됩니다. 창에서 에이전트나 **Browse agents**(에이전트 둘러보기)를 열면 창이 사이드바로 이동했다가, 연 항목을 닫으면 다시 날아갑니다. [작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+컴퓨터에서는 **Agents** 패널을 자기 창으로 띄워 채팅 옆에 열어 둔 채 Chats가 사이드바를 쓰게 할 수 있습니다. 넓은 창에서는 카드가 여러 열로 표시됩니다. 창에서 에이전트나 **Browse agents**(에이전트 둘러보기)를 열면 패널이 사이드바로 이동했다가, 연 항목을 닫으면 자기 창으로 돌아갑니다. [작업 옆에 패널 띄워 두기](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)를 참고하세요.
 
-- **Home**(홈)에는 추천 에이전트와 섹션별 목록이 표시됩니다. 섹션은 **Apps**(앱), **Chat games**(채팅 게임), **Trackers**(트래커), **Writing help**(글쓰기 도움)입니다.
+- **Home**(홈)에는 추천 에이전트, **Starter kits**(시작 키트)(한 가지 놀이를 위한 에이전트 묶음), 그리고 **Apps**(앱), **Chat games**(채팅 게임), **Writing help**(글쓰기 도움), **Memory & lore**(기억 및 설정), **Trackers**(트래커) 같은 섹션별 목록이 표시됩니다.
+- **Not installed**(설치되지 않음)에는 아직 설치할 수 있는 에이전트가 표시됩니다.
 - **Updates**(업데이트)에는 설치한 에이전트 중 새 버전이 있는 항목이 나열됩니다. **Installed**(설치됨)에는 설치한 모든 항목이 버전, 용량과 함께 나열됩니다.
 - 검색과 모드 필터로 모든 목록을 좁힐 수 있습니다.
 - 에이전트를 선택하면 설명, 다운로드 용량, 권한, 호환성, **Version history**(버전 기록)를 볼 수 있습니다. 설치하려면 **Get**을 클릭하세요. **⋯** 메뉴에는 **Uninstall**(제거)이 있습니다.
-- 제목 옆의 **⋯** 메뉴에는 **Update all**(모두 업데이트), **Install all**(모두 설치), **Refresh catalog**(카탈로그 새로고침), **Uninstall all**(모두 제거)이 있습니다.
+- 제목 옆의 **⋯** 메뉴에는 **Update all**(모두 업데이트)(업데이트가 있을 때), **Install all**(모두 설치), **Custom Sources**(사용자 지정 소스)(서버에서 허용할 때, [에이전트 저장소와 외부 확장](agent-repositories.md) 참고), **Refresh catalog**(카탈로그 새로고침), **Uninstall All**(모두 제거)이 있습니다.
 
 설치한 에이전트는 **Apps**, **Writer Agents**, **Tracker Agents**(추적 에이전트), **Misc Agents**로 묶이고, 직접 만든 에이전트는 **Custom Agents**(커스텀 에이전트)에 모입니다. **Apps**는 Noodle과 Slurp처럼 전용 Home 탭이 있는 패키지입니다. 채팅에 추가하지 않고 단독으로 사용합니다.
 
@@ -135,5 +138,6 @@
 - [다운로드 가능한 에이전트 레퍼런스](built-in-agents.md)
 - [2D와 3D 아바타](avatars.md)
 - [사용자 지정 에이전트 만들기](custom-agents.md)
+- [에이전트 저장소와 외부 확장](agent-repositories.md)
 - [에이전트 승인과 Agent Suite](approvals-and-agent-suite.md)
 - [Roleplay HUD와 트래커](../roleplay/hud-and-trackers.md)

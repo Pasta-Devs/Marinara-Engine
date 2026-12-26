@@ -13,7 +13,7 @@
 ## 작성자로서 설정하기
 
 1. Character Editor에서 캐릭터를 여세요. [캐릭터 만들기와 편집](creating-and-editing-characters.md)을 참고하세요.
-2. **Card**(카드) 옆의 **Player Setup** 탭을 여세요.
+2. **How they talk**(말하는 방식) 그룹에서 **Player Setup** 섹션을 여세요.
 3. **Ask players these questions**(플레이어에게 이 질문 묻기)를 켜세요. 스위치 아래에 짧은 **How Player Setup works**(Player Setup 작동 방식) 안내가 나타납니다.
 
 스위치를 끄면 Player Setup 필드가 숨겨지지만 작성한 내용은 유지됩니다.
@@ -64,7 +64,7 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 ### 캐릭터 질문
 
-같은 탭에는 두 번째 목록인 **Character Questions**(캐릭터 질문)가 있습니다. 페르소나 질문처럼 동작하지만, 답변은 페르소나가 아니라 채팅에 저장됩니다. 이름은 카드 자체의 필드(**Description**, **Personality**, **Backstory**, **Appearance**, **Scenario**) 중 하나에 넣으세요. 모델이 읽는 필드가 바로 이 필드들이기 때문입니다. Conversation 채팅에서는 모델이 **Convo** 탭에 있는 카드의 **About Me**와 **Convo Behavior**도 읽으므로 거기에도 이름을 쓸 수 있으며, Convo 탭에도 같은 **Available variables**가 있습니다.
+같은 섹션에는 두 번째 목록인 **Character Questions**(캐릭터 질문)가 있습니다. 페르소나 질문처럼 동작하지만, 답변은 페르소나가 아니라 채팅에 저장됩니다. 이름은 카드 자체의 필드(**Description**, **Personality**, **Backstory**, **Appearance**, **Scenario**) 중 하나에 넣으세요. 모델이 읽는 필드가 바로 이 필드들이기 때문입니다. Conversation 채팅에서는 모델이 **Conversation** 섹션에 있는 카드의 **About Me**와 **Convo Behavior**도 읽으므로 거기에도 이름을 쓸 수 있으며, 그 섹션에도 같은 **Available variables**가 있습니다.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

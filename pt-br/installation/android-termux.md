@@ -1,6 +1,6 @@
 # Guia de instalação no Android (Termux)
 
-> **Observação:** para uma instalação nova, use o [aplicativo Android](android-app.md). Ele roda Marinara no celular por conta própria, sem o Termux. Para levar os seus chats e personagens para ele, veja [Trazer os seus dados do Termux](android-app.md#move-your-data-over-from-termux). O Termux ainda funciona nesta versão, e uma versão futura vai remover este jeito de instalar.
+> **Observação:** para uma instalação nova, use o [aplicativo Android](android-app.md). Ele roda Marinara no celular por conta própria, sem o Termux. Para levar os seus chats e personagens para ele, veja [Trazer os seus dados do Termux](android-app.md#move-your-data-over-from-termux). Uma versão futura vai remover este jeito de instalar; veja [Passar uma instalação existente para um aplicativo](../UPGRADING.md#move-an-existing-install-into-an-app).
 
 Rode Marinara Engine em um celular ou tablet Android dentro do Termux, um aplicativo gratuito que dá ao celular um pequeno sistema Linux. Você pode configurá-lo com o APK para Termux, um aplicativo que faz a maior parte dos passos, ou à mão, no Termux.
 
@@ -82,7 +82,7 @@ Durante as atualizações, o inicializador também remove pacotes sem uso do cac
 
 ## Abrir Marinara a partir de outro dispositivo
 
-O inicializador deixa outros dispositivos do seu Wi-Fi alcançarem Marinara, mas os bloqueia até você definir um login. Veja as [Perguntas frequentes](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device) e o guia [Acesso remoto](../REMOTE_ACCESS.md).
+O inicializador deixa outros dispositivos do seu Wi-Fi alcançarem Marinara, mas os bloqueia até você definir um login. Ele mostra o endereço para outros dispositivos depois de `LAN access:`. Para ver os passos, consulte [Acessar de um celular ou tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 Se outro dispositivo não conseguir fazer login depois de uma atualização, veja [Bloqueado depois de atualizar](../REMOTE_ACCESS.md#locked-out-after-updating). No Termux, este comando remove o login do aplicativo e desconecta todos os navegadores:
 

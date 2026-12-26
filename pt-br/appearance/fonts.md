@@ -4,21 +4,24 @@ Troque a fonte que Marinara usa em todo o aplicativo. Escolha a fonte que já ve
 
 ## Como escolher a fonte do aplicativo
 
-1. Abra **Settings** (Configurações) e clique na aba **Appearance** (aparência). Depois clique no botão **App** (aplicativo).
-2. Localize a seção **Text & Scale** (texto e escala).
-3. Abra o menu suspenso **Font** (fonte) e escolha uma fonte.
+1. Vá para **Settings → Appearance → Text & Scale** (Configurações → Aparência → Texto e escala).
+2. Abra o menu suspenso **Font** (fonte) e escolha uma fonte.
 
 O jeito mais fácil de conseguir uma fonte nova é o [Google Fonts](#downloading-from-google-fonts). O padrão é **Default (Inter)**, uma fonte limpa, escolhida para leitura na tela. As fontes que você adiciona aparecem no mesmo menu suspenso, abaixo dela.
 
 A fonte escolhida é sincronizada entre os dispositivos. Todo navegador conectado ao mesmo servidor Marinara passa a usá-la. Veja [Visão geral das configurações](../settings/settings-overview.md).
 
-Os widgets do chat têm uma opção **Font** própria em **Chat widget style** (estilo dos widgets do chat). Ative **Use widget font in chat** (usar a fonte do widget no chat) ali para usá-la também nas mensagens, nos campos de entrada e nos controles do chat. Veja [Estilos prontos para janelas de chat](custom-css-themes.md#ready-made-chat-window-styles).
+Os widgets do chat têm uma opção **Font** própria em **Chat widget style** (estilo dos widgets do chat). Ative **Use widget font in chat** (usar a fonte do widget no chat) ali para usá-la também nas mensagens, nos campos de entrada e nos controles do chat. Veja [Estilo dos widgets do chat](appearance-settings.md#chat-widget-style).
+
+Enquanto a fonte padrão está selecionada, os campos de prompt do editor de presets e o Example Dialogue de um personagem usam uma fonte monoespaçada. Qualquer outra fonte também vale para eles. Os outros campos de prompt, como o modelo de prompt de um agente, continuam monoespaçados.
+
+<a id="open-fonts-folder"></a>
 
 ## Como adicionar fontes próprias
 
 Antes de começar: as fontes ficam em uma pasta no servidor. O servidor é o computador que executa Marinara. Se você roda Marinara no seu próprio computador, ele é o servidor, e a pasta de dados é onde Marinara guarda os seus dados.
 
-1. Clique em **Open Fonts Folder** (abrir a pasta de fontes), ao lado do menu suspenso **Font**, para abrir `data/fonts/` no servidor. Ou localize por conta própria a pasta `data/fonts/` dentro da pasta de dados do Marinara.
+1. Clique em **Open Fonts Folder** (abrir a pasta de fontes), ao lado do menu suspenso **Font**. Ele abre `data/fonts/` no explorador de arquivos do computador do servidor, não no dispositivo que você está usando. De um celular ou de um segundo computador, localize por conta própria a pasta `data/fonts/` do servidor.
 2. Copie o arquivo de fonte para ela.
 3. Vá para **Settings → Appearance → App → Text & Scale**.
 4. Abra o menu suspenso **Font**. A sua fonte está na lista.
@@ -47,12 +50,6 @@ Se não funcionou, leia a mensagem de erro.
 
 - Se Marinara não conseguir alcançar o Google Fonts, verifique a sua conexão com a internet.
 - Se a mensagem disser que a fonte não foi encontrada, confira a grafia e veja no site do Google Fonts se a fonte tem o estilo Regular (400). Marinara baixa só esse peso.
-
-## O botão Open Fonts Folder
-
-O botão **Open Fonts Folder**, ao lado do menu suspenso **Font**, abre `data/fonts/` no explorador de arquivos do computador do servidor, não no dispositivo que você está usando. Se você roda Marinara no seu próprio computador, ele abre a pasta para você. De um celular ou de um segundo computador, copie por conta própria os arquivos de fonte para a pasta `data/fonts/` do servidor.
-
-Enquanto a fonte padrão está selecionada, os campos de prompt do editor de presets e o Example Dialogue de um personagem usam uma fonte monoespaçada. Qualquer outra fonte também vale para eles. Os outros campos de prompt, como o modelo de prompt de um agente, continuam monoespaçados.
 
 ## Guias relacionados
 

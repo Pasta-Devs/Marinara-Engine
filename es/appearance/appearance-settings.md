@@ -13,16 +13,9 @@ La pestaña **Appearance** (Apariencia) cambia el aspecto de Marinara: colores, 
 
 1. Abre **Settings**.
 2. Selecciona la pestaña **Appearance**.
-3. Elige un botón en la parte superior: **App**, **Conversation**, **Roleplay** o **Game**.
+3. Elige un tema, o selecciona **All settings** (Todos los ajustes).
 
-Los botones agrupan las configuraciones por modo de chat, y la pestaña muestra solo el grupo que eliges.
-
-| Botón | Secciones |
-| --- | --- |
-| **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
-| **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
-| **Game** | **Game Presentation** |
+Los temas son **App Style**, **Theme Library**, **Text & Scale**, **Tracker Panel**, **Conversation Presentation**, **Roleplay Presentation**, **Game Presentation**, **Atmosphere** y **Backgrounds**.
 
 Para empezar de cero, haz clic en **Reset Appearance** (Restablecer apariencia) en la parte superior de **App Style** (estilo de la app). Restablece toda la pestaña a los valores predeterminados de Marinara, borra el fondo del chat actual y desactiva cualquier tema activo de la Theme Library.
 
@@ -34,13 +27,13 @@ En **App Style**, el menú desplegable **Color Scheme** (esquema de color) tiene
 
 **Visual Style** (estilo visual) tiene dos tarjetas. **Default (Marinara)** es un aspecto retro Y2K con efectos de brillo. **SillyTavern** es un aspecto limpio y minimalista. Solo cambia el aspecto y no tiene nada que ver con importar desde SillyTavern.
 
-### Fondo de la app y Accent Color
+### Fondo de la app y Accent color
 
-**Accent Color** acepta un color plano o un degradado, una mezcla suave de dos o más colores. Borra el campo con **Reset to default** (Restablecer al predeterminado) para volver al predeterminado.
+**Accent color** acepta un color plano o un degradado, una mezcla suave de dos o más colores. Borra el campo con **Reset to default** (Restablecer al predeterminado) para volver al predeterminado.
 
 | Ajuste | Qué colorea | Predeterminado |
 | --- | --- | --- |
-| **Accent Color** (color de acento) | Los botones, los iconos activos, los anillos de foco, los resaltes, los contornos de los paneles y los controles alrededor del chat. | **Marinara Gradient** (degradado de Marinara), una mezcla de rosa, naranja y cian |
+| **Accent color** (color de acento) | Los botones, los iconos activos, los anillos de foco, los resaltes, los contornos de los paneles y los controles alrededor del chat. | **Marinara Gradient** (degradado de Marinara), una mezcla de rosa, naranja y cian |
 
 Para cambiar el fondo del marco principal de la app, usa **UI Editor** (editor de interfaz) en **App Style**:
 
@@ -48,14 +41,14 @@ Para cambiar el fondo del marco principal de la app, usa **UI Editor** (editor d
 2. Haz clic en **Background** (Fondo) y elige un color o un degradado.
 3. Haz clic en **Save** (Guardar).
 
-Sin un fondo guardado, la app usa `#050312` en Dark y `#faf8ff` en Light. Para volver al predeterminado, abre **Whole app** otra vez y haz clic en **Reset to default**.
+Sin un fondo guardado, la app usa `#121114` en Dark y `#faf8ff` en Light. Para volver al predeterminado, abre **Whole app** otra vez y haz clic en **Reset to default**.
 
-Un valor como `#050312` es un código de color hexadecimal, una forma corta de escribir un color.
+Un valor como `#121114` es un código de color hexadecimal, una forma corta de escribir un color.
 
 Dos interruptores cambian el comportamiento del acento. Solo uno puede estar activado a la vez.
 
-- **Pulse accent colors** (pulso del acento) anima tu acento. Los colores planos se aclaran y se oscurecen, y los degradados recorren sus colores. Está activado de forma predeterminada en el escritorio y desactivado en los teléfonos.
-- **RGB Mode** (modo RGB) hace que el acento recorra un arcoíris. Tu **Accent Color** guardado no cambia. Está desactivado de forma predeterminada.
+- **Pulse accent colors** (pulso del acento) anima tu acento. Los colores planos se aclaran y se oscurecen, y los degradados recorren sus colores. Está desactivado de forma predeterminada.
+- **RGB Mode** (modo RGB) hace que el acento recorra un arcoíris. Tu **Accent color** guardado no cambia. Está desactivado de forma predeterminada.
 
 Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 
@@ -65,17 +58,62 @@ Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 
 ### Otros controles de App Style
 
-- **Custom Mouse Pointer** (puntero del ratón personalizado, activado de forma predeterminada) usa el cursor de Marinara con el color de acento. Desactívalo para usar el cursor de tu sistema, o para dejar que un tema personalizado lo controle.
+- **Marinara mouse pointer** (Puntero del ratón de Marinara, activado de forma predeterminada) usa el cursor de Marinara con el color de acento. Desactívalo para usar el cursor de tu sistema, o para dejar que un tema personalizado lo controle.
 - **Reduce Ambient Animations & Effects** (reducir animaciones y efectos ambientales) detiene la animación decorativa, las partículas ambientales, las vistas previas giratorias y la aparición gradual del texto. Marinara también lo hace cuando tu dispositivo pide reducir el movimiento.
 - **Show Dice Rolls as Text** (mostrar las tiradas de dados como texto, desactivado de forma predeterminada) muestra cada tirada de dados como una línea corta de texto con los dados, sus resultados y el total, en lugar de dados animados. Las tiradas se siguen haciendo, y el modelo y el juego siguen recibiendo sus resultados. Se aplica en todos los modos de chat, incluidos los dados de las pruebas de habilidad.
 - **Ancho de las barras laterales en el escritorio** fija el ancho de la barra lateral en una computadora, de 280 a 480 px. **Chats** y los paneles, como **Personajes** y **Configuración**, se abren todos en esta única barra lateral. **Restablecer el ancho** lo restablece a 320 px. También puedes arrastrar el borde interior de la barra lateral. Los teléfonos y las tabletas conservan sus paneles a pantalla completa.
 - **Lado de la barra lateral** coloca la barra lateral a la **Derecha** (la opción predeterminada) o a la **Izquierda** de la ventana. Con **Izquierda**, la barra superior se invierte: **Chats** y los botones de los paneles pasan a la izquierda, e **Inicio** pasa a la derecha. En los teléfonos y las tabletas, la barra superior también se invierte: en un teléfono en vertical, el botón **Más** pasa a la izquierda y su menú se abre desde ahí. Los paneles se siguen abriendo ahí a pantalla completa.
-
+- **Compact app header** (Cabecera compacta de la app) coloca la barra superior y las pestañas de **Home** (Inicio) en una sola fila. Las apps fijadas tienen prioridad cuando hay poco espacio.
+- **Full-width top bar** (Barra superior de ancho completo) coloca la barra lateral de escritorio y las ventanas acopladas debajo de la barra superior, para que sus botones se queden en su sitio.
+- **Disable seasonal Engine themes** (Desactivar los temas de temporada de ME) desactiva las decoraciones de festividades y los cambios automáticos de Mari. No cambia cuándo se desbloquean las Maris de festividades.
 - **Chat Settings in the top bar** (Ajustes del chat en la barra superior) está desactivado de forma predeterminada. En un teléfono o una ventana estrecha (menos de 768 píxeles de ancho), mueve el botón **Chat Settings** a la barra superior, junto a **More**, para que deje de flotar sobre el chat. Funciona en todos los modos de chat. Las ventanas más anchas conservan el botón flotante.
 
 ### Chat widget style
 
-Al final de **App Style**, elige **Default**, **Dottore** o **Prof. Mari** para los botones, las ventanas y las secciones móviles del chat. Puedes cambiar por separado la fuente, la forma y los tres colores principales, y los tres interruptores **Use widget … in chat** (usar … del widget en el chat) llevan el estilo a los mensajes, los campos de entrada y los controles del chat. **Button size (px)** (tamaño del botón en píxeles) cambia el tamaño de los botones móviles del chat y de sus iconos sin cambiar **Display Size** (tamaño de visualización). Introduce un valor de 32 a 96, o deja el campo vacío para usar el predeterminado. Consulta [Temas de CSS personalizado](custom-css-themes.md#ready-made-chat-window-styles) para ver todos los controles.
+**Chat widget style** (Estilo de widgets del chat) cambia el estilo de los botones, las ventanas y las secciones móviles del chat. No necesita CSS.
+
+1. Abre **Settings → Appearance → App Style** (Configuración → Apariencia → Estilo de la app).
+2. Al final de **App Style**, busca **Chat widget style**.
+3. Elige un estilo.
+
+| Estilo          | Aspecto                                                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Default** (Predeterminado)    | El aspecto original.                                                                                                                |
+| **Dottore**    | Marcos de instrumentos de color azul helado, bordes de metal pálido y esquinas cortadas.                                                                     |
+| **Prof. Mari** | Marcos de cuento con ribetes dorados, azules de piedras preciosas y Protogemas en los títulos de las ventanas. Sus botones usan el mismo fondo que sus ventanas. |
+
+Cada estilo tiene su propia fuente, funciona en modo claro y oscuro y da estilo a la vez a botones, ventanas y secciones desplegables. Elegir un estilo restablece **Font** (Fuente), **Shape** (Forma) y los tres colores. Las posiciones de tus ventanas se mantienen.
+
+Puedes cambiar estos ajustes por separado:
+
+- **Font** y **Shape** siguen el estilo (**Preset font** (Fuente del preset), **Preset shape** (Forma del preset)) hasta que elijas otros. La lista **Font** incluye las fuentes que instalaste en Marinara.
+- **Border and button color** (Color de bordes y botones) cambia los contornos y los iconos de los botones. Los iconos usan el primer color de un degradado.
+- **Background color** (Color de fondo) rellena botones, ventanas, secciones desplegables y campos editables.
+- **Text color** (Color del texto) cambia el texto de los widgets. Los degradados aparecen en los títulos y las etiquetas, y los campos editables usan el primer color.
+
+Cada color tiene un selector de color sólido y una opción de degradado. **Reset color** (Restablecer el color), junto a un control, vuelve a seguir los colores claros u oscuros del estilo. Los emblemas decorativos conservan sus colores originales.
+
+**Button size (px)** (Tamaño del botón (px)) cambia el tamaño de los botones móviles del chat y de sus iconos sin cambiar **Display Size** (tamaño de visualización). Introduce un valor de 32 a 96, o deja el campo vacío para usar el predeterminado.
+
+Estas elecciones se sincronizan con todos los navegadores que usan el mismo servidor de Marinara. En un teléfono, el menú **Chat tools** (Herramientas del chat) también sigue el estilo de los widgets.
+
+<a id="carry-the-style-into-the-chat"></a>
+
+#### Llevar el estilo al chat
+
+Tres interruptores debajo de los selectores de color extienden el estilo. Cada uno empieza desactivado y funciona por separado. Desactivar uno restaura el estilo habitual del chat para esa parte, y elegir otro estilo conserva tus elecciones de interruptores.
+
+| Interruptor                  | Qué aplica                                                                                                                                                                                                                                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Use widget font in chat** (Aplicar fuente del preset)   | La fuente del widget, para mensajes, campos de entrada y controles del chat.                                                                                                                                                                                                                                                        |
+| **Use widget shape in chat** (Aplicar forma del preset)  | La forma del marco, para mensajes de Roleplay (clásico y novela visual), el cuadro de diálogo de Game, los campos de entrada y los controles. Los mensajes de Conversation conservan su propia forma.                                                                                                                                                      |
+| **Use widget colors in chat** (Aplicar colores del preset) | Los colores de borde, fondo y texto para esas áreas, incluidos los mensajes de Conversation. Tus colores y degradados personalizados también se aplican. El diálogo entrecomillado conserva el Dialogue Highlight Color propio de cada personaje o persona. Un mensaje hecho de HTML, como una tarjeta con estilo de un agente, conserva los colores de texto que define por su cuenta. |
+
+Los botones del historial (**Load More** (Cargar más), **Show older** (Mostrar anteriores)) siguen los interruptores como los demás controles del chat. En Game Mode también cubren los comentarios al margen, los widgets del HUD, el panel del mapa, las fichas de personaje, los registros, el Inventory, los paneles de combate y los diálogos. Professor Mari también puede crear temas personalizados para estas áreas.
+
+Un tema personalizado puede tener prioridad sobre estos estilos. Consulta [Estilos prediseñados para las ventanas del chat](custom-css-themes.md#ready-made-chat-window-styles).
+
+<a id="display-size-and-chat-font-size"></a>
 
 ### Display Size y Chat Font Size
 
@@ -96,6 +134,10 @@ En **Text & Scale** (texto y escala):
 | **Maximum** | 34 px |
 
 - **Chat Font Size** (tamaño de fuente del chat) es un control deslizante para el texto de los mensajes del chat, de 12 px a 72 px. El predeterminado es 16 px.
+- **Bold dialogue in quotes** (Diálogo en negrita entre comillas), activado de forma predeterminada, pone en negrita el diálogo entrecomillado de los mensajes del chat, como las palabras dentro de las comillas en `"I missed you," she said.` Los colores de resaltado del diálogo se siguen aplicando. Desactívalo para conservar el color del diálogo sin la negrita.
+- **Quote style** (Estilo de comillas) elige cómo se unifican las comillas rectas y tipográficas en el cuadro de mensaje y en las respuestas de la IA. **Straight** (Rectas), la opción predeterminada, conserva las comillas simples. **Typographic** (Tipográficas) las reescribe como comillas y apóstrofos curvos. A diferencia de los dos interruptores de visualización, cambia el texto que escribes y guardas.
+- **Convert LaTeX symbols** (Convertir símbolos LaTeX), activado de forma predeterminada, muestra los comandos LaTeX que escriben los modelos como símbolos normales: `\rightarrow`, `\neq`, `\times` y `\alpha` se muestran como `→`, `≠`, `×` y `α`. El código se queda como está, y los mensajes guardados conservan su texto original.
+- **Use solid colors for inline names** (Forzar colores sólidos en los nombres dentro del texto) usa el color más brillante de cada degradado de nombre. Necesita que los colores de nombres dentro del texto estén activados en **Chat Settings → Card Theming** (Ajustes del chat → Temas de tarjeta).
 
 El menú desplegable **Font** (fuente) está en la misma sección. Consulta [Fuentes personalizadas y Google Fonts](fonts.md).
 
@@ -130,9 +172,9 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 
 ## Botón Roleplay
 
-**World State in the top bar** (Estado del mundo en la barra superior) está en la tarjeta **Tracker Panel** y viene desactivado. En un teléfono o una ventana estrecha (menos de 768 píxeles de ancho), coloca el botón **World State** en la barra superior, centrado donde haya espacio, para que deje de flotar sobre el chat. Tócalo para abrir World State y vuelve a tocarlo para cerrarlo. Las ventanas más anchas siguen igual.
-
 **Tracker Panel** (panel de trackers) da estilo al panel lateral del tracker de Roleplay. Consulta [HUD y trackers de Roleplay](../roleplay/hud-and-trackers.md).
+
+**World State in the top bar** (Estado del mundo en la barra superior) está en la tarjeta **Tracker Panel** y viene desactivado. En un teléfono o una ventana estrecha (menos de 768 píxeles de ancho), coloca el botón **World State** en la barra superior, centrado donde haya espacio, para que deje de flotar sobre el chat. Tócalo para abrir World State y vuelve a tocarlo para cerrarlo. Las ventanas más anchas siguen igual.
 
 **Roleplay Presentation** (presentación de Roleplay) da estilo a los mensajes de Roleplay.
 
@@ -146,13 +188,13 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 | **Message avatar scale** | Un control deslizante de 75% a 250%. Se guarda solo en este dispositivo. | 100% |
 | **Default sprite scale** | Un control deslizante de 50% a 175%. El tamaño de sprite propio de un chat sigue teniendo prioridad. | 100% |
 
-Esta sección también tiene **Custom chat width** (ancho de chat personalizado), **Always display swipe menu**, **Reduced paint effects** (efectos de pintura reducidos: aplana las transparencias y las sombras costosas para que la navegación siga siendo fluida), **Show Thinking In Messages** (mostrar el razonamiento en los mensajes), **Don't Collapse Thinking** (no contraer el razonamiento) y **Narrator's Cycling Avatars** (avatares rotativos del Narrator). Con **Visual Novel display** activado, también aparecen **Auto-play VN paragraphs** (reproducir automáticamente los párrafos de la novela visual) con el ajuste **Paragraph delay** (pausa entre párrafos), **Dialogue portrait scale** (escala de los retratos de diálogo) y **Full-body sprite scale** (escala de los sprites de cuerpo entero).
+Esta sección también tiene **Custom chat width** (ancho de chat personalizado), **Always display swipe menu**, **Simplify Roleplay effects** (Simplificar los efectos de Roleplay: aplana las transparencias y las sombras costosas para que la navegación siga siendo fluida), **Show reasoning in messages** (Mostrar el razonamiento en los mensajes), **Keep reasoning expanded** (Mantener el razonamiento expandido), **Cycle Narrator avatars** (Avatares rotativos del Narrator) y **Color Narrator avatar borders** (Bordes del avatar del narrador: usa el color de nombre de cada personaje, o el primer color de un degradado). Con **Visual Novel display** activado, también aparecen **Auto-play VN paragraphs** (reproducir automáticamente los párrafos de la novela visual) con el ajuste **Paragraph delay** (pausa entre párrafos), **Dialogue portrait scale** (escala de los retratos de diálogo) y **Full-body sprite scale** (escala de los sprites de cuerpo entero).
 
 ## Botón Game
 
-En **Game Presentation** (presentación de Game), **Game VN Art** (arte de novela visual de Game) tiene dos controles deslizantes: **Dialogue portrait scale** (de 75% a 175%, predeterminado 100%) y **Full-body sprite scale** (de 75% a 275%, predeterminado 135%).
+En **Game Presentation** (presentación de Game), **Portraits and sprites** (Arte de novela visual de Game) tiene dos controles deslizantes: **Dialogue portrait scale** (de 75% a 175%, predeterminado 100%) y **Full-body sprite scale** (de 75% a 275%, predeterminado 135%).
 
-**Game Dialogue Display** (visualización del diálogo de Game) elige cómo se comporta el cuadro de diálogo.
+**Dialogue display** (Visualización del diálogo de Game) elige cómo se comporta el cuadro de diálogo.
 
 - **Classic Dialogue Box** (el predeterminado) muestra un segmento activo. Las líneas más antiguas están en el botón **Logs**.
 - **History Above Dialogue Box** muestra los segmentos anteriores encima del cuadro, y toda la sesión se mantiene desplazable ahí.

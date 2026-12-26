@@ -2,14 +2,14 @@
 
 Połącz czat w trybie Conversation z czatem w trybie Roleplay lub Game, żeby oba dzieliły wspólny kontekst. W przypadku Roleplay wybierasz, czym jest czat Conversation: miejscem do rozmów o opowieści poza fabułą (OOC, czyli out-of-character) albo twoimi wiadomościami tekstowymi z postaciami wewnątrz fabuły.
 
-Sekcja **Connected Chats** (połączone czaty) w panelu **Chat Settings** (ustawienia czatu) zawiera dwie różne funkcje. Połączenie **Connected Chats** łączy czaty jeden do jednego i tworzysz je ręcznie. **Cross-Chat Awareness** (świadomość innych czatów) to przełącznik, który działa samoczynnie i pozwala postaci pamiętać jej pozostałe czaty Conversation.
+Sekcja **Connected Chats** (połączone czaty) w panelu **Chat Settings** (ustawienia czatu) zawiera dwie różne funkcje. Połączenie **Connected Chats** łączy czaty jeden do jednego i tworzysz je ręcznie. **Cross-Chat Awareness** (świadomość innych czatów) nie wymaga połączenia: pozwala postaci pamiętać jej pozostałe czaty Conversation. Zobacz [Cross-Chat Awareness](#cross-chat-awareness).
 
 ## Jak działa połączenie
 
 Połączenie łączy jeden czat Conversation z jednym czatem Roleplay lub Game. Każdy czat może mieć w danej chwili tylko jedno połączenie.
 
-- Czat Conversation w każdej turze automatycznie czyta ostatnie wiadomości z połączonego czatu fabularnego, razem z jego bieżącą sceną z trackera World State (miejsce, godzina, data, pogoda). W przypadku Roleplay opcja [Szczegóły fabuły](#szczegóły-fabuły) dodaje też dane o postaciach. Wyłącz ją, żeby pominąć zarówno scenę, jak i dane o postaciach.
-- Informacje w drugą stronę postacie przekazują za pomocą poleceń, opisanych niżej. Gdy połączenie jest częścią fabuły Roleplay, twoje nowe wiadomości tekstowe też dołączają do tej fabuły. W przeciwnym razie czat fabularny nie czyta z powrotem czatu Conversation.
+- Czat Conversation w każdej turze automatycznie czyta ostatnie wiadomości z połączonego czatu fabularnego, razem z jego bieżącą sceną z trackera World State (miejsce, godzina, data, pogoda). W przypadku Roleplay opcja [Szczegóły fabuły](#story-details) dodaje też dane o postaciach. Wyłącz ją, żeby pominąć zarówno scenę, jak i dane o postaciach.
+- Postacie przekazują informacje w drugą stronę za pomocą poleceń. Zobacz [Przekazywanie informacji przez połączenie](#passing-information-across-the-link). Gdy połączenie jest częścią fabuły Roleplay, twoje nowe wiadomości również dołączają do tej fabuły. W przeciwnym razie czat fabularny nie odczytuje czatu Conversation.
 
 ## Podłączanie czatu Conversation do czatu Roleplay lub Game
 
@@ -20,7 +20,7 @@ Zanim zaczniesz: przygotuj oba czaty. Zobacz [Zarządzanie listą czatów](manag
 3. Kliknij **Link to Roleplay or Game** (połączenie z czatem Roleplay lub Game).
 4. Wyszukaj czat w oknie wyboru, a potem go kliknij.
 
-Sekcja pokazuje teraz nazwę i tryb połączonego czatu oraz mały przycisk rozłączenia. Kliknij nazwę, żeby otworzyć ten czat. Przy Roleplay pyta też, [czym jest czat Conversation](#out-of-character-or-part-of-the-story).
+Sekcja pokazuje wtedy nazwę i tryb połączonego czatu oraz mały przycisk rozłączenia. Kliknij nazwę, żeby otworzyć ten czat. Przy Roleplay pyta też, [czym jest czat Conversation](#out-of-character-or-part-of-the-story).
 
 Jeśli to nie zadziałało: w oknie wyboru pojawiają się wyłącznie czaty, które nie są jeszcze połączone. Najpierw rozłącz ten drugi czat.
 
@@ -31,7 +31,6 @@ Jeśli wolisz zacząć od czatu Roleplay lub Game, otwórz w nim **Chat Settings
 Otwórz **Chat Settings → Connected Chats** i kliknij przycisk rozłączenia (z etykietą **Disconnect**). To kasuje też oczekujące wpływy i zapisane notatki związane z tym połączeniem. Usunięcie czatu również go rozłącza.
 
 <a id="out-of-character-or-part-of-the-story"></a>
-
 ## Poza fabułą albo część fabuły
 
 Pod połączonym czatem sekcja **Connected Chats** pokazuje opcję **The Conversation is** (czat Conversation jest). Wybór jest taki sam w ustawieniach obu czatów, więc możesz go zmienić w każdym z nich:
@@ -44,33 +43,30 @@ Możesz to zmienić w dowolnej chwili. To, co zostało powiedziane, gdy czat Con
 Niektóre połączenia zaczynają się inaczej albo nie dają wyboru:
 
 - Czat prywatny połączony z Roleplay, z którego go otwarto, pozostaje częścią fabuły, bo już nią był.
-- Połączenia sprzed wprowadzenia tego wyboru działają dalej jak dotąd: jako część fabuły, jeśli było włączone **Follow roleplay time** (podążanie za czasem Roleplay) albo **Allow character DMs**, w przeciwnym razie poza fabułą. Jeśli takie połączenie jest teraz poza fabułą, wiadomości z fabuły już do niego nie trafiają.
 - Połączenie z Game nie daje wyboru, podobnie jak trwająca scena.
 
 <a id="count-the-roleplay-as-time-together"></a>
 
 <a id="time-together"></a>
-
 ## Wspólny czas
 
-**Time together** (wspólny czas) to przełącznik w sekcji **Connected Chats** czatu Conversation połączonego z czatem Roleplay lub Game. Pojawia się też w czacie prywatnym otwartym z Roleplay i wtedy liczy czas spędzony w tym Roleplay. Domyślnie jest wyłączony. Wcześniej nazywał się **Follow roleplay time**.
+**Time together** (wspólny czas) to przełącznik w sekcji **Connected Chats** czatu Conversation połączonego z czatem Roleplay lub Game. Pojawia się też w czacie prywatnym otwartym z Roleplay i wtedy liczy czas spędzony w tym Roleplay. Domyślnie jest wyłączony.
 
 Gdy jest włączony, twój czas z postaciami w połączonym czacie liczy się w czacie Conversation jako czas z nimi:
 
 - Wiadomości autonomiczne czekają, dopóki grasz w połączonym czacie. Nowa tura tam kończy trwającą serię wiadomości uzupełniających, tak jak zrobiłaby to odpowiedź w czacie Conversation. Czas, przerwy i dzienny limit pozostają bez zmian.
-- Wiadomości autonomiczne nie mówią już postaciom, że milczysz lub cię nie ma.
+- Wiadomości autonomiczne nie mówią postaciom, że milczysz lub cię nie ma.
 - **Last contact** na karcie obecności liczy też wiadomości postaci w połączonym czacie.
 
 Działa tak samo, niezależnie od tego, czy czat Conversation jest poza fabułą, czy jest częścią fabuły.
 
 <a id="when-the-link-is-part-of-the-story"></a>
-
 ## Gdy połączenie jest częścią fabuły
 
 Czat Conversation to wtedy wiadomości tekstowe między tobą a postaciami z fabuły, a nie rozmowa o fabule z zewnątrz:
 
 - Roleplay dostaje to, co przekazuje Conversation, jako wiadomości tekstowe, o których postacie wiedzą, a nie jako notatki poza fabułą.
-- Roleplay nie oferuje już swoim postaciom tagu `<ooc>`.
+- Roleplay nie oferuje swoim postaciom tagu `<ooc>`.
 - Wiadomość prywatna z Roleplay, narratora albo twoja przez `/dm`, wiąże oba czaty na jakiś czas. Trwa to do 8 rund, a runda to twoja wiadomość i odpowiedzi na nią. Gdy czat przekaże coś poleceniem `[influence]` albo znów napiszesz w Roleplay, kończy się to po 2 kolejnych rundach. Każde następne `[influence]` daje znów 2 rundy, ale nigdy więcej niż 8 łącznie. Następna wiadomość prywatna zaczyna to od nowa.
 - W tym czasie postacie z czatu Conversation kierują się czasem fabuły: godziną i datą z trackera World State w Roleplay albo tym, co pokazują jego ostatnie wiadomości. Prawdziwy zegar i dzisiejsze harmonogramy postaci nie trafiają do promptu. Postać, która według harmonogramu jest zajęta lub offline, odpowiada na twoją wiadomość bez czekania. Status, który ustawisz samodzielnie, nadal się liczy. Potem zegar i harmonogramy wracają. Godziny wiadomości w czacie, obecność i wiadomości autonomiczne zawsze pozostają w czasie rzeczywistym.
 - Zegar obok imienia postaci u góry czatu Conversation pokazuje, że przy twojej następnej wiadomości obowiązuje czas fabuły. Wybierz imię, aby zobaczyć, która jest tam godzina i przez ile jeszcze rund to potrwa.
@@ -80,13 +76,11 @@ Czat Conversation to wtedy wiadomości tekstowe między tobą a postaciami z fab
 Czat prywatny, który otworzył Roleplay (zobacz [Pisanie do postaci z fabuły](#text-a-character-from-the-story)), zawsze jest częścią fabuły.
 
 <a id="what-the-other-chat-knows"></a>
-
 ## Co wie drugi czat
 
 Połączony czat Conversation albo czat prywatny otwarty z Roleplay czyta przed każdą odpowiedzią ostatnie 20 wiadomości z Roleplay. Czyta je jako zdarzenia: tekst narratora z osadzonymi w nim wiadomościami tekstowymi, które narrator wysłał, oraz wiersze w rodzaju "Ylli texted Raven privately" dla kart. Narracja fabuły dociera do każdego takiego czatu. Wiadomość tekstowa, odpowiedź albo coś przekazanego dociera tylko do czatu, w którym jedna z jego postaci to wysłała lub dostała, więc prywatna wiadomość do Raven nigdy nie pojawi się w czacie grupowym, w którym Raven nie ma. **Peek Prompt** pokazuje ten sam tekst, który dostaje odpowiedź.
 
 <a id="story-details"></a>
-
 ### Szczegóły fabuły
 
 Przełącznik **Story details** (szczegóły fabuły) znajdziesz w sekcji **Connected Chats** obu połączonych czatów oraz w czacie prywatnym otwartym z Roleplay. Domyślnie jest włączony, więc czat Conversation zawsze otrzymuje poniższe informacje z Roleplay.
@@ -103,15 +97,19 @@ Cel pochodzi z własnego pola o nazwie **Goal** lub **Goals** na karcie postaci 
 
 W czacie Conversation nie uruchamia się żaden tracker. Nie wymaga to dodatkowego żądania do modelu. Pola ukryte na karcie trackera lub wyłączone w ustawieniach agenta Character Tracker są pomijane. Gdy Character Tracker jest wyłączony w Roleplay, do czatu Conversation trafia tylko scena. Przy połączeniu z czatem Game ten przełącznik się nie pojawia.
 
-## Funkcja Cross-Chat Awareness
+<a id="cross-chat-awareness"></a>
 
-**Cross-Chat Awareness** to przełącznik w sekcji **Connected Chats** czatu Conversation. Jego opis brzmi "Characters know what happens in their other chats". Kiedy postać występuje w kilku czatach Conversation, potrafi pamiętać to, co wydarzyło się w pozostałych, i o tym wspominać. Marinara dobiera te czaty po wspólnej postaci, a nie po wspólnym użytkowniku. Przełącznik jest domyślnie włączony i nie wymaga połączenia.
+### Funkcja Cross-Chat Awareness
 
-Każdy wiersz podaje, kto mówił. Odpowiedź w czacie grupowym w trybie Merged jest dzielona na jeden wiersz na postać, karta **From** z Roleplay jest odczytywana jako to, co powiedziała fabuła, a to, co odpowiedź przekazała poleceniem `[influence]`, jako przekazane. Wiadomości ukryte przed postacią pozostają przed nią ukryte także w jej pozostałych czatach.
+Czat Conversation może też wiedzieć o innych czatach swoich postaci bez żadnego połączenia. **Cross-Chat Awareness** to przełącznik w sekcji **Connected Chats** czatu Conversation. Jego opis brzmi "Characters know what happens in their other chats". Kiedy postać występuje w kilku czatach Conversation, potrafi pamiętać to, co wydarzyło się w pozostałych, i o tym wspominać. Marinara dobiera te czaty po wspólnej postaci, a nie po wspólnym użytkowniku. Przełącznik jest domyślnie włączony.
+
+W prompcie każdy wiersz z innego czatu podaje, kto mówił. Odpowiedź w czacie grupowym w trybie Merged jest dzielona na jeden wiersz na postać, karta **From** z Roleplay jest odczytywana jako to, co powiedziała fabuła, a to, co odpowiedź przekazała poleceniem `[influence]`, jako przekazane. Wiadomości ukryte przed postacią pozostają przed nią ukryte także w jej pozostałych czatach.
+
+<a id="passing-information-across-the-link"></a>
 
 ## Przekazywanie informacji przez połączenie
 
-Postacie zapisują te polecenia w swoich wiadomościach, a Marinara usuwa je z tekstu, który widzisz. Nie musisz nic robić. W ten sposób oba czaty komunikują się ze sobą. Starsze tagi `<influence>` i `<note>` nadal działają.
+Postacie zapisują te polecenia w swoich wiadomościach, a Marinara usuwa je z tekstu, który widzisz. Nie musisz nic robić. Tagi `<influence>` i `<note>` też działają.
 
 | Polecenie | Co robi |
 | --- | --- |
@@ -119,8 +117,11 @@ Postacie zapisują te polecenia w swoich wiadomościach, a Marinara usuwa je z t
 | `[note]` | Zapisuje trwały fakt z czatu Conversation lub z czatu prywatnego w czacie fabularnym. Zostaje w prompcie czatu fabularnego w każdej turze, dopóki go nie usuniesz. |
 | `<ooc>` | Pozwala postaci z czatu Roleplay wyjść z fabuły i odpowiedzieć w połączonym czacie Conversation. Marinara publikuje tam ten tekst. |
 
-<a id="texts-join-the-story"></a>
+### Conversation Notes
 
+Fakty zapisane poleceniem `[note]` pojawiają się w sekcji **Conversation Notes** (notatki z czatu Conversation) w panelu **Chat Settings** czatu fabularnego. Przy każdej notatce jest przycisk usuwania. **Clear all notes** (usunięcie wszystkich notatek) po potwierdzeniu usuwa je wszystkie i tej operacji nie da się cofnąć. Gdy nie ma żadnych notatek, sekcja informuje, że pojawią się w niej notatki zapisane poleceniem `[note]`.
+
+<a id="texts-join-the-story"></a>
 ### Wiadomości tekstowe dołączają do fabuły
 
 Gdy połączenie jest częścią fabuły, oraz w każdym czacie prywatnym otwartym przez Roleplay, wiadomości tekstowe po wiadomości prywatnej wydarzyły się w tej fabule, [dopóki oba czaty są ze sobą związane](#when-the-link-is-part-of-the-story). Twoja następna tura w Roleplay najpierw dodaje nowe do jego historii:
@@ -136,7 +137,6 @@ Gdy połączenie jest częścią fabuły, oraz w każdym czacie prywatnym otwart
 Połączenie używane do rozmów poza fabułą nie dodaje do fabuły żadnych wiadomości tekstowych.
 
 <a id="seeing-what-crossed-the-link"></a>
-
 ### Co przeszło przez połączenie
 
 Karty pokazują, co przeszło z jednego czatu do drugiego. Każda ma przycisk **Open chat** (otwórz czat) prowadzący do drugiego czatu, a długi tekst ma **Show all** (pokaż wszystko). Gdy drugi czat zostanie usunięty, karta zostaje jako zapis, bez przycisku.
@@ -151,8 +151,7 @@ Karty pokazują, co przeszło z jednego czatu do drugiego. Każda ma przycisk **
 - **Texts with Raven** w Roleplay nad twoją wiadomością: nowe wiadomości tekstowe z tego czatu. Zobacz [Wiadomości tekstowe dołączają do fabuły](#texts-join-the-story).
 
 <a id="text-a-character-from-the-story"></a>
-
-### Pisanie do postaci z fabuły
+## Pisanie do postaci z fabuły
 
 Żeby napisać do postaci bez opuszczania Roleplay, otwórz menu przycisku plusa obok pola wiadomości i wybierz **Text a character** (napisz do postaci) albo wpisz `/dm`. Wybierz, do kogo piszesz, i napisz wiadomość. Przy połączonym czacie Conversation lista zaczyna się też od **Everyone in the linked chat** (wszyscy w połączonym czacie): wiadomość trafia tam jak zwykła, a grupa odpowiada jak zwykle. Gdy wybierzesz jedną postać, a w połączonym czacie jest ich kilka, wiadomość zaczyna się od `@Name`, żeby ta postać odpowiedziała. **Send to** (wyślij do) pozwala wybrać **Linked chat** (połączony czat) albo **Private chat** (czat prywatny). Bez połączonego czatu Conversation albo gdy tej postaci w nim nie ma, wiadomość trafia do czatu prywatnego z nią, który Marinara tworzy za pierwszym razem.
 
@@ -175,12 +174,7 @@ W przypadku każdej innej wiadomości:
 
 Przy `group` wiadomość trafia do wszystkich w połączonym czacie, bez wybierania postaci. Gdy ten czat jest poza fabułą, jest to tam zwykła wiadomość, a nie część fabuły.
 
-### Conversation Notes
-
-Fakty zapisane poleceniem `[note]` pojawiają się w sekcji **Conversation Notes** (notatki z czatu Conversation) w panelu **Chat Settings** czatu fabularnego. Przy każdej notatce jest przycisk usuwania. **Clear all notes** (usunięcie wszystkich notatek) po potwierdzeniu usuwa je wszystkie i tej operacji nie da się cofnąć. Gdy nie ma żadnych notatek, sekcja informuje, że pojawią się w niej notatki zapisane poleceniem `[note]`.
-
 <a id="switching-between-connected-chats"></a>
-
 ## Przeskakiwanie między połączonymi czatami
 
 Gdy połączenie istnieje, w obu czatach pojawia się przycisk **Connected chat** (połączony czat, ikona podwójnej strzałki). Na komputerze zaczyna w prawym górnym rogu i można go przeciągać. Na telefonie otwórz menu **Chat tools** (narzędzia czatu) z trzema kropkami, otwórz **Connected chat** i wybierz **Switch to** (przełącz na) z nazwą drugiego czatu.
@@ -189,8 +183,15 @@ Gdy połączenie istnieje, w obu czatach pojawia się przycisk **Connected chat*
 
 ## Pozostałe kontrolki w tej sekcji
 
-- **Discord webhook URL** (adres URL webhooka Discord): pole bez etykiety, z samym tekstem zastępczym, który zaczyna się od `https://discord.com/api/webhooks/`. Wklej adres URL webhooka, żeby kopiować wiadomości czatu na kanał Discord. Ta funkcja ma własny przewodnik.
+- **Discord Mirror** (Lustro Discord): pole z tekstem zastępczym zaczynającym się od `https://discord.com/api/webhooks/`. Wklej URL webhooka, żeby kopiować wiadomości czatu na kanał w serwisie Discord. Zobacz [Kopiowanie wiadomości do serwisu Discord](../integrations/discord-mirror.md).
 - **Allow Noodle references** (zezwolenie na odwołania do Noodle): pozwala osi czasu Noodle pobierać ostatnie wiadomości z tego czatu. Domyślnie jest wyłączony i pojawia się tylko wtedy, gdy zainstalowano Noodle.
 - **Allow character DMs** (zezwolenie na wiadomości prywatne od postaci, w trybie Roleplay): pozwala postaci z czatu Roleplay rozpocząć z tobą, prosto z fabuły, nowy czat Conversation na wiadomości prywatne. Domyślnie jest wyłączony i działa nawet bez połączenia. Jeśli Roleplay jest połączony z czatem Conversation, który jest częścią fabuły, i postać w nim jest, wiadomość trafia tam zamiast tego. Pozostałe postacie piszą do ciebie na czacie prywatnym. Nad wiadomością karta **From** z nazwą Roleplay pokazuje wiadomość z Roleplay, na którą ona odpowiada. Postać czyta tę kartę jako kontekst z fabuły, a nie jako coś, co napisano w wiadomości prywatnej. Odpowiedź Roleplay pokazuje kartę **Text from** tam, gdzie wysłano wiadomość prywatną, a narrator pamięta o niej w kolejnych turach. Narrator może też wysłać wiadomość prywatną do czatu prywatnego z tą postacią zamiast do połączonego.
 
 Gdy odpowiadasz na wiadomość prywatną postaci, czat Conversation dowiaduje się, że to pisanie wiadomości tekstowych i że spotkanie z tą postacią osobiście toczy się dalej w Roleplay. Przekazuje to, co z tych wiadomości wynika, poleceniem `[influence]`, gdy to polecenie jest włączone, zamiast zaczynać scenę przez `[scene]`. Plany z innymi postaciami w tym samym czacie nadal mogą zacząć scenę.
+
+## Powiązane przewodniki
+
+- [Tryb Conversation: pierwsze kroki](../conversation/getting-started.md): wiadomości autonomiczne i harmonogramy.
+- [Tryb Roleplay: pierwsze kroki](../roleplay/getting-started.md): fabularna strona połączenia.
+- [Peek Prompt: co dostało AI](peek-prompt.md): sprawdzanie, co jeden czat odczytał z drugiego.
+- [Komendy slash](slash-commands.md): `/dm` i pozostałe komendy.

@@ -6,17 +6,9 @@ Respostas curtas para as dúvidas mais comuns sobre Marinara Engine. Cada uma tr
 
 ## Como acesso Marinara Engine pelo celular ou por outro dispositivo?
 
-Marinara roda como um servidor em um computador, e você o abre em um navegador. Os scripts de inicialização deixam outros dispositivos alcançarem o servidor, mas o controle de acesso os bloqueia até você definir um login (um nome de usuário e uma senha) no computador anfitrião. Até lá, um dispositivo remoto só vê uma página **Access blocked** (acesso bloqueado).
+Marinara roda como um servidor em um computador, e você o abre em um navegador no outro dispositivo. Outros dispositivos ficam bloqueados até que o servidor possa ser acessado e um login (um nome de usuário e uma senha) seja definido. Até lá, um dispositivo remoto vê uma página **Access blocked** (acesso bloqueado) com um formulário para o código de configuração de uso único do log do servidor. Um dispositivo que se conecta diretamente pelo Tailscale usando o endereço IP não precisa de login: veja [Conectar de qualquer lugar com o Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
 
-No começo, o aplicativo para computador só responde ao próprio computador. Antes dos passos, siga [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect). No Android, você pode usar o [aplicativo Android](installation/android-app.md#connect-to-marinara-on-another-device) no lugar do navegador.
-
-1. Mantenha Marinara em execução no computador anfitrião.
-2. Em Marinara, no computador anfitrião, vá em **Settings → Advanced → Access** (Configurações → Avançado → Acesso). Em **Open on a phone or tablet** (abrir no celular ou no tablet), você vê o endereço e um QR code dele. Se houver vários endereços, escolha o da rede que o outro dispositivo usa. Se não aparecer nenhum endereço (no Docker, ou quando Marinara só responde ao computador anfitrião), siga [Acesso pelo celular ou tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
-3. No outro dispositivo, escaneie o QR code com a câmera ou abra o endereço em um navegador, por exemplo `http://192.168.1.42:7860`.
-4. Defina um login. No outro dispositivo, abra Marinara: a página bloqueada tem um formulário **Setup code** (código de configuração). Encontre o código de uso único no log do servidor, no computador anfitrião (no Docker, execute `docker logs <container> 2>&1 | grep "setup code"`), e digite-o com um novo nome de usuário e uma nova senha. Ou, em um navegador que já tem sessão iniciada no anfitrião, abra **Settings → Advanced → Access**.
-5. Entre. Para adicionar mais dispositivos sem digitar a senha, use **Add a device** (adicionar um dispositivo) em **Settings → Advanced → Access**.
-
-Nas instalações comuns de desktop, o próprio computador (`127.0.0.1`) não precisa de senha. Um proxy reverso no mesmo computador conta como visitante remoto e precisa do login. Para todas as opções, os códigos de configuração e o Docker, veja [Acesso remoto](REMOTE_ACCESS.md#option-1-login-recommended). Para dispositivos em redes diferentes, use o Tailscale: veja [Conectar de qualquer lugar com o Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). Se você não conseguir se conectar, veja [Solução de problemas](TROUBLESHOOTING.md).
+Depois disso, abra **Settings → Advanced → Access** (Configurações → Avançado → Acesso) no computador do servidor. Em **Open on a phone or tablet** (abrir no celular ou no tablet), escaneie o QR code com o outro dispositivo ou digite o endereço mostrado. O aplicativo para computador e o Docker precisam de um passo extra antes. Para todos os passos, veja [Acesso pelo celular ou tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet). Para dispositivos em redes diferentes, use o [Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). Se você não conseguir se conectar, veja [O aplicativo não carrega no celular / em outro dispositivo](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 
 ## Existe um aplicativo de celular para Marinara?
 
@@ -39,13 +31,13 @@ No APK para Termux, o inicializador oferece **Open in browser** (abrir no navega
 
 ## Posso continuar usando o instalador do Windows, os scripts de inicialização ou o Termux?
 
-Sim, eles ainda funcionam nesta versão. Uma versão futura vai removê-los. O aplicativo para computador substitui o instalador do Windows e os scripts de inicialização, e o aplicativo Android substitui o Termux. Para levar os seus chats e personagens com você, veja [Passar uma instalação existente para um aplicativo](UPGRADING.md#move-an-existing-install-into-an-app). O Docker, o Podman e rodar a partir do código-fonte com `pnpm start` continuam.
+Sim, por enquanto. Uma versão futura vai removê-los. O aplicativo para computador substitui o instalador do Windows e os scripts de inicialização, e o aplicativo Android substitui o Termux. Para levar os seus chats e personagens com você, veja [Passar uma instalação existente para um aplicativo](UPGRADING.md#move-an-existing-install-into-an-app). O Docker, o Podman e rodar a partir do código-fonte com `pnpm start` continuam.
 
 <a id="can-i-play-with-other-people"></a>
 
 ## Posso jogar com outras pessoas?
 
-Sim. O multijogador opcional permite que várias pessoas compartilhem um mesmo chat de Conversation, Roleplay ou Game. Cada pessoa ativa a configuração e depois hospeda ou entra. Convidados não precisam de chave de IA. Uma senha não torna seguro um anfitrião desconhecido. Leia a [configuração, os avisos e os limites do multijogador](CONFIGURATION.md#optional-multiplayer) antes de ativá-lo.
+Sim. O multijogador opcional permite que várias pessoas compartilhem um mesmo chat de Conversation, Roleplay ou Game. Cada pessoa ativa a configuração e depois hospeda ou entra. Convidados não precisam de chave de IA. Uma senha não torna seguro um anfitrião desconhecido. Leia [Multijogador](settings/multiplayer.md) para conhecer a configuração, os avisos e os limites antes de ativá-lo.
 
 ## Quais são os três modos de chat?
 

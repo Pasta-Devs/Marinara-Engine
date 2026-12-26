@@ -17,7 +17,7 @@ Die Verzweigung:
 - Verwendet dieselben **Card Field Alternatives** (Alternativen für Kartenfelder) wie die Quelle. Änderst du eine davon in der Verzweigung, bleibt der Quell-Chat unverändert. Siehe [Ein alternatives Feld in ausgewählten Chats verwenden](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Kopiert jede Nachricht samt allen Swipes und der Angabe, welcher Swipe aktiv war. Siehe [Aktionen für Nachrichten](messages.md).
 - Kopiert den Tracker- und Spielzustand, der an den kopierten Nachrichten hängt.
-- Behält in einem Roleplay-Chat die Arbeit von Advanced Memory bei. Erinnerungen an frühere, abgeschlossene Szenen bleiben abrufbereit. Die Szene, von der du abzweigst, wird wieder zur laufenden Szene, und ihre alten Erinnerungen werden verworfen. Siehe [Memory Recall und Chat-Zusammenfassungen](../agents/memory.md).
+- Behält in einem Roleplay-Chat die Arbeit von Advanced Memory bei. Erinnerungen an frühere, abgeschlossene Szenen bleiben abrufbereit. Die Szene, von der du abzweigst, wird wieder zur laufenden Szene, und ihre alten Erinnerungen werden verworfen. Siehe [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Bleibt im selben Chat-Ordner wie die Quelle.
 
 Tages- und Wochenzusammenfassungen wandern nicht mit. Laufende Zusammenfassungen, die vollständig innerhalb der kopierten Nachrichten liegen, werden übernommen. Zusammenfassungen, die über den Verzweigungspunkt hinausreichen, und alte Zusammenfassungen ohne Nachrichtendaten werden ausgelassen; die Verzweigung beginnt diese neu.
@@ -26,7 +26,7 @@ Wenn es nicht funktioniert hat: In einem Szenen-Chat erscheint **Branch from her
 
 ## Der Abschnitt „Chat Branches“
 
-Öffne **Chat Settings** (Chat-Einstellungen) und klapp **Chat Branches** unter **Chat Name** auf. Die Überschrift zeigt die Anzahl der Verzweigungen. Am Computer kannst du den Abschnitt in ein eigenes Fenster lösen. Siehe [Chat Settings](chat-settings.md#popping-a-section-out-into-its-own-window).
+Öffne **Chat Settings** (Chat-Einstellungen) und klapp **Chat Branches** unter **Chat Name** auf. Die Überschrift zeigt die Anzahl der Verzweigungen. Am Computer kannst du den Abschnitt in ein eigenes Fenster lösen. Siehe [Einen Bereich in einem eigenen Fenster öffnen](windows-and-layouts.md#pop-a-section-out-into-its-own-window).
 
 Der Abschnitt listet alle Verzweigungen des Chats auf, die gerade geöffnete zuerst. Jede Zeile zeigt den Anzeigenamen und den Zeitpunkt der letzten Änderung. Klick auf eine Zeile, um zu dieser Verzweigung zu wechseln.
 
@@ -37,7 +37,7 @@ Schaltflächen über der Liste:
 | **Branch graph** (Verzweigungsgraph) | Öffnet das Fenster mit dem Graphen. Siehe unten. |
 | **JSONL**, **Text**, **Markdown**, **Story** | Exportieren die Verzweigung, die du gerade siehst. Siehe [Chats exportieren und importieren](export-import.md). |
 | **Export a range** (Bereich exportieren) | Exportiert einen Teil des Chats. Nicht in Game. Siehe [Chats exportieren und importieren](export-import.md#export-part-of-a-chat). |
-| **Import** (Importieren) | Fügt eine `.jsonl`-Datei als neue Verzweigung hinzu. Siehe unten. |
+| **Import** (Importieren) | Fügt eine `.jsonl`-Datei als neue Verzweigung hinzu. Siehe [Einen Chat als neue Verzweigung importieren](export-import.md#import-a-chat-as-a-new-branch). |
 | **Stats** (Statistik) | Öffnet die Chat-Statistik für die Verzweigung, die du gerade siehst. |
 
 ### Den Verzweigungsgraphen ansehen
@@ -65,6 +65,8 @@ Der Graph aktualisiert sich, wenn du einen Chat verzweigst, umbenennst oder lös
 
 Ein leerer oder unveränderter Name wird ignoriert.
 
+<a id="delete-a-branch"></a>
+
 ### Eine Verzweigung löschen
 
 1. Klick in **Chat Branches** in der Zeile der Verzweigung auf die Papierkorb-Schaltfläche.
@@ -76,10 +78,7 @@ Ab zwei Verzweigungen erscheint unten im Abschnitt **Delete All Branches** (Alle
 
 ### Eine Datei als neue Verzweigung importieren
 
-1. Klick in **Chat Branches** auf **Import**.
-2. Wähl eine `.jsonl`-Datei, die aus SillyTavern oder Marinara exportiert wurde.
-
-Marinara fügt sie als neue Verzweigung in die Gruppe des aktuellen Chats ein, zeigt „Imported N messages as a new branch“ und wechselt zu ihr.
+**Importieren** unter **Chat-Verzweigungen** fügt dem geöffneten Chat eine `.jsonl`-Datei aus SillyTavern oder Marinara als neue Verzweigung hinzu. Siehe [Einen Chat als neue Verzweigung importieren](export-import.md#import-a-chat-as-a-new-branch).
 
 ## So sind Verzweigungen verknüpft
 
@@ -89,3 +88,10 @@ Dieser Abschnitt richtet sich an alle, die auf Verzweigungsdaten aufbauen.
 - Wird eine Verzweigung verzweigt, gilt diese Verzweigung als Elternchat, nicht der ursprüngliche Stammchat.
 - Sobald mindestens eine Verzweigung einer Gruppe ihre Quelle festhält, öffnet ein Klick auf die Zahl in der Chatliste den Baum. Eine Verzweigung mit unbekannter Quelle steht direkt unter dem Chat. Eine Gruppe ohne bekannte Quelle behält eine Zeile, und ihre Verzweigungen erreichst du über **Chat Branches**.
 - Das Löschen eines Elternchats ändert die gespeicherte Quelle seiner Kinder nicht. Das Löschen der ganzen Gruppe löscht jeden Chat darin.
+
+## Verwandte Anleitungen
+
+- [Chats exportieren und importieren](export-import.md): eine Verzweigung exportieren oder aus einer Datei importieren.
+- [Deine Chat-Liste verwalten](managing-chats.md): Verzweigungsgruppen in der Chat-Liste.
+- [Szenen: Ein Roleplay verzweigen](../roleplay/scenes.md): **Clone from here** in Szenen-Chats.
+- [Nachrichtenaktionen](messages.md): Swipes, die eine Verzweigung mitkopiert.

@@ -42,7 +42,7 @@ CharacterTavernはサイトを作り直し、Marinaraが使っていた接続を
 
 1. 案内にある**Open CharacterTavern**(CharacterTavernを開く)をクリックします。サイトが新しいタブで開きます。
 2. character-tavern.comからカードのファイルをダウンロードします。
-3. 案内にある**Import Character**(キャラクターをインポート)をクリックし、ファイルを選びます。[キャラクターカードのインポートとエクスポート](import-export.md)を参照してください。
+3. 案内にある**Import character**(キャラクターをインポート)をクリックし、ファイルを選びます。[キャラクターカードのインポートとエクスポート](import-export.md)を参照してください。
 
 CharacterTavernからインポート済みのキャラクターは、そのままライブラリーに残ります。
 
@@ -97,7 +97,7 @@ PlotLightは、アプリからの問い合わせの速さを制限していま�
 3. **Import**(インポート)をクリックします。**Import Card**ウィンドウが開き、**Where should this card live?**と尋ねられます。
 4. 必要に応じて**Split description into fields**(説明を各欄に分割)にチェックを入れます。[インポートの設定](import-export.md#import-options)を参照してください。
 5. **Characters**に追加するなら**Import as Character**(キャラクターとしてインポート)を、**Personas**に追加するなら**Import as Persona**(ペルソナとしてインポート)をクリックします。
-6. カードにロアブックが埋め込まれている場合は、**Embedded lorebook found**パネルにエントリーの数が表示されます。独立したロアブックも作るなら**Import Lorebook**(ロアブックをインポート)を、カードの中だけに残すなら**No Import**(インポートしない)をクリックします。**Back**(戻る)を押すと手順5に戻ります。
+6. カードにロアブックが埋め込まれている場合は、**Embedded lorebook found**パネルにエントリーの数が表示されます。独立したロアブックも作るなら**Import lorebook**(ロアブックをインポート)を、カードの中だけに残すなら**Skip lorebook**(ロアブックをスキップ)をクリックします。[ロアブックを内蔵したカード](import-export.md#cards-with-a-built-in-lorebook)を参照してください。**Back**(戻る)を押すと手順5に戻ります。
 7. ボタンの表示が**Importing...**のあいだは待ちます。`Imported "Name" successfully!`というメッセージが表示されます。
 8. **Characters**(または**Personas**)を開くと、インポートしたキャラクターがあります。
 
@@ -107,7 +107,7 @@ PlotLightは、アプリからの問い合わせの速さを制限していま�
 
 インポートするカードがすでにライブラリーにある場合(以前に同じページからダウンロードしたか、名前と作者が同じ場合)、**Already in your library**でインポートがいったん止まります。手元のキャラクターをそのまま更新するには**Update "Name"**(「Name」を更新)、両方を残すには**Add as a new character**(新しいキャラクターとして追加)、取り込まない場合は**Skip this card**(このカードをスキップ)を選びます。別の経路で入手したキャラクターにカードを紐付けるには、**Import Card**(カードのインポート)ウィンドウで**Update a character you already have…**(既存のキャラクターを更新…)をクリックし、一覧から選びます。[既存のキャラクターを更新する](import-export.md#update-a-character-you-already-have)を参照してください。
 
-ここでダウンロードしたカードの新しいバージョンを探すには、キャラクターを開き、**Save**(保存)の隣の**⋯**をクリックして**Check for update**(更新を確認)を選びます。Card Browserでそのカードが開きます。
+ここでダウンロードしたカードの新しいバージョンを探すには、キャラクターを開き、**Save**(保存)の隣の**…**(**More actions**(その他の操作))をクリックして**Check for update**(更新を確認)を選びます。Card Browserでそのカードが開きます。
 
 ### Download as PNG
 

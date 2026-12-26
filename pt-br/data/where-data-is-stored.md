@@ -44,7 +44,7 @@ As suas imagens, áudios e outros arquivos ficam em pastas próprias, ao lado de
 | `long-term-memory` | Dados do agente de memória de longo prazo |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Imagens anexadas a lorebooks, presets, agentes e contas |
 
-A pasta de dados também guarda `backups/` (os seus [backups automáticos](backup-and-restore.md#automatic-backups)) e o arquivo da chave de criptografia. **Download Backup** inclui todas as pastas da tabela, `storage` e o arquivo da chave. Desenvolvedores podem ler [File-Native Storage](../development/file-storage.md).
+A pasta de dados também guarda `backups/` (os seus [backups automáticos](backup-and-restore.md#automatic-backups)), o arquivo da chave de criptografia e `capability-packages/` com os agentes que você instalou pelo **Agent Organizer** (veja [Repositórios de agentes e extensões externas](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). O login e os navegadores com login feito ficam em `.remote-login.json` e `.remote-sessions.json`, e a impressão digital do segredo de administrador fica em `.admin-secret.json`. **Download Backup** inclui todas as pastas da tabela, `storage` e o arquivo da chave. Desenvolvedores podem ler [File-Native Storage](../development/file-storage.md).
 
 ## Mantenha o arquivo da chave de criptografia
 

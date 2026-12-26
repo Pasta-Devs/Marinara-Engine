@@ -28,12 +28,14 @@
 6. 지금 이 프로필을 적용할 기존 채팅을 체크하세요.
 7. **Apply to N chats**(채팅 N개에 적용)를 탭하거나, 아무것도 체크하지 않았다면 **Save**(저장)를 탭하세요.
 
-빌더는 슬롯을 **Chat**(채팅), **Story**(스토리), **Pictures**(이미지), **Behind the scenes**(무대 뒤)로 묶습니다. 슬롯은 다음과 같습니다.
+빌더는 슬롯을 다음과 같이 묶습니다.
 
-- **Connection**(연결), **Prompt preset**(프롬프트 프리셋), **Parameters**(매개변수)
-- **Agents**(에이전트), **Tools**(도구), **Memory & summary**(기억 및 요약)
-- **Persona**(페르소나), **Lorebooks**(로어북), **Background**(배경)
-- **Image style**(이미지 스타일), **Translation**(번역)
+| 그룹 | 슬롯 |
+| --- | --- |
+| **Chat**(채팅) | **Connection**(연결), **Prompt preset**(프롬프트 프리셋), **Agents**(에이전트), **Tools**(도구) |
+| **Story**(스토리) | **Persona**(페르소나), **Background**(배경), **Lorebooks**(로어북) |
+| **Pictures**(이미지) | **Image style**(이미지 스타일) |
+| **Behind the scenes**(무대 뒤) | **Parameters**(매개변수), **Memory & summary**(기억 및 요약), **Translation**(번역) |
 
 슬롯을 채우는 방법은 다음과 같습니다.
 
@@ -88,7 +90,7 @@ Chat Settings의 **Edit**는 이전과 같이 채팅 위에 프로필 작성기�
 
 **Export settings profile (.json)**은 백업으로 보관하거나 공유할 수 있는 `.marinara-settings-profile.json` 파일을 다운로드합니다. **Import settings profile (.json)**은 호환되는 파일로 새 프로필을 만들며, 기존 프로필을 덮어쓰지 않습니다. 예전에 내보낸 파일도 가져올 수 있습니다. 가져오기에 실패하면 **Import failed**(가져오기 실패)가 표시됩니다.
 
-프로필에는 설정만 저장되며, 제공자의 시크릿은 들어가지 않습니다. 내보내거나 가져온 프로필에는 Discord 미러 웹훅, DeepLX 주소, DeepL 키, Intiface 주소도 빠집니다. 이 설치에서 저장한 프로필에는 그대로 남습니다. 내보낸 파일에는 페르소나, 로어북, 프리셋 변수의 선택 값이 빠집니다. 이 항목들은 이 설치에 속하기 때문입니다.
+프로필에는 설정만 저장되며, 제공자의 시크릿은 들어가지 않습니다. 내보내거나 가져온 프로필에는 Discord 미러 웹훅, DeepLX 주소, DeepL 키, Intiface 주소, Music DJ 폴더도 빠집니다. 이 설치에서 저장한 프로필에는 그대로 남습니다. 내보낸 파일에는 페르소나, 로어북, 프리셋 변수의 선택 값이 빠집니다. 이 항목들은 이 설치에 속하기 때문입니다.
 
 ## Default 프로필
 
@@ -98,9 +100,7 @@ Conversation과 Roleplay에는 각각 기본 제공 **Default** 프로필이 있
 
 ## 즐겨찾는 창 배치
 
-Chat Settings 제목 표시줄의 **Reset View**(보기 초기화) 옆 별은 새 채팅에 쓸 즐겨찾는 창 배치를 저장합니다. **Profile** 드롭다운 옆의 별은 그와 달리 기본 프로필을 고릅니다. 사용 순서는 [새 채팅의 배치 고르기](chat-settings.md#choosing-a-layout-for-new-chats)를 참고하세요.
-
-새 채팅이 저장된 배치가 있는 기본 프로필을 쓰면, 그 배치가 즐겨찾는 배치보다 우선합니다. 저장된 배치가 없는 프로필은 즐겨찾는 배치에서 온 배치를 포함해 채팅의 배치를 유지합니다. 그래도 프로필은 자체 배치 안내 설정(이 설정이 없는 예전 프로필은 안내를 표시합니다)과 자체 Scoped Regex Scripts 방식을 적용하며, 방식이 없으면 프롬프트 프리셋의 기본값을 사용합니다.
+레이아웃이 저장된 프로필은 즐겨찾기 레이아웃(**Profile** 드롭다운 옆이 아닌 **Reset View** 옆의 별표)보다 우선하며, 레이아웃이 없는 프로필은 채팅의 배치를 유지합니다. [새 채팅의 레이아웃 고르기](windows-and-layouts.md#choose-a-layout-for-new-chats)를 참고하세요.
 
 ## 프로필에 담기는 것
 
@@ -147,3 +147,10 @@ Chat Settings 제목 표시줄의 **Reset View**(보기 초기화) 옆 별은 �
 - Noodle이 그 채팅의 메시지를 쓸 수 있는지 여부
 
 고급 매개변수와 이미지 캡션(켜짐 여부와 이미지를 설명하는 연결)은 그 연결에 맞춰 설정되므로, 프로필의 연결을 쓰는 채팅에서만 바뀝니다. 캐릭터 스케줄은 저장하는 채팅에서 켜거나 끈 경우에만 바뀝니다. Knowledge Retrieval, Knowledge Router, Lorebook Keeper, Expression Engine은 프롬프트 템플릿과 함께 각 채팅에서 켜고 끈 상태 그대로 유지됩니다. 이 기능들이 쓰는 소스, 로어북, 스프라이트는 각 채팅이 직접 고릅니다.
+
+## 관련 가이드
+
+- [채팅 설정 개요](chat-settings.md): 프로필에 저장되는 설정.
+- [Preset Editor와 Prompt Manager](../prompts/presets.md): 프로필에 포함할 수 있는 프롬프트 프리셋.
+- [창, 패널, 레이아웃](windows-and-layouts.md): 프로필에 저장할 수 있는 창 레이아웃.
+- [채팅 목록 관리하기](managing-chats.md#applying-a-profile-to-several-chats): 여러 채팅에 프로필 적용하기.

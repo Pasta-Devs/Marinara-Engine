@@ -26,15 +26,17 @@ Confira estes pontos, nesta ordem.
 
 Se nada ajudar, ative o **Debug mode** e leia o console do servidor. Veja [Onde buscar mais ajuda](#get-more-help).
 
+<a id="app-not-loading-on-mobile--another-device"></a>
+
 ## O aplicativo não carrega no celular / em outro dispositivo
 
-Não consegue abrir Marinara pelo celular, pelo tablet ou por outro computador?
+Um celular, tablet ou outro computador não consegue abrir Marinara. Para os passos de configuração, veja [Acesso por um celular ou tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 Na maioria das vezes, é uma destas três coisas:
 
-- **Endereço.** Por padrão, o servidor escuta em `127.0.0.1` (só este computador). Os inicializadores definem `HOST=0.0.0.0`. Se você iniciou com `pnpm start`, defina antes `HOST=0.0.0.0` no `.env`. Para o aplicativo para computador, veja [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect). Um Marinara que roda no aplicativo Android só responde a esse aplicativo.
+- **Endereço.** O tempo de espera da página se esgota. O servidor escuta em `127.0.0.1` (só este computador), a menos que `HOST=0.0.0.0` esteja definido. Os inicializadores fazem isso. Com `pnpm start` ou o aplicativo para computador, defina você mesmo. Para o aplicativo para computador, veja [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect). Para Docker, publique a porta: veja [Abrir Marinara em outro dispositivo](installation/containers.md#open-marinara-from-another-device). Um Marinara que roda no aplicativo Android responde só àquele aplicativo.
 - **Rede.** Os dois dispositivos precisam estar na mesma rede Wi-Fi, e nenhum firewall pode bloquear a porta. A porta padrão é `7860`, ou o valor da sua `PORT`.
-- **Login.** Defina um. No dispositivo bloqueado, digite o código de configuração de uso único do log do servidor, com um novo nome de usuário e uma nova senha. No Docker, encontre o código com `docker logs <container> 2>&1 | grep "setup code"`. Ou defina o login em **Settings → Advanced → Access** (Configurações → Avançado → Acesso) em um navegador que já está conectado. Em um servidor sem interface gráfica, execute `ssh -L 7860:127.0.0.1:7860 user@server`, abra `http://localhost:7860` e use **Settings**. Veja [Acesso remoto](REMOTE_ACCESS.md#option-1-login-recommended).
+- **Login.** A página diz **Access blocked** (acesso bloqueado) ou retorna **403**. Configure um login com o código de configuração de uso único do log do servidor, ou em **Settings → Advanced → Access** (Configurações → Avançado → Acesso). Veja [Opção 1: login](REMOTE_ACCESS.md#option-1-login-recommended). Se `IP_ALLOWLIST` estiver definido, adicione o endereço do dispositivo à lista ou remova essa configuração: um dispositivo que não está na lista recebe **403** mesmo com um login.
 
 Outras causas:
 
@@ -44,7 +46,8 @@ Outras causas:
 - **Host da requisição não confiável.** Para um domínio público ou de proxy reverso, adicione o nome de host exato a `TRUSTED_HOSTS` no `.env`. Endereços IP diretos continuam aceitos.
 - **Pedido de login em um nome local.** Um dispositivo em `IP_ALLOWLIST`, no Tailscale ou liberado por uma chave de [liberação para redes privadas](REMOTE_ACCESS.md#private-network-bypass-reference) só pula a senha quando abre Marinara por um endereço IP, pelo próprio nome deste computador ou por um nome em `TRUSTED_HOSTS`. Outros nomes `.local`, `.home.arpa` e de rótulo único precisam do login. Abra Marinara pelo endereço IP ou acrescente o nome a `TRUSTED_HOSTS` no `.env`. No Docker, acrescente o nome de LAN que você usa. O log do servidor mostra o dispositivo e o nome.
 - **Segredos de administrador errados demais.** Depois de 10 segredos de administrador errados diferentes em 15 minutos, as ações arriscadas desse dispositivo falham com **429 Too Many Requests**. Espere 15 minutos, ou reinicie o servidor, e depois digite o segredo certo em **Admin Access** (acesso de administrador).
-- **Ações arriscadas bloqueadas** (backups, limpeza de dados, atualizações) a partir daquele dispositivo. No próprio computador do servidor, abra **Settings → Advanced → Admin Access** (Configurações → Avançado → acesso de administrador) e clique em **Make admin secret** (criar segredo de administrador), ou defina `ADMIN_SECRET` no `.env` do servidor. Digite o segredo em **Admin Access** no outro dispositivo e clique em **Save** (salvar).
+- **Ações arriscadas bloqueadas** (backups, limpeza de dados, atualizações) nesse dispositivo. Crie um segredo de administrador no próprio computador do servidor e salve-o no outro dispositivo. Veja [Acesso de administrador](REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- <a id="installing-as-a-pwa-on-android-chrome-fails-behind-a-login"></a>**O Chrome no Android não instala Marinara como aplicativo quando há um login.** Use um endereço HTTPS, entre na conta e recarregue depois de atualizar Marinara. O aplicativo solicita o manifesto com credenciais, então o login pode continuar ativado. Se a instalação ainda estiver indisponível, confira se o proxy entrega `/manifest.json` como JSON, e não como uma página de login ou um erro.
 
 Veja [Acesso remoto](REMOTE_ACCESS.md) e as [Perguntas frequentes](FAQ.md). Se você ficou bloqueado depois de uma atualização, veja [Bloqueado depois de atualizar](REMOTE_ACCESS.md#locked-out-after-updating).
 
@@ -93,7 +96,7 @@ O servidor está rodando, mas o navegador mostra uma página em branco, ou o apl
 1. Recarregue a página de forma forçada.
 2. Se isso não resolver, abra **Settings → Advanced → Updates** (Configurações → Avançado → Atualizações) e clique em **Refresh App** (atualizar o aplicativo).
 
-O **Refresh App** remove o service worker do navegador (um script em segundo plano que mostra notificações) e tudo o que uma versão mais antiga do Marinara guardou para o aplicativo, e depois recarrega a página. Ele não altera os seus dados nem atualiza o servidor. Para atualizar o próprio aplicativo, veja [Atualizando Marinara Engine](UPGRADING.md).
+O **Refresh App** recarrega a versão atual da página e mantém os seus dados. Veja [Atualizar o aplicativo no navegador](UPGRADING.md#refresh-the-app-in-your-browser).
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 
@@ -121,17 +124,9 @@ As versões mais novas do Marinara armazenam os registros de cada chat (mensagen
 
 Marinara bloqueia os downgrades evidentes. O inicializador pula uma atualização automática que levaria a uma versão incompatível, e o atualizador dentro do aplicativo mostra um erro que aponta para cá.
 
-Se você atualizou e depois voltou para uma versão anterior, restaure o backup que fez antes da atualização. Veja [Como voltar para uma versão anterior](UPGRADING.md#downgrading-to-an-older-version). Os detalhes técnicos vêm a seguir.
+Se você atualizou e depois voltou para uma versão anterior, restaure o backup que fez antes da atualização. Veja [Como voltar para uma versão anterior](UPGRADING.md#downgrading-to-an-older-version), que também explica os formatos de armazenamento.
 
-A versão 2.5.4 usa o formato de armazenamento 13. As versões antigas não conseguem ler os dados nesse formato com segurança. Para voltar à versão 2.5.3, restaure um backup completo feito antes da atualização.
-
-Os formatos 8, 9 e 10 acrescentaram os avatares MMD, os vínculos entre conexões e contas e os avatares GLB/FBX. A partir do formato 11, as personas passaram a ser salvas como cards de personagem. O formato 12 transferiu as personas para a tabela de personagens. O formato 13 transferiu as entradas de **Chat Summary** dos metadados do chat para uma tabela separada.
-
-O formato 12 mantém os arquivos antigos das personas em `storage/tables/personas.pre-v12/`, inclusive as cópias `.pre-v11` que já existiam.
-
-A partir do formato 8, para voltar a uma versão anterior, você precisa de um backup completo feito antes da atualização correspondente. O comando abaixo só converte estruturas antigas de arquivos de chat. Não mude o número do formato manualmente. Veja [Como voltar para uma versão anterior](UPGRADING.md#downgrading-to-an-older-version).
-
-Para dados abaixo do formato 8, converta a estrutura dos arquivos de chat:
+O comando abaixo funciona só para dados abaixo do formato de armazenamento 8. Ele converte a estrutura dos arquivos de chat:
 
 1. Pare o servidor do Marinara.
 2. Na pasta do Marinara, execute:
@@ -152,44 +147,15 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ## Problemas de instalação e de inicialização
 
-### Termux: CANNOT LINK EXECUTABLE "node"
-
-O Termux mostra `CANNOT LINK EXECUTABLE "node"` com `cannot locate symbol` ou `library ... not found`. O Node.js foi atualizado sem o resto do Termux. O APK para Termux, `marinara-engine-android.apk`, pode então parar com **Could not verify that this Marinara Android build can safely read your stored data**. Os seus dados não são a causa, e instalar o APK de novo não resolve.
-
-1. No Termux, execute:
-
-   ```bash
-   pkg upgrade -y
-   ```
-
-2. Toque em **Install / Start Marinara** no APK para Termux. Em uma instalação manual, execute `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
-
-Se a atualização perguntar se você quer manter um arquivo de configuração, pressione Enter para manter o seu. Os inicializadores e os APKs para Termux atuais fazem essa atualização por conta própria.
-
-### Termux: o heap do JavaScript fica sem memória ao compilar o cliente
-
-O Vite para com `Reached heap limit` ou `JavaScript heap out of memory`. Atualize e execute `./start-termux.sh` de novo. As compilações do cliente usam um heap próprio de 1536 MiB, limitado à metade da RAM do aparelho, mas nunca abaixo de 1280 MiB. Um limite de heap que você definiu em `NODE_OPTIONS` tem prioridade, então remova uma configuração antiga de 1024 MiB. Feche outros aplicativos antes de tentar de novo. Celulares com menos de cerca de 3 GB de RAM ainda podem ficar sem memória. Não exclua os seus chats nem o perfil para corrigir uma falha de compilação.
-
 ### Desktop: o heap do JavaScript fica sem memória ao verificar os tipos do cliente
 
 A compilação para e diz `The client type-check needs about 2.5 GiB of Node.js heap`. O limite no seu `NODE_OPTIONS` é pequeno demais, e a compilação mantém um limite que você definiu. Aumente `--max-old-space-size` para 2560 ou mais. Se `NODE_OPTIONS` tiver `--max-old-space-size-percentage`, aumente essa opção, porque ela tem prioridade sobre a outra. Ou remova as duas opções. Depois execute o inicializador de novo. Os seus dados não são afetados.
 
-### Termux: arquivo do convidado multijogador ausente
+### O servidor não volta após Restart Server
 
-A inicialização informa que falta `packages/client/dist/multiplayer/guest.js`. Atualize Marinara e execute `./start-termux.sh` de novo, que roda a compilação completa do cliente. Não é preciso ativar o multijogador.
+Inicie Marinara com `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` ou `pnpm start`. Esses comandos mantêm o servidor ligado ao inicializador e iniciam um substituto depois que o processo antigo termina. O reinício pelo aplicativo fecha as conexões que ficaram abertas após quatro segundos e força a saída após oito. Uma saída forçada pode interromper gravações pendentes. Execuções diretas com `node` e os processos que monitoram arquivos durante o desenvolvimento não são substituídos: pare e reinicie esses processos você mesmo. O Docker usa a política de reinício do contêiner. No Windows, pressione <kbd>Ctrl</kbd>+<kbd>C</kbd> no console do inicializador e espere **Shutdown complete** (desligamento concluído) antes de fechá-lo.
 
-### Termux: o servidor para quando você abre Marinara, ou o Sharp não carrega
-
-O Sharp é a biblioteca de imagens que Marinara usa para miniaturas e sprites. No Android, ele roda por meio de uma alternativa em WebAssembly. Atualize Marinara e deixe o inicializador reinstalar as dependências. Se o servidor parar antes que você consiga atualizar, repare a instalação manualmente no Termux:
-
-```bash
-cd ~/Marinara-Engine
-rm -f node_modules/.modules.yaml
-SHARP_IGNORE_GLOBAL_LIBVIPS=1 pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile --prefer-offline
-./start-termux.sh
-```
-
-Os seus chats e configurações não são alterados. Se o Sharp ainda não carregar, Marinara continua rodando com o processamento de imagens desligado. As miniaturas já criadas continuam aparecendo, as novas usam a imagem em tamanho original, e a geração de sprites e a remoção de plano de fundo integrada ficam indisponíveis. Não substitua o Sharp por outra versão. Guarde a saída completa do erro para o relato.
+Não inicie um segundo servidor com a mesma pasta de dados enquanto o primeiro ainda estiver rodando. Pare antes um processo que tenha sobrado.
 
 <a id="browser-opens-before-startup-finishes"></a>
 
@@ -252,7 +218,7 @@ O **Memory Recall** procura mensagens anteriores que não cabem mais no prompt e
 1. Abra **Chat Settings → Memory Recall** e confirme que **Enable Memory Recall** está ligado.
 2. Abra **Access memories for this chat**. Em **Memories for This Chat**, olhe o status de cada trecho.
 3. **Waiting for vector** significa que a lembrança ainda está sendo processada. Espere e depois converse de novo.
-4. **Embedding unavailable** significa que nenhuma fonte de embedding funciona. Configure uma conta de embedding ou deixe o modelo embutido carregar. Para usar uma mesma fonte em todos os chats, escolha-a na tarefa **Embeddings**, na página **Jobs** (tarefas) de **Connections**.
+4. **Embedding unavailable** significa que nenhuma fonte de embedding funciona. Configure uma conta de embedding ou deixe o modelo embutido carregar. Para usar uma mesma fonte em todos os chats, escolha-a na tarefa **Embeddings**, na aba **Jobs** (tarefas) de **Connections**.
 
 Uma lembrança só é criada depois de pelo menos 5 mensagens novas. A recuperação mostra só as lembranças que combinam bem com a sua mensagem nova, então ela pode não retornar nada mesmo quando há lembranças.
 
@@ -266,7 +232,7 @@ Um pontinho que não pisca no botão **Chat Settings**, ou um aviso de que o Adv
 2. Clique em **Fix**. Ele conserta todas as cenas que puder com o Helper model (modelo auxiliar) e nunca altera resumos que você editou.
 3. Selecione o número de cada cena em **need your review** (precisam da sua revisão), confira o texto e os personagens dela em **Access memories for this chat** e clique em **Save correction** (salvar correção).
 
-Se o **Fix** parar com um erro, confira a conta do Helper model e depois clique em **Resume processing** (retomar o processamento) ou em **Fix** de novo. Veja [Corrigir problemas de memória](agents/memory.md#fixing-memory-problems).
+Se o **Fix** parar com um erro, confira a conta do Helper model e depois clique em **Resume processing** (retomar o processamento) ou em **Fix** de novo. Veja [Corrigir problemas de memória](agents/advanced-memory.md#fixing-memory-problems).
 
 ### Os resumos não estão sendo gerados
 
@@ -334,7 +300,7 @@ Se o modelo devolve um JSON quebrado (texto estruturado), Marinara abre a janela
 ## Voz, chamadas e TTS
 
 - **Os personagens não falam em uma chamada.** A tarefa **Voice** (voz) não tem modelo. Abra **Connections**, clique em **All jobs** (todas as tarefas), clique em **Voice** e escolha um modelo de voz. Depois clique na engrenagem dela e escolha uma voz. Um personagem sem voz aparece só em texto.
-- **A fala para com "No audio after N s".** O seu servidor de voz é mais lento do que o tempo que Marinara espera, o que é comum em um servidor local rodando num notebook. `N` é o seu tempo limite atual. Aumente **Request timeout (seconds)** (tempo limite da requisição, em segundos) em **More** (mais), dentro de **Voice settings** (configurações de voz; a engrenagem ao lado de **Voice** na página **Jobs**), ou na janela **Edit model** (editar modelo) do modelo de áudio que a mensagem indica. Veja [Tempo limite da requisição](media/tts-setup.md#request-timeout).
+- **A fala para com "No audio after N s".** O seu servidor de voz é mais lento do que o tempo que Marinara espera, o que é comum em um servidor local rodando num notebook. `N` é o seu tempo limite atual. Aumente **Request timeout (seconds)** (tempo limite da requisição, em segundos) em **More** (mais), dentro de **Voice settings** (configurações de voz; a engrenagem ao lado de **Voice** na aba **Jobs**), ou na janela **Edit model** (editar modelo) do modelo de áudio que a mensagem indica. Veja [Tempo limite da requisição](media/tts-setup.md#request-timeout).
 - **O microfone não funciona.** Instale o **Calls** em **Agents → Agent Organizer**. Depois abra **Connections**, encontre **Local speech model** no cartão **On this device**, escolha um modelo Whisper e clique em **Download Whisper**. O Firefox precisa disso porque não tem reconhecimento de fala no navegador. Desinstalar o Calls exclui os modelos Whisper dele. Você também pode usar o seu próprio servidor: veja [Use o seu próprio servidor de speech-to-text](conversation/calls.md#use-your-own-speech-to-text-server).
 - **"This device can't run the local model for this."** (Este dispositivo não consegue rodar o modelo local para isso.) O Android e os Macs com processador Intel não conseguem rodar os modelos pequenos do Marinara: a busca própria, as vozes integradas, o modelo de fala local e o leitor de humor dos avatares. A mensagem diz o que usar no lugar, como [o seu próprio servidor de speech-to-text](conversation/calls.md#use-your-own-speech-to-text-server). Uma versão Lite não inclui esses modelos, então ali a mensagem diz que eles precisam de uma instalação completa.
 
@@ -349,13 +315,15 @@ O modo Spotify do agente Music DJ usa OAuth, um login delegado no qual o Spotify
 
 A solução mais limpa é servir Marinara por HTTPS.
 
+## Agendas e horários
+
+### As agendas do Conversation ou o Noodle usam o fuso horário errado, ou mostram `Etc/Unknown`
+
+Para as agendas do Conversation, escolha **Schedule timezone** nas Chat Settings do Conversation ou no editor de agenda de um personagem. **Use device** redefine a escolha.
+
+Para o Noodle ou outras tarefas do servidor, remova qualquer linha `TZ=` vazia do `.env` e reinicie Marinara, para que ele use o fuso horário do host. Para definir um fuso, use um nome IANA, como `TZ=Europe/Warsaw`.
+
 ## Armazenamento e dados
-
-### O servidor não volta após Restart Server
-
-Inicie Marinara com `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` ou `pnpm start`. Esses comandos mantêm o servidor ligado ao inicializador e iniciam um substituto depois que o processo antigo termina. O reinício pelo aplicativo fecha as conexões que ficaram abertas após quatro segundos e força a saída após oito. Uma saída forçada pode interromper gravações pendentes. Execuções diretas com `node` e os processos que monitoram arquivos durante o desenvolvimento não são substituídos: pare e reinicie esses processos você mesmo. O Docker usa a política de reinício do contêiner. No Windows, pressione <kbd>Ctrl</kbd>+<kbd>C</kbd> no console do inicializador e espere **Shutdown complete** (desligamento concluído) antes de fechá-lo.
-
-Não inicie um segundo servidor com a mesma pasta de dados enquanto o primeiro ainda estiver rodando. Pare antes um processo que tenha sobrado.
 
 ### A inicialização diz que outro processo pode estar usando a pasta de dados
 
@@ -390,12 +358,6 @@ Marinara lê cards `.charx`, pacotes `.marinara`, pacotes de agente e repositór
 
 **Package contains too many files** significa que um pacote de agente ou um repositório tem mais de 8.192 arquivos. **.marinara package has too many entries** significa que um pacote `.marinara` tem mais de 8. Remova os arquivos a mais e tente de novo.
 
-### As agendas do Conversation ou o Noodle usam o fuso horário errado, ou mostram `Etc/Unknown`
-
-Para as agendas do Conversation, escolha **Schedule timezone** nas Chat Settings do Conversation ou no editor de agenda de um personagem. **Use device** redefine a escolha.
-
-Para o Noodle ou outras tarefas do servidor, remova qualquer linha `TZ=` vazia do `.env` e reinicie Marinara, para que ele use o fuso horário do host. Para definir um fuso, use um nome IANA, como `TZ=Europe/Warsaw`.
-
 <a id="desktop-app-problems"></a>
 
 ## Problemas no aplicativo para computador
@@ -419,7 +381,7 @@ Estes problemas são do [aplicativo para computador](installation/desktop-app.md
 
 ## Problemas no aplicativo Android
 
-Estes problemas são do [aplicativo Android](installation/android-app.md), `marinara-engine-android-app.apk`. Para Marinara no Termux, veja [Problemas no Android](#android-problems).
+Estes problemas são do [aplicativo Android](installation/android-app.md), `marinara-engine-android-app.apk`. Para Marinara no Termux, veja [Problemas no Termux](#termux-problems).
 
 | Mensagem ou sintoma | Solução |
 | --- | --- |
@@ -436,7 +398,9 @@ Estes problemas são do [aplicativo Android](installation/android-app.md), `mari
 
 <a id="android-problems"></a>
 
-## Problemas no Android
+<a id="termux-problems"></a><a id="problemas-no-android"></a>
+
+## Problemas no Termux
 
 Estes problemas são do Marinara no Termux, com ou sem o APK para Termux, `marinara-engine-android.apk`. Aqui, "o aplicativo" significa o APK para Termux. Para o aplicativo Android que não precisa do Termux, veja [Problemas no aplicativo Android](#android-app-problems).
 
@@ -472,6 +436,41 @@ Os APKs antigos entram em `/android-login` com o valor de `cat ~/.marinara-engin
 
 O comando local `mari` lê o mesmo arquivo automaticamente. Não coloque o segredo em capturas de tela nem em relatos de problemas.
 
+### Termux: CANNOT LINK EXECUTABLE "node"
+
+O Termux mostra `CANNOT LINK EXECUTABLE "node"` com `cannot locate symbol` ou `library ... not found`. O Node.js foi atualizado sem o resto do Termux. O APK para Termux, `marinara-engine-android.apk`, pode então parar com **Could not verify that this Marinara Android build can safely read your stored data**. Os seus dados não são a causa, e instalar o APK de novo não resolve.
+
+1. No Termux, execute:
+
+   ```bash
+   pkg upgrade -y
+   ```
+
+2. Toque em **Install / Start Marinara** no APK para Termux. Em uma instalação manual, execute `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
+
+Se a atualização perguntar se você quer manter um arquivo de configuração, pressione Enter para manter o seu. Os inicializadores e os APKs para Termux atuais fazem essa atualização por conta própria.
+
+### Termux: o heap do JavaScript fica sem memória ao compilar o cliente
+
+O Vite para com `Reached heap limit` ou `JavaScript heap out of memory`. Atualize e execute `./start-termux.sh` de novo. As compilações do cliente usam um heap próprio de 1536 MiB, limitado à metade da RAM do aparelho, mas nunca abaixo de 1280 MiB. Um limite de heap que você definiu em `NODE_OPTIONS` tem prioridade, então remova uma configuração antiga de 1024 MiB. Feche outros aplicativos antes de tentar de novo. Celulares com menos de cerca de 3 GB de RAM ainda podem ficar sem memória. Não exclua os seus chats nem o perfil para corrigir uma falha de compilação.
+
+### Termux: arquivo do convidado multijogador ausente
+
+A inicialização informa que falta `packages/client/dist/multiplayer/guest.js`. Atualize Marinara e execute `./start-termux.sh` de novo, que roda a compilação completa do cliente. Não é preciso ativar o multijogador.
+
+### Termux: o servidor para quando você abre Marinara, ou o Sharp não carrega
+
+O Sharp é a biblioteca de imagens que Marinara usa para miniaturas e sprites. No Android, ele roda por meio de uma alternativa em WebAssembly. Atualize Marinara e deixe o inicializador reinstalar as dependências. Se o servidor parar antes que você consiga atualizar, repare a instalação manualmente no Termux:
+
+```bash
+cd ~/Marinara-Engine
+rm -f node_modules/.modules.yaml
+SHARP_IGNORE_GLOBAL_LIBVIPS=1 pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile --prefer-offline
+./start-termux.sh
+```
+
+Os seus chats e configurações não são alterados. Se o Sharp ainda não carregar, Marinara continua rodando com o processamento de imagens desligado. As miniaturas já criadas continuam aparecendo, as novas usam a imagem em tamanho original, e a geração de sprites e a remoção de plano de fundo integrada ficam indisponíveis. Não substitua o Sharp por outra versão. Guarde a saída completa do erro para o relato.
+
 ### A atualização no Android para com exit status 134
 
 O Android ficou sem memória durante uma etapa de compilação. Execute o inicializador de novo:
@@ -496,7 +495,7 @@ Isente o Termux da otimização de bateria, permita a atividade em segundo plano
 
 ### A atualização no Android fica sem espaço ao instalar as dependências
 
-Um consumo temporário grande durante uma atualização normalmente vem do repositório de dependências do pnpm, depois de várias versões ou de uma reinstalação interrompida. O inicializador atual remove os pacotes antigos, e as atualizações dentro do aplicativo instalam só os pacotes do Android. Se um inicializador antigo encheu o dispositivo, libere o espaço e tente de novo:
+Um consumo temporário grande durante uma atualização normalmente vem do repositório de dependências do pnpm, depois de várias versões ou de uma reinstalação interrompida. O inicializador remove os pacotes antigos, e as atualizações dentro do aplicativo instalam só os pacotes do Android. Se o dispositivo ainda estiver cheio, libere o espaço e tente de novo:
 
 ```bash
 cd Marinara-Engine
@@ -505,7 +504,7 @@ pnpm store prune
 ./start-termux.sh
 ```
 
-Não exclua `data`, `storage` nem `marinara-engine.db`, porque eles podem conter os seus chats e configurações. Se ainda parar, copie as linhas a partir de `Installing dependencies` e inclua no relato o espaço livre e a memória do celular.
+Não exclua as pastas `data` ou `storage`, porque elas contêm os seus chats e configurações. Se ainda parar, copie as linhas a partir de `Installing dependencies` e inclua no relato o espaço livre e a memória do celular.
 
 ### A atualização dentro do aplicativo falha ao trocar entre Stable e Staging no Android
 
@@ -519,6 +518,8 @@ pnpm store prune
 
 ## Problemas no Docker
 
+Se uma Server Extension disser que nenhum sandbox compatível está disponível em um contêiner, veja [Uma Server Extension diz que nenhum sandbox compatível está disponível](#a-server-extension-says-no-supported-sandbox-is-available).
+
 ### Permissão negada no contêiner ao montar um volume
 
 - Volume nomeado depois de uma atualização: execute `docker compose pull && docker compose up -d`. A imagem oficial corrige a propriedade dos arquivos na inicialização.
@@ -528,6 +529,29 @@ pnpm store prune
 ### O contêiner Lite falha em um Raspberry Pi 4
 
 Se a imagem lite reinicia sempre que envia uma requisição de IA em um Raspberry Pi 4 ou em um dispositivo ARM parecido, veja o código de saída. A saída 132 ou SIGILL (a CPU encontrou uma instrução que não consegue executar) aponta para um problema conhecido, vindo do projeto de origem, na compilação do Node da imagem lite em alguns chips ARM. Use a imagem comum nesse dispositivo.
+
+## Problemas com extensões
+
+### A seção External Extensions não aparece em Addons
+
+A seção fica escondida até que as duas travas sejam abertas.
+
+1. Defina `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` do host.
+2. Espere um momento, depois abra **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo), role até abaixo dos controles de exclusão de dados e ative **Allow third-party extension imports**.
+
+Se o botão liga/desliga estiver desativado, a variável do host ainda está como falsa ou o aplicativo ainda não percebeu a mudança. Confirme que você editou o `.env` ativo descrito em [Configuração do servidor](CONFIGURATION.md). No Docker, normalmente é `/app/data/.env`.
+
+Quando Marinara roda no celular pelo [aplicativo Android](installation/android-app.md), o botão fica sempre desativado, e **External Extensions** mostra uma mensagem no lugar dos botões de importação. Para usar extensões de outras pessoas, abra **Settings → Advanced → Engine in This App** (Configurações → Avançado → Engine neste aplicativo), toque em **Connect to another device** (conectar a outro dispositivo) e conecte-se a um Marinara em um computador.
+
+Enquanto uma das travas estiver fechada, os registros de extensões externas não aparecem nem podem rodar. Abrir as travas de novo não as reativa.
+
+### Uma extensão de navegador importada aparece, mas não funciona
+
+Abra-a em **Settings → Addons → External Extensions** e leia **Requested access** (acesso solicitado). Os pacotes antigos `marinara.extension` v1 sem declaração de capacidades mostram **Full page access**. Aprove apenas o hash exato que você inspecionou e em que confia.
+
+Um pacote exportado de novo com uma lista de capacidades vazia é tratado como uma extensão segura de sandbox, e o código que precisa do DOM da página não funciona. Acrescente `full_page_access` ao manifesto dele só se você aceita que o código tenha acesso à página inteira, ao armazenamento do navegador, às APIs de rede e à sua sessão.
+
+Depois de desativar uma extensão com acesso à página inteira, recarregue Marinara se sobrar algum item da barra de ferramentas, alguma sobreposição ou algum listener. A limpeza é feita da melhor forma possível, porque o código da página pode causar efeitos colaterais que Marinara não acompanha.
 
 <a id="a-server-extension-says-no-supported-sandbox-is-available"></a>
 
@@ -554,29 +578,6 @@ O perfil seccomp padrão do Docker se adapta às capacidades adicionadas, então
 
 Windows, Android e outros hosts sem suporte recusam a execução de Server Extensions. As Browser Extensions continuam rodando no sandbox delas.
 
-## Problemas com extensões
-
-### A seção External Extensions não aparece em Addons
-
-A seção fica escondida até que as duas travas sejam abertas.
-
-1. Defina `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` do host.
-2. Espere um momento, depois abra **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo), role até abaixo dos controles de exclusão de dados e ative **Allow third-party extension imports**.
-
-Se o botão liga/desliga estiver desativado, a variável do host ainda está como falsa ou o aplicativo ainda não percebeu a mudança. Confirme que você editou o `.env` ativo descrito em [Configuração do servidor](CONFIGURATION.md). No Docker, normalmente é `/app/data/.env`.
-
-Quando Marinara roda no celular pelo [aplicativo Android](installation/android-app.md), o botão fica sempre desativado, e **External Extensions** mostra uma mensagem no lugar dos botões de importação. Para usar extensões de outras pessoas, abra **Settings → Advanced → Engine in This App** (Configurações → Avançado → Engine neste aplicativo), toque em **Connect to another device** (conectar a outro dispositivo) e conecte-se a um Marinara em um computador.
-
-Enquanto uma das travas estiver fechada, os registros de extensões externas não aparecem nem podem rodar. Abrir as travas de novo não as reativa.
-
-### Uma extensão de navegador importada aparece, mas não funciona
-
-Abra-a em **Settings → Addons → External Extensions** e leia **Requested access** (acesso solicitado). Os pacotes antigos `marinara.extension` v1 sem declaração de capacidades mostram **Full page access**. Aprove apenas o hash exato que você inspecionou e em que confia.
-
-Um pacote exportado de novo com uma lista de capacidades vazia é tratado como uma extensão segura de sandbox, e o código que precisa do DOM da página não funciona. Acrescente `full_page_access` ao manifesto dele só se você aceita que o código tenha acesso à página inteira, ao armazenamento do navegador, às APIs de rede e à sua sessão.
-
-Depois de desativar uma extensão com acesso à página inteira, recarregue Marinara se sobrar algum item da barra de ferramentas, alguma sobreposição ou algum listener. A limpeza é feita da melhor forma possível, porque o código da página pode causar efeitos colaterais que Marinara não acompanha.
-
 <a id="multiplayer-connection-or-turn-problems"></a>
 
 ## Problemas de conexão ou de turnos no multijogador
@@ -584,7 +585,7 @@ Depois de desativar uma extensão com acesso à página inteira, recarregue Mari
 | Sintoma | Solução |
 | --- | --- |
 | Controles indisponíveis | Defina `MULTIPLAYER_ENABLED=true` no `.env` de cada jogador, reinicie o Marinara e selecione **Enable multiplayer** (Ativar o multiplayer). O aplicativo nativo para Android não pode entrar como convidado. |
-| Não é possível iniciar a hospedagem | Confira os caminhos do certificado e da chave no `.env` do anfitrião. Use uma porta livre para a sala, como `7861`. Veja [Preparar o endereço HTTPS do anfitrião](CONFIGURATION.md#prepare-the-hosts-https-address). |
+| Não é possível iniciar a hospedagem | Confira os caminhos do certificado e da chave no `.env` do anfitrião. Use uma porta livre para a sala, como `7861`. Veja [Preparar o endereço HTTPS do anfitrião](settings/multiplayer.md#prepare-the-hosts-https-address). |
 | O convite não funciona | Confira se o Engine do convidado consegue acessar a porta da sala e confia no certificado para aquele nome de host exato. No Tailscale, conecte ambos os Engines à mesma rede e use o nome completo que termina em `.ts.net`. Mantenha a verificação de certificados ativa e a porta normal do Marinara privada. |
 | O certificado mudou | Peça outro código. Confira o valor de **Host fingerprint** (Impressão digital do anfitrião) com o anfitrião antes de digitar a senha. |
 | Aguardando aprovação | Peça ao anfitrião que abra **Players** (Jogadores) e selecione **Approve** (Aprovar). O histórico só aparece depois da aprovação. |
@@ -592,15 +593,11 @@ Depois de desativar uma extensão com acesso à página inteira, recarregue Mari
 | O jogo continua em espera | Confira **Players**. Se alguém estiver offline, o anfitrião pode escolher **Record pass** (Registrar passe), **Remove player** (Remover jogador) ou **Pause session** (Pausar a sessão). |
 | Game Master indisponível | Confira a conexão de IA do anfitrião e o limite de geração. Se a configuração falhou, selecione **Start game** (Iniciar o jogo) de novo. Se aparecer **Try the round again** (Tentar a rodada de novo), use essa opção para manter as ações de todos. |
 | Rodada interrompida | Confira primeiro a narração e o estado do jogo que foram salvos. Se o GM respondeu, mas houve uma falha ao salvar as alterações dos personagens, **Try the round again** conclui o salvamento. **Resume session** (Retomar a sessão) salva as alterações pendentes e segue em frente. |
-| Comando restrito ou mídia ausente | Peça ao anfitrião que permita aos convidados [compartilhar uma cena](CONFIGURATION.md#share-a-scene). Para os comandos, veja a [compatibilidade do multijogador](development/multiplayer.md#command-and-feature-compatibility). Nunca instale arquivos ou extensões enviados por outro jogador. |
+| Comando restrito ou mídia ausente | Peça ao anfitrião que permita aos convidados [compartilhar uma cena](settings/multiplayer.md#share-a-scene). Para os comandos, veja [O que funciona em uma sala compartilhada](settings/multiplayer.md#what-works-in-a-shared-room). Nunca instale arquivos ou extensões enviados por outro jogador. |
 
 Se a ficha mudou durante a edição, copie as alterações que quiser manter. Escolha **Discard edits** (Descartar alterações) para carregar a ficha mais recente e refaça as alterações. Se **Character** (Personagem) não aparecer, confira se os dois jogadores atualizaram o Marinara e se o anfitrião já iniciou o jogo.
 
 Ao relatar um erro de conexão, inclua o modo, a plataforma, o erro visível e se a aprovação funcionou. Não publique convites, senhas de sala, tokens de sessão, históricos privados nem chaves de API.
-
-## A instalação como PWA no Chrome do Android falha atrás de um login
-
-Use um endereço HTTPS, entre na conta e recarregue depois de atualizar Marinara. O aplicativo solicita o manifesto com credenciais, então o login pode continuar ativado. Se a instalação ainda estiver indisponível, confira se o proxy entrega `/manifest.json` como JSON, e não como uma página de login ou um erro.
 
 <a id="get-more-help"></a>
 
@@ -626,6 +623,7 @@ Depois procure a comunidade:
 - [Como configurar o Built-in model](connections/local-model.md)
 - [Game Mode: primeiros passos](game/getting-started.md)
 - [Visão geral das configurações](settings/settings-overview.md)
+- [Multijogador](settings/multiplayer.md)
 
 <details>
 <summary>Para mantenedores: como atualizar os runtimes locais fixados</summary>

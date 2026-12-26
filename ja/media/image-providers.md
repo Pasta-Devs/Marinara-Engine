@@ -12,7 +12,7 @@ APIキーとは、サービスが発行する秘密のコードで、Marinaraが
 4. **Connect**(接続)をクリックします。Marinaraがアカウントをテストします。
 5. **Found in … — use it for:**の下で**Images**にチェックを入れます。サービスがモデル一覧を提供しない場合は、行にモデルIDを入力します。**Done**(完了)をクリックします。
 6. 画像モデルを開き、**Test image**(画像をテスト)をクリックします。Marinaraが小さなテスト画像を作ります。
-7. 手順5で**Images**にチェックを入れると、**Connections**パネルの**Jobs**(役割)ページで**Images**も設定されます。後から変更するには、そこで**Images**をクリックします。
+7. 手順5で**Images**にチェックを入れると、**Connections**パネルの**Jobs**(役割)タブで**Images**も設定されます。後から変更するには、そこで**Images**をクリックします。
 
 アカウントに別の画像モデルを追加するには、そのアカウントの**⋯**メニューを開き、**Add model**(モデルを追加)をクリックします。ウィンドウ全体については[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
 
@@ -94,7 +94,7 @@ GPT Image 2.6は、短いループGIFも作れます。MarinaraがGIFを依頼�
 | 送る画像 | なし。GIFはプロンプトだけから描かれます |
 | 透過背景 | 非対応 |
 
-OpenAIはもっと多くのフレームを認めていますが、1つのGIFに使えるピクセル数を公開していないため、Marinaraは小さなフレーム12枚までにとどめます。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT**、ToAPIs、その他のサービスはGIFを作れません。Marinaraはこうしたリクエストを何も送らないうちに拒否するので、料金はかかりません。**OpenAI-compatible**(OpenAI互換)のアカウントは、OpenAIと同じように試します。
+OpenAIはもっと多くのフレームを認めていますが、1つのGIFに使えるピクセル数を公開していないため、Marinaraは小さなフレーム12枚までにとどめます。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT**、その他のサービスはGIFを作れません。Marinaraはこうしたリクエストを何も送らないうちに拒否するので、料金はかかりません。**OpenAI-compatible**(OpenAI互換)のアカウントは、OpenAIと同じように試します。
 
 失敗したGIFが静止画に置き換えられることはありません。サービスが静止画を返した場合、リクエストは失敗します。**Images**(画像)の役割の**If it fails**(失敗したとき)のモデルは、GIFを作れる場合にだけ試されます。
 
@@ -213,7 +213,7 @@ Marinaraに値を入れてほしい位置に、ワークフロー内で次のテ
 
 どのサービスにも**Prompt prefix**と**Negative prefix**の欄もあります。ここに入れたテキストは、このモデルで送るすべてのプロンプトの先頭に追加されます。AUTOMATIC1111 / ForgeとComfyUIには**Clip skip**欄があります。AUTOMATIC1111 / Forgeにはさらに**Restore faces**トグルがあります。ComfyUIには、参照画像がないときに1x1のプレースホルダー画像をアップロードするトグルがあります。これは、参照画像のプレースホルダーを含むカスタムワークフローでだけ意味を持ちます。NovelAIには**Guidance rescale**と**UC preset**があります。
 
-NovelAIの**Steps**と**Prompt guidance**はデフォルトでは空欄で、これは**Automatic**(自動)を意味します。Marinaraは、そのモデルに対するNovelAI自身のデフォルト値を送ります。この値は空欄の中に表示されます。ステップ数は23、ガイダンスはV5で7、V4.5で5、V4で5.5です。自分の値を使うには、数値を入力します。自動に戻すには、欄を空にします。この設定ができる前に、以前の組み込みの値である28ステップまたはガイダンス6で保存された接続は、自動の値を使うようになりました。
+NovelAIの**Steps**と**Prompt guidance**はデフォルトでは空欄で、これは**Automatic**(自動)を意味します。Marinaraは、そのモデルに対するNovelAI自身のデフォルト値を送ります。この値は空欄の中に表示されます。ステップ数は23、ガイダンスはV5で7、V4.5で5、V4で5.5です。自分の値を使うには、数値を入力します。自動に戻すには、欄を空にします。
 
 NovelAIには、デフォルトでオフの**Background dataset for backgrounds**(背景に背景データセットを使う)もあります。オンにすると、V4.5とV5のモデルでは、背景画像(キャラクターやペルソナのGalleryの背景、チャットやIllustratorのシーン背景、チャットのギャラリーの場所の画像、ゲームの背景)のプロンプトの先頭に、NovelAIの`background dataset`タグが追加されます。NovelAIの背景データセットは写真風の画像になりやすいため、アニメ調のチャットに背景を合わせたい場合は、オフのままにしてください。
 
@@ -256,13 +256,15 @@ NovelAIの精密な参照画像は、`nai-diffusion-4-5-full`や`nai-diffusion-5
 
 この料金に上限を設けるには、接続のNovelAI設定で**Reference pictures per image**(画像1枚あたりの参照画像数)を設定します。空欄のままなら無制限です。スタイルの参照画像も数に含まれます。チャットの画像(Illustrator、自撮り写真、Regenerate)の参照画像が上限を超えると、Marinaraはロアブックの画像、Mapsの場所の画像、衣装の画像の順に外し、キャラクター自身の画像を最も長く残します。Game Modeやエージェントパッケージなど、同じ接続へ送るほかの機能では、先頭の画像を残します。0にすると参照画像をまったく送りません。
 
-V5では、チャットの画像(Illustrator、自撮り写真、Regenerate)で、それぞれの参照画像の用途をNovelAIに伝えます。アバター、Character Sheet、変身の画像はキャラクターが誰かを示すため、**Prefer same outfit**(同じ衣装を優先)をオフにして送り、プロンプトの服装を優先します。着用中の衣装の画像ではオンにして、衣装を保ちます。ワードローブで**Only the outfit**(衣装のみ)と指定した画像は、NovelAIのOutfit referenceとして送り、顔ではなく服を取り込みます。プロンプトに1語か2語でも服装を記すと、よりうまく働きます。プロンプトに服装がない場合でも、NovelAIは参照画像から衣装をコピーします。場所とロアブックの画像は、これまでどおり送ります。
+V5では、チャットの画像(Illustrator、自撮り写真、Regenerate)で、それぞれの参照画像の用途をNovelAIに伝えます。アバター、Character Sheet、変身の画像はキャラクターが誰かを示すため、**Prefer same outfit**(同じ衣装を優先)をオフにして送り、プロンプトの服装を優先します。着用中の衣装の画像ではオンにして、衣装を保ちます。ワードローブで**Only the outfit**(衣装のみ)と指定した画像は、NovelAIのOutfit referenceとして送り、顔ではなく服を取り込みます。プロンプトに1語か2語でも服装を記すと、よりうまく働きます。プロンプトに服装がない場合でも、NovelAIは参照画像から衣装をコピーします。場所とロアブックの画像は、通常の設定のまま送ります。
 
 **Character references without their art style**(画風を含めずにキャラクターを参照)は、これらの画像をNovelAIのCharacter & StyleではなくCharacter referenceとして送ります。画像はキャラクターの特徴と服装を伝え、プロンプトのスタイルタグで画風を決められます。キャラクターのワードローブで衣装を生成するときに送るアバター画像や、Otome Hearthなどのエージェントパッケージが描くキャラクターも対象です。デフォルトはオフで、V5だけに適用されます。
 
-## メディア生成リクエストを順番に処理
+<a id="queue-media-generation-requests"></a>
 
-**Queue media generation requests**(メディア生成リクエストを順番に処理)トグルは、**Settings → Generations → Overall Generations**(設定 → 生成 → 生成全般)にあります。デフォルトはオンです。
+## 画像と動画のリクエストを順番に処理
+
+**Queue image and video requests**(メディア生成リクエストを順番待ちにする)トグルは、**Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般)にあります。デフォルトはオンです。
 
 オンのとき、Marinaraは画像のジョブを画像のアカウントごとに1件ずつ、動画のジョブを動画のアカウントごとに1件ずつ、別々のキューで送ります。同じアカウントでも、画像と動画は同時に処理できます。これは、画像や動画を求めるすべての機能に適用されます。対象は、Illustrator、トラッカー、コマンド、Gallery、Gameのアセット、Slurpのようなダウンロードしたエージェントです。アドレスとAPIキーが同じ2つのモデルは、キューを共有します。異なるアカウントは、引き続き同時に処理されます。NovelAIでは、ジョブの間に短い間隔も空けます。NovelAIが混雑していると応答した場合、Marinaraは待ってから、さらに2回まで再試行します。
 

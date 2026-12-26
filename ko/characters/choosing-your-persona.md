@@ -36,7 +36,7 @@ Game Mode에서는 이 섹션이 게임 속 파티로 표현되지만, 라벨은
 
 ### 메시지 속 페르소나 이름에 색상 적용
 
-Roleplay 채팅의 **Persona** 섹션에는 **Color Persona Name in Text**(본문의 페르소나 이름에 색상 적용)가 있습니다. 메시지 속 페르소나 이름, Conversation 표시 이름, **Other names**(다른 이름)를 페르소나의 이름 색상으로 표시합니다. 이 설정을 바꾸기 전까지는 **Characters** 섹션의 **Color Character Names in Text**(본문의 캐릭터 이름에 색상 적용) 설정을 따릅니다. 채팅에 이름이 같은 캐릭터가 있으면 그 캐릭터에는 자체 색상이 적용됩니다. 색상이 표시되려면 페르소나의 **Colors**(색상) 탭에서 이름 색상을 설정하세요.
+Roleplay 채팅의 **Persona** 섹션에는 **Color Persona Name in Text**(본문의 페르소나 이름에 색상 적용)가 있습니다. 메시지 속 페르소나 이름, Conversation 표시 이름, **Other names**(다른 이름)를 페르소나의 이름 색상으로 표시합니다. 이 설정을 바꾸기 전까지는 **Characters** 섹션의 **Color Character Names in Text**(본문의 캐릭터 이름에 색상 적용) 설정을 따릅니다. 채팅에 이름이 같은 캐릭터가 있으면 그 캐릭터에는 자체 색상이 적용됩니다. 색상이 표시되려면 Persona Editor의 **Colors**(색상) 섹션에서 페르소나의 이름 색상을 설정하세요.
 
 <a id="send-only-your-public-face"></a>
 
@@ -49,7 +49,7 @@ Roleplay 채팅의 **Persona** 섹션에는 **Send Public Face**(Public Face 전
 - 에이전트는 각자의 **Persona** 소스 설정을 따릅니다. [그 밖의 설정](../agents/custom-agents.md#other-settings)을 참고하세요.
 - 프리셋에 넣은 `{{persona}}`나 `{{personaBackstory}}` 같은 매크로는 지정한 내용을 그대로 보냅니다. 이 스위치는 프리셋의 **Persona** 마커를 바꿉니다. [프리셋](../prompts/presets.md)을 참고하세요.
 
-**Public Face**에 쓸 내용은 [Card 탭](personas.md#card-tab)을 참고하세요.
+**Public Face**에 쓸 내용은 [성격과 이야기](personas.md#personality--story)을 참고하세요.
 
 ## 채팅을 만들 때
 

@@ -13,7 +13,7 @@ Eine Karte kann außerdem Charakterfragen stellen. Ihre Antworten werden im jewe
 ## Als Autor einrichten
 
 1. Öffne den Charakter im Charakter-Editor. Siehe [Charaktere anlegen und bearbeiten](creating-and-editing-characters.md).
-2. Öffne den Tab **Player Setup** neben **Card**.
+2. Öffne den Abschnitt **Player Setup** in der Gruppe **How they talk**.
 3. Schalte **Ask players these questions** (diese Fragen an Spieler stellen) ein. Unter dem Schalter erscheint eine kurze Anleitung **How Player Setup works** (so funktioniert Player Setup).
 
 Schaltest du den Schalter aus, werden die Player-Setup-Felder ausgeblendet, dein Text bleibt aber erhalten.
@@ -64,7 +64,7 @@ Die **Rendered preview** (gerenderte Vorschau) ganz unten zeigt die Persona, die
 
 ### Charakterfragen
 
-Derselbe Tab hat eine zweite Liste, **Character Questions** (Charakterfragen). Sie funktionieren wie Persona-Fragen, aber die Antworten werden im Chat gespeichert, nicht in einer Persona. Setz den Namen in eines der eigenen Felder der Karte ein (**Description**, **Personality**, **Backstory**, **Appearance** oder **Scenario**), denn diese Felder liest das Modell. In Conversation-Chats liest das Modell außerdem **About Me** und **Convo Behavior** der Karte im Tab **Convo**, ein Name funktioniert dort also ebenfalls, und der Tab Convo bietet dieselben **Available variables**.
+Derselbe Abschnitt hat eine zweite Liste, **Character Questions** (Charakterfragen). Sie funktionieren wie Persona-Fragen, aber die Antworten werden im Chat gespeichert, nicht in einer Persona. Setz den Namen in eines der eigenen Felder der Karte ein (**Description**, **Personality**, **Backstory**, **Appearance** oder **Scenario**), denn diese Felder liest das Modell. In Conversation-Chats liest das Modell außerdem **About Me** und **Convo Behavior** der Karte im Abschnitt **Conversation**, ein Name funktioniert dort also ebenfalls, und dieser Abschnitt bietet dieselben **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

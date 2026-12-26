@@ -231,6 +231,8 @@ Blades in the Dark und Trophy Dark werfen eine Handvoll d6 und lesen nur den hö
 
 Der Datensatz behält die Form einer Summe (`resolution="sum"`, `modifier="0"`, die behaltenen Würfel als Summe) und ergänzt `highest="1"`, dazu `zeroDice="true"` und `dark="N"`, wo sie zutreffen; die dunklen Würfel stehen zuletzt in `rolls`. Ein Ergebnis nur aus hellen Würfeln hält außerdem `darkOutcome="light"` fest, damit die Karte nur behaltene helle Würfel hervorhebt, auch nach einem Neuladen. Ein Regelsatz dieser Art hat keinen eigenen Kampf; `combat` wird daneben deshalb abgelehnt.
 
+<a id="roll-against-roll-at-most-or-at-least-the-sheets-number"></a>
+
 ### `roll-against`: Höchstens (oder mindestens) die Zahl vom Bogen würfeln
 
 Call of Cthulhu, GURPS und die Prozentwerte eines Diebes alter Schule würfeln gegen eine Zahl auf dem Bogen, statt etwas zu den Würfeln zu addieren. Capability API 1.139.
@@ -329,7 +331,7 @@ Diese Mechaniken brauchen weiterhin eine eigene Auflösungsart:
 - **Vergleichende Pools** lösen zwei Charaktere gleichzeitig auf; eine Probe hat nur einen würfelnden Charakter.
 - **Summenpools mit einem besonderen Würfel**, wie in OpenD6, addieren die Würfel und behandeln einen davon gesondert.
 
-Die beiden früher fehlenden Möglichkeiten dieser Auflösungsart sind inzwischen modelliert. Der folgende Abschnitt zum Ausgeben von Ressourcen erklärt sie. Eine allgemeine Systemregel wie „einen Punkt für einen Erfolg ausgeben“ oder „einen Punkt ausgeben, um die Fehlschläge erneut zu werfen“ wird mit `resolution.spend` beschrieben. Einen Wiederholungswurf, den das System kostenlos gewährt, wenn die Situation es verlangt, beschreibt `resolution.reroll` (siehe oben). Ein Wiederholungswurf, der zu etwas gehört, das ein Charakter ausgewählt hat, steht als `mechanics.check` an einem Katalogeintrag und wird mit dessen eigenen Kosten bezahlt.
+Ressourcen auszugeben, um einen Wurf zu ändern, wird unterstützt: siehe [Ressourcen ausgeben, um einen Wurf zu ändern](#spending-to-change-a-roll). Eine allgemeine Systemregel wie „einen Punkt für einen Erfolg ausgeben“ oder „einen Punkt ausgeben, um die Fehlschläge erneut zu werfen“ wird mit `resolution.spend` beschrieben. Einen Wiederholungswurf, den das System kostenlos gewährt, wenn die Situation es verlangt, beschreibt `resolution.reroll` (siehe oben). Ein Wiederholungswurf, der zu etwas gehört, das ein Charakter ausgewählt hat, steht als `mechanics.check` an einem Katalogeintrag und wird mit dessen eigenen Kosten bezahlt.
 
 ## Ergebnisbereiche: Mehr als Erfolg oder Fehlschlag
 
@@ -348,7 +350,7 @@ Viele Systeme lesen eine Probe als eines von mehreren Ergebnissen statt als blo�
 }
 ```
 
-- `by`: Woraus die Bereiche gelesen werden. `"margin"` (Standard) ist, wie weit das Ergebnis über dem liegt, was die Probe brauchte: eine Summe minus ihre Schwierigkeit oder die Netto-Erfolge eines Pools minus die nötigen Erfolge. `"total"` ist das Ergebnis selbst: die Summe oder die Netto-Erfolge, gleich, wie hoch die Schwierigkeit war.
+- `by`: Woraus die Bereiche gelesen werden. `"margin"` (Standard) ist, wie weit das Ergebnis über dem liegt, was die Probe brauchte: eine Summe minus ihre Schwierigkeit oder die Netto-Erfolge eines Pools minus die nötigen Erfolge. `"total"` ist das Ergebnis selbst: die Summe oder die Netto-Erfolge, gleich, wie hoch die Schwierigkeit war. `"fraction"` funktioniert nur bei einer `roll-against`-Probe mit `at-most`: Das `atLeast` jedes Bereichs ist ein Anteil des Zielwerts (siehe [roll-against](#roll-against-roll-at-most-or-at-least-the-sheets-number)).
 - `tiers`: Zwei bis acht Bereiche, **der beste zuerst**. `atLeast` ist die niedrigste Zahl, die in einem Bereich landet. Jeder Bereich hat eine niedrigere als der vorige, und der letzte Bereich hat keine, weil er alles darunter auffängt. `success` gibt an, ob der Bereich ein Erfolg ist, und `critical` markiert ihn als kritische Ausprägung seiner Art (ein kritischer Erfolg, wenn `success` true ist, sonst ein kritischer Fehlschlag). Mindestens ein Bereich muss gelingen und mindestens einer misslingen. `text` ist eine optionale Zeile mit bis zu 200 Zeichen, die dem Game Master sagt, was der Bereich am Spieltisch bedeutet („Du schaffst es, aber der Game Master fügt eine Komplikation hinzu“).
 - `on`: `"critical-success"` oder `"critical-failure"` macht einen Bereich zu dem, in dem ein kritisches Ergebnis landet, egal was die Zahl sagt, und sonst landet dort nie etwas. Er hat kein `atLeast`. Ein Bereich für einen kritischen Erfolg ist ein Erfolg, einer für einen kritischen Fehlschlag nicht, und es gibt höchstens einen von jedem. Die „zwei Sechsen“ von Blades in the Dark sind ein Bereich für einen kritischen Erfolg über dem Bereich für eine einzelne Sechs; die anderen Bereiche, die aus der Zahl gelesen werden, folgen untereinander den obigen Regeln.
 - `naturals: "shift"`: Die höchste Seite eines einzelnen Würfels verschiebt das Ergebnis um einen Bereich nach oben, die niedrigste um einen nach unten, nie über die Enden hinaus. Das braucht einen einzelnen Würfel und ersetzt `resolution.naturals`; setze daneben also beide auf `none`.
@@ -377,6 +379,8 @@ Manche Spiele würfeln die meisten Proben auf eine Art und einige wenige auf ein
 - `set` enthält Auflösungsschlüssel der eigenen Art des Regelsatzes, die für diese Proben die des Regelsatzes ersetzen. `null` nimmt einen Schlüssel weg: Die 1en in exwod, die bei einem bevorzugten Attribut keine Erfolge streichen, sind `"cancel": null`. Die Art, die Bogenrechnung (`abilityModifier`, `proficiency`, `proficiencyTiers`, `penaltyFrom`, `spend`, `adjust`) und die `difficultyLadder` lassen sich nicht ändern. Ein Symbolpool sperrt außerdem seine `symbols` und `dice`. Die Auflösung, die eine Überschreibung ergibt, wird wie die eigene des Regelsatzes geprüft; eine Augenzahl, die sie nennt, muss also auf ihren Würfeln vorkommen.
 - `when`: Optional. Ein Wert vom Bogen des Würfelnden; die Überschreibung gilt nur, wo er nicht 0 ist, etwa bei einem Zahlenfeld mit 0 oder 1 für ein bevorzugtes Attribut. Ohne diese Angabe gilt die Überschreibung immer.
 - Verwendet wird die erste Überschreibung, die die Probe nennt und deren `when` zutrifft. Eine Probe erscheint in höchstens einer Überschreibung ohne `when`.
+
+<a id="spending-to-change-a-roll"></a>
 
 ## Ressourcen ausgeben, um einen Wurf zu verändern
 

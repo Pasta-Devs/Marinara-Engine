@@ -59,7 +59,7 @@ Marinara는 `{{user}}`, `{{char}}` 같은 내장 매크로를 먼저 처리합�
 
 옵션 값에도 다른 프롬프트 텍스트처럼 `{{#if decision:"..."}}` 판정 블록을 넣을 수 있습니다. 채팅에서 선택한 옵션에 대해서만 판정을 묻고, 이 질문은 **Decision statements per turn**(턴당 판단문 수)에 포함됩니다. **Random Pick** 변수는 어떤 옵션이든 뽑힐 수 있으므로 후보 묶음의 모든 옵션에 대해 묻습니다. [Decision 모델에 묻기](conditional-prompts.md#asking-the-decision-model)를 참고하세요.
 
-변수 값은 `{{name}}`이 놓인 자리에 들어갑니다. 판정이 프리셋 앞부분에서 그 값을 바꾸면 서비스의 프롬프트 캐시 재사용을 상당 부분 잃을 수 있습니다. 자주 바뀌는 내용은 뒤쪽에 두세요. [판정 블록과 프롬프트 캐시](presets.md#decision-blocks-and-prompt-caching)를 참고하세요.
+판정이 바꾸는 값은 `{{name}}`이 놓인 위치부터 프롬프트 캐시 재사용을 막을 수 있습니다. [판정 블록과 프롬프트 캐시](presets.md#decision-blocks-and-prompt-caching)를 참고하세요.
 
 ## 인사말
 

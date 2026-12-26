@@ -68,7 +68,7 @@ docker volume inspect PROJECT_marinara-data
 
 Ersetze `PROJECT_marinara-data` durch den Namen, den der erste Befehl ausgegeben hat.
 
-Beim ersten Start legt Marinara außerdem eine leere Einstellungsdatei unter `/app/data/.env` im Volume an. Dort trägst du Server-Einstellungen ein. Sie überstehen Neustarts und Image-Updates. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
+Beim ersten Start legt Marinara außerdem eine leere Einstellungsdatei unter `/app/data/.env` im Volume an. Dort trägst du Server-Einstellungen ein. Sie überstehen Neustarts und Image-Updates. Das ist nicht die `.env` neben `docker-compose.yml`: Compose liest diese nur, um die `${...}`-Werte in `docker-compose.yml` einzusetzen, etwa `PORT` und `TRUSTED_HOSTS`. Andere Zeilen darin kommen bei Marinara nicht an. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
 
 Bei jedem Start korrigiert der Container die Besitzrechte am Datenordner, damit die App hineinschreiben kann. Er startet als Root, korrigiert die Besitzrechte und wechselt dann zu einem Benutzer ohne Root-Rechte. Das funktioniert beim Volume genauso wie bei einem Ordner, den du von deinem Rechner einbindest.
 
@@ -108,7 +108,7 @@ Unter Docker Desktop, OrbStack und rootless Docker (Docker ohne Root-Rechte) ers
    docker compose up -d
    ```
 
-6. Öffne auf dem anderen Gerät `http://YOUR_COMPUTER_IP:7860`. Hast du `PORT` gesetzt, nimm diesen Port. Die Seite fragt nach deiner Anmeldung.
+6. Öffne auf dem anderen Gerät `http://YOUR_COMPUTER_IP:7860`. Hast du `PORT` gesetzt, nimm diesen Port. Die Seite fragt nach deiner Anmeldung. Wie du die IP-Adresse des Computers findest, steht unter [Die Adresse selbst herausfinden](../REMOTE_ACCESS.md#find-the-address-yourself).
 
 Lässt du `BASIC_AUTH_USER` und `BASIC_AUTH_PASS` weg, fragt die Seite stattdessen nach einem einmaligen Einrichtungscode. Such ihn in den Logs und gib ihn dann zusammen mit einem neuen Benutzernamen und Passwort auf der Seite ein.
 

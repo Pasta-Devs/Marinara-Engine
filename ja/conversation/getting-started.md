@@ -42,7 +42,7 @@ Commandsは、キャラクターが自分で決めて行う操作です。自分
 | **Schedule Updates** | 自分の現在のステータスを変更する。 | なし |
 | **Cross-Post** | 別のチャットにメッセージを送る。 | なし |
 | **Memories** | ほかのキャラクターの記憶を作る。 | なし |
-| **Scenes** | 没入型のシーンを始める。 | なし |
+| **Scenes** | 没入感のあるシーンを始めます。[シーン](../roleplay/scenes.md)を参照してください。 | いいえ |
 | **Influence** | つながっているチャットに影響を与える。 | なし |
 | **Notes** | つながっているチャットのために、長く残るメモを保存する。 | なし |
 | **Reactions** | 絵文字バッジでメッセージにリアクションする。 | なし |
@@ -93,16 +93,6 @@ Commandsは、キャラクターが自分で決めて行う操作です。自分
 
 Conversationのチャットでは、キャラクターカードの**First Message**、**Dialogue Highlight Color**、**Message Box Color**は使いません。**Name Display Color**は、上の名前の色として引き続き使われます。[色が表示される場所](../characters/colors-and-stats.md#where-your-colors-show)を参照してください。
 
-## 関連機能
-
-- [自撮り写真](selfies.md): キャラクターが、自分の生成した写真を送ってきます。
-- [Conversationの音声通話とビデオ通話](calls.md)
-- [Conversationモードのテーブルゲーム](table-games.md): `/uno`、`/chess`、`/poker`、`/8ball`、`/tictactoe`、`/rps`でゲームを始めます。
-- [キャラクタースケジュールと自律メッセージ](schedules.md)
-- [Conversationモードのプロフィール(表示名、About Me、振る舞い)](profiles.md)
-- [カスタム絵文字、カスタムスタンプ、GIF](emoji-stickers-gifs.md)
-- [ConversationをRoleplayやGameにつなぐ](../chats/connected-chats.md)
-
 ## トラブルシューティング
 
 | 症状 | 対処 |
@@ -113,3 +103,16 @@ Conversationのチャットでは、キャラクターカードの**First Messag
 | 自撮り写真がキャラクターに似ていない | [自撮り写真](selfies.md)を参照してください。 |
 
 詳しくは、[Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md)を参照してください。
+
+<a id="related-features"></a>
+
+## 関連ガイド
+
+- [自撮り写真](selfies.md): キャラクターが、自分の生成した写真を送ってきます。
+- [Conversationの音声通話とビデオ通話](calls.md)
+- [Conversationモードのテーブルゲーム](table-games.md): `/uno`、`/chess`、`/poker`、`/8ball`、`/tictactoe`、`/rps`でゲームを始めます。
+- [キャラクタースケジュールと自律メッセージ](schedules.md)
+- [Conversationモードのプロフィール(表示名、About Me、振る舞い)](profiles.md)
+- [カスタム絵文字、カスタムスタンプ、GIF](emoji-stickers-gifs.md)
+- [シーン: Roleplayの分岐](../roleplay/scenes.md): チャットから短いRoleplayのシーンを始める。
+- [ConversationをRoleplayやGameにつなぐ](../chats/connected-chats.md)

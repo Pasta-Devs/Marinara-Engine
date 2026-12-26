@@ -28,12 +28,14 @@ Si no funcionó: cuando los valores del chat no coinciden con ningún perfil gua
 6. Marca los chats existentes que deben recibir el perfil ahora.
 7. Toca **Apply to N chats** (Aplicar a N chats), o **Save** (Guardar) si no marcaste ninguno.
 
-El creador agrupa los espacios en **Chat**, **Story** (Historia), **Pictures** (Imágenes) y **Behind the scenes** (Entre bastidores). Los espacios son:
+El creador agrupa los espacios así:
 
-- **Connection** (Conexión), **Prompt preset** (Preset de prompt) y **Parameters** (Parámetros)
-- **Agents** (Agentes), **Tools** (Herramientas) y **Memory & summary** (Memoria y resumen)
-- **Persona**, **Lorebooks** y **Background** (Fondo)
-- **Image style** (Estilo de imagen) y **Translation** (Traducción)
+| Grupo | Espacios |
+| --- | --- |
+| **Chat** | **Connection** (Conexión), **Prompt preset** (Preset de prompt), **Agents** (Agentes), **Tools** (Herramientas) |
+| **Story** (Historia) | **Persona**, **Background** (Fondo), **Lorebooks** |
+| **Pictures** (Imágenes) | **Image style** (Estilo de imagen) |
+| **Behind the scenes** (Entre bastidores) | **Parameters** (Parámetros), **Memory & summary** (Memoria y resumen), **Translation** (Traducción) |
 
 Cómo rellenar los espacios:
 
@@ -89,7 +91,7 @@ La estrella junto al menú desplegable marca el perfil que se usa automáticamen
 
 **Export settings profile (.json)** descarga un archivo `.marinara-settings-profile.json` que puedes guardar como copia de seguridad o compartir. **Import settings profile (.json)** crea un perfil nuevo a partir de un archivo compatible y nunca sobrescribe uno existente. Las exportaciones anteriores también se pueden importar. Una importación fallida muestra **Import failed** (No se pudo importar).
 
-Los perfiles guardan ajustes, no secretos del proveedor. Un perfil exportado o importado también deja fuera el webhook de Discord Mirror, la dirección de DeepLX, la clave de DeepL y la dirección de Intiface. Los perfiles que guardas en esta instalación los conservan. Los archivos exportados omiten la persona, los lorebooks y las elecciones de variables del preset, porque pertenecen a esta instalación.
+Los perfiles guardan ajustes, no secretos del proveedor. Un perfil exportado o importado también deja fuera el webhook de Discord Mirror, la dirección de DeepLX, la clave de DeepL, la dirección de Intiface y la carpeta de Music DJ. Los perfiles que guardas en esta instalación los conservan. Los archivos exportados omiten la persona, los lorebooks y las elecciones de variables del preset, porque pertenecen a esta instalación.
 
 ## El perfil Default
 
@@ -99,9 +101,7 @@ Conversation y Roleplay tienen cada uno un perfil integrado **Default** (Predete
 
 ## Diseños de ventanas favoritos
 
-La estrella junto a **Reset View** en la barra de título de Chat Settings guarda un diseño de ventanas favorito para los chats nuevos. La estrella junto al menú desplegable **Profile**, en cambio, elige el perfil predeterminado. Consulta los pasos en [Elegir un diseño para chats nuevos](chat-settings.md#choosing-a-layout-for-new-chats).
-
-Cuando un chat nuevo usa un perfil predeterminado que tiene un diseño guardado, ese diseño tiene prioridad sobre el diseño favorito. Un perfil sin diseño guardado conserva la disposición del chat, incluida la que procede de un favorito. Un perfil sigue aplicando su propio ajuste de consejos de diseño (los perfiles antiguos sin ese ajuste muestran los consejos) y su propio modo de Scoped Regex Scripts, o el valor predeterminado del preset de prompt cuando no tiene uno.
+Un perfil con un diseño guardado tiene prioridad sobre el diseño favorito (la estrella junto a **Reset View**, no la estrella junto al menú desplegable **Profile**), y un perfil sin él conserva la disposición del chat. Consulta [Elegir un diseño para chats nuevos](windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 ## Qué incluye un perfil
 
@@ -148,3 +148,10 @@ Todo lo demás se queda como lo tiene cada chat:
 - Si Noodle puede usar sus mensajes.
 
 Advanced Parameters y la descripción de imágenes (activada o desactivada, y qué conexión describe las imágenes) solo cambian en los chats que usan la conexión del perfil, porque se configuran para esa conexión. Los horarios de los personajes solo cambian si se activaron o desactivaron en el chat desde el que guardas. Knowledge Retrieval, Knowledge Router, Lorebook Keeper y Expression Engine se quedan activados o desactivados, con sus plantillas de prompt, como los tiene cada chat. Cada chat elige por sí mismo sus fuentes, su lorebook o sus sprites.
+
+## Guías relacionadas
+
+- [Descripción general de Chat Settings](chat-settings.md): los ajustes que guarda un perfil.
+- [Editor de presets y administrador de prompts](../prompts/presets.md): presets de prompt que puede incluir un perfil.
+- [Ventanas, paneles y diseños](windows-and-layouts.md): el diseño de ventanas que puede guardar un perfil.
+- [Administrar tu lista de chats](managing-chats.md#applying-a-profile-to-several-chats): aplicar un perfil a varios chats.

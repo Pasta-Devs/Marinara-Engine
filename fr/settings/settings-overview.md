@@ -28,48 +28,13 @@ Le panneau a six onglets. Choisis une rubrique dans un onglet ou sélectionne **
 - L'onglet **Images & Video** (Images et vidéo) regroupe **Overall Generations**, **Style Profiles**, **Canvases**, **Video Generation** et **Prompt Overrides**. Tu peux utiliser ces réglages sans installer Illustrator.
 - L'onglet **Addons** (Modules complémentaires) contient **Revision history** (Historique des révisions) et **Personal Extensions**. Tu y trouves aussi **External Extensions** après les avoir déverrouillées. Voir [Extensions personnelles](../extending/personal-extensions.md).
 - L'onglet **Data** (Données) regroupe **Backup & Restore**, **Game Assets**, **SillyTavern Import** et **Storage Optimization**. Voir [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md).
-- L'onglet **Advanced** (Avancé) regroupe les réglages d'accès, les mises à jour, les diagnostics, les délais d'attente, les paramètres, les outils de message et la suppression de données. Voir [L'onglet Advanced](#the-advanced-tab).
-
-<a id="float-a-panel-beside-your-work-computer"></a>
+- **Avancé** : accès, multijoueur, interrupteurs de fonctionnalités, mises à jour, diagnostics, délais d'attente, paramètres, outils de message et suppression des données. Voir [L'onglet Advanced](#the-advanced-tab).
 
 ### Faire flotter un panneau à côté de ton travail (ordinateur)
 
-Settings, **Chats**, **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** et **Agents** peuvent chacun flotter dans leur propre fenêtre. Tous fonctionnent de la même façon ; Settings sert ici d'exemple.
+<a id="float-an-editor-over-the-chat-computer"></a>
 
-Settings s'ouvre dans la barre latérale. Pour lui donner plus de place, clique sur **Float Settings** (faire flotter Settings) dans son en-tête (le bouton image dans l'image). Le bouton s'affiche quand la fenêtre de l'application fait au moins 1 024 pixels de large et que l'application n'utilise pas sa mise en page mobile. Settings s'ouvre dans sa propre fenêtre, près du centre de l'écran la première fois, puis là où tu l'as déplacé en dernier. Pendant quelques secondes, son en-tête affiche **Drag and drop it** (fais-le glisser et dépose-le).
-
-Tu peux aussi sortir Settings directement de la barre latérale : tire fermement sur son en-tête. Il résiste d'abord, puis se détache en fenêtre sous ton pointeur. Relâche avant qu'il se détache, et il revient à sa place. Détaché par erreur ? Tant que tu le tiens encore, ramène-le à l'endroit où tu as commencé à tirer et relâche, ou dépose-le sur le bord de la barre latérale : il retourne dans la barre latérale. Si tu l'y fais glisser plus tard, ce bord l'ancre plutôt à côté de la barre latérale.
-
-Tu peux aussi sortir un panneau de son bouton dans la barre supérieure : appuie sur le bouton et tire fermement en t'en éloignant. Le bouton s'étire d'abord derrière ton pointeur, puis le panneau en sort sous forme de fenêtre sous ton pointeur, où qu'il ait été avant, et tu peux le déposer sur un bord pour l'ancrer. Un geste rapide doit aller plus loin, pour qu'effleurer la barre supérieure ne sorte pas un panneau. Un clic sur le bouton ouvre et ferme toujours le panneau. Tu as changé d'avis ? Dépose la fenêtre sur son bouton, tout de suite ou plus tard tant qu'elle est ouverte : le panneau s'y range et se ferme. Clique sur le bouton pour le rouvrir dans la barre latérale.
-
-- Fais glisser son en-tête pour le déplacer. Fais glisser un bord ou un coin pour le redimensionner. Une fenêtre flottante passe par-dessus les panneaux ancrés, comme par-dessus la barre latérale.
-- Pendant que tu fais glisser un panneau, son propre bouton dans la barre supérieure s'illumine. Approche le pointeur de ce bouton : il brille plus fort et se trémousse (avec la réduction des animations activée, il brille seulement plus fort). Relâche là, et le panneau se range sur son bouton, fermé. La barre latérale continue d'afficher ce qu'elle affichait. Clique sur le bouton pour rouvrir le panneau dans la barre latérale. Si tu commences à faire glisser juste à côté de ce bouton, éloigne-toi d'abord de lui.
-- Dépose-le sur le bord gauche ou droit de l'écran pour l'y ancrer : l'application lui fait de la place. Fais glisser son bord intérieur pour changer sa largeur. Dépose-le sur le bord supérieur pour qu'il occupe l'écran sous la barre supérieure, jusqu'à la barre latérale tant qu'elle est ouverte. Fais glisser son bord par-dessus la barre latérale si tu veux l'agrandir. Un contour montre où il va se placer. Les bords sont ceux de l'écran, même avec des panneaux ancrés dessus. Si [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) est ancrée du même côté, elle garde le bord et Settings s'ancre à côté d'elle.
-- Une fenêtre large affiche les six onglets sur une seule rangée. Choisis **All settings** pour afficher les sections sur deux colonnes. Les listes de Characters, Personas, Lorebooks et Presets affichent leurs lignes sur deux colonnes, et sur trois dans une fenêtre très large. Agents affiche aussi ses fiches en colonnes. Connections s'ouvre assez large pour afficher ce que tu ouvres (la page **Jobs** (tâches), un appareil ou une autre liste de modèles) à côté de sa liste. Chats garde une seule colonne.
-- Chats flotte de la même façon : fais glisser l'en-tête de la liste des chats, ou sors-le de son bouton **Chats**. Tant qu'il flotte, le bouton **Chats** ouvre et ferme sa fenêtre, et un chat que tu choisis dans la fenêtre s'ouvre derrière elle, tandis qu'elle reste ouverte. Rangé sur son bouton, il se ferme ; le bouton **Chats** le rouvre ensuite dans la barre latérale.
-- Ouvre un personnage, un persona, un lorebook, un preset, un modèle ou un agent (ou une regex ou une fonction dans **Presets**, ou **Browse agents** (parcourir les agents) dans **Agents**) depuis sa fenêtre flottante, ou crée un personnage, un persona ou un preset dedans, et la fenêtre s'écarte pendant que tu modifies l'élément : elle rejoint la barre latérale pour ne pas cacher l'éditeur, et la liste reste visible pour changer d'élément. Ferme l'éditeur, et la liste revient dans sa fenêtre, ouverte là où tu l'avais laissée ; la barre latérale affiche ce qu'elle affichait avant. Si tu as ouvert autre chose dans la barre latérale pendant la modification, cet élément y reste, et la fenêtre reste fermée jusqu'à ce que tu cliques sur son bouton. Une fenêtre ancrée, ou un panneau dans la barre latérale, reste à sa place.
-- Plusieurs panneaux peuvent flotter en même temps. Clique sur une fenêtre pour la mettre au premier plan. Les panneaux ancrés restent sous les fenêtres flottantes. Prof. Mari fait exception : ancrée, elle reste au-dessus d'elles.
-- Chaque bord de l'écran porte un seul panneau. Dépose un panneau sur un bord déjà occupé par un autre, ou ouvre un panneau qui y était ancré, et l'autre panneau glisse hors du bord dans sa propre fenêtre. Prof. Mari garde son bord : un panneau s'ancre à côté d'elle.
-- Les fenêtres ancrées laissent toujours de la place pour chaque bouton de la barre supérieure. Une fenêtre ancrée cesse de s'élargir à cet endroit, et un bord sans place reste sombre : la fenêtre reste là où tu l'as relâchée. Si la place devient plus tard trop petite pour les fenêtres ancrées, même à leur largeur minimale (une fenêtre d'application plus petite, ou la barre latérale s'ouvre), le dernier panneau ancré glisse hors du bord dans sa propre fenêtre.
-- L'icône d'engrenage et chaque lien vers Settings ouvrent la fenêtre flottante, là où tu l'as laissée. Les boutons des autres panneaux dans la barre supérieure font de même. Appuie sur <kbd>Esc</kbd> dans la fenêtre, ou clique sur **X**, pour la fermer. Dans un champ de texte qui contient du texte, <kbd>Esc</kbd> s'applique au champ : clique sur **X**, ou quitte d'abord le champ. Fermée ainsi, ou avec son bouton dans la barre supérieure, la fenêtre se réduit dans ce bouton pour que tu voies où elle est allée. Un panneau dans la barre latérale fait de même quand tu le fermes ; avec la réduction des animations activée, les deux se ferment immédiatement.
-- Clique sur **Dock Settings back into the sidebar** (réancrer Settings dans la barre latérale), le même bouton, pour le remettre dans la barre latérale. **Reset Appearance** (réinitialiser l'apparence ; dans **Settings → Appearance**) le fait pour tous les panneaux.
-- Flotter et s'ancrer conservent ta place : la recherche, les dossiers ouverts et la position de défilement restent comme avant.
-- Dans une fenêtre de moins de 1 024 pixels de large, ou quand l'application utilise sa mise en page mobile, les panneaux s'ouvrent dans la barre latérale. Ils flottent de nouveau quand la fenêtre refait au moins 1 024 pixels de large et que l'application n'utilise plus sa mise en page mobile.
-- Clique sur **Home** (Accueil, le logo) pour dégager l'écran. Toutes les fenêtres qui flottent librement se ferment, ainsi que les éditeurs ouverts en pleine page ou dans une fenêtre qui flotte librement. Les fenêtres ancrées à un bord ou qui occupent tout l'écran restent ouvertes, comme la barre latérale. Il en va de même pour un éditeur ancré de cette façon. Une bibliothèque passée dans la barre latérale pour laisser de la place à l'éditeur revient dans sa fenêtre. Les éditeurs de personnages, personas, lorebooks et préréglages enregistrent tes modifications en se fermant. Si une fonction, un script regex ou un agent a des modifications non enregistrées, une confirmation s'affiche. **Cancel** (annuler) laisse tout en place.
-
-### Faire flotter un éditeur au-dessus du chat (ordinateur)
-
-Les éditeurs de personnages, de personas, de lorebooks, de préréglages, de fonctions, de scripts regex et d'agents s'ouvrent en pleine page, tout comme la page de réglages d'un agent fournie par son paquet. Une page de paquet qui affiche son propre en-tête n'a pas de bouton **Float** (faire flotter). Elle ne flotte que si le dernier éditeur que tu as ouvert flottait. Pour continuer à lire le chat pendant que tu modifies quelque chose, clique sur **Float** dans l'en-tête (le bouton image dans l'image, nommé selon l'éditeur, par exemple **Float Character** ou **Float Agent**) ou tire fermement l'en-tête vers le bas. L'éditeur se détache dans une fenêtre au-dessus du chat, qui reste actif en dessous. Le texte que tu as saisi reste en place.
-
-- Déplace, redimensionne et ancre la fenêtre au bord de l'écran comme un panneau flottant. Elle s'empile avec les fenêtres des panneaux. Clique sur une fenêtre pour la placer au premier plan. Une fenêtre étroite utilise une mise en page compacte. Dans les éditeurs à sections, choisis une section dans la liste en haut. L'éditeur d'agents affiche ses réglages dans une seule colonne.
-- Comme l'en-tête d'un panneau, celui de l'éditeur indique lequel est ouvert (**Character**, **Persona**, etc.). Il contient **Back to a full page** (revenir en pleine page), le bouton image dans l'image, et **Close the editor** (fermer l'éditeur). Quand tu fermes la fenêtre avec **Close the editor** ou avec <kbd>Esc</kbd> à la dernière étape, elle se rétracte dans le bouton de son panneau dans la barre du haut, comme la fenêtre d'un panneau.
-- Tous ces éditeurs partagent une fenêtre. Ouvre un lorebook depuis un personnage et il s'ouvre dans la même fenêtre. Au prochain éditeur que tu ouvres, l'application se souvient que la fenêtre flottait et de l'endroit où elle se trouvait.
-- Choisis un autre chat pendant que l'éditeur flotte et l'éditeur reste ouvert au-dessus du nouveau chat. Ancré à un bord ou en plein écran, il reste aussi ouvert quand tu cliques sur **Home**.
-- Dépose la fenêtre sur le bouton de son panneau dans la barre du haut pour la fermer : **Characters**, **Personas**, **Lorebooks**, **Presets** pour les préréglages, les fonctions et les scripts regex, ou **Agents** pour les agents. Le prochain éditeur s'ouvre de nouveau en pleine page. Tu ne peux pas y déposer une fonction, un script regex ou un agent si ses modifications ne sont pas enregistrées. Enregistre-les ou utilise **Close the editor**.
-- Dans la fenêtre, <kbd>Esc</kbd> revient d'une étape en arrière, comme le bouton **Back** (retour) de l'éditeur.
-- Prof. Mari ne s'ancre pas à côté d'un éditeur flottant. Elle garde sa propre fenêtre.
-- Dans la mise en page mobile, les éditeurs s'ouvrent toujours dans un volet.
-
+Sur un ordinateur, clique sur **Float Settings** (faire flotter Settings) dans l'en-tête de Settings (le bouton image dans l'image) pour ouvrir Settings dans une fenêtre que tu peux déplacer, redimensionner ou ancrer au bord de l'écran. Les autres panneaux et les éditeurs flottent de la même façon : voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer) et [Faire flotter un éditeur au-dessus du chat](../chats/windows-and-layouts.md#float-an-editor-over-the-chat-computer).
 
 ## L'onglet General
 
@@ -97,7 +62,7 @@ Chaque section de l'onglet **General** est dans **Settings → General**.
 
 Ouvre **General → Search and Professor Mari** pour modifier ces réglages sur place. Les boutons de réglage dans Search et Mari ouvrent les mêmes options dans leurs fenêtres respectives. Voir [Professor Mari](../home/professor-mari.md).
 
-Les langues de l'interface sont l'arabe, le chinois simplifié, l'anglais, le français, l'allemand, l'hindi, le japonais, le coréen, le polonais, le portugais brésilien, le russe et l'espagnol. Pour améliorer une traduction ou ajouter une langue, voir [Localisation de l'interface](../development/localization.md).
+Les langues de l'interface sont l'arabe, le chinois simplifié, l'anglais, le français, l'allemand, l'hindi, le japonais, le coréen, le polonais, le portugais brésilien, le russe et l'espagnol. Pour améliorer une traduction ou ajouter une langue, voir [Localisation de l'interface](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) sur GitHub.
 
 Pour **Documentation Language**, l'anglais est intégré. Choisis une autre langue et clique sur **Download & Replace** (télécharger et remplacer). Marinara télécharge ce pack de langue une fois et supprime le précédent, donc il garde une seule langue téléchargée. Les guides pas encore traduits s'ouvrent en anglais avec un petit badge `EN`. La recherche dans la documentation fonctionne dans la langue active. Ton choix survit aux mises à jour, et le pack se rafraîchit après une mise à jour quand ses traductions ont changé. Si les guides téléchargés disparaissent ou sont endommagés, un bouton **Fix documentation** apparaît. Il retélécharge le pack, ou remet les guides en anglais quand la source de téléchargement est injoignable.
 
@@ -150,29 +115,16 @@ Réglages de **Settings → General → Input & Editing** :
 | **Intuitive swipe navigation** | Passe d'un swipe à l'autre (plusieurs réponses gardées sur un message) avec les touches fléchées ou un balayage tactile. |
 | **Reroll past the newest swipe** | Génère une nouvelle réponse quand tu dépasses le swipe le plus récent. |
 | **Up arrow edits last message** | Appuie sur Up Arrow dans un champ vide pour modifier ton dernier message. |
-| **Double-click edits messages** | Double-clique sur un message Roleplay pour le modifier. |
+| **Double-clic pour modifier les messages** | Double-clique sur un message Roleplay pour le modifier. |
 
 La section **Responses** a **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (activé par défaut) et **Messages per page**. Voir [Envoyer des messages et le streaming](../chats/sending-and-streaming.md). Pour les actions sur les messages, voir [Actions sur les messages](../chats/messages.md).
 
 ### Text Rules
 
-Ces règles changent le traitement du texte du chat dans **Settings → Appearance → Text & Scale**. **Bold dialogue in quotes** et **Convert LaTeX symbols** changent seulement l'apparence du texte, donc tes messages enregistrés restent identiques. **Quote style** réécrit les guillemets du texte que tu saisis et enregistres.
+<a id="bold-dialogue-in-quotes"></a>
+<a id="convert-latex-symbols"></a>
 
-| Réglage | Ce qu'il fait |
-| --- | --- |
-| **Bold dialogue in quotes** | Affiche en gras le texte entre guillemets. Activé par défaut. |
-| **Convert LaTeX symbols** | Affiche les commandes mathématiques LaTeX sous forme de symboles. Le code n'est pas touché. Activé par défaut. |
-| **Quote style** | **Straight** garde les guillemets simples (par défaut). **Typographic** les réécrit en guillemets et apostrophes courbes. |
-
-#### Dialogues entre guillemets en gras
-
-Quand ce réglage est activé, les mots entre guillemets dans `"I missed you," she said.` apparaissent en gras. Désactive-le pour garder la couleur du dialogue sans le gras.
-
-#### Convertir les symboles LaTeX
-
-Certains modèles écrivent les maths en commandes LaTeX. Quand ce réglage est activé, `\rightarrow`, `\neq`, `\times` et `\alpha` s'affichent comme `→`, `≠`, `×` et `α`.
-
-<a id="automatically-load-external-images"></a>
+**Dialogues entre guillemets en gras**, **Style de guillemets** et **Convertir les symboles LaTeX** se trouvent dans **Paramètres → Apparence → Texte et échelle**. Voir [Taille de l'affichage et taille de la police du chat](../appearance/appearance-settings.md#display-size-and-chat-font-size).
 
 ### Charger automatiquement les images externes
 
@@ -182,17 +134,27 @@ Tu trouveras cet interrupteur dans **Settings → General → App Behavior**. Qu
 
 ## L'onglet Advanced
 
-| Section | Pour en savoir plus |
-| --- | --- |
-| **Server & Updates** | [Accès à distance](../REMOTE_ACCESS.md) et [Mettre à jour Marinara Engine](../UPGRADING.md) |
-| **Features** | [Interrupteurs de fonctions](../configuration/features.md) |
-| **Debug & Support** | [Débogage et assistance](#débogage-et-assistance) |
-| **Message Tools** | [Message Tools](#message-tools) |
-| **Danger Zone** | [Effacer ou réinitialiser tes données](../data/clearing-data.md) |
+Les sections apparaissent dans cet ordre. Certaines ne s'affichent que dans une application ou sur un ordinateur.
+
+| Section | Ce qu'elle contient | En savoir plus |
+| --- | --- | --- |
+| **Engine in This App** (Engine dans cette application) | L'Engine qu'ouvre l'application mobile : celui du téléphone ou celui d'un autre appareil. Uniquement dans les applications mobiles. | [Application Android](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Accès** | L'identification qui permet aux autres appareils d'ouvrir Marinara. Absent de l'application mobile. | [Accès à distance](../REMOTE_ACCESS.md) |
+| **Multijoueur** | Héberger et rejoindre des sessions partagées. Absent de l'application mobile. | [Multijoueur](multiplayer.md) |
+| **Fonctionnalités** | Comportements facultatifs du serveur, tous désactivés par défaut. | [Interrupteurs de fonctionnalités](features.md) |
+| **Server & Updates** (serveur et mises à jour) | Accès administrateur, redémarrage du serveur, mises à jour et **Actualiser l'application**. Dans l'application mobile, cette section s'appelle **App Version** (version de l'application). | [Mettre à jour Marinara Engine](../UPGRADING.md) et [Accès administrateur](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Source mode** (Mode code source) | Exécute l'application de bureau à partir d'une copie de son code source. Uniquement dans la fenêtre de l'application de bureau. | [Application de bureau](../installation/desktop-app.md#turn-on-source-mode) |
+| **Debug & Support** (débogage et assistance) | Diagnostics d'assistance, journalisation de débogage et console du serveur. | [Débogage et assistance](#debug-and-support) |
+| **Background Requests** (requêtes en arrière-plan) | Désactive les avis et l'actualisation des listes de modèles en arrière-plan quand Marinara s'exécute directement sur le téléphone. | [Avis de Marinara](../CONFIGURATION.md#marinara-notices) |
+| **Custom Script Tools** (outils de script personnalisés) | Permet aux outils personnalisés d'exécuter un script quand Marinara s'exécute directement sur le téléphone. | [API privilégiées](../CONFIGURATION.md#privileged-apis-admin_secret) |
+| **Délais d'attente des requêtes** | Le temps d'attente du texte, des agents et des médias face à un backend lent. | [Délais d'attente](../CONFIGURATION.md#timeouts) |
+| **Model Request Parameters** (paramètres des requêtes du modèle) | Des champs de requête supplémentaires réutilisables, comme Top A ou une graine. | [Paramètres de génération](../prompts/generation-parameters.md) |
+| **Outils de message** | Interrupteurs d'affichage et d'export des messages. | [Outils de message](#message-tools) |
+| **Zone de danger** | Suppression des données et interrupteurs qui déverrouillent les imports d'agents et d'extensions personnalisés. | [Effacer ou réinitialiser tes données](../data/clearing-data.md) |
 
 ### Message Tools
 
-Ces interrupteurs sont dans **Settings → Advanced → Message Tools**. Tous sont désactivés par défaut, sauf **Show context usage** et **Show "older messages not sent" note**.
+Ces interrupteurs se trouvent dans **Paramètres → Avancé → Outils de message**. Tous sont désactivés par défaut, sauf **Afficher l'utilisation du contexte** et **Afficher la note "anciens messages non envoyés"**.
 
 | Interrupteur | Ce qu'il fait |
 | --- | --- |
@@ -202,7 +164,7 @@ Ces interrupteurs sont dans **Settings → Advanced → Message Tools**. Tous so
 | **Show token usage on messages** | Affiche le nombre de tokens du prompt et de la réponse pour chaque message. |
 | **Show context usage** | Indique à quel point la fenêtre de contexte était pleine lors de la dernière requête mesurée, dans les sélecteurs de connexion et les réglages des chats Game. |
 | **Show message numbers** | Affiche un numéro sur chaque message. |
-| **Show "older messages not sent" note** | Affiche une note sous la réponse la plus récente quand des messages plus anciens n'ont pas tenu dans le prompt. Une réponse coupée ou vide affiche toujours sa propre note. |
+| **Afficher la note "anciens messages non envoyés"** | Affiche une note sous la dernière réponse quand les messages anciens ne tenaient pas dans le prompt. Une réponse coupée ou vide affiche toujours sa propre note. |
 | **Include reasoning in exports** | Ajoute le raisonnement masqué du modèle aux exports de chat. |
 | **Include private notes in exports** | Ajoute tes notes privées de message aux exports JSONL et texte. Laisse-le désactivé quand tu partages une transcription. |
 
@@ -215,6 +177,8 @@ Pour en savoir plus, voir [Actions sur les messages](../chats/messages.md), [Per
 Ouvre **Settings → Advanced → Debug & Support**. **Copy Support Diagnostics** copie les informations utiles à une demande d'assistance. **Debug mode** enregistre les requêtes envoyées au modèle et ses réponses dans le journal. **Show tap timings** mesure le temps que met cet appareil à réagir aux pressions sur l'écran et aux clics.
 
 **Open Console** affiche les dernières lignes du journal du serveur dans une fenêtre déplaçable, en lecture seule. Utilise la console sur l'ordinateur du serveur ou enregistre le secret administrateur sous **Server & Updates → Admin Access**. Sur ordinateur, le bouton de détachement ouvre la console dans une fenêtre séparée.
+
+<a id="how-settings-sync-across-devices"></a>
 
 ## Synchronisation des réglages entre appareils
 

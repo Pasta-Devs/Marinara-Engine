@@ -81,7 +81,7 @@ Fastify-API, dateinativer Speicher und Anbieter-Integrationen. Aktuell sind es m
 Aktueller Aufbau der obersten Ebene:
 
 - `app.ts`, `index.ts`: App-Factory, Bootstrap, statische Auslieferung, Hydration des Dateispeichers und Seeder.
-- `routes`: viele Routen-Dateien. Die meisten sind schlanke CRUD-APIs, `game.routes.ts` dagegen eine große Orchestrierungs-Datei. `generate.routes.ts` registriert die Generierungs-Routen, und `services/generation/run-generation.ts` führt jede Generierung aus. Im Ordner `routes/generate/` liegen die bisher aus dem Generierungspfad herausgelösten Teile, darunter die Token-Ausgabekette (`generation-stream-output.ts`), die Tool-Aufrufrunden (`tool-rounds.ts`), das Parsen von Antwortbefehlen und die Textbereinigung sowie das Speichern der Antwort (`save-generated-reply.ts`).
+- `routes`: viele Routen-Dateien. Die meisten sind schlanke CRUD-APIs. `game.routes.ts` enthält die Orchestrierungs-Routen für Game Mode; Assets, Board-Packs, Kreaturen-Packs, Inventar, Regelsätze, Kachelpakete und Welten sind in benachbarte Dateien `game-*.routes.ts` ausgelagert. `generate.routes.ts` registriert die Generierungs-Routen, und `services/generation/run-generation.ts` führt jede Generierung aus. Im Ordner `routes/generate/` liegen die bisher aus dem Generierungspfad herausgelösten Teile, darunter die Token-Ausgabekette (`generation-stream-output.ts`), die Tool-Aufrufrunden (`tool-rounds.ts`), das Parsen von Antwortbefehlen und die Textbereinigung sowie das Speichern der Antwort (`save-generated-reply.ts`).
 - `services/storage`: Storage-Fassade für Chats, Charaktere, Prompts, Lorebooks, Einstellungen, Assets, Themes und Spielzustand.
 - `services/llm`: Anbieter-Registry, Basisvertrag für Anbieter, OpenAI-kompatible Anbieter, Brücke zum lokalen Sidecar.
 - `services/prompt`: gemeinsame Prompt-Zusammenstellung für die Generierung außerhalb des Game Mode.
@@ -90,7 +90,7 @@ Aktueller Aufbau der obersten Ebene:
 - `services/sidecar`: Modellverwaltung, Szenenanalyse, Nachbearbeitung von Szenen.
 - `platform/local-models`: lokale Laufzeit mit Modell-Downloads, Installation der Laufzeiten, Modellprozessen und Worker-Threads.
 - `services/agents`: Ausführung von Agenten und Wissens-Routing.
-- Feature-Grundlagen: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (Speicherung und Generierung der Avatar-Modelle sowie der Emotionsklassifikator für die Avatar-Agenten), `speech-to-text.service.ts` und `discord-webhook.ts`.
+- Feature-Grundlagen: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (optionale Agentenpakete), `services/multiplayer`, `services/extensions` (Personal Extensions), `services/decision`, `services/spatial-context` (hierarchische Karten), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (Funktionsschalter), `services/avatars` (Speicherung und Generierung der Avatar-Modelle sowie der Emotionsklassifikator für die Avatar-Agenten), `speech-to-text.service.ts` und `discord-webhook.ts`.
 - `bin/mari.ts`: das Kommandozeilenwerkzeug `mari` (einziger `bin`-Eintrag des Pakets), das mit einem laufenden lokalen Server kommuniziert.
 - `assets/`: mitgelieferte Serverdaten wie Standardhintergründe, Standardspielressourcen, Board-Pakete, Weltkartenkacheln, Mari-Skills, das Claude-Code-Plugin, Lockfiles für Laufzeitanforderungen und das Skript zum Ausführen persönlicher Erweiterungen.
 - `db/schema`: Definitionen der Dateitabellen für die Daten unter `DATA_DIR/storage`.
@@ -164,13 +164,18 @@ Diese Dateien bremsen künftige Arbeit am ehesten aus, weil sie viele Belange an
 
 | Datei | Abschnitt | Belang |
 | --- | --- | --- |
+| `packages/shared/src/schemas/ruleset.schema.ts` | Regelsätze | Eine Schemadatei enthält den gesamten Vertrag für Regelsätze. |
+| `packages/shared/src/features/ruleset-combat/resolve.ts` | Regelsatzkämpfe | Die Kampfauflösung für alle Regelsatzfunktionen liegt in einem Modul. |
 | `packages/server/src/services/generation/run-generation.ts` | gemeinsame Generierung und Agenten | Streaming, Prompt, Agenten, Storage und Nebenwirkungen stecken in einer Funktion. |
-| `packages/server/src/routes/game.routes.ts` | `MODE-GAME` | API-Handler, GM-Ablauf, Szenenanalyse, Assets, Kampf und Persistenz sind eng verkoppelt. |
 | `packages/client/src/components/game/GameSurface.tsx` | `MODE-GAME` | Rendering, Zustandsorchestrierung, Assets, Logs, Erzählung, Kampf und Effekte sind eng verkoppelt. |
-| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | gemischte Chat-Einstellungen | Die Herauslösung der Abschnitte läuft bereits in `features/chat-settings/sections`, trotzdem bleibt das Panel groß. |
+| `packages/server/src/services/capability-packages/package-install-gate.ts` | optionale Agentenpakete | Die Installationsprüfung für den gesamten Vertrag der Capability-Pakete sitzt in einer einzigen Prüfstelle. |
+| `packages/server/src/services/game/ruleset-combat-director.service.ts` | `MODE-GAME` | Nach Regelsatz aufgelöste Kämpfe: Schrittprotokoll, Aktionsmenüs und Zurückschreiben in die Bögen. |
+| `packages/server/src/services/mari-db/mari-db.service.ts` | Professor Mari | Professor Maris Datenbankzugriffe und Änderungen über viele Tabellen hinweg, mit Maskierung geheimer Werte. |
+| `packages/client/src/components/panels/SettingsPanel.tsx` | Einstellungen | Viele Einstellungstabs und Bedienelemente teilen sich eine große Komponente. |
+| `packages/server/src/services/advanced-memory.ts` | Gedächtnis | Chat-Zusammenfassungen, Gedächtniseinstellungen und Erinnerungsabruf teilen sich einen Dienst. |
 | `packages/client/src/components/game/GameNarration.tsx` | `MODE-GAME` | Anzeige-Rendering und Befehlsformatierung hängen eng zusammen. |
 | `packages/client/src/components/game/GameCombatUI.tsx` | `MODE-GAME` | Kampfanzeige, Bedienelemente und Logs lassen sich in kleinere Panels und Hooks zerlegen. |
-| `packages/client/src/components/chat/RoleplayHUD.tsx` | `MODE-ROLEPLAY` | Ein Teil ist über `RoleplayHUDActionsMenu.tsx` und `RoleplayHUDPanels.tsx` bereits abgetrennt. |
+| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | gemischte Chat-Einstellungen | Die Herauslösung der Abschnitte läuft bereits in `features/chat-settings/sections`, trotzdem bleibt das Panel groß. |
 
 ## Zielstruktur
 

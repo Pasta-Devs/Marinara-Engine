@@ -31,7 +31,7 @@ Se não funcionou: o comando está ausente ou não faz nada quando o jogo não e
 
 Outras formas de iniciar um jogo:
 
-- Digite `/games` para escolher entre os jogos instalados.
+- Digite `/games` (ou `/game` ou `/play`) para escolher entre os jogos instalados.
 - Diga em uma mensagem normal, como "let's play uno", "start a game of chess" ou "deal me into poker". A janela de configuração se abre e a sua mensagem é enviada, para um personagem poder reagir ao seu convite. Isso acontece só quando o jogo ainda não está em andamento.
 - Um personagem pode oferecer ou aceitar um jogo por conta própria. A resposta dele então inicia o jogo na hora, com as regras padrão e sem janela de configuração. Se ele está ocupado ou recusa, ele diz isso no papel dele.
 - Um personagem só pode fazer isso quando a chave **Commands** do jogo está ativada (veja [Deixe os personagens iniciarem jogos por conta própria](#let-characters-start-games-on-their-own)).
@@ -95,6 +95,13 @@ Clique em **Start game**. No seu turno, escolha uma das tacadas sugeridas e as b
 Em **Tic-Tac-Toe**, escolha o oponente e se você joga como **X**, **O** ou uma marca aleatória. O X joga primeiro. Clique em um quadrado vazio no seu turno. As jogadas ilegais são bloqueadas, e as vitórias e os empates são detectados por você.
 
 Em **Rock-Paper-Scissors**, escolha o oponente e uma partida de melhor de três, cinco ou sete. Escolha **Rock**, **Paper** ou **Scissors** a cada rodada. As escolhas ficam escondidas até as duas estarem feitas, e então o resultado e o placar se atualizam.
+
+## Blackjack, Wordle e outros pacotes de jogos
+
+Blackjack e Wordle também são pacotes oficiais de jogos para Conversation Mode. Instale-os da mesma forma. Depois de instalar, você inicia um deles por `/games`, e ele tem seu próprio botão liga/desliga **Commands** (veja [Deixe os personagens iniciarem jogos](#let-characters-start-games-on-their-own)).
+
+- **Blackjack**: jogue blackjack contra a banca.
+- **Wordle**: uma palavra por dia, em uma corrida com seus personagens.
 
 ## Encerre um jogo mais cedo
 

@@ -39,7 +39,7 @@ Peek Prompt(查看提示词) 会原样显示 Marinara Engine 为一条回复发�
 
 窗口其余部分就是提示词本身，分成一个个可折叠的区块，每个区块都有各自的粗略 Token 估算。聊天消息统一归在 **Chat History**(聊天记录) 下。如果看的是已保存的真实请求，服务商可能把好几轮聊天合并进了同一个块，所以要逐个展开才能看到全部文字。点击区块标题即可展开或收起。
 
-有些文字会按深度插入聊天中，例如 **Author's Note**(作者注释) 和设为 **@Depth** 的 World Info 条目。**Post-processing messages**(后处理消息) 设为 **Apply**(应用，默认) 时，这些文字会合并到附近的用户消息里发给模型，所以会显示在一条 **You**(你) 消息中。Peek 会在其中用单独的标题标出这些文字，例如 **Author's Note · sent inside your message**(作者注释 · 随你的消息一起发送) 或 **World Info @depth 4 · sent inside your message**(世界信息 @depth 4 · 随你的消息一起发送)。设为 **Don't apply**(不应用) 时，则会作为独立的 **System**(系统) 消息发送。
+有些文字会按深度插入聊天中，例如 **Author's Note**(作者注释) 和设为 **@Depth** 的 World Info 条目。**Post-Processing Messages**(后处理消息) 设为 **Apply**(应用，默认) 时，这些文字会合并到附近的用户消息里发给模型，所以会显示在一条 **You**(你) 消息中。Peek 会在其中用单独的标题标出这些文字，例如 **Author's Note · sent inside your message**(作者注释 · 随你的消息一起发送) 或 **World Info @depth 4 · sent inside your message**(世界信息 @depth 4 · 随你的消息一起发送)。设为 **Don't Apply**(不应用) 时，则会作为独立的 **System**(系统) 消息发送。
 
 **Exact Text Model Request** 是那条回复当时原样发出的请求。它保存在回复结束后运行的一切操作之前，比如自动摘要或隐藏消息，所以里面可能有下一条回复收不到的消息。点击 **Show current context**(显示当前上下文)，就会按聊天现在的状态拼装提示词，但不会发送。点击 **Show sent request**(显示已发送的请求) 即可返回。
 
@@ -99,4 +99,11 @@ Marinara 发现回复质量差的可能原因时，窗口会在提示词上方�
 
 即使你是从较早的回复打开 Peek Prompt，测试也使用当前的聊天和设置，不会重建当时的决策请求。测试涵盖提示词语句和世界书决策，不包括智能体激活和回复后决策。
 
-在 Advanced Memory(Marinara 的长期记忆功能，见[记忆功能与聊天摘要](../agents/memory.md)) 中开启 **Use Decision model**(使用决策模型) 后，面板还会显示 **Advanced Memory activity**(Advanced Memory 活动)。这些已保存的报告列出最近一次回忆和场景结束检查，以及所用的模型、时间、分数、选择和备用处理状态。它们描述的是过去的调用，不是当前的预览；即使提示词里没有 Decision 语句，它们也可能出现。兼容的备选回复可以复用较早的回忆报告。每份报告最多保留 128 个结果，选中的排在前面，其余的只计数。下一次符合条件的 Decision 模型调用之后会出现新报告。查看报告不会发出任何模型请求。
+在 Advanced Memory(Marinara 的长期记忆功能，见[高级记忆功能](../agents/advanced-memory.md)) 中开启 **Use Decision model**(使用决策模型) 后，面板还会显示 **Advanced Memory activity**(Advanced Memory 活动)。这些已保存的报告列出最近一次回忆和场景结束检查，以及所用的模型、时间、分数、选择和备用处理状态。它们描述的是过去的调用，不是当前的预览；即使提示词里没有 Decision 语句，它们也可能出现。兼容的备选回复可以复用较早的回忆报告。每份报告最多保留 128 个结果，选中的排在前面，其余的只计数。下一次符合条件的 Decision 模型调用之后会出现新报告。查看报告不会发出任何模型请求。
+
+## 相关指南
+
+- [生成参数](../prompts/generation-parameters.md)：随提示词发送的参数值。
+- [世界书 Token 预算与递归](../lorebooks/token-budgets.md)：条目被省略的原因。
+- [记忆功能与聊天摘要](../agents/memory.md)：提示词可以包含的记忆。
+- [Marinara Engine 故障排查](../TROUBLESHOOTING.md)：常见问题的解决方法。

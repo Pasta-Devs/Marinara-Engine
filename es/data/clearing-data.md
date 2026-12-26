@@ -2,7 +2,7 @@
 
 Borra de forma permanente una parte o la totalidad de tus datos con la **Danger Zone** (Zona de peligro). No se puede deshacer. Para borrar un chat o un personaje, usa su propio botón de borrar. Consulta [Administrar chats](../chats/managing-chats.md) y [Crear y editar personajes](../characters/creating-and-editing-characters.md).
 
-**Antes de empezar:** haz una copia de seguridad. No hay papelera ni papelera de reciclaje. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md). Si usas Marinara desde otro dispositivo, también necesitas el secreto de administrador. Consulta [Acceso remoto](../REMOTE_ACCESS.md).
+**Antes de empezar:** conserva una copia de seguridad. No hay papelera ni papelera de reciclaje. El paso de confirmación puede guardar una por ti, o puedes descargar una antes. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md). Si usas Marinara desde otro dispositivo, también necesitas el secreto de administrador. Consulta [Acceso remoto](../REMOTE_ACCESS.md).
 
 ## Borrar algunas categorías
 
@@ -10,17 +10,23 @@ Borra de forma permanente una parte o la totalidad de tus datos con la **Danger 
 2. Marca cada categoría que quieras borrar. **Select All** marca todas las casillas. Cuando todas están marcadas, el mismo botón dice **Clear Selection** y las desmarca.
 3. Haz clic en **Clear Selected Data**. Sigue desactivado hasta que marques una categoría.
 4. Lee la advertencia. Muestra cuántas categorías elegiste.
-5. Haz clic en **Confirm Delete**, o en **Cancel** para detenerte. No se borra nada hasta que confirmes.
+5. Deja **Save a backup first** (Guardar primero una copia de seguridad) activado para copiar todo a la carpeta `backups/` antes de borrarlo. Tarda más y necesita un espacio libre similar al tamaño de tus datos. Si la copia de seguridad falla, no se borra nada.
+6. Haz clic en **Confirm Delete**, o en **Cancel** para detenerte. No se borra nada hasta que confirmes.
 
-Cuando funciona, un mensaje indica que se borraron los datos seleccionados. Si la solicitud falla, aparece un mensaje de error ("Failed to clear selected data."). Puede que ya se hayan borrado algunos datos, así que revisa qué queda. Comprueba que tienes acceso de administrador.
+El borrado continúa aunque cierres Settings. Las bibliotecas grandes pueden tardar unos minutos. Cuando funciona, un mensaje indica que se borraron los datos seleccionados. Si la solicitud falla, aparece un mensaje de error ("Failed to clear selected data."). Puede que ya se hayan borrado algunos datos, así que revisa qué queda. Comprueba que tienes acceso de administrador.
 
 ## Borrar todo
 
 1. En **Danger Zone**, haz clic en **Clear All Data**. No necesitas marcar ninguna casilla.
-2. La advertencia pregunta: "Delete all supported data categories except Professor Mari? There is no undo."
-3. Haz clic en **Confirm Delete**, o en **Cancel** para detenerte.
+2. La advertencia pregunta: "Delete all supported data except Professor Mari? This cannot be undone."
+3. Deja **Save a backup first** activado o desactívalo.
+4. Haz clic en **Confirm Delete**, o en **Cancel** para detenerte.
 
 Esto equivale a marcar las ocho casillas.
+
+## Si el borrado se detuvo a mitad de camino
+
+Todo lo que ya se borró sigue borrado. **Danger Zone** indica que un borrado no terminó y enumera las categorías. Haz clic en **Finish clearing** (Terminar la limpieza) y luego en **Confirm Delete** para borrar el resto. El mensaje "Clearing stopped partway" significa lo mismo: ejecútalo de nuevo para terminar.
 
 ## Las ocho categorías de datos
 

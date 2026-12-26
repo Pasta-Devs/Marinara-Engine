@@ -4,26 +4,25 @@ Importiere Lorebooks, um Fakten über deine Welt aus Dateien zu übernehmen, und
 
 ## Was sich importieren lässt
 
-Marinara erkennt den Dateityp selbst. Beide Arten sind `.json`-Dateien, und du brauchst weder ein Konto noch einen API-Key.
+Marinara erkennt den Dateityp selbst, und du brauchst weder ein Konto noch einen API-Key.
 
-- Ein Lorebook, das aus Marinara exportiert wurde. Hier bleiben alle Felder und alle Ordner erhalten.
-- Eine World-Info-Datei aus einem anderen Tool, etwa World Info aus SillyTavern oder das „character-book“-Format der V2-Charakterkarten. Marinara ordnet die Felder den eigenen zu.
+| Datei | Inhalt |
+| --- | --- |
+| `.json` | Ein aus Marinara exportiertes Lorebook, das alle Felder und Ordner bewahrt, oder eine World-Info-Datei aus einem anderen Tool, etwa World Info aus SillyTavern oder das „character-book“-Format der V2-Charakterkarten. Marinara ordnet die Felder den eigenen zu. |
+| `.md` oder `.csv` | Eine Markdown- oder CSV-Datei im Exportformat von Marinara. Jede Datei wird zu einem neuen Lorebook, das nach der Datei benannt ist. Zum Format siehe [Einträge aus Markdown oder CSV importieren](#import-entries-from-markdown-or-csv). |
+| `.zip` | Mehrere der oben genannten Dateien in einem ZIP, etwa aus einem Massenexport. Marinara entpackt es und importiert jede Datei. |
 
 ## Ein Lorebook importieren
 
 1. Öffne das Panel **Lorebooks**.
 2. Klick in der oberen Leiste auf das Symbol mit dem Download-Pfeil, das mittlere von drei Symbolen. Sein Tooltip lautet **Import** (Importieren). Das Plus-Symbol ist **New** (Neu), das Häkchen-Symbol **Select** (Auswählen).
-3. Tippe oder klick im Fenster **Import Lorebook** (Lorebook importieren) auf das Feld mit dem Text **Drop one or more lorebook files here or click to browse** und wähle deine `.json`-Dateien aus. Am Computer kannst du Dateien auch auf das Feld ziehen. Du kannst mehrere auf einmal wählen und dabei Marinara- und World-Info-Dateien mischen.
+3. Tippe oder klick im Fenster **Lorebook importieren** auf das Feld mit dem Text **Lege eine oder mehrere Lorebook-Dateien hier ab oder klick zum Durchsuchen** und wähle deine Dateien aus. Am Computer kannst du Dateien auch auf das Feld ziehen. Du kannst mehrere auf einmal wählen und die Dateitypen mischen.
 4. Warte die Ergebnisse ab. Jede Datei bekommt ein grünes Häkchen mit **Imported lorebook** oder eine rote Markierung mit einem Fehler. Bei mehreren Dateien zeigt eine Zusammenfassung, wie viele Importe geklappt haben und wie viele fehlgeschlagen sind.
 5. Klick auf **Close** (Schließen). Die neuen Lorebooks stehen im Panel **Lorebooks**.
 
 Als Erstellungsdatum übernimmt Marinara das Datum aus der Datei.
 
 Wenn es nicht funktioniert hat: Lies den Fehler neben der Datei. Eine Datei, die kein Lorebook oder beschädigt ist, schlägt für sich allein fehl, während die anderen Dateien importiert werden.
-
-## Nach dem Import
-
-Ein importiertes Lorebook funktioniert sofort mit Schlüsselwörtern. Nutzt du die semantische Suche, bau seine Vektoren neu auf. Siehe [Semantische Suche für Lorebooks](semantic-search.md).
 
 <a id="download-a-lorebook-from-chub"></a>
 
@@ -39,10 +38,14 @@ Lorebooks auf [Chub](https://chub.ai/lorebooks) kannst du importieren, ohne vorh
 
 Chub kann Lorebooks für Erwachsene nicht herausfiltern, daher werden sie immer angezeigt. Erwähnen die Tags eines Lorebooks NSFW, erscheint ein **NSFW**-Kennzeichen. Sein Bild bleibt unscharf, solange das Kontrollkästchen **NSFW** ausgeschaltet ist. Hak es an, um diese Bilder zu sehen. Lorebooks ohne einen solchen Tag werden unabhängig vom Inhalt scharf angezeigt.
 
+## Nach dem Import
+
+Ein importiertes Lorebook funktioniert sofort mit Schlüsselwörtern. Nutzt du die semantische Suche, bau seine Vektoren neu auf. Siehe [Semantische Suche für Lorebooks](semantic-search.md).
+
 ## Ein Lorebook exportieren
 
 1. Klick im Panel **Lorebooks** auf ein Lorebook, um es zu öffnen.
-2. Klick im Kopfbereich des Editors oben rechts auf das Export-Symbol. Sein Tooltip lautet **Export lorebook** (Lorebook exportieren).
+2. Klick in der Kopfzeile des Editors auf **…** (**Weitere Aktionen**) und dann auf **Lorebook exportieren**.
 3. Wähle im Fenster **Export Lorebook** ein Format. Dein Browser lädt die Datei herunter.
 
 | Format | Was du bekommst | Wofür |
@@ -56,15 +59,18 @@ Chub kann Lorebooks für Erwachsene nicht herausfiltern, daher werden sie immer 
 
 1. Klick im Panel **Lorebooks** auf das Häkchen-Symbol (**Select**).
 2. Hak jedes Lorebook an, das du exportieren willst.
-3. Klick in der Leiste unten auf **Export** (Exportieren).
+3. Klick in der Leiste unten auf **Exportieren**. Das Fenster **Lorebook exportieren** öffnet sich.
+4. Wähle ein Format. Dein Browser lädt ein ZIP mit einer Datei pro Lorebook in diesem Format herunter, etwa `marinara-lorebooks.zip`.
 
-Dein Browser lädt `marinara-lorebooks.zip` herunter. Der Massenexport nutzt immer **Marinara Native**, damit beim Import alles wieder zurückkommt.
+Ist nur ein Lorebook ausgewählt, erhältst du dessen Datei ohne ZIP. Um ein ZIP wieder einzulesen, importiere es im Fenster **Lorebook importieren**. Nimm **Marinara Native**, damit alle Felder und Ordner zurückkommen.
+
+<a id="import-entries-from-markdown-or-csv"></a>
 
 ## Einträge aus Markdown oder CSV importieren
 
 Du kannst einem Lorebook Einträge aus einer Markdown- oder CSV-Textdatei hinzufügen, etwa aus einer Datei, die du nach dem Export bearbeitet hast.
 
-1. Öffne das Lorebook und klick im Kopfbereich des Editors auf **Import entries from Markdown or CSV** (Einträge aus Markdown oder CSV importieren).
+1. Öffne das Lorebook, klick in der Kopfzeile des Editors auf **…** (**Weitere Aktionen**) und dann auf **Einträge aus Markdown oder CSV importieren**.
 2. Klick im Fenster **Import entries** (Einträge importieren) auf **Choose file** (Datei auswählen) oder füge Text in das Feld ein.
 3. Prüf **Format**. Marinara errät es aus dem Text.
 4. Lies die Vorschau. Für Markdown nimmst du pro Eintrag eine Überschrift `## Name`, optional eine Zeile `Keys: a, b` und dann den Text. Für CSV nimmst du eine Kopfzeile mit name, keys und content sowie optional den Spalten folder, enabled, constant und probability. Die Vorschau zeigt, wie viele Einträge bereit sind, und listet Fehler und Warnungen nach Zeile auf.

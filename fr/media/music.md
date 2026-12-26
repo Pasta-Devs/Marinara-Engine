@@ -172,6 +172,27 @@ Un personnage peut alors nommer un morceau pour Spotify, ou décrire un titre po
 
 Marinara peut aussi composer de la nouvelle musique instrumentale et des effets sonores, sans Music DJ. Game Mode et Gacha Forge créent les deux, et les **Sound Cues** (signaux sonores) de Roleplay créent des effets sonores. Il faut pour cela un compte **Music & Sound Effects** (musique et effets sonores) chez ElevenLabs, SunoAPI ou sur ton propre serveur compatible. Pour en ajouter un, ouvre **Connections → Add account** (Connexions → ajouter un compte) et clique sur **Music**. Voir [Ajouter un compte Music & Sound Effects](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) et [Effets sonores et musique générés](../game/game-assets.md#generated-sound-effects-and-music).
 
+<a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
+
+### Musique et effets sonores de Game sur un serveur audio compatible
+
+1. Dans **Connexions → Ajouter un compte**, clique sur **Musique**, puis sur **Serveur de musique personnel**. Saisis **Adresse du serveur** et la clé, puis clique sur **Connecter**. L'éditeur du modèle du compte s'ouvre. Pour modifier un compte **Musique et effets sonores** existant, ouvre-le avec **Modifier le modèle** et choisis **Serveur compatible personnalisé**.
+2. Vérifie l'adresse et la clé, puis saisis le modèle de ton serveur de musique ou d'effets sonores.
+3. Définis **Format de l'API de génération** et saisis les chemins des points de terminaison proposés par ton serveur. Un chemin vide laisse cette fonctionnalité indisponible.
+4. Active **Génération de musique**, **Génération d'effets sonores**, ou les deux.
+5. Sélectionne ce compte dans la configuration de Game ou dans les réglages audio de la partie. Garde ton compte de synthèse vocale sélectionné séparément dans les réglages vocaux de la tâche **Voix** (voir [Configuration de Text to Speech (TTS)](tts-setup.md)).
+
+Les chemins des points de terminaison sont ajoutés à l'URL de base du compte. Pour `http://localhost:8002/v1`, utilise `chat/completions` pour atteindre `/v1/chat/completions`. Les points de terminaison HTTP locaux demandent `TTS_LOCAL_URLS_ENABLED=true` dans `.env`.
+
+Deux formats d'API sont pris en charge :
+
+- **Prompt JSON → audio MP3** envoie `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }` et attend des octets MP3. La musique de Game utilise la durée de la piste contextuelle (120 secondes par défaut). Les effets sonores demandent 5 secondes.
+- **Chat Completions → audio intégré (compatible ACE-Step)** envoie `model`, une entrée utilisateur `messages`, `stream: false`, et `audio_config` avec `duration`, `instrumental: true` et `format: "mp3"`. Ce format accepte du MP3 intégré dans `choices[0].message.audio`, soit un tableau d'URL audio ACE-Step contenant une URL de données base64, soit un objet avec `data` en base64. Voir le [contrat d'API compatible ACE-Step](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md). Les URL de résultats distants et les API de tâches asynchrones ne sont pas prises en charge.
+
+N'active que ce que ton serveur implémente. Un point de terminaison de synthèse vocale compatible OpenAI ne signifie pas à lui seul que le serveur prend en charge la musique ou les effets sonores. Un service comme Infermatic doit proposer un de ces formats ou fournir un adaptateur. Pour la génération native ElevenLabs ou SunoAPI, utilise cette source sous **Musique et effets sonores**. Voir [la référence des comptes](../connections/providers-reference.md#music--sound-effects).
+
+La musique contextuelle générée est composée une seule fois par zone ou niveau de rencontre, puis réutilisée. Les effets sonores répétés utilisent le cache audio. Une erreur de génération laisse le cache disponible pour une nouvelle tentative.
+
 ## Dépannage
 
 - **Le mini-lecteur a disparu** : active **Music Player** dans **Settings → General → App Behavior**.

@@ -70,7 +70,7 @@
 | `/emote` | Показывает список выражений лица спрайта или переключает выражение. Также `/emotion`, `/sprite`. Формат: `/emote [expression]`. |
 | `/roll` | Бросает кубики и публикует результат. Также `/r`, `/dice`. Формат: `/roll [dice (optional)]`. |
 | `/random` | Просит модель добавить неожиданное событие. Также `/rand`, `/event`. |
-| `/scene` | Начинает сцену Roleplay, которая ответвляется от разговора. Также `/rp`. Формат: `/scene [description (optional)]`. |
+| `/scene` | Начинает сцену Roleplay, которая ответвляется от чата. Работает в Conversation и Roleplay. Также `/rp`. Формат: `/scene [description (optional)]`. |
 | `/illustrate` | Только Roleplay. Генерирует изображение в галерее. Нужен агент Illustrator. Также `/ill`. Формат: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Только Roleplay. Создает один артефакт из мира истории, например `a spellbook page`, в конце последнего ответа. Формат: `/html [what you want]`. |
 | `/video` | Только Roleplay. Создает короткий ролик по последнему ответу или по вашему описанию и показывает его под этим ответом. Следует настройке **First frame** (первый кадр) агента Illustrator. Нужен Illustrator. Формат: `/video [description]`. |
@@ -79,7 +79,7 @@
 | `/impersonate_post` | Сразу пишет и публикует ответ персоны независимо от **Result goes to**. Также `/impp`, `/imp_post`. Формат: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Задает инструкцию, которую `/impersonate` использует в этом чате. Также `/imp_prompt`. Формат: `/impersonate_prompt [prompt or reset]`. |
 
-Большинство этих команд лучше всего работают в Roleplay. `/scene` запускают из чата Conversation. Команды `/impersonate` и `/impersonate_prompt` недоступны в Conversation.
+Большинство этих команд лучше всего работают в Roleplay. Команды `/impersonate` и `/impersonate_prompt` недоступны в Conversation.
 
 ### Направить ответ
 
@@ -136,11 +136,11 @@
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-Команде `/html a terminal readout` агент не нужен, и она работает независимо от того, включено ли **HTML Artifacts** (HTML-артефакты). Рассказчик может запросить то же самое через `[html: prompt="..."]`, если **HTML Artifacts** включено в **Roleplay Commands** (команды Roleplay). См. [Артефакты по запросу](../roleplay/getting-started.md#artifacts-on-demand).
+Команде `/html a terminal readout` агент не нужен, и она работает независимо от того, включено ли **HTML Artifacts** (HTML-артефакты). Рассказчик может запросить то же самое через `[html: prompt="..."]`, если **HTML Artifacts** включено в **Roleplay Commands** (команды Roleplay). См. [Артефакты по запросу](../roleplay/commands.md#artifacts-on-demand).
 
 ### Ответ за вас
 
-Команда `/impersonate ask about the weather` пишет ответ голосом вашей персоны. Персона – это персонаж, который представляет вас; в промптах он записывается как `{{user}}`. Эти две команды недоступны в Conversation.
+Команда `/impersonate ask about the weather` пишет ответ голосом вашей персоны. См. [Написание ответа за вас с Impersonate](guided-and-impersonate.md#write-your-reply-with-impersonate).
 
 ## Команды режима Conversation
 
@@ -165,3 +165,10 @@
 /status idle
 /status online Alice
 ```
+
+## Смежные руководства
+
+- [Генерация с указаниями и Impersonate](guided-and-impersonate.md): `/guided`, `/impersonate` и быстрые ответы.
+- [Отправка сообщений и стриминг](sending-and-streaming.md#the-plus-menu): меню плюса, которое выполняет за вас частые команды.
+- [Действия с сообщениями: правка, удаление, свайп, повторная генерация](messages.md): `/continue`, `/hide` и `/goto` на практике.
+- [Макросы промптов](../prompts/macros.md): макросы в двойных фигурных скобках, которые можно использовать в сообщениях.

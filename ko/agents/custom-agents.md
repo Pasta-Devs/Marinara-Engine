@@ -132,7 +132,8 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 - **Model override**(연결 재정의): 이 에이전트에 다른 모델을 씁니다. 예를 들어 더 저렴한 모델을 쓸 수 있습니다. 비워 두면 채팅의 모델을 씁니다. 에이전트는 해당 연결에 저장된 생성 파라미터를 전송합니다. [에이전트용 파라미터](../prompts/generation-parameters.md#parameters-for-agents)를 참고하세요.
 - **Agent Budget**(에이전트 예산): **Context Size**(컨텍스트 크기)는 에이전트가 읽는 최근 메시지 개수입니다(기본값 5). **Max Output Tokens**(최대 출력 토큰)는 출력에 확보하는 여유입니다(기본값 4096, 128에서 32768까지).
 - **Add as Prompt Section**(프롬프트 섹션으로 추가): 에이전트의 최신 출력을 프롬프트 프리셋에 배치할 수 있는 섹션으로 제공합니다.
-- **Context Sources**(컨텍스트 소스): 지침 외에 에이전트가 읽을 정보입니다. **Characters**(캐릭터)와 **Persona**(페르소나)에는 각각 **Off**(꺼짐), **Full card**, **Public Face**의 세 가지 선택지가 있습니다. **Public Face**는 이름과 카드의 **Public Face** 필드만 보냅니다. 이 필드가 비어 있으면 이름만 보냅니다. 작성 방법은 [Card 탭](../characters/creating-and-editing-characters.md#card-tab)을 참고하세요. 여러 에이전트가 요청 하나를 공유하면 각 소스는 그중 가장 넓은 범위의 선택지를 사용합니다. **Full card**, **Public Face**, **Off** 순입니다.
+- **Context Sources**(컨텍스트 소스): 지침 외에 에이전트가 읽을 정보입니다. **Characters**(캐릭터)와 **Persona**(페르소나)에는 각각 **Off**(꺼짐), **Full card**, **Public Face**의 세 가지 선택지가 있습니다. **Public Face**는 이름과 카드의 **Public Face** 필드만 보냅니다. 이 필드가 비어 있으면 이름만 보냅니다. 작성 방법은 [성격과 이야기](../characters/creating-and-editing-characters.md#personality--story)을 참고하세요. 여러 에이전트가 요청 하나를 공유하면 각 소스는 그중 가장 넓은 범위의 선택지를 사용합니다. **Full card**, **Public Face**, **Off** 순입니다.
+- **Previous output**(이전 출력)(**Context Sources** 아래): 에이전트가 마지막으로 성공한 자신의 출력을 읽습니다. **JSON context output**(JSON 컨텍스트 출력)을 사용하면 `{"text":"main prompt content","agent-context":"private continuation context"}`를 반환하세요. `text`만 메인 프롬프트에 들어갑니다. **Hide output as spoilers**(출력을 스포일러로 숨기기)는 저장된 출력을 접어 둡니다. 재생성할 때는 교체되는 턴을 제외하며, 삭제된 메시지나 비활성 스와이프는 컨텍스트를 제공할 수 없습니다.
 
 `{{user}}`, `{{char}}` 같은 매크로는 **Prompt Template**에서 동작합니다. [매크로](../prompts/macros.md)를 참고하세요.
 
@@ -163,6 +164,8 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 Marinara는 `editedText`를 답변에 갈아 끼웁니다. `changes`에 담긴 메모는 짧은 요약으로 표시됩니다.
 
+<a id="import-and-export-agents"></a>
+
 ## 에이전트 가져오기와 내보내기
 
 에이전트 하나를 내보내려면 편집기 위쪽 막대에서 **Export agent**(에이전트 내보내기) 버튼(업로드 아이콘)을 클릭하세요. 파일에는 에이전트의 프롬프트와 설정이 들어 있으며, 사용자 지정 도구 정의는 절대 들어가지 않습니다. 여러 에이전트를 내보내려면 **Agents** 패널에서 **Select agents**(에이전트 선택)를 사용해 에이전트를 고른 다음 내보내세요.
@@ -170,7 +173,7 @@ Marinara는 `editedText`를 답변에 갈아 끼웁니다. `changes`에 담긴 �
 외부 가져오기는 기본적으로 잠겨 있습니다.
 
 1. **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)을 열고 **Allow custom Agent imports**(사용자 지정 에이전트 가져오기 허용)를 켜세요. `.env` 수정은 필요 없습니다.
-2. **Agents** 패널에서 **Import agents**(에이전트 가져오기)를 클릭하고 에이전트 파일이나 폴더를 고르세요.
+2. **Agents** 패널에서 **Import agents**(에이전트 가져오기)를 클릭하고 에이전트 파일이나 폴더를 고르세요. 대신 저장소에서 에이전트를 동기화하려면 [사용자 지정 에이전트 저장소 추가하기](agent-repositories.md#add-a-custom-agent-repository)를 참고하세요.
 3. Marinara가 보여 주는 권한 목록을 검토하세요. 에이전트에 필요한 것만 승인하세요. 체크하지 않은 기능은 계속 차단됩니다.
 
 이 잠금은 파일, 폴더, 사용자 지정 저장소에서 들어온 에이전트에만 적용됩니다. 직접 만든 에이전트와 **Agent Organizer**의 공식 에이전트는 평소대로 동작합니다. 가져온 파일마다 새로운 사용자 지정 식별자가 부여되므로 공식 에이전트를 대체할 수 없습니다.
@@ -227,6 +230,7 @@ Marinara-Agents에서 설치한 에이전트도 같은 방식으로 프롬프트
 ## 관련 가이드
 
 - [에이전트: 채팅을 도와주는 AI](agents-overview.md)
+- [에이전트 저장소와 외부 확장](agent-repositories.md)
 - [Decision 모델](../connections/decision-models.md)
 - [다운로드 가능한 에이전트 레퍼런스](built-in-agents.md)
 - [사용자 지정 도구](../extending/custom-tools.md)

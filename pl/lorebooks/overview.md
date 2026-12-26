@@ -15,17 +15,18 @@ Dopasowanie po słowach kluczowych działa z każdym modelem i nie wymaga konfig
 ## Tworzenie lorebooka i dodawanie wpisu
 
 1. Otwórz panel **Księgi wiedzy** z górnego paska.
-2. Kliknij **New** (nowy, znak plus). Otwiera się okno **Create Lorebook** (utworzenie lorebooka).
+2. Kliknij **New** (nowy, znak plus). Otwiera się okno **Utwórz lorebook**.
 3. Wpisz nazwę w polu **Name** (nazwa). To pole jest wymagane.
 4. Jeśli chcesz, dodaj opis w polu **Description** (opis).
 5. Wybierz kategorię w polu **Category** (kategoria). Domyślnie jest to **Other**. Jeśli zamierzasz podpiąć ten lorebook do postaci, wybierz **Character**, bo lista wyboru w postaci pokazuje tylko tę kategorię.
-6. Kliknij **Create Lorebook**. Nowy lorebook pojawia się na liście.
-7. Kliknij wiersz lorebooka. Otwiera się edytor na całą stronę.
-8. Kliknij zakładkę **Entries** (wpisy).
-9. Kliknij **Add Entry** (dodanie wpisu). Pojawia się nowy, pusty wiersz wpisu.
-10. Wpisz w wierszu nazwę, na przykład `Eldoria`, a potem kliknij wiersz, żeby go otworzyć.
-11. W polu **Primary Keys** (główne słowa kluczowe) wpisz `Eldoria` i naciśnij <kbd>Enter</kbd>.
-12. W polu **Content** (treść) napisz tekst dla AI.
+6. Opcjonalnie: włącz **Wektory**, żeby po wektoryzacji wpisy mogły być dopasowywane także po znaczeniu. Początkowy stan zależy od opcji **Wektory włączone dla nowych lorebooków** w **Ustawienia → Zaawansowane → Funkcje**; jest wyłączona, dopóki jej nie zmienisz. Zobacz [Wyszukiwanie semantyczne w lorebookach](semantic-search.md).
+7. Kliknij **Utwórz lorebook**. Nowy lorebook pojawia się na liście.
+8. Kliknij wiersz lorebooka. Otwiera się edytor na całą stronę.
+9. Kliknij zakładkę **Entries** (wpisy).
+10. Kliknij **Add Entry** (dodanie wpisu). Pojawia się nowy, pusty wiersz wpisu.
+11. Wpisz w wierszu nazwę, na przykład `Eldoria`, a potem kliknij wiersz, żeby go otworzyć.
+12. W polu **Primary Keys** (główne słowa kluczowe) wpisz `Eldoria` i naciśnij <kbd>Enter</kbd>.
+13. W polu **Content** (treść) napisz tekst dla AI.
 
 Wpis zapisuje się sam chwilę po zakończeniu pisania, a na ekranie widać napis **Saved automatically**. Od teraz wpis dołącza do promptu za każdym razem, gdy jego słowo kluczowe pasuje. Słowa kluczowe, pozycję i czas działania opisuje przewodnik [Wpisy lorebooka: słowa kluczowe, pozycja i czas działania](entries.md).
 
@@ -42,6 +43,8 @@ Lorebook zasila AI tylko wtedy, gdy jest aktywny w otwartym czacie. Są trzy spo
 | Dodany do jednego czatu | **Chat Settings → Lorebooks** (ustawienia czatu, lorebooki) | Tylko tym czacie |
 
 Lorebook nie może być jednocześnie globalny i powiązany. Włączenie przełącznika **Global** kasuje przy zapisie jego powiązania z postaciami i personami.
+
+Żeby nadać innemu lorebookowi te same powiązania, kliknij **Kopiuj powiązania** w zakładce **Przegląd**, otwórz drugi lorebook, kliknij **Wklej powiązania** i zapisz. Wklejanie dodaje powiązania do tych, które lorebook już ma.
 
 Aktywny lorebook nadal musi mieć włączony przełącznik **Enabled**. Powiązania opisuje przewodnik [Podpinanie lorebooków do postaci i person](linking-to-characters.md).
 
@@ -63,7 +66,7 @@ Zakładka ma też takie przełączniki.
 - **Enabled** włącza i wyłącza cały lorebook. Domyślnie jest włączony.
 - **Global** sprawia, że lorebook jest aktywny w każdym czacie.
 - **Recursive** pozwala, żeby tekst aktywowanego wpisu wyzwalał kolejne wpisy. Domyślnie jest wyłączony.
-- **Vectors** pozwala dopasowywać wpisy także po znaczeniu. Domyślnie jest wyłączony, a słowa kluczowe działają w obu przypadkach.
+- **Vectors** pozwala dopasowywać wpisy także po znaczeniu. Nowy lorebook zaczyna od wartości opcji **Wektory włączone dla nowych lorebooków** w **Ustawienia → Zaawansowane → Funkcje** (domyślnie wyłączonej) albo od wyboru dokonanego w oknie **Utwórz lorebook**. Słowa kluczowe działają w obu przypadkach.
 
 Panel **Semantic search (embeddings)** pod przełącznikami opisuje przewodnik [Wyszukiwanie semantyczne w lorebookach](semantic-search.md).
 
@@ -92,9 +95,9 @@ U góry panelu **Download** (pobranie) otwiera przeglądarkę kart z lorebookami
 
 Pod nimi są trzy przyciski z ikonami. Ich nazwy widać po najechaniu kursorem.
 
-- **New** otwiera okno **Create Lorebook**.
-- **Import** (import) otwiera okno **Import Lorebook**. Zobacz [Importowanie i eksportowanie lorebooków](import-export.md).
-- **Select** (wybór) włącza tryb wielokrotnego wyboru, dzięki czemu da się naraz wyeksportować lub usunąć kilka lorebooków.
+- **New** otwiera okno **Utwórz lorebook**.
+- **Import** (import) otwiera okno **Importuj lorebook**. Zobacz [Importowanie i eksportowanie lorebooków](import-export.md).
+- **Select** (wybór) włącza tryb wielokrotnego wyboru, dzięki czemu da się naraz włączyć (**Włącz**), wyłączyć (**Wyłącz**), wyeksportować lub usunąć kilka lorebooków.
 
 Pod przyciskami:
 
@@ -106,13 +109,13 @@ Każdy wiersz ma przyciski **Copy** (kopiowanie, tworzy kopię lorebooka) i **De
 
 ### Pływające okno panelu Lorebooks (komputer)
 
-Kliknij **Float Lorebooks** (pływające okno Lorebooks) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Kliknij **Float Lorebooks** (pływające okno Lorebooks) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ### Kategorie
 
 Kategoria to etykieta porządkująca bibliotekę. Nie zmienia tego, kiedy lorebook się aktywuje. Zakładki to **All**, **Active** (lorebooki związane z otwartym czatem), **World**, **Character**, **NPC**, **Spellbook** i **Other**. Kategorię lorebooka zmienisz na jego zakładce **Overview**, gdzie **Other** nazywa się **Uncategorized**.
 
-### Zapisywanie zestawu lorebooków
+## Zapisywanie zestawu lorebooków
 
 Zestaw lorebooków to nazwana grupa lorebooków, których używasz razem, na przykład lorebooków jednego świata. Wybierasz od razu całą grupę zamiast każdego lorebooka osobno. Zestaw wskazuje twoje lorebooki i ich nie kopiuje.
 
@@ -128,8 +131,6 @@ Wybierz zestaw w polu **Use a saved set** (użycie zapisanego zestawu), nad **Ch
 - Przy stałych źródłowych lorebookach agenta, takiego jak Knowledge Router. Zobacz [Źródła wiedzy: agenci Knowledge Retrieval i Knowledge Router](../agents/knowledge-sources.md#choose-the-sources).
 
 Wybranie zestawu zastępuje lorebooki wybrane w tym miejscu. Potem możesz dodać lub usunąć lorebooki dla tego czatu lub agenta, a zapisany zestaw się nie zmienia.
-
-Aby włączać lub wyłączać pojedyncze wpisy w jednym czacie, otwórz **Chat Settings → Lorebooks** i kliknij ikonę ołówka (**Edit lorebook entries**, edycja wpisów lorebooka) obok lorebooka. Przełącznik każdego wpisu zmienia tam tylko ten czat. Inne zmiany wprowadzone tam zmieniają sam lorebook.
 
 ## Powiązane przewodniki
 

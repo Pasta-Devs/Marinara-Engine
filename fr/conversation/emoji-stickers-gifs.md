@@ -78,17 +78,21 @@ L'onglet **GIFs** cherche dans Giphy, une bibliothèque de GIF en ligne. Tape da
 
 Les résultats de GIF utilisent la classification pour adultes de Giphy. Tu ne peux pas la changer dans l'application, donc les résultats peuvent inclure des GIF pour adultes. Il n'y a pas de source de GIF sans contenu adulte.
 
+<a id="tag-a-gallery-image-as-an-emoji-or-sticker"></a>
+
 ## Taguer une image de galerie comme emoji ou sticker
 
 N'importe quelle image d'une Character Gallery ou d'une Persona Gallery peut devenir un emoji ou un sticker. Cela fonctionne seulement dans les chats qui incluent ce personnage ou cette persona.
 
 1. Ouvre le **Character Editor** ou le **Persona Editor**.
-2. Ouvre l'onglet **Gallery**, puis le sous-onglet **Images**.
+2. Ouvre la section **Images**, va dans **Galerie**, puis ouvre **Images**.
 3. Survole une image et clique sur le bouton de tag dans son coin en haut à gauche.
 4. Choisis **Make emoji** ou **Make sticker**.
 5. Dans la fenêtre **Custom Emoji** ou **Custom Sticker**, tape un nom.
 
 Le bouton de tag affiche maintenant le nom. Les mêmes limites de taille s'appliquent, et une image trop grande affiche une erreur rouge. Pour le changer plus tard, clique à nouveau sur le bouton de tag : tu y trouves une option **Rename**, une option de bascule comme **Switch to sticker**, ou une option de retrait comme **Remove emoji**. L'image reste aussi une image de galerie normale.
+
+Un emoji ou un sticker de galerie est distinct des collections globales du champ de saisie des messages. Si son nom est identique à un nom global, la version de la galerie prend le dessus dans ce chat. L'unicité des noms n'est pas vérifiée : choisis donc un nom distinct pour chaque image. Passer un sticker en emoji vérifie la limite de taille des emojis : un sticker de plus de 256 par 256 reste donc un sticker.
 
 ## Préférences de sélection
 
@@ -111,7 +115,7 @@ Une description indique ce qu'un emoji ou un sticker montre et le sentiment qu'i
 - Pour en écrire une, clique sur **Edit** dans l'onglet **Custom emojis** ou **Stickers**, puis sur le petit bouton de description dans le coin d'une tuile. Pour un emoji ou un sticker tagué dans une galerie, clique sur son bouton de tag et choisis **Add description** (ajouter une description).
 - Pour les faire écrire par l'IA, clique sur **Edit**, puis sur **Describe with AI** (décrire avec l'IA). Le modèle **Image reading** (lecture des images) examine chaque image et rédige une courte description. Si certains emojis ou stickers en ont déjà une, choisis **Describe only the … without** (décrire seulement ceux qui n'en ont pas) ou **Describe all … again** (tout décrire à nouveau).
 
-Avant de commencer : les descriptions par l'IA nécessitent un modèle capable de lire les images. Marinara utilise le modèle **Image reading** si tu en as défini un sur la page **Jobs** (tâches) de **Connections** (Connexions), et sinon le modèle de tes agents.
+Avant de commencer : les descriptions par l'IA nécessitent un modèle capable de lire les images. Marinara utilise le modèle **Image reading** si tu en as défini un dans l'onglet **Jobs** (tâches) de **Connections** (Connexions), et sinon le modèle de tes agents.
 
 Deux réglages dans **Selection preferences** les utilisent :
 

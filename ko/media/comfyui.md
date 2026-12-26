@@ -51,7 +51,7 @@ API 형식 워크플로는 평소 편집기에서 보는 워크플로와 다릅�
 
 ## ComfyUI 동영상 워크플로
 
-**Images & video** 아래에 **ComfyUI** 계정을 추가하고 그 계정의 동영상 모델을 여세요. 필수 항목인 **ComfyUI workflow (optional)** 입력란에 API 형식 워크플로를 붙여넣으세요. 같은 워크플로가 ComfyUI에서 그대로 돌아가고 코어의 **SaveVideo** 같은 출력 노드로 MP4를 저장하기만 하면, WAN 2.2를 비롯한 로컬 동영상 그래프를 쓸 수 있습니다.
+**Images & video** 아래에 **ComfyUI** 계정을 추가하고 그 계정의 동영상 모델을 여세요. **ComfyUI workflow (required)**(ComfyUI 워크플로, 필수) 입력란에 API 형식 워크플로를 붙여넣으세요. 같은 워크플로가 ComfyUI에서 그대로 돌아가고 코어의 **SaveVideo** 같은 출력 노드로 MP4를 저장하기만 하면, WAN 2.2를 비롯한 로컬 동영상 그래프를 쓸 수 있습니다.
 
 동영상 워크플로에서는 다음 플레이스홀더를 따옴표 안에 넣어 쓸 수 있습니다.
 
@@ -60,9 +60,14 @@ API 형식 워크플로는 평소 편집기에서 보는 워크플로와 다릅�
 | `%prompt%`               | 완성된 장면 프롬프트 또는 애니메이션 프롬프트입니다.                |
 | `%width%`, `%height%`    | 480p는 `832×480`, 720p는 `1280×720`이며 9:16에서는 서로 바뀝니다.   |
 | `%seed%`                 | 새로 뽑은 32비트 난수 시드입니다.                                   |
-| `%length%`               | 16 fps 기준 프레임 수로 나타낸 클립 길이입니다.                     |
+| `%length%`               | 연결의 **Frames per second (FPS)**(초당 프레임 수(FPS)) 기준 프레임 수로 나타낸 클립 길이입니다(기본값 16). |
+| `%fps%`                  | 연결의 초당 프레임 수로, 1부터 120까지입니다. |
+| `%length_s%`, `%duration_seconds%` | 초 단위 클립 길이입니다. |
 | `%model%`                | 연결에 Model 값이 설정되어 있을 때 그 값입니다.                     |
 | `%reference_image_name%` | ComfyUI **LoadImage** 노드에 넘길 첫 프레임 파일 이름입니다.        |
+| `%reference_image%`      | base64 데이터를 받는 워크플로용 첫 프레임 데이터입니다(SwarmUI에는 이 플레이스홀더가 필요합니다). |
+
+LTX 2.3 스토리보드 워크플로는 `%global_prompt%`, `%local_prompts%`, `%segment_lengths%`도 쓸 수 있습니다. [LTX 2.3 스토리보드](ltx-2-3-storyboards.md#placeholders)를 참고하세요.
 
 Marinara는 `/prompt`로 워크플로를 대기열에 넣고 `/history`를 확인하면서, `gifs`나 `images` 출력에 적힌 MP4를 다운로드합니다. 이미지로 동영상을 만드는 동작은 `%reference_image_name%`을 제공하지만, 텍스트만 쓰는 연결 테스트는 제공하지 않습니다. 하나의 워크플로로 두 경우를 모두 지원하려면 그 입력을 선택 사항으로 두세요.
 
@@ -192,7 +197,7 @@ RunPod 워크플로는 base64 원본 플레이스홀더를 지원합니다. 파�
 
 - [이미지 생성 제공자와 설정](image-providers.md) 문서에서 지원하는 모든 이미지 서비스와 공통 이미지 설정을 다룹니다.
 - [장면 동영상 생성](scene-video.md) 문서에서 동영상 연결과 장면 동영상 관련 화면 전체를 다룹니다.
-- [Game Mode의 LTX 2.3 스토리보드](../game/ltx-2-3-storyboards.md) 문서에서 LTX Director API 워크플로, 플레이스홀더, 권장 Game 설정을 다룹니다.
+- [Game Mode의 LTX 2.3 스토리보드](ltx-2-3-storyboards.md) 문서에서 LTX Director API 워크플로, 플레이스홀더, 권장 Game 설정을 다룹니다.
 - [이미지 스타일 프로필](style-profiles.md) 문서에서 Marinara의 재사용 가능한 프롬프트 스타일을 설명합니다.
 - [Illustrator 에이전트](illustrator-agent.md) 문서에서 장면 삽화 자동 생성을 다룹니다.
 - [서버 설정 참고 문서](../CONFIGURATION.md)에서 로컬 네트워크 접근과 ComfyUI 시간 초과 설정을 설명합니다.

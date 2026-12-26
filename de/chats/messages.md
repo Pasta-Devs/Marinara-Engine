@@ -45,12 +45,12 @@ Roleplay und Conversation merken sich jeweils ihre eigene Auswahl. Sie gilt für
 | **Stored guidance** (gespeicherte Vorgabe) | Zeigt die Vorgabe, die diese Antwort gelenkt hat. Nur bei Antworten, die mit einer Vorgabe oder per Impersonate entstanden sind. |
 | **View model thoughts** (Gedanken des Modells anzeigen) | Öffnet die verborgene Gedankenspur des Modells. Nur wenn das Modell eine zurückgegeben hat. |
 | **Show original before rewrite** / **Show rewritten version** (Original vor der Überarbeitung anzeigen / überarbeitete Fassung anzeigen) | Wechselt zwischen ursprünglichem und überarbeitetem Text, wenn ein Agent (ein Helfer, der neben den Antworten mitläuft) die Nachricht umgeschrieben hat. |
-| **Mark as new start** (als neuen Anfang markieren) | Nur in Roleplay. Lässt das Gedächtnis des Modells für diesen Chat bei dieser Nachricht beginnen, wenn Advanced Memory (die Langzeitgedächtnis-Funktion von Marinara) eingeschaltet ist. Siehe [Advanced Memory](../agents/memory.md). |
+| **Mark as new start** (als neuen Anfang markieren) | Nur in Roleplay. Lässt das Gedächtnis des Modells für diesen Chat bei dieser Nachricht beginnen, wenn Advanced Memory (die Langzeitgedächtnis-Funktion von Marinara) eingeschaltet ist. Siehe [Advanced Memory Recall](../agents/advanced-memory.md). |
 | **Speak** / **Stop speaking** (Vorlesen / Vorlesen beenden) | Liest die Nachricht laut vor, wenn Text to Speech an ist. |
 | **Voice controls** (Sprachsteuerung) | Nur in Roleplay. Öffnet die Steuerung zum Vorlesen, Pausieren, Löschen zwischengespeicherter Audiodaten und Regeln der Lautstärke für diese Nachricht. |
 | **Pause speaking** / **Resume speaking** / **Restart speaking** (Sprachausgabe anhalten / fortsetzen / neu starten) | Steuert die gesprochene Audioausgabe, wenn Text to Speech (eine Stimme liest Nachrichten vor) eingeschaltet ist und gerade spricht. |
 
-Mehr dazu: [Peek Prompt](peek-prompt.md), [Chat-Verzweigungen](branches.md), [Szenen](../roleplay/scenes.md) (ein Szenen-Chat ist ein kurzes Roleplay, das von einem Chat abzweigt), [Nachrichtenübersetzung](../integrations/message-translation.md), [Text to Speech (TTS) einrichten](../media/tts-setup.md), [Geführte Generierung und Impersonate](guided-and-impersonate.md), [private Notizen](../roleplay/getting-started.md#your-private-notes).
+Mehr dazu: [Peek Prompt](peek-prompt.md), [Chat-Verzweigungen](branches.md), [Szenen](../roleplay/scenes.md) (ein Szenen-Chat ist ein kurzes Roleplay, das von einem Chat abzweigt), [Nachrichtenübersetzung](../integrations/message-translation.md), [Text to Speech (TTS) einrichten](../media/tts-setup.md), [Geführte Generierung und Impersonate](guided-and-impersonate.md), [private Notizen](../roleplay/commands.md#your-private-notes).
 
 ## Eine Nachricht bearbeiten
 
@@ -61,20 +61,20 @@ Mehr dazu: [Peek Prompt](peek-prompt.md), [Chat-Verzweigungen](branches.md), [Sz
 
 Mit zwei Einstellungen unter **Settings → General → Input & Editing** startest du eine Bearbeitung schneller. Beide sind standardmäßig an.
 
-- **Up Arrow edits last message** (Pfeil nach oben bearbeitet die letzte Nachricht): Drück <kbd>Pfeil nach oben</kbd>, solange das Eingabefeld leer ist.
-- **Double-click edits messages** (Doppelklick bearbeitet Nachrichten): Doppelklick oder Doppeltipp auf eine Roleplay-Nachricht.
+- **Pfeiltaste nach oben bearbeitet letzte Nachricht**: Drück <kbd>Up</kbd>, solange das Eingabefeld leer ist.
+- **Doppelklick bearbeitet Nachrichten**: Doppelklick oder Doppeltipp auf eine Roleplay-Nachricht.
 
 ## Eine Nachricht löschen
 
-1. Klick an der Nachricht auf **Delete**. Das Dialogfenster **Delete message** (Nachricht löschen) öffnet sich.
+1. Klick an der Nachricht auf **Delete**. Das Dialogfenster **Nachricht löschen** öffnet sich.
 2. Wähl eine Option.
 
 | Option | Funktion |
 | --- | --- |
-| **Delete only this swipe (1/3)** | Entfernt den Swipe, den du gerade siehst. Erscheint nur bei mehr als einem Swipe. |
-| **Delete all other swipes** (alle anderen Swipes löschen) | Behält den Swipe, den du gerade siehst, und entfernt den Rest. Erscheint nur bei mehr als einem Swipe. |
-| **Delete this message** (diese Nachricht löschen) | Entfernt die Nachricht samt allen Swipes. |
-| **Delete more** (mehr löschen) | Wählt diese Nachricht und alle darunter aus und öffnet die Auswahlleiste. |
+| **Nur diesen Swipe löschen (1/3)** | Entfernt den Swipe, den du gerade siehst. Erscheint nur bei mehr als einem Swipe. |
+| **Alle anderen Swipes löschen** | Behält den Swipe, den du gerade siehst, und entfernt den Rest. Erscheint nur bei mehr als einem Swipe. |
+| **Diese Nachricht löschen** | Entfernt die Nachricht samt allen Swipes. |
+| **Mehr löschen** | Wählt diese Nachricht und alle darunter aus und öffnet die Auswahlleiste. |
 | **Cancel** | Schließt das Dialogfenster. |
 
 In der Auswahlleiste fügst du Nachrichten per Klick hinzu. **Select all messages above** (alle Nachrichten darüber auswählen) und **Select all messages below** (alle Nachrichten darunter auswählen) erweitern die Auswahl, **Unselect all** (Auswahl aufheben) leert sie, und **Delete selected** (ausgewählte löschen) entfernt die ausgewählten Nachrichten. Die Leiste zeigt, wie viele ausgewählt sind.
@@ -89,7 +89,7 @@ Ein Swipe ist eine Fassung einer KI-Antwort. Eine Nachricht kann mehrere davon e
 - Das Zahlenfeld springt zu einem Swipe. Tipp eine Nummer ein und drück <kbd>Enter</kbd>. Seine Beschriftung lautet **Jump to swipe 1-N**.
 - Beim neuesten Swipe wird die Vorwärts-Schaltfläche zu **Generate next swipe** (nächsten Swipe generieren) und erzeugt einen neuen Swipe.
 
-Den letzten Swipe kannst du nicht löschen. Die App meldet dann „Cannot delete the last remaining swipe“. Nimm stattdessen **Delete this message**.
+Den letzten Swipe kannst du nicht löschen. Die App meldet dann „Cannot delete the last remaining swipe“. Nimm stattdessen **Diese Nachricht löschen**.
 
 ## Neu generieren, fortsetzen und erneut versuchen
 
@@ -121,11 +121,11 @@ Klick auf **Hide from AI**, um eine Nachricht in späteren Zügen aus dem Prompt
 
 In einem Roleplay-Gruppenchat öffnet **Hide from AI** eine Avatar-Auswahl. Wähl den Gruppen-Avatar, um die Nachricht vor allen zu verbergen, oder einen oder mehrere Charaktere, um sie nur vor diesen zu verbergen. Eine durchgestrichene Augenmarkierung an der Nachricht zeigt, wer sie nicht sehen kann. In einem Chat mit nur einem Charakter verbirgt die Schaltfläche die Nachricht direkt oder macht sie wieder sichtbar.
 
-Verbirgst du eine Nachricht vor einem Charakter, erhält er eine Flüsternachricht darin trotzdem, aber nichts vom Rest. Verbirgst du sie vor allen, entfallen auch die Flüsternachrichten. Siehe [Flüstern und Geheimnisse](../roleplay/getting-started.md#whispers-and-secrets).
+Verbirgst du eine Nachricht vor einem Charakter, erhält er eine Flüsternachricht darin trotzdem, aber nichts vom Rest. Verbirgst du sie vor allen, entfallen auch die Flüsternachrichten. Siehe [Flüstern und Geheimnisse](../roleplay/commands.md#whispers-and-secrets).
 
 Einen Bereich verbirgst du mit `/hide` und `/unhide`. Siehe [Slash-Befehle](slash-commands.md). Die Nachrichtennummern beginnen bei 1 mit der ersten Nachricht.
 
-Ist in Advanced Memory **Decide who sees new messages** (entscheiden, wer neue Nachrichten sieht) eingeschaltet, werden neue Nachrichten in einem Gruppenchat, in dem die Charaktere einzeln nacheinander antworten, automatisch vor abwesenden Charakteren verborgen. Deine eigene Auswahl hat immer Vorrang. Siehe [Entscheiden, wer neue Nachrichten sieht](../agents/memory.md#deciding-who-sees-new-messages).
+Ist in Advanced Memory **Decide who sees new messages** (entscheiden, wer neue Nachrichten sieht) eingeschaltet, werden neue Nachrichten in einem Gruppenchat, in dem die Charaktere einzeln nacheinander antworten, automatisch vor abwesenden Charakteren verborgen. Deine eigene Auswahl hat immer Vorrang. Siehe [Entscheiden, wer neue Nachrichten sieht](../agents/advanced-memory.md#deciding-who-sees-new-messages).
 
 <a id="message-display-toggles"></a>
 
@@ -138,4 +138,11 @@ Diese Schalter findest du unter **Settings → Advanced → Message Tools**.
 | **Show message numbers** (Nachrichtennummern anzeigen) | Aus | Eine Nummer an jeder Nachricht – dieselben Nummern, die `/goto`, `/hide` und `/unhide` verwenden. |
 | **Show token usage on messages** (Token-Verbrauch an Nachrichten anzeigen) | Aus | Prompt- und Antwort-Tokens jeder KI-Antwort (Tokens sind kleine Textstücke, die das Modell zählt), dazu Cache-Treffer und Antwortzeit, wenn verfügbar. |
 | **Show model name on messages** (Modellnamen an Nachrichten anzeigen) | Aus | Das Modell, das die jeweilige Antwort geschrieben hat. |
-| **Show "older messages not sent" note** (Hinweis „ältere Nachrichten nicht gesendet“ anzeigen) | An | Einen Hinweis unter einer Antwort, etwa „1109 older messages not sent“, wenn ältere Nachrichten nicht in den Prompt gepasst haben. Hinweise auf eine abgeschnittene oder leere Antwort erscheinen immer. |
+| **Show when older messages were left out** | An | Einen Hinweis unter einer Antwort, etwa „1109 older messages not sent“, wenn ältere Nachrichten nicht in den Prompt gepasst haben. Hinweise auf eine abgeschnittene oder leere Antwort erscheinen immer. |
+
+## Verwandte Anleitungen
+
+- [Nachrichten senden und streamen](sending-and-streaming.md): Antworten senden, stoppen und erneut versuchen.
+- [Chat-Verzweigungen](branches.md): **Branch from here** und die Liste der Verzweigungen.
+- [Geführte Generierung und Impersonate](guided-and-impersonate.md): geführtes Neugenerieren und gespeicherte Vorgaben.
+- [Slash-Befehle – Referenz](slash-commands.md): `/continue`, `/hide`, `/unhide` und `/goto`.

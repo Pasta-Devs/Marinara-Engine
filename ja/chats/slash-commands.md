@@ -70,7 +70,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | `/emote` | スプライトの表情を一覧表示するか、切り替えます。別名は`/emotion`、`/sprite`です。書式は`/emote [expression]`です。 |
 | `/roll` | ダイスを振って結果を投稿します。別名は`/r`、`/dice`です。書式は`/roll [dice (optional)]`です。 |
 | `/random` | 予想外の出来事を加えるよう、モデルに頼みます。別名は`/rand`、`/event`です。 |
-| `/scene` | Conversationから分岐するRoleplayのシーンを始めます。別名は`/rp`です。書式は`/scene [description (optional)]`です。 |
+| `/scene` | チャットから分岐するRoleplayのシーンを始めます。ConversationとRoleplayで使えます。別名は`/rp`です。書式は`/scene [description (optional)]`です。 |
 | `/illustrate` | Roleplay専用です。ギャラリーの画像を生成します。Illustratorエージェントが必要です。別名は`/ill`です。書式は`/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`です。 |
 | `/html` | Roleplay専用です。最新の返信の末尾に、`a spellbook page`のような作中世界のアーティファクトを1つ作ります。書式は`/html [what you want]`です。 |
 | `/video` | Roleplay専用です。最新の返信、または指定した内容の短いクリップを、その返信の下に作ります。Illustratorの**First frame**(開始フレーム)設定に従います。Illustratorが必要です。書式は`/video [description]`です。 |
@@ -79,7 +79,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | `/impersonate_post` | **Result goes to**に関係なく、ペルソナの返信をすぐに書いて投稿します。別名は`/impp`、`/imp_post`です。書式は`/impersonate_post [direction (optional)]`です。 |
 | `/impersonate_prompt` | このチャットで`/impersonate`が使う指示を設定します。別名は`/imp_prompt`です。書式は`/impersonate_prompt [prompt or reset]`です。 |
 
-ほとんどのコマンドは、Roleplayで使うのに向いています。`/scene`はConversationから実行します。`/impersonate`と`/impersonate_prompt`は、Conversationでは使えません。
+ほとんどのコマンドは、Roleplayで使うのに向いています。`/impersonate`と`/impersonate_prompt`は、Conversationでは使えません。
 
 ### 返信を誘導する
 
@@ -136,11 +136,11 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout`はエージェントが不要で、**HTML Artifacts**(HTMLアーティファクト)がオンでもオフでも動作します。**Roleplay Commands**(Roleplayコマンド)で**HTML Artifacts**がオンの場合は、ナレーターも`[html: prompt="..."]`で同じものを依頼できます。[オンデマンドのアーティファクト](../roleplay/getting-started.md#artifacts-on-demand)を参照してください。
+`/html a terminal readout`はエージェントが不要で、**HTML Artifacts**(HTMLアーティファクト)がオンでもオフでも動作します。**Roleplay Commands**(Roleplayコマンド)で**HTML Artifacts**がオンの場合は、ナレーターも`[html: prompt="..."]`で同じものを依頼できます。[オンデマンドのアーティファクト](../roleplay/commands.md#artifacts-on-demand)を参照してください。
 
 ### 自分の返信を書く
 
-`/impersonate ask about the weather`は、自分のペルソナの口調で返信を書きます。ペルソナとは、自分自身を表すキャラクターで、プロンプトでは`{{user}}`と書きます。この2つのコマンドは、Conversationでは使えません。
+`/impersonate ask about the weather`は、自分のペルソナの口調で返信を書きます。[Impersonateで自分の返信を書く](guided-and-impersonate.md#write-your-reply-with-impersonate)を参照してください。
 
 ## Conversationモードのコマンド
 
@@ -165,3 +165,10 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 /status idle
 /status online Alice
 ```
+
+## 関連ガイド
+
+- [ガイド付き生成とImpersonate](guided-and-impersonate.md): `/guided`、`/impersonate`、クイック返信。
+- [メッセージの送信とストリーミング](sending-and-streaming.md#the-plus-menu): よく使うコマンドを実行できるプラスメニュー。
+- [メッセージの操作: 編集、削除、スワイプ、再生成](messages.md): `/continue`、`/hide`、`/goto`の使いどころ。
+- [プロンプトマクロ](../prompts/macros.md): メッセージで使える二重波括弧のマクロ。

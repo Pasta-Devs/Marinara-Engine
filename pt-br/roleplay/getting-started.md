@@ -18,6 +18,7 @@ O chat abre com **Chat Settings** (configurações do chat) e um assistente de c
 3. **Persona & Characters** (persona e personagens). Escolha a sua persona e os personagens da cena. Nesta etapa, um botão chamado **Create your persona** (criar a sua persona) pode montar uma persona para você a partir de algumas perguntas. Veja [Player Setup](../characters/interactive-onboarding.md).
 4. **Attach Lorebooks** (anexar lorebooks). O lorebook é um conjunto de fatos do mundo que a IA lê quando as palavras-chave deles aparecem. Opcional.
 5. **Enable Agents** (ativar agentes). Escolha quais agentes rodam neste chat. Você pode mudar isso depois em **Chat Settings → Agents**.
+   Os agentes não vêm em uma instalação nova. Primeiro, instale os que quiser, como **Background**, **Expression Engine**, **World State** ou **Combat**, em **Agents → Agent Organizer** (agentes → Organizador de agentes). Veja [Agentes: ajudantes de IA para os seus chats](../agents/agents-overview.md).
 
 Ao terminar, você vê o chat com uma caixa de mensagem. Digite a primeira mensagem e envie.
 
@@ -53,7 +54,7 @@ Se não funcionou: os sprites precisam de uma biblioteca de sprites enviada no p
 
 ## As ferramentas do chat
 
-As ferramentas do chat (busca, ramificações, resumo, contexto ativo, Agent activity, Author's Notes, Gallery) são seções de **Chat Settings**. Abra pelo botão de controles deslizantes no chat. Veja [Visão geral do painel Chat Settings](../chats/chat-settings.md) para saber o que cada uma faz, e [Destacar uma seção em uma janela própria](../chats/chat-settings.md#popping-a-section-out-into-its-own-window).
+As ferramentas do chat (busca, ramificações, resumo, contexto ativo, Agent activity, Author's Notes, Gallery) são seções de **Chat Settings**. Abra pelo botão de controles deslizantes no chat. Veja [Visão geral do painel Chat Settings](../chats/chat-settings.md) para saber o que cada uma faz, e [Destacar uma seção em uma janela própria](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window).
 
 ### Author's Notes
 
@@ -80,7 +81,7 @@ Para conhecer todos os agentes, veja [Agentes: ajudantes de IA para os seus chat
 
 ## Combate e cenas
 
-- O Roleplay tem uma camada leve de combate. Adicione o agente Combat e clique em **Encounter** (encontro) acima da caixa do chat. Veja [Encontros de combate (Roleplay)](combat-encounters.md).
+- O Roleplay tem uma camada leve de combate. Instale e adicione o agente Combat e clique em **Encounter** (encontro) acima da caixa do chat. Veja [Encontros de combate (Roleplay)](combat-encounters.md).
 - Uma cena é uma ramificação paralela para um flashback ou um local secundário. Veja [Cenas: criando uma ramificação do roleplay](scenes.md).
 - Para conduzir o enredo, veja [Narrative Director e Secret Plot](narrative-director.md).
 - Para jogar com regras de mesa, com testes de dados e fichas de personagem, veja [Roleplay: jogar com um conjunto de regras](rulesets.md).
@@ -91,113 +92,17 @@ A conexão do chat escreve a prosa dos personagens. Um modelo mais forte mantém
 
 ## Comandos
 
-Estes recursos são opcionais. Os comandos são ações que um personagem pode realizar por conta própria, escritas dentro da resposta como um texto curto entre colchetes, por exemplo `[illustrate: ...]`. Marinara lê os colchetes, realiza a ação e esconde os colchetes da mensagem.
-
-### Ativar um comando
-
-1. Abra **Chat Settings → Agents** e expanda **Commands** (comandos).
-2. Ative o botão liga/desliga **Commands** no topo. Todos os comandos dentro dele começam desativados.
-3. Ative os comandos que você quer. Um comando acinzentado mostra o que ainda falta para ele.
-
-- **Illustrations** (ilustrações), **Video clips** (clipes de vídeo): adicione o agente Illustrator a este chat.
-- **Combat** (combate): adicione o agente Combat a este chat.
-- **Soundtrack** (trilha sonora): adicione o agente Music DJ e ative os agentes.
-- **Whisper**: use um chat solo ou um chat em grupo com geração **Individual**.
-- **Sound Cues** (sinais sonoros): nada a mais para tocar sons dos recursos do jogo. Para gerar sons novos, escolha uma conexão de Music & Sound Effects com os efeitos sonoros ativados.
-- **Gallery Pictures** (imagens da galeria): as imagens com descrição na galeria de cada personagem. São oferecidas até 20 das mais recentes, sem os emojis e os stickers. Veja [Descrever imagens](../characters/galleries.md#describe-pictures).
-- **Documents** (documentos), **HTML Artifacts**, **Personal Notes** (notas pessoais), **Reminders** (lembretes), **Rolls** (rolagens), **Direct Messages**, **Interruptions**: não precisam de mais nada.
-
-**Rolls**, **Combat**, **Documents** e **Whisper** também perguntam quem pode usá-los: **All** (todos) os personagens ou só o **Narrator** (narrador). O narrador é o personagem que você escolhe em **Narrator character** (personagem narrador). Ele pode usar os comandos exclusivos do narrador e ler as notas, os lembretes e os sussurros de todos.
-
-Se não funcionou: falta o agente ou o tipo de chat de um comando acinzentado. Leia a linha abaixo do botão liga/desliga dele.
-
-### Ilustrações
-
-Antes de começar: adicione o agente Illustrator ao chat e ative **Illustrations**.
-
-Agora um personagem pode pedir uma imagem com `[illustrate: subject="..." characters="..."]`. A imagem usa as configurações do Illustrator do chat e aparece abaixo da mensagem.
-
-Ative **Render in-line** (exibir no meio do texto) para mostrar cada imagem dentro da mensagem, no ponto em que o personagem escreveu o comando. Selecione uma imagem para ver o prompt dela, ou use o **X** para removê-la. A configuração vale só para imagens novas. As imagens que o agente Illustrator cria por conta própria e o layout Visual Novel não mudam.
-
-Você também pode criar uma ilustração por conta própria com `/illustrate`. No Roleplay, isso precisa do agente Illustrator.
-
-### Sinais sonoros
-
-Ative **Sound Cues** para deixar um personagem tocar um som curto com `[sound: description="..."]`. Marinara procura primeiro um efeito sonoro correspondente nos [recursos do jogo](../game/game-assets.md): os sons iniciais, os seus envios e os sons gerados antes. Ele o encontra do mesmo jeito que o Game Mode: pelas palavras nos nomes das pastas e dos arquivos e, quando [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) (encontrar recursos pelo significado) está ativado, também pelo significado.
-
-**Sound source** (fonte do som) define o que acontece quando nada corresponde:
-
-| Opção | Quando nenhum efeito sonoro corresponde |
-| --- | --- |
-| **Library, then generate** (biblioteca, depois gerar), o padrão | Marinara gera um som novo com a **Sound effects connection** (conexão de efeitos sonoros) e o salva nos recursos do jogo, onde os próximos sinais podem encontrá-lo. |
-| **Library only** (só a biblioteca) | Nenhum som toca. Marinara não gera nada, então você não precisa de conexão. |
-
-Se não funcionou: com **Library only**, envie um som cujo nome de arquivo diga o que ele é, ou ative **Match assets by meaning**.
-
+<a id="turn-on-a-command"></a>
+<a id="illustrations"></a>
+<a id="sound-cues"></a>
 <a id="artifacts-on-demand"></a>
-
-### Artefatos sob demanda
-
-Ative **HTML Artifacts** (artefatos HTML) para deixar o narrador criar um objeto do mundo da história, como uma página de grimório, uma placa, um esboço em uma carta ou a leitura de um terminal. O comando é `[html: prompt="..."]`. Ele não precisa de agente. Você também pode pedir um por conta própria com `/html <what you want>`.
-
-O artefato aparece no ponto em que o narrador colocou o comando, depois que a resposta termina. No layout Visual Novel, você vê só um marcador. Uma resposta pode criar no máximo 3 artefatos, e cada um é uma requisição separada ao modelo. A requisição usa a conexão do agente **Immersive HTML**, se ele tiver uma; senão, a sua conexão padrão de agentes; senão, a conexão do chat. A configuração **Parallel requests** (requisições em paralelo) dessa conexão, no editor da conta, define quantas rodam ao mesmo tempo. Para uma página estilizada simples, os tipos prontos de **Documents** são gratuitos e instantâneos.
-
-O narrador não vê o HTML do artefato. Nos turnos seguintes, ele vê uma versão curta em texto simples: o texto legível do artefato e uma linha sobre a aparência dele. Abra o marcador "used html command" abaixo da mensagem para ler ou editar esse texto, ou para excluir o artefato, o que também o remove da memória do narrador. Se uma execução falhar, o marcador diz por quê.
-
 <a id="whispers-and-secrets"></a>
-
-### Sussurros e segredos
-
-Ative **Whisper** (sussurro) para comentários privados, segredos e visões dentro de uma resposta. O comando é `[whisper: character="name" text="the secret"]`. Nomeie exatamente um personagem do chat, ou a sua persona. Só esse personagem e o narrador recebem o texto nos prompts. Um nome desconhecido ou ambíguo é ignorado, então o segredo não vaza.
-
-- **Reveal a secret** (revelar um segredo) mostra um sussurro na sua tela. Isso muda só o que você vê, não o que os personagens sabem. Os sussurros para a sua persona ficam visíveis imediatamente.
-- **Edit whisper** (editar sussurro) permite mudar o texto; depois, use **Save** (salvar). Para remover um sussurro, apague o texto e use **Save**. **Cancel** (cancelar) deixa tudo como estava.
-- Você pode escrever um sussurro na sua própria mensagem para sussurrar a um personagem. Os mesmos colchetes funcionam quando você edita a mensagem de um personagem ou do narrador. O texto pode ocupar várias linhas e manter as aspas, por exemplo `text=""I love you.""`.
-- Uma mensagem que contém só um sussurro fica oculta para os personagens que ele não alcança.
-- Se você usar **Hide from AI** (ocultar da IA) em uma mensagem para alguns personagens, o destinatário do sussurro ainda recebe o sussurro, mas nada do restante da mensagem.
-
-Os agentes também podem ler sussurros:
-
-- Estes agentes os leem: Echo Chamber, os trackers, Lorebook Keeper e Long-Term Memory. Nos chats em grupo, a ordem de resposta **Smart** também os lê, então um sussurro pode fazer esse personagem responder em seguida.
-- Cada sussurro é marcado como privado e indica o destinatário. O que um agente escreve a partir dele, como uma entrada de lorebook ou uma nota de tracker, ainda pode chegar a outros personagens.
-- Em uma sala multijogador hospedada, os agentes e a ordem de resposta **Smart** não recebem sussurros.
-- O Relationship Tracker e o Memory Nag leem o chat por conta própria e ainda não veem sussurros.
-
-### Notas em um grupo Merged
-
-Com a geração **Merged (Narrator)** (mesclado: narrador), uma única resposta dá voz a todos os personagens, então o narrador guarda todas as notas e lembretes:
-
-- Uma nota que não cita nenhum personagem é do próprio narrador, para fios da história que ele quer manter em mente. Se você escolheu um **Narrator character**, é a nota desse personagem.
-- O narrador também pode guardar uma nota para um personagem específico, como os segredos ou planos dele. O modelo a vê marcada como conhecida só por esse personagem.
-- Mude o grupo para a geração **Individual** e cada nota fica com o seu dono. Um personagem volta a receber só as próprias notas, e o personagem narrador continua lendo todas.
-
+<a id="notes-in-a-merged-group"></a>
 <a id="your-private-notes"></a>
-
-### Suas notas privadas
-
-Ative **Personal Notes** e escreva `[notes: content="your private note"]` na sua própria mensagem. Só o narrador recebe essas notas, não os outros personagens nem os agentes compartilhados. Use os detalhes de comandos da mensagem para editar ou excluir uma nota. Se um personagem é desativado ou removido do grupo, o narrador deixa de receber as notas desse personagem. Reativar o personagem as traz de volta.
-
-Você também pode guardar uma nota em uma única mensagem:
-
-1. Escolha **Bookmark, pin or note** (marcar, fixar ou adicionar nota) abaixo da mensagem.
-2. Escreva uma **Private note** (nota privada). Por padrão, ela continua privada e não é enviada ao modelo.
-3. Para compartilhá-la com o modelo, ative **Show the note to the narrator character** (mostrar a nota ao personagem narrador) e escolha um personagem. Só esse personagem recebe a nota, junto àquela mensagem. Compartilhar exige um chat solo ou a geração em grupo **Individual**.
-
-**Remove note** (remover nota) também interrompe o compartilhamento.
-
 <a id="video-clips"></a>
+<a id="character-interruptions"></a>
 
-### Clipes de vídeo
-
-Antes de começar: adicione o agente Illustrator ao chat e escolha uma conexão de vídeo em **Scene Videos** (vídeos de cena), no Illustrator.
-
-Ative **Video clips** para deixar os personagens pedirem um clipe curto de um momento importante com `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. O modelo recebe a instrução de preferir esse comando a `[illustrate]` quando o momento envolve movimento. O clipe começa pela imagem definida em **First frame** (primeiro quadro), no Illustrator: uma nova imagem do Illustrator, o avatar ou o sprite do personagem, ou nenhuma. Ele toca na resposta quando fica pronto. Um clipe só é oferecido enquanto o **Video Run Interval** permite, e ele entra na contagem de **Videos per reply**.
-
-### Interrupções dos personagens
-
-Ative **Interruptions** (interrupções) para deixar um personagem cortar a última mensagem quando uma interrupção fizer sentido. O comando é `[interrupt: part="a verbatim phrase of at least three words"]`. Marinara procura essa frase na mensagem imediatamente anterior à resposta, mantém o texto até ela e termina com um travessão. O diálogo mantém as aspas de fechamento. Se a frase não aparecer ou corresponder duas vezes, a mensagem continua como está.
-
-Para recuperar o original, abra as informações de comandos da resposta e escolha **Restore original message** (restaurar mensagem original). Gerar de novo primeiro restaura o original completo, para que a nova resposta possa decidir outra vez. Escolher um swipe existente aplica a interrupção desse swipe, a menos que você a tenha restaurado. As suas edições manuais posteriores são mantidas.
+Os comandos são ações opcionais que um personagem pode realizar por conta própria, escritas dentro da resposta como um texto curto entre colchetes, por exemplo `[illustrate: ...]`. Os personagens podem mostrar [ilustrações](commands.md#illustrations) e [clipes de vídeo](commands.md#video-clips), reproduzir [efeitos sonoros](commands.md#sound-cues), criar [artefatos do mundo da história](commands.md#artifacts-on-demand), [sussurrar segredos](commands.md#whispers-and-secrets), guardar [notas privadas](commands.md#your-private-notes), rolar dados, iniciar uma luta e [interromper você](commands.md#character-interruptions). [Ative-os](commands.md#turn-on-a-command) em **Chat Settings → Agents → Commands** (configurações do chat → agentes → comandos). Veja [Comandos de Roleplay](commands.md) para conhecer cada comando e o que ele precisa.
 
 ## Echo Chamber
 
@@ -224,6 +129,7 @@ Para mais ajuda, veja [Solução de problemas do Marinara Engine](../TROUBLESHOO
 
 ## Guias relacionados
 
+- [Comandos de Roleplay](commands.md)
 - [Planos de fundo do Roleplay](backgrounds.md)
 - [HUD e trackers do Roleplay](hud-and-trackers.md)
 - [Encontros de combate (Roleplay)](combat-encounters.md)

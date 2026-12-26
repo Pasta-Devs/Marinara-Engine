@@ -2,7 +2,7 @@
 
 Esta página es una referencia de los principales servicios a los que Marinara Engine puede conectarse: dónde conseguir la API key (clave de API) de cada uno, su dirección predeterminada y sus particularidades. Para añadir una cuenta paso a paso, lee primero [Conectarse a un proveedor de IA](connecting-to-a-provider.md).
 
-Eliges un servicio en la ventana **Add account** (Añadir cuenta), en la sección de lo que hace: **Chat**, **Images & video** (Imágenes y video), **Voice** (Voz) o **Decisions** (Decisiones). La ficha usa el nombre que se muestra abajo. La dirección es la dirección web a la que Marinara envía las solicitudes. Se llama **Address** (Dirección) en el editor de la cuenta y **Base URL** (URL base) en el editor del modelo. Marinara la rellena para los servicios conocidos. Cámbiala solo para un proxy o un servidor que ejecutes tú.
+Eliges un servicio en la ventana **Add account** (Añadir cuenta). Es una sola lista: escribe en **Search providers** (Buscar proveedores), o haz clic en una ficha de tipo (**Text** (Texto), **Image** (Imagen), **Video**, **Voice** (Voz), **Decision** (Decisión) o **Music** (Música)) para mostrar solo los servicios que producen ese tipo. La ficha usa el nombre que se muestra abajo. La dirección es la dirección web a la que Marinara envía las solicitudes. Se llama **Address** (Dirección) en el editor de la cuenta y **Base URL** (URL base) en el editor del modelo. Marinara la rellena para los servicios conocidos. Cámbiala solo para un proxy o un servidor que ejecutes tú.
 
 Los modelos cambian a menudo, así que esta página no los enumera. Después de conectarte, la lista de modelos se carga en el selector. Haz clic en **Refresh model list** (Actualizar la lista de modelos) en el selector para volver a cargarla.
 
@@ -99,7 +99,7 @@ Marinara también pide a OpenRouter que mantenga cada chat en un mismo backend, 
 
 Cuando la propia OpenAI ejecuta GPT-5.6 o posteriores, el historial del chat se mantiene en caché. Cuando lo ejecuta Google Vertex, un mensaje nuevo solo lee de la caché el prompt del sistema, y solo un prompt que se vuelve a enviar sin cambios se lee completo. Otros servicios a los que OpenRouter envía GPT, como Azure y Amazon Bedrock, no se han probado. Para que OpenRouter pruebe primero con OpenAI, configura el **Proveedor preferido** del modelo como `openai`. Cuando OpenAI no puede aceptar una solicitud, OpenRouter aún puede enviarla a otro servicio, y ese mensaje vuelve a leer el historial del chat sin la caché.
 
-La caché ahorra más cuando el inicio del prompt se mantiene igual entre mensajes. Consulta [Caché de prompts](../prompts/conditional-prompts.md#prompt-caching).
+La caché ahorra más cuando el inicio del prompt se mantiene igual entre mensajes. Consulta [Ordenar las secciones para la caché de prompts](../prompts/presets.md#order-sections-for-prompt-caching).
 
 > **Nota:** Escribir en la caché cuesta más que la entrada normal, por ejemplo 1,25 veces para la caché de 5 minutos de Claude y 2 veces para la de 1 hora. Leer de ella cuesta mucho menos. Consulta la [guía de caché de prompts](https://openrouter.ai/docs/guides/best-practices/prompt-caching) de OpenRouter.
 
@@ -143,7 +143,9 @@ El mismo medidor aparece debajo de la barra de contexto en el selector de conexi
 
 **Z.AI** ofrece los modelos GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash y anteriores) a través de su propia API. Los modelos GLM 5.2, 5.3 y 5.4 aceptan el nivel de razonamiento **Maximum** (Máximo). La dirección predeterminada corresponde al endpoint de pago por uso. El Coding Plan de Z.AI usa otro endpoint, así que es posible que una clave del Coding Plan no funcione aquí.
 
-GLM 5.4 solo está disponible en el GLM Coding Plan. Para usarlo, establece la **Address** de la cuenta en `https://api.z.ai/api/coding/paas/v4`. GLM 5.4 siempre razona, así que su **Reasoning Effort** (Esfuerzo de razonamiento) ofrece **Low**, **High** y **Max**, sin **Off**.
+GLM 5.4 solo está disponible en el GLM Coding Plan. Para usarlo, establece la **Address** de la cuenta en `https://api.z.ai/api/coding/paas/v4`.
+
+GLM 5.3 y GLM 5.4 siempre razonan, así que Marinara envía su **Reasoning Effort** (Esfuerzo de razonamiento) como **Low** (Bajo), **High** (Alto) o **Max** (Máximo), nunca **Off** (Desactivado).
 
 ### DeepSeek
 
@@ -171,7 +173,7 @@ La lista de modelos muestra los modelos que los voluntarios ejecutan en ese mome
 
 ## Imágenes y video
 
-En **Images & video**, cada ficha tiene su propia dirección y su propia regla sobre si se necesita una clave. Las fichas son Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0 y servidores locales: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things y Block Entropy. Draw Things, ComfyUI, SwarmUI, SD Web UI y RunPod llevan la etiqueta **Self-hosted** (Autoalojado).
+En **Add account**, haz clic en **Image** o **Video** para ver estas fichas. Cada una tiene su propia dirección y su propia regla sobre si se necesita una clave. Las fichas son Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy y servidores que ejecutas tú: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), y Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI y RunPod llevan la etiqueta **Self-hosted** (Autoalojado).
 
 Los modelos de imagen y video de OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI y Google vienen de tu cuenta de chat de ese servicio. Añade la cuenta de chat y luego elige en ella modelos **Image** o **Video**.
 
@@ -179,11 +181,11 @@ Consulta [Proveedores y configuración de generación de imágenes](../media/ima
 
 ## Decisión
 
-En **Decisions**, las fichas son **TypeSafe** (dirección predeterminada `https://api.typesafe.ai`), **Own decision server** (Servidor de decisiones propio) y **Built-in model (decisions)** (Modelo integrado: decisiones). El filtro de tipo **Decision** (Decisión) en **Add** (Añadir) enumera estas fichas y también **NanoGPT**, **OpenRouter** y **Google Gemini**, que tienen sus propios modelos de decisión. Consulta [Mediante NanoGPT](decision-models.md#through-nanogpt) y [Mediante OpenRouter o Google Gemini](decision-models.md#through-openrouter-or-google-gemini). Otros servicios de chat que usan el formato de chat de OpenAI también pueden hacer decisiones, pero solo con un modelo que devuelva log-probabilidades (puntuaciones para cada respuesta posible). Un modelo de decisión responde preguntas de sí o no sobre tu chat. Consulta [Modelos de decisión](decision-models.md).
+La ficha de tipo **Decision** en **Add account** enumera **TypeSafe** (dirección predeterminada `https://api.typesafe.ai`), **Own decision server** (Servidor de decisiones propio) y **NanoGPT**, **OpenRouter** y **Google Gemini**, que tienen sus propios modelos de decisión. Consulta [Mediante NanoGPT](decision-models.md#through-nanogpt) y [Mediante OpenRouter o Google Gemini](decision-models.md#through-openrouter-or-google-gemini). Otros servicios de chat que usan el formato de chat de OpenAI también pueden hacer decisiones, pero solo con un modelo que devuelva log-probabilidades (puntuaciones para cada respuesta posible). Un modelo de decisión responde preguntas de sí o no sobre tu chat. Consulta [Modelos de decisión](decision-models.md).
 
 ## Audio
 
-En **Voice**, un servicio de audio pronuncia las voces de los personajes y la narración. Elige una **Audio source** (Fuente de audio):
+Un servicio de audio pronuncia las voces de los personajes y la narración. Haz clic en **Voice** en **Add account** para ver estos servicios. Elige una **Audio source** (Fuente de audio):
 
 | Fuente | Qué es |
 | --- | --- |
@@ -196,7 +198,7 @@ El filtro de tipo **Voice** en **Add** enumera **ElevenLabs**, **PocketTTS**, **
 
 Cada fuente rellena una dirección y un modelo predeterminados. **Default voice** (Voz predeterminada) es la voz que se usa cuando no hay nada más específico configurado, como una voz por personaje. **Request timeout (seconds)** (Tiempo de espera de la solicitud, en segundos) es cuánto espera Marinara por una línea hablada. Súbelo para un servidor de voz lento.
 
-Para elegir la cuenta de voz predeterminada, haz clic en **Voice** (Voz) en la página **Jobs** (Tareas). Para leer mensajes en voz alta con una, elige su modelo para **Voice**. Consulta [Configuración de Text to Speech (TTS)](../media/tts-setup.md) y [Usar un modelo de voz de una cuenta](../media/tts-setup.md#use-a-voice-model-from-an-account).
+Para elegir la cuenta de voz predeterminada, haz clic en **Voice** (Voz) en la pestaña **Jobs** (Tareas). Para leer mensajes en voz alta con una, elige su modelo para **Voice**. Consulta [Configuración de Text to Speech (TTS)](../media/tts-setup.md) y [Usar un modelo de voz de una cuenta](../media/tts-setup.md#use-a-voice-model-from-an-account).
 
 <a id="music--sound-effects"></a>
 
@@ -208,7 +210,7 @@ Los servicios:
 
 - **ElevenLabs**: dirección predeterminada `https://api.elevenlabs.io`. Necesita una clave de ElevenLabs. La música y los efectos de sonido tienen campos de modelo separados.
 - **SunoAPI**: dirección predeterminada `https://apibox.erweima.ai`. Necesita una clave de [sunoapi.org](https://sunoapi.org/) y una **SunoAPI music callback URL** (URL de callback de música de SunoAPI) HTTPS pública cuando la música está activada. Es el servicio propio de SunoAPI, no un inicio de sesión de una suscripción de Suno.
-- **Custom compatible server** (Servidor compatible personalizado; **Own music server** en **Add account**): la dirección de tu servidor. Necesita una ruta explícita de endpoint de música o de efectos de sonido y un formato de solicitud compatible. Consulta los [contratos de audio compatibles](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server).
+- **Custom compatible server** (Servidor compatible personalizado; **Own music server** en **Add account**): la dirección de tu servidor. Necesita una ruta explícita de endpoint de música o de efectos de sonido y un formato de solicitud compatible. Consulta los [contratos de audio compatibles](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 
 Notas:
 
@@ -216,7 +218,7 @@ Notas:
 - Los prompts de estilo musical pueden tener hasta 1.000 caracteres. Los prompts de efectos de sonido pueden tener hasta 500.
 - Cada solicitud puede costar dinero con tu proveedor. Consulta la [API de música](https://docs.sunoapi.org/suno-api/generate-music) y la [API de efectos de sonido](https://docs.sunoapi.org/suno-api/generate-sounds). Los efectos de sonido de SunoAPI no se han verificado con una cuenta de pago.
 
-Al actualizar, cada cuenta de Audio con la generación activada obtiene una cuenta de Music & Sound Effects independiente. Los ajustes independientes antiguos de ElevenLabs para Game pueden crear la suya propia, así que puede que veas más de una. Las cuentas de voz y las asignaciones de voces no cambian, y los IDs de cuenta guardados en Game tampoco cambian. La generación solo funciona cuando la cuenta migrada correspondiente está disponible y tiene activada la opción de música o de efectos de sonido. De lo contrario, elige otra cuenta adecuada. Eliminar una cuenta migrada no la vuelve a crear al reiniciar. Los endpoints restaurados desde un perfil siguen sin estar disponibles hasta que los revises y los guardes localmente.
+Una actualización desde una versión sin este tipo de cuenta puede crear cuentas de Music & Sound Effects a partir de tus cuentas de Audio. Consulta [Tus datos y las descargas opcionales](../UPGRADING.md#your-data-and-optional-downloads).
 
 Activa el audio generado en cada juego, o activa **Sound effects** (Efectos de sonido) en los ajustes de comandos de Roleplay para usar `[sound: description]`. Gacha Forge tiene su propio ajuste de audio generativo. El audio incluido de Game sigue disponible cuando la generación está desactivada.
 
@@ -226,23 +228,13 @@ Los embeddings convierten el texto en listas de números para que Marinara pueda
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)** y **Grok CLI (Subscription)** no pueden crear embeddings. Para esos, usa el menú desplegable **Embedding provider** (Proveedor de embeddings) para tomar prestada otra cuenta, como una compatible con OpenAI, **Google Gemini** o el **Built-in model** (Modelo integrado).
 
-Para usar una sola fuente de embeddings en todas las cuentas que no tienen ajustes de embeddings propios, haz clic en **Embeddings** en la página **Jobs**. **Marinara's own search** (La búsqueda propia de Marinara) conserva el modelo de embeddings integrado. El modelo de embeddings propio de una cuenta o su **Embedding provider** siguen teniendo prioridad. Vuelve a vectorizar tus lorebooks y memorias después de cambiarlo. Consulta [Búsqueda semántica para lorebooks](../lorebooks/semantic-search.md).
+Para usar una sola fuente de embeddings en todas las cuentas que no tienen ajustes de embeddings propios, haz clic en **Embeddings** en la pestaña **Jobs**. **Marinara's own search** (La búsqueda propia de Marinara) conserva el modelo de embeddings integrado. El modelo de embeddings propio de una cuenta o su **Embedding provider** siguen teniendo prioridad. Vuelve a vectorizar tus lorebooks y memorias después de cambiarlo. Consulta [Búsqueda semántica para lorebooks](../lorebooks/semantic-search.md).
 
 <a id="built-in-embedding-model"></a>
 
 ### Modelo de embeddings integrado
 
-Marinara puede ejecutar un modelo de embeddings en tu propia computadora, sin una cuenta. Abre **Conexiones**, ve a la pestaña **Built-in** (Integrado) y abre **Modelo integrado**. Desplázate hasta **Modelo integrado (embeddings)**, elige un modelo en **Modelo** y descárgalo. **Usar para embeddings** lo asigna a la tarea **Embeddings**.
-
-| Modelo                                  | Descarga | Ideal para                         |
-| -------------------------------------- | -------- | -------------------------------- |
-| Qwen3-Embedding-0.6B (**Recomendado**) | 0,64 GB  | Los mejores resultados con texto, textos largos    |
-| EmbeddingGemma-300M                    | 0,33 GB  | Computadoras más pequeñas, textos más cortos |
-| Nemotron-3.5-Embed-1B                  | 2,06 GB  | Texto e imágenes                |
-
-Nemotron-3.5-Embed-1B también lee imágenes. Al usarlo como modelo de **Embeddings**, [Recuperación de conocimiento](../agents/knowledge-sources.md#search-files-by-page) encuentra páginas de PDF por lo que muestran, [Emparejar recursos por su significado](../game/game-assets.md#match-assets-by-meaning) examina las imágenes de fondo, y la [reutilización de fondos](../media/illustrator-agent.md#check-pictures-with-a-decision-model) examina las imágenes de tu biblioteca. Necesita más memoria (unos 3,6 GB mientras funciona) y lee una imagen en unos 10 a 15 segundos en un procesador, más rápido en una tarjeta gráfica. Su descarga también incluye el programa llama.cpp más reciente que usan los modelos de decisión, si tu computadora aún no lo tiene. No admite polaco.
-
-Cambiar de modelo es seguro: Marinara nunca mezcla vectores de dos modelos, sino que los vuelve a crear con el nuevo.
+Marinara también puede ejecutar un modelo de embeddings en tu propia computadora, sin una cuenta: **Built-in model (embeddings)** (Modelo integrado: embeddings), en la pestaña **Built-in** (Integrado). Consulta [Usar el modelo de embeddings integrado](local-model.md#use-the-built-in-embedding-model) para ver los modelos que ofrece y cómo descargar uno.
 
 <a id="timeouts"></a>
 

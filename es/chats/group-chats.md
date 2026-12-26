@@ -1,21 +1,21 @@
 # Chats grupales y conversaciones grupales
 
-Un chat grupal es cualquier chat de Conversation o Roleplay con dos o más personajes. Esta guía muestra cómo crear uno, administrar sus miembros y elegir quién habla. Game Mode tiene su propio sistema de grupo y no se cubre aquí.
+Un chat grupal es cualquier chat de Conversation o Roleplay con dos o más personajes. Game Mode tiene su propio sistema de grupo en su lugar.
 
 No hay un botón separado de "chat grupal". Un chat se convierte en chat grupal cuando agregas un segundo personaje. Un chat grupal no es una **Folder** (Carpeta: una lista guardada de personajes que puedes reutilizar) ni una **Chat Branch** (Rama de chat: una versión alternativa de un chat).
 
 ## Crear un chat grupal
 
-1. En el panel **Chats**, haz clic en el botón **+** del modo que quieras (**New Conversation** o **New Roleplay**).
-2. Se abre un asistente de configuración. En el paso **Persona & Characters** (Persona y personajes), escribe en **Search characters...** (Buscar personajes...) y haz clic en un personaje para agregarlo.
-3. Agrega un segundo personaje de la misma forma.
+1. En el panel **Chats**, abre la pestaña del modo que quieras y haz clic en **Add** (Añadir; el botón **+**).
+2. Se abre un asistente de configuración. En el paso **Persona & Characters** (Persona y personajes), haz clic en el campo de personajes. Se abre una ventana de selección con búsqueda y tus Folders.
+3. Haz clic en dos o más personajes para agregarlos.
 4. Termina el asistente para abrir el chat.
 
-La etiqueta sobre el selector cambia. En Conversation dice **Group Chat** y el número de miembros. En Roleplay dice **Characters** y el número. Si no renombras el chat, Marinara lo nombra según los personajes, por ejemplo "Alice, Bob, Carol".
+En Conversation, la etiqueta encima del campo dice **Who do you want to message?** (¿A quién quieres escribir?), y **Group Chat · N members** (Chat grupal · N miembros) cuando eliges un segundo personaje. Si no cambias el nombre del chat, Marinara lo nombra según los personajes, como "Alice, Bob, Carol".
 
 No hay un límite fijo de personajes. Más personajes significan un prompt (las instrucciones enviadas a la IA) más largo y un costo más alto por respuesta, así que agrega solo los personajes que la escena necesite.
 
-Para agregar una Folder entera de una vez, abre **Add from Folder** (Añadir desde una carpeta) en el mismo paso, elige una Folder y haz clic en **Add** (Añadir). Los personajes que ya están en el chat se omiten. El control solo aparece si tienes al menos una Folder. Consulta [Organizar tu biblioteca de personajes](../characters/library-organization.md). La fila **Random** (etiquetada **Dice pick**) agrega un personaje al azar que no esté ya en el chat.
+Para agregar una Folder entera de una vez, haz clic en **Add all** (Añadir todos) en la fila de la carpeta en el selector. Los personajes que ya están en el chat se omiten. Consulta [Organizar tu biblioteca de personajes](../characters/library-organization.md). La fila **Random** (etiquetada **Dice pick**) agrega un personaje al azar que no esté ya en el chat.
 
 ## Administrar miembros
 
@@ -44,13 +44,9 @@ Abre **Chat Settings → Group Chat** (Ajustes del chat → Chat grupal). La sec
 
 En Conversation, cambiar a **Individual** muestra una advertencia, **Individual replies can use many tokens** (Las respuestas individuales pueden usar muchos tokens). Cada personaje que responde usa una solicitud aparte al modelo, y los grupos grandes con Autonomous Messaging gastan tokens (fragmentos de texto) rápidamente.
 
-### Automate active characters (Roleplay, solo en Merged)
-
-Este ajuste activa y desactiva personajes por ti en un reparto grande. Consulta [Automatizar personajes activos](#automate-active-characters-merged-only) al final de esta guía.
-
 ### Color Dialogues (Roleplay, solo en Merged)
 
-**Color Dialogues** (Colorear diálogos) está desactivado de forma predeterminada. Cuando está activado, las líneas de cada personaje usan los colores propios de ese personaje, de la pestaña **Colors** (Colores) del Character Editor. En un grupo de Conversation, las líneas se colorean por hablante automáticamente y no hay interruptor.
+**Color Dialogues** (Colorear diálogos) está desactivado de forma predeterminada. Cuando está activado, las líneas de cada personaje usan los colores propios de ese personaje, de la sección **Colors** (Colores) del Character Editor. En un grupo de Conversation, las líneas se colorean por hablante automáticamente y no hay interruptor.
 
 <a id="response-order-individual-only"></a>
 
@@ -85,7 +81,7 @@ Usa el selector **Trigger Response** para elegir a un hablante. Es un botón jun
 
 - **Add Turn To Prompt** (Añadir el turno al prompt) está activado de forma predeterminada. Agrega una breve instrucción que nombra qué personaje debe responder.
 - **Name Prefix History** (solo en Roleplay) está desactivado de forma predeterminada. Cambia cómo se etiquetan los mensajes anteriores con los nombres de los hablantes. Déjalo desactivado a menos que un personaje siga confundiendo quién dijo qué.
-- **Others' Public Faces** (Imágenes públicas de los demás) solo está disponible en Roleplay y está desactivado de forma predeterminada. Cada personaje recibe solo su propia tarjeta, por lo que conoce a los demás por el chat. Activa este ajuste para añadir el texto de **Public Face** de los demás personajes activos al turno de cada personaje. Es lo que cualquiera en la escena podría saber de ellos, sin sus secretos. Se omiten los personajes inactivos y los que tienen Public Face vacío. Van justo después del primer mensaje de sistema, salvo que tu preset tenga un marcador **Others' Public Faces**, que los coloca donde esté. Para escribirlo, consulta [Pestaña Card](../characters/creating-and-editing-characters.md#card-tab). Para el marcador, consulta [Editor de presets y gestor de prompts](../prompts/presets.md).
+- **Others' Public Faces** (Imágenes públicas de los demás) solo está disponible en Roleplay y está desactivado de forma predeterminada. Cada personaje recibe solo su propia tarjeta, por lo que conoce a los demás por el chat. Activa este ajuste para añadir el texto de **Public Face** de los demás personajes activos al turno de cada personaje. Es lo que cualquiera en la escena podría saber de ellos, sin sus secretos. Se omiten los personajes inactivos y los que tienen Public Face vacío. Van justo después del primer mensaje de sistema, salvo que tu preset tenga un marcador **Others' Public Faces**, que los coloca donde esté. Para escribirlo, consulta [Personalidad e historia](../characters/creating-and-editing-characters.md#personality--story). Para el marcador, consulta [Editor de presets y gestor de prompts](../prompts/presets.md).
 
 En el modo Individual de Roleplay, el turno de cada personaje envía solo su propia tarjeta de personaje, con su Example Dialogue, su Depth Prompt y sus Post-History Instructions. Las entradas de lorebook que se aplican a ese personaje, las Author's Notes y las secciones del preset se mantienen completas, aunque describan a otro personaje, así que úsalas para lo que todos los personajes deban saber. Para dar a los personajes la tarjeta de otro miembro, pon la macro con el ID de la tarjeta de ese miembro en una sección del preset. Esto requiere un chat con un preset de prompt. Consulta [Hacer referencia a otra tarjeta por su ID](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -97,15 +93,7 @@ En el modo Individual de Conversation, cada turno también deja fuera el texto m
 
 ### Character Exchanges (Conversation)
 
-Activa **Character Exchanges** (Intercambios entre personajes) en **Chat Settings → Autonomous Messaging** (Ajustes del chat → Mensajes autónomos) para que los personajes hablen entre sí, y no solo contigo. Está desactivado de forma predeterminada y solo aparece en un chat grupal. Funciona con o sin horarios de personajes.
-
-- **Después de tu mensaje.** En un chat **Individual**, cuando los personajes ya te han respondido, otro personaje responde al último tras una breve pausa. Cuanto más hablador es un personaje, más probable es que sea él quien responde. Pueden seguir hasta dos respuestas más, cada una según la locuacidad del personaje que responde. Enviar un mensaje nuevo o pulsar **Stop** lo termina. Funciona con **Autonomous Messages** activado o desactivado, solo se ejecuta en el chat que tienes abierto y no cuenta para el límite diario de mensajes. En un chat **Grouped**, los personajes ya hablan entre sí dentro de la única respuesta.
-- **Por su cuenta.** Solo mientras **Autonomous Messages** también está activado. Cuando el chat ha estado en silencio durante la espera de contacto de un personaje, ese personaje puede iniciar una conversación con los demás. Los personajes más habladores empiezan con más frecuencia. Un personaje que está desconectado, ocupado, en pausa en el grupo o en una escena no participa. Los personajes solo empiezan después de que hayas escrito una vez en el chat.
-- **Cómo suena.** En un chat **Grouped**, el personaje que abre y los demás hablan en una sola respuesta. En un chat **Individual**, los demás responden uno por uno, hasta tres respuestas por intercambio. Después de un mensaje de contacto, los demás todavía pueden responderlo de la misma manera.
-- **Cuándo hace una pausa.** Tras dos intercambios que no has visto, los personajes esperan hasta que abras el chat. Tras seis intercambios desde tu último mensaje, esperan hasta que escribas algo, los hayas leído o no. Cada intercambio sin respuesta tuya también hace que el siguiente espere un poco más.
-- **Límites.** Los intercambios que empiezan por su cuenta y las respuestas a un mensaje de contacto comparten el límite diario de mensajes de los mensajes autónomos. En un grupo **Individual**, los intercambios y las respuestas por `@mention` nunca usan el último mensaje de contacto del día del grupo.
-- **Dónde se ejecuta.** Los intercambios que empiezan por su cuenta se ejecutan mientras Marinara está abierto, en este chat o en segundo plano, y en el servidor mientras ningún navegador tiene Marinara abierto.
-- **Con un Roleplay enlazado.** Cuando el chat sigue el tiempo de su Roleplay, los personajes no inician un intercambio mientras juegas ese Roleplay.
+En un chat grupal de Conversation, **Character Exchanges** (Intercambios entre personajes), en **Chat Settings → Autonomous Messaging** (Ajustes del chat → Mensajes autónomos), permite que los personajes hablen entre sí, no solo contigo. Está desactivado de forma predeterminada. Consulta [Permitir que los personajes del grupo hablen entre sí](../conversation/schedules.md#let-group-characters-talk-to-each-other).
 
 ## Ajustes y valores predeterminados
 
@@ -124,6 +112,8 @@ Activa **Character Exchanges** (Intercambios entre personajes) en **Chat Setting
 Los perfiles de ajustes guardan estos ajustes, excepto **Scenario Override** y las fijaciones de la automatización. Consulta [Perfiles de ajustes](settings-profiles.md).
 
 ## Referencia
+
+<a id="automate-active-characters-roleplay-merged-only"></a>
 
 <a id="automate-active-characters-merged-only"></a>
 
@@ -145,4 +135,11 @@ Una indicación bajo el ajuste te dice cuándo falta algo: no hay un modelo de d
 - **Se ignora que nadie esté activo.** No se aplica un resultado que desactivaría a todos.
 - **Un agente Character Activity tiene prioridad.** Un chat con un agente personalizado que use el tipo de resultado **Character Activity** mantiene a ese agente al mando.
 
-El Character Tracker escribe su propio nombre para cada personaje. Marinara lo asocia con una tarjeta por el id de la tarjeta, luego por el nombre y luego por los **Other names** (Otros nombres) de la pestaña **Metadata** (Metadatos) de la tarjeta. Una lista del tracker que no nombra a ninguno de los personajes del chat conserva la lista actual. La automatización se ejecuta antes de cada respuesta, swipe (respuesta alternativa) y regeneración, y omite **Continue** (Continuar) e Impersonate. El ajuste se guarda en los perfiles de ajustes. Las fijaciones se quedan con ese único chat.
+El Character Tracker escribe su propio nombre para cada personaje. Marinara lo asocia con una tarjeta por el id de la tarjeta, luego por el nombre y luego por los **Other names** (Otros nombres) de la sección **Basics** (Información básica) de la tarjeta. Una lista del tracker que no nombra a ninguno de los personajes del chat conserva la lista actual. La automatización se ejecuta antes de cada respuesta, swipe (respuesta alternativa) y regeneración, y omite **Continue** (Continuar) e Impersonate. El ajuste se guarda en los perfiles de ajustes. Las fijaciones se quedan con ese único chat.
+
+## Guías relacionadas
+
+- [Modo Conversation: primeros pasos](../conversation/getting-started.md): mensajes autónomos y horarios.
+- [Organizar tu biblioteca de personajes](../characters/library-organization.md): crear las Folders desde las que agregas personajes.
+- [Descripción general de los ajustes del chat](chat-settings.md): las secciones **Characters** y **Group Chat**.
+- [Modelos de decisión](../connections/decision-models.md): el modelo detrás de **Automate active characters**.

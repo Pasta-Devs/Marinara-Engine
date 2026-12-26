@@ -14,7 +14,7 @@ Zaktualizuj aplikację Marinara Engine do nowszej wersji, sprawdzaj dostępnoś�
 | Termux w systemie Android | Uruchom program uruchamiający albo użyj pliku APK dla środowiska Termux. Zobacz [Android (Termux)](#android-termux). |
 | iPhone lub iPad | Zaktualizuj urządzenie, na którym działa serwer. Zobacz [iPhone i iPad](#iphone-and-ipad). |
 
-Instalator dla systemu Windows, programy uruchamiające `start.bat` i `start.sh` oraz Termux to wcześniejsze sposoby korzystania z aplikacji Marinara. W tym wydaniu nadal działają i się aktualizują, a późniejsze wydanie je usunie. Zobacz [Przeniesienie istniejącej instalacji do aplikacji](#move-an-existing-install-into-an-app).
+Wiersze Windows, `start.sh` i Termux opisują wcześniejsze sposoby korzystania z aplikacji Marinara. Aby przejść na aplikację, zobacz [Przeniesienie istniejącej instalacji do aplikacji](#move-an-existing-install-into-an-app).
 
 <a id="back-up-first"></a>
 
@@ -65,7 +65,7 @@ Program uruchamiający aktualizuje aplikację Marinara, gdy ją uruchamiasz.
 
 Program uruchamiający pobiera najnowszy kod, doinstalowuje to, co się zmieniło, przebudowuje aplikację i uruchamia nową wersję. Jeśli w kodzie są twoje własne zmiany, odkłada je na bok i po aktualizacji przywraca na miejsce. Jeśli to się nie uda, zostawia obecną wersję i wypisuje informację. Przed aktualizacją kopiuje dane, a aktualizację, która prowadziłaby do wersji starszej niż twoje dane, pomija (zobacz [Powrót do starszej wersji](#downgrading-to-an-older-version)). Kopia pomija automatyczne kopie zapasowe (archiwa zip `marinara-automatic-backup` w folderze `backups/` wewnątrz folderu danych). Pozostałe kopie zapasowe z tego folderu są jednak kopiowane.
 
-Żeby jednorazowo pominąć aktualizację, uruchom `start.bat --skip-update`. Żeby zostać na zainstalowanej wersji przy kolejnych uruchomieniach, ustaw `AUTO_UPDATE_ENABLED=false` w pliku `.env` projektu. Wyłącza to tylko automatyczne aktualizacje. Polecenia ręczne i **Settings → Advanced → Check for Updates** (ustawienia, zaawansowane, sprawdzenie aktualizacji) działają dalej.
+Żeby jednorazowo pominąć aktualizację, uruchom `start.bat --skip-update`. Żeby zostać na zainstalowanej wersji przy kolejnych uruchomieniach, ustaw `AUTO_UPDATE_ENABLED=false` w pliku `.env` projektu. Wyłącza to tylko automatyczne aktualizacje. Polecenia ręczne i **Settings → Advanced → Server & Updates → Check for Updates** (ustawienia, zaawansowane, serwer i aktualizacje, sprawdzenie aktualizacji) działają dalej.
 
 Jeśli program uruchamiający zgłasza, że Node.js jest za stary, zainstaluj Node.js 24 LTS (Long Term Support, czyli zalecane stabilne wydanie) i uruchom aplikację Marinara ponownie. Możesz też pobrać najnowszy instalator ze strony GitHub Releases i go uruchomić.
 
@@ -160,6 +160,8 @@ git checkout -B staging origin/staging
 
 ## Przeniesienie istniejącej instalacji do aplikacji
 
+Instalator dla systemu Windows, programy uruchamiające `start.bat` i `start.sh` oraz Termux w tym wydaniu nadal działają i się aktualizują, a późniejsze wydanie je usunie. [Ręczna instalacja z kodu źródłowego](installation/macos-linux.md#manual-setup-without-the-launcher) pozostaje dostępna.
+
 Aplikacje kopiują twoje dane. Istniejąca instalacja zostaje bez zmian, więc możesz do niej wrócić, dopóki jej nie usuniesz.
 
 ### Z instalatora dla systemu Windows lub programu uruchamiającego do aplikacji desktopowej
@@ -233,11 +235,15 @@ Jeśli to nie zadziałało: gdy przycisku **Apply Update** brakuje, Marinara pok
 - Kopie Git z wyłączonym wgrywaniem aktualizacji pokazują ręczne polecenie, które można skopiować.
 - Pozostałe instalacje pokazują odnośnik **Download** (pobranie) do wydania w serwisie GitHub.
 
+<a id="refresh-the-app-in-your-browser"></a>
+
 ## Odświeżenie aplikacji w przeglądarce
 
 Przycisk **Refresh App** (odświeżenie aplikacji) znajduje się w tej samej sekcji **Updates**. Nie aktualizuje serwera. Usuwa service workera (mały skrypt, dzięki któremu przeglądarka pokazuje powiadomienia) oraz wszystko, co starsza wersja aplikacji Marinara Engine zapisała na jej potrzeby, a potem wczytuje aktualną wersję strony. Czaty i ustawienia zostają.
 
 Użyj go, gdy aplikacja wygląda na starą albo pokazuje pustą stronę, choć serwer jest już zaktualizowany. Na czas pracy przycisk pokazuje **Refreshing…**.
+
+<a id="your-data-and-optional-downloads"></a>
 
 ## Twoje dane i opcjonalne pobieranie
 
@@ -245,32 +251,35 @@ Aktualizacja podmienia kod aplikacji, a nie folder z danymi ani wolumin `marinar
 
 - **Pakiety opcjonalne.** Przy aktualizacji z wersji, która miała wbudowanych agentów, mapy, rozmowy i gry trybu Conversation od twórców aplikacji, pierwsze uruchomienie pobiera odpowiadające im pakiety opcjonalne. Wybory, ustawienia i historia zostają zachowane. Zadbaj o to, żeby przy tym pierwszym uruchomieniu serwer miał dostęp do sieci. Jeśli źródło pobierania jest nieosiągalne, Marinara próbuje ponownie przy kolejnym starcie i niczego nie usuwa.
 - **Język przewodników.** Jeśli korzystasz z pobranego języka dokumentacji (**Settings → General → Documentation Language** (ustawienia, ogólne, język dokumentacji)), pierwsze uruchomienie po aktualizacji go odświeża. Jeśli źródło jest nieosiągalne, Marinara zostawia zainstalowany pakiet, brakujące przewodniki pokazuje po angielsku i próbuje ponownie przy następnym starcie.
+- **Konta Music & Sound Effects.** Przy aktualizacji z wersji bez tego typu konta każde konto Audio z włączonym generowaniem zyskuje osobne konto Music & Sound Effects. Dawne samodzielne ustawienia ElevenLabs dla trybu Game Mode mogą utworzyć własne konto, więc może być ich więcej niż jedno. Konta mowy i przypisania głosów pozostają bez zmian, a zapisane identyfikatory kont Game się nie zmieniają. Generowanie działa tylko wtedy, gdy odpowiednie przeniesione konto jest dostępne i ma włączoną opcję muzyki lub efektów dźwiękowych. W przeciwnym razie wybierz inne odpowiednie konto. Usunięcie przeniesionego konta nie odtwarza go przy ponownym uruchomieniu. Endpointy odtworzone z profilu pozostają niedostępne, dopóki ich nie sprawdzisz i nie zapiszesz lokalnie.
+- **Połączone czaty.** Powiązania utworzone przed wprowadzeniem wyboru **Out of character** (poza fabułą) / **Part of the story** (część fabuły) nadal działają. Liczą się jako część fabuły, jeśli włączono **Wspólny czas** lub **Zezwalaj na wiadomości prywatne od postaci**, a w przeciwnym razie jako poza fabułą. Zobacz [Połączone czaty](chats/connected-chats.md).
 - **Język interfejsu.** Pakiety językowe interfejsu pobiera się osobno i ręcznie. Przy pierwszej aktualizacji z wersji z wbudowanymi tłumaczeniami interfejs wraca do języka angielskiego. Wybierz ponownie swój język w **Settings → General → Language** (ustawienia, ogólne, język). Kolejne aktualizacje zachowują pobrane pakiety. Użyj **Refresh language pack** (odśwież pakiet językowy), żeby pobrać nowe tłumaczenia. Brakujące tłumaczenia pokazują się po angielsku.
 
-## Aktualizacja z wersji 2.5.0
+<a id="updating-from-250"></a>
 
-Powyższe kroki są takie same. Kilka zmian dotyczy serwera, z którego korzystają inne urządzenia lub inne osoby. Jeśli to twój przypadek, rozwiń szczegóły.
+## Współdzielone serwery po aktualizacji
 
-<details>
-<summary>Zmiany dla współdzielonych serwerów</summary>
+Kroki aktualizacji są takie same dla serwera, z którego korzystają inne urządzenia lub inne osoby. Po aktualizacji z wersji 2.5.0 lub starszej sprawdź te punkty:
 
-- **Odwrotne proxy albo tunel na tym samym komputerze.** Goście, których nginx, Caddy, Cloudflare Tunnel, Tailscale Serve lub ngrok przekazują do aplikacji Marinara, liczą się teraz jako zdalni. Bez logowania widzą stronę konfiguracji, a kopie zapasowe i inne chronione działania wymagają sekretu administratora. Zobacz [Odwrotne proxy i tunele na tym samym komputerze](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
+- **Odwrotne proxy albo tunel na tym samym komputerze.** Goście, których nginx, Caddy, Cloudflare Tunnel, Tailscale Serve lub ngrok przekazują do aplikacji Marinara, liczą się jako zdalni. Bez logowania widzą stronę konfiguracji, a kopie zapasowe i inne chronione działania wymagają sekretu administratora. Zobacz [Odwrotne proxy i tunele na tym samym komputerze](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
 - **Pominięcie logowania w Tailscale.** Bezpośrednie połączenia z adresem Tailscale tego komputera nadal pomijają logowanie. Pozostałe połączenia z `100.64.0.0/10` już go nie pomijają, a odwiedzający przez Tailscale Serve i Funnel muszą się zalogować. Zobacz [Pominięcie dla sieci Tailscale i kontenerów Docker](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
-- **Docker z hasłem albo listą dozwolonych adresów.** Gdy ustawiono logowanie (logowanie w aplikacji albo Basic Auth), o logowanie prosi teraz także przeglądarka na komputerze-hoście. To samo dzieje się przy `TRUSTED_AUTH_PROXY`, chyba że łączy się właśnie to proxy. Przy samym `IP_ALLOWLIST` przeglądarka na hoście jest odrzucana, chyba że dopiszesz do listy bramę kontenera, więc użyj logowania. Zobacz [Pominięcie dla sieci Tailscale i kontenerów Docker](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
+- **Docker z hasłem albo listą dozwolonych adresów.** Gdy ustawiono logowanie (logowanie w aplikacji albo Basic Auth), o logowanie prosi także przeglądarka na komputerze-hoście. To samo dzieje się przy `TRUSTED_AUTH_PROXY`, chyba że łączy się właśnie to proxy. Przy samym `IP_ALLOWLIST` przeglądarka na hoście jest odrzucana, chyba że dopiszesz do listy bramę kontenera, więc użyj logowania. Zobacz [Pominięcie dla sieci Tailscale i kontenerów Docker](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Czaty i profile przeniesione do innej instalacji.** Zapis czatu, profil ustawień ani pełny profil nie przenoszą już do innej instalacji wartości **Discord Mirror**, **DeepLX URL** (adres DeepLX), **DeepL API Key** (klucz API DeepL) ani **Intiface URL** (adres Intiface). Wpisz je tam ponownie. Twoje własne profile oraz pełny profil przywrócony w tej samej instalacji je zachowują.
 - **Zablokowany dostęp po aktualizacji?** Zobacz [Zablokowany dostęp po aktualizacji](REMOTE_ACCESS.md#locked-out-after-updating).
-
-</details>
 
 <a id="downgrading-to-an-older-version"></a>
 
 ## Powrót do starszej wersji
 
-Powrót nie zawsze jest możliwy. Nowsze wersje zapisują dane w nowszym formacie przechowywania, a kompilacja odrzuca dane w formacie nowszym niż te, które zna. Wersja 2.5.4 używa formatu przechowywania 13. Aby wrócić do wersji 2.5.3, przywróć pełną kopię zapasową wykonaną przed aktualizacją.
+Starsza kompilacja nie może otworzyć danych zapisanych w nowszym formacie przechowywania. Format przechowywania to numer określający sposób, w jaki Marinara układa dane na dysku. Jest niezależny od numeru wersji i zmienia się tylko wtedy, gdy zmienia się ten układ. Wersja 2.5.4 używa formatu przechowywania 13, którego wersja 2.5.3 nie może otworzyć.
 
-Formaty 8, 9 i 10 dodały awatary MMD, powiązania połączeń z kontami oraz awatary GLB/FBX. Od formatu 11 persony są zapisywane jako karty postaci. W formacie 12 trafiły do tabeli postaci, a w formacie 13 wpisy **Chat Summary** (podsumowania czatu) przeniesiono z metadanych czatu do osobnej tabeli.
+Program uruchamiający pomija automatyczną aktualizację, która prowadziłaby do niezgodnej wersji, a aktualizator w aplikacji odmawia jej wgrania. Żeby wrócić do starszej kompilacji:
 
-Program uruchamiający pomija automatyczną aktualizację, która prowadziłaby do niezgodnej wersji, a aktualizator w aplikacji odmawia jej wgrania. Żeby wrócić do starszej kompilacji, zatrzymaj aplikację Marinara i przywróć pełną kopię zapasową wykonaną przed aktualizacją. Opisane niżej polecenie konwertujące pliki czatu nie potrafi przekształcić ustawień awatarów MMD. Nie zmieniaj ręcznie numeru formatu.
+1. Zatrzymaj aplikację Marinara.
+2. Przywróć pełną kopię zapasową wykonaną przed aktualizacją. Zobacz [Tworzenie i przywracanie kopii zapasowych aplikacji Marinara](data/backup-and-restore.md).
+3. Uruchom starszą kompilację.
+
+Nie zmieniaj ręcznie numeru formatu. Gdy dane osiągnęły format 12, Marinara zachowała stare pliki person, w tym wcześniejsze kopie `.pre-v11`, w `storage/tables/personas.pre-v12/`.
 
 Jeśli twoje dane są starsze niż format przechowywania 8, jedno polecenie konwersji może przywrócić plikom czatu poprzedni układ. Zobacz [Po przejściu na starszą wersję czaty nie pokazują wiadomości](TROUBLESHOOTING.md#chats-show-no-messages-after-switching-to-an-older-version).
 

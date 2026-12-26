@@ -28,51 +28,13 @@ El panel tiene seis pestañas. Elige un tema en una pestaña o selecciona **All 
 - **Images & Video** (Imágenes y video) incluye **Overall Generations** (Generaciones generales), **Style Profiles** (Perfiles de estilo), **Canvases** (Lienzos), **Video Generation** (Generación de video) y **Prompt Overrides** (Anulaciones de prompts). Puedes usar estos controles sin instalar Illustrator.
 - **Addons** (Complementos) incluye **Revision history** (Historial de revisiones de extensiones) y **Personal Extensions** (Extensiones personales). Al desbloquearlas, también aparecen las **External Extensions** (Extensiones externas). Consulta [Extensiones personales](../extending/personal-extensions.md).
 - **Data** (Datos) incluye **Backup & Restore** (Copia de seguridad y restauración), **Game Assets** (Recursos del juego), **SillyTavern Import** (Importación de SillyTavern) y **Storage Optimization** (Optimización del almacenamiento). Consulta [Copia de seguridad y restauración](../data/backup-and-restore.md).
-- **Advanced** incluye acceso, actualizaciones, diagnósticos, tiempos de espera, parámetros, herramientas de mensajes y eliminación de datos. Mira [La pestaña Advanced](#the-advanced-tab).
-
-<a id="float-a-panel-beside-your-work-computer"></a>
+- **Advanced**: acceso, multijugador, interruptores de funciones, actualizaciones, diagnósticos, tiempos de espera, parámetros, herramientas de mensajes y eliminación de datos. Consulta [La pestaña Advanced](#the-advanced-tab).
 
 ### Hacer flotar un panel junto a tu trabajo (computadora)
 
-Settings, **Chats**, **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** (Conexiones) y **Agents** (Agentes) pueden flotar cada uno en su propia ventana. Todos funcionan igual; aquí Settings sirve de ejemplo.
-
-Settings se abre en la barra lateral. Para darle más espacio, haz clic en **Float Settings** (Hacer flotar la configuración) en su cabecera, el botón de imagen en imagen. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho y la app no está en su diseño para teléfono. Settings se abre en su propia ventana, cerca del centro de la pantalla la primera vez y después donde lo moviste por última vez. Durante unos segundos, su cabecera dice **Drag and drop it** (Arrástralo y suéltalo).
-
-También puedes sacar Settings directamente de la barra lateral: tira con firmeza de su cabecera. Al principio se resiste, y luego se separa en una ventana bajo el puntero. Si lo sueltas antes de que se separe, vuelve a su sitio. ¿Lo separaste sin querer? Mientras lo sigues sujetando, llévalo de vuelta al punto donde empezaste a tirar y suéltalo, o suéltalo en el borde de la barra lateral, y vuelve a la barra lateral. Si lo arrastras allí más tarde, ese borde lo acopla junto a la barra lateral.
-
-También puedes sacar un panel de su botón de la barra superior: pulsa el botón y arrastra con firmeza alejándote de él. Al principio el botón se estira tras el puntero, luego el panel crece desde él como una ventana bajo el puntero, estuviera donde estuviera, y puedes soltarlo en un borde para acoplarlo. Un gesto rápido tiene que llegar más lejos, para que pasar el puntero por la barra superior no saque un panel. Un clic en el botón sigue abriendo y cerrando el panel. ¿Cambiaste de opinión? Suelta la ventana de nuevo sobre su botón, enseguida o más tarde mientras siga abierta, y el panel se guarda allí, cerrado. Haz clic en el botón para abrirlo de nuevo en la barra lateral.
-
-- Arrastra su cabecera para moverlo. Arrastra un borde o una esquina para cambiar su tamaño. Una ventana flotante se mueve por encima de los paneles acoplados, igual que por encima de la barra lateral.
-- Mientras arrastras un panel, su propio botón de la barra superior se ilumina. Acerca el puntero a ese botón y brilla más y se agita (con el movimiento reducido activado, solo brilla más): suelta ahí y el panel se guarda en su botón, cerrado. La barra lateral sigue mostrando lo que mostraba. Haz clic en el botón para abrir el panel de nuevo en la barra lateral. Si empiezas a arrastrar justo al lado de ese botón, aléjate primero de él.
-- Suéltalo en el borde izquierdo o derecho de la pantalla para acoplarlo ahí: la app le hace sitio. Arrastra su borde interior para cambiar su ancho. Suéltalo en el borde superior para que ocupe la pantalla por debajo de la barra superior, hasta la barra lateral mientras esté abierta. Arrastra su borde por encima de la barra lateral si lo quieres más grande. Un contorno muestra dónde va a quedar. Los bordes son los bordes de la pantalla, también con paneles acoplados ahí. Si [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) está acoplada en el mismo lado, ella conserva el borde y Settings se acopla junto a ella.
-- Una ventana ancha muestra las seis pestañas en una fila. Elige **All settings** para ver las secciones en dos columnas. Las listas de Characters, Personas, Lorebooks y Presets muestran sus filas en dos columnas, y en tres en una ventana muy ancha. Agents también muestra sus tarjetas en columnas. Connections se abre con ancho suficiente para mostrar lo que abras, como la página **Jobs** (Tareas), un dispositivo u otra lista de modelos, junto a su lista. Chats conserva una columna.
-- Chats flota de la misma manera: arrastra la cabecera de la lista de chats o sácalo de su botón **Chats**. Mientras flota, el botón **Chats** abre y cierra su ventana, y el chat que elijas en ella se abre detrás mientras la ventana permanece abierta. Al guardarlo en su botón, se cierra; el botón **Chats** vuelve entonces a abrirlo en la barra lateral.
-- Abre un personaje, una persona, un lorebook, un preset, un modelo o un agente (o una expresión regular o una función en **Presets**, o **Browse agents** (Explorar agentes) en **Agents**) desde su ventana flotante, o crea allí un personaje, una persona o un preset, y la ventana se aparta mientras editas: se desplaza a la barra lateral para no tapar el editor, y la lista queda a la vista para cambiar de elemento. Cierra el editor y la lista vuelve a su ventana, abierta donde la tenías, y la barra lateral muestra lo que mostraba antes. Si abriste otra cosa en la barra lateral mientras editabas, eso se queda y la ventana permanece cerrada hasta que hagas clic en su botón. Una ventana acoplada, o un panel en la barra lateral, se queda donde está.
-
-- Varios paneles pueden flotar a la vez. Haz clic en una ventana para traerla al frente. Los paneles acoplados quedan debajo de las ventanas flotantes. Prof. Mari es la excepción: acoplada, sigue estando por encima de ellas.
-- Cada borde de la pantalla admite un panel. Si sueltas un panel en un borde que ya ocupa otro, o abres uno que estaba acoplado ahí, el otro panel se desliza fuera del borde hacia su propia ventana. Prof. Mari conserva su borde: el panel se acopla junto a ella.
-- Las ventanas acopladas siempre dejan sitio para cada botón de la barra superior. Una ventana acoplada deja de ensancharse ahí, y un borde sin espacio se queda oscuro, así que la ventana se queda donde la soltaste. Si más tarde el espacio es demasiado pequeño para las ventanas acopladas incluso en su ancho mínimo (una ventana de la app más pequeña, o se abre la barra lateral), el último panel acoplado se desliza fuera hacia su propia ventana.
-- El icono de engranaje y todos los enlaces a Settings abren la ventana flotante, donde la dejaste. Los botones de la barra superior de los otros paneles hacen lo mismo. Pulsa <kbd>Esc</kbd> dentro de ella, o haz clic en **X**, para cerrarla. En un campo de texto que tiene texto, <kbd>Esc</kbd> actúa sobre el campo: haz clic en **X** o sal primero del campo. Al cerrarla así, o con su botón de la barra superior, la ventana se encoge hasta entrar en ese botón, para que veas dónde fue. Un panel en la barra lateral hace lo mismo al cerrarlo, y con el movimiento reducido activado ambos se cierran de inmediato.
-- Haz clic en **Dock Settings back into the sidebar** (Volver a acoplar Settings a la barra lateral), el mismo botón, para devolverlo a la barra lateral. **Reset Appearance** (Restablecer apariencia; en **Settings → Appearance**) hace esto con todos los paneles.
-- Flotar y acoplar conservan tu lugar: la búsqueda, las carpetas abiertas y la posición de desplazamiento quedan como estaban.
-- En una ventana de menos de 1.024 píxeles de ancho, o cuando la app usa su diseño para teléfono, los paneles se abren en la barra lateral. Vuelven a flotar cuando la ventana vuelve a medir al menos 1.024 píxeles de ancho y la app sale del diseño para teléfono.
-
-- Haz clic en **Home** (Inicio, el logotipo) para despejar la pantalla. Cierra las ventanas que flotan sin acoplar y los editores abiertos como página o en una ventana flotante sin acoplar. Las ventanas y los editores acoplados a un borde o que llenan la pantalla siguen abiertos, igual que la barra lateral. Si una biblioteca pasó a la barra lateral para dejar sitio al editor, vuelve a su ventana. Al cerrar un editor de personaje, persona, lorebook o preset, se guardan tus cambios. Si hay cambios sin guardar en una función, un script de regex o un agente, se te pide confirmación. **Cancel** deja todo como estaba.
-
 <a id="float-an-editor-over-the-chat-computer"></a>
 
-### Hacer flotar un editor sobre el chat (computadora)
-
-Los editores de personajes, personas, lorebooks, presets, funciones, regex y agentes se abren a página completa, al igual que la página de ajustes de un agente que viene de su paquete. Si una página de paquete dibuja su propia cabecera, no tiene botón **Float** y solo flota si el último editor que abriste también flotaba. Para seguir leyendo el chat mientras editas, haz clic en **Float** (Hacer flotar) en la cabecera del editor, o arrastra la cabecera con firmeza hacia abajo. Es el botón de imagen en imagen y lleva el nombre del editor, como **Float Character** o **Float Agent**. El editor se separa en una ventana sobre el chat. El chat sigue activo debajo y se conserva lo que escribiste.
-
-- Mueve, redimensiona y acopla el editor a los bordes de la pantalla como un panel flotante. Sus ventanas se apilan juntas. Haz clic en una para traerla al frente. Una ventana estrecha muestra el diseño estrecho. En los editores por secciones, elige una sección en la lista de arriba. En el editor de agentes, los ajustes se apilan en una columna.
-- Como en las ventanas de panel, su cabecera dice qué editor es (**Character**, **Persona**, etc.) y tiene **Back to a full page** (Volver a página completa, el botón de imagen en imagen) y **Close the editor** (Cerrar el editor). Si lo cierras con **Close the editor** o con <kbd>Esc</kbd> en el último paso, la ventana se encoge hasta el botón de su panel en la barra superior, como una ventana de panel.
-- Todos estos editores comparten una ventana. Si abres un lorebook desde un personaje, se abre en esa misma ventana. El próximo editor que abras recuerda si la ventana flotaba y dónde estaba.
-- El editor flotante sigue abierto si eliges otro chat. Si está acoplado a un borde o llena la pantalla, también sigue abierto al hacer clic en **Home**.
-- Suelta la ventana sobre el botón de su panel en la barra superior para cerrarla: **Characters**, **Personas**, **Lorebooks**, **Presets** para presets, funciones y scripts de regex, o **Agents** para agentes. El próximo editor vuelve a abrirse a página completa. No puedes soltar ahí una función, un script de regex ni un agente con cambios sin guardar. Guarda primero los cambios o usa **Close the editor**.
-- <kbd>Esc</kbd> dentro de la ventana retrocede un paso, como el botón **Back** del editor.
-- Prof. Mari conserva su propia ventana. No se acopla junto a un editor flotante.
-- En el diseño para teléfonos, los editores siguen abriéndose como un panel inferior.
+En una computadora, haz clic en **Float Settings** (Hacer flotar Configuración) en la cabecera de Settings (el botón de imagen en imagen) para abrir Settings en su propia ventana, que puedes mover, redimensionar o acoplar a un borde de la pantalla. Los otros paneles y los editores flotan de la misma forma: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer) y [Hacer flotar un editor sobre el chat](../chats/windows-and-layouts.md#float-an-editor-over-the-chat-computer).
 
 ## La pestaña General
 
@@ -100,7 +62,7 @@ Cada sección de la pestaña **General** está en **Settings → General**.
 
 Abre **General → Search and Professor Mari** para cambiar estos ajustes ahí mismo. Los botones de configuración de Search y Mari abren los mismos ajustes en sus propias ventanas. Mira [Professor Mari](../home/professor-mari.md).
 
-Los idiomas de la interfaz son árabe, chino simplificado, inglés, francés, alemán, hindi, japonés, coreano, polaco, portugués de Brasil, ruso y español. Para mejorar una traducción o aportar otro idioma, mira [Localización de la interfaz](../development/localization.md).
+Los idiomas de la interfaz son árabe, chino simplificado, inglés, francés, alemán, hindi, japonés, coreano, polaco, portugués brasileño, ruso y español. Para mejorar una traducción o añadir un idioma, consulta [Localización de la interfaz](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) en GitHub.
 
 Para **Documentation Language**, el inglés viene incluido. Elige otro idioma y haz clic en **Download & Replace** (Descargar y reemplazar). Marinara descarga ese paquete de idioma una sola vez y elimina el anterior, así que solo queda un idioma descargado. Las guías que aún no tienen traducción se abren en inglés con una pequeña insignia `EN`. La búsqueda de guías funciona en el idioma activo. Tu elección se conserva al actualizar, y el paquete se actualiza tras una actualización cuando sus traducciones cambiaron. Si las guías descargadas se pierden o se dañan, aparece el botón **Fix documentation** (Reparar documentación). Vuelve a descargar el paquete, o restablece las guías al inglés si no se puede llegar a la fuente de descarga.
 
@@ -151,29 +113,16 @@ Ajustes de **Settings → General → Input & Editing**:
 | **Intuitive swipe navigation** | Te mueve entre swipes (varias respuestas guardadas en un mismo mensaje) con las teclas de flecha o con un swipe táctil. |
 | **Reroll past the newest swipe** | Crea una respuesta nueva cuando haces swipe más allá de la más reciente. |
 | **Up arrow edits last message** | Pulsa la flecha arriba en una entrada vacía para editar el último mensaje. |
-| **Double-click edits messages** | Haz doble clic en un mensaje de Roleplay para editarlo. |
+| **Double-click edits messages in Roleplay** (Doble clic para editar mensajes) | Haz doble clic en un mensaje de Roleplay para editarlo.                                                                             |
 
 La sección **Responses** tiene **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (Añadir una línea nueva antes del texto de /continue; activado de forma predeterminada) y **Messages per page**. Mira [Enviar y transmitir mensajes](../chats/sending-and-streaming.md). Para las acciones de mensaje, mira [Acciones de mensaje](../chats/messages.md).
 
 ### Text Rules
 
-Estas reglas cambian cómo se trata el texto del chat en **Settings → Appearance → Text & Scale**. **Bold dialogue in quotes** (Diálogo en negrita entre comillas) y **Convert LaTeX symbols** (Convertir símbolos LaTeX) solo cambian cómo se ve el texto, así que tus mensajes guardados no cambian. **Quote style** (Estilo de comillas) reescribe las comillas del texto que escribes y guardas.
+<a id="bold-dialogue-in-quotes"></a>
+<a id="convert-latex-symbols"></a>
 
-| Ajuste | Qué hace |
-| --- | --- |
-| **Bold dialogue in quotes** | Muestra en negrita el texto entre comillas. Activado de forma predeterminada. |
-| **Convert LaTeX symbols** | Muestra los comandos matemáticos de LaTeX como símbolos. El código se deja intacto. Activado de forma predeterminada. |
-| **Quote style** | **Straight** (Rectas) conserva las comillas simples (opción predeterminada). **Typographic** (Tipográficas) las reescribe como comillas y apóstrofos curvos. |
-
-#### Bold dialogue in quotes
-
-Con este ajuste activado, las palabras entre las comillas de `"I missed you," she said.` aparecen en negrita. Desactívalo para conservar el color del diálogo sin la negrita.
-
-#### Convert LaTeX symbols
-
-Algunos modelos escriben las matemáticas como comandos LaTeX. Con este ajuste activado, `\rightarrow`, `\neq`, `\times` y `\alpha` se muestran como `→`, `≠`, `×` y `α`.
-
-<a id="automatically-load-external-images"></a>
+**Bold dialogue in quotes** (Diálogo en negrita entre comillas), **Quote style** (Estilo de comillas) y **Convert LaTeX symbols** (Convertir símbolos LaTeX) están en **Settings → Appearance → Text & Scale** (Configuración → Apariencia → Texto y escala). Consulta [Tamaño de pantalla y de fuente del chat](../appearance/appearance-settings.md#display-size-and-chat-font-size).
 
 ### Cargar imágenes externas automáticamente
 
@@ -183,17 +132,27 @@ Encontrarás este interruptor en **Settings → General → App Behavior**. Con 
 
 ## La pestaña Advanced
 
-| Sección | Para saber más |
-| --- | --- |
-| **Server & Updates** | [Acceso remoto](../REMOTE_ACCESS.md) y [Actualizar Marinara Engine](../UPGRADING.md) |
-| **Features** | [Interruptores de funciones](../configuration/features.md) |
-| **Debug & Support** | [Depuración y soporte](#depuración-y-soporte) |
-| **Message Tools** | [Message Tools](#message-tools) |
-| **Danger Zone** | [Borrar tus datos](../data/clearing-data.md) |
+Las secciones aparecen en este orden. Algunas solo se muestran en una app o solo en una computadora.
+
+| Sección | Qué contiene | Leer más |
+| --- | --- | --- |
+| **Engine in This App** (Engine en esta app) | Qué Engine abre la app del teléfono: el del teléfono o el de otro dispositivo. Solo en las apps para teléfonos. | [App de Android](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Access** (Acceso) | El inicio de sesión que permite abrir Marinara desde otros dispositivos. No aparece en la app del teléfono. | [Acceso remoto](../REMOTE_ACCESS.md) |
+| **Multiplayer** (Multijugador) | Alojar sesiones compartidas y unirse a ellas. No aparece en la app del teléfono. | [Multijugador](multiplayer.md) |
+| **Features** (Funciones) | Comportamientos opcionales del servidor, todos desactivados de forma predeterminada. | [Interruptores de funciones](features.md) |
+| **Server & Updates** (Servidor y actualizaciones) | Acceso de administrador, reinicio del servidor, actualizaciones y **Refresh App** (Refrescar app). En la app del teléfono esta sección es **App Version** (Versión de la app). | [Actualizar Marinara Engine](../UPGRADING.md) y [Acceso de administrador](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Source mode** (Modo de código fuente) | Ejecuta la app de escritorio desde una copia de su código fuente. Solo en la ventana de la app de escritorio. | [App de escritorio](../installation/desktop-app.md#turn-on-source-mode) |
+| **Debug & Support** (Depuración y soporte) | Diagnósticos de soporte, registro de depuración y consola del servidor. | [Depuración y soporte](#debug-and-support) |
+| **Background Requests** (Solicitudes en segundo plano) | Desactiva los avisos y la actualización de las listas de modelos en segundo plano cuando Marinara se ejecuta en el propio teléfono. | [Avisos de Marinara](../CONFIGURATION.md#marinara-notices) |
+| **Custom Script Tools** (Herramientas de scripts personalizados) | Permite que las herramientas personalizadas ejecuten un script cuando Marinara se ejecuta en el propio teléfono. | [API privilegiadas](../CONFIGURATION.md#privileged-apis-admin_secret) |
+| **Request timeouts** (Tiempos de espera de las solicitudes) | Cuánto esperan el texto, los agentes y los medios a un backend lento. | [Tiempos de espera](../CONFIGURATION.md#timeouts) |
+| **Model Request Parameters** (Parámetros de solicitud del modelo) | Campos de solicitud adicionales que puedes reutilizar, como Top A o una semilla. | [Parámetros de generación](../prompts/generation-parameters.md) |
+| **Message Tools** (Herramientas de mensaje) | Interruptores de visualización y exportación de mensajes. | [Herramientas de mensaje](#message-tools) |
+| **Danger Zone** (Zona de peligro) | Eliminación de datos e interruptores que desbloquean las importaciones de agentes y extensiones personalizados. | [Borrar o restablecer tus datos](../data/clearing-data.md) |
 
 ### Message Tools
 
-Estos interruptores están en **Settings → Advanced → Message Tools**. Todos están desactivados de forma predeterminada, excepto **Show context usage** (Mostrar el uso del contexto) y **Show "older messages not sent" note** (Mostrar la nota "mensajes antiguos no enviados").
+Estos interruptores están en **Settings → Advanced → Message Tools** (Configuración → Avanzado → Herramientas de mensaje). Todos están desactivados de forma predeterminada, excepto **Show context usage** y **Show when older messages were left out**.
 
 | Interruptor | Qué hace |
 | --- | --- |
@@ -203,7 +162,7 @@ Estos interruptores están en **Settings → Advanced → Message Tools**. Todos
 | **Show token usage on messages** | Muestra el conteo de tokens de prompt y de respuesta por mensaje. |
 | **Show context usage** | Muestra cuánto se llenó la ventana de contexto en la última solicitud medida, en los selectores de conexión y en los ajustes del chat de Game. |
 | **Show message numbers** | Muestra un número en cada mensaje. |
-| **Show "older messages not sent" note** | Muestra una nota debajo de la respuesta más reciente cuando los mensajes antiguos no cupieron en el prompt. Una respuesta cortada o vacía sigue mostrando su propia nota. |
+| **Show when older messages were left out** (Mostrar cuándo se omitieron mensajes anteriores) | Muestra una nota debajo de la respuesta más reciente cuando los mensajes anteriores no cupieron en el prompt. Una respuesta cortada o vacía sigue mostrando su propia nota.                                                                                                                                                                                                                                                                                                                |
 | **Include reasoning in exports** | Añade el pensamiento oculto del modelo a las exportaciones del chat. |
 | **Include private notes in exports** (Incluir las notas privadas en las exportaciones) | Añade tus notas privadas de los mensajes a las exportaciones en JSONL y en texto. Déjalo desactivado cuando compartas una transcripción. |
 
@@ -216,6 +175,8 @@ Para más información, mira [Acciones de mensaje](../chats/messages.md), [Perso
 Abre **Settings → Advanced → Debug & Support**. **Copy Support Diagnostics** copia los datos para una solicitud de soporte. **Debug mode** registra las solicitudes al modelo y sus respuestas. **Show tap timings** mide cuánto tarda este dispositivo en responder a los toques y clics.
 
 **Open Console** muestra los registros recientes del servidor en una ventana de solo lectura que puedes mover. Usa la consola en el equipo donde se ejecuta el servidor o guarda el secreto de administrador en **Server & Updates → Admin Access**. En una computadora, usa el botón de separar para abrir la consola en otra ventana.
+
+<a id="how-settings-sync-across-devices"></a>
 
 ## Cómo se sincroniza la configuración entre dispositivos
 

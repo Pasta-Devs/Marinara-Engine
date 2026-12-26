@@ -1,17 +1,17 @@
 # Galerie postaci i person
 
-Sekcja **Gallery** (galeria) w zakładce **Images** (obrazy) edytorów postaci i persony przechowuje obrazy i wideo przypisane do postaci albo persony, więc zostają one nawet po usunięciu czatów. Używaj jej do arkuszy referencyjnych, wariantów strojów i zaimportowanych paczek obrazów. Można też tworzyć nowe obrazy za pomocą AI i oznaczać obrazy z galerii jako własne emoji albo naklejki.
+Sekcja **Gallery** (galeria) w sekcji **Images** (obrazy) edytorów postaci i persony przechowuje obrazy i wideo przypisane do postaci albo persony, więc zostają one nawet po usunięciu czatów. Używaj jej do arkuszy referencyjnych, wariantów strojów i zaimportowanych paczek obrazów. Można też tworzyć nowe obrazy za pomocą AI i oznaczać obrazy z galerii jako własne emoji albo naklejki.
 
 ## Gdzie znaleźć galerię
 
-Każda postać i każda persona ma własną galerię. Otwórz postać w edytorze postaci albo personę w edytorze persony, kliknij zakładkę **Images**, a potem **Gallery** u góry zakładki. Galeria postaci nosi tytuł **Character Gallery**, a galeria persony – **Persona Gallery**. Obie działają tak samo.
+Każda postać i każda persona ma własną galerię. Otwórz postać w edytorze postaci albo personę w edytorze persony, otwórz sekcję **Images**, a potem kliknij **Gallery** u góry sekcji. Galeria postaci nosi tytuł **Character Gallery**, a galeria persony – **Persona Gallery**. Obie działają tak samo.
 
 Galeria ma dwie podzakładki:
 
 - **Images** (obrazy) zawiera wgrane obrazy.
 - **Videos** (wideo) zawiera wgrane pliki wideo, a także wideo ze scen i nagrania z rozmów wideo powiązane z tą postacią.
 
-Galeria samego czatu działa inaczej. Trzyma ilustracje scen i wygenerowane załączniki z tego jednego czatu. Krótko żyjące grafiki scen trzymaj tam, a trwałe grafiki – tutaj.
+Sekcja **Galeria** w panelu **Ustawienia czatu** to inna funkcja. Trzyma ilustracje scen i wygenerowane załączniki z tego jednego czatu. Krótko żyjące grafiki scen trzymaj tam, a trwałe grafiki – tutaj. Zobacz [Sekcja galerii](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Dodawanie obrazów
 
@@ -64,26 +64,11 @@ Prompt wysyłany do modelu obrazów powstaje na podstawie pól w oknie. Żeby zm
 
 ## Oznaczanie obrazu z galerii jako własne emoji lub naklejka
 
-Własne emoji to mały obrazek w linii tekstu, zapisywany jako `:name:`. Naklejka to większy obrazek w osobnym bloku, zapisywany jako `sticker:name:`. Oba działają wyłącznie w czatach w trybie Conversation Mode, czyli w trybie w stylu komunikatora.
+<a id="manage-a-tagged-image"></a>
 
-1. Otwórz **Images → Gallery** i wybierz **Images**.
-2. Kliknij mały przycisk oznaczania w lewym górnym rogu obrazu (podpowiedź **Tag as emoji or sticker**).
-3. Kliknij **Make emoji** albo **Make sticker**.
-4. W oknie **Custom Emoji** lub **Custom Sticker** wpisz nazwę i zatwierdź.
+Każdy obraz z galerii może stać się własnym emoji (małym obrazkiem w linii tekstu, zapisywanym jako `:name:`) lub naklejką (większym obrazkiem w osobnym bloku, zapisywanym jako `sticker:name:`) do czatów w trybie Conversation Mode. Kliknij mały przycisk oznaczania w lewym górnym rogu obrazu (podpowiedź **Oznacz jako emoji lub naklejkę**), a potem **Utwórz emoji** albo **Utwórz naklejkę**. Pełne instrukcje, zasady nadawania nazw i limity rozmiaru opisuje sekcja [Oznaczanie obrazu z galerii jako emoji lub naklejki](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
 
-Nazwa składa się z od 1 do 32 małych liter, cyfr i podkreśleń. Pozostałe znaki są zamieniane automatycznie, więc "Big Grin" zmienia się w `big_grin`.
-
-Jeśli to nie zadziałało: obraz emoji nie może przekraczać 256 na 256 pikseli, a obraz naklejki – 512 na 512. Przy zbyt dużym obrazie pojawia się błąd i nic nie zostaje oznaczone.
-
-### Zarządzanie oznaczonym obrazem
-
-Po oznaczeniu obrazu przycisk na jego miniaturze pokazuje nazwę. Kliknij go, żeby zobaczyć dalsze opcje:
-
-- **Rename** (zmiana nazwy) zmienia nazwę.
-- **Switch to sticker** lub **Switch to emoji** zmienia rodzaj. Sprawdzany jest limit rozmiaru nowego rodzaju, więc naklejka większa niż 256 na 256 nie może stać się emoji. Pojawia się wtedy błąd, a rodzaj zostaje bez zmian.
-- **Remove emoji** lub **Remove sticker** usuwa oznaczenie. Sam obraz zostaje w sekcji **Gallery**.
-
-Emoji lub naklejka oznaczona w galerii działa tylko dla tej jednej postaci lub persony, w czatach w trybie Conversation Mode z jej udziałem. To co innego niż globalne zbiory emoji i naklejek w polu pisania wiadomości. Jeśli nazwa z galerii pokrywa się z nazwą globalną, w tym czacie wygrywa wersja z galerii. Unikalność nazw nie jest sprawdzana, więc nadaj każdemu obrazowi inną nazwę.
+Emoji lub naklejka oznaczona w galerii działa tylko dla tej jednej postaci lub persony, w czatach w trybie Conversation Mode z jej udziałem.
 
 <a id="describe-pictures"></a>
 
@@ -94,7 +79,7 @@ Każdy obraz w galerii może mieć krótki opis tego, co przedstawia. Czaty w tr
 - Aby napisać opis, kliknij przycisk oznaczania w lewym górnym rogu obrazu i wybierz **Add description** (dodanie opisu) albo **Edit description** (edycja opisu), aby go zmienić.
 - Aby opisy napisała AI, kliknij **Select images** (Zaznacz obrazy), wybierz obrazy, a potem kliknij **Describe with AI** (opisanie za pomocą AI). Model **Image reading** (odczytywanie obrazów) ogląda każdy z nich i pisze krótki opis. Jeśli niektóre już go mają, wybierz opisanie tylko tych bez opisu albo ponowne opisanie wszystkich.
 
-Zanim zaczniesz: opisy AI wymagają modelu, który potrafi odczytywać obrazy. Marinara używa modelu **Image reading**, jeśli ustawisz go na stronie **Jobs** (zadania) panelu **Connections** (Połączenia), a w przeciwnym razie używa modelu agentów. Jednocześnie wysyłanych jest do 8 obrazów, więc opisanie większej liczby zajmuje chwilę.
+Zanim zaczniesz: opisy AI wymagają modelu, który potrafi odczytywać obrazy. Marinara używa modelu **Image reading**, jeśli ustawisz go w zakładce **Jobs** (zadania) panelu **Connections** (Połączenia), a w przeciwnym razie używa modelu agentów. Jednocześnie wysyłanych jest do 8 obrazów, więc opisanie większej liczby zajmuje chwilę.
 
 Galeria samego czatu ma tę samą opcję **Describe with AI** w trybie zaznaczania.
 
@@ -122,15 +107,15 @@ Gdzie to nie działa:
 - **Wiadomości systemowe**. Nie wyświetlają obrazów Markdown, więc odwołanie pojawia się jako tekst.
 - **Galerie person**. Twoje wiadomości nie mają rozmówcy, więc użyj formatu persony `card://personas/<id>/gallery/<file>`.
 
-Pełne łącze zawiera wewnętrzny identyfikator postaci, a identyfikatory powstają od nowa przy imporcie postaci, więc pełne łącza psują się u każdego, komu udostępnisz postać. Format `self` nie zawiera identyfikatora. Przetrwa eksport i import w formacie **Marinara Native**, bo obrazy galerii podróżują w eksporcie razem z nazwami plików. Eksporty **Compatible PNG Card** i **Compatible JSON** nie zawierają galerii, więc po takim udostępnieniu żadne odwołanie do galerii nie zadziała. Gdy postać używa obrazów z galerii, użyj formatu **Marinara Native**.
+Pełne łącze zawiera wewnętrzny identyfikator postaci, a identyfikatory powstają od nowa przy imporcie postaci, więc pełne łącza psują się u każdego, komu udostępnisz postać. Format `self` nie zawiera identyfikatora. Przetrwa eksport i import w formacie **Marinara Native**, bo obrazy galerii podróżują w eksporcie razem z nazwami plików. Eksporty **Compatible PNG Card** i **Compatible JSON** nie zawierają galerii, więc po takim udostępnieniu żadne odwołanie do galerii nie zadziała. Przywracają też oryginalne łącza internetowe obrazów z powitań zapisanych lokalnie. Gdy postać używa obrazów z galerii, użyj formatu **Marinara Native**.
 
 <a id="save-web-images-from-greetings"></a>
 
 ### Zapisywanie obrazów z sieci w powitaniach
 
-Wiele kart pokazuje w powitaniach obrazy z innych stron internetowych, a takie łącza mogą przestać działać. Gdy pola **First Message** lub **Alternate Greetings** pokazują obrazy z sieci, sekcja **Dialogue & Greetings** ma przycisk **Save images locally** (zapisanie obrazów lokalnie).
+Wiele kart pokazuje w powitaniach obrazy z innych stron internetowych, a takie łącza mogą przestać działać. Gdy pola **First Message** lub **Alternate Greetings** pokazują obrazy z sieci, sekcja **Greetings & dialogue** (powitania i dialogi) ma przycisk **Save images locally** (zapisanie obrazów lokalnie).
 
-1. Otwórz zakładkę **Card** i znajdź sekcję **Dialogue & Greetings**.
+1. Otwórz sekcję **Greetings & dialogue**.
 2. Kliknij **Save images locally**. Marinara pobiera obrazy do galerii i zamienia każde łącze na odwołanie `card://self/gallery/...`.
 3. Kliknij **Save** (zapis), żeby zachować nowe łącza.
 

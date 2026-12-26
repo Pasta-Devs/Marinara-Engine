@@ -6,6 +6,22 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 
 모든 규칙 요소를 다 써야 하는 것은 아닙니다. 전투와 주사위를 건너뛰고 이야기 위주로 플레이해도 됩니다.
 
+## 각 주제가 있는 곳
+
+- [Game Mode: 전투](combat.md): 인카운터, 행동 메뉴, 피해 계산, 퀵 타임 이벤트.
+- [Game Mode: MRPG 클래스](mrpg-classes.md): 클래스 선택, 스탯, 레벨과 승급, 클래스 시트, 공유 게임, Legacy 게임 전환.
+- [Game Mode: 스토리 설정](story-settings.md): 콘텐츠 등급, 스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항.
+- [Game Mode: 파티와 NPC](party-and-npcs.md): Character Profiles, 캐릭터 시트, 모험 일지.
+- [Game Mode: 세션과 저장 데이터](sessions-and-saves.md): 세션 끝내기와 시작하기, 기록, 체크포인트.
+- [Game Mode: 지도, 시간, 날씨](map-time-weather.md): 지도 보기, 시계, 날씨, 사기.
+- [Game Mode: 주사위와 스킬 판정](dice-and-skill-checks.md): 주사위 메뉴와 스킬 판정 규칙.
+- [규칙 집합으로 플레이하기](rulesets.md): 규칙 집합 구하기, 고르기, 만들기와 판정 및 시트.
+- [Game Mode: 규칙 집합 전투](fighting-on-a-ruleset.md): 규칙 집합이 자체 규칙으로 판정하는 전투.
+- [Game Mode: HUD 위젯](hud-widgets.md): 화면에 표시되는 상태 위젯.
+- [게임 에셋](game-assets.md): 음악, 소리, 스프라이트, 배경 라이브러리.
+- [스토리보드 에이전트 가이드](storyboard.md): Game Mode와 Roleplay의 스토리보드.
+- [Roleplay Mode: 시작하기](../roleplay/getting-started.md): Author's Notes(작가 노트)는 Game Mode에서도 똑같이 작동합니다.
+
 ## 시작하기 전에
 
 필요한 것은 하나뿐입니다. GM이 사용할 AI 계정입니다. 아직 추가하지 않았다면 [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요.
@@ -36,7 +52,7 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 
 | 단계 | 설정하는 항목 |
 |---|---|
-| **Connection** | **Game Name**(게임 이름), GM을 구동할 **Model**, 선택 사항인 **Scene effects model**입니다. **Game Mode** 카드에는 지금은 **VN**만 표시됩니다. |
+| **Connection** | **Game Name**(게임 이름), GM을 구동할 **Model**, 선택 사항인 **Scene effects model**입니다. 모든 새 게임은 **VN** 게임입니다. |
 | **World** | 장르, 배경, 분위기, 난이도, 콘텐츠 등급, 스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항, 언어입니다. **Combat Preference**(전투 방식 설정)는 **Turn-Based**, **Tactical**(전술) 또는 **Narrated**(서술)입니다([전투](combat.md) 참고). 새 게임은 모두 **MRPG**(Marinara RPG) 클래스로 플레이합니다([MRPG 클래스](mrpg-classes.md) 참고). 규칙 집합이 설치되어 있으면 **Rules**(규칙) 선택지가 나타납니다([규칙 선택](#choose-rules) 참고). |
 | **Party** | 내 페르소나(직접 연기할 캐릭터), **Game Master Mode**, 파티원, **GM intro message**(GM 도입 메시지)입니다([GM 도입 메시지](#the-gm-intro-message) 참고). 파티원마다 시작할 MRPG 트리는 카드의 **Game Mode** 섹션에서 가져옵니다([캐릭터의 트리 고르기](mrpg-classes.md#choose-a-characters-trees) 참고). |
 | **Goals** | 이 모험에서 바라는 것입니다. |
@@ -46,9 +62,17 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 
 배경과 목표 아래에 제시되는 아이디어는 마법사를 열 때마다 바뀝니다. Tactical 게임에서는 GM이 전투마다 짧은 개요를 쓰고 Marinara가 이를 바탕으로 보드를 만듭니다. [전투](combat.md#tactical-battles-and-terrain)를 참고하세요.
 
-**World** 단계에는 보스 전투 옵션도 있습니다. **GM directs bosses**(GM이 보스를 지휘함)는 기본으로 켜져 있습니다. 이 옵션을 켜면 GM이 GM 연결을 사용해 보스의 턴을 결정하므로 잠시 시간이 걸릴 수 있습니다. 일반 적은 스스로 결정합니다. 다만 **GM directs bosses**가 켜져 있고 게임의 규칙 집합이 상대 진영을 Game Master에게 맡기면 그렇지 않습니다([Game Master 텍스트](../extending/ruleset-sheets.md#game-master-text) 참고). **GM directs bosses**가 켜져 있는 동안에는 **Game Master also plays named and brilliant opponents**(게임 마스터가 이름이 있거나 지능이 뛰어난 상대도 조작)로 GM이 이름 있는 캐릭터와 아주 영리한 적도 연기하게 할 수 있으며, 이 옵션은 기본으로 켜져 있습니다. 다음 두 옵션은 항상 표시됩니다. **Companions fight on their own**(동료 자율 전투)은 기본으로 켜져 있으며, 파티 전체를 직접 조종하려면 끄세요. **Let cruel opponents strike the fallen**(잔혹한 상대가 쓰러진 캐릭터를 공격하도록 허용)은 기본으로 꺼져 있습니다. 새 게임에는 **Permadeath**(영구 사망, 기본 꺼짐)도 있습니다. 전투에서 쓰러진 파티원을 전투가 끝나기 전에 구하지 못하면 영원히 잃습니다. [전투](combat.md)를 참고하세요.
+**World** 단계에는 전투 옵션도 있습니다. [전투](combat.md)를 참고하세요.
 
-**Hierarchical Maps** 에이전트(지금 이름은 World Maps, [World Maps](../agents/hierarchical-maps.md) 참고)를 다운로드하고 **Enable Agents**를 켜면, **Features** 단계에서 **Hierarchical world map**(계층형 세계 지도) 초안을 만들거나, 저장된 지도 템플릿을 쓰거나, 공유 세계를 연결할 수도 있습니다.
+| 옵션 | 기본값 | 하는 일 |
+|---|---|---|
+| **GM directs bosses**(GM이 보스를 지휘함) | 켜짐 | GM 연결을 사용해 GM이 보스의 턴을 결정하므로 시간이 조금 걸릴 수 있습니다. 게임의 규칙 집합이 상대 조작을 Game Master에게 맡기지 않는 한 일반 적은 스스로 결정합니다([Game Master 텍스트](../extending/ruleset-sheets.md#game-master-text) 참고). |
+| **Game Master also plays named and brilliant opponents**(게임 마스터가 이름이 있거나 지능이 뛰어난 상대도 조작) | 켜짐 | **GM directs bosses**가 켜져 있을 때 표시됩니다. GM이 이름이 있는 캐릭터와 매우 영리한 적도 조작합니다. |
+| **Companions fight on their own**(동료 자율 전투) | 켜짐 | 파티 전체를 직접 조작하려면 끄세요. |
+| **Let cruel opponents strike the fallen**(잔혹한 상대가 쓰러진 캐릭터를 공격하도록 허용) | 꺼짐 | 구울이나 악마처럼 잔혹하다고 표시된 상대는 이미 쓰러져 죽어 가는 캐릭터를 공격할 수 있습니다. |
+| **Permadeath**(영구 사망) | 꺼짐 | 새 게임에만 해당합니다. 전투에서 쓰러진 파티원을 전투가 끝나기 전에 구하지 못하면 영원히 잃습니다. [캐릭터 시트](mrpg-classes.md#the-character-sheet)를 참고하세요. |
+
+[World Maps](../agents/hierarchical-maps.md) 에이전트를 다운로드하고 **Enable Agents**를 켜면, **Features** 단계에서 **Hierarchical world map**(계층형 세계 지도) 초안을 만들거나, 저장된 지도 템플릿을 쓰거나, 공유 세계를 연결할 수도 있습니다.
 
 ### 알아 두면 좋은 기본값
 
@@ -58,7 +82,7 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 | Tone | Heroic | 여러 개 고를 수 있습니다. |
 | Difficulty | Normal | **Casual**, **Normal**, **Hard**, **Brutal** 중에서 고릅니다. 높을수록 전투가 어려워집니다. MRPG 게임에서는 적의 수가 늘고 더 강한 적이 나옵니다([MRPG 게임의 전투](combat.md#battles-in-an-mrpg-game) 참고). Legacy 게임에서는 적의 공격이 더 세게 들어갑니다([난이도 보정](combat.md#difficulty-scaling) 참고). |
 | Content Rating (sexual content)(콘텐츠 등급, 성적 콘텐츠) | SFW | **SFW**(일반용) 또는 **NSFW**(성인용)입니다. 성적 콘텐츠에만 적용됩니다. NSFW는 이를 허용할 뿐 강제하지 않습니다. |
-| Story style(스토리 스타일) | Standard(표준) | **Gentle**(온화함)은 부담이 적은 GM 스타일입니다. [스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항](#story-style-violence-and-content-boundaries)을 참고하세요. |
+| Story style(스토리 스타일) | Standard(표준) | **Gentle**(온화함)은 부담이 적은 GM 스타일입니다. [Game Mode: 스토리 설정](story-settings.md)을 참고하세요. |
 | Violence(폭력 묘사) | Serious(심각함, SFW) 또는 Graphic(적나라함, NSFW) | **Mild**(가벼움), **Serious**, **Graphic** 중에서 고릅니다. 콘텐츠 등급과 별도로 설정합니다. |
 | Content boundaries(콘텐츠 제한 사항) | 없음 | GM이 이야기에서 제외하는 주제입니다. |
 | Language | English | 게임 속 모든 글이 이 언어로 작성됩니다. |
@@ -72,48 +96,15 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 | Start Muted | Off | 모든 소리를 끈 상태로 게임을 시작합니다. |
 | Game Presentation | Standard | 아래를 참고하세요. |
 
+<a id="the-gentle-story-style"></a><a id="change-them-during-a-game"></a>
+<a id="content-boundaries"></a>
+<a id="edit-the-rating-guidelines"></a>
+
 <a id="story-style-violence-and-content-boundaries"></a>
 
 ### 스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항
 
-**World** 단계에는 이야기에 무엇이 들어갈 수 있는지와 그 강도를 정하는 설정 네 가지가 있습니다. **Content Rating (sexual content)** 아래에 함께 모여 있습니다. 콘텐츠 등급을 제외한 나머지는 게임을 시작한 뒤에도 바꿀 수 있습니다. [게임 도중 변경하기](#change-them-during-a-game)를 참고하세요.
-
-| 설정 | 결정하는 내용 |
-| --- | --- |
-| **Content Rating (sexual content)** | **SFW**: 로맨스와 애정 표현은 허용되며 성행위 장면은 암전 처리됩니다. **NSFW**: 성행위 장면을 노골적으로 묘사할 수 있습니다. 그 외의 내용은 결정하지 않습니다. |
-| **Story style** | **Standard**: 실수와 불운에 실질적인 결과가 따릅니다. **Gentle**: 실질적인 도전은 있지만 좌절이 처벌이나 트라우마로 번지지 않습니다. |
-| **Violence** | **Mild**, **Serious**, **Graphic**: 폭력을 묘사하는 방식입니다. SFW는 **Serious**, NSFW는 **Graphic**으로 시작하며, 이는 각 등급이 원래 뜻하던 수준입니다. |
-| **Content boundaries** | `harm to animals`처럼 이야기에서 절대 다루지 않았으면 하는 주제를 한 줄에 하나씩 적습니다. |
-
-<a id="the-gentle-story-style"></a>
-
-#### Gentle 스토리 스타일
-
-GM이 작은 실수마다 벌을 주는 일 없이 이야기와 캐릭터를 즐기고 싶다면 **Gentle**을 고르세요. **Gentle**에서는 다음과 같이 진행됩니다.
-
-- 좌절을 겪으면 시간, 체면, 자원을 잃거나 돌아가야 합니다. GM은 그 대가로 부상, 굴욕, 소중한 사람의 상실이나 직접 이끌어 가지 않은 트라우마를 주지 않습니다.
-- GM은 캐릭터 자신의 실력이나 선택이 중요할 때만 스킬 판정을 요구합니다. 장애, 질환, 신체, 배경처럼 캐릭터가 통제할 수 없는 것은 주사위로 판정하지 않습니다. [Gentle 게임의 스킬 판정](dice-and-skill-checks.md#skill-checks-in-a-gentle-game)을 참고하세요.
-- 세계는 따뜻한 시선으로 설계됩니다. 이야기의 흐름은 상처뿐 아니라 희망과 관계에서도 자라나며, 반전은 배신감 대신 놀라움을 줍니다.
-
-**Gentle**은 내장 GM 지침만 바꿉니다. 직접 **GM Prompt**를 작성했다면 GM은 그 텍스트를 유지합니다. 전투, 피해, 난이도 설정은 두 스타일에서 똑같이 작동합니다.
-
-#### 콘텐츠 제한 사항
-
-한 줄에 주제 하나씩, 최대 40개 주제와 총 2,000자까지 적으세요. 어느 한도든 넘는 부분은 제외됩니다. GM은 각 항목을 등급, 분위기, 모든 캐릭터의 성격, 줄거리보다 우선하는 엄격한 제한으로 다룹니다. 해당 주제를 꺼내거나 위협, 반전, 과거사로 사용하거나 암시하지 않습니다. 직접 그 주제를 꺼내면 GM은 짧게 다루고 넘어갑니다. 제한 사항은 두 스토리 스타일과 두 등급 모두에 적용되며, 직접 작성한 등급 지침으로도 없앨 수 없습니다.
-
-> **참고:** 이야기는 AI 모델이 작성하므로 Marinara는 목록에 있는 주제가 절대 등장하지 않는다고 보장할 수 없습니다. 그런 주제가 등장하면 답변을 스와이프하거나 편집하세요.
-
-#### 등급 지침 편집하기
-
-등급 버튼 아래에서 **Edit rating guidelines**(등급 지침 편집)를 펼치면 선택한 등급, 폭력 묘사, 스토리 스타일에 따라 GM이 받는 텍스트를 볼 수 있습니다. 편집해서 이 게임의 콘텐츠 규칙을 직접 정하거나, **Reset to default**(기본값으로 초기화)를 클릭해 내장 텍스트로 돌아가세요. 텍스트를 바꾸지 않는 동안에는 선택한 등급, 폭력 묘사, 스타일을 따릅니다.
-
-<a id="change-them-during-a-game"></a>
-
-#### 게임 도중 변경하기
-
-**Chat Settings → Prompt Preset**(채팅 설정 → 프롬프트 프리셋)을 여세요. 게임에서는 이 섹션에 **Story style**, **Violence**, **Content boundaries**, **Rating guidelines**(등급 지침)도 있습니다. 변경 사항은 다음 턴부터 적용됩니다. 콘텐츠 등급 자체는 게임을 만든 뒤에는 바꿀 수 없습니다.
-
-프롬프트 프리셋에 스토리 스타일, 폭력 묘사 수준, 제한 사항을 담아 게임마다 재사용할 수도 있습니다. [게임 스토리 설정](../prompts/presets.md#game-story-settings)을 참고하세요.
+**World** 단계에는 이야기에 어떤 내용을 담을지와 그 강도를 정하는 설정 4가지가 있습니다. **Content Rating (sexual content)**, **Story style**(**Standard** 또는 부담이 적은 **Gentle**), **Violence**, **Content boundaries**(GM이 이야기에서 제외할 주제)입니다. 콘텐츠 등급을 제외하면 게임을 시작한 뒤에도 **Chat Settings → Prompt Preset**(채팅 설정 → 프롬프트 프리셋)에서 모두 바꿀 수 있습니다. [Game Mode: 스토리 설정](story-settings.md)의 [콘텐츠 제한 사항](story-settings.md#content-boundaries)과 [등급 지침 편집하기](story-settings.md#edit-the-rating-guidelines) 등을 참고하세요.
 
 <a id="choose-rules"></a>
 
@@ -131,7 +122,7 @@ GM이 작은 실수마다 벌을 주는 일 없이 이야기와 캐릭터를 즐
 - **Defined**(고정): 첫 메시지를 보여 줄 그대로 입력하세요. 게임은 이 텍스트로 시작하며, 재생성해도 같은 텍스트가 나옵니다.
 - **Guided**(안내): 시작 장소와 그곳에 있는 인물처럼 시작 장면이 어떻게 흘러가야 하는지 설명하세요. GM이 그 설명을 바탕으로 시작 장면을 씁니다.
 
-텍스트는 최대 8,000자까지 쓸 수 있습니다. 이중 중괄호는 쓸 수 없고, **Guided** 텍스트에는 대괄호도 쓸 수 없습니다. 쓸 수 없는 텍스트라면 입력란에 그 사실이 표시됩니다. 세계의 스토리가 자체 시작 메시지를 정할 수도 있습니다. 그러면 입력란이 잠김으로 표시되며 바꿀 수 없습니다.
+텍스트는 최대 8,000자까지 쓸 수 있습니다. 이중 중괄호는 쓸 수 없고, **Guided** 텍스트에는 대괄호도 쓸 수 없습니다. 쓸 수 없는 텍스트라면 입력란에 그 사실이 표시됩니다. 제작자가 시작 메시지를 정해 둔 게임도 있습니다. 그러면 입력란이 잠김으로 표시되며 바꿀 수 없습니다.
 
 ### 스토리보드 최적화
 
@@ -155,6 +146,21 @@ GM이 작은 실수마다 벌을 주는 일 없이 이야기와 캐릭터를 즐
 
 메뉴에서 켜져 있는 모드에는 **On** 표시가 붙습니다. 끄려면 같은 항목을 다시 클릭하세요.
 
+<a id="interrupt-the-gm"></a>
+
+### GM에게 개입하기
+
+GM이 글을 쓰는 동안 **Interrupt**(개입) 버튼으로 끼어들 수 있습니다. 입력한 내용은 전송하기 전까지 확정되지 않습니다.
+
+1. **Interrupt**를 클릭하세요. **Attempt to Interrupt?**(개입하시겠습니까?)라는 제목의 창이 열립니다.
+2. 하나를 고르세요.
+   - **No**(아니요)는 취소하고 GM이 계속 글을 쓰게 합니다.
+   - **Force interrupt**(강제 개입)는 자연스럽게 끼어듭니다. GM에게는 개입했다는 사실을 알리지 않습니다. 입력란에 초록색 테두리가 생깁니다.
+   - **Yes**(예)는 이야기 안에서 개입을 시도하며, GM이 저지할 수도 있습니다. 입력란이 빨간색으로 바뀌고, 주사위 버튼이 깜박이며 앱에 "using dice recommended"라는 힌트가 표시됩니다. 주사위를 굴리면 도움이 될 수 있습니다.
+3. 메시지를 입력하고 전송하세요.
+
+마음을 바꾸려면 **Resume**(재개)을 누르세요. 대기 중인 개입이 취소되고 서술이 이어집니다.
+
 <a id="the-games-controls"></a>
 
 ## 게임 컨트롤
@@ -169,7 +175,7 @@ GM이 작은 실수마다 벌을 주는 일 없이 이야기와 캐릭터를 즐
 | **Game Assets**(게임 에셋, 폴더) | 장면 미디어와 Asset Browser입니다. [게임 에셋](game-assets.md)을 참고하세요. |
 | **Connected chat**(연결된 채팅) | 게임이 Conversation에 연결되어 있을 때 표시됩니다. [연결된 채팅](../chats/connected-chats.md#switching-between-connected-chats)을 참고하세요. |
 
-도구를 고르면 컴퓨터에서는 이동할 수 있는 창으로, 휴대폰에서는 화면 너비의 패널로 열립니다. 컴퓨터에서는 도구 버튼을 끌어 옮기세요. 휴대폰에서는 점 세 개 메뉴를 옮기거나, 잠금을 풀어 메뉴 안의 도구 순서를 바꾸세요. [컨트롤 창과 버튼](../chats/chat-settings.md#control-windows-and-their-buttons)을 참고하세요.
+도구를 고르면 컴퓨터에서는 이동할 수 있는 창으로, 휴대폰에서는 화면 너비의 패널로 열립니다. 컴퓨터에서는 도구 버튼을 끌어 옮기세요. 휴대폰에서는 점 세 개 메뉴를 옮기거나, 잠금을 풀어 메뉴 안의 도구 순서를 바꾸세요. [컨트롤 창과 버튼](../chats/windows-and-layouts.md#control-windows-and-their-buttons)을 참고하세요.
 
 컨트롤을 **Chat Settings** 안에 둘 수도 있습니다. 컨트롤 창을 열고 **Put back in Chat Settings**(채팅 설정으로 되돌리기)를 선택하세요. 그러면 그곳에 펼칠 수 있는 섹션으로 표시되며, 섹션의 별도 창 버튼을 누르면 다시 창이 됩니다. 이 선택은 게임마다 저장됩니다. **Reset View**(보기 초기화)는 처음 배치로 되돌립니다.
 
@@ -192,7 +198,7 @@ Game Mode에서 가장 어려운 부분은 월드 생성입니다. 빠진 필드
 
 Game Mode는 3가지 AI 요청을 보냅니다.
 
-1. **월드 생성.** **Start Game**을 클릭할 때 한 번 실행됩니다. 월드 개요, 시작 지도, NPC, 파티 시트, 위젯을 돌려주는 큰 요청 하나입니다.
+1. **월드 생성.** **Create world**(세계 생성)를 클릭할 때 한 번 실행됩니다. 월드 개요, 시작 지도, NPC, 파티 시트, 위젯을 돌려주는 큰 요청 하나입니다.
 2. **게임 턴.** 메시지마다 현재 상태를 담은 프롬프트가 새로 만들어집니다. GM이 서술하고 세계를 갱신합니다. 전투 라운드 계산은 모델이 아니라 엔진이 하므로 결과가 공정하게 유지됩니다.
 3. **세션 요약.** 세션을 끝내면 GM이 요약과 연속성 메모를 씁니다. 다음 세션을 시작하면 이야기를 잇는 짧은 메시지를 씁니다. 지난 세션은 요약으로 압축되므로 캠페인이 길어져도 모델이 감당할 수 있습니다.
 
@@ -235,7 +241,7 @@ Claude와 Grok 구독 계정은 네이티브 도구 호출을 지원하지 않�
 
 ### 어두운 톤을 골랐는데 GM이 밝게 서술합니다
 
-게임의 **Story style**이 **Standard**인지 확인하세요. **Gentle**은 의도적으로 좌절의 강도를 낮춥니다([Gentle 스토리 스타일](#the-gentle-story-style) 참고). 계속 밝은 어조를 유지하는 모델이 있습니다. 마법사의 선호 사항 입력란에 "서술을 음울하게 유지하고 실패를 미화하지 마세요"처럼 분명한 지시를 넣으세요. 아니면 기본 어조가 원하는 톤에 맞는 모델로 바꾸세요.
+게임의 **Story style**이 **Standard**인지 확인하세요. **Gentle**은 의도적으로 좌절의 강도를 낮춥니다([Gentle 스토리 스타일](story-settings.md#the-gentle-story-style) 참고). 계속 밝은 어조를 유지하는 모델이 있습니다. 마법사의 선호 사항 입력란에 "서술을 음울하게 유지하고 실패를 미화하지 마세요"처럼 분명한 지시를 넣으세요. 아니면 기본 어조가 원하는 톤에 맞는 모델로 바꾸세요.
 
 <a id="the-model-declines-a-turn"></a>
 
@@ -246,16 +252,3 @@ Claude와 Grok 구독 계정은 네이티브 도구 호출을 지원하지 않�
 1. 턴을 다시 시도하세요. 한 번만 거부하는 경우도 있습니다.
 2. 등급 지침을 편집했다면 **Chat Settings → Prompt Preset**을 열고 **Rating guidelines**를 내장 텍스트로 초기화하세요.
 3. 이 게임에 다른 모델을 사용해 보세요.
-
-## 각 주제가 있는 곳
-
-- [Game Mode: 전투](combat.md): 인카운터, 행동 메뉴, 피해 계산, 퀵 타임 이벤트.
-- [Game Mode: MRPG 클래스](mrpg-classes.md): 클래스 선택, 스탯, 레벨과 승급, 클래스 시트, 공유 게임, Legacy 게임 전환.
-- [Game Mode: 파티와 NPC](party-and-npcs.md): Character Profiles, 캐릭터 시트, 모험 일지.
-- [Game Mode: 세션과 저장 데이터](sessions-and-saves.md): 세션 끝내기와 시작하기, 기록, 체크포인트.
-- [Game Mode: 지도, 시간, 날씨](map-time-weather.md): 지도 보기, 시계, 날씨, 사기.
-- [Game Mode: 주사위와 스킬 판정](dice-and-skill-checks.md): 주사위 메뉴와 스킬 판정 규칙.
-- [Game Mode: HUD 위젯](hud-widgets.md): 화면에 표시되는 상태 위젯.
-- [게임 에셋](game-assets.md): 음악, 소리, 스프라이트, 배경 라이브러리.
-- [스토리보드 에이전트 가이드](storyboard.md): Game Mode와 Roleplay의 스토리보드.
-- [Roleplay Mode: 시작하기](../roleplay/getting-started.md): Author's Notes(작가 노트)는 Game Mode에서도 똑같이 작동합니다.

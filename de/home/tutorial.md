@@ -5,15 +5,15 @@ Das Tutorial ist eine geführte Tour, die startet, wenn du Marinara Engine zum e
 ## Das Tutorial erneut ansehen
 
 1. Geh zum Home-Bildschirm.
-2. Klick auf das Lesezeichen **Tutorial** oder im Widget **Learn the engine** (die Engine kennenlernen) auf **Replay tutorial** (Tutorial wiederholen).
+2. Klick auf das Lesezeichen **Tutorial** oder im Widget **Die Engine kennenlernen** auf **Replay tutorial** (Tutorial wiederholen).
 
 Die Tour beginnt dann wieder beim ersten Schritt. Auf dem Handy tippst du links neben den Tabs auf die Lesezeichen-Schaltfläche, um die Lesezeichen zu sehen.
 
 ## Das Tutorial überspringen
 
-Jede Karte hat eine Schaltfläche zum Überspringen. Auf der ersten Karte heißt sie **Skip Tutorial** (Tutorial überspringen), auf den späteren Karten **Skip** (Überspringen). Klick darauf, um die Tour sofort zu beenden.
+Jede Karte hat eine Schaltfläche zum Überspringen. Auf der ersten Karte heißt sie **Skip Tutorial** (Tutorial überspringen), auf den späteren Karten **Skip** (Überspringen). Klick darauf oder drück <kbd>Esc</kbd>, um die Tour sofort zu beenden.
 
-- **Skip**, **Skip Tutorial** und **Get Started** (Los geht’s) markieren die Tour alle als erledigt, sodass sie nicht mehr von allein startet. Außerdem können sie die Errungenschaft **Diligent Student** freischalten.
+- **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> und **Get Started** (Los geht’s) markieren die Tour alle als erledigt, sodass sie nicht mehr von allein startet. Außerdem können sie die Errungenschaft **Diligent Student** freischalten.
 - Nur **Get Started** speichert die Anleitungssprache, die du auf der letzten Karte gewählt hast (die Sprache der Anleitungen in der App). **Skip** lässt sie, wie sie war. Ändern kannst du sie später unter **Settings → General** (Einstellungen → Allgemein).
 
 ## So funktioniert die Tour
@@ -46,7 +46,7 @@ Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig
 | 14 | **Home: Your Story Hub** | Kehrt zu Home zurück. Auf Home setzt du einen Chat fort, startest einen neuen und ordnest Widgets an. |
 | 15 | **Ask Me Where Things Are** | Die Suchleiste oben auf Home. Auf dem Handy sagt dir die Karte, dass du von der oberen Leiste der App nach unten ziehst. |
 | 16 | **Guides and Home Controls** | Die Lesezeichen **Documentation** (Dokumentation), **Tutorial**, **FAQ** und **Widgets**. |
-| 17 | **Migrating from SillyTavern?** | Wieder die Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **Imports**. |
+| 17 | **Migrating from SillyTavern?** | Wieder die Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **Data**. |
 | 18 | **You're All Set!** | Noch einmal die Panel-Schaltfläche **Connections**. |
 | 19 | **One Last Thing: Guide Language** | Das Lesezeichen **Documentation**. Eine Liste **Documentation Language** (Sprache der Dokumentation) legt die Sprache der Anleitungen in der App fest. Noch nicht übersetzte Anleitungen erscheinen auf Englisch. |
 

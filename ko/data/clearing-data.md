@@ -4,7 +4,7 @@
 
 채팅 하나나 캐릭터 하나만 지우려면 각자의 삭제 버튼을 쓰세요. [채팅 관리하기](../chats/managing-chats.md)와 [캐릭터 만들기와 편집하기](../characters/creating-and-editing-characters.md)를 참고하세요.
 
-**시작하기 전에:** 백업을 만들어 두세요. 휴지통은 없습니다. [Marinara 백업과 복원](backup-and-restore.md)을 참고하세요. 다른 기기에서 Marinara를 쓴다면 관리자 시크릿도 필요합니다. [원격 접근](../REMOTE_ACCESS.md)을 참고하세요.
+**시작하기 전에:** 백업을 보관하세요. 휴지통은 없습니다. 확인 단계에서 백업을 저장할 수도 있고, 먼저 다운로드해 둘 수도 있습니다. [Marinara 백업과 복원](backup-and-restore.md)을 참고하세요. 다른 기기에서 Marinara를 쓴다면 관리자 시크릿도 필요합니다. [원격 접근](../REMOTE_ACCESS.md)을 참고하세요.
 
 ## 일부 항목만 지우기
 
@@ -12,17 +12,23 @@
 2. 삭제할 항목마다 체크하세요. **Select All**(전체 선택)은 모든 체크박스를 체크합니다. 전부 체크된 상태에서는 같은 버튼이 **Clear Selection**으로 바뀌고 체크를 모두 해제합니다.
 3. **Clear Selected Data**(선택한 데이터 지우기)를 클릭하세요. 항목을 하나 이상 체크하기 전까지는 비활성화되어 있습니다.
 4. 경고를 읽으세요. 고른 항목이 몇 개인지 표시됩니다.
-5. **Confirm Delete**(삭제 확인)를 클릭하세요. 중단하려면 **Cancel**(취소)을 클릭하세요. 확인하기 전까지는 아무것도 삭제되지 않습니다.
+5. **Save a backup first**(먼저 백업 저장)를 켜 두면 삭제하기 전에 모든 데이터를 `backups/` 폴더로 복사합니다. 시간이 더 걸리며 데이터 크기만큼의 여유 공간이 필요합니다. 백업이 실패하면 아무것도 삭제되지 않습니다.
+6. **Confirm Delete**(삭제 확인)를 클릭하세요. 중단하려면 **Cancel**(취소)을 클릭하세요. 확인하기 전까지는 아무것도 삭제되지 않습니다.
 
-정상적으로 지워지면 선택한 데이터를 지웠다는 메시지가 표시됩니다. 요청이 실패하면 "Failed to clear selected data."(선택한 데이터를 지우지 못했습니다.)라는 오류 메시지가 나타납니다. 일부 데이터는 이미 지워졌을 수 있으니 남은 데이터를 확인하세요. 관리자 접근 권한도 확인하세요.
+Settings를 닫아도 지우기는 계속됩니다. 라이브러리가 크면 몇 분 걸릴 수 있습니다. 정상적으로 지워지면 선택한 데이터를 지웠다는 메시지가 표시됩니다. 요청이 실패하면 "Failed to clear selected data."(선택한 데이터를 지우지 못했습니다.)라는 오류 메시지가 나타납니다. 일부 데이터는 이미 지워졌을 수 있으니 남은 데이터를 확인하세요. 관리자 접근 권한도 확인하세요.
 
 ## 전부 지우기
 
 1. **Danger Zone**에서 **Clear All Data**(모든 데이터 지우기)를 클릭하세요. 체크박스를 미리 체크할 필요는 없습니다.
-2. 경고 창이 이렇게 묻습니다: "Delete all supported data categories except Professor Mari? There is no undo."
-3. **Confirm Delete**를 클릭하세요. 중단하려면 **Cancel**을 클릭하세요.
+2. 경고 창이 이렇게 묻습니다: "Delete all supported data except Professor Mari? This cannot be undone."
+3. **Save a backup first**를 켜 두거나 끄세요.
+4. **Confirm Delete**를 클릭하세요. 중단하려면 **Cancel**을 클릭하세요.
 
 체크박스 8개를 모두 체크하고 지우는 것과 결과가 같습니다.
+
+## 지우기가 도중에 멈췄을 때
+
+이미 삭제된 데이터는 삭제된 상태로 남습니다. **Danger Zone**에 지우기가 완료되지 않았다는 안내와 해당 항목이 표시됩니다. **Finish clearing**(남은 항목 삭제)을 클릭한 다음 **Confirm Delete**를 클릭해 나머지를 삭제하세요. "Clearing stopped partway" 메시지도 같은 뜻입니다. 다시 실행해 완료하세요.
 
 ## 8가지 데이터 항목
 

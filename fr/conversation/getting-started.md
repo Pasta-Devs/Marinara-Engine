@@ -35,12 +35,14 @@ Change-les plus tard dans **Chat Settings → Autonomous Messaging**. Si les per
 
 Les Commands sont des actions que le personnage décide de faire seul. Tu ne les tapes pas. Après la configuration, ouvre **Chat Settings → Agents → Commands**. L'interrupteur principal **Commands** contrôle toutes les familles : quand il est désactivé, aucune famille ne fonctionne. Chaque famille a son propre interrupteur. Tous sont activés, sauf **Videos** et **Gallery Pictures**, que tu dois activer toi-même. Les familles qui dépendent d'un agent facultatif apparaissent seulement quand tu installes cet agent depuis **Agents → Agent Organizer**.
 
+Chaque famille a son propre interrupteur. Toutes sont activées au départ sauf **Vidéos** et **Images de la galerie**, que tu dois activer toi-même. Les familles d'un agent facultatif n'apparaissent que si tu installes cet agent depuis **Agents → Agent Organizer**.
+
 | Famille | Ce qu'un personnage peut faire | Besoin d'un agent |
 | --- | --- | --- |
 | **Schedule Updates** | Changer son statut actuel. | Non |
 | **Cross-Post** | Envoyer un message dans un autre chat. | Non |
 | **Memories** | Créer des souvenirs pour d'autres personnages. | Non |
-| **Scenes** | Lancer une scène immersive. | Non |
+| **Scenes** | Lancer une scène immersive. Voir [Scènes](../roleplay/scenes.md). | Non |
 | **Influence** | Influencer un chat connecté. | Non |
 | **Notes** | Enregistrer des notes durables pour un chat connecté. | Non |
 | **Reactions** | Réagir aux messages avec des badges emoji. | Non |
@@ -91,16 +93,6 @@ Quand un personnage écrit dans un chat que tu ne regardes pas, une bulle d'avat
 
 Un chat Conversation n'utilise pas le **First Message** (message d'accueil) ni le **Dialogue Highlight Color** et le **Message Box Color** de la fiche du personnage. Le **Name Display Color** colore toujours le nom au-dessus de chaque message. Voir [Où tes couleurs s'affichent](../characters/colors-and-stats.md#where-your-colors-show).
 
-## Fonctions associées
-
-- [Selfies](selfies.md) : les personnages envoient des photos d'eux-mêmes générées.
-- [Audio et appels vidéo en Conversation](calls.md)
-- [Jeux de table](table-games.md) : lance une partie avec `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` ou `/rps`.
-- [Emplois du temps des personnages et messages autonomes](schedules.md)
-- [Profils du mode Conversation](profiles.md)
-- [Emojis, stickers et GIF personnalisés](emoji-stickers-gifs.md)
-- [Chats connectés](../chats/connected-chats.md)
-
 ## Dépannage
 
 | Symptôme | Solution |
@@ -111,3 +103,16 @@ Un chat Conversation n'utilise pas le **First Message** (message d'accueil) ni l
 | Un selfie ne ressemble pas au personnage | Voir [Selfies](selfies.md). |
 
 Plus d'aide : [Résoudre les problèmes de Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="related-features"></a>
+
+## Guides associés
+
+- [Selfies](selfies.md) : les personnages envoient des photos d'eux-mêmes générées.
+- [Audio et appels vidéo en Conversation](calls.md)
+- [Jeux de table](table-games.md) : lance une partie avec `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` ou `/rps`.
+- [Emplois du temps des personnages et messages autonomes](schedules.md)
+- [Profils du mode Conversation](profiles.md)
+- [Emojis, stickers et GIF personnalisés](emoji-stickers-gifs.md)
+- [Scènes : créer une branche Roleplay](../roleplay/scenes.md) : lancer une courte scène Roleplay depuis un chat.
+- [Chats connectés](../chats/connected-chats.md)

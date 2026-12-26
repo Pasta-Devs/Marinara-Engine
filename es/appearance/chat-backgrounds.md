@@ -4,25 +4,20 @@ La biblioteca de fondos contiene las imágenes que subes y eliges a mano para co
 
 Un fondo de chat se muestra en todos los modos de chat. En los chats de Conversation, el degradado de **Conversation Theme** (Tema de Conversation) se mantiene sobre la imagen, y **Conversation background image opacity** (Opacidad de la imagen de fondo de Conversation) fija con qué intensidad se ve la imagen. Consulta [Configuración de apariencia](appearance-settings.md).
 
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
+
 ## Cambiar el fondo de un chat
 
 Antes de empezar: abre el chat que quieres cambiar. El fondo que elijas se aplica a ese chat.
 
-1. Abre **Settings** (Configuración), luego **Appearance** (Apariencia) y luego el botón **App**.
-2. En **Backgrounds** (Fondos), toca **Browse library** (Explorar la biblioteca).
-3. Toca una imagen. Se convierte en el fondo de este chat y la ventana se cierra.
+1. Abre **Settings → Appearance → Backgrounds** (Configuración → Apariencia → Fondos). El control del fondo muestra una vista previa de la imagen actual, o **Default background** (Fondo predeterminado) cuando no hay ninguna elegida. Debajo, hasta tres fondos **Recent** (Recientes) están a un toque.
+2. Haz clic en **Choose from library** (Elegir de la biblioteca). Se abre la ventana **Background library** (Biblioteca de fondos).
+3. Haz clic en una miniatura. Aparece una marca de verificación, la imagen se convierte en el fondo de este chat y la ventana se cierra.
 
-Para usar tu propia imagen, impórtala primero (consulta [Importar un fondo](#import-a-background)).
+Para volver al fondo predeterminado, haz clic en **Reset to default** (Restablecer al predeterminado) en la vista previa, o haz clic de nuevo en la miniatura seleccionada. Para usar tu propia imagen, impórtala primero (consulta [Importar un fondo](#import-a-background)).
 
-## Dónde encontrar los fondos
-
-1. Abre **Settings**.
-2. Selecciona la pestaña **Appearance** y luego el botón **App**.
-3. Busca la sección **Backgrounds**.
-
-Tiene el selector **Chat Background** (Fondo del chat), el control deslizante **Background Blur** (Desenfoque del fondo) y los controles **Conversation background image opacity** y **Chat List Backgrounds** (Fondos en la lista de chats). Consulta [Configuración de apariencia](appearance-settings.md).
-
-El selector muestra una vista previa del fondo actual, o **Default background** (Fondo predeterminado) cuando no hay ninguno elegido. Debajo, hasta tres fondos **Recent** (Recientes) están a un toque. Haz clic en **Browse library** para abrir la ventana **Background Library** (Biblioteca de fondos).
+La sección **Backgrounds** (Fondos) también tiene el control deslizante **Background Blur** (Desenfoque del fondo) y el control **Chat List Backgrounds** (Fondos en la lista de chats). Consulta [Configuración de apariencia](appearance-settings.md#backgrounds).
 
 ## La biblioteca de fondos
 
@@ -46,12 +41,6 @@ Los botones de **Filter by source** (Filtrar por fuente) —**All sources** (Tod
 Las nuevas imágenes aparecen en la cuadrícula con la etiqueta **My upload**.
 
 Cada archivo debe ser JPG, PNG, GIF, WebP o AVIF, de hasta 20 MB. Marinara comprueba lo que contiene el archivo, no su nombre. Un archivo que no es una imagen y que se renombra a `.png` se rechaza.
-
-### Elegir un fondo para el chat actual
-
-1. Abre **Browse library**.
-2. Haz clic en una miniatura. Aparece una marca de verificación, la imagen se convierte en el fondo de este chat y la ventana se cierra.
-3. Para volver al predeterminado, haz clic de nuevo en la miniatura seleccionada, o haz clic en la X (**Clear selection**, Borrar la selección) de la vista previa.
 
 ### Buscar y filtrar
 
@@ -130,9 +119,9 @@ En 0 se lee **Off** y los fondos se mantienen nítidos. El predeterminado es 0.
 | --- | --- |
 | El **Chat Background** de un chat | Con ese chat en el servidor. Sigue al chat en cualquier dispositivo. |
 | Las carpetas y sus asignaciones | En el servidor, con la biblioteca. |
-| El fondo de Roleplay predeterminado y **Background Blur** | Por dispositivo. No se sincronizan entre navegadores ni dispositivos. |
+| El fondo de Roleplay predeterminado y **Background Blur** | Con los ajustes de tu app. Se sincronizan con otros navegadores y dispositivos que usan el mismo servidor. |
 
-Para el modelo de sincronización completo, consulta [Configuración de apariencia](appearance-settings.md).
+Para el modelo de sincronización completo, consulta [Cómo se sincronizan los ajustes entre dispositivos](../settings/settings-overview.md#how-settings-sync-across-devices).
 
 ## Guías relacionadas
 
