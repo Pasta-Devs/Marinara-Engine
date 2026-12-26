@@ -12,9 +12,16 @@ import {
   type IntroductionState,
 } from "./ai-introduction-state";
 
-/** A screen "Take me there" can open: a panel, or the editor or chat of what the person made. */
 export type IntroductionPanel = "characters" | "personas" | "connections" | "chats";
-export type IntroductionPlace = IntroductionPanel | "character" | "persona" | "chat";
+/**
+ * A screen "Take me there" can open: a panel, the browser of shared cards, or the editor or chat of what the person
+ * made. All but the panels take a moment to open.
+ */
+export type IntroductionPlace = IntroductionPanel | "browser" | "character" | "persona" | "chat";
+
+export function isIntroductionPanel(place: IntroductionPlace): place is IntroductionPanel {
+  return place === "characters" || place === "personas" || place === "connections" || place === "chats";
+}
 
 /** What the cards look at. Taken from the stores, the query cache and the card's own field on the page. */
 export interface IntroductionSnapshot {
@@ -102,7 +109,7 @@ export interface IntroductionCard {
   /** An explaining card about a screen opens it by itself, as the tour does. */
   opensPlace?: boolean;
   /** Selector of the field the person types in. Such a card has Next, once the field has text. */
-  field?: string;
+  field?: string | ((state: IntroductionState) => string);
   /** Selector of a window only the page knows about. */
   sees?: string;
   /** Selector that is on screen when what the card needs could not load. */
@@ -138,7 +145,14 @@ function toPanel(panel: IntroductionPanel, say: "press" | "first" = "first"): In
   ];
 }
 
-const inEditor = (field: string) => `[data-mari-field="${field}"] textarea`;
+/** In the open editor of the character or persona the person made. */
+const inEditor = (made: "character" | "persona", selector: string) => (state: IntroductionState) =>
+  `[data-card-editor="${state.made[made]}"] ${selector}`;
+const prose = (field: string) => `[data-mari-field="${field}"] textarea`;
+const DESCRIPTION = inEditor("character", prose("description"));
+const PERSONALITY = inEditor("character", prose("personality"));
+const GREETING = inEditor("character", prose("first_mes"));
+const PERSONA_DESCRIPTION = inEditor("persona", prose("description"));
 
 const ADD_CHARACTER = '[data-tour="add-characters"]';
 const CREATE_CHARACTER = '[data-tour="character-create"]';
@@ -160,6 +174,7 @@ const toCharacterEditor: IntroductionTarget[] = [
   ...toPanel("characters"),
 ];
 const toPersonaEditor: IntroductionTarget[] = [
+  { at: '[data-tour="persona-name"]:placeholder-shown', when: noPersonaYet },
   { at: CREATE_PERSONA, press: CREATE_PERSONA_LABEL, when: noPersonaYet },
   { at: ADD_PERSONA, first: LABELS.add, when: noPersonaYet },
   ...toPanel("personas"),
@@ -168,7 +183,10 @@ const toCardBrowser: IntroductionTarget[] = [
   { at: DOWNLOAD_CHARACTERS, first: DOWNLOAD_LABEL },
   ...toPanel("characters"),
 ];
-const SAVE: IntroductionTarget = { at: ".mari-editor-action--save", press: LABELS.save };
+const saveOf = (made: "character" | "persona"): IntroductionTarget => ({
+  at: inEditor(made, ".mari-editor-action--save"),
+  press: LABELS.save,
+});
 
 const HORDE = '[data-add-connection-service="aihorde"]';
 const CONNECT = "[data-add-connection-connect]";
@@ -188,9 +206,13 @@ const toConnectionWindow: IntroductionTarget[] = [
   ...toPanel("connections"),
 ];
 
-/** The chat was closed or given up: open it again, or make another. */
-const toChat: IntroductionTarget[] = [
-  { at: (state) => `[data-chat-id="${state.made.chat}"]:not(textarea)`, away: true },
+/** The chat was left: open it again. Its setup was closed: make another. */
+const toChat = (setup: boolean): IntroductionTarget[] => [
+  {
+    at: (state) => `[data-chat-id="${state.made.chat}"]:not(textarea)`,
+    away: true,
+    when: (snapshot, state) => !setup || snapshot.chat?.id !== state.made.chat,
+  },
   { at: '[data-tour="new-chat-empty"]', first: "navigation.chatSidebar.new.conversation" },
   { at: '[data-tour="new-chat"]', first: LABELS.add },
   ...toPanel("chats"),
@@ -312,8 +334,8 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     textKey: "onboarding.introduction.cards.writeDescription",
     pose: "explaining",
     place: "character",
-    field: inEditor("description"),
-    targets: [{ at: inEditor("description") }, ...toCharacterEditor],
+    field: DESCRIPTION,
+    targets: [{ at: DESCRIPTION }, ...toCharacterEditor],
   },
   {
     id: "write-personality",
@@ -324,8 +346,8 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     textKey: "onboarding.introduction.cards.writePersonality",
     pose: "explaining",
     place: "character",
-    field: inEditor("personality"),
-    targets: [{ at: inEditor("personality") }, ...toCharacterEditor],
+    field: PERSONALITY,
+    targets: [{ at: PERSONALITY }, ...toCharacterEditor],
   },
   {
     id: "write-greeting",
@@ -336,8 +358,8 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     textKey: "onboarding.introduction.cards.writeGreeting",
     pose: "greet",
     place: "character",
-    field: inEditor("first_mes"),
-    targets: [{ at: inEditor("first_mes") }, ...toCharacterEditor],
+    field: GREETING,
+    targets: [{ at: GREETING }, ...toCharacterEditor],
   },
   {
     id: "write-save",
@@ -348,7 +370,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     textKey: "onboarding.introduction.cards.writeSave",
     pose: "wave",
     place: "character",
-    targets: [SAVE, ...toCharacterEditor],
+    targets: [saveOf("character"), ...toCharacterEditor],
     done: (snapshot, state) => !!state.made.character && !snapshot.editorDirty,
   },
   {
@@ -371,7 +393,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     needs: "character",
     textKey: "onboarding.introduction.cards.pickSearch",
     pose: "explaining",
-    place: "characters",
+    place: "browser",
     fails: '[data-tour="card-browser-error"]',
     targets: [{ at: '[data-tour="card-search"]' }, ...toCardBrowser],
   },
@@ -384,7 +406,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     textKey: "onboarding.introduction.cards.pickImport",
     labels: { import: "ui.chat.chatbranchselector.import" },
     pose: "explaining",
-    place: "characters",
+    place: "browser",
     fails: '[data-tour="card-browser-error"]',
     sees: '[data-component="BotBrowserImportDialog"]',
     targets: [{ at: '[data-tour="card-import"]' }, { at: '[data-tour="card-results"]' }, ...toCardBrowser],
@@ -399,7 +421,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     textKey: "onboarding.introduction.cards.pickAsCharacter",
     labels: { asCharacter: "ui.botBrowser.importDialog.importAsCharacter" },
     pose: "explaining",
-    place: "characters",
+    place: "browser",
     targets: [
       { at: '[data-import-target="character"]' },
       // A card that brings a lorebook, or one that is here already, has a question of its own next.
@@ -457,8 +479,8 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     textKey: "onboarding.introduction.cards.personaDescribe",
     pose: "explaining",
     place: "persona",
-    field: inEditor("description"),
-    targets: [{ at: inEditor("description") }, ...toPersonaEditor],
+    field: PERSONA_DESCRIPTION,
+    targets: [{ at: PERSONA_DESCRIPTION }, ...toPersonaEditor],
   },
   {
     id: "persona-save",
@@ -469,7 +491,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     textKey: "onboarding.introduction.cards.personaSave",
     pose: "wave",
     place: "persona",
-    targets: [SAVE, ...toPersonaEditor],
+    targets: [saveOf("persona"), ...toPersonaEditor],
     done: (snapshot, state) => !!state.made.persona && !snapshot.editorDirty,
   },
 
@@ -556,7 +578,15 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     textKey: "onboarding.introduction.cards.keyModel",
     pose: "thinking",
     place: "connections",
-    targets: [CONNECTION_DONE, { at: CONNECT, first: CONNECT_LABEL }, ...toConnectionWindow],
+    targets: [
+      // Off until a model is picked, in a window that lists them.
+      { ...CONNECTION_DONE, at: "[data-add-connection-done]:not([disabled])" },
+      { at: '[data-add-connection-step="3"]', window: true },
+      { at: CONNECT, first: CONNECT_LABEL },
+      ...toConnectionWindow,
+    ],
+    // The model the window found by itself.
+    alsoRing: ["[data-add-connection-use]"],
     done: (snapshot, state) =>
       snapshot.connections && snapshot.modal !== "create-connection" && madeConnection(snapshot, state)?.ready === true,
   },
@@ -615,7 +645,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     pose: "thinking",
     place: "chat",
     targets: [
-      { at: "[data-picker-list]", window: true },
+      { at: "[data-pick-row]", window: true },
       {
         at: '[data-tour="chat-setup-characters"] button[aria-haspopup="dialog"]',
         when: (snapshot) => !snapshot.chat?.hasCharacter,
@@ -625,7 +655,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
         when: (snapshot, state) => !!state.made.persona && !snapshot.chat?.hasPersona,
       },
       { at: '[data-tour="chat-setup-next"]', first: LABELS.next },
-      ...toChat,
+      ...toChat(true),
     ],
     done: (snapshot, state) => {
       const chat = madeChat(snapshot, state);
@@ -644,7 +674,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     targets: [
       { at: '[data-tour="chat-setup-start"]' },
       { at: '[data-tour="chat-setup-next"]', first: LABELS.next },
-      ...toChat,
+      ...toChat(true),
     ],
     done: (snapshot, state) => {
       const chat = madeChat(snapshot, state);
@@ -664,7 +694,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
       { at: (state) => `textarea[data-chat-composer="true"][data-chat-id="${state.made.chat}"]` },
       // Chat Settings opens with a new chat, and on a phone covers it.
       { at: '[data-window-control="close"]', first: "ui.chat.chatsettingsdrawer.closeChatSettings" },
-      ...toChat,
+      ...toChat(false),
     ],
     done: (snapshot, state) => madeChat(snapshot, state)?.said === true,
   },

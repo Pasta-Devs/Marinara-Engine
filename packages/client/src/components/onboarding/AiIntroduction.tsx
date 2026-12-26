@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -20,6 +21,7 @@ import {
   chooseInIntroduction,
   goToCharacterCards,
   introductionCard,
+  isIntroductionPanel,
   isCardDone,
   nextButton,
   nextCard,
@@ -39,7 +41,7 @@ import {
   visibleBox,
   windowAround,
 } from "../../lib/ai-introduction-page";
-import { placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
+import { keepInStage, placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
 import { freshIntroduction, readIntroduction, type IntroductionState } from "../../lib/ai-introduction-state";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-work-animations";
@@ -78,6 +80,8 @@ const STILL_FRAMES = 30;
 const STILL_CHECK_MS = 250;
 /** Room a field needs beside the card while the on-screen keyboard is up. With less, the card waits until it closes. */
 const TYPING_ROOM = 120;
+/** How long a screen that is opening (an editor, a chat) has before the card says how to get to it. */
+const OPENING_MS = 700;
 /** Over the app's dialogs and pickers, whose controls the cards point at, and under Search. */
 const LAYER_CLASS = "mari-chrome-token-scope pointer-events-none fixed inset-0 z-[calc(var(--mari-layer-picker)+1)]";
 /** From the left of a card with Mari beside its text to the middle of her picture. */
@@ -110,8 +114,14 @@ const plain = (text: string) => text.replaceAll("*", "");
 export function AiIntroduction() {
   const saved = useUIStore((s) => s.aiIntroduction);
   const state = useMemo(() => readIntroduction(saved), [saved]);
-  if (state?.status === "new") return <IntroductionQuestion />;
-  return state?.status === "running" ? <IntroductionCards state={state} /> : null;
+  if (state?.status !== "new" && state?.status !== "running") return null;
+  // Out of the app's own layers, so that the card stands over the windows it points into.
+  return createPortal(
+    <div className={LAYER_CLASS}>
+      {state.status === "new" ? <IntroductionQuestion /> : <IntroductionCards state={state} />}
+    </div>,
+    document.body,
+  );
 }
 
 /** `**bold**` for the app's own names, `*so*` for stress. */
@@ -157,53 +167,51 @@ function IntroductionQuestion() {
   const phone = getPhoneLayout();
   useDialogFocusScope(!modalOpen, cardRef);
   return (
-    <div className={LAYER_CLASS}>
-      <div
-        className="absolute bottom-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] left-(--mari-shell-inset-left) right-(--mari-shell-inset-right) flex items-center justify-center px-3"
-        style={{ top: getTutorialTopOffset() }}
+    <div
+      className="absolute bottom-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] left-(--mari-shell-inset-left) right-(--mari-shell-inset-right) flex items-center justify-center px-3"
+      style={{ top: getTutorialTopOffset() }}
+    >
+      <motion.div
+        {...ENTER}
+        ref={cardRef}
+        role="dialog"
+        aria-labelledby="ai-introduction-title"
+        aria-describedby="ai-introduction-body"
+        data-component="AiIntroduction.Question"
+        className={cn(TUTORIAL_CARD_CLASS, PHONE_CARD_CLASS, "max-h-full w-full")}
+        style={{ maxWidth: phone === "sideways" ? 560 : 380 }}
       >
-        <motion.div
-          {...ENTER}
-          ref={cardRef}
-          role="dialog"
-          aria-labelledby="ai-introduction-title"
-          aria-describedby="ai-introduction-body"
-          data-component="AiIntroduction.Question"
-          className={cn(TUTORIAL_CARD_CLASS, phone && PHONE_CARD_CLASS, "max-h-full w-full")}
-          style={{ maxWidth: phone === "sideways" ? 560 : 380 }}
+        <div className={phone === "sideways" ? "float-left mr-4" : "mb-2 flex justify-center"}>
+          <MariPicture pose="greet" className="h-32 max-h-[15vh]" />
+        </div>
+        {/* The key that ended the tour can still be held down, so the focus starts on the question, not on Yes. */}
+        <h3
+          id="ai-introduction-title"
+          tabIndex={-1}
+          data-autofocus
+          className="mb-3 text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)] outline-none"
         >
-          <div className={phone === "sideways" ? "float-left mr-4" : "mb-2 flex justify-center"}>
-            <MariPicture pose="greet" className="h-32 max-h-[15vh]" />
-          </div>
-          {/* The key that ended the tour can still be held down, so the focus starts on the question, not on Yes. */}
-          <h3
-            id="ai-introduction-title"
-            tabIndex={-1}
-            data-autofocus
-            className="mb-3 text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)] outline-none"
+          {t("onboarding.introduction.question.title")}
+        </h3>
+        <p
+          id="ai-introduction-body"
+          className="mb-4 break-words text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]"
+        >
+          {t("onboarding.introduction.question.body")}
+        </p>
+        <div className="clear-both flex flex-col gap-2">
+          <button type="button" onClick={() => save(freshIntroduction("running"))} className={CHOICE_BUTTON_CLASS}>
+            {t("onboarding.introduction.question.yes")}
+          </button>
+          <button
+            type="button"
+            onClick={() => save(freshIntroduction("no"))}
+            className={cn(TUTORIAL_SECONDARY_BUTTON_CLASS, "min-h-9")}
           >
-            {t("onboarding.introduction.question.title")}
-          </h3>
-          <p
-            id="ai-introduction-body"
-            className="mb-4 break-words text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]"
-          >
-            {t("onboarding.introduction.question.body")}
-          </p>
-          <div className="clear-both flex flex-col gap-2">
-            <button type="button" onClick={() => save(freshIntroduction("running"))} className={CHOICE_BUTTON_CLASS}>
-              {t("onboarding.introduction.question.yes")}
-            </button>
-            <button
-              type="button"
-              onClick={() => save(freshIntroduction("no"))}
-              className={cn(TUTORIAL_SECONDARY_BUTTON_CLASS, "min-h-9")}
-            >
-              {t("onboarding.introduction.question.no")}
-            </button>
-          </div>
-        </motion.div>
-      </div>
+            {t("onboarding.introduction.question.no")}
+          </button>
+        </div>
+      </motion.div>
     </div>
   );
 }
@@ -219,17 +227,16 @@ const focusStops = (root: ParentNode) =>
 function useCardFocus(
   cardRef: RefObject<HTMLDivElement | null>,
   targetRef: RefObject<HTMLElement | null>,
-  /** Null until the card is in its place, and visible. */
-  cardId: string | null,
+  cardId: string,
   contain: boolean,
 ) {
   const modalOpen = useUIStore((s) => s.modal !== null);
-  useDialogFocusScope(!modalOpen, cardRef, undefined, undefined, undefined, undefined, contain);
   useEffect(() => {
-    if (!cardId || (document.activeElement ?? document.body) !== document.body) return;
+    if ((document.activeElement ?? document.body) !== document.body) return;
     const next = cardRef.current?.querySelector<HTMLElement>("[data-introduction-next]:not([disabled])");
     (next ?? cardRef.current)?.focus({ preventScroll: true });
   }, [cardId, cardRef]);
+  useDialogFocusScope(!modalOpen, cardRef, cardRef, undefined, undefined, undefined, contain);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const card = cardRef.current;
@@ -238,15 +245,16 @@ function useCardFocus(
       const active = document.activeElement;
       const inCard = focusStops(card);
       const inControl = control.matches(FOCUSABLE_SELECTOR) ? [control] : focusStops(control);
+      // A control that cannot be used yet, in a window that keeps the focus: the card comes after the window's last.
+      const window = control.closest('[aria-modal="true"]');
+      if (inControl.length === 0 && window) inControl.push(...focusStops(window));
       let to: HTMLElement | undefined;
       if (card.contains(active)) {
         const index = inCard.findIndex((stop) => stop === active);
         if (event.shiftKey) to = index > 0 ? inCard[index - 1] : inControl.at(-1);
         else if (index < inCard.length - 1) to = inCard[index + 1];
         else {
-          const page = focusStops(control.closest('[aria-modal="true"]') ?? document).filter(
-            (stop) => !card.contains(stop),
-          );
+          const page = focusStops(window ?? document).filter((stop) => !card.contains(stop));
           to = page[page.indexOf(inControl.at(-1)!) + 1] ?? page[0];
         }
       } else if (!event.shiftKey && active === inControl.at(-1)) {
@@ -273,8 +281,9 @@ async function openPlace(place: IntroductionPlace, { made }: IntroductionState) 
     if (isMobileShellViewport()) useUIStore.getState().closeRightPanel();
     return place === "character" ? ui.openCharacterDetail(id) : ui.openPersonaDetail(id);
   }
-  if (place !== "chats" && place !== "chat") return ui.openRightPanel(place);
+  if (isIntroductionPanel(place) && place !== "chats") return ui.openRightPanel(place);
   if (!(await requestCloseAllSurfaces())) return;
+  if (place === "browser") return ui.openBotBrowser();
   if (isMobileShellViewport()) useUIStore.getState().closeRightPanel();
   if (place === "chats" || !made.chat) return useUIStore.getState().requestChatModeShortcut("conversation");
   if (isMobileShellViewport()) useUIStore.getState().setSidebarOpen(false);
@@ -290,6 +299,8 @@ interface PageView {
   failed: boolean;
   target: IntroductionTarget | null;
   outOfView: boolean;
+  /** Its screen may still be opening: the card waits with the way there. */
+  opening: boolean;
   behindDialog: boolean;
   /** The controls with a ring, the card's own first. */
   rings: Box[];
@@ -309,6 +320,7 @@ const NOTHING_SEEN: PageView = {
   failed: false,
   target: null,
   outOfView: false,
+  opening: false,
   behindDialog: false,
   rings: [],
   spot: { left: 0, top: 0 },
@@ -318,9 +330,10 @@ const NOTHING_SEEN: PageView = {
   hidden: false,
 };
 
-function getStage(phone: boolean): Box {
+/** @param beside the card stands beside a screen of the app: the panels at the side stay free */
+function getStage(phone: boolean, beside: boolean): Box {
   const edge = phone ? 12 : 16;
-  const bar = document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect();
+  const bar = beside ? document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect() : undefined;
   const viewport = window.visualViewport;
   const left = Math.max(bar?.left ?? 0, 0) + edge;
   const top = getTutorialTopOffset();
@@ -349,17 +362,34 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
   latest.current = { card, state, snapshot };
   /** Controls already scrolled to for this card: a person who scrolls away again is left alone. */
   const shownRef = useRef(new WeakSet<HTMLElement>());
+  const stillRef = useRef(0);
+  const openingSince = useRef<number | null>(null);
+  /** Whether to look again in the next frame: something moved lately. */
   const measure = useCallback((): boolean => {
     const { card, state, snapshot } = latest.current;
     const element = cardRef.current;
-    const page = { typed: hasText(card.field), seen: isOnPage(card.sees), failed: isOnPage(card.fails) };
+    const page = {
+      typed: hasText(typeof card.field === "function" ? card.field(state) : card.field),
+      seen: isOnPage(card.sees),
+      failed: isOnPage(card.fails),
+    };
     const phone = getPhoneLayout();
-    const stage = getStage(phone !== null);
+    const stage = getStage(phone !== null, !!card.targets);
     const typing = document.documentElement.hasAttribute("data-mari-software-keyboard-open");
+    const line =
+      typing && document.activeElement instanceof HTMLInputElement
+        ? document.activeElement.getBoundingClientRect()
+        : null;
     const size = { width: element?.offsetWidth ?? 0, height: element?.offsetHeight ?? 0 };
     let found = findTarget(card, state, { ...snapshot, ...page }, element);
+    const away =
+      !!card.place && (!found || !!found.target.away || (!!found.target.first && !isIntroductionPanel(card.place)));
+    openingSince.current = away ? (openingSince.current ?? performance.now()) : null;
+    const opening = openingSince.current !== null && performance.now() - openingSince.current < OPENING_MS;
+    if (opening) found = null;
+    // An editor that just opened scrolls to its own first section, so this goes on until the page has come to rest.
     if (found && !shownRef.current.has(found.element)) {
-      shownRef.current.add(found.element);
+      if (stillRef.current >= STILL_FRAMES) shownRef.current.add(found.element);
       const box = found.element.getBoundingClientRect();
       const visible = visibleBox(found.element);
       if (!visible || visible.height < Math.min(box.height, stage.height / 2) - 1) {
@@ -382,12 +412,17 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       card: card.id,
       target: found?.target ?? null,
       outOfView: found?.outOfView ?? false,
+      opening,
       behindDialog: !found && isBehindDialog(),
       rings: own ? [own, ...others] : [],
-      // With the keyboard up the card stays at the top: the text being typed is right above the keys.
+      // With the keyboard up the card keeps off a field of one line, and off the button. A longer one starts under it (makeRoom).
       spot: typing
-        ? { left: stage.left, top: stage.top }
-        : placeIntroductionCard(stage, size, own, around && own !== around ? around : null, phone === "upright"),
+        ? line
+          ? placeIntroductionCard(stage, size, line, own, true)
+          : { left: stage.left, top: stage.top }
+        : opening && lastView.current.card
+          ? keepInStage(stage, size, lastView.current.spot)
+          : placeIntroductionCard(stage, size, own, around && own !== around ? around : null, phone === "upright"),
       stage,
       cardWidth: size.width,
       typing,
@@ -399,21 +434,22 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       lastView.current = next;
       setView(next);
     }
-    return changed;
+    stillRef.current = changed || opening ? 0 : stillRef.current + 1;
+    return stillRef.current <= STILL_FRAMES;
   }, []);
 
   useLayoutEffect(() => {
     shownRef.current = new WeakSet();
+    openingSince.current = null;
+    stillRef.current = 0;
   }, [card.id]);
 
   useLayoutEffect(() => {
     let frame = 0;
     let timer = 0;
-    let still = 0;
     const follow = () => {
-      still = measure() ? 0 : still + 1;
-      if (still > STILL_FRAMES) timer = window.setTimeout(follow, STILL_CHECK_MS);
-      else frame = requestAnimationFrame(follow);
+      if (measure()) frame = requestAnimationFrame(follow);
+      else timer = window.setTimeout(follow, STILL_CHECK_MS);
     };
     follow();
     return () => {
@@ -461,10 +497,10 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
   const { target } = view;
   const control = view.rings[0] ?? null;
   const waitsForControl = measured && card.kind !== "choice" && !!card.place && !card.opensPlace;
-  const lost = waitsForControl && (!target || view.outOfView);
+  const lost = waitsForControl && !view.opening && (!target || view.outOfView);
   const failed = view.failed && !!card.fails;
 
-  useCardFocus(cardRef, targetRef, measured ? card.id : null, card.kind !== "action" && !control);
+  useCardFocus(cardRef, targetRef, card.id, card.kind !== "action" && !control);
 
   const leave = () => save({ ...state, status: "left" });
   const takeMeThere = () => {
@@ -486,7 +522,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       ? t("onboarding.introduction.hints.press", { control: label(target.press) })
       : target?.first
         ? t("onboarding.introduction.hints.first", { control: label(target.first) })
-        : !lost
+        : !lost || view.outOfView
           ? null
           : view.behindDialog
             ? t("onboarding.introduction.hints.window")
@@ -515,14 +551,17 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
     buttons.push({ text: "onboarding.introduction.actions.takeMeThere", press: takeMeThere });
   }
 
+  // Filled after the card came, or a screen reader would miss the first one. In parts: a new hint is read alone.
+  const [spoken, setSpoken] = useState<string[]>([]);
+  useEffect(() => setSpoken([title, plain(text), plain(hint ?? "")]), [hint, text, title]);
+
   // The card
   const phone = getPhoneLayout();
-  const mobileShell = isMobileShellViewport();
-  // Beside a control on a phone the card is small, so that the screen it is about stays in view.
-  const compact = phone !== null && (control !== null || view.typing || !!card.place);
+  // Beside a screen the card is small, so that the screen it is about stays in view.
+  const compact = !!card.targets;
   const beside = compact || phone === "sideways";
   const width = Math.min(
-    phone === "upright" && compact ? Infinity : phone === "sideways" ? (compact ? 340 : 560) : control ? 340 : 380,
+    phone === "upright" && compact ? Infinity : phone === "sideways" ? (compact ? 372 : 560) : 380,
     view.stage.width || window.innerWidth - 32,
   );
   const sprite = control
@@ -534,19 +573,19 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
     : { pose: card.pose };
 
   return (
-    <div className={LAYER_CLASS}>
+    <>
       {/* Read out whether or not the focus moves to the card: it stays in the field the person types in. */}
       <div aria-live="polite" className="sr-only">
-        {`${title}. ${plain(text)} ${hint ? plain(hint) : ""}`}
+        {spoken.map((line, index) => (
+          <p key={index}>{line}</p>
+        ))}
       </div>
       {view.rings.map((ring, index) => (
         <div
           key={index}
           data-component="AiIntroduction.Spotlight"
-          className={cn(
-            "pointer-events-none fixed animate-pulse rounded-xl ring-2 ring-[var(--marinara-chat-chrome-focus-ring)]",
-            mobileShell && "outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]",
-          )}
+          // The tour's ring with its phone outline at every size: here the person has to find the control and press it.
+          className="pointer-events-none fixed animate-pulse rounded-xl outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]"
           style={getRingStyle(ring)}
         />
       ))}
@@ -571,7 +610,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
           // The card stands over the app's own windows, so its see-through panel color gets a solid base.
           PHONE_CARD_CLASS,
           compact && "p-3",
-          (!measured || view.hidden) && "invisible",
+          view.hidden && "invisible",
         )}
         style={{ ...view.spot, width, maxHeight: view.stage.height || undefined }}
       >
@@ -580,7 +619,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
             <MariPicture
               pose={sprite.pose}
               flip={"flip" in sprite ? sprite.flip : false}
-              className={compact ? "h-16" : "h-32 max-h-[15vh]"}
+              className={compact ? (phone ? "h-16" : "h-24") : "h-32 max-h-[15vh]"}
             />
           </div>
         )}
@@ -616,7 +655,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
             ))}
           </div>
         )}
-        {!compact && (
+        {!(compact && phone) && (
           <div
             role="img"
             aria-label={t("onboarding.introduction.progress", { part: section + 1, parts: SECTIONS.length })}
@@ -677,6 +716,6 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
           </div>
         </div>
       </motion.div>
-    </div>
+    </>
   );
 }

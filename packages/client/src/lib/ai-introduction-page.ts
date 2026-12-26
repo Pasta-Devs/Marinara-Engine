@@ -4,7 +4,7 @@ import type { Box } from "./ai-introduction-placement";
 import type { IntroductionState } from "./ai-introduction-state";
 
 /** A window or menu that a control can be in, which the card leaves free where there is room. */
-const WINDOWS = '[role="dialog"], [role="menu"], [data-component="ChatSetupWizard"]';
+const WINDOWS = '.mari-modal-panel, [role="dialog"], [role="menu"], [data-component="ChatSetupWizard"]';
 
 export interface FoundTarget {
   target: IntroductionTarget;
@@ -54,6 +54,8 @@ function isReachable(element: HTMLElement, box: Box, card: HTMLElement | null): 
 /** Scrolls an element's own areas, never the page, so that it starts `from` the top of the screen, or shows whole. */
 export function bringIntoView(element: HTMLElement, from: number) {
   for (const area of scrollAreas(element)) {
+    // An editor stays at the section it opened on until the person scrolls (use-editor-sections.ts).
+    area.dispatchEvent(new Event("wheel"));
     const box = element.getBoundingClientRect();
     const frame = area.getBoundingClientRect();
     const top = Math.max(frame.top, from);

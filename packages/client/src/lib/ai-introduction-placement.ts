@@ -7,6 +7,8 @@ export interface Box {
   height: number;
 }
 
+/** A window's title and its Close. */
+const HEADER = 64;
 /** Between the card and what it points at: room for the ring and its glow. */
 const GAP = 20;
 
@@ -20,11 +22,23 @@ function overlap(a: Box, b: Box): number {
   return width > 0 && height > 0 ? width * height : 0;
 }
 
+/** `spot`, moved as little as it takes to have the whole card in the stage. */
+export function keepInStage(
+  stage: Box,
+  card: { width: number; height: number },
+  { left, top }: { left: number; top: number },
+): { left: number; top: number } {
+  return {
+    left: Math.max(stage.left, Math.min(left, right(stage) - card.width)),
+    top: Math.max(stage.top, Math.min(top, bottom(stage) - card.height)),
+  };
+}
+
 /**
  * @param stage the part of the screen a card may stand in: below the top bar, above the keyboard, clear of the notch
  * @param card the card's size
  * @param control what it points at, or null for the middle of the stage
- * @param around the window or menu the control is in, which the card leaves free where there is room
+ * @param around what the card leaves free where there is room: the window or menu the control is in
  * @param docked an upright phone: the card is as wide as the stage, so it goes above or below
  */
 export function placeIntroductionCard(
@@ -34,10 +48,7 @@ export function placeIntroductionCard(
   around: Box | null,
   docked: boolean,
 ): { left: number; top: number } {
-  const inStage = ({ left, top }: { left: number; top: number }) => ({
-    left: Math.max(stage.left, Math.min(left, right(stage) - card.width)),
-    top: Math.max(stage.top, Math.min(top, bottom(stage) - card.height)),
-  });
+  const inStage = (spot: { left: number; top: number }) => keepInStage(stage, card, spot);
   const center = inStage({
     left: stage.left + (stage.width - card.width) / 2,
     top: stage.top + (stage.height - card.height) / 2,
@@ -63,12 +74,15 @@ export function placeIntroductionCard(
     for (const left of docked ? [center.left] : [stage.left, right(stage)]) spots.push({ left, top });
   }
 
-  // Covering the control costs the most, then its window, then the way from the card to the control.
+  // Covering the control costs the most, then its window, then the way from the card to the control. Where the control
+  // is a whole window, its Close costs more than its middle.
   const cost = (spot: { left: number; top: number }) => {
     const box = { ...spot, width: card.width, height: card.height };
     const from = middle(box);
     return (
-      overlap(box, control) * 1000 + (around ? overlap(box, around) * 10 : 0) + Math.hypot(from.x - at.x, from.y - at.y)
+      (overlap(box, control) + overlap(box, { ...control, height: Math.min(control.height, HEADER) }) * 2) * 1000 +
+      (around ? overlap(box, around) * 10 : 0) +
+      Math.hypot(from.x - at.x, from.y - at.y)
     );
   };
   return spots.map(inStage).reduce((best, spot) => (cost(spot) < cost(best) ? spot : best));

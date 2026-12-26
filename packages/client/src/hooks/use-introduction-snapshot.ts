@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
+import { notifyManager, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 import { isChatProvider, type Chat, type Message } from "@marinara-engine/shared";
 import type { IntroductionSnapshot } from "../lib/ai-introduction-cards";
@@ -63,7 +63,7 @@ export function useIntroductionSnapshot(page: PageFacts): IntroductionSnapshot {
     })),
   );
   const subscribe = useCallback(
-    (onChange: () => void) => queryClient.getQueryCache().subscribe(onChange),
+    (onChange: () => void) => queryClient.getQueryCache().subscribe(notifyManager.batchCalls(onChange)),
     [queryClient],
   );
   // A string, so that an event which changes none of it renders nothing.
