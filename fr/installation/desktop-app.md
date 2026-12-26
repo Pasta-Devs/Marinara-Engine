@@ -226,6 +226,8 @@ Une modification de la copie prend effet une fois que l'application l'a recompil
 
 **Settings → Advanced → Source mode** indique où se trouve la copie. Elle est dans le dossier `source`, à côté de `desktop-settings.json` (voir [Trouver tes données et tes réglages](#find-your-data-and-settings)). Elle ne fait pas partie de ton dossier de données : une sauvegarde ne la contient donc pas.
 
+<a id="if-a-build-fails"></a>
+
 ### Si la compilation échoue
 
 L'application dit ce qui a échoué et exécute sa version intégrée. Le mode code source reste activé, et rien n'est supprimé dans la copie. La même chose se produit quand une copie modifiée s'arrête juste après son démarrage.
@@ -234,6 +236,30 @@ L'application dit ce qui a échoué et exécute sa version intégrée. Le mode c
 - Ou annule la modification dans la copie, puis clique sur **Build again**.
 
 L'application refuse une modification qui enregistrerait tes données d'une façon que sa version intégrée ne peut pas lire. Marinara continue alors de fonctionner comme avant.
+
+### Quand l'application se met à jour
+
+L'application se met à jour comme d'habitude, et les modifications de ta copie suivent. Si le mode code source est activé, voici ce qui se passe après la mise à jour :
+
+1. Marinara démarre avec sa version intégrée : tu peux donc continuer tout de suite.
+2. L'application télécharge le code source de la nouvelle version et y reporte les modifications. Une fenêtre de progression montre où elle en est. **Cancel** arrête l'opération pour l'instant.
+3. Une fois la nouvelle copie compilée, Marinara redémarre, ce qui interrompt une réponse en cours d'écriture. Il s'exécute ensuite depuis la nouvelle copie, et l'application supprime l'ancienne.
+
+L'application télécharge environ 150 Mo, plus les bibliothèques nouvelles dans cette version. Il faut 2 Go de libres. Si tu es hors ligne ou si tu cliques sur **Cancel**, l'application garde ton ancienne copie et réessaie à son prochain démarrage.
+
+Si le mode code source est désactivé, l'application ne télécharge rien après une mise à jour. Les modifications suivent quand tu réactives le mode code source.
+
+### Si une modification ne correspond plus à la nouvelle version
+
+Une nouvelle version peut contenir un autre texte dans les lignes que toi ou Professor Mari avez modifiées. L'application nomme alors ces fichiers, dix au plus, et ne met rien en place. `logs/server.log`, dans le dossier de données, les nomme tous. Marinara exécute sa version intégrée, le mode code source est désactivé, et ton ancienne copie reste telle quelle.
+
+1. Clique sur **Accept** dans ce message pour continuer sans les modifications de ces fichiers. Toutes les autres suivent. Pour le faire plus tard, réactive le mode code source. L'application nomme les mêmes fichiers avant que tu acceptes.
+2. Quand Marinara s'exécute depuis la nouvelle copie, demande à Professor Mari de refaire les modifications manquantes. Elle les trouve dans le dossier `left-out-changes` de la nouvelle copie, à côté des fichiers tels qu'ils étaient avant la modification. **Settings → Advanced → Source mode** indique où se trouve ce dossier.
+3. Supprime le dossier `left-out-changes` quand tu n'en as plus besoin.
+
+L'application garde aussi l'ancienne copie avec toutes ses modifications, dans le dossier `source`, à côté de `desktop-settings.json`. Le nom de son dossier contient l'ancien numéro de version. Tu peux le supprimer, avec le dossier du même nom qui se termine par `.tools`.
+
+Une modification peut aussi correspondre et ne pas fonctionner avec la nouvelle version, si bien que la nouvelle copie ne se compile pas ou ne démarre pas au début. L'application garde alors aussi l'ancienne copie. Voir [Si la compilation échoue](#if-a-build-fails).
 
 ### Désactiver le mode code source
 

@@ -1,6 +1,5 @@
 {
   "language": "de",
-  "sourceCommit": "e3559767ac1bb0a624ac5efd22562f2b7c54d976",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -559,8 +558,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "8c92376a30be0cd6c64acdbf83dafc12f5680dffe8f337ef89139b8bb7dc7ac8",
-      "bytes": 36168
+      "sha256": "b9d9b018f6f12a02aada2b3842883664869c42a95bcb4e682332a0b8b7479345",
+      "bytes": 36354
     },
     {
       "path": "home/tutorial.md",
@@ -589,8 +588,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "484ff1e4550469f180c5616dbc74b8e4c26bab10a5d939d9a06216983c89d8f4",
-      "bytes": 22155
+      "sha256": "0980a5837499f78b2672a886d74bd3d761e80bde8194e67e7119ab6af09a4814",
+      "bytes": 24800
     },
     {
       "path": "installation/ios-pwa.md",

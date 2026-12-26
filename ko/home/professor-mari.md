@@ -300,7 +300,7 @@ Professor Mari가 작업하는 동안 창을 닫아도 됩니다. 상단 바 아
 
 Professor Mari는 앱을 고칠 수 있도록 Marinara 자체의 프로그램 파일을 읽고 바꾸며, 샌드박스 안에서 명령을 실행할 수 있습니다. 대부분은 이 기능을 쓸 일이 없습니다.
 
-설치된 데스크톱 앱에서는 앱이 소스 코드의 사본에서 Marinara를 실행하는 소스 모드일 때만 이렇게 할 수 있습니다. Marinara 자체 코드의 변경을 부탁하면 Professor Mari는 먼저 소스 모드를 켜 달라고 요청합니다. 앱은 Professor Mari가 밝힌 이유와 함께 질문을 표시하고, **Accept**(수락)를 클릭하기 전에는 아무것도 다운로드하지 않습니다. Marinara는 사본이 준비되면 다시 시작되고, Professor Mari의 변경이 빌드된 뒤에도 다시 시작됩니다. Professor Mari가 스스로 이어서 하지는 않으므로 Marinara가 돌아오면 메시지를 보내세요. 소스 모드에서는 라이브러리를 추가할 수 없습니다. [Professor Mari에게 Marinara 코드 변경 맡기기](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code)를 참고하세요.
+설치된 데스크톱 앱에서는 앱이 소스 코드의 사본에서 Marinara를 실행하는 소스 모드일 때만 이렇게 할 수 있습니다. Marinara 자체 코드의 변경을 부탁하면 Professor Mari는 먼저 소스 모드를 켜 달라고 요청합니다. 앱은 Professor Mari가 밝힌 이유와 함께 질문을 표시하고, **Accept**(수락)를 클릭하기 전에는 아무것도 다운로드하지 않습니다. Marinara는 사본이 준비되면 다시 시작되고, Professor Mari의 변경이 빌드된 뒤에도 다시 시작됩니다. Professor Mari가 스스로 이어서 하지는 않으므로 Marinara가 돌아오면 메시지를 보내세요. 소스 모드에서는 라이브러리를 추가할 수 없습니다. 앱을 업데이트하면 Professor Mari의 변경도 새 버전으로 옮겨집니다. 더 이상 맞지 않는 변경이 있으면 앱이 파일 이름을 알려 주므로, Professor Mari에게 다시 변경해 달라고 부탁할 수 있습니다. [Professor Mari에게 Marinara 코드 변경 맡기기](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code)를 참고하세요.
 
 - 파일 도구는 Marinara가 설치된 폴더 안에서만 동작합니다. 셸 명령을 그대로 실행해도 그 밖의 개인 파일은 읽지 못하고, 네트워크에 접근하지 못하며, 서버의 비밀 값도 물려받지 않습니다.
 - `.env`, 저장된 API 키를 보호하는 키 파일, Git 내부 파일에는 Professor Mari가 접근할 수 없습니다.

@@ -1680,3 +1680,10 @@ These are translation choices, not a new native-reader review.
 - `installation/desktop-app.md` has `<a id="let-professor-mari-change-marinaras-own-code"></a>` above the new section, because its own list and `home/professor-mari.md` link there.
 
 These are translation choices, not a new native-reader review.
+
+## Source mode after an update of the app (2026-12-26, #11632)
+
+- *The changes come along* is **przechodzić do nowej wersji**, *a change fits* is **pasować do nowej wersji**, and *the old copy* is **stara kopia**.
+- `installation/desktop-app.md` has `<a id="if-a-build-fails"></a>` above "Gdy kompilacja się nie uda", because the new section "If a change does not fit the new version" links there.
+
+These are translation choices, not a new native-reader review.

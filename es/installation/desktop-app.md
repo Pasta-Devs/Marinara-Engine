@@ -226,6 +226,8 @@ Un cambio en la copia surte efecto cuando la app la ha compilado de nuevo. Profe
 
 **Settings → Advanced → Source mode** muestra dónde está la copia. Está en la carpeta `source`, junto a `desktop-settings.json` (consulta [Encontrar tus datos y ajustes](#find-your-data-and-settings)). No forma parte de tu carpeta de datos, así que una copia de seguridad no la incluye.
 
+<a id="if-a-build-fails"></a>
+
 ### Si falla una compilación
 
 La app dice qué falló y ejecuta su versión integrada. El modo de código fuente sigue activado y no se borra nada de la copia. Lo mismo ocurre cuando una copia modificada se detiene justo después de arrancar.
@@ -234,6 +236,30 @@ La app dice qué falló y ejecuta su versión integrada. El modo de código fuen
 - O deshaz el cambio en la copia y haz clic en **Build again**.
 
 La app rechaza un cambio que guardaría tus datos de una forma que su versión integrada no puede leer. Marinara sigue funcionando entonces como antes.
+
+### Cuando la app se actualiza
+
+La app se actualiza como siempre, y los cambios de tu copia pasan a la versión nueva. Si el modo de código fuente está activado, esto ocurre después de la actualización:
+
+1. Marinara se inicia con su versión integrada, así que puedes seguir de inmediato.
+2. La app descarga el código fuente de la versión nueva y le aplica los cambios. Una ventana de progreso muestra cuánto lleva. **Cancel** lo detiene por ahora.
+3. Cuando la copia nueva está compilada, Marinara se reinicia, y eso corta la respuesta que esté escribiendo. Después se ejecuta desde la copia nueva, y la app borra la antigua.
+
+Se descargan unos 150 MB y las bibliotecas que son nuevas en esta versión. Hacen falta 2 GB libres. Si no tienes conexión o haces clic en **Cancel**, la app conserva tu copia antigua y vuelve a intentarlo la próxima vez que se inicia.
+
+Si el modo de código fuente está desactivado, la app no descarga nada después de una actualización. Los cambios pasan a la versión nueva cuando vuelves a activar el modo de código fuente.
+
+### Si un cambio no encaja en la versión nueva
+
+Una versión nueva puede tener otro texto en las mismas líneas que cambiaste tú o Professor Mari. La app nombra entonces esos archivos, hasta diez, y no aplica nada. `logs/server.log`, en la carpeta de datos, los nombra todos. Marinara ejecuta su versión integrada, el modo de código fuente está desactivado y tu copia antigua se queda como estaba.
+
+1. Haz clic en **Accept** en ese mensaje para seguir sin los cambios de esos archivos. Todos los demás cambios pasan a la versión nueva. Para hacerlo más tarde, vuelve a activar el modo de código fuente. La app nombra los mismos archivos antes de que aceptes.
+2. Cuando Marinara se ejecute desde la copia nueva, pídele a Professor Mari que vuelva a hacer los cambios que faltan. Los encuentra en la carpeta `left-out-changes` de la copia nueva, junto a los archivos tal como estaban antes del cambio. **Settings → Advanced → Source mode** muestra dónde está esa carpeta.
+3. Borra la carpeta `left-out-changes` cuando ya no la necesites.
+
+La app también conserva la copia antigua con todos sus cambios, en la carpeta `source`, junto a `desktop-settings.json`. El nombre de su carpeta lleva el número de la versión antigua. Puedes borrarla, junto con la carpeta del mismo nombre que termina en `.tools`.
+
+Un cambio también puede encajar y aun así no funcionar con la versión nueva, de modo que la copia nueva al principio no se compila o no se inicia. La app conserva entonces también la copia antigua. Consulta [Si falla una compilación](#if-a-build-fails).
 
 ### Desactivar el modo de código fuente
 

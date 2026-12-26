@@ -1021,3 +1021,10 @@ These are translation choices, not a new native-reader review.
 - `installation/desktop-app.md` has `<a id="let-professor-mari-change-marinaras-own-code"></a>` above the new section, because its own list and `home/professor-mari.md` link there.
 
 These are translation choices, not a new native-reader review.
+
+## Source mode after an update of the app (2026-12-26, #11632)
+
+- *The changes come along* is **새 버전으로 옮겨지다**, *a change fits* is **새 버전에 맞다**, and *the old copy* is **이전 사본**.
+- `installation/desktop-app.md` has `<a id="if-a-build-fails"></a>` above "빌드가 실패할 때", because the new section "If a change does not fit the new version" links there.
+
+These are translation choices, not a new native-reader review.
