@@ -65,11 +65,12 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 - **Text Rewrite**: 返信のあとに、メッセージのテキストを置き換えます。
 - **Interactive Choices**: メッセージに続きの選択肢を追加します。
 
-**Edit trackers**が必要な種類:
+**Edit trackers**が必要な種類(正確な形式は[トラッカーエージェントが返せる内容](#what-a-tracker-agent-may-return)を参照):
 
 - **Character Tracker**: その場にいるキャラクターを更新します。
-- **Persona Stats**: ペルソナの能力値、状態、インベントリーを更新します。
-- **Custom Tracker**: 自作のカスタムトラッカーの項目を更新します。変更した項目や新しい項目は`fields.updates`に、削除する項目の名前は`fields.removed`に入れて送ってください。省略した項目は現在の値を保ちます。名前の大文字・小文字や前後の空白が異なっていても既存の項目に一致し、ロックされた項目が削除されることはありません。`fields`に配列をそのまま渡すと、リスト全体が置き換わります。
+- **Persona Stats**: ペルソナのステータスバーと状態の行を更新します。
+- **Custom Tracker**: 自作のカスタムトラッカーの項目を、変更分だけ、または新しいリスト全体で更新します。
+- **Inventory Tracker**: 通貨、装備中の装具、持ち歩いている品物を更新します。
 - **Game State**: 世界の状態にあたるゲームデータを更新します。
 
 それぞれ専用の権限が必要なその他の種類:
@@ -85,6 +86,81 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 - **About Me Update**(Edit About Me details): チャットごとのAbout Meのテキストを更新し、公開用の編集を提案します。
 - **Character Card Creation**(Create character cards): 編集できるキャラクターカードを1枚提案し、承認を求めます。
 - **Character Activity**(Choose active chat characters): 現在の返信で使うキャラクターカードを選びます。返信の前に動き、チャットに追加されたキャラクターを少なくとも1人選ぶ必要があります。
+
+<a id="what-a-tracker-agent-may-return"></a>
+
+### トラッカーエージェントが返せる内容
+
+トラッカーを編集するエージェントは、変わった部分だけを返すことも、新しいリスト全体を返すこともできます。変更分だけのほうが短く、項目を書き忘れても削除されません。以下の例は**Custom Tracker**のものです。最初に3つの項目があり、`Coins`は12、`Torches`は3、`Reputation`は中立です。
+
+変更分を返すには、変更した項目と新しい項目を`updates`に、削除する名前を`removed`に入れます。どちらか一方だけでも使えます。次の回答は、`Coins`を変更し、`Rations`を追加し、`Torches`を削除し、`Reputation`はそのまま残します。
+
+```json
+{
+  "fields": {
+    "updates": [
+      { "name": "Coins", "value": "10" },
+      { "name": "Rations", "value": "4" }
+    ],
+    "removed": ["Torches"]
+  }
+}
+```
+
+短い形では`fields`を省きます。結果は同じです。
+
+```json
+{
+  "updates": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ],
+  "removed": ["Torches"]
+}
+```
+
+すべての項目を置き換えるには、リストを返します。次の回答のあとに残るのは、`Coins`と`Rations`だけです。空のリストは、すべての項目を削除します。
+
+```json
+{
+  "fields": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ]
+}
+```
+
+何も変わっていないときは、`{}`を返せます。
+
+- **名前**: Marinaraは項目を名前で探します。大文字・小文字の違いや余分な空白は影響しません。名前のない項目は無視されます。リスト全体を返すと、名前はエージェントが書いたとおりに保存されます。そのため、正確な名前を使うよう指示してください。
+- **値**: 値はすべて引用符で囲みます。数値も同じで、`10`ではなく`"10"`と書きます。引用符がないと、メインのモデルには空の値として見えます。
+- **ロック**: [ロック](../roleplay/hud-and-trackers.md#lock-mode)した値はそのまま残ります。`removed`でも、その項目を含まないリストでも削除されません。これは、トラッカーの結果の種類すべてに共通です。
+- **フェーズ**: **Parallel**か**Post-Processing**を選びます。**Pre-Generation**のエージェントが返したトラッカーの結果は保存されません。
+
+ほかの種類も同じように動きますが、次の違いがあります。
+
+- **Character Tracker**: キーは`presentCharacters`です。Marinaraはキャラクターを`characterId`で探し、エージェントがIDを書いていない場合は`name`で探します。`updates`で省いた情報は残ります。リスト全体を返すと、リストにないキャラクターは外れます。リストにあるキャラクターについては、書かれた情報と、カスタムフィールドと能力値だけが残ります。空のリストでは何も変わりません。
+- **Persona Stats**: キーは、ステータスバー用の`stats`と、状態の行用の`status`です。エージェントが変えられるのは、ペルソナにあるバーの値だけです。リストは`updates`と同じ働きをするので、省いたバーは残ります。新しいバーと`removed`は無視されます。バーの最大値を超えた値は、最大値まで下げられます。`pools`、`outfit`、`customFields`は、**Persona fields**(ペルソナフィールド)でそれぞれのスイッチがオンのときに使えます。
+- **Inventory Tracker**: キーは`currencies`、`equipped`、`inventory`です。どれも変更分かリスト全体を受け取り、省いたキーの品物は残ります。`equipped`に加えた品物は、`inventory`から外れます。短い形が使えるのは、すでにトラッカーにある品物だけです。名前のない品物や`qty`が1未満の品物が1つでもあると、Marinaraは回答全体を受け付けません。
+- **Game State**: キーは`date`、`time`、`location`、`weather`、`temperature`、`worldCustomFields`です。省いたキーや`null`のキーは、そのまま残ります。`worldCustomFields`では、リストにない項目も残ります。項目を削除できるのは`removed`だけです。短い形は、ここでは何も起こしません。
+
+### トラッカーエージェントに現在の値を読ませる方法
+
+新しいカスタムエージェントには、トラッカーが見えません。**Context Sources**(コンテキストのソース)で、**Tracker data**(トラッカーのデータ)を**All**(すべて)にするか、**Pick**(選択)にして**Custom fields**(カスタムフィールド)などのセクションを選びます。するとエージェントは、返信前の値を`<current_game_state>`内のJSONとして受け取ります。**Custom fields**を選んだ場合は、次のようになります。
+
+```json
+{
+  "playerStats": {
+    "customTrackerFields": [
+      { "name": "Coins", "value": "12" },
+      { "name": "Torches", "value": "3" }
+    ]
+  },
+  "fieldLocks": { "player.custom.name:Torches.value": true }
+}
+```
+
+`fieldLocks`には、ロックした値が並びます。これらの名前は**Prompt Template**で使えます。たとえば「`customTrackerFields`のうち、変わった項目を更新してください。名前は正確に使ってください。」のように書きます。
 
 ### チャット内での画像エージェントのコントロール
 

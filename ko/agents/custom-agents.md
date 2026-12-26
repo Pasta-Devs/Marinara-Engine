@@ -65,11 +65,12 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 - **Text Rewrite**: 답변 뒤에 메시지 텍스트를 바꿉니다.
 - **Interactive Choices**: 메시지에 이어 갈 선택지를 붙입니다.
 
-**Edit trackers**가 필요한 유형은 다음과 같습니다.
+**Edit trackers**가 필요한 유형은 다음과 같습니다(정확한 형식은 [트래커 에이전트가 반환할 수 있는 내용](#what-a-tracker-agent-may-return) 참고).
 
 - **Character Tracker**: 현재 등장한 캐릭터를 갱신합니다.
-- **Persona Stats**: 페르소나의 능력치, 상태, 인벤토리를 갱신합니다.
-- **Custom Tracker**: 사용자 지정 트래커 필드를 갱신합니다. 변경된 필드나 새 필드는 `fields.updates`에, 삭제할 필드 이름은 `fields.removed`에 담아 보내세요. 생략한 필드는 현재 값을 유지합니다. 이름의 대소문자나 앞뒤 공백이 달라도 기존 필드와 일치하는 것으로 처리되며, 잠긴 필드는 절대 삭제되지 않습니다. `fields`에 일반 배열을 넣으면 전체 목록이 교체됩니다.
+- **Persona Stats**: 페르소나의 상태 막대와 상태 문구를 갱신합니다.
+- **Custom Tracker**: 사용자 지정 트래커 필드를 변경된 부분만으로, 또는 새 목록 전체로 갱신합니다.
+- **Inventory Tracker**: 화폐, 착용 중인 장비, 지니고 다니는 물품을 갱신합니다.
 - **Game State**: 세계 상태 형태의 게임 데이터를 갱신합니다.
 
 그 밖의 유형에는 각각 필요한 능력이 따로 있습니다.
@@ -85,6 +86,81 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 - **About Me Update** (Edit About Me details): 채팅별 About Me 텍스트를 갱신하고 공개 수정안을 제안합니다.
 - **Character Card Creation** (Create character cards): 직접 승인할 수 있도록 편집 가능한 캐릭터 카드 하나를 제안합니다.
 - **Character Activity** (Choose active chat characters): 현재 답변에 쓸 캐릭터 카드를 고릅니다. 답변 전에 실행되며, 채팅에 추가된 캐릭터를 하나 이상 골라야 합니다.
+
+<a id="what-a-tracker-agent-may-return"></a>
+
+### 트래커 에이전트가 반환할 수 있는 내용
+
+트래커를 수정하는 에이전트는 바뀐 내용만 반환할 수도 있고, 새 목록 전체를 반환할 수도 있습니다. 바뀐 내용만 반환하면 더 짧고, 에이전트가 필드를 빠뜨려도 삭제되지 않습니다. 아래 예시는 **Custom Tracker**용입니다. 처음에는 필드가 3개 있습니다. `Coins`는 12, `Torches`는 3, `Reputation`은 중립입니다.
+
+바뀐 내용을 반환하려면 변경된 필드와 새 필드를 `updates`에, 삭제할 이름을 `removed`에 넣으세요. 둘 중 하나만 써도 됩니다. 이 답은 `Coins`를 바꾸고, `Rations`를 추가하고, `Torches`를 삭제하고, `Reputation`은 그대로 둡니다.
+
+```json
+{
+  "fields": {
+    "updates": [
+      { "name": "Coins", "value": "10" },
+      { "name": "Rations", "value": "4" }
+    ],
+    "removed": ["Torches"]
+  }
+}
+```
+
+짧은 형식은 `fields`를 생략하며 결과는 같습니다.
+
+```json
+{
+  "updates": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ],
+  "removed": ["Torches"]
+}
+```
+
+모든 필드를 교체하려면 목록을 반환하세요. 이 답 뒤에는 `Coins`와 `Rations`만 남습니다. 빈 목록은 모든 필드를 삭제합니다.
+
+```json
+{
+  "fields": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ]
+}
+```
+
+바뀐 것이 없으면 에이전트는 `{}`를 반환할 수 있습니다.
+
+- **이름**: Marinara는 필드를 이름으로 찾습니다. 대소문자와 불필요한 공백은 상관없습니다. 이름이 없는 필드는 무시됩니다. 목록 전체를 반환하면 이름이 에이전트가 쓴 그대로 저장되므로, 정확한 이름을 쓰라고 지시하세요.
+- **값**: 모든 값을 큰따옴표로 감싸세요. 숫자도 `10`이 아니라 `"10"`으로 씁니다. 따옴표가 없으면 메인 모델에는 빈 값으로 보입니다.
+- **잠금**: [잠긴](../roleplay/hud-and-trackers.md#lock-mode) 값은 그대로 유지됩니다. `removed`로도, 그 필드가 없는 목록으로도 삭제되지 않습니다. 이 점은 모든 트래커 결과 유형이 같습니다.
+- **단계**: **Parallel**이나 **Post-Processing**을 고르세요. **Pre-Generation** 에이전트의 트래커 결과는 저장되지 않습니다.
+
+다른 유형도 같은 방식으로 동작하며, 다음과 같은 차이가 있습니다.
+
+- **Character Tracker**: 키는 `presentCharacters`입니다. Marinara는 캐릭터를 `characterId`로 찾고, 에이전트가 ID를 쓰지 않으면 `name`으로 찾습니다. `updates`에서 생략한 세부 정보는 유지됩니다. 목록 전체를 반환하면 목록에 없는 캐릭터가 제거됩니다. 나머지 캐릭터는 목록에 적힌 세부 정보와 사용자 지정 필드, 능력치만 유지됩니다. 빈 목록은 아무것도 바꾸지 않습니다.
+- **Persona Stats**: 키는 상태 막대용 `stats`와 상태 문구용 `status`입니다. 에이전트는 페르소나에 있는 막대의 값만 바꿀 수 있습니다. 목록은 `updates`처럼 동작하므로 생략한 막대는 유지됩니다. 새 막대와 `removed`는 무시됩니다. 막대의 최대 값을 넘는 값은 최대 값으로 낮춰집니다. `pools`, `outfit`, `customFields`는 **Persona fields**에서 해당 토글이 켜져 있을 때 동작합니다.
+- **Inventory Tracker**: 키는 `currencies`, `equipped`, `inventory`입니다. 각 키에는 바뀐 내용이나 목록 전체를 넣을 수 있고, 생략한 키의 물품은 유지됩니다. `equipped`에 추가한 물품은 `inventory`에서 빠집니다. 짧은 형식은 이미 트래커에 있는 물품에만 동작합니다. 이름이 없거나 `qty`가 1보다 작은 물품이 하나라도 있으면 Marinara는 답 전체를 거부합니다.
+- **Game State**: 키는 `date`, `time`, `location`, `weather`, `temperature`, `worldCustomFields`입니다. 생략하거나 `null`로 둔 키는 그대로 유지됩니다. `worldCustomFields`에서는 목록에 없는 필드도 유지되므로, `removed`로만 필드를 삭제할 수 있습니다. 짧은 형식은 여기서 아무 효과가 없습니다.
+
+### 트래커 에이전트가 현재 값을 읽게 하기
+
+새 사용자 지정 에이전트에는 트래커가 보이지 않습니다. **Context Sources**(컨텍스트 소스)에서 **Tracker data**(트래커 데이터)를 **All**(전체)로 설정하거나, **Pick**(선택)으로 설정하고 **Custom fields**(사용자 정의 필드) 같은 섹션을 고르세요. 그러면 에이전트는 답변 전의 값을 `<current_game_state>` 안의 JSON으로 받습니다. **Custom fields**를 고르면 다음과 같습니다.
+
+```json
+{
+  "playerStats": {
+    "customTrackerFields": [
+      { "name": "Coins", "value": "12" },
+      { "name": "Torches", "value": "3" }
+    ]
+  },
+  "fieldLocks": { "player.custom.name:Torches.value": true }
+}
+```
+
+`fieldLocks`에는 잠긴 값이 나열됩니다. 이 이름들을 **Prompt Template**에서 쓸 수 있습니다. 예를 들면 "`customTrackerFields`에서 바뀐 필드를 갱신하세요. 정확한 이름을 쓰세요."입니다.
 
 ### 이미지 에이전트의 채팅별 제어
 

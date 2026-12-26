@@ -65,11 +65,12 @@ Typy wymagające uprawnienia **Edit messages**:
 - **Text Rewrite**: zastępuje tekst wiadomości po odpowiedzi.
 - **Interactive Choices**: dopisuje do wiadomości propozycje dalszego ciągu.
 
-Typy wymagające uprawnienia **Edit trackers**:
+Typy wymagające uprawnienia **Edit trackers** (dokładny format opisuje sekcja [Co może zwrócić agent śledzący](#what-a-tracker-agent-may-return)):
 
 - **Character Tracker**: aktualizuje postacie obecne w scenie.
-- **Persona Stats**: aktualizuje statystyki, status i ekwipunek persony.
-- **Custom Tracker**: aktualizuje pola twojego własnego trackera. Wyślij zmienione lub nowe pola w `fields.updates`, a nazwy pól do usunięcia w `fields.removed`; pominięte pola zachowują bieżące wartości. Nazwy są dopasowywane do istniejącego pola nawet wtedy, gdy różnią się wielkością liter lub spacjami na początku i na końcu, a zablokowane pole nigdy nie jest usuwane. Zwykła tablica w `fields` zastępuje całą listę.
+- **Persona Stats**: aktualizuje paski stanu i wiersz stanu twojej persony.
+- **Custom Tracker**: aktualizuje pola twojego własnego trackera, przez same zmiany albo jako całą nową listę.
+- **Inventory Tracker**: aktualizuje waluty, założone wyposażenie i noszone przedmioty.
 - **Game State**: aktualizuje dane gry w rodzaju stanu świata.
 
 Pozostałe typy, każdy z własnym uprawnieniem:
@@ -85,6 +86,81 @@ Pozostałe typy, każdy z własnym uprawnieniem:
 - **About Me Update** (Edit About Me details): aktualizuje tekst About Me przypisany do czatu i proponuje zmiany publiczne.
 - **Character Card Creation** (Create character cards): proponuje jedną edytowalną kartę postaci do twojego zatwierdzenia.
 - **Character Activity** (Choose active chat characters): wybiera karty postaci używane w bieżącej odpowiedzi. Działa przed odpowiedzią i musi wybrać co najmniej jedną dołączoną postać.
+
+<a id="what-a-tracker-agent-may-return"></a>
+
+### Co może zwrócić agent śledzący
+
+Agent, który edytuje tracker, może zwrócić tylko to, co się zmieniło, albo całą nową listę. Same zmiany są krótsze, a agent nie usunie pola przez jego pominięcie. Przykłady dotyczą typu **Custom Tracker**. Punktem wyjścia są trzy pola: `Coins` ma wartość 12, `Torches` ma wartość 3, a `Reputation` jest neutralna.
+
+Aby zwrócić zmiany, umieść zmienione i nowe pola w `updates`, a nazwy pól do usunięcia w `removed`. Można użyć jednego bez drugiego. Ta odpowiedź zmienia `Coins`, dodaje `Rations`, usuwa `Torches` i zostawia `Reputation` bez zmian:
+
+```json
+{
+  "fields": {
+    "updates": [
+      { "name": "Coins", "value": "10" },
+      { "name": "Rations", "value": "4" }
+    ],
+    "removed": ["Torches"]
+  }
+}
+```
+
+Krótka forma pomija `fields` i działa tak samo:
+
+```json
+{
+  "updates": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ],
+  "removed": ["Torches"]
+}
+```
+
+Aby zastąpić wszystkie pola, zwróć listę. Po tej odpowiedzi zostają tylko `Coins` i `Rations`. Pusta lista usuwa wszystkie pola:
+
+```json
+{
+  "fields": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ]
+}
+```
+
+Gdy nic się nie zmieniło, agent może zwrócić `{}`.
+
+- **Nazwy**: Marinara znajduje pole po nazwie. Wielkość liter i dodatkowe spacje nie mają znaczenia. Pole bez nazwy jest ignorowane. Cała lista zapisuje każdą nazwę tak, jak podaje ją agent, więc wymagaj dokładnych nazw.
+- **Wartości**: zapisuj każdą wartość w cudzysłowie, liczby też: `"10"`, a nie `10`. Bez cudzysłowu model główny widzi pustą wartość.
+- **Blokady**: [zablokowana](../roleplay/hud-and-trackers.md#lock-mode) wartość zostaje bez zmian. Nie usuwa jej ani `removed`, ani lista bez tego pola. Dotyczy to wszystkich typów wyniku dla trackerów.
+- **Faza**: wybierz **Parallel** albo **Post-Processing**. Marinara nie zapisuje wyniku dla trackera od agenta w fazie **Pre-Generation**.
+
+Pozostałe typy działają tak samo, z tymi różnicami:
+
+- **Character Tracker**: klucz to `presentCharacters`. Marinara znajduje postać po `characterId`, a gdy agent nie poda ID, po `name`. Szczegóły pominięte w `updates` zostają. Cała lista usuwa postacie, które pomija. Przy pozostałych zachowuje tylko podane szczegóły oraz własne pola i statystyki. Pusta lista niczego nie zmienia.
+- **Persona Stats**: klucze to `stats` dla pasków stanu i `status` dla wiersza stanu. Agent może zmienić tylko wartość pasków, które ma twoja persona. Lista działa jak `updates`, więc pominięte paski zostają. Nowe paski i `removed` są ignorowane. Wartość powyżej maksimum paska jest obniżana do tego maksimum. Klucze `pools`, `outfit` i `customFields` działają, gdy ich przełączniki w sekcji **Persona fields** (pola persony) są włączone.
+- **Inventory Tracker**: klucze to `currencies`, `equipped` i `inventory`. Każdy przyjmuje zmiany albo całą listę, a pominięty klucz zachowuje swoje przedmioty. Przedmiot dodany do `equipped` znika z `inventory`. Krótka forma działa tylko dla przedmiotów, które już są w trackerze. Wystarczy jeden przedmiot bez nazwy albo z `qty` poniżej 1, żeby Marinara odrzuciła całą odpowiedź.
+- **Game State**: klucze to `date`, `time`, `location`, `weather`, `temperature` i `worldCustomFields`. Klucz pominięty albo z wartością `null` zostaje bez zmian. W `worldCustomFields` lista zachowuje pola, które pomija, więc pole usuwa tylko `removed`. Krótka forma nic tu nie robi.
+
+### Odczyt bieżących wartości przez agenta śledzącego
+
+Nowy własny agent nie widzi trackerów. W sekcji **Context Sources** (źródła kontekstu) ustaw **Tracker data** (dane trackerów) na **All** (wszystkie) albo na **Pick** (wybierz) i zaznacz sekcje, na przykład **Custom fields** (własne pola). Agent dostaje wtedy wartości sprzed odpowiedzi jako JSON w `<current_game_state>`. Przy zaznaczonej sekcji **Custom fields** wygląda to tak:
+
+```json
+{
+  "playerStats": {
+    "customTrackerFields": [
+      { "name": "Coins", "value": "12" },
+      { "name": "Torches", "value": "3" }
+    ]
+  },
+  "fieldLocks": { "player.custom.name:Torches.value": true }
+}
+```
+
+`fieldLocks` wymienia zablokowane wartości. Tych nazw można użyć w **Prompt Template**, na przykład: "Zaktualizuj pola w `customTrackerFields`, które się zmieniły. Użyj ich dokładnych nazw."
 
 ### Ustawienia agentów obrazowych w czacie
 
