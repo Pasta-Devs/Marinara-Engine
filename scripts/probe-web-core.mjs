@@ -306,10 +306,10 @@ export const PLATFORM_NEEDS = [
   {
     group: "Updater",
     need: "off",
-    modules: ["checkout-git-head.ts", "update-checkout.ts"],
+    modules: ["checkout-git-head.ts", "launcher.ts", "update-checkout.ts"],
     reason:
-      "The git checkout and pnpm build of an in-app update, and the checkout's commit. A phone app updates through its " +
-      "store and is no checkout.",
+      "The git checkout and pnpm build of an in-app update, the checkout's commit, and the start script that runs the " +
+      "server. A phone app updates through its store and is no checkout.",
   },
   {
     group: "Computer integration",

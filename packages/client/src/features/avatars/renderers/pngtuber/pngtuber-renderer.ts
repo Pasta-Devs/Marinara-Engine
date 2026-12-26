@@ -10,7 +10,7 @@ import {
   type AvatarImageRef,
   type PngtuberAvatarData,
 } from "@marinara-engine/shared";
-import type { AvatarRenderer, AvatarRendererMountOptions } from "../../contract";
+import { AVATAR_RENDER_BUDGET, type AvatarRenderer, type AvatarRendererMountOptions } from "../../contract";
 import {
   PNGTUBER_FADE_MS,
   PNGTUBER_HOP_MS,
@@ -28,8 +28,6 @@ import {
 
 /** Decoded pictures kept per avatar; older ones are released (a 2048 px face is 16 MB decoded). */
 const MAX_CACHED_PICTURES = 12;
-/** A paused or throttled tab hands one huge step; clocks advance at most this much per frame. */
-const MAX_STEP_MS = 100;
 
 interface Picture {
   image: HTMLImageElement;
@@ -177,7 +175,8 @@ export function createAvatarRenderer(): AvatarRenderer {
 
     update(frame, dtMs) {
       if (disposed || paused || !data) return;
-      const step = Math.max(0, Math.min(MAX_STEP_MS, dtMs));
+      // A paused or throttled tab hands one huge step; the clocks move on by at most this much.
+      const step = Math.max(0, Math.min(AVATAR_RENDER_BUDGET.maxFrameGapMs, dtMs));
       timeMs += step;
       const features = options?.config.features;
       mouthOpen = !!features?.lipSync && nextPngtuberMouthOpen(mouthOpen, frame.mouthOpen);

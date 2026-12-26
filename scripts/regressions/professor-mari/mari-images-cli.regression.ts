@@ -4,6 +4,8 @@
 //
 // #11446: Stop cancels the picture she is making: the request to the provider ends and no preview is saved. A picture
 // that was already saved stays. Two changes of the preview list at once both reach the manifest.
+//
+// #11723: a record id that starts with "--" is addressed like any other.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
@@ -57,6 +59,12 @@ const { createConnectionsStorage } =
 const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { apiConnections } = await import("../../../packages/server/src/db/schema/connections.js");
+const { chats: chatRows } = await import("../../../packages/server/src/db/schema/chats.js");
+const { characterImages, chatImages } = await import("../../../packages/server/src/db/schema/gallery.js");
+const { changeManifest, previewLocation, writeManifest } =
+  await import("../../../packages/server/src/services/mari-db/mari-preview-list.js");
 const { createConnectionSchema } = await import("../../../packages/shared/dist/index.js");
 
 const db = await getDB();
@@ -451,6 +459,208 @@ try {
     return { stop, reply };
   };
 
+  // 8. #11723: an id that starts with dashes is no flag, as a word and as a flag's value. Every command that takes an
+  // id runs with each kind, on a card, a persona, a lorebook, a chat, a connection and a picture that have it.
+  const IDS = ["a", "-", "_", "--", "--_-__", "---_-"].map((start) => start.padEnd(21, "4fyavX3Sg0WziKwPBRD0"));
+  const persona = (id: string) => `${id.slice(0, -1)}p`;
+  const cards = createCharactersStorage(db);
+  const at = "2026-01-01T00:00:00.000Z";
+  for (const id of IDS) {
+    const { id: _connection, ...sameConnection } = (await db.select().from(apiConnections))[0]!;
+    await db.insert(apiConnections).values({ ...sameConnection, id, name: `Connection ${id}` });
+    for (const [group, record] of [
+      ["characters", id],
+      ["personas", persona(id)],
+      ["lorebooks", id],
+    ] as const) {
+      const argv = [group, "create", "--name", "Fixture", `--id=${record}`, "--apply"];
+      assert.equal((await mari.executeCli({ argv })).ok, true, argv.join(" "));
+    }
+    await db.insert(chatRows).values({ id, name: "Fixture", mode: "roleplay", createdAt: at, updatedAt: at });
+    await db.insert(chatImages).values({ id, chatId: id, filePath: `${id}/a.png`, createdAt: at });
+    await db.insert(characterImages).values({ id, characterId: id, filePath: `characters/${id}/a.png`, createdAt: at });
+    const filename = `mari-${id}.png`;
+    writeFileSync(join(root, "gallery", "mari-images", filename), PNG);
+    await changeManifest(async (assets) =>
+      writeManifest([...assets, { ...assets[0]!, ...previewLocation(filename), id, filename }]),
+    );
+  }
+  const addressed = (name: string, argv: (id: string) => string[], reads: (output: string, id: string) => unknown) => ({
+    name: `mari images ${name}`,
+    run: async () => {
+      const missed: string[] = [];
+      for (const id of IDS) {
+        const result = await mari.executeCli({ argv: ["images", ...argv(id)] });
+        const output = JSON.stringify(result.output ?? null);
+        if (!result.ok || !(await reads(output, id))) missed.push(`${id}: ${(result.error ?? output).slice(0, 160)}`);
+      }
+      assert.deepEqual(missed, [], name);
+    },
+  });
+  /** A command that changes something: without --apply it only names the record, with --apply it changes it. */
+  const changes = (name: string, argv: (id: string) => string[], changed: (id: string) => Promise<unknown>) => [
+    addressed(
+      name,
+      argv,
+      async (output, id) =>
+        output.includes('"previewOnly":true') && output.includes(id.slice(0, -1)) && !(await changed(id)),
+    ),
+    addressed(
+      `${name} --apply`,
+      (id) => [...argv(id), "--apply"],
+      (_output, id) => changed(id),
+    ),
+  ];
+  const listedIn = async (subject: string, flag: string, id: string) =>
+    (await images("list", subject, `${flag}=${id}`)) as unknown as unknown[];
+  const cardAvatar = async (id: string) => (await cards.getById(id))?.avatarPath;
+  const personaAvatar = async (id: string) => (await cards.getPersona(persona(id)))?.avatarPath;
+  const bookImage = async (id: string) =>
+    ((await mari.executeCli({ argv: ["db", "get", "--", "lorebooks", id] })).output as Record<string, unknown>)
+      .imagePath;
+  const assign = (id: string, target: string, ...words: string[]) => [
+    "assign",
+    ...["--asset", id, "--target", target, ...words],
+  ];
+  const clear = (target: string, ...words: string[]) => ["delete", "--target", target, ...words];
+  const withEveryId = [
+    addressed(
+      "get <id>",
+      (id) => ["get", id],
+      (output, id) => output.includes(`"id":"${id}"`),
+    ),
+    addressed(
+      "get --asset <id>",
+      (id) => ["get", "--asset", id],
+      (output, id) => output.includes(`"id":"${id}"`),
+    ),
+    addressed(
+      "look <id> <id>",
+      (id) => ["look", id, id],
+      (output, id) => output.split(`asset:${id}`).length === 3,
+    ),
+    addressed(
+      "look --asset <id>",
+      (id) => ["look", "--asset", id],
+      (output, id) => output.includes(`asset:${id}`),
+    ),
+    addressed(
+      "connections --connection <id>",
+      (id) => ["connections", "--connection", id],
+      (output, id) => output.startsWith(`{"id":"${id}"`),
+    ),
+    addressed(
+      "generate --connection <id> --target character-avatar --character <id>",
+      (id) => [
+        "generate",
+        "--connection",
+        id,
+        "--target",
+        "character-avatar",
+        "--character",
+        id,
+        "--prompt",
+        "a heron",
+      ],
+      (output, id) => output.includes(`"connectionId":"${id}"`) && output.includes(`"characterId":"${id}"`),
+    ),
+    addressed(
+      "preview --source <id> --target persona-avatar --persona <id>",
+      (id) => [
+        "preview",
+        "--source",
+        id,
+        "--target",
+        "persona-avatar",
+        "--persona",
+        persona(id),
+        "--prompt",
+        "a heron",
+      ],
+      (output, id) => output.includes(`asset:${id}`) && output.includes(`"personaId":"${persona(id)}"`),
+    ),
+    ...changes(
+      "assign … character-avatar --character <id>",
+      (id) => assign(id, "character-avatar", "--character", id),
+      cardAvatar,
+    ),
+    ...changes(
+      "assign … persona-avatar --persona <id>",
+      (id) => assign(id, "persona-avatar", "--persona", persona(id)),
+      personaAvatar,
+    ),
+    ...changes(
+      "assign … lorebook-image --lorebook <id>",
+      (id) => assign(id, "lorebook-image", "--lorebook", id),
+      bookImage,
+    ),
+    ...changes(
+      "assign … sprite --owner <id>",
+      (id) => assign(id, "sprite", "--owner", id, "--expression", "happy"),
+      async (id) => (await listedIn("sprites", "--owner", id)).length === 1,
+    ),
+    ...changes(
+      "assign … chat-gallery --chat <id>",
+      (id) => assign(id, "chat-gallery", "--chat", id),
+      async (id) => (await listedIn("chat-gallery", "--chat", id)).length === 2,
+    ),
+    ...changes(
+      "assign … character-gallery --character <id>",
+      (id) => assign(id, "character-gallery", "--character", id),
+      async (id) => (await listedIn("character-gallery", "--character", id)).length === 2,
+    ),
+    addressed(
+      "list sprites --character <id>",
+      (id) => ["list", "sprites", "--character", id],
+      (output) => output.includes("happy"),
+    ),
+    addressed(
+      "list chat-gallery --chat <id>",
+      (id) => ["list", "chat-gallery", "--chat", id],
+      (output, id) => output.includes(`"id":"${id}"`),
+    ),
+    addressed(
+      "list character-gallery --character <id>",
+      (id) => ["list", "character-gallery", "--character", id],
+      (output, id) => output.includes(`"id":"${id}"`),
+    ),
+    ...changes(
+      "delete character-avatar --character <id>",
+      (id) => clear("character-avatar", "--character", id),
+      async (id) => !(await cardAvatar(id)),
+    ),
+    ...changes(
+      "delete persona-avatar --persona <id>",
+      (id) => clear("persona-avatar", "--persona", persona(id)),
+      async (id) => !(await personaAvatar(id)),
+    ),
+    ...changes(
+      "delete lorebook-image --lorebook <id>",
+      (id) => clear("lorebook-image", "--lorebook", id),
+      async (id) => !(await bookImage(id)),
+    ),
+    ...changes(
+      "delete sprite --owner <id>",
+      (id) => clear("sprite", "--owner", id, "--expression", "happy"),
+      async (id) => (await listedIn("sprites", "--owner", id)).length === 0,
+    ),
+    ...changes(
+      "delete chat-gallery --chat <id> --image <id>",
+      (id) => clear("chat-gallery", "--chat", id, "--image", id),
+      async (id) => (await listedIn("chat-gallery", "--chat", id)).length === 1,
+    ),
+    ...changes(
+      "delete character-gallery --character <id> --image <id>",
+      (id) => clear("character-gallery", "--character", id, "--image", id),
+      async (id) => (await listedIn("character-gallery", "--character", id)).length === 1,
+    ),
+    ...changes(
+      "delete asset <id>",
+      (id) => ["delete", "asset", id],
+      async (id) => !previews().listed.includes(id),
+    ),
+  ];
+
   await runNamedCases([
     {
       name: "Stop before the request: the provider is never asked",
@@ -566,6 +776,33 @@ try {
         assert.deepEqual(listed(), [], "both previews deleted at once leave the list");
       },
     },
+    {
+      name: "mari images: what an ordinary command line means did not move with #11723",
+      run: async () => {
+        const styleOf = async (...words: string[]) =>
+          ((await images("preview", "--prompt", scenery, ...words)) as { style: Style }).style.mode;
+        const off = await styleOf();
+        const on = await styleOf("--style", "default");
+        assert.notEqual(on, off);
+        // --style may stand without a value, before a flag that is known or not.
+        assert.equal(await styleOf("--style", "--kind", "avatar"), on);
+        assert.equal(await styleOf("--style", "--quality", "high"), on);
+        assert.equal(await styleOf("--no-style"), off);
+        // An unknown flag is left out with the word after it, so it is no picture and no part of a name.
+        const id = generated.asset.id;
+        assert.equal((await look("look", id, "--size", "big", "--full")).images.length, 1);
+        assert.equal((await images("styles", "house", "--full")).id, "house");
+        assert.ok(JSON.stringify(await images("list", "--json", "assets")).includes(id));
+        for (const words of [[], ["--reason", "tidy"], ["--force"]]) {
+          const result = await mari.executeCli({ argv: ["images", "delete", "asset", id, ...words] });
+          assert.equal(result.mode, "dry-run", words.join(" "));
+        }
+        assert.match(await refused("delete", "--apply", "--target", "--asset", id), /Missing --target/u);
+        assert.match(String(await images("delete", "asset", id, "--apply", "--help")), /^Usage: mari images/u);
+        assert.ok(previews().listed.includes(id));
+      },
+    },
+    ...withEveryId,
   ]);
 
   console.log("mari images CLI regression passed.");

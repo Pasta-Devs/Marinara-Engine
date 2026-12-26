@@ -2375,7 +2375,7 @@ export function createChatsStorage(db: DB) {
         metadataQueueHeld?: boolean;
         allowRoomKeys?: readonly RoomMetadataKey[];
         /** Synchronous side effects after a successful row write, while the metadata queue is still held. */
-        afterWrite?: (previous: MetadataPatch, saved: MetadataPatch) => void;
+        afterWrite?: (previous: MetadataPatch, saved: MetadataPatch, chatMode: string) => void;
         /**
          * Hand an updater `current` with the chat's summary entries (#10629), which the row no longer holds. An updater
          * that returns `summaryEntries` must set this: without it, it would rebuild them from an empty list.
@@ -2454,7 +2454,7 @@ export function createChatsStorage(db: DB) {
             })
             .where(eq(chats.id, id)),
         );
-        opts.afterWrite?.(current, merged);
+        opts.afterWrite?.(current, merged, existing.mode);
         return this.getById(id);
       };
       return opts.metadataQueueHeld ? applyPatch() : withChatMetadataPatchQueue(id, applyPatch);
@@ -2862,7 +2862,9 @@ export function createChatsStorage(db: DB) {
     },
 
     /** Bounded message snapshots for surfaces that do not need cursors or swipe metadata. */
-    async listMessagePreviews(chatId: string, limit: number) {
+    /** The newest shown messages. With `wordlessAnchors`, also the hidden anchors of Game turns that stopped while
+     *  still thinking, so a room can say such a turn told nothing (their content is never shown). */
+    async listMessagePreviews(chatId: string, limit: number, options: { wordlessAnchors?: boolean } = {}) {
       const rows = await db
         .select()
         .from(messages)
@@ -2870,8 +2872,13 @@ export function createChatsStorage(db: DB) {
           and(
             eq(messages.chatId, chatId),
             ne(messages.role, "system"),
-            stringIsNonBlank(messages.content),
-            jsonFlagsNotTrue(messages.extra, ["hiddenFromUser", "commandOnly"]),
+            or(
+              and(
+                stringIsNonBlank(messages.content),
+                jsonFlagsNotTrue(messages.extra, ["hiddenFromUser", "commandOnly"]),
+              ),
+              options.wordlessAnchors ? like(messages.extra, '%"gameBrokenTurn":"wordless"%') : undefined,
+            ),
           ),
         )
         .orderBy(desc(messages.createdAt), desc(messages.id))

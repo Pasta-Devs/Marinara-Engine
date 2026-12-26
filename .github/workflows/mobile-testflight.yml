@@ -28,9 +28,12 @@ on:
 permissions:
   contents: read
 
-# One upload at a time, so build numbers reach Apple in order. A newer push to a pull request cancels its older run.
+# One upload at a time, so build numbers reach Apple in order, and every upload that waits keeps its place (GitHub allows
+# up to 100; without `max` a new one cancels the one that waits). A newer push to a pull request cancels its older run,
+# which GitHub refuses to combine with `max`: the run would fail before its first job.
 concurrency:
   group: mobile-testflight-${{ github.event_name == 'workflow_dispatch' && 'upload' || github.ref }}
+  queue: ${{ github.event_name == 'workflow_dispatch' && 'max' || 'single' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:

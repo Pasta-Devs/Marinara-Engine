@@ -123,6 +123,7 @@ import {
 } from "./card-field-alternative-ops.js";
 import { applyRulesetSheetPatch, describeRulesetSheet, withRulesetSheet } from "./ruleset-sheets.js";
 import { readRulesetRegistry } from "../game/ruleset-registry.service.js";
+import { isMariFlagWord } from "../professor-mari/mari-argv.js";
 import { executeWikiCli } from "../professor-mari/fandom-mediawiki/wiki-cli.js";
 import { isSourceMode, SOURCE_MODE_ELSEWHERE } from "../professor-mari/source-mode-cli.js";
 import { SOURCE_MODE_CHECK_REFUSAL, SOURCE_MODE_NO_GIT } from "../professor-mari/workspace-change-policy.js";
@@ -1085,7 +1086,7 @@ function parseArgs(args: string[], knownValueFlags?: ReadonlySet<string>, boolea
       break;
     }
     const name = arg.slice(2).split("=", 1)[0]!;
-    if (!arg.startsWith("--") || (knownValueFlags && !knownValueFlags.has(name) && !booleanFlags.has(name))) {
+    if (!isMariFlagWord(arg) || (knownValueFlags && !knownValueFlags.has(name) && !booleanFlags.has(name))) {
       positionals.push(arg);
       continue;
     }
@@ -1095,7 +1096,7 @@ function parseArgs(args: string[], knownValueFlags?: ReadonlySet<string>, boolea
       continue;
     }
     const next = args[i + 1];
-    if (next !== undefined && !next.startsWith("--") && !booleanFlags.has(name)) {
+    if (next !== undefined && !isMariFlagWord(next) && !booleanFlags.has(name)) {
       flags.set(name, next);
       i += 1;
     } else {

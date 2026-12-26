@@ -14,7 +14,10 @@ import {
   useState,
 } from "react";
 import { replaceEqualDeep, useQueryClient } from "@tanstack/react-query";
-import { professorMariWorkspaceStatusKeys } from "../../hooks/use-professor-mari-workspace-status";
+import {
+  followProfessorMariWorkspaceStatus,
+  professorMariWorkspaceStatusKeys,
+} from "../../hooks/use-professor-mari-workspace-status";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { useMariPresence, useMarkMariRunSeen } from "../../hooks/use-mari-presence";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -49,8 +52,8 @@ import {
   type ProfessorMariContextResource,
   type ProfessorMariHandoff,
 } from "@marinara-engine/shared";
-import { useConnections } from "../../hooks/use-connections";
-import { useFeatureModels } from "../../hooks/use-connection-accounts";
+import { connectionListQuery, useConnections } from "../../hooks/use-connections";
+import { featureModelsQuery, useFeatureModels } from "../../hooks/use-connection-accounts";
 import { useTrackAchievement } from "../../hooks/use-achievements";
 import { chatKeys, useChats } from "../../hooks/use-chats";
 import { characterKeys, useCharacterListRows, usePersonas } from "../../hooks/use-characters";
@@ -1348,7 +1351,7 @@ export function HomeProfessorMariChat({
               }
             : next;
         // An idle poll of the same chat keeps the object it has and every part that did not change, so a poll that
-        // read nothing new does not re-render every row of her transcript each 15 s (#10139). While a run is active
+        // read nothing new does not re-render every row of her transcript (#10139). While a run is active
         // every poll is a new object: the detached-run recovery below counts them. The first poll after a chat
         // switch is new throughout, even when it equals the chat before: the review priming below waits for a
         // review list with a new identity.
@@ -1368,8 +1371,8 @@ export function HomeProfessorMariChat({
   }, [loadMemories, refreshWorkspaceStatus]);
 
   // #5725: the status payload is CHAT-SCOPED (effective mode for the active
-  // chat), so a chat switch must refetch it immediately - the 15s interval
-  // alone leaves the shield showing the PREVIOUS chat's mode in exactly the
+  // chat), so a chat switch must refetch it immediately - waiting for news of
+  // her status leaves the shield showing the PREVIOUS chat's mode in exactly the
   // window where the user reads it and decides to send. The guard drops the
   // response if the user switched again while it was in flight.
   useEffect(() => {
@@ -1514,7 +1517,8 @@ export function HomeProfessorMariChat({
   );
   useEffect(() => {
     if (!pageActive) return;
-    void refreshWorkspaceStatus().catch((error) => {
+    const status = followProfessorMariWorkspaceStatus(qc, refreshWorkspaceStatus);
+    status.read().catch((error) => {
       setWorkspaceStatus((current) => current && { ...current, error: "Workspace status unavailable" });
       reportWorkspaceToolsIssue(
         error,
@@ -1522,16 +1526,14 @@ export function HomeProfessorMariChat({
       );
     });
     const refreshVisibleWorkspaceStatus = () => {
-      if (document.hidden) return;
-      void refreshWorkspaceStatus().catch(() => undefined);
+      if (!document.hidden) status.read().catch(() => undefined);
     };
-    const timer = window.setInterval(refreshVisibleWorkspaceStatus, 15_000);
     document.addEventListener("visibilitychange", refreshVisibleWorkspaceStatus);
     return () => {
-      window.clearInterval(timer);
+      status.stop();
       document.removeEventListener("visibilitychange", refreshVisibleWorkspaceStatus);
     };
-  }, [pageActive, refreshWorkspaceStatus, localizeUi, reportWorkspaceToolsIssue]);
+  }, [pageActive, qc, refreshWorkspaceStatus, localizeUi, reportWorkspaceToolsIssue]);
 
   // Recovery for runs this client is no longer attached to (#5719): if the
   // status poll watches a server-side run finish while no local send closure
@@ -2616,6 +2618,21 @@ export function HomeProfessorMariChat({
       if (trace) setWorkspaceTimeline(timelineItemsFromTrace(trace, updatedLatest));
     }
   }, []);
+  // The connection her first load will select, for a send that beats it. Read from the server, not from this
+  // component: her window can close before it has the answer.
+  const readSavedConnectionId = async () => {
+    // When Settings cannot be read, her first load still takes the connection saved in her chat.
+    const settings = await qc.ensureQueryData(featureModelsQuery()).catch(() => null);
+    const id = settings?.mariConnectionId ?? (await ensureProfessorMariChat(null)).connectionId;
+    if (!id) return null;
+    if (id === LOCAL_SIDECAR_CONNECTION_ID) {
+      // Usable only once downloaded, as in `connectionOptions`. Asked again: the store may have no answer yet.
+      await fetchSidecarStatus();
+      return useSidecarStore.getState().modelDownloaded ? id : null;
+    }
+    const connections = (await qc.ensureQueryData(connectionListQuery)) as APIConnection[];
+    return filterLanguageGenerationConnections(connections).some((connection) => connection.id === id) ? id : null;
+  };
   const handleSubmit = async (
     overrideText?: string,
     overrideRecovery?: Pick<
@@ -2728,7 +2745,8 @@ export function HomeProfessorMariChat({
 
     if (await handleTitleCommand(messageText)) return;
 
-    if (!effectiveConnectionId) {
+    // Before her first load ends, none here can also mean not loaded yet (#11683).
+    if (!effectiveConnectionId && hasLoadedRef.current && !loadingHistory) {
       setConnectionMenuOpen(true);
       return;
     }
@@ -2742,6 +2760,12 @@ export function HomeProfessorMariChat({
     const clearedAttachments = clearedDraft && !overrideRecovery;
     if (clearedDraft) setDraft("");
     if (clearedAttachments) setAttachments([]);
+    const connectionId = effectiveConnectionId ?? (await readSavedConnectionId().catch(() => null));
+    if (!connectionId) {
+      if (clearedDraft) returnToComposer();
+      setConnectionMenuOpen(true);
+      return setSending(false);
+    }
     const presave = appliesWithoutReview(permissionsMode) ? await useUIStore.getState().mariEditorSave?.() : undefined;
     if (presave === "failed") {
       if (clearedDraft) setDraft((current) => [text, current].filter((part) => part.trim()).join("\n\n"));
@@ -2780,7 +2804,7 @@ export function HomeProfessorMariChat({
     // Cleared before the first wait: the box stays open during a send, so a second Enter here would queue this text
     // again, and clearing it later would wipe what you typed since. A retry or a chip sends its own text.
     try {
-      const chat = await ensureProfessorMariChat(effectiveConnectionId);
+      const chat = await ensureProfessorMariChat(connectionId);
       runChatId = chat.id;
       if (presavedAfter !== null) presavedAfterRef.current = { chatId: chat.id, after: presavedAfter };
       // The thread was still loading when you sent: ask the server, or a failed send cannot tell it was never saved.
@@ -2836,6 +2860,7 @@ export function HomeProfessorMariChat({
         submittedContext,
         submittedReferences,
         {
+          connectionId,
           retrySavedMessage: overrideRecovery?.reuseSavedMessage,
           acceptedMessageId,
           replacement: overrideRecovery?.replacement,

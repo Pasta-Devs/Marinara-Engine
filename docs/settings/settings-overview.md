@@ -77,6 +77,8 @@ The sound plays on every device connected to this server. You can preview, repla
 
 Under **System Notifications**, choose **Browser** or **Android** for **Automatic Conversation replies** and **Generation completions**. Turn on **Show notifications when Marinara is focused** if you want either kind to appear while you use Marinara. Browser and Android alerts omit message text.
 
+In the Marinara Engine app on your phone, both kinds are under **This app**. They appear only while the app is off your screen. The first time you turn one on, your phone asks whether the app may send you notifications.
+
 #### Get notifications on your phone while Marinara is closed
 
 **Push notifications (ntfy)** reach your phone even when every Marinara tab and the Android app are closed. Your Marinara server sends them through ntfy, a free notification service with an app for Android and iPhone.

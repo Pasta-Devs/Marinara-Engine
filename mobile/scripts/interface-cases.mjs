@@ -386,6 +386,57 @@ export async function background(page) {
   return pictureAt(page, back);
 }
 
+/** The client's texts for the app's own notifications (packages/client/src/components/panels/settings). */
+export const NOTIFICATION_TEXTS = (() => {
+  const texts = JSON.parse(
+    readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  );
+  /** @param {string} key @returns {string} */
+  const text = (key) => {
+    assert.ok(texts[key], `the client's catalog has ${key}`);
+    return texts[key];
+  };
+  return {
+    on: text("settings.notifications.thisApp.generationEnabled"),
+    blocked: text("settings.notifications.thisApp.blocked"),
+  };
+})();
+/** The app's own switch for the replies a person asked for. */
+const REPLY_SWITCH = `document.querySelector("#settings-control-mobile-generation-notifications [role=switch]")`;
+/**
+ * Opens the client's settings at that switch. A page that has just loaded may open them again by itself, and their button
+ * in the menu then closes them.
+ * @param {Page} page
+ */
+export async function openReplySwitch(page) {
+  const panel = `document.querySelector("[data-component=RightPanel][aria-label=Settings]")`;
+  await waitFor("the client's settings", async () => {
+    if (await page.run(`Boolean(${panel}?.checkVisibility())`)) return true;
+    await click(page, "More");
+    await sleep(500);
+    await click(page, "Settings");
+    await sleep(1_000);
+    return page.run(`Boolean(${panel}?.checkVisibility())`);
+  });
+  await clickThrough(page, "General");
+  await waitFor("the switch for finished replies", () =>
+    page.run(`(() => {
+      if (${REPLY_SWITCH}?.checkVisibility()) return ${REPLY_SWITCH}.scrollIntoView({ block: "center" }), true;
+      document.querySelector("#settings-topic-notifications")?.click();
+      return false;
+    })()`),
+  );
+}
+/** What that switch and the app say, and the client's notice. @param {Page} page */
+export const replySwitch = (page) =>
+  page.run(`({
+    on: ${REPLY_SWITCH}.getAttribute("aria-checked") === "true",
+    permission: MarinaraAndroid.getNotificationPermission(),
+    notices: [...document.querySelectorAll("[data-sonner-toast]")].map((one) => one.innerText),
+  })`);
+/** @param {Page} page */
+export const tapReplySwitch = (page) => page.run(`${REPLY_SWITCH}.click(), true`);
+
 /** The client's message box. */
 export const MESSAGE_BOX = "document.querySelector('textarea.mari-chat-input-textarea')";
 

@@ -1,3 +1,4 @@
+import type { MarinaraFightGrowth } from "./marinara-combat.js";
 import type { RulesetCheckSource } from "./rulesets/check-effects.js";
 import type { RulesetItemEffectFact } from "./rulesets/item-book.js";
 import type { CombatWeather } from "./combat-conditions.js";
@@ -648,4 +649,18 @@ export interface DirectedCombatView {
   /** Classic Marinara: only foes who yielded are left, and the fight waits on the party's `mercy`
    *  command (spare or finish). No turns are taken meanwhile. */
   mercy?: { foeIds: string[] };
+  /** What a won fight gave, once it is over: the items added to the bags, and for a Classic party each
+   *  member's XP and levels. */
+  spoils?: {
+    loot: Array<{ name: string; quantity: number }>;
+    growth?: Array<{
+      name: string;
+      xp: number;
+      level: number;
+      levelUps: number;
+      ups?: MarinaraFightGrowth["levelUps"];
+      tamed?: string;
+      fallen?: boolean;
+    }>;
+  };
 }

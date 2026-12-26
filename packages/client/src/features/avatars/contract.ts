@@ -25,6 +25,9 @@ export const AVATAR_RENDER_BUDGET = Object.freeze({
   /** Frame rates. Hidden tab, offscreen canvas, or paused effects mean 0 fps (setPaused(true)). Reduced
    *  motion keeps the face and mouth changing but drops idle motion and bounce. */
   fps: Object.freeze({ talking: 30, idleDesktop: 30, idlePhone: 20, idlePhoneUnderLoad: 15 }),
+  /** The longest time between two drawings (ms) that an avatar's motion makes up for: more than its slowest rate,
+   *  every 200 ms on a loaded phone beside a model on the device, and little of a long stop. */
+  maxFrameGapMs: 250,
   /** WebGL contexts per renderer kind, shared by every avatar of that kind. */
   webglContextsPerKind: 1,
 });

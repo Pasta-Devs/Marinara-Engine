@@ -95,6 +95,26 @@ final class ThisPhoneTests: QCTestCase {
         }
 
         let otherChat = try makeChat()
+        // FilesTests answers iOS's question with a yes.
+        try step("a no to notifications from the other Engine's page shows where to allow them, and iOS asks once") {
+            try openReplySwitch()
+            XCTAssertEqual(try replySwitch(), "off default")
+            XCTAssertFalse(springboard.alerts.firstMatch.exists, "nothing has asked yet")
+            try tapReplySwitch()
+            let question = springboard.alerts.firstMatch
+            try waitFor("iOS's question", timeout: 30) { question.exists }
+            let no = question.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
+            try tap(no, until: "the question to close", timeout: 30) { !question.exists }
+            XCTAssertEqual(
+                try replySwitch(after: "Your phone blocks this app's notifications. In your phone's settings"), "off denied")
+            shot("this-phone-4-notifications-refused")
+            try tapReplySwitch()
+            pause(3)
+            XCTAssertFalse(springboard.alerts.firstMatch.exists, "iOS asks once")
+            XCTAssertEqual(try replySwitch(), "off denied")
+            try click("Close panel")
+        }
+
         try step("Settings, Advanced leads from the other Engine to the start button, and that to this phone's data") {
             try checkUserAgent()
             try openAdvanced("Switch Engine", engine)
@@ -355,12 +375,5 @@ final class ThisPhoneTests: QCTestCase {
     private func phoneError() throws -> String {
         guard try connectScreenReady() else { return "" }
         return try js("return document.getElementById('phone-error').textContent", in: "connect") as? String ?? ""
-    }
-
-    /// What this machine sees of the app and the simulator does not (mobile/scripts/ios-sites.mjs).
-    private func host(_ path: String) throws -> [String: Any] {
-        let (status, data) = try http(Self.sitePort, "GET", path)
-        guard status == 200 else { throw QCError("\(path) answered \(status)") }
-        return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
     }
 }

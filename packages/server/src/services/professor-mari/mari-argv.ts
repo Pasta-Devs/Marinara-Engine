@@ -14,6 +14,20 @@ const DIRECT_MARI_PATH_FLAGS = new Set([
   "--path",
 ]);
 
+/** "--" alone, or "--" and a name, with or without "=<value>". */
+const FLAG_SHAPE = /^--(?:[A-Za-z][\w-]*)?(?:=|$)/;
+/** What newId() makes. The lookahead leaves out words of letters in lower case, such as --alternate-greetings. */
+const RECORD_ID = /^(?=.*[A-Z\d])[\w-]{21}$/;
+
+/**
+ * Whether the `mari` CLI reads a word as a flag. "--" at the start is not enough: about 1 record id in 4,096 starts
+ * with it (#11723), and so can the text after a flag ("--- a scene break ---").
+ * ponytail: goes by the look of the word, so an unknown flag stays a flag, wherever it stands. An id whose other 19
+ * characters are all lower case still reads as one: 1 id in 29 billion. Upgrade path: name each command's flags, as
+ * `mari db` does.
+ */
+export const isMariFlagWord = (word: string) => FLAG_SHAPE.test(word) && !RECORD_ID.test(word);
+
 function shellLikeSplit(command: string): string[] | null {
   const tokens: string[] = [];
   let current = "";

@@ -1208,4 +1208,29 @@ assert.ok(
   }
 }
 
+{
+  // A quiet avatar beside a model on the device is drawn every 100 to 200 ms. Its motion keeps its speed, and hair and
+  // clothes swing in small steps. Only the model and the GPU draw are stand-ins.
+  const { createAvatarRenderer } =
+    await import("../../../packages/client/src/features/avatars/renderers/vrm/vrm-renderer.js");
+  const renderer = createAvatarRenderer();
+  const steps: number[] = [];
+  Reflect.set(renderer, "vrm", { update: (seconds: number) => steps.push(seconds), humanoid: undefined });
+  renderer.resize(180, 320, 1);
+  for (const [dtMs, moved] of [
+    [33, 33],
+    [100, 100],
+    [150, 150],
+    [200, 200],
+    [5000, 250],
+  ] as const) {
+    steps.length = 0;
+    renderer.update({ emotion: "neutral", emotionWeight: 0, viseme: null, mouthOpen: 0, state: "idle" }, dtMs);
+    assert.equal(Math.round(steps.reduce((total, step) => total + step, 0) * 1000), moved, `${dtMs} ms`);
+    assert.ok(steps.every((step) => step <= 0.1));
+  }
+  Reflect.set(renderer, "vrm", null);
+  renderer.dispose();
+}
+
 console.log("avatar VRM regression passed");

@@ -166,19 +166,23 @@ if /I "!OLD_HEAD!"=="!TARGET_HEAD!" (
     echo  [OK] Already up to date
     goto :skip_update
 )
-:: Never auto-move onto a build whose storage format predates the data on
-:: disk - it would silently show empty chat history (#4708). Checked BEFORE
-:: the snapshot: a blocked target stays blocked on every launch, and
-:: re-copying the whole data directory each time serves nothing. Exit 2 is a
-:: real format block; any other failure means the check itself could not run.
-:: Both skip the update (fail-safe) with distinguishable messages.
+:: Never move onto a build that cannot run here. Exit 3: it has no start.bat
+:: any more. Exit 2: its storage format predates the data on disk (#4708).
+:: Exit 1: the check itself could not run. It runs BEFORE the snapshot, or every
+:: blocked launch would copy the data directory. Edits here keep the byte
+:: count: see :start_server.
+set "MARINARA_LAUNCHER=start.bat"
 node scripts\protect-launcher-data.mjs check-target "!TARGET_HEAD!"
+if !errorlevel!==3 (
+    set "NOTICE_ARGS=--retired"
+    goto :skip_update
+)
 if errorlevel 2 (
     echo  [WARN] Skipping auto-update: the target version is older than your data format.
     goto :skip_update
 )
 if errorlevel 1 (
-    echo  [WARN] Skipping auto-update: could not verify the target's storage format.
+    echo  [WARN] Skipping auto-update: could not verify the update target.
     goto :skip_update
 )
 node scripts\protect-launcher-data.mjs snapshot
@@ -393,6 +397,12 @@ if defined AUTO_OPEN_BROWSER_ENABLED (
 exit /b 0
 
 :start_server
+:: The app replaces this way of installing (#11682). A run that updated from an
+:: older start.bat reads this file from here down, so the name is set again.
+:: cmd finds its place by byte position: "if not UPDATED_TO_TARGET" must start
+:: at byte 9811, where every start.bat since 2.4.4 goes on after the update.
+set "MARINARA_LAUNCHER=start.bat"
+node scripts\launcher-notice.mjs !NOTICE_ARGS!
 
 echo.
 echo  ==========================================

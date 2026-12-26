@@ -33,6 +33,8 @@ const SPEECH_CONFIG_PATH = join(MODELS_DIR, "sidecar-speech-config.json");
 const TARGET_SAMPLE_RATE = 16_000;
 const LONG_FORM_ASR_CHUNK_SECONDS = 30;
 const LONG_FORM_ASR_STRIDE_SECONDS = 5;
+/** As long as the built-in voices: a call can pause for a while. */
+const IDLE_UNLOAD_MS = 15 * 60_000;
 const require = createRequire(import.meta.url);
 const isLite = isLiteBuild();
 
@@ -122,6 +124,9 @@ class SidecarSpeechService {
   private activeModelId: SidecarSpeechModelId | null = null;
   private pipeline: AsrPipeline | null = null;
   private loadingPromise: Promise<AsrPipeline> | null = null;
+  /** Transcriptions in progress, the load they may be waiting for included. */
+  private inFlight = 0;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private removingAllModels = false;
   private downloadProgress: SidecarDownloadProgress | null = null;
   private lastError: string | null = null;
@@ -238,6 +243,21 @@ class SidecarSpeechService {
     }
   }
 
+  private stopIdleTimer(): void {
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+  }
+
+  /** Lets the model go unless something uses or loads it. The next transcription loads it from disk again. */
+  private async unloadUnused(): Promise<void> {
+    if (!this.pipeline || this.inFlight > 0 || this.loadingPromise) return;
+    this.stopIdleTimer();
+    logger.info("[sidecar-speech] Unloading %s", this.activeModelId);
+    // The pipeline is forgotten before the first await, so a transcription that arrives meanwhile loads a new one,
+    // and getStatus() says "downloaded" at once.
+    await this.disposeCurrentPipeline();
+  }
+
   private async loadPipeline(
     modelId: SidecarSpeechModelId,
     options: { localFilesOnly: boolean; progress?: (data: TransformersProgress) => void },
@@ -322,6 +342,8 @@ class SidecarSpeechService {
   ): Promise<void> {
     const progress = this.createProgressCallback(modelId, onProgress);
     await this.loadPipeline(modelId, { localFilesOnly: false, progress });
+    // Loading it is how it downloads, but nobody has asked it for anything yet.
+    await this.unloadUnused();
   }
 
   async deleteModel(modelId?: SidecarSpeechModelId | null): Promise<void> {
@@ -372,7 +394,6 @@ class SidecarSpeechService {
     const decoded = decodePcmWav(buffer);
     const samples = resampleLinear(decoded.samples, decoded.sampleRate, TARGET_SAMPLE_RATE);
     const stats = audioStats(samples, TARGET_SAMPLE_RATE);
-    const transcriber = await this.loadPipeline(modelId, { localFilesOnly: true });
     const asrOptions =
       stats.durationSeconds > LONG_FORM_ASR_CHUNK_SECONDS
         ? {
@@ -381,7 +402,20 @@ class SidecarSpeechService {
             task: "transcribe" as const,
           }
         : { task: "transcribe" as const };
-    const output = await transcriber(samples, asrOptions);
+    this.inFlight += 1;
+    this.stopIdleTimer();
+    let output: Awaited<ReturnType<AsrPipeline>>;
+    try {
+      const transcriber = await this.loadPipeline(modelId, { localFilesOnly: true });
+      output = await transcriber(samples, asrOptions);
+    } finally {
+      this.inFlight -= 1;
+      if (this.inFlight === 0) {
+        this.idleTimer = setTimeout(() => void this.unloadUnused(), IDLE_UNLOAD_MS);
+        // The unload never keeps the server running on its own.
+        this.idleTimer.unref?.();
+      }
+    }
     const text = Array.isArray(output)
       ? output
           .map((item) => item.text ?? "")

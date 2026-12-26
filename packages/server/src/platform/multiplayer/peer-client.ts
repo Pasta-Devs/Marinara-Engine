@@ -48,6 +48,7 @@ export async function requestMultiplayerPeer(
           accept: "application/json",
           "accept-encoding": "identity",
           "x-marinara-adventure": "1",
+          "x-marinara-turn-notices": "1",
           ...(input.type === "action" && input.action.type === "share-scene" && { "x-marinara-scene": "1" }),
           ...(options.session ? { authorization: `Bearer ${options.session}` } : {}),
         },

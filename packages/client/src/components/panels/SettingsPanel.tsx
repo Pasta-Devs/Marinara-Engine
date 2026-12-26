@@ -53,7 +53,7 @@ import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { APP_CHANGE_ENGINE_URL, PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../lib/phone-app";
 import { pickFiles } from "../../lib/pick-files";
 import { cn, copyToClipboard } from "../../lib/utils";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,
   api,
@@ -76,6 +76,7 @@ import {
 import { chatBackgroundUrlToMetadata } from "../../lib/backgrounds";
 import { normalizeThemeCss, sanitizeAppCss } from "../../lib/theme-css";
 import { getChatWidgetFontFamily } from "../../lib/font-family";
+import { HARDWARE_ACCELERATION } from "../../lib/hardware-acceleration";
 import { forceRefreshSpa } from "@/lib/browser-runtime";
 import {
   formatProfileImportWarningDetails,
@@ -231,8 +232,10 @@ import {
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
+import { professorMariWorkspaceStatusKeys } from "../../hooks/use-professor-mari-workspace-status";
 import { useHiddenSettings, useSourceMode } from "../../hooks/use-source-mode";
 import { useServerIsDesktopApp, useUpdateChannel } from "../../hooks/use-update-channel";
+import { OldInstallLinks } from "../layout/use-old-install-banner";
 import {
   askProfileImportUndoOffer,
   findLostProfileImport,
@@ -251,7 +254,8 @@ import {
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
-import { exportRequestHeaders, savedByApp, saveExportFile } from "../../lib/file-download";
+import { savePreparedFile } from "../../lib/file-download";
+import { prepareDownload, type PreparedDownload } from "../../lib/prepared-download";
 import {
   HOST_DEVICE_FILE_MANAGER_MESSAGE,
   HostDeviceFileManagerError,
@@ -1226,24 +1230,32 @@ export function SettingsPanel() {
   useEffect(() => {
     if (!searchJump || searchJump.section.id !== focusedSection?.id || searching) return;
     let observer: MutationObserver | undefined;
+    let frame = 0;
     const stopWatching = () => {
+      // Here and not only when the effect is cleaned up: a frame can come before React gets to that.
+      window.cancelAnimationFrame(frame);
       observer?.disconnect();
       document.removeEventListener("focusin", cancelOutsideFocus);
-      document.removeEventListener("focusin", cancelForDialog);
+      document.removeEventListener("focusin", cancelForEarlierFocus);
     };
-    const cancelOutsideFocus = (event: FocusEvent) => {
-      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+    const cancel = () => {
       stopWatching();
       setSearchJump(null);
     };
-    // A dialog that takes focus before the jump lands keeps it. WebKit can hold the frames below back until the
-    // section has loaded, past the loading check further down, so this listens from the start.
-    const cancelForDialog = (event: FocusEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('[aria-modal="true"]')) return;
-      cancelOutsideFocus(event);
+    const cancelOutsideFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+      cancel();
     };
-    document.addEventListener("focusin", cancelForDialog);
-    let frame = window.requestAnimationFrame(() => {
+    // What takes focus before the jump lands keeps it: a dialog, or a field of the section that someone is typing in
+    // already, whose next keys the jump would lose (#11727). WebKit can hold the frames below back until the section
+    // has loaded, past the loading check further down, so this listens from the start.
+    const cancelForEarlierFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Element)) return;
+      if (activePanelRef.current?.contains(event.target)) cancel();
+      else if (event.target.closest('[aria-modal="true"]')) cancelOutsideFocus(event);
+    };
+    document.addEventListener("focusin", cancelForEarlierFocus);
+    frame = window.requestAnimationFrame(() => {
       frame = window.requestAnimationFrame(() => {
         const panel = activePanelRef.current;
         if (!panel) return;
@@ -1292,10 +1304,7 @@ export function SettingsPanel() {
         focus();
       });
     });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      stopWatching();
-    };
+    return stopWatching;
   }, [focusedSection, searchJump, searching]);
 
   useEffect(() => {
@@ -3078,6 +3087,7 @@ function AppearanceSettings() {
   const customCursorEnabled = useUIStore((s) => s.customCursorEnabled);
   const setCustomCursorEnabled = useUIStore((s) => s.setCustomCursorEnabled);
   const reduceAmbientEffects = useUIStore((s) => s.reduceAmbientEffects);
+  const reduceAmbientEffectsSetBy = useUIStore((s) => s.reduceAmbientEffectsSetBy);
   const setReduceAmbientEffects = useUIStore((s) => s.setReduceAmbientEffects);
   const diceRollsAsText = useUIStore((s) => s.diceRollsAsText);
   const setDiceRollsAsText = useUIStore((s) => s.setDiceRollsAsText);
@@ -3585,6 +3595,11 @@ function AppearanceSettings() {
             label={localizeUi("settings.controls.reduceAmbientEffects.label")}
             checked={reduceAmbientEffects}
             onChange={setReduceAmbientEffects}
+            description={
+              HARDWARE_ACCELERATION === false && reduceAmbientEffects && reduceAmbientEffectsSetBy === "app"
+                ? localizeUi("settings.controls.reduceAmbientEffects.hardwareAccelerationOff")
+                : undefined
+            }
             help={localizeUi("settings.controls.reduceAmbientEffects.help")}
           />
 
@@ -5824,44 +5839,6 @@ function formatProfileImportConfirmationMessage(preview: ProfileImportPreviewRes
   return [`Found: ${found}.`, warningDetail, effect].filter(Boolean).join("\n");
 }
 
-function getDownloadFilename(res: Response, fallback: string) {
-  const disposition = res.headers.get("Content-Disposition");
-  const match = disposition?.match(/filename="?([^";\n]+)"?/);
-  return match?.[1] ? decodeURIComponent(match[1]) : fallback;
-}
-
-type ProfileExportFailure = {
-  code?: string;
-  message: string;
-  fallbackFormat?: string;
-};
-
-async function readProfileExportFailure(res: Response, fallback: string): Promise<ProfileExportFailure> {
-  const contentType = res.headers.get("content-type") ?? "";
-
-  try {
-    if (contentType.includes("application/json")) {
-      const payload = (await res.json()) as {
-        code?: unknown;
-        error?: unknown;
-        message?: unknown;
-        fallbackFormat?: unknown;
-      };
-      const message = typeof payload.message === "string" ? payload.message : payload.error;
-      return {
-        code: typeof payload.code === "string" ? payload.code : undefined,
-        fallbackFormat: typeof payload.fallbackFormat === "string" ? payload.fallbackFormat : undefined,
-        message: typeof message === "string" && message.trim() ? message : fallback,
-      };
-    }
-
-    const text = (await res.text()).trim();
-    return { message: text ? text.slice(0, 500) : fallback };
-  } catch {
-    return { message: fallback };
-  }
-}
-
 async function isZipFile(file: File) {
   if (file.size < 2) return false;
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
@@ -6617,64 +6594,50 @@ function ManualUpdateCommand({ command }: { command: string }) {
 
 function BackupRestoreSettings() {
   const { t: localizeUi } = useUiTranslation();
-  const [exportingProfile, setExportingProfile] = useState(false);
   const [exportProfileDialogOpen, setExportProfileDialogOpen] = useState(false);
   type ProfileExportFormat = "native" | "compatible" | "zip";
-  const profileExportFallbackNames: Record<ProfileExportFormat, string> = {
-    native: "marinara-profile.json",
-    compatible: "marinara-compatible-export.zip",
-    zip: "marinara-profile.zip",
-  };
-  const profileExportSuccessKeys = {
-    native: "settings.transfer.exportProfile.savedNative",
-    compatible: "settings.transfer.exportProfile.savedCompatible",
-    zip: "settings.transfer.exportProfile.savedZip",
-  } satisfies Record<ProfileExportFormat, string>;
-  const handleExportProfile = async (format: ProfileExportFormat) => {
-    setExportingProfile(true);
-    setExportProfileDialogOpen(false);
-    try {
-      const res = await api.raw(`/backup/export-profile?format=${format}`, {
-        headers: exportRequestHeaders(profileExportFallbackNames[format]),
+  const prepareProfileExport = async (format: ProfileExportFormat): Promise<PreparedDownload | null> => {
+    const file = await prepareDownload(`/backup/export-profile/start?format=${format}`);
+    if (!file) throw new Error(localizeUi("settings.transfer.exportProfile.timedOut"));
+    if (format === "native" && file.code === "PROFILE_EXPORT_JSON_TOO_LARGE" && file.fallbackFormat === "zip") {
+      const confirmed = await showConfirmDialog({
+        title: localizeUi("ui.panels.advancedsettings.exportProfileAsZip"),
+        message: file.error ?? "",
+        confirmLabel: localizeUi("ui.panels.advancedsettings.exportZip"),
+        cancelLabel: localizeUi("ui.dialogs.cancel"),
       });
-      if (!res.ok) {
-        const failure = await readProfileExportFailure(
-          res,
-          localizeUi("ui.panels.advancedsettings.failedToExportProfile"),
-        );
-        if (
-          format === "native" &&
-          failure.code === "PROFILE_EXPORT_JSON_TOO_LARGE" &&
-          failure.fallbackFormat === "zip"
-        ) {
-          const confirmed = await showConfirmDialog({
-            title: localizeUi("ui.panels.advancedsettings.exportProfileAsZip"),
-            message: failure.message,
-            confirmLabel: localizeUi("ui.panels.advancedsettings.exportZip"),
-            cancelLabel: localizeUi("ui.dialogs.cancel"),
-          });
-          if (confirmed) {
-            await handleExportProfile("zip");
-          }
-          return;
-        }
-        throw new Error(failure.message);
-      }
-      if (await savedByApp(res)) return;
-      const saveStatus = await saveExportFile(
-        await res.blob(),
-        getDownloadFilename(res, profileExportFallbackNames[format]),
-      );
-      if (saveStatus === "saved") toast.success(localizeUi(profileExportSuccessKeys[format]));
-    } catch (err) {
-      toastError(err, localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
-    } finally {
-      setExportingProfile(false);
+      return confirmed ? prepareProfileExport("zip") : null;
     }
+    if (file.code === "PROFILE_EXPORT_TOO_LARGE") {
+      throw new Error(localizeUi("settings.transfer.exportProfile.tooManyFiles"));
+    }
+    if (file.status === "handed-over") {
+      toast.info(localizeUi("settings.transfer.downloadStartedElsewhere"));
+      return null;
+    }
+    if (!file.downloadUrl) {
+      throw new Error(file.error || localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
+    }
+    return file;
   };
+  const exportProfile = useMutation({
+    mutationKey: backupKeys.exportProfile(),
+    // The Engine may run on this device, where it answers without a network.
+    networkMode: "always",
+    mutationFn: async (format: ProfileExportFormat) => {
+      const file = await prepareProfileExport(format);
+      if (!file?.downloadUrl) return;
+      await savePreparedFile(file.downloadUrl, file.filename);
+      toast.success(localizeUi("settings.transfer.exportProfile.downloadStarted"));
+    },
+    onError: (error) => toastError(error, localizeUi("ui.panels.advancedsettings.failedToExportProfile")),
+  });
+  // The export goes on when the panel closes, and the button still says so when it opens again.
+  const exportingProfile = useIsMutating({ mutationKey: backupKeys.exportProfile() }) > 0;
   const handleExportProfileChoice = (format: ExportFormatChoice) => {
     if (format === "compatible-png") return;
-    void handleExportProfile(format);
+    setExportProfileDialogOpen(false);
+    exportProfile.mutate(format);
   };
   const qc = useQueryClient();
   const [creatingBackup, setCreatingBackup] = useState(false);
@@ -6686,27 +6649,19 @@ function BackupRestoreSettings() {
   const handleCreateBackup = async () => {
     setCreatingBackup(true);
     try {
-      const started = await api.post<{ jobId: string; status: "preparing" }>("/backup/download/start");
-      const deadline = Date.now() + 60 * 60 * 1_000;
-      let status: {
-        status: "preparing" | "ready" | "failed";
-        error?: string;
-        downloadUrl?: string;
-      } = { status: started.status };
-      while (status.status === "preparing") {
-        if (Date.now() >= deadline) {
-          throw new Error(localizeUi("ui.panels.advancedsettings.backupPreparationTimedOut"));
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, 2_000));
-        status = await api.get(`/backup/download/status/${encodeURIComponent(started.jobId)}`);
-      }
+      const status = await prepareDownload("/backup/download/start");
+      if (!status) throw new Error(localizeUi("ui.panels.advancedsettings.backupPreparationTimedOut"));
       if (status.status === "failed") {
         throw new Error(status.error || localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
+      }
+      if (status.status === "handed-over") {
+        toast.info(localizeUi("settings.transfer.downloadStartedElsewhere"));
+        return;
       }
       if (!status.downloadUrl) {
         throw new Error(localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
       }
-      window.location.assign(status.downloadUrl);
+      await savePreparedFile(status.downloadUrl, status.filename);
       toast.success(localizeUi("ui.panels.advancedsettings.backupDownloadStarted"));
       qc.invalidateQueries({ queryKey: backupKeys.all });
     } catch (err) {
@@ -7263,6 +7218,10 @@ function AdvancedSettings() {
         toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
       }
       void qc.invalidateQueries({ queryKey: accessKeys.status });
+      // A refusal stopped the heartbeat, and her open window follows it.
+      void qc.invalidateQueries({ queryKey: professorMariWorkspaceStatusKeys.all });
+      // Only the owner is told which start script runs the server.
+      void qc.invalidateQueries({ queryKey: appUpdateKeys.channel });
     },
   });
 
@@ -7314,7 +7273,13 @@ function AdvancedSettings() {
     channelSwitch?: boolean;
     updatesApplyEnabled?: boolean;
     applyUnavailableReason?:
-      "disabled" | "hard-disabled" | "dev-branch" | "unsupported-install" | "container-install" | null;
+      | "disabled"
+      | "hard-disabled"
+      | "dev-branch"
+      | "unsupported-install"
+      | "container-install"
+      | "launcher-retired"
+      | null;
     manualUpdateCommand?: string | null;
     manualUpdateHint?: string | null;
   }>({
@@ -7380,6 +7345,8 @@ function AdvancedSettings() {
   const hasSourceMode = useSourceMode() !== undefined;
   const isIosClient = updateCheck.data?.clientPlatform === "ios";
   const applyUnavailableReason = updateCheck.data?.applyUnavailableReason ?? null;
+  const serverLauncher = installedChannel.data?.launcher;
+  const launcherRetired = applyUnavailableReason === "launcher-retired";
   const manualUpdateCommand = updateCheck.data?.manualUpdateCommand ?? null;
   const manualUpdateHint = updateCheck.data?.manualUpdateHint ?? null;
   const applyUnavailableCopy =
@@ -7391,7 +7358,9 @@ function AdvancedSettings() {
           ? localizeUi("settings.updates.branchHelp")
           : applyUnavailableReason === "disabled"
             ? localizeUi("settings.updates.manualGitHelp")
-            : localizeUi("settings.updates.manualHelp");
+            : launcherRetired
+              ? localizeUi("settings.updates.oldInstall.ended", { version: updateCheck.data?.currentVersion })
+              : localizeUi("settings.updates.manualHelp");
   const expungeJob = expungeStatus.job;
   const expungeRunning = expungeJob?.state === "running";
   const isClearing = clearAllData.isPending || expungeData.isPending || backingUpBeforeExpunge || expungeRunning;
@@ -7606,6 +7575,15 @@ function AdvancedSettings() {
             </div>
           )}
 
+          {serverLauncher && (
+            <div className="flex flex-col gap-2 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-[0.6875rem] leading-relaxed ring-1 ring-[var(--border)]">
+              <p>{localizeUi("settings.updates.oldInstall.notice")}</p>
+              <div className="flex flex-wrap gap-2">
+                <OldInstallLinks launcher={serverLauncher} />
+              </div>
+            </div>
+          )}
+
           {!serverIsDesktopApp && selectedUpdateChannel?.warning && (
             <div className="flex items-start gap-1.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--primary)] ring-1 ring-[var(--primary)]/30">
               <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
@@ -7703,7 +7681,7 @@ function AdvancedSettings() {
                     <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0 text-amber-500" />
                     <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{applyUnavailableCopy}</span>
                   </div>
-                  {updateCheck.data.versionUpdate && (
+                  {updateCheck.data.versionUpdate && !launcherRetired && (
                     <a
                       href={updateCheck.data.releaseUrl}
                       target="_blank"
@@ -7715,7 +7693,7 @@ function AdvancedSettings() {
                       {updateCheck.data.latestVersion}
                     </a>
                   )}
-                  {updateCheck.data.versionUpdate && (
+                  {updateCheck.data.versionUpdate && !launcherRetired && (
                     <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                       {localizeUi("ui.panels.advancedsettings.androidApkAssetsAreWebviewShellsNotStandaloneApps")}
                     </span>

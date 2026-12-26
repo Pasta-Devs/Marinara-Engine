@@ -61,6 +61,11 @@ try {
       assert.equal(patch.ok, true, JSON.stringify(patch));
       const row = (await get()).output as Record<string, unknown>;
       assert.equal(row.comment, "updated");
+      // #11723: text after a flag may start with dashes too. It was read as the table before.
+      const reasoned = await mari.executeCli({
+        argv: ["db", "patch", "--reason", "-- tidy up --", "--json", JSON.stringify({ comment: "dry" }), ...target],
+      });
+      assert.equal(reasoned.mode, "dry-run", JSON.stringify(reasoned));
 
       const replaced = await mari.executeCli({
         argv: ["db", "replace", "--apply", "--json", JSON.stringify({ ...row, comment: "replaced" }), ...target],

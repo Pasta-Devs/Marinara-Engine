@@ -10,6 +10,7 @@ import { logger } from "../lib/logger.js";
 import { getBuildCommit } from "../config/build-info.js";
 import { getFileStorageDir, getMonorepoRoot, isDockerRuntime, isPackagedDesktopApp } from "../config/runtime-config.js";
 import { getHostCapabilities } from "./host.js";
+import type { Launcher } from "./launcher.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -227,6 +228,27 @@ export async function checkTargetStorageFormat(
   }
   if (targetFormat === null) return { compatible: false, verified: false, onDiskFormat, targetFormat: null };
   return { compatible: targetFormat >= onDiskFormat, verified: true, onDiskFormat, targetFormat };
+}
+
+/**
+ * Whether the Engine at targetRef can still be started with `launcher` (#11682): false when that commit has no such
+ * file or its copy carries MARINARA_LAUNCHER_RETIRED, null when git could not say. Kept in sync with the launchers'
+ * own guard, targetSupportsLauncher in scripts/protect-launcher-data.mjs; the retired-launcher regression runs both on
+ * the same commits.
+ */
+export async function targetSupportsLauncher(
+  root: string,
+  targetRef: string,
+  launcher: Launcher,
+): Promise<boolean | null> {
+  const git = async (...args: string[]) => (await execFileAsync("git", args, { cwd: root, timeout: 15_000 })).stdout;
+  try {
+    if (!(await git("ls-tree", "--name-only", targetRef, "--", launcher)).trim()) return false;
+    return !(await git("show", `${targetRef}:${launcher}`)).includes("MARINARA_LAUNCHER_RETIRED");
+  } catch (err) {
+    logger.warn(err, "[Update] Could not check for %s at %s", launcher, targetRef);
+    return null;
+  }
 }
 
 async function checkoutOrCreateUpdateBranch(
