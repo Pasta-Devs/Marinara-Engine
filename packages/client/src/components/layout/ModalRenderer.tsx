@@ -397,7 +397,14 @@ function modalContent(modal: OpenModal, closeModal: () => void): React.ReactNode
       content = <ChatVariablesEditorModal open onClose={closeModal} chatId={(modal?.props?.chatId as string) ?? ""} />;
       break;
     case "game-data-editor":
-      content = <GameDataEditorModal open onClose={closeModal} chatId={(modal?.props?.chatId as string) ?? ""} />;
+      content = (
+        <GameDataEditorModal
+          open
+          onClose={closeModal}
+          chatId={(modal?.props?.chatId as string) ?? ""}
+          initialSectionId={(modal?.props?.section as string | undefined) ?? undefined}
+        />
+      );
       break;
     case "game-checkpoints":
       content = (
