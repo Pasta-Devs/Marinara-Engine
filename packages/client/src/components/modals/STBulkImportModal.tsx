@@ -159,17 +159,22 @@ const IMPORTED_COUNT_KEYS = [
   ["regexScripts", "ui.panels.regexsection.importedCount"],
 ] as const;
 
-/** What came in, or null when something failed, was skipped or needs reading. */
+/**
+ * What came in, or null when something failed, was skipped or needs reading. It reads all that the last step shows,
+ * so a result that step could not show throws here, where finishImport handles it, and not while the sheet renders.
+ */
 function describeWholeImport(result: ImportResult, t: TFunction): string | null {
-  const notBroughtOver = Object.values(result.report?.notBroughtOver ?? {});
-  const skipped = Object.values(result.skipped ?? {});
-  if (!result.success || result.errors.length > 0) return null;
-  if ([...notBroughtOver, ...skipped].some((count) => count > 0)) return null;
-  if (describeBulkImportReport(result.report, t).length > 0) return null;
+  const toRead = [
+    result.errors.length,
+    describeBulkImportReport(result.report, t).length,
+    ...Object.values(result.report?.notBroughtOver ?? {}),
+    ...Object.values(result.skipped ?? {}),
+  ];
   const counts = IMPORTED_COUNT_KEYS.flatMap(([kind, key]) => {
     const count = result.imported[kind] ?? 0;
     return count > 0 ? [t(key, { count })] : [];
   });
+  if (!result.success || toRead.some((count) => count > 0)) return null;
   return counts.length > 0 ? counts.join(", ") : null;
 }
 
@@ -190,8 +195,10 @@ export function STBulkImportModal({ open, onClose }: Props) {
     modified ? ` ${localizeUi("ui.modals.stbulkimportmodal.modifiedValue1", { value1: modified })}` : "";
   const [folderPath, setFolderPath] = useState("");
   const [folderToken, setFolderToken] = useState<string | null>(null);
-  const [phase, setPhase] = useState<Phase>("input");
+  const [step, setPhase] = useState<Phase>("input");
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  // A window that only followed an import has no scan to go back to: it starts over, with the error shown there.
+  const phase = step === "preview" && !scanResult ? "input" : step;
   const [selection, setSelection] = useState<SelectionState>({
     characters: [],
     chats: [],
@@ -363,24 +370,35 @@ export function STBulkImportModal({ open, onClose }: Props) {
     ids.map((id) => scanResult?.[kind as CategoryKey]?.find((item) => item.id === id)?.name),
   );
   const onlySelectedName = selectedNames.length === 1 ? selectedNames[0] : undefined;
-  /** Everything came in and there is nothing to read: say so and close. Otherwise the last step shows it. */
+  /**
+   * Everything came in and there is nothing to read: say so and close. Otherwise the last step shows it. `onlyName`
+   * is the one item this window asked for; an import it only follows may be another window's.
+   */
   const finishImport = useCallback(
-    (result: ImportResult) => {
+    (result: ImportResult, onlyName?: string) => {
       qc.invalidateQueries();
-      const summary = describeWholeImport(result, localizeUi);
+      let summary: string | null;
+      try {
+        summary = describeWholeImport(result, localizeUi);
+      } catch (err) {
+        console.error("[SillyTavern import] Unreadable result", err);
+        setError(localizeUi("ui.modals.stbulkimportmodal.unreadableResult"));
+        setPhase("preview");
+        return;
+      }
       if (summary === null) {
         setImportResult(result);
         setPhase("done");
         return;
       }
       closeIfOpen();
-      if (onlySelectedName) {
-        toast.success(localizeUi("ui.modals.importcharactermodal.importedName", { name: onlySelectedName }));
+      if (onlyName) {
+        toast.success(localizeUi("ui.modals.importcharactermodal.importedName", { name: onlyName }));
       } else {
         toast.success(localizeUi("ui.modals.stbulkimportmodal.importComplete"), { description: summary });
       }
     },
-    [closeIfOpen, localizeUi, onlySelectedName, qc],
+    [closeIfOpen, localizeUi, qc],
   );
 
   // Picks up an import the server is still running when this window lost its progress stream
@@ -497,16 +515,17 @@ export function STBulkImportModal({ open, onClose }: Props) {
             if (line.startsWith("data: ")) dataStr = line.slice(6);
           }
           if (!dataStr) continue;
+          let parsed: unknown;
           try {
-            const parsed = JSON.parse(dataStr);
-            if (eventType === "progress") {
-              setProgress(parsed as ImportProgress);
-            } else if (eventType === "done") {
-              finished = true;
-              finishImport(parsed as ImportResult);
-            }
+            parsed = JSON.parse(dataStr);
           } catch {
-            // Ignore malformed SSE chunks
+            continue; // Ignore malformed SSE chunks
+          }
+          if (eventType === "progress") {
+            setProgress(parsed as ImportProgress);
+          } else if (eventType === "done") {
+            finished = true;
+            finishImport(parsed as ImportResult, onlySelectedName);
           }
         }
       }
@@ -541,6 +560,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
     folderPath,
     folderToken,
     finishImport,
+    onlySelectedName,
     selection,
     skipAlreadyImported,
     followImport,

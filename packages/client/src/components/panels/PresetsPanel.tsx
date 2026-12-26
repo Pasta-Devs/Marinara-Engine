@@ -723,7 +723,10 @@ export function PresetsPanel() {
             throw new Error(localizeUi("ui.panels.functionssection.noFunctionsFoundInFile"));
           }
 
-          const { imported, importedNames, failed, reviews } = await importCustomToolEntries(entries, createCustomTool);
+          const { imported, importedNames, failed, skipped, reviews } = await importCustomToolEntries(
+            entries,
+            createCustomTool,
+          );
           allReviews.push(...reviews);
 
           if (imported > 0) {
@@ -734,9 +737,9 @@ export function PresetsPanel() {
                 imported === 1
                   ? localizeUi("ui.modals.importcharactermodal.importedName", { name: importedNames[0] })
                   : localizeUi("ui.panels.functionssection.importedFunctions", { count: imported }),
-              details: failed,
+              details: [...failed, ...skipped],
               count: imported,
-              partial: imported < entries.length,
+              partial: failed.length > 0 || skipped.length > 0,
             });
           } else {
             nextResults.push({
@@ -749,6 +752,7 @@ export function PresetsPanel() {
                       error: failed[0],
                     })
                   : localizeUi("ui.panels.functionssection.noValidFunctionsFoundInFile"),
+              details: [...failed.slice(1), ...skipped],
             });
           }
         } catch (error) {
