@@ -1,0 +1,713 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import {
+  Check,
+  Circle,
+  Dices,
+  Flag,
+  Gift,
+  Heart,
+  Maximize2,
+  MapPin,
+  Search,
+  Swords,
+  UserPlus,
+  X,
+  Zap,
+} from "lucide-react";
+import { splitGameDmAsides, type GameDmMove, type GameDmMoveKind } from "@marinara-engine/shared";
+import { useUpdateChatMetadata } from "../../hooks/use-chats";
+import { cn } from "../../lib/utils";
+import { GameDmMoveForm, addGameDmMove, useGameDmDraft } from "./GameDmTools";
+
+/** One party member as the DM screen shows it. */
+export interface GameDmScreenMember {
+  name: string;
+  role?: string;
+  hp?: { value: number; max: number } | null;
+  status?: string;
+  stats?: Array<{ name: string; value: number; max?: number }>;
+  inventory?: Array<{ name: string; quantity?: number }>;
+}
+
+/** A fight the DM kept for later (metadata.gameDmFights). */
+export interface GameDmFight {
+  id: string;
+  text: string;
+}
+
+/** What the DM screen shows, read from the running game. */
+export interface GameDmScreenData {
+  party: GameDmScreenMember[];
+  people: Array<{ name: string; emoji?: string; location?: string; reputation?: number }>;
+  place?: string | null;
+  time?: string | null;
+  weather?: string | null;
+  /** The DM's story (setup config dmStory): its list lines are the story plan. */
+  story?: string;
+  /** The story plan step the game is at now (metadata.gameDmBeat). */
+  beat?: number | null;
+  fights?: GameDmFight[];
+}
+
+interface GameDmScreenProps {
+  chatId: string;
+  /** "full": the DM screen over the game. "pane": inside a side panel. */
+  layout: "full" | "pane";
+  /** A pane wide enough for two columns. */
+  wide?: boolean;
+  screen: GameDmScreenData;
+  notes: string;
+  onClose?: () => void;
+  onOpenSettings?: () => void;
+  onOpenFull?: () => void;
+  /** Switch a side panel between its narrow and wide size. */
+  onToggleWide?: () => void;
+}
+
+const BUTTON =
+  "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:ring-[var(--primary)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/50 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-10";
+const PRIMARY =
+  "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60 max-sm:min-h-10";
+const ICON_BUTTON =
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/40 max-sm:size-9";
+const CARD = "rounded-xl bg-[var(--secondary)]/60 p-3 ring-1 ring-[var(--border)]";
+const TITLE = "text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]";
+const CHIP = "inline-flex h-5 items-center rounded-full px-2 text-[0.625rem] font-medium";
+
+const STEP = /^\s*(?:[-*•]|\d+[.)]|#{1,6})\s+(.+)$/u;
+
+/** The story plan: the list lines of the DM's story (- step, 1. step, # step). */
+export function gameDmStorySteps(story: string | undefined): string[] {
+  return (story ?? "")
+    .split("\n")
+    .map((line) => STEP.exec(line)?.[1]?.trim() ?? "")
+    .filter(Boolean)
+    .slice(0, 30);
+}
+
+function stance(reputation: number | undefined): "hostile" | "unfriendly" | "neutral" | "friendly" | "close" {
+  const value = reputation ?? 0;
+  if (value <= -50) return "hostile";
+  if (value < -10) return "unfriendly";
+  if (value <= 10) return "neutral";
+  if (value < 50) return "friendly";
+  return "close";
+}
+const STANCE_COLOR: Record<ReturnType<typeof stance>, string> = {
+  hostile: "bg-red-500/15 text-red-300",
+  unfriendly: "bg-orange-500/15 text-orange-300",
+  neutral: "bg-[var(--accent)] text-[var(--muted-foreground)]",
+  friendly: "bg-emerald-500/15 text-emerald-300",
+  close: "bg-sky-500/15 text-sky-300",
+};
+
+const same = (a: string | null | undefined, b: string | null | undefined) => {
+  const x = (a ?? "").trim().toLowerCase();
+  const y = (b ?? "").trim().toLowerCase();
+  return !!x && !!y && (x.includes(y) || y.includes(x));
+};
+
+/** The DM screen: the party, the scene and story plan, the moves queued for the next message, the people met,
+ *  fights kept for later and private notes. Over the game in full view, or inside a panel. */
+export function GameDmScreen({
+  chatId,
+  layout,
+  wide,
+  screen,
+  notes,
+  onClose,
+  onOpenSettings,
+  onOpenFull,
+  onToggleWide,
+}: GameDmScreenProps) {
+  const { t } = useTranslation();
+  const updateChatMetadata = useUpdateChatMetadata();
+  const draft = useGameDmDraft();
+  const [tab, setTab] = useState<"scene" | "party" | "people" | "notes">("scene");
+  const [move, setMove] = useState<GameDmMove | null>(null);
+  const [notesDraft, setNotesDraft] = useState(notes);
+  useEffect(() => setNotesDraft(notes), [notes]);
+  const [query, setQuery] = useState("");
+  const [roll, setRoll] = useState<number | null>(null);
+
+  const partyNames = useMemo(() => screen.party.map((member) => member.name), [screen.party]);
+  const steps = useMemo(() => gameDmStorySteps(screen.story), [screen.story]);
+  const queued = useMemo(() => (draft ? splitGameDmAsides(draft.text).asides : []), [draft]);
+  const bags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const member of screen.party)
+      for (const item of member.inventory ?? [])
+        counts.set(item.name, (counts.get(item.name) ?? 0) + Math.max(1, item.quantity ?? 1));
+    return [...counts].map(([name, count]) => (count > 1 ? `${count} × ${name}` : name));
+  }, [screen.party]);
+  const people = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = screen.people.filter(
+      (person) => !q || person.name.toLowerCase().includes(q) || (person.location ?? "").toLowerCase().includes(q),
+    );
+    const here = list.filter((person) => same(person.location, screen.place));
+    const elsewhere = list.filter((person) => !same(person.location, screen.place));
+    return { here, elsewhere };
+  }, [query, screen.people, screen.place]);
+
+  const save = (patch: Record<string, unknown>) =>
+    updateChatMetadata.mutateAsync({ id: chatId, ...patch }).catch((error: unknown) => {
+      toast.error(error instanceof Error ? error.message : t("game.dm.panel.saveFailed"));
+    });
+  const queue = (next: GameDmMove) => {
+    if (!addGameDmMove(next)) return;
+    setMove(null);
+    if (draft) toast.success(t("game.dm.screen.queuedToast"));
+  };
+  const pick = (kind: GameDmMoveKind, fields: Partial<GameDmMove> = {}) =>
+    setMove({ kind, who: "", what: "", amount: "", detail: "", ...fields });
+  const unqueue = (aside: string) => {
+    if (!draft) return;
+    const at = draft.text.indexOf(`((${aside}))`);
+    const text =
+      at >= 0
+        ? draft.text.slice(0, at) + draft.text.slice(at + aside.length + 4)
+        : draft.text.replace(/\(\(([\s\S]*?)\)\)/u, (match, inner: string) => (inner.trim() === aside ? "" : match));
+    draft.setText(text.replace(/\n{3,}/gu, "\n\n").trim());
+  };
+  const fights = screen.fights ?? [];
+  const dropFight = (id: string) => void save({ gameDmFights: fights.filter((fight) => fight.id !== id) });
+
+  const section = (id: typeof tab, node: ReactNode, className?: string) => (
+    <div className={cn("flex min-h-0 flex-col gap-3", layout === "full" && tab !== id && "max-lg:hidden", className)}>
+      {node}
+    </div>
+  );
+
+  const party = (
+    <section className="flex flex-col gap-2" aria-labelledby={`${chatId}-dm-party`}>
+      <h3 id={`${chatId}-dm-party`} className={TITLE}>
+        {t("game.dm.screen.party")}
+      </h3>
+      {screen.party.length === 0 && (
+        <p className="text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.noParty")}</p>
+      )}
+      {screen.party.map((member) => {
+        const low = member.hp && member.hp.max > 0 && member.hp.value / member.hp.max < 0.35;
+        return (
+          <div key={member.name} className={cn(CARD, "flex flex-col gap-2")}>
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-[var(--foreground)]">{member.name}</p>
+                {member.role && (
+                  <p className="truncate text-[0.6875rem] text-[var(--muted-foreground)]">{member.role}</p>
+                )}
+              </div>
+              {member.status && (
+                <span className={cn(CHIP, "max-w-[45%] truncate bg-[var(--primary)]/15 text-[var(--primary)]")}>
+                  {member.status}
+                </span>
+              )}
+            </div>
+            {member.hp && member.hp.max > 0 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-[0.625rem] font-semibold text-[var(--muted-foreground)]">
+                  {t("game.dm.screen.hp")}
+                </span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/30" aria-hidden="true">
+                  <div
+                    className={cn("h-full rounded-full", low ? "bg-orange-400" : "bg-emerald-400")}
+                    style={{ width: `${Math.max(0, Math.min(100, (member.hp.value / member.hp.max) * 100))}%` }}
+                  />
+                </div>
+                <span
+                  className={cn("text-xs font-semibold tabular-nums", low ? "text-orange-300" : "text-emerald-300")}
+                >
+                  {t("game.dm.screen.hpValue", { value: member.hp.value, max: member.hp.max })}
+                </span>
+              </div>
+            ) : member.stats?.length ? (
+              <p className="truncate text-[0.6875rem] text-[var(--muted-foreground)]">
+                {member.stats
+                  .slice(0, 3)
+                  .map((stat) =>
+                    t("game.dm.screen.stat", {
+                      name: stat.name,
+                      value: stat.max != null ? `${stat.value}/${stat.max}` : stat.value,
+                    }),
+                  )
+                  .join(" · ")}
+              </p>
+            ) : null}
+            <div className="grid grid-cols-4 gap-1">
+              {(
+                [
+                  ["check", Dices],
+                  ["heal", Heart],
+                  ["hurt", Zap],
+                  ["give", Gift],
+                ] as const
+              ).map(([kind, Icon]) => (
+                <button
+                  key={kind}
+                  type="button"
+                  className={cn(BUTTON, "px-1")}
+                  aria-label={t("game.dm.moves.forWho", { move: t(`game.dm.moves.kind.${kind}`), name: member.name })}
+                  onClick={() => pick(kind, { who: member.name })}
+                >
+                  <Icon size={12} aria-hidden="true" />
+                  <span className="truncate">{t(`game.dm.screen.short.${kind}`)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {bags.length > 0 && (
+        <div className={CARD}>
+          <p className={cn(TITLE, "mb-1")}>{t("game.dm.screen.bags")}</p>
+          <p className="text-xs leading-relaxed text-[var(--foreground)]">{bags.join(" · ")}</p>
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <button type="button" className={BUTTON} onClick={() => setRoll(1 + Math.floor(Math.random() * 20))}>
+          <Dices size={12} aria-hidden="true" />
+          {t("game.dm.screen.secretRoll")}
+        </button>
+        {roll != null && (
+          <span className="text-xs text-[var(--muted-foreground)]" role="status">
+            {t("game.dm.screen.secretRollResult", { value: roll })}
+          </span>
+        )}
+      </div>
+    </section>
+  );
+
+  const scene = (
+    <div className={cn(CARD, "flex flex-col gap-1")}>
+      <p className={TITLE}>{t("game.dm.screen.now")}</p>
+      <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--foreground)]">
+        <MapPin size={13} className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
+        {screen.place || t("game.dm.screen.noPlace")}
+      </p>
+      {(screen.time || screen.weather) && (
+        <p className="text-xs text-[var(--muted-foreground)]">
+          {[
+            screen.time && t("game.dm.screen.time", { value: screen.time }),
+            screen.weather && t("game.dm.screen.weather", { value: screen.weather }),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
+    </div>
+  );
+
+  const plan = (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className={TITLE}>{t("game.dm.screen.plan")}</h3>
+        {onOpenSettings && (
+          <button type="button" className="text-xs text-[var(--primary)] hover:underline" onClick={onOpenSettings}>
+            {t("game.dm.screen.editPlan")}
+          </button>
+        )}
+      </div>
+      {steps.length === 0 ? (
+        <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("game.dm.screen.noPlan")}</p>
+      ) : (
+        <ol className="flex flex-col gap-0.5">
+          {steps.map((step, index) => {
+            const at = screen.beat ?? -1;
+            const done = index < at;
+            const now = index === at;
+            return (
+              <li key={`${index}-${step}`}>
+                <button
+                  type="button"
+                  aria-pressed={now}
+                  title={t("game.dm.screen.setNow")}
+                  onClick={() => void save({ gameDmBeat: now ? null : index })}
+                  className={cn(
+                    "flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left text-xs transition-colors hover:bg-[var(--accent)]",
+                    done && "text-[var(--muted-foreground)]",
+                    now && "font-semibold text-[var(--foreground)]",
+                  )}
+                >
+                  {done ? (
+                    <Check size={13} className="mt-px shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Circle
+                      size={13}
+                      className={cn("mt-px shrink-0", now && "fill-[var(--primary)] text-[var(--primary)]")}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="min-w-0 flex-1">{step}</span>
+                  {now && (
+                    <span className={cn(CHIP, "bg-[var(--primary)]/15 text-[var(--primary)]")}>
+                      {t("game.dm.screen.nowChip")}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+
+  const queueBox = (
+    <section className="flex flex-col gap-1.5 rounded-xl border border-dashed border-[var(--primary)]/45 bg-[var(--primary)]/5 p-3">
+      <h3 className={cn(TITLE, "text-[var(--primary)]")}>{t("game.dm.screen.queued")}</h3>
+      {!draft ? (
+        <p className="text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.noComposer")}</p>
+      ) : queued.length === 0 ? (
+        <p className="text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.queueEmpty")}</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {queued.map((aside, index) => (
+            <li
+              key={`${index}-${aside}`}
+              className="flex items-start gap-2 rounded-lg bg-[var(--background)]/50 px-2 py-1.5 text-xs text-[var(--foreground)]"
+            >
+              <span className="min-w-0 flex-1 leading-relaxed">{aside}</span>
+              <button
+                type="button"
+                className={ICON_BUTTON}
+                aria-label={t("game.dm.screen.unqueue")}
+                onClick={() => unqueue(aside)}
+              >
+                <X size={12} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-[0.625rem] text-[var(--muted-foreground)]">{t("game.dm.screen.queuedHelp")}</p>
+    </section>
+  );
+
+  const moves = (
+    <section className="flex flex-col gap-2">
+      <h3 className={TITLE}>{t("game.dm.screen.quick")}</h3>
+      <div className={cn("grid gap-1.5", layout === "full" || wide ? "grid-cols-3" : "grid-cols-2")}>
+        {(
+          [
+            ["check", Dices],
+            ["fight", Swords],
+            ["npc", UserPlus],
+            ["scene", MapPin],
+            ["give", Gift],
+            ["end", Flag],
+          ] as const
+        ).map(([kind, Icon]) => (
+          <button
+            key={kind}
+            type="button"
+            className={cn(BUTTON, "min-h-9")}
+            aria-pressed={move?.kind === kind}
+            onClick={() => pick(kind)}
+          >
+            <Icon size={12} aria-hidden="true" />
+            <span className="truncate">{t(`game.dm.moves.kind.${kind}`)}</span>
+          </button>
+        ))}
+      </div>
+      {move && (
+        <div className="relative rounded-xl bg-[var(--secondary)]/60 p-3 pr-8 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]">
+          <GameDmMoveForm
+            move={move}
+            partyNames={partyNames}
+            onChange={setMove}
+            onAdd={queue}
+            addClassName={cn(PRIMARY, "disabled:opacity-40")}
+          />
+          <button
+            type="button"
+            className={cn(ICON_BUTTON, "absolute right-1 top-1")}
+            aria-label={t("game.dm.moves.close")}
+            onClick={() => setMove(null)}
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
+    </section>
+  );
+
+  const personRow = (person: GameDmScreenData["people"][number]) => (
+    <li key={person.name} className="flex items-center gap-2 px-2.5 py-1.5">
+      <span aria-hidden="true" className="w-4 text-center">
+        {person.emoji || "•"}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs font-medium text-[var(--foreground)]">{person.name}</p>
+        {person.location && (
+          <p className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{person.location}</p>
+        )}
+      </div>
+      <span className={cn(CHIP, STANCE_COLOR[stance(person.reputation)])}>
+        {t(`game.dm.screen.stance.${stance(person.reputation)}`)}
+      </span>
+      <button
+        type="button"
+        className={ICON_BUTTON}
+        title={t("game.dm.moves.kind.npc")}
+        aria-label={t("game.dm.moves.forWho", { move: t("game.dm.moves.kind.npc"), name: person.name })}
+        onClick={() => queue({ kind: "npc", what: person.name })}
+      >
+        <UserPlus size={13} />
+      </button>
+    </li>
+  );
+
+  const peopleBox = (
+    <section className="flex min-h-0 flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={TITLE}>
+          {t("game.dm.screen.people")}
+          {screen.people.length > 0 && (
+            <span className="ml-1 font-normal normal-case tracking-normal">
+              {t("game.dm.screen.count", { count: screen.people.length })}
+            </span>
+          )}
+        </h3>
+        <button type="button" className={cn(BUTTON, "min-h-7 px-2")} onClick={() => pick("npc")}>
+          <UserPlus size={12} aria-hidden="true" />
+          {t("game.dm.screen.addPerson")}
+        </button>
+      </div>
+      {screen.people.length > 6 && (
+        <label className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] px-2.5 ring-1 ring-[var(--border)] focus-within:ring-[var(--primary)]/40">
+          <Search size={12} className="text-[var(--muted-foreground)]" aria-hidden="true" />
+          <span className="sr-only">{t("game.dm.screen.findPerson")}</span>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("game.dm.screen.findPerson")}
+            className="min-h-8 w-full bg-transparent text-xs text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
+          />
+        </label>
+      )}
+      {screen.people.length === 0 ? (
+        <p className="text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.noPeople")}</p>
+      ) : (
+        <div
+          className={cn(
+            "flex flex-col gap-2 overflow-y-auto",
+            layout === "full" ? "min-h-0 lg:max-h-[38vh]" : "max-h-72",
+          )}
+        >
+          {people.here.length > 0 && (
+            <div>
+              <p className="mb-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                {t("game.dm.screen.here")}
+              </p>
+              <ul className="flex flex-col divide-y divide-[var(--border)] rounded-xl ring-1 ring-[var(--border)]">
+                {people.here.map(personRow)}
+              </ul>
+            </div>
+          )}
+          {people.elsewhere.length > 0 && (
+            <div>
+              {people.here.length > 0 && (
+                <p className="mb-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                  {t("game.dm.screen.elsewhere")}
+                </p>
+              )}
+              <ul className="flex flex-col divide-y divide-[var(--border)] rounded-xl ring-1 ring-[var(--border)]">
+                {people.elsewhere.map(personRow)}
+              </ul>
+            </div>
+          )}
+          {people.here.length + people.elsewhere.length === 0 && (
+            <p className="text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.noMatch")}</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+
+  const fightsBox = (
+    <section className="flex flex-col gap-2">
+      <h3 className={TITLE}>{t("game.dm.screen.fights")}</h3>
+      {fights.length === 0 ? (
+        <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("game.dm.screen.noFights")}</p>
+      ) : (
+        fights.map((fight) => (
+          <div key={fight.id} className={cn(CARD, "flex flex-col gap-2")}>
+            <p className="line-clamp-4 whitespace-pre-line text-xs leading-relaxed text-[var(--foreground)]">
+              {fight.text}
+            </p>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                className={PRIMARY}
+                onClick={() => {
+                  queue({ kind: "fight", what: fight.text.split("\n").join("; ") });
+                  dropFight(fight.id);
+                }}
+              >
+                <Swords size={12} aria-hidden="true" />
+                {t("game.dm.screen.startFight")}
+              </button>
+              <button type="button" className={BUTTON} onClick={() => dropFight(fight.id)}>
+                {t("game.dm.screen.dropFight")}
+              </button>
+            </div>
+          </div>
+        ))
+      )}
+    </section>
+  );
+
+  const notesBox = (
+    <section className="flex min-h-0 flex-1 flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={`${chatId}-dm-notes`} className={TITLE}>
+          {t("game.dm.screen.notes")}
+        </label>
+        <span className="text-[0.625rem] text-[var(--muted-foreground)]">{t("game.dm.screen.notesShort")}</span>
+      </div>
+      <textarea
+        id={`${chatId}-dm-notes`}
+        value={notesDraft}
+        onChange={(event) => setNotesDraft(event.target.value)}
+        onBlur={() => {
+          if (notesDraft !== notes) void save({ gameDmNotes: notesDraft });
+        }}
+        maxLength={12000}
+        placeholder={t("game.dm.screen.notesPlaceholder")}
+        className={cn(
+          "w-full flex-1 resize-none rounded-xl bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40",
+          layout === "full" ? "min-h-32" : "min-h-28",
+        )}
+      />
+    </section>
+  );
+
+  const difficulty = (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
+      <span className={TITLE}>{t("game.dm.screen.dcTitle")}</span>
+      {(
+        [
+          ["easy", 10],
+          ["medium", 15],
+          ["hard", 20],
+          ["veryHard", 25],
+        ] as const
+      ).map(([level, dc]) => (
+        <span key={dc}>
+          {t(`game.dm.screen.dc.${level}`)} <b className="text-[var(--foreground)]">{dc}</b>
+        </span>
+      ))}
+    </p>
+  );
+
+  if (layout === "pane") {
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">{scene}</div>
+          {onToggleWide && (
+            <button type="button" className={cn(BUTTON, "shrink-0")} aria-pressed={!!wide} onClick={onToggleWide}>
+              {t(wide ? "game.dm.screen.narrow" : "game.dm.screen.wide")}
+            </button>
+          )}
+          {onOpenFull && (
+            <button type="button" className={cn(BUTTON, "shrink-0")} onClick={onOpenFull}>
+              <Maximize2 size={12} aria-hidden="true" />
+              {t("game.dm.screen.fullView")}
+            </button>
+          )}
+        </div>
+        <div className={cn("grid gap-4", wide ? "grid-cols-2" : "grid-cols-1")}>
+          <div className="flex min-w-0 flex-col gap-4">
+            {party}
+            {queueBox}
+            {moves}
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            {plan}
+            {peopleBox}
+            {fightsBox}
+            {notesBox}
+          </div>
+        </div>
+        {difficulty}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--border)] px-4 py-3">
+        <h2 className="text-lg font-semibold text-[var(--foreground)]">{t("game.dm.screen.title")}</h2>
+        <p className="min-w-0 flex-1 truncate text-xs text-[var(--muted-foreground)]">
+          {[screen.place, screen.time, screen.weather].filter(Boolean).join(" · ")}
+        </p>
+        {onOpenSettings && (
+          <button type="button" className={BUTTON} onClick={onOpenSettings}>
+            {t("game.dm.screen.settings")}
+          </button>
+        )}
+        <button type="button" className={BUTTON} onClick={onClose} aria-keyshortcuts="Escape">
+          <X size={12} aria-hidden="true" />
+          {t("game.dm.screen.close")}
+        </button>
+        <nav
+          className="flex w-full gap-1 rounded-lg bg-[var(--secondary)] p-1 lg:hidden"
+          aria-label={t("game.dm.screen.title")}
+        >
+          {(["scene", "party", "people", "notes"] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              onClick={() => setTab(id)}
+              className={cn(
+                "min-h-9 flex-1 rounded-md text-xs font-medium transition-colors",
+                tab === id
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                  : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
+              )}
+            >
+              {t(`game.dm.screen.tab.${id}`)}
+            </button>
+          ))}
+        </nav>
+      </header>
+      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] lg:overflow-hidden">
+        {section("party", party, "lg:overflow-y-auto")}
+        {section(
+          "scene",
+          <>
+            {scene}
+            {plan}
+            {queueBox}
+            {moves}
+          </>,
+          "lg:overflow-y-auto",
+        )}
+        <div
+          className={cn(
+            "flex min-h-0 flex-col gap-4 lg:overflow-y-auto",
+            tab !== "people" && tab !== "notes" && "max-lg:hidden",
+          )}
+        >
+          <div className={cn("flex flex-col gap-4", tab !== "people" && "max-lg:hidden")}>
+            {peopleBox}
+            {fightsBox}
+          </div>
+          <div className={cn("flex min-h-0 flex-1 flex-col", tab !== "notes" && "max-lg:hidden")}>{notesBox}</div>
+        </div>
+      </div>
+      <footer className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] px-4 py-2.5">
+        <div className="min-w-0 flex-1 max-sm:hidden">{difficulty}</div>
+        <span className="text-[0.625rem] text-[var(--muted-foreground)] max-lg:hidden">{t("game.dm.screen.keys")}</span>
+        <button type="button" className={cn(PRIMARY, "max-sm:flex-1")} onClick={onClose}>
+          {t("game.dm.screen.back")}
+        </button>
+      </footer>
+    </div>
+  );
+}

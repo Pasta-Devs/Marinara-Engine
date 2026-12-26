@@ -340,6 +340,7 @@ export function OvGamePane({
   const tab = storedTab === "dm" && !dm ? "party" : storedTab;
   const tabs = dm ? [...TABS, DM_TAB] : TABS;
   const setTab = useOverhaulStore((state) => state.setGamePaneTab);
+  const wide = useOverhaulStore((state) => state.gamePaneWide) && tab === "dm";
   const setOpen = useOverhaulStore((state) => state.setGamePaneOpen);
   // When the Library or the chat list (or a narrow window) leaves the scene under GAME_SCENE_MIN_WIDTH beside
   // the pane, the pane folds away to its top-bar button and comes back by itself once there is room again
@@ -471,7 +472,7 @@ export function OvGamePane({
   return (
     <aside
       ref={paneRef}
-      className={cn("ov-gpane", overlay && "is-overlay")}
+      className={cn("ov-gpane", overlay && "is-overlay", wide && "is-wide")}
       aria-label={localizeUi("ui.overhaul.ovgamepane.gamePane")}
     >
       <div className="ov-gpane__head">

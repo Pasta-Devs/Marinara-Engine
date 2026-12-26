@@ -91,6 +91,7 @@ import {
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { getMapId, useGameModeStore } from "../../stores/game-mode.store";
 import { useGameAssetStore } from "../../stores/game-asset.store";
@@ -358,7 +359,8 @@ import { GameNarration } from "./GameNarration";
 import { formatNarration } from "./game-narration-format";
 import { GameInput } from "./GameInput";
 import type { GameDmAssist } from "./GameDmTools";
-import { GameDmPanel, type GameDmScreenData } from "./GameDmPanel";
+import { GameDmPanel } from "./GameDmPanel";
+import { GameDmScreen, type GameDmFight, type GameDmScreenData } from "./GameDmScreen";
 import { GameMapPanel, MobileMapButton } from "./GameMap";
 import { GameProgressClocks } from "./GameProgressClocks";
 import { GamePartyBar } from "./GamePartyBar";
@@ -389,7 +391,6 @@ import { readSetupDismissed, writeSetupDismissed } from "../../lib/game-setup-di
 import { reopenedGameSetupMetadata } from "../../lib/game-setup-share";
 import { GameStoryboardBackgroundVisual, GameStoryboardInlineViewer } from "./GameStoryboardViewer";
 import { GameVolumeMixer } from "./GameVolumeMixer";
-import { createPortal } from "react-dom";
 import { useOverhaulLook, useOverhaulStore } from "../../stores/overhaul.store";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { OvGamePane } from "../overhaul/GamePane";
@@ -9498,10 +9499,44 @@ function GameSurfaceComponent({
     },
     [activeChatId, chatMeta.gameDmNotes, t, updateChatMetadata],
   );
-  const openDmScreen = useCallback(() => {
+  // The DM screen opens over the whole game; D opens it and Esc closes it.
+  const [dmScreenOpen, setDmScreenOpen] = useState(false);
+  const dmPaneWide = useOverhaulStore((state) => state.gamePaneWide);
+  const openDmScreen = useCallback(() => setDmScreenOpen(true), []);
+  const openDmSettings = useCallback(() => {
+    setDmScreenOpen(false);
     setSessionPanelTab("dm");
     useFloatingWindowStore.getState().openWindow(CHAT_CONTROL_WINDOW_IDS.session);
   }, []);
+  const handleKeepDmFight = useCallback(
+    (text: string) => {
+      if (!activeChatId || !text.trim()) return;
+      const current = Array.isArray(chatMeta.gameDmFights) ? (chatMeta.gameDmFights as GameDmFight[]) : [];
+      const fight = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, text: text.trim() };
+      updateChatMetadata.mutate(
+        { id: activeChatId, gameDmFights: [...current, fight].slice(-12) },
+        { onSuccess: () => toast.success(t("game.dm.tools.fightKept")) },
+      );
+    },
+    [activeChatId, chatMeta.gameDmFights, t, updateChatMetadata],
+  );
+  useEffect(() => {
+    if (gameDm.mode === "ai") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (event.key === "Escape" && dmScreenOpen) {
+        event.preventDefault();
+        setDmScreenOpen(false);
+      } else if ((event.key === "d" || event.key === "D") && !dmScreenOpen) {
+        event.preventDefault();
+        setDmScreenOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dmScreenOpen, gameDm.mode]);
   const dmPartyNames = useMemo(() => [...new Set(partyMembers.map((member) => member.name))], [partyMembers]);
 
   /** Whose bags the inventory screen shows: the player first (no holder), then the party in order,
@@ -11692,7 +11727,26 @@ function GameSurfaceComponent({
   const dmScreen = useMemo<GameDmScreenData | undefined>(() => {
     if (gameDm.mode === "ai") return undefined;
     return {
-      party: partyMembers.map((member) => ({ name: member.name, stats: partyCards[member.id]?.stats })),
+      party: partyMembers.map((member) => {
+        const card = partyCards[member.id];
+        const sheetHp = card?.gameCard?.rpgStats?.hp;
+        const statHp = card?.stats?.find((stat) => /^(hp|health|hit points)$/iu.test(stat.name.trim()));
+        const hp = sheetHp ?? (statHp && statHp.max != null ? { value: statHp.value, max: statHp.max } : null);
+        const role = [
+          card?.gameCard?.class,
+          card?.level != null ? t("game.dm.screen.level", { level: card.level }) : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return {
+          name: member.name,
+          role: role || undefined,
+          hp,
+          status: card?.status || undefined,
+          stats: card?.stats,
+          inventory: card?.inventory,
+        };
+      }),
       people: npcs.map((npc) => ({
         name: npc.name,
         emoji: npc.emoji,
@@ -11702,8 +11756,23 @@ function GameSurfaceComponent({
       place: gameSnapshot?.location ?? null,
       time: gameSnapshot?.time ?? null,
       weather: gameSnapshot?.weather ?? null,
+      story: gameDm.story,
+      beat: typeof chatMeta.gameDmBeat === "number" ? chatMeta.gameDmBeat : null,
+      fights: Array.isArray(chatMeta.gameDmFights) ? (chatMeta.gameDmFights as GameDmFight[]) : [],
     };
-  }, [gameDm.mode, partyMembers, partyCards, npcs, gameSnapshot?.location, gameSnapshot?.time, gameSnapshot?.weather]);
+  }, [
+    gameDm.mode,
+    gameDm.story,
+    partyMembers,
+    partyCards,
+    npcs,
+    gameSnapshot?.location,
+    gameSnapshot?.time,
+    gameSnapshot?.weather,
+    chatMeta.gameDmBeat,
+    chatMeta.gameDmFights,
+    t,
+  ]);
 
   const handleSaveCharacterSheet = useCallback(
     async (
@@ -14296,6 +14365,8 @@ function GameSurfaceComponent({
               multiplayer={hostedRoom}
               screen={dmScreen}
               notes={typeof chatMeta.gameDmNotes === "string" ? chatMeta.gameDmNotes : ""}
+              wide
+              onOpenFull={openDmScreen}
             />
           </div>
         ) : (
@@ -14873,6 +14944,9 @@ function GameSurfaceComponent({
                   multiplayer={hostedRoom}
                   screen={dmScreen}
                   notes={typeof chatMeta.gameDmNotes === "string" ? chatMeta.gameDmNotes : ""}
+                  wide={dmPaneWide}
+                  onToggleWide={() => useOverhaulStore.getState().setGamePaneWide(!dmPaneWide)}
+                  onOpenFull={openDmScreen}
                 />
               ),
             }
@@ -15725,6 +15799,7 @@ function GameSurfaceComponent({
                                   onDmAssist={handleDmAssist}
                                   dmPartyNames={dmPartyNames}
                                   onDmNote={handleDmNote}
+                                  onKeepDmFight={handleKeepDmFight}
                                   onOpenDmScreen={openDmScreen}
                                 />
                               )
@@ -15842,6 +15917,7 @@ function GameSurfaceComponent({
                               onDmAssist={handleDmAssist}
                               dmPartyNames={dmPartyNames}
                               onDmNote={handleDmNote}
+                              onKeepDmFight={handleKeepDmFight}
                               onOpenDmScreen={openDmScreen}
                             />
                           )
@@ -16422,6 +16498,34 @@ function GameSurfaceComponent({
           </>
         )}
       </div>
+      {dmScreenOpen &&
+        dmScreen &&
+        activeChatId &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[80] flex bg-black/60 p-0 backdrop-blur-sm sm:p-4 lg:p-6"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setDmScreenOpen(false);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("game.dm.screen.title")}
+              className="mx-auto flex h-full w-full max-w-[1500px] flex-col overflow-hidden bg-[var(--background)] shadow-2xl ring-1 ring-[var(--border)] sm:rounded-2xl"
+            >
+              <GameDmScreen
+                chatId={activeChatId}
+                layout="full"
+                screen={dmScreen}
+                notes={typeof chatMeta.gameDmNotes === "string" ? chatMeta.gameDmNotes : ""}
+                onClose={() => setDmScreenOpen(false)}
+                onOpenSettings={openDmSettings}
+              />
+            </div>
+          </div>,
+          document.body,
+        )}
     </ExperienceMapPackProviders>,
   );
 }
