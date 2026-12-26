@@ -558,7 +558,7 @@ final class IPhoneTests: QCTestCase {
             app.webViews.buttons["Share image"].tap()
             let button = app.buttons["Save Image"]
             let cell = app.cells["Save Image"]
-            try waitFor("the share sheet's Save Image", timeout: 30) { button.exists || cell.exists }
+            try waitFor("the share sheet's Save Image") { button.exists || cell.exists }
             shot("13-share-sheet")
             (button.exists ? button : cell).tap()
             try allowPrompt(reason: "Save Image")
@@ -592,7 +592,7 @@ final class IPhoneTests: QCTestCase {
                     + "(error) => { window.qcMicrophone = error.name }); return true"
             )
             func answer() throws -> String { try js("return window.qcMicrophone") as? String ?? "" }
-            try waitFor("the system's prompt or the page's answer", timeout: 30) {
+            try waitFor("the system's prompt or the page's answer") {
                 try springboard.alerts.firstMatch.exists || !answer().isEmpty
             }
             if springboard.alerts.firstMatch.exists {

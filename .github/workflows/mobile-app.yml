@@ -615,10 +615,10 @@ jobs:
   # On GitHub they run in parts side by side, each on a Mac of its own. Every part builds the Engine and
   # the debug app for itself, in under three minutes, and then boots its simulator:
   # - interface: the Engine's files, then the interface on the core.
-  # - this-phone: the choice of the Engine on this phone, and most of FilesTests. It alone builds, checks and uploads the
-  #   release build.
-  # - iphone: the core's HTTP, the times of the starts and the client on the iPhone.
-  # - ipad: the two longest tests of FilesTests on the iPhone, then the client and the pictures on the iPad.
+  # - this-phone: the choice of the Engine on this phone, and FilesTests. It alone builds, checks and uploads the release
+  #   build.
+  # - iphone: the core's HTTP, the times of the starts, the client on the iPhone and a reply's notification.
+  # - ipad: the client and the pictures on the iPad.
   # A part that fails fails the run, and the others run to their end. The organization's plan runs five macOS jobs at a
   # time, for all pull requests together, so a new check goes into the part that ends first and not into one more part.
   #
@@ -778,10 +778,12 @@ jobs:
           tail -50 "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log"; exit 1
 
       # After the builds, not beside them: a simulator's first boot keeps GitHub's Mac (3 cores, 7 GB of memory) busy for
-      # about 20 minutes, and builds beside it take longer than the two in a row. The checks run meanwhile, those that time
-      # the app last. The keyboard's setting is the Simulator app's, for every simulator, so a developer's Mac keeps its own.
+      # about 20 minutes, and builds beside it take longer than the two in a row. The checks run meanwhile, in an order that
+      # leaves those with dialogs of iOS's own or with a time limit for later. The keyboard's setting is the Simulator app's,
+      # for every simulator, so a developer's Mac keeps its own.
       - name: Boot the iPhone simulator
         id: iphone
+        if: matrix.part != 'ipad'
         run: |
           [ "$GITHUB_ACTIONS" != true ] || defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl boot "$IPHONE"
@@ -827,10 +829,14 @@ jobs:
           node mobile/scripts/ios-launch-times.mjs --device "$IPHONE" --engine "http://127.0.0.1:$QC_PORT" \
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # UI tests on an app that was never opened: the debug build, then the release build, which has no driver and is seen
-      # through the screen alone. Xcode tests a folder of products, so this uses a copy of it, in which the release build,
-      # signed to run on this machine, takes the debug build's place. Pictures of the screen take Xcode less time to put
-      # away than the film it makes otherwise.
+      # UI tests on an app that was never opened: the release build, which has no driver and is seen through the screen
+      # alone, then the debug build. Xcode tests a folder of products, so this uses a copy of it, in which the release build,
+      # signed to run on this machine, first takes the debug build's place. Pictures of the screen take Xcode less time to
+      # put away than the film it makes otherwise.
+      # The order gives GitHub's Mac time after the simulator's first boot: iOS can take over half a minute there to show a
+      # dialog of its own. The release build's test needs none, and the client waits half a minute for iOS's question about
+      # notifications, which testTheChoice answers. FilesTests' own test of them runs last in the part iphone, for the same
+      # reason. A new test of FilesTests runs here.
       - name: Choose the Engine on this phone, as a person does
         id: check-this-phone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' && matrix.part == 'this-phone' }}
@@ -849,14 +855,14 @@ jobs:
             xcodebuild test-without-building -xctestrun "$products"/*.xctestrun -destination "id=$IPHONE" "${@:2}" \
               -derivedDataPath "$RUNNER_TEMP/this-phone" -resultBundlePath "$RUNNER_TEMP/$1.xcresult" || failed=1
           }
-          run this-phone -only-testing:AppUITests/ThisPhoneTests/testTheChoice
-          # The step "Move files in and out ..." runs those two, in a part that has the time. A new test runs here.
-          run files -only-testing:AppUITests/FilesTests -skip-testing:AppUITests/FilesTests/testFilesInAndOut \
-            -skip-testing:AppUITests/FilesTests/testNotifications
           rm -r "$app"
           cp -cR "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$app"
           codesign --force --deep --sign - "$app"
           run this-phone-release -only-testing:AppUITests/ThisPhoneTests/testTheReleaseBuild
+          rm -r "$app"
+          cp -cR "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" "$app"
+          run files -only-testing:AppUITests/FilesTests -skip-testing:AppUITests/FilesTests/testNotifications
+          run this-phone -only-testing:AppUITests/ThisPhoneTests/testTheChoice
           xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
           exit "$failed"
 
@@ -872,23 +878,23 @@ jobs:
           # The authority of the stand-in site that the app must trust.
           xcrun simctl keychain "$IPHONE" add-root-cert "$RUNNER_TEMP/sites/ca.pem"
           TEST_RUNNER_ENGINE_REMOTE="$QC_REMOTE" TEST_RUNNER_ENGINE_PASSWORD="$QC_PASSWORD" \
-            xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPHONE" \
-            -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/IPhoneTests \
-            -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
+            xcodebuild test-without-building -xctestrun "$RUNNER_TEMP"/debug/Build/Products/*.xctestrun \
+            -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug" \
+            -only-testing:AppUITests/IPhoneTests -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
 
-      # The two tests of FilesTests that the step of this phone's choice leaves out. They start with an app that was never
-      # opened, and iOS has not asked it about notifications.
-      - name: Move files in and out and show notifications on the iPhone, as a person does
+      # The test of FilesTests that the step of this phone's choice leaves out. It starts with an app that was never opened,
+      # and that iOS has not asked about notifications.
+      - name: Show that a reply is ready on the iPhone, off the screen
         id: check-notifications
-        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && matrix.part == 'ipad' }}
-        timeout-minutes: 20
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' && matrix.part == 'iphone' }}
+        timeout-minutes: 15
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
         run: |
           xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
-          xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPHONE" \
-            -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/FilesTests/testFilesInAndOut \
-            -only-testing:AppUITests/FilesTests/testNotifications -resultBundlePath "$RUNNER_TEMP/files-iphone.xcresult"
+          xcodebuild test-without-building -xctestrun "$RUNNER_TEMP"/debug/Build/Products/*.xctestrun \
+            -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug" \
+            -only-testing:AppUITests/FilesTests/testNotifications -resultBundlePath "$RUNNER_TEMP/notifications.xcresult"
 
       # Runs after a failed iPhone step too, so that one run shows both. The iPhone is shut down first: two simulators at
       # once slow GitHub's Mac down so much that checks fail.
@@ -903,14 +909,14 @@ jobs:
           xcrun simctl shutdown "$IPHONE" || true
           xcrun simctl boot "$IPAD"
           xcrun simctl bootstatus "$IPAD" -b
-          xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPAD" \
-            -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/IPadTests \
-            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult" || failed=1
+          xcodebuild test-without-building -xctestrun "$RUNNER_TEMP"/debug/Build/Products/*.xctestrun \
+            -destination "id=$IPAD" -derivedDataPath "$RUNNER_TEMP/debug" \
+            -only-testing:AppUITests/IPadTests -resultBundlePath "$RUNNER_TEMP/ipad.xcresult" || failed=1
           # The test of this phone's own Engine starts with an app that was never opened. A share sheet is a popover here.
           xcrun simctl uninstall "$IPAD" net.marinaraengine.app || true
-          xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPAD" \
-            -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/FilesTests/testPictures \
-            -resultBundlePath "$RUNNER_TEMP/files-ipad.xcresult" || failed=1
+          xcodebuild test-without-building -xctestrun "$RUNNER_TEMP"/debug/Build/Products/*.xctestrun \
+            -destination "id=$IPAD" -derivedDataPath "$RUNNER_TEMP/debug" \
+            -only-testing:AppUITests/FilesTests/testPictures -resultBundlePath "$RUNNER_TEMP/files-ipad.xcresult" || failed=1
           exit "$failed"
 
       # Without the simulators: beside one, reading a test's result took GitHub's Mac up to three minutes.
@@ -922,7 +928,7 @@ jobs:
           xcrun simctl shutdown "$IPAD" || true
           mkdir -p "$QC_OUT"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log" "$QC_OUT/" 2>/dev/null || true
-          for device in this-phone files this-phone-release iphone files-iphone ipad files-ipad; do
+          for device in this-phone files this-phone-release iphone notifications ipad files-ipad; do
             bundle="$RUNNER_TEMP/$device.xcresult"
             [ -d "$bundle" ] || continue
             xcrun xcresulttool export attachments --path "$bundle" --output-path "$QC_OUT/$device" || continue

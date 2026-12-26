@@ -566,7 +566,7 @@ class QCTestCase: XCTestCase {
     /// prompt stays: the system can drop a tap while the prompt is still coming up.
     func allowPrompt(reason: String) throws {
         let first = springboard.alerts.firstMatch
-        try waitFor("the system's prompt", timeout: 30) { first.exists }
+        try waitFor("the system's prompt") { first.exists }
         // By its own title from here on, because another prompt can follow it.
         let alert = springboard.alerts.matching(NSPredicate(format: "label == %@", first.label)).firstMatch
         let text = ([alert.label] + alert.staticTexts.allElementsBoundByIndex.map(\.label)).joined(separator: " | ")

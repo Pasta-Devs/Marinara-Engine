@@ -214,7 +214,7 @@ final class FilesTests: QCTestCase {
             XCTAssertEqual(try replySwitch(), "off default")
             XCTAssertFalse(springboard.alerts.firstMatch.exists)
             try tapReplySwitch()
-            try waitFor("iOS's question", timeout: 30) { springboard.alerts.firstMatch.exists }
+            try waitFor("iOS's question") { springboard.alerts.firstMatch.exists }
             shot("files-5-notifications-question")
             try allowPrompt(reason: "Would Like to Send You Notifications")
             XCTAssertEqual(try replySwitch(after: "Notifications are on for generation completions."), "on granted")
@@ -520,7 +520,7 @@ final class FilesTests: QCTestCase {
         // iOS asks where a picture comes from first.
         let files = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Choose File'")).firstMatch
         let cell = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH %@", file)).firstMatch
-        try waitFor("the file picker", timeout: 30) {
+        try waitFor("the file picker") {
             if files.exists { files.tap() }
             return cell.exists
         }
