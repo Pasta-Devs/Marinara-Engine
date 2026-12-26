@@ -60,7 +60,7 @@ const { buildMariSystemPrompt, isMutatingWorkspaceCommand, ProfessorMariWorkspac
   await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
 const { SOURCE_MODE_CHECK_REFUSAL, SOURCE_MODE_DEPENDENCY_REFUSAL, SOURCE_MODE_FILE_REFUSAL, SOURCE_MODE_NO_GIT } =
   await import("../../../packages/server/src/services/professor-mari/workspace-change-policy.js");
-const { SOURCE_MODE_BUILDING_REFUSAL } =
+const { SOURCE_MODE_APPROVAL_REFUSAL, SOURCE_MODE_BUILDING_REFUSAL } =
   await import("../../../packages/server/src/services/professor-mari/source-mode-cli.js");
 const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
 
@@ -178,6 +178,11 @@ try {
         const staged = await works("write", { path: "package.json", content: "{}\n" });
         assert.match(staged, /approval/iu);
         assert.match(read("source", "3.0.0-01234567", "package.json"), /marinara-engine/u, "and it is not changed");
+        // The restart after a build would lose the change that waits.
+        sent.length = 0;
+        await refused("bash", { command: "mari source rebuild" }, SOURCE_MODE_APPROVAL_REFUSAL);
+        assert.deepEqual(sent, []);
+        for (const { id } of service.getSecurityReviews()) service.rejectSecurityReview(id);
         const built = { path: "packages/server/dist/index.js", content: "planted" };
         await refused("write", built, "Build files are generated");
       },
@@ -261,8 +266,16 @@ try {
           // Where this computer has no sandbox, that is what a shell command hears.
           await refused("bash", { command: "echo half > packages/server/src/half.ts" }, /building the copy|sandbox/iu);
           assert.equal(read("source", "3.0.0-01234567", path), before);
+
+          // Stopped while the app is asked how source mode is, she changes nothing either.
+          work = null;
+          const stop = new AbortController();
+          reply = () => void stop.abort(new Error("stopped"));
+          assert.equal((await run("write", { path, content: "half\n" }, stop.signal)).success, false);
+          assert.equal(read("source", "3.0.0-01234567", path), before);
         } finally {
           work = null;
+          reply = () => undefined;
         }
       },
     },
@@ -323,7 +336,7 @@ try {
           assert.equal(changes(command), true, command);
           const { request, output } = await asked(command, { answer: "accepted" });
           assert.equal(request?.name, "source-mode:rebuild", command);
-          assert.match(output, /restarts the Engine once you have finished this reply/u);
+          assert.match(output, /once you have finished this reply, and then restarts the Engine/u);
         }
         assert.ok(!(await asked("mari source rebuild --help", { answer: "accepted" })).request);
         const message = "The changed source would save your data in another way.";
@@ -401,7 +414,7 @@ try {
         commands.runEnded(newer.signal);
         assert.deepEqual(kinds(), ["marinara:request", "marinara:said"]);
 
-        // Stopped while the question is open: she is told nothing any more, and an Accept then waits for nobody.
+        // Stopped while the question is open: the app hears that nobody waits, but only once the run is over and saved.
         sent.length = 0;
         reply = () => undefined;
         const stop = new AbortController();
@@ -411,8 +424,10 @@ try {
         assert.equal((await waiting).success, false);
         const answer = { type: "marinara:answer", id: sent[0].id, value: { answer: "accepted" } };
         process.emit("message", answer, undefined);
-        await until(() => sent.length === 2, "the app hears it");
-        assert.deepEqual([sent[1].type, sent[1].id], ["marinara:said", sent[0].id]);
+        await sleep(0);
+        assert.deepEqual(kinds(), ["marinara:request"]);
+        commands.runEnded(stop.signal);
+        assert.deepEqual([sent[1].type, sent[1].id, sent.length], ["marinara:said", sent[0].id, 2]);
       },
     },
   ]);

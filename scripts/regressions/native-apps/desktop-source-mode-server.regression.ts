@@ -10,6 +10,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WINDOW_SECRET_HEADER } from "../../../desktop/window-secret.mjs";
+import type { WorkspaceChangeReviewService } from "../../../packages/server/src/services/professor-mari/workspace-change-review.service.js";
 import { runNamedCases, waitFor } from "../fixtures/named-cases.js";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "marinara-source-mode-server-")));
@@ -154,12 +155,23 @@ try {
           }
 
           // A build reads the copy outside Professor Mari's sandbox, so it does not start while she may be changing it.
-          const mari = getProfessorMariWorkspaceService(app) as unknown as { active: boolean };
+          const mari = getProfessorMariWorkspaceService(app) as unknown as {
+            active: boolean;
+            commands: { workspaceChangeReviews: WorkspaceChangeReviewService };
+          };
           mari.active = true;
           sent.length = 0;
           const busy = await app.inject({ method: "POST", url: "/api/source-mode/rebuild", headers: fromWindow });
           assert.deepEqual([busy.json(), sent], [{ answer: "busy" }, []]);
           mari.active = false;
+          // A change of hers that waits for approval would be lost with the restart.
+          const { workspaceChangeReviews: reviews } = mari.commands;
+          reviews.setWorkspaceRoot(scratch);
+          const change = { absolutePath: join(scratch, "package.json"), afterContent: "{}\n", sessionId: "s" };
+          const { id } = await reviews.stageSensitiveFileChange(change);
+          const waits = await app.inject({ method: "POST", url: "/api/source-mode/rebuild", headers: fromWindow });
+          assert.deepEqual([waits.json(), sent], [{ answer: "busy" }, []]);
+          reviews.reject(id);
 
           shell(false);
           for (const [method, path] of calls) {

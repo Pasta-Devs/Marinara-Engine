@@ -44,6 +44,9 @@ export function isSourceRebuildArgv(argv: string[]): boolean {
 export const SOURCE_MODE_BUILDING_REFUSAL =
   "The app is building the copy of the source now, so its files stay as they are until it is done. Nothing was changed. `mari source status` says when the app is done; make the change after that.";
 
+export const SOURCE_MODE_APPROVAL_REFUSAL =
+  "A change of yours still waits for the user's approval, and the restart would lose it. Nothing was built. Ask the user to decide on it first, and rebuild after that.";
+
 /** The app builds outside her sandbox, so it reads only files that she has finished with. */
 export async function refuseWhileAppBuilds(): Promise<void> {
   if (!isSourceMode()) return;
@@ -61,20 +64,19 @@ function readReason(args: string[]): string {
 }
 
 /**
- * @param onSaid Keeps what tells the app that her run is over: it restarts the Engine for an accepted request then.
+ * @param run.onSaid Keeps what tells the app that her run is over: it restarts the Engine for an accepted request then.
+ * @param run.waitsForApproval A change of hers waits for the user's approval, and a restart of the Engine would lose it.
  */
 export async function executeSourceCli(
   argv: string[],
-  { signal, onSaid }: { signal: AbortSignal; onSaid: (said: () => void) => void },
+  run: { signal: AbortSignal; onSaid: (said: () => void) => void; waitsForApproval: boolean },
 ): Promise<SourceCliResult> {
+  const { signal } = run;
   const ask = async (...request: Parameters<typeof requestSourceMode>) => {
     signal.throwIfAborted();
-    const answered = requestSourceMode(...request).then((reply) => {
-      // Stopped meanwhile, she says nothing more that the app could wait for.
-      if (signal.aborted) reply.said();
-      else onSaid(reply.said);
-      return reply;
-    });
+    const { answered, said } = requestSourceMode(...request);
+    // Before the answer: a run that is stopped meanwhile ends without one.
+    run.onSaid(said);
     const stopped = new Promise<never>((_resolve, reject) =>
       signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
     );
@@ -82,12 +84,13 @@ export async function executeSourceCli(
   };
 
   if (isSourceRebuildArgv(argv)) {
+    if (run.waitsForApproval) return { ok: false, error: SOURCE_MODE_APPROVAL_REFUSAL };
     const { answer, message } = await ask("rebuild");
     switch (answer) {
       case "accepted":
         return {
           ok: true,
-          output: `accepted: the app builds the copy now, and restarts the Engine once you have finished this reply. Finish it now, without another command. ${COMES_BACK} After the restart, \`mari source status\` says whether the copy runs, or what failed.`,
+          output: `accepted: the app builds the copy once you have finished this reply, and then restarts the Engine. Finish the reply now, without another command. ${COMES_BACK} After the restart, \`mari source status\` says whether the copy runs, or what failed.`,
         };
       case "refused":
         return { ok: false, error: `refused: nothing was built, and the Engine runs on. ${message ?? ""}`.trim() };

@@ -6,6 +6,7 @@ import { sourceModeKeys } from "../lib/query-keys";
 import { useServerIsDesktopApp } from "./use-update-channel";
 
 const PATH = "/source-mode";
+type Press = "on" | "off" | "rebuild";
 const isRefused = (error: unknown) => error instanceof ApiError && error.status === 403;
 
 /**
@@ -31,10 +32,13 @@ export function useSourceMode({ follow = false } = {}) {
 }
 
 /** A press of the switch or of Build again. The app's own question decides, so an answer can take minutes. */
-export function useAskForSourceMode(onSuccess: (reply: SourceModeReply) => void, onError: (error: Error) => void) {
+export function useAskForSourceMode(
+  onSuccess: (reply: SourceModeReply, press: Press) => void,
+  onError: (error: Error) => void,
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (what: "on" | "off" | "rebuild") => api.post<SourceModeReply>(`${PATH}/${what}`),
+    mutationFn: (press: Press) => api.post<SourceModeReply>(`${PATH}/${press}`),
     onSuccess,
     onError,
     onSettled: () => queryClient.invalidateQueries({ queryKey: sourceModeKeys.state }),

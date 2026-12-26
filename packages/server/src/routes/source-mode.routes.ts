@@ -25,15 +25,18 @@ export async function sourceModeRoutes(app: FastifyInstance) {
   const press = async (what: "ask" | "off" | "rebuild", req: FastifyRequest, reply: FastifyReply) => {
     if (!hasDesktopShell()) return { answer: "not-available" } satisfies SourceModeReply;
     if (!fromWindow(req)) return reply.status(403).send({ error: REFUSED });
-    // The build runs outside her sandbox, so it does not start on files that she is still changing.
-    if (what === "rebuild" && getProfessorMariWorkspaceService(app).isRunActive()) {
-      return { answer: "busy" } satisfies SourceModeReply;
+    if (what === "rebuild") {
+      const mari = getProfessorMariWorkspaceService(app);
+      // The build runs outside her sandbox, so it does not start on files that she is still changing. And the restart
+      // would lose a change of hers that waits for approval.
+      if (mari.isRunActive() || mari.getSecurityReviews().length > 0)
+        return { answer: "busy" } satisfies SourceModeReply;
     }
-    const { said, ...answer } = await requestSourceMode(what);
+    const { answered, said } = requestSourceMode(what);
     // The Engine restarts once the window has the answer, or is gone.
     if (reply.raw.destroyed) said();
     else reply.raw.once("close", said);
-    return answer;
+    return answered;
   };
   const pressed = { config: { rateLimit: UTILITY_SIDECAR_RATE_LIMIT } };
   app.post("/on", pressed, (req, reply) => press("ask", req, reply));

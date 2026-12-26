@@ -15,9 +15,9 @@ export function askDesktopShell(
   name: string,
   values: Record<string, unknown> | undefined,
   timeoutMs: number,
+  id: string = crypto.randomUUID(),
 ): Promise<DesktopShellReply> {
   if (!hasDesktopShell()) return Promise.resolve("not-available");
-  const id = crypto.randomUUID();
   return new Promise((resolve) => {
     const end = (reply: DesktopShellReply) => {
       clearTimeout(timer);
@@ -36,7 +36,7 @@ export function askDesktopShell(
   });
 }
 
-/** What the answer was about has been said, so the shell may restart the Engine for it. */
+/** Nobody here speaks about this request any more, answered or not, so the shell may restart the Engine for it. */
 export function saidToDesktopShell(id: string): void {
   // A shell that is gone restarts nothing.
   if (hasDesktopShell()) process.send!({ type: "marinara:said", id }, () => {});

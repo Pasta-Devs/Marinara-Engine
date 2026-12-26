@@ -9,7 +9,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 const REASON_LENGTH = 200;
 /** After a Decline of a question that Professor Mari asked, her next ones are declined without a window for this long. */
 const DECLINED_MS = 10 * 60_000;
-/** How long the shell waits for the server to finish what it is saying, before it restarts the Engine. */
+/**
+ * How long the shell waits for the server to finish what it is saying, before it turns source mode on or off. A rebuild
+ * waits without an end, because it reads the files that Professor Mari may still be changing, and its window can cancel it.
+ */
 const SAID_MS = 3 * 60_000;
 
 /**
@@ -26,7 +29,10 @@ export function plainReason(reason) {
     .trim();
   const letters = [...line];
   if (letters.length <= REASON_LENGTH) return line || "…";
-  return `${letters.slice(0, REASON_LENGTH).join("").trimEnd()}…`;
+  return `${letters
+    .slice(0, REASON_LENGTH - 1)
+    .join("")
+    .trimEnd()}…`;
 }
 
 /** @typedef {{ answer: "accepted" | "declined" | "busy" | "on" | "off" | "refused" | "not-available", message?: string }} Answered */
@@ -40,14 +46,18 @@ export function plainReason(reason) {
  * @param {(child: import("node:child_process").ChildProcess) => boolean} shell.isServer The app started this server, and
  *   it is the one that runs.
  * @param {() => number} [now]
+ * @param {typeof sleep} [wait]
  */
-export function createServerRequests(shell, now = () => performance.now()) {
+export function createServerRequests(shell, now = () => performance.now(), wait = sleep) {
   /** A question is open, or what the person accepted is going on. */
   let busy = false;
   let declinedAt = Number.NEGATIVE_INFINITY;
   /** @type {Promise<unknown>} */
   let said = Promise.resolve();
-  /** @type {Map<string, () => void>} */
+  /**
+   * What to call when the server has finished with a request, by its id. That can be before the shell answers it.
+   * @type {Map<string, () => void>}
+   */
   const waiting = new Map();
 
   /**
@@ -129,24 +139,26 @@ export function createServerRequests(shell, now = () => performance.now()) {
       if (typeof id !== "string" || !shell.isServer(child)) return;
       if (type === "marinara:said") return waiting.get(id)?.();
       if (type !== "marinara:request" || typeof name !== "string" || !Object.hasOwn(names, name)) return;
-      const { value, act } = await names[name](values ?? {});
-      if (shell.isServer(child) && child.connected) {
-        child.send({ type: "marinara:answer", id, value }, () => {});
-        if (act) {
-          const gone = new AbortController();
-          said = Promise.race([
-            new Promise((done) => waiting.set(id, () => done(null))),
-            once(child, "exit", gone),
-            sleep(SAID_MS, null, { ...gone, ref: false }),
-          ])
-            .catch(() => {})
-            .finally(() => {
-              gone.abort();
-              waiting.delete(id);
-            });
+      const heard = new Promise((done) => waiting.set(id, () => done(null)));
+      /** @type {Promise<unknown>} */
+      let over = Promise.resolve();
+      try {
+        const { value, act } = await names[name](values ?? {});
+        if (shell.isServer(child) && child.connected) {
+          child.send({ type: "marinara:answer", id, value }, () => {});
+          if (act) {
+            const gone = new AbortController();
+            const ends = [heard, once(child, "exit", gone)];
+            if (name !== "source-mode:rebuild") ends.push(wait(SAID_MS, null, { ...gone, ref: false }));
+            said = over = Promise.race(ends)
+              .catch(() => {})
+              .finally(() => gone.abort());
+          }
         }
+        act?.();
+      } finally {
+        void over.then(() => waiting.delete(id));
       }
-      act?.();
     },
   };
 }

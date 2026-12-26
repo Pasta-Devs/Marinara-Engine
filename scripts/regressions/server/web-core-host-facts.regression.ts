@@ -324,6 +324,7 @@ try {
           onPhone,
           phoneOnly(onPhone, onComputer, ["getEnvFilePath", "getServerProtocol", NO_SOURCE, ...NO_TLS]),
         );
+        assert.equal(phone.env[NO_SOURCE](), null);
         assert.equal(phone.config.getPort(), 9000);
         assert.equal(phone.config.getHost(), "0.0.0.0");
         assert.equal(phone.config.getDataDir(), "/packages/server/custom-data");

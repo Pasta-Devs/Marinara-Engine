@@ -17,15 +17,18 @@ export async function readSourceMode(): Promise<SourceModeState> {
 
 /**
  * Asks for source mode to be turned on or off, which the shell's own question decides, or for the copy to be built
- * again. The Engine restarts for an accepted one, but the shell first waits a while for `said`: call it once the person
- * has the answer.
+ * again. The Engine restarts for an accepted one, but the shell first waits for `said`: call it once the person has the
+ * answer, or nobody waits for one any more. It counts before the answer too.
  */
-export async function requestSourceMode(
+export function requestSourceMode(
   what: "ask" | "off" | "rebuild",
   reason?: string,
-): Promise<SourceModeReply & { said: () => void }> {
+): { answered: Promise<SourceModeReply>; said: () => void } {
+  const id = crypto.randomUUID();
   const values = reason === undefined ? undefined : { reason };
-  const reply = await askDesktopShell(`source-mode:${what}`, values, what === "rebuild" ? ANSWER_MS : PERSON_MS);
-  if (typeof reply === "string") return { answer: reply, said: () => {} };
-  return { ...(reply.value as SourceModeReply), said: () => saidToDesktopShell(reply.id) };
+  const reply = askDesktopShell(`source-mode:${what}`, values, what === "rebuild" ? ANSWER_MS : PERSON_MS, id);
+  return {
+    answered: reply.then((it) => (typeof it === "string" ? { answer: it } : (it.value as SourceModeReply))),
+    said: () => saidToDesktopShell(id),
+  };
 }

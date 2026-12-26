@@ -521,7 +521,10 @@ export class WorkspaceCommands {
     command: WorkspaceCommandCall,
     signal: AbortSignal,
   ): Promise<WorkspaceCommandExecution | string> {
-    if (["edit", "write", "copy", "move", "remove"].includes(command.name)) await refuseWhileAppBuilds();
+    if (["edit", "write", "copy", "move", "remove"].includes(command.name)) {
+      await refuseWhileAppBuilds();
+      signal.throwIfAborted();
+    }
     switch (command.name) {
       case "docs_search": {
         const query = stringArg(command.arguments, "query");
@@ -1294,6 +1297,7 @@ export class WorkspaceCommands {
             ...(await executeSourceCli(argv, {
               signal,
               onSaid: (said) => void this.saidToApp.set(signal, [...(this.saidToApp.get(signal) ?? []), said]),
+              waitsForApproval: this.workspaceChangeReviews.getPendingApprovals().length > 0,
             })),
           }
         : await getMariDbService(this.app.db).executeCli({

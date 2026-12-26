@@ -242,7 +242,7 @@ On macOS the server of the copy and the build run on Electron's helper for plug-
 
 On Linux the app removes sharp's native build after each install, for the reason in [Pictures on Linux](#pictures-on-linux), and sharp uses its WebAssembly build.
 
-`rebuildSourceCopy` builds the copy again after a change in it. The built-in Engine runs meanwhile, because the build replaces files that a server of the copy reads. The build runs outside Professor Mari's sandbox, so it reads only files that she has finished with. It begins once her run is over, **Build again** is answered `busy` while she works, and while the app builds, her tools change nothing in the copy. If **Cancel** or an update that is under way stops it before the build begins, the copy stays as it was and the Engine runs from it.
+`rebuildSourceCopy` builds the copy again after a change in it. The built-in Engine runs meanwhile, because the build replaces files that a server of the copy reads. The build runs outside Professor Mari's sandbox, so it reads only files that she has finished with. It begins once her run is over, **Build again** is answered `busy` while she works, and while the app builds, her tools change nothing in the copy. The server also refuses a rebuild while a change of hers waits for approval, because it keeps those changes in memory and the restart would lose them. If **Cancel** or an update that is under way stops it before the build begins, the copy stays as it was and the Engine runs from it.
 
 ### When something fails
 
@@ -267,11 +267,11 @@ This guards against an accident, not against code that lies on purpose.
 
 The server can ask the app's shell for a few things over the IPC channel of its fork. It opens no port, and the server has it only in a packaged app.
 
-| Message            | From   | Content                                        |
-| ------------------ | ------ | ---------------------------------------------- |
-| `marinara:request` | server | `id`, `name` and, for some names, `values`     |
-| `marinara:answer`  | shell  | the same `id`, and `value`                     |
-| `marinara:said`    | server | the `id` of an answer that the person has seen |
+| Message            | From   | Content                                            |
+| ------------------ | ------ | -------------------------------------------------- |
+| `marinara:request` | server | `id`, `name` and, for some names, `values`         |
+| `marinara:answer`  | shell  | the same `id`, and `value`                         |
+| `marinara:said`    | server | the `id` of a request the server has finished with |
 
 `packages/server/src/platform/desktop-shell.ts` is the server's half, and `source-requests.mjs` the shell's. The shell knows these names:
 
@@ -289,10 +289,10 @@ What the shell trusts:
 - **The server only asks.** A request cannot press **Accept**, name a folder or an address, or leave out the question. The buttons are in a message box of the system, outside the page.
 - **Only the server that runs gets an answer.** Requests of a server that the app has stopped, unknown names and requests without an `id` are ignored.
 - **One thing at a time.** While a question is open, or the app builds the copy, installs an update or moves the data folder, a request is answered `busy` and shows nothing. A refused rebuild ends with its answer: a copy that is corrected meanwhile needs a new request.
-- **Her reason is text from a model.** `plainReason` takes out control characters, line breaks and marks that change the direction of text, turns double quotes into single ones and cuts the rest after 200 characters. It stands above the app's own sentences, in quotation marks, in a line that says whose words it is. **Decline** is the default button of a question that she asked, so an Enter meant for the page accepts nothing.
+- **Her reason is text from a model.** `plainReason` takes out control characters, line breaks and marks that change the direction of text, turns double quotes into single ones and cuts it to 200 characters. It stands above the app's own sentences, in quotation marks, in a line that says whose words it is. **Decline** is the default button of a question that she asked, so an Enter meant for the page accepts nothing.
 - **A Decline lasts.** After a Decline of a question that she asked, her next requests are answered `declined` without a question for ten minutes. The switch in Settings still asks at once.
 
-Turning source mode on or off and a rebuild all restart the Engine. The answer goes out first, and the app stops the server when `marinara:said` comes, when the server is gone, or after three minutes. So the page gets its response, and Professor Mari finishes her reply.
+Turning source mode on or off and a rebuild all restart the Engine. The answer goes out first, and the app waits for `marinara:said`, or until the server is gone. So the page gets its response, and Professor Mari finishes her reply. A `marinara:said` that comes before the answer counts too: the window was closed, or her run was stopped. Turning source mode on or off waits for three minutes at most. A rebuild has no such limit, because it reads the files that she may still be changing. **Cancel** in the app's window ends it.
 
 The server guards its side too: the routes behind the switch (`packages/server/src/routes/source-mode.routes.ts`) take only requests of the app's own window, from this computer and not through a proxy (see [the window's secret](#package)). `mari source` works only as a command of Professor Mari's, not in a terminal.
 

@@ -23,9 +23,12 @@ export function SourceModeSettings() {
   const noteId = useId();
   const state = useSourceMode({ follow: true });
   const ask = useAskForSourceMode(
-    ({ answer }) => {
+    ({ answer }, press) => {
       // The app itself says why it refuses a build, and a Decline needs no answer.
       if (answer === "busy") toast.info(t("settings.sourceMode.busy"));
+      if (answer !== "no-answer") return;
+      if (press === "rebuild") toast.error(t("settings.sourceMode.failed"));
+      else toast.info(t("settings.sourceMode.questionOpen"));
     },
     (error) => toastError(error, t("settings.sourceMode.failed")),
   );

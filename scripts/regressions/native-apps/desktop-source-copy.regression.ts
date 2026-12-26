@@ -720,7 +720,7 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         // Marks that turn the order of the text around, or that nobody sees.
         assert.equal(plainReason("a\u202eb\u2066c\u200bd\u00ade\ufefff"), "abcdef");
         const long = plainReason("🙂".repeat(5000));
-        assert.deepEqual([[...long].length, long.endsWith("🙂…")], [201, true]);
+        assert.deepEqual([[...long].length, long.endsWith("🙂…")], [200, true]);
         assert.equal(plainReason(" \n\u200b "), "…");
 
         const { mode, places } = await builtCopy("question");
@@ -789,6 +789,8 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
           server: current as ReturnType<typeof server> | null,
         };
         let minutes = 0;
+        /** Ends the time that the shell gives a server to finish what it is saying. */
+        let expire: (() => void) | null = null;
         const requests = createServerRequests(
           {
             sourceMode: async () => mode as never,
@@ -798,6 +800,7 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
             isServer: (child) => child === (shell.server as never),
           },
           () => minutes * 60_000,
+          (async () => new Promise<void>((over) => (expire = over))) as never,
         );
         let number = 0;
         /** Sends a request and returns what the server hears, once it does. */
@@ -865,9 +868,17 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         // On: asking again changes nothing. Building again needs no question, and turning off has its own.
         source.on = true;
         assert.deepEqual(await request("source-mode:ask", { reason: "Blue" }).answer(), { answer: "on" });
+        // A build reads what Professor Mari may still be changing, so no time limit begins it before she has finished.
+        expire = null;
         const rebuild = request("source-mode:rebuild");
         assert.deepEqual(await rebuild.answer(), { answer: "accepted" });
+        said = false;
+        void requests.said().then(() => (said = true));
+        await request("source-mode:state").answer();
+        await nextTurn();
+        assert.deepEqual([said, expire], [false, null], "the build waits, whatever else is asked meanwhile");
         await requests.receive(current as never, { type: "marinara:said", id: rebuild.id });
+        await waitFor(requests.said(), "her run is over");
         finish();
         await nextTurn();
         mode.storageProblem = () => ({ message: "another format" });
@@ -885,11 +896,31 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         questions[3].press(false);
         assert.deepEqual(await first.answer(), { answer: "declined" });
 
-        // Accept counts when the server that asked is gone by then, and that one gets no answer.
+        // The server may be done with a request before the person presses: a closed page, or a run that was stopped.
         first = request("source-mode:off");
         await opened(5);
-        shell.server = null;
+        await requests.receive(current as never, { type: "marinara:said", id: first.id });
         questions[4].press(true);
+        assert.deepEqual(await first.answer(), { answer: "accepted" });
+        await waitFor(requests.said(), "nobody is waited for");
+        finish();
+        await nextTurn();
+        // Turning source mode on or off waits only for so long for a server that says nothing.
+        first = request("source-mode:off");
+        await opened(6);
+        questions[5].press(true);
+        await first.answer();
+        expire!();
+        await waitFor(requests.said(), "the time is over");
+        finish();
+        await nextTurn();
+        assert.deepEqual(did.splice(0), ["off", "off"]);
+
+        // Accept counts when the server that asked is gone by then, and that one gets no answer.
+        first = request("source-mode:off");
+        await opened(7);
+        shell.server = null;
+        questions[6].press(true);
         assert.equal(await first.answer(), undefined);
         assert.deepEqual(did.splice(0), ["off"]);
         finish();
@@ -902,7 +933,7 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         assert.deepEqual(await request("source-mode:ask").answer(), { answer: "busy" }, "during an update");
         source.available = false;
         assert.deepEqual(await request("source-mode:ask").answer(), { answer: "not-available" });
-        assert.deepEqual([did, questions.length], [[], 5]);
+        assert.deepEqual([did, questions.length], [[], 7]);
       },
     },
     {
