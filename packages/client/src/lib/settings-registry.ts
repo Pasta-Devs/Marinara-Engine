@@ -47,6 +47,16 @@ const NOT_ON_PHONE: ReadonlySet<string> = new Set([
   "mari-runtime",
 ]);
 
+/**
+ * The phone apps' web views have no browser notifications, and the apps show their own only while they are off the screen
+ * (#11677). So in the apps these are left out, as the ones above are on a phone's own core.
+ */
+const NEEDS_BROWSER_NOTIFICATIONS: ReadonlySet<string> = new Set([
+  "notifications-when-focused",
+  "browser-background-notifications",
+  "browser-generation-notifications",
+]);
+
 /** Server & Updates on a phone: the version and the refresh are what is left of it. */
 const PHONE_UPDATES_SECTION: SettingsSectionMeta = {
   id: "updates",
@@ -2136,16 +2146,42 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
   },
 ] as const;
 
-export const SETTINGS_SEARCHABLE_CONTROLS = RUNS_ON_PHONE
-  ? ALL_SETTINGS_CONTROLS.filter((control) => !NOT_ON_PHONE.has(control.id))
-  : ALL_SETTINGS_CONTROLS;
+/** The Android switches in the phone apps, where they are for the app's own notifications on either phone. */
+const PHONE_APP_CONTROLS: readonly SettingsSearchableControlMeta[] = [
+  {
+    id: "mobile-background-notifications",
+    sectionId: "notifications",
+    labelKey: "settings.notifications.automaticReplies.title",
+    label: "Automatic Reply Notifications",
+    description: "Shows a notification when an automatic Conversation reply arrives.",
+    descriptionKey: "settings.notifications.automaticReplies.help",
+    aliases: ["notifications", "conversation", "background", "autonomous", "system notifications"],
+    keywords: ["push notification", "phone alert"],
+    kind: "Toggle",
+  },
+  {
+    id: "mobile-generation-notifications",
+    sectionId: "notifications",
+    labelKey: "settings.notifications.completion.title",
+    label: "Generation Completion Notifications",
+    description: "Shows a notification when a generation you requested finishes.",
+    descriptionKey: "settings.notifications.completion.description",
+    aliases: ["notifications", "manual reply", "requested reply", "completion", "system notifications"],
+    kind: "Toggle",
+  },
+];
 
 /** Whether this device has the setting at all; the panel leaves out a control or a section that it does not. */
 export const hasSetting = (id: string) => {
   if (id === APP_ENGINE_SECTION.id) return IN_PHONE_APP;
   if (PHONE_SWITCHES_SECTIONS.some((section) => section.id === id)) return RUNS_ON_PHONE;
+  if (NEEDS_BROWSER_NOTIFICATIONS.has(id)) return !isInPhoneApp() || "Notification" in window;
   return !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
 };
+
+export const SETTINGS_SEARCHABLE_CONTROLS = ALL_SETTINGS_CONTROLS.filter((control) => hasSetting(control.id)).map(
+  (control) => (isInPhoneApp() && PHONE_APP_CONTROLS.find(({ id }) => id === control.id)) || control,
+);
 
 export function searchSettings(
   query: string,

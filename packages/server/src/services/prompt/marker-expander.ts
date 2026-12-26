@@ -27,6 +27,7 @@ import { characterHasLivePools } from "../agents/agent-tracker-context.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import type { SwipeOverride } from "../storage/lorebook-provenance.js";
+import type { ActiveEntriesRead } from "../storage/lorebooks.storage.js";
 import { getCustomAgentImportPolicy } from "../agents/custom-agent-import-policy.service.js";
 import {
   processLorebooks,
@@ -100,6 +101,8 @@ export interface MarkerContext {
   excludedLorebookSourceAgentIds?: string[];
   /** #9999: a regenerate's swipe override for the lorebook scan (see SwipeOverride). */
   swipeOverride?: SwipeOverride;
+  /** The active entries this request has already read, for the lorebook scan. */
+  activeEntriesRead?: ActiveEntriesRead;
   /** When true, lorebook markers expand to empty content without scanning global or scoped lorebooks. */
   disableLorebooks?: boolean;
   /** Pre-computed embedding of the chat context for semantic lorebook matching. */
@@ -524,6 +527,7 @@ export async function ensureLorebookScan(ctx: MarkerContext): Promise<LorebookSc
             }
           : {}),
         swipeOverride: ctx.swipeOverride,
+        activeEntriesRead: ctx.activeEntriesRead,
         tokenBudget: ctx.lorebookTokenBudget,
         chatEmbedding: ctx.chatEmbedding ?? null,
         semanticEmbeddingsByLorebookId: ctx.semanticEmbeddingsByLorebookId,

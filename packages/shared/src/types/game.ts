@@ -769,6 +769,8 @@ export interface GameDicePoolSlotName {
 /** The ruleset terms (`creature`, `tier`, `proposed`) ride along for a fight the game's ruleset
  *  resolves; the numbers below stay the Engine's. */
 export interface Combatant extends CombatAttackTraits, RulesetEncounterBlueprint {
+  /** Classic Marinara: the basic attack's numbers against each foe by id (target forecast). */
+  marinaraAttackOdds?: Record<string, { damage: number; hitChance: number; critChance: number }>;
   boss?: import("../features/combat-director.js").CombatBoss;
   spellSlots?: Record<string, number>;
   combatRound?: number;

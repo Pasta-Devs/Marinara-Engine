@@ -61,6 +61,7 @@ import {
 import { readUIPersistence, UI_PERSISTENCE, UI_PERSISTENCE_HOST_COPY } from "../lib/ui-persistence";
 import { addApprovedRemoteImageUrl, normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeChatWidgetFont } from "../lib/font-family";
+import { reducedEffectsByHand, type ReducedEffectsSetBy } from "../lib/hardware-acceleration";
 import {
   foldAppBackgroundColor,
   normalizeUiStyleOverride,
@@ -926,6 +927,7 @@ export interface UIState {
   tintMenus: boolean;
   customCursorEnabled: boolean;
   reduceAmbientEffects: boolean;
+  reduceAmbientEffectsSetBy: ReducedEffectsSetBy;
   /** Dice rolls show as a short line of text instead of animated dice (Settings → Appearance → App). */
   diceRollsAsText: boolean;
   /** User restyling of curated interface regions (Settings → Appearance); persisted and synced. */
@@ -2295,6 +2297,7 @@ export function pickSyncedSettings(state: UIState) {
     appBackgroundColor: state.appBackgroundColor,
     appAccentColor: state.appAccentColor,
     reduceAmbientEffects: state.reduceAmbientEffects,
+    reduceAmbientEffectsSetBy: state.reduceAmbientEffectsSetBy,
     diceRollsAsText: state.diceRollsAsText,
     uiStyleOverrides: state.uiStyleOverrides,
     uiStylePresets: state.uiStylePresets,
@@ -2935,6 +2938,7 @@ export function pickPersistedUIState(current: UIState) {
     tintMenus: state.tintMenus,
     customCursorEnabled: state.customCursorEnabled,
     reduceAmbientEffects: state.reduceAmbientEffects,
+    reduceAmbientEffectsSetBy: state.reduceAmbientEffectsSetBy,
     diceRollsAsText: state.diceRollsAsText,
     uiStyleOverrides: state.uiStyleOverrides,
     uiStylePresets: state.uiStylePresets,
@@ -3265,6 +3269,7 @@ export const useUIStore = create<UIState>()(
         tintMenus: false,
         customCursorEnabled: true,
         reduceAmbientEffects: false,
+        reduceAmbientEffectsSetBy: null,
         diceRollsAsText: false,
         uiStyleOverrides: {},
         uiStylePresets: [],
@@ -3787,7 +3792,7 @@ export const useUIStore = create<UIState>()(
         setAppAccentRgbMode: (enabled) => set({ appAccentRgbMode: enabled }),
         setTintMenus: (enabled) => set({ tintMenus: enabled }),
         setCustomCursorEnabled: (enabled) => set({ customCursorEnabled: enabled }),
-        setReduceAmbientEffects: (enabled) => set({ reduceAmbientEffects: enabled }),
+        setReduceAmbientEffects: (enabled) => set((state) => reducedEffectsByHand(state, enabled)),
         setDiceRollsAsText: (enabled) => set({ diceRollsAsText: enabled }),
         setMariPanelSortMode: (mode) => set({ mariPanelSortMode: mode }),
         setOmnibarAsideEnabled: (enabled) => set({ omnibarAsideEnabled: enabled }),
@@ -4590,7 +4595,7 @@ export const useUIStore = create<UIState>()(
             appAccentRgbMode: false,
             tintMenus: false,
             customCursorEnabled: true,
-            reduceAmbientEffects: false,
+            ...reducedEffectsByHand(get(), false),
             diceRollsAsText: false,
             uiStyleOverrides: {},
             uiStylePreview: null,

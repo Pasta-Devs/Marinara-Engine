@@ -26,6 +26,8 @@ import {
   marinaraSkillCost,
   marinaraSkillEffect,
   marinaraSkillEstimate,
+  marinaraOddsAgainst,
+  marinaraBasicAttack,
   marinaraStruck,
   marinaraTargetsFor,
   marinaraRuneNeedsChannel,
@@ -256,6 +258,9 @@ export function mirrorMarinaraUnits(state: MarinaraDirectorState, units: readonl
     // At least 1: the legacy turn check reads 0 Speed as immobilized; the timeline floors speed itself.
     unit.speed = Math.max(1, Math.round(fighter.stats.speed));
     unit.skills = marinaraCombatSkills(fighter, state.fighters, tactical);
+    // The party's basic attack as the director rolls it, for the target forecast.
+    if (fighter.side === "party")
+      unit.marinaraAttackOdds = marinaraOddsAgainst(fighter, marinaraBasicAttack(fighter), state.fighters, tactical);
     unit.statusEffects = fighter.statuses.map((s): CombatStatusEffect => ({
       name: s.status,
       modifier: 0,
@@ -287,6 +292,13 @@ function marinaraSkillLabel(id: string): string {
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 }
+
+const BOSS_TURN_WORDS: Record<string, string> = {
+  quickens: "faster and wilder, with no thought for their guard",
+  sheds: "the broken armour comes off, and they are much quicker without it",
+  gathers: "they start gathering strength for a blow at everybody, so watch for it and guard",
+  shields: "they fall back behind a shield",
+};
 
 const STAT_WORDS: Record<string, string> = {
   strength: "Strength",
@@ -496,6 +508,8 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
     }
     case "command":
       return `On ${actor}'s command${skill ? ` (${skill})` : ""}, ${target} acts at once.`;
+    case "boss-turn":
+      return `${actor} is badly hurt and changes how they fight: ${BOSS_TURN_WORDS[event.status ?? ""] ?? "every blow is harder now"}.`;
     case "last-stand":
       return `${actor} refuses to fall (Last Stand).`;
     case "passive":

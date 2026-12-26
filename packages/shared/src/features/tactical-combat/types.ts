@@ -234,6 +234,9 @@ export interface TacticalAttackRange {
  * fields verbatim (so summaries + hydration stay lossless) plus grid state.
  */
 export interface TacticalUnit extends CombatAttackTraits {
+  /** Classic Marinara: the basic attack's numbers against each foe by id, as the director rolls them (the
+   *  target forecast reads these, not the board's own sums). */
+  marinaraAttackOdds?: Record<string, { damage: number; hitChance: number; critChance: number }>;
   boss?: import("../combat-director.js").CombatBoss;
   spellSlots?: Record<string, number>;
   tactics?: CombatTactics;

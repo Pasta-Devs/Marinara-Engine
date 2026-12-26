@@ -32,6 +32,7 @@ import { SEASONAL_THEMES, seasonalThemeAt, seasonYear, type SeasonalThemeId } fr
 import { useUIStoreAtMinute } from "./use-seasonal-theme";
 import { foldAppBackgroundColor, normalizeUiStyleOverrides, normalizeUiStylePresets } from "../lib/ui-style-overrides";
 import { normalizeChatWidgetFont } from "../lib/font-family";
+import { followHardwareAcceleration, savedReducedEffectsSetBy } from "../lib/hardware-acceleration";
 import {
   normalizeChatWidgetColor,
   normalizeChatWidgetButtonSize,
@@ -384,6 +385,7 @@ export function useSettingsSync() {
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     void (async () => {
+      let settingsRead = false;
       try {
         const localSettings = pickSyncedSettings(useUIStore.getState());
         const localFingerprint = serializeSettings(localSettings);
@@ -394,6 +396,7 @@ export function useSettingsSync() {
 
         const data = await api.get<AppSettingsResponse>(SETTINGS_PATH);
         if (disposed) return;
+        settingsRead = true;
         if (data.value) {
           try {
             const parsed = parseServerSettingsValue(data.value);
@@ -518,6 +521,11 @@ export function useSettingsSync() {
                 }
               }
 
+              parsed.settings.reduceAmbientEffectsSetBy = savedReducedEffectsSetBy(
+                parsed.settings,
+                useUIStore.getState().reduceAmbientEffectsSetBy,
+              );
+
               // Dismissal is permanent, even if it happened while this request was pending.
               // A newer preference blob must not restore guidance dismissed on either device.
               for (const key of ["chatSettingsMoveTipDismissed", "chatWindowIntroDismissed"] as const) {
@@ -613,6 +621,7 @@ export function useSettingsSync() {
             }
           } catch {
             // Corrupt blob on the server — ignore and let the next edit overwrite it.
+            settingsRead = false;
             lastPushed = serialize();
           }
         } else {
@@ -636,7 +645,12 @@ export function useSettingsSync() {
       } finally {
         if (!disposed) {
           ready = true;
-          useUIStore.setState({ settingsSyncReady: true });
+          // The app's own change counts as an edit from now on, so it reaches the server too. Not when the saved settings
+          // could not be read: it would save this page's, which may be the defaults, over them.
+          useUIStore.setState({
+            settingsSyncReady: true,
+            ...(settingsRead && followHardwareAcceleration(useUIStore.getState())),
+          });
         }
       }
     })();
