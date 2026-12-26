@@ -77,6 +77,10 @@ Marinara नोटिफ़िकेशन के लिए एक बिल्�
 
 **System Notifications** (सिस्टम नोटिफ़िकेशन) में **Automatic Conversation replies** (Conversation में अपने आप आए जवाब) और **Generation completions** (जेनरेशन पूरी होने पर) के लिए अलग-अलग **Browser** या **Android** चुनें। अगर आप Marinara इस्तेमाल करते समय भी ये नोटिफ़िकेशन देखना चाहते हैं, तो **Show notifications when Marinara is focused** चालू करें। ब्राउज़र और Android के नोटिफ़िकेशन में संदेश का टेक्स्ट नहीं दिखता।
 
+आपके फ़ोन के Marinara Engine ऐप में दोनों तरह के नोटिफ़िकेशन **This app** (यह ऐप) में मिलते हैं। ये तभी दिखते हैं जब ऐप स्क्रीन पर न हो। जब आप पहली बार इनमें से कोई चालू करते हैं, तब फ़ोन पूछता है कि क्या ऐप आपको नोटिफ़िकेशन भेज सकता है।
+
+<a id="get-notifications-on-your-phone-while-marinara-is-closed"></a>
+
 #### Marinara बंद होने पर भी अपने फ़ोन पर नोटिफ़िकेशन पाएँ
 
 **Push notifications (ntfy)** आपके फ़ोन तक तब भी पहुँचते हैं, जब Marinara के सारे टैब और Android ऐप बंद हों। इन्हें आपका Marinara सर्वर ntfy के ज़रिए भेजता है। ntfy एक मुफ़्त नोटिफ़िकेशन सेवा है, जिसका ऐप Android और iPhone के लिए मौजूद है।

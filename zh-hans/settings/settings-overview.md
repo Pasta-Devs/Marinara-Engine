@@ -81,6 +81,10 @@ Marinara 为通知播放内置提示音。想使用你自己的声音：
 
 在 **System Notifications**(系统通知) 下，为 **Automatic Conversation replies**(Conversation 自动回复) 和 **Generation completions**(生成完成) 分别选择 **Browser**(浏览器) 或 **Android**。如果希望使用 Marinara 时也能收到通知，开启 **Show notifications when Marinara is focused**(Marinara 位于前台时也显示通知)。浏览器和 Android 通知都不显示消息正文。
 
+在手机上的 Marinara Engine 应用里，这两种通知都在 **This app**(此应用) 下。只有应用不在屏幕上时，通知才会出现。第一次开启其中一种时，手机会询问是否允许应用向你发送通知。
+
+<a id="get-notifications-on-your-phone-while-marinara-is-closed"></a>
+
 #### Marinara 关闭时在手机上接收通知
 
 **Push notifications (ntfy)**(ntfy 推送通知) 在所有 Marinara 标签页和 Android 应用都已关闭时，也能送到你的手机上。这些通知由你的 Marinara 服务器通过 ntfy 发出。ntfy 是一项免费的通知服务，提供 Android 和 iPhone 应用。

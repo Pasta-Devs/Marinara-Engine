@@ -87,6 +87,16 @@ Quand Marinara tourne sur le téléphone lui-même, tu peux désactiver deux té
 
 Tu peux utiliser une autre application ou verrouiller le téléphone pendant que Marinara écrit une réponse. Il la termine en arrière-plan. Pendant ce temps, Android peut afficher la notification **Finishing your reply**.
 
+Pour recevoir une notification quand la réponse est prête :
+
+1. Ouvre **Settings → General → Notifications**.
+2. Sous **System Notifications** (notifications du système), active **Generation completions** (générations terminées). Android demande si l'application peut t'envoyer des notifications.
+3. Touche **Allow** (autoriser).
+
+La notification indique qui a écrit et affiche "Open Marinara to read it.", une invitation à ouvrir Marinara pour lire le message. Touche-la pour ouvrir l'application. Si tu n'as pas autorisé les notifications, tu peux encore le faire pour Marinara Engine dans les réglages d'Android.
+
+Quand l'application affiche un Marinara qui tourne sur un autre appareil, tu ne reçois cette notification que si la réponse est prête dans les quelques secondes après ton départ de l'application. Pour les réponses plus longues, utilise les [notifications push](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed).
+
 Ne balaie pas l'application hors de la liste des applications récentes, et ne touche pas **Stop** (arrêter) dans la liste des applications actives d'Android. La réponse inachevée serait perdue. Une réponse peut aussi s'interrompre quand l'utilisation de la batterie de l'application est réglée sur **Restricted** (limitée) dans les réglages d'Android.
 
 ## Mettre à jour l'application

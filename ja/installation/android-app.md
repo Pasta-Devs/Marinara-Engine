@@ -87,6 +87,16 @@ Marinaraの手前にある[ログイン用プロキシ](../REMOTE_ACCESS.md#logi
 
 Marinaraが返信を書いているあいだに、別のアプリを使ったりスマートフォンをロックしたりしてもかまいません。返信はバックグラウンドで最後まで書かれます。そのあいだ、Androidに**Finishing your reply**(返信を仕上げています)という通知が表示されることがあります。
 
+返信ができたときに通知を受け取るには、次のようにします。
+
+1. **Settings → General → Notifications**を開きます。
+2. **System Notifications**(システム通知)で**Generation completions**(生成完了)をオンにします。アプリからの通知を許可するかどうかをAndroidが確認します。
+3. **Allow**(許可)をタップします。
+
+通知には、誰が書いたかと「Open Marinara to read it.」が表示されます。タップするとアプリが開きます。通知を許可しなかった場合も、Androidの設定でMarinara Engineの通知をあとから許可できます。
+
+アプリで別のデバイスのMarinaraを開いているときは、アプリを離れてから数秒以内に返信ができた場合にだけ、この通知が届きます。もっと時間のかかる返信には、[プッシュ通知](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed)を使ってください。
+
 最近使ったアプリの一覧からスワイプしてアプリを消さないでください。Androidの実行中のアプリの一覧で**Stop**(停止)をタップするのも避けてください。書きかけの返信が失われます。Androidの設定で、アプリのバッテリー使用量が**Restricted**(制限)になっている場合も、返信が途中で切れることがあります。
 
 ## アプリをアップデートする

@@ -87,6 +87,16 @@ Marinara를 휴대폰 자체에서 실행할 때는 **Settings → Advanced → 
 
 Marinara가 답변을 쓰는 동안 다른 앱을 쓰거나 휴대폰을 잠가도 됩니다. 답변은 백그라운드에서 끝까지 작성됩니다. 그동안 Android에 **Finishing your reply**(답변을 마무리하는 중) 알림이 표시될 수 있습니다.
 
+답변이 준비되었을 때 알림을 받으려면 다음과 같이 하세요.
+
+1. **Settings → General → Notifications**를 여세요.
+2. **System Notifications**(시스템 알림)에서 **Generation completions**(생성 완료)를 켜세요. 앱이 알림을 보내도 되는지 Android가 묻습니다.
+3. **Allow**(허용)를 누르세요.
+
+알림에는 누가 썼는지와 "Open Marinara to read it." 문구가 표시됩니다. 알림을 누르면 앱이 열립니다. 알림을 허용하지 않았더라도 Android 설정에서 Marinara Engine의 알림을 나중에 허용할 수 있습니다.
+
+앱에서 다른 기기의 Marinara를 열었다면 앱을 떠난 뒤 몇 초 안에 답변이 준비된 경우에만 이 알림이 옵니다. 더 긴 답변에는 [푸시 알림](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed)을 사용하세요.
+
 최근 앱 목록에서 앱을 밀어서 닫지 말고, Android의 활성 앱 목록에서 **Stop**(중지)을 누르지 마세요. 끝나지 않은 답변이 사라집니다. Android 설정에서 앱의 배터리 사용이 **Restricted**(제한됨)로 되어 있을 때도 답변이 끊길 수 있습니다.
 
 ## 앱 업데이트하기

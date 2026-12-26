@@ -79,6 +79,10 @@ Dźwięk odtwarza się na każdym urządzeniu połączonym z tym serwerem. Da si
 
 W sekcji **System Notifications** (powiadomienia systemowe) wybierz **Browser** (przeglądarka) lub **Android** dla **Automatic Conversation replies** (automatyczne odpowiedzi w trybie Conversation) i **Generation completions** (zakończenie generowania). Włącz **Show notifications when Marinara is focused** (pokazuj powiadomienia, gdy okno aplikacji Marinara jest aktywne), jeśli chcesz widzieć te powiadomienia również podczas korzystania z aplikacji. Powiadomienia w przeglądarce i na Androidzie nie zawierają treści wiadomości.
 
+W aplikacji Marinara Engine na telefonie oba rodzaje są w kolumnie **This app** (ta aplikacja). Pojawiają się tylko wtedy, gdy aplikacji nie ma na ekranie. Gdy pierwszy raz włączasz któryś z nich, telefon pyta, czy aplikacja może wysyłać ci powiadomienia.
+
+<a id="get-notifications-on-your-phone-while-marinara-is-closed"></a>
+
 #### Powiadomienia na telefonie przy zamkniętej aplikacji Marinara
 
 **Push notifications (ntfy)** (powiadomienia push) docierają na twój telefon nawet wtedy, gdy wszystkie karty przeglądarki z aplikacją Marinara i aplikacja na Androida są zamknięte. Twój serwer Marinara wysyła je przez darmową usługę powiadomień ntfy, która ma aplikację na Androida i iPhone'a.

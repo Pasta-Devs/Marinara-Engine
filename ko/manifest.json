@@ -558,8 +558,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "496b3ce5d0a2b26602d0b24ce54f789797664fa5d8e4f1f91116b2aff9550f2a",
-      "bytes": 15785
+      "sha256": "eb4f8f706888e36ea5870f62110395171dff189196950f7f35742c168e027520",
+      "bytes": 16685
     },
     {
       "path": "installation/android-termux.md",
@@ -773,8 +773,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "5edd4b94c24230c38796c89b91c23e102cfca6dcf60e641648aa15466ac9a416",
-      "bytes": 23490
+      "sha256": "a17b2c5b0937eb8c6ed3c0073f9996c2cb4c7c0013b743353961da15b140d3f1",
+      "bytes": 23811
     }
   ]
 }

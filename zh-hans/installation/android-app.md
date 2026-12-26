@@ -87,6 +87,16 @@ Marinara 直接在手机上运行时，你可以在 **Settings → Advanced → 
 
 Marinara 写回复时，你可以使用其他应用，也可以锁定手机。回复会在后台完成。在此期间，Android 可能会显示 **Finishing your reply**(正在完成你的回复) 通知。
 
+要在回复写好时收到通知：
+
+1. 打开 **Settings → General → Notifications**。
+2. 在 **System Notifications**(系统通知) 下，开启 **Generation completions**(生成完成)。Android 会询问是否允许应用向你发送通知。
+3. 点击 **Allow**(允许)。
+
+通知会显示是谁写的，以及“Open Marinara to read it.”（打开 Marinara 查看）这句话。点击通知即可打开应用。如果当时没有允许通知，之后仍可在 Android 的设置里为 Marinara Engine 开启通知。
+
+如果应用显示的是另一台设备上的 Marinara，只有在你离开应用后几秒内写好的回复才会发出这条通知。更长的回复请使用[推送通知](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed)。
+
 不要在最近任务列表里划掉这个应用，也不要在 Android 正在运行的应用列表里点击 **Stop**(停止)。否则，没写完的回复会丢失。如果在 Android 的设置里把这个应用的电池用量设为 **Restricted**(受限)，回复也可能会中断。
 
 ## 更新应用
