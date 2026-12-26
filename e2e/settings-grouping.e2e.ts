@@ -272,6 +272,8 @@ test("Prerequisite hints appear only while relevant and global defaults remain e
   await expect(hint).toHaveCount(1);
   await expect(pane.locator("#settings-control-roleplay-vn-portrait-scale input")).toBeEnabled();
   await expect(pane.locator("#settings-control-roleplay-avatar-scale input")).toBeEnabled();
+  // An opened topic takes the focus a moment later. Focus the switch after that, or Space scrolls the page.
+  await expect(pane.locator("#settings-section-roleplay-messages")).toBeFocused();
   await pane.locator("#settings-control-roleplay-vn-display").getByRole("switch").focus();
   await page.keyboard.press("Space");
   await expect(hint).toHaveCount(0);

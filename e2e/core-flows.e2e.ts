@@ -2927,8 +2927,12 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
     const sidebar = page.locator('[data-component="ChatSidebar"]');
     await expect(sidebar).toBeVisible();
     const firstChatRow = sidebar.locator(`[data-chat-id="${chats[0]!.id}"]`);
-    await firstChatRow.hover();
-    await firstChatRow.getByRole("button", { name: `Delete ${chatNames[0]}`, exact: true }).click();
+    // The button only takes a click while its row is hovered, and the row can move away from the pointer: two chats
+    // made in the same millisecond swap places when the open one saves its background.
+    await expect(async () => {
+      await firstChatRow.hover();
+      await firstChatRow.getByRole("button", { name: `Delete ${chatNames[0]}`, exact: true }).click({ timeout: 2_000 });
+    }).toPass();
     const namedDeleteDialog = page.getByRole("dialog", { name: "Delete Chat" });
     await expect(namedDeleteDialog).toContainText(
       `Are you sure you want to delete ${chatNames[0]}? This cannot be undone.`,
