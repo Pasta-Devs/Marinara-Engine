@@ -38,7 +38,6 @@ import {
   parseTrackerHiddenFields,
   resolveTrackerRowsUpdate,
   roleplayInventoryTrackerRowLockPrefix,
-  resolveChatPersonaCandidate,
   type CharacterStat,
   type GameState,
   type InventoryTrackerRow,
@@ -140,18 +139,6 @@ export type SpeakerPrefixMessage = SimpleMessage & {
   personaSnapshotName?: string | null;
   providerMetadata?: Record<string, unknown>;
 };
-
-/**
- * Preserve the route-layer export while sharing the same Persona policy with
- * the client: every mode requires an explicit chat Persona selection.
- */
-export function resolveActivePersonaCandidate<T extends { id: string }>(
-  personas: readonly T[],
-  chatPersonaId: string | null | undefined,
-  chatMode: string | null | undefined,
-): T | null {
-  return resolveChatPersonaCandidate(personas, chatPersonaId, chatMode);
-}
 
 function createEmptyPlayerStats(): PlayerStats {
   return { stats: [], attributes: null, skills: {}, inventory: [], activeQuests: [], status: "" };

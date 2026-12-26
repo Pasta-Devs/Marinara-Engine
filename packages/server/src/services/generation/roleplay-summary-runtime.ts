@@ -121,15 +121,6 @@ export function formatRoleplaySummaryChatLog(
 }
 
 /**
- * Unescape template-escaped double braces (`\{\{` / `\}\}`) into literal `{{` / `}}`.
- * Used exclusively by summary and combine prompts so authors can include literal
- * macro examples (such as `\{\{#if char == "Name"\}\}`) for the summary model to emit.
- */
-export function unescapeSummaryMacroBraces(text: string): string {
-  return text.replace(/\\\{\\\{/gu, "{{").replace(/\\\}\\\}/gu, "}}");
-}
-
-/**
  * Resolve macros in a summary or combine prompt without mutating the caller's variables.
  * Backslash-escaped braces (`\{\{` / `\}\}`) written in the template are protected before
  * macro evaluation and restored as literal `{{` / `}}` afterward, while resolved macro

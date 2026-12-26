@@ -51,7 +51,6 @@ import {
   resolveSummaryPromptWithMacros,
   selectCombineSurroundingEntries,
   selectPreviousSummaryEntries,
-  unescapeSummaryMacroBraces,
 } from "../../../packages/server/src/services/generation/roleplay-summary-runtime.js";
 import { fitMessagesForModelAccess } from "../../../packages/server/src/services/generation/model-access-policy.js";
 import { resolveRoleplayChatSummaryForPrompt } from "../../../packages/server/src/services/generation/roleplay-summary-retrieval.js";
@@ -1081,10 +1080,6 @@ const cases: RegressionCase[] = [
         "escaped braces inside resolved macro values must not be altered",
       );
       assert.equal(macroCtx.variables.mood, "tense", "summary prompt resolution must not mutate caller variables");
-      assert.equal(
-        unescapeSummaryMacroBraces('\\{\\{#if char == "A"\\}\\}hi\\{\\{/if\\}\\}'),
-        '{{#if char == "A"}}hi{{/if}}',
-      );
     },
   },
   {

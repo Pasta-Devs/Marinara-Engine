@@ -436,14 +436,6 @@ export function appendSentMediaNotes(
 }
 
 /**
- * A user message's history text with notes for the selfies the user's persona sent (#10507). Uploaded photos have
- * their own path (vision or captions), so only `selfie_*` pictures get a note here.
- */
-export function appendSentSelfieNotes(content: string, attachments: PromptAttachment[] | undefined): string {
-  return joinMediaNotes(content, formatSentSelfieNotes(attachments));
-}
-
-/**
  * History notes for pictures the user made with Generate a picture. The sender is the persona the message was sent
  * as (`senderName`); without one, `{{user}}` stays literal and the history macro pass turns it into the current
  * persona's name. Pictures without `pictureUse` (older ones, plain uploads) get no note.
