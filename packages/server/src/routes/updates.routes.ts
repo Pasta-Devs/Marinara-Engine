@@ -13,6 +13,7 @@ import { isLoopbackRequest } from "../middleware/ip-allowlist.js";
 import { UPDATE_CHANNEL_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { noteSessionExitKind } from "../platform/session-postmortem.js";
 import { armShutdownDeadline } from "../platform/shutdown-deadline.js";
+import { getLauncher, launcherReplacement } from "../platform/launcher.js";
 import {
   isChannelCheckoutBranch,
   isGitUpdateApplyAllowed,
@@ -36,6 +37,7 @@ import {
   buildReleasePayload,
   type ApplyUnavailableReason,
 } from "../services/updates/update-check.js";
+import { isNoticeOwner } from "./notices.routes.js";
 import {
   UPDATE_CHANNELS,
   type UpdateChannel,
@@ -49,6 +51,7 @@ import {
   fetchUpdateRef,
   resolveGitRef,
   checkTargetStorageFormat,
+  targetSupportsLauncher,
   runPinnedPnpm,
   runPinnedBuild,
   runningBuildIsCheckout,
@@ -67,7 +70,7 @@ type ApplyUpdateBody = {
 
 export async function updatesRoutes(app: FastifyInstance) {
   // Local-only metadata stays available before (or after a failed) GitHub update check.
-  app.get("/channel", { config: { rateLimit: UPDATE_CHANNEL_RATE_LIMIT } }, async () => {
+  app.get("/channel", { config: { rateLimit: UPDATE_CHANNEL_RATE_LIMIT } }, async (req) => {
     const root = getMonorepoRoot();
     const gitInstall = isGitInstall();
     const installType = getInstallType(gitInstall);
@@ -76,7 +79,14 @@ export async function updatesRoutes(app: FastifyInstance) {
     // The installed desktop app follows the releases, so it has no channel to choose. The settings screen reads the
     // install type here, because it asks /check only when someone clicks.
     if (installType === "desktop-app") return { channel: channel.id, currentBranch, channels: [], installType };
-    return { channel: channel.id, currentBranch, channels: serializeUpdateChannels() };
+    // Which start script runs the server and on what system is the owner's to know, as in GET /api/notices (#11682).
+    const launcher = isNoticeOwner(req) ? getLauncher() : null;
+    return {
+      channel: channel.id,
+      currentBranch,
+      channels: serializeUpdateChannels(),
+      ...(launcher && { launcher: { name: launcher, ...launcherReplacement(launcher) } }),
+    };
   });
 
   // Check for updates
@@ -135,6 +145,23 @@ export async function updatesRoutes(app: FastifyInstance) {
     let commitsBehind: number | null = null;
     if (gitInstall) {
       commitsBehind = await getCachedCommitsBehind(channel, now);
+      // The count has just fetched the target. A target without this install's start script cannot be applied here, by
+      // the browser or by the start script (#11682). Only the owner is told, since the answer names the way of
+      // installing. The two refusals that protect a developer's checkout keep their own words.
+      const reason = applyAvailability.applyUnavailableReason;
+      const launcher = isNoticeOwner(req) ? getLauncher() : null;
+      if (
+        launcher &&
+        (reason === null || reason === "disabled") &&
+        (await targetSupportsLauncher(root, channel.targetRef, launcher)) === false
+      ) {
+        Object.assign(applyAvailability, {
+          applyAvailable: false,
+          applyUnavailableReason: "launcher-retired" satisfies ApplyUnavailableReason,
+          manualUpdateCommand: null,
+          manualUpdateHint: null,
+        });
+      }
     }
 
     let release: Awaited<ReturnType<typeof getLatestRelease>>;
@@ -328,6 +355,23 @@ export async function updatesRoutes(app: FastifyInstance) {
             `manual downgrade steps.`,
           applyUnavailableReason: "storage-format-incompatible" as ApplyUnavailableReason,
         });
+      }
+
+      // #11682: a version without the start script that runs this server would leave nothing to start it with.
+      const launcher = getLauncher();
+      const launcherSupported = !launcher || (await targetSupportsLauncher(root, targetHead, launcher));
+      if (!launcherSupported) {
+        return reply.status(409).send(
+          launcherSupported === null
+            ? {
+                error: `Could not verify that the selected version still runs from ${launcher} (git could not read it). Try again, and check the server log if it persists.`,
+                applyUnavailableReason: "launcher-unverified" as ApplyUnavailableReason,
+              }
+            : {
+                error: `No further updates for this way of installing: the selected version no longer runs from ${launcher}. Marinara Engine is an app now, see docs/UPGRADING.md ("Move an existing install into an app").`,
+                applyUnavailableReason: "launcher-retired" as ApplyUnavailableReason,
+              },
+        );
       }
 
       await moveCheckoutToUpdateTarget(root, channel, currentBranch, oldHead, targetHead);

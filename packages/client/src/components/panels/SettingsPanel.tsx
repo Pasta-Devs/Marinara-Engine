@@ -233,6 +233,7 @@ import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
 import { useHiddenSettings, useSourceMode } from "../../hooks/use-source-mode";
 import { useServerIsDesktopApp, useUpdateChannel } from "../../hooks/use-update-channel";
+import { OldInstallLinks } from "../layout/use-old-install-banner";
 import {
   askProfileImportUndoOffer,
   findLostProfileImport,
@@ -7314,7 +7315,13 @@ function AdvancedSettings() {
     channelSwitch?: boolean;
     updatesApplyEnabled?: boolean;
     applyUnavailableReason?:
-      "disabled" | "hard-disabled" | "dev-branch" | "unsupported-install" | "container-install" | null;
+      | "disabled"
+      | "hard-disabled"
+      | "dev-branch"
+      | "unsupported-install"
+      | "container-install"
+      | "launcher-retired"
+      | null;
     manualUpdateCommand?: string | null;
     manualUpdateHint?: string | null;
   }>({
@@ -7380,6 +7387,8 @@ function AdvancedSettings() {
   const hasSourceMode = useSourceMode() !== undefined;
   const isIosClient = updateCheck.data?.clientPlatform === "ios";
   const applyUnavailableReason = updateCheck.data?.applyUnavailableReason ?? null;
+  const serverLauncher = installedChannel.data?.launcher;
+  const launcherRetired = applyUnavailableReason === "launcher-retired";
   const manualUpdateCommand = updateCheck.data?.manualUpdateCommand ?? null;
   const manualUpdateHint = updateCheck.data?.manualUpdateHint ?? null;
   const applyUnavailableCopy =
@@ -7391,7 +7400,12 @@ function AdvancedSettings() {
           ? localizeUi("settings.updates.branchHelp")
           : applyUnavailableReason === "disabled"
             ? localizeUi("settings.updates.manualGitHelp")
-            : localizeUi("settings.updates.manualHelp");
+            : launcherRetired
+              ? localizeUi("settings.updates.oldInstall.ended", {
+                  launcher: serverLauncher?.name,
+                  version: updateCheck.data?.currentVersion,
+                })
+              : localizeUi("settings.updates.manualHelp");
   const expungeJob = expungeStatus.job;
   const expungeRunning = expungeJob?.state === "running";
   const isClearing = clearAllData.isPending || expungeData.isPending || backingUpBeforeExpunge || expungeRunning;
@@ -7606,6 +7620,15 @@ function AdvancedSettings() {
             </div>
           )}
 
+          {serverLauncher && (
+            <div className="flex flex-col gap-2 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-[0.6875rem] leading-relaxed ring-1 ring-[var(--border)]">
+              <p>{localizeUi("settings.updates.oldInstall.notice")}</p>
+              <div className="flex flex-wrap gap-2">
+                <OldInstallLinks launcher={serverLauncher} />
+              </div>
+            </div>
+          )}
+
           {!serverIsDesktopApp && selectedUpdateChannel?.warning && (
             <div className="flex items-start gap-1.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--primary)] ring-1 ring-[var(--primary)]/30">
               <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
@@ -7703,7 +7726,7 @@ function AdvancedSettings() {
                     <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0 text-amber-500" />
                     <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{applyUnavailableCopy}</span>
                   </div>
-                  {updateCheck.data.versionUpdate && (
+                  {updateCheck.data.versionUpdate && !launcherRetired && (
                     <a
                       href={updateCheck.data.releaseUrl}
                       target="_blank"
@@ -7715,7 +7738,7 @@ function AdvancedSettings() {
                       {updateCheck.data.latestVersion}
                     </a>
                   )}
-                  {updateCheck.data.versionUpdate && (
+                  {updateCheck.data.versionUpdate && !launcherRetired && (
                     <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                       {localizeUi("ui.panels.advancedsettings.androidApkAssetsAreWebviewShellsNotStandaloneApps")}
                     </span>

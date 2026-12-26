@@ -50,6 +50,8 @@ export const checkTargetStorageFormat: typeof Platform.checkTargetStorageFormat 
   onDiskFormat: null,
   targetFormat: null,
 });
+/** Null, as when git cannot say. */
+export const targetSupportsLauncher: typeof Platform.targetSupportsLauncher = async () => null;
 /** The default pnpm, as when the checkout's package.json cannot be read. */
 export const getPinnedPnpmDescriptor: typeof Platform.getPinnedPnpmDescriptor = () => DEFAULT_PNPM_DESCRIPTOR;
 export const getPinnedPnpmVersion: typeof Platform.getPinnedPnpmVersion = () =>

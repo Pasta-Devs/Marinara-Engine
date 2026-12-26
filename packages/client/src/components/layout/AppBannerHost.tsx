@@ -10,6 +10,7 @@ import { useStorageHealthBanner } from "../diagnostics/use-storage-health-banner
 import { useUnfinishedImportBanner } from "../diagnostics/use-unfinished-import-banner";
 import { APP_BANNER_BOTTOM_VARIABLE, AppBanner, type AppBannerCandidate } from "../ui/AppBanner";
 import { useMarinaraNoticeBanners } from "./use-marinara-notice-banners";
+import { useOldInstallBanner } from "./use-old-install-banner";
 
 const DISMISS_KEY_PREFIX = "marinara:app-banner-dismissed:";
 
@@ -43,6 +44,7 @@ export function AppBannerHost() {
     useAccessWarningBanner(),
     ...useRefusedDeviceBanners(),
     ...useMarinaraNoticeBanners(),
+    useOldInstallBanner(),
   ];
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [showQueued, setShowQueued] = useState(false);

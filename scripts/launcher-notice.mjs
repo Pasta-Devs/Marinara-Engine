@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+// The notice each start script prints before it starts the server (#11682): Marinara Engine is an app now, and this way
+// of installing gets no version after 3.0. It names an address and a file and downloads nothing itself.
+// `--retired` is what a start script adds after protect-launcher-data.mjs check-target refused the update because the
+// newer version no longer has that start script.
+// Text stays within 40 columns, the width of a phone's terminal. An address takes a line of its own and may be longer,
+// so a terminal still sees it as one link. Plain ASCII: a Windows console may use a code page without the rest.
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { LAUNCHERS } from "./protect-launcher-data.mjs";
+
+const REPOSITORY_URL = "https://github.com/Pasta-Devs/Marinara-Engine";
+export const MOVE_GUIDE_URL = `${REPOSITORY_URL}/blob/main/docs/UPGRADING.md#move-an-existing-install-into-an-app`;
+const COLUMNS = 40;
+
+// The desktop installers carry the version in their names (installerName in desktop/updates.mjs), so the notice gives
+// the latest release's page and how the right name ends. Other processors have no desktop app.
+const DESKTOP_FILES = {
+  "win32-x64": ["windows-x64.exe"],
+  "darwin-arm64": ["macos-arm64.dmg"],
+  "darwin-x64": ["macos-x64.dmg"],
+  "linux-x64": ["linux-x64.deb", "linux-x64.AppImage"],
+};
+const SYSTEMS = { win32: "Windows", darwin: "this Mac", linux: "Linux" };
+
+/**
+ * What takes this install's place, where to get it and how the names of the files to pick end. The server's twin for
+ * the app's banner is launcherReplacement in packages/server/src/platform/launcher.ts.
+ */
+export function launcherReplacement(launcher, platform = process.platform, arch = process.arch) {
+  // The Android app's file has the same name in every release, so its address leads straight to it.
+  if (launcher === "start-termux.sh")
+    return {
+      app: "android",
+      url: `${REPOSITORY_URL}/releases/latest/download/marinara-engine-android-app.apk`,
+      files: [],
+    };
+  const files = DESKTOP_FILES[`${platform}-${arch}`];
+  if (files) return { app: "desktop", url: `${REPOSITORY_URL}/releases/latest`, files };
+  return { app: "docker", url: `${REPOSITORY_URL}/blob/main/docs/installation/containers.md`, files: [] };
+}
+
+function wrap(text) {
+  const lines = [""];
+  for (const word of text.split(" ")) {
+    const line = lines.at(-1);
+    if (line && line.length + word.length + 3 > COLUMNS) lines.push(word);
+    else lines[lines.length - 1] = line ? `${line} ${word}` : word;
+  }
+  return lines;
+}
+
+export function launcherNotice({ launcher, version, retired = false, platform = process.platform, arch }) {
+  const { app, url, files } = launcherReplacement(launcher, platform, arch);
+  const kinds =
+    app === "android"
+      ? "the Android app, the iPhone app, the desktop app and Docker"
+      : "the desktop app, the Android app, the iPhone app and Docker";
+  const getIt = {
+    android: "Get the Android app:",
+    desktop: `Get the desktop app for ${SYSTEMS[platform]}, the file ending in ${files.join(" or ")}:`,
+    docker: "This processor has no desktop app yet. Get Marinara with Docker:",
+  }[app];
+  const rule = "=".repeat(COLUMNS - 2);
+  return [
+    "",
+    rule,
+    "Marinara Engine is an app now.",
+    "Please switch to it.",
+    "",
+    ...wrap(
+      retired
+        ? `Newer versions no longer run from ${launcher}, so this copy stays on version ${version}. They come as ${kinds}.`
+        : `Updates for this way of installing end after version 3.0. Later versions come as ${kinds}.`,
+    ),
+    ...wrap("Your data moves with you."),
+    "",
+    ...wrap(getIt),
+    url,
+    ...wrap("How to move your data:"),
+    MOVE_GUIDE_URL,
+    rule,
+  ].map((line) => (line ? `  ${line}` : ""));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const launcher = process.env.MARINARA_LAUNCHER;
+  if (LAUNCHERS.includes(launcher)) {
+    const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    console.log(launcherNotice({ launcher, version, retired: process.argv.includes("--retired") }).join("\n"));
+  }
+}
