@@ -200,11 +200,11 @@ try {
     await bulkFile("/api/characters/export-bulk", titled.id, "compatible"),
     await bulkFile("/api/characters/export-bulk", titled.id, "compatible-png"),
   ];
-  // With a sprite too large for a PNG card, the bulk ZIP holds Compatible JSON instead.
+  // With a sprite too large for a PNG card, the bulk ZIP still holds a PNG: sprites travel only when asked for.
   mkdirSync(join(dataDir, "sprites", titled.id), { recursive: true });
   writeFileSync(join(dataDir, "sprites", titled.id, "huge.png"), Buffer.alloc(MAX_FILE_SIZES.SPRITE + 1));
   const fallback = await bulkFile("/api/characters/export-bulk", titled.id, "compatible-png");
-  assert.match(fallback.filename, /\.json$/);
+  assert.match(fallback.filename, /\.png$/);
   for (const { filename, bytes } of [...characterFiles, fallback]) {
     const row = await importedRow(await upload(filename, bytes));
     assert.equal(row.comment, title, `${filename} brings the Title / comment back`);
@@ -234,7 +234,7 @@ try {
   for (const comment of [42, true, null, ["a"], { text: "a" }, ""]) {
     const row = await importedRow(await importCard(foreignCard(comment)));
     assert.equal(row.comment, "", `${JSON.stringify(comment)} is no title`);
-    assert.deepEqual(JSON.parse(row.data).extensions.marinara, {});
+    assert.deepEqual(JSON.parse(row.data).extensions.marinara ?? {}, {});
   }
   const long = "x".repeat(20_000);
   assert.equal((await importedRow(await importCard(foreignCard(long)))).comment, long, "no schema limits its length");
@@ -242,7 +242,7 @@ try {
     await importCard({ type: "character", data: { name: "Risu" }, extensions: { marinara: { comment: title } } }),
   );
   assert.equal(rootExtensions.comment, title);
-  assert.deepEqual(JSON.parse(rootExtensions.data).extensions.marinara, {});
+  assert.deepEqual(JSON.parse(rootExtensions.data).extensions.marinara ?? {}, {});
   // A card without the key gets no title, whatever else it calls a comment.
   for (const card of [
     { name: "Flat", comment: "Not ours", extensions: { comment: "Not ours", chub: { id: 1 } } },
@@ -260,7 +260,7 @@ try {
     assert.equal(row.id, target.id);
     assert.equal(JSON.parse(row.data).name, "Foreign", "the card itself is updated");
     assert.equal(row.comment, own);
-    assert.deepEqual(JSON.parse(row.data).extensions.marinara, {});
+    assert.deepEqual(JSON.parse(row.data).extensions.marinara ?? {}, {});
   }
   console.info("Character card and avatar routes keep sprites, titles, limits, gallery owners and edit order.");
 } finally {

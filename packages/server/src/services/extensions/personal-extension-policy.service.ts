@@ -14,7 +14,7 @@ export const EXTERNAL_EXTENSIONS_SETTINGS_KEY = "external-extensions-enabled";
  */
 export function externalExtensionsPhoneReason(): string | null {
   if (getHostCapabilities().childProcesses) return null;
-  return "Third-party extensions don't run when the Engine is on this phone. To use them, connect this app to a Marinara Engine on a computer: go to Settings → Advanced → Engine in This App and tap Connect to another device.";
+  return "Third-party extensions don't run when the Engine is on this phone. To use them, connect this app to a Marinara Engine on a computer: go to Settings → Advanced → Engine in this app and tap Connect to another device.";
 }
 
 /** For a closed gate: a phone has no .env file to name, so it refuses with the reason above. A computer goes on. */

@@ -13,7 +13,7 @@ const SWITCHES = {
 } as const satisfies Record<string, ReadonlyArray<keyof PhoneSwitches>>;
 
 /**
- * Settings > Advanced > Background Requests and Custom Script Tools, on a phone's own Engine: a phone has no .env, where
+ * Settings > Advanced > Background requests and Custom script tools, on a phone's own Engine: a phone has no .env, where
  * a computer turns these on or off (#11607, #11602). A switch moves once its choice is saved, so one that could not be
  * saved stays where it was.
  */
