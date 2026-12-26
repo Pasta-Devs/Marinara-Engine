@@ -208,7 +208,7 @@ try {
   // Old heading slugs kept as <a id> anchors still open their section.
   await writeFile(
     join(root, "docs", "settings", "fonts.md"),
-    '# Fonts\n\nIntro.\n\n<a id="open-fonts-folder"></a>\n<a id="Old-Name"></a>\n\n## Adding your own fonts\nPut them in the folder.\n\n<a id="removed-step"></a>\n\nStill here.\n\n## Other\nElse.\n',
+    '# Fonts\n\nIntro with ```inline``` code.\n\n```html\n<a id="removed-step"></a>\n```\n\n<a id="open-fonts-folder"></a>\n<a id="Old-Name"></a>\n\n## Adding your own fonts\nPut them in the folder.\n\n<a id="removed-step"></a>\n\nStill here.\n\n## Other\nElse.\n',
   );
   const anchorRead = async (fragment: string) =>
     reader({

@@ -38,7 +38,18 @@ function headingAtAnchor(content: string, fragment: string): string | undefined 
   const lines = content.split(/\r?\n/u);
   const wanted = fragment.toLocaleLowerCase();
   const anchorId = (line: string) => /^\s*<a\s+(?:id|name)="([^"]+)"\s*><\/a>\s*$/iu.exec(line)?.[1];
-  const at = lines.findIndex((line) => anchorId(line)?.toLocaleLowerCase() === wanted);
+  // An anchor shown inside a fenced example is not one; fences open and close as headings read them.
+  let fence: { char: string; length: number } | null = null;
+  const at = lines.findIndex((line) => {
+    const run = /^ {0,3}(`{3,}|~{3,})[ \t]*(.*)$/u.exec(line);
+    // A backtick run with a backtick after it is inline code, not a fence.
+    if (run && !(run[1]![0] === "`" && run[2]!.includes("`"))) {
+      if (fence === null) fence = { char: run[1]![0]!, length: run[1]!.length };
+      else if (run[1]![0] === fence.char && run[1]!.length >= fence.length && !run[2]!.trim()) fence = null;
+      return false;
+    }
+    return fence === null && anchorId(line)?.toLocaleLowerCase() === wanted;
+  });
   if (at < 0) return undefined;
   let next = at + 1;
   while (next < lines.length && (!lines[next]!.trim() || anchorId(lines[next]!))) next += 1;
