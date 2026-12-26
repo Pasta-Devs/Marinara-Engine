@@ -158,6 +158,23 @@ try {
     formatDocumentationRead(await readCanonicalDocumentation(workspaceRoot, "docs/settings/features.md")),
     /Not shown in full/u,
   );
+  // A heading that starts exactly at the cut leaves the section before it whole, so only it is listed.
+  await writeFile(
+    join(workspaceRoot, "docs", "settings", "edge.md"),
+    `# Edge\n\n## A\n\n${"x".repeat(984)}\n## B\nbody\n`,
+    "utf8",
+  );
+  const edge = await readCanonicalDocumentation(workspaceRoot, "docs/settings/edge.md", undefined, 1_000);
+  assert.deepEqual(edge.laterHeadings, ["B"]);
+  // Offsets count both characters of a CRLF line ending, as the excerpt does.
+  await writeFile(
+    join(workspaceRoot, "docs", "settings", "crlf.md"),
+    `# Crlf\r\n\r\n## A\r\n${"y\r\n".repeat(330)}## B\r\nbody\r\n`,
+    "utf8",
+  );
+  const crlf = await readCanonicalDocumentation(workspaceRoot, "docs/settings/crlf.md", undefined, 1_000);
+  assert.doesNotMatch(crlf.content, /## B/u);
+  assert.deepEqual(crlf.laterHeadings, ["A", "B"]);
 
   const section = await readCanonicalDocumentation(workspaceRoot, "docs/connections/proxy.md", "Proxy timeout", 1_000);
   assert.match(section.content, /Increase the proxy timeout/u);

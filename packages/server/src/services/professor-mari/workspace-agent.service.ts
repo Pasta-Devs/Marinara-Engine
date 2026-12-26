@@ -6001,7 +6001,11 @@ export class ProfessorMariWorkspaceService {
     const root = this.commands.docsRoot;
     return {
       executeAction: (envelope) => db.executeAction(envelope),
-      readDoc: async (path) => formatDocumentationRead(await readCanonicalDocumentation(root, path, undefined, 16_000)),
+      // No "Not shown in full" hint here: it would spend the composer's reference budget.
+      readDoc: async (path) => {
+        const { laterHeadings: _hint, ...read } = await readCanonicalDocumentation(root, path, undefined, 16_000);
+        return formatDocumentationRead(read);
+      },
     };
   }
 

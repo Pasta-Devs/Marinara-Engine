@@ -144,19 +144,20 @@ export async function readCanonicalDocumentation(
   const maxChars = Math.max(1_000, Math.min(MAX_READ_CHARS, Math.trunc(requestedMaxChars) || DEFAULT_READ_CHARS));
   const truncated = selected.length > maxChars;
   // A cut-off read names the headings it left out, so each can be read on its own.
-  const selectedLines = selected.split(/\r?\n/u);
+  // Each line keeps its own newline (\n or \r\n) here, so offsets match the excerpt's.
+  const rawLines = selected.split(/(?<=\n)/u);
   let offset = 0;
-  const lineStarts = selectedLines.map((line) => {
+  const lineStarts = rawLines.map((line) => {
     const start = offset;
-    offset += line.length + 1;
+    offset += line.length;
     return start;
   });
-  const inside = truncated ? [...iterateMarkdownHeadings(selectedLines)] : [];
-  // The heading the cut falls in counts too: its own read shows the rest of it.
+  const inside = truncated ? [...iterateMarkdownHeadings(rawLines.map((line) => line.replace(/\r?\n$/u, "")))] : [];
   const firstLater = inside.findIndex((entry) => lineStarts[entry.index]! >= maxChars);
-  const laterHeadings = inside
-    .slice(Math.max(0, (firstLater < 0 ? inside.length : firstLater) - 1))
-    .map((entry) => entry.heading);
+  const later = firstLater < 0 ? inside.length : firstLater;
+  // The heading the cut falls in counts too, unless the cut lands exactly where the next one starts.
+  const cutInside = later > 0 && (firstLater < 0 || lineStarts[inside[firstLater]!.index]! > maxChars);
+  const laterHeadings = inside.slice(cutInside ? later - 1 : later).map((entry) => entry.heading);
   return {
     path: normalized,
     heading: section?.heading ?? title,
