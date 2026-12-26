@@ -63,7 +63,11 @@ export function FirstStartLanguageScreen() {
     if (event.key !== "Tab") return;
     event.preventDefault();
     const stops = [checkedRef, primaryRef, englishRef].flatMap((ref) => ref.current ?? []);
-    const at = stops.findIndex((stop) => stop === document.activeElement);
+    // A screen reader can focus a language that is not chosen: Tab goes on from there as from the chosen one.
+    const at = Math.max(
+      0,
+      stops.findIndex((stop) => stop === document.activeElement),
+    );
     stops.at((at + (event.shiftKey ? -1 : 1)) % stops.length)?.focus();
   };
 

@@ -207,6 +207,9 @@ test("the screen works with the keyboard and fits a phone held upright and sidew
   await expect(german, "Tab goes round inside the screen").toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(button).toBeFocused();
+  await english.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(button, "also from a language that has the focus and is not chosen").toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Escape");
   await page.keyboard.press("ArrowUp");
