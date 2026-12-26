@@ -2619,9 +2619,15 @@ export function HomeProfessorMariChat({
   // The connection her first load will select, for a send that beats it. Read from the server, not from this
   // component: her window can close before it has the answer.
   const readSavedConnectionId = async () => {
-    const { mariConnectionId } = await qc.ensureQueryData(featureModelsQuery());
-    const id = mariConnectionId ?? (await ensureProfessorMariChat(null)).connectionId;
-    if (!id || id === LOCAL_SIDECAR_CONNECTION_ID) return id;
+    // When Settings cannot be read, her first load still takes the connection saved in her chat.
+    const settings = await qc.ensureQueryData(featureModelsQuery()).catch(() => null);
+    const id = settings?.mariConnectionId ?? (await ensureProfessorMariChat(null)).connectionId;
+    if (!id) return null;
+    if (id === LOCAL_SIDECAR_CONNECTION_ID) {
+      // Usable only once downloaded, as in `connectionOptions`. Asked again: the store may have no answer yet.
+      await fetchSidecarStatus();
+      return useSidecarStore.getState().modelDownloaded ? id : null;
+    }
     const connections = (await qc.ensureQueryData(connectionListQuery)) as APIConnection[];
     return filterLanguageGenerationConnections(connections).some((connection) => connection.id === id) ? id : null;
   };
