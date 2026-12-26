@@ -14,6 +14,7 @@ export const getHostCapabilities: typeof Platform.getHostCapabilities = () => ({
   childProcesses: false,
   localModels: false,
   sourceCheckout: false,
+  engineSource: false,
   browserSignIn: false,
   // The build leaves Pi's packages out (scripts/web-core-switch.mjs), so Professor Mari answers on Classic.
   piRuntime: false,

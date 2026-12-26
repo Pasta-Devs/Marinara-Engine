@@ -25043,6 +25043,66 @@ test("Updates explains the desktop app's own update check instead of offering a 
   expect([...new Set(asked)]).toEqual(["/api/updates/channel"]);
 });
 
+test("Source mode shows in the desktop app's own window alone, and follows what the app does @desktop-only", async ({
+  page,
+}) => {
+  await page.route("**/api/updates/**", (route) =>
+    route.fulfill({ json: { channel: "staging", channels: [], installType: "desktop-app" } }),
+  );
+  // Another client of the desktop app's Engine is refused.
+  let state: object | null = null;
+  await page.route("**/api/source-mode", (route) =>
+    state ? route.fulfill({ json: state }) : route.fulfill({ status: 403, json: { error: "Not the app's window" } }),
+  );
+  const asked: string[] = [];
+  await page.route("**/api/source-mode/*", (route) => {
+    asked.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: { answer: "accepted" } });
+  });
+  const topic = page.locator("#settings-topic-source-mode");
+  const refused = page.waitForResponse("**/api/source-mode");
+  await page.goto("/");
+  await clickTopbarPanel(page, "settings");
+  await page.locator(".mari-settings-panel-chrome").getByRole("tab", { name: "Advanced" }).click();
+  await refused;
+  await expect(page.locator("#settings-topic-updates")).toBeVisible();
+  await expect(topic).toHaveCount(0);
+  const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("Source mode");
+  await expect(page.locator("#settings-search-results").getByText("Source mode", { exact: true })).toHaveCount(0);
+
+  const off = { available: true, on: false, running: false, work: null, folder: null, problem: null };
+  const download = { source: 1, libraries: 1 };
+  state = { ...off, download };
+  // Settings stays open on the tab.
+  await page.reload();
+  await topic.click();
+  const section = page.locator("#settings-section-source-mode");
+  const status = section.getByRole("status");
+  const mode = section.getByRole("switch", { name: EN_MESSAGES["settings.sourceMode.label"]!, exact: true });
+  await expect(status).toHaveText(EN_MESSAGES["settings.sourceMode.off"]!);
+  await expect(mode).not.toBeChecked();
+  await expect(section.getByRole("button", { name: "Build again", exact: true })).toHaveCount(0);
+
+  state = { ...off, download, work: "turning-on" };
+  await mode.click();
+  await expect(status).toHaveText(EN_MESSAGES["settings.sourceMode.turningOn"]!);
+  await expect(mode).toBeDisabled();
+
+  // The section looks again by itself while the app works.
+  const problem = { reason: "stopped", message: "The Engine from the source stopped twice.", detail: "" };
+  state = { ...off, download, on: true, folder: "/copy/of/the/source", problem };
+  await expect(status).toContainText(EN_MESSAGES["settings.sourceMode.builtIn"]!);
+  await expect(status).toContainText(problem.message);
+  await expect(section.getByText("/copy/of/the/source")).toBeVisible();
+  await expect(mode).toBeChecked();
+  await section.getByRole("button", { name: "Build again", exact: true }).click();
+  await expect.poll(() => asked).toEqual(["/api/source-mode/on", "/api/source-mode/rebuild"]);
+  await expect(mode).toBeEnabled();
+  await mode.click();
+  await expect.poll(() => asked.at(-1)).toBe("/api/source-mode/off");
+});
+
 test("clearing Roleplay trackers requires confirmation and Cancel preserves state @desktop-only", async ({
   page,
   request,

@@ -220,6 +220,7 @@ import { BackgroundPicker } from "./settings/BackgroundPicker";
 import { AccessStatusSettings, AdminAccessHeading, AdminSecretMaker } from "./settings/AccessStatusSettings";
 import { PhoneSwitchesSettings } from "./settings/PhoneSwitchesSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
+import { SourceModeSettings } from "./settings/SourceModeSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
@@ -230,6 +231,7 @@ import {
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
+import { useHiddenSettings, useSourceMode } from "../../hooks/use-source-mode";
 import { useServerIsDesktopApp, useUpdateChannel } from "../../hooks/use-update-channel";
 import {
   askProfileImportUndoOffer,
@@ -1172,14 +1174,17 @@ export function SettingsPanel() {
   const searchResultsRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const activeSection = focusedSectionId ? SETTINGS_SECTION_BY_ID.get(focusedSectionId) : undefined;
-  const focusedSection = activeSection?.tab === settingsTab ? activeSection : undefined;
+  const hiddenSettings = useHiddenSettings();
+  const focusedSection =
+    activeSection?.tab === settingsTab && !hiddenSettings.has(activeSection.id) ? activeSection : undefined;
   const showAll = settingsShowAll && !focusedSection;
   const backToResults = !!focusedSection && returnToResults && !!settingsSearch.trim();
   const activeTab = TABS.find((tab) => tab.id === settingsTab)!;
-  const activeSections = SETTINGS_SECTIONS.filter((section) => section.tab === settingsTab);
-  const serverIsDesktopApp = useServerIsDesktopApp();
+  const activeSections = SETTINGS_SECTIONS.filter(
+    (section) => section.tab === settingsTab && !hiddenSettings.has(section.id),
+  );
   const searchResults = searchSettings(settingsSearch, localize, t).filter(
-    (result) => !serverIsDesktopApp || result.type !== "control" || result.control.id !== "release-channel",
+    (result) => !hiddenSettings.has(result.type === "control" ? result.control.id : result.section.id),
   );
   const searching = searchOpen && !!settingsSearch.trim();
   const browsing = !focusedSection && !showAll;
@@ -7372,6 +7377,7 @@ function AdvancedSettings() {
   const installType = updateCheck.data?.installType ?? "standalone";
   // The check names the app too, for when the channel could not be read.
   const serverIsDesktopApp = useServerIsDesktopApp() || installType === "desktop-app";
+  const hasSourceMode = useSourceMode() !== undefined;
   const isIosClient = updateCheck.data?.clientPlatform === "ios";
   const applyUnavailableReason = updateCheck.data?.applyUnavailableReason ?? null;
   const manualUpdateCommand = updateCheck.data?.manualUpdateCommand ?? null;
@@ -7794,6 +7800,16 @@ function AdvancedSettings() {
           )}
         </div>
       </SettingsSection>
+
+      {hasSourceMode && (
+        <SettingsSection
+          title={localizeUi("settings.sourceMode.title")}
+          icon={<FileCode2 size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("source-mode")}
+        >
+          <SourceModeSettings />
+        </SettingsSection>
+      )}
 
       <SettingsSection
         title={localizeUi("ui.panels.advancedsettings.supportDiagnostics")}

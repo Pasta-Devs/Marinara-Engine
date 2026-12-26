@@ -16,6 +16,7 @@ import { DATA_FOLDERS } from "../platform/data-layout.js";
 // multiplayerAvailable is read. The names that moved there and to env-values.ts stay importable from here.
 export {
   detectSteamOs,
+  getEngineSourceRoot,
   getEnvFilePath,
   getMonorepoRoot,
   getOfficialPackagesKey,

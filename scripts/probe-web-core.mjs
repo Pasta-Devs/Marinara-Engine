@@ -315,12 +315,15 @@ export const PLATFORM_NEEDS = [
     group: "Computer integration",
     need: "off",
     modules: [
+      "desktop-shell.ts",
       "import-folders.ts",
       "local-music-folder.ts",
       "open-folder-in-file-manager.ts",
       "taskbar-shortcut-migration.ts",
     ],
-    reason: "The computer's folder picker and file manager, a music folder on disk, and Windows taskbar shortcuts.",
+    reason:
+      "The desktop app's shell, the computer's folder picker and file manager, a music folder on disk, and Windows " +
+      "taskbar shortcuts.",
   },
   {
     group: "Helper programs",

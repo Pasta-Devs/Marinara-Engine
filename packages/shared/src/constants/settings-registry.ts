@@ -41,6 +41,8 @@ export type SettingsSectionId =
   | "app-engine"
   | "background-requests"
   | "custom-script-tools"
+  /** In the installed desktop app's own window alone, and added by the client the same way. */
+  | "source-mode"
   | "access-status"
   | "admin-access"
   | "multiplayer"
