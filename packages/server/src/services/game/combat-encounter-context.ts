@@ -1,6 +1,7 @@
 // What a combat encounter's prompts say about the party: the characters, the player, the tracked game state and the
 // spellbook.
 import {
+  gameDmSettingsFromMetadata,
   normalizeCharacterLookupName,
   normalizeRpgStatPools,
   omitCharacterTrackerFields,
@@ -66,10 +67,15 @@ export function withStandIn(
   const firstCard = Array.isArray(chatMeta?.gameCharacterCards)
     ? (chatMeta.gameCharacterCards as Array<{ name?: unknown }>)[0]?.name
     : undefined;
-  const standIn =
-    !identity.found && chatMeta?.gameRuleset != null && typeof firstCard === "string" && firstCard.trim()
-      ? firstCard.trim()
-      : undefined;
+  // A human Dungeon Master is no combatant: the party's first member leads the fight in their place.
+  const dmRun = gameDmSettingsFromMetadata(chatMeta).mode === "player";
+  const leader = typeof firstCard === "string" && firstCard.trim() ? firstCard.trim() : undefined;
+  if (dmRun && leader)
+    return {
+      personaName: leader,
+      personaCtx: `Name: ${leader}\nA human Dungeon Master runs this game and is not in the fight: the party, which ${leader} leads, are the protagonists.`,
+    };
+  const standIn = !identity.found && chatMeta?.gameRuleset != null ? leader : undefined;
   if (!standIn) return { personaName: identity.personaName, personaCtx: identity.personaCtx };
   return {
     personaName: standIn,

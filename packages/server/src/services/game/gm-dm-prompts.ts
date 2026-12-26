@@ -4,7 +4,7 @@
 import { resolveGameDmSettings, type GameDmSettings } from "@marinara-engine/shared";
 
 /** The Game Master's side of a human-run game, for the GM prompt context. */
-export type GmDmContext = Pick<GameDmSettings, "mode" | "aiStartsFights" | "aiPlaysParty" | "story">;
+export type GmDmContext = Pick<GameDmSettings, "mode" | "aiStartsFights" | "aiPlaysParty" | "story" | "now">;
 
 function fightLine(dm: GmDmContext): string {
   return dm.aiStartsFights
@@ -44,6 +44,7 @@ export function gmDmStoryBlock(dm: GmDmContext | null | undefined): string {
     `<dm_story_secret>`,
     `The story the ${dm!.mode === "ai" ? "player" : "DM"} wrote for this campaign. It is canon and outranks your own story arc: steer toward its beats, keep its secrets until the story reveals them, and change it only when told to. Never reveal it to the players or the party.`,
     story,
+    ...(dm!.now ? [``, `The story is at this step now: ${dm!.now}. Play toward it; don't skip ahead of it.`] : []),
     `</dm_story_secret>`,
   ].join("\n");
 }
@@ -111,4 +112,36 @@ export function gameSetupDmLines(config: Parameters<typeof resolveGameDmSettings
       dm.story,
     );
   return lines;
+}
+
+/** What the session wrap-up is told about a human-run game: who ran it, that their story stays canon, and that
+ *  DM notes in the transcript are directions, not events. Empty with the AI Game Master alone and no story. */
+export function gmDmConclusionLines(dm: GmDmContext | null | undefined): string[] {
+  if (!dm || (dm.mode === "ai" && !dm.story)) return [];
+  const who =
+    dm.mode === "player"
+      ? "A human Dungeon Master (the DM) ran this session"
+      : dm.mode === "co"
+        ? "A human Co-DM directed this session"
+        : "";
+  return [
+    `<dungeon_master>`,
+    ...(who
+      ? [
+          `${who}. Lines tagged [DM narration] are the scenes the DM wrote; lines tagged [DM direction] and notes in ((double parentheses)) are the DM's private notes to the Game Master, not events. Never treat a note as something that happened, and never quote one in the summary.`,
+          dm.mode === "player"
+            ? `The DM is not a party member: leave them out of party dynamics and character cards.`
+            : ``,
+        ].filter(Boolean)
+      : []),
+    ...(dm.story
+      ? [
+          `The story the ${dm.mode === "ai" ? "player" : "DM"} wrote is canon. Keep storyArc in line with it, and make nextSessionPlan lead toward its next steps${dm.now ? ` (it is at: ${dm.now})` : ""} instead of replacing them. Keep its secrets out of the summary.`,
+          `<dm_story_secret>`,
+          dm.story,
+          `</dm_story_secret>`,
+        ]
+      : []),
+    `</dungeon_master>`,
+  ];
 }

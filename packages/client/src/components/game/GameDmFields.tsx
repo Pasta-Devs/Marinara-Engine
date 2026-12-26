@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Bot, Feather, Handshake } from "lucide-react";
-import { GAME_DM_STORY_MAX_CHARS, type GameDmMode } from "@marinara-engine/shared";
+import { GAME_DM_OPENING_MAX_CHARS, GAME_DM_STORY_MAX_CHARS, type GameDmMode } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { Checkbox } from "../ui/Checkbox";
 
@@ -10,6 +10,7 @@ export interface GameDmFieldsValue {
   dmAiStartsFights: boolean;
   dmAiPlaysParty: boolean;
   dmStory: string;
+  dmOpening: string;
 }
 
 /** The setup config fields a value writes: nothing for the AI Game Master alone with no story, so its saves stay as they were. */
@@ -19,6 +20,7 @@ export function gameDmConfigFields(value: GameDmFieldsValue) {
     ...(value.dmMode !== "ai" && value.dmAiStartsFights ? { dmAiStartsFights: true } : {}),
     ...(value.dmMode === "player" && !value.dmAiPlaysParty ? { dmAiPlaysParty: false } : {}),
     ...(value.dmStory.trim() ? { dmStory: value.dmStory.trim() } : {}),
+    ...(value.dmMode === "player" && value.dmOpening.trim() ? { dmOpening: value.dmOpening.trim() } : {}),
   };
 }
 
@@ -29,6 +31,7 @@ export function gameDmFieldsFromConfig(config: Record<string, unknown> | null | 
     dmAiStartsFights: config?.dmAiStartsFights === true,
     dmAiPlaysParty: config?.dmAiPlaysParty !== false,
     dmStory: typeof config?.dmStory === "string" ? config.dmStory : "",
+    dmOpening: typeof config?.dmOpening === "string" ? config.dmOpening : "",
   };
 }
 
@@ -136,6 +139,26 @@ export function GameDmFields({ value, onChange, multiplayer, hideStory, storyOnl
             className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
           />
           <p className="mt-1 text-[0.6875rem] text-[var(--muted-foreground)]">{t("game.dm.fields.storyHelp")}</p>
+          {value.dmMode === "player" && (
+            <>
+              <label
+                htmlFor={`${storyId}-opening`}
+                className="mb-1.5 mt-3 block text-xs font-medium text-[var(--foreground)]"
+              >
+                {t("game.dm.fields.openingLabel")}
+              </label>
+              <textarea
+                id={`${storyId}-opening`}
+                value={value.dmOpening}
+                maxLength={GAME_DM_OPENING_MAX_CHARS}
+                onChange={(event) => onChange({ dmOpening: event.target.value })}
+                placeholder={t("game.dm.fields.openingPlaceholder")}
+                rows={3}
+                className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+              />
+              <p className="mt-1 text-[0.6875rem] text-[var(--muted-foreground)]">{t("game.dm.fields.openingHelp")}</p>
+            </>
+          )}
         </div>
       )}
     </div>

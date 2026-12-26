@@ -16,6 +16,7 @@ import { normalizeNextSessionCampaignPlan, normalizeNextSessionNpcs } from "./ne
 import type { ChatMessage } from "../llm/base-provider.js";
 import { getMoraleTier } from "./morale.service.js";
 import { buildSessionConclusionPrompt } from "./gm-prompts.js";
+import type { GmDmContext } from "./gm-dm-prompts.js";
 import { type ModelAccessPolicy, fitMessagesToModelAccessContext } from "../generation/model-access-policy.js";
 import { applyGeneratedGameCharacterCards, gameCardsForPrompt } from "./game-party-roster.js";
 
@@ -381,6 +382,8 @@ export function buildSessionConclusionMessages(args: {
   sessionNumber: number;
   language?: string | null;
   contentBoundaries?: string[];
+  /** A human DM or Co-DM ran the game: the wrap-up keeps to their story. */
+  dm?: GmDmContext | null;
   journalRecap: string;
   transcriptText: string;
   transcriptMessageCount: number;
@@ -464,6 +467,7 @@ export function buildSessionConclusionMessages(args: {
       content: buildSessionConclusionPrompt({
         language: args.language ?? null,
         contentBoundaries: args.contentBoundaries,
+        dm: args.dm,
         includeCharacterCards: args.currentCards.length > 0,
       }),
     },
@@ -475,6 +479,8 @@ export function fitSessionConclusionMessages(args: {
   sessionNumber: number;
   language?: string | null;
   contentBoundaries?: string[];
+  /** A human DM or Co-DM ran the game: the wrap-up keeps to their story. */
+  dm?: GmDmContext | null;
   journalRecap: string;
   transcriptText: string;
   transcriptMessageCount: number;
@@ -496,6 +502,7 @@ export function fitSessionConclusionMessages(args: {
     sessionNumber: args.sessionNumber,
     language: args.language,
     contentBoundaries: args.contentBoundaries,
+    dm: args.dm,
     journalRecap: args.journalRecap,
     transcriptText,
     transcriptMessageCount: args.transcriptMessageCount,
@@ -535,6 +542,7 @@ export function fitSessionConclusionMessages(args: {
       sessionNumber: args.sessionNumber,
       language: args.language,
       contentBoundaries: args.contentBoundaries,
+      dm: args.dm,
       journalRecap: args.journalRecap,
       transcriptText,
       transcriptMessageCount: args.transcriptMessageCount,

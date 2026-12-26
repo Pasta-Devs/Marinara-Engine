@@ -359,7 +359,7 @@ import { GameNarration } from "./GameNarration";
 import { formatNarration } from "./game-narration-format";
 import { GameInput } from "./GameInput";
 import type { GameDmAssist } from "./GameDmTools";
-import { GameDmPanel } from "./GameDmPanel";
+import { GameDmPanel, askGameDmSettings } from "./GameDmPanel";
 import { GameDmScreen, type GameDmFight, type GameDmScreenData } from "./GameDmScreen";
 import { GameMapPanel, MobileMapButton } from "./GameMap";
 import { GameProgressClocks } from "./GameProgressClocks";
@@ -7442,16 +7442,26 @@ function GameSurfaceComponent({
     // A game that was never made has no world to open on: its setup comes first (user panel 3, PG2).
     if (!chatMetaRef.current.gameId) return;
     const context = experienceStartupRef.current.context;
+    const base =
+      experiencePreparesBeforeStart && context
+        ? `${GAME_START_GENERATION_GUIDE}\n\nGround the opening in this prepared Experience world. Keep its established places and characters consistent:\n${context}`
+        : GAME_START_GENERATION_GUIDE;
+    // With a human DM the opening is theirs: the scene they wrote, staged as written, or only the setting of their
+    // story's first step, stopping where the DM takes over.
+    const dm = gameDm;
+    const dmGuide =
+      dm.mode !== "player"
+        ? ""
+        : dm.opening
+          ? `\n\nThe DM wrote the opening scene below. Stage it as the first scene, keeping the DM's sentences and dialogue nearly word for word. Add no events of your own, and stop where the DM takes over:\n${dm.opening}`
+          : `\n\nA human DM runs this game. Open on the first step of the DM's story only: set the scene and where the party is in a few lines, then stop. Leave every event, NPC action and choice for the DM.`;
     generate({
       chatId: activeChatId,
       connectionId: null,
-      generationGuide:
-        experiencePreparesBeforeStart && context
-          ? `${GAME_START_GENERATION_GUIDE}\n\nGround the opening in this prepared Experience world. Keep its established places and characters consistent:\n${context}`
-          : GAME_START_GENERATION_GUIDE,
+      generationGuide: base + dmGuide,
       generationGuideSource: "game_start",
     });
-  }, [activeChatId, experiencePreparesBeforeStart, experienceStartupScope, generate]);
+  }, [activeChatId, experiencePreparesBeforeStart, experienceStartupScope, gameDm, generate]);
 
   const handleRetryTurn = useCallback(async () => {
     const msg = latestAssistantMsgRef.current;
@@ -9505,6 +9515,7 @@ function GameSurfaceComponent({
   const openDmScreen = useCallback(() => setDmScreenOpen(true), []);
   const openDmSettings = useCallback(() => {
     setDmScreenOpen(false);
+    askGameDmSettings();
     setSessionPanelTab("dm");
     useFloatingWindowStore.getState().openWindow(CHAT_CONTROL_WINDOW_IDS.session);
   }, []);

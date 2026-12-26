@@ -128,6 +128,11 @@ const cases: RegressionCase[] = [
       const { text, asides } = splitGameDmAsides("The gate creaks open. ((Make the guard a traitor.))");
       assert.equal(text, "The gate creaks open.");
       assert.deepEqual(asides, ["Make the guard a traitor."]);
+      // A "((" left open is still secret: it never reaches the story.
+      assert.deepEqual(splitGameDmAsides("The gate creaks open. ((Make the guard a traitor."), {
+        text: "The gate creaks open.",
+        asides: ["Make the guard a traitor."],
+      });
       const message = writeGameDmTurn({ action: "I wave.", narration: text, directions: asides });
       assert.deepEqual(readGameDmTurn(message), {
         action: "I wave.",
@@ -167,6 +172,7 @@ const cases: RegressionCase[] = [
         aiStartsFights: true,
         aiPlaysParty: true,
         story: "",
+        opening: "",
       });
       assert.equal(resolveGameDmSettings({ dmMode: "co" }).aiStartsFights, false);
       assert.equal(resolveGameDmSettings({ dmMode: "co", dmAiStartsFights: true }).aiStartsFights, true);

@@ -17,8 +17,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { splitGameDmAsides, type GameDmMove, type GameDmMoveKind } from "@marinara-engine/shared";
-import { useUpdateChatMetadata } from "../../hooks/use-chats";
+import { gameDmStorySteps, splitGameDmAsides, type GameDmMove, type GameDmMoveKind } from "@marinara-engine/shared";
+import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
 import { GameDmMoveForm, addGameDmMove, useGameDmDraft } from "./GameDmTools";
@@ -84,16 +84,8 @@ const CARD = "rounded-xl bg-[var(--secondary)]/60 p-3 ring-1 ring-[var(--border)
 const TITLE = "text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]";
 const CHIP = "inline-flex h-5 items-center rounded-full px-2 text-[0.625rem] font-medium";
 
-const STEP = /^\s*(?:[-*•]|\d+[.)]|#{1,6})\s+(.+)$/u;
-
-/** The story plan: the list lines of the DM's story (- step, 1. step, # step). */
-export function gameDmStorySteps(story: string | undefined): string[] {
-  return (story ?? "")
-    .split("\n")
-    .map((line) => STEP.exec(line)?.[1]?.trim() ?? "")
-    .filter(Boolean)
-    .slice(0, 30);
-}
+/** The steps of the DM's story (shared with the Game Master's prompt). */
+export { gameDmStorySteps };
 
 function stance(reputation: number | undefined): "hostile" | "unfriendly" | "neutral" | "friendly" | "close" {
   const value = reputation ?? 0;
@@ -141,6 +133,14 @@ export function GameDmScreen({
   const [placeQuery, setPlaceQuery] = useState("");
   const [fightQuery, setFightQuery] = useState("");
   const [roll, setRoll] = useState<number | null>(null);
+  const [person, setPerson] = useState<{
+    name: string;
+    place: string;
+    about: string;
+    secret: string;
+    bring: boolean;
+  } | null>(null);
+  const chat = useChat(chatId).data;
 
   const partyNames = useMemo(() => screen.party.map((member) => member.name), [screen.party]);
   const steps = useMemo(() => gameDmStorySteps(screen.story), [screen.story]);
@@ -210,6 +210,44 @@ export function GameDmScreen({
     setMove(null);
     if (draft) toast.success(t("game.dm.screen.queuedToast"));
   };
+  // A person the DM makes up goes into the game's people (the Game Master knows them from then on); "bring them in"
+  // also queues the move, with the secret as a note only the Game Master reads.
+  const addPerson = async () => {
+    if (!person?.name.trim()) return;
+    const raw = chat?.metadata as unknown;
+    const meta = (typeof raw === "string" ? JSON.parse(raw || "{}") : (raw ?? {})) as Record<string, unknown>;
+    const current = Array.isArray(meta.gameNpcs) ? (meta.gameNpcs as Array<Record<string, unknown>>) : [];
+    const name = person.name.trim();
+    const place = person.place.trim();
+    const about = person.about.trim();
+    const secret = person.secret.trim();
+    const entry = {
+      id: `dm-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      emoji: "👤",
+      description: about,
+      descriptionSource: "user",
+      ...(secret ? { secret } : {}),
+      gender: null,
+      pronouns: null,
+      location: place,
+      reputation: 0,
+      notes: [],
+    };
+    const others = current.filter((npc) => String(npc.name ?? "").toLowerCase() !== name.toLowerCase());
+    await save({ gameNpcs: [...others, entry] });
+    if (person.bring) {
+      const detail = [
+        about.replace(/[.!?]?$/u, "."),
+        secret ? `Their secret, kept until the story reveals it: ${secret}` : "",
+      ]
+        .filter((part) => part && part !== ".")
+        .join(" ");
+      queue({ kind: "npc", what: name, detail });
+    } else toast.success(t("game.dm.screen.personAdded", { name }));
+    setPerson(null);
+  };
+
   const pick = (kind: GameDmMoveKind, fields: Partial<GameDmMove> = {}) =>
     setMove({ kind, who: "", what: "", amount: "", detail: "", ...fields });
   const unqueue = (aside: string) => {
@@ -235,6 +273,11 @@ export function GameDmScreen({
       (place) => !q || place.name.toLowerCase().includes(q) || (place.description ?? "").toLowerCase().includes(q),
     );
   }, [placeQuery, screen.places]);
+  /** Whether a fight is already in the moves sent with the next message. */
+  const isQueued = (what: string) => {
+    const key = what.replace(/\s+/gu, " ").trim().slice(0, 60);
+    return queued.some((aside) => aside.replace(/\s+/gu, " ").includes(key));
+  };
   const dropFight = (id: string) => void save({ gameDmFights: fights.filter((fight) => fight.id !== id) });
 
   const section = (id: typeof tab, node: ReactNode, className?: string) => (
@@ -578,12 +621,65 @@ export function GameDmScreen({
         </h3>
         <div className="flex items-center gap-2">
           {screen.people.length > 0 && editLink(t("game.dm.screen.editPeople"), "npcs")}
-          <button type="button" className={cn(BUTTON, "min-h-7 px-2")} onClick={() => pick("npc")}>
+          <button
+            type="button"
+            className={cn(BUTTON, "min-h-7 px-2")}
+            onClick={() =>
+              setPerson((open) =>
+                open ? null : { name: "", place: screen.place ?? "", about: "", secret: "", bring: true },
+              )
+            }
+          >
             <UserPlus size={12} aria-hidden="true" />
             {t("game.dm.screen.addPerson")}
           </button>
         </div>
       </div>
+      {person && (
+        <form
+          className={cn(CARD, "flex flex-col gap-1.5")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void addPerson();
+          }}
+        >
+          {(
+            [
+              ["name", "personName"],
+              ["place", "personPlace"],
+              ["about", "personAbout"],
+              ["secret", "personSecret"],
+            ] as const
+          ).map(([field, label]) => (
+            <label key={field} className="flex flex-col gap-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
+              {t(`game.dm.screen.${label}`)}
+              <input
+                className="min-h-8 rounded-md bg-[var(--background)] px-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/40"
+                value={person[field]}
+                required={field === "name"}
+                onChange={(event) => setPerson({ ...person, [field]: event.target.value })}
+              />
+            </label>
+          ))}
+          <label className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--foreground)]">
+            <input
+              type="checkbox"
+              checked={person.bring}
+              onChange={(event) => setPerson({ ...person, bring: event.target.checked })}
+            />
+            {t("game.dm.screen.personBring")}
+          </label>
+          <p className="text-[0.625rem] text-[var(--muted-foreground)]">{t("game.dm.screen.personHelp")}</p>
+          <div className="flex gap-1.5">
+            <button type="submit" className={PRIMARY} disabled={!person.name.trim()}>
+              {t("game.dm.screen.personSave")}
+            </button>
+            <button type="button" className={BUTTON} onClick={() => setPerson(null)}>
+              {t("game.dm.tools.close")}
+            </button>
+          </div>
+        </form>
+      )}
       {screen.people.length > 6 && searchField(query, setQuery, t("game.dm.screen.findPerson"))}
       {people.length > 1 && (
         <div className="flex flex-wrap gap-1" role="group" aria-label={t("game.dm.screen.showPlace")}>
@@ -738,10 +834,13 @@ export function GameDmScreen({
               <button
                 type="button"
                 className={cn(BUTTON, "min-h-7 shrink-0 px-2")}
+                disabled={isQueued(`${fight.name}: ${fight.text}`)}
                 onClick={() => queue({ kind: "fight", what: `${fight.name}: ${fight.text}` })}
               >
                 <Swords size={12} aria-hidden="true" />
-                {t("game.dm.screen.startFight")}
+                {isQueued(`${fight.name}: ${fight.text}`)
+                  ? t("game.dm.screen.fightQueued")
+                  : t("game.dm.screen.startFight")}
               </button>
             </li>
           ))}
@@ -768,13 +867,14 @@ export function GameDmScreen({
               <button
                 type="button"
                 className={PRIMARY}
-                onClick={() => {
-                  queue({ kind: "fight", what: fight.text.split("\n").join("; ") });
-                  dropFight(fight.id);
-                }}
+                // The fight stays saved until the DM removes it: a queued line can still be taken back.
+                disabled={isQueued(fight.text.split("\n").join("; "))}
+                onClick={() => queue({ kind: "fight", what: fight.text.split("\n").join("; ") })}
               >
                 <Swords size={12} aria-hidden="true" />
-                {t("game.dm.screen.startFight")}
+                {isQueued(fight.text.split("\n").join("; "))
+                  ? t("game.dm.screen.fightQueued")
+                  : t("game.dm.screen.startFight")}
               </button>
               <button type="button" className={BUTTON} onClick={() => dropFight(fight.id)}>
                 {t("game.dm.screen.dropFight")}
