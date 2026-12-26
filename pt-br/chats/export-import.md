@@ -72,7 +72,7 @@ Isso cria novos chats a partir de arquivos `.jsonl` salvos pelo Marinara ou expo
 2. Clique em **Import**.
 3. Solte um ou mais arquivos na janela ou clique nela para procurar. Cada arquivo pode ser um chat `.jsonl` ou um `.zip` de chats `.jsonl`.
 
-A janela lista cada arquivo com seu resultado, como "Imported N messages". Marinara então muda para a aba do modo do chat importado e o abre. Com vários arquivos, abre o último.
+A janela fecha sozinha e uma mensagem diz o que foi importado. Marinara então muda para a aba do modo do chat importado e o abre. Com vários arquivos, abre o último. A janela continua aberta com uma lista quando um arquivo falhou ou quando vale conferir um chat, por exemplo porque a persona dele não está na sua biblioteca.
 
 Uma exportação do Marinara mantém seu modo. Um arquivo do SillyTavern vira um chat de Roleplay. Um chat cujo arquivo nomeia um personagem fica ligado ao personagem com esse nome na biblioteca. Para saber mais sobre arquivos do SillyTavern, veja [Importando do SillyTavern](../data/importing-from-sillytavern.md).
 

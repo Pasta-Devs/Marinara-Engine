@@ -10,8 +10,10 @@ Avant de commencer : il te faut un fichier de fiche de personnage sur ton appare
 2. Clique sur **Import** (importer) dans la barre d'outils (l'icône avec une flèche de téléchargement). La fenêtre **Importer un personnage** s'ouvre.
 3. Règle les options d'import décrites plus bas. Elles s'appliquent à tous les fichiers de ce lot.
 4. Dépose tes fichiers sur la fenêtre, ou touche-la ou clique dessus pour ouvrir le sélecteur de fichiers de ton appareil. Tu peux choisir plusieurs fichiers, et leurs types peuvent être mélangés.
-5. Attends la liste des résultats. Chaque fichier affiche une coche verte, ou une marque rouge avec une erreur. Le texte est `Imported "Name"`, `Imported "Name" with its embedded lorebook` ou `Imported "Name" without creating the embedded lorebook`.
+5. Attends que la fenêtre se ferme toute seule. Un message indique `Imported "Name"`, ou le nombre de personnages importés.
 6. Retrouve le nouveau personnage dans **Characters**.
+
+La fenêtre reste ouverte avec une liste de résultats quand quelque chose demande ton attention : un fichier a échoué (une marque rouge avec une erreur), tu as ignoré une fiche, un lorebook intégré n'a pas pu être créé, ou **Split description into fields** a déplacé du texte.
 
 Marinara accepte les types de fichiers suivants :
 
@@ -72,7 +74,7 @@ Quand l'auteur d'une fiche publie une nouvelle version, tu peux mettre à jour t
    - **Passer cette fiche** : l'ignorer.
 4. Choisis si tu veux **Utiliser l'image de la nouvelle fiche**, et ce qu'il faut faire des **Notes du créateur** (voir ci-dessous).
 5. Clique sur **Continuer**. Si la fiche contient un lorebook intégré, l'étape suivante te demande quoi en faire comme d'habitude. Le lorebook lié au personnage mis à jour reçoit les nouvelles entrées, sans être copié une deuxième fois.
-6. Le résultat indique `Updated "Name". Its old card is in Version history.`
+6. La fenêtre se ferme et un message indique `Updated "Name". Its old card is in Version history.` Si tu as ignoré une fiche, la fenêtre reste ouverte et affiche les résultats.
 
 ### Depuis l'éditeur de personnage
 

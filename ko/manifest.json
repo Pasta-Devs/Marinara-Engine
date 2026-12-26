@@ -143,8 +143,8 @@
     },
     {
       "path": "characters/import-export.md",
-      "sha256": "b89517d8eb0cc69f64a4aecc2329ad3de7f5c60bd4df40857eb5b9df9723901d",
-      "bytes": 13227
+      "sha256": "bfdb53f305bfcb5780236d62b0f6aff961b7143b068238d69712d2f06728dc90",
+      "bytes": 13439
     },
     {
       "path": "characters/interactive-onboarding.md",
@@ -188,8 +188,8 @@
     },
     {
       "path": "chats/export-import.md",
-      "sha256": "68a5fc1478fea74a6e1cf4c57752a16d141db18b84670923ff30aef823ec81a6",
-      "bytes": 9268
+      "sha256": "82454be8fb0d943e7da76e51600f17f32c1c9262295701d590516e089536ce8d",
+      "bytes": 9429
     },
     {
       "path": "chats/group-chats.md",
@@ -318,8 +318,8 @@
     },
     {
       "path": "data/importing-from-sillytavern.md",
-      "sha256": "9e7305ade1a411fe85ffab39ad4ecb8a74beec0084ebec6f300064447a396005",
-      "bytes": 12042
+      "sha256": "10721c655fded29dfd9489a91a65e10081442f87677cbed28991c96e415d776d",
+      "bytes": 12194
     },
     {
       "path": "data/where-data-is-stored.md",
@@ -618,8 +618,8 @@
     },
     {
       "path": "lorebooks/import-export.md",
-      "sha256": "c6d17327044f830297d5dad7c90939c8d55ad3a62e03e7206c51ad017d7a3a92",
-      "bytes": 8906
+      "sha256": "978c523bd92f9f3ff71fa26498472fb20797b0632e009d1af0da5a2fc751b281",
+      "bytes": 9024
     },
     {
       "path": "lorebooks/linking-to-characters.md",

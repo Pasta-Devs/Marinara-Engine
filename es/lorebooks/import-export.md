@@ -17,8 +17,8 @@ Marinara detecta el tipo de archivo por ti, y no necesitas una cuenta ni una API
 1. Abre el panel **Lorebooks**.
 2. Haz clic en el icono de la flecha de descarga de la fila superior, el del medio de los tres iconos. Su tooltip (texto de ayuda) es **Import** (Importar). El icono del signo más es **New** (Nuevo) y el de la marca de verificación es **Select** (Seleccionar).
 3. En la ventana **Import lorebook** (Importar lorebook), toca o haz clic en la caja que dice **Drop one or more lorebook files here or click to browse** (Suelta uno o más archivos de lorebook aquí o haz clic para explorar) y elige tus archivos. En una computadora también puedes soltar archivos sobre la caja. Puedes elegir varios a la vez y mezclar los tipos de archivo.
-4. Espera los resultados. Cada archivo muestra una marca de verificación verde con **Imported lorebook** (Lorebook importado), o una marca roja con un error. Con varios archivos, una línea de resumen muestra cuántos tuvieron éxito y cuántos fallaron.
-5. Haz clic en **Close** (Cerrar). Los nuevos lorebooks están en el panel **Lorebooks**.
+4. Espera hasta que la ventana se cierre sola. Un mensaje indica el nombre del lorebook o cuántos se importaron. Los nuevos lorebooks están en el panel **Lorebooks**.
+5. Si la ventana sigue abierta, lee la nota junto a cada archivo y haz clic en **Close** (Cerrar). Esto ocurre cuando un archivo falló (una marca roja con un error) o cuando Marinara movió entradas a otro lugar del prompt, como las que SillyTavern pone junto a la nota del autor.
 
 Marinara conserva la fecha propia del archivo como fecha de creación.
 

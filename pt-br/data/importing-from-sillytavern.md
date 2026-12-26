@@ -48,7 +48,7 @@ Antes de começar: o assistente lê arquivos no computador do servidor. Se o Sil
 4. Clique em **Scan folder** (analisar a pasta). O Marinara mostra quantos itens encontrou em cada categoria.
 5. Em **Choose exactly what to import**, marque os itens que você quer. Cada categoria tem os botões **All** e **None** e um botão **Show** ou **Hide** para os itens individuais.
 6. Clique em **Import Selected**. Uma barra de progresso mostra o item atual e uma contagem por categoria.
-7. Quando aparecer **Import complete!**, leia a contagem de cada categoria e clique em **Done**. Abaixo das contagens, uma lista curta informa quantos chats mantiveram a Nota do autor e a persona, quais nomes de usuário do SillyTavern não tinham persona aqui, como os presets posicionam World Info e quais configurações de preset ficaram de fora.
+7. Quando tudo foi importado, a janela fecha e uma mensagem **Import complete!** mostra a contagem de cada categoria. Se algo falhou, foi pulado ou precisa ser conferido, a janela continua aberta: leia os resultados e clique em **Done**. Abaixo das contagens, uma lista curta informa quantos chats mantiveram a Nota do autor e a persona, quais nomes de usuário do SillyTavern não tinham persona aqui, como os presets posicionam World Info e quais configurações de preset ficaram de fora.
 
 **Ignorar o que já está aqui** (ativado por padrão) deixa de fora personagens, chats e personas que você já tem, sejam de uma importação de pasta anterior ou de arquivos importados um a um. Uma persona do SillyTavern com o mesmo nome de uma das suas não é copiada: os chats dela são vinculados à sua. Um chat importado um arquivo por vez por uma versão antiga não é reconhecido e entra mais uma vez.
 

@@ -10,8 +10,10 @@
 2. 툴바에서 다운로드 화살표가 그려진 아이콘인 **Import**를 클릭하세요. **Import character**(캐릭터 가져오기) 창이 열립니다.
 3. 아래의 가져오기 옵션을 설정하세요. 이 옵션은 이번에 가져오는 파일 전체에 적용됩니다.
 4. 창 위에 파일을 놓거나, 창을 탭하거나 클릭해 기기의 파일 선택 창을 여세요. 파일을 여러 개 고를 수 있고, 형식이 서로 달라도 됩니다.
-5. 결과 목록이 나올 때까지 기다리세요. 파일마다 초록색 체크 표시가 나타나거나, 빨간색 표시와 함께 오류가 나타납니다. 표시되는 문구는 `Imported "Name"`, `Imported "Name" with its embedded lorebook`, `Imported "Name" without creating the embedded lorebook` 중 하나입니다.
+5. 창이 저절로 닫힐 때까지 기다리세요. `Imported "Name"` 또는 가져온 캐릭터 수가 메시지로 표시됩니다.
 6. **Characters**에서 새 캐릭터를 찾으세요.
+
+확인이 필요하면 창이 결과 목록과 함께 계속 열려 있습니다. 파일을 가져오지 못한 경우(빨간색 표시와 오류), 카드를 건너뛴 경우, 내장된 로어북을 만들지 못한 경우, **Split description into fields** 옵션이 텍스트를 옮긴 경우입니다.
 
 Marinara는 다음 파일 형식을 받습니다.
 
@@ -72,7 +74,7 @@ SillyTavern 설치본 전체를 옮기려면 **Settings → Data**(설정 → �
    - **Skip this card**(이 카드 건너뛰기): 이 카드는 제외합니다.
 4. **Use the new card's picture**(새 카드의 사진 사용) 여부와 **Creator's Notes**(제작자 노트)의 처리 방법을 고르세요(아래 참고).
 5. **Continue**(계속)를 클릭하세요. 카드에 로어북이 내장되어 있으면 평소처럼 다음 단계에서 처리 방법을 묻습니다. 업데이트한 캐릭터의 연결된 로어북은 두 번째 사본을 만드는 대신 새 항목으로 갱신됩니다.
-6. 결과에는 `Updated "Name". Its old card is in Version history.`라고 표시됩니다.
+6. 창이 닫히고 `Updated "Name". Its old card is in Version history.`라는 메시지가 표시됩니다. 카드를 건너뛰었다면 창이 계속 열려 있고 결과가 표시됩니다.
 
 ### 캐릭터 편집기에서 업데이트하기
 

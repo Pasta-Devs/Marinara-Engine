@@ -10,8 +10,10 @@ Bevor du anfängst: Du brauchst eine Charakterkarten-Datei auf deinem Gerät. Wi
 2. Klick in der Werkzeugleiste auf **Import** (Importieren) – das Symbol mit dem Download-Pfeil. Das Fenster **Charakter importieren** öffnet sich.
 3. Stell die Importoptionen unten ein. Sie gelten für jede Datei dieses Durchgangs.
 4. Leg deine Dateien auf dem Fenster ab oder tipp bzw. klick darauf, um die Dateiauswahl deines Geräts zu öffnen. Du kannst mehrere Dateien auswählen, auch gemischte Typen.
-5. Warte die Ergebnisliste ab. Jede Datei zeigt einen grünen Haken oder eine rote Markierung mit einer Fehlermeldung. Der Text lautet `Imported "Name"`, `Imported "Name" with its embedded lorebook` oder `Imported "Name" without creating the embedded lorebook`.
+5. Warte, bis sich das Fenster von selbst schließt. Eine Meldung sagt `Imported "Name"` oder nennt die Zahl der importierten Charaktere.
 6. Du findest den neuen Charakter unter **Characters**.
+
+Das Fenster bleibt mit einer Ergebnisliste offen, wenn etwas deine Aufmerksamkeit braucht: Eine Datei ist fehlgeschlagen (eine rote Markierung mit einer Fehlermeldung), du hast eine Karte übersprungen, ein eingebautes Lorebook konnte nicht angelegt werden oder **Split description into fields** hat Text verschoben.
 
 Marinara nimmt diese Dateitypen an:
 
@@ -72,7 +74,7 @@ Wenn der Autor einer Karte eine neuere Version veröffentlicht, kannst du deine 
    - **Diese Karte überspringen**: die Karte auslassen.
 4. Wähle, ob du **Bild der neuen Karte verwenden** möchtest und was mit den **Notizen des Erstellers** geschieht (siehe unten).
 5. Klick auf **Weiter**. Hat die Karte ein eingebautes Lorebook, fragt der nächste Schritt wie gewohnt danach. Das verknüpfte Lorebook eines aktualisierten Charakters bekommt die neuen Einträge, statt ein zweites Mal kopiert zu werden.
-6. Das Ergebnis lautet `Updated "Name". Its old card is in Version history.`
+6. Das Fenster schließt sich, und eine Meldung sagt `Updated "Name". Its old card is in Version history.` Hast du eine Karte übersprungen, bleibt das Fenster offen und zeigt die Ergebnisse.
 
 ### Über den Charakter-Editor
 

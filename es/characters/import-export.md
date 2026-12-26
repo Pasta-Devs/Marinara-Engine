@@ -10,8 +10,10 @@ Antes de empezar: ten un archivo de tarjeta de personaje en tu dispositivo. Si p
 2. Haz clic en **Import** (Importar) en la barra de herramientas (el icono con una flecha de descarga). Se abre la ventana **Import character** (Importar personaje).
 3. Configura las opciones de importación de abajo. Se aplican a cada archivo de este lote.
 4. Suelta tus archivos en la ventana, o tócala o haz clic en ella para abrir el selector de archivos de tu dispositivo. Puedes elegir varios archivos, y pueden ser de tipos distintos.
-5. Espera la lista de resultados. Cada archivo muestra una marca verde, o una marca roja con un error. El texto es `Imported "Name"`, `Imported "Name" with its embedded lorebook` o `Imported "Name" without creating the embedded lorebook`.
+5. Espera hasta que la ventana se cierre sola. Un mensaje dice `Imported "Name"` o cuántos personajes se importaron.
 6. Busca el nuevo personaje en **Characters**.
+
+La ventana sigue abierta con una lista de resultados cuando algo necesita tu atención: un archivo falló (una marca roja con un error), omitiste una tarjeta, no se pudo crear un lorebook integrado o **Split description into fields** movió texto.
 
 Marinara acepta estos tipos de archivo:
 
@@ -72,7 +74,7 @@ Cuando quien creó una tarjeta publica una versión más reciente, puedes actual
    - **Omitir esta tarjeta**: la deja fuera.
 4. Elige si quieres **Usar la imagen de la nueva tarjeta** y qué ocurre con **Notas del creador** (consulta abajo).
 5. Haz clic en **Continuar**. Si la tarjeta tiene un lorebook integrado, el siguiente paso pregunta por él como siempre. El lorebook vinculado de un personaje actualizado se renueva con las entradas nuevas, en lugar de copiarse por segunda vez.
-6. El resultado dice `Updated "Name". Its old card is in Version history.`
+6. La ventana se cierra y un mensaje dice `Updated "Name". Its old card is in Version history.` Si omitiste una tarjeta, la ventana sigue abierta y muestra los resultados.
 
 ### Desde el editor de personajes
 

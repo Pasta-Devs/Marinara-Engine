@@ -17,8 +17,8 @@ Marinara sama rozpoznaje rodzaj pliku i nie potrzebujesz konta ani klucza API.
 1. Otwórz panel **Lorebooks** (lorebooki).
 2. Kliknij ikonę strzałki pobierania w górnym rzędzie, środkową z trzech ikon. Jej podpowiedź brzmi **Import**. Ikona plusa to **New**, a ikona znacznika to **Select**.
 3. W oknie **Importuj lorebook** dotknij albo kliknij pole z napisem **Drop one or more lorebook files here or click to browse** i wskaż pliki. Na komputerze możesz też upuścić pliki na to pole. Możesz wybrać kilka naraz i łączyć różne typy plików.
-4. Poczekaj na wyniki. Przy każdym pliku pojawia się zielony znacznik z napisem **Imported lorebook** albo czerwony znak z błędem. Przy kilku plikach linia podsumowania pokazuje, ile się udało, a ile nie.
-5. Kliknij **Close**. Nowe lorebooki są w panelu **Lorebooks**.
+4. Poczekaj, aż okno samo się zamknie. Komunikat podaje nazwę lorebooka albo liczbę zaimportowanych. Nowe lorebooki są w panelu **Lorebooks**.
+5. Jeśli okno pozostaje otwarte, przeczytaj uwagę przy każdym pliku, a potem kliknij **Close**. Dzieje się tak, gdy import pliku się nie udał (czerwony znak z błędem) albo gdy Marinara przeniosła wpisy w inne miejsce promptu, na przykład te, które SillyTavern umieszcza obok notatki autora.
 
 Marinara zachowuje datę zapisaną w pliku jako datę utworzenia.
 
