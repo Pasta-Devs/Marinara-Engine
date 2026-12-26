@@ -1002,6 +1002,12 @@ async function firstStartIn(language, words, { useMenu = false } = {}) {
       shown = await run.evaluate(rendered, true).catch(() => false);
     }
     assert.ok(shown, `the window rendered the client in ${language}`);
+    // A first start opens the welcome tour, which keeps the page behind it from being typed into.
+    const closedTour = await run.evaluate(
+      `require('electron').BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(${JSON.stringify(`(${closeWelcomeTour})()`)})`,
+      true,
+    );
+    assert.ok(closedTour, `the welcome tour opened and closed in ${language}`);
     const languages = await run.evaluate("require('electron').session.defaultSession.getSpellCheckerLanguages()");
     if (process.platform !== "darwin")
       assert.equal(languages[0]?.split("-")[0], language.split("-")[0], `the spell-checker checks ${languages}`);
@@ -1030,6 +1036,20 @@ async function firstStartIn(language, words, { useMenu = false } = {}) {
   } finally {
     await quitApp(run);
   }
+}
+
+/** Runs in the window's page. Closes the welcome tour once it is up. Returns whether it came and went. */
+async function closeWelcomeTour() {
+  const closeButton = () =>
+    /** @type {HTMLElement | null} */ (document.querySelector('[data-component="OnboardingTutorial.Close"]'));
+  let clicked = false;
+  for (const end = Date.now() + 30_000; Date.now() < end; await new Promise((done) => setTimeout(done, 250))) {
+    const button = closeButton();
+    if (clicked && !button) return true;
+    button?.click();
+    clicked ||= Boolean(button);
+  }
+  return false;
 }
 
 /**
