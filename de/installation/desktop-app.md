@@ -200,7 +200,7 @@ Unter **Settings → Advanced → Access** (Einstellungen → Erweitert → Zugr
 
 Der Quellcode-Modus ist für alle, die [Professor Mari](../home/professor-mari.md) ändern lassen wollen, wie Marinara selbst funktioniert. Die App führt Marinara dann aus einer Kopie des Quellcodes aus, also der Dateien, aus denen das Programm gebaut wird, und Professor Mari kann diese Kopie bearbeiten. Für etwas anderes brauchst du ihn nicht. Er ist aus, bis du ihn einschaltest.
 
-Prüf vorher, ob auf dem Laufwerk mit dem Ordner der App 4 GB frei sind. Etwa 2,5 GB davon bleiben belegt.
+Prüf vorher, ob auf dem Laufwerk, auf dem `desktop-settings.json` liegt, 4 GB frei sind (siehe [Deine Daten und Einstellungen finden](#find-your-data-and-settings)). Etwa 2,5 GB davon bleiben belegt.
 
 ### Quellcode-Modus einschalten
 

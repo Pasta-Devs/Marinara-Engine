@@ -200,7 +200,7 @@ Depois disso, **Settings → Advanced → Access** (Configurações → Avançad
 
 O modo de código-fonte é para quem quer que a [Professor Mari](../home/professor-mari.md) mude como o próprio Marinara funciona. O aplicativo passa a rodar o Marinara a partir de uma cópia do código-fonte, os arquivos com que o programa é compilado, e ela pode editar essa cópia. Você não precisa dele para mais nada. Ele fica desativado até você ativar.
 
-Antes de começar, confira se o disco onde está a pasta do aplicativo tem 4 GB livres. Cerca de 2,5 GB continuam ocupados depois.
+Antes de começar, confira se o disco onde está `desktop-settings.json` tem 4 GB livres (veja [Encontrar os seus dados e configurações](#find-your-data-and-settings)). Cerca de 2,5 GB continuam ocupados depois.
 
 ### Ativar o modo de código-fonte
 

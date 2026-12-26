@@ -200,7 +200,7 @@ L'application de bureau ne répond qu'à son propre ordinateur, sauf si la ligne
 
 Le mode code source est destiné à ceux qui veulent que [Professor Mari](../home/professor-mari.md) change le fonctionnement de Marinara lui-même. L'application exécute alors Marinara à partir d'une copie de son code source, c'est-à-dire des fichiers à partir desquels le programme est compilé, et Professor Mari peut modifier cette copie. Tu n'en as besoin pour rien d'autre. Il est désactivé tant que tu ne l'actives pas.
 
-Avant de commencer, vérifie que le disque où se trouve le dossier de l'application a 4 Go de libres. Environ 2,5 Go restent occupés ensuite.
+Avant de commencer, vérifie que le disque où se trouve `desktop-settings.json` a 4 Go de libres (voir [Trouver tes données et tes réglages](#find-your-data-and-settings)). Environ 2,5 Go restent occupés ensuite.
 
 ### Activer le mode code source
 

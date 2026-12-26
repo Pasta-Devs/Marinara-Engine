@@ -200,7 +200,7 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 源码模式适合想让 [Professor Mari](../home/professor-mari.md) 改变 Marinara 本身工作方式的人。开启后，应用会从一份源码副本运行 Marinara，源码就是用来构建这个程序的文件，而她可以编辑这份副本。除此之外你都用不到它。在你开启之前，它一直是关闭的。
 
-开始之前，请检查应用文件夹所在的磁盘是否有 4 GB 可用空间。其中约 2.5 GB 会一直占用。
+开始之前，请检查 `desktop-settings.json` 所在的磁盘是否有 4 GB 可用空间（见[找到你的数据和设置](#find-your-data-and-settings)）。其中约 2.5 GB 会一直占用。
 
 ### 开启源码模式
 

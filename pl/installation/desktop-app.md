@@ -200,7 +200,7 @@ Sekcja **Settings → Advanced → Access** (ustawienia, zaawansowane, dostęp) 
 
 Tryb kodu źródłowego jest dla osób, które chcą, żeby [Professor Mari](../home/professor-mari.md) zmieniała działanie samej aplikacji Marinara. Aplikacja desktopowa uruchamia wtedy program Marinara z kopii jego kodu źródłowego, czyli plików, z których powstaje program, a asystentka może edytować tę kopię. Do niczego innego ten tryb nie jest potrzebny. Jest wyłączony, dopóki go nie włączysz.
 
-Zanim zaczniesz, sprawdź, czy na dysku z folderem aplikacji są wolne 4 GB. Około 2,5 GB z tego pozostaje zajęte.
+Zanim zaczniesz, sprawdź, czy na dysku z plikiem `desktop-settings.json` są wolne 4 GB (zobacz [Gdzie są dane i ustawienia](#find-your-data-and-settings)). Około 2,5 GB z tego pozostaje zajęte.
 
 ### Włączanie trybu kodu źródłowego
 

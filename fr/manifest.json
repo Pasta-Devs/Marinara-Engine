@@ -1,6 +1,6 @@
 {
   "language": "fr",
-  "sourceCommit": "7ff8a7282cb67c962fa935cb7d4114a6f1f31325",
+  "sourceCommit": "9ece1761d0ff2bf28a8d0c2a75ca18270bc4ee4c",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -589,8 +589,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "a3d856061e7166c8f144b5e910e5efbf0a881023630605df35b520a401a40398",
-      "bytes": 23066
+      "sha256": "e36bd79d1078715966451690d4f6f9016703a57cdcef1c37d7dfc2b6d232c9ab",
+      "bytes": 23139
     },
     {
       "path": "installation/ios-pwa.md",

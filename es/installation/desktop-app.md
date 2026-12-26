@@ -200,7 +200,7 @@ Después, **Settings → Advanced → Access** (Configuración → Avanzado → 
 
 El modo de código fuente es para quienes quieren que [Professor Mari](../home/professor-mari.md) cambie cómo funciona el propio Marinara. La app ejecuta entonces Marinara desde una copia de su código fuente, los archivos a partir de los que se compila el programa, y ella puede editar esa copia. No lo necesitas para nada más. Está desactivado hasta que lo activas.
 
-Antes de empezar, comprueba que el disco donde está la carpeta de la app tenga 4 GB libres. Unos 2,5 GB quedan ocupados.
+Antes de empezar, comprueba que el disco donde está `desktop-settings.json` tenga 4 GB libres (consulta [Encontrar tus datos y ajustes](#find-your-data-and-settings)). Unos 2,5 GB quedan ocupados.
 
 ### Activar el modo de código fuente
 
