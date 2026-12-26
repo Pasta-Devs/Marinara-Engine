@@ -32,7 +32,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
+import { clickPastLanguageScreen, freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 
 const desktop = import.meta.dirname;
 const packaged = process.argv[2] ? resolve(process.argv[2]) : null;
@@ -238,22 +238,6 @@ const pageRendered = () =>
     "the window renders the Engine's page",
   );
 
-/** A new install asks for its language before anything else, and goes on in English here. */
-const passLanguageScreen = () =>
-  until(
-    () =>
-      inPage(() => {
-        const screen = document.querySelector('[data-component="FirstStartLanguage"]');
-        const english = /** @type {HTMLInputElement | null | undefined} */ (screen?.querySelector('input[value="en"]'));
-        const goOn = /** @type {HTMLElement | null | undefined} */ (
-          english?.checked && screen?.querySelector("button")
-        );
-        (goOn || english)?.click();
-        return Boolean(goOn);
-      }).catch(() => false),
-    "the window shows a new install's language screen",
-  );
-
 /**
  * Chooses a language where a person does: Settings, App Behavior. Its pack is installed, so nothing is downloaded.
  * Waits until the server has the choice too, which the next start's page takes from it.
@@ -340,7 +324,10 @@ async function check(name, run) {
 
 try {
   await launch();
-  await passLanguageScreen();
+  await until(
+    () => inPage(clickPastLanguageScreen).catch(() => false),
+    "the window shows a new install's language screen",
+  );
   await pageRendered();
   await check("with no language chosen the tray menu is in English, and the settings name none", async () => {
     inEnglish(tray());
