@@ -929,6 +929,20 @@ extension QCTestCase {
                 XCTAssertGreaterThan(insets["top"] ?? 0, 0, "the page draws under the status bar and keeps clear of it")
             }
         }
+        try step("a page that filled the screen is back in its place, at its size, once it leaves that") {
+            let before = try state()
+            let size = before["engineSize"] as? [String: Double]
+            XCTAssertGreaterThan(size?["height"] ?? 0, 0)
+            try js("document.documentElement.requestFullscreen(); return true")
+            try waitFor("the page to fill the screen", timeout: 30) { try state()["engineFullscreen"] as? String == "yes" }
+            try js("document.exitFullscreen(); return true")
+            try waitFor("the page to leave the full screen", timeout: 30) { try state()["engineFullscreen"] as? String == "no" }
+            pause(1)
+            shot("\(prefix)-engine-home-after-full-screen")
+            let after = try state()
+            XCTAssertEqual(after["engineSize"] as? [String: Double], size)
+            XCTAssertEqual(after["engineTop"] as? Double, before["engineTop"] as? Double)
+        }
         try step("in landscape the page fills the screen and gets the sides' safe areas") {
             XCUIDevice.shared.orientation = .landscapeLeft
             try waitFor("the page in landscape", timeout: 15) {
