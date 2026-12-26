@@ -1,13 +1,13 @@
 // @ts-check
 // Source mode (README, "Source mode"): the installed app runs the Engine from a copy of its own source, which it
 // downloads, checks, installs and builds. source-copy.mjs does the work on the disk, and this has the requests, the
-// windows, the person's switch and the way back to the built-in Engine. main.mjs loads it only once source mode is
-// used, and lends it what it needs of the shell.
+// windows, the person's switch and the way back to the built-in Engine. After an update of the app it brings what was
+// changed in the earlier copy to the new version (source-changes.mjs). main.mjs loads it only once source mode is used,
+// and lends it what it needs of the shell.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { pipeline, Readable } from "node:stream";
+import { Readable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
-import { createGunzip } from "node:zlib";
 import { app, session } from "electron";
 import { RESTART_EXIT_CODE } from "../scripts/server-supervisor.mjs";
 import { t } from "./language.mjs";
@@ -15,25 +15,37 @@ import {
   ARCHIVES,
   copiedVersions,
   copyPlaces,
+  earlierCopy,
   installAndBuild,
+  LEFT_OUT,
   makeDownloadFolder,
   otherStorageFormat,
   placeCopy,
   placePnpm,
+  placesIn,
   pnpmPin,
   readList,
+  readOriginals,
   readRecord,
   REGISTRY,
   remove,
+  saveArchive,
   SourceError,
+  unpacked,
   unpackSource,
   whyNotStarted,
   writeRecord,
 } from "./source-copy.mjs";
-import { freeSpace } from "./take-over.mjs";
+import { freeSpace, renameTrying } from "./take-over.mjs";
 
 /** @typedef {import("./source-copy.mjs").SourceProblem} SourceProblem */
+/** @typedef {import("./source-copy.mjs").EarlierCopy} EarlierCopy */
 /** @typedef {{ reason: import("./source-copy.mjs").SourceReason, message: string, detail: string }} Told */
+/**
+ * The files of an earlier copy whose changes do not fit this version of the app, which the person was told: turned on
+ * again, source mode goes on without them.
+ * @typedef {{ commit: string, copy: string, files: string[] }} LeftOut
+ */
 /**
  * How a run ended. "busy": another one is still going on. "built-in": the copy was built, but its server did not work,
  * so the built-in Engine runs. "running" is what state() says; a copy built while source mode is off does not run.
@@ -41,9 +53,19 @@ import { freeSpace } from "./take-over.mjs";
  * @typedef {NotDone | { outcome: "done", running: boolean } | { outcome: "built-in", running: false, problem: Told }} SourceOutcome
  */
 
+/** @typedef {"turning-on" | "updating" | "rebuilding"} Work */
+
+/** What a change in the copy can be the reason for, before its server ever started. */
+const CHANGES_BREAK = ["install", "build", "storage"];
+
 const GIB = 1024 ** 3;
 /** What a copy takes on the disk with its libraries and its build, and some room to work in (README has the measures). */
 const ROOM = 4 * GIB;
+/**
+ * The same after an update of the app. The earlier copy gives its room for libraries and builds, and most libraries, so
+ * this is for the source, the libraries that changed and the build.
+ */
+const UPDATE_ROOM = 2 * GIB;
 /** What of it stays in use, about. */
 const KEPT = 2.5 * GIB;
 /** The download beside the source: pnpm and the libraries, about (README, "Measures"). */
@@ -83,13 +105,16 @@ function nodeProgram() {
 
 /**
  * @param {object} shell What main.mjs lends.
- * @param {{ sourceMode: boolean, sourceTold?: string }} shell.settings The shell's settings.
+ * @param {{ sourceMode: boolean, sourceTold?: string, sourceLeftOut?: LeftOut }} shell.settings The shell's settings.
  * @param {() => unknown} shell.saveSettings Returns the error when it could not.
  * @param {(message: string, detail: string) => void} shell.tell A line in the log now, and a message once the server is ready.
+ * @param {(question: { message: string, detail: string, byItself: boolean }) => Promise<boolean>} shell.ask Shows a
+ *   question with Accept and Decline.
  * @param {(what: { title: string, line: string, note: string, onCancel: () => void }) =>
  *   Promise<{ show: (line: string, done: number) => void, close: () => void } | null>} shell.progressWindow
  * @param {(bytes: number, digits?: number) => string} shell.size
  * @param {(value: number) => string} shell.count
+ * @param {(names: string[]) => string} shell.firstOf The first few of them, and how many more there are.
  * @param {() => string} shell.logLocation
  * @param {() => boolean} shell.updating An update is being downloaded or installed.
  * @param {(action: () => void) => void} shell.whenServerReady
@@ -107,8 +132,15 @@ export function createSourceMode(shell) {
   const archives = archivesAddress(process.env.MARINARA_DESKTOP_SOURCE_FEED);
   /** @type {Electron.Session | null} */
   let requests = null;
-  /** @type {{ kind: "turning-on" | "rebuilding", cancel: AbortController, ended: Promise<unknown> } | null} */
+  /** @type {{ kind: Work, cancel: AbortController, ended: Promise<unknown> } | null} */
   let work = null;
+  /** The question about changes that do not fit is open. */
+  let asking = false;
+  /** This run of the app has begun what an update of the app leaves to do. */
+  let begun = false;
+  /** The folder that the running server heard of when it started (idleCopy). @type {string | null} */
+  let heard = null;
+  let stopped = false;
   /** The running server is the copy's, since when. */
   let startedAt = 0;
   let early = 0;
@@ -164,6 +196,10 @@ export function createSourceMode(shell) {
         return t("desktop.source.gone", { folder });
       case "other-version":
         return t("desktop.source.otherVersion", { copy: values.copy, running: list?.version ?? "" });
+      case "does-not-fit":
+        return t("desktop.source.doesNotFit", {
+          ...{ copy: values.copy, running: list?.version ?? "", files: values.files, folder: values.folder },
+        });
       default:
         return t("desktop.source.failed", { detail: detail.split("\n")[0].replace(/\.$/u, "") });
     }
@@ -198,6 +234,45 @@ export function createSourceMode(shell) {
     !!places &&
     !whyNotStarted(readRecord(places), list) &&
     !otherStorageFormat(places.folder, list, true);
+
+  /** The copy's folder when the built-in Engine runs although source mode is on, or null. */
+  function toRepair() {
+    const record = settings.sourceMode && startedAt === 0 && places ? readRecord(places) : null;
+    const ours = record && list && record.version === list.version && record.commit === list.commit;
+    return ours && places ? places.folder : null;
+  }
+
+  /** The copy of an earlier version, while this one has none. */
+  const earlier = () => (list && places && !readRecord(places) ? earlierCopy(home, list) : null);
+  /** The free space that a new copy needs. @param {EarlierCopy | null} from */
+  const roomFor = (from) => (from && existsSync(from.places.store) ? UPDATE_ROOM : ROOM);
+  /** Which files of an earlier copy the person knows are left out. @param {EarlierCopy} from */
+  function toLeaveOut(from) {
+    const { commit, copy, files } = settings.sourceLeftOut ?? {};
+    return files && commit === list?.commit && copy === basename(from.places.folder) ? files : [];
+  }
+  /**
+   * An update of the app has left something to do: the changes of an earlier copy are not in this version's copy yet, or
+   * that copy was made for them and never finished. When it did not build or its server did not work, a change in it has
+   * to be repaired first.
+   */
+  function updateLeft() {
+    if (!list || !places) return false;
+    const record = readRecord(places);
+    if (!record) return earlierCopy(home, list) !== null;
+    const { reason } = whyNotStarted(record, list) ?? {};
+    return !!record.before && !!reason && !["build", "storage", "stopped", "late", "blocked"].includes(reason);
+  }
+
+  /**
+   * Writes how this version's copy is. What an update of the app wrote about it stays.
+   * @param {import("./source-copy.mjs").CopyRecord["state"]} state @param {SourceProblem} [problem]
+   */
+  function mark(state, problem) {
+    if (!list || !places) return;
+    const { problem: _, ...record } = readRecord(places) ?? { version: list.version, commit: list.commit };
+    writeRecord(places, { ...record, state, ...(problem ? { problem } : {}) });
+  }
 
   /** What a run that built the copy comes to, once the next server is ready. @returns {SourceOutcome} */
   function whatRuns() {
@@ -256,12 +331,13 @@ export function createSourceMode(shell) {
   }
 
   /**
-   * Downloads the source of the app's own commit into a new folder, checks every file of it against the list, and only
-   * then puts the folder in its place. Nothing in it has run by then, and a failure or a cancel leaves nothing.
+   * Downloads the source of the app's own commit into a new folder, checks every file of it against the list, puts what
+   * was changed in an earlier copy on top, and only then puts the folder in its place. Nothing in it has run by then, and
+   * a failure or a cancel leaves no part of a copy. The earlier copy stays as it is.
    * @param {import("./source-copy.mjs").SourceList} list @param {import("./source-copy.mjs").CopyPlaces} places
-   * @param {AbortSignal} signal @param {(line: string, done: number) => void} show
+   * @param {EarlierCopy | null} from @param {AbortSignal} signal @param {(line: string, done: number) => void} show
    */
-  async function download(list, places, signal, show) {
+  async function download(list, places, from, signal, show) {
     mkdirSync(home, { recursive: true, mode: 0o700 });
     let free;
     try {
@@ -269,25 +345,67 @@ export function createSourceMode(shell) {
     } catch (error) {
       throw new SourceError("room-unknown", String(/** @type {Error} */ (error)?.message ?? error));
     }
-    if (free < ROOM)
-      throw new SourceError("no-room", `${free} bytes free`, { needed: shell.size(ROOM), free: shell.size(free) });
-    const folder = await makeDownloadFolder(home);
+    const room = roomFor(from);
+    if (free < room)
+      throw new SourceError("no-room", `${free} bytes free`, { needed: shell.size(room), free: shell.size(free) });
+    const folder = await makeDownloadFolder(home, places.own);
+    const fetched = `${folder}.tar.gz`;
     try {
-      // Errors of both reach the reader of the unpacked bytes.
-      const archive = pipeline(ask(`${archives}${list.commit}`, "GitHub", signal), createGunzip(), () => {});
-      await unpackSource(archive, list, folder, (bytes) =>
-        show(
-          t("desktop.source.downloading", { size: shell.size(bytes), total: shell.size(list.bytes) }),
-          (bytes / list.bytes) * 0.2,
-        ),
-      );
+      // One that is there was checked already, by a run that ended before its copy was in place. It is checked again.
+      const [archive, isThere] = existsSync(places.archive) ? [places.archive, true] : [fetched, false];
+      const total = list.download ?? list.bytes;
+      if (!isThere)
+        await saveArchive(ask(`${archives}${list.commit}`, "GitHub", signal), list, archive, (bytes) => {
+          const values = { size: shell.size(bytes), total: shell.size(Math.max(bytes, total)) };
+          show(t("desktop.source.downloading", values), Math.min(bytes / total, 1) * 0.18);
+        });
       signal.throwIfAborted();
-      placeCopy(folder, places, list);
-      log(`The source of ${list.version} (${list.commit}) is in ${places.folder}. All its files match the list.`);
+      await unpackSource(unpacked(archive), list, folder, (bytes) => {
+        signal.throwIfAborted();
+        show(t("desktop.source.checking"), 0.18 + (bytes / list.bytes) * 0.02);
+      }).catch(async (error) => {
+        if (isThere && !signal.aborted) await remove(archive);
+        throw error;
+      });
+      log(`All files of the source of ${list.version} (${list.commit}) match the list.`);
+      if (!isThere) {
+        mkdirSync(places.own, { recursive: true });
+        renameTrying(archive, places.archive);
+      }
+      const back = from && (await bringBack(list, from, folder, signal, show));
+      signal.throwIfAborted();
+      placeCopy(folder, places, list, back ?? {});
+      log(`The source of ${list.version} is in ${places.folder}.`);
     } catch (error) {
-      await remove(folder);
+      for (const path of [folder, fetched]) await remove(path);
       throw error;
     }
+  }
+
+  /**
+   * Puts the changes of an earlier copy on top of the new source. Files that do not fit end this, unless the person has
+   * been told of each of them: source mode is off then, and turned on again it goes on without them.
+   * @param {import("./source-copy.mjs").SourceList} list @param {EarlierCopy} from @param {string} folder
+   * @param {AbortSignal} signal @param {(line: string, done: number) => void} show
+   * @returns {Promise<import("./source-copy.mjs").FromEarlier>}
+   */
+  async function bringBack(list, from, folder, signal, show) {
+    show(t("desktop.source.puttingBack"), 0.2);
+    const { putBack } = await import("./source-changes.mjs");
+    const copy = basename(from.places.folder);
+    const { changes, leftOut, taken } = await putBack(from, folder, list, signal);
+    log(`${changes.length} files are changed in ${copy}. ${leftOut.length} of them do not fit ${list.version}.`);
+    for (const path of leftOut.slice(0, 50)) log(`| does not fit: ${path}`);
+    const known = toLeaveOut(from);
+    if (leftOut.some((path) => !known.includes(path))) {
+      settings.sourceLeftOut = { commit: list.commit, copy, files: leftOut };
+      settings.sourceMode = false;
+      shell.saveSettings();
+      throw new SourceError("does-not-fit", leftOut.join("\n"), {
+        ...{ copy: from.record.version, files: shell.firstOf(leftOut), folder: from.places.folder },
+      });
+    }
+    return { before: copy, taken, ...(leftOut.length > 0 ? { leftOut } : {}) };
   }
 
   /**
@@ -296,15 +414,26 @@ export function createSourceMode(shell) {
    * @param {AbortSignal} signal @param {(line: string, done: number) => void} show
    */
   async function build(list, places, signal, show) {
-    const made = { version: list.version, commit: list.commit };
+    const { state, before } = readRecord(places) ?? {};
     // Also here: the copy can have changed since the look before the Engine was stopped.
     const other = otherStorageFormat(places.folder, list);
-    if (other) throw new SourceError(other.reason, other.detail);
-    writeRecord(places, { ...made, state: "building" });
+    if (other) {
+      // A copy that was built before stays as it was.
+      if (state !== "ready") mark("failed", other);
+      throw new SourceError(other.reason, other.detail);
+    }
+    mark("building");
     try {
+      if (before) {
+        const { takeBuildOut } = await import("./source-changes.mjs");
+        await takeBuildOut(placesIn(join(home, basename(before))), places);
+      }
       if (!existsSync(places.pnpm)) {
-        const [manifest, lockfile] = ["package.json", "pnpm-lock.yaml"].map((name) =>
-          readFileSync(join(places.folder, name), "utf8"),
+        // As the app's own version has them: with changes of an earlier copy, the ones in the folder can be others.
+        const names = ["package.json", "pnpm-lock.yaml"];
+        const originals = await readOriginals(places.archive, list, names);
+        const [manifest, lockfile] = names.map((name) =>
+          String(originals.get(name) ?? readFileSync(join(places.folder, name))),
         );
         const pin = pnpmPin(manifest, lockfile);
         const parts = [];
@@ -339,20 +468,20 @@ export function createSourceMode(shell) {
       log(`The copy is built after ${((Date.now() - began) / 1000).toFixed(1)} s.`);
       const built = otherStorageFormat(places.folder, list, true);
       if (built) throw new SourceError(built.reason, built.detail);
-      writeRecord(places, { ...made, state: "ready" });
+      mark("ready");
       givenUp = false;
       early = 0;
     } catch (error) {
       const reason = signal.aborted ? "cancelled" : error instanceof SourceError ? error.reason : "other";
       const detail = String(/** @type {Error} */ (error)?.message ?? error);
-      writeRecord(places, { ...made, state: "failed", problem: { reason, detail } });
+      mark("failed", { reason, detail });
       throw error;
     }
   }
 
   /**
    * Does something in a progress window with Cancel, one thing at a time.
-   * @param {"turning-on" | "rebuilding"} kind @param {string} title
+   * @param {Work} kind @param {string} title
    * @param {(signal: AbortSignal, show: (line: string, done: number) => void) => Promise<void>} action
    * @returns {Promise<NotDone | { outcome: "done" }>}
    */
@@ -390,51 +519,163 @@ export function createSourceMode(shell) {
     if (shell.updating()) throw new SourceError("other", t("desktop.source.duringUpdate"));
   };
 
-  return {
-    /**
-     * Turns source mode on: downloads and checks the source, installs its libraries, builds it, and starts the Engine
-     * from it. The Engine keeps running until then. A copy that is there already is built if it has to be, and never
-     * downloaded again. A cancel removes a copy that this made; a failure keeps it, and says why.
-     * @returns {Promise<SourceOutcome>}
-     */
-    async turnOn() {
-      const result = await run("turning-on", t("desktop.source.turningOn"), async (signal, show) => {
-        refuseDuringUpdate();
-        if (!list || !places) throw new SourceError("no-list");
-        const found = readRecord(places);
-        const problem = whyNotStarted(found, list);
-        if (problem?.reason === "other-version")
-          throw new SourceError("other-version", problem.detail, { copy: found?.version ?? "" });
-        const other = found && storageProblem();
-        if (other) throw new SourceError(other.reason, other.detail);
-        try {
-          if (!found) await download(list, places, signal, show);
-          if (problem) await build(list, places, signal, show);
-        } catch (error) {
-          if (signal.aborted && !found) for (const folder of [places.folder, places.own]) await remove(folder);
-          throw error;
-        }
-        const before = { ...settings };
-        settings.sourceMode = true;
-        delete settings.sourceTold;
-        const notSaved = shell.saveSettings();
-        if (!notSaved) return;
-        Object.assign(settings, before);
-        throw notSaved;
+  /**
+   * Makes the copy of this version if there is none, with the changes of an earlier one, and builds it if it has to be. A
+   * cancel removes a copy that this made, unless changes of an earlier copy are in it: that one goes on another time.
+   * @param {AbortSignal} signal @param {(line: string, done: number) => void} show
+   */
+  async function makeCopy(signal, show) {
+    refuseDuringUpdate();
+    if (!list || !places) throw new SourceError("no-list");
+    begun = true;
+    const found = readRecord(places);
+    const problem = whyNotStarted(found, list);
+    if (problem?.reason === "other-version")
+      throw new SourceError("other-version", problem.detail, { copy: found?.version ?? "" });
+    const other = found && storageProblem();
+    if (other) throw new SourceError(other.reason, other.detail);
+    const from = found ? null : earlierCopy(home, list);
+    try {
+      if (!found) await download(list, places, from, signal, show);
+      if (problem) await build(list, places, signal, show);
+    } catch (error) {
+      if (signal.aborted && !found && !from) for (const folder of [places.folder, places.own]) await remove(folder);
+      throw error;
+    }
+  }
+
+  /** Starts the Engine from the copy, once the server has said what it had to say. @returns {Promise<SourceOutcome>} */
+  async function startCopy() {
+    if (startedAt === 0) {
+      await shell.said();
+      await shell.restartServer();
+    }
+    return whatRuns();
+  }
+
+  /**
+   * What an update of the app leaves to do: the copy of the new version with the changes of the earlier one, or the rest
+   * of that when it was cut off. The Engine that runs goes on until then.
+   * @param {boolean} [asked] Somebody asked for it, and hears how it ends each time.
+   * @returns {Promise<SourceOutcome>}
+   */
+  async function update(asked = false) {
+    const result = await run("updating", t("desktop.source.updating"), async (signal, show) => {
+      const cancelled = new Promise((_done, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
+      // Professor Mari may still be changing a copy that is there already.
+      await Promise.race([shell.said(), cancelled]);
+      await makeCopy(signal, show);
+    });
+    if (result.outcome === "done") return settings.sourceMode ? startCopy() : { ...result, running: false };
+    if (result.outcome === "busy" || stopped) return result;
+    if (result.outcome === "failed" && result.problem.reason === "does-not-fit") return goOnWithout(result);
+    await notUpdated(result, asked);
+    return result;
+  }
+
+  /**
+   * The changes of an earlier copy do not run in this version yet: says why. What a later start can mend is told once.
+   * What a change in the copy can be the reason for is Professor Mari's to repair, and her server hears of the copy.
+   * @param {Exclude<NotDone, { outcome: "busy" }>} result @param {boolean} asked
+   */
+  async function notUpdated(result, asked) {
+    const problem =
+      result.outcome === "failed"
+        ? result.problem
+        : { reason: /** @type {const} */ ("cancelled"), detail: "", message: t("desktop.source.updateCancelled") };
+    const again = updateLeft();
+    if (CHANGES_BREAK.includes(problem.reason) && toRepair() !== heard) {
+      await shell.said();
+      await shell.restartServer();
+    }
+    why = problem;
+    // The first one counts what is told as told.
+    if (!toldNow(problem.reason) && !asked && again) return;
+    const folder = (places && readRecord(places) ? places : earlier()?.places)?.folder ?? home;
+    const lines = again
+      ? [t("desktop.source.changesKept", { reason: problem.message, folder }), t("desktop.source.triesAgain")]
+      : [t("desktop.source.repairs", { reason: problem.message })];
+    shell.tell(t("desktop.source.builtIn"), [...lines, shell.logLocation()].join(" "));
+  }
+
+  /**
+   * Some changes of the earlier copy do not fit: says so, and offers to go on without them. Nothing is in place, and
+   * source mode is off, so the person can also turn it on later.
+   * @param {Extract<NotDone, { outcome: "failed" }>} result @returns {Promise<SourceOutcome>}
+   */
+  async function goOnWithout(result) {
+    const { message } = result.problem;
+    log(message);
+    asking = true;
+    const accepted = await shell
+      .ask({
+        message: t("desktop.source.someDoNotFit"),
+        detail: `${message}\n\n${t("desktop.source.goOnWithout")}`,
+        byItself: true,
+      })
+      .finally(() => (asking = false));
+    return accepted ? turnOn() : result;
+  }
+
+  /** Whether the person has yet to hear of this reason, for this version of the app. It counts as told then. */
+  function toldNow(/** @type {string} */ reason) {
+    const key = `${list?.version} ${list?.commit} ${reason}`;
+    if (settings.sourceTold === key) return false;
+    settings.sourceTold = key;
+    shell.saveSettings();
+    return true;
+  }
+
+  /** The copy has run, so the earlier ones whose changes are all in it go. */
+  async function removeEarlierCopies() {
+    if (!running() || !places) return;
+    try {
+      const { removeEarlier } = await import("./source-changes.mjs");
+      for (const folder of await removeEarlier(places)) log(`Removed ${folder}: its changes are in the new copy.`);
+    } catch (error) {
+      log(`An earlier copy could not be removed (${error}). The app tries again when it starts from the copy.`);
+    }
+  }
+
+  /**
+   * Turns source mode on: downloads and checks the source, installs its libraries, builds it, and starts the Engine from
+   * it. The Engine keeps running until then. A copy that is there already is built if it has to be, and never downloaded
+   * again. The changes of an earlier version's copy come along. A failure keeps the copy, and says why. When those
+   * changes can be the reason, source mode is on all the same: only then can Professor Mari repair them.
+   * @returns {Promise<SourceOutcome>}
+   */
+  async function turnOn() {
+    const result = await run("turning-on", t("desktop.source.turningOn"), async (signal, show) => {
+      /** @type {unknown} */
+      let failed = null;
+      await makeCopy(signal, show).catch((error) => {
+        const { before, problem } = (places && readRecord(places)) ?? {};
+        if (!before || !problem || !CHANGES_BREAK.includes(problem.reason)) throw error;
+        failed = error;
       });
-      if (result.outcome === "done") {
-        if (startedAt === 0) {
-          await shell.said();
-          await shell.restartServer();
-        }
-        return whatRuns();
+      const before = { ...settings };
+      settings.sourceMode = true;
+      delete settings.sourceTold;
+      delete settings.sourceLeftOut;
+      const notSaved = shell.saveSettings();
+      if (notSaved) Object.assign(settings, before);
+      if (failed ?? notSaved) throw failed ?? notSaved;
+    });
+    if (result.outcome === "done") return startCopy();
+    if (result.outcome === "failed") {
+      if (result.problem.reason === "does-not-fit") return goOnWithout(result);
+      if (settings.sourceMode) {
+        await notUpdated(result, true);
+        return result;
       }
-      if (result.outcome === "failed") {
-        const detail = t("desktop.source.notOnDetail", { reason: result.problem.message, log: shell.logLocation() });
-        shell.tell(t("desktop.source.notOn"), detail);
-      }
-      return result;
-    },
+      const detail = t("desktop.source.notOnDetail", { reason: result.problem.message, log: shell.logLocation() });
+      shell.tell(t("desktop.source.notOn"), detail);
+    }
+    return result;
+  }
+
+  return {
+    turnOn,
 
     /**
      * Turns source mode off: the next start of the server is the built-in Engine. It deletes nothing, and the copy is
@@ -465,14 +706,26 @@ export function createSourceMode(shell) {
      */
     question(to, reason) {
       if (to === "off") return { message: t("desktop.source.offQuestion"), detail: t("desktop.source.offDetail") };
-      const download = Math.ceil(((list?.download ?? 0) + LIBRARIES) / STEP) * STEP;
+      const from = earlier();
+      const leftOut = from ? toLeaveOut(from) : [];
+      // The new copy gets the libraries that the earlier one downloaded.
+      const less = !!from && existsSync(from.places.store);
+      const download = Math.ceil(((list?.download ?? 0) + (less ? 0 : LIBRARIES)) / STEP) * STEP;
       const lines = [
         ...(reason === undefined ? [] : [t("desktop.source.askedBy", { reason })]),
         t("desktop.source.about"),
+        ...(from ? [t("desktop.source.comeAlong", { copy: from.record.version })] : []),
+        ...(from && leftOut.length > 0
+          ? [
+              t("desktop.source.leavesOut", {
+                ...{ running: list?.version ?? "", files: shell.firstOf(leftOut), folder: from.places.folder },
+              }),
+            ]
+          : []),
         places && readRecord(places)
           ? t("desktop.source.copyThere", { folder: places.folder })
-          : t("desktop.source.downloads", {
-              ...{ download: shell.size(download, 0), needed: shell.size(ROOM), kept: shell.size(KEPT) },
+          : t(less ? "desktop.source.downloadsLess" : "desktop.source.downloads", {
+              ...{ download: shell.size(download, 0), needed: shell.size(roomFor(from)), kept: shell.size(KEPT) },
             }),
         t("desktop.source.takes"),
       ];
@@ -487,6 +740,8 @@ export function createSourceMode(shell) {
      * @returns {Promise<SourceOutcome>}
      */
     async rebuild() {
+      // After an update of the app there is no copy to build yet, or one that was never finished.
+      if (settings.sourceMode && !work && updateLeft()) return update(true);
       const other = work ? null : storageProblem();
       if (other) {
         refuse(other);
@@ -549,13 +804,17 @@ export function createSourceMode(shell) {
         copy: places && record ? { ...record, folder: places.folder } : null,
         /** Why the copy does not run, or what stopped the last run. */
         problem: why,
+        /** Where the changes are that did not fit this version, while the copy has that folder. */
+        ...(places && record && existsSync(join(places.folder, LEFT_OUT))
+          ? { leftOut: join(places.folder, LEFT_OUT) }
+          : {}),
         /** What turning it on downloads, in bytes: the source, and about how much pnpm and the libraries take. */
         download: { source: list?.download ?? 0, libraries: LIBRARIES },
       };
     },
 
-    /** Whether a run is going on. An update would replace the program that it uses. */
-    working: () => work !== null,
+    /** Whether a run is going on, or its question is open. An update would replace the program that it uses. */
+    working: () => work !== null || asking,
 
     /**
      * What the server starts from now: the copy, or null for the built-in Engine. It says once why it is not the copy.
@@ -572,11 +831,18 @@ export function createSourceMode(shell) {
           ? (whyNotStarted(record, list) ?? otherStorageFormat(places.folder, list, true))
           : { reason: /** @type {const} */ ("no-list"), detail: "" };
       if (!problem && places) {
+        if (record?.before) shell.whenServerReady(() => void removeEarlierCopies());
         startedAt = Date.now();
         log(`Starting the Engine from the copy in ${places.folder}.`);
         return { entry: places.entry, folder: places.folder, program };
       }
       if (!problem) return null;
+      if (updateLeft()) {
+        // The person has the app at once, and the rest goes on beside it. One try in each run of the app.
+        if (!begun) shell.whenServerReady(() => void update());
+        begun = true;
+        return null;
+      }
       const versions = record ? [record.version] : copiedVersions(home);
       const reason = !record && list && versions.length > 0 ? "other-version" : problem.reason;
       const message = sentence({ reason, detail: problem.detail }, { copy: versions.join(", ") });
@@ -584,24 +850,15 @@ export function createSourceMode(shell) {
       log(`Starting the built-in Engine. ${message}`);
       // A failure was told when it happened. The others are told here, once.
       if (record?.state === "failed") return null;
-      const key = `${list?.version} ${list?.commit} ${reason}`;
-      if (settings.sourceTold !== key) {
-        settings.sourceTold = key;
-        shell.saveSettings();
-        tellBuiltIn(message);
-      }
+      if (toldNow(reason)) tellBuiltIn(message);
       return null;
     },
 
     /**
-     * The copy's folder when the built-in Engine runs although source mode is on: Professor Mari repairs a change of
-     * hers there. A copy of another version is not hers to change.
+     * What a server hears when it starts: the copy's folder when the built-in Engine runs although source mode is on.
+     * Professor Mari repairs a change of hers there. A copy of another version is not hers to change.
      */
-    idleCopy() {
-      const record = settings.sourceMode && startedAt === 0 && places ? readRecord(places) : null;
-      const ours = record && list && record.version === list.version && record.commit === list.commit;
-      return ours && places ? places.folder : null;
-    },
+    idleCopy: () => (heard = toRepair()),
 
     /** The copy's server is ready but cannot open the data, so the app stops it, and it counts as one that stopped. */
     cannotOpenData() {
@@ -648,7 +905,7 @@ export function createSourceMode(shell) {
       shell.whenServerReady(() => {
         // Nor when that cannot open the data either: its page says why, and the next start tries the copy again.
         if (blockedToo && shell.blocked()) return void (givenUp = false);
-        writeRecord(places, { version: list.version, commit: list.commit, state: "failed", problem });
+        mark("failed", problem);
         if (blockedToo) tellBuiltIn(sentence(problem));
       });
       if (!blockedToo) tellBuiltIn(sentence(problem));
@@ -657,6 +914,7 @@ export function createSourceMode(shell) {
 
     /** Ends what runs, with everything it started. @param {number} [wait] How long to wait until it has cleaned up. */
     async stop(wait = 0) {
+      stopped = true;
       work?.cancel.abort();
       await Promise.race([work?.ended, new Promise((done) => setTimeout(done, wait))]);
     },

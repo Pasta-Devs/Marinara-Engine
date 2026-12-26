@@ -168,6 +168,7 @@ const defaultSettings = {
  * @property {string} [updateAskedFor] The new version the app has asked about, which it does once for each.
  * @property {string} [language] The language of the window's page when it is not English (followPageLanguage).
  * @property {string} [sourceTold] Why there is no copy to run although source mode is on, which the app says once.
+ * @property {import("./source-mode.mjs").LeftOut} [sourceLeftOut] The files whose changes did not fit a new version.
  */
 
 /** A language other than English by its code, which is a file's name too. @param {unknown} code @returns {code is string} */
@@ -197,6 +198,7 @@ function readSettings() {
   if (typeof saved?.updateAskedFor === "string") settings.updateAskedFor = saved.updateAskedFor;
   if (isLanguage(saved?.language)) settings.language = saved.language;
   if (typeof saved?.sourceTold === "string") settings.sourceTold = saved.sourceTold;
+  if (Array.isArray(saved?.sourceLeftOut?.files)) settings.sourceLeftOut = saved.sourceLeftOut;
   return settings;
 }
 const settings = readSettings();
@@ -1048,7 +1050,8 @@ function askServerToStop() {
 async function sourceMode() {
   const { createSourceMode } = await import("./source-mode.mjs");
   return (source ??= createSourceMode({
-    ...{ settings, saveSettings, progressWindow, size, count, logLocation, whenServerReady, restartServer },
+    ...{ settings, saveSettings, progressWindow, size, count, firstOf, logLocation, whenServerReady, restartServer },
+    ask: askToAccept,
     updating: () => updating !== null,
     said: async () => serverRequests?.said(),
     blocked: () => blocked,
@@ -1057,6 +1060,27 @@ async function sourceMode() {
       if (!quiet) showOnceReady("warning", message, detail);
     },
   }));
+}
+
+/**
+ * A question about source mode, with Accept and Decline. `byItself`: nobody pressed anything for it.
+ * @param {{ message: string, detail: string, byItself: boolean }} question
+ */
+async function askToAccept({ message, detail, byItself }) {
+  // Nobody is there to press anything.
+  if (quiet) return false;
+  const { response } = await showMessage(
+    {
+      ...{ type: "question", message, detail },
+      buttons: [t("desktop.button.accept"), t("desktop.button.decline")],
+      // One that comes by itself could take an Enter meant for the page.
+      defaultId: byItself ? 1 : 0,
+      cancelId: 1,
+      noLink: true,
+    },
+    visibleWindow(),
+  );
+  return response === 0 && !quitting;
 }
 
 /**
@@ -1070,22 +1094,7 @@ async function answerServer(child, message) {
       sourceMode,
       busy: () => updating !== null || moving(),
       isServer: (one) => one === server && !quitting,
-      async ask({ message, detail, byItself }) {
-        // Nobody is there to press anything.
-        if (quiet) return false;
-        const { response } = await showMessage(
-          {
-            ...{ type: "question", message, detail },
-            buttons: [t("desktop.button.accept"), t("desktop.button.decline")],
-            // One that comes by itself could take an Enter meant for the page.
-            defaultId: byItself ? 1 : 0,
-            cancelId: 1,
-            noLink: true,
-          },
-          visibleWindow(),
-        );
-        return response === 0 && !quitting;
-      },
+      ask: askToAccept,
     });
     await serverRequests.receive(child, message);
   } catch (error) {
@@ -1544,15 +1553,22 @@ cancel.addEventListener("click", () => { cancel.disabled = true; document.title 
   await progress.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`).catch(() => undefined);
   if (progress.isDestroyed()) return null;
   let shownAt = 0;
+  /** @type {NodeJS.Timeout | undefined} */
+  let later;
+  /** @param {string} line @param {number} done The share of the work that is done, from 0 to 1. */
+  const show = (line, done) => {
+    clearTimeout(later);
+    if (progress.isDestroyed()) return;
+    // Ten times a second. The last one before a pause is shown too, or a new step would keep the line of the one before.
+    const wait = shownAt + 100 - Date.now();
+    if (wait > 0) return void (later = setTimeout(show, wait, line, done));
+    shownAt = Date.now();
+    progress.setProgressBar(done);
+    const call = `window.show?.(${JSON.stringify(line)}, ${done})`;
+    void progress.webContents.executeJavaScript(call).catch(() => undefined);
+  };
   return {
-    /** @param {string} line @param {number} done The share of the work that is done, from 0 to 1. */
-    show(line, done) {
-      if (Date.now() - shownAt < 100 || progress.isDestroyed()) return;
-      shownAt = Date.now();
-      progress.setProgressBar(done);
-      const call = `window.show?.(${JSON.stringify(line)}, ${done})`;
-      void progress.webContents.executeJavaScript(call).catch(() => undefined);
-    },
+    show,
     close() {
       if (!progress.isDestroyed()) progress.destroy();
     },

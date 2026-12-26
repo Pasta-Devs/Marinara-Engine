@@ -20,6 +20,10 @@ const USAGE = [
 const COMES_BACK =
   "You do not go on by yourself after that restart: ask the user to write to you once the Engine is back.";
 
+/** #11632: what an update of the app could not take along, in the folder that desktop/source-copy.mjs calls LEFT_OUT. */
+const LEFT_OUT_NOTE =
+  "Changes from the copy of an earlier version that did not fit this one. In the folder of that version, `changed` has the changed files and `original` the same files before the change; a file only in `original` was removed, and one only in `changed` was added. Make each change again in the source where it still makes sense, then rebuild. The user can delete the folder after that.";
+
 type SourceCliResult = { ok: boolean; output?: unknown; error?: string };
 
 /** The packaged desktop app runs the Engine from its copy of the source, or the built-in Engine stands in for it. */
@@ -142,7 +146,7 @@ export async function executeSourceCli(
     case "status": {
       const state = await readSourceMode();
       if (!state.available) return { ok: false, error: SOURCE_MODE_ELSEWHERE };
-      const { on, running, work, folder, problem } = state;
+      const { on, running, work, folder, leftOut, problem } = state;
       return {
         ok: true,
         output: {
@@ -150,6 +154,7 @@ export async function executeSourceCli(
           engine: running ? "the copy of the source" : "the built-in Engine",
           working: work,
           folder,
+          ...(leftOut ? { leftOut: { folder: leftOut, note: LEFT_OUT_NOTE } } : {}),
           problem: problem && { what: problem.message, detail: problem.detail.slice(-DETAIL_LENGTH) },
         },
       };

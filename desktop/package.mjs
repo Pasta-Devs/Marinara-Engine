@@ -305,6 +305,7 @@ try {
         "main.mjs",
         "move-data.mjs",
         "preload.cjs",
+        "source-changes.mjs",
         "source-copy.mjs",
         "source-mode.mjs",
         "source-requests.mjs",

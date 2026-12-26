@@ -49,6 +49,7 @@ import {
 } from "../../../desktop/source-copy.mjs";
 import { createServerRequests, plainReason } from "../../../desktop/source-requests.mjs";
 import { runNamedCases, waitFor } from "../fixtures/named-cases.ts";
+import { pieces, sourceModeOf, tar as tarOf, type Entry } from "../fixtures/source-mode-app.ts";
 
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
 const scratch = mkdtempSync(join(tmpdir(), "marinara-source-copy-"));
@@ -56,48 +57,7 @@ const version = "3.0.0";
 const commit = "0123456789abcdef0123456789abcdef01234567";
 const LONG = `packages/${"a-long-folder-name/".repeat(7)}file.ts`;
 
-type Entry = { path: string; text?: string; type?: string; link?: string };
-
-/** A tar archive as git writes it: a commit in a global header, and a path over 100 characters in a header of its own. */
-function tar(entries: Entry[]) {
-  const block = (path: string, bytes: Buffer, type: string, link = "") => {
-    const header = Buffer.alloc(512);
-    header.write(path.slice(0, 100), 0);
-    header.write("000644 \0", 100);
-    header.write(`${bytes.length.toString(8).padStart(11, "0")}\0`, 124);
-    header.write("        ", 148);
-    header.write(type, 156);
-    header.write(link, 157);
-    header.write("ustar\0" + "00", 257);
-    header.write(
-      `${header
-        .reduce((sum, byte) => sum + byte, 0)
-        .toString(8)
-        .padStart(6, "0")}\0 `,
-      148,
-    );
-    return Buffer.concat([header, bytes, Buffer.alloc((512 - (bytes.length % 512)) % 512)]);
-  };
-  const record = (key: string, value: string) => {
-    const rest = ` ${key}=${value}\n`;
-    const length = [rest.length + 1, rest.length + 2, rest.length + 3].find((all) => `${all}${rest}`.length === all);
-    return Buffer.from(`${length}${rest}`);
-  };
-  return Buffer.concat([
-    block("pax_global_header", record("comment", commit), "g"),
-    ...entries.flatMap(({ path, text = "", type = "0", link }) => [
-      ...(path.length > 100 ? [block("long", record("path", path), "x")] : []),
-      block(path, Buffer.from(text), type, link),
-    ]),
-    Buffer.alloc(1024),
-  ]);
-}
-
-/** Read in pieces that fit no block, as a download arrives. */
-function* pieces(archive: Buffer) {
-  for (let at = 0; at < archive.length; at += 700) yield archive.subarray(at, at + 700);
-}
-
+const tar = (entries: Entry[]) => tarOf(entries, commit);
 const SOURCE: Entry[] = [
   { path: "top/", type: "5" },
   { path: "top/package.json", text: '{ "name": "marinara-engine" }\n' },
@@ -151,8 +111,8 @@ async function until(check: () => boolean, what: string) {
 }
 
 /**
- * source-mode.mjs as a packaged app has it, with the list and the texts beside it, for a copy that is built. Electron,
- * which only the app has, is a stand-in whose downloads never answer. `starts` has the Engine of each start of the server.
+ * source-mode.mjs as a packaged app has it (sourceModeOf), for a copy that is built. Its downloads never answer.
+ * `starts` has the Engine of each start of the server.
  */
 async function builtCopy(name: string) {
   const root = join(scratch, name);
@@ -165,26 +125,11 @@ async function builtCopy(name: string) {
   writeFormat(places.folder, declares(FORMAT), stores(FORMAT));
   writeRecord(places, { version, commit, state: "ready" });
 
-  for (const folder of ["desktop", "scripts", "node_modules/electron"])
-    mkdirSync(join(root, folder), { recursive: true });
-  for (const folder of ["desktop", "scripts"]) {
-    for (const file of readdirSync(join(repositoryRoot, folder)))
-      if (file.endsWith(".mjs")) copyFileSync(join(repositoryRoot, folder, file), join(root, folder, file));
-  }
-  const text = join(root, "desktop/text.json");
-  copyFileSync(join(repositoryRoot, "packages/client/src/localization/locales/en.json"), text);
-  writeFileSync(join(root, "desktop/source-files.json"), JSON.stringify(appList));
-  writeFileSync(join(root, "node_modules/electron/package.json"), '{ "type": "module", "exports": "./index.js" }');
-  writeFileSync(
-    join(root, "node_modules/electron/index.js"),
-    `export const app = { getPath: () => ${JSON.stringify(userData)}, getVersion: () => "${version}" };
-const fetch = (address, { signal }) =>
-  new Promise((done, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
-const requests = { setUserAgent() {}, webRequest: { onBeforeRequest() {} }, fetch };
-export const session = { fromPartition: () => requests };
-`,
-  );
-  const { createSourceMode } = await import(pathToFileURL(join(root, "desktop/source-mode.mjs")).href);
+  const { createSourceMode } = await sourceModeOf(root, {
+    ...{ list: appList, userData },
+    fetch: (_address, { signal }) =>
+      new Promise((_done, fail) => signal.addEventListener("abort", () => fail(signal.reason))),
+  });
 
   const starts: string[] = [];
   const told: string[] = [];
