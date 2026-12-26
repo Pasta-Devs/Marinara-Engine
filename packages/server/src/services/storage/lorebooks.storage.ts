@@ -260,9 +260,9 @@ function parseEntryRow(row: Record<string, unknown>) {
     activationConditions: JSON.parse((row.activationConditions as string) || "[]"),
     schedule: row.schedule ? JSON.parse(row.schedule as string) : null,
     images: JSON.parse((row.images as string) || "[]"),
-    // Unprojected selects receive the original JSON string; a projected
-    // select would surface the store's packed Float64Array (#5592) — accept
-    // both so no read path depends on which shape it got.
+    // selectEntryRows reads the store's packed Float64Array (#5592); any other
+    // unprojected select, and an Engine that predates packedVectors (a package
+    // bundles this file), gives the original JSON string. Same numbers either way.
     embedding:
       row.embedding instanceof Float64Array
         ? Array.from(row.embedding)
@@ -285,6 +285,33 @@ function parseEntryRow(row: Record<string, unknown>) {
   delete (parsed as Record<string, unknown>).previousDescription;
   return parsed;
 }
+
+/**
+ * Whole entry rows for parseEntryRow, with stored vectors as the store holds them. A plain select writes each vector
+ * out as text, which parseEntryRow would read back into the same numbers.
+ */
+function selectEntryRows(db: DB) {
+  return db.select(undefined, { packedVectors: true }).from(lorebookEntries);
+}
+
+/** Every table listActiveEntries reads. */
+const ACTIVE_ENTRY_TABLES = [
+  "lorebooks",
+  "lorebook_character_links",
+  "lorebook_persona_links",
+  "lorebook_folders",
+  "lorebook_entries",
+];
+
+/**
+ * The active entries one request has read. Make an empty one per request and hand it to every listActiveEntries call
+ * of that request: a call with the filters of the last one gets its list again, unless a table the list comes from was
+ * written in between. The entries are then shared, so treat them as read-only.
+ */
+export type ActiveEntriesRead = {
+  key?: string;
+  entries?: Array<ReturnType<typeof parseEntryRow>>;
+};
 
 function parseFolderRow(row: Record<string, unknown>) {
   return {
@@ -857,9 +884,7 @@ export function createLorebooksStorage(db: DB) {
     // Entries
 
     async listEntries(lorebookId: string) {
-      const rows = await db
-        .select()
-        .from(lorebookEntries)
+      const rows = await selectEntryRows(db)
         .where(eq(lorebookEntries.lorebookId, lorebookId))
         .orderBy(lorebookEntries.order);
       return rows.map((r) => parseEntryRow(r as Record<string, unknown>));
@@ -879,9 +904,7 @@ export function createLorebooksStorage(db: DB) {
     /** Get all entries across multiple lorebooks (for prompt injection). */
     async listEntriesByLorebooks(lorebookIds: string[]) {
       if (lorebookIds.length === 0) return [];
-      const rows = await db
-        .select()
-        .from(lorebookEntries)
+      const rows = await selectEntryRows(db)
         .where(inArray(lorebookEntries.lorebookId, lorebookIds))
         .orderBy(lorebookEntries.order);
       return rows.map((r) => parseEntryRow(r as Record<string, unknown>));
@@ -901,10 +924,9 @@ export function createLorebooksStorage(db: DB) {
       const requestedIds = filters?.unlimited ? ids : ids.slice(0, LIMITS.MAX_LOREBOOK_ENTRIES);
       if (requestedIds.length === 0) return [];
 
-      const entryRows = await db
-        .select()
-        .from(lorebookEntries)
-        .where(and(inArray(lorebookEntries.id, requestedIds), eq(lorebookEntries.enabled, "true")));
+      const entryRows = await selectEntryRows(db).where(
+        and(inArray(lorebookEntries.id, requestedIds), eq(lorebookEntries.enabled, "true")),
+      );
       if (entryRows.length === 0) return [];
 
       const candidateBookIds = uniqueStrings(entryRows.map((row) => row.lorebookId));
@@ -978,16 +1000,37 @@ export function createLorebooksStorage(db: DB) {
      * each entry's previous individual setting. Entries with a NULL `folderId`
      * (root-level entries) are unaffected.
      */
-    async listActiveEntries(filters?: {
-      activeLorebookIds?: string[];
-      characterIds?: string[];
-      personaId?: string | null;
-      chatId?: string;
-      excludedLorebookIds?: string[];
-      excludedSourceAgentIds?: string[];
-    }) {
+    async listActiveEntries(
+      filters?: {
+        activeLorebookIds?: string[];
+        characterIds?: string[];
+        personaId?: string | null;
+        chatId?: string;
+        excludedLorebookIds?: string[];
+        excludedSourceAgentIds?: string[];
+      },
+      read?: ActiveEntriesRead,
+    ) {
       const room = currentRoomGeneration();
       if (room && (room.signal?.aborted || filters?.chatId !== room.chatId)) return [];
+      // Taken before the first read, so a write that lands during this one is a different key for the next call.
+      const store = db._fileStore;
+      const key =
+        read && store
+          ? JSON.stringify([
+              filters && {
+                activeLorebookIds: filters.activeLorebookIds,
+                characterIds: filters.characterIds,
+                personaId: filters.personaId,
+                chatId: filters.chatId,
+                excludedLorebookIds: filters.excludedLorebookIds,
+                excludedSourceAgentIds: filters.excludedSourceAgentIds,
+              },
+              room && [room.chatId, room.lorebookIds],
+              ACTIVE_ENTRY_TABLES.map((table) => store.getTableWriteGeneration(table)),
+            ])
+          : undefined;
+      if (key !== undefined && read?.key === key && read.entries) return read.entries;
       const enabledBookRows = await db.select().from(lorebooks).where(eq(lorebooks.enabled, "true"));
       const enabledBooks = (await hydrateLorebookRows(db, enabledBookRows)) as unknown as Array<{
         id: string;
@@ -1046,9 +1089,7 @@ export function createLorebooksStorage(db: DB) {
         folderRows.map((r) => ({ id: r.id, parentFolderId: r.parentFolderId, enabled: r.enabled === "true" })),
       );
 
-      const rows = await db
-        .select()
-        .from(lorebookEntries)
+      const rows = await selectEntryRows(db)
         .where(and(inArray(lorebookEntries.lorebookId, bookIds), eq(lorebookEntries.enabled, "true")))
         .orderBy(lorebookEntries.order);
       const parsed = rows.map((r) => {
@@ -1056,12 +1097,16 @@ export function createLorebooksStorage(db: DB) {
         const lorebookId = String((entry as Record<string, unknown>).lorebookId ?? "");
         return excludedVectorBookIds.has(lorebookId) ? { ...entry, excludeFromVectorization: true } : entry;
       });
-      if (disabledFolderIds.size === 0) return parsed;
-      return parsed.filter((e) => !e.folderId || !disabledFolderIds.has(e.folderId as string));
+      const entries =
+        disabledFolderIds.size === 0
+          ? parsed
+          : parsed.filter((e) => !e.folderId || !disabledFolderIds.has(e.folderId as string));
+      if (read && key !== undefined) Object.assign(read, { key, entries });
+      return entries;
     },
 
     async getEntry(id: string) {
-      const rows = await db.select().from(lorebookEntries).where(eq(lorebookEntries.id, id));
+      const rows = await selectEntryRows(db).where(eq(lorebookEntries.id, id));
       const row = rows[0];
       return row ? parseEntryRow(row as Record<string, unknown>) : null;
     },

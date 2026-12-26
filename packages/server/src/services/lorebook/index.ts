@@ -26,7 +26,7 @@ import type {
 } from "@marinara-engine/shared";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
-import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+import { createLorebooksStorage, type ActiveEntriesRead } from "../storage/lorebooks.storage.js";
 import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { resolveLorebookScopeExclusions } from "./game-lorebook-scope.js";
 import { INLINE_PROVIDER_ENTRY_ID_PREFIX } from "./lorebook-scan-compaction.js";
@@ -1241,7 +1241,8 @@ const lorebookScanArgs = new WeakMap<LorebookScanResult, LorebookScanArgs>();
 export async function processLorebooks(...args: LorebookScanArgs): Promise<LorebookScanResult> {
   const result = await scanLorebooks(...args);
   const [db, messages, gameState, options] = args;
-  lorebookScanArgs.set(result, [db, [...messages], gameState, options && { ...options }]);
+  // A scan re-run later reads the entries itself, so the list this one shared is not kept with its result.
+  lorebookScanArgs.set(result, [db, [...messages], gameState, options && { ...options, activeEntriesRead: undefined }]);
   return result;
 }
 
@@ -1376,6 +1377,8 @@ async function scanLorebooks(
     random?: () => number;
     /** #9999: a regenerate's swipe override, so the reply being replaced steers nothing (see SwipeOverride). */
     swipeOverride?: SwipeOverride;
+    /** The active entries this request has already read, so the scan need not read them again. */
+    activeEntriesRead?: ActiveEntriesRead;
   },
 ): Promise<LorebookScanResult> {
   const storage = createLorebooksStorage(db);
@@ -1552,7 +1555,9 @@ async function scanLorebooks(
   // keyword scan, out of the recursion pool and out of the budgets below.
   const onlyLorebookIdSet = options?.onlyLorebookIds ? new Set(options.onlyLorebookIds) : null;
   const normallyActiveEntries = (
-    forcedEntriesOnly ? [] : ((await storage.listActiveEntries(filters)) as unknown as LorebookEntry[])
+    forcedEntriesOnly
+      ? []
+      : ((await storage.listActiveEntries(filters, options?.activeEntriesRead)) as unknown as LorebookEntry[])
   ).filter((entry) => !onlyLorebookIdSet || onlyLorebookIdSet.has(entry.lorebookId));
   let allEntries = applyLorebookDefaults(
     Array.from(new Map([...normallyActiveEntries, ...forcedEntries].map((entry) => [entry.id, entry])).values()),
