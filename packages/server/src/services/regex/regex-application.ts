@@ -237,10 +237,13 @@ export function applyRegexScriptsToPromptText(
   return applyPromptScriptsToText(text, preparePromptScripts(scripts, options), placement, depth, options);
 }
 
-/** Whether the script holds a macro that can read or write a chat variable. The two names and the match cannot. */
+/**
+ * Whether the script holds a macro that may read or write a chat variable. {{user}} and {{char}} count, since a name
+ * can hold such a macro itself. {{match}} does not: the matched text goes back in as it is.
+ */
 function mayUseVariables(script: PromptScript): boolean {
   return [script.findRegex, script.replacement, ...script.trimStrings].some((value) =>
-    value.replace(/\{\{(?:user|char|match)\}\}/gi, "").includes("{{"),
+    value.replace(/\{\{match\}\}/gi, "").includes("{{"),
   );
 }
 

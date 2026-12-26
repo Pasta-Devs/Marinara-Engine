@@ -6,6 +6,7 @@ import {
   applyRegexScriptReplacement,
   createRegexScriptSchema,
   isPatternSafe,
+  resolveMacros,
 } from "../../../packages/shared/src/index.js";
 import {
   CLEAN_HTML_FIND_REGEX,
@@ -403,7 +404,7 @@ const cases: RegressionCase[] = [
         content,
       }));
       // {{seed}} shows what a {{random}} rolls from: the message's id and its text before any script.
-      const resolveMacros = (value: string, seed?: string) =>
+      const resolve = (value: string, seed?: string) =>
         value.replace(/\{\{char\}\}/g, "Mira").replace(/\{\{seed\}\}/g, () => String(seed).slice(0, 6));
       const scripts = [
         promptScript("rose", "[$0]", { flags: "gi" }),
@@ -421,7 +422,7 @@ const cases: RegressionCase[] = [
         promptScript("$", " {{seed}}", { flags: "", maxDepth: 1 }),
         promptScript("a (cat|bat)", "{{match}}s", { flags: "" }),
       ];
-      const options = { resolveMacros, randomSeed: "chat" };
+      const options = { resolveMacros: resolve, randomSeed: "chat" };
       const alone = messages.map(({ id, role, content }, index) =>
         applyRegexScriptsToPromptText(
           content,
@@ -464,31 +465,34 @@ const cases: RegressionCase[] = [
   {
     name: "a chat variable one script writes and another reads is passed on message by message",
     run() {
-      let count = 0;
-      const resolveMacros = (value: string) =>
-        value
-          .replace(/\{\{incvar::n\}\}/g, () => String((count += 1)))
-          .replace(/\{\{getvar::n\}\}/g, () => String(count));
-      const messages = ["tick, show. b", "tick, show. b"].map((content, index) => ({
-        id: `m${index}`,
-        role: "user",
-        content,
-      }));
-      applyRegexScriptsToPromptMessages(
-        messages,
-        [
-          promptScript("b", "before"),
-          promptScript("tick", "{{incvar::n}}"),
-          promptScript("\\.", "!"),
-          promptScript("show", "{{getvar::n}}"),
-          promptScript("before", "after"),
-        ],
-        { resolveMacros },
-      );
-      assert.deepEqual(
-        messages.map((message) => message.content),
-        ["1, 1! after", "2, 2! after"],
-      );
+      // The macro that counts up is in the script, or in a name the script puts in.
+      for (const [char, counter] of [
+        ["Mira", "{{incvar::n}}"],
+        ["{{incvar::n}}", "{{char}}"],
+      ] as const) {
+        const context = { user: "User", char, characters: [char], variables: {} };
+        const messages = ["tick, show. b", "tick, show. b"].map((content, index) => ({
+          id: `m${index}`,
+          role: "user",
+          content,
+        }));
+        applyRegexScriptsToPromptMessages(
+          messages,
+          [
+            promptScript("b", "before"),
+            promptScript("tick", counter),
+            promptScript("\\.", "!"),
+            promptScript("show", "{{getvar::n}}"),
+            promptScript("before", "after"),
+          ],
+          { resolveMacros: (value, randomSeed) => resolveMacros(value, context, { trimResult: false, randomSeed }) },
+        );
+        assert.deepEqual(
+          messages.map((message) => message.content),
+          ["1, 1! after", "2, 2! after"],
+          counter,
+        );
+      }
     },
   },
   {
