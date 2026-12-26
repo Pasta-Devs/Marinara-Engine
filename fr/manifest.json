@@ -418,8 +418,8 @@
     },
     {
       "path": "extending/ruleset-character-builder.md",
-      "sha256": "2fa24b148cc47a4791040ba84996d01faea17160457958d05e6e839926822e2f",
-      "bytes": 64677
+      "sha256": "c353b83e56d861e0bf28671b88b2721e2e1d70d8958c0667d3281e9e311a3c19",
+      "bytes": 66938
     },
     {
       "path": "extending/ruleset-checks.md",

@@ -2,6 +2,26 @@
 
 Use esta página para adicionar um construtor guiado que cria um personagem em etapas, de raça e classe a pontuações, proficiências, magias e equipamento. Ela é para autores de conjuntos de regras. Antes de começar, leia [Escrever conjuntos de regras de Game Mode](writing-rulesets.md).
 
+Seções desta página:
+
+- [Como declarar um construtor](#how-a-builder-is-declared)
+- [Tipos de etapa](#step-kinds)
+- [O que uma escolha concede](#what-a-pick-gives)
+- [Distribuição de pontuações em estágios](#staged-rating-allocation)
+- [Orçamentos compartilhados e compras com preço](#shared-budgets-and-priced-purchases)
+- [Mais opções de ficha, rolagem e catálogo](#more-sheet-roll-and-catalog-options)
+- [Compras nos dois sentidos, possuídas e trocadas](#two-way-owned-and-traded-purchases)
+- [Linhas nomeadas](#named-rows)
+- [Ofertas condicionais e regras de criação](#conditional-offers-and-creation-rules)
+- [Valores calculados e efeitos em uma rolagem](#worked-out-scores-and-effects-on-one-roll)
+- [Moedas iniciais e valores iniciais](#starting-coins-and-starting-values)
+- [Escolhas com preço, perfis e fases anteriores](#priced-picks-profiles-and-earlier-phases)
+- [Linhas como testes e rolagens de criação](#rows-as-checks-and-creation-rolls)
+- [Escolhas contadas e espaços de escolha](#counted-choices-and-choice-slots)
+
+<a id="how-a-builder-is-declared"></a>
+## Como declarar um construtor
+
 Uma ficha pode declarar `sheet.builder` (Capability API 1.86). O editor de fichas, nos editores de personagem e de persona e no **Edit sheet** (editar ficha) de uma partida, passa a abrir numa visão **Guided** (guiada) ao lado do formulário completo (**All fields**: todos os campos): as etapas no topo, cada uma com um selo que conta as escolhas que ainda espera, **Back** (voltar) e **Next** (avançar), que nunca bloqueiam (um jogador pode deixar escolhas para depois), e o personagem como está ao lado delas: o que as etapas escreveram, os valores dos atributos, os valores que `gm.sheetSummary` nomeia (classe de armadura, bônus de proficiência) e as salvaguardas e perícias treinadas.
 
 ```json
@@ -23,6 +43,9 @@ Uma ficha pode declarar `sheet.builder` (Capability API 1.86). O editor de ficha
   ]
 }
 ```
+
+<a id="step-kinds"></a>
+## Tipos de etapa
 
 Até 32 etapas, cada uma `{ id, label, kind, ... }`; um pacote com mais de 16 declara Capability API 1.112, e um com mais de 24, Capability API 1.768:
 
@@ -48,6 +71,9 @@ Até 32 etapas, cada uma `{ id, label, kind, ... }`; um pacote com mais de 16 de
 
 Uma etapa de equipamento inicial pode ter `"strict": true` (Capability API 1.109). No modo só permitidos, o padrão, ela só oferece equipamento cujo `fits` lê verdadeiro na ficha como está, sem estado vivo, mais o equipamento sem `fits`; não há lista de outros equipamentos. Para 5e, coloque `fits: { "value": { "field": "wizard_level" }, "atLeast": 1 }` no kit do Wizard e o campo de nível de classe correspondente em cada kit de outra classe; deixe `fits` fora do kit do Acolyte para que ele sirva para todos. A edição livre oferece de novo todos os kits. O seletor do inventário limpa uma seleção que deixa de servir depois de uma mudança de classe ou ao sair da edição livre e diz por quê; ele também verifica se serve antes de pegar o equipamento. Sem equipamento que sirva, a etapa mostra o estado vazio, e Next continua disponível. Etapas sem `strict` continuam oferecendo todos os kits. O modo é local a cada tela, não é registrado com uma construção salva nem enviado ao servidor.
 
+<a id="what-a-pick-gives"></a>
+## O que uma escolha concede
+
 O que uma escolha dá são os `grants` da entrada, lidos só pelo construtor:
 
 ```json
@@ -71,6 +97,9 @@ O que uma escolha dá são os `grants` da entrada, lidos só pelo construtor:
 - Uma escolha também escreve as `rows` da entrada, uma vez. Uma entrada pode ter `grants` e nenhuma `rows` (uma classe cujas características vêm de outro catálogo), e um catálogo cujas entradas só concedem não precisa de `feeds`; o seletor de catálogo nunca oferece essas entradas.
 
 Desmarcar retira o que uma escolha deu, e só isso: os aumentos (até onde os limites de um valor deixaram subir), o treinamento, os valores de campo e as linhas. O que a ficha já tinha do próprio jogador (uma perícia treinada à mão, uma linha acrescentada pelo seletor de catálogo) continua sendo dele, e uma edição feita em **All fields** fica até a resposta do próprio construtor para esse valor mudar. Uma entrada escolhida em duas etapas do mesmo catálogo concede uma única vez, e uma que as camadas de uma partida ocultam continua contando pelo que deu. Um campo que uma escolha define com `sets` só é escrito enquanto ainda estiver em branco, ou enquanto o construtor já responder por ele, então um nível digitado à mão nunca é sobrescrito; um valor pelo qual o construtor responde e que o jogador muda na própria etapa de campos continua sendo do construtor e some quando uma escolha posterior não o pede mais. As escolhas do jogador ficam guardadas ao lado da ficha, então uma etapa pode ser reaberta depois.
+
+<a id="staged-rating-allocation"></a>
+## Distribuição de pontuações em estágios
 
 **Distribuição de pontuações em estágios (Capability API 1.152).** Uma etapa `allocate` compra uma bolinha por ponto, com orçamento e limites de criação próprios. Ela não muda o método nem as respostas salvas da etapa única `abilities`. Use etapas separadas para atributos, Virtudes e os freebies posteriores:
 
@@ -140,6 +169,9 @@ A interface mostra as pontuações base/anterior, gratuita, comprada e total, a 
 
 O `builder.allocations[stepId]` salvo guarda os índices dos lugares de prioridade pelo ID do grupo, os incrementos pagos `bought` e `notes` opcionais por chaves de alvo estáveis `kind/id` (por exemplo, `ability/strength`). `annotations: true` oferece até 1.000 caracteres por alvo para explicações de herança ou especialidades; o construtor não julga esse texto. Os incrementos aplicados pertencem separadamente a cada estágio. Reabrir nunca concede de novo as concessões nem reabastece recursos, e descrever uma ficha existente registra as escolhas sem reescrevê-la, inclusive quando a descrição termina. Desmarcar recalcula as pontuações gratuitas e os estágios pagos, preservando as diferenças manuais.
 
+<a id="shared-budgets-and-priced-purchases"></a>
+## Orçamentos compartilhados e compras com preço
+
 **Orçamentos compartilhados e compras com preço (Capability API 1.153).** Declare até 12 reservas de criação em `sheet.builder.pools`. Várias etapas `spend` podem usar uma mesma reserva; reservas separadas mantêm independentes os pontos de ocupação e os de interesse pessoal. Os orçamentos são referências de valor que não são vivas, inclusive os cálculos existentes `sum`, `scale`, `multiply`, `min`, `max`, `stepTable`, `enumTable` e `listSum`. O valor resolvido precisa ser finito e estar entre 0 e 100.000. Uma fonte ausente aparece como "not configured".
 
 ```json
@@ -201,6 +233,9 @@ com uma regra cujo `value` lê `tier2` e cujo `max` lê a contagem do nível 1 m
 
 **Ofertas sem preço (Capability API 1.207).** O `cost` de uma oferta de gasto (ou de uma substituição) pode ser `{ "unpriced": true }` enquanto a fonte não tiver fornecido o preço: a oferta aparece com uma nota, prende a reserva por nada e nunca é comprada. Uma compra salva com um preço que depois passa a não ter preço fica inativa e é mantida para correção.
 
+<a id="more-sheet-roll-and-catalog-options"></a>
+## Mais opções de ficha, rolagem e catálogo
+
 **Mais campos (Capability API 1.876).** Uma ficha pode declarar até 320 campos. O teto é 240 a partir da 1.208 e 160 antes dela. As graduações de perícia, as graduações de categoria, os potenciais e os totais de Rolemaster precisam desse espaço.
 
 **Rolagens escritas num atributo (Capability API 1.209).** A rolagem de uma etapa `roll` pode nomear `ability` em vez de `field` (exatamente um dos dois). O resultado fica dentro dos limites do próprio atributo. Com `gain`, o teste é rolado contra o valor, e só um resultado acima dele soma o ganho, que o construtor passa a manter como aumento: rolar ou comprar o valor de novo mantém a melhoria por cima. Sem `gain`, o resultado é escrito como um valor digitado, mantido até a resposta do próprio construtor para esse valor mudar. Um atributo calculado não pode ser rolado, e cada atributo é rolado no máximo uma vez por etapa.
@@ -227,6 +262,9 @@ com uma regra cujo `value` lê `tier2` e cujo `max` lê a contagem do nível 1 m
 
 **Listas de avanço mais longas (Capability API 1.219).** `sheet.advancement.fields` aceita até 64 campos (eram 24), então um jogo em que um nível aumenta muitos campos, como os espaços de cada nível de magia e as listas de proficiência, pode deixar o GM aumentar todos eles. Uma lista com mais de 24 campos exige 1.219.
 
+<a id="two-way-owned-and-traded-purchases"></a>
+## Compras nos dois sentidos, possuídas e trocadas
+
 **Compras nos dois sentidos, possuídas e trocadas (Capability API 1.164).** `"direction": "both"` permite que uma oferta aumente e diminua a pontuação a partir de onde ela começa (sua `baseline`, quando declarada, precisa coincidir com a ficha): cada passo para cima custa o preço da curva, e cada passo para baixo além do início o devolve como crédito, limitado pelo `creditLimit` e pelos limites da reserva. O registro de compras só corre num sentido de cada vez, então reduzir uma pontuação que foi comprada desfaz a última compra pelo preço pago, e aumentar uma reduzida devolve o crédito dela; comprar e reduzir nunca gera crédito. Um alvo assim tem uma única oferta em todo o construtor. O ST de GURPS é `{ "target": { "ability": "st" }, "direction": "both", "baseline": 10, "min": 7, "max": 14,
 "cost": { "flat": 10 } }`; um custo em tabela dá preço a passos fracionários, como Basic Speed. `"direction": "increase"` e `"decrease"` nomeiam diretamente uma oferta de um só sentido (`"decrease"` é a redução acima, com sua base e seu crédito).
 
@@ -248,6 +286,9 @@ com uma regra cujo `value` lê `tier2` e cujo `max` lê a contagem do nível 1 m
 O construtor guarda os deltas pagos com sinal e seus preços originais sob IDs estáveis de etapa e oferta, com no máximo 1.000 linhas de compra por oferta. O reembolso remove a linha mais recente e desfaz exatamente a contribuição dela e o preço registrado, inclusive removendo um crédito. Ele nunca reembolsa uma pontuação gratuita. Nenhum XP vivo, inventário, moeda ou recurso do grupo é gasto.
 
 Mudar de carreira, de concessões gratuitas ou de fontes de orçamento mantém o registro de compras. Compras inválidas ficam inativas; a reserva mostra o gasto original, pontos restantes negativos quando gastou demais e o novo preço proposto. Alvos compartilhados também suspendem compras dependentes em outras reservas. **Reprice saved purchases** (reajustar o preço das compras salvas) aceita explicitamente um novo preço válido para a reserva; caso contrário, reembolse linhas para corrigi-la. Nenhuma compra é excluída ou vendida em silêncio. Pontos não gastos são só informativos. Back/Next continuam disponíveis, e **All fields** preserva substituições manuais visíveis dentro dos limites do esquema. Descrever um personagem existente e reabrir escolhas salvas nunca concede bolinhas de novo.
+
+<a id="named-rows"></a>
+## Linhas nomeadas
 
 **Linhas nomeadas (Capability API 1.154).** Uma etapa `rows` permite ao jogador acrescentar, editar e remover as próprias linhas numa das listas da ficha durante a construção: servidores, contatos, rituais e seus ingredientes, ou qualquer outra coisa que um catálogo não lista.
 
@@ -282,6 +323,9 @@ Uma etapa de linhas pode dizer quantas linhas quer com `countFrom` (Capability A
 }
 ```
 
+<a id="conditional-offers-and-creation-rules"></a>
+## Ofertas condicionais e regras de criação
+
 **Ofertas condicionais, limites lidos da ficha e regras de criação (Capability API 1.155).** Uma oferta de gasto também pode ter:
 
 - `when: Ref`: só é oferecida enquanto ler acima de 0 na ficha antes das compras, como as perícias próprias de uma ocupação ou um Background que uma tribo pode ter. Uma oferta nunca comprada deixa a reserva como está; compras salvas numa oferta que o personagem não pode mais ter continuam, inativas, para correção.
@@ -313,6 +357,9 @@ Assim como orçamentos e substituições, eles não podem ler um alvo comprado. 
 
 Uma regra que falha nunca bloqueia Back, Next nem **All fields**.
 
+<a id="worked-out-scores-and-effects-on-one-roll"></a>
+## Valores calculados e efeitos em uma rolagem
+
 **Valores calculados e efeitos aplicados a uma rolagem (Capability API 1.156).** Um atributo pode ter `value: Ref[]` (de 1 a 8): seu valor é a soma deles, mantida entre seus `min` e `max`, e aparece somente leitura. Um atributo de Blades é a soma das suas ações marcadas; a Perception de GURPS é `[{ "abilityScore": "iq" }, { "field": "perception_bought" }]`, e as perícias que rolam com ela acompanham o que foi comprado. Valores derivados, tetos e perícias podem ler um valor calculado, mas nenhum valor calculado pode ler outro, nem por meio de um valor derivado. O construtor nunca define um, e qualquer coisa guardada para ele é ignorada.
 
 Uma lista pode declarar `contextual` para que suas linhas se apliquem a uma rolagem quando o Game Master as nomeia:
@@ -334,6 +381,9 @@ Uma lista pode declarar `contextual` para que suas linhas se apliquem a uma rola
 `name` é a coluna pela qual o Game Master nomeia uma linha. `skill` (opcional) contém a perícia a que uma linha se aplica, pelo ID ou pelo rótulo; uma célula vazia se aplica a qualquer teste. `bonus` (uma coluna numérica) e `dice` (uma coluna de dados) somam ao teste, como dados num conjunto de reserva. `to: "saves"` aplica as linhas a salvaguardas no lugar. Num conjunto de reserva, `check: { dice?, successes?, double?, explode? }` dá a toda linha aplicada o mesmo efeito na reserva, como uma especialidade cujos 10 explodem.
 
 Uma entrada de catálogo pode ter `mechanics.contextual` com `effects` (`own-checks-advantage` e os outros efeitos de teste e de salvaguarda), `modifiers` em `checks` ou `saves`, `skills` e `saves` que os restringem, um efeito `check` de reserva e `cost: [{ "pool": "...", "amount": 1 }]`, pago uma vez na rolagem em que é aplicado. O Game Master escreve `apply="Strong Back; Quick Eye"` (até quatro nomes) num teste. Só os nomes que se aplicam a esse teste o mudam: uma linha de outra perícia, um nome que duas linhas compartilham e um custo que a reserva não cobre não mudam nada. Ter uma linha nunca muda uma rolagem por si só. O registro lista o que foi aplicado em `from`.
+
+<a id="starting-coins-and-starting-values"></a>
+## Moedas iniciais e valores iniciais
 
 **Moedas iniciais roladas e lidas da ficha (Capability API 1.157).** Uma linha de moedas do equipamento inicial pode ter `roll` (dados como `"2d6"`) ou `countFrom` (uma Ref lida da ficha de quem a recebe) no lugar de `count`, nunca os dois, e `times` (de 1 a 10000) multiplica qualquer um deles:
 
@@ -360,6 +410,9 @@ O seletor mostra os dados ("5d4 gold, rolled when taken"). A rolagem acontece um
 Cada escrita nomeia um campo da ficha e um `value` (um valor fixo, ou uma Ref para um campo numérico) ou `remaining`, o que uma reserva do construtor deixou sem gastar. A etapa mostra cada campo agora e o valor que ele vai receber; o selo dela espera até o jogador defini-los. Os valores escritos são salvos com o construtor, então reabri-lo, importar o personagem ou mudar POW depois nunca os escreve de novo. Quando a ficha mudou desde então, a etapa mostra o que definir de novo substituiria, e só o **Set again** (definir de novo) do jogador faz isso. Um personagem que está sendo descrito como já é nunca recebe escritas.
 
 Uma reserva viva pode declarar `startFrom: Ref` para começar num valor lido da ficha em vez de cheia ou vazia, mantido entre 0 e o máximo dela, e uma trilha comum pode declarar `startFrom` no lugar de `default`. Apontada para um campo que uma etapa de inicialização escreveu, SAN começa no POW a partir do qual foi definida e fica onde a partida a deixar: um valor vivo guardado sempre prevalece sobre onde a reserva começa.
+
+<a id="priced-picks-profiles-and-earlier-phases"></a>
+## Escolhas com preço, perfis e fases anteriores
 
 **Escolhas e linhas com preço (Capability API 1.159).** Uma etapa de catálogo ou uma etapa de linhas pode nomear uma `pool` do construtor e um `cost`, para que o que o jogador escolhe ou escreve seja pago com a mesma reserva das etapas de gasto. O custo de uma etapa de catálogo é um número ou `{ "filter": "tier" }`, o filtro numérico da própria entrada. O custo de uma etapa de linhas é um número ou `{ "column": "cost" }`, lido de cada linha; um preço negativo é um crédito, limitado pelo `creditLimit` da reserva, então um defeito financia traços. Uma etapa de linhas também pode nomear `from`, um catálogo de linhas que alimenta a lista dela: o jogador acrescenta uma cópia da linha de uma entrada quantas vezes quiser, e cada cópia é uma linha dele, com preço e remoção próprios:
 
@@ -392,6 +445,9 @@ O primeiro perfil cujo `when` lê acima de 0 é o do personagem, e o construtor 
 
 Uma etapa de catálogo ou de inicialização pode declarar `reads: { "before": "step_id" }`. O `offeredWhen` das entradas dela e seu `upTo` (ou os valores da etapa de inicialização) passam a ler a ficha como as etapas anteriores a essa etapa a deixam: tudo o que etapas posteriores escolheram, concederam ou compraram é retirado, e o que o jogador digitou é mantido. Uma etapa de multiclasse lê os valores de atributo de antes do aumento deste nível; um instantâneo de Humanity lê as Virtudes de antes dos freebies, por mais que o jogador tenha ido e voltado entre as etapas.
 
+<a id="rows-as-checks-and-creation-rolls"></a>
+## Linhas como testes e rolagens de criação
+
 **Linhas que são testes por si mesmas (Capability API 1.161).** Uma lista pode declarar até quatro `checks`, para que cada linha que o jogador escreve seja um teste que o Game Master pode pedir pelo nome:
 
 ```json
@@ -412,6 +468,9 @@ O `methods.rolls` de uma etapa de atributos rola todos os valores em ordem, cada
 ```
 
 Uma etapa de `kind: "roll"` lista até 12 `rolls`, cada uma escrita num `field` numérico: Luck, pontos de vida, dinheiro inicial. `best` (2 ou 3) rola essa quantidade de vezes e mantém a melhor; `floor` (um número ou uma Ref) é o menor valor que o resultado pode ter, como 1 ponto de vida ou um potencial nunca abaixo da sua estatística; `gain` a transforma num teste de melhoria, rolado contra o campo e somando `gain` só quando a rolagem fica acima dele, como faz a melhoria de EDU de CoC. Toda rolagem é mantida com as faces e mostrada com elas. Uma rolagem já feita vale; reabrir o construtor nunca rola de novo, e só uma etapa com `retry: true` oferece isso. Um personagem que está sendo descrito nunca recebe rolagens.
+
+<a id="counted-choices-and-choice-slots"></a>
+## Escolhas contadas e espaços de escolha
 
 **Escolhas contadas e restrições de criação (Capability API 1.151).** Toda etapa pode ter `when: Ref` (mostrá-la e aplicá-la só enquanto o valor não vivo da ficha estiver acima de zero) e `requiredWhen: Ref` (contar escolhas pendentes no selo dela só enquanto estiver acima de zero). Etapas ocultas mantêm as respostas salvas. Next e Back continuam disponíveis mesmo com escolhas incompletas ou inválidas; All fields continua sendo a edição livre.
 

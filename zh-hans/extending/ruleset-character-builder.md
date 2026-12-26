@@ -2,6 +2,26 @@
 
 用本页添加引导式构建器，分步创建角色，从种族和职业到分值、熟练、法术和装备。本页面向规则集作者。开始之前，先读[编写 Game Mode 规则集](writing-rulesets.md)。
 
+本页各节：
+
+- [构建器的声明方式](#how-a-builder-is-declared)
+- [步骤类型](#step-kinds)
+- [所选内容给予什么](#what-a-pick-gives)
+- [分阶段的评级分配](#staged-rating-allocation)
+- [共享预算与定价购买](#shared-budgets-and-priced-purchases)
+- [更多人物卡、掷骰和目录选项](#more-sheet-roll-and-catalog-options)
+- [双向、拥有型与交换型购买](#two-way-owned-and-traded-purchases)
+- [命名行](#named-rows)
+- [有条件的选项与创建规则](#conditional-offers-and-creation-rules)
+- [计算得出的分值与单次掷骰的效果](#worked-out-scores-and-effects-on-one-roll)
+- [起始钱币与起始值](#starting-coins-and-starting-values)
+- [定价的选择、方案与更早的阶段](#priced-picks-profiles-and-earlier-phases)
+- [作为检定的行与创建掷骰](#rows-as-checks-and-creation-rolls)
+- [计数的选择与选择位](#counted-choices-and-choice-slots)
+
+<a id="how-a-builder-is-declared"></a>
+## 构建器的声明方式
+
 人物卡可以声明 `sheet.builder`(Capability API 1.86)。此后，人物卡编辑器（在角色编辑器和用户角色编辑器中，以及游戏的 **Edit sheet**(编辑人物卡) 中）会在完整表单（**All fields**(全部字段)）旁打开一个 **Guided**(引导式) 视图：步骤横排在顶部，每个都带有一个徽标，计数它仍在等待的选择；**Back**(返回) 和 **Next**(下一步) 从不阻挡（玩家可以把选择留到以后）；旁边则是角色的当前状态：各步骤写入的内容、分值、`gm.sheetSummary` 指定的值（护甲等级、熟练加值），以及受训练的豁免和技能。
 
 ```json
@@ -23,6 +43,9 @@
   ]
 }
 ```
+
+<a id="step-kinds"></a>
+## 步骤类型
 
 最多 32 个步骤，每个写作 `{ id, label, kind, ... }`；超过 16 个步骤的包要声明 Capability API 1.112，超过 24 个步骤的包还要声明 Capability API 1.768：
 
@@ -48,6 +71,9 @@
 
 初始装备步骤可以带 `"strict": true`(Capability API 1.109)。在默认的仅限合规模式下，它只提供 `fits` 按人物卡当前状态（不含实时状态）读数为真的装备，以及没有 `fits` 的装备；没有 Other gear 列表。对于 5e，在 Wizard 套装上写 `fits: { "value": { "field": "wizard_level" }, "atLeast": 1 }`，在其他每个职业套装上写对应的职业等级字段；Acolyte 套装不写 `fits`，这样它适合所有人。自由编辑会再次提供每一套装备。物品栏选择器会清除在更换职业或离开自由编辑后不再适合的选择，并说明原因；它在领取装备之前也会检查是否适合。没有适合的装备时，该步骤显示其空状态，Next 仍然可用。没有 `strict` 的步骤继续提供每一套装备。该模式只属于各个画面本地，不随已保存的构建记录，也不发送到服务器。
 
+<a id="what-a-pick-gives"></a>
+## 所选内容给予什么
+
 所选内容给予的是其条目的 `grants`，只有构建器会读取它：
 
 ```json
@@ -68,9 +94,13 @@
 - 目录条目可以说明构建器步骤何时提供它：`offeredWhen`(Capability API 1.99) 是按人物卡当前状态读取的值，只有在其读数大于 0 时才提供该条目，就像 5e 只有在满足兼职先决条件时才提供第二职业（每个职业一个派生值）。之后读数为 0 的选择不再计入并会保留，与 `upTo` 的情况相同。自身被选择后会改变其 `offeredWhen` 读数的条目（它提高的分值、设定的字段、训练的技能、写入的列表，直接或通过派生值）会被拒绝，因为它会提供自己、撤回自己，然后再次提供自己。带 `exclusive` 组的条目，会在不计该步骤在此组中所保存的每个选择的情况下读取人物卡（Capability API 1.100），因为选择它会丢弃那些选择：代替属性值提升、以 Strength 13 为条件的专长，不会因那次提升带来的 Strength 而提供。条目授予的选择（`grants.entries.choose`）以同样方式让其选项受其 `offeredWhen` 约束（Capability API 1.106）。**All fields** 中的目录选择器照常提供每个条目。
 - 目录条目可以指定一个 `exclusive` 组（Capability API 1.94）：构建器步骤每组只保留一个选择，因此选择一个会丢弃该步骤在同组中的另一个选择，只有最新的计入。代替属性值提升的专长与它共用一个组：`"exclusive": "fighter-asi-4"`。`"exclusiveDefault": true`(Capability API 1.772) 会让自动选取所有所提供条目的步骤选取该条目作为其组的选项，直到玩家选择另一个。
 - `entries`(Capability API 1.91) 提供另一个行目录中的条目供选择：`{ "choose": [{ "catalog": "languages", "count": 1 }] }`，最多六项选择。`filters` 固定该目录筛选项的值，`ids` 列出唯一提供的条目（`{ "catalog": "tools", "count": 1, "ids": ["smiths-tools", "brewers-supplies", "masons-tools"] }`）。它们在构建器针对该目录的 `choices` 步骤中选择（指定的目录没有这样的步骤时，授予会被拒绝），只提供会写入行的条目，其行会写到人物卡上，为一项授予选择的条目不会再提供给另一项授予。它们自己的 grants 不会被应用。
+- `entries.add` 授予可以写 `"stacks": true`(Capability API 1.871)：它给予的每个条目都是独立副本，无论其他多少项授予也给予同一条目，因此其行会再次写入，带 `applyGrants` 时也会再次要求完成其选择。2e 的 Emissary 背景和 Angelkin 血统都给予 Multilingual，各提供两门语言：两项授予都带 `"stacks": true, "applyGrants": true` 时，人物卡会有两行 Multilingual，并提供四个语言选择；移除一个来源只会收回它自己的副本。只有 `stacks` 时，行会写入两次，但不会要求选择语言。叠加副本的选择保存在 `<step>/<giver>><catalog>:<entry>/<choice>` 下，例如 `lineage/angelkin>feats:multilingual/tongues`；不带 `stacks` 的条目则把选择保存在 `<step>/<catalog>:<entry>/<choice>` 下。玩家从目录选择器添加的副本也算其中一个。人物卡无法区分构建器和玩家的副本，因此当玩家有自己的副本、而构建器要收回一些副本时，它会收回没人编辑过的副本，编辑过的副本则作为玩家的副本保留。导入器会拒绝以下情况：授予形成循环，且全都同时带 `stacks` 和 `applyGrants`，因为每个副本都会再给予一个副本（不带 `applyGrants` 的叠加授予只写入一次行就停止）；一个条目在两项授予中叠加同一条目；或一个条目的叠加授予总共给予超过 64 个副本，其中也包括这些副本继续给予的副本。
 - 选择还会写入条目的 `rows`，只写一次。条目可以带 `grants` 而完全没有 `rows`(其特性来自另一个目录的职业)，所有条目都只做授予的目录不需要 `feeds`；目录选择器从不提供这类条目。
 
 取消选择会收回该选择给予的东西，也只收回这些：其增加值（在分值界限允许其增加的范围内）、其训练、其字段值和其行。人物卡上原本属于玩家自己的东西（手动训练的技能、从目录选择器添加的行）仍属于玩家，在 **All fields** 中所做的编辑会一直保留，直到构建器自己对该值的答案改变。在一个目录的两个步骤中都选择的条目只授予一次，被游戏的层隐藏的条目仍按其所给予的东西计入。所选内容 `sets` 的字段只在仍为空白、或构建器已经对其负责时才写入，因此手动输入的等级永远不会被覆盖；构建器负责、而玩家在其自身 fields 步骤中修改的值仍归构建器，并在之后的选择不再需要它时消失。玩家的选择会保存在人物卡旁，因此之后可以重新打开某个步骤。
+
+<a id="staged-rating-allocation"></a>
+## 分阶段的评级分配
 
 **分阶段的评级分配（Capability API 1.152）。** `allocate` 步骤每点购买一个点数，有自己的预算和创建上限。它不改变唯一的 `abilities` 步骤的方法或已保存答案。属性、Virtues 和之后的 freebie 点数请分别使用不同的步骤：
 
@@ -140,6 +170,9 @@
 
 保存的 `builder.allocations[stepId]` 按组 ID 保存优先级位置索引，按稳定的 `kind/id` 目标键（例如 `ability/strength`）保存付费的 `bought` 增加量和可选的 `notes`。`annotations: true` 为每个目标提供最多 1,000 个字符，用于说明血统或专长；构建器不评判这些文字。已应用的增加量按阶段分别归属。重新打开从不会重新授予加成或补满资源，描述已有的人物卡会记录选择而不改写它，描述结束时也是如此。取消选择会重新计算免费评级和付费阶段，同时保留手动差异。
 
+<a id="shared-budgets-and-priced-purchases"></a>
+## 共享预算与定价购买
+
 **共享预算与定价购买（Capability API 1.153）。** 在 `sheet.builder.pools` 中声明最多 12 个创建池。多个 `spend` 步骤可以使用同一个池；分开的池让职业点数和个人兴趣点数互不影响。预算是非实时的值引用，包括现有的 `sum`、`scale`、`multiply`、`min`、`max`、`stepTable`、`enumTable` 和 `listSum` 计算。其解析值必须是有限值，且在 0 到 100,000 之间。缺失的来源显示为“not configured”。
 
 ```json
@@ -200,6 +233,9 @@
 
 **未定价的选项（Capability API 1.207）。** 在来源尚未提供价格时，消费选项的 `cost`(或覆盖的) 可以是 `{ "unpriced": true }`：该选项会带着说明显示，不占用池中的任何点数，并且永远不会被购买。以某个价格保存、而该价格之后变为未定价的购买会失效，并保留以待修复。
 
+<a id="more-sheet-roll-and-catalog-options"></a>
+## 更多人物卡、掷骰和目录选项
+
 **更多字段（Capability API 1.876）。** 人物卡最多可以声明 320 个字段。从 1.208 起上限为 240，之前为 160。Rolemaster 的技能等级、类别等级、潜力值和总值需要这些空间。
 
 **写入属性的掷骰（Capability API 1.209）。** `roll` 步骤的掷骰可以指定 `ability` 而不是 `field`(两者恰好其一)。结果受该属性自身界限约束。带 `gain` 时，检定对照分值进行，只有高于分值的结果才会加上增益，构建器随后将其保留为一次增加：再次掷出或购买该分值时，这次提升仍叠加在上面。没有 `gain` 时，结果像手动输入的分值一样写入，一直保留到构建器自己对该分值的答案改变。计算得出的属性不能掷骰，每个属性在每个步骤中最多掷一次。
@@ -226,6 +262,9 @@
 
 **更长的成长列表（Capability API 1.219）。** `sheet.advancement.fields` 最多接受 64 个字段（原为 24 个），因此升一级会提高许多字段的游戏（例如每个法术等级的法术位和熟练列表），可以让 GM 提高所有这些字段。超过 24 个字段的列表需要 1.219。
 
+<a id="two-way-owned-and-traded-purchases"></a>
+## 双向、拥有型与交换型购买
+
 **双向、拥有型与交换型购买（Capability API 1.164）。** `"direction": "both"` 让一个选项从其起点开始提高或降低评级（声明了 `baseline` 时，它必须与人物卡相符）：每升一级花费曲线的价格，每降到起点以下一级就把它作为抵扣赚回，受池的 `creditLimit` 和上限约束。账目只朝一个方向运行，因此降低已购买的评级会按支付时的价格收回最后一次购买，提高已降低的评级会偿还其抵扣；先买后降永远不会产生抵扣。这样的目标在整个构建器中只有一个选项。GURPS 的 ST 写作 `{ "target": { "ability": "st" }, "direction": "both", "baseline": 10, "min": 7, "max": 14, "cost": { "flat": 10 } }`；表格费用可以为 Basic Speed 这类小数步长定价。`"direction": "increase"` 和 `"decrease"` 直接指定单向选项（`"decrease"` 就是上文带基线和抵扣的降低）。
 
 `"effect": "ownership"` 按选项自己的阶梯定价，从其 `baseline`(或 `min`) 向上，人物卡保留其自身值和所购等级中较高者：即使默认值已经更好，一点的 GURPS 熟悉度也会被付费并列出，退款也不会让人物卡失去任何东西。
@@ -246,6 +285,9 @@
 构建器在稳定的步骤/选项 ID 下保存带符号的付费增量及其原始价格，每个选项最多 1,000 条购买记录。退款移除最新的一条记录，并精确撤销其贡献和记录的价格，包括移除抵扣。它从不退还免费评级。不会花费任何实时 XP、物品栏、货币或队伍资源。
 
 更改职业、免费加成或预算来源会保留账目。无效的购买会失效；池会显示其原始花费、超支时为负的剩余点数，以及建议的新价格。共享的目标还会暂停其他池中依赖它的购买。**Reprice saved purchases**(重新为已保存的购买定价) 明确接受池的合法新价格；否则请退还记录来修复它。没有任何购买会被静默删除或出售。未花费的点数仅供参考。Back/Next 仍然可用，**All fields** 会在结构界限之内保留可见的手动覆盖。描述已有角色和重新打开已保存的选择永远不会再次授予点数。
+
+<a id="named-rows"></a>
+## 命名行
 
 **命名行（Capability API 1.154）。** `rows` 步骤让玩家在构建时，在人物卡的某个列表上添加、编辑和移除自己的行：随从、联系人、仪式及其材料，或任何目录没有列出的东西。
 
@@ -280,6 +322,9 @@
 }
 ```
 
+<a id="conditional-offers-and-creation-rules"></a>
+## 有条件的选项与创建规则
+
 **有条件的选项、从人物卡读取的界限与创建规则（Capability API 1.155）。** 消费选项还可以带：
 
 - `when: Ref`：只在购买之前它在人物卡上的读数大于 0 时提供，例如职业自身的技能，或某个部族可以选取的 Background。从未被购买的选项不会改变池；角色已不能选取的选项上已保存的购买会保留并失效，以待修复。
@@ -311,6 +356,9 @@
 
 不满足的规则从不阻挡 Back、Next 或 **All fields**。
 
+<a id="worked-out-scores-and-effects-on-one-roll"></a>
+## 计算得出的分值与单次掷骰的效果
+
 **计算得出的分值与应用于单次掷骰的效果（Capability API 1.156）。** 属性可以带 `value: Ref[]`(1 到 8 个)：其分值是这些值的总和，限制在其 `min` 和 `max` 之内，并以只读方式显示。Blades 的属性是其已标记行动的总和；GURPS 的 Perception 是 `[{ "abilityScore": "iq" }, { "field": "perception_bought" }]`，随它掷骰的技能也会随所购买的值变化。派生值、上限和技能可以读取计算得出的分值，但计算得出的分值之间不能互相读取，经由派生值也不行。构建器从不设定它，为它保存的任何东西都会被忽略。
 
 列表可以声明 `contextual`，让其行在 Game Master 点名时应用于掷骰：
@@ -332,6 +380,9 @@
 `name` 是 Game Master 点名一行时所用的列。`skill`(可选) 保存该行适用的技能，用 ID 或标签；空单元格适用于任何检定。`bonus`(数字列) 和 `dice`(骰子列) 加到检定上，在骰池规则集上则是骰子。`to: "saves"` 让各行改为应用于豁免。在骰池规则集上，`check: { dice?, successes?, double?, explode? }` 给每个被应用的行对骰池相同的效果，例如十点会爆骰的专长。
 
 目录条目可以带 `mechanics.contextual`，其中有 `effects`(`own-checks-advantage` 及其他检定和豁免效果)、对 `checks` 或 `saves` 的 `modifiers`、用于收窄的 `skills` 和 `saves`、骰池的 `check` 效果，以及在其所应用的那次掷骰上支付一次的 `cost: [{ "pool": "...", "amount": 1 }]`。Game Master 在检定上写 `apply="Strong Back; Quick Eye"`(最多四个名称)。只有适用于该检定的名称才会改变它：针对其他技能的行、两行共用的名称，以及池无法支付的费用都不会改变任何东西。仅仅拥有某一行永远不会自行改变掷骰。记录在 `from` 中列出应用了什么。
+
+<a id="starting-coins-and-starting-values"></a>
+## 起始钱币与起始值
 
 **掷出和从人物卡读取的起始钱币（Capability API 1.157）。** 初始装备中的钱币行可以用 `roll`(如 `"2d6"` 的骰子) 或 `countFrom`(从持有者人物卡读取的 Ref) 代替 `count`，两者不能同时使用，`times`(1 到 10000) 可以与任一者相乘：
 
@@ -358,6 +409,9 @@
 每项写入指定一个人物卡字段，以及一个 `value`(固定值，或数字字段的 Ref) 或 `remaining`，即构建器池中剩余未花费的量。该步骤显示每个字段的当前值和将被设成的值；其徽标会等到玩家设定它们为止。写入的值随构建器保存，因此之后重新打开构建器、导入角色或改变 POW 都不会再次写入。人物卡在此之后有所改变时，该步骤会显示再次设定将替换的内容，只有玩家点击 **Set again**(重新设置) 才会执行。正在按其现状被描述的角色永远不会被写入。
 
 实时池可以声明 `startFrom: Ref`，从人物卡读取的值开始，而不是满或空，限制在 0 和其最大值之间；普通轨道可以用 `startFrom` 代替 `default`。指向初始化步骤写入的字段时，SAN 从设定它所依据的 POW 开始，并停留在游玩让它到达的位置：已保存的实时值总是优先于池的起点。
+
+<a id="priced-picks-profiles-and-earlier-phases"></a>
+## 定价的选择、方案与更早的阶段
 
 **定价的选择与行（Capability API 1.159）。** 目录步骤或 rows 步骤可以指定一个构建器 `pool` 和一个 `cost`，因此玩家选择或写入的内容，会和 spend 步骤一样从同一个池中支付。目录步骤的费用是一个数字或 `{ "filter": "tier" }`，即条目自身的数字筛选项。rows 步骤的费用是一个数字或 `{ "column": "cost" }`，从每一行读取；负价格是抵扣，受池的 `creditLimit` 约束，因此缺陷可以为特质提供资金。rows 步骤还可以指定 `from`，即为其列表供给内容的行目录：玩家可以随意多次添加某个条目行的副本，每个副本都是玩家自己的行，单独定价和移除：
 
@@ -390,6 +444,9 @@
 
 目录步骤或初始化步骤可以声明 `reads: { "before": "step_id" }`。此时其条目的 `offeredWhen` 和其 `upTo`(或初始化步骤的值) 按该步骤之前的各步骤所形成的人物卡读取：之后步骤选择、授予或购买的一切都会撤回，玩家手动输入的内容则保留。兼职步骤读取本级属性提升之前的属性值；Humanity 快照读取 freebie 点数之前的 Virtues，无论玩家在各步骤之间如何来回切换。
 
+<a id="rows-as-checks-and-creation-rolls"></a>
+## 作为检定的行与创建掷骰
+
 **自身就是检定的行（Capability API 1.161）。** 列表最多可以声明四个 `checks`，因此玩家写下的每一行都是 Game Master 可以按名称要求的检定：
 
 ```json
@@ -410,6 +467,9 @@ abilities 步骤的 `methods.rolls` 按顺序为每项分值掷骰，各自使�
 ```
 
 `kind: "roll"` 的步骤最多列出 12 个 `rolls`，每个写入一个数字 `field`：Luck、生命值、起始资金。`best`(2 或 3) 掷这么多次并保留最好的结果；`floor`(数字或 Ref) 是结果的最小值，例如 1 点生命值，或永不低于其属性值的潜力值；`gain` 则让它成为提升检定，对照字段掷骰，只有结果高于字段时才加上 `gain`，就像 CoC 的 EDU 提升那样。每次掷骰都会连同其点数一起保留和显示。已经掷出的结果保持有效；重新打开构建器从不会再次掷骰，只有带 `retry: true` 的步骤才会提供重掷。正在被描述的角色永远不会被掷骰。
+
+<a id="counted-choices-and-choice-slots"></a>
+## 计数的选择与选择位
 
 **计数的选择与创建约束（Capability API 1.151）。** 每个步骤都可以带 `when: Ref`(只在非实时的人物卡值大于零时显示并应用它) 和 `requiredWhen: Ref`(只在大于零时把未完成的选择计入其徽标)。隐藏的步骤保留其已保存的答案。即使选择不完整或无效，Next 和 Back 仍然可用；All fields 仍是自由编辑。
 

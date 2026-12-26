@@ -2,6 +2,26 @@
 
 Diese Seite zeigt dir, wie du einen geführten Erstellungsassistenten hinzufügst, der einen Charakter schrittweise erstellt, von Volk und Klasse bis zu Werten, Ausbildungen, Zaubern und Ausrüstung. Sie richtet sich an Regelsatz-Autoren. Bevor du anfängst, lies [Regelsätze für Game Mode schreiben](writing-rulesets.md).
 
+Abschnitte auf dieser Seite:
+
+- [Einen Erstellungsassistenten deklarieren](#how-a-builder-is-declared)
+- [Schrittarten](#step-kinds)
+- [Was eine Wahl gibt](#what-a-pick-gives)
+- [Verteilung von Werten in Phasen](#staged-rating-allocation)
+- [Gemeinsame Budgets und Käufe mit Preis](#shared-budgets-and-priced-purchases)
+- [Weitere Optionen für Bögen, Würfe und Kataloge](#more-sheet-roll-and-catalog-options)
+- [Käufe in beide Richtungen, in eigenem Besitz und im Tausch](#two-way-owned-and-traded-purchases)
+- [Benannte Zeilen](#named-rows)
+- [Bedingte Angebote und Erstellungsregeln](#conditional-offers-and-creation-rules)
+- [Berechnete Werte und Wirkungen für einen einzelnen Wurf](#worked-out-scores-and-effects-on-one-roll)
+- [Startgeld und Startwerte](#starting-coins-and-starting-values)
+- [Wahlen mit Preis, Profile und frühere Phasen](#priced-picks-profiles-and-earlier-phases)
+- [Zeilen als Proben und Erstellungswürfe](#rows-as-checks-and-creation-rolls)
+- [Gezählte Auswahlen und Auswahlplätze](#counted-choices-and-choice-slots)
+
+<a id="how-a-builder-is-declared"></a>
+## Einen Erstellungsassistenten deklarieren
+
 Ein Bogen kann `sheet.builder` deklarieren (Capability API 1.86). Der Bogeneditor öffnet sich dann im Charakter- und im Persona-Editor sowie unter **Edit sheet** (Bogen bearbeiten) in einem Spiel in der Ansicht **Guided** (geführt) neben dem vollständigen Formular **All fields** (alle Felder): oben die Schritte, jeder mit einem Badge, das die Entscheidungen zählt, auf die er noch wartet, dazu **Back** (zurück) und **Next** (weiter), die nie blockieren (ein Spieler darf Entscheidungen auf später verschieben), und daneben der Charakter, wie er gerade ist: was die Schritte geschrieben haben, die Attributswerte, die Werte, die `gm.sheetSummary` nennt (Rüstungsklasse, Übungsbonus), und die ausgebildeten Rettungswürfe und Fertigkeiten.
 
 ```json
@@ -23,6 +43,9 @@ Ein Bogen kann `sheet.builder` deklarieren (Capability API 1.86). Der Bogenedito
   ]
 }
 ```
+
+<a id="step-kinds"></a>
+## Schrittarten
 
 Bis zu 32 Schritte, jeweils `{ id, label, kind, ... }`; ein Paket mit mehr als 16 deklariert Capability API 1.112 und eines mit mehr als 24 Capability API 1.768:
 
@@ -48,6 +71,9 @@ Bis zu 32 Schritte, jeweils `{ id, label, kind, ... }`; ein Paket mit mehr als 1
 
 Ein Startausrüstungsschritt kann `"strict": true` tragen (Capability API 1.109). Im Modus nur regelkonform, dem Standard, bietet er nur Ausrüstung an, deren `fits` auf dem Bogen in seinem aktuellen Stand ohne Live-Zustand wahr ergibt, sowie Ausrüstung ohne `fits`; eine Liste „Other gear“ gibt es nicht. Für 5e setzt du `fits: { "value": { "field": "wizard_level" }, "atLeast": 1 }` an das Wizard-Paket und das entsprechende Klassenstufenfeld an jedes andere Klassenpaket; lass `fits` beim Acolyte-Paket weg, damit es zu jedem passt. Die freie Bearbeitung bietet wieder jedes Paket an. Die Auswahl im Inventar hebt eine Auswahl auf, die nach einem Klassenwechsel oder dem Verlassen der freien Bearbeitung nicht mehr passt, und sagt, warum; sie prüft außerdem die Passung, bevor die Ausrüstung genommen wird. Ohne passende Ausrüstung zeigt der Schritt seinen leeren Zustand, und Next bleibt offen. Schritte ohne `strict` bieten weiterhin jedes Paket an. Der Modus gilt lokal für jeden Bildschirm, wird nicht mit einem gespeicherten Aufbau festgehalten und nicht an den Server gesendet.
 
+<a id="what-a-pick-gives"></a>
+## Was eine Wahl gibt
+
 Was eine Wahl gibt, sind die `grants` ihres Eintrags, die nur der Erstellungsassistent liest:
 
 ```json
@@ -72,6 +98,9 @@ Was eine Wahl gibt, sind die `grants` ihres Eintrags, die nur der Erstellungsass
 - Eine Wahl schreibt außerdem einmal die `rows` des Eintrags, unabhängig davon, wie viele Schritte ihn wählen (nur eine Gewährung mit `stacks` schreibt eine zweite Kopie). Eine Zeile, die der Spieler bereits aus dem Katalog hat, steht für die Wahl, und das Abwählen lässt sie bestehen. Die Zeilen eines Eintrags werden vollständig übernommen: Solange eine ihrer Ziellisten voll ist, wird keine geschrieben; bei der nächsten Änderung wird es erneut versucht. Ein Eintrag kann `grants` und überhaupt keine `rows` tragen (eine Klasse, deren Merkmale aus einem anderen Katalog stammen), und ein Katalog, dessen Einträge alle nur gewähren, braucht kein `feeds`; die Katalogauswahl bietet solche Einträge nie an.
 
 Abwählen nimmt zurück, was eine Wahl gegeben hat, und nur das: ihre Erhöhungen (so weit die Grenzen eines Werts sie steigen ließen), ihre Ausbildung, ihre Feldwerte und ihre Zeilen. Was der Bogen bereits vom Spieler selbst hatte (eine von Hand ausgebildete Fertigkeit, eine aus der Katalogauswahl hinzugefügte Zeile), bleibt seins, und eine in **All fields** vorgenommene Bearbeitung bleibt, bis sich die eigene Antwort des Erstellungsassistenten für diesen Wert ändert. Ein Eintrag, der in zwei Schritten aus einem Katalog gewählt wurde, gewährt einmal, und einer, den die Ebenen eines Spiels ausblenden, zählt weiterhin für das, was er gegeben hat. Ein Feld, das eine Wahl mit `sets` setzt, wird nur geschrieben, solange es noch leer ist oder solange der Erstellungsassistent bereits dafür zuständig ist; eine von Hand eingetippte Stufe wird also nie überschrieben. Ein Wert, für den der Erstellungsassistent zuständig ist und den der Spieler in dessen eigenem Feldschritt ändert, bleibt beim Erstellungsassistenten und verschwindet, wenn eine spätere Wahl ihn nicht mehr verlangt. Die Entscheidungen des Spielers werden neben dem Bogen aufbewahrt, sodass ein Schritt später wieder geöffnet werden kann.
+
+<a id="staged-rating-allocation"></a>
+## Verteilung von Werten in Phasen
 
 **Verteilung von Werten in Phasen (Capability API 1.152).** Ein `allocate`-Schritt kauft einen Punkt pro Budgetpunkt, mit eigenem Budget und eigenen Erstellungsobergrenzen. Er ändert weder die Methode noch die gespeicherten Antworten des einen `abilities`-Schritts. Verwende getrennte Schritte für Attribute, Tugenden und spätere Bonuspunkte:
 
@@ -141,6 +170,9 @@ Die Oberfläche zeigt Basis- bzw. vorherigen Wert, kostenlose, gekaufte und gesa
 
 Das gespeicherte `builder.allocations[stepId]` enthält Indizes der Prioritätsplätze nach Gruppen-ID, bezahlte `bought`-Erhöhungen und optionale `notes` nach stabilen Zielschlüsseln der Form `kind/id` (zum Beispiel `ability/strength`). `annotations: true` bietet bis zu 1.000 Zeichen pro Ziel für Erläuterungen zur Herkunft oder für Spezialisierungen; der Erstellungsassistent bewertet diesen Text nicht. Angewendete Erhöhungen gehören getrennt der jeweiligen Phase. Wiederöffnen vergibt Gewährungen nie erneut und füllt keine Ressourcen auf, und das Beschreiben eines bestehenden Bogens hält die Entscheidungen fest, ohne ihn umzuschreiben, auch wenn das Beschreiben endet. Abwählen berechnet die kostenlosen Werte und die bezahlten Phasen neu und bewahrt dabei manuelle Abweichungen.
 
+<a id="shared-budgets-and-priced-purchases"></a>
+## Gemeinsame Budgets und Käufe mit Preis
+
 **Gemeinsame Budgets und Käufe mit Preis (Capability API 1.153).** Deklariere bis zu 12 Erstellungspools in `sheet.builder.pools`. Mehrere `spend`-Schritte dürfen einen Pool verwenden; getrennte Pools halten Berufspunkte und Punkte für persönliche Interessen unabhängig voneinander. Budgets sind nicht laufende Wertverweise, einschließlich der vorhandenen Berechnungen `sum`, `scale`, `multiply`, `min`, `max`, `stepTable`, `enumTable` und `listSum`. Ihr aufgelöster Wert muss endlich sein und zwischen 0 und 100.000 liegen. Eine fehlende Quelle ist „not configured“.
 
 ```json
@@ -201,6 +233,9 @@ mit einer Regel, deren `value` `tier2` liest und deren `max` die Anzahl der Stuf
 
 **Angebote ohne Preis (Capability API 1.207).** Die `cost` eines Ausgabeangebots (oder einer Überschreibung) kann `{ "unpriced": true }` sein, solange die Quelle den Preis nicht geliefert hat: Das Angebot erscheint mit einem Hinweis, belastet den Pool für nichts und wird nie gekauft. Ein Kauf, der unter einem Preis gespeichert wurde, der später ohne Preis ist, wird inaktiv und zur Reparatur aufbewahrt.
 
+<a id="more-sheet-roll-and-catalog-options"></a>
+## Weitere Optionen für Bögen, Würfe und Kataloge
+
 **Mehr Felder (Capability API 1.876).** Ein Bogen darf bis zu 320 Felder deklarieren. Die Obergrenze liegt ab 1.208 bei 240 und davor bei 160. Fertigkeitsränge, Kategorieränge, Potenziale und Summen in Rolemaster brauchen den Platz.
 
 **In ein Attribut geschriebene Würfe (Capability API 1.209).** Der Wurf eines `roll`-Schritts kann statt `field` ein `ability` nennen (genau eines von beiden). Das Ergebnis wird in den eigenen Grenzen des Attributs gehalten. Mit `gain` wird die Probe gegen den Wert gewürfelt, und nur ein Ergebnis darüber addiert den Zugewinn, den der Erstellungsassistent dann als Erhöhung behält: Wird der Wert erneut gewürfelt oder gekauft, bleibt die Verbesserung obendrauf. Ohne `gain` wird das Ergebnis wie ein eingetippter Wert geschrieben und behalten, bis sich die eigene Antwort des Erstellungsassistenten für diesen Wert ändert. Ein berechnetes Attribut kann nicht gewürfelt werden, und jedes Attribut wird pro Schritt höchstens einmal gewürfelt.
@@ -227,6 +262,9 @@ mit einer Regel, deren `value` `tier2` liest und deren `max` die Anzahl der Stuf
 
 **Längere Fortschrittslisten (Capability API 1.219).** `sheet.advancement.fields` nimmt bis zu 64 Felder an (vorher 24). Ein Spiel, in dem eine Stufe viele Felder erhöht, etwa Zauberplätze für jeden Zaubergrad und Übungslisten, kann den GM also alle davon erhöhen lassen. Eine Liste mit mehr als 24 Feldern braucht 1.219.
 
+<a id="two-way-owned-and-traded-purchases"></a>
+## Käufe in beide Richtungen, in eigenem Besitz und im Tausch
+
 **Käufe in beide Richtungen, in eigenem Besitz und im Tausch (Capability API 1.164).** `"direction": "both"` lässt ein Angebot seinen Wert von seinem Ausgangspunkt aus erhöhen und senken (seine `baseline` muss, wenn sie deklariert ist, dem Bogen entsprechen): Jeder Schritt nach oben kostet den Preis der Kurve, und jeder Schritt nach unten über den Ausgangspunkt hinaus bringt ihn als Gutschrift zurück, begrenzt auf `creditLimit` und die Obergrenzen des Pools. Das Kassenbuch läuft immer nur in eine Richtung: Das Senken eines gekauften Werts nimmt den letzten Kauf zu dem Preis zurück, zu dem er bezahlt wurde, und das Erhöhen eines gesenkten Werts zahlt seine Gutschrift zurück; Kaufen und Senken erzeugt nie Gutschriften. Ein solches Ziel hat im gesamten Erstellungsassistenten ein einziges Angebot. ST in GURPS ist `{ "target": { "ability": "st" }, "direction": "both", "baseline": 10, "min": 7, "max": 14, "cost": { "flat": 10 } }`; ein Tabellenpreis bepreist gebrochene Schritte wie Basic Speed. `"direction": "increase"` und `"decrease"` benennen ausdrücklich ein Angebot in nur eine Richtung (`"decrease"` ist die oben beschriebene Senkung mit Basis und Gutschrift).
 
 `"effect": "ownership"` bepreist ein Angebot auf seiner eigenen Leiter, von seiner `baseline` (oder seinem `min`) aufwärts, und der Bogen behält den höheren Wert aus seinem eigenen Wert und der gekauften Stufe: Eine Vertrautheit von einem Punkt in GURPS wird bezahlt und aufgeführt, auch wenn ein Standardwert bereits besser ist, und ihre Erstattung kostet den Bogen nichts.
@@ -247,6 +285,9 @@ mit einer Regel, deren `value` `tier2` liest und deren `max` die Anzahl der Stuf
 Der Erstellungsassistent speichert vorzeichenbehaftete bezahlte Änderungen und ihre ursprünglichen Preise unter stabilen Schritt- und Angebots-IDs, mit höchstens 1.000 Kaufzeilen pro Angebot. Eine Erstattung entfernt die neueste Zeile und macht genau ihren Beitrag und ihren festgehaltenen Preis rückgängig, einschließlich des Entfernens einer Gutschrift. Sie erstattet nie einen kostenlosen Wert. Es werden keine laufenden EP, kein Inventar, keine Währung und keine Gruppenressourcen ausgegeben.
 
 Ein Wechsel des Berufs, der kostenlosen Gewährungen oder der Budgetquellen behält das Kassenbuch. Ungültige Käufe sind inaktiv; der Pool zeigt seine ursprünglichen Ausgaben, bei Überziehung negative verbleibende Punkte und den vorgeschlagenen neuen Preis. Gemeinsame Ziele setzen außerdem abhängige Käufe in anderen Pools aus. **Reprice saved purchases** (gespeicherte Käufe neu bepreisen) übernimmt ausdrücklich einen zulässigen neuen Preis für den Pool; andernfalls erstatte Zeilen, um ihn zu reparieren. Kein Kauf wird still gelöscht oder verkauft. Nicht ausgegebene Punkte dienen nur der Information. Back und Next bleiben verfügbar, und **All fields** bewahrt sichtbare manuelle Überschreibungen innerhalb der Schemagrenzen. Das Beschreiben eines bestehenden Charakters und das Wiederöffnen gespeicherter Entscheidungen vergeben nie erneut Punkte.
+
+<a id="named-rows"></a>
+## Benannte Zeilen
 
 **Benannte Zeilen (Capability API 1.154).** Ein `rows`-Schritt lässt den Spieler beim Erstellen eigene Zeilen in einer der Listen des Bogens hinzufügen, bearbeiten und entfernen: Gefolgsleute, Kontakte, Rituale und ihre Zutaten oder alles andere, was ein Katalog nicht auflistet.
 
@@ -281,6 +322,9 @@ Ein Zeilenschritt kann mit `countFrom` (Capability API 1.799), einem vom Bogen g
 }
 ```
 
+<a id="conditional-offers-and-creation-rules"></a>
+## Bedingte Angebote und Erstellungsregeln
+
 **Bedingte Angebote, vom Bogen gelesene Grenzen und Erstellungsregeln (Capability API 1.155).** Ein Ausgabeangebot kann außerdem Folgendes tragen:
 
 - `when: Ref`: Wird nur angeboten, solange es auf dem Bogen vor den Käufen über 0 liest, etwa die eigenen Fertigkeiten eines Berufs oder ein Background, den ein Stamm nehmen darf. Ein nie gekauftes Angebot lässt den Pool, wie er ist; gespeicherte Käufe für ein Angebot, das der Charakter nicht mehr nehmen kann, bleiben inaktiv zur Reparatur erhalten.
@@ -312,6 +356,9 @@ Wie Budgets und Überschreibungen dürfen diese kein gekauftes Ziel lesen. Eine 
 
 Eine nicht erfüllte Regel blockiert nie Back, Next oder **All fields**.
 
+<a id="worked-out-scores-and-effects-on-one-roll"></a>
+## Berechnete Werte und Wirkungen für einen einzelnen Wurf
+
 **Berechnete Werte und Wirkungen für einen einzelnen Wurf (Capability API 1.156).** Ein Attribut kann `value: Ref[]` (1 bis 8) tragen: Sein Wert ist deren Summe, in seinem `min` und `max` gehalten und schreibgeschützt angezeigt. Ein Attribut in Blades ist die Summe seiner markierten Aktionen; Perception in GURPS ist `[{ "abilityScore": "iq" }, { "field": "perception_bought" }]`, und Fertigkeiten, die damit würfeln, folgen dem, was gekauft wurde. Abgeleitete Werte, Obergrenzen und Fertigkeiten dürfen einen berechneten Wert lesen, aber keiner davon darf einen anderen lesen, auch nicht über einen abgeleiteten Wert. Der Erstellungsassistent setzt nie einen, und alles, was dafür gespeichert ist, wird ignoriert.
 
 Eine Liste kann `contextual` deklarieren, damit ihre Zeilen für einen Wurf gelten, wenn der Game Master sie nennt:
@@ -333,6 +380,9 @@ Eine Liste kann `contextual` deklarieren, damit ihre Zeilen für einen Wurf gelt
 `name` ist die Spalte, über die der Game Master eine Zeile nennt. `skill` (optional) enthält die Fertigkeit, für die eine Zeile gilt, per ID oder Beschriftung; eine leere Zelle gilt für jede Probe. `bonus` (eine Zahlenspalte) und `dice` (eine Würfelspalte) addieren zur Probe, bei einem Pool-Regelsatz als Würfel. `to: "saves"` lässt Zeilen stattdessen für Rettungswürfe gelten. Bei einem Pool-Regelsatz gibt `check: { dice?, successes?, double?, explode? }` jeder angewendeten Zeile dieselbe Wirkung auf den Pool, etwa eine Spezialisierung, deren Zehnen explodieren.
 
 Ein Katalogeintrag kann `mechanics.contextual` tragen, mit `effects` (`own-checks-advantage` und die anderen Proben- und Rettungswurfwirkungen), `modifiers` für `checks` oder `saves`, eingrenzenden `skills` und `saves`, einer `check`-Wirkung für Pools und `cost: [{ "pool": "...", "amount": 1 }]`, einmal bei dem Wurf bezahlt, auf den sie angewendet wird. Der Game Master schreibt `apply="Strong Back; Quick Eye"` (bis zu vier Namen) an eine Probe. Nur Namen, die für diese Probe gelten, verändern sie: Eine Zeile für eine andere Fertigkeit, ein Name, den sich zwei Zeilen teilen, und Kosten, die der Pool nicht decken kann, ändern nichts. Eine Zeile zu besitzen, verändert nie von selbst einen Wurf. Der Datensatz listet in `from` auf, was angewendet wurde.
+
+<a id="starting-coins-and-starting-values"></a>
+## Startgeld und Startwerte
 
 **Gewürfeltes und vom Bogen gelesenes Startgeld (Capability API 1.157).** Eine Münzzeile der Startausrüstung kann statt `count` ein `roll` (Würfel wie `"2d6"`) oder ein `countFrom` (ein vom Bogen des Besitzers gelesener Ref) tragen, nie beides, und `times` (1 bis 10.000) multipliziert beides:
 
@@ -359,6 +409,9 @@ Die Auswahl zeigt die Würfel an („5d4 gold, rolled when taken“). Der Wurf g
 Jeder Schreibvorgang nennt ein Bogenfeld und entweder einen `value` (einen festen Wert oder bei einem Zahlenfeld einen Ref) oder `remaining`, was ein Pool des Erstellungsassistenten noch nicht ausgegeben hat. Der Schritt zeigt jedes Feld jetzt und worauf es gesetzt wird; sein Badge wartet, bis der Spieler sie setzt. Die geschriebenen Werte werden mit dem Erstellungsassistenten gespeichert; ihn erneut zu öffnen, den Charakter zu importieren oder POW später zu ändern, schreibt sie also nie wieder. Hat sich der Bogen seitdem geändert, zeigt der Schritt, was ein erneutes Setzen ersetzen würde, und nur **Set again** (erneut setzen) durch den Spieler tut es. In einen Charakter, der so beschrieben wird, wie er bereits ist, wird nie geschrieben.
 
 Ein laufender Pool kann `startFrom: Ref` deklarieren, um bei einem vom Bogen gelesenen Wert statt voll oder leer zu beginnen, gehalten zwischen 0 und seinem Maximum, und eine einfache Leiste kann `startFrom` anstelle von `default` deklarieren. Zeigt es auf ein Feld, das ein Initialisierungsschritt geschrieben hat, beginnt SAN bei dem POW, aus dem es gesetzt wurde, und bleibt, wo das Spiel es hinterlässt: Ein gespeicherter laufender Wert hat immer Vorrang vor dem Startwert des Pools.
+
+<a id="priced-picks-profiles-and-earlier-phases"></a>
+## Wahlen mit Preis, Profile und frühere Phasen
 
 **Wahlen und Zeilen mit Preis (Capability API 1.159).** Ein Katalogschritt oder ein Zeilenschritt kann einen `pool` des Erstellungsassistenten und eine `cost` nennen; was der Spieler wählt oder schreibt, wird dann aus demselben Pool bezahlt wie die Ausgabeschritte. Die Kosten eines Katalogschritts sind eine Zahl oder `{ "filter": "tier" }`, der eigene Zahlenfilter des Eintrags. Die Kosten eines Zeilenschritts sind eine Zahl oder `{ "column": "cost" }`, aus jeder Zeile gelesen; ein negativer Preis ist eine Gutschrift, begrenzt auf das `creditLimit` des Pools, sodass ein Makel Eigenschaften finanziert. Ein Zeilenschritt kann außerdem `from` nennen, einen Zeilenkatalog, der seine Liste befüllt: Der Spieler fügt beliebig oft eine Kopie der Zeile eines Eintrags hinzu, und jede Kopie ist seine eigene Zeile, einzeln bepreist und entfernt:
 
@@ -391,6 +444,9 @@ Das erste Profil, dessen `when` über 0 liest, ist das des Charakters, und der E
 
 Ein Katalogschritt oder ein Initialisierungsschritt kann `reads: { "before": "step_id" }` deklarieren. Das `offeredWhen` seiner Einträge und sein `upTo` (oder die Werte des Initialisierungsschritts) lesen den Bogen dann so, wie die Schritte vor diesem Schritt ihn ergeben: Alles, was spätere Schritte gewählt, gewährt oder gekauft haben, wird zurückgenommen, und was der Spieler eingetippt hat, bleibt erhalten. Ein Mehrfachklassenschritt liest die Attributswerte vor der Erhöhung dieser Stufe; ein Snapshot der Humanity liest die Tugenden vor den Bonuspunkten, egal wie oft der Spieler zwischen den Schritten hin und her gewechselt ist.
 
+<a id="rows-as-checks-and-creation-rolls"></a>
+## Zeilen als Proben und Erstellungswürfe
+
 **Zeilen, die eigene Proben sind (Capability API 1.161).** Eine Liste kann bis zu vier `checks` deklarieren; jede Zeile, die der Spieler schreibt, ist dann eine Probe, die der Game Master über ihren Namen verlangen kann:
 
 ```json
@@ -411,6 +467,9 @@ Das `methods.rolls` eines Attributsschritts würfelt jeden Wert der Reihe nach, 
 ```
 
 Ein Schritt mit `kind: "roll"` listet bis zu 12 `rolls` auf, jeder in ein Zahlenfeld (`field`) geschrieben: Luck, Trefferpunkte, Startgeld. `best` (2 oder 3) würfelt so oft und behält den besten Wurf; `floor` (eine Zahl oder ein Ref) ist das Mindeste, was das Ergebnis sein darf, etwa 1 Trefferpunkt oder ein Potenzial nie unter seinem Wert; `gain` macht daraus stattdessen eine Verbesserungsprobe, gewürfelt gegen das Feld, die `gain` nur addiert, wenn der Wurf darüber liegt, wie bei der EDU-Verbesserung in CoC. Jeder Wurf wird mit seinen Augenzahlen aufbewahrt und mit ihnen angezeigt. Ein bereits gemachter Wurf bleibt bestehen; das erneute Öffnen des Erstellungsassistenten würfelt nie noch einmal, und nur ein Schritt mit `retry: true` bietet das an. Für einen beschriebenen Charakter wird nie gewürfelt.
+
+<a id="counted-choices-and-choice-slots"></a>
+## Gezählte Auswahlen und Auswahlplätze
 
 **Gezählte Auswahlen und Einschränkungen bei der Erstellung (Capability API 1.151).** Jeder Schritt kann `when: Ref` tragen (nur anzeigen und anwenden, solange der nicht laufende Bogenwert über null liegt) und `requiredWhen: Ref` (unerledigte Auswahlen nur in seinem Badge zählen, solange der Wert über null liegt). Ausgeblendete Schritte behalten ihre gespeicherten Antworten. Next und Back bleiben auch bei unvollständigen oder ungültigen Auswahlen verfügbar; All fields bleibt die freie Bearbeitung.
 

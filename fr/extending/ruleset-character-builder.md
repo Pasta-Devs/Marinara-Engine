@@ -2,6 +2,26 @@
 
 Utilise cette page pour ajouter un assistant de création guidée qui crée un personnage par étapes, de la race et de la classe aux scores, aux maîtrises, aux sorts et à l'équipement. Elle s'adresse aux auteurs d'ensembles de règles. Avant de commencer, lis [Écrire des ensembles de règles Game Mode](writing-rulesets.md).
 
+Sections de cette page :
+
+- [Comment déclarer un assistant de création](#how-a-builder-is-declared)
+- [Types d'étapes](#step-kinds)
+- [Ce que donne une sélection](#what-a-pick-gives)
+- [Répartition de valeurs par étapes](#staged-rating-allocation)
+- [Budgets partagés et achats à prix](#shared-budgets-and-priced-purchases)
+- [Autres options de fiche, de jet et de catalogue](#more-sheet-roll-and-catalog-options)
+- [Achats dans les deux sens, possédés et échangés](#two-way-owned-and-traded-purchases)
+- [Lignes nommées](#named-rows)
+- [Offres conditionnelles et règles de création](#conditional-offers-and-creation-rules)
+- [Valeurs calculées et effets sur un seul jet](#worked-out-scores-and-effects-on-one-roll)
+- [Pièces et valeurs de départ](#starting-coins-and-starting-values)
+- [Sélections à prix, profils et phases antérieures](#priced-picks-profiles-and-earlier-phases)
+- [Lignes servant de tests et jets de création](#rows-as-checks-and-creation-rolls)
+- [Choix comptés et emplacements de choix](#counted-choices-and-choice-slots)
+
+<a id="how-a-builder-is-declared"></a>
+## Comment déclarer un assistant de création
+
 Une fiche peut déclarer `sheet.builder` (Capability API 1.86). L'éditeur de fiche, dans les éditeurs de personnage et de persona et, dans une partie, sous **Edit sheet** (modifier la fiche), s'ouvre alors sur une vue **Guided** (guidée), à côté du formulaire complet **All fields** (tous les champs) : les étapes en haut, chacune avec un badge qui compte les choix qu'elle attend encore, **Back** (retour) et **Next** (suivant), qui ne bloquent jamais (un joueur peut laisser des choix pour plus tard), et le personnage tel qu'il est à côté : ce que les étapes ont écrit, les valeurs d'attributs, les valeurs que nomme `gm.sheetSummary` (classe d'armure, bonus de maîtrise) et les sauvegardes et compétences entraînées.
 
 ```json
@@ -23,6 +43,9 @@ Une fiche peut déclarer `sheet.builder` (Capability API 1.86). L'éditeur de fi
   ]
 }
 ```
+
+<a id="step-kinds"></a>
+## Types d'étapes
 
 Jusqu'à 32 étapes, chacune `{ id, label, kind, ... }` ; un package qui en a plus de 16 déclare Capability API 1.112, et un qui en a plus de 24 déclare Capability API 1.768 :
 
@@ -48,6 +71,9 @@ Jusqu'à 32 étapes, chacune `{ id, label, kind, ... }` ; un package qui en a pl
 
 Une étape d'équipement de départ peut porter `"strict": true` (Capability API 1.109). En mode légal uniquement, le mode par défaut, elle ne propose que l'équipement dont le `fits` vaut vrai sur la fiche telle qu'elle est, sans état vivant, plus l'équipement sans `fits` ; il n'y a pas de liste Other gear. Pour 5e, mets `fits: { "value": { "field": "wizard_level" }, "atLeast": 1 }` sur le kit Wizard et le champ de niveau de classe correspondant sur chaque autre kit de classe ; laisse `fits` de côté sur le kit Acolyte pour qu'il convienne à tout le monde. La modification libre propose de nouveau tous les kits. Le sélecteur d'inventaire efface une sélection qui ne convient plus après un changement de classe ou la sortie de la modification libre, et dit pourquoi ; il vérifie aussi que l'équipement convient avant de le prendre. S'il n'y a aucun équipement qui convient, l'étape affiche son état vide, et Next reste ouvert. Les étapes sans `strict` continuent de proposer tous les kits. Le mode est propre à chaque écran : il n'est ni enregistré avec une construction sauvegardée ni envoyé au serveur.
 
+<a id="what-a-pick-gives"></a>
+## Ce que donne une sélection
+
 Ce que donne une sélection, ce sont les `grants` de son entrée, lus uniquement par l'assistant de création :
 
 ```json
@@ -71,6 +97,9 @@ Ce que donne une sélection, ce sont les `grants` de son entrée, lus uniquement
 - Une sélection écrit aussi les `rows` de l'entrée, une seule fois. Une entrée peut porter des `grants` et aucun `rows` (une classe dont les aptitudes viennent d'un autre catalogue), et un catalogue dont toutes les entrées ne font qu'accorder n'a besoin d'aucun `feeds` ; le sélecteur de catalogue ne propose jamais de telles entrées.
 
 Désélectionner reprend ce qu'une sélection a donné, et seulement cela : ses augmentations (dans la mesure où les bornes d'une valeur les ont laissées monter), son entraînement, ses valeurs de champ et ses lignes. Ce que la fiche avait déjà du joueur lui-même (une compétence entraînée à la main, une ligne ajoutée depuis le sélecteur de catalogue) lui reste, et une modification faite dans **All fields** reste jusqu'à ce que la réponse propre de l'assistant pour cette valeur change. Une entrée sélectionnée à deux étapes sur un même catalogue n'accorde qu'une fois, et une entrée que les couches d'une partie cachent compte toujours pour ce qu'elle a donné. Un champ qu'une sélection `sets` n'est écrit que tant qu'il est encore vide, ou que l'assistant en répond déjà, si bien qu'un niveau saisi à la main n'est jamais écrasé ; une valeur dont l'assistant répond et que le joueur modifie dans sa propre étape de champs reste celle de l'assistant, et disparaît quand une sélection ultérieure ne la demande plus. Les choix du joueur sont gardés à côté de la fiche, si bien qu'une étape peut être rouverte plus tard.
+
+<a id="staged-rating-allocation"></a>
+## Répartition de valeurs par étapes
 
 **Répartition de valeurs par étapes (Capability API 1.152).** Une étape `allocate` achète un point de valeur par point dépensé, avec son propre budget et ses plafonds de création. Elle ne change ni la méthode ni les réponses enregistrées de l'unique étape `abilities`. Utilise des étapes séparées pour les attributs, les Virtues et les points bonus ultérieurs :
 
@@ -140,6 +169,9 @@ L'interface affiche les valeurs de base/précédentes, gratuites, achetées et t
 
 Le `builder.allocations[stepId]` enregistré contient les index d'emplacements de priorité par identifiant de groupe, les incréments payés `bought` et des `notes` facultatives par clés de cible `kind/id` stables (par exemple `ability/strength`). `annotations: true` propose jusqu'à 1 000 caractères par cible pour expliquer un héritage ou des spécialités ; l'assistant ne juge pas ce texte. Les incréments appliqués appartiennent séparément à chaque étape. Rouvrir n'accorde jamais de nouveau les octrois et ne remplit jamais les ressources, et décrire une fiche existante enregistre les choix sans la réécrire, y compris à la fin de la description. Désélectionner recalcule les valeurs gratuites et les étapes payantes en préservant les différences manuelles.
 
+<a id="shared-budgets-and-priced-purchases"></a>
+## Budgets partagés et achats à prix
+
 **Budgets partagés et achats à prix (Capability API 1.153).** Déclare jusqu'à 12 réserves de création dans `sheet.builder.pools`. Plusieurs étapes `spend` peuvent utiliser une même réserve ; des réserves séparées gardent indépendants les points d'occupation et ceux d'intérêt personnel. Les budgets sont des références de valeur non vivantes, y compris les calculs existants `sum`, `scale`, `multiply`, `min`, `max`, `stepTable`, `enumTable` et `listSum`. Leur valeur résolue doit être finie et comprise entre 0 et 100 000. Une source absente est affichée comme "not configured".
 
 ```json
@@ -201,6 +233,9 @@ avec une règle dont la `value` lit `tier2` et dont le `max` lit le compte du ra
 
 **Offres sans prix (Capability API 1.207).** Le `cost` d'une offre de dépense (ou celui d'un remplacement) peut être `{ "unpriced": true }` tant que la source n'a pas fourni le prix : l'offre s'affiche avec une note, retient la réserve sans rien lui coûter et n'est jamais achetée. Un achat enregistré sous un prix qui devient ensuite sans prix devient inactif et est conservé pour être réparé.
 
+<a id="more-sheet-roll-and-catalog-options"></a>
+## Autres options de fiche, de jet et de catalogue
+
 **Plus de champs (Capability API 1.876).** Une fiche peut déclarer jusqu'à 320 champs. Le plafond est de 240 à partir de 1.208 et de 160 avant. Les rangs de compétence, rangs de catégorie, potentiels et totaux de Rolemaster ont besoin de cette place.
 
 **Jets écrits dans un attribut (Capability API 1.209).** Le jet d'une étape `roll` peut nommer `ability` au lieu de `field` (exactement l'un des deux). Le résultat est maintenu dans les bornes propres de l'attribut. Avec `gain`, le test est lancé contre la valeur et seul un résultat supérieur ajoute le gain, que l'assistant garde ensuite comme augmentation : relancer ou racheter la valeur conserve l'amélioration par-dessus. Sans `gain`, le résultat est écrit comme une valeur saisie, conservée jusqu'à ce que la réponse propre de l'assistant pour cette valeur change. Un attribut calculé ne peut pas être lancé, et chaque attribut est lancé au plus une fois par étape.
@@ -227,6 +262,9 @@ avec une règle dont la `value` lit `tier2` et dont le `max` lit le compte du ra
 
 **Listes de progression plus longues (Capability API 1.219).** `sheet.advancement.fields` accepte jusqu'à 64 champs (24 auparavant) : un jeu où un niveau augmente de nombreux champs, comme les emplacements de chaque niveau de sort et les listes de maîtrises, peut ainsi laisser le GM les augmenter tous. Une liste de plus de 24 champs nécessite 1.219.
 
+<a id="two-way-owned-and-traded-purchases"></a>
+## Achats dans les deux sens, possédés et échangés
+
 **Achats dans les deux sens, possédés et échangés (Capability API 1.164).** `"direction": "both"` permet à une même offre d'augmenter et de baisser sa valeur depuis son point de départ (sa `baseline`, quand elle est déclarée, doit correspondre à la fiche) : chaque cran vers le haut coûte le prix de la courbe et chaque cran vers le bas au-delà du départ le rapporte en crédit, dans la limite du `creditLimit` et des plafonds de la réserve. Le livre de comptes ne va jamais que dans un sens : baisser une valeur achetée reprend le dernier achat au prix payé, et augmenter une valeur baissée rembourse son crédit ; acheter puis baisser ne crée jamais de crédit. Une telle cible a une seule offre dans tout l'assistant. La ST de GURPS s'écrit `{ "target": { "ability": "st" }, "direction": "both", "baseline": 10, "min": 7, "max": 14,
 "cost": { "flat": 10 } }` ; un coût en table fixe le prix de crans fractionnaires comme Basic Speed. `"direction": "increase"` et `"decrease"` désignent explicitement une offre à sens unique (`"decrease"` est la réduction ci-dessus, avec sa référence et son crédit).
 
@@ -248,6 +286,9 @@ avec une règle dont la `value` lit `tier2` et dont le `max` lit le compte du ra
 L'assistant enregistre les écarts payés signés et leurs prix d'origine sous des identifiants d'étape et d'offre stables, avec au plus 1 000 lignes d'achat par offre. Le remboursement retire la dernière ligne et annule exactement sa contribution et son prix enregistré, y compris en retirant un crédit. Il ne rembourse jamais une valeur gratuite. Aucun XP vivant, inventaire, monnaie ou ressource d'équipe n'est dépensé.
 
 Changer de carrière, d'octrois gratuits ou de sources de budget conserve le livre de comptes. Les achats invalides sont inactifs ; la réserve affiche sa dépense d'origine, des points restants négatifs en cas de dépassement, et le nouveau prix proposé. Les cibles partagées suspendent aussi les achats dépendants dans d'autres réserves. **Reprice saved purchases** (recalculer le prix des achats enregistrés) accepte explicitement un nouveau prix légal pour la réserve ; sinon, rembourse des lignes pour la réparer. Aucun achat n'est supprimé ou vendu silencieusement. Les points non dépensés sont indicatifs. Back et Next restent disponibles, et **All fields** préserve les remplacements manuels visibles dans les bornes du schéma. Décrire un personnage existant et rouvrir des choix enregistrés n'accorde jamais de points une seconde fois.
+
+<a id="named-rows"></a>
+## Lignes nommées
 
 **Lignes nommées (Capability API 1.154).** Une étape `rows` permet au joueur d'ajouter, de modifier et de supprimer ses propres lignes dans l'une des listes de la fiche pendant la création : des serviteurs, des contacts, des rituels et leurs ingrédients, ou tout ce qu'un catalogue ne liste pas.
 
@@ -282,6 +323,9 @@ Une étape de lignes peut indiquer le nombre de lignes qu'elle demande avec `cou
 }
 ```
 
+<a id="conditional-offers-and-creation-rules"></a>
+## Offres conditionnelles et règles de création
+
 **Offres conditionnelles, bornes lues sur la fiche et règles de création (Capability API 1.155).** Une offre de dépense peut aussi porter :
 
 - `when: Ref` : proposée seulement tant qu'il vaut plus de 0 sur la fiche avant les achats, comme les compétences propres à une occupation ou un Background qu'une tribu peut prendre. Une offre jamais achetée laisse la réserve telle quelle ; les achats enregistrés sur une offre que le personnage ne peut plus prendre restent, inactifs, pour être réparés.
@@ -313,6 +357,9 @@ Comme les budgets et les remplacements, ils ne peuvent pas lire une cible achet�
 
 Une règle non respectée ne bloque jamais Back, Next ni **All fields**.
 
+<a id="worked-out-scores-and-effects-on-one-roll"></a>
+## Valeurs calculées et effets sur un seul jet
+
 **Valeurs calculées et effets appliqués à un seul jet (Capability API 1.156).** Un attribut peut porter `value: Ref[]` (de 1 à 8) : sa valeur est la somme de celles-ci, maintenue entre son `min` et son `max`, et affichée en lecture seule. Un attribut de Blades est la somme de ses actions marquées ; la Perception de GURPS s'écrit `[{ "abilityScore": "iq" }, { "field": "perception_bought" }]`, et les compétences qui se lancent avec elle suivent ce qui a été acheté. Les valeurs dérivées, les plafonds et les compétences peuvent lire une valeur calculée, mais aucune valeur calculée ne peut en lire une autre, même à travers une valeur dérivée. L'assistant n'en fixe jamais, et tout ce qui est stocké pour elle est ignoré.
 
 Une liste peut déclarer `contextual` pour que ses lignes s'appliquent à un jet quand le Game Master les nomme :
@@ -334,6 +381,9 @@ Une liste peut déclarer `contextual` pour que ses lignes s'appliquent à un jet
 `name` est la colonne par laquelle le Game Master nomme une ligne. `skill` (facultatif) contient la compétence à laquelle une ligne s'applique, par identifiant ou libellé ; une cellule vide s'applique à tout test. `bonus` (une colonne numérique) et `dice` (une colonne de dés) s'ajoutent au test, sous forme de dés sur un ensemble à réserves. `to: "saves"` applique plutôt les lignes aux sauvegardes. Sur un ensemble à réserves, `check: { dice?, successes?, double?, explode? }` donne à chaque ligne appliquée le même effet sur la réserve, comme une spécialité dont les 10 explosent.
 
 Une entrée de catalogue peut porter `mechanics.contextual` avec des `effects` (`own-checks-advantage` et les autres effets de test et de sauvegarde), des `modifiers` sur `checks` ou `saves`, des `skills` et `saves` qui les restreignent, un effet `check` de réserve, et `cost: [{ "pool": "...", "amount": 1 }]`, payé une fois sur le jet auquel elle s'applique. Le Game Master écrit `apply="Strong Back; Quick Eye"` (jusqu'à quatre noms) sur un test. Seuls les noms qui s'appliquent à ce test le modifient : une ligne pour une autre compétence, un nom partagé par deux lignes et un coût que la réserve ne peut pas couvrir ne changent rien. Posséder une ligne ne modifie jamais un jet à lui seul. Le registre liste ce qui s'est appliqué dans `from`.
+
+<a id="starting-coins-and-starting-values"></a>
+## Pièces et valeurs de départ
 
 **Pièces de départ lancées ou lues sur la fiche (Capability API 1.157).** Une ligne de pièces d'équipement de départ peut porter `roll` (des dés comme `"2d6"`) ou `countFrom` (une Ref lue sur la fiche du porteur) à la place de `count`, jamais les deux, et `times` (de 1 à 10000) multiplie l'un ou l'autre :
 
@@ -360,6 +410,9 @@ Le sélecteur affiche les dés ("5d4 gold, rolled when taken"). Le jet a lieu un
 Chaque écriture nomme un champ de la fiche et soit une `value` (une valeur fixe, ou une Ref pour un champ numérique), soit `remaining`, ce qu'une réserve de l'assistant n'a pas dépensé. L'étape affiche la valeur actuelle de chaque champ et celle qu'il recevra ; son badge attend que le joueur les fixe. Les valeurs écrites sont enregistrées avec l'assistant : rouvrir celui-ci, importer le personnage ou changer POW plus tard ne les écrit donc jamais à nouveau. Si la fiche a changé depuis, l'étape montre ce que fixer à nouveau remplacerait, et seul le bouton **Set again** (fixer à nouveau), actionné par le joueur, le fait. Un personnage décrit tel qu'il est déjà n'est jamais modifié.
 
 Une réserve vivante peut déclarer `startFrom: Ref` pour commencer à une valeur lue sur la fiche au lieu de pleine ou vide, maintenue entre 0 et son maximum, et une piste ordinaire peut déclarer `startFrom` à la place de `default`. Pointée vers un champ qu'une étape d'initialisation a écrit, SAN commence au POW à partir duquel elle a été fixée et reste là où le jeu la laisse : une valeur vivante stockée l'emporte toujours sur le point de départ de la réserve.
+
+<a id="priced-picks-profiles-and-earlier-phases"></a>
+## Sélections à prix, profils et phases antérieures
 
 **Sélections et lignes à prix (Capability API 1.159).** Une étape de catalogue ou une étape de lignes peut nommer un `pool` de l'assistant et un `cost`, si bien que ce que le joueur sélectionne ou écrit est payé sur la même réserve que les étapes de dépense. Le coût d'une étape de catalogue est un nombre ou `{ "filter": "tier" }`, le filtre numérique propre de l'entrée. Le coût d'une étape de lignes est un nombre ou `{ "column": "cost" }`, lu sur chaque ligne ; un prix négatif est un crédit, dans la limite du `creditLimit` de la réserve : un défaut finance ainsi des traits. Une étape de lignes peut aussi nommer `from`, un catalogue de lignes qui alimente sa liste : le joueur ajoute une copie de la ligne d'une entrée aussi souvent qu'il le veut, et chaque copie est sa propre ligne, payée et supprimée séparément :
 
@@ -392,6 +445,9 @@ Le premier profil dont le `when` vaut plus de 0 est celui du personnage, et l'as
 
 Une étape de catalogue ou une étape d'initialisation peut déclarer `reads: { "before": "step_id" }`. Le `offeredWhen` de ses entrées et son `upTo` (ou les valeurs de l'étape d'initialisation) lisent alors la fiche telle que la font les étapes qui précèdent cette étape : tout ce que les étapes ultérieures ont sélectionné, accordé ou acheté est repris, et ce que le joueur a saisi est conservé. Une étape de multiclassage lit les valeurs d'attributs avant l'amélioration de ce niveau ; un instantané d'Humanity lit les Virtues avant les points bonus, quels que soient les allers-retours du joueur entre les étapes.
 
+<a id="rows-as-checks-and-creation-rolls"></a>
+## Lignes servant de tests et jets de création
+
 **Des lignes qui sont des tests à part entière (Capability API 1.161).** Une liste peut déclarer jusqu'à quatre `checks`, pour que chaque ligne écrite par le joueur soit un test que le Game Master peut demander par son nom :
 
 ```json
@@ -412,6 +468,9 @@ Le `methods.rolls` d'une étape d'attributs lance chaque valeur dans l'ordre, ch
 ```
 
 Une étape de `kind: "roll"` liste jusqu'à 12 `rolls`, chacun écrit dans un `field` numérique : Luck, points de vie, argent de départ. `best` (2 ou 3) lance autant de fois et garde le meilleur ; `floor` (un nombre ou une Ref) est le minimum que le résultat peut valoir, comme 1 point de vie ou un potentiel jamais inférieur à sa caractéristique ; `gain` en fait plutôt un test d'amélioration, lancé contre le champ et qui n'ajoute `gain` que si le jet le dépasse, comme l'amélioration d'EDU de CoC. Chaque jet est conservé avec ses faces et affiché avec elles. Un jet déjà fait est maintenu ; rouvrir l'assistant ne relance jamais, et seule une étape avec `retry: true` propose de le faire. On ne lance jamais de dés pour un personnage en cours de description.
+
+<a id="counted-choices-and-choice-slots"></a>
+## Choix comptés et emplacements de choix
 
 **Choix comptés et contraintes de création (Capability API 1.151).** Chaque étape peut porter `when: Ref` (l'afficher et l'appliquer seulement tant que la valeur non vivante de la fiche est supérieure à zéro) et `requiredWhen: Ref` (compter les choix inachevés dans son badge seulement tant qu'elle est supérieure à zéro). Les étapes cachées gardent leurs réponses enregistrées. Next et Back restent disponibles même avec des choix incomplets ou invalides ; All fields reste la modification libre.
 
