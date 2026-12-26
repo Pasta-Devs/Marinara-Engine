@@ -93,7 +93,7 @@ function AgentThinkingFold({ name, calls }: { name: string; calls: AgentThinking
         >
           {calls.map((call, index) => (
             <div key={index}>
-              {calls.length > 1 && (
+              {(calls.length > 1 || call.lane || call.retry) && (
                 <p className="font-semibold text-[var(--popover-foreground)]/75">{callLabel(call, index)}</p>
               )}
               {call.thinking ? (

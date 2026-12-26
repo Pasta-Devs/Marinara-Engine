@@ -92,6 +92,9 @@ export function RoleplayHUDActionsMenu({
   const { t: localizeUi } = useUiTranslation();
   const memoryAction = useAdvancedMemoryAction(chatId);
   const taskProgress = useAgentStore((state) => state.taskProgress);
+  const hasAgentThinking = useAgentStore(
+    (state) => showInjectionsTab === true && state.agentThinking.some((entry) => entry.chatId === chatId),
+  );
   const reportedAgentTypes = useMemo(
     () =>
       new Set(
@@ -256,16 +259,18 @@ export function RoleplayHUDActionsMenu({
               />
             </div>
           )}
-          {thoughtBubbles.length > 0 && (
+          {(thoughtBubbles.length > 0 || hasAgentThinking) && (
             <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-1.5">
-              <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {uniqueAgentCount} {localizeUi("ui.agents.agentcatalogview.agent")}
-                {uniqueAgentCount !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
-                {localizeUi("ui.chat.roleplayhudactionsmenu.triggered")}
-              </span>
+              {thoughtBubbles.length > 0 && (
+                <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                  {uniqueAgentCount} {localizeUi("ui.agents.agentcatalogview.agent")}
+                  {uniqueAgentCount !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
+                  {localizeUi("ui.chat.roleplayhudactionsmenu.triggered")}
+                </span>
+              )}
               <button
                 onClick={clearThoughtBubbles}
-                className="text-[0.625rem] text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
+                className="ml-auto text-[0.625rem] text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
               >
                 {localizeUi("ui.chat.roleplayhudactionsmenu.clearAll")}
               </button>

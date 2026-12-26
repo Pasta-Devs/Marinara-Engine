@@ -329,6 +329,8 @@ export interface AgentCallDebugEvent {
   round?: number;
   /** The part of a run that makes several narrow calls which this one is, such as a Beholder lane. */
   lane?: string;
+  /** The error is of a retry; an answered retry says so by its stage. */
+  retry?: boolean;
   promptTokens?: number;
   completionTokens?: number;
   reasoningTokens?: number;

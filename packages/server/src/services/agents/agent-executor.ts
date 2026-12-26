@@ -883,17 +883,24 @@ export async function runAgentModelCall<T>(args: {
       messages: debugMessages(messages),
     });
     let streamedText = "";
-    const result = await completeAgentCall(context, [config], provider, messages, {
-      ...options,
-      stream: args.stream,
-      onToken:
-        args.stream && args.collectStreamedText
-          ? (chunk) => {
-              streamedText += chunk;
-            }
-          : undefined,
-      signal: args.signal,
-    });
+    const result = await completeAgentCall(
+      context,
+      [config],
+      provider,
+      messages,
+      {
+        ...options,
+        stream: args.stream,
+        onToken:
+          args.stream && args.collectStreamedText
+            ? (chunk) => {
+                streamedText += chunk;
+              }
+            : undefined,
+        signal: args.signal,
+      },
+      retry ? { retry } : {},
+    );
     const responseText = (streamedText || result.content || "").trim();
     if (retry) {
       logger.info(
@@ -1308,7 +1315,7 @@ async function executeBeholderLanePasses(args: {
           stream: false,
           signal: context.signal,
         },
-        { lane: "worn" },
+        { lane: "worn", retry: true },
       );
       totalTokens += repair.usage?.totalTokens ?? 0;
       const repairText = (repair.content ?? "").trim();

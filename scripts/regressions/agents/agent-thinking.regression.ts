@@ -293,8 +293,9 @@ const debugging = (extra: Partial<AgentContext> = {}) => {
   const thoughts = () =>
     events
       .filter((event) => event.thinking)
-      .map(({ stage, lane, round, thinking }) => ({
+      .map(({ stage, lane, round, retry, thinking }) => ({
         stage,
+        ...(retry ? { retry } : {}),
         ...(lane ? { lane } : {}),
         ...(round ? { round } : {}),
         thinking,
@@ -423,6 +424,28 @@ const debugging = (extra: Partial<AgentContext> = {}) => {
   );
   assert.equal(result.success, false);
   assert.deepEqual(failed.thoughts(), [{ stage: "error", thinking: "Almost there." }]);
+  // A JSON retry that fails says that it was the retry.
+  const retried = debugging();
+  let calls = 0;
+  await executeAgent(
+    tracker,
+    retried.context,
+    new ScriptedProvider(() =>
+      calls++ === 0 ? { content: "not JSON" } : { thinking: "Once more.", fails: new Error("Connection lost") },
+    ),
+    "fixture",
+  );
+  assert.deepEqual(retried.thoughts(), [{ stage: "error", retry: true, thinking: "Once more." }]);
+  // Blank space at the cut does not hide that the start is missing.
+  const blank = debugging();
+  const long = `${"x".repeat(AGENT_THINKING_LIMIT * 2)} `;
+  await executeAgent(
+    tracker,
+    blank.context,
+    new ScriptedProvider(() => ({ thinking: long, content: "{}" })),
+    "fixture",
+  );
+  assert.ok(blank.thoughts()[0]!.thinking!.startsWith(START_CUT));
 }
 
 {
@@ -464,10 +487,15 @@ const debugging = (extra: Partial<AgentContext> = {}) => {
   state.addAgentThinking("chat-a", "one", call("retry_response"));
   state.addAgentThinking("chat-a", "one", call("error"));
   state.addAgentThinking("chat-a", "one", call("error", "Late thought."));
-  assert.deepEqual(kept(), ["one:Thought.", "one:", "one:Late thought."], "answers, and failures that had thoughts");
+  state.addAgentThinking("chat-a", "one", { ...call("error", "Last try."), retry: true });
+  assert.deepEqual(
+    kept(),
+    ["one:Thought.", "one:", "one:Late thought.", "one:Last try."],
+    "answers, and failures that had thoughts",
+  );
   assert.deepEqual(
     useAgentStore.getState().agentThinking.map((entry) => entry.retry),
-    [false, true, false],
+    [false, true, false, true],
   );
   state.addAgentThinking("chat-b", "other", call("response", "Elsewhere."));
   state.setProcessingRun("one", false, "chat-a");

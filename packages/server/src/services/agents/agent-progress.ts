@@ -29,13 +29,13 @@ function agentDebugging(context: Pick<AgentContext, "agentDebug">): boolean {
  * One call's thinking: what the provider sent beside the answer, then what the model wrote in tags ahead of it (a
  * reply cut off while thinking included). Past the limit only the end is kept, and the text says so.
  */
-function agentCallThinking(providerThinking: string, answer: string): string {
+function agentCallThinking(providerThinking: string, answer: string, startCut: boolean): string {
   const inline = extractLeadingThinkingBlocks(answer);
   const text = [providerThinking, inline.thinking, unclosedThinking(inline.content) ?? ""]
     .map((part) => part.trim())
     .filter(Boolean)
     .join("\n\n");
-  if (text.length <= AGENT_THINKING_LIMIT) return text;
+  if (!startCut && text.length <= AGENT_THINKING_LIMIT) return text;
   return `[Start cut: only the last ${AGENT_THINKING_LIMIT} characters are kept.]\n${sliceTextToLength(text, AGENT_THINKING_LIMIT, true)}`;
 }
 
@@ -72,7 +72,7 @@ export function emitAgentDebug(context: Pick<AgentContext, "agentDebug">, event:
       event.agentType,
       event.lane ? ` (${event.lane})` : "",
       event.round ? ` (round ${event.round})` : "",
-      event.stage === "retry_response" ? " (retry)" : "",
+      event.stage === "retry_response" || event.retry ? " (retry)" : "",
       event.thinking.length,
       event.thinking,
     );
@@ -96,7 +96,7 @@ export async function completeAgentCall(
   messages: ChatMessage[],
   options: ChatOptions,
   /** Which of its agent's calls this is, for the debug event of a failed one. */
-  call: Pick<AgentCallDebugEvent, "lane" | "round"> = {},
+  call: Pick<AgentCallDebugEvent, "lane" | "round" | "retry"> = {},
 ): Promise<ChatCompletionResult & { thinking?: string }> {
   if (context.agentDebug && options.debugMode !== true) options = { ...options, debugMode: true };
   const parentSignal =
@@ -105,11 +105,13 @@ export async function completeAgentCall(
       : (options.signal ?? context.signal);
   // Undefined unless debugging: then nothing is kept, and the call is made and answered as it always was.
   let thinking = agentDebugging(context) ? "" : undefined;
+  let thinkingCut = false;
   const keepThinking = (chunk: string) => {
     if (thinking === undefined) return;
     thinking += chunk;
-    // One character past the limit stays, so agentCallThinking still knows the start was cut.
-    if (thinking.length > AGENT_THINKING_LIMIT * 2) thinking = thinking.slice(-(AGENT_THINKING_LIMIT + 1));
+    if (thinking.length <= AGENT_THINKING_LIMIT * 2) return;
+    thinking = sliceTextToLength(thinking, AGENT_THINKING_LIMIT, true);
+    thinkingCut = true;
   };
   const configuredMs = getAgentCallTimeoutMs();
   const timeoutMs = agents.some((agent) => agent.type === "illustrator")
@@ -127,6 +129,8 @@ export async function completeAgentCall(
           ...requestOptions,
           // Keep upstream thinking/pings flowing even when the UI wants only a final answer.
           stream: true,
+          // ponytail: a call that is not streamed and fails loses the thinking it had written in tags. Hearing its text
+          // here would change when a fallback connection steps in; the provider would have to put it on the error.
           ...(options.stream === false
             ? { onToken: undefined, onThinking: thinking === undefined ? undefined : keepThinking }
             : {}),
@@ -274,7 +278,7 @@ export async function completeAgentCall(
     const answered =
       thinking === undefined
         ? result
-        : { ...result, thinking: agentCallThinking(thinking, result.content || streamedText) };
+        : { ...result, thinking: agentCallThinking(thinking, result.content || streamedText, thinkingCut) };
     if (sceneCheck) {
       let content = streamedText || result.content;
       let jsonContent = extractLeadingThinkingBlocks(content ?? "").content;
@@ -314,7 +318,7 @@ export async function completeAgentCall(
   } catch (error) {
     progress.stage = callSignal?.aborted ? "stopped" : "error";
     emit();
-    const failedThinking = thinking === undefined ? "" : agentCallThinking(thinking, streamedText);
+    const failedThinking = thinking === undefined ? "" : agentCallThinking(thinking, streamedText, thinkingCut);
     if (failedThinking) {
       emitAgentDebug(context, {
         stage: "error",

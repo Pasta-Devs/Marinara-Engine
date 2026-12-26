@@ -357,7 +357,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   addAgentThinking: (chatId, runId, call) => {
     if (call.stage !== "response" && call.stage !== "retry_response" && !call.thinking) return;
     const { agentId, agentName, batchedAgentTypes, lane, round, thinking = "" } = call;
-    const retry = call.stage === "retry_response";
+    const retry = call.stage === "retry_response" || call.retry === true;
     const entry = { agentId, agentName, batchedAgentTypes, lane, round, thinking, retry, chatId, runId };
     set((s) => ({ agentThinking: [...s.agentThinking, entry].slice(-50) }));
   },
