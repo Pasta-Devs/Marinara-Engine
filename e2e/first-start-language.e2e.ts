@@ -231,19 +231,25 @@ for (const install of ["new", "old"]) {
   });
 }
 
-test("a first save that never ends holds nothing up, and the choice is saved all the same @desktop-only", async ({
-  page,
-}) => {
+test("a first save that stalls holds nothing up, and does not land over the choice @desktop-only", async ({ page }) => {
   const { saved } = await openInstall(page);
   let saves = 0;
+  let land = async () => {};
   await page.route("**/api/app-settings/ui", async (route) => {
-    // The first one gets no answer.
-    if (route.request().method() !== "PUT" || ++saves > 1) await route.fallback();
+    if (route.request().method() !== "PUT" || ++saves > 1) return route.fallback();
+    // On its way until `land` is called. A request that the page has given up by then does not reach the server.
+    land = async () => {
+      if (!route.request().failure()) await route.fallback();
+    };
   });
   await page.goto("/");
   await screenOf(page).getByRole("button", { name: "Continue", exact: true }).click();
   await expect(tourOf(page).getByRole("heading", { name: GERMAN["onboarding.welcome.title"] })).toBeVisible();
-  await expect.poll(saved).toMatchObject({ firstStartLanguage: "done", language: "de" });
+  const chosen = { firstStartLanguage: "done", language: "de" };
+  await expect.poll(saved).toMatchObject(chosen);
+  await land();
+  await page.waitForTimeout(500);
+  expect(saved()).toMatchObject(chosen);
 });
 
 test("the server hears that the language was chosen when its settings still ask @desktop-only", async ({ page }) => {

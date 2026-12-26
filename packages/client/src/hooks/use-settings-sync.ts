@@ -179,12 +179,12 @@ function buildServerSettingsValue(settings: SyncedSettingsObject, updatedAt: num
 }
 
 /** Saves the settings value, or says so plainly when it is too large for the server instead of failing silently. */
-async function putServerSettingsValue(value: string): Promise<void> {
+async function putServerSettingsValue(value: string, signal?: AbortSignal): Promise<void> {
   if (value.length > MAX_APP_SETTINGS_VALUE_LENGTH) {
     toast.error(translate("settings.sync.tooLarge"), { id: SETTINGS_TOO_LARGE_TOAST_ID });
     throw new Error("Settings are larger than the server accepts");
   }
-  await api.put(SETTINGS_PATH, { value });
+  await api.put(SETTINGS_PATH, { value }, { signal });
 }
 
 function parseServerSettingsValue(value: string): {
@@ -332,6 +332,7 @@ export function useSettingsSync() {
     let pushTimer: ReturnType<typeof setTimeout> | null = null;
     let lastPushed = "";
     let pendingUpdatedAt: number | null = null;
+    let rewrite: AbortController | null = null;
 
     const serialize = () => serializeSettings(pickSyncedSettings(useUIStore.getState()));
 
@@ -345,6 +346,8 @@ export function useSettingsSync() {
       pendingUpdatedAt = null;
       writeLocalUpdatedAt(updatedAt);
       lastPushed = settingsFingerprint;
+      // This sends every setting. A start-up write still on its way must not land after it.
+      rewrite?.abort();
       putServerSettingsValue(buildServerSettingsValue(settings, updatedAt)).catch(() => {
         // Server unreachable — next change will retry. We keep `lastPushed`
         // as the failed payload so we only re-send when the user actually
@@ -356,7 +359,11 @@ export function useSettingsSync() {
     // changes made meanwhile, which are pushed as always.
     const rewriteServerSettings = (updatedAt: number) => {
       const timeBefore = readLocalUpdatedAt();
-      putServerSettingsValue(buildServerSettingsValue(pickSyncedSettings(useUIStore.getState()), updatedAt))
+      rewrite = new AbortController();
+      putServerSettingsValue(
+        buildServerSettingsValue(pickSyncedSettings(useUIStore.getState()), updatedAt),
+        rewrite.signal,
+      )
         .then(() => {
           // A change made meanwhile has a newer time of its own.
           if (readLocalUpdatedAt() === timeBefore) writeLocalUpdatedAt(updatedAt);
