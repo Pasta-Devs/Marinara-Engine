@@ -108,9 +108,13 @@ assert.equal(avatarTargetFps({ talking: true, phone: true, underLoad: true }), 3
 assert.equal(avatarTargetFps({ talking: false, phone: false, underLoad: false }), 30);
 assert.equal(avatarTargetFps({ talking: false, phone: true, underLoad: false }), 20);
 assert.equal(avatarTargetFps({ talking: false, phone: true, underLoad: true }), 15);
+// A model on this device needs the graphics chip while it writes (#11698): quiet avatars take a third of their rate.
+assert.equal(avatarTargetFps({ talking: false, phone: false, underLoad: false, modelWriting: true }), 10);
+assert.equal(avatarTargetFps({ talking: false, phone: true, underLoad: true, modelWriting: true }), 5);
+assert.equal(avatarTargetFps({ talking: true, phone: false, underLoad: false, modelWriting: true }), 30);
 // One shared 60 Hz loop, one clock per avatar: the speaking avatar draws at the talking rate while every other
 // avatar stays at the idle rate.
-const drawsPerSecond = (budget: { phone: boolean; underLoad: boolean }) => {
+const drawsPerSecond = (budget: { phone: boolean; underLoad: boolean; modelWriting?: boolean }) => {
   const clocks: AvatarDrawClock[] = [
     { lastDrawMs: 0, talking: true, costMs: 0 },
     { lastDrawMs: 0, talking: false, costMs: 0 },
@@ -129,9 +133,14 @@ const drawsPerSecond = (budget: { phone: boolean; underLoad: boolean }) => {
 assert.deepEqual(drawsPerSecond({ phone: true, underLoad: false }), [30, 20], "a phone's quiet avatar stays at 20");
 assert.deepEqual(drawsPerSecond({ phone: true, underLoad: true }), [30, 15], "and drops to 15 under load");
 assert.deepEqual(drawsPerSecond({ phone: false, underLoad: false }), [30, 30], "desktops idle at 30");
+assert.deepEqual(
+  drawsPerSecond({ phone: false, underLoad: false, modelWriting: true }),
+  [30, 10],
+  "beside a model that writes, only the speaking avatar keeps its rate",
+);
 assert.match(
   client("features/avatars/stage/AvatarStage.tsx"),
-  /for \(const \[ownerId, slot\] of slots\) \{[\s\S]{0,240}if \(!avatarDrawDue\(clock, now, \{ phone, underLoad \}\)\) continue;/u,
+  /for \(const \[ownerId, slot\] of slots\) \{[\s\S]{0,240}if \(!avatarDrawDue\(clock, now, \{ phone, underLoad, modelWriting \}\)\) continue;/u,
   "the stage's one loop asks each avatar's own clock",
 );
 // Load is one draw of every avatar, however the clocks fall into phase. A phone with two avatars that take 8 ms

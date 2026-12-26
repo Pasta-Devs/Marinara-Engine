@@ -319,8 +319,11 @@ export function createAvatarRenderer(): AvatarRenderer {
     update(frame, dtMs) {
       if (fallback) return fallback.update(frame, dtMs);
       if (disposed || paused || !avatar || !options) return;
-      const seconds = Math.max(0, Math.min(0.05, dtMs / 1000));
-      applyFrame(avatar, frame, options, seconds);
+      const elapsed = Math.max(0, Math.min(0.1, dtMs / 1000));
+      const seconds = Math.min(0.05, elapsed);
+      applyFrame(avatar, frame, options, elapsed);
+      // At a low frame rate the rest of the time passes without a drawing, so the motion keeps its speed.
+      if (elapsed > seconds) avatar.advanceParameters(elapsed - seconds);
       draw(seconds);
     },
 

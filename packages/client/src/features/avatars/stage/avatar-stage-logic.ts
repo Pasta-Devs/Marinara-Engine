@@ -103,12 +103,22 @@ export const AVATAR_PHONE_QUERY = "(max-width: 767px), (pointer: coarse)";
 /** Average time (ms) one draw of every avatar takes, above which a phone drops its idle frame rate. */
 const PHONE_LOAD_THRESHOLD_MS = 12;
 
-/** Frames per second the stage draws at. */
-export function avatarTargetFps(options: { talking: boolean; phone: boolean; underLoad: boolean }): number {
+/** What a quiet avatar's rate is divided by while a model on this device writes a reply. */
+const ON_DEVICE_MODEL_IDLE_DIVISOR = 3;
+
+interface AvatarDrawBudget {
+  phone: boolean;
+  underLoad: boolean;
+  /** A model on this device is writing a reply (`isOnDeviceModelWriting`) and needs the graphics chip more. */
+  modelWriting?: boolean;
+}
+
+/** Frames per second the stage draws at. A talking avatar always keeps its rate. */
+export function avatarTargetFps(options: AvatarDrawBudget & { talking: boolean }): number {
   const { fps } = AVATAR_RENDER_BUDGET;
   if (options.talking) return fps.talking;
-  if (!options.phone) return fps.idleDesktop;
-  return options.underLoad ? fps.idlePhoneUnderLoad : fps.idlePhone;
+  const idle = !options.phone ? fps.idleDesktop : options.underLoad ? fps.idlePhoneUnderLoad : fps.idlePhone;
+  return options.modelWriting ? idle / ON_DEVICE_MODEL_IDLE_DIVISOR : idle;
 }
 
 /** One avatar's clock in the stage's shared frame loop. */
@@ -123,11 +133,7 @@ export interface AvatarDrawClock {
 
 /** Whether an avatar draws on this tick of the shared loop. Each avatar keeps its own rate: the speaking one
  *  draws at the talking rate and every other one at the idle rate. */
-export function avatarDrawDue(
-  clock: AvatarDrawClock,
-  nowMs: number,
-  options: { phone: boolean; underLoad: boolean },
-): boolean {
+export function avatarDrawDue(clock: AvatarDrawClock, nowMs: number, options: AvatarDrawBudget): boolean {
   return nowMs - clock.lastDrawMs >= 1000 / avatarTargetFps({ ...options, talking: clock.talking }) - 1;
 }
 

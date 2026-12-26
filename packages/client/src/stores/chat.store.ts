@@ -258,6 +258,8 @@ interface ChatState {
   thinkingBuffers: Map<string, string>;
   /** Per-chat AbortControllers for active generations — keyed by chatId. */
   abortControllers: Map<string, AbortController>;
+  /** Chats whose running generation is answered by a model on this device. Read it with `isOnDeviceModelWriting`. */
+  onDeviceModelChatIds: Set<string>;
   /** Chats whose reply is complete while an Illustrator image finishes on the existing SSE tail. */
   backgroundIllustrationChatIds: Set<string>;
   /**
@@ -335,6 +337,8 @@ interface ChatState {
   setMariPhase: (chatId: string, phase: "thinking" | "updating" | "idle") => void;
   setMariDraft: (chatId: string, draft: string | null) => void;
   setAbortController: (chatId: string, controller: AbortController | null, targetMessageId?: string) => void;
+  /** Whether a model on this device answers the chat's running generation; the generation's end forgets it. */
+  setOnDeviceModelWriting: (chatId: string, writing: boolean) => void;
   setBackgroundIllustration: (chatId: string, pending: boolean) => void;
   setNarrationSaved: (chatId: string, saved: boolean) => void;
   stopGeneration: (chatId?: string) => void;
@@ -407,6 +411,20 @@ interface ChatState {
   reset: () => void;
 }
 
+/**
+ * Whether a model on this device (lib/on-device-model.ts) is writing a reply now, in any chat: from the start of the
+ * generation, the wait for its first word included, to its end. The window then draws less, because the model needs
+ * the same processor and graphics chip. A reply still waiting out its presence delay has not reached the model yet,
+ * and one with only a picture or a clip left is done with it.
+ */
+export function isOnDeviceModelWriting(
+  state: Pick<ChatState, "onDeviceModelChatIds" | "perChatDelayed" | "backgroundIllustrationChatIds">,
+): boolean {
+  return [...state.onDeviceModelChatIds].some(
+    (chatId) => !state.perChatDelayed.has(chatId) && !state.backgroundIllustrationChatIds.has(chatId),
+  );
+}
+
 export const useChatStore = create<ChatState>()(
   subscribeWithSelector((set, get) => ({
     activeChatId: readStoredText(STORAGE_KEY) || null,
@@ -432,6 +450,7 @@ export const useChatStore = create<ChatState>()(
     thinkingBuffer: "",
     thinkingBuffers: new Map(),
     abortControllers: new Map(),
+    onDeviceModelChatIds: new Set(),
     backgroundIllustrationChatIds: new Set(),
     narrationSavedChatIds: new Set(),
     regenerateMessageId: null,
@@ -604,9 +623,12 @@ export const useChatStore = create<ChatState>()(
     setAbortController: (chatId, controller, targetMessageId) =>
       set((state) => {
         const abortControllers = new Map(state.abortControllers);
+        // Whichever generation ends or starts here, the last one's answer to "is it a model on this device?" is over.
+        const onDeviceModelChatIds = new Set(state.onDeviceModelChatIds);
+        onDeviceModelChatIds.delete(chatId);
         if (!controller) {
           abortControllers.delete(chatId);
-          return { abortControllers };
+          return { abortControllers, onDeviceModelChatIds };
         }
 
         if (targetMessageId) generationTargets.set(controller, targetMessageId);
@@ -620,11 +642,20 @@ export const useChatStore = create<ChatState>()(
         regenerateMessageIds.delete(chatId);
         return {
           abortControllers,
+          onDeviceModelChatIds,
           backgroundIllustrationChatIds,
           narrationSavedChatIds,
           regenerateMessageIds,
           ...(state.activeChatId === chatId ? { regenerateMessageId: null } : {}),
         };
+      }),
+    setOnDeviceModelWriting: (chatId, writing) =>
+      set((state) => {
+        if (state.onDeviceModelChatIds.has(chatId) === writing) return state;
+        const next = new Set(state.onDeviceModelChatIds);
+        if (writing) next.add(chatId);
+        else next.delete(chatId);
+        return { onDeviceModelChatIds: next };
       }),
     setBackgroundIllustration: (chatId, pending) =>
       set((state) => {
@@ -1158,6 +1189,7 @@ export const useChatStore = create<ChatState>()(
         thinkingBuffer: "",
         thinkingBuffers: new Map(),
         abortControllers: new Map(),
+        onDeviceModelChatIds: new Set(),
         backgroundIllustrationChatIds: new Set(),
         narrationSavedChatIds: new Set(),
         regenerateMessageId: null,

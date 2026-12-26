@@ -313,6 +313,8 @@ Each avatar type's drawing code downloads only the first time an avatar of that 
 | Frames per second while idle | 20, or 15 when the phone is busy | 30 |
 | Sharpness (pixel ratio) | up to 1.5× | up to 2× |
 
+While a model on the same device writes a reply, for example the **Built-in model**, idle avatars draw a third as many frames per second. That leaves more of the graphics card for the model.
+
 A chat shows every configured, enabled avatar in the order of its characters, then your persona. Size and arrange the cast to suit your screen. Avatars stop drawing while the tab is hidden, the window is in the background, the Appearance settings are open, or the chat is off screen or covered by a panel or editor. With **Reduce Ambient Animations & Effects** or your device's reduced-motion setting on, avatars still change faces and move mouths but skip breathing, swaying and waiting poses.
 
 ## Related guides
