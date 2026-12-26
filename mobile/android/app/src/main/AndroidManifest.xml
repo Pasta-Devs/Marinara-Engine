@@ -42,8 +42,9 @@
       FOREGROUND_SERVICE and FOREGROUND_SERVICE_DATA_SYNC (no dialog): the Engine on this phone finishes a reply after the
       person has left the app (BackgroundWork.java). Android 14 and later want the second one, for the service's type.
       WAKE_LOCK (no dialog): the processor stays awake for that reply while the screen is off, an hour at most.
-      POST_NOTIFICATIONS (Android 13 and later): the app never asks for it, and the service runs without it. Without this
-      line nobody could switch the service's notification on in Android's settings.
+      POST_NOTIFICATIONS (Android 13 and later): for the notification that a reply is ready. The app asks when the person
+      turns one of the Engine's System Notifications switches on. The service runs without it, and shows its own
+      notification with it.
     -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />

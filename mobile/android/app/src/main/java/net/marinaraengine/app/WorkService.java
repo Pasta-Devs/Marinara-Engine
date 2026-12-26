@@ -22,8 +22,9 @@ import androidx.core.content.ContextCompat;
  * onTimeout() has a few seconds to stop this one.
  *
  * <p>Android demands a notification. From Android 12 it shows it only after ten seconds, so a short reply shows none.
- * From Android 13 an app may show notifications only after the person allowed it, and this one never asks: without that
- * the service runs all the same, and Android's list of active apps names it. UI thread.
+ * From Android 13 an app may show notifications only after the person allowed it, and this one asks only for the
+ * notification that a reply is ready (ReplyNotifications): without that the service runs all the same, and Android's list
+ * of active apps names it. UI thread.
  */
 public final class WorkService extends Service {
 
@@ -90,6 +91,12 @@ public final class WorkService extends Service {
         return null;
     }
 
+    /** What a tap on a notification does: it opens the app where it was, and tells it nothing. */
+    static PendingIntent openApp(Context context) {
+        Intent open = new Intent(context, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        return PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE);
+    }
+
     private Notification notification() {
         NotificationManagerCompat.from(this).createNotificationChannel(
             new NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
@@ -97,12 +104,11 @@ public final class WorkService extends Service {
                 .setShowBadge(false)
                 .build()
         );
-        Intent open = new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         return new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(getColor(R.color.accent))
             .setContentTitle(getString(R.string.work_title))
-            .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(openApp(this))
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setOngoing(true)
             .setShowWhen(false)

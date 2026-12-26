@@ -22,6 +22,8 @@
 //   the User-Agent holds the app's name;
 // - the Engine on this machine: the phone's Engine stops, and neither that Engine's page nor a frame of the app's own
 //   page inside it can start it again; the next launch opens that Engine;
+// - the app's notifications from that Engine's page: the client's switch has Android ask, a no is named there and not
+//   asked again, and after a yes in Android's settings a reply that ends behind Home gets one;
 // - back to the phone; the renderer ended three times in a row; a start that fails, then the other Engine and back; a
 //   WebView that is too old;
 // - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. Its core's
@@ -40,6 +42,11 @@ import {
   ACTIVITY,
   adb,
   ADB,
+  allowLocalNetwork,
+  answerQuestion,
+  asked,
+  ASKS_TO_NOTIFY,
+  closeWelcomes,
   driver,
   forwardDriver,
   homeWatch,
@@ -49,13 +56,25 @@ import {
   openPage,
   PACKAGE,
   pidOf,
+  replyNotifications,
   ROAD,
   SECRET,
+  sendMessage,
   sleep,
   startApp,
+  startProvider,
   state,
   waitFor,
 } from "./emulator-kit.mjs";
+import {
+  api,
+  click as clickOne,
+  MESSAGE_BOX,
+  NOTIFICATION_TEXTS,
+  openReplySwitch,
+  replySwitch,
+  tapReplySwitch,
+} from "./interface-cases.mjs";
 
 const APP_ORIGIN = "https://localhost";
 const DEVTOOLS_PORT = 9346;
@@ -414,6 +433,7 @@ report.screen = lightenDrawing();
 adb("shell", "wm", "density", "240");
 adb("logcat", "-c");
 await installApp(apk);
+allowLocalNetwork();
 
 await part("a fresh install shows one button, and the connect box in its place after a tap", async () => {
   launch();
@@ -804,6 +824,82 @@ await part("this phone again while its Engine still runs, then the Engine on the
   await typeAndTap(drafts.other.text, toStart);
   const back = await choices();
   assert.deepEqual([back.view, back.address], ["start", ENGINE], "the start button, and the address is still there");
+});
+
+await part("notifications from the Engine on the other device: a no, then a yes in Android's settings", async () => {
+  await openBox();
+  await tap(strings.connect);
+  await home(ENGINE);
+  // That Engine runs on this machine, and so does the provider.
+  const provider = await startProvider();
+  try {
+    const make = async (/** @type {string} */ path, /** @type {object} */ body) => {
+      const { status, json } = await api(shown(), "POST", path, body);
+      assert.equal(status, 200, js(json));
+      return json.id;
+    };
+    const connectionId = await make("/api/connections", {
+      name: "QC provider",
+      provider: "custom",
+      baseUrl: `http://127.0.0.1:${provider.port}/v1`,
+      apiKey: "qc-not-a-key",
+      model: "qc-model",
+    });
+    const characterIds = [await make("/api/characters", { data: { name: "Ada" } })];
+    const chatId = await make("/api/chats", { name: "QC reply", mode: "roleplay", characterIds, connectionId });
+    // The client writes down the chat that it shows as its page goes.
+    await click("button", "Home");
+    await sleep(500);
+    await shown().run(`localStorage.setItem("marinara-active-chat-id", ${js(chatId)}), true`);
+    await shown().send("Page.reload");
+    await waitFor("the chat's message box", () => shown().run(`Boolean(${MESSAGE_BOX}?.offsetParent)`));
+
+    await openReplySwitch(shown());
+    const says = async (/** @type {string} */ notice) =>
+      waitFor(`the client to say "${notice}"`, async () => {
+        const now = await replySwitch(shown());
+        return now.notices.some((/** @type {string} */ one) => one.includes(notice)) && now;
+      });
+    if (ASKS_TO_NOTIFY) {
+      assert.equal((await replySwitch(shown())).permission, "default");
+      assert.equal(asked(), false, "nothing has asked yet");
+      await tapReplySwitch(shown());
+      await answerQuestion(false);
+      const refused = await says(NOTIFICATION_TEXTS.blocked);
+      // The client's note about this Engine's password lies over it.
+      await clickOne(shown(), "Dismiss");
+      await sleep(500);
+      screenshot("notifications-refused");
+      assert.deepEqual([refused.on, refused.permission], [false, "denied"]);
+      await tapReplySwitch(shown());
+      await sleep(3_000);
+      assert.equal(asked(), false, "Android asks once");
+      assert.equal((await replySwitch(shown())).on, false);
+      // As a person does in Android's settings, away from the app.
+      adb("shell", "input", "keyevent", "KEYCODE_HOME");
+      adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS");
+      launch();
+      await waitFor("the page to hear of it", async () => (await replySwitch(shown())).permission === "granted");
+    }
+    await tapReplySwitch(shown());
+    assert.equal((await says(NOTIFICATION_TEXTS.on)).on, true);
+    await click("button", "Close panel");
+    await closeWelcomes(shown());
+
+    // Android 15 cuts the app's connections some seconds after it left the screen (mobile/README.md), so this one is short.
+    const answered = await sendMessage(shown(), provider, "behind Home [for 2]");
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    await answered();
+    assert.deepEqual(replyNotifications(), [
+      { title: "New message from Ada", text: "Open Marinara to read it.", tag: `marinara-chat-${chatId}` },
+    ]);
+    launch();
+    await waitFor("the app in front", inFront, 20_000);
+  } finally {
+    provider.close();
+  }
+  changeServer();
+  assert.equal((await choices()).view, "start");
 });
 
 await part("back to this phone, with data; then the web views' process ends three times in a row", async () => {

@@ -4,7 +4,18 @@
 // dependencies.
 import { execFileSync } from "node:child_process";
 import { connect } from "node:net";
-import { homeWatch, round, sleep, spread, startProvider, TICKER, waitFor } from "./interface-cases.mjs";
+import {
+  click,
+  clickThrough,
+  homeWatch,
+  MESSAGE_BOX,
+  round,
+  sleep,
+  spread,
+  startProvider,
+  TICKER,
+  waitFor,
+} from "./interface-cases.mjs";
 
 export { homeWatch, round, sleep, spread, startProvider, TICKER, waitFor };
 
@@ -22,6 +33,9 @@ export const SECRET = "marinara_app_interface";
 
 /** @param {string[]} args */
 export const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", timeout: 120_000, maxBuffer: 64e6 }).trim();
+
+/** The device's Android, by its API level. */
+const SDK = Number(adb("shell", "getprop", "ro.build.version.sdk"));
 
 /**
  * Whether the core's channels go over sockets on this device, as in a release build. A run with the debug build's switch
@@ -240,6 +254,11 @@ export async function installApp(apk) {
   );
 }
 
+/** From Android 17 on an app needs a permission to reach this machine. emulator-local-network.mjs has the app ask for it. */
+export function allowLocalNetwork() {
+  if (SDK >= 37) adb("shell", "pm", "grant", PACKAGE, "android.permission.ACCESS_LOCAL_NETWORK");
+}
+
 /** @param {string[]} extras */
 export const startApp = (...extras) => adb("shell", "am", "start", "-W", "-n", ACTIVITY, ...extras);
 /**
@@ -262,6 +281,78 @@ export function screenTree() {
   const xml = adb("shell", `rm -f ${file}; uiautomator dump ${file} >/dev/null; cat ${file}`);
   if (!xml.includes("<hierarchy")) throw new Error("no screen dump");
   return xml;
+}
+
+/** Closes what the client shows a person once: the tutorial, then a note about the version or the season. @param {Awaited<ReturnType<typeof openPage>>} page */
+export async function closeWelcomes(page) {
+  for (let round = 0; round < 3; round += 1) {
+    for (const name of ["Skip Tutorial", "Got it"]) await click(page, name);
+    await sleep(700);
+  }
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape" });
+}
+
+/**
+ * Sends a message in the chat that the client shows, as a person does. Answers, once the provider has the call for the
+ * reply, with what waits until the client has the whole reply and has told the app of it.
+ * @param {Awaited<ReturnType<typeof openPage>>} page
+ * @param {Awaited<ReturnType<typeof startProvider>>} provider
+ * @param {string} text
+ */
+export async function sendMessage(page, provider, text) {
+  const replies = await page.run(`(() => {
+    if (!("qcReplies" in window)) {
+      window.qcReplies = 0;
+      addEventListener("marinara:generation-complete", () => (qcReplies += 1));
+    }
+    ${MESSAGE_BOX}.focus();
+    return qcReplies;
+  })()`);
+  const calls = provider.calls.length;
+  await page.send("Input.insertText", { text });
+  await clickThrough(page, "Send");
+  await waitFor("the provider's call", () => provider.calls.length > calls, 30_000, 50);
+  return async () => {
+    await waitFor("the whole reply in the client", () => page.run(`qcReplies > ${replies}`), 60_000);
+    await sleep(2_000);
+  };
+}
+
+// The app's notifications
+
+/** Whether an app has to ask before it notifies: from Android 13 on. */
+export const ASKS_TO_NOTIFY = SDK >= 33;
+/** Whether one of Android's permission questions is on the screen. */
+export const asked = () => /mCurrentFocus=.*GrantPermissionsActivity/.test(adb("shell", "dumpsys", "window"));
+/** Answers Android's permission question by a tap. @param {boolean} yes */
+export async function answerQuestion(yes) {
+  const button = new RegExp(
+    `resource-id="[^"]*:id/permission_${yes ? "allow" : "deny"}_button"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`,
+  );
+  const bounds = await waitFor("Android's question", () => button.exec(screenTree()), 60_000, 1_000);
+  const [left = 0, top = 0, right = 0, bottom = 0] = bounds.slice(1).map(Number);
+  adb("shell", "input", "tap", String((left + right) >> 1), String((top + bottom) >> 1));
+  await waitFor("Android's question to go", () => !asked(), 20_000);
+}
+/**
+ * The notifications of finished replies that Android shows now, not the one of the work that goes on (WorkService.java),
+ * and not the line that Android itself puts over several of an app's.
+ */
+export function replyNotifications() {
+  const [, shown = ""] = adb("shell", "dumpsys", "notification", "--noredact").split(/^ {2}Notification List:$/m);
+  return shown
+    .split(/^ {4}NotificationRecord\(/m)
+    .slice(1)
+    .filter(
+      (record) =>
+        record.includes(`pkg=${PACKAGE} `) && /Notification\(channel=replies (?!.*GROUP_SUMMARY)/.test(record),
+    )
+    .map((record) => ({
+      title: /android\.title=String \((.*)\)$/m.exec(record)?.[1],
+      text: /android\.text=String \((.*)\)$/m.exec(record)?.[1],
+      tag: / tag=(\S*) /.exec(record)?.[1],
+    }));
 }
 
 // DevTools

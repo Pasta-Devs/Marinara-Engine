@@ -161,6 +161,15 @@ class QCTestCase: XCTestCase {
         return (status.count > 1 ? Int(status[1]) ?? 0 : 0, Data(exchange.received[end.upperBound...]))
     }
 
+    // MARK: This machine
+
+    /// What this machine sees of the app and the simulator does not (mobile/scripts/ios-sites.mjs).
+    func host(_ path: String) throws -> [String: Any] {
+        let (status, data) = try http(Self.sitePort, "GET", path)
+        guard status == 200 else { throw QCError("\(path) answered \(status)") }
+        return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+    }
+
     // MARK: The app's test driver
 
     private func driver(_ method: String, _ path: String, json: [String: Any]? = nil) throws -> [String: Any] {
@@ -179,6 +188,11 @@ class QCTestCase: XCTestCase {
     }
 
     func state() throws -> [String: Any] { try driver("GET", "/state") }
+
+    /// The app's notifications that iOS shows now: the id, title and body of each.
+    func notifications() throws -> [[String: String]] {
+        try driver("GET", "/notifications")["shown"] as? [[String: String]] ?? []
+    }
 
     /// How many of the app's log lines in this launch hold a text, or are that text when `exactly`.
     func logged(_ text: String, exactly: Bool = false) throws -> Int {
@@ -399,6 +413,115 @@ class QCTestCase: XCTestCase {
                 + "width: innerWidth, height: innerHeight }; probe.remove(); return insets"
         )
         return (value as? [String: Any] ?? [:]).compactMapValues { ($0 as? NSNumber)?.doubleValue }
+    }
+
+    // MARK: The client
+
+    /// Clicks the client's controls one after another, each by how its name begins (interface-cases.mjs, clickThrough).
+    func click(_ names: String...) throws {
+        for name in names {
+            try waitFor("the client's button \(name)", timeout: 30) { try clickOne(name) }
+        }
+    }
+
+    /// Loads the interface again, which then shows what the test made behind its back.
+    func reload() throws {
+        try js("window.qcOld = true; setTimeout(() => location.reload()); return true")
+        try waitFor("the page to go") { try js("return !window.qcOld") as? Bool == true }
+        try waitForInterface()
+    }
+
+    /// The client covers a chat with a note and then with its help, each once, until a tap closes it: on a phone a tap on
+    /// the help's own button, and on an iPad one anywhere.
+    func uncover() throws {
+        _ = try clickOne("Got it") || clickOne("Tap a section you want")
+        try js("document.querySelector('[data-chat-help-overlay]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true")
+    }
+
+    func waitForInterface() throws {
+        try waitFor("the interface", timeout: 90) {
+            try uncover()
+            return try js("return Boolean(document.querySelector('[aria-label=\"Home\"]'))") as? Bool == true
+        }
+        pause(2)
+    }
+
+    /// Opens one of the client's panels, which a launch may open again by itself: its button in the menu then closes it.
+    func openPanel(_ name: String) throws {
+        let place = name == "Chats" ? "[aria-label='Close chats']" : "[data-component=RightPanel][aria-label='\(name)']"
+        let there = "return Boolean([...document.querySelectorAll(\(quote(place)))].some((one) => one.checkVisibility()))"
+        try waitFor("the client's panel \(name)", timeout: 60) {
+            if try js(there) as? Bool == true { return true }
+            // The iPad's bar has a button for each panel, and the iPhone's has them in its menu.
+            if try js("return innerWidth < 768") as? Bool == true {
+                _ = try clickOne("More")
+                pause(0.5)
+            }
+            _ = try clickOne(name)
+            pause(1)
+            return try js(there) as? Bool == true
+        }
+    }
+
+    func clickOne(_ name: String) throws -> Bool {
+        try js("""
+            const found = [...document.querySelectorAll("button, [role=button], [role=menuitem], [role=tab], a")].find((one) =>
+              one.checkVisibility() && (one.getAttribute("aria-label") || one.innerText.trimStart() || one.title).startsWith(\(quote(name))));
+            found?.click();
+            return Boolean(found);
+            """) as? Bool == true
+    }
+
+    @discardableResult
+    func make(_ path: String, _ body: [String: Any]) throws -> String {
+        try XCTUnwrap((api("POST", path, body) as? [String: Any])?["id"] as? String)
+    }
+
+    /// A request of the page's own to the Engine.
+    @discardableResult
+    func api(_ method: String, _ path: String, _ body: [String: Any]? = nil) throws -> Any? {
+        let sent = try body.map { String(decoding: try JSONSerialization.data(withJSONObject: $0), as: UTF8.self) }
+        return try js("""
+            const answer = await fetch(\(quote(path)), { method: \(quote(method)), body: \(sent.map(quote) ?? "undefined"),
+              headers: { "x-marinara-csrf": "1"\(sent == nil ? "" : ", \"content-type\": \"application/json\"") } });
+            const text = await answer.text();
+            if (!answer.ok) throw new Error(answer.status + " " + text);
+            return text ? JSON.parse(text) : null;
+            """)
+    }
+
+    /// Opens the client's settings at the app's own switch for finished replies (interface-cases.mjs, openReplySwitch).
+    func openReplySwitch() throws {
+        try openPanel("Settings")
+        try click("General")
+        try waitFor("the switch for finished replies") {
+            try js("""
+                const one = document.querySelector("#settings-control-mobile-generation-notifications [role=switch]");
+                if (!one?.checkVisibility()) return void document.querySelector("#settings-topic-notifications")?.click();
+                one.scrollIntoView({ block: "center" });
+                return true;
+                """) as? Bool == true
+        }
+        pause(1)
+    }
+
+    func tapReplySwitch() throws {
+        try js("document.querySelector('#settings-control-mobile-generation-notifications [role=switch]').click(); return true")
+    }
+
+    /// What that switch and the app say: "off default" before iOS has asked. `notice` is a text of the client's to wait for.
+    func replySwitch(after notice: String? = nil) throws -> String {
+        if let notice {
+            try waitFor("the client to say \"\(notice)\"", timeout: 30) {
+                try js("""
+                    return [...document.querySelectorAll("[data-sonner-toast]")].some((one) => one.innerText.includes(\(quote(notice))));
+                    """) as? Bool == true
+            }
+        }
+        return try js("""
+            const one = document.querySelector("#settings-control-mobile-generation-notifications [role=switch]");
+            return (one.getAttribute("aria-checked") === "true" ? "on " : "off ") + MarinaraAndroid.getNotificationPermission();
+            """) as? String ?? ""
     }
 
     // MARK: System prompts
