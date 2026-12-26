@@ -14,7 +14,6 @@
     "scripts/regressions/autonomous-check-storage.regression.ts",
     "scripts/regressions/autonomous-individual-cadence.regression.ts",
     "scripts/regressions/autonomous-scheduler-gate.regression.ts",
-    "scripts/regressions/background-translation.regression.ts",
     "scripts/regressions/capability-achievements.regression.ts",
     "scripts/regressions/capability-agent-lorebook-binding.regression.ts",
     "scripts/regressions/capability-agent-runtime.regression.ts",

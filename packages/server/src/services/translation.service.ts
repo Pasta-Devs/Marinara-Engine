@@ -6,16 +6,24 @@ import { createConnectionsStorage } from "./storage/connections.storage.js";
 import { createChatsStorage } from "./storage/chats.storage.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { parseExtra } from "./generation/prompt-attachments.js";
+import type { ChatOptions } from "./llm/base-provider.js";
 import { createLLMProvider } from "./llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "./llm/connection-fallback-provider.js";
+import {
+  withAlwaysOnThinkingHeadroom,
+  withConnectionThinkingHeadroom,
+} from "./generation/agent-generation-parameters.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "./generation/generation-parameters.js";
+import { clampGenerationMaxOutputTokens, resolveThinkingHeadroom } from "./generation/output-token-limits.js";
 import {
   DEFAULT_TRANSLATION_SYSTEM_PROMPT,
   PROVIDERS,
   localAuthProviderBaseUrl,
   buildGameTranslationSource,
   resolveTranslationSystemPrompt,
+  isClaudeAlwaysThinkingMediumDefaultModel,
   isStoredSecretPlaceholder,
+  relevantGenerationParameters,
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   type TranslationConfig,
 } from "@marinara-engine/shared";
@@ -129,6 +137,47 @@ export async function translateGeneratedMessage(
   );
 }
 
+type StoredReasoning = Pick<ChatOptions, "reasoningEffort" | "enabledParameters">;
+
+function sendsThinkingLevel({ reasoningEffort }: StoredReasoning): boolean {
+  return !!reasoningEffort && reasoningEffort !== "none";
+}
+
+/**
+ * Claude Opus 5.5, Opus 5.6 and Sonnet 5.6 think whatever the setting says. The Anthropic provider adds Medium's room to
+ * the limit when no level is saved, but less for Low and none when the level is switched off, so a translation adds
+ * Medium's room itself in those two cases.
+ */
+function needsClaudeThinkingRoom(conn: { provider: string; model: string }, stored: StoredReasoning): boolean {
+  return (
+    conn.provider === "anthropic" &&
+    isClaudeAlwaysThinkingMediumDefaultModel(conn.model) &&
+    (stored.reasoningEffort === "low" || stored.enabledParameters?.reasoningEffort === false)
+  );
+}
+
+/**
+ * The connection's Max Tokens plus room for thinking, which most providers take from the same limit: without it a long
+ * translation stops mid-sentence (#11733). The room is sized for the level this request sends, or for the model's own
+ * level when it thinks without one. A model without a Reasoning Effort setting keeps the plain limit.
+ */
+function translationMaxTokens(
+  conn: { provider: string; model: string; maxTokensOverride: number | null; defaultParameters: unknown },
+  stored: StoredReasoning,
+  defaultMaxTokens: number,
+): number {
+  const { provider, model, maxTokensOverride } = conn;
+  const capped = (maxTokens: number) =>
+    clampGenerationMaxOutputTokens({ provider, model, maxTokens, maxTokensOverride });
+  const maxTokens = capped(resolveStoredMaxTokens(conn.defaultParameters, defaultMaxTokens));
+  if (needsClaudeThinkingRoom(conn, stored)) return capped(maxTokens + resolveThinkingHeadroom("medium", maxTokens));
+  const withHeadroom =
+    sendsThinkingLevel(stored) && relevantGenerationParameters({ provider, model }).has("reasoningEffort")
+      ? withConnectionThinkingHeadroom
+      : withAlwaysOnThinkingHeadroom;
+  return withHeadroom({ provider, model, maxTokens, reasoningEffort: stored.reasoningEffort, maxTokensOverride });
+}
+
 // AI Translation (via configured LLM connection)
 async function translateWithAI(
   input: z.infer<typeof translateSchema>,
@@ -178,7 +227,7 @@ async function translateWithAI(
     input.systemPrompt?.trim() || DEFAULT_TRANSLATION_SYSTEM_PROMPT,
     input.targetLanguage,
   );
-  const { enabledParameters } = resolveStoredChatOptions(conn.defaultParameters, conn.provider, conn.model);
+  const stored = resolveStoredChatOptions(conn.defaultParameters, conn.provider, conn.model);
   logDebugOverride(
     input.debugMode === true || isDebugAgentsEnabled(),
     "[translate] system=%s user=%s",
@@ -200,8 +249,14 @@ async function translateWithAI(
       model: conn.model,
       debugMode: input.debugMode,
       temperature: 0.3,
-      maxTokens: resolveStoredMaxTokens(conn.defaultParameters, provider.maxTokensOverrideValue ?? 4096),
-      enabledParameters: { maxTokens: enabledParameters?.maxTokens },
+      maxTokens: translationMaxTokens(conn, stored, provider.maxTokensOverrideValue ?? 4096),
+      reasoningEffort: stored.reasoningEffort,
+      enableThinking: sendsThinkingLevel(stored),
+      enabledParameters: {
+        // Anthropic requires a limit, and the provider sets one here only when a level is sent.
+        maxTokens: needsClaudeThinkingRoom(conn, stored) || stored.enabledParameters?.maxTokens,
+        reasoningEffort: stored.enabledParameters?.reasoningEffort,
+      },
     },
   );
 
