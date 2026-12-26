@@ -5,6 +5,8 @@
 // that would save the data in another storage format than the app's is neither built nor started. What the Engine's
 // server asks of the shell (desktop/source-requests.mjs) changes nothing without a press in the shell's own question,
 // and Professor Mari's reason in it cannot pass for the app's words.
+// regression-layout: source-path the app's storage check reads the version out of this file's text, so the real file
+// is one of its cases.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";

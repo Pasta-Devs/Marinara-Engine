@@ -4,6 +4,7 @@
 // list it was checked against and pnpm there. `mari source` only asks the app's shell, and the app restarts the Engine
 // after her run has ended. With source mode off, and in a checkout, see direct-mari-file-flags.regression.ts; the phone
 // is in server/web-core-refused-callers.regression.ts.
+// regression-layout: source-path the paths are those of a small made-up copy, which her tools read and change.
 import assert from "node:assert/strict";
 import {
   existsSync,
