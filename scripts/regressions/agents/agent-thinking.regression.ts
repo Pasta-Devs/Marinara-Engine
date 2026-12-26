@@ -292,7 +292,7 @@ const cases: RegressionCase[] = [
 ];
 
 // ── A call its fallback connection answers: the failed connection's thinking is not the answer's (#11767) ─────────────
-const withBackup = (primary: () => Answer, fallback: () => Answer) => {
+const withBackup = (primary: () => Answer, fallback: () => Answer, onNotice?: () => void) => {
   const notices: GenerationFallbackNotice[] = [];
   const provider = new ConnectionFallbackProvider(
     new ScriptedProvider(primary),
@@ -306,7 +306,10 @@ const withBackup = (primary: () => Answer, fallback: () => Answer) => {
       model: "backup-model",
     },
     "agents",
-    (notice) => void notices.push(notice),
+    (notice) => {
+      notices.push(notice);
+      onNotice?.();
+    },
   );
   return { provider, notices };
 };
@@ -352,6 +355,26 @@ cases.push(
       );
       await assert.rejects(completeAgentCall(context, [tracker], provider, [], { model: "fixture" }), /Also lost/u);
       assert.deepEqual(thoughts(), [{ stage: "error", thinking: "Fallback idea." }]);
+    },
+  },
+  {
+    name: "a call stopped before its fallback is asked still shows what the first connection thought",
+    run: async () => {
+      const stop = new AbortController();
+      const { context, thoughts } = debugging({ signal: stop.signal });
+      let asked = false;
+      const { provider, notices } = withBackup(
+        () => ({ thinking: "Failed idea.", fails: new Error("Connection lost") }),
+        () => {
+          asked = true;
+          return { content: "{}" };
+        },
+        () => stop.abort(),
+      );
+      await assert.rejects(completeAgentCall(context, [tracker], provider, [], { model: "fixture" }));
+      assert.equal(notices.length, 1);
+      assert.equal(asked, false);
+      assert.deepEqual(thoughts(), [{ stage: "error", thinking: "Failed idea." }]);
     },
   },
 );
