@@ -49,6 +49,12 @@ export interface GameDmScreenData {
   /** The story plan step the game is at now (metadata.gameDmBeat). */
   beat?: number | null;
   fights?: GameDmFight[];
+  /** An Experience's objectives, shown as the story plan when the DM wrote none. */
+  objectives?: Array<{ title: string; text?: string; done: boolean; progress?: { at: number; goal: number } }>;
+  /** An Experience's prepared fights. */
+  moduleFights?: Array<{ id: string; name: string; text: string }>;
+  /** The places the game knows. */
+  places?: Array<{ name: string; emoji?: string; description?: string }>;
 }
 
 interface GameDmScreenProps {
@@ -130,6 +136,8 @@ export function GameDmScreen({
   const [notesDraft, setNotesDraft] = useState(notes);
   useEffect(() => setNotesDraft(notes), [notes]);
   const [query, setQuery] = useState("");
+  const [placeQuery, setPlaceQuery] = useState("");
+  const [fightQuery, setFightQuery] = useState("");
   const [roll, setRoll] = useState<number | null>(null);
 
   const partyNames = useMemo(() => screen.party.map((member) => member.name), [screen.party]);
@@ -173,6 +181,19 @@ export function GameDmScreen({
     draft.setText(text.replace(/\n{3,}/gu, "\n\n").trim());
   };
   const fights = screen.fights ?? [];
+  const objectives = screen.objectives ?? [];
+  const moduleFights = useMemo(() => {
+    const q = fightQuery.trim().toLowerCase();
+    return (screen.moduleFights ?? []).filter(
+      (fight) => !q || fight.name.toLowerCase().includes(q) || fight.text.toLowerCase().includes(q),
+    );
+  }, [fightQuery, screen.moduleFights]);
+  const places = useMemo(() => {
+    const q = placeQuery.trim().toLowerCase();
+    return (screen.places ?? []).filter(
+      (place) => !q || place.name.toLowerCase().includes(q) || (place.description ?? "").toLowerCase().includes(q),
+    );
+  }, [placeQuery, screen.places]);
   const dropFight = (id: string) => void save({ gameDmFights: fights.filter((fight) => fight.id !== id) });
 
   const section = (id: typeof tab, node: ReactNode, className?: string) => (
@@ -310,7 +331,33 @@ export function GameDmScreen({
           </button>
         )}
       </div>
-      {steps.length === 0 ? (
+      {steps.length === 0 && objectives.length > 0 ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-[0.625rem] text-[var(--muted-foreground)]">{t("game.dm.screen.fromExperience")}</p>
+          <ul className="flex flex-col gap-1">
+            {objectives.map((objective) => (
+              <li key={objective.title} className="flex items-start gap-2 px-1.5 py-1 text-xs">
+                {objective.done ? (
+                  <Check size={13} className="mt-px shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
+                ) : (
+                  <Circle size={13} className="mt-px shrink-0" aria-hidden="true" />
+                )}
+                <span className={cn("min-w-0 flex-1", objective.done && "text-[var(--muted-foreground)]")}>
+                  <span className="font-medium text-[var(--foreground)]">{objective.title}</span>
+                  {objective.text && (
+                    <span className="block text-[0.6875rem] text-[var(--muted-foreground)]">{objective.text}</span>
+                  )}
+                </span>
+                {objective.progress && (
+                  <span className="shrink-0 text-[0.6875rem] tabular-nums text-[var(--muted-foreground)]">
+                    {t("game.dm.screen.progress", { at: objective.progress.at, goal: objective.progress.goal })}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : steps.length === 0 ? (
         <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("game.dm.screen.noPlan")}</p>
       ) : (
         <ol className="flex flex-col gap-0.5">
@@ -434,6 +481,19 @@ export function GameDmScreen({
     </section>
   );
 
+  const searchField = (value: string, onChange: (value: string) => void, label: string) => (
+    <label className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] px-2.5 ring-1 ring-[var(--border)] focus-within:ring-[var(--primary)]/40">
+      <Search size={12} className="text-[var(--muted-foreground)]" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={label}
+        className="min-h-8 w-full bg-transparent text-xs text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
+      />
+    </label>
+  );
+
   const personRow = (person: GameDmScreenData["people"][number]) => (
     <li key={person.name} className="flex items-center gap-2 px-2.5 py-1.5">
       <span aria-hidden="true" className="w-4 text-center">
@@ -476,18 +536,7 @@ export function GameDmScreen({
           {t("game.dm.screen.addPerson")}
         </button>
       </div>
-      {screen.people.length > 6 && (
-        <label className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] px-2.5 ring-1 ring-[var(--border)] focus-within:ring-[var(--primary)]/40">
-          <Search size={12} className="text-[var(--muted-foreground)]" aria-hidden="true" />
-          <span className="sr-only">{t("game.dm.screen.findPerson")}</span>
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("game.dm.screen.findPerson")}
-            className="min-h-8 w-full bg-transparent text-xs text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
-          />
-        </label>
-      )}
+      {screen.people.length > 6 && searchField(query, setQuery, t("game.dm.screen.findPerson"))}
       {screen.people.length === 0 ? (
         <p className="text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.noPeople")}</p>
       ) : (
@@ -527,10 +576,103 @@ export function GameDmScreen({
     </section>
   );
 
+  const placesBox =
+    (screen.places?.length ?? 0) > 0 ? (
+      <section className="flex min-h-0 flex-col gap-2">
+        <h3 className={TITLE}>
+          {t("game.dm.screen.places")}
+          <span className="ml-1 font-normal normal-case tracking-normal">
+            {t("game.dm.screen.count", { count: screen.places!.length })}
+          </span>
+        </h3>
+        {screen.places!.length > 6 && searchField(placeQuery, setPlaceQuery, t("game.dm.screen.findPlace"))}
+        <ul
+          className={cn(
+            "flex flex-col divide-y divide-[var(--border)] overflow-y-auto rounded-xl ring-1 ring-[var(--border)]",
+            layout === "full" ? "lg:max-h-[30vh]" : "max-h-60",
+          )}
+        >
+          {places.map((place) => {
+            const here = same(place.name, screen.place);
+            return (
+              <li key={place.name} className="flex items-center gap-2 px-2.5 py-1.5">
+                <span aria-hidden="true" className="w-4 text-center">
+                  {place.emoji || "•"}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-[var(--foreground)]">{place.name}</p>
+                  {place.description && (
+                    <p className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{place.description}</p>
+                  )}
+                </div>
+                {here ? (
+                  <span className={cn(CHIP, "bg-[var(--primary)]/15 text-[var(--primary)]")}>
+                    {t("game.dm.screen.here")}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className={ICON_BUTTON}
+                    title={t("game.dm.screen.goThere")}
+                    aria-label={t("game.dm.moves.forWho", { move: t("game.dm.moves.kind.scene"), name: place.name })}
+                    onClick={() => queue({ kind: "scene", what: place.name })}
+                  >
+                    <MapPin size={13} />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+          {places.length === 0 && (
+            <li className="px-2.5 py-1.5 text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.noMatch")}</li>
+          )}
+        </ul>
+      </section>
+    ) : null;
+
+  const moduleFightsList =
+    (screen.moduleFights?.length ?? 0) > 0 ? (
+      <div className="flex flex-col gap-1.5">
+        <p className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+          {t("game.dm.screen.moduleFights", { count: screen.moduleFights!.length })}
+        </p>
+        {screen.moduleFights!.length > 6 && searchField(fightQuery, setFightQuery, t("game.dm.screen.findFight"))}
+        <ul
+          className={cn(
+            "flex flex-col divide-y divide-[var(--border)] overflow-y-auto rounded-xl ring-1 ring-[var(--border)]",
+            layout === "full" ? "lg:max-h-[30vh]" : "max-h-60",
+          )}
+        >
+          {moduleFights.map((fight) => (
+            <li key={fight.id} className="flex items-start gap-2 px-2.5 py-1.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-[var(--foreground)]">{fight.name}</p>
+                <p className="line-clamp-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+                  {fight.text}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={cn(BUTTON, "min-h-7 shrink-0 px-2")}
+                onClick={() => queue({ kind: "fight", what: `${fight.name}: ${fight.text}` })}
+              >
+                <Swords size={12} aria-hidden="true" />
+                {t("game.dm.screen.startFight")}
+              </button>
+            </li>
+          ))}
+          {moduleFights.length === 0 && (
+            <li className="px-2.5 py-1.5 text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.noMatch")}</li>
+          )}
+        </ul>
+      </div>
+    ) : null;
+
   const fightsBox = (
     <section className="flex flex-col gap-2">
       <h3 className={TITLE}>{t("game.dm.screen.fights")}</h3>
-      {fights.length === 0 ? (
+      {moduleFightsList}
+      {fights.length === 0 && moduleFightsList ? null : fights.length === 0 ? (
         <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("game.dm.screen.noFights")}</p>
       ) : (
         fights.map((fight) => (
@@ -629,6 +771,7 @@ export function GameDmScreen({
           <div className="flex min-w-0 flex-col gap-4">
             {plan}
             {peopleBox}
+            {placesBox}
             {fightsBox}
             {notesBox}
           </div>
@@ -696,6 +839,7 @@ export function GameDmScreen({
         >
           <div className={cn("flex flex-col gap-4", tab !== "people" && "max-lg:hidden")}>
             {peopleBox}
+            {placesBox}
             {fightsBox}
           </div>
           <div className={cn("flex min-h-0 flex-1 flex-col", tab !== "notes" && "max-lg:hidden")}>{notesBox}</div>
