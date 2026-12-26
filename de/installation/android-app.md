@@ -71,6 +71,8 @@ Einiges funktioniert nicht, wenn Marinara auf dem Handy selbst läuft.
 | Erweiterungen von anderen Leuten | Nutz ein Marinara auf einem Computer. Erweiterungen, die Professor Mari auf dem Handy für dich schreibt, laufen. |
 | Mehrspielermodus, separate Fenster und die `.env`-Datei mit den Server-Einstellungen | Nutz ein Marinara auf einem Computer. |
 
+Eigene Tools, die ein Skript ausführen, funktionieren auf dem Handy, sind aber zuerst aus. Schalte **Run custom script tools** (eigene Skript-Tools ausführen) unter **Settings → Advanced → Custom Script Tools** (Einstellungen → Erweitert → Eigene Skript-Tools) ein.
+
 Zeigt die App ein Marinara auf einem anderen Gerät, erledigt dieses Gerät die Arbeit. Dann fehlen nur die separaten Fenster.
 
 Wenn Marinara auf dem Handy selbst läuft, kannst du unter **Settings → Advanced → Background Requests** (Einstellungen → Erweitert → Anfragen im Hintergrund) zwei Downloads im Hintergrund abschalten. **Marinara notices** (Marinara-Hinweise) ist der stündliche Download von [Warnungen der Maintainer](../CONFIGURATION.md#marinara-notices), etwa zu einem Sicherheitsproblem. **Background model list refresh** (Modelllisten im Hintergrund aktualisieren) ist der tägliche Download der [Modelllisten deiner Onlinedienste](../CONFIGURATION.md#background-model-list-refresh). Wenn du den zweiten ein- oder ausgeschaltet hast, schließ die App und öffne sie wieder.
@@ -146,7 +148,7 @@ Wenn es nicht funktioniert hat:
 Eine Datei kann von jemand anderem stammen, deshalb schaltet jeder Import Folgendes aus. Prüf es und schalte dann ein, was du nutzen willst.
 
 - Deine Konten unter **Connections** (Verbindungen). Jedes wartet, bis du es öffnest, prüfst und speicherst, und keines davon ist der Standard.
-- Eigene Tools, die ein Skript ausführen oder einen Webhook aufrufen.
+- Eigene Tools, die ein Skript ausführen oder einen Webhook aufrufen. Ein Tool, das ein Skript ausführt, braucht außerdem **Run custom script tools** unter **Settings → Advanced → Custom Script Tools**. Siehe [Script](../extending/custom-tools.md#script).
 - Die Anweisungen von Professor Mari.
 - Erweiterungen. Du kannst sie nicht einschalten, solange Marinara auf dem Handy läuft, auch wenn Professor Mari sie für dich geschrieben hat. Marinara behandelt jede importierte Erweiterung wie eine von jemand anderem.
 - Das Theme, das du genutzt hast.

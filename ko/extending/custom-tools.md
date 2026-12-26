@@ -139,6 +139,8 @@ AI가 `city`를 Tokyo로 지정해 호출하면 서비스가 날씨를 찾아보
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
+휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Custom Script Tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)을 켜세요. 바로 적용됩니다.
+
 입력란은 **Script Body**(스크립트 본문) 하나뿐입니다. 스크립트는 `args`(AI가 보낸 값)를 읽고, 결과를 반드시 `return`해야 합니다. `JSON`, `Math`, `Date`를 사용할 수 있습니다.
 
 예: 필수 number 파라미터 `x`와 `y`를 가진 `add_numbers`라는 도구에 다음 **Script Body**를 넣습니다.
@@ -158,7 +160,7 @@ AI가 `x`를 2로, `y`를 3으로 지정해 호출하면 도구는 합계 5를 �
 
 샌드박스는 운영체제 수준의 완전한 격리가 아닙니다. 도구를 만들 수 있는 사람은 여전히 CPU나 메모리를 낭비하는 스크립트를 작성할 수 있습니다. 스크립트 도구는 믿을 수 있는 서버에서만 켜고, 다른 사람이 작성한 스크립트는 주의해서 다루세요.
 
-작동하지 않는 경우: **Script** 카드가 회색으로 비활성화되어 있다면 관리자에게 `CUSTOM_TOOL_SCRIPT_ENABLED=true`를 설정하고 다시 시작해 달라고 요청하세요.
+작동하지 않는 경우: **Script** 카드가 회색으로 비활성화되어 있다면 관리자에게 `CUSTOM_TOOL_SCRIPT_ENABLED=true`를 설정하고 다시 시작해 달라고 요청하세요. Marinara가 휴대폰에서 실행 중이면 대신 **Run custom script tools**를 켜세요.
 
 ### 숨겨진 채팅 컨텍스트 포함하기
 

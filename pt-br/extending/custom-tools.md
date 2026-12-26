@@ -140,6 +140,8 @@ As ferramentas de script vêm desativadas por padrão. Se o seu servidor não as
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
+Quando o aplicativo do celular roda Marinara no próprio celular, em vez disso ative **Run custom script tools** (executar ferramentas de script personalizadas) em **Settings → Advanced → Custom Script Tools** (Configurações → Avançado → Ferramentas de script personalizadas). A mudança vale na hora.
+
 O único campo é **Script Body** (corpo do script). O script lê `args` (os valores que a IA enviou) e precisa devolver um resultado com `return`. `JSON`, `Math` e `Date` estão disponíveis.
 
 Exemplo: uma ferramenta chamada `add_numbers` com dois parâmetros obrigatórios do tipo number, `x` e `y`, e este **Script Body**:
@@ -159,7 +161,7 @@ Um script roda código de verdade no seu servidor, dentro de uma sandbox (uma á
 
 A sandbox não é um isolamento completo do sistema operacional. Quem consegue criar ferramentas ainda pode escrever um script que desperdiça CPU ou memória. Ative as ferramentas de script apenas em servidores de confiança e tenha cuidado com scripts escritos por outras pessoas.
 
-Se não funcionou: quando o cartão **Script** estiver esmaecido, peça ao administrador para definir `CUSTOM_TOOL_SCRIPT_ENABLED=true` e reiniciar.
+Se não funcionou: quando o cartão **Script** estiver esmaecido, peça ao administrador para definir `CUSTOM_TOOL_SCRIPT_ENABLED=true` e reiniciar. Quando Marinara roda no celular, em vez disso ative **Run custom script tools**.
 
 ### Incluir o contexto oculto do chat
 

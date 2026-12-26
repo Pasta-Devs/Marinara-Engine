@@ -140,6 +140,8 @@ Narzędzia skryptowe są domyślnie wyłączone. Jeśli serwer ich nie włączy�
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
+Gdy Marinara działa w aplikacji mobilnej na samym telefonie, włącz zamiast tego **Run custom script tools** (uruchamianie własnych narzędzi skryptowych) w **Settings → Advanced → Custom Script Tools** (ustawienia, zaawansowane, własne narzędzia skryptowe). Zmiana działa od razu.
+
 Jedyne pole to **Script Body** (treść skryptu). Skrypt czyta `args` (wartości przesłane przez AI) i musi zwrócić wynik instrukcją `return`. Dostępne są `JSON`, `Math` i `Date`.
 
 Przykład: narzędzie o nazwie `add_numbers` z dwoma wymaganymi parametrami liczbowymi `x` i `y` oraz takim polem **Script Body**:
@@ -159,7 +161,7 @@ Skrypt uruchamia prawdziwy kod na twoim serwerze, wewnątrz piaskownicy (odgrodz
 
 Piaskownica nie jest pełną izolacją na poziomie systemu operacyjnego. Ktoś, kto może tworzyć narzędzia, nadal może napisać skrypt marnujący procesor albo pamięć. Włączaj narzędzia skryptowe tylko na serwerach, którym ufasz, i zachowaj ostrożność przy skryptach napisanych przez inne osoby.
 
-Jeśli to nie zadziałało: gdy kafelek **Script** jest wyszarzony, poproś administratora o ustawienie `CUSTOM_TOOL_SCRIPT_ENABLED=true` i ponowne uruchomienie.
+Jeśli to nie zadziałało: gdy kafelek **Script** jest wyszarzony, poproś administratora o ustawienie `CUSTOM_TOOL_SCRIPT_ENABLED=true` i ponowne uruchomienie. Gdy Marinara działa na telefonie, włącz zamiast tego **Run custom script tools**.
 
 ### Dołączanie ukrytego kontekstu czatu
 

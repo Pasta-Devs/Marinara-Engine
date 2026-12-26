@@ -71,6 +71,8 @@ Certaines choses ne fonctionnent pas quand Marinara tourne sur le téléphone lu
 | Les extensions d'autres personnes | Utilise un Marinara sur un ordinateur. Celles que Professor Mari écrit pour toi sur le téléphone fonctionnent. |
 | Le multijoueur, les fenêtres séparées et le fichier `.env` des réglages du serveur | Utilise un Marinara sur un ordinateur. |
 
+Les outils personnalisés qui exécutent un script fonctionnent sur le téléphone, mais ils sont désactivés au départ. Active **Run custom script tools** (exécuter les outils de script personnalisés) dans **Settings → Advanced → Custom Script Tools** (Paramètres → Avancé → Outils de script personnalisés).
+
 Quand l'application affiche un Marinara qui tourne sur un autre appareil, c'est cet appareil qui fait le travail. Seules les fenêtres séparées manquent alors.
 
 Quand Marinara tourne sur le téléphone lui-même, tu peux désactiver deux téléchargements en arrière-plan dans **Settings → Advanced → Background Requests** (Paramètres → Avancé → Requêtes en arrière-plan). **Marinara notices** (avis de Marinara) est le téléchargement, toutes les heures, des [avertissements des mainteneurs](../CONFIGURATION.md#marinara-notices), par exemple sur un problème de sécurité. **Background model list refresh** (actualisation des listes de modèles en arrière-plan) est le téléchargement quotidien des [listes de modèles de tes services en ligne](../CONFIGURATION.md#background-model-list-refresh). Après avoir activé ou désactivé le second, ferme l'application et rouvre-la.
@@ -146,7 +148,7 @@ Si ça n'a pas marché :
 Un fichier peut venir de quelqu'un d'autre : chaque import désactive donc les éléments suivants. Vérifie-les, puis active ceux que tu veux.
 
 - Tes comptes dans **Connections** (Connexions). Chacun attend que tu l'ouvres, le vérifies et l'enregistres, et aucun n'est le compte par défaut.
-- Les outils personnalisés qui exécutent un script ou appellent un webhook.
+- Les outils personnalisés qui exécutent un script ou appellent un webhook. Un outil qui exécute un script a aussi besoin de **Run custom script tools** dans **Settings → Advanced → Custom Script Tools**. Voir [Script](../extending/custom-tools.md#script).
 - Les instructions de Professor Mari.
 - Les extensions. Tu ne peux pas les activer tant que Marinara tourne sur le téléphone, même si Professor Mari les a écrites pour toi. Marinara traite chaque extension importée comme celle de quelqu'un d'autre.
 - Le thème que tu utilisais.
