@@ -6,9 +6,10 @@ import { createConnectionsStorage } from "./storage/connections.storage.js";
 import { createChatsStorage } from "./storage/chats.storage.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { parseExtra } from "./generation/prompt-attachments.js";
-import type { ChatOptions } from "./llm/base-provider.js";
+import type { BaseLLMProvider, ChatOptions } from "./llm/base-provider.js";
 import { createLLMProvider } from "./llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "./llm/connection-fallback-provider.js";
+import { resolveAnthropicAdaptiveEffort } from "./llm/providers/anthropic.provider.js";
 import {
   withAlwaysOnThinkingHeadroom,
   withConnectionThinkingHeadroom,
@@ -26,6 +27,7 @@ import {
   isClaudeStrictRequestModel,
   isStoredSecretPlaceholder,
   relevantGenerationParameters,
+  shouldSuppressUnknownModelParameters,
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   type TranslationConfig,
 } from "@marinara-engine/shared";
@@ -146,16 +148,12 @@ const CLAUDE_MIN_THINKING_TOKENS = 1024;
  * The connection's saved Reasoning Effort, and its Max Tokens plus room for thinking. Most providers take thinking from
  * the same limit, and without the room a long translation stops mid-sentence (#11733). The room is sized for the level
  * this request sends, or for the model's own level when it thinks without one. A model without a Reasoning Effort
- * setting keeps the plain limit. `claudeMaxTokens` is a lower limit for this connection only: a fallback connection
- * reads `options`, and has its own cap.
+ * setting keeps the plain limit.
  */
 function translationReasoningOptions(
   conn: { provider: string; model: string; maxTokensOverride: number | null; defaultParameters: unknown },
   defaultMaxTokens: number,
-): {
-  options: Pick<ChatOptions, "maxTokens" | "reasoningEffort" | "enableThinking" | "enabledParameters">;
-  claudeMaxTokens?: number;
-} {
+): ChatOptions {
   const { provider, model, maxTokensOverride } = conn;
   const stored = resolveStoredChatOptions(conn.defaultParameters, provider, model);
   const { reasoningEffort } = stored;
@@ -164,10 +162,12 @@ function translationReasoningOptions(
     reasoningEffort: stored.enabledParameters?.reasoningEffort,
   };
   const enableThinking = !!reasoningEffort && reasoningEffort !== "none";
-  const capped = (tokens: number) =>
-    clampGenerationMaxOutputTokens({ provider, model, maxTokens: tokens, maxTokensOverride });
-  let maxTokens = capped(resolveStoredMaxTokens(conn.defaultParameters, defaultMaxTokens));
-  let claudeMaxTokens: number | undefined;
+  let maxTokens = clampGenerationMaxOutputTokens({
+    provider,
+    model,
+    maxTokens: resolveStoredMaxTokens(conn.defaultParameters, defaultMaxTokens),
+    maxTokensOverride,
+  });
 
   if (provider !== "anthropic") {
     const withHeadroom =
@@ -175,25 +175,64 @@ function translationReasoningOptions(
         ? withConnectionThinkingHeadroom
         : withAlwaysOnThinkingHeadroom;
     maxTokens = withHeadroom({ provider, model, maxTokens, reasoningEffort, maxTokensOverride });
-  } else if (isClaudeAlwaysThinkingMediumDefaultModel(model)) {
-    // The Anthropic provider adds the room itself. These models think whatever the setting says, and it gives them
-    // Medium's room when no level is saved, but less for Low and none, nor any limit when Max Tokens is off too, for a
-    // switched-off level. Those two keep Medium's room.
-    if (reasoningEffort === "low" || enabledParameters.reasoningEffort === false) {
-      maxTokens = capped(maxTokens + resolveThinkingHeadroom("medium", maxTokens));
-      enabledParameters.maxTokens = true;
-    }
-  } else if (enableThinking && maxTokensOverride && !isClaudeStrictRequestModel(model)) {
-    // On these models it adds the room after applying the connection's cap, so what it adds has to fit under the cap:
-    // up to twice the answer's tokens, or up to the answer's own number (16000 at most) for the older manual budgets.
-    if (maxTokensOverride <= CLAUDE_MIN_THINKING_TOKENS)
-      return { options: { maxTokens, enabledParameters: { ...enabledParameters, reasoningEffort: false } } };
-    const manual = isClaudeManualThinkingModel(model);
-    const mostRoom = manual ? 16000 : resolveThinkingHeadroom(reasoningEffort, maxTokensOverride);
-    const answer = Math.max(maxTokensOverride - mostRoom, Math.floor(maxTokensOverride / (manual ? 2 : 3)));
-    claudeMaxTokens = Math.min(maxTokens, answer, maxTokensOverride - CLAUDE_MIN_THINKING_TOKENS);
   }
-  return { options: { maxTokens, reasoningEffort, enableThinking, enabledParameters }, claudeMaxTokens };
+  const options = { model, maxTokens, reasoningEffort, enableThinking, enabledParameters };
+  // A cap too small for any thinking leaves the level out, for the fallback connection as well.
+  return provider === "anthropic" && maxTokensOverride && maxTokensOverride <= CLAUDE_MIN_THINKING_TOKENS
+    ? claudeTranslationOptions(options, maxTokensOverride)
+    : options;
+}
+
+/**
+ * The Anthropic provider adds the room for thinking itself. This corrects what it starts from, for the connection that
+ * answers: the main or the fallback connection, each with its own cap and level.
+ */
+function claudeTranslationOptions(options: ChatOptions, cap: number | null): ChatOptions {
+  const { model, maxTokens = 4096, enabledParameters } = options;
+  const levelOff = enabledParameters?.reasoningEffort === false;
+  const level = resolveAnthropicAdaptiveEffort(options);
+  if (isClaudeAlwaysThinkingMediumDefaultModel(model)) {
+    // These models think whatever the setting says, and the provider gives them Medium's room when no level is saved,
+    // but less for Low and none, nor any limit when Max Tokens is off too, for a switched-off level. Those two keep
+    // Medium's room.
+    if (level !== "low" && !levelOff) return options;
+    const withRoom = maxTokens + resolveThinkingHeadroom("medium", maxTokens);
+    return {
+      ...options,
+      maxTokens: clampGenerationMaxOutputTokens({
+        provider: "anthropic",
+        model,
+        maxTokens: withRoom,
+        maxTokensOverride: cap,
+      }),
+      enabledParameters: { ...enabledParameters, maxTokens: true },
+    };
+  }
+  if (!cap || !options.enableThinking || levelOff || isClaudeStrictRequestModel(model)) return options;
+  // The provider adds no thinking for a model name the catalog does not know, so nothing has to fit.
+  if (shouldSuppressUnknownModelParameters("anthropic", model)) return options;
+  // On the other models it adds the room after applying the connection's cap, so what it adds has to fit under the cap:
+  // up to twice the answer's tokens, or up to the answer's own number (16000 at most) for the older manual budgets.
+  if (cap <= CLAUDE_MIN_THINKING_TOKENS)
+    return {
+      ...options,
+      reasoningEffort: undefined,
+      enableThinking: false,
+      enabledParameters: { ...enabledParameters, reasoningEffort: false },
+    };
+  const manual = isClaudeManualThinkingModel(model);
+  const mostRoom = manual ? 16000 : resolveThinkingHeadroom(level, cap);
+  const answer = Math.max(cap - mostRoom, Math.floor(cap / (manual ? 2 : 3)));
+  return { ...options, maxTokens: Math.min(maxTokens, answer, cap - CLAUDE_MIN_THINKING_TOKENS) };
+}
+
+/** Applies `claudeTranslationOptions` to an Anthropic connection's requests; any other connection stays as it is. */
+function withClaudeTranslationOptions(provider: BaseLLMProvider, connectionProvider?: string): BaseLLMProvider {
+  if (connectionProvider !== "anthropic") return provider;
+  const complete = provider.chatComplete.bind(provider);
+  provider.chatComplete = (messages, options) =>
+    complete(messages, claudeTranslationOptions(options, provider.maxTokensOverrideValue));
+  return provider;
 }
 
 // AI Translation (via configured LLM connection)
@@ -233,14 +272,11 @@ async function translateWithAI(
     conn.treatAsLocalEndpoint === "true",
     conn.defaultParameters,
   );
-  const { options, claudeMaxTokens } = translationReasoningOptions(conn, primary.maxTokensOverrideValue ?? 4096);
-  if (claudeMaxTokens) {
-    const complete = primary.chatComplete.bind(primary);
-    primary.chatComplete = (messages, sent) => complete(messages, { ...sent, maxTokens: claudeMaxTokens });
-  }
   const fallbackConnection = await connections.getFallbackForMain();
   const provider = withConnectionFallbackProvider({
     primary,
+    wrapProvider: (leg) =>
+      withClaudeTranslationOptions(leg, leg === primary ? conn.provider : fallbackConnection?.provider),
     primaryConnectionId: conn.id,
     fallbackConnection,
     fallbackBaseUrl: fallbackConnection ? resolveBaseUrl(fallbackConnection) : "",
@@ -269,10 +305,9 @@ async function translateWithAI(
       },
     ],
     {
-      model: conn.model,
+      ...translationReasoningOptions(conn, provider.maxTokensOverrideValue ?? 4096),
       debugMode: input.debugMode,
       temperature: 0.3,
-      ...options,
     },
   );
 

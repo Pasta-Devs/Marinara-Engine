@@ -29,16 +29,16 @@ let duringTranslation: (() => Promise<unknown>) | undefined;
 let translated = "Zapisane tłumaczenie.";
 const prompts: string[] = [];
 const requests: Record<string, any>[] = [];
-let claudeFails = false;
+let failingModel = "";
 const provider = await startFakeProvider(async (req, res, raw) => {
   const body = JSON.parse(raw);
   requests.push(body);
+  if (failingModel && (body.model === failingModel || req.url?.includes(`/${failingModel}:`))) {
+    res.writeHead(400, { "content-type": "application/json" });
+    res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "fixture" } }));
+    return;
+  }
   if (req.url?.endsWith("/messages")) {
-    if (claudeFails) {
-      res.writeHead(400, { "content-type": "application/json" });
-      res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "fixture" } }));
-      return;
-    }
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ content: [{ type: "text", text: translated }], stop_reason: "end_turn" }));
     return;
@@ -231,16 +231,58 @@ try {
     ["Sonnet 4.6, cap 1024", { model: "claude-sonnet-4-6", maxTokensOverride: 1024 }, high, undefined, 1024],
     ["Sonnet 4.5, cap 5000", { model: "claude-sonnet-4-5", maxTokensOverride: 5000 }, high, 2500, 5000],
     ["Sonnet 4.5, cap 1500", { model: "claude-sonnet-4-5", maxTokensOverride: 1500 }, high, 1024, 1500],
+    // The provider adds no thinking for a name the catalog does not know, such as a proxy's.
+    ["Unlisted name, cap 1500", { model: "my-claude-sonnet-4-5", maxTokensOverride: 1500 }, high, undefined, 1500],
   ] as const;
   const mistral = [
     ["low", 9216],
     ["high", 16384],
   ] as const;
-  // Sonnet's answer is lowered to fit its thinking under the cap. A fallback with nothing saved gets the whole limit,
-  // and no level when the cap left none for Sonnet either.
+  // Sonnet's answer is lowered to fit its thinking under its cap. A fallback with nothing saved gets the whole limit,
+  // and no level when the cap left none for Sonnet either. A Sonnet fallback stays under its own cap, whether the level
+  // is the main connection's or its own. An Opus 5.6 fallback keeps Medium's room at Low, as a main connection does.
+  const sonnet = { provider: "anthropic", model: "claude-sonnet-4-6" } as const;
+  const sonnet45 = { provider: "anthropic", model: "claude-sonnet-4-5" } as const;
   const fallback = [
-    [5000, 4998, true],
-    [1024, 1024, false],
+    [
+      "Sonnet 4.6, cap 5000, to 2.5 Flash",
+      { ...sonnet, maxTokensOverride: 5000 },
+      flash,
+      null,
+      [4998, "high"],
+      5000,
+      true,
+    ],
+    [
+      "Sonnet 4.6, cap 1024, to 2.5 Flash",
+      { ...sonnet, maxTokensOverride: 1024 },
+      flash,
+      null,
+      [1024, undefined],
+      1024,
+      false,
+    ],
+    [
+      "2.5 Flash, Low, to Opus 5.6",
+      { ...flash, level: "low" },
+      { provider: "anthropic", model: opus },
+      null,
+      5120,
+      10240,
+      true,
+    ],
+    ["2.5 Flash to Sonnet 4.6, cap 5000", flash, { ...sonnet, maxTokensOverride: 5000 }, null, 12288, 4998, true],
+    ["2.5 Flash to Sonnet 4.6, cap 1024", flash, { ...sonnet, maxTokensOverride: 1024 }, null, 12288, 1024, false],
+    ["2.5 Flash to Sonnet 4.5, cap 5000", flash, { ...sonnet45, maxTokensOverride: 5000 }, null, 12288, 5000, true],
+    [
+      "2.5 Flash to Sonnet 4.6, cap 5000, own settings",
+      flash,
+      { ...sonnet, maxTokensOverride: 5000 },
+      { reasoningEffort: "maximum", ...max8192 },
+      12288,
+      4998,
+      true,
+    ],
   ] as const;
   try {
     await runNamedCases([
@@ -290,37 +332,43 @@ try {
           });
         },
       })),
-      ...fallback.map(([cap, claudeMaxTokens, thinks]) => ({
-        name: `Fallback after Sonnet 4.6, cap ${cap}`,
+      ...fallback.map(([name, main, backup, backupDefaults, mainRequest, maxTokens, thinks]) => ({
+        name: `Fallback, ${name}`,
         run: async () => {
           const connections = createConnectionsStorage(db);
-          const saved = { apiKey: "fixture", baseUrl: provider.origin };
-          const backup = await connections.create({ name: "Fallback", ...saved, ...flash, fallbackForMain: true });
-          const main = await connections.create({
-            name: "Main",
-            ...saved,
-            baseUrl: `${provider.origin}/v1`,
-            provider: "anthropic",
-            model: "claude-sonnet-4-6",
-            maxTokensOverride: cap,
-          });
-          await connections.updateDefaultParameters(main.id, high);
-          claudeFails = true;
+          const add = (fields: Omit<typeof main, "level"> | typeof backup, fallbackForMain: boolean) =>
+            connections.create({
+              name,
+              apiKey: "fixture",
+              baseUrl: fields.provider === "google" ? provider.origin : `${provider.origin}/v1`,
+              ...fields,
+              fallbackForMain,
+            });
+          const limit = (sent: Record<string, any>) => sent.max_tokens ?? sent.generationConfig.maxOutputTokens;
+          const fallbackConnection = await add(backup, true);
+          if (backupDefaults) await connections.updateDefaultParameters(fallbackConnection.id, backupDefaults);
+          const { level: reasoningEffort = "high", ...mainFields } = { level: undefined, ...main };
+          const mainConnection = await add(mainFields, false);
+          await connections.updateDefaultParameters(mainConnection.id, { reasoningEffort });
+          failingModel = main.model;
           try {
             const response = await translateApp.inject({
               method: "POST",
               url: "/api/translate/",
-              payload: { provider: "ai", connectionId: main.id, text: "A long reply.", targetLanguage: "pl" },
+              payload: { provider: "ai", connectionId: mainConnection.id, text: "A long reply.", targetLanguage: "pl" },
             });
             assert.equal(response.statusCode, 200, response.body);
           } finally {
-            claudeFails = false;
-            await connections.remove(backup.id);
+            failingModel = "";
+            await connections.remove(fallbackConnection.id);
           }
-          const [toClaude, toFallback] = requests.slice(-2);
-          assert.equal(toClaude!.max_tokens, claudeMaxTokens);
-          assert.equal(toFallback!.generationConfig.maxOutputTokens, cap);
-          assert.equal("thinkingConfig" in toFallback!.generationConfig, thinks);
+          const [toMain, toFallback] = requests.slice(-2);
+          assert.deepEqual(
+            typeof mainRequest === "number" ? limit(toMain!) : [limit(toMain!), toMain!.output_config?.effort],
+            mainRequest,
+          );
+          assert.equal(limit(toFallback!), maxTokens);
+          assert.equal(!!(toFallback!.thinking ?? toFallback!.generationConfig?.thinkingConfig), thinks);
         },
       })),
     ]);
