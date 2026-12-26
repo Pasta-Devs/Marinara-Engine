@@ -69,7 +69,7 @@ Tipos que necesitan **Edit trackers**:
 
 - **Character Tracker**: actualiza los personajes presentes.
 - **Persona Stats**: actualiza las estadísticas, el estado y el inventario de la persona.
-- **Custom Tracker**: reemplaza los campos de tu tracker personalizado.
+- **Custom Tracker**: actualiza los campos de tu tracker personalizado. Envía los campos modificados o nuevos en `fields.updates` y los nombres de los campos que quieras eliminar en `fields.removed`; los campos que omitas conservan su valor actual. Un array simple en `fields` reemplaza toda la lista.
 - **Game State**: actualiza datos de juego al estilo del estado del mundo.
 
 Otros tipos, cada uno con su propia habilidad:
