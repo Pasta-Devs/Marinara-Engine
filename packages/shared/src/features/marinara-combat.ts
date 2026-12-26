@@ -2653,6 +2653,15 @@ export interface MarinaraOdds {
   critChance: number;
 }
 
+function vanishCritChance(numbers: { hitChance: number; critChance: number }, hits: number, pending: boolean) {
+  if (!pending) return numbers.critChance;
+  const boosted = Math.min(100, numbers.critChance + MARINARA_VANISH_CRIT);
+  const miss = 1 - Math.max(0, Math.min(100, numbers.hitChance)) / 100;
+  let stillHeld = 0;
+  for (let blow = 0; blow < hits; blow++) stillHeld += miss ** blow;
+  return numbers.critChance + ((boosted - numbers.critChance) * stillHeld) / hits;
+}
+
 /** Each living foe's odds against one effect of `actor`'s, by foe id. */
 export function marinaraOddsAgainst(
   actor: MarinaraFighter,
@@ -2666,14 +2675,9 @@ export function marinaraOddsAgainst(
     out[foe.id] = {
       damage: Math.max(0, Math.round(numbers.damage)) * (effect.hits ?? 1),
       hitChance: Math.round(numbers.hitChance),
-      // The chance each blow crits. Vanish's bonus goes to the first blow only (a hit spends it), so a several-hit
-      // skill shows the average over its blows; the forecast itself spends nothing.
-      critChance: Math.round(
-        actor.critNext
-          ? (Math.min(100, numbers.critChance + MARINARA_VANISH_CRIT) + numbers.critChance * ((effect.hits ?? 1) - 1)) /
-              (effect.hits ?? 1)
-          : numbers.critChance,
-      ),
+      // The chance each blow crits, on average over the skill's blows. Vanish's bonus stays until a blow lands,
+      // so blow k still has it when every blow before it missed; the forecast itself spends nothing.
+      critChance: Math.round(vanishCritChance(numbers, effect.hits ?? 1, !!actor.critNext)),
     };
   }
   return out;

@@ -2486,6 +2486,12 @@ export function useGenerate() {
               break;
             }
 
+            // A turn whose state changes were kept with no reply to show them on, and no story told.
+            case "game_broken_turn": {
+              if (isActiveChat()) toast.warning(translate("ui.game.gamenarration.brokenTurnWordlessRoom"));
+              break;
+            }
+
             // One-request dice: the turn notice. A clean turn says nothing. Only a roll the
             // engine had to decline is worth interrupting the player for, and the same notice
             // is saved on the message so the session log keeps it after the toast is gone.
