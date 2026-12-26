@@ -179,7 +179,7 @@ Record the commands, results, and tested revision in the PR. Rerun affected chec
 
 To run the full hosted matrix on the current staging candidate, use `gh workflow run playwright.yml --ref staging`. Select another existing branch or tag with `--ref`, and add `-f expected_sha=<full-commit-sha>` to reject the run if that branch/tag has moved off the intended candidate. Every checkout uses the triggering SHA; the input never selects code from another branch inside the run. Wait for all three browser verdicts and the Node lane before treating that candidate as validated.
 
-**Rollout:** GitHub schedules workflows from the default branch, so the nightly trigger becomes active only after this workflow reaches `main`. Its scheduler only dispatches a full run on `staging`; test code and cache writes stay in the selected branch's own context. Until then, use manual dispatch from `staging` for full coverage. Promotion PRs into `main` run the full matrix from their proposed workflow. A nightly green result on an older staging commit does not validate a later release candidate.
+**Nightly run:** GitHub schedules workflows from the default branch, so the nightly trigger runs from `main`. The scheduled job only dispatches a full run on `staging`; test code and cache writes stay in the selected branch's own context. Promotion PRs into `main` run the full matrix from their proposed workflow. A nightly green result on an older staging commit does not validate a later release candidate.
 
 ### Where a Node regression goes
 
