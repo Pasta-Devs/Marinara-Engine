@@ -71,6 +71,8 @@ Algumas coisas não funcionam quando Marinara roda no próprio celular.
 | Extensões de outras pessoas | Use um Marinara em um computador. As que a Professor Mari escreve para você no celular rodam. |
 | O multijogador, as janelas separadas e o arquivo `.env` com as configurações do servidor | Use um Marinara em um computador. |
 
+As ferramentas personalizadas que executam um script funcionam no celular, mas vêm desativadas. Ative **Run custom script tools** (executar ferramentas de script personalizadas) em **Settings → Advanced → Custom Script Tools** (Configurações → Avançado → Ferramentas de script personalizadas).
+
 Quando o aplicativo mostra um Marinara de outro dispositivo, é esse dispositivo que faz o trabalho. Aí só faltam as janelas separadas.
 
 Quando Marinara roda no próprio celular, você pode desativar dois downloads em segundo plano em **Settings → Advanced → Background Requests** (Configurações → Avançado → Requisições em segundo plano). **Marinara notices** (avisos do Marinara) é o download, a cada hora, de [alertas dos mantenedores](../CONFIGURATION.md#marinara-notices), por exemplo sobre um problema de segurança. **Background model list refresh** (atualização das listas de modelos em segundo plano) é o download diário das [listas de modelos dos seus serviços online](../CONFIGURATION.md#background-model-list-refresh). Depois de ativar ou desativar o segundo, feche o aplicativo e abra de novo.
@@ -146,7 +148,7 @@ Se não funcionou:
 Um arquivo pode vir de outra pessoa, então toda importação desliga estes itens. Confira cada um e depois ligue os que você quiser.
 
 - As suas contas em **Connections** (Conexões). Cada uma espera até você a abrir, conferir e salvar, e nenhuma é a padrão.
-- Ferramentas personalizadas que executam um script ou chamam um webhook.
+- Ferramentas personalizadas que executam um script ou chamam um webhook. Uma ferramenta que executa um script também precisa de **Run custom script tools** em **Settings → Advanced → Custom Script Tools**. Veja [Script](../extending/custom-tools.md#script).
 - As instruções da Professor Mari.
 - Extensões. Você não pode ativá-las enquanto Marinara roda no celular, mesmo que a Professor Mari as tenha escrito para você. Marinara trata toda extensão importada como se fosse de outra pessoa.
 - O tema que você usava.
