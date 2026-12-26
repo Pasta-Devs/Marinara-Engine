@@ -134,7 +134,7 @@ Escribe `@` para señalarle algo de tu biblioteca. Se abre una lista, agrupada e
 - Usa las teclas de flecha para moverte, <kbd>Enter</kbd> o <kbd>Tab</kbd> para elegir y <kbd>Escape</kbd> para cerrar. En un lorebook, la flecha derecha muestra sus **Entries** (Entradas) para que puedas vincular una sola entrada.
 - Junto a un editor, la primera fila, **Open beside me** (Abrir a mi lado), vincula lo que el editor tiene abierto. Junto al editor de personajes, su › (o la flecha derecha) enumera los **Fields** (Campos). Elegir un campo cambia el campo en el que ella trabaja y reemplaza el chip de campo de su fila de contexto.
 - Un nombre elegido aparece como un chip encima del cuadro de mensaje. Si borras el nombre, el vínculo desaparece con él. La **×** del chip quita el vínculo y conserva tu texto.
-- Si cierras la lista sin elegir nada, el resto de un nombre que coincide aparece en gris después del texto que escribiste. Pulsa <kbd>Tab</kbd> o toca el texto gris para vincularlo.
+- Si cierras la lista sin elegir nada, el resto de un nombre que coincide aparece en gris después del texto que escribiste. Funciona con personajes, personas, lorebooks y presets, a partir de dos letras. Pulsa <kbd>Tab</kbd> o toca el texto gris para vincularlo.
 
 | Vínculo | Qué recibe ella |
 | --- | --- |

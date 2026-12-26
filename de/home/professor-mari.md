@@ -132,7 +132,7 @@ Tipp `@`, um sie auf etwas in deiner Bibliothek hinzuweisen. Eine Liste öffnet 
 - Mit den Pfeiltasten bewegst du dich, mit <kbd>Enter</kbd> oder <kbd>Tab</kbd> wählst du aus, mit <kbd>Escape</kbd> schließt du die Liste. Bei einem Lorebook listet der Pfeil nach rechts seine **Entries** (Einträge) auf, damit du einen einzelnen Eintrag verknüpfen kannst.
 - Neben einem Editor verknüpft die erste Zeile, **Open beside me** (neben mir öffnen), das, was der Editor gerade geöffnet hat. Neben dem Charakter-Editor listet ihr › (oder der Pfeil nach rechts) die **Fields** (Felder) auf. Wählst du ein Feld, wechselt das Feld, an dem sie arbeitet, und es ersetzt den Feld-Chip in ihrer Kontextzeile.
 - Ein gewählter Name erscheint als Chip über dem Nachrichtenfeld. Löschst du den Namen, verschwindet die Verknüpfung mit ihm. Das **×** am Chip entfernt die Verknüpfung und lässt deinen Text stehen.
-- Wenn du die Liste schließt, ohne etwas auszuwählen, steht der Rest eines passenden Namens grau hinter deinem Text. Drück <kbd>Tab</kbd> oder tippe auf den grauen Text, um den Namen zu verknüpfen.
+- Wenn du die Liste schließt, ohne etwas auszuwählen, steht der Rest eines passenden Namens grau hinter deinem Text. Das gilt für Charaktere, Personas, Lorebooks und Presets, sobald du mindestens zwei Buchstaben getippt hast. Drück <kbd>Tab</kbd> oder tippe auf den grauen Text, um den Namen zu verknüpfen.
 
 | Verknüpfung | Was sie bekommt |
 | --- | --- |

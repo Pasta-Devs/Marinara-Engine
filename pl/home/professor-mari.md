@@ -128,7 +128,7 @@ Wpisz `@`, żeby wskazać asystentce coś z twojej biblioteki. Otworzy się list
 - Strzałkami poruszasz się po liście, <kbd>Enter</kbd> albo <kbd>Tab</kbd> wybiera pozycję, a <kbd>Escape</kbd> zamyka listę. Przy lorebooku strzałka w prawo pokazuje jego **Entries** (wpisy), żeby można było powiązać pojedynczy wpis.
 - Gdy jej okno jest obok edytora, pierwszy wiersz, **Open beside me** (otwórz obok mnie), wiąże to, co ten edytor ma otwarte. Obok edytora postaci znak › w tym wierszu (albo strzałka w prawo) wyświetla **Fields** (pola). Wybranie pola przełącza pole, nad którym pracuje asystentka, i zastępuje kafelek pola w jej wierszu kontekstu.
 - Wybrana nazwa pojawia się jako kafelek nad polem wiadomości. Jeśli usuniesz nazwę, powiązanie zniknie razem z nią. **×** na kafelku usuwa powiązanie, ale zostawia tekst.
-- Jeśli zamkniesz listę bez wybierania, reszta pasującej nazwy pojawi się na szaro za wpisanym tekstem. Naciśnij <kbd>Tab</kbd> albo dotknij szarego tekstu, żeby ją powiązać.
+- Jeśli zamkniesz listę bez wybierania, reszta pasującej nazwy pojawi się na szaro za wpisanym tekstem. Działa to dla postaci, person, lorebooków i presetów, gdy wpiszesz co najmniej dwie litery. Naciśnij <kbd>Tab</kbd> albo dotknij szarego tekstu, żeby powiązać nazwę.
 
 | Powiązanie | Co dostaje asystentka |
 | --- | --- |
