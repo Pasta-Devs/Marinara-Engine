@@ -1,10 +1,10 @@
 import type { GameBrokenTurn } from "@marinara-engine/shared";
 
 /** The engine's commands and tags, and markdown around them: what is left is what the player reads. A note or a
- *  book the story hands over is read, so its words stay. */
-const words = (text: string) =>
+ *  book the story hands over is read, so its words stay unless `notes` is false. */
+const words = (text: string, notes = true) =>
   text
-    .replace(/\[(?:note|book):([^\]\n]*)\]/gi, " $1 ")
+    .replace(/\[(?:note|book):([^\]\n]*)\]/gi, notes ? " $1 " : "")
     .replace(/\[[^\]\n]*\]/g, "")
     .replace(/[*_\s]+/g, " ")
     .trim();
@@ -20,7 +20,11 @@ const SHORT_TURN = 1200;
 function stopsShort(text: string): boolean {
   const end = text.trimEnd();
   if (end.lastIndexOf("[") > end.lastIndexOf("]")) return true;
-  const told = end.replace(/(?:\s*[*_]*\[[^\]\n]*\][*_]*)+$/, "").replace(/[*_\s]+$/, "");
+  // Markdown goes first, so the trailing tags are matched by one pattern that can't backtrack over it.
+  const told = end
+    .replace(/[*_]+/g, "")
+    .replace(/(?:\s*\[[^\]\n]*\])+$/, "")
+    .trimEnd();
   return !!told && !/[.!?…。！？।॥؟۔"'”’»」』)—–-]$/u.test(told);
 }
 
@@ -35,7 +39,9 @@ export function gameBrokenTurn(
 ): GameBrokenTurn | null {
   const told = words(text);
   if (!told) return turn.thinkingLifted && text.trim() ? "wordless" : null;
-  if (told.length <= LONGEST_REFUSAL && OUT_OF_STORY.test(told)) return "refusal";
+  // A note's writer may say who they are ("I am Claude, the archivist"): only the Game Master's own words are read.
+  const spoken = words(text, false);
+  if (spoken.length <= LONGEST_REFUSAL && OUT_OF_STORY.test(spoken)) return "refusal";
   // A provider that never says why it stopped is taken at its last line, in a turn short enough to have been cut.
   const stopped = turn.finishReason === "length" || (!turn.finishReason && told.length < SHORT_TURN);
   return stopped && stopsShort(text) ? "cut" : null;

@@ -70,7 +70,7 @@ const UNTITLED_THOUGHT =
   /^\s*(?:(?:now|next|so|currently),?\s+)?i(?:'m|’m| am)\s+(?:now |currently |also )?(?:verify|check|assess|analy[sz]|consider|review|evaluat|determin|calculat|plann|draft|craft|formulat|refin|focus|ensur|integrat|finali[sz]|structur|examin|process|interpret|defin|confirm|outlin|synthesi[sz]|construct)ing\b/i;
 /** Words only the desk uses. A story has guards with instructions, scenes and turns in the road, so those don't count. */
 const DESK_WORDS =
-  /\b(?:syntax|narration|tags?|commands?|formatting|prompt|(?:system|prompt|user|my) instructions|mechanics|resource adjustments?|json|parameters?|game state|guidelines?)\b/i;
+  /\b(?:syntax|narration|tags?|commands?|formatting|prompt|(?:system|prompt|user|my) instructions|mechanics|resource adjustments?|json|parameters?|game state|guidelines?|(?:the|my) (?:response|reply)|response to the player|narrative format)\b/i;
 
 /**
  * A thinking model's summary sent as the reply itself (Gemini behind some relays: a bold "**Analyzing ...**" title,
@@ -88,7 +88,10 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
   while (at < paragraphs.length) {
     // The title may share its paragraph with the first line under it.
     const [title = "", ...under] = (paragraphs[at] ?? "").split("\n");
-    if (!THOUGHT_TITLE.test(title) || ING_NOUN.test(title)) break;
+    if (!THOUGHT_TITLE.test(title)) break;
+    // "**Evening**" names a time; "**Building the response**" over a paragraph about the writing is a doing.
+    const body = under.join("").trim() ? under.join(" ") : (paragraphs[at + 2] ?? "");
+    if (ING_NOUN.test(title) && !DESK_WORDS.test(`${title} ${body}`)) break;
     let end = at;
     if (under.join("").trim()) {
       if (!THOUGHT_START.test(under.join(" ").trim())) break;

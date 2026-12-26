@@ -1673,12 +1673,8 @@ export function GameNarration({
 
   const outcomeNarrationFailed =
     !!latestAssistant && parseMessageExtraRecord(latestAssistant.extra).gameOutcomeNarrationFailed === true;
-  // Told only where the turn can be regenerated: a shared room's reply has no such step.
   const brokenTurn =
-    (onRetryTurn &&
-      latestAssistant &&
-      !outcomeNarrationFailed &&
-      parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
+    (latestAssistant && !outcomeNarrationFailed && parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
     null;
   const lastAutoTranslation = useRef<{ id: string; source: string } | null>(null);
   const serverTranslation = useGenerationStatus(
@@ -5835,13 +5831,20 @@ export function GameNarration({
                 className="flex flex-wrap items-center gap-2 py-3 text-sm text-[var(--muted-foreground)]"
               >
                 <span>
+                  {/* A shared room's reply can't be regenerated, so its notice only says what went wrong. */}
                   {localizeUi(
                     brokenTurn === "wordless"
-                      ? "ui.game.gamenarration.brokenTurnWordless"
+                      ? onRetryTurn
+                        ? "ui.game.gamenarration.brokenTurnWordless"
+                        : "ui.game.gamenarration.brokenTurnWordlessRoom"
                       : brokenTurn === "refusal"
-                        ? "ui.game.gamenarration.brokenTurnRefusal"
+                        ? onRetryTurn
+                          ? "ui.game.gamenarration.brokenTurnRefusal"
+                          : "ui.game.gamenarration.brokenTurnRefusalRoom"
                         : brokenTurn
-                          ? "ui.game.gamenarration.brokenTurnCut"
+                          ? onRetryTurn
+                            ? "ui.game.gamenarration.brokenTurnCut"
+                            : "ui.game.gamenarration.brokenTurnCutRoom"
                           : "ui.game.gamenarration.outcomeNarrationFailed",
                   )}
                 </span>
