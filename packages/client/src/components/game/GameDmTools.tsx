@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BookOpenText, Crown, Lightbulb, PenLine, Sparkles, Swords, UserPlus, Wand2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,6 +10,38 @@ import {
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
+
+/** The DM's message as it stands in the composer, so the DM screen can show and change the moves queued in it. */
+export interface GameDmDraft {
+  text: string;
+  setText: (text: string) => void;
+}
+let dmDraft: GameDmDraft | null = null;
+const dmDraftListeners = new Set<() => void>();
+function publishDmDraft(next: GameDmDraft | null) {
+  dmDraft = next;
+  dmDraftListeners.forEach((listener) => listener());
+}
+/** The composer's DM message, or null when no composer is on screen. */
+export function useGameDmDraft(): GameDmDraft | null {
+  return useSyncExternalStore(
+    (listener) => {
+      dmDraftListeners.add(listener);
+      return () => dmDraftListeners.delete(listener);
+    },
+    () => dmDraft,
+  );
+}
+/** Adds a move to the DM's message: straight into the composer when it is on screen, else through its move form. */
+export function addGameDmMove(move: GameDmMove): boolean {
+  if (!writeGameDmMove(move)) return false;
+  if (dmDraft) {
+    dmDraft.setText(appendGameDmMove(dmDraft.text, move));
+    return true;
+  }
+  openGameDmMove(move);
+  return true;
+}
 
 export type GameDmAssistKind = "draft" | "polish" | "ideas" | "npc" | "encounter" | "recap";
 /** One DM tool call: the text it wrote, or null when it failed (the caller says why). */
@@ -39,6 +71,8 @@ interface GameDmToolsProps {
   onNote?: (text: string) => void;
   /** Open the DM screen. */
   onOpenScreen?: () => void;
+  /** Keep a fight the Fight tool designed for the DM screen's "Fights ready". */
+  onKeepFight?: (text: string) => void;
 }
 
 const TOOL_BUTTON =
@@ -97,6 +131,109 @@ function answerLine(text: string, label: string): string {
   return match?.[1]?.trim() ?? "";
 }
 
+/** The move picker and its fields: above the composer, and on the DM screen. */
+export function GameDmMoveForm({
+  move,
+  partyNames,
+  onChange,
+  onAdd,
+  addClassName,
+}: {
+  move: GameDmMove | null;
+  partyNames: string[];
+  onChange: (move: GameDmMove) => void;
+  onAdd: (move: GameDmMove) => void;
+  /** The add button's look, where the form sits on the DM screen. */
+  addClassName?: string;
+}) {
+  const { t } = useTranslation();
+  const moveReady = move ? !!writeGameDmMove(move) : false;
+  return (
+    <>
+      <p className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wide text-foreground/50">
+        {t("game.dm.moves.title")}
+      </p>
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("game.dm.moves.title")}>
+        {MOVE_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            role="radio"
+            aria-checked={move?.kind === kind}
+            className={cn(
+              "rounded-md px-2 py-1 text-[0.6875rem] ring-1 transition-colors",
+              move?.kind === kind
+                ? "bg-foreground/15 text-foreground ring-foreground/30"
+                : "text-foreground/65 ring-foreground/10 hover:bg-foreground/10",
+            )}
+            onClick={() =>
+              onChange({
+                kind,
+                who: "",
+                what: "",
+                amount: "",
+                detail: "",
+              })
+            }
+          >
+            {t(`game.dm.moves.kind.${kind}`)}
+          </button>
+        ))}
+      </div>
+      {move && (
+        <form
+          className="mt-2 flex flex-col gap-1.5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onAdd(move);
+          }}
+        >
+          <div className="grid gap-1.5 sm:grid-cols-3">
+            {MOVE_FIELDS[move.kind].map(({ field, label, required }) =>
+              field === "who" ? (
+                <label key={field} className="flex min-w-0 flex-col gap-0.5 text-[0.625rem] text-foreground/55">
+                  {t("game.dm.moves.field.who")}
+                  <select
+                    className={FIELD}
+                    value={move.who ?? ""}
+                    onChange={(event) => onChange({ ...move, who: event.target.value })}
+                  >
+                    <option value="">{t("game.dm.moves.field.party")}</option>
+                    {partyNames.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <label key={field} className="flex min-w-0 flex-col gap-0.5 text-[0.625rem] text-foreground/55">
+                  {t(`game.dm.moves.field.${label}`)}
+                  <input
+                    className={FIELD}
+                    value={move[field] ?? ""}
+                    required={required}
+                    inputMode={field === "amount" && label !== "amount" ? "numeric" : undefined}
+                    onChange={(event) => onChange({ ...move, [field]: event.target.value })}
+                  />
+                </label>
+              ),
+            )}
+          </div>
+          <p className="text-[0.625rem] italic text-foreground/45">
+            {moveReady ? t("game.dm.moves.preview", { text: writeGameDmMove(move) }) : t("game.dm.moves.needMore")}
+          </p>
+          <div className="flex gap-1">
+            <button type="submit" className={addClassName ?? TOOL_BUTTON} disabled={!moveReady}>
+              {t("game.dm.moves.add")}
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
+
 /** The human DM's AI tools and moves above the game composer: nothing they write is sent until the DM sends it. */
 export function GameDmTools({
   dmMode,
@@ -108,12 +245,19 @@ export function GameDmTools({
   onText,
   onNote,
   onOpenScreen,
+  onKeepFight,
 }: GameDmToolsProps) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<GameDmAssistKind | null>(null);
   const [answer, setAnswer] = useState<{ kind: GameDmAssistKind; text: string } | null>(null);
   const [movesOpen, setMovesOpen] = useState(false);
   const [move, setMove] = useState<GameDmMove | null>(null);
+  const onTextRef = useRef(onText);
+  onTextRef.current = onText;
+  useEffect(() => {
+    publishDmDraft({ text, setText: (next) => onTextRef.current(next) });
+  }, [text]);
+  useEffect(() => () => publishDmDraft(null), []);
 
   useEffect(() => {
     const show = (detail: Partial<GameDmMove> | null | undefined) => {
@@ -168,8 +312,6 @@ export function GameDmTools({
       {t(`game.dm.tools.${kind}`)}
     </button>
   );
-  const moveReady = move ? !!writeGameDmMove(move) : false;
-
   return (
     <div className={cn("flex flex-col gap-1", inline ? "px-0 pb-1" : "border-b border-foreground/10 px-3 py-1.5")}>
       {answer && (
@@ -223,6 +365,18 @@ export function GameDmTools({
                 {t("game.dm.tools.startFight")}
               </button>
             )}
+            {answer.kind === "encounter" && onKeepFight && (
+              <button
+                type="button"
+                className={TOOL_BUTTON}
+                onClick={() => {
+                  onKeepFight(answer.text);
+                  setAnswer(null);
+                }}
+              >
+                {t("game.dm.tools.keepFight")}
+              </button>
+            )}
           </div>
           <button
             type="button"
@@ -237,86 +391,7 @@ export function GameDmTools({
 
       {movesOpen && (
         <div className={PANEL}>
-          <p className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wide text-foreground/50">
-            {t("game.dm.moves.title")}
-          </p>
-          <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("game.dm.moves.title")}>
-            {MOVE_KINDS.map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                role="radio"
-                aria-checked={move?.kind === kind}
-                className={cn(
-                  "rounded-md px-2 py-1 text-[0.6875rem] ring-1 transition-colors",
-                  move?.kind === kind
-                    ? "bg-foreground/15 text-foreground ring-foreground/30"
-                    : "text-foreground/65 ring-foreground/10 hover:bg-foreground/10",
-                )}
-                onClick={() =>
-                  setMove({
-                    kind,
-                    who: "",
-                    what: "",
-                    amount: "",
-                    detail: "",
-                  })
-                }
-              >
-                {t(`game.dm.moves.kind.${kind}`)}
-              </button>
-            ))}
-          </div>
-          {move && (
-            <form
-              className="mt-2 flex flex-col gap-1.5"
-              onSubmit={(event) => {
-                event.preventDefault();
-                addMove(move);
-              }}
-            >
-              <div className="grid gap-1.5 sm:grid-cols-3">
-                {MOVE_FIELDS[move.kind].map(({ field, label, required }) =>
-                  field === "who" ? (
-                    <label key={field} className="flex min-w-0 flex-col gap-0.5 text-[0.625rem] text-foreground/55">
-                      {t("game.dm.moves.field.who")}
-                      <select
-                        className={FIELD}
-                        value={move.who ?? ""}
-                        onChange={(event) => setMove({ ...move, who: event.target.value })}
-                      >
-                        <option value="">{t("game.dm.moves.field.party")}</option>
-                        {partyNames.map((name) => (
-                          <option key={name} value={name}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <label key={field} className="flex min-w-0 flex-col gap-0.5 text-[0.625rem] text-foreground/55">
-                      {t(`game.dm.moves.field.${label}`)}
-                      <input
-                        className={FIELD}
-                        value={move[field] ?? ""}
-                        required={required}
-                        inputMode={field === "amount" && label !== "amount" ? "numeric" : undefined}
-                        onChange={(event) => setMove({ ...move, [field]: event.target.value })}
-                      />
-                    </label>
-                  ),
-                )}
-              </div>
-              <p className="text-[0.625rem] italic text-foreground/45">
-                {moveReady ? t("game.dm.moves.preview", { text: writeGameDmMove(move) }) : t("game.dm.moves.needMore")}
-              </p>
-              <div className="flex gap-1">
-                <button type="submit" className={TOOL_BUTTON} disabled={!moveReady}>
-                  {t("game.dm.moves.add")}
-                </button>
-              </div>
-            </form>
-          )}
+          <GameDmMoveForm move={move} partyNames={partyNames} onChange={setMove} onAdd={addMove} />
           <button
             type="button"
             aria-label={t("game.dm.moves.close")}

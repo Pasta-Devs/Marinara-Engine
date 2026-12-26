@@ -106,6 +106,8 @@ interface GameInputProps {
   dmPartyNames?: string[];
   /** Add text to the DM's private notes. */
   onDmNote?: (text: string) => void;
+  /** Keep a fight the Fight tool designed for later, on the DM screen. */
+  onKeepDmFight?: (text: string) => void;
   /** Open the DM screen. */
   onOpenDmScreen?: () => void;
 }
@@ -192,6 +194,7 @@ export function GameInput({
   onDmAssist,
   dmPartyNames,
   onDmNote,
+  onKeepDmFight,
   onOpenDmScreen,
 }: GameInputProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -681,6 +684,7 @@ export function GameInput({
           text={text}
           partyNames={dmPartyNames}
           onNote={onDmNote}
+          onKeepFight={onKeepDmFight}
           onOpenScreen={onOpenDmScreen}
           disabled={draftDisabled}
           onAssist={onDmAssist}
