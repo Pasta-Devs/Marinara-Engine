@@ -383,6 +383,11 @@ await runNamedCases([
       {
         const walk = new App().play({ character: "pick" }, "pick-search");
         walk.state = goToCharacterCards(walk.state, "write");
+        assert.equal(
+          introductionCard(previousCard(walk.state, walk.app)).id,
+          "character-choice",
+          "Back does not return to the way they left",
+        );
         walk.play({ character: "write", persona: "none", connection: "none" }, "persona-choice");
         assert.deepEqual(walk.visited.slice(-WRITE_ALL.length), WRITE_ALL);
       }
@@ -398,6 +403,19 @@ await runNamedCases([
         walk.state = chooseInIntroduction(walk.state, { character: "pick" }, walk.app);
         assert.equal(walk.state.made.character, undefined);
       }
+    },
+  },
+  {
+    name: "another kind of connection waits for the new one, and the same answer keeps the first",
+    run: () => {
+      const walk = new App().play({ character: "write", persona: "make", connection: "key" }, "chat-kinds");
+      while (walk.card !== "ai-choice") walk.state = previousCard(walk.state, walk.app);
+      const same = chooseInIntroduction(walk.state, { connection: "key" }, walk.app);
+      assert.deepEqual(same.made, walk.state.made);
+      walk.state = chooseInIntroduction(walk.state, { connection: "free" }, walk.app);
+      assert.equal(walk.card, "free-account");
+      assert.equal(isCardDone(walk.state, { ...walk.app, seen: false }), false);
+      assert.equal(walk.state.made.persona, "me", "the rest of what they made stays");
     },
   },
   {

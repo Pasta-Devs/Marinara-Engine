@@ -18,7 +18,7 @@ const card = (page: Page) => page.locator('[data-component="AiIntroduction.Card"
 const press = (page: Page, name: string) => card(page).getByRole("button", { name, exact: true }).click();
 
 /** A browser that has never opened the app, on a server that keeps UI settings for this test alone. */
-async function openApp(page: Page, ui: UIStateSeed = {}, saved = "") {
+async function openApp(page: Page, ui: UIStateSeed = {}, saved = "", held?: Promise<void>) {
   // A step of a long walk that cannot be taken fails there, not at the test's own limit.
   page.setDefaultTimeout(30_000);
   const settings = { saved };
@@ -34,10 +34,10 @@ async function openApp(page: Page, ui: UIStateSeed = {}, saved = "") {
       APP_VERSION,
     );
   }
-  await page.route("**/api/app-settings/ui", (route) => {
+  await page.route("**/api/app-settings/ui", async (route) => {
     if (route.request().method() === "PUT") {
       settings.saved = (route.request().postDataJSON() as { value: string }).value;
-    }
+    } else await held;
     return route.fulfill({ json: { value: settings.saved } });
   });
   await page.goto("/");
@@ -212,6 +212,14 @@ for (const [how, endTour] of [
     await expect(page.locator(TOUR)).toHaveCount(0);
     // The tour marks this release as seen, so nothing else opens with the question or after it.
     expect(await page.evaluate(() => localStorage.getItem("marinara:whats-new:seen-version"))).toBe(APP_VERSION);
+    const { width, height } = page.viewportSize()!;
+    if (width < 640) {
+      // Turned sideways, the question gets the wider card at once.
+      await expect(question(page)).toHaveCSS("max-width", "380px");
+      await page.setViewportSize({ width: height, height: width });
+      await expect(question(page)).toHaveCSS("max-width", "560px");
+      await page.setViewportSize({ width, height });
+    }
     await question(page).getByRole("button", { name: "No", exact: true }).click();
     await expect(question(page)).toHaveCount(0);
     await expect(card(page)).toHaveCount(0);
@@ -488,6 +496,66 @@ test("sites that cannot be reached lead to writing a character", async ({ page }
   await expect(card(page)).toContainText("These sites can't be reached right now", { timeout: 30_000 });
   await press(page, "Write my own");
   await onCard(page, "write-open");
+});
+
+test("an introduction started before the saved settings arrive reaches the server", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  // This browser and the server hold the same settings, saved at the same time.
+  const savedAt = Date.now() - 60_000;
+  await page.addInitScript((time) => localStorage.setItem("marinara-engine-ui-updated-at", time), String(savedAt));
+  const settings = await openApp(page, { hasCompletedOnboarding: true }, "", held);
+  await expect(page.locator('[data-tour="home-hub"]')).toBeVisible();
+  const synced = await page.evaluate(async () => {
+    const { pickSyncedSettings, useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    return pickSyncedSettings(useUIStore.getState()) as Record<string, unknown>;
+  });
+  settings.saved = JSON.stringify({ ...synced, __updatedAt: savedAt });
+  if (page.viewportSize()!.width < 768) await page.locator('[data-tour="home-bookmarks"]').click();
+  await page.locator('[data-component="HomeBrowserHub"]').getByRole("button", { name: ENTRY }).first().click();
+  expect(savedIntroduction(settings)).toBeNull();
+  answer();
+  await onCard(page, "what-is-it");
+  await expect.poll(() => savedIntroduction(settings)).toMatchObject({ status: "running" });
+});
+
+test("a card about a panel that did not open over unsaved changes offers to go there", async ({ page }) => {
+  await openApp(page, {
+    hasCompletedOnboarding: true,
+    aiIntroduction: { status: "running", card: "no-connection", choices: { connection: "none" }, made: {}, trail: [] },
+  });
+  await onCard(page, "no-connection");
+  const setDirty = (dirty: boolean) =>
+    page.evaluate(async (value) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().closeRightPanel();
+      useUIStore.getState().setSidebarOpen(false);
+      useUIStore.setState({ editorDirty: value });
+    }, dirty);
+  await setDirty(true);
+  await press(page, "Next");
+  await onCard(page, "chat-kinds");
+  await expect(card(page).getByRole("button", { name: "Take me there", exact: true })).toBeVisible();
+  await setDirty(false);
+  await press(page, "Take me there");
+  await ringsControl(page, '[data-tour="chat-mode-conversation"]');
+  await expect(card(page).getByRole("button", { name: "Take me there", exact: true })).toHaveCount(0);
+});
+
+test("a damaged id in the saved place leaves the card working", async ({ page }) => {
+  await openApp(page, {
+    hasCompletedOnboarding: true,
+    aiIntroduction: {
+      status: "running",
+      card: "write-description",
+      choices: { character: "write" },
+      made: { character: 'a"]' },
+      trail: [],
+    },
+  });
+  await onCard(page, "write-description");
+  await press(page, "Skip this step");
+  await onCard(page, "write-personality");
 });
 
 test("with the phone's keyboard open the card stays off the field being typed in", async ({ page }, testInfo) => {

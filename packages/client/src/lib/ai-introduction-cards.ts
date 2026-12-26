@@ -147,9 +147,11 @@ function toPanel(panel: IntroductionPanel, say: "press" | "first" = "first"): In
   ];
 }
 
+/** The element with this id. The id comes from the saved place, which can be damaged, so it is escaped. */
+const withId = (attribute: string, id: string | undefined) => `[${attribute}="${CSS.escape(String(id))}"]`;
 /** In the open editor of the character or persona the person made. */
 const inEditor = (made: "character" | "persona", selector: string) => (state: IntroductionState) =>
-  `[data-card-editor="${state.made[made]}"] ${selector}`;
+  `${withId("data-card-editor", state.made[made])} ${selector}`;
 const prose = (field: string) => `[data-mari-field="${field}"] textarea`;
 const DESCRIPTION = inEditor("character", prose("description"));
 const PERSONALITY = inEditor("character", prose("personality"));
@@ -172,7 +174,7 @@ const noPersonaYet = (_snapshot: IntroductionSnapshot, state: IntroductionState)
 const toCharacterEditor: IntroductionTarget[] = [
   { at: CREATE_CHARACTER, first: CREATE_CHARACTER_LABEL, when: noCharacterYet },
   { at: ADD_CHARACTER, first: LABELS.add, when: noCharacterYet },
-  { at: (state) => `[data-character-id="${state.made.character}"]`, away: true },
+  { at: (state) => withId("data-character-id", state.made.character), away: true },
   ...toPanel("characters"),
 ];
 const toPersonaEditor: IntroductionTarget[] = [
@@ -211,7 +213,7 @@ const toConnectionWindow: IntroductionTarget[] = [
 /** The chat was left: open it again. Its setup was closed: make another. */
 const toChat = (setup: boolean): IntroductionTarget[] => [
   {
-    at: (state) => `[data-chat-id="${state.made.chat}"]:not(textarea)`,
+    at: (state) => `${withId("data-chat-id", state.made.chat)}:not(textarea)`,
     away: true,
     when: (snapshot, state) => !setup || snapshot.chat?.id !== state.made.chat,
   },
@@ -358,6 +360,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     when: wrote,
     needs: "character",
     textKey: "onboarding.introduction.cards.writeGreeting",
+    labels: { roleplay: "settings.modes.roleplay" },
     pose: "greet",
     place: "character",
     field: GREETING,
@@ -445,7 +448,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     pose: "wave",
     place: "characters",
     opensPlace: true,
-    targets: [{ at: (state) => `[data-character-id="${state.made.character}"]` }],
+    targets: [{ at: (state) => withId("data-character-id", state.made.character) }],
   },
 
   // You
@@ -693,7 +696,7 @@ export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
     pose: "wave",
     place: "chat",
     targets: [
-      { at: (state) => `textarea[data-chat-composer="true"][data-chat-id="${state.made.chat}"]` },
+      { at: (state) => `textarea[data-chat-composer="true"]${withId("data-chat-id", state.made.chat)}` },
       // Chat Settings opens with a new chat, and on a phone covers it.
       { at: '[data-window-control="close"]', first: "ui.chat.chatsettingsdrawer.closeChatSettings" },
       ...toChat(false),
@@ -780,9 +783,12 @@ export function skipCard(state: IntroductionState, snapshot: IntroductionSnapsho
 
 /** The card before, on the person's own way. Nothing they made changes. */
 export function previousCard(state: IntroductionState, snapshot: IntroductionSnapshot): IntroductionState {
-  const trail = state.trail.filter((id) => CARDS_BY_ID.has(id));
-  const last = trail.at(-1);
-  if (last) return { ...state, card: last, trail: trail.slice(0, -1) };
+  // Not to a card of a way they have left, or one this version does not know.
+  const last = state.trail.findLastIndex((id) => {
+    const card = CARDS_BY_ID.get(id);
+    return !!card && isOnPath(card, state, snapshot);
+  });
+  if (last >= 0) return { ...state, card: state.trail[last]!, trail: state.trail.slice(0, last) };
   // The way was damaged: the card before in the script.
   const index = INTRODUCTION_CARDS.indexOf(introductionCard(state));
   const before = INTRODUCTION_CARDS.slice(0, index).findLast((card) => isOnPath(card, state, snapshot));
@@ -798,10 +804,12 @@ export function chooseInIntroduction(
   choose: IntroductionChoices,
   snapshot: IntroductionSnapshot,
 ): IntroductionState {
-  const choices = { ...state.choices, ...choose };
-  // Another way to a character makes another character: the cards wait for the new one.
-  const made = choices.character === state.choices.character ? state.made : { ...state.made, character: undefined };
-  return nextCard({ ...state, choices, made }, snapshot);
+  const made = { ...state.made };
+  // Another way to a character or a connection makes another one: the cards wait for it.
+  for (const key of ["character", "persona", "connection"] as const) {
+    if (key in choose && choose[key] !== state.choices[key]) made[key] = undefined;
+  }
+  return nextCard({ ...state, choices: { ...state.choices, ...choose }, made }, snapshot);
 }
 
 /** From a chat with nobody to pick, or a shared-card browser that cannot load, to making a character after all. */

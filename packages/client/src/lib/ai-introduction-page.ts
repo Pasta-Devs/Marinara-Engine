@@ -41,13 +41,18 @@ export function visibleBox(element: HTMLElement): Box | null {
   return box && intersect(box, { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
 }
 
-/** Whether a press on the visible part reaches the element, so nothing but the card itself lies over it. */
+/**
+ * Whether a press on the visible part reaches the element, so nothing but the card itself lies over it. A disabled
+ * button can let presses through to what it stands on.
+ */
 function isReachable(element: HTMLElement, box: Box, card: HTMLElement | null): boolean {
   return [0.5, 0.15, 0.85].some((share) => {
     const hit = document
       .elementsFromPoint(box.left + box.width / 2, box.top + box.height * share)
       .find((candidate) => !card?.contains(candidate));
-    return !!hit && (element.contains(hit) || hit.contains(element));
+    return (
+      !!hit && (element.contains(hit) || (hit.contains(element) && getComputedStyle(element).pointerEvents === "none"))
+    );
   });
 }
 

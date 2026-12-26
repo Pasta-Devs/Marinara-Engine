@@ -546,7 +546,10 @@ export function useSettingsSync() {
 
               // The introduction moves on while this answer is on its way (#11696): its newer place stays.
               const { aiIntroduction } = useUIStore.getState();
-              if (aiIntroduction !== localSettings.aiIntroduction) parsed.settings.aiIntroduction = aiIntroduction;
+              if (aiIntroduction !== localSettings.aiIntroduction) {
+                parsed.settings.aiIntroduction = aiIntroduction;
+                staleSyncedShape = true;
+              }
 
               // A newer settings snapshot from a different device cannot revoke an earned Mari.
               const localUnlocks = useUIStore.getState().mariUnlockedPackIds;

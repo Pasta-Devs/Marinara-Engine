@@ -18,8 +18,11 @@ type CacheFacts = Pick<IntroductionSnapshot, "connections" | "anyAccount" | "cha
   chat: { mode: string | null; hasCharacter: boolean; hasPersona: boolean; said: boolean } | null;
 };
 
-/** Reads what the app has loaded already. Never asks the server for anything, and never reads a connection's key. */
-function readCache(queryClient: QueryClient, chatId: string | null): CacheFacts {
+/**
+ * Reads what the app has loaded already. Never asks the server for anything, and never reads a connection's key.
+ * A chat that is still being set up does not count as one the list had before.
+ */
+function readCache(queryClient: QueryClient, chatId: string | null, settingUp: boolean): CacheFacts {
   const connections = queryClient.getQueryData<Array<Record<string, unknown>>>(connectionKeys.list());
   const accounts = queryClient.getQueryData<unknown[]>(connectionAccountKeys.list());
   const characters = queryClient.getQueryData<unknown[]>(characterKeys.list());
@@ -37,7 +40,8 @@ function readCache(queryClient: QueryClient, chatId: string | null): CacheFacts 
       })),
     anyAccount: !!connections?.length || !!accounts?.length,
     characters: Array.isArray(characters) ? characters.length : undefined,
-    conversations: Array.isArray(chats) && chats.some((row) => row.mode === "conversation" && row.id !== chatId),
+    conversations:
+      Array.isArray(chats) && chats.some((row) => row.mode === "conversation" && !(settingUp && row.id === chatId)),
     chat: chat
       ? {
           mode: chat.mode,
@@ -70,7 +74,7 @@ export function useIntroductionSnapshot(page: PageFacts): IntroductionSnapshot {
     [queryClient],
   );
   // A string, so that an event which changes none of it renders nothing.
-  const cached = useSyncExternalStore(subscribe, () => JSON.stringify(readCache(queryClient, chatId)));
+  const cached = useSyncExternalStore(subscribe, () => JSON.stringify(readCache(queryClient, chatId, settingUp)));
   const { typed, seen, failed } = page;
   return useMemo(() => {
     const cache = JSON.parse(cached) as CacheFacts;

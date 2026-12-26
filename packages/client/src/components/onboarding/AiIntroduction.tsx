@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
@@ -138,11 +147,16 @@ const ENTER = {
   transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] },
 } as const;
 
+function onResize(onChange: () => void) {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+}
+
 function IntroductionQuestion() {
   const { t } = useTranslation();
   const modalOpen = useUIStore((s) => s.modal !== null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const phone = getPhoneLayout();
+  const phone = useSyncExternalStore(onResize, getPhoneLayout);
   useDialogFocusScope(!modalOpen, cardRef);
   return (
     <div
@@ -477,7 +491,10 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
 
   const { target } = view;
   const control = view.rings[0] ?? null;
-  const waitsForControl = measured && card.kind !== "choice" && !!card.place && !card.opensPlace;
+  const { place } = card;
+  // A card that opened its panel itself is about the panel: whether the control in it was found says nothing.
+  const panelOpen = !!card.opensPlace && !!place && snapshot.panels.includes(place);
+  const waitsForControl = measured && card.kind !== "choice" && !!place && !panelOpen;
   const lost = waitsForControl && !view.opening && (!target || view.outOfView);
   const failed = view.failed && !!card.fails;
 
