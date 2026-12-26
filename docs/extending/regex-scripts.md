@@ -22,7 +22,7 @@ She smiles Hello there.
 
 Your global scripts live on the **Regexes** tab of the **Presets** panel.
 
-### Creating a regex script
+<a id="creating-a-regex-script"></a>
 
 1. Open **Presets → Regexes** from the top bar.
 2. Click **Create regex**. The full editor opens.
@@ -100,7 +100,7 @@ Once a script has a trim string, **Trim from** decides where they are removed:
 - **Whole result**: from the whole message after the replacement, even where the pattern doesn't match. New scripts start here.
 - **Matched text (like SillyTavern)**: only from the matched text that `$0`, `{{match}}` or `$1` put back. Text you typed in **Replace With** and the rest of the message stay as they are, and nothing changes where the pattern doesn't match.
 
-Scripts imported from SillyTavern use **Matched text**. Scripts imported before this option existed used **Whole result**; if one of them now removes too much, import it again or switch it to **Matched text**.
+Scripts imported from SillyTavern use **Matched text**. If an older imported script removes too much, see [Older scripts and messages](#older-scripts-and-messages).
 
 ### Live Test
 
@@ -123,9 +123,7 @@ Paste sample text, and the result appears under **Result:**. **Live Test** check
 - **Only Prompt**: changes what the model receives, also shown in the prompt preview. The display and the saved message stay the same. Use it to strip something the model keeps copying.
 - **Both**: changes the display and the prompt text.
 
-**User Input** scripts work the same way as on AI replies, as in SillyTavern. An **Only Display** script changes how your message looks in chat, and the message is saved as you typed it. **Both** also changes what the model receives, and **Only Prompt** changes only that.
-
-Messages you sent before this worked this way already have their **Only Display** and **Both** scripts written into the saved text. Those older messages show as they were saved, so a script is not applied twice. Messages imported from SillyTavern are saved as typed, so the scripts apply to them.
+**User Input** scripts work the same way as on AI replies, as in SillyTavern. An **Only Display** script changes how your message looks in chat, and the message is saved as you typed it. **Both** also changes what the model receives, and **Only Prompt** changes only that. Messages imported from SillyTavern are saved as typed, so the scripts apply to them.
 
 ### Execution Order and Depth Range
 
@@ -148,7 +146,7 @@ This applies to **Only Prompt** and **Both** in a **Roleplay** chat with **Indiv
 A script can belong to specific characters instead of running everywhere. There are two ways.
 
 - In the editor, turn on **Specific Characters** in the **Apply To** card and pick one or more characters. With the toggle off, the script "Applies to all characters". Pick at least one character when it is on.
-- On the character: open the character, go to the **Advanced** tab and find the **Regex Scripts** card. It lists only that character's scripts and has its own **Create regex**, import and export buttons. Save the character first, or the card says it cannot add scripts yet.
+- On the character: open the character, go to the **Prompts & scripts** section and find **Regex Scripts**. It lists only that character's scripts and has its own **Create regex**, import and export buttons. Save the character first, or it says it cannot add scripts yet.
 
 Opening the full editor from this card leaves the Character Editor. If the character has unsaved changes, the app warns you first.
 
@@ -166,9 +164,18 @@ Character-scoped scripts do not run in every chat on their own. A per-chat setti
 
 - Set it as the preset default.
 - Save it in your [default settings profile](../chats/settings-profiles.md#choosing-the-default-profile).
-- Choose it, then click the favorite layout star beside **Reset View** (see [Choosing a layout for new chats](../chats/chat-settings.md#choosing-a-layout-for-new-chats)).
+- Choose it, then click the favorite layout star beside **Reset View** (see [Choose a layout for new chats](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats)).
 
 Below the modes, the panel lists each character's scoped scripts with a switch for each. That switch belongs to the script itself, so it changes the script in every chat. The mode controls display-side scripts. Prompt scripts always follow the character that is generating the reply.
+
+## Limit a script to prompt presets
+
+A script can also run only while certain prompt presets are in use. There are two ways.
+
+- In the editor, turn on **Specific Prompt Presets** in the **Apply To** card and pick one or more presets with **Add prompt preset…**. The script then runs only while one of those presets is active. With the toggle off, the script "Applies to all prompt presets". Pick at least one preset when it is on.
+- On the preset: open the preset and go to its **Regex** section. Its **Regex Scripts** card lists the scripts linked to that preset. Click **Create regex** to make a script that starts linked to that preset, or use **Add existing script** to link one you already have.
+
+Linking a global script to a preset stops it from running with other presets. The same section holds the preset's **Scoped regex default**; see [Presets](../prompts/presets.md).
 
 ## Import and replace scripts
 
@@ -191,7 +198,7 @@ The choice appears in the single-character import dialog and in the bulk **Impor
 4. Import the updated pack.
 5. If you use a folder for the pack, move the new scripts into it.
 
-Failed deletions stay selected so you can retry. Unselected scripts stay in place. Preset assignments remain available in the regex editor.
+Failed deletions stay selected so you can retry. Unselected scripts stay in place. To run the new scripts only with certain prompt presets, see [Limit a script to prompt presets](#limit-a-script-to-prompt-presets).
 
 ## Safety and performance
 
@@ -211,6 +218,11 @@ If you see this message, make the pattern shorter and simpler. Avoid these shape
 A single repeat like `a+` or `(a+)`, or one broad wildcard such as a single `.*`, is fine.
 
 Even a safe pattern has a time limit per replacement on a long message. If a script takes too long on one message, the app skips that script for that message only. The script stays on and tries again on the next message. Test a new pattern in **Live Test** on short sample text first.
+
+## Older scripts and messages
+
+- **Trim from** on older imports: scripts imported before **Trim from** existed use **Whole result**. If one of them removes too much, import it again or switch it to **Matched text**.
+- Older messages you sent: some of your older messages already have their **Only Display** and **Both** scripts written into the saved text. Those messages show as they were saved, so a script is not applied twice.
 
 ## Related guides
 

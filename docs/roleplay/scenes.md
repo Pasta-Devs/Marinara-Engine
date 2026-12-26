@@ -1,6 +1,6 @@
 # Scenes: Branching a Roleplay
 
-A scene is a short roleplay that branches off a Conversation chat. Use one for a flashback, a date or a fight, without losing the main thread.
+A scene is a short roleplay that branches off another chat, usually a Conversation chat. Use one for a flashback, a date or a fight, without losing the main thread.
 
 Each scene is its own Roleplay chat with its own background, characters and opening message. While it is open, the original Conversation chat shows a card that reads **A scene is in progress**, with a **Go to Scene** button.
 
@@ -11,20 +11,20 @@ While a scene runs, its characters do not reply in the Conversation chat, and a 
 Before you start: open a Conversation chat that already has some messages. See [Conversation Mode: Getting Started](../conversation/getting-started.md).
 
 1. In the message box, type `/scene` and a short description. `/rp` does the same. For example: `/scene we sneak into the old library at midnight`
-2. Press <kbd>Enter</kbd>. **Scene Prompt Setup** opens.
+2. Press <kbd>Enter</kbd>. **Scene prompt setup** opens.
 3. If you see **Scene persona**, choose who plays you. **Use the Conversation persona** keeps the persona of the Conversation.
 4. If you see **Scene characters**, leave **Let the scene planner choose characters** on to let Marinara pick. Or turn it off and choose at least one character.
 5. Choose a **Prompt preset**. Leave it on **None** to use the preset of your default Roleplay [settings profile](../chats/settings-profiles.md#choosing-the-default-profile). Marinara remembers your choice for the next scene.
 6. Under **POV**, pick **First Person**, **Second Person** or **Third Person**.
 7. Under **Tense**, pick **Past**, **Present** or **Future**.
 8. Optional: type notes in **Extra instructions** to steer the scene.
-9. Click **Plan Scene**.
+9. Click **Plan scene**.
 
 The scene opens as a new Roleplay chat in your chat list, with an opening message that sets the situation. Click **Cancel** in the setup window to stop without creating a scene.
 
 `/scene` alone also works when the conversation has enough history. If the conversation has no messages yet, Marinara asks you to add a description or chat first.
 
-A character can also ask to start a scene. A **Set up scene** invitation appears beside their reply. Click it to open **Scene Prompt Setup**, then continue from step 3. **Cancel** closes setup, and the invitation stays available, even after a reload.
+A character can also ask to start a scene. A **Set up scene** invitation appears beside their reply. Click it to open **Scene prompt setup**, then continue from step 3. **Cancel** closes setup, and the invitation stays available, even after a reload.
 
 How the scene opens:
 
@@ -79,7 +79,7 @@ Clone keeps the original scene open. Convert does not.
 
 ## A scene's content rating
 
-When Marinara plans a scene, it rates it **SFW** or **NSFW** from what the scene is about, and the scene's content rules follow that rating. A scene started from a Game Mode chat follows that game instead: its content rating, rating guidelines, violence level, story style and content boundaries. See [Story style, violence and content boundaries](../game/getting-started.md#story-style-violence-and-content-boundaries).
+When Marinara plans a scene, it rates it **SFW** or **NSFW** from what the scene is about, and the scene's content rules follow that rating. A scene started from a Game Mode chat follows that game instead: its content rating, rating guidelines, violence level, story style and content boundaries. See [Story style, violence and content boundaries](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 ## Scenes and connected chats
 

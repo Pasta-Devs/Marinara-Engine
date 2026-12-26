@@ -56,14 +56,14 @@ Professor Mari can make a personal widget for you if you ask her. Installed agen
 | Widget | What it does | Shown at first |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** opens her chat. | Yes |
-| **Recent chats** | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
-| **Learn the engine** | Links to **Documentation**, **Replay tutorial** and **Read FAQ**. | Yes |
+| **Recent Chats** | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
+| **Learn the Engine** | Links to **Documentation**, **Replay tutorial** and **Read FAQ**. | Yes |
 | **What's New** | **See what's new** and **Read release notes**. | Yes |
 | **Community** | Links to **Discord**, **Support** and **Credits**. | Yes |
 | **Character Library** | A fresh selection of your characters each day. | No |
-| **Discovery desk** | Agents you have not installed. **Browse agents** opens the catalog. | No |
+| **Discovery Desk** | Agents you have not installed. **Browse agents** opens the catalog. | No |
 | **Character of the Day** | One character from your library, with **Start a chat** and **View character**. | No |
-| **Clock & calendar** | Today's date and time. | No |
+| **Clock & Calendar** | Today's date and time. | No |
 | **Achievements** | Your latest and closest achievements. Needs the Achievements setting on. | No |
 
 ## Where to get help

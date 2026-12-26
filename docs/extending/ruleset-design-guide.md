@@ -1,48 +1,27 @@
-# Ruleset Creator's Guide
+# Ruleset Design Guide
 
-Use this page to plan a Game Mode ruleset for your own tabletop system before you open the reference pages. It explains how the parts of a ruleset fit together, which choices matter most, and what we learned converting 16 very different systems. The key-by-key reference starts at [Writing Game Mode Rulesets](../extending/writing-rulesets.md), and every section below links the page it summarises.
+<a id="ruleset-creators-guide"></a>
 
-A ruleset is one JSON file (or a package of files) that tells Marinara Engine how your system works. The Engine then rolls every check, applies every sheet change and can run whole fights by your rules. Nothing in a ruleset is code, so you design by filling in mechanics the Engine already knows. A mechanic it does not know is an Engine feature request.
+Use this page to plan a Game Mode ruleset for your own tabletop system before you open the reference pages. It explains how the parts of a ruleset fit together, which choices matter most, and what we learned converting 16 very different systems. To start, try and share a ruleset file, and for the reference pages in reading order, see [Writing Game Mode Rulesets](writing-rulesets.md). Every section below links the page it summarises.
+
+The Engine rolls every check, applies every sheet change and can run whole fights by your rules. You design by filling in mechanics the Engine already knows.
 
 A number in brackets after a key, such as (1.135), is the Capability API minor that added it. A package that uses the key declares that minor or newer. Where no number is shown, the linked reference page gives it (see [Versioning, testing and publishing](#versioning-testing-and-publishing)).
 
 Two terms are easy to mix up:
 
-- **Classic and Tactical** are _combat styles_: a menu battle with front and back rows, or a battle on a board. Any game, with or without a ruleset, plays one of them. The third style, **Narrated**, has no battle screen: the Game Master tells the fight, and no rules resolve it.
+- **Turn-Based** and **Tactical** are _combat styles_: a menu battle with front and back rows, or a battle on a board. Any game, with or without a ruleset, plays one of them. In a ruleset file, the Turn-Based style's id is `classic`. The third style, **Narrated**, has no battle screen: the Game Master tells the fight, and no rules resolve it.
 - **Marinara's own rules** are what a game uses when it has no ruleset. A ruleset replaces them.
 
 ## Anatomy of a ruleset
 
-A ruleset is one JSON file of at most 512 KB, validated whole on import. Bigger rulesets split their catalogs into a package. Start by copying the example closest to your dice:
+A ruleset is one JSON file, validated whole on import. Bigger rulesets split their catalogs and translations into a package file. [Writing Game Mode Rulesets](writing-rulesets.md) has what you need to begin:
 
-- [`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json): 2d6 plus a stat.
-- [`gravewatch.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/gravewatch.json): a d10 pool.
-- The full [5e (SRD 5.1) package](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014) in Marinara-Agents.
+- the [example files](writing-rulesets.md#start-a-ruleset) to copy, and the `$schema` line that gives your editor autocomplete and typo checks
+- [Parts of the file](writing-rulesets.md#parts-of-the-file): every top-level key, the size limit and the id rules
+- the [package file](writing-rulesets.md#as-a-package-file), and where each kind of shared ruleset is filed
 
-Point your editor at the [JSON Schema](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/extending/ruleset.schema.json) with a `$schema` line for autocomplete and typo checks.
-
-| Key                                                            | What it holds                                                                                                      | Reference                                                                                                                                          |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`, `id`, `version`, `name`, `edition`, `license` | Identity. `version` is a whole number raised on every published change                                             | [Writing rulesets](../extending/writing-rulesets.md)                                                                                               |
-| `coverage`                                                     | What the ruleset handles (checks, combat and so on) and the wizard's one-line summary                              | [Writing rulesets](../extending/writing-rulesets.md)                                                                                               |
-| `resolution`                                                   | How a check is rolled: one of five kinds, plus outcome bands, spends and rerolls                                   | [Checks](../extending/ruleset-checks.md)                                                                                                           |
-| `sheet`                                                        | Abilities, skills, fields, lists, live pools, tracks, states, wound tracks, penalties, migrations                  | [Sheets](../extending/ruleset-sheets.md)                                                                                                           |
-| `party`, `clocks`                                              | A shared party sheet (crew, ship, story points) and progress clocks                                                | [Sheets](../extending/ruleset-sheets.md)                                                                                                           |
-| `rests`                                                        | What each rest restores and clears                                                                                 | [Sheets](../extending/ruleset-sheets.md)                                                                                                           |
-| `gm`, `gmReference`                                            | Game Master text, the per-character summary, who plays opponents, and a rules reference of up to 16,000 characters | [Sheets](../extending/ruleset-sheets.md)                                                                                                           |
-| `catalogs`                                                     | Ready-made entries (spells, talents, creatures), each with an optional `mechanics` block                           | [Catalogs](../extending/ruleset-catalogs.md), [Mechanics](../extending/ruleset-mechanics.md), [Builder](../extending/ruleset-character-builder.md) |
-| `items`                                                        | Categories, weapons, armour, ammunition, loot, money, starting gear, markets                                       | [Items](../extending/ruleset-items.md)                                                                                                             |
-| `battle`                                                       | Lends your sheet's numbers to Marinara's own Classic and Tactical fights                                           | [Combat](../extending/ruleset-combat.md)                                                                                                           |
-| `combat`                                                       | Runs the whole fight by your rules, with a bestiary, board, reactions and contests                                 | [Combat](../extending/ruleset-combat.md)                                                                                                           |
-| `layers`                                                       | Variants a player turns on for one game (Low magic, Hard winter)                                                   | [Layers and translations](../extending/ruleset-layers-and-translations.md)                                                                         |
-
-**Ids.** The ruleset id is lowercase letters, digits and single hyphens (`ember-roads`). Ids inside the sheet are lowercase letters, digits and underscores, starting with a letter (`grit_max`). Keep ids stable once you publish, because saved characters, other rulesets that borrow your catalogs, and Experience overlays all point at them.
-
-**Prompt-safe text.** Anything that reaches the model (names, labels, Game Master text) is one line, with no square brackets and no `{{` or `}}`.
-
-**Packages.** A ruleset too big for one file ships as `<id>.ruleset.json`: a manifest plus `ruleset.json`, up to 12 `catalogs/<id>.json` files of 2 MB each, and up to 40 translations, all as base64. Zips are refused. A ruleset editor such as Pixelforge builds this file for you. The manifest declares the Capability API minor your ruleset needs.
-
-**Where a ruleset is filed.** An imported file becomes `local/<id>`, a GitHub repository's becomes `<owner>/<id>`, and the official catalog's keeps its bare id. Two authors can each publish a `v20` without clashing.
+Two rules shape a design from the start. Keep ids stable once you publish, because saved characters, other rulesets that borrow your catalogs, and Experience overlays all point at them. And anything that reaches the model (names, labels, Game Master text) is one line, with no square brackets and no `{{` or `}}`.
 
 ## Checks, dice and the sheet
 
@@ -56,26 +35,26 @@ Your first and biggest decision is `resolution.kind`, because everything else is
 | `roll-against` | Roll at or under (or over) the sheet's number                                                                                            | Call of Cthulhu, GURPS, BRP, old-school X-in-6                     |
 | `symbol-pool`  | Build and upgrade narrative dice, cancel opposing symbols                                                                                | Genesys and similar                                                |
 
-Then add what your system needs. All of it is in [Ruleset Checks](../extending/ruleset-checks.md):
+Then add what your system needs. All of it is in [Ruleset Checks](ruleset-checks.md):
 
-- **Outcome bands** (`resolution.outcomes`, 1.135): two to eight labelled results by margin or total, such as degrees of success, "success at a cost" or hard and extreme successes. Each band can carry a line telling the Game Master what it means at the table. This was the most widely needed feature across the systems we converted.
+- **Outcome bands** (`resolution.outcomes`, 1.135): two to eight labelled results by margin, by total, or (on an at-most `roll-against` check) by a fraction of the target, such as degrees of success, "success at a cost" or hard and extreme successes. Each band can carry a line telling the Game Master what it means at the table. This was the most widely needed feature across the systems we converted.
 - **Checks that roll their own way** (`resolution.overrides`, 1.140): a few skills on different dice, such as thief skills on d100 and Open Doors on d6 in a d20 game.
 - **Spending to change a roll** (`resolution.spend`) and free rerolls (`resolution.reroll`): willpower for a success, Luck, hero points. `perCheck` caps what one roll can buy, so a full pool cannot buy a sure thing.
 - **A charm that changes a roll**: put `mechanics.check` on the catalog entry a character picked, bought with that entry's own cost.
 
-**What a check cannot do yet.** Opposed pools (two rollers compared) and sum pools with a wild die, as in OpenD6. Both need a new resolution kind inside the Engine. If your system depends on one, open a feature request on the Engine repository with a few worked rolls; those become the tests.
+**What a check cannot do yet.** Opposed pools (two rollers compared) and sum pools with a wild die, as in OpenD6. See [What a ruleset can and cannot do](writing-rulesets.md#what-a-ruleset-can-and-cannot-do) for how to ask for a new resolution kind.
 
-**The sheet** ([Ruleset Sheets](../extending/ruleset-sheets.md)) holds abilities, skills, fields, lists and derived values, plus live state the Engine changes in play:
+**The sheet** ([Ruleset Sheets](ruleset-sheets.md)) holds abilities, skills, fields, lists and derived values, plus live state the Engine changes in play:
 
 - **Pools** such as hit points, willpower, motes or spell slots, spent and restored by sheet commands and rests.
 - **Tracks** such as stress, Ruin or XP, with triggers when they fill.
 - **Wound tracks**, for health that is named levels or numbered boxes instead of a number, with penalties on rolls.
 - **Live states** such as a form, a stance or anima, which can change rolls while they hold.
-- **Party sheet and clocks**: a crew, ship or shared story points, and progress clocks of 4, 6 or 8 segments.
+- **Party sheet and clocks**: a crew, ship or shared story points, and progress clocks (4, 6 or 8 segments by default, any size from 2 to 12).
 
-The Game Master changes the sheet through sheet commands the Engine teaches it automatically, using your own ids, so you do not explain them in `gm.sheetGuidance`. Permanent advancement (XP, new dots, level-ups) uses catalog sheet commands; see [Ruleset Catalogs](../extending/ruleset-catalogs.md).
+The Game Master changes the sheet through sheet commands the Engine teaches it automatically, using your own ids, so you do not explain them in `gm.sheetGuidance`. Permanent advancement (XP, new dots, level-ups) uses catalog sheet commands; see [Ruleset Catalogs](ruleset-catalogs.md).
 
-**Making characters.** The [character builder](../extending/ruleset-character-builder.md) walks a player through steps you define: origin and class, scores (rolled, bought or assigned), proficiencies, spells, gear and starting coin, with legality checks and shared party creation. Catalogs can borrow another installed ruleset's catalog with `from` (1.220), so a 5e variant can reuse the SRD's creatures and spells instead of copying them.
+**Making characters.** The [character builder](ruleset-character-builder.md) walks a player through steps you define: origin and class, scores (rolled, bought or assigned), proficiencies, spells, gear and starting coin, with legality checks and shared party creation. Catalogs can borrow another installed ruleset's catalog with `from` (1.220), so a 5e variant can reuse the SRD's creatures and spells instead of copying them.
 
 **Game Master text.** `gm.checkGuidance` and `gm.sheetGuidance` (1,500 characters each) are sent every turn, so keep them tight. `gm.worldGuidance` is read once, when the world is made ("no gunpowder", "magic is rare"). `gmReference` holds up to 16,000 characters of fuller rules in the stable system prompt. `gm.sheetSummary` picks what the model sees per character, and everything there costs tokens every turn. Write all of it in your own words, never copied rulebook text.
 
@@ -85,11 +64,11 @@ A ruleset takes part in fights at one of three depths. You can start shallow and
 
 | Depth          | What you write                                                                        | What happens in a fight                                                                                                                                   | Good for                                                          |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| None           | No `battle` or `combat` block                                                         | Marinara's own Classic or Tactical combat builds the fighters itself. The sheet is untouched                                                              | Narrative systems where fights are fiction (Fate, Blades, Trophy) |
+| None           | No `battle` or `combat` block                                                         | Marinara's own Turn-Based or Tactical combat builds the fighters itself. The sheet is untouched                                                              | Narrative systems where fights are fiction (Fate, Blades, Trophy) |
 | Lend the sheet | A `battle` block: health pool, optional energy pool, spell slots, up to 8 skill lists | Marinara's math and dice, but health starts as the same share of the bar as on the sheet, and the result is written back                                  | Light systems that want consequences to stick                     |
 | Your own rules | A `combat` block                                                                      | Your dice resolve every attack, save and contest. Opponents come from your bestiary or threat scale, and every cost is written to the sheet as it happens | Crunchy tactical systems (5e, Pathfinder, Storyteller, Genesys)   |
 
-**The `combat` block** parameterises one of three kinds the Engine owns: `attack-vs-defense` (dice against a defense number), `dice-pool` (your pools, counting successes) or `symbol-pool` (narrative dice with spends, 1.382). The essentials are `health` (a pool counted down, a wound track marked, or a plain track that fills up, 1.383), `defense`, `initiative`, `attackRoll`, an action `economy`, and the lists that become `attacks` and `abilities`. A complete small block is about 25 lines; the Ember Roads block in [Ruleset Combat](../extending/ruleset-combat.md#combat-a-fight-your-own-rules-resolve) is a good template.
+**The `combat` block** parameterises one of three kinds the Engine owns: `attack-vs-defense` (dice against a defense number), `dice-pool` (your pools, counting successes) or `symbol-pool` (narrative dice with spends, 1.382). The essentials are `health` (a pool counted down, a wound track marked, or a plain track that fills up, 1.383), `defense`, `initiative`, `attackRoll` (for `attack-vs-defense` only; `dice-pool` refuses it), an action `economy`, and the lists that become `attacks` and `abilities`. A small block can be about 25 lines; the trimmed Ember Roads block in [Ruleset Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) is a good template.
 
 Beyond the essentials, add what your system needs:
 
@@ -97,17 +76,17 @@ Beyond the essentials, add what your system needs:
 - **Saves**, concentration, dying rules, and reactions held in **windows** (an entry can wait for `used`, `aimed`, `hit`, `harmed`, `falls` or `turn-start`).
 - **Contests** for grabbing, shoving and breaking free.
 - **Creatures**: a bestiary catalog the fight reads, with stat blocks, actions, senses and spellcasting. A **threat scale** lets the Game Master invent an opponent for one fight, and `combat.threat.budget` (1.803) builds encounters to an experience budget per difficulty.
-- **Entry mechanics** on catalog entries: area shapes, lasting zones, walls, summons, cures and senses. See [Ruleset Entry Mechanics](../extending/ruleset-mechanics.md).
+- **Entry mechanics** on catalog entries: area shapes, lasting zones, walls, summons, cures and senses. See [Ruleset Entry Mechanics](ruleset-mechanics.md).
 
-**Classic or Tactical.** Your own fights get a board only if `combat` declares `distance` (`label`, `perCell`) and the sheet or creatures give movement. Without them, a Tactical game still plays your rules as theatre of the mind. If your rules depend on position (areas, reach, flanking), set `"styles": ["tactical"]` (1.379) so every game on your ruleset has a board.
+**Turn-Based or Tactical.** Your own fights get a board only if `combat` declares `distance` (`label`, `perCell`) and the sheet or creatures give movement. Without them, a Tactical game still plays your rules as theatre of the mind. If your rules depend on position (areas, reach, flanking), set `"styles": ["tactical"]` (1.379) so every game on your ruleset has a board.
 
-**Creature art** is separate from rules: a [creature pack](../extending/writing-creature-packs.md) (`.creatures.json`, easiest made in Pixelforge) draws your bestiary on the Tactical board by matching creature ids. Anything without art keeps a token.
+**Creature art** is separate from rules: a [creature pack](writing-creature-packs.md) (`.creatures.json`, easiest made in Pixelforge) draws your bestiary on the Tactical board by matching creature ids. Anything without art keeps a token.
 
-**Known limits** are listed under [Not yet](../extending/ruleset-combat.md#not-yet). The ones conversions hit most were opposed defence rolls (Dodge and Fight Back, Parry and Block), hit locations, side initiative, and reactions to reactions. The Game Master narrates those around the Engine's fight.
+**Known limits** are listed under [Not yet](ruleset-combat.md#not-yet). The ones conversions hit most were opposed defence rolls (Dodge and Fight Back, Parry and Block), hit locations, side initiative, and reactions to reactions. The Game Master narrates those around the Engine's fight.
 
 ## The fight AI: minds, temperaments and who plays opponents
 
-The Engine plays every opponent and AI companion nobody else controls, with no model call per turn. It is ruleset-neutral: we tested it on Storyteller, Exalted, old-school, Call of Cthulhu, GURPS and Genesys conversions as well as 5e. It works without any of the keys below; they make your creatures fight like themselves. All are in [Ruleset Entry Mechanics](../extending/ruleset-mechanics.md), and the design is in [Game Mode combat AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
+The Engine plays every opponent and AI companion nobody else controls, with no model call per turn. It is ruleset-neutral: we tested it on Storyteller, Exalted, old-school, Call of Cthulhu, GURPS and Genesys conversions as well as 5e. It works without any of the keys below; they make your creatures fight like themselves. All are in [Ruleset Entry Mechanics](ruleset-mechanics.md), and the design is in [Game Mode combat AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md).
 
 | Key                                                               | What it controls                                                                                                                                                                                                          | API            |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -126,7 +105,7 @@ The Engine plays every opponent and AI companion nobody else controls, with no m
 
 **Narrative systems.** By default the Engine plays ordinary foes and the Game Master plays bosses. For a system whose opposition is fiction rather than damage (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` lets the model play every opponent in character. It only takes effect when the player turned on "GM directs bosses" at setup, because that is their consent to model calls during fights.
 
-**Without a combat block**, your games still get morale in Classic and Tactical fights: each non-boss, non-mindless foe gets a 2 to 12 score from its mind and temperament, and thinking foes may surrender. The encounter writer can mark a side's `leader`.
+**Without a combat block**, your games still get morale in Turn-Based and Tactical fights: each non-boss, non-mindless foe gets a 2 to 12 score from its mind and temperament, and thinking foes may surrender. The encounter writer can mark a side's `leader`.
 
 **Party temperament.** Each party member gets a temperament from their Description when a game starts, and it changes only for story reasons at the end-of-session review. AI companions fight by it. A ruleset does not set it, but your Game Master text can lean on it.
 
@@ -145,7 +124,7 @@ A layer cannot add a field, value, skill, pool, rest, seller or loot table, chan
 
 **Overlays** (1.355) let an Experience's map pack add creatures, conditions, sheet conditions, items and tracks (1.367) to your ruleset while that Experience is on. Keep adventure-specific monsters and loot in an overlay, not in your base ruleset. An overlay that reuses one of your ids, or does not fit, is dropped whole, which is another reason to keep ids stable. Reference: [ruleset overlays](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
 
-**Migrations** (`sheet.migrations`, 1.77) say how saved characters move when you rename a field, split one level into per-class levels, or split a pool. Adding things needs no migration; raise `sheet.version` when the sheet's shape changes. Reference: [Layers, Translations and Migrations](../extending/ruleset-layers-and-translations.md).
+**Migrations** (`sheet.migrations`, 1.77) say how saved characters move when you rename a field, split one level into per-class levels, or split a pool. Adding things needs no migration; raise `sheet.version` when the sheet's shape changes. Reference: [Layers, Translations and Migrations](ruleset-layers-and-translations.md).
 
 ## Translations
 
@@ -166,7 +145,7 @@ A translation is keyed by the English string, word for word:
 - **In the official catalog**, each language is a separate pack, `<id>-<version>.<language>.json`, listed under `locales` in the catalog entry with its URL, sha256, size, and a translated store name and description. The Engine downloads only the pack for its current language and swaps it when the language changes. Shipping all 11 SRD languages inside one file grew the download from 7 MB to 34 MB, which is why packs are separate.
 - A corrected translation does not need a new `version`.
 
-The SRD package ships 11 languages this way and is the model to copy. Reference: [Translations](../extending/ruleset-layers-and-translations.md#translations).
+The SRD package ships 11 languages this way and is the model to copy. Reference: [Translations](ruleset-layers-and-translations.md#translations).
 
 ## The 5e (SRD 5.1) package: a full-size example
 
@@ -211,27 +190,19 @@ We converted 16 systems from a community collection to this format, from rules-l
 
 **Two version numbers matter.** Your ruleset's `version` is a whole number you raise on every published change. An installed version is never rewritten, and every game stays tied to the exact version it was created on, so a running campaign never changes its math. The **Capability API** version says which Engine features your file needs. A package's manifest declares `schemaVersion: 2` and `capabilityApi: { "major": 1, "minor": N }`, where N is the highest minor of any key you use, so an older Engine is never offered your ruleset. Official catalog rulesets need at least 1.374. A plain file you import needs nothing, because the Engine reading it validates it.
 
-**The draft loop.** Edit, raise `version`, import, start a new game. Importing the same version with different contents is refused. Old versions stay installed until you remove the ruleset. Raise `sheet.version` when the sheet's shape changes, and write a migration when values move.
+**The draft loop** (edit, raise `version`, import, start a new game) is in [Change a ruleset you already imported](writing-rulesets.md#change-a-ruleset-you-already-imported). Raise `sheet.version` when the sheet's shape changes, and write a migration when values move.
 
 **Testing.**
 
 - Use the `$schema` line so your editor catches typos and wrong types as you write.
-- Import it: turn on **Settings → Advanced → Danger Zone → Allow custom Agent imports**, then use **Agents → Import agents → Game Mode ruleset**. The review lists every problem with its path before anything is saved, including names that point at nothing.
+- Import it (see [Try your ruleset](writing-rulesets.md#try-your-ruleset)). The review lists every problem with its path before anything is saved, including names that point at nothing.
 - Play a few checks of every kind you declared, including overrides, spends and each outcome band. The log shows the real arithmetic.
-- If you have a `combat` block, fight in both Classic and Tactical, with AI companions, against creatures of each mind. Watch for stalls (nobody can reach anyone), friendly fire from areas, and foes that never use their best actions.
+- If you have a `combat` block, fight in each style it allows (see `combat.styles`), with AI companions, against creatures of each mind. Watch for stalls (nobody can reach anyone), friendly fire from areas, and foes that never use their best actions.
 - Turn each layer on and off, and switch the Engine's language if you ship translations.
 - If an Experience overlays your ruleset, `POST /api/game/experience/check` reports what does not fit.
 - Ask a playtester who does not know your system to make a character with the builder.
 
-**Publishing.** There are five routes, from simplest (details in [Sharing your ruleset](../extending/writing-rulesets.md#sharing-your-ruleset)):
-
-1. Send the `.json` file.
-2. Send a `.ruleset.json` package, with catalogs and translations inside.
-3. Put it in a public GitHub repository under `rulesets/` (at most 32 files). Users add the repository as a custom source, and it is filed under your GitHub name.
-4. Propose it for the official catalog with a pull request to [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents), laid out like `ruleset-5e-2014`. This is for widely played systems with clean licensing.
-5. Ship an Experience whose map pack overlays your ruleset with adventure content.
-
-**Licensing.** Only publish rules text you have the right to share. Many systems have an openly licensed reference document; put its SPDX id and required attribution under `license`. A ruleset mostly needs names and numbers, so write all Game Master text in your own words.
+**Publishing.** You can send the file, send a `.ruleset.json` package file, publish from a public GitHub repository, or propose the ruleset for the official catalog. [Sharing your ruleset](writing-rulesets.md#sharing-your-ruleset) has the steps and limits for each, and [Licensing](writing-rulesets.md#licensing) says what rules text you may publish. To add adventure content to a ruleset without changing it, ship an Experience whose map pack overlays it (see [Layers, overlays and migrations](#layers-overlays-and-migrations)).
 
 ### Before you share
 
@@ -246,7 +217,7 @@ We converted 16 systems from a community collection to this format, from rules-l
 
 ## Related guides
 
-- [Writing Game Mode Rulesets](../extending/writing-rulesets.md)
+- [Writing Game Mode Rulesets](writing-rulesets.md)
 - [Game Mode architecture](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-mode-architecture.md), for changing the Engine's rules code
 - [Game Mode combat AI](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/game-combat-ai.md)
 - [Playing with a Ruleset](../game/rulesets.md)

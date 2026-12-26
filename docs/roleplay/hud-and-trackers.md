@@ -6,6 +6,8 @@ The values come from tracker agents. An agent is a helper that runs alongside re
 
 ## Turn on the HUD
 
+Before you start: install the tracker agents you want, such as **World State**, from **Agents → Agent Organizer**.
+
 1. Open **Chat Settings** with the sliders button in the chat.
 2. Go to **Agents** and turn on **Enable Agents**.
 3. Add the agents from the lists below the switch. For a basic HUD, add **World State** first. Add **Persona Stats**, **Character Tracker** or **Quest Tracker** for more.
@@ -77,7 +79,7 @@ When someone the tracker kept as a side character gets their own character card 
 
 To update a tracker now instead of waiting for the next message, click the circular-arrow button inside it. It re-runs only that tracker for the latest turn. The tooltip names the tracker, for example **Re-run world state tracker only**.
 
-To make a tracker run only when you ask, open **Chat Settings → Agents → Trackers Control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply. A chat that had the old **Manual Trackers** switch on shows every tracker turned on there.
+To make a tracker run only when you ask, open **Chat Settings → Agents → Trackers Control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply.
 
 While at least one tracker is manual, a refresh button appears: in the HUD row on a phone, and next to the Trackers window title on a computer. Click it to run the manual trackers for the current turn.
 
@@ -198,6 +200,6 @@ If it did not work: if the story moved on while you edited, the editor does not 
 
 - [Downloadable Agents Reference](../agents/built-in-agents.md)
 - [Agents: AI Helpers for Your Chats](../agents/agents-overview.md)
-- [Character Colors and Roleplay Stats](../characters/colors-and-stats.md): the **Stats** tab sets the bars and attributes a persona or character starts with.
+- [Character Colors and Roleplay Stats](../characters/colors-and-stats.md): the **Game stats** section sets the bars and attributes a persona or character starts with.
 - [Roleplay Mode: Getting Started](getting-started.md)
 - [Game Mode: HUD Widgets](../game/hud-widgets.md)

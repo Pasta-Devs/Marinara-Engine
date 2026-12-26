@@ -1,12 +1,12 @@
 # Prompt Overrides for Image and Video
 
-Prompt Overrides are editors for the templates Marinara uses to write prompts for image and video models. Use one to change how portraits, selfies, sprites, scene art, storyboards or video clips are described to the model.
+When Marinara makes a picture or a video clip, it writes a prompt for the image or video model from a template. Prompt Overrides let you edit those templates, to change how portraits, selfies, sprites, scene art, storyboards or video clips are described to the model.
 
-They do not change the prompt sent to your chat model. For that, use a preset. See [Preset Editor and Prompt Manager](presets.md) and [Generation Parameters](generation-parameters.md).
+These templates affect only images and video. To change what your chat model is sent, edit a preset instead: see [Preset Editor and Prompt Manager](../prompts/presets.md).
 
 A sprite is a piece of character art, such as an expression or a pose. A storyboard is a set of illustrated frames from a Game Mode turn or a finished Roleplay episode.
 
-Before you start: Prompt Overrides only matter for features that generate images or video, and those need an image or video generation account first. Without one, the template is never used. See [Image Generation Providers and Setup](../media/image-providers.md) and [Scene Video Generation](../media/scene-video.md).
+Before you start: Prompt Overrides only matter for features that generate images or video, and those need an image or video generation account first. Without one, the template is never used. See [Image Generation Providers and Setup](image-providers.md) and [Scene Video Generation](scene-video.md).
 
 ## Find the editors
 
@@ -59,15 +59,15 @@ The **Generate with AI** buttons in the character, Persona, wardrobe, sprite and
 | Lorebook editor → cover → **Generate with AI** | **Lorebook Cover** |
 | **Sprites** → **Full-body** → **Generate Sprites** | **Full-Body Sprite Framing**, added after the full-body sprite template |
 
-**Character Avatar Portrait** and **Wardrobe Outfit Picture** are the picture prompt that your style profile's tags are added to. `${appearance}` is the appearance in the **Generate with AI** dialog. For a wardrobe item, that is the character wearing the item. It is sent only where your template has `${appearance}`. The built-in text depends on the **Prompt grammar** of your image style profile. With **Natural language** or **Hybrid**, and with the **Off** style profile, it is a sentence. With **Tags** or **Danbooru tags**, it is tags. When the profile already has its own avatar tags, the built-in avatar text there is only `${appearance}`. A template you save is sent as you wrote it, whatever the grammar. Tags that your style profile already adds, such as `upper body`, are not sent twice. See [Image Style Profiles](../media/style-profiles.md).
+**Character Avatar Portrait** and **Wardrobe Outfit Picture** are the picture prompt that your style profile's tags are added to. `${appearance}` is the appearance in the **Generate with AI** dialog. For a wardrobe item, that is the character wearing the item. It is sent only where your template has `${appearance}`. The built-in text depends on the **Prompt grammar** of your image style profile. With **Natural language** or **Hybrid**, and with the **Off** style profile, it is a sentence. With **Tags** or **Danbooru tags**, it is tags. When the profile already has its own avatar tags, the built-in avatar text there is only `${appearance}`. A template you save is sent as you wrote it, whatever the grammar. Tags that your style profile already adds, such as `upper body`, are not sent twice. See [Image Style Profiles](style-profiles.md).
 
 **Full-Body Sprite Framing** can be saved blank. A blank framing adds nothing after the sprite prompt. The full-body negative tags, such as `cropped legs`, stay.
 
 ## Related guides
 
-- [Image Generation Providers and Setup](../media/image-providers.md)
-- [Scene Video Generation](../media/scene-video.md)
-- [Image Style Profiles](../media/style-profiles.md)
+- [Image Generation Providers and Setup](image-providers.md)
+- [Scene Video Generation](scene-video.md)
+- [Image Style Profiles](style-profiles.md)
 - [Noodle Settings and Chat Carryover](../agents/noodle-settings.md)
-- [Preset Editor and Prompt Manager](presets.md)
-- [Generation Parameters](generation-parameters.md)
+- [Preset Editor and Prompt Manager](../prompts/presets.md)
+- [Generation Parameters](../prompts/generation-parameters.md)

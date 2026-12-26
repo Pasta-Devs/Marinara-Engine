@@ -139,15 +139,7 @@ Plenty of systems do not count hit points at all. They have a column of boxes, e
 
 **Marking it in play.** The Game Master writes `[sheet: op="damage" track="harm" kind="knock" amount="1"]`, and heals with a negative `amount`. On a track that fills by box it adds `box="3"` for the box the hit lands on. The pool form of `damage`, which names `pool=` instead, is unchanged. The plain `track` command is refused on a wound track: a bare number cannot say what the new marks are. The player can also mark and clear boxes by hand on the sheet, which is what these systems expect.
 
-**A fight can mark one too.** Point `combat.health` at the track instead of a pool and the fight
-marks it: a blow that lands marks the boxes `combat.damageKinds.marks` says it does, of the kind
-that block maps its damage type onto, and a character whose track is full is down, which is what
-your dying rule reads. On a track that fills by box, `per-point` damage names the box it lands on
-and `per-blow` aims at the first, and a blow that no box can take puts the character down, which is
-what being taken out means in the systems that keep such a track. Healing clears one mark, the
-lightest, of any kind. Temporary points are refused, because a track has no buffer for them to sit in. The Engine
-reads a track as the levels it has LEFT, so everything else about a fight, going down, being
-revived, the log and the recap, is unchanged.
+**A fight can mark one too.** Point `combat.health` at the track instead of a pool and the fight marks it: a blow that lands marks the boxes `combat.damageKinds.marks` says it does, of the kind that block maps its damage type onto, and a character whose track is full is down, which is what your dying rule reads. On a track that fills by box, `per-point` damage names the box it lands on and `per-blow` aims at the first, and a blow that no box can take puts the character down, which is what being taken out means in the systems that keep such a track. Healing clears one mark, the lightest, of any kind. Temporary points are refused, because a track has no buffer for them to sit in. The Engine reads a track as the levels it has LEFT, so everything else about a fight, going down, being revived, the log and the recap, is unchanged.
 
 **A rest can heal a wound track.** A restore step naming one with `"to"` clears it down to that many marks, overflow and all; one naming it with a NEGATIVE `"by"` clears that many, overflow first, so `"by": { "const": -2 }` clears two. A step that also names a `kind` clears only marks of that kind: Gravewatch's "Catch your breath" is `{ "track": "harm", "kind": "knock", "to": "min" }`, which mends the knocks and leaves the tears. A step that would ADD marks does nothing, because a rest marks no harm, and that includes a positive `"by"`: it is skipped without a word, so write the minus sign.
 
@@ -232,27 +224,17 @@ A rest is a list of restore steps and things to clear. Each step names one targe
 
 ## Full GM rules reference
 
-The optional **top-level** `gmReference` holds the ruleset's full rules reference for the Game Master,
-up to 16,000 characters. Put extended adjudication rules here and keep the short check and resource
-instructions in `gm.checkGuidance` and `gm.sheetGuidance`. Those fields, and `gm.worldGuidance`, still
-have their 1,500-character limits; layer guidance keeps its existing limits too.
+The optional **top-level** `gmReference` holds the ruleset's full rules reference for the Game Master, up to 16,000 characters. Put extended adjudication rules here and keep the short check and resource instructions in `gm.checkGuidance` and `gm.sheetGuidance`. Those fields, and `gm.worldGuidance`, still have their 1,500-character limits; layer guidance keeps its existing limits too.
 
 ```json
 "gmReference": "When a journey crosses hostile country, judge supplies, shelter and exposure before the next leg. A failed navigation check costs time rather than silently moving the party to its destination."
 ```
 
-The reference appears under **Game Master rules reference** in the
-stable system prompt, once per request. It is never copied into the per-turn reminder. Like other
-prompt-safe text, it must be one line, without control characters, square brackets or macro braces
-(`{{` and `}}`). When the request still exceeds the context limit after the usual history and reply
-budget adjustments, the reference is shortened with a marked cut before core instructions are cut.
-Leave it unset to keep the existing prompts. A package using it must declare manifest
-`schemaVersion: 2` and `capabilityApi: { "major": 1, "minor": 145 }` or newer.
+The reference appears under **Game Master rules reference** in the stable system prompt, once per request. It is never copied into the per-turn reminder. Like other prompt-safe text, it must be one line, without control characters, square brackets or macro braces (`{{` and `}}`). When the request still exceeds the context limit after the usual history and reply budget adjustments, the reference is shortened with a marked cut before core instructions are cut. Leave it unset to keep the existing prompts. A package using it must declare manifest `schemaVersion: 2` and `capabilityApi: { "major": 1, "minor": 145 }` or newer.
 
 ## Party and scene progress clocks (`clocks`)
 
-Capability API **1.143** adds an optional top-level `clocks` object. Omit it to keep
-clock commands disabled. The object is strict: only these three keys are accepted.
+Capability API **1.143** adds an optional top-level `clocks` object. Omit it to keep clock commands disabled. The object is strict: only these three keys are accepted.
 
 ```json
 "clocks": {
@@ -262,38 +244,21 @@ clock commands disabled. The object is strict: only these three keys are accepte
 }
 ```
 
-`sizes` allows one to six unique integer segment counts, each from 2 to 12; it defaults
-to `[4, 6, 8]`. `max` is the maximum number of clocks kept at once, from 1 to 12, and
-defaults to 8. Optional `text` is one prompt-safe line of up to 400 characters explaining
-when the GM should make and tick clocks. An empty object enables the defaults.
+`sizes` allows one to six unique integer segment counts, each from 2 to 12; it defaults to `[4, 6, 8]`. `max` is the maximum number of clocks kept at once, from 1 to 12, and defaults to 8. Optional `text` is one prompt-safe line of up to 400 characters explaining when the GM should make and tick clocks. An empty object enables the defaults.
 
-Clocks belong to the party/scene, not to a character. The GM reminder lists their names
-and fill every turn and teaches these commands:
+Clocks belong to the party/scene, not to a character. The GM reminder lists their names and fill every turn and teaches these commands:
 
-- `[clock: name="Alarm raised" size="6"]` creates an empty clock. A disallowed size,
-  an existing name (case-insensitive), or reaching `max` refuses creation.
-- `[clock: name="Alarm raised" tick="2"]` adds segments. Negative ticks remove them;
-  fill is bounded to `0..size`. A full clock is done, remains visible, and counts toward
-  `max` until cleared. A negative tick can reopen it.
+- `[clock: name="Alarm raised" size="6"]` creates an empty clock. A disallowed size, an existing name (case-insensitive), or reaching `max` refuses creation.
+- `[clock: name="Alarm raised" tick="2"]` adds segments. Negative ticks remove them; fill is bounded to `0..size`. A full clock is done, remains visible, and counts toward `max` until cleared. A negative tick can reopen it.
 - `[clock: name="Alarm raised" clear]` removes the named clock.
 
-Names are single lines of 1–100 characters with no double quotes, square brackets, control
-characters or macro braces. Each tag requests exactly one action. Commands apply in
-reply order, so a clock can be created and ticked in the same reply. The Engine rewrites
-each tag with `result="ok" now="4/6"` (or `now="cleared"`), or with
-`result="refused" reason="..."`. Model-supplied outcome attributes are discarded.
-Unknown clocks and malformed requests are refused; at most 40 commands apply per reply.
+Names are single lines of 1–100 characters with no double quotes, square brackets, control characters or macro braces. Each tag requests exactly one action. Commands apply in reply order, so a clock can be created and ticked in the same reply. The Engine rewrites each tag with `result="ok" now="4/6"` (or `now="cleared"`), or with `result="refused" reason="..."`. Model-supplied outcome attributes are discarded. Unknown clocks and malformed requests are refused; at most 40 commands apply per reply.
 
-Game Mode shows a segmented circle, name and fill beside the party status. Tags stay
-in the saved reply as receipts and are hidden from narration. Clocks are stored in each
-game-state snapshot as `rulesetClocks`; missing data means no clocks. Regenerating starts
-from the preceding snapshot, continuing starts from the current one, and selecting or
-removing swipes/messages restores clocks with the rest of that snapshot.
+Game Mode shows a segmented circle, name and fill beside the party status. Tags stay in the saved reply as receipts and are hidden from narration. Clocks are stored in each game-state snapshot as `rulesetClocks`; missing data means no clocks. Regenerating starts from the preceding snapshot, continuing starts from the current one, and selecting or removing swipes/messages restores clocks with the rest of that snapshot.
 
 ## Party sheet: a crew, ship or shared Story Points
 
-Capability API **1.144** adds an optional top-level `party`, beside `sheet`. It holds one shared
-sheet per game, such as a Blades crew, a Lasers & Feelings ship, or Genesys Story Points:
+Capability API **1.144** adds an optional top-level `party`, beside `sheet`. It holds one shared sheet per game, such as a Blades crew, a Lasers & Feelings ship, or Genesys Story Points:
 
 ```json
 "party": {
@@ -309,17 +274,9 @@ sheet per game, such as a Blades crew, a Lasers & Feelings ship, or Genesys Stor
 }
 ```
 
-`fields` uses the same field schema as `sheet.fields`; `pools` uses `sheet.live.pools`, including
-`start`, `group`, `hideWhen` and `allowTemp`. At least one field or pool is required, and their ids
-must be unique within the party sheet. Character and party ids may coincide. Party sheets have no
-sections, lists, abilities, derived values or character-sheet migrations in this minor. A pool's
-`max` reads a constant or a numeric party field. Character formulas cannot read party values, and
-party formulas cannot read character values. `hideWhen` also names party fields only.
+`fields` uses the same field schema as `sheet.fields`; `pools` uses `sheet.live.pools`, including `start`, `group`, `hideWhen` and `allowTemp`. At least one field or pool is required, and their ids must be unique within the party sheet. Character and party ids may coincide. Party sheets have no sections, lists, abilities, derived values or character-sheet migrations in this minor. A pool's `max` reads a constant or a numeric party field. Character formulas cannot read party values, and party formulas cannot read character values. `hideWhen` also names party fields only.
 
-`advancement.fields` names number, text or longtext fields the GM may change permanently.
-`advancement.text` and `text` each take one prompt-safe line of at most 400 characters.
-Optional `summary` reuses `gm.sheetSummary`: its `fields` select party fields; `derived` and `lists`
-must be empty. Without a summary, all visible party fields are shown. Pools always appear.
+`advancement.fields` names number, text or longtext fields the GM may change permanently. `advancement.text` and `text` each take one prompt-safe line of at most 400 characters. Optional `summary` reuses `gm.sheetSummary`: its `fields` select party fields; `derived` and `lists` must be empty. Without a summary, all visible party fields are shown. Pools always appear.
 
 ```text
 [sheet: sheet="party" op="restore" pool="coin" amount="3"]
@@ -328,35 +285,13 @@ must be empty. Without a summary, all visible party fields are shown. Pools alwa
 [sheet: sheet="party" op="advance" field="upgrades" to="Hidden vault"]
 ```
 
-`sheet="party"` selects the shared sheet; leave `who` out. Existing `who="party"` still applies to
-every **character** and never changes the shared sheet. This minor permits `spend`, `restore` and
-field `advance` on the party sheet. Unknown sheets, unsupported operations, insufficient pools,
-undeclared advancement and invalid values are refused and rewritten with the Engine's result.
-Party pools follow the same current/maximum arithmetic and defaults as character pools.
+`sheet="party"` selects the shared sheet; leave `who` out. Existing `who="party"` still applies to every **character** and never changes the shared sheet. This minor permits `spend`, `restore` and field `advance` on the party sheet. Unknown sheets, unsupported operations, insufficient pools, undeclared advancement and invalid values are refused and rewritten with the Engine's result. Party pools follow the same current/maximum arithmetic and defaults as character pools.
 
-The GM receives the party label, fields and pools beside the character sheet blocks each turn.
-Game Mode offers a collapsible read-only party sheet beside the character portraits, using the
-same sheet presentation. Permanent values live once in chat metadata (`gamePartySheet`), beside
-`gameCharacterCards`, and share advancement receipts. Live pools use the reserved `$party` entry
-of `rulesetLive`; normalized character names cannot collide with it. Regenerate starts before
-the reply, and swipe selection or deletion restores both permanent and live values through the
-existing history. Rulesets without `party` keep their existing behavior.
+The GM receives the party label, fields and pools beside the character sheet blocks each turn. Game Mode offers a collapsible read-only party sheet beside the character portraits, using the same sheet presentation. Permanent values live once in chat metadata (`gamePartySheet`), beside `gameCharacterCards`, and share advancement receipts. Live pools use the reserved `$party` entry of `rulesetLive`; normalized character names cannot collide with it. Regenerate starts before the reply, and swipe selection or deletion restores both permanent and live values through the existing history. Rulesets without `party` keep their existing behavior.
 
-**Shared party creation (Capability API 1.163).** A party sheet may carry `lists` (up to 12, written
-as the character sheet's lists), a guided `builder` of its own, and `fromMembers`: up to 8 party
-number fields read off the party's characters, each `{ "field", "count": true }` (how many
-characters there are) or `{ "field", "sum": "<character number field>" }` (what theirs add up to,
-such as Totem dots). Member fields are worked out from the characters as they stand whenever the
-shared sheet is read, so a character joining or leaving changes them at once. With lists, the
-party `summary.lists` may name them.
+**Shared party creation (Capability API 1.163).** A party sheet may carry `lists` (up to 12, written as the character sheet's lists), a guided `builder` of its own, and `fromMembers`: up to 8 party number fields read off the party's characters, each `{ "field", "count": true }` (how many characters there are) or `{ "field", "sum": "<character number field>" }` (what theirs add up to, such as Totem dots). Member fields are worked out from the characters as they stand whenever the shared sheet is read, so a character joining or leaving changes them at once. With lists, the party `summary.lists` may name them.
 
-The builder is written exactly as a character's (pools, steps, priced rows, spend offers,
-profiles) and is held to the same rules against the party's own fields and lists. Its catalog and
-row-copy steps may read the ruleset's catalogs that feed party lists. In Game Mode any player opens
-the shared sheet's Edit, which offers the guided setup, and saves it for the whole party. Each save
-names the revision it was opened on (`gamePartySheetRevision` in chat metadata, raised by every save
-and by the story's own changes): a save opened before someone else's landed is refused, the newer sheet is shown,
-and the player's draft stays open, so saving again is their choice to replace it.
+The builder is written exactly as a character's (pools, steps, priced rows, spend offers, profiles) and is held to the same rules against the party's own fields and lists. Its catalog and row-copy steps may read the ruleset's catalogs that feed party lists. In Game Mode any player opens the shared sheet's Edit, which offers the guided setup, and saves it for the whole party. Each save names the revision it was opened on (`gamePartySheetRevision` in chat metadata, raised by every save and by the story's own changes): a save opened before someone else's landed is refused, the newer sheet is shown, and the player's draft stays open, so saving again is their choice to replace it.
 
 ```json
 "party": {

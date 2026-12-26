@@ -8,7 +8,7 @@ From the top of the panel you can:
 
 - Click **Download** to open the [Card Browser](bot-browser.md) and find characters on public sites.
 - Click **Open Library** to open a larger full-page grid of the same characters.
-- Click **New** (the plus icon) to open the **Create Character** window.
+- Click **New** (the plus icon) to open the **Create character** window.
 - Click **Import** (the download icon) to import a character file. See [Importing and Exporting Character Cards](import-export.md).
 - Click **Select** (the check icon) to turn on selection mode for bulk actions.
 
@@ -18,7 +18,7 @@ Each row shows the avatar, name, an optional title line, the creator and version
 
 ### Float the Characters panel (computer)
 
-Click **Float Characters** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Click **Float Characters** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Search
 
@@ -85,7 +85,7 @@ A folder cannot go inside itself or one of its own subfolders, or deeper than si
 
 ### Use a folder as a group chat roster
 
-Each folder is also a saved roster for group chats. When you set up a chat with more than one character, **Add from Folder** adds every character in a folder in one step. See [Group Chats and Group Conversations](../chats/group-chats.md).
+Each folder is also a saved roster for group chats. When you set up a chat with more than one character, **Add all** on a folder in the character picker adds every character in it in one step. See [Group Chats and Group Conversations](../chats/group-chats.md).
 
 ## Favorites and tags
 
@@ -101,7 +101,7 @@ You can also pick **Favorites** in the sort dropdown to put favorites at the top
 
 ### Tags
 
-Tags are labels such as `fantasy` or `slow burn`. You add them in the character editor. See [Creating and Editing Characters](creating-and-editing-characters.md#metadata-tab). In the panel, click a tag chip on any row to filter the list to characters that share that tag.
+Tags are labels such as `fantasy` or `slow burn`. You add them in the character editor. See [Basics](creating-and-editing-characters.md#basics). In the panel, click a tag chip on any row to filter the list to characters that share that tag.
 
 When your characters have tags, a **Tags** button with a count appears, such as **Tags (12)**. Click it to expand the full list:
 
@@ -119,7 +119,7 @@ To exclude a tag instead, use `-tag:` in the search box, as shown in [Search](#s
 
 The action bar has two buttons:
 
-- **Export** downloads the selected characters as one zip named `marinara-characters.zip`, in Marinara's native format.
+- **Export** opens the **Export Character** window, where you pick a format. Marinara downloads one zip with one file per character, or just that character's file when only one is selected. See [Export many characters at once](import-export.md#export-many-characters-at-once).
 - **Delete** removes the selected characters. You are asked first: **Delete N characters?**
 
 In selection mode you can also drag the selected characters into a folder together. For file formats, see [Importing and Exporting Character Cards](import-export.md).

@@ -109,8 +109,8 @@ These settings apply to every `/impersonate` in all your chats, on every window 
 | **Preset** | A prompt preset for impersonate replies only. Default: **Use chat default**. See [Presets](../prompts/presets.md). |
 | **Connection** | The model for impersonate replies, such as a cheaper or faster one. Default: **Use chat default**. You can also pick **Random**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md). |
 | **Skip agents** | Skips agents (trackers, lorebook routers and similar helpers) during impersonate. This keeps it fast and stops it from changing world state. Off by default. A draft always skips them. See [Agents](../agents/agents-overview.md). |
-| **Send Public Faces** | In Roleplay chats, a character with a **Public Face** appears in the impersonate prompt as its name and Public Face alone, so your reply knows only what you could know. That replaces everything else its card sends: Description, Personality, Backstory, Appearance, Scenario, System Prompt, example dialogue, RPG attributes, Post-History Instructions and Depth Prompt. A character with an empty Public Face keeps its full card. Macros you put in an impersonate preset or prompt template, such as `{{description}}`, still send what they name. The chat's **Send Public Face** switch does not apply here, so your own persona is sent in full. **Regenerate** keeps the setting the message was written with. Off by default. See [Card tab](../characters/creating-and-editing-characters.md#card-tab). |
-| **Use CYOA as direction** | Clicking a CYOA (choose your own adventure) option uses it as the impersonate direction instead of posting it. Off by default. If **Add CYOA choices to the message box instead of sending them** is on in **Settings → General → Input & Editing**, a click only adds the text to your message box and this setting has no effect. |
+| **Send Public Faces** | In Roleplay chats, a character with a **Public Face** appears in the impersonate prompt as its name and Public Face alone, so your reply knows only what you could know. That replaces everything else its card sends: Description, Personality, Backstory, Appearance, Scenario, System Prompt, example dialogue, RPG attributes, Post-History Instructions and Depth Prompt. A character with an empty Public Face keeps its full card. Macros you put in an impersonate preset or prompt template, such as `{{description}}`, still send what they name. The chat's **Send Public Face** switch does not apply here, so your own persona is sent in full. **Regenerate** keeps the setting the message was written with. Off by default. See [Personality & story](../characters/creating-and-editing-characters.md#personality--story). |
+| **Use CYOA as direction** | Clicking a CYOA (choose your own adventure) option uses it as the impersonate direction instead of posting it. Off by default. If **Add CYOA choices to draft** is on in **Settings → General → Input & Editing**, a click only adds the text to your message box and this setting has no effect. |
 
 ### Set a prompt for one chat
 
@@ -138,3 +138,22 @@ Quick replies add one-click **Send** alternatives, so you do not need to type a 
 | **Impersonate** | Generates a persona-side reply, using your typed text as the direction. It follows **Result goes to**, and in Roleplay a second action next to it does the other one (**Impersonate as draft** or **Impersonate and post**). It is hidden in Conversation chats. |
 
 With one action on, its button sits next to **Send**. With more than one, they collapse into a three-dots button (**Quick replies**) that opens a menu.
+
+### Custom quick replies
+
+A custom quick reply is your own button that sends a fixed text: a message, a macro such as `{{random}}`, or a slash command such as `/continue`.
+
+1. Open **Settings → General → Input & Editing** and turn on **Quick replies**.
+2. Under **Custom quick replies**, click **Add**.
+3. Type the button's name in **Button label**.
+4. Type what it sends in the box below (**Message, macro, or /slash command to send**).
+5. Optional: click the icon button (**Choose quick reply icon**) and pick an emoji.
+
+The button appears in the quick replies menu next to **Send** in Conversation and Roleplay chats. Clicking it puts its text in the message box and sends it, in place of anything you typed. An entry with an empty text box does not show in the menu. Without a label, the button uses the start of its text. To remove one, click **Remove quick reply** (the trash button).
+
+## Related guides
+
+- [Slash Commands](slash-commands.md): every command, including `/guided`, `/impersonate` and `/send`.
+- [Sending and Streaming](sending-and-streaming.md): the message box, the plus menu and how replies arrive.
+- [Message Actions](messages.md): regenerate, swipes and continue.
+- [User Personas](../characters/personas.md): the persona Impersonate writes as.

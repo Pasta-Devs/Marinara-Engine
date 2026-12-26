@@ -81,7 +81,7 @@ Fastify API, file-native storage, and provider integrations. It currently holds 
 Current top-level shape:
 
 - `app.ts`, `index.ts`: app factory, bootstrap, static serving, file-storage hydration, and seeders.
-- `routes`: many route files. Most are thin CRUD APIs, but `game.routes.ts` is a large orchestration file. `generate.routes.ts` registers the generation routes, and `services/generation/run-generation.ts` runs each generation. A `routes/generate/` folder holds the pieces extracted from the generation path so far, including the token output chain (`generation-stream-output.ts`), the tool-call rounds (`tool-rounds.ts`), reply command parsing and text cleanup, and the reply save (`save-generated-reply.ts`).
+- `routes`: many route files. Most are thin CRUD APIs. `game.routes.ts` holds the Game Mode orchestration routes, with assets, board packs, creature packs, inventory, rulesets, tile packs and worlds split into sibling `game-*.routes.ts` files. `generate.routes.ts` registers the generation routes, and `services/generation/run-generation.ts` runs each generation. A `routes/generate/` folder holds the pieces extracted from the generation path so far, including the token output chain (`generation-stream-output.ts`), the tool-call rounds (`tool-rounds.ts`), reply command parsing and text cleanup, and the reply save (`save-generated-reply.ts`).
 - `services/storage`: storage facade layer for chats, characters, prompts, lorebooks, settings, assets, themes, game state.
 - `services/llm`: provider registry, base provider contract, OpenAI-compatible providers, local sidecar bridge.
 - `services/prompt`: shared prompt assembly for non-game generation.
@@ -90,7 +90,7 @@ Current top-level shape:
 - `services/sidecar`: model management, scene analysis, scene postprocessing.
 - `platform/local-models`: the local runtime, with model downloads, runtime installs, model processes and worker threads.
 - `services/agents`: agent execution and knowledge routing.
-- Feature foundations: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (avatar model storage, generation and the emotion classifier for the avatar agents), `speech-to-text.service.ts`, and `discord-webhook.ts`.
+- Feature foundations: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (optional agent packages), `services/multiplayer`, `services/extensions` (Personal Extensions), `services/decision`, `services/spatial-context` (hierarchical maps), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (feature switches), `services/avatars` (avatar model storage, generation and the emotion classifier for the avatar agents), `speech-to-text.service.ts`, and `discord-webhook.ts`.
 - `bin/mari.ts`: the `mari` command-line tool (the package's only `bin` entry), which talks to a running local server.
 - `assets/`: bundled data the server ships, such as default backgrounds, default game assets, board packs, overworld tiles, Mari skills, the Claude Code plugin, runtime requirement lockfiles, and the personal-extension runner script.
 - `db/schema`: file-table definitions for data stored under `DATA_DIR/storage`.
@@ -169,13 +169,18 @@ These files are the most likely to slow future work because they mix many concer
 
 | File | Section | Concern |
 | --- | --- | --- |
+| `packages/shared/src/schemas/ruleset.schema.ts` | rulesets | One schema file holds the whole ruleset contract. |
+| `packages/shared/src/features/ruleset-combat/resolve.ts` | ruleset combat | Combat resolution for every ruleset feature lives in one module. |
 | `packages/server/src/services/generation/run-generation.ts` | shared generation and agents | Streaming, prompt, agents, storage, and side effects live in one function. |
-| `packages/server/src/routes/game.routes.ts` | `MODE-GAME` | API handlers, GM flow, scene analysis, assets, combat, and persistence are coupled. |
 | `packages/client/src/components/game/GameSurface.tsx` | `MODE-GAME` | Rendering, state orchestration, assets, logs, narration, combat, and effects are coupled. |
-| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | mixed chat settings | Section extraction into `features/chat-settings/sections` is underway, but the drawer is still large. |
+| `packages/server/src/services/capability-packages/package-install-gate.ts` | optional agent packages | Install validation for the whole capability package contract sits in one gate. |
+| `packages/server/src/services/game/ruleset-combat-director.service.ts` | `MODE-GAME` | Ruleset-resolved fights: the step ledger, action menus, and sheet write-back. |
+| `packages/server/src/services/mari-db/mari-db.service.ts` | Professor Mari | Professor Mari's database reads and edits across many tables, with secret masking. |
+| `packages/client/src/components/panels/SettingsPanel.tsx` | settings | Many Settings tabs and controls share one large component. |
+| `packages/server/src/services/advanced-memory.ts` | memory | Chat summaries, memory settings, and recall share one service. |
 | `packages/client/src/components/game/GameNarration.tsx` | `MODE-GAME` | Display rendering and command formatting are tightly coupled. |
 | `packages/client/src/components/game/GameCombatUI.tsx` | `MODE-GAME` | Combat display, controls, and logs can become smaller panels and hooks. |
-| `packages/client/src/components/chat/RoleplayHUD.tsx` | `MODE-ROLEPLAY` | A split is partly done via `RoleplayHUDActionsMenu.tsx` and `RoleplayHUDPanels.tsx`. |
+| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | mixed chat settings | Section extraction into `features/chat-settings/sections` is underway, but the drawer is still large. |
 
 ## Target structure
 

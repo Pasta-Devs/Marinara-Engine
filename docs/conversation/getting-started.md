@@ -40,7 +40,7 @@ Each family has its own switch. All start on except **Videos** and **Gallery Pic
 | **Schedule Updates** | Change its current status. | No |
 | **Cross-Post** | Send a message into another chat. | No |
 | **Memories** | Create memories for other characters. | No |
-| **Scenes** | Start an immersive scene. | No |
+| **Scenes** | Start an immersive scene. See [Scenes](../roleplay/scenes.md). | No |
 | **Influence** | Influence a connected chat. | No |
 | **Notes** | Save durable notes for a connected chat. | No |
 | **Reactions** | React to messages with emoji badges. | No |
@@ -87,16 +87,6 @@ When a character writes in a chat you are not viewing, an avatar bubble appears 
 
 A Conversation chat does not use the character card's **First Message** or its **Dialogue Highlight Color** and **Message Box Color**. The **Name Display Color** still colors the name above each message. See [Where your colors show](../characters/colors-and-stats.md#where-your-colors-show).
 
-## Related features
-
-- [Selfies](selfies.md): characters send generated photos of themselves.
-- [Conversation Audio and Video Calls](calls.md)
-- [Table Games](table-games.md): start a game with `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` or `/rps`.
-- [Character Schedules and Autonomous Messaging](schedules.md)
-- [Conversation Mode Profiles](profiles.md)
-- [Custom Emojis, Stickers, and GIFs](emoji-stickers-gifs.md)
-- [Connected Chats](../chats/connected-chats.md)
-
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -107,3 +97,16 @@ A Conversation chat does not use the character card's **First Message** or its *
 | A selfie does not look like the character | See [Selfies](selfies.md). |
 
 More help: [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="related-features"></a>
+
+## Related guides
+
+- [Selfies](selfies.md): characters send generated photos of themselves.
+- [Conversation Audio and Video Calls](calls.md)
+- [Table Games](table-games.md): start a game with `/uno`, `/chess`, `/poker`, `/8ball`, `/tictactoe` or `/rps`.
+- [Character Schedules and Autonomous Messaging](schedules.md)
+- [Conversation Mode Profiles](profiles.md)
+- [Custom Emojis, Stickers, and GIFs](emoji-stickers-gifs.md)
+- [Scenes: Branching a Roleplay](../roleplay/scenes.md): start a short Roleplay scene from a chat.
+- [Connected Chats](../chats/connected-chats.md)

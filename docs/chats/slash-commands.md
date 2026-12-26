@@ -70,7 +70,7 @@ Quote names that contain spaces. The older name-first forms such as `/hide Mauki
 | `/emote` | Lists or switches a sprite expression. Also `/emotion`, `/sprite`. Format: `/emote [expression]`. |
 | `/roll` | Rolls dice and posts the result. Also `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Asks the model to add a surprise event. Also `/rand`, `/event`. |
-| `/scene` | Starts a Roleplay scene that branches off the conversation. Also `/rp`. Format: `/scene [description (optional)]`. |
+| `/scene` | Starts a Roleplay scene that branches off the chat. Works in Conversation and Roleplay. Also `/rp`. Format: `/scene [description (optional)]`. |
 | `/illustrate` | Roleplay only. Generates a gallery image. Needs the Illustrator agent. Also `/ill`. Format: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Roleplay only. Makes one in-world artifact, such as `a spellbook page`, at the end of the latest reply. Format: `/html [what you want]`. |
 | `/video` | Roleplay only. Makes a short clip of the latest reply, or of your description, under that reply. Follows Illustrator's **First frame** setting. Needs Illustrator. Format: `/video [description]`. |
@@ -79,7 +79,7 @@ Quote names that contain spaces. The older name-first forms such as `/hide Mauki
 | `/impersonate_post` | Writes and posts your persona's reply right away, whatever **Result goes to** says. Also `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Sets the instruction `/impersonate` uses in this chat. Also `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
 
-Most of these work best in Roleplay. `/scene` is run from a Conversation. `/impersonate` and `/impersonate_prompt` are not available in Conversation.
+Most of these work best in Roleplay. `/impersonate` and `/impersonate_prompt` are not available in Conversation.
 
 ### Steer a reply
 
@@ -134,11 +134,11 @@ With `template=`, the text you type tells the prompt writer what to show, up to 
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` needs no agent and works whether or not **HTML Artifacts** is on. The narrator can ask for the same with `[html: prompt="..."]` when **HTML Artifacts** is on under **Roleplay Commands**. See [Artifacts on demand](../roleplay/getting-started.md#artifacts-on-demand).
+`/html a terminal readout` needs no agent and works whether or not **HTML Artifacts** is on. The narrator can ask for the same with `[html: prompt="..."]` when **HTML Artifacts** is on under **Roleplay Commands**. See [Artifacts on demand](../roleplay/commands.md#artifacts-on-demand).
 
 ### Write your reply
 
-`/impersonate ask about the weather` writes a reply in your persona's voice. Your persona is the character that stands for you, written `{{user}}` in prompts. These two commands are not available in Conversation.
+`/impersonate ask about the weather` writes a reply in your persona's voice. See [Write your reply with Impersonate](guided-and-impersonate.md#write-your-reply-with-impersonate).
 
 ## Conversation mode commands
 
@@ -163,3 +163,10 @@ The game commands open that game's setup screen, and each appears only when its 
 /status idle
 /status online Alice
 ```
+
+## Related guides
+
+- [Guided Generation and Impersonate](guided-and-impersonate.md): `/guided`, `/impersonate` and quick replies.
+- [Sending and Streaming Messages](sending-and-streaming.md#the-plus-menu): the plus menu, which runs the common commands for you.
+- [Message Actions: Edit, Delete, Swipe, Regenerate](messages.md): `/continue`, `/hide` and `/goto` in context.
+- [Prompt Macros](../prompts/macros.md): the double-brace macros you can use in messages.

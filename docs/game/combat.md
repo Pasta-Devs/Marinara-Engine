@@ -1,6 +1,22 @@
 # Game Mode: Combat
 
-Combat in Game Mode comes in three kinds: **Turn-Based** menu battles, **Tactical** grid battles and **Narrated** battles, which are told in the story with no battle screen. You choose between them with **Combat Preference** on the setup wizard's **World** step. To change it later, open **Chat Settings**, expand **Combat Style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Turn-Based or Tactical battle, the Game Master (GM, the AI that runs the game) sets up the encounter and narrates the result. Marinara resolves the battle actions with fixed dice math, so the AI never decides who hits. In a Narrated battle, the GM decides everything. See [Narrated battles](#narrated-battles).
+Combat in Game Mode comes in three kinds: **Turn-Based** menu battles, **Tactical** grid battles and **Narrated** battles, which are told in the story with no battle screen. In a Turn-Based or Tactical battle, the Game Master (GM, the AI that runs the game) sets up the fight and narrates the result, but Marinara resolves every action with fixed dice math, so the AI never decides who hits.
+
+## Which combat is this?
+
+Marinara has three kinds of combat, each with its own guide:
+
+| Where you fight | Who decides the outcome | Guide |
+| --- | --- | --- |
+| A Roleplay chat with the **Combat** agent | The agent's battle screen | [Combat Encounters (Roleplay)](../roleplay/combat-encounters.md) |
+| A Game Mode game on Marinara's own rules (MRPG or Legacy) | Marinara's dice math | This page |
+| A Game Mode game on a ruleset that resolves its own fights, such as 5e (SRD 5.1) | The ruleset's rules | [Fights on a Ruleset](fighting-on-a-ruleset.md) |
+
+A ruleset that only lends its sheet to battles keeps the combat on this page. See [What happens in battles](rulesets.md#what-happens-in-battles).
+
+## Choose a battle system
+
+You choose between Turn-Based, Tactical and Narrated with **Combat Preference** on the setup wizard's **World** step. To change it later, open **Chat Settings**, expand **Combat Style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Narrated battle, the GM decides everything. See [Narrated battles](#narrated-battles).
 
 ## Starting an encounter
 
@@ -8,9 +24,11 @@ You do not start combat yourself. The GM starts a fight when the story calls for
 
 The screen shows your party on one side and the enemies on the other. Each fighter has a health bar (HP, hit points) and, if they use skills, a magic bar (MP, magic points). The top shows **Next:** and the name of whoever acts next, and **Round** with the round number.
 
-How a fight is decided depends on the game's character system. Every new game plays on **MRPG** classes: each fighter fights with their class's stats, skills and gear (see [Battles in an MRPG game](#battles-in-an-mrpg-game)). A **Legacy** game, made before MRPG classes, uses the older Attack and Defense rules in [How combat math works](#how-combat-math-works). The screens and buttons below are the same for both.
+How a fight is decided depends on the game's character system. Every new game plays on **MRPG** classes: each fighter fights with their class's stats, skills and gear (see [Battles in an MRPG game](#battles-in-an-mrpg-game)). A **Legacy** game, made before MRPG classes, uses the older Attack and Defense rules in [Reference: Legacy games](#reference-legacy-games). The screens and buttons below are the same for both.
 
-> **Note:** In a game on a ruleset that resolves its own fights, such as 5e (SRD 5.1), the fight follows the ruleset, not this page. See [Fights on a Ruleset](fighting-on-a-ruleset.md). A ruleset that only lends its sheet to battles keeps the combat here. See [What happens in battles](rulesets.md#what-happens-in-battles).
+<a id="interrupt-the-gm"></a>
+
+To cut in while the GM is writing, see [Interrupt the GM](getting-started.md#interrupt-the-gm).
 
 ## Play a Turn-Based battle
 
@@ -65,7 +83,7 @@ Tactical combat places your party and the enemies on a grid battlefield. Each sq
 
 If the board shows **Resolving…**, wait a moment. **Restart** restarts the battle from the beginning on the same battlefield, after you confirm.
 
-Who acts when depends on **Turn order**. See [Turn order](#turn-order). Hand-made boards and terrain rules are in [Tactical battles and terrain](#tactical-battles-and-terrain).
+Who acts when depends on **Turn order**. See [Turn order](#turn-order). Boards and terrain rules are in [Tactical battles and terrain](#tactical-battles-and-terrain).
 
 ## Narrated battles
 
@@ -99,7 +117,7 @@ In a game on MRPG classes, each party member fights with their active class: its
 - **Chance to hit** grows with the attacker's Skill and Luck and shrinks with the target's Speed and Luck. It never drops below 25%.
 - **Critical hits** come from the attacker's Skill against the target's Luck, and deal double damage.
 - **Damage.** A weapon attack deals Strength plus the attack's power, less the target's Defense. A spell, or a hit with a staff, wand or focus, uses Magic against Resistance instead. Power grows a little with level, as better gear would.
-- **Damage types.** Every hit has a type: slash, pierce or blunt for weapons, an element (fire, ice, lightning, wind, wood, earth, water or metal), or light or dark. A foe can be weak to a type (half as much again), resist it (half), be immune to it or absorb it. A weakness or resistance shows on the foe once a hit has found it, and the party remembers it for every foe of that kind. Foes' elemental weaknesses follow the five-phase cycle, where each element overcomes the next: wood parts earth, earth dams water, water quenches fire, fire melts metal and metal cuts wood.
+- **Damage types.** Every hit has a type: slash, pierce or blunt for weapons, an element (fire, ice, lightning, wind, wood, earth, water or metal), light, dark, poison, or raw magic (what a Channeler strikes with after unchanneling). A foe can be weak to a type (half as much again), resist it (half), be immune to it or absorb it. A weakness or resistance shows on the foe once a hit has found it, and the party remembers it for every foe of that kind. Foes' elemental weaknesses follow the five-phase cycle, where each element overcomes the next: wood parts earth, earth dams water, water quenches fire, fire melts metal and metal cuts wood.
 
 ### Rows
 
@@ -117,18 +135,13 @@ A won fight pays experience to everyone who fought (see [Levels and experience](
 
 In an MRPG game, **Difficulty** decides how many and how tough the foes are, rather than multiplying their damage. On **Brutal**, foes can stand several levels above the party.
 
-## Interrupt the GM
+## Boss mechanics and loot
 
-While the GM is writing, you can cut in with the **Interrupt** button. Nothing you type is committed until you send it.
+Strong enemies can have boss mechanics, special rules the GM writes for that fight. A mechanic triggers on a schedule, such as every few rounds, or when the boss drops below a set health. It can hit your whole party, buff the boss or apply a status effect. When one triggers, **Combat Log** shows it so you can react.
 
-1. Click **Interrupt**. A window titled **Attempt to Interrupt?** opens.
-2. Choose one:
-   - **No** cancels and lets the GM keep writing.
-   - **Force Interrupt** cuts in cleanly. The GM is not told you interrupted. Your input box gets a green outline.
-   - **Yes** attempts an in-story interruption that the GM may resist. Your input box turns red and the app hints "using dice recommended" while the dice button pulses. Rolling dice can help.
-3. Type your message and send it.
+When you win, the enemies drop loot, which goes straight into the party's bags. Items have a rarity, from common to uncommon, rare, epic and legendary. Higher difficulty tilts drops toward rarer items and gives slightly more of them. A notification says what dropped, and the GM is told it is already in your bags.
 
-To change your mind, press **Resume**. It drops the pending interrupt and the narration continues.
+What drops belongs to your setting. In a game whose ruleset has its own loot tables, enemies drop the ruleset's items instead, and a ruleset that turns Game Mode's own items off drops only its own.
 
 ## Quick-Time Events
 
@@ -140,9 +153,11 @@ To turn QTEs off, for screen-reader or untimed play, turn off **Quick Time Event
 
 On a phone, the action buttons stick to the bottom of the screen. Panels that do not fit move into a slide-up drawer with four tabs: **Party** (members and health), **Boss Mechanics** (the fight's special rules), **Dialogue** (battle lines spoken by fighters) and **Combat Log** (the round-by-round record). Tap a tab to open its drawer. Tap outside the drawer or its close button to close it.
 
-## How combat math works
+## Reference: Legacy games
 
 The rules in this section are for **Legacy** games, and for games whose ruleset lends its sheet to Marinara's battles. A game on **MRPG** classes, which is every new game, fights by the rules in [Battles in an MRPG game](#battles-in-an-mrpg-game) instead.
+
+### How combat math works
 
 Each round is decided by fixed dice math, not by the AI. This keeps combat fair and consistent. A d20 is a twenty-sided die (1 to 20). For Tactical battles, see also [Turn order](#turn-order) and [Sight, cover and height](#sight-cover-and-height).
 
@@ -157,7 +172,7 @@ Each round is decided by fixed dice math, not by the AI. This keeps combat fair 
 
 **Damage.** On a hit, base damage comes from the attacker's Attack stat and grows with level. Extra d6 dice are added, and higher-level fighters roll more of them. A critical hit multiplies the total by 1.5. The defender's Defense then blocks up to 40 percent of its own value from that damage.
 
-### Difficulty scaling
+#### Difficulty scaling
 
 In a Legacy game, damage is next scaled by the **Difficulty** you set in the setup wizard. Weather and status-effect modifiers then apply after it. The multiplier applies only to attacks by enemies, so a harder game makes enemies hit harder while your party's damage stays the same.
 
@@ -170,33 +185,27 @@ In a Legacy game, damage is next scaled by the **Difficulty** you set in the set
 
 These multipliers belong to Marinara's own rules. A ruleset supplies its own difficulty policy.
 
-## Status effects and elemental reactions
+### Status effects and elemental reactions
 
-This section describes Legacy battles. An MRPG game has its own damage types (see [Hitting and damage](#hitting-and-damage)), and its skills' effects, such as Poisoned, Asleep or Slowed, are described on each skill.
+An MRPG game has its own damage types (see [Hitting and damage](#hitting-and-damage)), and its skills' effects, such as Poisoned, Asleep or Slowed, are described on each skill.
 
 A status effect is a temporary change to a fighter's Attack, Defense, Speed or HP. Buffs help and debuffs hurt. A status lasts a set number of rounds, then wears off. Poison-style effects drain HP each round and regeneration-style effects restore it. Frozen, stunned and imprisoned make the fighter skip their turn.
 
 Some attacks and skills carry an element. The first element to hit a target leaves an aura, a lingering trace. A different element hitting the same target triggers an elemental reaction, which adds bonus damage and often a status effect. Reactions include Melt, Shatter, Overload, Superconduct, Toxic Blaze, Purification, Eclipse and Electrotoxin. They happen automatically, and you do not turn them on.
 
-### Elements
+#### Elements
 
-A game uses the classic six elements: fire, ice, lightning, poison, holy and shadow.
+A Legacy game uses the classic six elements: fire, ice, lightning, poison, holy and shadow.
 
-Rain and storms on open ground damp fire-like elements and feed lightning-like ones. In a tactical fight, an element hits harder against one it beats and softer against one that beats it.
-
-## Boss mechanics and loot
-
-Strong enemies can have boss mechanics, special rules the GM writes for that fight. A mechanic triggers on a schedule, such as every few rounds, or when the boss drops below a set health. It can hit your whole party, buff the boss or apply a status effect. When one triggers, **Combat Log** shows it so you can react.
-
-When you win, the enemies drop loot, which goes straight into the party's bags. Items have a rarity, from common to uncommon, rare, epic and legendary. Higher difficulty tilts drops toward rarer items and gives slightly more of them. A notification says what dropped, and the GM is told it is already in your bags.
-
-What drops belongs to your setting. In a game whose ruleset has its own loot tables, enemies drop the ruleset's items instead, and a ruleset that turns Game Mode's own items off drops only its own.
+Rain and storms on open ground damp fire and feed lightning. In a tactical fight, an element hits harder against one it beats and softer against one that beats it.
 
 ## Reference: tactical battles
 
 ### Tactical battles and terrain
 
-There are no battlefield settings to fill in when you create a game. Each fight gets its own board, generated from a new seed and the GM's brief for the scene. The GM supplies the environment, formation and a short terrain brief, which can ask for terrain patches and barriers near the center or an edge. Marinara creates the exact tiles and spawn positions. The accepted battlefield is saved, so a refresh restores that board.
+<a id="battlefield-scenes"></a>
+
+There are no battlefield settings to fill in when you create a game. Each fight gets its own board, generated from a new seed and the GM's brief for the scene. The GM supplies the environment, formation and a short terrain brief, which can ask for terrain patches and barriers near the center or an edge. Marinara creates the exact tiles and spawn positions, laid out like the kind of place the fight happens in: a forest has trees to hide among, a dungeon has walls and corridors, a city has streets. The accepted battlefield is saved, so a refresh restores that board.
 
 Marinara checks the brief and the layout. It keeps the requested terrain while keeping the encounter reachable.
 
@@ -232,14 +241,10 @@ To change it, open **Chat Settings**, expand **Combat Style** and pick a **Turn 
 - **Cover.** Something between attacker and target protects the target. A forest or ruins tile in the way, or a wall or mountain blocking part of the view, gives half cover. A wall or mountain blocking most of the view gives three-quarter cover. Half cover takes 15 percentage points off the hit chance and three-quarter cover 30. A target's own tile bonus and its cover do not add up: the better one counts.
 - **Height.** On a board with mountains, a mountain stands two levels high and the ground around it one. Walking up one level costs one more movement point, and walking down costs nothing. A step of two levels or more is a cliff nobody can walk. Higher ground also blocks sight between two lower tiles. Attacking down from higher ground adds 10 to the hit chance, a ranged attack from higher ground reaches one tile farther, and low cover such as a forest does not hide a target from above.
 
-### Battlefield scenes
-
-A tactical board is laid out like the kind of place the fight happens in: a forest has trees to hide among, a dungeon has walls and corridors, a city has streets.
-
 ## Related guides
 
 - [Game Mode: Fights on a Ruleset](fighting-on-a-ruleset.md)
 - [Game Mode: Dice and Skill Checks](dice-and-skill-checks.md)
 - [Game Mode: Party and NPCs](party-and-npcs.md)
 - [Game Mode: Getting Started](getting-started.md)
-- [Roleplay Combat Encounters](../roleplay/combat-encounters.md)
+- [Combat Encounters (Roleplay)](../roleplay/combat-encounters.md)

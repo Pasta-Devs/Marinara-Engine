@@ -1282,7 +1282,7 @@ Examples:
 {"say":"I found the lorebook. I'll read its entries now.","commands":[{"name":"app_data","arguments":{"action":"lorebook.entries","lorebookId":"lorebook-id","limit":100}}],"stop":false}
 {"say":"I found the relevant entry. I'll read its complete body now.","commands":[{"name":"app_data","arguments":{"action":"lorebook.getEntry","entryId":"entry-id"}}],"stop":false}
 Informational request (answer with reads and words, make no change):
-{"say":"","commands":[{"name":"docs_read","arguments":{"path":"docs/lorebooks/entries.md","heading":"Entry types: Normal, Constant, Selective"}}],"stop":false}
+{"say":"","commands":[{"name":"docs_read","arguments":{"path":"docs/lorebooks/entries.md","heading":"Choose an entry type"}}],"stop":false}
 {"say":"To make an entry always active, set its type to Constant. It injects every turn with no keyword needed. Want me to set a specific entry to Constant for you, or would you rather do it yourself?","commands":[],"stop":true}
 How-to that names the change as its goal (answer with the method plus an offer, make NO change):
 {"say":"To change a character's appearance, open Gundorfson in the character editor and edit the Appearance field. I can also set it for you. Want me to set his appearance to 'willy funny little guy'?","commands":[],"stop":true}

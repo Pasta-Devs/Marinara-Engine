@@ -28,45 +28,13 @@ The panel has six tabs. Choose a topic within a tab, or select **All settings** 
 - **Images & Video**: **Overall Generations**, **Style Profiles**, **Canvases**, **Video Generation** and **Prompt Overrides**. These controls are available without Illustrator installed.
 - **Addons**: **Revision history** and **Personal Extensions**, with **External Extensions** when unlocked. See [Personal Extensions](../extending/personal-extensions.md).
 - **Data**: **Backup & Restore**, **Game Assets**, **SillyTavern Import**, and **Storage Optimization**. See [Backup and Restore](../data/backup-and-restore.md).
-- **Advanced**: access, updates, diagnostics, timeouts, parameters, message tools and data deletion. See [The Advanced tab](#the-advanced-tab).
+- **Advanced**: access, multiplayer, feature switches, updates, diagnostics, timeouts, parameters, message tools and data deletion. See [The Advanced tab](#the-advanced-tab).
 
 ### Float a panel beside your work (computer)
 
-Settings, **Chats**, **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** and **Agents** can each float in their own window. They all work the same way; Settings is the example here.
+<a id="float-an-editor-over-the-chat-computer"></a>
 
-Settings opens in the sidebar. To give it more room, click **Float Settings** in its header (the picture-in-picture button). The button shows when the app window is at least 1024 pixels wide and the app is not in its phone layout. Settings opens in its own window, near the middle of the screen the first time, then where you last moved it. For a few seconds, its header says **Drag and drop it**.
-
-You can also pull Settings straight out of the sidebar: drag its header firmly. It holds on at first, then tears off into a window under your pointer. Let go before it tears and it springs back. Torn off by mistake? While you still hold it, bring it back to where you started pulling and let go, or drop it on the sidebar's edge, and it returns to the sidebar. Dragged there later, that edge docks it next to the sidebar instead.
-
-You can also pull a panel out of its button in the top bar: press the button and drag firmly away from it. The button stretches after your pointer at first, then the panel grows out of it into a window under your pointer, wherever it was before, and you can drop it at an edge to dock it. A quick swipe has to go further, so brushing across the top bar doesn't pull a panel out. A click on the button still opens and closes the panel. Changed your mind? Drop the window back on its button, right away or later while it is still open, and the panel is put away there, closed. Click the button to open it in the sidebar again.
-
-- Drag its header to move it. Drag an edge or a corner to resize it. A floating window moves over docked panels, like over the sidebar.
-- While you drag a panel, its own button in the top bar glows. Bring the pointer near that button and it glows brighter and wiggles (with reduced motion on, it only glows brighter): let go there, and the panel is put away on its button, closed. The sidebar keeps showing what it showed. Click the button to open the panel in the sidebar again. If you start dragging right beside that button, move away from it first.
-- Drop it at the left or right edge of the screen to dock it there: the app makes room for it. Drag its inner edge to change how wide it is. Drop it at the top edge to fill the screen below the top bar, up to the sidebar while the sidebar is open. Drag its edge over the sidebar if you want it bigger. An outline shows where it will land. The edges are the screen's edges, also with panels docked there. With [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) docked on the same side, she keeps the edge and Settings docks next to her.
-- A wide window shows the six tabs in one row. Choose **All settings** to see the sections in two columns. The lists in Characters, Personas, Lorebooks and Presets show their rows in two columns, and three in a very wide window. Agents shows its cards in columns too. Connections opens wide enough to show what you open (the **Jobs** page, a device or another model list) next to its list. Chats keeps one column.
-- Chats floats the same way: drag the header of the chat list, or pull it out of its **Chats** button. While it floats, the **Chats** button opens and closes its window, and a chat you pick in the window opens behind it while the window stays open. Put away on its button, it closes; the **Chats** button then opens it in the sidebar again.
-- Open a character, persona, lorebook, preset, model or agent (or a regex or function in **Presets**, or **Browse agents** in **Agents**) from its floating window, or create a character, persona or preset there, and the window steps aside while you edit: it flies into the sidebar, so the editor isn't hidden under it, and the list stays in view to switch items. Close the editor and the list flies back into its window, open where you had it, and the sidebar shows what it showed before. If you opened something else in the sidebar while editing, that stays, and the window stays closed until you click its button. A docked window, or a panel in the sidebar, stays where it is.
-- Several panels can float at once. Click a window to bring it to the front. Docked panels stay below the floating windows. Prof. Mari is the exception: docked, she still stays above them.
-- Each screen edge holds one panel. Drop a panel on an edge another panel holds, or open one that was docked there, and the other panel slides off the edge into its own window. Prof. Mari keeps her edge: a panel docks next to her.
-- Docked windows always leave room for every top-bar button. A docked window stops widening there, and an edge with no room left stays dark, so the window stays where you let go. If the room later gets too small for the docked windows even at their narrowest (a smaller app window, or the sidebar opens), the panel docked last slides off into its own window.
-- The gear icon and every link into Settings open the floating window, where you left it. The top-bar buttons of the other panels do the same. Press <kbd>Esc</kbd> inside it, or click **X**, to close it. In a text field that has text, <kbd>Esc</kbd> stays with the field: click **X**, or leave the field first. Closed this way, or with its button in the top bar, the window shrinks into that button, so you see where it went. A panel in the sidebar does the same when you close it, and with reduced motion on, both close at once.
-- Click **Dock Settings back into the sidebar** (the same button) to return it to the sidebar. **Reset Appearance** (**Settings → Appearance**) does this for every panel.
-- Floating and docking keep your place: the search, the open folders and the scroll position stay as they were.
-- In a window narrower than 1024 pixels, or when the app uses its phone layout, the panels open in the sidebar. They float again once the window is at least 1024 pixels wide and the app is out of its phone layout.
-- Click **Home** (the logo) to clear the screen: it closes every window floating free and any editor open as a page or floating free. Windows docked at an edge or filling the screen stay, like the sidebar, and so does an editor docked that way. A library that moved into the sidebar for the editor goes back to its window. A character, persona, lorebook or preset editor that closes saves your changes on the way. A function, regex script or agent with unsaved changes asks first, and **Cancel** leaves everything as it was.
-
-### Float an editor over the chat (computer)
-
-The character, persona, lorebook, preset, function, regex and agent editors open as a full page, and so does an agent's settings page from its package. A package page that draws its own header has no **Float** button; it floats only when the last editor you opened floated. To keep reading the chat while you edit, click **Float** in the editor's header (the picture-in-picture button, named after the editor: **Float Character**, **Float Agent** and so on), or drag the header down firmly. The editor tears off into a window over the chat, and the chat stays live underneath. What you've typed stays as it was.
-
-- It moves, resizes and docks at the screen edges like a floating panel, and stacks with the panels' windows: click one to bring it to the front. A narrow window shows the narrow layout: in the section editors, pick a section from the list at the top; the agent editor stacks its settings in one column.
-- Its header, like a panel window's, says which editor it is (**Character**, **Persona** and so on) and holds **Back to a full page** (the picture-in-picture button) and **Close the editor**. Closed with **Close the editor**, or <kbd>Esc</kbd> on its last step, the window shrinks into its panel's button in the top bar, like a panel window.
-- All these editors share one window: open a lorebook from a character, and it opens in the same window. The editor remembers that it floats, and where, for the next one you open.
-- Pick another chat while the editor floats, and the editor stays open over it. Docked at an edge or filling the screen, it also stays open when you click **Home**.
-- Drop the window on its panel's button in the top bar (**Characters**, **Personas**, **Lorebooks**, **Presets** for presets, functions and regex scripts, or **Agents** for agents) to close it. The next editor opens as a full page again. A function, regex script or agent with unsaved changes can't be dropped there: save it first, or use **Close the editor**.
-- <kbd>Esc</kbd> inside the window goes back one step, like the editor's **Back** button.
-- Prof. Mari doesn't dock beside a floating editor; she keeps her own window.
-- In the phone layout, editors open as a sheet, as before.
+On a computer, click **Float Settings** in the Settings header (the picture-in-picture button) to open Settings in its own window that you can move, resize or dock at a screen edge. The other panels and the editors float the same way: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer) and [Float an editor over the chat](../chats/windows-and-layouts.md#float-an-editor-over-the-chat-computer).
 
 ## The General tab
 
@@ -94,7 +62,7 @@ Each section of the **General** tab is at **Settings → General**.
 
 Open **General → Search and Professor Mari** to edit these controls inline. The settings buttons in Search and Mari open the same controls in their own windows. See [Professor Mari](../home/professor-mari.md).
 
-The interface languages are Arabic, Simplified Chinese, English, French, German, Hindi, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish. To improve a translation or add a language, see [UI Localization](../development/localization.md).
+The interface languages are Arabic, Simplified Chinese, English, French, German, Hindi, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish. To improve a translation or add a language, see [UI Localization](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) on GitHub.
 
 For **Documentation Language**, English is built in. Choose another language and click **Download & Replace**. Marinara downloads that language pack once and removes the previous one, so it keeps one downloaded language. Guides not yet translated open in English with a small `EN` badge. Docs search works in the active language. Your choice survives updates, and the pack refreshes after an update when its translations changed. If the downloaded guides go missing or break, a **Fix documentation** button appears. It downloads the pack again, or resets the guides to English if the download source cannot be reached.
 
@@ -145,27 +113,16 @@ Settings in **Settings → General → Input & Editing**:
 | **Intuitive swipe navigation**       | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe.                            |
 | **Reroll past the newest swipe**     | Makes a new reply when you swipe past the newest one.                                                                   |
 | **Up arrow edits last message**      | Press Up Arrow on an empty input to edit your last message.                                                             |
-| **Double-click edits messages**      | Double-click a Roleplay message to edit it.                                                                             |
+| **Double-click edits messages in Roleplay** | Double-click a Roleplay message to edit it.                                                                             |
 
 The **Responses** section has **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). For message actions, see [Message Actions](../chats/messages.md).
 
 ### Text Rules
 
-These rules change how chat text is handled in **Settings → Appearance → Text & Scale**. **Bold dialogue in quotes** and **Convert LaTeX symbols** only change how text looks, so your saved messages stay the same. **Quote style** rewrites the quotation marks in text you type and save.
+<a id="bold-dialogue-in-quotes"></a>
+<a id="convert-latex-symbols"></a>
 
-| Setting                                         | What it does                                                                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Bold dialogue in quotes**                     | Shows text inside quotation marks in bold. On by default.                                                          |
-| **Convert LaTeX symbols**                       | Shows LaTeX math commands as symbols. Code is left alone. On by default.                                           |
-| **Quote style**                                 | **Straight** keeps plain marks (default). **Typographic** rewrites them as curved quotation marks and apostrophes. |
-
-#### Bold dialogue in quotes
-
-With this on, the words inside the quotation marks in `"I missed you," she said.` appear in bold. Turn it off to keep the dialogue color without the bold.
-
-#### Convert LaTeX symbols
-
-Some models write math as LaTeX commands. With this on, `\rightarrow`, `\neq`, `\times` and `\alpha` show as `→`, `≠`, `×` and `α`.
+**Bold dialogue in quotes**, **Quote style** and **Convert LaTeX symbols** are in **Settings → Appearance → Text & Scale**. See [Display Size and Chat Font Size](../appearance/appearance-settings.md#display-size-and-chat-font-size).
 
 ### Automatically load external images
 
@@ -173,17 +130,27 @@ Find this switch in **Settings → General → App Behavior**. With it off, an i
 
 ## The Advanced tab
 
-| Section             | Read more                                                          |
-| ------------------- | ------------------------------------------------------------------ |
-| **Server & Updates** | [Remote Access](../REMOTE_ACCESS.md) and [Upgrading Marinara Engine](../UPGRADING.md) |
-| **Features**        | [Feature Switches](../configuration/features.md)                   |
-| **Debug & Support** | [Debug and support](#debug-and-support) |
-| **Message Tools**   | [Message Tools](#message-tools)                                    |
-| **Danger Zone**     | [Clearing or Resetting Your Data](../data/clearing-data.md)        |
+The sections appear in this order. Some show only in an app or only on a computer.
+
+| Section | What it holds | Read more |
+| --- | --- | --- |
+| **Engine in This App** | Which Engine the phone app opens: the one on the phone or one on another device. Phone apps only. | [Android App](../installation/android-app.md#switch-between-your-phone-and-another-device) |
+| **Access** | The login that lets other devices open Marinara. Not in the phone app. | [Remote Access](../REMOTE_ACCESS.md) |
+| **Multiplayer** | Hosting and joining shared sessions. Not in the phone app. | [Multiplayer](multiplayer.md) |
+| **Features** | Optional server behaviors, all off by default. | [Feature Switches](features.md) |
+| **Server & Updates** | Admin access, server restart, updates and **Refresh App**. In the phone app this section is **App Version**. | [Upgrading Marinara Engine](../UPGRADING.md) and [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Source mode** | Runs the desktop app from a copy of its source. Desktop app window only. | [Desktop App](../installation/desktop-app.md#turn-on-source-mode) |
+| **Debug & Support** | Support diagnostics, debug logging and the server console. | [Debug and support](#debug-and-support) |
+| **Background Requests** | Turns off notices and background model list refresh when Marinara runs on the phone itself. | [Marinara notices](../CONFIGURATION.md#marinara-notices) |
+| **Custom Script Tools** | Lets custom tools run a script when Marinara runs on the phone itself. | [Privileged APIs](../CONFIGURATION.md#privileged-apis-admin_secret) |
+| **Request timeouts** | How long text, agents and media wait for a slow backend. | [Timeouts](../CONFIGURATION.md#timeouts) |
+| **Model Request Parameters** | Extra request fields you can reuse, such as Top A or a seed. | [Generation Parameters](../prompts/generation-parameters.md) |
+| **Message Tools** | Message display and export switches. | [Message Tools](#message-tools) |
+| **Danger Zone** | Data deletion and the switches that unlock custom agent and extension imports. | [Clearing or Resetting Your Data](../data/clearing-data.md) |
 
 ### Message Tools
 
-These switches are in **Settings → Advanced → Message Tools**. All are off by default, except **Show context usage** and **Show "older messages not sent" note**.
+These switches are in **Settings → Advanced → Message Tools**. All are off by default, except **Show context usage** and **Show when older messages were left out**.
 
 | Switch                                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -193,7 +160,7 @@ These switches are in **Settings → Advanced → Message Tools**. All are off b
 | **Show token usage on messages**        | Shows prompt and reply token counts per message.                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Show context usage**                  | Shows how full the context window was on the last measured request, in the connection switchers and Game chat settings.                                                                                                                                                                                                                                                                                                                           |
 | **Show message numbers**                | Shows a number on each message.                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Show "older messages not sent" note** | Shows a note under the newest reply when older messages did not fit the prompt. A cut-off or empty reply still shows its own note.                                                                                                                                                                                                                                                                                                                |
+| **Show when older messages were left out** | Shows a note under the newest reply when older messages did not fit the prompt. A cut-off or empty reply still shows its own note.                                                                                                                                                                                                                                                                                                                |
 | **Include reasoning in exports**        | Adds the model's hidden thinking to chat exports.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Include private notes in exports**    | Adds your private message notes to JSONL and text exports. Keep it off when you share a transcript.                                                                                                                                                                                                                                                                                                                                               |
 

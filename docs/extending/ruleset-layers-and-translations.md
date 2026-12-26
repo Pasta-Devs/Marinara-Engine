@@ -4,11 +4,7 @@ Use this page to offer variants a player turns on for one game, to translate a r
 
 ## Layers: variants of your own ruleset
 
-A layer is a named variant of your ruleset that the player turns on when they create a game: Low
-magic, Hard winter, a grittier difficulty. Layers live in the ruleset file, in an optional
-`layers` array, so they travel with it and can never go missing from a game that used them. The
-wizard shows them as toggles under your ruleset, and the choice is fixed for that game's lifetime,
-exactly like the ruleset itself.
+A layer is a named variant of your ruleset that the player turns on when they create a game: Low magic, Hard winter, a grittier difficulty. Layers live in the ruleset file, in an optional `layers` array, so they travel with it and can never go missing from a game that used them. The wizard shows them as toggles under your ruleset, and the choice is fixed for that game's lifetime, exactly like the ruleset itself.
 
 ```json
 "layers": [
@@ -35,34 +31,12 @@ exactly like the ruleset itself.
 
 **What a layer can do.** The list is closed, and every effect either narrows something or adds text:
 
-- `gm.guidance` is appended to your `gm.checkGuidance`, after your own text and after any earlier
-  layer's. `gm.worldGuidance` is appended to `gm.worldGuidance` the same way.
-- `fields` takes values out of an **enum** field. `removeValues` names values the field already
-  has, at least one has to survive, and if the field's `default` is one of them the layer names a
-  `default` that survives instead.
-- `difficultyLadder` replaces your ladder with another one, in the shape of your own resolution
-  kind: `{label, dc}` for `dice-sum` and `{label, successes, target?}` for `dice-pool`. It is held
-  to exactly the checks your own ladder is held to. When several active layers declare one, the
-  last of them wins.
-- `catalogs` hides entries from the sheet editor's picker. Each rule names one of that catalog's
-  declared `filters` and exactly one comparison: `above` or `below` for a `number` filter,
-  `equals` or `notIn` for a `text` or `tags` one. An entry that does not set that filter at all is
-  never hidden.
-- `currencies` takes coins out: `removeUnits` names single coins and `removeFamilies` whole
-  families. A family's smallest coin goes only with its family, so every family left can still pay
-  and give change. While the layer is on, nobody earns, pays with, picks or drops a coin taken out,
-  and the purse line leaves it out. A price named in it is said in the largest coin left that pays
-  it exactly, at the same worth: Gravewatch's long night takes the crown out, so a watch pistol at 3
-  crowns costs 15 shillings. An item whose whole family is gone has no price.
-- `items` changes where things are sold and what drops, never what exists. `market.removeSellers`
-  takes sellers out of your market (at least one is always left: a market with no sellers lets
-  anybody sell everything, so a removal that would empty it, even by two layers together, is not
-  made). `market.unsold` takes wares off every seller, with filters like the market's own (it is
-  added to the market's `unsold`). `lootTables` replaces loot tables you already have, by id, with
-  tables of the same shape, so every creature, threat tier and seller's `stock` that names one
-  rolls the replacement; when several active layers replace one table, the last of them wins. An
-  unsold item is still an item: it can be carried, used, found in loot and handed out by the Game
-  Master, and a seller's `stock` table may still roll it.
+- `gm.guidance` is appended to your `gm.checkGuidance`, after your own text and after any earlier layer's. `gm.worldGuidance` is appended to `gm.worldGuidance` the same way.
+- `fields` takes values out of an **enum** field. `removeValues` names values the field already has, at least one has to survive, and if the field's `default` is one of them the layer names a `default` that survives instead.
+- `difficultyLadder` replaces your ladder with another one, in the shape of your own resolution kind: `{label, dc}` for `dice-sum` and `{label, successes, target?}` for `dice-pool`. It is held to exactly the checks your own ladder is held to. When several active layers declare one, the last of them wins.
+- `catalogs` hides entries from the sheet editor's picker. Each rule names one of that catalog's declared `filters` and exactly one comparison: `above` or `below` for a `number` filter, `equals` or `notIn` for a `text` or `tags` one. An entry that does not set that filter at all is never hidden.
+- `currencies` takes coins out: `removeUnits` names single coins and `removeFamilies` whole families. A family's smallest coin goes only with its family, so every family left can still pay and give change. While the layer is on, nobody earns, pays with, picks or drops a coin taken out, and the purse line leaves it out. A price named in it is said in the largest coin left that pays it exactly, at the same worth: Gravewatch's long night takes the crown out, so a watch pistol at 3 crowns costs 15 shillings. An item whose whole family is gone has no price.
+- `items` changes where things are sold and what drops, never what exists. `market.removeSellers` takes sellers out of your market (at least one is always left: a market with no sellers lets anybody sell everything, so a removal that would empty it, even by two layers together, is not made). `market.unsold` takes wares off every seller, with filters like the market's own (it is added to the market's `unsold`). `lootTables` replaces loot tables you already have, by id, with tables of the same shape, so every creature, threat tier and seller's `stock` that names one rolls the replacement; when several active layers replace one table, the last of them wins. An unsold item is still an item: it can be carried, used, found in loot and handed out by the Game Master, and a seller's `stock` table may still roll it.
 
 ```json
 "items": {
@@ -71,29 +45,15 @@ exactly like the ruleset itself.
 }
 ```
 
-**What a layer cannot do.** It cannot add an enum value, add a field, a skill, a pool or a rest,
-add a seller or a loot table, change the resolution kind, touch live state or combat numbers, or add
-a model call. A value a
-layer _added_ would be unknown to every other reader of the sheet, so values only ever go away.
-Anything beyond this list is a change to the ruleset itself, or a second ruleset.
+**What a layer cannot do.** It cannot add an enum value, add a field, a skill, a pool or a rest, add a seller or a loot table, change the resolution kind, touch live state or combat numbers, or add a model call. A value a layer _added_ would be unknown to every other reader of the sheet, so values only ever go away. Anything beyond this list is a change to the ruleset itself, or a second ruleset.
 
-**Conflicts.** `conflicts` names layers that cannot be on together. Naming one side of the pair is
-enough. The wizard disables the other toggle, and if a saved choice somehow has both, the one
-declared **later** is dropped, so the same two choices always give the same rules.
+**Conflicts.** `conflicts` names layers that cannot be on together. Naming one side of the pair is enough. The wizard disables the other toggle, and if a saved choice somehow has both, the one declared **later** is dropped, so the same two choices always give the same rules.
 
-**A sheet that already holds a removed value keeps it.** Nothing rewrites a character. The editor
-stops offering the value, and a character who already had it shows it as what it is. Turn
-the layer off in a new game and the value is offered again. The same is true of a hidden catalog
-entry: it is left out of the picker, and a row a player already picked stays on the sheet. Coins a
-layer takes out that somebody already carries stay in their bag.
+**A sheet that already holds a removed value keeps it.** Nothing rewrites a character. The editor stops offering the value, and a character who already had it shows it as what it is. Turn the layer off in a new game and the value is offered again. The same is true of a hidden catalog entry: it is left out of the picker, and a row a player already picked stays on the sheet. Coins a layer takes out that somebody already carries stay in their bag.
 
-**Limits.** 12 layers per ruleset, and 4000 characters of guidance per layer counting both strings
-together. A packaged ruleset that declares `layers`, or a base `gm.worldGuidance`, needs Capability
-API 1.25, one whose layers take coins out needs 1.64, and one whose layers change its `items` needs
-1.813. A ruleset you import is validated by the Engine that reads it, so it needs nothing.
+**Limits.** 12 layers per ruleset, and 4000 characters of guidance per layer counting both strings together. A packaged ruleset that declares `layers`, or a base `gm.worldGuidance`, needs Capability API 1.25, one whose layers take coins out needs 1.64, and one whose layers change its `items` needs 1.813. A ruleset you import is validated by the Engine that reads it, so it needs nothing.
 
-**Layers written by somebody else** (a Low Magic layer for a ruleset you did not write, shipped in
-its own file) are a later addition. Today a layer ships inside the ruleset it belongs to.
+**Layers written by somebody else** (a Low Magic layer for a ruleset you did not write, shipped in its own file) are a later addition. Today a layer ships inside the ruleset it belongs to.
 
 ## Translations
 

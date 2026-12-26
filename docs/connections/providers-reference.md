@@ -2,7 +2,7 @@
 
 This page is a reference for the main services Marinara Engine can connect to: where to get its API key, its default address, and its quirks. To add an account step by step, read [Connecting to an AI Provider](connecting-to-a-provider.md) first.
 
-You choose a service in the **Add account** window, under the section for what it does: **Chat**, **Images & video**, **Voice**, or **Decisions**. The tile uses the name shown below. The address is the web address Marinara sends requests to. It is called **Address** in the account editor and **Base URL** in the model editor. Marinara fills it in for known services. Change it only for a proxy or a server you run.
+You choose a service in the **Add account** window. It is one list: type in **Search providers**, or click a type chip (**Text**, **Image**, **Video**, **Voice**, **Decision** or **Music**) to show only the services that make that type. The tile uses the name shown below. The address is the web address Marinara sends requests to. It is called **Address** in the account editor and **Base URL** in the model editor. Marinara fills it in for known services. Change it only for a proxy or a server you run.
 
 Models change often, so this page does not list them. After you connect, the model list loads in the picker. Click **Refresh model list** in the picker to reload it.
 
@@ -99,7 +99,7 @@ Marinara also asks OpenRouter to keep each chat on one backend, so the cache fro
 
 When OpenAI itself runs GPT-5.6 or later, the chat history stays cached. When Google Vertex runs it, a new message reads only the system prompt from the cache, and only an unchanged prompt sent again is read in full. Other services that OpenRouter sends GPT to, such as Azure and Amazon Bedrock, haven't been tested. To have OpenRouter try OpenAI first, set the model's **Preferred provider** to `openai`. When OpenAI can't take a request, OpenRouter may still send it to another service, and that message rereads the chat history without the cache.
 
-Caching saves the most when the start of the prompt stays the same between messages. See [Prompt caching](../prompts/conditional-prompts.md#prompt-caching).
+Caching saves the most when the start of the prompt stays the same between messages. See [Order sections for prompt caching](../prompts/presets.md#order-sections-for-prompt-caching).
 
 > **Note:** Writing to the cache costs more than regular input, for example 1.25 times for Claude's 5-minute cache and 2 times for its 1-hour cache. Reading from it costs much less. See OpenRouter's [prompt caching guide](https://openrouter.ai/docs/guides/best-practices/prompt-caching).
 
@@ -143,7 +143,9 @@ The same meter shows under the context bar in a chat's connection picker and in 
 
 **Z.AI** serves the GLM models (GLM 5.4, GLM 5.3, GLM 5.3 Flash, and earlier) on its own API. GLM 5.2, 5.3, and 5.4 models accept the **Maximum** reasoning level. The default address is the pay-as-you-go endpoint. Z.AI's Coding Plan uses a different endpoint, so a Coding Plan key may not work here.
 
-GLM 5.4 is only on the GLM Coding Plan. To use it, set the account's **Address** to `https://api.z.ai/api/coding/paas/v4`. GLM 5.4 always thinks, so its **Reasoning Effort** offers **Low**, **High**, and **Max**, with no **Off**.
+GLM 5.4 is only on the GLM Coding Plan. To use it, set the account's **Address** to `https://api.z.ai/api/coding/paas/v4`.
+
+GLM 5.3 and GLM 5.4 always think, so Marinara sends their **Reasoning Effort** as **Low**, **High**, or **Max**, never **Off**.
 
 ### DeepSeek
 
@@ -171,7 +173,7 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 ## Images and video
 
-Under **Images & video**, each tile has its own address and its own rule about whether a key is needed. The tiles are Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, and local servers: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things, and Block Entropy. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
+In **Add account**, click **Image** or **Video** to list these tiles. Each one has its own address and its own rule about whether a key is needed. The tiles are Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy, and servers you run: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), and Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
 
 Image and video models from OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, and Google come from your chat account for that service. Add the chat account, then pick **Image** or **Video** models on it.
 
@@ -179,11 +181,11 @@ See [Image Generation Providers and Setup](../media/image-providers.md) and [Sce
 
 ## Decision
 
-Under **Decisions**, the tiles are **TypeSafe** (default address `https://api.typesafe.ai`), **Own decision server**, and **Built-in model (decisions)**. The **Decision** type chip in **Add** lists these and **NanoGPT**, **OpenRouter**, and **Google Gemini**, which have decision models of their own (see [Through NanoGPT](decision-models.md#through-nanogpt) and [Through OpenRouter or Google Gemini](decision-models.md#through-openrouter-or-google-gemini)). Other chat services that use the OpenAI chat format can also do decisions, but only with a model that returns log-probabilities (scores for each possible answer). A decision model answers yes-or-no questions about your chat. See [Decision Models](decision-models.md).
+The **Decision** type chip in **Add account** lists **TypeSafe** (default address `https://api.typesafe.ai`), **Own decision server**, and **NanoGPT**, **OpenRouter**, and **Google Gemini**, which have decision models of their own (see [Through NanoGPT](decision-models.md#through-nanogpt) and [Through OpenRouter or Google Gemini](decision-models.md#through-openrouter-or-google-gemini)). Other chat services that use the OpenAI chat format can also do decisions, but only with a model that returns log-probabilities (scores for each possible answer). A decision model answers yes-or-no questions about your chat. See [Decision Models](decision-models.md).
 
 ## Audio
 
-Under **Voice**, an audio service speaks character voices and narration. Pick an **Audio source**:
+An audio service speaks character voices and narration. Click **Voice** in **Add account** to list these services. Pick an **Audio source**:
 
 | Source | What it is |
 | --- | --- |
@@ -196,7 +198,7 @@ The **Voice** type chip in **Add** lists **ElevenLabs**, **PocketTTS**, **Own sp
 
 Each source fills in a default address and model. **Default voice** is the voice used when nothing more specific, such as a per-character voice, is set. **Request timeout (seconds)** is how long Marinara waits for one spoken line. Raise it for a slow voice server.
 
-To choose the speech account Marinara uses by default, click **Voice** on the **Jobs** page. To read messages aloud with one, pick its model for **Voice**. See [Text to Speech (TTS) Setup](../media/tts-setup.md) and [Use a Voice model from an account](../media/tts-setup.md#use-a-voice-model-from-an-account).
+To choose the speech account Marinara uses by default, click **Voice** on the **Jobs** tab. To read messages aloud with one, pick its model for **Voice**. See [Text to Speech (TTS) Setup](../media/tts-setup.md) and [Use a Voice model from an account](../media/tts-setup.md#use-a-voice-model-from-an-account).
 
 ## Music & Sound Effects
 
@@ -206,7 +208,7 @@ The services:
 
 - **ElevenLabs**: default address `https://api.elevenlabs.io`. Needs an ElevenLabs key. Music and sound effects have separate model fields.
 - **SunoAPI**: default address `https://apibox.erweima.ai`. Needs a key from [sunoapi.org](https://sunoapi.org/) and a public HTTPS **SunoAPI music callback URL** when music is on. This is SunoAPI's own service, not a Suno subscription sign-in.
-- **Custom compatible server** (**Own music server** in **Add account**): your server's address. Needs an explicit music or sound-effect endpoint path and a supported request format. See [compatible audio contracts](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server).
+- **Custom compatible server** (**Own music server** in **Add account**): your server's address. Needs an explicit music or sound-effect endpoint path and a supported request format. See [compatible audio contracts](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 
 Notes:
 
@@ -214,7 +216,7 @@ Notes:
 - Music style prompts can have up to 1,000 characters. Sound-effect prompts can have up to 500.
 - Each request can cost money with your provider. See the [music API](https://docs.sunoapi.org/suno-api/generate-music) and [sound-effects API](https://docs.sunoapi.org/suno-api/generate-sounds). SunoAPI sound effects have not been verified with a paid account.
 
-On upgrade, each Audio account with generation turned on gains a separate Music & Sound Effects account. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech accounts and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated account is available and has the music or sound-effect option on. Otherwise pick another suitable account. Removing a migrated account does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
+An upgrade from a version without this account type can create Music & Sound Effects accounts from your Audio accounts. See [Your data and optional downloads](../UPGRADING.md#your-data-and-optional-downloads).
 
 Turn on generated audio per Game, or turn on **Sound effects** in Roleplay's command settings to use `[sound: description]`. Gacha Forge has its own generative-audio setting. Stock Game audio stays available when generation is off.
 
@@ -224,21 +226,11 @@ Embeddings turn text into lists of numbers so Marinara can find related text. Th
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)**, and **Grok CLI (Subscription)** cannot make embeddings. For those, use the **Embedding provider** dropdown to borrow another account, such as an OpenAI-compatible one, **Google Gemini**, or the **Built-in model**.
 
-To use one embedding source for every account that has no embedding settings of its own, click **Embeddings** on the **Jobs** page. **Marinara's own search** keeps the built-in embedding model. An account's own embedding model or **Embedding provider** still wins. Vectorize your lorebooks and memories again after you change it. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
+To use one embedding source for every account that has no embedding settings of its own, click **Embeddings** on the **Jobs** tab. **Marinara's own search** keeps the built-in embedding model. An account's own embedding model or **Embedding provider** still wins. Vectorize your lorebooks and memories again after you change it. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
 
 ### Built-in embedding model
 
-Marinara can run an embedding model on your own computer, with no account. Open **Connections**, go to the **Built-in** tab and open **Built-in model**. Scroll to **Built-in model (embeddings)**, pick a model in **Model** and download it. **Use for Embeddings** makes it the **Embeddings** job.
-
-| Model                                  | Download | Good for                         |
-| -------------------------------------- | -------- | -------------------------------- |
-| Qwen3-Embedding-0.6B (**Recommended**) | 0.64 GB  | Best text results, long texts    |
-| EmbeddingGemma-300M                    | 0.33 GB  | Smaller computers, shorter texts |
-| Nemotron-3.5-Embed-1B                  | 2.06 GB  | Text and pictures                |
-
-Nemotron-3.5-Embed-1B also reads pictures. With it as your **Embeddings** model, [Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page) finds PDF pages by what they show, [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) looks at background pictures, and [background reuse](../media/illustrator-agent.md#check-pictures-with-a-decision-model) looks at your library pictures. It needs more memory (about 3.6 GB while it works) and reads a picture in about 10 to 15 seconds on a processor, faster on a graphics card. Its download also brings the newer llama.cpp program the decision models use, when your computer does not have it yet. It does not cover Polish.
-
-Switching models is safe: Marinara never mixes vectors from two models. Vectorize your lorebooks and memories again after you switch. File pages, asset matching and background pictures are made again on their own.
+Marinara can also run an embedding model on your own computer, with no account: the **Built-in model (embeddings)** on the **Built-in** tab. See [Use the built-in embedding model](local-model.md#use-the-built-in-embedding-model) for the models it offers and how to download one.
 
 ## Timeouts
 

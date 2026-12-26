@@ -4,16 +4,19 @@ Import lorebooks to bring in world facts from files, and export them to share or
 
 ## What you can import
 
-Marinara detects the file type for you. Both kinds are `.json` files, and you need no account or API key.
+Marinara detects the file type for you, and you need no account or API key.
 
-- A lorebook exported from Marinara. This keeps every field and every folder.
-- A World Info file from another tool, such as SillyTavern World Info or the V2 character card "character-book" format. Marinara maps the fields onto its own.
+| File | What it is |
+| --- | --- |
+| `.json` | A lorebook exported from Marinara, which keeps every field and every folder, or a World Info file from another tool, such as SillyTavern World Info or the V2 character card "character-book" format. Marinara maps the fields onto its own. |
+| `.md` or `.csv` | A Markdown or CSV file in the format Marinara exports. Each file becomes a new lorebook named after the file. See [Import entries from Markdown or CSV](#import-entries-from-markdown-or-csv) for the format. |
+| `.zip` | Several of the files above in one zip, such as a bulk export. Marinara unpacks it and imports each file. |
 
 ## Import a lorebook
 
 1. Open the **Lorebooks** panel.
 2. Click the download-arrow icon in the top row, the middle of three icons. Its tooltip is **Import**. The plus icon is **New** and the check-mark icon is **Select**.
-3. In the **Import Lorebook** window, tap or click the box that says **Drop one or more lorebook files here or click to browse**, and pick your `.json` files. On a computer you can also drop files on the box. You can pick several at once, and mix Marinara and World Info files.
+3. In the **Import lorebook** window, tap or click the box that says **Drop one or more lorebook files here or click to browse**, and pick your files. On a computer you can also drop files on the box. You can pick several at once, and mix the file types.
 4. Wait for the results. Each file shows a green check with **Imported lorebook**, or a red mark with an error. With several files, a summary line shows how many succeeded and failed.
 5. Click **Close**. The new lorebooks are in the **Lorebooks** panel.
 
@@ -40,7 +43,7 @@ An imported lorebook works with keywords right away. If you use semantic search,
 ## Export a lorebook
 
 1. In the **Lorebooks** panel, click a lorebook to open it.
-2. Click the export icon in the editor header, near the top right. Its tooltip is **Export lorebook**.
+2. Click **…** (**More actions**) in the editor header, then **Export lorebook**.
 3. In the **Export Lorebook** window, pick a format. Your browser downloads the file.
 
 | Format | What you get | Use it for |
@@ -54,15 +57,16 @@ An imported lorebook works with keywords right away. If you use semantic search,
 
 1. In the **Lorebooks** panel, click the check-mark icon (**Select**).
 2. Check each lorebook you want.
-3. Click **Export** in the bar at the bottom.
+3. Click **Export** in the bar at the bottom. The **Export Lorebook** window opens.
+4. Pick a format. Your browser downloads one zip with one file per lorebook in that format, such as `marinara-lorebooks.zip`.
 
-Your browser downloads `marinara-lorebooks.zip`. Bulk export always uses **Marinara Native**, so everything comes back when you import it.
+With one lorebook selected, you get that lorebook's file without a zip. To bring a zip back, import it in the **Import lorebook** window. Use **Marinara Native** so every field and folder comes back.
 
 ## Import entries from Markdown or CSV
 
 You can add entries to a lorebook from a Markdown or CSV text file, for example one you edited after exporting.
 
-1. Open the lorebook and click **Import entries from Markdown or CSV** in the editor header.
+1. Open the lorebook, click **…** (**More actions**) in the editor header, then **Import entries from Markdown or CSV**.
 2. In the **Import entries** window, click **Choose file**, or paste text into the box.
 3. Check **Format**. Marinara guesses it from the text.
 4. Read the preview. For Markdown, use one `## Name` heading per entry, an optional `Keys: a, b` line, then the text. For CSV, use a header row with name, keys and content, and optional folder, enabled, constant and probability columns. It shows how many entries are ready and lists errors and warnings by line.

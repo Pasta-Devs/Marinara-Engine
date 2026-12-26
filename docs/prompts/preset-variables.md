@@ -59,7 +59,7 @@ Marinara resolves built-in macros such as `{{user}}` and `{{char}}` first. Then 
 
 An option's value can hold a decision block, `{{#if decision:"..."}}`, like any other prompt text. Only the options the chat selected are asked about, and they count toward **Decision statements per turn**. For a **Random Pick** variable, every option in the pool is asked about, because any could be drawn. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
 
-A variable's value lands wherever its `{{name}}` sits. If a decision changes that value near the top of a preset, you can lose much of the service's prompt-cache reuse. Put frequently changing content later. See [Decision blocks and prompt caching](presets.md#decision-blocks-and-prompt-caching).
+A value that a decision changes can stop prompt-cache reuse from where its `{{name}}` sits. See [Decision blocks and prompt caching](presets.md#decision-blocks-and-prompt-caching).
 
 ## Greetings
 

@@ -1,6 +1,6 @@
 # Windows Installation Guide
 
-> **Note:** For a new install, use the [desktop app](desktop-app.md). It needs no Node.js, Git or browser, and it can copy your data from an install you already have. The Windows installer and `start.bat` still work in this release, and a later release removes them. The [manual setup](#manual-setup-without-the-launcher) stays.
+> **Note:** For a new install, use the [desktop app](desktop-app.md). It needs no Node.js, Git or browser, and it can copy your data from an install you already have. A later release removes the Windows installer and `start.bat`; see [Move an existing install into an app](../UPGRADING.md#move-an-existing-install-into-an-app). The [manual setup](#manual-setup-without-the-launcher) stays.
 
 Install Marinara Engine on a Windows PC with the Windows installer or from source. Marinara then runs on your own PC.
 
@@ -87,10 +87,10 @@ If it did not work: `[ERROR] Node.js 24 LTS or newer is required` means your Nod
 
 This path needs the `pnpm` command. Run these from inside the `Marinara-Engine` folder.
 
-1. Install pnpm once.
+1. Install pnpm once. Marinara uses pnpm 12.15.0.
 
    ```bat
-   npm install -g pnpm
+   npm install -g pnpm@12.15.0
    ```
 
 2. Install the dependencies (the parts the app needs), build the app and start the server.
@@ -111,7 +111,7 @@ HOST=0.0.0.0
 
 ## Open Marinara from another device
 
-The installer, its shortcut and `start.bat` let other devices on your network reach Marinara, but it blocks them until you set a login. For the steps, see [Remote Access](../REMOTE_ACCESS.md) and the [FAQ](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device).
+The installer, its shortcut and `start.bat` let other devices on your network reach Marinara, but it blocks them until you set a login. For the steps, see [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 ## Update Marinara
 

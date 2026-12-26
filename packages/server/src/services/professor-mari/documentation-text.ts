@@ -11,8 +11,28 @@ export const USER_DEVELOPMENT_DOCS = [
   "file-storage.md",
   "noodle-internals.md",
   "ios-pwa-safe-area.md",
-  "ruleset-creators-guide.md",
+  "localization.md",
 ];
+
+/**
+ * Guides that moved, old path -> new path, both relative to docs/. Package manifests, saved links and older
+ * clients still name the old paths, so the docs viewer and Professor Mari's reader follow these instead of failing.
+ */
+export const MOVED_DOCS: Readonly<Record<string, string>> = {
+  "configuration/features.md": "settings/features.md",
+  "prompts/prompt-overrides.md": "media/prompt-overrides.md",
+  "game/ltx-2-3-storyboards.md": "media/ltx-2-3-storyboards.md",
+  "development/ruleset-creators-guide.md": "extending/ruleset-design-guide.md",
+};
+
+/** The current path for a docs/-relative guide path, following MOVED_DOCS (matched without regard to case). */
+export function currentDocPath(relativePath: string): string {
+  const key = relativePath.toLowerCase();
+  for (const [from, to] of Object.entries(MOVED_DOCS)) {
+    if (from === key) return to;
+  }
+  return relativePath;
+}
 
 /**
  * docs/development is developer reference: only USER_DEVELOPMENT_DOCS at its top level are user docs.

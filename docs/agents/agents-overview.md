@@ -15,7 +15,7 @@ Before you start: install the agent first. Open the **Agents** panel (the Sparkl
 1. Open the chat.
 2. Open **Chat Settings** and find the **Agents** section.
 3. Turn on **Enable Agents**. This is the master switch: when it is off, no agent runs in this chat.
-4. Click **Add Agent**, open the group the agent belongs to (such as **Writer Agents** or **Misc Agents**) and choose it.
+4. Click **Add agent**, open the group the agent belongs to (such as **Writer Agents** or **Misc Agents**) and choose it.
 
 The agents you added appear as active, each with a small remove button. You can add or remove agents at any time.
 
@@ -89,13 +89,14 @@ If you see the warning, remove agents you do not need or move some to a cheaper 
 
 Open the **Agents** panel (the Sparkles icon in the right-side tabs) and click **Agent Organizer**. It works on desktop and mobile.
 
-On a computer, the **Agents** panel can float in its own window, so it stays open beside the chat and Chats keeps the sidebar. A wide window shows its cards in columns. Open an agent or **Browse agents** from the window, and it moves into the sidebar until you close what you opened, then flies back. See [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+On a computer, the **Agents** panel can float in its own window, so it stays open beside the chat and Chats keeps the sidebar. A wide window shows its cards in columns. Open an agent or **Browse agents** from the window, and the panel moves into the sidebar until you close what you opened, then returns to its own window. See [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
-- **Home** shows featured agents and a shelf for each section: **Apps**, **Chat games**, **Trackers** and **Writing help**.
+- **Home** shows featured agents, **Starter kits** (sets of agents for one kind of play) and a shelf for each section, such as **Apps**, **Chat games**, **Writing help**, **Memory & lore** and **Trackers**.
+- **Not installed** lists the agents you can still get.
 - **Updates** lists installed agents with a newer version. **Installed** lists everything you have, with version and size.
 - Search and the mode filter narrow every list.
 - Select an agent to see its description, download size, permissions, compatibility and **Version history**. Click **Get** to install it. The **⋯** menu offers **Uninstall**.
-- The **⋯** menu next to the title has **Update all**, **Install all**, **Refresh catalog** and **Uninstall all**.
+- The **⋯** menu next to the title has **Update all** (when updates exist), **Install all**, **Custom Sources** (when your server allows them, see [Agent Repositories and External Extensions](agent-repositories.md)), **Refresh catalog** and **Uninstall All**.
 
 Installed agents are grouped as **Apps**, **Writer Agents**, **Tracker Agents** and **Misc Agents**, plus **Custom Agents** for ones you make. **Apps** are packages with their own Home tab, such as Noodle and Slurp. You use them on their own instead of adding them to a chat.
 
@@ -131,5 +132,6 @@ When you upgrade from an Engine version that bundled these features, Marinara do
 - [Downloadable Agents Reference](built-in-agents.md)
 - [2D and 3D Avatars](avatars.md)
 - [Creating Custom Agents](custom-agents.md)
+- [Agent Repositories and External Extensions](agent-repositories.md)
 - [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md)
 - [Roleplay HUD and Trackers](../roleplay/hud-and-trackers.md)

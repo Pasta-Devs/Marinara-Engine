@@ -45,7 +45,7 @@ You add CSS to the card, then turn it on in the chat.
 
 The character's messages change right away.
 
-If it did not work: the **Disabled**, **Exclusive** and **Chat** buttons appear only when an active character in the chat has CSS in its **Creator Notes**. Persona CSS alone does not show them, so a persona's theme also needs one character in the chat with a `<style>` block. Check that your `<style>` block saved. In Roleplay chats, **Color Character Names in Text** is in **Characters**, below **Add Character**.
+If it did not work: the **Disabled**, **Exclusive** and **Chat** buttons appear only when an active character in the chat has CSS in its **Creator Notes**. Persona CSS alone does not show them, so a persona's theme also needs one character in the chat with a `<style>` block. Check that your `<style>` block saved.
 
 The name glows pink and the text turns soft pink in every layout. The bubble rule adds a purple gradient with a pink border. `.mari-message-bubble` exists only in the **Bubbles** layout and in roleplay, so in the default **Linear** conversation layout the bubble rule does nothing.
 
@@ -239,7 +239,7 @@ The sanitizer strips these for security.
 | Blocked | Why |
 | --- | --- |
 | `url(https://...)` | No network requests, to prevent tracking and data leaks. Only `url(data:...)` is allowed, for inline images and fonts. |
-| `@font-face` with external URLs | Only `data:` font sources are kept. The family name is renamed so it cannot override app fonts. |
+| `@font-face` with external URLs or `local()` | Only `data:` font sources are kept, and a rule that uses `local()` is dropped. The family name is renamed so it cannot override app fonts. |
 | `@import` | No loading external stylesheets. |
 | `:has()` selectors | They cannot probe elements outside the chat. |
 | Nested rules, `@scope` inside a rule, declarations placed directly in `@scope`, and selectors that start with `~` or `+` | Dropped, so card CSS cannot reach outside its scope. Write ordinary selectors. |

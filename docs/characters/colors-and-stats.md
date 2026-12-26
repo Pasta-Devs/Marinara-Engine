@@ -1,13 +1,15 @@
 # Character Colors and Roleplay Stats
 
-The **Colors** and **Stats** tabs appear in both the Character Editor and the Persona Editor. Colors change how a character or persona looks in chat. Stats set up values you can track, such as health or hunger.
+The **Colors** and **Game stats** sections appear in both the Character Editor and the Persona Editor. Colors change how a character or persona looks in chat. Stats set up values you can track, such as health or hunger.
 
-## The Colors tab
+<a id="the-colors-tab"></a>
 
-The **Colors** tab sets three colors: the name color, the dialogue color and the message box color. Leave a field empty to use the app theme's color for that part.
+## Set a character's colors
+
+The **Colors** section sets three colors: the name color, the dialogue color and the message box color. Leave a field empty to use the app theme's color for that part.
 
 1. Open a character or persona in its editor.
-2. Click the **Colors** tab.
+2. Open the **Colors** section.
 3. A live **Preview** card shows a sample name and message bubble, with the color fields below it. The preview updates as you change each color, before you save.
 
 ### Extract Colors from Avatar
@@ -30,7 +32,7 @@ Set each with the color field, or type a value:
 linear-gradient(90deg, #f59e0b, #ef4444)
 ```
 
-**Other names** (nicknames, full names or titles, such as `Clark Kent, Kal-El, Mr. Kent`) are on the **Metadata** tab, under **Name**. In Roleplay chats they get the name color in messages, like the main name. Turn it on per chat: **Color Character Names in Text** in **Chat Settings → Characters**, and **Color Persona Name in Text** in **Chat Settings → Persona**.
+**Other names** (nicknames, full names or titles, such as `Clark Kent, Kal-El, Mr. Kent`) are in the **Basics** section, under **Name**. In Roleplay chats they get the name color in messages, like the main name. Turn it on per chat: **Color Character Names in Text** in **Chat Settings → Characters**, and **Color Persona Name in Text** in **Chat Settings → Persona**.
 
 To change transparency, use **Settings → Appearance → Roleplay Presentation → Roleplay Messages Background Opacity**.
 
@@ -46,11 +48,13 @@ Custom-theme background hooks and card CSS can still override the app's bubble s
 - The dialogue color colors text inside dialogue quotation marks, in straight quotes and other quote styles. You can also make this text bold in **Settings**. Conversation chats do not use it.
 - The message box color sets the background of that character's or persona's message bubbles in Roleplay chats. Conversation and Game chats do not use it.
 
-## The Stats tab
+<a id="the-stats-tab"></a>
 
-The **Stats** tab sets numbers such as HP (health points), STR (strength) or a hunger bar. When you turn stats on, Marinara adds the values to the prompt so the AI knows the current state. The values you set are the starting defaults for new chats. Agents can then change some of them during play (see [How agents update your stats](#how-agents-update-your-stats)).
+## Set up stats
 
-The character and persona **Stats** tabs are laid out differently.
+The **Game stats** section sets numbers such as HP (health points), STR (strength) or a hunger bar. When you turn stats on, Marinara adds the values to the prompt so the AI knows the current state. The values you set are the starting defaults for new chats. Agents can then change some of them during play (see [How agents update your stats](#how-agents-update-your-stats)).
+
+The character and persona **Game stats** sections are laid out differently.
 
 ### Character stats
 
@@ -63,7 +67,7 @@ Click **Add** to create a pool or attribute, and the X on a row to remove it.
 
 ### Persona stats
 
-A persona **Stats** tab has two separate blocks, each with its own switch.
+A persona's **Game stats** section has two separate blocks, each with its own switch.
 
 - **Persona Status Bars**, turned on with **Enable Persona Stats**, track physical and mental needs. The starter bars are Satiety, Energy, Hygiene and Mood, each at 100 of 100. Under **Status Bars**, each bar has a color, an icon, a name and a maximum. Click **Add** to create one and the X to remove one.
 - **Enable Roleplay Stats** works like a character card. It gives your persona **Pools** (starting with HP and MP at 100 of 100) and **Attributes** (starting with STR, DEX, CON, INT, WIS and CHA at 10).
@@ -72,7 +76,7 @@ A persona **Stats** tab has two separate blocks, each with its own switch.
 
 JSON is a plain-text format for data. It lets you copy a whole set of status bars to another persona, or paste a set from a guide.
 
-1. On the persona's **Stats** tab, turn on **Enable Persona Stats**.
+1. In the persona's **Game stats** section, turn on **Enable Persona Stats**.
 2. Next to **Status Bars**, click **JSON**. The bars show as a list, each with a `name`, `value`, `max` and `color`. The `value` is where the bar starts in a new chat.
 3. Copy the text, or replace it with the list you want.
 4. Click **Save** in the header.
@@ -81,7 +85,7 @@ If the text is not valid JSON, or a bar is missing one of those values or has a 
 
 ### MRPG picks on a card
 
-Both **Stats** tabs have a **Game Mode** section with an **MRPG** block, for games on MRPG classes (every new game). A game rolls each character's MRPG stats afresh, so the card holds no numbers, only three picks. A guided builder asks for them one step at a time:
+Both **Game stats** sections have a **Game Mode** section with an **MRPG** block, for games on MRPG classes (every new game). A game rolls each character's MRPG stats afresh, so the card holds no numbers, only three picks. A guided builder asks for them one step at a time:
 
 1. **Tree**: the tree the character starts in. **Auto** reads it from the card's description and personality, and shows which tree that gives.
 2. **Strong in**: up to two stats the character grows well in. Each stat says what it does.
@@ -96,7 +100,7 @@ The **Roleplay Stats** below the block are the pools and attributes described ab
 
 ### Game Mode Icon
 
-Both **Stats** tabs have a **Game Mode Icon** block. It sets the picture on this character's or persona's round token on the board in a Game Mode fight. A small token beside the choices shows what the board will draw.
+Both **Game stats** sections have a **Game Mode Icon** block. It sets the picture on this character's or persona's round token on the board in a Game Mode fight. A small token beside the choices shows what the board will draw.
 
 - **Avatar** is the default. It uses the avatar, or the initials when there is no avatar.
 - **Custom image** uses a picture from the card's own gallery. Pick one shown there, or upload a new one, which is added to the gallery. Save the card once before you use this.
@@ -106,7 +110,7 @@ The same picture shows for this character in the other fight styles. If you dele
 
 ### Ruleset sheets
 
-When a Game Mode ruleset is installed, such as 5e (SRD 5.1), both **Stats** tabs gain a **Ruleset sheets** block below the sections above. It has one collapsible entry per installed ruleset. It also appears when a card still holds a sheet for a ruleset you no longer have.
+When a Game Mode ruleset is installed, such as 5e (SRD 5.1), both **Game stats** sections gain a **Ruleset sheets** block below the sections above. It has one collapsible entry per installed ruleset. It also appears when a card still holds a sheet for a ruleset you no longer have.
 
 A sheet is that character's starting build for that ruleset. A new game on the ruleset takes a copy. Changes made inside a game stay in that game and never come back to the card.
 
@@ -127,7 +131,7 @@ Ruleset sheets are separate from **Enable Roleplay Stats**. A game on Marinara's
 
 ## How agents update your stats
 
-The **Stats** tab sets the chat's starting state. Agents update only tracker-owned values.
+The **Game stats** section sets the chat's starting state. Agents update only tracker-owned values.
 
 | Value | Who changes it |
 | --- | --- |
@@ -136,7 +140,7 @@ The **Stats** tab sets the chat's starting state. Agents update only tracker-own
 | Persona **Pools** such as HP | The **Persona Stats** agent, when **RPG pools** is on under its **Persona fields**. Each chat starts from the values here. |
 | **Roleplay Stats** such as STR and DEX | No agent. They are sent with the card for combat and Game Mode, and for optional rolls in Roleplay or Game Mode. |
 
-If you do not turn on the matching agent, tracker-owned values stay at the defaults you set. The **Stats** tab alone updates nothing during play. To turn these agents on, see [Downloadable Agents Reference](../agents/built-in-agents.md).
+If you do not turn on the matching agent, tracker-owned values stay at the defaults you set. The **Game stats** section alone updates nothing during play. To turn these agents on, see [Downloadable Agents Reference](../agents/built-in-agents.md).
 
 ## How stats show in the HUD
 

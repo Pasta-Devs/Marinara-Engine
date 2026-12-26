@@ -10,16 +10,16 @@ Pins and gallery places switch the picture on their own only when Marinara knows
 
 Use this to keep one image behind the chat you have open, instead of letting the agent choose. It changes only that chat.
 
-1. Open the chat. Then open **Settings → Appearance** and find **Backgrounds**.
-2. Under **Chat Background**, pick an uploaded image or one of your game asset backgrounds.
+1. Open the chat, then open **Chat Settings** with the sliders button in the chat, and expand **Background**.
+2. Click **Choose from library** and pick an uploaded image or one of the game asset backgrounds.
 
-You see the image behind your messages. To go back to the default, click **Remove** next to **Chat Background**.
-
-No images yet? Upload one first. See [Chat Backgrounds](../appearance/chat-backgrounds.md).
+You see the image behind your messages. To go back to the default, click **Reset to default** on the preview. **Settings → Appearance → Backgrounds** has the same picker. For uploading, folders, tags and the default backdrop for new Roleplay chats, see [Chat Backgrounds](../appearance/chat-backgrounds.md).
 
 ## Let the Background agent pick the backdrop
 
 The **Background** agent is a helper that runs alongside replies. After each reply, it reads the current scene and picks the image that fits best from all your backgrounds. It picks existing images only. The **Illustrator** agent makes new ones automatically.
+
+Before you start: install **Background** from **Agents → Agent Organizer**.
 
 1. Open your Roleplay chat.
 2. Open **Chat Settings** with the sliders button in the chat.
@@ -127,17 +127,7 @@ If it did not work: with no Decision model chosen, the list is greyed out and sa
 
 ## Generate a background by hand
 
-Marinara builds an image prompt from the scene (genre, setting, location, weather and time) and makes a new backdrop.
-
-Before you start: install the **Illustrator** agent and set an image generation account for it, or mark one image generation account as the default. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md). You do not need to add Illustrator to the chat.
-
-1. Open **Chat Settings** with the sliders button in the chat, and expand **Gallery**.
-2. Click **Background**. It shows **Generating...** while it works, and the Gallery says "Illustrator is generating a background image for this scene."
-3. Wait for it to finish. The new image is added to your background library and applied to the scene.
-
-Manual generation uses the Illustrator agent's image account, then your default image generation account. It works in Roleplay and Game modes, not Conversation.
-
-If it did not work: the message "Choose an image generation connection for the Illustrator agent, or mark one as the default image connection." means Marinara found no image account. Set one, then try again. If the **Background** button is missing, Illustrator is not installed.
+Click **Background** in the **Gallery** section of **Chat Settings** to make a new backdrop from the current scene. It needs the **Illustrator** agent installed (not added to the chat) and an image account. The new image is added to your background library and applied to the scene. For the steps and what to do if it fails, see [Generating and applying a background from the Gallery](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
 
 ## Make a weather or time of day version yourself
 
@@ -188,7 +178,7 @@ The ones that name places work like pinned places in every chat with that charac
 
 ## Your library and blur
 
-The images you pick from live in the same **Backgrounds** section. Importing, tags, renaming, deleting, the **Background Blur** slider and the default backdrop for new Roleplay chats are in [Chat Backgrounds](../appearance/chat-backgrounds.md).
+The Background agent picks from your background library. To import, tag, rename or delete pictures, set the **Background Blur** slider or choose the default backdrop for new Roleplay chats, see [Chat Backgrounds](../appearance/chat-backgrounds.md).
 
 ## Related guides
 

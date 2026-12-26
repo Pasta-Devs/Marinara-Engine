@@ -49,7 +49,7 @@ Type `/selfie` in the message box, or click **Selfie** in the chat's **Gallery**
    - `/selfie me in the rain`: your persona. `myself` and your persona's name work too.
    - `/selfie Emma with="James, me" at the beach`: a group selfie. Emma takes it, and James and you are in it. `with=` comes after the name and takes up to 6 people, written the way a name is: a full name, a first name only one character has, or `me`.
 2. Click **Send**, or press <kbd>Enter</kbd> if **Send on Enter** is on for your chat mode.
-3. If **Expose media prompts before sending** is on (**Settings → Generations → Overall Generations**), review or edit the prompt and click **Generate**. Canceling sends no request.
+3. If **Review image and video prompts** is on (**Settings → Images & Video → Overall Generations**), review or edit the prompt and click **Generate**. Canceling sends no request.
 
 The selfie arrives as a new message from whoever is in it, and it is saved in the Gallery. Your own selfie is posted as your message and does not ask for a reply. Send a message when you want the characters to answer. Later replies see a short note of what the picture shows, as they do for a selfie a character sends.
 
@@ -90,7 +90,7 @@ If it did not work: when you see the literal text `[selfie...]` in a message, ch
 3. Edit the prompts if you want, including **Character prompts**. Pick an **Image model**, or keep **Chat's image provider**.
 4. Click **Generate image**.
 
-The new picture replaces the old one in the message. The old one stays in the Gallery. If you leave the prompt unchanged, the new picture keeps the sentence about what it shows. After you edit the prompt or the **Character prompts**, or use **Inpaint image**, it has none. Each try is one image request. Pictures made before this option existed use the chat's selfie account, and their negative and character prompts were not saved.
+The new picture replaces the old one in the message. The old one stays in the Gallery. If you leave the prompt unchanged, the new picture keeps the sentence about what it shows. After you edit the prompt or the **Character prompts**, or use **Inpaint image**, it has none. Each try is one image request.
 
 ## Video messages
 
@@ -109,7 +109,7 @@ Open **Chat Settings → Agents → Illustrator Settings**, **Video messages**.
 - **Video model**: the video account. **Default video provider** uses your default.
 - **First frame**: the picture the clip starts from (below).
 
-`/video` and the Gallery **Video** button work either way and ignore the interval. Swiping a reply that sent a clip lets the new swipe send its own. In a group chat each character can send one clip per reply, up to **Videos per reply** (3 by default) under **Settings → Generations → Video Generation**.
+`/video` and the Gallery **Video** button work either way and ignore the interval. Swiping a reply that sent a clip lets the new swipe send its own. In a group chat each character can send one clip per reply, up to **Max videos per reply** (3 by default) under **Settings → Images & Video → Video Generation**.
 
 **First frame** options:
 
@@ -118,9 +118,9 @@ Open **Chat Settings → Agents → Illustrator Settings**, **Video messages**.
 - **Avatar or sprite**: the avatar, or a full-body sprite if there is no avatar.
 - **Prompt only (no picture)**: no picture. Some ComfyUI workflows fail without one. If **Send Avatar References** includes videos, this reads **Prompt only (avatar from Send Avatar References)** and starts from the avatar.
 
-With **Expose media prompts before sending** on, you review the selfie prompt together with the clip prompt.
+With **Review image and video prompts** on, you review the selfie prompt together with the clip prompt.
 
-Pictures in other formats, such as WebP, are converted for the video service. One video message is one video request, plus one image request when it starts from a new selfie. Your **Prompt Model** writes the video prompt, and **Settings → Generations → Video Generation Prompt Overrides → Conversation Video Message** holds its instructions.
+Pictures in other formats, such as WebP, are converted for the video service. One video message is one video request, plus one image request when it starts from a new selfie. Your **Prompt Model** writes the video prompt, and its instructions are in **Settings → Images & Video → Prompt Overrides**, under **Video prompt templates** (see [Prompt Overrides for Image and Video](../media/prompt-overrides.md)).
 
 ## Reference: the selfie tag
 

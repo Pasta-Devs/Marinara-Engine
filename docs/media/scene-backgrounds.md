@@ -1,6 +1,6 @@
 # Scene Backgrounds and the Gallery
 
-AI-generated scene backgrounds are backdrop images Marinara Engine makes from the **Gallery**. This guide shows how to make one, what the Gallery holds, and how to redraw or review an image. For the hand-picked upload library, see [Chat Backgrounds](../appearance/chat-backgrounds.md). For the agent that picks a backdrop each turn, see [Roleplay Backgrounds](../roleplay/backgrounds.md).
+AI-generated scene backgrounds are backdrop images Marinara Engine makes from the **Gallery** for the scene you are in. Make one when the chat has no picture for a new place. The Gallery also lets you redraw or review any chat image. For the hand-picked upload library, see [Chat Backgrounds](../appearance/chat-backgrounds.md). For the agent that picks a backdrop each turn, see [Roleplay Backgrounds](../roleplay/backgrounds.md).
 
 ## Where scene backgrounds work
 
@@ -14,7 +14,7 @@ Before you start: you need an image model. Set one up first if you have not alre
 
 ## Generating and applying a background from the Gallery
 
-The **Gallery** holds a chat's images and videos. It is a section of **Chat Settings**. On a computer you can pop it out into its own window (see [Chat Settings Overview](../chats/chat-settings.md#popping-a-section-out-into-its-own-window)). Its **Background** button makes background art for the current scene.
+The **Gallery** holds a chat's images and videos. It is a section of **Chat Settings**. On a computer you can pop it out into its own window (see [Pop a section out into its own window](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Its **Background** button makes background art for the current scene.
 
 In Roleplay, the **Background** button shows as soon as the **Illustrator** agent is installed. You do not need to add it to the chat or turn on agents. Like **Illustrate**, it runs once and does not start automatic runs.
 
@@ -23,8 +23,8 @@ To generate a background:
 1. Open the **Gallery** section in **Chat Settings**.
 2. Click the **Background** button.
 3. The button label changes to **Generating...** while the image is made.
-4. A status message reads "AI background generation is running. The new background will be applied when it finishes."
-5. When it finishes, the new image is applied to the current scene at once, and "Background generated." confirms it.
+4. A status message reads "Illustrator is generating a background image for this scene."
+5. When it finishes, the new image is added to your background library and applied to the current scene at once.
 
 The background is built from your current scene. In a game, this includes the genre, setting, location, weather, and time of day. Generated backgrounds use the **Backgrounds** canvas size, which is 1280 by 720 pixels by default. You can change that size under **Settings**, then **Images & Video**, then **Canvases**.
 
@@ -34,11 +34,13 @@ If it did not work: if Marinara finds no image model to use, the step fails with
 Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
 ```
 
-To fix it, set the **Images** job on the **Jobs** page in the **Connections** panel, or give the **Illustrator** agent its own image model.
+Marinara uses the **Illustrator** agent's own image model first, then the **Images** job. To fix it, set the **Images** job on the **Jobs** tab in the **Connections** panel, or give the **Illustrator** agent its own image model.
 
 ## The Gallery section
 
 The **Gallery** has two tabs, **Images** and **Videos**. Each tab shows a count of how many items it holds. The **Videos** tab holds scene videos in Roleplay and Game chats, and video messages in Conversation chats.
+
+This chat Gallery is different from the Gallery on a character or persona card, which keeps lasting art with the card. See [Character and Persona Galleries](../characters/galleries.md).
 
 At the top of the section, action buttons appear only when the matching feature applies to the chat:
 

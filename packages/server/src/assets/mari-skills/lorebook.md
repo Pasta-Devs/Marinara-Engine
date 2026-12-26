@@ -117,4 +117,4 @@ One book with three entries, then a group alternate; one `app_data` call per lin
 
 ## Where the detail lives
 
-`docs_read docs/lorebooks/entries.md` at `Keyword matching rules`, `Entry types: Normal, Constant, Selective`, `Timing: Sticky, Cooldown, Delay, Ephemeral`, `Position, Depth, and Order`, `Entry folders`. Then `docs_read docs/lorebooks/semantic-search.md` (`Vectorize your entries`, `Re-vectorizing after you change models`, `How it feeds the Knowledge Router agent`), `docs_read docs/lorebooks/overview.md` (`The Lorebooks panel`), and `docs_read docs/lorebooks/linking-to-characters.md` (`Two ways to attach a lorebook`, `Scope: which chats can use the linked lorebook`).
+`docs_read docs/lorebooks/entries.md` at `Matching rules`, `Choose an entry type`, `Probability and timing`, `Position, Depth, and Order`, `Entry folders`. Then `docs_read docs/lorebooks/semantic-search.md` (`Step 3: Vectorize the entries`, `After you change the embedding model`, `Semantic search and the Knowledge Router`), `docs_read docs/lorebooks/overview.md` (`The Lorebooks panel`), and `docs_read docs/lorebooks/linking-to-characters.md` (`Link or embed`, `Scope`).

@@ -51,7 +51,7 @@ The **Classes** tab of the character sheet describes every class and lists its s
 
 ## Choose a character's trees
 
-**Primary tree.** Pick it before the game, in the **Game Mode** section of a library character's or persona's **Stats** tab (see [MRPG picks on a card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Leave it on **Auto** and it is read from the character's description, and in the game from their class and abilities too. A character whose card names no tree starts as a Blade. Until a character gains their first experience, you can also change it in the game, on the **Classes** tab of their sheet under **Main tree**.
+**Primary tree.** Pick it before the game, in the **Game Mode** section of a library character's or persona's **Game stats** section (see [MRPG picks on a card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Leave it on **Auto** and it is read from the character's description, and in the game from their class and abilities too. A character whose card names no tree starts as a Blade. Until a character gains their first experience, you can also change it in the game, on the **Classes** tab of their sheet under **Main tree**.
 
 **Strong and weak stats.** The same card section lets you pick up to two stats the character is **Strong in** and one they are **Weak in**. Every game rolls each character's hidden growth afresh, and these picks lean that roll. They set no numbers.
 
@@ -122,7 +122,7 @@ Checks outside battle use the character's MRPG stats, the ones their active clas
 
 **Someone who joins a game under way.** A companion who joins after the game began comes in at the level the Game Master gives them. Most start low, and a seasoned fighter may start near the party's level. The Game Master can also give them faster growth in some stats, for a raw talent who will catch up, or better stats from the start, for someone already capable. A newcomer the Game Master says nothing about starts at level 1.
 
-**Guests in a shared game.** Each guest builds their own character when they join the room: a name, a description, a **character concept** for the Game Master, and the same **Game Mode** picks a card has (starting tree, strong stats and weak stat). Choosing one of your personas fills these in from it. Use the concept to tell the Game Master who your character is and how you would like them to come into the story. The Game Master fits the character into the story and picks their sister tree.
+**Guests in a shared game.** Shared games are off unless the server owner turns on multiplayer. See [Multiplayer](../settings/multiplayer.md). Each guest builds their own character when they join the room: a name, a description, a **character concept** for the Game Master, and the same **Game Mode** picks a card has (starting tree, strong stats and weak stat). Choosing one of your personas fills these in from it. Use the concept to tell the Game Master who your character is and how you would like them to come into the story. The Game Master fits the character into the story and picks their sister tree.
 
 - **A new game.** Everyone, host and guests, starts at level 1.
 - **A game under way.** The Game Master also sets the guest's starting level, growth and stats, as for any newcomer.
@@ -132,7 +132,7 @@ Each player's skill checks read their own character's stats.
 
 ## Move a Legacy game to MRPG
 
-A Legacy game keeps its Legacy sheets for as long as you want. To move it over, open the **Journal**, and on the **All** tab find the **MRPG classes** card. Select **Upgrade**.
+A Legacy game keeps its Legacy sheets for as long as you want. To move it over, open the **Journal**, and on the **Timeline** tab find the **MRPG classes** card. Select **Upgrade**.
 
 For each party member, the card shows:
 

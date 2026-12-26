@@ -47,7 +47,7 @@ An API-format workflow is different from the normal visual-editor workflow. Its 
 
 ## ComfyUI video workflows
 
-Add a **ComfyUI** account under **Images & video** and open its video model. Paste an API-format workflow into the required **ComfyUI workflow (optional)** field. WAN 2.2 and other local video graphs are supported as long as the same workflow runs in ComfyUI and saves an MP4 through an output such as the core **SaveVideo** node.
+Add a **ComfyUI** account under **Images & video** and open its video model. Paste an API-format workflow into the **ComfyUI workflow (required)** field. WAN 2.2 and other local video graphs are supported as long as the same workflow runs in ComfyUI and saves an MP4 through an output such as the core **SaveVideo** node.
 
 Video workflows can use these placeholders, kept inside quotes:
 
@@ -56,9 +56,14 @@ Video workflows can use these placeholders, kept inside quotes:
 | `%prompt%`               | The compiled scene or animation prompt.                             |
 | `%width%`, `%height%`    | `832×480` for 480p or `1280×720` for 720p, swapped for 9:16.        |
 | `%seed%`                 | A new random 32-bit seed.                                           |
-| `%length%`               | Clip length as a frame count at 16 fps.                             |
+| `%length%`               | Clip length as a frame count at the connection's **Frames per second (FPS)** (16 by default). |
+| `%fps%`                  | The connection's frames per second, 1 to 120.                       |
+| `%length_s%`, `%duration_seconds%` | Clip length in seconds.                                   |
 | `%model%`                | The connection's Model value, when one is set.                      |
 | `%reference_image_name%` | The uploaded first-frame filename for a ComfyUI **LoadImage** node. |
+| `%reference_image%`      | The first frame as base64 data, for workflows that take it that way (SwarmUI needs this one). |
+
+LTX 2.3 storyboard workflows can also use `%global_prompt%`, `%local_prompts%` and `%segment_lengths%`. See [LTX 2.3 Storyboards](ltx-2-3-storyboards.md#placeholders).
 
 Marinara queues the workflow through `/prompt`, polls `/history`, and downloads the MP4 named in a `gifs` or `images` output. Image-to-video actions provide `%reference_image_name%`; text-only connection tests do not, so keep that input optional when the same workflow must support both.
 
@@ -186,7 +191,7 @@ This can give more consistent results than one generic workflow, but each model 
 
 - [Image Generation Providers and Setup](image-providers.md) covers all supported image services and shared image settings.
 - [Scene Video Generation](scene-video.md) covers video connections and every scene-video surface.
-- [LTX 2.3 Storyboards in Game Mode](../game/ltx-2-3-storyboards.md) covers an LTX Director API workflow, placeholders, and the recommended Game settings.
+- [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md) covers an LTX Director API workflow, placeholders, and the recommended Game settings.
 - [Image Style Profiles](style-profiles.md) explains Marinara's reusable prompt styles.
 - [Illustrator Agent](illustrator-agent.md) covers automatic scene illustration.
 - [Server Configuration Reference](../CONFIGURATION.md) documents local-network access and ComfyUI timeouts.

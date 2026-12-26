@@ -4,7 +4,7 @@ The **Chats** panel holds every chat you have. Use it to start, find, sort, orga
 
 On a computer, **Chats** opens in the sidebar, the same place as **Characters** and the other panels. Only one shows at a time: opening a panel replaces **Chats**, and clicking **Chats** brings it back. The sidebar is on the right unless you set **Sidebar side** to **Left** (see [Appearance Settings](../appearance/appearance-settings.md#other-app-style-controls)). On a phone or tablet, it opens as a full-screen sheet.
 
-On a computer, **Chats** can also float in its own window beside the chat, so it stays open while a panel uses the sidebar: click **Float Chats** in its header, or drag the header out. A chat you pick in the window opens behind it, and the window stays open. See [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+On a computer, **Chats** can also float in its own window beside the chat, so it stays open while a panel uses the sidebar: click **Float Chats** in its header, or drag the header out. A chat you pick in the window opens behind it, and the window stays open. See [Float a panel beside your work](windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## The chat list and mode tabs
 
@@ -23,7 +23,7 @@ Each row shows the chat name and the avatars of its characters. In Conversation 
 Before you start: add at least one account in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Click the tab for the mode you want.
-2. Tap the **+** button at the top of the panel. Its label is **New Conversation**, **New Roleplay** or **New Game**, to match the tab.
+2. Tap **Add** (the **+** button) at the top of the panel.
 
 Marinara creates and opens the chat. **Chat Settings** and a setup wizard open beside it. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
 
@@ -31,15 +31,7 @@ If it did not work: with no account saved, the **Add account** window opens inst
 
 ## Import a chat
 
-You can import a `.jsonl` chat log from SillyTavern or Marinara.
-
-1. Click the tab for the mode the chat should land in.
-2. Tap the **Import** button at the top of the panel. Its label is **Import SillyTavern or Marinara chat JSONL**.
-3. Choose your `.jsonl` file.
-
-Marinara creates the chat, opens it, and shows **Imported N messages**. For export formats and bulk export, see [Exporting and Importing Chats](export-import.md).
-
-If it did not work: a small message at the bottom of the screen reads **Import failed** with the reason. Only `.jsonl` files are accepted.
+**Import / Export** at the top of the panel opens the **Import / Export Chats** window. It imports `.jsonl` chats from SillyTavern or Marinara, or a `.zip` of them, and exports chats as one `.zip`. See [Import a chat as a new chat](export-import.md#import-a-chat-as-a-new-chat) and [Export several chats at once](export-import.md#export-several-chats-at-once).
 
 ## Rename a chat
 
@@ -54,16 +46,11 @@ See [Chat Settings](chat-settings.md) for how to open the panel.
 ## Delete a chat
 
 1. Tap the trash button on the chat row. On a computer, it shows when you point at the row.
-2. In the **Delete Chat** dialog, click **Delete**.
+2. In the **Delete chat** dialog, click **Delete**.
 
 Deleting is permanent. It also stops any reply still being written for that chat.
 
-If the chat has several branches, the dialog says how many and gives two choices:
-
-- **Delete This Branch Only** removes the branch you clicked.
-- **Delete All N branches** removes every branch in the group.
-
-To manage branches without deleting the chat, see [Chat Branches](branches.md).
+If the chat has several branches, the dialog says how many and offers **Delete This Branch Only** or **Delete All N branches**. To manage branches without deleting the chat, see [Delete a branch](branches.md#delete-a-branch).
 
 The app-wide setting **Confirm before deleting** controls these dialogs. It is on by default. Find it in **Settings → General**.
 
@@ -110,17 +97,21 @@ The sort menu (**Sort chats**) has these options:
 | **Oldest**          | Oldest first.                                                                                                                             |
 | **A-Z** and **Z-A** | By name.                                                                                                                                  |
 
-When any chat in the tab has a tag, a **Tags (N)** chip appears. Click it to expand the tags, then click a tag to show only chats with it. Click **Clear** to remove the filter. This panel cannot add tags to a chat.
+When any chat in the tab has a tag, a **Tags (N)** button appears. Click it to open the tag list:
 
-The list shows 100 chats at a time. Click **Load more** to see the next batch.
+- Click a tag to show only chats with it. Click it again to hide chats with it instead (the tag shows as **− tag**). A third click removes it from the filter.
+- With several tags, choose **Any (OR)** to show chats with any of them, or **All (AND)** for chats with all of them.
+- Click **Clear** to remove every tag filter.
+
+This panel cannot add tags to a chat.
 
 ## Selecting multiple chats
 
-1. Click the checkmark button (**Select chats**) at the top of the panel.
+1. Click **More actions** (the **⋯** button beside the sort menu), then **Select chats**.
 2. Click each chat you want. Rows show a checkbox instead of opening.
 3. Use the bar at the bottom, which shows how many chats are selected.
 
-**Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them. **Move** puts them in a folder you pick. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
+**Export** downloads the selected chats as one `.zip` file of `.jsonl` files (see [Export several chats at once](export-import.md#export-several-chats-at-once)). **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them. **Move** puts them in a folder you pick. To leave selection mode, click **Done** in the bar, or choose **More actions → Cancel selection**. Switching tabs also clears the selection.
 
 ### Applying a profile to several chats
 
@@ -136,4 +127,11 @@ If a chat can't be changed, it stays selected and a message says how many chats 
 
 ## Recent chats on the Home screen
 
-The Home screen has a **Recent chats** widget with your latest chats. Each shows its name, a mode badge and its last message. Click a chat to open it. With no chats, it reads **Your chats will show here**. See [Home widgets](../home/welcome.md#home-widgets).
+The Home screen has a **Recent Chats** widget with your latest chats. Each shows its name, a mode badge and its last message. Click a chat to open it. With no chats, it reads **Your chats will show here**. See [Home widgets](../home/welcome.md#home-widgets).
+
+## Related guides
+
+- [Exporting and Importing Chats](export-import.md): file formats, import and bulk export.
+- [Chat Branches](branches.md): branch groups and deleting branches.
+- [Settings Profiles](settings-profiles.md): the profiles you can apply to many chats.
+- [Windows, Panels and Layouts](windows-and-layouts.md#float-a-panel-beside-your-work-computer): float **Chats** in its own window.

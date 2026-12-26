@@ -4,7 +4,7 @@ Permanently delete some or all of your data with the **Danger Zone**. There is n
 
 To delete one chat or one character, use its own delete button instead. See [Managing Chats](../chats/managing-chats.md) and [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
-**Before you start:** make a backup. There is no trash or recycle bin. See [Backing Up and Restoring Marinara](backup-and-restore.md). If you use Marinara from another device, you also need the admin secret. See [Remote Access](../REMOTE_ACCESS.md).
+**Before you start:** keep a backup. There is no trash or recycle bin. The confirm step can save one for you, or you can download one first. See [Backing Up and Restoring Marinara](backup-and-restore.md). If you use Marinara from another device, you also need the admin secret. See [Remote Access](../REMOTE_ACCESS.md).
 
 ## Clear some categories
 
@@ -12,17 +12,23 @@ To delete one chat or one character, use its own delete button instead. See [Man
 2. Check each category you want to delete. **Select All** checks every box. When all are checked, the same button reads **Clear Selection** and unchecks them.
 3. Click **Clear Selected Data**. It stays disabled until you check a category.
 4. Read the warning. It shows how many categories you picked.
-5. Click **Confirm Delete**, or **Cancel** to stop. Nothing is deleted until you confirm.
+5. Leave **Save a backup first** on to copy everything to the `backups/` folder before deleting. It takes longer and needs free space about the size of your data. If the backup fails, nothing is deleted.
+6. Click **Confirm Delete**, or **Cancel** to stop. Nothing is deleted until you confirm.
 
-When it works, a message says the selected data was cleared. If the request fails, an error message appears ("Failed to clear selected data."). Some data may already be cleared, so check what is left. Check that you have admin access.
+Clearing keeps going if you close Settings. Big libraries can take a few minutes. When it works, a message says the selected data was cleared. If the request fails, an error message appears ("Failed to clear selected data."). Some data may already be cleared, so check what is left. Check that you have admin access.
 
 ## Clear everything
 
 1. In **Danger Zone**, click **Clear All Data**. You do not need to check any box.
-2. The warning asks: "Delete all supported data categories except Professor Mari? There is no undo."
-3. Click **Confirm Delete**, or **Cancel** to stop.
+2. The warning asks: "Delete all supported data except Professor Mari? This cannot be undone."
+3. Leave **Save a backup first** on, or turn it off.
+4. Click **Confirm Delete**, or **Cancel** to stop.
 
 This does the same as checking all eight boxes.
+
+## If clearing stopped partway
+
+Everything deleted so far stays deleted. **Danger Zone** says that a clear did not finish and names the categories. Click **Finish clearing**, then **Confirm Delete**, to delete the rest. The message "Clearing stopped partway" means the same: run it again to finish.
 
 ## The eight data categories
 

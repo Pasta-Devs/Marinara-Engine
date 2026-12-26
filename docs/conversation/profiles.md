@@ -6,12 +6,12 @@ This is not a settings profile (a saved set of chat options, see [Settings Profi
 
 ## Where these fields live
 
-The fields are on a tab named **Convo**.
+The fields are in the **Conversation** section of the editor.
 
 1. Open the character in the **Character Editor**, or the persona in the **Persona Editor**. To get there, open the **Characters** or **Personas** panel from the top bar, then click the card (see [Creating and Editing Characters](../characters/creating-and-editing-characters.md) and [User Personas](../characters/personas.md)).
-2. Click the **Convo** tab.
+2. Click **Conversation** in the editor's side panel.
 
-The tab holds **Convo Display Name**, **About Me** and **Convo Behavior**. On a character it also has **Weekly schedule** (with **Edit schedule** or **Create schedule**, see [schedules](schedules.md)). Directions for that character's selfies moved to the **Images** tab as **Selfie instructions** (see [Selfies](selfies.md)).
+The section holds **Convo Display Name**, **About Me** and **Convo Behavior**. On a character it also has **Weekly schedule** (with **Edit schedule** or **Create schedule**, see [schedules](schedules.md)). Directions for that character's selfies are in the **Images** section, under **Selfie instructions** (see [Selfies](selfies.md)).
 
 ## Set a display name
 

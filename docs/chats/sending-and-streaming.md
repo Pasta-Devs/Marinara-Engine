@@ -1,6 +1,6 @@
 # Sending and Streaming Messages
 
-Type a message, send it, and watch the reply appear. This guide covers sending, attachments, streaming, stopping a reply, retrying and reading an error.
+Type a message, send it, and watch the reply appear. Attach files, stop a reply, retry it, or read an error when one appears.
 
 ## Send a message
 
@@ -47,7 +47,7 @@ A model can see an image only if it supports vision. For a text-only model, turn
 2. Optional: under **Who's in it**, tick the characters in the picture, and **Me** for your persona. Their looks are added to the description.
 3. Optional: turn on **Write the prompt for me**. The chat's Prompt Model then turns your description and the looks of the people you picked into the image prompt, instead of sending your words as written. It reads only those, not the chat. The switch is remembered for every chat. If the chat has no Prompt Model, or the model fails, the form shows why and nothing is drawn.
 4. Choose a **Shape**: **Square**, **Wide** or **Tall**. They use the **Portraits**, **Backgrounds** and **Illustrations** sizes in **Settings → Images & Video → Canvases**, kept to that shape.
-5. Choose **Generate**. A picture can take a minute. With **Expose media prompts before sending** on in Settings, you first see the prompt and can edit it.
+5. Choose **Generate**. A picture can take a minute. With **Review image and video prompts** on in **Settings → Images & Video → Overall Generations**, you first see the prompt and can edit it.
 6. Under **How it's sent**, choose how the model reads the picture: **Sent in the chat** (the model reads that you sent it) or **Reference for the narrator** (the model reads it as a reference picture from you, not part of the story). Conversation starts on **Sent in the chat**, Roleplay on **Reference for the narrator**, every time the form opens. Your description is what the model reads about the picture.
 7. Choose **Attach**. The picture shows as a chip above the input, like an attached file, and goes with your next message.
 
@@ -175,3 +175,10 @@ If an error keeps happening, see [Troubleshooting](../TROUBLESHOOTING.md).
 ## Slow connections and mobile tabs
 
 A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background...** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment.
+
+## Related guides
+
+- [Message Actions: Edit, Delete, Swipe, Regenerate](messages.md): what you can do with a message once it is sent.
+- [Slash Commands Reference](slash-commands.md): every command the plus menu runs, and more.
+- [Character and Persona Galleries](../characters/galleries.md): images you can show inside messages.
+- [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md): fixes for errors that keep coming back.

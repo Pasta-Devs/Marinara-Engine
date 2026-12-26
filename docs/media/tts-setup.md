@@ -7,7 +7,7 @@ Text to speech (TTS) reads chat messages and game narration out loud. This guide
 1. Click **Connections** in the top bar, then click **Add**.
 2. Click **Voice** in the type chips, pick a service, and paste your key into **API key**. Click **Connect**.
 3. Under **Found in … — use it for:**, tick **Voice**, then click **Done**. Picking a Voice model is the on switch.
-4. Click the gear beside **Voice** on the **Jobs** page, then click **Preview** to hear a sample. In a chat, click **Speak** under a message.
+4. Click the gear beside **Voice** on the **Jobs** tab, then click **Preview** to hear a sample. In a chat, click **Speak** under a message.
 
 ## Turn on text to speech
 
@@ -33,7 +33,7 @@ Requests go through Marinara's own server. Your API key is stored encrypted on t
 
 If you already added an **Audio** account (see [Supported AI Providers](../connections/providers-reference.md#audio)), you do not need to enter its details again. Its voice models appear in the **Voice** picker.
 
-1. Click **Voice** on the **Jobs** page and pick the model.
+1. Click **Voice** on the **Jobs** tab and pick the model.
 2. Click the gear of the row. Choose your voices and the other settings.
 
 Marinara then uses that account's address, key, model and **Request timeout (seconds)**, so the voice settings do not show those fields. The key stays in the account and is never copied into the voice settings or sent to your browser. Changes to the account, such as a new key, apply at once.
@@ -79,7 +79,7 @@ If it did not work: an error that says "TTS provider unreachable" means Marinara
 
 ### Request timeout
 
-Marinara waits up to 60 seconds for each spoken line. A voice server on your own computer, especially a laptop, can need longer for a long line. Raise **Request timeout (seconds)** under **More** in **Voice settings** (the gear beside **Voice** on the **Jobs** page). The range is 10 to 3,600 seconds.
+Marinara waits up to 60 seconds for each spoken line. A voice server on your own computer, especially a laptop, can need longer for a long line. Raise **Request timeout (seconds)** under **More** in **Voice settings** (the gear beside **Voice** on the **Jobs** tab). The range is 10 to 3,600 seconds.
 
 An Audio account has its own **Request timeout (seconds)**, below **Default voice** in its model's **Edit model** window and in **Voice settings**. Chats that speak through an Audio account, including one picked for the **Voice** job, use that limit. The limit in **Voice settings** covers speech from those settings, including **Preview**. If a line takes too long, the error says how many seconds Marinara waited and which setting to raise.
 
@@ -101,7 +101,7 @@ For **ElevenLabs** you must pick a voice. Marinara loads the whole account libra
 2. Pick a character or persona in the left list and a voice in the right list.
 3. Repeat for each one.
 
-You can also set a character's voice on the **Voice** tab of the **Character Editor**. It changes the same row. While the characters share one voice, the tab says **All characters share one voice right now.** Click **Use a voice per character** to switch, then pick a voice. Click **Open Text to Speech settings** to reach **Voice settings**. **Refresh** in **Character and persona voices** reloads the voice list. Create your characters first. With none, the app tells you to add a character or persona before assigning voices.
+You can also set a character's voice in the **Voice** section of the **Character Editor**. It changes the same row. While the characters share one voice, the section says **All characters share one voice right now.** Click **Use a voice per character** to switch, then pick a voice. Click **Open Text to Speech settings** to reach **Voice settings**. **Refresh** in **Character and persona voices** reloads the voice list. Create your characters first. With none, the app tells you to add a character or persona before assigning voices.
 
 A character without a personal voice uses the voice of a card with a matching name, such as the original of an AU copy. Otherwise it uses the shared voice. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
@@ -142,7 +142,7 @@ The **Speed** slider range depends on the voice service:
 | ----------------- | ------------------------------------------------------------------------------ |
 | OpenAI-compatible | 0.25 to 4.0 times                                                              |
 | PocketTTS         | 0.25 to 4.0 on compatible wrappers. The official server controls speed itself. |
-| ElevenLabs        | 0.7 to 1.2 times                                                               |
+| ElevenLabs        | 0.7 to 1.2 times. Eleven v3 and v4 models have no speed, so the slider is off. |
 | xAI Voice         | 0.7 to 1.5 times                                                               |
 
 A saved speed outside the range is clamped to the nearest allowed value. For ElevenLabs there are two more controls: **Language** (force a language, or leave it on **Auto detect**) and **Stability** (more expressive to more consistent).
@@ -207,11 +207,11 @@ Marinara saves generated audio in your browser so it does not generate the same 
 
 ### Phonetic name (pronunciation in calls)
 
-If the voice mispronounces a character or persona name, add a **Phonetic name** and type how it should sound. In the **Character Editor** it is on the **Voice** tab. In the **Persona Editor** it sits with the basic info fields. It is used only in Conversation audio and video calls. **Speak**, auto-play and Game Mode narration ignore it.
+If the voice mispronounces a character or persona name, add a **Phonetic name** and type how it should sound. In the **Character Editor** it is in the **Voice** section. In the **Persona Editor** it sits with the basic info fields. It is used only in Conversation audio and video calls. **Speak**, auto-play and Game Mode narration ignore it.
 
 ## Troubleshooting
 
-- **Nothing speaks**: check that **Voice** on the **Jobs** page is not under **Off**. Then check the right **Auto-play** toggle, or use **Speak** on a message.
+- **Nothing speaks**: check that **Voice** on the **Jobs** tab is not under **Off**. Then check the right **Auto-play** toggle, or use **Speak** on a message.
 - **The Voice row shows The voice account is missing**: the account behind the voice model was deleted or cannot be used. Pick another voice model. See [Use a Voice model from an account](#use-a-voice-model-from-an-account).
 - **No voices in the list**: check that the **Voice** row has a model and a valid key, then click **Refresh voices from provider**. The official PocketTTS server uses Marinara's built-in list. For a compatible PocketTTS wrapper, check that `<Base URL>/v1/voices` responds.
 - **ElevenLabs will not speak**: pick a real voice, not the "Select an ElevenLabs voice" placeholder. Check that the voice model is a speech model, not a voice-design model whose ID contains `ttv`.
@@ -219,38 +219,21 @@ If the voice mispronounces a character or persona name, add a **Phonetic name** 
 - **A self-hosted server on a local address is blocked**: turn on `TTS_LOCAL_URLS_ENABLED` in `.env`. It lets Marinara reach a local or private address for ElevenLabs-style servers. PocketTTS and OpenAI-compatible servers, such as an **Own speech server**, do not need it. See [Server Configuration Reference](../CONFIGURATION.md).
 - **Test fast**: click **Preview** in **Voice settings** to hear a short sample with your current settings.
 
-## Reference: music, sound effects and Gacha Forge
+<a id="reference-music-sound-effects-and-gacha-forge"></a>
+<a id="game-music-and-sound-effects-on-a-compatible-audio-server"></a>
 
-These sections are for advanced setups.
+## Music and sound effects
 
-### Game music and sound effects on a compatible audio server
-
-1. In **Connections → Add account**, click **Music**, then **Own music server**. Type the **Server address** and key, then click **Connect**. The account's model editor opens. To change an existing **Music & Sound Effects** account instead, open it with **Edit model** and choose **Custom compatible server**.
-2. Check the address and key, and enter the model for your music or sound-effect server.
-3. Set **Generation API format** and enter the endpoint paths your server provides. A blank path leaves that capability unavailable.
-4. Turn on **Music generation**, **Sound-effect generation**, or both.
-5. Select this account in Game setup or the game's audio settings. Keep your speech account selected separately in the voice settings of the **Voice** job.
-
-Endpoint paths are added to the account's Base URL. For `http://localhost:8002/v1`, use `chat/completions` to reach `/v1/chat/completions`. Local HTTP endpoints need `TTS_LOCAL_URLS_ENABLED=true` in `.env`.
-
-Two API formats are supported:
-
-- **Prompt JSON → MP3 audio** posts `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }` and expects MP3 bytes. Game music uses the context track's duration (120 seconds by default). Sound effects ask for 5 seconds.
-- **Chat Completions → inline audio (ACE-Step compatible)** posts `model`, one user `messages` entry, `stream: false`, and `audio_config` with `duration`, `instrumental: true` and `format: "mp3"`. It accepts inline MP3 from `choices[0].message.audio`, either an ACE-Step audio URL array holding a base64 data URL or an object with base64 `data`. See the [ACE-Step compatible API contract](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md). Remote result URLs and asynchronous job APIs are not supported.
-
-Turn on only what your server implements. An OpenAI-compatible speech endpoint alone does not mean it supports music or sound effects. A service such as Infermatic must expose one of these formats or supply an adapter. Its live music endpoint has not been verified here. For native ElevenLabs or SunoAPI generation, use that source under **Music & Sound Effects**. See [the account reference](../connections/providers-reference.md#music--sound-effects).
-
-Generated context music is composed once per area or encounter tier and reused. Repeated sound effects use the audio cache. A generation error leaves the cache available for retry.
+Music and sound-effect generation uses a separate **Music & Sound Effects** account, not the **Voice** job. To set one up, including your own compatible audio server, see [Generate music and sound effects](music.md#generate-music-and-sound-effects).
 
 ### Gacha Forge dialogue and audio
 
-Gacha Forge 1.11.0 or later uses the **Voice** job's selected account and its per-character voice assignments. - Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. It is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Narration, thoughts, generated units without an Engine character ID and characters without a voice stay silent. A name alone never borrows another character's voice.
+Gacha Forge uses the **Voice** job's selected account and its per-character voice assignments.
 
+- Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. It is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Narration, thoughts, generated units without an Engine character ID and characters without a voice stay silent. A name alone never borrows another character's voice.
 - A selected Audio account can be used when the **Voice** job is not **Off**.
-- Stock Game music and sound effects need no generation account. To compose new tracks, turn on **Generate music and sound effects** in Gacha Forge and choose a Music & Sound Effects account under **Audio connection**. It appears when generation is on. Home, combat, boss, story-scene and character-story tracks are generated when first needed, then reused. These requests use your service account.
+- Stock Game music and sound effects need no generation account. To compose new tracks, turn on **Generate music and sound effects** in Gacha Forge and choose a Music & Sound Effects account under **Audio connection**. It appears when generation is on. Home, combat, boss, story-scene and character-story tracks are generated when first needed, then reused. These requests use your service account. See [Generate music and sound effects](music.md#generate-music-and-sound-effects).
 - The top-right mute button silences music, dialogue and sound effects together. Gacha Forge's visual settings have separate volume controls for the three, including zero, plus the autoplay pause (default **3 seconds**, after the text reveal and any spoken dialogue). Choices still wait for the player. Spoken dialogue is canceled when you leave a scene. Leaving the world stops its audio.
-
-Update the installed Gacha Forge package as well as the Engine to get these controls.
 
 ## Related guides
 

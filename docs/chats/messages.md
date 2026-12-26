@@ -45,12 +45,12 @@ Roleplay and Conversation keep their own choice. It applies to every chat in tha
 | **Stored guidance** | Shows the direction that steered this reply. Only for replies made with guidance or Impersonate. |
 | **View model thoughts** | Opens the model's hidden reasoning. Only if the model returned reasoning. |
 | **Show original before rewrite** / **Show rewritten version** | Switches between the original and rewritten text when an agent (a helper that runs alongside replies) rewrote the message. |
-| **Mark as new start** | Roleplay only. Starts the model's memory of the chat at this message, when Advanced Memory (Marinara's long-term memory feature) is on. See [Advanced Memory](../agents/memory.md). |
+| **Mark as new start** | Roleplay only. Starts the model's memory of the chat at this message, when Advanced Memory (Marinara's long-term memory feature) is on. See [Advanced Memory Recall](../agents/advanced-memory.md). |
 | **Speak** / **Stop speaking** | Reads the message aloud when Text to Speech is on. |
 | **Voice controls** | Roleplay only. Opens speak, pause, clear cached audio and volume for this message. |
 | **Pause speaking** / **Resume speaking** / **Restart speaking** | Controls spoken audio when Text to Speech (a voice reads messages aloud) is on and speaking. |
 
-More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../roleplay/scenes.md) (a scene chat is a short Roleplay branched off a chat), [Message Translation](../integrations/message-translation.md), [Text to Speech (TTS) Setup](../media/tts-setup.md), [Guided Generation and Impersonate](guided-and-impersonate.md), [private notes](../roleplay/getting-started.md#your-private-notes).
+More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../roleplay/scenes.md) (a scene chat is a short Roleplay branched off a chat), [Message Translation](../integrations/message-translation.md), [Text to Speech (TTS) Setup](../media/tts-setup.md), [Guided Generation and Impersonate](guided-and-impersonate.md), [private notes](../roleplay/commands.md#your-private-notes).
 
 ## Edit a message
 
@@ -61,20 +61,20 @@ More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../r
 
 Two settings in **Settings → General → Input & Editing** start an edit faster. Both are on by default.
 
-- **Up Arrow edits last message**: press <kbd>Up</kbd> while the input box is empty.
-- **Double-click edits messages**: double-click or double-tap a Roleplay message.
+- **Up arrow edits last message**: press <kbd>Up</kbd> while the input box is empty.
+- **Double-click edits messages in Roleplay**: double-click or double-tap a Roleplay message.
 
 ## Delete a message
 
-1. Click **Delete** on the message. The **Delete message** dialog opens.
+1. Click **Delete** on the message. The **Delete message?** dialog opens.
 2. Choose one option.
 
 | Option | What it does |
 | --- | --- |
-| **Delete only this swipe (1/3)** | Removes the swipe you are viewing. Shown only with more than one swipe. |
-| **Delete all other swipes** | Keeps the swipe you are viewing and removes the rest. Shown only with more than one swipe. |
-| **Delete this message** | Removes the message and all its swipes. |
-| **Delete more** | Selects this message and every message below it and opens the selection bar. |
+| **Delete this swipe only (1 of 3)** | Removes the swipe you are viewing. Shown only with more than one swipe. |
+| **Delete other swipes** | Keeps the swipe you are viewing and removes the rest. Shown only with more than one swipe. |
+| **Delete message** | Removes the message and all its swipes. |
+| **Select more messages…** | Selects this message and every message below it and opens the selection bar. |
 | **Cancel** | Closes the dialog. |
 
 In the selection bar, click messages to add them. **Select all messages above** and **Select all messages below** extend the selection, **Unselect all** clears it, and **Delete selected** removes the rest. The bar shows how many are selected.
@@ -89,7 +89,7 @@ A swipe is one version of an AI reply. One message can hold several, so you can 
 - The number box jumps to a swipe. Type a number and press <kbd>Enter</kbd>. Its label is **Jump to swipe 1-N**.
 - On the newest swipe, the forward button becomes **Generate next swipe** and creates a new swipe.
 
-You cannot delete the last swipe. The app says "Cannot delete the last remaining swipe". Use **Delete this message** instead.
+You cannot delete the last swipe. The app says "Cannot delete the last remaining swipe". Use **Delete message** instead.
 
 ## Regenerate, continue and retry
 
@@ -121,11 +121,11 @@ Click **Hide from AI** to keep a message out of the prompt on later turns. The m
 
 In a Roleplay group chat, **Hide from AI** opens an avatar chooser. Pick the group avatar to hide the message from everyone, or pick one or more characters to hide it only from them. A crossed-eye marker on the message shows who cannot see it. In a one-character chat, the button hides or unhides directly.
 
-If you hide a message from one character, they still receive a whisper in it, but none of the rest. Hiding from everyone removes the whispers too. See [Whispers and secrets](../roleplay/getting-started.md#whispers-and-secrets).
+If you hide a message from one character, they still receive a whisper in it, but none of the rest. Hiding from everyone removes the whispers too. See [Whispers and secrets](../roleplay/commands.md#whispers-and-secrets).
 
 To hide a range, use `/hide` and `/unhide`. See [Slash Commands](slash-commands.md). Message numbers start at 1 at the first message.
 
-When Advanced Memory's **Decide who sees new messages** is on, new messages in a one-by-one group chat are hidden from absent characters automatically. Your own choice always wins. See [Deciding who sees new messages](../agents/memory.md#deciding-who-sees-new-messages).
+When Advanced Memory's **Decide who sees new messages** is on, new messages in a one-by-one group chat are hidden from absent characters automatically. Your own choice always wins. See [Deciding who sees new messages](../agents/advanced-memory.md#deciding-who-sees-new-messages).
 
 ## Message display toggles
 
@@ -136,4 +136,11 @@ These are in **Settings → Advanced → Message Tools**.
 | **Show message numbers** | Off | A number on each message, the same numbers `/goto`, `/hide` and `/unhide` use. |
 | **Show token usage on messages** | Off | Prompt and completion tokens for each AI reply (tokens are small pieces of text the model counts), plus cache hits and reply time when available. |
 | **Show model name on messages** | Off | The model that wrote each reply. |
-| **Show "older messages not sent" note** | On | A note under a reply, such as "1109 older messages not sent", when older messages did not fit in the prompt. Notes about a cut-off or empty reply always show. |
+| **Show when older messages were left out** | On | A note under a reply, such as "1109 older messages not sent", when older messages did not fit in the prompt. Notes about a cut-off or empty reply always show. |
+
+## Related guides
+
+- [Sending and Streaming Messages](sending-and-streaming.md): send, stop and retry replies.
+- [Chat Branches](branches.md): **Branch from here** and the branch list.
+- [Guided Generation and Impersonate](guided-and-impersonate.md): guided regenerates and stored guidance.
+- [Slash Commands Reference](slash-commands.md): `/continue`, `/hide`, `/unhide` and `/goto`.

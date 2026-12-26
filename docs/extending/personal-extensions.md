@@ -27,7 +27,7 @@ If it did not work: if the import buttons are missing, one of the two steps is n
 
 Before you start, ask [Professor Mari](../home/professor-mari.md) to create an extension. She can save the code, but she cannot approve or enable it. This section has no New Draft button and no import control.
 
-1. Open **Settings → Addons → Personal Extensions**. With no drafts it reads: "Ask Professor Mari to create an extension for you. Nothing runs until you enable it and approve the exact code hash."
+1. Open **Settings → Addons → Personal Extensions**. With no drafts it reads "Ask Professor Mari to create an extension."
 2. Open the draft and read the code. Check the hash and the **Requested access** list.
 3. Choose **Review and Run** only if you accept that exact version.
 
@@ -71,7 +71,7 @@ On Windows and Android there is no supported process sandbox, so Server Extensio
 
 ## Allow third-party imports
 
-Third-party imports are locked and hidden by default, because they run code written by other people. Two steps open them:
+Third-party imports are locked and hidden by default, because they run code written by other people. Two steps open them. The first is the host operator's permission, the second is your acceptance:
 
 1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file, then restart Marinara. See the [Server Configuration Reference](../CONFIGURATION.md).
 2. Open **Settings → Advanced → Danger Zone**, scroll below the data-deletion controls, read the warning, and turn on **Allow third-party extension imports**.
@@ -90,8 +90,11 @@ Imports never carry approval and cannot enable themselves. Most Browser Extensio
 
 - Its code runs in Marinara's page, with no sandbox.
 - It can read chats and cards, use browser storage, make network requests and call Marinara's own APIs.
+- It needs both steps done and a separate warning acknowledgement.
 - Enable it only after you have inspected and trust that exact version.
 - Professor Mari's drafts cannot request it.
+
+The details for authors are in [Legacy and full page extensions](writing-personal-extensions.md#legacy-and-full-page-extensions).
 
 Legacy, profile-imported, manually stored and unknown-source records are also treated as external. They stay hidden, cannot be approved, and do not run until both steps are done.
 
@@ -101,9 +104,11 @@ If it did not work: if the import controls do not appear, check that both steps 
 
 ## Export, revisions and recovery
 
-Use an extension's export action to download a portable package. Exported and restored packages stay disabled. Restoring a revision also returns it to a disabled draft.
+Choose **Export** on an extension to download a portable package. Approval is never exported. Exported and restored packages stay disabled. Restoring a revision, importing a profile or restoring a backup also returns the extension to a disabled draft until you review it again.
 
-**Settings → Addons → Extension revision history** sets how many previous code versions are kept for every Personal and External Extension. The default is **10**. Choose **0** to **10**, where **0** turns history off. Reducing the limit asks for confirmation before it permanently removes older revisions. Current code, approvals, enabled state and saved extension data are kept. Edits made through Professor Mari follow the same limit.
+**Delete** removes the extension and its private extension storage, and cannot be undone. Export first if you may need the code later.
+
+**Previous revisions to keep**, under **Settings → Addons → Revision history**, sets how many previous code versions are kept for every Personal and External Extension. The default is **10**. Choose **0** to **10**, where **0** turns history off. Reducing the limit asks for confirmation before it permanently removes older revisions. Current code, approvals, enabled state and saved extension data are kept. Edits made through Professor Mari follow the same limit.
 
 If an extension misbehaves, choose **Disable**. If the interface is unavailable, stop Marinara and set the `enabled` value of the matching `installed_extensions` record to `"false"`. Never set `approvedHash` by hand.
 

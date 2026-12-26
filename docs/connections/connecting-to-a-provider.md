@@ -40,7 +40,7 @@ The key step also shows these fields. Leave them empty unless you need them.
 - **Name (optional)**: the name shown in the panel. Empty means the service's name. A second account for the same service gets the last 4 characters of its key, such as `OpenAI · …a1b2`.
 - **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it. For a service that uses the OpenAI chat format, a full address ending in `/chat/completions` also works. Marinara uses the part before it for every request.
 - **Requests per minute**: slows Marinara down on this account. Empty means no limit. Allowed values are 1 to 600.
-- **Parallel jobs**: how many requests run at the same time. Empty means no limit, except for a Custom account on your own computer or home network (or one marked self-hosted), where empty means two at a time. Allowed values are 1 to 16. In **Edit account** the same setting is called **Parallel requests**. When requests wait for a slot, they go in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. With two or more, the reply always finds a slot free.
+- **Parallel jobs**: how many requests run at the same time. Empty means no limit, except for a Custom account on your own computer or home network (or one marked self-hosted), where empty means two at a time. Allowed values are 1 to 16. In **Edit account** the same setting is called **Parallel requests**. When requests wait for a slot, the reply goes ahead of background work. See [Requests go in task order](local-self-hosted.md#requests-go-in-task-order).
 
 Some services use a sign-in on your computer instead of a key. They show a **Sign in** tag and have no key field. See [Claude, ChatGPT, and Grok Subscription Connections](subscription-clis.md). For a server on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md). After a failed test, **Continue anyway** appears. It saves the account without a passing test.
 
@@ -62,13 +62,20 @@ If you start a chat before you have a model, Marinara opens the **Add account** 
 
 ## The Connections panel
 
-You manage accounts in the **Connections** panel. From top to bottom it shows:
+You manage accounts in the **Connections** panel. It has three tabs at the top:
 
-- **Search models and accounts**, a search box that filters the list as you type. It shows once you have 8 models or more.
-- **Add**, which opens **Add account**, and **More actions** (three dots), which has **Import account**, **Export all accounts**, sorting, folding, and grouping.
-- The **Jobs** summary. It shows your **Main** model and one sentence about the other jobs. See [Choosing the model for each job](#choosing-the-model-for-each-job).
-- The **Built-in model** card. See [Built-in Model Setup](local-model.md).
-- Your accounts, each with its saved models under it. See [Organizing Connections](organizing-connections.md).
+| Tab | What it shows |
+| --- | --- |
+| **Accounts** | Your accounts, each with its saved models under it. See [Organizing Connections](organizing-connections.md). |
+| **Jobs** | Which model does each job. See [Choosing the model for each job](#choosing-the-model-for-each-job). The tab is marked when a job needs attention. |
+| **Built-in** | The models Marinara runs on this device, under **On this device**, and model servers it found on your computer. See [Built-in Model Setup](local-model.md). On a phone, the tab shows only when it has something to show. |
+
+The **Accounts** tab has these controls at the top:
+
+- **Add**, which opens **Add account**, and **Import / Export**, which opens **Import / Export Connections**. See [Export and import](organizing-connections.md#export-and-import).
+- A search box, **Search N models**, that filters the list as you type.
+- **Sort accounts**, next to the search box, and **More actions** (three dots), which has **Select models**, **Export all accounts**, folding, grouping, and badge settings.
+- **New Folder**. See [Folders](organizing-connections.md#folders).
 
 An **account** is one saved key, sign-in, or address for one service. If you use two keys for the same service, you have two accounts. A **model** is one AI model you saved from an account. Each saved model keeps its own settings.
 
@@ -76,9 +83,7 @@ An **account** is one saved key, sign-in, or address for one service. If you use
 
 A job is something a model does for you. **Main** writes replies in your chats, **Agents** runs the helper agents, and other jobs make pictures, speak or answer yes-or-no questions for agents.
 
-The **Jobs** summary at the top of the panel shows the **Main** row and one sentence such as "Every other job that is on follows Main, except Images." A job that follows Main uses the Main model. Jobs that are off are listed on the **Jobs** page. A job with a problem, such as a model whose account is off, gets its own line with a fix button.
-
-To see every job, click **All jobs** or the **Jobs** heading. The **Jobs** page lists them in this order:
+To see every job, click the **Jobs** tab in the **Connections** panel. A job that follows Main uses the Main model. A job with a problem, such as a model whose account is off, is listed with its own model and a fix button. The **Jobs** tab lists the jobs in this order:
 
 | Part | What it lists |
 | --- | --- |
@@ -87,7 +92,7 @@ To see every job, click **All jobs** or the **Jobs** heading. The **Jobs** page 
 | **Follow Main**, **Follow Agents** | Jobs that use the Main or Agents model, as small buttons. |
 | **Off** | Jobs with no model yet, as small buttons. **Pick** means your accounts have models for it. **Add** means they have none, and **Set up** means the job needs something installed first. |
 
-Besides Main, Agents and the media jobs, the page has **Image reading** and **Schedules**. **Schedules** is the model that writes character schedules (see [Schedules](../conversation/schedules.md)); while it has no model it follows the chat's model, then Main. Every job is on the page once. Click **Connections** at the top of the page to go back to the list.
+Besides Main, Agents and the media jobs, the page has **Image reading** and **Schedules**. **Schedules** is the model that writes character schedules (see [Schedules](../conversation/schedules.md)); while it has no model it follows the chat's model, then Main. Every job is on the page once. Click the **Accounts** tab to go back to the list.
 
 To change the model for a job, click its row or its button. **Model for** that job opens, except for three rows. **Decision** and **Embeddings** open their own controls (see [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings)). **Dictation** opens speech setup. **Voice**, **Dictation** and **Image reading** also have a gear that opens their settings window; Image reading's holds what its model is asked (see [Image captioning](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Picking a **Voice** model turns text to speech on.
 

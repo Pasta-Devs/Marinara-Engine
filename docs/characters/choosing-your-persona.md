@@ -34,7 +34,7 @@ In Game Mode this section is framed as your in-game party but still uses the **P
 
 ### Color your name in messages
 
-In a Roleplay chat, the **Persona** section has **Color Persona Name in Text**. It paints your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color Character Names in Text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (**Colors** tab) for this to show.
+In a Roleplay chat, the **Persona** section has **Color Persona Name in Text**. It paints your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color Character Names in Text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (in the **Colors** section of the Persona Editor) for this to show.
 
 ### Send only your Public Face
 
@@ -45,7 +45,7 @@ In a Roleplay chat, the **Persona** section also has **Send Public Face**. Turn 
 - Agents follow their own **Persona** source. See [Other settings](../agents/custom-agents.md#other-settings).
 - Macros such as `{{persona}}` or `{{personaBackstory}}` in a preset still send what they name. The switch changes the preset's **Persona** marker. See [Presets](../prompts/presets.md).
 
-See [Card tab](personas.md#card-tab) for what to write in **Public Face**.
+See [Personality & story](personas.md#personality--story) for what to write in **Public Face**.
 
 ## When you create a chat
 
