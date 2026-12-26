@@ -941,7 +941,8 @@ extension QCTestCase {
             if UIDevice.current.userInterfaceIdiom == .phone {
                 XCTAssertGreaterThan(max(insets["left"] ?? 0, insets["right"] ?? 0), 0, "the sides' safe areas")
             }
-            XCTAssertTrue(try engineHomeLoaded(engine))
+            // Behind the news window Home can still be loading here, on a slow simulator.
+            try waitFor("the Engine's Home in landscape") { try engineHomeLoaded(engine) }
             shot("\(prefix)-engine-home-landscape")
             XCUIDevice.shared.orientation = .portrait
             try waitFor("the page in portrait", timeout: 15) {
