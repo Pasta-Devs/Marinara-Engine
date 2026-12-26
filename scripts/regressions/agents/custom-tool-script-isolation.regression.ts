@@ -90,6 +90,8 @@ const FAILING_SCRIPTS: FailingScript[] = [
   ["a brace left open", "if (args.x) {\n  return 1;", /^SyntaxError: .+ \(line 2, the end of the script\)$/u],
   ["a thrown text", 'throw "no such city";', "no such city"],
   ["an object without a message", "throw { code: 404 };", 'The script threw {"code":404}'],
+  // The interpreter's copy of a promise holds what the promise came to, which JSON may not take.
+  ["a promise of a BigInt", "throw (async () => 1n)();", "The script threw an object that is not an error"],
   [
     "a result that is not JSON",
     "const a = {};\na.a = a;\nreturn a;",
@@ -132,6 +134,8 @@ const ODD_ERRORS: FailingScript[] = [
     'const e = new Error("x");\ne.message = { code: 404 };\nthrow e;',
     'Error: {"code":404} (line 1)',
   ],
+  ["a message that is a BigInt", 'const e = new Error("x");\ne.message = 1n;\nthrow e;', /^The script threw /u],
+  ["an object with a BigInt", "throw { code: 1n };", "The script threw an object that is not an error"],
   [
     "a message that throws",
     'const e = new Error("x");\nObject.defineProperty(e, "message", { get() { throw 1; } });\nthrow e;',

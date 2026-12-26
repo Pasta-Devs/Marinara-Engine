@@ -18,8 +18,18 @@ export type ScriptInput = {
 export type ScriptAnswer = { ok: true; value: unknown } | { ok: false; error: string };
 
 const OUT_OF_MEMORY = "The script ran out of memory";
+const NO_ERROR = "an object that is not an error";
 /** The interpreter notes no place for taking a missing value apart. Its place is the one before, in these errors alone. */
 const EARLIER_PLACE = /^TypeError: (cannot convert to object|value is not iterable|.* 'Symbol\.iterator' of )/u;
+
+/** What the script threw, or a part of it, as JSON. The copy of a promise holds its value, which can be a BigInt. */
+function jsonOf(value: unknown): string {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return NO_ERROR;
+  }
+}
 
 /**
  * What ended the script, for the person who wrote it and the model that called it (#11646). evalCode() throws a copy of
@@ -28,17 +38,17 @@ const EARLIER_PLACE = /^TypeError: (cannot convert to object|value is not iterab
  */
 function describeThrown(thrown: unknown, input: ScriptInput, linesBefore: number): string {
   const { name, message, stack } = Object(thrown) as Record<string, unknown>;
-  const textOf = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
+  const textOf = (value: unknown) => (typeof value === "string" ? value : jsonOf(value));
   let said = typeof thrown === "string" ? thrown : "";
   if (message !== undefined || stack !== undefined) said = [name, message].filter(Boolean).map(textOf).join(": ");
 
   if (said === "InternalError: interrupted") return `Script exceeded ${input.timeoutMs}ms timeout`;
   if (said === "InternalError: out of memory") said = OUT_OF_MEMORY;
   // What the copy is for an object that is no error and cannot be turned into JSON.
-  if (said === "[object Object]") said = "The script threw an object that is not an error";
+  if (said === "[object Object]") said = `The script threw ${NO_ERROR}`;
   if (!said.trim()) {
     const asJson = typeof thrown === "string" || typeof thrown === "object";
-    said = `The script threw ${asJson ? JSON.stringify(thrown) : String(thrown)}`;
+    said = `The script threw ${asJson ? jsonOf(thrown) : String(thrown)}`;
   }
   const start = /^.{0,1000}/su.exec(said)![0];
   if (start !== said) said = `${start}…`;
