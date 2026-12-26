@@ -8,6 +8,7 @@ import { logger } from "../../lib/logger.js";
 import { getBackupErrorMessage } from "../../platform/backup/backups-folder.js";
 import {
   archiveFileSize,
+  BACKUP_DOWNLOAD_PREFIX,
   createBackupFolder,
   createTemporaryArchivePath,
   removeTemporaryFolder,
@@ -35,6 +36,7 @@ export type DownloadContent = {
   format?: string;
   /** What the privileged-access check and the log call it. */
   feature: string;
+  /** Of its temporary folder. removeLeftoverDownloads knows each. */
   folderPrefix: string;
   filename: string;
   contentType: string;
@@ -48,7 +50,7 @@ export function backupDownload(db: DB): DownloadContent {
   return {
     kind: "backup",
     feature: "Backup download",
-    folderPrefix: "marinara-backup-download-",
+    folderPrefix: BACKUP_DOWNLOAD_PREFIX,
     filename: `${backupName}.zip`,
     contentType: "application/zip",
     write: async (filePath, folder) => {
@@ -101,6 +103,7 @@ export function createDownloadJobs() {
   const active = new Map<DownloadContent["kind"], { format?: string; started: Promise<Started> }>();
   /** The files handed over in the last hour. Another page that waits for one hears that instead of an error. */
   const handedOver = new Map<string, { filename: string; at: number }>();
+  let closed = false;
   const removeJob = async (jobId: string) => {
     const job = jobs.get(jobId);
     if (job?.status === "preparing") return;
@@ -158,7 +161,8 @@ export function createDownloadJobs() {
           job.failure = { ...error.reply, error: error.message };
         } else {
           job.failure = { error: getBackupErrorMessage(error, `${content.feature} failed`) };
-          logger.error(error, "[backup] %s failed", content.feature);
+          // After close() it fails because its folder is gone.
+          if (!closed) logger.error(error, "[backup] %s failed", content.feature);
         }
         // Nobody can fetch what was written so far, and a full disk may be why it failed.
         await removeTemporaryFolder(tempDir).catch(() => {});
@@ -191,11 +195,16 @@ export function createDownloadJobs() {
       jobs.delete(jobId);
     },
 
-    /** Waits for the downloads being prepared, then removes every job's folder. */
+    /**
+     * Removes every job's folder, also of one that is still being written: nobody can fetch it now, and a large one
+     * takes longer than the server has to stop (#11731). Without its folder the writer fails at its next file there, and
+     * otherwise it ends with the process.
+     */
     async close() {
+      closed = true;
       clearInterval(cleanupTimer);
-      await Promise.allSettled([...jobs.values()].flatMap((job) => (job.workPromise ? [job.workPromise] : [])));
-      await Promise.all([...jobs.keys()].map(removeJob));
+      await Promise.all([...jobs.values()].map((job) => removeTemporaryFolder(job.tempDir).catch(() => {})));
+      jobs.clear();
     },
   };
 }

@@ -1,17 +1,22 @@
 // Downloading a backup or a profile export: the server prepares the file as a job, the Settings panel polls its status
-// and hands the browser a one-time link, and the file downloads once. Closing the server while a job is still preparing
-// waits for it, then removes its temporary files, and a job nobody fetched goes after an hour. A backup made right after
+// and hands the browser a one-time link, and the file downloads once. Closing the server removes every job's temporary
+// files, also those of a job that is still being written, and a job nobody fetched goes after an hour. What a run left
+// that could not remove them goes when the server starts, and nothing else does (#11731). A backup made right after
 // a write holds that row in its storage files, and leaves out the message index a start keeps in the storage folder. A
 // profile that its export does not fit gets an answer that names what does (#11684). When two pages wait for one file,
 // the page that comes second hears that the file was handed over. The Settings panel side and the HEAD rule read source.
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import AdmZip from "adm-zip";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import fs, { mkdir, mkdtemp, rm, symlink, utimes, writeFile } from "node:fs/promises";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 import { mock } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import {
   backupRoutes,
@@ -24,12 +29,19 @@ import { getDataDir } from "../../../packages/server/src/utils/data-dir.js";
 import { createAppSettingsStorage } from "../../../packages/server/src/services/storage/app-settings.storage.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
 import { ProfileArchiveTooLargeError } from "../../../packages/server/src/platform/backup/stored-zip.js";
+import { createTemporaryArchivePath } from "../../../packages/server/src/platform/backup/backup-route-files.js";
 import {
+  backupDownload,
   createDownloadJobs,
   type DownloadContent,
 } from "../../../packages/server/src/services/backup/backup-downloads.js";
+import { logger } from "../../../packages/server/src/lib/logger.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+// Its own temporary folder: a start of the server removes folders from it, and other regressions make theirs meanwhile.
+const temporaryRoot = await mkdtemp(join(tmpdir(), "marinara-backup-handoff-"));
+for (const name of ["TMPDIR", "TEMP", "TMP"]) process.env[name] = temporaryRoot;
+process.once("exit", () => rmSync(temporaryRoot, { recursive: true, force: true }));
 const jobId = "job/id";
 const token = "token+value";
 
@@ -56,7 +68,10 @@ const handlerSource = settingsPanelSource.slice(handlerStart, handlerEnd);
 const waitSource = readFileSync(join(repositoryRoot, "packages/client/src/lib/prepared-download.ts"), "utf8");
 assert.match(handlerSource, /prepareDownload\("\/backup\/download\/start"\)/u);
 assert.match(waitSource, /\/backup\/download\/status\/\$\{encodeURIComponent\(started\.jobId\)\}/u);
-assert.match(handlerSource, /window\.location\.assign\(status\.downloadUrl\)/u);
+// Both open their link with this helper, which tells an editor with unsaved edits that the page stays (#11731).
+const saveSource = readFileSync(join(repositoryRoot, "packages/client/src/lib/file-download.ts"), "utf8");
+assert.match(handlerSource, /await savePreparedFile\(status\.downloadUrl, status\.filename\)/u);
+assert.match(saveSource, /openingDownload = true;[^}]*window\.location\.assign\(url\);\s*\}/u);
 for (const source of [handlerSource, waitSource]) {
   assert.doesNotMatch(source, /\.blob\(\)|createObjectURL|showSaveFilePicker/u, "the page never holds the file");
 }
@@ -207,7 +222,170 @@ const waitUntilGone = async (path: string, message: string) => {
   assert.deepEqual(folders.filter(existsSync), [], "closing the server removes every job's folder");
 }
 
+// A stop has 8 seconds, and a large file takes longer to write: closing ends without waiting for it (#11731).
+{
+  const jobs = createDownloadJobs();
+  let folder = "";
+  const neverWritten: DownloadContent["write"] = async (filePath, inFolder) => {
+    folder = inFolder;
+    await writeFile(filePath, "half a backup");
+    await new Promise(() => {});
+  };
+  await jobs.start({ ...backupDownload({} as Parameters<typeof backupDownload>[0]), write: neverWritten });
+  let limit: NodeJS.Timeout | undefined;
+  const closed = await Promise.race([
+    jobs.close().then(() => true),
+    new Promise<boolean>((done) => (limit = setTimeout(done, 5_000, false))),
+  ]);
+  clearTimeout(limit);
+  assert.ok(closed, "closing does not wait for a file that is still being written");
+  assert.equal(existsSync(folder), false, "and removes what was written of it");
+}
+
 const { getDB, closeDB, flushDB } = await import("../../../packages/server/src/db/connection.js");
+
+// What an earlier run left goes when the server starts, and only that (#11731).
+{
+  const serverRequire = createRequire(join(repositoryRoot, "packages/server/package.json"));
+  const source = (path: string) =>
+    JSON.stringify(pathToFileURL(join(repositoryRoot, "packages/server/src/services/backup", path)).href);
+  /** Another Engine on this computer that is writing a backup and a profile export, and the two folders it writes in. */
+  const otherEngine = async () => {
+    const tsx = pathToFileURL(serverRequire.resolve("tsx/esm")).href;
+    const child = spawn(process.execPath, ["--import", tsx, "--input-type=module", "-"], {
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+    const exited = once(child, "exit");
+    child.stdin.end(`
+      import { writeFile } from "node:fs/promises";
+      import { backupDownload, createDownloadJobs } from ${source("backup-downloads.ts")};
+      import { profileExportDownload } from ${source("profile-export.ts")};
+      const jobs = createDownloadJobs();
+      const write = async (filePath, folder) => {
+        await writeFile(filePath, "half a file");
+        console.log("WRITING " + folder);
+        await new Promise(() => {});
+      };
+      setInterval(() => {}, 1_000);
+      for (const content of [backupDownload({}), profileExportDownload({}, "zip")]) {
+        await jobs.start({ ...content, write });
+      }
+    `);
+    const folders: string[] = [];
+    for await (const line of createInterface({ input: child.stdout })) {
+      if (line.startsWith("WRITING ")) folders.push(line.slice("WRITING ".length));
+      if (folders.length === 2) break;
+    }
+    assert.equal(folders.length, 2, "the other Engine writes two files");
+    const stop = async () => {
+      child.kill("SIGKILL");
+      await exited;
+    };
+    return { folders, stop };
+  };
+  const startServer = async () => {
+    const server = Fastify();
+    server.decorate("db", await getDB());
+    await server.register(backupRoutes, { prefix: "/api/backup" });
+    await server.ready();
+    await server.close();
+  };
+  /** A folder with a file in it, last changed two days ago unless it is `fresh`. */
+  const makeFolder = async (path: string, fresh = false) => {
+    await mkdir(path);
+    await writeFile(join(path, "archive.zip"), "an archive");
+    const before = new Date(Date.now() - 2 * 24 * 60 * 60 * 1_000);
+    if (!fresh) await utimes(path, before, before);
+    return path;
+  };
+  const outside = await mkdtemp(join(dirname(temporaryRoot), "marinara-backup-outside-"));
+  const engines = await Promise.all([otherEngine(), otherEngine()]);
+  const jobs = createDownloadJobs();
+  const removeNow = fs.rm;
+  try {
+    const [stopped, running] = engines;
+    await stopped!.stop();
+    const [left] = stopped!.folders;
+    assert.equal(dirname(left!), temporaryRoot);
+    await writeFile(join(outside, "keep.txt"), "a person's file");
+    // "junction" needs no extra rights on Windows and means nothing elsewhere.
+    await symlink(outside, join(left!, "a-link"), "junction");
+    const withoutLetters = left!.slice(0, -6);
+    const link = `${withoutLetters}aLink1`;
+    await symlink(outside, link, "junction");
+    const file = `${withoutLetters}aFile1`;
+    await writeFile(file, "a file with a folder's name");
+
+    const beforeOwners = await makeFolder(join(temporaryRoot, "marinara-backup-download-Abc123"));
+    const kept = [
+      link,
+      file,
+      // From 2.5.4 or before, whose folders don't say whose they are: it may still run.
+      await makeFolder(join(temporaryRoot, "marinara-profile-export-Abc123"), true),
+      // From another computer or container that uses the same temporary folder.
+      await makeFolder(left!.replace(/-[0-9a-f]{8}-\w{6}$/u, "-00000000-Abc123"), true),
+      // Not a prepared download's name.
+      await makeFolder(left!.replace("backup-download", "backup-downloads")),
+      await makeFolder(`${left}-copy`),
+      await makeFolder(join(temporaryRoot, `my-${basename(left!)}`)),
+      await makeFolder(join(temporaryRoot, "marinara-backup-download-")),
+      await makeFolder(join(temporaryRoot, "marinara-profile-tables-Abc123")),
+      ...running!.folders,
+    ];
+    assert.equal(new Set(kept).size, kept.length);
+    // This run's own: a file that waits to be fetched, and an upload that is being imported.
+    const content = { ...backupDownload(await getDB()), write: (path: string) => writeFile(path, "a backup") };
+    const { jobId: readyJobId } = (await jobs.start(content))!;
+    await jobs.get(readyJobId)!.workPromise;
+    const upload = await createTemporaryArchivePath("marinara-profile-import-", "profile.zip");
+    kept.push(jobs.get(readyJobId)!.tempDir, upload.dir);
+
+    await startServer();
+    for (const folder of [...stopped!.folders, beforeOwners]) {
+      assert.equal(existsSync(folder), false, `${basename(folder)}, from an earlier run, is removed`);
+    }
+    for (const path of kept) assert.ok(existsSync(path), `${basename(path)} is left alone`);
+    assert.equal(readFileSync(join(outside, "keep.txt"), "utf8"), "a person's file", "no link is followed");
+    assert.equal(readFileSync(jobs.get(readyJobId)!.archivePath, "utf8"), "a backup", "a file can still be fetched");
+
+    // The second Engine has ended too. One of its folders can't be removed, which does not stop the start.
+    await running!.stop();
+    const [stuck, other] = running!.folders;
+    const warned = mock.method(logger, "warn", () => {});
+    Object.assign(fs, {
+      rm: async (...args: Parameters<typeof removeNow>) => {
+        if (args[0] === stuck) throw Object.assign(new Error("EBUSY: resource busy or locked"), { code: "EBUSY" });
+        return removeNow(...args);
+      },
+    });
+    syncBuiltinESMExports();
+    await startServer();
+    assert.deepEqual([existsSync(stuck!), existsSync(other!)], [true, false], "the others are removed all the same");
+    assert.equal(warned.mock.calls.filter(({ arguments: line }) => line.includes(basename(stuck!))).length, 1);
+    warned.mock.restore();
+    Object.assign(fs, { rm: removeNow });
+    syncBuiltinESMExports();
+    // Another account's folder has another owner. Windows has no such ids, and gives each account a temporary folder.
+    if (process.getuid) {
+      const account = process.getuid();
+      const someoneElse = mock.method(process, "getuid", () => account + 1);
+      await startServer();
+      someoneElse.mock.restore();
+      assert.ok(existsSync(stuck!), "another account's folder is left alone");
+    }
+    await startServer();
+    assert.equal(existsSync(stuck!), false, "a later start tries again");
+  } finally {
+    Object.assign(fs, { rm: removeNow });
+    syncBuiltinESMExports();
+    await jobs.close();
+    await Promise.all(engines.map(({ stop }) => stop()));
+    await rm(outside, { recursive: true, force: true });
+    for (const name of readdirSync(temporaryRoot))
+      await rm(join(temporaryRoot, name), { recursive: true, force: true });
+  }
+}
+
 const app = Fastify();
 let preparingFolder: string | undefined;
 try {
@@ -417,7 +595,7 @@ try {
 
   // A caller that leaves while its whole export is written: nothing sends that file, so its folder goes at once.
   {
-    const folders = new Set(jobFolders("marinara-profile-export-"));
+    const folders = new Set(readdirSync(tmpdir()));
     let reached = () => {};
     let go = () => {};
     const writing = new Promise<void>((done) => (reached = done));
@@ -440,8 +618,9 @@ try {
       const leaving = new AbortController();
       const left = fetch(`${origin}/api/backup/export-profile?format=zip`, { signal: leaving.signal });
       await writing;
-      const [folder] = jobFolders("marinara-profile-export-").filter((name) => !folders.has(name));
-      assert.ok(folder);
+      const [folder, ...others] = readdirSync(tmpdir()).filter((name) => !folders.has(name));
+      assert.ok(folder?.startsWith("marinara-profile-export-"), folder);
+      assert.deepEqual(others, [], "all its temporary files are in that folder, which the next start would remove");
       leaving.abort();
       await assert.rejects(left);
       await new Promise((done) => setTimeout(done, 100));
@@ -490,7 +669,7 @@ try {
 assert.equal(
   jobFolders().includes(preparingFolder!),
   false,
-  "closing the server waits for the preparing job, then removes its temporary folder",
+  "closing the server removes the temporary folder of a job that is being prepared",
 );
 
 console.log("Backup download handoff regression passed.");

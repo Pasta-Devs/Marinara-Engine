@@ -404,7 +404,7 @@ test("Focused sections keep one title and restore section headings in Show all",
   await expect(pane.locator("#settings-topic-profile-marinara")).toHaveCount(0);
 });
 
-test("Export Profile gives the finished file to the browser and names Download Backup when it can't", async ({
+test("Export Profile and Download Backup give the finished file to the browser and say when they can't", async ({
   page,
   request,
 }, testInfo) => {
@@ -422,8 +422,8 @@ test("Export Profile gives the finished file to the browser and names Download B
     });
     await page.goto("/");
     await waitForSidebar(page);
-    // An editor with unsaved edits asks before the page goes. The export's link opens with the page staying, so nothing
-    // asks. On a phone the editor covers the panel's buttons.
+    // An editor with unsaved edits asks before the page goes. A prepared file's link opens with the page staying, so
+    // nothing asks. On a phone the editor covers the panel's buttons.
     const questions: string[] = [];
     page.on("dialog", (dialog) => {
       questions.push(dialog.type());
@@ -477,6 +477,7 @@ test("Export Profile gives the finished file to the browser and names Download B
       await expect(waiting).toBeEnabled();
     }
     await page.unroute("**/api/backup/export-profile/start?*");
+    await page.unroute("**/api/backup/download/start");
 
     const url = page.url();
     const download = page.waitForEvent("download");
@@ -492,6 +493,19 @@ test("Export Profile gives the finished file to the browser and names Download B
     expect(page.url()).toBe(url);
     if (beside) await expect(editorTitle).toHaveValue(`${name} edited`);
     await expect(button).toBeEnabled();
+
+    // Download Backup opens its link the same way.
+    const backupDownload = page.waitForEvent("download");
+    await backupButton.click();
+    const backup = await backupDownload;
+    expect(new URL(backup.url()).pathname).toMatch(/^\/api\/backup\/download\/file\//u);
+    expect(backup.suggestedFilename()).toMatch(/^marinara-backup-.*\.zip$/u);
+    expect(await backup.failure()).toBeNull();
+    await expect(page.getByText(catalog["ui.panels.advancedsettings.backupDownloadStarted"])).toBeVisible();
+    expect(questions).toEqual([]);
+    expect(page.url()).toBe(url);
+    if (beside) await expect(editorTitle).toHaveValue(`${name} edited`);
+    await expect(backupButton).toBeEnabled();
   } finally {
     await request.delete(`/api/characters/${id}`).catch(() => undefined);
   }

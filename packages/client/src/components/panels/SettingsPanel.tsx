@@ -6647,7 +6647,7 @@ function BackupRestoreSettings() {
       if (!status.downloadUrl) {
         throw new Error(localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
       }
-      window.location.assign(status.downloadUrl);
+      await savePreparedFile(status.downloadUrl, status.filename);
       toast.success(localizeUi("ui.panels.advancedsettings.backupDownloadStarted"));
       qc.invalidateQueries({ queryKey: backupKeys.all });
     } catch (err) {

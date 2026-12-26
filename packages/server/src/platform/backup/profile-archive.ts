@@ -320,7 +320,8 @@ async function buildProfileArchiveSources(
   const tables: Record<string, ProfileArchiveTableFile> = {};
   const tableSources: StoredZipEntrySource[] = [];
   const tablesDir = join(workingDir, "profile-tables");
-  await mkdir(tablesDir, { recursive: true });
+  // Not with its parents: a stop may have removed the working folder, which must not come back (backup-downloads.ts).
+  await mkdir(tablesDir);
 
   // Chat tables (messages, swipes, memories, ...) are read a few chats at a time and streamed to their
   // files. Selecting them whole loaded the entire library into memory at once, which ran large
@@ -412,8 +413,14 @@ async function buildProfileArchiveSources(
   return { sources, files };
 }
 
-export async function writeNativeProfileZip(db: DB, outputPath: string, skipFailedAssets = false) {
-  const workingDir = await mkdtemp(join(tmpdir(), "marinara-profile-tables-"));
+/** `temporaryFolder` holds the table files while the ZIP is written. */
+export async function writeNativeProfileZip(
+  db: DB,
+  outputPath: string,
+  skipFailedAssets = false,
+  temporaryFolder = tmpdir(),
+) {
+  const workingDir = await mkdtemp(join(temporaryFolder, "marinara-profile-tables-"));
   try {
     // Same row/asset consistency requirement as the JSON snapshot above.
     const { sources } = await withOptionalNoodleAutoPostPaused(() =>
