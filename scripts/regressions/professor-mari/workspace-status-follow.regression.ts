@@ -2,7 +2,10 @@
 // and not on a timer of its own (#11698).
 import assert from "node:assert/strict";
 import type { MariWorkspaceStatus } from "@marinara-engine/shared";
-import { QueryClient } from "../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js";
+import {
+  QueryClient,
+  QueryObserver,
+} from "../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js";
 import {
   followProfessorMariWorkspaceStatus,
   professorMariWorkspaceStatusKeys,
@@ -34,7 +37,11 @@ const status = followProfessorMariWorkspaceStatus(queryClient, readChat);
 await status.read();
 assert.equal(reads, 1, "her window reads its chat as it opens");
 
-assert.equal(await readsFor(...Array<MariWorkspaceStatus>(24).fill(idle)), 0, "two idle minutes: no read of its own");
+assert.equal(
+  await readsFor(...Array<MariWorkspaceStatus>(24).fill(idle)),
+  2,
+  "two idle minutes: once a minute, for a mode or queue changed in another window",
+);
 
 const review = { ...idle, pendingApprovals: [{ id: "install" }] } as unknown as MariWorkspaceStatus;
 assert.equal(await readsFor(review, review), 1, "a change that waits on you is news once");
@@ -52,6 +59,28 @@ assert.equal(await readsFor(idle, idle, idle), 1, "a failed read is tried again"
 refuse = false;
 assert.equal(await readsFor(idle, idle, idle), 1);
 assert.equal(await readsFor(idle, idle, idle), 0, "until it succeeds");
+
+// A refusal stops the shared query. Access can come from another tab, and back in this one her window reads its chat.
+let access = false;
+let asked = 0;
+const shared = new QueryObserver(queryClient, {
+  queryKey: professorMariWorkspaceStatusKeys.all,
+  queryFn: async () => {
+    asked += 1;
+    if (!access) throw new Error("Refused");
+    return idle;
+  },
+  retry: false,
+  staleTime: Infinity,
+});
+const unsubscribe = shared.subscribe(() => undefined);
+await shared.refetch();
+access = true;
+await status.read();
+assert.equal(asked, 2, "an answer for her chat starts the shared query again");
+await status.read();
+assert.equal(asked, 2, "once");
+unsubscribe();
 
 queryClient.setQueryData(["another", "query"], review);
 status.stop();

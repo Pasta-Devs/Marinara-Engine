@@ -55,7 +55,10 @@ export function createAccentClock(now: () => number = () => performance.now()) {
     wake() {
       if (!resting) return;
       resting = false;
-      rested += now() - lastTick;
+      // Counted from here on, so a second rest before the next tick (someone is typing) does not count this one again.
+      const awake = now();
+      rested += awake - lastTick;
+      lastTick = awake;
     },
   };
 }

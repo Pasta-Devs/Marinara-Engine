@@ -62,6 +62,25 @@ await runNamedCases([
     },
   },
   {
+    name: "two rests with no tick between them, while a text field has the focus, count once each",
+    run() {
+      let page = 1_000;
+      const clock = createAccentClock(() => page);
+      const held = clock.tick();
+      for (const [rest, wake] of [
+        [31_000, 40_000],
+        [70_000, 80_000],
+      ] as const) {
+        page = rest;
+        clock.rest();
+        page = wake;
+        clock.wake();
+      }
+      page += TICK_MS;
+      assert.equal(clock.tick(), held + TICK_MS);
+    },
+  },
+  {
     name: "input without a rest before it changes nothing",
     run() {
       let page = 1_000;

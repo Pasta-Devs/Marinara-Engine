@@ -294,12 +294,15 @@ for (const paint of [
   "hsla(210, 40%, 20%, .5)",
   "transparent",
   "currentColor",
+  "initial",
+  "Unset",
   "linear-gradient(135deg, #1e90ff, #22a6b380)",
   "linear-gradient(#000, transparent)",
   // Made from another colour, which the text does not give: the blur stays.
   "var(--card)",
   "color-mix(in srgb, #112233 50%, transparent)",
   "rgb(from #112233 r g b / 0.4)",
+  "rgb(calc(255 / 2) 0 0 / .5)",
   "",
 ])
   assert.equal(isOpaqueCssPaint(paint), false, `${paint || "no colour"} counts as see-through`);
