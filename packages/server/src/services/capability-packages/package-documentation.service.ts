@@ -29,6 +29,24 @@ import {
   type PackageDocumentationContext,
 } from "./package-documentation-rules.js";
 
+/**
+ * Renamed or removed headings keep their old slug as an `<a id>` anchor. An
+ * anchor right above a heading (alone or stacked with others) names that
+ * heading; one inside a section names the section it sits in.
+ */
+function headingAtAnchor(content: string, fragment: string): string | undefined {
+  const lines = content.split(/\r?\n/u);
+  const wanted = fragment.toLocaleLowerCase();
+  const anchorId = (line: string) => /^\s*<a\s+(?:id|name)="([^"]+)"\s*><\/a>\s*$/iu.exec(line)?.[1];
+  const at = lines.findIndex((line) => anchorId(line)?.toLocaleLowerCase() === wanted);
+  if (at < 0) return undefined;
+  let next = at + 1;
+  while (next < lines.length && (!lines[next]!.trim() || anchorId(lines[next]!))) next += 1;
+  const before = listMarkdownHeadings(lines.slice(0, next).join("\n"));
+  const through = listMarkdownHeadings(lines.slice(0, next + 1).join("\n"));
+  return through.length > before.length ? through.at(-1) : before.at(-1);
+}
+
 // The rules that need no disk moved to package-documentation-rules.ts; importers keep this path.
 export { resolvePackageDocumentationUrl } from "./package-documentation-rules.js";
 
@@ -210,7 +228,8 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
       const heading =
         reference?.heading ??
         (legacyFragment
-          ? listMarkdownHeadings(content).find((text) => headingSlug(text) === legacyFragment)
+          ? (listMarkdownHeadings(content).find((text) => headingSlug(text) === legacyFragment) ??
+            headingAtAnchor(content, legacyFragment))
           : undefined);
       if (legacyFragment && !heading) throw new Error("Legacy heading not found");
       if (heading) {
