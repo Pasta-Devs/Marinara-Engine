@@ -63,8 +63,8 @@
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "11df55be57be809b439bb69ad9f3dece59c91b05a8fc0bf51562957bbe718ad0",
-      "bytes": 20560
+      "sha256": "397abbbe0709031efc583a99f0e85f3d83cca8d1c6a59f71c4ca55714d0c7c1e",
+      "bytes": 24842
     },
     {
       "path": "agents/hierarchical-maps.md",
@@ -743,8 +743,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "80728cde2e5954cef6221d19ff6cd239de5945d20f20d69e57de244a48dae210",
-      "bytes": 18576
+      "sha256": "dcf86a238fc53d9f080022108e2292470fe822f574328c33eb7019a45330bb67",
+      "bytes": 18700
     },
     {
       "path": "roleplay/narrative-director.md",

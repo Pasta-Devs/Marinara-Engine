@@ -65,11 +65,12 @@ Typen, die **Edit messages** brauchen:
 - **Text Rewrite**: ersetzt nach der Antwort den Nachrichtentext.
 - **Interactive Choices**: hängt der Nachricht Auswahlmöglichkeiten zum Weitermachen an.
 
-Typen, die **Edit trackers** brauchen:
+Typen, die **Edit trackers** brauchen (das genaue Format steht unter [Was ein Tracker-Agent zurückgeben kann](#what-a-tracker-agent-may-return)):
 
 - **Character Tracker**: aktualisiert die anwesenden Charaktere.
-- **Persona Stats**: aktualisiert Werte, Status und Inventar der Persona.
-- **Custom Tracker**: aktualisiert die Felder deines eigenen Trackers. Schick geänderte oder neue Felder unter `fields.updates` und die Namen der zu löschenden Felder unter `fields.removed`; Felder, die du weglässt, behalten ihren aktuellen Wert. Namen werden auch dann einem vorhandenen Feld zugeordnet, wenn sich die Groß- und Kleinschreibung oder die Leerzeichen davor und dahinter unterscheiden, und ein gesperrtes Feld wird nie gelöscht. Ein einfaches Array unter `fields` ersetzt die gesamte Liste.
+- **Persona Stats**: aktualisiert die Statusbalken und die Statuszeile deiner Persona.
+- **Custom Tracker**: aktualisiert die Felder deines eigenen Trackers, über einzelne Änderungen oder als ganze neue Liste.
+- **Inventory Tracker**: aktualisiert Währungen, angelegte Ausrüstung und mitgeführte Gegenstände.
 - **Game State**: aktualisiert Spieldaten nach Art des Weltzustands.
 
 Weitere Typen, jeweils mit eigener Fähigkeit:
@@ -85,6 +86,81 @@ Weitere Typen, jeweils mit eigener Fähigkeit:
 - **About Me Update** (Edit About Me details): aktualisiert den chatspezifischen About-Me-Text und schlägt öffentliche Änderungen vor.
 - **Character Card Creation** (Create character cards): schlägt eine bearbeitbare Charakterkarte zur Freigabe vor.
 - **Character Activity** (Choose active chat characters): wählt die Charakterkarten aus, die für die aktuelle Antwort genutzt werden. Dieser Typ läuft vor der Antwort und muss mindestens einen angehängten Charakter auswählen.
+
+<a id="what-a-tracker-agent-may-return"></a>
+
+### Was ein Tracker-Agent zurückgeben kann
+
+Ein Agent, der einen Tracker bearbeitet, kann nur die Änderungen zurückgeben oder eine ganze neue Liste. Änderungen sind kürzer, und der Agent kann kein Feld löschen, indem er es weglässt. Die Beispiele gelten für **Custom Tracker**. Sie gehen von drei Feldern aus: `Coins` ist 12, `Torches` ist 3 und `Reputation` ist neutral.
+
+Für Änderungen kommen geänderte und neue Felder unter `updates` und die Namen der zu löschenden Felder unter `removed`. Das eine geht auch ohne das andere. Diese Antwort ändert `Coins`, fügt `Rations` hinzu, löscht `Torches` und lässt `Reputation`, wie es ist:
+
+```json
+{
+  "fields": {
+    "updates": [
+      { "name": "Coins", "value": "10" },
+      { "name": "Rations", "value": "4" }
+    ],
+    "removed": ["Torches"]
+  }
+}
+```
+
+Die Kurzform lässt `fields` weg und bewirkt dasselbe:
+
+```json
+{
+  "updates": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ],
+  "removed": ["Torches"]
+}
+```
+
+Um alle Felder zu ersetzen, gibt der Agent eine Liste zurück. Nach dieser Antwort sind nur noch `Coins` und `Rations` übrig. Eine leere Liste löscht alle Felder:
+
+```json
+{
+  "fields": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ]
+}
+```
+
+Hat sich nichts geändert, kann der Agent `{}` zurückgeben.
+
+- **Namen**: Marinara findet ein Feld über seinen Namen. Groß- und Kleinschreibung sowie zusätzliche Leerzeichen spielen keine Rolle. Ein Feld ohne Namen wird ignoriert. Eine ganze Liste speichert jeden Namen so, wie der Agent ihn geschrieben hat. Verlange deshalb die genauen Namen.
+- **Werte**: Jeder Wert gehört in Anführungszeichen, auch eine Zahl: `"10"`, nicht `10`. Ohne sie sieht das Hauptmodell einen leeren Wert.
+- **Sperren**: Ein [gesperrter](../roleplay/hud-and-trackers.md#lock-mode) Wert bleibt, wie er ist. Weder `removed` noch eine Liste ohne das Feld löscht ihn. Das gilt für alle Tracker-Ergebnistypen.
+- **Phase**: Wähle **Parallel** oder **Post-Processing**. Das Tracker-Ergebnis eines Agenten in der Phase **Pre-Generation** speichert Marinara nicht.
+
+Die anderen Typen funktionieren genauso, mit diesen Unterschieden:
+
+- **Character Tracker**: Der Schlüssel ist `presentCharacters`. Marinara findet einen Charakter über `characterId` oder, wenn der Agent keine ID angibt, über `name`. Angaben, die in `updates` fehlen, bleiben erhalten. Eine ganze Liste entfernt die Charaktere, die sie weglässt. Bei den übrigen behält sie nur die genannten Angaben, dazu eigene Felder und Charakterwerte. Eine leere Liste ändert nichts.
+- **Persona Stats**: Die Schlüssel sind `stats` für die Statusbalken und `status` für die Statuszeile. Der Agent kann nur den Wert von Balken ändern, die deine Persona hat. Eine Liste wirkt wie `updates`, weggelassene Balken bleiben also erhalten. Neue Balken und `removed` werden ignoriert. Ein Wert über dem Maximum des Balkens wird auf das Maximum gesenkt. `pools`, `outfit` und `customFields` funktionieren, wenn ihre Schalter unter **Persona fields** (Persona-Felder) eingeschaltet sind.
+- **Inventory Tracker**: Die Schlüssel sind `currencies`, `equipped` und `inventory`. Jeder nimmt Änderungen oder eine ganze Liste an, und ein weggelassener Schlüssel behält seine Einträge. Ein Gegenstand, der zu `equipped` hinzukommt, verschwindet aus `inventory`. Die Kurzform funktioniert nur bei Einträgen, die schon erfasst sind. Schon ein Eintrag ohne Namen oder mit einem `qty` unter 1 führt dazu, dass Marinara die ganze Antwort ablehnt.
+- **Game State**: Die Schlüssel sind `date`, `time`, `location`, `weather`, `temperature` und `worldCustomFields`. Ein Schlüssel, der fehlt oder `null` ist, bleibt, wie er ist. In `worldCustomFields` behält eine Liste die Felder, die sie weglässt. Nur `removed` löscht also ein Feld. Die Kurzform bewirkt hier nichts.
+
+### Einen Tracker-Agenten die aktuellen Werte lesen lassen
+
+Ein neuer eigener Agent sieht die Tracker nicht. Stell unter **Context Sources** (Kontextquellen) die Einstellung **Tracker data** (Tracker-Daten) auf **All** (Alle), oder stell sie auf **Pick** (Auswählen) und wähle Bereiche wie **Custom fields** (Eigene Felder). Der Agent bekommt dann die Werte von vor der Antwort als JSON in `<current_game_state>`. Wenn **Custom fields** ausgewählt ist, sieht das so aus:
+
+```json
+{
+  "playerStats": {
+    "customTrackerFields": [
+      { "name": "Coins", "value": "12" },
+      { "name": "Torches", "value": "3" }
+    ]
+  },
+  "fieldLocks": { "player.custom.name:Torches.value": true }
+}
+```
+
+`fieldLocks` führt die gesperrten Werte auf. Diese Namen kannst du in deiner **Prompt Template** verwenden, zum Beispiel: „Aktualisiere die Felder in `customTrackerFields`, die sich geändert haben. Verwende ihre genauen Namen.“
 
 ### Steuerelemente für Bildagenten in einem Chat
 

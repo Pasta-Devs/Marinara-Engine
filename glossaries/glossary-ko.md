@@ -1028,3 +1028,11 @@ These are translation choices, not a new native-reader review.
 - `installation/desktop-app.md` has `<a id="if-a-build-fails"></a>` above "빌드가 실패할 때", because the new section "If a change does not fit the new version" links there.
 
 These are translation choices, not a new native-reader review.
+
+## What a tracker agent may return (2026-12-26, #11694)
+
+- `agents/custom-agents.md`: a *tracker agent* is **트래커 에이전트**, *the short form* of a reply is **짧은 형식**, *a whole list* is **목록 전체**, and a JSON *key* is **키**.
+- **Tracker data**(트래커 데이터), **All**(전체) and **Custom fields**(사용자 정의 필드) under **Context Sources** take their glosses from the UI pack.
+- `agents/custom-agents.md` has `<a id="what-a-tracker-agent-may-return"></a>` above the new section, because its own list and `roleplay/hud-and-trackers.md` link there.
+
+These are translation choices, not a new native-reader review.

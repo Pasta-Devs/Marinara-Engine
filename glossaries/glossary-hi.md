@@ -1158,3 +1158,11 @@ These are translation choices, not a new native-reader review.
 - `installation/desktop-app.md` has `<a id="if-a-build-fails"></a>` above "अगर बिल्ड फ़ेल हो जाए", because the new section "If a change does not fit the new version" links there.
 
 These are translation choices, not a new native-reader review.
+
+## What a tracker agent may return (2026-12-26, #11694)
+
+- `agents/custom-agents.md`: a *tracker agent* is **ट्रैकर एजेंट**, *the short form* of a reply is **छोटा रूप**, *a whole list* is **पूरी लिस्ट**, and a JSON *key* is **कुंजी**.
+- **Tracker data** (ट्रैकर डेटा), **All** (सभी) and **Custom fields** (कस्टम फ़ील्ड) under **Context Sources** take their glosses from the UI pack.
+- `agents/custom-agents.md` has `<a id="what-a-tracker-agent-may-return"></a>` above the new section, because its own list and `roleplay/hud-and-trackers.md` link there.
+
+These are translation choices, not a new native-reader review.

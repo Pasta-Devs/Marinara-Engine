@@ -75,6 +75,8 @@ Os agentes de tracker sobrescrevem os valores do HUD depois de cada turno. O mod
 
 Para desbloquear, clique no mesmo botão de novo (**Unlock field**). Para sair do modo de bloqueio, clique de novo no botão liga/desliga do topo (**Exit lock mode**). O modo de bloqueio vale para o HUD inteiro, então ativá-lo em um tracker mostra os cadeados em todos.
 
+Os bloqueios também valem para os [agentes personalizados](../agents/custom-agents.md#what-a-tracker-agent-may-return) que editam trackers.
+
 Quando um personagem secundário que o tracker acompanha ganha seu próprio card de personagem no chat, a próxima execução do tracker transfere a entrada para esse card, com os bloqueios e os campos ocultos. O card mantém o próprio retrato. Um nome mais curto é vinculado ao card se estiver listado em **Other names**, e o tracker continua exibindo o nome usado na história.
 
 ## Executar um tracker de novo

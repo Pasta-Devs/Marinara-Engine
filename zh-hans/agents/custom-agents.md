@@ -65,11 +65,12 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 - **Text Rewrite**：在回复之后替换消息文本。
 - **Interactive Choices**(互动选项)：给消息添加续写选项。
 
-需要 **Edit trackers** 的类型：
+需要 **Edit trackers** 的类型（确切格式见[追踪器智能体可以返回什么](#what-a-tracker-agent-may-return)）：
 
 - **Character Tracker**(角色追踪器)：更新在场角色。
-- **Persona Stats**(用户角色属性)：更新用户角色的属性、状态和物品栏。
-- **Custom Tracker**(自定义追踪器)：更新自定义追踪器的字段。把修改过的或新增的字段放在 `fields.updates` 中发送，要删除的字段名放在 `fields.removed` 中发送；未提供的字段保留当前值。即使名称的大小写或前后空格不同，也能匹配到已有字段，锁定的字段永远不会被删除。在 `fields` 中直接传入数组会替换整个列表。
+- **Persona Stats**(用户角色属性)：更新用户角色的状态条和状态文字。
+- **Custom Tracker**(自定义追踪器)：更新自定义追踪器的字段，可以只给出改动，也可以给出全新的完整列表。
+- **Inventory Tracker**(物品追踪器)：更新货币、已装备的装具和随身携带的物品。
 - **Game State**(游戏状态)：更新世界状态类的游戏数据。
 
 其他类型各自需要一项对应的能力：
@@ -85,6 +86,81 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 - **About Me Update**(About Me 更新)：更新聊天专属的 About Me 文本，并提出公开资料的修改建议（Edit About Me details）。
 - **Character Card Creation**(角色卡创建)：提议一张可编辑的角色卡，等你批准（Create character cards）。
 - **Character Activity**：选择当前回复使用的角色卡（Choose active chat characters）。它在回复之前运行，并且必须至少选中一个已加入聊天的角色。
+
+<a id="what-a-tracker-agent-may-return"></a>
+
+### 追踪器智能体可以返回什么
+
+编辑追踪器的智能体可以只返回改动的部分，也可以返回全新的完整列表。只返回改动更短，而且智能体不会因为漏写而删掉字段。下面的例子针对 **Custom Tracker**，一开始有三个字段：`Coins` 是 12，`Torches` 是 3，`Reputation` 是中立。
+
+要返回改动，把修改过的和新增的字段放进 `updates`，把要删除的名称放进 `removed`。两者可以只用一个。下面这个回答会修改 `Coins`，添加 `Rations`，删除 `Torches`，并让 `Reputation` 保持原样：
+
+```json
+{
+  "fields": {
+    "updates": [
+      { "name": "Coins", "value": "10" },
+      { "name": "Rations", "value": "4" }
+    ],
+    "removed": ["Torches"]
+  }
+}
+```
+
+简写形式省去 `fields`，效果相同：
+
+```json
+{
+  "updates": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ],
+  "removed": ["Torches"]
+}
+```
+
+要替换所有字段，就返回一个列表。下面这个回答之后，只剩下 `Coins` 和 `Rations`。空列表会删除所有字段：
+
+```json
+{
+  "fields": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ]
+}
+```
+
+没有任何变化时，智能体可以返回 `{}`。
+
+- **名称**：Marinara 按名称查找字段，大小写和多余的空格都不影响。没有名称的字段会被忽略。完整列表会按智能体写的样子保存每个名称，所以要让它使用准确的名称。
+- **值**：每个值都要写在引号里，数字也一样：写 `"10"`，不要写 `10`。没有引号时，主模型看到的是空值。
+- **锁定**：[锁定](../roleplay/hud-and-trackers.md#lock-mode)的值保持不变。`removed` 不会删除它，不含该字段的列表也不会。所有追踪器结果类型都是如此。
+- **阶段**：选择 **Parallel** 或 **Post-Processing**。Marinara 不会保存 **Pre-Generation** 智能体的追踪器结果。
+
+其他类型的用法相同，区别如下：
+
+- **Character Tracker**：键是 `presentCharacters`。Marinara 按 `characterId` 查找角色；智能体没有给出 ID 时，按 `name` 查找。`updates` 里没写的信息会保留。完整列表会移除其中没有的角色。对其余角色，只保留列表写出的信息，以及自定义字段和属性。空列表不会改变任何内容。
+- **Persona Stats**：键是 `stats`（状态条）和 `status`（状态文字）。智能体只能修改用户角色已有状态条的值。列表的作用和 `updates` 相同，所以没写的状态条会保留。新的状态条和 `removed` 会被忽略。超过状态条最大值的值会降到最大值。在 **Persona fields**(用户角色字段) 里开启相应开关后，`pools`、`outfit` 和 `customFields` 才有效。
+- **Inventory Tracker**：键是 `currencies`、`equipped` 和 `inventory`。每个键都可以接受改动或完整列表，没写的键会保留原有物品。添加到 `equipped` 的物品会从 `inventory` 中移除。简写形式只适用于追踪器里已有的物品。只要有一件物品没有名称，或 `qty` 小于 1，Marinara 就会拒绝整个回答。
+- **Game State**：键是 `date`、`time`、`location`、`weather`、`temperature` 和 `worldCustomFields`。没写的键或值为 `null` 的键保持原样。在 `worldCustomFields` 里，列表会保留没有写出的字段，所以只有 `removed` 能删除字段。简写形式在这里不起作用。
+
+### 让追踪器智能体读取当前的值
+
+新建的自定义智能体看不到追踪器。在 **Context Sources**(上下文来源) 下，把 **Tracker data**(追踪器数据) 设为 **All**(全部)，或者设为 **Pick**(选择) 并选中 **Custom fields**(自定义字段) 等部分。之后，智能体会以 JSON 形式在 `<current_game_state>` 里收到回复之前的值。选中 **Custom fields** 时，内容如下：
+
+```json
+{
+  "playerStats": {
+    "customTrackerFields": [
+      { "name": "Coins", "value": "12" },
+      { "name": "Torches", "value": "3" }
+    ]
+  },
+  "fieldLocks": { "player.custom.name:Torches.value": true }
+}
+```
+
+`fieldLocks` 列出锁定的值。你可以在 **Prompt Template** 里使用这些名称，例如“更新 `customTrackerFields` 中有变化的字段。使用它们的准确名称。”
 
 ### 图像智能体在聊天中的控制项
 
