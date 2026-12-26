@@ -241,6 +241,7 @@ console.log("game-gm-thinking-leak regression passed");
     "**Watching the Gate**\n\nI've checked the guard's pockets.",
     "**Morning in Longling**\n\nI am checking the horses before the others wake.",
     "I am checking the guard's instructions before opening the gate.",
+    '**Assessing the gate**\n\nI am assessing the guards. "Stay close," I whisper.',
   ])
     assert.deepEqual(extractLeadingGmPlanning(story), { content: story, planning: "" }, "a titled scene stays");
 }
