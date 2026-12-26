@@ -18,7 +18,7 @@ import { isMessageIndexCacheFile } from "../message-index-cache.js";
 import { DATA_FOLDERS, isWriterLeaseFolder } from "../data-layout.js";
 import { flushDirectory, flushFile } from "../durable-file.js";
 import { isMissing } from "../folder-file-store.js";
-import { hostName } from "../host-machine.js";
+import { hostName, processNamespace } from "../host-machine.js";
 import { processIsAlive } from "../session-postmortem.js";
 import { getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 import { BACKUP_DIRS, copyPersistedEncryptionKey, resolveBackupDir, writeNativeProfileZip } from "./profile-archive.js";
@@ -27,8 +27,17 @@ import { PRIVATE_FILE_MODE } from "./stored-zip.js";
 export const BACKUP_DOWNLOAD_PREFIX = "marinara-backup-download-";
 export const PROFILE_EXPORT_PREFIX = "marinara-profile-export-";
 
-/** This computer or container, in the name of a temporary folder: containers can share one, and count processes apart. */
-const HOST_MARK = sha256Hex(hostName()).slice(0, 8);
+/**
+ * This computer or container, in the name of a temporary folder. A container's own temporary folder is on its root file
+ * system. One that is mounted can be shared with a container of the same name that counts its processes apart, so there
+ * the mark holds the process namespace too.
+ */
+function hostMark(): string {
+  let namespace = processNamespace();
+  if (namespace && statSync(tmpdir()).dev === statSync("/").dev) namespace = "";
+  return sha256Hex(`${hostName()} ${namespace}`).slice(0, 8);
+}
+
 /**
  * A prepared download's temporary folder: its prefix, the process that made it and where that runs, and mkdtemp's six
  * letters. Versions up to 2.5.4 left the two in the middle out.
@@ -42,7 +51,7 @@ const foldersOfThisRun = new Set<string>();
 
 /** A new temporary folder named from `prefix`, and the path of `fileName` inside it. */
 export async function createTemporaryArchivePath(prefix: string, fileName: string) {
-  const dir = await mkdtemp(join(tmpdir(), `${prefix}${process.pid}-${HOST_MARK}-`));
+  const dir = await mkdtemp(join(tmpdir(), `${prefix}${process.pid}-${hostMark()}-`));
   foldersOfThisRun.add(basename(dir));
   return { dir, path: join(dir, fileName) };
 }
@@ -73,7 +82,7 @@ export async function removeLeftoverDownloads(): Promise<void> {
       if (!folder.isDirectory() || (process.getuid && folder.uid !== process.getuid())) continue;
       const pid = Number(made[1]);
       const inUse =
-        made[2] === HOST_MARK
+        made[2] === hostMark()
           ? // A restarted container often gives the server the same process id again.
             pid !== process.pid && processIsAlive(pid)
           : Date.now() - folder.mtimeMs < 24 * 60 * 60 * 1_000;
