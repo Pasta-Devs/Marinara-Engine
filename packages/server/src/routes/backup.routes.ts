@@ -128,6 +128,11 @@ function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
 /** Streams a written download and removes its folder afterwards. */
 async function sendDownload(reply: FastifyReply, download: PreparedDownload) {
   const { content, tempDir, archivePath, size, omittedCount } = download;
+  // The page can leave while its file is written. No event then ends the reply once more to remove the folder.
+  if (reply.raw.destroyed) {
+    await removeTemporaryFolder(tempDir);
+    return reply.hijack();
+  }
   try {
     cleanupTempDirAfterReply(reply, tempDir);
     if (omittedCount !== undefined) reply.header("X-Marinara-Backup-Omitted-Count", omittedCount.toString());
@@ -316,6 +321,9 @@ export async function backupRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const jobId = req.params.jobId;
       const job = downloads.get(jobId);
+      // Two pages can wait for one file. The page that opens the link second stays as it is: on a 204 a browser leaves
+      // nowhere, where an error would take the place of the app.
+      if (!job && req.headers["sec-fetch-mode"] === "navigate") return reply.status(204).send();
       const feature = job?.content.feature ?? "Backup download";
       const oneTimeCapabilityAuthorized = job
         ? isPreparedBackupDownloadTokenValid(job.downloadToken, req.query.token)

@@ -95,9 +95,10 @@ export type DownloadJob = Omit<PreparedDownload, "size"> & {
  * waiting on one request that may be cut off. A finished job is removed an hour after it ends.
  */
 export function createDownloadJobs() {
+  type Started = { jobId: string; status: DownloadJob["status"] };
   const jobs = new Map<string, DownloadJob>();
-  /** The job being prepared, by its kind. */
-  const active = new Map<DownloadContent["kind"], string>();
+  /** The download being prepared, by its kind, from the request that started it on. */
+  const active = new Map<DownloadContent["kind"], { format?: string; started: Promise<Started> }>();
   const removeJob = async (jobId: string) => {
     const job = jobs.get(jobId);
     if (job?.status === "preparing") return;
@@ -122,67 +123,61 @@ export function createDownloadJobs() {
   );
   cleanupTimer.unref();
 
+  const begin = async (content: DownloadContent): Promise<Started> => {
+    const { kind } = content;
+    const jobId = crypto.randomUUID();
+    let tempDir: string;
+    let archivePath: string;
+    try {
+      ({ dir: tempDir, path: archivePath } = await createTemporaryArchivePath(content.folderPrefix, content.filename));
+    } catch (error) {
+      active.delete(kind);
+      throw error;
+    }
+    const job: DownloadJob = {
+      status: "preparing",
+      content,
+      tempDir,
+      archivePath,
+      createdAt: Date.now(),
+      downloadToken: bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32))),
+    };
+    jobs.set(jobId, job);
+
+    job.workPromise = (async () => {
+      try {
+        const written = await content.write(archivePath, tempDir);
+        job.size = await archiveFileSize(archivePath);
+        job.omittedCount = written?.omittedCount;
+        job.status = "ready";
+      } catch (error) {
+        if (error instanceof ProfileExportRefusedError) {
+          job.failure = { ...error.reply, error: error.message };
+        } else {
+          job.failure = { error: getBackupErrorMessage(error, `${content.feature} failed`) };
+          logger.error(error, "[backup] %s failed", content.feature);
+        }
+        // Nobody can fetch what was written so far, and a full disk may be why it failed.
+        await removeTemporaryFolder(tempDir).catch(() => {});
+        job.status = "failed";
+      } finally {
+        job.completedAt = Date.now();
+        active.delete(kind);
+      }
+    })();
+    return { jobId, status: job.status };
+  };
+
   return {
     get: (jobId: string) => jobs.get(jobId),
 
-    /**
-     * Starts preparing a download, or returns the one of its kind being prepared. Null when that one has another format,
-     * or when its job is already gone.
-     */
-    async start(content: DownloadContent): Promise<{ jobId: string; status: DownloadJob["status"] } | null> {
-      const { kind } = content;
-      const activeJobId = active.get(kind);
-      if (activeJobId) {
-        const activeJob = jobs.get(activeJobId);
-        return activeJob?.content.format === content.format && activeJob
-          ? { jobId: activeJobId, status: activeJob.status }
-          : null;
-      }
-      const jobId = crypto.randomUUID();
-      active.set(kind, jobId);
-      let tempDir: string;
-      let archivePath: string;
-      try {
-        ({ dir: tempDir, path: archivePath } = await createTemporaryArchivePath(
-          content.folderPrefix,
-          content.filename,
-        ));
-      } catch (error) {
-        active.delete(kind);
-        throw error;
-      }
-      const job: DownloadJob = {
-        status: "preparing",
-        content,
-        tempDir,
-        archivePath,
-        createdAt: Date.now(),
-        downloadToken: bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32))),
-      };
-      jobs.set(jobId, job);
-
-      job.workPromise = (async () => {
-        try {
-          const written = await content.write(archivePath, tempDir);
-          job.size = await archiveFileSize(archivePath);
-          job.omittedCount = written?.omittedCount;
-          job.status = "ready";
-        } catch (error) {
-          if (error instanceof ProfileExportRefusedError) {
-            job.failure = { ...error.reply, error: error.message };
-          } else {
-            job.failure = { error: getBackupErrorMessage(error, `${content.feature} failed`) };
-            logger.error(error, "[backup] %s failed", content.feature);
-          }
-          // Nobody can fetch what was written so far, and a full disk may be why it failed.
-          await removeTemporaryFolder(tempDir).catch(() => {});
-          job.status = "failed";
-        } finally {
-          job.completedAt = Date.now();
-          active.delete(kind);
-        }
-      })();
-      return { jobId, status: job.status };
+    /** Starts preparing a download, or joins the one of its kind being prepared. Null when that one has another format. */
+    async start(content: DownloadContent): Promise<Started | null> {
+      const current = active.get(content.kind);
+      if (current) return current.format === content.format ? current.started : null;
+      const started = begin(content);
+      active.set(content.kind, { format: content.format, started });
+      return started;
     },
 
     /** Hands a ready job's file to its download: the job leaves the list, and the reply removes its folder. */

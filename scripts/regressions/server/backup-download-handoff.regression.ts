@@ -57,14 +57,56 @@ const waitSource = readFileSync(join(repositoryRoot, "packages/client/src/lib/pr
 assert.match(handlerSource, /prepareDownload\("\/backup\/download\/start"\)/u);
 assert.match(waitSource, /\/backup\/download\/status\/\$\{encodeURIComponent\(started\.jobId\)\}/u);
 assert.match(handlerSource, /window\.location\.assign\(status\.downloadUrl\)/u);
-const exportStart = settingsPanelSource.indexOf("const prepareProfileExport = async (");
-const exportEnd = settingsPanelSource.indexOf("const handleExportProfileChoice", exportStart);
-assert.ok(exportStart >= 0 && exportEnd > exportStart);
-const exportSource = settingsPanelSource.slice(exportStart, exportEnd);
-assert.match(exportSource, /prepareDownload\(`\/backup\/export-profile\/start\?format=\$\{format\}`\)/u);
-assert.match(exportSource, /savePreparedFile\(file\.downloadUrl, file\.filename\)/u);
-for (const source of [handlerSource, waitSource, exportSource]) {
+for (const source of [handlerSource, waitSource]) {
   assert.doesNotMatch(source, /\.blob\(\)|createObjectURL|showSaveFilePicker/u, "the page never holds the file");
+}
+
+// The page's wait for either file, with a made-up server: a lost answer and a full minute (429) do not end it, and a job
+// that is gone does. e2e/settings-consolidation.e2e.ts presses the button.
+{
+  const page = globalThis as unknown as { window?: unknown; fetch: typeof fetch };
+  const [window, realFetch] = [page.window, page.fetch];
+  const waits: number[] = [];
+  const asked: string[] = [];
+  let answers: Array<() => Response> = [];
+  page.window = {
+    localStorage: { getItem: () => null, removeItem: () => {} },
+    setTimeout: (done: () => void, ms: number) => {
+      waits.push(ms);
+      setImmediate(done);
+    },
+  };
+  page.fetch = async (url, init) => {
+    asked.push(`${init?.method ?? "GET"} ${String(url)}`);
+    return answers.shift()!();
+  };
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const { prepareDownload } = await import("../../../packages/client/src/lib/prepared-download.js");
+    const started = () => Response.json({ jobId: "job/1", status: "preparing" }, { status: 202 });
+    const ready = { status: "ready", filename: "marinara-profile.zip", downloadUrl: "/api/backup/download/file/1" };
+    answers = [
+      started,
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+      () => Response.json({ error: "Too many requests" }, { status: 429 }),
+      () => Response.json({ status: "preparing" }),
+      () => Response.json({ status: "preparing" }),
+      () => Response.json(ready),
+    ];
+    assert.deepEqual(await prepareDownload("/backup/export-profile/start?format=zip"), ready);
+    assert.deepEqual(waits, [500, 1_000, 2_000, 4_000, 4_000], "fewer than 60 requests a minute for two files at once");
+    assert.equal(asked[0], "POST /api/backup/export-profile/start?format=zip");
+    assert.ok(asked.slice(1).every((request) => request === "GET /api/backup/download/status/job%2F1"));
+
+    answers = [started, () => Response.json({ error: "Download not found or expired" }, { status: 404 })];
+    await assert.rejects(prepareDownload("/backup/download/start"), /not found or expired/u);
+  } finally {
+    mock.timers.reset();
+    page.window = window;
+    page.fetch = realFetch;
+  }
 }
 
 // Each job prepares its archive in its own temporary folder.
@@ -100,8 +142,9 @@ const waitUntilGone = async (path: string, message: string) => {
       },
       ...change,
     });
-    const first = await jobs.start(content());
+    const [first, together] = await Promise.all([jobs.start(content()), jobs.start(content())]);
     assert.equal(first?.status, "preparing");
+    assert.deepEqual(together, first, "two requests at the same moment share one export");
     assert.deepEqual(await jobs.start(content()), first, "a second start joins the export being prepared");
     assert.equal(await jobs.start(content({ format: "native" })), null, "another format waits its turn");
     const backup = await jobs.start(content({ kind: "backup", format: undefined }));
@@ -275,6 +318,12 @@ try {
     const onDisk = written.find(({ bytes }) => bytes.equals(download.rawPayload));
     assert.ok(onDisk, `the ${format} download is the file the job wrote, byte for byte`);
     assert.equal((await app.inject({ method: "GET", url: exportStatus.downloadUrl! })).statusCode, 404, "once");
+    const opened = await app.inject({
+      method: "GET",
+      url: exportStatus.downloadUrl!,
+      headers: { "sec-fetch-mode": "navigate" },
+    });
+    assert.deepEqual([opened.statusCode, opened.body], [204, ""], "a page that opens a used link stays as it is");
     await waitUntilGone(join(tmpdir(), onDisk.folder), "a sent export leaves no temporary folder");
 
     const whole = await readExport(format);
@@ -334,6 +383,44 @@ try {
     );
   } finally {
     delete process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES;
+  }
+
+  // A caller that leaves while its whole export is written: nothing sends that file, so its folder goes at once.
+  {
+    const folders = new Set(jobFolders("marinara-profile-export-"));
+    let reached = () => {};
+    let go = () => {};
+    const writing = new Promise<void>((done) => (reached = done));
+    const held = new Promise<void>((done) => (go = done));
+    app.db = Object.create(db, {
+      _fileStore: {
+        value: {
+          scanLazyTablesByChat: async (
+            ...args: Parameters<NonNullable<typeof db._fileStore>["scanLazyTablesByChat"]>
+          ) => {
+            reached();
+            await held;
+            return db._fileStore!.scanLazyTablesByChat(...args);
+          },
+        },
+      },
+    });
+    try {
+      const origin = await app.listen({ port: 0, host: "127.0.0.1" });
+      const leaving = new AbortController();
+      const left = fetch(`${origin}/api/backup/export-profile?format=zip`, { signal: leaving.signal });
+      await writing;
+      const [folder] = jobFolders("marinara-profile-export-").filter((name) => !folders.has(name));
+      assert.ok(folder);
+      leaving.abort();
+      await assert.rejects(left);
+      await new Promise((done) => setTimeout(done, 100));
+      go();
+      await waitUntilGone(join(tmpdir(), folder), "an export whose caller left is removed once it is written");
+    } finally {
+      go();
+      app.db = db;
+    }
   }
 
   // A profile with more files than a profile ZIP can list is told of the backup, whose list may be longer. The real
