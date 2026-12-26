@@ -12658,7 +12658,7 @@
   "ui.chat.memoryrecallmemoriesmodal.memoryRecallImportFilesMustBeValue1OrSmaller": "Memory Recallのインポートファイルは{{value1}}以下にしてください。",
   "ui.chat.memoryrecallmemoriesmodal.nonEnglishNotice": "これらの記憶は英語ではないようです。現在、意味で記憶を探すMarinara独自の検索は英語のテキストで学習されているため、記憶を見落とすことがあります。内蔵の埋め込みモデルQwen3-Embedding-0.6Bは100以上の言語を理解します。ダウンロードして、そこで選択してください。",
   "ui.chat.memoryrecallmemoriesmodal.noNewRecallMemoriesWereImported": "新しい記憶はインポートされませんでした。",
-  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "このチャットにはまだ呼び出し用の記憶が作成されていません。Marinaraは生成後に、メッセージ5件ごとにまとめて作成します。",
+  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "このチャットにはまだ呼び出し用の記憶が作成されていません。Memory Recallがオンの間、Marinaraはバックグラウンドで、メッセージ5件ごとにまとめて作成します。",
   "ui.chat.memoryrecallmemoriesmodal.openBuiltinEmbeddings": "内蔵の埋め込みモデルを開く",
   "ui.chat.memoryrecallmemoriesmodal.rebuildMemoriesFromCurrentChatMessages": "現在のチャットメッセージから記憶を作り直す",
   "ui.chat.memoryrecallmemoriesmodal.removeAllRecallMemoriesForThisChatThisDoes": "このチャットの呼び出し用の記憶をすべて削除しますか? チャットのメッセージは削除されません。",

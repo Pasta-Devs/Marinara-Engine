@@ -27,7 +27,9 @@ Memory Recall utilise des embeddings. Un embedding est une empreinte numérique 
 2. Repère la section **Memory Recall**.
 3. Active **Enable Memory Recall** (activer Memory Recall).
 
-Ce réglage est propre à chaque chat. Il est activé au départ dans les chats Conversation, ainsi que dans les chats Roleplay ou Game qui ont une scène active. Il est désactivé au départ dans les autres chats. Le désactiver arrête le rappel, mais ne supprime pas les souvenirs stockés.
+Ce réglage est propre à chaque chat. Il est activé au départ dans les chats Conversation, ainsi que dans les chats Roleplay ou Game qui ont une scène active. Il est désactivé au départ dans les autres chats.
+
+Tant que Memory Recall est désactivé, Marinara ne crée aucun nouveau bloc pour le chat, sauf si un de ses agents personnalisés les lit. Les blocs existants sont conservés. Quand tu l'actives, Marinara rattrape son retard en arrière-plan et crée des blocs à partir des messages écrits pendant qu'il était désactivé. Tu peux continuer à discuter. Sur un long chat, cela prend un moment. Avec un compte pour les embeddings, ces anciens messages sont alors envoyés à ce service.
 
 Si ça n'a pas marché : Memory Recall a besoin d'une source d'embeddings (section suivante). Si tu n'en définis aucune, Marinara utilise son modèle intégré : la plupart des gens peuvent donc sauter cette section. Vérifie que la section **Memory Recall** apparaît bien. Certaines builds pour conteneurs, appelées Marinara Lite, la désactivent complètement.
 
@@ -92,7 +94,7 @@ L'aperçu en direct de [Voir le prompt](../chats/peek-prompt.md) n'exécute pas 
 
 ### Le comportement de Memory Recall
 
-- Marinara stocke les blocs en arrière-plan dès qu'une source d'embeddings existe, même si **Enable Memory Recall** est désactivé. L'interrupteur décide seulement si les souvenirs sont ajoutés au prompt.
+- Marinara crée les blocs en arrière-plan après chaque réponse tant que **Enable Memory Recall** est activé. S'il est désactivé, Marinara n'en crée que si le chat utilise un [agent personnalisé](custom-agents.md) qui a **Vectors/embeddings** et la source **Recalled memories** (souvenirs rappelés).
 - Il faut au moins 5 nouveaux messages pour créer un bloc.
 - Les correspondances faibles sont écartées : le rappel peut donc ne rien renvoyer alors que des souvenirs existent. Seule une petite part du prompt sert aux souvenirs rappelés.
 - Après un changement de modèle d'embeddings, les anciens blocs ne correspondent plus. Reconstruis-les.
@@ -279,7 +281,7 @@ Advanced Memory Recall est un mode facultatif qui gère ensemble la fenêtre d'h
 | Problème | Solution |
 | --- | --- |
 | Memory Recall ne rappelle rien | Vérifie qu'une source d'embeddings est configurée. Si des blocs affichent **Embedding unavailable**, définis un modèle dans **Semantic search (embeddings)** ou utilise le modèle intégré. Voir [Configuration du modèle intégré](../connections/local-model.md). |
-| Des blocs affichent **Waiting for vector** | Laisse-leur le temps. Les empreintes se construisent après les réponses. |
+| Des blocs affichent **Waiting for vector** | Laisse-leur le temps. Les empreintes se construisent après les réponses tant que **Enable Memory Recall** est activé. |
 | Rien ne semble lié | Le rappel n'ajoute que les souvenirs étroitement liés. Ne rien ajouter est normal. |
 | Memory Recall n'ajoute rien tant que le chat est court | C'est normal. Le rappel n'ajoute que les messages qui ne tiennent plus dans la fenêtre de contexte. Voir [Ce que Memory Recall ajoute](#what-memory-recall-adds). |
 | Le rappel s'est dégradé après un changement de modèle d'embeddings | Utilise l'icône de reconstruction dans **Memories for This Chat**. |

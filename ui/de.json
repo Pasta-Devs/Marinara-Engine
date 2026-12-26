@@ -12658,7 +12658,7 @@
   "ui.chat.memoryrecallmemoriesmodal.memoryRecallImportFilesMustBeValue1OrSmaller": "Importdateien für Memory Recall dürfen höchstens {{value1}} groß sein.",
   "ui.chat.memoryrecallmemoriesmodal.nonEnglishNotice": "Diese Erinnerungen scheinen nicht auf Englisch zu sein. Marinaras eigene Suche, die sie derzeit anhand ihrer Bedeutung findet, wurde mit englischen Texten trainiert. Deshalb kann sie Erinnerungen übersehen. Das integrierte Embedding-Modell Qwen3-Embedding-0.6B versteht über 100 Sprachen: Lade es herunter und wähle es dort aus.",
   "ui.chat.memoryrecallmemoriesmodal.noNewRecallMemoriesWereImported": "Es wurden keine neuen Recall-Erinnerungen importiert.",
-  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "Für diesen Chat wurden noch keine Recall-Erinnerungen erstellt. Marinara erstellt sie nach der Generierung in Gruppen von 5 Nachrichten.",
+  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "Für diesen Chat wurden noch keine Recall-Erinnerungen erstellt. Solange Memory Recall an ist, erstellt Marinara sie im Hintergrund in Gruppen von 5 Nachrichten.",
   "ui.chat.memoryrecallmemoriesmodal.openBuiltinEmbeddings": "Integriertes Embedding-Modell öffnen",
   "ui.chat.memoryrecallmemoriesmodal.rebuildMemoriesFromCurrentChatMessages": "Erinnerungen aus den aktuellen Chat-Nachrichten neu aufbauen",
   "ui.chat.memoryrecallmemoriesmodal.removeAllRecallMemoriesForThisChatThisDoes": "Alle Recall-Erinnerungen dieses Chats entfernen? Chat-Nachrichten werden dadurch nicht gelöscht.",

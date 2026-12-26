@@ -27,7 +27,9 @@ Memory Recall korzysta z embeddingów. Embedding to liczbowy odcisk palca znacze
 2. Znajdź sekcję **Memory Recall**.
 3. Włącz **Enable Memory Recall** (włączenie Memory Recall).
 
-Ustawienie działa osobno dla każdego czatu. Jest domyślnie włączone w czatach Conversation oraz w czatach Roleplay i Game, które mają aktywną scenę. W pozostałych czatach jest domyślnie wyłączone. Wyłączenie zatrzymuje przywoływanie, ale nie usuwa zapisanych wspomnień.
+Ustawienie działa osobno dla każdego czatu. Jest domyślnie włączone w czatach Conversation oraz w czatach Roleplay i Game, które mają aktywną scenę. W pozostałych czatach jest domyślnie wyłączone.
+
+Gdy funkcja Memory Recall jest wyłączona, Marinara nie tworzy dla czatu nowych fragmentów, chyba że czyta je jeden z jego własnych agentów. Te, które już istnieją, pozostają. Po włączeniu Marinara nadrabia zaległości w tle i tworzy fragmenty z wiadomości napisanych w czasie, gdy funkcja była wyłączona. Możesz dalej czatować. W długim czacie trwa to chwilę. Jeśli do embeddingów służy konto, te starsze wiadomości trafiają do jego usługi.
 
 Jeśli to nie zadziałało: Memory Recall potrzebuje źródła embeddingów (następna sekcja). Jeśli żadnego nie ustawisz, Marinara używa swojego wbudowanego modelu, więc większość osób może pominąć tę sekcję. Sprawdź, czy sekcja **Memory Recall** w ogóle się pojawia. Niektóre kontenerowe wersje aplikacji Marinara Engine, znane jako Marinara Lite, całkowicie ją wyłączają.
 
@@ -92,7 +94,7 @@ Podgląd na żywo w [Podglądzie promptu](../chats/peek-prompt.md) nie uruchamia
 
 ### Jak zachowuje się Memory Recall
 
-- Marinara zapisuje fragmenty w tle zawsze, gdy istnieje źródło embeddingów, nawet przy wyłączonym **Enable Memory Recall**. Przełącznik decyduje tylko o tym, czy wspomnienia trafiają do promptu.
+- Marinara tworzy fragmenty w tle po każdej odpowiedzi, gdy **Enable Memory Recall** jest włączone. Gdy jest wyłączone, robi to tylko wtedy, gdy czat używa [własnego agenta](custom-agents.md), który ma **Vectors/embeddings** oraz źródło **Recalled memories** (przywołane wspomnienia).
 - Fragment powstaje dopiero z co najmniej 5 nowych wiadomości.
 - Słabe dopasowania są pomijane, więc przywoływanie może nic nie zwrócić, nawet gdy wspomnienia istnieją. Na przywołane wspomnienia przypada tylko niewielka część promptu.
 - Po zmianie modelu embeddingów stare fragmenty przestają pasować. Przebuduj je.
@@ -285,7 +287,7 @@ Advanced Memory Recall to opcjonalny tryb, który wspólnie zarządza oknem bie�
 | Problem | Rozwiązanie |
 | --- | --- |
 | Memory Recall nic nie przywołuje | Sprawdź, czy skonfigurowane jest źródło embeddingów. Jeśli fragmenty mają status **Embedding unavailable**, ustaw model w sekcji **Semantic search (embeddings)** albo użyj wbudowanego modelu. Zobacz [Konfiguracja modelu wbudowanego](../connections/local-model.md). |
-| Fragmenty mają status **Waiting for vector** | Daj im czas. Odciski palca powstają po odpowiedziach. |
+| Fragmenty mają status **Waiting for vector** | Daj im czas. Odciski palca powstają po odpowiedziach, gdy **Enable Memory Recall** jest włączone. |
 | Nic nie wydaje się powiązane | Przywoływanie dodaje tylko blisko powiązane wspomnienia. To normalne, że nic nie dodaje. |
 | Memory Recall nic nie dodaje, gdy czat jest krótki | To oczekiwane zachowanie. Przywoływanie dodaje tylko wiadomości, które nie mieszczą się już w oknie kontekstu. Zobacz [Co dodaje Memory Recall](#what-memory-recall-adds). |
 | Przywoływanie pogorszyło się po zmianie modelu embeddingów | Użyj ikony przebudowy w oknie **Memories for This Chat**. |

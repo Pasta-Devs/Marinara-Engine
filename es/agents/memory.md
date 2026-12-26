@@ -27,7 +27,9 @@ Memory Recall usa embeddings. Un embedding es una huella numérica de lo que sig
 2. Busca la sección **Memory Recall**.
 3. Activa **Enable Memory Recall**.
 
-El ajuste es por chat. Empieza activado en los chats de Conversation y en los chats de Roleplay o Game que tienen una Scene (escena) activa. Empieza desactivado en los demás chats. Desactivarlo detiene la recuperación, pero no borra las memorias guardadas.
+El ajuste es por chat. Empieza activado en los chats de Conversation y en los chats de Roleplay o Game que tienen una Scene (escena) activa. Empieza desactivado en los demás chats.
+
+Mientras Memory Recall está desactivado, Marinara no crea fragmentos nuevos para el chat, a menos que uno de sus agentes personalizados los lea. Los que ya tiene se conservan. Cuando lo activas, Marinara se pone al día en segundo plano y crea fragmentos con los mensajes escritos mientras estaba desactivado. Puedes seguir chateando. En un chat largo tarda un momento. Si usas una cuenta para los embeddings, esos mensajes antiguos se envían a ese servicio.
 
 Si no funcionó: Memory Recall necesita una fuente de embeddings (siguiente sección). Si no configuras ninguna, Marinara usa su modelo integrado, así que la mayoría de las personas puede saltarse esa sección. Comprueba, para empezar, que la sección **Memory Recall** aparezca. Algunas compilaciones en contenedor, conocidas como Marinara Lite, desactivan Memory Recall por completo.
 
@@ -92,7 +94,7 @@ La vista previa en vivo de [Ver el prompt](../chats/peek-prompt.md) no ejecuta M
 
 ### Cómo se comporta Memory Recall
 
-- Marinara guarda fragmentos en segundo plano siempre que existe una fuente de embeddings, incluso si **Enable Memory Recall** está desactivado. El interruptor solo controla si las memorias se agregan al prompt.
+- Marinara crea fragmentos en segundo plano después de cada respuesta mientras **Enable Memory Recall** está activado. Si está desactivado, solo los crea cuando el chat usa un [agente personalizado](custom-agents.md) que tiene **Vectors/embeddings** y la fuente **Recalled memories** (Recuerdos recuperados).
 - Un fragmento necesita al menos 5 mensajes nuevos antes de crearse.
 - Las coincidencias débiles se omiten, así que la recuperación puede no devolver nada aunque existan memorias. Solo se usa una pequeña parte del prompt para las memorias recuperadas.
 - Después de cambiar el modelo de embeddings, los fragmentos antiguos dejan de coincidir. Reconstrúyelos.
@@ -279,7 +281,7 @@ Advanced Memory Recall es un modo opcional que gestiona conjuntamente la ventana
 | Problema | Solución |
 | --- | --- |
 | Memory Recall no recupera nada | Comprueba que haya una fuente de embeddings configurada. Si los fragmentos muestran **Embedding unavailable**, configura un modelo en **Semantic search (embeddings)** o usa el modelo integrado. Consulta [Configuración del modelo integrado](../connections/local-model.md). |
-| Los fragmentos muestran **Waiting for vector** | Dales tiempo. Las huellas se construyen después de las respuestas. |
+| Los fragmentos muestran **Waiting for vector** | Dales tiempo. Las huellas se construyen después de las respuestas mientras **Enable Memory Recall** está activado. |
 | Nada parece relacionado | La recuperación solo agrega memorias muy relacionadas. No agregar nada es normal. |
 | Memory Recall no agrega nada mientras el chat es corto | Es lo esperado. Solo agrega mensajes que ya no caben en la ventana de contexto. Consulta [Qué agrega Memory Recall](#what-memory-recall-adds). |
 | La recuperación empeoró después de cambiar de modelo de embeddings | Usa el icono de reconstruir en **Memories for This Chat**. |
