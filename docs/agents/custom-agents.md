@@ -65,11 +65,12 @@ Types that need **Edit messages**:
 - **Text Rewrite**: replaces the message text after the reply.
 - **Interactive Choices**: adds continuation choices to the message.
 
-Types that need **Edit trackers**:
+Types that need **Edit trackers** (for the exact format, see [What a tracker agent may return](#what-a-tracker-agent-may-return)):
 
 - **Character Tracker**: updates the present characters.
-- **Persona Stats**: updates persona stats, status and inventory.
-- **Custom Tracker**: updates your custom tracker fields. Send changed or new fields under `fields.updates` and names to delete under `fields.removed`; fields you leave out keep their current value. Names match an existing field even if the case or the spaces around them differ, and a locked field is never removed. A plain array under `fields` replaces the whole list.
+- **Persona Stats**: updates your persona's status bars and status line.
+- **Custom Tracker**: updates your custom tracker fields, by their changes or as a whole new list.
+- **Inventory Tracker**: updates currencies, equipped gear and carried items.
 - **Game State**: updates world-state style game data.
 
 Other types, each with its own ability:
@@ -85,6 +86,79 @@ Other types, each with its own ability:
 - **About Me Update** (Edit About Me details): updates chat-specific About Me text and proposes public edits.
 - **Character Card Creation** (Create character cards): proposes one editable character card for your approval.
 - **Character Activity** (Choose active chat characters): selects the character cards used for the current reply. It runs before the reply and must select at least one attached character.
+
+### What a tracker agent may return
+
+An agent that edits a tracker can return only what changed, or a whole new list. Returning changes is shorter, and the agent cannot delete a field by leaving it out. The examples are for **Custom Tracker**. They start from three fields: `Coins` is 12, `Torches` is 3 and `Reputation` is neutral.
+
+To return changes, put changed and new fields under `updates` and the names to delete under `removed`. You can use one without the other. This reply changes `Coins`, adds `Rations`, deletes `Torches` and leaves `Reputation` as it is:
+
+```json
+{
+  "fields": {
+    "updates": [
+      { "name": "Coins", "value": "10" },
+      { "name": "Rations", "value": "4" }
+    ],
+    "removed": ["Torches"]
+  }
+}
+```
+
+The short form leaves out `fields` and does the same:
+
+```json
+{
+  "updates": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ],
+  "removed": ["Torches"]
+}
+```
+
+To replace all fields, return a list. After this reply, only `Coins` and `Rations` are left. An empty list deletes every field:
+
+```json
+{
+  "fields": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ]
+}
+```
+
+When nothing changed, the agent can return `{}`.
+
+- **Names**: Marinara finds a field by its name. Capital letters and extra spaces do not matter. A field without a name is ignored. A whole list saves each name the way the agent wrote it, so ask for the exact names.
+- **Values**: write every value in quotation marks, numbers too: `"10"`, not `10`. Without them, the main model sees an empty value.
+- **Locks**: a [locked](../roleplay/hud-and-trackers.md#lock-mode) value stays as it is. Neither `removed` nor a list without the field deletes it. This is the same for every tracker result type.
+- **Phase**: choose **Parallel** or **Post-Processing**. Marinara does not save the tracker result of a **Pre-Generation** agent.
+
+The other types work the same way, with these differences:
+
+- **Character Tracker**: the key is `presentCharacters`. Marinara finds a character by `characterId`, or by `name` when the agent gives no ID. Details left out of `updates` stay. A whole list removes the characters it leaves out. For the others, it keeps only the details it names, plus custom fields and stats. An empty list changes nothing.
+- **Persona Stats**: the keys are `stats` for the status bars and `status` for the status line. The agent can only change the value of bars your persona has. A list works like `updates`, so bars left out stay. New bars and `removed` are ignored. A value above the bar's maximum is lowered to it. `pools`, `outfit` and `customFields` work when their switches are on under **Persona fields**.
+- **Inventory Tracker**: the keys are `currencies`, `equipped` and `inventory`. Each takes changes or a whole list, and a key left out keeps its items. An item added to `equipped` leaves `inventory`. The short form works only for items that are already tracked. One item without a name, or with a `qty` below 1, makes Marinara refuse the whole reply.
+- **Game State**: the keys are `date`, `time`, `location`, `weather`, `temperature` and `worldCustomFields`. A key that is left out or `null` stays as it is. In `worldCustomFields`, a list keeps the fields it leaves out, so only `removed` deletes one. The short form does nothing here.
+
+### Let a tracker agent read the current values
+
+A new custom agent does not see the trackers. Under **Context Sources**, set **Tracker data** to **All**, or to **Pick** and choose sections such as **Custom fields**. The agent then gets the values from before the reply as JSON inside `<current_game_state>`. With **Custom fields** picked, it looks like this:
+
+```json
+{
+  "playerStats": {
+    "customTrackerFields": [
+      { "name": "Coins", "value": "12" },
+      { "name": "Torches", "value": "3" }
+    ]
+  },
+  "fieldLocks": { "player.custom.name:Torches.value": true }
+}
+```
+
+`fieldLocks` lists the locked values. You can use these names in your **Prompt Template**, for example "Update the fields in `customTrackerFields` that changed. Use their exact names."
 
 ### Controls for image agents in a chat
 
