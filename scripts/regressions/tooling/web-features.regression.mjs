@@ -7,7 +7,8 @@
 // built-ins count, and syntax without a name fails by esbuild's word), and on the repository the checked-in table is
 // what the scan finds and its floors have every feature or the phone build covers it. What the bundle's own files ask
 // of Node by name is found with its place too: a Node global the phone build does not supply, code that loads code, and
-// a module's place on disk. The repository has none but the one place the check names.
+// a module's place on disk. The repository has none but the one place the check names. A bundled package that compiles
+// code fails until its entry says so.
 // regression-layout: source-path the fixture tree uses the server's paths, and the last case bundles and type-checks
 // the real phone build (a build check), which is what the checked-in table must match.
 import assert from "node:assert/strict";
@@ -29,6 +30,7 @@ import {
   floorReports,
   formatLacking,
   lacking,
+  phoneBuildFiles,
   regexFeatures,
   scanWebFeatures,
   TABLE_FILE,
@@ -84,9 +86,12 @@ const FILES = {
     "export const folders = () => process.cwd();",
     // Only asks, loads by a written name, or reads what the code itself calls by one of these names.
     "export const asks = (it: unknown) => [typeof require, typeof globalThis.global, it instanceof Function, Function.prototype];",
-    'export const loadOwn = () => import("./own.js");',
+    'export const loadOwn = () => [import("./own.js"), (globalThis as { process?: object }).process];',
     "export const own = (process: { cwd(): string }, it: any) => [process.cwd(), it.require(it.global), { require: 1 }];",
     "export const taken = ({ require: pulled, global }: any) => [pulled, global, import.meta.url];",
+    // A cast is gone at run time.
+    "export const cast = (code: string) => [(Function as any)(code), new (Function!)(code), (<any>Function)(code)];",
+    "export const castMore = () => [(createRequire satisfies object)(import.meta.url), (globalThis as any).require, (import.meta as any).dirname];",
   ],
   // Nothing imports it, so the bundle does not load it.
   "not-loaded.ts": ['export const parsed = [URL.parse("http://localhost/"), __dirname];'],
@@ -169,16 +174,19 @@ const tableOf = (features, packages = {}) => ({
   packages,
 });
 
+const nothing = { files: [], uses: [] };
+const write = (path, lines) => {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${lines.join("\n")}\n`, "utf8");
+};
+
 const root = mkdtempSync(join(tmpdir(), "web-features-"));
 try {
   for (const [file, lines] of [
     ...Object.entries(FILES).map(([name, code]) => [at(name), code]),
     ...Object.entries(APP_FILES),
-  ]) {
-    const path = join(root, file);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, `${lines.join("\n")}\n`, "utf8");
-  }
+  ])
+    write(join(root, file), lines);
   const { uses, nodeOnly, files, packages, core, connect } = await findWebFeatures(root);
   const checkedIn = JSON.parse(readFileSync(join(repositoryRoot, TABLE_FILE), "utf8"));
 
@@ -290,12 +298,18 @@ try {
             "needs-node.ts:11 import.meta.resolve",
             "needs-node.ts:13 Buffer",
             "needs-node.ts:14 process",
+            "needs-node.ts:19 new Function",
+            "needs-node.ts:19 new Function",
+            "needs-node.ts:19 new Function",
+            "needs-node.ts:20 createRequire",
+            "needs-node.ts:20 require",
+            "needs-node.ts:20 import.meta.dirname",
           ],
         );
       },
     },
     {
-      name: "the worker a custom tool's script runs in is given no Node global, so one that globals.ts supplies counts",
+      name: "the worker a custom tool's script runs in is given none of what globals.ts supplies, so its use counts there",
       run: () => {
         const file = at("needs-node.ts");
         const bytes = (workerFiles) =>
@@ -304,6 +318,20 @@ try {
             .map((use) => use.line);
         assert.deepEqual(bytes(new Set()), [13]);
         assert.deepEqual(bytes(new Set([file])), [12, 13]);
+        const web = at("uses-features.ts");
+        const supplied = ["fetch", "ReadableStream"];
+        const read = (workerFiles) =>
+          scanWebFeatures({ root, files: [web], supplied, workerFiles })
+            .uses.filter((use) => ["fetch", "ReadableStream", "ReadableStream.from"].includes(use.feature))
+            .map((use) => `${use.line} ${use.feature}`);
+        assert.deepEqual(read(new Set()), []);
+        assert.deepEqual(read(new Set([web])), [
+          "9 ReadableStream",
+          "13 ReadableStream",
+          "9 ReadableStream.from",
+          "13 ReadableStream.from",
+          "7 fetch",
+        ]);
       },
     },
     {
@@ -319,7 +347,7 @@ try {
             "u",
           ),
         );
-        // Three places of one kind in a file need three entries.
+        // An entry stands for one place, and line 9 has three.
         const one = checkNodeOnly(nodeOnly, [{ file, what: "new Function" }]);
         assert.equal(one.length, nodeOnly.length - 1);
         assert.equal(one.filter((problem) => problem.startsWith(`${file}:9: new Function `)).length, 2);
@@ -327,10 +355,51 @@ try {
           `scripts/check-web-features.mjs: ${file} no longer has eval; remove its LOADS_CODE_ON_PURPOSE entry.`,
         ]);
         // What the command runs after the table's own check.
-        const nothing = { files: [], uses: [] };
-        const found = { root, uses: [], nodeOnly, core: nothing, connect: nothing };
+        const found = { root, uses: [], nodeOnly, compiling: new Map(), core: nothing, connect: nothing };
         const all = await checkFloors(found, checkedIn);
         assert.equal(all.filter((problem) => problem.startsWith(`${file}:`)).length, nodeOnly.length);
+      },
+    },
+    {
+      name: "a bundled package that compiles code fails until its entry says so, and so does an entry that need not",
+      run: async () => {
+        const holder = join(root, "holds-packages");
+        const packageFiles = {
+          compiles: "export const make = (code) => new Function(code);",
+          evals: "export const run = (code) => eval(code);",
+          // Its own eval(), and a constructor nobody calls.
+          reads: "export const read = (it) => [it.eval(), it instanceof Function];",
+        };
+        for (const [name, code] of Object.entries(packageFiles)) {
+          write(join(holder, "node_modules", name, "package.json"), [JSON.stringify({ name, version: "1.0.0" })]);
+          write(join(holder, "node_modules", name, "index.js"), [code]);
+        }
+        write(
+          join(holder, at("core-entry.ts")),
+          Object.keys(packageFiles).map((name) => `export * from "${name}";`),
+        );
+        const { compiling } = await phoneBuildFiles(holder);
+        // What the command runs after the table's own check.
+        const problems = (said) => {
+          const entries = Object.keys(packageFiles).map((name) => [
+            name,
+            said.includes(name) ? { loadsCode: "x" } : {},
+          ]);
+          const found = { root, uses: [], nodeOnly: [], compiling, core: nothing, connect: nothing };
+          return checkFloors(found, { ...checkedIn, packages: Object.fromEntries(entries) });
+        };
+        const about = (name) => (problem) => problem.startsWith(`${TABLE_FILE}: the bundled package ${name} has `);
+        const unsaid = await problems([]);
+        assert.equal(unsaid.filter(about("compiles")).length, 1);
+        assert.equal(unsaid.filter(about("evals")).length, 1);
+        assert.equal(unsaid.some(about("reads")), false);
+        const said = await problems(["compiles", "evals"]);
+        assert.equal(said.length, unsaid.length - 2, "an entry that says so answers it");
+        const more = await problems(["compiles", "evals", "reads"]);
+        assert.deepEqual(
+          more.filter((problem) => !said.includes(problem)),
+          [`${TABLE_FILE}: reads no longer has new Function( or eval(; remove the "loadsCode" of its entry.`],
+        );
       },
     },
     {

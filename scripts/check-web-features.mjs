@@ -21,8 +21,9 @@
 // Each feature must be in scripts/web-core-features.json with the first iOS and the first Android WebView that have it,
 // from MDN's browser compatibility data, and a feature no file uses any more must leave it. The table also names the
 // packages the bundle holds, with what a search of their code found them to need: a package that enters or leaves the
-// bundle fails the check until its entry changes. The table's "floor" is the oldest iOS and Android WebView the phone
-// build runs on, which the maintainer chose (#11270). A feature or a package's need that the floor lacks fails the
+// bundle fails the check until its entry changes, and so does one that starts or stops compiling code (new Function,
+// eval), which its "loadsCode" names. The table's "floor" is the oldest iOS and Android WebView the phone build runs
+// on, which the maintainer chose (#11270). A feature or a package's need that the floor lacks fails the
 // check, with every place, unless its entry's "covered" says how the phone build copes without it: a stand-in in
 // platform-web/node/globals.ts, or the test that shows the place works without it. Given other versions, the check
 // prints what they lack, with the places:
@@ -73,6 +74,8 @@ const LOADS_CODE_ON_PURPOSE = [
   // Runs a package's phone server file, one script that gets everything it needs as parameters.
   { file: "packages/server/src/platform-web/capability-runtime-snapshots.ts", what: "new Function" },
 ];
+/** What a package's text has when it compiles code at run time. A mention in a comment counts too. */
+const COMPILES_CODE = /\bnew Function\(|(?<![.\w])eval\(/u;
 /** The connect screen's folder: its page and its scripts. */
 const CONNECT = "mobile/connect";
 const toPosix = (path) => path.split(sep).join("/");
@@ -93,7 +96,7 @@ function packageOf(path) {
  * What the phone bundle loads, with the worker beside it that a custom tool's script runs in, read from esbuild's record
  * of the builds scripts/build-web-core.mjs makes from the repository at `root`: the first-party code files (repository
  * paths) and which of them the worker loads, what each of their imports resolved to, and the npm packages they hold, by
- * name, with their versions.
+ * name, with their versions. `compiling` has those whose bundled code compiles code at run time, with a file that does.
  */
 export async function phoneBuildFiles(givenRoot = repositoryRoot) {
   // esbuild names files by their real path, so a root behind a link (macOS's /var) is resolved first.
@@ -121,6 +124,7 @@ export async function phoneBuildFiles(givenRoot = repositoryRoot) {
   const files = [];
   const imports = new Map();
   const packages = new Map();
+  const compiling = new Map();
   for (const [path, input] of Object.entries(inputs)) {
     const owner = packageOf(path);
     if (owner) {
@@ -128,6 +132,8 @@ export async function phoneBuildFiles(givenRoot = repositoryRoot) {
         const manifest = join(root, owner.folder, "package.json");
         packages.set(owner.name, existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")).version : null);
       }
+      if (!compiling.has(owner.name) && COMPILES_CODE.test(readFileSync(join(root, path), "utf8")))
+        compiling.set(owner.name, path.slice(owner.folder.length + 1));
     } else if (path.startsWith("packages/") && CODE_FILE.test(path)) {
       files.push(path);
       imports.set(path, new Map(input.imports.filter((edge) => edge.original).map((e) => [e.original, e.path])));
@@ -139,6 +145,7 @@ export async function phoneBuildFiles(givenRoot = repositoryRoot) {
     workerFiles,
     imports,
     packages: new Map([...packages].sort((a, b) => compare(a[0], b[0]))),
+    compiling,
   };
 }
 
@@ -418,6 +425,12 @@ export function scanWebFeatures({
           !node.getSourceFile().isDeclarationFile && !(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Ambient),
       ),
     );
+  // Parentheses, casts and `!` are gone at run time.
+  const isWrapper = (node) =>
+    ts.isParenthesizedExpression(node) ||
+    ts.isAssertionExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isNonNullExpression(node);
   // What `node` asks of Node by name, or null. `given` names the globals its bundle supplies.
   const nodeOnlyOf = (node, given) => {
     if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
@@ -425,13 +438,15 @@ export function scanWebFeatures({
     const key = memberKey(node);
     if (!key && !ts.isIdentifier(node)) return null;
     const { text } = key ?? node;
-    if (key && ts.isMetaProperty(node.expression)) return NODE_PLACES.has(text) ? `import.meta.${text}` : null;
+    let owner = key && node.expression;
+    while (owner && isWrapper(owner)) owner = owner.expression;
+    if (owner && ts.isMetaProperty(owner)) return NODE_PLACES.has(text) ? `import.meta.${text}` : null;
     let whole = node;
-    while (ts.isParenthesizedExpression(whole.parent)) whole = whole.parent;
+    while (isWrapper(whole.parent)) whole = whole.parent;
     const { parent } = whole;
     const isCalled = (ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression === whole;
     if (text === "createRequire") return isCalled ? text : null;
-    const ofGlobalThis = key && ts.isIdentifier(node.expression) && node.expression.text === "globalThis";
+    const ofGlobalThis = owner && ts.isIdentifier(owner) && owner.text === "globalThis";
     // The bundle's own global takes the place of a bare name and adds nothing to globalThis. instanceof Function loads
     // nothing.
     const asks =
@@ -441,7 +456,8 @@ export function scanWebFeatures({
     // typeof only asks whether there is one.
     if (!asks || ts.isTypeOfExpression(parent)) return null;
     const what = text === "Function" ? "new Function" : text;
-    if (key) return ofGlobalThis ? what : null;
+    // A type that has the member as optional, (globalThis as { process?: X }).process, makes the code work without it.
+    if (key) return ofGlobalThis && !(checker.getSymbolAtLocation(key)?.flags & ts.SymbolFlags.Optional) ? what : null;
     // The name of a member: it.require, or const { require: load } = it.
     if ((ts.isPropertyAccessExpression(parent) && parent.name === node) || parent.propertyName === node) return null;
     const symbol = ts.isShorthandPropertyAssignment(parent)
@@ -469,7 +485,7 @@ export function scanWebFeatures({
         return;
       }
       // The bundle's own global of that name takes its place.
-      if (free && supplied.includes(nameNode.text)) return;
+      if (free && given.includes(nameNode.text)) return;
       const member =
         ts.isInterfaceDeclaration(declaration.parent) && !declaration.parent.name.text.endsWith("Constructor");
       const receiverType = member && receiverExpression ? checker.getTypeAtLocation(receiverExpression) : undefined;
@@ -500,7 +516,7 @@ export function scanWebFeatures({
       const receiver = checker.getSymbolAtLocation(expression);
       const global = receiver?.valueDeclaration;
       if (global && ts.isVariableDeclaration(global) && libraryOf(global)) {
-        if (!ts.isIdentifier(expression) || !supplied.includes(expression.text))
+        if (!ts.isIdentifier(expression) || !given.includes(expression.text))
           record(`${namespaceOf(global)}${receiver.name}.${name.text}`, name);
         return;
       }
@@ -663,7 +679,7 @@ export function appScripts(root) {
  * and what the apps' own scripts use: `core` and `connect`, each with its files and uses. From the repository at `root`.
  */
 export async function findWebFeatures(givenRoot = repositoryRoot) {
-  const { root, files, workerFiles, imports, packages } = await phoneBuildFiles(givenRoot);
+  const { root, files, workerFiles, imports, packages, compiling } = await phoneBuildFiles(givenRoot);
   const supplied = existsSync(join(root, GLOBALS)) ? exportedNames(join(root, GLOBALS)) : [];
   const { core, connect, modules } = appScripts(root);
   return {
@@ -671,6 +687,7 @@ export async function findWebFeatures(givenRoot = repositoryRoot) {
     files,
     workerFiles,
     packages,
+    compiling,
     supplied,
     ...scanWebFeatures({ root, files, imports, supplied, workerFiles }),
     core: { files: core, uses: scanWebFeatures({ root, files: core, syntax: true }).uses },
@@ -910,12 +927,36 @@ export function checkNodeOnly(nodeOnly, allowed = LOADS_CODE_ON_PURPOSE) {
 }
 
 /**
- * What the phone build's code asks of Node, and what each floor, the phone build's and the connect screen's, lacks of
- * the features findWebFeatures() found.
+ * The bundled packages that compile code (`compiling`) without a "loadsCode" in their entry in `table`, and the entries
+ * that have one for a package that does not.
  */
-export async function checkFloors({ root, uses, nodeOnly, core, connect }, table) {
+function checkPackageCode(compiling, { packages = {} }) {
+  const problems = [];
+  for (const [name, file] of compiling) {
+    if (!packages[name]?.loadsCode)
+      problems.push(
+        `${TABLE_FILE}: the bundled package ${name} has new Function( or eval( in ${file}. The policy in ` +
+          "mobile/core/index.html allows it, but what the build changes does not reach code compiled at run time. " +
+          `Check that a phone can run it, and say in the "loadsCode" of its entry what it compiles.`,
+      );
+  }
+  for (const [name, { loadsCode }] of Object.entries(packages)) {
+    if (loadsCode && !compiling.has(name))
+      problems.push(
+        `${TABLE_FILE}: ${name} no longer has new Function( or eval(; remove the "loadsCode" of its entry.`,
+      );
+  }
+  return problems;
+}
+
+/**
+ * What the phone build's code asks of Node, the bundled packages that compile code, and what each floor, the phone
+ * build's and the connect screen's, lacks of the features findWebFeatures() found.
+ */
+export async function checkFloors({ root, uses, nodeOnly, compiling, core, connect }, table) {
   return [
     ...checkNodeOnly(nodeOnly),
+    ...checkPackageCode(compiling, table),
     ...checkFloor([...uses, ...core.uses], table),
     ...(await checkSyntax(root, core, table)),
     ...checkFloor(connect.uses, table, "connectFloor"),
