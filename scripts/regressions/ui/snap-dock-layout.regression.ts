@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import {
   areaMaxRect,
-  areaZoneAt,
   clampFloatRect,
-  clampFloatRectIn,
   dockDropFits,
   docksAfterDrop,
   docksSqueezedBy,
@@ -21,7 +19,6 @@ import {
   outsideDockWidth,
   resizeFloatDock,
   resizeFloatRect,
-  resizeFloatRectIn,
   snapZoneRect,
   withSidebarRoom,
   type FloatDocks,
@@ -40,6 +37,11 @@ const limits = { minWidth: 400, minHeight: 300 };
     width: 400,
     height: 300,
   });
+  // On a screen narrower than its minimum, it keeps what is there.
+  assert.equal(
+    clampFloatRect({ left: 0, top: 0, width: 500, height: 400 }, { width: 40, height: 900 }, limits).width,
+    40,
+  );
   assert.equal(floatDockWidth(100, view, rem, limits), 400);
   assert.equal(resizeFloatDock(500, "left", -300, view, limits), 400);
   // A dock further in gets half of what the outer docks leave, so the app keeps that half.
@@ -115,29 +117,14 @@ const limits = { minWidth: 400, minHeight: 300 };
   assert.ok(1440 - 700 - settings > 0, "the app keeps room between them");
 }
 
-// 6. The other windows' docks bound a window: their inner edges are its snap edges, it cannot slide behind them,
-//    and its full-screen zone fills the space between them.
+// 6. A window's full-screen zone fills the space between the other windows' docks.
 {
   const docks: FloatDocks = { mari: { side: "right", width: 448 }, settings: { side: "left", width: 400 } };
   const room = otherDocksRoom(docks, "settings");
   assert.deepEqual(room, { left: 0, right: 448 }, "its own dock is not in its way");
-  assert.equal(areaZoneAt(1440 - 448 - 10, 400, view, room), "right", "the right edge is Mari's inner edge");
-  assert.equal(areaZoneAt(1430, 400, view, room), "right", "behind her still means right");
-  assert.equal(areaZoneAt(700, 400, view, room), null);
-  assert.equal(areaZoneAt(10, 10, view, room), "max");
   const max = areaMaxRect({ ...view, top: 48 }, room);
   assert.equal(max.left, 12);
   assert.equal(max.left + max.width, 1440 - 448 - 12, "full screen stops short of Mari");
-  const moved = clampFloatRectIn({ left: 1200, top: 100, width: 500, height: 400 }, view, room, limits);
-  assert.equal(moved.left + moved.width, 1440 - 448, "a free window stops at her edge");
-  const leftRoom = { left: 300, right: 0 };
-  assert.equal(clampFloatRectIn({ left: 0, top: 0, width: 500, height: 400 }, view, leftRoom, limits).left, 300);
-  assert.equal(areaZoneAt(320, 400, view, leftRoom), "left");
-  const grown = resizeFloatRectIn({ left: 400, top: 100, width: 500, height: 400 }, "e", 1000, 0, view, room, limits);
-  assert.equal(grown.left + grown.width, 1440 - 448, "a resize stops at her edge too");
-  // Squeezed below its minimum, it keeps what is there instead of collapsing.
-  const tight = clampFloatRectIn({ left: 0, top: 0, width: 500, height: 400 }, view, { left: 800, right: 600 }, limits);
-  assert.ok(tight.width >= 1 && tight.left >= 800);
 }
 
 // 7. #10021: the full-screen zone stops at the open sidebar too, on whichever side it sits; a closed one is no room.

@@ -31,7 +31,6 @@ import {
   readGmTagAttributes,
   resolveGameInventoryHolder,
   rowsFromCatalogEntry,
-  stripGmTags,
   stripGmTagsKeepReadables,
   uniqueCharacterKeyFor,
   type RulesetDefinition,
@@ -172,13 +171,16 @@ try {
       segments.some((segment) => segment.content.includes("(OOC: Yes, a short rest here is safe.")),
       JSON.stringify(segments),
     );
-    assert.match(stripGmTags(reply), /^\(OOC: Yes, a short rest here is safe\. Spend Hit Dice on your sheet\.\)/);
+    assert.match(
+      stripGmTagsKeepReadables(reply),
+      /^\(OOC: Yes, a short rest here is safe\. Spend Hit Dice on your sheet\.\)/,
+    );
     assert.match(
       stripGmTagsKeepReadables("Rain. [ooc : nested [b] fine] More."),
       /Rain\. \(OOC: nested \[b\] fine\) More\./,
     );
     // Another unknown tag is still stripped, and an empty OOC tag leaves nothing.
-    assert.equal(stripGmTags("A [mood: grim] night. [OOC: ]"), "A  night.");
+    assert.equal(stripGmTagsKeepReadables("A [mood: grim] night. [OOC: ]"), "A  night.");
     assert.equal(stripStrayRuleLines("(OOC: Yes.)\n\n---\n\nThe fire crackles."), "(OOC: Yes.)\n\nThe fire crackles.");
   }
 

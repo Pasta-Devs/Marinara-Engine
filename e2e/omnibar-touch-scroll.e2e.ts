@@ -10,6 +10,7 @@ const APP_VERSION = (
  * User report: after a tapped Search result opened a record, Search could not be scrolled by touch the next
  * time it opened. Real touches go through CDP, so the browser's own touch scrolling runs: open by the
  * pull-down, scroll, tap a character, reopen, scroll again, and the page behind still scrolls after close.
+ * A press at a row's edge opens its record as well (#11667).
  */
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -59,6 +60,19 @@ async function swipeResults(page: Page, touch: ReturnType<typeof touchInput>) {
     .toBe(true);
 }
 
+/** The box of the first character row that lies whole inside the result list. The list must be at rest. */
+async function characterRowInView(page: Page) {
+  const row = await page.locator('[data-component="GlobalOmnibar.Results"]').evaluate((list) => {
+    const view = list.getBoundingClientRect();
+    return [...list.querySelectorAll('[data-result-id^="character:"]')]
+      .map((node) => node.getBoundingClientRect())
+      .filter((box) => box.top >= view.top && box.bottom <= view.bottom)
+      .map(({ x, y, width, height }) => ({ x, y, width, height }))[0];
+  });
+  expect(row, "a character row is in view").toBeDefined();
+  return row!;
+}
+
 test("Search still scrolls by touch after a tapped result opened a record", async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile-chromium", "real touch scrolling goes through Chromium's CDP");
   const ids: string[] = [];
@@ -91,9 +105,19 @@ test("Search still scrolls by touch after a tapped result opened a record", asyn
     await searchAll();
     await swipeResults(page, touch);
 
-    // Tap a character row in view: Search closes and the character opens.
-    const list = (await omnibar.locator('[data-component="GlobalOmnibar.Results"]').boundingBox())!;
-    await touch.tap(list.x + 120, list.y + list.height / 2);
+    // Tap a character row in view: Search closes and the character opens. The swipe stops somewhere else on each run,
+    // so a fixed point can fall between two rows.
+    const row = await characterRowInView(page);
+    await touch.tap(row.x + row.width / 2, row.y + row.height / 2);
+    await expect(omnibar).toBeHidden();
+
+    await openByPull(page, touch);
+    await searchAll();
+    await swipeResults(page, touch);
+
+    // The row's edge opens it too. By mouse, because Chromium moves a touch onto a button that is close by.
+    const edge = await characterRowInView(page);
+    await page.mouse.click(edge.x + edge.width / 2, edge.y + 3);
     await expect(omnibar).toBeHidden();
 
     await openByPull(page, touch);

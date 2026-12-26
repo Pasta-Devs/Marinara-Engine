@@ -21,6 +21,7 @@ export const workspacePathAccessPolicy: typeof Platform.workspacePathAccessPolic
 export const isProtectedDataPath: typeof Platform.isProtectedDataPath = () => refuse(FEATURE);
 export const isMariDataFolderPath: typeof Platform.isMariDataFolderPath = () => refuse(FEATURE);
 export const isBuildOutputPath: typeof Platform.isBuildOutputPath = () => refuse(FEATURE);
+export const isPackageStorePath: typeof Platform.isPackageStorePath = () => refuse(FEATURE);
 export const workspaceRelativePath: typeof Platform.workspaceRelativePath = () => refuse(FEATURE);
 export const realWriteTarget: typeof Platform.realWriteTarget = () => refuse(FEATURE);
 export const realWorkspacePath: typeof Platform.realWorkspacePath = () => refuse(FEATURE);

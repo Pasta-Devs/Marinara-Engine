@@ -109,6 +109,8 @@ enum DebugDriver {
     private static func state(_ main: MainViewController) -> [String: Any] {
         let style = main.view.window?.windowScene?.statusBarManager?.statusBarStyle
         let insets = main.view.safeAreaInsets
+        let size = main.engine?.webView.bounds.size ?? .zero
+        let fullscreen = main.engine?.webView.fullscreenState ?? .notInFullscreen
         var presented = ""
         if var top = main.presentedViewController ?? main.engine?.presentedViewController {
             while let next = top.presentedViewController { top = next }
@@ -121,6 +123,8 @@ enum DebugDriver {
             "processes": ["app": Int(getpid()), "core": process(of: main.core), "interface": process(of: main.engine?.webView)],
             "engineUserScripts": main.engine?.webView.configuration.userContentController.userScripts.count ?? -1,
             "engineTop": main.engine.map { $0.webView.convert(CGPoint.zero, to: nil).y } ?? -1,
+            "engineSize": ["width": size.width, "height": size.height],
+            "engineFullscreen": fullscreen == .inFullscreen ? "yes" : fullscreen == .notInFullscreen ? "no" : "changing",
             "statusBarText": style == .darkContent ? "dark" : style == .lightContent ? "light" : "default",
             "presented": presented,
             "safeArea": ["top": insets.top, "left": insets.left, "bottom": insets.bottom, "right": insets.right],

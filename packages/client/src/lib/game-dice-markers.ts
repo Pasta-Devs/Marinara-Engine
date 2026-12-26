@@ -9,8 +9,8 @@
 //
 // Reattaching is the whole problem this module solves, and it is not a lookup.
 //
-//   - THE OFFSET CANNOT BE TRUSTED, SO IT IS NEVER READ. `stripGmTags` removes tags ahead
-//     of the number and the segment editor rewrites content wholesale, so a record's
+//   - THE OFFSET CANNOT BE TRUSTED, SO IT IS NEVER READ. `stripGmTagsKeepReadables` removes tags
+//     ahead of the number and the segment editor rewrites content wholesale, so a record's
 //     `index` says where the number was when it was substituted, not where it is now.
 //     The narration is also split into segments before it is rendered, so the offset is
 //     in message coordinates while the text here is one segment of it, and every segment

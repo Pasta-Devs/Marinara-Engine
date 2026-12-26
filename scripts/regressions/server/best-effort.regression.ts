@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 
-// Best-effort helpers: a deliberately swallowed failure is logged (rate limited per event, chat and stage) and the
-// caller keeps going with a fallback instead of a thrown error or a silent empty catch.
+// logSuppressed: a deliberately swallowed failure is logged, rate limited per event, chat and stage.
 process.env.LOG_LEVEL = "silent";
-const { bestEffort, logSuppressed, orFallback, suppressedLogLine } =
-  await import("../../../packages/server/src/lib/best-effort.js");
-const { takeRateLimitedSlot, resetRateLimitedLogs } = await import("../../../packages/server/src/lib/log-rate-limit.js");
+const { logSuppressed, suppressedLogLine } = await import("../../../packages/server/src/lib/best-effort.js");
+const { takeRateLimitedSlot, resetRateLimitedLogs } =
+  await import("../../../packages/server/src/lib/log-rate-limit.js");
 
 resetRateLimitedLogs();
 assert.doesNotThrow(() =>
@@ -30,19 +29,5 @@ assert.equal(line.outcome, "failed");
 assert.equal(line.suppressed, true);
 assert.equal(line.event, "regression.fields");
 assert.equal("level" in line, false, "level only picks the log method");
-
-assert.equal(
-  await orFallback(Promise.reject(new Error("read failed")), "fallback", { event: "regression.read" }),
-  "fallback",
-);
-assert.equal(await orFallback(Promise.resolve("value"), "fallback", { event: "regression.read" }), "value");
-
-assert.equal(
-  await bestEffort({ event: "regression.work" }, async () => {
-    throw new Error("work failed");
-  }),
-  undefined,
-);
-assert.equal(await bestEffort({ event: "regression.work" }, async () => 42), 42);
 
 console.log("best-effort regression passed");

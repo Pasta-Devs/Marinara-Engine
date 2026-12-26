@@ -4,57 +4,21 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import * as sharedPackage from "../../packages/shared/src/index.js";
-import { buildOfflineModelIndex } from "../../packages/client/src/lib/add-model-search.js";
-import { JOB } from "../../packages/client/src/lib/connection-jobs.js";
-import {
-  isAddService,
-  jobsForAddedKinds,
-  missingAddJobs,
-  musicRowFields,
-} from "../../packages/client/src/lib/connection-add-adaptive.js";
+import { JOB, jobAddKind, rowJobs } from "../../packages/client/src/lib/connection-jobs.js";
+import { musicRowFields } from "../../packages/client/src/lib/connection-add-adaptive.js";
 
-assert.deepEqual(jobsForAddedKinds(["image"]), ["images"]);
-assert.deepEqual(jobsForAddedKinds(["voice"]), ["voice"]);
-assert.deepEqual(jobsForAddedKinds(["decision"]), ["decision"]);
-assert.deepEqual(jobsForAddedKinds([]), []);
-assert(jobsForAddedKinds(["chat", "image"]).includes("main"));
-assert(jobsForAddedKinds(["chat", "image"]).includes("images"));
-assert(!jobsForAddedKinds(["chat"]).includes("voice"));
-assert(!jobsForAddedKinds(["chat"]).includes("images"));
-
-for (const container of ["audio", "decision", "image_generation", "video_generation"]) assert(!isAddService(container));
-for (const service of ["audio:elevenlabs", "audio:pockettts", "openai", "xai", "nanogpt", "media:comfyui"])
-  assert(isAddService(service));
-
-const missing = missingAddJobs(
-  [
-    { provider: "openai", isDefault: "true", defaultForAgents: true },
-    { provider: "image_generation", defaultForAgents: true },
-  ],
-  { mariConnectionId: "mari", visionConnectionId: "vision" },
-  "embedding",
-);
-assert(!missing.includes("main"));
-assert(!missing.includes("agents"));
-assert(!missing.includes("images"));
-assert(!missing.includes("mari"));
-assert(!missing.includes("vision"));
-assert(!missing.includes("embeddings"));
-assert(missing.includes("voice"), "a chat Agents flag does not fill Voice");
-assert(missing.includes("video"), "an image flag does not fill Video");
-assert(missing.includes("decision"));
-assert(missingAddJobs([], undefined).includes("embeddings"));
-assert.deepEqual(missingAddJobs([{ provider: "image_generation" }], undefined), [
-  "main",
-  "agents",
-  "mari",
-  "images",
+// The Add window opens on the kind a job needs, and a Model can take only the jobs of its own kind.
+assert.deepEqual((["main", "images", "video", "voice", "decision", "stt"] as const).map(jobAddKind), [
+  "chat",
+  "image",
   "video",
   "voice",
   "decision",
-  "embeddings",
-  "vision",
+  undefined,
 ]);
+const jobsOf = (provider: string) => rowJobs({ provider }).map((job) => job.key);
+assert.deepEqual(jobsOf("openai"), ["main", "agents"]);
+assert.deepEqual(jobsOf("image_generation"), ["images"]);
 
 const { GENERATIVE_AUDIO_DEFAULTS, GENERATIVE_AUDIO_SOURCES } = sharedPackage;
 // Add account's Music services (#10194), from the real service table with its React parts stubbed.
@@ -67,7 +31,6 @@ const table = { exports: {} as Record<string, any> };
 const realModules: Record<string, unknown> = {
   "@marinara-engine/shared": sharedPackage,
   "../../../lib/connection-jobs": { JOB },
-  "../../../lib/add-model-search": { buildOfflineModelIndex },
 };
 new Function(
   "require",

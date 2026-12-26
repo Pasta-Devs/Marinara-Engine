@@ -208,11 +208,11 @@ function stripResultBlocks(content: string, tags: RegExp): string {
 export function stripGmTagsKeepReadables(content: string): string {
   let text = renderOocNotes(stripEngineResultBlocks(content)).replace(/\[(?:party-turn|party-chat)\]/gi, "");
   // The one-request dice branch delimiters. Three of the four are unreachable by
-  // everything below: `stripUnknownBracketTags` and the `[\w+:` catch-all both require a
-  // `:` after the name, and `[on success]` has a space before its `]` while `[/branch]`
-  // is not a `[name:` head at all. The prose between them is kept — a block only reaches
-  // this stripper when the engine's chance pass never ran for it, and deleting narration
-  // the player already read would be the worse failure.
+  // everything below: `stripUnknownBracketTags` requires a `:` after the name, and
+  // `[on success]` has a space before its `]` while `[/branch]` is not a `[name:` head at
+  // all. The prose between them is kept — a block only reaches this stripper when the
+  // engine's chance pass never ran for it, and deleting narration the player already read
+  // would be the worse failure.
   // The Engine resolves every sheet command and rewrites it with the outcome it actually
   // applied, so the bookkeeping is never narration.
   text = stripClockCommandTags(stripSheetCommandTags(text));

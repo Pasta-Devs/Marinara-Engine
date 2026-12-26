@@ -23,8 +23,6 @@ type PageLink = {
   state: Message | null;
 };
 
-export type Relay = ReturnType<typeof createRelay>;
-
 /** One exchange as the relay saw it, for the checks and the numbers. */
 export type Traced = {
   method: string;

@@ -5391,19 +5391,6 @@ function redactSwarmUiWorkflowImages(workflowText: string, request: ImageGenRequ
   );
 }
 
-export function parseSwarmUiImageReference(value: unknown): string {
-  const apiError = swarmUiApiError(value);
-  if (apiError) throw new Error(`SwarmUI API error: ${apiError}`);
-  if (!isRecord(value) || !Array.isArray(value.images)) {
-    throw new Error("SwarmUI did not return an images array");
-  }
-  const image = value.images.find(
-    (candidate): candidate is string => typeof candidate === "string" && !!candidate.trim(),
-  );
-  if (!image) throw new Error("SwarmUI completed without an image output");
-  return image.trim();
-}
-
 async function generateSwarmUiImageReference(
   base: string,
   apiKey: string,

@@ -41,6 +41,9 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     var signingIn: Bool { signInBar != nil }
     /// How many pages lie before that sign-in's first one in the web view's history, or nil until it is there.
     private var pagesBeforeSignIn: Int?
+    /// The web view's place on the screen, which it fills. While a page fills the screen, WebKit takes the web view out of
+    /// here, and afterwards it brings back the frame and the autoresizing mask but no constraints. So those are on this.
+    private let holder = UIView()
     /// Where the web view starts: at the top of the screen, or below the bar.
     private var top: NSLayoutConstraint?
     /// HTTP sign-in challenges waiting for the dialog, the one it shows first.
@@ -105,13 +108,15 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         // toolbar at the very top without the safe area, where the clock and the window's controls would cover it.
         let screen = UIView()
         screen.backgroundColor = .appBackground
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        screen.addSubview(webView)
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        holder.addSubview(webView)
+        holder.translatesAutoresizingMaskIntoConstraints = false
+        screen.addSubview(holder)
         startWebView(at: UIDevice.current.userInterfaceIdiom == .pad ? screen.safeAreaLayoutGuide.topAnchor : screen.topAnchor)
         NSLayoutConstraint.activate([
-            webView.leadingAnchor.constraint(equalTo: screen.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: screen.trailingAnchor),
-            webView.bottomAnchor.constraint(equalTo: screen.bottomAnchor),
+            holder.leadingAnchor.constraint(equalTo: screen.leadingAnchor),
+            holder.trailingAnchor.constraint(equalTo: screen.trailingAnchor),
+            holder.bottomAnchor.constraint(equalTo: screen.bottomAnchor),
         ])
         view = screen
         observations = [
@@ -122,7 +127,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func startWebView(at edge: NSLayoutYAxisAnchor) {
         top?.isActive = false
-        top = webView.topAnchor.constraint(equalTo: edge)
+        top = holder.topAnchor.constraint(equalTo: edge)
         top?.isActive = true
     }
 

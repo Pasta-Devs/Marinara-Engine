@@ -28,6 +28,7 @@ import {
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { matchesCardLibrarySearch, parseCardLibrarySearchQuery } from "../../lib/card-library-search";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
+import { containsChatHtml } from "../../lib/chat-html";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { applyInlineMarkdown, renderMarkdownBlocks } from "../../lib/markdown";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -48,6 +49,7 @@ import {
   usePersonaLibrarySource,
   type LibraryCard,
 } from "./card-library-sources";
+import { CreatorNotesHtml } from "./CreatorNotesHtml";
 import { Button } from "../ui/Button";
 
 const libraryToolbarButtonClass =
@@ -55,6 +57,7 @@ const libraryToolbarButtonClass =
 const libraryToolbarFieldClass = "mari-chrome-field h-10 w-full text-[0.75rem] md:h-9";
 const detailActionClass =
   "mari-chrome-control mari-chrome-control--regular-label min-h-10 px-3 py-2 text-xs sm:px-4 sm:text-sm";
+const creatorNotesClass = "px-4 py-3 text-sm leading-6 text-[var(--marinara-chat-chrome-panel-text)]";
 
 type StoreKey = keyof UIState;
 
@@ -180,6 +183,7 @@ function CardLibraryDetailCard({
   const { t: localizeUi } = useUiTranslation();
   const config = CARD_LIBRARY_KINDS[kind];
   const { PlaceholderIcon } = config;
+  const notesHoldHtml = useMemo(() => containsChatHtml(card.creatorNotes), [card.creatorNotes]);
 
   return (
     <div className="space-y-4">
@@ -261,8 +265,26 @@ function CardLibraryDetailCard({
             )}
 
             {card.creatorNotes && (
-              <div className="mari-message-content mt-4 whitespace-pre-wrap rounded-[1.5rem] border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-4 py-3 text-sm leading-6 text-[var(--marinara-chat-chrome-panel-text)]">
-                {renderMarkdownBlocks(card.creatorNotes, applyInlineMarkdown, `creator-notes-${card.id}`)}
+              // The height limit sits on this box, not on the notes in it: a card's CSS can restyle its own box, but it
+              // reaches nothing around it. globals.css stops a scroll at the end of every .overflow-y-auto box, and
+              // here it has to go on to the page. The key starts the next card's notes at the top.
+              <div
+                key={card.id}
+                data-library-creator-notes
+                role="region"
+                aria-label={localizeUi("ui.characters.metadatatab.creatorNotes")}
+                tabIndex={0}
+                className="mt-4 max-h-64 overflow-x-hidden overflow-y-auto !overscroll-y-auto rounded-[1.5rem] border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] contain-paint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              >
+                {notesHoldHtml ? (
+                  <CreatorNotesHtml content={card.creatorNotes} className={cn(creatorNotesClass, "wrap-anywhere")} />
+                ) : (
+                  <div
+                    className={cn(creatorNotesClass, "mari-message-content whitespace-pre-wrap [&_img]:!max-w-full")}
+                  >
+                    {renderMarkdownBlocks(card.creatorNotes, applyInlineMarkdown, `creator-notes-${card.id}`)}
+                  </div>
+                )}
               </div>
             )}
 

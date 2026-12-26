@@ -173,30 +173,6 @@ export function subgroupByUpstream<R extends { model?: string | null }>(
 }
 
 /**
- * The Models of the most recently updated chats: distinct, newest first, at most `limit`.
- * `currentId` (the Model in use) is left out.
- */
-export function recentModels<R extends ConnectionModelRow>(
-  chats: ReadonlyArray<{ connectionId?: string | null; updatedAt?: string | null }>,
-  rows: readonly R[],
-  limit = 3,
-  currentId?: string | null,
-): R[] {
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  const sorted = [...chats].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
-  const seen = new Set<string>();
-  const result: R[] = [];
-  for (const chat of sorted) {
-    const row = chat.connectionId ? byId.get(chat.connectionId) : undefined;
-    if (!row || row.id === currentId || seen.has(row.id)) continue;
-    seen.add(row.id);
-    result.push(row);
-    if (result.length >= limit) break;
-  }
-  return result;
-}
-
-/**
  * Whether a pick in the model switcher leaves the host as it is: `runsNow` says the picked model is what the host
  * runs, by its own choice or by following its default. A host whose default `pins` (Chat Settings) takes a pick of
  * the Model it follows as its own choice, so a chat keeps the Model it was shown even when Main can't answer (#10933).
