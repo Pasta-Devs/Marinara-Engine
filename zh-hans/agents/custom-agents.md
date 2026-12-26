@@ -69,7 +69,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 - **Character Tracker**(角色追踪器)：更新在场角色。
 - **Persona Stats**(用户角色属性)：更新用户角色的属性、状态和物品栏。
-- **Custom Tracker**(自定义追踪器)：更新自定义追踪器的字段。把修改过的或新增的字段放在 `fields.updates` 中发送，要删除的字段名放在 `fields.removed` 中发送；未提供的字段保留当前值。在 `fields` 中直接传入数组会替换整个列表。
+- **Custom Tracker**(自定义追踪器)：更新自定义追踪器的字段。把修改过的或新增的字段放在 `fields.updates` 中发送，要删除的字段名放在 `fields.removed` 中发送；未提供的字段保留当前值。即使名称的大小写或前后空格不同，也能匹配到已有字段，锁定的字段永远不会被删除。在 `fields` 中直接传入数组会替换整个列表。
 - **Game State**(游戏状态)：更新世界状态类的游戏数据。
 
 其他类型各自需要一项对应的能力：

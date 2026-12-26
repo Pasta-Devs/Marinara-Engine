@@ -63,8 +63,8 @@
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "36fbfb60a5db973ff3afb852361fc82a49b5ea2a29ad24b64b69baa4cd2562c4",
-      "bytes": 21730
+      "sha256": "d70ad1e4e454b93da40517fa97db97a7f1dc4605d7bb3b8b994dfaa528c92d0d",
+      "bytes": 21908
     },
     {
       "path": "agents/hierarchical-maps.md",
