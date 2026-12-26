@@ -265,7 +265,11 @@ export function GameDmPanel({ chatId, setupConfig, multiplayer, screen, notes = 
             onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
             multiplayer={multiplayer}
           />
-          <div className="flex justify-end">
+          {/* Save stays in view while the DM scrolls through a long story. */}
+          <div className="sticky bottom-0 -mx-3 -mb-3 flex items-center justify-end gap-2 border-t border-[var(--border)] bg-[var(--card)] px-3 py-2">
+            {changed && (
+              <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{t("game.dm.panel.unsaved")}</span>
+            )}
             <button
               type="button"
               disabled={!changed || updateChatMetadata.isPending}

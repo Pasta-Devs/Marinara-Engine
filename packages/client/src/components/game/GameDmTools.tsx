@@ -1,7 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { BookOpenText, Lightbulb, PenLine, Sparkles, Swords, UserPlus, Wand2, X } from "lucide-react";
+import { BookOpenText, Crown, Lightbulb, PenLine, Sparkles, Swords, UserPlus, Wand2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { appendGameDmMove, writeGameDmMove, type GameDmMove, type GameDmMoveKind } from "@marinara-engine/shared";
+import {
+  appendGameDmMove,
+  splitGameDmAsides,
+  writeGameDmMove,
+  type GameDmMove,
+  type GameDmMoveKind,
+} from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
 
@@ -29,6 +35,10 @@ interface GameDmToolsProps {
   onAssist: GameDmAssist;
   /** Put text into the composer, where the DM changes it before sending. */
   onText: (text: string) => void;
+  /** Add text to the DM's private notes (never sent to the GM). */
+  onNote?: (text: string) => void;
+  /** Open the DM screen. */
+  onOpenScreen?: () => void;
 }
 
 const TOOL_BUTTON =
@@ -88,7 +98,17 @@ function answerLine(text: string, label: string): string {
 }
 
 /** The human DM's AI tools and moves above the game composer: nothing they write is sent until the DM sends it. */
-export function GameDmTools({ dmMode, text, partyNames = [], disabled, inline, onAssist, onText }: GameDmToolsProps) {
+export function GameDmTools({
+  dmMode,
+  text,
+  partyNames = [],
+  disabled,
+  inline,
+  onAssist,
+  onText,
+  onNote,
+  onOpenScreen,
+}: GameDmToolsProps) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<GameDmAssistKind | null>(null);
   const [answer, setAnswer] = useState<{ kind: GameDmAssistKind; text: string } | null>(null);
@@ -118,9 +138,12 @@ export function GameDmTools({ dmMode, text, partyNames = [], disabled, inline, o
     if (busy) return;
     setBusy(kind);
     try {
-      const result = await onAssist(kind, text);
+      // Polish rewrites the scene only: the DM's ((secret notes)) stay as they were.
+      const { text: scene, asides } = kind === "polish" ? splitGameDmAsides(text) : { text, asides: [] };
+      const result = await onAssist(kind, kind === "polish" ? scene.trim() : text);
       if (!result) return;
-      if (kind === "draft" || kind === "polish") onText(result);
+      if (kind === "polish") onText([result.trim(), ...asides.map((aside) => `((${aside}))`)].join("\n"));
+      else if (kind === "draft") onText(result);
       else setAnswer({ kind, text: result });
     } finally {
       setBusy(null);
@@ -156,12 +179,12 @@ export function GameDmTools({ dmMode, text, partyNames = [], disabled, inline, o
           </p>
           <p className="whitespace-pre-wrap">{answer.text}</p>
           <div className="mt-1.5 flex flex-wrap gap-1">
-            {answer.kind === "ideas" && (
+            {answer.kind === "ideas" && onNote && (
               <button
                 type="button"
                 className={TOOL_BUTTON}
                 onClick={() => {
-                  onText(text.trim() ? `${text.trim()}\n${answer.text}` : answer.text);
+                  onNote(answer.text);
                   setAnswer(null);
                 }}
               >
@@ -174,11 +197,12 @@ export function GameDmTools({ dmMode, text, partyNames = [], disabled, inline, o
                 className={TOOL_BUTTON}
                 onClick={() => {
                   const name = answerLine(answer.text, "Name") || answer.text.split("\n")[0] || "";
-                  const rest = answer.text
-                    .split("\n")
-                    .filter((line) => !/^\s*name\s*:/iu.test(line))
-                    .join("; ");
+                  // The secret stays with the DM: it goes to their notes, not to the GM.
+                  const lines = answer.text.split("\n");
+                  const secret = answerLine(answer.text, "Secret");
+                  const rest = lines.filter((line) => !/^\s*(name|secret)\s*:/iu.test(line)).join("; ");
                   addMove({ kind: "npc", what: name, detail: rest });
+                  if (secret && onNote) onNote(`${name}: ${secret}`);
                   setAnswer(null);
                 }}
               >
@@ -202,7 +226,7 @@ export function GameDmTools({ dmMode, text, partyNames = [], disabled, inline, o
           </div>
           <button
             type="button"
-            aria-label={t("game.dm.tools.closeIdeas")}
+            aria-label={t("game.dm.tools.close")}
             className="absolute right-1 top-1 rounded p-1 text-foreground/40 hover:text-foreground/80"
             onClick={() => setAnswer(null)}
           >
@@ -232,7 +256,7 @@ export function GameDmTools({ dmMode, text, partyNames = [], disabled, inline, o
                 onClick={() =>
                   setMove({
                     kind,
-                    who: kind === "check" ? (partyNames[0] ?? "") : "",
+                    who: "",
                     what: "",
                     amount: "",
                     detail: "",
@@ -332,6 +356,12 @@ export function GameDmTools({ dmMode, text, partyNames = [], disabled, inline, o
         {tool("npc", <UserPlus size={12} />)}
         {tool("encounter", <Swords size={12} />)}
         {tool("recap", <BookOpenText size={12} />)}
+        {onOpenScreen && (
+          <button type="button" className={TOOL_BUTTON} title={t("game.dm.tools.screenHint")} onClick={onOpenScreen}>
+            <Crown size={12} />
+            {t("game.dm.tools.screen")}
+          </button>
+        )}
         <span className="ml-auto hidden text-[0.625rem] text-foreground/40 xl:inline">
           {t("game.dm.tools.asideHint")}
         </span>
