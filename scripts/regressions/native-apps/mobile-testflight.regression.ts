@@ -243,6 +243,8 @@ await runNamedCases([
       // A re-run keeps its run's created_at and uploads once more.
       const again = { run_attempt: 2, run_started_at: new Date(NOW - HOUR).toISOString() };
       assert.equal(starts({ uploads: [...seven, upload({ hoursAgo: 30, ...again })] }), false);
+      // Twice in that time: GitHub's list gives only the latest attempt's start.
+      assert.equal(starts({ uploads: [...seven.slice(1), upload({ hoursAgo: 30, ...again, run_attempt: 3 })] }), false);
       assert.equal(starts({ uploads: [...seven.slice(1), upload(again)] }), false);
     },
   },

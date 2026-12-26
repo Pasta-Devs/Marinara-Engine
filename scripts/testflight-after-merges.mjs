@@ -48,12 +48,14 @@ export function decideUpload({ commit, runNumber, mergeRuns, head, uploads, now,
     const state = same.status === "completed" ? "has been uploaded" : "is being uploaded";
     return { start: false, reason: `this version of the app ${state} already (commit ${same.head_sha.slice(0, 10)})` };
   }
-  // A re-run uploads again and keeps its run's created_at, so every attempt counts.
+  // A re-run uploads again and keeps its run's created_at, so every attempt counts. Of an older run re-run in this time,
+  // every attempt but the first does.
+  // ponytail: the list gives only the latest attempt's start, so that run's re-runs on earlier days count too, and the
+  // limit may be reached early. The attempts endpoint gives each one's start, for one more call each.
   const recent = (time) => now - Date.parse(time) < DAY;
-  const today = sent.reduce(
-    (count, run) => count + (recent(run.created_at) ? run.run_attempt : Number(recent(run.run_started_at))),
-    0,
-  );
+  const attempts = (run) =>
+    recent(run.created_at) ? run.run_attempt : recent(run.run_started_at) ? run.run_attempt - 1 : 0;
+  const today = sent.reduce((count, run) => count + attempts(run), 0);
   const byHand = `Actions > iPhone TestFlight > Run workflow, from ${BRANCH}`;
   if (today >= limit) {
     return {
