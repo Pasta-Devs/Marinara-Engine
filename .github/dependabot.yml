@@ -10,6 +10,12 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies]
+    # Node's types stay on the major of the oldest Node the Engine runs on (24: package.json's engines, .nvmrc, the
+    # containers and the desktop app), so a call that only a newer Node has fails the type check. Remove this, here and
+    # under /mobile, when that Node moves to a new major.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -40,6 +46,10 @@ updates:
     groups:
       capacitor:
         patterns: ["@capacitor/*"]
+    # As for the root workspace: Node's types follow the oldest Node the Engine runs on.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   # The Android Gradle plugin and the Gradle wrapper come from Capacitor's Android template and move with Capacitor,
   # whose upgrade guides name both, so they are ignored here. The AndroidX versions in variables.gradle are the
