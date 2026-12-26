@@ -471,7 +471,7 @@ import {
   elapsedGameInventory,
 } from "../game/game-inventory.service.js";
 import { createCustomToolsStorage } from "../storage/custom-tools.storage.js";
-import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+import { createLorebooksStorage, type ActiveEntriesRead } from "../storage/lorebooks.storage.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { createCustomEmojisStorage } from "../storage/custom-emojis.storage.js";
 import { createCustomStickersStorage } from "../storage/custom-stickers.storage.js";
@@ -3971,15 +3971,19 @@ export function createGenerationRunner(
                 presets.listChoiceBlocksForPreset(presetId),
               ]).then(([sections, groups, choiceBlocks]) => ({ sections, groups, choiceBlocks, choices: chatChoices }))
             : undefined;
-        // Read once here and reused by the semantic lorebook check below.
-        const decisionActiveLorebookEntries = await lorebooksStore.listActiveEntries({
-          chatId: input.chatId,
-          characterIds: withIdentityLorebookScope(promptCharacterIds),
-          personaId,
-          activeLorebookIds: chatActiveLorebookIds,
-          excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
-          excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-        });
+        // Read once here and reused by the semantic lorebook check and the lorebook scan below.
+        const activeEntriesRead: ActiveEntriesRead = {};
+        const decisionActiveLorebookEntries = await lorebooksStore.listActiveEntries(
+          {
+            chatId: input.chatId,
+            characterIds: withIdentityLorebookScope(promptCharacterIds),
+            personaId,
+            activeLorebookIds: chatActiveLorebookIds,
+            excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
+            excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+          },
+          activeEntriesRead,
+        );
         const promptDecisionTexts = collectTurnDecisionTexts({
           preset: decisionPresetParts,
           ctx: promptMacroContext,
@@ -4219,6 +4223,7 @@ export function createGenerationRunner(
             capabilityProvider: lorebookScopeExclusions.capabilityProvider,
             wrapFormat,
             swipeOverride: loreSwipeOverride,
+            activeEntriesRead,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -4444,6 +4449,7 @@ export function createGenerationRunner(
             excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
             capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
             swipeOverride: loreSwipeOverride,
+            activeEntriesRead,
             lorebookTokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -5106,6 +5112,7 @@ export function createGenerationRunner(
             capabilityProvider: lorebookScopeExclusions.capabilityProvider,
             wrapFormat,
             swipeOverride: loreSwipeOverride,
+            activeEntriesRead,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -5871,6 +5878,7 @@ export function createGenerationRunner(
                 capabilityProvider: lorebookScopeExclusions.capabilityProvider,
                 wrapFormat,
                 swipeOverride: loreSwipeOverride,
+                activeEntriesRead,
                 tokenBudget: resolveLorebookTokenBudget(chatMeta),
                 chatEmbedding: chatContextEmbedding,
                 semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
