@@ -2187,6 +2187,8 @@ export interface MarinaraLevelUp {
   /** How much the fight's pools grew with it, as the sheet shows them (before gear and skills): max HP grows
    *  with both the HP stat and the level, max MP with Magic. Left out when neither grew. */
   pools?: { hp?: number; mp?: number };
+  /** Only the active class grew: the character's level stayed where it was. */
+  classOnly?: boolean;
 }
 
 /**
@@ -2377,7 +2379,7 @@ export function awardMarinaraXp(
     if (next.stats[stat] !== before[stat]) gains[stat] = next.stats[stat] - before[stat];
   if (Object.keys(gains).length) {
     if (levelUps.length) levelUps[levelUps.length - 1]!.gains = gains;
-    else levelUps.push({ level: next.level, gains });
+    else levelUps.push({ level: next.level, gains, classOnly: true });
   }
   // The pools as the sheet shows them (playtest 22: "HP +1" was shown while the sheet's HP rose by 2).
   const poolsAfter = pools(next.stats, next.level);

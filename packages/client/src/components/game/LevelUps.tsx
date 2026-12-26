@@ -1,17 +1,19 @@
-// Each level a fighter reached in a won fight, as its own row, with what max HP and MP grew by.
+// The levels a fighter reached in a won fight, as one row, with what max HP and MP grew by.
 import type { MarinaraFightGrowth } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
 
 export function LevelUps({ ups }: { ups: MarinaraFightGrowth["levelUps"] }) {
   const { t } = useTranslation();
-  return ups.map((up) => (
-    <div
-      key={up.level}
-      data-level-up={up.level}
-      className="mt-0.5 rounded-md border border-amber-300/40 bg-amber-300/15 px-2 py-1"
-    >
+  const first = ups[0];
+  // The award's growth rides on its last level, so the levels it crossed are told together.
+  const up = ups[ups.length - 1];
+  if (!first || !up) return null;
+  return (
+    <div data-level-up={up.level} className="mt-0.5 rounded-md border border-amber-300/40 bg-amber-300/15 px-2 py-1">
       <strong className="font-semibold">
-        {t("game.combat.marinara.levelUp", { from: up.level - 1, level: up.level })}
+        {up.classOnly
+          ? t("game.combat.marinara.classLevelUp")
+          : t("game.combat.marinara.levelUp", { from: first.level - 1, level: up.level })}
       </strong>{" "}
       {[
         up.pools?.hp ? t("game.combat.marinara.maxHpUp", { amount: up.pools.hp }) : null,
@@ -24,5 +26,5 @@ export function LevelUps({ ups }: { ups: MarinaraFightGrowth["levelUps"] }) {
         .filter(Boolean)
         .join(", ")}
     </div>
-  ));
+  );
 }

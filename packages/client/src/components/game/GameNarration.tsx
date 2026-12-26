@@ -1593,8 +1593,12 @@ export function GameNarration({
 
   const outcomeNarrationFailed =
     !!latestAssistant && parseMessageExtraRecord(latestAssistant.extra).gameOutcomeNarrationFailed === true;
+  // Told only where the turn can be regenerated: a shared room's reply has no such step.
   const brokenTurn =
-    (latestAssistant && !outcomeNarrationFailed && parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
+    (onRetryTurn &&
+      latestAssistant &&
+      !outcomeNarrationFailed &&
+      parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
     null;
   const lastAutoTranslation = useRef<{ id: string; source: string } | null>(null);
   const serverTranslation = useGenerationStatus(

@@ -208,6 +208,9 @@ console.log("game-gm-thinking-leak regression passed");
     "**Morning in Longling**\n\nThe rain has stopped.",
     "**Burning Lantern Inn**\n\nMist hangs over the yard.",
     "I am checking the horses when the bell rings.\n\nThe yard falls quiet.",
+    "**Evening**\n\nI am alone in the courtyard.",
+    "**Morning in Longling**\n\nI am checking the horses before the others wake.",
+    "I am checking the guard's instructions before opening the gate.",
   ])
     assert.deepEqual(extractLeadingGmPlanning(story), { content: story, planning: "" }, "a titled scene stays");
 }
@@ -262,6 +265,14 @@ assert.equal(gameBrokenTurn("The gate opens onto a yard full of", told), null);
 const silent = { thinkingLifted: false, finishReason: undefined };
 assert.equal(gameBrokenTurn("The gate opens onto a yard full of", silent), "cut");
 assert.equal(gameBrokenTurn("The gate opens.", silent), null);
+assert.equal(gameBrokenTurn('The gate opens.\n**[place: name="Mill"]**', silent), null, "a bold command at the end");
+assert.equal(gameBrokenTurn("दरवाज़ा खुलता है।", silent), null, "a danda ends a sentence");
+assert.equal(gameBrokenTurn("هل الباب مفتوح؟", silent), null, "so does an Arabic question mark");
+assert.equal(
+  gameBrokenTurn("[Note: Leave before dawn.]", { thinkingLifted: true }),
+  null,
+  "a note the story hands over is read",
+);
 assert.equal(gameBrokenTurn(`${"The road goes on. ".repeat(90)}And on`, silent), null);
 assert.equal(
   unclosedThinking("<think>\nCurrent state: Day 76, 00:07 (midnight) in Zandorhold ("),

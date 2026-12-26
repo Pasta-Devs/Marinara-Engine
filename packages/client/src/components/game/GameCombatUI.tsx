@@ -2285,12 +2285,13 @@ export function GameCombatUI({
           </div>
           {/* Victory / defeat overlays — full-screen on mobile, not buried in the bottom sheet */}
           {phase === "victory" && (
-            <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/85 px-6 text-center animate-in fade-in duration-500">
+            <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-black/85 px-6 py-6 text-center animate-in fade-in duration-500">
               <Trophy className="h-12 w-12 text-amber-400" />
               <AnimatedText
                 html={`{bounce:${localizeUi("game.combat.banner.victory")}}`}
                 className="text-2xl font-bold text-amber-200"
               />
+              <CombatSpoils spoils={directed?.spoils} />
               <button
                 onClick={() => onCombatEnd("victory", buildSummary("victory"))}
                 className="rounded-lg bg-amber-500/20 px-6 py-2.5 text-sm font-semibold text-amber-200 ring-1 ring-amber-400/30 transition-colors hover:bg-amber-500/30"

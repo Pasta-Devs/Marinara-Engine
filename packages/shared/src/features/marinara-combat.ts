@@ -2666,7 +2666,8 @@ export function marinaraOddsAgainst(
     out[foe.id] = {
       damage: Math.max(0, Math.round(numbers.damage)) * (effect.hits ?? 1),
       hitChance: Math.round(numbers.hitChance),
-      critChance: Math.round(numbers.critChance),
+      // Vanish's next-blow bonus is counted as the roll will count it, and kept for that blow.
+      critChance: Math.round(Math.min(100, numbers.critChance + (actor.critNext ? MARINARA_VANISH_CRIT : 0))),
     };
   }
   return out;
@@ -4326,7 +4327,12 @@ export interface MarinaraFightGrowth {
   level: number;
   classId: string;
   classLevel: number;
-  levelUps: Array<{ level: number; gains: Partial<MarinaraStats>; pools?: { hp?: number; mp?: number } }>;
+  levelUps: Array<{
+    level: number;
+    gains: Partial<MarinaraStats>;
+    pools?: { hp?: number; mp?: number };
+    classOnly?: boolean;
+  }>;
   /** Class levels reached that open a promotion. */
   promotionReady?: boolean;
   /** Fell under permadeath: gone for good. */
