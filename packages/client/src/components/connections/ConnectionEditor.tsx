@@ -172,6 +172,7 @@ import { Button } from "../ui/Button";
 import { Input, Textarea } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
 import { formatNumber } from "../../lib/format";
+import { videoPreview } from "../../lib/video-preview";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -2326,11 +2327,12 @@ export function ConnectionEditor({
         >
           {vidTestResult.success && vidTestResult.base64 && vidTestResult.mimeType ? (
             <video
-              src={`data:${vidTestResult.mimeType};base64,${vidTestResult.base64}`}
+              {...videoPreview(`data:${vidTestResult.mimeType};base64,${vidTestResult.base64}`)}
               title={vidTestResult.prompt}
               controls
               muted
               playsInline
+              preload="metadata"
               className="mt-2 aspect-video max-h-[300px] w-full max-w-xl rounded-lg bg-black object-contain"
             />
           ) : (

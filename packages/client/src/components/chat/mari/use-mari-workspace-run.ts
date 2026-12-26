@@ -133,6 +133,8 @@ export function useMariWorkspaceRun({
       context: ProfessorMariAskContext | null = handoffContext,
       references: readonly MariComposerReference[] = [],
       queue?: {
+        /** Her connection, when the send found it before her window did. */
+        connectionId?: string;
         /** Send on a held message: the server takes it (files included) from the queue. */
         pendingMessageId?: string;
         retrySavedMessage?: boolean;
@@ -230,7 +232,7 @@ export function useMariWorkspaceRun({
           {
             chatId: chat.id,
             message: text,
-            connectionId: effectiveConnectionId,
+            connectionId: queue?.connectionId ?? effectiveConnectionId,
             debugMode: useUIStore.getState().debugMode,
             attachments,
             context: context ?? undefined,

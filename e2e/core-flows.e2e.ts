@@ -25043,6 +25043,67 @@ test("Updates explains the desktop app's own update check instead of offering a 
   expect([...new Set(asked)]).toEqual(["/api/updates/channel"]);
 });
 
+test("Updates tells an old install that it gets no further updates, and its banner stays put away @desktop-only", async ({
+  page,
+}) => {
+  const launcher = {
+    name: "start.bat",
+    app: "desktop",
+    url: "https://github.com/Pasta-Devs/Marinara-Engine/releases/latest",
+    files: ["windows-x64.exe"],
+  };
+  const channel = { id: "stable", label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null };
+  await page.route("**/api/updates/channel", (route) =>
+    route.fulfill({ json: { channel: "stable", currentBranch: "main", channels: [channel], launcher } }),
+  );
+  await page.route("**/api/updates/check*", (route) =>
+    route.fulfill({
+      json: {
+        currentVersion: "3.0.0",
+        channel: "stable",
+        channelLabel: channel.label,
+        channels: [channel],
+        latestVersion: "3.1.0",
+        releaseUrl: "https://example.test/release",
+        updateAvailable: true,
+        versionUpdate: true,
+        commitsBehind: 12,
+        installType: "git",
+        applyAvailable: false,
+        applyUnavailableReason: "launcher-retired",
+        manualUpdateCommand: null,
+        manualUpdateHint: null,
+      },
+    }),
+  );
+  await page.goto("/");
+  const banner = page.getByRole("status").filter({ hasText: EN_MESSAGES["ui.app.oldInstall.title"]! });
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText("windows-x64.exe");
+  await page.getByRole("button", { name: EN_MESSAGES["ui.app.banner.dismiss"]!, exact: true }).click();
+  await expect(banner).toHaveCount(0);
+  await page.reload();
+
+  await clickTopbarPanel(page, "settings");
+  const panel = page.locator(".mari-settings-panel-chrome");
+  await panel.getByRole("tab", { name: "Advanced" }).click();
+  await panel.locator("#settings-topic-updates").click();
+  const section = panel.locator("#settings-section-updates");
+  await expect(section.getByText(EN_MESSAGES["settings.updates.oldInstall.notice"]!, { exact: true })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  const getApp = section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.getDesktop"]!, exact: true });
+  await expect(getApp).toHaveAttribute("href", launcher.url);
+  await expect(section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.moveData"]! })).toBeVisible();
+
+  await section.getByRole("button", { name: "Check for Updates", exact: true }).click();
+  await expect(section.getByText("v3.1.0 available", { exact: true })).toBeVisible();
+  await expect(
+    section.getByText(/No further updates for this way of installing.*stays on version 3\.0\.0/),
+  ).toBeVisible();
+  await expect(section.getByRole("button", { name: "Apply Update", exact: true })).toHaveCount(0);
+  await expect(section.getByRole("link", { name: /^Download v/ })).toHaveCount(0);
+});
+
 test("Source mode shows in the desktop app's own window alone, and follows what the app does @desktop-only", async ({
   page,
 }) => {

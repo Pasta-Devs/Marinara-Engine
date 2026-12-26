@@ -405,6 +405,7 @@ import type { ReadableTag } from "../../lib/game-tag-parser";
 import type { DirectionCommand, GameNpc, GameNpcVoice, GameStoryboardViewerDisplayMode } from "@marinara-engine/shared";
 import { GAME_CHECKPOINT_LOADED_EVENT } from "../../lib/game-checkpoint-events";
 import { spotifyKeys } from "../../lib/query-keys";
+import { videoPreview } from "../../lib/video-preview";
 
 type JournalReadable = ReadableTag & {
   sourceMessageId?: string | null;
@@ -14229,7 +14230,7 @@ function GameSurfaceComponent({
             <div className="border-b border-[var(--marinara-chat-chrome-panel-divider)] p-3">
               {latestSceneVideo ? (
                 <video
-                  src={latestSceneVideo.url}
+                  {...videoPreview(latestSceneVideo.url)}
                   controls
                   muted
                   playsInline

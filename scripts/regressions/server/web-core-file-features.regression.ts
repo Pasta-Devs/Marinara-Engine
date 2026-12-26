@@ -629,6 +629,32 @@ try {
       },
     },
     {
+      name: "a profile export is prepared on the phone as a ZIP or for other apps, and its link gives the file once",
+      run: async () => {
+        const { core, entry } = started!;
+        for (const format of ["zip", "compatible"]) {
+          const start = await ask(core, "POST", `/api/backup/export-profile/start?format=${format}`);
+          assert.equal(start.status, 202, start.text);
+          let status: Any = { status: "preparing" };
+          for (let tries = 0; tries < 400 && status.status === "preparing"; tries += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+            status = (await ask(core, "GET", `/api/backup/download/status/${start.json.jobId}`)).json;
+          }
+          assert.equal(status.status, "ready", JSON.stringify(status));
+          const file = await ask(core, "GET", status.downloadUrl);
+          assert.equal(file.status, 200, file.text);
+          assert.equal(file.bytes.byteLength, status.size);
+          assert.equal(file.headers.get("content-disposition"), `attachment; filename="${status.filename}"`);
+          if (format === "zip") assert.deepEqual(entryNames(file.bytes), entryNames(made.profile!));
+          else assert.ok(entryNames(file.bytes).some((name) => name.startsWith("characters/")));
+          assert.equal((await ask(core, "GET", status.downloadUrl)).status, 404, "the link works once");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await entry.flushDeviceFiles();
+        assert.deepEqual(storedUnder(backend, TEMPORARY), [TEMPORARY], "no export stays in the temporary folder");
+      },
+    },
+    {
       name: "an automatic backup is written once switched on, built in the temporary folder, and Node opens it",
       run: async () => {
         const { core, entry } = started!;

@@ -20,6 +20,7 @@ import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { useUIStore } from "../../stores/ui.store";
+import { isOpeningDownload } from "../../lib/file-download";
 import { cn } from "../../lib/utils";
 import { MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { CHARACTER_TABS, useCharacterCardActions } from "../characters/use-character-card-actions";
@@ -118,6 +119,7 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
+      if (isOpeningDownload()) return;
       event.preventDefault();
       event.returnValue = "";
     };

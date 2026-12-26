@@ -137,6 +137,29 @@ export async function checkTargetStorageFormat({
   return { compatible: targetFormat >= onDiskFormat, verified: true, onDiskFormat, targetFormat };
 }
 
+/** The start scripts, by the name each one sets in MARINARA_LAUNCHER. */
+export const LAUNCHERS = ["start.bat", "start.sh", "start-termux.sh"];
+
+// A release that drops a start script either deletes it or leaves a stub under the old name that says where to go. The
+// stub carries this text. No start script that still starts the Engine may contain it.
+const RETIRED_MARKER = "MARINARA_LAUNCHER_RETIRED";
+
+/**
+ * Whether the Engine at targetRef can still be started with `launcher` (#11682): false when that commit has no such
+ * file or its copy carries RETIRED_MARKER, null when git could not say. In a shallow or damaged checkout a git failure
+ * must not read as "gone", hence ls-tree first, as above. platform/update-checkout.ts holds the server's twin.
+ */
+export function targetSupportsLauncher({ root = repositoryRoot, targetRef, launcher }) {
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15_000 });
+  try {
+    if (!git("ls-tree", "--name-only", targetRef, "--", launcher).trim()) return false;
+    return !git("show", `${targetRef}:${launcher}`).includes(RETIRED_MARKER);
+  } catch {
+    return null;
+  }
+}
+
 // Kept in sync with FILE_BACKED_TABLES in packages/server/src/db/file-table-rows.ts.
 // Every file-backed table is sharded as of storage format 5.
 // (this script must run offline, so it cannot import server code).
@@ -704,14 +727,27 @@ async function main() {
     // Exit-code contract, relied on by every launcher and the installer:
     //   0 = compatible target, proceed
     //   2 = REAL format block (the target cannot read the on-disk data)
-    //   1 = the check itself failed (usage error, an unverifiable target's
-    //       format, or an unexpected exception via main().catch) — consumers
-    //       must fail safe but report it as a verification failure, not as a
-    //       downgrade block.
+    //   3 = the target no longer has the start script that asks, which names
+    //       itself in MARINARA_LAUNCHER. The installers and the Termux APK set
+    //       no name, so they never see this code.
+    //   1 = the check itself failed (usage error, an unverifiable target, or
+    //       an unexpected exception via main().catch) — consumers must fail
+    //       safe but report it as a verification failure, not as a downgrade
+    //       block.
     const targetRef = process.argv[3];
     if (!targetRef) throw new Error("Usage: node scripts/protect-launcher-data.mjs check-target <ref>");
     const result = await checkTargetStorageFormat({ targetRef });
     if (result.compatible) {
+      const launcher = process.env.MARINARA_LAUNCHER;
+      if (!LAUNCHERS.includes(launcher)) return;
+      const supported = targetSupportsLauncher({ targetRef, launcher });
+      if (supported === null) {
+        console.error(`  [WARN] Could not verify that the update target still has ${launcher} (git error).`);
+        process.exitCode = 1;
+      } else if (!supported) {
+        console.log(`  [OK] Not updating: newer versions no\n       longer run from ${launcher}.`);
+        process.exitCode = 3;
+      }
       return;
     }
     if (!result.verified) {

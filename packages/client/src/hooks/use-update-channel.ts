@@ -3,12 +3,23 @@ import { api } from "../lib/api-client";
 import { appUpdateKeys } from "../lib/query-keys";
 import { hasSetting } from "../lib/settings-registry";
 
+/** The start script that runs the server, and what takes the place of that way of installing (#11682). */
+export type ServerLauncher = {
+  name: "start.bat" | "start.sh" | "start-termux.sh";
+  app: "android" | "desktop" | "docker";
+  url: string;
+  /** How the names of the files to pick on the page at `url` end. Empty when `url` leads straight to what to get. */
+  files: string[];
+};
+
 /** The release channel the server's build follows, read without asking GitHub. A phone's own core has none. */
 export function useUpdateChannel() {
   return useQuery<{
     channel: "stable" | "staging";
     /** Only the installed desktop app's server names itself here. */
     installType?: "desktop-app";
+    /** Only the owner is told, and only when a start script runs the server. */
+    launcher?: ServerLauncher;
   }>({
     queryKey: appUpdateKeys.channel,
     queryFn: () => api.get("/updates/channel"),

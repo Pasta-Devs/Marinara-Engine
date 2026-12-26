@@ -1,7 +1,7 @@
-// Profile exports: the profile JSON envelope and body, the compatible ZIP a character-card importer reads, the native
-// ZIP's temporary file, and the JSON size limit the route answers 413 with. The native ZIP is written in
+// Profile exports: the profile JSON envelope and body, the compatible ZIP a character-card importer reads, the limits a
+// profile can be refused for, and the file each format is written to. The native ZIP is written in
 // platform/backup/profile-archive.ts.
-import { MemoryZip } from "../../lib/zip-writer.js";
+import { logger } from "../../lib/logger.js";
 import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../lorebook/wardrobe-images.js";
 import { putCompatibleCardComment } from "../characters/card-export.js";
@@ -19,7 +19,7 @@ import {
   type ExportEnvelope,
 } from "@marinara-engine/shared";
 import { getDataDir } from "../../utils/data-dir.js";
-import { uniqueExportName } from "../../utils/export-stream.js";
+import { singleChunk, streamZip, toByteStream, uniqueExportName } from "../../utils/export-stream.js";
 import { getProfileExportJsonLimitSetting } from "../../config/runtime-config.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { resolveInside, toSafeExportName } from "../../utils/security.js";
@@ -30,13 +30,12 @@ import {
   readInlineBase64File,
   writeNativeProfileZip,
 } from "../../platform/backup/profile-archive.js";
-import {
-  archiveFileSize,
-  createTemporaryArchivePath,
-  removeTemporaryFolder,
-} from "../../platform/backup/backup-route-files.js";
+import { writeArchiveStream } from "../../platform/backup/backup-route-files.js";
+import { ProfileArchiveTooLargeError } from "../../platform/backup/stored-zip.js";
+import type { DownloadContent } from "./backup-downloads.js";
 import {
   PROFILE_IMPORT_BODY_LIMIT_BYTES,
+  ProfileExportRefusedError,
   ProfileJsonTooLargeError,
   type ProfileInlineJsonBudget,
 } from "./profile-archive-rules.js";
@@ -120,13 +119,14 @@ export function buildCompatibleLorebookExport(lb: Record<string, any>) {
   };
 }
 
-export async function buildCompatibleProfileZip(db: DB) {
+/** The compatible ZIP's files, each built only when the one before it is written. */
+async function* compatibleProfileFiles(db: DB) {
   const envelope = await buildProfileExportEnvelope(db, {
     includeFileStorage: false,
     includeLegacyAvatarBase64: false,
   });
   const data = envelope.data as Record<string, any>;
-  const zip = new MemoryZip();
+  const file = (name: string, content: unknown) => ({ name, content: singleChunk(JSON.stringify(content, null, 2)) });
   // Folder prefixes differ, so one set keeps every name in the archive unique.
   const usedNames = new Set<string>();
   const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
@@ -146,13 +146,13 @@ export async function buildCompatibleProfileZip(db: DB) {
       putCompatibleCardComment(extensions, character.comment);
       charData.extensions = extensions;
     }
-    zip.addFile(
+    yield file(
       uniqueExportName(
         usedNames,
         `characters/${toSafeExportName(String(charData?.name ?? "character"), `character-${index + 1}`)}`,
         "json",
       ),
-      Buffer.from(JSON.stringify({ spec: "chara_card_v2", spec_version: "2.0", data: charData }, null, 2), "utf8"),
+      { spec: "chara_card_v2", spec_version: "2.0", data: charData },
     );
   }
 
@@ -168,38 +168,29 @@ export async function buildCompatibleProfileZip(db: DB) {
     } = persona as Record<string, unknown>;
     // The wardrobe as an object with its pictures embedded, like a persona's own export (#10239).
     const personaData = await embedExportedWardrobeImages(flatPersona, exportBudget);
-    zip.addFile(
+    yield file(
       uniqueExportName(
         usedNames,
         `personas/${toSafeExportName(String(personaData.name ?? "persona"), `persona-${index + 1}`)}`,
         "json",
       ),
-      Buffer.from(JSON.stringify(personaData, null, 2), "utf8"),
+      personaData,
     );
   }
 
   for (const [index, lorebook] of (Array.isArray(data.lorebooks) ? data.lorebooks : []).entries()) {
-    zip.addFile(
+    yield file(
       uniqueExportName(
         usedNames,
         `lorebooks/${toSafeExportName(String(lorebook.name ?? "lorebook"), `lorebook-${index + 1}`)}`,
         "json",
       ),
-      Buffer.from(
-        JSON.stringify(
-          buildCompatibleLorebookExport({
-            ...lorebook,
-            entries: await embedLorebookImages(lorebook.entries ?? [], exportBudget),
-          }),
-          null,
-          2,
-        ),
-        "utf8",
-      ),
+      buildCompatibleLorebookExport({
+        ...lorebook,
+        entries: await embedLorebookImages(lorebook.entries ?? [], exportBudget),
+      }),
     );
   }
-
-  return zip;
 }
 
 function resolveProfileExportFilePath(dataDir: string, filePath: unknown) {
@@ -377,17 +368,58 @@ export async function buildNativeProfileJsonExport(
   return { body, bytes: bodyBytes };
 }
 
-/** The profile ZIP in a temporary folder, which the caller removes once the download is sent. */
-export async function writeProfileZipExport(db: DB) {
-  const { dir: tempDir, path: archivePath } = await createTemporaryArchivePath(
-    "marinara-profile-export-",
-    "marinara-profile.zip",
-  );
+/** The profile JSON as buildNativeProfileJsonExport makes it. Throws the refusal that offers the ZIP when it is too large. */
+export async function profileJsonExport(db: DB) {
+  const profileJson = await buildNativeProfileJsonExport(db);
+  if (!("tooLarge" in profileJson)) return profileJson;
+  throw new ProfileExportRefusedError({
+    error: "Profile export is too large for JSON",
+    code: "PROFILE_EXPORT_JSON_TOO_LARGE",
+    message: "This profile is too large for the JSON profile exporter. Export it as a profile ZIP instead.",
+    fallbackFormat: "zip",
+    ...profileJson.tooLarge,
+  });
+}
+
+/** Writes the profile ZIP. What it can't hold is too many files: its list of them has a limit, their size has none. */
+async function writeProfileZip(db: DB, filePath: string) {
   try {
-    await writeNativeProfileZip(db, archivePath);
-    return { tempDir, archivePath, size: await archiveFileSize(archivePath) };
+    await writeNativeProfileZip(db, filePath);
   } catch (err) {
-    await removeTemporaryFolder(tempDir).catch(() => {});
-    throw err;
+    if (!(err instanceof ProfileArchiveTooLargeError)) throw err;
+    logger.warn(err, "[backup] The profile does not fit a profile ZIP");
+    throw new ProfileExportRefusedError({
+      error: "Profile ZIP export is too large",
+      code: "PROFILE_EXPORT_TOO_LARGE",
+      message:
+        "This profile has too many files for a profile export. Use Download Backup instead. Import Profile accepts that file too.",
+    });
   }
+}
+
+export type ProfileExportFormat = "native" | "compatible" | "zip";
+
+/** Export Profile's file in one of its formats. */
+export function profileExportDownload(db: DB, format: ProfileExportFormat): DownloadContent {
+  const file = {
+    native: {
+      filename: "marinara-profile.json",
+      contentType: "application/json; charset=utf-8",
+      write: async (filePath: string) => {
+        const { body } = await profileJsonExport(db);
+        await writeArchiveStream(toByteStream(singleChunk(body)), filePath);
+      },
+    },
+    compatible: {
+      filename: "marinara-compatible-export.zip",
+      contentType: "application/zip",
+      write: (filePath: string) => writeArchiveStream(toByteStream(streamZip(compatibleProfileFiles(db))), filePath),
+    },
+    zip: {
+      filename: "marinara-profile.zip",
+      contentType: "application/zip",
+      write: (filePath: string) => writeProfileZip(db, filePath),
+    },
+  }[format];
+  return { kind: "profile", format, feature: "Profile export", folderPrefix: "marinara-profile-export-", ...file };
 }

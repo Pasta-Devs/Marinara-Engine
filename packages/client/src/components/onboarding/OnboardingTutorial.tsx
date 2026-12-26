@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -70,7 +71,7 @@ interface TourStep {
   docsLanguagePicker?: boolean;
   /** Professor Mari sprite to display */
   sprite?: { pose: MariPose; flip?: boolean };
-  /** Body used instead of bodyKey when this step's control is not on screen (a phone-width screen; for Float, also a narrow window or Chats already floating; for a top-bar button, when it is in the bar's menu) */
+  /** Body used instead of bodyKey in the phone shell (for Float, also in a narrow window or with Chats already floating; for Chats, only when its button is in the bar's menu, which the text explains) */
   phoneBodyKey?: string;
 }
 
@@ -228,6 +229,7 @@ const STEPS: TourStep[] = [
     target: "panel-connections",
     titleKey: "onboarding.finish.title",
     bodyKey: "onboarding.finish.body",
+    phoneBodyKey: "onboarding.finish.phoneBody",
     side: "bottom",
     openPanel: "connections",
     sprite: { pose: "greet" },
@@ -589,8 +591,10 @@ function TourCardContent({
   step,
   currentStep,
   isLast,
+  onBack,
   onNext,
   onSkip,
+  pressedRef,
   pickerSlot,
   flipSprite,
   menuHighlighted,
@@ -599,8 +603,11 @@ function TourCardContent({
   step: number;
   currentStep: TourStep;
   isLast: boolean;
+  onBack: () => void;
   onNext: () => void;
   onSkip: () => void;
+  /** The button that led to this step; it went with its card, and the focus with it. */
+  pressedRef: RefObject<"back" | "next" | null>;
   /** Mari faces what the step shows (spriteFlipFor). */
   flipSprite: boolean;
   /** The step's button is in the top bar's menu, whose button is highlighted instead. */
@@ -613,19 +620,30 @@ function TourCardContent({
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const { poses } = useMariAppearancePack();
-  // The phone shell (landscape too) has no search field to point at; the same step tells the user about the pull-down.
+  // The phone shell (landscape too) has no search field and no keyboard; the same steps name the pull-down instead.
   const mobileShell = useMatchMedia(MOBILE_SHELL_MEDIA_QUERY);
   // #10224: the Float button is only in the docked Chats header, on a screen where panels can float.
   const floatAvailable = usePanelFloatAvailable();
   const chatsFloating = useUIStore((s) => selectPanelFloat(s, "chats").presentation === "float");
-  const controlMissing = isTopbarTourTarget(currentStep.target)
-    ? menuHighlighted
-    : mobileShell || (currentStep.target === "sidebar-float" && (!floatAvailable || chatsFloating));
+  // Chats' phone text explains the bar's menu, which a tablet or a sideways phone does not have.
+  const controlMissing =
+    currentStep.target === "sidebar-toggle"
+      ? menuHighlighted
+      : mobileShell || (currentStep.target === "sidebar-float" && (!floatAvailable || chatsFloating));
   const bodyKey = currentStep.phoneBodyKey && controlMissing ? currentStep.phoneBodyKey : currentStep.bodyKey;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");
   const localizedTitle = resolveTourStepTitle(currentStep, localizeUi, localize);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  // The focus went with the card before, so the same button of this one takes it (Next on the first, which has no
+  // Back), without a scroll that would hide the top of a long card.
+  useEffect(() => {
+    if (!pressedRef.current || (document.activeElement ?? document.body) !== document.body) return;
+    const button = pressedRef.current === "back" ? backRef.current : null;
+    (button ?? nextRef.current)?.focus({ preventScroll: true });
+  }, [pressedRef]);
   return (
     <>
       {/* Professor Mari sprite */}
@@ -684,14 +702,21 @@ function TourCardContent({
       </div>
 
       {/* Buttons */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <button onClick={onSkip} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
           {localize(step === 0 ? "Skip Tutorial" : "Skip")}
         </button>
-        <button onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
-          {localize(isLast ? "Get Started" : "Next")}
-          {!isLast && <ChevronRight size="0.75rem" />}
-        </button>
+        <div className="flex items-center gap-2">
+          {step > 0 && (
+            <button ref={backRef} type="button" onClick={onBack} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
+              {localizeUi("onboarding.actions.back")}
+            </button>
+          )}
+          <button ref={nextRef} onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
+            {localize(isLast ? "Get Started" : "Next")}
+            {!isLast && <ChevronRight size="0.75rem" />}
+          </button>
+        </div>
       </div>
     </>
   );
@@ -736,6 +761,7 @@ function OnboardingTutorialInner() {
   const stillTimerRef = useRef<number>(0);
   const stillFramesRef = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
+  const pressedRef = useRef<"back" | "next" | null>(null);
 
   const currentStep = STEPS[step];
   const isLast = step === STEPS.length - 1;
@@ -925,9 +951,16 @@ function OnboardingTutorialInner() {
       commitDocsLanguage();
       finish();
     } else {
-      setStep((s) => s + 1);
+      pressedRef.current = "next";
+      // A second tap, or a held Enter, can still reach the card that is leaving.
+      setStep((s) => Math.min(STEPS.length - 1, s + 1));
     }
   }, [isLast, commitDocsLanguage, finish]);
+
+  const back = useCallback(() => {
+    pressedRef.current = "back";
+    setStep((s) => Math.max(0, s - 1));
+  }, []);
 
   const isCentered = phoneLayout !== null || currentStep.centerCard || !currentStep.target || !targetRect;
   const centeredTopOffset = getTutorialTopOffset();
@@ -1022,8 +1055,10 @@ function OnboardingTutorialInner() {
                 step={step}
                 currentStep={currentStep}
                 isLast={isLast}
+                onBack={back}
                 onNext={next}
                 onSkip={finish}
+                pressedRef={pressedRef}
                 pickerSlot={pickerSlot}
                 flipSprite={flipSprite}
                 menuHighlighted={menuHighlighted}
@@ -1052,8 +1087,10 @@ function OnboardingTutorialInner() {
               step={step}
               currentStep={currentStep}
               isLast={isLast}
+              onBack={back}
               onNext={next}
               onSkip={finish}
+              pressedRef={pressedRef}
               pickerSlot={pickerSlot}
               flipSprite={flipSprite}
               menuHighlighted={menuHighlighted}

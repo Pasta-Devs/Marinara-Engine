@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { videoPreview } from "../../lib/video-preview";
 import { useUIStore } from "../../stores/ui.store";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
@@ -39,7 +40,7 @@ export function ChatWindowWelcomeModal({
       <div data-chat-window-intro className="space-y-4">
         <video
           data-chat-window-intro-video
-          src="/tutorials/chat-layout.mp4"
+          {...videoPreview("/tutorials/chat-layout.mp4")}
           aria-label={t("chatWindowIntro.videoLabel")}
           controls
           playsInline
