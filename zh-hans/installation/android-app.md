@@ -50,6 +50,8 @@ Marinara Engine 的 Android 应用可以独立在你的手机或平板上运行 
 3. 点击 **Connect**(连接)。
 4. Marinara 要求登录时，登录即可。
 
+Marinara 前面的[登录代理](../REMOTE_ACCESS.md#login-proxies-forward-auth)可以在应用里显示自己的登录页面，但 Google 的登录页面无法在应用里打开。
+
 点击 **Scan** 时，应用会请求使用相机。在 Android 17 及更新版本上，Android 第一次还会询问 **Nearby devices**(附近的设备) 权限。请允许它，否则应用无法访问你的网络。
 
 ### 在手机和其他设备之间切换

@@ -50,6 +50,8 @@ Sorg zuerst dafür, dass das andere Gerät dein Handy hereinlässt und eine Anme
 3. Tipp auf **Connect** (Verbinden).
 4. Melde dich an, wenn Marinara nach der Anmeldung fragt.
 
+Ein [Login-Proxy](../REMOTE_ACCESS.md#login-proxies-forward-auth) vor Marinara kann seine eigene Anmeldeseite in der App zeigen, die Anmeldeseite von Google lässt sich dort aber nicht öffnen.
+
 Tippst du auf **Scan**, bittet die App um Zugriff auf die Kamera. Ab Android 17 fragt Android beim ersten Mal außerdem nach **Nearby devices** (Geräte in der Nähe). Erlaub es, denn sonst erreicht die App dein Netzwerk nicht.
 
 ### Zwischen deinem Handy und einem anderen Gerät wechseln

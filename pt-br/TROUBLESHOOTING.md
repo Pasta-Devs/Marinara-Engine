@@ -430,7 +430,7 @@ Estes problemas são do [aplicativo Android](installation/android-app.md), `mari
 | **Android keeps the app off your network.** (O Android não deixa o aplicativo acessar a sua rede.) | Toque em **Open the app's settings** (abrir as configurações do aplicativo). Nas permissões, permita **Nearby devices** (dispositivos por perto). Depois toque em **Try again**. |
 | **This phone does not trust the Engine's certificate.** (Este celular não confia no certificado do Engine.) | Use um certificado de uma autoridade confiável, ou um endereço `http://` na sua rede doméstica. |
 | Uma resposta é cortada quando você sai do aplicativo | Veja [Sair do aplicativo durante uma resposta](installation/android-app.md#leave-the-app-during-a-reply). |
-| Uma página de login de outro site abre no navegador, e o aplicativo continua desconectado | O navegador não compartilha o login dele com o aplicativo. Use o login do próprio Marinara. |
+| A página de login do Google não abre quando você entra por um proxy de login | O Google só mostra essa página em um navegador. Escolha outra forma de entrar ou use o login do próprio Marinara. |
 | Um arquivo JSON é grande demais para importar | No Marinara de onde ele veio, use **Download Backup** (baixar o backup) e depois importe esse arquivo ZIP. |
 | `Import failed: ENOSPC: no space left on device` | A importação precisa de cerca de duas vezes o tamanho do arquivo em espaço livre. Libere espaço e importe de novo. |
 
