@@ -308,13 +308,16 @@ const NOTHING_SEEN: PageView = {
   hidden: false,
 };
 
-/** @param beside the card stands beside a screen of the app: the panels at the side stay free */
-function getStage(phone: boolean, beside: boolean): Box {
+/**
+ * @param beside the card stands beside a screen of the app: the panels at the side stay free
+ * @param typing the on-screen keyboard is up: the card may cover the top bar, which nobody uses then
+ */
+function getStage(phone: boolean, beside: boolean, typing: boolean): Box {
   const edge = phone ? 12 : 16;
   const bar = beside ? document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect() : undefined;
   const viewport = window.visualViewport;
   const left = Math.max(bar?.left ?? 0, 0) + edge;
-  const top = getTutorialTopOffset();
+  const top = typing && bar ? Math.max(bar.top, viewport?.offsetTop ?? 0) + 8 : getTutorialTopOffset();
   const end = Math.min(window.innerHeight, viewport ? viewport.offsetTop + viewport.height : Infinity);
   return {
     left,
@@ -352,8 +355,8 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       failed: isOnPage(card.fails),
     };
     const phone = getPhoneLayout();
-    const stage = getStage(phone !== null, !!card.targets);
     const typing = document.documentElement.hasAttribute("data-mari-software-keyboard-open");
+    const stage = getStage(phone !== null, !!card.targets, typing);
     const line =
       typing && document.activeElement instanceof HTMLInputElement
         ? document.activeElement.getBoundingClientRect()
