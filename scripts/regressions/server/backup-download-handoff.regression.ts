@@ -2,8 +2,8 @@
 // and hands the browser a one-time link, and the file downloads once. Closing the server while a job is still preparing
 // waits for it, then removes its temporary files, and a job nobody fetched goes after an hour. A backup made right after
 // a write holds that row in its storage files, and leaves out the message index a start keeps in the storage folder. A
-// profile that its export does not fit gets an answer that names what does (#11684). The Settings panel side and the
-// HEAD rule read source.
+// profile that its export does not fit gets an answer that names what does (#11684). When two pages wait for one file,
+// the page that comes second hears that the file was handed over. The Settings panel side and the HEAD rule read source.
 import assert from "node:assert/strict";
 import AdmZip from "adm-zip";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -102,6 +102,16 @@ for (const source of [handlerSource, waitSource]) {
 
     answers = [started, () => Response.json({ error: "Download not found or expired" }, { status: 404 })];
     await assert.rejects(prepareDownload("/backup/download/start"), /not found or expired/u);
+
+    const handedOver = { status: "handed-over", filename: "marinara-profile.zip" };
+    for (const path of ["/backup/export-profile/start?format=zip", "/backup/download/start"]) {
+      answers = [started, () => Response.json(handedOver)];
+      assert.deepEqual(
+        await prepareDownload(path),
+        handedOver,
+        "a file another page fetched ends the wait, not in error",
+      );
+    }
   } finally {
     mock.timers.reset();
     page.window = window;
@@ -179,11 +189,17 @@ const waitUntilGone = async (path: string, message: string) => {
     assert.equal(existsSync(folders.at(-1)!), false, "a failed preparation leaves no file behind");
 
     held = Promise.resolve();
-    assert.equal(
-      (await jobs.start(content({ format: "native" })))?.status,
-      "preparing",
-      "a failure frees the next export",
-    );
+    const next = await jobs.start(content({ format: "native" }));
+    assert.equal(next?.status, "preparing", "a failure frees the next export");
+
+    await jobs.get(next!.jobId)!.workPromise;
+    jobs.release(next!.jobId);
+    assert.equal(jobs.get(next!.jobId), undefined, "a file is handed over once");
+    assert.equal(jobs.handedOver(next!.jobId)?.filename, "export.zip", "and a page that still waits for it hears so");
+    mock.timers.tick(65 * 60 * 1_000);
+    assert.equal(jobs.handedOver(next!.jobId), undefined, "for an hour");
+    assert.ok(existsSync(folders.at(-1)!), "its folder belongs to the reply, which can send a large file for longer");
+    await rm(folders.at(-1)!, { recursive: true });
   } finally {
     await jobs.close();
     mock.timers.reset();
@@ -270,6 +286,11 @@ try {
   assert.equal(file.rawPayload.subarray(0, 2).toString("latin1"), "PK", "the download is a ZIP archive");
   const again = await app.inject({ method: "GET", url: status.downloadUrl });
   assert.equal(again.statusCode, 404, "a prepared backup downloads only once");
+  assert.deepEqual(
+    await finishedStatus(startedJobId),
+    { status: "handed-over", filename: status.filename },
+    "another page that still waits for the backup hears that it was handed over",
+  );
 
   // Export Profile takes the same path. Its three files hold what the one request for the whole file answers with.
   const db = await getDB();
@@ -318,12 +339,16 @@ try {
     const onDisk = written.find(({ bytes }) => bytes.equals(download.rawPayload));
     assert.ok(onDisk, `the ${format} download is the file the job wrote, byte for byte`);
     assert.equal((await app.inject({ method: "GET", url: exportStatus.downloadUrl! })).statusCode, 404, "once");
-    const opened = await app.inject({
-      method: "GET",
-      url: exportStatus.downloadUrl!,
-      headers: { "sec-fetch-mode": "navigate" },
-    });
-    assert.deepEqual([opened.statusCode, opened.body], [204, ""], "a page that opens a used link stays as it is");
+    // Over plain HTTP from another device, a browser sends no Sec-Fetch-Mode.
+    for (const headers of [{ "sec-fetch-mode": "navigate" }, { accept: "text/html,application/xhtml+xml,*/*;q=0.8" }]) {
+      const opened = await app.inject({ method: "GET", url: exportStatus.downloadUrl!, headers });
+      assert.deepEqual([opened.statusCode, opened.body], [204, ""], "a page that opens a used link stays as it is");
+    }
+    assert.deepEqual(
+      await finishedStatus((exportStarted.json() as { jobId: string }).jobId),
+      { status: "handed-over", filename },
+      "another page that still waits for the export hears that it was handed over",
+    );
     await waitUntilGone(join(tmpdir(), onDisk.folder), "a sent export leaves no temporary folder");
 
     const whole = await readExport(format);
@@ -361,6 +386,11 @@ try {
     );
     assert.equal((await get(downloadUrl!, visitor)).statusCode, 200, "and does not use up the right one");
     assert.notEqual((await get(downloadUrl!, visitor)).statusCode, 200, "a used link fetches nothing");
+    assert.equal(
+      (await get(`/api/backup/download/status/${remoteJobId}`, visitor)).statusCode,
+      403,
+      "nor does its status answer without the secret",
+    );
   } finally {
     for (const [key, value] of Object.entries(environment)) {
       if (value === undefined) delete process.env[key];

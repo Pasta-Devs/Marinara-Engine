@@ -99,6 +99,8 @@ export function createDownloadJobs() {
   const jobs = new Map<string, DownloadJob>();
   /** The download being prepared, by its kind, from the request that started it on. */
   const active = new Map<DownloadContent["kind"], { format?: string; started: Promise<Started> }>();
+  /** The files handed over in the last hour. Another page that waits for one hears that instead of an error. */
+  const handedOver = new Map<string, { filename: string; at: number }>();
   const removeJob = async (jobId: string) => {
     const job = jobs.get(jobId);
     if (job?.status === "preparing") return;
@@ -118,6 +120,7 @@ export function createDownloadJobs() {
         }
         if ((job.completedAt ?? job.createdAt) < cutoff) void removeJob(jobId);
       }
+      for (const [jobId, { at }] of handedOver) if (at < cutoff) handedOver.delete(jobId);
     },
     5 * 60 * 1_000,
   );
@@ -170,6 +173,7 @@ export function createDownloadJobs() {
 
   return {
     get: (jobId: string) => jobs.get(jobId),
+    handedOver: (jobId: string) => handedOver.get(jobId),
 
     /** Starts preparing a download, or joins the one of its kind being prepared. Null when that one has another format. */
     async start(content: DownloadContent): Promise<Started | null> {
@@ -182,6 +186,8 @@ export function createDownloadJobs() {
 
     /** Hands a ready job's file to its download: the job leaves the list, and the reply removes its folder. */
     release(jobId: string) {
+      const job = jobs.get(jobId);
+      if (job) handedOver.set(jobId, { filename: job.content.filename, at: Date.now() });
       jobs.delete(jobId);
     },
 

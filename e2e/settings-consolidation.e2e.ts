@@ -454,6 +454,28 @@ test("Export Profile gives the finished file to the browser and names Download B
     );
     await exportNative();
     await expect(page.getByText(catalog["settings.transfer.exportProfile.tooManyFiles"])).toBeVisible();
+
+    // Two pages can wait for one file. The other one fetched it, so this one says so and stops waiting.
+    await page.unroute("**/api/backup/download/status/many");
+    await page.route("**/api/backup/download/status/many", (route) =>
+      route.fulfill({ json: { status: "handed-over", filename: "marinara-profile.json" } }),
+    );
+    await page.route("**/api/backup/download/start", (route) =>
+      route.fulfill({ status: 202, json: { jobId: "many", status: "preparing" } }),
+    );
+    const elsewhere = page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: catalog["settings.transfer.downloadStartedElsewhere"] });
+    const backupButton = pane.getByRole("button", { name: "Download Backup", exact: true });
+    for (const [waiting, start] of [
+      [button, exportNative],
+      [backupButton, () => backupButton.click()],
+    ] as const) {
+      await start();
+      await elsewhere.locator("[data-close-button]").click();
+      await expect(elsewhere).toHaveCount(0);
+      await expect(waiting).toBeEnabled();
+    }
     await page.unroute("**/api/backup/export-profile/start?*");
 
     const url = page.url();

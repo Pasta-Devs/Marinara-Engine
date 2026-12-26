@@ -299,7 +299,11 @@ export async function backupRoutes(app: FastifyInstance) {
       const job = downloads.get(req.params.jobId);
       const feature = job?.content.feature ?? "Backup download";
       if (!requirePrivilegedAccess(req, reply, { feature })) return;
-      if (!job) return notFound(reply, "Download not found or expired");
+      if (!job) {
+        const handedOver = downloads.handedOver(req.params.jobId);
+        if (!handedOver) return notFound(reply, "Download not found or expired");
+        return reply.send({ status: "handed-over", filename: handedOver.filename });
+      }
       return reply.send({
         status: job.status,
         filename: job.content.filename,
@@ -322,8 +326,10 @@ export async function backupRoutes(app: FastifyInstance) {
       const jobId = req.params.jobId;
       const job = downloads.get(jobId);
       // Two pages can wait for one file. The page that opens the link second stays as it is: on a 204 a browser leaves
-      // nowhere, where an error would take the place of the app.
-      if (!job && req.headers["sec-fetch-mode"] === "navigate") return reply.status(204).send();
+      // nowhere, where an error would take the place of the app. A browser names a page load in Sec-Fetch-Mode only over
+      // HTTPS or on this computer, and the iPhone app leaves that header out, but every page load asks for HTML.
+      const pageLoad = req.headers["sec-fetch-mode"] === "navigate" || req.headers.accept?.includes("text/html");
+      if (!job && pageLoad) return reply.status(204).send();
       const feature = job?.content.feature ?? "Backup download";
       const oneTimeCapabilityAuthorized = job
         ? isPreparedBackupDownloadTokenValid(job.downloadToken, req.query.token)

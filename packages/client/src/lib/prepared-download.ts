@@ -4,7 +4,8 @@
 import { api, ApiError, requestTimeoutSignal } from "./api-client";
 
 export type PreparedDownload = {
-  status: "preparing" | "ready" | "failed";
+  /** "handed-over": another page that waited for the same file fetched it first, and its link works once. */
+  status: "preparing" | "ready" | "failed" | "handed-over";
   filename: string;
   /** Of a ready file. */
   downloadUrl?: string;
@@ -18,7 +19,7 @@ const GIVE_UP_AFTER_MS = 60 * 60 * 1_000;
 /** Neither request waits for the file itself, so one without an answer by then is lost. */
 const answerSoon = () => ({ signal: requestTimeoutSignal(60_000) });
 
-/** Starts a file at `startPath` and waits until it is ready or failed. Null when that takes more than an hour. */
+/** Starts a file at `startPath` and waits until it is ready, failed or gone. Null when that takes more than an hour. */
 export async function prepareDownload(startPath: string): Promise<PreparedDownload | null> {
   const started = await api.post<{ jobId: string }>(startPath, undefined, answerSoon());
   const deadline = Date.now() + GIVE_UP_AFTER_MS;

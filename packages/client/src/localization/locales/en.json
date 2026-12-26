@@ -9802,6 +9802,7 @@
   "settings.timeouts.video": "Video generation",
   "settings.transfer.automaticBackup.location": "Marinara saves the latest backup as marinara-automatic-backup.zip in DATA_DIR/backups. Docker defaults to /app/data. On Android, use Download Backup to save a copy you can open.",
   "settings.transfer.automaticBackup.phoneLocation": "The app keeps the latest automatic backup in its own storage. Use Download Backup to save a copy you can open.",
+  "settings.transfer.downloadStartedElsewhere": "Another page already started this download. Start it again if you need the file here too.",
   "settings.transfer.exportProfile.description": "Native format uses JSON, or ZIP for large profiles.",
   "settings.transfer.exportProfile.downloadStarted": "Profile ready. Download started.",
   "settings.transfer.exportProfile.timedOut": "The profile export was not ready after one hour.",

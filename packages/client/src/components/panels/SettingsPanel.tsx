@@ -6597,6 +6597,10 @@ function BackupRestoreSettings() {
     if (file.code === "PROFILE_EXPORT_TOO_LARGE") {
       throw new Error(localizeUi("settings.transfer.exportProfile.tooManyFiles"));
     }
+    if (file.status === "handed-over") {
+      toast.info(localizeUi("settings.transfer.downloadStartedElsewhere"));
+      return null;
+    }
     if (!file.downloadUrl) {
       throw new Error(file.error || localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
     }
@@ -6635,6 +6639,10 @@ function BackupRestoreSettings() {
       if (!status) throw new Error(localizeUi("ui.panels.advancedsettings.backupPreparationTimedOut"));
       if (status.status === "failed") {
         throw new Error(status.error || localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
+      }
+      if (status.status === "handed-over") {
+        toast.info(localizeUi("settings.transfer.downloadStartedElsewhere"));
+        return;
       }
       if (!status.downloadUrl) {
         throw new Error(localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
