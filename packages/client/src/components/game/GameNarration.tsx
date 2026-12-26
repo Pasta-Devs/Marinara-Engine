@@ -1676,10 +1676,10 @@ export function GameNarration({
   // A newer turn saved without visible text (a command anchor) is the turn now in play: an older reply's notice, and
   // its Regenerate, would point at a turn whose effects are already behind the newer one.
   const newerHiddenTurn = useMemo(() => {
-    if (!latestAssistant) return null;
+    // With no visible reply yet (an opening turn that told nothing), any hidden turn is the newest one.
     for (let i = messages.length - 1; i >= 0; i--) {
       const msg = messages[i]!;
-      if (msg.id === latestAssistant.id) return null;
+      if (msg.id === latestAssistant?.id) return null;
       if ((msg.role === "assistant" || msg.role === "narrator") && !isVisibleGameMessage(msg)) return msg;
     }
     return null;

@@ -807,8 +807,14 @@ try {
     assert.ok(first?.id);
     const readExtra = async () => JSON.parse(String((await chats.getMessage(first.id))?.extra ?? "{}"));
     assert.equal((await readExtra()).gameBrokenTurn, "wordless");
+    // The room reads that hidden anchor; other previews still leave it out.
+    const previewIds = async (wordlessAnchors: boolean) =>
+      (await chats.listMessagePreviews(game.id, 50, { wordlessAnchors })).map((row) => row.id);
+    assert.ok((await previewIds(true)).includes(first.id));
+    assert.ok(!(await previewIds(false)).includes(first.id));
     await saveHiddenCommandAnchor(chats, { ...anchorInput, regenerateMessageId: first.id });
     assert.equal((await readExtra()).gameBrokenTurn ?? null, null, "a regenerated turn drops the old notice");
+    assert.ok(!(await previewIds(true)).includes(first.id));
   }
 
   // ── Wiring ──

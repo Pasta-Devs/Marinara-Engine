@@ -3069,7 +3069,9 @@ export function createChatsStorage(db: DB) {
     },
 
     /** Bounded message snapshots for surfaces that do not need cursors or swipe metadata. */
-    async listMessagePreviews(chatId: string, limit: number) {
+    /** The newest shown messages. With `wordlessAnchors`, also the hidden anchors of Game turns that stopped while
+     *  still thinking, so a room can say such a turn told nothing (their content is never shown). */
+    async listMessagePreviews(chatId: string, limit: number, options: { wordlessAnchors?: boolean } = {}) {
       const rows = await db
         .select()
         .from(messages)
@@ -3077,8 +3079,13 @@ export function createChatsStorage(db: DB) {
           and(
             eq(messages.chatId, chatId),
             ne(messages.role, "system"),
-            stringIsNonBlank(messages.content),
-            jsonFlagsNotTrue(messages.extra, ["hiddenFromUser", "commandOnly"]),
+            or(
+              and(
+                stringIsNonBlank(messages.content),
+                jsonFlagsNotTrue(messages.extra, ["hiddenFromUser", "commandOnly"]),
+              ),
+              options.wordlessAnchors ? like(messages.extra, '%"gameBrokenTurn":"wordless"%') : undefined,
+            ),
           ),
         )
         .orderBy(desc(messages.createdAt), desc(messages.id))
