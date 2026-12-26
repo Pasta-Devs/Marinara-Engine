@@ -2666,8 +2666,14 @@ export function marinaraOddsAgainst(
     out[foe.id] = {
       damage: Math.max(0, Math.round(numbers.damage)) * (effect.hits ?? 1),
       hitChance: Math.round(numbers.hitChance),
-      // Vanish's next-blow bonus is counted as the roll will count it, and kept for that blow.
-      critChance: Math.round(Math.min(100, numbers.critChance + (actor.critNext ? MARINARA_VANISH_CRIT : 0))),
+      // The chance each blow crits. Vanish's bonus goes to the first blow only (a hit spends it), so a several-hit
+      // skill shows the average over its blows; the forecast itself spends nothing.
+      critChance: Math.round(
+        actor.critNext
+          ? (Math.min(100, numbers.critChance + MARINARA_VANISH_CRIT) + numbers.critChance * ((effect.hits ?? 1) - 1)) /
+              (effect.hits ?? 1)
+          : numbers.critChance,
+      ),
     };
   }
   return out;

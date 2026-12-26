@@ -196,6 +196,10 @@ console.log("game-gm-thinking-leak regression passed");
     { content: scene, planning: `${summary}\n\n**Planning the scene**\nI've settled on the inn.` },
     "the scene behind it stays",
   );
+  const building = "**Building the response**\n\nI am drafting the narration and checking command syntax.";
+  assert.deepEqual(extractLeadingGmPlanning(building), { content: "", planning: building }, "a doing, not a noun");
+  const crafting = "I am crafting the response to the player in the requested narrative format.";
+  assert.deepEqual(extractLeadingGmPlanning(crafting), { content: "", planning: crafting }, "the reply's own writing");
   // The same with no title over it (company campaign, 2026-12-23).
   const untitled = "I am verifying the exact syntax for our resource adjustments and the scene that follows.";
   assert.deepEqual(extractLeadingGmPlanning(untitled), { content: "", planning: untitled }, "nor is one with no title");
@@ -273,6 +277,16 @@ assert.equal(
   null,
   "a note the story hands over is read",
 );
+assert.equal(
+  gameBrokenTurn("[Note: I am Claude, the archivist. Meet me at dawn.]", told),
+  null,
+  "a note's writer is no model speaking as itself",
+);
+{
+  const started = Date.now();
+  gameBrokenTurn(`${'**[npc: name="Guard"]**'.repeat(40)}\nThe gate opens.`, silent);
+  assert.ok(Date.now() - started < 200, "many bold tags are checked in linear time");
+}
 assert.equal(gameBrokenTurn(`${"The road goes on. ".repeat(90)}And on`, silent), null);
 assert.equal(
   unclosedThinking("<think>\nCurrent state: Day 76, 00:07 (midnight) in Zandorhold ("),
