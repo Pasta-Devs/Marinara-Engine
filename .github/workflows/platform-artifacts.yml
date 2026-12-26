@@ -81,6 +81,21 @@ jobs:
         run: choco install nsis --yes --no-progress
       - name: Exercise launcher dependency handoff and data preservation
         run: pnpm regression:launcher-update
+      # Temporary (#11747), removed before review.
+      - name: Probe a build started behind a junction
+        if: always() && runner.os == 'Windows'
+        shell: cmd
+        run: |
+          mklink /J "%RUNNER_TEMP%\linked install" "%GITHUB_WORKSPACE%"
+          node -p "'--import=' + url.pathToFileURL('junction-probe.mjs').href" > "%RUNNER_TEMP%\node-options.txt"
+          set /p NODE_OPTIONS=<"%RUNNER_TEMP%\node-options.txt"
+          call "%RUNNER_TEMP%\linked install\junction-probe.bat" corepack full
+          call "%RUNNER_TEMP%\linked install\junction-probe.bat" pnpm shared
+          call "%RUNNER_TEMP%\linked install\junction-probe.bat" npx shared
+          call "%RUNNER_TEMP%\linked install\junction-probe.bat" corepack root
+          set "NODE_OPTIONS="
+          node junction-probe.mjs server "%RUNNER_TEMP%\linked install"
+          node junction-probe.mjs server "%GITHUB_WORKSPACE%"
       - name: Exercise restart ownership
         id: restart-source
         env:
