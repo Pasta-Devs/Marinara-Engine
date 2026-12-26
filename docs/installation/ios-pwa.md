@@ -12,9 +12,13 @@ Run Marinara on one of these and keep it running:
 
 The [Android app](android-app.md) cannot serve other devices.
 
+<a id="quick-path"></a>
+<a id="connect-from-safari"></a>
+<a id="find-the-address-yourself"></a>
+
 ## Open Marinara in Safari
 
-1. Follow [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet) on the server device: set a login and find the address under **Settings → Advanced → Access**.
+1. Follow [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet) on the server device: set a login and find the address under **Settings → Advanced → Access**. If it shows no address, see [Find the address yourself](../REMOTE_ACCESS.md#find-the-address-yourself).
 2. On your iPhone or iPad, scan the QR code with the camera, or open **Safari** and go to the address, for example `http://192.168.1.42:7860`.
 3. Sign in with the server's username and password. If you see a setup page instead, type the one-time setup code from the server's log and choose a username and password.
 

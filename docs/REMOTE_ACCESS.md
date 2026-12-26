@@ -62,7 +62,7 @@ To protect your data, a fresh Marinara install refuses connections from other de
 
 1. Loopback (`127.0.0.1` or `::1`), the machine running the server itself. Visitors that a reverse proxy or tunnel on the same machine passes along do not count; see [Reverse proxies and tunnels on the same computer](#reverse-proxies-and-tunnels-on-the-same-computer).
 2. Tailscale devices in your tailnet. Tailscale is a private network tool, and its addresses use the `100.64.0.0/10` range.
-3. Docker clients on the same host. Marinara recognizes the container's own networks and its exact default gateway, which also covers Docker Desktop and custom address pools.
+3. Docker clients on the same host. Marinara recognizes the container's own networks and its exact default gateway, which also covers Docker Desktop and custom address pools, and only while no login, `IP_ALLOWLIST` or `TRUSTED_AUTH_PROXY` is set. With `BYPASS_AUTH_DOCKER=true` it also trusts the whole `172.16.0.0/12` bridge range, even after a login is set; see [Access control](CONFIGURATION.md#access-control).
 
 Everything else, such as your phone on the same Wi-Fi or a public-internet client, is blocked until you set a login. A blocked device that opens Marinara in a browser sees a dark setup page. Its title reads **This Marinara Engine install needs a login before remote devices can connect.** The page has a form for the one-time setup code from the server log, so you can set the login from that device.
 

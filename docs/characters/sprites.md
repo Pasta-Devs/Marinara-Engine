@@ -30,6 +30,8 @@ You can upload PNG, JPEG, GIF, WebP, AVIF and SVG images. Transparent PNG files 
 3. Click **Upload images**, browse into your folder and select its images. You can select several together.
 4. In **Import images**, click **Import**. **Cancel** adds nothing.
 
+<a id="upload-a-whole-folder"></a>
+
 Each file name becomes the sprite's name (its label). Open a sprite to rename it later. The new sprites appear in the grid, outside any folder. Subfolders are not scanned, so to upload a whole folder, open it in the file picker and select all its images. Use **New folder** to organize the imported sprites.
 
 To add one sprite for a common expression, click a name next to **Quick add:** in **Add sprites** and pick the image.
@@ -172,6 +174,8 @@ You get a zip with the sprite files and a `catalog.json` for labels and folders.
 - [2D and 3D Avatars](../agents/avatars.md#making-an-avatar-from-a-sprite): build a 2D talking avatar from your sprites.
 - [Wardrobe: Outfits and Transformations](wardrobe.md): link a sprite folder to an outfit.
 - [Downloadable Agents Reference](../agents/built-in-agents.md)
+
+<a id="reference-for-developers-sprite-api-and-links"></a>
 
 ## For developers: sprite API and links
 

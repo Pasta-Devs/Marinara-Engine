@@ -235,6 +235,8 @@ Upgrading replaces the app code, not your data folder or the `marinara-data` vol
 - **Connected chats.** Links made before the **Out of character** / **Part of the story** choice keep working. They count as part of the story if **Time together** or **Allow character DMs** was on, and as out of character if not. See [Connected Chats](chats/connected-chats.md).
 - **Interface language.** UI language packs are a separate, manual download. On the first upgrade from bundled translations, the interface returns to English. Choose your language again in **Settings → General → Language**. Later updates keep downloaded packs. Use **Refresh language pack** for new translations. Missing translations show English.
 
+<a id="updating-from-250"></a>
+
 ## Shared servers after an update
 
 The update steps are the same for a server that other devices or people use. After updating from 2.5.0 or older, check these points:

@@ -22,6 +22,8 @@ She smiles Hello there.
 
 Your global scripts live on the **Regexes** tab of the **Presets** panel.
 
+<a id="creating-a-regex-script"></a>
+
 1. Open **Presets → Regexes** from the top bar.
 2. Click **Create regex**. The full editor opens.
 3. Type a name at the top. A new script is named "New Regex Script".

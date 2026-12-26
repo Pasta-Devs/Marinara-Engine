@@ -26,6 +26,10 @@ The screen shows your party on one side and the enemies on the other. Each fight
 
 How a fight is decided depends on the game's character system. Every new game plays on **MRPG** classes: each fighter fights with their class's stats, skills and gear (see [Battles in an MRPG game](#battles-in-an-mrpg-game)). A **Legacy** game, made before MRPG classes, uses the older Attack and Defense rules in [Reference: Legacy games](#reference-legacy-games). The screens and buttons below are the same for both.
 
+<a id="interrupt-the-gm"></a>
+
+To cut in while the GM is writing, see [Interrupt the GM](getting-started.md#interrupt-the-gm).
+
 ## Play a Turn-Based battle
 
 A Turn-Based battle has no board. All party members take part. You choose the action for one character, the first living party member. The other companions act on their own.
@@ -198,6 +202,8 @@ Rain and storms on open ground damp fire and feed lightning. In a tactical fight
 ## Reference: tactical battles
 
 ### Tactical battles and terrain
+
+<a id="battlefield-scenes"></a>
 
 There are no battlefield settings to fill in when you create a game. Each fight gets its own board, generated from a new seed and the GM's brief for the scene. The GM supplies the environment, formation and a short terrain brief, which can ask for terrain patches and barriers near the center or an edge. Marinara creates the exact tiles and spawn positions, laid out like the kind of place the fight happens in: a forest has trees to hide among, a dungeon has walls and corridors, a city has streets. The accepted battlefield is saved, so a refresh restores that board.
 

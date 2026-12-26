@@ -107,6 +107,8 @@ Settings profiles save these, except **Scenario Override** and automation pins. 
 
 ## Reference
 
+<a id="automate-active-characters-roleplay-merged-only"></a>
+
 ### Automate active characters (Merged only)
 
 In Merged mode every active character's card is in the prompt on every reply. In Roleplay, **Automate active characters** can turn cards on and off for you, so a big cast does not fill the context. It has three options and is **Off** by default.

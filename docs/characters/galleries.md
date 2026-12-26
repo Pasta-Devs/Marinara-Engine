@@ -64,6 +64,8 @@ The prompt sent to the image model is built from the fields in the dialog. To ch
 
 ## Tag a gallery image as a custom emoji or sticker
 
+<a id="manage-a-tagged-image"></a>
+
 Any gallery image can become a custom emoji (a small inline image written as `:name:`) or a sticker (a larger block image written as `sticker:name:`) for Conversation Mode chats. Click the small tag button in the image's top-left corner (tooltip **Tag as emoji or sticker**), then **Make emoji** or **Make sticker**. For the full steps, names and size limits, see [Tag a gallery image as an emoji or sticker](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
 
 A gallery-tagged emoji or sticker works only for that one character or persona, in Conversation Mode chats that include them.

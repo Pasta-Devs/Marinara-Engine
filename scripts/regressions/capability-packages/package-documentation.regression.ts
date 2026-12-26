@@ -193,6 +193,18 @@ try {
     (await reader({ ...context, packageId: "external", documentationUrl: "https://example.org/README.md" })).status,
     "unavailable",
   );
+  // A package that still links a moved guide reads it, and links it, at the new place.
+  await mkdir(join(root, "docs", "settings"), { recursive: true });
+  await writeFile(join(root, "docs", "settings", "features.md"), "# Feature Switches\n\n## Retry\nTry again.\n");
+  const moved = await reader({
+    ...context,
+    packageId: "moved-guide",
+    documentationUrl: "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/configuration/features.md#retry",
+  });
+  assert.equal(moved.status, "available");
+  assert.match(moved.content!, /Try again/u);
+  assert.equal(moved.enginePath, "docs/settings/features.md");
+  assert.match(moved.sourceUrl!, /\/docs\/settings\/features\.md$/u);
   console.log(
     "Package documentation: published hashes, headings, URL boundaries, channel/version isolation, legacy and offline reads passed.",
   );

@@ -256,6 +256,8 @@ On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each r
 
 **Character references without their art style** sends those pictures as NovelAI's Character reference instead of Character & Style, so the pictures carry who the character is and what they wear, and your prompt's style tags set the look. It also covers the avatar pictures sent when you generate an outfit in a character's wardrobe, and the characters that agent packages such as Otome Hearth draw. It is off by default and applies to V5 only.
 
+<a id="queue-media-generation-requests"></a>
+
 ## Queue image and video requests
 
 The **Queue image and video requests** toggle is in **Settings → Images & Video → Overall Generations**. It is on by default.

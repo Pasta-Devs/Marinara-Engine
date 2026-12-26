@@ -77,6 +77,8 @@ It is asked like the Built-in model: one yes-or-no word per statement. Statement
 
 The **Built-in decision model** is a purpose-built decision model that Marinara downloads and runs on your computer, beside your chat model. Nothing leaves your computer. It adds its memory use to your chat model's. If you already run a local model, try its decisions first.
 
+<a id="install-one"></a>
+
 To download and turn one on, see [Install the Built-in decision model](local-model.md#install-the-built-in-decision-model). You find it on the **Built-in** tab of the **Connections** panel: click **Built-in model**, then scroll to **Built-in model (decisions)**. When you open **Add** from the **Decision** job, the list also shows **Built-in model**, which opens the same page.
 
 ### Which built-in decision model

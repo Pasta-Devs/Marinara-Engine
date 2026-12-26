@@ -349,6 +349,12 @@ try {
         for (const part of ["the built-in Engine", "It could not be built.", "TS2322"])
           assert.ok(output.includes(part), `${part} in ${output}`);
         assert.ok(output.length < 6_000, "what failed is bounded");
+        assert.ok(!output.includes("leftOut"), "nothing was left out");
+        // After an update of the app: the changes that did not fit are in a folder of the copy, for her to make again.
+        const leftOut = join(copy, "left-out-changes");
+        const after = (await asked("mari source status", { ...state, running: true, problem: null, leftOut })).output;
+        assert.equal(JSON.parse(after.slice(after.indexOf("{"), after.lastIndexOf("}") + 1)).leftOut.folder, leftOut);
+        assert.match(after, /did not fit this one\..*`files\.json` says .*Make each change again/u);
 
         // Not through the route that a terminal's `mari` and other programs use.
         sent.length = 0;

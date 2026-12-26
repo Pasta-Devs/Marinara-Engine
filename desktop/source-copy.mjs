@@ -1,22 +1,28 @@
 // @ts-check
 // Source mode's files (README, "Source mode"): the list of source files that a packaged app carries, the check of a
 // downloaded archive against it, pnpm, the install and the build of a copy, and where a copy is on the disk.
-// source-mode.mjs has the requests, the windows and the person's switch. package.mjs writes the list with listSource.
+// source-mode.mjs has the requests, the windows and the person's switch, and source-changes.mjs what happens to a changed
+// copy after an update of the app. package.mjs writes the list with listSource.
 // The app loads this only once source mode is used.
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { chmod, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmod, mkdir, open, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { Readable } from "node:stream";
+import { pipeline, Readable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
-import { gunzipSync } from "node:zlib";
+import { createGunzip, gunzipSync } from "node:zlib";
 import { renameTrying } from "./take-over.mjs";
 
 const MIB = 1024 * 1024;
 /** The list's name beside this file in a packaged app. A checkout has none, and no source mode. */
 export const LIST_FILE = "source-files.json";
+/**
+ * The folder in a copy with the changes of an earlier copy that did not fit, for Professor Mari to make again. No package
+ * is in it, so no build and no lint looks there, and the next update takes it along as it is.
+ */
+export const LEFT_OUT = "left-out-changes";
 /** The two places of the storage format in the source: the launchers read the first, and the store writes the second. */
 const FORMAT_FILE = "storage-format.json";
 const STORE_FILE = "packages/server/src/db/file-backed-store.ts";
@@ -30,7 +36,7 @@ const BUILD_LIMIT_MS = 60 * 60_000;
 /**
  * @typedef {"no-list" | "no-room" | "room-unknown" | "offline" | "not-found" | "busy" | "answer" | "different" | "pnpm" |
  *   "install" | "build" | "cancelled" | "cut-off" | "stopped" | "late" | "blocked" | "storage" | "gone" | "other-version" |
- *   "other"} SourceReason
+ *   "does-not-fit" | "no-earlier-list" | "other"} SourceReason
  */
 /** Why source mode stopped: source-mode.mjs has the sentence for each reason, and the detail goes to the log. */
 export class SourceError extends Error {
@@ -52,7 +58,7 @@ export class SourceError extends Error {
  *   files: Record<string, [size: number, sha256: string]> }} SourceList
  */
 
-const sha256 = (/** @type {Uint8Array} */ bytes) => createHash("sha256").update(bytes).digest("hex");
+export const sha256 = (/** @type {Uint8Array} */ bytes) => createHash("sha256").update(bytes).digest("hex");
 const TAR_BLOCK = 512;
 
 /**
@@ -169,6 +175,13 @@ export function readList(folder) {
 }
 
 /**
+ * The most bytes that an archive of the source can unpack into. Each file has a header and padding, and some have a pax
+ * header; the folders have headers too.
+ * @param {SourceList} list
+ */
+const mostBytes = ({ bytes, files }) => bytes + Object.keys(files).length * 8 * TAR_BLOCK + MIB;
+
+/**
  * Unpacks an archive of the source into an empty folder and checks it against the list: exactly the listed files, each
  * with its size and hash. An entry is checked before it is written, so nothing lands outside the folder, no link is made
  * and nothing unlisted is kept. Any difference throws, and the caller removes the folder.
@@ -177,10 +190,8 @@ export function readList(folder) {
  */
 export async function unpackSource(chunks, list, folder, onProgress = () => {}) {
   const wanted = new Map(Object.entries(list.files));
-  // Each file has a header and padding, and some have a pax header; the folders have headers too.
-  const limit = list.bytes + wanted.size * 8 * TAR_BLOCK + MIB;
-  let unpacked = 0;
-  for await (const entry of tarEntries(chunks, limit)) {
+  let done = 0;
+  for await (const entry of tarEntries(chunks, mostBytes(list))) {
     if (entry.kind === "folder") continue;
     const path = pathInside(entry.path);
     if (path === null || entry.kind !== "file")
@@ -194,10 +205,57 @@ export async function unpackSource(chunks, list, folder, onProgress = () => {}) 
     const target = join(folder, path);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, bytes, { flag: "wx", mode: entry.executable ? 0o755 : 0o644 });
-    onProgress((unpacked += size));
+    onProgress((done += size));
   }
   const [missing] = wanted.keys();
   if (missing !== undefined) throw new SourceError("different", `${missing} is missing, of ${wanted.size}`);
+}
+
+/**
+ * Writes an archive into a file as it arrives. More bytes than the source has without packing are no archive of it.
+ * @param {AsyncIterable<Uint8Array>} chunks @param {SourceList} list @param {string} file
+ * @param {(bytes: number) => void} [onProgress]
+ */
+export async function saveArchive(chunks, list, file, onProgress = () => {}) {
+  const limit = mostBytes(list);
+  const written = await open(file, "wx");
+  try {
+    let bytes = 0;
+    for await (const chunk of chunks) {
+      bytes += chunk.length;
+      if (bytes > limit) throw new SourceError("different", `the download holds more than ${limit} bytes`);
+      await written.appendFile(chunk);
+      onProgress(bytes);
+    }
+    await written.sync();
+  } finally {
+    await written.close();
+  }
+}
+
+/** The unpacked bytes of an archive on the disk. Errors of reading and of unpacking reach the reader. @param {string} file */
+export const unpacked = (file) => pipeline(createReadStream(file), createGunzip(), () => {});
+
+/**
+ * Files as the app's version has them, from the archive that a copy was made from, by path. Each has to match the list.
+ * Without the archive there are none, and the others of the archive are passed over.
+ * @param {string} archive @param {SourceList} list @param {string[]} paths @returns {Promise<Map<string, Buffer>>}
+ */
+export async function readOriginals(archive, list, paths) {
+  const wanted = new Set(paths);
+  /** @type {Map<string, Buffer>} */
+  const found = new Map();
+  if (wanted.size === 0 || !existsSync(archive)) return found;
+  for await (const entry of tarEntries(unpacked(archive), mostBytes(list))) {
+    const path = entry.kind === "file" ? pathInside(entry.path) : null;
+    if (path === null || !wanted.delete(path)) continue;
+    const bytes = Buffer.from(await entry.read());
+    if (sha256(bytes) !== list.files[path]?.[1])
+      throw new SourceError("different", `${path} in ${archive} has another hash`);
+    found.set(path, bytes);
+    if (wanted.size === 0) break;
+  }
+  return found;
 }
 
 // ── The copies on the disk ──
@@ -205,19 +263,32 @@ export async function unpackSource(chunks, list, folder, onProgress = () => {}) 
 // Professor Mari may write: it holds the program and the script that the app runs outside her sandbox.
 
 /** @typedef {{ reason: SourceReason, detail: string }} SourceProblem */
-/** @typedef {{ version: string, commit: string, state: "building" | "ready" | "failed", problem?: SourceProblem }} CopyRecord */
+/**
+ * What the app wrote about a copy. `before` is there from an update of the app until this copy has run: the name of the
+ * earlier copy whose changes are in it. `leftOut` has the files of which the changes did not fit, when there are any, and
+ * `taken` is one hash for all the changes that the earlier copy had then. `broke` is there once this copy did not build
+ * or start: a repair can have taken a change out of it again.
+ * @typedef {{ before?: string, leftOut?: string[], taken?: string, broke?: true }} FromEarlier
+ * @typedef {{ version: string, commit: string, state: "building" | "ready" | "failed", problem?: SourceProblem } & FromEarlier} CopyRecord
+ */
 
 /**
  * The places of the copy of a version. The names are short: Windows loads no library from a path over 260 characters.
  * @param {string} home The folder for the copies. @param {{ version: string, commit: string }} made
  */
-export function copyPlaces(home, { version, commit }) {
-  const folder = join(home, `${version}-${commit.slice(0, 8)}`);
+export const copyPlaces = (home, { version, commit }) => placesIn(join(home, `${version}-${commit.slice(0, 8)}`));
+
+/** The places of a copy by its folder. @param {string} folder */
+export function placesIn(folder) {
   const own = `${folder}.tools`;
   return {
     folder,
     own,
     record: join(own, "copy.json"),
+    /** The download that the copy was made from: after an update it has the files as they were before a change. */
+    archive: join(own, "source.tar.gz"),
+    /** Where the source's pnpm-workspace.yaml has pnpm keep what it downloads. */
+    store: join(folder, ".pnpm-store"),
     /** The list the copy was checked against. After an update the app carries another one, and this still tells what was changed. */
     list: join(own, LIST_FILE),
     pnpm: join(own, process.platform === "win32" ? "pnpm.exe" : "pnpm"),
@@ -246,15 +317,54 @@ export function writeRecord(places, record) {
   renameTrying(temporary, places.record);
 }
 
-/** The versions the folder holds copies of. @param {string} home @returns {string[]} */
-export function copiedVersions(home) {
+/** The names of the copies in the folder. @param {string} home @returns {string[]} */
+function copyNames(home) {
   try {
-    const names = readdirSync(home, { withFileTypes: true }).filter((entry) => entry.isDirectory());
-    return names.flatMap(({ name }) => /^(\d.*)-[0-9a-f]{8}$/u.exec(name)?.[1] ?? []);
+    const folders = readdirSync(home, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+    return folders.map(({ name }) => name).filter((name) => /^\d.*-[0-9a-f]{8}$/u.test(name));
   } catch {
     return [];
   }
 }
+
+/** The versions the folder holds copies of. @param {string} home @returns {string[]} */
+export const copiedVersions = (home) => copyNames(home).map((name) => name.slice(0, -9));
+
+const byNumber = new Intl.Collator("en", { numeric: true });
+/** Below 0 when `a` is the earlier version. A release follows its own pre-releases. @param {string} a @param {string} b */
+function compareVersions(a, b) {
+  const [[release, pre = ""], [otherRelease, otherPre = ""]] = [a, b].map((version) => version.split(/-(.*)/su));
+  return byNumber.compare(release, otherRelease) || Number(!pre) - Number(!otherPre) || byNumber.compare(pre, otherPre);
+}
+
+/**
+ * The copy of an earlier version, whose changes belong in the copy of this one, or null: the one of the highest version,
+ * and of several with that version the one that the app wrote about last. When that is newer than the app, someone has
+ * installed an older app, and every copy is left alone. Its `list` is null when that is gone or damaged: the app cannot
+ * tell what was changed then.
+ * @param {string} home @param {{ version: string, commit: string }} app
+ */
+export function earlierCopy(home, app) {
+  const copies = copyNames(home).flatMap((name) => {
+    const places = placesIn(join(home, name));
+    const record = readRecord(places);
+    const itself = record && basename(copyPlaces(home, record).folder) === name;
+    if (!itself || places.folder === copyPlaces(home, app).folder) return [];
+    return [{ places, record, at: statSync(places.record).mtimeMs }];
+  });
+  copies.sort((a, b) => compareVersions(b.record.version, a.record.version) || b.at - a.at);
+  const [last] = copies;
+  if (!last || compareVersions(last.record.version, app.version) > 0) return null;
+  /** @type {SourceList | null} */
+  let list = null;
+  try {
+    list = readList(last.places.own);
+  } catch {
+    // It is no JSON any more.
+  }
+  return { ...last, list: Object.keys(list?.files ?? {}).length > 0 ? list : null };
+}
+/** @typedef {NonNullable<ReturnType<typeof earlierCopy>>} EarlierCopy */
 
 /**
  * Why the app does not start the Engine from a copy, or null when it may: only from one that was made from the app's own
@@ -298,21 +408,39 @@ export function otherStorageFormat(folder, list, built = false) {
   }
 }
 
-const NEW = ".new-";
-/** An empty folder for a download, beside the copies, so that putting it in place is one rename. @param {string} home */
-export async function makeDownloadFolder(home) {
+/** What begins with this beside the copies is no copy yet, or none any more. */
+export const NEW = ".new-";
+/**
+ * Removes what a crash left of an earlier download or removal, and what the app kept for a copy that was never put in
+ * place, as for a version that an update has replaced by now.
+ * @param {string} home @param {string} [kept] The folder of one that is about to be.
+ */
+export async function removeLeftovers(home, kept) {
+  const names = await readdir(home);
+  const isLeft = (/** @type {string} */ name) => name.endsWith(".tools") && !names.includes(name.slice(0, -6));
+  for (const name of names)
+    if (name.startsWith(NEW) || (isLeft(name) && join(home, name) !== kept)) await remove(join(home, name));
+}
+
+/**
+ * An empty folder for a download, beside the copies, so that putting it in place is one rename.
+ * @param {string} home @param {string} [kept] As for removeLeftovers.
+ */
+export async function makeDownloadFolder(home, kept) {
   await mkdir(home, { recursive: true, mode: 0o700 });
-  // What a crash left of an earlier download.
-  for (const name of await readdir(home)) if (name.startsWith(NEW)) await remove(join(home, name));
+  await removeLeftovers(home, kept);
   const folder = join(home, `${NEW}${randomBytes(6).toString("hex")}`);
   await mkdir(folder);
   return folder;
 }
 
-/** Puts a checked download in its place. @param {string} downloaded @param {CopyPlaces} places @param {SourceList} list */
-export function placeCopy(downloaded, places, list) {
-  writeRecord(places, { version: list.version, commit: list.commit, state: "building" });
-  writeFileSync(places.list, JSON.stringify(list));
+/**
+ * Puts a checked download in its place, with the changes of an earlier copy if there is one.
+ * @param {string} downloaded @param {CopyPlaces} places @param {SourceList} list @param {FromEarlier} [earlier]
+ */
+export function placeCopy(downloaded, places, list, earlier) {
+  writeRecord(places, { version: list.version, commit: list.commit, state: "building", ...earlier });
+  writeFileSync(places.list, JSON.stringify(list), { flush: true });
   renameTrying(downloaded, places.folder);
 }
 

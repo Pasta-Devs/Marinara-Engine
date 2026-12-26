@@ -15,6 +15,8 @@ Chat widgets have a separate **Font** choice under **Chat widget style**. Turn o
 
 While the default font is selected, the preset editor's prompt fields and a character's Example Dialogue use a monospace font. Any other font applies to them too. Other prompt fields, such as an agent's prompt template, stay monospace.
 
+<a id="open-fonts-folder"></a>
+
 ## Adding your own fonts
 
 Before you start: fonts go in a folder on the server. The server is the computer that runs Marinara. If you run Marinara on your own computer, that is the server, and the data folder is where Marinara keeps your data.

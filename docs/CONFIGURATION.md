@@ -227,9 +227,19 @@ To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart th
 
 ## Optional multiplayer
 
+<a id="turn-on-multiplayer"></a>
+<a id="host-a-room"></a>
+<a id="join-a-room"></a>
+<a id="play-game-mode-as-a-party"></a>
+<a id="manage-your-character"></a>
+<a id="move-and-fight-together"></a>
+<a id="share-a-scene"></a>
+
 Multiplayer lets friends share a Conversation, Roleplay or Game Mode session, each from their own Marinara. It is off by default. For the steps, warnings and limits, see [Multiplayer](settings/multiplayer.md).
 
 <a id="prepare-the-hosts-https-address"></a>
+
+These variables turn multiplayer on and set the room's certificate:
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -239,7 +249,11 @@ Multiplayer lets friends share a Conversation, Roleplay or Game Mode session, ea
 
 ## Agents and extensions
 
-Official agents install from **Agents → Agent Organizer** into `DATA_DIR/capability-packages`. Agent files, GitHub agent repositories and third-party extensions from other people are locked by default. `ENABLE_CUSTOM_AGENT_REPOS` and `ENABLE_EXTERNAL_EXTENSIONS` in [Privileged APIs](#privileged-apis-admin_secret) are the server's part of unlocking them. For the steps and what each source can do, see [Agent Repositories and External Extensions](agents/agent-repositories.md).
+<a id="custom-agent-imports"></a>
+<a id="custom-agent-repositories"></a>
+<a id="external-extensions"></a>
+
+Official agents install from **Agents → Agent Organizer** into `DATA_DIR/capability-packages`. [Agent files](agents/agent-repositories.md#allow-custom-agent-imports), [GitHub agent repositories](agents/agent-repositories.md#add-a-custom-agent-repository) and [third-party extensions](agents/agent-repositories.md#allow-external-extensions) from other people are locked by default. `ENABLE_CUSTOM_AGENT_REPOS` and `ENABLE_EXTERNAL_EXTENSIONS` in [Privileged APIs](#privileged-apis-admin_secret) are the server's part of unlocking them. For the steps and what each source can do, see [Agent Repositories and External Extensions](agents/agent-repositories.md).
 
 ## Full environment variable reference
 

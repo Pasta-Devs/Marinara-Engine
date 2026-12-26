@@ -97,10 +97,12 @@ With the [World Maps](../agents/hierarchical-maps.md) agent downloaded and **Ena
 | Game Presentation | Standard | See below. |
 
 <a id="the-gentle-story-style"></a><a id="change-them-during-a-game"></a>
+<a id="content-boundaries"></a>
+<a id="edit-the-rating-guidelines"></a>
 
 ### Story style, violence and content boundaries
 
-The **World** step has four settings that decide what the story may contain and how hard it hits: **Content Rating (sexual content)**, **Story style** (**Standard** or the lower-stress **Gentle**), **Violence** and **Content boundaries** (subjects the GM keeps out of the story). You can change all of them except the content rating after the game starts, under **Chat Settings → Prompt Preset**. See [Game Mode: Story Settings](story-settings.md).
+The **World** step has four settings that decide what the story may contain and how hard it hits: **Content Rating (sexual content)**, **Story style** (**Standard** or the lower-stress **Gentle**), **Violence** and **Content boundaries** (subjects the GM keeps out of the story). You can change all of them except the content rating after the game starts, under **Chat Settings → Prompt Preset**. See [Game Mode: Story Settings](story-settings.md), including [Content boundaries](story-settings.md#content-boundaries) and [Edit the rating guidelines](story-settings.md#edit-the-rating-guidelines).
 
 ### Choose rules
 

@@ -12,6 +12,8 @@ Before you start, open the **Presets** panel from the top bar. Tools live on its
 
 For a first try, pick **Static Result**: it needs nothing else.
 
+<a id="creating-a-tool"></a>
+
 1. Open **Presets → Tools** from the top bar.
 2. Click **Create tool** (plus icon). A blank tool editor opens.
 3. Type a name in lowercase snake_case, such as `check_weather`. This is the exact name the AI calls. It starts with a lowercase letter, then uses lowercase letters, numbers and underscores.

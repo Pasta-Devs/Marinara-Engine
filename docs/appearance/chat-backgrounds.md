@@ -4,6 +4,9 @@ The background library holds images you upload and pick by hand to sit behind yo
 
 A chat background shows in all chat modes. In Conversation chats, go to **Settings → Appearance → Conversation Presentation** and use **Conversation gradient** to tint the image and **Conversation background image opacity** to set how strongly it shows. See [Appearance Settings](appearance-settings.md).
 
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
+
 ## Change the background of a chat
 
 Before you start: open the chat you want to change. The background you pick applies to that chat.

@@ -10,6 +10,8 @@ Marinara records your microphone or camera in your browser. Depending on the inp
 
 ## Set up your first call
 
+<a id="what-you-need"></a>
+
 Before you start: install **Calls**, and open a Conversation chat with at least one character and an account for the model that writes the replies (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)). Text to Speech is optional: without it, characters reply as text. The default microphone mode needs a one-time Local Whisper download (see [Download Local Whisper](#download-local-whisper)), or you can type in the call chat.
 
 1. Optional: set up Text to Speech (see [Set up Text to Speech](#set-up-text-to-speech)).

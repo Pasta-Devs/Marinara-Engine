@@ -254,6 +254,8 @@ A service job may have failed, timed out or hit a rate or content limit. If the 
 
 Turn on Debug mode and search the server log for `storyboard` to see the planner, compiled image prompt, reference selection and video prompt. Debug logs can contain private chat text, so sanitize them before sharing.
 
+<a id="games-from-the-older-storyboard-system"></a>
+
 ### An older game ignores the agent defaults
 
 Existing Game chats may hold settings from the older built-in Storyboard UI. Marinara keeps them as per-chat overrides when the package is installed, so an older game can behave differently from the current agent defaults. Open **Chat Settings → Agents → Storyboards** and use each reset control to make a field follow the agent default again. These settings are migration data only. Generation still needs the package installed and on for the game.

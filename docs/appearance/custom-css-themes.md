@@ -66,7 +66,9 @@ If it did not work: when the app looks wrong, check both the active theme and an
 
 ## Ready-made chat window styles
 
-**Chat widget style** restyles chat buttons, windows and sections with no CSS. See [Chat widget style](appearance-settings.md#chat-widget-style).
+<a id="carry-the-style-into-the-chat"></a>
+
+**Chat widget style** restyles chat buttons, windows and sections with no CSS. See [Chat widget style](appearance-settings.md#chat-widget-style) and [Carry the style into the chat](appearance-settings.md#carry-the-style-into-the-chat).
 
 A custom theme can still override the styles. The window and drawer variables in [Styling chat windows and drawers](#styling-chat-windows-and-drawers) take precedence over the style's colors. Use `--mari-window-font-family` for window lettering, `--mari-drawer-radius` for section corners, and `--mari-window-ornament: none` to hide the title ornament. To remove all style decoration, choose **Default** first.
 

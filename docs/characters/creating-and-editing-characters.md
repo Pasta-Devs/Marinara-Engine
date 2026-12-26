@@ -186,6 +186,8 @@ Before you start: add an image-generation connection. The AI avatar button appea
 
 The picture size comes from the **Portraits** image size in the image-generation settings. It defaults to 1024 by 1024. If **Review image and video prompts** is on, a prompt review step appears before each request.
 
+<a id="voice-tab"></a>
+
 ## Voice
 
 The **Voice** section sets how the character sounds when Text to Speech reads it aloud.

@@ -155,6 +155,10 @@ let drawn = false;
 /** @type {"start" | "box" | undefined} */
 let waiting;
 
+// Change server over an open box loads the page anew in the box's own entry. It counts as the start button's from here,
+// or Back would lead from one box to another.
+if (history.state === "box") history.replaceState("", "");
+
 /**
  * Shows the start button, or the connect box in its place. The first of them waits until the web view has drawn the page.
  * An Android WebView below 150 keeps a list of which parts of a page hold nothing for a screen reader, by their place in

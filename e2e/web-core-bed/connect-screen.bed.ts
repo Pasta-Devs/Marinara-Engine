@@ -620,6 +620,18 @@ test("the box that the app opened leads back to the start button too", async ({ 
   await expect(page.locator("form")).toBeHidden();
 });
 
+test("Change server over an open box leaves a box that Back still closes", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  // The app loads the page anew, in the entry of the open box.
+  for (let round = 1; round <= 2; round += 1) {
+    await expect(page.locator("#address")).toBeVisible();
+    await page.reload();
+  }
+  await page.getByRole("button", { name: strings.back }).click();
+  await expect(page.locator("#start")).toBeFocused();
+  await expect(page.locator("form")).toBeHidden();
+});
+
 test("a slow start that fails leaves the connect box open for who has opened it", async ({ page }) => {
   await open(page, STATES.starting!, PHONE);
   await page.evaluate((error) => {
