@@ -102,21 +102,46 @@ const HINTS = {
 };
 
 /**
+ * A request that failed in a way that can pass: no whole answer, too many requests (429) or an error on Apple's side
+ * (5xx). `short` says so without any of Apple's text.
+ */
+class PassingError extends Error {
+  /**
+   * @param {string} short
+   * @param {string} [rest]
+   */
+  constructor(short, rest = "") {
+    super(short + rest);
+    this.short = short;
+  }
+}
+
+/**
  * One GET request. Throws with Apple's reasons when the answer is not a success.
  * @param {Key} key
  * @param {string} path
+ * @param {{ api?: string, timeout?: number }} [options] `timeout`: the seconds the whole answer may take
  */
-async function get(key, path) {
-  const response = await fetch(API + path, { headers: { Authorization: `Bearer ${appStoreToken(key)}` } });
-  const body = await response.json().catch(() => ({}));
+async function get(key, path, { api = API, timeout } = {}) {
+  const headers = { Authorization: `Bearer ${appStoreToken(key)}` };
+  const noAnswer = (/** @type {any} */ error) =>
+    new PassingError(`App Store Connect gave no whole answer (${error.cause?.code ?? error.name})`, ` to GET ${path}.`);
+  const signal = timeout ? AbortSignal.timeout(timeout * 1000) : undefined;
+  const response = await fetch(api + path, { headers, signal }).catch((error) => {
+    throw noAnswer(error);
+  });
+  const body = await response.json().catch((error) => {
+    if (response.ok) throw noAnswer(error);
+    return {};
+  });
   if (!response.ok) {
     /** @type {{ code?: string, title?: string, detail?: string }[]} */
     const errors = body.errors ?? [];
     const reasons = errors.map((error) => `${error.code}: ${error.detail ?? error.title}`).join("; ");
     const hint = HINTS[/** @type {keyof HINTS} */ (response.status)] ?? "";
-    throw new Error(
-      `App Store Connect answered ${response.status} to GET ${path}: ${reasons || response.statusText}.${hint}`,
-    );
+    const short = `App Store Connect answered ${response.status}`;
+    const rest = ` to GET ${path}: ${reasons || response.statusText}.${hint}`;
+    throw response.status === 429 || response.status >= 500 ? new PassingError(short, rest) : new Error(short + rest);
   }
   return body;
 }
@@ -179,14 +204,29 @@ export function buildOutcome({ upload, build, beta }) {
   return { outcome: "wait" };
 }
 
+const UPLOADED =
+  "The upload went through: TestFlight shows the build once Apple is done, and a new run uploads another build.";
+const sleep = (/** @type {number} */ seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+
+/** How many times in a row the wait for Apple asks again after a request that failed in a way that can pass. */
+export const RETRIES = 5;
+
 /**
  * Asks for the build and its upload until Apple has processed it, then writes the job summary.
  * @param {Key} key
  * @param {string} appId
  * @param {string} version
  * @param {string} buildNumber
+ * @param {{ api?: string, minutes?: number, pause?: number, timeout?: number }} [options] `minutes`: how long to wait
+ *   for Apple; `pause`: the seconds between two rounds of questions; `timeout`: the seconds one answer may take
  */
-async function waitForBuild(key, appId, version, buildNumber, minutes = 60) {
+export async function waitForBuild(
+  key,
+  appId,
+  version,
+  buildNumber,
+  { api = API, minutes = 60, pause = 30, timeout = 30 } = {},
+) {
   const started = Date.now();
   const query = (/** @type {Record<string, string>} */ params) => new URLSearchParams(params).toString();
   const buildsPath =
@@ -211,10 +251,24 @@ async function waitForBuild(key, appId, version, buildNumber, minutes = 60) {
   /** @type {{ upload?: Resource, build?: Resource, beta?: Resource }} */
   let state = {};
   let result = buildOutcome(state);
+  let failures = 0;
   while (Date.now() - started < minutes * 60_000) {
-    const builds = await get(key, buildsPath);
+    let builds;
+    try {
+      builds = await get(key, buildsPath, { api, timeout });
+      failures = 0;
+    } catch (error) {
+      if (!(error instanceof PassingError)) throw error;
+      failures += 1;
+      if (failures > RETRIES) {
+        throw new Error(`${error.message} That is ${failures} failed requests in a row. ${UPLOADED}`);
+      }
+      console.log(`${error.short}. Asking again in ${pause} s (${failures} of ${RETRIES}).`);
+      await sleep(pause);
+      continue;
+    }
     // The upload's own record holds Apple's reasons when it refuses a build. Not every account may read it.
-    const uploads = await get(key, uploadsPath).catch((error) => {
+    const uploads = await get(key, uploadsPath, { api, timeout }).catch((error) => {
       console.log(`Could not read the upload's record (${error.message})`);
       return { data: [] };
     });
@@ -232,7 +286,7 @@ async function waitForBuild(key, appId, version, buildNumber, minutes = 60) {
     if (now !== last) console.log(`${Math.round((Date.now() - started) / 1000)} s: ${now}`);
     last = now;
     if (result.outcome !== "wait") break;
-    await new Promise((resolve) => setTimeout(resolve, 30_000));
+    await sleep(pause);
   }
 
   const waited = Math.round((Date.now() - started) / 60_000);
@@ -258,10 +312,7 @@ async function waitForBuild(key, appId, version, buildNumber, minutes = 60) {
   if (result.outcome === "refused")
     throw new Error(`Apple refused build ${version} (${buildNumber}): ${result.reason}`);
   if (result.outcome === "wait") {
-    throw new Error(
-      `Apple had not finished build ${version} (${buildNumber}) after ${minutes} minutes. The upload went through: ` +
-        "TestFlight shows the build once Apple is done, and a new run uploads another build.",
-    );
+    throw new Error(`Apple had not finished build ${version} (${buildNumber}) after ${minutes} minutes. ${UPLOADED}`);
   }
 }
 
