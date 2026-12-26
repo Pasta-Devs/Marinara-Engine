@@ -44,9 +44,9 @@ await runNamedCases([
         tests,
       }));
       assert.ok(command && engines && parts.length > 0, `${WORKFLOW} lists its engines and parts, and runs them`);
-      // `exclude` could take a part away from one engine, and `include` could add one, without this check seeing it.
-      const matrix = /^( +)matrix:\n((?:\1 .*\n)+)/mu.exec(workflow)?.[2] ?? "";
-      const keys = [...matrix.matchAll(/^ {8}(\w+):/gmu)].map(([, key]) => key);
+      // Any other key would change what runs without this check seeing it: `exclude`, `include`, or a third axis.
+      const matrix = /^( +)matrix:\n((?:(?:\1 .*)?\n)+)/mu.exec(workflow)?.[2] ?? "";
+      const keys = [...matrix.matchAll(/^ {8}([^\s#][^:]*):/gmu)].map(([, key]) => key);
       assert.deepEqual(keys, ["project", "part"], `${WORKFLOW} runs each part in each engine, with no exceptions`);
       assert.equal(new Set(parts.map(({ name }) => name)).size, parts.length, "each part's artifact has its own name");
 
