@@ -1173,8 +1173,15 @@ export function unpackVectorColumns(table: string, row: Row): Row {
   return row;
 }
 
-export function projectRow(ctx: RowContext, projection?: Projection) {
+/** What a select can ask for beside its projection. A build that predates an option ignores it. */
+export type SelectOptions = {
+  /** Keep vector columns as the store holds them, Float64Array. The arrays are the store's own: copy, never write. */
+  packedVectors?: boolean;
+};
+
+export function projectRow(ctx: RowContext, projection?: Projection, options?: SelectOptions) {
   if (!projection) {
+    if (options?.packedVectors && !ctx.joined) return cloneRow(ctx.rows[ctx.baseTable] ?? {});
     // Unprojected selects are the compatibility surface (backup export,
     // mari-db raw reads, generic row consumers): they receive the original
     // string form. Projected selects keep the packed Float64Array — the fast

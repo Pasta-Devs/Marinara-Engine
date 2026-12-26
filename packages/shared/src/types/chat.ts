@@ -1237,6 +1237,9 @@ export interface TurnGameResultRecord {
   resignedBy?: string | null;
 }
 
+/** Why a Game turn is no story: commands without a word, a model speaking as itself, or cut off mid-sentence. */
+export type GameBrokenTurn = "wordless" | "refusal" | "cut";
+
 export interface MessageExtra {
   /** Quoted snapshot shown in the transcript and included only for the latest user turn in prompts. */
   replyTo?: MessageReply;
@@ -1401,6 +1404,8 @@ export interface MessageExtra {
   diceRollResults?: DiceRollResult[] | null;
   /** Real roll records survived, but the separate outcome narration request failed. */
   gameOutcomeNarrationFailed?: boolean;
+  /** This Game turn is no story: the player is offered another try. */
+  gameBrokenTurn?: GameBrokenTurn | null;
   /** What the one-request dice pass did on this turn, when the switch was on. */
   gameDiceTurn?: GameDiceTurnNotice | null;
   /** Separate tool planner billing; never added to the narrator model's usage. */

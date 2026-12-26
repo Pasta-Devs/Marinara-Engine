@@ -3,12 +3,25 @@
 //   - the update guard refuses a target without the start script, or with a stub that carries the marker, and only for
 //     a start script: the installers and the Termux APK, which name none, see no new answer,
 //   - the real scripts, run in a made-up checkout, print the notice, tell the server which of them started it, finish
-//     the run that updates, and start the version they have when the update target dropped them.
+//     the run that updates, and start the version they have when the update target dropped them,
+//   - the guard and the other scripts a start script asks first also work when the install is opened through a folder
+//     link (#11741).
 // Windows runs start.bat, the other systems the two shell scripts. run-launcher-regressions.mjs names this file, so
 // Platform Artifact Checks run it on Windows and macOS too.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -324,6 +337,13 @@ try {
     return folder;
   };
 
+  /** Opens an install through a folder link: a junction on Windows, which needs no special rights. */
+  const linkTo = (folder) => {
+    const link = `${folder} link`;
+    symlinkSync(folder, link, "junction");
+    return link;
+  };
+
   const checkStart = (launcher) => {
     const noticeAt = (output, retired) => {
       const notice = launcherNotice({ launcher, version: "3.0.0", retired }).join("\n");
@@ -340,12 +360,13 @@ try {
     assert.equal(git(updating, "rev-parse", "HEAD"), ordinary, `${launcher} must still update to an ordinary target`);
 
     // Refused: the target dropped the script (stable channel) or left a stub with the marker (staging channel).
-    for (const [branch, retiredTarget] of [
-      ["main", deleted],
-      ["staging", stubs],
+    for (const [branch, retiredTarget, linked] of [
+      ["main", deleted, false],
+      ["staging", stubs, false],
+      ["main", deleted, true],
     ]) {
       const refusing = install(branch, first, retiredTarget);
-      const output = start(refusing, launcher);
+      const output = start(linked ? linkTo(refusing) : refusing, launcher);
       assert.match(output, /Not updating: newer versions no\n\s+longer run from /u);
       assert.doesNotMatch(output, /older than your data format|could not verify/iu);
       noticeAt(output, true);
@@ -353,10 +374,78 @@ try {
     }
   };
 
+  // ── The scripts a start script asks, through a folder link ──
+
+  // Node names a script by its real path and hands it the path it was started with. A script that compares the two
+  // without resolving the link does nothing and ends with 0, which a start script reads as "checked". The start scripts
+  // pass a relative path: Windows keeps the link in the current folder. Other systems don't, so there only the absolute
+  // path goes through the link.
+  const linkedInstall = linkTo(install("main", first, deleted));
+  cpSync(
+    join(repositoryRoot, "scripts/check-workspace-install.mjs"),
+    join(linkedInstall, "scripts/check-workspace-install.mjs"),
+  );
+  const linkedCases = ["relative", "absolute"].flatMap((way) => {
+    const run = (script, args = [], env = {}) => {
+      const path = join("scripts", script);
+      const result = spawnSync(process.execPath, [way === "relative" ? path : join(linkedInstall, path), ...args], {
+        cwd: linkedInstall,
+        env: { ...environment, ...env },
+        encoding: "utf8",
+      });
+      return { status: result.status, output: `${result.stdout}${result.stderr}` };
+    };
+    return [
+      {
+        name: "check-target refuses",
+        run: () => {
+          const refuses = (status, target, env) => {
+            const result = run("protect-launcher-data.mjs", ["check-target", target], env);
+            assert.equal(result.status, status, `expected exit code ${status}, got ${JSON.stringify(result)}`);
+          };
+          refuses(3, deleted, { MARINARA_LAUNCHER: "start.sh" });
+          const storage = join(temporary, "format-1000");
+          write(storage, "manifest.json", JSON.stringify({ version: 1000 }));
+          refuses(2, ordinary, { FILE_STORAGE_DIR: storage });
+        },
+      },
+      {
+        name: "the data is copied before an update and put back",
+        run: () => {
+          const copies = join(temporary, ".marinara-engine-update-backups");
+          const data = join(linkedInstall, "packages/server/data");
+          rmSync(copies, { recursive: true, force: true });
+          write(data, "characters.json", "kept");
+          assert.equal(run("protect-launcher-data.mjs", ["snapshot"]).status, 0);
+          assert.ok(existsSync(copies), "snapshot must leave a copy");
+          rmSync(data, { recursive: true });
+          assert.equal(run("protect-launcher-data.mjs", ["restore-if-missing"]).status, 0);
+          assert.equal(readFileSync(join(data, "characters.json"), "utf8"), "kept");
+        },
+      },
+      {
+        name: "read-launcher-env.mjs prints the setting",
+        run: () => {
+          write(linkedInstall, ".env", "SSL_CERT=cert.pem\n");
+          assert.deepEqual(run("read-launcher-env.mjs", [".env", "SSL_CERT"]), { status: 0, output: "cert.pem" });
+        },
+      },
+      {
+        name: "check-workspace-install.mjs reports what is missing",
+        run: () => {
+          const result = run("check-workspace-install.mjs");
+          assert.equal(result.status, 1, `expected exit code 1, got ${JSON.stringify(result)}`);
+          assert.match(result.output, /Incomplete Marinara dependency install/u);
+        },
+      },
+    ].map((regression) => ({ ...regression, name: `through a folder link, ${way} path: ${regression.name}` }));
+  });
+
   await runNamedCases([
     { name: "the notice fits a phone's terminal and names the files a release has", run: checkNotices },
     { name: "the start scripts carry no marker, and start.bat keeps its place", run: checkStartScripts },
     { name: "the guard refuses a target without the start script", run: checkGuard },
+    ...linkedCases,
     ...(process.platform === "win32" ? ["start.bat"] : ["start.sh", "start-termux.sh"]).map((launcher) => ({
       name: `${launcher} prints the notice, updates, and stays when the target dropped it`,
       run: () => checkStart(launcher),

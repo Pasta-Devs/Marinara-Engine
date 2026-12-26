@@ -2,6 +2,7 @@
 // each fighter's class, level, row, stamina and what is on them, and at the end what the party gained.
 import type { Combatant, MarinaraFightGrowth } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
+import { LevelUps } from "./LevelUps";
 
 type Props = {
   party: readonly Combatant[];
@@ -251,24 +252,13 @@ export function MarinaraFightPanel({
                 ? t("game.combat.marinara.fallen")
                 : [
                     t("game.combat.marinara.xp", { amount: one.xp }),
-                    ...one.levelUps.map((up) =>
-                      t("game.combat.marinara.levelUp", {
-                        level: up.level,
-                        gains: Object.entries(up.gains)
-                          .filter(([, gain]) => gain)
-                          .map(
-                            ([stat, gain]) =>
-                              `${t(`game.combat.marinara.stat.${stat}`, { defaultValue: stat })} +${gain}`,
-                          )
-                          .join(", "),
-                      }),
-                    ),
                     one.promotionReady ? t("game.combat.marinara.promotionReady") : null,
                     one.tamed ? t("game.combat.marinara.tamed", { name: one.tamed }) : null,
                     one.stableFull ? t("game.combat.marinara.stableFull") : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
+              {!one.fallen && <LevelUps ups={one.levelUps} />}
             </li>
           ))}
         </ul>

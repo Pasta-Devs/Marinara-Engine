@@ -1,11 +1,11 @@
 // @ts-check
 // The Engine page's half of the app's one channel to it; EngineChannel.java is the other half. The web view runs this
 // at document start in pages of the saved Engine origin only, the only pages that also get the channel's object. It
-// takes that object away from the page's own scripts, does nothing in frames, and tells the app three things: which file
-// a download that this page started holds, whether the page is light or dark (for the system bar icons), and that the
-// person tapped the page's link for another Engine (Settings > Advanced). It cannot start a save: the app asks only
-// after the web view reports a download. And it keeps from the page's scripts that the app counts the page as in sight
-// now and then while the person is away.
+// takes that object away from the page's own scripts, does nothing in frames, and tells the app four things: which file
+// a download that this page started holds, whether the page is light or dark (for the system bar icons), that the person
+// tapped the page's link for another Engine (Settings > Advanced), and that the client has a reply to notify them of. It
+// cannot start a save: the app asks only after the web view reports a download. And it keeps from the page's scripts that
+// the app counts the page as in sight now and then while the person is away.
 (() => {
   const CHANNEL = "marinaraAppChannel";
   /** The address of the client's link that shows the connect screen (APP_CHANGE_ENGINE_URL in lib/phone-app.ts). */
@@ -54,6 +54,26 @@
 
   /** @param {Record<string, unknown>} message */
   const tell = (message) => channel.postMessage(JSON.stringify(message));
+
+  // The notification that a reply is ready. The client of every Engine since the old Android app (android/) knows that
+  // app's object, asks it for the permission as the person turns a switch on, and hears the answer by these two events
+  // (packages/client/src/lib/local-notifications.ts). This one has the notification functions alone: the client looks for
+  // each function it uses, so the old app's other settings stay off. The client reads the permission at once, so this
+  // keeps what the app said last. The app writes the line under the title itself (ReplyNotifications.java), so what the
+  // page has for it stays here.
+  let permission = "default";
+  page.MarinaraAndroid = {
+    getNotificationPermission: () => permission,
+    requestNotificationPermission: () => tell({ type: "ask" }),
+    /** @param {unknown} title @param {unknown} _line @param {unknown} tag */
+    showNotification: (title, _line, tag) => tell({ type: "notify", title: String(title), tag: String(tag) }),
+  };
+  /** The app's word on the permission; `asked` when it answers the client's question. @param {string} now @param {boolean} asked */
+  const setPermission = (now, asked) => {
+    permission = now;
+    dispatchEvent(new Event("marinara:android-bridge-ready"));
+    if (asked) dispatchEvent(new CustomEvent("marinara:native-notification-permission", { detail: now }));
+  };
 
   // Blobs this page made, by their blob: address. A download of one is read from here: the Engine's
   // Content-Security-Policy refuses fetch() of blob: and data: addresses.
@@ -114,6 +134,7 @@
     const message = JSON.parse(event.data);
     if (message.type === "save") void answer(message.id, message.url);
     else if (message.type === "away" || message.type === "back") setAway(message.type === "away");
+    else if (message.type === "notifications") setPermission(message.permission, message.asked);
     else waiting.get(message.id)?.(message.type === "next");
   };
 

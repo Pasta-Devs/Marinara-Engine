@@ -1401,7 +1401,10 @@ try {
         }
         setFlagsFromString("--expose_gc");
         const gc = runInNewContext("gc") as () => void;
+        // V8 gives back the memory of the buffers a collection found dead on a background thread, which a busy machine
+        // delays, so they can still count when gc() returns. The next collection finishes that work before it starts.
         const bytesHeld = () => {
+          gc();
           gc();
           return process.memoryUsage().arrayBuffers;
         };

@@ -3,11 +3,11 @@ import EngineCore
 import UIKit
 import WebKit
 
-/// The Engine's page, in a web view of its own. Capacitor is not in it, and the app adds no script, no script message
-/// handler and no other way for the page to reach native code: the page is remote content of any version, and a
-/// mistyped address can open someone else's site. What the page needs from the app goes through WebKit's own
-/// delegates, which the app answers by its rules: where pages may go, downloads, sign-in, the microphone and the
-/// status bar's colors. The interface of the Engine on this phone (`phone`, #11270) shows here too, by the same rules: its
+/// The Engine's page, in a web view of its own. Capacitor is not in it, and the page finds no script message handler: it is
+/// remote content of any version, and a mistyped address can open someone else's site. What the page needs from the app
+/// goes through WebKit's own delegates, which the app answers by its rules: where pages may go, downloads, sign-in, the
+/// microphone and the status bar's colors. Its one way to reach the app itself is the notification that a reply is ready
+/// (ReplyNotifications). The interface of the Engine on this phone (`phone`, #11270) shows here too, by the same rules: its
 /// pages and its answers come from the app instead of an address, with a script of the app's before the page's own, and it
 /// reaches nothing else of the app either. A sign-in on another site, which a proxy in front of the Engine redirects to,
 /// shows here as well (startSigningIn), below a bar of the app's own, and gets less than the Engine's page does.
@@ -24,6 +24,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private let phone: InterfaceHost?
     private weak var main: MainViewController?
     private lazy var files = SavedFiles(engine: self)
+    private let notifications: ReplyNotifications
     private var observations: [NSKeyValueObservation] = []
     private var lightPage = false
     private var crashes: [Date] = []
@@ -75,8 +76,10 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         configuration.applicationNameForUserAgent = [configuration.applicationNameForUserAgent, "MarinaraEngineApp"]
             .compactMap { $0 }.joined(separator: " ")
         phone?.attach(to: configuration)
+        notifications = ReplyNotifications(controller: configuration.userContentController)
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init(nibName: nil, bundle: nil)
+        notifications.engine = self
         NotificationCenter.default.addObserver(
             self, selector: #selector(windowShowed(_:)), name: UIWindow.didBecomeVisibleNotification, object: nil)
     }
@@ -131,6 +134,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     override func viewDidLoad() {
         super.viewDidLoad()
         phone?.saves = files
+        notifications.open()
         load()
     }
 
@@ -166,6 +170,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     func close() {
         stop()
         webView.stopLoading()
+        notifications.close()
         phone?.detach()
     }
 
@@ -243,6 +248,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
             if inFrame { return decisionHandler(.allow) }
             if Address.sameOrigin(url, origin) {
                 if action.targetFrame?.isMainFrame == true { mainFrameNavigationByEngine = startedByEngine(action) }
+                notifications.offer(true)
                 return decisionHandler(.allow)
             }
             if !signingIn, !closed, phone == nil, isRedirect(to: url) { startSigningIn() }
@@ -253,6 +259,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
                     return
                 }
                 if pagesBeforeSignIn == nil { nameSignIn(url) }
+                notifications.offer(false)
                 return decisionHandler(.allow)
             }
             // The pages of a sign-in that is over stay in the web view's history. Nothing leads back to them.
@@ -314,8 +321,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// sign-in there first. From here until a page on the Engine's origin has come (didCommit), the web view follows
     /// wherever the sign-in leads instead of handing it to Safari, whose cookies it does not share, and the app's own bar
     /// names the site on screen. Those pages get nothing of the app: what a page may do is bound to the Engine's origin,
-    /// and downloads, file fields and the full screen, which would cover the bar, are refused. Nothing but such a redirect
-    /// gets here.
+    /// no script of the app's runs in them, and downloads, file fields and the full screen, which would cover the bar, are
+    /// refused. Nothing but such a redirect gets here.
     private func startSigningIn() {
         Trace.note("The Engine's address leads to a sign-in on another site")
         let bar = SignInBar(
