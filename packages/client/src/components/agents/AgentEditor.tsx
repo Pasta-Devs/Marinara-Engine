@@ -529,7 +529,7 @@ const CUSTOM_AGENT_RESULT_TYPE_OPTIONS: Array<{
   {
     id: "custom_tracker_update",
     label: "Custom Tracker",
-    description: 'Expects JSON with "fields" to update custom tracker fields. Use { updates, removed } to keep omitted fields, or an array to replace them.',
+    description: "ui.agents.agenteditor.customTrackerResultDescription",
     requiredCapability: "edit_trackers",
   },
   {
