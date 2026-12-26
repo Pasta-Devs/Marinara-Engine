@@ -66,17 +66,8 @@ export function decideUpload({ commit, runNumber, mergeRuns, head, uploads, now,
       reason: `${today} uploads were started in the last 24 hours, and the limit is ${limit}. To start one by hand: ${byHand}`,
     };
   }
-  // The upload workflow's concurrency group keeps one run waiting behind the one that uploads, and a new run cancels it.
-  // One of this script's own may be replaced, since the new one holds its changes too. Someone else's may not.
-  // ponytail: an upload started by hand in the seconds between this answer and the start is still replaced. `queue: max`
-  // in that workflow's concurrency group would keep both.
-  if (sent.some((run) => run.status === "pending" && run.triggering_actor?.login !== "github-actions[bot]")) {
-    return {
-      start: false,
-      warn: true,
-      reason: `an upload that someone started by hand waits for its turn, and another one would cancel it. Once that one runs, start one by hand: ${byHand}`,
-    };
-  }
+  // An upload that waits for its turn, by hand or not, is no reason to stand back: the upload workflow's concurrency
+  // group keeps every waiting run (`queue: max`), and one of another commit lacks this merge.
   return { start: true, reason: `${today} of the ${limit} uploads allowed in 24 hours were used before it` };
 }
 

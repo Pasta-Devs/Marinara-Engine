@@ -272,10 +272,10 @@ await runNamedCases([
     },
   },
   {
-    name: "an upload started by hand that waits for its turn is not cancelled by a new one",
+    name: "an upload of another commit that waits for its turn, by hand or not, does not hold back a merge's upload",
     run: () => {
       const waiting = { status: "pending", conclusion: null };
-      assert.equal(starts({ uploads: [upload(waiting)] }), false);
+      assert.equal(starts({ uploads: [upload(waiting)] }), true);
       const own = upload({ ...waiting, triggering_actor: { login: "github-actions[bot]" } });
       assert.equal(starts({ uploads: [own] }), true);
     },
