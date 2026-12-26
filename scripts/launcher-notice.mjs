@@ -5,8 +5,8 @@
 // newer version no longer has that start script.
 // Text stays within 40 columns, the width of a phone's terminal. An address takes a line of its own and may be longer,
 // so a terminal still sees it as one link. Plain ASCII: a Windows console may use a code page without the rest.
-import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { readFileSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { LAUNCHERS } from "./protect-launcher-data.mjs";
 
 const REPOSITORY_URL = "https://github.com/Pasta-Devs/Marinara-Engine";
@@ -83,7 +83,8 @@ export function launcherNotice({ launcher, version, retired = false, platform = 
   ].map((line) => (line ? `  ${line}` : ""));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// realpathSync: Node names this module by its real path, also when the install is opened through a link.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const launcher = process.env.MARINARA_LAUNCHER;
   if (LAUNCHERS.includes(launcher)) {
     const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));

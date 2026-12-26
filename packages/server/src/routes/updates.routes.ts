@@ -147,7 +147,8 @@ export async function updatesRoutes(app: FastifyInstance) {
       commitsBehind = await getCachedCommitsBehind(channel, now);
       // The count has just fetched the target. A target without this install's start script cannot be applied here, by
       // the browser or by the start script (#11682). Only the owner is told, since the answer names the way of
-      // installing. The two refusals that protect a developer's checkout keep their own words.
+      // installing. The two refusals that protect a developer's checkout keep their own words. Null, as when the fetch
+      // failed offline, changes nothing here: /apply fetches the target itself and asks again before it moves.
       const reason = applyAvailability.applyUnavailableReason;
       const launcher = isNoticeOwner(req) ? getLauncher() : null;
       if (
