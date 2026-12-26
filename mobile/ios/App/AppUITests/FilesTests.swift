@@ -1,10 +1,11 @@
 import Foundation
 import XCTest
 
-/// Files and the voice of a person who uses the Engine on this phone (#11270), in the client's own pages and the system's
-/// own dialogs: what goes out through the save dialog comes back in through the file picker, a picture comes from Photos
-/// and goes to the share sheet, and dictation writes a message. mobile/scripts/ios-interface.mjs compares what a save
-/// holds byte for byte. Each test starts with an app that was never opened, or that has this phone's Engine open.
+/// Files, the voice and the notifications of a person who uses the Engine on this phone (#11270), in the client's own pages
+/// and the system's own dialogs: what goes out through the save dialog comes back in through the file picker, a picture
+/// comes from Photos and goes to the share sheet, dictation writes a message, and a reply that is ready says so.
+/// mobile/scripts/ios-interface.mjs compares what a save holds byte for byte. Each test starts with an app that was never
+/// opened, or that has this phone's Engine open.
 final class FilesTests: QCTestCase {
     /// Of this run, since a file of the same name in Files makes the save dialog ask.
     private let ada = "Ada \(Int.random(in: 1000...9999))"
@@ -192,6 +193,144 @@ final class FilesTests: QCTestCase {
         }
     }
 
+    /// A reply that is ready while the app is off the screen (ReplyNotifications.swift), and iOS's question before the
+    /// first. ThisPhoneTests answers that with a no.
+    func testNotifications() throws {
+        try openThisPhone()
+        let port = try host("/qc/provider")["port"] ?? 0
+        let connectionId = try make("/api/connections", [
+            "name": "QC provider", "provider": "custom", "baseUrl": "http://127.0.0.1:\(port)/v1", "apiKey": "qc-not-a-key",
+            "model": "qc-model",
+        ])
+        let adaId = try make("/api/characters", ["data": ["name": ada, "description": "Counts things."]])
+        let chatId = try make("/api/chats", [
+            "name": "\(ada) chat", "mode": "roleplay", "characterIds": [adaId], "connectionId": connectionId,
+        ])
+        let line = "Open Marinara to read it."
+        let ready = ["id": "reply marinara-chat-\(chatId)", "title": "New message from \(ada)", "body": line]
+
+        try step("the client's switch has iOS ask, and nothing before it does") {
+            try openReplySwitch()
+            XCTAssertEqual(try replySwitch(), "off default")
+            XCTAssertFalse(springboard.alerts.firstMatch.exists)
+            try tapReplySwitch()
+            try waitFor("iOS's question", timeout: 30) { springboard.alerts.firstMatch.exists }
+            shot("files-5-notifications-question")
+            try allowPrompt(reason: "Would Like to Send You Notifications")
+            XCTAssertEqual(try replySwitch(after: "Notifications are on for generation completions."), "on granted")
+            shot("files-5-notifications-switch")
+            try click("Close panel")
+            // The client saves its settings a moment later.
+            pause(3)
+        }
+
+        // As its page goes, the client writes down the chat that it shows, which may be one of another test's.
+        try click("Home")
+        pause(1)
+        try js("localStorage.setItem('marinara-active-chat-id', \(quote(chatId))); return true")
+        try reload()
+        try js("""
+            window.qcReplies = 0;
+            addEventListener("marinara:generation-complete", () => (qcReplies += 1));
+            const look = () => document.visibilityState + (document.hasFocus() ? ", with the focus" : ", without the focus");
+            window.qcLooks = [look()];
+            setInterval(() => { if (qcLooks.at(-1) !== look()) qcLooks.push(look()); }, 200);
+            return true;
+            """)
+
+        try step("with the app in front there is none, also when the page asks for one") {
+            try send("in front [for 2]")
+            try waitFor("the reply") { try js("return qcReplies") as? Int == 1 }
+            try js("MarinaraAndroid.showNotification('In front', 'line', 'qc-front'); return true")
+            pause(2)
+            XCTAssertEqual(try notifications(), [])
+        }
+
+        // iOS gives an app off the screen the processor time that nothing else wants, for half a minute. On a machine that
+        // has none to spare the reply ends after the return, and then the test leaves again. When this machine had none in
+        // any of the leaves, the test says so instead of failing, as ios-interface.mjs does.
+        try step("a reply that ends behind Home shows one, and a tap on it opens the app where it was") {
+            let banner = springboard.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", ready["title"] ?? "", line)).firstMatch
+            var replies = 1
+            var shown: [[String: String]] = []
+            var spare = 0.0
+            while replies < 4, shown.isEmpty {
+                try send("behind Home [for 6]")
+                replies += 1
+                spare = max(spare, try idle {
+                    XCUIDevice.shared.press(.home)
+                    let end = Date().addingTimeInterval(28)
+                    while Date() < end, shown.isEmpty {
+                        pause(0.5)
+                        shown = (try? notifications()) ?? []
+                    }
+                })
+                // The driver answers until iOS stops the app, a few seconds after its work is done.
+                if !shown.isEmpty { break }
+                app.activate()
+                try waitFor("the reply") { try js("return qcReplies") as? Int == replies }
+                print("[mobile-qc] left again: no notification came, and the page looked like \(try js("return qcLooks.join('; ')") ?? "")")
+            }
+            if shown.isEmpty, spare < 10 {
+                return print("[mobile-qc] not shown, as this machine left the app no processor time: \(spare)% was idle")
+            }
+            XCTAssertEqual(shown, [ready])
+            XCTAssertTrue(banner.waitForExistence(timeout: 5), "the notification on the screen")
+            shot("files-6-notification")
+            print("[mobile-qc] iOS shows: \(banner.label)")
+            banner.tap()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app after a tap on it")
+            XCTAssertEqual(try js("return qcReplies") as? Int, replies, "the page is where it was")
+            try waitFor("iOS to take the notification away", timeout: 15) { try notifications().isEmpty }
+        }
+
+        // The page asks for more than the app gives: a text of its own, a long title over two lines, one tag three times,
+        // and more than ten notifications in a minute.
+        try step("the app takes a title and a tag from the page, and a few a minute") {
+            try js("""
+                addEventListener("visibilitychange", () => {
+                  for (let index = 0; index < 20; index += 1) {
+                    const title = "Two\\nlines\\u202e" + "x".repeat(200);
+                    MarinaraAndroid.showNotification(title, "What the message says", "qc-" + Math.max(index, 2));
+                  }
+                }, { once: true });
+                return true;
+                """)
+            let spare = try idle {
+                XCUIDevice.shared.press(.home)
+                pause(8)
+            }
+            app.activate()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+            let shown = try notifications()
+            print("[mobile-qc] iOS holds \(shown.map { $0["id"] ?? "" }), and \(spare)% of this machine was idle")
+            print("[mobile-qc] the page looked like \(try js("return qcLooks.join('; ')") ?? "")")
+            if shown.isEmpty, spare < 10 { return }
+            XCTAssertEqual(shown.filter { $0["id"] == "reply qc-2" }.map { $0["title"] },
+                           [String(("Two lines " + String(repeating: "x", count: 200)).prefix(100))])
+            XCTAssertTrue((3...8).contains(shown.count), "a few of twenty: \(shown.count)")
+            XCTAssertEqual(Set(shown.map { $0["body"] }), [line], "the app writes the line itself")
+        }
+    }
+
+    /// Sends a message in the open chat, once the page's provider has the call for the reply.
+    private func send(_ text: String) throws {
+        let calls = try host("/qc/provider")["calls"] as? Int ?? 0
+        try waitFor("the message box", timeout: 60) {
+            try uncover()
+            return try js("""
+                const box = document.querySelector("textarea.mari-chat-input-textarea");
+                if (!box?.checkVisibility()) return false;
+                Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, \(quote(text)));
+                box.dispatchEvent(new Event("input", { bubbles: true }));
+                return true;
+                """) as? Bool == true
+        }
+        try click("Send")
+        try waitFor("the provider's call", timeout: 30) { try host("/qc/provider")["calls"] as? Int ?? 0 > calls }
+    }
+
     /// The simulator's WebKit has a stand-in for speech recognition, which hears "Test" once the microphone gives sound.
     func testDictation() throws {
         try openThisPhone()
@@ -257,27 +396,6 @@ final class FilesTests: QCTestCase {
         }
     }
 
-    /// Clicks the client's controls one after another, each by how its name begins (interface-cases.mjs, clickThrough).
-    private func click(_ names: String...) throws {
-        for name in names {
-            try waitFor("the client's button \(name)", timeout: 30) { try clickOne(name) }
-        }
-    }
-
-    /// Loads the interface again, which then shows what the test made behind its back.
-    private func reload() throws {
-        try js("window.qcOld = true; setTimeout(() => location.reload()); return true")
-        try waitFor("the page to go") { try js("return !window.qcOld") as? Bool == true }
-        try waitForInterface()
-    }
-
-    /// The client covers a chat with a note and then with its help, each once, until a tap closes it: on a phone a tap on
-    /// the help's own button, and on an iPad one anywhere.
-    private func uncover() throws {
-        _ = try clickOne("Got it") || clickOne("Tap a section you want")
-        try js("document.querySelector('[data-chat-help-overlay]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true")
-    }
-
     /// Waits until something of the page can be tapped and still can a second later: the client's note and its help come a
     /// moment after a chat does.
     private func waitToTap(_ target: XCUIElement, _ name: String) throws {
@@ -286,31 +404,6 @@ final class FilesTests: QCTestCase {
             guard target.isHittable else { return false }
             pause(1)
             return target.isHittable
-        }
-    }
-
-    private func waitForInterface() throws {
-        try waitFor("the interface", timeout: 90) {
-            try uncover()
-            return try js("return Boolean(document.querySelector('[aria-label=\"Home\"]'))") as? Bool == true
-        }
-        pause(2)
-    }
-
-    /// Opens one of the client's panels, which a launch may open again by itself: its button in the menu then closes it.
-    private func openPanel(_ name: String) throws {
-        let place = name == "Chats" ? "[aria-label='Close chats']" : "[data-component=RightPanel][aria-label='\(name)']"
-        let there = "return Boolean([...document.querySelectorAll(\(quote(place)))].some((one) => one.checkVisibility()))"
-        try waitFor("the client's panel \(name)", timeout: 60) {
-            if try js(there) as? Bool == true { return true }
-            // The iPad's bar has a button for each panel, and the iPhone's has them in its menu.
-            if try js("return innerWidth < 768") as? Bool == true {
-                _ = try clickOne("More")
-                pause(0.5)
-            }
-            _ = try clickOne(name)
-            pause(1)
-            return try js(there) as? Bool == true
         }
     }
 
@@ -323,15 +416,6 @@ final class FilesTests: QCTestCase {
                 return Boolean(one);
                 """) as? Bool == true
         }
-    }
-
-    private func clickOne(_ name: String) throws -> Bool {
-        try js("""
-            const found = [...document.querySelectorAll("button, [role=button], [role=menuitem], [role=tab], a")].find((one) =>
-              one.checkVisibility() && (one.getAttribute("aria-label") || one.innerText.trimStart() || one.title).startsWith(\(quote(name))));
-            found?.click();
-            return Boolean(found);
-            """) as? Bool == true
     }
 
     /// Exports this run's own from what a panel of the client lists.
@@ -360,11 +444,6 @@ final class FilesTests: QCTestCase {
             """)
     }
 
-    @discardableResult
-    private func make(_ path: String, _ body: [String: Any]) throws -> String {
-        try XCTUnwrap((api("POST", path, body) as? [String: Any])?["id"] as? String)
-    }
-
     /// A chat, and one more beside it: over a person's only chat the client opens its help.
     private func makeChat(with characterId: String) throws -> String {
         try make("/api/chats", ["name": "Another chat", "mode": "roleplay", "characterIds": [characterId]])
@@ -376,19 +455,6 @@ final class FilesTests: QCTestCase {
         try waitFor("what was picked in \(path)", timeout: 60) {
             (try js("return await (await fetch(\(quote(path)))).text()") as? String)?.contains(ada) == true
         }
-    }
-
-    /// A request of the page's own to the Engine.
-    @discardableResult
-    private func api(_ method: String, _ path: String, _ body: [String: Any]? = nil) throws -> Any? {
-        let sent = try body.map { String(decoding: try JSONSerialization.data(withJSONObject: $0), as: UTF8.self) }
-        return try js("""
-            const answer = await fetch(\(quote(path)), { method: \(quote(method)), body: \(sent.map(quote) ?? "undefined"),
-              headers: { "x-marinara-csrf": "1"\(sent == nil ? "" : ", \"content-type\": \"application/json\"") } });
-            const text = await answer.text();
-            if (!answer.ok) throw new Error(answer.status + " " + text);
-            return text ? JSON.parse(text) : null;
-            """)
     }
 
     // MARK: The system's dialogs

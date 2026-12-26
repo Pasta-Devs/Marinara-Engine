@@ -17,17 +17,22 @@
 //   7868  http   the identity provider that this page can send on to, which goes by [::1]
 // The stand-in has buttons that save files the ways the Engine's client does, one whose file redirects to another
 // origin, a button that shares an image, a frame on its origin and one on another origin. Each frame reports to the
-// page what it found (window.qcFrames): whether it has Capacitor or any script message handler, and what came of its
-// microphone request. Its buttons offer a download, load a file of the page's origin into the page (target=_top) and
-// open it in a new window, which the app must all refuse. The frames report their clicks to the page (window.qcClicks).
+// page what it found (window.qcFrames): whether it has Capacitor, any script message handler or the page's way to the
+// app's notifications, and what came of its microphone request. Its buttons offer a download, load a file of the page's
+// origin into the page (target=_top) and open it in a new window, which the app must all refuse. The frames report their
+// clicks to the page (window.qcClicks).
 // GET /qc/insecure redirects to the login page. GET /qc/basic asks for a login (HTTP Basic), and GET /qc/state says how often /api/once was requested.
 // GET /qc/app says whether the core on this phone has made its folder in the app's data on the iPhone simulator (IPHONE,
-// or else the one that runs) ({"engineFolder": true}), which it does when it starts.
+// or else the one that runs) ({"engineFolder": true}), which it does when it starts. GET /qc/provider names the port of a
+// stand-in provider for the core on that phone (interface-cases.mjs), and how many calls it has had. GET /qc/machine
+// says for how long this machine's processors have had nothing to do ("idle"), of all their time ("all"), in ms.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
+import { cpus } from "node:os";
 import { join } from "node:path";
+import { startProvider } from "./interface-cases.mjs";
 import { sh } from "./ios-core-app.mjs";
 import { signInSites } from "./sign-in-sites.mjs";
 
@@ -122,6 +127,7 @@ const tls = (name) => ({
 
 const linkBytes = Buffer.from(Array.from({ length: 300_000 }, (_, index) => (index * 13 + 5) % 256));
 let onceRequests = 0;
+const provider = await startProvider();
 
 // The page saves files the way the Engine's client does (lib/file-download.ts): a link with a download name that opens
 // a new tab, a page load under /api/ (the backup link) and navigator.share for an image.
@@ -213,7 +219,12 @@ const frame = `<!doctype html>
   document.getElementById("top").onclick = () => click(file, "_top");
   document.getElementById("window").onclick = () => window.open(file);
   (async () => {
-    const report = { origin: location.origin, capacitor: typeof window.Capacitor, webkit: typeof window.webkit };
+    const report = {
+      origin: location.origin,
+      capacitor: typeof window.Capacitor,
+      webkit: typeof window.webkit,
+      notifications: typeof window.MarinaraAndroid,
+    };
     try {
       window.webkit.messageHandlers.bridge.postMessage({ type: "message" });
       report.bridge = "sent";
@@ -276,6 +287,15 @@ async function standIn(request, response) {
   /** @param {object} value */
   const json = (value) => send(response, 200, { "Content-Type": "application/json" }, JSON.stringify(value));
   if (path === "/qc/state") return json({ onceRequests });
+  if (path === "/qc/provider") return json({ port: provider.port, calls: provider.calls.length });
+  if (path === "/qc/machine") {
+    const each = cpus().map(({ times: { idle, user, nice, sys, irq } }) => ({
+      idle,
+      all: idle + user + nice + sys + irq,
+    }));
+    const sum = (/** @type {"idle" | "all"} */ what) => each.reduce((total, one) => total + one[what], 0);
+    return json({ idle: sum("idle"), all: sum("all") });
+  }
   if (path === "/qc/app") {
     const device = process.env.IPHONE || "booted";
     const data = await sh("xcrun", ["simctl", "get_app_container", device, "net.marinaraengine.app", "data"]).catch(

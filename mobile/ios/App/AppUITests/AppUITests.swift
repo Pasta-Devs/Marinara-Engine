@@ -256,16 +256,42 @@ final class IPhoneTests: QCTestCase {
                 "try { window.webkit.messageHandlers.bridge.postMessage({}); return 'sent' } catch (error) { return error.name }"
             )
             XCTAssertEqual(posted as? String, "TypeError")
-            XCTAssertEqual(try state()["engineUserScripts"] as? Int, 0, "the app adds no script to the Engine's page")
+            XCTAssertEqual(try state()["engineUserScripts"] as? Int, 2, "engine-page.js in the page's world and in the app's own")
+            XCTAssertEqual(
+                try js("return Object.keys(window.MarinaraAndroid).join()") as? String,
+                "getNotificationPermission,requestNotificationPermission,showNotification",
+                "the page has the notification functions of the old Android app, and nothing else of it"
+            )
             let frames = try js("return window.qcFrames") as? [[String: Any]] ?? []
             print("[mobile-qc] the frames found: \(frames)")
             XCTAssertEqual(Set(frames.compactMap { $0["origin"] as? String }), [site, "http://localhost:\(Self.sitePort)"])
             for frame in frames {
                 XCTAssertEqual(frame["capacitor"] as? String, "undefined")
                 XCTAssertEqual(frame["webkit"] as? String, "undefined")
+                XCTAssertEqual(frame["notifications"] as? String, "undefined")
                 XCTAssertEqual(frame["bridge"] as? String, "TypeError")
                 XCTAssertNotEqual(frame["microphone"] as? String, "granted")
             }
+        }
+
+        try step("the page has iOS ask for notifications, and one shows while the app is off the screen, in the app's words") {
+            try js("window.qcSaid = []; addEventListener('marinara:native-notification-permission', "
+                + "(event) => qcSaid.push(event.detail)); return true")
+            XCTAssertEqual(try js("return MarinaraAndroid.getNotificationPermission()") as? String, "default")
+            XCTAssertFalse(springboard.alerts.firstMatch.exists, "nothing has asked yet")
+            try js("MarinaraAndroid.requestNotificationPermission(); return true")
+            try allowPrompt(reason: "Would Like to Send You Notifications")
+            try waitFor("the page to hear of it", timeout: 15) { try js("return qcSaid.join()") as? String == "granted" }
+            try js("addEventListener('visibilitychange', () => MarinaraAndroid.showNotification('New message from Ada', "
+                + "'What the message says', 'qc'), { once: true }); return true")
+            XCUIDevice.shared.press(.home)
+            pause(8)
+            app.activate()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+            XCTAssertEqual(
+                try notifications(),
+                [["id": "reply qc", "title": "New message from Ada", "body": "Open Marinara to read it."]]
+            )
         }
 
         try step("the status bar's text follows the page: light on a dark page, dark on a light one") {
@@ -673,8 +699,9 @@ final class IPhoneTests: QCTestCase {
 
         try step("the sign-in page gets nothing of the app: no bridge, no permission, no file and no download") {
             XCTAssertEqual(
-                try js("return typeof window.Capacitor + ' ' + typeof window.webkit") as? String,
-                "undefined undefined"
+                try js("return typeof window.Capacitor + ' ' + typeof window.webkit + ' ' + typeof window.MarinaraAndroid")
+                    as? String,
+                "undefined undefined undefined"
             )
             XCTAssertEqual(try state()["engineUserScripts"] as? Int, 0)
             for (what, devices) in [("camera", "{ video: true }"), ("microphone", "{ audio: true }")] {

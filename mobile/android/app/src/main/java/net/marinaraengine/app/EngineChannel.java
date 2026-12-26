@@ -50,7 +50,8 @@ import org.json.JSONObject;
  * messages from the main frame alone. attach() makes the channel again whenever the saved Engine changes.
  *
  * <p>What the page can do with it: answer the app's question about a download the web view reported, say whether it is
- * light or dark, and ask for the screen that Change server shows, after a tap on its link for that. A file is saved
+ * light or dark, ask for the screen that Change server shows, after a tap on its link for that, ask for the permission
+ * to notify, and say that a reply is ready (HostPlugin.replyReady() decides whether the person hears of it). A file is saved
  * only after the web view reports a download and the page says it started it: a blob: or data: file then comes over the
  * channel in pieces, and an http(s) file on the Engine's origin the app requests itself with the web view's cookies.
  * Every file is new in the Downloads folder, under a name that is never a path. A main-frame page load under /api/ on
@@ -155,6 +156,7 @@ final class EngineChannel {
             // A new document: the old one's downloads cannot finish.
             leave();
             page = reply;
+            host.tellNotifications();
             return;
         }
         if (type.equals("bars")) {
@@ -165,6 +167,14 @@ final class EngineChannel {
         }
         if (type.equals("change")) {
             host.changeEngine();
+            return;
+        }
+        if (type.equals("ask")) {
+            host.askForNotifications(() -> tellNotifications(host.notificationPermission(), true));
+            return;
+        }
+        if (type.equals("notify")) {
+            host.replyReady(data.optString("title"), data.optString("tag"));
             return;
         }
         String id = data.optString("id");
@@ -209,6 +219,21 @@ final class EngineChannel {
                 break;
             default:
                 break;
+        }
+    }
+
+    /**
+     * Tells the page whether the app may notify: "granted", "denied", or "default" while the person was not asked.
+     * `asked` is for the answer to the page's own question. UI thread.
+     */
+    void tellNotifications(String permission, boolean asked) {
+        if (page == null) return;
+        try {
+            page.postMessage(
+                new JSONObject().put("type", "notifications").put("permission", permission).put("asked", asked).toString()
+            );
+        } catch (JSONException ignored) {
+            // A string and a boolean always make JSON.
         }
     }
 

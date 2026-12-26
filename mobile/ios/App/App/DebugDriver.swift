@@ -1,6 +1,7 @@
 #if DEBUG
 import EngineCore
 import UIKit
+import UserNotifications
 import WebKit
 
 /// A test hook for the checks (AppUITests, mobile/scripts/ios-device-files.mjs, ios-http.mjs and ios-interface.mjs), in
@@ -12,6 +13,7 @@ import WebKit
 ///                runs it in that page, like the page's own script, and answers {"value": ...} or {"error": "..."}
 ///   GET  /state  what the app shows, its log lines, its processes and when it started, the files that reached the save
 ///                dialog and the status bar
+///   GET  /notifications  the app's notifications that iOS shows now (ReplyNotifications)
 ///   POST /kill   {"target": ...}  ends that page's process, as iOS does when memory runs short
 ///   POST /show-connect  shows the connect screen, as Change server does (the test checks the quick action itself once)
 ///   POST /download {"url": "..."}  downloads that address in the Engine's web view as the app's own download, past
@@ -65,6 +67,11 @@ enum DebugDriver {
         switch (method, path) {
         case ("GET", "/state"):
             reply(200, state(main))
+        case ("GET", "/notifications"):
+            Task {
+                let shown = await UNUserNotificationCenter.current().deliveredNotifications().map(\.request)
+                reply(200, ["shown": shown.map { ["id": $0.identifier, "title": $0.content.title, "body": $0.content.body] }])
+            }
         case ("POST", "/js"):
             guard let webView = page(input, of: main), input["script"] is String else {
                 return reply(404, ["error": "That page is not open"])

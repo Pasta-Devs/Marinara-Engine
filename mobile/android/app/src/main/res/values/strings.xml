@@ -21,5 +21,8 @@
     <!-- The notification while the Engine on this phone finishes a reply behind another app, and what Android's settings call that kind of notification. -->
     <string name="work_title">Finishing your reply</string>
     <string name="work_channel">Replies being finished</string>
+    <!-- The notification that a reply is ready, below the character's name, and what Android's settings call that kind of notification. -->
+    <string name="reply_text">Open Marinara to read it.</string>
+    <string name="reply_channel">New replies</string>
     <string name="save_needs_storage">To save files to Downloads, allow the app to use storage.</string>
 </resources>
