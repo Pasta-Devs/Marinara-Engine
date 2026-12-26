@@ -93,10 +93,24 @@ export function projectRoomSnapshot(input: {
   let suggestions: string[] = [];
   for (const row of input.messages.slice(-MULTIPLAYER_LIMITS.messages)) {
     const extra = record(row.extra);
-    if (row.role === "system" || extra.hiddenFromUser === true || extra.commandOnly === true) continue;
+    if (row.role === "system" || extra.hiddenFromUser === true || extra.commandOnly === true) {
+      // A Game turn that stopped while thinking left only its state changes: tell the room it told nothing.
+      if (chat.mode === "game" && row.role !== "user" && extra.gameBrokenTurn === "wordless")
+        messages.push({
+          id: row.id,
+          actorId: null,
+          actorName: "GM",
+          kind: "event",
+          text: "",
+          createdAt: row.createdAt,
+          event: { type: "wordless-turn" },
+        });
+      continue;
+    }
     const attribution = record(extra.multiplayer);
     const rawEvent = record(extra.multiplayerEvent);
     const event = multiplayerMessageSchema.shape.event.safeParse(rawEvent);
+    const brokenTurn = multiplayerMessageSchema.shape.brokenTurn.unwrap().safeParse(extra.gameBrokenTurn);
     const persona = record(extra.personaSnapshot);
     const character = room.characters.find((c) => c.id === row.characterId);
     const storedActor = record(extra.multiplayerActor);
@@ -167,6 +181,7 @@ export function projectRoomSnapshot(input: {
       createdAt: row.createdAt,
       ...(event.success ? { event: event.data } : {}),
       ...(reactions.length ? { reactions } : {}),
+      ...(chat.mode === "game" && row.role !== "user" && brokenTurn.success ? { brokenTurn: brokenTurn.data } : {}),
     });
   }
   const round = room.round;

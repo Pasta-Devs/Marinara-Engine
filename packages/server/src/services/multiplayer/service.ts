@@ -620,6 +620,7 @@ export class MultiplayerService {
     const messages = await createChatsStorage(this.options.db).listMessagePreviews(
       chat.id,
       MULTIPLAYER_LIMITS.messages,
+      { wordlessAnchors: chat.mode === "game" },
     );
     this.live(host);
     const guest = chat.mode === "game" && audience === "guest" ? roomGameCard(room, metadata, participantId) : null;

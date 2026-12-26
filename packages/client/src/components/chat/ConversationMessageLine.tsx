@@ -236,7 +236,7 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
                   </>
                 )}
                 {isStreaming && (
-                  <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-[var(--foreground)]/50" />
+                  <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-[var(--foreground)]/50" />
                 )}
               </>
             )}

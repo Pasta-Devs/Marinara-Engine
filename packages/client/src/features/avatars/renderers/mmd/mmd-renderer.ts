@@ -386,7 +386,7 @@ class MmdAvatarRenderer implements AvatarRenderer {
 
   update(frame: AvatarFrameInput, dtMs: number): void {
     if (this.paused || this.disposed || !this.mesh || !this.width || !this.height) return;
-    const dt = Math.min(0.1, Math.max(0, Number.isFinite(dtMs) ? dtMs / 1000 : 0));
+    const dt = Math.min(AVATAR_RENDER_BUDGET.maxFrameGapMs, Math.max(0, Number.isFinite(dtMs) ? dtMs : 0)) / 1000;
     const animate = this.features.idleMotion && !this.reducedMotion;
     this.time += animate ? dt : 0;
     stepExpressionWeights(this.weights, this.bindings, frame, this.features, dt);

@@ -335,7 +335,7 @@ class VrmAvatarRenderer implements AvatarRenderer {
   update(frame: AvatarFrameInput, dtMs: number): void {
     const vrm = this.vrm;
     if (this.paused || this.disposed || !vrm || !this.pixelWidth || !this.pixelHeight) return;
-    const dt = clamp(dtMs / 1000, 0, 0.1);
+    const dt = clamp(dtMs, 0, AVATAR_RENDER_BUDGET.maxFrameGapMs) / 1000;
     this.time += dt;
     const animate = this.features.idleMotion && !this.reducedMotion;
 
@@ -365,7 +365,12 @@ class VrmAvatarRenderer implements AvatarRenderer {
       this.camera.position.z,
     );
 
-    vrm.update(dt);
+    // Hair and clothes swing in steps of at most 0.1 s, however long ago the last drawing was.
+    let left = dt;
+    do {
+      vrm.update(Math.min(left, 0.1));
+      left -= 0.1;
+    } while (left > 0);
     this.draw();
   }
 

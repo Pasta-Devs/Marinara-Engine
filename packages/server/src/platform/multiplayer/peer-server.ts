@@ -12,7 +12,7 @@ import {
   type MultiplayerPeerResponse,
   type MultiplayerErrorCode,
 } from "@marinara-engine/shared";
-import { stripAdventureFields } from "../../services/multiplayer/legacy-snapshot.js";
+import { stripAdventureFields, stripTurnNotices } from "../../services/multiplayer/legacy-snapshot.js";
 import {
   MULTIPLAYER_PEER_SERVER_LIMITS,
   multiplayerPeerSocketKey,
@@ -179,6 +179,8 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
           // Earlier version 1 guests reject unknown fields, including on an action receipt or a stale-action error.
           const snapshot = "state" in response && response.state?.snapshot;
           if (snapshot && legacy) stripAdventureFields(snapshot);
+          // Guests that don't say they read turn notices get none: their message schema is strict too.
+          if (snapshot && request.headers["x-marinara-turn-notices"] !== "1") stripTurnNotices(snapshot);
           const json = JSON.stringify(response);
           if (Buffer.byteLength(json) > MULTIPLAYER_LIMITS.snapshotBytes) return error(reply, "snapshot-too-large");
           reply.writeHead(200, {

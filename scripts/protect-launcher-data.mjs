@@ -788,8 +788,8 @@ async function main() {
 // Whether Node was started with this file. Node names a module by its real path, so when the install is opened through a
 // folder link (a junction on Windows), the path it was started with has to be resolved before the two are the same.
 // Without that main() never runs, and the start scripts read the exit code 0 as success (#11741).
-// read-launcher-env.mjs and check-workspace-install.mjs carry the same function. It is no shared module, because the
-// Docker images and the desktop app copy single files out of scripts/.
+// Every other script that a launcher runs and another file imports carries the same function. It is no shared module,
+// because the Docker images and the desktop app copy single files out of scripts/.
 function startedDirectly() {
   if (!process.argv[1]) return false;
   // pathToFileURL handles Windows drive letters; new URL(path, "file:") parses

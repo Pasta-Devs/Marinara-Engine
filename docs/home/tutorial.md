@@ -18,13 +18,13 @@ Every card has a skip button. On the first card it reads **Skip Tutorial**. On l
 
 ## How the tour works
 
-The tour shows one card at a time. Each card has a title, a short explanation and progress dots. On a normal desktop screen, a pulsing ring highlights the button the card talks about.
+The tour shows one card at a time. Each card has a title, a short explanation and progress dots. A ring highlights the button the card talks about. The ring pulses on a computer and stays still on a touch screen.
 
 Some steps also open the matching panel or tab for you. For example, the **Connections** step opens the **Connections** panel.
 
-Click **Next** to go to the next card. On the last step, the button reads **Get Started**.
+Click **Next** to go to the next card, or **Back** to return to the one before. The first card has no **Back** button. On the last step, **Next** reads **Get Started**.
 
-On a phone or other narrow screen, each card shows centered below the top bar. A ring marks the button here too. For **Chats** and the panels, that is the **More** button (three lines) in the top bar, because its menu opens them there. Panels still open, as full-screen overlays.
+On a phone or other narrow screen, each card shows centered below the top bar. For **Chats** and the panels, the ring is around the **More** button (three lines) in the top bar, because its menu opens them there. Panels still open, as full-screen overlays.
 
 ## Reference: the 19 steps
 
