@@ -10,11 +10,17 @@ import type {
 } from "@marinara-engine/shared";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { resolveChatUserIdentity } from "../chat-user-identity.js";
-import { insertMemoryChunks, rebuildMemoryChunks } from "../memory-recall.js";
+import {
+  chunkAndEmbedMessages,
+  insertMemoryChunks,
+  rebuildMemoryChunks,
+  type ChunkAndEmbedMessagesOptions,
+} from "../memory-recall.js";
 import { newId } from "../../utils/id-generator.js";
 import { memoryChunks } from "../../db/schema/index.js";
 import { and, desc, eq, inArray } from "../../db/file-query.js";
 import { parseExtra, chatHistoryDropStep } from "../../routes/generate/generate-route-utils.js";
+import { isMemoryRecallOn } from "../../routes/generate/memory-recall-policy.js";
 import {
   isMemoryRecallVectorizerAvailable,
   resetMemoryRecallVectorizerCache,
@@ -24,7 +30,7 @@ import { isLocalEmbedderAvailable } from "../../platform/local-models/local-embe
 import { isRecord } from "../../utils/large-json.js";
 import { ChatRequestError } from "./chat-request-error.js";
 import type { DB } from "../../db/connection.js";
-import { isUsableTimestamp, type ChatsStorage } from "./chat-records.js";
+import { isUsableTimestamp, parseChatMetadata, type ChatsStorage } from "./chat-records.js";
 
 const MEMORY_RECALL_IMPORT_BATCH_SIZE = 500;
 
@@ -297,11 +303,16 @@ export async function importChatMemoryRecall(
   } satisfies ChatMemoryRecallImportResult;
 }
 
-export async function refreshChatMemoryRecall(db: DB, storage: ChatsStorage, chatId: string) {
-  const chat = await storage.getById(chatId);
-  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
-  resetMemoryRecallVectorizerCache();
+type StoredChat = NonNullable<Awaited<ReturnType<ChatsStorage["getById"]>>>;
 
+/** What the chunker needs to know of a chat outside a reply: who wrote its messages, its embedder and its limit. */
+async function memoryChunkingInputs(
+  db: DB,
+  chat: StoredChat,
+): Promise<{
+  nameMap: { userName: string; characterNames: Record<string, string> };
+  options: ChunkAndEmbedMessagesOptions;
+}> {
   const characterIds: string[] = Array.isArray(chat.characterIds)
     ? chat.characterIds
     : typeof chat.characterIds === "string"
@@ -329,16 +340,63 @@ export async function refreshChatMemoryRecall(db: DB, storage: ChatsStorage, cha
   });
   const chatMeta = parseExtra(chat.metadata) as Record<string, unknown>;
   const contextMessageLimit = chatMeta.contextMessageLimit;
-  const rebuilt = await rebuildMemoryChunks(
-    db,
-    chatId,
-    { userName, characterNames },
-    {
+  return {
+    nameMap: { userName, characterNames },
+    options: {
       embeddingSource,
       readBehindMessageCount: steppedLimitFloor(contextMessageLimit, chatHistoryDropStep(chatMeta, chat.mode)),
     },
-  );
+  };
+}
+
+export async function refreshChatMemoryRecall(db: DB, storage: ChatsStorage, chatId: string) {
+  const chat = await storage.getById(chatId);
+  if (!chat) throw new ChatRequestError(404, { error: "Chat not found" });
+  resetMemoryRecallVectorizerCache();
+
+  const { nameMap, options } = await memoryChunkingInputs(db, chat);
+  const rebuilt = await rebuildMemoryChunks(db, chatId, nameMap, options);
   return { rebuilt };
+}
+
+/** Whether the chat, as stored now, has its Memory Recall on. */
+export async function chatMemoryRecallIsOn(storage: Pick<ChatsStorage, "getById">, chatId: string): Promise<boolean> {
+  const chat = await storage.getById(chatId);
+  return !!chat && isMemoryRecallOn(chat.mode, parseChatMetadata(chat.metadata));
+}
+
+/** One chat at a time, so a settings profile applied to many chats does not embed them all at once. */
+let catchUpQueue: Promise<void> = Promise.resolve();
+
+/**
+ * Call after a save that can turn a chat's Memory Recall on. When it did, the messages written while it was off are
+ * chunked and embedded in the background. A catch-up that is cut short (recall goes off again, the embedder fails, the
+ * server stops) goes on after the chat's next reply.
+ */
+export function catchUpWhenMemoryRecallTurnsOn(
+  db: DB,
+  storage: ChatsStorage,
+  chat: { id: string; mode: string },
+  previousMeta: Record<string, unknown>,
+  savedMeta: Record<string, unknown>,
+): void {
+  if (isMemoryRecallOn(chat.mode, previousMeta) || !isMemoryRecallOn(chat.mode, savedMeta)) return;
+  catchUpQueue = catchUpQueue.then(async () => {
+    // A new turn of the event loop, so the save is answered before the work starts.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    try {
+      const current = await storage.getById(chat.id);
+      if (!current || !isMemoryRecallOn(current.mode, parseChatMetadata(current.metadata))) return;
+      const { nameMap, options } = await memoryChunkingInputs(db, current);
+      if (!options.embeddingSource && !isLocalEmbedderAvailable()) return;
+      await chunkAndEmbedMessages(db, chat.id, nameMap, {
+        ...options,
+        keepGoing: () => chatMemoryRecallIsOn(storage, chat.id),
+      });
+    } catch (err) {
+      logger.warn(err, "[memory-recall] Could not catch up chat %s; its next reply goes on", chat.id);
+    }
+  });
 }
 
 export async function clearChatMemoryRecall(db: DB, storage: ChatsStorage, chatId: string) {

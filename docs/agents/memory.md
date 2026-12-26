@@ -27,7 +27,9 @@ Memory Recall uses embeddings. An embedding is a numeric fingerprint of what a m
 2. Find the **Memory Recall** section.
 3. Turn on **Enable Memory Recall**.
 
-The setting is per chat. It starts on in Conversation chats, and in Roleplay or Game chats that have an active Scene. It starts off in other chats. Turning it off stops recall but does not delete stored memories.
+The setting is per chat. It starts on in Conversation chats, and in Roleplay or Game chats that have an active Scene. It starts off in other chats.
+
+While Memory Recall is off, Marinara makes no new chunks for the chat. The chunks it already has are kept. When you turn it on, Marinara catches up in the background and makes chunks from the messages written while it was off. You can keep chatting. On a long chat this takes a moment. With an account for embeddings, the catch-up sends those older messages to that service.
 
 If it did not work: Memory Recall needs an embedding source (next section). If you set none, Marinara uses its built-in model, so most people can skip that section. Check that **Memory Recall** appears at all. Some container builds, known as Marinara Lite, turn it off completely.
 
@@ -88,7 +90,7 @@ The live preview in [Peek Prompt](../chats/peek-prompt.md) does not run Memory R
 
 ### How Memory Recall behaves
 
-- Marinara stores chunks in the background whenever an embedding source exists, even if **Enable Memory Recall** is off. The toggle controls only whether memories are added to the prompt.
+- Marinara makes chunks in the background after each reply while **Enable Memory Recall** is on. With it off, it makes them only when the chat uses a [custom agent](custom-agents.md) that has **Vectors/embeddings** and the **Recalled memories** source.
 - A chunk needs at least 5 new messages before it is created.
 - Weak matches are skipped, so recall can return nothing even when memories exist. Only a small part of the prompt is used for recalled memories.
 - After you change the embedding model, old chunks no longer match. Rebuild them.
@@ -267,7 +269,7 @@ Advanced Memory Recall is an optional mode that manages the live history window,
 | Problem | Fix |
 | --- | --- |
 | Memory Recall recalls nothing | Check that an embedding source is set up. If chunks show **Embedding unavailable**, set a **Semantic search (embeddings)** model or use the built-in model. See [Built-in Model Setup](../connections/local-model.md). |
-| Chunks show **Waiting for vector** | Give them time. Fingerprints are built after replies. |
+| Chunks show **Waiting for vector** | Give them time. Fingerprints are built after replies while **Enable Memory Recall** is on. |
 | Nothing seems related | Recall adds only closely related memories. Adding nothing is normal. |
 | Memory Recall adds nothing while the chat is short | Expected. Recall adds only messages that no longer fit in the context window. See [What Memory Recall adds](#what-memory-recall-adds). |
 | Recall got worse after switching embedding models | Use the rebuild icon in **Memories for This Chat**. |

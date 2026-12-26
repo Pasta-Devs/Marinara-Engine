@@ -50,6 +50,9 @@ const restoredChunkSchema = z.object({
 const MAX_EMBEDDING_BATCH_TEXTS = 64;
 const MAX_EMBEDDING_BATCH_CHARS = 100_000;
 
+/** New chunks embedded and saved in one pass. A long backlog takes several, so recall can use what is ready. */
+const CHUNKS_PER_PASS = 64;
+
 /** Minimum similarity score to include a memory in results. */
 const SIMILARITY_THRESHOLD = 0.25;
 
@@ -188,7 +191,12 @@ export interface ChunkAndEmbedMessagesOptions extends MemoryRecallEmbeddingOptio
    * active prompt window.
    */
   readBehindMessageCount?: number | null;
+  /** Asked before each further pass over a long backlog; false leaves the rest for a later call. */
+  keepGoing?: () => Promise<boolean>;
 }
+
+/** `more`: messages are left to chunk. `failed`: the embedder gave no usable vectors. */
+type ChunkingPass = "done" | "more" | "failed";
 
 function resolveMemoryEmbeddingSpaceId(options: MemoryRecallEmbeddingOptions): string | null {
   if (options.embeddingSource) return options.embeddingSource.spaceId?.trim() || null;
@@ -522,23 +530,31 @@ export async function embedPendingMemoryChunks(
   });
 }
 
-/**
- * Chunk any un-chunked messages for a given chat and embed them.
- * Should be called after generation completes (fire-and-forget).
- */
-async function chunkAndEmbedMessagesUnlocked(
+/** When the last message in the chat's own chunks was written: the chunker carries on after it. */
+async function lastChunkedMessageAt(db: DB, chatId: string): Promise<string | null> {
+  const [last] = await db
+    .select({ lastMessageAt: memoryChunks.lastMessageAt })
+    .from(memoryChunks)
+    .where(and(eq(memoryChunks.chatId, chatId), isNull(memoryChunks.sourceChatId), isNotNull(memoryChunks.embedding)))
+    .orderBy(desc(memoryChunks.lastMessageAt))
+    .limit(1);
+  return last?.lastMessageAt ?? null;
+}
+
+/** Chunk and embed the chat's next un-chunked messages, at most CHUNKS_PER_PASS chunks of them. */
+async function chunkAndEmbedPass(
   db: DB,
   chatId: string,
   /** Map from role → display name. Used to format "Name: content" lines. */
   nameMap: { userName: string; characterNames: Record<string, string> },
   options: ChunkAndEmbedMessagesOptions = {},
-  forceReplace = false,
-): Promise<boolean> {
-  if (isLite) return true;
+  { forceReplace = false, firstPass = true } = {},
+): Promise<ChunkingPass> {
+  if (isLite) return "done";
   const embeddingSpaceId = resolveMemoryEmbeddingSpaceId(options);
   if (!embeddingSpaceId) {
     logger.warn("[memory-recall] Skipping memory chunking because the active embedding source has no space ID");
-    return false;
+    return "failed";
   }
 
   const existingEmbeddingSpaces = await db
@@ -547,6 +563,8 @@ async function chunkAndEmbedMessagesUnlocked(
     .where(and(eq(memoryChunks.chatId, chatId), isNull(memoryChunks.sourceChatId), isNotNull(memoryChunks.embedding)));
   const replaceExisting =
     forceReplace || existingEmbeddingSpaces.some((chunk) => chunk.embeddingSpaceId !== embeddingSpaceId);
+  // Another call indexed the chat again with a newly chosen embedding model since this one began. That index stands.
+  if (replaceExisting && !firstPass) return "done";
   if (replaceExisting && existingEmbeddingSpaces.length > 0) {
     logger.debug(
       "[memory-recall] Preparing a replacement native memory index for chat %s because the embedding provider, model, or input profile changed",
@@ -565,6 +583,7 @@ async function chunkAndEmbedMessagesUnlocked(
     .from(messages)
     .where(eq(messages.chatId, chatId))
     .orderBy(messages.createdAt);
+  const contentAtStart = new Map(allMessages.map((message) => [message.id, message.content]));
   const [chat] = await db.select({ mode: chats.mode }).from(chats).where(eq(chats.id, chatId)).limit(1);
   if (chat?.mode === "roleplay") {
     for (const message of allMessages) {
@@ -572,7 +591,7 @@ async function chunkAndEmbedMessagesUnlocked(
     }
   }
 
-  if (!replaceExisting) await pruneStaleNativeMemoryChunks(db, chatId, allMessages);
+  if (!replaceExisting && firstPass) await pruneStaleNativeMemoryChunks(db, chatId, allMessages);
 
   const readBehindMessageCount = normalizeReadBehindMessageCount(options.readBehindMessageCount);
   const eligibleMessages =
@@ -580,13 +599,13 @@ async function chunkAndEmbedMessagesUnlocked(
       ? allMessages.slice(0, Math.max(0, allMessages.length - readBehindMessageCount))
       : allMessages;
 
-  if (readBehindMessageCount > 0 && !replaceExisting) {
+  if (readBehindMessageCount > 0 && !replaceExisting && firstPass) {
     await pruneNativeMemoryChunksAfter(db, chatId, eligibleMessages.at(-1)?.createdAt ?? null);
   }
 
-  if (!replaceExisting) {
+  if (!replaceExisting && firstPass) {
     // A reimported chat's own chunks get their vectors first, so the cursor below carries on after them.
-    if (!(await embedPendingChunks(db, chatId, embeddingSpaceId, options, true))) return false;
+    if (!(await embedPendingChunks(db, chatId, embeddingSpaceId, options, true))) return "failed";
     // Then the chunks it imported from other chats, which the cursor never reads: when the embedder rejects them they
     // wait for the next pass instead of holding up the chat's own chunking.
     // ponytail: a chunk that never embeds costs one embedding request a pass; give up after a few failures if it shows.
@@ -607,14 +626,7 @@ async function chunkAndEmbedMessagesUnlocked(
   }
 
   // Find the last chunk for this chat to know where to start
-  const lastChunk = await db
-    .select({ lastMessageAt: memoryChunks.lastMessageAt })
-    .from(memoryChunks)
-    .where(and(eq(memoryChunks.chatId, chatId), isNull(memoryChunks.sourceChatId), isNotNull(memoryChunks.embedding)))
-    .orderBy(desc(memoryChunks.lastMessageAt))
-    .limit(1);
-
-  const after = replaceExisting ? null : (lastChunk[0]?.lastMessageAt ?? null);
+  const after = replaceExisting ? null : await lastChunkedMessageAt(db, chatId);
 
   // Get eligible messages that haven't been chunked yet.
   const unchunked = after ? eligibleMessages.filter((message) => message.createdAt > after) : eligibleMessages;
@@ -629,7 +641,7 @@ async function chunkAndEmbedMessagesUnlocked(
           throw options.signal.reason ?? new DOMException("Embedding was aborted", "AbortError");
       });
     }
-    return true;
+    return "done";
   } // not enough to form a chunk yet
 
   // Group into chunks of CHUNK_SIZE
@@ -642,7 +654,9 @@ async function chunkAndEmbedMessagesUnlocked(
 
   // Only chunk complete groups — leftover messages wait for next round
   const completeCount = Math.floor(unchunked.length / CHUNK_SIZE) * CHUNK_SIZE;
-  for (let i = 0; i < completeCount; i += CHUNK_SIZE) {
+  // A replacement goes in whole, since it takes the place of an index that still works until then.
+  const passCount = replaceExisting ? completeCount : Math.min(completeCount, CHUNKS_PER_PASS * CHUNK_SIZE);
+  for (let i = 0; i < passCount; i += CHUNK_SIZE) {
     const group = unchunked.slice(i, i + CHUNK_SIZE);
     const lines = group.map((m) => {
       const name =
@@ -661,9 +675,9 @@ async function chunkAndEmbedMessagesUnlocked(
     });
   }
 
-  if (chunksToCreate.length === 0) return true;
+  if (chunksToCreate.length === 0) return "done";
   const embeddableChunks = splitMemoryChunksForEmbedding(chunksToCreate);
-  if (embeddableChunks.length === 0) return true;
+  if (embeddableChunks.length === 0) return "done";
 
   // Embed all chunks using local model
   const texts = embeddableChunks.map((c) => c.content);
@@ -679,7 +693,7 @@ async function chunkAndEmbedMessagesUnlocked(
       embeddings.filter((embedding) => Array.isArray(embedding) && embedding.length > 0).length,
       embeddableChunks.length,
     );
-    return false;
+    return "failed";
   }
 
   const embeddingDimension = embeddings[0]!.length;
@@ -701,7 +715,7 @@ async function chunkAndEmbedMessagesUnlocked(
       existingEmbedding.length,
       embeddingDimension,
     );
-    return false;
+    return "failed";
   }
 
   // Stage every replacement row before touching the current index.
@@ -723,26 +737,51 @@ async function chunkAndEmbedMessagesUnlocked(
   }
 
   if (options.signal?.aborted) throw options.signal.reason ?? new DOMException("Embedding was aborted", "AbortError");
-  await db.transaction(async (tx) => {
+  const savedCount = await db.transaction(async (tx) => {
     if (options.signal?.aborted) throw options.signal.reason ?? new DOMException("Embedding was aborted", "AbortError");
+    // A message can be edited, swiped or deleted while the embedder works. Storage then drops the saved chunks from that
+    // message on, and new ones must not leave a gap behind them. Of these chunks, only those before it still hold.
+    if (!replaceExisting && (await lastChunkedMessageAt(tx, chatId)) !== after) return 0;
+    const currentContent = new Map(
+      (
+        await tx
+          .select({ id: messages.id, content: messages.content })
+          .from(messages)
+          .where(eq(messages.chatId, chatId))
+      ).map((message) => [message.id, message.content]),
+    );
+    const changed = unchunked
+      .slice(0, passCount)
+      .find((message) => currentContent.get(message.id) !== contentAtStart.get(message.id));
+    const current = changed ? rows.filter((row) => row.lastMessageAt < changed.createdAt) : rows;
     if (replaceExisting) {
       await tx.delete(memoryChunks).where(and(eq(memoryChunks.chatId, chatId), isNull(memoryChunks.sourceChatId)));
     }
-    if (rows.length > 0) await tx.insert(memoryChunks).values(rows);
+    if (current.length > 0) await tx.insert(memoryChunks).values(current);
     if (options.signal?.aborted) throw options.signal.reason ?? new DOMException("Embedding was aborted", "AbortError");
+    return current.length;
   });
 
-  logger.debug("[memory-recall] Created %d chunk(s) for chat %s", embeddableChunks.length, chatId);
-  return true;
+  logger.debug("[memory-recall] Created %d chunk(s) for chat %s", savedCount, chatId);
+  return savedCount < rows.length || passCount < completeCount ? "more" : "done";
 }
 
+/**
+ * Chunk any un-chunked messages for a given chat and embed them. Called after a reply, and when Memory Recall comes on.
+ * Neither waits for it. Each pass is saved on its own, so one that is cut short leaves the next call only the rest.
+ */
 export async function chunkAndEmbedMessages(
   db: DB,
   chatId: string,
   nameMap: { userName: string; characterNames: Record<string, string> },
   options: ChunkAndEmbedMessagesOptions = {},
 ): Promise<void> {
-  await serializeMemoryMutation(chatId, () => chunkAndEmbedMessagesUnlocked(db, chatId, nameMap, options));
+  let pass = await serializeMemoryMutation(chatId, () => chunkAndEmbedPass(db, chatId, nameMap, options));
+  while (pass === "more" && (!options.keepGoing || (await options.keepGoing()))) {
+    pass = await serializeMemoryMutation(chatId, () =>
+      chunkAndEmbedPass(db, chatId, nameMap, options, { firstPass: false }),
+    );
+  }
 }
 
 /**
@@ -757,11 +796,13 @@ export async function rebuildMemoryChunks(
   if (isLite) return 0;
 
   return serializeMemoryMutation(chatId, async () => {
-    const completed = await chunkAndEmbedMessagesUnlocked(db, chatId, nameMap, options, true);
-    if (!completed)
+    let pass = await chunkAndEmbedPass(db, chatId, nameMap, options, { forceReplace: true });
+    if (pass === "failed")
       throw new Error(
         "Memory rebuild failed because embeddings were unavailable or invalid; the previous index was preserved",
       );
+    // A message changed while it ran: carry on from there.
+    while (pass === "more") pass = await chunkAndEmbedPass(db, chatId, nameMap, options, { firstPass: false });
 
     const rebuilt = await db
       .select({ id: memoryChunks.id })

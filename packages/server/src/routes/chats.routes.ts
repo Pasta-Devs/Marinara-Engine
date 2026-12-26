@@ -219,6 +219,7 @@ import {
   exportChatMemoryRecall,
   importChatMemoryRecall,
   refreshChatMemoryRecall,
+  catchUpWhenMemoryRecallTurnsOn,
   clearChatMemoryRecall,
   deleteChatMemoryChunk,
 } from "../services/chats/chat-memory-recall.js";
@@ -1260,7 +1261,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           });
         }
       }
-      const cancelReplacedAdvancedMemory = (previous: Record<string, unknown>, saved: Record<string, unknown>) => {
+      const followMemoryModeChange = (previous: Record<string, unknown>, saved: Record<string, unknown>) => {
         if (
           incoming.enableMemoryRecall === true &&
           !normalizeAdvancedMemorySettings(saved.advancedMemory).enabled &&
@@ -1268,6 +1269,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         ) {
           createAdvancedMemoryService(app.db).cancelActiveOperation(req.params.id);
         }
+        catchUpWhenMemoryRecallTurnsOn(app.db, storage, chat, previous, saved);
       };
       const mergeIncoming = (freshMeta: Record<string, unknown>) => ({
         ...incoming,
@@ -1298,7 +1300,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             })),
           }),
           // Hiding and showing rewrite the entries' hidden ids, so the updater reads them and the reply carries them.
-          { metadataQueueHeld: true, afterWrite: cancelReplacedAdvancedMemory, withSummaryEntries: true },
+          { metadataQueueHeld: true, afterWrite: followMemoryModeChange, withSummaryEntries: true },
         );
         return updated ? normalizeChatForResponse(await withSummaryEntries(updated)) : updated;
       }
@@ -1312,7 +1314,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       const updated = await storage.patchMetadata(req.params.id, mergeIncoming, {
         metadataQueueHeld: true,
         touchUpdatedAt: !viewOnly,
-        afterWrite: cancelReplacedAdvancedMemory,
+        afterWrite: followMemoryModeChange,
         withSummaryEntries: savesSummaryEntries,
       });
       if (!updated) return updated;
