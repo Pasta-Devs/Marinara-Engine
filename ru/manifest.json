@@ -217,11 +217,6 @@
       "bytes": 23657
     },
     {
-      "path": "configuration/features.md",
-      "sha256": "a151f4966164236f979fd068dbc8f9539e7fe761f6d65271caf060844f56b243",
-      "bytes": 10606
-    },
-    {
       "path": "connections/connecting-to-a-provider.md",
       "sha256": "171fd3ac6e83f5a4224c55cdcf2a866bae581850025653061f63c7b5498b91ec",
       "bytes": 29152
@@ -255,11 +250,6 @@
       "path": "connections/subscription-clis.md",
       "sha256": "2d6a3fc871873984604ff6a27ca5cf837f031ffb4c04521d18dd4b8c6034ed31",
       "bytes": 18043
-    },
-    {
-      "path": "contrib/engine-foundations-overview.md",
-      "sha256": "21d1eec749a7f1e035eb6d7bfcffc199005d3a90a609b311572f2579375728f7",
-      "bytes": 46722
     },
     {
       "path": "conversation/calls.md",
@@ -317,24 +307,9 @@
       "bytes": 8610
     },
     {
-      "path": "development/antigravity-cli-qualification.md",
-      "sha256": "c22b60159dc2949ff397f8dcfc7598e9f364a539411b2a526a567f2754e86100",
-      "bytes": 26421
-    },
-    {
       "path": "development/architecture-map.md",
       "sha256": "5680a87437eae47ca5fa099544a7c5b3a1a271884e14928f9af83d96b7c7833d",
       "bytes": 32778
-    },
-    {
-      "path": "development/chat-resource-drag-drop-plan.md",
-      "sha256": "11c16d01a75f173f61068b29af687151e1c1e8f3e2bf10a139e5be245ed79a9e",
-      "bytes": 42602
-    },
-    {
-      "path": "development/code-cleanup-audit.md",
-      "sha256": "bfa9ae7f8f458c57834d19b10af88a977154a4656855ffa7d7efdb329a36024c",
-      "bytes": 44536
     },
     {
       "path": "development/file-storage.md",
@@ -357,11 +332,6 @@
       "bytes": 17554
     },
     {
-      "path": "development/hierarchical-locations-prd-v3.md",
-      "sha256": "f97b8801f3f6274c579160c7ae11d60fa762e923bfd6162dd93eacb67b82b7c6",
-      "bytes": 173585
-    },
-    {
       "path": "development/ios-pwa-safe-area.md",
       "sha256": "c30ac7c383d73ca18b0371e77e91e58ba99e018b934d4d2ac3f4f626c5ad07bc",
       "bytes": 15332
@@ -375,11 +345,6 @@
       "path": "development/logging.md",
       "sha256": "132571396a0e71962ffd4dfca099c465f593534648dc0666169d696449d4d50b",
       "bytes": 19872
-    },
-    {
-      "path": "development/ltx-director-storyboard.md",
-      "sha256": "6033058ef1a6a052bbeb6092add5b00a2a575f90eab2ceb13150a5b937ee66e2",
-      "bytes": 12686
     },
     {
       "path": "development/multiplayer.md",
@@ -405,11 +370,6 @@
       "path": "development/personal-extensions.md",
       "sha256": "0660aa28f18f5afa5d79c49696c2ee15a8aec131c18fc28b35713fe9307444a5",
       "bytes": 28883
-    },
-    {
-      "path": "development/ruleset-creators-guide.md",
-      "sha256": "a2be9744d451b632c765cf300c84d76fb9811bd2f0cd8dcefbf92f1630f1f749",
-      "bytes": 54564
     },
     {
       "path": "development/writing-story-scripts.md",
@@ -450,6 +410,11 @@
       "path": "extending/ruleset-combat.md",
       "sha256": "f030ddd9a5e20434420e2a1dc0b0550daf71e85d37505257fda7adaa4d2eb5a9",
       "bytes": 304876
+    },
+    {
+      "path": "extending/ruleset-design-guide.md",
+      "sha256": "a2be9744d451b632c765cf300c84d76fb9811bd2f0cd8dcefbf92f1630f1f749",
+      "bytes": 54564
     },
     {
       "path": "extending/ruleset-items.md",
@@ -515,11 +480,6 @@
       "path": "game/hud-widgets.md",
       "sha256": "ed5ef2435a2f983e300edd212fddb7cc6b72c5e77a82451493eb37a3cc3d24b9",
       "bytes": 9210
-    },
-    {
-      "path": "game/ltx-2-3-storyboards.md",
-      "sha256": "4e3c51956ab87ab0c153adadff3a6b9c73fd608c4bca86b3e28acca9f12300b1",
-      "bytes": 32071
     },
     {
       "path": "game/map-time-weather.md",
@@ -677,9 +637,19 @@
       "bytes": 45827
     },
     {
+      "path": "media/ltx-2-3-storyboards.md",
+      "sha256": "4e3c51956ab87ab0c153adadff3a6b9c73fd608c4bca86b3e28acca9f12300b1",
+      "bytes": 32071
+    },
+    {
       "path": "media/music.md",
       "sha256": "0949b42bbf57a4a8a5e49fe709110713eec47f051c89e138aa3ec387860c2262",
       "bytes": 26419
+    },
+    {
+      "path": "media/prompt-overrides.md",
+      "sha256": "79e4777473c28e01a7ee516ef74af5cffc33bc2a4cdee9c206134361898a11bc",
+      "bytes": 9262
     },
     {
       "path": "media/scene-backgrounds.md",
@@ -727,11 +697,6 @@
       "bytes": 38334
     },
     {
-      "path": "prompts/prompt-overrides.md",
-      "sha256": "79e4777473c28e01a7ee516ef74af5cffc33bc2a4cdee9c206134361898a11bc",
-      "bytes": 9262
-    },
-    {
       "path": "roleplay/backgrounds.md",
       "sha256": "2ed586eb0e5b97fea857be781989b66aa89fe1f8ab72f553e9c8cb65af0f01fd",
       "bytes": 31204
@@ -765,6 +730,11 @@
       "path": "roleplay/scenes.md",
       "sha256": "54e2f3145fc13375473a013ee5829c1a19dd00607c2e3def8b20c0bc5b98333c",
       "bytes": 13570
+    },
+    {
+      "path": "settings/features.md",
+      "sha256": "a151f4966164236f979fd068dbc8f9539e7fe761f6d65271caf060844f56b243",
+      "bytes": 10606
     },
     {
       "path": "settings/settings-overview.md",
