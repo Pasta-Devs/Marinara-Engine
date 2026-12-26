@@ -1,7 +1,14 @@
 // @ts-check
 // Runs in the window before the client's own scripts. The client works here as it does in a browser, except for two
-// things a browser does and Electron does not.
+// things a browser does and Electron does not, and one fact about the app that it takes from here.
 const { contextBridge, ipcRenderer } = require("electron");
+
+// Whether the app runs with Hardware acceleration (createWindow in main.mjs), for the client's Reduce motion and effects
+// (packages/client/src/lib/hardware-acceleration.ts). A plain value: the page can read it and change nothing through it.
+contextBridge.exposeInMainWorld(
+  "marinaraHardwareAcceleration",
+  !process.argv.includes("--marinara-hardware-acceleration=off"),
+);
 
 contextBridge.executeInMainWorld({
   func: (/** @type {() => void} */ bringForward) => {

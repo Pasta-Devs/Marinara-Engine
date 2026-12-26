@@ -76,6 +76,7 @@ import {
 import { chatBackgroundUrlToMetadata } from "../../lib/backgrounds";
 import { normalizeThemeCss, sanitizeAppCss } from "../../lib/theme-css";
 import { getChatWidgetFontFamily } from "../../lib/font-family";
+import { HARDWARE_ACCELERATION } from "../../lib/hardware-acceleration";
 import { forceRefreshSpa } from "@/lib/browser-runtime";
 import {
   formatProfileImportWarningDetails,
@@ -3078,6 +3079,7 @@ function AppearanceSettings() {
   const customCursorEnabled = useUIStore((s) => s.customCursorEnabled);
   const setCustomCursorEnabled = useUIStore((s) => s.setCustomCursorEnabled);
   const reduceAmbientEffects = useUIStore((s) => s.reduceAmbientEffects);
+  const reduceAmbientEffectsSetBy = useUIStore((s) => s.reduceAmbientEffectsSetBy);
   const setReduceAmbientEffects = useUIStore((s) => s.setReduceAmbientEffects);
   const diceRollsAsText = useUIStore((s) => s.diceRollsAsText);
   const setDiceRollsAsText = useUIStore((s) => s.setDiceRollsAsText);
@@ -3585,6 +3587,11 @@ function AppearanceSettings() {
             label={localizeUi("settings.controls.reduceAmbientEffects.label")}
             checked={reduceAmbientEffects}
             onChange={setReduceAmbientEffects}
+            description={
+              HARDWARE_ACCELERATION === false && reduceAmbientEffects && reduceAmbientEffectsSetBy === "app"
+                ? localizeUi("settings.controls.reduceAmbientEffects.hardwareAccelerationOff")
+                : undefined
+            }
             help={localizeUi("settings.controls.reduceAmbientEffects.help")}
           />
 
