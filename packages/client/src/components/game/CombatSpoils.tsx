@@ -34,17 +34,16 @@ export function CombatSpoils({ spoils }: { spoils?: DirectedCombatView["spoils"]
                 <div className="flex justify-between gap-3">
                   <span className="truncate">{one.name}</span>
                   <span className="text-white/60">
-                    {one.fallen
-                      ? localizeUi("game.combat.spoils.fallen")
-                      : [
-                          one.xp > 0 ? localizeUi("game.combat.spoils.xp", { xp: one.xp }) : null,
-                          one.levelUps > 0 && !one.ups?.length
-                            ? localizeUi("game.combat.spoils.levelUp", { level: one.level })
-                            : null,
-                          one.tamed ? localizeUi("game.combat.spoils.tamed", { name: one.tamed }) : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                    {[
+                      one.fallen ? localizeUi("game.combat.spoils.fallen") : null,
+                      one.xp > 0 ? localizeUi("game.combat.spoils.xp", { xp: one.xp }) : null,
+                      one.levelUps > 0 && !one.ups?.length
+                        ? localizeUi("game.combat.spoils.levelUp", { level: one.level })
+                        : null,
+                      one.tamed ? localizeUi("game.combat.spoils.tamed", { name: one.tamed }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </div>
                 {one.ups?.length ? <LevelUps ups={one.ups} /> : null}

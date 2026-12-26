@@ -102,13 +102,13 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     if ((ING_NOUN.test(title) || /^\s*\*\*(?:writ|compos)ing\b/i.test(title)) && !DESK_WORDS.test(`${title} ${body}`))
       break;
     // A quoted line is somebody speaking, unless the summary is about the writing and quotes its instructions.
-    if (/["“”]/.test(body) && !DESK_WORDS.test(body)) break;
+    if (/["“”]/.test(body) && !WRITING_WORDS.test(body)) break;
     // "I've checked the guard's pockets" is a deed in the story; a summary's "I've checked" is about the writing,
     // follows another summary, or settles on a choice.
     if (
       at === 0 &&
       /^\s*(?:(?:now|next|so|currently),?\s+)?i(?:'ve|’ve| have)\b/i.test(body) &&
-      !DESK_WORDS.test(body) &&
+      !DESK_WORDS.test(`${title} ${body}`) &&
       !/\b(?:settled|decided) on\b/i.test(body)
     )
       break;
@@ -125,12 +125,15 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     .slice(0, at - 1)
     .join("")
     .split("\n");
-  const commands = lifted.filter((line) => COMMAND_LINE.test(line)).map((line) => line.trim());
+  const commands = lifted.flatMap((line) => line.match(COMMAND_TAG) ?? []);
   const rest = paragraphs.slice(at).join("").trimStart();
   return {
     content: commands.length ? [commands.join("\n"), rest].filter(Boolean).join("\n\n") : rest,
     planning: lifted
-      .filter((line) => !COMMAND_LINE.test(line))
+      .flatMap((line) => {
+        const prose = line.replace(COMMAND_TAG, "").trimEnd();
+        return prose.trim() || prose === line ? [prose] : [];
+      })
       .join("\n")
       .trim(),
   };
@@ -139,14 +142,18 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
 /** A paragraph's prose, its command lines left out. */
 function proseOf(paragraph: string): string {
   return paragraph
+    .replace(COMMAND_TAG, " ")
     .split("\n")
-    .filter((line) => !COMMAND_LINE.test(line))
-    .join(" ")
-    .trim();
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
 }
 
-/** A line that is only a command tag, such as `[world: days="1"]`. */
-const COMMAND_LINE = /^\s*\[[a-z][\w-]*:[^\]\n]*\](?:\s*\[[a-z][\w-]*:[^\]\n]*\])*\s*$/i;
+/** A command tag, such as `[world: days="1"]`, on a line of its own or after prose. */
+const COMMAND_TAG = /\[[a-z][\w-]*:[^\]\n]*\]/gi;
+/** Words that only a summary about writing the reply uses; a scene's "mechanics of the lock" is not one. */
+const WRITING_WORDS =
+  /\b(?:narration|narrative|syntax|formatting|prompt|(?:system|prompt|user|my) instructions|guidelines?|tense|tags?|commands?|(?:the|my) (?:response|reply))\b/i;
 
 /** One short `Label: ...` line, the label a few capitalized words; never a speaker's quoted line. */
 const LABELLED_LINE = /^\s*(?:[*_#>-]+\s*)?([A-Z][\p{L}'’]*(?:[ /&][\p{L}'’]+){0,2})(?:[*_]+)?\s*:(?:[*_]+)?\s*(.*)$/u;
