@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import AdmZip from "adm-zip";
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import syncFs, { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import fs, { mkdir, mkdtemp, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
@@ -29,7 +29,10 @@ import { getDataDir } from "../../../packages/server/src/utils/data-dir.js";
 import { createAppSettingsStorage } from "../../../packages/server/src/services/storage/app-settings.storage.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
 import { ProfileArchiveTooLargeError } from "../../../packages/server/src/platform/backup/stored-zip.js";
-import { createTemporaryArchivePath } from "../../../packages/server/src/platform/backup/backup-route-files.js";
+import {
+  createTemporaryArchivePath,
+  removeLeftoverDownloads,
+} from "../../../packages/server/src/platform/backup/backup-route-files.js";
 import {
   backupDownload,
   createDownloadJobs,
@@ -375,6 +378,43 @@ const { getDB, closeDB, flushDB } = await import("../../../packages/server/src/d
     }
     await startServer();
     assert.equal(existsSync(stuck!), false, "a later start tries again");
+
+    // Containers of the same name can share a mounted temporary folder, and none sees the processes of another.
+    const { readlinkSync, statSync } = syncFs;
+    const system = process.platform;
+    const first = () => "pid:[1]";
+    const second = () => "pid:[2]";
+    const unreadable = (): string => {
+      throw Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
+    };
+    const enter = (container: () => string) => {
+      Object.assign(syncFs, { readlinkSync: container, statSync: (path: string) => ({ dev: path === "/" ? 1 : 2 }) });
+      syncBuiltinESMExports();
+    };
+    try {
+      Object.defineProperty(process, "platform", { value: "linux" });
+      for (const [made, started, stays] of [
+        [first, second, true],
+        [first, unreadable, true],
+        [unreadable, second, true],
+        [unreadable, unreadable, true],
+        [first, first, false],
+      ] as const) {
+        enter(made);
+        const { dir } = await createTemporaryArchivePath("marinara-backup-download-", "archive.zip");
+        // The same folder by a process that is not running here.
+        const theirs = dir.replace(`-${process.pid}-`, `-${/-(\d+)-/u.exec(left!)![1]}-`);
+        await fs.rename(dir, theirs);
+        enter(started);
+        await removeLeftoverDownloads();
+        assert.equal(existsSync(theirs), stays, `a folder of ${made.name} when ${started.name} starts`);
+        await rm(theirs, { recursive: true, force: true });
+      }
+    } finally {
+      Object.defineProperty(process, "platform", { value: system });
+      Object.assign(syncFs, { readlinkSync, statSync });
+      syncBuiltinESMExports();
+    }
   } finally {
     Object.assign(fs, { rm: removeNow });
     syncBuiltinESMExports();

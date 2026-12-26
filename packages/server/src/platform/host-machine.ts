@@ -39,13 +39,16 @@ export function hostName(): string {
   return hostname();
 }
 
-/** Linux's process namespace, "" elsewhere. Each container has its own, and gets another when it is started again. */
+/**
+ * Linux's process namespace, "" elsewhere. Each container has its own, and gets another when it is started again. One
+ * that can't be read gives a new value on each call, so nobody takes it for their own.
+ */
 export function processNamespace(): string {
   if (platform() !== "linux") return "";
   try {
     return readlinkSync("/proc/self/ns/pid");
   } catch {
-    return "";
+    return crypto.randomUUID();
   }
 }
 
