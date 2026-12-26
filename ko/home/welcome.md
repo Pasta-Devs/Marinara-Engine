@@ -19,7 +19,18 @@ Marinara Engine은 AI 캐릭터와 채팅하고 롤플레이하는 앱입니다.
 
 Marinara에는 온라인 AI가 들어 있지 않습니다. 대부분은 온라인 서비스에 연결합니다. API 키 없이 내 컴퓨터에서 실행되는 작은 모델인 **Built-in model**을 다운로드할 수도 있습니다. 가벼운 보조 작업에 적합하며, 주력 채팅용은 아닙니다. [내장 모델 설정](../connections/local-model.md)을 참고하세요.
 
-Marinara를 처음 열면 짧은 안내 투어가 시작됩니다. [첫 실행 튜토리얼](tutorial.md)을 참고하세요. 단계 중간에 막히면 내장 어시스턴트인 Professor Mari에게 물어보세요. [Professor Mari, 앱 안의 어시스턴트](professor-mari.md)를 참고하세요.
+Marinara를 처음 열면 먼저 언어를 묻습니다. 그다음 짧은 안내 투어가 시작됩니다. [첫 실행 튜토리얼](tutorial.md)을 참고하세요. 단계 중간에 막히면 내장 어시스턴트인 Professor Mari에게 물어보세요. [Professor Mari, 앱 안의 어시스턴트](professor-mari.md)를 참고하세요.
+
+<a id="choose-your-language"></a>
+
+### 언어 고르기
+
+새로 설치한 Marinara는 가장 먼저 언어 목록을 보여 줍니다. 각 언어는 그 언어로 쓴 이름으로 표시됩니다. 기기의 언어가 목록에 있으면 이미 선택되어 있습니다.
+
+1. 언어를 고르세요.
+2. **Continue**(계속)를 클릭하세요. 영어를 제외한 언어는 한 번 다운로드되므로 이 단계에는 인터넷 연결이 필요합니다.
+
+다운로드에 실패하면 **Try again**(다시 시도)이나 **Continue in English**(영어로 계속)를 클릭하세요. 언어는 나중에 **Settings → General → App Behavior → Language**에서 바꿀 수 있습니다.
 
 ## 홈 화면 한눈에 보기
 

@@ -52,7 +52,7 @@ Chaque section de l'onglet **General** est dans **Settings → General**.
 
 | Réglage | Ce qu'il fait |
 | --- | --- |
-| **Language** | Définit la langue de l'interface. Il ne change ni les prompts du modèle ni le contenu des chats. Le texte pas encore traduit s'affiche en anglais. L'arabe s'affiche de droite à gauche. Par défaut : anglais. |
+| **Language** | Définit la langue de l'interface. Il ne change ni les prompts du modèle ni le contenu des chats. Le texte pas encore traduit s'affiche en anglais. L'arabe s'affiche de droite à gauche. Une nouvelle installation demande d'abord la langue. Par défaut : anglais. |
 | **Documentation Language** | Définit la langue des guides intégrés. Voir plus bas. Par défaut : anglais. |
 | **Confirm before deleting** | Demande confirmation avant que Marinara supprime définitivement un chat, un personnage ou un autre élément. Par défaut : activé. |
 | **Hide chat Help button** | Masque le bouton **Help** dans les chats Conversation, Roleplay et Game. Par défaut : désactivé. |

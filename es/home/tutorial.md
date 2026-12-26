@@ -1,6 +1,6 @@
 # El tutorial de primera vez
 
-El tutorial es un recorrido guiado que empieza la primera vez que abres Marinara Engine. Professor Mari, el asistente integrado, te muestra las partes principales de la app. Usa esta guía para saltar el recorrido, volver a verlo o ver qué cubre cada paso.
+El tutorial es un recorrido guiado que empieza la primera vez que abres Marinara Engine, después de [elegir tu idioma](welcome.md#choose-your-language). Professor Mari, el asistente integrado, te muestra las partes principales de la app. Usa esta guía para saltar el recorrido, volver a verlo o ver qué cubre cada paso.
 
 ## Volver a ver el tutorial
 

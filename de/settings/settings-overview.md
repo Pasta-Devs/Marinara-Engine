@@ -52,7 +52,7 @@ Jeder Abschnitt des Tabs **General** liegt unter **Settings → General**.
 
 | Einstellung | Was sie bewirkt |
 | --- | --- |
-| **Language** | Legt die Sprache der Oberfläche fest. Sie ändert keine Prompts ans Modell und keinen Chat-Inhalt. Noch nicht übersetzter Text erscheint auf Englisch. Arabisch nutzt ein Layout von rechts nach links. Standard: Englisch. |
+| **Language** | Legt die Sprache der Oberfläche fest. Sie ändert keine Prompts ans Modell und keinen Chat-Inhalt. Noch nicht übersetzter Text erscheint auf Englisch. Arabisch nutzt ein Layout von rechts nach links. Eine neue Installation fragt zuerst nach der Sprache. Standard: Englisch. |
 | **Documentation Language** | Legt die Sprache der eingebauten Anleitungen fest. Siehe unten. Standard: Englisch. |
 | **Confirm before deleting** | Fragt nach, bevor Marinara einen Chat, einen Charakter oder ein anderes Element endgültig löscht. Standard: an. |
 | **Hide chat Help button** | Blendet die Schaltfläche **Help** in Conversation-, Roleplay- und Game-Chats aus. Standard: aus. |
