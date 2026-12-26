@@ -97,8 +97,6 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     // "**Evening**" names a time; "**Building the response**" over a paragraph about the writing is a doing.
     const body = under.join("").trim() ? under.join(" ") : (paragraphs[at + 2] ?? "");
     // A scene writes letters and composes songs too, so "Writing ..." counts only when it is about the reply.
-    // A command or a quoted line under it is the turn's own, so the paragraph is no summary to lift.
-    if (/["“”[]/.test(body)) break;
     if ((ING_NOUN.test(title) || /^\s*\*\*(?:writ|compos)ing\b/i.test(title)) && !DESK_WORDS.test(`${title} ${body}`))
       break;
     let end = at;
@@ -113,14 +111,24 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     at = end + 2;
   }
   if (at === 0) return { content: text, planning: "" };
+  // A command line inside a lifted summary is the turn's own: it stays with the turn, ahead of the scene.
+  const lifted = paragraphs
+    .slice(0, at - 1)
+    .join("")
+    .split("\n");
+  const commands = lifted.filter((line) => COMMAND_LINE.test(line)).map((line) => line.trim());
+  const rest = paragraphs.slice(at).join("").trimStart();
   return {
-    content: paragraphs.slice(at).join("").trimStart(),
-    planning: paragraphs
-      .slice(0, at - 1)
-      .join("")
+    content: commands.length ? [commands.join("\n"), rest].filter(Boolean).join("\n\n") : rest,
+    planning: lifted
+      .filter((line) => !COMMAND_LINE.test(line))
+      .join("\n")
       .trim(),
   };
 }
+
+/** A line that is only a command tag, such as `[world: days="1"]`. */
+const COMMAND_LINE = /^\s*\[[a-z][\w-]*:[^\]\n]*\](?:\s*\[[a-z][\w-]*:[^\]\n]*\])*\s*$/i;
 
 /** One short `Label: ...` line, the label a few capitalized words; never a speaker's quoted line. */
 const LABELLED_LINE = /^\s*(?:[*_#>-]+\s*)?([A-Z][\p{L}'’]*(?:[ /&][\p{L}'’]+){0,2})(?:[*_]+)?\s*:(?:[*_]+)?\s*(.*)$/u;
