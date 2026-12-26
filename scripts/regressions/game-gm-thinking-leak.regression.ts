@@ -206,6 +206,11 @@ console.log("game-gm-thinking-leak regression passed");
     ).content,
     "The gate opens.",
   );
+  {
+    const withCommand =
+      '**Reviewing the response**\n\nI\'ve checked the narration.\n[world: days="1"]\n\nA day passes.';
+    assert.ok(extractLeadingGmPlanning(withCommand).content.includes("[world:"), "a command under it stays");
+  }
   const crafting = "I am crafting the response to the player in the requested narrative format.";
   assert.deepEqual(extractLeadingGmPlanning(crafting), { content: "", planning: crafting }, "the reply's own writing");
   // The same with no title over it (company campaign, 2026-12-23).

@@ -97,6 +97,8 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     // "**Evening**" names a time; "**Building the response**" over a paragraph about the writing is a doing.
     const body = under.join("").trim() ? under.join(" ") : (paragraphs[at + 2] ?? "");
     // A scene writes letters and composes songs too, so "Writing ..." counts only when it is about the reply.
+    // A command or a quoted line under it is the turn's own, so the paragraph is no summary to lift.
+    if (/["“”[]/.test(body)) break;
     if ((ING_NOUN.test(title) || /^\s*\*\*(?:writ|compos)ing\b/i.test(title)) && !DESK_WORDS.test(`${title} ${body}`))
       break;
     let end = at;
