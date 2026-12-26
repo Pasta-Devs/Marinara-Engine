@@ -92,7 +92,8 @@ function packageOf(path) {
 /**
  * What the phone bundle loads, with the worker beside it that a custom tool's script runs in, read from esbuild's record
  * of the builds scripts/build-web-core.mjs makes from the repository at `root`: the first-party code files (repository
- * paths), what each of their imports resolved to, and the npm packages they hold, by name, with their versions.
+ * paths) and which of them the worker loads, what each of their imports resolved to, and the npm packages they hold, by
+ * name, with their versions.
  */
 export async function phoneBuildFiles(givenRoot = repositoryRoot) {
   // esbuild names files by their real path, so a root behind a link (macOS's /var) is resolved first.
@@ -109,9 +110,13 @@ export async function phoneBuildFiles(givenRoot = repositoryRoot) {
   };
   await buildWebCore({ root, minify: false, plugins: [record] });
   const inputs = { ...metafile.inputs };
+  const workerFiles = new Set();
   if (existsSync(join(root, SCRIPT_WORKER_ENTRY))) {
     const { modules } = await buildScriptWorker({ root, minify: false, plugins: [record] });
-    for (const path of modules) inputs[path] = metafile.inputs[path];
+    for (const path of modules) {
+      inputs[path] = metafile.inputs[path];
+      workerFiles.add(path);
+    }
   }
   const files = [];
   const imports = new Map();
@@ -131,6 +136,7 @@ export async function phoneBuildFiles(givenRoot = repositoryRoot) {
   return {
     root,
     files: files.sort(compare),
+    workerFiles,
     imports,
     packages: new Map([...packages].sort((a, b) => compare(a[0], b[0]))),
   };
@@ -269,9 +275,17 @@ function syntaxOf(node, source) {
  * bundle, so the checker follows the phone build's switch; `supplied` names the globals the phone build supplies itself.
  * JavaScript built-ins newer than the year `since` count, and with `syntax`, so does the syntax of files no build lowers.
  * Without `syntax`, `nodeOnly` holds what the files ask of Node by name, each { what, file, line }: a global that
- * `supplied` lacks, code that loads code, and a module's place on disk.
+ * `supplied` lacks, or any in `workerFiles`, whose bundle gets none; code that loads code; and a module's place on disk.
  */
-export function scanWebFeatures({ root, files, imports = new Map(), supplied = [], since = 2022, syntax = false }) {
+export function scanWebFeatures({
+  root,
+  files,
+  imports = new Map(),
+  supplied = [],
+  workerFiles = new Set(),
+  since = 2022,
+  syntax = false,
+}) {
   const older = since < 2022;
   const counts = (library) => {
     const year = LIBRARY_YEAR.exec(library)?.[1];
@@ -404,37 +418,42 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
           !node.getSourceFile().isDeclarationFile && !(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Ambient),
       ),
     );
-  // What `node` asks of Node by name, or null.
-  const nodeOnlyOf = (node) => {
+  // What `node` asks of Node by name, or null. `given` names the globals its bundle supplies.
+  const nodeOnlyOf = (node, given) => {
     if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
       return node.arguments[0] && ts.isStringLiteralLike(node.arguments[0]) ? null : "a computed import()";
-    const place = memberKey(node)?.text;
-    if (NODE_PLACES.has(place) && ts.isMetaProperty(node.expression)) return `import.meta.${place}`;
-    if (!ts.isIdentifier(node)) return null;
-    const { text, parent } = node;
-    const isMember = ts.isPropertyAccessExpression(parent) && parent.name === node;
-    const callee = isMember ? parent : node;
-    const { parent: outer } = callee;
-    const isCalled = (ts.isCallExpression(outer) || ts.isNewExpression(outer)) && outer.expression === callee;
+    const key = memberKey(node);
+    if (!key && !ts.isIdentifier(node)) return null;
+    const { text } = key ?? node;
+    if (key && ts.isMetaProperty(node.expression)) return NODE_PLACES.has(text) ? `import.meta.${text}` : null;
+    let whole = node;
+    while (ts.isParenthesizedExpression(whole.parent)) whole = whole.parent;
+    const { parent } = whole;
+    const isCalled = (ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression === whole;
     if (text === "createRequire") return isCalled ? text : null;
-    // instanceof Function loads nothing.
-    if (text === "Function" ? !isCalled : text !== "eval" && (!NODE_GLOBALS.has(text) || supplied.includes(text)))
-      return null;
-    // typeof only asks whether there is one, and `const { require: load } = it` reads a member of `it`.
-    if (ts.isTypeOfExpression(outer) || parent.propertyName === node) return null;
-    const isOwn = isMember
-      ? !ts.isIdentifier(parent.expression) || parent.expression.text !== "globalThis"
-      : isDeclared(
-          ts.isShorthandPropertyAssignment(parent)
-            ? checker.getShorthandAssignmentValueSymbol(parent)
-            : checker.getSymbolAtLocation(node),
-        );
-    return isOwn ? null : text === "Function" ? "new Function" : text;
+    const ofGlobalThis = key && ts.isIdentifier(node.expression) && node.expression.text === "globalThis";
+    // The bundle's own global takes the place of a bare name and adds nothing to globalThis. instanceof Function loads
+    // nothing.
+    const asks =
+      text === "Function"
+        ? isCalled
+        : text === "eval" || (NODE_GLOBALS.has(text) && (ofGlobalThis || !given.includes(text)));
+    // typeof only asks whether there is one.
+    if (!asks || ts.isTypeOfExpression(parent)) return null;
+    const what = text === "Function" ? "new Function" : text;
+    if (key) return ofGlobalThis ? what : null;
+    // The name of a member: it.require, or const { require: load } = it.
+    if ((ts.isPropertyAccessExpression(parent) && parent.name === node) || parent.propertyName === node) return null;
+    const symbol = ts.isShorthandPropertyAssignment(parent)
+      ? checker.getShorthandAssignmentValueSymbol(parent)
+      : checker.getSymbolAtLocation(node);
+    return isDeclared(symbol) ? null : what;
   };
 
   const uses = [];
   const nodeOnly = [];
-  for (const path of sources) {
+  for (const [index, path] of sources.entries()) {
+    const given = workerFiles.has(files[index]) ? [] : supplied;
     const source = program.getSourceFile(join(root, path));
     const lineOf = (node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
     const record = (feature, node) => uses.push({ feature, file: path, line: lineOf(node) });
@@ -521,7 +540,7 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
       if (ts.isHeritageClause(node) && node.token === ts.SyntaxKind.ImplementsKeyword) return;
       if (ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword))
         return;
-      const what = syntax ? null : nodeOnlyOf(node);
+      const what = syntax ? null : nodeOnlyOf(node, given);
       if (what) nodeOnly.push({ what, file: path, line: lineOf(node) });
       // The switch writes import.meta.url in the bundle.
       if (!syntax && ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression)) return;
@@ -644,15 +663,16 @@ export function appScripts(root) {
  * and what the apps' own scripts use: `core` and `connect`, each with its files and uses. From the repository at `root`.
  */
 export async function findWebFeatures(givenRoot = repositoryRoot) {
-  const { root, files, imports, packages } = await phoneBuildFiles(givenRoot);
+  const { root, files, workerFiles, imports, packages } = await phoneBuildFiles(givenRoot);
   const supplied = existsSync(join(root, GLOBALS)) ? exportedNames(join(root, GLOBALS)) : [];
   const { core, connect, modules } = appScripts(root);
   return {
     root,
     files,
+    workerFiles,
     packages,
     supplied,
-    ...scanWebFeatures({ root, files, imports, supplied }),
+    ...scanWebFeatures({ root, files, imports, supplied, workerFiles }),
     core: { files: core, uses: scanWebFeatures({ root, files: core, syntax: true }).uses },
     connect: {
       files: connect,

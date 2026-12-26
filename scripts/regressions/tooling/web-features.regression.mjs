@@ -16,6 +16,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SCRIPT_WORKER_ENTRY } from "../../build-web-core.mjs";
 import {
   byFeature,
   checkFloor,
@@ -29,6 +30,7 @@ import {
   formatLacking,
   lacking,
   regexFeatures,
+  scanWebFeatures,
   TABLE_FILE,
 } from "../../check-web-features.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
@@ -68,19 +70,20 @@ const FILES = {
     'import { createRequire } from "node:module";',
     "export const folder = () => __dirname;",
     "export const file = () => ({ __filename });",
-    "export const all = () => [global, globalThis.global];",
+    'export const all = () => [global, globalThis.global, globalThis["require"]];',
     "export const pull = (name: string) => require(name);",
     "export const load = (name: string) => import(name);",
     "export const run = (code: string) => eval(code);",
     "export const runLater = (code: string) => (0, eval)(code);",
-    "export const make = (code: string) => [new Function(code), Function(code)];",
+    'export const make = (code: string) => [new Function(code), (Function)(code), new globalThis["Function"](code)];',
     "export const requireHere = () => createRequire(import.meta.url);",
     'export const place = () => [import.meta.dirname, import.meta["filename"], import.meta.resolve("./own.js")];',
-    // globals.ts supplies Buffer and not process.
+    // globals.ts supplies Buffer, by that name alone, and not process.
     'export const bytes = () => Buffer.from("c");',
+    'export const pageBytes = () => globalThis.Buffer.from("c");',
     "export const folders = () => process.cwd();",
     // Only asks, loads by a written name, or reads what the code itself calls by one of these names.
-    "export const asks = (it: unknown) => [typeof require, typeof globalThis.global, it instanceof Function];",
+    "export const asks = (it: unknown) => [typeof require, typeof globalThis.global, it instanceof Function, Function.prototype];",
     'export const loadOwn = () => import("./own.js");',
     "export const own = (process: { cwd(): string }, it: any) => [process.cwd(), it.require(it.global), { require: 1 }];",
     "export const taken = ({ require: pulled, global }: any) => [pulled, global, import.meta.url];",
@@ -273,19 +276,34 @@ try {
             "needs-node.ts:3 __filename",
             "needs-node.ts:4 global",
             "needs-node.ts:4 global",
+            "needs-node.ts:4 require",
             "needs-node.ts:5 require",
             "needs-node.ts:6 a computed import()",
             "needs-node.ts:7 eval",
             "needs-node.ts:8 eval",
             "needs-node.ts:9 new Function",
             "needs-node.ts:9 new Function",
+            "needs-node.ts:9 new Function",
             "needs-node.ts:10 createRequire",
             "needs-node.ts:11 import.meta.dirname",
             "needs-node.ts:11 import.meta.filename",
             "needs-node.ts:11 import.meta.resolve",
-            "needs-node.ts:13 process",
+            "needs-node.ts:13 Buffer",
+            "needs-node.ts:14 process",
           ],
         );
+      },
+    },
+    {
+      name: "the worker a custom tool's script runs in is given no Node global, so one that globals.ts supplies counts",
+      run: () => {
+        const file = at("needs-node.ts");
+        const bytes = (workerFiles) =>
+          scanWebFeatures({ root, files: [file], supplied: ["Buffer"], workerFiles })
+            .nodeOnly.filter((use) => use.what === "Buffer")
+            .map((use) => use.line);
+        assert.deepEqual(bytes(new Set()), [13]);
+        assert.deepEqual(bytes(new Set([file])), [12, 13]);
       },
     },
     {
@@ -301,10 +319,10 @@ try {
             "u",
           ),
         );
-        // Two places of one kind in a file need two entries.
+        // Three places of one kind in a file need three entries.
         const one = checkNodeOnly(nodeOnly, [{ file, what: "new Function" }]);
         assert.equal(one.length, nodeOnly.length - 1);
-        assert.equal(one.filter((problem) => problem.startsWith(`${file}:9: new Function `)).length, 1);
+        assert.equal(one.filter((problem) => problem.startsWith(`${file}:9: new Function `)).length, 2);
         assert.deepEqual(checkNodeOnly([], [{ file, what: "eval" }]), [
           `scripts/check-web-features.mjs: ${file} no longer has eval; remove its LOADS_CODE_ON_PURPOSE entry.`,
         ]);
@@ -625,6 +643,7 @@ try {
         const every = everyUse(found);
         assert.deepEqual(checkTable(every, checkedIn, found.packages), []);
         assert.deepEqual(await checkFloors(found, checkedIn), []);
+        assert.ok(found.workerFiles.has(SCRIPT_WORKER_ENTRY), "the worker's own files are known");
         for (const script of [
           "mobile/core/core-worker.mjs",
           "mobile/connect/connect.mjs",
