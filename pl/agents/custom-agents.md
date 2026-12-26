@@ -69,7 +69,7 @@ Typy wymagające uprawnienia **Edit trackers**:
 
 - **Character Tracker**: aktualizuje postacie obecne w scenie.
 - **Persona Stats**: aktualizuje statystyki, status i ekwipunek persony.
-- **Custom Tracker**: zastępuje pola twojego własnego trackera.
+- **Custom Tracker**: aktualizuje pola twojego własnego trackera. Wyślij zmienione lub nowe pola w `fields.updates`, a nazwy pól do usunięcia w `fields.removed`; pominięte pola zachowują bieżące wartości. Nazwy są dopasowywane do istniejącego pola nawet wtedy, gdy różnią się wielkością liter lub spacjami na początku i na końcu, a zablokowane pole nigdy nie jest usuwane. Zwykła tablica w `fields` zastępuje całą listę.
 - **Game State**: aktualizuje dane gry w rodzaju stanu świata.
 
 Pozostałe typy, każdy z własnym uprawnieniem:
