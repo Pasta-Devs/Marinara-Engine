@@ -11,6 +11,7 @@ on:
   pull_request:
     branches: [staging, main]
     paths:
+      - desktop/source-changes.mjs
       - desktop/source-copy.mjs
       - desktop/source-mode.mjs
       - desktop/source-mode-smoke.mjs

@@ -9,9 +9,12 @@ export type SourceModeState =
       on: boolean;
       /** The Engine that runs is the copy's. False while source mode is on: the built-in Engine runs instead. */
       running: boolean;
-      work: "turning-on" | "rebuilding" | null;
+      /** "updating": an update of the app came, and the copy of its version gets the changes of the earlier one. */
+      work: "turning-on" | "updating" | "rebuilding" | null;
       /** The copy's folder, once there is one. */
       folder: string | null;
+      /** The folder in the copy with the changes of an earlier one that did not fit, while it is there. */
+      leftOut?: string;
       /** Why the copy does not run, or what stopped the last run. The message is in the app's language. */
       problem: { reason: string; message: string; detail: string } | null;
       /** What turning it on downloads, in bytes: the source, and about how much its libraries take. */
