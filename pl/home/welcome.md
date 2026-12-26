@@ -19,7 +19,7 @@ Jeśli nie masz jeszcze konta, najpierw otwiera się okno dodawania konta, któr
 
 Marinara nie zawiera AI online. Większość osób łączy się z usługą online. Możesz też pobrać **Built-in model**, niewielki model, który działa na twoim komputerze bez klucza API. Nadaje się do lekkich zadań pomocniczych, a nie do głównego czatu. Zobacz [Konfiguracja modelu wbudowanego](../connections/local-model.md).
 
-Przy pierwszym otwarciu aplikacja Marinara Engine pyta o twój język. Potem uruchamia się krótkie oprowadzenie z przewodnikiem. Zobacz [Samouczek przy pierwszym uruchomieniu](tutorial.md). Któryś krok sprawia kłopot? Zapytaj Professor Mari, wbudowaną asystentkę: [Professor Mari, twoja asystentka w aplikacji](professor-mari.md).
+Przy pierwszym otwarciu aplikacja Marinara Engine pyta o twój język. Potem uruchamia się krótkie oprowadzenie z przewodnikiem. Zobacz [Samouczek przy pierwszym uruchomieniu](tutorial.md). Na koniec Professor Mari proponuje, że krok po kroku pomoże ci stworzyć pierwszą postać i pierwszy czat. Możesz to też zrobić później: zobacz [Przejście wprowadzenia do roleplayu z AI](tutorial.md#play-the-introduction-to-ai-roleplay). Któryś krok sprawia kłopot? Zapytaj Professor Mari, wbudowaną asystentkę: [Professor Mari, twoja asystentka w aplikacji](professor-mari.md).
 
 <a id="choose-your-language"></a>
 
@@ -38,7 +38,7 @@ Ekran główny widać wtedy, gdy nie jest otwarty żaden czat. Wygląda jak prze
 
 - **Zakładki.** **Professor** otwiera asystentkę Professor Mari. Niektórzy zainstalowani agenci dodają własną zakładkę. Aby z dowolnej zakładki wrócić na stronę główną, kliknij **Home** (ekran główny) w lewym górnym rogu górnego paska. Jeśli w **Settings → Appearance → App** (ustawienia, wygląd, aplikacja) opcja **Sidebar side** (strona paska bocznego) jest ustawiona na **Left** (lewa), **Home** jest w prawym górnym rogu.
 - **Pasek wyszukiwania.** Na komputerze kliknij pasek pod zakładkami albo naciśnij <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> na Macu), żeby znaleźć czaty, postacie, ustawienia i nie tylko. Na telefonach, tabletach i w wąskich oknach ten pasek się nie pokazuje.
-- **Skróty.** Szybkie linki do **Discord**, **Support** (wsparcie), **Credits** (autorzy), **Documentation** (dokumentacja), **Tutorial** (samouczek), **FAQ** (najczęstsze pytania), **Achievements** (osiągnięcia) i **Widgets** (widgety). Skrót **Achievements** jest widoczny tylko wtedy, gdy ustawienie Achievements jest włączone. Skróty pokazują się tylko na stronie głównej. Na telefonie, tablecie albo w wąskim oknie dotknij przycisku skrótów **Open bookmarks** (otwarcie skrótów) po lewej stronie zakładek, żeby zobaczyć je jako listę.
+- **Skróty.** Szybkie linki do **Discord**, **Support** (wsparcie), **Credits** (autorzy), **Documentation** (dokumentacja), **Tutorial** (samouczek), **Introduction to AI roleplay** (wprowadzenie do roleplayu z AI), **FAQ** (najczęstsze pytania), **Achievements** (osiągnięcia) i **Widgets** (widgety). Skrót **Achievements** jest widoczny tylko wtedy, gdy ustawienie Achievements jest włączone. Skróty pokazują się tylko na stronie głównej. Na telefonie, tablecie albo w wąskim oknie dotknij przycisku skrótów **Open bookmarks** (otwarcie skrótów) po lewej stronie zakładek, żeby zobaczyć je jako listę.
 
 Na środku widać logo, napis **Marinara Engine** i numer wersji. Pod nimi przyciski **Conversation**, **Roleplay** i **Game** rozpoczynają nowy czat w danym trybie.
 
@@ -72,7 +72,7 @@ Professor Mari może zrobić dla ciebie osobisty widget, jeśli ją o to poprosi
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** (zapytaj Professor Mari) otwiera jej czat. | Tak |
 | **Recent Chats** (Ostatnie czaty) | Twoje najnowsze czaty. Kliknij czat, żeby otworzyć go ponownie. Gdy nie ma czatów: **Your chats will show here**. | Tak |
-| **Learn the Engine** (Poznaj silnik) | Linki do **Documentation**, **Replay tutorial** (powtórz samouczek) i **Read FAQ** (przeczytaj FAQ). | Tak |
+| **Learn the Engine** (Poznaj silnik) | Linki do **Documentation**, **Replay tutorial** (powtórz samouczek), **Introduction to AI roleplay** (wprowadzenie do roleplayu z AI) i **Read FAQ** (przeczytaj FAQ). | Tak |
 | **What's New** (co nowego) | **See what's new** (zobacz nowości) i **Read release notes** (przeczytaj informacje o wydaniu). | Tak |
 | **Community** (społeczność) | Linki do **Discord**, **Support** i **Credits**. | Tak |
 | **Character Library** (biblioteka postaci) | Codziennie nowy wybór twoich postaci. | Nie |

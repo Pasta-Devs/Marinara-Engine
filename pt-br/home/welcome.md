@@ -19,7 +19,7 @@ Se você ainda não tiver nenhuma conta, a janela de adicionar conta abre antes 
 
 Marinara não inclui uma IA online. A maioria das pessoas se conecta a um serviço online. Você também pode baixar o **Built-in model**, um modelo pequeno que roda no seu computador sem chave de API. Ele serve para tarefas auxiliares leves, não para o seu chat principal. Veja [Como configurar o Built-in model](../connections/local-model.md).
 
-Na primeira vez que você abre Marinara, o aplicativo pergunta o seu idioma. Depois começa um tour guiado curto. Veja [O tutorial da primeira vez](tutorial.md). Travou em algum passo? Pergunte à Professor Mari, a assistente integrada: [Professor Mari, a assistente dentro do aplicativo](professor-mari.md).
+Na primeira vez que você abre Marinara, o aplicativo pergunta o seu idioma. Depois começa um tour guiado curto. Veja [O tutorial da primeira vez](tutorial.md). Quando o tour termina, a Professor Mari se oferece para criar com você o seu primeiro personagem e o seu primeiro chat, passo a passo. Você também pode começar isso depois: veja [Faça a introdução ao roleplay com IA](tutorial.md#play-the-introduction-to-ai-roleplay). Travou em algum passo? Pergunte à Professor Mari, a assistente integrada: [Professor Mari, a assistente dentro do aplicativo](professor-mari.md).
 
 <a id="choose-your-language"></a>
 
@@ -38,7 +38,7 @@ A tela inicial aparece quando nenhum chat está aberto. Ela lembra um navegador 
 
 - **Abas.** **Professor** abre a Professor Mari. Alguns agentes instalados acrescentam uma aba própria. Para voltar à página principal de qualquer aba, clique em **Home**, no canto superior esquerdo da barra superior. Com **Sidebar side** (lado da barra lateral) definido como **Left** (esquerda) em **Settings → Appearance → App**, **Home** fica no canto superior direito.
 - **Barra de busca.** No computador, clique na barra abaixo das abas, ou pressione <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> no Mac), para encontrar chats, personagens, configurações e mais. Celulares, tablets e janelas estreitas não mostram essa barra.
-- **Favoritos.** Atalhos para **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** e **Widgets**. **Achievements** só aparece quando a configuração Achievements está ativada. Os favoritos só aparecem na página principal. No celular, no tablet ou em uma janela estreita, toque no botão de favoritos (**Open bookmarks**: abrir os favoritos) à esquerda das abas para vê-los como uma lista.
+- **Favoritos.** Atalhos para **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **Introduction to AI roleplay** (introdução ao roleplay com IA), **FAQ**, **Achievements** e **Widgets**. **Achievements** só aparece quando a configuração Achievements está ativada. Os favoritos só aparecem na página principal. No celular, no tablet ou em uma janela estreita, toque no botão de favoritos (**Open bookmarks**: abrir os favoritos) à esquerda das abas para vê-los como uma lista.
 
 No meio ficam o logotipo, **Marinara Engine** e o número da versão. Abaixo deles, os botões **Conversation**, **Roleplay** e **Game** começam cada um um chat novo nesse modo.
 
@@ -72,7 +72,7 @@ A Professor Mari pode criar um widget pessoal para você, se você pedir. Os age
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** (falar com a Professor Mari) abre o chat dela. | Sim |
 | **Recent Chats** (chats recentes) | Os seus chats mais recentes. Clique em um para reabri-lo. Vazio: **Your chats will show here** (os seus chats vão aparecer aqui). | Sim |
-| **Learn the Engine** (conhecer o Engine) | Links para **Documentation**, **Replay tutorial** (repetir o tutorial) e **Read FAQ** (ler o FAQ). | Sim |
+| **Learn the Engine** (conhecer o Engine) | Links para **Documentation**, **Replay tutorial** (repetir o tutorial), **Introduction to AI roleplay** (introdução ao roleplay com IA) e **Read FAQ** (ler o FAQ). | Sim |
 | **What's New** (novidades) | **See what's new** (ver as novidades) e **Read release notes** (ler as notas de versão). | Sim |
 | **Community** (comunidade) | Links para **Discord**, **Support** e **Credits**. | Sim |
 | **Character Library** (biblioteca de personagens) | Uma seleção nova dos seus personagens a cada dia. | Não |

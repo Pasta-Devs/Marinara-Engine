@@ -1,6 +1,6 @@
 # O tutorial da primeira vez
 
-O tutorial é um tour guiado que começa na primeira vez que você abre Marinara Engine, depois de [escolher o seu idioma](welcome.md#choose-your-language). A Professor Mari, a assistente que já vem no Marinara, leva você pelas partes principais do aplicativo. Use este guia para pular o tour, assistir a ele de novo ou ver o que cada etapa apresenta.
+O tutorial é um tour guiado que começa na primeira vez que você abre Marinara Engine, depois de [escolher o seu idioma](welcome.md#choose-your-language). A Professor Mari, a assistente que já vem no Marinara, leva você pelas partes principais do aplicativo. Use este guia para pular o tour, assistir a ele de novo ou ver o que cada etapa apresenta. Se roleplay com IA é novidade para você, um segundo tutorial cria com você o seu primeiro personagem e o seu primeiro chat: veja [Faça a introdução ao roleplay com IA](#play-the-introduction-to-ai-roleplay).
 
 ## Repita o tutorial
 
@@ -25,6 +25,37 @@ Algumas etapas também abrem para você o painel ou a aba correspondente. A etap
 Clique em **Next** (avançar) para ir ao próximo cartão ou em **Back** (voltar) para retornar ao anterior. O primeiro cartão não tem o botão **Back**. Na última etapa, **Next** mostra **Get Started**.
 
 No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo da barra superior. Para **Chats** e os painéis, o anel fica em volta do botão **More** (mais, três linhas) da barra superior, porque ali eles abrem pelo menu dele. Os painéis continuam abrindo, como sobreposições em tela cheia.
+
+<a id="play-the-introduction-to-ai-roleplay"></a>
+
+## Faça a introdução ao roleplay com IA
+
+A introdução é para quem nunca fez roleplay com IA. A Professor Mari explica com palavras simples o que são personagens, personas, serviços de IA e modelos enquanto você cria o seu primeiro personagem e o seu primeiro chat Conversation. Leva uns cinco minutos.
+
+Uma instalação nova pergunta **Are you new to roleplaying with AI?** (roleplay com IA é novidade para você?) quando o tour termina. Clique em **Yes (play through the introduction)** (sim, fazer a introdução) para começar, ou em **No** (não) para seguir sem ela. A pergunta aparece só uma vez.
+
+Para começar a introdução depois, ou para fazê-la de novo:
+
+1. Vá para a tela inicial.
+2. Clique no favorito **Introduction to AI roleplay** (introdução ao roleplay com IA) ou em **Introduction to AI roleplay** no widget **Learn the Engine** (conhecer o Engine).
+
+O cartão da Mari fica ao lado das telas de verdade, e um anel mostra onde clicar ou o que preencher em seguida. Um cartão que pede para você fazer algo avança quando você faz. Um cartão que pede para você escrever tem um botão **Next** (avançar), que fica ativo quando o campo tem texto.
+
+Você escolhe o caminho:
+
+- **O seu personagem.** Escolha **Write my own** (escrever o meu) ou **Pick one made by others** (escolher um feito por outras pessoas) para ver cards de personagem que as pessoas compartilham na internet.
+- **A sua persona.** É quem você é na história. Você pode pular.
+- **A IA.** **A free one** (uma gratuita) usa o AI Horde, em que voluntários compartilham os seus computadores. Não custa nada e não pede cadastro, mas pode ser lenta. Escolha **I have a key** (tenho uma chave) se você tem uma chave de API (um código secreto, parecido com uma senha) de outro serviço. Com **Skip for now** (pular por enquanto), você termina a introdução, mas o seu personagem não consegue responder até você adicionar uma conta.
+
+Os cartões também têm estes botões:
+
+| Botão | O que faz |
+| --- | --- |
+| **Back** (voltar) | Volta ao cartão anterior. O que você criou continua lá. O primeiro cartão não tem esse botão. |
+| **Skip this step** (pular esta etapa) | Segue em frente sem fazer o que o cartão pede. Os cartões que só explicam algo não têm esse botão. |
+| **Leave** (sair) | Fecha a introdução e guarda onde você parou. A tela inicial mostra então **Go on with the introduction to AI roleplay** (continuar a introdução ao roleplay com IA). Clique no X ao lado se não quiser continuar. |
+
+Se o cartão mostrar **This step is on another screen.** (esta etapa está em outra tela), clique em **Take me there** (me leve até lá) para abrir essa tela.
 
 ## Referência: as 19 etapas
 

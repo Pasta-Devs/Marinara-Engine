@@ -548,13 +548,13 @@
     },
     {
       "path": "home/tutorial.md",
-      "sha256": "3e80cbfa8b0d785473f2dcdef399b5c135047843dabc6f08617bb91421036a48",
-      "bytes": 5309
+      "sha256": "fb6bd6236c439eb354be7f4fbdf8b677fd0ad5f8f2d30d7079c3cd08ac5d3209",
+      "bytes": 8272
     },
     {
       "path": "home/welcome.md",
-      "sha256": "10f21a2928e0dff085ac055db38b7a8b7f83f42544610183d93165857120ff37",
-      "bytes": 8407
+      "sha256": "1f50575fd2919fbb842425c30d24378fcccf7bb4bf79e56664e169b83e2ce8eb",
+      "bytes": 8816
     },
     {
       "path": "installation/android-app.md",

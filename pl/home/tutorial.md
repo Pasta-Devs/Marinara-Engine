@@ -1,6 +1,6 @@
 # Samouczek przy pierwszym uruchomieniu
 
-Samouczek to oprowadzenie z przewodnikiem, które uruchamia się przy pierwszym otwarciu aplikacji Marinara Engine, po [wyborze języka](welcome.md#choose-your-language). Professor Mari, wbudowana asystentka, oprowadza cię po najważniejszych częściach aplikacji. Ten przewodnik pomoże ci pominąć samouczek, obejrzeć go ponownie albo sprawdzić, co obejmuje każdy krok.
+Samouczek to oprowadzenie z przewodnikiem, które uruchamia się przy pierwszym otwarciu aplikacji Marinara Engine, po [wyborze języka](welcome.md#choose-your-language). Professor Mari, wbudowana asystentka, oprowadza cię po najważniejszych częściach aplikacji. Ten przewodnik pomoże ci pominąć samouczek, obejrzeć go ponownie albo sprawdzić, co obejmuje każdy krok. Jeśli roleplay z AI to dla ciebie nowość, drugi samouczek pomoże ci stworzyć pierwszą postać i pierwszy czat: zobacz [Przejście wprowadzenia do roleplayu z AI](#play-the-introduction-to-ai-roleplay).
 
 ## Ponowne uruchomienie samouczka
 
@@ -25,6 +25,37 @@ Niektóre kroki otwierają też za ciebie odpowiedni panel lub zakładkę. Na pr
 Kliknij **Next** (dalej), żeby przejść do następnej karty, albo **Back** (wstecz), żeby wrócić do poprzedniej. Pierwsza karta nie ma przycisku **Back**. Na ostatnim kroku przycisk **Next** nosi nazwę **Get Started**.
 
 Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, pod górnym paskiem. W przypadku sekcji **Czaty** i paneli obwódka otacza przycisk **More** (więcej, trzy kreski) na górnym pasku, bo tam otwiera się je z jego menu. Panele nadal się otwierają, jako nakładki na pełnym ekranie.
+
+<a id="play-the-introduction-to-ai-roleplay"></a>
+
+## Przejście wprowadzenia do roleplayu z AI
+
+Wprowadzenie jest dla osób, które nie znają jeszcze roleplayu z AI. Professor Mari prostymi słowami wyjaśnia, czym są postacie, persony, usługi AI i modele, a ty w tym czasie tworzysz pierwszą postać i pierwszy czat w trybie Conversation. Zajmuje to około pięciu minut.
+
+Nowa instalacja po zakończeniu samouczka pyta **Are you new to roleplaying with AI?** (Czy roleplay z AI to dla ciebie nowość?). Kliknij **Yes (play through the introduction)** (tak, przejdź wprowadzenie), żeby zacząć, albo **No** (nie), żeby przejść dalej bez niego. Pytanie pojawia się tylko raz.
+
+Żeby uruchomić wprowadzenie później albo przejść je jeszcze raz:
+
+1. Przejdź do ekranu głównego.
+2. Kliknij skrót **Introduction to AI roleplay** (wprowadzenie do roleplayu z AI) albo **Introduction to AI roleplay** w widgecie **Learn the Engine** (Poznaj silnik).
+
+Karta Mari stoi obok prawdziwych ekranów, a obwódka pokazuje, co teraz kliknąć lub wypełnić. Karta, która prosi o zrobienie czegoś, przechodzi dalej, gdy to zrobisz. Karta, która prosi o wpisanie tekstu, ma przycisk **Next** (dalej), aktywny dopiero wtedy, gdy w polu jest tekst.
+
+Drogę wybierasz samodzielnie:
+
+- **Twoja postać.** Wybierz **Write my own** (napiszę własną) albo **Pick one made by others** (wybiorę gotową), żeby przejrzeć karty postaci, które ludzie udostępniają w internecie.
+- **Twoja persona.** To ty w tej historii. Możesz ją pominąć.
+- **AI.** **A free one** (darmowa) korzysta z AI Horde, gdzie wolontariusze udostępniają swoje komputery. Nic nie kosztuje i nie wymaga rejestracji, ale może działać powoli. Wybierz **I have a key** (mam klucz), jeśli masz klucz API (tajny kod, trochę jak hasło) od innej usługi. Z opcją **Skip for now** (na razie pomiń) dokończysz wprowadzenie, ale postać nie odpowie, dopóki nie dodasz konta.
+
+Karty mają też te przyciski:
+
+| Przycisk | Co robi |
+| --- | --- |
+| **Back** (wstecz) | Wraca do poprzedniej karty. To, co powstało, zostaje. Pierwsza karta go nie ma. |
+| **Skip this step** (pomiń ten krok) | Przechodzi dalej bez robienia tego, o co prosi karta. Karty, które tylko coś wyjaśniają, go nie mają. |
+| **Leave** (wyjdź) | Zamyka wprowadzenie i zapamiętuje miejsce. Ekran główny pokazuje wtedy **Go on with the introduction to AI roleplay** (kontynuuj wprowadzenie do roleplayu z AI). Kliknij X obok, jeśli nie chcesz kontynuować. |
+
+Jeśli na karcie widać **This step is on another screen.** (ten krok jest na innym ekranie), kliknij **Take me there** (zabierz mnie tam), żeby otworzyć ten ekran.
 
 ## Zestawienie: 19 kroków
 

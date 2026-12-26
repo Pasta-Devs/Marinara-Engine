@@ -19,7 +19,7 @@ Marinara Engine 是一个用来和 AI 角色聊天、玩角色扮演的应用。
 
 Marinara 不自带在线 AI。多数人会连到在线服务。你也可以下载 **Built-in model**，这是一个在你电脑上运行、不需要 API 密钥的小模型。它适合做轻量的辅助工作，不适合当主力聊天模型。见[内置模型设置](../connections/local-model.md)。
 
-第一次打开 Marinara 时，它会先问你要用哪种语言，然后开始一段简短的引导。见[首次使用的引导教程](tutorial.md)。哪一步卡住了？问问内置助手 Professor Mari：[Professor Mari，你的应用内助手](professor-mari.md)。
+第一次打开 Marinara 时，它会先问你要用哪种语言，然后开始一段简短的引导。见[首次使用的引导教程](tutorial.md)。引导结束后，Professor Mari 会提议一步一步陪你做出第一个角色和第一个聊天。你也可以以后再开始：见[AI 角色扮演入门](tutorial.md#play-the-introduction-to-ai-roleplay)。哪一步卡住了？问问内置助手 Professor Mari：[Professor Mari，你的应用内助手](professor-mari.md)。
 
 <a id="choose-your-language"></a>
 
@@ -38,7 +38,7 @@ Marinara 不自带在线 AI。多数人会连到在线服务。你也可以下�
 
 - **标签页。**点击 **Professor**(教授) 会打开 Professor Mari。有些已安装的智能体会添加自己的标签页。想从任意标签页回到主页面，点击顶栏左上角的 **Home**(主页)。在 **Settings → Appearance → App**(设置 → 外观 → 应用) 中把 **Sidebar side**(侧边栏位置) 设为 **Left**(左侧) 时，**Home** 在右上角。
 - **搜索栏。**在电脑上，点击标签页下方的搜索栏，或者按 <kbd>Ctrl</kbd>+<kbd>K</kbd>(Mac 上是 <kbd>⌘</kbd>+<kbd>K</kbd>)，即可查找聊天、角色、设置等内容。手机、平板和窄窗口上不显示这个搜索栏。
-- **书签。**通往 **Discord**、**Support**(支持)、**Credits**(致谢)、**Documentation**(文档)、**Tutorial**(教程)、**FAQ**(常见问题)、**Achievements**(成就) 和 **Widgets**(小组件) 的快捷链接。**Achievements** 只有开启了成就设置才会显示。书签只在主页面上显示。在手机、平板或窄窗口上，点击标签页左侧的书签按钮（**Open bookmarks**(打开书签)），就能以列表形式查看它们。
+- **书签。**通往 **Discord**、**Support**(支持)、**Credits**(致谢)、**Documentation**(文档)、**Tutorial**(教程)、**Introduction to AI roleplay**(AI 角色扮演入门)、**FAQ**(常见问题)、**Achievements**(成就) 和 **Widgets**(小组件) 的快捷链接。**Achievements** 只有开启了成就设置才会显示。书签只在主页面上显示。在手机、平板或窄窗口上，点击标签页左侧的书签按钮（**Open bookmarks**(打开书签)），就能以列表形式查看它们。
 
 中间是应用图标、**Marinara Engine** 字样和版本号。下面的 **Conversation**(对话模式)、**Roleplay**(角色扮演) 和 **Game**(游戏模式) 按钮，分别以对应模式新建一个聊天。
 
@@ -72,7 +72,7 @@ Marinara 不自带在线 AI。多数人会连到在线服务。你也可以下�
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari**(问问 Professor Mari) 会打开她的聊天。 | 是 |
 | **Recent Chats**(最近聊天) | 你最近的聊天。点击某个聊天即可重新打开。为空时显示 **Your chats will show here**(你的聊天会显示在这里)。 | 是 |
-| **Learn the Engine**(了解引擎) | 链接到 **Documentation**、**Replay tutorial**(重看教程) 和 **Read FAQ**(查看常见问题)。 | 是 |
+| **Learn the Engine**(了解引擎) | 链接到 **Documentation**、**Replay tutorial**(重看教程)、**Introduction to AI roleplay**(AI 角色扮演入门) 和 **Read FAQ**(查看常见问题)。 | 是 |
 | **What's New**(新功能) | **See what's new**(查看新功能) 和 **Read release notes**(查看发行说明)。 | 是 |
 | **Community**(社区) | 链接到 **Discord**、**Support** 和 **Credits**。 | 是 |
 | **Character Library**(角色库) | 每天从你的角色里挑选一批新的展示。 | 否 |

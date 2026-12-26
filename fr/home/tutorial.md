@@ -1,6 +1,6 @@
 # Le tutoriel de première ouverture
 
-Le tutoriel est une visite guidée qui se lance la première fois que tu ouvres Marinara Engine, une fois que tu as [choisi ta langue](welcome.md#choose-your-language). Professor Mari, l'assistante intégrée, te fait faire le tour des grandes parties de l'application. Sers-toi de ce guide pour passer la visite, la revoir ou voir ce que présente chaque étape.
+Le tutoriel est une visite guidée qui se lance la première fois que tu ouvres Marinara Engine, une fois que tu as [choisi ta langue](welcome.md#choose-your-language). Professor Mari, l'assistante intégrée, te fait faire le tour des grandes parties de l'application. Sers-toi de ce guide pour passer la visite, la revoir ou voir ce que présente chaque étape. Si le roleplay avec une IA est nouveau pour toi, un second tutoriel crée avec toi ton premier personnage et ton premier chat : voir [Suivre l'introduction au roleplay avec l'IA](#play-the-introduction-to-ai-roleplay).
 
 ## Revoir le tutoriel
 
@@ -25,6 +25,37 @@ Certaines étapes ouvrent aussi pour toi le panneau ou l'onglet correspondant. P
 Clique sur **Next** (suivant) pour passer à la carte suivante, ou sur **Back** (retour) pour revenir à la précédente. La première carte n'a pas de bouton **Back**. À la dernière étape, **Next** affiche **Get Started**.
 
 Sur un téléphone ou un autre écran étroit, chaque carte s'affiche centrée sous la barre supérieure. Pour **Chats** et les panneaux, l'anneau entoure le bouton **More** (plus, trois traits) de la barre supérieure, car c'est son menu qui les ouvre. Les panneaux s'ouvrent quand même, en plein écran par-dessus l'application.
+
+<a id="play-the-introduction-to-ai-roleplay"></a>
+
+## Suivre l'introduction au roleplay avec l'IA
+
+L'introduction s'adresse aux personnes qui n'ont jamais fait de roleplay avec une IA. Professor Mari explique avec des mots simples ce que sont les personnages, les personas, les services d'IA et les modèles, pendant que tu crées ton premier personnage et ton premier chat Conversation. Compte environ cinq minutes.
+
+Une nouvelle installation demande **Are you new to roleplaying with AI?** (le roleplay avec une IA est-il nouveau pour toi ?) à la fin de la visite. Clique sur **Yes (play through the introduction)** (oui, suivre l'introduction) pour commencer, ou sur **No** (non) pour continuer sans elle. La question n'est posée qu'une fois.
+
+Pour commencer l'introduction plus tard, ou pour la refaire :
+
+1. Va sur l'écran d'accueil.
+2. Clique sur le marque-page **Introduction to AI roleplay** (introduction au roleplay avec l'IA), ou sur **Introduction to AI roleplay** dans le widget **Découvrir l'application**.
+
+La carte de Mari s'affiche à côté des vrais écrans, et un anneau montre où cliquer ou quoi remplir ensuite. Une carte qui te demande de faire quelque chose passe à la suite quand c'est fait. Une carte qui te demande d'écrire a un bouton **Next** (suivant), qui s'active dès que le champ contient du texte.
+
+Tu choisis ton propre chemin :
+
+- **Ton personnage.** Choisis **Write my own** (écrire le mien), ou **Pick one made by others** (en choisir un créé par d'autres) pour parcourir des fiches de personnage que des gens partagent en ligne.
+- **Ton persona.** C'est qui tu es dans l'histoire. Tu peux passer cette étape.
+- **L'IA.** **A free one** (une gratuite) utilise AI Horde, où des bénévoles partagent leurs ordinateurs. Elle ne coûte rien et ne demande pas d'inscription, mais elle peut être lente. Choisis **I have a key** (j'ai une clé) si tu as une clé API (un code secret, un peu comme un mot de passe) d'un autre service. Avec **Skip for now** (passer pour l'instant), tu vas au bout de l'introduction, mais ton personnage ne peut pas répondre tant que tu n'as pas ajouté de compte.
+
+Les cartes ont aussi ces boutons :
+
+| Bouton | Ce qu'il fait |
+| --- | --- |
+| **Back** (retour) | Revient à la carte précédente. Ce que tu as créé reste. La première carte ne l'a pas. |
+| **Skip this step** (passer cette étape) | Continue sans faire ce que la carte demande. Les cartes qui ne font qu'expliquer ne l'ont pas. |
+| **Leave** (quitter) | Ferme l'introduction et retient où tu en étais. L'écran d'accueil affiche alors **Go on with the introduction to AI roleplay** (continuer l'introduction au roleplay avec l'IA). Clique sur le X à côté si tu ne veux pas continuer. |
+
+Si la carte affiche **This step is on another screen.** (cette étape est sur un autre écran), clique sur **Take me there** (m'y emmener) pour ouvrir cet écran.
 
 ## Référence : les 19 étapes
 

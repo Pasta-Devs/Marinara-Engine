@@ -1,6 +1,6 @@
 # Das Tutorial beim ersten Start
 
-Das Tutorial ist eine geführte Tour, die startet, wenn du Marinara Engine zum ersten Mal öffnest und [deine Sprache gewählt](welcome.md#choose-your-language) hast. Professor Mari, die eingebaute Assistentin, führt dich durch die wichtigsten Bereiche der App. In dieser Anleitung erfährst du, wie du die Tour überspringst, sie erneut ansiehst und was jeder Schritt zeigt.
+Das Tutorial ist eine geführte Tour, die startet, wenn du Marinara Engine zum ersten Mal öffnest und [deine Sprache gewählt](welcome.md#choose-your-language) hast. Professor Mari, die eingebaute Assistentin, führt dich durch die wichtigsten Bereiche der App. In dieser Anleitung erfährst du, wie du die Tour überspringst, sie erneut ansiehst und was jeder Schritt zeigt. Wenn KI-Roleplay neu für dich ist, erstellt ein zweites Tutorial mit dir deinen ersten Charakter und deinen ersten Chat: siehe [Die Einführung in KI-Roleplay durchspielen](#play-the-introduction-to-ai-roleplay).
 
 ## Das Tutorial erneut ansehen
 
@@ -25,6 +25,37 @@ Manche Schritte öffnen außerdem gleich das passende Panel oder den passenden T
 Klick auf **Next** (Weiter), um zur nächsten Karte zu kommen, oder auf **Back** (Zurück), um zur vorherigen zurückzukehren. Die erste Karte hat keine Schaltfläche **Back**. Im letzten Schritt heißt **Next** stattdessen **Get Started**.
 
 Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig unter der oberen Leiste. Bei **Chats** und den Panels liegt der Ring um die Schaltfläche **More** (Mehr, drei Striche) in der oberen Leiste, weil sie dort über deren Menü geöffnet werden. Panels öffnen sich trotzdem und legen sich dann bildschirmfüllend über die Oberfläche.
+
+<a id="play-the-introduction-to-ai-roleplay"></a>
+
+## Die Einführung in KI-Roleplay durchspielen
+
+Die Einführung ist für alle, die noch nie mit einer KI gespielt haben. Professor Mari erklärt Charaktere, Personas, KI-Dienste und Modelle in einfachen Worten, während du deinen ersten Charakter und deinen ersten Conversation-Chat erstellst. Das dauert etwa fünf Minuten.
+
+Eine neue Installation fragt nach dem Ende der Tour **Are you new to roleplaying with AI?** (Ist Roleplay mit KI neu für dich?). Klick auf **Yes (play through the introduction)** (Ja, Einführung durchspielen), um zu starten, oder auf **No** (Nein), um ohne sie weiterzumachen. Die Frage kommt nur einmal.
+
+So startest du die Einführung später oder spielst sie noch einmal:
+
+1. Geh zum Home-Bildschirm.
+2. Klick auf das Lesezeichen **Introduction to AI roleplay** (Einführung in KI-Roleplay) oder im Widget **Die Engine kennenlernen** auf **Introduction to AI roleplay**.
+
+Maris Karte steht neben den echten Bildschirmen, und ein Ring zeigt, was du als Nächstes anklickst oder ausfüllst. Eine Karte, die dich um etwas bittet, geht weiter, sobald du es getan hast. Eine Karte, auf der du etwas schreiben sollst, hat eine Schaltfläche **Next** (Weiter), die aktiv wird, sobald Text im Feld steht.
+
+Du wählst deinen eigenen Weg:
+
+- **Dein Charakter.** Wähl **Write my own** (Selbst schreiben) oder **Pick one made by others** (Einen fertigen aussuchen), um Charakterkarten anzusehen, die andere online teilen.
+- **Deine Persona.** Das bist du in der Geschichte. Du kannst sie überspringen.
+- **Die KI.** **A free one** (Eine kostenlose) nutzt AI Horde. Dort stellen Freiwillige ihre Computer zur Verfügung. Das kostet nichts und braucht keine Anmeldung, kann aber langsam sein. Wähl **I have a key** (Ich habe einen Key), wenn du einen API-Key (einen geheimen Code, ähnlich einem Passwort) von einem anderen Dienst hast. Mit **Skip for now** (Vorerst überspringen) spielst du die Einführung zu Ende, aber dein Charakter kann erst antworten, wenn du ein Konto hinzufügst.
+
+Die Karten haben außerdem diese Schaltflächen:
+
+| Schaltfläche | Was sie macht |
+| --- | --- |
+| **Back** (Zurück) | Kehrt zur vorherigen Karte zurück. Was du erstellt hast, bleibt erhalten. Die erste Karte hat sie nicht. |
+| **Skip this step** (Diesen Schritt überspringen) | Geht weiter, ohne dass du tust, worum die Karte bittet. Karten, die nur etwas erklären, haben sie nicht. |
+| **Leave** (Verlassen) | Schließt die Einführung und merkt sich, wo du warst. Home zeigt dann **Go on with the introduction to AI roleplay** (Einführung in KI-Roleplay fortsetzen). Klick auf das X daneben, wenn du nicht weitermachen willst. |
+
+Steht auf der Karte **This step is on another screen.** (Dieser Schritt ist auf einem anderen Bildschirm.), klick auf **Take me there** (Bring mich hin), um diesen Bildschirm zu öffnen.
 
 ## Referenz: die 19 Schritte
 

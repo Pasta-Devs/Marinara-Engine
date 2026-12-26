@@ -19,7 +19,7 @@ Marinara Engineは、AIキャラクターとチャットしたりロールプレ
 
 Marinaraには、オンラインのAIは含まれていません。多くの人はオンラインのサービスにつなぎます。**Built-in model**をダウンロードすることもできます。これは、APIキーなしで自分のコンピューター上で動く小さなモデルです。軽い補助作業には向いていますが、メインのチャットには向きません。[内蔵モデルのセットアップ](../connections/local-model.md)を参照してください。
 
-Marinaraを初めて開くと、最初に言語を尋ねられます。そのあと、短いガイドツアーが始まります。[初回チュートリアル](tutorial.md)を参照してください。途中でわからなくなったら、内蔵アシスタントのProfessor Mariに聞いてください。[Professor Mari: アプリ内アシスタント](professor-mari.md)を参照してください。
+Marinaraを初めて開くと、最初に言語を尋ねられます。そのあと、短いガイドツアーが始まります。[初回チュートリアル](tutorial.md)を参照してください。ツアーが終わると、Professor Mariが最初のキャラクターとチャットを一緒に作ろうと誘ってくれます。これはあとから始めることもできます。[AIロールプレイ入門](tutorial.md#play-the-introduction-to-ai-roleplay)を参照してください。途中でわからなくなったら、内蔵アシスタントのProfessor Mariに聞いてください。[Professor Mari: アプリ内アシスタント](professor-mari.md)を参照してください。
 
 <a id="choose-your-language"></a>
 
@@ -38,7 +38,7 @@ Marinaraを初めて開くと、最初に言語を尋ねられます。そのあ
 
 - **タブ。** **Professor**(プロフェッサー)でProfessor Mariが開きます。インストールしたエージェントの中には、独自のタブを追加するものもあります。どのタブからでもメインのページに戻るには、上部バーの左上にある**Home**(ホーム)をクリックします。**Settings → Appearance → App**(設定 → 外観 → アプリ)で**Sidebar side**(サイドバーの位置)を**Left**(左)にしている場合、**Home**は右上にあります。
 - **検索バー。** コンピューターでは、タブの下のバーをクリックするか、<kbd>Ctrl</kbd>+<kbd>K</kbd>(Macでは<kbd>⌘</kbd>+<kbd>K</kbd>)を押すと、チャット、キャラクター、設定などを探せます。スマートフォン、タブレット、幅の狭いウィンドウでは、このバーは表示されません。
-- **ブックマーク。** **Discord**、**Support**、**Credits**、**Documentation**、**Tutorial**、**FAQ**、**Achievements**、**Widgets**へのクイックリンクです。**Achievements**は、Achievementsの設定がオンのときだけ表示されます。ブックマークはメインのページでだけ表示されます。スマートフォン、タブレット、幅の狭いウィンドウでは、タブの左にあるブックマークのボタン(**Open bookmarks**)をタップすると、一覧で表示されます。
+- **ブックマーク。** **Discord**、**Support**、**Credits**、**Documentation**、**Tutorial**、**Introduction to AI roleplay**(AIロールプレイ入門)、**FAQ**、**Achievements**、**Widgets**へのクイックリンクです。**Achievements**は、Achievementsの設定がオンのときだけ表示されます。ブックマークはメインのページでだけ表示されます。スマートフォン、タブレット、幅の狭いウィンドウでは、タブの左にあるブックマークのボタン(**Open bookmarks**)をタップすると、一覧で表示されます。
 
 中央には、ロゴ、**Marinara Engine**の文字、バージョン番号が表示されます。その下にある**Conversation**、**Roleplay**、**Game**の各ボタンで、そのモードの新しいチャットを始められます。
 
@@ -72,7 +72,7 @@ Professor Mariに頼めば、個人用のウィジェットを作ってもらえ
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari**(Professor Mariに質問)で、Professor Mariとのチャットが開きます。 | はい |
 | **Recent Chats**(最近のチャット) | 最近のチャットです。クリックすると開き直せます。空のときは**Your chats will show here**と表示されます。 | はい |
-| **Learn the Engine**(エンジンを学ぶ) | **Documentation**、**Replay tutorial**、**Read FAQ**へのリンクです。 | はい |
+| **Learn the Engine**(エンジンを学ぶ) | **Documentation**、**Replay tutorial**、**Introduction to AI roleplay**(AIロールプレイ入門)、**Read FAQ**へのリンクです。 | はい |
 | **What's New**(新機能) | **See what's new**と**Read release notes**です。 | はい |
 | **Community**(コミュニティ) | **Discord**、**Support**、**Credits**へのリンクです。 | はい |
 | **Character Library**(キャラクターライブラリー) | 自分のキャラクターから、毎日新しく選んだものを表示します。 | いいえ |
