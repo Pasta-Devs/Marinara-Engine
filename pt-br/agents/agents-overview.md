@@ -69,6 +69,19 @@ Ao executar um agente de novo em uma resposta anterior, o mecanismo parte das [v
 - **Prose Guardian** e **Continuity Checker** mudam o texto da resposta. Uma resposta mais limpa ou corrigida significa que eles rodaram.
 - Para ver o rastro completo, ative o **Debug mode** (modo de depuração) em **Settings → Advanced → Message Tools** (Configurações → Avançado → Ferramentas de mensagem). Ele registra o prompt e a resposta de cada agente no console do servidor, e as entradas de depuração dos agentes também aparecem no console do navegador. As injeções de prompt guardadas em cache aparecem na aba **Injections** (injeções) de **Agent activity**.
 
+### Ler o que um agente pensou
+
+Alguns modelos pensam antes de responder. Os pensamentos mostram por que um agente tomou aquela decisão, o que ajuda quando você ajusta o prompt dele ou escolhe um modelo para ele.
+
+1. Ative o **Debug mode** em **Settings → Advanced → Debug & Support** (Configurações → Avançado → Depuração e suporte).
+2. Envie uma mensagem ou execute o agente de novo.
+3. Abra a aba **Injections** de **Agent activity**.
+4. Em **Agent thoughts** (pensamentos dos agentes), clique em um agente. Quando ele fez várias chamadas, cada uma tem seu próprio rótulo.
+
+Se a lista disser que um agente não enviou pensamentos, o modelo dele não pensou ou não compartilhou o que pensou. A maioria dos agentes só pensa quando a conta que eles usam tem um nível de **Reasoning Effort** (esforço de raciocínio). Veja [Parâmetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
+
+O Marinara mostra os últimos 20.000 caracteres dos pensamentos de cada chamada e não os salva com o chat. Eles somem quando a próxima resposta começa, quando você usa **Clear all** (limpar tudo), quando abre outro chat e quando recarrega a página. O console do servidor também mostra os pensamentos.
+
 ## Ver qual modelo cada agente usa
 
 Cada agente no painel **Agents** mostra o modelo que as execuções dele usam, então você pode conferir todos os agentes sem abrir o editor de cada um. Com um chat aberto, o grupo **In this chat** (neste chat) mostra os agentes daquele chat.

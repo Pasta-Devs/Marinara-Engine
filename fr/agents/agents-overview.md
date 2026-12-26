@@ -69,6 +69,19 @@ Si vous relancez un agent sur une réponse antérieure, le moteur part des [vari
 - **Prose Guardian** et **Continuity Checker** modifient le texte de la réponse. Une réponse nettoyée ou corrigée montre qu'ils se sont exécutés.
 - Pour une trace complète, active **Debug mode** (mode débogage) dans **Settings → Advanced → Message Tools** (Paramètres → Avancé → Outils de message). Le prompt et la réponse de chaque agent sont alors écrits dans la console du serveur, et les entrées de débogage des agents apparaissent aussi dans la console du navigateur. Les injections de prompt mises en cache s'affichent dans l'onglet **Injections** de la section **Agent activity**.
 
+### Lire ce qu'un agent a pensé
+
+Certains modèles réfléchissent avant de répondre. Leurs pensées montrent pourquoi un agent a pris sa décision, ce qui aide quand tu ajustes son prompt ou que tu lui choisis un modèle.
+
+1. Active **Debug mode** dans **Settings → Advanced → Debug & Support** (Paramètres → Avancé → Débogage et assistance).
+2. Envoie un message ou relance l'agent.
+3. Ouvre l'onglet **Injections** de la section **Agent activity**.
+4. Sous **Agent thoughts** (pensées des agents), clique sur un agent. S'il a fait plusieurs appels, chaque appel a son propre libellé.
+
+Si la liste indique qu'un agent n'a pas envoyé de pensées, son modèle n'a pas réfléchi ou n'a pas transmis ses pensées. La plupart des agents ne réfléchissent que si le compte qu'ils utilisent a un niveau de **Reasoning Effort** (effort de raisonnement). Voir [Paramètres des agents](../prompts/generation-parameters.md#parameters-for-agents).
+
+Marinara affiche les 20 000 derniers caractères des pensées de chaque appel et ne les enregistre pas avec le chat. Elles disparaissent quand la réponse suivante commence, quand tu utilises **Clear all** (tout effacer), quand tu ouvres un autre chat et quand tu recharges la page. La console du serveur les affiche aussi.
+
 ## Voir le modèle qu'utilise chaque agent
 
 Dans le panneau **Agents**, chaque agent affiche le modèle qu'utilisent ses exécutions : tu peux ainsi vérifier tous les agents sans ouvrir leur éditeur. Quand un chat est ouvert, le groupe **In this chat** (dans ce chat) affiche les agents de ce chat.

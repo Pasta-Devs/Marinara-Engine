@@ -69,6 +69,19 @@ Si vuelves a ejecutar un agente en una respuesta anterior, el motor parte de las
 - **Prose Guardian** y **Continuity Checker** cambian el texto de la respuesta. Una respuesta limpiada o corregida significa que se ejecutaron.
 - Para un rastro completo, activa **Debug mode** (Modo de depuración) en **Settings → Advanced → Message Tools** (Configuración → Avanzado → Herramientas de mensaje). Registra el prompt y la respuesta de cada agente en la consola del servidor, y las entradas de depuración de los agentes también aparecen en la consola del navegador. Las inyecciones de prompt guardadas en caché se muestran en la pestaña **Injections** (Inyecciones) de **Agent activity**.
 
+### Leer lo que pensó un agente
+
+Algunos modelos piensan antes de responder. Sus pensamientos muestran por qué un agente decidió lo que hizo, y eso ayuda cuando ajustas su prompt o eliges un modelo para él.
+
+1. Activa **Debug mode** en **Settings → Advanced → Debug & Support** (Configuración → Avanzado → Depuración y soporte).
+2. Envía un mensaje o vuelve a ejecutar el agente.
+3. Abre la pestaña **Injections** de **Agent activity**.
+4. En **Agent thoughts** (Pensamientos de los agentes), haz clic en un agente. Si hizo varias llamadas, cada una tiene su propia etiqueta.
+
+Si la lista dice que un agente no envió pensamientos, su modelo no pensó o no compartió lo que pensó. La mayoría de los agentes solo piensan cuando la cuenta que usan tiene un nivel de **Reasoning Effort** (Esfuerzo de razonamiento). Consulta [Parámetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
+
+Marinara muestra los últimos 20.000 caracteres de los pensamientos de cada llamada y no los guarda con el chat. Desaparecen cuando empieza la siguiente respuesta, cuando usas **Clear all** (Borrar todo), cuando abres otro chat y cuando recargas la página. La consola del servidor también los muestra.
+
 <a id="see-which-model-each-agent-uses"></a>
 
 ## Ver qué modelo usa cada agente

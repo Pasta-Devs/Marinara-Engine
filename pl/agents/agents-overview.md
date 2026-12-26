@@ -69,6 +69,19 @@ Gdy ponownie uruchamiasz agenta dla wcześniejszej odpowiedzi, silnik odtwarza w
 - Agenci **Prose Guardian** i **Continuity Checker** zmieniają tekst odpowiedzi. Oczyszczona albo poprawiona odpowiedź oznacza, że zadziałali.
 - Pełny ślad daje przełącznik **Debug mode** (tryb diagnostyczny) w **Settings → Advanced → Message Tools** (ustawienia, zaawansowane, narzędzia wiadomości). Zapisuje on prompt i odpowiedź każdego agenta w konsoli serwera, a wpisy diagnostyczne agentów pojawiają się też w konsoli przeglądarki. Panel Cached prompt injections widać w zakładce **Injections** (wstawienia do promptu) w sekcji **Agent activity**.
 
+### Jak przeczytać, co myślał agent
+
+Niektóre modele myślą, zanim odpowiedzą. Ich myśli pokazują, dlaczego agent podjął taką decyzję. To pomaga, gdy dopracowujesz jego prompt albo wybierasz dla niego model.
+
+1. Włącz **Debug mode** w **Settings → Advanced → Debug & Support** (ustawienia, zaawansowane, debugowanie i wsparcie).
+2. Wyślij wiadomość albo uruchom agenta ponownie.
+3. Otwórz zakładkę **Injections** w sekcji **Agent activity**.
+4. W części **Agent thoughts** (myśli agentów) kliknij agenta. Jeśli wykonał kilka wywołań, każde ma własną etykietę.
+
+Jeśli na liście widać, że agent nie wysłał myśli, jego model nie myślał albo ich nie udostępnił. Większość agentów myśli tylko wtedy, gdy konto, z którego korzystają, ma ustawiony poziom **Reasoning Effort** (poziom rozumowania). Zobacz [Parametry agentów](../prompts/generation-parameters.md#parameters-for-agents).
+
+Marinara pokazuje ostatnie 20 000 znaków myśli z każdego wywołania i nie zapisuje ich razem z czatem. Znikają, gdy zaczyna się następna odpowiedź, gdy użyjesz **Clear all** (wyczyszczenie wszystkich), gdy otworzysz inny czat i gdy odświeżysz stronę. Widać je też w konsoli serwera.
+
 ## Jak sprawdzić, jakiego modelu używa każdy agent
 
 Każdy agent w panelu **Agents** pokazuje model, którego używa przy uruchomieniach, więc możesz sprawdzić wszystkich agentów bez otwierania ich edytora. Gdy czat jest otwarty, grupa **In this chat** (w tym czacie) pokazuje agentów tego czatu.

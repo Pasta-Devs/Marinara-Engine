@@ -69,6 +69,19 @@ Wenn du einen Agenten für eine frühere Antwort erneut ausführst, macht die En
 - **Prose Guardian** und **Continuity Checker** verändern den Antworttext. Eine geglättete oder korrigierte Antwort heißt, dass sie gelaufen sind.
 - Für eine lückenlose Spur schalte **Debug mode** (Debug-Modus) unter **Settings → Advanced → Message Tools** ein. Er protokolliert Prompt und Antwort jedes Agenten in der Server-Konsole, und Debug-Einträge der Agenten erscheinen zusätzlich in der Browser-Konsole. Zwischengespeicherte Prompt-Injektionen zeigt der Tab **Injections** (Injektionen) von **Agent activity**.
 
+### Lesen, was ein Agent gedacht hat
+
+Manche Modelle denken nach, bevor sie antworten. Ihre Gedanken zeigen, warum sich ein Agent so entschieden hat. Das hilft, wenn du seinen Prompt anpasst oder ein Modell für ihn aussuchst.
+
+1. Schalte **Debug mode** unter **Settings → Advanced → Debug & Support** ein.
+2. Sende eine Nachricht oder führe den Agenten erneut aus.
+3. Öffne den Tab **Injections** von **Agent activity**.
+4. Klicke unter **Agent thoughts** (Gedanken der Agenten) auf einen Agenten. Hat er mehrere Aufrufe gemacht, trägt jeder Aufruf eine eigene Beschriftung.
+
+Steht in der Liste, dass ein Agent keine Gedanken gesendet hat, dann hat sein Modell nicht nachgedacht oder seine Gedanken nicht mitgeschickt. Die meisten Agenten denken nur nach, wenn für das Konto, das sie nutzen, ein **Reasoning Effort** (Denkaufwand) eingestellt ist. Siehe [Parameter für Agenten](../prompts/generation-parameters.md#parameters-for-agents).
+
+Marinara zeigt die letzten 20.000 Zeichen der Gedanken jedes Aufrufs und speichert sie nicht mit dem Chat. Sie verschwinden, wenn die nächste Antwort beginnt, wenn du **Clear all** (alle löschen) nutzt, wenn du einen anderen Chat öffnest und wenn du die Seite neu lädst. Auch die Server-Konsole zeigt sie.
+
 ## Sehen, welches Modell jeder Agent nutzt
 
 Jeder Agent im Panel **Agents** zeigt das Modell, das seine Durchläufe nutzen. So prüfst du alle Agenten, ohne ihren Editor zu öffnen. Ist ein Chat offen, zeigt die Gruppe **In this chat** (In diesem Chat) die Agenten dieses Chats.
