@@ -118,6 +118,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // A store with a wrong message index started, written, closed and started again forty times: about 10 s alone on a
   // busy Mac, most of it waiting for the disk.
   ['scripts/regressions/server/message-index-cache.regression.ts', 90_000],
+  // Playwright lists the on-device core's bed six times, the first with nothing compiled yet: about 20 s on a busy Mac.
+  ['scripts/regressions/tooling/web-core-bed-parts.regression.mjs', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {
