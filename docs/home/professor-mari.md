@@ -57,6 +57,15 @@ These places open her with an editable draft and a small **Context** chip (a lab
 
 She does not receive a whole item only because you opened its editor.
 
+### Keep her beside the page you edit
+
+In the Character, Persona, Lorebook, Preset and agent editors, her window can stay open while you type:
+
+1. Open an editor, then open her with <kbd>Ctrl</kbd>+<kbd>J</kbd>.
+2. Click **Keep Professor Mari beside the editor** in her header. On a phone or a narrow window it reads **Keep Professor Mari below the editor**, and she becomes a sheet you can drag to its title only, half height or full height.
+
+The editor's fields move over to make room. Drag the edge of her panel to change its width.
+
 ## Pick a connection for her
 
 Before you start: add a connection for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
@@ -86,6 +95,15 @@ A card belongs to the chat where she made the change. Deleting a chat keeps its 
 
 A held change waits instead of being saved. It shows **Apply** and **Don't apply**. A delete shows **Delete** and **Put back**. Changes are held in the **Always ask first** mode, and for sensitive files and dependencies (see [Held changes for files and libraries](#held-changes-for-files-and-libraries)). Search does not list her changes: open Professor Mari to apply or undo them.
 
+While a held change is for the item you have open, the editor shows it in the field itself, under **Professor Mari suggests**. The old and new words are marked. You can answer right there:
+
+- **Keep** saves the whole change. With several fields it reads **Keep all** and the number.
+- **Not this one** leaves that field as it was. The other fields still wait for your answer.
+- **Edit** puts her text into the field, so you can change it and save it yourself.
+- **Next** goes to the next field she changed.
+
+If you typed in the same field, a note says that **Keep** replaces your text. After **Keep**, the field says **Edited by Professor Mari** with **Undo**.
+
 When she creates or updates a character, persona, lorebook or preset, the result can show **Open**, which opens that item. An updated result can also show **Review** while a review is pending.
 
 ## The plus menu
@@ -111,7 +129,7 @@ Type `@` to point her at something in your library. A list opens, grouped into *
 - Use the arrow keys to move, <kbd>Enter</kbd> or <kbd>Tab</kbd> to pick, and <kbd>Escape</kbd> to close. On a lorebook, the right arrow lists its **Entries** so you can link one entry.
 - Beside an editor, the first row, **Open beside me**, links what the editor has open. Beside the character editor, its › (or the right arrow) lists the **Fields**. Picking a field switches the field she works on and replaces the field chip in her context row.
 - A picked name shows as a chip above the message box. Delete the name and the link goes with it. The chip's **×** removes the link and keeps your text.
-- In ordinary text, <kbd>Tab</kbd> completes a name she suggests in grey. Press <kbd>Tab</kbd> again to link it. On a touch screen, tap the grey name, then **Tap to link**.
+- If you close the list without picking, the rest of a matching character, persona, lorebook or preset name shows in grey after the text you typed. Type at least two letters to see it. Press <kbd>Tab</kbd> or tap the grey text to link it.
 
 | Link | What she gets |
 | --- | --- |
@@ -187,6 +205,30 @@ Quick answers are off until you turn on **Quick answers in Search** under **Sear
 - **Wait after typing** sets how long Search waits. **Answer with** picks who answers: a model you downloaded, **Same as Prof. Mari**, or another connection. Each answer is one short request, so a paid account can cost money.
 - If an answer fails, the card says why. **Choose a model** shows only when a key or model is missing. The service's own message is under **Details**.
 
+## Read the FAQ
+
+Open **See all** in the **Things to try** widget on Home and click **Read FAQ** (or the **FAQ** bookmark in the classic layout) to open **Professor Mari's FAQ**. It is a fixed written list, not the AI chat, so it does not know your setup. Type in **Search FAQ** to filter. Each question has a category tag such as **Setup**, **Connections** or **Game Mode**. Tap a question to read the answer.
+
+## Limits and safety
+
+- She cannot promise her built-in knowledge matches your app version. For anything version-specific, trust the guides and release notes.
+- Creating new content is usually safe. Editing existing content needs more care. Name the exact item and field: "make Luna's greeting shorter, keep her personality" is safer than "rewrite this character".
+- If she says she finished but the app does not show it, trust the app and finish the task in the matching panel.
+- When you reach Marinara from another device, her editing actions need remote access set up. See [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md).
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| No reply | Check the connection shown in **Context**, or pick one with the connection button. With none, add one in **Connections**. |
+| **Connections** list opens when you press send | No connection is picked. Pick one, or click **Add a connection**. |
+| A handoff has the wrong item | Remove the context item, switch to the right Professor Mari chat, and open the handoff again from where you started. |
+| A result does not show in an editor | Click **Open** on the result card. The item list may have been out of date. |
+| A request fails | Read the failure, fix the named problem, then click **Retry**. |
+| She cannot read your image | Switch to a connection whose model supports image input. |
+| Fandom lookups fail | They need an internet connection. |
+| Actions blocked with a permission error | You reach Marinara over a network. Set up remote access first. |
+
 ## Reference: settings, skills and memories
 
 ### Status line and top-bar pill
@@ -199,7 +241,7 @@ Open **Search and Professor Mari settings → Professor Mari** and choose a card
 
 Each Mari has the same tools and permissions. When she reads a guide, select a link under **Sources** below her answer to open the section she used.
 
-**Golden Chad Mari** becomes available after 100 hours of play. **Feral Raccoon Mari** is available all year. **Party Mari** first appears on December 29, 2026, and **After-Party Mari** on January 1, 2027 at 4 AM local time. Once a holiday Mari appears, you can choose her any time, even if you turn off seasonal themes.
+**Golden Chad Mari** becomes available after 100 hours of play. **Feral Raccoon Mari** is available all year. **Party Mari** can be chosen from December 29, 2026, and **After-Party Mari** from January 1, 2027 at 4 AM local time. From then on you can choose a holiday Mari any time, even if you turn off seasonal themes.
 
 With seasonal themes on, Marinara switches Mari automatically each year using your device's local time.
 
@@ -239,30 +281,6 @@ Open **Context** in her header to see what goes with your next message, what sta
 
 When a request fails, the chat keeps the reason and shows **Retry** when you can send it again. Fix the named connection, sandbox or access problem first. If your question was not saved, it returns to the message box with its files. **Retry** and **Retry with another model** then send what is in the box.
 
-## Read the FAQ
-
-Open **See all** in the **Things to try** widget on Home and click **Read FAQ** (or the **FAQ** bookmark in the classic layout) to open **Professor Mari's FAQ**. It is a fixed written list, not the AI chat, so it does not know your setup. Type in **Search FAQ** to filter. Each question has a category tag such as **Setup**, **Connections** or **Game Mode**. Tap a question to read the answer.
-
-## Limits and safety
-
-- She cannot promise her built-in knowledge matches your app version. For anything version-specific, trust the guides and release notes.
-- Creating new content is usually safe. Editing existing content needs more care. Name the exact item and field: "make Luna's greeting shorter, keep her personality" is safer than "rewrite this character".
-- If she says she finished but the app does not show it, trust the app and finish the task in the matching panel.
-- When you reach Marinara from another device, her editing actions need remote access set up. See [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md).
-
-## Troubleshooting
-
-| Symptom | Fix |
-| --- | --- |
-| No reply | Check the connection shown in **Context**, or pick one with the connection button. With none, add one in **Connections**. |
-| **Connections** list opens when you press send | No connection is picked. Pick one, or click **Add a connection**. |
-| A handoff has the wrong item | Remove the context item, switch to the right Professor Mari chat, and open the handoff again from where you started. |
-| A result does not show in an editor | Click **Open** on the result card. The item list may have been out of date. |
-| A request fails | Read the failure, fix the named problem, then click **Retry**. |
-| She cannot read your image | Switch to a connection whose model supports image input. |
-| Fandom lookups fail | They need an internet connection. |
-| Actions blocked with a permission error | You reach Marinara over a network. Set up remote access first. |
-
 ## Reference for advanced users
 
 These parts are for people who edit Marinara's own files or want to tune how she works. You can skip them.
@@ -279,7 +297,7 @@ Under **Runtime** you can choose **Pi (experimental)**, the default, or **Classi
 
 She can read and change Marinara's own program files and run sandboxed commands, so she can repair the app. Most people never need this.
 
-In the installed desktop app, she can do this only in source mode, where the app runs Marinara from a copy of its source. When you ask for a change to Marinara's own code, she asks for source mode first. The app shows a question with her reason, and nothing is downloaded until you click **Accept**. Marinara restarts when the copy is ready, and again after a change of hers is built. Write to her when it is back, because she does not go on by herself. She cannot add libraries there. See [Let Professor Mari change Marinara's own code](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
+In the installed desktop app, she can do this only in source mode, where the app runs Marinara from a copy of its source. When you ask for a change to Marinara's own code, she asks for source mode first. The app shows a question with her reason, and nothing is downloaded until you click **Accept**. Marinara restarts when the copy is ready, and again after a change of hers is built. Write to her when it is back, because she does not go on by herself. She cannot add libraries there. After an update of the app, her changes come along to the new version. If one no longer fits, the app names the file, and you can ask her to make the change again. See [Let Professor Mari change Marinara's own code](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
 
 - Her file tools stay inside the folder where Marinara is installed. Raw shell commands cannot read your other personal files, have no network access and do not inherit server secrets.
 - `.env`, the key file that protects your saved API keys, and Git's internal files are not available to her.

@@ -56,5 +56,5 @@ Changes to package-owned code are made and validated in Marinara-Agents, against
 
 - [Noodle: The In-App Social Timeline](../agents/noodle.md)
 - [Noodle Settings and Chat Carryover](../agents/noodle-settings.md)
-- [Optional Agent and Capability Packages](optional-agent-packages.md)
+- [Optional Agent and Capability Packages](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/optional-agent-packages.md)
 - [Architecture Map (Developers)](architecture-map.md)

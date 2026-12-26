@@ -120,7 +120,7 @@ Hold a message to open its actions. Each swipe and pull also has a button:
 
 - **Back:** the **‹** button at the top of a page, or **Home**.
 - **Changing tabs:** the tabs button at the top right shows **All Tabs**.
-- **Search:** tap the title in the top bar on a phone or an upright tablet, or the **+** button on a computer or a tablet held sideways.
+- **[Search](search.md):** tap the title in the top bar on a phone or an upright tablet, or the **+** button on a computer or a tablet held sideways.
 - **Refreshing chats:** **Refresh the list** in the Chats list's **⋯** menu (on a computer, the circular arrow at the top of the Chats list).
 - **Replies:** on a phone, **‹ 2 / 3 ›** under the newest reply shows which version is on screen. Tap it, or hold the message, to open its actions, which list the other versions. On a computer, the **‹ 2 / 3 ›** arrows under the reply switch versions, and clicking the count shows them all.
 - **Chat row actions:** press and hold the row.

@@ -34,7 +34,7 @@ In Game Mode this section is framed as your in-game party but still uses the **P
 
 ### Color your name in messages
 
-In a Roleplay chat, the **Persona** section has **Color persona name in text**. It paints your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color character names in text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (**Colors** tab) for this to show.
+In a Roleplay chat, the **Persona** section has **Color persona name in text**. It paints your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color character names in text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (in the **Colors** section of the Persona Editor) for this to show.
 
 ### Send only your Public summary
 
@@ -49,7 +49,7 @@ See [Card](personas.md#card) for what to write in **Public summary**.
 
 ## When you create a chat
 
-A new chat's setup page has a **Your persona** field. It uses the same searchable picker and a **None** option. On the **New Game** page it is under **Party**, and the chat keeps that choice.
+A new chat's setup page has a **Your persona** field. It uses the same searchable picker and a **None** option. On the **New game** page it is under **Party**, and the chat keeps that choice.
 
 In a Roleplay or Conversation chat, the picker can also offer **Create your persona**, which asks the character card's questions and builds a persona. See [Player Setup](interactive-onboarding.md).
 

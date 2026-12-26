@@ -67,7 +67,7 @@ The panel has four tabs: **Prompts**, **Regexes**, **Tools** and **Chat setups**
 
 - **Search presets** filters the list.
 - The sort menu offers **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** and **Fewest tokens**. The size counts the enabled sections' own text, the instructions a preset always sends. Marker sections, such as the character, lorebook and chat history, are filled in per chat and are not counted. Each row shows the estimate. With **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up.
-- **New Folder** groups presets. Drag a preset onto a folder, and double-click or double-tap a folder to rename it. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
+- **New folder** groups presets. Drag a preset onto a folder, and double-click or double-tap a folder to rename it. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
 
 Each row shows the name, wrap format, section count and author. A **DEFAULT** badge marks the default. Click a row to open it.
 
@@ -80,7 +80,7 @@ The editor's left column lists the preset's pages under **Preset**, and below th
 | **Overview** | Name, description, wrap format and author. |
 | **Mode prompts** | The mode prompts for Conversation and Game chats, and **Game story settings**. The classic layout's **Prompts** tab. |
 | **Variables** | The preset's variables. See [Preset Variables](preset-variables.md). |
-| **Parameters** | Starting generation settings. See [Generation Parameters](generation-parameters.md). |
+| **Prompts** | The mode prompts for Conversation and Game chats. |
 | **Regex** | Regex scripts linked to this preset and the **Scoped regex default**. See [Regex Scripts](../extending/regex-scripts.md). |
 | **Prompt order** | The prompt structure, built from blocks and markers. See [Sections and markers](#sections-and-markers). |
 
@@ -103,7 +103,7 @@ Two read-only cards show the **Sections** and **Groups** counts.
 
 #### Game story settings
 
-A preset can carry a story style, violence level and content boundaries into Game Mode, so you do not have to set them for every game. See [Story style, violence and content boundaries](../game/getting-started.md#story-style-violence-and-content-boundaries).
+A preset can carry a story style, violence level and content boundaries into Game Mode, so you do not have to set them for every game. See [Story style, violence and content boundaries](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 1. On **Mode prompts**, under **Game story settings**, turn on **Bring story settings to games that use this preset**.
 2. Pick a **Story style** and a **Violence** level. **Follow rating** keeps each game's violence at its rating's default.
@@ -132,9 +132,9 @@ The preset supplies prompt text but no generation parameters, so its **Parameter
 **Prompt order** is where you build the prompt. Sections are assembled from top to bottom.
 
 1. Click **Add section**.
-2. Pick **Prompt Block**, a marker or an agent section. The list is grouped by what a section inserts, and the search box finds one by its name or description. **In preset** shows what the preset already has.
+2. Pick **Prompt block**, a marker or an agent section. The list is grouped by what a section inserts, and the search box finds one by its name or description. **In preset** shows what the preset already has.
 
-A **Prompt Block** is text you write: system instructions, tone rules, anything you want in every prompt. A marker has no text of its own. Marinara fills it with live content from the chat when it sends the prompt.
+A **Prompt block** is text you write: system instructions, tone rules, anything you want in every prompt. A marker has no text of its own. Marinara fills it with live content from the chat when it sends the prompt.
 
 | Marker | What it inserts |
 | --- | --- |
@@ -154,7 +154,7 @@ A marker row shows a **MARKER** badge. You cannot type into most markers. Use **
 
 Five rarer markers:
 
-- **Current Scene Summary** and **Recalled Scenes** place the summaries that Advanced Memory Recall makes. Without a **Recalled Scenes** marker, they appear before the chat history. See [Memory](../agents/memory.md).
+- **Current scene summary** and **Recalled scenes** place the summaries that Advanced Memory Recall makes. Without a **Recalled scenes** marker, they appear before the chat history. See [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
 - **Others' Public summaries** places the other characters' Public summaries in a group Roleplay chat in Individual mode with **Others' Public summaries** on. Put it next to **Character Info** or **Persona** to keep the cast together. Without this marker, or with it hidden, they go right after the first system message. See [Group Chats](../chats/group-chats.md).
 - **Current Wardrobe** places the note on what this chat has everyone wear. Without this marker, it goes right after the chat history. Hide the marker to leave the note out. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 - **ID macro cards** places character cards that you pull into a prompt by typing a character's card ID in double braces. Without this marker, they go at the default place. See [Prompt Macros](macros.md).
@@ -169,7 +169,7 @@ If you have custom agents with "inject as section" turned on, the add menu shows
 
 1. Click a section's name or arrow to expand it.
 2. Change its **Name** or its role (**System**, **User** or **Assistant**).
-3. For a **Prompt Block**, edit **Content**. It supports [macros](macros.md).
+3. For a **Prompt block**, edit **Content**. It supports [macros](macros.md).
 4. Click **Save** in the top right.
 
 The row's controls:
@@ -187,7 +187,7 @@ A group wraps several sections in one container.
 2. Click the group's name to rename it.
 3. Expand a section and pick the group in its **Group** dropdown.
 
-With **XML**, a group becomes one parent tag. With **MARKDOWN**, it becomes one heading. Sections of one group that are not next to each other each get their own tag or heading. Deleting a group does not delete its sections. They only lose the group.
+With **XML**, a group becomes one parent tag. With **Markdown**, it becomes one heading. Sections of one group that are not next to each other each get their own tag or heading. Deleting a group does not delete its sections. They only lose the group.
 
 ### Position and depth
 
@@ -203,12 +203,12 @@ Each section has a **Position** in its editor.
 | Format | Result |
 | --- | --- |
 | **XML** | Each section sits in tags. Groups become parent tags. This is the default. |
-| **MARKDOWN** | Each section gets a heading. Groups become higher-level headings. |
+| **Markdown** | Each section gets a heading. Groups become higher-level headings. |
 | **NONE** | No wrapping. Content is sent as written. |
 
 XML suits most models. Try the others only if a model answers better without tags.
 
-To send one **Prompt Block** without its tag or heading, expand it and turn on **Send without wrapper**. A group's tag can still surround it, so remove the block from its group to make it fully bare. Markers always keep their wrapper, and the switch is hidden when the format is **NONE**.
+To send one **Prompt block** without its tag or heading, expand it and turn on **Send without wrapper**. A group's tag can still surround it, so remove the block from its group to make it fully bare. Markers always keep their wrapper, and the switch is hidden when the format is **NONE**.
 
 ## Conversation and Game chats
 
@@ -225,15 +225,33 @@ Below the dropdown, a badge shows where the prompt comes from.
 
 The text box shows the prompt in use. Edit it to make a chat-local copy. If your text matches the preset or default exactly, Marinara treats it as not customized. While a custom edit exists, a reset icon appears (tooltip **Reset to default prompt**).
 
-Game chats add more controls. **Story style**, **Violence**, **Content boundaries** and **Rating guidelines** set what the game's story may contain. See [Change them during a game](../game/getting-started.md#change-them-during-a-game). Two more shape the prompt. **GM prompt style** replaces only the Game prompt, and a chat-local edit still wins. **Extra instructions** adds text to the Game prompt, up to 2000 characters, such as "Write in the style of Terry Pratchett."
+Game chats add more controls. **Story style**, **Violence**, **Content boundaries** and **Rating guidelines** set what the game's story may contain. See [Change them during a game](../game/story-settings.md#change-them-during-a-game). Two more shape the prompt. **GM prompt style** replaces only the Game prompt, and a chat-local edit still wins. **Extra instructions** adds text to the Game prompt, up to 2000 characters, such as "Write in the style of Terry Pratchett."
 
 ## Order sections for prompt caching
 
-Prompt caching lets a service reuse the start of a prompt it has already read, so long chats cost less and answer sooner. The service reuses the prompt only up to the first text that changed since the last message. Recalled memories change with almost every message, so in front of the chat history they keep the whole history out of the cache.
+Prompt caching lets a service reuse the start of a prompt it has already read, so long chats cost less and answer sooner. The service reuses the prompt only up to the first text that changed since the last message. So keep text that stays the same near the top, and put text that changes often late in the prompt. Billing and minimum cache lengths depend on the provider and model.
 
-To place them yourself, add a **Memory Recall** marker to the preset. Drag it below **Chat History**, or set its **Position** to **Depth (from end of chat)** to put it inside the history. Memories read before the story keep replies closer to them, so the default stays before the history.
+Text that often changes from one message to the next:
 
-Summaries that **Semantic retrieval** recalls change in the same way. An **Older Summaries** marker moves them below the history. See [Move recalled summaries with Older Summaries](#move-recalled-summaries-with-older-summaries).
+- **Recalled memories.** In front of the chat history, they keep the whole history out of the cache. To place them yourself, add a **Memory Recall** marker to the preset. Drag it below **Chat History**, or set its **Position** to **Depth (from end of chat)** to put it inside the history. Memories read before the story keep replies closer to them, so the default stays before the history.
+- **Recalled summaries.** Summaries that **Semantic retrieval** recalls change in the same way. An **Older Summaries** marker moves them below the history. See [Move recalled summaries with Older Summaries](#move-recalled-summaries-with-older-summaries).
+- **Details that change during the story**, such as lorebook entries or agent sections. Put them between **Chat History** and **Recent History**. See [Split the history with Recent History](#split-the-history-with-recent-history).
+- **Decision blocks and preset variables.** A changed decision branch, or a variable value that a decision changes, stops reuse from that point on. An unchanged earlier part can still be reused. See [Decision blocks and prompt caching](#decision-blocks-and-prompt-caching).
+- **Trimmed chat history.** When **Limit context messages** drops the oldest message every turn, the start of the history changes every turn. See [Drop old messages in steps](generation-parameters.md#drop-old-messages-in-steps).
+
+On a direct Anthropic account with **Enable prompt caching** on, Marinara marks the end of the system prompt and a chat message **Cache depth** messages back from the newest (5 by default). A change before the history can invalidate the system boundary and the later history. A change after the marked history boundary can keep the cached part. When the chat has a summary, a third mark goes just before **Past Events**: the turn a new summary is saved re-sends Past Events and the history, while the system prompt in front of it is still read from the cache. OpenRouter's Claude models get the same mark. See the provider's current [Anthropic prompt-caching guide](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) or [OpenAI prompt-caching guide](https://developers.openai.com/api/docs/guides/prompt-caching).
+
+### Decision blocks and prompt caching
+
+A section can hold a decision block, `{{#if decision:"..."}}`, so that part is sent only when a statement about the chat is true. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
+
+Put decision blocks that change often late in the prompt, such as post-history instructions or a shallow author's note. Keep a decision near the top only when its answer rarely changes. Preset variable options work the same way, because their text lands wherever `{{name}}` appears. Marinara's own answer cache, which reuses decision answers on a regeneration, is separate from the provider's prompt cache. See [Answer reuse](conditional-prompts.md#answer-reuse).
+
+Statements in disabled sections and groups are never asked and do not count toward **Decision statements per turn**.
+
+## Check what the AI received
+
+**Peek prompt** shows the fully assembled prompt for a message. It is the quickest way to debug an odd reply. See [Peek Prompt: See What the AI Received](../chats/peek-prompt.md).
 
 ## Split the history with Recent History
 
@@ -267,27 +285,15 @@ This order gives each part its own place:
 
 The recalled summaries can change with every message. Below **Chat History**, they no longer keep the history out of the prompt cache.
 
-To add it, click **Add Section**, then **Older Summaries**. It is placed right before **Recent History**. Without **Recent History**, it goes right after **Chat Summary**, and you can drag it lower.
+To add it, click **Add section**, then **Older Summaries**. It is placed right before **Recent History**. Without **Recent History**, it goes right after **Chat Summary**, and you can drag it lower.
 
 - The number of recent and recalled summaries comes from the sliders under **Semantic retrieval** in the chat's **Chat Summary** panel.
 - With **Semantic retrieval** off, or when it has no embedding source, every summary stays in **Chat Summary** and the marker sends nothing.
 - With the marker hidden, the recalled summaries go back into **Chat Summary**.
 - With Advanced Memory on, the marker sends nothing, because Advanced Memory places the summaries itself.
 - Only the first **Older Summaries** in a preset is used.
-- **Peek Prompt** shows where each summary went under the badge **Exact Text Model Request**. Its **Live Preview** recalls nothing, so every summary is in **Chat Summary** there.
+- **Peek prompt** shows where each summary went under the badge **Exact Text Model Request**. Its **Live preview** recalls nothing, so every summary is in **Chat Summary** there.
 - Older Marinara versions do not know **Older Summaries** and may refuse a preset that has it when you import it.
-
-## Decision blocks and prompt caching
-
-A section can hold a decision block, `{{#if decision:"..."}}`, so that part is sent only when a statement about the chat is true. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
-
-Put decision blocks that change often late in the prompt, such as in post-history instructions. A changed branch can stop a provider from reusing the prompt from that point on, so an early change loses most cache savings. An unchanged earlier part can still be reused. Keep a decision near the top only when its answer rarely changes. See [Prompt caching](conditional-prompts.md#prompt-caching).
-
-Statements in disabled sections and groups are never asked and do not count toward **Decision statements per turn**.
-
-## Check what the AI received
-
-**Peek Prompt** shows the fully assembled prompt for a message. It is the quickest way to debug an odd reply. See [Peek Prompt: See What the AI Received](../chats/peek-prompt.md).
 
 ## Related guides
 

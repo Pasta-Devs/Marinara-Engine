@@ -24,6 +24,28 @@ When the story arrives somewhere, Marinara decides in this order: a pin for that
 
 It changes only that chat. To go back to the default, click the X (**Clear selection**) on the preview. The picker at the end of **Settings → Appearance → Backgrounds** does the same for the chat that is open. No pictures yet? See [Import a background](../appearance/chat-backgrounds.md#import-a-background).
 
+## How weather and time change the picture
+
+The story's weather and time of day can change the scene in three ways. They work together, and you can use any of them alone.
+
+| What changes | What you see | Turn it on |
+| --- | --- | --- |
+| Moving weather | Rain, snow, fog, petals, stars or a moon drawn over the background | **Dynamic weather effects** in **Settings → Appearance → Effects** (on by default) |
+| The picture itself | The same place repainted in the rain, in the snow, at dawn or at night | **Weather versions of backgrounds** and **Time of day versions of backgrounds** on the Illustrator card, or [make one yourself](#make-a-weather-or-time-of-day-version-yourself) |
+| The theme | The theme's own colors for the backdrop and the weather | A theme that styles weather. See [Weather in Your Theme](../appearance/theme-weather.md) |
+
+The weather and time come from the **World State** agent, or from **World Maps** in a chat that uses it for the place. A version that is already in your library is shown for free. It needs no agent run of its own and no new picture.
+
+### Set the weather yourself
+
+You don't need an agent to make it rain:
+
+1. Open **Chat settings → Background** in a Roleplay chat.
+2. Pick a kind under **Weather effect**, such as **Rain**, **Thunderstorm**, **Snow**, **Fog**, **Falling blossoms** or **Aurora**. The weather starts at once.
+3. To stop it, pick **None**.
+
+If the **World State** agent is on, it replaces your choice when the story's weather changes. To keep yours, lock the **Weather** value: see [Lock mode](hud-and-trackers.md#lock-mode).
+
 ## Make a weather or time of day version yourself
 
 Your picture shows the bedroom by day, but the story starts there at night in the rain. You don't have to wait for Illustrator:

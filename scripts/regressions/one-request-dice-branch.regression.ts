@@ -114,7 +114,7 @@ const {
   selectGameBranchHalf,
   stripGameBranchDelimiters,
 } = await import("../../packages/shared/dist/index.js");
-const { stripGmTags, stripGmTagsKeepReadables } = await import("../../packages/client/src/lib/game-tag-parser.js");
+const { stripGmTagsKeepReadables } = await import("../../packages/client/src/lib/game-tag-parser.js");
 
 // ══ 1. The grammar, scanned rather than matched ══════════════════════════════
 
@@ -440,7 +440,6 @@ assert.equal(summarizeGameDiceTurn(thrownLane.session)?.passFailed, true);
 // stays, which is the opposite call from the pass's own failure sweep and deliberately so.
 for (const [name, strip] of [
   ["server segment editor", stripGmCommandTags],
-  ["client stripGmTags", stripGmTags],
   ["client stripGmTagsKeepReadables", stripGmTagsKeepReadables],
 ] as const) {
   const stripped = strip(wellFormed);
@@ -455,13 +454,12 @@ for (const [name, strip] of [
 
 // THE PIN THAT MATTERS: set membership cannot reach three of the four delimiters, so the
 // literal patterns are the fix and not a belt on top of one. `readGmTagHead` requires the
-// character after the name to be `:` or `]`, and both the client walks require a `:`. A
+// character after the name to be `:` or `]`, and the client walk requires a `:`. A
 // removable name written in the same shape as `[on success]` — a space before the `]` —
-// is therefore NOT stripped by any of them, which is what proves the shape is the barrier
+// is therefore NOT stripped by either of them, which is what proves the shape is the barrier
 // rather than the name.
 for (const [name, strip] of [
   ["server segment editor", stripGmCommandTags],
-  ["client stripGmTags", stripGmTags],
   ["client stripGmTagsKeepReadables", stripGmTagsKeepReadables],
 ] as const) {
   assert.equal(strip("[dice: 3d6]").trim(), "", `${name}: a removable name in tag shape is stripped`);
@@ -630,7 +628,7 @@ try {
   assert.equal(JSON.parse(offSaved.extra).gameDiceTurn, undefined, "and records no dice-turn notice");
   // The strippers still keep the player's view clean, which is the whole reason they
   // learned these four delimiters rather than the arm owning them alone.
-  assert.doesNotMatch(stripGmTags(offSaved.content), /\[branch:|\[on\s|\[\/branch\]/i);
+  assert.doesNotMatch(stripGmTagsKeepReadables(offSaved.content), /\[branch:|\[on\s|\[\/branch\]/i);
 } finally {
   ClaudeSubscriptionProvider.prototype.chat = original;
   removeSpatial();

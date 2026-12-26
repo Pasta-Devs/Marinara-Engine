@@ -1,6 +1,6 @@
 # Group Chats and Group Conversations
 
-A group chat is any Conversation or Roleplay chat with two or more characters. This guide shows how to create one, manage its members and choose who speaks. Game Mode has its own party system and is not covered here.
+A group chat is any Conversation or Roleplay chat with two or more characters. Game Mode has its own party system instead.
 
 There is no separate "group chat" button. A chat becomes a group chat when you add a second character. A group chat is not a **Folder** (a saved list of characters you can reuse) and not a **Chat Branch** (an alternate version of one chat).
 
@@ -11,11 +11,11 @@ There is no separate "group chat" button. A chat becomes a group chat when you a
 3. Add a second character the same way, then click **Done**.
 4. Click **Start** to open the chat.
 
-The label above the picker changes. In Conversation it reads **Group Chat** and the member count. In Roleplay it reads **Characters** and the count. If you do not rename the chat, Marinara names it after the characters, such as "Alice, Bob, Carol".
+In Conversation, the label above the field reads **Who do you want to message?**, and **Group Chat · N members** once you pick a second character. If you do not rename the chat, Marinara names it after the characters, such as "Alice, Bob, Carol".
 
 There is no fixed limit on characters. More characters mean a longer prompt and a higher cost per reply, so add only the characters the scene needs.
 
-To add a whole Folder at once, open **Add from Folder** in the same step, pick a Folder, and click **Add**. Characters already in the chat are skipped. The control appears only if you have at least one Folder. See [Organizing Your Character Library](../characters/library-organization.md). The **Add a random character** row adds one random character who is not already in the chat.
+To add a whole Folder at once, click **Add all** on the folder's row in the picker. Characters already in the chat are skipped. See [Organizing Your Character Library](../characters/library-organization.md). The **Add a random character** row adds one random character who is not already in the chat.
 
 ## Manage members
 
@@ -44,13 +44,9 @@ Switching the mode changes only the replies written after it. A reply written as
 
 In Conversation, switching to **Individual** shows a warning, **Individual replies can use many tokens**. Each responding character uses a separate model request, and large groups with Autonomous messaging use tokens quickly.
 
-### Automate active characters (Roleplay, Merged only)
-
-This setting turns characters on and off for you in a large cast. See [Automate active characters](#automate-active-characters-merged-only) at the end of this guide.
-
 ### Color dialogue (Roleplay, Merged only)
 
-**Color dialogue** is off by default. When on, each character's lines use that character's own colors from the **Colors** tab of the Character Editor. In a Conversation group, lines are colored by speaker automatically and there is no toggle.
+**Color dialogue** is off by default. When on, each character's lines use that character's own colors from the **Colors** section of the Character Editor. In a Conversation group, lines are colored by speaker automatically and there is no toggle.
 
 ### Response order (Individual only)
 
@@ -93,15 +89,7 @@ In Conversation Individual mode, each turn also leaves out text marked as anothe
 
 ### Character exchanges (Conversation)
 
-Turn on **Character exchanges** in **Chat settings → Autonomous messaging** to let the characters talk to each other, not only to you. It is off by default and appears only in a group chat. It works with or without character schedules.
-
-- **After your message.** In an **Individual** chat, once the characters have answered you, another character answers the last one after a short pause. The more talkative a character, the more likely it is the one who answers. Up to two more replies may follow, each depending on the talkativeness of the character who answers. Sending a new message or pressing **Stop** ends it. This works with **Autonomous Messages** on or off, runs only in the chat you have open, and doesn't count toward the daily message limit. In a **Grouped** chat, the characters already talk to each other inside the one reply.
-- **On their own.** Only while **Autonomous Messages** is on too. Once the chat has been quiet for a character's check-in wait, that character may start a conversation with the others. More talkative characters start more often. A character who is offline, busy, paused in the group or in a scene doesn't take part. The characters only start after you have written in the chat once.
-- **How it sounds.** In a **Grouped** chat, the opening character and the others talk in one reply. In an **Individual** chat, the others answer one at a time, up to three replies per exchange. After a check-in, the others can still answer it the same way.
-- **When it pauses.** After two exchanges you haven't seen, the characters wait until you open the chat. After six exchanges since your last message, they wait until you write something, whether you read them or not. Each exchange without a reply from you also makes the next one wait a little longer.
-- **Limits.** Exchanges that start on their own, and replies to a check-in, share the daily message limit of autonomous messages. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
-- **Where it runs.** Exchanges that start on their own run while Marinara is open, in this chat or in the background, and on the server while no browser has Marinara open.
-- **With a linked Roleplay.** When the chat follows its Roleplay's time, the characters don't start an exchange while you are playing that Roleplay.
+In a Conversation group chat, **Character exchanges** (**Chat settings → Autonomous messaging**) lets the characters talk to each other, not only to you. It is off by default. See [Let group characters talk to each other](../conversation/schedules.md#let-group-characters-talk-to-each-other).
 
 ## Settings and defaults
 
@@ -120,6 +108,8 @@ Turn on **Character exchanges** in **Chat settings → Autonomous messaging** to
 Chat setups save these, except **Scenario override** and automation pins. See [Chat Setups](settings-profiles.md).
 
 ## Reference
+
+<a id="automate-active-characters-roleplay-merged-only"></a>
 
 ### Automate active characters (Merged only)
 
@@ -140,3 +130,10 @@ A hint under the setting tells you when something is missing: no Decision model 
 - **A Character Activity agent wins.** A chat with a custom agent using the **Character activity** result type keeps that agent in charge.
 
 The Character Tracker writes its own name for each character. Marinara matches it to a card by card id, then name, then the **Other names** in the card's **Details** section. A tracker list that names none of the chat's characters keeps the current list. Automation runs before every reply, swipe and regenerate, and skips **Continue** and impersonation. The setting is saved in chat setups. Pins stay with the one chat.
+
+## Related guides
+
+- [Conversation Mode: Getting Started](../conversation/getting-started.md): Autonomous Messaging and schedules.
+- [Organizing Your Character Library](../characters/library-organization.md): make the Folders you add from.
+- [Chat Settings Overview](chat-settings.md): the **Characters** and **Group chat** sections.
+- [Decision Models](../connections/decision-models.md): the model behind **Automate active characters**.

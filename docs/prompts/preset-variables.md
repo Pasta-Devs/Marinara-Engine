@@ -19,7 +19,7 @@ A variable with several options is a single choice by default. The user picks on
 ## Adding a preset variable
 
 1. Open **Library → Presets** and click a preset to open the **Preset Editor**.
-2. Click **Variables** in the editor's left column. In the classic layout, go to the **Sections** tab and scroll to the **Preset Variables** panel at the bottom.
+2. Click **Variables** in the editor's left column. In the classic layout, go to the **Sections** tab and scroll to the **Preset variables** panel at the bottom.
 3. Click **Add variable**. A new variable card appears. Click it to expand it.
 4. Set the **Variable name**. The field keeps only letters, numbers and underscores. This is the name you type in braces.
 5. Fill in **Question (shown to user)**. The user reads this when picking.
@@ -59,7 +59,7 @@ Marinara resolves built-in macros such as `{{user}}` and `{{char}}` first. Then 
 
 An option's value can hold a decision block, `{{#if decision:"..."}}`, like any other prompt text. Only the options the chat selected are asked about, and they count toward **Decision statements per turn**. For a **Random pick** variable, every option in the pool is asked about, because any could be drawn. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
 
-A variable's value lands wherever its `{{name}}` sits. If a decision changes that value near the top of a preset, you can lose much of the service's prompt-cache reuse. Put frequently changing content later. See [Decision blocks and prompt caching](presets.md#decision-blocks-and-prompt-caching).
+A value that a decision changes can stop prompt-cache reuse from where its `{{name}}` sits. See [Decision blocks and prompt caching](presets.md#decision-blocks-and-prompt-caching).
 
 ## Greetings
 

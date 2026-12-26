@@ -1,6 +1,6 @@
 # Sending and Streaming Messages
 
-Type a message, send it, and watch the reply appear. This guide covers sending, attachments, streaming, stopping a reply, retrying and reading an error.
+Type a message, send it, and watch the reply appear. Attach files, stop a reply, retry it, or read an error when one appears.
 
 ## Send a message
 
@@ -179,3 +179,10 @@ If an error keeps happening, see [Troubleshooting](../TROUBLESHOOTING.md).
 ## Slow connections and mobile tabs
 
 A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background...** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment.
+
+## Related guides
+
+- [Message Actions: Edit, Delete, Swipe, Regenerate](messages.md): what you can do with a message once it is sent.
+- [Slash Commands Reference](slash-commands.md): every command the plus menu runs, and more.
+- [Character and Persona Galleries](../characters/galleries.md): images you can show inside messages.
+- [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md): fixes for errors that keep coming back.

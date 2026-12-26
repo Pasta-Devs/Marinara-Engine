@@ -139,3 +139,22 @@ Quick replies are on by default, with all three actions you can pick in Settings
 | **Impersonate** | Generates a persona-side reply, using your typed text as the direction. It follows **Result goes to**, and in Roleplay a second action next to it does the other one (**Impersonate as draft** or **Impersonate and post**). It is hidden in Conversation chats. |
 
 With one action on, its button sits next to **Send**. With more than one, they collapse into a three-dots button (**Quick replies**) that opens a menu.
+
+### Custom quick replies
+
+A custom quick reply is your own button that sends a fixed text: a message, a macro such as `{{random}}`, or a slash command such as `/continue`.
+
+1. Open **Settings → General → Input & editing** and turn on **Quick replies**.
+2. Under **Custom quick replies**, click **Add**.
+3. Type the button's name in **Button label**.
+4. Type what it sends in the box below (**Message, macro, or /slash command to send**).
+5. Optional: click the icon button (**Choose quick reply icon**) and pick an emoji.
+
+The button appears in the quick replies menu next to **Send** in Conversation and Roleplay chats. Clicking it puts its text in the message box and sends it, in place of anything you typed. An entry with an empty text box does not show in the menu. Without a label, the button uses the start of its text. To remove one, click **Remove quick reply** (the trash button).
+
+## Related guides
+
+- [Slash Commands](slash-commands.md): every command, including `/guided`, `/impersonate` and `/send`.
+- [Sending and Streaming](sending-and-streaming.md): the message box, the plus menu and how replies arrive.
+- [Message Actions](messages.md): regenerate, swipes and continue.
+- [User Personas](../characters/personas.md): the persona Impersonate writes as.

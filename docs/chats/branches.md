@@ -1,6 +1,6 @@
 # Chat Branches
 
-A branch is a copy of a chat up to one message. Use it to try a different path while the original stays safe. This guide covers making, switching, viewing, renaming, deleting, exporting and importing branches.
+A branch is a copy of a chat up to one message. Use it to try a different path while the original stays safe.
 
 All branches of one chat are grouped. In the chat list the chat keeps one row and shows a branch count. When at least one branch in the group records which chat it came from, click the count to open the tree; a branch without that record sits directly under the chat. If no branch in the group has the record (older or imported branches), the group stays in one row; open its branches from **Chat branches**. A branch made from a branch nests under it, so you see a tree. Each branch has a display name and a last-active time, so you can label them "friendly ending" and "dark ending". The display name is separate from the chat name. A Game group keeps one row, because Game sessions are numbered sessions, not branches.
 
@@ -18,7 +18,7 @@ The branch:
 - Uses the same **Card field alternates** as the source chat. Changing one in the branch leaves the source chat as it was. See [Use an alternate field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternate-field-in-selected-chats).
 - Copies every message with all swipes and which swipe was active. See [Message Actions](messages.md).
 - Copies tracker and game state tied to the copied messages.
-- Keeps Advanced Memory's work in a Roleplay chat. Memories of earlier, finished scenes stay ready to recall. The scene you branch from becomes the ongoing scene again, and its old memories are dropped. See [Memory Recall and Chat Summaries](../agents/memory.md).
+- Keeps Advanced Memory's work in a Roleplay chat. Memories of earlier, finished scenes stay ready to recall. The scene you branch from becomes the ongoing scene again, and its old memories are dropped. See [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Stays in the same chat folder as the source.
 
 Day and week summaries do not carry over. Rolling summaries that lie fully inside the copied messages carry over. Summaries that cross the branch point, and old summaries without message data, are left out, and the branch starts those fresh.
@@ -89,3 +89,10 @@ This section is for people who build on branch data.
 - Branching a branch records that branch as the parent, not the original root.
 - Once at least one branch in a group records its source, clicking the count in the chat list opens the tree. A branch with an unknown source sits directly under the chat. A group with no known source keeps one row, and its branches are reached from **Chat branches**.
 - Deleting a parent chat does not change its children's recorded source. Deleting the whole group deletes every chat in it.
+
+## Related guides
+
+- [Exporting and Importing Chats](export-import.md): export a branch or import one from a file.
+- [Managing Your Chat List](managing-chats.md): branch groups in the chat list.
+- [Scenes: Branching a Roleplay](../roleplay/scenes.md): **Clone from here** in scene chats.
+- [Message Actions](messages.md): swipes, which a branch copies.

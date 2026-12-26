@@ -70,7 +70,7 @@ No specific scene is set.
 
 Either side of a condition can be:
 
-1. A field or identity keyword, such as `char`, `user`, `group`, `persona`, `description`, `personality`, `scenario`, `input`, `model` or `reasoning`. These read the same values as the matching macros. `group` lists the other active characters, without the current responder.
+1. A field or identity keyword, such as `char` (also `character` or `speaker`), `user`, `group`, `persona`, `description`, `personality`, `scenario`, `outfit`, `personaOutfit`, `input`, `model` or `reasoning`. These read the same values as the matching macros. `group` lists the other active characters, without the current responder.
 2. A quoted literal, such as `"Alice"`.
 3. A preset variable name, such as `length`. See [Preset Variables](preset-variables.md).
 4. An explicit variable lookup, written `var:name` or `var.name`.
@@ -81,7 +81,7 @@ A bare word that is not a keyword is treated as a variable name. If no variable 
 
 ### Quoting
 
-Put fixed text in straight double or single quotes. Inside a quoted value, escape a quote with a backslash, and write `\n` for a newline. Always quote a literal with a space, such as `"Dr Smith"`. An unquoted multi-word value is read as one variable name.
+Put fixed text in double or single quotes, straight or curly. Inside a quoted value, escape a quote with a backslash, and write `\n` for a newline. Always quote a literal with a space, such as `"Dr Smith"`. An unquoted multi-word value is read as one variable name.
 
 ## Group blocks for multiple characters
 
@@ -265,14 +265,12 @@ You can combine all modifiers in any order: `decision:"..." priority:high sticky
 
 ### No answer means no
 
-A decision condition is false whenever there is no answer: no Decision model is set, it did not answer in time, or it failed. For `decision_choice:`, every comparison is false. Design for that.
+A decision condition is false whenever there is no answer: no Decision model is set, it did not answer in time, or it failed. For `decision_choice:`, every comparison is false.
 
-- Use a decision to add or trim guidance, never to carry content the story depends on.
 - Give every decision block a default: nothing, or an `{{else}}` that is fine on any turn.
 - Do not chain decisions so that one wrong answer changes several others.
-- Do not gate consent, content warnings or safety instructions on a decision.
 
-Any model can answer wrongly. Write for "a Decision model", not one product.
+Any model can answer wrongly. For the rest of this advice, see [Plan for wrong answers](../connections/decision-models.md#plan-for-wrong-answers).
 
 ### Writing statements
 
@@ -286,7 +284,7 @@ To test your wording:
 
 1. Select a model under **Decision model** and click **Test**. This checks the connection with a fixed sample. It does not test your statement.
 2. Add the statement to your prompt and send messages where it should be true and messages where it should be false.
-3. Use **Peek Prompt** to see which branch was sent. Open **Decision diagnostics**, then choose **Test decisions** to get fresh answers without generating a reply. Hosted tests may cost money. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
+3. Use **Peek prompt** to see which branch was sent. Open **Decision diagnostics**, then choose **Test decisions** to get fresh answers without generating a reply. Hosted tests may cost money. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
 4. Adjust the wording and test again. To see answers from live generations, turn on Debug Mode or [debug logging](../CONFIGURATION.md#logging-levels).
 
 ### Limits and cost
@@ -317,23 +315,19 @@ Missing or failed answers are not cached, so a retry can ask again and take a di
 
 #### Prompt caching
 
-The provider's prompt cache is separate from Marinara's answer cache. It can reuse an unchanged start of the prompt sent to your chat model. Changing a decision branch can stop reuse from that point on, though an earlier unchanged part may still qualify. Billing depends on the provider.
-
-Put decision blocks that change often late in the prompt, such as post-history instructions or a shallow author's note. Keep a decision near the top only when its answer rarely changes. Preset variable options work the same way, because their text lands wherever `{{name}}` appears.
-
-On a direct Anthropic account with **Enable prompt caching** on, Marinara marks the end of the system prompt and a chat message **Cache depth** messages back from the newest (5 by default). A change before history can invalidate the system boundary and later history. A change after the marked history boundary can keep the cached part. When the chat has a summary, a third mark goes just before **Past Events**: the turn a new summary is saved re-sends Past Events and the history, while the system prompt in front of it is still read from the cache. OpenRouter's Claude models get the same mark. Minimum cache lengths vary by model. See the provider's current [Anthropic prompt-caching guide](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) or [OpenAI prompt-caching guide](https://developers.openai.com/api/docs/guides/prompt-caching).
+The provider's prompt cache, which reuses an unchanged start of the prompt, is separate from this answer cache. A changed decision branch can stop that reuse from its place on, so put decision blocks that change often late in the prompt. See [Order sections for prompt caching](presets.md#order-sections-for-prompt-caching).
 
 ### When a decision branch never appears
 
 Likely causes, in order:
 
 1. No Decision model is set. Every decision condition is false. The editor shows a warning under any field that uses one.
-2. The Decision model is not answering: a bad key, no credits or a rate limit on a hosted connection, a local model that is stopped or too slow, or an installed decision model that did not start.
+2. The Decision model is not answering: a bad key, no credits or a rate limit on a hosted connection, a local model that is stopped or too slow, or an installed decision model that did not start. See the [Decision Models troubleshooting](../connections/decision-models.md#troubleshooting).
 3. It is a reasoning model that holds off before the reply.
 4. Too many statements in the planning stage, past the allowance.
 5. It answers, but below its threshold. This is usually the wording.
 
-Check what **Test** reports, and use **Peek Prompt** to see the branches that were sent. It lists statements with no answer yet, which read as no. With the log level on debug, each statement, its answer and whether it read as yes are logged. See [Logging levels](../CONFIGURATION.md#logging-levels). The fix is rarely in the preset. It is usually the wording, or a branch that carries something the prompt cannot do without.
+Check what **Test** reports, and use **Peek prompt** to see the branches that were sent. It lists statements with no answer yet, which read as no. With the log level on debug, each statement, its answer and whether it read as yes are logged. See [Logging levels](../CONFIGURATION.md#logging-levels). The fix is rarely in the preset. It is usually the wording, or a branch that carries something the prompt cannot do without.
 
 ## Related guides
 

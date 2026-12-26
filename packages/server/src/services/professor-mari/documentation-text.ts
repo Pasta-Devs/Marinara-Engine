@@ -11,8 +11,28 @@ export const USER_DEVELOPMENT_DOCS = [
   "file-storage.md",
   "noodle-internals.md",
   "ios-pwa-safe-area.md",
-  "ruleset-creators-guide.md",
+  "localization.md",
 ];
+
+/**
+ * Guides that moved, old path -> new path, both relative to docs/. Package manifests, saved links and older
+ * clients still name the old paths, so the docs viewer and Professor Mari's reader follow these instead of failing.
+ */
+export const MOVED_DOCS: Readonly<Record<string, string>> = {
+  "configuration/features.md": "settings/features.md",
+  "prompts/prompt-overrides.md": "media/prompt-overrides.md",
+  "game/ltx-2-3-storyboards.md": "media/ltx-2-3-storyboards.md",
+  "development/ruleset-creators-guide.md": "extending/ruleset-design-guide.md",
+};
+
+/** The current path for a docs/-relative guide path, following MOVED_DOCS (matched without regard to case). */
+export function currentDocPath(relativePath: string): string {
+  const key = relativePath.toLowerCase();
+  for (const [from, to] of Object.entries(MOVED_DOCS)) {
+    if (from === key) return to;
+  }
+  return relativePath;
+}
 
 /**
  * docs/development is developer reference: only USER_DEVELOPMENT_DOCS at its top level are user docs.
@@ -108,7 +128,8 @@ export function* iterateMarkdownHeadings(
   let fence: { char: string; length: number } | null = null;
   for (const [index, line] of lines.entries()) {
     const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*(.*)$/u);
-    if (fenceMatch) {
+    // A backtick run with a backtick after it on the line is inline code, not a fence.
+    if (fenceMatch && !(fenceMatch[1]![0] === "`" && fenceMatch[2]!.includes("`"))) {
       const run = fenceMatch[1]!;
       const marker = run[0]!;
       // Close only on the same marker, an equal-or-longer run, and no trailing text.
@@ -131,12 +152,15 @@ export function readMarkdownHeading(
   path: string,
   content: string,
   requestedHeading: string,
+  /** Which of several headings with this text, counted from 0. */
+  occurrence = 0,
 ): DocumentationSection | null {
   const lines = content.split(/\r?\n/);
   const normalizedHeading = requestedHeading.toLocaleLowerCase();
   const headings = [...iterateMarkdownHeadings(lines)];
+  let skip = occurrence;
   for (const [position, entry] of headings.entries()) {
-    if (entry.heading.toLocaleLowerCase() !== normalizedHeading) continue;
+    if (entry.heading.toLocaleLowerCase() !== normalizedHeading || skip-- > 0) continue;
     let end = lines.length;
     for (let next = position + 1; next < headings.length; next += 1) {
       if (headings[next]!.level <= entry.level) {

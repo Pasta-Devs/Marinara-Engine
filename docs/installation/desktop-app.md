@@ -67,7 +67,7 @@ The first time, the app asks one question: **Do you already use Marinara Engine 
 - **Start fresh** opens a new, empty Marinara.
 - **Bring my data** copies your characters, chats, connections and settings from an install you already have. See the steps below.
 
-The app asks only while it has no data of its own. To bring data in later, or from another computer, use **Download backup** there and **Import Profile** here. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md).
+The app asks only while it has no data of its own. To bring data in later, or from another computer, use **Download backup** there and **Import profile** here. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md).
 
 ### Bring your data from an earlier install
 
@@ -182,7 +182,7 @@ The desktop app answers only its own computer, unless the `HOST` line in its `.e
 3. In Marinara, click **Restart server** in **Settings → Advanced → Server**.
 4. Set a login. See [Remote Access](../REMOTE_ACCESS.md#option-1-login-recommended).
 
-**Settings → Advanced → Access** then shows the address for your phone and a QR code of it.
+**Settings → Advanced → Access** then shows the address for your phone and a QR code of it. For the rest of the steps, see [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 ## Let Professor Mari change Marinara's own code
 
@@ -223,6 +223,30 @@ The app says what failed and runs its built-in version. Source mode stays on, an
 
 The app refuses a change that would save your data in a way that its built-in version cannot read. Marinara then keeps running as before.
 
+### When the app updates
+
+The app updates as always, and the changes in your copy come along. If source mode is on, this happens after the update:
+
+1. Marinara starts with its built-in version, so you can go on at once.
+2. The app downloads the source of the new version and puts the changes on top. A progress window shows how far it is. **Cancel** stops it for now.
+3. When the new copy is built, Marinara restarts, which cuts off a reply it is writing. It then runs from the new copy, and the app deletes the old one.
+
+This downloads about 150 MB and the libraries that are new in this version. It needs 2 GB of free space. If you are offline or click **Cancel**, the app keeps your old copy and tries again at its next start.
+
+If source mode is off, the app downloads nothing after an update. The changes come along when you turn source mode on again.
+
+### If a change does not fit the new version
+
+A new version can have other text in the same lines that you or Professor Mari changed. The app then names these files, up to ten of them, and puts nothing in place. `logs/server.log` in the data folder names all of them. Marinara runs its built-in version, source mode is off, and your old copy stays as it was.
+
+1. Click **Accept** in that message to go on without the changes to these files. All other changes come along. To do it later, turn on source mode again. The app names the same files before you accept.
+2. When Marinara runs from the new copy, ask Professor Mari to make the missing changes again. She finds them in the `left-out-changes` folder of the new copy, next to the files as they were before the change. **Settings → Advanced → Source mode** shows where that folder is.
+3. Delete the `left-out-changes` folder when you no longer need it.
+
+The app also keeps the old copy with all its changes, in the `source` folder next to `desktop-settings.json`. The folder has the old version number in its name. You can delete it, together with the folder of the same name that ends in `.tools`.
+
+A change can also fit but not work with the new version, so that the new copy does not build or start at first. The app then keeps the old copy too. See [If a build fails](#if-a-build-fails).
+
 ### Turn off source mode
 
 1. Turn off **Run Marinara Engine from its source** in **Settings → Advanced → Source mode**.
@@ -239,7 +263,7 @@ The copy stays on the disk with its changes, and the app uses it again when you 
 - **Speech-to-text**, the microphone button in chat inputs, does not work in the app's window. Choose **Open in browser** in the menu of the tray icon and dictate there, in a browser that supports it, such as Chrome or Safari. On a Mac, the app cannot use the microphone at all.
 - **Spell-check** on Windows and Linux follows your system's language and works without an internet connection in English, French, German, Hindi, Korean, Polish, Portuguese, Russian and Spanish. For any other language, there is no spell-check on Linux, and Windows uses its own if it has that language installed. macOS uses its own spell-checker.
 - **Right-click** an underlined word to pick a suggestion or choose **Add to dictionary**. On macOS and Windows, **Add to dictionary** also puts the word in the system's dictionary, which other programs use. In any text field, a right-click offers **Cut**, **Copy** and **Paste**.
-- **Updates** come from the app itself. **Settings** has no **Release Channel** and no **Apply Update**.
+- **Updates** come from the app itself. **Settings** has no **Release channel** and no **Apply update**.
 
 ## Uninstall the app
 

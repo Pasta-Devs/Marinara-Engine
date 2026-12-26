@@ -42,7 +42,7 @@ Your images, audio and other files are in their own folders next to `storage`. T
 | `long-term-memory` | Data for the long-term memory agent |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attached to lorebooks, presets, agents and connections |
 
-The data folder also holds `backups/` (your [automatic backups](backup-and-restore.md#automatic-backups)) and the encryption key file. **Download backup** includes every folder in the table, `storage` and the key file.
+The data folder also holds `backups/` (your [automatic backups](backup-and-restore.md#automatic-backups)), the encryption key file, and `capability-packages/` with the agents you installed from **Library → Agents** (see [Agent Repositories and External Extensions](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). The login and signed-in browsers are in `.remote-login.json` and `.remote-sessions.json`, and the admin secret's fingerprint in `.admin-secret.json`. **Download backup** includes every folder in the table, `storage` and the key file.
 
 ### Downloaded models
 

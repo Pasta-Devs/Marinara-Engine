@@ -54,7 +54,7 @@ Use `{{#if}}` to show text only for some answers:
 {{#if knowsHer == yes}}Grew up next door to {{char}}. {{relationToAna}}{{/if}}
 ```
 
-A question that appears only inside an `{{#if}}` is asked only when the condition is true. Here, `relationToAna` is a follow-up that appears once the player answers **yes**. Comparisons ignore upper and lower case.
+A question that appears only inside an `{{#if}}` is asked only when the condition is true. Here, `relationToAna` is a follow-up that appears once the player answers **Yes**. Comparisons ignore upper and lower case.
 
 `{{user}}` and `{{char}}` stay as macros in the created persona. Other macros (placeholders that Marinara fills in, such as `{{random}}` for a random number or `{{time}}` for the time) are filled in once when the persona is created, or left empty if they have no value then.
 
@@ -62,7 +62,7 @@ The **Rendered preview** at the bottom shows the persona built from example answ
 
 ### Character questions
 
-The same tab has a second list, **Character questions**. They work like persona questions, but the answers are saved on the chat, not in a persona. Put the name in one of the card's own fields (**Description**, **Personality**, **Backstory**, **Appearance** or **Scenario**), because those are the fields the model reads. In Conversation chats the model also reads the card's **About me** and **Convo behavior** on the **Convo** tab, so a name there works too, and the Convo tab offers the same **Available variables**.
+The same section has a second list, **Character questions**. They work like persona questions, but the answers are saved on the chat, not in a persona. Put the name in one of the card's own fields (**Description**, **Personality**, **Backstory**, **Appearance** or **Scenario**), because those are the fields the model reads. In Conversation chats the model also reads the card's **About me** and **Convo behavior** in the **Conversation** section, so a name there works too, and that section offers the same **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

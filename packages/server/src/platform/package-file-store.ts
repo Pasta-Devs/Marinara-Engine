@@ -18,11 +18,8 @@ import {
   openFolderFileStore,
   readFileBytes,
   walkFiles,
-  type FolderFileInfo,
   type FolderFileStore,
 } from "./folder-file-store.js";
-
-export type PackageFileInfo = FolderFileInfo;
 
 export type LegacyFolderAdoption = {
   /** "copied" now, "nothing-to-copy" when the folder does not exist, or "already-done" by an earlier call. */

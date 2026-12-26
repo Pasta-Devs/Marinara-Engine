@@ -28,10 +28,10 @@ ComfyUI itself has no login. When a proxy in front of it asks for a token or ext
 
 1. If the proxy checks a token, open **Connections**, edit the ComfyUI connection and enter the token under **API key**. Marinara sends it as an `Authorization: Bearer` header. A value that already carries a scheme, such as `Basic ...`, is sent as-is.
 2. Save the connection.
-3. If the proxy needs extra non-secret headers, open the image or video model and expand **Local image defaults** or **Video defaults**. Enter a JSON object under **Custom Request Headers**.
+3. If the proxy needs extra non-secret headers, open the image or video model and expand **Local image defaults** or **Video defaults**. Enter a JSON object under **Custom request headers**.
 4. Save the model and choose **Test image** or **Test video**. A 401 or 403 means the proxy rejected the credentials.
 
-> **Warning:** Never paste secrets into **Custom Request Headers**. Use **API key** for secrets. Connection exports leave the key out.
+> **Warning:** Never paste secrets into **Custom request headers**. Use **API key** for secrets. Connection exports leave the key out.
 
 ## Build and export a workflow
 
@@ -40,14 +40,14 @@ ComfyUI itself has no login. When a proxy in front of it asks for a token or ext
 3. Queue the workflow in ComfyUI and confirm that it produces the expected image.
 4. Include an output node. **SaveImage** is the safest choice because Marinara reads completed images or animations from ComfyUI's workflow history.
 5. Save the editable workflow under a recognizable name, such as `Marinara_Workflow`.
-6. Export the workflow in API format. Depending on the ComfyUI frontend version, this action may be named **Save (API Format)**, **Export (API)**, or **Export to API**. If it is hidden, enable ComfyUI's developer or dev-mode options.
+6. Export the workflow in API format. Depending on the ComfyUI frontend version, this action may be named **Save (API format)**, **Export (API)**, or **Export to API**. If it is hidden, enable ComfyUI's developer or dev-mode options.
 7. Open the exported `.json` file in a text editor.
 
 An API-format workflow is different from the normal visual-editor workflow. Its top-level keys are node IDs, and each node normally contains `class_type` and `inputs`. Export the API version; do not paste the regular workflow file containing the editor's visual layout.
 
 ## ComfyUI video workflows
 
-Add a **ComfyUI** connection under **Images & video** and open its video model. Paste an API-format workflow into the required **ComfyUI workflow (optional)** field. WAN 2.2 and other local video graphs are supported as long as the same workflow runs in ComfyUI and saves an MP4 through an output such as the core **SaveVideo** node.
+Add a **ComfyUI** connection under **Images & video** and open its video model. Paste an API-format workflow into the **ComfyUI workflow (required)** field. WAN 2.2 and other local video graphs are supported as long as the same workflow runs in ComfyUI and saves an MP4 through an output such as the core **SaveVideo** node.
 
 Video workflows can use these placeholders, kept inside quotes:
 
@@ -56,9 +56,14 @@ Video workflows can use these placeholders, kept inside quotes:
 | `%prompt%`               | The compiled scene or animation prompt.                             |
 | `%width%`, `%height%`    | `832×480` for 480p or `1280×720` for 720p, swapped for 9:16.        |
 | `%seed%`                 | A new random 32-bit seed.                                           |
-| `%length%`               | Clip length as a frame count at 16 fps.                             |
+| `%length%`               | Clip length as a frame count at the connection's **Frames per second (FPS)** (16 by default). |
+| `%fps%`                  | The connection's frames per second, 1 to 120.                       |
+| `%length_s%`, `%duration_seconds%` | Clip length in seconds.                                   |
 | `%model%`                | The connection's Model value, when one is set.                      |
 | `%reference_image_name%` | The uploaded first-frame filename for a ComfyUI **LoadImage** node. |
+| `%reference_image%`      | The first frame as base64 data, for workflows that take it that way (SwarmUI needs this one). |
+
+LTX 2.3 storyboard workflows can also use `%global_prompt%`, `%local_prompts%` and `%segment_lengths%`. See [LTX 2.3 Storyboards](ltx-2-3-storyboards.md#placeholders).
 
 Marinara queues the workflow through `/prompt`, polls `/history`, and downloads the MP4 named in a `gifs` or `images` output. Image-to-video actions provide `%reference_image_name%`; text-only connection tests do not, so keep that input optional when the same workflow must support both.
 
@@ -72,7 +77,7 @@ For a **local ComfyUI** connection, keep every placeholder inside JSON quotes. M
 
 For a **RunPod Serverless (ComfyUI)** connection, keep text placeholders such as `"%prompt%"`, `"%model%"`, and `"%sampler%"` quoted, but leave numeric placeholders such as `%width%`, `%height%`, `%seed%`, `%steps%`, `%cfg%`, `%denoise%`, and `%clip_skip%` unquoted. RunPod substitution happens before Marinara parses the workflow, so the inserted number makes the submitted JSON valid. The connection editor may temporarily mark this template as invalid JSON because the unquoted token is not replaced until generation time; this warning does not prevent it from being saved.
 
-The relevant parts of a basic **local** API workflow may look like this:
+The relevant parts of a basic **Local** API workflow may look like this:
 
 ```json
 {
@@ -176,7 +181,7 @@ This can give more consistent results than one generic workflow, but each model 
 | The job completes but Marinara receives no image | Add a connected **SaveImage** output and test the workflow directly in ComfyUI again.                                                                                                                                         |
 | A reference-image node fails                     | For a normal local **LoadImage** node, use a `%reference_image_name...%` placeholder. Use raw base64 only with a node designed for it, and confirm that the Marinara feature actually supplied a reference.                   |
 | A remote/LAN ComfyUI URL is blocked              | For image connections, enable `IMAGE_LOCAL_URLS_ENABLED`. Make ComfyUI listen on the network interface and check the host firewall. Do not expose an unauthenticated ComfyUI server to the public internet.                   |
-| ComfyUI answers 401 or 403                       | The proxy in front of ComfyUI rejected the request. Enter its credential in **API key** and any extra headers under **Custom Request Headers**, then run **Test image** again. See [Use an authenticated proxy](#use-an-authenticated-proxy). |
+| ComfyUI answers 401 or 403                       | The proxy in front of ComfyUI rejected the request. Enter its credential in **API key** and any extra headers under **Custom request headers**, then run **Test image** again. See [Use an authenticated proxy](#use-an-authenticated-proxy). |
 | Error: `Outbound response exceeded N bytes`      | The response exceeded the in-memory limit (30 MiB by default). Embedded workflow or reference-image metadata can cause this. Turn off metadata in ComfyUI, or raise `IMAGE_GEN_MAX_RESPONSE_BYTES` in Marinara's `.env` and restart Marinara.                 |
 | A long image generation times out                | Increase `COMFYUI_GEN_TIMEOUT` in Marinara's `.env`. The value is measured in seconds and defaults to `2400`.                                                                                                                 |
 | A long video generation times out                | Increase `VIDEO_GEN_TIMEOUT_MS` in Marinara's `.env`. The value is measured in milliseconds and defaults to `1800000` (30 minutes).                                                                                           |
@@ -186,7 +191,7 @@ This can give more consistent results than one generic workflow, but each model 
 
 - [Image Generation Providers and Setup](image-providers.md) covers all supported image services and shared image settings.
 - [Scene Video Generation](scene-video.md) covers video connections and every scene-video surface.
-- [LTX 2.3 Storyboards in Game Mode](../game/ltx-2-3-storyboards.md) covers an LTX Director API workflow, placeholders, and the recommended Game settings.
+- [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md) covers an LTX Director API workflow, placeholders, and the recommended Game settings.
 - [Image style Profiles](style-profiles.md) explains Marinara's reusable prompt styles.
 - [Illustrator Agent](illustrator-agent.md) covers automatic scene illustration.
 - [Server Configuration Reference](../CONFIGURATION.md) documents local-network access and ComfyUI timeouts.

@@ -93,7 +93,7 @@ The banner shows **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** or **CRITICAL FA
 
 ### Skill checks in a Gentle game
 
-In a game with the **Gentle** story style, the GM calls for fewer checks, and the roll itself works the same. See [The Gentle story style](getting-started.md#the-gentle-story-style).
+In a game with the **Gentle** story style, the GM calls for fewer checks, and the roll itself works the same. See [The Gentle story style](story-settings.md#the-gentle-story-style).
 
 - The GM asks for a check only when your character's own skill or choice can change the outcome.
 - It never rolls against something your character cannot control or that is part of who they are, such as a disability, a chronic condition, their body or their background. The story shows it as part of them, with the ways they already adapt.

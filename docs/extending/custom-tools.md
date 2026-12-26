@@ -12,7 +12,7 @@ Before you start: your tools live on the **Custom tools** page. Open **Library â
 
 For a first try, pick **Static Result**: it needs nothing else.
 
-### Creating a tool
+<a id="creating-a-tool"></a>
 
 1. Open **Library â†’ Custom tools** and click **New tool**. A blank tool editor opens.
 2. Type a name in lowercase snake_case, such as `check_weather`. This is the exact name the AI calls. It starts with a lowercase letter, then uses lowercase letters, numbers and underscores.
@@ -104,7 +104,7 @@ If it did not work: check the address starts with `https://` and is reachable. A
 
 A **Script** tool runs a short piece of JavaScript on the server and returns the result. JavaScript is a common programming language. Its description reads **Runs a JavaScript expression server-side.**
 
-Script tools are off by default. If your server has not turned them on, **Script** is greyed out in the **Execution Type** dropdown, and an amber banner says **Script tools are disabled on this server.** To turn them on, the server admin adds this line to the server's `.env` file. Marinara picks the change up by itself, so a restart is not needed (see [Feature Switches](../configuration/features.md#server-switches-in-env)); reload the page afterwards.
+Script tools are off by default. If your server has not turned them on, **Script** is greyed out in the **Execution Type** dropdown, and an amber banner says **Script tools are disabled on this server.** To turn them on, the server admin adds this line to the server's `.env` file. Marinara picks the change up by itself, so a restart is not needed (see [Feature Switches](../settings/features.md#server-switches-in-env)); reload the page afterwards.
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true

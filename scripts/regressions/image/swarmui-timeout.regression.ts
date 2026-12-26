@@ -17,6 +17,8 @@ let httpGenerationRequests = 0;
 let webSocketPath = "";
 let webSocketCookie = "";
 let generationBody: Record<string, unknown> | null = null;
+let sessionDelayMs = 2000;
+let generationError: string | null = null;
 const upgradedSockets = new Set<Socket>();
 
 function encodeWebSocketText(value: unknown): Buffer {
@@ -61,7 +63,7 @@ const server = createServer((request, response) => {
   if (request.url === "/API/GetNewSession") {
     response.setHeader("Content-Type", "application/json");
     // Local backend requests must use the selected ComfyUI/SwarmUI transport timeout too.
-    const timer = setTimeout(() => response.end(JSON.stringify({ session_id: "regression-session" })), 2000);
+    const timer = setTimeout(() => response.end(JSON.stringify({ session_id: "regression-session" })), sessionDelayMs);
     response.once("close", () => clearTimeout(timer));
     return;
   }
@@ -103,6 +105,10 @@ server.on("upgrade", (request, socket, head) => {
       if (frame.payload === null) continue;
       generationStarted = true;
       generationBody = JSON.parse(frame.payload) as Record<string, unknown>;
+      if (generationError) {
+        socket.write(encodeWebSocketText({ error: generationError }));
+        return;
+      }
       setTimeout(() => socket.write(encodeWebSocketText({ gen_progress: { overall_percent: 0.5 } })), 60);
       setTimeout(() => socket.write(encodeWebSocketText({ image: "View/generated.png", batch_index: "0" })), 120);
       setTimeout(() => socket.write(encodeWebSocketText({ socket_intention: "close" })), 130);
@@ -153,6 +159,14 @@ try {
   assert.equal(generationBody?.loras, "character.safetensors");
   assert.equal(generationBody?.loraweights, "0.7");
   assert.equal(generationBody?.promptimages, `data:image/png;base64,${png.toString("base64")}`);
+
+  // An error SwarmUI sends over the WebSocket reaches the person in SwarmUI's own words.
+  sessionDelayMs = 0;
+  generationError = "queue unavailable";
+  await assert.rejects(
+    generateImage("swarmui", `http://127.0.0.1:${address.port}`, "regression-token", "swarmui", { prompt: "refused" }),
+    /SwarmUI API error: queue unavailable/u,
+  );
 } finally {
   for (const socket of upgradedSockets) socket.destroy();
   await new Promise<void>((resolve, reject) => {

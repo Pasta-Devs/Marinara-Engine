@@ -479,7 +479,7 @@ try {
             without.replace(
               lone,
               () =>
-                `${lone} A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready and that you go on once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`,
+                `${lone} A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready, and ask them to write to you once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`,
             ),
             "added after today's sentences, and nothing else changes",
           );

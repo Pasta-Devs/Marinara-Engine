@@ -79,7 +79,6 @@ export interface ModelsStepProps {
   setSetupKind: (value: AddableKind | null) => void;
   mediaRow?: ConnectionRowLite;
   targetName: string;
-  want?: { model: string; kind: string } | null;
   addedIds: string[];
   jobPicker: boolean;
   pickerRow?: ConnectionRowLite;
@@ -395,7 +394,6 @@ export function ModelsStep(props: ModelsStepProps) {
           connection={{ ...props.mediaRow, accountId: undefined }}
           accountName={props.targetName}
           onPicked={(modelId) => recordPick(props.mediaRow!.id, modelId, props.setupKind!)}
-          preselect={props.want?.kind === props.setupKind ? props.want.model : undefined}
           addedIds={props.addedIds}
           addMode
           onUnstar={unstar}
@@ -475,7 +473,6 @@ export function ModelsStep(props: ModelsStepProps) {
           onPicked={props.inPlace ? (modelId) => recordPick(props.target!.connectionId, modelId) : undefined}
           applyPick={props.inPlace ? undefined : async (connectionId, modelId) => recordPick(connectionId, modelId)}
           recommended={props.recommended}
-          preselect={props.want?.kind === "chat" ? props.want.model : undefined}
           addedIds={props.addedIds}
           addMode
           onUnstar={unstar}

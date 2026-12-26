@@ -22,7 +22,7 @@ She smiles Hello there.
 
 Your global scripts live on the **Regex scripts** page: open **Library → Regex scripts**. The page lists your scripts on the left, **in run order**, and edits the selected one on the right. (In the classic layout, they are in the **Presets** panel's **Regexes** section.)
 
-### Creating a regex script
+<a id="creating-a-regex-script"></a>
 
 1. Open **Library → Regex scripts**.
 2. Click **New script**. The editor opens on the new script.
@@ -50,7 +50,7 @@ To find a script, type in **Search regexes**. It matches script names and patter
 
 ### Organize scripts in folders
 
-1. Click **New Folder** and name the folder.
+1. Click **New folder** and name the folder.
 2. Click the folder icon on a script row to open **Move to folder**.
 3. Pick the folder. To move a script out, pick **No folder (top level)**.
 
@@ -106,7 +106,7 @@ Once a script has a trim string, **Trim from** decides where they are removed:
 - **Whole result**: from the whole message after the replacement, even where the pattern doesn't match. New scripts start here.
 - **Matched text (like SillyTavern)**: only from the matched text that `$0`, `{{match}}` or `$1` put back. Text you typed in **Replace With** and the rest of the message stay as they are, and nothing changes where the pattern doesn't match.
 
-Scripts imported from SillyTavern use **Matched text**. Scripts imported before this option existed used **Whole result**; if one of them now removes too much, import it again or switch it to **Matched text**.
+Scripts imported from SillyTavern use **Matched text**. If an older imported script removes too much, see [Older scripts and messages](#older-scripts-and-messages).
 
 ### Live Test
 
@@ -156,7 +156,7 @@ This applies to **Only Prompt** and **Both** in a **Roleplay** chat with **Indiv
 A script can belong to specific characters instead of running everywhere. There are two ways.
 
 - In the editor, turn on **Specific Characters** in the **Apply To** card and pick one or more characters. With the toggle off, the script "Applies to all characters". Pick at least one character when it is on.
-- On the character: open the character, go to the **Advanced** tab and find the **Regex Scripts** card. It lists only that character's scripts and has its own **Create regex**, import and export buttons. Save the character first, or the card says it cannot add scripts yet.
+- On the character: open the character, go to the **Prompts & scripts** section and find **Regex scripts**. It lists only that character's scripts and has its own **Create regex**, import and export buttons. Save the character first, or it says it cannot add scripts yet.
 
 Opening the full editor from this card leaves the Character Editor. If the character has unsaved changes, the app warns you first.
 
@@ -176,9 +176,18 @@ Character-scoped scripts do not run in every chat on their own. A per-chat setti
 
 - Set it as the preset default.
 - Save it in your [default chat setup](../chats/settings-profiles.md#choosing-the-default-chat-setup).
-- Choose it, then click the favorite layout star beside **Reset view** (see [Choosing a layout for new chats](../chats/chat-settings.md#choosing-a-layout-for-new-chats)).
+- Choose it, then click the favorite layout star beside **Reset view** (see [Choose a layout for new chats](../chats/windows-and-layouts.md#choose-a-layout-for-new-chats)).
 
 Below the modes, the panel lists each character's scoped scripts with a switch for each. That switch belongs to the script itself, so it changes the script in every chat. The mode controls display-side scripts. Prompt scripts always follow the character that is generating the reply.
+
+## Limit a script to prompt presets
+
+A script can also run only while certain prompt presets are in use. There are two ways.
+
+- In the editor, turn on **Specific Prompt Presets** in the **Apply To** card and pick one or more presets with **Add prompt preset…**. The script then runs only while one of those presets is active. With the toggle off, the script "Applies to all prompt presets". Pick at least one preset when it is on.
+- On the preset: open the preset and go to its **Regex** section. Its **Regex scripts** card lists the scripts linked to that preset. Click **Create regex** to make a script that starts linked to that preset, or use **Add existing script** to link one you already have.
+
+Linking a global script to a preset stops it from running with other presets. The same section holds the preset's **Scoped regex default**; see [Presets](../prompts/presets.md).
 
 ## Import and replace scripts
 
@@ -191,7 +200,7 @@ Marinara reads regex scripts bundled in a SillyTavern character card. When you i
 
 The choice appears in the single-character import window and in the **Import from SillyTavern folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped, and so are scripts that run only on slash commands, World Info or reasoning. The import report counts them. A folder import also brings SillyTavern's global scripts from `settings.json`.
 
-To import a regex `.json` file exported from SillyTavern, open **Library → Regex scripts** and click **Import** at the top. On a character's **Advanced** tab, **Import regexes from JSON** in the **Regex Scripts** card imports scripts for that character. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
+To import a regex `.json` file exported from SillyTavern, open **Library → Regex scripts** and click **Import** at the top. On a character's **Advanced** tab, **Import regexes from JSON** in the **Regex scripts** card imports scripts for that character. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
 
 Every install also has a global script, **Clean HTML (Outgoing Prompt)**. It removes HTML from what is sent to the AI and leaves the shown messages alone. Turn it off if a card's HTML must reach the AI.
 
@@ -205,7 +214,7 @@ Every install also has a global script, **Clean HTML (Outgoing Prompt)**. It rem
 4. Import the updated pack.
 5. If you use a folder for the pack, move the new scripts into it.
 
-Failed deletions stay selected so you can retry. Unselected scripts stay in place. Preset assignments remain available in the regex editor.
+Failed deletions stay selected so you can retry. Unselected scripts stay in place. To run the new scripts only with certain prompt presets, see [Limit a script to prompt presets](#limit-a-script-to-prompt-presets).
 
 ## Safety and performance
 
@@ -225,6 +234,11 @@ If you see this message, make the pattern shorter and simpler. Avoid these shape
 A single repeat like `a+` or `(a+)`, or one broad wildcard such as a single `.*`, is fine.
 
 Even a safe pattern has a time limit per replacement on a long message. If a script takes too long on one message, the app skips that script for that message only. The script stays on and tries again on the next message. Test a new pattern in **Live Test** on short sample text first.
+
+## Older scripts and messages
+
+- **Trim from** on older imports: scripts imported before **Trim from** existed use **Whole result**. If one of them removes too much, import it again or switch it to **Matched text**.
+- Older messages you sent: some of your older messages already have their **Only Display** and **Both** scripts written into the saved text. Those messages show as they were saved, so a script is not applied twice.
 
 ## Related guides
 

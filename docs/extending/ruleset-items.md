@@ -15,6 +15,8 @@ Sections on this page:
 - [Using items in a fight](#using-items-in-a-fight)
 - [Items in Turn-Based and Tactical battles](#items-in-turn-based-and-tactical-battles)
 - [Loot](#loot)
+- [Gathering and recipes](#gathering-and-recipes)
+- [Supplies](#supplies)
 - [Money](#money)
 - [Starting gear](#starting-gear)
 - [Markets](#markets)
@@ -100,7 +102,7 @@ The block goes in `items` at the top level of the file. This is Ember Roads', a 
 - `rarityCaps`: optional, one per rarity at most. The most an item the Game Master invents may give at that rarity: the largest value of each number stat named in `stats`, inside that stat's own range, and a whole number for a stat that takes whole numbers, and `bonus` (Capability API 1.53), the largest flat bonus one of its worn or carried modifiers may add. At a rarity with a `bonus`, a bonus in dice is left out, since dice cannot be held to a number; a penalty is never capped. An invented item is held to it; the items your catalogs list are yours and never capped.
 - `propose`: `true` by default. `false` forbids the Game Master to invent items of your ruleset.
 - `native`: `true` by default. `false` turns off Game Mode's own untyped items in your ruleset's games (see **What reads items**). The Game Master can still invent items, written in your ruleset's words.
-- `freeform`: what an item the player types in becomes. `"plain"` (the default) keeps it as an item with no rules, as today. `"refuse"` allows only items of your ruleset.
+- `freeform`: what an item the player types in becomes. `"plain"` (the default) keeps it as an item with no rules. `"refuse"` allows only items of your ruleset.
 - `lootTables` (Capability API 1.63): optional, up to 24. What a won fight's creatures and the Game Master's `[loot:]` drop (see Loot, below).
 - `gathering` (Capability API 1.870): optional, up to 40. Which loot table a gathering spot on the world map rolls (see Gathering and recipes, below).
 - `recipes` (Capability API 1.870): optional, up to 64. What the party can make at a camp or a workshop (see Gathering and recipes, below).
@@ -157,7 +159,7 @@ Everything above is checked when the ruleset is imported, and your catalogs of i
 - **Names find your items.** A name the player types, or one the Game Master writes in `[inventory: action="add"]`, that is the `label` of one of your items, in any case, adds that item. When two items share a label, the one your catalogs list first is the one a name finds.
 - **`stack`** is kept: adding, setting, merging or giving past it fills the stack and starts a new one.
 - **`freeform: "refuse"`** leaves the player only your items: the picker, and names that are your items.
-- **`native: false`** leaves the Game Master only your items and the ones it invents: a name that is neither is refused (`not-ruleset-item`), while more of something already held can still be added, and its instructions say so. A fight no longer asks a model what the inventory's items do, so only your items fight: in a ruleset fight your held weapons and your items' uses (see Weapons in a fight, below), and in a Turn-Based or Tactical battle your items with a `use` (see Items in Turn-Based and Tactical battles, below). What the player types in still follows `freeform`, and what the party carried comes back in a new session either way.
+- **`native: false`** leaves the Game Master only your items and the ones it invents: a name that is neither is refused (`not-ruleset-item`), while more of something already held can still be added, and its instructions say so. A fight does not ask a model what the inventory's items do, so only your items fight: in a ruleset fight your held weapons and your items' uses (see Weapons in a fight, below), and in a Turn-Based or Tactical battle your items with a `use` (see Items in Turn-Based and Tactical battles, below). What the player types in still follows `freeform`, and what the party carried comes back in a new session either way.
 - **What an item is** shows on the selected stack: its category, rarity and tags by their labels, the stats it gives, its summary and how many one stack holds. The picker also shows its `cost`. The Game Master sees each of your items it holds with its category, rarity, tags and the stats you left `promptVisible`, such as `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`**: an item that takes slots can be equipped by whoever carries it, while they have those slots free, and one item of a larger stack is taken into its own stack to be worn. The inventory shows each slot in use per character.
@@ -250,17 +252,9 @@ Gravewatch shows the same on a pool: the bound Dawn bell adds a die to Ward, and
 
 ## Typed defenses from conditions, levels, items and sheet rows
 
-`combat.conditions[]` and `combat.levels[]` can grant `resist`, `vulnerable`, `immune`
-(1–30 entries each) and `conditionImmunities` (1–40 condition ids). They apply while the
-condition holds or the level's threshold is reached. A newly gained condition immunity ends
-that condition if already active and prevents applying it again. Immunity wins over resistance;
-resistance and vulnerability cancel. Multiple resistances never halve damage twice.
+`combat.conditions[]` and `combat.levels[]` can grant `resist`, `vulnerable`, `immune` (1–30 entries each) and `conditionImmunities` (1–40 condition ids). They apply while the condition holds or the level's threshold is reached. A newly gained condition immunity ends that condition if already active and prevents applying it again. Immunity wins over resistance; resistance and vulnerability cancel. Multiple resistances never halve damage twice.
 
-`resist` and `immune` use the creature form: a damage word or `{ "type": "bludgeoning",
-"except": ["magical"] }`. Any named tag on the blow bypasses that entry. `vulnerable` stays
-plain damage words. The same exception form works on items' `worn` and `carried` effects.
-Declare the exception tags in `items.tags` and put them on the weapon or spell's qualities.
-For example, Stoneskin is a condition mapping:
+`resist` and `immune` use the creature form: a damage word or `{ "type": "bludgeoning", "except": ["magical"] }`. Any named tag on the blow bypasses that entry. `vulnerable` stays plain damage words. The same exception form works on items' `worn` and `carried` effects. Declare the exception tags in `items.tags` and put them on the weapon or spell's qualities. For example, Stoneskin is a condition mapping:
 
 ```json
 {
@@ -273,27 +267,15 @@ For example, Stoneskin is a condition mapping:
 }
 ```
 
-Armor of invulnerability uses that same `resist` array inside its `worn` effect. Protection
-from Energy can grant `resist: ["fire"]`; a Brave-like trait can grant
-`conditionImmunities: ["frightened"]`. A level can grant `resist: ["poison"]` at its threshold.
-Unknown static damage words are reported when `combat.damageTypes` declares the vocabulary,
-as for creatures; without that declaration damage words are free text.
+Armor of invulnerability uses that same `resist` array inside its `worn` effect. Protection from Energy can grant `resist: ["fire"]`; a Brave-like trait can grant `conditionImmunities: ["frightened"]`. A level can grant `resist: ["poison"]` at its threshold. Unknown static damage words are reported when `combat.damageTypes` declares the vocabulary, as for creatures; without that declaration damage words are free text.
 
-For ancestry or catalog traits, `combat.sheetHides` holds up to eight sources (an empty array
-is allowed). Each names a sheet list, one text or enum column of that list, and one of the four
-kinds. For a dwarf whose traits row contains `"poison"` in a `resistance` column:
+For ancestry or catalog traits, `combat.sheetHides` holds up to eight sources (an empty array is allowed). Each names a sheet list, one text or enum column of that list, and one of the four kinds. For a dwarf whose traits row contains `"poison"` in a `resistance` column:
 
 ```json
 "sheetHides": [{ "list": "traits", "column": "resistance", "kind": "resist" }]
 ```
 
-Every row contributes comma-separated words, trimmed and matched without case; empty words
-are skipped. Adding a row with `"fire"` adds fire resistance; deleting it removes that source.
-Resistance and immunity words may include `except`, as in `"bludgeoning except magical silvered"`.
-Vulnerabilities and condition immunities are plain words. Unknown declared damage words in
-sheet text are ignored, as are unknown condition ids; an enum column for condition immunities
-must declare only condition ids at import. Sheet, battle and Game Master summaries include
-these defenses and their exceptions.
+Every row contributes comma-separated words, trimmed and matched without case; empty words are skipped. Adding a row with `"fire"` adds fire resistance; deleting it removes that source. Resistance and immunity words may include `except`, as in `"bludgeoning except magical silvered"`. Vulnerabilities and condition immunities are plain words. Unknown declared damage words in sheet text are ignored, as are unknown condition ids; an enum column for condition immunities must declare only condition ids at import. Sheet, battle and Game Master summaries include these defenses and their exceptions.
 
 ## Weapons in a fight
 
@@ -363,8 +345,7 @@ A weapon may have other ways to make its attack, a partner in the off hand, a le
   Once its holder has attacked this turn with one weapon marked `offHand`, each other such weapon they wear offers a second attack on that budget, named "Silver coffin nail, off hand" on the menu. `ability` is `full` (the default) or `penalty-only`, which adds the damage ability only when it takes something away, as 5e's two-weapon fighting does. An off-hand attack is one blow, whatever strikes the main attack buys, and never a strike at somebody walking away. A weapon marked `offHand` needs the combat block's `offHand`. `fullWhen` (Capability API 1.97) is a value off the fighter's sheet: above 0, that fighter's off hand keeps the full ability whatever `ability` says, as 5e's Two-Weapon Fighting style does.
 
 - `floor`: the least a hit deals, written down or read off a number stat of the item. A pool fight's harm after soak, or a summed fight's damage, is raised to it before a resistance halves it, and the log says so. A spending blow throws its maker's number and is never raised.
-- `onHit`: up to four of your conditions the target takes when the harm the blow dealt reached `atLeast`, for `rounds` of their own turns or, without it, until something takes it off. The harm is what reached them after soak and their resistances; a taking blow takes initiative rather than harm, so it puts none on.
-  An entry may also carry `save: { "save": <save id>, "difficulty": n }`, which the target rolls as the condition would go on, a success keeping it off, and `saveEnds: { "save", "difficulty", "at": "turn-start" | "turn-end" | "damaged" }`, which makes it last until its holder makes that save at the start or end of each of their turns or on damage above zero (it then has no `rounds`). Both count as saves against that condition, and against magic when the weapon is magical (Capability API 1.169). 5e's sword of wounding: `{ "condition": "wounded", "atLeast": 1, "saveEnds": { "save": "con_save", "difficulty": 15, "at": "turn-start" } }`.
+- `onHit`: up to four of your conditions the target takes when the harm the blow dealt reached `atLeast`, for `rounds` of their own turns or, without it, until something takes it off. The harm is what reached them after soak and their resistances; a taking blow takes initiative rather than harm, so it puts none on. An entry may also carry `save: { "save": <save id>, "difficulty": n }`, which the target rolls as the condition would go on, a success keeping it off, and `saveEnds: { "save", "difficulty", "at": "turn-start" | "turn-end" | "damaged" }`, which makes it last until its holder makes that save at the start or end of each of their turns or on damage above zero (it then has no `rounds`). Both count as saves against that condition, and against magic when the weapon is magical (Capability API 1.169). 5e's sword of wounding: `{ "condition": "wounded", "atLeast": 1, "saveEnds": { "save": "con_save", "difficulty": 15, "at": "turn-start" } }`.
 - `plus`: up to three more amounts on each hit, each `{ "dice", "flat", "type", "save", "targetIs", "when" }` and rolled, typed and resisted on its own (Capability API 1.169). `save` names its own `difficulty` and `onSuccess` (`half` or `none`). `targetIs` deals it only to a target of those creature types or tags (see Creature types and target tests under [Every key](ruleset-combat.md#every-key) on the combat page). `when: "critical"` deals it only on a critical hit; any clause's dice are doubled on a critical hit as the weapon's are. A javelin of lightning is `{ "dice": "4d6", "type": "lightning" }`; a dragon slayer `{ "dice": "3d6", "type": "slashing", "targetIs": { "types": ["dragon"] } }`; a sword of sharpness `{ "flat": 14, "type": "slashing", "when": "critical" }`. A forecast counts a clause only against a target it reaches and never a critical-only one. `when: "toggled"` deals it only while the item's switch is on (Capability API 1.170, see `toggle` below).
 
 The weapon's details and the Game Master's line say all of it: `modes Volley (2 shots, -2 to hit, up to 2 targets)`, `off hand (Quick)`, `at least 1 on a hit before resistance`, `+3d6 slashing against Dragon` and `Marked for 2 rounds when a hit deals 2 or more`.

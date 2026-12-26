@@ -83,4 +83,4 @@ The second `list` shows exactly one new `Field Formula` under an id the server g
 
 ## Where the detail lives
 
-No user-facing page exists: `docs_read docs/home/welcome.md` walks the Home screen and omits the widget grid, and no heading containing "widget" exists under `docs/home/`. Do not cite one. The only documented anchor, covering package-declared agent widgets rather than these cards, is `docs_read docs/development/optional-agent-packages.md` at `Capability API 1.35: agent Home widgets`.
+For the user's side, `docs_read docs/home/welcome.md` at `Home widgets`: how the user shows, hides and moves widgets in the **Home Widgets** window (**Built-in**, **Agents** and **Personal**), and that personal widgets have edit and delete buttons. No user page documents the custom-card fields or this action set; do not cite one. Package-declared agent widgets are documented only in a maintainer page that `docs_read` refuses, so do not try to read it; say that agent widgets come from the installed agent and cannot be changed here.

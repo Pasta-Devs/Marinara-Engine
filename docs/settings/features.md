@@ -10,7 +10,9 @@ Or search Settings for the switch's name: each switch has its own result.
 
 A change applies straight away. You do not need to restart the server or reload the page.
 
-## Overview
+<a id="overview"></a>
+
+## Switches at a glance
 
 This is the one list of switches. Other guides link here.
 
@@ -38,17 +40,11 @@ These are not feature switches, but they turn on code from other people or a ser
 
 "No" means Marinara picks up the `.env` change by itself. Reload the page afterwards so the app sees it. If the `.env` watcher is off (`MARINARA_ENV_WATCH=0`), restart instead.
 
-## Where the settings are stored
-
-All switches are saved together in the `features` app setting, a JSON object of booleans. Only values that differ from the default are stored. A missing key, an empty object or an unreadable value all mean the default: every switch off except **Recover deleted chat messages**.
-
-The server keeps a copy in memory, so checking a switch costs nothing on busy paths such as provider calls and lorebook scans. Saving from Settings, or any other write to the `features` row, refreshes that copy at once.
-
-The API is `GET` and `PUT /api/app-settings/features`. `PUT` replaces the whole object and rejects unknown keys and values that are not booleans.
-
 ## Switches
 
-### Stable lorebook picks
+<a id="stable-lorebook-picks"></a>
+
+### Reuse lorebook group picks
 
 Setting key: `stableLorebookGroupPicks`. Environment variable: `LOREBOOK_STABLE_GROUP_WINNERS`.
 
@@ -56,13 +52,15 @@ On: a lorebook inclusion group keeps the same winner in a chat while its matchin
 
 Off: the winner is re-rolled on every generation.
 
-### Retry failed provider calls
+<a id="retry-failed-provider-calls"></a>
+
+### Retry provider connection errors
 
 Setting key: `providerRetry`. Environment variable: `PROVIDER_RETRY_TRANSIENT_ERRORS`.
 
 On: a refused or unreachable connection, or a gateway 502 or 503, is retried up to twice with a short jittered wait, and only before any text reached you. A 504 or a dropped connection is never retried. Not used when the connection has a fallback: the fallback is tried at once instead.
 
-Off: only rate limits are retried, as before.
+Off: only rate limits are retried.
 
 ### Lorebook activation stats
 
@@ -72,7 +70,9 @@ On: after a reply is successfully saved, Marinara records which lorebook entries
 
 Off: nothing is recorded, and the lorebook editor hides its activation stats.
 
-### Recover deleted chat messages
+<a id="recover-deleted-chat-messages"></a>
+
+### Keep deleted Conversation messages
 
 Setting key: `messageTrash`. No environment variable.
 
@@ -96,7 +96,7 @@ Setting key: `weightedShuffle`. No environment variable.
 
 On: each model in the Shuffle pool has a weight, and a model with a higher weight is picked more often. The weight boxes show next to the models in the Shuffle list of a chat's model picker. See [Pick some models more often](../connections/organizing-connections.md#pick-some-models-more-often).
 
-Off: every model in the pool has the same chance, as before. Saved weights are kept.
+Off: every model in the pool has the same chance. Saved weights are kept.
 
 ## Precedence
 
@@ -106,12 +106,22 @@ Off: every model in the pool has the same chance, as before. Saved weights are k
 
 | Variable                          | Controls                     | Values                                                               |
 | --------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
-| `LOREBOOK_STABLE_GROUP_WINNERS`   | Stable lorebook picks        | `true`, `1`, `yes` or `on` turn it on. Any other value turns it off. |
-| `PROVIDER_RETRY_TRANSIENT_ERRORS` | Retry failed provider calls  | `true`, `1`, `yes` or `on` turn it on. Any other value turns it off. |
+| `LOREBOOK_STABLE_GROUP_WINNERS`   | Reuse lorebook group picks   | `true`, `1`, `yes` or `on` turn it on. Any other value turns it off. |
+| `PROVIDER_RETRY_TRANSIENT_ERRORS` | Retry provider connection errors | `true`, `1`, `yes` or `on` turn it on. Any other value turns it off. |
 | `LOREBOOK_NEW_BOOK_VECTORS`       | Vectors on for new lorebooks | `true`, `1`, `yes` or `on` turn it on. Any other value turns it off. |
 
 Environment variables are read on every check, so a `.env` change applies without a restart.
 
 ## For developers
 
+<a id="where-the-settings-are-stored"></a>
+
+All switches are saved together in the `features` app setting, a JSON object of booleans. Only values that differ from the default are stored. A missing key, an empty object or an unreadable value all mean the default: every switch off except **Recover deleted chat messages**. The server keeps a copy in memory, and any write to the `features` row refreshes it at once. The API is `GET` and `PUT /api/app-settings/features`. `PUT` replaces the whole object and rejects unknown keys and values that are not booleans.
+
 The registry is `packages/shared/src/schemas/feature-settings.schema.ts`: the switch names and their defaults. Add a switch there (in `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` and `featureSettingsSchema`), give it a label and help text under `settings.features.<key>` in the English locale, and list it in `SERVER_SWITCHES` in `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` so it appears in Settings. On the server, check it with `isFeatureEnabled("<key>")` from `packages/server/src/services/features/feature-settings.ts`. In the client, use `useFeatureEnabled("<key>")` from `packages/client/src/hooks/use-feature-settings.ts`.
+
+## Related guides
+
+- [Settings Overview](settings-overview.md)
+- [Server Configuration Reference](../CONFIGURATION.md#feature-switches)
+- [Message Actions](../chats/messages.md)

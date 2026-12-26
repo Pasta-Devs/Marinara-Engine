@@ -319,3 +319,6 @@ A chat shows every configured, enabled avatar in the order of its characters, th
 
 - [Agents: AI Helpers for Your Chats](agents-overview.md)
 - [Downloadable Agents Reference](built-in-agents.md)
+- [Character Sprites](../characters/sprites.md)
+- [Animated Expressions](../media/animated-expressions.md)
+- [Text to Speech (TTS) Setup](../media/tts-setup.md)

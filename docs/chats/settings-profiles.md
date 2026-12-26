@@ -4,7 +4,7 @@ A chat setup is a named bundle of reusable chat settings: connection, prompt pre
 
 Chat setups live at the top of **Chat settings**: click **Edit** at the top of Chat settings to show the **Chat setup** row. They work in Conversation and Roleplay. Game chats do not show the chat setup controls.
 
-A **prompt preset** is different. It controls the system prompt structure and generation values, and you edit it on the **Library → Presets** page. See [Preset Editor and Prompt Manager](../prompts/presets.md). A chat setup is the wider bundle, and it can include a prompt preset as one item.
+A **Prompt preset** is different. It controls the system prompt structure and generation values, and you edit it on the **Library → Presets** page. See [Preset Editor and Prompt Manager](../prompts/presets.md). A chat setup is the wider bundle, and it can include a prompt preset as one item.
 
 ## Apply a chat setup
 
@@ -29,12 +29,14 @@ If it did not work: when the chat's values match no saved chat setup, the dropdo
 6. Tick the existing chats that should get the chat setup now.
 7. Tap **Apply to N chats**, or **Save** with none ticked.
 
-The builder groups the slots under **Chat**, **Story**, **Pictures** and **Behind the scenes**. The slots are:
+The builder groups the slots like this:
 
-- **Connection**, **Prompt preset** and **Parameters**
-- **Agents**, **Tools** and **Memory & summary**
-- **Persona**, **Lorebooks** and **Background**
-- **Image style** and **Translation**
+| Group | Slots |
+| --- | --- |
+| **Chat** | **Connection**, **Prompt preset**, **Agents**, **Tools** |
+| **Story** | **Persona**, **Background**, **Lorebooks** |
+| **Pictures** | **Image style** |
+| **Behind the scenes** | **Parameters**, **Memory & summary**, **Translation** |
 
 How to fill the slots:
 
@@ -86,7 +88,7 @@ The pin beside the dropdown marks the chat setup used automatically for new chat
 
 **Export chat setup (.json)** downloads a `.marinara-settings-profile.json` file you can keep as a backup or share. **Import chat setup (.json)** makes a new chat setup from a compatible file and never overwrites an existing one. Older exports still import. A failed import shows **Import failed**.
 
-Chat setups store settings, not provider secrets. An exported or imported chat setup also leaves out the Discord mirror webhook, the DeepLX address, the DeepL key and the Intiface address. Chat setups you save on this install keep them. Exported files leave out the persona, lorebooks and preset variable choices, because they belong to this install.
+Chat setups store settings, not provider secrets. An exported or imported chat setup also leaves out the Discord mirror webhook, the DeepLX address, the DeepL key, the Intiface address and the Music DJ folder. Chat setups you save on this install keep them. Exported files leave out the persona, lorebooks and preset variable choices, because they belong to this install.
 
 ## The Default chat setup
 
@@ -143,3 +145,10 @@ Everything else stays as each chat has it:
 - Whether Noodle may use its messages.
 
 Advanced parameters and image captioning (on or off, and which connection describes images) change only in chats that use the chat setup's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off, with their prompt templates, as each chat has them. Each chat picks their sources, lorebook or sprites itself.
+
+## Related guides
+
+- [Chat Settings Overview](chat-settings.md): the settings a profile saves.
+- [Preset Editor and Prompt Manager](../prompts/presets.md): prompt presets, which a profile can include.
+- [Windows, Panels and Layouts](windows-and-layouts.md): the window layout a profile can save.
+- [Managing Your Chat List](managing-chats.md#applying-a-chat-setup-to-several-chats): apply a profile to many chats.

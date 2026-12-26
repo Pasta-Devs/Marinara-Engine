@@ -1892,23 +1892,6 @@ export function ConversationInput({
             </span>
           </button>
 
-          {speechToTextEnabled && (
-            <div className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2">
-              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground/80">
-                {localizeUi("ui.chat.conversationinput.voiceInput")}
-              </span>
-              <SpeechToTextButton
-                disabled={!activeChatId}
-                onTranscript={(transcript) => {
-                  setMobilePickerOpen(false);
-                  handleSpeechTranscript(transcript);
-                }}
-                className="h-10 w-10 rounded-lg sm:h-8 sm:w-8"
-                iconSize={16}
-              />
-            </div>
-          )}
-
           {showQuickRepliesMenu &&
             quickReplyActions.map((action) => (
               <button
@@ -2125,6 +2108,7 @@ export function ConversationInput({
         className={getChatInputShellClass({
           dragging: isDragging,
           hasContent: hasInput || attachments.length > 0,
+          crowded: speechToTextEnabled && showCharPicker,
           layout: "conversation",
           className: isProfessorMariChat ? "mari-professor-composer" : undefined,
         })}
@@ -2192,7 +2176,11 @@ export function ConversationInput({
             if (mobilePickerOpen) setMobilePickerOpen(false);
             ensureInputVisible();
           }}
-          className="max-h-[12.5rem] min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[1rem] leading-tight text-foreground outline-none placeholder:text-foreground/50 sm:min-h-0 sm:px-0 sm:py-0 sm:leading-normal"
+          className={cn(
+            "max-h-[12.5rem] min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[1rem] leading-tight text-foreground outline-none placeholder:text-foreground/50 sm:min-h-0 sm:px-0 sm:py-0 sm:leading-normal",
+            // Beside the microphone a phone's field is too short for the hint, whose second line would be cut off.
+            speechToTextEnabled && "max-sm:placeholder:truncate",
+          )}
         />
 
         {/* Right actions */}
@@ -2272,7 +2260,7 @@ export function ConversationInput({
             <SpeechToTextButton
               disabled={!activeChatId}
               onTranscript={handleSpeechTranscript}
-              className="hidden rounded-full sm:flex"
+              className="rounded-full"
               iconSize={16}
             />
           )}

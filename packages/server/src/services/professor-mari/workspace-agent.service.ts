@@ -150,7 +150,7 @@ import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "../../platform/workspace-shell-sandbox.js";
 import { hasDesktopShell } from "../../platform/desktop-shell.js";
 import { getHostCapabilities, type HostCapabilities } from "../../platform/host.js";
-import { MARI_WRITABLE_DATA_FOLDERS } from "./workspace-change-policy.js";
+import { MARI_WRITABLE_DATA_FOLDERS, PACKAGE_STORE_WRITE_REFUSAL } from "./workspace-change-policy.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
 import { activeHandbookIds, parseHandbookTurn, renderActiveHandbooksPrompt } from "./sticky-handbooks.js";
@@ -1083,7 +1083,7 @@ function workspaceInstructions(agentCatalogBlock: string): string {
           : ""
       } Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.${
         hasDesktopShell()
-          ? ` A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready and that you go on once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`
+          ? ` A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready, and ask them to write to you once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`
           : ""
       }`;
   const programFileFamilies = sourceCheckout
@@ -1303,7 +1303,7 @@ Examples:
 {"say":"I found the lorebook. I'll read its entries now.","commands":[{"name":"app_data","arguments":{"action":"lorebook.entries","lorebookId":"lorebook-id","limit":100}}],"stop":false}
 {"say":"I found the relevant entry. I'll read its complete body now.","commands":[{"name":"app_data","arguments":{"action":"lorebook.getEntry","entryId":"entry-id"}}],"stop":false}
 Informational request (answer with reads and words, make no change):
-{"say":"","commands":[{"name":"docs_read","arguments":{"path":"docs/lorebooks/entries.md","heading":"Entry types: Normal, Constant, Selective"}}],"stop":false}
+{"say":"","commands":[{"name":"docs_read","arguments":{"path":"docs/lorebooks/entries.md","heading":"Choose an entry type"}}],"stop":false}
 {"say":"To make an entry always active, set its type to Constant. It injects every turn with no keyword needed. Want me to set a specific entry to Constant for you, or would you rather do it yourself?","commands":[],"stop":true}
 How-to that names the change as its goal (answer with the method plus an offer, make NO change):
 {"say":"To change a character's appearance, open Gundorfson in the character editor and edit the Appearance field. I can also set it for you. Want me to set his appearance to 'willy funny little guy'?","commands":[],"stop":true}
@@ -3193,7 +3193,18 @@ function bashEngineRegion(output: string): string {
   return markers.length > 0 ? output.slice(0, Math.min(...markers)) : output;
 }
 
+/** Opens the output of a shell line that left a manifest in a library folder; the line's own output follows. */
+export const LIBRARY_LEFTOVER_HEADER = `${PACKAGE_STORE_WRITE_REFUSAL}\n\nOther parts of the line may have run:\n`;
+
 export function isStagedSensitiveMutation(result: WorkspaceCommandResult): boolean {
+  // That line failed, but another file it changed can still wait for approval.
+  if (result.name === "bash" && !result.success && result.output.startsWith(LIBRARY_LEFTOVER_HEADER)) {
+    return isStagedSensitiveMutation({
+      ...result,
+      success: true,
+      output: result.output.slice(LIBRARY_LEFTOVER_HEADER.length),
+    });
+  }
   if (!result.success) return false;
   if ((result.name === "write" || result.name === "edit") && result.output.startsWith(STAGED_SENSITIVE_CHANGE_PREFIX)) {
     return true;
@@ -6066,7 +6077,11 @@ export class ProfessorMariWorkspaceService {
     const root = this.commands.docsRoot;
     return {
       executeAction: (envelope) => db.executeAction(envelope),
-      readDoc: async (path) => formatDocumentationRead(await readCanonicalDocumentation(root, path, undefined, 16_000)),
+      // No "Not shown in full" hint here: it would spend the composer's reference budget.
+      readDoc: async (path) => {
+        const { laterHeadings: _hint, ...read } = await readCanonicalDocumentation(root, path, undefined, 16_000);
+        return formatDocumentationRead(read);
+      },
     };
   }
 

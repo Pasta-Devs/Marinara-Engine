@@ -83,8 +83,8 @@ export function createServerRequests(shell, now = () => performance.now(), wait 
    */
   const names = {
     async "source-mode:state"() {
-      const { available, on, running, work, copy, problem, download } = (await shell.sourceMode()).state();
-      return { value: { available, on, running, work, folder: copy?.folder ?? null, problem, download } };
+      const { copy, ...state } = (await shell.sourceMode()).state();
+      return { value: { ...state, folder: copy?.folder ?? null } };
     },
 
     async "source-mode:ask"({ reason }) {

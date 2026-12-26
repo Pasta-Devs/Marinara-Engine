@@ -4,7 +4,7 @@ Permanently delete some or all of your data with **Delete data**, at **Settings 
 
 To delete one chat or one character, use its own delete button instead. See [Managing Chats](../chats/managing-chats.md) and [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
-**Before you start:** make a backup. **Delete data** does not use [Recently deleted](../chats/managing-chats.md#recently-deleted): what it removes is gone for good. Recently deleted only keeps items you delete one at a time, for 30 days. The warning step has a **Save a backup first** box that copies everything to the `backups` folder before deleting. See [Backing Up and Restoring Marinara](backup-and-restore.md). If you use Marinara from another device, you also need the admin secret. See [Remote Access](../REMOTE_ACCESS.md).
+**Before you start:** keep a backup. **Delete data** does not use [Recently deleted](../chats/managing-chats.md#recently-deleted): what it removes is gone for good. Recently deleted only keeps items you delete one at a time, for 30 days. The warning step has a **Save a backup first** box that copies everything to the `backups` folder before deleting. The confirm step can save one for you, or you can download one first. See [Backing Up and Restoring Marinara](backup-and-restore.md). If you use Marinara from another device, you also need the admin secret. See [Remote Access](../REMOTE_ACCESS.md).
 
 ## Clear some categories
 
@@ -15,16 +15,20 @@ To delete one chat or one character, use its own delete button instead. See [Man
 5. Optional: tick **Save a backup first**. It takes longer and needs free space about the size of your data. If the backup fails, nothing is deleted.
 6. Click **Confirm delete**, or **Cancel** to stop. Nothing is deleted until you confirm.
 
-When it works, a message says the selected data was cleared. If the request fails, an error message appears ("Failed to clear selected data."). Some data may already be cleared, so check what is left. Check that you have admin access.
+Clearing keeps going if you close Settings. Big libraries can take a few minutes. When it works, a message says the selected data was cleared. If the request fails, an error message appears ("Failed to clear selected data."). Some data may already be cleared, so check what is left. Check that you have admin access.
 
 ## Clear everything
 
 1. In **Delete data**, click **Clear all data**. You do not need to check any box.
-2. The warning asks: "Delete all supported data categories except Professor Mari? There is no undo."
+2. The warning asks: "Delete all supported data except Professor Mari? This cannot be undone."
 3. Optional: tick **Save a backup first**.
 4. Click **Confirm delete**, or **Cancel** to stop.
 
 This does the same as checking all eight boxes.
+
+## If clearing stopped partway
+
+Everything deleted so far stays deleted. **Delete data** says that a clear did not finish and names the categories. Click **Finish clearing**, then **Confirm delete**, to delete the rest. The message "Clearing stopped partway" means the same: run it again to finish.
 
 ## The eight data categories
 

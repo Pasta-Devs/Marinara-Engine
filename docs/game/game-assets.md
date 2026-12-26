@@ -1,6 +1,6 @@
 # Game Assets: Music, Sound, Sprites, and Backgrounds
 
-Game assets are the media files Game Mode plays and shows: music, sound, character art and scene backgrounds. This guide shows how to use the starter set, upload your own files in the **Asset Browser**, limit which assets a game may use and generate sound effects and music.
+Game assets are the media files Game Mode plays and shows: music, sound, character art and scene backgrounds. This guide shows how to use the starter set, upload your own files in the **Asset browser**, limit which assets a game may use and generate sound effects and music.
 
 Game Mode reads the library on its own. It picks music, ambient sound and backgrounds from the scene, so you do not assign assets by hand during play.
 
@@ -24,22 +24,22 @@ The **Backgrounds** and **Sprites** folders in the Asset Browser start empty. No
 
 All bundled audio is licensed CC0 (public domain, free to use). Credit for each file is in a `CREDITS.md` file that ships with the assets on disk. It is not shown in the app.
 
-Bundled files and folders are protected. You cannot delete or move them in the **Asset Browser**, but you can rename or copy them.
+Bundled files and folders are protected. You cannot delete or move them in the **Asset browser**, but you can rename or copy them.
 
 ## Open the Asset Browser
 
-The **Asset Browser** is a file manager for game assets. Open it from **Settings**:
+The **Asset browser** is a file manager for game assets. Open it from **Settings**:
 
 1. Open **Settings**.
 2. Go to the **Game** tab.
-3. Find **Game assets** and click **Asset Browser**.
+3. Find **Game assets** and click **Asset browser**.
 
 Or open it from a game:
 
 1. Open a Game Mode chat.
 2. Click or tap the **Game Assets** button (the folder icon) near the top right of the chat. You can drag it elsewhere on a computer or phone.
 
-The button appears only in Game Mode chats. It opens **Game Assets** with the **Asset Browser** inside, as a movable window on a computer or a full-width panel on a phone. If you used **Put back in Chat settings** to move it, open the **Game Assets** section in Chat settings instead.
+The button appears only in Game Mode chats. It opens **Game Assets** with the **Asset browser** inside, as a movable window on a computer or a full-width panel on a phone. If you used **Put back in Chat settings** to move it, open the **Game Assets** section in Chat settings instead.
 
 The toolbar shows a breadcrumb starting at **Game Assets**, a **Grid view** and **List view** toggle, **Upload**, **New**, **Rescan**, **Open in system folder** and a **Search in folder** box. A folder tree on the left helps you jump between categories on wider screens.
 
@@ -49,7 +49,7 @@ Marinara checks every upload against the rules in [File types and sizes](#file-t
 
 ### Upload from the Asset Browser
 
-1. Open the **Asset Browser**.
+1. Open the **Asset browser**.
 2. Open one of the five category folders, or a subfolder in it.
 3. Click **Upload** and pick files, or drag files onto the file area.
 
@@ -60,8 +60,8 @@ You must be inside a category folder. If you drop files at the top level, the ap
 1. Open **Settings** and go to the **Game** tab.
 2. In **Game Assets**, pick a category from **Type**: **Music**, **Ambient**, **Sound Effects**, **Sprites** or **Backgrounds**.
 3. Set the destination in **Folder**, or keep the default.
-4. Click **Choose Files** and select your files.
-5. Click **Upload to Server**.
+4. Click **Choose files** and select your files.
+5. Click **Upload to server**.
 
 If it did not work, the error message lists the accepted file types for that category. For music, check the folder path (see [The music folder rule](#the-music-folder-rule)).
 
@@ -90,7 +90,7 @@ Audio and image files can be up to 50 MB each. Text files can be up to 10 MB.
 Every music track must sit in a three-level path `state/genre/intensity`, for example `exploration/fantasy/calm`. If the path does not match, the upload fails. This layout is how Game Mode knows when to play each track.
 
 - State: `exploration`, `dialogue`, `combat`, `travel_rest`.
-- Genre: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, `custom`, or a setting's family (see below), such as `wuxia`.
+- Genre: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, or `custom`.
 - Intensity: `calm`, `tense`, `intense`.
 
 Ambient, sound effect, sprite and background folders have no such rule. Name their subfolders freely.
@@ -121,7 +121,7 @@ Each folder can hold a short note. Click the description text, or the **Add desc
 
 ### Rescan after outside changes
 
-Marinara keeps an internal list of assets so Game Mode finds them fast. Uploads through the app update it automatically. If you copy files into the game asset folder on your computer outside the app, click **Rescan** to read the folder again. **Rescan** is in the **Asset Browser** toolbar and in **Game assets** under **Settings**.
+Marinara keeps an internal list of assets so Game Mode finds them fast. Uploads through the app update it automatically. If you copy files into the game asset folder on your computer outside the app, click **Rescan** to read the folder again. **Rescan** is in the **Asset browser** toolbar and in **Game assets** under **Settings**.
 
 ### Open the folder on your computer
 
@@ -143,7 +143,7 @@ Game Mode and Roleplay **Sound Cues** pick an asset by the words in its folder a
 
 **Before you start:** pick a model in the **Embeddings** job in **Connections**, or keep **Marinara's own search**. See [Embeddings](../connections/providers-reference.md#embeddings).
 
-1. Open **Settings** and go to the **Imports** tab.
+1. Open **Settings** and go to the **Data** tab.
 2. In **Game assets**, turn on **Match assets by meaning**.
 
 The setting starts off. When you turn it on, Marinara vectorizes every music, ambient, sound effect and background file: it makes the numbers for each file once. A large library takes a while, and until it is done a scene may use the match by words. After that, only new or changed files are vectorized, for example after an upload or **Rescan**. If you change the **Embeddings** model, Marinara vectorizes the library again.
@@ -167,7 +167,7 @@ To change the connection later:
 
 Then turn it on when you create a game:
 
-1. On the **New Game** setup page, click **More options** and find **Game Audio** under **Features**.
+1. On the **New game** setup page, click **More options** and find **Game Audio** under **Features**.
 2. Under the connection choice, pick your connection or keep **Use the default Music & Sound Effects connection**.
 3. Leave **Sound effects** and **Music** on, or switch off the one you do not want.
 

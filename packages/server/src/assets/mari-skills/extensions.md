@@ -85,4 +85,4 @@ The create reads back `contentHash: "sha256:677e787ceec71951f8e9fd14182ad7b3bc87
 
 ## Where the detail lives
 
-`docs_read` takes one heading per call: `docs/extending/personal-extensions.md` — `Review and enable`, `Add a Marinara-rendered panel`; `docs/extending/writing-personal-extensions.md` — `Browser API reference`, `Context capabilities`, `Validation limits`. The security invariants are in a developer page `docs_read` does not open.
+`docs_read` takes one heading per call: `docs/extending/personal-extensions.md` — `Review an extension from Professor Mari`; `docs/extending/writing-personal-extensions.md` — `Add a Marinara-rendered panel`, `Browser API reference`, `Context capabilities`, `Validation limits`. The security invariants are in a developer page `docs_read` does not open.

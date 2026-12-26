@@ -42,6 +42,8 @@ A lorebook feeds the AI only when it is active in the open chat. There are three
 
 A lorebook cannot be both global and linked. With the switch off (**Off: only where it is linked below**), the text beside the switch says where it is active, for example **Not active anywhere yet**. Turning it on clears its character and persona links when you save.
 
+To give another lorebook the same links, click **Copy links** on the **Overview** tab, open the other lorebook, click **Paste links** and save. Pasting adds to the links that lorebook already has.
+
 An active lorebook still needs its **Enabled** switch on. For linking, see [Linking Lorebooks to Characters and Personas](linking-to-characters.md).
 
 ## The Book settings
@@ -62,7 +64,7 @@ Tokens are small pieces of text that models count; about three-quarters of a wor
 - **Enabled** (**Entries can activate**) turns the whole lorebook on or off. It is on by default.
 - **Active in every chat (global)** makes the lorebook active in every chat.
 - **Recursive** lets an activated entry's text trigger more entries. It is off by default.
-- **Vectors** lets entries also match by meaning. It is off by default, and keywords still work either way.
+- **Vectors** lets entries also match by meaning. A new lorebook starts with the value of **Vectors on for new lorebooks** in **Settings → Advanced → Features** (off by default), or with the choice you made in the **Create lorebook** window. Keywords still work either way.
 
 The **Semantic search (embeddings)** panel below the switches is covered in [Semantic Search for Lorebooks](semantic-search.md).
 
@@ -107,14 +109,14 @@ Below them, three icon buttons show their names when you hover over them.
 
 - **New** opens the **Create lorebook** window.
 - **Import** opens the **Import lorebook** strip at the top of the page, with the import options and a **Browse…** button. See [Importing and Exporting Lorebooks](import-export.md).
-- **Select** turns on multi-select, so you can export or delete several lorebooks at once.
+- **Select** turns on multi-select, so you can **Enable**, **Disable**, export or delete several lorebooks at once.
 
 Below the buttons:
 
 - **Search lorebooks** filters by name, description, linked character or persona names, and tags. `tag:name` works here too.
 - **Tags**, beside the search box, shows only lorebooks with all the tags you pick, or **Untagged**. See [Tags](../characters/library-organization.md#tags).
 - **Sort order** offers **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** and **Fewest tokens**. The size sorts use the estimated size of all of a lorebook's entries, disabled ones included, which each row also shows. With **Manual order**, drag lorebooks into place, or use <kbd>Alt</kbd>+<kbd>Up</kbd> and <kbd>Alt</kbd>+<kbd>Down</kbd>.
-- **New Folder** makes a library folder. Drag a lorebook onto it. On a phone, hold the lorebook, then drag. These folders are separate from the entry folders inside a lorebook. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
+- **New folder** makes a library folder. Drag a lorebook onto it. On a phone, hold the lorebook, then drag. These folders are separate from the entry folders inside a lorebook. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
 
 Each row has **Copy** (duplicates the lorebook) and **Delete** buttons. They appear when you hover over the row, and are always visible on mobile. A lorebook that is turned off shows an **OFF** badge. Click the picture to upload or replace it.
 
@@ -122,7 +124,7 @@ Each row has **Copy** (duplicates the lorebook) and **Delete** buttons. They app
 
 A category is a label for your library. It does not change when the lorebook activates. The tabs are **All**, **Active** (lorebooks relevant to the open chat), **World**, **Character**, **NPC**, **Spellbook** and **Other**. You can change a lorebook's category in **Book settings**, where **Other** is called **Uncategorized**.
 
-### Save a lorebook set
+## Save a lorebook set
 
 A lorebook set is a named group of lorebooks that you use together, such as the lorebooks for one setting. You pick the whole group at once instead of each lorebook. A set points to your lorebooks and does not copy them.
 
@@ -138,8 +140,6 @@ Pick a set in **Use a saved set**, above **Choose lorebooks**. The field appears
 - An agent's fixed source lorebooks, such as Knowledge Router's. See [Knowledge Sources: Retrieval and Router Agents](../agents/knowledge-sources.md#choose-the-sources).
 
 Picking a set replaces the lorebooks picked there. You can then add or remove lorebooks for that chat or agent, and the saved set does not change.
-
-To turn single entries on or off in one chat, open **Chat settings → Lorebooks** and click the pencil icon (**Edit lorebook entries**) next to a lorebook. Each entry's switch there changes only that chat. Other edits there change the lorebook itself.
 
 ## Related guides
 

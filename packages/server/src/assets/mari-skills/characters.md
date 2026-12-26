@@ -129,4 +129,4 @@ The create returns `ok:true` with `"readBack": {"status": "verified"}`: `firstMe
 
 ## Where the detail lives
 
-`docs_read docs/characters/creating-and-editing-characters.md` at `Card tab`, `Adding an avatar`; `docs_read docs/conversation/profiles.md` at `About Me`, `Writing an About Me with Professor Mari`.
+`docs_read docs/characters/creating-and-editing-characters.md` at `Personality & story`, `Add an avatar`; `docs_read docs/conversation/profiles.md` at `Write an About Me`, `Let a character change its own About Me`.

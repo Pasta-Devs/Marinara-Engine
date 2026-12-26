@@ -59,7 +59,7 @@ Open **Chat settings → Agents → Storyboards**.
 | **Automatic storyboard animations** | From Automatic generation | MP4 clips for every keyframe. |
 | **Keyframes per turn** | 3 (1 to 200) | Target number of frames. Short turns may produce fewer. |
 | **Animation clip duration** | 5 seconds (1 to 15) | Requested length of each clip. A service may clamp it. |
-| **Viewer display** | Floating | Draggable viewer, or full Game background. |
+| **Viewer display** | **Floating viewer** | **Floating viewer** (draggable) or **Game background**. |
 | **Illustration Planner** | Still Keyframes | Plans completed still illustrations. |
 | **Animation Planner** | Comic Page Animation | Plans animation-ready first frames and motion directions. |
 | **Use storyboard template** | On | Applies the selected final illustration formatter. |
@@ -130,7 +130,7 @@ Game checklist:
 - **Attach card appearance**: Off
 - **Send avatar references**: Off
 - **Use NovelAI character prompts**: Off
-- **Queue media generation requests**: On
+- **Queue image and video requests**: On
 - Tune the positive, negative and illustration tags as needed
 
 The pass-through template sends the planner's compact NovelAI tags without wrapping them in the normal prose formatter.
@@ -139,7 +139,7 @@ The pass-through template sends the planner's compact NovelAI tags without wrapp
 
 Chain: **Illustration Planner** Still Keyframes as the still-only fallback, **Animation Planner** LTX Simple Image-to-Video, **Storyboard illustration prompt** Storyboard First Frame, **Storyboard video prompt** Narration Passthrough, **Use storyboard template** On.
 
-On an 8 GB VRAM GPU, start with one keyframe at 480p. After it works, move toward three keyframes and higher sizes. For the ComfyUI connection, placeholders and full test, see [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md).
+On an 8 GB VRAM GPU, start with one keyframe at 480p. After it works, move toward three keyframes and higher sizes. For the ComfyUI connection, placeholders and full test, see [LTX 2.3 Storyboards in Game Mode](../media/ltx-2-3-storyboards.md).
 
 ## Roleplay Storyboards
 
@@ -225,10 +225,6 @@ For steadier characters:
 
 Every keyframe is a separate image job. Animated Storyboards add one video job per successful keyframe, so a three-frame animated Storyboard can make three image requests and three video requests. When you test a new service or local setup, start with still images and one keyframe. Raise the frame count, clip length and automatic interval only after the basic path works.
 
-## Games from the older Storyboard system
-
-Existing Game chats may hold settings from the older built-in Storyboard UI. Marinara keeps them as per-chat overrides when the package is installed, so an older game can behave differently from the current agent defaults. Open **Chat settings → Agents → Storyboards** and use each reset control to make a field follow the agent default again. These settings are migration data only. Generation still needs the package installed and on for the game.
-
 ## Troubleshooting
 
 ### Create storyboard is available but generation fails
@@ -257,6 +253,12 @@ A service job may have failed, timed out or hit a rate or content limit. If the 
 
 Turn on Debug mode and search the server log for `storyboard` to see the planner, compiled image prompt, reference selection and video prompt. Debug logs can contain private chat text, so sanitize them before sharing.
 
+<a id="games-from-the-older-storyboard-system"></a>
+
+### An older game ignores the agent defaults
+
+Existing Game chats may hold settings from the older built-in Storyboard UI. Marinara keeps them as per-chat overrides when the package is installed, so an older game can behave differently from the current agent defaults. Open **Chat settings → Agents → Storyboards** and use each reset control to make a field follow the agent default again. These settings are migration data only. Generation still needs the package installed and on for the game.
+
 ## Related guides
 
 - [Agents Overview](../agents/agents-overview.md)
@@ -265,4 +267,4 @@ Turn on Debug mode and search the server log for `storyboard` to see the planner
 - [Roleplay Mode: Getting Started](../roleplay/getting-started.md)
 - [Image Generation Providers](../media/image-providers.md)
 - [Scene Video Generation](../media/scene-video.md)
-- [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md)
+- [LTX 2.3 Storyboards in Game Mode](../media/ltx-2-3-storyboards.md)

@@ -96,7 +96,7 @@ When someone the tracker kept as a side character gets their own character card 
 
 To update a tracker now instead of waiting for the next message, click the circular-arrow button inside it. It re-runs only that tracker for the latest turn. The tooltip names the tracker, for example **Re-run world state tracker only**.
 
-To make a tracker run only when you ask, open **Chat settings → Agents → Trackers control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply. A chat that had the old **Manual Trackers** switch on shows every tracker turned on there.
+To make a tracker run only when you ask, open **Chat settings → Agents → Trackers control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply.
 
 While at least one tracker is manual, a refresh button appears: in the HUD row on a phone, and next to the Trackers window title on a computer. Click it to run the manual trackers for the current turn.
 

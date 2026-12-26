@@ -20,7 +20,7 @@ This is a rainy night with no theme: thin pale streaks over a dark blue wash. Th
 
 ## See the weather while you work
 
-You don't need to wait for the story to rain. You can set the weather yourself.
+You don't need to wait for the story to rain. You can set the weather yourself. The quickest way needs no agent: in a Roleplay chat, open **Chat settings → Background** and pick a **Weather effect**. To set the time of day and unusual weather too, use the **World State** tracker:
 
 1. Open **Library → Settings → Appearance** and check that **Dynamic weather effects** is on (under **Effects**) and **Reduce Ambient Animations & Effects** is off.
 2. Open a Roleplay chat, then open **Chat settings → Agents** and turn on **World State**.

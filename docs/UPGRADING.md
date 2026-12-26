@@ -14,7 +14,7 @@ Update Marinara Engine to a newer version, check for updates in the app, and go 
 | Termux on Android                | Run the launcher or use the Termux APK. See [Android (Termux)](#android-termux).  |
 | iPhone or iPad                   | Update the server device. See [iPhone and iPad](#iphone-and-ipad).                |
 
-The Windows installer, the `start.bat` and `start.sh` launchers and Termux are the earlier ways to run Marinara. They still work and update in this release, and a later release removes them. See [Move an existing install into an app](#move-an-existing-install-into-an-app).
+The Windows, `start.sh` and Termux rows are earlier ways to run Marinara. To switch to an app, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
 
 ## Back up first
 
@@ -146,6 +146,8 @@ git checkout -B staging origin/staging
 
 ## Move an existing install into an app
 
+The Windows installer, the `start.bat` and `start.sh` launchers and Termux still work and update in this release, and a later release removes them. The [manual setup from source](installation/macos-linux.md#manual-setup-without-the-launcher) stays.
+
 The apps copy your data. Your existing install stays as it is, so you can go back to it until you delete it.
 
 ### From the Windows installer or a launcher to the desktop app
@@ -232,28 +234,33 @@ Upgrading replaces the app code, not your data folder or the `marinara-data` vol
 
 - **Optional packages.** When you upgrade from a version that bundled first-party agents, maps, calls or Conversation games, the first start downloads their matching optional packages. Your selections, settings and history stay. Keep the server online for that first start. If the download source cannot be reached, Marinara tries again on the next start and does not delete anything.
 - **Guide language.** If you use a downloaded documentation language (**Settings → General → Language → Documentation language**), the first start after an update refreshes it. If it cannot be reached, Marinara keeps your installed pack, shows missing guides in English and tries again on the next start.
+- **Music & Sound Effects accounts.** When you upgrade from a version without this account type, each Audio account with generation turned on gains a separate Music & Sound Effects account. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech accounts and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated account is available and has the music or sound-effect option on. Otherwise pick another suitable account. Removing a migrated account does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
+- **Connected chats.** Links made before the **Out of character** / **Part of the story** choice keep working. They count as part of the story if **Time together** or **Allow character DMs** was on, and as out of character if not. See [Connected Chats](chats/connected-chats.md).
 - **Interface language.** UI language packs are a separate, manual download. On the first upgrade from bundled translations, the interface returns to English. Choose your language again in **Settings → General → Language**. Later updates keep downloaded packs. Use **Refresh language pack** for new translations. Missing translations show English.
 
-## Updating from 2.5.0
+<a id="updating-from-250"></a>
 
-The steps above are the same. A few changes affect a server that other devices or people use. Open the details if that is you.
+## Shared servers after an update
 
-<details>
-<summary>Changes for shared servers</summary>
+The update steps are the same for a server that other devices or people use. After updating from 2.5.0 or older, check these points:
 
-- **A reverse proxy or tunnel on the same computer.** Visitors that nginx, Caddy, Cloudflare Tunnel, Tailscale Serve or ngrok pass to Marinara now count as remote. Without a login they see the setup page, and backups and other protected actions need the admin secret. See [Reverse proxies and tunnels on the same computer](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
+- **A reverse proxy or tunnel on the same computer.** Visitors that nginx, Caddy, Cloudflare Tunnel, Tailscale Serve or ngrok pass to Marinara count as remote. Without a login they see the setup page, and backups and other protected actions need the admin secret. See [Reverse proxies and tunnels on the same computer](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
 - **Tailscale login bypass.** Direct connections to this computer's Tailscale address still skip the login. Other connections from `100.64.0.0/10` no longer skip it, and Tailscale Serve and Funnel visitors need a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
-- **Docker with a password or an allowlist.** With a login set (an app login or Basic Auth), the browser on the host computer is now asked for it too. The same happens with `TRUSTED_AUTH_PROXY`, unless the proxy is the one that connects. With only `IP_ALLOWLIST` set, the host browser is refused unless you list the container's gateway, so use a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
+- **Docker with a password or an allowlist.** With a login set (an app login or Basic Auth), the browser on the host computer is asked for it too. The same happens with `TRUSTED_AUTH_PROXY`, unless the proxy is the one that connects. With only `IP_ALLOWLIST` set, the host browser is refused unless you list the container's gateway, so use a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Chats and profiles moved to another install.** A chat log, chat setup or full profile no longer carries its **Discord mirror**, **DeepLX URL**, **DeepL API key** or **Intiface URL** to a different install. Enter them again there. Your own chat setups, and a full profile restored on the same install, keep them.
 - **Locked out after updating?** See [Locked out after updating](REMOTE_ACCESS.md#locked-out-after-updating).
 
-</details>
-
 ## Downgrading to an older version
 
-An older build cannot open data saved in a newer storage format. Version 2.5.4 uses storage format 13. Formats 8, 9 and 10 added MMD avatars, connection account links and GLB/FBX avatars. Format 11 stored personas as character cards. Format 12 moved those cards into the character table. Format 13 moved Chat Summary entries out of chat metadata. To return to 2.5.3, restore a full backup made before the upgrade.
+An older build cannot open data saved in a newer storage format. The storage format is a number for the way Marinara lays out your data on disk. It is separate from the version number and changes only when that layout changes. Version 2.5.4 uses storage format 13, and 2.5.3 cannot open it.
 
-The launcher skips an auto-update that would land on an incompatible version, and the in-app updater refuses to apply one. To go back to an older build, stop Marinara and restore a full backup made before you upgraded. The chat-file conversion command below cannot convert MMD avatar settings. Do not change the format number by hand.
+The launcher skips an auto-update that would land on an incompatible version, and the in-app updater refuses to apply one. To go back to an older build:
+
+1. Stop Marinara.
+2. Restore a full backup made before you upgraded. See [Backing Up and Restoring Marinara](data/backup-and-restore.md).
+3. Start the older build.
+
+Do not change the format number by hand. When your data reached format 12, Marinara kept the old persona files, including any earlier `.pre-v11` copies, in `storage/tables/personas.pre-v12/`.
 
 If your data is older than storage format 8, a one-command conversion can put chat files back in the old layout. See [Chats show no messages after switching to an older version](TROUBLESHOOTING.md#chats-show-no-messages-after-switching-to-an-older-version).
 

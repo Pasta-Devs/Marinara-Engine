@@ -46,7 +46,7 @@ Settings has ten tabs. On a tablet, **Touch gestures** sits at the end of **Gene
 | **Conversation** | **Conversation layout**, **Schedules & time zone** (the time zone every character's schedule follows, and **Character schedules**), **Conversation background**. See [Schedules](../conversation/schedules.md). |
 | **Roleplay** | **Tracker panel**, **Roleplay messages**, **Avatars**, **Visual Novel** |
 | **Game** | **Game text**, **Game art**, **Game assets**. See [Game Assets](../game/game-assets.md). |
-| **Media** | **Generation defaults**, **Image generation**, **Video generation**, **Prompt overrides**. Picture sizes (canvases), styles and image prompt templates are in **Library → Chat setups → Image settings**; **Image generation** here shows what is set and opens it. Until you install the Illustrator agent, this tab shows only **Download Illustrator agent**: its other sections (generation defaults, the media queue, prompt overrides) appear once the agent is installed. Making pictures from a chat or a gallery works without it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../prompts/prompt-overrides.md). |
+| **Media** | **Generation defaults**, **Image generation**, **Video generation**, **Prompt overrides**. Picture sizes (canvases), styles and image prompt templates are in **Library → Chat setups → Image settings**; **Image generation** here shows what is set and opens it. Until you install the Illustrator agent, this tab shows only **Download Illustrator agent**: its other sections (generation defaults, the media queue, prompt overrides) appear once the agent is installed. Making pictures from a chat or a gallery works without it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../media/prompt-overrides.md). |
 | **Data** | **SillyTavern import**, **Backup & restore**, **Recently deleted**, **Chat exports**, **Storage cleanup**, **Delete data**. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md) and [Clearing or Resetting Your Data](../data/clearing-data.md). |
 | **Advanced** | **Updates**, **Server**, **Timeouts & retries**, **Custom request parameters**, **Lorebooks**, **Security**, **Access**, **Multiplayer**, **Troubleshooting**. See [The Advanced tab](#the-advanced-tab). |
 
@@ -223,7 +223,7 @@ See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md) a
 | **Server** | **Restart server** | |
 | **Timeouts & retries** | How long to wait for slow backends, and **Retry failed provider calls** | [Server Configuration Reference](../CONFIGURATION.md) |
 | **Custom request parameters** | Reusable controls for provider-specific request fields | [Generation Parameters](../prompts/generation-parameters.md) |
-| **Lorebooks** | **Stable lorebook picks** and **Lorebook activation stats** | [Feature Switches](../configuration/features.md) |
+| **Lorebooks** | **Stable lorebook picks** and **Lorebook activation stats** | [Feature Switches](features.md) |
 | **Security** | The admin secret, **Allow custom Agent imports**, **Allow third-party extension imports** and **Load images from other websites in messages** | [Remote Access](../REMOTE_ACCESS.md#the-admin-secret-and-privileged-actions) |
 | **Access** | The remote login, **Open on a phone or tablet** (the address and a QR code), **Add a device** and what this server lets in | [Remote Access](../REMOTE_ACCESS.md) |
 | **Multiplayer** | Playing one chat together across devices (work in progress) | [Server Configuration Reference](../CONFIGURATION.md) |

@@ -529,8 +529,3 @@ export function resolveUiStyleChain(start: UiStyleProbe | null): UiStyleTargetId
   }
   return levels.reverse();
 }
-
-/** The level a click picks: the innermost one. */
-export function resolveUiStyleTarget(start: UiStyleProbe | null): UiStyleTargetId | null {
-  return resolveUiStyleChain(start).at(-1) ?? null;
-}

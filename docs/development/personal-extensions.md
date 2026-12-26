@@ -2,6 +2,8 @@
 
 Personal Extensions are disabled-by-default, hash-approved code with two isolated runtimes. Professor Mari drafts are the only extension class available by default. All other sources are External Extensions and require two independent operator gates.
 
+This page holds the maintainer invariants, routes and validation. The user flow is in [Personal Extensions](../extending/personal-extensions.md) and the author API, manifest and limits are in [Writing Personal Extensions](../extending/writing-personal-extensions.md).
+
 ## Security invariants
 
 Keep these properties true:
@@ -27,7 +29,7 @@ The gates are enforced in routes and runtime services. Hiding controls is not a 
 
 ## Storage and policy
 
-The `installed_extensions` file table stores metadata, executable code, `contentHash`, `approvedHash`, source, and up to ten prior executable revisions. Private extension settings use `app_settings` keys prefixed with `extension-storage:`. The Danger Zone opt-in uses `external-extensions-enabled`.
+The `installed_extensions` file table stores metadata, executable code, `contentHash`, `approvedHash`, source, and prior executable revisions up to the configured revision limit (0–10, default 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). Private extension settings use `app_settings` keys prefixed with `extension-storage:`. The Danger Zone opt-in uses `external-extensions-enabled`.
 
 Startup runs `preparePersonalExtensionTrust`. A legacy row without a hash is retained but disabled and unapproved. A row whose stored hash no longer matches its executable fields is also disabled and re-fingerprinted.
 
@@ -39,11 +41,14 @@ The management surface is under `/api/personal-extensions`:
 
 - `GET /policy` returns both gate states and server sandbox availability.
 - `PATCH /policy/external` changes the Danger Zone opt-in and refuses `true` unless the `.env` gate is open.
+- `GET /revision-history` and `PATCH /revision-history` read and change the revision limit. Lowering it prunes older revisions and returns `409 confirmation_required` until the request confirms the removal.
 - `GET /` lists Professor drafts plus external drafts only when both gates are open.
 - `POST /` imports an External Extension and is rejected unless both gates are open.
 - `PATCH /:id` edits or disables a draft.
 - `POST /:id/approve` approves the exact current hash, applies the external gate, and refuses Server approval without a supported OS sandbox.
 - `POST /:id/rollback` restores a prior disabled revision.
+- `GET`, `PATCH` and `DELETE /:id/storage` broker the extension's private storage.
+- `POST /:id/context` returns the permission-bounded Character and Persona fields for the given active chat.
 - `DELETE /:id` deletes the extension and private settings.
 
 Approved Browser runtime metadata is read from `GET /runtime/client`. Sandboxed code is served by `GET /:id/sandbox.html?hash=...`. Full page code and CSS are served by `GET /:id/page-runtime.js?hash=...` and `GET /:id/page-style.css?hash=...`. Every endpoint requires the exact hash to remain enabled, approved, and allowed by policy; the page endpoints additionally require an external source and `full_page_access`.
@@ -82,7 +87,7 @@ The client derives the snapshot from `useChatStore` and posts it when the active
 
 `characterId` is a single-chat convenience and remains `null` for group chats; `characterIds` contains every active participant. `personaId` is available only with `read_active_persona`. With no active chat, `chatId`, `characterId`, `personaId`, and `persona` are `null`, while `characterIds` and `characters` are empty. Extensions can safely use the identifiers as keys in their own private storage.
 
-`read_active_characters` allows `characters` to contain only the active cards' `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe`, and `conversationDisplayName`. `read_active_persona` allows `persona` to contain only `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe`, and `conversationDisplayName`. The server derives both sets from the active chat, applies per-field and aggregate bounds, and never accepts a client-supplied record ID as proof of scope.
+`read_active_characters` and `read_active_persona` add the allowlisted fields listed in the author guide's [Use active chat context](../extending/writing-personal-extensions.md#use-active-chat-context) section; keep that list and the allowlist in `personal-extension-context.ts` in sync. The server derives both sets from the active chat, applies per-field and aggregate bounds, and never accepts a client-supplied record ID as proof of scope.
 
 Capabilities are declared in the extension payload, persisted with every revision, displayed in Settings and the approval dialog, and included in the executable hash. The host first sends the ID-only snapshot, then enriches it through the approved extension-specific broker. The Worker independently drops undeclared records, rejects Character records whose IDs are not in `characterIds`, bounds the payload again, and freezes the result.
 
@@ -95,16 +100,7 @@ Capabilities are declared in the extension payload, persisted with every revisio
 - `panel`: an entry that opens Marinara's trusted Extensions side panel.
 - `command`: an entry in the Command Center that activates an existing `button`, `menu-item`, or `panel` from the same extension revision.
 
-Commands contain `targetContributionId` and have no `onActivate` or `onEvent` callback. The host resolves the target by extension ID, content hash, and contribution ID. A missing target or a target from another revision fails closed. For example:
-
-```js
-marinara.ui.registerContribution({
-  id: "open-weather",
-  kind: "command",
-  label: "Open weather controls",
-  targetContributionId: "weather-panel",
-});
-```
+Commands contain `targetContributionId` and have no `onActivate` or `onEvent` callback. The host resolves the target by extension ID, content hash, and contribution ID. A missing target or a target from another revision fails closed. The author-facing examples are in [Writing Personal Extensions](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel).
 
 Side-panel buttons accept `position: "header"`, `"before-content"`, or `"after-content"`. Top-bar buttons omit `position`. Icons are bounded kebab-case names from Marinara's Lucide icon catalog; unsupported names fall back to the puzzle icon.
 

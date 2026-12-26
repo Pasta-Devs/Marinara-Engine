@@ -22,11 +22,11 @@ The agent now appears under **Your agents** on the **Agents** page. To use it, o
 
 **Pipeline Phase** sets when the agent runs.
 
-- **Pre-Generation**: before the reply. It can add context or change the prompt.
+- **Pre-generation**: before the reply. It can add context or change the prompt.
 - **Parallel**: at the same time as the reply. It cannot see the finished reply.
 - **Post-Processing**: after the reply. It can read the reply and, for some result types, edit it.
 
-Some result types force a phase. **Text Rewrite** switches to **Post-Processing**. **Prompt Patch** and **Character Activity** switch to **Pre-Generation**.
+Some result types force a phase. **Text Rewrite** switches to **Post-Processing**. **Prompt Patch** and **Character activity** switch to **Pre-generation**.
 
 Post-Processing agents also get a **Turn Data Access** section with two toggles, **Pre-generation injections** and **Parallel agent results**. Turn them on to let the agent read what other agents produced in the same turn.
 
@@ -63,7 +63,7 @@ Types that need no ability:
 Types that need **Edit messages**:
 
 - **Text Rewrite**: replaces the message text after the reply.
-- **Interactive Choices**: adds continuation choices to the message.
+- **Interactive choices**: adds continuation choices to the message.
 
 Types that need **Edit trackers**:
 
@@ -75,16 +75,16 @@ Types that need **Edit trackers**:
 Other types, each with its own ability:
 
 - **Lorebook Update** (Edit lorebooks): creates or updates lorebook entries.
-- **Image Prompt** (Image generation): asks the image generator to draw a scene.
+- **Image prompt** (Image generation): asks the image generator to draw a scene.
 - **Prompt Patch** (Main prompt edits): adds, prepends or replaces prompt sections.
 - **Frontend Style** (Frontend styling): applies a temporary styling effect.
-- **Background Change** (Change chat backgrounds): picks and saves an available background.
-- **Sprite Change** (Change character sprites): changes expressions shown in chat.
-- **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): control playback.
-- **Haptic Command** (Control haptic devices): sends a bounded command to a haptic device.
-- **About Me Update** (Edit About Me details): updates chat-specific About Me text and proposes public edits.
-- **Character Card Creation** (Create character cards): proposes one editable character card for your approval.
-- **Character Activity** (Choose active chat characters): selects the character cards used for the current reply. It runs before the reply and must select at least one attached character.
+- **Background change** (Change chat backgrounds): picks and saves an available background.
+- **Sprite change** (Change character sprites): changes expressions shown in chat.
+- **Spotify control**, **YouTube control**, **Local music control** (Control media playback): control playback.
+- **Haptic command** (Control haptic devices): sends a bounded command to a haptic device.
+- **About me update** (Edit About Me details): updates chat-specific About Me text and proposes public edits.
+- **Character card creation** (Create character cards): proposes one editable character card for your approval.
+- **Character activity** (Choose active chat characters): selects the character cards used for the current reply. It runs before the reply and must select at least one attached character.
 
 ### Controls for image agents in a chat
 
@@ -131,6 +131,7 @@ When someone adds the agent to a chat, a **Prompt Mode** dropdown lists your opt
 - **Agent Budget**: **Chat history** is how many recent messages the agent reads (default 5). **Max Output Tokens** is the output room reserved (default 4096, from 128 to 32768).
 - **Add as Prompt Section**: exposes the agent's latest output as a section you can place in a prompt preset.
 - **Context Sources**: what the agent reads besides its instructions. **Characters** and **Persona** each have three choices: **Off**, **Full card** or **Public summary**. **Public summary** sends only the name and the card's **Public summary** field. If that field is empty, only the name is sent. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card). When several agents share one request, each source uses the widest choice among them: **Full card**, then **Public summary**, then **Off**.
+- **Previous output** (under **Context Sources**): the agent reads its own last successful output. With **JSON context output**, return `{"text":"main prompt content","agent-context":"private continuation context"}`. Only `text` goes into the main prompt. **Hide output as spoilers** keeps saved outputs collapsed. Regenerations leave out the replaced turn, and deleted messages or inactive swipes cannot supply context.
 
 Macros such as `{{user}}` and `{{char}}` work in the **Prompt Template**. See [Macros](../prompts/macros.md).
 
@@ -168,7 +169,7 @@ To export one agent, choose **Export** in the **⋯** menu at the top of its edi
 External imports are locked by default.
 
 1. Open **Settings → Advanced → Security** and turn on **Allow custom Agent imports**. No `.env` change is needed.
-2. Open **Library → Agents**, click **Import agents** (the download icon next to **Starter kits**), choose **Choose Files** or **Choose folder**, and pick the agent files.
+2. Open **Library → Agents**, click **Import agents** (the download icon next to **Starter kits**), choose **Choose files** or **Choose folder**, and pick the agent files.
 3. Review the permission list Marinara shows. Approve only what the agent needs. Unchecked capabilities stay blocked.
 
 This lock affects only agents from files, folders or custom repositories. Agents you create and official agents from **Library → Agents** work normally. Each imported file gets a new custom identity, so it cannot replace an official agent.
@@ -221,6 +222,7 @@ Agents installed from Marinara-Agents render prompts the same way.
 ## Related guides
 
 - [Agents: AI Helpers for Your Chats](agents-overview.md)
+- [Agent Repositories and External Extensions](agent-repositories.md)
 - [Decision Models](../connections/decision-models.md)
 - [Downloadable Agents Reference](built-in-agents.md)
 - [Custom Tools](../extending/custom-tools.md)

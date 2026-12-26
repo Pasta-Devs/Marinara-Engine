@@ -54,9 +54,3 @@ function mergeSceneBreaks(paragraphs: string[], streaming: boolean): string[] {
   }
   return merged;
 }
-
-/** A blank line completes a VN paragraph; fenced code stays together. */
-export function latestRoleplayParagraph(content: string, streaming = false): string {
-  const paragraphs = splitRoleplayParagraphs(content, streaming);
-  return paragraphs[paragraphs.length - 1] ?? "";
-}

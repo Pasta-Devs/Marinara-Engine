@@ -18,13 +18,13 @@ It plays from three sources.
 | **YouTube** | A free Google API key | Free | Playback with no login and no Premium |
 | **Custom** | None | Free | Your own audio files |
 
-The active source shows as a small **Music Player** pinned in the top bar. On phones and narrow windows it becomes a small floating round widget you can drag.
+The active source shows as a small **Music player** pinned in the top bar. On phones and narrow windows it becomes a small floating round widget you can drag.
 
 You set up Music DJ in one shared place. Open **Library → Agents**, then **Music DJ**. You can also click the gear icon on the mini player (tooltip **Music DJ setup**).
 
 ### Choose a music source
 
-In the **Music DJ** editor, the **Music Player** field has three buttons: **Spotify**, **YouTube** and **Custom**. A line under them shows what is live, for example "Visible player: Spotify. Saved provider: Spotify." This choice is shared across the whole app, not saved per chat. The folder that **Custom** plays from can differ for each chat or character: see [Use a different folder for a chat or character](#use-a-different-folder-for-a-chat-or-character).
+In the **Music DJ** editor, the **Music player** field has three buttons: **Spotify**, **YouTube** and **Custom**. A line under them shows what is live, for example "Visible player: Spotify. Saved provider: Spotify." This choice is shared across the whole app, not saved per chat. The folder that **Custom** plays from can differ for each chat or character: see [Use a different folder for a chat or character](#use-a-different-folder-for-a-chat-or-character).
 
 ## Set up Spotify
 
@@ -124,9 +124,9 @@ The same **Apply to** choice appears when you add Music DJ to a chat. A chat's o
 
 ## Use the music player
 
-The **Music Player** is a pill in the top bar on desktop and a draggable widget on mobile. To show or hide it, open **Settings → General → Extras** and toggle **Music Player**. It is on by default. With it on and Music DJ not installed, the player reads **Download Music DJ Agent to configure** and offers a **Browse agents** button.
+The **Music player** is a pill in the top bar on desktop and a draggable widget on mobile. To show or hide it, open **Settings → General → Extras** and toggle **Music player**. It is on by default. With it on and Music DJ not installed, the player reads **Download Music DJ Agent to configure** and offers a **Browse agents** button.
 
-On a fresh profile the source starts as **YouTube**. Change it with the round source switch on the player (tooltip "Switch to ... player"), the **Music Player** buttons in the editor, or a chat's **Music DJ** settings.
+On a fresh profile the source starts as **YouTube**. Change it with the round source switch on the player (tooltip "Switch to ... player"), the **Music player** buttons in the editor, or a chat's **Music DJ** settings.
 
 The player shows the track's cover or thumbnail, title and artist or channel. Controls depend on the source.
 
@@ -164,9 +164,28 @@ A character can then name a song for Spotify, or describe a track for YouTube, a
 
 Marinara can also compose new instrumental music and sound effects, without Music DJ. Game Mode and Gacha Forge make both, and Roleplay's **Sound Cues** make sound effects. It needs a **Music & Sound Effects** connection from ElevenLabs, SunoAPI or your own compatible server. To add one, open **Library → Connections → New connection** and click **Music**. See [Adding a Music & Sound Effects connection](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-connection) and [Generated sound effects and music](../game/game-assets.md#generated-sound-effects-and-music).
 
+### Game music and sound effects on a compatible audio server
+
+1. In **Library → Connections → New connection**, click **Music**, then **Own music server**. Type the **Server address** and key, then click **Connect**. The connection's model editor opens. To change an existing **Music & Sound Effects** connection instead, open it with **Edit model** and choose **Custom compatible server**.
+2. Check the address and key, and enter the model for your music or sound-effect server.
+3. Set **Generation API format** and enter the endpoint paths your server provides. A blank path leaves that capability unavailable.
+4. Turn on **Music generation**, **Sound-effect generation**, or both.
+5. Select this connection in Game setup or the game's audio settings. Keep your speech connection selected separately in the voice settings of the **Voice** job (see [Text to Speech (TTS) Setup](tts-setup.md)).
+
+Endpoint paths are added to the connection's Base URL. For `http://localhost:8002/v1`, use `chat/completions` to reach `/v1/chat/completions`. Local HTTP endpoints need `TTS_LOCAL_URLS_ENABLED=true` in `.env`.
+
+Two API formats are supported:
+
+- **Prompt JSON → MP3 audio** posts `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }` and expects MP3 bytes. Game music uses the context track's duration (120 seconds by default). Sound effects ask for 5 seconds.
+- **Chat Completions → inline audio (ACE-Step compatible)** posts `model`, one user `messages` entry, `stream: false`, and `audio_config` with `duration`, `instrumental: true` and `format: "mp3"`. It accepts inline MP3 from `choices[0].message.audio`, either an ACE-Step audio URL array holding a base64 data URL or an object with base64 `data`. See the [ACE-Step compatible API contract](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md). Remote result URLs and asynchronous job APIs are not supported.
+
+Turn on only what your server implements. An OpenAI-compatible speech endpoint alone does not mean it supports music or sound effects. A service such as Infermatic must expose one of these formats or supply an adapter. For native ElevenLabs or SunoAPI generation, use that source under **Music & Sound Effects**. See [the connection reference](../connections/providers-reference.md#music--sound-effects).
+
+Generated context music is composed once per area or encounter tier and reused. Repeated sound effects use the audio cache. A generation error leaves the cache available for retry.
+
 ## Troubleshooting
 
-- **The mini player is missing**: turn on **Music Player** in **Settings → General → Extras**.
+- **The mini player is missing**: turn on **Music player** in **Settings → General → Extras**.
 - **Spotify plays nothing**: playback needs Spotify Premium and an active Spotify device. Open the desktop app on a device, or click **Enable Marinara player** on desktop.
 - **The Spotify login window fails on another machine**: use the "Browser couldn't reach the callback?" paste box, or set `SPOTIFY_REDIRECT_URI` on the server.
 - **YouTube search fails**: confirm **YouTube Data API v3** is enabled for your project and the key is not restricted by HTTP referrer. If you hit the daily quota, try the next day or use another key.

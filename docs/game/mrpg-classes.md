@@ -13,7 +13,7 @@ For how a fight plays on MRPG classes, see [Battles in an MRPG game](combat.md#b
 
 - Each character trains in two **trees** out of eight: a **primary tree** you choose, and a **sister tree** their temperament opens.
 - They start the game in the base class of their primary tree, at level 1.
-- Winning fights gives experience. A character's stats come from their **active class** and rise as that class gains levels.
+- Winning fights gives experience. A character's stats come from their **Active class** and rise as that class gains levels.
 - At class level 10 a class can be promoted to an advanced class, and at class level 20 to a master class. Levels stop at 30.
 - Outside battle, a character can switch to any class they have opened, and carry up to four skills from other classes they trained in.
 
@@ -122,7 +122,7 @@ Checks outside battle use the character's MRPG stats, the ones their active clas
 
 **Someone who joins a game under way.** A companion who joins after the game began comes in at the level the Game Master gives them. Most start low, and a seasoned fighter may start near the party's level. The Game Master can also give them faster growth in some stats, for a raw talent who will catch up, or better stats from the start, for someone already capable. A newcomer the Game Master says nothing about starts at level 1.
 
-**Guests in a shared game.** Each guest builds their own character when they join the room: a name, a description, a **character concept** for the Game Master, and the same **Game Mode** picks a card has (starting tree, strong stats and weak stat). Choosing one of your personas fills these in from it. Use the concept to tell the Game Master who your character is and how you would like them to come into the story. The Game Master fits the character into the story and picks their sister tree.
+**Guests in a shared game.** Shared games are off unless the server owner turns on multiplayer. See [Multiplayer](../settings/multiplayer.md). Each guest builds their own character when they join the room: a name, a description, a **character concept** for the Game Master, and the same **Game Mode** picks a card has (starting tree, strong stats and weak stat). Choosing one of your personas fills these in from it. Use the concept to tell the Game Master who your character is and how you would like them to come into the story. The Game Master fits the character into the story and picks their sister tree.
 
 - **A new game.** Everyone, host and guests, starts at level 1.
 - **A game under way.** The Game Master also sets the guest's starting level, growth and stats, as for any newcomer.
@@ -132,7 +132,7 @@ Each player's skill checks read their own character's stats.
 
 ## Move a Legacy game to MRPG
 
-A Legacy game keeps its Legacy sheets for as long as you want. To move it over, open the **Journal**, and on the **All** tab find the **MRPG classes** card. Select **Upgrade**.
+A Legacy game keeps its Legacy sheets for as long as you want. To move it over, open the **Journal**, and on the **Timeline** tab find the **MRPG classes** card. Select **Upgrade**.
 
 For each party member, the card shows:
 

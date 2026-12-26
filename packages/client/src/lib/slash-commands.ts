@@ -2129,5 +2129,3 @@ export function getSlashCompletions(partial: string, availability: SlashCommandA
     (command) => command.name.startsWith(prefix) || command.aliases?.some((alias) => alias.startsWith(prefix)),
   );
 }
-
-export { COMMANDS as SLASH_COMMANDS };

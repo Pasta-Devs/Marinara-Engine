@@ -13,12 +13,14 @@ Link a lorebook to a character or persona and it turns on by itself in the right
 
 Most of the time, link. Embed only when you plan to share the card with its lorebook.
 
-## The Lorebook tab in the editor
+<a id="the-lorebook-tab-in-the-editor"></a>
 
-The character editor and the persona editor both have a **Lorebook** tab.
+## The Lorebook section in the editor
+
+The character editor and the persona editor both have a **Lorebook** section.
 
 1. Open a character or persona for editing.
-2. Click the **Lorebook** tab. The **Lorebooks** section has two buttons, **New** and **Assign lorebook**.
+2. Open the **Lorebook** section. The **Lorebooks** part has two buttons, **New** and **Assign lorebook**.
 
 **New** creates a lorebook already linked to this character or persona, with its category set to **Character**. **Assign lorebook** links a lorebook you already have.
 
@@ -26,7 +28,7 @@ The character editor and the persona editor both have a **Lorebook** tab.
 
 Before you start: the picker lists only lorebooks whose **Category** is **Character**, for personas too. If a lorebook is missing, open it, set **Category** to **Character** in **Book settings** (the **Overview** tab in the classic layout), save, and try again.
 
-1. In the **Lorebook** tab, click **Assign lorebook**.
+1. In the **Lorebook** section, click **Assign lorebook**.
 2. Type part of the name in the search box.
 3. Click the lorebook. A check mark appears.
 4. Leave **Scope** on **All chats with** the name, or change it (see below).
@@ -52,7 +54,7 @@ To change scope later, click **Scope** on the row, adjust it, and click **Assign
 
 Before you start: assign the lorebook to the character first (see above).
 
-1. Open the character and click the **Lorebook** tab.
+1. Open the character and its **Lorebook** section.
 2. On the lorebook's row, click **Embed into card**.
 
 An **Embedded** badge appears on the row, and the entries now export with the card.
@@ -96,9 +98,11 @@ You can change what is active for this chat only.
 - The eye-off icon (**Disable in this chat**) hides an automatic lorebook here without unlinking it. It then shows a struck-through name and a **Disabled** badge.
 - The eye icon (**Enable in this chat**) turns it back on.
 
+To turn single entries on or off in one chat, click the pencil icon (**Edit lorebook entries**) next to a lorebook. Each entry's switch there changes only that chat. Other edits there change the lorebook itself.
+
 ### Lorebook token budget
 
-**Lorebook token budget** caps how many tokens of lorebook text this chat can add. The default is 8192, and 0 means no cap. It applies on top of each lorebook's own **Token Budget**. See [Lorebook Token Budgets and Recursion](token-budgets.md).
+**Lorebook token budget** caps how many tokens of lorebook text this chat can add. The default is 8192, and 0 means no cap. It applies on top of each lorebook's own **Token budget**. See [Lorebook Token Budgets and Recursion](token-budgets.md).
 
 ## Related guides
 

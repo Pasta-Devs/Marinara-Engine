@@ -6,7 +6,7 @@ Scene videos work in Roleplay and Game Mode chats. Conversation chats send video
 
 Game Mode and **Animate illustration** always start from a picture, so generate or upload one first. In Roleplay, `/video` and the Gallery's **Video** button follow Illustrator's **First frame** setting. With no First frame chosen, they need no picture.
 
-Scene videos use a separate kind of connection, **Video Generation**, not normal image generation. Finished clips are saved with the chat and shown in the Gallery, where you can pin, download or view them.
+Scene videos use a separate kind of connection, **Video generation**, not normal image generation. Finished clips are saved with the chat and shown in the Gallery, where you can pin, download or view them.
 
 ## Set up a video service
 
@@ -31,13 +31,13 @@ Each service fills in a default address and, where it applies, a default model. 
 
 **Google AI Studio** covers two families. **Gemini Omni** uses `gemini-omni-flash-preview`. **Google Veo** uses `veo-3.1-generate-preview`. The model you pick decides which runs.
 
-For **ComfyUI**, use `http://127.0.0.1:8188` and paste an API-format video workflow into **ComfyUI workflow (required)**. It is required. See [ComfyUI Workflow Setup](comfyui.md#comfyui-video-workflows) for placeholders and output nodes.
+For **ComfyUI**, use `http://127.0.0.1:8188` and paste an API-format video workflow into **ComfyUI workflow (required)**. See [ComfyUI Workflow Setup](comfyui.md#comfyui-video-workflows) for placeholders and output nodes.
 
-For **SwarmUI**, Marinara fills in `http://127.0.0.1:7801`. Paste an API-format video workflow into **ComfyUI workflow (required)**. It is required. SwarmUI cannot use the `%reference_image_name%` placeholders, so use `%reference_image%`. If your server requires an account, paste a Swarm Auth Token into **API key**.
+For **SwarmUI**, Marinara fills in `http://127.0.0.1:7801`. Paste an API-format video workflow into **ComfyUI workflow (required)**. SwarmUI cannot use the `%reference_image_name%` placeholders, so use `%reference_image%`. If your server requires an account, paste a Swarm Auth Token into **API key**.
 
 ### Make it the default video model
 
-To use a video model when a chat has none of its own, set the **Video** job on the **Jobs** page (**Jobs ›** under **Main model** on the **Connections** page). Chat settings shows it as **Default video provider**. Without a chat model and without a default, video actions warn you to pick one.
+To use a video model when a chat has none of its own, set the **Video** job on the **Jobs** tab (**Jobs ›** under **Main model** on the **Connections** page). Chat settings shows it as **Default video provider**. Without a chat model and without a default, video actions warn you to pick one.
 
 ### Video prompting instructions
 
@@ -71,7 +71,7 @@ If your Marinara server already has a public address, you can set an environment
 
 ## Make a video from the Gallery
 
-Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat settings** and expand **Gallery**. The Gallery has an **Images** tab and a **Videos** tab, each with a count.
+Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat settings** and expand **Gallery**. The Gallery has an **Images** tab and a **Videos** tab, each with a count. This is the chat's Gallery, not the Gallery on a character card (see [Character and Persona Galleries](../characters/galleries.md)).
 
 ### In Roleplay
 
@@ -101,7 +101,7 @@ If there is no picture, Marinara says "Add or generate a gallery image before ge
 2. Hover over the picture.
 3. Click **Animate illustration** (the film icon).
 
-With prompt review on, a window shows the exact compiled prompt, duration, aspect ratio and resolution for that picture. Your edit applies only to that clip. In Roleplay, the AI planning the motion reads as many recent messages as Illustrator does, ending at the reply the picture belongs to. Its reusable instructions are **Roleplay Gallery Animation Director** under **Settings → Media → Prompt overrides**.
+With prompt review on, a window shows the exact compiled prompt, duration, aspect ratio and resolution for that picture. Your edit applies only to that clip. In Roleplay, the AI planning the motion reads as many recent messages as Illustrator does, ending at the reply the picture belongs to. Its reusable instructions are **Roleplay gallery animation director** under **Settings → Media → Prompt overrides**.
 
 Each clip under **Videos** plays inline with its length and model name. Use **Pin video to chat** or **Download scene video**. With no clips, the tab reads **No videos yet**.
 
@@ -161,7 +161,7 @@ Each chat picks its own video model under **Chat settings → Agents → Scene v
 - **Roleplay** shows a **Scene videos** card ("Generate manual MP4 scene videos from gallery images"). It has one control, the video model list.
 - **Game Mode** shows a **Scene videos** card ("Generate MP4 scene videos from game illustrations") with more controls. The video model list picks the model. **Game video prompt** is the template that decides how the picture animates. The built-in default is **Cinematic Scene Video**. **Edit Video Prompt Presets** adds and edits your own copies for this chat.
 
-**Game video prompt** controls manual Gallery and Game Assets videos in Game Mode. Roleplay Gallery animations use **Roleplay Gallery Animation Director** instead. The Storyboard Agent has its own default **Storyboard video prompt**. Each chat can override it under **Chat settings → Agents → Storyboards**. Resetting returns to the Storyboard Agent default.
+**Game video prompt** controls manual Gallery and Game Assets videos in Game Mode. Roleplay Gallery animations use **Roleplay gallery animation director** instead. The Storyboard Agent has its own default **Storyboard video prompt**. Each chat can override it under **Chat settings → Agents → Storyboards**. Resetting returns to the Storyboard Agent default.
 
 When you create a Game Mode chat, the setup wizard has a video model picker on the **Features** step, after you turn on visual generation.
 
@@ -170,8 +170,8 @@ When you create a Game Mode chat, the setup wizard has a video model picker on t
 Some video defaults are app-wide. Open **Settings → Media** and find **Video generation** ("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls").
 
 - **Scene video fallback length**: used only when the selected video model has no length of its own. The default is 10 seconds. The range is 1 to 60.
-- **Video generation prompt overrides**: edit the reusable video prompt templates. **Roleplay Gallery Animation Director** sets the instructions sent to the Prompt model before a Roleplay Gallery clip. Its `${durationSeconds}` variable becomes the clip length.
-- **Videos per reply**: how many video messages Conversation characters can send in one reply, and how many clips Illustrator adds to one Roleplay reply. The default is 3. The range is 1 to 10. Each Conversation character sends at most one. It exists for group chats and for asking for several videos at once. Raise it to let more characters send a clip. Lower it to save requests. Clips past the limit are skipped. `/video` and the Gallery's **Video** button do not count.
+- **Video generation prompt overrides**: edit the reusable video prompt templates. **Roleplay gallery animation director** sets the instructions sent to the Prompt model before a Roleplay Gallery clip. Its `${durationSeconds}` variable becomes the clip length.
+- **Max videos per reply**: how many video messages Conversation characters can send in one reply, and how many clips Illustrator adds to one Roleplay reply. The default is 3. The range is 1 to 10. Each Conversation character sends at most one. It exists for group chats and for asking for several videos at once. Raise it to let more characters send a clip. Lower it to save requests. Clips past the limit are skipped. `/video` and the Gallery's **Video** button do not count.
 - **Animated expression length** belongs to animated portrait sprites. See [Animated Expressions](animated-expressions.md).
 
 ## Storyboards
@@ -204,6 +204,6 @@ Check that the connection has a valid API key and video access. Open the connect
 
 - [Animated Expressions](animated-expressions.md)
 - [Storyboard Agent Guide](../game/storyboard.md)
-- [LTX 2.3 Storyboards in Game Mode](../game/ltx-2-3-storyboards.md)
+- [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md)
 - [Supported AI Providers](../connections/providers-reference.md)
 - [Server Configuration Reference](../CONFIGURATION.md)

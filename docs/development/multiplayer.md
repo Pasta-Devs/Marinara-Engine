@@ -25,7 +25,7 @@ The guest's own trusted Engine connects to the host. TLS must pass certificate
 chain and hostname validation; the invitation additionally pins the host's
 certificate fingerprint. Verify that binding before sending a password or persona.
 Do not follow redirects, fall back to HTTP, disable certificate validation, or
-automatically configure router forwarding. The host can set `MULTIPLAYER_SSL_CERT` and `MULTIPLAYER_SSL_KEY` for the room. When both are empty, the listener uses the existing `SSL_CERT` and `SSL_KEY` pair. A partial override blocks hosting. See [HTTPS setup](../CONFIGURATION.md#prepare-the-hosts-https-address).
+automatically configure router forwarding. The host can set `MULTIPLAYER_SSL_CERT` and `MULTIPLAYER_SSL_KEY` for the room. When both are empty, the listener uses the existing `SSL_CERT` and `SSL_KEY` pair. A partial override blocks hosting. See [HTTPS setup](../settings/multiplayer.md#prepare-the-hosts-https-address).
 
 The guest view is trusted bundled code in an opaque-origin sandbox, with no
 network, downloads, navigation, storage, native bridge or administrative hooks.

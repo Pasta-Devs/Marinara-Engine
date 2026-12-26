@@ -36,7 +36,7 @@ The GM updates widget values as the story moves. If it misses an update, fix the
 1. Find the widget panel on the left or right edge of the screen.
 2. Click the pencil (**Edit**) button in the widget's header.
 3. Change the values in the editor window, for example the **Maximum value** on a bar.
-4. Click **Save Changes**.
+4. Click **Update Widget**.
 
 Click the widget header to collapse or expand its body.
 

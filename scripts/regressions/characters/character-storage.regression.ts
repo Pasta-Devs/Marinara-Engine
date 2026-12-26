@@ -22,7 +22,6 @@ import { createChatPresetsStorage } from "../../../packages/server/src/services/
 import {
   buildReferencedCharacterContext,
   buildReferencedPersonaContext,
-  extractPersonaReferenceIds,
   MAX_REFERENCED_CHARACTERS,
   MAX_REFERENCED_PERSONAS,
 } from "../../../packages/server/src/services/prompt/macro-context.js";
@@ -322,18 +321,6 @@ try {
   });
   assert.equal(activePersonaReferenceContext.references[referencedPersona.id], "Mari");
   assert.equal(activePersonaReferenceContext.content, "");
-  const knownPersonaIds = new Set(
-    Array.from({ length: 8 }, (_, index) => `KnownPersona${String(index).padStart(9, "0")}`),
-  );
-  const newPersonaId = "NewPersona00000000001";
-  assert.deepEqual(
-    extractPersonaReferenceIds(
-      [[...knownPersonaIds, newPersonaId].map((id) => `{{persona-${id}}}`).join(" ")],
-      knownPersonaIds,
-    ),
-    [newPersonaId],
-    "known Persona references must not consume the discovery cap",
-  );
   const macroLorebook = await lorebookStorage.create(
     createLorebookSchema.parse({
       name: "Active character references",
@@ -736,6 +723,23 @@ try {
   assert.equal(Object.keys(namesThenCard.references).length, MAX_REFERENCED_PERSONAS + 1, "every persona is named");
   assert.match(namesThenCard.content, /PERSONA_FIELDED_DESCRIPTION/u, "the names took no slot from the ninth card");
   assert.doesNotMatch(namesThenCard.content, /NAMED_PERSONA_/u);
+  // Nor do the personas whose cards an earlier pass added: eight of them leave a ninth persona its card.
+  const knownThenNew = await buildReferencedPersonaContext({
+    db,
+    sources: [...namedPersonas, fieldedPersona].map((persona) => `{{persona-${persona!.id}}}`),
+    chatMessages: [],
+    macroCtx: referenceMacroCtx,
+    wrapFormat: "xml",
+    chatId: "known-persona-reference",
+    includeLorebooks: false,
+    knownPersonaIds: namedPersonas.map((persona) => persona!.id),
+  });
+  assert.deepEqual(Object.keys(knownThenNew.references), [fieldedPersona.id], "only the new persona is named");
+  assert.match(
+    knownThenNew.content,
+    /PERSONA_FIELDED_DESCRIPTION/u,
+    "known Persona references must not consume the discovery cap",
+  );
   const noPersonaSlots = await buildReferencedPersonaContext({
     db,
     sources: [`{{persona-${fieldedPersona.id}.appearance}}`],

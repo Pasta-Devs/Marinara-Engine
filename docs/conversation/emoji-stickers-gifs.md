@@ -90,6 +90,8 @@ Any image in a Character Gallery or Persona Gallery can become an emoji or stick
 
 The tag button now shows the name. The same size limits apply, and an image that is too big shows a red error. To change it later, click the tag button again for **Rename**, a switch option such as **Switch to sticker**, or a remove option such as **Remove emoji**. The image also stays a normal gallery image.
 
+A gallery emoji or sticker is separate from the global pools in the message composer. If its name matches a global name, the gallery version wins in that chat. Names are not checked for uniqueness, so pick a distinct name for each image. Switching a sticker to an emoji checks the emoji size limit, so a sticker larger than 256 by 256 stays a sticker.
+
 ## Selection preferences
 
 Marinara tells the responding character which custom emojis and stickers it may use. To change how it picks them, click the gear **Selection preferences** at the top of the **Custom emojis** or **Stickers** tab. Both open the same setting, saved per chat.

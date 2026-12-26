@@ -1,6 +1,6 @@
 # Card CSS Theming Guide
 
-Card CSS gives a character or persona card its own look in chat. You embed CSS in the card's **Creator Notes**, and Marinara applies it to that character's messages. It can only style the chat, never the rest of the app. This guide is for card creators.
+Card CSS gives a character or persona card its own look in chat. You embed CSS in the card's **Creator notes**, and Marinara applies it to that character's messages. It can only style the chat, never the rest of the app. This guide is for card creators.
 
 ## Before you start
 
@@ -10,7 +10,7 @@ Terms used in this guide:
 - **Card CSS** is CSS embedded in a card. It themes that card's messages.
 - **Card theming** is the per-chat control that turns Card CSS on. It is in **Chat settings → Characters** (**Party** in Game).
 - A **selector** is the part of a CSS rule that picks which elements to style. A space between two selectors means "inside", so `.a .b` matches a `.b` inside an `.a`.
-- A **layout** is how messages are arranged. Conversation has **Linear** rows and **Bubbles**.
+- A **Layout** is how messages are arranged. Conversation has **Linear** rows and **Bubbles**.
 
 ## Quick Start
 
@@ -37,15 +37,15 @@ Here is a starter block to paste in step 2:
 
 You add CSS to the card, then turn it on in the chat.
 
-1. Open the character in the Character Editor and find **Creator Notes**. Personas have the same field in the Persona Editor.
-2. Paste the starter block into **Creator Notes** and save the card.
+1. Open the character in the Character Editor and find **Creator notes**. Personas have the same field in the Persona Editor.
+2. Paste the starter block into **Creator notes** and save the card.
 3. Open a chat with that character.
 4. Open **Chat settings**, then **Characters** (**Party** in Game).
 5. Choose **Exclusive** or **Chat** under **Card theming**. It starts on **Disabled**.
 
 The character's messages change right away.
 
-If it did not work: the **Disabled**, **Exclusive** and **Chat** buttons appear only when an active character in the chat has CSS in its **Creator Notes**. Persona CSS alone does not show them, so a persona's theme also needs one character in the chat with a `<style>` block. Check that your `<style>` block saved. In Roleplay chats, **Color character names in text** is in **Characters**, below **Add character**.
+If it did not work: the **Disabled**, **Exclusive** and **Chat** buttons appear only when an active character in the chat has CSS in its **Creator notes**. Persona CSS alone does not show them, so a persona's theme also needs one character in the chat with a `<style>` block. Check that your `<style>` block saved. In Roleplay chats, **Color character names in text** is in **Characters**, below **Add character**.
 
 The name glows pink and the text turns soft pink in every layout. The bubble rule adds a purple gradient with a pink border. `.mari-message-bubble` exists only in the **Bubbles** layout and in roleplay, so in the default **Linear** conversation layout the bubble rule does nothing.
 
@@ -59,7 +59,7 @@ For a test you cannot miss, use this rule. It targets the message text, which ex
 
 ## How Card theming works
 
-When a character with CSS in **Creator Notes** is active, Marinara reads every `<style>` block, removes anything dangerous (see [What you cannot style](#what-you-cannot-style)), scopes the CSS so it can only reach the chat, and injects it so its selectors override the app's own message styling.
+When a character with CSS in **Creator notes** is active, Marinara reads every `<style>` block, removes anything dangerous (see [What you cannot style](#what-you-cannot-style)), scopes the CSS so it can only reach the chat, and injects it so its selectors override the app's own message styling.
 
 You pick how it applies per chat in **Chat settings → Characters** (**Party** in Game).
 
@@ -140,7 +140,7 @@ Roleplay and Conversation share the same skeleton. Stick to the `mari-*` classes
 | `[data-card-css] p`, `[data-card-css] span` | Paragraphs and inline spans inside the text. |
 | `[data-grouped]` | Continuation messages from the same character. Conversation only. Use `[data-card-css]:not([data-grouped])` for the first message in a group. |
 
-To change the layout, open **Settings → Conversation → Conversation layout → Chat Layout**. In **Linear**, style `.mari-message-content` (the text) and `[data-card-css]` (the row), since there is no bubble.
+To change the layout, open **Settings → Conversation → Conversation layout → Chat layout**. In **Linear**, style `.mari-message-content` (the text) and `[data-card-css]` (the row), since there is no bubble.
 
 A styled bubble:
 
@@ -239,7 +239,7 @@ The sanitizer strips these for security.
 | Blocked | Why |
 | --- | --- |
 | `url(https://...)` | No network requests, to prevent tracking and data leaks. Only `url(data:...)` is allowed, for inline images and fonts. |
-| `@font-face` with external URLs | Only `data:` font sources are kept. The family name is renamed so it cannot override app fonts. |
+| `@font-face` with external URLs or `local()` | Only `data:` font sources are kept, and a rule that uses `local()` is dropped. The family name is renamed so it cannot override app fonts. |
 | `@import` | No loading external stylesheets. |
 | `:has()` selectors | They cannot probe elements outside the chat. |
 | Nested rules, `@scope` inside a rule, declarations placed directly in `@scope`, and selectors that start with `~` or `+` | Dropped, so card CSS cannot reach outside its scope. Write ordinary selectors. |
@@ -270,7 +270,7 @@ For a custom font, embed it with a base64 `data:` URI, or use a system font stac
 
 ## Showcase: Eldritch Grimoire
 
-This example touches the main hooks in every mode: glowing names, themed serif text, a ringed avatar, an animated roleplay bubble with a corner rune, a Conversation bubble, an eerie typing indicator and the game surface. Paste it into **Creator Notes**, then choose a Card theming mode in **Chat settings → Characters** (**Party** in Game). Set **Chat** for the game surface. Swap the colors, the `content` glyph and the fonts to make it your own.
+This example touches the main hooks in every mode: glowing names, themed serif text, a ringed avatar, an animated roleplay bubble with a corner rune, a Conversation bubble, an eerie typing indicator and the game surface. Paste it into **Creator notes**, then choose a Card theming mode in **Chat settings → Characters** (**Party** in Game). Set **Chat** for the game surface. Swap the colors, the `content` glyph and the fonts to make it your own.
 
 ```html
 <style>

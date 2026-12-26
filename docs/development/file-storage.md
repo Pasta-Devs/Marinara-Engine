@@ -47,6 +47,10 @@ The by-id card routes (`/api/characters/:id/...`) serve a card from either libra
 
 Format 11 and older kept personas in `personas`, `persona_card_versions`, `persona_images` and `persona_groups`. Those tables stay registered as `RETIRED_FILE_BACKED_TABLES` so the normal per-file recovery can load them, and `mergeLegacyPersonaTables()` folds them in once at startup, ids unchanged (`db/persona-library-migration.ts`). An id a character already uses blocks the start with the storage-blocked page before anything is written; otherwise the manifest is raised to 12, the rows are flushed into the character tables, `storage/persona-library-merge.done` records the merged keys, and each old directory is kept as `tables/<name>.pre-v12`. Profile backups still carry personas in the four persona tables, in their format-11 shape, so an older install can import them; importing maps them back (`services/backup/profile-card-tables.ts`).
 
+### Chat summary entries (format 13)
+
+`STORAGE_VERSION` is 13. Chat summary entries live in the `chat_summary_entries` table, one row per entry, sharded by `chatId`, instead of in the chat row's `metadata.summaryEntries`. `moveSummaryEntriesOutOfChatRows()` in `db/summary-entries-migration.ts` moves any entries still in chat metadata into rows, merged by entry id. It runs at every startup, not once, because a format-12 build writes entries back into the metadata after a downgrade. A failed chat is logged and retried on the next start. A format-12 build would show the compiled summary as one made-up entry, which is why the format was raised.
+
 ## Runtime model
 
 `createFileNativeDB()` in `packages/server/src/db/file-backed-store.ts` loads table snapshots into memory at startup. `db/file-table-store.ts` keeps the rows in memory and runs the queries and transactions without importing a Node module, and `platform/file-table-disk.ts` reads and writes the files. The server reads and changes those rows through the file-native operations exposed by `db/file-query.ts`. `db/file-schema.ts` supplies collision-safe table and column metadata for the definitions in `db/schema/`.

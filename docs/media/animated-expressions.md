@@ -2,7 +2,7 @@
 
 Animated expressions are short looping animations used as a character's portrait sprites. A sprite is the standing character art Marinara shows during a chat. A normal expression sprite is a still image, such as a happy face. An animated expression plays in its place and is saved as a GIF, an image file that loops a short animation on its own.
 
-Marinara makes one in two steps. It asks a **Video Generation** connection for a short clip of the expression, then converts the clip into a looping GIF on your computer. Once saved, it works like any other sprite. The downloadable **Expression Engine** agent shows it when the scene calls for that emotion. See [Character Sprites](../characters/sprites.md) and [Downloadable Agents Reference](../agents/built-in-agents.md).
+Marinara makes one in two steps. It asks a **Video generation** connection for a short clip of the expression, then converts the clip into a looping GIF on your computer. Once saved, it works like any other sprite. The downloadable **Expression Engine** agent shows it when the scene calls for that emotion. See [Character Sprites](../characters/sprites.md) and [Downloadable Agents Reference](../agents/built-in-agents.md).
 
 ## Before you start
 
@@ -58,3 +58,4 @@ Still sprites can have their background cleaned away so the character floats ove
 - [Character Sprites](../characters/sprites.md)
 - [Scene Video Generation](scene-video.md)
 - [Downloadable Agents Reference](../agents/built-in-agents.md)
+- [2D and 3D Avatars](../agents/avatars.md)

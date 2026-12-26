@@ -55,6 +55,8 @@ Each file must be JPG, PNG, GIF, WebP or AVIF, up to 20 MB. Marinara checks what
 - The folder chips **All folders**, **Favorites** and **Unfiled**, plus one chip per folder, filter by folder.
 - Under tags, **All** clears tag filters. Expand **Tags** and pick one or more tags. An image matches if it has any picked tag.
 
+- **Versions** (the layers button) shows once the library holds weather or time of day versions of a picture. Off, those versions sit under their plain picture. On, each one is a picture of its own in the grid, with its own **⋯** menu. See [Backgrounds Made by Illustrator](../media/scene-backgrounds.md).
+
 Click the star on an image to add it to your favorites. It does not change the default background.
 
 ### Find pictures by what they show

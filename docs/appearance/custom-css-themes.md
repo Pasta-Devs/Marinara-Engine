@@ -368,7 +368,7 @@ When **Tint menus with the accent color** is on in **Settings → Appearance**, 
 
 ## Styling floating panels
 
-On a computer, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections and Agents can float in their own window (see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). These windows are not chat windows, so the classes above don't reach them. A theme can use these:
+On a computer, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections and Agents can float in their own window (see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)). These windows are not chat windows, so the classes above don't reach them. A theme can use these:
 
 | Part | Class or attribute |
 | --- | --- |

@@ -15,7 +15,7 @@ Before you start: install the agent first. Open **Library → Agents**, find the
 1. Open the chat.
 2. Open **Chat settings** and find the **Agents** section.
 3. Turn on **Enable agents**. This is the master switch: when it is off, no agent runs in this chat.
-4. Click **Add Agent**, open the group the agent belongs to (such as **Writing help** or **Pictures & sound**, the same sections as on the Agents page) and choose it.
+4. Click **Add agent**, open the group the agent belongs to (such as **Writing help** or **Pictures & sound**, the same sections as on the Agents page) and choose it.
 
 The agents you added appear as active, each with a small remove button. You can add or remove agents at any time.
 
@@ -48,11 +48,11 @@ The choice belongs to this agent in this chat. Matching entries follow the norma
 
 ## When agents run
 
-Each agent runs at one point around your reply, called its **pipeline phase**. Every built-in agent has a default. You can change it in the agent editor.
+Each agent runs at one point around your reply, called its **Pipeline Phase**. Every built-in agent has a default. You can change it in the agent editor.
 
 | Phase | When it runs | Examples |
 | --- | --- | --- |
-| **Pre-Generation** | Before the reply. It can add context to the prompt. | Knowledge lookup |
+| **Pre-generation** | Before the reply. It can add context to the prompt. | Knowledge lookup |
 | **Parallel** | At the same time as the reply. It cannot change the reply. | Live audience reactions |
 | **Post-Processing** | After the reply. It can read the reply, and rewrite agents can edit it. | Most trackers, prose cleanup, images |
 
@@ -85,7 +85,7 @@ Each agent adds its own instructions and often its own model call. Marinara grou
 
 A readout above the agent list estimates the extra tokens and calls per turn. Tap the help icon beside it for details. It turns amber with a warning icon when the load is heavy. The real cost is higher, because chat history and character details go with every call.
 
-If you see the warning, remove agents you do not need or move some to a cheaper or local connection. A **Reasoning Effort** saved on a connection also applies to the agents that use it. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
+If you see the warning, remove agents you do not need or move some to a cheaper or local connection. A **Reasoning effort** saved on a connection also applies to the agents that use it. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
 
 ## Install and update agents
 
@@ -95,8 +95,8 @@ Open **Library → Agents**. It works on desktop and mobile.
 - **All sections** narrows the list to one section, such as **Apps**, **Chat games**, **Writing help** or **Trackers**, and **All modes** to one chat mode. **Search agents**, the sort menu and **List** / **Gallery** work on every list.
 - **Starter kits** installs a ready-made set of agents in one go. **New agent** starts a [custom agent](custom-agents.md).
 - Select an agent to see its description, download size, permissions, compatibility and **Version history**. Click **Get** to install it. The **⋯** menu offers **Uninstall**.
-- An agent made for a newer version of Marinara shows **Needs app update** instead of **Get**. Update the app, then get it. **Install all** skips it.
-- The **⋯** menu next to the title has **Update all**, **Install all**, **Refresh catalog** and **Uninstall all**.
+- An agent made for a newer version of Marinara shows **Needs app update** instead of **Get**. Update the app, then get it. **Install All** skips it.
+- The **⋯** menu next to the title has **Update all** (when updates exist), **Install All**, **Custom Sources** (when your server allows them, see [Agent Repositories and External Extensions](agent-repositories.md)), **Refresh catalog** and **Uninstall all**.
 
 The new chat form and **Chat settings → Agents** group installed agents in these same sections, plus **Custom agents** for ones you make. **Apps** are packages with their own Home tab, such as Noodle and Slurp. You use them on their own instead of adding them to a chat.
 
@@ -132,5 +132,6 @@ When you upgrade from an Engine version that bundled these features, Marinara do
 - [Downloadable Agents Reference](built-in-agents.md)
 - [2D and 3D Avatars](avatars.md)
 - [Creating Custom Agents](custom-agents.md)
+- [Agent Repositories and External Extensions](agent-repositories.md)
 - [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md)
 - [Roleplay HUD and Trackers](../roleplay/hud-and-trackers.md)

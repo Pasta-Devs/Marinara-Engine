@@ -463,8 +463,6 @@ IMPORTANT RULES FOR FETCH:
 </data_access>`;
 }
 
-export const MARI_ASSISTANT_PROMPT = buildMariAssistantPrompt();
-
 const now = () => new Date().toISOString();
 
 // The character avatar is stored in user databases and game NPCs, so this path stays stable. The file is

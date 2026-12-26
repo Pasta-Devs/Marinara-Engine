@@ -30,6 +30,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import {
+  LIBRARY_LEFTOVER_HEADER,
   resolveWorkspaceMutationVerification,
   workspaceMutationTargetForPath,
   type WorkspaceCommandResult,
@@ -587,6 +588,14 @@ const nestedMarker = {
   success: true,
 };
 assert.equal(resolveWorkspaceMutationVerification([nestedMarker]), "staged");
+// A line refused for a manifest in a library folder failed, but the card it left for another file still waits.
+const refusedLine = (after: string) => ({
+  ...stagedBash,
+  success: false,
+  output: `${LIBRARY_LEFTOVER_HEADER}${after}`,
+});
+assert.equal(resolveWorkspaceMutationVerification([refusedLine(stagedBash.output)]), "staged");
+assert.equal(resolveWorkspaceMutationVerification([refusedLine(echoForgery.output)]), "none");
 // The composition flattens the command string, so a newline smuggled into it
 // can never mint an engine line - pin the sanitizer at both composers.
 assert.match(flatAgentSource, /function engineLineText\(value: string\): string \{ return value\.replace\(/u);

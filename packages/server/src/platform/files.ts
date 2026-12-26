@@ -13,7 +13,6 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
-  rmSync,
   statfsSync,
   statSync,
   unlinkSync,
@@ -217,11 +216,6 @@ export async function removeEmptyFolder(path: string): Promise<void> {
 /** Removes a file; a missing file is no error, a folder is one. */
 export async function removeFileIfPresent(path: string): Promise<void> {
   await rm(path, { force: true });
-}
-
-/** Removes a folder and everything in it; a missing folder is no error. */
-export function removeFolderSync(path: string): void {
-  rmSync(path, { recursive: true, force: true });
 }
 
 /** Removes a folder and everything in it; a missing folder is no error. */

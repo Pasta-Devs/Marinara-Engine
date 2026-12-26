@@ -82,4 +82,4 @@ One `app_data` call per line, ids pinned by the example. A marker and a prompt s
 
 ## Where the detail lives
 
-`docs_read` takes one heading per call. In `docs/prompts/presets.md`: `Sections and markers`, then `Groups and section position`, then `Position and depth`, then `Wrap formats`, then `Assigning a preset to a chat`, then `Decision blocks and prompt caching`. In `docs/prompts/preset-variables.md`: `What preset variables are`, `Adding a preset variable`, `The Configure Preset Variables modal`, `The {{NAME}} catch-all`. In `docs/prompts/macros.md`: `Dynamic variables`, `Chat variables`.
+`docs_read` takes one heading per call. In `docs/prompts/presets.md`: `Sections and markers`, then `Groups`, then `Position and depth`, then `Wrap formats`, then `Assign a preset to a chat`, then `Decision blocks and prompt caching`. In `docs/prompts/preset-variables.md`: `The kinds of preset variable`, `Adding a preset variable`, `Answer the variables`, `Names that are not variables`. In `docs/prompts/macros.md`: `Dynamic variables`, `Chat variables`.

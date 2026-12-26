@@ -5,7 +5,6 @@
     "scripts/regressions/active-character-reference.regression.ts",
     "scripts/regressions/add-flow-keeps-typed-audio-address.regression.ts",
     "scripts/regressions/add-main-choice.regression.ts",
-    "scripts/regressions/add-model-search.regression.ts",
     "scripts/regressions/anthropic-safe-retry.regression.ts",
     "scripts/regressions/assembler-macro-budget.regression.ts",
     "scripts/regressions/assigned-chat-sweep.regression.ts",

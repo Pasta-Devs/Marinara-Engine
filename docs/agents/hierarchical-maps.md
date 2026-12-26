@@ -1,8 +1,6 @@
 # World Maps: Setup, Authoring, and Travel
 
-> **Current compatibility:** This guide matches World Maps **1.8.1**, which supports Marinara Engine **2.5.2 through 3.x** in Roleplay and Game chats.
-
-World Maps gives your story a map of places that can sit inside each other, such as a coast, a town, a district and an inn. Marinara always knows where the party is, and the AI uses that to stay consistent. To try it: install **World Maps** from **Library → Agents**, restart, then follow [Quick start](#quick-start).
+World Maps gives your story a map of places that can sit inside each other, such as a coast, a town, a district and an inn. It works in Roleplay and Game chats. Marinara always knows where the party is, and the AI uses that to stay consistent. To try it: install **World Maps** from **Library → Agents**, restart, then follow [Quick start](#quick-start).
 
 Instead of one free-text location, the world is a set of nested places:
 
@@ -419,7 +417,7 @@ Use **Export** from a chat, template, or shared-world editor to download the wor
 
 Review the listed lorebooks, entry count, estimated size, and expandable location-to-lore mapping before sharing the file. Complete lorebooks may contain private or unrelated notes.
 
-Leave **Include map artwork** enabled to bundle referenced location images and child-map backgrounds in the same file. Disable it when you want a smaller backup. Older `.hierarchical-map.json` files remain importable.
+Leave **Include map artwork** enabled to bundle referenced location images and child-map backgrounds in the same file. Disable it when you want a smaller backup. `.hierarchical-map.json` files also import.
 
 ### Import a map and restore portable lore
 

@@ -45,9 +45,20 @@ Before you start: add an image generation connection.
 1. Open **Images → Gallery** and click **Generate with AI**.
 2. Pick a **Type**, and edit the prompt if you want a different look or place.
    The **Style** line under the image model shows the art style the picture gets. Select **Change** to use another style for this picture only. See [Style for one picture](../media/style-profiles.md#style-for-one-picture).
+   When the model can work from pictures, **References** holds the pictures it is sent. See [Choose reference pictures](#choose-reference-pictures).
 3. For a sticker or emoji sheet, list the names in **Stickers to draw** or **Emoji to draw**, separated by commas. Up to 16 fit on one sheet.
 4. Click **Generate**.
 5. Click **Save as Background**, **Save Stickers** or **Save Emoji**, or **Save as Character Sheet**.
+
+### Choose reference pictures
+
+The **References** row is in this window and in the sprite generator. It starts with the character's avatar or character sheet where the picture type uses them.
+
+1. Click **Add**. Pick pictures under **Gallery**, or choose files under **Device**. You can also drop pictures anywhere on the window.
+2. Say what each picture is for: **Likeness**, **Outfit**, **Pose**, **Place**, **Style** or **Other**. Marinara adds that to the prompt, such as "Picture 2: outfit to wear".
+3. Drag the pictures to change their order.
+
+A model takes only so many pictures. The ones past its limit are marked **Not sent**. Drag one to the front to send it, or click **Remove extras**. A model that draws from the prompt only says so, and keeps your picks in case you change the model.
 
 ### Fix how a sheet was cut
 

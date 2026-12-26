@@ -70,6 +70,8 @@ For sprites to appear, all of these must be true:
 - At least one character, or the persona, is chosen as a sprite owner.
 - At least one sprite source is on.
 
+The first time you add the Expression Engine to a chat in the Classic display style, the card asks **Show sprites on a stage?** Click **Use the stage** to switch the chat to Visual Novel, where sprites stand above a text box that shows the reply a paragraph at a time. **Keep them behind** changes nothing. You can switch later with the display style on the same card.
+
 Searching Chat settings for a sprite setting, such as Expression avatars, in a chat without the Engine says so and offers **Add Expression Engine** (or **Get Expression Engine** when it is not installed).
 
 Open **Chat settings → Agents** and find the **Expression Engine** card:

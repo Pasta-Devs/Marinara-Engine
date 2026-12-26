@@ -19,9 +19,9 @@ Before you start, do the two steps in [Allow third-party imports](#allow-third-p
 1. Open **Library → Extensions**. Click **Import** for a `.zip`, `.json`, `.css` or `.js` file, or **Import folder** for a folder. In the classic layout these are **Import extension file** and **Import extension folder** under **External Extensions**.
 2. Open the new draft. It is disabled and shows its code and a hash, a short fingerprint of that exact code (Marinara uses SHA-256).
 3. Read the code and the **Requested access** list.
-4. Choose **Review and Run** only if you accept that exact version. The extension then shows as enabled.
+4. Choose **Review and run** only if you accept that exact version. The extension then shows as enabled.
 
-If it did not work: if **Import** opens **Third-party imports are off** instead of a file picker, one of the two steps is not done. Its **Open Security settings** button takes you to the second step. After you change `.env`, reload the page. See [Feature Switches](../configuration/features.md#server-switches-in-env) for when a restart is needed.
+If it did not work: if **Import** opens **Third-party imports are off** instead of a file picker, one of the two steps is not done. Its **Open Security settings** button takes you to the second step. After you change `.env`, reload the page. See [Feature Switches](../settings/features.md#server-switches-in-env) for when a restart is needed.
 
 ## Review an extension from Professor Mari
 
@@ -71,9 +71,9 @@ On Windows and Android there is no supported process sandbox, so Server Extensio
 
 ## Allow third-party imports
 
-Third-party imports are locked and hidden by default, because they run code written by other people. Two steps open them:
+Third-party imports are locked and hidden by default, because they run code written by other people. Two steps open them. The first is the host operator's permission, the second is your acceptance:
 
-1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file. Marinara picks the change up by itself; reload the page. See [Feature Switches](../configuration/features.md#server-switches-in-env).
+1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file. Marinara picks the change up by itself; reload the page. See [Feature Switches](../settings/features.md#server-switches-in-env).
 2. Open **Settings → Advanced → Security**, read the warning and turn on **Allow third-party extension imports**.
 
 > **Note:** These steps do not work when Marinara runs on your phone in the [Android app](../installation/android-app.md). The switch is not there. To use extensions from other people, connect the app to a Marinara on a computer: go to **Settings → Advanced → Engine in this app** and tap **Connect to another device**. Browser Extensions that Professor Mari writes for you on the phone do run.
@@ -90,8 +90,11 @@ Imports never carry approval and cannot enable themselves. Most Browser Extensio
 
 - Its code runs in Marinara's page, with no sandbox.
 - It can read chats and cards, use browser storage, make network requests and call Marinara's own APIs.
+- It needs both steps done and a separate warning acknowledgement.
 - Enable it only after you have inspected and trust that exact version.
 - Professor Mari's drafts cannot request it.
+
+The details for authors are in [Legacy and full page extensions](writing-personal-extensions.md#legacy-and-full-page-extensions).
 
 Legacy, profile-imported, manually stored and unknown-source records are also treated as external. They stay hidden, cannot be approved, and do not run until both steps are done.
 
@@ -101,7 +104,7 @@ If it did not work: if **Import** still opens **Third-party imports are off**, c
 
 ## Export, revisions and recovery
 
-Use an extension's export action to download a portable package. Exported and restored packages stay disabled. Restoring a revision also returns it to a disabled draft.
+Choose **Export** on an extension to download a portable package. Approval is never exported. Exported and restored packages stay disabled. Restoring a revision, importing a profile or restoring a backup also returns the extension to a disabled draft until you review it again.
 
 Each extension's page lists its saved versions under **Revisions**, each with **Restore**. In the classic layout, **Settings → Addons → Extension revision history** sets how many previous code versions are kept for every Personal and External Extension; the new layout has no control for this limit, and the one set there (10 by default) still applies. The default is **10**. Choose **0** to **10**, where **0** turns history off. Reducing the limit asks for confirmation before it permanently removes older revisions. Current code, approvals, enabled state and saved extension data are kept. Edits made through Professor Mari follow the same limit.
 

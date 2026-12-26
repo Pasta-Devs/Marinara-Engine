@@ -371,12 +371,6 @@ export async function memberCardSources(db: DB, memberIds: readonly string[], ch
   });
 }
 
-export function extractPersonaReferenceIds(sources: readonly string[], excludeIds?: ReadonlySet<string>): string[] {
-  return [...collectReferenceMentions(sources, PERSONA_REFERENCE_ID_PATTERN).keys()]
-    .filter((id) => !excludeIds?.has(id))
-    .slice(0, MAX_REFERENCED_PERSONAS);
-}
-
 function referencedCharacterSourceFields(data: CharacterData): string[] {
   const depthPrompt = data.extensions?.depth_prompt?.prompt;
   const convoBehavior = data.extensions?.convoBehavior?.instruction;

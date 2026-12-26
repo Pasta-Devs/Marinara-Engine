@@ -36,6 +36,10 @@
 //   the copy runs with no request;
 // - a copy that stops early twice, one that does not build and one of another version: the built-in Engine runs, the
 //   person is told once, and the change in the copy is still there;
+// - after all its installs and builds the copy has no change but the test's own. Made the copy of an earlier version, in
+//   which three lines were others, it is brought to this one: the built-in Engine runs at once, then the new copy with her
+//   changes to a server file and to the page, and the earlier one is gone;
+// - a change that does not fit: nothing is in place, the person is told which file it is, and source mode is off;
 // - with source mode off, a start loads none of its code.
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
@@ -60,6 +64,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
+import { changesIn } from "./source-changes.mjs";
+import { sha256 } from "./source-copy.mjs";
+import { renameTrying } from "./take-over.mjs";
 
 const packaged = resolve(process.argv[2] ?? "");
 assert.ok(existsSync(packaged), `${packaged} is missing: run node package.mjs first`);
@@ -214,6 +221,8 @@ async function start(args, standIn = true) {
       ...ownHome.env,
       ...PERSONS,
       ...(standIn ? { MARINARA_DESKTOP_SOURCE_FEED: feedAddress } : {}),
+      // The earlier copy goes a second after the start, not a minute.
+      MARINARA_DESKTOP_SOURCE_EARLY_MS: "1000",
     },
   });
 }
@@ -784,6 +793,105 @@ sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).webp(
   assert.deepEqual(await shown(), [], "it is said once");
   await quit();
   say("A copy that stops early, does not build or has another version left the built-in Engine running, told once.");
+
+  // ── An update of the app ──
+  const list = JSON.parse(readFileSync(join(tools, "source-files.json"), "utf8"));
+  assert.deepEqual(
+    (await changesIn(copy, list)).map(({ path, kind }) => `${path} ${kind}`),
+    ["packages/client/index.html changed"],
+    "nothing that the installs and the builds made counts as a change",
+  );
+  // An earlier version that had three lines in another way. A header in the archive says nothing of what a file holds.
+  const earlier = { version: "0.0.1", commit: "1".repeat(40) };
+  const HEALTH = "packages/server/src/routes/health.routes.ts";
+  const PAGE = "packages/client/index.html";
+  const earlierArchive = Buffer.from(archive);
+  /** The two files as the earlier version had them. @type {Record<string, string>} */
+  const then = {};
+  for (const [path, now, before] of [
+    [HEALTH, "// GET /api/health, registered", "// GET /api/health, REGISTERED"],
+    [HEALTH, "restartExitCode() !== null", "restartExitCode() !== NULL"],
+    [PAGE, "<title>Marinara Engine<", "<title>Marinara Motors<"],
+  ]) {
+    const file = earlierArchive.indexOf(Buffer.concat([Buffer.from(`top/${path}`), Buffer.alloc(1)]));
+    const size = Number.parseInt(earlierArchive.toString("latin1", file + 124, file + 135), 8);
+    const bytes = earlierArchive.subarray(file + 512, file + 512 + size);
+    const line = bytes.indexOf(now);
+    assert.ok(file > 0 && line >= 0 && now.length === before.length, `${path} has "${now}"`);
+    bytes.write(before, line);
+    then[path] = bytes.toString();
+    list.files[path] = [size, sha256(bytes)];
+  }
+  const earlierZip = gzipSync(earlierArchive, { level: 1 });
+  const earlierCopy = join(home, `${earlier.version}-${earlier.commit.slice(0, 8)}`);
+  /** Makes this version's copy the one of the earlier version, with her changes. @param {Record<string, string>} hers */
+  const makeEarlier = (hers) => {
+    renameTrying(copy, earlierCopy);
+    renameTrying(tools, `${earlierCopy}.tools`);
+    writeFileSync(join(`${earlierCopy}.tools`, "source-files.json"), JSON.stringify({ ...list, ...earlier }));
+    writeFileSync(join(`${earlierCopy}.tools`, "source.tar.gz"), earlierZip);
+    writeFileSync(join(`${earlierCopy}.tools`, "copy.json"), JSON.stringify({ ...earlier, state: "ready" }));
+    for (const [path, text] of Object.entries({ ...then, ...hers })) writeFileSync(join(earlierCopy, path), text);
+  };
+  makeEarlier({
+    [HEALTH]: then[HEALTH].replace("build: getBuildLabel(),", 'build: getBuildLabel(), smoke: "hers",'),
+    [PAGE]: then[PAGE].replace("<head>", `<head>${CHANGE}`),
+  });
+  asked.length = 0;
+  printed = 0;
+  step = "download";
+  const updateBefore = free();
+  freeLeast = updateBefore;
+  const updateAt = performance.now();
+  await start([]);
+  await until(readyServer, "a server is ready");
+  assert.equal((await servers())[0].copy, null, "the person has the built-in Engine at once");
+  await until(follow, "the Engine starts from the new copy", 45 * 60_000);
+  await follow();
+  assert.deepEqual(
+    (await servers()).map((server) => server.copy),
+    [null, copy],
+  );
+  assert.equal((await api("/health")).smoke, "hers", "her change to a server file runs");
+  const both = await page("/");
+  assert.ok(both.includes(CHANGE) && both.includes("<title>Marinara Engine<"), "the page has her change and the app's");
+  await chatIsThere();
+  assert.deepEqual(asked, [`/${commit}`], "the app asked for its own source, and for no other");
+  await until(() => !existsSync(earlierCopy) && !existsSync(`${earlierCopy}.tools`), "the earlier copy goes");
+  await until(async () => !("before" in (await call("sourceModeState")).copy), "the update is over");
+  assert.deepEqual(readdirSync(home).sort(), [basename(copy), basename(tools)]);
+  assert.deepEqual(await shown(), []);
+  await quit();
+  const updated = [
+    ["Update: the source, checked, with the changes on top", seconds(updateAt, times.download)],
+    ["Update: install", seconds(times.download, times.install)],
+    ["Update: build", seconds(times.install, times.build)],
+    ["Update: most taken on the disk meanwhile", mib(updateBefore - freeLeast)],
+  ];
+  for (const [what, value] of updated) say(`${what}: ${value}`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const rows = updated.map((row) => `| ${row.join(" | ")} |`).join("\n");
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `| Measure | Value |\n| --- | --- |\n${rows}\n\n`);
+  }
+  say("After an update of the app both changes were in the new copy, and the earlier copy was gone.");
+
+  // ── An update with a change that does not fit ──
+  makeEarlier({ [HEALTH]: then[HEALTH].replace("restartExitCode() !== NULL", "true") });
+  await start([]);
+  await until(readyServer, "a server is ready");
+  const misfit = await question();
+  say(`Asked: "${misfit.message}" "${misfit.detail.replaceAll(scratch, "<folder>").replaceAll("\n\n", " | ")}"`);
+  assert.equal(misfit.message, "Some changes do not fit the new version");
+  assert.ok(misfit.detail.includes(`do not fit version ${version}: ${HEALTH}. The app put nothing in place.`));
+  assert.equal(misfit.defaultId, 1, "an Enter meant for the page accepts nothing");
+  await press("Decline");
+  await until(async () => !(await call("sourceModeState")).work, "the update is over");
+  await isBuiltIn();
+  assert.equal(settings().sourceMode, false);
+  assert.ok(!existsSync(copy) && readFileSync(join(earlierCopy, HEALTH), "utf8").includes("canRestart: true"));
+  assert.equal((await servers()).length, 1);
+  await quit();
+  say("With a change that does not fit nothing was put in place, and the earlier copy stayed.");
 
   // ── Off ──
   await start(["--source-mode=off"]);

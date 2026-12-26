@@ -66,7 +66,7 @@ docker volume inspect PROJECT_marinara-data
 
 Replace `PROJECT_marinara-data` with the name the first command printed.
 
-Marinara also creates an empty settings file at `/app/data/.env` inside the volume on first start. Add server settings there. They survive restarts and image updates. See the [Server Configuration Reference](../CONFIGURATION.md).
+Marinara also creates an empty settings file at `/app/data/.env` inside the volume on first start. Add server settings there. They survive restarts and image updates. This is not the `.env` next to `docker-compose.yml`: Compose reads that one only to fill in the `${...}` values in `docker-compose.yml`, such as `PORT` and `TRUSTED_HOSTS`. Any other line in it does not reach Marinara. See the [Server Configuration Reference](../CONFIGURATION.md).
 
 Each time the container starts, it fixes the ownership of the data folder so the app can write to it. It starts as root, fixes ownership, then switches to a non-root user. This works for the volume and for a folder you mount from your computer.
 
@@ -104,7 +104,7 @@ Docker Desktop, OrbStack and rootless Docker (Docker without root) show every de
    docker compose up -d
    ```
 
-6. On the other device, open `http://YOUR_COMPUTER_IP:7860`. If you set `PORT`, use that port. The page asks for your login.
+6. On the other device, open `http://YOUR_COMPUTER_IP:7860`. If you set `PORT`, use that port. The page asks for your login. To find the computer's IP address, see [Find the address yourself](../REMOTE_ACCESS.md#find-the-address-yourself).
 
 If you leave out `BASIC_AUTH_USER` and `BASIC_AUTH_PASS`, the page asks for a one-time setup code instead. Find it in the logs, then type it on the page with a new username and password.
 
