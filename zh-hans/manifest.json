@@ -28,8 +28,8 @@
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "d07a6d9a6f75aed0d3d4eb76d5d2f48a5d3b399f7f23aa1853fde9eddb9d0076",
-      "bytes": 20742
+      "sha256": "b406cdb663bb971b628d2536304921565d4293b368a127064ab72acea4536699",
+      "bytes": 22792
     },
     {
       "path": "agents/advanced-memory.md",
@@ -308,8 +308,8 @@
     },
     {
       "path": "data/backup-and-restore.md",
-      "sha256": "9189750ad6472f2e32fcd494102e07794920d3022b4e7cc1733ce3f69e0b859a",
-      "bytes": 13585
+      "sha256": "37692482408fedca27c636b9b181dc96d4aeeeaf9e8836e189dcc890858bf685",
+      "bytes": 13622
     },
     {
       "path": "data/clearing-data.md",

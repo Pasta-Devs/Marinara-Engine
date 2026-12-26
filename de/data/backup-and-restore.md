@@ -148,6 +148,8 @@ Manche Einstellungen gehören zu der Installation, in der du sie gesetzt hast. E
 
 Beim Import werden bereits gesetzte Keys derselben Installation nicht gelöscht.
 
+<a id="move-to-a-new-computer"></a>
+
 ## Auf einen neuen Rechner umziehen
 
 1. Installiere Marinara auf dem neuen Rechner und starte es. Siehe [Installation](../INSTALLATION.md).
