@@ -992,11 +992,29 @@ function getCachedConnectionForGeneration(qc: QueryClient, connectionId: string 
   return list?.find((connection) => connection.id === connectionId);
 }
 
+/** Notes whether the connection that answers a chat's running generation is a model on this device, and says so. */
+export function followGenerationModel(qc: QueryClient, chatId: string, connectionId: string | null): boolean {
+  const onThisDevice = modelRunsOnThisDevice({
+    connectionId,
+    baseUrl: getCachedConnectionForGeneration(qc, connectionId)?.baseUrl,
+    pageHostname: window.location.hostname,
+  });
+  useChatStore.getState().setOnDeviceModelWriting(chatId, onThisDevice);
+  return onThisDevice;
+}
+
+/** The notice that another connection took a reply over, or null. `agents` marks an agent's own call. */
+export function readMainFallback(data: unknown): Pick<GenerationFallbackNotice, "connectionId" | "failed"> | null {
+  const notice = data as Partial<GenerationFallbackNotice> | null;
+  if (notice?.category !== "main" || notice.agents || !notice.connectionId) return null;
+  return { connectionId: notice.connectionId, failed: notice.failed };
+}
+
 /**
  * The connection a generation asks first, read from the cache in the server's order (run-generation.ts). Null, or an
  * id without a row such as "random", when only the server knows which one it is.
  */
-function getCachedGenerationConnectionId(
+export function getCachedGenerationConnectionId(
   qc: QueryClient,
   params: { chatId: string; connectionId: string | null; impersonate?: boolean; impersonateConnectionId?: string },
 ): string | null {
@@ -1005,8 +1023,9 @@ function getCachedGenerationConnectionId(
       qc.getQueryData<FeatureModelConnections>(connectionAccountKeys.featureModels())?.impersonateConnectionId
     : null;
   if (impersonatePick === undefined) return null;
-  const picked = impersonatePick || params.connectionId || getCachedChatForGeneration(qc, params.chatId)?.connectionId;
-  if (picked) return picked;
+  const chat = getCachedChatForGeneration(qc, params.chatId);
+  const picked = impersonatePick || params.connectionId || chat?.connectionId;
+  if (picked || !chat) return picked || null;
   // A chat without a Model of its own runs on Main, which can be the built-in model.
   const sidecar = useSidecarStore.getState();
   if (sidecar.config.useAsMainDefault && sidecar.modelDownloaded) return LOCAL_SIDECAR_CONNECTION_ID;
@@ -1519,12 +1538,7 @@ export function useGenerate() {
       let modelOnThisDevice = false;
       const followModel = (connectionId: string | null) => {
         if (useChatStore.getState().abortControllers.get(params.chatId) !== abortController) return;
-        modelOnThisDevice = modelRunsOnThisDevice({
-          connectionId,
-          baseUrl: getCachedConnectionForGeneration(qc, connectionId)?.baseUrl,
-          pageHostname: window.location.hostname,
-        });
-        useChatStore.getState().setOnDeviceModelWriting(params.chatId, modelOnThisDevice);
+        modelOnThisDevice = followGenerationModel(qc, params.chatId, connectionId);
       };
       let firstConnectionId = getCachedGenerationConnectionId(qc, params);
       followModel(firstConnectionId);
@@ -2204,9 +2218,9 @@ export function useGenerate() {
           if (event.type !== "thinking" && event.type !== "token") thoughts.flush();
           switch (event.type) {
             case "fallback_used": {
-              // Another connection took this reply over (api-client shows the notice). `agents` marks an agent's own call.
-              const notice = event.data as Partial<GenerationFallbackNotice> | null;
-              if (notice?.category === "main" && !notice.agents && notice.connectionId) {
+              // Another connection took this reply over (api-client shows the notice).
+              const notice = readMainFallback(event.data);
+              if (notice) {
                 // Without `failed` the first connection cannot answer at all, so every later turn asks this one.
                 if (!notice.failed) firstConnectionId = notice.connectionId;
                 followModel(notice.connectionId);

@@ -137,6 +137,17 @@ export function avatarDrawDue(clock: AvatarDrawClock, nowMs: number, options: Av
   return nowMs - clock.lastDrawMs >= 1000 / avatarTargetFps({ ...options, talking: clock.talking }) - 1;
 }
 
+/** A quiet avatar slowed down beside a writing model still starts to talk as soon as at its usual rate: between two
+ *  drawings it is asked whether it does, and then it counts as talking. */
+export function noticeAvatarTalking(
+  clock: AvatarDrawClock,
+  nowMs: number,
+  options: Omit<AvatarDrawBudget, "modelWriting">,
+  isTalking: () => boolean,
+): void {
+  if (!clock.talking && avatarDrawDue(clock, nowMs, options)) clock.talking = isTalking();
+}
+
 /** Adds one draw's time to the avatar's running average. */
 export function recordAvatarDrawCost(clock: AvatarDrawClock, costMs: number): void {
   clock.costMs = clock.costMs * 0.9 + costMs * 0.1;

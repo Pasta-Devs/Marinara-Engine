@@ -63,7 +63,10 @@ const until = async (done: () => boolean, what: string) => {
   assert.ok(done(), what);
 };
 
-const { useGenerate } = await import("../../../packages/client/src/hooks/use-generate.js");
+const { getCachedGenerationConnectionId, useGenerate } =
+  await import("../../../packages/client/src/hooks/use-generate.js");
+const { useBackgroundAutonomousPolling } =
+  await import("../../../packages/client/src/hooks/use-background-autonomous.js");
 
 const CHAT = "chat";
 const LOCAL = "local";
@@ -93,10 +96,14 @@ let send: ((...events: [type: string, data: unknown][]) => void) | null = null;
 let closeStream = () => {};
 /** What the next answer's header says when the asked connection could not be used. */
 let headerNotice: object | null = null;
+/** What the Engine answers to other requests, by the end of their address. */
+let answers: Record<string, unknown> = {};
 globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
   const url = String(input);
   if (!url.endsWith("/api/generate")) {
-    return new Response(url.includes("/messages") ? "[]" : "{}", { headers: { "content-type": "application/json" } });
+    const known = Object.keys(answers).find((address) => url.endsWith(address));
+    const answer = known ? answers[known] : url.includes("/messages") ? [] : {};
+    return new Response(JSON.stringify(answer), { headers: { "content-type": "application/json" } });
   }
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -273,6 +280,8 @@ await runNamedCases([
       const { config, modelDownloaded } = useSidecarStore.getState();
       useSidecarStore.setState({ config: { ...config, useAsMainDefault: true }, modelDownloaded: true });
       assert.equal(await writesLocally(null), true, "Main, the built-in model");
+      const notLoaded = getCachedGenerationConnectionId(client, { chatId: "not loaded", connectionId: null });
+      assert.equal(notLoaded, null, "a chat the page has not loaded can have any Model of its own");
       useSidecarStore.setState({ config, modelDownloaded });
       client.setQueryData(chatKeys.detail(CHAT), chat);
 
@@ -303,6 +312,65 @@ await runNamedCases([
       const localOff = await startReply(LOCAL, { category: "main", connectionId: CLOUD, reason: "off" });
       await until(() => !localModelWrites(), "a cloud fallback shares nothing with this device");
       await localOff.finish("Good evening.");
+    },
+  },
+  {
+    name: "an automatic reply in another chat counts as well",
+    async run() {
+      const AWAY = "away";
+      client.setQueryData(chatKeys.detail(AWAY), { id: AWAY, mode: "conversation", metadata: {}, connectionId: LOCAL });
+      answers = {
+        "/chats/autonomous-candidates": [{ id: AWAY }],
+        "/conversation/autonomous/check": {
+          shouldTrigger: true,
+          characterIds: ["a"],
+          autonomousIntentKey: "exchange_opener",
+          chainExchangeReplies: false,
+        },
+      };
+      // The server renderer runs no effects, so the poller's is kept and started here, its first wait skipped.
+      const renderer = (React as unknown as Record<string, { H: object }>)[
+        "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE"
+      ]!;
+      let startPolling!: () => () => void;
+      const Poller = () => {
+        const hooks = renderer.H;
+        renderer.H = { ...hooks, useEffect: (effect: typeof startPolling) => (startPolling = effect) };
+        useBackgroundAutonomousPolling();
+        renderer.H = hooks;
+        return null;
+      };
+      renderToStaticMarkup(React.createElement(QueryClientProvider, { client }, React.createElement(Poller)));
+      const realTimeout = globalThis.setTimeout;
+      let poll!: () => Promise<void>;
+      globalThis.setTimeout = ((run: typeof poll) => (poll = run)) as unknown as typeof setTimeout;
+      const stopPolling = startPolling();
+      globalThis.setTimeout = realTimeout;
+      const answered = async (fallback: object | null, local: boolean) => {
+        send = null;
+        headerNotice = fallback;
+        // The chat is free for another reply a moment after its last one.
+        for (let tries = 0; !send && tries < 500; tries++) await poll().then(() => sleep(5));
+        assert.ok(send, "the character writes on its own");
+        await until(() => localModelWrites() === local, `a model on this device writes it: ${local}`);
+      };
+      try {
+        await answered(null, true);
+        send!(["fallback_used", { category: "main", connectionId: CLOUD }]);
+        await until(() => !localModelWrites(), "the fallback connection took the reply over");
+        closeStream();
+        await until(() => !useChatStore.getState().abortControllers.has(AWAY), "the reply ends");
+
+        await answered({ category: "main", connectionId: CLOUD, reason: "off" }, false);
+        send!(["fallback_used", { category: "main", connectionId: LOCAL }]);
+        await until(localModelWrites, "the local fallback writes it now");
+        closeStream();
+        await until(() => !localModelWrites(), "the reply is over");
+      } finally {
+        stopPolling();
+        answers = {};
+        headerNotice = null;
+      }
     },
   },
   {

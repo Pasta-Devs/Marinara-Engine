@@ -15,7 +15,12 @@ import { showLocalMessageNotification, showNativeMessageNotification } from "../
 import { playConfiguredNotificationPing } from "../lib/notification-sound";
 import { captureChatMetadataVersion, chatKeys, chatListQuery, guardServerChatSnapshot } from "./use-chats";
 import { characterKeys } from "./use-characters";
-import { upsertPersistedMessages } from "./use-generate";
+import {
+  followGenerationModel,
+  getCachedGenerationConnectionId,
+  readMainFallback,
+  upsertPersistedMessages,
+} from "./use-generate";
 
 interface AutonomousCheckResult {
   shouldTrigger: boolean;
@@ -226,6 +231,8 @@ export function useBackgroundAutonomousPolling() {
 
                 const abortController = new AbortController();
                 useChatStore.getState().setAbortController(chat.id, abortController);
+                const firstConnectionId = getCachedGenerationConnectionId(qc, { chatId: chat.id, connectionId: null });
+                followGenerationModel(qc, chat.id, firstConnectionId);
                 // Use streamEvents to drain the SSE — tokens aren't needed for background chats
                 try {
                   for await (const event of api.streamEvents(
@@ -247,6 +254,11 @@ export function useBackgroundAutonomousPolling() {
                     if (eventType === "error") {
                       streamFailed = true;
                       break;
+                    } else if (eventType === "fallback_used") {
+                      const fallback = readMainFallback(streamEvent.data);
+                      if (fallback && useChatStore.getState().abortControllers.get(chat.id) === abortController) {
+                        followGenerationModel(qc, chat.id, fallback.connectionId);
+                      }
                     } else if (eventType === "message_saved") {
                       const savedMessage = streamEvent.data as Message;
                       if (savedMessage?.id && savedMessage.chatId === chat.id) {
