@@ -7334,6 +7334,40 @@ strong {
   animation: mari-writing-caret 1s steps(1, end) infinite;
 }
 
+/* The three dots shown until a reply's first words (PendingTypingDots). Their resting look, 45, 65 and 85 percent,
+   moves along the row in three steps, so it draws two frames a second like the caret above (a smooth fade draws every
+   frame). It is the only motion a phone shows during the wait, so the lists that freeze loops there and while a reply
+   generates leave it out, and so does the idle rest: the wait can outlast 30 seconds without input.
+   :where() keeps a card's own .mari-typing-dots rules ahead. */
+@keyframes mari-waiting-dots {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  33.33% {
+    opacity: 0.85;
+  }
+  66.66% {
+    opacity: 0.65;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(html:not([data-marinara-reduced-effects="true"], [data-marinara-effects-paused="true"]))
+    .mari-pending-typing-dots:where(:not([data-still]))
+    > span {
+    animation: mari-waiting-dots 1.5s step-end infinite;
+  }
+
+  .mari-pending-typing-dots > span:nth-child(2) {
+    animation-delay: -1s;
+  }
+
+  .mari-pending-typing-dots > span:nth-child(3) {
+    animation-delay: -0.5s;
+  }
+}
+
 /* Phones reserve continuous compositing for meaningful live content.
    Loading and progress animations remain active. */
 @media (hover: none) and (pointer: coarse) {
