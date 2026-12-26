@@ -117,7 +117,7 @@ These rules are for agents. See `CONTRIBUTING.md` for the general contributor wo
 - Before starting issue work, check for an existing issue-linked branch, open PR, draft PR, or project board item so multiple agents do not duplicate effort.
 - When starting work on an issue, tag or identify the GitHub user or agent owning that issue/PR on the single issue so ownership is visible before implementation proceeds.
 - Assign every issue and PR you open to yourself. If your account cannot assign, mention `@SpicyMarinara` in the description instead.
-- Start every issue title with its prefix (`[Issue]:`, `[Feature]:`, `[Tracking]:` or `[docs-i18n]`) and pass the matching type label to `gh issue create` (`--label bug`, `--label enhancement`, `--label tracking` or `--label docs`), because `gh issue create` skips the issue forms, and the issue workflow that labels by prefix runs only from `main`, so it misses issues filed before the next promotion.
+- Start every issue title with its prefix (`[Issue]:`, `[Feature]:`, `[Tracking]:` or `[docs-i18n]`) and pass the matching type label to `gh issue create` (`--label bug`, `--label enhancement`, `--label tracking` or `--label docs`), because `gh issue create` skips the issue forms.
 - Do not title an issue with a pull request prefix such as `fix:` or `feat:`, because an issue titled that way gets no type label. See `CONTRIBUTING.md § Labels`.
 - Start every pull request title with a conventional prefix (`fix`, `feat`, `docs`, `test`, `chore`, `perf`, `refactor` or `ci`, optionally with a scope, as in `fix(client):`), because the pull request workflow sets the type label from it. See `CONTRIBUTING.md § Labels`.
 
