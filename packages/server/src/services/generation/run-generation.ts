@@ -212,6 +212,7 @@ import {
   DEFAULT_CONVERSATION_PROMPT,
   DEFAULT_GENERATION_PARAMS,
   extractLeadingThinkingBlocks,
+  unclosedThinking,
   formatSkillCheckResultSummary,
   unwrapConversationInstructions,
   findKnownModel,
@@ -937,6 +938,7 @@ import {
   supportsNativeToolCalls,
 } from "@marinara-engine/shared";
 import { planGameToolCalls } from "./game-tool-planning.js";
+import { gameBrokenTurn } from "../game/game-broken-turn.js";
 import { extractLeadingGmPlanning, stripStrayRuleLines } from "../game/gm-planning.js";
 import { countProfessorMariCommands, handleProfessorMariCommand } from "./professor-mari-command-runtime.js";
 import { handleTurnGameCommand } from "./turn-game-command-runtime.js";
@@ -10786,6 +10788,7 @@ export function createGenerationRunner(
 
           let contentReplaced = false;
           let gameOutcomeNarrationFailed = false;
+          let brokenTurn: ReturnType<typeof gameBrokenTurn> = null;
           let gameDiceTurnNotice: GameDiceTurnNotice | null = null;
           /** Live sheet state after any check in this turn bought something with a pool. Set by the
            *  check pass and read by the sheet-command pass, which is the order they happened in. */
@@ -10812,12 +10815,31 @@ export function createGenerationRunner(
             fullResponse = inlineThinking.content;
             contentReplaced = true;
           }
+          // A thinking block that never closed is a Game turn stopped while it still thought: no line of it is story.
+          let stoppedThinking = false;
+          if (chatMode === "game" && !input.impersonate) {
+            const open = unclosedThinking(fullResponse, customThinkingTags);
+            if (open !== null) {
+              stoppedThinking = true;
+              if (open) fullThinking = fullThinking ? `${fullThinking}\n\n${open}` : open;
+              fullResponse = "";
+              contentReplaced = true;
+            }
+          }
           // A Game Master (not the player's own impersonated line) that plans on the page instead ("Opening scene: ... / Plan: ...") keeps it out of the scene.
           if (chatMode === "game" && !input.impersonate && addressMode !== "gm") {
             const writtenPlan = extractLeadingGmPlanning(fullResponse);
             if (writtenPlan.planning) {
               fullThinking = fullThinking ? `${fullThinking}\n\n${writtenPlan.planning}` : writtenPlan.planning;
               fullResponse = writtenPlan.content;
+              contentReplaced = true;
+            }
+            brokenTurn = gameBrokenTurn(fullResponse, { thinkingLifted: !!writtenPlan.planning, finishReason });
+            // An authored introduction is given whole, and says nothing of why it stopped.
+            if (brokenTurn === "cut" && definedIntro?.mode === "defined") brokenTurn = null;
+            // The tag it stopped inside names nobody and does nothing, and hides the line it opens.
+            if (brokenTurn === "cut" && fullResponse.lastIndexOf("[") > fullResponse.lastIndexOf("]")) {
+              fullResponse = fullResponse.slice(0, fullResponse.lastIndexOf("[")).trimEnd();
               contentReplaced = true;
             }
           }
@@ -10993,8 +11015,13 @@ export function createGenerationRunner(
             }
           }
           // Game Mode promotes only the final reply's own provider thinking, never an earlier tool round's.
+          // Thinking that is plainly that ("**Assessing ...** I am ...") is no misplaced answer (company campaign, 12-23).
           const promotableThinking =
-            chatMode === "game" ? replyThinking.trim() : providerThinking.trim() || fullThinking.trim();
+            chatMode === "game"
+              ? stoppedThinking
+                ? ""
+                : extractLeadingGmPlanning(replyThinking.trim()).content.trim()
+              : providerThinking.trim() || fullThinking.trim();
           // Some OpenAI-compatible providers misplace the actual assistant text
           // in reasoning/thinking fields; thinkingOnlyReplyPromotable says when
           // that recovery applies (never to a cut-off Game Mode reply).
@@ -11026,8 +11053,14 @@ export function createGenerationRunner(
               providerThinking = "";
               replyThinking = "";
               contentReplaced = true;
+              // The thinking now is the reply, and is read as one ("I'm an AI assistant ...").
+              if (chatMode === "game" && !input.impersonate && addressMode !== "gm")
+                brokenTurn = gameBrokenTurn(fullResponse, { thinkingLifted: false, finishReason });
             }
           }
+          // Whatever the turn's tools still add to it, nothing was told.
+          if (chatMode === "game" && !input.impersonate && addressMode !== "gm" && !fullResponse.trim())
+            brokenTurn = "wordless";
           if (chatMode === "game") {
             const canonicalResponse = canonicalizeGamePartySpeakerLabels(fullResponse, canonicalGamePartyNames);
             if (canonicalResponse !== fullResponse) {
@@ -11533,6 +11566,8 @@ export function createGenerationRunner(
                 sendSseEvent(reply, { type: "game_outcome_narration_failed", data: { chatId: input.chatId } });
               }
               debugLog("[generate/game/raw] rewrite after rolls: %s", narration);
+              brokenTurn =
+                addressMode === "gm" ? null : gameBrokenTurn(narration, { thinkingLifted: false, finishReason });
               // What the draft spent to act at all, and what it traded, happen whatever the dice say,
               // even where the rewrite left them out or failed.
               narration = keepDraftCosts(
@@ -12235,12 +12270,14 @@ export function createGenerationRunner(
             // cap; the fix is a setting, not a retry (#5963).
             const emptyResponseMessage = gmVerbRefusals.length
               ? gmVerbRefusals.join("\n")
-              : describeEmptyModelResponse({
-                  finishReason,
-                  usage,
-                  maxTokens: sentOutputBudget(effectiveMaxTokensForSend, conn.maxTokensOverride),
-                  hadThinking: providerThinking.trim().length > 0 || fullThinking.trim().length > 0,
-                });
+              : stoppedThinking && finishReason !== "length"
+                ? "The Game Master stopped while it was still thinking and told nothing of the scene. Try again."
+                : describeEmptyModelResponse({
+                    finishReason,
+                    usage,
+                    maxTokens: sentOutputBudget(effectiveMaxTokensForSend, conn.maxTokensOverride),
+                    hadThinking: providerThinking.trim().length > 0 || fullThinking.trim().length > 0,
+                  });
             logger.warn(
               {
                 chatId: input.chatId,
@@ -12383,6 +12420,12 @@ export function createGenerationRunner(
                 conversationAssistantSaved = true;
               }
               await recordSavedAutonomousGeneration(targetCharId);
+              // The turn's state changes stand, but it stopped while still thinking and told nothing: say so.
+              if (chatMode === "game" && stoppedThinking)
+                sendSseEvent(reply, {
+                  type: "game_broken_turn",
+                  data: { chatId: input.chatId, kind: "wordless" },
+                });
               return {
                 savedMsg: anchoredMsg,
                 savedSwipeIndex:
@@ -12961,6 +13004,7 @@ export function createGenerationRunner(
             const extraUpdate = buildGenerationInfoExtra({
               chatMode,
               gameOutcomeNarrationFailed,
+              gameBrokenTurn: brokenTurn,
               marketWorldPlace,
               gameToolPlan,
               gameToolConnection,

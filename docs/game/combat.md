@@ -131,13 +131,15 @@ A Turn-Based battle has a front row and a back row on each side. A melee hit on 
 
 ### After the fight
 
-A won fight pays experience to everyone who fought (see [Levels and experience](mrpg-classes.md#levels-and-experience)), and the end panel shows each level gained, the stats that rose and any promotion now open. A lost or fled fight pays nothing. With **Permadeath** on, a party member who is down when the fight ends is gone for good.
+A won fight pays experience to everyone who fought (see [Levels and experience](mrpg-classes.md#levels-and-experience)). The victory screen lists the loot and experience the fight gave, and the end panel shows each level gained on its own row, with how much max HP and MP grew, the other stats that rose and any promotion now open. A lost or fled fight pays nothing. With **Permadeath** on, a party member who is down when the fight ends is gone for good.
 
 In an MRPG game, **Difficulty** decides how many and how tough the foes are, rather than multiplying their damage. On **Brutal**, foes can stand several levels above the party.
 
 ## Boss mechanics and loot
 
 Strong enemies can have boss mechanics, special rules the GM writes for that fight. A mechanic triggers on a schedule, such as every few rounds, or when the boss drops below a set health. It can hit your whole party, buff the boss or apply a status effect. When one triggers, **Combat Log** shows it so you can react.
+
+In an MRPG game, every boss also changes partway, once. When it drops below half its HP, it shakes off its ailments and fights another way. A quick boss gets faster but guards less, and an armoured one sheds its armour for speed. One that fights from afar or with spells readies a blow at the whole party for a turn, so you can guard or finish it first. A healer raises a shield.
 
 When you win, the enemies drop loot, which goes straight into the party's bags. Items have a rarity, from common to uncommon, rare, epic and legendary. Higher difficulty tilts drops toward rarer items and gives slightly more of them. A notification says what dropped, and the GM is told it is already in your bags.
 

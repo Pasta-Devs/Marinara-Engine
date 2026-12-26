@@ -25,6 +25,18 @@ export interface LeadingPlanningExtraction {
  * leaves empty content for the caller's normal no-output handling; the first non-plan paragraph stays behind.
  */
 export function extractLeadingGmPlanning(text: string): LeadingPlanningExtraction {
+  // Commands the turn opened with ("[world: ...][place: ...]**Assessing ...**") stay with the reply.
+  const commands = /^\s*(?:\[[a-z_]+:[^\]\n]*\]\s*)+/.exec(text)?.[0];
+  if (commands) {
+    const behind = extractThoughtSummary(text.slice(commands.length));
+    if (!behind.planning) return { content: text, planning: "" };
+    return { content: `${commands.trim()}${behind.content ? `\n\n${behind.content}` : ""}`, planning: behind.planning };
+  }
+  const summary = extractThoughtSummary(text);
+  if (summary.planning) {
+    const rest = summary.content.trim() ? extractLeadingGmPlanning(summary.content) : null;
+    return rest?.planning ? { content: rest.content, planning: `${summary.planning}\n\n${rest.planning}` } : summary;
+  }
   const paragraphs = text.trimStart().split(/(\n\s*\n)/);
   let planned = 0;
   // Paragraphs sit at even indexes, the blank lines between them at odd ones.
@@ -38,6 +50,96 @@ export function extractLeadingGmPlanning(text: string): LeadingPlanningExtractio
   if (!PLAN_ONLY_LABEL.test(planning)) return extractLabelledPlanBlock(text);
   return { content, planning };
 }
+
+/** A thought summary's bold title, always a doing: "**Analyzing current time and setting**". */
+const THOUGHT_TITLE = /^\s*\*\*\p{Lu}\p{L}+ing\b[^*\n\]"“”]{0,90}\*\*\s*$/u;
+/** The doings a thought summary's title names ("**Analyzing current time**", "**Navigating final roadside combat**"):
+ *  the desk's, never a scene's ("**Watching the Gate**", "**Running for Home**"). */
+const DESK_TITLE =
+  /^\s*\*\*(?:analy[sz]|assess|plann|recalculat|calculat|navigat|review|evaluat|determin|consider|draft|craft|refin|structur|finali[sz]|outlin|defin|establish|formulat|verify|check|confirm|integrat|synthesi[sz]|construct|prioriti[sz]|balanc|decid|interpret|examin|process|prepar|organi[sz]|incorporat|map|focus|ensur|build|writ|compos)ing\b/i;
+/** Words ending in -ing that name a thing, a time or a place, which a scene's own title opens with ("**Evening**"). */
+const ING_NOUN =
+  /^\s*\*\*(?:morning|evening|spring|king|ring|thing|nothing|something|everything|anything|wedding|building|ceiling|clearing|landing|offering|feeling|beginning|ending|gathering|meeting|crossing|opening|string|wing|sting|darling|duckling|sibling|lightning|dwelling|lodging|stocking|awning|railing|evensong|herring|pudding|bunting|sapling|inkling|hireling|underling|viking|ling|ming|beijing|nanjing|chongqing|harbin)\b/i;
+/** How the paragraph under such a title opens: the summary is about its own doing ("I am assessing ...", "I've settled
+ *  on ...", "My focus is ..."), never a narrator saying where they are or what they do ("I am alone in the courtyard", "I am running toward the
+ *  gate"): only a doing of the desk. */
+const THOUGHT_START =
+  /^\s*(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am)\s+(?:now |currently |also |carefully )?(?:verify|check|assess|analy[sz]|consider|review|evaluat|determin|calculat|recalculat|plann|draft|craft|formulat|refin|focus|ensur|integrat|finali[sz]|structur|examin|process|interpret|defin|confirm|outlin|synthesi[sz]|construct|track|manag|weigh|prioriti[sz]|decid|map|navigat|balanc|establish|organi[sz]|incorporat|prepar|select|choos|aim|work|writ|compos)ing\b|i(?:'ve|’ve| have)\s+(?:now |also |finally )?(?:settled|decided|determined|confirmed|established|chosen|planned|outlined|verified|reviewed|assessed|considered|mapped|finali[sz]ed|checked|drafted|crafted|written|composed)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/iu;
+/** The words such a summary speaks in: "I am assessing ...", "I've settled on ...", "My focus is ...". */
+const THOUGHT_VOICE =
+  /(?:^|[.!?]\s+)(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am|'ve|’ve| have|'ll|’ll| will)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/i;
+
+/** The same summary with its title left off: "I am verifying the exact syntax for our resource adjustments ...". Only a
+ *  doing of the desk, about the writing itself, and nobody speaking: a story told in the first person stays. */
+const UNTITLED_THOUGHT =
+  /^\s*(?:(?:now|next|so|currently),?\s+)?i(?:'m|’m| am)\s+(?:now |currently |also )?(?:verify|check|assess|analy[sz]|consider|review|evaluat|determin|calculat|plann|draft|craft|formulat|refin|focus|ensur|integrat|finali[sz]|structur|examin|process|interpret|defin|confirm|outlin|synthesi[sz]|construct)ing\b/i;
+/** Words only the desk uses. A story has guards with instructions, scenes and turns in the road, so those don't count. */
+const DESK_WORDS =
+  /\b(?:syntax|narration|tags?|commands?|formatting|prompt|(?:system|prompt|user|my) instructions|mechanics|resource adjustments?|json|parameters?|game state|guidelines?|(?:the|my) (?:response|reply)|response to the player|narrative format)\b/i;
+
+/**
+ * A thinking model's summary sent as the reply itself (Gemini behind some relays: a bold "**Analyzing ...**" title,
+ * then a paragraph of "I am assessing ..."). Each leading title is lifted with the paragraphs in that voice under it;
+ * a scene behind it stays. A turn that is nothing else leaves empty content, for the usual no-output handling.
+ */
+function extractThoughtSummary(text: string): LeadingPlanningExtraction {
+  const paragraphs = text.trimStart().split(/(\n\s*\n)/);
+  let at = 0;
+  const opening = paragraphs[0] ?? "";
+  if (UNTITLED_THOUGHT.test(opening) && DESK_WORDS.test(opening) && !/["“”[]/.test(opening)) {
+    at = 2;
+    while (THOUGHT_VOICE.test((paragraphs[at] ?? "").trim()) && !/["“”[]/.test(paragraphs[at] ?? "")) at += 2;
+  }
+  while (at < paragraphs.length) {
+    // The title may share its paragraph with the first line under it.
+    const [title = "", ...under] = (paragraphs[at] ?? "").split("\n");
+    if (!THOUGHT_TITLE.test(title) || !DESK_TITLE.test(title)) break;
+    // "**Evening**" names a time; "**Building the response**" over a paragraph about the writing is a doing.
+    const body = under.join("").trim() ? under.join(" ") : (paragraphs[at + 2] ?? "");
+    // A scene writes letters and composes songs too, so "Writing ..." counts only when it is about the reply.
+    if ((ING_NOUN.test(title) || /^\s*\*\*(?:writ|compos)ing\b/i.test(title)) && !DESK_WORDS.test(`${title} ${body}`))
+      break;
+    // A quoted line is somebody speaking, unless the summary is about the writing and quotes its instructions.
+    if (/["“”]/.test(body) && !DESK_WORDS.test(body)) break;
+    // "I've checked the guard's pockets" is a deed in the story; a summary's "I've checked" is about the writing,
+    // follows another summary, or settles on a choice.
+    if (
+      at === 0 &&
+      /^\s*(?:(?:now|next|so|currently),?\s+)?i(?:'ve|’ve| have)\b/i.test(body) &&
+      !DESK_WORDS.test(body) &&
+      !/\b(?:settled|decided) on\b/i.test(body)
+    )
+      break;
+    let end = at;
+    if (under.join("").trim()) {
+      if (!THOUGHT_START.test(under.join(" ").trim())) break;
+    } else {
+      if (!THOUGHT_START.test((paragraphs[at + 2] ?? "").trim())) break;
+      end = at + 2;
+    }
+    while (THOUGHT_VOICE.test((paragraphs[end + 2] ?? "").trim()) && !/["“”[]/.test(paragraphs[end + 2] ?? ""))
+      end += 2;
+    at = end + 2;
+  }
+  if (at === 0) return { content: text, planning: "" };
+  // A command line inside a lifted summary is the turn's own: it stays with the turn, ahead of the scene.
+  const lifted = paragraphs
+    .slice(0, at - 1)
+    .join("")
+    .split("\n");
+  const commands = lifted.filter((line) => COMMAND_LINE.test(line)).map((line) => line.trim());
+  const rest = paragraphs.slice(at).join("").trimStart();
+  return {
+    content: commands.length ? [commands.join("\n"), rest].filter(Boolean).join("\n\n") : rest,
+    planning: lifted
+      .filter((line) => !COMMAND_LINE.test(line))
+      .join("\n")
+      .trim(),
+  };
+}
+
+/** A line that is only a command tag, such as `[world: days="1"]`. */
+const COMMAND_LINE = /^\s*\[[a-z][\w-]*:[^\]\n]*\](?:\s*\[[a-z][\w-]*:[^\]\n]*\])*\s*$/i;
 
 /** One short `Label: ...` line, the label a few capitalized words; never a speaker's quoted line. */
 const LABELLED_LINE = /^\s*(?:[*_#>-]+\s*)?([A-Z][\p{L}'’]*(?:[ /&][\p{L}'’]+){0,2})(?:[*_]+)?\s*:(?:[*_]+)?\s*(.*)$/u;
