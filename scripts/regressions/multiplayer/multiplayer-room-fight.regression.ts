@@ -751,6 +751,48 @@ try {
         }),
       false,
     );
+    // A guest learns why a Game turn told no story, and that a hidden turn told nothing (#11746).
+    const now = new Date().toISOString();
+    const told = projectRoomSnapshot({
+      room: closed,
+      chat: { name: "x", mode: "game" },
+      selfId: guestPlayer.id,
+      connected: new Set(),
+      messages: [
+        {
+          id: "cut_reply",
+          role: "assistant",
+          characterId: null,
+          content: "The gate",
+          extra: { gameBrokenTurn: "cut" },
+          createdAt: now,
+        },
+        {
+          id: "anchor_t",
+          role: "assistant",
+          characterId: null,
+          content: "",
+          extra: { hiddenFromUser: true, commandOnly: true, gameBrokenTurn: "wordless", hiddenNote: "secret" },
+          createdAt: now,
+        },
+        {
+          id: "anchor_u",
+          role: "assistant",
+          characterId: null,
+          content: "",
+          extra: { hiddenFromUser: true, commandOnly: true },
+          createdAt: now,
+        },
+      ],
+    });
+    assert.ok(multiplayerSnapshotSchema.safeParse(told).success);
+    assert.deepEqual(
+      told.messages.map((m) => [m.id, m.kind, m.brokenTurn ?? m.event?.type ?? null, m.text]),
+      [
+        ["cut_reply", "assistant", "cut", "The gate"],
+        ["anchor_t", "event", "wordless-turn", ""],
+      ],
+    );
   }
 
   // ── Wiring ──

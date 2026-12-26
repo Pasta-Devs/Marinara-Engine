@@ -8,6 +8,8 @@ export interface HiddenCommandAnchorInput {
   sceneRequest: unknown;
   conversationCommandContent: string | null;
   encryptedReasoningItems: unknown[] | undefined;
+  /** A Game turn that stopped while still thinking: kept so a reload or a room guest can say it told nothing. */
+  gameBrokenTurn?: "wordless" | null;
 }
 
 /**
@@ -40,6 +42,7 @@ export async function saveHiddenCommandAnchor(
         conversationCommandContent: anchor.conversationCommandContent ?? null,
         isGenerated: true,
         encryptedReasoning: anchor.encryptedReasoningItems?.length ? anchor.encryptedReasoningItems : null,
+        ...(anchor.gameBrokenTurn ? { gameBrokenTurn: anchor.gameBrokenTurn } : {}),
       })
     : savedMsg;
 }

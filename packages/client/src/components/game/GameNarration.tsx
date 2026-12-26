@@ -1593,8 +1593,22 @@ export function GameNarration({
 
   const outcomeNarrationFailed =
     !!latestAssistant && parseMessageExtraRecord(latestAssistant.extra).gameOutcomeNarrationFailed === true;
+  // A newer turn saved without visible text (a command anchor) is the turn now in play: an older reply's notice, and
+  // its Regenerate, would point at a turn whose effects are already behind the newer one.
+  const newerHiddenTurn = useMemo(() => {
+    if (!latestAssistant) return false;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const msg = messages[i]!;
+      if (msg.id === latestAssistant.id) return false;
+      if ((msg.role === "assistant" || msg.role === "narrator") && !isVisibleGameMessage(msg)) return true;
+    }
+    return false;
+  }, [latestAssistant, messages]);
   const brokenTurn =
-    (latestAssistant && !outcomeNarrationFailed && parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
+    (latestAssistant &&
+      !outcomeNarrationFailed &&
+      !newerHiddenTurn &&
+      parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
     null;
   const lastAutoTranslation = useRef<{ id: string; source: string } | null>(null);
   const serverTranslation = useGenerationStatus(
