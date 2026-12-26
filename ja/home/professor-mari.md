@@ -300,7 +300,7 @@ Professor Mariのヘッダーにある**Context**(コンテキスト)を開く�
 
 Professor Mariは、Marinara自身のプログラムファイルを読み書きし、サンドボックス内でコマンドを実行できます。これでアプリを修復できます。ほとんどの人には必要のない機能です。
 
-インストールしたデスクトップアプリでは、これができるのはソースモードのときだけです。ソースモードでは、アプリがソースコードのコピーからMarinaraを実行します。Marinara自体のコードの変更を頼むと、Professor Mariはまずソースモードをオンにしてよいか尋ねます。アプリがProfessor Mariの理由を添えて質問を表示し、**Accept**(承認)をクリックするまでは何もダウンロードしません。Marinaraは、コピーの準備ができたときに再起動し、Professor Mariの変更をビルドしたあとにも再起動します。Professor Mariは自分からは続けないので、Marinaraが戻ったらメッセージを送ってください。ソースモードでは、ライブラリーを追加できません。[Professor MariにMarinaraのコードを変更してもらう](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code)を参照してください。
+インストールしたデスクトップアプリでは、これができるのはソースモードのときだけです。ソースモードでは、アプリがソースコードのコピーからMarinaraを実行します。Marinara自体のコードの変更を頼むと、Professor Mariはまずソースモードをオンにしてよいか尋ねます。アプリがProfessor Mariの理由を添えて質問を表示し、**Accept**(承認)をクリックするまでは何もダウンロードしません。Marinaraは、コピーの準備ができたときに再起動し、Professor Mariの変更をビルドしたあとにも再起動します。Professor Mariは自分からは続けないので、Marinaraが戻ったらメッセージを送ってください。ソースモードでは、ライブラリーを追加できません。アプリをアップデートすると、Professor Mariの変更は新しいバージョンに引き継がれます。合わなくなった変更があれば、アプリがそのファイル名を示すので、もう一度変更するようProfessor Mariに頼めます。[Professor MariにMarinaraのコードを変更してもらう](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code)を参照してください。
 
 - ファイル操作の道具が届くのは、Marinaraをインストールしたフォルダーの中だけです。生のシェルコマンドは、ほかの個人のファイルを読めず、ネットワークにも接続できず、サーバーの秘密情報も引き継ぎません。
 - `.env`、保存したAPIキーを守るキーファイル、Gitの内部ファイルには、Professor Mariはアクセスできません。
