@@ -24,8 +24,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "dcf705742dfab92d67ad0653490446284f6e221ee282f524b164484b72e96c18",
-      "bytes": 118020
+      "sha256": "97e1fbdcc7b002e1572224e8ab0a3c012c1e18ccfe41d9db54e30b31f9f59fff",
+      "bytes": 118808
     },
     {
       "path": "UPGRADING.md",
@@ -254,8 +254,8 @@
     },
     {
       "path": "connections/subscription-clis.md",
-      "sha256": "918e7b83797cc01457cea8b1f8dace694412102417c2c845480568a6a8f28b69",
-      "bytes": 22616
+      "sha256": "473b2f4aaec577d2a2852d1bb03f2f82871135eb563037f6b4e276fe6c2c1427",
+      "bytes": 23196
     },
     {
       "path": "contrib/engine-foundations-overview.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "conversation/calls.md",
-      "sha256": "4fa8decb5c9148407b0a3991dcf47df28ebf142067df084b7b2bf327b1168051",
-      "bytes": 39479
+      "sha256": "f091b9e1e413c35806d5c60e0f958452e399500ec642594746bef927fd167ee4",
+      "bytes": 40033
     },
     {
       "path": "conversation/emoji-stickers-gifs.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "937c79568a80b80470e61cfb34a0ae4178407676a3b1a528aab018184ee20189",
-      "bytes": 25910
+      "sha256": "e9cf88dd9ca600a4159ebd1e92967110a5ef3b98bd79e01f4fe271e3250fa2a9",
+      "bytes": 27112
     },
     {
       "path": "installation/android-termux.md",
@@ -589,8 +589,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "986853e2348ecc6030645b7fa25c51bcf0f9542e7bdf6b90d3c6863011692b37",
-      "bytes": 33029
+      "sha256": "30d82ed57718ae5cbb55ad7a2a26f3a484d8d4ff4bf8e388fe3795f554cda1aa",
+      "bytes": 33783
     },
     {
       "path": "installation/ios-pwa.md",
