@@ -300,6 +300,8 @@ Ustawienie **Pozycja kontekstu tury**, pod sekcją **Silnik**, określa, gdzie a
 
 Asystentka może czytać i zmieniać pliki programu aplikacji Marinara Engine oraz uruchamiać polecenia w piaskownicy, żeby móc naprawić aplikację. Większość osób nigdy tego nie potrzebuje.
 
+W zainstalowanej aplikacji desktopowej może to robić tylko w trybie kodu źródłowego, w którym aplikacja uruchamia program Marinara z kopii jego kodu źródłowego. Gdy poprosisz o zmianę w kodzie samej aplikacji Marinara, asystentka najpierw prosi o włączenie tego trybu. Aplikacja pokazuje pytanie z jej powodem i niczego nie pobiera, dopóki nie klikniesz **Accept** (Zaakceptuj). Marinara uruchamia się ponownie, gdy kopia jest gotowa, i jeszcze raz po skompilowaniu zmiany wprowadzonej przez asystentkę. Napisz do niej, gdy aplikacja znowu działa, bo sama nie kontynuuje. Nie może tam dodawać bibliotek. Zobacz [Zmiany w kodzie aplikacji Marinara z asystentką Professor Mari](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
+
 - Jej narzędzia plikowe działają wyłącznie w folderze, w którym zainstalowana jest aplikacja Marinara Engine. Surowe polecenia powłoki nie mogą czytać twoich innych plików osobistych, nie mają dostępu do sieci i nie dziedziczą sekretów serwera.
 - `.env`, plik klucza, który chroni zapisane klucze API, oraz wewnętrzne pliki Git są dla niej niedostępne.
 - Nie może zapisywać niczego wprost w twoim folderze danych, gdzie leżą postacie, czaty, obrazy i zainstalowani agenci. Korzysta z opisanego wyżej trybu zmian, które da się sprawdzić. Jej narzędzia do plików i powłoka mogą tam tylko dodawać czcionki, naklejki, emoji, dźwięki powiadomień, modele awatarów oraz obrazy do promptów, agentów i połączeń.

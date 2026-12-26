@@ -194,9 +194,57 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 
 之后，**Settings → Advanced → Access**(设置 → 高级 → 访问) 里会显示供手机使用的地址和它的二维码。
 
+<a id="let-professor-mari-change-marinaras-own-code"></a>
+
+## 让 Professor Mari 修改 Marinara 的代码
+
+源码模式适合想让 [Professor Mari](../home/professor-mari.md) 改变 Marinara 本身工作方式的人。开启后，应用会从一份源码副本运行 Marinara，源码就是用来构建这个程序的文件，而她可以编辑这份副本。除此之外你都用不到它。在你开启之前，它一直是关闭的。
+
+开始之前，请检查 `desktop-settings.json` 所在的磁盘是否有 4 GB 可用空间（见[找到你的数据和设置](#find-your-data-and-settings)）。其中约 2.5 GB 会一直占用。
+
+### 开启源码模式
+
+1. 在应用自己的窗口里，打开 **Settings → Advanced → Source mode**(设置 → 高级 → 源码模式)。这个部分不会在浏览器里显示。
+2. 打开 **Run Marinara Engine from its source**(从源码运行 Marinara Engine)。应用会问 **Turn on source mode?**(开启源码模式？)，并说明要下载什么。
+3. 点击 **Accept**(接受)。在这之前，应用什么都不会下载。点击 **Decline**(拒绝) 则什么都不会改变。
+4. 等待。应用从 GitHub 下载源码，从 npm 注册表（一个公开的程序库仓库）下载它需要的库，总共约 650 MB，然后构建这份副本。这可能需要十分钟或更久。在此期间 Marinara 会继续运行，点击进度窗口里的 **Cancel** 可以停止。
+5. 完成后 Marinara 会重启，正在写的回复会因此中断。之后这个部分会显示 **On. Marinara Engine runs from the copy of its source.**(已开启。Marinara Engine 正从源码副本运行。)
+
+你的角色、聊天和设置保持不变。两个版本使用同一个数据文件夹。
+
+如果没有成功，应用会说明原因，Marinara 则继续使用内置版本。再次打开这个开关，就能从中断的地方继续。
+
+### 通过 Professor Mari 开启
+
+请 Professor Mari 修改 Marinara 本身的代码，比如给某个按钮换一种颜色。应用会在它所在的电脑上显示同样的问题，并在上方显示她的理由。点击 **Accept** 或 **Decline**。
+
+重启之后，她不会自己接着做。Marinara 恢复运行后，请再给她发一条消息。点击 **Decline** 之后的十分钟内，她的请求不会再弹出新的问题。**Settings** 里的开关则可以立即使用。
+
+### 修改后构建副本
+
+副本里的改动要等应用重新构建之后才会生效。Professor Mari 改了东西后，会自己开始构建。你自己做了改动后，请在 **Settings → Advanced → Source mode** 里点击 **Build again**(重新构建)。
+
+**Settings → Advanced → Source mode** 会显示副本的位置。它在 `source` 文件夹里，就在 `desktop-settings.json` 旁边（见[找到你的数据和设置](#find-your-data-and-settings)）。它不属于你的数据文件夹，所以备份里不包含它。
+
+### 构建失败时
+
+应用会说明哪里失败了，并运行内置版本。源码模式保持开启，副本里的内容也不会被删除。改动后的副本刚启动就停止时，情况也一样。
+
+- 请 Professor Mari 修复这个改动。她能读到哪里失败了，也仍然能访问这份副本。
+- 或者撤销副本里的改动，然后点击 **Build again**。
+
+如果一个改动会让你的数据以内置版本无法读取的方式保存，应用会拒绝它。这时 Marinara 会像之前一样继续运行。
+
+### 关闭源码模式
+
+1. 在 **Settings → Advanced → Source mode** 里关闭 **Run Marinara Engine from its source**。
+2. 点击 **Accept**。Marinara 会重启并运行内置版本。
+
+副本连同其中的改动会留在磁盘上，你再次开启源码模式时，应用会继续使用它。想释放空间，就先关闭源码模式，再删除 `source` 文件夹。
+
 ## 与从源码运行有什么不同
 
-- **Professor Mari** 不能读取或更改程序文件、运行 shell 命令或安装库。应用里没有可以让她更改的程序文件。她仍然可以创建和编辑角色、用户角色、世界书和预设。
+- **Professor Mari** 不能读取或更改程序文件、运行 shell 命令或安装库。在你开启[源码模式](#let-professor-mari-change-marinaras-own-code)之前，应用里没有可以让她更改的程序文件。她仍然可以创建和编辑角色、用户角色、世界书和预设。
 - **Claude (Subscription)** 背后的程序是 Claude Code。Claude Code 还没有登录时，会显示一个 **Sign in**(登录) 按钮。这个按钮只出现在应用自己的窗口里，浏览器里没有。
 - **Claude Code** 不包含在应用里。如果你电脑上的 Claude Code 版本足够新，Marinara 就使用它。否则，在你第一次测试或使用这个账号时，Marinara 会下载自己的那份。见 [Marinara 何时下载 Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code)。
 - **在使用 Intel 处理器的 Mac 上**，用于 Memory Recall(记忆功能)、语音转文字、语音合成和虚拟形象情绪识别的小型本地模型无法运行。前三项可以改用在线服务的账号。

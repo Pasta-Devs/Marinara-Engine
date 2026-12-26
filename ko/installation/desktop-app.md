@@ -194,9 +194,57 @@ Windows에서는 두 번째 드라이브에 만든 새 폴더가 그 위치의 �
 
 그러면 **Settings → Advanced → Access**(설정 → 고급 → 접근)에 휴대폰에서 열 주소와 그 주소의 QR 코드가 표시됩니다.
 
+<a id="let-professor-mari-change-marinaras-own-code"></a>
+
+## Professor Mari에게 Marinara 코드 변경 맡기기
+
+소스 모드는 Marinara 자체의 동작을 [Professor Mari](../home/professor-mari.md)가 바꿔 주기를 원하는 사람을 위한 기능입니다. 소스 모드를 켜면 앱은 프로그램을 만드는 바탕이 되는 파일인 소스 코드의 사본에서 Marinara를 실행하고, Professor Mari는 그 사본을 편집할 수 있습니다. 다른 용도로는 필요하지 않습니다. 직접 켜기 전에는 꺼져 있습니다.
+
+시작하기 전에 `desktop-settings.json`이 있는 디스크에 여유 공간이 4 GB 있는지 확인하세요([데이터와 설정 찾기](#find-your-data-and-settings) 참고). 그중 약 2.5 GB는 계속 사용됩니다.
+
+### 소스 모드 켜기
+
+1. 앱 자체 창에서 **Settings → Advanced → Source mode**(설정 → 고급 → 소스 모드)를 여세요. 이 섹션은 브라우저에는 표시되지 않습니다.
+2. **Run Marinara Engine from its source**(소스에서 Marinara Engine 실행)를 켜세요. 앱이 **Turn on source mode?**(소스 모드를 켤까요?)라고 묻고 무엇을 다운로드하는지 알려 줍니다.
+3. **Accept**(수락)를 클릭하세요. 그 전에는 앱이 아무것도 다운로드하지 않으며, **Decline**(거절)을 클릭하면 아무것도 바뀌지 않습니다.
+4. 기다리세요. 앱은 소스 코드를 GitHub에서, 소스 코드에 필요한 라이브러리를 프로그램 라이브러리의 공개 저장소인 npm 레지스트리에서 모두 합쳐 약 650 MB 다운로드합니다. 그런 다음 사본을 빌드합니다. 10분 이상 걸릴 수 있습니다. 그동안 Marinara는 계속 실행되며, 진행률 창의 **Cancel**을 클릭하면 작업이 중단됩니다.
+5. 작업이 끝나면 Marinara가 다시 시작되고, 쓰고 있던 답변은 끊깁니다. 그러면 섹션에 **On. Marinara Engine runs from the copy of its source.**(켜짐. Marinara Engine이 소스 사본에서 실행됩니다.)라고 표시됩니다.
+
+캐릭터, 채팅, 설정은 그대로입니다. 두 버전은 같은 데이터 폴더를 씁니다.
+
+제대로 되지 않았다면 앱이 이유를 알려 주고, Marinara는 내장 버전으로 계속 실행됩니다. 이어서 진행하려면 스위치를 다시 켜세요.
+
+### Professor Mari를 통해 켜기
+
+Professor Mari에게 Marinara 자체 코드의 변경을 부탁하세요. 버튼 색을 바꾸는 일 등이 그 예입니다. 앱은 앱이 실행 중인 컴퓨터에 같은 질문을 표시하고, 그 위에 Professor Mari가 밝힌 이유를 보여 줍니다. **Accept**나 **Decline**을 클릭하세요.
+
+다시 시작된 뒤에 Professor Mari가 스스로 이어서 하지는 않습니다. Marinara가 돌아오면 다시 메시지를 보내세요. **Decline**을 클릭한 뒤에는 Professor Mari가 요청해도 10분 동안 새 질문이 표시되지 않습니다. **Settings**의 스위치는 바로 작동합니다.
+
+### 변경 후 사본 빌드하기
+
+사본의 변경은 앱이 사본을 다시 빌드한 뒤에 적용됩니다. Professor Mari가 무언가를 바꿨을 때는 Professor Mari가 직접 빌드를 시작합니다. 직접 변경한 뒤에는 **Settings → Advanced → Source mode**에서 **Build again**(다시 빌드)을 클릭하세요.
+
+**Settings → Advanced → Source mode**에 사본의 위치가 표시됩니다. `desktop-settings.json` 옆의 `source` 폴더입니다([데이터와 설정 찾기](#find-your-data-and-settings) 참고). 데이터 폴더에 속하지 않으므로 백업에는 들어가지 않습니다.
+
+### 빌드가 실패할 때
+
+앱은 무엇이 실패했는지 알려 주고 내장 버전을 실행합니다. 소스 모드는 켜진 채로 남고, 사본에서 삭제되는 것은 없습니다. 바뀐 사본이 시작하자마자 멈출 때도 마찬가지입니다.
+
+- Professor Mari에게 변경을 고쳐 달라고 부탁하세요. Professor Mari는 무엇이 실패했는지 읽을 수 있고 사본에도 계속 접근할 수 있습니다.
+- 아니면 사본의 변경을 되돌린 다음 **Build again**을 클릭하세요.
+
+내장 버전이 읽을 수 없는 방식으로 데이터를 저장하게 만드는 변경은 앱이 거부합니다. 이때 Marinara는 전과 같이 계속 실행됩니다.
+
+### 소스 모드 끄기
+
+1. **Settings → Advanced → Source mode**에서 **Run Marinara Engine from its source**를 끄세요.
+2. **Accept**를 클릭하세요. Marinara가 다시 시작되고 내장 버전을 실행합니다.
+
+사본은 변경된 내용과 함께 디스크에 남아 있고, 소스 모드를 켜면 앱이 다시 사용합니다. 공간을 비우려면 소스 모드를 끈 다음 `source` 폴더를 삭제하세요.
+
 ## 소스에서 실행할 때와 다른 점
 
-- **Professor Mari**는 프로그램 파일을 읽거나 바꿀 수 없고, 셸 명령을 실행하거나 라이브러리를 설치할 수도 없습니다. 앱에는 Professor Mari가 바꿀 수 있는 프로그램 파일이 없습니다. 캐릭터, 페르소나, 로어북, 프리셋은 똑같이 만들고 편집할 수 있습니다.
+- **Professor Mari**는 프로그램 파일을 읽거나 바꿀 수 없고, 셸 명령을 실행하거나 라이브러리를 설치할 수도 없습니다. [소스 모드](#let-professor-mari-change-marinaras-own-code)를 켜기 전에는 앱에 Professor Mari가 바꿀 수 있는 프로그램 파일이 없습니다. 캐릭터, 페르소나, 로어북, 프리셋은 똑같이 만들고 편집할 수 있습니다.
 - **Claude (Subscription)** 계정에는 바탕이 되는 프로그램인 Claude Code에 로그인되어 있지 않은 동안 **Sign in**(로그인) 버튼이 있습니다. 이 버튼은 앱 자체 창에만 표시되고 브라우저에는 표시되지 않습니다.
 - **Claude Code**는 앱에 들어 있지 않습니다. 컴퓨터에 있는 Claude Code가 충분히 새로우면 Marinara는 그것을 씁니다. 그렇지 않으면 계정을 처음 테스트하거나 사용할 때 자체 사본을 다운로드합니다. [Marinara의 Claude Code 다운로드](../connections/subscription-clis.md#when-marinara-downloads-claude-code)를 참고하세요.
 - **Intel 프로세서를 쓰는 Mac에서는** Memory Recall(기억 회상), 음성 인식, 음성 합성, 아바타의 감정 판독기에 쓰는 작은 로컬 모델이 실행되지 않습니다. 앞의 세 가지는 대신 서비스 계정을 쓸 수 있습니다.

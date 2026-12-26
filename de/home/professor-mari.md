@@ -300,6 +300,8 @@ Unter **Runtime** (Laufzeit) wählst du **Pi (experimental)**, die Standardeinst
 
 Sie kann die Programmdateien von Marinara lesen und ändern und Befehle in einer Sandbox ausführen, damit sie die App reparieren kann. Die meisten Menschen brauchen das nie.
 
+In der installierten Desktop-App kann sie das nur im Quellcode-Modus, in dem die App Marinara aus einer Kopie des Quellcodes ausführt. Bittest du sie um eine Änderung am Code von Marinara selbst, fragt sie zuerst nach dem Quellcode-Modus. Die App zeigt eine Frage mit ihrer Begründung, und nichts wird heruntergeladen, bis du auf **Accept** (annehmen) klickst. Marinara startet neu, wenn die Kopie bereit ist, und noch einmal, wenn eine Änderung von ihr gebaut ist. Schreib ihr, sobald Marinara wieder da ist, denn sie macht nicht von selbst weiter. Bibliotheken kann sie dort nicht hinzufügen. Siehe [Professor Mari den Code von Marinara ändern lassen](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
+
 - Ihre Datei-Tools bleiben in dem Ordner, in dem Marinara installiert ist. Reine Shell-Befehle können deine übrigen persönlichen Dateien nicht lesen, haben keinen Netzwerkzugriff und erben keine Server-Geheimnisse.
 - `.env`, die Schlüsseldatei, die deine gespeicherten API-Keys schützt, und die internen Dateien von Git stehen ihr nicht zur Verfügung.
 - In deinen Datenordner, in dem deine Charaktere, Chats, Bilder und installierten Agenten liegen, kann sie nicht direkt schreiben. Sie nutzt den oben beschriebenen prüfbaren Änderungsablauf. Ihre Datei-Tools und ihre Shell können dort nur Schriftarten, Sticker, Emojis, Benachrichtigungstöne, Avatar-Modelle sowie Bilder für Prompts, Agenten und Verbindungen hinzufügen.

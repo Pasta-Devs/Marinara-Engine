@@ -300,6 +300,8 @@ Em **Runtime** (ambiente de execução), você pode escolher **Pi (experimental)
 
 Ela pode ler e alterar os próprios arquivos de programa do Marinara e rodar comandos em ambiente isolado, para conseguir consertar o aplicativo. Quase ninguém precisa disso.
 
+No aplicativo para computador instalado, ela só pode fazer isso no modo de código-fonte, em que o aplicativo roda o Marinara a partir de uma cópia do código-fonte. Quando você pede uma mudança no código do próprio Marinara, ela primeiro pede esse modo. O aplicativo mostra uma pergunta com o motivo dela, e nada é baixado até você clicar em **Accept** (aceitar). Marinara reinicia quando a cópia está pronta e outra vez depois que uma mudança dela é compilada. Escreva para ela quando ele voltar, porque ela não continua sozinha. Lá, ela não pode adicionar bibliotecas. Veja [Deixar a Professor Mari alterar o código do Marinara](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
+
 - As ferramentas de arquivo dela ficam dentro da pasta onde Marinara está instalado. Os comandos de terminal diretos não conseguem ler os seus outros arquivos pessoais, não têm acesso à rede e não herdam segredos do servidor.
 - O `.env`, o arquivo de chave que protege as suas chaves de API salvas e os arquivos internos do Git ficam fora do alcance dela.
 - Ela não consegue escrever direto na sua pasta de dados, onde ficam os seus personagens, chats, imagens e agentes instalados. Ela usa o fluxo de mudanças revisáveis descrito acima. As ferramentas de arquivo e o terminal dela só podem acrescentar ali fontes, stickers, emojis, sons de notificação, modelos de avatar e imagens para prompts, agentes e conexões.

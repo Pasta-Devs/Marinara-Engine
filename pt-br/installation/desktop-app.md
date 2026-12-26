@@ -194,9 +194,57 @@ O aplicativo para computador só responde ao próprio computador, a menos que a 
 
 Depois disso, **Settings → Advanced → Access** (Configurações → Avançado → Acesso) mostra o endereço para o celular e um QR code dele.
 
+<a id="let-professor-mari-change-marinaras-own-code"></a>
+
+## Deixar a Professor Mari alterar o código do Marinara
+
+O modo de código-fonte é para quem quer que a [Professor Mari](../home/professor-mari.md) mude como o próprio Marinara funciona. O aplicativo passa a rodar o Marinara a partir de uma cópia do código-fonte, os arquivos com que o programa é compilado, e ela pode editar essa cópia. Você não precisa dele para mais nada. Ele fica desativado até você ativar.
+
+Antes de começar, confira se o disco onde está `desktop-settings.json` tem 4 GB livres (veja [Encontrar os seus dados e configurações](#find-your-data-and-settings)). Cerca de 2,5 GB continuam ocupados depois.
+
+### Ativar o modo de código-fonte
+
+1. Na janela do próprio aplicativo, abra **Settings → Advanced → Source mode** (Configurações → Avançado → Modo de código-fonte). A seção não aparece em um navegador.
+2. Ative **Run Marinara Engine from its source** (rodar o Marinara Engine a partir do código-fonte). O aplicativo pergunta **Turn on source mode?** (ativar o modo de código-fonte?) e diz o que vai baixar.
+3. Clique em **Accept** (aceitar). O aplicativo não baixa nada antes disso, e **Decline** (recusar) não muda nada.
+4. Espere. O aplicativo baixa o código-fonte do GitHub e as bibliotecas dele do registro npm, um repositório público de bibliotecas para programas, cerca de 650 MB ao todo. Depois, compila a cópia. Isso pode levar dez minutos ou mais. Enquanto isso, Marinara continua funcionando, e **Cancel** na janela de progresso interrompe tudo.
+5. Quando termina, Marinara reinicia, o que corta uma resposta que ele esteja escrevendo. A seção passa a mostrar **On. Marinara Engine runs from the copy of its source.** (ativado, Marinara Engine roda a partir da cópia do código-fonte).
+
+Os seus personagens, chats e configurações continuam iguais. As duas versões usam a mesma pasta de dados.
+
+Se não deu certo, o aplicativo diz por quê, e Marinara continua com a versão embutida. Ative o interruptor de novo para continuar de onde parou.
+
+### Ativar por meio da Professor Mari
+
+Peça à Professor Mari uma mudança no código do próprio Marinara, como outra cor para um botão. O aplicativo mostra a mesma pergunta no computador em que está rodando, com o motivo dela acima. Clique em **Accept** ou **Decline**.
+
+Ela não continua sozinha depois da reinicialização. Escreva para ela de novo quando Marinara voltar. Depois de **Decline**, os pedidos dela não mostram outra pergunta por dez minutos. O interruptor em **Settings** funciona na hora.
+
+### Compilar a cópia depois de uma mudança
+
+Uma mudança na cópia passa a valer depois que o aplicativo compila a cópia de novo. A Professor Mari inicia a compilação por conta própria quando altera algo. Depois de uma mudança sua, clique em **Build again** (compilar de novo) em **Settings → Advanced → Source mode**.
+
+**Settings → Advanced → Source mode** mostra onde está a cópia. Ela fica na pasta `source`, ao lado de `desktop-settings.json` (veja [Encontrar os seus dados e configurações](#find-your-data-and-settings)). Ela não faz parte da pasta de dados, então um backup não a inclui.
+
+### Se uma compilação falhar
+
+O aplicativo diz o que falhou e roda a versão embutida. O modo de código-fonte continua ativado, e nada é excluído da cópia. O mesmo acontece quando uma cópia alterada para logo depois de iniciar.
+
+- Peça à Professor Mari para consertar a mudança. Ela pode ler o que falhou e ainda alcança a cópia.
+- Ou desfaça a mudança na cópia e clique em **Build again**.
+
+O aplicativo recusa uma mudança que salvaria os seus dados de um jeito que a versão embutida não consegue ler. Nesse caso, Marinara continua funcionando como antes.
+
+### Desativar o modo de código-fonte
+
+1. Desative **Run Marinara Engine from its source** em **Settings → Advanced → Source mode**.
+2. Clique em **Accept**. Marinara reinicia e roda a versão embutida.
+
+A cópia fica no disco com as mudanças feitas nela, e o aplicativo a usa de novo quando você ativa o modo de código-fonte. Para liberar o espaço, desative o modo de código-fonte e depois exclua a pasta `source`.
+
 ## O que muda em relação a rodar a partir do código-fonte
 
-- **Professor Mari** não pode ler nem alterar arquivos do programa, executar comandos de shell ou instalar bibliotecas. O aplicativo não tem arquivos do programa que ela possa alterar. Ela continua criando e editando personagens, personas, lorebooks e presets.
+- **Professor Mari** não pode ler nem alterar arquivos do programa, executar comandos de shell ou instalar bibliotecas. O aplicativo não tem arquivos do programa que ela possa alterar até você ativar o [modo de código-fonte](#let-professor-mari-change-marinaras-own-code). Ela continua criando e editando personagens, personas, lorebooks e presets.
 - **Claude (Subscription)** tem um botão **Sign in** (entrar) enquanto o Claude Code, o programa por trás dele, não tem uma sessão iniciada. O botão só aparece na janela do próprio aplicativo, não em um navegador.
 - **Claude Code** não faz parte do aplicativo. Marinara usa o do seu computador quando ele é novo o bastante. Caso contrário, baixa a própria cópia na primeira vez que você testar ou usar a conta. Veja [Quando Marinara baixa o Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
 - **Em um Mac com processador Intel**, os modelos locais pequenos do Memory Recall (que traz de volta mensagens antigas), da conversão de fala em texto, das vozes e do leitor de humor dos avatares não rodam. Para os três primeiros, você pode usar a conta de um serviço.

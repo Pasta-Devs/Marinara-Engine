@@ -1009,3 +1009,11 @@ These are translation choices, not a new native-reader review.
 - "The phone app" is "o aplicativo do celular" in both sentences.
 
 These are translation choices, not a new native-reader review.
+
+## Source mode of the desktop app (2026-12-26, #11632)
+
+- *Source mode* is **o modo de código-fonte** in prose, and the bold **Source mode** takes the gloss (Modo de código-fonte). *The source* is **o código-fonte**, *the built-in version* is **a versão embutida**, *to build* and *a build* are **compilar, a compilação**, and *the npm registry* is **o registro npm**.
+- **Build again** is glossed (compilar de novo).
+- `installation/desktop-app.md` has `<a id="let-professor-mari-change-marinaras-own-code"></a>` above the new section, because its own list and `home/professor-mari.md` link there.
+
+These are translation choices, not a new native-reader review.

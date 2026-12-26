@@ -194,9 +194,57 @@ L'application de bureau ne répond qu'à son propre ordinateur, sauf si la ligne
 
 **Settings → Advanced → Access** (Paramètres → Avancé → Accès) affiche ensuite l'adresse à utiliser sur ton téléphone et son QR code.
 
+<a id="let-professor-mari-change-marinaras-own-code"></a>
+
+## Laisser Professor Mari modifier le code de Marinara
+
+Le mode code source est destiné à ceux qui veulent que [Professor Mari](../home/professor-mari.md) change le fonctionnement de Marinara lui-même. L'application exécute alors Marinara à partir d'une copie de son code source, c'est-à-dire des fichiers à partir desquels le programme est compilé, et Professor Mari peut modifier cette copie. Tu n'en as besoin pour rien d'autre. Il est désactivé tant que tu ne l'actives pas.
+
+Avant de commencer, vérifie que le disque où se trouve `desktop-settings.json` a 4 Go de libres (voir [Trouver tes données et tes réglages](#find-your-data-and-settings)). Environ 2,5 Go restent occupés ensuite.
+
+### Activer le mode code source
+
+1. Dans la fenêtre de l'application elle-même, ouvre **Settings → Advanced → Source mode** (Paramètres → Avancé → Mode code source). La section n'apparaît pas dans un navigateur.
+2. Active **Run Marinara Engine from its source** (exécuter Marinara Engine depuis son code source). L'application demande **Turn on source mode?** (activer le mode code source ?) et indique ce qu'elle télécharge.
+3. Clique sur **Accept** (accepter). L'application ne télécharge rien avant, et **Decline** (refuser) ne change rien.
+4. Attends. L'application télécharge le code source depuis GitHub et ses bibliothèques depuis le registre npm, un dépôt public de bibliothèques pour programmes, soit environ 650 Mo en tout. Elle compile ensuite la copie. Cela peut prendre dix minutes ou plus. Marinara continue de fonctionner pendant ce temps, et **Cancel** dans la fenêtre de progression arrête l'opération.
+5. Une fois l'opération terminée, Marinara redémarre, ce qui interrompt une réponse en cours d'écriture. La section affiche alors **On. Marinara Engine runs from the copy of its source.** (activé, Marinara Engine s'exécute depuis la copie de son code source).
+
+Tes personnages, tes chats et tes réglages restent les mêmes. Les deux versions utilisent le même dossier de données.
+
+Si l'opération a échoué, l'application dit pourquoi, et Marinara continue avec sa version intégrée. Réactive l'interrupteur pour reprendre là où elle s'est arrêtée.
+
+### L'activer en passant par Professor Mari
+
+Demande à Professor Mari une modification du code de Marinara lui-même, par exemple une autre couleur pour un bouton. L'application pose la même question sur l'ordinateur où elle tourne, avec la raison donnée par Professor Mari au-dessus. Clique sur **Accept** ou **Decline**.
+
+Elle ne continue pas toute seule après le redémarrage. Écris-lui de nouveau quand Marinara est revenu. Après **Decline**, ses demandes n'affichent plus de question pendant dix minutes. L'interrupteur dans **Settings** fonctionne tout de suite.
+
+### Compiler la copie après une modification
+
+Une modification de la copie prend effet une fois que l'application l'a recompilée. Professor Mari lance elle-même la compilation quand elle a modifié quelque chose. Après une modification de ta part, clique sur **Build again** (recompiler) dans **Settings → Advanced → Source mode**.
+
+**Settings → Advanced → Source mode** indique où se trouve la copie. Elle est dans le dossier `source`, à côté de `desktop-settings.json` (voir [Trouver tes données et tes réglages](#find-your-data-and-settings)). Elle ne fait pas partie de ton dossier de données : une sauvegarde ne la contient donc pas.
+
+### Si la compilation échoue
+
+L'application dit ce qui a échoué et exécute sa version intégrée. Le mode code source reste activé, et rien n'est supprimé dans la copie. La même chose se produit quand une copie modifiée s'arrête juste après son démarrage.
+
+- Demande à Professor Mari de réparer la modification. Elle peut lire ce qui a échoué et a toujours accès à la copie.
+- Ou annule la modification dans la copie, puis clique sur **Build again**.
+
+L'application refuse une modification qui enregistrerait tes données d'une façon que sa version intégrée ne peut pas lire. Marinara continue alors de fonctionner comme avant.
+
+### Désactiver le mode code source
+
+1. Désactive **Run Marinara Engine from its source** dans **Settings → Advanced → Source mode**.
+2. Clique sur **Accept**. Marinara redémarre et exécute sa version intégrée.
+
+La copie reste sur le disque avec ses modifications, et l'application la réutilise quand tu actives le mode code source. Pour libérer l'espace, désactive le mode code source, puis supprime le dossier `source`.
+
 ## Ce qui change par rapport à une installation depuis les sources
 
-- **Professor Mari** ne peut ni lire ni modifier les fichiers du programme, ni lancer des commandes shell, ni installer des bibliothèques. L'application n'a pas de fichiers de programme qu'elle pourrait modifier. Elle crée et modifie toujours des personnages, des personas, des lorebooks et des presets.
+- **Professor Mari** ne peut ni lire ni modifier les fichiers du programme, ni lancer des commandes shell, ni installer des bibliothèques. L'application n'a pas de fichiers de programme qu'elle pourrait modifier tant que tu n'as pas activé le [mode code source](#let-professor-mari-change-marinaras-own-code). Elle crée et modifie toujours des personnages, des personas, des lorebooks et des presets.
 - **Claude (Subscription)** a un bouton **Sign in** (s'identifier) tant que Claude Code, le programme qui le fait fonctionner, n'est pas connecté. Le bouton n'apparaît que dans la fenêtre de l'application, pas dans un navigateur.
 - **Claude Code** ne fait pas partie de l'application. Marinara utilise celui de ton ordinateur s'il est assez récent. Sinon, il télécharge sa propre copie la première fois que tu testes ou utilises le compte. Voir [Quand Marinara télécharge Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
 - **Sur un Mac avec un processeur Intel**, les petits modèles locaux pour Memory Recall, la reconnaissance vocale, les voix et le lecteur d'humeur des avatars ne fonctionnent pas. Pour les trois premiers, tu peux utiliser à la place un compte auprès d'un service.
