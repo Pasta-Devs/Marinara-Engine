@@ -787,7 +787,8 @@ export function useChatMemories(chatId: string | null, enabled = true) {
     queryKey: chatKeys.memories(chatId ?? ""),
     queryFn: () => api.get<ChatMemoryChunk[]>(`/chats/${chatId}/memories`),
     enabled: !!chatId && enabled,
-    staleTime: 10_000,
+    // The server adds memories in the background after a reply and when Memory Recall is turned on.
+    staleTime: 0,
   });
 }
 

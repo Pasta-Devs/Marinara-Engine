@@ -17,6 +17,7 @@ import { createChatPresetsStorage } from "../services/storage/chat-presets.stora
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { prepareChatIdentityChange } from "../services/chats/chat-card-setup.js";
+import { catchUpWhenMemoryRecallTurnsOn } from "../services/chats/chat-memory-recall.js";
 import {
   maskChatMetadataSecrets,
   maskChatRowSecrets,
@@ -190,6 +191,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
       keepPersona,
       keepModel: body.keepModel === true,
       keepPromptPreset: body.keepPromptPreset === true,
+      afterWrite: (previous, saved) => catchUpWhenMemoryRecallTurnsOn(app.db, chatsStorage, chat, previous, saved),
     });
     if (!updated) return notFound(reply, "Settings profile or chat not found");
     await announceIdentityChange?.();
