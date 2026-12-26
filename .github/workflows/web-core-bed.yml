@@ -2,9 +2,14 @@ name: On-device Core
 
 # The on-device core's test bed (#11270): the Engine's client against the core built for a phone, in a page of its own
 # (mobile/core/) behind a relay, in Chromium and WebKit, the engines of Android's and the iPhone's web views
-# (playwright.web-core.config.ts, e2e/web-core-bed/). Each engine runs on its own runner, in the Playwright image the
-# Regression Checks use, and uploads the numbers and what both pages logged. Runs when the core, the client, the core's
-# page or the bed changes; the manual run picks the branch under "Use workflow from".
+# (playwright.web-core.config.ts, e2e/web-core-bed/). It runs in the Playwright image the Regression Checks use, and
+# uploads the numbers and what both pages logged. Runs when the core, the client, the core's page or the bed changes;
+# the manual run picks the branch under "Use workflow from".
+#
+# Each engine runs the bed in the parts listed under `matrix.part` below, each on a runner of its own, with one worker.
+# A part is what `tests` hands to `playwright test`: whole files, or whole describe blocks of phone-client.bed.ts, whose
+# tests share one bed. To add, drop or join parts, edit that list; a new *.bed.ts file has to be named there.
+# scripts/regressions/tooling/web-core-bed-parts.regression.mjs fails unless the parts run every test exactly once.
 on:
   workflow_dispatch:
   pull_request:
@@ -73,7 +78,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   bed:
-    name: on-device-core ${{ matrix.project }}
+    name: on-device-core ${{ matrix.project }} ${{ matrix.part.name }}
     needs: playwright-version
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -85,6 +90,18 @@ jobs:
       fail-fast: false
       matrix:
         project: [chromium, webkit]
+        part:
+          - name: connect-screen
+            tests: connect-screen.bed.ts
+          - name: device-core
+            tests: device-core.bed.ts package-server.bed.ts image-previews.bed.ts
+          - name: client-on-phone
+            tests: phone-client.bed.ts --grep client.on.a.phone
+          - name: client-on-tablet
+            tests: phone-client.bed.ts --grep client.on.a.tablet
+          # The rest of that file: a computer's client, and the agents a phone cannot run.
+          - name: client-rest
+            tests: phone-client.bed.ts --grep-invert client.on.a
 
     steps:
       - name: Checkout
@@ -106,18 +123,21 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # The bed serves this build as the Node server does; its global setup builds the core bundle.
+      # The bed serves this build as the Node server does; its global setup builds the core bundle. The low-memory build
+      # gives the same scripts without the type check, which takes two minutes and which validate-check runs already.
       - name: Build the client
+        env:
+          MARINARA_LOW_MEMORY_BUILD: "1"
         run: pnpm build:client
 
-      - name: Run the bed in ${{ matrix.project }}
-        run: pnpm exec playwright test -c playwright.web-core.config.ts --project ${{ matrix.project }}
+      - name: Run the bed's ${{ matrix.part.name }} in ${{ matrix.project }}
+        run: pnpm exec playwright test -c playwright.web-core.config.ts --project=${{ matrix.project }} ${{ matrix.part.tests }}
 
       - name: Upload the numbers and what the pages logged
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: web-core-bed-${{ matrix.project }}
+          name: web-core-bed-${{ matrix.project }}-${{ matrix.part.name }}
           path: test-results/web-core-bed/
           if-no-files-found: ignore
           retention-days: 7
