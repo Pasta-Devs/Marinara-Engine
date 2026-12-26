@@ -5,7 +5,9 @@
 // runs when its path goes through a linked folder and refuses a floor flag without a version, the apps' own scripts are
 // held to their floors (mobile/core/ to the phone build's, the connect screen to its own, where syntax and older
 // built-ins count, and syntax without a name fails by esbuild's word), and on the repository the checked-in table is
-// what the scan finds and its floors have every feature or the phone build covers it.
+// what the scan finds and its floors have every feature or the phone build covers it. What the bundle's own files ask
+// of Node by name is found with its place too: a Node global the phone build does not supply, code that loads code, and
+// a module's place on disk. The repository has none but the one place the check names.
 // regression-layout: source-path the fixture tree uses the server's paths, and the last case bundles and type-checks
 // the real phone build (a build check), which is what the checked-in table must match.
 import assert from "node:assert/strict";
@@ -18,6 +20,7 @@ import {
   byFeature,
   checkFloor,
   checkFloors,
+  checkNodeOnly,
   checkSyntax,
   checkTable,
   everyUse,
@@ -36,7 +39,8 @@ const FILES = {
   "core-entry.ts": [
     'import { drain, drainEither, join, lastEven, pause, ping, sentences, wrap, wrapByKey } from "./uses-features.js";',
     'import { Own } from "./own.js";',
-    "export const run = () => [lastEven([1, 2, 3]), join, sentences, drain, drainEither, ping, pause, wrap, wrapByKey, new Own().any(), Own.parse('x')];",
+    'import * as needsNode from "./needs-node.js";',
+    "export const run = () => [lastEven([1, 2, 3]), join, sentences, drain, drainEither, ping, pause, wrap, wrapByKey, new Own().any(), Own.parse('x'), needsNode];",
   ],
   "uses-features.ts": [
     "export const lastEven = (values: number[]) => values.findLast((value) => value % 2 === 0);",
@@ -60,9 +64,35 @@ const FILES = {
   ],
   // The Engine's own any() and parse(), named like AbortSignal.any and URL.parse.
   "own.ts": ["export class Own {", "  any() { return 1; }", "  static parse(text: string) { return text; }", "}"],
+  "needs-node.ts": [
+    'import { createRequire } from "node:module";',
+    "export const folder = () => __dirname;",
+    "export const file = () => ({ __filename });",
+    "export const all = () => [global, globalThis.global];",
+    "export const pull = (name: string) => require(name);",
+    "export const load = (name: string) => import(name);",
+    "export const run = (code: string) => eval(code);",
+    "export const runLater = (code: string) => (0, eval)(code);",
+    "export const make = (code: string) => [new Function(code), Function(code)];",
+    "export const requireHere = () => createRequire(import.meta.url);",
+    'export const place = () => [import.meta.dirname, import.meta["filename"], import.meta.resolve("./own.js")];',
+    // globals.ts supplies Buffer and not process.
+    'export const bytes = () => Buffer.from("c");',
+    "export const folders = () => process.cwd();",
+    // Only asks, loads by a written name, or reads what the code itself calls by one of these names.
+    "export const asks = (it: unknown) => [typeof require, typeof globalThis.global, it instanceof Function];",
+    'export const loadOwn = () => import("./own.js");',
+    "export const own = (process: { cwd(): string }, it: any) => [process.cwd(), it.require(it.global), { require: 1 }];",
+    "export const taken = ({ require: pulled, global }: any) => [pulled, global, import.meta.url];",
+  ],
   // Nothing imports it, so the bundle does not load it.
-  "not-loaded.ts": ['export const parsed = URL.parse("http://localhost/");'],
-  "platform-web/node/globals.ts": ["export const fetch = async (input: string) => input;"],
+  "not-loaded.ts": ['export const parsed = [URL.parse("http://localhost/"), __dirname];'],
+  "platform-web/node/globals.ts": [
+    "export const fetch = async (input: string) => input;",
+    "export const Buffer = { from: (text: string) => text };",
+  ],
+  // Without a stand-in for it, the build stops at the import.
+  "platform-web/node/module.ts": ["export const createRequire = (from: string) => () => from;"],
 };
 const FOUND = [
   "AbortSignal",
@@ -146,7 +176,7 @@ try {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, `${lines.join("\n")}\n`, "utf8");
   }
-  const { uses, files, packages, core, connect } = await findWebFeatures(root);
+  const { uses, nodeOnly, files, packages, core, connect } = await findWebFeatures(root);
   const checkedIn = JSON.parse(readFileSync(join(repositoryRoot, TABLE_FILE), "utf8"));
 
   await runNamedCases([
@@ -155,8 +185,10 @@ try {
       run: () => {
         assert.deepEqual(files, [
           at("core-entry.ts"),
+          at("needs-node.ts"),
           at("own.ts"),
           at("platform-web/node/globals.ts"),
+          at("platform-web/node/module.ts"),
           at("uses-features.ts"),
         ]);
         assert.deepEqual([...byFeature(uses).keys()], FOUND);
@@ -223,12 +255,64 @@ try {
         assert.deepEqual(
           uses.filter((use) => use.file !== at("uses-features.ts")),
           [],
-          "own.ts, core-entry.ts and globals.ts use no web feature",
+          "the other files use no web feature",
         );
         assert.equal(
           uses.some((use) => use.feature === "URL.parse" || use.feature === "fetch"),
           false,
         );
+      },
+    },
+    {
+      name: "a Node global the phone build does not supply, code that loads code and a module's place on disk are found",
+      run: () => {
+        assert.deepEqual(
+          nodeOnly.map((use) => `${use.file.slice(SERVER.length)}:${use.line} ${use.what}`),
+          [
+            "needs-node.ts:2 __dirname",
+            "needs-node.ts:3 __filename",
+            "needs-node.ts:4 global",
+            "needs-node.ts:4 global",
+            "needs-node.ts:5 require",
+            "needs-node.ts:6 a computed import()",
+            "needs-node.ts:7 eval",
+            "needs-node.ts:8 eval",
+            "needs-node.ts:9 new Function",
+            "needs-node.ts:9 new Function",
+            "needs-node.ts:10 createRequire",
+            "needs-node.ts:11 import.meta.dirname",
+            "needs-node.ts:11 import.meta.filename",
+            "needs-node.ts:11 import.meta.resolve",
+            "needs-node.ts:13 process",
+          ],
+        );
+      },
+    },
+    {
+      name: "each of those places fails the check, but for one that an entry names, and an entry without a place fails",
+      run: async () => {
+        const file = at("needs-node.ts");
+        const problems = checkNodeOnly(nodeOnly, []);
+        assert.equal(problems.length, nodeOnly.length);
+        assert.match(
+          problems[0],
+          new RegExp(
+            `^${file}:2: __dirname does not work in the phone build as it does on Node\\. .*globals\\.ts supplies, `,
+            "u",
+          ),
+        );
+        // Two places of one kind in a file need two entries.
+        const one = checkNodeOnly(nodeOnly, [{ file, what: "new Function" }]);
+        assert.equal(one.length, nodeOnly.length - 1);
+        assert.equal(one.filter((problem) => problem.startsWith(`${file}:9: new Function `)).length, 1);
+        assert.deepEqual(checkNodeOnly([], [{ file, what: "eval" }]), [
+          `scripts/check-web-features.mjs: ${file} no longer has eval; remove its LOADS_CODE_ON_PURPOSE entry.`,
+        ]);
+        // What the command runs after the table's own check.
+        const nothing = { files: [], uses: [] };
+        const found = { root, uses: [], nodeOnly, core: nothing, connect: nothing };
+        const all = await checkFloors(found, checkedIn);
+        assert.equal(all.filter((problem) => problem.startsWith(`${file}:`)).length, nodeOnly.length);
       },
     },
     {
