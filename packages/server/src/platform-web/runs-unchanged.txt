@@ -27,6 +27,7 @@ game-illustration-files.ts
 game-scene-video-files.ts
 generated-image-staging.ts
 import-files.ts
+launcher.ts
 lorebook-image-files.ts
 mari-documentation-files.ts
 mari-image-files.ts

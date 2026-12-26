@@ -458,6 +458,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
       ROOT,
       "HEAD",
     ),
+    targetSupportsLauncher: asks(null, ROOT, "HEAD", "start.sh"),
     getPinnedPnpmDescriptor: async (value) =>
       assert.equal(value(ROOT), web["update-checkout"]!.DEFAULT_PNPM_DESCRIPTOR),
     getPinnedPnpmVersion: async (value) =>

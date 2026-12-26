@@ -71,6 +71,8 @@ export type ApplyUnavailableReason =
   | "container-install"
   | "storage-format-incompatible"
   | "storage-format-unverified"
+  | "launcher-retired"
+  | "launcher-unverified"
   | null;
 
 export function getServerPlatform(): ServerPlatform {
