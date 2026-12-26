@@ -84,6 +84,20 @@ export function easeMeshAvatarEyes(current: number, emotion: AvatarEmotion, seco
   return current + (target - current) * (1 - Math.exp(-Math.max(0, seconds) * 9));
 }
 
+/** The longest step mesh-avatar moves by, in seconds. */
+const MAX_STEP_SECONDS = 0.05;
+/** The longest time between two drawings that the motion makes up for, as in the stage's loop. */
+const MAX_ELAPSED_SECONDS = 0.25;
+
+/** The time since the last drawing, in steps mesh-avatar can take; the last one is drawn. At a low frame rate the
+ *  motion so keeps its speed. */
+export function meshAvatarSteps(dtMs: number): number[] {
+  const steps: number[] = [];
+  let left = Math.max(0, Math.min(MAX_ELAPSED_SECONDS, dtMs / 1000));
+  for (; left > MAX_STEP_SECONDS; left -= MAX_STEP_SECONDS) steps.push(MAX_STEP_SECONDS);
+  return [...steps, left];
+}
+
 /** Parameter overrides (setParameters) for one frame: the head held still for reduced motion or with idle
  *  motion off, eyelids when the director drives the blink or blinking is off, and the gaze. `eyeOpen` is the
  *  face's own eye openness (easeMeshAvatarEyes), which the eyelids keep. */

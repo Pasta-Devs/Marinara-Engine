@@ -91,6 +91,8 @@ renderToStaticMarkup(
 // The Engine's answer to /generate, sent event by event; every other request finds nothing.
 let send: ((...events: [type: string, data: unknown][]) => void) | null = null;
 let closeStream = () => {};
+/** What the next answer's header says when the asked connection could not be used. */
+let headerNotice: object | null = null;
 globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
   const url = String(input);
   if (!url.endsWith("/api/generate")) {
@@ -107,14 +109,16 @@ globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
       init?.signal?.addEventListener("abort", () => controller.error(init.signal?.reason), { once: true });
     },
   });
-  return new Response(body, { headers: { "content-type": "text/event-stream" } });
+  const headers = new Headers({ "content-type": "text/event-stream" });
+  if (headerNotice) headers.set("X-Marinara-Fallback-Used", encodeURIComponent(JSON.stringify(headerNotice)));
+  return new Response(body, { headers });
 }) as typeof fetch;
 
 const localModelWrites = () => isOnDeviceModelWriting(useChatStore.getState());
 const thoughtsNow = () => useChatStore.getState().thinkingBuffer;
 
 /** Starts a reply and records each change the live row is drawn for: its text, its reasoning and the frame's time. */
-async function startReply(connectionId: string) {
+async function startReply(connectionId: string, fallback: object | null = null) {
   // A case that failed can have left its reply running.
   useChatStore.getState().setAbortController(CHAT, null);
   const drawn: { text: string; thoughts: string; at: number }[] = [];
@@ -124,6 +128,7 @@ async function startReply(connectionId: string) {
     if (text || thoughts) drawn.push({ text, thoughts, at: page.clock });
   });
   send = null;
+  headerNotice = fallback;
   let ended = false;
   const generation = hook.generate({ chatId: CHAT, connectionId }).finally(() => (ended = true));
   await until(() => send !== null, "the reply is asked for");
@@ -159,6 +164,17 @@ const paintsOf = (drawn: { text: string; at: number }[]) => ({
   letters: drawn.map(({ text }, index) => text.length - (drawn[index - 1]?.text.length ?? 0)),
   gaps: drawn.slice(1).map(({ at }, index) => at - drawn[index]!.at),
 });
+
+/** Types a reply out and gives its paints; the live text must end whole. */
+async function type(reply: Awaited<ReturnType<typeof startReply>>) {
+  await reply.write(PROSE);
+  const start = page.clock;
+  for (let frame = 0; frame < 900; frame++) drawFrame();
+  await reply.finish(PROSE);
+  const drawn = reply.drawn.filter(({ text }, index) => text !== reply.drawn[index - 1]?.text);
+  assert.equal(drawn.at(-1)?.text, PROSE, "every letter arrives");
+  return { ...paintsOf(drawn), took: drawn.at(-1)!.at - start };
+}
 
 await runNamedCases([
   {
@@ -212,18 +228,8 @@ await runNamedCases([
   {
     name: "a model on this device types two or three letters at a time, and finishes when it did before",
     async run() {
-      const type = async (connectionId: string) => {
-        const reply = await startReply(connectionId);
-        await reply.write(PROSE);
-        const start = page.clock;
-        for (let frame = 0; frame < 900; frame++) drawFrame();
-        await reply.finish(PROSE);
-        const drawn = reply.drawn.filter(({ text }, index) => text !== reply.drawn[index - 1]?.text);
-        assert.equal(drawn.at(-1)?.text, PROSE, "every letter arrives");
-        return { ...paintsOf(drawn), took: drawn.at(-1)!.at - start };
-      };
-      const local = await type(LOCAL);
-      const cloud = await type(CLOUD);
+      const local = await type(await startReply(LOCAL));
+      const cloud = await type(await startReply(CLOUD));
       assert.equal(Math.max(...cloud.letters), 1, "another connection's letters still come one by one");
       assert.ok(Math.min(...local.gaps) >= 50, `at most 20 paints a second (${Math.min(...local.gaps)} ms apart)`);
       assert.ok(Math.max(...local.letters) <= 3, `up to three letters a paint (${Math.max(...local.letters)})`);
@@ -278,6 +284,25 @@ await runNamedCases([
       send!(["fallback_used", { category: "main", connectionId: CLOUD }]);
       await until(() => !localModelWrites(), "the fallback connection took the reply over");
       await reply.finish("Good evening.");
+
+      // A call that failed over leaves the next character's turn to the first connection; one that is switched off does
+      // not, and its notice comes in the answer's header.
+      const secondTurn = ["group_turn", { characterId: "b", characterName: "Blair", index: 1 }] as [string, unknown];
+      const failed = await startReply(CLOUD);
+      send!(["fallback_used", { category: "main", connectionId: LOCAL, failed: { connectionId: CLOUD } }]);
+      await until(localModelWrites, "the local fallback writes this turn");
+      send!(secondTurn);
+      await until(() => !localModelWrites(), "the next turn asks the first connection again");
+      await failed.finish("Good evening.");
+
+      const switchedOff = await startReply(CLOUD, { category: "main", connectionId: LOCAL, reason: "off" });
+      await until(localModelWrites, "the local fallback writes the whole reply");
+      send!(secondTurn);
+      const { gaps } = await type(switchedOff);
+      assert.ok(Math.min(...gaps) >= 50, `its letters keep the calmer pace (${Math.min(...gaps)} ms apart)`);
+      const localOff = await startReply(LOCAL, { category: "main", connectionId: CLOUD, reason: "off" });
+      await until(() => !localModelWrites(), "a cloud fallback shares nothing with this device");
+      await localOff.finish("Good evening.");
     },
   },
   {

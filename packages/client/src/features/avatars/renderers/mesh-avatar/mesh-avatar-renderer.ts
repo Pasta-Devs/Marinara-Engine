@@ -22,6 +22,7 @@ import {
   meshAvatarFace,
   meshAvatarMouth,
   meshAvatarOverrides,
+  meshAvatarSteps,
 } from "./mesh-avatar-face";
 
 /** The first getContext call fixes these; mesh-avatar's own later call gets the same context back. */
@@ -319,12 +320,18 @@ export function createAvatarRenderer(): AvatarRenderer {
     update(frame, dtMs) {
       if (fallback) return fallback.update(frame, dtMs);
       if (disposed || paused || !avatar || !options) return;
-      const elapsed = Math.max(0, Math.min(0.1, dtMs / 1000));
-      const seconds = Math.min(0.05, elapsed);
-      applyFrame(avatar, frame, options, elapsed);
-      // At a low frame rate the rest of the time passes without a drawing, so the motion keeps its speed.
-      if (elapsed > seconds) avatar.advanceParameters(elapsed - seconds);
-      draw(seconds);
+      const steps = meshAvatarSteps(dtMs);
+      const drawn = steps.pop()!;
+      applyFrame(
+        avatar,
+        frame,
+        options,
+        steps.reduce((total, step) => total + step, drawn),
+      );
+      // ponytail: the hair moves only in the drawn step, so it sways slower than the head below 20 frames a second.
+      // Upgrade path: a step of its hair without a drawing, in mesh-avatar.
+      for (const step of steps) avatar.advanceParameters(step);
+      draw(drawn);
     },
 
     resize(width, height, devicePixelRatio) {

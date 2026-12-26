@@ -447,6 +447,21 @@ for (const [emotion, eyes] of Object.entries({ happy: 0.8, angry: 0.72, sad: 0.7
   );
 }
 assert.ok(face.easeMeshAvatarEyes(1, "surprised", 1 / 30) < 1.18, "the eyes ease toward a new face");
+// Beside a model on this device a quiet avatar draws every 100 ms, on a phone every 150 to 200 ms, and moves on by all
+// of that time. A longer stop, such as a hidden tab, is not made up for.
+for (const [dtMs, moved] of [
+  [16, 16],
+  [50, 50],
+  [100, 100],
+  [150, 150],
+  [200, 200],
+  [5000, 250],
+  [-5, 0],
+] as const) {
+  const steps = face.meshAvatarSteps(dtMs);
+  assert.equal(Math.round(steps.reduce((total, step) => total + step, 0) * 1000), moved, `${dtMs} ms`);
+  assert.ok(steps.length > 0 && steps.every((step) => step <= 0.05), "in steps mesh-avatar can take");
+}
 assert.deepEqual(face.meshAvatarOverrides({ blink: 0.5 }, { still: false, blink: true, eyeOpen: 0.8 }), {
   eyeLOpen: 0.4,
   eyeROpen: 0.4,

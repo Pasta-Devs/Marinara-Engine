@@ -85,6 +85,7 @@ import {
   type CharacterCardFieldUpdate,
   type EditableCharacterCardField,
   type FeatureModelConnections,
+  type GenerationFallbackNotice,
   type MariGuidedPlanStep,
   type MariSuggestionChip,
   type PendingSpatialTransition,
@@ -1525,7 +1526,7 @@ export function useGenerate() {
         });
         useChatStore.getState().setOnDeviceModelWriting(params.chatId, modelOnThisDevice);
       };
-      const firstConnectionId = getCachedGenerationConnectionId(qc, params);
+      let firstConnectionId = getCachedGenerationConnectionId(qc, params);
       followModel(firstConnectionId);
       useChatStore.getState().setPendingVnReply(params.chatId, null);
       useChatStore.getState().clearThinkingBuffer(params.chatId);
@@ -2204,8 +2205,10 @@ export function useGenerate() {
           switch (event.type) {
             case "fallback_used": {
               // Another connection took this reply over (api-client shows the notice). `agents` marks an agent's own call.
-              const notice = event.data as { category?: unknown; connectionId?: unknown; agents?: unknown } | null;
-              if (notice?.category === "main" && !notice.agents && typeof notice.connectionId === "string") {
+              const notice = event.data as Partial<GenerationFallbackNotice> | null;
+              if (notice?.category === "main" && !notice.agents && notice.connectionId) {
+                // Without `failed` the first connection cannot answer at all, so every later turn asks this one.
+                if (!notice.failed) firstConnectionId = notice.connectionId;
                 followModel(notice.connectionId);
               }
               break;
