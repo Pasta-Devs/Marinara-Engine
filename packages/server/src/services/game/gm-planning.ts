@@ -101,6 +101,15 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
       break;
     // A quoted line is somebody speaking, unless the summary is about the writing and quotes its instructions.
     if (/["“”]/.test(body) && !DESK_WORDS.test(body)) break;
+    // "I've checked the guard's pockets" is a deed in the story; a summary's "I've checked" is about the writing,
+    // follows another summary, or settles on a choice.
+    if (
+      at === 0 &&
+      /^\s*(?:(?:now|next|so|currently),?\s+)?i(?:'ve|’ve| have)\b/i.test(body) &&
+      !DESK_WORDS.test(body) &&
+      !/\b(?:settled|decided) on\b/i.test(body)
+    )
+      break;
     let end = at;
     if (under.join("").trim()) {
       if (!THOUGHT_START.test(under.join(" ").trim())) break;
