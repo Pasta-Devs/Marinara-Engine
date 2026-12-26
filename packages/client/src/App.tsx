@@ -104,8 +104,12 @@ const CLIENT_BUILD = formatRuntimeBuild(APP_VERSION, BUILD_COMMIT);
 const LazyModalRenderer = lazy(() =>
   import("./components/layout/ModalRenderer").then((module) => ({ default: module.ModalRenderer })),
 );
-const LazyAppShell = lazy(() =>
-  import("./components/layout/AppShell").then((module) => ({ default: module.AppShell })),
+const loadAppShell = () => import("./components/layout/AppShell");
+const LazyAppShell = lazy(() => loadAppShell().then((module) => ({ default: module.AppShell })));
+const LazyFirstStartLanguageScreen = lazy(() =>
+  import("./components/onboarding/FirstStartLanguageScreen").then((module) => ({
+    default: module.FirstStartLanguageScreen,
+  })),
 );
 
 type HealthResponse = {
@@ -573,6 +577,17 @@ export function App() {
   );
   useLegacyThemeMigration();
   useSettingsSync();
+  // A new install chooses its language first, on a screen of its own. A browser that has nothing saved waits for the
+  // server's settings, which say whether the install is new; the app then opens as always when they do not arrive.
+  const firstStart = useUIStore((s) => {
+    if (s.firstStartLanguage === "done") return "over";
+    if (!s.settingsSyncReady) return "waiting";
+    return s.firstStartLanguage === "ask" ? "ask" : "over";
+  });
+  useEffect(() => {
+    // Ahead of time, so the app opens at once afterwards. A failure shows when the app is opened.
+    if (firstStart !== "over") loadAppShell().catch(() => undefined);
+  }, [firstStart]);
   useMigrateFeatureModels();
   const showDownloadModal = useSidecarStore((s) => s.showDownloadModal);
   const setShowDownloadModal = useSidecarStore((s) => s.setShowDownloadModal);
@@ -602,8 +617,10 @@ export function App() {
     installLongTaskWarner();
   }, []);
 
-  // The lockdown page's setup form lands here with ?loginSet=1 after the first login is set.
+  // The lockdown page's setup form lands here with ?loginSet=1 after the first login is set. A new install shows its
+  // language screen then, and toasts only after it.
   useEffect(() => {
+    if (firstStart !== "over") return;
     const url = new URL(window.location.href);
     if (!url.searchParams.has("loginSet")) return;
     url.searchParams.delete("loginSet");
@@ -615,7 +632,7 @@ export function App() {
         if (sessions.some((session) => session.current)) toast.success(i18n.t("ui.app.loginSet"));
       })
       .catch(() => undefined);
-  }, []);
+  }, [firstStart]);
 
   // While the omnibar is open the toast moves to bottom-right on desktop and to the top, under the
   // omnibar header, on the mobile shell, so it covers neither the search field nor Mari's
@@ -642,7 +659,7 @@ export function App() {
   useLayoutEffect(() => {
     if (!phoneToastsAtTop || !toasterHostRef.current) return;
     return watchPhoneToastTop(toasterHostRef.current);
-  }, [phoneToastsAtTop]);
+  }, [phoneToastsAtTop, firstStart]);
 
   // Hardware / gesture back dismisses the topmost overlay instead of exiting.
   useEffect(() => {
@@ -1383,6 +1400,19 @@ export function App() {
       }
     });
   }, [customFonts]);
+
+  // Nothing else is mounted meanwhile: no tour, notice, banner or toast can open over the screen or behind it.
+  if (firstStart !== "over") {
+    return (
+      <div className="mari-app-background-paint fixed inset-0">
+        {firstStart === "ask" && (
+          <Suspense fallback={null}>
+            <LazyFirstStartLanguageScreen />
+          </Suspense>
+        )}
+      </div>
+    );
+  }
 
   return (
     <>

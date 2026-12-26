@@ -23,6 +23,7 @@ import { api, requestTimeoutSignal } from "../lib/api-client";
 import { readStoredText, removeStoredValue, writeStoredText } from "../lib/stored-settings";
 import { translate } from "../localization/i18n";
 import { normalizeConversationTimeZone } from "../lib/conversation-time-zone";
+import { resolveFirstStartLanguage } from "../lib/first-start-language";
 import { normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeComposerMenuPins } from "../lib/composer-menu-pins";
 import { normalizeMessageActionPins } from "../lib/message-action-pins";
@@ -530,6 +531,11 @@ export function useSettingsSync() {
                 }
               }
 
+              // Set in the store as well, because newer settings of this browser are pushed from there.
+              const firstStartLanguage = resolveFirstStartLanguage(useUIStore.getState(), parsed.settings);
+              parsed.settings.firstStartLanguage = firstStartLanguage;
+              useUIStore.setState({ firstStartLanguage });
+
               // A tour that ended here before this answer came does not come back, which would also close the open chat
               // on a phone. Replay tutorial still opens it: that clears the mark in this store first. The server hears
               // of it with the next change of a setting: a rewrite now would lose changes made while it is under way.
@@ -612,6 +618,7 @@ export function useSettingsSync() {
         } else {
           // Server has no settings yet — seed it with whatever is in the local
           // store (either defaults or previously-localStorage-persisted values).
+          useUIStore.setState({ firstStartLanguage: resolveFirstStartLanguage(useUIStore.getState(), null) });
           const settings = pickSyncedSettings(useUIStore.getState());
           const updatedAt = localUpdatedAt ?? Date.now();
           writeLocalUpdatedAt(updatedAt);

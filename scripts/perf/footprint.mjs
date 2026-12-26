@@ -294,6 +294,17 @@ export async function startServer(dataDir, envFile, own, nodeArgs = []) {
   return { child, pid: child.pid, port, started, readyMs, timeline: () => timeline };
 }
 
+/** A data folder without settings is a new install, which opens the language screen and not the app: it gets empty ones. */
+async function skipLanguageScreen(settings) {
+  if ((await (await fetch(settings)).json()).value) return;
+  const saved = await fetch(settings, {
+    method: "PUT",
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: JSON.stringify({ value: "{}" }),
+  });
+  if (!saved.ok) throw new Error(`The settings could not be saved (${saved.status})`);
+}
+
 async function openBrowser(url, own) {
   if (!existsSync(CLIENT_INDEX)) throw new Error(`No client build at ${CLIENT_INDEX}. Run pnpm build first.`);
   const { chromium } = await import("@playwright/test");
@@ -502,6 +513,7 @@ async function main(argv) {
       report.startup = { serverReadyMs: server.readyMs };
       if (mode === "browser") {
         process.stderr.write("Opening the app in headless Chromium...\n");
+        await skipLanguageScreen(`http://127.0.0.1:${server.port}/api/app-settings/ui`);
         const browser = await openBrowser(`http://127.0.0.1:${server.port}/`, own);
         roots.browser = browser.pid;
         report.startup.pageLoadMs = browser.loadMs;

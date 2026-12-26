@@ -101,10 +101,15 @@ const listLoops = (loops) =>
     .map(([name, count]) => `${name} x${count}`)
     .join(", ") || "none";
 
-/** Opens Home and closes what a first start shows over it: the tutorial, dialogs, a toast and the chat list. */
+/** Opens Home and closes what a first start shows before and over it: the language screen, the tutorial, dialogs, a toast and the chat list. */
 async function openHome(page) {
   await page.goto(baseUrl + "/", { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
+  const language = page.locator('[data-component="FirstStartLanguage"] button');
+  if (await language.count()) {
+    await language.first().click();
+    await page.waitForTimeout(2000);
+  }
   const skip = page.getByText("Skip Tutorial");
   if (await skip.count()) await skip.first().click();
   for (let i = 0; i < 3 && (await page.locator("[role=dialog]:visible").count()); i++) {

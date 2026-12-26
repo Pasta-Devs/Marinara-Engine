@@ -4,7 +4,7 @@
 // folder, chooses a language in the page's own Settings, and reads what the app would show: the labels of each tray
 // menu it builds, its message boxes and its progress window. A stub, loaded before the app's first line as in
 // takeover-smoke.mjs, records them and keeps every window hidden. The cases, each reported on its own:
-// - no choice yet: English;
+// - no choice yet, or English on the first start's language screen: English;
 // - Polish chosen in Settings: the tray menu and the restart question are in Polish without a restart, with the texts
 //   the pack lacks in English and the buttons in their places;
 // - a page of another origin in the window, which says it is in German: not followed;
@@ -237,6 +237,22 @@ const pageRendered = () =>
     "the window renders the Engine's page",
   );
 
+/** A new install asks for its language before anything else, and goes on in English here. */
+const passLanguageScreen = () =>
+  until(
+    () =>
+      inPage(() => {
+        const screen = document.querySelector('[data-component="FirstStartLanguage"]');
+        const english = /** @type {HTMLInputElement | null | undefined} */ (screen?.querySelector('input[value="en"]'));
+        const goOn = /** @type {HTMLElement | null | undefined} */ (
+          english?.checked && screen?.querySelector("button")
+        );
+        (goOn || english)?.click();
+        return Boolean(goOn);
+      }).catch(() => false),
+    "the window shows a new install's language screen",
+  );
+
 /**
  * Chooses a language where a person does: Settings, App Behavior. Its pack is installed, so nothing is downloaded.
  * Waits until the server has the choice too, which the next start's page takes from it.
@@ -323,6 +339,7 @@ async function check(name, run) {
 
 try {
   await launch();
+  await passLanguageScreen();
   await pageRendered();
   await check("with no language chosen the tray menu is in English, and the settings name none", async () => {
     inEnglish(tray());

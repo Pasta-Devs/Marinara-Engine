@@ -328,10 +328,14 @@ class QCTestCase: XCTestCase {
             as? Bool == true
     }
 
+    /// A new install asks for its language before Home, which goes on in English here, a click for each time this is asked.
     func engineHomeLoaded(_ origin: String) throws -> Bool {
         try enginePage(origin)
             && js(
-                "return !!document.querySelector('[aria-label=\"Home\"]') && "
+                "const screen = document.querySelector('[data-component=\"FirstStartLanguage\"]'); "
+                    + "const english = screen?.querySelector('input[value=\"en\"]'); "
+                    + "(english?.checked ? screen.querySelector('button') : english)?.click(); "
+                    + "return !!document.querySelector('[aria-label=\"Home\"]') && "
                     + "(document.getElementById('root')?.innerText.trim().length ?? 0) > 20"
             ) as? Bool == true
     }
@@ -349,6 +353,13 @@ class QCTestCase: XCTestCase {
     /// that opens a menu is no button.
     func named(_ label: String) -> XCUIElement {
         app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// The first start's language screen, passed on the screen itself: the simulator is in English, which it suggests.
+    func passLanguageScreen() {
+        let goOn = app.webViews.buttons["Continue"]
+        XCTAssertTrue(goOn.waitForExistence(timeout: 180), "the language screen of a first start")
+        goOn.tap()
     }
 
     /// The first start shows the client's tutorial over Home.
