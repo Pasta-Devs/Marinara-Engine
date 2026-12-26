@@ -31,7 +31,7 @@ import { SEASONAL_THEMES, seasonalThemeAt, seasonYear, type SeasonalThemeId } fr
 import { useUIStoreAtMinute } from "./use-seasonal-theme";
 import { foldAppBackgroundColor, normalizeUiStyleOverrides, normalizeUiStylePresets } from "../lib/ui-style-overrides";
 import { normalizeChatWidgetFont } from "../lib/font-family";
-import { followHardwareAcceleration } from "../lib/hardware-acceleration";
+import { followHardwareAcceleration, savedReducedEffectsSetBy } from "../lib/hardware-acceleration";
 import {
   normalizeChatWidgetColor,
   normalizeChatWidgetButtonSize,
@@ -519,6 +519,11 @@ export function useSettingsSync() {
                   parsed.settings[key] = normalizeChatWidgetColor(parsed.settings[key]);
                 }
               }
+
+              parsed.settings.reduceAmbientEffectsSetBy = savedReducedEffectsSetBy(
+                parsed.settings,
+                useUIStore.getState().reduceAmbientEffectsSetBy,
+              );
 
               // Dismissal is permanent, even if it happened while this request was pending.
               // A newer preference blob must not restore guidance dismissed on either device.

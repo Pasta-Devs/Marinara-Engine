@@ -129,7 +129,8 @@ function pick(
 }
 // #11698: the desktop app's Hardware acceleration and Reduce motion and effects. A start takes the settings as they were
 // saved on the server, then follows whether the app runs with acceleration.
-const { followHardwareAcceleration } = await import("../../../packages/client/src/lib/hardware-acceleration.js");
+const { followHardwareAcceleration, reducedEffectsByHand, savedReducedEffectsSetBy } =
+  await import("../../../packages/client/src/lib/hardware-acceleration.js");
 const start = (accelerated: boolean | undefined) => {
   const saved = JSON.parse(JSON.stringify(pickSyncedSettings(useUIStore.getState())));
   useUIStore.setState({ reduceAmbientEffects: false, reduceAmbientEffectsSetBy: null, ...saved });
@@ -164,6 +165,14 @@ start(false);
 useUIStore.getState().resetAppearanceSettings();
 assert.deepEqual(start(false), { on: false, setBy: "person" }, "Reset appearance is a change by hand");
 start(true);
+// Changed by hand while the first start without acceleration still waits for the server: nothing turns it on again.
+const early = reducedEffectsByHand({ reduceAmbientEffects: true, reduceAmbientEffectsSetBy: null }, false, false);
+assert.deepEqual(early, { reduceAmbientEffects: false, reduceAmbientEffectsSetBy: "person" });
+assert.deepEqual(followHardwareAcceleration(early, false), {}, "a change made before the app looked is the person's");
+// A page of an older version saves the setting without saying who set it.
+assert.equal(savedReducedEffectsSetBy({ reduceAmbientEffects: true }, "app"), "person", "it is not the app's any more");
+assert.equal(savedReducedEffectsSetBy({ reduceAmbientEffects: false }, null), null, "nor is it before the first start");
+assert.equal(savedReducedEffectsSetBy({ reduceAmbientEffectsSetBy: "app" }, null), "app");
 const migrateUiSettings = useUIStore.persist.getOptions().migrate;
 assert.ok(migrateUiSettings, "The UI store must retain its persisted-state migration");
 const representativeTrackerSettings = {

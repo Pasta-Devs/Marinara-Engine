@@ -59,6 +59,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import { _electron as electron } from "playwright-core";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
 import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
@@ -346,8 +347,8 @@ const TURNED_ON_BY_APP = "Turned on because Hardware acceleration is off.";
 /**
  * Reduce motion and effects as Settings shows it once the page has the server's settings: whether it is on and what its
  * row says below its name. The page's calm look must agree with it, and it must be told whether the app runs with
- * hardware acceleration by a value it cannot change. With press, the switch is pressed first and the server keeps the
- * change.
+ * hardware acceleration by a value it cannot change. With press, the switch is pressed first. The server must keep the
+ * setting as the page shows it, and who set it.
  * @param {import("playwright-core").Page} page
  * @param {{ accelerated: boolean, press?: boolean }} options
  */
@@ -398,14 +399,16 @@ async function reducedEffects(page, { accelerated, press = false }) {
     return { told: { value, writable, configurable }, on: isOn(), note: note.join("\n") };
   }, press);
   assert.deepEqual(row.told, { value: accelerated, writable: false, configurable: false }, "what the page is told");
+  const expected = { on: row.on, setBy: accelerated ? null : row.note ? "app" : "person" };
   // The client saves a change after a second.
   let saved;
-  for (let waited = 0; saved !== row.on && waited < 10_000; waited += 250) {
+  for (let waited = 0; !isDeepStrictEqual(saved, expected) && waited < 10_000; waited += 250) {
     await sleep(250);
     const { value } = await api("/app-settings/ui");
-    saved = value ? JSON.parse(value).reduceAmbientEffects : undefined;
+    const settings = value ? JSON.parse(value) : {};
+    saved = { on: settings.reduceAmbientEffects, setBy: settings.reduceAmbientEffectsSetBy };
   }
-  assert.equal(saved, row.on, "the server keeps the setting as the page shows it");
+  assert.deepEqual(saved, expected, "the server keeps the setting as the page shows it, and who set it");
   return { on: row.on, note: row.note };
 }
 
@@ -1610,6 +1613,8 @@ try {
     "without hardware acceleration the app turned Reduce motion and effects on",
   );
   assert.deepEqual(await reducedEffects(reopened, { accelerated: false, press: true }), { on: false, note: "" });
+  // Ending the session on Windows left Keep running on, and closing the window would not end the app.
+  if (await trayItem("keep-running", { click: false })) assert.equal(await trayItem("keep-running"), false);
   await closeWindow();
   reopened = await launch();
   assert.deepEqual(
