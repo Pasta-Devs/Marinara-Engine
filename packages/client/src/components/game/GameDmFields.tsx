@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { Bot, Crown, Feather } from "lucide-react";
+import { Bot, Feather, Handshake } from "lucide-react";
 import { GAME_DM_STORY_MAX_CHARS, type GameDmMode } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { Checkbox } from "../ui/Checkbox";
@@ -45,7 +45,7 @@ interface GameDmFieldsProps {
 
 const MODES: Array<{ mode: GameDmMode; icon: typeof Bot }> = [
   { mode: "ai", icon: Bot },
-  { mode: "co", icon: Crown },
+  { mode: "co", icon: Handshake },
   { mode: "player", icon: Feather },
 ];
 
@@ -54,11 +54,6 @@ export function GameDmFields({ value, onChange, multiplayer, hideStory, storyOnl
   const { t } = useTranslation();
   const labelId = useId();
   const storyId = useId();
-  const [story, setStory] = useState(value.dmStory);
-  useEffect(() => setStory(value.dmStory), [value.dmStory]);
-  const commitStory = () => {
-    if (story !== value.dmStory) onChange({ dmStory: story });
-  };
   return (
     <div className="flex flex-col gap-3">
       {!storyOnly && (
@@ -133,10 +128,9 @@ export function GameDmFields({ value, onChange, multiplayer, hideStory, storyOnl
           </label>
           <textarea
             id={storyId}
-            value={story}
+            value={value.dmStory}
             maxLength={GAME_DM_STORY_MAX_CHARS}
-            onChange={(event) => setStory(event.target.value)}
-            onBlur={commitStory}
+            onChange={(event) => onChange({ dmStory: event.target.value })}
             placeholder={t("game.dm.fields.storyPlaceholder")}
             rows={6}
             className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"

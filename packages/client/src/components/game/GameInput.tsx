@@ -104,6 +104,10 @@ interface GameInputProps {
   onDmAssist?: GameDmAssist;
   /** The party members a DM move can name. */
   dmPartyNames?: string[];
+  /** Add text to the DM's private notes. */
+  onDmNote?: (text: string) => void;
+  /** Open the DM screen. */
+  onOpenDmScreen?: () => void;
 }
 
 const QUICK_DICE = ["d20", "d6", "2d6", "d10", "d100", "d4", "d8", "d12"];
@@ -187,6 +191,8 @@ export function GameInput({
   dmMode,
   onDmAssist,
   dmPartyNames,
+  onDmNote,
+  onOpenDmScreen,
 }: GameInputProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -674,6 +680,8 @@ export function GameInput({
           inline={inline}
           text={text}
           partyNames={dmPartyNames}
+          onNote={onDmNote}
+          onOpenScreen={onOpenDmScreen}
           disabled={draftDisabled}
           onAssist={onDmAssist}
           onText={(next) => {

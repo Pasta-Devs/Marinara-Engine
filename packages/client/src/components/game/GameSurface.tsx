@@ -9344,6 +9344,22 @@ function GameSurfaceComponent({
   }, [chatCharacterIds, chatMeta, characters, characterMap, npcs, personaInfo, roomHumans, gameDm.mode]);
 
   // The names a DM move can pick (GameDmTools): the party, and in a room the other players' characters.
+  // The DM tools add to the DM's private notes and open the DM screen in the Session window.
+  const handleDmNote = useCallback(
+    (text: string) => {
+      if (!activeChatId || !text.trim()) return;
+      const current = typeof chatMeta.gameDmNotes === "string" ? chatMeta.gameDmNotes.trim() : "";
+      updateChatMetadata.mutate(
+        { id: activeChatId, gameDmNotes: current ? `${current}\n\n${text.trim()}` : text.trim() },
+        { onSuccess: () => toast.success(t("game.dm.tools.noted")) },
+      );
+    },
+    [activeChatId, chatMeta.gameDmNotes, t, updateChatMetadata],
+  );
+  const openDmScreen = useCallback(() => {
+    setSessionPanelTab("dm");
+    useFloatingWindowStore.getState().openWindow(CHAT_CONTROL_WINDOW_IDS.session);
+  }, []);
   const dmPartyNames = useMemo(() => [...new Set(partyMembers.map((member) => member.name))], [partyMembers]);
 
   /** Whose bags the inventory screen shows: the player first (no holder), then the party in order,
@@ -15115,6 +15131,8 @@ function GameSurfaceComponent({
                                   dmMode={dmInputMode}
                                   onDmAssist={handleDmAssist}
                                   dmPartyNames={dmPartyNames}
+                                  onDmNote={handleDmNote}
+                                  onOpenDmScreen={openDmScreen}
                                 />
                               )
                             }
@@ -15229,6 +15247,8 @@ function GameSurfaceComponent({
                               dmMode={dmInputMode}
                               onDmAssist={handleDmAssist}
                               dmPartyNames={dmPartyNames}
+                              onDmNote={handleDmNote}
+                              onOpenDmScreen={openDmScreen}
                             />
                           )
                         }
