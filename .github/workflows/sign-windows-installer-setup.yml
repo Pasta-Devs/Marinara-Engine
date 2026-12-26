@@ -50,7 +50,7 @@ jobs:
             exit 1
           fi
           if [ "$POLICY" = release ] && [ "$REF_TYPE" != tag ]; then
-            echo "::error::Release signing starts only from a release tag (Use workflow from, Tags), not from ${REF_NAME}. Nothing was built or sent to SignPath."
+            echo "::error::Release signing starts only from a release tag (Use workflow from, Tags), not from ${REF_NAME}. No Windows installer was built or sent to SignPath."
             exit 1
           fi
           missing=()
@@ -58,7 +58,7 @@ jobs:
           [ -n "$ORGANIZATION_ID" ] || missing+=("the repository variable SIGNPATH_ORGANIZATION_ID")
           [ -n "$PROJECT_SLUG" ] || missing+=("the repository variable SIGNPATH_PROJECT_SLUG")
           for item in "${missing[@]}"; do
-            echo "::error::${POLICY} signing needs ${item}, which is missing. Nothing was built or sent to SignPath."
+            echo "::error::${POLICY} signing needs ${item}, which is missing. No Windows installer was built or sent to SignPath."
           done
           [ "${#missing[@]}" -eq 0 ] || exit 1
           echo "SignPath is set up for ${POLICY} signing (organization ${ORGANIZATION_ID}, project ${PROJECT_SLUG})."

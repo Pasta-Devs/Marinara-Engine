@@ -10,11 +10,18 @@
 // - The settings such a backup saved for an agent stay as they are while the installed agents cannot be read, and once an
 //   update lets the phone run it, and Agent Organizer uninstalls such an agent. This runs on the core's own copy of the
 //   agents (`restore`).
+// - The switches of Settings > Advanced > Background Requests go off and on again on a phone, take the notices off the
+//   screen at once, and stay where they were when the phone cannot save them. A computer's client has none.
+// - Custom script tools are off on a phone, and the tool editor names the switch in Settings. Once that is on, the
+//   editor offers a script.
 // - The section of Settings that leads to another Engine is there on a phone, and in the phone app on a computer's
 //   Engine (by the app's name in the User-Agent), and nowhere else.
 // - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
 //   restart (RESTART_TEXTS), after each action in Agent Organizer and in the update window.
-import { createHash } from "node:crypto";
+// - Import Profile on a phone refuses a JSON above the phone's limit before it reads the file, and says which file to
+//   use in its place; a JSON at the limit and a ZIP above it go on to the preview, as that JSON does on a computer.
+import { createHash, randomBytes } from "node:crypto";
+import AdmZip from "adm-zip";
 import {
   expect,
   test,
@@ -31,7 +38,7 @@ import {
   DEFAULT_DECISION_CALIBRATION,
   LOCAL_SIDECAR_CONNECTION_ID,
 } from "@marinara-engine/shared";
-import { APP_CHANGE_ENGINE_URL } from "../../packages/client/src/lib/phone-app.ts";
+import { APP_CHANGE_ENGINE_URL, PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../packages/client/src/lib/phone-app.ts";
 import { prepareApp, type UIStateSeed } from "../ui-state-fixture.ts";
 import { startBed, type Bed } from "./bed.ts";
 
@@ -72,12 +79,20 @@ const changeEngine = (name: string): Find => {
   return (page) =>
     page.getByRole("link", { name, exact: true }).and(page.locator(`a[href="${APP_CHANGE_ENGINE_URL}"]`));
 };
+const NOTICES = "Marinara notices";
+const MODEL_LISTS = "Background model list refresh";
+const SCRIPTS = "Run custom script tools";
+const switchOf = (name: string): Find => {
+  return (page) => page.getByRole("switch", { name, exact: true });
+};
 const tab = (name: string): Find => {
   return (page) => page.getByRole("tab", { name, exact: true });
 };
 const text = (words: string | RegExp): Find => {
   return (page) => page.getByText(words, { exact: typeof words === "string" });
 };
+/** Where third-party extensions work. A quote in the pattern would break Playwright's selector, hence `don.t`. */
+const extensionsOnPhone = text(/^Third-party extensions don.t run when the Engine is on this phone\./u);
 
 /** Opens one of the panels: from More on a phone, from its own button in the top bar on a tablet. */
 async function openPanel(page: Page, name: string) {
@@ -145,9 +160,12 @@ const CATALOG = {
   generatedAt: "2026-12-01T00:00:00.000Z",
   packages: [agent("chess", "Chess", { server: "server.mjs" }), agent("combat", "Combat", {})],
 };
-/** What a phone says of a package it cannot run, and of one that an update waiting for it lets it run. */
+/** What a phone says of a package it cannot run, of one that an update waiting for it lets it run, and an iPhone of one
+ *  it did not download itself (#11634). */
 const NO_PHONE_VERSION = text("No phone version yet");
 const PHONE_VERSION_IN_UPDATE = text("Runs on a phone after this update");
+const NOT_DOWNLOADED_HERE = text("Not downloaded on this device. Get it again to use it.");
+const NOT_DOWNLOADED_HERE_GONE = text("Not downloaded on this device, and the catalog no longer has this version.");
 
 /** Jobs a computer left on the models it runs itself, none of them downloaded here. */
 const JOBS_ON_BUILT_IN = {
@@ -308,6 +326,15 @@ const UPDATE_WAITING = {
   legacy: false,
 };
 
+/** A version for phones, as an iPhone lists it that got it out of another iPhone's backup. */
+const FROM_OTHER_IPHONE = {
+  ...ALMANAC_LEFT,
+  version: "1.1.0",
+  manifest: UPDATE_WAITING.manifest,
+  readiness: "pending",
+  notDownloadedHere: true,
+};
+
 const SCREENS: Screen[] = [
   {
     name: "Home",
@@ -408,7 +435,11 @@ const SCREENS: Screen[] = [
     name: "a new custom tool",
     ui: () => ({ toolDetailId: "__new__" }),
     stays: button(/^Webhook/u),
-    hidden: [button(/^Script/u)],
+    both: [button(/^Script/u)],
+    says: [
+      text("Script tools are off."),
+      text("Turn on Run custom script tools in Settings, under Advanced. Keep it off for untrusted or imported tools."),
+    ],
   },
   {
     name: "a new agent",
@@ -485,6 +516,49 @@ const SCREENS: Screen[] = [
     says: [PHONE_VERSION_IN_UPDATE],
     absent: [NO_PHONE_VERSION],
   },
+  {
+    // Only an iPhone's core marks a package so, in the answer alone. The button would show on a computer too.
+    name: "an app another iPhone downloaded, in Agent Organizer",
+    ui: () => ({ agentCatalogOpen: true }),
+    saved: {
+      "/api/capability-packages/installed": [FROM_OTHER_IPHONE],
+      "/api/capability-packages/catalog": almanacCatalog(FROM_OTHER_IPHONE.manifest),
+    },
+    open: organizerPage("Installed"),
+    stays: button("More for Almanac"),
+    both: [button("Get Almanac")],
+    says: [NOT_DOWNLOADED_HERE],
+    absent: [button("Open Almanac"), button("Update Almanac"), NO_PHONE_VERSION],
+  },
+  // The three it cannot get again: it says why, and shows no button.
+  ...(
+    [
+      ["that left the catalog", FROM_OTHER_IPHONE, CATALOG, NOT_DOWNLOADED_HERE_GONE],
+      [
+        "at a newer version than the catalog's",
+        FROM_OTHER_IPHONE,
+        almanacCatalog(ALMANAC_LEFT.manifest),
+        NOT_DOWNLOADED_HERE_GONE,
+      ],
+      [
+        "with no version for phones",
+        { ...ALMANAC_LEFT, notDownloadedHere: true },
+        almanacCatalog(ALMANAC_LEFT.manifest),
+        NO_PHONE_VERSION,
+      ],
+    ] as const
+  ).map(([which, installed, catalog, says]): Screen => ({
+    name: `an app another iPhone downloaded, ${which}`,
+    ui: () => ({ agentCatalogOpen: true }),
+    saved: {
+      "/api/capability-packages/installed": [installed],
+      "/api/capability-packages/catalog": catalog,
+    },
+    open: organizerPage("Installed"),
+    stays: button("More for Almanac"),
+    says: [says],
+    absent: [NOT_DOWNLOADED_HERE, button("Update Almanac")],
+  })),
   {
     // It keeps its place in the catalogue, and the phone keeps the version it runs.
     name: "an agent a phone runs, whose next version it does not",
@@ -616,6 +690,7 @@ const SCREENS: Screen[] = [
     open: settings("Addons"),
     stays: text("Personal Extensions"),
     both: [text("Ask Professor Mari to create an extension.")],
+    says: [text("External Extensions"), extensionsOnPhone],
   },
   {
     name: "Settings, Data",
@@ -628,7 +703,11 @@ const SCREENS: Screen[] = [
     open: settings("Advanced"),
     stays: text("Danger Zone"),
     // The field comes with the limits, so it shows that the core answered with them.
-    both: [text("Request timeouts"), (page) => page.getByRole("textbox", { name: "Text generation", exact: true })],
+    both: [
+      text("Request timeouts"),
+      (page) => page.getByRole("textbox", { name: "Text generation", exact: true }),
+      (page) => page.getByRole("switch", { name: "Allow third-party extension imports", exact: true, disabled: true }),
+    ],
     hidden: [
       text("Multiplayer"),
       text("Access"),
@@ -637,11 +716,15 @@ const SCREENS: Screen[] = [
       button("Check for Updates"),
       button("Restart Server"),
       text(/^Restart to apply media/u),
-      text("Allow third-party extension imports"),
+      text(/^Third-party extensions run code in your browser or server\./u),
     ],
     says: [
       text(/^Close the app and open it again to apply media/u),
+      switchOf(NOTICES),
+      switchOf(MODEL_LISTS),
+      switchOf(SCRIPTS),
       text("This phone runs its own Engine."),
+      extensionsOnPhone,
       changeEngine("Connect to another device"),
     ],
     absent: [changeEngine("Switch Engine")],
@@ -655,6 +738,24 @@ const SCREENS: Screen[] = [
     },
     stays: settingsSearch,
     both: [text("Request timeouts")],
+  },
+  {
+    name: "the settings a search for notices finds",
+    open: async (page) => {
+      await openPanel(page, "Settings");
+      await settingsSearch(page).fill("notices");
+    },
+    stays: settingsSearch,
+    says: [text("Background Requests")],
+  },
+  {
+    name: "the settings a search for a script finds",
+    open: async (page) => {
+      await openPanel(page, "Settings");
+      await settingsSearch(page).fill("custom script");
+    },
+    stays: settingsSearch,
+    says: [text("Custom Script Tools")],
   },
   {
     name: "what the omnibar finds",
@@ -894,6 +995,39 @@ async function restartTexts(context: BrowserContext, started: Started, device: k
   await leave(home.page);
 }
 
+/** A profile with nothing in it, as Export Profile writes one, and blanks after it up to `bytes`. */
+const emptyProfile = (bytes = 0) =>
+  Buffer.from(
+    JSON.stringify({
+      type: "marinara_profile",
+      version: 1,
+      exportedAt: "2026-12-01T00:00:00.000Z",
+      data: { fileStorage: { version: 1, tables: {}, files: [] } },
+    }).padEnd(bytes),
+  );
+/** Opens Settings > Data, for `pick`, which picks a file for Import Profile. `sent` counts the profiles that went out. */
+async function profileImport(context: BrowserContext, started: Started) {
+  const { page, asked } = await visit(
+    context,
+    started,
+    SCREENS.find(({ name }) => name === "Settings, Data")!,
+  );
+  const pick = async (name: string, buffer: Buffer) => {
+    const chooser = page.waitForEvent("filechooser");
+    await button("Import Profile (JSON/ZIP)")(page).click();
+    await (await chooser).setFiles({ name, mimeType: "", buffer });
+  };
+  const sent = () => asked.filter((path) => path === "/api/backup/import-profile").length;
+  /** The preview's question came. It is answered with no. */
+  const previewed = async () => {
+    const question = page.getByRole("dialog", { name: "Import Profile", exact: true });
+    await expect(question).toContainText("Marinara saves a safety copy");
+    await question.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(question).toHaveCount(0);
+  };
+  return { page, pick, sent, previewed };
+}
+
 for (const { size, viewport } of [
   { size: "phone", viewport: PHONE },
   { size: "tablet", viewport: TABLET },
@@ -941,6 +1075,74 @@ for (const { size, viewport } of [
       await restartTexts(context, phone, "phone");
     });
 
+    test("the switches for notices and model lists: each goes off and on again, or stays when it cannot be saved", async () => {
+      const route = "/api/admin/phone-switches";
+      const saved = async () => (await fetch(new URL(route, phone.bed.interfaceUrl))).json();
+      const notice = { id: "test", level: "warning", title: "A notice", text: "Read this.", action: "Do.", link: null };
+      const { page } = await visit(context, phone, {
+        ...SCREENS.find(({ name }) => name === "Settings, Advanced")!,
+        // As the core answers once it has the file, which the bed does not reach.
+        saved: {
+          "/api/notices": async (asked: Route) =>
+            asked.fulfill({ json: { notices: (await saved()).notices ? [notice] : [] } }),
+        },
+      });
+      const both = { notices: true, modelListRefresh: true, customToolScripts: false };
+      const banner = text(notice.title)(page);
+      await expect(banner).toBeVisible();
+      for (const [name, key, note] of [
+        [NOTICES, "notices", /With notices off, Marinara cannot tell you about security fixes or required steps\.$/u],
+        [MODEL_LISTS, "modelListRefresh", /Close the app and open it again to apply a change\./u],
+      ] as const) {
+        const one = switchOf(name)(page);
+        await expect(one).toBeChecked();
+        await expect(one).toHaveAccessibleDescription(note);
+        await one.click();
+        await expect(one).not.toBeChecked();
+        expect(await saved()).toEqual({ ...both, [key]: false });
+        await expect(banner).toHaveCount(key === "notices" ? 0 : 1);
+        await one.click();
+        await expect(one).toBeChecked();
+        expect(await saved()).toEqual(both);
+        await expect(banner).toBeVisible();
+      }
+      await page.route(`**${route}`, (asked) =>
+        asked.fulfill({ status: 500, json: { error: "Internal Server Error" } }),
+      );
+      await switchOf(NOTICES)(page).click();
+      await expect(toast(page)).toHaveText("Could not save this setting.");
+      await expect(switchOf(NOTICES)(page)).toBeChecked();
+      await leave(page);
+    });
+
+    test("custom script tools: off at first, and once their switch is on, the tool editor offers a script", async () => {
+      const { page } = await visit(
+        context,
+        phone,
+        SCREENS.find(({ name }) => name === "Settings, Advanced")!,
+      );
+      const scripts = switchOf(SCRIPTS)(page);
+      await expect(scripts).not.toBeChecked();
+      await expect(scripts).toHaveAccessibleDescription(/Keep off for untrusted or imported tools\.$/u);
+      await scripts.click();
+      await expect(scripts).toBeChecked();
+      await leave(page);
+      const editor = await visit(
+        context,
+        phone,
+        SCREENS.find(({ name }) => name === "a new custom tool")!,
+      );
+      await expect(button(/^Script/u)(editor.page)).toBeEnabled();
+      await expect(text("Script tools are off.")(editor.page)).toHaveCount(0);
+      await leave(editor.page);
+      const off = await fetch(new URL("/api/admin/phone-switches", phone.bed.interfaceUrl), {
+        method: "PUT",
+        headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+        body: JSON.stringify({ customToolScripts: false }),
+      });
+      expect(off.status).toBe(200);
+    });
+
     test("Professor Mari's tabs: the arrow keys go from each to the next", async () => {
       const { page } = await visit(
         context,
@@ -955,6 +1157,27 @@ for (const { size, viewport } of [
         await page.keyboard.press("ArrowRight");
         await expect(tabs.nth(next % count)).toBeFocused();
       }
+      await leave(page);
+    });
+
+    test("Import Profile refuses a JSON too large for a phone unread, and takes a ZIP of that size", async () => {
+      const { page, pick, sent, previewed } = await profileImport(context, phone);
+      // Blanks alone are no JSON, so a client that read them would say that instead.
+      await pick("marinara-profile.json", Buffer.alloc(PHONE_PROFILE_JSON_LIMIT_BYTES + 1, " "));
+      const refused = page.getByRole("status").filter({ hasText: "Profile import failed" });
+      await expect(refused).toContainText(/over 32 MB.*choose Download Backup in Settings → Data/u);
+      expect(sent()).toBe(0);
+
+      await pick("marinara-profile.json", emptyProfile(PHONE_PROFILE_JSON_LIMIT_BYTES));
+      await previewed();
+      expect(sent()).toBe(1);
+
+      const zip = new AdmZip();
+      zip.addFile("marinara-profile.json", emptyProfile());
+      zip.addFile("padding.bin", randomBytes(PHONE_PROFILE_JSON_LIMIT_BYTES));
+      await pick("marinara-profile.zip", zip.toBuffer());
+      await previewed();
+      expect(sent()).toBe(2);
       await leave(page);
     });
 
@@ -1158,10 +1381,18 @@ test.describe("the same build as a computer serves it", () => {
     await expect.soft(text("You are connected to an Engine on another device.")(shown)).toBeVisible();
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeVisible();
     await expect.soft(changeEngine("Connect to another device")(shown)).toHaveCount(0);
+    for (const find of advanced.says!) await expect.soft(find(shown)).toHaveCount(0);
     await settingsSearch(shown).fill("change server");
     await shown.getByRole("button", { name: /Engine in This App/u }).click();
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeInViewport();
     await app.close();
+  });
+
+  test("Import Profile takes a JSON too large for a phone", async () => {
+    const { page, pick, previewed } = await profileImport(context, computer);
+    await pick("marinara-profile.json", emptyProfile(PHONE_PROFILE_JSON_LIMIT_BYTES + 1));
+    await previewed();
+    await leave(page);
   });
 
   test("what it says about a restart for a package: to restart Marinara Engine", async () => {

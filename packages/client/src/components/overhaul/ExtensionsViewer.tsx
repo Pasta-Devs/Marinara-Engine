@@ -44,6 +44,7 @@ import { downloadZipFile } from "../../lib/download-zip";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import { ApiError } from "../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { useOverhaulStore } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { Toggle } from "./LibraryTables";
@@ -71,6 +72,7 @@ function sameDraft(a: EditorDraft, b: EditorDraft) {
 
 export function OvExtensionsViewer() {
   const localize = useLocalizedUiText();
+  const { t } = useTranslation();
   const { data: extensions = [], error } = usePersonalExtensions();
   const { data: policy } = usePersonalExtensionPolicy();
   const importsAllowed = Boolean(policy?.externalExtensionsEnabled);
@@ -196,6 +198,19 @@ export function OvExtensionsViewer() {
 
   // Before both gates are open, Import says how to open them instead of disappearing.
   const explainImports = async () => {
+    // A phone has no .env file to change: third-party extensions work with an Engine on another device.
+    if (RUNS_ON_PHONE) {
+      const open = await showConfirmDialog({
+        title: localize("Third-party imports are off"),
+        message: t("settings.externalExtensions.onPhone", {
+          section: t("settings.sections.appEngine.title"),
+          control: t("settings.sections.appEngine.connect"),
+        }),
+        confirmLabel: t("settings.sections.appEngine.title"),
+      });
+      if (open) executeStateNavigation({ kind: "settings", tab: "advanced", sectionId: "app-engine" });
+      return;
+    }
     const open = await showConfirmDialog({
       title: localize("Third-party imports are off"),
       message: policy?.externalExtensionsEnvEnabled

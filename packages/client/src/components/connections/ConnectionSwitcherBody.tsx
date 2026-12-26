@@ -567,6 +567,8 @@ export function ConnectionSwitcherBody({
     /** One line for the Now strip when label and subtitle split a name in the list ("Built-in model · Qwen3"). */
     nowLabel?: string;
     icon?: ReactNode;
+    /** Why it can't be picked here; the row says it and does nothing. */
+    unavailable?: string;
     active: boolean;
     onSelect: () => Promise<void>;
   }>;
@@ -1628,8 +1630,11 @@ export function ConnectionSwitcherBody({
       type="button"
       data-switcher-extra={extra.value}
       aria-current={extra.active ? "true" : undefined}
+      // Not `disabled`: the row keeps its place in the arrow keys' order, so its reason can be reached and read out.
+      aria-disabled={extra.unavailable ? true : undefined}
       disabled={busy}
       onClick={() => {
+        if (extra.unavailable) return;
         if (extra.active) return onDone();
         setBusy(true);
         void extra
@@ -1638,10 +1643,19 @@ export function ConnectionSwitcherBody({
           .catch((error) => toast.error(t("connections.switcher.pickFailed", { error: errorMessage(error) })))
           .finally(() => setBusy(false));
       }}
-      className={cn(ROW_CLASS, extra.active && "bg-foreground/[0.07] font-semibold")}
+      className={cn(
+        ROW_CLASS,
+        extra.active && "bg-foreground/[0.07] font-semibold",
+        extra.unavailable && "cursor-not-allowed",
+      )}
     >
       {extra.icon}
-      {extra.subtitle ? (
+      {extra.unavailable ? (
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[var(--muted-foreground)]">{extra.label}</span>
+          <span className="block text-[0.6875rem] font-normal leading-4">{extra.unavailable}</span>
+        </span>
+      ) : extra.subtitle ? (
         <span className="min-w-0 flex-1">
           <span className="block truncate">{extra.label}</span>
           <span className="block truncate text-[0.6875rem] font-normal leading-4 text-[var(--muted-foreground)]">

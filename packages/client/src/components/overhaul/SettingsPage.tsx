@@ -33,6 +33,7 @@ import {
   overhaulSettingsTabFor,
   overhaulSettingsTabsFor,
 } from "./settings-tabs";
+import { useHiddenSettings } from "../../hooks/use-source-mode";
 import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { SETTINGS_SEARCHABLE_CONTROLS, SETTINGS_SECTIONS } from "../../lib/settings-registry";
 import { useMainAreaLevel } from "./ultrawide/main-area-level";
@@ -321,6 +322,8 @@ function useSettingsSearch(
   query: string,
   tabs: readonly (typeof OVERHAUL_SETTINGS_TABS)[number][] = OVERHAUL_SETTINGS_TABS,
 ): SettingsSearchHit[] {
+  // What this window does not have (source mode is only in the desktop app's own) is not found either.
+  const hiddenSettings = useHiddenSettings();
   return useMemo(() => {
     // Every word, in any order: "reduce motion" found nothing because the words were matched as one phrase
     // (QC panel Dec 1, p7-06).
@@ -344,11 +347,13 @@ function useSettingsSearch(
       SETTINGS_SEARCHABLE_CONTROLS.filter(
         (control) =>
           control.sectionId === id &&
+          !hiddenSettings.has(control.id) &&
           matches([control.label, control.description, ...control.aliases, ...(control.keywords ?? [])].join(" ")),
       );
     return overhaulSettingsSearchTabs(tabs)
       .flatMap((item) =>
         item.sections.flatMap((id): SettingsSearchHit[] => {
+          if (hiddenSettings.has(id)) return [];
           // A setting's own name wins over its section's words, so the result names the setting asked for.
           const controls = matchingControls(id);
           // Whole words first, so "focused" finds "…is focused" before "…is unfocused".
@@ -371,7 +376,7 @@ function useSettingsSearch(
         })),
       )
       .slice(0, 12);
-  }, [query, tabs]);
+  }, [query, tabs, hiddenSettings]);
 }
 
 /** Words for generation settings, which are set per chat and per connection, not in Settings. */

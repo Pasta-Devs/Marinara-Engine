@@ -7,6 +7,7 @@ import {
   type Request,
   type TestInfo,
 } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
@@ -1161,12 +1162,14 @@ test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable
     await expect(deleteSceneDialog).toContainText("Delete Scene #1 for Narrator only?");
     await expect(deleteSceneDialog).toContainText("Original chat messages stay intact.");
     await captureThemes(page, info, "advanced-memory-delete-confirm", deleteSceneDialog);
+    await waitForPickerWindow(deleteSceneDialog);
     await deleteSceneDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(deleteSceneRequests).toBe(0);
     await expect(inspector.getByRole("textbox", { name: "Summary text", exact: true })).toHaveValue(
       "Correction: the notebook is green.",
     );
     await deleteSceneButton.click();
+    await waitForPickerWindow(deleteSceneDialog);
     await deleteSceneDialog.getByRole("button", { name: "Delete summary", exact: true }).click();
     await expect(
       page.getByText("Advanced Memory: Scene deletion failed; please retry.", { exact: true }),
@@ -1178,6 +1181,7 @@ test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable
     await expect(deleteSceneButton).toBeEnabled();
     watchRecordRefetches = true;
     await deleteSceneButton.click();
+    await waitForPickerWindow(deleteSceneDialog);
     await deleteSceneDialog.getByRole("button", { name: "Delete summary", exact: true }).click();
     await expect.poll(() => deleteSceneRequests).toBe(2);
     await expect(inspector.locator("ul > li")).toHaveCount(11);
@@ -1201,6 +1205,7 @@ test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable
       await remove.scrollIntoViewIfNeeded();
       await captureThemes(page, info, `delete-${kind}`);
       await remove.click();
+      await waitForPickerWindow(deleteSceneDialog);
       await deleteSceneDialog.getByRole("button", { name: "Delete summary", exact: true }).click();
       await expect(inspector.locator("ul > li")).toHaveCount(11);
       expect(status.records.some((record) => record.id === legacy.id)).toBe(false);
@@ -1208,10 +1213,12 @@ test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable
     await inspector.getByRole("button", { name: "Delete all memories", exact: true }).click();
     const resetDialog = page.getByRole("dialog", { name: "Delete all memories", exact: true });
     await expect(resetDialog).toContainText("Original chat messages and your settings will stay intact.");
+    await waitForPickerWindow(resetDialog);
     await resetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(resetRequests).toBe(0);
     await expect(inspector.locator("ul > li")).toHaveCount(11);
     await inspector.getByRole("button", { name: "Delete all memories", exact: true }).click();
+    await waitForPickerWindow(resetDialog);
     await resetDialog.getByRole("button", { name: "Delete all memories", exact: true }).click();
     await expect.poll(() => resetRequests).toBe(1);
     await expect(inspector).toContainText(
@@ -2076,11 +2083,13 @@ test("Character recollections switch saves for its chat and recollections are ed
     const deleteDialog = page.getByRole("dialog", { name: "Delete Dottore's recollection", exact: true });
     await expect(deleteDialog).toContainText("It won't be used or written again, but you can write a new one here.");
     await captureThemes(page, info, "character-recollections-delete-confirm", deleteDialog);
+    await waitForPickerWindow(deleteDialog);
     await deleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(deleteDialog).toHaveCount(0);
     expect(await content()).toEqual(["I wrote the promise in blue ink so I could never pretend I forgot it.", true]);
     // Deleted, it leaves an empty field to write a new one in, and nothing writes it again by itself.
     await deleteButton.click();
+    await waitForPickerWindow(deleteDialog);
     await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
     await expect.poll(content).toEqual(["", true]);
     const reviewText = review.getByRole("textbox", { name: "Dottore's recollection", exact: true });

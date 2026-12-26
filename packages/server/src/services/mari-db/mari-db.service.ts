@@ -45,6 +45,7 @@ import {
   writeMariDbJournal,
   writePendingSidecarFile,
 } from "../../platform/mari-journal-files.js";
+import { hasDesktopShell } from "../../platform/desktop-shell.js";
 import { getHostCapabilities } from "../../platform/host.js";
 import { sha256Hex } from "../../utils/sha256.js";
 import { eq, inArray } from "../../db/file-query.js";
@@ -76,7 +77,11 @@ import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../d
 import { mapLegacyPersonaRow } from "../../db/persona-library-migration.js";
 import { getFileTableConfig, isFileTable, type AnyFileColumn, type AnyFileTable } from "../../db/file-schema.js";
 import * as schema from "../../db/schema/index.js";
-import { getFileStorageDir, isCustomToolScriptEnabled } from "../../config/runtime-config.js";
+import {
+  customToolScriptsOffMessage,
+  getFileStorageDir,
+  isCustomToolScriptEnabled,
+} from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
 import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
 import { chatIdForMariSession } from "../professor-mari/mari-session.js";
@@ -119,6 +124,8 @@ import {
 import { applyRulesetSheetPatch, describeRulesetSheet, withRulesetSheet } from "./ruleset-sheets.js";
 import { readRulesetRegistry } from "../game/ruleset-registry.service.js";
 import { executeWikiCli } from "../professor-mari/fandom-mediawiki/wiki-cli.js";
+import { isSourceMode, SOURCE_MODE_ELSEWHERE } from "../professor-mari/source-mode-cli.js";
+import { SOURCE_MODE_CHECK_REFUSAL, SOURCE_MODE_NO_GIT } from "../professor-mari/workspace-change-policy.js";
 import {
   LIMITS,
   customAgentActivationSettingsSchema,
@@ -3856,6 +3863,14 @@ function buildMinimalCharacterData(
   return data;
 }
 
+/** The server process, as `mari code status` and `mari code health` show it. */
+const codeRuntime = () => ({
+  pid: process.pid,
+  node: process.version,
+  platform: process.platform,
+  uptimeSeconds: Math.round(process.uptime()),
+});
+
 export class MariDbService {
   private pending = new Map<string, PendingRecord>();
   private pendingHydration: Promise<void> | null = null;
@@ -3905,6 +3920,8 @@ export class MariDbService {
           signal: envelope.signal,
         });
       }
+      // Her own run answers it before this (workspace-commands.ts): a client or a terminal may not open the app's question.
+      if (group === "source") return { ok: false, mode: "read", command, error: SOURCE_MODE_ELSEWHERE };
       if (group === "wiki" || group === "fandom") {
         return await executeWikiCli(argv.slice(1), { command, signal: envelope.signal });
       }
@@ -7903,7 +7920,9 @@ export class MariDbService {
         level: "error",
         table: "custom_tools",
         id,
-        message: "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true and a server restart",
+        message: customToolScriptsOffMessage(
+          "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true and a server restart",
+        ),
       });
     }
     if (typeof row.enabled !== "string" || !BOOLEAN_TEXT_VALUES.has(row.enabled)) {
@@ -8009,6 +8028,21 @@ export class MariDbService {
 
   private async executeCodeStatus(context: CodeCommandContext): Promise<MariDbCommandResult> {
     const cwd = this.codeCwd(context.cwd);
+    if (isSourceMode()) {
+      return {
+        ok: true,
+        mode: "read",
+        command: context.command,
+        output: {
+          workspace: cwd,
+          dataDir: getFileStorageDir(),
+          packageVersion: await readPackageVersion(cwd),
+          runtime: codeRuntime(),
+          git: null,
+          note: SOURCE_MODE_NO_GIT,
+        },
+      };
+    }
     const [repoRoot, branch, status, stat, version] = await Promise.all([
       runGit(["rev-parse", "--show-toplevel"], cwd),
       runGit(["branch", "--show-current"], cwd),
@@ -8026,12 +8060,7 @@ export class MariDbService {
         repoRoot: repoRoot.ok ? repoRoot.stdout.trim() : null,
         dataDir: getFileStorageDir(),
         packageVersion: version,
-        runtime: {
-          pid: process.pid,
-          node: process.version,
-          platform: process.platform,
-          uptimeSeconds: Math.round(process.uptime()),
-        },
+        runtime: codeRuntime(),
         git: {
           branch: branch.stdout.trim() || null,
           clean: status.ok && !statusText.split(/\r?\n/).some((line) => line && !line.startsWith("##")),
@@ -8050,6 +8079,7 @@ export class MariDbService {
     context: CodeCommandContext,
     flags: Map<string, string | boolean>,
   ): Promise<MariDbCommandResult> {
+    if (isSourceMode()) return { ok: false, mode: "read", command: context.command, error: SOURCE_MODE_NO_GIT };
     const cwd = this.codeCwd(context.cwd);
     const cached = hasFlag(flags, "cached") || hasFlag(flags, "staged");
     const includePatch = hasFlag(flags, "patch") || hasFlag(flags, "full");
@@ -8091,6 +8121,7 @@ export class MariDbService {
     context: CodeCommandContext,
     flags: Map<string, string | boolean>,
   ): Promise<MariDbCommandResult> {
+    if (isSourceMode()) return { ok: false, mode: "read", command: context.command, error: SOURCE_MODE_CHECK_REFUSAL };
     const cwd = this.codeCwd(context.cwd);
     const changedOnly = hasFlag(flags, "changed");
     const result = await runProcess("pnpm", ["check"], { cwd, timeoutMs: CODE_CHECK_TIMEOUT_MS });
@@ -8110,7 +8141,7 @@ export class MariDbService {
   private async executeCodeHealth(context: CodeCommandContext): Promise<MariDbCommandResult> {
     const cwd = this.codeCwd(context.cwd);
     const [gitStatus, validation] = await Promise.all([
-      runGit(["status", "--short"], cwd),
+      isSourceMode() ? null : runGit(["status", "--short"], cwd),
       this.validate().catch((err) => ({
         status: "blocked" as const,
         errors: [{ level: "error" as const, message: err instanceof Error ? err.message : String(err) }],
@@ -8126,13 +8157,8 @@ export class MariDbService {
         status: validation.status === "passed" ? "ok" : "attention_required",
         workspace: cwd,
         dataDir: getFileStorageDir(),
-        server: {
-          pid: process.pid,
-          node: process.version,
-          platform: process.platform,
-          uptimeSeconds: Math.round(process.uptime()),
-        },
-        git: {
+        server: codeRuntime(),
+        git: gitStatus && {
           clean: gitStatus.ok && gitStatus.stdout.trim().length === 0,
           statusShort: gitStatus.stdout.trim(),
         },
@@ -12091,6 +12117,7 @@ export class MariDbService {
       "Creative data:       mari presets list|get|sections <preset-id>|get-section <id>|groups|get-group|choice-blocks|get-choice-block|add-section|update-section|delete-section|add-group|update-group|delete-group|add-choice-block|update-choice-block|delete-choice-block|create|update",
       "Chats (read-only):   mari chats list|get|messages|search",
       "Fandom/Wikipedia:    mari wiki find-wikis|search-all|search|get-page|sections|category|site-info",
+      ...(hasDesktopShell() ? ['Source mode:         mari source request --reason "<text>"|rebuild|status'] : []),
       "Discovery:           mari <group> --help or mari <group> <command> --help",
       "Writes dry-run by default where supported; --apply saves reversible changes and shows a Keep/Restore review card.",
     ].join("\n");

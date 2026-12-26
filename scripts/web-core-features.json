@@ -65,6 +65,16 @@
       "ios": "6",
       "webview": "4.4"
     },
+    "CanvasRenderingContext2D.prototype.drawImage": {
+      "mdn": "api.CanvasRenderingContext2D.drawImage",
+      "ios": "1",
+      "webview": "4.4"
+    },
+    "CanvasRenderingContext2D.prototype.getImageData": {
+      "mdn": "api.CanvasRenderingContext2D.getImageData",
+      "ios": "3.2",
+      "webview": "4.4"
+    },
     "CloseEvent.prototype.code": { "mdn": "api.CloseEvent.code", "ios": "6", "webview": "4.4" },
     "Crypto.prototype.getRandomValues": { "mdn": "api.Crypto.getRandomValues", "ios": "5", "webview": "4.4" },
     "Crypto.prototype.randomUUID": { "mdn": "api.Crypto.randomUUID", "ios": "15.4", "webview": "92" },
@@ -76,8 +86,11 @@
     "Document.prototype.activeElement": { "mdn": "api.Document.activeElement", "ios": "7", "webview": "4.4" },
     "Document.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
     "Document.prototype.baseURI": { "mdn": "api.Node.baseURI", "ios": "1", "webview": "4.4" },
+    "Document.prototype.createElement": { "mdn": "api.Document.createElement", "ios": "1", "webview": "4.4" },
     "Document.prototype.documentElement": { "mdn": "api.Document.documentElement", "ios": "1", "webview": "4.4" },
     "Document.prototype.getElementById": { "mdn": "api.Document.getElementById", "ios": "1", "webview": "4.4" },
+    "Document.prototype.head": { "mdn": "api.Document.head", "ios": "4", "webview": "4.4" },
+    "Document.prototype.hidden": { "mdn": "api.Document.hidden", "ios": "7", "webview": "4.4.3" },
     "Document.prototype.querySelector": { "mdn": "api.Document.querySelector", "ios": "2", "webview": "4.4" },
     "Document.prototype.title": { "mdn": "api.Document.title", "ios": "3.2", "webview": "4.4" },
     "Document.prototype.visibilityState": { "mdn": "api.Document.visibilityState", "ios": "7", "webview": "4.4.3" },
@@ -107,6 +120,13 @@
       "webview": "1"
     },
     "HTMLButtonElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
+    "HTMLCanvasElement.prototype.getContext": {
+      "mdn": "api.HTMLCanvasElement.getContext",
+      "ios": "1",
+      "webview": "4.4"
+    },
+    "HTMLCanvasElement.prototype.height": { "mdn": "api.HTMLCanvasElement.height", "ios": "1", "webview": "4.4" },
+    "HTMLCanvasElement.prototype.width": { "mdn": "api.HTMLCanvasElement.width", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
     "HTMLElement.prototype.clientHeight": { "mdn": "api.Element.clientHeight", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.clientWidth": { "mdn": "api.Element.clientWidth", "ios": "1", "webview": "4.4" },
@@ -128,6 +148,7 @@
       "webview": "1"
     },
     "HTMLFormElement.prototype.hidden": { "mdn": "api.HTMLElement.hidden", "ios": "5", "webview": "3" },
+    "HTMLHeadElement.prototype.appendChild": { "mdn": "api.Node.appendChild", "ios": "1", "webview": "4.4" },
     "HTMLInputElement.prototype.addEventListener": {
       "mdn": "api.EventTarget.addEventListener",
       "ios": "1",
@@ -143,6 +164,28 @@
     "HTMLInputElement.prototype.setAttribute": { "mdn": "api.Element.setAttribute", "ios": "1", "webview": "4.4" },
     "HTMLInputElement.prototype.value": { "mdn": "api.HTMLInputElement.value", "ios": "1", "webview": "4.4" },
     "HTMLOrSVGElement.prototype.focus": { "mdn": "api.HTMLElement.focus", "ios": "1", "webview": "4.4" },
+    "HTMLScriptElement.prototype.onerror": { "mdn": "api.HTMLElement.error_event", "ios": "1", "webview": "4.4" },
+    "HTMLScriptElement.prototype.onload": { "mdn": "api.HTMLElement.load_event", "ios": "1", "webview": "4.4" },
+    "HTMLScriptElement.prototype.src": { "mdn": "api.HTMLScriptElement.src", "ios": "1", "webview": "4.4" },
+    "HTMLVideoElement.prototype.HAVE_CURRENT_DATA": {
+      "mdn": "api.HTMLMediaElement.readyState",
+      "ios": "3",
+      "webview": "4.4"
+    },
+    "HTMLVideoElement.prototype.play": { "mdn": "api.HTMLMediaElement.play", "ios": "3", "webview": "4.4" },
+    "HTMLVideoElement.prototype.readyState": { "mdn": "api.HTMLMediaElement.readyState", "ios": "3", "webview": "4.4" },
+    "HTMLVideoElement.prototype.srcObject": {
+      "mdn": "api.HTMLMediaElement.srcObject",
+      "ios": "11",
+      "webview": "52",
+      "note": "MDN counts WebView's as partial: it takes a camera's MediaStream, all that the connect screen gives it, but no Blob"
+    },
+    "HTMLVideoElement.prototype.videoHeight": {
+      "mdn": "api.HTMLVideoElement.videoHeight",
+      "ios": "3",
+      "webview": "4.4"
+    },
+    "HTMLVideoElement.prototype.videoWidth": { "mdn": "api.HTMLVideoElement.videoWidth", "ios": "3", "webview": "4.4" },
     "Headers": { "mdn": "api.Headers", "ios": "10.3", "webview": "42" },
     "Headers.prototype.append": { "mdn": "api.Headers.append", "ios": "10.3", "webview": "42" },
     "Headers.prototype.delete": { "mdn": "api.Headers.delete", "ios": "10.3", "webview": "42" },
@@ -287,6 +330,16 @@
     },
     "Location.prototype.hash": { "mdn": "api.Location.hash", "ios": "1", "webview": "4.4" },
     "Location.prototype.origin": { "mdn": "api.Location.origin", "ios": "5", "webview": "3" },
+    "MediaDevices.prototype.getUserMedia": { "mdn": "api.MediaDevices.getUserMedia", "ios": "11", "webview": "53" },
+    "MediaStream.prototype.getTracks": { "mdn": "api.MediaStream.getTracks", "ios": "11", "webview": "38" },
+    "MediaStream.prototype.getVideoTracks": { "mdn": "api.MediaStream.getVideoTracks", "ios": "11", "webview": "37" },
+    "MediaStreamConstraints.video": { "mdn": "api.MediaDevices.getUserMedia", "ios": "11", "webview": "53" },
+    "MediaStreamTrack.prototype.readyState": {
+      "mdn": "api.MediaStreamTrack.readyState",
+      "ios": "11",
+      "webview": "4.4"
+    },
+    "MediaStreamTrack.prototype.stop": { "mdn": "api.MediaStreamTrack.stop", "ios": "11", "webview": "4.4.3" },
     "MessageChannel": { "mdn": "api.MessageChannel", "ios": "4.2", "webview": "4.4" },
     "MessageChannel.prototype.port1": { "mdn": "api.MessageChannel.port1", "ios": "4.2", "webview": "4.4" },
     "MessageChannel.prototype.port2": { "mdn": "api.MessageChannel.port2", "ios": "4.2", "webview": "4.4" },
@@ -311,6 +364,7 @@
     "MutationObserverInit.attributeFilter": { "mdn": "api.MutationObserver.observe", "ios": "6", "webview": "4.4" },
     "MutationObserverInit.childList": { "mdn": "api.MutationObserver.observe", "ios": "6", "webview": "4.4" },
     "MutationObserverInit.subtree": { "mdn": "api.MutationObserver.observe", "ios": "6", "webview": "4.4" },
+    "Navigator.prototype.mediaDevices": { "mdn": "api.Navigator.mediaDevices", "ios": "11", "webview": "47" },
     "Navigator.prototype.userAgent": { "mdn": "api.Navigator.userAgent", "ios": "1", "webview": "4.4" },
     "OffscreenCanvas": { "mdn": "api.OffscreenCanvas.OffscreenCanvas", "ios": "16.4", "webview": "69" },
     "OffscreenCanvas.prototype.convertToBlob": {
@@ -582,6 +636,15 @@
   },
   "packages": {
     "@eslint-community/regexpp": { "version": "4.12.2", "sure": "medium: a search found nothing" },
+    "@jitl/quickjs-ffi-types": {
+      "version": "0.32.0",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "@jitl/quickjs-wasmfile-release-sync": {
+      "version": "0.32.0",
+      "sure": "high: the sections of its WebAssembly file were read (a data count, so bulk memory, and no exceptions, threads or tables of references), and a search of its loader found nothing",
+      "needs": { "WebAssembly bulk memory operations": { "ios": "15", "webview": "75" } }
+    },
     "@noble/ciphers": { "version": "2.5.0", "sure": "medium: a search found nothing" },
     "@noble/hashes": {
       "version": "2.5.1",
@@ -653,6 +716,11 @@
     "quick-format-unescaped": {
       "version": "4.0.4",
       "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "quickjs-emscripten": { "version": "0.32.0", "sure": "high: a few lines of it; a search found nothing" },
+    "quickjs-emscripten-core": {
+      "version": "0.32.0",
+      "sure": "medium: a search found Symbol.dispose with a stand-in for an engine without it, and nothing else"
     },
     "ws": { "version": "8.23.0", "sure": "high: the browser entry, which throws when it is used" },
     "zod": {

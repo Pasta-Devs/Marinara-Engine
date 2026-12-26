@@ -2,7 +2,7 @@
 # Build & push lite container image to GHCR
 # ──────────────────────────────────────────────
 # Triggers:
-#   • Tag v*  → ghcr.io/pasta-devs/marinara-engine:2.0.0-lite + :lite
+#   • Tag v*  → ghcr.io/pasta-devs/marinara-engine:2.0.0-lite + :lite (a pre-release tag: :2.0.0-beta.1-lite only)
 #   • Manual workflow_dispatch
 # NOT triggered on push to main — lite images are only published
 # alongside versioned releases.
@@ -32,6 +32,8 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
+    outputs:
+      prerelease: ${{ steps.release_tag.outputs.prerelease }}
 
     permissions:
       contents: read
@@ -44,6 +46,7 @@ jobs:
           persist-credentials: false
 
       - name: Verify release tag
+        id: release_tag
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           RELEASE_TAG: ${{ github.ref_name }}
@@ -71,7 +74,7 @@ jobs:
             type=semver,pattern={{version}},suffix=-lite
             type=semver,pattern={{major}}.{{minor}},suffix=-lite
             type=semver,pattern={{major}},suffix=-lite
-            type=raw,value=lite
+            type=raw,value=lite,enable=${{ steps.release_tag.outputs.prerelease != 'true' }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -154,7 +157,7 @@ jobs:
             type=semver,pattern={{version}},suffix=-lite
             type=semver,pattern={{major}}.{{minor}},suffix=-lite
             type=semver,pattern={{major}},suffix=-lite
-            type=raw,value=lite
+            type=raw,value=lite,enable=${{ needs.build.outputs.prerelease != 'true' }}
 
       - name: Create manifest list and push
         id: manifest

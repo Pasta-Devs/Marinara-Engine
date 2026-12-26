@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
 
@@ -74,11 +75,11 @@ const storedVariables = async (request: import("@playwright/test").APIRequestCon
   record((await (await request.get(`/api/chats/${chatId}`)).json()).metadata).macroVariables ?? {};
 
 // Removing asks first (#6942); this answers the question.
-const confirmRemoval = async (page: import("@playwright/test").Page) =>
-  page
-    .getByRole("dialog", { name: "Remove variable", exact: true })
-    .getByRole("button", { name: "Remove", exact: true })
-    .click();
+const confirmRemoval = async (page: import("@playwright/test").Page) => {
+  const prompt = page.getByRole("dialog", { name: "Remove variable", exact: true });
+  await waitForPickerWindow(prompt);
+  await prompt.getByRole("button", { name: "Remove", exact: true }).click();
+};
 
 test("a new variable row validates only after the user starts editing @desktop-only", async ({ page, request }) => {
   const chat = await createChat(request, "New variable validation");

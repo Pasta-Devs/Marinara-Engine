@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { settled } from "./settle.js";
@@ -159,6 +161,7 @@ test("Connections keep the established header, mixed models and compact role con
     // The one status word is the fix itself, beside the heading.
     const turnOn = group.getByRole("button", { name: `Turn on Mixed studio ${info.project.name}` });
     await expect(turnOn).toHaveText("Off");
+    await waitForSidebar(page);
     await turnOn.click();
     await expect(turnOn).toHaveCount(0);
     await expect(group.getByText("Ready", { exact: true })).toHaveCount(0);
@@ -230,6 +233,7 @@ test("Connections keep the established header, mixed models and compact role con
     await images.evaluate((element) => element.setAttribute("data-retained-row", "true"));
     const picker = page.getByRole("dialog", { name: /^Model for Images/ });
     // The chooser shows one account's models at a time; a phone shows the account list after Back.
+    await waitForPickerWindow(picker);
     await expect(picker.locator("[data-switcher-search]")).toBeVisible();
     if (await picker.locator("[data-switcher-back]").isVisible()) await picker.locator("[data-switcher-back]").click();
     await picker.locator("[data-switcher-pane]").filter({ hasText: "Mixed studio" }).click();
@@ -239,6 +243,7 @@ test("Connections keep the established header, mixed models and compact role con
     await expect(imageTile).toBeFocused();
     await imageTile.click();
     // A phone shows the Now strip, with "None", beside the account list.
+    await waitForPickerWindow(picker);
     await expect(picker.locator("[data-switcher-search]")).toBeVisible();
     if (await picker.locator("[data-switcher-back]").isVisible()) await picker.locator("[data-switcher-back]").click();
     await picker.getByRole("button", { name: /None/ }).click();
@@ -317,6 +322,7 @@ test("a narrow Connections page keeps Connections pinned and phone Back returns 
     await page.setViewportSize({ width: 390, height: 420 });
     await page.goto("/");
     const panel = page.locator("[data-connections-panel]").filter({ visible: true });
+    await waitForSidebar(page);
     await expect(panel).toHaveAttribute("data-connections-panel", "narrow");
     const row = panel.locator('[data-connections-row="device:tts"]');
     await row.click();
@@ -337,6 +343,7 @@ test("a narrow Connections page keeps Connections pinned and phone Back returns 
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openRightPanel("connections");
       });
+      await waitForSidebar(page);
     }
 
     // The button takes the same step and returns focus to the row it left.
@@ -441,7 +448,9 @@ test("Move to account offers the same service first, then other services with a 
         .getByRole("button", { name: `Actions for ${modelName}`, exact: true })
         .click();
       await page.getByRole("menuitem", { name: /^Move to account…/ }).click();
-      return page.getByRole("dialog", { name: "Move to account" });
+      const move = page.getByRole("dialog", { name: "Move to account" });
+      await waitForPickerWindow(move);
+      return move;
     };
 
     // Same service: listed above "Other services", and one tap moves without a model.

@@ -37,17 +37,28 @@
       <form aria-labelledby="box-title" novalidate hidden>
         <button type="button" id="back" hidden></button>
         <h2 id="box-title"></h2>
-        <input
-          id="address"
-          type="text"
-          inputmode="url"
-          autocomplete="url"
-          autocapitalize="none"
-          autocorrect="off"
-          spellcheck="false"
-          enterkeyhint="go"
-          aria-describedby="hint error"
-        />
+        <div class="field">
+          <input
+            id="address"
+            type="text"
+            inputmode="url"
+            autocomplete="url"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="go"
+            aria-describedby="hint error"
+          />
+          <button type="button" id="scan">
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+              <path
+                d="M2 6V3.5A1.5 1.5 0 0 1 3.5 2H6M14 2h2.5A1.5 1.5 0 0 1 18 3.5V6M18 14v2.5a1.5 1.5 0 0 1-1.5 1.5H14"
+              />
+              <path d="M6 18H3.5A1.5 1.5 0 0 1 2 16.5V14M6 6h3v3H6zM11 6h3v3h-3zM6 11h3v3H6zM11 11h1M14 11v3h-3" />
+            </svg>
+            <span></span>
+          </button>
+        </div>
         <p class="error" id="error" role="alert"></p>
         <button type="submit"></button>
         <button type="button" id="settings" hidden></button>
@@ -56,6 +67,15 @@
       </form>
       <p id="foot" hidden><a id="notices-link" href="#third-party-notices"></a></p>
     </main>
+    <!-- The camera's picture with the box's Scan button (scan.mjs), in the screen's place. -->
+    <section id="scanner" aria-labelledby="scan-hint" hidden>
+      <video playsinline muted aria-hidden="true"></video>
+      <div class="text">
+        <p id="scan-hint" tabindex="-1"></p>
+        <p class="error" id="scan-error" role="alert"></p>
+        <button type="button" id="scan-cancel"></button>
+      </div>
+    </section>
     <section id="notices" aria-labelledby="notices-title" hidden>
       <div class="bar"><button type="button"></button></div>
       <div class="text">

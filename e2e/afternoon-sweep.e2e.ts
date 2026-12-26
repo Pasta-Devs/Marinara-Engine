@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { readFileSync } from "node:fs";
 import AdmZip from "adm-zip";
 import { downloadExport } from "./export-save.js";
@@ -272,6 +273,7 @@ test("SwarmUI backend saving is opt-in and survives a connection reload", async 
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openConnectionDetail(id);
     }, connection.id);
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Native SwarmUI fixture", exact: true }));
     await page.getByRole("button", { name: /ComfyUI generation setup/ }).click();
     const saveImages = page.getByRole("checkbox", { name: /^Save images in SwarmUI/ });
     await expect(saveImages).not.toBeChecked();

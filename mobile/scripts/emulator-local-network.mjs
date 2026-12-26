@@ -28,10 +28,12 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { strings } from "../connect/strings.mjs";
 import {
+  ACTIVITY,
   adb,
   ADB,
   forwardDriver,
   HOST,
+  installApp,
   lightenDrawing,
   ON_ROAD,
   openPage,
@@ -39,6 +41,8 @@ import {
   pidOf,
   ready,
   request,
+  screenTree,
+  sendAddress,
   sleep,
   startApp,
   state,
@@ -89,24 +93,9 @@ async function forget() {
   adb("shell", "pm", "clear-permission-flags", PACKAGE, PERMISSION, "user-set", "user-fixed");
   await waitFor("the app to end", () => !pidOf());
 }
-async function install() {
-  try {
-    adb("uninstall", PACKAGE);
-  } catch {
-    // It was not installed.
-  }
-  adb("install", apk ?? "");
-  // Android gives a new app the system's overlays (the gesture bar's among them) a moment after the install, seconds on
-  // an emulator that has just booted, and starts the screen of an app that already runs over again.
-  await waitFor("Android's overlays for the app", () =>
-    adb("shell", "dumpsys", "package", PACKAGE).includes("overlay paths:"),
-  );
-}
 /** The middle of the view on the screen that has `attribute`, or null. @param {string} attribute */
 function middleOf(attribute) {
-  adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml");
-  const tree = adb("shell", "cat", "/data/local/tmp/ui.xml");
-  const bounds = new RegExp(`${attribute}[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(tree);
+  const bounds = new RegExp(`${attribute}[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(screenTree());
   if (!bounds) return null;
   const [left = 0, top = 0, right = 0, bottom = 0] = bounds.slice(1).map(Number);
   return [String((left + right) >> 1), String((top + bottom) >> 1)];
@@ -135,17 +124,7 @@ async function openScreen() {
   await waitFor("the connect screen", () => screen.run("Boolean(document.documentElement.dataset.view)"));
   return screen;
 }
-/** The app can open the Engine before DevTools has the answer. The question then goes to the new page, which has no form. */
-const connect = (address = ENGINE) =>
-  page
-    .run(
-      `(() => {
-    document.getElementById("address").value = ${JSON.stringify(address)};
-    document.querySelector("form").requestSubmit();
-    return true;
-  })()`,
-    )
-    .catch(() => undefined);
+const connect = (address = ENGINE) => sendAddress(page, address);
 /** What the form says, once it says why it could not connect, and whether it offers the settings. */
 const failure = () =>
   waitFor(
@@ -168,7 +147,7 @@ async function engineOpens(address = ENGINE) {
 say(`Android ${adb("shell", "getprop", "ro.build.version.release")}, ${lightenDrawing()}`);
 assert.ok(Number(adb("shell", "getprop", "ro.build.version.sdk")) >= 37, "this check needs Android 17");
 
-await install();
+await installApp(apk);
 let page = await openScreen();
 await asksNothing("a fresh install's first launch");
 say("a fresh install asks nothing when it starts");
@@ -231,20 +210,44 @@ const swipe = (...places) =>
   );
 const swipeBack = () => swipe(0, 0.5, 0.5, 0.5);
 const appInFront = () => inFront().startsWith(PACKAGE);
-/** As a person starts it. When Back leaves the app, Android keeps what the launcher started and ends what adb did. */
+/** The last line in Android's log that says it was asked to start the app. */
+const lastStart = () =>
+  adb("logcat", "-d", "-b", "system", "-s", "ActivityTaskManager:I")
+    .split("\n")
+    .findLast((line) => line.includes("START ") && line.includes(`cmp=${ACTIVITY} `));
+/**
+ * As a person starts it. When Back leaves the app, Android keeps what the launcher started and ends what adb did.
+ * A tap can miss: the launcher's window takes none while Android makes it again after a change of the overlays. So this
+ * looks for the icon and taps again until Android says that it was asked to start the app, however late it says so. From
+ * then on it only waits: an app that is started and does not come to the front fails.
+ */
 async function tapIcon() {
-  const icon = await waitFor("the app's icon among the launcher's apps", async () => {
+  const before = lastStart();
+  const asked = () => ![undefined, before].includes(lastStart());
+  let taps = 0;
+  await waitFor("a tap on the app's icon to start it", async () => {
+    if (asked()) return true;
     adb("shell", "input", "keyevent", "KEYCODE_HOME");
     await sleep(1_500);
     swipe(0.5, 0.85, 0.5, 0.25);
     await sleep(1_500);
-    return middleOf(`text="${strings.title}"`);
+    const icon = middleOf(`text="${strings.title}"`);
+    if (asked()) return true;
+    if (icon) {
+      adb("shell", "input", "tap", ...icon);
+      taps += 1;
+      if (await waitFor("the start", asked, 10_000).catch(() => false)) return true;
+    }
+    throw new Error(`${taps} taps, the icon ${icon ? "shows" : "is not there"}, in front is ${inFront()}`);
   });
-  adb("shell", "input", "tap", ...icon);
-  await waitFor("the app", appInFront);
+  if (taps > 1) say(`the app's icon took ${taps} taps: the others missed`);
+  await waitFor("the app", () => {
+    if (appInFront()) return true;
+    throw new Error(`in front is ${inFront()}`);
+  });
 }
 
-await install();
+await installApp(apk);
 allowInSettings();
 adb("shell", "cmd", "overlay", "enable-exclusive", "--category", "com.android.internal.systemui.navbar.gestural");
 await tapIcon();
@@ -253,9 +256,12 @@ const view = () => page.run("document.documentElement.dataset.view");
 await waitFor("the start button", async () => (await view()) === "start");
 await page.run("document.getElementById('open-box').click(), true");
 await waitFor("the connect box", async () => (await view()) === "box");
-// With the keyboard up, Back closes that first.
+// Back goes to the keyboard as long as its window is there. That comes a moment after the field gets the focus and goes a
+// moment after the field loses it. Android's mInputShown says no before the window has gone.
+const keyboard = () => /mHasSurface=true/.test(adb("shell", "dumpsys", "window", "InputMethod"));
+await waitFor("the keyboard", keyboard);
 await page.run("document.activeElement?.blur(), true");
-await waitFor("the keyboard to go", () => !/mInputShown=true/.test(adb("shell", "dumpsys", "input_method")));
+await waitFor("the keyboard to go", () => !keyboard());
 await sleep(1_000);
 swipeBack();
 await waitFor("Back to close the connect box", async () => (await view()) === "start", 15_000);
@@ -323,7 +329,7 @@ const wasRefused = (answer) => {
   assert.ok(answer.message.startsWith(REFUSED), answer.message);
 };
 
-await install();
+await installApp(apk);
 const { port } = new URL(ENGINE);
 adb("reverse", `tcp:${port}`, `tcp:${port}`);
 page = await openCheckPage();

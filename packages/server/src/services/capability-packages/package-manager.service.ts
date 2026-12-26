@@ -57,7 +57,9 @@ import {
   CAPABILITY_PACKAGES_DIR,
   capabilityPackagesPath,
   createStagedPackageFile,
+  isPackageDownloadedHere,
   makeEmptyFolder,
+  markStagedPackageDownloaded,
   moveStagedPackageIntoPlace,
   packagePathInside,
   readPackageFile,
@@ -81,13 +83,13 @@ import { safeFetch } from "../../utils/security.js";
 import { sanitizeExperienceAsset } from "./experience-asset-sanitizer.js";
 import { readRulesetPackageFile } from "../game/ruleset-package-file.js";
 import { OutboundResponseError, OutboundUrlPolicyError } from "../../utils/outbound-http.js";
-import { CatalogUnreachableError } from "../../lib/app-error.js";
+import { CatalogUnreachableError, NotAvailableOnDeviceError } from "../../lib/app-error.js";
 import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipArchive, type ZipEntry, type ZipEntryBudget } from "../../lib/zip-reader.js";
 import { getBuildBranch } from "../../config/build-info.js";
 import { sidecarSpeechService } from "../../platform/local-models/sidecar-speech.service.js";
 import { writeFileAtomic } from "../../platform/atomic-write.js";
-import { getAgentCatalogUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
+import { getAgentCatalogUrlSetting, getMonorepoRoot, getOfficialPackagesKey } from "../../config/runtime-config.js";
 import { createPackageDocumentationReader } from "./package-documentation.service.js";
 import {
   getCapabilityAgentDetailDefinitionIssue,
@@ -735,7 +737,28 @@ async function hydratePreviousManifest(installed: InstalledCapabilityPackage): P
   return { ...installed, previousManifest };
 }
 
+const hasPackageCode = ({ entrypoints }: CapabilityPackageManifest) =>
+  Boolean(entrypoints.server || entrypoints.phoneServer || entrypoints.client);
+
+/**
+ * Whether this version's code stays off because this device did not download it from the official catalog (#11634): the
+ * iPhone app's rule (getOfficialPackagesKey), so always false on a computer and on Android. The version came with the
+ * data folder, out of another iPhone's backup for one. Its hashes prove nothing then, since installed.json came along.
+ * `whenUnreadable` is the answer when the mark of its download is there and cannot be read.
+ */
+async function isCodeFromElsewhere(manifest: CapabilityPackageManifest, whenUnreadable = true): Promise<boolean> {
+  const key = getOfficialPackagesKey();
+  return key !== null && hasPackageCode(manifest) && !(await isPackageDownloadedHere(manifest, key, !whenUnreadable));
+}
+
 async function resolveServableInstalledPackage(
+  installed: InstalledCapabilityPackage,
+): Promise<InstalledCapabilityPackage | null> {
+  const servable = await resolveReadyInstalledPackage(installed);
+  return servable && !(await isCodeFromElsewhere(servable.manifest)) ? servable : null;
+}
+
+async function resolveReadyInstalledPackage(
   installed: InstalledCapabilityPackage,
 ): Promise<InstalledCapabilityPackage | null> {
   if (isInstalledCapabilityReady(installed)) return installed;
@@ -1147,6 +1170,13 @@ async function installCatalogPackageListed(
   }
   const serverIssue = packageServerIssue(manifest);
   if (serverIssue) throw new CapabilityPackageCompatibilityError(serverIssue);
+  const downloadKey = getOfficialPackagesKey();
+  if (downloadKey === "" && hasPackageCode(manifest)) {
+    throw new NotAvailableOnDeviceError(
+      manifest.name,
+      `${manifest.name} can't be installed now, because the app could not read this device's keychain. Close the app and open it again, then try once more.`,
+    );
+  }
   const archive = await download(artifact.url, Math.min(artifact.bytes + 1, MAX_ARTIFACT_BYTES));
   if (archive.byteLength !== artifact.bytes) throw new Error("Downloaded package size does not match the catalog");
   const digest = sha256Hex(archive);
@@ -1254,6 +1284,7 @@ async function installCatalogPackageListed(
   try {
     await writeStagedPackageFile(temporary, "manifest.json", manifestBytes);
     for (const [name, data] of verifiedFiles) await writeStagedPackageFile(temporary, name, data);
+    if (downloadKey) await markStagedPackageDownloaded(temporary, manifest, downloadKey);
     const installed = await commitPackageInstall(manifest, temporary, activateDuringStartup);
     // Then its pack in the Engine's language, if the catalog lists one; the version before it keeps none.
     if (isRuleset) await syncRulesetLocalePack(installed, await readRulesetLanguage(), entry, download);
@@ -1310,7 +1341,10 @@ async function commitPackageInstall(
       readiness: manifest.entrypoints.server ? "pending" : "ready",
       readinessError: null,
       legacy: false,
-      ...(activePrevious && activePrevious.version !== manifest.version
+      // One whose mark cannot be read now stays the version to go back to: it is checked again before it runs.
+      ...(activePrevious &&
+      activePrevious.version !== manifest.version &&
+      !(await isCodeFromElsewhere(activePrevious.manifest, false))
         ? { previousVersion: activePrevious.version, previousManifest: activePrevious.manifest }
         : {}),
     };
@@ -1828,8 +1862,13 @@ export const capabilityPackageManager = {
     });
   },
 
-  async installed() {
-    return Promise.all((await readRegistry()).packages.map(hydratePreviousManifest));
+  async installed(): Promise<InstalledCapabilityPackage[]> {
+    return Promise.all(
+      (await readRegistry()).packages.map(async (item) => ({
+        ...(await hydratePreviousManifest(item)),
+        ...((await isCodeFromElsewhere(item.manifest)) ? { notDownloadedHere: true as const } : {}),
+      })),
+    );
   },
 
   async diagnostics() {
@@ -1919,6 +1958,13 @@ export const capabilityPackageManager = {
   },
 
   async verifiedRuntimeFiles(installed: InstalledCapabilityPackage) {
+    if (await isCodeFromElsewhere(installed.manifest)) {
+      const { name } = installed.manifest;
+      throw new NotAvailableOnDeviceError(
+        name,
+        `${name} was not downloaded on this device. Download it again to use it.`,
+      );
+    }
     const verified = await verifyInstalledPackageFiles(installed);
     const entrypoint = installed.manifest.entrypoints.server;
     if (!entrypoint) throw new Error(`Capability package ${installed.id} has no server entrypoint`);

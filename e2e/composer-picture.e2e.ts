@@ -6,6 +6,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { crc32, deflateSync } from "node:zlib";
 import type { UIStateSeed } from "./ui-state-fixture.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openChat as openSeededChat } from "./chat-fixture.js";
 
 const MODES = ["roleplay", "conversation"] as const;
@@ -171,10 +172,17 @@ const generateButton = (page: Page) => form(page).getByRole("button", { name: "G
 const writeSwitch = (page: Page) => form(page).getByRole("switch", { name: /^Write the prompt for me/ });
 const referencesHint = (page: Page) =>
   form(page).getByText("Avatars were sent as reference pictures, as this chat's settings ask.", { exact: true });
-const openForm = async (page: Page) => {
+/** On a phone the menu and the form are sheets, which take a press only once they have slid up. */
+const openMenu = async (page: Page) => {
   await plusButton(page).click();
+  // The phone's sheet is a dialog around the menu; the desktop popover is the menu alone.
+  const sheet = page.getByRole("dialog", { name: "Attach and more", exact: true });
+  await waitForPickerWindow(sheet.or(menu(page)).first());
+};
+const openForm = async (page: Page) => {
+  await openMenu(page);
   await pictureRow(page).click();
-  await expect(form(page)).toBeVisible();
+  await waitForPickerWindow(form(page));
 };
 const result = (page: Page) => form(page).locator('[data-composer-picture="result"] img');
 
@@ -213,10 +221,10 @@ for (const mode of MODES) {
       const { requests, deleted } = await stubPictures(page, chatId);
       await openChat(page, chatId);
       await composer(page).fill("look at this");
-      await plusButton(page).click();
+      await openMenu(page);
       await expect(pictureRow(page)).toHaveAttribute("aria-haspopup", "dialog");
       await pictureRow(page).click();
-      await expect(form(page)).toBeVisible();
+      await waitForPickerWindow(form(page));
 
       // Generate with nothing described says so at the field and asks for nothing.
       await generateButton(page).click();
@@ -268,7 +276,7 @@ for (const mode of MODES) {
       await composer(page).press("Escape");
       // Roleplay sends with Ctrl+Enter by default (Enter makes a new line).
       await composer(page).press(mode === "roleplay" ? "Control+Enter" : "Enter");
-      await expect(form(page)).toBeVisible();
+      await waitForPickerWindow(form(page));
       await expect(description(page)).toHaveValue("A lighthouse in a storm");
       await generateButton(page).click();
       await expect(result(page)).toBeVisible();

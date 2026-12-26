@@ -1,13 +1,21 @@
 name: Desktop Installers
 
-# The Electron desktop app's installers (desktop/package.mjs --installers), unsigned, for testing: an NSIS installer
-# on Windows x64, a dmg and a zip on macOS arm64 and x64, an AppImage and a deb on Linux x64. Each job builds the
-# Engine, packages the app with its installers, reports their sizes in the job summary, uploads them as one artifact
-# with the update files an installed app would read from a release (desktop/README.md, "Updates"), and installs them the
-# way a person does (desktop/install-smoke.mjs), then runs the packaged smoke test and the first-run smoke test on the
-# installed app and lets an older version update itself to this one. Nothing is published.
+# The Electron desktop app's installers (desktop/package.mjs --installers): an NSIS installer on Windows x64, a dmg and
+# a zip on macOS arm64 and x64, an AppImage and a deb on Linux x64. Each job builds the Engine, packages the app with
+# its installers, reports their sizes in the job summary, uploads them as one artifact with the update files an
+# installed app reads from a release (desktop/README.md, "Updates"), and installs them the way a person does
+# (desktop/install-smoke.mjs), then runs the packaged smoke test and the first-run smoke test on the installed app and
+# lets an older version update itself to this one. A small job makes the archive with the source of the spelling
+# dictionaries that the Windows and Linux apps carry (desktop/spelling-source.mjs), and a release gets neither system's
+# installers without it. The release-plan job then shows what a release would get of them.
+# For a release tag the run also attaches the files to the tag's release (desktop/attach-release.mjs), each system's as
+# soon as its tests have passed. A tag push does so, and so does a manual run that starts from the tag and names it in
+# "tag", for what an earlier run could not attach. Such a run builds only what a release may carry: Linux always, macOS
+# and Windows only when it signs them. A tag push signs macOS while the repository variable MACOS_RELEASE_SIGNING is
+# true, and Windows while SIGNPATH_RELEASE_SIGNING is true. No other run publishes anything.
 # Runs on a manual run (the branch under "Use workflow from") and on pull requests that change the packaging, the
-# install smoke test or this workflow; the jobs are slow, so other desktop changes run only the Desktop Shell workflow.
+# install smoke test, the spelling dictionaries or this workflow; the jobs are slow, so other desktop changes run only the
+# Desktop Shell workflow.
 # A manual run can sign the Windows installer through SignPath (CONTRIBUTING.md § Signing the Windows installers):
 # test signs it with SignPath's test certificate, release (from a tag only) with SignPath Foundation's once someone
 # approves it in SignPath. The Windows job then hands its installer to sign-windows-installer.yml instead of uploading it, and the
@@ -17,8 +25,7 @@ name: Desktop Installers
 # A manual run can also sign the macOS app, with or without the Windows installer (CONTRIBUTING.md § Signing the macOS
 # app). developer-id signs it with the project's Developer ID certificate, has Apple notarize it, checks it, uploads it
 # as marinara-engine-desktop-macos-<arch>-signed and runs the smoke tests on it. trial signs it with a certificate made
-# in the run, needs no secret, and its app starts only on GitHub's runners. A tag push does what developer-id does, for macOS alone, while the
-# repository variable MACOS_RELEASE_SIGNING is true, and builds nothing otherwise.
+# in the run, needs no secret, and its app starts only on GitHub's runners.
 on:
   push:
     tags: ["v*"]
@@ -34,6 +41,14 @@ on:
         type: choice
         options: [none, trial, developer-id]
         default: none
+      tag:
+        description: "Attach the files to the release of this vX.Y.Z tag. Start the run from the same tag. It builds Linux and what the two choices above sign for a release."
+        required: false
+        type: string
+      replace:
+        description: "With a tag: also replace what the release has already, for every system this run builds. Otherwise such a system is left alone."
+        type: boolean
+        default: false
   pull_request:
     branches: [staging, main]
     paths:
@@ -43,10 +58,17 @@ on:
       - desktop/smoke-app.mjs
       - desktop/updates.mjs
       - desktop/update-file.mjs
+      - desktop/attach-release.mjs
+      # Which spelling dictionaries the app carries, and their source.
+      - desktop/spelling.mjs
+      - desktop/spelling-source.mjs
+      - desktop/spelling-licenses/**
+      - packages/shared/src/utils/ui-locales.ts
       # Electron, electron-builder and electron-updater: each can change how an installed app updates itself.
       - desktop/pnpm-lock.yaml
       - desktop/macos-signing.mjs
       - desktop/entitlements.mac.plist
+      - desktop/entitlements.mac.plugin.plist
       - desktop/signpath-artifact-configuration.xml
       - scripts/check-signed-installer.ps1
       - .github/workflows/desktop-installers.yml
@@ -61,11 +83,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Only for a run that attaches its files to a release. Its output says that this is one, and with which tag.
+  release-tag:
+    name: Release tag
+    if: ${{ github.event_name == 'push' || inputs.tag != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the release tag
+        id: check
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/tags/$TAG" ]; then
+            echo "::error::A release gets only what was built from its own tag. Start the run from the tag ${TAG} (Use workflow from, Tags), not from ${GITHUB_REF_NAME}. No installer was built."
+            exit 1
+          fi
+          node scripts/check-release-tag.mjs "$TAG"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
   signing-setup:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.signing != 'none' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.signing != 'none') || (github.event_name == 'push' && vars.SIGNPATH_RELEASE_SIGNING == 'true') }}
     uses: ./.github/workflows/sign-windows-installer-setup.yml
     with:
-      policy: ${{ inputs.signing }}
+      policy: ${{ github.event_name == 'push' && 'release' || inputs.signing }}
     secrets:
       SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
 
@@ -93,41 +141,81 @@ jobs:
         run: |
           failed=false
           if [ "$ALLOWED" != true ]; then
-            echo "::error::macOS signing starts only from staging, main or a release tag, because the app-store environment gives its secrets to nothing else. This run started from the ${REF}. Nothing was built."
+            echo "::error::macOS signing starts only from staging, main or a release tag, because the app-store environment gives its secrets to nothing else. This run started from the ${REF}. No macOS app was built."
             failed=true
           fi
           for name in MACOS_CERTIFICATE_P12 MACOS_CERTIFICATE_PASSWORD APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY; do
             if [ "${!name}" != true ]; then
-              echo "::error::macOS signing needs the secret ${name} of the app-store environment, which this run does not have. Nothing was built."
+              echo "::error::macOS signing needs the secret ${name} of the app-store environment, which this run does not have. No macOS app was built."
               failed=true
             fi
           done
           if [ -z "$TEAM" ]; then
-            echo "::error::macOS signing needs the repository variable APPLE_TEAM_ID, which is missing. Nothing was built."
+            echo "::error::macOS signing needs the repository variable APPLE_TEAM_ID, which is missing. No macOS app was built."
             failed=true
           fi
           [ "$failed" = false ] || exit 1
           echo "macOS signing is set up for team ${TEAM}."
 
+  # The source of the spelling dictionaries in the Linux and Windows apps. It needs neither the build nor a secret, and an
+  # address that does not answer costs only this job again, not the installers.
+  spelling-source:
+    name: Source of the spelling dictionaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # The packages are for the script's zip writer alone.
+      - name: Fetch the source, check it and pack it
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          node desktop/spelling-source.mjs "$RUNNER_TEMP/spelling-source"
+
+      - name: Upload the archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marinara-engine-desktop-spelling-dictionaries-source
+          path: ${{ runner.temp }}/spelling-source/Marinara-Engine-*-spelling-dictionaries-source.zip
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
+
   installers:
     name: desktop-installers (${{ matrix.system }}-${{ matrix.arch }})
-    needs: [signing-setup, macos-signing-setup]
-    # Runs when the setup checks passed or were skipped (no signing). A tag push builds nothing unless it signs the macOS app.
-    if: ${{ !cancelled() && needs.signing-setup.result != 'failure' && needs.macos-signing-setup.result != 'failure' && (github.event_name != 'push' || needs.macos-signing-setup.result == 'success') }}
+    needs: [release-tag, signing-setup, macos-signing-setup]
+    # Runs when the setup checks passed or were skipped (no signing). For a release, a failed check of one system's
+    # signing takes only that system out (below).
+    if: ${{ !cancelled() && needs.release-tag.result != 'failure' && (needs.release-tag.outputs.tag != '' || (needs.signing-setup.result != 'failure' && needs.macos-signing-setup.result != 'failure')) }}
     strategy:
       fail-fast: false
       matrix:
-        # A tag push builds only the macOS app. macos-15-intel is GitHub's hosted Intel macOS runner.
+        # What a release may carry is decided here (#11549). "release" marks a system whose installers go on it as this job
+        # builds them, unsigned: Linux. The other two rows are in a release's run only when it signs that system, and
+        # their files then come from the signing jobs. To let a release carry the unsigned Windows installer while
+        # SignPath's signing is off, take the condition off the Windows row and add "release":true to it.
+        # macos-15-intel is GitHub's hosted Intel macOS runner.
         include: >-
-          ${{ fromJSON(github.event_name == 'push' && '[
-          {"os":"macos-15","system":"macos","arch":"arm64"},
-          {"os":"macos-15-intel","system":"macos","arch":"x64"}
-          ]' || '[
-          {"os":"ubuntu-latest","system":"linux","arch":"x64"},
-          {"os":"windows-latest","system":"windows","arch":"x64"},
-          {"os":"macos-15","system":"macos","arch":"arm64"},
-          {"os":"macos-15-intel","system":"macos","arch":"x64"}
-          ]') }}
+          ${{ fromJSON(format('[{0}{1}{2}]',
+          '{"os":"ubuntu-latest","system":"linux","arch":"x64","release":true}',
+          (needs.release-tag.outputs.tag == '' || needs.signing-setup.result == 'success') &&
+          ',{"os":"windows-latest","system":"windows","arch":"x64"}' || '',
+          (needs.release-tag.outputs.tag == '' || needs.macos-signing-setup.result == 'success' || inputs.macos-signing == 'trial') &&
+          ',{"os":"macos-15","system":"macos","arch":"arm64"},{"os":"macos-15-intel","system":"macos","arch":"x64"}' || '')) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     defaults:
@@ -143,10 +231,15 @@ jobs:
       SIGN_MACOS: ${{ matrix.system == 'macos' && (needs.macos-signing-setup.result == 'success' || inputs.macos-signing == 'trial') }}
       # Only an installer that SignPath Foundation signs for release makes the installed app ask for that publisher.
       RELEASE_SIGNED: ${{ matrix.system == 'windows' && needs.signing-setup.outputs.policy == 'release' && '--release-signed' || '' }}
-    # Only the Windows job sets the id, so the matrix's combined outputs carry it.
+    # Only the Windows job sets the id, so the matrix's combined outputs carry it. The last four name the artifact with a
+    # system's files for a release, each set by that system's own job.
     outputs:
       windows-unsigned-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
       version: ${{ steps.version.outputs.version }}
+      linux-x64: ${{ steps.release.outputs.linux-x64 }}
+      windows-x64: ${{ steps.release.outputs.windows-x64 }}
+      macos-arm64: ${{ steps.release.outputs.macos-arm64 }}
+      macos-x64: ${{ steps.release.outputs.macos-x64 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -275,6 +368,14 @@ jobs:
         timeout-minutes: 20
         run: xvfb-run --auto-servernum node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop" --appimage
 
+      # Last, so a release gets nothing that failed a test above.
+      - name: Hand the files over for a release
+        id: release
+        if: ${{ matrix.release && env.SIGN_WINDOWS != 'true' && env.SIGN_MACOS != 'true' }}
+        env:
+          SYSTEM: ${{ matrix.system }}-${{ matrix.arch }}
+        run: echo "${SYSTEM}=marinara-engine-desktop-${SYSTEM}" >> "$GITHUB_OUTPUT"
+
   # Signs the macOS app: with the Developer ID certificate, or with one made here in a trial. This job has the secrets, so
   # no code of the Engine or its packages runs in it, only this checkout's scripts, Apple's tools and the desktop
   # project's locked packages (electron-builder). signed-macos-smoke tests the app.
@@ -400,8 +501,9 @@ jobs:
   signed-macos-smoke:
     name: desktop-installers (macos-${{ matrix.arch }}, ${{ inputs.macos-signing == 'trial' && 'signing trial' || 'signed' }})
     needs: sign-macos
-    # Said outright, because GitHub skips a job without a condition when a job far up its chain was skipped.
-    if: ${{ !cancelled() && needs.sign-macos.result == 'success' }}
+    # Said outright, because GitHub skips a job without a condition when a job far up its chain was skipped. Also when one
+    # processor's app was not signed: its job here ends at the download, and the other one's app is still tested.
+    if: ${{ !cancelled() && needs.sign-macos.result != 'skipped' }}
     strategy:
       fail-fast: false
       matrix:
@@ -417,7 +519,16 @@ jobs:
         shell: bash
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
+    outputs:
+      macos-arm64: ${{ steps.release.outputs.macos-arm64 }}
+      macos-x64: ${{ steps.release.outputs.macos-x64 }}
     steps:
+      - name: Download the signed installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marinara-engine-desktop-macos-${{ matrix.arch }}-${{ inputs.macos-signing == 'trial' && 'signing-trial' || 'signed' }}
+          path: ${{ runner.temp }}/marinara-desktop
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -440,15 +551,16 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --dir desktop install --frozen-lockfile
 
-      - name: Download the signed installers
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: marinara-engine-desktop-macos-${{ matrix.arch }}-${{ inputs.macos-signing == 'trial' && 'signing-trial' || 'signed' }}
-          path: ${{ runner.temp }}/marinara-desktop
-
       - name: Install the app and run the smoke tests on it
         timeout-minutes: 40
         run: node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop"
+
+      - name: Hand the files over for a release
+        id: release
+        if: ${{ inputs.macos-signing != 'trial' }}
+        env:
+          SYSTEM: macos-${{ matrix.arch }}
+        run: echo "${SYSTEM}=marinara-engine-desktop-${SYSTEM}-signed" >> "$GITHUB_OUTPUT"
 
   sign-windows:
     needs: [signing-setup, installers]
@@ -480,6 +592,8 @@ jobs:
     defaults:
       run:
         shell: bash
+    outputs:
+      windows-x64: ${{ steps.release.outputs.windows-x64 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -538,3 +652,164 @@ jobs:
             ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.blockmap
           if-no-files-found: error
           retention-days: 5
+
+      - name: Hand the files over for a release
+        id: release
+        if: ${{ needs.signing-setup.outputs.policy == 'release' }}
+        run: echo "windows-x64=marinara-engine-desktop-windows-x64-signed-release" >> "$GITHUB_OUTPUT"
+
+  # What a release would get of this run's files, for every run that built any. It takes the same steps as the jobs that
+  # attach them, without a tag, so desktop/attach-release.mjs only checks the files and prints the plan.
+  release-plan:
+    name: Release plan
+    needs: [spelling-source, installers, signed-macos-smoke, signed-windows-smoke]
+    if: ${{ !cancelled() && needs.installers.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SPELLING_SOURCE: ${{ needs.spelling-source.result }}
+      LINUX_X64: ${{ needs.installers.outputs.linux-x64 }}
+      WINDOWS_X64: ${{ needs.signed-windows-smoke.outputs.windows-x64 || needs.installers.outputs.windows-x64 }}
+      MACOS_ARM64: ${{ needs.signed-macos-smoke.outputs.macos-arm64 || needs.installers.outputs.macos-arm64 }}
+      MACOS_X64: ${{ needs.signed-macos-smoke.outputs.macos-x64 || needs.installers.outputs.macos-x64 }}
+    # The attach jobs below take these steps too (a YAML alias).
+    steps: &release-steps
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # Only what passed its tests has a name here.
+      - name: Download the Linux files
+        if: ${{ env.LINUX_X64 != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.LINUX_X64 }}
+          path: ${{ runner.temp }}/release/linux-x64
+
+      - name: Download the Windows files
+        if: ${{ env.WINDOWS_X64 != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.WINDOWS_X64 }}
+          path: ${{ runner.temp }}/release/windows-x64
+
+      # The signed installer's artifact holds it alone.
+      - name: Download the signed Windows installer's update files
+        if: ${{ endsWith(env.WINDOWS_X64, '-signed-release') }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.WINDOWS_X64 }}-update-files
+          path: ${{ runner.temp }}/release/windows-x64
+
+      # Without the archive, attach-release.mjs says that it is missing and attaches neither system.
+      - name: Download the source of the spelling dictionaries for Linux
+        if: ${{ env.LINUX_X64 != '' && env.SPELLING_SOURCE == 'success' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marinara-engine-desktop-spelling-dictionaries-source
+          path: ${{ runner.temp }}/release/linux-x64
+
+      - name: Download the source of the spelling dictionaries for Windows
+        if: ${{ env.WINDOWS_X64 != '' && env.SPELLING_SOURCE == 'success' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marinara-engine-desktop-spelling-dictionaries-source
+          path: ${{ runner.temp }}/release/windows-x64
+
+      - name: Download the macOS files (arm64)
+        if: ${{ env.MACOS_ARM64 != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.MACOS_ARM64 }}
+          path: ${{ runner.temp }}/release/macos-arm64
+
+      - name: Download the macOS files (x64)
+        if: ${{ env.MACOS_X64 != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.MACOS_X64 }}
+          path: ${{ runner.temp }}/release/macos-x64
+
+      # The tag's push also starts publish-github-release.yml, which makes the release.
+      - name: Wait for the tag's release
+        if: ${{ env.TAG != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for _ in {1..60}; do
+            if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::There is no release ${TAG} after 10 minutes, so nothing was attached. Once Publish GitHub Release has made it, use Re-run failed jobs on this run."
+          exit 1
+
+      - name: Check the files, and attach them with a tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node desktop/attach-release.mjs "$RUNNER_TEMP/release" ${TAG:+--tag "$TAG"} ${REPLACE:+--replace}
+
+  # One job for each system, so none waits for another one's signing or fails with it. They may write to the release, so
+  # they get no signing secret, install no package and build nothing. The tag push's run and a manual run for the same tag
+  # take turns at a system: the installers of one must not end up beside the update file of the other. The Windows job
+  # starts after the Linux one, also when that one failed, because both bring the archive with the dictionaries' source.
+  attach-linux:
+    name: Attach to the release (Linux)
+    needs: [release-tag, spelling-source, installers]
+    if: ${{ !cancelled() && needs.release-tag.outputs.tag != '' && needs.installers.outputs.linux-x64 != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: attach-desktop-linux-${{ needs.release-tag.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-tag.outputs.tag }}
+      REPLACE: ${{ inputs.replace && 'true' || '' }}
+      SPELLING_SOURCE: ${{ needs.spelling-source.result }}
+      LINUX_X64: ${{ needs.installers.outputs.linux-x64 }}
+    steps: *release-steps
+
+  attach-windows:
+    name: Attach to the release (Windows)
+    needs: [release-tag, spelling-source, installers, signed-windows-smoke, attach-linux]
+    if: ${{ !cancelled() && needs.release-tag.outputs.tag != '' && (needs.signed-windows-smoke.outputs.windows-x64 || needs.installers.outputs.windows-x64) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: attach-desktop-windows-${{ needs.release-tag.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-tag.outputs.tag }}
+      REPLACE: ${{ inputs.replace && 'true' || '' }}
+      SPELLING_SOURCE: ${{ needs.spelling-source.result }}
+      WINDOWS_X64: ${{ needs.signed-windows-smoke.outputs.windows-x64 || needs.installers.outputs.windows-x64 }}
+    steps: *release-steps
+
+  attach-macos:
+    name: Attach to the release (macOS)
+    needs: [release-tag, installers, signed-macos-smoke]
+    if: ${{ !cancelled() && needs.release-tag.outputs.tag != '' && (needs.signed-macos-smoke.outputs.macos-arm64 || needs.signed-macos-smoke.outputs.macos-x64 || needs.installers.outputs.macos-arm64 || needs.installers.outputs.macos-x64) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: attach-desktop-macos-${{ needs.release-tag.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-tag.outputs.tag }}
+      REPLACE: ${{ inputs.replace && 'true' || '' }}
+      MACOS_ARM64: ${{ needs.signed-macos-smoke.outputs.macos-arm64 || needs.installers.outputs.macos-arm64 }}
+      MACOS_X64: ${{ needs.signed-macos-smoke.outputs.macos-x64 || needs.installers.outputs.macos-x64 }}
+    steps: *release-steps

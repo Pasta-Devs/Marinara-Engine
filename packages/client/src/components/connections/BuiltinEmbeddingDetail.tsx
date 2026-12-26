@@ -24,6 +24,7 @@ import {
   useUnloadBuiltinEmbedding,
   useUseBuiltinEmbeddingModel,
 } from "../../hooks/use-builtin-embedding";
+import { useSmallModelsRun } from "../../hooks/use-local-models";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { JOB, jobLabelKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
@@ -99,6 +100,7 @@ export function BuiltinEmbeddingDetail() {
   const { t, i18n } = useTranslation();
   const status = useBuiltinEmbedding();
   const embeddingDefault = useDefaultEmbeddingConnection();
+  const ownSearchRuns = useSmallModelsRun();
   const setDefault = useSetDefaultEmbeddingConnection();
   const download = useDownloadBuiltinEmbedding();
   const cancel = useCancelBuiltinEmbeddingDownload();
@@ -217,7 +219,7 @@ export function BuiltinEmbeddingDetail() {
       title: t("connections.builtinEmbedding.removeTitle", { model: active.label }),
       message: other
         ? t("connections.builtinEmbedding.removeBodyOther", { other: other.label })
-        : t("connections.builtinEmbedding.removeBody"),
+        : t(`connections.builtinEmbedding.${ownSearchRuns ? "removeBody" : "removeBodyNoSearch"}`),
       confirmLabel: t("connections.device.removeFiles"),
       tone: "destructive",
     });

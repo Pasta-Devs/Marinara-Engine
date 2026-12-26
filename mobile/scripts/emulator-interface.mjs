@@ -13,8 +13,10 @@
 // - at Home with nothing happening: memory, then the processor time of a minute and what used it;
 // - the same Home still, then with something turning on it: how long a request to the core takes;
 // - in the client: a chat whose reply streams in from the provider, a picture that goes up and comes back, a backup
-//   (the link that works once) and a profile saved to Downloads, the system bars' colours, the microphone, a link to
-//   another site, Back;
+//   (the link that works once) and a profile, as a ZIP and as JSON, saved to Downloads, the system bars' colours, the
+//   microphone, a link to another site, Back;
+// - a profile that a computer's Engine wrote (this repository's build, run here on a folder of its own), picked from
+//   Downloads: each row and file against the profile, what an import leaves switched off, and one default preset;
 // - a reply's pieces as they reach the page; a reply with the app behind Home, and what the page's scripts hear of the
 //   leaving and the return; two replies at once with other requests between; 20 MiB up and down;
 // - the guards: no secret, a wrong Host and their like get an empty 403; the server listens on 127.0.0.1 alone; a
@@ -29,11 +31,12 @@
 // processor: they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes interface.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { connect } from "node:net";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   adb,
@@ -44,6 +47,7 @@ import {
   frames,
   homeWatch,
   HOST,
+  installApp,
   INTERFACE,
   lightenDrawing,
   memory,
@@ -55,6 +59,7 @@ import {
   round,
   ROAD,
   SECRET,
+  sendAddress,
   sleep,
   SOCKETS,
   spread,
@@ -85,6 +90,8 @@ const APP_ORIGIN = "https://localhost";
 const DEVTOOLS_PORT = 9344;
 /** This machine's end of the interface's server, for requests written by hand. */
 const RAW_PORT = 9345;
+/** Where the computer's Engine whose profile the app takes listens on this machine, for as long as it writes one. */
+const ENGINE_PORT = 9346;
 /**
  * A port of the emulator's 127.0.0.1 behind which this machine listens, as another app on the phone would. Below the
  * range Android gives to outgoing connections (32768 up; emulator-channels.mjs prints it), where one may hold it.
@@ -222,25 +229,23 @@ const downloads = () =>
     .map((line) => line.trim())
     .filter(Boolean);
 /**
- * Taps a view of the app's native layout, found by its resource id, once it shows. Android's own "isn't responding"
- * dialog, which a busy emulator may show for another app, is told to wait first.
- * @param {string} id
+ * Taps a view of a native layout, found by its resource id or another attribute, once it shows. Android's own "isn't
+ * responding" dialog, which a busy emulator may show for another app, is told to wait first.
+ * @param {string} value @param {string} [attribute]
  */
-async function tapView(id) {
+async function tapView(value, attribute = "resource-id") {
   await waitFor(
-    `the view ${id}`,
+    `the view ${value}`,
     () => {
       const xml = adb("shell", "rm -f /sdcard/qc.xml; uiautomator dump /sdcard/qc.xml >/dev/null; cat /sdcard/qc.xml");
-      const tap = (/** @type {string} */ name) => {
-        const bounds = new RegExp(`resource-id="${name}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(
-          xml,
-        );
+      const tap = (/** @type {string} */ name, /** @type {string} */ by) => {
+        const bounds = new RegExp(`${by}="${name}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(xml);
         if (!bounds) return false;
         const [left = 0, top = 0, right = 0, bottom = 0] = bounds.slice(1).map(Number);
         adb("shell", "input", "tap", String((left + right) >> 1), String((top + bottom) >> 1));
         return true;
       };
-      return !tap("android:id/aerr_wait") && tap(id);
+      return !tap("android:id/aerr_wait", "resource-id") && tap(value, attribute);
     },
     60_000,
     1_000,
@@ -271,6 +276,45 @@ async function savedFile(name) {
   adb("shell", `rm -f '/sdcard/Download/${file}'`);
   return { file, bytes, writtenAt };
 }
+
+/**
+ * What a profile holds: each table's rows, and each file's bytes in base64 by its path. A ZIP has a list of both, and
+ * each is there as it says.
+ * @param {Buffer} bytes @returns {{ tables: Record<string, any[]>, files: Record<string, string> }}
+ */
+function profileIn(bytes) {
+  const folder = join(out, "profile");
+  const zipped = bytes[0] === 0x50;
+  if (zipped) {
+    writeFileSync(`${folder}.zip`, bytes);
+    execFileSync("unzip", ["-qq", `${folder}.zip`, "-d", folder]);
+  }
+  try {
+    const profile = JSON.parse((zipped ? readFileSync(join(folder, "marinara-profile.json")) : bytes).toString("utf8"));
+    assert.equal(profile.type, "marinara_profile");
+    const held = profile.data.fileStorage;
+    /** @type {Record<string, any[]>} */
+    const tables = {};
+    for (const [name, table] of Object.entries(held.tables)) {
+      const lines = zipped ? readFileSync(join(folder, table.path), "utf8").split("\n").filter(Boolean) : [];
+      tables[name] = zipped ? lines.map((line) => JSON.parse(line)) : table;
+      if (zipped) assert.equal(lines.length, table.count, name);
+    }
+    /** @type {Record<string, string>} */
+    const files = {};
+    for (const { path, size, data } of held.files) {
+      files[path] = zipped ? readFileSync(join(folder, path)).toString("base64") : data;
+      assert.equal(Buffer.byteLength(files[path] ?? "", "base64"), size, path);
+    }
+    return { tables, files };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+    rmSync(`${folder}.zip`, { force: true });
+  }
+}
+
+/** The names whose values differ, or that only one of the two has. @param {Record<string, unknown>} one @param {Record<string, unknown>} other */
+const unlike = (one, other) => Object.keys({ ...one, ...other }).filter((name) => js(one[name]) !== js(other[name]));
 
 /** Bytes written by hand to the interface's server; answers everything it sent until it closed or went quiet. @param {string} text */
 const raw = (text, quietMs = 5_000) =>
@@ -356,9 +400,12 @@ function fail() {
 // The run
 
 const provider = await startProvider();
+// Before the app's first start: the Engine that a person moves from is the older one, and an import goes by that where
+// both have a Default settings profile.
+say("a computer's Engine writes a profile");
+const written = await profileOfComputer();
 say(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO");
 adb("logcat", "-c");
@@ -617,7 +664,7 @@ await part("avatar", "in the client: a picture goes up as Ada's avatar, and come
 
 await part(
   "saves",
-  "in the client: a backup through its link that works once, and a profile, saved to Downloads",
+  "in the client: a backup through its link that works once, and a profile as a ZIP and as JSON, saved to Downloads",
   async () => {
     const place = await page.run("location.href");
     // Without the sockets every file the core reads or writes passes through the app's UI thread. CI's emulator draws a
@@ -644,9 +691,32 @@ await part(
     const listed = execFileSync("unzip", ["-Z1", path], { maxBuffer: 64e6 }).toString().split("\n").length;
     rmBackup(path);
     assert.equal(await page.run("location.href"), place, "the interface stays where it was");
+    // With the game assets the Engine ships, a profile is above the size for JSON (APP_SETTINGS in core/core-page.mjs), so
+    // the client offers a ZIP. Without them it leaves as JSON, and the ZIP held all of that. The core lists its files as
+    // it starts, and copies the assets there only once.
+    await clickThrough(page, "Export Profile", "Marinara Native", "Export ZIP");
+    const zip = await savedFile(/^marinara-profile.*\.zip$/);
+    const find = `run-as ${PACKAGE} find files/engine/data/game-assets -type f`;
+    const gameAssets = adb("shell", find).split(/\r?\n/);
+    const before = (await state()).startedAt;
+    adb("shell", `${find} ! -name '.*' -delete`);
+    startApp("--es", "core", "restart");
+    await ready(before + 1);
     await clickThrough(page, "Export Profile", "Marinara Native");
-    const profile = await savedFile(/^marinara-profile.*\.json$/);
-    assert.ok(JSON.parse(profile.bytes.toString("utf8")), "the profile is JSON");
+    const json = await savedFile(/^marinara-profile.*\.json$/);
+    const [large, small] = [profileIn(zip.bytes), profileIn(json.bytes)];
+    assert.ok(js(small.tables.characters).includes("Ada"), "the profile has Ada");
+    assert.ok(/p19@\d+;/.test(js(small.tables.messages)), "and her chat");
+    assert.deepEqual(unlike(large.tables, small.tables), [], "tables that differ between the ZIP and the JSON");
+    const isGameAsset = (/** @type {string} */ path) => path.startsWith("game-assets/");
+    const others = unlike(large.files, small.files).filter((path) => !isGameAsset(path));
+    assert.deepEqual(others, [], "other files that differ between the ZIP and the JSON");
+    const zipped = Object.keys(large.files).filter(isGameAsset);
+    assert.deepEqual(
+      zipped.map((path) => `files/engine/data/${path}`).sort(),
+      gameAssets.sort(),
+      "the ZIP's game assets",
+    );
     if (SOCKETS) await turn(page, false);
     else await page.run(`document.getElementById("qc-still").remove(), true`);
     report.saves = {
@@ -658,7 +728,10 @@ await part(
         frameMs,
         savedAfterMs,
       },
-      profile: { name: profile.file, bytes: profile.bytes.length },
+      profile: {
+        zip: { name: zip.file, bytes: zip.bytes.length, gameAssets: zipped.length },
+        json: { name: json.file, bytes: json.bytes.length, files: Object.keys(small.files).length },
+      },
     };
     note(JSON.stringify(report.saves));
   },
@@ -668,6 +741,237 @@ await part(
 function rmBackup(path) {
   execFileSync("rm", ["-f", path]);
 }
+
+/**
+ * A profile ZIP written by the Engine a computer runs, with a little of what a person has. It runs from this
+ * repository's build, on a folder of its own, and ends before this answers.
+ */
+async function profileOfComputer() {
+  const root = resolve(import.meta.dirname, "../..");
+  assert.ok(existsSync(join(root, "packages/server/dist/index.js")), "pnpm build at the root comes first");
+  const data = resolve(out, "computer");
+  rmSync(data, { recursive: true, force: true });
+  mkdirSync(join(data, "fonts"), { recursive: true });
+  writeFileSync(join(data, "fonts", "Made Up.ttf"), "not a font, and copied as it is");
+  const engine = spawn(process.execPath, ["packages/server/dist/index.js"], {
+    cwd: root,
+    stdio: ["ignore", "ignore", "ignore", "ipc"],
+    env: {
+      PATH: process.env.PATH,
+      HOME: data,
+      DATA_DIR: data,
+      // Its own, as the checkout's .env may name another storage folder.
+      MARINARA_ENV_FILE: join(data, ".env"),
+      HOST: "127.0.0.1",
+      PORT: String(ENGINE_PORT),
+      NODE_ENV: "production",
+      AUTO_OPEN_BROWSER: "false",
+    },
+  });
+  const ended = once(engine, "exit");
+  try {
+    const origin = `http://127.0.0.1:${ENGINE_PORT}`;
+    // Its own word that it listens: what answers at the port may be another Engine, with a person's data in it.
+    await Promise.race([
+      once(engine, "message", { signal: AbortSignal.timeout(120_000) }),
+      ended.then(([code]) => assert.fail(`the computer's Engine ended as it started (${code})`)),
+    ]);
+    /** @param {string} path @param {object | FormData} body @returns {Promise<any>} */
+    const post = async (path, body, method = "POST") => {
+      const form = body instanceof FormData;
+      const answer = await fetch(`${origin}/api${path}`, {
+        method,
+        headers: { origin, "x-marinara-csrf": "1", ...(form ? {} : { "content-type": "application/json" }) },
+        body: form ? body : js(body),
+      });
+      const text = await answer.text();
+      assert.ok(answer.ok, `${path}: ${answer.status} ${text}`);
+      return JSON.parse(text);
+    };
+    const pixel = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    const character = await post("/characters", { data: { name: "Bram", description: "äöü 日本語 🌊" } });
+    await post(`/characters/${character.id}/avatar`, { avatar: `data:image/png;base64,${pixel.toString("base64")}` });
+    const connection = await post("/connections", {
+      name: "Computer's provider",
+      provider: "custom",
+      baseUrl: "http://127.0.0.1:9/v1",
+      apiKey: "qc-not-a-key",
+      model: "qc-model",
+      isDefault: true,
+    });
+    const chat = await post("/chats", {
+      name: "From the computer",
+      mode: "roleplay",
+      characterIds: [character.id],
+      connectionId: connection.id,
+    });
+    const line = await post(`/chats/${chat.id}/messages`, {
+      role: "assistant",
+      characterId: character.id,
+      content: "The lamp turns. äöü 日本語 🌊",
+    });
+    await post(`/chats/${chat.id}/messages/${line.id}/swipes`, { content: "The lamp stands still." });
+    await post(`/chats/${chat.id}/branch`, { upToMessageId: line.id, branchName: "What if" });
+    const picture = new FormData();
+    picture.append("file", new Blob([pixel], { type: "image/png" }), "pier.png");
+    await post(`/gallery/${chat.id}/upload`, picture);
+    const book = await post("/lorebooks", { name: "The pier", characterIds: [character.id] });
+    await post(`/lorebooks/${book.id}/entries`, { name: "Lamp", content: "It turns.", keys: ["lamp"] });
+    const preset = await post("/prompts", { name: "QC preset" });
+    await post(`/prompts/${preset.id}/set-default`, {});
+    const settings = await post("/chat-presets", { name: "QC settings", mode: "roleplay" });
+    await post(`/chat-presets/${settings.id}/set-active`, {});
+    const theme = await post("/themes", { name: "QC theme", css: ":root { --primary: #336699; }" });
+    await post("/themes/active", { id: theme.id }, "PUT");
+    await post("/custom-tools", {
+      name: "qc_hook",
+      description: "QC",
+      executionType: "webhook",
+      webhookUrl: "https://qc.invalid",
+    });
+    await post("/professor-mari/workspace/instructions", {
+      name: "QC",
+      content: "QC",
+      persistent: true,
+      enabled: true,
+    });
+    // The game assets that the Engine ships are most of a new profile, and the app has them already.
+    rmSync(join(data, "game-assets"), { recursive: true, force: true });
+    const answer = await fetch(`${origin}/api/backup/export-profile?format=zip`);
+    assert.equal(answer.status, 200, "the computer's Engine exports a ZIP");
+    return Buffer.from(await answer.arrayBuffer());
+  } finally {
+    engine.kill();
+    await ended;
+    rmSync(data, { recursive: true, force: true });
+  }
+}
+
+/** Something of each thing that profileOfComputer() made, as the profile holds it: a text of its row, or its file's path. */
+const MADE = {
+  rows: {
+    characters: "Bram",
+    api_connections: "Computer's provider",
+    chats: "What if",
+    messages: "The lamp stands still.",
+    message_swipes: "The lamp turns.",
+    chat_images: ".png",
+    lorebooks: "The pier",
+    lorebook_entries: "It turns.",
+    prompt_presets: "QC preset",
+    chat_presets: "QC settings",
+    custom_themes: "QC theme",
+    custom_tools: "qc_hook",
+    mari_instructions: "QC",
+  },
+  files: [/^fonts\/Made Up\.ttf$/u, /^avatars\/.+\.png$/u, /^gallery\/.+\.png$/u],
+};
+/** What an import leaves switched off or takes out, by table (services/backup/profile-import-security.ts). */
+const LEFT_OFF = {
+  api_connections: { profileImportReviewRequired: "true", isDefault: "false" },
+  connection_accounts: { profileImportReviewRequired: "true" },
+  custom_themes: { isActive: "false" },
+  custom_tools: { enabled: "false", webhookUrl: null },
+  mari_instructions: { enabled: 0, persistent: 0 },
+};
+
+await part("move", "in the client: a profile that a computer's Engine wrote, from Downloads into the app", async () => {
+  const name = "profile-of-a-computer.zip";
+  writeFileSync(join(out, name), written);
+  adb("push", join(out, name), `/sdcard/Download/${name}`);
+  rmBackup(join(out, name));
+  // As for a file that a browser saved, so that the picker lists it.
+  adb("shell", "content call --method scan_volume --uri content://media --arg external_primary");
+  await clickThrough(page, "More", "Settings", "Data", "Backup & Restore", "Import Profile");
+  await tapView(name, "text");
+  const asked = Date.now();
+  await waitFor("the import's question", () =>
+    page.run(`(() => {
+      const dialog = [...document.querySelectorAll("[role=dialog], [role=alertdialog]")].at(-1);
+      const yes = [...(dialog?.querySelectorAll("button") ?? [])].find((one) => one.innerText.trim() === "Import");
+      yes?.click();
+      return Boolean(yes);
+    })()`),
+  );
+  const said = await waitFor(
+    "the import's end",
+    () =>
+      page.run(`[...document.querySelectorAll("[role=status]")].map((one) => one.innerText)
+        .find((text) => /^Profile import (?:complete|failed)/u.test(text))`),
+    120_000,
+  );
+  assert.match(said, /^Profile import complete with warnings/u);
+  const tookMs = Date.now() - asked;
+  adb("shell", `rm -f '/sdcard/Download/${name}'`);
+
+  const held = profileIn(written);
+  // Everything below goes by what the profile holds, and would pass over what is missing there.
+  for (const [table, text] of Object.entries(MADE.rows)) {
+    assert.ok(js(held.tables[table] ?? []).includes(text), `the profile has the computer's ${table}: ${text}`);
+  }
+  for (const path of MADE.files) {
+    assert.ok(
+      Object.keys(held.files).some((one) => path.test(one)),
+      `the profile has the computer's file ${path}`,
+    );
+  }
+  const folder = join(out, "phone");
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const data = `run-as ${PACKAGE} tar -c -C files/engine/data --exclude backups --exclude game-assets .`;
+  execFileSync("tar", ["-x", "-C", folder], {
+    input: execFileSync(ADB, ["exec-out", data], { maxBuffer: 256e6, stdio: ["ignore", "pipe", "ignore"] }),
+  });
+  try {
+    /** @param {string} table @returns {any[]} */
+    const rowsOf = (table) =>
+      globSync(join(folder, "storage/tables", table, "**/*.json")).flatMap((file) =>
+        JSON.parse(readFileSync(file, "utf8")),
+      );
+    /** @type {string[]} */
+    const wrong = [];
+    let rows = 0;
+    for (const [table, from] of Object.entries(held.tables)) {
+      const here = new Map(rowsOf(table).map((row) => [row.id ?? row.key, row]));
+      for (const row of from) {
+        rows += 1;
+        const id = row.id ?? row.key;
+        const expected = { ...row, .../** @type {Record<string, object>} */ (LEFT_OFF)[table] };
+        // The computer's copy of the preset that the Engine ships becomes a preset of the person's own.
+        if (table === "prompt_presets" && row.systemKey) expected.systemKey = "";
+        const got = here.get(id);
+        const other = Object.keys(expected).filter((key) => js(expected[key] ?? null) !== js(got?.[key] ?? null));
+        if (other.length > 0) wrong.push(`${table} ${id}: ${got ? other.join(", ") : "is not there"}`);
+      }
+    }
+    for (const [path, data] of Object.entries(held.files)) {
+      const file = join(folder, path);
+      if (!existsSync(file) || readFileSync(file).toString("base64") !== data) wrong.push(path);
+    }
+    assert.deepEqual(wrong, [], "what differs between the computer's profile and the app's folder");
+    // Those rows kept their marks, so a mark on nothing else means that the app's own preset and settings profiles gave
+    // theirs up (#11559).
+    const starred = rowsOf("prompt_presets").filter((row) => row.isDefault === "true");
+    assert.deepEqual(
+      starred.map((row) => row.name),
+      ["QC preset"],
+      "the default preset is the computer's",
+    );
+    for (const mark of ["isDefault", "isActive"]) {
+      const marked = (/** @type {any[]} */ all) => all.flatMap((row) => (row[mark] === "true" ? [row.id] : [])).sort();
+      const theirs = marked(held.tables.chat_presets);
+      assert.ok(theirs.length > 0, `the computer's settings profiles: ${mark}`);
+      assert.deepEqual(marked(rowsOf("chat_presets")), theirs, `the settings profiles are the computer's: ${mark}`);
+    }
+    report.move = { bytes: written.length, rows, files: Object.keys(held.files).length, tookMs };
+    note(JSON.stringify(report.move));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
 
 await part("the app around the page", "the bars' colours, the microphone, a link to another site, Back", async () => {
   soft(logged("The Engine page is dark") >= 1, "the page told the app that it is dark");
@@ -846,6 +1150,8 @@ await part(
 
     // Again without the page's content security policy: the app's own refusals alone, then what only the policy stops.
     await page.send("Page.setBypassCSP", { enabled: true });
+    // The old page still answers for a moment, and its Home must not count: it has the policy.
+    await page.run("window.qcHome = null");
     await page.send("Page.reload");
     await homeDrawn(page);
     await page.run(tryAll);
@@ -953,17 +1259,7 @@ await part(
     page = await openPage(`${APP_ORIGIN}/`, DEVTOOLS_PORT);
     assert.equal(pidOf(), app, "the process stayed");
     otherPort.seen.splice(0);
-    // The app can open the other Engine before DevTools has this answer. The question then goes to the new page.
-    await waitFor("the connect screen", () =>
-      page.run(`(() => {
-      if (location.port === "${OTHER_PORT}") return true;
-      const field = document.getElementById("address");
-      if (!field || document.readyState !== "complete") return false;
-      field.value = "127.0.0.1:${OTHER_PORT}";
-      field.form.requestSubmit();
-      return true;
-    })()`),
-    );
+    await sendAddress(page, `127.0.0.1:${OTHER_PORT}`);
     await waitFor("the other Engine's page", () => page.run(`location.port === "${OTHER_PORT}"`), 30_000);
     await sleep(1_000);
     report.guards = { ...report.guards, anotherEngineSaw: otherPort.seen.splice(0) };

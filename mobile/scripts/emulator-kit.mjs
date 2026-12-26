@@ -1,8 +1,7 @@
 // @ts-check
-// What the emulator checks that drive the Engine's core in the Android app share (emulator-core.mjs,
-// emulator-channels.mjs, emulator-interface.mjs and emulator-this-phone.mjs): adb, the debug build's driver
-// (CoreDriver.java), the app's pages through Chrome DevTools, and memory. What the iPhone's checks use too is in
-// interface-cases.mjs. No npm dependencies.
+// What the emulator checks of the Android app share: adb, the app's install, the debug build's driver (CoreDriver.java),
+// the app's pages through Chrome DevTools, and memory. What the iPhone's checks use too is in interface-cases.mjs. No npm
+// dependencies.
 import { execFileSync } from "node:child_process";
 import { connect } from "node:net";
 import { homeWatch, round, sleep, spread, startProvider, TICKER, waitFor } from "./interface-cases.mjs";
@@ -83,6 +82,26 @@ export const ready = (after = 0, timeoutMs = 120_000) =>
       return now.state === "ready" && now;
     },
     timeoutMs,
+    100,
+  );
+
+/**
+ * Waits for the core's page to say ready at `after` or later (the device's clock), and answers the driver's state then:
+ * for a page loaded again. That is no new start of the core's, so ready() takes the old page's word: the relay keeps it
+ * until the new page says how it is.
+ */
+export const readyAgain = (after = 0) =>
+  waitFor(
+    "the core's new page to be ready",
+    async () => {
+      const now = await state();
+      if (now.state === "failed") throw new Error(`The core failed: ${now.reason}`);
+      const said = now.events.some(
+        (/** @type {{ at: number, event: string }} */ { at, event }) => event === "state ready" && at >= after,
+      );
+      return now.state === "ready" && said && now;
+    },
+    120_000,
     100,
   );
 
@@ -203,16 +222,47 @@ export async function turn(page, on) {
   await sleep(1_000);
 }
 
+/**
+ * Installs an APK as on a new phone, and waits until Android has finished with it. A new app gets the system's overlays
+ * (the gesture bar's among them) a moment after the install, seconds later on a busy emulator, and an app that already
+ * runs then has its screen started over again.
+ * @param {string} apk
+ */
+export async function installApp(apk) {
+  try {
+    adb("uninstall", PACKAGE);
+  } catch {
+    // It was not installed.
+  }
+  adb("install", apk);
+  await waitFor("Android's overlays for the app", () =>
+    adb("shell", "dumpsys", "package", PACKAGE).includes("overlay paths:"),
+  );
+}
+
 /** @param {string[]} extras */
 export const startApp = (...extras) => adb("shell", "am", "start", "-W", "-n", ACTIVITY, ...extras);
-export const pidOf = () => {
-  try {
-    return adb("shell", "pidof", PACKAGE);
-  } catch {
-    return "";
-  }
-};
+/**
+ * The id of the app's own process, or "" when the app does not run. When the app runs a program, a child of it has the
+ * app's name for some milliseconds until the program takes over (the debug build's CoreEntry.sockets() runs getprop at
+ * every start of the core). pidof then answers both ids, in either order, so this asks for the parents too.
+ */
+export function pidOf() {
+  const found = adb("shell", "ps", "-A", "-o", "PID,PPID,NAME")
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([, , name]) => name === PACKAGE);
+  return found.find(([, parent]) => !found.some(([pid]) => pid === parent))?.[0] ?? "";
+}
 export const forwardDriver = () => adb("forward", `tcp:${DRIVER_PORT}`, `localabstract:${DRIVER}`);
+
+/** The views on the screen now, as XML. A dump that fails leaves no file, rather than the last screen's. */
+export function screenTree() {
+  const file = "/data/local/tmp/ui.xml";
+  const xml = adb("shell", `rm -f ${file}; uiautomator dump ${file} >/dev/null; cat ${file}`);
+  if (!xml.includes("<hierarchy")) throw new Error("no screen dump");
+  return xml;
+}
 
 // DevTools
 
@@ -228,21 +278,27 @@ export function isAt(url, place) {
 
 /**
  * The page at an address starting with `origin` in the app's web views, through Chrome DevTools on its own local
- * port; not the page `notId`, one that is going. What the page writes to its console, and its uncaught errors, go into
- * `lines`.
- * @param {string} origin @param {number} port @param {string} [notId] @param {string[]} [lines]
+ * port; not the page `notId`, one that is going. With several origins, the page at any of them: for an app that may go
+ * from one to the next while this looks. What the page writes to its console, and its uncaught errors, go into `lines`.
+ * @param {string | string[]} origin @param {number} port @param {string} [notId] @param {string[]} [lines]
  */
 export async function openPage(origin, port, notId, lines) {
+  const origins = [origin].flat();
   const pid = await waitFor("the app's process", pidOf);
   adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
   /** @type {{ id: string, url: string, webSocketDebuggerUrl: string }} */
-  const target = await waitFor(`a page at ${origin}`, async () => {
-    const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-    return pages.find(
-      (/** @type {{ id: string, type: string, url: string }} */ page) =>
-        page.type === "page" && isAt(page.url, origin) && page.id !== notId,
-    );
-  });
+  const target = await waitFor(
+    `a page at ${origins.join(" or ")}`,
+    async () => {
+      const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+      return pages.find(
+        (/** @type {{ id: string, type: string, url: string }} */ page) =>
+          page.type === "page" && origins.some((one) => isAt(page.url, one)) && page.id !== notId,
+      );
+    },
+    90_000,
+    100,
+  );
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
     socket.onopen = resolve;
@@ -349,6 +405,24 @@ export async function openPage(origin, port, notId, lines) {
     },
   };
 }
+
+/**
+ * Sends the connect form, with `address` in its field, or with what the field holds. The app can open the Engine before
+ * DevTools has the answer. The question then goes to the page that opened, which must do nothing: an Engine's sign-in
+ * page has a form too.
+ * @param {{ run: (code: string) => Promise<any> }} page @param {string} [address]
+ */
+export const sendAddress = (page, address) =>
+  waitFor("the connect form", () =>
+    page.run(`(() => {
+      if (location.origin !== "https://localhost") return true;
+      const field = document.getElementById("address");
+      if (!field || document.readyState !== "complete") return false;
+      field.value = ${JSON.stringify(address)} ?? field.value;
+      field.form.requestSubmit();
+      return true;
+    })()`),
+  );
 
 /** Whether a page at `origin` is open in the app's web views now. @param {string} origin @param {number} port */
 export async function hasPage(origin, port) {

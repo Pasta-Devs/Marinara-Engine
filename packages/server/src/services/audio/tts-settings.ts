@@ -158,6 +158,8 @@ export const TTS_CONNECTION_UNAVAILABLE = "The Audio connection chosen for Text 
 type ResolvedAudioConfig = TTSConfig & {
   connectionName?: string;
   connectionUnavailable?: true;
+  /** Why, where the chosen voice knows more than that it is unavailable. */
+  unavailableText?: string;
   audioMusicEndpoint?: string | null;
   audioSoundEffectsEndpoint?: string | null;
   audioGenerationFormat?: string;
@@ -175,7 +177,8 @@ export async function resolveAudioConfig(
   const ownSource = ttsSourceOfConnectionId(requestedConnectionId);
   if (ownSource) {
     if (!ttsSourceSpeaksOnItsOwn(cfg, ownSource, localModels.voices.isDownloaded())) {
-      return { ...cfg, apiKey: "", connectionUnavailable: true };
+      const why = ownSource === "builtin" ? localModels.voices.unsupportedText() : null;
+      return { ...cfg, apiKey: "", connectionUnavailable: true, ...(why && { unavailableText: why }) };
     }
     const profile = ttsSourceProfileOf(cfg, ownSource);
     return {

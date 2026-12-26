@@ -15,6 +15,7 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startOnPhone", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
     ]
 
     private weak var main: MainViewController?
@@ -73,6 +74,14 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
                 return call.resolve(result)
             }
             call.resolve([:])
+        }
+    }
+
+    /// Opens the app's page in iOS's settings, where the person can allow the camera they refused.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let page = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(page) }
+            call.resolve()
         }
     }
 
@@ -150,8 +159,9 @@ enum Address {
     }
 
     /// Requests <origin>/api/health with 8-second limits. Any answer below 500 counts, a 401 or 403 included. A
-    /// redirect to the same host moves the address there, a redirect within the address counts as an answer, and any
-    /// other redirect is refused: the Engine's first page would open in Safari.
+    /// redirect to the same host moves the address there, and a redirect within the address counts as an answer. So does
+    /// one to another site: a proxy wants a sign-in there first, which the web view shows (EngineViewController). It may
+    /// not leave https for that. A redirect that leads nowhere, or on and on, fails.
     static func check(_ origin: String) async -> Check {
         var current = origin
         var redirects = 0
@@ -165,13 +175,17 @@ enum Address {
                 let http = response as? HTTPURLResponse
                 let status = http?.statusCode ?? 0
                 let isRedirect = (300..<400).contains(status)
-                let moved = isRedirect ? movedOrigin(from: current, to: http?.value(forHTTPHeaderField: "Location")) : nil
+                let location = isRedirect ? http?.value(forHTTPHeaderField: "Location") : nil
+                let moved = movedOrigin(from: current, to: location)
                 if let moved, moved != current, redirects < maxRedirects {
                     current = moved
                     redirects += 1
                     continue
                 }
-                if isRedirect, moved != current { return Check(error: "redirect") }
+                if isRedirect, moved != current {
+                    guard moved == nil, let site = otherSite(from: current, to: location) else { return Check(error: "redirect") }
+                    if current.hasPrefix("https:"), site.scheme?.lowercased() == "http" { return Check(error: "sign_in_insecure") }
+                }
                 if status >= 500 { return Check(error: "server", status: status) }
                 return Check(origin: current)
             } catch {
@@ -263,6 +277,17 @@ enum Address {
         else { return nil }
         let shownHost = host.contains(":") ? "[\(host)]" : host
         return "\(scheme)://\(shownHost)\(to.port.map { ":\($0)" } ?? "")"
+    }
+
+    /// Where a redirect from <origin>/api/health goes when that is a web address on another host; else nil.
+    static func otherSite(from origin: String, to location: String?) -> URL? {
+        guard let location, let base = URL(string: origin + "/api/health"),
+              let to = URL(string: location, relativeTo: base)?.absoluteURL,
+              ["http", "https"].contains(to.scheme?.lowercased() ?? ""),
+              to.user == nil, let host = to.host, !host.isEmpty, let from = base.host,
+              host.caseInsensitiveCompare(from) != .orderedSame
+        else { return nil }
+        return to
     }
 
     /// Whether a URL has an origin's scheme, host and port.

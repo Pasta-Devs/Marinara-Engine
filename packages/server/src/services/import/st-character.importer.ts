@@ -52,13 +52,16 @@ const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
 export const IMPORT_BODY_LIMIT_BYTES = 256 * 1024 * 1024;
 const IMPORT_METADATA_KEY = "importMetadata";
 
-/** Remove Marinara sprite binaries from card metadata before the normalized card is stored. */
 /** Written by Marinara's Compatible card export as `extensions.marinara.exportedBy`, read (and dropped) on import. */
 export const MARINARA_EXPORT_MARKER = "marinara-engine";
 
+/**
+ * Remove what Marinara keeps outside the card (sprite binaries, the Title / comment, the short summary) from card
+ * metadata before the normalized card is stored.
+ */
 export function takeEmbeddedMarinaraSprites(
   raw: Record<string, unknown>,
-  key: "sprites" | "spriteCatalog" | "exportedBy" | "summary" = "sprites",
+  key: "sprites" | "spriteCatalog" | "exportedBy" | "summary" | "comment" = "sprites",
 ): unknown {
   const cardData = raw.data && typeof raw.data === "object" ? (raw.data as Record<string, unknown>) : raw;
   if (!cardData.extensions || typeof cardData.extensions !== "object") return undefined;
@@ -390,6 +393,10 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
     }
   };
   const data = await beforeCardWrite(() => normalizeCharacterData(raw));
+  // A Compatible export's Title / comment (#11584), taken from the normalized card so that no format leaves a copy in
+  // its extensions. The file is not ours: only text counts. No schema limits its length, so like the card's other text
+  // it is kept whole. An update leaves the character's own title alone.
+  const cardComment = takeEmbeddedMarinaraSprites(data as unknown as Record<string, unknown>, "comment");
   data.extensions.cardFieldAlternatives = await beforeCardWrite(() =>
     unassignCardFieldAlternatives(data.extensions.cardFieldAlternatives),
   );
@@ -516,7 +523,13 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
         data.extensions.conversationSchedule,
       ) as typeof data.extensions.conversationSchedule;
     }
-    character = await storage.create(data, avatarPath, importTimestamps, null, options?.library);
+    character = await storage.create(
+      data,
+      avatarPath,
+      importTimestamps,
+      typeof cardComment === "string" ? cardComment : null,
+      options?.library,
+    );
   } catch (err) {
     // The picture was saved first; without a character it would stay behind as an orphan file.
     await removeUnusedImportedAvatar(db, avatarPath);

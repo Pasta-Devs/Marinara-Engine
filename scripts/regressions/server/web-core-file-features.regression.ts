@@ -14,6 +14,11 @@
 // - the request time limits saved in Settings (platform-web/env.ts) apply at once and outlast a restart, no archive
 //   above holds them, and a profile import and a data clear leave them; a file of them that is damaged, that storage
 //   cannot read or that names anything else starts the core on the defaults, and the log says so;
+// - the switches of this phone (Settings > Advanced > Background Requests, saved the same way) stop the notices file at
+//   once and the background model list refresh at the next start, stay off after a restart, start both again once turned
+//   on, and leave Refresh model list working; they outlast the same things, and a damaged file of them leaves both on;
+// - the switch for custom script tools (Settings > Advanced > Custom Script Tools, in the same file) is off on a new
+//   phone, whose refusal names it, applies at once and outlasts a restart;
 // - a connection test and a model list that the app's HTTP could not send give the app's reason (utils/error-reason.ts);
 // - with a 200 MiB file in the data folder, a backup download is built and read back with the most bytes the page held
 //   asserted.
@@ -49,6 +54,7 @@ const PHONE_DATA = "/packages/server/data";
 const SETTINGS = { LOG_LEVEL: "silent" };
 const TEMPORARY = ".phone-temporary";
 const LIMITS = ".env.timeouts.json";
+const SWITCHES = ".phone-switches.json";
 const MiB = 1024 * 1024;
 /** The most bytes one storage call carries (device-files.ts's PART_BYTES). */
 const PART_BYTES = MiB;
@@ -72,13 +78,35 @@ const AT_HOME = {
   code: "EHOSTUNREACH",
   message: "Marinara Engine may not reach devices on your local network. Allow it in Settings, and try again.",
 };
-/** The app's HTTP: no internet but that model. */
+/** What the maintainers publish on the `notices` branch. */
+const NOTICES_FILE = "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Engine/notices/notices.json";
+const NOTICE = {
+  id: "phone-test",
+  level: "warning",
+  title: "A notice",
+  text: "Something to know.",
+  action: "Do this.",
+  versions: ">=0.0.0",
+  expires: "2999-12-31",
+};
+/** Every address the core asked the app's HTTP for. */
+const asked: string[] = [];
+/** The app's HTTP: no internet but that model and the notices. */
 const http = {
   async resolve(hostname: string) {
     if (hostname === MODEL.host) return [{ address: MODEL.address, family: 4 as const }];
     throw Object.assign(new Error(`getaddrinfo EAI_AGAIN ${hostname}`), { code: "EAI_AGAIN" });
   },
   async request(request: Any) {
+    asked.push(request.url);
+    if (request.url === NOTICES_FILE) {
+      return {
+        status: 200,
+        headers: [["content-type", "text/plain"]] as Array<[string, string]>,
+        reachedAddress: MODEL.address,
+        body: new Blob([JSON.stringify([NOTICE])]).stream(),
+      };
+    }
     if (new URL(request.url).host === MODEL.host) {
       modelWaits.push({ headers: request.headersTimeoutMs, idle: request.idleTimeoutMs });
       const content = JSON.stringify(frames.shift() ?? { say: "All done.", commands: [], stop: true });
@@ -99,15 +127,31 @@ const http = {
   },
 };
 
-/** The app starting the core on `backend`; the core's console lines are kept out of the output. */
+const pageTimers = { setInterval: globalThis.setInterval, setTimeout: globalThis.setTimeout };
+/**
+ * The app starting the core on `backend`; the core's console lines are kept out of the output. `timers` are the ones the
+ * core sets, for a case to run before their time.
+ */
 async function startPhone(backend: MemoryBackend, settings: Record<string, string> = SETTINGS) {
-  const entry = await loadBundle();
+  const timers: Array<{ ms: number; run: () => unknown }> = [];
+  const watched =
+    (set: (run: Any, ms?: number, ...args: Any[]) => unknown) =>
+    (run: Any, ms = 0, ...args: Any[]) => {
+      timers.push({ ms, run: () => run(...args) });
+      return set(run, ms, ...args);
+    };
+  // The bundle takes the page's timers while it loads.
+  Object.assign(globalThis, {
+    setInterval: watched(pageTimers.setInterval),
+    setTimeout: watched(pageTimers.setTimeout),
+  });
+  const entry = await loadBundle().finally(() => Object.assign(globalThis, pageTimers));
   entry.provideHostSettings(settings);
   entry.provideHostHttp(http);
   entry.provideShippedFiles(appFiles);
   await entry.openDeviceFiles(backend, PHONE_DATA);
   const core = await entry.startCore();
-  return { entry, core };
+  return { entry, core, timers };
 }
 
 async function ask(core: Core, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
@@ -166,8 +210,9 @@ const entryNames = (archive: Buffer) =>
   openZipArchive(archive)
     .getEntries()
     .map((entry: Any) => entry.entryName as string);
-/** What no archive may hold: the temporary folder, and the request time limits, which stay on their phone. */
-const staysHere = (name: string) => name.split("/").some((part) => part === TEMPORARY || part === LIMITS);
+/** What no archive may hold: the temporary folder, and the request time limits and switches, which stay on their phone. */
+const staysHere = (name: string) =>
+  name.split("/").some((part) => part === TEMPORARY || part === LIMITS || part === SWITCHES);
 const storedUnder = (backend: MemoryBackend, prefix: string) =>
   [...backend.files.keys(), ...backend.folders].filter((path) => path === prefix || path.startsWith(`${prefix}/`));
 
@@ -186,10 +231,37 @@ const DEFAULT_LIMITS = Object.fromEntries(
 ) as RequestTimeoutSettings;
 const LIMITS_ROUTE = "/api/admin/request-timeouts";
 const limitsOf = async (core: Core) => (await ask(core, "GET", LIMITS_ROUTE)).json;
-const limitsStored = (backend: MemoryBackend) => {
-  const bytes = backend.files.get(LIMITS);
+const stored = (backend: MemoryBackend, file: string) => {
+  const bytes = backend.files.get(file);
   return bytes && JSON.parse(new TextDecoder().decode(bytes));
 };
+const limitsStored = (backend: MemoryBackend) => stored(backend, LIMITS);
+
+const SWITCHES_ROUTE = "/api/admin/phone-switches";
+const BOTH_ON = { notices: true, modelListRefresh: true };
+const BOTH_OFF = { notices: false, modelListRefresh: false };
+/** What the route answers for them: with the switch for custom script tools, which is off until a person turns it on. */
+const NEW_PHONE = { ...BOTH_ON, customToolScripts: false };
+const REQUESTS_OFF = { ...BOTH_OFF, customToolScripts: false };
+const switchesOf = async (core: Core) => (await ask(core, "GET", SWITCHES_ROUTE)).json;
+/** The notices the interface shows as banners. */
+const noticesOf = async (core: Core) =>
+  (await ask(core, "GET", "/api/notices")).json.notices.map((notice: Any) => notice.id);
+const MODEL_LIST = `http://${MODEL.host}/v1/models`;
+const MINUTE = 60_000;
+/**
+ * What the core asks for by itself in a day: its timers of the notices (hourly) and of the model lists, run now. Neither
+ * waits for its request, so this waits for the `awaited` addresses, and a moment more for one that should not come.
+ */
+async function aDayOf({ core, timers }: Awaited<ReturnType<typeof startPhone>>, ...awaited: string[]) {
+  asked.length = 0;
+  for (const { ms, run } of [...timers]) if ([MINUTE, 60 * MINUTE, 24 * 60 * MINUTE].includes(ms)) run();
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  for (let turn = 0; turn < 200 && !awaited.every((address) => asked.includes(address)); turn += 1) await wait(50);
+  await wait(300);
+  await core.flush();
+  return { notices: asked.includes(NOTICES_FILE), modelListRefresh: asked.includes(MODEL_LIST) };
+}
 
 try {
   await runNamedCases([
@@ -288,6 +360,144 @@ try {
         assert.equal(await modelWait(), chosen.chat);
         const removed = await ask(started.core, "DELETE", `/api/connections/${connection.json.id}`);
         assert.ok(removed.status < 300, removed.text);
+      },
+    },
+    {
+      name: "the switches of this phone: off, the core asks for no notices and no model lists, also after a restart",
+      run: async () => {
+        const save = (switches: object) => ask(started!.core, "PUT", SWITCHES_ROUTE, switches);
+        // Its model list cannot be read, so it is never fresh and each start of the core asks for it again.
+        const connection = await ask(started!.core, "POST", "/api/connections/", {
+          name: "Online model",
+          provider: "custom",
+          baseUrl: `http://${MODEL.host}/v1`,
+          model: "phone-model",
+        });
+        assert.equal(connection.status, 200, connection.text);
+        assert.deepEqual(await switchesOf(started!.core), NEW_PHONE);
+        assert.deepEqual(await aDayOf(started!, NOTICES_FILE, MODEL_LIST), BOTH_ON);
+        assert.deepEqual(await noticesOf(started!.core), [NOTICE.id]);
+
+        for (const refused of [{ notices: "false" }, { notices: false, DATA_DIR: "/elsewhere" }]) {
+          assert.equal((await save(refused)).status, 400, JSON.stringify(refused));
+        }
+        backend.refuseWrite = (path) => path.includes(SWITCHES);
+        const full = await save({ notices: false });
+        backend.refuseWrite = null;
+        assert.equal(full.status, 500, "a phone without room says so");
+        assert.deepEqual(await switchesOf(started!.core), NEW_PHONE);
+        assert.equal(stored(backend, SWITCHES), undefined);
+
+        const first = await save({ notices: false });
+        assert.deepEqual(first.json, { ...NEW_PHONE, notices: false }, first.text);
+        assert.deepEqual(stored(backend, SWITCHES), { notices: false }, "storage has it when the answer comes");
+        assert.deepEqual(await noticesOf(started!.core), [], "the notices it has are gone at once");
+        assert.equal((await aDayOf(started!)).notices, false, "and the next hour downloads none");
+        assert.deepEqual((await save({ modelListRefresh: false })).json, REQUESTS_OFF);
+
+        await started!.core.close();
+        asked.length = 0;
+        started = await startPhone(backend);
+        assert.deepEqual(await switchesOf(started.core), REQUESTS_OFF);
+        assert.ok(!asked.includes(NOTICES_FILE), "the start downloads none");
+        assert.deepEqual(await aDayOf(started), BOTH_OFF);
+        assert.deepEqual(await noticesOf(started.core), []);
+        await ask(started.core, "GET", `/api/connections/${connection.json.id}/models?refresh=true`);
+        assert.ok(asked.includes(MODEL_LIST), "Refresh model list still asks");
+
+        assert.deepEqual((await save({ notices: true })).json, { ...REQUESTS_OFF, notices: true });
+        assert.deepEqual((await save({ modelListRefresh: true })).json, NEW_PHONE);
+        assert.equal((await aDayOf(started, NOTICES_FILE)).notices, true, "the next hour downloads them again");
+        assert.deepEqual(await noticesOf(started.core), [NOTICE.id]);
+        await started.core.close();
+        // They win over what the app hands over, as the time limits do.
+        started = await startPhone(backend, {
+          ...SETTINGS,
+          MARINARA_NOTICES_ENABLED: "false",
+          MODEL_CATALOG_REFRESH: "false",
+        });
+        assert.deepEqual(await switchesOf(started.core), NEW_PHONE);
+        assert.deepEqual(await aDayOf(started, NOTICES_FILE, MODEL_LIST), BOTH_ON);
+        const removed = await ask(started.core, "DELETE", `/api/connections/${connection.json.id}`);
+        assert.ok(removed.status < 300, removed.text);
+      },
+    },
+    {
+      name: "a damaged file of this phone's switches leaves both on, and the log says so",
+      run: async () => {
+        for (const damaged of ['{ "notices": fal', JSON.stringify({ ...BOTH_OFF, notices: "no" })]) {
+          const other = new MemoryBackend();
+          other.files.set(SWITCHES, new TextEncoder().encode(damaged));
+          const warned: unknown[] = [];
+          const warn = console.warn;
+          console.warn = (...args: unknown[]) => void warned.push(...args);
+          const phone = await startPhone(other, { LOG_LEVEL: "warn" }).finally(() => (console.warn = warn));
+          try {
+            assert.deepEqual(await switchesOf(phone.core), NEW_PHONE);
+            assert.match(warned.map(String).join("\n"), /Ignoring invalid saved switches of this phone/u);
+          } finally {
+            await phone.core.close();
+          }
+        }
+        // A switch this file does not name, as one a later version adds, keeps its default; one it does not know is
+        // left out.
+        const other = new MemoryBackend();
+        other.files.set(SWITCHES, new TextEncoder().encode(JSON.stringify({ notices: false, later: true })));
+        const phone = await startPhone(other);
+        try {
+          assert.deepEqual(await switchesOf(phone.core), { ...NEW_PHONE, notices: false });
+        } finally {
+          await phone.core.close();
+        }
+      },
+    },
+    {
+      name: "custom script tools are off on a new phone, and the switch for them applies at once and outlasts a restart",
+      run: async () => {
+        const other = new MemoryBackend();
+        let phone = await startPhone(other);
+        const scripts = async () =>
+          (await ask(phone.core, "GET", "/api/custom-tools/capabilities")).json.scriptExecutionEnabled;
+        const turn = (on: boolean) => ask(phone.core, "PUT", SWITCHES_ROUTE, { customToolScripts: on });
+        const tool = { name: "a_script", description: "A script.", executionType: "script", scriptBody: "return 1;" };
+        const make = () => ask(phone.core, "POST", "/api/custom-tools", tool);
+        const restart = async () => {
+          await phone.core.close();
+          phone = await startPhone(other);
+        };
+        try {
+          assert.equal(await scripts(), false);
+          const refused = await make();
+          assert.equal(refused.status, 403);
+          assert.match(refused.json.error, /Turn on Run custom script tools in Settings, under Advanced/u);
+          assert.doesNotMatch(refused.json.error, /\.env/u);
+
+          assert.deepEqual((await turn(true)).json, { ...NEW_PHONE, customToolScripts: true });
+          assert.deepEqual(stored(other, SWITCHES), { customToolScripts: true });
+          assert.equal(await scripts(), true);
+          const made = await make();
+          assert.equal(made.status, 200, made.text);
+
+          await restart();
+          assert.equal(await scripts(), true);
+          // Another switch, saved while storage still writes this one, does not turn them on again.
+          const write = other.write.bind(other);
+          other.write = async (...file) => {
+            await new Promise((done) => setTimeout(done, 100));
+            return write(...file);
+          };
+          await Promise.all([turn(false), ask(phone.core, "PUT", SWITCHES_ROUTE, { modelListRefresh: false })]);
+          other.write = write;
+          assert.deepEqual(await switchesOf(phone.core), { ...NEW_PHONE, modelListRefresh: false });
+          await ask(phone.core, "PUT", SWITCHES_ROUTE, { modelListRefresh: true });
+          assert.equal(await scripts(), false);
+          await restart();
+          assert.equal(await scripts(), false);
+          const changed = { scriptBody: "return 2;" };
+          assert.equal((await ask(phone.core, "PATCH", `/api/custom-tools/${made.json.id}`, changed)).status, 403);
+        } finally {
+          await phone.core.close();
+        }
       },
     },
     {
@@ -658,7 +868,7 @@ try {
       },
     },
     {
-      name: "a profile import and a data clear leave a phone its own request time limits",
+      name: "a profile import and a data clear leave a phone its own request time limits and switches",
       run: async () => {
         const other = new MemoryBackend();
         let phone = await startPhone(other);
@@ -676,6 +886,7 @@ try {
           assert.deepEqual(await limitsOf(phone.core), DEFAULT_LIMITS);
           assert.equal(limitsStored(other), undefined);
           assert.equal((await ask(phone.core, "PUT", LIMITS_ROUTE, own)).status, 200);
+          assert.equal((await ask(phone.core, "PUT", SWITCHES_ROUTE, BOTH_OFF)).status, 200);
           await importProfile();
           assert.deepEqual(limitsStored(other), own);
           const cleared = await ask(phone.core, "POST", "/api/admin/clear-all", { confirm: true });
@@ -685,6 +896,7 @@ try {
           await phone.core.close();
           phone = await startPhone(other);
           assert.deepEqual(await limitsOf(phone.core), own);
+          assert.deepEqual(await switchesOf(phone.core), REQUESTS_OFF);
         } finally {
           await phone.core.close();
         }

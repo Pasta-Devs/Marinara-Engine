@@ -87,7 +87,15 @@ const DOC_ORDER: Record<string, string[]> = {
     "professor-mari.md",
     "achievements.md",
   ],
-  installation: ["windows.md", "macos-linux.md", "containers.md", "android-termux.md", "ios-pwa.md"],
+  installation: [
+    "desktop-app.md",
+    "android-app.md",
+    "windows.md",
+    "macos-linux.md",
+    "containers.md",
+    "android-termux.md",
+    "ios-pwa.md",
+  ],
   connections: [
     "connecting-to-a-provider.md",
     "providers-reference.md",

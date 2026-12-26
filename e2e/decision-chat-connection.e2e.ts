@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { openConnectionsPanel } from "./connections-panel.js";
@@ -87,6 +88,7 @@ test("a Custom connection's chat model becomes a Decision connection in one clic
     // #8456: the shortcut opens the account's Add models window on its decision models, with the chat model listed.
     // Testing the model there is what saves it as a Decision model, under the same account.
     const dialog = page.getByRole("dialog", { name: /^Add models to / });
+    await waitForPickerWindow(dialog);
     await expect(dialog.getByRole("button", { name: /^gemma4:e2b/ })).toBeVisible();
     await capture("decision-chat-source");
     await dialog.getByRole("button", { name: "Test decision", exact: true }).click();

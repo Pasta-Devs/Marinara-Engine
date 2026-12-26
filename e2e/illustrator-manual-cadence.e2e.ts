@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsDrawer, closeChatSettings, openChatSettingsTool } from "./chat-settings-tools.js";
 
@@ -256,7 +257,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     const agentsSection = drawer.locator('[data-drawer="roleplay-agents"]');
     await agentsSection.getByRole("button").filter({ hasText: "Illustrator" }).last().click();
     const add = page.getByRole("dialog", { name: "Add Illustrator" });
-    await expect(add).toBeVisible();
+    await waitForPickerWindow(add);
     const addInterval = add.locator('input[type="number"][max="100"]');
     await expect(addInterval).toHaveValue("0");
     await expect(addInterval).toHaveAttribute("min", "0");
@@ -296,13 +297,14 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     });
 
     await card.getByRole("button", { name: "Remove Illustrator from chat" }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Remove Illustrator?" }));
     await page
       .getByRole("dialog", { name: "Remove Illustrator?" })
       .getByRole("button", { name: "Remove agent", exact: true })
       .click();
     await expect(card).toHaveCount(0);
     await agentsSection.getByRole("button").filter({ hasText: "Illustrator" }).last().click();
-    await expect(add).toBeVisible();
+    await waitForPickerWindow(add);
     await expect(addInterval).toHaveValue("7");
     await addInterval.fill("2");
     await add.getByRole("button", { name: "Add agent", exact: true }).click();

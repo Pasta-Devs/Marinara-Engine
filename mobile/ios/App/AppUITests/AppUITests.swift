@@ -70,9 +70,9 @@ final class IPhoneTests: QCTestCase {
             try checkConnectScreenFits("after typing")
         }
 
-        try step("an address that redirects to another site gives an error, and the app stays on the connect screen") {
+        try step("an address that redirects to no web page gives an error, and the app stays on the connect screen") {
             try typeAddress(redirecting)
-            try waitFor("the error", timeout: 30) { try connectError().contains("another site") }
+            try waitFor("the error", timeout: 30) { try connectError().contains("keeps redirecting, or leads nowhere") }
             XCTAssertEqual(try state()["front"] as? String, "connect")
         }
 
@@ -113,10 +113,7 @@ final class IPhoneTests: QCTestCase {
         }
 
         try step("a relaunch goes straight to the Engine") {
-            relaunch()
-            try waitFor("the Engine's sign-in page after a relaunch", timeout: 120) {
-                try enginePage(remote, path: "/login")
-            }
+            try relaunchToEngine("the Engine's sign-in page") { try enginePage(remote, path: "/login") }
             XCTAssertEqual(try logged("The connect screen shows"), 0)
             shot("04-relaunch")
         }
@@ -161,8 +158,7 @@ final class IPhoneTests: QCTestCase {
         }
 
         try step("after a relaunch the dialog asks again, and this time the password is remembered") {
-            relaunch()
-            try waitFor("the Engine after a relaunch", timeout: 120) { try enginePage(remote, path: "/login") }
+            try relaunchToEngine("the Engine") { try enginePage(remote, path: "/login") }
             try js("location.href = '/api/chats'; return true")
             try signInWithTheDialog(remembering: true)
             try waitFor("the Engine's answer after signing in", timeout: 180) { try apiAnswered() }
@@ -170,8 +166,7 @@ final class IPhoneTests: QCTestCase {
         }
 
         try step("after another relaunch the remembered password signs in without the dialog") {
-            relaunch()
-            try waitFor("the Engine after a relaunch", timeout: 120) { try enginePage(remote, path: "/login") }
+            try relaunchToEngine("the Engine") { try enginePage(remote, path: "/login") }
             try js("location.href = '/api/chats'; return true")
             try waitFor("the Engine's answer", timeout: 180) { try apiAnswered() }
             XCTAssertFalse(dialogUser.exists, "no dialog")
@@ -201,10 +196,7 @@ final class IPhoneTests: QCTestCase {
             try waitFor("the Engine's Home", timeout: 180) { try engineHomeLoaded(remote) }
             pause(3)
             shot("08-engine-home-signed-in")
-            relaunch()
-            try waitFor("the Engine's Home after a relaunch, still signed in", timeout: 180) {
-                try engineHomeLoaded(remote)
-            }
+            try relaunchToEngine("the Engine's Home, still signed in", timeout: 180) { try engineHomeLoaded(remote) }
         }
 
         try step("Change server, the Home Screen quick action, shows the start button, and the saved address behind it") {
@@ -621,6 +613,270 @@ final class IPhoneTests: QCTestCase {
         app.launch()
         try showConnectScreen()
         try homeAndRotation(local, prefix: "17")
+    }
+
+    /// An Engine whose proxy sends every page load without a session to a login page on another host, which can lead to a
+    /// third one (mobile/scripts/sign-in-sites.mjs).
+    func test6SignInOnAnotherSite() throws {
+        let host = app.staticTexts["sign_in_bar_host"]
+        let cancel = app.buttons["sign_in_bar_cancel"]
+        let back = app.buttons["sign_in_bar_back"]
+        let begun = "leads to a sign-in on another site"
+        let secret = "mobile-qc-typed-secret"
+        /// Waits for a page of the sign-in, and for the bar to name its host.
+        func signInPage(_ site: String, _ path: String, named name: String) throws {
+            try waitFor("the sign-in page \(site)\(path)", timeout: 60) { try enginePage(site, path: path) }
+            try waitFor("the bar with its host", timeout: 15) { host.exists && host.label == "Signing in at \(name)" }
+        }
+        func loginPage() throws { try signInPage(login, "/login", named: "localhost") }
+        /// Waits for the Engine's page behind the login, with no bar over it.
+        func engineBehindLogin() throws {
+            try waitFor("the page behind the login", timeout: 60) { try enginePage(gate, path: "/") }
+            try waitFor("the bar to go", timeout: 15) { !host.exists && !cancel.exists }
+            XCTAssertEqual(try state()["engineTop"] as? Double, 0, "the page has the whole screen")
+        }
+        func logIn(_ to: String) throws {
+            try js(
+                "document.querySelector('[name=password]').value = \(quote(secret)); "
+                    + "document.querySelector('button[value=\(to)]').click(); return true"
+            )
+        }
+        func expire(_ how: String = "") throws {
+            XCTAssertEqual(try http(Self.gatePort, "GET", "/qc/expire\(how)").0, 200)
+        }
+        /// The connect screen after Cancel, with the address in its open box.
+        func cancelled() throws {
+            try waitFor("the connect screen", timeout: 30) { try connectScreenReady() }
+            XCTAssertEqual(try connectField(), gate)
+            XCTAssertEqual(try connectView(), "box")
+            XCTAssertFalse(host.exists, "no bar over the connect screen")
+        }
+        // The stand-in sites keep what an earlier run left them in.
+        try expire()
+        app.launch()
+        try showConnectScreen()
+
+        try step("an Engine whose proxy wants a sign-in on another site opens that site, below the app's bar") {
+            try typeAddress(gate)
+            try loginPage()
+            XCTAssertEqual(app.state, .runningForeground, "the app is in front, not Safari")
+            XCTAssertFalse(back.exists, "no way back on the first page")
+            let now = try state()
+            let safeTop = (now["safeArea"] as? [String: Any])?["top"] as? Double ?? 0
+            let pageTop = now["engineTop"] as? Double ?? 0
+            print("[mobile-qc] the page's top: \(pageTop), the safe area's: \(safeTop), Cancel's frame: \(cancel.frame)")
+            XCTAssertGreaterThanOrEqual(Double(cancel.frame.minY), safeTop, "the bar keeps clear of the status bar")
+            XCTAssertLessThanOrEqual(Double(cancel.frame.maxY), pageTop, "the page starts below the bar")
+            XCTAssertGreaterThanOrEqual(cancel.frame.height, 44)
+            shot("18-sign-in-bar")
+        }
+
+        try step("the sign-in page gets nothing of the app: no bridge, no permission, no file and no download") {
+            XCTAssertEqual(
+                try js("return typeof window.Capacitor + ' ' + typeof window.webkit") as? String,
+                "undefined undefined"
+            )
+            XCTAssertEqual(try state()["engineUserScripts"] as? Int, 0)
+            for (what, devices) in [("camera", "{ video: true }"), ("microphone", "{ audio: true }")] {
+                let answer = try js(
+                    "return navigator.mediaDevices.getUserMedia(\(devices)).then(() => 'granted', (error) => error.name)"
+                ) as? String ?? ""
+                print("[mobile-qc] the sign-in page's request for the \(what) ended with \(answer)")
+                XCTAssertNotEqual(answer, "granted", what)
+                if answer == "NotAllowedError" {
+                    XCTAssertEqual(try logged("Refused the \(what) to \(login)", exactly: true), 1)
+                }
+            }
+            // The app has no reason for the location in its Info.plist, so iOS asks nobody, and WebKit leaves the page waiting.
+            let location = try js(
+                "return Promise.race([new Promise((done) => navigator.geolocation.getCurrentPosition(() => done('granted'), "
+                    + "(error) => done('refused ' + error.code))), new Promise((done) => setTimeout(done, 5000, 'no answer'))])"
+            ) as? String ?? ""
+            print("[mobile-qc] the sign-in page's request for the location ended with \(location)")
+            XCTAssertTrue(["refused 1", "no answer"].contains(location), location)
+            XCTAssertEqual(
+                try js("return document.fullscreenEnabled || document.webkitFullscreenEnabled || false") as? Bool, false,
+                "no page covers the bar"
+            )
+            // A video needs no such leave: WebKit shows it in a window of its own, which the app has it close.
+            try js(
+                """
+                const canvas = document.createElement('canvas');
+                setInterval(() => canvas.getContext('2d').fillRect(0, 0, 300, 150), 50);
+                const video = document.createElement('video');
+                video.id = 'video';
+                video.muted = video.playsInline = true;
+                video.srcObject = canvas.captureStream(10);
+                document.body.append(video);
+                video.play().catch(() => {});
+                return true;
+                """
+            )
+            try waitFor("the page's video", timeout: 30) {
+                try js("return document.getElementById('video').readyState >= 2") as? Bool == true
+            }
+            // In a call of its own: WebKit wants a tap for this, and takes the driver's call for one for a short time.
+            try js("document.getElementById('video').webkitEnterFullscreen(); return true")
+            try waitFor("the app to close the video", timeout: 30) {
+                try logged("Closed a video that covered a sign-in's bar") > 0
+                    && js("return document.getElementById('video').webkitDisplayingFullscreen") as? Bool == false
+                    && cancel.isHittable
+            }
+            try js("document.getElementById('video').remove(); return true")
+            if #available(iOS 18.4, *) {
+                app.webViews.buttons["Picture"].tap()
+                try waitFor("the app to refuse the file field", timeout: 15) {
+                    try logged("Refused a file field during a sign-in") == 1
+                }
+            }
+            app.webViews.links["File"].tap()
+            try waitFor("the app to refuse the file", timeout: 15) {
+                try logged("Refused a download during a sign-in") == 1
+            }
+            try js(
+                "const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob(['sign-in'])); "
+                    + "link.download = 'mobile-qc-sign-in.txt'; document.body.append(link); link.click(); return true"
+            )
+            try waitFor("the app to refuse the blob", timeout: 15) {
+                try logged("Refused a download that a frame offered") == 1
+            }
+            try js("location.href = 'marinara-engine-app:change'; return true")
+            try waitFor("the app to refuse the connect screen", timeout: 15) {
+                try logged("Refused to show the connect screen") == 1
+            }
+            XCTAssertEqual((try state()["reached"] as? [Any])?.count, 0)
+            XCTAssertEqual(try state()["presented"] as? String, "")
+            XCTAssertTrue(try enginePage(login, path: "/login"))
+        }
+
+        try step("Cancel shows the connect screen, with the address in its open box") {
+            try markConnectPage()
+            cancel.tap()
+            try cancelled()
+        }
+
+        try step("Back on a later page of the sign-in goes to the page before, and a new window opens in place") {
+            app.webViews.buttons["Connect"].tap()
+            try loginPage()
+            app.webViews.links["Help"].tap()
+            try signInPage(login, "/help", named: "localhost")
+            shot("19-sign-in-second-page")
+            back.tap()
+            try loginPage()
+            XCTAssertFalse(back.exists, "no way back on the first page")
+            app.webViews.links["New window"].tap()
+            try signInPage(provider, "/consent", named: "::1")
+            back.tap()
+            try loginPage()
+        }
+
+        try step("the sign-in goes on at a third site, and ends on the Engine's page without the bar") {
+            try logIn("provider")
+            try signInPage(provider, "/consent", named: "::1")
+            shot("20-sign-in-third-site")
+            app.webViews.buttons["Allow"].tap()
+            try engineBehindLogin()
+            shot("21-signed-in-elsewhere")
+        }
+
+        try step("a link and a script on the Engine's page still send another site to Safari, and history does not lead "
+            + "into the sign-in") {
+            let before = try logged(begun)
+            for leave in ["", "location.href = 'https://example.com/'; return true"] {
+                if leave.isEmpty { app.webViews.links["Another site"].tap() } else { try js(leave) }
+                try waitFor("the app to leave the screen", timeout: 30) { app.state != .runningForeground }
+                XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari in front")
+                app.activate()
+                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+                XCTAssertTrue(try enginePage(gate, path: "/"))
+            }
+            try js("history.back(); return true")
+            pause(3)
+            XCTAssertEqual(app.state, .runningForeground)
+            XCTAssertTrue(try enginePage(gate, path: "/"))
+            XCTAssertEqual(try logged(begun), before)
+        }
+
+        try step("a relaunch opens the Engine without a new sign-in while the proxy's session lasts") {
+            try relaunchToEngine("the page behind the login") { try enginePage(gate, path: "/") }
+            try engineBehindLogin()
+            XCTAssertEqual(try logged(begun), 0)
+        }
+
+        try step("once the session has expired, a request of the page's fails, and the next page load leads to the sign-in") {
+            try expire()
+            let answer = try js("return fetch('/api/chats').then((answer) => String(answer.status), (error) => error.name)")
+            XCTAssertEqual(answer as? String, "TypeError")
+            XCTAssertTrue(try enginePage(gate, path: "/"), "the page stays")
+            XCTAssertFalse(host.exists)
+            try js("location.reload(); return true")
+            try loginPage()
+            XCTAssertFalse(back.exists, "the Engine's page before the sign-in is no way back")
+            try logIn("engine")
+            try engineBehindLogin()
+        }
+
+        try step("so does a relaunch, and a sign-in that leads back to a file ends on the Engine's first page") {
+            try expire()
+            try relaunchToEngine("the login page") { try enginePage(login, path: "/login") }
+            try loginPage()
+            try logIn("engine")
+            try engineBehindLogin()
+            try expire()
+            try js("location.href = '/api/file'; return true")
+            try loginPage()
+            try logIn("engine")
+            try engineBehindLogin()
+            XCTAssertEqual((try state()["reached"] as? [Any])?.count, 0)
+        }
+
+        try step("a login page that still knows the person sends them back at once: the page loads, and so does a file") {
+            let ended = "The sign-in on another site is over"
+            try expire("?remembers")
+            var before = try logged(ended)
+            try js("location.reload(); return true")
+            try waitFor("the sign-in to end by itself", timeout: 30) { try logged(ended) > before }
+            try engineBehindLogin()
+            try expire("?remembers")
+            before = try logged(ended)
+            try js("location.href = '/api/file'; return true")
+            try waitFor("the file in the save dialog", timeout: 60) {
+                let now = try state()
+                return (now["reached"] as? [[String: Any]])?.last?["name"] as? String == "mobile-qc-after-sign-in.zip"
+                    && now["presented"] as? String == "UIDocumentPickerViewController"
+            }
+            XCTAssertGreaterThan(try logged(ended), before)
+            // Another process draws the dialog, its buttons first and its contents after them.
+            XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 60), "the save dialog's Cancel")
+            pause(2)
+            app.buttons["Cancel"].tap()
+            try waitFor("the dialog to close", timeout: 30) { try state()["presented"] as? String == "" }
+            pause(2)
+            try engineBehindLogin()
+        }
+
+        try step("a login page that does not load, and one that leaves https, bring the connect screen back, which says so") {
+            try expire("?lost")
+            try markConnectPage()
+            try js("location.reload(); return true")
+            try waitFor("the connect screen", timeout: 30) { try connectScreenReady() }
+            let errorLost = try connectError()
+            XCTAssertTrue(errorLost.hasPrefix("The sign-in page did not load"), errorLost)
+            try typeAddress(trusted)
+            try waitFor("the https site", timeout: 60) { try enginePage(trusted) }
+            try markConnectPage()
+            try js("location.href = '/qc/insecure'; return true")
+            try waitFor("the connect screen", timeout: 30) { try connectScreenReady() }
+            let errorInsecure = try connectError()
+            XCTAssertTrue(errorInsecure.hasPrefix("The sign-in left https://"), errorInsecure)
+            XCTAssertFalse(host.exists)
+        }
+
+        try step("nothing of a sign-in is in the app's log") {
+            let lines = (try state()["lines"] as? [String] ?? []).joined(separator: "\n")
+            XCTAssertTrue(lines.contains(begun))
+            for text in [secret, "/login", "/callback", "qc_session"] { XCTAssertFalse(lines.contains(text), text) }
+        }
     }
 }
 

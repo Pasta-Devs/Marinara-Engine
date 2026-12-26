@@ -625,8 +625,9 @@ export function parseSegmentInventoryUpdates(content: string): SegmentInventoryU
     .flatMap(([segment, updates]) => updates.map((update) => ({ segment, update })));
 }
 
-/** Extract all command tags from GM narration and return clean content. */
-export function parseGmTags(content: string): ParsedGmTags {
+/** Extract all command tags from GM narration and return clean content. With `lastState`, a reply's last
+ *  `[state:]` counts instead of its first: a narrated fight may start and end in one reply. */
+export function parseGmTags(content: string, options: { lastState?: boolean } = {}): ParsedGmTags {
   // An OOC answer is shown, not stripped as an unknown tag.
   let text = renderOocNotes(content);
   const result: ParsedGmTags = {
@@ -712,7 +713,9 @@ export function parseGmTags(content: string): ParsedGmTags {
   }
 
   // [state: exploration|dialogue|combat|travel_rest]
-  const stateMatch = text.match(/\[state:\s*(exploration|dialogue|combat|travel_rest)\]/i);
+  const stateMatch = [...text.matchAll(/\[state:\s*(exploration|dialogue|combat|travel_rest)\]/gi)].at(
+    options.lastState ? -1 : 0,
+  );
   if (stateMatch) {
     if (!result.qte) result.stateChange = stateMatch[1]!.trim();
     text = text.replace(stateMatch[0], "");

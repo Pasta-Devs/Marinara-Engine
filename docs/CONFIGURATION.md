@@ -10,10 +10,12 @@ Marinara creates an empty `.env` the first time it starts. Each line is `KEY=val
 
 | Install | Where `.env` is |
 | --- | --- |
-| Normal install | The project root folder |
+| Desktop app | The app's [data folder](installation/desktop-app.md#find-your-data-and-settings) |
+| Installed from source, with the Windows installer or in Termux | The project root folder |
 | Official Docker or Podman image | `/app/data/.env`, in the same volume as your data |
+| Android app | None. A phone has no such file to edit. |
 
-1. Open `.env.example` in the same folder. It lists every setting with its default.
+1. Open `.env.example` in the project root folder. It lists every setting with its default. With the desktop app or a container, read [`.env.example` on GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copy the line you want into `.env`.
 3. Change the value after `=` and save the file.
 
@@ -23,9 +25,11 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-`.env` is data, not a shell script. Marinara does not run `$`, `$(...)` or other shell syntax in a value. A value already set in the launcher's environment wins over the same `.env` entry.
+`.env` is data, not a shell script. Marinara does not run `$`, `$(...)` or other shell syntax in a value. When the server starts, a value already set in the environment of the launcher or the desktop app wins over the same `.env` entry. When you save `.env` while the server runs, every entry in the file applies, also over such a value. The settings that are [read only at startup](#restart-or-hot-reload) keep the value from the environment.
 
-The server reads `.env` however you start it. The launchers (`start.bat`, `start.sh`, `start-termux.sh`) also set `HOST=0.0.0.0` so other devices can connect, and open your browser once the server is ready. `AUTO_OPEN_BROWSER=false` stops that. With bare `pnpm start`, the server listens only on this computer unless you set `HOST`.
+The server reads `.env` however you start it. The launchers (`start.bat`, `start.sh`, `start-termux.sh`) also set `HOST=0.0.0.0` so other devices can connect, and open your browser once the server is ready. `AUTO_OPEN_BROWSER=false` stops that. With bare `pnpm start` and in the desktop app, the server listens only on this computer unless you set `HOST`.
+
+The desktop app sets its data folder and its `.env` file itself. It ignores `DATA_DIR` and `MARINARA_ENV_FILE` in that `.env`. To move the data, see [Move the data folder](installation/desktop-app.md#move-the-data-folder). A relative path in the app's `.env` starts at the folder that holds the `.env`.
 
 ## Restart or hot reload
 
@@ -87,7 +91,7 @@ With no login set, the server accepts only trusted sources: loopback, addresses 
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `DATA_DIR` | `packages/server/data` | Root folder for all user data. Docker images set `/app/data`. |
+| `DATA_DIR` | `packages/server/data` | Root folder for all user data. Docker images set `/app/data`. The desktop app has [its own folder](data/where-data-is-stored.md#find-the-data-folder) and ignores this line in its `.env`. |
 | `FILE_STORAGE_DIR` | `storage` inside `DATA_DIR` | Overrides the file-storage folder. |
 | `ENCRYPTION_KEY` | empty | Key that encrypts saved API keys. |
 | `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` on SteamOS and Termux | Most chats kept in memory at once. Past the cap, the least recently used chat with no unsaved changes leaves memory (never disk) a moment later. A backup or a search across every chat gives the whole library back after five idle minutes. Invalid text falls back to the platform default. Positive values below `2` become `2`. `0` turns eviction off and keeps everything loaded until restart. |
@@ -169,7 +173,7 @@ On the server's own computer, these actions usually work without the secret. A r
 | `UPDATES_APPLY_DISABLED` | unset | Refuses all server-side update apply, including the channel switch. Wins over `UPDATES_APPLY_ENABLED`. The dev and e2e launchers set it. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | Lets a remote device apply updates, with a valid secret. |
 | `HAPTICS_ALLOW_REMOTE` | `false` | Lets a remote device run haptic actions, with a valid secret. |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Turns on custom script tools. Keep off for untrusted or imported tools. |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Turns on custom script tools. Keep off for untrusted or imported tools. When the phone app runs Marinara on the phone itself, use **Run custom script tools** in **Settings → Advanced → Custom script tools** instead. |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Lets Professor Mari's database transform scripts run on hosts with no OS sandbox (macOS Seatbelt or Linux Bubblewrap, used when present). Keep off unless you reviewed the script. |
 | `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Turns on manual GitHub agent-repository preview and sync on the Agents page. See [Custom agent repositories](#custom-agent-repositories). |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | First of two gates for third-party extension imports. See [External Extensions](#external-extensions). |
@@ -205,7 +209,7 @@ Notices are short warnings from the maintainers, such as a security problem or a
 - A notice is plain text with a size limit. Links stay only when they point to `https://github.com/Pasta-Devs/`. A notice cannot install, run or change anything.
 - Only you see notices: on the server's own computer, from an address in `IP_ALLOWLIST`, or after you sign in. Other visitors get an empty list.
 
-To turn notices off, set `MARINARA_NOTICES_ENABLED=false`.
+To turn notices off, set `MARINARA_NOTICES_ENABLED=false`. When the phone app runs Marinara on the phone itself, turn off **Marinara notices** in **Settings → Advanced → Background requests** instead.
 
 > **Warning:** With notices off, Marinara cannot tell you about security fixes or required steps. Watch the [GitHub releases](https://github.com/Pasta-Devs/Marinara-Engine/releases) yourself.
 
@@ -219,7 +223,7 @@ About a minute after startup and then once a day, the server refreshes the model
 
 The server skips lists it fetched in the last 12 hours. If several models share a list, it refreshes that list once. After a failed refresh, the server waits a day before trying that list again. Each further failure doubles the wait, up to a week.
 
-To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart the server. The value must be exactly `false`. You can still use **Refresh model list** in **Connections**.
+To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart the server. The value must be exactly `false`. When the phone app runs Marinara on the phone itself, turn off **Background model list refresh** in **Settings → Advanced → Background requests** instead, then close the app and open it again. You can still use **Refresh model list** in **Connections**.
 
 ## Optional multiplayer
 
@@ -386,7 +390,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | --- | --- | --- |
 | `PORT` | `7860` | Port the server listens on. Keep Android, Docker and Termux on the same value. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in the launchers and Docker images) | Network interface to bind. Use `0.0.0.0` for LAN access. The default Compose file publishes the Docker port on `127.0.0.1` only. |
-| `MARINARA_ANDROID_SECRET` | empty | Internal secret for APK-managed Termux installs. The Android app creates it and the Termux launcher exports it. Never ask users to set it. Must be exactly 64 hex characters. An invalid non-empty value makes device-local requests fail with HTTP 503. |
+| `MARINARA_ANDROID_SECRET` | empty | Internal secret for APK-managed Termux installs. The Termux APK creates it and the Termux launcher exports it. Never ask users to set it. Must be exactly 64 hex characters. An invalid non-empty value makes device-local requests fail with HTTP 503. |
 | `MARINARA_ANDROID_SECRET_FILE` | `~/.marinara-engine/android-secret` | Secret file used by the Termux launcher and the local `mari` command. The APK and launcher manage it. |
 | `AUTO_OPEN_BROWSER` | `true` | Whether the launchers open the app URL. `false` stops it. APK-managed setup turns it off. |
 | `AUTO_UPDATE_ENABLED` | `true` | Whether Git-based launchers fetch and apply updates before startup. `false` opts out from the next launch. The launcher still checks read-only for newer releases and prints a reminder. `--skip-update` skips both checks for one start. |

@@ -104,7 +104,7 @@ try {
   const legacyManifest = capabilityPackageManifestSchema.parse(installedPackage("legacy", ["agent"]).manifest);
   assert.equal(legacyManifest.schemaVersion, 1, "Existing manifest v1 packages must remain readable");
   assert.equal(getCapabilityApiCompatibilityIssue(legacyManifest), null);
-  assert.deepEqual(supportedCapabilityApi, { major: 1, minor: 877 });
+  assert.deepEqual(supportedCapabilityApi, { major: 1, minor: 878 });
 
   const manifestV2 = capabilityPackageManifestSchema.parse({
     ...legacyManifest,
@@ -140,7 +140,7 @@ try {
   });
   assert.match(
     getCapabilityApiCompatibilityIssue(unsupportedMajorManifest) ?? "",
-    /requires capability API 2\.0; this Engine supports 1\.877/,
+    /requires capability API 2\.0; this Engine supports 1\.878/,
   );
   const currentMinorManifest = capabilityPackageManifestSchema.parse({
     ...manifestV2,
@@ -339,6 +339,21 @@ try {
   assert.throws(
     () => capabilityPackageManifestSchema.parse({ ...defaultsManifest, capabilityApi: { major: 1, minor: 339 } }),
     /defaults require capabilityApi 1\.372/,
+  );
+  // The narrated combat style (1.878).
+  const narratedDefaults = (minor: number) => ({
+    ...defaultsManifest,
+    capabilityApi: { major: 1, minor },
+    contributions: { slots: ["game-surface"], gameSurface: { setup: { defaults: { combatStyle: "narrated" } } } },
+  });
+  assert.equal(
+    capabilityPackageManifestSchema.parse(narratedDefaults(878)).contributions?.gameSurface?.setup?.defaults
+      ?.combatStyle,
+    "narrated",
+  );
+  assert.throws(
+    () => capabilityPackageManifestSchema.parse(narratedDefaults(877)),
+    /narrated combat style requires capabilityApi 1\.878/,
   );
   assert.throws(() =>
     capabilityPackageManifestSchema.parse({

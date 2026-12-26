@@ -16,7 +16,8 @@
 // - the first start on empty files, a cold start with data and a warm one: the time to Home, and how long the client's
 //   first API requests waited;
 // - in the client: a picture that goes up as an avatar, one that goes up in a multipart form, a chat whose reply streams in;
-// - a reply's pieces as they reach the page; two replies at once with other requests between; 100 requests at once;
+// - a reply's pieces as they reach the page; two replies at once with other requests between; custom tools that run a
+//   script (script-cases.mjs), off until their switch is on: one for each way a script ends; 100 requests at once;
 //   20 MiB up and down; long answers read slowly, compared byte for byte; the last piece of an answer and of a body alone
 //   after a pause, many times; every kind of body; a range; an abort; an upload that the core answers before its end, a file
 //   that went away, and replies the page leaves unread;
@@ -24,7 +25,8 @@
 // - cookies across a restart;
 // - the guards: other hosts, one by one, and frames of every kind, with the app's rule for them and without it;
 // - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
-//   a save that the storage refuses, a lorebook entry's use right before the core closes, and the third end of the core in two minutes;
+//   a save that the storage refuses, a lorebook entry's use right before the core closes, a page that loses its link to the
+//   app as the core closes, and the third end of the core in two minutes;
 // - on a simulator: a reply that runs while the app goes to the background and back, replies of 10 seconds to 3 minutes and
 //   three in a row that go on there, an idle app that iOS stops there, the microphone, another site;
 // - at Home with nothing happening: memory, and the processor time of a minute;
@@ -64,6 +66,7 @@ import {
   waitFor,
 } from "./interface-cases.mjs";
 import { footprint, openCoreApp, sh, stopPagesLikeAPhone } from "./ios-core-app.mjs";
+import { runScriptCases, scriptsOn, turnScriptsOn } from "./script-cases.mjs";
 
 const ORIGIN = "marinara-ui://app";
 const BUNDLE = "net.marinaraengine.app";
@@ -118,7 +121,7 @@ if (values.app) {
 }
 const save = async () => {
   writeFileSync(join(out, "ios-interface.json"), `${JSON.stringify({ ...report, failures }, null, 2)}\n`);
-  writeFileSync(join(out, "ios-interface-log.txt"), `${(await app.lines().catch(() => [])).join("\n")}\n`);
+  writeFileSync(join(out, "ios-interface-log.txt"), `${(await app.log()).join("\n")}\n`);
 };
 /** @param {string} name */
 const screenshot = async (name) => {
@@ -143,8 +146,10 @@ const state = async () => {
   asked.push(...now.requests);
   return now;
 };
-/** How many of the app's log lines hold a text. @param {string} text */
-const logged = async (text) => (await app.lines()).filter((line) => line.includes(text)).length;
+/** The app's log lines that hold a text. @param {string} text */
+const linesWith = async (text) => (await app.lines()).filter((line) => line.includes(text));
+/** How many they are. @param {string} text */
+const logged = async (text) => (await linesWith(text)).length;
 
 /** Waits for the connect screen, as a person would: with no saved address its field takes the keyboard. */
 const connectScreen = async () => {
@@ -173,7 +178,8 @@ async function open(check = {}) {
   // The core before this one writes its last changes before this one starts.
   if (before?.state === "ready") {
     await waitFor("the core to start", async () => (await logged(STARTS)) > starts);
-    soft((await logged(LAST_SAVE)) === unsaved, "the core before this one wrote its last changes");
+    const last = await linesWith(LAST_SAVE);
+    soft(last.length === unsaved, `the core before this one wrote its last changes: ${last.slice(unsaved).join("; ")}`);
   }
   return { openedAt, drawn };
 }
@@ -416,6 +422,27 @@ await part("two streams", "two replies at once, and other requests between", asy
   note(js(report.twoStreams));
   assert.deepEqual(report.twoStreams.pieces, [20, 20]);
   soft(report.twoStreams.otherRequests.count >= 20, "other requests were answered while two replies streamed");
+});
+
+/** @type {import("./script-cases.mjs").Api} */
+const ask = (method, path, json) => api(page, method, path, json);
+await part("scripts", "custom tools that run a script: off at first, then one for each way a script ends", async () => {
+  await turnScriptsOn(ask);
+  report.scripts = await runScriptCases({
+    api: ask,
+    // Read in the page and asked for, so that other requests go through the test driver meanwhile.
+    generate: async (body) => {
+      await page.run(`(window.qcReply = null, void fetch("/api/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+        body: ${js(js(body))},
+      }).then((answer) => answer.text()).then((text) => (window.qcReply = text)), true)`);
+      return waitFor("the reply after a script", () => page.run("window.qcReply"), 120_000, 50);
+    },
+    connectionId,
+    characterId: adaId,
+    note,
+  });
 });
 
 await part("at once", "100 requests at once, three times", async () => {
@@ -1100,6 +1127,7 @@ await part("core ended", "the core's process ended in the middle of a reply", as
     "the interface did not load again",
   );
   assert.notEqual(after.core, before.core, "the core's page has a new process");
+  assert.equal(await scriptsOn(ask), true, "the switch for script tools is still on after the next start");
   const { value: said } = await driver("/interface/js", {
     page: "core",
     script: `return document.getElementById("state").textContent`,
@@ -1196,6 +1224,17 @@ await part("last counts", "a lorebook entry's use, counted just before the core 
   note(js({ counts, coreReadyAfterMs: Math.round((await state()).readyAt - openedAt) }));
   assert.equal(counts[0]?.count, 1, "the use was written as the core closed");
   await api(page, "DELETE", `/api/lorebooks/${book.json.id}`);
+  await page.run(STREAM);
+});
+
+await part("lost link", "the core's page loses its link to the app as it closes, and still gets its time", async () => {
+  // Its page is too busy to answer for two seconds, and the app acts on a lost link after one. It must not end this page
+  // for it, which may still write: open() looks for the line of a close that did not finish.
+  await driver("/interface/js", {
+    page: "core",
+    script: "setTimeout(() => { const end = Date.now() + 2000; while (Date.now() < end); }, 50)",
+  });
+  await open({ loseLink: true });
   await page.run(STREAM);
 });
 

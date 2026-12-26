@@ -1236,6 +1236,48 @@ index 5105b2f..e090817 100644
         # A changed line that its value hid as a whole stays hidden.
         self.assertEqual(reviewer.redact_for_model('+password: "a secret", hunter: 2'), "+[REDACTED-SENSITIVE-LINE]")
 
+    def test_a_credential_after_a_scheme_word_or_a_second_name_stays_out_of_a_packet(self):
+        hid, end = "[REDACTED]", chr(10)
+        lines = {
+            # The scheme word of an authorization header, which is replaced as it was before.
+            "Authorization: Bearer hunter2": f"Authorization: {hid} {hid}",
+            "Authorization: token hunter2": f"Authorization: {hid} {hid}",
+            "authorization: Basic hunter2": f"authorization: {hid} {hid}",
+            "AUTHORIZATION=Negotiate hunter2; run": f"AUTHORIZATION={hid} {hid}; run",
+            "Proxy-Authorization: Digest hunter2": f"Proxy-Authorization: {hid} {hid}",
+            "Authorization: x-access-token hunter2": f"Authorization: {hid} {hid}",
+            "Authorization: Basic (7)": f"Authorization: {hid} {hid}",
+            "Authorization: Basic ==x": f"Authorization: {hid} {hid}",
+            'curl -H "Authorization: Bearer hunter2" -v': f'curl -H "Authorization: {hid} {hid}" -v',
+            "curl -H 'Authorization: token hunter2' -v": f"curl -H 'Authorization: {hid} {hid}' -v",
+            'curl -H "Authorization: Basic hunter2" -v': f'curl -H "Authorization: {hid} {hid}" -v',
+            "curl -H 'Authorization: Basic hunter2' -v": f"curl -H 'Authorization: {hid} {hid}' -v",
+            'Authorization: Bearer "hunter 2" -v': f'Authorization: {hid} "{hid}" -v',
+            "Authorization: Basic 'hunter 2' -v": f"Authorization: {hid} '{hid}' -v",
+            # A name after a name.
+            "bearer token: hunter2": f"bearer {hid} {hid}",
+            "bearer token = hunter2": f"bearer {hid} = {hid}",
+            "secret password hunter2": f"secret {hid} {hid}",
+            """run 'password token: hunter2' -v""": f"run 'password {hid} {hid}' -v",
+            'run "bearer token: hunter2" -v': f'run "bearer {hid} {hid}" -v',
+            "bearer access_token: hunter2": f"bearer {hid} {hid}",
+            "password: {token: hunter2}": f"password: {hid} {hid}",
+            "bearer: api_key=token hunter2": f"bearer: {hid} {hid}",
+            # Three names, a header in a header, and a header as another name's value.
+            "Authorization: Bearer token: hunter2": f"Authorization: {hid} {hid} {hid}",
+            "Authorization: Basic Authorization: Basic hunter2": f"Authorization: {hid} {hid} {hid} {hid}",
+            "token=authorization:Basic hunter2": f"token={hid} {hid}",
+        }
+        bundle, _ = self.review({"tests/a.test.js": "check(1);" + end}, {"tests/a.test.js": end.join(["check(1);", *lines, ""])})
+        for number, shown in enumerate(lines.values(), 2):
+            with self.subTest(shown):
+                self.assertIn(f"{end}{number}+ {shown}{end}", bundle)
+        self.assertNotIn("hunter", bundle)
+        # A value in quotes that starts in a credential is still replaced to its end.
+        self.assertEqual(reviewer.redact_for_model("""Authorization: Basic "a token: 'b" hunter'"""), f"""Authorization: {hid} "{hid}'""")
+        # An added line that reads as a file heading and holds a sensitive path.
+        self.assertEqual(reviewer.redact_for_model("+++ Authorization: Basic hunter2 app/.env"), "[REDACTED-SENSITIVE-PATH]")
+
     def test_other_lines_are_redacted_as_before(self):
         for line, shown in {
             "token: abc123": "token: [REDACTED]",
@@ -1257,9 +1299,107 @@ index 5105b2f..e090817 100644
             """send('{"token": "' + id + '"}');""": """send('{"token": "' + id + '"}');""",
             """expect(packet).toContain('"token": "');""": """expect(packet).toContain('"token": "');""",
             'value.startsWith("bearer ") ? "a" : "b"': 'value.startsWith("bearer ") ? "a" : "b"',
+            # Nothing after a scheme word or a second name, or code that is not a credential.
+            "Authorization: Basic": "Authorization: [REDACTED]",
+            "Authorization: Bearer": "Authorization: [REDACTED]",
+            "Authorization: Basic" + chr(10) + "2+ port": "Authorization: [REDACTED]" + chr(10) + "2+ port",
+            "Authorization: Bearer" + chr(10) + "2+ port": "Authorization: [REDACTED]" + chr(10) + "2+ port",
+            # The sign that ends the line gives the name the next line's value.
+            "bearer token:" + chr(10) + "2+ port": "bearer [REDACTED]" + chr(10) + "2+ [REDACTED]",
+            "password: secret": "password: [REDACTED]",
+            'curl -H "Authorization: Basic" -v': 'curl -H "Authorization: [REDACTED]" -v',
+            'send("Authorization: Basic " + id)': 'send("Authorization: [REDACTED] " + id)',
+            "send('Authorization: Bearer ' + id)": "send('Authorization: [REDACTED] ' + id)",
+            "Authorization: Basic, or none": "Authorization: [REDACTED] or none",
+            "get(url, { authorization: basic });": "get(url, { authorization: [REDACTED] });",
+            "get({ headers: { authorization: basic } }, 1)": "get({ headers: { authorization: [REDACTED] } }, 1)",
+            'Authorization: Basic "***"': 'Authorization: [REDACTED] "***"',
+            '{"Authorization": "Bearer abc123"}': '{"Authorization": "[REDACTED]"}',
+            "apiKey: input.apiKey ?? null": "apiKey: [REDACTED] ?? null",
+            "token = this.token === id": "token = [REDACTED] === id",
         }.items():
             with self.subTest(line):
                 self.assertEqual(reviewer.redact_for_model(line), shown)
+
+    def test_a_line_after_a_secret_name_keeps_its_number_and_mark(self):
+        hid = "[REDACTED]"
+        lines = [
+            # A name that ends a line without a sign takes nothing from the next one.
+            ("// refresh the token", "// refresh the token"),
+            ("export const port = 1;", "export const port = 1;"),
+            # With a sign its value is on the next line, and is read as it is on the name's own line.
+            ("token:", "token:"),
+            ("  hunter2", f"  {hid}"),
+            ("const token =", "const token ="),
+            ("  hunter2 ?? port;", f"  {hid} ?? port;"),
+            ('"password":', '"password":'),
+            ('  "hunter 2",', f'  "{hid}",'),
+            ("Authorization: ", "Authorization: "),
+            ("  Basic hunter2", f"  {hid} {hid}"),
+            ("bearer token:", f"bearer {hid}"),
+            ("hunter2", hid),
+            # An empty line is passed over, as in text. A line that is a key itself is no value.
+            ("token:", "token:"),
+            ("", ""),
+            ("hunter2", hid),
+            ("SIGNING_TOKEN:", "SIGNING_TOKEN:"),
+            ("  required: true", "  required: true"),
+            ("port", "port"),
+        ]
+        bundle, ctx = self.review(
+            {"tests/a.test.js": "check(1);\nconst apiKey =\n  hunter1;\n", "docs/a.yml": "token:\n  hunter1\nport: 1\n" + "a: 1\n" * 9,
+             "docs/b.sql": "-- drop the secret\n-- of app/.env\n", "docs/secret.md": "Old.\n"},
+            {"tests/a.test.js": "check(1);\nconst apiKey =\n  hunter2;\n" + "".join(line + "\n" for line, _ in lines),
+             "docs/a.yml": "token:\n  hunter2\n# the token\nport: 2\n" + "a: 1\n" * 9 + "# the token\n", "docs/b.sql": "++ keep the secret\n", "docs/secret.md": "New.\n"},
+            "It drops the token\n- and the port",
+        )
+        code = bundle.split("## tests/a.test.js:")[1].split(chr(96) * 3)[1]
+        for number, (_, shown) in enumerate(lines, 4):
+            with self.subTest(shown, number=number):
+                self.assertIn(f"\n{number}+ {shown}\n", code)
+        # A changed value under an unchanged name, on both sides of the change.
+        self.assertIn(f"\n2: const apiKey =\n-      {hid};\n3+   {hid};\n", code)
+        self.assertNotIn("hunter", bundle)
+        # Every changed line is counted as shown, and so is every file: the next hunk and file keep their headings too.
+        self.assertEqual({int(number) for number in reviewer.re.findall(r"(?m)^(\d+)\+ ", code)}, ctx.allowed["tests/a.test.js"]["RIGHT"])
+        self.assertEqual(reviewer.changes_shown(bundle, ctx.allowed), {"tests/a.test.js", "docs/a.yml", "docs/b.sql"})
+        diff = bundle.split(chr(96) * 3 + "diff\n")[1]
+        self.assertIn(f" token:\n-  {hid}\n-port: 1\n+  {hid}\n+# the token\n+port: 2\n a: 1\n", diff)
+        self.assertIn("\n+# the token\ndiff --git a/docs/b.sql b/docs/b.sql\n", diff)
+        # A changed line that reads as a file heading is hidden behind its mark; a file heading is hidden as a whole.
+        line, path = "[REDACTED-SENSITIVE-LINE]", "[REDACTED-SENSITIVE-PATH]"
+        self.assertIn(f"--- a/docs/b.sql\n+++ b/docs/b.sql\n@@ -1,2 +1 @@\n-{line}\n-{line}\n+{line}\n{path}\n", diff)
+        self.assertIn(f"\n{path}\n{path}\n@@ -1 +1 @@\n-Old.\n+New.\n", diff)
+        # The description is text: its lines have no prefix, and come out as before.
+        self.assertIn(f"\nIt drops the token\n{hid} and the port\n", bundle)
+        for text, shown in {
+            "+token:\n+  hunter2": f"+token:\n+  {hid}",
+            "-token:\n+token:\n+  hunter2\n-  hunter1": f"-token:\n+token:\n+  {hid}\n-  {hid}",
+            # The next line of the other version holds no value, but a word right behind its mark stays hidden, as does what
+            # follows a name in the next line.
+            "-  const token =\n+  const port = 1;": "-  const token =\n+  const port = 1;",
+            "-token:\n+hunter2": f"-token:\n+{hid}",
+            "5+ token:\n6+   access_token hunter2": f"5+ token:\n6+   {hid} {hid}",
+            "+the token\n+password: access_token hunter2": f"+the token\n+password: {hid} {hid}",
+            "+token : Authorization:\n+secret = " + chr(96) + "hunter 1" + chr(96) + " hunter2": f"+token : {hid}\n+[REDACTED-SENSITIVE-LINE]",
+            "+token:\n+  a secret plan": "+token:\n+[REDACTED-SENSITIVE-LINE]",
+            "5+ token =\n6+ ; port": "5+ token =\n6+ ; port",
+            "+the token\n@@ -5,2 +5,2 @@ port\n+a": "+the token\n@@ -5,2 +5,2 @@ port\n+a",
+            "-the token\n\\ No newline at end of file\n+a": "-the token\n\\ No newline at end of file\n+a",
+            # Search hits, which are not one after the other in a file, and a heading of the guidance index.
+            "src/a.ts:5: // the token\nsrc/b.ts:7: port": "src/a.ts:5: // the token\nsrc/b.ts:7: port",
+            "src/a.ts:5: token:\nsrc/b.ts:7: port": "src/a.ts:5: token:\nsrc/b.ts:7: port",
+            "docs/a.md (9 lines)\n  1: # The token\n  7: ## Port": "docs/a.md (9 lines)\n  1: # The token\n  7: ## Port",
+            # Lines without a prefix, as before.
+            "the token\n  port": f"the token\n  {hid}",
+            "token:\n\n  hunter2": f"token:\n\n  {hid}",
+            "+token:\n   hunter2": f"+token:\n   {hid}",
+            "SIGNING_TOKEN:\n  required: true": f"SIGNING_TOKEN:\n  {hid} true",
+        }.items():
+            with self.subTest(text):
+                self.assertEqual(reviewer.redact_for_model(text), shown)
+        for text in ("password\n-hunter2", "password:\n+hunter2", "password\n5: hunter2"):
+            self.assertEqual(reviewer.redact_for_model(text, prose=True).split("\n")[1].split()[0], hid)
 
     def test_a_long_line_is_redacted_in_no_noticeable_time(self):
         size = 100_000
@@ -1269,15 +1409,67 @@ index 5105b2f..e090817 100644
             'token:"a",' * (size // 10): 'token:"[REDACTED]",' * (size // 10),
             '"token: ", ' * (size // 11): '"token: ", ' * (size // 11),
             "token" + " " * size + '"': "token" + " " * size + '"',
+            # A name after a name, where following each one to the end of the line would read it thousands of times.
+            "token=" * (size // 6): "token=[REDACTED]",
+            "token " * (size // 6): "token" + " [REDACTED]" * (size // 6 - 1) + " ",
+            "authorization: " * (size // 15): "authorization:" + " [REDACTED]" * (size // 15 - 1) + " ",
+            "Authorization: " + "a " * (size // 2): "Authorization: [REDACTED] [REDACTED]" + " a" * (size // 2 - 2) + " ",
+            # Lines that each end in a name, in a packet and in text, and a name before a long run of empty lines.
+            "7+ the token\n" * (size // 5): ("7+ the token\n" * (size // 5))[:-1],
+            "7+ f(token:\n" * (size // 5): "7+ f(token:" + "\n7+ [REDACTED]" * (size // 5 - 1),
+            "a token\n" * (size // 5): "a token" + "\n[REDACTED] token" * (size // 5 - 1),
+            "token" + "\n" * size: "token" + "\n" * (size - 1),
+            "7+ token:" + "\n" * size + "8+ a": "7+ token:" + "\n" * size + "8+ [REDACTED]",
         }.items():
             started = time.monotonic()
             self.assertTrue(reviewer.redact_for_model(line) == shown, line[:20])
             # About 0.1 seconds here; a pattern that reads the line again for each name takes far longer.
             self.assertLess(time.monotonic() - started, 5)
-        # Without the path check, which takes about a minute for this line.
+        # Lines full of slashes, as changed lines: the check for sensitive file names once started over at each slash, which
+        # took about a minute for the first of these.
+        slashes = "+" + chr(92) * size
+        paths = "+" + "a/b/" * (size // 4)
         started = time.monotonic()
-        self.assertTrue(reviewer.redact_secret_values(chr(92) * size + ' token: "a"').endswith(' token: "[REDACTED]"'))
+        self.assertEqual(reviewer.redact_for_model(slashes + ' token: "a"'), slashes + ' token: "[REDACTED]"')
+        self.assertEqual(reviewer.redact_for_model(paths), paths)
+        self.assertEqual(reviewer.redact_for_model(paths + "id_rsa"), "+[REDACTED-SENSITIVE-LINE]")
+        # An added line whose text starts with two plus signs and a space reads as a file heading, and goes through the
+        # pattern for paths.
+        self.assertEqual(reviewer.redact_for_model("+++ " + paths), "+++ " + paths)
+        self.assertEqual(reviewer.redact_for_model("+++ " + paths + "id_rsa"), "+++ " + paths + "[REDACTED-SENSITIVE-PATH]")
+        self.assertEqual(reviewer.redact_for_model("+++ " + paths + "secrets"), "[REDACTED-SENSITIVE-PATH]")
+        for heading, shown in {
+            "+++ b/app/.env": "+++ b/app/[REDACTED-SENSITIVE-PATH]",
+            "--- a/keys/id_ed25519": "--- a/keys/[REDACTED-SENSITIVE-PATH]",
+            "rename from home/.npmrc": "rename from home/[REDACTED-SENSITIVE-PATH]",
+            "+++ b/a/.env.local/.netrc": "+++ b/a/[REDACTED-SENSITIVE-PATH]/.netrc",
+            "diff --git a/src/secret-store.ts b/src/secret-store.ts": "[REDACTED-SENSITIVE-PATH]",
+            "rename to docs/Credentials.md": "[REDACTED-SENSITIVE-PATH]",
+            "+++ b/src/id_rsa.pub": "+++ b/src/id_rsa.pub",
+        }.items():
+            self.assertEqual(reviewer.redact_for_model(heading), shown)
         self.assertLess(time.monotonic() - started, 5)
+
+    def test_a_changed_line_with_a_sensitive_file_name_is_hidden_as_before(self):
+        hidden = "[REDACTED-SENSITIVE-LINE]"
+        for line, shown in {
+            "+cp config/.env.local /tmp": "+" + hidden,
+            "-ENV_FILE=app/.env": "-" + hidden,
+            "+read(home + '/.ssh/id_rsa')": "+read(home + '/.ssh/id_rsa')",
+            "+~/.ssh/id_ed25519": "+" + hidden,
+            "+~/.ssh/id_rsa.pub": "+~/.ssh/id_rsa.pub",
+            "+C:" + chr(92) + "Users" + chr(92) + "me" + chr(92) + ".npmrc": "+" + hidden,
+            "+machine example.com in ~/.netrc": "+" + hidden,
+            "+const store = openSecretStore();": "+" + hidden,
+            "-  credentials: include,": "-" + hidden,
+            "+load('.env')": "+load('.env')",
+            "+const id_rsa = 1;": "+const id_rsa = 1;",
+            "+a/b/c.npmrc.bak": "+a/b/c.npmrc.bak",
+            # Only a changed line is hidden as a whole.
+            " cp config/.env.local /tmp": " cp config/.env.local /tmp",
+        }.items():
+            with self.subTest(line):
+                self.assertEqual(reviewer.redact_for_model(line), shown)
 
     def test_a_packet_whose_production_code_is_gone_shows_its_tests(self):
         bundle, ctx = self.review(

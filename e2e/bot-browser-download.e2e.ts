@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { crc32 } from "node:zlib";
+import { waitForPickerWindow } from "./character-picker.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -271,6 +272,8 @@ for (const action of ["Import", "Download as PNG"] as const) {
       if (action === "Import") {
         await button.click();
         const dialog = page.locator('[data-component="BotBrowserImportDialog"]');
+        await expect(dialog).toBeVisible();
+        await waitForPickerWindow(page.getByRole("dialog", { name: "Import Card", exact: true }));
         await dialog.getByRole("button", { name: /Import as Character/u }).click();
         await expect(page.getByRole("dialog", { name: "Import Card", exact: true })).toBeHidden();
         expect(imports).toBe(attempt + 1);

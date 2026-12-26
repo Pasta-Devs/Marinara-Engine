@@ -10,6 +10,7 @@ import { useSidecarStore } from "../../../stores/sidecar.store";
 import { isLoopbackHostname } from "../../../lib/keep-alive";
 import { ListStatus } from "../../connections/ListFrame";
 import { SearchInput } from "../../ui/SearchInput";
+import { useLocalModelUnavailableText } from "../../connections/LocalModelUnavailable";
 import { ProviderIcon } from "../../connections/ProviderIcon";
 import { builtInFirst, useDeviceEngines } from "../../connections/DeviceDetail";
 import { useBuiltinEmbeddingState } from "../../connections/BuiltinEmbeddingDetail";
@@ -22,6 +23,8 @@ import { useLocalServers } from "../../../hooks/use-connections";
 import { useConnectionAccounts } from "../../../hooks/use-connection-accounts";
 import { hostOf } from "./shared";
 import { DECISION_DEVICE_ID, EMBEDDING_DEVICE_ID, useDecisionEngine } from "../../overhaul/decision-engine";
+import { useSmallModelsRun } from "../../../hooks/use-local-models";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import {
   DECISION_BUILTIN,
   isDevice,
@@ -180,6 +183,8 @@ export function ServiceListStep({
   const { t, i18n } = useTranslation();
   const localize = useLocalizedUiText();
   const builtinTts = useBuiltinTts(compact);
+  const unavailableText = useLocalModelUnavailableText();
+  const ttsRuns = useSmallModelsRun();
   const decisionEngine = useDecisionEngine();
   // A built-in model the user already has is no longer a recommendation; it stays under Built-in in a search.
   const sidecarDownloaded = useSidecarStore((state) => state.modelDownloaded);
@@ -227,6 +232,8 @@ export function ServiceListStep({
     icon: React.ReactNode;
     open: () => void;
     good?: boolean;
+    /** Why it can't be used on this device: the tile stays, says this and does nothing. */
+    unavailable?: string;
     types: ModelType[];
     group?: string;
     /** Answers decision questions only (TypeSafe, own decision server, the built-in decision model). */
@@ -248,10 +255,11 @@ export function ServiceListStep({
   // The built-in voice model leads the Voice tab: free, offline, nothing to host. Its tag names the model that
   // suits the Engine's language (Supertonic 3 for Korean, Japanese, German, Polish and Russian).
   const ttsName = t("connections.builtinTts.name");
+  // A phone's own Engine never had one to add, so its list starts with the services; the Voice job says why.
   if (
     compact &&
-    builtinTts.data?.supported &&
-    !builtinTts.data.activeModelId &&
+    (builtinTts.data || (!ttsRuns && !RUNS_ON_PHONE)) &&
+    !(ttsRuns && builtinTts.data?.activeModelId) &&
     matches(`${ttsName} kokoro supertonic voice tts speech offline`)
   ) {
     const model = recommendedBuiltinTtsModel(i18n.language);
@@ -259,7 +267,8 @@ export function ServiceListStep({
       id: "device:builtin-tts",
       device: true,
       name: ttsName,
-      tag: builtinTts.data.models.find((entry) => entry.id === model)?.label ?? null,
+      tag: (ttsRuns && builtinTts.data?.models.find((entry) => entry.id === model)?.label) || null,
+      unavailable: ttsRuns ? undefined : unavailableText("voice"),
       good: true,
       icon: <ProviderIcon provider="builtin-tts" size="add" />,
       open: () => openDevice("device:builtin-tts"),
@@ -510,7 +519,9 @@ export function ServiceListStep({
                       type="button"
                       className="ov-add-list__chip"
                       data-add-connection-service={tile.id}
-                      onClick={tile.open}
+                      aria-disabled={tile.unavailable ? true : undefined}
+                      title={tile.unavailable}
+                      onClick={tile.unavailable ? undefined : tile.open}
                     >
                       {tile.icon}
                       <span>{tile.name}</span>
@@ -524,10 +535,14 @@ export function ServiceListStep({
                     type="button"
                     className="ov-add-list__row"
                     data-add-connection-service={tile.id}
-                    onClick={tile.open}
+                    aria-disabled={tile.unavailable ? true : undefined}
+                    onClick={tile.unavailable ? undefined : tile.open}
                   >
                     {tile.icon}
-                    <span className="ov-add-list__name">{tile.name}</span>
+                    <span className="ov-add-list__name">
+                      {tile.name}
+                      {tile.unavailable && <span className="ov-add-list__why">{tile.unavailable}</span>}
+                    </span>
                     {/* Under the Self-hosted heading, every row saying "Self-hosted" again is noise. */}
                     {tile.tag && !(group.id === "local" && tile.tag === selfHostedTag) && (
                       <span className={cn("ov-add-list__tag", tile.good && "is-good")}>{tile.tag}</span>
@@ -588,7 +603,8 @@ export function ServiceListStep({
               type="button"
               className={TILE}
               data-add-connection-service={tile.id}
-              onClick={tile.open}
+              aria-disabled={tile.unavailable ? true : undefined}
+              onClick={tile.unavailable ? undefined : tile.open}
             >
               {tile.icon}
               <span className="flex min-w-0 flex-col gap-1">
@@ -607,6 +623,7 @@ export function ServiceListStep({
                     </span>
                   )}
                 </span>
+                {tile.unavailable && <span className="text-xs">{tile.unavailable}</span>}
                 {tile.types.length > 0 && (
                   <span className="flex flex-wrap gap-1">
                     {tile.types.map((option) => (

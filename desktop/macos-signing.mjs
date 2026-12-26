@@ -309,13 +309,21 @@ function check() {
   }
   /** @param {string} xml */
   const entitlements = (xml) => must("No plist", "plutil", ["-convert", "json", "-o", "-", "-"], xml).stdout;
-  const display = ["--display", "--entitlements", "-", "--xml", target];
-  const granted = entitlements(must("The entitlements were not read", "codesign", display).stdout);
-  assert.equal(
-    granted,
-    entitlements(readFileSync(join(desktop, "entitlements.mac.plist"), "utf8")),
-    "the entitlements",
-  );
+  /** @param {string} path */
+  const grantedTo = (path) =>
+    must("The entitlements were not read", "codesign", ["--display", "--entitlements", "-", "--xml", path]).stdout;
+  /** @param {string} file */
+  const inFile = (file) => entitlements(readFileSync(join(desktop, file), "utf8"));
+  const granted = entitlements(grantedTo(target));
+  assert.equal(granted, inFile("entitlements.mac.plist"), "the entitlements");
+  // Only the helper that source mode runs may load libraries that others signed.
+  const isPluginHelper = (/** @type {string} */ path) => path.includes(" Helper (Plugin).app/");
+  assert.equal(files.filter(isPluginHelper).length, 1, "the app has one helper for plug-ins");
+  for (const path of files) {
+    if (isPluginHelper(path)) {
+      assert.equal(entitlements(grantedTo(path)), inFile("entitlements.mac.plugin.plist"), `${path}: the entitlements`);
+    } else assert.ok(!grantedTo(path).includes("disable-library-validation"), `${path}: loads only our libraries`);
+  }
   acceptedByApple(target, "--type", "execute");
   const signer = trial ? "the trial's certificate" : `a Developer ID Application certificate of team ${team}`;
   say(`The app and the ${files.length} programs and libraries in it are signed with ${signer}, with a timestamp.`);

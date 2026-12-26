@@ -253,13 +253,16 @@ export function useRemoveRuleset() {
 
 /**
  * What a phone cannot run is not offered there (#11270): a package with server code and no phone version of it, and
- * Haptic Feedback, whose connection to Intiface is a WebSocket the phone's core cannot open. The Agent Organizer alone
- * lists it, and says why it is off.
+ * Haptic Feedback, whose connection to Intiface is a WebSocket the phone's core cannot open. An iPhone also keeps off
+ * an installed package it did not download itself (#11634). The Agent Organizer alone lists it, and says why it is off.
  */
-const runsOnPhone = ({ manifest }: { manifest: CapabilityPackageManifest }) =>
-  (!manifest.entrypoints.server || !!manifest.entrypoints.phoneServer) && manifest.id !== "haptic";
+type PhoneRunnable = Pick<InstalledCapabilityPackage, "manifest" | "notDownloadedHere">;
+const runsOnPhone = ({ manifest, notDownloadedHere }: PhoneRunnable) =>
+  (!manifest.entrypoints.server || !!manifest.entrypoints.phoneServer) &&
+  manifest.id !== "haptic" &&
+  !notDownloadedHere;
 /** Whether this version of a package runs on this device: every version does, but on a phone. */
-export const packageRunsHere = (item: { manifest: CapabilityPackageManifest }) => !RUNS_ON_PHONE || runsOnPhone(item);
+export const packageRunsHere = (item: PhoneRunnable) => !RUNS_ON_PHONE || runsOnPhone(item);
 const phoneCatalog = (catalog: StampedCapabilityCatalog): StampedCapabilityCatalog => ({
   ...catalog,
   packages: catalog.packages.filter(runsOnPhone),

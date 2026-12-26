@@ -1832,7 +1832,12 @@ const capabilityPackageManifestBaseSchema = z
 //        place. scripts/build-package-phone-server.mjs makes it from the same source. A computer verifies it like every
 //        other file and never loads it; a phone leaves a server without one off. Not a soft seam: an older Engine
 //        refuses the key, so a package that ships one declares 1.877. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 877 } as const);
+// 1.878: `narrated` is a third built-in combat style (#11583): no battle screen, no encounter and no ruleset fight; the
+//        Game Master tells the fight in the story. A ruleset's `combat.styles` may list it as its only built-in style,
+//        an Experience's `setup.defaults.combatStyle` may name it, and the game surface may read it as `combatStyle`:
+//        `combatActive` then stays false, and `requestCombat()` starts the fight with no encounter. An older Engine
+//        refuses that list and those defaults, so a package with either declares 1.878. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 878 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
@@ -2030,6 +2035,13 @@ export const capabilityPackageManifestSchema = z
           code: z.ZodIssueCode.custom,
           path: ["contributions", "gameSurface", "setup", "defaults"],
           message: "Experience setup defaults require capabilityApi 1.372 or newer",
+        });
+      }
+      if (setup.defaults?.combatStyle === "narrated" && (!api || api.major !== 1 || api.minor < 878)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["contributions", "gameSurface", "setup", "defaults", "combatStyle"],
+          message: "The narrated combat style requires capabilityApi 1.878 or newer",
         });
       }
     }
@@ -2617,7 +2629,11 @@ export type StampedCapabilityCatalog = Omit<CapabilityCatalog, "packages"> & {
   /** Starter kits from the published store sidecar; packages not in the catalog are dropped. */
   kits?: CapabilityStoreKit[];
 };
-export type InstalledCapabilityPackage = z.infer<typeof installedCapabilityPackageSchema>;
+export type InstalledCapabilityPackage = z.infer<typeof installedCapabilityPackageSchema> & {
+  /** Only in the installed list the Engine answers, never stored: an iPhone keeps this package's code off, since it did
+   *  not download it from the official catalog itself (#11634). */
+  notDownloadedHere?: true;
+};
 export type PackagedAgentDefinition = z.infer<typeof packagedAgentDefinitionSchema>;
 
 export interface CapabilityPackageUpdate {

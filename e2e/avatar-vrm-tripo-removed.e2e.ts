@@ -87,23 +87,7 @@ async function openSetup(page: Page, owner: { id: string; name: string } | null)
   await page.goto("/");
   const setup = page.locator('[data-avatar-setup="3d-avatars"]');
   await expect(setup).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
-  if (owner) {
-    // Scrolling the agent page down shrinks its banner header (a 300 ms transition), which moves the setup up once
-    // the scroll has landed. Scroll the field into view and wait until it has held still for 10 frames, or the tap
-    // lands where it was.
-    const field = setup.getByLabel("Character or persona");
-    await field.scrollIntoViewIfNeeded();
-    await field.evaluate(async (element) => {
-      let last = Number.NaN;
-      for (let still = 0; still < 10;) {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        const top = element.getBoundingClientRect().top;
-        still = top === last ? still + 1 : 0;
-        last = top;
-      }
-    });
-    await chooseCharacter(page, field, "Personas", owner.name);
-  }
+  if (owner) await chooseCharacter(page, setup.getByLabel("Character or persona"), "Personas", owner.name);
   return setup;
 }
 
@@ -155,8 +139,14 @@ test("Import VRM explains a VRoid Studio project file and never uploads it", asy
     const importButton = setup.getByRole("button", { name: "Import VRM", exact: true });
     await expect(importButton).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), importButton.click()]);
-    // A picker filtered to .vrm alone would grey the project out, so the hint could never show.
-    expect(await chooser.element().getAttribute("accept")).toBe(".vrm,.vroid");
+    // A picker filtered to .vrm alone would grey the project out, so the hint could never show. A phone has no type for
+    // either extension and would grey both out, so there the list takes any file (#11510 on iOS, #11526 on Android).
+    const accept: Record<string, string> = {
+      "desktop-chromium": ".vrm,.vroid",
+      "mobile-chromium": ".vrm,.vroid,*/*",
+      "mobile-webkit": ".vrm,.vroid,application/octet-stream",
+    };
+    expect(await chooser.element().getAttribute("accept")).toBe(accept[info.project.name]);
     // VRoid Studio saves projects as ZIP archives.
     await chooser.setFiles({
       name: "Maukie.vroid",

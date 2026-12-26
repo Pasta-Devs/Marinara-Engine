@@ -25,6 +25,7 @@ import { useFeatureModels } from "../../hooks/use-connection-accounts";
 import { useDefaultEmbeddingConnection } from "../../hooks/use-connections";
 import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
+import { useSmallModelsRun, useSmallModelsUnsupported } from "../../hooks/use-local-models";
 import { useLocalVoiceReachable, useTTSConfig } from "../../hooks/use-tts";
 import { GEMMA_RESTART_MESSAGE, sidecarDownloadPick, useSidecarStore } from "../../stores/sidecar.store";
 import { useOverhaulLook } from "../../stores/overhaul.store";
@@ -34,6 +35,7 @@ import { JOB, JOBS, jobLabelKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
 import { DecisionModelModal } from "../modals/DecisionModelModal";
 import { BuiltinEmbeddingDetail } from "./BuiltinEmbeddingDetail";
+import { LocalModelUnavailable } from "./LocalModelUnavailable";
 import { BuiltinDictationDetail } from "./BuiltinDictationDetail";
 import { BuiltinEmotionDetail, useBuiltinEmotionState } from "./BuiltinEmotionDetail";
 import { BuiltinTtsDetail, useBuiltinTtsState } from "./BuiltinTtsDetail";
@@ -70,33 +72,29 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
-export function describeSpeechRuntimeUnavailable(
-  runtime: SidecarSpeechRuntimeDiagnostics | null,
-  localizeUi: TFunction,
-): string {
-  if (!runtime) {
-    return localizeUi("connections.device.whisper.runtimeMissing");
-  }
+/** The exact repair for an install that lost the speech runtime its computer does have. */
+function speechRuntimeRepair(runtime: SidecarSpeechRuntimeDiagnostics, t: TFunction): string {
+  const tuple = `${runtime.platform}/${runtime.arch}`;
+  return runtime.packageFound
+    ? t("connections.device.whisper.runtimeNotFound", { tuple })
+    : t("connections.device.whisper.noPackage", { node: runtime.nodeVersion, tuple });
+}
 
-  const runtimeTuple = `${runtime.platform}/${runtime.arch}`;
-  const installed =
-    runtime.installedBindingArchs.length > 0
-      ? runtime.installedBindingArchs.map((arch) => `${runtime.platform}/${arch}`).join(", ")
-      : "";
-
-  if (runtime.liteMode) {
-    return localizeUi("connections.device.whisper.liteMode");
-  }
-
-  if (!runtime.packageFound) {
-    return localizeUi("connections.device.whisper.noPackage", { node: runtime.nodeVersion, tuple: runtimeTuple });
-  }
-
-  if (installed && !runtime.installedBindingArchs.includes(runtime.arch)) {
-    return localizeUi("connections.device.whisper.archMismatch", { tuple: runtimeTuple, installed });
-  }
-
-  return localizeUi("connections.device.whisper.runtimeNotFound", { tuple: runtimeTuple });
+/** The message where Whisper would be turned on, with the exact repair where a new install would bring it back. */
+export function WhisperUnavailable() {
+  const { t } = useTranslation();
+  const runtime = useSidecarStore((s) => s.speechRuntime);
+  const repairable = useSmallModelsUnsupported() === "install";
+  return (
+    <LocalModelUnavailable use="dictation">
+      {runtime && repairable && (
+        <p className="mt-1 text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
+          {speechRuntimeRepair(runtime, t)}{" "}
+          {t("connections.device.whisper.nodeAt", { version: runtime.nodeVersion, path: runtime.nodeExecPath })}
+        </p>
+      )}
+    </LocalModelUnavailable>
+  );
 }
 
 function formatRuntimeVariantLabel(variant: string | null): string | null {
@@ -226,13 +224,14 @@ export function useDeviceEngines(): DeviceEngine[] {
   const builtinTts = useBuiltinTtsState();
   const emotions = useBuiltinEmotionState();
   const whisperAvailable = setup.stt.available;
+  const whisperUnavailable = !useSmallModelsRun();
   const voiceReach = useLocalVoiceReachable(
     tts?.source,
     tts?.baseUrl,
     setup.tts.setUp && !!tts?.local && tts.source !== BUILTIN_TTS_SOURCE,
   );
   useEffect(() => {
-    if (whisperAvailable) void useSidecarStore.getState().fetchSpeechStatus();
+    if (whisperAvailable && HAS_LOCAL_MODELS) void useSidecarStore.getState().fetchSpeechStatus();
   }, [whisperAvailable]);
 
   const engines: DeviceEngine[] = [];
@@ -295,24 +294,26 @@ export function useDeviceEngines(): DeviceEngine[] {
       name: t("connections.builtinDictation.name"),
       // The downloaded Whisper model's name, like the other rows; "Whisper" until one is downloaded.
       detail: speechModelName ?? "Whisper",
-      ...(speechDownloaded
-        ? { tone: "ok" as const, state: t("connections.device.whisper.ready") }
-        : speechDownloading
-          ? { tone: "off" as const, state: t("connections.device.whisper.downloadingShort") }
-          : {
-              tone: "off" as const,
-              state: t("connections.device.state.notDownloaded"),
-              ...(first && {
-                fix: {
-                  label: t("connections.device.download"),
-                  run: () =>
-                    void useSidecarStore
-                      .getState()
-                      .startSpeechDownload(first)
-                      .then((ok) => ok && toast.success(t("connections.device.whisper.downloadedRestart"))),
-                },
+      ...(whisperUnavailable
+        ? { tone: "off" as const, state: t("connections.device.state.cannotRun") }
+        : speechDownloaded
+          ? { tone: "ok" as const, state: t("connections.device.whisper.ready") }
+          : speechDownloading
+            ? { tone: "off" as const, state: t("connections.device.whisper.downloadingShort") }
+            : {
+                tone: "off" as const,
+                state: t("connections.device.state.notDownloaded"),
+                ...(first && {
+                  fix: {
+                    label: t("connections.device.download"),
+                    run: () =>
+                      void useSidecarStore
+                        .getState()
+                        .startSpeechDownload(first)
+                        .then((ok) => ok && toast.success(t("connections.device.whisper.downloadedRestart"))),
+                  },
+                }),
               }),
-            }),
     });
   }
   // A voice server the user hosts runs here; a cloud voice (ElevenLabs, OpenAI, xAI) shows on the Voice job row.
@@ -809,18 +810,18 @@ export function LocalWhisper() {
     speechModelDisplayName,
     speechModelSize,
     speechModels,
-    speechRuntime,
     speechDownloadProgress,
     speechError,
     startSpeechDownload,
     deleteSpeechModel,
     fetchSpeechStatus,
   } = useSidecarStore();
+  const unavailable = !useSmallModelsRun();
   const [speechModelChoice, setSpeechModelChoice] = useState<SidecarSpeechModelId>("whisper_tiny");
   const [deletingSpeechModel, setDeletingSpeechModel] = useState(false);
 
   useEffect(() => {
-    fetchSpeechStatus();
+    if (HAS_LOCAL_MODELS) void fetchSpeechStatus();
   }, [fetchSpeechStatus]);
 
   useEffect(() => {
@@ -853,9 +854,9 @@ export function LocalWhisper() {
         ),
         ...(speechModelSize ? [formatBytes(speechModelSize)] : []),
       ].join(" • ")
-    : speechAvailable
-      ? localizeUi("connections.device.state.notDownloaded")
-      : localizeUi("connections.device.whisper.unavailable");
+    : unavailable
+      ? localizeUi("connections.device.state.cannotRun")
+      : localizeUi("connections.device.state.notDownloaded");
 
   const handleDownloadWhisper = async () => {
     if (!activeSpeechModel || speechDownloading) return;
@@ -883,22 +884,12 @@ export function LocalWhisper() {
         )}
       </div>
       <div className="mt-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">{speechStatusLabel}</div>
-      {!speechAvailable && (
-        <div className="mt-1 space-y-1">
-          <p className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-            {describeSpeechRuntimeUnavailable(speechRuntime, localizeUi)}
-          </p>
-          {speechRuntime && (
-            <p className="text-[0.59375rem] leading-relaxed text-[var(--muted-foreground)]/80">
-              {localizeUi("connections.device.whisper.nodeAt", {
-                version: speechRuntime.nodeVersion,
-                path: speechRuntime.nodeExecPath,
-              })}
-            </p>
-          )}
+      {unavailable && (
+        <div className="mt-2">
+          <WhisperUnavailable />
         </div>
       )}
-      {!speechModelDownloaded && speechAvailable && (
+      {!speechModelDownloaded && speechAvailable && !unavailable && (
         <div className="mt-2 flex flex-col gap-2">
           <div className="relative">
             <Select
@@ -974,7 +965,7 @@ export function DeviceDetail({ item }: { item: DeviceItem }) {
   if (item === "local-model") return HAS_LOCAL_MODELS ? <LocalModelDetail /> : null;
   if (item === "builtin-tts") return <BuiltinTtsDetail />;
   if (item === "emotions") return <BuiltinEmotionDetail />;
-  if (item === "stt" && callsInstalled && HAS_LOCAL_MODELS) return <BuiltinDictationDetail engine={engine} />;
+  if (item === "stt" && callsInstalled) return <BuiltinDictationDetail engine={engine} />;
   const job = item === "tts" ? "voice" : "stt";
   const inUse = engine?.tone === "ok";
   // The same frame as the other models on this device: hero, one row of actions, then the facts card.

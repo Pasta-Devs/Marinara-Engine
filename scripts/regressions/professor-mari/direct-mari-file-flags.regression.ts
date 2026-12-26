@@ -8,7 +8,8 @@
 // There her workspace is the data folder, which sits outside the app's folder, and her file tools and these flags reach
 // only the folders she adds files to there. Raw shell commands, mari code, mari db transform and dependency are off,
 // she is told so up front, and app_data, the guides and a mari command sent alone keep working. A checkout keeps all
-// of it as before.
+// of it as before. While the app's shell is there, her rules in the installed app also say how to ask for source mode
+// (#11632), which source-mode.regression.ts covers once it is on.
 import assert from "node:assert/strict";
 import {
   existsSync,
@@ -461,6 +462,37 @@ try {
         assert.equal(process.env.PATH, path, "and the server's PATH is left alone");
       },
     },
+    {
+      name: "the installed app: with the desktop app's shell there, her rules say how to ask for source mode",
+      run: async () => {
+        const without = buildMariSystemPrompt("catalog");
+        const none = await runInstalled("bash", { command: "mari source request --reason Blue" });
+        assert.match(none.output, /Source mode is for the installed desktop app/u);
+        const [send, connected] = ["send", "connected"].map((key) => Object.getOwnPropertyDescriptor(process, key));
+        Object.defineProperty(process, "send", { value: () => true, configurable: true });
+        Object.defineProperty(process, "connected", { value: true, configurable: true });
+        try {
+          const lone = "`dependency` tool are off; a `mari` command sent alone still runs.";
+          assert.equal(without.split(lone).length, 2);
+          assert.equal(
+            buildMariSystemPrompt("catalog"),
+            without.replace(
+              lone,
+              () =>
+                `${lone} A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready and that you go on once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`,
+            ),
+            "added after today's sentences, and nothing else changes",
+          );
+          assert.ok((await runInstalled("bash", { command: "mari --help" })).output.includes("mari source request"));
+          refusedWith(await runInstalled("bash", { command: "ls" }), INSTALLED_APP_COMMAND_REFUSAL, "a raw shell");
+        } finally {
+          for (const [key, was] of Object.entries({ send, connected })) {
+            if (was) Object.defineProperty(process, key, was);
+            else delete (process as unknown as Record<string, unknown>)[key];
+          }
+        }
+      },
+    },
   ]);
 
   // A checkout, Docker and Termux keep everything.
@@ -493,6 +525,9 @@ try {
           assert.ok(rules.includes(line), `the rules say: ${line}`);
         }
         assert.ok(!rules.includes("installed app"));
+        const source = await runCheckout("bash", { command: "mari source request --reason Blue" });
+        assert.match(source.output, /Source mode is for the installed desktop app/u);
+        assert.ok(!(await runCheckout("bash", { command: "mari --help" })).output.includes("mari source"));
         assert.ok(workspaceCommandProtocolPrompt().includes("|remove|bash|dependency|app_data|"));
         const read = await runCheckout("read", { path: "payloads/theme.css" });
         assert.equal(read.success, true, read.output);

@@ -12,3 +12,11 @@ export const APP_CHANGE_ENGINE_URL = "marinara-engine-app:change";
 export function isInPhoneApp(): boolean {
   return typeof navigator !== "undefined" && /\bMarinaraEngineApp\b/u.test(navigator.userAgent ?? "");
 }
+
+/**
+ * The largest JSON profile that Import Profile takes when the Engine runs on this phone. This page and the core hold a
+ * JSON whole, several times over, and Android ended the app's page at 226 MiB (#11560); a ZIP goes through in pieces,
+ * whatever its size. The core refuses by the same number (APP_SETTINGS in mobile/core/core-page.mjs), and
+ * mobile-core-relay-protocol.regression.ts fails when the two differ.
+ */
+export const PHONE_PROFILE_JSON_LIMIT_BYTES = 32 * 1024 * 1024;

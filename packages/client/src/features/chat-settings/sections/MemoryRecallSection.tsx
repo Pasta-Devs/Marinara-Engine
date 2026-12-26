@@ -1,11 +1,12 @@
 import { type Chat, type ChatMode, type GroupChatMode } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { useUpdateChatMetadata } from "../../../hooks/use-chats";
+import { useMemoryRecallCannotRun, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { lazy, Suspense, useId } from "react";
 import { SETTINGS_BUTTON_CLASS, SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { MemoryModeChoice } from "../../../components/chat/MemoryModeChoice";
 import { memoryModeOf } from "../../../lib/memory-mode";
 import { cn } from "../../../lib/utils";
+import { LocalModelUnavailable } from "../../../components/connections/LocalModelUnavailable";
 import { Brain } from "lucide-react";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
@@ -64,6 +65,7 @@ export function MemoryRecallSection({
   const { t: localizeUi } = useUiTranslation();
   const updateMeta = useUpdateChatMetadata();
   const advancedMemoryAttentionId = useId();
+  const cannotRun = useMemoryRecallCannotRun(chat.id);
   const renderMemoryRecallControls = (defaultOn: boolean) => {
     // One choice, Off / Simple / Advanced, in place of two switches that turned each other off (p2-02).
     const mode = memoryModeOf({
@@ -81,6 +83,8 @@ export function MemoryRecallSection({
           advancedAvailable={advancedMemoryAvailable}
           simpleByDefault={defaultOn}
         />
+        {/* Advanced Memory saves its scenes and finds them by words without an embedding model. */}
+        {cannotRun && !advancedMemoryEnabled && <LocalModelUnavailable use="memoryRecall" />}
         {effectiveValue && (
           <SettingsSwitch
             label={localizeUi("chat.memoryRecall.wholeChat.label")}

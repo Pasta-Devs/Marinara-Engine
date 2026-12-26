@@ -25,7 +25,7 @@ name: Mobile App
 #
 # Both apps also carry the rest of packages/, and a pull request there does not wait for these jobs. So every night the
 # schedule starts this workflow on staging, with every job, unless nothing that reaches the apps has changed there since
-# the last run on staging that passed. A failure shows in the Actions tab.
+# the last run on staging that passed. A failure opens an issue (the job nightly-issue).
 on:
   workflow_dispatch:
     inputs:
@@ -42,7 +42,9 @@ on:
     # Not packages/ as a whole: every pull request to the server or the client would then wait for the phone jobs.
     paths:
       - mobile/**
+      - scripts/build-qr-decoder.mjs
       - scripts/build-web-core.mjs
+      - scripts/interruptible-wasm.mjs
       - scripts/web-core-switch.mjs
       # What the phone bundle holds and the computer's server does not, then the headers both apps' interface goes out with.
       - packages/server/src/core-entry.ts
@@ -51,6 +53,7 @@ on:
       - packages/server/src/middleware/security-headers.ts
       - scripts/perf/setup-android.sh
       - scripts/versioning.mjs
+      - .github/actions/build-android-app/**
       - .github/workflows/mobile-app.yml
 
 permissions:
@@ -94,6 +97,7 @@ jobs:
     outputs:
       android: ${{ steps.nightly.outputs.changed || steps.apps.outputs.android }}
       ios: ${{ steps.nightly.outputs.changed || steps.apps.outputs.ios }}
+      since: ${{ steps.nightly.outputs.since }}
     steps:
       # Two commits deep: on a pull request the checkout is GitHub's merge commit, its first parent the base branch.
       - name: Checkout
@@ -111,7 +115,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          changed=true
+          changed=true since=
           runs="repos/$GITHUB_REPOSITORY/actions/workflows/mobile-app.yml/runs"
           passed=$(gh api "$runs?branch=staging&event=workflow_dispatch&status=success&per_page=1" \
             --jq '.workflow_runs[0].head_sha // empty') || passed=
@@ -120,13 +124,15 @@ jobs:
           elif git fetch --quiet --depth=1 origin "$passed" &&
             git diff --quiet --no-renames "$passed" HEAD -- mobile packages scripts ':!scripts/regressions' \
               package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.json tsconfig.base.json \
-              .github/workflows/mobile-app.yml; then
+              .github/actions/build-android-app .github/workflows/mobile-app.yml; then
             changed=false
             said="Nothing that reaches the apps has changed since $passed, which passed, so this run stops here."
           else
-            said="Since the last run that passed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$passed...$GITHUB_SHA"
+            since="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$passed...$GITHUB_SHA"
+            said="Since the last run that passed: $since"
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "since=$since" >> "$GITHUB_OUTPUT"
           printf '%s\n\n' "$GITHUB_REF_NAME at $GITHUB_SHA" "$said" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The files the merge commit changes against the base branch, read with git: no limit on their number (GitHub's
@@ -166,6 +172,7 @@ jobs:
                   mobile/scripts/emulator-* | \
                   mobile/scripts/check-android-release.mjs | \
                   mobile/scripts/check-backup-rules.mjs | \
+                  .github/actions/build-android-app/* | \
                   scripts/perf/setup-android.sh)
                   android=true ;;
                 # Both: the connect screen both apps copy in, the core's page, its bundle and the interface with their
@@ -175,7 +182,9 @@ jobs:
                 mobile/connect/* | \
                   mobile/core/* | \
                   mobile/build-client.mjs | \
+                  scripts/build-qr-decoder.mjs | \
                   scripts/build-web-core.mjs | \
+                  scripts/interruptible-wasm.mjs | \
                   scripts/web-core-switch.mjs | \
                   packages/server/src/core-entry.ts | \
                   packages/server/src/host-router/* | \
@@ -237,61 +246,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          run_install: false
+      - name: Build the debug and release APKs
+        uses: ./.github/actions/build-android-app
 
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mobile/pnpm-lock.yaml
-
-      # Capacitor 9 builds with Java 21.
-      - name: Set up JDK 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: "platform-tools platforms;android-37.0 build-tools;36.0.0"
-
-      # Writes the wrapper that mobile/android/gradle/wrapper/gradle-wrapper.properties pins (build-apk.mjs).
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          gradle-version: "9.8.2"
-          cache-read-only: true
-
-      - name: Install the app's packages
-        run: pnpm --dir mobile install --frozen-lockfile
-
-      # The core's bundle and the interface come from the repository's own builds (scripts/build-web-core.mjs, run by the
-      # app's build, and the client's), which need the root's packages and the shared package. The app's project imports
-      # nothing from them.
-      - name: Build the Engine's interface and what the core's bundle needs
-        env:
-          ONNXRUNTIME_NODE_INSTALL: skip
+      # Only the connect screen's own call starts the core and its server in the release build, and the debug build's
+      # entry and driver (android/app/src/debug/) are not in it.
+      - name: Check what starts the core in the release build
         run: |
-          pnpm install --frozen-lockfile
-          pnpm build:shared
-          pnpm --filter @marinara-engine/client build
-
-      - name: Build the debug APK
-        run: pnpm --dir mobile apk
-
-      # Built to show that only the connect screen's own call starts the core and its server in it, and that the debug
-      # build's entry and driver (android/app/src/debug/) are not in it.
-      - name: Build for release and check what starts the core in it
-        run: |
-          (cd mobile/android && ./gradlew assembleRelease --no-daemon -q)
           release=mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
           debug=mobile/android/app/build/outputs/apk/debug/app-debug.apk
           node mobile/scripts/check-android-release.mjs "$debug" "$release"
@@ -624,7 +585,7 @@ jobs:
     needs: check
     if: needs.check.outputs.ios == 'true'
     runs-on: xcode-27
-    timeout-minutes: 95
+    timeout-minutes: 105
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
@@ -633,8 +594,8 @@ jobs:
       IOS_RUNTIME: iOS-27-2
       IPHONE_NAME: iPhone 17
       IPAD_NAME: iPad Air 11-inch (M4)
-      # The Engine's port. The stand-in sites take five of the next six (ios-sites.mjs), and the app's test driver the
-      # tenth after it.
+      # The Engine's port. The stand-in sites take the next eight (ios-sites.mjs), and the app's test driver the tenth
+      # after it.
       QC_PORT: "7860"
       QC_OUT: ${{ github.workspace }}/mobile-qc
     steps:
@@ -906,3 +867,62 @@ jobs:
           path: ${{ env.QC_OUT }}/
           if-no-files-found: ignore
           retention-days: 7
+
+  # GitHub mails nobody about a run that a workflow started. So a night that fails opens an issue, or comments on the one
+  # this workflow has open, and the next night that passes closes it. This token can write, so the job checks out nothing
+  # and runs no code of the repository. Every run without the input nightly skips it.
+  nightly-issue:
+    name: nightly-issue
+    needs: [check, apk, emulator, android-17, ios]
+    if: ${{ !cancelled() && inputs.nightly && github.ref == 'refs/heads/staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open the issue, comment on it or close it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "[Issue]: The nightly check of the phone apps fails on staging"
+          # A job that ran out of time counts as cancelled, and one that needed a failed job as skipped.
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          SINCE: ${{ needs.check.outputs.since }}
+        run: |
+          # A person can run an older night again. Once a newer one has reported, the older one says nothing.
+          workflow="repos/$GH_REPO/actions/workflows/mobile-app.yml"
+          newer=$(gh api "$workflow/runs?branch=staging&event=workflow_dispatch&per_page=100" \
+            --jq '.workflow_runs[] | select(.id > (env.GITHUB_RUN_ID | tonumber)) | .id')
+          for later in $newer; do
+            reported=$(gh api "repos/$GH_REPO/actions/runs/$later/jobs?filter=all&per_page=100" \
+              --jq '.jobs[] | select(.name == "nightly-issue" and .conclusion == "success") | .id')
+            if [ -n "$reported" ]; then
+              echo "The newer run $later has reported, so this one does not."
+              exit 0
+            fi
+          done
+          # Never an issue that a person wrote.
+          issue=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --paginate \
+            --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number')
+          issue=${issue%%$'\n'*}
+          run="actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          link="$GITHUB_SERVER_URL/$GH_REPO/$run"
+          if [ "$FAILED" != true ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "[The nightly run]($link) passed."
+            exit 0
+          fi
+          jobs=$(gh api "repos/$GH_REPO/$run/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion | IN("failure", "cancelled", "timed_out")) | "- `\(.name)`"')
+          printf -v text '[The nightly run](%s) of the Mobile App workflow on `staging` failed in:\n\n%s\n\n' "$link" "$jobs"
+          if [ -n "$SINCE" ]; then
+            text+="[What came into staging since the last run that passed]($SINCE)"
+          else
+            text+="The last run on staging that passed is not known."
+          fi
+          if [ -n "$issue" ]; then
+            printf '%s\n' "$text" | gh issue comment "$issue" --body-file -
+          else
+            text+=$'\n\n'"The workflow opened this issue. It comments on every further night that fails, and closes the issue after a night that passes."
+            printf '%s\n' "$text" | gh issue create --title "$TITLE" --label bug --assignee SpicyMarinara --body-file -
+          fi

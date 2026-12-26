@@ -1,0 +1,65 @@
+name: Build the Android app
+description: >-
+  Build the Android app (mobile/android) in the checkout that the calling job has made: the debug APK, signed with a
+  debug key made on the runner, and the release APK, unsigned. They land in mobile/android/app/build/outputs/apk/, as
+  debug/app-debug.apk and release/app-release-unsigned.apk. Mobile App and Android App Release both call it, so a
+  release is built the way the APKs of the phone checks are. It needs no secret: another job signs the release APK.
+runs:
+  using: composite
+  steps:
+    - name: Set up pnpm
+      uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      with:
+        run_install: false
+
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: |
+          pnpm-lock.yaml
+          mobile/pnpm-lock.yaml
+
+    # Capacitor 9 builds with Java 21.
+    - name: Set up JDK 21
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - name: Set up Android SDK
+      uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      with:
+        packages: "platform-tools platforms;android-37.0 build-tools;36.0.0"
+
+    # Writes the wrapper that mobile/android/gradle/wrapper/gradle-wrapper.properties pins (build-apk.mjs).
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with:
+        gradle-version: "9.8.2"
+        cache-read-only: true
+
+    - name: Install the app's packages
+      shell: bash
+      run: pnpm --dir mobile install --frozen-lockfile
+
+    # The core's bundle and the interface come from the repository's own builds (scripts/build-web-core.mjs, run by the
+    # app's build, and the client's), which need the root's packages and the shared package. The app's project imports
+    # nothing from them.
+    - name: Build the Engine's interface and what the core's bundle needs
+      shell: bash
+      env:
+        ONNXRUNTIME_NODE_INSTALL: skip
+      run: |
+        pnpm install --frozen-lockfile
+        pnpm build:shared
+        pnpm --filter @marinara-engine/client build
+
+    - name: Build the debug APK
+      shell: bash
+      run: pnpm --dir mobile apk
+
+    - name: Build the release APK
+      shell: bash
+      run: cd mobile/android && ./gradlew assembleRelease --no-daemon -q

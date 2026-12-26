@@ -41,6 +41,7 @@ const MODULES = [
   "claude-code-download",
   "codex-auth-file",
   "compress-json",
+  "desktop-shell",
   "env-file-watcher",
   "ffmpeg-gif",
   "grok-cli",
@@ -325,6 +326,11 @@ const CHECKS: Record<string, Record<string, Check>> = {
       assert.deepEqual(calls, [[null, payload]]);
     },
   },
+  "desktop-shell": {
+    hasDesktopShell: asks(false),
+    askDesktopShell: asks("not-available", "source-mode:state", undefined, 10_000),
+    saidToDesktopShell: quiet("an id"),
+  },
   "env-file-watcher": {
     startEnvWatcher: (value) => {
       const handle = value();
@@ -493,6 +499,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
     // Windows' answer is a message about its cmd shell; every other system's is null.
     windowsShellCompatibilityIssue: asks(null, "cat notes.txt | grep mari"),
     isWithin: acts("/data", "/data/fonts"),
+    workspacePlaceOf: acts(ROOT, join(ROOT, "package.json")),
     workspaceMutationTargetForPath: acts(ROOT, "package.json", { readOnly: true }),
   },
   "workspace-shell-sandbox": {
@@ -596,6 +603,9 @@ const CHECKS: Record<string, Record<string, Check>> = {
     normalizeBuiltinTtsVoice: from("voices"),
     builtinTtsService: service({
       isSupported: asks(false),
+      unsupportedText: asks(
+        "This device can't run the local model for this. Choose a connection to a voice service instead.",
+      ),
       getActiveModel: asks(null),
       isDownloaded: asks(false),
       getStatus: asks({
@@ -698,6 +708,10 @@ const CHECKS: Record<string, Record<string, Check>> = {
   },
   "local-models/local-embedder": {
     resolveOnnxRuntimeBindingPath: asks(null),
+    smallModelsUnsupportedReason: asks("device"),
+    smallModelsUnsupportedText: (value) => {
+      assert.equal(value("Use a service."), "This device can't run the local model for this. Use a service.");
+    },
     localEmbed: async (value) => {
       assert.deepEqual(await value([]), []);
       assert.equal(await value(["a sentence"]), null);

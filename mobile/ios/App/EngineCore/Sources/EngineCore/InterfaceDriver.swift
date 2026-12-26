@@ -5,10 +5,12 @@ import WebKit
 /// What mobile/scripts/ios-interface.mjs asks of the Engine on this phone, through the driver (DriverServer), in debug
 /// builds only:
 ///
-///   POST /interface/open  {"unguarded": bool, "noPolicy": bool, "script": "..."}  starts the core and shows the interface
-///                         on it, in the place of one before. "unguarded" leaves the content rule for frames out, so that a
-///                         check sees what the rest holds back on its own, and "noPolicy" the client's content security
-///                         policy, which lets no other site's frame load. "script" runs in the page before its own
+///   POST /interface/open  {"unguarded": bool, "noPolicy": bool, "script": "...", "loseLink": bool}  starts the core and
+///                         shows the interface on it, in the place of one before. "unguarded" leaves the content rule for
+///                         frames out, so that a check sees what the rest holds back on its own, and "noPolicy" the
+///                         client's content security policy, which lets no other site's frame load. "script" runs in the
+///                         page before its own. "loseLink" tells the Engine before it, as that one closes, that its
+///                         core's page gave its link up
 ///   POST /interface/js    {"script": "<a function body>", "given": "<a text for it>", "page": "core"}  runs it in the
 ///                         interface, or with "page" in the core's page
 ///   GET  /interface/state the processes, the core's state and when it was ready, how many files of its own the interface
@@ -35,6 +37,7 @@ public final class InterfaceDriver {
     public func answer(_ method: String, _ path: String, _ input: [String: Any], _ reply: @escaping DriverServer.Reply) {
         if (method, path) == ("POST", "/interface/open") {
             guard let engine = make() else { return reply(404, ["error": "The app holds no Engine"]) }
+            let before = self.engine
             self.engine = engine
             engine.check = .init(
                 leavesRuleOut: input["unguarded"] as? Bool ?? false, leavesPolicyOut: input["noPolicy"] as? Bool ?? false,
@@ -45,6 +48,7 @@ public final class InterfaceDriver {
                 requests.append(["request": request, "own": own, "waitedMs": waited * 1000, "headedMs": headed * 1000])
             }
             show(engine)
+            if input["loseLink"] as? Bool == true { before?.relay.onBroken?() }
             return reply(200, ["opened": true])
         }
         if (method, path) == ("POST", "/interface/refuse-rule") {

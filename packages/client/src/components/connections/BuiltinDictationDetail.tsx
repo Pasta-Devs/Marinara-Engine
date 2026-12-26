@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { SIDECAR_SPEECH_MODELS, type SidecarSpeechModelId } from "@marinara-engine/shared";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { useSmallModelsRun } from "../../hooks/use-local-models";
+import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -16,12 +18,12 @@ import {
   DETAIL_CARD_CLASS,
   DEVICE_FIELD,
   DetailHero,
-  describeSpeechRuntimeUnavailable,
   FactRow,
   formatBytes,
   SMALL_ACTION,
   StateWord,
   type DeviceEngine,
+  WhisperUnavailable,
 } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
 import { confirmReplaceModel, ModelPreviewNote, RemovePreviewedButton, ReplaceModelButton } from "./LocalModelShared";
@@ -38,19 +40,19 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
     speechModels: listedModels,
     speechDownloadedModelIds,
     speechConfig,
-    speechRuntime,
     speechDownloadProgress,
     speechError,
     startSpeechDownload,
     deleteSpeechModel,
     fetchSpeechStatus,
   } = useSidecarStore();
+  const unavailable = !useSmallModelsRun();
   // The server lists none where Whisper can't run; the page still names what it would download.
   const speechModels = listedModels.length > 0 ? listedModels : SIDECAR_SPEECH_MODELS;
   const [choice, setChoice] = useState<SidecarSpeechModelId | null>(null);
   const [removing, setRemoving] = useState(false);
   useEffect(() => {
-    void fetchSpeechStatus();
+    if (HAS_LOCAL_MODELS) void fetchSpeechStatus();
   }, [fetchSpeechStatus]);
 
   const downloading = speechDownloadProgress?.status === "downloading" || speechStatus === "downloading_model";
@@ -124,19 +126,7 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
         </button>
       </div>
 
-      {!speechAvailable && (
-        <div className="mari-device-warn rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 p-2.5 text-[0.6875rem]">
-          <p className="text-[var(--foreground)]">{describeSpeechRuntimeUnavailable(speechRuntime, t)}</p>
-          {speechRuntime && (
-            <p className="mt-1 text-[var(--muted-foreground)]">
-              {t("connections.device.whisper.nodeAt", {
-                version: speechRuntime.nodeVersion,
-                path: speechRuntime.nodeExecPath,
-              })}
-            </p>
-          )}
-        </div>
-      )}
+      {unavailable && <WhisperUnavailable />}
 
       {speechError && (
         <p role="alert" className="text-[0.6875rem] text-[var(--marinara-app-accent-static)] [overflow-wrap:anywhere]">
@@ -151,7 +141,7 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
           ) : (
             <Select
               value={shown?.id ?? null}
-              disabled={downloading || !speechAvailable}
+              disabled={downloading || unavailable || !speechAvailable}
               onChange={(id) => setChoice(id === installed?.id ? null : (id as SidecarSpeechModelId))}
               label={t("connections.device.fact.model")}
               className={DEVICE_FIELD}
@@ -187,7 +177,9 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
         )}
         {!preview && (
           <FactRow label={t("connections.device.fact.usedBy")}>
-            {speechModelDownloaded ? t("connections.builtinDictation.usedBy") : t("connections.device.usedBy.none")}
+            {speechModelDownloaded && !unavailable
+              ? t("connections.builtinDictation.usedBy")
+              : t("connections.device.usedBy.none")}
           </FactRow>
         )}
       </section>
@@ -204,9 +196,9 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
             {speechDownloadProgress?.label ?? t("connections.device.whisper.downloading")}
           </span>
         </div>
-      ) : preview && installed && speechAvailable ? (
+      ) : preview && installed && speechAvailable && !unavailable ? (
         <ReplaceModelButton model={preview.label} downloadBytes={previewBytes} onClick={() => void replace()} />
-      ) : !speechModelDownloaded && speechAvailable && shown ? (
+      ) : !speechModelDownloaded && speechAvailable && !unavailable && shown ? (
         <Button onClick={() => void download()} variant="primary" className="w-full">
           <HardDriveDownload size="0.8125rem" />
           {t("connections.builtinEmbedding.downloadModel", { model: shown.label, size: formatBytes(shown.sizeBytes) })}

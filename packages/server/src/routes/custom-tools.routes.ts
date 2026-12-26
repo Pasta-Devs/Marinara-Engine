@@ -10,11 +10,12 @@ import {
 import { createCustomToolsStorage } from "../services/storage/custom-tools.storage.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { CUSTOM_TOOL_BULK_TOGGLE_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { isCustomToolScriptEnabled } from "../config/runtime-config.js";
+import { customToolScriptsOffMessage, isCustomToolScriptEnabled } from "../config/runtime-config.js";
 import { notFound } from "../utils/not-found.js";
 
-const SCRIPT_TOOL_DISABLED_MESSAGE =
-  "Script custom tools are disabled. Set CUSTOM_TOOL_SCRIPT_ENABLED=true in your .env and restart Marinara only for trusted isolated script tools.";
+const SCRIPT_TOOL_DISABLED_MESSAGE = customToolScriptsOffMessage(
+  "Script custom tools are disabled. Set CUSTOM_TOOL_SCRIPT_ENABLED=true in your .env and restart Marinara only for trusted isolated script tools.",
+);
 
 function isReservedBuiltInToolName(name: string): boolean {
   return BUILT_IN_TOOLS.some((tool) => tool.name === name);

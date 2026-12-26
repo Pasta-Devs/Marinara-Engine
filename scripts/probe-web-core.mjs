@@ -236,9 +236,8 @@ export const PLATFORM_NEEDS = [
     need: "web",
     modules: ["custom-tool-script.ts", "custom-tool-script.worker.ts"],
     reason:
-      "A custom tool's script runs in a worker thread with memory limits. A web worker can run it, without the memory " +
-      "limit; it could also stay off on phones.",
-    unsure: true,
+      "A custom tool's script runs in a worker thread, in an interpreter with its own limits. On a phone a web worker " +
+      "runs the same interpreter.",
   },
   {
     group: "Docs and Professor Mari's files",
@@ -316,12 +315,15 @@ export const PLATFORM_NEEDS = [
     group: "Computer integration",
     need: "off",
     modules: [
+      "desktop-shell.ts",
       "import-folders.ts",
       "local-music-folder.ts",
       "open-folder-in-file-manager.ts",
       "taskbar-shortcut-migration.ts",
     ],
-    reason: "The computer's folder picker and file manager, a music folder on disk, and Windows taskbar shortcuts.",
+    reason:
+      "The desktop app's shell, the computer's folder picker and file manager, a music folder on disk, and Windows " +
+      "taskbar shortcuts.",
   },
   {
     group: "Helper programs",

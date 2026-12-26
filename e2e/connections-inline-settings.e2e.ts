@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -110,10 +111,11 @@ test("Job settings open in a window and retain inherited Main without changing f
   const agents = panel.locator('[data-defaults-tile="agents"]');
   await agents.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
+  await waitForPickerWindow(dialog);
   // The chooser opens on the account of the current pick; a phone shows that pane alone.
   const main = dialog.locator('[data-switcher-pane-models] [data-switcher-entry="inline-main"]');
   const showList = async () => {
+    await waitForPickerWindow(dialog);
     await expect(dialog.locator("[data-switcher-search]")).toBeVisible();
     const back = dialog.locator("[data-switcher-back]");
     if (await back.isVisible()) await back.click();
@@ -149,6 +151,7 @@ test("Job settings open in a window and retain inherited Main without changing f
   });
   await agents.click();
   // The picker reopens where it was left (#10468): a phone closed from the list shows the list, so open Starred.
+  await waitForPickerWindow(dialog);
   const starredPane = dialog.locator('[data-switcher-pane="starred"]');
   if (await starredPane.isVisible()) await starredPane.click();
   await expect(dialog.locator('[data-switcher-section="starred"] [data-switcher-entry="inline-main"]')).toBeVisible();

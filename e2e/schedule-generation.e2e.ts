@@ -1,4 +1,5 @@
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CONVERSATION_SCHEDULE_DAYS, type WeekSchedule } from "@marinara-engine/shared";
@@ -115,10 +116,12 @@ for (const theme of ONE_THEME) {
     };
     try {
       await page.goto("/");
+      await waitForSidebar(page);
       await page.getByRole("button", { name: "Character Schedule Manager", exact: true }).click();
       const manager = page.getByRole("dialog", { name: "Character schedule manager", exact: true });
       await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
       const dialog = page.getByRole("dialog", { name: `Edit ${name} Schedule`, exact: true });
+      await waitForPickerWindow(dialog);
       await dialog.getByText("Schedule AI", { exact: true }).click();
       const weekButton = dialog.getByRole("button", { name: "Adjust week", exact: true });
       await weekButton.click();
@@ -155,6 +158,7 @@ for (const theme of ONE_THEME) {
         .filter({ visible: true })
         .first();
       // A narrow picker opens on one pane; its back button returns to the list of every Model.
+      await waitForPickerWindow(models);
       const back = models.locator("[data-switcher-back]");
       await expect(chosen.or(back).filter({ visible: true }).first()).toBeVisible();
       if (await back.isVisible()) await back.click();
@@ -234,6 +238,7 @@ for (const theme of ONE_THEME) {
 
       newWeekStart = "2026-09-21T00:00:00.000Z";
       await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
+      await waitForPickerWindow(dialog);
       await mondayToggle.click();
       const dayResponse = page.waitForResponse("**/api/conversation/schedule/draft");
       await dialog.getByRole("button", { name: "Regenerate Monday", exact: true }).click();
@@ -244,6 +249,7 @@ for (const theme of ONE_THEME) {
       await expect.poll(async () => (await storedSchedule()).weekStart).toBe(newWeekStart);
 
       await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
+      await waitForPickerWindow(dialog);
       await dialog.getByText("Schedule AI", { exact: true }).click();
       await chooseOption(
         page,
@@ -265,7 +271,7 @@ for (const theme of ONE_THEME) {
       pendingRequest.release!();
       pendingRequest.release = undefined;
       await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
-      await expect(dialog).toBeVisible();
+      await waitForPickerWindow(dialog);
       expect(calls).toHaveLength(1);
       expect((await storedSchedule()).days.Monday?.[0]?.activity).toBe("New Monday");
       cancelledFixture = true;
@@ -293,6 +299,7 @@ for (const theme of ONE_THEME) {
         pendingRequest.release!();
         pendingRequest.release = undefined;
         await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
+        await waitForPickerWindow(dialog);
         await expect(dialog.getByRole("button", { name: "Generate summary", exact: true })).toBeEnabled();
         await mondayToggle.click();
         await expect(dialog.getByRole("textbox", { name: "Monday activity", exact: true })).toHaveValue("New Monday");
@@ -350,6 +357,7 @@ test("Character card schedules explain missing connections and allow manual edit
       }),
     ).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Generate summary", exact: true })).toBeDisabled();
+    await waitForPickerWindow(dialog);
     await dialog.getByText("Schedule AI", { exact: true }).click();
     await expect(dialog.getByRole("button", { name: "Rewrite week", exact: true })).toBeDisabled();
     await page.screenshot({ path: info.outputPath("schedule-empty-connections.png"), animations: "disabled" });

@@ -54,7 +54,7 @@ const NOT_ON_PHONE: ReadonlySet<string> = new Set([
 const PHONE_UPDATES_SECTION: SettingsSectionMeta = {
   id: "updates",
   tab: "advanced",
-  label: "App Version",
+  label: "App version",
   description: "Which version this app runs, and a refresh of the app.",
   descriptionKey: "settings.sections.updates.phoneDescription",
   aliases: ["version", "release", "updates", "refresh app"],
@@ -68,24 +68,59 @@ const APP_ENGINE_SECTION: SettingsSectionMeta = {
   descriptionKey: "settings.sections.appEngine.description",
   aliases: ["switch engine", "change server", "connect", "another device", "address", "remote", "host"],
 };
+/** On a phone's own Engine: what a computer turns on or off in its .env (PhoneSwitches). */
+const PHONE_SWITCHES_SECTIONS: SettingsSectionMeta[] = [
+  {
+    id: "background-requests",
+    tab: "advanced",
+    label: "Background requests",
+    description: "Turn off what Marinara downloads on its own: notices and model lists.",
+    descriptionKey: "settings.backgroundRequests.description",
+    aliases: ["notices", "notice", "security", "model list", "refresh", "privacy", "automatic", "download", "network"],
+  },
+  {
+    id: "custom-script-tools",
+    tab: "advanced",
+    label: "Custom script tools",
+    description: "Let custom tools run a script on this phone.",
+    descriptionKey: "settings.customScriptTools.description",
+    aliases: ["script", "javascript", "function", "functions", "custom tool", "permission", "security", "sandbox"],
+  },
+];
+/**
+ * In the installed desktop app's own window (#11632). Only the server knows whether a page is that, so this is listed
+ * here for every computer, and whatever shows a list leaves it out elsewhere (useHiddenSettings).
+ */
+const SOURCE_MODE_SECTION: SettingsSectionMeta = {
+  id: "source-mode",
+  tab: "advanced",
+  label: "Source mode",
+  description: "Run Marinara Engine from a copy of its source, which Professor Mari can change when you ask her to.",
+  descriptionKey: "settings.sourceMode.description",
+  aliases: ["source code", "professor mari", "developer", "build", "rebuild", "modify", "checkout", "desktop app"],
+};
 const onPhone = (section: SettingsSectionMeta): SettingsSectionMeta[] =>
   NOT_ON_PHONE.has(section.id) ? [] : [section.id === "updates" ? PHONE_UPDATES_SECTION : section];
 
 const inApp = (section: SettingsSectionMeta) => (RUNS_ON_PHONE ? onPhone(section) : [section]);
 const IN_PHONE_APP = RUNS_ON_PHONE || isInPhoneApp();
 
-export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = IN_PHONE_APP
-  ? ALL_SETTINGS_SECTIONS.flatMap((section) =>
-      // The first of the Advanced tab.
-      section.id === "updates" ? [APP_ENGINE_SECTION, ...inApp(section)] : inApp(section),
-    )
-  : ALL_SETTINGS_SECTIONS;
-export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = IN_PHONE_APP
-  ? new Map([
-      [APP_ENGINE_SECTION.id as string, APP_ENGINE_SECTION] as const,
-      ...[...ALL_SECTION_BY_ID].flatMap(([id, section]) => inApp(section).map((kept) => [id, kept] as const)),
-    ])
-  : ALL_SECTION_BY_ID;
+/** The sections only an app has, in front of one that every client has. */
+const appOnlyBefore = (id: string): SettingsSectionMeta[] => {
+  if (!IN_PHONE_APP) return id === "support-diagnostics" ? [SOURCE_MODE_SECTION] : [];
+  // The first of the Advanced tab.
+  if (id === "updates") return [APP_ENGINE_SECTION];
+  return id === "request-timeouts" && RUNS_ON_PHONE ? PHONE_SWITCHES_SECTIONS : [];
+};
+
+export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = ALL_SETTINGS_SECTIONS.flatMap((section) => [
+  ...appOnlyBefore(section.id),
+  ...inApp(section),
+]);
+export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = new Map([
+  ...SETTINGS_SECTIONS.map((section) => [section.id as string, section] as const),
+  ...[...ALL_SECTION_BY_ID].flatMap(([id, section]) => inApp(section).map((kept) => [id, kept] as const)),
+]);
 
 /**
  * Owned here rather than in `ui.store` so this module stays free of store
@@ -2297,8 +2332,11 @@ export const SETTINGS_SEARCHABLE_CONTROLS = RUNS_ON_PHONE
   : ALL_SETTINGS_CONTROLS;
 
 /** Whether this device has the setting at all; the panel leaves out a control or a section that it does not. */
-export const hasSetting = (id: string) =>
-  id === APP_ENGINE_SECTION.id ? IN_PHONE_APP : !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
+export const hasSetting = (id: string) => {
+  if (id === APP_ENGINE_SECTION.id) return IN_PHONE_APP;
+  if (PHONE_SWITCHES_SECTIONS.some((section) => section.id === id)) return RUNS_ON_PHONE;
+  return !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
+};
 
 export function searchSettings(
   query: string,

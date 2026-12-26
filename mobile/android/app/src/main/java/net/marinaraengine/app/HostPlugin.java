@@ -8,18 +8,28 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
+import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
 import android.webkit.HttpAuthHandler;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
 import android.webkit.SslErrorHandler;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebHistoryItem;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -46,6 +56,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -55,6 +66,7 @@ import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import javax.net.ssl.SSLException;
@@ -65,9 +77,11 @@ import javax.net.ssl.SSLException;
  * <p>Capacitor's bridge serves only the app's own origin (https://localhost), where the connect screen runs. The app's
  * capacitor.config.json names no server.url and no allowNavigation, so Bridge.setAllowedOriginRules gives the bridge
  * script and its message listener to that origin alone. The chosen Engine loads into the same web view without the
- * bridge. The web view's pages stay on those two origins: any other page opens in the system browser. The Engine's page
+ * bridge. The web view's pages stay on those two origins: any other page opens in the system browser, but for the pages of
+ * a sign-in that the Engine's own address redirects to (startSigningIn()), which get nothing of the app. The Engine's page
  * gets one narrow channel of its own instead (EngineChannel): saving the files it downloads, and its colors for the
- * system bars. Its microphone requests over https go to Android's permission dialog when they come.
+ * system bars. Its microphone requests over https go to Android's permission dialog when they come. The camera is the
+ * connect screen's alone, for its scanner.
  *
  * <p>The Engine can also be the one on this phone (openInterface()): its interface at InterfaceServer's address on
  * 127.0.0.1, with its files from the APK (InterfaceFiles). Everything above then holds for that origin in place of the
@@ -87,6 +101,7 @@ public class HostPlugin extends Plugin {
      */
     private static final String PAGE_SCHEME = "marinara-engine-app";
 
+    private static final String TAG = "MarinaraHost";
     private static final String BLANK = "about:blank";
     private static final String PREFERENCES = "host";
     private static final String ADDRESS = "address";
@@ -101,7 +116,10 @@ public class HostPlugin extends Plugin {
     private volatile boolean autoConnect;
     /** Why the connect screen is showing: an error code that mobile/connect/strings.mjs explains, or null. */
     private volatile String reason;
-    /** Whether the person asked for another Engine while the one on this phone was theirs: the screen opens its box. */
+    /**
+     * Whether the person asked for another Engine while the one on this phone was theirs, or cancelled a sign-in: the
+     * screen opens its box.
+     */
     private volatile boolean change;
     /** Whether the Engine's page was asked to leave for BLANK (changeEngine()), also when the person then stayed. UI thread. */
     private boolean leaving;
@@ -116,6 +134,12 @@ public class HostPlugin extends Plugin {
     private volatile String device;
     /** Set when the web view switches between the connect screen and the Engine: that page starts a new history. */
     private volatile boolean resetHistory;
+    /** Whether the web view signs in to the Engine on another site (startSigningIn()). Written on the UI thread. */
+    private volatile boolean signingIn;
+    /** Whether that sign-in has yet to show its first page. UI thread. */
+    private boolean firstSignInPage;
+    /** Where the main frame's latest load has come to: the address it asked for, then where each redirect led. */
+    private volatile Uri loading;
 
     /** The connect screen's call that waits for the Engine on this phone to start, or null. UI thread. */
     private PluginCall starting;
@@ -139,8 +163,8 @@ public class HostPlugin extends Plugin {
     private Ask microphone;
     private Ask storage;
     private Ask localNetwork;
-    /** Whether the person answered Android's question about the local network without a yes. UI thread. */
-    private boolean localNetworkRefused;
+    private Ask camera;
+    private SignInBar signInBar;
     /** Whether the Engine's page is light, so the icons of the bars it draws under are dark. UI thread. */
     private boolean lightBars;
     /** Which bars SystemBars last padded the window for (1 the status bar, 2 the navigation bar); -1 before a layout. */
@@ -159,9 +183,11 @@ public class HostPlugin extends Plugin {
         microphone = new Ask(getActivity(), Manifest.permission.RECORD_AUDIO);
         storage = new Ask(getActivity(), Manifest.permission.WRITE_EXTERNAL_STORAGE);
         localNetwork = new Ask(getActivity(), LocalNetwork.PERMISSION);
+        camera = new Ask(getActivity(), Manifest.permission.CAMERA);
         channel = new EngineChannel(this, pageScript());
         if (saved != null && bridgeStaysHome()) channel.attach(saved);
-        getBridge().getWebView().setDownloadListener(channel::onDownloadStart);
+        getBridge().getWebView().setDownloadListener(this::onDownloadStart);
+        signInBar = new SignInBar(getActivity(), getBridge().getWebView(), this::cancelSignIn);
         watchBarPadding();
         // Capacitor sets its own chrome client after the plugins load, so this one goes on right after.
         HostChromeClient chrome = new HostChromeClient(getBridge());
@@ -170,6 +196,10 @@ public class HostPlugin extends Plugin {
         back = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
+                if (signingIn && (firstSignInPage || !canGoBack())) {
+                    cancelSignIn();
+                    return;
+                }
                 if (!canGoBack()) return;
                 if (onHost) getBridge().getWebView().goBack();
                 else getBridge().getWebView().goBackOrForward(-1);
@@ -187,6 +217,9 @@ public class HostPlugin extends Plugin {
     protected void handleOnPause() {
         // The Engine's sign-in cookie lasts a year: write it to disk before Android may stop the app.
         CookieManager.getInstance().flush();
+        // The connect screen's scanner lets go of the camera (scan.mjs). The page is hidden only when Android stops the
+        // activity, which waits for whatever opens in its place, up to 10 seconds.
+        if (!onHost) getBridge().triggerDocumentJSEvent("pause");
     }
 
     @Override
@@ -203,7 +236,12 @@ public class HostPlugin extends Plugin {
         // After a rotation or a switch to dark mode the SystemBars plugin sets its configured style again, in a post on
         // the decor view. Posting twice puts the page's own style back after it.
         View decor = getActivity().getWindow().getDecorView();
-        decor.post(() -> decor.post(this::applyBars));
+        decor.post(() ->
+            decor.post(() -> {
+                signInBar.color();
+                applyBars();
+            })
+        );
     }
 
     /**
@@ -447,6 +485,7 @@ public class HostPlugin extends Plugin {
         reason = null;
         autoConnect = false;
         autoStart = false;
+        stopSigningIn();
         onHost = true;
         resetHistory = true;
         files = own;
@@ -481,9 +520,11 @@ public class HostPlugin extends Plugin {
         reason = onPhone ? null : why;
         phoneReason = !onPhone || why == null ? null : storageFull() ? "storage_full" : "stopped";
         phoneDetail = null;
-        change = why == null && (onPhone || preferences().getBoolean(PHONE, false));
+        change = why == null && (signingIn || onPhone || preferences().getBoolean(PHONE, false));
         autoConnect = false;
         autoStart = false;
+        // The bar and the rules of a sign-in hold until the connect screen has taken its page's place (onPageStarted).
+        if (signingIn) getBridge().getWebView().stopLoading();
         onHost = false;
         resetHistory = true;
         channel.leave();
@@ -505,7 +546,7 @@ public class HostPlugin extends Plugin {
      * the web view asks whether to stay. Then nothing has changed. UI thread.
      */
     void changeEngine() {
-        if (!onHost) {
+        if (!onHost || signingIn) {
             showConnectScreen(null);
             return;
         }
@@ -585,7 +626,7 @@ public class HostPlugin extends Plugin {
         }
     }
 
-    // The system bars, the storage permission and the microphone
+    // The system bars, the permissions and what a page may use
 
     /** Light icons on a dark page, dark icons on a light one, in the status bar and the navigation bar. UI thread. */
     void setLightBars(boolean light) {
@@ -595,12 +636,19 @@ public class HostPlugin extends Plugin {
 
     /**
      * A bar follows the page only where the page draws under it. SystemBars pads the window instead when the page has
-     * no viewport-fit=cover or the WebView is older than 140, and then the bar sits on the app's dark background.
+     * no viewport-fit=cover or the WebView is older than 140, and then the bar sits on the app's dark background. During
+     * a sign-in both follow the phone's scheme, as the app's own bar does, and so does the background.
      */
     private void applyBars() {
         Window window = getActivity().getWindow();
         View decor = window.getDecorView();
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, decor);
+        if (signInBar.showing()) {
+            decor.setBackgroundColor(ContextCompat.getColor(getActivity(), R.color.sign_in_bar));
+            bars.setAppearanceLightStatusBars(signInBar.light());
+            bars.setAppearanceLightNavigationBars(signInBar.light());
+            return;
+        }
         bars.setAppearanceLightStatusBars(lightBars && decor.getPaddingTop() == 0);
         bars.setAppearanceLightNavigationBars(lightBars && decor.getPaddingBottom() == 0);
     }
@@ -627,21 +675,25 @@ public class HostPlugin extends Plugin {
         else storage.then(getContext(), then);
     }
 
-    /**
-     * Asks for Android 17's local network permission, for an address that LocalNetwork.blocks(). Once: after a no the
-     * answer stays no, without Android's dialog, until the person allows it in Android's settings, which holds at once.
-     * Android itself remembers a "Don't allow", and the app remembers a dialog closed with Back until its screen goes.
-     * With the app in the background there is no screen to ask on, and the answer is no for this time. UI thread.
-     */
+    /** Asks for Android 17's local network permission, for an address that LocalNetwork.blocks(). UI thread. */
     void askForLocalNetwork(Consumer<Boolean> then) {
-        boolean refused =
-            localNetworkRefused || getActivity().shouldShowRequestPermissionRationale(LocalNetwork.PERMISSION);
-        if (refused || !getBridge().getApp().isActive()) {
+        askOnce(localNetwork, then);
+    }
+
+    /**
+     * Asks for a permission once: after a no the answer stays no, without Android's dialog, until the person allows it in
+     * Android's settings, which holds at once. Android itself remembers a "Don't allow", and the app remembers a dialog
+     * closed with Back until its screen goes. With the app in the background there is no screen to ask on, and the answer
+     * is no for this time. UI thread.
+     */
+    private void askOnce(Ask ask, Consumer<Boolean> then) {
+        boolean refused = ask.refused || getActivity().shouldShowRequestPermissionRationale(ask.permission);
+        if (!ask.granted(getContext()) && (refused || !getBridge().getApp().isActive())) {
             then.accept(false);
             return;
         }
-        localNetwork.then(getContext(), granted -> {
-            localNetworkRefused = !granted;
+        ask.then(getContext(), granted -> {
+            ask.refused = !granted;
             then.accept(granted);
         });
     }
@@ -652,6 +704,8 @@ public class HostPlugin extends Plugin {
         private final String permission;
         private final ActivityResultLauncher<String> launcher;
         private final List<Consumer<Boolean>> waiting = new ArrayList<>();
+        /** Whether the person answered Android's question without a yes (askOnce()). UI thread. */
+        private boolean refused;
 
         Ask(AppCompatActivity activity, String permission) {
             this.permission = permission;
@@ -664,8 +718,12 @@ public class HostPlugin extends Plugin {
             for (Consumer<Boolean> then : answered) then.accept(granted);
         }
 
+        boolean granted(Context context) {
+            return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED;
+        }
+
         void then(Context context, Consumer<Boolean> then) {
-            if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+            if (granted(context)) {
                 then.accept(true);
                 return;
             }
@@ -676,7 +734,7 @@ public class HostPlugin extends Plugin {
 
     /**
      * Capacitor's chrome client, which also lets the Engine's page use the microphone: over https, or on this phone's own
-     * core, whose page is at 127.0.0.1.
+     * core, whose page is at 127.0.0.1. The camera is for the connect screen's scanner and for no other page.
      */
     private class HostChromeClient extends BridgeWebChromeClient {
 
@@ -686,8 +744,18 @@ public class HostPlugin extends Plugin {
 
         @Override
         public void onPermissionRequest(PermissionRequest request) {
+            if (signingIn) {
+                Log.i(TAG, "Refused a permission during a sign-in");
+                request.deny();
+                return;
+            }
             String[] resources = request.getResources();
             Uri from = request.getOrigin();
+            if (Arrays.asList(resources).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+                if (onHost || resources.length != 1 || !sameOrigin(from, getBridge().getLocalUrl())) request.deny();
+                else askOnce(camera, granted -> answer(request, granted));
+                return;
+            }
             boolean engineMicrophone =
                 onHost &&
                 resources.length == 1 &&
@@ -696,15 +764,109 @@ public class HostPlugin extends Plugin {
                 ("https".equalsIgnoreCase(from.getScheme()) || device != null) &&
                 sameOrigin(from, engine());
             if (!engineMicrophone) {
-                // Capacitor's rules, unchanged: the camera and the microphone for the app's own origin only.
+                // Capacitor's rules, unchanged: the microphone for the app's own origin only.
                 super.onPermissionRequest(request);
                 return;
             }
             // Android asks the user now, unless the app already has the permission or the user said not to ask again.
-            microphone.then(getContext(), granted -> {
-                if (granted) request.grant(resources);
-                else request.deny();
-            });
+            microphone.then(getContext(), granted -> answer(request, granted));
+        }
+
+        private void answer(PermissionRequest request, boolean granted) {
+            if (granted) request.grant(request.getResources());
+            else request.deny();
+        }
+
+        /**
+         * A file field that wants a new photo or video ("capture") gets Android's picker unless the person has allowed the
+         * camera. With the permission in the manifest Capacitor would ask for it here, and after a no the field would get
+         * nothing; another app's camera refuses an app that names the permission and does not have it.
+         */
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> chosen, FileChooserParams asked) {
+            if (signingIn) {
+                Log.i(TAG, "Refused a file field during a sign-in");
+                chosen.onReceiveValue(null);
+                return true;
+            }
+            return super.onShowFileChooser(view, chosen, camera.granted(getContext()) ? asked : new WithoutCapture(asked));
+        }
+
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback answer) {
+            if (signingIn) answer.invoke(origin, false, false);
+            else super.onGeolocationPermissionsShowPrompt(origin, answer);
+        }
+
+        // The dialogs of a sign-in page. Capacitor's name no page and would pass for the app's own; the web view's do.
+
+        @Override
+        public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+            return !signingIn && super.onJsAlert(view, url, message, result);
+        }
+
+        @Override
+        public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+            return !signingIn && super.onJsConfirm(view, url, message, result);
+        }
+
+        @Override
+        public boolean onJsPrompt(WebView view, String url, String message, String text, JsPromptResult result) {
+            return !signingIn && super.onJsPrompt(view, url, message, text, result);
+        }
+
+        /** A sign-in page does not hold the person who leaves it with Cancel or Back. */
+        @Override
+        public boolean onJsBeforeUnload(WebView view, String url, String message, JsResult result) {
+            if (!signingIn) return super.onJsBeforeUnload(view, url, message, result);
+            result.confirm();
+            return true;
+        }
+
+        /** What a sign-in page writes to its console may hold what was typed there: a debug build does not log it. */
+        @Override
+        public boolean onConsoleMessage(ConsoleMessage message) {
+            return signingIn || super.onConsoleMessage(message);
+        }
+    }
+
+    /** What a page's file field asks for, but for the camera. */
+    private static final class WithoutCapture extends WebChromeClient.FileChooserParams {
+
+        private final WebChromeClient.FileChooserParams asked;
+
+        WithoutCapture(WebChromeClient.FileChooserParams asked) {
+            this.asked = asked;
+        }
+
+        @Override
+        public boolean isCaptureEnabled() {
+            return false;
+        }
+
+        @Override
+        public int getMode() {
+            return asked.getMode();
+        }
+
+        @Override
+        public String[] getAcceptTypes() {
+            return asked.getAcceptTypes();
+        }
+
+        @Override
+        public CharSequence getTitle() {
+            return asked.getTitle();
+        }
+
+        @Override
+        public String getFilenameHint() {
+            return asked.getFilenameHint();
+        }
+
+        @Override
+        public Intent createIntent() {
+            return asked.createIntent();
         }
     }
 
@@ -714,6 +876,71 @@ public class HostPlugin extends Plugin {
         } catch (ActivityNotFoundException ignored) {
             // No app opens web pages: the link does nothing.
         }
+    }
+
+    // Signing in on another site
+
+    /**
+     * The Engine's address answered a page load with a redirect to another site: a proxy in front of the Engine wants a
+     * sign-in there first. From here until a page on the Engine's origin has come (onPageStarted), the web view follows
+     * wherever the sign-in leads instead of handing it to the system browser, whose cookies it does not share, and the
+     * app's own bar names the site on screen. Nothing of the app reaches those pages: the bridge and the channel are
+     * bound to other origins, and permissions, file fields and downloads are refused. Nothing but such a redirect gets
+     * here (HostWebViewClient). UI thread.
+     */
+    private void startSigningIn() {
+        Log.i(TAG, "The Engine's address leads to a sign-in on another site");
+        signingIn = true;
+        firstSignInPage = true;
+        back.setEnabled(true);
+    }
+
+    /** The usual rules hold again: a page of the Engine, or the app's own, is there. UI thread. */
+    private void stopSigningIn() {
+        if (!signingIn) return;
+        Log.i(TAG, "The sign-in on another site is over");
+        signingIn = false;
+        signInBar.hide();
+        int background = ContextCompat.getColor(getActivity(), R.color.background);
+        getActivity().getWindow().getDecorView().setBackgroundColor(background);
+        getBridge().getWebView().setBackgroundColor(background);
+        applyBars();
+        back.setEnabled(canGoBack());
+    }
+
+    /** Cancel in the bar, and Back on the first page of a sign-in: the connect screen, its box open. UI thread. */
+    private void cancelSignIn() {
+        if (signingIn && onHost) showConnectScreen(null);
+    }
+
+    /** Names the site of a sign-in in the bar. UI thread. */
+    private void showSignInHost(Uri page) {
+        signInBar.show(page.getHost());
+        applyBars();
+    }
+
+    /** Whether a sign-in page's address gives up the encryption that the Engine's own address has. */
+    private boolean insecure(Uri url) {
+        return "http".equalsIgnoreCase(url.getScheme()) && "https".equalsIgnoreCase(Uri.parse(saved).getScheme());
+    }
+
+    /** Whether the page on screen, and not one that is still loading, is the Engine's. UI thread. */
+    private boolean showsEngine() {
+        WebHistoryItem page = getBridge().getWebView().copyBackForwardList().getCurrentItem();
+        return page != null && sameOrigin(Uri.parse(page.getUrl()), engine());
+    }
+
+    /** The web view's DownloadListener: a file of the Engine's goes on to its channel, and a sign-in page gets none. UI thread. */
+    private void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
+        // A redirect from the Engine's page led to a file, and that page stayed.
+        if (signingIn && showsEngine()) stopSigningIn();
+        if (!signingIn) {
+            channel.onDownloadStart(url, userAgent, contentDisposition, mimeType, contentLength);
+            return;
+        }
+        Log.i(TAG, "Refused a download during a sign-in");
+        // The sign-in is done and led back to a file, which no page of the Engine's is there to ask for.
+        if (onHost && sameOrigin(Uri.parse(url), saved)) getBridge().getWebView().loadUrl(saved + "/");
     }
 
     // The address check
@@ -736,8 +963,9 @@ public class HostPlugin extends Plugin {
      * Whether an Engine answers at an origin. Any HTTP answer below 500 counts: a 401 or 403 means the host wants a
      * sign-in, which the web view then shows. /api/health answers even a device the Engine refuses. A redirect to the
      * same host (http to https, another port) moves the origin, so the web view does not leave it on the first page.
-     * A redirect within the origin (a proxy's sign-in page) counts too. Any other redirect fails: the web view would
-     * send the Engine's first page to the system browser.
+     * A redirect within the origin (a proxy's sign-in page) counts too, and so does one to another site: a proxy wants a
+     * sign-in there first, which the web view shows (startSigningIn()). It may not leave https for that. A redirect that
+     * leads nowhere, or on and on, fails.
      */
     static Check check(String origin) {
         String current = origin;
@@ -755,7 +983,11 @@ public class HostPlugin extends Plugin {
                     current = moved;
                     continue;
                 }
-                if (status >= 300 && status < 400 && !current.equals(moved)) return Check.failed("redirect", 0);
+                if (status >= 300 && status < 400 && !current.equals(moved)) {
+                    URL site = moved == null ? otherSite(current, connection.getHeaderField("Location")) : null;
+                    if (site == null) return Check.failed("redirect", 0);
+                    if (current.startsWith("https:") && site.getProtocol().equals("http")) return Check.failed("sign_in_insecure", 0);
+                }
                 if (status >= 500) return Check.failed("server", status);
                 Check check = new Check();
                 check.origin = current;
@@ -798,6 +1030,19 @@ public class HostPlugin extends Plugin {
             boolean web = to.getProtocol().equals("http") || to.getProtocol().equals("https");
             if (!web || to.getUserInfo() != null || !to.getHost().equalsIgnoreCase(from.getHost())) return null;
             return to.getProtocol() + "://" + to.getAuthority();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** Where a redirect from origin/api/health goes when that is a web address on another host; else null. */
+    static URL otherSite(String origin, String location) {
+        if (location == null) return null;
+        try {
+            URL to = new URL(new URL(origin + "/api/health"), location);
+            boolean web = to.getProtocol().equals("http") || to.getProtocol().equals("https");
+            boolean other = !to.getHost().isEmpty() && !to.getHost().equalsIgnoreCase(new URL(origin).getHost());
+            return web && other && to.getUserInfo() == null ? to : null;
         } catch (IOException e) {
             return null;
         }
@@ -888,6 +1133,16 @@ public class HostPlugin extends Plugin {
             // engine_page.js has told the app of a tap. Nobody else gets the link, another app that takes it neither.
             if (PAGE_SCHEME.equalsIgnoreCase(scheme)) return true;
             boolean web = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+            if (request.isForMainFrame()) {
+                boolean fromEngine = sameOrigin(loading, saved);
+                loading = url;
+                // The Engine's page is still there, and leads elsewhere before a page of the sign-in came.
+                if (signingIn && onHost && !request.isRedirect() && showsEngine()) stopSigningIn();
+                boolean redirected = web && request.isRedirect() && fromEngine && onHost && device == null;
+                boolean away = !sameOrigin(url, saved) && !sameOrigin(url, getBridge().getLocalUrl());
+                if (redirected && away && !signingIn) startSigningIn();
+                if (signingIn) return keepOut(view, request, web);
+            }
             // Frames inside a page load as in a browser (they never get the bridge); so does the Engine itself.
             if (web && (!request.isForMainFrame() || sameOrigin(url, engine()))) return false;
             // Capacitor's own rules for its origin and for other schemes: data: and blob: stay, mailto: and the
@@ -897,15 +1152,44 @@ public class HostPlugin extends Plugin {
             return true;
         }
 
+        /** Where the pages of a sign-in may not go; all other websites open in place. True cancels the load. */
+        private boolean keepOut(WebView view, WebResourceRequest request, boolean web) {
+            Uri url = request.getUrl();
+            // The connect screen is on its way: the page that it replaces goes nowhere else.
+            if (!onHost) return true;
+            // Another app that a sign-in uses opens as from the Engine's page. A page without a site (blob:, data:) has no
+            // name for the bar.
+            boolean nameless = "blob".equalsIgnoreCase(url.getScheme()) || "data".equalsIgnoreCase(url.getScheme());
+            if (!web) return nameless || super.shouldOverrideUrlLoading(view, request);
+            if (sameOrigin(url, getBridge().getLocalUrl())) return true;
+            if (insecure(url)) {
+                view.post(() -> showConnectScreen("sign_in_insecure"));
+                return true;
+            }
+            if (firstSignInPage) showSignInHost(url);
+            return false;
+        }
+
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            if (request.isForMainFrame()) loading = request.getUrl();
+            if (signingIn && onHost) {
+                // shouldOverrideUrlLoading() is not asked about a form's POST, nor about what a page loads besides pages.
+                boolean leaks = request.isForMainFrame() && insecure(request.getUrl());
+                if (leaks) view.post(() -> showConnectScreen("sign_in_insecure"));
+                if (leaks || sameOrigin(request.getUrl(), getBridge().getLocalUrl())) {
+                    // No content: a page load ends, and the page that started it stays.
+                    InputStream nothing = new ByteArrayInputStream(new byte[0]);
+                    return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", null, nothing);
+                }
+            }
             // The interface on this phone's core: its files, and no other address on this device but the app's own page.
             InterfaceFiles own = files;
             boolean appPage = request.isForMainFrame() && sameOrigin(request.getUrl(), getBridge().getLocalUrl());
             WebResourceResponse answer = own == null || appPage ? null : own.answer(request);
             if (answer != null) return answer;
             // Page loads under /api/ in the main frame, which may answer with a file that works once (EngineChannel).
-            WebResourceResponse engine = onHost ? channel.intercept(request) : null;
+            WebResourceResponse engine = onHost && !signingIn ? channel.intercept(request) : null;
             return engine != null ? engine : super.shouldInterceptRequest(view, request);
         }
 
@@ -915,21 +1199,53 @@ public class HostPlugin extends Plugin {
             // The Engine's page did not load: the connect screen explains why, never the web view's error page.
             // ERR_ABORTED is a load that another navigation replaced, not a failure.
             boolean aborted = String.valueOf(error.getDescription()).contains("ERR_ABORTED");
-            if (request.isForMainFrame() && onHost && !aborted && sameOrigin(request.getUrl(), engine())) {
-                showConnectScreen(reasonFor(error.getErrorCode()));
-            }
+            if (!request.isForMainFrame() || !onHost || aborted) return;
+            if (sameOrigin(request.getUrl(), engine())) showConnectScreen(reasonFor(error.getErrorCode()));
+            else if (signingIn) showConnectScreen("sign_in_failed");
         }
 
         @Override
         public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
             // The app never loads past a certificate the system does not trust, and has no way to accept one.
             handler.cancel();
-            if (onHost && sameOrigin(Uri.parse(error.getUrl()), engine())) showConnectScreen("certificate");
+            Uri url = Uri.parse(error.getUrl());
+            if (onHost && sameOrigin(url, engine())) showConnectScreen("certificate");
+            else if (onHost && signingIn && url.equals(loading)) showConnectScreen("sign_in_failed");
         }
 
         @Override
         public void onReceivedHttpAuthRequest(WebView view, HttpAuthHandler handler, String host, String realm) {
             askForSignIn(handler, host, realm);
+        }
+
+        /** A new page is in the main frame. The web view does not call this for a page's own change of its address. */
+        @Override
+        public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            super.onPageStarted(view, url, favicon);
+            if (!signingIn) return;
+            Uri page = Uri.parse(url);
+            if (sameOrigin(page, onHost ? saved : getBridge().getLocalUrl())) {
+                if (onHost) {
+                    // The history starts here again: Back from the Engine's page does not lead into the sign-in.
+                    resetHistory = true;
+                    // The proxy's cookie outlives the app from now on, as in a browser.
+                    CookieManager.getInstance().flush();
+                }
+                stopSigningIn();
+            } else if (onHost && insecure(page)) {
+                showConnectScreen("sign_in_insecure");
+            } else if (onHost) {
+                // As in a browser: a page that names no background of its own may count on white under its black text.
+                view.setBackgroundColor(Color.WHITE);
+                if (page.getHost() != null) showSignInHost(page);
+            }
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            // The way to the sign-in was broken off, and the Engine's page stayed.
+            if (signingIn && onHost && !sameOrigin(Uri.parse(url), saved) && showsEngine()) stopSigningIn();
         }
 
         @Override
@@ -944,7 +1260,13 @@ public class HostPlugin extends Plugin {
                 resetHistory = false;
                 view.clearHistory();
             }
-            back.setEnabled(canGoBack());
+            if (signingIn && firstSignInPage && onHost && !sameOrigin(Uri.parse(url), saved)) {
+                // What was before the sign-in is no way back: Back from its first page cancels it.
+                firstSignInPage = false;
+                view.clearHistory();
+                channel.leave();
+            }
+            back.setEnabled(signingIn || canGoBack());
         }
     }
 }

@@ -4,6 +4,7 @@ import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { BACKUP_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { startSseKeepalive } from "./generate/sse.js";
 import { safeCompareString } from "../utils/security.js";
+import { getProfileImportJsonLimitSetting } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 import { getDataDir } from "../utils/data-dir.js";
 import { acquirePackageMigrationLock } from "../platform/package-file-store.js";
@@ -55,7 +56,7 @@ import {
   type ProfileImportProgress,
 } from "../services/backup/profile-import.js";
 import { PROFILE_IMPORT_TAGS_HEADER } from "../services/backup/profile-rows.js";
-import { type ProfileImportWrites } from "../services/backup/safety-copies.js";
+import { type ProfileImportAdditions } from "../services/backup/safety-copies.js";
 
 // Moved to services/backup; kept here for the callers that import them from this file.
 export {
@@ -163,10 +164,6 @@ async function sendNativeProfileJsonExport(app: FastifyInstance, reply: FastifyR
 async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImportInput> {
   const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
   if (!contentType.includes("multipart/form-data")) {
-    const contentLength = Number(req.headers["content-length"] ?? 0);
-    if (Number.isFinite(contentLength) && contentLength > PROFILE_IMPORT_BODY_LIMIT_BYTES) {
-      throw new ProfileImportRequestError("Profile import JSON exceeds the upload limit.");
-    }
     const envelope = req.body as ExportEnvelope;
     return { envelope };
   }
@@ -447,7 +444,7 @@ export async function backupRoutes(app: FastifyInstance) {
     let importInput: ProfileImportInput | undefined;
     let retainInputForPreview = false;
     /** Undo: what the last import added (not in its safety copy), removed along with putting rows back. */
-    let undoRemovals: ProfileImportWrites | null = null;
+    let undoRemovals: ProfileImportAdditions | null = null;
     try {
       // Keep an Undo archive available until its reader has finished. Read uploads outside the lock.
       if (undo) release = await acquirePackageMigrationLock(getDataDir());
@@ -478,6 +475,8 @@ export async function backupRoutes(app: FastifyInstance) {
         }
         importInput = previewInput;
       } else {
+        // Before the upload is written: a phone that is nearly full may not have room for both copies (#11575).
+        if (previewOnly) await profileImportPreviews.discard();
         try {
           importInput = await readProfileImportRequest(req);
         } catch (err) {
@@ -504,7 +503,7 @@ export async function backupRoutes(app: FastifyInstance) {
       const { warnings, totalItems } = plan;
 
       if (plan.preview) {
-        const previewToken = profileImportPreviews.keep(importInput);
+        const previewToken = await profileImportPreviews.keep(importInput);
         retainInputForPreview = true;
         return {
           success: true,
@@ -601,7 +600,14 @@ export async function backupRoutes(app: FastifyInstance) {
   ) => {
     const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
     if (contentType.includes("multipart/form-data")) return payload;
-    return limitUploadBody(payload, PROFILE_IMPORT_BODY_LIMIT_BYTES, "Profile import JSON exceeds the upload limit.");
+    const configured = getProfileImportJsonLimitSetting();
+    const limitBytes = Number.isFinite(configured) && configured > 0 ? configured : PROFILE_IMPORT_BODY_LIMIT_BYTES;
+    const message = "Profile import JSON exceeds the upload limit.";
+    // A body whose stated length is above the limit is refused before any of it is read.
+    if (Number(req.headers["content-length"]) > limitBytes) {
+      throw Object.assign(new Error(message), { statusCode: 413 });
+    }
+    return limitUploadBody(payload, limitBytes, message);
   };
   app.post(
     "/import-profile",

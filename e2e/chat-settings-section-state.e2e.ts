@@ -3,6 +3,7 @@
 // body, and a moved section must still save what it shows.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
@@ -529,6 +530,7 @@ test("Chat settings links and unlinks chats from every mode", async ({ page, req
         `the Conversation picker leaves out ${hidden}: itself, other conversations and linked chats`,
       ).toHaveCount(0);
     }
+    await waitForPickerWindow(conversationPicker);
     await questOption.click();
     await expect(conversationPicker).toHaveCount(0);
     await expect.poll(() => readConnectedChatId(request, conversationId)).toBe(roleplayId);
@@ -579,6 +581,7 @@ test("Chat settings links and unlinks chats from every mode", async ({ page, req
         `the Roleplay picker leaves out ${hidden}: Game chats and linked chats`,
       ).toHaveCount(0);
     }
+    await waitForPickerWindow(roleplayPicker);
     await talkFromRoleplay.click();
     await expect.poll(() => readConnectedChatId(request, roleplayId)).toBe(conversationId);
     await expect.poll(() => readConnectedChatId(request, conversationId)).toBe(roleplayId);
@@ -609,6 +612,7 @@ test("Chat settings links and unlinks chats from every mode", async ({ page, req
         `the Game picker leaves out ${hidden}: Roleplay chats and linked chats`,
       ).toHaveCount(0);
     }
+    await waitForPickerWindow(gamePicker);
     await talkOption.click();
     await expect.poll(() => readConnectedChatId(request, gameId)).toBe(conversationId);
     // The section re-renders as linking lands, so retry until it shows the linked chat.
@@ -690,6 +694,7 @@ test("Chat settings applies the persona to earlier messages from the shared pick
     await expect(unassigned).toHaveAttribute("aria-current", "true");
     const all = picker.locator("[data-pick-row]").filter({ hasText: "All user messages in this chat" });
     await expect(all).toContainText("2");
+    await waitForPickerWindow(picker);
     await all.click();
     await expect(all).toHaveAttribute("aria-current", "true");
     await picker.getByRole("button", { name: /^Update 2/u }).click();
@@ -711,11 +716,13 @@ test("Chat settings applies the persona to earlier messages from the shared pick
 
     // "Messages sent as" picks the persona in a Select inside the window; its own picker closes first on a pick.
     await reassign.click();
+    await waitForPickerWindow(picker);
     await picker.locator("[data-pick-row]").filter({ hasText: "Messages sent as" }).click();
     const sentAs = picker.getByRole("combobox", { name: /^Messages sent as…(?::|$)/u });
     await expect(sentAs).toContainText("Reassign Hero (2)");
     await sentAs.click();
     const personas = page.getByRole("dialog", { name: "Messages sent as…", exact: true });
+    await waitForPickerWindow(personas);
     await personas.locator("[data-pick-row]").filter({ hasText: "Reassign Hero (2)" }).click();
     await expect(personas).toHaveCount(0);
     await expect(picker).toBeVisible();

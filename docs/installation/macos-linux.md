@@ -1,5 +1,7 @@
 # macOS / Linux Installation Guide
 
+> **Note:** For a new install, use the [desktop app](desktop-app.md). It needs no Node.js, Git or browser, and it can copy your data from an install you already have. The `start.sh` launcher still works in this release, and a later release removes it. The [manual setup](#manual-setup-without-the-launcher) stays.
+
 Install Marinara Engine on a Mac or a Linux computer and start it with the `start.sh` launcher. Marinara then runs on your own computer.
 
 ## Before you start
@@ -186,6 +188,7 @@ For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 ## Related guides
 
 - [Marinara Engine Installation](../INSTALLATION.md)
+- [Desktop App Installation Guide](desktop-app.md)
 - [Upgrading Marinara Engine](../UPGRADING.md)
 - [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md)
 - [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md)

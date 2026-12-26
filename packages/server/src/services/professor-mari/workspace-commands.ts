@@ -15,6 +15,7 @@ import type { FastifyInstance } from "fastify";
 import { executeMariDecisionAction, withMariDecisionContext } from "./decision-authoring.js";
 import {
   getDataDir,
+  getEngineSourceRoot,
   getFileStorageDir,
   getMonorepoRoot,
   getPort,
@@ -33,10 +34,16 @@ import {
   searchCanonicalDocumentation,
 } from "./documentation-tools.js";
 import { type MariPermissionsMode } from "@marinara-engine/shared";
-import type { MariWorkspaceActionResult, MariDependencyTarget, MariWorkspaceTraceItem } from "@marinara-engine/shared";
+import type {
+  MariDbCommandResult,
+  MariDependencyTarget,
+  MariWorkspaceActionResult,
+  MariWorkspaceTraceItem,
+} from "@marinara-engine/shared";
 import { getMariDbService, normalizeAppDataActionName, probeAppDataCall } from "../mari-db/mari-db.service.js";
 import { collectArgumentNotes } from "../mari-db/tool-error.js";
 import { parseDirectMariArgv } from "./mari-argv.js";
+import { executeSourceCli, isSourceMode, isSourceRebuildArgv, refuseWhileAppBuilds } from "./source-mode-cli.js";
 import { mariWorkspaceSessionId } from "./mari-session.js";
 import {
   elideDataUrls,
@@ -62,6 +69,8 @@ import {
   bashCommandWritesBuildOutput,
   INSTALLED_APP_COMMAND_REFUSAL,
   isPackageManagerMutationCommand,
+  SOURCE_MODE_CHECK_REFUSAL,
+  SOURCE_MODE_DEPENDENCY_REFUSAL,
   WorkspaceChangeReviewService,
   workspacePathAccessPolicy,
 } from "./workspace-change-review.service.js";
@@ -114,6 +123,7 @@ import {
   prependPathEntry,
   windowsShellCompatibilityIssue,
   workspaceMutationTargetForPath,
+  workspacePlaceOf,
 } from "../../platform/workspace-paths.js";
 import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -278,12 +288,15 @@ export function skillGateRefusal(
 export class WorkspaceCommands {
   // #11270: the installed app has no program files (its folder holds the build and every update replaces it), so her
   // workspace there is its data folder, where workspaceMutationTargetForPath opens only the folders she adds files to.
-  workspaceRoot = getHostCapabilities().sourceCheckout ? getMonorepoRoot() : resolve(getDataDir());
+  // #11632: in source mode it is the app's copy of the source, and those folders stay in her reach beside it.
+  workspaceRoot = getEngineSourceRoot() ?? resolve(getDataDir());
   readonly workspaceChangeReviews = new WorkspaceChangeReviewService(this.workspaceRoot);
   // Professor Mari is the only untrusted workspace writer. Serialize all of
   // her mutations so path validation and the operation cannot overlap another
   // agent mutation; user and host processes remain outside this sandbox boundary.
   private workspaceMutationTail: Promise<void> = Promise.resolve();
+  /** Tells the desktop app that a run of hers is over, by the run's signal: it waits for that to restart the Engine. */
+  private readonly saidToApp = new Map<AbortSignal, Array<() => void>>();
   /** Handbook skills read (or gated once) per Mari chat session; see skillGateRefusal. */
   private readonly skillsSeenBySession = new Map<string, Set<string>>();
 
@@ -296,6 +309,12 @@ export class WorkspaceCommands {
     private readonly app: FastifyInstance,
     private readonly getRun: () => WorkspaceRunScope,
   ) {}
+
+  /** This run is over and saved, so the app may restart the Engine for what she asked it in the run (#11632). */
+  runEnded(signal: AbortSignal) {
+    for (const said of this.saidToApp.get(signal) ?? []) said();
+    this.saidToApp.delete(signal);
+  }
 
   setWorkspaceRoot(workspaceRoot: string) {
     this.workspaceRoot = resolve(workspaceRoot);
@@ -504,6 +523,10 @@ export class WorkspaceCommands {
     command: WorkspaceCommandCall,
     signal: AbortSignal,
   ): Promise<WorkspaceCommandExecution | string> {
+    if (["edit", "write", "copy", "move", "remove"].includes(command.name)) {
+      await refuseWhileAppBuilds();
+      signal.throwIfAborted();
+    }
     switch (command.name) {
       case "docs_search": {
         const query = stringArg(command.arguments, "query");
@@ -566,9 +589,12 @@ export class WorkspaceCommands {
     return workspaceMutationTargetForPath(this.workspaceRoot, inputPath, options);
   }
 
+  private placeOf(absolute: string) {
+    return workspacePlaceOf(this.workspaceRoot, absolute);
+  }
+
   private displayPath(absolute: string) {
-    const rel = relative(this.workspaceRoot, absolute) || ".";
-    return normalizeSlashPath(rel);
+    return normalizeSlashPath(relative(this.placeOf(absolute), absolute) || ".");
   }
 
   private storageTableReadWarning(absolute: string): string | null {
@@ -652,7 +678,7 @@ export class WorkspaceCommands {
         if (files.length >= limit) return;
         if (entry.isDirectory && SKIPPED_DIRS.has(entry.name)) continue;
         const absolute = join(dir, entry.name);
-        if (workspacePathAccessPolicy(this.workspaceRoot, absolute) === "forbidden") continue;
+        if (workspacePathAccessPolicy(this.placeOf(absolute), absolute) === "forbidden") continue;
         if (entry.isDirectory) await visit(absolute);
         else if (entry.isFile) files.push(absolute);
       }
@@ -683,7 +709,7 @@ export class WorkspaceCommands {
     const pattern = glob || "**/*";
     const patterns = pattern.startsWith("**/") ? [pattern, pattern.slice(3)] : [pattern];
     // Two texts per file: its path in the workspace, then its name.
-    const texts = files.flatMap((file) => [normalizeSlashPath(relative(this.workspaceRoot, file)), basename(file)]);
+    const texts = files.flatMap((file) => [normalizeSlashPath(relative(this.placeOf(file), file)), basename(file)]);
     const matched = new Set<number>();
     for (const candidate of patterns) {
       for (const index of this.patternMatches(globToRegExp(candidate), texts, `glob ${glob}`, budget)) {
@@ -935,16 +961,17 @@ export class WorkspaceCommands {
     const command = stringArg(args, "command");
     if (!command.trim()) throw new Error("bash requires command");
     const directMariArgv = parseDirectMariArgv(command, this.workspaceRoot);
-    const { sourceCheckout, mariWorkspace } = getHostCapabilities();
+    const { engineSource, mariWorkspace } = getHostCapabilities();
     // #11270: the installed app has no program files, so a mari command sent alone is all that runs there. A phone has
     // no shell either and refuses the same. There a plain shell command and mari code count as not available on the
     // device, while a mari command mixed with other shell text only has to be sent again alone.
-    if (!sourceCheckout && (!directMariArgv || directMariArgv[0] === "code")) {
+    if (!engineSource && (!directMariArgv || directMariArgv[0] === "code")) {
       throw mariWorkspace || (!directMariArgv && /\bmari\s/.test(command))
         ? new Error(INSTALLED_APP_COMMAND_REFUSAL)
         : new NotAvailableOnDeviceError("That command", INSTALLED_APP_COMMAND_REFUSAL);
     }
     if (isPackageManagerMutationCommand(command)) {
+      if (isSourceMode()) throw new Error(SOURCE_MODE_DEPENDENCY_REFUSAL);
       throw new Error(
         "Raw package-manager installs are blocked, including cached installs. Use the dependency tool so the user can approve an exact public npm version and integrity.",
       );
@@ -957,6 +984,7 @@ export class WorkspaceCommands {
     if (storageTableJsonIssue) throw new Error(storageTableJsonIssue);
     const codeCheck = directMariArgv !== null && isMariCodeCheckArgv(directMariArgv);
     if (directMariArgv && !codeCheck) return this.commandMariDirect(command, directMariArgv, signal);
+    if (codeCheck && isSourceMode()) throw new Error(SOURCE_MODE_CHECK_REFUSAL);
     const sandboxStatus = codeCheck ? getWorkspaceShellSandboxStatus() : null;
     if (sandboxStatus && !sandboxStatus.available) {
       throw new Error(
@@ -985,6 +1013,7 @@ export class WorkspaceCommands {
     // workspace without watching Stop, so on a phone the refusal could take minutes and Stop waited for it.
     const shellSandbox = getWorkspaceShellSandboxStatus();
     if (!shellSandbox.available) throw new Error(workspaceShellRefusal(shellSandbox.reason));
+    await refuseWhileAppBuilds();
     // #5786: the deny list is spawn-time-only, so a command can create a NEW
     // sensitive-by-name file no rule covers. Fingerprint the sensitive set
     // before the run; whatever changed unreviewed afterwards is reverted and
@@ -1215,7 +1244,9 @@ export class WorkspaceCommands {
 
   private async commandDependency(args: Record<string, unknown>): Promise<string> {
     // #11270: the installed app has no manifest or lockfile, and every update replaces its libraries.
-    if (!getHostCapabilities().sourceCheckout) throw new Error(INSTALLED_APP_COMMAND_REFUSAL);
+    if (!getHostCapabilities().sourceCheckout) {
+      throw new Error(isSourceMode() ? SOURCE_MODE_DEPENDENCY_REFUSAL : INSTALLED_APP_COMMAND_REFUSAL);
+    }
     const approval = await this.workspaceChangeReviews.requestDependencyInstall({
       packageName: stringArg(args, "packageName"),
       version: stringArg(args, "version") || "latest",
@@ -1254,17 +1285,32 @@ export class WorkspaceCommands {
       const equals = token.indexOf("=");
       if (!DIRECT_MARI_TEXT_FILE_FLAGS.has(equals > 0 ? token.slice(0, equals) : token)) continue;
       const value = equals > 0 ? token.slice(equals + 1) : argv[index + 1];
-      if (value && (equals > 0 || !value.startsWith("--"))) this.resolveMariCommandFile(value);
+      if (!value || (equals < 0 && value.startsWith("--"))) continue;
+      const file = this.resolveMariCommandFile(value);
+      // In source mode a name can lead to the data folder: the CLI reads the file that was checked.
+      if (isSourceMode())
+        argv[equals > 0 ? index : index + 1] = `${equals > 0 ? token.slice(0, equals + 1) : ""}${file}`;
     }
-    const result = await getMariDbService(this.app.db).executeCli({
-      argv,
-      command,
-      cwd: this.workspaceRoot,
-      sessionId: this.runSessionId(),
-      // mari images takes an asset id, app URL, data URL or file for its source; the same rule covers the file.
-      resolveReadPath: (path) => this.resolveMariCommandFile(path),
-      signal,
-    });
+    const result: MariDbCommandResult =
+      argv[0] === "source" || isSourceRebuildArgv(argv)
+        ? {
+            mode: "read",
+            command,
+            ...(await executeSourceCli(argv, {
+              signal,
+              onSaid: (said) => void this.saidToApp.set(signal, [...(this.saidToApp.get(signal) ?? []), said]),
+              waitsForApproval: this.workspaceChangeReviews.getPendingApprovals().length > 0,
+            })),
+          }
+        : await getMariDbService(this.app.db).executeCli({
+            argv,
+            command,
+            cwd: this.workspaceRoot,
+            sessionId: this.runSessionId(),
+            // mari images takes an asset id, app URL, data URL or file for its source; the same rule covers the file.
+            resolveReadPath: (path) => this.resolveMariCommandFile(path),
+            signal,
+          });
     // A failed read can carry both an error and an output; the error is the part the model needs.
     const printable =
       isRecord(result) && "output" in result && !("summary" in result)

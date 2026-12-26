@@ -20,7 +20,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { driver, forwardDriver, ROAD, SOCKETS } from "./emulator-kit.mjs";
+import { driver, forwardDriver, installApp, pidOf, ROAD, SOCKETS } from "./emulator-kit.mjs";
 import { GZIP_TEXT, TLS_NAME, pattern, sha256, startCheckServer } from "./http-check-server.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
@@ -94,7 +94,7 @@ async function deadPort() {
  * @param {string} origin @param {number} port
  */
 async function openWebView(origin, port) {
-  const pid = await waitFor("the app's process", () => adb("shell", "pidof", PACKAGE));
+  const pid = await waitFor("the app's process", pidOf);
   adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
   /** @type {{ type: string, webSocketDebuggerUrl: string }} */
   const target = await waitFor(`the page at ${origin}`, async () => {
@@ -403,8 +403,7 @@ step(
 );
 
 step(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 adb("shell", "am", "start", "-W", "-n", ACTIVITY, "--es", "core", "check");
 const page = await openWebView(CORE_ORIGIN, 9334);
 await waitFor("the core's check page", () =>

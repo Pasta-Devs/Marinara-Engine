@@ -5,12 +5,14 @@ import {
   gameRouteMarinaraJoinBodySchema,
   gameRouteSetupConfigSchema,
   gameRouteSetupSchema,
+  narratedFightOn,
   normalizeCharacterLookupName,
   parseGmTags,
   readMarinaraCardClassic,
   readWorldSnapshot,
   resolveMessageWeatherAction,
   type GameActiveState,
+  type GameCombatStateSnapshot,
   type GameNpc,
   type GameSetupConfig,
   type HudWidget,
@@ -31,6 +33,7 @@ import { processReputationActions } from "../game/reputation.service.js";
 import { gameWeatherNow } from "../game/world-weather.service.js";
 import { validateTransition } from "../game/state-machine.service.js";
 import { gameStyleWorldIssue } from "../game/game-world.service.js";
+import { gameTellsFights } from "../game/ruleset-registry.service.js";
 import { parseChatCharacterIds, parseMeta } from "../game/game-chat-records.js";
 import { flushRoomGameFinish, pendingGameReply, savedGameMessage } from "./pending-game-reply.js";
 import { record } from "./room-projection.js";
@@ -269,7 +272,8 @@ export async function applyRoomGameTurn(
     ? metadata.multiplayerGameAppliedMessages.filter((id): id is string => typeof id === "string")
     : [];
   if (appliedIds.includes(message.id)) return { applied: false };
-  const tags = parseGmTags(message.content);
+  const tellsFights = await gameTellsFights(metadata, tx);
+  const tags = parseGmTags(message.content, { lastState: tellsFights });
   const previousState = (metadata.gameActiveState as GameActiveState) || "exploration";
   const nextState =
     tags.stateChange && ["exploration", "dialogue", "combat", "travel_rest"].includes(tags.stateChange)
@@ -319,6 +323,19 @@ export async function applyRoomGameTurn(
       combatEncounter: tags.combatEncounter,
     },
   };
+  // A narrated fight opens no battle screen on the host, so its save, which keeps the style it started with, is made
+  // here, and goes when the fight ends.
+  if (tellsFights && nextState === "combat" && !narratedFightOn(metadata)) {
+    patch.gameCombatState = {
+      party: [],
+      enemies: [],
+      itemEffects: [],
+      mechanics: [],
+      dialogueCues: [],
+      startMessageId: message.id,
+      combatStyle: "narrated",
+    } satisfies GameCombatStateSnapshot;
+  } else if (nextState !== "combat" && narratedFightOn(metadata)) patch.gameCombatState = null;
   // The host may never mount GameSurface for this turn. Apply a welcome once, under
   // the round claim, only to the card of a seated guest who played this round.
   for (const join of tags.mrpgJoins) {

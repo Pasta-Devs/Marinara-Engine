@@ -2,15 +2,17 @@
 // call a platform module whose web version refuses are built through the phone build's switch, as the phone builds
 // them, and run on the host router: a refused action answers 501 with its reason, /api/health answers without the
 // memory it cannot read, a refused write keeps nothing in memory, and nothing in the saved data is switched off or
-// rolled back because the device lacks a feature. None of it logs a warning or an error. The phone's files
-// (platform-web/device-files.ts) run on an in-memory backend that starts with this test's data folder; the platform
-// modules without a web version stay Node's and use that folder on disk.
+// rolled back because the device lacks a feature. Third-party extensions are refused with the client's own sentence
+// about where they work, and a browser extension of Professor Mari's runs. None of it logs a warning or an error. The
+// phone's files (platform-web/device-files.ts) run on an in-memory backend that starts with this test's data folder;
+// the platform modules without a web version stay Node's and use that folder on disk.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import catalog from "../../../packages/client/src/localization/locales/en.json" with { type: "json" };
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
@@ -185,6 +187,7 @@ const shell = await buildForPhone(
     packageRuntime: "services/capability-packages/capability-module-runtime.service.ts",
     extensions: "services/extensions/personal-extension-storage.service.ts",
     extensionRuntime: "services/extensions/personal-server-extension-runtime.ts",
+    importSecurity: "services/backup/profile-import-security.ts",
   },
 );
 await shell.deviceFiles.openDeviceFiles(MemoryBackend.fromFolder(dataDir), dataDir);
@@ -254,6 +257,11 @@ function inInstalledApp<T>(read: () => T): T {
     delete process.env.MARINARA_PACKAGED_APP;
   }
 }
+
+/** What the client says of third-party extensions on a phone, from its catalog, with the labels it puts in. */
+const extensionsOnPhone = catalog["settings.externalExtensions.onPhone"]
+  .replace("{{section}}", catalog["settings.sections.appEngine.title"])
+  .replace("{{control}}", catalog["settings.sections.appEngine.connect"]);
 
 const tinyPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 const invite = (() => {
@@ -592,6 +600,81 @@ try {
           assert.equal(stored.status, "active");
           assert.notEqual(stored.readiness, "error");
           assert.equal(stored.error, null);
+        }),
+    },
+    {
+      name: "third-party extensions are refused on a phone with where they work, in the client's words",
+      run: () =>
+        quietly(async () => {
+          assert.doesNotMatch(extensionsOnPhone, /\{\{|\.env/u);
+          const refusal = {
+            status: 501,
+            json: { error: extensionsOnPhone, code: "ERR_NOT_AVAILABLE_ON_DEVICE" },
+          };
+          const extensions = "/api/personal-extensions";
+          const policy = `${extensions}/policy/external`;
+          assert.deepEqual(await ask("PATCH", policy, { enabled: true }), refusal);
+          assert.deepEqual(await ask("POST", extensions, { name: "Third party", js: "1;" }), refusal);
+          const storage = phone.extensions.createPersonalExtensionsStorage(db);
+          const external = await storage.create({ name: "Third party", runtime: "client", js: "1;" });
+          assert.deepEqual(
+            await ask("POST", `${extensions}/${external.id}/approve`, {
+              contentHash: external.contentHash,
+              acknowledgeSandboxedCode: true,
+            }),
+            refusal,
+          );
+          assert.equal((await storage.getById(external.id)).enabled, false);
+          assert.equal(
+            (await ask("GET", extensions)).json.some((one: Any) => one.id === external.id),
+            false,
+          );
+          // Both gates are as they were, and closing the one a person has still answers.
+          const closed = await ask("PATCH", policy, { enabled: false });
+          assert.equal(closed.status, 200);
+          assert.equal(closed.json.externalExtensionsEnvEnabled, false);
+          assert.equal(closed.json.externalExtensionsEnabled, false);
+          // A backup's extensions count as third-party ones, so the import says it too.
+          const warnings: Any[] = [];
+          phone.importSecurity.addProfileImportSecurityWarnings(warnings, {
+            connectionsQuarantined: 0,
+            customToolsQuarantined: 0,
+            mariInstructionsQuarantined: 0,
+            personalExtensionsQuarantined: 2,
+            customThemesQuarantined: 0,
+          });
+          assert.deepEqual(
+            warnings.map((warning) => warning.message),
+            [`2 personal extensions will be imported disabled and count as third-party ones. ${extensionsOnPhone}`],
+          );
+        }),
+    },
+    {
+      name: "a browser extension Professor Mari made is approved, listed and served on a phone",
+      run: () =>
+        quietly(async () => {
+          const made = await mariStep("app_data", {
+            action: "personal_extension.create",
+            name: "Panel",
+            runtime: "client",
+            js: "marinara.log.info('hi');",
+            apply: true,
+          });
+          assert.equal(made.result.success, true, made.result.output);
+          const extensions = "/api/personal-extensions";
+          const draft = (await ask("GET", extensions)).json.find((one: Any) => one.name === "Panel");
+          assert.equal(draft.enabled, false);
+          const approved = await ask("POST", `${extensions}/${draft.id}/approve`, {
+            contentHash: draft.contentHash,
+            acknowledgeSandboxedCode: true,
+          });
+          assert.equal(approved.status, 200, JSON.stringify(approved.json));
+          assert.equal(approved.json.enabled, true);
+          const [running] = (await ask("GET", `${extensions}/runtime/client`)).json;
+          assert.equal(running.id, draft.id);
+          const page = await app.inject({ method: "GET", url: running.runtimeUrl, remoteAddress: "127.0.0.1" });
+          assert.equal(page.statusCode, 200);
+          assert.match(page.body, /marinara\.log\.info/u);
         }),
     },
     {

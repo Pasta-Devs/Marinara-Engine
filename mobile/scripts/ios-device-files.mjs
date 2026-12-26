@@ -189,6 +189,7 @@ const STAND_IN_CORE = `let files;
 export const provideHostSettings = () => {};
 export const provideHostHttp = () => {};
 export const provideShippedFiles = () => {};
+export const provideScriptWorker = () => {};
 export const openDeviceFiles = (given) => void (files = given);
 export async function startCore() {
   await files.write("qc-worker.bin", new Uint8Array(100000).fill(7));
@@ -628,6 +629,8 @@ const asked = [];
 /** The same with the time, and what each page said while it ran: for a page that never tells its results. @type {string[]} */
 const seen = [];
 const saw = (/** @type {string} */ text) => seen.push(`${new Date().toISOString().slice(11, 23)} ${text}`);
+/** The pages whose script has run. @type {Set<string>} */
+const ran = new Set();
 /**
  * What a page without the key tries, as a function's text: calls that list, make and write, and other kinds of request.
  * @param {string} key the real key, for a page in another web view
@@ -682,6 +685,7 @@ const site = createServer((request, response) => {
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
       const who = String(url.searchParams.get("who"));
+      ran.add(who);
       saw(`${who} at ${url.pathname}: ${body}`);
       if (url.pathname === "/told") told.set(who, JSON.parse(body));
       response.writeHead(204).end();
@@ -809,8 +813,9 @@ if (!values.mac) {
   );
   say(`  simctl openurl marinara-core://app/files/list: ${opened}`);
   assert.notEqual(opened, "opened");
-  // Now and then simctl opens the address without an error, and no page tells its results in two minutes. So the
-  // address is sent again every 20 s until Safari has asked for the page. The counts say whether it ever did.
+  // Now and then simctl opens the address without an error, and no page comes, also when Safari has asked for it: a
+  // Safari that has just started loads its tabs again when its content filter is there, and that drops a page still on
+  // its way. So the address is sent again every 20 s until the page's script runs. The counts say how far it came.
   let sends = 0;
   let sentAt = 0;
   let refused = "";
@@ -821,7 +826,7 @@ if (!values.mac) {
     return simctl("openurl", String(values.device), `${siteOrigin}/?who=safari`);
   };
   const counts = () =>
-    `the address sent ${sends} times${refused}, the page asked for ${asked.filter((address) => address === "/?who=safari").length} times`;
+    `the address sent ${sends} times${refused}, the page asked for ${asked.filter((address) => address === "/?who=safari").length} times, its script ${ran.has("safari") ? "ran" : "never ran"}`;
   /** Keeps what tells why no page told its results: the screen, what the site saw, and Safari's part of the system's log. */
   const keepSafari = async () => {
     const device = String(values.device);
@@ -849,7 +854,7 @@ if (!values.mac) {
     "a page in Safari",
     () => {
       // Not waited for: a send that hangs or fails must not hold up the results of an earlier one.
-      if (!asked.includes("/?who=safari") && Date.now() - sentAt >= 20_000)
+      if (!ran.has("safari") && Date.now() - sentAt >= 20_000)
         sending = Promise.all([sending, send().catch((error) => (refused = ` (the last error: ${error.message})`))]);
       const results = told.get("safari");
       if (!results) throw new Error(counts());

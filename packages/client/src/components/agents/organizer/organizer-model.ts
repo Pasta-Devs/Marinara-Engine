@@ -109,10 +109,25 @@ export function hasUpdate(entry: OrganizerEntry, installed?: InstalledCapability
   );
 }
 
+/** Whether an iPhone offers to download an installed package again, because it did not download it itself (#11634). The
+ *  catalog must have that version or a newer one; a package that left the catalog has no address to download. */
+export function getsAgain(entry: OrganizerEntry, installed?: InstalledCapabilityPackage): boolean {
+  return Boolean(
+    installed?.notDownloadedHere &&
+    entry.artifact.url &&
+    packageRunsHere(entry) &&
+    compareCapabilityPackageVersions(entry.manifest.version, installed.version) >= 0,
+  );
+}
+
 /** Why a package is off on this phone, as a localization key, or null where it runs: always null on a computer.
  *  Read from the installed version, else from the one the catalog would install. */
 export function offReasonKey(entry: OrganizerEntry, installed?: InstalledCapabilityPackage): string | null {
   if (packageRunsHere(installed ?? entry)) return null;
+  if (getsAgain(entry, installed)) return "ui.agents.organizer.notDownloadedHere";
+  if (installed?.notDownloadedHere && packageRunsHere({ manifest: installed.manifest })) {
+    return "ui.agents.organizer.notDownloadedHereGone";
+  }
   return hasUpdate(entry, installed)
     ? "ui.agents.organizer.phoneVersionInUpdate"
     : "ui.agents.organizer.noPhoneVersion";

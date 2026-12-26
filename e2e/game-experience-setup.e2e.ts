@@ -1,3 +1,4 @@
+import { waitForPickerWindow } from "./character-picker.js";
 import { chooseConnection } from "./connection-picker.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
@@ -149,6 +150,7 @@ async function mountWizard(page: Page, testInfo: TestInfo, options: WizardMountO
   // A setup file sent before the lists it resolves against have loaded is refused ("still loading"), and a
   // busy machine can take a while; Import setup turns on once they have.
   await expect(wizard.getByRole("button", { name: "Import setup", exact: true })).toBeEnabled();
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
   return wizard;
 }
 
@@ -559,7 +561,7 @@ for (const isNewGame of [true, false]) {
           ),
         });
       const legacy = page.getByRole("dialog", { name: "Legacy fixture", exact: true });
-      await expect(legacy).toBeVisible();
+      await waitForPickerWindow(legacy);
       await expect(legacy.getByText("Legacy package setup fixture", { exact: true })).toBeVisible();
       await expect(legacy).toHaveCSS("opacity", "1");
       await page.screenshot({ path: testInfo.outputPath("setup-imported-legacy-experience.png") });
@@ -571,6 +573,7 @@ for (const isNewGame of [true, false]) {
       await legacy.getByRole("button", { name: "Back", exact: true }).click();
       await expect(wizard).toBeFocused();
       await expect(wizard.getByText(/The saved Experience is unavailable/u)).toHaveCount(0);
+      await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
       await wizard.getByRole("button", { name: "Show", exact: true }).click();
       await wizard.getByRole("switch", { name: "Setup fixture", exact: true }).click();
       const seedInvalid = "Enter a whole number from 0 to 4294967295 before starting.";
@@ -745,11 +748,13 @@ test("Experience without inline setup keeps its own setup dialog", async ({ page
   await expect(wizard).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Next", exact: true })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("setup-legacy-only-dialog.png") });
+  await waitForPickerWindow(dialog);
   await dialog.getByRole("button", { name: "Back", exact: true }).click();
   await expect(wizard).toBeVisible();
   await expect(dialog).toHaveCount(0);
   await expect(wizard.getByRole("button", { name: "Next", exact: true })).toBeVisible();
   // The list comes back collapsed with the package turned off again, ready to be chosen a second time.
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
   await wizard.getByRole("button", { name: "Show", exact: true }).click();
   await expect(wizard.getByRole("switch", { name: "Legacy only fixture", exact: true })).toHaveAttribute(
     "aria-checked",

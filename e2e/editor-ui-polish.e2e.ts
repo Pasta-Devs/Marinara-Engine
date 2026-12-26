@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { readFileSync } from "node:fs";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { chooseFiles } from "./file-chooser.js";
@@ -404,6 +405,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
     });
     const remove = editor.getByTitle("Remove avatar", { exact: true });
     await remove.click();
+    await waitForPickerWindow(page.getByRole("dialog").filter({ hasText: "Remove the avatar from" }));
     await page
       .getByRole("dialog")
       .filter({ hasText: "Remove the avatar from" })
@@ -448,7 +450,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
     await expect(nextAvatarFieldsets.nth(1)).toBeEnabled();
     await nextRemove.click();
     const nextConfirmation = page.getByRole("dialog").filter({ hasText: "Remove the avatar from" });
-    await expect(nextConfirmation).toBeVisible();
+    await waitForPickerWindow(nextConfirmation);
     await nextConfirmation.getByRole("button", { name: "Cancel", exact: true }).click();
     releaseRemoval();
     await expect
@@ -591,6 +593,7 @@ test("the built-in preset opens in the editor and restores its defaults", async 
     await page.screenshot({ path: info.outputPath("built-in-preset-editor.png"), animations: "disabled" });
     await restore.click();
     const dialog = page.getByRole("dialog", { name: "Restore defaults", exact: true });
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Restore defaults", exact: true }).click();
     await expect(restore).toHaveCount(0);
     const restored = (await (await request.get(url)).json()) as { description: string };

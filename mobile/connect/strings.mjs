@@ -16,9 +16,29 @@ export const strings = {
   connect: "Connect",
   retry: "Try again",
   back: "Back to the start",
-  /** Opens the app's page in Android's settings, beside the error nearby_devices. */
+  /** Opens the app's page in the phone's settings, beside the error nearby_devices and a refused camera. */
   openSettings: "Open the app's settings",
   connecting: "Connecting to {address}…",
+  /** The box's Scan button and the scanner (scan.mjs). The Engine's own names for the place: settings.* in en.json. */
+  scan: {
+    button: "Scan",
+    /** The button's name for a screen reader. It starts with the word it shows, for whoever says that word to press it. */
+    label: "Scan the Engine's QR code",
+    hint: "In the Engine on the other device, open Settings > Advanced > Access. Then point this phone at the QR code there.",
+    cancel: "Cancel",
+    /** The code holds something else than an address. The scanner stays open. */
+    other: "That code does not hold an Engine's address. Scan the one that the Engine shows.",
+    /** Why there is no picture: in the box, once the scanner has closed. */
+    errors: {
+      refused:
+        "Android keeps the app off the camera. In the app's settings, under Permissions, allow Camera. Or type the address.",
+      refused_ios:
+        "This phone keeps the app off the camera. In the app's settings, turn on Camera. Or type the address.",
+      missing: "The app found no camera on this device. Type the address.",
+      failed:
+        "The scanner did not start. Close other apps that may use the camera, then scan again. Or type the address.",
+    },
+  },
   /** The Engine on this phone, in an app that can run it. */
   phone: {
     start: "Start Marinara Engine",
@@ -61,8 +81,12 @@ export const strings = {
     certificate:
       "This phone does not trust the Engine's certificate. Use one from a trusted authority, or http:// on your home network.",
     server: "The server answered with an error ({status}). Check that the Engine is running.",
-    redirect:
-      "That address redirects to another site, or keeps redirecting. Use the address the Engine itself answers at.",
+    redirect: "That address keeps redirecting, or leads nowhere. Use the address the Engine itself answers at.",
+    /** The Engine's address asks for a sign-in on another site first, such as a proxy's login page. */
+    sign_in_failed:
+      "The sign-in page did not load. It is on another address than the Engine: check that this phone can open it, then try again.",
+    sign_in_insecure:
+      "The sign-in left https://, so the app stopped it. Give the sign-in page an address with https://, as the Engine has.",
     load_failed: "The Engine stopped answering. Check that it is still running, then try again.",
     local_network:
       "This phone does not let the app reach your network. Turn on Marinara Engine in Settings > Privacy & Security > Local Network, then try again.",

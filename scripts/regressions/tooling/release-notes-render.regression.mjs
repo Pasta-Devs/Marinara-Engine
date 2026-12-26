@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { RELEASE_BODY_LIMIT, renderReleaseNotes } from "../../render-release-notes.mjs";
 
 const changelog = (entries) =>
@@ -55,5 +57,30 @@ assert.ok(oversized.length <= RELEASE_BODY_LIMIT);
 assert.match(oversized, /Android APK notice/u);
 assert.doesNotMatch(oversized, /yyyy/u);
 assert.match(oversized, /_…and 2 more changes\./u);
+
+// The notice says what each Android file is, by its name, and links the move from Termux at the release's own tag. It
+// stays whole in notes that are cut.
+for (const notes of [short, long, oversized]) {
+  assert.match(notes, /^> - `marinara-engine-android-app\.apk` is the Android app\. .*needs no Termux\./mu);
+  assert.match(notes, /^> - `marinara-engine-android\.apk` is a Termux bootstrap \+ WebView shell/mu);
+  assert.ok(
+    notes.includes(
+      "(https://github.com/Pasta-Devs/Marinara-Engine/blob/v9.9.9/docs/installation/android-app.md#move-your-data-over-from-termux)",
+    ),
+  );
+}
+// The section behind that link: a renamed heading would send people to the top of the guide.
+const androidGuide = await readFile(new URL("../../../docs/installation/android-app.md", import.meta.url), "utf8");
+assert.match(androidGuide, /^## Move your data over from Termux\r?$/mu);
+
+// build-apk.yml gives a release without the notice the same text: what its inline script prints starts the notes here.
+const workflow = await readFile(new URL("../../../.github/workflows/build-apk.yml", import.meta.url), "utf8");
+const inlineScript = workflow.match(/node --input-type=module -e '([^']+)' "\$\{TAG#v\}" > release-body/u)?.[1];
+assert.ok(inlineScript, "build-apk.yml does not take the notice from render-release-notes.mjs");
+const printed = execFileSync(process.execPath, ["--input-type=module", "-e", inlineScript, "9.9.9"], {
+  cwd: fileURLToPath(new URL("../../../", import.meta.url)),
+  encoding: "utf8",
+});
+assert.equal(short, `${printed}- First change.\n\n- Second change.\n`);
 
 console.log("release-notes-render regression passed");

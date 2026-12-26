@@ -8,7 +8,7 @@
 // - the relay's cancel aborts the core's request before and after the head, and a page whose port goes away aborts
 //   what was in flight; an answer that breaks off reaches the relay as an error;
 // - a body larger than the page takes is refused 413 before any of it travels when its length is known, and as soon as
-//   it passes the limit when not;
+//   it passes the limit when not; the form a profile's ZIP goes up in is not, and any other form is;
 // - a body longer than its Content-Length, a text piece that is not base64 and a header that is not a pair end their
 //   exchange with an error, and the core sees its client go;
 // - a piece of a body the page did not ask for ends its exchange, the core's read of the body failing, and the page
@@ -17,6 +17,8 @@
 // - a flush the relay asks for, and one the page makes itself, report what the storage refused;
 // - a flush with `close` closes the core once its saves are written, with the requests in flight ended first, and not
 //   when the storage refused them;
+// - for such a flush, and no other, the page says that it has begun and that its saves are written, before the core's own
+//   closing has ended, and nothing while the core still starts;
 // - a relay that cannot send ArrayBuffers gets and sends base64 pieces;
 // - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included;
 // - what the core has already written goes out joined, at most 64 KiB a piece, one piece a credit and in order, and a
@@ -36,6 +38,8 @@
 //   the secret as the first message of each and in no address; one that does not open leaves its channel on the page's
 //   path; one that closes moves its channel there, where the relay says hello again, the HTTP's requests have failed and
 //   been sent no second time, and the file call it cut off is made again only when the app says that it did not run;
+// - the iPhone app's embedder (mobile/core/ios-embedder.mjs) takes the app's two keys off the page and hands over exactly
+//   the settings both apps share and the secret for downloaded packages;
 // - the iPhone app's port (mobile/core/ios-relay.mjs) keeps the messages' order and their kind, one call at a time, and
 //   closes when the app refuses it.
 import assert from "node:assert/strict";
@@ -49,6 +53,7 @@ import { checkPolicy, dataFolderOf, startCore } from "../../../mobile/core/core-
 import { openRelay as openIosRelay } from "../../../mobile/core/ios-relay.mjs";
 import { FLOOR } from "../../../mobile/core/strings.mjs";
 import { PROTOCOL_VERSION, serveCore } from "../../../mobile/core/relay-protocol.mjs";
+import { PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../../packages/client/src/lib/phone-app.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
 type Any = any;
@@ -75,6 +80,49 @@ function deferred<T>() {
     reject = no;
   });
   return { promise, resolve, reject };
+}
+
+/** The core's worker as the web view makes it: where from, and what the page posts to it. */
+type MadeWorker = {
+  address: string;
+  type?: string;
+  posted: Any[];
+  listeners: Record<string, Array<(event: Any) => void>>;
+};
+/** Puts the bits of a page that an app's embedder, the core's page and host-http.mjs touch on the global. */
+function standInPage() {
+  const scope = globalThis as Any;
+  const names = ["window", "top", "document", "Worker", "addEventListener"] as const;
+  const before = Object.fromEntries(names.map((name) => [name, scope[name]]));
+  const policy = "default-src 'none'; script-src 'self'; worker-src 'self'";
+  const workers: MadeWorker[] = [];
+  scope.Worker = class {
+    made: MadeWorker;
+    constructor(address: string | URL, options: { type?: string }) {
+      const type = options.type;
+      // The page's probe for module workers gives an address that does not parse.
+      if (String(address) === "http://[") throw new TypeError("Invalid URL");
+      this.made = { address: String(address), type, posted: [], listeners: {} };
+      workers.push(this.made);
+    }
+    postMessage(message: unknown) {
+      this.made.posted.push(message);
+    }
+    addEventListener(type: string, listener: (event: Any) => void) {
+      (this.made.listeners[type] ??= []).push(listener);
+    }
+    terminate() {}
+  };
+  scope.window = scope;
+  scope.top = scope;
+  scope.addEventListener ??= () => {};
+  scope.document = {
+    getElementById: () => null,
+    querySelector: (selector: string) =>
+      selector.includes("Content-Security-Policy") ? { getAttribute: () => policy } : null,
+    addEventListener: () => {},
+  };
+  return { scope, policy, workers, restore: () => Object.assign(scope, before) };
 }
 
 /** Bytes that differ from piece to piece, so a piece out of place shows. */
@@ -572,6 +620,58 @@ await runNamedCases([
     },
   },
   {
+    name: "a profile's ZIP larger than the page's limit goes through; any other form or body is refused",
+    run: async () => {
+      const { relay, core } = await readyPage(
+        async (request) => ok(String((await new Response(request.body).arrayBuffer()).byteLength)),
+        { maxBodyBytes: 2 * MiB },
+      );
+      const form = "multipart/form-data; boundary=made-up";
+      const route = "/api/backup/import-profile";
+      let id = 0;
+      /** Uploads 5 MiB, or as much of it as the page asks for. */
+      const upload = async (method: string, path: string, type: string, length: boolean) => {
+        id += 1;
+        const headers: Pair[] = [["Content-Type", type]];
+        if (length) headers.push(["content-length", String(5 * MiB)]);
+        relay.send({ t: "request", id, method, path, headers, body: true });
+        let sent = 0;
+        for (;;) {
+          const head = await relay.take(
+            (message) => message.id === id && (message.t === "pull" || message.t === "head"),
+            "a pull or the head",
+          );
+          if (head.t === "head") {
+            const { bytes } = await relay.readAnswer(id, 16, head);
+            return { answer: head.status, said: new TextDecoder().decode(bytes), sent };
+          }
+          for (let index = 0; index < head.n && sent < 5; index += 1) relay.sendBytes(id, bytesOf(MiB, sent++));
+          if (sent === 5) relay.send({ t: "end", id });
+        }
+      };
+      for (const path of [route, `${route}?preview=true&keep=1`]) {
+        for (const length of [true, false]) {
+          const all = { answer: 200, said: String(5 * MiB), sent: 5 };
+          assert.deepEqual(await upload("POST", path, form, length), all, `${path}, length known: ${length}`);
+        }
+      }
+      for (const [method, path, type] of [
+        ["POST", "/api/import/st-character/batch", form],
+        ["POST", `${route}/undo`, form],
+        ["PUT", route, form],
+        ["POST", route, "application/json"],
+      ] as const) {
+        const seen = core.seen.length;
+        const known = await upload(method, path, type, true);
+        assert.deepEqual([known.answer, known.sent], [413, 0], `${method} ${path} (${type}) before any piece`);
+        assert.equal(core.seen.length, seen, "the core never saw it");
+        const counted = await upload(method, path, type, false);
+        assert.equal(counted.answer, 413, `${method} ${path} (${type}) once it passes the limit`);
+        assert.match(counted.said, /larger than the 2 MiB/u);
+      }
+    },
+  },
+  {
     name: "a body longer than its Content-Length, a piece not in base64 and a header not a pair end their exchange",
     run: async () => {
       const reads = async (request: Relayed) => ok(new Uint8Array(await new Response(request.body).arrayBuffer()));
@@ -766,6 +866,55 @@ await runNamedCases([
     },
   },
   {
+    name: "a page that closes says that it has begun and that its saves are written, before its core has closed",
+    run: async () => {
+      const said = (relay: ReturnType<typeof openRelay>) =>
+        relay.received
+          .filter((message) => ["closing", "flushed"].includes(message.t))
+          .map((message) => (message.t === "closing" ? message.saved : message.error || message.t));
+      const { relay, core } = await readyPage(async () => ok(null));
+      const written = deferred<void>();
+      const closed = deferred<void>();
+      [core.flushing, core.closing] = [written.promise, closed.promise];
+      relay.send({ t: "flush", id: 1, close: true });
+      await pause(20);
+      assert.deepEqual(said(relay), [false], "it has begun, and its first save is still being written");
+      written.resolve();
+      await pause(20);
+      // What the app waits longer for: an answer that only the core ends holds its close() for seconds.
+      assert.deepEqual(
+        [said(relay), core.closes],
+        [[false, true], 1],
+        "its first save is written, and the core closes",
+      );
+      closed.resolve();
+      await relay.take((message) => message.t === "flushed", "flushed");
+      assert.deepEqual(said(relay), [false, true, "flushed"]);
+
+      const refused = await readyPage(async () => ok(null));
+      refused.core.refuseFlush = "The disk is full";
+      refused.relay.send({ t: "flush", id: 1, close: true });
+      await refused.relay.take((message) => message.t === "flushed", "flushed");
+      assert.deepEqual(said(refused.relay), [false, "The disk is full"], "a refused save is not called written");
+      refused.core.refuseFlush = undefined;
+      refused.relay.send({ t: "flush", id: 2 });
+      await refused.relay.take((message) => message.t === "flushed", "flushed");
+      assert.deepEqual(said(refused.relay).slice(2), ["flushed"], "a flush alone says how it went and nothing else");
+
+      const starting = openRelay();
+      const ready = deferred<typeof core>();
+      serveCore(starting.port, { core: ready.promise });
+      await starting.take((message) => message.t === "hello", "its hello");
+      starting.send({ t: "hello", version: PROTOCOL_VERSION });
+      starting.send({ t: "flush", id: 1, close: true });
+      await pause(20);
+      assert.deepEqual(said(starting), [], "a page whose core still starts has not begun");
+      ready.resolve(core);
+      await starting.take((message) => message.t === "flushed", "flushed");
+      assert.deepEqual(said(starting), [false, true, "flushed"]);
+    },
+  },
+  {
     name: "a relay that cannot send ArrayBuffers gets and sends base64 pieces",
     run: async () => {
       const { relay } = await readyPage(
@@ -858,45 +1007,7 @@ await runNamedCases([
           if (type === "message") heard[name]!.push(listener);
         },
       });
-      const scope = globalThis as Any;
-      const names = ["window", "top", "document", "Worker", "addEventListener"] as const;
-      const before = Object.fromEntries(names.map((name) => [name, scope[name]]));
-      const policy = "default-src 'none'; script-src 'self'; worker-src 'self'";
-      // The core's worker as the web view makes it: where from, and what the page posts to it.
-      type Made = {
-        address: string;
-        type?: string;
-        posted: Any[];
-        listeners: Record<string, Array<(event: Any) => void>>;
-      };
-      const workers: Made[] = [];
-      scope.Worker = class {
-        made: Made;
-        constructor(address: string | URL, options: { type?: string }) {
-          const type = options.type;
-          // The page's probe for module workers gives an address that does not parse.
-          if (String(address) === "http://[") throw new TypeError("Invalid URL");
-          this.made = { address: String(address), type, posted: [], listeners: {} };
-          workers.push(this.made);
-        }
-        postMessage(message: unknown) {
-          this.made.posted.push(message);
-        }
-        addEventListener(type: string, listener: (event: Any) => void) {
-          (this.made.listeners[type] ??= []).push(listener);
-        }
-        terminate() {}
-      };
-      // The bits of a page that the core's page and host-http.mjs touch.
-      scope.window = scope;
-      scope.top = scope;
-      scope.addEventListener ??= () => {};
-      scope.document = {
-        getElementById: () => null,
-        querySelector: (selector: string) =>
-          selector.includes("Content-Security-Policy") ? { getAttribute: () => policy } : null,
-        addEventListener: () => {},
-      };
+      const { scope, policy, workers, restore } = standInPage();
       scope.marinaraCoreRelay = object("relay");
       scope.marinaraDeviceFiles = object("files");
       scope.marinaraHostHttp = object("http");
@@ -919,14 +1030,22 @@ await runNamedCases([
         }
         assert.equal(opened.policy, policy, "the worker gets the page's policy");
         assert.deepEqual(opened.sockets, { port: 4711, secret: "for-this-page" }, "and the app's sockets");
-        // The hand-over reached the worker: host-http.mjs and the files took their objects, and the settings are none.
+        // The hand-over reached the worker: host-http.mjs and the files took their objects, and two settings are the apps' own.
         let handOver: Any;
         while (!(handOver = worker.posted.find((message) => message.t === "handOver"))) {
           assert.ok(Date.now() < until, `the page posted ${JSON.stringify(worker.posted.map((message) => message.t))}`);
           await pause(20);
         }
         assert.equal(handOver.error, undefined, JSON.stringify(handOver.error));
-        assert.deepEqual(handOver.settings, {}, "no settings, so no ENCRYPTION_KEY");
+        assert.deepEqual(
+          handOver.settings,
+          {
+            PROFILE_EXPORT_JSON_LIMIT_BYTES: "8388608",
+            PROFILE_IMPORT_JSON_LIMIT_BYTES: String(PHONE_PROFILE_JSON_LIMIT_BYTES),
+          },
+          "a profile above 8 MiB goes out as a ZIP, a JSON above the client's own limit is not imported, and no other " +
+            "setting, so no ENCRYPTION_KEY",
+        );
         assert.equal((sent.files![0] as Any)?.op, "hello", "the files opened on the files' object");
         assert.deepEqual(sent.http, [], "the HTTP says nothing until the core asks");
         // The relay's object is the page's port: what the app sends on it reaches the worker's end of the relay.
@@ -948,7 +1067,56 @@ await runNamedCases([
         assert.match(failed.reason, /did not load: stopped by the check/u);
         for (const end of [opened.relay, handOver.files, handOver.http]) end.close();
       } finally {
-        Object.assign(scope, before);
+        restore();
+      }
+    },
+  },
+  {
+    name: "the iPhone's embedder takes both keys off the page and hands over the shared settings and the package key",
+    run: async () => {
+      const { scope, workers, restore } = standInPage();
+      const { fetch } = globalThis;
+      const calls: Array<{ address: string; key: string }> = [];
+      // The app, which answers no call here: the relay's first one waits for as long as the page lives.
+      scope.fetch = (address: string, { headers }: { headers: Record<string, string> }) => {
+        calls.push({ address, key: headers["X-Marinara-Key"]! });
+        return new Promise(() => {});
+      };
+      try {
+        // With the secret the app read from the keychain, and as an app that could not read it leaves the page.
+        for (const [page, packageKey] of [
+          ["with", "ab".repeat(32)],
+          ["without", undefined],
+        ] as const) {
+          scope.marinaraCoreKey = `key-${page}`;
+          if (packageKey !== undefined) scope.marinaraPackageKey = packageKey;
+          await import(`../../../mobile/core/ios-embedder.mjs?${page}`);
+          assert.ok(!("marinaraCoreKey" in scope) && !("marinaraPackageKey" in scope), "no later script finds a key");
+          const until = Date.now() + 5000;
+          let handOver: Any;
+          while (!(handOver = workers.at(-1)?.posted.find((message) => message.t === "handOver"))) {
+            assert.ok(Date.now() < until, "the page handed over what the core needs");
+            await pause(20);
+          }
+          assert.equal(handOver.error, undefined, JSON.stringify(handOver.error));
+          assert.deepEqual(
+            handOver.settings,
+            {
+              PROFILE_EXPORT_JSON_LIMIT_BYTES: "8388608",
+              PROFILE_IMPORT_JSON_LIMIT_BYTES: String(PHONE_PROFILE_JSON_LIMIT_BYTES),
+              OFFICIAL_PACKAGES_KEY: packageKey ?? "",
+            },
+            "the settings both apps share, the rule for packages (#11634) even when there is no key, and no other: a " +
+              "new one, such as a catalog address, is added here on purpose",
+          );
+          const { relay } = workers.at(-1)!.posted.find((message) => message.t === "open");
+          for (const end of [relay, handOver.files, handOver.http]) end.close();
+        }
+        assert.equal(workers.length, 2);
+        assert.deepEqual([...new Set(calls.map(({ key }) => key))], ["key-with", "key-without"]);
+      } finally {
+        scope.fetch = fetch;
+        restore();
       }
     },
   },

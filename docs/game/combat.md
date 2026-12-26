@@ -1,10 +1,10 @@
 # Game Mode: Combat
 
-Combat in Game Mode comes in two kinds: **Turn-Based** menu battles and **Tactical** grid battles. You choose between them with **Combat** under **World** on the **New Game** setup page. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. The Game Master (GM, the AI that runs the game) sets up the encounter and narrates the result. Marinara resolves the battle actions with fixed dice math, so the AI never decides who hits.
+Combat in Game Mode comes in three kinds: **Turn-Based** menu battles, **Tactical** grid battles and **Narrated** battles, which are told in the story with no battle screen. You choose between them with **Combat** under **World** on the **New Game** setup page. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Turn-Based or Tactical battle, the Game Master (GM, the AI that runs the game) sets up the encounter and narrates the result. Marinara resolves the battle actions with fixed dice math, so the AI never decides who hits. In a Narrated battle, the GM decides everything. See [Narrated battles](#narrated-battles).
 
 ## Starting an encounter
 
-You do not start combat yourself. The GM starts a fight when the story calls for one, such as when you provoke an enemy or walk into an ambush. A full battle screen then opens over the narration, built from what is happening in the story: your party, the enemies, their stats and any special rules.
+You do not start combat yourself. The GM starts a fight when the story calls for one, such as when you provoke an enemy or walk into an ambush. In a Turn-Based or Tactical game, a full battle screen then opens over the narration, built from what is happening in the story: your party, the enemies, their stats and any special rules.
 
 The screen shows your party on one side and the enemies on the other. Each fighter has a health bar (HP, hit points) and, if they use skills, a magic bar (MP, magic points). The top shows **Next:** and the name of whoever acts next, and **Round** with the round number.
 
@@ -66,6 +66,22 @@ Tactical combat places your party and the enemies on a grid battlefield. Each sq
 If the board shows **Resolving…**, wait a moment. **Restart** restarts the battle from the beginning on the same battlefield, after you confirm.
 
 Who acts when depends on **Turn order**. See [Turn order](#turn-order). Hand-made boards and terrain rules are in [Tactical battles and terrain](#tactical-battles-and-terrain).
+
+## Narrated battles
+
+Choose **Narrated** to write your way through a fight instead of playing it on a battle screen. The GM starts and ends the fight in the story. You keep writing in the same input box: say what your character does, and the GM tells what happens and decides the outcome. If your game has music, battle music plays while the fight is on.
+
+- **In a new game**, pick **Narrated** under **Combat** under **World** on the **New Game** setup page.
+- **In a game you already play**, open **Chat settings**, expand **Combat style** and set **Battle system** to **Narrated: no battle screen, told in the story**. The change applies from the next battle.
+
+A Narrated battle leaves out everything that belongs to the battle screen:
+
+- **Numbers.** There are no health bars, action menu, board or combat log, and Marinara rolls nothing for the fight.
+- **Battle narration** and **Turn order**. Both settings are hidden while Narrated is chosen.
+- **Rewards.** Marinara drops no loot and pays no experience, so characters on MRPG classes do not gain levels from these fights. The GM can still give items in the story.
+- **A ruleset's own fights.** A ruleset that resolves its own fights leaves them to the GM. Its sheets and checks work as before.
+
+If the battle music keeps playing after a fight, the GM has not ended it yet. Write what ends it, for example "The last bandit runs, and we catch our breath."
 
 ## Battles in an MRPG game
 

@@ -11,8 +11,11 @@
 // Engine already on this computer (take-over.mjs) before the server starts. Its tray menu can move the data folder to
 // another place later (move-data.mjs), and it says so when the folder it remembers is not there.
 //
-// The installed app looks for a new version at start and once a day, unless that is turned off in the tray menu, and
-// downloads and installs one only when the person says so (updates.mjs).
+// The installed app looks for a new version when it starts, unless that is turned off in the tray menu, and downloads
+// and installs one only when the person says so (updates.mjs).
+//
+// The installed app can also run the Engine from a copy of its own source (source-mode.mjs, README "Source mode"). While
+// that is off, the app loads and reads nothing for it.
 //
 // The app's own text is in the language of its window's page, which is the one chosen in Settings (language.mjs and
 // "The language of the app's own text" below).
@@ -20,7 +23,8 @@
 // Flags: --devtools opens the DevTools; --hidden never shows the window or a dialog (the smoke test);
 // --take-over-from=<folder> copies an old install's data on the first start without a dialog;
 // --move-data-to=<folder> moves the data folder before the server starts without a dialog, and
-// --remove-old-data=<yes or no> answers the question about the old folder.
+// --remove-old-data=<yes or no> answers the question about the old folder;
+// --source-mode=<on or off> turns source mode on or off.
 import {
   app,
   BaseWindow,
@@ -79,6 +83,7 @@ import {
   roomRefusal,
   takeLeases,
 } from "./move-data.mjs";
+import { placeDictionaries, rightClickMenu } from "./spelling.mjs";
 import {
   copyFolderOf,
   copyOldInstall,
@@ -129,6 +134,8 @@ const takeOverFrom = flagValue("--take-over-from");
 const moveDataTo = flagValue("--move-data-to");
 /** --remove-old-data=<yes or no>: the answer to the question after --move-data-to, or null, which leaves it open. */
 const removeOldData = flagValue("--remove-old-data");
+/** --source-mode=<on or off>: turns source mode on or off at this start, or null. */
+const sourceModeTo = flagValue("--source-mode");
 /** A start that shows no message: what it would say goes to stdout and the log only. */
 const quiet = hidden || moveDataTo !== null;
 // The app remembers where its data folder is unless the environment names one, and a checkout uses the checkout's own.
@@ -148,6 +155,8 @@ const defaultSettings = {
   hardwareAcceleration: true,
   checkForUpdates: true,
   noticeShown: false,
+  sandboxNoticeShown: false,
+  sourceMode: false,
 };
 /**
  * @typedef {object} RememberedSettings
@@ -158,6 +167,7 @@ const defaultSettings = {
  *   whether to remove it, with when a file in it was last written to before its copy.
  * @property {string} [updateAskedFor] The new version the app has asked about, which it does once for each.
  * @property {string} [language] The language of the window's page when it is not English (followPageLanguage).
+ * @property {string} [sourceTold] Why there is no copy to run although source mode is on, which the app says once.
  */
 
 /** A language other than English by its code, which is a file's name too. @param {unknown} code @returns {code is string} */
@@ -186,6 +196,7 @@ function readSettings() {
   if (isFolder(saved?.move?.to) && isFolder(saved.move.copy)) settings.move = saved.move;
   if (typeof saved?.updateAskedFor === "string") settings.updateAskedFor = saved.updateAskedFor;
   if (isLanguage(saved?.language)) settings.language = saved.language;
+  if (typeof saved?.sourceTold === "string") settings.sourceTold = saved.sourceTold;
   return settings;
 }
 const settings = readSettings();
@@ -421,6 +432,8 @@ let windowOrigin = "";
 let server = null;
 /** Whether the running server has sent its ready message: false while it starts or restarts. */
 let serverReady = false;
+/** The server cannot open the data and only says why: it has nothing to save, and an update may be what it needs. */
+let blocked = false;
 /** @type {Set<() => void>} What was asked for while the server was not ready: it runs once the server is. */
 const waitingForServer = new Set();
 /** The app is on its way out: quitting, restarting or failing. */
@@ -473,6 +486,12 @@ let installing = null;
 let opened = null;
 /** @type {ReturnType<typeof lostInUpdate>} What the app's own reading of the .env said when the server started. */
 let lostAtStart = null;
+/** @type {ReturnType<typeof import("./source-requests.mjs").createServerRequests> | null} Null until the first request. */
+let serverRequests = null;
+/** @type {import("./source-mode.mjs").SourceMode | null} Null until source mode is used (sourceMode). */
+let source = null;
+/** The server is being stopped to start it again on the other Engine: the copy of the source, or the built-in one. */
+let changingEngine = false;
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
@@ -637,6 +656,12 @@ function createWindow() {
   window.webContents.on("will-redirect", stayOnOrigin);
   const { webContents } = window;
   webContents.on("dom-ready", () => void followPageLanguage(webContents));
+  // Electron shows no menu for a right-click. It reports each one that the page left alone, and the menu is made then.
+  webContents.on("context-menu", (_event, click) => {
+    const items = rightClickMenu(click, webContents);
+    if (!window || items.length === 0) return;
+    Menu.buildFromTemplate(items).popup({ window, x: click.x, y: click.y, sourceType: click.menuSourceType });
+  });
   if (!hidden) window.once("ready-to-show", () => window?.show());
   // A new version that was found while the window was closed or minimized is asked about now.
   window.on("show", () => void askAboutUpdate());
@@ -753,10 +778,7 @@ function updateItems() {
       label: t("desktop.tray.checkForUpdates"),
       type: "checkbox",
       checked: settings.checkForUpdates,
-      click: (item) => {
-        changeSetting("checkForUpdates", item.checked);
-        scheduleUpdateChecks();
-      },
+      click: (item) => void changeSetting("checkForUpdates", item.checked),
     },
     { type: "separator" },
   ];
@@ -897,6 +919,7 @@ async function superviseServer() {
   let lastCode = 0;
   while (true) {
     const startedAt = Date.now();
+    changingEngine = false;
     if (!loadConnection()) return;
     // A link that could not be read then is looked at again before an update.
     const lost = lostInUpdate(readFolders());
@@ -910,27 +933,40 @@ async function superviseServer() {
     // server stops the way the stop message stops it (packages/server/src/platform/shutdown-signals.ts). On Windows
     // the server is detached: Node puts any other child in a job object that ends it at once when this process ends,
     // which drops its pending saves. Its process.ppid still names this process, which in-app restarts need.
-    const child = fork(serverEntry, [], {
+    // Null for the built-in Engine.
+    const copy = source?.toStart() ?? null;
+    const child = fork(copy?.entry ?? serverEntry, [], {
       cwd: dataDir ?? root,
-      execPath: process.execPath,
+      execPath: copy?.program ?? process.execPath,
       execArgv: heapMb ? [`--max-old-space-size=${heapMb}`] : [],
       env: {
         ...supervisedServerEnv(),
         ...packagedServerEnv(),
         ELECTRON_RUN_AS_NODE: "1",
         MARINARA_STOP_WITH_PARENT: "true",
+        // Where the copy of the source is that this server runs from. Undefined, the server does not get it.
+        MARINARA_SOURCE_COPY: copy?.folder,
+        // And where it is when source mode is on but the built-in Engine runs: Professor Mari repairs a change there.
+        MARINARA_IDLE_SOURCE_COPY: source?.idleCopy() ?? undefined,
       },
       stdio: dataDir ? ["ignore", "pipe", "pipe", "ipc"] : ["ignore", "inherit", "inherit", "ipc"],
       detached: process.platform === "win32",
     });
     child.stdout?.on("data", (chunk) => process.stdout.write(chunk));
     child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
+    // What a copy that stops early said last: Professor Mari repairs a change of hers with it.
+    let lastSaid = "";
+    if (copy)
+      for (const stream of [child.stdout, child.stderr])
+        stream?.on("data", (chunk) => (lastSaid = `${lastSaid}${chunk}`.slice(-3000)));
     server = child;
     serverReady = false;
     opened = null;
-    // It cannot open the data and only says why: it has nothing to save, and an update may be what it needs.
-    let blocked = false;
+    if (copy) source?.watch(() => serverReady || server !== child, askServerToStop);
+    blocked = false;
     child.on("message", (/** @type {{ type?: unknown, blocked?: unknown, folders?: any } | null} */ message) => {
+      if (message?.type === "marinara:request" || message?.type === "marinara:said")
+        return void answerServer(child, message);
       if (message?.type !== "marinara:ready") return;
       blocked = message.blocked === true;
       opened = namedFolders(message.folders);
@@ -938,11 +974,16 @@ async function superviseServer() {
       if (quitting) return void child.send(STOP_MESSAGE);
       // The first start on a moved data folder: from here on the new folder is in force, or the app goes back.
       if (move?.placed && !newFolderWorks(move, blocked)) return askServerToStop();
+      // A copy that cannot open the data does not work, so the built-in Engine takes over (stoppedEarly).
+      if (copy && blocked) {
+        source?.cannotOpenData();
+        return askServerToStop();
+      }
       serverReady = true;
       if (!ready) {
         showWindow();
-        tellTakenOverOnce();
-        startUpdateChecks();
+        void tellNoSandboxOnce(tellTakenOverOnce());
+        checkForUpdatesAtStart();
       }
       // With the window closed there is nothing to move or reload: the next window opens the server's new address.
       else if (window) {
@@ -962,9 +1003,13 @@ async function superviseServer() {
       for (const action of waiting) action();
     });
     lastCode = await exitCode(child);
+    const wasReady = serverReady;
     server = null;
     serverReady = false;
-    if (quitting) return app.exit(lastCode);
+    if (quitting) {
+      await source?.stop(STOP_TIMEOUT_MS);
+      return app.exit(lastCode);
+    }
     if (move) {
       if (move.placed) goBack(move);
       else await moveDataFolder(move);
@@ -976,6 +1021,7 @@ async function superviseServer() {
       if (await installNow(installing, saved)) return;
       continue;
     }
+    if (changingEngine || (copy && source?.stoppedEarly(wasReady, lastCode, lastSaid))) continue;
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
     return fail(
       t(ready ? "desktop.start.serverStopped" : "desktop.start.serverStoppedEarly", {
@@ -994,6 +1040,77 @@ function askServerToStop() {
   // This server only: after a move another one runs by then.
   setTimeout(() => child?.kill("SIGKILL"), STOP_TIMEOUT_MS).unref();
 }
+
+// ── Source mode (README, "Source mode") ──
+// --source-mode calls these functions, and so does what the server may ask for (source-requests.mjs).
+
+/** Source mode's own code, loaded at the first use. */
+async function sourceMode() {
+  const { createSourceMode } = await import("./source-mode.mjs");
+  return (source ??= createSourceMode({
+    ...{ settings, saveSettings, progressWindow, size, count, logLocation, whenServerReady, restartServer },
+    updating: () => updating !== null,
+    said: async () => serverRequests?.said(),
+    blocked: () => blocked,
+    tell(message, detail) {
+      process.stdout.write(`  [source mode] ${message}. ${detail}\n`);
+      if (!quiet) showOnceReady("warning", message, detail);
+    },
+  }));
+}
+
+/**
+ * A request of a server that the app started (README, "Requests from the server").
+ * @param {import("node:child_process").ChildProcess} child @param {object} message
+ */
+async function answerServer(child, message) {
+  try {
+    const { createServerRequests } = await import("./source-requests.mjs");
+    serverRequests ??= createServerRequests({
+      sourceMode,
+      busy: () => updating !== null || moving(),
+      isServer: (one) => one === server && !quitting,
+      async ask({ message, detail, byItself }) {
+        // Nobody is there to press anything.
+        if (quiet) return false;
+        const { response } = await showMessage(
+          {
+            ...{ type: "question", message, detail },
+            buttons: [t("desktop.button.accept"), t("desktop.button.decline")],
+            // One that comes by itself could take an Enter meant for the page.
+            defaultId: byItself ? 1 : 0,
+            cancelId: 1,
+            noLink: true,
+          },
+          visibleWindow(),
+        );
+        return response === 0 && !quitting;
+      },
+    });
+    await serverRequests.receive(child, message);
+  } catch (error) {
+    process.stderr.write(`\n  [WARN] A request of the server failed: ${error}\n\n`);
+  }
+}
+
+/** Stops the server once it is ready, and starts it again. Resolves once the new one is ready. @returns {Promise<void>} */
+const restartServer = () =>
+  new Promise((done) =>
+    whenServerReady(() => {
+      changingEngine = true;
+      waitingForServer.add(done);
+      askServerToStop();
+    }),
+  );
+
+/** Downloads, checks and builds the copy of the source, then runs the Engine from it. */
+export const turnOnSourceMode = async () => (await sourceMode()).turnOn();
+/** The next start of the server is the built-in Engine again. The copy stays. Returns the error when that was not saved. */
+export const turnOffSourceMode = async () => (await sourceMode()).turnOff();
+/** Builds the copy again after a change in it, then runs the Engine from it. */
+export const rebuildSourceCopy = async () => (await sourceMode()).rebuild();
+/** Whether source mode is there, on and running, and how its copy is. */
+export const sourceModeState = async () => (await sourceMode()).state();
 
 /** Quit: closes the window and stops the server. The app exits once the server has (superviseServer). */
 function stopServer() {
@@ -1052,15 +1169,33 @@ function useSystemSpellCheckLanguage() {
 }
 
 /**
- * A size as people read it: 1024 bytes to the KB. In another language than English with its own number and unit.
- * @param {number} bytes
+ * Puts the dictionaries the app carries for the computer's language, and for the one Chromium runs in, where Chromium's
+ * spell-checker looks for them (README, "Spelling"). It looks when a session is made and not again, so this comes before
+ * the first one.
  */
-function size(bytes) {
+function placeSpellingDictionaries() {
+  const [system = ""] = app.getPreferredSystemLanguages();
+  try {
+    placeDictionaries(
+      [system, app.getLocale()],
+      join(root, "dictionaries"),
+      join(app.getPath("sessionData"), "Dictionaries"),
+    );
+  } catch (error) {
+    process.stderr.write(`\n  [WARN] Could not set up the spelling dictionary: ${error}\n\n`);
+  }
+}
+
+/**
+ * A size as people read it: 1024 bytes to the KB. In another language than English with its own number and unit.
+ * @param {number} bytes @param {number} [decimals]
+ */
+function size(bytes, decimals = 1) {
   const units = ["bytes", "KB", "MB", "GB", "TB"];
   let value = bytes;
   let unit = 0;
   for (; value >= 1024 && unit < units.length - 1; unit++) value /= 1024;
-  const digits = unit === 0 ? 0 : 1;
+  const digits = unit === 0 ? 0 : decimals;
   if (spoken.locale === "en") return `${value.toFixed(digits)} ${units[unit]}`;
   return value.toLocaleString(spoken.locale, {
     ...{ style: "unit", unit: ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"][unit] },
@@ -1312,10 +1447,13 @@ function copiedText() {
   ].join(" ");
 }
 
-/** Tells once, after the first run's copy, that the old install was not changed and may be deleted. */
+/**
+ * Tells once, after the first run's copy, that the old install was not changed and may be deleted. Returns the message,
+ * which ends when the person closes it.
+ */
 function tellTakenOverOnce() {
   if (!takenOver || hidden || takeOverFrom !== null) return;
-  void showMessage({
+  const told = showMessage({
     type: "info",
     message: t("desktop.firstRun.copied"),
     detail: copiedText(),
@@ -1323,6 +1461,42 @@ function tellTakenOverOnce() {
     noLink: true,
   });
   takenOver = null;
+  return told;
+}
+
+/**
+ * An AppImage cannot bring the AppArmor profile that the deb installs. Where unprivileged user namespaces are blocked,
+ * its launcher starts the app with --no-sandbox (README, "Installers"), and the app says so once, with the download page
+ * for the deb. The switch is Chromium's own and tells for certain: on Linux Chromium ends at its start when its sandbox
+ * cannot start and the switch is not there. Another dialog comes first: this waits for the first run's message, and for
+ * the next start while a question is open.
+ * @param {Promise<unknown> | undefined} takenOverTold
+ */
+async function tellNoSandboxOnce(takenOverTold) {
+  if (settings.sandboxNoticeShown || process.platform !== "linux" || !appImageFile()) return;
+  if (!app.commandLine.hasSwitch("no-sandbox")) return;
+  await takenOverTold;
+  await windowLoaded();
+  if (quitting || moving() || askingAboutUpdate) return;
+  const [message, detail] = [t("desktop.sandbox.off"), t("desktop.sandbox.offDetail")];
+  process.stdout.write(`  [sandbox] ${message}. ${detail}\n`);
+  if (quiet) return;
+  settings.sandboxNoticeShown = true;
+  saveSettings();
+  const { response } = await showMessage(
+    {
+      type: "warning",
+      message,
+      detail,
+      buttons: [t("desktop.update.openPage"), t("desktop.button.ok")],
+      // It comes by itself, so it could take an Enter meant for the page.
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    },
+    visibleWindow(),
+  );
+  if (response === 0 && !quitting) openOutside(DOWNLOAD_PAGE);
 }
 
 /**
@@ -1991,37 +2165,28 @@ const releases = releasesAddress(process.env.MARINARA_DESKTOP_UPDATE_FEED);
 /** @type {Electron.Session | null} */
 let requests = null;
 const updateRequests = () => (requests ??= updateSession(session, releases, running));
-const UPDATE_CHECK_MS = 24 * 60 * 60 * 1000;
-let checkedAt = 0;
-/** @type {NodeJS.Timeout | undefined} */
-let checkTimer;
 let checking = false;
+/** A check has begun since the app started, by itself or from the tray menu. */
+let checked = false;
 /** Someone asked for the check that runs now: it answers in words. */
 let checkAsked = false;
 let askingAboutUpdate = false;
 
 const logUpdate = (/** @type {unknown} */ line) => void process.stdout.write(`  [update] ${line}\n`);
 
-/** The server is ready for the first time: from here on the app may look for a new version. */
-function startUpdateChecks() {
+/**
+ * The server is ready for the first time: the one check that the app makes by itself, if the switch is on by now and
+ * nobody picked Check for updates now before. While it runs it asks for nothing more and keeps no timer, because people
+ * run local models on the same computer. Turning the switch on later counts from the next start, and Check for updates
+ * now is there for the time between.
+ */
+function checkForUpdatesAtStart() {
   if (!app.isPackaged) return;
   const named = process.env.MARINARA_DESKTOP_UPDATE_FEED;
   if (named) logUpdate(`MARINARA_DESKTOP_UPDATE_FEED is ${named}. Updates come from ${releases}`);
   // What the update that brought this version left on the disk. It stays while someone's data may be in there with it.
   if (!updateRefusal()) void removeDownload().catch(() => undefined);
-  scheduleUpdateChecks();
-}
-
-/** While the switch is on: a check when the last one is a day old. Off, no request is made and no timer runs. */
-function scheduleUpdateChecks() {
-  clearInterval(checkTimer);
-  if (!settings.checkForUpdates) return;
-  const checkWhenDue = () => {
-    if (Math.abs(Date.now() - checkedAt) >= UPDATE_CHECK_MS) void checkForUpdates(false);
-  };
-  checkWhenDue();
-  // It looks at the clock every hour: a timer of one day would not count the time the computer sleeps.
-  checkTimer = setInterval(checkWhenDue, 60 * 60 * 1000);
+  if (settings.checkForUpdates && !checked) void checkForUpdates(false);
 }
 
 /** One check: by itself it only logs what went wrong, and from the tray menu it answers in words. */
@@ -2029,8 +2194,7 @@ async function checkForUpdates(/** @type {boolean} */ asked) {
   if (updating) return;
   checkAsked ||= asked;
   if (checking) return;
-  checking = true;
-  checkedAt = Date.now();
+  checking = checked = true;
   /** @type {Electron.MessageBoxOptions | null} */
   let answer = null;
   try {
@@ -2181,6 +2345,8 @@ function lostText(lost) {
 /** Why no update may start or be installed now, or null. */
 function updateRefusal() {
   if (moving()) return t("desktop.update.duringMove");
+  // It runs the program that the update replaces.
+  if (source?.working()) return t("desktop.source.working");
   // Only the server knows what it opened: the .env can have changed between the app's reading of it and the server's.
   if (!opened) return t("desktop.update.dataNotNamed");
   // The app's own readings only add reasons: now, for what the next server would open, and when this one started.
@@ -2320,9 +2486,11 @@ function addWindowSecret() {
 }
 
 async function start() {
+  if (sourceModeTo !== null && !["on", "off"].includes(sourceModeTo)) return refuse(t("desktop.source.flagOnOrOff"));
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(t(app.isPackaged ? "desktop.start.filesMissing" : "desktop.start.notBuilt", { folder: root }));
   }
+  placeSpellingDictionaries();
   await settleUnfinishedMove();
   if (!(await settleDataFolder())) return;
   // Before the address is read: a copied .env can bring HOST, PORT and TLS.
@@ -2347,6 +2515,16 @@ async function start() {
   }
   await removeServiceWorker();
   if (dataDir) addWindowSecret();
+  if (sourceModeTo === "off") {
+    const notSaved = await turnOffSourceMode();
+    if (notSaved) {
+      // This start keeps to the flag all the same. The next one would not.
+      settings.sourceMode = false;
+      if (!quiet) showOnceReady("warning", t("desktop.settingNotSaved"), String(notSaved));
+    }
+  }
+  if (settings.sourceMode) await sourceMode();
+  if (sourceModeTo === "on") whenServerReady(() => void turnOnSourceMode());
   void superviseServer();
 }
 
@@ -2355,6 +2533,10 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", openWindow);
+  // Chromium asks a server at Google for a spelling dictionary that is not in the profile. This address takes the place of
+  // that server for the whole app. No request leaves for it, because Chromium knows no such scheme, and the language goes
+  // without a dictionary. A session is told while it is made, before its spell-checker has looked. macOS downloads none.
+  app.on("session-created", (made) => made.setSpellCheckerDictionaryDownloadURL("no-download:"));
   // macOS: a click on the Dock icon opens the window again.
   app.on("activate", openWindow);
   // The window's closed handler decides whether the app stays (Keep running) or quits; without this listener
@@ -2375,7 +2557,10 @@ if (!app.requestSingleInstanceLock()) {
   });
   // A server still running when the app exits without its quit gets SIGTERM, which it handles like the stop message.
   // That is a Linux session ending: Electron exits when the display or the session bus goes away.
-  app.on("quit", () => server?.kill("SIGTERM"));
+  app.on("quit", () => {
+    server?.kill("SIGTERM");
+    void source?.stop();
+  });
   // The checkout's own certificate (often self-signed) is trusted for the server's address only.
   app.on("certificate-error", (event, _contents, url, _error, certificate, callback) => {
     const trusted =

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createDefaultVideoGenerationProfile } from "../packages/shared/src/constants/video-generation-defaults.js";
+import { waitForModelEditor } from "./connections-panel.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { pickerLabels } from "./select-field.js";
 
@@ -61,6 +63,7 @@ for (const theme of ONE_THEME) {
         useUIStore.getState().setSettingsTab("generations");
         useUIStore.getState().openRightPanel("settings");
       });
+      await waitForSidebar(page);
       // Settings opens on its topics (#10553).
       await page.locator("#settings-topic-overall-generations").click();
     };
@@ -114,11 +117,13 @@ for (const theme of ONE_THEME) {
       });
       expect(response.ok()).toBe(true);
       const { id } = await response.json();
-      const open = () =>
-        page.evaluate(async (connectionId) => {
+      const open = async () => {
+        await page.evaluate(async (connectionId) => {
           const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
           useUIStore.getState().openConnectionDetail(connectionId);
         }, id);
+        await waitForModelEditor(page);
+      };
       const pickModel = async (modelId: string) => {
         const picker = page.locator("[data-connection-model-picker]");
         await picker.locator("[data-model-search]").fill(modelId);

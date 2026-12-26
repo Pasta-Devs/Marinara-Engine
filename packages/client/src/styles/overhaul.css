@@ -12278,6 +12278,25 @@ input.ov-edhead__title:focus {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A service this device can't run: the row grows by the line that says why. */
+.ov-add-list__row[aria-disabled="true"] {
+  height: auto;
+  min-height: 1.875rem;
+  padding-top: 0.3125rem;
+  padding-bottom: 0.3125rem;
+  color: var(--ov-muted);
+  cursor: default;
+}
+.ov-add-list__chip[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+.ov-add-list__why {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  white-space: normal;
+}
 .ov-add-list__tag {
   flex-shrink: 0;
   color: var(--ov-muted);

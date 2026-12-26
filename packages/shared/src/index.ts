@@ -63,6 +63,7 @@ export * from "./types/video-generation-defaults.js";
 export * from "./types/video-generation-settings.js";
 export * from "./types/image-style-profile.js";
 export * from "./types/professor-mari-workspace.js";
+export * from "./types/source-mode.js";
 export * from "./mari-doc-sources.js";
 export * from "./types/achievement.js";
 export * from "./types/conversation-call.js";
@@ -389,6 +390,7 @@ export * from "./features/rulesets/sheet-builder.js";
 export * from "./features/ruleset-combat/index.js";
 
 export * from "./constants/request-timeouts.js";
+export * from "./constants/phone-switches.js";
 
 export * from "./utils/game-narration-text.js";
 export * from "./utils/message-marks.js";

@@ -212,7 +212,7 @@ form [type="submit"] {
 
 /* Pressed, and until the app is done with it: the same button gone quiet. Nothing on this screen moves meanwhile. */
 #start[aria-disabled="true"],
-form [aria-disabled="true"] {
+form [type="submit"][aria-disabled="true"] {
   color: var(--text);
   background: var(--pink-fill);
   border-color: var(--pink-line);
@@ -281,11 +281,54 @@ h2 {
   transform: rotate(-45deg);
 }
 
-input {
+.field {
+  display: flex;
   margin-top: 12px;
+}
+
+input {
+  flex: 1 1 0;
+  min-width: 0;
   text-align: center;
   background: var(--bg);
   border-color: var(--cyan-line);
+}
+
+#scan {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  width: auto;
+  margin-left: 8px;
+  padding: 8px 12px;
+  color: var(--cyan);
+  background: var(--cyan-fill);
+  border-color: var(--cyan-line);
+}
+
+#scan[aria-disabled="true"] {
+  color: var(--muted);
+}
+
+#scan svg {
+  margin-right: 7px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A narrow phone: the field needs the room for a whole address, and the word says what the button does. */
+@media (max-width: 379px) {
+  .field input,
+  #scan {
+    padding: 8px;
+  }
+
+  #scan svg {
+    display: none;
+  }
 }
 
 input::placeholder {
@@ -412,11 +455,8 @@ form [type="submit"],
   min-height: 44px;
 }
 
-[data-room="columns"] input {
-  margin-top: 12px;
-}
-
 [data-room="columns"] h2,
+[data-room="columns"] .field,
 [data-room="columns"] #error,
 [data-room="columns"] #hint,
 [data-room="columns"] #needs {
@@ -473,7 +513,7 @@ form [type="submit"],
   min-height: 42px;
 }
 
-[data-room="short"] input,
+[data-room="short"] .field,
 [data-room="short"] #error,
 [data-room="short"] form [type="submit"] {
   margin-top: 8px;
@@ -523,9 +563,8 @@ form [type="submit"],
   left: 0;
 }
 
-[data-room="row"] input {
+[data-room="row"] .field {
   flex: 1 1 0;
-  width: auto;
   margin: 0;
 }
 
@@ -562,6 +601,67 @@ form [type="submit"],
 
 [data-room="scroll"] #foot {
   margin-top: 16px;
+}
+
+/* The scanner stands in the screen's place: the camera's picture has what the words and Cancel leave of it. */
+#scanner {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: var(--height, 100vh);
+  padding: 12px 20px;
+  padding: calc(12px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+  overflow: auto;
+  text-align: center;
+}
+
+#scanner video {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 120px;
+  object-fit: cover;
+  background: var(--card);
+  border: 1px solid var(--cyan-line);
+  border-radius: var(--rounder);
+}
+
+#scanner .text {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 440px;
+  margin: 14px auto 0;
+}
+
+#scan-hint:focus {
+  outline: none;
+}
+
+#scan-error {
+  margin-top: 10px;
+}
+
+#scan-cancel {
+  margin-top: 14px;
+  background: var(--card);
+  border-color: var(--cyan-line);
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  #scanner {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  #scanner video {
+    height: 100%;
+  }
+
+  #scanner .text {
+    flex: 0 0 40%;
+    margin: 0 0 0 20px;
+  }
 }
 
 /* The notices stand in the screen's place and scroll under their Back button. */

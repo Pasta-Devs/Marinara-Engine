@@ -3,10 +3,12 @@ import { logger as sharedLogger } from "../lib/logger.js";
 import {
   DEFAULT_DATA_DIR,
   detectSteamOs,
+  getOfficialPackagesKey,
   getTlsFilePaths,
   resolveFromRepoRoot,
   resolveFromServerRoot,
   resolvePath,
+  savePhoneSwitches,
 } from "../platform/env.js";
 import { isDisabledFlag, isEnabledFlag, normalizeEnvValue } from "./env-values.js";
 import { DATA_FOLDERS } from "../platform/data-layout.js";
@@ -15,12 +17,15 @@ import { DATA_FOLDERS } from "../platform/data-layout.js";
 // multiplayerAvailable is read. The names that moved there and to env-values.ts stay importable from here.
 export {
   detectSteamOs,
+  getEngineSourceRoot,
   getEnvFilePath,
   getMonorepoRoot,
+  getOfficialPackagesKey,
   isAppWindowSecret,
   loadMultiplayerTlsOptions,
   loadTlsOptions,
   reloadRuntimeEnv,
+  savePhoneSwitches,
   saveRequestTimeoutSettings,
   type EnvReloadResult,
 } from "../platform/env.js";
@@ -675,12 +680,17 @@ export function getProfileExportJsonLimitSetting() {
   return Number(process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES);
 }
 
+export function getProfileImportJsonLimitSetting() {
+  return Number(process.env.PROFILE_IMPORT_JSON_LIMIT_BYTES);
+}
+
 export function getMarinaraNoticesUrlSetting() {
   return process.env.MARINARA_NOTICES_URL?.trim();
 }
 
+/** The iPhone app reads the official catalog whatever address is set (#11634). */
 export function getAgentCatalogUrlSetting() {
-  return process.env.MARINARA_AGENT_CATALOG_URL;
+  return getOfficialPackagesKey() === null ? process.env.MARINARA_AGENT_CATALOG_URL : undefined;
 }
 
 export function getDocsI18nBaseUrlSetting() {
@@ -758,6 +768,13 @@ export function isWebhookLocalUrlsEnabled() {
 
 export function isCustomToolScriptEnabled() {
   return isEnabledFlag(process.env.CUSTOM_TOOL_SCRIPT_ENABLED);
+}
+
+/** Says that script tools are off. A phone's own Engine has a switch in Settings where a computer has a line in its .env. */
+export function customToolScriptsOffMessage(onComputer: string) {
+  return savePhoneSwitches
+    ? "Script custom tools are off. Turn on Run custom script tools in Settings, under Advanced, only for trusted isolated script tools."
+    : onComputer;
 }
 
 /** Overworld games (setting kits and generated worlds) are not ready for everyone yet: off unless set. */

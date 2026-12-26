@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
@@ -168,6 +169,7 @@ test("profile editor keeps library navigation accessible and saves native select
         await profileField.focus();
         await page.keyboard.press("Enter");
         const picker = page.getByRole("dialog", { name: "Profile", exact: true });
+        await waitForPickerWindow(picker);
         await picker.locator("[data-pick-row]").filter({ hasText: profile.name }).first().click();
         await expect(picker).toHaveCount(0);
         await expect(profileField).toContainText(profile.name);
@@ -186,9 +188,11 @@ test("profile editor keeps library navigation accessible and saves native select
       await editDialog.getByLabel("Profile name", { exact: true }).fill("Deleted profile draft");
       await reopenedSettings.getByTitle("Delete profile", { exact: true }).click({ timeout: 10_000 });
       const deleteDialog = page.getByRole("dialog", { name: "Delete profile", exact: true });
+      await waitForPickerWindow(deleteDialog);
       await deleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(editDialog.getByLabel("Profile name", { exact: true })).toHaveValue("Deleted profile draft");
       await reopenedSettings.getByTitle("Delete profile", { exact: true }).click({ timeout: 10_000 });
+      await waitForPickerWindow(deleteDialog);
       await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
       await expect(editDialog).toBeHidden();
       await reopenedSettings.getByTitle("New profile from this chat's settings").click();

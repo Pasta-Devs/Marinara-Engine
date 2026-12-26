@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <!-- For Electron's helper for plug-ins alone, which source mode runs as Node (source-mode.mjs). -->
+    <!-- As in entitlements.mac.plist: V8 compiles JavaScript and WebAssembly to machine code at run time. -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <!-- The native modules of a copy of the source come from npm, not signed by the app's developer. Without this
+         entitlement the hardened runtime refuses to load them, and the copy can neither be built nor run. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+  </dict>
+</plist>

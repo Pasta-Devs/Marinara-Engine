@@ -1009,6 +1009,28 @@ async function askMari(question: string) {
 }
 
 /**
+ * Waits until her window has saved that her newest run was seen, so that a restart of the core cuts no such save off. The
+ * window saves the run's id once it reads that the run is over, which can be a second after her answer is whole. The save
+ * for the run before can still go out after the next question is asked, so the saved id has to be the newest run's.
+ */
+async function newestRunMarkedSeen() {
+  const mark = async () => {
+    const { latestRun } = (await answerOf("professor-mari/workspace/status")) as {
+      latestRun: { id: string; chatId: string } | null;
+    };
+    if (!latestRun) return "she has run nothing since the core started";
+    const path = `app-settings/professor-mari-seen-run:${latestRun.chatId}`;
+    const { value } = (await answerOf(path)) as { value: string | null };
+    if (value !== latestRun.id) return "the saved id is not her newest run's";
+    const saving = bed.relay.traced.some(
+      (trace) => trace.method === "PUT" && trace.path === `/api/${path}` && trace.ended === null,
+    );
+    return saving ? "a save is still open" : "saved";
+  };
+  await expect.poll(mark, { timeout: 30_000 }).toBe("saved");
+}
+
+/**
  * Types into her field from before `card` arrives until a third of a second after it, as a person who writes the next
  * question while she works, and checks that the field kept every letter and the focus (#11482).
  */
@@ -1031,7 +1053,6 @@ async function typeWhileItArrives(mari: Locator, card: Locator) {
 
 test("Professor Mari saves a persona: it is on her Changes page, outlasts a restart of the core, and Undo removes it", async () => {
   step = "mari saves";
-  const asked = now();
   expect(await personas()).toEqual([]);
   bed.provider.mariCommands.set("Make me a persona who repairs clocks.", makesPersona("Iris"));
   const mari = await askMari("Make me a persona who repairs clocks.");
@@ -1040,13 +1061,7 @@ test("Professor Mari saves a persona: it is on her Changes page, outlasts a rest
   await ui.getByRole("tab", { name: /^Changes/u }).click();
   const undo = mari.getByRole("button", { name: "Undo the change to Iris" });
   await expect(undo).toBeVisible();
-  // Her window saves that this run was seen once her answer is whole. The restart below must not cut that save off.
-  const markedSeen = () =>
-    bed.relay.traced.some(
-      ({ method, path, startedAt, ended }) =>
-        method === "PUT" && path.includes("/professor-mari-seen-run:") && startedAt > asked && ended !== null,
-    );
-  await expect.poll(markedSeen, { timeout: 30_000 }).toBe(true);
+  await newestRunMarkedSeen();
 
   step = "mari restart";
   const left = now();
@@ -1255,6 +1270,8 @@ test("a web view below the floor is refused plainly, and the relay's requests ge
   browser,
 }, testInfo) => {
   step = "floor";
+  // Closing the core's page cuts off what her window still saves after her last answer, as a restart does.
+  await newestRunMarkedSeen();
   // The core's page of a web view without AbortSignal.any, as Android System WebView before 116 and iOS before 17.4.
   const left = now();
   await core.close();

@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { openDefaultsTile } from "./connections-panel.js";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -203,6 +206,7 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
   await page.goto("/");
   const mainJob = page.locator('[data-defaults-role="main"]').filter({ visible: true });
   await expect(mainJob).toContainText("Assigned unstarred model");
+  await waitForSidebar(page);
   await mainJob.locator("button[aria-haspopup=dialog]").first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator('[data-switcher-section="provider"] [aria-current="true"]')).toContainText(
@@ -218,7 +222,9 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     await page.reload();
+    await waitForSidebar(page);
     await mainJob.locator("button[aria-haspopup=dialog]").first().click();
+    await waitForPickerWindow(dialog);
     await expect(dialog.locator('[data-switcher-section="provider"]')).toContainText("Unstarred model");
     await page.screenshot({
       path: `.tmp/connections-jobs/picker-${width}.png`,
@@ -231,6 +237,7 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
     await dialog.getByRole("button", { name: /^Close Model for Main$/ }).click();
     await expect(dialog).not.toBeVisible();
     await mainJob.locator("button[aria-haspopup=dialog]").first().click();
+    await waitForPickerWindow(dialog);
     await expect(dialog.locator('[data-switcher-section="provider"]')).toContainText("Unstarred model");
   }
   await dialog.locator('[data-switcher-section="provider"] button[data-switcher-model="unstarred-model"]').click();
@@ -401,4 +408,140 @@ test("Decisions keep an assigned unstarred model visible without a catalog entry
   await dialog.locator('[data-switcher-section="provider"] button[data-switcher-model="new-decision-model"]').click();
   await expect(dialog).not.toBeVisible();
   expect(tested).toBe(2);
+});
+
+test("A device that can't run the small models says so wherever one is offered", async ({ page }) => {
+  // What the server answers on a Mac with an Intel processor, whose data came from a computer with the built-in voice.
+  const cannotRun = "This device can't run the local model for this.";
+  const ttsSaves: unknown[] = [];
+  const own = async (path: string, change: Record<string, unknown>) =>
+    page.route(`**${path}`, async (route) => {
+      if (route.request().method() !== "GET") {
+        ttsSaves.push(route.request().postDataJSON());
+        return route.fulfill({ status: 204 });
+      }
+      const response = await route.fetch();
+      return route.fulfill({ response, json: { ...(await response.json()), ...change } });
+    });
+  await own("/api/local-models", { smallModelsUnsupported: "device" });
+  await own("/api/builtin-tts/status", { supported: false, activeModelId: null });
+  await own("/api/avatar-classify/model", { unsupported: "no-runtime" });
+  await own("/api/tts/config", { enabled: true, source: "builtin", connectionId: "" });
+  await page.route("**/api/app-settings/default-embedding-connection", (route) =>
+    route.fulfill({ json: { connectionId: null } }),
+  );
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await page.route("**/api/connections", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/connection-accounts", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/capability-packages/agents", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/capability-packages/installed", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "conversation-calls",
+          version: "1.0.1",
+          manifest: {
+            schemaVersion: 1,
+            id: "conversation-calls",
+            name: "Conversation Calls",
+            version: "1.0.1",
+            description: "Audio and video calls for Conversation chats.",
+            engine: { min: "2.3.0", maxExclusive: "4.0.0" },
+            kind: ["agent", "conversation-calls"],
+            entrypoints: { agents: "agents.json" },
+            files: [],
+            permissions: ["ui"],
+            restartRequired: true,
+          },
+          installedAt: "2026-07-14T00:00:00.000Z",
+          status: "active",
+          error: null,
+          legacy: false,
+        },
+      ],
+    }),
+  );
+  await page.route("**/api/sidecar/speech/status", (route) =>
+    route.fulfill({
+      json: {
+        status: "not_downloaded",
+        config: { modelId: null },
+        available: false,
+        modelDownloaded: false,
+        modelDisplayName: null,
+        modelSize: null,
+        models: [],
+        downloadProgress: null,
+        error: null,
+        platform: "darwin",
+        arch: "x64",
+        runtime: {
+          packageFound: true,
+          bindingFound: false,
+          expectedBindingPath: "/tmp/onnxruntime_binding.node",
+          installedBindingArchs: ["arm64"],
+          platform: "darwin",
+          arch: "x64",
+          nodeVersion: "v24.0.0",
+          nodeExecPath: "/usr/bin/node",
+          liteMode: false,
+        },
+      },
+    }),
+  );
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "connections",
+    connectionsCollapsed: [],
+    chibiProfessorMariEnabled: false,
+  });
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.goto("/");
+  const jobsPage = await openJobsPage(page);
+  const dialog = page.getByRole("dialog").filter({ visible: true });
+  const close = async () => {
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  };
+
+  // Embeddings: Marinara's own search stays in the list, but it is not the choice in use and can't become it.
+  await jobsPage.locator('[data-defaults-tile="embeddings"]').click();
+  const ownSearch = dialog.locator('[data-switcher-extra="own-search"]');
+  await expect(ownSearch).toHaveAttribute("aria-disabled", "true");
+  await expect(ownSearch).toContainText("Marinara's own search");
+  await expect(ownSearch).toContainText(`${cannotRun} Choose another model for Embeddings instead.`);
+  await expect(dialog.locator("[data-switcher-default]")).toHaveText("None");
+  await close();
+
+  // Voice: the built-in voice chosen before stays listed with the message. The keyboard reaches it, and changes nothing.
+  await expect(jobsPage.locator('[data-defaults-role="voice"]')).toContainText("Can't run");
+  await jobsPage.locator('[data-defaults-tile="voice"]').click();
+  const builtInVoice = dialog.locator('[data-switcher-extra="tts-source:builtin"]');
+  await expect(builtInVoice).toHaveAttribute("aria-disabled", "true");
+  await expect(builtInVoice).toContainText(`${cannotRun} Choose a connection to a voice service instead.`);
+  await builtInVoice.press("Enter");
+  await expect(builtInVoice).toBeVisible();
+  await close();
+  await openJobSettings(page, "voice");
+  await expect(dialog.getByRole("note")).toContainText(cannotRun);
+  await close();
+  expect(ttsSaves).toEqual([]);
+
+  // Dictation: the local speech model offers no download that could not work.
+  await openDefaultsTile(page, "stt");
+  await expect(dialog.getByRole("note")).toContainText(`${cannotRun} Set up a speech-to-text server instead.`);
+  await expect(dialog.getByRole("button", { name: "Download Whisper" })).toHaveCount(0);
+  await close();
+
+  // The avatars' mood reader, on its own page under Built-in.
+  await page
+    .locator('[data-component="ConnectionsTabs"]')
+    .filter({ visible: true })
+    .getByRole("tab", { name: "Built-in", exact: true })
+    .click();
+  await page.locator('[data-connections-row="device:emotions"]').filter({ visible: true }).click();
+  const moods = page.getByRole("note").filter({ visible: true });
+  await expect(moods).toHaveText(`${cannotRun} Avatars read moods from common mood words instead.`);
 });

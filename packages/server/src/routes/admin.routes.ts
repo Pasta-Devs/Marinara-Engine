@@ -6,6 +6,7 @@ import {
   PROFESSOR_MARI_ID,
   SPEECH_TO_TEXT_SETTINGS_KEY,
   TTS_SETTINGS_KEY,
+  type PhoneSwitches,
   type RestoredStockPreset,
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -31,7 +32,14 @@ import {
   SERVER_LOGS_RATE_LIMIT,
 } from "../middleware/rate-limit.js";
 import { bootId, logger } from "../lib/logger.js";
-import { getRequestTimeoutSettings, saveRequestTimeoutSettings } from "../config/runtime-config.js";
+import {
+  getRequestTimeoutSettings,
+  isCustomToolScriptEnabled,
+  isMarinaraNoticesEnabled,
+  isModelCatalogRefreshDisabled,
+  savePhoneSwitches,
+  saveRequestTimeoutSettings,
+} from "../config/runtime-config.js";
 import { isRestartPending, restartExitCode, scheduleRestart } from "../platform/server-restart.js";
 import { getServerLogSnapshot } from "../lib/log-buffer.js";
 import { collectRuntimeDiagnostics } from "../lib/runtime-diagnostics.js";
@@ -121,6 +129,22 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: "Request timeout settings" })) return;
     return saveRequestTimeoutSettings(req.body);
   });
+
+  // The switches of a phone's own Engine (#11607). A computer has its .env for them, so it has no such route.
+  const save = savePhoneSwitches;
+  if (save) {
+    const phoneSwitches = (): PhoneSwitches => ({
+      notices: isMarinaraNoticesEnabled(),
+      modelListRefresh: !isModelCatalogRefreshDisabled(),
+      customToolScripts: isCustomToolScriptEnabled(),
+    });
+    app.get("/phone-switches", phoneSwitches);
+    app.put("/phone-switches", { config: { rateLimit: REQUEST_TIMEOUT_SETTINGS_RATE_LIMIT } }, async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Settings of this phone" })) return;
+      await save(req.body);
+      return phoneSwitches();
+    });
+  }
 
   // Read-only runtime detail for support, beyond what /api/health serves:
   // storage residency and whether each capability package runtime is live.

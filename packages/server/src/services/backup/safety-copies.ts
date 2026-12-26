@@ -2,6 +2,7 @@
 // delete it. platform/backup/safety-copy-files.ts writes, lists and deletes the copies themselves.
 import { resolveInside } from "../../utils/security.js";
 import { inArray } from "../../db/file-query.js";
+import { chatPresets } from "../../db/schema/index.js";
 import { FILE_BACKED_TABLES } from "../../db/file-table-rows.js";
 import type { DB } from "../../db/connection.js";
 import { isLazyUnitTable } from "../../db/file-backed-store.js";
@@ -39,7 +40,21 @@ import {
 import { removeFileIfPresent } from "../../platform/files.js";
 
 /** What one import wrote: row keys by table, and file paths. Undo restores only these from the safety copy. */
-export type ProfileImportWrites = { rows: Record<string, string[]>; files: string[] };
+export type ProfileImportWrites = {
+  rows: Record<string, string[]>;
+  files: string[];
+  /**
+   * The prompt preset and settings profiles that were the default and active ones until the import. Undo makes them so
+   * again. They are not in `rows` for that: the import wrote nothing else in them, so edits made since stay.
+   */
+  replacedDefaults: string[];
+  /**
+   * The prompt preset and settings profiles that were the default and active ones when the import ended. Undo moves a
+   * mark only while it is still on one of these: a default chosen since stays (#11570). Older records have none, and
+   * their undo moves every mark.
+   */
+  defaultsAfter?: string[];
+};
 
 export type ProfileImportUndoRecord = ProfileImportWrites & {
   copy: string;
@@ -71,7 +86,14 @@ export function parseUndoRecord(value: string | null | undefined): ProfileImport
       typeof parsed.rows === "object" &&
       parsed.rows !== null &&
       Array.isArray(parsed.files)
-      ? { copy: parsed.copy, rows: parsed.rows, files: parsed.files }
+      ? {
+          copy: parsed.copy,
+          rows: parsed.rows,
+          files: parsed.files,
+          // Records from before #11559 have none.
+          replacedDefaults: Array.isArray(parsed.replacedDefaults) ? parsed.replacedDefaults : [],
+          defaultsAfter: Array.isArray(parsed.defaultsAfter) ? parsed.defaultsAfter : undefined,
+        }
       : null;
   } catch {
     return null;
@@ -157,11 +179,14 @@ export function onlyRowsAndFilesWritten(
   };
 }
 
+/** What an import added, and its undo removes. */
+export type ProfileImportAdditions = Pick<ProfileImportWrites, "rows" | "files">;
+
 /**
  * What the last import added that wasn't here before it: the rows and files it wrote that its safety
  * copy doesn't have. Undo removes them, so undoing an import into an emptied library empties it again.
  */
-export function rowsAndFilesAdded(copy: ProfileStorageSnapshot, writes: ProfileImportWrites): ProfileImportWrites {
+export function rowsAndFilesAdded(copy: ProfileStorageSnapshot, writes: ProfileImportWrites): ProfileImportAdditions {
   const rows: Record<string, string[]> = {};
   for (const [tableName, keys] of Object.entries(writes.rows)) {
     const table = profileTableObjects.get(tableName);
@@ -180,17 +205,25 @@ export function rowsAndFilesAdded(copy: ProfileStorageSnapshot, writes: ProfileI
   return { rows, files: [...new Set(files)] };
 }
 
-/** Undo: delete the rows the import added, children first, inside the undo's transaction. */
+/**
+ * Undo: delete the rows the import added, children first, inside the undo's transaction. The Default chat setup stays:
+ * it is always empty, and the import may have kept the profile's in place of this install's.
+ */
 export async function removeRowsAdded(tx: DB, rows: ProfileImportWrites["rows"]) {
   for (const tableName of [...FILE_BACKED_TABLES].reverse()) {
     const keys = rows[tableName];
     const table = profileTableObjects.get(tableName);
     const keyColumn = table ? schemaPrimaryKeyColumn(table)?.key : undefined;
     if (!keys?.length || !table || !keyColumn) continue;
-    for (let start = 0; start < keys.length; start += 500) {
+    const keep =
+      tableName === "chat_presets"
+        ? new Set((await tx.select().from(chatPresets)).filter((row) => row.isDefault === "true").map((row) => row.id))
+        : null;
+    const gone = keep ? keys.filter((key) => !keep.has(key)) : keys;
+    for (let start = 0; start < gone.length; start += 500) {
       await tx
         .delete(table as any)
-        .where(inArray((table as any)[keyColumn], keys.slice(start, start + 500)))
+        .where(inArray((table as any)[keyColumn], gone.slice(start, start + 500)))
         .run();
     }
   }

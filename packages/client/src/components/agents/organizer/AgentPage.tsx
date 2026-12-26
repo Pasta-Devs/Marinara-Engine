@@ -7,6 +7,7 @@ import { AgentVersionHistory } from "../AgentVersionHistory";
 import {
   formatBytes,
   checkReasonOf,
+  getsAgain,
   hasUpdate,
   MODE_BADGES,
   offReasonKey,
@@ -343,7 +344,9 @@ export function AgentPage({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 pb-1.5 max-sm:w-full">
-            {(!installed || update || (type === "app" && !offReason)) && <AgentAction entry={entry} size="lg" />}
+            {(!installed || update || getsAgain(entry, installed) || (type === "app" && !offReason)) && (
+              <AgentAction entry={entry} size="lg" />
+            )}
             {update && type === "app" && !offReason && (
               <button
                 type="button"

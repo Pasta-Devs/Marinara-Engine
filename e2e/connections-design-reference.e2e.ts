@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 // Run: pnpm exec playwright test e2e/connections-design-reference.e2e.ts (desktop-chromium project)
@@ -137,6 +138,7 @@ test("connections concept A reference renders without overflow", async ({ browse
     await page.goto("/");
     const panel = page.locator("[data-connections-panel]");
     await expect(panel).toBeVisible({ timeout: 30_000 });
+    await waitForSidebar(page);
     await expect(panel).toContainText("Bifrost Proxy");
     await expect(panel).toContainText("Arli AI");
     await expect(panel.locator("[data-connection-account-id] [data-connection-group-count]")).toHaveCount(2);
@@ -334,6 +336,7 @@ for (const [size, theme] of [
     const panel = page.locator("[data-connections-panel]").filter({ visible: true });
     await expect(panel).toBeVisible({ timeout: 30_000 });
 
+    await waitForSidebar(page);
     // Line 1 is the name alone; the count moved to line 2 with the plan word and host.
     const claude = panel.locator('[data-connection-account-id="acc-claude"]');
     const nano = panel.locator('[data-connection-account-id="acc-nano"]');

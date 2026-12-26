@@ -4,7 +4,7 @@
 # Triggers:
 #   • Push to staging         → ghcr.io/pasta-devs/marinara-engine:staging
 #   • Push to main            → ghcr.io/pasta-devs/marinara-engine:sha-abc1234
-#   • Tag v*                  → ghcr.io/pasta-devs/marinara-engine:2.0.0 + :latest
+#   • Tag v*                  → ghcr.io/pasta-devs/marinara-engine:2.0.0 + :latest (a pre-release tag: :2.0.0-beta.1 only)
 #   • Manual workflow_dispatch → same tags as the selected branch or tag
 # ──────────────────────────────────────────────
 name: Build & Push Container Image
@@ -97,11 +97,11 @@ jobs:
             # On push to main → :sha-<short> :main
             type=sha,prefix=sha-,enable={{is_default_branch}}
             type=raw,value=main,enable={{is_default_branch}}
-            # On tag push → :1.2.3, :1.2, :1, :latest
+            # On tag push → :1.2.3, :1.2, :1, and :latest, which the action adds itself (flavor latest=auto).
+            # A tag with a pre-release part gets only :1.2.3-beta.1.
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -184,11 +184,11 @@ jobs:
             # On push to main → :sha-<short> :main
             type=sha,prefix=sha-,enable={{is_default_branch}}
             type=raw,value=main,enable={{is_default_branch}}
-            # On tag push → :1.2.3, :1.2, :1, :latest
+            # On tag push → :1.2.3, :1.2, :1, and :latest, which the action adds itself (flavor latest=auto).
+            # A tag with a pre-release part gets only :1.2.3-beta.1.
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
 
       - name: Create manifest list and push
         id: manifest

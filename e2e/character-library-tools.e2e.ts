@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { chooseMoreAction } from "./library-toolbar.js";
@@ -62,6 +63,7 @@ test("character library restores New Folder and bulk tags persist across reload"
     );
     await newFolder.click();
     const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
+    await waitForPickerWindow(newFolderDialog);
     await newFolderDialog.getByRole("textbox").fill("Restored folder");
     await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();
     const folderResponse = await folderCreated;
@@ -83,7 +85,7 @@ test("character library restores New Folder and bulk tags persist across reload"
     }
     await page.getByRole("button", { name: "Tags", exact: true }).click();
     const tagDialog = page.getByRole("dialog", { name: "Edit tags of 2 characters" });
-    await expect(tagDialog).toBeVisible();
+    await waitForPickerWindow(tagDialog);
     await tagDialog.getByRole("textbox", { name: "Add tags", exact: true }).fill("keep-after-reload");
     await tagDialog.getByRole("button", { name: "Review changes", exact: true }).click();
     await page.route(
@@ -105,6 +107,7 @@ test("character library restores New Folder and bulk tags persist across reload"
     await page.screenshot({ path: testInfo.outputPath("partial-tag-failure-selection-retained.png") });
     await page.getByRole("button", { name: "Tags", exact: true }).click();
     const retryDialog = page.getByRole("dialog", { name: "Edit tags of 1 character" });
+    await waitForPickerWindow(retryDialog);
     await retryDialog.getByRole("textbox", { name: "Add tags", exact: true }).fill("keep-after-reload");
     await retryDialog.getByRole("button", { name: "Review changes", exact: true }).click();
     const retryRequest = page.waitForRequest((request) => request.url().endsWith("/api/characters/bulk-tags"));
@@ -132,6 +135,7 @@ test("character library restores New Folder and bulk tags persist across reload"
     }
     await page.getByRole("button", { name: "Tags", exact: true }).click();
     const removeDialog = page.getByRole("dialog", { name: "Edit tags of 2 characters" });
+    await waitForPickerWindow(removeDialog);
     await removeDialog.getByRole("button", { name: /remove-this-tag/i }).click();
     await removeDialog.getByRole("button", { name: "Review changes", exact: true }).click();
     await removeDialog.getByRole("button", { name: "Apply to 2 characters", exact: true }).click();

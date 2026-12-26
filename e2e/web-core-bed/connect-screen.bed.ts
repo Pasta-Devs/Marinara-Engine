@@ -8,9 +8,13 @@
 // - Nothing moves while the Engine starts, and a second tap does not start it twice.
 // - Larger text of the phone's may make the page scroll. Nothing is cut off then.
 // - The notices scroll in their own place.
+// - The box's scanner, with a drawn code in the camera's place: it fits, asks for the camera with the tap and not before,
+//   connects to the address it reads, stays open over a code that holds something else, says why there is no picture,
+//   and stops the camera however it closes.
 // It leaves a picture of every state in the run's results. The apps' own checks tap the same screen
 // (mobile/scripts/emulator-this-phone.mjs, mobile/ios/App/AppUITests/ThisPhoneTests.swift).
 import { mkdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
@@ -44,6 +48,7 @@ type Strings = Record<
     | "detail",
     string
   > & { errors: Record<string, string> };
+  scan: Record<"label" | "hint" | "cancel" | "other", string> & { errors: Record<string, string> };
   errors: Record<string, string>;
   notices: Record<"title" | "back", string>;
 };
@@ -60,6 +65,22 @@ type HostState = {
     error?: string;
     detail?: string;
   };
+};
+
+/** The decoder as the apps' builds write it beside the screen. */
+const { buildQrDecoder, DECODER_FILE } = (await import(
+  pathToFileURL(resolve(FOLDER, "../../scripts/build-qr-decoder.mjs")).href
+)) as { buildQrDecoder: () => Promise<{ script: string }>; DECODER_FILE: string };
+const { script: decoder } = await buildQrDecoder();
+/** The Engine's own encoder, with which the client draws the code (PhoneAddress.tsx). */
+const { correction, generate } = (await import(
+  pathToFileURL(createRequire(resolve(FOLDER, "../../packages/client/package.json")).resolve("lean-qr/nano")).href
+)) as {
+  correction: { M: number };
+  generate: (
+    text: string,
+    options: { minCorrectionLevel: number },
+  ) => { size: number; get: (x: number, y: number) => boolean };
 };
 
 /** The app's own origin on Android. */
@@ -89,7 +110,9 @@ const SCREENS: Record<string, Screen> = {
 };
 
 /** What open() leaves in the page: the calls it made to the app, and an iPhone's keyboard, which says how far up the page is. */
-type Stand = { calls: unknown[]; cover: (height: number) => number };
+type Stand = { calls: unknown[]; cover: (height: number) => number; camera: Camera };
+/** The stand-in for the phone's camera: what asked for it, the code in front of it, and the streams it gave. */
+type Camera = { asked: MediaStreamConstraints[]; show: (code: boolean[][]) => void; given: MediaStream[] };
 type Answer = Record<string, unknown>;
 type State = {
   /** What the app answers to state(). */
@@ -101,6 +124,10 @@ type State = {
   shows: string[];
   /** The box is open, so its field can have the keyboard. */
   box?: boolean;
+  /** The name of the error that a request for the camera ends with. Without one the camera shows a drawn code. */
+  noCamera?: string;
+  /** What Capacitor calls the app's system. */
+  platform?: "android" | "ios";
 };
 
 const ADDRESS = "http://192.168.1.50:7860";
@@ -118,18 +145,22 @@ const elsewhere = [strings.phone.elsewhere, `[${strings.phone.connect}]`];
 const notices = `[${strings.notices.title}]`;
 const back = `[${strings.back}]`;
 const hint = [strings.hint, `[${strings.hintLink}]`];
-/** The box with what `error` says, or with nothing to say. */
-const box = (error = "", more: string[] = []) => [
+const scanName = `[${strings.scan.label}]`;
+/** The box with what `error` says, or with nothing to say, and the word on its button. */
+const box = (error = "", more: string[] = [], button = error ? strings.retry : strings.connect) => [
   back,
   strings.heading,
   `[${strings.addressLabel}]`,
-  ...(error ? [error, `[${strings.retry}]`] : [`[${strings.connect}]`]),
+  scanName,
+  ...(error ? [error] : []),
+  `[${button}]`,
   ...more,
   ...hint,
 ];
 const openBox = (page: Page) => page.getByRole("button", { name: strings.phone.connect }).click();
 const connect = (page: Page) => page.locator("form [type=submit]").click();
 const press = (page: Page) => page.locator("#start").click();
+const pressScan = (page: Page) => page.getByRole("button", { name: strings.scan.label }).click();
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/gu, (_, name: string) => values[name]!);
 
@@ -232,6 +263,40 @@ const STATES: Record<string, State> = {
       },
     ]),
   ),
+  ...Object.fromEntries(
+    Object.entries({
+      refused: "NotAllowedError",
+      refused_ios: "NotAllowedError",
+      missing: "NotFoundError",
+      failed: "NotReadableError",
+    }).map(([code, noCamera]) => [
+      `scan-${code}`,
+      {
+        state: { ...known, change: true },
+        noCamera,
+        platform: code === "refused_ios" ? "ios" : "android",
+        open: pressScan,
+        box: true,
+        shows: [
+          strings.title,
+          ...box(
+            strings.scan.errors[code],
+            code.startsWith("refused") ? [`[${strings.openSettings}]`] : [],
+            strings.connect,
+          ),
+          notices,
+        ],
+      } satisfies State,
+    ]),
+  ),
+};
+
+/** The squares of the code that the Engine shows for a text. */
+const codeOf = (text: string) => {
+  if (!text) return [];
+  const code = generate(text, { minCorrectionLevel: correction.M });
+  const all = [...Array(code.size).keys()];
+  return all.map((y) => all.map((x) => code.get(x, y)));
 };
 
 /** An iPhone's keyboard covers the page. Android's makes the web view smaller, without the bar at the bottom. */
@@ -245,6 +310,7 @@ async function open(page: Page, state: State, size: string, text = 1) {
     const path = new URL(route.request().url()).pathname;
     const file = path === "/" ? "index.html" : path.slice(1);
     if (file === "third-party-notices.txt") return route.fulfill({ contentType: "text/plain", body: NOTICES });
+    if (file === DECODER_FILE) return route.fulfill({ contentType: "text/javascript", body: decoder });
     let body: Buffer | string = readFileSync(join(FOLDER, file));
     if (file === "style.css") {
       body = String(body)
@@ -257,10 +323,70 @@ async function open(page: Page, state: State, size: string, text = 1) {
   });
   await page.clock.install();
   await page.addInitScript(
-    ({ state, answers, covering }) => {
+    ({ state, answers, covering, noCamera, platform, code }) => {
       const page = window as unknown as Stand & { Capacitor: unknown };
       page.calls = [];
+      const seen = document.createElement("canvas");
+      Object.assign(seen, { width: 1280, height: 720 });
+      const camera: Camera = {
+        asked: [],
+        given: [],
+        // As a phone sees a screen: small, not straight, and neither black nor white.
+        show(code) {
+          const draw = seen.getContext("2d")!;
+          draw.resetTransform();
+          draw.fillStyle = "#667";
+          draw.fillRect(0, 0, seen.width, seen.height);
+          draw.translate(560, 200);
+          draw.rotate(0.15);
+          draw.scale(7, 7);
+          draw.fillStyle = "#dde";
+          draw.fillRect(-4, -4, code.length + 8, code.length + 8);
+          draw.fillStyle = "#223";
+          code.forEach((row, y) => row.forEach((dark, x) => dark && draw.fillRect(x, y, 1, 1)));
+        },
+      };
+      page.camera = camera;
+      camera.show(code);
+      let taken = 0;
+      let still = 0;
+      setInterval(() => {
+        // A camera gives picture after picture, and a canvas only when something is drawn on it.
+        seen.getContext("2d")!.fillRect(0, 0, 1, 1);
+        // On Linux, WebKit's video can stop taking pictures right after the first ones (#11569): WebKit pauses the
+        // player when the first one arrives and plays it again at once, and on a busy machine GStreamer's thread for
+        // the pictures ends in between. A track switched off and on gets a new start. That waits for a second without
+        // a picture, because the same switch stops a player that is still starting. No phone's web view has this
+        // player, and a video that the page itself pauses stays paused.
+        const video = document.querySelector("video");
+        if (!video?.srcObject || !video.videoWidth) {
+          // Every scan has a second of its own.
+          taken = still = 0;
+          return;
+        }
+        const { totalVideoFrames } = video.getVideoPlaybackQuality();
+        still = totalVideoFrames === taken ? still + 1 : 0;
+        taken = totalVideoFrames;
+        if (still < 20) return;
+        still = 0;
+        for (const track of (video.srcObject as MediaStream).getTracks()) {
+          track.enabled = false;
+          track.enabled = true;
+        }
+      }, 50);
+      Object.defineProperty(navigator, "mediaDevices", {
+        value: {
+          async getUserMedia(asked: MediaStreamConstraints) {
+            camera.asked.push(asked);
+            if (noCamera) throw new DOMException("stand-in", noCamera);
+            const stream = seen.captureStream();
+            camera.given.push(stream);
+            return stream;
+          },
+        },
+      });
       page.Capacitor = {
+        getPlatform: () => platform,
         nativePromise: (_plugin: string, method: string, options: unknown) => {
           page.calls.push([method, options]);
           const answer = method === "state" ? state : answers[method];
@@ -290,7 +416,14 @@ async function open(page: Page, state: State, size: string, text = 1) {
         },
       });
     },
-    { state: state.state as HostState, answers: state.answers ?? {}, covering: covers(size) },
+    {
+      state: state.state as HostState,
+      answers: state.answers ?? {},
+      covering: covers(size),
+      noCamera: state.noCamera,
+      platform: state.platform ?? "android",
+      code: codeOf(ADDRESS),
+    },
   );
   await page.goto(`${ORIGIN}/`);
   await page.waitForFunction(() => (window as unknown as Stand).calls.length > 0);
@@ -298,9 +431,9 @@ async function open(page: Page, state: State, size: string, text = 1) {
   await state.open?.(page);
 }
 
-/** What shows, as State.shows lists it. */
-const shown = (page: Page) =>
-  page.evaluate(() => {
+/** What shows, as State.shows lists it: in the screen, or in what stands in its place. */
+const shown = (page: Page, place = "main") =>
+  page.evaluate((place) => {
     const listed: string[] = [];
     const visible = (one: Element) => one.getClientRects().length > 0 && getComputedStyle(one).visibility === "visible";
     const walk = (parent: Element) => {
@@ -312,17 +445,28 @@ const shown = (page: Page) =>
         else if (text) listed.push(text);
       }
     };
-    walk(document.querySelector("main")!);
+    walk(document.querySelector(place)!);
     return listed;
-  });
+  }, place);
 
-type Measured = { /** Of the controls alone. */ only?: string; /** The page may scroll down. */ scrolls?: boolean };
+type Measured = {
+  /** Of the controls alone. */
+  only?: string;
+  /** The page may scroll down. */
+  scrolls?: boolean;
+  /** What stands in the screen's place. */
+  place?: string;
+};
 
 /** Whether the page can move, and what of it is outside `edges` or lies over something else. */
-const measure = (page: Page, edges: Omit<Screen, "width" | "height" | "keyboard">, { only, scrolls }: Measured = {}) =>
+const measure = (
+  page: Page,
+  edges: Omit<Screen, "width" | "height" | "keyboard">,
+  { only, scrolls, place = "main" }: Measured = {},
+) =>
   page.evaluate(
-    ({ edges, only, scrolls }) => {
-      const main = document.querySelector("main")!;
+    ({ edges, only, scrolls, place }) => {
+      const main = document.querySelector<HTMLElement>(place)!;
       const height = scrolls ? document.documentElement.scrollHeight : window.visualViewport!.height;
       const wrong: string[] = [];
       // An iPhone's page is longer than what the keyboard leaves of it, so this one would not scroll here.
@@ -331,7 +475,7 @@ const measure = (page: Page, edges: Omit<Screen, "width" | "height" | "keyboard"
       if (scrollX || (scrollY && !scrolls)) wrong.push(`the page scrolls by ${scrollX}, ${scrollY}`);
       scrollTo(0, 0);
       const name = (one: Element) => one.id || one.textContent!.trim().slice(0, 30) || one.tagName;
-      const boxes = [...main.querySelectorAll(only ?? "#logo, h1, h2, p, button, input, a")]
+      const boxes = [...main.querySelectorAll(only ?? "#logo, video, h1, h2, p, button, input, a")]
         .filter((one) => one.getClientRects().length && getComputedStyle(one).visibility === "visible")
         .map((one) => {
           // The words of a line, not the width of its block. The detail line scrolls in its own place.
@@ -360,6 +504,10 @@ const measure = (page: Page, edges: Omit<Screen, "width" | "height" | "keyboard"
           if (across > 1 && down > 1) wrong.push(`${name(one)} and ${name(other.one)} lie over each other`);
         }
       });
+      if (place !== "main") {
+        if (main.scrollHeight > main.clientHeight + 1) wrong.push(`${place} scrolls`);
+        return { wrong, logo: 0, spare: 0 };
+      }
       // What the state needs without the logo, against what there is.
       const picture = document.getElementById("logo")!;
       const logo = Math.round(picture.clientHeight);
@@ -374,7 +522,7 @@ const measure = (page: Page, edges: Omit<Screen, "width" | "height" | "keyboard"
       main.style.height = "";
       return { wrong, logo: logoShows ? logo : 0, spare };
     },
-    { edges, only, scrolls },
+    { edges, only, scrolls, place },
   );
 
 const pictures = (name: string) => {
@@ -404,7 +552,7 @@ for (const [size, screen] of Object.entries(SCREENS)) {
           await page.setViewportSize({ width: screen.width, height: screen.height - screen.keyboard });
         }
         const typing = () =>
-          measure(page, { ...screen, bottom: 0 }, { only: "#back, #address, #error, [type=submit]" });
+          measure(page, { ...screen, bottom: 0 }, { only: "#back, #address, #scan, #error, [type=submit]" });
         await expect
           .poll(async () => (await typing()).wrong, {
             message: `${name} on ${size}, with the keyboard`,
@@ -414,6 +562,7 @@ for (const [size, screen] of Object.entries(SCREENS)) {
         await page.screenshot({ path: pictures(`${size}-${name}-keyboard`) });
         await expect.soft(page.locator("#address"), `${name} on ${size}`).toBeVisible();
         await expect.soft(page.locator("form [type=submit]"), `${name} on ${size}`).toBeVisible();
+        await expect.soft(page.locator("#scan"), `${name} on ${size}`).toBeVisible();
         if (state.answers) await expect.soft(page.locator("#error"), `${name} on ${size}`).toBeVisible();
       }
       await page.close();
@@ -531,4 +680,181 @@ test("on a phone that cannot run the Engine the notices lead back to the connect
   await page.goBack();
   await expect(page.locator("#address")).toBeVisible();
   await expect(page.locator("#start")).toBeHidden();
+});
+
+// The scanner
+
+const scanner = (page: Page) => page.locator("#scanner");
+const tracks = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as Stand).camera.given.flatMap((stream) => stream.getTracks().map((track) => track.readyState)),
+  );
+const show = (page: Page, text: string) =>
+  page.evaluate((code) => (window as unknown as Stand).camera.show(code), codeOf(text));
+const connects = async (page: Page) => (await calls(page)).filter((call) => (call as string[])[0] === "connect");
+/** WebKit on Linux may be built without a camera's streams, and then no web view of its kind can stand in for a phone. */
+const needsStreams = async (page: Page) =>
+  test.skip(!(await page.evaluate(() => "captureStream" in HTMLCanvasElement.prototype)), "no MediaStream here");
+
+test("the scanner fits every screen, with a code that holds something else in front of it", async ({ browser }) => {
+  for (const [size, screen] of Object.entries(SCREENS)) {
+    const page = await browser.newPage();
+    await open(page, STATES["box-asked-to-change"]!, size);
+    await needsStreams(page);
+    await show(page, "");
+    await pressScan(page);
+    await expect(page.locator("#scan-hint"), "a screen reader starts at the words").toBeFocused();
+    const words = [strings.scan.hint, `[${strings.scan.cancel}]`];
+    await expect.poll(() => shown(page, "#scanner"), { message: size }).toEqual(words);
+    expect.soft((await measure(page, screen, { place: "#scanner" })).wrong, size).toEqual([]);
+    await page.screenshot({ path: pictures(`${size}-scanner`) });
+    await page.close();
+
+    const other = await browser.newPage();
+    await open(other, STATES["box-asked-to-change"]!, size);
+    await show(other, "WIFI:T:WPA;S:Kitchen;P:secret;;");
+    await pressScan(other);
+    await expect(other.locator("#scan-error")).toHaveText(strings.scan.other);
+    expect.soft((await measure(other, screen, { place: "#scanner" })).wrong, `${size}, other code`).toEqual([]);
+    const { height } = (await other.locator("#scanner video").boundingBox())!;
+    expect.soft(height, `${size}: the picture`).toBeGreaterThanOrEqual(120);
+    await other.screenshot({ path: pictures(`${size}-scanner-other-code`) });
+    await other.close();
+  }
+});
+
+test("a scanned address is connected to as a typed one, and the camera stops", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(request.url()));
+  await open(page, { ...STATES.start!, answers: { connect: { error: "unreachable" } } }, PHONE);
+  await needsStreams(page);
+  await openBox(page);
+  const camera = () => page.evaluate(() => (window as unknown as Stand).camera.asked);
+  expect(await camera(), "no camera before the tap").toEqual([]);
+  expect(asked, "nor the decoder").not.toContain(`${ORIGIN}/${DECODER_FILE}`);
+  await pressScan(page);
+  await expect(page.getByRole("alert").filter({ hasText: strings.errors.unreachable })).toBeVisible();
+  await expect(page.locator("#address")).toHaveValue(ADDRESS);
+  expect(await connects(page)).toEqual([["connect", { address: ADDRESS, launch: false }]]);
+  expect(await tracks(page)).toEqual(["ended"]);
+  expect(await camera(), "one question, for the picture alone").toEqual([
+    { video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } },
+  ]);
+  expect(asked.filter((url) => !url.startsWith(`${ORIGIN}/`) && !url.startsWith("data:"))).toEqual([]);
+  // The scanner left no entry of its own in the history: Back closes the box.
+  await page.goBack();
+  await expect(page.locator("#start")).toBeVisible();
+});
+
+test("a code that holds something else says so, and the scanner goes on", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await needsStreams(page);
+  await show(page, "192.168.1.50:7860");
+  await pressScan(page);
+  await expect(page.locator("#scan-error")).toHaveText(strings.scan.other);
+  await expect(scanner(page)).toBeVisible();
+  expect(await tracks(page)).toEqual(["live"]);
+  expect(await connects(page)).toEqual([]);
+  await show(page, "https://marinara.example.com:8443");
+  await expect(scanner(page)).toBeHidden();
+  await expect(page.locator("#address")).toHaveValue("https://marinara.example.com:8443");
+  expect(await connects(page)).toEqual([["connect", { address: "https://marinara.example.com:8443", launch: false }]]);
+});
+
+test("Cancel, Back and leaving the app stop the camera", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await needsStreams(page);
+  await show(page, "nothing to connect to");
+  const away = () =>
+    page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete (document as { hidden?: boolean }).hidden;
+    });
+  // What Android's app says before the page is hidden (HostPlugin.java).
+  const paused = () => page.evaluate(() => void document.dispatchEvent(new Event("pause")));
+  const cancel = () => page.getByRole("button", { name: strings.scan.cancel }).click();
+  const ways = [cancel, () => page.goBack(), away, paused];
+  for (const [index, leave] of ways.entries()) {
+    await pressScan(page);
+    await expect(page.locator("#scan-error")).toHaveText(strings.scan.other);
+    await leave();
+    await expect(scanner(page)).toBeHidden();
+    await expect(page.locator("#scan"), "the focus is back, without the keyboard").toBeFocused();
+    expect(await tracks(page)).toEqual(ways.slice(0, index + 1).map(() => "ended"));
+  }
+  expect(await connects(page)).toEqual([]);
+  // The box is still there, and Back closes that.
+  await expect(page.locator("form")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#start")).toBeVisible();
+});
+
+test("a camera that comes after the person has left is stopped", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await needsStreams(page);
+  await page.evaluate(() => {
+    const { mediaDevices } = navigator;
+    const give = mediaDevices.getUserMedia;
+    mediaDevices.getUserMedia = async (asked) => {
+      await new Promise((resolve) => addEventListener("qc-allowed", resolve));
+      return give(asked);
+    };
+  });
+  await pressScan(page);
+  // Android's question for the camera pauses the app. The scanner waits under it.
+  await page.evaluate(() => void document.dispatchEvent(new Event("pause")));
+  await expect(scanner(page)).toBeVisible();
+  await page.getByRole("button", { name: strings.scan.cancel }).click();
+  await page.evaluate(() => dispatchEvent(new Event("qc-allowed")));
+  await expect.poll(() => tracks(page)).toEqual(["ended"]);
+  expect(await connects(page)).toEqual([]);
+});
+
+test("leaving the app stops a camera whose decoder still loads", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await needsStreams(page);
+  await page.route(`**/${DECODER_FILE}`, () => {});
+  await pressScan(page);
+  await expect.poll(() => tracks(page)).toEqual(["live"]);
+  await page.evaluate(() => void document.dispatchEvent(new Event("pause")));
+  await expect(scanner(page)).toBeHidden();
+  expect(await tracks(page)).toEqual(["ended"]);
+});
+
+test("a decoder that does not load is said, and the next scan loads it again", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await needsStreams(page);
+  await page.route(`**/${DECODER_FILE}`, (route) => route.abort(), { times: 1 });
+  await pressScan(page);
+  await expect(page.locator("#error")).toHaveText(strings.scan.errors.failed!);
+  await expect.poll(() => tracks(page)).toEqual(["ended"]);
+  await pressScan(page);
+  await expect(page.locator("#address")).toHaveValue(ADDRESS);
+});
+
+test("a camera that the phone takes away closes the scanner", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await needsStreams(page);
+  await show(page, "nothing to connect to");
+  await pressScan(page);
+  await expect(page.locator("#scan-error")).toHaveText(strings.scan.other);
+  await page.evaluate(() =>
+    (window as unknown as Stand).camera.given.forEach((stream) => stream.getTracks().forEach((track) => track.stop())),
+  );
+  await expect(page.locator("#error")).toHaveText(strings.scan.errors.failed!);
+  await expect(scanner(page)).toBeHidden();
+});
+
+test("a camera that never gives a picture is given up", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await needsStreams(page);
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => new MediaStream(document.createElement("canvas").captureStream());
+    Object.defineProperty(HTMLVideoElement.prototype, "videoWidth", { value: 0 });
+  });
+  await pressScan(page);
+  await expect(scanner(page)).toBeVisible();
+  await page.clock.fastForward(11_000);
+  await expect(page.locator("#error")).toHaveText(strings.scan.errors.failed!);
 });

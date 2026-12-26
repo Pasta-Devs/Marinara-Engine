@@ -12,6 +12,9 @@
 //   place, with the keyboard, and Back and the box's own button close it; TalkBack's tree names what shows, and no more;
 //   at 360 dp nothing scrolls, in portrait and landscape, with the keyboard open;
 // - a tap on the button: the Engine's Home, and Home again after the app was killed, without the button;
+// - the connect box's Scan: Android asks for the camera then and only once, and the box says how to allow it after a no;
+//   with the camera allowed there is a picture, and leaving the app stops it; an Engine's page gets no camera even then,
+//   and its field for a new photo opens Android's picker with the camera refused as well as allowed;
 // - Settings > Advanced in the phone's Engine leads to the connect box, and from the Engine on this machine to the start
 //   button: only by a tap, not from a script, another address or a frame, and a draft just typed is still there after;
 //   the User-Agent holds the app's name;
@@ -36,8 +39,8 @@ import {
   ADB,
   driver,
   forwardDriver,
-  hasPage,
   homeWatch,
+  installApp,
   INTERFACE,
   lightenDrawing,
   openPage,
@@ -132,16 +135,8 @@ const shown = () => {
 /** Attaches to Capacitor's web view, at whichever of its places it is. */
 async function attach() {
   page?.close();
-  const origin = await waitFor(
-    "a page of the app's",
-    async () => {
-      for (const place of [APP_ORIGIN, INTERFACE, ENGINE]) if (await hasPage(`${place}/`, DEVTOOLS_PORT)) return place;
-      return false;
-    },
-    60_000,
-    100,
-  );
-  page = await openPage(`${origin}/`, DEVTOOLS_PORT, undefined, consoleLines);
+  const places = [APP_ORIGIN, INTERFACE, ENGINE].map((origin) => `${origin}/`);
+  page = await openPage(places, DEVTOOLS_PORT, undefined, consoleLines);
   await page.send("Page.enable");
   for (const engine of [INTERFACE, ENGINE]) {
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: homeWatch(engine) });
@@ -395,12 +390,7 @@ report.screen = lightenDrawing();
 // 540 pixels across at 240 a inch: 360 dp, the narrowest phone in use.
 adb("shell", "wm", "density", "240");
 adb("logcat", "-c");
-try {
-  adb("uninstall", PACKAGE);
-} catch {
-  // It was not installed.
-}
-adb("install", apk);
+await installApp(apk);
 
 await part("a fresh install shows one button, and the connect box in its place after a tap", async () => {
   launch();
@@ -424,7 +414,8 @@ await part("a fresh install shows one button, and the connect box in its place a
   assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.notices.title]);
   screenshot("1-start");
 
-  const controls = [strings.back, "the field", strings.connect, strings.hintLink, strings.notices.title];
+  const { back, scan, connect, hintLink, notices } = strings;
+  const controls = [back, "the field", scan.label, connect, hintLink, notices.title];
   await tap(text.connect);
   await waitFor("the keyboard", keyboard, 20_000);
   const opened = await choices();
@@ -483,7 +474,7 @@ await part("the layout at 360 dp: nothing scrolls", async () => {
       await measure(`1-${name}`, "#title", "#start", "#open-box", "#notices-link");
       await openBox();
       await waitFor("the keyboard", keyboard, 20_000);
-      await measure(`1-${name}-keyboard`, "#back", "#address", "form [type=submit]");
+      await measure(`1-${name}-keyboard`, "#back", "#address", "#scan", "form [type=submit]");
       // A port that cannot be one: the reason comes without a check, and the keyboard stays.
       await shown().send("Input.insertText", { text: "192.168.1.50:78600" });
       await tap(strings.connect);
@@ -562,6 +553,76 @@ await part("a tap starts the Engine on this phone, and the next launch goes stra
   assert.ok(inFront(), "the app is still in front");
   const { cookies } = await shown().send("Network.getCookies", { urls: [`${INTERFACE}/`] });
   assert.ok(!cookies.some((/** @type {{ name: string }} */ cookie) => cookie.name === SECRET), "the secret has gone");
+});
+
+await part("the scanner's camera is asked for once, stops with the app, and is no Engine's", async () => {
+  const CAMERA = "android.permission.CAMERA";
+  const says = (/** @type {string} */ id) => shown().run(`document.getElementById(${js(id)}).textContent`);
+  const scanning = () => shown().run(`!document.getElementById("scanner").hidden`);
+  const pictured = () => shown().run(`document.querySelector("#scanner video").videoWidth > 0`);
+  /** Whether Android has given a camera to the app. */
+  const filming = () => adb("shell", "dumpsys", "media.camera").includes(`Client Package Name: ${PACKAGE}`);
+  /** Whether a screen of Android's own, and not the app's, has the focus. */
+  const covered = () => /mCurrentFocus=.*(PickActivity|PhotoPicker)/.test(adb("shell", "dumpsys", "window"));
+  /** A field of the page's that wants a new photo opens Android's picker. */
+  const photoField = async () => {
+    await shown().run(`(() => {
+      const field = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" });
+      field.capture = "environment";
+      field.click();
+    })(), true`);
+    await waitFor("Android's picker", covered, 20_000);
+    pressBack();
+    await waitFor("the picker to go", inFront, 20_000);
+  };
+
+  await openBox();
+  await tap(strings.scan.label);
+  const refuse = await waitFor(
+    "Android's question",
+    () => views().find((view) => view.id.endsWith("permission_deny_button")),
+    20_000,
+  );
+  assert.ok(await scanning(), "the scanner waits under the question");
+  screenshot("scan-question");
+  adb("shell", "input", "tap", ...refuse.at);
+  await waitFor("the reason", async () => (await says("error")) === strings.scan.errors.refused, 20_000);
+  assert.equal(await scanning(), false);
+  const named = await viewsWith(strings.openSettings);
+  assert.ok(named.some((view) => view.name === strings.scan.errors.refused));
+  screenshot("scan-refused");
+  await shown().run(`document.getElementById("error").textContent = "", true`);
+  await tap(strings.scan.label);
+  await waitFor("the reason, without the question", async () => says("error"), 20_000);
+  assert.ok(inFront(), "Android asks once");
+
+  await tapToHome();
+  await photoField();
+  adb("shell", "pm", "grant", PACKAGE, CAMERA);
+  await photoField();
+  const asked = await shown().run(
+    `navigator.mediaDevices.getUserMedia({ video: true }).then(() => "a camera", (error) => error.name)`,
+  );
+  assert.equal(asked, "NotAllowedError", "the Engine's page gets no camera, though the app may have it");
+  assert.equal(filming(), false);
+
+  changeServer();
+  await openBox();
+  await tap(strings.scan.label);
+  await waitFor("the camera's picture", pictured, 30_000);
+  assert.ok(filming(), "Android says that the app has the camera");
+  screenshot("scan-picture");
+  adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  await waitFor("the camera to stop", () => !filming(), 20_000);
+  launch();
+  await waitFor("the app", inFront, 20_000);
+  assert.equal(await scanning(), false, "the box is back");
+  await tap(strings.scan.label);
+  await waitFor("the camera's picture", pictured, 30_000);
+  pressBack();
+  await waitFor("Back to close the scanner", async () => !(await scanning()), 10_000);
+  await waitFor("the camera to stop", () => !filming(), 10_000);
+  assert.equal((await choices()).view, "box");
 });
 
 /** The chats that the two drafts below are in, and what they say. */
@@ -776,9 +837,8 @@ if (release) {
   await part("the release build: only the button starts the Engine on this phone", async () => {
     page?.close();
     page = undefined;
-    adb("uninstall", PACKAGE);
     adb("logcat", "-c");
-    adb("install", release);
+    await installApp(release);
     // The extra that starts the core in a debug build.
     launch("--es", "core", "interface");
     await attach();

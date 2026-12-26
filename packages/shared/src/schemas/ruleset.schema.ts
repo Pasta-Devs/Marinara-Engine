@@ -19471,7 +19471,10 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     def.combat?.styles &&
     !def.combat.styles.some((id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id))
   ) {
-    issue(["combat", "styles"], "List classic or tactical too, for a client that has none of the other styles");
+    issue(
+      ["combat", "styles"],
+      "List classic or tactical too (or narrated), for a client that has none of the other styles",
+    );
   }
 
   def.rests.forEach((rest, restIndex) => {

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { mockUILanguagePacks } from "./ui-language-fixtures.js";
@@ -79,6 +80,7 @@ test("soup/language picker searches native names and picks with the search and t
   await expect(trigger).toBeFocused();
 
   await trigger.click();
+  await waitForPickerWindow(popup);
   await search.fill("polski");
   await expect(rows).toHaveCount(1);
   await rows.click();

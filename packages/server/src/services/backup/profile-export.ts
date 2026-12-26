@@ -4,6 +4,7 @@
 import { MemoryZip } from "../../lib/zip-writer.js";
 import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../lorebook/wardrobe-images.js";
+import { putCompatibleCardComment } from "../characters/card-export.js";
 import { flatPersonaRow } from "../storage/characters.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
@@ -12,6 +13,7 @@ import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createThemesStorage } from "../storage/themes.storage.js";
 import {
+  isJsonRecord,
   parseLorebookDecisionActivation,
   restoreBakedGreetingImages,
   type ExportEnvelope,
@@ -20,6 +22,7 @@ import {
 import { getDataDir } from "../../utils/data-dir.js";
 import { uniqueExportName } from "../../utils/export-stream.js";
 import { getProfileExportJsonLimitSetting } from "../../config/runtime-config.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 import { resolveInside, toSafeExportName } from "../../utils/security.js";
 import type { DB } from "../../db/connection.js";
 import {
@@ -136,8 +139,15 @@ export async function buildCompatibleProfileZip(db: DB) {
       exportBudget,
     );
     // Compatible cards carry no gallery, so baked greeting images go back to their web links (#7221).
-    const charData = embedded ? withoutBlankGreetings(restoreBakedGreetingImages(embedded)) : embedded;
-    if (charData?.extensions && typeof charData.extensions === "object") delete charData.extensions.bakedGreetingImages;
+    const restored = embedded ? restoreBakedGreetingImages(embedded) : embedded;
+    const charData = isJsonRecord(restored) ? withoutBlankGreetings(restored) : restored;
+    // A profile import writes rows as they are, so a card may have no extensions, or not be a card at all.
+    if (isJsonRecord(charData)) {
+      const extensions = { ...parseJsonRecord(charData.extensions) };
+      delete extensions.bakedGreetingImages;
+      putCompatibleCardComment(extensions, character.comment);
+      charData.extensions = extensions;
+    }
     zip.addFile(
       uniqueExportName(
         usedNames,

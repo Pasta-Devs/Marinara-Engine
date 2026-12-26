@@ -411,23 +411,11 @@ final class FilesTests: QCTestCase {
                 && now["presented"] as? String == "UIDocumentPickerViewController"
         }
         print("[mobile-qc] the save dialog offers \(file["name"] ?? "") of \(file["size"] ?? 0) bytes")
-        XCTAssertTrue(app.buttons["DOCPicker.actionButton"].waitForExistence(timeout: 60), "the save dialog's Save")
+        // The dialog is there and has no Save yet: it says "Loading" until the system has the list of files on this phone.
+        // For the first save of a simulator that took GitHub's Macs 15 to 32 seconds, and once more than 60.
+        XCTAssertTrue(app.buttons["DOCPicker.actionButton"].waitForExistence(timeout: 180), "the save dialog's Save")
         pause(2)
         return file["name"] as? String ?? ""
-    }
-
-    /// Taps something of a dialog of the system's until this is so. The system can drop a tap while another process still
-    /// draws the dialog.
-    private func tap(_ target: XCUIElement, until what: String, _ done: () throws -> Bool) throws {
-        var tapped = Date.distantPast
-        try waitFor(what, timeout: 90) {
-            if try done() { return true }
-            if Date().timeIntervalSince(tapped) > 10, target.exists {
-                target.tap()
-                tapped = Date()
-            }
-            return try done()
-        }
     }
 
     /// Saves the file that the save dialog offers on this phone, and checks that the app keeps no copy.

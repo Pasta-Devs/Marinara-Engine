@@ -48,7 +48,7 @@ import { basename, dirname, join, posix, relative, resolve, sep } from "node:pat
 import { fileURLToPath } from "node:url";
 import { transform } from "esbuild";
 import ts from "typescript";
-import { buildWebCore } from "./build-web-core.mjs";
+import { buildScriptWorker, buildWebCore, SCRIPT_WORKER_ENTRY } from "./build-web-core.mjs";
 import { exportedNames, GLOBALS } from "./web-core-switch.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -77,9 +77,9 @@ function packageOf(path) {
 }
 
 /**
- * What the phone bundle loads, read from esbuild's record of the build scripts/build-web-core.mjs makes from the
- * repository at `root`: its first-party code files (repository paths), what each of their imports resolved to, and
- * the npm packages it holds, by name, with their versions.
+ * What the phone bundle loads, with the worker beside it that a custom tool's script runs in, read from esbuild's record
+ * of the builds scripts/build-web-core.mjs makes from the repository at `root`: the first-party code files (repository
+ * paths), what each of their imports resolved to, and the npm packages they hold, by name, with their versions.
  */
 export async function phoneBuildFiles(givenRoot = repositoryRoot) {
   // esbuild names files by their real path, so a root behind a link (macOS's /var) is resolved first.
@@ -95,10 +95,15 @@ export async function phoneBuildFiles(givenRoot = repositoryRoot) {
     },
   };
   await buildWebCore({ root, minify: false, plugins: [record] });
+  const inputs = { ...metafile.inputs };
+  if (existsSync(join(root, SCRIPT_WORKER_ENTRY))) {
+    const { modules } = await buildScriptWorker({ root, minify: false, plugins: [record] });
+    for (const path of modules) inputs[path] = metafile.inputs[path];
+  }
   const files = [];
   const imports = new Map();
   const packages = new Map();
-  for (const [path, input] of Object.entries(metafile.inputs)) {
+  for (const [path, input] of Object.entries(inputs)) {
     const owner = packageOf(path);
     if (owner) {
       if (!packages.has(owner.name)) {

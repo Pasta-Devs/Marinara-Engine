@@ -267,7 +267,8 @@ import {
   useUpdateChatMetadata,
   type ExpungeScope,
 } from "../../hooks/use-chats";
-import { useConnections } from "../../hooks/use-connections";
+import { useConnections, useDefaultEmbeddingConnection } from "../../hooks/use-connections";
+import { useSmallModelsRun } from "../../hooks/use-local-models";
 import { useChatStore } from "../../stores/chat.store";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { useAssetMeaningMatch, useOpenGameAssetsFolder, useRescanGameAssets } from "../../hooks/use-game-assets";
@@ -305,10 +306,13 @@ import { PromptOverridesEditor } from "./settings/PromptOverridesEditor";
 import { useImageCanvases, VIDEO_PROMPT_TEMPLATE_KEYS } from "../image-settings/image-canvases";
 import { BackgroundPicker } from "./settings/BackgroundPicker";
 import { AccessStatusSettings, AdminSecretMaker } from "./settings/AccessStatusSettings";
+import { PhoneSwitchesSettings } from "./settings/PhoneSwitchesSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
+import { SourceModeSettings } from "./settings/SourceModeSettings";
 import { FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
+  ExternalExtensionsPhoneNote,
   ExternalExtensionsSettings,
   ExtensionRevisionHistorySettings,
   PersonalExtensionsSettings,
@@ -316,8 +320,14 @@ import {
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
+import { useHiddenSettings, useSourceMode } from "../../hooks/use-source-mode";
 import { useServerIsDesktopApp, useUpdateChannel } from "../../hooks/use-update-channel";
-import { useProfileImportUndoOffer } from "../../hooks/use-profile-import-undo";
+import {
+  askProfileImportUndoOffer,
+  findLostProfileImport,
+  useProfileImportUndoOffer,
+  type ProfileImportUndoOffer,
+} from "../../hooks/use-profile-import-undo";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { getClientRuntimeDiagnostics } from "../../lib/client-runtime-diagnostics";
@@ -348,6 +358,7 @@ import {
   type ImportTagChoice,
 } from "../modals/ImportTagChecks";
 import { setTapTimingsEnabled, useTapTimingsEnabled } from "../layout/TapTimings";
+import { LocalModelUnavailable } from "../connections/LocalModelUnavailable";
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Switch } from "@/components/ui/Switch";
@@ -367,7 +378,7 @@ import {
   professorMariKeys,
 } from "../../lib/query-keys";
 import { formatNumber, uiLocale } from "../../lib/format";
-import { APP_CHANGE_ENGINE_URL } from "../../lib/phone-app";
+import { APP_CHANGE_ENGINE_URL, PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../lib/phone-app";
 import { pickFiles } from "../../lib/pick-files";
 
 type CustomFontFace = {
@@ -1391,6 +1402,7 @@ export function SettingsPanel() {
   const [quickAccessOpen, setQuickAccessOpen] = useState(false);
   const [appearanceGroup, setAppearanceGroup] = useState<AppearanceGroup>("app");
   const activePanelRef = useRef<HTMLDivElement | null>(null);
+  const hiddenSettings = useHiddenSettings();
 
   useEffect(() => {
     if (rawSettingsTab !== settingsTab) {
@@ -1400,10 +1412,11 @@ export function SettingsPanel() {
 
   mountedSettingsTabs.add(settingsTab);
 
-  const activeSections = SETTINGS_SECTIONS.filter((section) => section.tab === settingsTab);
-  const serverIsDesktopApp = useServerIsDesktopApp();
+  const activeSections = SETTINGS_SECTIONS.filter(
+    (section) => section.tab === settingsTab && !hiddenSettings.has(section.id),
+  );
   const searchResults = searchSettings(settingsSearch, localize, t).filter(
-    (result) => !serverIsDesktopApp || result.type !== "control" || result.control.id !== "release-channel",
+    (result) => !hiddenSettings.has(result.type === "control" ? result.control.id : result.section.id),
   );
 
   const jumpToSection = useCallback(
@@ -3370,6 +3383,8 @@ function GameAssetsSettings() {
   const openGameAssetsFolder = useOpenGameAssetsFolder();
   const openGameAssetsBrowser = useUIStore((s) => s.openGameAssetsBrowser);
   const meaningMatch = useAssetMeaningMatch();
+  const ownSearchRuns = useSmallModelsRun();
+  const embeddingDefault = useDefaultEmbeddingConnection();
   const [assetCategory, setAssetCategory] = useState<GameAssetCategoryId>("backgrounds");
   const [assetSubcategory, setAssetSubcategory] = useState<string>(
     GAME_ASSET_CATEGORY_BY_ID.get("backgrounds")?.defaultFolder ?? "custom",
@@ -3523,6 +3538,7 @@ function GameAssetsSettings() {
           className="justify-between gap-3 p-1.5"
           labelClassName="text-xs"
         />
+        {!ownSearchRuns && embeddingDefault.data?.connectionId === null && <LocalModelUnavailable use="gameAssets" />}
 
         <div className="flex flex-wrap items-center gap-2">
           {GAME_ASSET_CATEGORIES.map((folder) => (
@@ -7648,6 +7664,8 @@ type ProfileImportProgressState = {
   elapsedSeconds: number;
   imported?: ProfileImportStats;
   warnings?: ProfileImportWarning[];
+  /** Said in place of the summary when that did not arrive. */
+  note?: string;
   error?: string;
 };
 
@@ -7770,6 +7788,20 @@ function getProfileImportWarningCopy(localizeUi: TFunction): ProfileImportWarnin
     additionalPaths: (count) => localizeUi("ui.panels.importsettings.profileImportAdditionalPaths", { count }),
     additionalMessages: (count) => localizeUi("ui.panels.importsettings.profileImportAdditionalMessages", { count }),
   };
+}
+
+/** The Engine's own word that an import or undo failed. After any other error, it may still have finished. */
+class ProfileImportAnswerError extends Error {}
+
+/**
+ * The error for an import or undo that got a failure in place of its stream. The Engine refuses in JSON. Something else,
+ * or a 502 to 504, is from what stands before it, a proxy or the phone app, and leaves open what the Engine did.
+ */
+async function profileImportRefusal(res: Response, translate?: (reply: unknown) => string | null) {
+  const data = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+  const message = translate?.(data) ?? data?.message ?? data?.error ?? res.statusText ?? "Unknown error";
+  const fromEngine = data && ![502, 503, 504].includes(res.status);
+  return fromEngine ? new ProfileImportAnswerError(message) : new Error(message);
 }
 
 function getProfileImportErrorMessage(data: unknown) {
@@ -7935,6 +7967,13 @@ function ProfileImportControl({
         throw new Error(localizeUi("ui.panels.importsettings.profileImportRequiresHttps"));
       }
       const isZip = await isZipFile(file);
+      if (RUNS_ON_PHONE && !isZip && file.size > PHONE_PROFILE_JSON_LIMIT_BYTES) {
+        throw new Error(
+          localizeUi("ui.panels.importsettings.profileImportJsonTooLargeForPhone", {
+            limit: PHONE_PROFILE_JSON_LIMIT_BYTES / 1024 / 1024,
+          }),
+        );
+      }
       let profileText = "";
       if (!isZip) {
         profileText = await file.text();
@@ -8045,6 +8084,8 @@ function ProfileImportControl({
       startedAt,
       elapsedSeconds: 0,
     });
+    let sent = false;
+    let undoOfferBefore: ProfileImportUndoOffer | null = null;
     try {
       const body: BodyInit = review.previewToken
         ? JSON.stringify({ selection })
@@ -8055,6 +8096,9 @@ function ProfileImportControl({
               return form;
             })()
           : review.profileText;
+      // An import that only adds items saves no safety copy, so there is nothing to tell it by later.
+      if (review.preview.undoable !== false) undoOfferBefore = await askProfileImportUndoOffer(qc);
+      sent = true;
       const res = await api.raw(`/backup/import-profile${review.keepQuery ? `?${review.keepQuery}` : ""}`, {
         method: "POST",
         headers: {
@@ -8068,10 +8112,7 @@ function ProfileImportControl({
         },
         body,
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-        throw new Error(data.message ?? data.error ?? res.statusText ?? "Unknown error");
-      }
+      if (!res.ok) throw await profileImportRefusal(res);
       await followProfileImportStream(res, startedAt, false);
     } catch (err) {
       if (review.previewToken) {
@@ -8079,7 +8120,9 @@ function ProfileImportControl({
           .raw(`/backup/import-profile-preview/${encodeURIComponent(review.previewToken)}`, { method: "DELETE" })
           .catch(() => {});
       }
-      const message = `Import failed: ${err instanceof Error ? err.message : "network/server error"}`;
+      const lost = sent ? await askAboutLostProfileImport(err, undoOfferBefore, false) : null;
+      if (lost === "finished") return showProfileImportFinished(startedAt, false);
+      const message = `Import failed: ${withLostProfileImportAdvice(err instanceof Error ? err.message : "network/server error", lost)}`;
       setProfileImportProgress({
         status: "error",
         label: "Profile import failed",
@@ -8090,14 +8133,97 @@ function ProfileImportControl({
         error: message.replace(/^Import failed:\s*/, ""),
       });
       toast.error(message);
-      // A failed import can still have replaced or cleared the safety copy.
-      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
+      refreshAfterFailedImport(lost);
     }
   };
 
-  /** Follows an import's progress stream until it finishes; throws when the server reports an error. */
+  /**
+   * For an error without the Engine's word: the page waits and asks what became of the import or undo. Null when the
+   * Engine did answer.
+   */
+  const askAboutLostProfileImport = async (err: unknown, before: ProfileImportUndoOffer | null, undo: boolean) => {
+    if (err instanceof ProfileImportAnswerError) return null;
+    setProfileImportProgress(
+      (current) =>
+        current && {
+          ...current,
+          status: "running",
+          label: localizeUi("ui.panels.importsettings.profileImportConnectionLost"),
+        },
+    );
+    return findLostProfileImport(qc, before, undo);
+  };
+  const withLostProfileImportAdvice = (message: string, lost: "failed" | "unknown" | null) =>
+    lost === "unknown"
+      ? `${message.replace(/[.\s]+$/u, "")}. ${localizeUi("ui.panels.importsettings.profileImportMayHaveFinished")}`
+      : message;
+
+  /**
+   * A failed import can still have replaced or cleared the safety copy. One that may have finished asks the person to
+   * check their data, so the page shows what is there now.
+   */
+  const refreshAfterFailedImport = (lost: "failed" | "unknown" | null) => {
+    void qc.invalidateQueries(lost === "unknown" ? undefined : { queryKey: backupKeys.importProfileUndo() });
+  };
+
+  /** Shows an import or undo as finished; without `result` when its summary did not arrive. */
+  const showProfileImportFinished = (
+    startedAt: number,
+    undo: boolean,
+    result?: { imported?: ProfileImportStats; warnings?: ProfileImportWarning[] },
+  ) => {
+    qc.invalidateQueries();
+    const imported = result?.imported;
+    const warnings = normalizeProfileImportWarnings(result?.warnings);
+    const summary = formatProfileImportStats(imported, localizeUi);
+    // Undo's confirmation already said what stays switched off.
+    const note = result || undo ? undefined : localizeUi("ui.panels.importsettings.profileImportSummaryLost");
+    setProfileImportProgress((current) => {
+      const totalItems = Math.max(1, current?.totalItems ?? 1);
+      return {
+        status: "success",
+        label: undo
+          ? localizeUi("ui.panels.importsettings.undoLastImportComplete")
+          : warnings.length > 0
+            ? localizeUi("ui.panels.importsettings.profileImportCompleteWithWarnings")
+            : "Profile import complete",
+        completedItems: totalItems,
+        totalItems,
+        startedAt,
+        elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000),
+        imported,
+        warnings,
+        note,
+      };
+    });
+    if (note) {
+      toast.warning(note);
+      return;
+    }
+    // Undo's warnings repeat what its confirmation said stays switched off; they stay listed below.
+    if (warnings.length > 0 && !undo) {
+      const warningSummary = formatProfileImportWarningSummary(warnings, profileImportWarningCopy);
+      toast.warning(
+        summary
+          ? localizeUi("ui.panels.importsettings.importedValue1Value2", {
+              value1: summary,
+              value2: warningSummary,
+            })
+          : warningSummary,
+      );
+    } else {
+      toast.success(
+        undo
+          ? localizeUi("ui.panels.importsettings.undoLastImportComplete")
+          : summary
+            ? localizeUi("ui.panels.importsettings.importedValue1", { value1: summary })
+            : localizeUi("ui.panels.importsettings.profileImported"),
+      );
+    }
+  };
+
+  /** Follows an import's progress stream until the Engine says it finished or failed; throws when it does not say so. */
   const followProfileImportStream = async (res: Response, startedAt: number, undo: boolean) => {
-    let importCompleted = false;
     for await (const event of readProfileImportStream(res)) {
       if (event.type === "started") {
         setProfileImportProgress((current) => ({
@@ -8129,57 +8255,17 @@ function ProfileImportControl({
         continue;
       }
       if (event.type === "error") {
-        throw new Error(getProfileImportErrorMessage(event.data));
+        throw new ProfileImportAnswerError(getProfileImportErrorMessage(event.data));
       }
       if (event.type === "done") {
-        if (event.data?.success === false) throw new Error(event.data.error ?? event.data.message ?? "Unknown error");
-        importCompleted = true;
-        qc.invalidateQueries();
-        const imported = event.data?.imported;
-        const warnings = normalizeProfileImportWarnings(event.data?.warnings);
-        const summary = formatProfileImportStats(imported, localizeUi);
-        setProfileImportProgress((current) => {
-          const totalItems = Math.max(1, current?.totalItems ?? 1);
-          return {
-            status: "success",
-            label: undo
-              ? localizeUi("ui.panels.importsettings.undoLastImportComplete")
-              : warnings.length > 0
-                ? localizeUi("ui.panels.importsettings.profileImportCompleteWithWarnings")
-                : "Profile import complete",
-            completedItems: totalItems,
-            totalItems,
-            startedAt,
-            elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000),
-            imported,
-            warnings,
-          };
-        });
-        // Undo's warnings repeat what its confirmation said stays switched off; they stay listed below.
-        if (warnings.length > 0 && !undo) {
-          const warningSummary = formatProfileImportWarningSummary(warnings, profileImportWarningCopy);
-          toast.warning(
-            summary
-              ? localizeUi("ui.panels.importsettings.importedValue1Value2", {
-                  value1: summary,
-                  value2: warningSummary,
-                })
-              : warningSummary,
-          );
-        } else {
-          toast.success(
-            undo
-              ? localizeUi("ui.panels.importsettings.undoLastImportComplete")
-              : summary
-                ? localizeUi("ui.panels.importsettings.importedValue1", { value1: summary })
-                : localizeUi("ui.panels.importsettings.profileImported"),
-          );
+        if (event.data?.success === false) {
+          throw new ProfileImportAnswerError(event.data.error ?? event.data.message ?? "Unknown error");
         }
+        // Nothing follows, so a connection that breaks now takes nothing away.
+        return showProfileImportFinished(startedAt, undo, event.data ?? {});
       }
     }
-    if (!importCompleted) {
-      throw new Error("Profile import stream closed before completion.");
-    }
+    throw new Error("Profile import stream closed before completion.");
   };
 
   const undoOffer = useProfileImportUndoOffer().data;
@@ -8218,18 +8304,20 @@ function ProfileImportControl({
       startedAt,
       elapsedSeconds: 0,
     });
+    // The copy the person confirmed must still be the one on offer, or its absence later says nothing about this undo.
+    const offered = await askProfileImportUndoOffer(qc);
+    const undoOfferBefore = offered?.copy === undoOffer?.copy ? offered : null;
     try {
       const res = await api.raw(undoUrl, {
         method: "POST",
         headers: { Accept: "text/event-stream" },
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-        throw new Error(safetyCopyRefusal(data) ?? data.message ?? data.error ?? res.statusText ?? "Unknown error");
-      }
+      if (!res.ok) throw await profileImportRefusal(res, safetyCopyRefusal);
       await followProfileImportStream(res, startedAt, true);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "network/server error";
+      const lost = await askAboutLostProfileImport(err, undoOfferBefore, true);
+      if (lost === "finished") return showProfileImportFinished(startedAt, true);
+      const message = withLostProfileImportAdvice(err instanceof Error ? err.message : "network/server error", lost);
       setProfileImportProgress({
         status: "error",
         label: localizeUi("ui.panels.importsettings.undoLastImportFailed"),
@@ -8240,7 +8328,7 @@ function ProfileImportControl({
         error: message,
       });
       toast.error(localizeUi("ui.panels.importsettings.undoLastImportFailedValue", { value: message }));
-      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
+      refreshAfterFailedImport(lost);
     } finally {
       setProfileUndoRunning(false);
     }
@@ -8499,6 +8587,7 @@ function ProfileImportControl({
                     )}
                   </div>
                 ) : null}
+                {profileImportProgress.note && <div className="text-[0.6875rem]">{profileImportProgress.note}</div>}
               </>
             )}
 
@@ -9327,6 +9416,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
   const installType = updateCheck.data?.installType ?? "standalone";
   // The check names the app too, for when the channel could not be read.
   const serverIsDesktopApp = useServerIsDesktopApp() || installType === "desktop-app";
+  const hasSourceMode = useSourceMode() !== undefined;
   const isIosClient = updateCheck.data?.clientPlatform === "ios";
   const applyUnavailableReason = updateCheck.data?.applyUnavailableReason ?? null;
   const manualUpdateCommand = updateCheck.data?.manualUpdateCommand ?? null;
@@ -9689,6 +9779,16 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         </div>
       </SettingsSection>
 
+      {hasSourceMode && (
+        <SettingsSection
+          title={localizeUi("settings.sourceMode.title")}
+          icon={<FileCode2 size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("source-mode")}
+        >
+          <SourceModeSettings />
+        </SettingsSection>
+      )}
+
       {hasSetting("server") && (
         <SettingsSection
           title={localizeUi("ui.panels.extensionsettings.server")}
@@ -9716,6 +9816,26 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               </p>
             </SearchableSettingTarget>
           </div>
+        </SettingsSection>
+      )}
+
+      {hasSetting("background-requests") && (
+        <SettingsSection
+          title={localizeUi("settings.backgroundRequests.title")}
+          icon={<Download size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("background-requests")}
+        >
+          <PhoneSwitchesSettings section="backgroundRequests" />
+        </SettingsSection>
+      )}
+
+      {hasSetting("custom-script-tools") && (
+        <SettingsSection
+          title={localizeUi("settings.customScriptTools.title")}
+          icon={<Wrench size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("custom-script-tools")}
+        >
+          <PhoneSwitchesSettings section="customScriptTools" />
         </SettingsSection>
       )}
 
@@ -9816,8 +9936,13 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
             <p>{t("settings.agentImports.warning")}</p>
           </div>
-          {/* Needs a line in the .env file, which a phone does not have. */}
-          {!RUNS_ON_PHONE && (
+          {/* Needs a line in the .env file, which a phone does not have: there the note says where they work. */}
+          {RUNS_ON_PHONE ? (
+            <>
+              <div className="my-1 border-t border-[var(--border)]" />
+              <ExternalExtensionsPhoneNote />
+            </>
+          ) : (
             <>
               <div className="my-1 border-t border-[var(--border)]" />
               <ToggleSetting

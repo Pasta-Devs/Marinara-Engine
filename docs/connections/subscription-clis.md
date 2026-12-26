@@ -42,6 +42,8 @@ If it did not work:
 
 This service uses your Claude plan through Claude Code. Marinara runs the Claude Code on your computer when it is at least as new as the version Marinara needs, unless `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` is `false`. Otherwise it runs its own copy of Claude Code.
 
+Marinara starts Claude Code with its usage statistics, error reports, and update checks turned off. To turn them back on, add the line `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=`, with nothing after the `=`, to the [`.env` file](../CONFIGURATION.md#edit-the-env-file) on the computer that runs Marinara.
+
 The model editor (**Edit model**) has three extra controls for this service: prompt caching, **Fast mode**, and **Diagnose model routing**. They are described below. You do not need them to chat.
 
 ### When Marinara downloads Claude Code

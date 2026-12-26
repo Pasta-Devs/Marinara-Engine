@@ -196,6 +196,9 @@ export function HelpTooltip({
     // click-pinned tip on screen (QC panel 8, p3-19). A pinned tip takes the Escape; a hover tip just closes with it.
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing) return;
+      // A key pressed in another dialog, such as a question opened over the tip, is that dialog's alone.
+      const dialog = event.target instanceof Element ? event.target.closest('[role="dialog"]') : null;
+      if (pinnedRef.current && dialog && !dialog.contains(wrapRef.current)) return;
       if (pinnedRef.current) {
         event.preventDefault();
         event.stopPropagation();

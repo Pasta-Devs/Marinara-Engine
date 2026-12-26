@@ -53,7 +53,10 @@ const EXEC_TYPES = [
 // ═══════════════════════════════════════════════
 export function ToolEditor() {
   const { t: localizeUi } = useUiTranslation();
-  const scriptToolsDisabledMessage = `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.set")} ${localizeUi("ui.agents.tooleditor.customToolScriptEnabledTrue")} ${localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}`;
+  // A phone's own Engine has a switch in Settings where a computer has a line in its .env.
+  const scriptToolsDisabledMessage = RUNS_ON_PHONE
+    ? `${localizeUi("ui.agents.tooleditor.scriptToolsOffOnPhone")} ${localizeUi("ui.agents.tooleditor.turnOnScriptToolsOnPhone")}`
+    : `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.set")} ${localizeUi("ui.agents.tooleditor.customToolScriptEnabledTrue")} ${localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}`;
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const closeToolDetail = useUIStore((s) => s.closeToolDetail);
 
@@ -333,10 +336,6 @@ export function ToolEditor() {
   }
 
   const isPending = createTool.isPending || updateTool.isPending;
-  // Scripts cannot run on a phone, so that type shows there only on a tool that already has it (from a backup).
-  const execTypes = EXEC_TYPES.filter(
-    (type) => type.value !== "script" || !RUNS_ON_PHONE || localExecType === "script",
-  );
   const execMeta = EXEC_TYPES.find((e) => e.value === localExecType) ?? EXEC_TYPES[0];
 
   return (
@@ -611,7 +610,7 @@ export function ToolEditor() {
                     setLocalExecType(next);
                     markDirty();
                   }}
-                  options={execTypes.map((et) => {
+                  options={EXEC_TYPES.map((et) => {
                     const Icon = et.icon;
                     return {
                       value: et.value,
@@ -619,7 +618,11 @@ export function ToolEditor() {
                       icon: <Icon size="0.875rem" />,
                       disabledReason:
                         et.value === "script" && !scriptToolsEnabled && localExecType !== "script"
-                          ? localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")
+                          ? localizeUi(
+                              RUNS_ON_PHONE
+                                ? "ui.agents.tooleditor.scriptToolsOffOnPhone"
+                                : "ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer",
+                            )
                           : undefined,
                     };
                   })}
@@ -627,8 +630,8 @@ export function ToolEditor() {
                 />
               </>
             ) : (
-              <div className={cn("grid gap-2", execTypes.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
-                {execTypes.map((et) => {
+              <div className="grid grid-cols-3 gap-2">
+                {EXEC_TYPES.map((et) => {
                   const isActive = localExecType === et.value;
                   const isDisabledScript = et.value === "script" && !scriptToolsEnabled && !isActive;
                   const Icon = et.icon;
@@ -658,14 +661,29 @@ export function ToolEditor() {
                 })}
               </div>
             )}
-            {!scriptToolsEnabled && execTypes.length === EXEC_TYPES.length && (
-              <div className="mt-3 flex gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
+            {!scriptToolsEnabled && (
+              <div
+                className={cn(
+                  "mt-3 flex gap-2 rounded-xl border p-3 text-xs",
+                  RUNS_ON_PHONE
+                    ? "border-[var(--marinara-app-accent-static)]/25 bg-[var(--marinara-app-accent-static)]/10 text-[var(--foreground)]"
+                    : "border-amber-500/25 bg-amber-500/10 text-amber-200",
+                )}
+              >
                 <AlertCircle size="0.875rem" className="mt-0.5 shrink-0" />
                 <div>
                   <div className="font-medium">
-                    {localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")}
+                    {localizeUi(
+                      RUNS_ON_PHONE
+                        ? "ui.agents.tooleditor.scriptToolsOffOnPhone"
+                        : "ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer",
+                    )}
                   </div>
-                  {!RUNS_ON_PHONE && (
+                  {RUNS_ON_PHONE ? (
+                    <div className="mt-1 text-[var(--muted-foreground)]">
+                      {localizeUi("ui.agents.tooleditor.turnOnScriptToolsOnPhone")}
+                    </div>
+                  ) : (
                     <div className="mt-1 text-amber-100/80">
                       {localizeUi("ui.agents.tooleditor.set")}{" "}
                       <code className="rounded bg-black/20 px-1">{"CUSTOM_TOOL_SCRIPT_ENABLED=true"}</code>{" "}

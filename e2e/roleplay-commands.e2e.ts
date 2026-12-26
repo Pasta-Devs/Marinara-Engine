@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
+import { waitForPickerWindow } from "./character-picker.js";
 import { chooseConnection } from "./connection-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
@@ -1042,6 +1043,7 @@ test("Roleplay users send and edit private whispers and notes in Manual group ch
     await note.getByRole("button", { name: "Mari used notes command!", exact: true }).click();
     await expect(note).toContainText("USER_NOTE_EDITED");
     await note.getByRole("button", { name: "Delete", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog"));
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await expect.poll(() => preview(narrator.id)).not.toContain("USER_NOTE");
     expect(await preview(bob.id)).toContain("USER_WHISPER_EDITED");
@@ -1724,6 +1726,7 @@ test("Roleplay commands default off, scope private notes, and follow swipes and 
       const disclosure = notice.getByRole("button", { name: `Alice used ${command} command!`, exact: true });
       if ((await disclosure.getAttribute("aria-expanded")) !== "true") await disclosure.click();
       await notice.getByRole("button", { name: "Delete", exact: true }).click();
+      await waitForPickerWindow(page.getByRole("dialog"));
       await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
       await expect(notice).toContainText("Removed from future context.");
     }
@@ -2998,6 +3001,7 @@ for (const theme of ONE_THEME) {
       const saved = page.waitForResponse(
         (res) => res.request().method() === "PATCH" && res.url().includes("/extra?swipeIndex="),
       );
+      await waitForPickerWindow(page.getByRole("dialog"));
       await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
       expect((await saved).ok()).toBeTruthy();
       await page.reload();

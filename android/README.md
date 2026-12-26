@@ -1,6 +1,8 @@
 # Marinara Engine - Android APK
 
-The Android app is a Termux bootstrap + WebView shell for Marinara Engine. It is not a native Android server build, but it can help launch the Termux setup flow and then opens the local Marinara server in a fullscreen WebView by default.
+This folder holds the Termux APK, `marinara-engine-android.apk`: a Termux bootstrap + WebView shell for Marinara Engine. It is not a native Android server build, but it can help launch the Termux setup flow and then opens the local Marinara server in a fullscreen WebView by default.
+
+> **Looking for the Android app?** `marinara-engine-android-app.apk` is a different file and a separate app. It runs Marinara Engine on the phone by itself, without Termux, and it is the one to use for a new install: see the [Android App Installation Guide](../docs/installation/android-app.md). To take the data of a Termux install into it, see [Move your data over from Termux](../docs/installation/android-app.md#move-your-data-over-from-termux). The Termux APK still works in this release, and a later release removes it.
 
 > **Android permission reality:** Android does not allow an ordinary APK to silently install another app or run commands inside Termux without user approval. First launch may still ask the user to install Termux, grant **Run commands in Termux environment** permission, and enable Termux external commands.
 

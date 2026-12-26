@@ -21,6 +21,7 @@ import {
   canExecutePersonalExtension,
   getPersonalExtensionPolicy,
   isExternalPersonalExtensionSource,
+  refuseExternalExtensionsOnPhone,
   setExternalExtensionsEnabled,
 } from "../services/extensions/personal-extension-policy.service.js";
 import { notFound } from "../utils/not-found.js";
@@ -70,6 +71,7 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
     if (!privileged(req, reply)) return;
     const input = externalExtensionsPolicyUpdateSchema.parse(req.body);
     if (input.enabled && !(await getPersonalExtensionPolicy(app.db)).externalExtensionsEnvEnabled) {
+      refuseExternalExtensionsOnPhone();
       return reply.status(409).send({
         error: "External Extensions are locked. Set ENABLE_EXTERNAL_EXTENSIONS=true in .env first.",
       });
@@ -193,6 +195,7 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
     if (!privileged(req, reply)) return;
     const policy = await getPersonalExtensionPolicy(app.db);
     if (!policy.externalExtensionsEnabled) {
+      refuseExternalExtensionsOnPhone();
       return reply.status(403).send({
         error:
           "External Extension imports require both ENABLE_EXTERNAL_EXTENSIONS=true and the opt-in in Settings → Advanced → Security.",
@@ -230,6 +233,7 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
     if (!existing) return notFound(reply, "Personal Extension not found");
     const policy = await getPersonalExtensionPolicy(app.db);
     if (isExternalPersonalExtensionSource(existing.source) && !policy.externalExtensionsEnabled) {
+      refuseExternalExtensionsOnPhone();
       return reply.status(403).send({ error: "External Extensions are locked by the two-step safety gate." });
     }
     if (existing.runtime === "server" && !policy.serverSandboxAvailable) {

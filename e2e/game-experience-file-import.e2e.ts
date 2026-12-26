@@ -1,3 +1,4 @@
+import { waitForPickerWindow } from "./character-picker.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { createHash } from "node:crypto";
@@ -106,6 +107,7 @@ async function mountWizard(page: Page, testInfo: TestInfo) {
   });
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
   return wizard;
 }
 

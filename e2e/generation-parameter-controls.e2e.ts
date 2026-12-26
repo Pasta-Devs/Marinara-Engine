@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForChatSettingsModelChooser } from "./chat-settings-tools.js";
 import { readFileSync } from "node:fs";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
@@ -247,6 +248,7 @@ test("game chat inherits connection send switches after editing another value an
     const chooser = chatSettingsModelChooser(page);
     const choose = async (connection: { name: string; accountId: string }) => {
       await trigger.click();
+      await waitForChatSettingsModelChooser(page);
       // A narrow drawer opens on one pane (the current account's); its back button returns to the account list.
       const account = chooser.locator(`[data-switcher-pane="${connection.accountId}"]`);
       const back = chooser.locator("[data-switcher-back]");

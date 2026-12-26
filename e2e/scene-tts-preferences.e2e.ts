@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { ONE_THEME, seedUIState, prepareApp } from "./ui-state-fixture.js";
-import { chooseCharacter } from "./character-picker.js";
+import { chooseCharacter, waitForPickerWindow } from "./character-picker.js";
 import { openJobSettings, ttsConfigCard } from "./connections-panel.js";
 
 const prepare = (page: Page, theme: "light" | "dark") => prepareApp(page, { ui: { theme }, mode: "if-missing" });
@@ -115,12 +115,13 @@ for (const theme of ONE_THEME) {
       await expect(setup.locator("[data-preset-picker-trigger]")).toHaveText("None");
       await chooseCharacter(page, setup.locator("[data-preset-picker-trigger]"), "Prompt preset", preset.name);
       await expect(choices.getByRole("button", { name: /^Detailed/ })).toHaveAttribute("aria-pressed", "true");
+      await waitForPickerWindow(choices);
       await choices.getByRole("button", { name: /^Brief/ }).click();
       await expect(choices).toHaveCSS("opacity", "1");
       await page.screenshot({ path: testInfo.outputPath(`scene-preset-variables-${theme}.png`) });
       expect(planningRequests).toHaveLength(0);
       await choices.getByRole("button", { name: "Confirm Choices", exact: true }).click();
-      await expect(setup).toBeVisible();
+      await waitForPickerWindow(setup);
       expect(planningRequests).toHaveLength(0);
       const firstCreated = nextCreated();
       await setup.getByRole("button", { name: "Plan scene", exact: true }).click();
@@ -135,8 +136,9 @@ for (const theme of ONE_THEME) {
       await page.reload();
       await start();
       await expect(setup.locator("[data-preset-picker-trigger]")).toHaveText(preset.name);
+      await waitForPickerWindow(setup);
       await setup.getByRole("button", { name: "Plan scene", exact: true }).click();
-      await expect(choices).toBeVisible();
+      await waitForPickerWindow(choices);
       expect(planningRequests).toHaveLength(1);
       // Scene-local choices leave saved defaults intact; Skip confirms those defaults before planning.
       await expect(choices.getByRole("button", { name: /^Detailed/ })).toHaveAttribute("aria-pressed", "true");
@@ -148,6 +150,7 @@ for (const theme of ONE_THEME) {
 
       for (const replacement of ["create-character", null] as const) {
         await start();
+        await waitForPickerWindow(setup);
         await setup.getByRole("button", { name: "Plan scene", exact: true }).click();
         await expect(choices).toBeVisible();
         await page.evaluate(async (replacement) => {
@@ -259,6 +262,7 @@ test("Scene setup remembers the selected preset and handles a deleted selection"
       });
     await reopen();
     await expect(select).toHaveText(preset.name);
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await request.delete(`/api/prompts/${preset.id}`);
     await page.reload();

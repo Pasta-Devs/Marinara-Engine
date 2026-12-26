@@ -10,12 +10,13 @@
 //    equivalents, Windows drive/ADS colons, case-folded duplicates, size caps),
 //  - installed-pack consistency and hash verification detect truncation,
 //  - build-manifest.mjs output is deterministic and passes manifest validation,
+//  - validate-pack.mjs reports a #fragment that no translated heading or anchor carries,
 //  - doc content is never rendered through dangerouslySetInnerHTML (downloaded
 //    packs are less-trusted than in-repo English).
 // ──────────────────────────────────────────────
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
@@ -214,6 +215,27 @@ try {
     ["FAQ.md", "home/welcome.md"],
     "manifest file list must be sorted",
   );
+
+  // ── validate-pack.mjs finds a link whose #fragment lands nowhere in the translated guide ──
+  const linkFixture = join(fixtureRoot, "link-fixture");
+  const linkPack = join(linkFixture, "es");
+  const linkText = "](home/welcome.md#first-steps)";
+  mkdirSync(join(linkFixture, "docs", "home"), { recursive: true });
+  mkdirSync(join(linkPack, "home"), { recursive: true });
+  writeFileSync(join(linkFixture, "docs", "FAQ.md"), `# FAQ\n\n[First steps${linkText}\n`);
+  writeFileSync(join(linkFixture, "docs", "home", "welcome.md"), "# Welcome\n\n## First steps\n");
+  writeFileSync(join(linkPack, "FAQ.md"), `# Preguntas\n\n[Primeros pasos${linkText}\n`);
+  const validateWelcome = (content: string) => {
+    writeFileSync(join(linkPack, "home", "welcome.md"), content);
+    execFileSync(process.execPath, [builder, linkPack, "--source-commit", "deadbeef"], { stdio: "pipe" });
+    const validator = join(repoRoot, "scripts", "docs-i18n", "validate-pack.mjs");
+    return spawnSync(process.execPath, [validator, linkPack], { cwd: linkFixture, encoding: "utf8" });
+  };
+  const unanchored = validateWelcome("# Bienvenida\n\n## Primeros pasos\n");
+  assert.equal(unanchored.status, 1, "a translated heading does not carry the English fragment");
+  assert.match(unanchored.stderr, /ANCHOR: FAQ\.md links to home\/welcome\.md#first-steps/);
+  const anchored = validateWelcome('# Bienvenida\n\n<a id="first-steps"></a>\n\n## Primeros pasos\n');
+  assert.equal(anchored.status, 0, `an <a id> above the heading satisfies the check: ${anchored.stderr}`);
 
   // ── Downloaded markdown must never reach dangerouslySetInnerHTML ──
   const viewerSource = readFileSync(

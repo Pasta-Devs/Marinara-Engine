@@ -1,4 +1,5 @@
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { test, expect, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -380,7 +381,7 @@ test("Roleplay scene controls keep readable Chroma surfaces over chat text", asy
         name: "Convert this scene into a standalone roleplay?",
         exact: true,
       });
-      await expect(confirmation).toBeVisible();
+      await waitForPickerWindow(confirmation);
       await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
     }
   } finally {
@@ -689,6 +690,7 @@ test("Translator defaults wait for edits, survive reload, and apply only to futu
     }, gameChatId);
     const wizard = page.locator('[data-component="GameSetupWizard"]');
     await expect(wizard).toBeVisible();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
     await wizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(wizard.getByRole("heading", { name: "World", exact: true })).toBeVisible();
     await expect(wizard.getByRole("checkbox", { name: "Auto-translate responses", exact: true })).toBeChecked();

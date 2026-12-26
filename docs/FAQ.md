@@ -6,6 +6,8 @@ Short answers to common questions about Marinara Engine. Each one links to the g
 
 Marinara runs as a server on one computer, and you open it in a browser. The start scripts let other devices reach the server, but access control blocks them until you set a login (a username and password) on the host computer. Until then, a remote device only sees an **Access blocked** page.
 
+The desktop app answers only its own computer at first. Before the steps, follow [Let other devices connect](installation/desktop-app.md#let-other-devices-connect). On Android, you can use the [Android app](installation/android-app.md#connect-to-marinara-on-another-device) in place of the browser.
+
 1. Keep Marinara running on the host computer.
 2. In Marinara on the host computer, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address and a QR code of it. If there are several addresses, pick the one for the network your other device uses. If it shows no address (in Docker, or when Marinara answers only the host computer), follow [Open Marinara on your phone](REMOTE_ACCESS.md#open-marinara-on-your-phone-same-wi-fi).
 3. On the other device, scan the QR code with the camera, or open the address in a browser, for example `http://192.168.1.42:7860`.
@@ -16,11 +18,26 @@ The same computer (`127.0.0.1`) needs no password on ordinary desktop installs. 
 
 ## Is there a mobile app for Marinara?
 
-There is no separate native app. On a phone or tablet, use the web app in a browser. Most browsers offer **Add to Home Screen** or **Install App**, which saves it as a PWA (a website that opens like an app, with no browser bar).
+Yes, for Android. The [Android app](installation/android-app.md) runs Marinara on the phone by itself, and it can also open a Marinara on another device.
 
-On Android, you can also [download the latest APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk). It runs Marinara on the phone through Termux. See [Android Installation](installation/android-termux.md). On iPhone and iPad, see the [iOS PWA Guide](installation/ios-pwa.md).
+On any phone or tablet, you can also open Marinara from another device in a browser. Most browsers offer **Add to Home Screen** or **Install App**, which saves it as a PWA (a website that opens like an app, with no browser bar). On iPhone and iPad, see the [iOS PWA Guide](installation/ios-pwa.md).
 
-In the Android app, the launcher offers **Open in browser**, **Retry connection** and **Install / Start Marinara**. To change your choice later, use **Settings → Appearance → Layout → Open Android launcher (app or browser)**. Older APKs sign in manually at `/android-login`.
+## Is there a desktop app for Marinara?
+
+Yes, for Windows, macOS and Linux. It runs Marinara in its own window and needs no browser, Node.js or Git. See the [Desktop App Installation Guide](installation/desktop-app.md).
+
+## Which Android file do I need?
+
+A release can have two Android files, and they are separate apps.
+
+- `marinara-engine-android-app.apk` is the Android app. It runs Marinara on the phone by itself. Use this one.
+- `marinara-engine-android.apk` is the Termux APK, the earlier way. It opens a Marinara that runs in Termux, and it can set up Termux for you. See [Android installation with Termux](installation/android-termux.md).
+
+In the Termux APK, the launcher offers **Open in browser**, **Retry connection** and **Install / Start Marinara**. To change your choice later, use **Settings → Appearance → Layout → Open Android launcher (app or browser)**. Older APKs sign in manually at `/android-login`.
+
+## Can I keep using the Windows installer, the start scripts or Termux?
+
+Yes, they still work in this release. A later release removes them. The desktop app takes the place of the Windows installer and the start scripts, and the Android app takes the place of Termux. To take your chats and characters with you, see [Move an existing install into an app](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman and running from source with `pnpm start` stay.
 
 ## Can I play with other people?
 
@@ -104,11 +121,11 @@ Open **Settings → Data → Backup & restore** and click **Download backup**. T
 
 ## How do extensions work, and can I import third-party code?
 
-Only Professor Mari creates Personal Extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Security**. See [Personal Extensions](extending/personal-extensions.md).
+Only Professor Mari creates Personal Extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Security**. When Marinara runs on your phone in the Android app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
 
 ## Where is my data stored?
 
-On the computer that runs Marinara, in the `data` folder of your install. Nothing is stored in the cloud. See [Where Your Data Is Stored](data/where-data-is-stored.md).
+On the device that runs Marinara. The desktop app and the Android app have a data folder of their own. Other installs use the `data` folder of the install. Nothing is stored in the cloud. See [Where Your Data Is Stored](data/where-data-is-stored.md).
 
 ## Will I lose my data when I update?
 

@@ -77,6 +77,7 @@ import {
 import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { CS_DOCK_COVER_EVENT, CS_DOCK_COVER_PROPERTY, readDockCover } from "../../hooks/use-chat-settings-reflow";
 import {
+  canOpenDetachedWindow,
   closeDetachedWindow,
   openDetachedWindow,
   DetachedWindow,
@@ -2370,7 +2371,11 @@ export function AppShell({
               queuePersonaPortraitSave={queuePersonaPortraitSave}
               flushPersonaPortraitSave={flushPersonaPortraitSave}
               onToggleDetached={
-                trackerPanelDetached ? dockTrackerPanel : shellOverlayMode ? undefined : detachTrackerPanel
+                trackerPanelDetached
+                  ? dockTrackerPanel
+                  : shellOverlayMode || !canOpenDetachedWindow()
+                    ? undefined
+                    : detachTrackerPanel
               }
             />
           </Suspense>

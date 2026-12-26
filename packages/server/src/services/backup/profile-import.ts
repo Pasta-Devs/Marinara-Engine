@@ -5,14 +5,20 @@ import { saveLinkedRoleplayChoices } from "../../db/linked-roleplay-in-story-mig
 import { migrateLegacyNoodleAccountRow } from "../../db/noodle-platform-migration.js";
 import { migrateLegacyPersonaRow } from "../../db/persona-card-migration.js";
 import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../db/legacy-persona-tables.js";
-import { eq } from "../../db/file-query.js";
+import { and, eq, notInArray } from "../../db/file-query.js";
 import { isSameMovedRow, mapLegacyPersonaRow } from "../../db/persona-library-migration.js";
 import { migrateLegacyNoodlePostAccessRow } from "../../db/noodle-access-migration.js";
 import * as schema from "../../db/schema/index.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
+import { createChatPresetsStorage } from "../storage/chat-presets.storage.js";
 import { linkConnectionAccounts } from "../storage/connection-accounts.storage.js";
 import { loadFeatureSettings } from "../features/feature-settings.js";
-import { isStockMarinaraUniversalPreset, type ExportEnvelope, type ImportTagOptions } from "@marinara-engine/shared";
+import {
+  isStockMarinaraUniversalPreset,
+  type ChatPreset,
+  type ExportEnvelope,
+  type ImportTagOptions,
+} from "@marinara-engine/shared";
 import {
   applyLegacyProfileImportSelection,
   applyProfileImportSelection,
@@ -47,6 +53,7 @@ import {
   removeRowsAdded,
   removeFilesAdded,
   type ProfileImportUndoRecord,
+  type ProfileImportAdditions,
   type ProfileImportWrites,
 } from "./safety-copies.js";
 import {
@@ -202,6 +209,75 @@ async function crossesCardLibrary(
   return false;
 }
 
+/**
+ * Imported prompt presets and settings profiles are written with the default and active marks they had, next to this
+ * install's (#11559). This leaves one default preset: the one chosen on this install, else the one chosen on the
+ * profile's, else this install's stock preset (a stock preset as default is no choice, and the profile's copy of it may
+ * be older). Settings profiles end as they would after a start. An undo gives back the marks the import took, but not one
+ * that has been moved since: that is the person's later choice (#11570).
+ */
+async function settleDefaults(
+  tx: DB,
+  before: { presets: Array<typeof schema.promptPresets.$inferSelect>; profiles: ChatPreset[] },
+  importedPresets: Array<Record<string, unknown>>,
+  options: { keepExisting: boolean; undoRecord: ProfileImportUndoRecord | null; writes?: ProfileImportWrites },
+) {
+  const { keepExisting, undoRecord, writes } = options;
+  const isDefault = (preset: Record<string, unknown>) => preset.isDefault === "true";
+  const presets = await tx.select().from(schema.promptPresets);
+  const own = before.presets.find(isDefault);
+  const imported = importedPresets.find(isDefault);
+  /** On an undo: whether the preset or settings profile that has a mark now is not the one the import left it on. */
+  const chosenSince = ({ id }: { id: string }) => undoRecord?.defaultsAfter?.includes(id) === false;
+  let chosen: { id?: unknown } | undefined;
+  // The undo has already deleted what the import added, so a default chosen among those is gone.
+  const stays = (row: { id?: unknown } | undefined) => presets.some((preset) => preset.id === row?.id);
+  if (own && chosenSince(own) && (!undoRecord || stays(own))) {
+    chosen = own;
+  } else if (undoRecord) {
+    chosen =
+      presets.find((preset) => undoRecord.replacedDefaults.includes(preset.id)) ??
+      (stays(imported) ? imported : undefined) ??
+      (stays(own) ? own : undefined) ??
+      presets.find((preset) => undoRecord.defaultsAfter?.includes(preset.id)) ??
+      presets.find(isStockMarinaraUniversalPreset);
+  } else if (own && (keepExisting || !isStockMarinaraUniversalPreset(own))) {
+    chosen = own;
+  } else if (imported && !isStockMarinaraUniversalPreset(imported)) {
+    chosen = imported;
+  } else {
+    chosen = presets.find(isStockMarinaraUniversalPreset);
+  }
+  if (chosen) {
+    const { promptPresets } = schema;
+    // "Keep my current versions" changes nothing on this install's own rows.
+    const kept = keepExisting ? before.presets.filter(isDefault).map((preset) => preset.id) : [];
+    await tx
+      .update(promptPresets)
+      .set({ isDefault: "false" })
+      .where(and(eq(promptPresets.isDefault, "true"), notInArray(promptPresets.id, [chosen.id, ...kept])));
+    await tx.update(promptPresets).set({ isDefault: "true" }).where(eq(promptPresets.id, chosen.id));
+    if (own && own.id !== chosen.id) writes?.replacedDefaults.push(own.id);
+  }
+
+  const storage = createChatPresetsStorage(tx);
+  for (const id of undoRecord?.replacedDefaults ?? []) await storage.setActive(id);
+  // After those: where the active profile was chosen since the import, that one stays active in its mode.
+  const profilesSince = before.profiles.filter((profile) => profile.isActive && chosenSince(profile));
+  for (const { id } of profilesSince) if (await storage.getById(id)) await storage.setActive(id);
+  await storage.ensureDefaults();
+  const profiles = await storage.list();
+  for (const active of before.profiles.filter((profile) => profile.isActive)) {
+    // ensureDefaults() deletes the newer of two Defaults: where that was this install's, the other one stands for it.
+    const now =
+      profiles.find((profile) => profile.id === active.id) ??
+      profiles.find((profile) => profile.isDefault && profile.mode === active.mode);
+    if (now && !now.isActive) writes?.replacedDefaults.push(now.id);
+  }
+  const marked = [chosen, ...profiles.filter((profile) => profile.isActive)];
+  if (writes) writes.defaultsAfter = marked.flatMap((row) => (row ? [String(row.id)] : []));
+}
+
 function previewProfileStorageSnapshotStats(
   snapshot: ProfileStorageSnapshot,
   readAsset: ProfileAssetReader | undefined,
@@ -327,6 +403,8 @@ async function importProfileStorageSnapshot(
   /** Filled with the key of every row written over by key and every file restored, for Undo Last Import. */
   writes?: ProfileImportWrites,
   steps: {
+    /** Runs once the snapshot's rows are written, before the default preset and the active settings profiles are settled. */
+    afterRows?: (tx: DB) => Promise<void>;
     /** Runs once the rows are written in memory and the files staged, before the first file is replaced. */
     beforeReplacing?: (staged: StagedProfileImportAssets) => Promise<void>;
     /** Runs inside the import's transaction once everything is written, so what it saves commits with the import. */
@@ -340,7 +418,8 @@ async function importProfileStorageSnapshot(
   restoreAt: ReadonlyMap<string, string> = new Map(),
   /** The "Tag imported" / "Tag source" checkboxes; left out, nothing is tagged. */
   importTags?: ImportTagOptions,
-  undo = false,
+  /** The record an undo runs from; null for an import. */
+  undoRecord: ProfileImportUndoRecord | null = null,
 ) {
   validateProfileStorageTableInputs(snapshot);
   const assetInputs = buildProfileImportAssetInputs(snapshot, readAsset, warnings, restoreAt);
@@ -392,8 +471,11 @@ async function importProfileStorageSnapshot(
     let rollbackFailed = false;
     try {
       await db.transaction(async (tx) => {
-        const localStockPresetId =
-          ((await tx.select().from(schema.promptPresets)).find(isStockMarinaraUniversalPreset)?.id as string) ?? null;
+        const before = {
+          presets: await tx.select().from(schema.promptPresets),
+          profiles: await createChatPresetsStorage(tx).list(),
+        };
+        const localStockPresetId = (before.presets.find(isStockMarinaraUniversalPreset)?.id as string) ?? null;
         const plannedSnapshot = await planProfileNoodleImport(
           tx,
           snapshot,
@@ -534,10 +616,17 @@ async function importProfileStorageSnapshot(
 
         // Imported rows arrive without a trusted account; group them by credential identity.
         await linkConnectionAccounts(tx);
+        await steps.afterRows?.(tx);
+        // In the transaction, and before the journal: both of Undo's records list what this takes from this install.
+        await settleDefaults(tx, before, plannedSnapshot.tables.prompt_presets ?? [], {
+          keepExisting,
+          undoRecord,
+          writes,
+        });
 
         if (writes) writes.files = stagedAssets.assets.map((asset) => asset.path);
         await steps.beforeReplacing?.(stagedAssets);
-        await promoteStagedProfileAssets(stagedAssets, undo, keepExisting);
+        await promoteStagedProfileAssets(stagedAssets, undoRecord !== null, keepExisting);
         for (const asset of stagedAssets.assets) {
           if (asset.emptyIndex) continue;
           files++;
@@ -590,38 +679,48 @@ async function importProfileStorageSnapshot(
   return longTermMemoryVaultMutation ? longTermMemoryVaultMutation(runProfileImport) : runProfileImport();
 }
 
-/** The profiles Import Profile previewed, kept until the import that names their token, a discard or shutdown. */
+/**
+ * The profile Import Profile previewed last, kept until the import that names its token, a discard, the next preview or
+ * shutdown. Never more than one: a ZIP's copy on disk is as large as the backup, and a client that never got the answer
+ * with the token can't discard it (#11565). It has no time limit, since coming back late would mean uploading a large
+ * profile again (#5627).
+ */
 export function createProfileImportPreviews() {
-  const profileImportPreviews = new Map<string, ProfileImportInput>();
-  const discardProfileImportPreview = async (token: string) => {
-    const input = profileImportPreviews.get(token);
-    if (!input) return false;
-    profileImportPreviews.delete(token);
-    try {
-      await input.cleanup?.();
-    } catch (error) {
-      logger.warn(error, "[backup] Failed to remove a staged profile preview");
+  let kept: { token: string; input: ProfileImportInput } | null = null;
+  /** Deletes each discarded profile's copy: one that could not be deleted is tried again with the next. */
+  const cleanups = new Set<() => Promise<void>>();
+  const take = async (token: string | undefined) => {
+    if (!kept || kept.token !== token) return null;
+    const { input } = kept;
+    kept = null;
+    return input;
+  };
+  const discard = async (token = kept?.token) => {
+    const input = await take(token);
+    if (input?.cleanup) cleanups.add(input.cleanup);
+    for (const cleanup of cleanups) {
+      try {
+        await cleanup();
+        cleanups.delete(cleanup);
+      } catch (error) {
+        logger.warn(error, "[backup] Failed to remove a staged profile preview");
+      }
     }
-    return true;
   };
   return {
-    /** Keeps a previewed profile and returns the token that imports it. */
-    keep(input: ProfileImportInput) {
-      const previewToken = crypto.randomUUID();
-      profileImportPreviews.set(previewToken, input);
-      return previewToken;
+    /** Keeps a previewed profile in place of the one before it, and returns the token that imports it. */
+    async keep(input: ProfileImportInput) {
+      // Takes the earlier one off at once and deletes its copy after that.
+      const discarding = discard();
+      const token = crypto.randomUUID();
+      kept = { token, input };
+      await discarding;
+      return token;
     },
-    /** The previewed profile, taken off the list so it imports once; null when the token is unknown. */
-    async take(token: string) {
-      const input = profileImportPreviews.get(token);
-      if (!input) return null;
-      profileImportPreviews.delete(token);
-      return input;
-    },
-    discard: discardProfileImportPreview,
-    async close() {
-      await Promise.all([...profileImportPreviews.keys()].map(discardProfileImportPreview));
-    },
+    /** The previewed profile, no longer kept so it imports once; null when the token is not the kept one's. */
+    take,
+    discard,
+    close: () => discard(),
   };
 }
 
@@ -631,7 +730,7 @@ export function createProfileImportPreviews() {
  */
 export async function readUndoImportInput(
   undoRecord: ProfileImportUndoRecord,
-): Promise<{ importInput: ProfileImportInput; undoRemovals: ProfileImportWrites }> {
+): Promise<{ importInput: ProfileImportInput; undoRemovals: ProfileImportAdditions }> {
   // Only the tables the import wrote: a whole-library copy would otherwise be loaded into memory.
   const importInput = await readProfileImportArchive(
     preImportBackupPath(undoRecord.copy),
@@ -811,7 +910,7 @@ export async function importProfile(
     /** The "Tag imported" / "Tag source" checkboxes. */
     importTags?: ImportTagOptions;
     /** Undo: what the last import added, removed along with putting rows back. */
-    undoRemovals?: ProfileImportWrites | null;
+    undoRemovals?: ProfileImportAdditions | null;
   },
 ): Promise<{ success: true; imported: ProfileImportStats; warnings: ProfileImportWarning[] }> {
   const { data, warnings, totalItems } = plan;
@@ -833,7 +932,7 @@ export async function importProfile(
         throw safetyCopyFailure(err);
       }
     }
-    const writes: ProfileImportWrites = { rows: {}, files: [] };
+    const writes: ProfileImportWrites = { rows: {}, files: [], replacedDefaults: [] };
     let replacedCopy: string | undefined;
     let imported: Awaited<ReturnType<typeof importProfileStorageSnapshot>>;
     try {
@@ -860,12 +959,15 @@ export async function importProfile(
                   });
                 }
               },
+              // Before the default preset is settled, so it never ends on one that goes.
+              afterRows: async (tx) => {
+                if (undoRemovals) await removeRowsAdded(tx, undoRemovals.rows);
+              },
               // The Undo record commits with the rows it lists: an undo clears it, an import replaces it.
               beforeCommit: async (tx) => {
                 const undoSettings = createAppSettingsStorage(tx);
                 const currentCopy = parseUndoRecord(await undoSettings.get(PROFILE_IMPORT_UNDO_SETTING))?.copy;
                 if (undo) {
-                  if (undoRemovals) await removeRowsAdded(tx, undoRemovals.rows);
                   if (currentCopy === undoRecord?.copy) return undoSettings.remove(PROFILE_IMPORT_UNDO_SETTING);
                   // The import this undoes stopped before its own record: the one there is an earlier import's.
                   if (undoRecord?.unfinished) return;
@@ -894,7 +996,7 @@ export async function importProfile(
         // Undo puts each file back at the path the import wrote it to.
         undo ? undefined : plan.restoreAt,
         importTags,
-        undo,
+        undoRecord,
       );
     } catch (error) {
       // The rollback kept the previous record, so its Undo still works, and what this run saved goes. If the rollback

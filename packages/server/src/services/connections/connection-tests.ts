@@ -44,6 +44,7 @@ import type { LLMUsage } from "../llm/base-provider.js";
 import { getOpenAIChatGPTAuth } from "../llm/openai-chatgpt-auth.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { claudeCodeExecutableOption } from "../llm/providers/claude-subscription/installed-cli.js";
+import { claudeCodeEnv } from "../llm/providers/claude-subscription/process-env.js";
 import { stopIfClaudeCodeExposesMcp } from "../llm/providers/claude-subscription.provider.js";
 import { isGlm53MandatoryReasoningModel } from "../llm/providers/glm-request-compat.js";
 import { buildGoogleVertexModelUrl, googleAuthHeadersForVertex } from "../llm/providers/google.provider.js";
@@ -838,7 +839,7 @@ export async function diagnoseClaudeSubscription(conn: KeyedConnection) {
         settings: { fastMode },
         ...(await claudeCodeExecutableOption()),
         env: {
-          ...process.env,
+          ...claudeCodeEnv("other"),
           ENABLE_CLAUDEAI_MCP_SERVERS: "false",
           ...(conn.apiKey ? { ANTHROPIC_API_KEY: conn.apiKey } : {}),
         },

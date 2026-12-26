@@ -1,4 +1,4 @@
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { chooseBackgroundCardAction, openBackgroundCardMenu } from "./background-card-actions.js";
 import { readFileSync } from "node:fs";
@@ -359,6 +359,7 @@ test("UX sweep: Appearance groups, quick access, width and hidden-panel state", 
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openRightPanel("settings");
   });
+  await waitForSidebar(page);
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   await expect(page.getByLabel("Desktop sidebar width", { exact: true })).toHaveValue("480");
 });

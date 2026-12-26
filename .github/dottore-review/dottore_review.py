@@ -305,15 +305,39 @@ MAX_CONCURRENCY = 16
 # one-call finder thinking silently for minutes and the checker run in turn, so each needs its whole slot.
 REVIEW_DEADLINE_SECONDS = 30 * 60
 SECRET_NAME = r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
-SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)")
+BARE_VALUE = r"([^\s'\"`;&|]+)"
+SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)" + BARE_VALUE)
+# One of the names at the end of a value, as in `Authorization: Bearer value` and `bearer token: value`. Only there can
+# the name's own value lie past the one it is in. In code a longer word such as `input.apiKey` ends in a name too, mostly
+# before an operator, so it counts only when it is given a value itself.
+LAST_NAME_RE = re.compile(SECRET_NAME + r"[:=]?\Z")
+NAMED_VALUE_RE = re.compile(SECRET_NAME + r"\s*[:=](?!=)")
 # The same names before a value in quotes, which runs to the closing quote or the end of the line. The name may end a
 # quoted key, as in JSON, and the quotes may be escaped, as in JSON held in a string. A quote with more backslashes than
 # the opening one is part of the value, unless those backslashes only escape each other.
-QUOTED_SECRET_RE = re.compile(
-    SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)"
+QUOTED_VALUE = (
     r"(?P<quote>(?P<escape>\\{0,3})(?:\"\"\"|'''|[\"'`]))"
     r"(?P<value>(?:(?:\\(?P=escape)){2}|(?!(?P=quote))(?:\\+.?|[^\\\n]))+)"
 )
+QUOTED_SECRET_RE = re.compile(
+    SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)" + QUOTED_VALUE
+)
+# The credential after the scheme word of an authorization header, such as Basic, on the same line. Without quotes it is
+# only looked at, not consumed, because it may be the next header's name. Any word counts as a scheme, so a credential
+# must hold a letter or a digit: the brackets after `{ authorization: basic })` are code.
+AUTH_SCHEME = r"(?i)authorization\s*[:=]\s*[a-z][\w-]*"
+CREDENTIAL_RE = re.compile(AUTH_SCHEME + r"(?=[^\S\n]+" + BARE_VALUE + ")")
+QUOTED_CREDENTIAL_RE = re.compile(AUTH_SCHEME + r"[^\S\n]+" + QUOTED_VALUE)
+LETTER_OR_DIGIT_RE = re.compile(r"[^\W_]")
+# What a packet or a diff puts in front of a line: a quoted line's number and mark, a diff's mark, or a search hit's path
+# and number. A path that could hold a name and its value is not taken for one. The last three are lines git writes.
+LINE_PREFIX_RE = re.compile(
+    r"(?m)^(?:(?P<mark>[+-]|(?:  )?\d+[+:](?!\S))|[^\s:=]+:\d+:(?!\S)|diff --git |@@ -|\\ No newline at end of file)"
+)
+# A name, or a quoted key that ends in one, at a line's end. With a sign after it, its value is on the next line.
+NAME_AT_END_RE = re.compile(SECRET_NAME + r"(?:\\{0,3}[\"'`])?(?P<space>\s*)(?:(?P<sign>[:=])\s*)?\Z")
+# A line that is a key itself holds no such value, as `required: true` under a workflow's secret.
+KEY_RE = re.compile(r"\s*[\w.-]+:(?!\S)")
 # A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
 QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
 # What follows a quote that ends a string: a space, an operator, an index or the end of the line. The quote may be the
@@ -322,6 +346,11 @@ STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?:[\s+,;:.?)\]}>|&=]|!=|\[(?!R
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )
+# SECRET_FILE_PART_RE in two halves for a whole line, each read once: the pattern itself starts over at every slash, so
+# a long line of them took minutes. A line that holds one of the words matches it from its start to its end, and without
+# them only a path part with one of the names does.
+SECRET_WORD_RE = re.compile(r"(?i)secret|credential")
+SECRET_NAME_PART_RE = re.compile(r"(?i)(^|[/\\])(\.env[^/\\]*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)")
 
 
 @dataclass
@@ -469,12 +498,11 @@ def truncate(text, limit):
     )
 
 
-def redact_secret_values(text):
-    """Replace what follows a secret name with [REDACTED], keeping the quotes around a value that has them."""
-    spans, marks = [], set()
+def quoted_values(pattern, text):
+    """The matches of a name and its value in quotes, without those whose quote ends a string."""
     position = counted = 0
     quotes = Counter()
-    while match := QUOTED_SECRET_RE.search(text, position):
+    while match := pattern.search(text, position):
         # In "?token=" + id and '{"token": "' + id a string ends at the quote and what follows is code: that string was
         # opened earlier on the line, and no value starts right after it. Counted as the search goes on, so a long line
         # is read once.
@@ -489,28 +517,106 @@ def redact_secret_values(text):
             position = match.start("value")
             continue
         position = match.end()
-        spans.append(match.span("value"))
-        marks.add(match.start("mark"))
+        yield match
+
+
+def redact_secret_values(text):
+    """Replace what follows a secret name with [REDACTED], keeping the quotes around a value that has them. After an
+    authorization header's scheme word, and after a value that is itself a secret name, what follows is replaced too."""
+    quoted = list(quoted_values(QUOTED_SECRET_RE, text))
     # Without quotes, `name = "value"` reads as the value `=`.
-    spans += [match.span(3) for match in SECRET_VALUE_RE.finditer(text) if match.start(3) not in marks]
-    parts, end = [], 0
+    marks = {match.start("mark") for match in quoted}
+    values = list(SECRET_VALUE_RE.finditer(text))
+    spans = [match.span("value") for match in quoted]
+    spans += [match.span(3) for match in values if match.start(3) not in marks]
+    more = [match.span("value") for match in quoted_values(QUOTED_CREDENTIAL_RE, text)]
+    more += [match.span(1) for match in CREDENTIAL_RE.finditer(text)]
+    more = [span for span in more if LETTER_OR_DIGIT_RE.search(text, *span)]
+    # Each name at a value's end is followed once, so a long line of names is read once.
+    followed = set()
+    for match in values:
+        while (name := LAST_NAME_RE.search(text, *match.span(3))) and name.start() not in followed:
+            followed.add(name.start())
+            alone = name.start() == match.start(3) or text[name.start() - 1] in ":="
+            match = (alone or NAMED_VALUE_RE.match(text, name.start())) and SECRET_VALUE_RE.match(text, name.start())
+            # A second name's value counts on its own line only. redact_lines looks at the next one.
+            if not match or "\n" in match[2]:
+                break
+            if match.start(3) not in marks:
+                more.append(match.span(3))
+    # A value inside a longer one is part of it.
+    kept, end = [], 0
     for start, stop in sorted(spans):
         if start >= end:
-            parts += text[end:start], "[REDACTED]"
+            kept.append((start, stop))
             end = stop
+    parts, end = [], 0
+    for start, stop in sorted(kept + more):
+        if start >= end:
+            parts += text[end:start], "[REDACTED]"
+        end = max(end, stop)
     return "".join(parts) + text[end:]
 
 
-def redact_for_model(text):
+def redact_bare_values(text):
+    return SECRET_VALUE_RE.sub(r"\1\2[REDACTED]", text)
+
+
+def redact_lines(text):
+    """redact_bare_values and redact_secret_values of a packet or a diff, where lines have a prefix, which stays as it is.
+    A name takes no value from a line with a prefix, unless `:` or `=` ends the name's line. Its value is then on the next
+    line of the same version of the file, so it is found on both sides of a change."""
+    lines = [(0, 0, ""), *((match.start(), match.end(), match["mark"]) for match in LINE_PREFIX_RE.finditer(text))]
+    plain, values = [], []
+    # The names whose value the next line holds that is not empty: the next one of the version before the change, of the one
+    # after it, or of all.
+    names, name = {"-": "", "+": "", "": ""}, None
+    for (start, body, mark), (end, *_) in zip(lines, [*lines[1:], (len(text),)]):
+        # From the line's prefix to the next one, with any lines without a prefix between the two.
+        above, name = name, NAME_AT_END_RE.search(text, body, end)
+        signed = name and name["sign"]
+        # After a space, a sign with no value behind it would pass for the name's value, so it is left out here and below.
+        stop = name.start("sign") if signed and name["space"] and end < len(text) else end
+        shown = text[body:stop]
+        sides = ["-"] if mark == "-" else ["+"] if mark and mark.endswith("+") else ["-", "+"]
+        # A word right behind a diff's mark was always taken for the value of the name above, whichever version each is in.
+        # What follows that word is read by itself as well, so that a name in it is not passed over as the word's own value.
+        if word := above and re.match(BARE_VALUE, shown):
+            shown = word[0] + redact_secret_values(shown[word.end() :])
+            sides.append("")
+        shown = redact_secret_values(shown)
+        if mark and not KEY_RE.match(text, body, end):
+            for lead in dict.fromkeys(names[side] for side in sides if names[side]):
+                shown = redact_secret_values(lead + shown)[len(lead) :]
+        plain += text[start:body], redact_bare_values(text[body:end])
+        values += text[start:body], shown, text[stop:end]
+        if "\n" in text[body : end - 1]:
+            sides = ["-", "+"]
+        if text[body:end].strip():
+            names.update(dict.fromkeys([*sides, ""], "".join(name[0].split()) + "\n" if signed else ""))
+    return "".join(plain), "".join(values)
+
+
+def redact_for_model(text, prose=False):
+    """The text without secret values and sensitive file names. It is read as a packet or a diff, whose lines have a prefix
+    (redact_lines); prose, such as a description or a comment, has none, and a line in it may start with a mark of its own."""
     text = "\n".join(str(text or "").splitlines())
-    plain = SECRET_VALUE_RE.sub(lambda match: match.group(1) + match.group(2) + "[REDACTED]", text)
-    redacted_lines = []
+    plain, values = (redact_bare_values(text), redact_secret_values(text)) if prose else redact_lines(text)
+    redacted_lines, hunk = [], False
     # The path checks read a line with its quoted values still in place: one that holds the word secret hides the line.
-    for line, redacted in zip(plain.split("\n"), redact_secret_values(text).split("\n")):
+    for line, redacted in zip(plain.split("\n"), values.split("\n")):
         checked = line
-        if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
-            checked = SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
-        elif SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
+        # Git writes a file's headings before its first hunk. In a hunk, a line that starts with `+++ ` or `--- ` is a changed
+        # line whose text starts with `++ ` or `-- `.
+        hunk = not prose and (line.startswith("@@ -") or (hunk and not line.startswith("diff --git ")))
+        if not hunk and line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
+            # Without the hunk's own heading such a changed line passes for a file heading, and may be long. One with a value
+            # is hidden as a whole: the scheme word or name before a credential is replaced in it already.
+            if SECRET_WORD_RE.search(line) or ("[REDACTED]" in line and SECRET_NAME_PART_RE.search(line)):
+                checked = "[REDACTED-SENSITIVE-PATH]"
+            else:
+                checked = SECRET_NAME_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
+        elif line.startswith(("+", "-")) and (SECRET_WORD_RE.search(line) or SECRET_NAME_PART_RE.search(line)):
             checked = line[:1] + "[REDACTED-SENSITIVE-LINE]"
         redacted_lines.append(redacted if checked == line else redact_secret_values(checked))
     return "\n".join(redacted_lines)
@@ -817,8 +923,8 @@ def pr_description(pr_num):
             text = issue_sections(issue.stdout) if issue.returncode == 0 else "Could not be read."
         except subprocess.TimeoutExpired:
             text = "Could not be read."
-        issues.append(f"Issue #{number}: {redact_for_model(text)}")
-    return truncate(redact_for_model(result.stdout.strip()), MAX_PR_DESCRIPTION_CHARS), "\n\n".join(issues)
+        issues.append(f"Issue #{number}: {redact_for_model(text, prose=True)}")
+    return truncate(redact_for_model(result.stdout.strip(), prose=True), MAX_PR_DESCRIPTION_CHARS), "\n\n".join(issues)
 
 
 def issue_sections(text):
@@ -1113,7 +1219,9 @@ def build_bundle(base, focus, description):
 
     def packet(hidden, note):
         sections[1] = ("Changed Files", listed + (f"\n\nTest files ({len(hidden)}) are listed but not shown." if hidden else ""))
-        bundle = f"# Bundle\n{BUNDLE_NOTE}{note}\n\n" + "\n\n".join(f"# {title}\n{redact_for_model(body)}" for title, body in sections)
+        bundle = f"# Bundle\n{BUNDLE_NOTE}{note}\n\n" + "\n\n".join(
+            f"# {title}\n{redact_for_model(body, prose=title == 'Pull Request')}" for title, body in sections
+        )
         return truncate(bundle, MAX_REVIEW_PACKET_CHARS)
 
     if not with_tests:
@@ -2260,7 +2368,7 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
                 ctx.stats["roles"][role][f"stop_{limits[0] if limits else 'own'}"] += 1
             return {keep: kept}
         if not calls:
-            print(f"Dottore {role} replied without a tool call: {redact_for_model(message.content or '')[:400]!r}", flush=True)
+            print(f"Dottore {role} replied without a tool call: {redact_for_model(message.content or '', prose=True)[:400]!r}", flush=True)
             if time.monotonic() > min(deadline, box):
                 # Asking again takes as long as the first reply did: a one-call finder took 6-15 minutes a reply on 7288.
                 raise RuntimeError(f"the {role} replied without calling {submit} and its time is spent")
@@ -2420,7 +2528,7 @@ def scout_places(ctx, submitted, shown, limit):
         if any(kept_path == path and kept_base == base and kept_start <= start and end <= kept_end
                for kept_path, kept_start, kept_end, _, kept_base in kept):
             continue
-        why = " ".join(redact_for_model(str(place.get("why") or "")).split())[:MAX_PLACE_WHY_CHARS]
+        why = " ".join(redact_for_model(str(place.get("why") or ""), prose=True).split())[:MAX_PLACE_WHY_CHARS]
         kept.append((path, start, end, why, base))
     return kept
 
@@ -3137,7 +3245,7 @@ def evidence_grounded(ctx, evidence, base=True):
             if isinstance(line, int) and not isinstance(line, bool) and line > 0:
                 lines = lines[max(0, line - 1 - EVIDENCE_WINDOW) : line + EVIDENCE_WINDOW]
             window = "\n".join(lines)
-            if any(snippet in " ".join(text.split()) for text in (window, redact_for_model(window))):
+            if any(snippet in " ".join(text.split()) for text in (window, redact_for_model(window, prose=True))):
                 return True
     return False
 
@@ -4729,7 +4837,7 @@ def dottore_threads(pr_num):
                 "body": latest.get("body") or "",
                 "resolved": bool(node.get("isResolved")),
                 "answered": any((comment.get("author") or {}).get("login") != author.get("login") for comment in comments[1:]),
-                "reply": compact_state_text(redact_for_model(replies[-1].get("body") or "")) if replies else "",
+                "reply": compact_state_text(redact_for_model(replies[-1].get("body") or "", prose=True)) if replies else "",
             }
         )
     return threads
@@ -4783,7 +4891,7 @@ def threads_to_check(threads, files, prior_contracts):
                 **{key: thread[key] for key in ("thread_id", "comment_id", "id", "path", "line", "original_line", "side")},
                 "ids": thread.get("ids") or [thread["id"]],
                 "title": contract.get("title") or (heading.group(1).strip() if heading else "Prior Dottore finding"),
-                "finding": redact_for_model(FINDING_MARKER_RE.sub("", body).strip()),
+                "finding": redact_for_model(FINDING_MARKER_RE.sub("", body).strip(), prose=True),
                 "contract": contract.get("repair_contract"),
             }
         )

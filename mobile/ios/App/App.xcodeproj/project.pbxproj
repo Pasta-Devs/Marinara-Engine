@@ -23,6 +23,7 @@
 		A1B2C3D40000000000000103 /* EngineViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000003 /* EngineViewController.swift */; };
 		A1B2C3D40000000000000104 /* SavedFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000004 /* SavedFiles.swift */; };
 		A1B2C3D40000000000000105 /* SignInViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000005 /* SignInViewController.swift */; };
+		A1B2C3D4000000000000010C /* SignInBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000C /* SignInBar.swift */; };
 		A1B2C3D40000000000000106 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000006 /* Strings.swift */; };
 		A1B2C3D40000000000000107 /* DebugDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000007 /* DebugDriver.swift */; };
 		A1B2C3D4000000000000010B /* BackgroundWork.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000B /* BackgroundWork.swift */; };
@@ -60,6 +61,7 @@
 		A1B2C3D40000000000000003 /* EngineViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineViewController.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000004 /* SavedFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedFiles.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000005 /* SignInViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInViewController.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000C /* SignInBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInBar.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000006 /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000007 /* DebugDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugDriver.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000B /* BackgroundWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundWork.swift; sourceTree = "<group>"; };
@@ -119,6 +121,7 @@
 				A1B2C3D40000000000000003 /* EngineViewController.swift */,
 				A1B2C3D40000000000000004 /* SavedFiles.swift */,
 				A1B2C3D40000000000000005 /* SignInViewController.swift */,
+				A1B2C3D4000000000000000C /* SignInBar.swift */,
 				A1B2C3D40000000000000006 /* Strings.swift */,
 				A1B2C3D40000000000000007 /* DebugDriver.swift */,
 				A1B2C3D4000000000000000B /* BackgroundWork.swift */,
@@ -268,6 +271,7 @@
 				A1B2C3D40000000000000103 /* EngineViewController.swift in Sources */,
 				A1B2C3D40000000000000104 /* SavedFiles.swift in Sources */,
 				A1B2C3D40000000000000105 /* SignInViewController.swift in Sources */,
+				A1B2C3D4000000000000010C /* SignInBar.swift in Sources */,
 				A1B2C3D40000000000000106 /* Strings.swift in Sources */,
 				A1B2C3D40000000000000107 /* DebugDriver.swift in Sources */,
 				A1B2C3D4000000000000010B /* BackgroundWork.swift in Sources */,

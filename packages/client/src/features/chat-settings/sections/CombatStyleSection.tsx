@@ -9,9 +9,9 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 interface CombatStyleSectionProps {
   style?: CSSProperties;
   combatStyle: GameCombatStyle;
-  /** Whether this game's own ruleset resolves its battles. The choice below is kept either way: a
-   *  game that changes ruleset, or turns the director off, is back on whichever presentation is
-   *  picked here. */
+  /** Whether this game's own ruleset resolves its battles, which it does in every system but Narrated.
+   *  The choice below is kept either way: a game that changes ruleset, or turns the director off, is
+   *  back on whichever presentation is picked here. */
   rulesetResolvesFights?: boolean;
   /** Whether that ruleset also says what one cell of a board is worth. With it the choice below
    *  decides whether such a fight has positions; without it, it is kept and not used. */
@@ -40,6 +40,8 @@ export function CombatStyleSection({
   onNarrationChange,
 }: CombatStyleSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  // Turn order and Battle narration belong to the battle screens, which Narrated never opens.
+  const narrated = combatStyle === "narrated";
   const offered = (id: string) => !allowedStyles || allowedStyles.includes(id);
   return (
     <ChatSettingsSection
@@ -49,7 +51,7 @@ export function CombatStyleSection({
       icon={<Swords size="0.875rem" />}
       help={[
         localizeUi("ui.chatSettings.combatstylesection.chooseHowBattlesPlayOutWhenTheGameMaster"),
-        localizeUi("ui.chatSettings.combatstylesection.narrationHelp"),
+        ...(narrated ? [] : [localizeUi("ui.chatSettings.combatstylesection.narrationHelp")]),
       ].join(" ")}
     >
       <div className="space-y-2">
@@ -71,6 +73,9 @@ export function CombatStyleSection({
                 : []),
               ...(offered("tactical")
                 ? [{ value: "tactical", label: localizeUi("game.combat.preference.tacticalLabel") }]
+                : []),
+              ...(offered("narrated")
+                ? [{ value: "narrated", label: localizeUi("game.combat.preference.narratedLabel") }]
                 : []),
               ...listCombatStyles()
                 .filter((id) => !isBuiltInCombatStyle(id) && offered(id))
@@ -98,22 +103,24 @@ export function CombatStyleSection({
             />
           </div>
         )}
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-            {localizeUi("ui.chatSettings.combatstylesection.narration")}
-          </span>
-          <Select<CombatNarrationMode>
-            label={localizeUi("ui.chatSettings.combatstylesection.narration")}
-            value={narration}
-            options={[
-              { value: "every", label: localizeUi("ui.chatSettings.combatstylesection.narrationEvery") },
-              { value: "key", label: localizeUi("ui.chatSettings.combatstylesection.narrationKey") },
-              { value: "off", label: localizeUi("ui.chatSettings.combatstylesection.narrationOff") },
-            ]}
-            onChange={onNarrationChange}
-            className="mari-preset-native-select w-full truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
-          />
-        </div>
+        {!narrated && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+              {localizeUi("ui.chatSettings.combatstylesection.narration")}
+            </span>
+            <Select<CombatNarrationMode>
+              label={localizeUi("ui.chatSettings.combatstylesection.narration")}
+              value={narration}
+              options={[
+                { value: "every", label: localizeUi("ui.chatSettings.combatstylesection.narrationEvery") },
+                { value: "key", label: localizeUi("ui.chatSettings.combatstylesection.narrationKey") },
+                { value: "off", label: localizeUi("ui.chatSettings.combatstylesection.narrationOff") },
+              ]}
+              onChange={onNarrationChange}
+              className="mari-preset-native-select w-full truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+            />
+          </div>
+        )}
         {allowedStyles && (
           <p className="text-[0.575rem] leading-relaxed text-[var(--muted-foreground)]">
             {localizeUi("game.combat.ruleset.stylesLimited")}

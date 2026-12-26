@@ -223,6 +223,22 @@ export function ExtensionRevisionHistorySettings() {
   );
 }
 
+/** Third-party extensions stay off when the Engine runs on this phone (#11601): why, and where they work. */
+export function ExternalExtensionsPhoneNote({ id }: { id?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--marinara-app-accent-static)]">
+      <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
+      <p id={id}>
+        {t("settings.externalExtensions.onPhone", {
+          section: t("settings.sections.appEngine.title"),
+          control: t("settings.sections.appEngine.connect"),
+        })}
+      </p>
+    </div>
+  );
+}
+
 export function PersonalExtensionsSettings({ showIntro = true }: { showIntro?: boolean }) {
   return <ExtensionSettings showIntro={showIntro} mode="personal" />;
 }

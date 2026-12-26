@@ -44,6 +44,7 @@ import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   checkReasonOf,
+  getsAgain,
   hasUpdate,
   ORGANIZER_SECTIONS,
   packageModes,
@@ -228,7 +229,7 @@ export function AgentCatalogView() {
   }, [setAgentCatalogPage, viewedAgentId]);
 
   const handleInstall = async (entry: CapabilityCatalogPackage) => {
-    const isUpdate = installedById.has(entry.manifest.id);
+    const isUpdate = installedById.has(entry.manifest.id) && !getsAgain(entry, installedById.get(entry.manifest.id));
     if (entryNeedsAppUpdate(entry)) {
       toast.error(localizeUi("ui.agents.organizer.needsAppUpdateError"));
       return;

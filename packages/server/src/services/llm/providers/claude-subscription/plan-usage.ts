@@ -18,6 +18,7 @@ import type { PlanUsage, PlanUsageWindow, PlanUsageWindowId } from "@marinara-en
 import { logger } from "../../../../lib/logger.js";
 import { loadSdk } from "../claude-subscription.provider.js";
 import { claudeCodeExecutableOption } from "./installed-cli.js";
+import { claudeCodeEnv, isClaudeCodeTrafficOff } from "./process-env.js";
 import { isRecord } from "../../../../utils/large-json.js";
 
 /** Usage reads are informational, so they fail fast rather than hold a handler open. */
@@ -77,14 +78,16 @@ async function readClaudePlanUsage(): Promise<PlanUsage> {
         // The same Claude Code the chat runs, so the login and version match.
         ...(await claudeCodeExecutableOption()),
         // No ANTHROPIC_API_KEY override: the plan windows belong to the login.
-        env: { ...process.env, ENABLE_CLAUDEAI_MCP_SERVERS: "false" },
+        env: { ...claudeCodeEnv("plan-usage"), ENABLE_CLAUDEAI_MCP_SERVERS: "false" },
       },
     });
     const raw = await handle.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true });
     const usage = normalizeClaudePlanUsage(raw);
     if (!usage) {
       throw new Error(
-        "Claude reported no plan limits for this login. Run `claude login` with a Pro or Max account as the same OS user as the Marinara server.",
+        isClaudeCodeTrafficOff()
+          ? "Claude Code does not ask for the plan limits while CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is set on the computer that runs Marinara. Remove the variable to see plan usage."
+          : "Claude reported no plan limits for this login. Run `claude login` with a Pro or Max account as the same OS user as the Marinara server.",
       );
     }
     logger.debug({ plan: usage.plan, windows: usage.windows }, "[claude-subscription] plan usage");

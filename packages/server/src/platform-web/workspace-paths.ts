@@ -14,4 +14,5 @@ export const prependPathEntry: typeof Platform.prependPathEntry = () => refuse(F
 /** Null: a phone is not Windows, whose cmd shell is the only one the check is for. */
 export const windowsShellCompatibilityIssue: typeof Platform.windowsShellCompatibilityIssue = () => null;
 export const isWithin: typeof Platform.isWithin = () => refuse(FEATURE);
+export const workspacePlaceOf: typeof Platform.workspacePlaceOf = () => refuse(FEATURE);
 export const workspaceMutationTargetForPath: typeof Platform.workspaceMutationTargetForPath = () => refuse(FEATURE);

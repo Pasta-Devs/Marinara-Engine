@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForTrackerPanel } from "./topbar-navigation.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -77,6 +78,7 @@ for (const theme of ONE_THEME) {
       // Phones begin at the Trackers button; computers open the selected panel on load.
       const openTrackerPanel = async () => {
         if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+        await waitForTrackerPanel(page);
       };
       await page.goto("/");
       await openTrackerPanel();

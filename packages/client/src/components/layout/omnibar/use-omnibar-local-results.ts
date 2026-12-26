@@ -13,7 +13,7 @@ import { useActivateTheme, useSetActiveTheme, useThemes } from "../../../hooks/u
 import { putBackOwnLook } from "../../../lib/theme-package";
 import { useThemeSafetyStore } from "../../../lib/theme-safety";
 import { useInstalledCapabilityPackages } from "../../../hooks/use-capability-packages";
-import { useServerIsDesktopApp } from "../../../hooks/use-update-channel";
+import { useHiddenSettings } from "../../../hooks/use-source-mode";
 
 /** Every row the omnibar can rank without a server search: setting controls, the open chat's controls, commands and records. */
 export function useOmnibarLocalResults({
@@ -101,7 +101,7 @@ export function useOmnibarLocalResults({
       },
     };
   }, [activateTheme, activeTheme, blockedThemeId, safeMode, setThemeActive, t]);
-  const serverIsDesktopApp = useServerIsDesktopApp();
+  const hidden = useHiddenSettings();
   const controls = useMemo<OmnibarResult[]>(
     () => [
       ...(customThemeRow ? [customThemeRow] : []),
@@ -121,16 +121,16 @@ export function useOmnibarLocalResults({
         themeAuto,
         userStatus,
         illustratorMissing,
-      }).filter((result) => !serverIsDesktopApp || result.id !== "settings-control:release-channel"),
+      }).filter((result) => !hidden.has(result.id.replace(/^settings-(control|section-detail):/u, ""))),
     ],
     [
       customThemeRow,
+      hidden,
       illustratorMissing,
       localize,
       musicPlayerEnabled,
       notificationSoundsOnlyWhenUnfocused,
       reduceAmbientEffects,
-      serverIsDesktopApp,
       settingsToggleValues,
       showModelName,
       showTimestamps,

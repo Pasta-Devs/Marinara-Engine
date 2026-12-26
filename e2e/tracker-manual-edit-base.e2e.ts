@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { waitForTrackerPanel } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -177,6 +178,7 @@ test("A Tracker Panel edit is the base for regenerating the edited reply", async
       await page.goto("/");
       if (isMobile) await trackerToggle.click();
       await expect(tracker).toBeVisible({ timeout: 30_000 });
+      await waitForTrackerPanel(page);
     };
     const location = (value: string) => page.getByRole("button", { name: new RegExp(`^Location: ${value}`) });
 

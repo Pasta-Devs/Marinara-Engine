@@ -1,0 +1,160 @@
+# Android App Installation Guide
+
+The Marinara Engine Android app runs Marinara on your phone or tablet by itself. It needs no computer and no Termux. It can also open a Marinara that runs on another device, such as your computer.
+
+## Before you start
+
+- You need Android 8 or newer.
+- To run Marinara on the phone itself, you also need version 124 or newer of **Android System WebView**, the part of Android that shows web pages inside apps. Google Play updates it. On some phones Chrome does this work, and the app names the one to update.
+
+With an older version, the app can still open a Marinara on another device.
+
+## Install the app
+
+1. On your phone, tap [Download the Android app](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk). The file is `marinara-engine-android-app.apk`. An APK is an Android app install file.
+2. Open the downloaded file and let Android install the app.
+3. Open **Marinara Engine**.
+
+> **Note:** `marinara-engine-android.apk`, without `-app` in the name, is the Termux APK. It is the earlier way to run Marinara on Android, and a separate app. See the [Termux guide](android-termux.md).
+
+## Start Marinara on your phone
+
+1. Tap **Start Marinara Engine**.
+2. Wait until the Home screen opens.
+3. Add an account for an AI service. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+
+The next time you open the app, it starts Marinara by itself.
+
+Your chats and characters stay on the phone. Only the app can open this Marinara. A browser or another device cannot.
+
+If it did not work:
+
+- **There is no Start Marinara Engine button.** Android System WebView or Chrome is too old. Update the app that the screen names in Google Play, then open Marinara Engine again.
+- **This is taking longer than usual.** Keep waiting, or tap **Try again**.
+
+For other messages, see [Android app problems](../TROUBLESHOOTING.md#android-app-problems).
+
+## Connect to Marinara on another device
+
+Before you start, make sure that the other device lets your phone in and has a login. See [Remote Access](../REMOTE_ACCESS.md#option-1-login-recommended). Both devices must be on the same network, unless you use [Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
+
+1. On the start screen, tap **Click here to connect to it**. The box **Connect to your Engine** opens.
+2. Type the address of the other device, such as `192.168.1.50:7860`.
+   Or tap **Scan** and point the phone at the QR code in **Settings → Advanced → Access** on the other device. The app then connects by itself.
+3. Tap **Connect**.
+4. Sign in when Marinara asks for the login.
+
+A [login proxy](../REMOTE_ACCESS.md#login-proxies-forward-auth) in front of Marinara can show its own sign-in page in the app, but Google's sign-in page refuses to open there.
+
+The app asks for the camera when you tap **Scan**. On Android 17 and newer, Android also asks about **Nearby devices** the first time. Allow it, because the app cannot reach your network without it.
+
+### Switch between your phone and another device
+
+The app opens the Marinara you used last. To switch, go to **Settings → Advanced → Engine in this app**. Tap **Connect to another device** when Marinara runs on your phone, or **Switch Engine** when it runs on another device. You can also touch and hold the app's icon and tap **Change server**.
+
+## What works differently on a phone
+
+Some things do not run when Marinara runs on the phone itself.
+
+| Not on a phone                                                         | What you can do                                                                                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| The Built-in model, local speech to text and the built-in voices       | Use an account for a service.                                                                     |
+| Claude, ChatGPT and Grok subscriptions                                 | Use an API key. The subscriptions need a program on a computer.                                   |
+| Agents without a phone version, such as Calls, Noodle and Slurp        | Look in **Library → Agents**. It shows **No phone version yet** on them.                           |
+| Making sprites, removing backgrounds and editing pictures              | Do it on a computer.                                                                              |
+| Importing a whole SillyTavern folder                                   | Import characters, chats, presets and lorebooks one by one.                                       |
+| Professor Mari's work on program files                                 | There is no replacement. She still creates and edits characters, personas, lorebooks and presets. |
+| Extensions from other people                                           | Use a Marinara on a computer. The ones Professor Mari writes for you on the phone do run.         |
+| Multiplayer, separate windows and the `.env` file with server settings | Use a Marinara on a computer.                                                                     |
+
+Custom tools that run a script work on the phone, but they are off at first. Turn on **Run custom script tools** in **Settings → Advanced → Custom script tools**.
+
+When the app shows a Marinara on another device, that device does the work. Only separate windows are missing then.
+
+When Marinara runs on the phone itself, you can turn off two background downloads in **Settings → Advanced → Background requests**. **Marinara notices** is the hourly download of [warnings from the maintainers](../CONFIGURATION.md#marinara-notices), for example about a security problem. **Background model list refresh** is the daily download of [your online services' model lists](../CONFIGURATION.md#background-model-list-refresh). After you turn the second one on or off, close the app and open it again.
+
+### Leave the app during a reply
+
+You can use another app or lock the phone while Marinara writes a reply. It finishes in the background. Android can show the notification **Finishing your reply** while it does.
+
+Do not swipe the app away from the list of recent apps, and do not tap **Stop** in Android's list of active apps. The unfinished reply would be lost. A reply can also break off when the app's battery use is set to **Restricted** in Android's settings.
+
+## Update the app
+
+The app does not look for new versions by itself. To see the version you have, open **Settings → Advanced → App version**.
+
+1. Tap [Download the Android app](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) again. The link always gives the newest release.
+2. Open the downloaded file and let Android install it over the app you have.
+
+Your chats and settings stay.
+
+> **Warning:** Do not remove the app to update it. Android deletes your chats and characters with the app.
+
+If the app shows a Marinara on another device, update Marinara there too. See [Upgrading Marinara Engine](../UPGRADING.md).
+
+## Keep a copy of your data
+
+Your data is in the app's private storage, which no other app can read. Android deletes it when you remove the app or use **Clear storage**. Automatic backups are in the same storage, so they are deleted with it.
+
+1. Open **Settings → Data → Backup & restore**.
+2. Tap **Download backup**. The app saves a ZIP file in Downloads.
+3. Copy the file to another device.
+
+> **Warning:** A backup holds your saved API keys and the file that unlocks them. Never share it.
+
+### Move to a new phone
+
+From Android 12 on, Android's own transfer from phone to phone takes your data along, up to 2 GB. Above that it moves nothing and does not tell you. Google's cloud backup never holds your data. Make a backup first, and keep the old phone until you see your chats on the new one.
+
+The address of a Marinara on another device and its login do not move. Connect again on the new phone.
+
+## Move your data over from Termux
+
+Your data in Termux comes into the app as a backup file. Both apps can be on the phone at the same time, so nothing is lost if you have to start again.
+
+Before you start, [install the app](#install-the-app). Free some space: the import needs about twice the size of the backup file, besides the file itself.
+
+1. Start Marinara in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone. If you changed `PORT` or `HOST` or set a certificate (`SSL_CERT`), open the address that Termux prints after `Local browser URL` instead. If that line is missing, open the one after `Starting Marinara Engine on`.
+   If you use the Termux APK, tap **Open in browser** on its launcher, then **Retry connection**. Do not use the APK's own window, because it cannot save the backup.
+2. Wait until Marinara has finished its replies and pictures. Then open **Settings → Data → Backup & restore** and tap **Download backup**. Chrome saves a file named `marinara-backup-` and the date in Downloads.
+3. Open the Android app and tap **Start Marinara Engine**. Go to **Settings → Data → Backup & restore**, tap **Import profile (JSON/ZIP)** and choose the file. The app lists what it found. Tap **Import** and wait for **Profile import complete with warnings**. The warnings name what came over switched off.
+4. Enter your API keys again, switch on what you want to use and install your agents again.
+5. Before you remove Termux, check that everything came over, because its data goes with it. Look at your chats and pictures. Then open the backup file in a files app and read `RESTORE.txt` in it. If Marinara could not read a file or a folder, the note ends with a warning that names it, and that part did not come over. When nothing is missing, delete the backup file from Downloads or move it somewhere safe. It holds every chat and your saved API keys.
+
+If it did not work:
+
+- **The app says that an asset file is missing from the ZIP.** Tap **Cancel** and make a new backup. If the app names the same file again, Marinara in Termux cannot read that file. Import anyway. The rest comes over.
+- **`Import failed: ENOSPC: no space left on device`.** The phone is full. Your data in the app is as before. Free some space, then import again.
+- **The JSON file is too large.** You chose a file from **Export Profile**. Use **Download backup** instead.
+
+### What comes over
+
+- Characters, personas and groups.
+- Every chat with its messages, swipes and branches, and its summaries and memories.
+- Lorebooks, presets, settings profiles, regex scripts, agents and games.
+- Galleries, backgrounds, sprites, avatars, fonts, emojis, stickers, sounds and knowledge sources.
+- Your settings, apart from the few that belong to one install, such as push notifications and the address of your speech server. See [the list](../data/backup-and-restore.md#enter-your-keys-again).
+
+### What comes over switched off
+
+A file can come from somebody else, so every import switches these off. Check them, then turn on the ones you want.
+
+- Your accounts in **Connections**. Each one waits until you open, check and save it, and none is the default.
+- Custom tools that run a script or call a webhook. A tool that runs a script also needs **Run custom script tools** in **Settings → Advanced → Custom script tools**. See [Script](../extending/custom-tools.md#script).
+- Professor Mari's instructions.
+- Extensions. You cannot turn these on while Marinara runs on the phone, even if Professor Mari wrote them for you. Marinara treats every imported extension as one from somebody else.
+- The theme you used.
+
+### What does not come over
+
+- API keys, the values of an account's own headers, webhook addresses and agents' keys.
+- The link between a branch and the chat it came from. The branches are there, with their names.
+- Installed agents. Most of their data comes over, and it is there again when you install the agent. Slurp's data does not.
+- Models you downloaded, older backups and logs.
+
+## Related guides
+
+- [Marinara Engine Installation](../INSTALLATION.md)
+- [Upgrading Marinara Engine](../UPGRADING.md)
+- [Backing Up and Restoring Marinara](../data/backup-and-restore.md)
+- [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md)

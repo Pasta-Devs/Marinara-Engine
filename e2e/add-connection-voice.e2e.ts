@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -100,6 +101,7 @@ test("The Voice job turns Text to Speech on with a built-in source", async ({ pa
     const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
     // A phone shows the picker one view at a time and opens straight into a list of models; the built-in choices
     // are on the account list, one step up.
+    await waitForPickerWindow(picker);
     if (testInfo.project.name.includes("mobile"))
       await picker.getByRole("button", { name: "All connections", exact: true }).click();
     await picker
@@ -160,6 +162,7 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
     const jobs = await openJobsPage(page);
     await jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]').click();
     const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
+    await waitForPickerWindow(picker);
     if (testInfo.project.name.includes("mobile"))
       await picker.getByRole("button", { name: "All connections", exact: true }).click();
     await picker

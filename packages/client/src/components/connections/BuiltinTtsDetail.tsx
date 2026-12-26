@@ -33,9 +33,11 @@ import {
   useUnloadBuiltinTts,
   useUseBuiltinTtsModel,
 } from "../../hooks/use-builtin-tts";
+import { useSmallModelsRun } from "../../hooks/use-local-models";
 import { useTTSConfig, useUpdateTTSConfig } from "../../hooks/use-tts";
 import { useConnections } from "../../hooks/use-connections";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { JOB, jobLabelKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
@@ -54,6 +56,7 @@ import {
   StateWord,
   type EngineTone,
 } from "./DeviceDetail";
+import { LocalModelUnavailable } from "./LocalModelUnavailable";
 import { ProviderIcon } from "./ProviderIcon";
 import { DownloadFailedNote } from "./DownloadFailedNote";
 import { useLanguageName } from "./use-language-name";
@@ -93,8 +96,12 @@ export function useBuiltinTtsState(): { name: string; tone: EngineTone; state: s
   const { t } = useTranslation();
   const { data } = useBuiltinTts();
   const inUse = useVoiceUsesBuiltin();
-  if (!data?.supported) return null;
+  const runs = useSmallModelsRun();
   const name = t("connections.builtinTts.name");
+  // A phone's own Engine has no models of its own to list, so its Built-in tab stays away.
+  if (!runs)
+    return RUNS_ON_PHONE ? null : { name, tone: "off", detail: "", state: t("connections.device.state.cannotRun") };
+  if (!data) return null;
   const active = data.models.find((model) => model.id === data.activeModelId);
   const detail = active?.label ?? "";
   const download = data.download;
@@ -398,6 +405,7 @@ export function BuiltinTtsDetail() {
   const { t, i18n } = useTranslation();
   const languageName = useLanguageName();
   const status = useBuiltinTts();
+  const runs = useSmallModelsRun();
   const { data: tts } = useTTSConfig();
   const updateTts = useUpdateTTSConfig();
   const modelFor = useJobModels((useConnections().data ?? []) as ConnectionRowData[]);
@@ -452,15 +460,31 @@ export function BuiltinTtsDetail() {
   // A new voice or language brings its own sample line back, unless the person typed one.
   useEffect(() => setSample(null), [sampleLanguage]);
 
+  if (!runs) {
+    return (
+      <div className="flex flex-col gap-3" data-component="BuiltinTtsDetail">
+        <DetailHero icon={<ProviderIcon provider="builtin-tts" size="lg" />} title={t("connections.builtinTts.name")}>
+          <StateWord tone="off" label={t("connections.device.state.cannotRun")} />
+          <span>· {t("connections.accounts.section.device")}</span>
+        </DetailHero>
+        <LocalModelUnavailable use="voice" />
+        <button
+          type="button"
+          onClick={() => useUIStore.getState().openModal("job-settings", { job: "voice" })}
+          className={cn(SMALL_ACTION, "self-start")}
+        >
+          <Settings2 size="0.75rem" />
+          {t("connections.device.openJobSettings")}
+        </button>
+      </div>
+    );
+  }
   if (!data) {
     return status.isError ? (
       <p className="text-xs text-[var(--muted-foreground)]">{t("connections.builtinTts.statusFailed")}</p>
     ) : (
       <Spinner size="sm" />
     );
-  }
-  if (!data.supported) {
-    return <p className="text-xs text-[var(--muted-foreground)]">{t("connections.builtinTts.unsupported")}</p>;
   }
   const report = (error: unknown) => toastError(error, t("connections.builtinEmbedding.failed"));
 

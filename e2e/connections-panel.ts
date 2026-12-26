@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 
 /**
  * Since #8456 the Connections panel, the editors and the model switcher read every model's list. A fixture, or a
@@ -48,6 +49,7 @@ export async function hideExistingItems(
 export async function openConnectionsPanelModel(panel: Locator, name: string) {
   await panel.getByRole("searchbox", { name: "Search models and accounts" }).fill(name);
   await panel.locator("[data-connection-id]").filter({ hasText: name }).first().click();
+  await waitForModelEditor(panel.page());
 }
 
 /**
@@ -61,6 +63,7 @@ export async function openConnectionsPanel(page: Page) {
     if (!(await panel.count())) await clickTopbarPanel(page, "connections");
     await expect(panel.first()).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 20_000 });
+  await waitForSidebar(page);
 }
 
 /** A narrow panel keeps the page it showed last; go back to the list first. */
@@ -115,5 +118,12 @@ export async function openJobSettings(page: Page, job: string) {
     .locator(`[data-defaults-role="${job}"]`);
   await role.scrollIntoViewIfNeeded();
   await role.getByRole("button", { name: / settings$/ }).click();
-  return page.getByRole("dialog");
+  const settings = page.getByRole("dialog");
+  await waitForPickerWindow(settings);
+  return settings;
+}
+
+/** Wait until the open model editor takes a press: on a phone it is a sheet that slides up. */
+export async function waitForModelEditor(page: Page) {
+  await waitForPickerWindow(page.locator('[role="dialog"]:is(.mari-editor-shell, :has(.mari-editor-shell))'));
 }

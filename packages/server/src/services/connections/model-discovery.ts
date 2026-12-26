@@ -194,8 +194,9 @@ export async function discoverConnectionModels(
     // Claude (Subscription) has no remote /models endpoint. Use the catalog
     // Claude Code caches for the signed-in account; it already leaves out
     // models the account or the Claude Code in use can't run, so the curated
-    // list is only the fallback before a catalog exists. A connection with an
-    // API key bills that key, so the subscription catalog does not apply.
+    // list is only the fallback without a catalog from the last two weeks. A
+    // connection with an API key bills that key, so the subscription catalog
+    // does not apply.
     if (conn.provider === "claude_subscription") {
       const { MODEL_LISTS } = await import("@marinara-engine/shared");
       // Without a known Claude Code version, models can't be checked against it.

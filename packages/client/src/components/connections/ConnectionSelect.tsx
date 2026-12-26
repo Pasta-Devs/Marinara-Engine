@@ -66,6 +66,8 @@ export type ConnectionExtraOption = {
   /** One line where label and subtitle are not shown together (the Now strip, the field). */
   nowLabel?: string;
   icon?: ReactNode;
+  /** Why it can't be picked here: the row stays in the list, announced as unavailable, and says this. */
+  unavailable?: string;
 };
 
 export function useConnectionChoices({

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createRequire, registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -16,6 +16,7 @@ import {
   bundledClaudeCodeExecutable,
   claudeCodePlatformPackages,
   claudeCodeProgramName,
+  readCommandVersionOutput,
   runClaudeCodeCommand,
 } from "../../../packages/server/src/platform/claude-code-cli.js";
 import {
@@ -24,6 +25,7 @@ import {
   downloadedClaudeCode,
   type ClaudeCodeBuild,
 } from "../../../packages/server/src/platform/claude-code-download.js";
+import { diagnoseClaudeSubscription } from "../../../packages/server/src/services/connections/connection-tests.js";
 import {
   __setSdkForTesting,
   ClaudeSubscriptionProvider,
@@ -40,6 +42,7 @@ import {
   type ClaudeCodeInstall,
   type ClaudeSignInSources,
 } from "../../../packages/server/src/services/llm/providers/claude-subscription/installed-cli.js";
+import { fetchClaudePlanUsage } from "../../../packages/server/src/services/llm/providers/claude-subscription/plan-usage.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 assert.ok(compareVersions("2.1.294", "2.1.282") > 0);
@@ -240,8 +243,9 @@ try {
   await mkdir(catalogDir, { recursive: true });
   assert.deepEqual(await readClaudeCodeModelCatalog("2.1.294", { env: {}, home }), [], "no account, no catalog");
   await writeFile(join(home, ".claude.json"), JSON.stringify({ oauthAccount: { organizationUuid: org } }));
-  const catalog = (fetchedAt: number, models: unknown[]) =>
-    JSON.stringify({ fetchedAt, catalog: { surface: "cc", config: { models } } });
+  const now = Date.now();
+  const catalog = (order: number, models: unknown[]) =>
+    JSON.stringify({ fetchedAt: now + order, catalog: { surface: "cc", config: { models } } });
   await writeFile(join(catalogDir, `${org}-old-cc.json`), catalog(1, [{ id: "claude-old", name: "Old" }]));
   await writeFile(
     join(catalogDir, `${org}-new-cc.json`),
@@ -273,6 +277,32 @@ try {
     (await readClaudeCodeModelCatalog(null, { env: { CLAUDE_CONFIG_DIR: configDir }, home })).map((m) => m.id),
     ["claude-custom"],
   );
+
+  // Claude Code no longer refreshes the catalog when Marinara starts it (#11629), so one from more than two weeks ago,
+  // or without a usable date, gives way to the built-in list.
+  const day = 24 * 60 * 60_000;
+  for (const [fetchedAt, used] of [
+    [now - 13 * day, true],
+    [now - 15 * day, false],
+    [now + 15 * day, false],
+    [undefined, false],
+    [null, false],
+    ["yesterday", false],
+  ] as const) {
+    const dated = join(home, `dated-${String(fetchedAt)}`);
+    await mkdir(join(dated, "cache", "model-catalog"), { recursive: true });
+    await writeFile(join(dated, ".claude.json"), JSON.stringify({ oauthAccount: { organizationUuid: org } }), "utf8");
+    await writeFile(
+      join(dated, "cache", "model-catalog", `${org}-x-cc.json`),
+      JSON.stringify({ fetchedAt, catalog: { surface: "cc", config: { models: [{ id: "claude-dated" }] } } }),
+      "utf8",
+    );
+    assert.deepEqual(
+      (await readClaudeCodeModelCatalog(null, { env: { CLAUDE_CONFIG_DIR: dated }, home })).map((m) => m.id),
+      used ? ["claude-dated"] : [],
+      `a catalog dated ${String(fetchedAt)}, read at ${now}`,
+    );
+  }
 } finally {
   await rm(home, { recursive: true, force: true });
 }
@@ -353,6 +383,162 @@ try {
   } finally {
     logger.error = originalError;
     __setSdkForTesting(null);
+  }
+}
+
+// Marinara starts Claude Code with its usage statistics, error reports and update checks off (#11629): one switch for
+// every start but the plan usage read, which that switch would leave without limits and so gets three narrower ones. A
+// value the person set themselves stays, an empty one (which means on) included.
+const ALL_TRAFFIC = "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC";
+const SWITCHES = [ALL_TRAFFIC, "DISABLE_TELEMETRY", "DISABLE_ERROR_REPORTING", "DISABLE_AUTOUPDATER"];
+/** Runs `work` in a server environment that has only `own` of the four switches. */
+async function withOwnSwitches<T>(own: Record<string, string>, work: () => Promise<T>): Promise<T> {
+  const before = SWITCHES.map((name) => [name, process.env[name]] as const);
+  for (const name of SWITCHES) delete process.env[name];
+  Object.assign(process.env, own);
+  try {
+    return await work();
+  } finally {
+    for (const [name, value] of before) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+}
+{
+  let started: NodeJS.ProcessEnv | undefined;
+  let limits: unknown = { five_hour: { utilization: 58, resets_at: null } };
+  const query = ({ options }: { options: { env: NodeJS.ProcessEnv } }) => {
+    started = options.env;
+    const messages = (async function* () {
+      yield { type: "system", subtype: "init", tools: [], mcp_servers: [], skills: [], slash_commands: [] };
+      yield { type: "result", subtype: "success", result: "OK", usage: {} };
+    })();
+    return Object.assign(messages, {
+      usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: async () => ({
+        subscription_type: "max",
+        rate_limits_available: limits !== null,
+        rate_limits: limits,
+      }),
+    });
+  };
+  // The diagnosis loads the SDK itself, not through the provider.
+  const shared = globalThis as { marinaraFakeClaudeQuery?: unknown };
+  shared.marinaraFakeClaudeQuery = query;
+  const fakeSdk = "data:text/javascript,export const query = (args) => globalThis.marinaraFakeClaudeQuery(args);";
+  const hooks = registerHooks({
+    resolve: (specifier, context, nextResolve) =>
+      specifier === "@anthropic-ai/claude-agent-sdk" && /\/connection-tests\.[jt]s/u.test(context.parentURL ?? "")
+        ? { url: fakeSdk, shortCircuit: true }
+        : nextResolve(specifier, context),
+  });
+  __setSdkForTesting({ query: query as never });
+
+  /** The environment that `work` starts Claude Code with through the SDK. */
+  const bySdk = (work: () => Promise<unknown>) => async () => {
+    started = undefined;
+    await work();
+    assert.ok(started, "Claude Code was started");
+    return started;
+  };
+  const chat = (key: string) => () =>
+    new ClaudeSubscriptionProvider("", key).chatComplete([{ role: "user", content: "Hi" }], { model: "claude-opus-5" });
+  const diagnose = (apiKey: string) => async () => {
+    const diagnosis = await diagnoseClaudeSubscription({ model: "claude-opus-5", apiKey } as never);
+    assert.deepEqual(diagnosis.errors, []);
+  };
+  const temporary = await mkdtemp(join(tmpdir(), "marinara-claude-env-"));
+  const printEnvironment = "process.stdout.write(JSON.stringify(process.env))";
+  const noConnectors = { ENABLE_CLAUDEAI_MCP_SERVERS: "false" };
+  const withKey = { ...noConnectors, ANTHROPIC_API_KEY: "sk-made-up" };
+  const starts: { name: string; adds: Record<string, string>; environment: () => Promise<NodeJS.ProcessEnv> }[] = [
+    { name: "chat", adds: noConnectors, environment: bySdk(chat("")) },
+    { name: "chat with a saved key", adds: withKey, environment: bySdk(chat("sk-made-up")) },
+    { name: "the diagnosis", adds: noConnectors, environment: bySdk(diagnose("")) },
+    { name: "the diagnosis with a saved key", adds: withKey, environment: bySdk(diagnose("sk-made-up")) },
+    { name: "plan usage", adds: noConnectors, environment: bySdk(fetchClaudePlanUsage) },
+    {
+      name: "a sign-in command",
+      adds: {},
+      environment: async () => {
+        const { stdout } = await runClaudeCodeCommand(process.execPath, ["-e", printEnvironment], { readStdout: true })
+          .ended;
+        return JSON.parse(stdout) as NodeJS.ProcessEnv;
+      },
+    },
+  ];
+  if (process.platform === "win32") {
+    console.log("skipped - the version check's environment: Windows cannot run a script as a fake Claude Code");
+  } else {
+    const fake = join(temporary, "claude");
+    await writeFile(fake, `#!${process.execPath}\n${printEnvironment};\n`, { encoding: "utf8", mode: 0o755 });
+    starts.push({
+      name: "the version check",
+      adds: {},
+      environment: async () => JSON.parse(await readCommandVersionOutput(fake)) as NodeJS.ProcessEnv,
+    });
+  }
+
+  const allOff = { [ALL_TRAFFIC]: "1" };
+  const narrowOff = { DISABLE_TELEMETRY: "1", DISABLE_ERROR_REPORTING: "1", DISABLE_AUTOUPDATER: "1" };
+  const ownNarrow = { DISABLE_TELEMETRY: "", DISABLE_AUTOUPDATER: "0" };
+  try {
+    await runNamedCases([
+      ...[
+        { own: {}, expected: allOff, planUsage: narrowOff },
+        ...["1", "0", ""].map((value) => {
+          const own = { [ALL_TRAFFIC]: value };
+          return { own, expected: own, planUsage: own };
+        }),
+        { own: ownNarrow, expected: { ...allOff, ...ownNarrow }, planUsage: { ...narrowOff, ...ownNarrow } },
+      ].flatMap(({ own, expected, planUsage }) =>
+        starts.map(({ name, adds, environment }) => ({
+          name: `${name} with ${JSON.stringify(own)} set by the person`,
+          run: () =>
+            withOwnSwitches(own, async () => {
+              const actual = await environment();
+              const wanted = name === "plan usage" ? planUsage : expected;
+              const switches = Object.fromEntries(
+                SWITCHES.filter((key) => actual[key] !== undefined).map((key) => [key, actual[key]]),
+              );
+              assert.deepEqual(switches, wanted);
+              // Everything else is the server's own environment and what this start always added. The system may add
+              // a variable of its own to a real process.
+              for (const [key, value] of Object.entries({ ...process.env, ...adds, ...wanted })) {
+                assert.equal(actual[key], value, `${key} is passed on`);
+              }
+              if (!("ANTHROPIC_API_KEY" in adds)) assert.equal(actual.ANTHROPIC_API_KEY, process.env.ANTHROPIC_API_KEY);
+            }),
+        })),
+      ),
+      {
+        name: "missing plan limits name the person's own switch when that is why, and the login otherwise",
+        run: async () => {
+          limits = null;
+          for (const value of ["1", "0"]) {
+            await withOwnSwitches({ [ALL_TRAFFIC]: value }, () =>
+              assert.rejects(fetchClaudePlanUsage(), {
+                message:
+                  "Claude Code does not ask for the plan limits while CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is set on the computer that runs Marinara. Remove the variable to see plan usage.",
+              }),
+            );
+          }
+          for (const own of [{}, { [ALL_TRAFFIC]: "" }, { DISABLE_TELEMETRY: "1" }]) {
+            await withOwnSwitches(own, () =>
+              assert.rejects(fetchClaudePlanUsage(), {
+                message:
+                  "Claude reported no plan limits for this login. Run `claude login` with a Pro or Max account as the same OS user as the Marinara server.",
+              }),
+            );
+          }
+        },
+      },
+    ]);
+  } finally {
+    hooks.deregister();
+    delete shared.marinaraFakeClaudeQuery;
+    __setSdkForTesting(null);
+    await rm(temporary, { recursive: true, force: true });
   }
 }
 
@@ -654,6 +840,7 @@ import { fileURLToPath } from "node:url";
 const dir = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 appendFileSync(join(dir, "calls.log"), args.join(" ") + "\\n", "utf8");
+appendFileSync(join(dir, "traffic.log"), args.join(" ") + "=" + process.env.${ALL_TRAFFIC} + "\\n", "utf8");
 if (args[0] === "auth" && args[1] === "status") {
   const loggedIn = existsSync(join(dir, "signed-in"));
   // With slow-status, the first status check answers three seconds late.
@@ -871,6 +1058,18 @@ try {
           await until(settled(signIn), "the sign-in ends");
           assert.notDeepEqual(await read, { account: "signed_out", state: "idle", error: null });
         }),
+    },
+    {
+      name: "the login status and the sign-in start Claude Code with its background traffic off",
+      run: () =>
+        withOwnSwitches({}, () =>
+          withFakeClaude("succeed", async ({ signIn, dir }) => {
+            signIn.start();
+            await until(settled(signIn), "the sign-in ends");
+            const commands = (await readFile(join(dir, "traffic.log"), "utf8")).trim().split("\n");
+            assert.deepEqual([...new Set(commands)].sort(), ["auth login=1", "auth status --json=1"]);
+          }),
+        ),
     },
     {
       name: "a cut stderr tail drops the piece of a word at its start",

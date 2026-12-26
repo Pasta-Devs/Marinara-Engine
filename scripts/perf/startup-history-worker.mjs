@@ -111,7 +111,7 @@ console.info = (...args) => {
 
 // Named apart from the bundle's own address, which this module has.
 const core = await import("./core-entry-built.js");
-export const { provideHostSettings, provideHostHttp, provideShippedFiles } = core;
+export const { provideHostSettings, provideHostHttp, provideShippedFiles, provideScriptWorker } = core;
 
 export async function openDeviceFiles(files, folder) {
   const timed = {};

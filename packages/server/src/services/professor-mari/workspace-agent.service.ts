@@ -35,6 +35,7 @@ import { hasMariPreset, mariHistoryReply, mariSpeech, quickMariSpeech } from "./
 import { mariGuideAnswer, type MariVoiceDecision } from "./mari-work-result.js";
 import { scrubCommandSecrets } from "./command-secrets.js";
 import { mariCommandWrites, parseDirectMariArgv, QUOTED_TEXT, splitShellCommands } from "./mari-argv.js";
+import { isSourceMode, isSourceRebuildArgv } from "./source-mode-cli.js";
 import { createMariWorkspaceContextStorage } from "../storage/mari-workspace-context.storage.js";
 import { renderMariWorkspaceContextPrompt } from "./mari-workspace-context-prompt.js";
 import { isMemoryRecallVectorizerAvailable } from "../memory-recall-embedding.js";
@@ -147,6 +148,7 @@ import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
 import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "../../platform/workspace-shell-sandbox.js";
+import { hasDesktopShell } from "../../platform/desktop-shell.js";
 import { getHostCapabilities, type HostCapabilities } from "../../platform/host.js";
 import { MARI_WRITABLE_DATA_FOLDERS } from "./workspace-change-policy.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
@@ -992,11 +994,13 @@ const TOOLS_WITHOUT_WORKSPACE = new Set(["docs_search", "docs_read", "bash", "ap
 /**
  * The tools she is offered. #11270: the installed app has no program files, so it offers no `dependency` and its
  * `bash` runs only a mari command sent alone; the commands refuse the rest there too. A phone's own Engine has no
- * workspace for her at all, so it offers no file tools, and the same `bash` as the installed app.
+ * workspace for her at all, so it offers no file tools, and the same `bash` as the installed app. #11632: in source mode
+ * the installed app offers what a checkout does, less `dependency`: its libraries are the ones that the app checked.
  */
 export function workspaceToolDefinitions(): WorkspaceToolDefinition[] {
-  const { sourceCheckout, mariWorkspace } = getHostCapabilities();
+  const { sourceCheckout, engineSource, mariWorkspace } = getHostCapabilities();
   if (sourceCheckout) return WORKSPACE_TOOL_DEFINITIONS;
+  if (engineSource) return WORKSPACE_TOOL_DEFINITIONS.filter((tool) => tool.name !== "dependency");
   return WORKSPACE_TOOL_DEFINITIONS.filter((tool) =>
     mariWorkspace ? tool.name !== "dependency" : TOOLS_WITHOUT_WORKSPACE.has(tool.name),
   ).map((tool) =>
@@ -1060,27 +1064,42 @@ export function buildQuickContextPayload(
 function workspaceInstructions(agentCatalogBlock: string): string {
   // #11270: the installed app has no program files, so its rules leave out the shell, source edits and libraries.
   // A phone's own Engine reads the installed app's rules, less what names her files: it has no workspace (mariWorkspace).
-  const { sourceCheckout, mariWorkspace, imageProcessing } = getHostCapabilities();
-  const programFileRules = sourceCheckout
-    ? `- Raw \`bash\` commands run in an OS sandbox with network access denied, inherited secrets removed, and filesystem writes confined to the workspace. If the sandbox is unavailable, raw shell fails closed; use structured \`read\`, \`grep\`, \`find\`, \`ls\`, \`edit\`, \`write\`, \`copy\`, \`move\`, \`remove\`, and \`app_data\` tools instead.
-- Use the \`dependency\` tool when a source change needs a public npm package. Raw package-manager installs are blocked. The tool resolves an exact version and integrity, then waits for the user to approve installation with lifecycle scripts disabled.
+  const { sourceCheckout, engineSource, mariWorkspace, imageProcessing } = getHostCapabilities();
+  // #11632: in source mode the workspace is the app's copy of the source, so a checkout's rules hold, less the libraries.
+  const sourceModeRule = sourceCheckout
+    ? ""
+    : `- This is the installed app in source mode: your workspace is the app's own copy of Marinara Engine's source. The \`dependency\` tool is off here, so a change can't add a library. After you change source files, run \`mari source rebuild\` alone: the app builds the copy and restarts the Engine, so finish what you are saying first. A build that fails leaves the Engine running and tells you what failed.
+`;
+  const dependencyRule = sourceCheckout
+    ? `
+- Use the \`dependency\` tool when a source change needs a public npm package. Raw package-manager installs are blocked. The tool resolves an exact version and integrity, then waits for the user to approve installation with lifecycle scripts disabled.`
+    : "";
+  const programFileRules = engineSource
+    ? `${sourceModeRule}- Raw \`bash\` commands run in an OS sandbox with network access denied, inherited secrets removed, and filesystem writes confined to the workspace. If the sandbox is unavailable, raw shell fails closed; use structured \`read\`, \`grep\`, \`find\`, \`ls\`, \`edit\`, \`write\`, \`copy\`, \`move\`, \`remove\`, and \`app_data\` tools instead.${dependencyRule}
 - Ordinary source files can still be edited directly. Dependency manifests, lockfiles, launchers, installers, and CI workflows are staged for a separate user review instead of being changed silently. Never bypass that review through \`bash\`.`
     : `- This is the installed app: it has no program files to read or change.${
         mariWorkspace
           ? ` Your workspace is the data folder, and your file tools reach only its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders.`
           : ""
-      } Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.`;
+      } Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.${
+        hasDesktopShell()
+          ? ` A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready and that you go on once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`
+          : ""
+      }`;
   const programFileFamilies = sourceCheckout
     ? `
 - \`mari code\`: workspace status, diffs, checks, health, reload, and continuation.
 - \`dependency\`: request an exact public npm package for root, client, server, or shared. The package is not installed until the user approves the resolved version and registry integrity.`
-    : "";
+    : engineSource
+      ? `
+- \`mari code\`: workspace status, health, and reload.`
+      : "";
   // There is no source to inspect there either, so the guides answer questions about internals.
-  const cliCodeTasks = sourceCheckout ? "code/workspace tasks, " : "";
-  const sourceFallback = sourceCheckout
+  const cliCodeTasks = engineSource ? "code/workspace tasks, " : "";
+  const sourceFallback = engineSource
     ? "Inspect source only when canonical documentation is missing or ambiguous, or when the user explicitly asks about internals; if source inspection was required, say that the answer used an implementation-level source."
     : "The installed app has no source to inspect, so answer questions about internals from the guides and say when they do not cover something.";
-  const sourceFileUse = sourceCheckout
+  const sourceFileUse = engineSource
     ? `
 Use other workspace files to understand Marinara internals, answer source-code questions, or find content that is not available through documentation, CLI, or app-data commands. Do not inspect source files instead of live app data when the user asks about saved characters, chats, agents, tools, presets, lorebooks, or other app content.`
     : "";
@@ -2857,6 +2876,11 @@ export function isMutatingWorkspaceCommand(command: WorkspaceCommandCall): boole
   if (command.name !== "bash") return false;
   const rawCommand = command.arguments.command;
   if (typeof rawCommand !== "string") return false;
+  // #11632: a build runs her change outside her sandbox, so the Permissions Mode holds it as it holds the edit. The
+  // request for source mode is not held: the app's own question stops there until the user answers.
+  const alone = parseDirectMariArgv(rawCommand, "");
+  if (alone && isSourceRebuildArgv(alone)) return true;
+  if (alone?.[0] === "source") return false;
   // Every host reads a `mari` command as the CLI does (#11444): commandEmbedsMariCliMutation does not name
   // `mari presets`, `mari images clear` or the short names `theme`, `image` and `media`.
   if (getHostCapabilities().mariWorkspace) return bashLooksMutating(rawCommand);
@@ -3802,6 +3826,7 @@ export class ProfessorMariWorkspaceService {
       tools: workspaceToolDefinitions().map((tool) => tool.name),
       shellSandbox: getWorkspaceShellSandboxStatus(),
       sourceCheckout: getHostCapabilities().sourceCheckout,
+      sourceMode: isSourceMode(),
       dbAccess: "server-managed",
       connection: connectionSummary(connection),
       skills: skillsResponse.skills.map(({ content: _content, ...summary }) => summary),
@@ -3840,6 +3865,11 @@ export class ProfessorMariWorkspaceService {
   /** Whether a run holds the slot. The queue's drain checks it so it never aborts a run that started since. */
   isRunActive() {
     return this.active;
+  }
+
+  /** Resolves once her last change is over. Stop frees the slot before a stopped command has put unreviewed files back. */
+  changesSettled() {
+    return this.commands.serializeWorkspaceMutation(async () => {});
   }
 
   async abort() {
@@ -5623,6 +5653,7 @@ export class ProfessorMariWorkspaceService {
         this.activeSteerRun = null;
         this.active = false;
       }
+      this.commands.runEnded(controller.signal);
     }
     return outcome;
   }

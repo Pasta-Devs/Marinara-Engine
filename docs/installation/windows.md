@@ -1,6 +1,8 @@
 # Windows Installation Guide
 
-Install Marinara Engine on a Windows PC with the installer (the fewest steps) or from source. Marinara then runs on your own PC.
+> **Note:** For a new install, use the [desktop app](desktop-app.md). It needs no Node.js, Git or browser, and it can copy your data from an install you already have. The Windows installer and `start.bat` still work in this release, and a later release removes them. The [manual setup](#manual-setup-without-the-launcher) stays.
+
+Install Marinara Engine on a Windows PC with the Windows installer or from source. Marinara then runs on your own PC.
 
 ## Before you start
 
@@ -148,6 +150,7 @@ Check that Node.js is version 24, 25 or 26 and that Git is installed. For more f
 ## Related guides
 
 - [Marinara Engine Installation](../INSTALLATION.md)
+- [Desktop App Installation Guide](desktop-app.md)
 - [Upgrading Marinara Engine](../UPGRADING.md)
 - [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md)
 - [Frequently Asked Questions](../FAQ.md)

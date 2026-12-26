@@ -1,11 +1,15 @@
 # Troubleshooting Marinara Engine
 
-Find your symptom, then follow the fix. Most problems clear after you restart Marinara through its launcher (`start.bat`, `start.sh` or `start-termux.sh`).
+Find your symptom, then follow the fix. Most problems clear after you restart Marinara.
+
+- **Desktop app:** choose **Quit Marinara Engine** in the menu of the tray icon, then start the app again. On a Linux desktop without tray icons, press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in the window.
+- **Android app:** swipe it away from the list of recent apps, then open it again. If the app is connected to another device, restart Marinara on that device.
+- **Other installs:** use the launcher (`start.bat`, `start.sh` or `start-termux.sh`).
 
 ## First things to try
 
 1. Hard refresh the page: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> on Windows or Linux, <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> on a Mac.
-2. Look at the server console (the terminal window that runs Marinara) for red error lines. They usually name the real problem. If the server runs somewhere else (a NAS, a VPS, Docker), open **Settings → Advanced → Troubleshooting → Open console** to read the same lines in the app.
+2. Look at the server console (the terminal window that runs Marinara) for red error lines. They usually name the real problem. If the server runs somewhere else (a NAS, a VPS, Docker), open **Settings → Advanced → Troubleshooting → Open console** to read the same lines in the app. The desktop app has no console window. It writes the lines to `logs/server.log` in its [data folder](installation/desktop-app.md#find-your-data-and-settings).
 3. To ask for help, turn on **Debug mode** first. See [Get more help](#get-more-help).
 
 ## My character does not reply
@@ -26,7 +30,7 @@ Cannot open Marinara from a phone, tablet or another computer?
 
 Most often it is one of these three:
 
-- **Address.** The server listens on `127.0.0.1` (this computer only) by default. The launchers set `HOST=0.0.0.0`. If you started with `pnpm start`, set `HOST=0.0.0.0` in `.env` first.
+- **Address.** The server listens on `127.0.0.1` (this computer only) by default. The launchers set `HOST=0.0.0.0`. If you started with `pnpm start`, set `HOST=0.0.0.0` in `.env` first. For the desktop app, see [Let other devices connect](installation/desktop-app.md#let-other-devices-connect). A Marinara that runs in the Android app answers only that app.
 - **Network.** Both devices must be on the same Wi-Fi network, and no firewall may block the port. The default port is `7860`, or your `PORT`.
 - **Login.** Set one. On the blocked device, type the one-time setup code from the server log with a new username and password. In Docker, find the code with `docker logs <container> 2>&1 | grep "setup code"`. Or set it in **Settings → Advanced → Access** in a browser that is already signed in. On a headless server, run `ssh -L 7860:127.0.0.1:7860 user@server`, open `http://localhost:7860` and use **Settings**. See [Remote Access](REMOTE_ACCESS.md#option-1-login-recommended).
 
@@ -127,7 +131,7 @@ If it still fails, report the failing asset's full URL, HTTP status, Content-Typ
 
 ### Data seems missing after an update
 
-Do not delete any data folders. Marinara keeps live data in a `storage` folder inside its data folder. Look for `storage` in `packages/server/data/` and in `data/`. The server prints the folders it resolved at startup.
+Do not delete any data folders. Marinara keeps live data in a `storage` folder inside its data folder. Look for `storage` in `packages/server/data/` and in `data/`. The desktop app has its data folder [in another place](data/where-data-is-stored.md#find-the-data-folder). The server prints the folders it resolved at startup.
 
 ### Chats show no messages after switching to an older version
 
@@ -162,7 +166,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Termux: CANNOT LINK EXECUTABLE "node"
 
-Termux prints `CANNOT LINK EXECUTABLE "node"` with `cannot locate symbol` or `library ... not found`. Node.js was upgraded without the rest of Termux. The Android app may then stop with **Could not verify that this Marinara Android build can safely read your stored data**. Your data is not the cause, and installing the APK again does not fix it.
+Termux prints `CANNOT LINK EXECUTABLE "node"` with `cannot locate symbol` or `library ... not found`. Node.js was upgraded without the rest of Termux. The Termux APK, `marinara-engine-android.apk`, may then stop with **Could not verify that this Marinara Android build can safely read your stored data**. Your data is not the cause, and installing the APK again does not fix it.
 
 1. In Termux, run:
 
@@ -170,9 +174,9 @@ Termux prints `CANNOT LINK EXECUTABLE "node"` with `cannot locate symbol` or `li
    pkg upgrade -y
    ```
 
-2. Tap **Install / Start Marinara** in the Android app. For a manual install, run `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
+2. Tap **Install / Start Marinara** in the Termux APK. For a manual install, run `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
 
-If the upgrade asks whether to keep a configuration file, press Enter to keep yours. Current launchers and Android apps run this upgrade by themselves.
+If the upgrade asks whether to keep a configuration file, press Enter to keep yours. Current launchers and Termux APKs run this upgrade by themselves.
 
 ### Termux: JavaScript heap out of memory while building the client
 
@@ -342,7 +346,7 @@ For world setup and ending a session, the window first offers **Try again**, whi
 - **Characters do not speak in a call.** Text to Speech is not set up. Open **Connections → Text to Speech**, turn it on, choose a source, enter your key, pick a voice and save. A character with no voice shows as text only.
 - **Speech stops with "No audio after N s".** Your voice server is slower than Marinara waits, which is common for a local server on a laptop. `N` is your current timeout. Raise **Request timeout (seconds)** in **Connections → Text to Speech**, or in the audio connection the message names. See [Request timeout](media/tts-setup.md#request-timeout).
 - **The microphone does not work.** Install **Calls** from **Library → Agents**. Then open **Connections → Speech to text**, find **Local speech model** under **On this device**, choose a Whisper model and click **Download Whisper**. Firefox needs this because it has no browser speech recognition. Uninstalling Calls deletes its Whisper models. You can also use your own server: see [Use your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server).
-- **Local Whisper is disabled in Lite mode.** The lite image cannot run the local speech model. Use a full install.
+- **"This device can't run the local model for this."** Android and Macs with an Intel processor cannot run Marinara's small models: its own search, the built-in voices, the local speech model and the avatar mood reader. The message says what to use instead, such as [your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server). A Lite build leaves these models out, so there the message says that they need a full install.
 
 ### Music DJ Spotify login fails on a remote or network install
 
@@ -379,7 +383,7 @@ Marinara clears a lease left by a crashed process on its own on Linux, Android, 
 
 Marinara keeps your data only in its data folder, and a SillyTavern folder import reads only from folders the server allows. A network share or another drive works when you set it up in one of these ways:
 
-- **Your data lives on a network share.** Point `DATA_DIR` in `.env` at a folder on the share, then restart Marinara. See [Storage](CONFIGURATION.md#storage). Move the whole data folder: if you link one folder inside it, such as `avatars` or `backgrounds`, to another drive, its images don't load and Marinara answers **Not found** for them.
+- **Your data lives on a network share.** Point `DATA_DIR` in `.env` at a folder on the share, then restart Marinara. See [Storage](CONFIGURATION.md#storage). The desktop app ignores `DATA_DIR` in `.env` and has [its own way to move the folder](installation/desktop-app.md#move-the-data-folder). Move the whole data folder: if you link one folder inside it, such as `avatars` or `backgrounds`, to another drive, its images don't load and Marinara answers **Not found** for them.
 - **You import a SillyTavern folder from a share.** A typed path must be inside the home folder of the user that runs the server, or you see **Marinara can only read folders inside your home folder**. On the server's own computer, click **Browse** and pick the folder instead. Or add the folder to `IMPORT_ALLOWED_ROOTS` in `.env`, separated by commas, and restart Marinara. Once that setting is set, only its folders are allowed, even for a picked folder, so add your home folder too if you still import from it.
 - **The in-app folder browser opens your home folder.** It lists only folders inside the home folder, whatever `IMPORT_ALLOWED_ROOTS` says. For a share outside it, add the share's folder to `IMPORT_ALLOWED_ROOTS` and restart Marinara, then type its path in **SillyTavern folder path**.
 - **The share is disconnected.** Reconnect it before you start Marinara, then retry.
@@ -400,11 +404,49 @@ For Conversation schedules, choose **Schedule timezone** in Conversation Chat se
 
 For Noodle or other server jobs, remove any blank `TZ=` line from `.env` and restart Marinara so it uses the host timezone. To set one, use an IANA name such as `TZ=Europe/Warsaw`.
 
+## Desktop app problems
+
+These are about the [desktop app](installation/desktop-app.md). Its error messages name the log file, `logs/server.log` in the data folder. Remove private text from it before you share it.
+
+| Message or symptom                                                  | Fix                                                                                                                                     |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Marinara Engine could not start**, and the port is already in use | Another Marinara is running. Close it. Or set `PORT` to another number in the `.env` file that the message names.                       |
+| **Marinara Engine cannot copy this data**                           | The message names the reason. Most often the earlier Marinara still runs. Close it, then try again.                                     |
+| **Marinara Engine cannot find its data folder**                     | Connect the drive that holds the folder, then click **Try again**. If you moved the folder, click **Choose where it is now**.           |
+| **Marinara Engine was not updated**                                 | The message names the reason. You still have the version from before, and nothing in it changed.                                        |
+| **The newest release has no update file for this app**              | The release has no file for your system yet. Try again later.                                                                           |
+| Your phone cannot open Marinara                                     | The app answers only its own computer at first. See [Let other devices connect](installation/desktop-app.md#let-other-devices-connect). |
+| The window is closed and there is no tray icon                      | Start the app again. It brings the window back.                                                                                         |
+| The microphone button ends with an error                            | Speech-to-text does not work in the app's window. Choose **Open in browser** in the menu of the tray icon and dictate there.            |
+
+> **Warning:** **Use the default folder** in the message about the data folder starts with whatever is in that folder, possibly nothing. The app then forgets the other folder.
+
+## Android app problems
+
+These are about the [Android app](installation/android-app.md), `marinara-engine-android-app.apk`. For Marinara in Termux, see [Android problems](#android-problems).
+
+| Message or symptom                                                                                               | Fix                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| There is no **Start Marinara Engine** button, and the screen asks you to update Android System WebView or Chrome | Update the app it names in Google Play, then open Marinara Engine again. Until then, you can connect to a Marinara on another device. |
+| **This phone's storage is full.**                                                                                | Free some space, then tap **Try again**.                                                                                              |
+| **Marinara Engine stopped three times in a row**                                                                 | The phone runs short of memory. Close other apps, then tap **Try again**.                                                             |
+| **Nothing answered there.**                                                                                      | Check that Marinara runs on the other device, that it lets other devices in and that the phone is on the same network.                |
+| **Android keeps the app off your network.**                                                                      | Tap **Open the app's settings**. Under Permissions, allow **Nearby devices**. Then tap **Try again**.                                 |
+| **This phone does not trust the Engine's certificate.**                                                          | Use a certificate from a trusted authority, or an `http://` address on your home network.                                             |
+| A reply breaks off when you leave the app                                                                        | See [Leave the app during a reply](installation/android-app.md#leave-the-app-during-a-reply).                                         |
+| Google's sign-in page refuses to open when you sign in through a login proxy                                     | Google shows that page only in a browser. Choose another way to sign in, or use Marinara's own login.                                 |
+| A JSON file is too large to import                                                                               | In the Marinara it came from, use **Download backup**, then import that ZIP file.                                                     |
+| `Import failed: ENOSPC: no space left on device`                                                                 | The import needs about twice the file's size in free space. Free some space, then import again.                                       |
+
 ## Android problems
 
-### Android app stuck on Connecting or Waiting for Server
+These are about Marinara in Termux, with or without the Termux APK, `marinara-engine-android.apk`. "The app" means the Termux APK here. For the Android app that needs no Termux, see [Android app problems](#android-app-problems).
 
-The Android app is a small shell around Termux, a Linux terminal app for Android that runs the real Marinara server.
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a>
+
+### Termux APK stuck on Connecting or Waiting for Server
+
+The Termux APK is a small shell around Termux, a Linux terminal app for Android that runs the real Marinara server.
 
 1. Tap **Install / Start Marinara**.
 2. If Android asks to install Termux, approve the prompts.
@@ -417,7 +459,7 @@ Also confirm the app and Termux use the same port. The default is `7860`. If you
 
 ### Android localhost opens the login page or returns 401/503
 
-APK-managed Termux installs protect localhost with a private per-install secret, and the app signs in automatically. If the login page appears inside the app, install the [latest APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), tap **Install / Start Marinara** again and return when Termux finishes.
+APK-managed Termux installs protect localhost with a private per-install secret, and the app signs in automatically. If the login page appears inside the app, install the [latest Termux APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), tap **Install / Start Marinara** again and return when Termux finishes.
 
 An error naming origin `null` means an older APK and server pair. Editing `.env` cannot fix it. Update the APK and Marinara.
 
@@ -520,6 +562,8 @@ The section stays hidden until both gates are open.
 2. Wait a moment, then open **Settings → Advanced → Security** and turn on **Allow third-party extension imports**.
 
 If the switch is disabled, the host flag is still false or the app has not seen the change. Confirm you edited the active `.env` described in [Server Configuration](CONFIGURATION.md). On Docker it is normally `/app/data/.env`.
+
+When Marinara runs on your phone in the [Android app](installation/android-app.md), that switch is not there: a message in its place says why. To use extensions from other people, open **Settings → Advanced → Engine in this app**, tap **Connect to another device** and connect to a Marinara on a computer.
 
 While either gate is closed, external extension records do not appear and cannot run. Reopening the gates does not turn them back on.
 

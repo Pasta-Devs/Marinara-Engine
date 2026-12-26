@@ -4,11 +4,14 @@
 // catalog (language.mjs). Beside it, in the resources folder, the Engine
 // keeps the checkout's layout as plain files, because the server reads its files by path and starts helper processes:
 // the built server and client, the server's production dependencies (with the built shared package among them), the
-// two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build).
+// two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build). On
+// Windows and Linux the spelling dictionaries for the Engine's languages lie there too (fetchDictionaries).
 // What the app cannot use on this system stays out (dependenciesLeftOut, electronLanguages and afterPack below): the
 // Claude Code build, which the server downloads when someone first needs it, other systems' ONNX Runtime, source maps,
 // type declarations, test folders, builds of a package that the server never loads, Electron's default app and
 // Chromium's language files for languages the Engine does not show.
+//
+// The app also carries the list of the source files it was made from, for source mode (writeSourceList below).
 //
 // Usage: node package.mjs [--installers] [--release-signed] [--out <folder>] [-- <extra pnpm deploy options>]
 //        node package.mjs --sign <certificate> [--trial] [--engine <folder>] [--out <folder>]
@@ -26,7 +29,7 @@
 // finished already, signed and notarized, and changes nothing in it. --out puts the packaged folder and the installers somewhere other than desktop/dist. Options
 // after -- go to the pnpm deploy that installs the server's dependencies, for example --offline or --store-dir. It
 // prints the folder's size and its ten largest parts, and the installers' sizes.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   appendFileSync,
   cpSync,
@@ -39,11 +42,14 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "electron-builder";
 import { ENGLISH } from "./language.mjs";
+import { LIST_FILE, listSource } from "./source-copy.mjs";
+import { dictionariesFor, dictionaryRegion, dictionarySource } from "./spelling.mjs";
 import { installerName, RELEASE_PUBLISHER, RELEASES, updateChannel } from "./updates.mjs";
 
 const desktop = import.meta.dirname;
@@ -252,8 +258,10 @@ try {
     if (!existsSync(integrityFile) || !JSON.parse(readFileSync(integrityFile, "utf8"))[pinned]) {
       throw new Error(`${integrityFile} has no hash for ${pinned}, so the app could not download Claude Code.`);
     }
+    if (process.platform !== "darwin") await fetchDictionaries(join(stage, "dictionaries"));
   }
   writeFileSync(join(stage, "text.json"), JSON.stringify(ENGLISH.text));
+  await writeSourceList(join(stage, LIST_FILE));
   // The Engine's files, and where the app's resources folder has them.
   const engineFiles = [
     { from: join(root, "packages/server/package.json"), to: "packages/server/package.json" },
@@ -271,6 +279,8 @@ try {
     // The guides the in-app documentation and Professor Mari read; the README's screenshots stay out, as in Docker.
     { from: join(root, "README.md"), to: "README.md" },
     { from: join(root, "docs"), to: "docs", filter: ["**/*", "!screenshots/**"] },
+    // macOS has a spell-checker of its own.
+    ...(process.platform === "darwin" ? [] : [{ from: join(stage, "dictionaries"), to: "dictionaries" }]),
   ];
   // With --engine they lie there already, without what stays out.
   const extraResources = engine === null ? engineFiles : engineFiles.map(({ to }) => ({ from: join(engine, to), to }));
@@ -295,14 +305,19 @@ try {
         "main.mjs",
         "move-data.mjs",
         "preload.cjs",
+        "source-copy.mjs",
+        "source-mode.mjs",
+        "source-requests.mjs",
+        "spelling.mjs",
         "take-over.mjs",
         "updates.mjs",
         "window-secret.mjs",
         process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
         // Of electron-updater and its packages, which electron-builder adds, only what runs.
         "!**/*.{map,ts}",
-        // The shell's English text. Last: electron-builder adds package.json to the first folder it is given.
-        { from: stage, to: ".", filter: ["text.json"] },
+        // The shell's English text and the list of the source files. Last: electron-builder adds package.json to the
+        // first folder it is given.
+        { from: stage, to: ".", filter: ["text.json", LIST_FILE] },
       ],
       extraResources,
       // The shell has no dependencies of its own to rebuild, and the server's native packages are N-API builds.
@@ -376,6 +391,92 @@ try {
 }
 
 /**
+ * Writes the list of every tracked file of the commit that is checked out, with its size and hash, for source mode
+ * (README). It reads an archive of the commit made here, in which .gitattributes gives the files the same bytes as in
+ * GitHub's archive, whatever the system and git's own settings.
+ * @param {string} file
+ */
+async function writeSourceList(file) {
+  const settings = ["-c", "core.autocrlf=false", "-c", "core.eol=lf"];
+  const commit = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout?.trim();
+  if (!commit) {
+    // A copy of the source without git's data. A release is never made from one.
+    if (process.env.CI) throw new Error("git names no commit here, so the app would have no source mode.");
+    process.stderr.write(
+      "git names no commit here, so this app carries no list of its source and has no source mode.\n",
+    );
+    return;
+  }
+  const archive = (/** @type {string} */ format) =>
+    spawn("git", [...settings, "archive", `--format=${format}`, "--prefix=source/", commit], {
+      cwd: root,
+      stdio: ["ignore", "pipe", "inherit"],
+    }).stdout;
+  const list = await listSource(archive("tar"), version, commit);
+  if (!list.storageFormat) throw new Error("The source names no storage format (storage-format.json).");
+  // The same bytes packed as GitHub packs them, for the size that the question about source mode names.
+  let download = 0;
+  for await (const chunk of archive("tar.gz")) download += chunk.length;
+  list.download = download;
+  const text = JSON.stringify(list);
+  writeFileSync(file, text);
+  process.stdout.write(
+    `Source list of ${commit}: ${Object.keys(list.files).length} files, ${(list.bytes / 1024 / 1024).toFixed(1)} MiB. ` +
+      `The list takes ${(text.length / 1024).toFixed(0)} KiB.\n`,
+  );
+}
+
+/**
+ * Fills a folder with Chromium's spelling dictionaries for the Engine's languages, each with its licence (README,
+ * "Spelling"). They come from the hunspell_dictionaries.zip that Electron publishes with each version. Electron's own
+ * downloader fetches it and checks it against the checksums in the locked electron package, as at its install.
+ * @param {string} folder
+ */
+async function fetchDictionaries(folder) {
+  const ofElectron = createRequire(createRequire(import.meta.url).resolve("electron/package.json"));
+  const { version: electronVersion } = ofElectron("./package.json");
+  if (!dictionarySource(readFileSync(join(desktop, "spelling-licenses", "README.txt"), "utf8"), electronVersion)) {
+    throw new Error(
+      `desktop/spelling-licenses/README.txt does not name the source of the spelling dictionaries for Electron ` +
+        `${electronVersion}. desktop/README.md, "Spelling", says where to find it.`,
+    );
+  }
+  const unpacked = join(stage, "hunspell");
+  mkdirSync(unpacked);
+  try {
+    const zip = await ofElectron("@electron/get").downloadArtifact({
+      isGeneric: true,
+      version: electronVersion,
+      artifactName: "hunspell_dictionaries.zip",
+      cacheRoot: process.env.electron_config_cache,
+      checksums: ofElectron("./checksums.json"),
+    });
+    await ofElectron("@electron-internal/extract-zip").extract(zip, { dir: unpacked });
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : cause;
+    throw new Error(
+      `The spelling dictionaries for Electron ${electronVersion} could not be fetched and checked: ${reason}`,
+      { cause },
+    );
+  }
+  const names = readdirSync(unpacked);
+  const licenses = join(folder, "licenses");
+  cpSync(join(desktop, "spelling-licenses"), licenses, { recursive: true });
+  // The archive's other files are the licences' own texts.
+  for (const name of names) {
+    if (!name.endsWith(".bdic")) cpSync(join(unpacked, name), join(licenses, name));
+  }
+  for (const name of electronLanguages.flatMap((language) => dictionariesFor(language, names))) {
+    const license = `README_${dictionaryRegion(name).replaceAll("-", "_")}.txt`;
+    if (!existsSync(join(licenses, license))) {
+      throw new Error(`The spelling dictionary ${name} has no licence text (desktop/spelling-licenses/${license}).`);
+    }
+    cpSync(join(unpacked, name), join(folder, name));
+  }
+  rmSync(unpacked, { recursive: true, force: true });
+}
+
+/**
  * How electron-builder signs the macOS app with --sign. macos-signing.mjs checks the result, every Mach-O file included.
  * @param {string} hash
  * @returns {import("electron-builder").MacConfiguration}
@@ -391,6 +492,7 @@ function signing(hash) {
     hardenedRuntime: true,
     entitlements: join(desktop, "entitlements.mac.plist"),
     entitlementsInherit: join(desktop, "entitlements.mac.plist"),
+    sign: signWithPluginHelper,
     additionalArguments: args.includes("--trial") ? trialFlags : [],
     // Only programs, libraries and bundles. electron-builder would also sign every other binary file, thousands of
     // pictures among them, each with a request to Apple's timestamp server; the app's seal covers those.
@@ -398,6 +500,27 @@ function signing(hash) {
     // macos-signing.mjs sends the app to Apple, in a step of its own that holds the API key.
     notarize: false,
   };
+}
+
+/**
+ * Signs the app as electron-builder does, but gives Electron's helper for plug-ins entitlements of its own: source mode
+ * runs a copy's server and build with it, and their native modules carry no signature of the app's developer
+ * (README, "Signing on macOS"). electron-builder has one file of entitlements for every helper.
+ * @param {Parameters<Exclude<NonNullable<import("electron-builder").MacConfiguration["sign"]>, string>>[0]} options
+ */
+async function signWithPluginHelper(options) {
+  const ofBuilder = createRequire(createRequire(import.meta.url).resolve("electron-builder"));
+  const { sign } = ofBuilder("app-builder-lib/out/codeSign/macCodeSign.js");
+  const forFile = options.optionsForFile;
+  await sign({
+    ...options,
+    optionsForFile: (/** @type {string} */ file) => ({
+      ...forFile?.(file),
+      ...(file.includes(" Helper (Plugin).app")
+        ? { entitlements: join(desktop, "entitlements.mac.plugin.plist") }
+        : {}),
+    }),
+  });
 }
 
 /**

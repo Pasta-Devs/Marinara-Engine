@@ -572,6 +572,7 @@ export function ToggleSetting({
   help,
   endAction,
   disabled = false,
+  describedBy,
   anchorId,
   switchClassName,
   scope,
@@ -582,6 +583,8 @@ export function ToggleSetting({
   help?: string;
   endAction?: ReactNode;
   disabled?: boolean;
+  /** The id of a note beside the setting that a screen reader reads with the switch. */
+  describedBy?: string;
   anchorId?: string;
   switchClassName?: string;
   scope?: "device";
@@ -595,6 +598,7 @@ export function ToggleSetting({
       onChange={onChange}
       help={help}
       disabled={disabled}
+      describedBy={describedBy}
       labelPosition="start"
       className="justify-between gap-3 p-1.5"
       labelClassName="text-xs"
@@ -854,6 +858,7 @@ type SettingsSwitchProps = SettingsSwitchAccessibleLabel & {
   helpPosition?: "control" | "label";
   endAction?: ReactNode;
   disabled?: boolean;
+  describedBy?: string;
   labelPosition?: "start" | "end";
   anchorId?: string;
   className?: string;
@@ -875,6 +880,7 @@ export function SettingsSwitch({
   helpPosition: helpPositionProp,
   endAction,
   disabled = false,
+  describedBy,
   labelPosition = "end",
   anchorId,
   className,
@@ -910,6 +916,7 @@ export function SettingsSwitch({
             : undefined
       }
       aria-labelledby={richLabel && !ariaLabel ? labelId : undefined}
+      aria-describedby={describedBy}
       className={switchClassName}
     />
   );

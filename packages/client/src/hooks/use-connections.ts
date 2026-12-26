@@ -61,6 +61,10 @@ export const connectionKeys = {
 
 const DEFAULT_EMBEDDING_PATH = `/app-settings/${DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY}`;
 
+/** The queries of every chat that name its embedding model: Chat Summary vector counts and Memory Recall's source. */
+const dependsOnEmbeddingModel = ({ queryKey }: { queryKey: readonly unknown[] }) =>
+  queryKey.includes("summaryVectors") || queryKey.includes("embedding-source");
+
 /**
  * The Embeddings model may have changed: its default, the file page readiness that depends on it, and each chat's
  * Chat Summary vector count, which names the model and counts vectors in its space.
@@ -69,7 +73,7 @@ export function invalidateEmbeddingDefault(qc: QueryClient) {
   return Promise.all([
     qc.invalidateQueries({ queryKey: connectionKeys.defaultEmbedding() }),
     qc.invalidateQueries({ queryKey: knowledgePageStatusKey }),
-    qc.invalidateQueries({ predicate: (query) => query.queryKey.includes("summaryVectors") }),
+    qc.invalidateQueries({ predicate: dependsOnEmbeddingModel }),
   ]);
 }
 
@@ -264,8 +268,9 @@ export function useUpdateConnection() {
         qc.invalidateQueries({ queryKey: connectionAccountKeys.all }),
         // A new embedding model on the Embeddings connection changes which file pages are ready.
         qc.invalidateQueries({ queryKey: knowledgePageStatusKey }),
-        // Chat Summary vector counts name the embedding model and count vectors in its space.
-        qc.invalidateQueries({ predicate: (query) => query.queryKey.includes("summaryVectors") }),
+        // Chat Summary vector counts name the embedding model and count vectors in its space, and Memory Recall says
+        // when a chat's connection has none.
+        qc.invalidateQueries({ predicate: dependsOnEmbeddingModel }),
       ]),
   });
 }

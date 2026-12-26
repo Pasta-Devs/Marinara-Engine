@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toolCallEvents, toolToCall } from "./script-cases.mjs";
 
 /**
  * The interface's page, however the check reaches it: runs an expression there and answers what it comes to.
@@ -59,7 +60,7 @@ export const spread = (times) => {
  * "[pieces]": 20 pieces 200 ms apart, each " p<index>@<ms since 1970>;". "[endless]": a piece every 150 ms until the
  * core leaves. "[for 45]": a piece every 250 ms for 45 seconds, as "[pieces]" has them, then "the end of 45 s". "[late]": a
  * piece, and 150 ms later "the last piece" alone. "[long]": 2,048 pieces of 2 KiB as fast as the core takes them, whose
- * SHA-256 the call keeps. Anything else: "ok".
+ * SHA-256 the call keeps. "[use <tool>]": a call of that tool, and "ok" once its result has come. Anything else: "ok".
  */
 export async function startProvider() {
   /** @typedef {{ prompt: string, startedAt: number, sent: number[], closedAt: number | null, finished: boolean, sha256?: string }} Call */
@@ -98,6 +99,8 @@ export async function startProvider() {
       `data: ${JSON.stringify({ choices: [{ index: 0, delta: finish ? {} : { content }, finish_reason: finish ? "stop" : null }] })}\n\n`;
     response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     response.flushHeaders();
+    const tool = toolToCall(body);
+    if (tool) return response.end([...toolCallEvents(tool), "data: [DONE]\n\n"].join(""));
     const seconds = Number(/.*\[for (\d+)\]/su.exec(call.prompt)?.[1]);
     const tag = ["[endless]", "[pieces]", "[late]", "[long]", `[for ${seconds}]`]
       .map((one) => ({ one, at: call.prompt.lastIndexOf(one) }))

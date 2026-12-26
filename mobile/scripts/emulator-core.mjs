@@ -16,7 +16,9 @@
 //   connect screen's longest pause during the upload; 200 requests one after another and 50 at once; an error answer
 //   the driver leaves unread let go;
 // - a reply streamed from the stand-in provider through the app's HTTP, with each piece's delay; a cancel in mid-stream
-//   reaching the provider; a reload of the core's page failing what was in flight, and loading only the app's files;
+//   reaching the provider; custom tools that run a script (script-cases.mjs), off until their switch is on: one for each
+//   way a script ends, with the core answering meanwhile; a reload of the core's page failing what was in flight, and
+//   loading only the app's files;
 // - the three channels on sockets (CoreSockets.java), still so after the timer below, Home and a reload; the one address
 //   the page's content security policy then has more, and that the page and its worker reach no other;
 // - the memory with the core ready and idle; a 100 ms timer on the core's page for --timer-minutes with the connect
@@ -56,12 +58,14 @@ import {
   forwardDriver,
   hasPage,
   HOST,
+  installApp,
   isAt,
   memory,
   openPage as openAppPage,
   PACKAGE,
   pidOf,
   ready,
+  readyAgain,
   request,
   ROAD,
   round,
@@ -74,6 +78,7 @@ import {
   TICKER,
   waitFor,
 } from "./emulator-kit.mjs";
+import { runScriptCases, scriptsOn, turnScriptsOn } from "./script-cases.mjs";
 
 const CORE_ORIGIN = "https://marinara-core.invalid";
 const APP_ORIGIN = "https://localhost";
@@ -257,8 +262,7 @@ function pieceArrivals(body, reads) {
 const provider = await startProvider();
 say(`stand-in provider on this machine at port ${provider.port}; the emulator reaches it at ${HOST}`);
 say(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 report.android = adb("shell", "getprop", "ro.build.version.release");
 
 say("the app with the connect screen alone");
@@ -536,6 +540,26 @@ report.cancel = await cancelMidStream();
 note(`the provider saw its request end ${report.cancel.ms} ms after the app cancelled`);
 assert.ok(report.cancel.ms < 5_000);
 
+say("custom tools that run a script: off at first, then one for each way a script ends");
+await turnScriptsOn(api);
+report.scripts = await runScriptCases({
+  api,
+  generate: async (body) => {
+    const answer = await request({
+      method: "POST",
+      path: "/api/generate",
+      headers: [["content-type", "application/json"]],
+      body: Buffer.from(JSON.stringify(body)),
+    });
+    assert.equal(answer.head.status, 200, JSON.stringify(answer.head));
+    assert.equal(answer.broke, null, "the chat's answer broke off");
+    return answer.body.toString("utf8");
+  },
+  connectionId,
+  characterId,
+  note,
+});
+
 say("a reload of the core's page fails what was in flight, and the page and its worker load only the app's own files");
 {
   /** What the page asked for, and what the core's worker did, which DevTools shows as a target of its own. */
@@ -572,11 +596,12 @@ say("a reload of the core's page fails what was in flight, and the page and its 
     provider.calls.slice(calls).find((entry) => entry.prompt.includes("[endless] reload")),
   );
   await waitFor("pieces", () => call.sent.length >= 3);
+  const reloadedAt = await deviceNow();
   await core.send("Page.reload", { ignoreCache: true });
   const ended = await inFlight;
   note(`the exchange in flight: ${ended.trailer?.error ?? ended.head.error}`);
   assert.match(String(ended.trailer?.error ?? ended.head.error), /loaded again/);
-  await ready();
+  await readyAgain(reloadedAt);
   await waitFor("the provider to see its request end", () => call.closedAt !== null, 15_000);
   await sleep(500);
   const others = [...loaded, ...workerLoaded].filter((url) => !url.startsWith(`${CORE_ORIGIN}/`));
@@ -947,6 +972,7 @@ say("a change, Home, am kill, start again: the change is there");
 report.amKill = await changeHomeKill("am kill", ["am", "kill", PACKAGE]);
 say("a change, Home, am force-stop, start again: the change is there");
 report.forceStop = await changeHomeKill("am force-stop", ["am", "force-stop", PACKAGE]);
+assert.equal(await scriptsOn(api), true, "the switch for script tools is still on after the next start");
 saveReport();
 
 say("the renderer ends: every exchange fails, both web views are made again, and the core answers again");

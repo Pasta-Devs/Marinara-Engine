@@ -6,8 +6,17 @@
 import dotenv from "dotenv";
 import { requestTimeoutEnv, requestTimeoutSettingsSchema, type RequestTimeoutSettings } from "@marinara-engine/shared";
 import { logger as sharedLogger } from "../lib/logger.js";
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, resolve } from "node:path";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, isAbsolute, resolve } from "node:path";
 import { createSecureContext } from "node:tls";
 import { fileURLToPath } from "node:url";
 import { writeFileAtomicSync } from "./atomic-write.js";
@@ -86,13 +95,62 @@ export function isAppWindowSecret(value: string): boolean {
   return appWindowSecret !== null && safeCompareString(value, appWindowSecret);
 }
 
+/** Only the iPhone app limits package code to the official catalog (#11634, platform-web/env.ts). No computer does. */
+export function getOfficialPackagesKey(): string | null {
+  return null;
+}
+
+/**
+ * In source mode the shell also names its copy of the Engine's source (#11632): the one this server runs from, or the
+ * one that this built-in Engine stands in for because it could not be built or would not start.
+ */
+const SOURCE_COPY_KEYS = ["MARINARA_SOURCE_COPY", "MARINARA_IDLE_SOURCE_COPY"] as const;
+let sourceCopy: string | null = null;
+
+/**
+ * The real path of a copy that the shell made, or null for any other folder: it is called after its version and commit
+ * in a folder `source`, and beside it is the shell's own record of it (copyPlaces in desktop/source-copy.mjs).
+ */
+function madeByShell(folder: string): string | null {
+  if (!isAbsolute(folder)) return null;
+  const own = `${folder}.tools`;
+  try {
+    const { version, commit } = JSON.parse(readFileSync(resolve(own, "copy.json"), "utf8"));
+    const named = `${version}-${String(commit).slice(0, 8)}` === basename(folder);
+    const made = named && basename(dirname(folder)) === "source";
+    return made && [folder, own].every((path) => lstatSync(path).isDirectory()) ? realpathSync(folder) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Only what the shell passed: it is called before dotenv, and what the .env says about a copy counts nowhere. */
+function takeSourceCopy() {
+  const [running, idle] = SOURCE_COPY_KEYS.map((key) => normalizeEnvValue(process.env[key]));
+  const named = running ?? idle;
+  if (!isPackagedDesktopApp() || !named) return;
+  sourceCopy = madeByShell(named);
+  // The copy a server runs from is where this file is.
+  if (running && sourceCopy !== realpathSync(MONOREPO_ROOT)) sourceCopy = null;
+  if (sourceCopy) return;
+  setImmediate(() =>
+    sharedLogger.warn("[env] The desktop app named a copy of the source that it did not make; ignored"),
+  );
+}
+
 /**
  * What the packaged desktop app's shell chooses and passes in the environment (desktop/main.mjs): where the app keeps
- * its data and its .env, that it is the packaged app, and its window's secret. A line for any of them in that .env is
- * ignored at start and at every reload, so the data stays in its folder (#11270). Anywhere else the .env may still name
- * them, as before.
+ * its data and its .env, that it is the packaged app, its window's secret, and its copy of the source. A line for any
+ * of them in that .env is ignored at start and at every reload, so the data stays in its folder (#11270). Anywhere else
+ * the .env may still name them, as before.
  */
-const DESKTOP_APP_KEYS = ["DATA_DIR", "MARINARA_ENV_FILE", "MARINARA_PACKAGED_APP", APP_WINDOW_SECRET_KEY];
+const DESKTOP_APP_KEYS = [
+  "DATA_DIR",
+  "MARINARA_ENV_FILE",
+  "MARINARA_PACKAGED_APP",
+  APP_WINDOW_SECRET_KEY,
+  ...SOURCE_COPY_KEYS,
+];
 /** The ignored lines last logged, so an unrelated reload does not log them again. */
 let ignoredDesktopLines = "";
 
@@ -109,7 +167,7 @@ function dropDesktopAppKeys(parsed: Record<string, string>, envPath: string) {
   const dataDir = process.env.DATA_DIR;
   setImmediate(() => {
     sharedLogger.warn(
-      "[env] The desktop app sets its data folder (%s), its .env, MARINARA_PACKAGED_APP and MARINARA_APP_WINDOW_SECRET itself, so the %s %s in %s %s ignored.",
+      "[env] The desktop app sets its data folder (%s), its .env, MARINARA_PACKAGED_APP, MARINARA_APP_WINDOW_SECRET and its copy of the source itself, so the %s %s in %s %s ignored.",
       dataDir,
       ignored.join(" and "),
       ignored.length > 1 ? "lines" : "line",
@@ -201,6 +259,7 @@ function ensureEnvFileExists(envPath: string) {
 export function loadRuntimeEnv() {
   if (envLoaded) return;
 
+  takeSourceCopy();
   const envPath = getEnvFilePath();
   ensureEnvFileExists(envPath);
   if (existsSync(envPath)) {
@@ -217,6 +276,7 @@ export function loadRuntimeEnv() {
   }
   // After dotenv, which would otherwise put a line for it from the .env in the place the shell's value has just left.
   takeAppWindowSecret();
+  if (isPackagedDesktopApp()) for (const key of SOURCE_COPY_KEYS) delete process.env[key];
 
   applySavedRequestTimeouts();
   normalizeRuntimeTimezoneEnv();
@@ -324,6 +384,14 @@ export function getMonorepoRoot() {
   return MONOREPO_ROOT;
 }
 
+/**
+ * Where the Engine's own source is that a person here may change: the checkout, or the installed desktop app's copy of
+ * it in source mode. Null in the installed app without one.
+ */
+export function getEngineSourceRoot(): string | null {
+  return isPackagedDesktopApp() ? sourceCopy : MONOREPO_ROOT;
+}
+
 /** Exported for the regression lane; production goes through the cached path. */
 export function detectSteamOs(
   osReleasePath = "/etc/os-release",
@@ -405,3 +473,9 @@ export function saveRequestTimeoutSettings(input: unknown): RequestTimeoutSettin
   applySavedRequestTimeouts();
   return settings;
 }
+
+/**
+ * Saves the switches a phone's own Engine has in Settings (#11607). Null here, where the .env is the only place for
+ * them.
+ */
+export const savePhoneSwitches: ((input: unknown) => Promise<void>) | null = null;

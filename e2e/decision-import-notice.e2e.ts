@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { prepareApp } from "./ui-state-fixture.js";
 import { openLibraryImport } from "./library-toolbar.js";
 import { chooseFiles } from "./file-chooser.js";
@@ -30,6 +32,7 @@ for (const selected of [null, "fixture-decision", undefined]) {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("agents");
     });
+    await waitForSidebar(page);
     const upload = async (agents: unknown[]) => {
       // Import / Export → Import opens the Agents import dialog once the policy is read (#10442).
       const importDialog = await openLibraryImport(page, "Import / Export Agents", "Import agents");
@@ -179,6 +182,7 @@ test("existing lorebook imports warn once for successfully imported decision con
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openModal("import-lorebook");
   });
+  await waitForPickerWindow(page.getByRole("dialog", { name: "Import lorebook", exact: true }));
   await chooseFiles(
     page
       .getByRole("dialog", { name: "Import lorebook", exact: true })

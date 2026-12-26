@@ -70,6 +70,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/server/web-core-first-boot.regression.ts', 120_000],
   // The phone bundle built and started twice, and a backup download of 200 MiB built and read back: about 9 s alone.
   ['scripts/regressions/server/web-core-file-features.regression.ts', 90_000],
+  // The phone bundle built once and started about a dozen times: about 15 s alone on a Mac.
+  ['scripts/regressions/capability-packages/iphone-official-packages.regression.ts', 120_000],
   // The phone bundle built twice and a type-checker pass over its 1,500 first-party files: about 16 s alone on a Mac
   // and 45 s on CI.
   ['scripts/regressions/tooling/web-features.regression.mjs', 120_000],
@@ -79,6 +81,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // The phone bundle built, Node and the phone each started about a dozen times, a profile imported five ways on each,
   // and a 200 MiB profile exported and imported on the phone: about 45 s alone on a Mac and 82 s on CI.
   ['scripts/regressions/server/web-core-profile-import.regression.ts', 240_000],
+  // Dozens of imports and undos through the real store, most with a safety copy: 22 s on CI before six more were added.
+  ['scripts/regressions/server/profile-import-undo.regression.ts', 90_000],
   // The files below are honest work or waits that came within a fifth of the 30 s default on CI (45 staging runs,
   // 2026-12-21 and 22). "In the pool" is beside three other files on a runner's four processors, "alone" is the retry.
   // The Engine's whole route table on two hosts, and replies read slowly from each: 17 to 25 s in the pool.

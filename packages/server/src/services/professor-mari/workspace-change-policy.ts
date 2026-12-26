@@ -124,6 +124,21 @@ export const INSTALLED_APP_COMMAND_REFUSAL =
 export const INSTALLED_APP_TRANSFORM_REFUSAL =
   "The installed app has no program files to change, so mari db transform is off: use mari db patch or app_data instead.";
 
+/** #11632: in source mode, for a path outside both of her places there: the copy, and those folders of the data folder. */
+export const SOURCE_MODE_FILE_REFUSAL = `In source mode your file tools reach the app's copy of the source and the data folder's ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders, and nothing else: use app_data for saved data.`;
+
+/** #11632: the copy's libraries are the ones that the app checked. */
+export const SOURCE_MODE_DEPENDENCY_REFUSAL =
+  "The dependency tool is off in source mode, so a change can't add a library: use what the Engine has already.";
+
+/** #11632: `mari code check` runs pnpm and Git, and the copy has neither for her. */
+export const SOURCE_MODE_CHECK_REFUSAL =
+  "mari code check is off in source mode: the app's copy of the source has no Git history, and pnpm is not there for your commands. `mari source rebuild` builds every package and tells you what failed, but it does not check types, so read your change again first.";
+
+/** #11632: what `mari code status` and `mari code diff` say in place of what Git would. */
+export const SOURCE_MODE_NO_GIT =
+  "The app's copy of the source has no Git history, so there is no branch, no list of changed files and no diff. Read the files you changed instead.";
+
 /** #6984: what Professor Mari is told, to pass on, when a change would land in build output. */
 export const BUILD_OUTPUT_WRITE_REFUSAL =
   "Build files are generated and must not be edited; change the source and rebuild instead.";

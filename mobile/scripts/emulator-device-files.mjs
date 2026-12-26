@@ -35,7 +35,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pattern } from "./device-files-cases.mjs";
-import { driver, forwardDriver, ROAD, SOCKETS } from "./emulator-kit.mjs";
+import { driver, forwardDriver, installApp, pidOf, ROAD, SOCKETS } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -106,7 +106,7 @@ async function waitFor(what, test, timeoutMs = 90_000) {
  * @param {Record<string, (folder: string) => void>} hosts @param {string} origin @param {number} port
  */
 async function openWebView(hosts, origin = CORE_ORIGIN, port = 9334) {
-  const pid = await waitFor("the app's process", () => adb("shell", "pidof", PACKAGE));
+  const pid = await waitFor("the app's process", pidOf);
   adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
   /** @type {{ type: string, webSocketDebuggerUrl: string }} */
   const target = await waitFor(`the page at ${origin}`, async () => {
@@ -455,8 +455,7 @@ async function whileSampling(processes, work) {
 // The run
 
 say(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 let page = await launch();
 const webView = await page.run("navigator.userAgent");
 report.webView = /Chrome\/[\d.]+/.exec(webView)?.[0] ?? webView;
@@ -1129,8 +1128,8 @@ const temporaryFiles = () =>
  * @param {string} expression
  */
 async function stopWhile(expression) {
-  const pid = adb("shell", "pidof", PACKAGE);
-  assert.match(pid, /^\d+$/, "the app has one process of that name");
+  const pid = pidOf();
+  assert.match(pid, /^\d+$/, "the app runs");
   const stopper = spawn(ADB, [
     "shell",
     `run-as ${PACKAGE} sh -c 'set -- ${WRITING}/*; until [ -e "$1" ]; do set -- ${WRITING}/*; done; ` +
@@ -1148,7 +1147,7 @@ async function stopWhile(expression) {
   });
   await Promise.race([stopped, late]).finally(() => clearTimeout(timer));
   page.close();
-  await waitFor("the app's process to end", () => !adb("shell", `pidof ${PACKAGE} || true`), 30_000);
+  await waitFor("the app's process to end", () => !pidOf(), 30_000);
   return seen.trim();
 }
 /** @type {{ round: number, matched: number | null, size: number, stoppedMidWrite: boolean }[]} */

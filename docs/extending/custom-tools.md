@@ -110,6 +110,8 @@ Script tools are off by default. If your server has not turned them on, **Script
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
+When the phone app runs Marinara on the phone itself, turn on **Run custom script tools** in **Settings → Advanced → Custom script tools** instead. It applies at once.
+
 The one field is **Script Body**. The script reads `args` (the values the AI sent) and must `return` a result. `JSON`, `Math` and `Date` are available.
 
 Example: a tool named `add_numbers` with two required number parameters `x` and `y`, and this **Script Body**:
@@ -129,7 +131,7 @@ A script runs real code on your server, inside a sandbox (a walled-off area that
 
 The sandbox is not full operating-system isolation. Someone who can create tools could still write a script that wastes CPU or memory. Turn script tools on only for servers you trust, and be careful with scripts written by other people.
 
-If it did not work: when **Script** is greyed out, ask the admin to set `CUSTOM_TOOL_SCRIPT_ENABLED=true`, then reload the page.
+If it did not work: when **Script** is greyed out, ask the admin to set `CUSTOM_TOOL_SCRIPT_ENABLED=true`, then reload the page. When Marinara runs on your phone, turn on **Run custom script tools** instead.
 
 ### Include hidden chat context
 

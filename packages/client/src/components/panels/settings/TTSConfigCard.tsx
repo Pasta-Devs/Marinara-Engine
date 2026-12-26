@@ -14,9 +14,11 @@ import {
   useVoiceJobMoved,
 } from "../../../hooks/use-tts";
 import { useBuiltinTts } from "../../../hooks/use-builtin-tts";
+import { useSmallModelsRun } from "../../../hooks/use-local-models";
 import { useCharacters, usePersonas } from "../../../hooks/use-characters";
 import { useConnections } from "../../../hooks/use-connections";
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
+import { useLocalModelUnavailableText } from "../../connections/LocalModelUnavailable";
 import { ttsService } from "../../../lib/tts-service";
 import {
   listCachedTTSAudioEntries,
@@ -772,7 +774,9 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     !!id && connections !== undefined && !audioConnectionOptions.some((connection) => connection.id === id);
   const selectedConnection = audioConnectionOptions.find((option) => option.id === connectionId);
   const builtinTts = useBuiltinTts();
-  const builtinTtsAvailable = Boolean(builtinTts.data?.activeModelId);
+  const smallModelsRun = useSmallModelsRun();
+  const unavailableText = useLocalModelUnavailableText();
+  const builtinTtsAvailable = smallModelsRun && Boolean(builtinTts.data?.activeModelId);
   // The Voice job's sources on this device can read narration too, as `tts-source:` values.
   const narratorDeviceSources = savedConfig ? voiceSources(savedConfig, builtinTtsAvailable) : [];
   const narratorDeviceSource = ttsSourceOfConnectionId(narratorSource);
@@ -1549,12 +1553,17 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 onChange={(id) => handleNarratorSourceChange(id ?? "")}
                 defaultLabel={localizeUi("tts.narratorSource.sameAsCharacters")}
                 extraOptions={[
-                  ...new Set([...narratorDeviceSources, ...(narratorDeviceSource ? [narratorDeviceSource] : [])]),
+                  ...new Set<TTSSource>([
+                    ...narratorDeviceSources,
+                    ...(narratorDeviceSource ? [narratorDeviceSource] : []),
+                    ...(smallModelsRun ? [] : (["builtin"] as const)),
+                  ]),
                 ].map((deviceSource) => ({
                   value: `${TTS_SOURCE_CONNECTION_PREFIX}${deviceSource}`,
                   label: localizeUi("connections.defaults.onThisDevice", {
                     name: localizeUi(`connections.device.ttsSource.${deviceSource}`),
                   }),
+                  ...(deviceSource === "builtin" && !smallModelsRun ? { unavailable: unavailableText("voice") } : {}),
                 }))}
                 className={cn(SETTINGS_CHROME_FIELD_CLASS, "h-auto cursor-pointer")}
               />

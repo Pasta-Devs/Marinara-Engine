@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -184,6 +185,7 @@ test("recent statuses can be removed individually and stay removed after a reloa
   const reading = sidebar.getByRole("button", { name: "Reading", exact: true });
   const cooking = sidebar.getByRole("button", { name: "Cooking", exact: true });
   const action = testInfo.project.name.includes("mobile") ? "tap" : "click";
+  await waitForSidebar(page);
   await activity[action]();
   await expect(coffee).toBeVisible();
   await expect(cooking).toHaveCount(0);
@@ -211,6 +213,7 @@ test("recent statuses can be removed individually and stay removed after a reloa
     .toEqual(["Reading", "Walking", "Cooking"]);
 
   await page.reload();
+  await waitForSidebar(page);
   await activity[action]();
   await expect(coffee).toHaveCount(0);
   await reading[action]();

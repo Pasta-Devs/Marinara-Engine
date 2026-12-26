@@ -2,7 +2,9 @@
 // can't be saved, and "Undo Last Import" puts back only what the last import wrote. The Undo record
 // lives in the database and commits with the import, so it always describes the last finished import. Files a package
 // has since copied into package-data restore where the package reads them, and "Keep my current versions" checks there.
-// Undo and Delete Safety Copy act only on the copy the page showed, and never beside or behind a running import.
+// Undo and Delete Safety Copy act only on the copy the page showed, and never beside or behind a running import. An
+// import and an undo both end with one default prompt preset, and one Default and one active settings profile per mode.
+// An undo leaves a default preset or active settings profile chosen after the import as it is.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import syncFs from "node:fs";
@@ -11,6 +13,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { runNamedCases } from "../fixtures/named-cases.js";
 
 const root = await fs.mkdtemp(join(tmpdir(), "marinara-profile-import-undo-"));
 process.env.DATA_DIR = root;
@@ -76,6 +79,11 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { backupRoutes } = await import("../../../packages/server/src/routes/backup.routes.js");
 const { clearStoppedImports } = await import("../../../packages/server/src/services/backup/safety-copies.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createChatPresetsStorage } =
+  await import("../../../packages/server/src/services/storage/chat-presets.storage.js");
+const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
+const { chatPresets, promptPresets } = await import("../../../packages/server/src/db/schema/index.js");
+const { MARINARA_UNIVERSAL_PRESET_SYSTEM_KEY } = await import("../../../packages/shared/src/index.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const appSettingsModule = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
@@ -1263,6 +1271,295 @@ try {
   for (const file of withoutSize.data.fileStorage.files) if (file.path.endsWith(".json")) file.size = -1;
   assert.equal((await importProfile(JSON.stringify(withoutSize))).statusCode, 200);
   assert.deepEqual(Object.keys(await indexHere(SCENES)).sort(), ["cellar.png", "tower.png"]);
+
+  // One default prompt preset after an import (#11559). A row is [id, whether it is the default, whether it is its
+  // install's stock preset].
+  type PresetRow = [id: string, isDefault?: boolean, isStock?: boolean];
+  const presetsHere = createPromptsStorage(db);
+  const setPresets = async (rows: PresetRow[]) => {
+    await db.delete(promptPresets);
+    for (const [id, isDefault = false, isStock = false] of rows) {
+      const systemKey = isStock ? MARINARA_UNIVERSAL_PRESET_SYSTEM_KEY : "";
+      const at = "2026-12-01T00:00:00.000Z";
+      await db
+        .insert(promptPresets)
+        .values({ id, name: id, isDefault: String(isDefault), systemKey, createdAt: at, updatedAt: at });
+    }
+  };
+  const exportHere = async () => (await app.inject({ method: "GET", url: "/api/backup/export-profile" })).body;
+  const assertDefaultPreset = async (id: string, when: string) => {
+    const starred = (await presetsHere.list()).filter((preset) => preset.isDefault === "true");
+    const ids = starred.map((preset) => preset.id);
+    assert.deepEqual(ids, [id], when);
+    assert.equal((await presetsHere.getDefault())?.id, id, when);
+  };
+  // `after` is the default once the import ends, and `kept` the one with "Keep my current versions", where that import
+  // has a preset to add.
+  const presetCases: Array<{ name: string; profile: PresetRow[]; here: PresetRow[]; after: string; kept?: string }> = [
+    {
+      name: "the default preset chosen on another install comes over to a new one",
+      profile: [
+        ["old-stock", false, true],
+        ["theirs", true],
+      ],
+      here: [["stock", true, true]],
+      after: "theirs",
+      kept: "stock",
+    },
+    {
+      name: "a stock default stays this install's own stock preset",
+      profile: [["old-stock", true, true], ["theirs"]],
+      here: [["stock", true, true]],
+      after: "stock",
+      kept: "stock",
+    },
+    {
+      name: "the default preset chosen on this install stays",
+      profile: [
+        ["old-stock", false, true],
+        ["theirs", true],
+      ],
+      here: [
+        ["stock", false, true],
+        ["mine", true],
+      ],
+      after: "mine",
+      kept: "mine",
+    },
+    {
+      name: "the default preset chosen on this install stays when the profile has it too",
+      profile: [["stock", false, true], ["mine"], ["theirs", true]],
+      here: [["stock", false, true], ["mine", true], ["theirs"]],
+      after: "mine",
+    },
+  ];
+
+  // `later` is given the star after the import.
+  const laterStars: Array<{ name: string; profile: PresetRow[]; here: PresetRow[]; later: string; end?: string }> = [
+    {
+      name: "one the import did not write",
+      profile: [["theirs", true]],
+      here: [["stock", true, true], ["mine"]],
+      later: "mine",
+    },
+    {
+      // It goes with the rest of what the import added, so the default from before is back.
+      name: "another one the import added",
+      profile: [["theirs", true], ["also-theirs"]],
+      here: [["stock", true, true]],
+      later: "also-theirs",
+      end: "stock",
+    },
+    {
+      name: "one whose row the undo puts back, after an import that left the star where it was",
+      profile: [["mine"], ["theirs", true]],
+      here: [["stock", false, true], ["mine", true], ["theirs"]],
+      later: "theirs",
+    },
+  ];
+
+  // Settings profiles, the same rows in each mode: [id, the day it was made and last changed, its marks].
+  type ProfileRow = [id: string, day: number, marks?: { isDefault?: true; isActive?: true }];
+  const profilesHere = createChatPresetsStorage(db);
+  const modes = ["conversation", "roleplay"] as const;
+  const setProfiles = async (rows: ProfileRow[]) => {
+    await db.delete(chatPresets);
+    for (const mode of modes) {
+      for (const [id, day, { isDefault = false, isActive = false } = {}] of rows) {
+        const at = `2026-12-${String(day).padStart(2, "0")}T00:00:00.000Z`;
+        await db.insert(chatPresets).values({
+          id: `${mode}-${id}`,
+          name: isDefault ? "Default" : id,
+          mode,
+          isDefault: String(isDefault),
+          isActive: String(isActive),
+          createdAt: at,
+          updatedAt: at,
+        });
+      }
+    }
+  };
+  const assertProfiles = async (expected: { default: string; active: string }, when: string) => {
+    const rows = await profilesHere.list();
+    for (const mode of modes) {
+      const ids = (matches: (row: (typeof rows)[number]) => boolean) =>
+        rows.filter((row) => row.mode === mode && matches(row)).map((row) => row.id);
+      const found = { default: ids((row) => row.name === "Default"), active: ids((row) => row.isActive) };
+      assert.deepEqual(
+        found,
+        { default: [`${mode}-${expected.default}`], active: [`${mode}-${expected.active}`] },
+        when,
+      );
+    }
+  };
+
+  await runNamedCases([
+    ...presetCases.flatMap(({ name, profile, here, after, kept }) => [
+      {
+        name: `${name}, and an undo gives this install's back`,
+        run: async () => {
+          const before = here.find(([, isDefault]) => isDefault)![0];
+          await setPresets(profile);
+          const exportedPresets = await exportHere();
+          await setPresets(here);
+          assert.equal((await importProfile(exportedPresets)).statusCode, 200);
+          await assertDefaultPreset(after, "after the import");
+          // The import did not write a preset it only took the default from, so an edit made since stays.
+          const edited = here.map(([id]) => id).filter((id) => !profile.some(([imported]) => imported === id));
+          for (const id of edited) await presetsHere.update(id, { description: "edited after import" });
+          assert.equal((await undo()).statusCode, 200);
+          await assertDefaultPreset(before, "after the undo");
+          for (const id of edited) {
+            assert.equal((await presetsHere.getById(id))?.description, "edited after import", id);
+          }
+          // Undo removes what the import added.
+          for (const [id] of profile) {
+            const wasHere = here.some(([own]) => own === id);
+            assert.equal(!!(await presetsHere.getById(id)), wasHere, `${id} ${wasHere ? "stays" : "goes"}`);
+          }
+        },
+      },
+      ...(kept === undefined
+        ? []
+        : [
+            {
+              name: `keeping current versions leaves this install's default preset: ${name}`,
+              run: async () => {
+                await setPresets(profile);
+                const exportedPresets = await exportHere();
+                await setPresets(here);
+                assert.equal((await importProfile(exportedPresets, true)).statusCode, 200);
+                await assertDefaultPreset(kept, "after the import");
+              },
+            },
+          ]),
+    ]),
+    {
+      name: "an import or an undo that fails once the rows are written leaves the default preset where it was",
+      run: async () => {
+        const fails = async (run: () => Promise<{ statusCode: number }>) => {
+          beforeMove = () => Promise.reject(new Error("The file could not be moved."));
+          assert.notEqual((await run()).statusCode, 200);
+          beforeMove = null;
+        };
+        await setPresets([["theirs", true]]);
+        await writeSource("notes.txt", "comes with the preset");
+        const withFile = await exportHere();
+        await setPresets([["stock", true, true]]);
+        await fails(() => importProfile(withFile));
+        await assertDefaultPreset("stock", "after the failed import");
+        assert.equal((await importProfile(withFile)).statusCode, 200);
+        await fails(undo);
+        await assertDefaultPreset("theirs", "after the failed undo");
+        assert.equal((await undo()).statusCode, 200);
+        await assertDefaultPreset("stock", "after the undo that ran");
+      },
+    },
+    {
+      name: "undoing an import an older version made leaves one default preset",
+      run: async () => {
+        await setPresets([["theirs", true]]);
+        const fromOlder = await exportHere();
+        await setPresets([["stock", true, true]]);
+        assert.equal((await importProfile(fromOlder)).statusCode, 200);
+        // That version left both as default, and its record does not say so.
+        await db.update(promptPresets).set({ isDefault: "true" });
+        const { replacedDefaults: _none, defaultsAfter: _neither, ...olderRecord } = await undoRecord();
+        await settings.set(UNDO_SETTING, JSON.stringify(olderRecord));
+        assert.equal((await undo()).statusCode, 200);
+        await assertDefaultPreset("stock", "after the undo");
+        // A version after that one recorded what lost its place, but not where the import left the marks, so its undo
+        // can't tell that a default was chosen since.
+        await setPresets([["stock", true, true], ["mine"]]);
+        assert.equal((await importProfile(fromOlder)).statusCode, 200);
+        const { defaultsAfter: _unknown, ...laterRecord } = await undoRecord();
+        await settings.set(UNDO_SETTING, JSON.stringify(laterRecord));
+        await presetsHere.setDefault("mine");
+        assert.equal((await undo()).statusCode, 200);
+        await assertDefaultPreset("stock", "after the undo of a record that doesn't say where the marks were left");
+      },
+    },
+    {
+      name: "a new install has one Default and the profile's active settings profile right after the import",
+      run: async () => {
+        await setProfiles([
+          ["old-default", 1, { isDefault: true }],
+          ["theirs", 2, { isActive: true }],
+        ]);
+        const exportedProfiles = await exportHere();
+        const newInstall: ProfileRow[] = [["default", 20, { isDefault: true, isActive: true }]];
+        await setProfiles(newInstall);
+        assert.equal((await importProfile(exportedProfiles, true)).statusCode, 200);
+        await assertProfiles({ default: "old-default", active: "theirs" }, "after keeping current versions");
+        await setProfiles(newInstall);
+        assert.equal((await importProfile(exportedProfiles)).statusCode, 200);
+        // Of two Defaults the older one stays, as at a start.
+        await assertProfiles({ default: "old-default", active: "theirs" }, "after the import");
+        assert.equal((await undo()).statusCode, 200);
+        await assertProfiles({ default: "old-default", active: "old-default" }, "after the undo");
+      },
+    },
+    {
+      name: "an undo makes the settings profile this install used active again and keeps edits to it",
+      run: async () => {
+        await setProfiles([
+          ["default", 1, { isDefault: true }],
+          ["shared", 20, { isActive: true }],
+        ]);
+        const exportedProfiles = await exportHere();
+        await setProfiles([
+          ["default", 1, { isDefault: true }],
+          ["shared", 10],
+          ["mine", 10, { isActive: true }],
+        ]);
+        assert.equal((await importProfile(exportedProfiles)).statusCode, 200);
+        await assertProfiles({ default: "default", active: "shared" }, "the one made active last stays, as at a start");
+        await profilesHere.update("roleplay-mine", { name: "renamed after import" });
+        assert.equal((await undo()).statusCode, 200);
+        await assertProfiles({ default: "default", active: "mine" }, "after the undo");
+        assert.equal((await profilesHere.getById("roleplay-mine"))?.name, "renamed after import");
+      },
+    },
+    // A choice made after the import (#11570).
+    ...laterStars.map(({ name, profile, here, later, end = later }) => ({
+      name: `an undo leaves a default preset chosen after the import: ${name}`,
+      run: async () => {
+        await setPresets(profile);
+        const exportedPresets = await exportHere();
+        await setPresets(here);
+        assert.equal((await importProfile(exportedPresets)).statusCode, 200);
+        await presetsHere.setDefault(later);
+        assert.equal((await undo()).statusCode, 200);
+        await assertDefaultPreset(end, "after the undo");
+      },
+    })),
+    {
+      name: "an undo leaves a settings profile made active after the import, and only in its mode",
+      run: async () => {
+        await setProfiles([
+          ["default", 1, { isDefault: true }],
+          ["theirs", 20, { isActive: true }],
+          ["shared", 2],
+        ]);
+        const exportedProfiles = await exportHere();
+        // The import did not write the first one. It wrote over the second, so the undo puts that row back.
+        for (const later of ["mine-too", "shared"]) {
+          await setProfiles([
+            ["default", 1, { isDefault: true }],
+            ["mine", 10, { isActive: true }],
+            ["mine-too", 10],
+            ["shared", 3],
+          ]);
+          assert.equal((await importProfile(exportedProfiles)).statusCode, 200);
+          await assertProfiles({ default: "default", active: "theirs" }, "after the import");
+          await profilesHere.setActive(`roleplay-${later}`);
+          assert.equal((await undo()).statusCode, 200);
+          const active = (await profilesHere.list()).filter((row) => row.isActive).map((row) => row.id);
+          assert.deepEqual(active.sort(), ["conversation-mine", `roleplay-${later}`]);
+        }
+      },
+    },
+  ]);
 } finally {
   Object.assign(fs, {
     statfs: originalStatfs,

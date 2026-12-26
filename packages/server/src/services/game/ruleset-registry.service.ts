@@ -14,6 +14,7 @@ import {
   activeRulesetLayers,
   applyExperienceRulesetOverlay,
   EXPERIENCE_OVERLAY_BESTIARY,
+  gameCombatStyleInPlay,
   readExperienceRulesetOverlay,
   type ExperienceRulesetOverlay,
   resolveRulesetLayers,
@@ -478,4 +479,11 @@ export async function loadRulesetRegistry(db?: DB): Promise<RulesetRegistry> {
     logger.error(error, "[game/rulesets] Could not read installed rulesets; games fall back to reporting them missing");
     return new Map();
   }
+}
+
+/** Whether a game's fights are told in the story, with no battle screen (`narrated`): the one on now,
+ *  else its next. */
+export async function gameTellsFights(metadata: Record<string, unknown>, db?: DB): Promise<boolean> {
+  const ruleset = metadata.gameRuleset != null ? resolveGameRuleset(metadata, await loadRulesetRegistry(db)) : null;
+  return gameCombatStyleInPlay(metadata, ruleset?.status === "ok" ? ruleset.definition : null) === "narrated";
 }

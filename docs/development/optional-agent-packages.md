@@ -272,7 +272,9 @@ installed list or scraping its own import URL.
 Capability API 1.11 adds a combat seam to the `game-surface` capability props. `combatActive`
 reports the instant the built-in combat UI actually mounts — unlike `chatMeta.gameActiveState`,
 the GM's narrative scene state, which lags the flip and can say "combat" without any encounter
-existing — and `combatStyle` carries the effective style (`classic` or `tactical`).
+existing — and `combatStyle` carries the effective style (`classic`, `tactical` or, since 1.878,
+`narrated`). A `narrated` game has no combat UI, so `combatActive` stays false there and the GM's
+scene state says whether a fight is on; `requestCombat()` starts one without an encounter.
 `requestCombat()` asks the Engine to generate an encounter through the exact pass the manual
 Start Combat button uses, minus the confirm dialog, since the Experience's own interface already
 expressed the intent; the Engine's generation pass still decides what the encounter is.
@@ -1844,7 +1846,7 @@ Pixelforge's Experience tab writes it. Every key is optional, and the player may
 - `genre` and `tone`: 1 to 12 names each, at most 60 characters, no commas. Joined, each list stays within 200 characters.
 - `difficulty`: `Casual`, `Normal`, `Hard` or `Brutal`.
 - `rating`: `sfw` or `nsfw`.
-- `combatStyle`: `classic` or `tactical`.
+- `combatStyle`: `classic`, `tactical` or `narrated` (1.878).
 - Text limits: `setting` 4,000 characters, `language` 100, `playerGoals` and `preferences` 2,000, `gameSpecialInstructions` 2,000, `artStylePrompt` 500.
 
 `intro` is the Game Master's intro message (1.339), with the same rules as a story script's `intro`

@@ -6,6 +6,7 @@ import {
   createChatSummaryEntry,
   type ChatSummaryEntry,
 } from "@marinara-engine/shared";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsWindow, openChatSettingsTool } from "./chat-settings-tools.js";
 
@@ -191,10 +192,12 @@ test("summary selected actions save only changed IDs and preserve Combine, Selec
     const deleteSelected = panel.getByRole("button", { name: "Delete selected (7)", exact: true });
     await deleteSelected.click();
     const confirmation = page.getByRole("dialog", { name: "Delete selected summaries?", exact: true });
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
     await expectSummarySelection(panel, allIds);
     expect(saves).toHaveLength(3);
     await deleteSelected.click();
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(panel.locator("[data-summary-entry-id]")).toHaveCount(0);
     expect(saves).toHaveLength(4);

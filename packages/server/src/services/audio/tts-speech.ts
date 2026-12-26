@@ -96,7 +96,7 @@ export async function speakText(
     if (campaignNarratorSource !== currentSource) return { code: 409, body: { error: TTS_CONNECTION_UNAVAILABLE } };
   }
   if (cfg.connectionUnavailable) {
-    return { code: 409, body: { error: TTS_CONNECTION_UNAVAILABLE } };
+    return { code: 409, body: { error: cfg.unavailableText ?? TTS_CONNECTION_UNAVAILABLE } };
   }
 
   if (cfg.source === "elevenlabs" && !cfg.apiKey) {

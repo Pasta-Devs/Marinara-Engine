@@ -46,6 +46,7 @@ import {
 } from "./claude-subscription/jsonl-entries.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
 import { claudeCodeExecutableOption, claudeSignInAdvice, SDK_VERSION } from "./claude-subscription/installed-cli.js";
+import { claudeCodeEnv } from "./claude-subscription/process-env.js";
 import {
   collectSdkErrorDetails,
   extractSystemPrompt,
@@ -445,7 +446,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     // `ANTHROPIC_API_KEY` is the opt-in API-billing fallback when the
     // connection sets an explicit key.
     sdkOptions.env = {
-      ...process.env,
+      ...claudeCodeEnv("other"),
       ENABLE_CLAUDEAI_MCP_SERVERS: "false",
       ...(this.apiKey ? { ANTHROPIC_API_KEY: this.apiKey } : {}),
     };

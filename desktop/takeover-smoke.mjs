@@ -575,13 +575,23 @@ try {
   {
     const { profile, data } = await profileFor("running");
     const leaveOut = (/** @type {string} */ name) => name.includes(".writer-lease");
-    let before = contents(a.checkout, leaveOut);
+    /** What is in the old folder, or null when a file of a save was gone before it was read: it is not still yet. */
+    const look = () => {
+      try {
+        return contents(a.checkout, leaveOut);
+      } catch (error) {
+        if (/** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") throw error;
+        return null;
+      }
+    };
+    let before = look();
     for (let waited = 0; waited < 30_000; waited += 2000) {
       await sleep(2000);
-      const now = contents(a.checkout, leaveOut);
-      if (JSON.stringify([...now]) === JSON.stringify([...before])) break;
+      const now = look();
+      if (now && before && JSON.stringify([...now]) === JSON.stringify([...before])) break;
       before = now;
     }
+    assert.ok(before, "the old server's saves came to an end");
     const { code, output } = await runToExit(profile, [`--take-over-from=${a.checkout}`]);
     assert.equal(code, 2, `a running old Engine is refused:\n${output}`);
     assert.match(output, /Marinara Engine is still running with the data in/u);

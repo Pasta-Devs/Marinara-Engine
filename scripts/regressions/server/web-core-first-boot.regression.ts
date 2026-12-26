@@ -1199,7 +1199,10 @@ try {
             () => null,
             (error: unknown) => error,
           );
-          report.push(`close() with a reply still open settled after ${Date.now() - asked} ms`);
+          const settled = Date.now() - asked;
+          report.push(`close() with a reply still open settled after ${settled} ms`);
+          // SHUTDOWN_FORCE_EXIT_DEADLINE_MS, which the iPhone app gives a closing core too (closingSteps, LocalEngine.swift).
+          assert.ok(settled < 8_000, `close() ends within the time a computer gives it: ${settled} ms`);
           assert.ok(refused, "close() rejects with the file change the storage refused");
           // The page's read failed at the deadline, while the provider still held the last piece.
           const read = await Promise.race([

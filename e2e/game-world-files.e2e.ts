@@ -11,6 +11,7 @@ import {
   worldFile,
   worldKitFile,
 } from "@marinara-engine/shared";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openChatTool } from "./chat-settings-tools.js";
 import { downloadExport } from "./export-save.js";
 import { openGame } from "./game-ruleset-fight-fixture.js";
@@ -116,6 +117,7 @@ async function mountWizard(page: Page, testInfo: TestInfo): Promise<Locator> {
   });
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
   return wizard;
 }
 

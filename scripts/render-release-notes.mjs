@@ -5,10 +5,20 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..");
 
-const ANDROID_APK_NOTICE = `> [!IMPORTANT]
-> **Android APK notice:** The APK is a Termux bootstrap + WebView shell, not a native Android server build. It opens an already-running local Marinara server, and on first launch it can download Termux from F-Droid, hand it to Android's installer, and start Marinara through Termux after Android permission prompts. Follow the [Android wrapper guide](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/android/README.md) if Android blocks the bootstrap handoff.
+/**
+ * The notice above every release's notes. It describes each Android file by its name and never says that both are
+ * there, because a build that fails leaves the release without its file. build-apk.yml adds the same text to a release
+ * that lacks it, and finds one that is there by the "Android APK notice" line.
+ */
+export function androidApkNotice(version) {
+  return `> [!IMPORTANT]
+> **Android APK notice:** Check the file name to see which Android app an APK is.
+>
+> - \`marinara-engine-android-app.apk\` is the Android app. It runs Marinara Engine on the phone by itself and needs no Termux. You can bring the data of a Termux install into it: see [Move your data over from Termux](https://github.com/Pasta-Devs/Marinara-Engine/blob/v${version}/docs/installation/android-app.md#move-your-data-over-from-termux).
+> - \`marinara-engine-android.apk\` is a Termux bootstrap + WebView shell, not a native Android server build. It opens an already-running local Marinara server, and on first launch it can download Termux from F-Droid, hand it to Android's installer, and start Marinara through Termux after Android permission prompts. Follow the [Android wrapper guide](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/android/README.md) if Android blocks the bootstrap handoff.
 
 `;
+}
 
 // GitHub rejects a release body over 125,000 characters; stay below it with room for the notice.
 export const RELEASE_BODY_LIMIT = 120_000;
@@ -67,7 +77,7 @@ function extractReleaseEntry(changelog, version) {
  * release is cut at the last whole bullet that fits and ends with a link to the full list at the tag.
  */
 export function renderReleaseNotes(changelog, version, limit = RELEASE_BODY_LIMIT) {
-  const notes = ANDROID_APK_NOTICE + extractReleaseEntry(changelog, version);
+  const notes = androidApkNotice(version) + extractReleaseEntry(changelog, version);
   if (notes.length <= limit) return notes;
   const bullets = notes.split(/\n(?=- )/);
   const footer = (omitted) =>

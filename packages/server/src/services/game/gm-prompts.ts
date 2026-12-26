@@ -79,7 +79,7 @@ export interface GmPromptContext {
   playerIsParty?: boolean;
   gmCharacterCard: string | null;
   difficulty: string;
-  /** "classic" (menu combat) or "tactical" (grid battle). Absent = classic. */
+  /** "classic" (menu combat), "tactical" (grid battle) or "narrated" (no battle screen). Absent = classic. */
   combatStyle?: string;
   /** Bounded summary of the accepted generated battlefield for later narration. */
   tacticalBattlefieldContext?: string;
@@ -701,6 +701,10 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
   if (ctx.combatStyle === "tactical") {
     gameBlockLines.push(
       `- Combat style: tactical grid-battle. Battles resolve in a dedicated tactical UI (movement, terrain, forecasts); narrate the aftermath from the battle report and do not resolve the tactics yourself in prose.`,
+    );
+  } else if (ctx.combatStyle === "narrated") {
+    gameBlockLines.push(
+      `- Combat style: narrated. There is no battle screen: tell every fight in your narration, from what the player writes they do, and decide the outcomes yourself.`,
     );
   }
   gameBlockLines.push(`</game>`);
@@ -1906,6 +1910,7 @@ export function buildGmFormatReminder(
     | "hudWidgets"
     | "turnNumber"
     | "gameActiveState"
+    | "combatStyle"
     | "sessionNumber"
     | "gameTime"
     | "map"
@@ -2018,6 +2023,7 @@ export function buildGmFormatReminder(
   const boundariesReminder = gameContentBoundariesReminder(ctx.contentBoundaries ?? []);
   const T = part === "whole" || part === "turn";
   const splitTurn = part === "turn";
+  const narratedFights = ctx.combatStyle === "narrated";
   const lines: string[] = [];
   const normalizedLanguage = normalizePromptLanguage(ctx.language);
   // One-request dice (#6215). Everything this gates is additive: with the switch
@@ -2460,7 +2466,7 @@ export function buildGmFormatReminder(
               : []),
             ...(ctx.ruleset?.items?.lootTables?.length
               ? [
-                  `- [loot: table="id" who="Name"] - when the party finds a hoard, searches the fallen or is rewarded, instead of adding the items yourself. The Engine rolls the ruleset's table and puts what it drops into the bags as an add would (who="..." for one character's), and the answer says what dropped: narrate exactly that. Tables: ${promptLootTables(ctx.ruleset.items.lootTables)}. A won fight already dropped its own loot, which the combat result lists: never roll a table for it again.`,
+                  `- [loot: table="id" who="Name"] - when the party finds a hoard, searches the fallen or is rewarded, instead of adding the items yourself. The Engine rolls the ruleset's table and puts what it drops into the bags as an add would (who="..." for one character's), and the answer says what dropped: narrate exactly that. Tables: ${promptLootTables(ctx.ruleset.items.lootTables)}.${narratedFights ? "" : " A won fight already dropped its own loot, which the combat result lists: never roll a table for it again."}`,
                 ]
               : []),
           ]),
@@ -2470,7 +2476,7 @@ export function buildGmFormatReminder(
             `- [map: kind="cave|dungeon|station" name="Name"] - when the party goes into a cave, a dungeon, a crypt, a sewer, a ruin, a building gone bad (a haunted manor, a ruined keep, an abandoned temple: name it so and the Engine lays it out floor by floor, room by room) or a ship or station deck it will explore room by room. The Engine makes a map of it and shows it; the party starts at its way in. Never for a building in town. When they come back out, write [map: leave]. A place listed below as closed opens to the party only when the story reaches it: then write [map: reveal name="Name"].${ctx.dungeonMap?.startsWith("MAP:") ? " The MAP block below is the one they are on now: describe only what it holds." : ""}`,
           ]
         : []),
-      `- [state: exploration|dialogue|combat|travel_rest] - only on actual mode transitions. If you're planning to use [state: combat], this one ALWAYS has to be at the end of the turn, as it initiates a new combat generation and UI.`,
+      `- [state: exploration|dialogue|combat|travel_rest] - only on actual mode transitions. ${narratedFights ? "Use [state: combat] when a fight starts, and another state when it ends." : "If you're planning to use [state: combat], this one ALWAYS has to be at the end of the turn, as it initiates a new combat generation and UI."}`,
       `- [reputation: npc="Name" action="helped"] - when an NPC's tracked stance changes because of what happened. When two tracked people share a name, add the one you mean: id="..." as listed.`,
       `- [party_change: character="Exact Character Name" change="add|remove"] - only when someone truly joins or leaves the party. Use remove when a party member dies, permanently departs, or is no longer traveling with the player.`,
       ...(ctx.mrpg
@@ -2619,7 +2625,7 @@ export function buildGmFormatReminder(
   const experienceGmVerbs = normalizePromptTextList(ctx.experienceGmVerbs);
   if (S && experienceGmVerbs.length > 0) lines.push(...experienceGmVerbs);
 
-  if (T && ctx.gameActiveState === "combat") {
+  if (T && ctx.gameActiveState === "combat" && !narratedFights) {
     lines.push(
       ``,
       `COMBAT GM ADJUDICATION:`,

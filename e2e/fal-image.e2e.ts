@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -67,6 +68,7 @@ test("fal.ai selection saves its endpoint and exposes a free configuration check
       useUIStore.getState().openModal("connection-account", { accountId });
     }, accountId);
     const editor = page.getByRole("dialog", { name: "Edit account", exact: true });
+    await waitForPickerWindow(editor);
     const checked = page.waitForResponse((response) => response.url().endsWith(`/api/connections/${id}/test`));
     await editor.getByRole("button", { name: "Test account", exact: true }).click();
     expect(await (await checked).json()).toMatchObject({
@@ -86,6 +88,7 @@ test("fal.ai selection saves its endpoint and exposes a free configuration check
     const modelEditor = page.locator(".mari-editor-shell");
     const endpoint = (model: string) => modelEditor.locator(`[data-model-id="${model}"] [data-model-option]`);
     await openModel();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "fal.ai", exact: true }));
     await endpoint("fal-ai/flux/dev").click();
     await modelEditor.getByRole("button", { name: "Save", exact: true }).click();
     await expect

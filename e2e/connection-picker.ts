@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 
 /**
  * Open a ConnectionSelect trigger and choose the saved Model `id` in its "Model for …" picker (#8456). The picker

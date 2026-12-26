@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openEditorSection } from "./editor-sections";
 import { chooseMoreAction } from "./library-toolbar";
 import { chooseOption } from "./select-field";
@@ -277,6 +279,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("presets");
     });
+    await waitForSidebar(page);
     await tabGroup.getByRole("button", { name: "Regexes", exact: true }).click();
   };
   const scriptState = async () => {
@@ -331,6 +334,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
     );
     await page.getByRole("button", { name: "New Folder", exact: true }).click();
     const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
+    await waitForPickerWindow(newFolderDialog);
     await newFolderDialog.getByRole("textbox").fill("Test pack");
     await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();
     const createdResponse = await created;
@@ -347,6 +351,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
     await page.getByRole("checkbox", { name: "Select Pack format", exact: true }).check();
     await page.getByRole("checkbox", { name: "Select Pack experimental", exact: true }).check();
     await page.locator(".mari-selection-action-bar").getByRole("button", { name: "Move", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Move", exact: true }));
     await page
       .getByRole("dialog", { name: "Move", exact: true })
       .getByRole("button", { name: "Test pack", exact: true })
@@ -406,6 +411,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
     await expect(page.getByRole("button", { name: "Pack format", exact: false }).first()).toBeVisible();
     await page.getByRole("button", { name: "Execution order", exact: true }).click();
     await folder.getByRole("button", { name: "Delete folder", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete folder", exact: true }));
     await page
       .getByRole("dialog", { name: "Delete folder", exact: true })
       .getByRole("button", { name: "Delete", exact: true })

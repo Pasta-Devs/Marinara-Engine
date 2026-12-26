@@ -1,0 +1,96 @@
+name: Desktop Source Mode
+
+# The desktop app's source mode (desktop/README.md, "Source mode") on Linux, Windows and macOS: the app is packaged as a
+# folder outside the checkout, then downloads the source of this run's commit from GitHub, checks it, installs its
+# libraries from npm, builds it and runs the Engine from it (desktop/source-mode-smoke.mjs). The job summary has the
+# sizes, the times and the peak memory; nothing is uploaded.
+# Most of a job is the download, the install and the build, so other changes to the desktop app do not start it. Run it by
+# hand on staging before a release; the manual run picks the branch under "Use workflow from".
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [staging, main]
+    paths:
+      - desktop/source-copy.mjs
+      - desktop/source-mode.mjs
+      - desktop/source-mode-smoke.mjs
+      - desktop/source-requests.mjs
+      - packages/server/src/platform/desktop-shell.ts
+      - packages/server/src/routes/source-mode.routes.ts
+      - .github/workflows/desktop-source-mode.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-source-mode-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-mode:
+    name: desktop-source-mode (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            app: linux-unpacked/marinara-engine
+          - os: windows-latest
+            app: win-unpacked/Marinara Engine.exe
+          - os: macos-15
+            app: mac-arm64/Marinara Engine.app/Contents/MacOS/Marinara Engine
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    # The packaged app needs no CUDA add-on for onnxruntime-node (see playwright.yml).
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          # Only Linux has a saved pnpm cache to restore (see desktop-shell.yml).
+          cache: ${{ matrix.os == 'ubuntu-latest' && 'pnpm' || '' }}
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            desktop/pnpm-lock.yaml
+
+      - name: Build Marinara Engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Install the desktop app
+        run: pnpm --dir desktop install --frozen-lockfile
+
+      # Ubuntu 24.04's AppArmor blocks the unprivileged user namespaces Electron's sandbox needs.
+      - name: Let Electron's sandbox start
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Package the desktop app
+        run: node desktop/package.mjs --out "$RUNNER_TEMP/marinara-desktop"
+
+      - name: Run the source mode smoke test on the packaged app
+        timeout-minutes: 60
+        env:
+          APP: ${{ runner.temp }}/marinara-desktop/${{ matrix.app }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run --auto-servernum node desktop/source-mode-smoke.mjs "$APP"
+          else
+            node desktop/source-mode-smoke.mjs "$APP"
+          fi

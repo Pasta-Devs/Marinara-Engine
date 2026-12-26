@@ -49,6 +49,9 @@ export {
   INSTALLED_APP_FILE_REFUSAL,
   isPackageManagerMutationCommand,
   MARI_WRITABLE_DATA_FOLDERS,
+  SOURCE_MODE_CHECK_REFUSAL,
+  SOURCE_MODE_DEPENDENCY_REFUSAL,
+  SOURCE_MODE_FILE_REFUSAL,
 } from "./workspace-change-policy.js";
 
 const APPROVAL_TIMEOUT_MS = 10 * 60_000;

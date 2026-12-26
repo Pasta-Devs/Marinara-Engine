@@ -22,8 +22,11 @@ import { writeFileAtomicSync } from "../atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
-import { getHostCapabilities } from "../host.js";
-import { resolveOnnxRuntimeBindingPath } from "./local-embedder.js";
+import {
+  resolveOnnxRuntimeBindingPath,
+  smallModelsUnsupportedReason,
+  smallModelsUnsupportedText,
+} from "./local-embedder.js";
 
 const MODELS_DIR = dataPath(DATA_DIR, "models");
 const SPEECH_CONFIG_PATH = join(MODELS_DIR, "sidecar-speech-config.json");
@@ -32,7 +35,6 @@ const LONG_FORM_ASR_CHUNK_SECONDS = 30;
 const LONG_FORM_ASR_STRIDE_SECONDS = 5;
 const require = createRequire(import.meta.url);
 const isLite = isLiteBuild();
-const hasLocalModels = getHostCapabilities().localModels;
 
 type AsrPipeline = (
   audio: Float32Array,
@@ -114,10 +116,6 @@ function getOnnxRuntimeDiagnostics(): SidecarSpeechRuntimeDiagnostics {
   };
 }
 
-function hasNativeOnnxRuntimeBinding(): boolean {
-  return getOnnxRuntimeDiagnostics().bindingFound;
-}
-
 class SidecarSpeechService {
   private loadedConfig: SidecarSpeechConfig | null = null;
   private status: SidecarSpeechStatus = "not_downloaded";
@@ -163,8 +161,9 @@ class SidecarSpeechService {
     writeFileAtomicSync(SPEECH_CONFIG_PATH, JSON.stringify(this.config, null, 2));
   }
 
-  private isAvailable(): boolean {
-    return hasLocalModels && hasNativeOnnxRuntimeBinding();
+  private requireSupport(): void {
+    const text = smallModelsUnsupportedText("Set up a speech-to-text server in the Dictation settings instead.");
+    if (text) throw new Error(text);
   }
 
   private getDownloadedModelId(): SidecarSpeechModelId | null {
@@ -243,6 +242,7 @@ class SidecarSpeechService {
     modelId: SidecarSpeechModelId,
     options: { localFilesOnly: boolean; progress?: (data: TransformersProgress) => void },
   ): Promise<AsrPipeline> {
+    this.requireSupport();
     if (this.removingAllModels) {
       throw new Error("Local Whisper is being removed with the Calls package.");
     }
@@ -255,13 +255,6 @@ class SidecarSpeechService {
     this.lastError = null;
 
     this.loadingPromise = (async () => {
-      if (!this.isAvailable()) {
-        const runtime = getOnnxRuntimeDiagnostics();
-        const installed = runtime.installedBindingArchs.length > 0 ? runtime.installedBindingArchs.join(", ") : "none";
-        throw new Error(
-          `Local Whisper is unavailable because onnxruntime-node is not installed for ${process.platform}/${process.arch}. Installed native runtime architectures for this platform: ${installed}.`,
-        );
-      }
       const model = getSpeechModel(modelId);
       const { pipeline: createPipeline, env } = await import("@huggingface/transformers");
       env.cacheDir = MODELS_DIR;
@@ -310,7 +303,7 @@ class SidecarSpeechService {
     return {
       status: effectiveStatus,
       config: { ...this.config },
-      available: !runtime.liteMode && runtime.bindingFound,
+      available: smallModelsUnsupportedReason() === null,
       modelDownloaded: Boolean(downloadedModelId),
       modelDisplayName: activeModel && this.isModelDownloaded(activeModel.id) ? activeModel.label : null,
       modelSize: this.getModelSize(activeModelId),
@@ -370,6 +363,7 @@ class SidecarSpeechService {
   }
 
   async transcribeWav(buffer: Buffer): Promise<string> {
+    this.requireSupport();
     const configuredModelId = this.config.modelId;
     const modelId =
       configuredModelId && this.isModelDownloaded(configuredModelId)

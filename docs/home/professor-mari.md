@@ -279,6 +279,8 @@ Under **Runtime** you can choose **Pi (experimental)**, the default, or **Classi
 
 She can read and change Marinara's own program files and run sandboxed commands, so she can repair the app. Most people never need this.
 
+In the installed desktop app, she can do this only in source mode, where the app runs Marinara from a copy of its source. When you ask for a change to Marinara's own code, she asks for source mode first. The app shows a question with her reason, and nothing is downloaded until you click **Accept**. Marinara restarts when the copy is ready, and again after a change of hers is built. Write to her when it is back, because she does not go on by herself. She cannot add libraries there. See [Let Professor Mari change Marinara's own code](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
+
 - Her file tools stay inside the folder where Marinara is installed. Raw shell commands cannot read your other personal files, have no network access and do not inherit server secrets.
 - `.env`, the key file that protects your saved API keys, and Git's internal files are not available to her.
 - She cannot write straight into your data folder, where your characters, chats, images and installed agents live. She uses the reviewable change flow above. Her file tools and shell can only add fonts, stickers, emojis, notification sounds, avatar models, and images for prompts, agents and connections there.

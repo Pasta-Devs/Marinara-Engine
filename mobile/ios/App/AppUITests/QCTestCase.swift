@@ -22,6 +22,11 @@ class QCTestCase: XCTestCase {
     static let sitePort = enginePort + 1
     static let otherServicePort = enginePort + 6
     let site = "http://127.0.0.1:\(QCTestCase.sitePort)"
+    /// An Engine whose proxy wants a sign-in on another site, that site, and the third one it can lead to.
+    static let gatePort = enginePort + 2
+    let gate = "http://127.0.0.1:\(QCTestCase.gatePort)"
+    let login = "http://localhost:\(QCTestCase.enginePort + 7)"
+    let provider = "http://[::1]:\(QCTestCase.enginePort + 8)"
     let redirecting = "http://127.0.0.1:\(QCTestCase.enginePort + 3)"
     let untrusted = "https://127.0.0.1:\(QCTestCase.enginePort + 4)"
     let trusted = "https://127.0.0.1:\(QCTestCase.enginePort + 5)"
@@ -79,6 +84,21 @@ class QCTestCase: XCTestCase {
         }
         print("[mobile-qc] the screen:\n\(app.debugDescription)")
         throw QCError("Timed out waiting for \(what)" + (lastError.map { " (\($0))" } ?? ""))
+    }
+
+    /// Taps something until this is so, again after 10 seconds while it is still there. A tap can get lost without a fault
+    /// of the app's: the system can drop it while another process still draws its dialog, and WebKit makes no click of it
+    /// when one of the client's notices comes in at that moment.
+    func tap(_ target: XCUIElement, until what: String, timeout: TimeInterval = 90, _ done: () throws -> Bool) throws {
+        var tapped = Date.distantPast
+        try waitFor(what, timeout: timeout) {
+            if try done() { return true }
+            if Date().timeIntervalSince(tapped) > 10, target.exists {
+                target.tap()
+                tapped = Date()
+            }
+            return try done()
+        }
     }
 
     func pause(_ seconds: TimeInterval) {
@@ -345,6 +365,27 @@ class QCTestCase: XCTestCase {
     func relaunch() {
         app.terminate()
         app.launch()
+    }
+
+    /// Relaunches the app and waits for the saved Engine to open. The app gives its address 8 seconds to answer, which a
+    /// machine that stands still for a moment uses up. Then the screen says so and offers Try again, which this taps once.
+    /// The same words a second time fail, and so does every other message.
+    func relaunchToEngine(_ what: String, timeout: TimeInterval = 120, _ opened: () throws -> Bool) throws {
+        relaunch()
+        let late = "The Engine did not answer in time. Check the address and that this phone is on the same network."
+        for attempt in 1...2 {
+            var said = ""
+            try waitFor("\(what) after a relaunch", timeout: timeout) {
+                if try opened() { return true }
+                said = try connectError()
+                return !said.isEmpty
+            }
+            if said.isEmpty { return }
+            guard attempt == 1, said == late else { throw QCError("After a relaunch the app did not open \(what), and says: \(said)") }
+            print("[mobile-qc] the Engine did not answer in time after a relaunch, so the test taps Try again, once")
+            app.webViews.buttons["Try again"].tap()
+            try waitFor("the screen to try again", timeout: 15) { try connectError().isEmpty }
+        }
     }
 
     /// The safe-area insets the page gets through env(safe-area-inset-*), in CSS pixels.

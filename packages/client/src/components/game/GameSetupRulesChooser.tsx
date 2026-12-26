@@ -230,22 +230,25 @@ export function GameSetupRulesChooser({
               `coverage.combat` flag beside them: the flag is what an author says the ruleset
               covers, and what resolves a fight has to be what the file really carries. A `combat`
               block resolves the fight itself, a `battle` block only lends the sheet to Marinara's
-              own combat, and a ruleset with neither leaves battles exactly as they were. */}
+              own combat, and a ruleset with neither leaves battles exactly as they were. Narrated
+              tells them in the story whatever the file carries. */}
           <p className="text-[var(--muted-foreground)]">
-            {active.definition.combat
-              ? t("game.ruleset.setup.combatOwnRules")
-              : t(
-                  active.definition.battle
-                    ? "game.ruleset.setup.combatFromSheets"
-                    : "game.ruleset.setup.combatFromPreference",
-                  {
-                    style: t(
-                      combatStyle === "tactical"
-                        ? "ui.game.gamesetupwizard.tactical"
-                        : "ui.game.gamesetupwizard.classic",
-                    ),
-                  },
-                )}
+            {combatStyle === "narrated"
+              ? t("game.ruleset.setup.combatNarrated")
+              : active.definition.combat
+                ? t("game.ruleset.setup.combatOwnRules")
+                : t(
+                    active.definition.battle
+                      ? "game.ruleset.setup.combatFromSheets"
+                      : "game.ruleset.setup.combatFromPreference",
+                    {
+                      style: t(
+                        combatStyle === "tactical"
+                          ? "ui.game.gamesetupwizard.tactical"
+                          : "ui.game.gamesetupwizard.classic",
+                      ),
+                    },
+                  )}
           </p>
         </div>
       )}

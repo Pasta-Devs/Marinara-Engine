@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
@@ -434,6 +436,7 @@ test("a seasonal preview saves the chosen Mari but leaves the greeting unsaved",
   await page.clock.install({ time: new Date(2026, 5, 15, 12) });
   const homePortrait = await openSeasonalHome(page, {}, "/?seasonalPreview=halloween");
   const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
+  await waitForPickerWindow(greeting);
   await greeting.getByRole("button", { name: "Keep it" }).click();
   await expect(greeting).toBeHidden();
   await page

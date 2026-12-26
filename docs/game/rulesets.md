@@ -57,6 +57,8 @@ What a ruleset does in a fight depends on how it was written. The line under the
 | Lends its sheet to battles | Marinara's own combat, using the sheet's health, spell slots and abilities (see below). |
 | Says nothing about battles | Marinara's own combat, exactly as with no ruleset. See [Combat](combat.md). |
 
+With **Combat Preference** on **Narrated**, none of these applies: the GM tells battles in the story. See [Narrated battles](combat.md#narrated-battles).
+
 When a ruleset lends its sheet, Marinara's combat uses the sheet like this:
 
 - Each party member starts the fight with the resource pool and spell slots the ruleset set up for battles, as their sheet has them now.

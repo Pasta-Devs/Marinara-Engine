@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { prepareApp } from "./ui-state-fixture.js";
 import { openJobSettings, ttsConfigCard } from "./connections-panel.js";
 
@@ -310,6 +311,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
         if (testInfo.project.use.hasTouch) await row.getByText(ownLine, { exact: true }).tap();
         else await row.hover();
         await row.getByRole("button", { name: /^Voice controls/ }).click();
+        await waitForPickerWindow(page.getByRole("dialog", { name: /^Voice controls/ }));
         await page
           .getByRole("dialog", { name: /^Voice controls/ })
           .getByRole("button", { name: "Speak", exact: true })

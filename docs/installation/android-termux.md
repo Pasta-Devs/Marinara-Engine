@@ -1,18 +1,24 @@
 # Android (Termux) Installation Guide
 
-Run Marinara Engine on an Android phone or tablet. Marinara runs inside Termux, a free app that gives your phone a small Linux system. You can set it up with the Marinara Android app (easiest) or by hand in Termux.
+> **Note:** For a new install, use the [Android app](android-app.md). It runs Marinara on the phone by itself, without Termux. To bring your chats and characters into it, see [Move your data over from Termux](android-app.md#move-your-data-over-from-termux). Termux still works in this release, and a later release removes this way.
+
+Run Marinara Engine on an Android phone or tablet inside Termux, a free app that gives your phone a small Linux system. You can set it up with the Termux APK, an app that does most of the steps, or by hand in Termux.
+
+Below, "the app" and "the APK" mean the Termux APK, `marinara-engine-android.apk`. The Android app is a different file, `marinara-engine-android-app.apk`.
 
 ## About Termux and F-Droid
 
-Marinara is a Linux server, not a native Android app, so it needs Termux to run. F-Droid is a free, open-source app store. The Android app's setup downloads the stable F-Droid build of Termux. Termux also has an experimental Google Play build. If it is already installed, Marinara accepts it, but this guide recommends F-Droid.
+Installed this way, Marinara is a Linux server, so it needs Termux to run. F-Droid is a free, open-source app store. The Termux APK downloads the stable F-Droid build of Termux. Termux also has an experimental Google Play build. If it is already installed, Marinara accepts it, but this guide recommends F-Droid.
 
 Install Termux from [Termux on F-Droid](https://f-droid.org/en/packages/com.termux/). Do not mix Termux or its plugin apps from different sources, because their signatures must match. See [Termux's official installation notes](https://github.com/termux/termux-app#installation).
 
-## Install with the Android app
+<a id="install-with-the-android-app"></a>
 
-The Marinara Engine Android app sets up Termux, then opens Marinara when the local server is running. Android asks you to approve a few system prompts on the way.
+## Install with the Termux APK
 
-1. Tap [Download the latest Android APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk). An APK is an Android app install file.
+The Termux APK sets up Termux, then opens Marinara when the local server is running. Android asks you to approve a few system prompts on the way.
+
+1. Tap [Download the latest Termux APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk). An APK is an Android app install file.
 2. Install the APK, then open the app.
 3. Tap **Install / Start Marinara**.
 4. If Termux is not installed, approve Android's install prompts, including allowing the app to install apps, so it can install Termux from F-Droid.
@@ -98,6 +104,7 @@ cd "$HOME/Marinara-Engine" && node scripts/reset-login.mjs
 ## Related guides
 
 - [Marinara Engine Installation](../INSTALLATION.md)
+- [Android App Installation Guide](android-app.md)
 - [iOS / iPadOS PWA Guide](ios-pwa.md)
 - [Upgrading Marinara Engine](../UPGRADING.md)
 - [Frequently Asked Questions](../FAQ.md)

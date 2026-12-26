@@ -8,11 +8,15 @@ Marinara runs on your own computer and saves your characters, chats and settings
 
 Everything you create lives in one folder on the computer that runs the server. This is the data folder. Its setting is `DATA_DIR`, a value you give the server before it starts (an environment variable). You cannot change it in **Settings**, but you can see it there.
 
-- By default it is a folder named `data` next to the server files.
+- In the desktop app it is `%APPDATA%\Marinara Engine\data` on Windows, `~/Library/Application Support/Marinara Engine/data` on macOS and `~/.config/Marinara Engine/data` on Linux, unless you moved it.
+- In the Android app it is in the app's private storage, which you cannot open. See [Copy your data from Android](#copy-your-data-from-android).
+- In other installs it is by default a folder named `data` next to the server files. With `DATA_DIR` set, it is the folder that `DATA_DIR` names.
 - In the official Docker container it is `/app/data`.
 - To see the exact path, open **Settings → Data → Backup & restore**: the **Data folder:** line under the automatic backup settings shows it. You can also search Settings for `data folder`. Or look at the window where you started Marinara (the terminal or console). When it starts, it prints a line that begins with `[storage] DATA_DIR=` followed by the path. If you cannot find that window, look for a folder named `data` inside the Marinara folder.
 
-To move the folder, set `DATA_DIR` and restart Marinara. See the [Server Configuration Reference](../CONFIGURATION.md).
+To move the folder in the desktop app, see [Move the data folder](../installation/desktop-app.md#move-the-data-folder). In other installs, set `DATA_DIR` and restart Marinara. See the [Server Configuration Reference](../CONFIGURATION.md).
+
+The desktop app also keeps two things in its data folder that other installs keep elsewhere: the `.env` file with the server settings, and the log in `logs`.
 
 ## What is inside
 
@@ -61,9 +65,11 @@ Some setups give the key through the `ENCRYPTION_KEY` environment variable inste
 
 ## Copy your data from Android
 
-On Android, the data folder is in app storage that you cannot reach without root access, so you cannot copy it. Use **Settings → Data → Backup & restore → Download backup**. The `.zip` includes the `.encryption-key` file when one exists. See [Backing Up and Restoring Marinara](backup-and-restore.md).
+On Android, the data folder is in app storage that you cannot reach without root access, so you cannot copy it. This is true of the Android app and of Termux. Use **Settings → Data → Backup & restore → Download backup**. The `.zip` includes the `.encryption-key` file when one exists. See [Backing Up and Restoring Marinara](backup-and-restore.md).
 
 Automatic backups are saved in the same app storage. Uninstalling or resetting the app can remove them with the live data, so keep a copy somewhere else.
+
+To take your data from Termux into the Android app, see [Move your data over from Termux](../installation/android-app.md#move-your-data-over-from-termux).
 
 ## Related guides
 
