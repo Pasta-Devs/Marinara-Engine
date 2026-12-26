@@ -6279,6 +6279,15 @@ strong {
   transform: translate3d(100%, 0, 0);
 }
 
+/* #11698: the chat list keeps running in a closed sidebar and behind another panel, where the sign of a chat that is
+   being answered turned out of sight for the whole reply: about 6% of a core without hardware acceleration. AppShell
+   marks what nobody can see there inert, and that holds its loops until it shows again. */
+:is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *,
+:is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *::before,
+:is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *::after {
+  animation-play-state: paused !important;
+}
+
 /* #10021: a panel pulled by its header lifts out of the sidebar like a card, over the top bar, and its place shows as
    an empty socket (the sidebar has no surface of its own: its panel paints it). */
 .mari-shell-panel-slot:has(> [data-snap-float-pulling]) {
