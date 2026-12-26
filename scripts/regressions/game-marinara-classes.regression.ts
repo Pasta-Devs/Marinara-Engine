@@ -139,6 +139,12 @@ assert.deepEqual(asMender.stats, MARINARA_ARCHETYPE_BASES.mender.start);
     assert.equal(up.pools?.mp ?? 0, after.maxMp - before.maxMp, "max MP as the sheet shows it");
   }
   assert.equal(awardMarinaraXp(john, 1).levelUps.length, 0, "no level-up, no pools");
+  // The class alone grew: the row says so, and the character's level stays.
+  const classUp = awardMarinaraXp({ ...john, classXp: { ...john.classXp, [john.activeClass]: 99 } }, 1);
+  assert.equal(classUp.progression.level, john.level);
+  assert.equal(classUp.levelUps.length, 1);
+  assert.equal(classUp.levelUps[0]!.classOnly, true, "class-only growth is marked");
+  assert.equal(awardMarinaraXp({ ...john, xp: 99 }, 1).levelUps[0]!.classOnly, undefined);
 }
 
 // Level the Blade to class level 10, then promote: the promotion starts at its parent's class level

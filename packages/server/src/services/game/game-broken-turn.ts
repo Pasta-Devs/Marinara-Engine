@@ -1,8 +1,10 @@
 import type { GameBrokenTurn } from "@marinara-engine/shared";
 
-/** The engine's commands and tags, and markdown around them: what is left is what the player reads. */
+/** The engine's commands and tags, and markdown around them: what is left is what the player reads. A note or a
+ *  book the story hands over is read, so its words stay. */
 const words = (text: string) =>
   text
+    .replace(/\[(?:note|book):([^\]\n]*)\]/gi, " $1 ")
     .replace(/\[[^\]\n]*\]/g, "")
     .replace(/[*_\s]+/g, " ")
     .trim();
@@ -18,8 +20,8 @@ const SHORT_TURN = 1200;
 function stopsShort(text: string): boolean {
   const end = text.trimEnd();
   if (end.lastIndexOf("[") > end.lastIndexOf("]")) return true;
-  const told = end.replace(/(?:\s*\[[^\]\n]*\])+$/, "").replace(/[*_\s]+$/, "");
-  return !!told && !/[.!?…。！？"'”’»」』)—–-]$/.test(told);
+  const told = end.replace(/(?:\s*[*_]*\[[^\]\n]*\][*_]*)+$/, "").replace(/[*_\s]+$/, "");
+  return !!told && !/[.!?…。！？।॥؟۔"'”’»」』)—–-]$/u.test(told);
 }
 
 /**

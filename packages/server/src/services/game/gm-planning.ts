@@ -53,6 +53,13 @@ export function extractLeadingGmPlanning(text: string): LeadingPlanningExtractio
 
 /** A thought summary's bold title, always a doing: "**Analyzing current time and setting**". */
 const THOUGHT_TITLE = /^\s*\*\*\p{Lu}\p{L}+ing\b[^*\n\]"“”]{0,90}\*\*\s*$/u;
+/** Words ending in -ing that name a thing, a time or a place, which a scene's own title opens with ("**Evening**"). */
+const ING_NOUN =
+  /^\s*\*\*(?:morning|evening|spring|king|ring|thing|nothing|something|everything|anything|wedding|building|ceiling|clearing|landing|offering|feeling|beginning|ending|gathering|meeting|crossing|opening|string|wing|sting|darling|duckling|sibling|lightning|dwelling|lodging|stocking|awning|railing|evensong|herring|pudding|bunting|sapling|inkling|hireling|underling|viking|ling|ming|beijing|nanjing|chongqing|harbin)\b/i;
+/** How the paragraph under such a title opens: the summary is about its own doing ("I am assessing ...", "I've settled
+ *  on ...", "My focus is ..."), never a narrator saying where they are ("I am alone in the courtyard"). */
+const THOUGHT_START =
+  /^\s*(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am)\s+(?:now |currently |also |carefully )?\p{L}+ing\b|i(?:'ve|’ve| have)\s+(?:now |also |finally )?\p{L}+ed\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/iu;
 /** The words such a summary speaks in: "I am assessing ...", "I've settled on ...", "My focus is ...". */
 const THOUGHT_VOICE =
   /(?:^|[.!?]\s+)(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am|'ve|’ve| have|'ll|’ll| will)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/i;
@@ -61,8 +68,9 @@ const THOUGHT_VOICE =
  *  doing of the desk, about the writing itself, and nobody speaking: a story told in the first person stays. */
 const UNTITLED_THOUGHT =
   /^\s*(?:(?:now|next|so|currently),?\s+)?i(?:'m|’m| am)\s+(?:now |currently |also )?(?:verify|check|assess|analy[sz]|consider|review|evaluat|determin|calculat|plann|draft|craft|formulat|refin|focus|ensur|integrat|finali[sz]|structur|examin|process|interpret|defin|confirm|outlin|synthesi[sz]|construct)ing\b/i;
+/** Words only the desk uses. A story has guards with instructions, scenes and turns in the road, so those don't count. */
 const DESK_WORDS =
-  /\b(?:syntax|narrati(?:on|ve)|tags?|commands?|format(?:ting)?|player(?:['’]s)?|prompt|instructions?|context|mechanics?|resource adjustments?|scene|turn|output|response|json|parameters?|game state|guidelines?|constraints?)\b/i;
+  /\b(?:syntax|narration|tags?|commands?|formatting|prompt|(?:system|prompt|user|my) instructions|mechanics|resource adjustments?|json|parameters?|game state|guidelines?)\b/i;
 
 /**
  * A thinking model's summary sent as the reply itself (Gemini behind some relays: a bold "**Analyzing ...**" title,
@@ -80,12 +88,12 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
   while (at < paragraphs.length) {
     // The title may share its paragraph with the first line under it.
     const [title = "", ...under] = (paragraphs[at] ?? "").split("\n");
-    if (!THOUGHT_TITLE.test(title)) break;
+    if (!THOUGHT_TITLE.test(title) || ING_NOUN.test(title)) break;
     let end = at;
     if (under.join("").trim()) {
-      if (!THOUGHT_VOICE.test(under.join(" ").trim())) break;
+      if (!THOUGHT_START.test(under.join(" ").trim())) break;
     } else {
-      if (!THOUGHT_VOICE.test((paragraphs[at + 2] ?? "").trim())) break;
+      if (!THOUGHT_START.test((paragraphs[at + 2] ?? "").trim())) break;
       end = at + 2;
     }
     while (THOUGHT_VOICE.test((paragraphs[end + 2] ?? "").trim()) && !/["“”[]/.test(paragraphs[end + 2] ?? ""))

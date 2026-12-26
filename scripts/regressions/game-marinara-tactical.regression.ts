@@ -28,6 +28,7 @@ import {
   buildMarinaraPartyFighter,
   marinaraBasicAttack,
   marinaraHitNumbers,
+  MARINARA_VANISH_CRIT,
 } from "../../packages/shared/src/features/marinara-combat.js";
 import type { Combatant } from "../../packages/shared/src/types/game.js";
 import type { TacticalUnit } from "../../packages/shared/src/features/tactical-combat/types.js";
@@ -245,5 +246,14 @@ for (let seed = 100; seed < 112; seed++) if (playOut(fight(seed)).outcome === "v
   const damaging = (units[0]!.skills ?? []).filter((skill) => skill.estimate?.kind === "damage");
   assert.ok(damaging.length > 0, "the blade has a damage skill");
   for (const skill of damaging) assert.ok(skill.estimate!.odds?.foe, `${skill.name} carries odds against the foe`);
+  // After Vanish the next blow's crit bonus is in the forecast, and still waits for that blow.
+  const hidden = { ...blade, critNext: true };
+  const vanished = [unit("blade", "player"), unit("foe", "enemy")];
+  mirrorMarinaraUnits({ fighters: [hidden, foe] } as never, vanished, true);
+  assert.equal(
+    vanished[0]!.marinaraAttackOdds?.foe?.critChance,
+    Math.round(Math.min(100, rolled.critChance + MARINARA_VANISH_CRIT)),
+  );
+  assert.equal(hidden.critNext, true, "the forecast spends nothing");
 }
 console.log(`game-marinara-tactical: ok (party of 4 beat 3 standard foes in ${wins}/12)`);
