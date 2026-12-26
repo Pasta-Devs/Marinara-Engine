@@ -242,7 +242,7 @@ const DRY_RUN_FOOTER =
 const MARI_IN_SANDBOX_REFUSAL =
   "mari CLI commands cannot run inside the shell sandbox (its network access is denied, so the CLI cannot reach the server). Run the mari command by itself - no ; | && or redirection around it - so it uses the direct runtime, and pass --apply when you want the change saved.";
 /** Starts the line that says a shell command left a manifest in a library folder. */
-const LIBRARY_LEFTOVER_PREFIX = "Unreviewed sensitive file in a library folder, moved aside:";
+const LIBRARY_LEFTOVER_PREFIX = "Unreviewed sensitive file in a library folder:";
 // Guards read these on an output's first line only (see isDryRunResult, the read-back check and the
 // bash "Command: " header in isStagedSensitiveMutation).
 // Built per call: workspace-agent.service imports this module, so its constants are not set at load.
@@ -1138,7 +1138,7 @@ export class WorkspaceCommands {
       throw new Error(`${MARI_IN_SANDBOX_REFUSAL}\n\nOther parts of the line may have run:\n${output}`);
     }
     if (run.timedOut || run.exitCode !== 0) throw new Error(output);
-    // A manifest that was moved aside is not where the line wrote it, so the line does not count as applied.
+    // A manifest in a library folder does not stay as the line wrote it, so the line does not count as applied.
     if (stagedLines.some((line) => line.startsWith(LIBRARY_LEFTOVER_PREFIX))) {
       throw new Error(`${PACKAGE_STORE_WRITE_REFUSAL}\n\nOther parts of the line may have run:\n${output}`);
     }
@@ -1201,13 +1201,14 @@ export class WorkspaceCommands {
         // A command can make a library folder where there was none. A manifest it left there gets no approval card,
         // because an approval would write it there again. It is moved aside and not removed, so that what somebody
         // else wrote there meanwhile is not lost.
-        if (
-          hit.change === "created" &&
-          hit.afterContent !== null &&
-          isPackageStorePath(this.workspaceRoot, hit.absolutePath)
-        ) {
-          const aside = basename(await quarantineByRename(hit.absolutePath));
-          lines.push(`${LIBRARY_LEFTOVER_PREFIX} ${shownPath} is now ${aside} - ask the user to inspect it.`);
+        if (hit.change === "created" && isPackageStorePath(this.workspaceRoot, hit.absolutePath)) {
+          const aside = await quarantineByRename(hit.absolutePath).catch((err: unknown) => {
+            logger.error(err, "[mari] Could not move a leftover manifest in a library folder aside");
+            return null;
+          });
+          lines.push(
+            `${LIBRARY_LEFTOVER_PREFIX} ${shownPath} ${aside ? `was moved to ${basename(aside)}` : "could not be moved aside"} - ask the user to inspect it.`,
+          );
           continue;
         }
         if (hit.change === "created") {

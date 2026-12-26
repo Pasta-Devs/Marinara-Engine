@@ -609,16 +609,17 @@ try {
       name: "installed libraries: a manifest that appears in a new one during a command is kept aside, with no approval card",
       run: async () => {
         const waiting = service.getSecurityReviews().length;
-        const keptAside = (library: string) => {
+        const theirs = '{"name":"theirs"}';
+        const keptAside = (library: string, content = theirs) => {
           const names = readdirSync(join(workspace, library));
           assert.equal(names.length, 1, names.join(", "));
           assert.match(names[0]!, /^package\.json\.unreviewed-[0-9a-f]+$/u);
-          assert.equal(textOf(`${library}/${names[0]}`), '{"name":"theirs"}');
+          assert.equal(textOf(`${library}/${names[0]}`), content);
           assert.equal(service.getSecurityReviews().length, waiting);
           return names[0]!;
         };
         const snapshot = await snapshotSensitiveWorkspaceFiles(workspace);
-        put("fresh/node_modules/added/package.json", '{"name":"theirs"}');
+        put("fresh/node_modules/added/package.json", theirs);
         const { commands } = service as unknown as {
           commands: { revertAndStageSensitiveAftermath(before: typeof snapshot): Promise<string[]> };
         };
@@ -626,20 +627,44 @@ try {
         const aside = keptAside("fresh/node_modules/added");
         assert.equal(lines.length, 1, lines.join("\n"));
         assert.ok(lines[0]!.includes("fresh/node_modules/added/package.json") && lines[0]!.includes(aside), lines[0]);
+        // One that no card could show, because it is not text, is kept as well.
+        const beforeBinary = await snapshotSensitiveWorkspaceFiles(workspace);
+        mkdirSync(join(workspace, "binary/node_modules/added"), { recursive: true });
+        writeFileSync(join(workspace, "binary/node_modules/added/package.json"), Buffer.from([0xff, 0x00]));
+        await commands.revertAndStageSensitiveAftermath(beforeBinary);
+        keptAside("binary/node_modules/added", Buffer.from([0xff, 0x00]).toString("utf8"));
 
         // The command itself ends well, but her answer must not count it as applied.
         if (!getWorkspaceShellSandboxStatus().available) {
           console.log("No shell sandbox on this system; skipping the running command.");
           return;
         }
-        const running = run("bash", { command: "touch started; until [ -e go ]; do sleep 0.05; done", timeout: 60 });
-        while (!existsSync(join(workspace, "started"))) await new Promise((done) => setTimeout(done, 20));
-        put("other/node_modules/added/package.json", '{"name":"theirs"}');
-        put("go", "");
-        const { output, success } = await running;
-        assert.equal(success, false, output);
-        assert.ok(output.startsWith(PACKAGE_STORE_WRITE_REFUSAL), output);
-        assert.ok(output.includes(keptAside("other/node_modules/added")), output);
+        const during = async (meanwhile: () => void) => {
+          const running = run("bash", { command: "touch started; until [ -e go ]; do sleep 0.05; done", timeout: 60 });
+          while (!existsSync(join(workspace, "started"))) await new Promise((done) => setTimeout(done, 20));
+          meanwhile();
+          put("go", "");
+          const { output, success } = await running;
+          for (const name of ["started", "go"]) rmSync(join(workspace, name));
+          assert.equal(success, false, output);
+          assert.ok(output.startsWith(PACKAGE_STORE_WRITE_REFUSAL), output);
+          return output;
+        };
+        const moved = await during(() => put("other/node_modules/added/package.json", theirs));
+        assert.ok(moved.includes(keptAside("other/node_modules/added")), moved);
+        // Nor when it cannot be moved. The sandbox runs on POSIX only; root may write to a closed folder.
+        if (process.getuid?.() === 0) return;
+        const closed = join(workspace, "closed/node_modules/added");
+        try {
+          const stuck = await during(() => {
+            put("closed/node_modules/added/package.json", theirs);
+            chmodSync(closed, 0o555);
+          });
+          assert.match(stuck, /closed\/node_modules\/added\/package\.json could not be moved aside/u);
+          assert.equal(service.getSecurityReviews().length, waiting);
+        } finally {
+          if (existsSync(closed)) chmodSync(closed, 0o755);
+        }
       },
     },
     {
