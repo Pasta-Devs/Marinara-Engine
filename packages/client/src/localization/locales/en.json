@@ -10981,6 +10981,7 @@
   "ui.app.oldInstall.getDocker": "Set up Docker",
   "ui.app.oldInstall.moveData": "How to move your data",
   "ui.app.oldInstall.pickFile": "On the download page, pick the file ending in {{file}}.",
+  "ui.app.oldInstall.pickLinuxFile": "On the download page, pick the file ending in {{deb}} on Ubuntu and Debian, or {{appImage}} on other systems.",
   "ui.app.oldInstall.switchToAndroid": "Updates for this way of installing end after version 3.0, so please switch to the Android app. Your data moves with you.",
   "ui.app.oldInstall.switchToDesktop": "Updates for this way of installing end after version 3.0, so please switch to the desktop app on the computer that runs Marinara. Your data moves with you.",
   "ui.app.oldInstall.switchToDocker": "Updates for this way of installing end after version 3.0, and there is no desktop app for this computer's processor, so please switch to Docker. Your data moves with you.",

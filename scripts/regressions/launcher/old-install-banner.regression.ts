@@ -74,7 +74,10 @@ try {
         assert.match(html, /pick the file ending in windows-x64\.exe/u);
         assert.ok(html.includes('href="https://github.com/Pasta-Devs/Marinara-Engine/releases/latest"'));
         assert.ok(html.includes(`href="${GUIDE}"`));
-        assert.match(started("start.sh", "linux", "x64"), /linux-x64\.deb \/ linux-x64\.AppImage/u);
+        assert.match(
+          started("start.sh", "linux", "x64"),
+          /linux-x64\.deb on Ubuntu and Debian, or linux-x64\.AppImage/u,
+        );
       },
     },
     {

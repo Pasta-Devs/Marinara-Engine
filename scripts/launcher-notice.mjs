@@ -56,9 +56,11 @@ export function launcherNotice({ launcher, version, retired = false, platform = 
     app === "android"
       ? "the Android app, the iPhone app, the desktop app and Docker"
       : "the desktop app, the Android app, the iPhone app and Docker";
+  // The guide's own advice (docs/installation/desktop-app.md): on Ubuntu 24.04 the AppImage runs without its sandbox.
+  const file = files.length > 1 ? `${files[0]} on Ubuntu and Debian, or ${files[1]} on other systems` : files[0];
   const getIt = {
     android: "Get the Android app:",
-    desktop: `Get the desktop app for ${SYSTEMS[platform]}, the file ending in ${files.join(" or ")}:`,
+    desktop: `Get the desktop app for ${SYSTEMS[platform]}, the file ending in ${file}:`,
     docker: "There is no desktop app for this processor. Get Marinara with Docker:",
   }[app];
   const rule = "=".repeat(COLUMNS - 2);

@@ -14,6 +14,7 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launcherNotice, launcherReplacement, MOVE_GUIDE_URL } from "../../launcher-notice.mjs";
 import { LAUNCHERS, targetSupportsLauncher } from "../../protect-launcher-data.mjs";
+import { runNamedCases } from "../fixtures/named-cases.ts";
 import { installerName } from "../../../desktop/updates.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -27,66 +28,73 @@ const COMPUTERS = [
   ["darwin", "x64", ["dmg"]],
   ["linux", "x64", ["deb", "AppImage"]],
 ];
-for (const retired of [false, true]) {
-  const notices = [
-    launcherNotice({ launcher: "start-termux.sh", version: "3.0.0", retired, platform: "android", arch: "arm64" }),
-    launcherNotice({ launcher: "start.sh", version: "3.0.0", retired, platform: "linux", arch: "arm64" }),
-    ...COMPUTERS.map(([platform, arch]) =>
-      launcherNotice({
-        launcher: platform === "win32" ? "start.bat" : "start.sh",
-        version: "3.0.0",
-        retired,
-        platform,
-        arch,
-      }),
-    ),
-  ];
-  for (const lines of notices) {
-    for (const line of lines) {
-      if (!line.startsWith("  https://")) assert.ok(line.length <= 40, `"${line}" is wider than a phone's terminal`);
-      assert.match(line, /^[\x20-\x7e]*$/u, "a Windows console may not have other characters");
+function checkNotices() {
+  for (const retired of [false, true]) {
+    const notices = [
+      launcherNotice({ launcher: "start-termux.sh", version: "3.0.0", retired, platform: "android", arch: "arm64" }),
+      launcherNotice({ launcher: "start.sh", version: "3.0.0", retired, platform: "linux", arch: "arm64" }),
+      ...COMPUTERS.map(([platform, arch]) =>
+        launcherNotice({
+          launcher: platform === "win32" ? "start.bat" : "start.sh",
+          version: "3.0.0",
+          retired,
+          platform,
+          arch,
+        }),
+      ),
+    ];
+    for (const lines of notices) {
+      for (const line of lines) {
+        if (!line.startsWith("  https://")) assert.ok(line.length <= 40, `"${line}" is wider than a phone's terminal`);
+        assert.match(line, /^[\x20-\x7e]*$/u, "a Windows console may not have other characters");
+      }
+      const text = lines.join(" ").replace(/\s+/gu, " ");
+      assert.match(text, /Marinara Engine is an app now\. Please switch to it\./u);
+      assert.match(text, /desktop app/u);
+      assert.match(text, /Android app/u);
+      assert.match(text, /iPhone app/u);
+      assert.match(text, /Docker/u);
+      assert.match(text, /Your data moves with you\./u);
+      assert.ok(text.includes(MOVE_GUIDE_URL));
+      if (retired) assert.match(text, /no longer run from start[^ ]* so this copy stays on version 3\.0\.0/u);
+      else assert.match(text, /Updates for this way of installing end after version 3\.0\./u);
     }
-    const text = lines.join(" ").replace(/\s+/gu, " ");
-    assert.match(text, /Marinara Engine is an app now\. Please switch to it\./u);
-    assert.match(text, /desktop app/u);
-    assert.match(text, /Android app/u);
-    assert.match(text, /iPhone app/u);
-    assert.match(text, /Docker/u);
-    assert.match(text, /Your data moves with you\./u);
-    assert.ok(text.includes(MOVE_GUIDE_URL));
-    if (retired) assert.match(text, /no longer run from start[^ ]* so this copy stays on version 3\.0\.0/u);
-    else assert.match(text, /Updates for this way of installing end after version 3\.0\./u);
+    const [phone] = notices.map((lines) => lines.join(" "));
+    assert.ok(phone.indexOf("Android app") < phone.indexOf("desktop app"), "Termux names the Android app first");
   }
-  const [phone] = notices.map((lines) => lines.join(" "));
-  assert.ok(phone.indexOf("Android app") < phone.indexOf("desktop app"), "Termux names the Android app first");
-}
-for (const [platform, arch, extensions] of COMPUTERS) {
-  const { files } = launcherReplacement("start.sh", platform, arch);
-  const released = extensions.map((extension) => installerName("3.1.0", extension, platform, arch));
-  assert.equal(files.length, released.length);
-  files.forEach((file, index) => assert.ok(released[index].endsWith(`-${file}`), `${released[index]} ends in ${file}`));
+  for (const [platform, arch, extensions] of COMPUTERS) {
+    const { files } = launcherReplacement("start.sh", platform, arch);
+    const released = extensions.map((extension) => installerName("3.1.0", extension, platform, arch));
+    assert.equal(files.length, released.length);
+    files.forEach((file, index) =>
+      assert.ok(released[index].endsWith(`-${file}`), `${released[index]} ends in ${file}`),
+    );
+  }
 }
 
 // ── The start scripts' own files ──
 
-for (const name of LAUNCHERS) {
-  assert.ok(
-    !launcherBytes(name).includes("MARINARA_LAUNCHER_RETIRED"),
-    `${name} still starts the Engine, so it must not carry the marker that makes other installs refuse this version`,
-  );
-}
 // cmd.exe reads a batch file by byte position. The block that moves the checkout ends at this byte in every start.bat
 // since 2.4.4, so a run that updates from one of them goes on at this byte of the new file.
 const START_BAT_RESUMES_AT = 9811;
-const startBat = launcherBytes("start.bat").toString("utf8").replace(/\r?\n/gu, "\r\n");
-assert.equal(
-  Buffer.from(startBat)
-    .subarray(START_BAT_RESUMES_AT - 2)
-    .toString("utf8")
-    .split("\r\n")[1],
-  'if not "!UPDATED_TO_TARGET!"=="1" (',
-  "start.bat: keep the byte count above the end of the update, or the run that updates goes on inside another line",
-);
+
+function checkStartScripts() {
+  for (const name of LAUNCHERS) {
+    assert.ok(
+      !launcherBytes(name).includes("MARINARA_LAUNCHER_RETIRED"),
+      `${name} still starts the Engine, so it must not carry the marker that makes other installs refuse this version`,
+    );
+  }
+  const startBat = launcherBytes("start.bat").toString("utf8").replace(/\r?\n/gu, "\r\n");
+  assert.equal(
+    Buffer.from(startBat)
+      .subarray(START_BAT_RESUMES_AT - 2)
+      .toString("utf8")
+      .split("\r\n")[1],
+    'if not "!UPDATED_TO_TARGET!"=="1" (',
+    "start.bat: keep the byte count above the end of the update, or the run that updates goes on inside another line",
+  );
+}
 
 // ── A made-up project with the real start scripts ──
 
@@ -261,44 +269,46 @@ try {
 
   // ── The guard ──
 
-  for (const launcher of LAUNCHERS) {
-    const supports = (targetRef) => targetSupportsLauncher({ root: project, targetRef, launcher });
-    assert.equal(supports(before), true, "a target from before this change has the file and no marker");
-    assert.equal(supports(ordinary), true);
-    assert.equal(supports(deleted), false, "a target without the file cannot be started");
-    assert.equal(supports(stubs), false, "a stub with the marker only says where to go");
-    assert.equal(supports("staging"), false, "a channel's name works as well as a commit");
-    assert.equal(supports("0123456789abcdef0123456789abcdef01234567"), null, "a git failure is not 'gone'");
-  }
+  const checkGuard = () => {
+    for (const launcher of LAUNCHERS) {
+      const supports = (targetRef) => targetSupportsLauncher({ root: project, targetRef, launcher });
+      assert.equal(supports(before), true, "a target from before this change has the file and no marker");
+      assert.equal(supports(ordinary), true);
+      assert.equal(supports(deleted), false, "a target without the file cannot be started");
+      assert.equal(supports(stubs), false, "a stub with the marker only says where to go");
+      assert.equal(supports("staging"), false, "a channel's name works as well as a commit");
+      assert.equal(supports("0123456789abcdef0123456789abcdef01234567"), null, "a git failure is not 'gone'");
+    }
 
-  const storage = join(temporary, "format-1000");
-  write(storage, "manifest.json", JSON.stringify({ version: 1000 }));
-  const checkTarget = (targetRef, env = {}) => {
-    const result = spawnSync(
-      process.execPath,
-      [join(project, "scripts/protect-launcher-data.mjs"), "check-target", targetRef],
-      {
-        cwd: project,
-        env: { ...environment, ...env },
-        encoding: "utf8",
-      },
-    );
-    return { status: result.status, output: `${result.stdout}${result.stderr}` };
+    const storage = join(temporary, "format-1000");
+    write(storage, "manifest.json", JSON.stringify({ version: 1000 }));
+    const checkTarget = (targetRef, env = {}) => {
+      const result = spawnSync(
+        process.execPath,
+        [join(project, "scripts/protect-launcher-data.mjs"), "check-target", targetRef],
+        {
+          cwd: project,
+          env: { ...environment, ...env },
+          encoding: "utf8",
+        },
+      );
+      return { status: result.status, output: `${result.stdout}${result.stderr}` };
+    };
+    const named = { MARINARA_LAUNCHER: "start.sh" };
+    assert.equal(checkTarget(ordinary, named).status, 0);
+    for (const target of [deleted, stubs]) {
+      const refused = checkTarget(target, named);
+      assert.equal(refused.status, 3);
+      assert.match(refused.output, /Not updating/u);
+      assert.match(refused.output, /longer run from start\.sh/u);
+      assert.equal(checkTarget(target).status, 0, "the installers and the Termux APK name no start script");
+      assert.equal(checkTarget(target, { MARINARA_LAUNCHER: "start-local.bat" }).status, 0);
+      assert.equal(checkTarget(target, { ...named, FILE_STORAGE_DIR: storage }).status, 2, "older storage comes first");
+    }
+    const unreadable = checkTarget("0123456789abcdef0123456789abcdef01234567", named);
+    assert.equal(unreadable.status, 1);
+    assert.match(unreadable.output, /Could not verify/u);
   };
-  const named = { MARINARA_LAUNCHER: "start.sh" };
-  assert.equal(checkTarget(ordinary, named).status, 0);
-  for (const target of [deleted, stubs]) {
-    const refused = checkTarget(target, named);
-    assert.equal(refused.status, 3);
-    assert.match(refused.output, /Not updating/u);
-    assert.match(refused.output, /longer run from start\.sh/u);
-    assert.equal(checkTarget(target).status, 0, "the installers and the Termux APK name no start script");
-    assert.equal(checkTarget(target, { MARINARA_LAUNCHER: "start-local.bat" }).status, 0);
-    assert.equal(checkTarget(target, { ...named, FILE_STORAGE_DIR: storage }).status, 2, "older storage comes first");
-  }
-  const unreadable = checkTarget("0123456789abcdef0123456789abcdef01234567", named);
-  assert.equal(unreadable.status, 1);
-  assert.match(unreadable.output, /Could not verify/u);
 
   // ── The real start scripts ──
 
@@ -314,7 +324,7 @@ try {
     return folder;
   };
 
-  for (const launcher of process.platform === "win32" ? ["start.bat"] : ["start.sh", "start-termux.sh"]) {
+  const checkStart = (launcher) => {
     const noticeAt = (output, retired) => {
       const notice = launcherNotice({ launcher, version: "3.0.0", retired }).join("\n");
       const at = output.indexOf(notice);
@@ -341,7 +351,17 @@ try {
       noticeAt(output, true);
       assert.equal(git(refusing, "rev-parse", "HEAD"), first, `${launcher} must keep the version it has`);
     }
-  }
+  };
+
+  await runNamedCases([
+    { name: "the notice fits a phone's terminal and names the files a release has", run: checkNotices },
+    { name: "the start scripts carry no marker, and start.bat keeps its place", run: checkStartScripts },
+    { name: "the guard refuses a target without the start script", run: checkGuard },
+    ...(process.platform === "win32" ? ["start.bat"] : ["start.sh", "start-termux.sh"]).map((launcher) => ({
+      name: `${launcher} prints the notice, updates, and stays when the target dropped it`,
+      run: () => checkStart(launcher),
+    })),
+  ]);
 } finally {
   rmSync(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

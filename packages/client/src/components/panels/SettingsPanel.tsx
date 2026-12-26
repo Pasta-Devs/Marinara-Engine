@@ -7264,6 +7264,8 @@ function AdvancedSettings() {
         toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
       }
       void qc.invalidateQueries({ queryKey: accessKeys.status });
+      // Only the owner is told which start script runs the server.
+      void qc.invalidateQueries({ queryKey: appUpdateKeys.channel });
     },
   });
 

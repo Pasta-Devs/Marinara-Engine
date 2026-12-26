@@ -46,6 +46,7 @@ export function useOldInstallBanner(): AppBannerCandidate | null {
   const { t: localizeUi } = useUiTranslation();
   const launcher = useUpdateChannel().data?.launcher;
   if (!launcher) return null;
+  const [file, otherLinuxFile] = launcher.files;
   return {
     id: `old-install:${APP_VERSION}`,
     severity: "warning",
@@ -54,7 +55,9 @@ export function useOldInstallBanner(): AppBannerCandidate | null {
     body: (
       <>
         {localizeUi(BODY_KEYS[launcher.app])}{" "}
-        {launcher.files.length > 0 && localizeUi("ui.app.oldInstall.pickFile", { file: launcher.files.join(" / ") })}
+        {otherLinuxFile
+          ? localizeUi("ui.app.oldInstall.pickLinuxFile", { deb: file, appImage: otherLinuxFile })
+          : file && localizeUi("ui.app.oldInstall.pickFile", { file })}
       </>
     ),
     actions: (
