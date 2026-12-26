@@ -41,8 +41,10 @@ import {
   workspacePathAccessPolicy,
 } from "../../../packages/server/src/services/professor-mari/workspace-change-review.service.js";
 import {
+  isStagedSensitiveMutation,
   ProfessorMariWorkspaceService,
   shellEmbedsMariWrite,
+  type WorkspaceCommandResult,
   workspaceCommandProtocolPrompt,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
@@ -62,7 +64,7 @@ function mariIn(workspace: string) {
       signal: AbortSignal,
       trace: unknown[],
       onEvent: () => void,
-    ): Promise<{ output: string; success: boolean }>;
+    ): Promise<WorkspaceCommandResult>;
   };
   let commandId = 0;
   const run = (name: string, args: Record<string, unknown>) =>
@@ -608,7 +610,7 @@ try {
     {
       name: "installed libraries: a manifest that appears in a new one during a command is kept aside, with no approval card",
       run: async () => {
-        const waiting = service.getSecurityReviews().length;
+        let waiting = service.getSecurityReviews().length;
         const theirs = '{"name":"theirs"}';
         const keptAside = (library: string, content = theirs) => {
           const names = readdirSync(join(workspace, library));
@@ -644,14 +646,23 @@ try {
           while (!existsSync(join(workspace, "started"))) await new Promise((done) => setTimeout(done, 20));
           meanwhile();
           put("go", "");
-          const { output, success } = await running;
+          const result = await running;
           for (const name of ["started", "go"]) rmSync(join(workspace, name));
-          assert.equal(success, false, output);
-          assert.ok(output.startsWith(PACKAGE_STORE_WRITE_REFUSAL), output);
-          return output;
+          assert.equal(result.success, false, result.output);
+          assert.ok(result.output.startsWith(PACKAGE_STORE_WRITE_REFUSAL), result.output);
+          return result;
         };
         const moved = await during(() => put("other/node_modules/added/package.json", theirs));
-        assert.ok(moved.includes(keptAside("other/node_modules/added")), moved);
+        assert.ok(moved.output.includes(keptAside("other/node_modules/added")), moved.output);
+        assert.equal(isStagedSensitiveMutation(moved), false);
+        // A manifest of the source beside it gets its card, and her answer still counts that one as waiting.
+        const mixed = await during(() => {
+          put("mixed/package.json", theirs);
+          put("mixed/node_modules/added/package.json", theirs);
+        });
+        waiting += 1;
+        keptAside("mixed/node_modules/added");
+        assert.equal(isStagedSensitiveMutation(mixed), true, mixed.output);
         // Nor when it cannot be moved. The sandbox runs on POSIX only; root may write to a closed folder.
         if (process.getuid?.() === 0) return;
         const closed = join(workspace, "closed/node_modules/added");
@@ -660,7 +671,7 @@ try {
             put("closed/node_modules/added/package.json", theirs);
             chmodSync(closed, 0o555);
           });
-          assert.match(stuck, /closed\/node_modules\/added\/package\.json could not be moved aside/u);
+          assert.match(stuck.output, /closed\/node_modules\/added\/package\.json could not be moved aside/u);
           assert.equal(service.getSecurityReviews().length, waiting);
         } finally {
           if (existsSync(closed)) chmodSync(closed, 0o755);

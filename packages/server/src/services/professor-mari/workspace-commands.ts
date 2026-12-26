@@ -71,7 +71,6 @@ import {
   INSTALLED_APP_COMMAND_REFUSAL,
   isPackageManagerMutationCommand,
   isPackageStorePath,
-  PACKAGE_STORE_WRITE_REFUSAL,
   SOURCE_MODE_CHECK_REFUSAL,
   SOURCE_MODE_DEPENDENCY_REFUSAL,
   WorkspaceChangeReviewService,
@@ -84,6 +83,7 @@ import {
   COMMAND_OUTPUT_LIMIT,
   DEFAULT_BASH_TIMEOUT_SECONDS,
   APP_DATA_DRY_RUN_SENTINEL,
+  LIBRARY_LEFTOVER_HEADER,
   MARI_DRY_RUN_SENTINEL,
   MAX_BASH_TIMEOUT_SECONDS,
   MAX_PARALLEL_READONLY_COMMANDS,
@@ -1140,7 +1140,7 @@ export class WorkspaceCommands {
     if (run.timedOut || run.exitCode !== 0) throw new Error(output);
     // A manifest in a library folder does not stay as the line wrote it, so the line does not count as applied.
     if (stagedLines.some((line) => line.startsWith(LIBRARY_LEFTOVER_PREFIX))) {
-      throw new Error(`${PACKAGE_STORE_WRITE_REFUSAL}\n\nOther parts of the line may have run:\n${output}`);
+      throw new Error(`${LIBRARY_LEFTOVER_HEADER}${output}`);
     }
     return output;
   }
