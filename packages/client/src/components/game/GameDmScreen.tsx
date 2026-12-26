@@ -62,6 +62,8 @@ interface GameDmScreenProps {
   onClose?: () => void;
   onOpenSettings?: () => void;
   onOpenFull?: () => void;
+  /** Switch a side panel between its narrow and wide size. */
+  onToggleWide?: () => void;
 }
 
 const BUTTON =
@@ -118,6 +120,7 @@ export function GameDmScreen({
   onClose,
   onOpenSettings,
   onOpenFull,
+  onToggleWide,
 }: GameDmScreenProps) {
   const { t } = useTranslation();
   const updateChatMetadata = useUpdateChatMetadata();
@@ -605,6 +608,11 @@ export function GameDmScreen({
       <div className="flex flex-col gap-3">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">{scene}</div>
+          {onToggleWide && (
+            <button type="button" className={cn(BUTTON, "shrink-0")} aria-pressed={!!wide} onClick={onToggleWide}>
+              {t(wide ? "game.dm.screen.narrow" : "game.dm.screen.wide")}
+            </button>
+          )}
           {onOpenFull && (
             <button type="button" className={cn(BUTTON, "shrink-0")} onClick={onOpenFull}>
               <Maximize2 size={12} aria-hidden="true" />

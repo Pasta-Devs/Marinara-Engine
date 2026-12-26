@@ -22,6 +22,8 @@ interface GameDmPanelProps {
   wide?: boolean;
   /** Open the DM screen over the whole game. */
   onOpenFull?: () => void;
+  /** Switch the panel between narrow and wide. */
+  onToggleWide?: () => void;
 }
 
 /** The game's DM panel: the DM screen (the game at a glance, one-tap moves, private notes), and who runs the game
@@ -34,6 +36,7 @@ export function GameDmPanel({
   notes = "",
   wide,
   onOpenFull,
+  onToggleWide,
 }: GameDmPanelProps) {
   const { t } = useTranslation();
   const updateChatMetadata = useUpdateChatMetadata();
@@ -90,6 +93,7 @@ export function GameDmPanel({
           notes={notes}
           onOpenSettings={() => setView("settings")}
           onOpenFull={onOpenFull}
+          onToggleWide={onToggleWide}
         />
       ) : (
         <>
