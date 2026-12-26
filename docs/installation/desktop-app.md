@@ -184,9 +184,55 @@ The desktop app answers only its own computer, unless the `HOST` line in its `.e
 
 **Settings → Advanced → Access** then shows the address for your phone and a QR code of it.
 
+## Let Professor Mari change Marinara's own code
+
+Source mode is for people who want [Professor Mari](../home/professor-mari.md) to change how Marinara itself works. The app then runs Marinara from a copy of its source, the files that the program is built from, and she can edit that copy. You need it for nothing else. It is off until you turn it on.
+
+Before you start, check that the disk with the app's folder has 4 GB free. About 2.5 GB of that stays in use.
+
+### Turn on source mode
+
+1. In the app's own window, open **Settings → Advanced → Source mode**. The section does not show in a browser.
+2. Turn on **Run Marinara Engine from its source**. The app asks **Turn on source mode?** and says what it downloads.
+3. Click **Accept**. The app downloads nothing before that, and **Decline** changes nothing.
+4. Wait. The app downloads the source from GitHub and its libraries from the npm registry, a public store for program libraries, about 650 MB in all. Then it builds the copy. This can take ten minutes or more. Marinara keeps running meanwhile, and **Cancel** in the progress window stops it.
+5. When it is done, Marinara restarts, which cuts off a reply it is writing. The section then says **On. Marinara Engine runs from the copy of its source.**
+
+Your characters, chats and settings stay the same. Both versions use the same data folder.
+
+If it did not work, the app says why, and Marinara goes on with its built-in version. Turn the switch on again to go on from there.
+
+### Turn it on through Professor Mari
+
+Ask Professor Mari for a change to Marinara's own code, such as another color for a button. The app shows the same question on the computer it runs on, with her reason above it. Click **Accept** or **Decline**.
+
+She does not go on by herself after the restart. Write to her again when Marinara is back. After **Decline**, her requests show no new question for ten minutes. The switch in **Settings** works at once.
+
+### Build the copy after a change
+
+A change in the copy takes effect after the app has built it again. Professor Mari starts the build herself when she has changed something. After a change of your own, click **Build again** in **Settings → Advanced → Source mode**.
+
+**Settings → Advanced → Source mode** shows where the copy is. It is in the `source` folder, next to `desktop-settings.json` (see [Find your data and settings](#find-your-data-and-settings)). It is not part of your data folder, so a backup does not include it.
+
+### If a build fails
+
+The app says what failed and runs its built-in version. Source mode stays on, and nothing in the copy is deleted. The same happens when a changed copy stops right after it starts.
+
+- Ask Professor Mari to repair the change. She can read what failed and still reaches the copy.
+- Or undo the change in the copy, then click **Build again**.
+
+The app refuses a change that would save your data in a way that its built-in version cannot read. Marinara then keeps running as before.
+
+### Turn off source mode
+
+1. Turn off **Run Marinara Engine from its source** in **Settings → Advanced → Source mode**.
+2. Click **Accept**. Marinara restarts and runs its built-in version.
+
+The copy stays on the disk with its changes, and the app uses it again when you turn source mode on. To free the space, turn source mode off, then delete the `source` folder.
+
 ## What differs from running from source
 
-- **Professor Mari** cannot read or change program files, run shell commands or install libraries. The app has no program files for her to change. She still creates and edits characters, personas, lorebooks and presets.
+- **Professor Mari** cannot read or change program files, run shell commands or install libraries. The app has no program files for her to change until you turn on [source mode](#let-professor-mari-change-marinaras-own-code). She still creates and edits characters, personas, lorebooks and presets.
 - **Claude (Subscription)** has a **Sign in** button while Claude Code, the program behind it, is not signed in. The button shows only in the app's own window, not in a browser.
 - **Claude Code** is not part of the app. Marinara uses the one on your computer when it is new enough. Otherwise it downloads its own copy the first time you test or use the account. See [When Marinara downloads Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
 - **On a Mac with an Intel processor**, the small local models for Memory Recall, speech to text, voices and the avatar mood reader do not run. For the first three, you can use an account for a service instead.
