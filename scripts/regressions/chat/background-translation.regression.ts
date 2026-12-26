@@ -238,50 +238,87 @@ try {
     ["low", 9216],
     ["high", 16384],
   ] as const;
-  // Sonnet's answer is lowered to fit its thinking under its cap. A fallback with nothing saved gets the whole limit,
-  // and no level when the cap left none for Sonnet either. A Sonnet fallback stays under its own cap, whether the level
-  // is the main connection's or its own. An Opus 5.6 fallback keeps Medium's room at Low, as a main connection does.
+  // Each limit is worked out for the connection that answers: the saved Max Tokens, that connection's own cap, and room
+  // for its thinking. A main connection's cap leaves a fallback's limit alone. When a cap left no level for Sonnet, the
+  // fallback gets none either.
   const sonnet = { provider: "anthropic", model: "claude-sonnet-4-6" } as const;
   const sonnet45 = { provider: "anthropic", model: "claude-sonnet-4-5" } as const;
+  const opus56 = { provider: "anthropic", model: opus } as const;
+  const low = { reasoningEffort: "low" };
+  const cap = (maxTokensOverride: number) => ({ maxTokensOverride });
   const fallback = [
     [
       "Sonnet 4.6, cap 5000, to 2.5 Flash",
-      { ...sonnet, maxTokensOverride: 5000 },
+      { ...sonnet, ...cap(5000) },
+      high,
+      [4998, "high"],
       flash,
       null,
-      [4998, "high"],
-      5000,
-      true,
+      [13192, 9096],
     ],
     [
       "Sonnet 4.6, cap 1024, to 2.5 Flash",
-      { ...sonnet, maxTokensOverride: 1024 },
+      { ...sonnet, ...cap(1024) },
+      high,
+      [1024, undefined],
       flash,
       null,
       [1024, undefined],
-      1024,
-      false,
     ],
     [
-      "2.5 Flash, Low, to Opus 5.6",
-      { ...flash, level: "low" },
-      { provider: "anthropic", model: opus },
-      null,
-      5120,
-      10240,
-      true,
+      "Sonnet 4.6, saved above cap 4096, to 2.5 Flash",
+      { ...sonnet, ...cap(4096) },
+      { ...high, ...max8192 },
+      [4095, "high"],
+      flash,
+      effortOff,
+      [8192, undefined],
     ],
-    ["2.5 Flash to Sonnet 4.6, cap 5000", flash, { ...sonnet, maxTokensOverride: 5000 }, null, 12288, 4998, true],
-    ["2.5 Flash to Sonnet 4.6, cap 1024", flash, { ...sonnet, maxTokensOverride: 1024 }, null, 12288, 1024, false],
-    ["2.5 Flash to Sonnet 4.5, cap 5000", flash, { ...sonnet45, maxTokensOverride: 5000 }, null, 12288, 5000, true],
+    [
+      "2.5 Flash, saved above cap 4096, to Sonnet 4.6",
+      { ...flash, ...cap(4096) },
+      { ...low, ...max8192 },
+      [4096, 1024],
+      sonnet,
+      null,
+      [9216, "low"],
+    ],
+    ["2.5 Flash, Low, to Opus 5.6", flash, low, [5120, 1024], opus56, null, [9216, "low"]],
+    [
+      "2.5 Flash to Sonnet 4.6, cap 5000",
+      flash,
+      high,
+      [12288, 8192],
+      { ...sonnet, ...cap(5000) },
+      null,
+      [4998, "high"],
+    ],
+    [
+      "2.5 Flash to Sonnet 4.6, cap 1024",
+      flash,
+      high,
+      [12288, 8192],
+      { ...sonnet, ...cap(1024) },
+      null,
+      [1024, undefined],
+    ],
+    [
+      "2.5 Flash to Sonnet 4.5, cap 5000",
+      flash,
+      high,
+      [12288, 8192],
+      { ...sonnet45, ...cap(5000) },
+      null,
+      [5000, 2500],
+    ],
     [
       "2.5 Flash to Sonnet 4.6, cap 5000, own settings",
       flash,
-      { ...sonnet, maxTokensOverride: 5000 },
+      high,
+      [12288, 8192],
+      { ...sonnet, ...cap(5000) },
       { reasoningEffort: "maximum", ...max8192 },
-      12288,
-      4998,
-      true,
+      [4998, "max"],
     ],
   ] as const;
   try {
@@ -332,43 +369,46 @@ try {
           });
         },
       })),
-      ...fallback.map(([name, main, backup, backupDefaults, mainRequest, maxTokens, thinks]) => ({
+      ...fallback.map(([name, main, mainDefaults, mainRequest, backup, backupDefaults, backupRequest]) => ({
         name: `Fallback, ${name}`,
         run: async () => {
           const connections = createConnectionsStorage(db);
-          const add = (fields: Omit<typeof main, "level"> | typeof backup, fallbackForMain: boolean) =>
-            connections.create({
+          const add = async (
+            fields: typeof main | typeof backup,
+            defaults: Record<string, unknown> | null,
+            fallbackForMain: boolean,
+          ) => {
+            const added = await connections.create({
               name,
               apiKey: "fixture",
               baseUrl: fields.provider === "google" ? provider.origin : `${provider.origin}/v1`,
               ...fields,
               fallbackForMain,
             });
-          const limit = (sent: Record<string, any>) => sent.max_tokens ?? sent.generationConfig.maxOutputTokens;
-          const fallbackConnection = await add(backup, true);
-          if (backupDefaults) await connections.updateDefaultParameters(fallbackConnection.id, backupDefaults);
-          const { level: reasoningEffort = "high", ...mainFields } = { level: undefined, ...main };
-          const mainConnection = await add(mainFields, false);
-          await connections.updateDefaultParameters(mainConnection.id, { reasoningEffort });
+            if (defaults) await connections.updateDefaultParameters(added.id, defaults);
+            return added.id;
+          };
+          const limitAndLevel = (sent: Record<string, any>) => {
+            const google = sent.generationConfig;
+            return google
+              ? [google.maxOutputTokens, google.thinkingConfig?.thinkingBudget]
+              : [sent.max_tokens, sent.output_config?.effort ?? sent.thinking?.budget_tokens];
+          };
+          const fallbackId = await add(backup, backupDefaults, true);
+          const connectionId = await add(main, mainDefaults, false);
           failingModel = main.model;
           try {
             const response = await translateApp.inject({
               method: "POST",
               url: "/api/translate/",
-              payload: { provider: "ai", connectionId: mainConnection.id, text: "A long reply.", targetLanguage: "pl" },
+              payload: { provider: "ai", connectionId, text: "A long reply.", targetLanguage: "pl" },
             });
             assert.equal(response.statusCode, 200, response.body);
           } finally {
             failingModel = "";
-            await connections.remove(fallbackConnection.id);
+            await connections.remove(fallbackId);
           }
-          const [toMain, toFallback] = requests.slice(-2);
-          assert.deepEqual(
-            typeof mainRequest === "number" ? limit(toMain!) : [limit(toMain!), toMain!.output_config?.effort],
-            mainRequest,
-          );
-          assert.equal(limit(toFallback!), maxTokens);
-          assert.equal(!!(toFallback!.thinking ?? toFallback!.generationConfig?.thinkingConfig), thinks);
+          assert.deepEqual(requests.slice(-2).map(limitAndLevel), [mainRequest, backupRequest]);
         },
       })),
     ]);
