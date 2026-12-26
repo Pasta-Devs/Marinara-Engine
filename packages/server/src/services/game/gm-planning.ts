@@ -25,6 +25,18 @@ export interface LeadingPlanningExtraction {
  * leaves empty content for the caller's normal no-output handling; the first non-plan paragraph stays behind.
  */
 export function extractLeadingGmPlanning(text: string): LeadingPlanningExtraction {
+  // Commands the turn opened with ("[world: ...][place: ...]**Assessing ...**") stay with the reply.
+  const commands = /^\s*(?:\[[a-z_]+:[^\]\n]*\]\s*)+/.exec(text)?.[0];
+  if (commands) {
+    const behind = extractThoughtSummary(text.slice(commands.length));
+    if (!behind.planning) return { content: text, planning: "" };
+    return { content: `${commands.trim()}${behind.content ? `\n\n${behind.content}` : ""}`, planning: behind.planning };
+  }
+  const summary = extractThoughtSummary(text);
+  if (summary.planning) {
+    const rest = summary.content.trim() ? extractLeadingGmPlanning(summary.content) : null;
+    return rest?.planning ? { content: rest.content, planning: `${summary.planning}\n\n${rest.planning}` } : summary;
+  }
   const paragraphs = text.trimStart().split(/(\n\s*\n)/);
   let planned = 0;
   // Paragraphs sit at even indexes, the blank lines between them at odd ones.
@@ -37,6 +49,57 @@ export function extractLeadingGmPlanning(text: string): LeadingPlanningExtractio
   const content = paragraphs.slice(planned).join("").trimStart();
   if (!PLAN_ONLY_LABEL.test(planning)) return extractLabelledPlanBlock(text);
   return { content, planning };
+}
+
+/** A thought summary's bold title, always a doing: "**Analyzing current time and setting**". */
+const THOUGHT_TITLE = /^\s*\*\*\p{Lu}\p{L}+ing\b[^*\n\]"“”]{0,90}\*\*\s*$/u;
+/** The words such a summary speaks in: "I am assessing ...", "I've settled on ...", "My focus is ...". */
+const THOUGHT_VOICE =
+  /(?:^|[.!?]\s+)(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am|'ve|’ve| have|'ll|’ll| will)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/i;
+
+/** The same summary with its title left off: "I am verifying the exact syntax for our resource adjustments ...". Only a
+ *  doing of the desk, about the writing itself, and nobody speaking: a story told in the first person stays. */
+const UNTITLED_THOUGHT =
+  /^\s*(?:(?:now|next|so|currently),?\s+)?i(?:'m|’m| am)\s+(?:now |currently |also )?(?:verify|check|assess|analy[sz]|consider|review|evaluat|determin|calculat|plann|draft|craft|formulat|refin|focus|ensur|integrat|finali[sz]|structur|examin|process|interpret|defin|confirm|outlin|synthesi[sz]|construct)ing\b/i;
+const DESK_WORDS =
+  /\b(?:syntax|narrati(?:on|ve)|tags?|commands?|format(?:ting)?|player(?:['’]s)?|prompt|instructions?|context|mechanics?|resource adjustments?|scene|turn|output|response|json|parameters?|game state|guidelines?|constraints?)\b/i;
+
+/**
+ * A thinking model's summary sent as the reply itself (Gemini behind some relays: a bold "**Analyzing ...**" title,
+ * then a paragraph of "I am assessing ..."). Each leading title is lifted with the paragraphs in that voice under it;
+ * a scene behind it stays. A turn that is nothing else leaves empty content, for the usual no-output handling.
+ */
+function extractThoughtSummary(text: string): LeadingPlanningExtraction {
+  const paragraphs = text.trimStart().split(/(\n\s*\n)/);
+  let at = 0;
+  const opening = paragraphs[0] ?? "";
+  if (UNTITLED_THOUGHT.test(opening) && DESK_WORDS.test(opening) && !/["“”[]/.test(opening)) {
+    at = 2;
+    while (THOUGHT_VOICE.test((paragraphs[at] ?? "").trim()) && !/["“”[]/.test(paragraphs[at] ?? "")) at += 2;
+  }
+  while (at < paragraphs.length) {
+    // The title may share its paragraph with the first line under it.
+    const [title = "", ...under] = (paragraphs[at] ?? "").split("\n");
+    if (!THOUGHT_TITLE.test(title)) break;
+    let end = at;
+    if (under.join("").trim()) {
+      if (!THOUGHT_VOICE.test(under.join(" ").trim())) break;
+    } else {
+      if (!THOUGHT_VOICE.test((paragraphs[at + 2] ?? "").trim())) break;
+      end = at + 2;
+    }
+    while (THOUGHT_VOICE.test((paragraphs[end + 2] ?? "").trim()) && !/["“”[]/.test(paragraphs[end + 2] ?? ""))
+      end += 2;
+    at = end + 2;
+  }
+  if (at === 0) return { content: text, planning: "" };
+  return {
+    content: paragraphs.slice(at).join("").trimStart(),
+    planning: paragraphs
+      .slice(0, at - 1)
+      .join("")
+      .trim(),
+  };
 }
 
 /** One short `Label: ...` line, the label a few capitalized words; never a speaker's quoted line. */

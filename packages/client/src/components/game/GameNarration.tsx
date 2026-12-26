@@ -1673,6 +1673,9 @@ export function GameNarration({
 
   const outcomeNarrationFailed =
     !!latestAssistant && parseMessageExtraRecord(latestAssistant.extra).gameOutcomeNarrationFailed === true;
+  const brokenTurn =
+    (latestAssistant && !outcomeNarrationFailed && parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
+    null;
   const lastAutoTranslation = useRef<{ id: string; source: string } | null>(null);
   const serverTranslation = useGenerationStatus(
     latestAssistant?.chatId ?? null,
@@ -4577,7 +4580,7 @@ export function GameNarration({
   // allowed over the advance controls, so this is the only thing telling the player the
   // turn is not finished.
   const narrationFailed =
-    (outcomeNarrationFailed && !isStreaming && !scenePreparing) ||
+    ((outcomeNarrationFailed || !!brokenTurn) && !isStreaming && !scenePreparing) ||
     (!!sceneAnalysisFailed && !active) ||
     (!!generationFailed && !isStreaming && !scenePreparing && !sceneAnalysisFailed && !!onRetryGeneration) ||
     !!combatGenerationFailed;
@@ -5822,12 +5825,22 @@ export function GameNarration({
               </div>
             )}
 
-            {outcomeNarrationFailed && !isStreaming && !scenePreparing && (
+            {(outcomeNarrationFailed || !!brokenTurn) && !isStreaming && !scenePreparing && (
               <div
                 role="status"
                 className="flex flex-wrap items-center gap-2 py-3 text-sm text-[var(--muted-foreground)]"
               >
-                <span>{localizeUi("ui.game.gamenarration.outcomeNarrationFailed")}</span>
+                <span>
+                  {localizeUi(
+                    brokenTurn === "wordless"
+                      ? "ui.game.gamenarration.brokenTurnWordless"
+                      : brokenTurn === "refusal"
+                        ? "ui.game.gamenarration.brokenTurnRefusal"
+                        : brokenTurn
+                          ? "ui.game.gamenarration.brokenTurnCut"
+                          : "ui.game.gamenarration.outcomeNarrationFailed",
+                  )}
+                </span>
                 {onRetryTurn && (
                   <button type="button" onClick={onRetryTurn} className={NARRATION_ACTION_BTN}>
                     <RefreshCw size={12} />
@@ -5851,11 +5864,16 @@ export function GameNarration({
               </div>
             )}
 
-            {!scenePreparing && !active && !isStreaming && !sceneAnalysisFailed && !outcomeNarrationFailed && (
-              <p className="text-sm text-[var(--muted-foreground)]">
-                {localizeUi("ui.game.gamenarration.sendAnActionToBeginTheScene")}
-              </p>
-            )}
+            {!scenePreparing &&
+              !active &&
+              !isStreaming &&
+              !sceneAnalysisFailed &&
+              !outcomeNarrationFailed &&
+              !brokenTurn && (
+                <p className="text-sm text-[var(--muted-foreground)]">
+                  {localizeUi("ui.game.gamenarration.sendAnActionToBeginTheScene")}
+                </p>
+              )}
 
             {!scenePreparing && active && active.type === "dialogue" && (
               <>
