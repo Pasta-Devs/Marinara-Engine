@@ -9,6 +9,8 @@ import {
   readFileSync,
   rmdirSync,
   rmSync,
+  symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -61,7 +63,10 @@ try {
   );
   put("packages/server/src/db/default-preset.json", "{}\n");
   put("packages/server/src/runtime.ts", "export const ready = (raw: string) => `${raw} started`;\n");
-  put("packages/server/src/index.ts", 'import { ready } from "./runtime.js";\nconsole.log(ready("fixture server"));\n');
+  put(
+    "packages/server/src/index.ts",
+    'import { ready } from "./runtime.js";\nconsole.log(ready("fixture server"), JSON.stringify((globalThis as any).process.execArgv));\n',
+  );
 
   assertBuilt(build());
   const runtime = read("dist/runtime.js");
@@ -95,6 +100,73 @@ try {
   assert.match(result.stdout, /fixture server started/);
   assert.doesNotMatch(result.stderr, /\[WARN\]/);
   assert.notEqual(read("dist/runtime.js"), runtime);
+
+  // #11771: opened through a folder link, the install gets the same repair, and the server the same memory limit from
+  // the same .env. The launchers and pnpm start pass relative paths. Those go through the link on Windows only, where
+  // the working folder keeps a junction's path; elsewhere the system resolves it, and only a whole path does.
+  const link = `${root}-link`;
+  const restore = () => {
+    put("packages/server/dist/runtime.js", runtime);
+    put("packages/server/dist/index.js", entry);
+  };
+  const answersTo = (cwd, launcher, builtEntry) => {
+    const run = () => {
+      const { status, stdout, stderr } = spawnSync(process.execPath, [launcher, builtEntry], {
+        cwd,
+        encoding: "utf8",
+        env: { ...process.env, NODE_OPTIONS: "", MARINARA_NODE_HEAP_MB: undefined },
+      });
+      return {
+        status,
+        rebuilt: /\[WARN\].*dist\/(\S+)/u.exec(stderr)?.[1] ?? null,
+        serverOptions: /fixture server started (.*)/u.exec(stdout)?.[1] ?? null,
+      };
+    };
+    restore();
+    const answers = { intact: run() };
+    damage("dist/runtime.js");
+    answers.damaged = run();
+    restore();
+    rmSync(join(server, "dist", "index.js"));
+    answers.entryDeleted = run();
+    return answers;
+  };
+  put(".env", "MARINARA_NODE_HEAP_MB=1024\n");
+  symlinkSync(root, link, "junction");
+  try {
+    const started = { status: 0, rebuilt: null, serverOptions: '["--max-old-space-size=1024"]' };
+    const repaired = {
+      intact: started,
+      damaged: { ...started, rebuilt: "runtime.js" },
+      entryDeleted: { ...started, rebuilt: "index.js" },
+    };
+    const linkedLauncher = join(link, "scripts", "run-server.mjs");
+    assert.deepEqual(
+      {
+        "a launcher, without the link": answersTo(server, "../../scripts/run-server.mjs", "dist/index.js"),
+        "a launcher": answersTo(join(link, "packages", "server"), "../../scripts/run-server.mjs", "dist/index.js"),
+        "pnpm start": answersTo(link, "scripts/run-server.mjs", "packages/server/dist/index.js"),
+        "whole paths": answersTo(repo, linkedLauncher, join(link, "packages", "server", "dist", "index.js")),
+        "a private build": answersTo(
+          repo,
+          linkedLauncher,
+          join(link, "packages", "server", "dist-private", "index.js"),
+        ),
+      },
+      {
+        "a launcher, without the link": repaired,
+        "a launcher": repaired,
+        "pnpm start": repaired,
+        "whole paths": repaired,
+        "a private build": Object.fromEntries(
+          Object.keys(repaired).map((state) => [state, { status: 0, rebuilt: null, serverOptions: "[]" }]),
+        ),
+      },
+    );
+  } finally {
+    unlinkSync(link); // the link itself, never what it points to
+    rmSync(join(root, ".env"));
+  }
 
   // A build from before hashes were recorded (the reported install) cannot be checked at start,
   // so it starts as before; the next build, such as an update's, writes every file again.
