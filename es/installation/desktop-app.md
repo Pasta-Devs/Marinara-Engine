@@ -245,7 +245,7 @@ La app se actualiza como siempre, y los cambios de tu copia pasan a la versión 
 2. La app descarga el código fuente de la versión nueva y le aplica los cambios. Una ventana de progreso muestra cuánto lleva. **Cancel** lo detiene por ahora.
 3. Cuando la copia nueva está compilada, Marinara se reinicia, y eso corta la respuesta que esté escribiendo. Después se ejecuta desde la copia nueva, y la app borra la antigua.
 
-Se descargan unos 120 MB y las bibliotecas que son nuevas en esta versión. Hacen falta 2 GB libres. Si no tienes conexión o haces clic en **Cancel**, la app conserva tu copia antigua y vuelve a intentarlo la próxima vez que se inicia.
+Se descargan unos 150 MB y las bibliotecas que son nuevas en esta versión. Hacen falta 2 GB libres. Si no tienes conexión o haces clic en **Cancel**, la app conserva tu copia antigua y vuelve a intentarlo la próxima vez que se inicia.
 
 Si el modo de código fuente está desactivado, la app no descarga nada después de una actualización. Los cambios pasan a la versión nueva cuando vuelves a activar el modo de código fuente.
 

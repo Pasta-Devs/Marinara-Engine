@@ -245,7 +245,7 @@ Aplikacja aktualizuje się tak jak zawsze, a zmiany z twojej kopii przechodzą d
 2. Aplikacja pobiera kod źródłowy nowej wersji i nanosi na niego zmiany. Okno postępu pokazuje, ile już zrobiono. **Cancel** na razie to przerywa.
 3. Gdy nowa kopia jest skompilowana, Marinara uruchamia się ponownie, co ucina odpowiedź, którą akurat pisze. Potem działa z nowej kopii, a aplikacja usuwa starą.
 
-Aplikacja pobiera wtedy około 120 MB oraz biblioteki, które są nowe w tej wersji. Potrzebne są 2 GB wolnego miejsca. Jeśli nie masz połączenia z internetem albo klikniesz **Cancel**, aplikacja zachowuje starą kopię i próbuje znowu przy następnym uruchomieniu.
+Aplikacja pobiera wtedy około 150 MB oraz biblioteki, które są nowe w tej wersji. Potrzebne są 2 GB wolnego miejsca. Jeśli nie masz połączenia z internetem albo klikniesz **Cancel**, aplikacja zachowuje starą kopię i próbuje znowu przy następnym uruchomieniu.
 
 Jeśli tryb kodu źródłowego jest wyłączony, aplikacja po aktualizacji niczego nie pobiera. Zmiany przechodzą do nowej wersji, gdy znowu włączysz tryb kodu źródłowego.
 

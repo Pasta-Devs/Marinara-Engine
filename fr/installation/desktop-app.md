@@ -245,7 +245,7 @@ L'application se met à jour comme d'habitude, et les modifications de ta copie 
 2. L'application télécharge le code source de la nouvelle version et y reporte les modifications. Une fenêtre de progression montre où elle en est. **Cancel** arrête l'opération pour l'instant.
 3. Une fois la nouvelle copie compilée, Marinara redémarre, ce qui interrompt une réponse en cours d'écriture. Il s'exécute ensuite depuis la nouvelle copie, et l'application supprime l'ancienne.
 
-L'application télécharge environ 120 Mo, plus les bibliothèques nouvelles dans cette version. Il faut 2 Go de libres. Si tu es hors ligne ou si tu cliques sur **Cancel**, l'application garde ton ancienne copie et réessaie à son prochain démarrage.
+L'application télécharge environ 150 Mo, plus les bibliothèques nouvelles dans cette version. Il faut 2 Go de libres. Si tu es hors ligne ou si tu cliques sur **Cancel**, l'application garde ton ancienne copie et réessaie à son prochain démarrage.
 
 Si le mode code source est désactivé, l'application ne télécharge rien après une mise à jour. Les modifications suivent quand tu réactives le mode code source.
 

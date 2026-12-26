@@ -245,7 +245,7 @@ O aplicativo é atualizado como sempre, e as mudanças da sua cópia vão junto.
 2. O aplicativo baixa o código-fonte da versão nova e aplica as mudanças nele. Uma janela de progresso mostra o andamento. **Cancel** interrompe tudo por enquanto.
 3. Quando a cópia nova está compilada, Marinara reinicia, o que corta uma resposta que ele esteja escrevendo. Depois ele roda a partir da cópia nova, e o aplicativo exclui a antiga.
 
-São baixados cerca de 120 MB e as bibliotecas que são novas nessa versão. É preciso ter 2 GB livres. Se você está sem internet ou clica em **Cancel**, o aplicativo mantém a cópia antiga e tenta de novo na próxima vez que iniciar.
+São baixados cerca de 150 MB e as bibliotecas que são novas nessa versão. É preciso ter 2 GB livres. Se você está sem internet ou clica em **Cancel**, o aplicativo mantém a cópia antiga e tenta de novo na próxima vez que iniciar.
 
 Se o modo de código-fonte está desativado, o aplicativo não baixa nada depois de uma atualização. As mudanças vão junto quando você ativa o modo de código-fonte de novo.
 

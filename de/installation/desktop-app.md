@@ -245,7 +245,7 @@ Die App aktualisiert sich wie immer, und die Änderungen in deiner Kopie kommen 
 2. Die App lädt den Quellcode der neuen Version herunter und überträgt die Änderungen darauf. Ein Fortschrittsfenster zeigt, wie weit sie ist. **Cancel** bricht den Vorgang vorerst ab.
 3. Ist die neue Kopie gebaut, startet Marinara neu, und eine Antwort, die es gerade schreibt, wird dabei abgebrochen. Danach läuft es aus der neuen Kopie, und die App löscht die alte.
 
-Dabei lädt die App etwa 120 MB herunter, dazu die Bibliotheken, die in dieser Version neu sind. Es müssen 2 GB frei sein. Bist du offline oder klickst du auf **Cancel**, behält die App deine alte Kopie und versucht es beim nächsten Start noch einmal.
+Dabei lädt die App etwa 150 MB herunter, dazu die Bibliotheken, die in dieser Version neu sind. Es müssen 2 GB frei sein. Bist du offline oder klickst du auf **Cancel**, behält die App deine alte Kopie und versucht es beim nächsten Start noch einmal.
 
 Ist der Quellcode-Modus aus, lädt die App nach einem Update nichts herunter. Die Änderungen kommen mit, wenn du den Quellcode-Modus wieder einschaltest.
 
