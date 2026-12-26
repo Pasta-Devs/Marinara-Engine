@@ -4,6 +4,7 @@ import {
   BUILT_IN_AGENTS,
   customAgentHasCapability,
   getAgentContextSources,
+  isAgentConfigDeleted,
   isExternallyImportedAgent,
   steppedLimitFloor,
 } from "@marinara-engine/shared";
@@ -16,6 +17,7 @@ import type {
 } from "@marinara-engine/shared";
 import { getCustomAgentImportPolicy } from "../agents/custom-agent-import-policy.service.js";
 import { resolveEffectiveAgentSettings } from "../generation/agent-resolution.js";
+import { roomAgentAllowed } from "../multiplayer/generation-policy.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { resolveChatUserIdentity } from "../chat-user-identity.js";
@@ -381,8 +383,11 @@ export async function chatMemoriesAreRead(db: DB, storage: ChatsStorage, chatId:
   if (chatMetadata.enableAgents !== true || active.length === 0) return false;
   const importsEnabled = (await getCustomAgentImportPolicy(db)).enabled;
   return (await createAgentsStorage(db).list()).some((agent) => {
-    if (!active.includes(agent.type) || (!importsEnabled && isExternallyImportedAgent(agent.type, agent.settings)))
-      return false;
+    if (!active.includes(agent.type)) return false;
+    // A reply leaves these out too: agents that a multiplayer room blocks, removed ones, and imported ones while custom
+    // imports are off.
+    if (!roomAgentAllowed(agent.type, parseExtra(agent.settings)) || isAgentConfigDeleted(agent.settings)) return false;
+    if (!importsEnabled && isExternallyImportedAgent(agent.type, agent.settings)) return false;
     const settings = resolveEffectiveAgentSettings({ agentType: agent.type, settings: agent.settings, chatMetadata });
     const isCustomAgent = !BUILT_IN_AGENTS.some((builtIn) => builtIn.id === agent.type);
     return (

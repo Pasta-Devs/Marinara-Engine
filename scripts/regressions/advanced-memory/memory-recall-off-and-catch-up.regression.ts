@@ -18,6 +18,9 @@ const { memoryChunks } = await import("../../../packages/server/src/db/schema/in
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { chatPresetsRoutes } = await import("../../../packages/server/src/routes/chat-presets.routes.js");
+const { chatMemoriesAreRead } = await import("../../../packages/server/src/services/chats/chat-memory-recall.js");
+const { runWithRoomGeneration } =
+  await import("../../../packages/server/src/services/multiplayer/generation-policy.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createChatPresetsStorage } =
   await import("../../../packages/server/src/services/storage/chat-presets.storage.js");
@@ -451,6 +454,16 @@ const cases = [
       assert.ok(
         prompts.some((prompt) => prompt.includes("AGENT_TASK") && prompt.includes(`${read.name}_MESSAGE_0_END`)),
       );
+
+      // Agents that a reply leaves out read nothing: a multiplayer room blocks custom ones, and one can be removed.
+      const isRead = () => chatMemoriesAreRead(db, chats, read.id);
+      assert.equal(await isRead(), true);
+      const room = { roomId: "room", chatId: read.id } as Parameters<typeof runWithRoomGeneration>[0];
+      assert.equal(await runWithRoomGeneration(room, isRead), false);
+      const settings = JSON.parse(reader.settings as string) as Record<string, unknown>;
+      await agents.update(reader.id, { settings: { ...settings, deletedFromLibrary: true } });
+      assert.equal(await isRead(), false);
+      await agents.update(reader.id, { settings });
 
       // The agent leaves the chat while a long backlog is prepared for it.
       const left = await makeChat(400, { enableAgents: true, activeAgentIds: [reader.type] });
