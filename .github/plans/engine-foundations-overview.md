@@ -253,7 +253,7 @@ This is an additive helper with no switch and no behaviour change on its own.
 
 **What exists today.** A few places deliberately ignore a failure (a cleanup, a cursor advance, a cache write) with an empty `catch`. That is the right behaviour, but the failure leaves no trace in the log.
 
-**What this adds.** `packages/server/src/lib/best-effort.ts` with `logSuppressed`, `orFallback` and `bestEffort`. A deliberately swallowed failure is logged through `logRateLimited` (A2), at most one line a minute per event, chat and stage. The reviewed fixes in D and E use it for the empty catches they replace.
+**What this adds.** `packages/server/src/lib/best-effort.ts` with `logSuppressed`. A deliberately swallowed failure is logged through `logRateLimited` (A2), at most one line a minute per event, chat and stage. The reviewed fixes in D and E use it for the empty catches they replace.
 
 **What stays exactly the same.** Nothing calls it yet in this PR, so no existing code path changes.
 

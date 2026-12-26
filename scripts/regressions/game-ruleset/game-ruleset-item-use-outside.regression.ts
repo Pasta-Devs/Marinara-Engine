@@ -31,7 +31,7 @@ import {
   rulesetItemPromptFacts,
   rulesetItemUseLine,
   stripEngineResultBlocks,
-  stripGmTags,
+  stripGmTagsKeepReadables,
   useRulesetItemOutsideFight,
   type GameInventoryStack,
   type MultiplayerStoredRoom,
@@ -1000,7 +1000,7 @@ try {
     assert.ok(RESERVED_GM_TAG_NAMES.includes("item_used"));
     const sent = "I use my Poultice.\n\n[item_used]\nJuno uses Poultice: heals 4 (Grit 6/11). 1 left.\n[/item_used]";
     assert.equal(stripEngineResultBlocks(sent).trim(), "I use my Poultice.");
-    assert.equal(stripGmTags(sent).trim(), "I use my Poultice.");
+    assert.equal(stripGmTagsKeepReadables(sent).trim(), "I use my Poultice.");
     assert.equal(
       stripEngineResultBlocks("[combat_result]\nWon.\n[/combat_result] After [item_used]x[/item_used]").trim(),
       "After",

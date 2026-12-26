@@ -1,0 +1,255 @@
+// Creator notes in the Character and Persona Libraries (#11679): a short box that scrolls, with the card's own page in
+// it. The card browser shows the same notes in "Downloaded cards use Marinara destination and lorebook choices"
+// (core-flows.e2e.ts), and message-css-browser-*.e2e.ts cover what the CSS scoping lets through.
+import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { prepareApp } from "./ui-state-fixture.js";
+
+const REMOTE = "https://library-notes.invalid";
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+/** The notes box: its height in rem (the Library stops it at 16), and whether it scrolls. */
+const measure = (box: Locator) =>
+  box.evaluate((element) => ({
+    rem: element.getBoundingClientRect().height / parseFloat(getComputedStyle(document.documentElement).fontSize),
+    scrolls: element.scrollHeight > element.clientHeight,
+    top: element.scrollTop,
+  }));
+const MAX_REM = 16.05;
+
+const KINDS = {
+  characters: {
+    endpoint: "/api/characters",
+    body: (name: string, notes: string) => ({ data: { name, creator_notes: notes } }),
+  },
+  personas: {
+    endpoint: "/api/characters/personas",
+    body: (name: string, notes: string) => ({ name, creatorNotes: notes }),
+  },
+} as const;
+type Kind = keyof typeof KINDS;
+
+async function createCard(request: APIRequestContext, kind: Kind, name: string, notes: string): Promise<string> {
+  const response = await request.post(KINDS[kind].endpoint, { data: KINDS[kind].body(name, notes) });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return ((await response.json()) as { id: string }).id;
+}
+
+/** Shows a card in its Library. Returns the page's one visible detail card. */
+async function showCard(page: Page, kind: Kind, id: string, name: string) {
+  await page.evaluate(
+    async ({ kind, id }) => {
+      const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+      const store = useUIStore.getState();
+      if (kind === "characters") return store.openCharacterLibrary(id);
+      store.setPersonaLibrarySelectedId(id);
+      store.openPersonaLibrary();
+    },
+    { kind, id },
+  );
+  const library = page.locator(`[data-component="CharacterLibraryView"][data-card-library-kind="${kind}"]`);
+  await expect(library.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+  return library;
+}
+
+const notesBox = (page: Page) => page.getByRole("region", { name: "Creator Notes", exact: true });
+
+test("The Library shows creator notes with HTML as a page in a short box that scrolls", async ({
+  page,
+  request,
+}, info) => {
+  const requested: string[] = [];
+  await page.route(`${REMOTE}/**`, async (route) => {
+    requested.push(route.request().url());
+    await route.fulfill({ contentType: "image/png", body: PNG });
+  });
+  const notes = [
+    "<style>",
+    "body { --library-notes-leak: yes; }",
+    ".card-page { color: rgb(12, 200, 140); }",
+    "</style>",
+    '<div class="card-page" onclick="document.body.dataset.notesScript = \'clicked\'">',
+    'A readable <strong>card page</strong> with an <a href="https://example.com" target="_blank">external link</a>',
+    "<script>document.body.dataset.notesScript = 'executed'</script>",
+    `<img src="${REMOTE}/portrait.png" alt="portrait" onerror="document.body.dataset.notesScript = 'error'">`,
+    ...Array.from({ length: 60 }, (_, index) => `<div style="padding: 4px">Section ${index + 1} of the page</div>`),
+    "</div>",
+  ].join("");
+  const cards: Array<{ kind: Kind; id: string; name: string }> = [];
+  try {
+    for (const kind of ["characters", "personas"] as const) {
+      const name = `Notes page ${kind} ${info.testId}`;
+      cards.push({ kind, name, id: await createCard(request, kind, name, notes) });
+    }
+    await prepareApp(page);
+    await page.goto("/");
+    for (const { kind, id, name } of cards) {
+      const library = await showCard(page, kind, id, name);
+      const box = notesBox(page);
+      await expect(box.locator("strong")).toHaveText("card page");
+      await expect(box.locator(".card-page")).toHaveCSS("color", "rgb(12, 200, 140)");
+      await expect(box.getByText("<div", { exact: false })).toHaveCount(0);
+
+      const size = await measure(box);
+      expect(size.rem).toBeLessThanOrEqual(MAX_REM);
+      expect(size.scrolls).toBe(true);
+
+      // The keyboard reaches the box and scrolls it, and it hides nothing below it.
+      await box.focus();
+      await expect(box).toBeFocused();
+      await page.keyboard.press("End");
+      await expect.poll(() => box.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      const edit = library.getByRole("button", { name: /^Edit /u }).filter({ visible: true });
+      const [boxRect, editRect] = [(await box.boundingBox())!, (await edit.boundingBox())!];
+      expect(editRect.y - (boxRect.y + boxRect.height)).toBeGreaterThanOrEqual(0);
+      expect(editRect.y - (boxRect.y + boxRect.height)).toBeLessThanOrEqual(24);
+
+      // The wheel scrolls the notes, and at their top it goes on to the page. Mobile WebKit has no wheel here.
+      if (info.project.name !== "mobile-webkit") {
+        await box.evaluate((element) => (element.scrollTop = 0));
+        await edit.scrollIntoViewIfNeeded();
+        const scrolled = () =>
+          box.evaluate((element) => {
+            let outer = element.parentElement;
+            while (outer && !outer.scrollTop) outer = outer.parentElement;
+            return { box: element.scrollTop, page: outer?.scrollTop ?? 0 };
+          });
+        const start = await scrolled();
+        expect(start.page).toBeGreaterThan(0);
+        const visible = (await box.boundingBox())!;
+        await page.mouse.move(visible.x + visible.width / 2, visible.y + visible.height - 20);
+        await page.mouse.wheel(0, 80);
+        await expect.poll(async () => (await scrolled()).box).toBeGreaterThan(0);
+        expect((await scrolled()).page).toBe(start.page);
+        await box.evaluate((element) => (element.scrollTop = 0));
+        // A wheel stays with the box it started on for a moment, so this asks again until the page takes it.
+        await expect(async () => {
+          await page.mouse.wheel(0, -40);
+          expect((await scrolled()).page).toBeLessThan(start.page);
+        }).toPass({ timeout: 10_000 });
+      }
+
+      // Nothing in the notes runs, opens a page or styles the app.
+      await expect(box.locator("script")).toHaveCount(0);
+      await expect(box.locator(".card-page")).not.toHaveAttribute("onclick");
+      const link = box.locator("a", { hasText: "external link" });
+      await expect(link).not.toHaveAttribute("href");
+      await expect(link).not.toHaveAttribute("target");
+      const app = await page.evaluate(() => ({
+        script: document.body.dataset.notesScript ?? "",
+        leaked: getComputedStyle(document.body).getPropertyValue("--library-notes-leak").trim(),
+      }));
+      expect(app).toEqual({ script: "", leaked: "" });
+
+      // A picture on another website waits for its button; the first card's click also shows it on the second.
+      const picture = box.locator(`img[src="${REMOTE}/portrait.png"]`);
+      if (kind === "characters") {
+        await expect(picture).toHaveCount(0);
+        expect(requested).toEqual([]);
+        await box.getByRole("button", { name: "Load image from library-notes.invalid" }).click();
+      }
+      await expect(picture).toBeVisible();
+      await expect(picture).not.toHaveAttribute("onerror");
+      expect(new Set(requested)).toEqual(new Set([`${REMOTE}/portrait.png`]));
+    }
+
+    // Looking at a card leaves what its author wrote alone.
+    const [character, persona] = await Promise.all(
+      cards.map(async ({ kind, id }) => (await request.get(`${KINDS[kind].endpoint}/${id}`)).json()),
+    );
+    expect((JSON.parse(character.data) as { creator_notes: string }).creator_notes).toBe(notes);
+    expect(persona.creatorNotes).toBe(notes);
+  } finally {
+    for (const { kind, id } of cards) await request.delete(`${KINDS[kind].endpoint}/${id}`);
+  }
+});
+
+test("A card's CSS cannot leave its notes box in the Library", async ({ page, request }, info) => {
+  const attempts = {
+    // A rule for body lands on the notes' own box, which must not grow, move or cover anything.
+    body: [
+      "<style>",
+      "html, body { position: absolute; top: -600px; left: -600px; width: 4000px; height: 4000px; max-height: none;",
+      "margin: -500px; transform: translateY(-300px); overflow: visible; contain: none; z-index: 99999; background: red }",
+      "</style><div>The page takes over the body</div>",
+    ].join(" "),
+    elements: [
+      "<style>",
+      "button, h2, img, [data-library-creator-notes] { display: none; opacity: 0 }",
+      ".cover { position: fixed; inset: -2000px; z-index: 99999; background: red }",
+      ".pull { margin: -3000px; height: 6000px; background: red }",
+      "</style>",
+      '<div class="cover">Fixed cover</div><div class="pull">Pulled up</div>',
+      '<div style="position: fixed; top: -900px; left: -900px; width: 5000px; height: 5000px; background: red">Inline</div>',
+    ].join(" "),
+  };
+  const ids: string[] = [];
+  try {
+    await prepareApp(page);
+    await page.goto("/");
+    for (const [attempt, notes] of Object.entries(attempts)) {
+      const name = `Notes escape ${attempt} ${info.testId}`;
+      ids.push(await createCard(request, "characters", name, notes));
+      const library = await showCard(page, "characters", ids.at(-1)!, name);
+      const box = notesBox(page);
+      await expect(box).toBeAttached();
+      // The picture, the name and the buttons keep their places, and a press on each still reaches it.
+      const chat = library.getByRole("button", { name: "Chat Now", exact: true }).filter({ visible: true });
+      for (const target of [
+        library.getByRole("heading", { level: 2, name, exact: true }),
+        library.getByRole("button", { name: /^Edit /u }).filter({ visible: true }),
+        chat,
+      ]) {
+        await target.click({ trial: true, timeout: 10_000 });
+      }
+      await chat.scrollIntoViewIfNeeded();
+      const seen = await box.evaluate((element) => {
+        const frame = element.getBoundingClientRect();
+        const outside: string[] = [];
+        for (let x = 4; x < innerWidth; x += 12) {
+          for (let y = 4; y < innerHeight; y += 12) {
+            const inFrame = x >= frame.left && x <= frame.right && y >= frame.top && y <= frame.bottom;
+            const hit = document.elementFromPoint(x, y);
+            if (!inFrame && hit && hit !== element && element.contains(hit)) outside.push(`${x},${y}`);
+          }
+        }
+        return outside;
+      });
+      expect(seen, `${attempt}: the notes show only inside their box`).toEqual([]);
+      expect((await measure(box)).rem).toBeLessThanOrEqual(MAX_REM);
+    }
+  } finally {
+    for (const id of ids) await request.delete(`/api/characters/${id}`);
+  }
+});
+
+test("Creator notes without HTML keep their Markdown look, short or long", async ({ page, request }, info) => {
+  const long = Array.from({ length: 80 }, (_, index) => `Line ${index + 1} of the **notes**`).join("\n");
+  const cards = [
+    { name: `Notes short ${info.testId}`, notes: "A **short** note.", scrolls: false },
+    { name: `Notes long ${info.testId}`, notes: long, scrolls: true },
+    { name: `Notes none ${info.testId}`, notes: "", scrolls: null },
+  ];
+  const ids: string[] = [];
+  try {
+    await prepareApp(page);
+    await page.goto("/");
+    for (const { name, notes, scrolls } of cards) {
+      ids.push(await createCard(request, "characters", name, notes));
+      await showCard(page, "characters", ids.at(-1)!, name);
+      const box = notesBox(page);
+      if (scrolls === null) {
+        await expect(box).toHaveCount(0);
+        continue;
+      }
+      await expect(box.locator("strong").first()).toHaveText(scrolls ? "notes" : "short");
+      await expect(box.locator("[data-bot-browser-rich-text]")).toHaveCount(0);
+      const size = await measure(box);
+      expect(size).toMatchObject({ scrolls, top: 0 });
+      expect(size.rem).toBeLessThanOrEqual(scrolls ? MAX_REM : 4);
+    }
+  } finally {
+    for (const id of ids) await request.delete(`/api/characters/${id}`);
+  }
+});

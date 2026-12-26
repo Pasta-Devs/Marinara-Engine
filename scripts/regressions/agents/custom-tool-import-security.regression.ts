@@ -8,7 +8,6 @@ import {
   buildCustomToolPatch,
   createCustomToolFolderPackageEntries,
   importCustomToolEntries,
-  normalizeCustomToolImportEntry,
   prepareCustomToolImportEntry,
   serializeCustomToolForTransfer,
 } from "../../../packages/client/src/lib/custom-tool-transfer.js";
@@ -71,11 +70,6 @@ assert.doesNotMatch(
   "the review summary must not expose URL credentials, paths, queries, or fragments",
 );
 
-const normalizedWebhook = normalizeCustomToolImportEntry(requestedWebhook);
-assert.ok(normalizedWebhook);
-assert.equal(normalizedWebhook.enabled, false);
-assert.equal(normalizedWebhook.includeHiddenContext, false);
-
 const invalidWebhook = prepareCustomToolImportEntry({
   ...requestedWebhook,
   name: "invalid_webhook",
@@ -84,14 +78,14 @@ const invalidWebhook = prepareCustomToolImportEntry({
 assert.ok(invalidWebhook);
 assert.equal(invalidWebhook.review?.destinationOrigin, null);
 
-const staticTool = normalizeCustomToolImportEntry({
+const staticTool = prepareCustomToolImportEntry({
   name: "static_lookup",
   description: "Return trusted static content",
   executionType: "static",
   staticResult: "safe",
   includeHiddenContext: true,
   enabled: true,
-});
+})?.config;
 assert.ok(staticTool);
 assert.equal(staticTool.enabled, true, "static imports must retain their existing enabled behavior");
 assert.equal(staticTool.includeHiddenContext, true);

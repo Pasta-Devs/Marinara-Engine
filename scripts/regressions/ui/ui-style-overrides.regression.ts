@@ -18,7 +18,6 @@ import {
   normalizeUiStyleOverrides,
   normalizeUiStylePresets,
   resolveUiStyleChain,
-  resolveUiStyleTarget,
   serializeUiStyleOverride,
   UI_STYLE_TARGETS,
   type UiStyleProbe,
@@ -117,10 +116,14 @@ function node(tokens: string[], parent: UiStyleProbe | null): UiStyleProbe {
 const row = node(['[data-message-role="user"]'], node(['[data-component="ChatArea.Roleplay"]'], null));
 const bubble = node([".mari-message-bubble"], row);
 const inner = node([".text"], bubble);
-assert.equal(resolveUiStyleTarget(inner), "user-message");
+assert.equal(resolveUiStyleChain(inner).at(-1), "user-message");
 const lineBody = node([".mari-message-line-body"], node(['[data-message-role="assistant"]'], null));
-assert.equal(resolveUiStyleTarget(node([".text"], lineBody)), "assistant-message", "plain layout messages resolve too");
-assert.equal(resolveUiStyleTarget(node([".x"], null)), null);
+assert.equal(
+  resolveUiStyleChain(node([".text"], lineBody)).at(-1),
+  "assistant-message",
+  "plain layout messages resolve too",
+);
+assert.equal(resolveUiStyleChain(node([".x"], null)).at(-1), undefined);
 
 // Blocks: a pick offers its region, then up to two enclosing `mari-*` blocks, its own block last.
 const shell = node([".mari-editor-shell", ".mari-editor-legacy-bridge"], null);
@@ -128,7 +131,7 @@ const contentInner = node([".mari-editor-content-inner"], shell);
 const panel = node([".mari-editor-panel", ".p-3"], contentInner);
 const field = node([".mari-editor-field", ".w-full"], panel);
 assert.deepEqual(resolveUiStyleChain(field), ["editors", "class:mari-editor-panel", "class:mari-editor-field"]);
-assert.equal(resolveUiStyleTarget(field), "class:mari-editor-field", "a click picks the innermost block");
+assert.equal(resolveUiStyleChain(field).at(-1), "class:mari-editor-field", "a click picks the innermost block");
 assert.deepEqual(resolveUiStyleChain(node([".label"], panel)), [
   "editors",
   "class:mari-editor-content-inner",
@@ -320,7 +323,7 @@ assert.notEqual(serializeUiStyleOverride({ shadow: "soft" }), serializeUiStyleOv
     `:root{--marinara-app-background-paint:${gradient}!important}`,
     "a background alone leaves no empty region rule",
   );
-  assert.equal(resolveUiStyleTarget(node(['[data-component="AppShell"]'], null)), "app");
+  assert.equal(resolveUiStyleChain(node(['[data-component="AppShell"]'], null)).at(-1), "app");
 }
 
 // The retired Background Color folds into the Whole app part (persist migrate and server sync both call this).
