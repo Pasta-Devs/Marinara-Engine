@@ -37,7 +37,10 @@ import {
 function headingAtAnchor(content: string, fragment: string): string | undefined {
   const lines = content.split(/\r?\n/u);
   const wanted = fragment.toLocaleLowerCase();
-  const anchorId = (line: string) => /^\s*<a\s+(?:id|name)="([^"]+)"\s*><\/a>\s*$/iu.exec(line)?.[1];
+  const anchors = (line: string) =>
+    [...line.matchAll(/<a\s+(?:id|name)="([^"]+)"\s*>\s*<\/a>/giu)].map((match) => match[1]!.toLocaleLowerCase());
+  // A line of nothing but anchors stands above what follows; one inside other text belongs to its section.
+  const anchorOnly = (line: string) => /^\s*(?:<a\s+(?:id|name)="[^"]+"\s*>\s*<\/a>\s*)+$/iu.test(line);
   // An anchor shown inside a fenced example is not one; fences open and close as headings read them.
   let fence: { char: string; length: number } | null = null;
   const at = lines.findIndex((line) => {
@@ -48,11 +51,12 @@ function headingAtAnchor(content: string, fragment: string): string | undefined 
       else if (run[1]![0] === fence.char && run[1]!.length >= fence.length && !run[2]!.trim()) fence = null;
       return false;
     }
-    return fence === null && anchorId(line)?.toLocaleLowerCase() === wanted;
+    return fence === null && anchors(line).includes(wanted);
   });
   if (at < 0) return undefined;
+  if (!anchorOnly(lines[at]!)) return listMarkdownHeadings(lines.slice(0, at + 1).join("\n")).at(-1);
   let next = at + 1;
-  while (next < lines.length && (!lines[next]!.trim() || anchorId(lines[next]!))) next += 1;
+  while (next < lines.length && (!lines[next]!.trim() || anchorOnly(lines[next]!))) next += 1;
   const before = listMarkdownHeadings(lines.slice(0, next).join("\n"));
   const through = listMarkdownHeadings(lines.slice(0, next + 1).join("\n"));
   return through.length > before.length ? through.at(-1) : before.at(-1);

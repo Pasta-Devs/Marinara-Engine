@@ -208,7 +208,7 @@ try {
   // Old heading slugs kept as <a id> anchors still open their section.
   await writeFile(
     join(root, "docs", "settings", "fonts.md"),
-    '# Fonts\n\nIntro with ```inline``` code.\n\n```html\n<a id="removed-step"></a>\n```\n\n<a id="open-fonts-folder"></a>\n<a id="Old-Name"></a>\n\n## Adding your own fonts\nPut them in the folder.\n\n<a id="removed-step"></a>\n\nStill here.\n\n## Other\nElse.\n',
+    '# Fonts\n\n```html\n<a id="removed-step"></a>\n```\n\n```inline``` code opens no fence.\n\n<a id="open-fonts-folder"></a>\n<a id="Old-Name"></a><a id="same-line"></a>\n\n## Adding your own fonts\nPut them in the folder.\n\n<a id="removed-step"></a>\n\n- <a id="list-item"></a>**Still here.**\n\n## Other\nElse.\n',
   );
   const anchorRead = async (fragment: string) =>
     reader({
@@ -216,7 +216,7 @@ try {
       packageId: `anchor-${fragment}`,
       documentationUrl: `https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/settings/fonts.md#${fragment}`,
     });
-  for (const fragment of ["open-fonts-folder", "old-name", "removed-step"]) {
+  for (const fragment of ["open-fonts-folder", "old-name", "same-line", "removed-step", "list-item"]) {
     const read = await anchorRead(fragment);
     assert.equal(read.status, "available", fragment);
     assert.match(read.content!, /^## Adding your own fonts\n/u, fragment);
