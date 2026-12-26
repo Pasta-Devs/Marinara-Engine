@@ -17,11 +17,19 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { gameDmStorySteps, splitGameDmAsides, type GameDmMove, type GameDmMoveKind } from "@marinara-engine/shared";
+import {
+  gameDmFoesFromText,
+  gameDmStorySteps,
+  splitGameDmAsides,
+  type GameDmFightTracker,
+  type GameDmFoe,
+  type GameDmMove,
+  type GameDmMoveKind,
+} from "@marinara-engine/shared";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
-import { GameDmMoveForm, addGameDmMove, useGameDmDraft } from "./GameDmTools";
+import { GameDmMoveForm, addGameDmMove, addGameDmNote, useGameDmDraft } from "./GameDmTools";
 
 /** One party member as the DM screen shows it. */
 export interface GameDmScreenMember {
@@ -57,6 +65,12 @@ export interface GameDmScreenData {
   moduleFights?: Array<{ id: string; name: string; text: string }>;
   /** The places the game knows. */
   places?: Array<{ name: string; emoji?: string; description?: string }>;
+  /** Fights are told in the story (the Narrative combat style), so the DM keeps their own tracker. */
+  narratedFights?: boolean;
+  /** A told fight is going on now. */
+  fightOn?: boolean;
+  /** The DM's tracker (metadata.gameDmFight). */
+  tracker?: GameDmFightTracker | null;
 }
 
 interface GameDmScreenProps {
@@ -286,6 +300,45 @@ export function GameDmScreen({
     const key = what.replace(/\s+/gu, " ").trim().slice(0, 60);
     return queued.some((aside) => aside.replace(/\s+/gu, " ").includes(key));
   };
+  // The fight tracker of a told fight: the DM's own numbers, which the AI GM narrates from every turn.
+  const tracker = screen.tracker ?? null;
+  const saveTracker = (next: GameDmFightTracker | null) => void save({ gameDmFight: next });
+  const seedTracker = (text: string) => {
+    if (!screen.narratedFights || tracker?.foes.length) return;
+    const foes = gameDmFoesFromText(text);
+    if (foes.length) saveTracker({ round: 1, foes });
+  };
+  const setFoe = (id: string, patch: Partial<GameDmFoe> | null) => {
+    if (!tracker) return;
+    const foes = patch
+      ? tracker.foes.map((foe) => (foe.id === id ? { ...foe, ...patch } : foe))
+      : tracker.foes.filter((foe) => foe.id !== id);
+    saveTracker({ ...tracker, foes });
+  };
+  const [newFoe, setNewFoe] = useState("");
+  const addFoe = () => {
+    const foes = gameDmFoesFromText(newFoe);
+    if (!foes.length) return;
+    const base = tracker ?? { round: 1, foes: [] };
+    const taken = new Set(base.foes.map((foe) => foe.id));
+    saveTracker({
+      ...base,
+      foes: [
+        ...base.foes,
+        ...foes.map((foe, i) => (taken.has(foe.id) ? { ...foe, id: `${foe.id}-${Date.now()}-${i}` } : foe)),
+      ],
+    });
+    setNewFoe("");
+  };
+  const endFight = (how: "won" | "fled" | "yielded" | "lost") => {
+    if (!addGameDmNote(t(`game.dm.fight.endNote.${how}`))) {
+      toast.error(t("game.dm.screen.noComposer"));
+      return;
+    }
+    toast.success(t("game.dm.screen.queuedToast"));
+    saveTracker(null);
+  };
+
   const dropFight = (id: string) => void save({ gameDmFights: fights.filter((fight) => fight.id !== id) });
 
   const section = (id: typeof tab, node: ReactNode, className?: string) => (
@@ -843,7 +896,10 @@ export function GameDmScreen({
                 type="button"
                 className={cn(BUTTON, "min-h-7 shrink-0 px-2")}
                 disabled={isQueued(`${fight.name}: ${fight.text}`)}
-                onClick={() => queue({ kind: "fight", what: `${fight.name}: ${fight.text}` })}
+                onClick={() => {
+                  queue({ kind: "fight", what: `${fight.name}: ${fight.text}` });
+                  seedTracker(fight.text);
+                }}
               >
                 <Swords size={12} aria-hidden="true" />
                 {isQueued(`${fight.name}: ${fight.text}`)
@@ -858,6 +914,145 @@ export function GameDmScreen({
         </ul>
       </div>
     ) : null;
+
+  const showTracker = !!screen.narratedFights && (screen.fightOn || !!tracker);
+  const numberField =
+    "h-8 w-12 rounded-md bg-[var(--background)] px-1 text-center text-xs tabular-nums text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/40";
+  const trackerBox = showTracker ? (
+    <section className={cn(CARD, "flex flex-col gap-2 ring-[var(--primary)]/40")} aria-label={t("game.dm.fight.title")}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className={cn(TITLE, "flex-1")}>
+          <Swords size={11} className="mr-1 inline" aria-hidden="true" />
+          {t("game.dm.fight.title")}
+          {tracker && (
+            <span className="ml-1 font-normal normal-case tracking-normal">
+              {t("game.dm.fight.round", { round: tracker.round })}
+            </span>
+          )}
+        </h3>
+        {tracker && (
+          <button
+            type="button"
+            className={cn(BUTTON, "min-h-7 px-2")}
+            onClick={() => saveTracker({ ...tracker, round: tracker.round + 1 })}
+          >
+            {t("game.dm.fight.nextRound")}
+          </button>
+        )}
+      </div>
+      <p className="text-[0.625rem] text-[var(--muted-foreground)]">{t("game.dm.fight.help")}</p>
+      {tracker?.foes.length ? (
+        <ul className="flex flex-col divide-y divide-[var(--border)] rounded-lg ring-1 ring-[var(--border)]">
+          {tracker.foes.map((foe) => (
+            <li key={foe.id} className={cn("flex flex-wrap items-center gap-1.5 px-2 py-1.5", foe.out && "opacity-55")}>
+              <span className={cn("min-w-0 flex-1 truncate text-xs font-medium", foe.out && "line-through")}>
+                {foe.name}
+              </span>
+              <button
+                type="button"
+                className={ICON_BUTTON}
+                aria-label={t("game.dm.fight.less", { name: foe.name })}
+                disabled={foe.hp === undefined}
+                onClick={() => setFoe(foe.id, { hp: Math.max(0, (foe.hp ?? 0) - 1) })}
+              >
+                −
+              </button>
+              <input
+                className={numberField}
+                inputMode="numeric"
+                aria-label={t("game.dm.fight.hp", { name: foe.name })}
+                defaultValue={foe.hp ?? ""}
+                key={`hp-${foe.id}-${foe.hp ?? ""}`}
+                placeholder={t("game.dm.fight.hpShort")}
+                onBlur={(event) => {
+                  const value = event.target.value.trim();
+                  const hp = value === "" ? undefined : Number(value);
+                  if (hp === undefined || Number.isFinite(hp)) setFoe(foe.id, { hp });
+                }}
+              />
+              <span className="text-[0.625rem] text-[var(--muted-foreground)]">/</span>
+              <input
+                className={numberField}
+                inputMode="numeric"
+                aria-label={t("game.dm.fight.max", { name: foe.name })}
+                defaultValue={foe.max ?? ""}
+                key={`max-${foe.id}-${foe.max ?? ""}`}
+                placeholder={t("game.dm.fight.maxShort")}
+                onBlur={(event) => {
+                  const value = event.target.value.trim();
+                  const max = value === "" ? undefined : Number(value);
+                  if (max === undefined || Number.isFinite(max)) setFoe(foe.id, { max });
+                }}
+              />
+              <button
+                type="button"
+                className={ICON_BUTTON}
+                aria-label={t("game.dm.fight.more", { name: foe.name })}
+                disabled={foe.hp === undefined}
+                onClick={() => setFoe(foe.id, { hp: (foe.hp ?? 0) + 1 })}
+              >
+                +
+              </button>
+              <input
+                className="h-8 w-24 min-w-0 rounded-md bg-[var(--background)] px-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/40"
+                aria-label={t("game.dm.fight.status", { name: foe.name })}
+                placeholder={t("game.dm.fight.statusShort")}
+                defaultValue={foe.status ?? ""}
+                key={`st-${foe.id}-${foe.status ?? ""}`}
+                onBlur={(event) => setFoe(foe.id, { status: event.target.value.trim() || undefined })}
+              />
+              <button
+                type="button"
+                className={cn(BUTTON, "min-h-7 px-2")}
+                aria-pressed={!!foe.out}
+                onClick={() => setFoe(foe.id, { out: !foe.out })}
+              >
+                {foe.out ? t("game.dm.fight.back") : t("game.dm.fight.out")}
+              </button>
+              <button
+                type="button"
+                className={ICON_BUTTON}
+                aria-label={t("game.dm.fight.remove", { name: foe.name })}
+                onClick={() => setFoe(foe.id, null)}
+              >
+                <X size={12} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-[var(--muted-foreground)]">{t("game.dm.fight.empty")}</p>
+      )}
+      <form
+        className="flex gap-1.5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          addFoe();
+        }}
+      >
+        <input
+          className="min-h-8 min-w-0 flex-1 rounded-md bg-[var(--background)] px-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/40"
+          value={newFoe}
+          onChange={(event) => setNewFoe(event.target.value)}
+          placeholder={t("game.dm.fight.addPlaceholder")}
+          aria-label={t("game.dm.fight.add")}
+        />
+        <button type="submit" className={cn(BUTTON, "min-h-8 px-2")} disabled={!newFoe.trim()}>
+          {t("game.dm.fight.add")}
+        </button>
+      </form>
+      {(tracker || screen.fightOn) && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[0.625rem] text-[var(--muted-foreground)]">{t("game.dm.fight.end")}</span>
+          {(["won", "yielded", "fled", "lost"] as const).map((how) => (
+            <button key={how} type="button" className={cn(BUTTON, "min-h-7 px-2")} onClick={() => endFight(how)}>
+              {t(`game.dm.fight.endButton.${how}`)}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  ) : null;
 
   const fightsBox = (
     <section className="flex flex-col gap-2">
@@ -877,7 +1072,10 @@ export function GameDmScreen({
                 className={PRIMARY}
                 // The fight stays saved until the DM removes it: a queued line can still be taken back.
                 disabled={isQueued(fight.text.split("\n").join("; "))}
-                onClick={() => queue({ kind: "fight", what: fight.text.split("\n").join("; ") })}
+                onClick={() => {
+                  queue({ kind: "fight", what: fight.text.split("\n").join("; ") });
+                  seedTracker(fight.text);
+                }}
               >
                 <Swords size={12} aria-hidden="true" />
                 {isQueued(fight.text.split("\n").join("; "))
@@ -956,6 +1154,7 @@ export function GameDmScreen({
         </div>
         <div className={cn("grid gap-4", wide && "@[40rem]:grid-cols-2")}>
           <div className="flex min-w-0 flex-col gap-4">
+            {trackerBox}
             {party}
             {queueBox}
             {moves}
@@ -1017,6 +1216,7 @@ export function GameDmScreen({
           "scene",
           <>
             {scene}
+            {trackerBox}
             {plan}
             {queueBox}
             {moves}

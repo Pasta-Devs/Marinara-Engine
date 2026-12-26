@@ -54,6 +54,7 @@ import {
   gameDmSettingsFromMetadata,
   hasGameDmTag,
   readGameDmTurn,
+  readGameDmFight,
 } from "@marinara-engine/shared";
 // Game: Main Surface (rendered by ChatArea when mode === "game")
 import { chosenGameSetting } from "../../lib/game-setting";
@@ -11673,8 +11674,14 @@ function GameSurfaceComponent({
       places: dmPlaces,
       beat: typeof chatMeta.gameDmBeat === "number" ? chatMeta.gameDmBeat : null,
       fights: Array.isArray(chatMeta.gameDmFights) ? (chatMeta.gameDmFights as GameDmFight[]) : [],
+      narratedFights: fightsNarrated,
+      fightOn: inNarratedFight,
+      tracker: readGameDmFight(chatMeta.gameDmFight),
     };
   }, [
+    fightsNarrated,
+    inNarratedFight,
+    chatMeta.gameDmFight,
     gameDm.mode,
     gameDm.story,
     partyMembers,

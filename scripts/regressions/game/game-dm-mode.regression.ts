@@ -7,7 +7,9 @@ import { join } from "node:path";
 import {
   appendGameDmMove,
   collectGameDmTurn,
+  gameDmFoesFromText,
   gameDmPublicText,
+  gameDmSettingsFromMetadata,
   hasGameDmTag,
   neutralizeGameDmTags,
   readGameDmTurn,
@@ -26,7 +28,8 @@ process.env.FILE_STORAGE_DIR = join(dir, "storage");
 process.env.LOG_LEVEL = "silent";
 const { buildGmFormatReminder, buildGmSystemPrompt } =
   await import("../../../packages/server/src/services/game/gm-prompts.js");
-const { gameSetupDmLines } = await import("../../../packages/server/src/services/game/gm-dm-prompts.js");
+const { gameSetupDmLines, gmDmFightLines } =
+  await import("../../../packages/server/src/services/game/gm-dm-prompts.js");
 const { buildDmAssistPrompt, dmAssistTranscript } =
   await import("../../../packages/server/src/services/game/dm-assist.service.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -316,6 +319,21 @@ const cases: RegressionCase[] = [
       const recap = buildDmAssistPrompt({ ...base, kind: "recap", text: "ignored" });
       assert.match(recap.system, /Open threads/u);
       assert.doesNotMatch(recap.user, /dm_notes/u, "a recap reads only the story");
+    },
+  },
+  {
+    name: "a told fight's tracker: foes read from a fight's line, and the DM's numbers reach the GM only with a human DM",
+    async run() {
+      assert.deepEqual(
+        gameDmFoesFromText("2 × Wolf, an Ogre. They wait at the ford.").map((foe) => foe.name),
+        ["Wolf 1", "Wolf 2", "Ogre"],
+      );
+      const fight = { round: 2, foes: [{ id: "o", name: "Ogre", hp: 7, max: 20, status: "bloodied" }] };
+      const lines = gmDmFightLines(
+        gameDmSettingsFromMetadata({ gameSetupConfig: { dmMode: "player" }, gameDmFight: fight }),
+      ).join("\n");
+      assert.match(lines, /Round 2\.\n- Ogre, 7\/20 HP, bloodied/u);
+      assert.deepEqual(gmDmFightLines(gameDmSettingsFromMetadata({ gameDmFight: fight })), []);
     },
   },
   {

@@ -43,6 +43,15 @@ export function addGameDmMove(move: GameDmMove): boolean {
   return true;
 }
 
+/** Adds a plain secret note for the GM to the composer. False when the composer is closed. */
+export function addGameDmNote(text: string): boolean {
+  const note = text.replace(/\(\(|\)\)/gu, "").trim();
+  if (!note || !dmDraft) return false;
+  const current = dmDraft.text.trimEnd();
+  dmDraft.setText(`${current}${current ? "\n" : ""}((${note}))`);
+  return true;
+}
+
 export type GameDmAssistKind = "draft" | "polish" | "ideas" | "npc" | "encounter" | "recap";
 /** One DM tool call: the text it wrote, or null when it failed (the caller says why). */
 export type GameDmAssist = (kind: GameDmAssistKind, text: string) => Promise<string | null>;
