@@ -3,6 +3,7 @@ import { Film, GripHorizontal, Lock, Unlock, X } from "lucide-react";
 import { useGalleryStore } from "../../stores/gallery.store";
 import type { PinnedGalleryMedia, PinnedMediaLayout } from "../../stores/gallery.store";
 import { cn } from "../../lib/utils";
+import { videoPreview } from "../../lib/video-preview";
 import { getChatToolbarButtonClass } from "./ChatToolbarControls";
 import { useGalleryImages, useSceneVideos } from "../../hooks/use-gallery";
 import type { GeneratedSceneVideo } from "@marinara-engine/shared";
@@ -311,7 +312,7 @@ function PinnedMediaViewer({
               <span className="truncate">{getPinnedMediaLabel(media)}</span>
             </div>
             <video
-              src={media.url}
+              {...videoPreview(media.url)}
               controls
               muted
               playsInline

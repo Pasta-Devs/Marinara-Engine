@@ -18,6 +18,7 @@ import {
 } from "../ui/ImageMaskCanvas";
 import { ImageViewer, VIEWER_BUTTON_CLASS } from "../ui/ImageViewer";
 import { cn } from "../../lib/utils";
+import { videoPreview } from "../../lib/video-preview";
 import { ImagePromptPanel } from "./ImagePromptPanel";
 import { useSelectChatImageVersion } from "../../hooks/use-regenerate-chat-image";
 import { ChatImageDeleteDialog } from "./ChatImageDeleteDialog";
@@ -438,7 +439,7 @@ export function ChatVideoLightbox({
       closeLabel={localizeUi("ui.chat.chatvideolightbox.closeVideo")}
       media={
         <video
-          src={video.url}
+          {...videoPreview(video.url)}
           controls
           muted
           playsInline

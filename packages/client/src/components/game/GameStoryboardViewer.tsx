@@ -15,6 +15,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import type { GameTurnStoryboard, GameTurnStoryboardKeyframe } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
+import { videoPreview } from "../../lib/video-preview";
 import { getChatToolbarButtonClass } from "../chat/ChatToolbarControls";
 import { getStoryboardViewerWidthBounds } from "./game-storyboard-ui";
 import { Spinner } from "../ui/Spinner";
@@ -154,7 +155,7 @@ export function GameStoryboardInlineViewer({
             <video
               ref={videoRef}
               key={frame.video.id}
-              src={frame.video.url}
+              {...videoPreview(frame.video.url)}
               autoPlay={playing}
               controls
               muted={muted}
@@ -310,7 +311,7 @@ export function GameStoryboardBackgroundVisual({
         <video
           ref={videoRef}
           key={frame.video.id}
-          src={frame.video.url}
+          {...(frame.image ? { src: frame.video.url } : videoPreview(frame.video.url))}
           poster={frame.image?.url}
           autoPlay={playing}
           muted={muted}

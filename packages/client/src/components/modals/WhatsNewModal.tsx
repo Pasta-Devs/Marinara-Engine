@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink, type LucideIcon } from "lucide-react";
 import { APP_VERSION } from "@marinara-engine/shared";
 import { readStoredText, writeStoredText } from "../../lib/stored-settings";
+import { videoPreview } from "../../lib/video-preview";
 import { useUIStore } from "../../stores/ui.store";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
@@ -541,7 +542,7 @@ export function WhatsNewModal({
                         media.kind === "video" ? (
                           <video
                             key={media.url}
-                            src={media.url}
+                            {...videoPreview(media.url)}
                             aria-label={localizeUi(media.altKey)}
                             autoPlay
                             controls
