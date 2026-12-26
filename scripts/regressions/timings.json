@@ -1590,7 +1590,6 @@
   "scripts/regressions/noodle/autopost.regression.ts": 1.6,
   "scripts/regressions/noodle/feed-seen.regression.ts": 1.1,
   "scripts/regressions/noodle/mentions.regression.ts": 0.4,
-  "scripts/regressions/noodle/persona-timeline.regression.ts": 2.1,
   "scripts/regressions/noodle/platform-migration.regression.ts": 1.4,
   "scripts/regressions/noodle/polls.regression.ts": 0.4,
   "scripts/regressions/noodle/prompt.regression.ts": 2.4,
