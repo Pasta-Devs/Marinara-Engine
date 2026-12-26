@@ -141,13 +141,15 @@ Una batalla Turn-Based tiene una fila delantera y una trasera en cada lado. Un g
 
 ### Después de la pelea
 
-Una pelea ganada da experiencia a todos los que combatieron (consulta [Niveles y experiencia](mrpg-classes.md#levels-and-experience)), y el panel final muestra cada nivel ganado, las estadísticas que aumentaron y cualquier ascenso que se haya abierto. Una pelea perdida o de la que se huye no da nada. Con **Permadeath** (Muerte permanente) activado, un miembro del grupo que esté caído cuando termine la pelea desaparece para siempre.
+Una pelea ganada da experiencia a todos los que combatieron (consulta [Niveles y experiencia](mrpg-classes.md#levels-and-experience)). La pantalla de victoria enumera el botín y la experiencia que dio la pelea, y el panel final muestra cada nivel ganado en su propia fila, indicando cuánto aumentaron el HP y el MP máximos, qué otras estadísticas aumentaron y qué ascensos están ahora disponibles. Una pelea perdida o de la que se huye no da nada. Con **Permadeath** (Muerte permanente) activado, un miembro del grupo que esté caído cuando termine la pelea desaparece para siempre.
 
 En una partida MRPG, la **Difficulty** (Dificultad) decide cuántos enemigos hay y lo fuertes que son, en vez de multiplicar su daño. En **Brutal**, los enemigos pueden estar varios niveles por encima del grupo.
 
 ## Mecánicas de jefe y botín
 
 Los enemigos fuertes pueden tener mecánicas de jefe, reglas especiales que el GM escribe para esa pelea. Una mecánica se activa según un horario, por ejemplo cada pocas rondas, o cuando el jefe baja de un nivel de salud fijado. Puede golpear a todo tu grupo, aplicar un buff al jefe o aplicar un efecto de estado. Cuando una se activa, **Combat Log** la muestra para que puedas reaccionar.
+
+En una partida MRPG, cada jefe también cambia una sola vez durante la pelea. Cuando su HP baja de la mitad, se libra de sus males y lucha de otra manera. Un jefe rápido se vuelve más rápido pero se defiende menos, y uno con armadura se la quita para ganar velocidad. Uno que lucha a distancia o con conjuros prepara durante un turno un golpe contra todo el grupo, para que puedas defenderte o acabar con él antes. Un sanador levanta un escudo.
 
 Cuando ganas, los enemigos sueltan botín, que va directamente a las bolsas del grupo. Los objetos tienen una rareza, que va de common a uncommon, rare, epic y legendary. Una dificultad más alta inclina los objetos que caen hacia los más raros y reparte un poco más de ellos. Una notificación indica lo que cayó, y al GM se le dice que ya está en tus bolsas.
 

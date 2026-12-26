@@ -141,13 +141,15 @@ Une bataille Turn-Based possède une première et une seconde ligne de chaque c�
 
 ### Après le combat
 
-Un combat remporté rapporte de l'expérience à tous ceux qui y ont participé (voir [Niveaux et expérience](mrpg-classes.md#levels-and-experience)), et le panneau de fin affiche chaque niveau gagné, les caractéristiques qui ont augmenté et toute promotion désormais disponible. Un combat perdu ou fui ne rapporte rien. Quand **Permadeath** (mort permanente) est activé, un membre de l'équipe à terre à la fin du combat disparaît définitivement.
+Un combat remporté rapporte de l'expérience à tous ceux qui y ont participé (voir [Niveaux et expérience](mrpg-classes.md#levels-and-experience)). L'écran de victoire liste le butin et l'expérience obtenus lors du combat, et le panneau de fin affiche chaque niveau gagné sur une ligne distincte, en indiquant de combien les HP et MP maximaux ont augmenté, quelles autres caractéristiques ont progressé et quelles promotions sont désormais disponibles. Un combat perdu ou fui ne rapporte rien. Quand **Permadeath** (mort permanente) est activé, un membre de l'équipe à terre à la fin du combat disparaît définitivement.
 
 Dans une partie MRPG, la **Difficulty** (difficulté) détermine le nombre et la puissance des ennemis, au lieu de multiplier leurs dégâts. En **Brutal**, les ennemis peuvent dépasser l'équipe de plusieurs niveaux.
 
 ## Les mécaniques de boss et le butin
 
 Les ennemis puissants peuvent avoir des mécaniques de boss, des règles spéciales que le GM écrit pour ce combat. Une mécanique se déclenche à intervalle régulier, par exemple tous les quelques rounds, ou quand le boss passe sous un seuil de vie défini. Elle peut frapper toute ton équipe, renforcer le boss ou appliquer un effet de statut. Quand l'une d'elles se déclenche, **Combat Log** l'affiche pour que tu puisses réagir.
+
+Dans une partie MRPG, chaque boss change aussi une seule fois en cours de combat. Quand ses HP passent sous la moitié, il se débarrasse de ses maux et combat autrement. Un boss rapide devient plus rapide mais se défend moins bien, et un boss en armure s'en débarrasse pour gagner en vitesse. Un boss qui combat à distance ou avec des sorts passe un tour à préparer un coup contre toute l'équipe, ce qui te laisse le temps de te défendre ou de l'achever avant. Un soigneur dresse un bouclier.
 
 Quand tu gagnes, les ennemis lâchent du butin, qui va directement dans les sacs de l'équipe. Les objets ont une rareté : commun, peu commun, rare, épique et légendaire. Une difficulté plus élevée oriente le butin vers les objets plus rares et en donne un peu plus. Une notification indique ce qui est tombé, et le GM est informé que c'est déjà dans tes sacs.
 

@@ -141,13 +141,15 @@ Uma batalha Turn-Based tem uma fileira da frente e uma de trás em cada lado. Um
 
 ### Depois da luta
 
-Uma luta vencida concede experiência a todos que lutaram (veja [Níveis e experiência](mrpg-classes.md#levels-and-experience)), e o painel final mostra cada nível ganho, os status que aumentaram e qualquer promoção que agora esteja disponível. Uma luta perdida ou da qual a equipe fugiu não concede nada. Com **Permadeath** (morte permanente) ativada, um integrante da equipe que estiver caído quando a luta terminar desaparece para sempre.
+Uma luta vencida concede experiência a todos que lutaram (veja [Níveis e experiência](mrpg-classes.md#levels-and-experience)). A tela de vitória lista o loot e a experiência que a luta rendeu, e o painel final mostra cada nível ganho em uma linha própria, indicando quanto o HP e o MP máximos aumentaram, quais outros status aumentaram e quais promoções estão disponíveis agora. Uma luta perdida ou da qual a equipe fugiu não concede nada. Com **Permadeath** (morte permanente) ativada, um integrante da equipe que estiver caído quando a luta terminar desaparece para sempre.
 
 Numa partida MRPG, **Difficulty** (dificuldade) determina quantos inimigos há e quão fortes eles são, em vez de multiplicar o dano deles. Em **Brutal**, os inimigos podem estar vários níveis acima da equipe.
 
 ## Mecânicas de chefe e loot
 
 Inimigos fortes podem ter mecânicas de chefe, regras especiais que o GM escreve para aquela luta. Uma mecânica é acionada em um intervalo definido, como a cada tantas rodadas, ou quando a vida do chefe cai abaixo de um valor definido. Ela pode atingir a equipe inteira, fortalecer o chefe ou aplicar um efeito de status. Quando uma é acionada, **Combat Log** mostra isso para você poder reagir.
+
+Numa partida MRPG, todo chefe também muda uma única vez durante a luta. Quando seu HP cai abaixo da metade, ele se livra dos efeitos de status negativos e passa a lutar de outra forma. Um chefe rápido fica mais rápido, mas se defende menos, e um chefe de armadura se desfaz dela para ganhar velocidade. Um que luta à distância ou com magias passa um turno preparando um golpe contra a equipe inteira, para que você possa se defender ou derrotá-lo antes. Um curandeiro ergue um escudo.
 
 Quando você vence, os inimigos deixam loot (itens caídos), que vai direto para as bolsas da equipe. Os itens têm uma raridade, de common a uncommon, rare, epic e legendary. A dificuldade mais alta puxa os itens para as raridades maiores e entrega um pouco mais deles. Uma notificação diz o que caiu, e o GM fica sabendo que os itens já estão nas suas bolsas.
 
