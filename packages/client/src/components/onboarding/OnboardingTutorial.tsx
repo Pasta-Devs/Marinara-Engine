@@ -254,14 +254,11 @@ const STEPS: TourStep[] = [
 
 // Spotlight overlay helpers
 
-interface Size {
-  width: number;
-  height: number;
-}
-
-interface Rect extends Size {
+interface Rect {
   top: number;
   left: number;
+  width: number;
+  height: number;
 }
 
 interface SpotlightRect extends Rect {
@@ -343,7 +340,7 @@ function getSpotlightRect(target: string): SpotlightRect | null {
  * The ring around a highlighted element, and its glow. On a phone or tablet the ring stays inside the top bar's edges,
  * which are clear of the notch, and the glow reaches no further than the nearest edge of the screen.
  */
-function getRingStyle(rect: Rect, viewport: Size, mobileShell: boolean): React.CSSProperties {
+function getRingStyle(rect: Rect, mobileShell: boolean): React.CSSProperties {
   let top = rect.top - PAD;
   let left = rect.left - PAD;
   let right = rect.left + rect.width + PAD;
@@ -351,12 +348,14 @@ function getRingStyle(rect: Rect, viewport: Size, mobileShell: boolean): React.C
   let glow = 1;
   if (mobileShell) {
     const bar = document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect();
-    const limits = bar && bar.width > 0 ? bar : { top: 0, left: 0, right: viewport.width };
+    const screenRight = getViewportWidth();
+    const screenBottom = getViewportHeight();
+    const limits = bar && bar.width > 0 ? bar : { top: 0, left: 0, right: screenRight };
     top = Math.max(limits.top + RING_EDGE, top);
     left = Math.max(limits.left + RING_EDGE, left);
     right = Math.min(limits.right - RING_EDGE, right);
-    bottom = Math.min(viewport.height - RING_EDGE, bottom);
-    const room = Math.min(top, left, viewport.width - right, viewport.height - bottom);
+    bottom = Math.min(screenBottom - RING_EDGE, bottom);
+    const room = Math.min(top, left, screenRight - right, screenBottom - bottom);
     glow = clampNumber(room / (GLOW_BLUR + GLOW_SPREAD), 0, 1);
   }
   return {
@@ -465,6 +464,13 @@ interface MariStand {
   width: number;
 }
 
+/** Where Mari stands in the centered card, whose top edge is `top`. */
+function getCenteredStand(top: number, sideways: boolean): MariStand {
+  const viewportWidth = getViewportWidth();
+  const width = Math.min(sideways ? 560 : 380, viewportWidth - 32);
+  return { x: sideways ? (viewportWidth - width) / 2 + SIDEWAYS_MARI_X : viewportWidth / 2, top, width };
+}
+
 /** The pose that points from the card at a control above, below or beside it. */
 function getPointingSprite(control: Rect, stand: MariStand): MariSprite {
   // Rounded, so that a fraction of a pixel does not turn her on some phones.
@@ -504,8 +510,9 @@ function computeTooltipStyle(
   step: TourStep,
   sidebar: TourSidebar | null,
   barSide: SidebarSide,
-  { width: vw, height: vh }: Size,
 ): React.CSSProperties & { top: number; left: number; width: number } {
+  const vw = getViewportWidth();
+  const vh = getViewportHeight();
   const isMobile = vw < MOBILE_BREAKPOINT;
   const VIEWPORT_MARGIN = isMobile ? 12 : 16;
   const TOOLTIP_W = isMobile
@@ -1023,29 +1030,14 @@ function OnboardingTutorialInner() {
 
   const isCentered = phoneLayout !== null || currentStep.centerCard || !currentStep.target || !targetRect;
   const centeredTopOffset = getTutorialTopOffset();
-  const viewport: Size = { width: getViewportWidth(), height: getViewportHeight() };
-  const centeredCardMaxHeight = Math.max(0, viewport.height - centeredTopOffset - 16);
+  const centeredCardMaxHeight = Math.max(0, getViewportHeight() - centeredTopOffset - 16);
   const cardMargin = getPhoneCardMargin(phoneLayout ? spotlightRects : []);
   const menuHighlighted = targetRect?.target === "topbar-more";
-  const centeredCardWidth = Math.min(phoneLayout === "sideways" ? 560 : 380, viewport.width - 32);
-  const tooltipStyle = isCentered
-    ? null
-    : computeTooltipStyle(targetRect!, currentStep, tourSidebar, sidebarSide, viewport);
-  const sprite = getMariSprite(
-    currentStep,
-    tourSidebar,
-    targetRect,
-    tooltipStyle
-      ? { x: tooltipStyle.left + tooltipStyle.width / 2, top: tooltipStyle.top, width: tooltipStyle.width }
-      : {
-          x:
-            phoneLayout === "sideways"
-              ? (viewport.width - centeredCardWidth) / 2 + SIDEWAYS_MARI_X
-              : viewport.width / 2,
-          top: centeredTopOffset + cardMargin.marginTop,
-          width: centeredCardWidth,
-        },
-  );
+  const tooltipStyle = isCentered ? null : computeTooltipStyle(targetRect!, currentStep, tourSidebar, sidebarSide);
+  const stand = tooltipStyle
+    ? { x: tooltipStyle.left + tooltipStyle.width / 2, top: tooltipStyle.top, width: tooltipStyle.width }
+    : getCenteredStand(centeredTopOffset + cardMargin.marginTop, phoneLayout === "sideways");
+  const sprite = getMariSprite(currentStep, tourSidebar, targetRect, stand);
   const dialogLabel = resolveTourStepTitle(currentStep, localizeUi, localize);
 
   const pickerSlot = currentStep.docsLanguagePicker ? (
@@ -1095,7 +1087,7 @@ function OnboardingTutorialInner() {
             // The pulse rests on a touch screen, and the glow alone is too faint to find there.
             !tourSidebar && "outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]",
           )}
-          style={getRingStyle(rect, viewport, !tourSidebar)}
+          style={getRingStyle(rect, !tourSidebar)}
         />
       ))}
 
@@ -1121,7 +1113,7 @@ function OnboardingTutorialInner() {
               data-component="OnboardingTutorial.Card"
               style={{
                 ...cardMargin,
-                width: centeredCardWidth,
+                width: stand.width,
                 maxHeight: `min(${centeredCardMaxHeight}px, calc(100% - ${cardMargin.marginTop + cardMargin.marginBottom}px))`,
               }}
             >
