@@ -85,6 +85,7 @@ import {
   RotateCcw,
   VolumeX,
 } from "lucide-react";
+import { CombatSpoils } from "./CombatSpoils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { TokenPicture } from "./TokenPicture";
 import { useCombatNarration } from "../../lib/combat-narration";
@@ -505,6 +506,8 @@ interface GameCombatUIProps {
     paused?: boolean;
     round: number;
     outcome?: "victory" | "defeat" | "flee";
+    /** What the won fight gave, once it is over. */
+    spoils?: import("@marinara-engine/shared").DirectedCombatView["spoils"];
     onAction: (action: CombatPlayerAction) => void;
     onControl: (id: string, controller: "manual" | "ai") => void;
     /** The director's log, its lines already in the player's language: what the combat log shows. */
@@ -3559,6 +3562,7 @@ export function GameCombatUI({
               html={`{bounce:${localizeUi("game.combat.banner.victory")}}`}
               className="text-lg font-bold text-amber-200"
             />
+            <CombatSpoils spoils={directed?.spoils} />
             <button
               onClick={() => onCombatEnd("victory", buildSummary("victory"))}
               className="mt-2 rounded-lg bg-amber-500/20 px-6 py-2 text-sm font-semibold text-amber-200 ring-1 ring-amber-400/30 transition-colors hover:bg-amber-500/30"

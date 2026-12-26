@@ -377,6 +377,7 @@ export function DirectedCombatUI(props: Props) {
                   actorId: s.actorId,
                   canAct,
                   busy: busy || !!s.window || !!waiting,
+                  ...(s.spoils ? { spoils: s.spoils } : {}),
                   onAction: (action) =>
                     send(
                       action.type === "flee"
@@ -403,6 +404,7 @@ export function DirectedCombatUI(props: Props) {
                   round: s.round,
                   paused: !!s.mercy || !!waiting,
                   outcome: s.outcome,
+                  ...(s.spoils ? { spoils: s.spoils } : {}),
                   onAction: (action) => send(action.type === "flee" ? { type: "flee" } : { type: "classic", action }),
                   onControl: (unitId, controller) => send({ type: "control", unitId, controller }),
                   // A Classic fight's log is its combat log; a ruleset fight keeps its own beside the menu.

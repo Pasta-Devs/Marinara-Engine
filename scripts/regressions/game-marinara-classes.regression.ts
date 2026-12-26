@@ -36,6 +36,7 @@ import {
   setMarinaraClass,
   type MarinaraProgression,
 } from "../../packages/shared/src/features/marinara-classes.js";
+import { makeMarinaraFighter } from "../../packages/shared/src/features/marinara-combat.js";
 
 // Every tree: 7 classes, one base, three advanced (one pure), three masters each promoting from an
 // advanced class of the same tree; ids unique; every class has a skill marked worth carrying.
@@ -122,6 +123,23 @@ assert.equal(asMender.activeClass, "mender");
 assert.equal(asMender.classLevels.mender, 1);
 assert.equal(asMender.level, john.level);
 assert.deepEqual(asMender.stats, MARINARA_ARCHETYPE_BASES.mender.start);
+
+// Playtest 22: a level-up says how much the sheet's max HP and MP grew, not only the stats (HP +1 showed while
+// the sheet's HP rose by 2, since max HP grows with the level too).
+{
+  const pool = (one: MarinaraProgression) =>
+    makeMarinaraFighter({ id: "x", name: "x", side: "party", stats: one.stats, level: one.level });
+  for (const start of [john, asMender]) {
+    const awarded = awardMarinaraXp({ ...start, xp: 99 }, 1);
+    const up = awarded.levelUps.at(-1)!;
+    assert.equal(up.level, 2);
+    const before = pool(start),
+      after = pool(awarded.progression);
+    assert.equal(up.pools?.hp ?? 0, after.maxHp - before.maxHp, "max HP as the sheet shows it");
+    assert.equal(up.pools?.mp ?? 0, after.maxMp - before.maxMp, "max MP as the sheet shows it");
+  }
+  assert.equal(awardMarinaraXp(john, 1).levelUps.length, 0, "no level-up, no pools");
+}
 
 // Level the Blade to class level 10, then promote: the promotion starts at its parent's class level
 // and adds its bonus once; switching back and forth adds nothing more.

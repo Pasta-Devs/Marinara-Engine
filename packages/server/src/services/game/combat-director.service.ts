@@ -862,6 +862,26 @@ export function combatDirectorView(s: CombatDirectorState): DirectedCombatView {
     outcome,
     summary,
     ...(mercy ? { mercy } : {}),
+    ...(outcome && (s.loot?.length || s.marinara?.growth?.length)
+      ? {
+          spoils: {
+            loot: (s.loot ?? []).map(({ name, quantity }) => ({ name, quantity })),
+            ...(s.marinara?.growth?.length
+              ? {
+                  growth: s.marinara.growth.map((one) => ({
+                    name: one.name,
+                    xp: Math.round(one.xp),
+                    level: one.level,
+                    levelUps: one.levelUps.length,
+                    ...(one.levelUps.length ? { ups: one.levelUps } : {}),
+                    ...(one.tamed ? { tamed: one.tamed } : {}),
+                    ...(one.fallen ? { fallen: true } : {}),
+                  })),
+                }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 export function createCombatDirector(input: {
