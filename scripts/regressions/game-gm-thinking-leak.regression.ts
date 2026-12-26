@@ -198,6 +198,8 @@ console.log("game-gm-thinking-leak regression passed");
   );
   const building = "**Building the response**\n\nI am drafting the narration and checking command syntax.";
   assert.deepEqual(extractLeadingGmPlanning(building), { content: "", planning: building }, "a doing, not a noun");
+  const writing = "**Writing the response**\n\nI am writing the response to the player.";
+  assert.deepEqual(extractLeadingGmPlanning(writing), { content: "", planning: writing }, "writing the reply");
   const crafting = "I am crafting the response to the player in the requested narrative format.";
   assert.deepEqual(extractLeadingGmPlanning(crafting), { content: "", planning: crafting }, "the reply's own writing");
   // The same with no title over it (company campaign, 2026-12-23).
@@ -215,6 +217,7 @@ console.log("game-gm-thinking-leak regression passed");
     "**Evening**\n\nI am alone in the courtyard.",
     "**Running for Home**\n\nI am running toward the gate.",
     "**Watching the Gate**\n\nI am tracking the guard through the courtyard.",
+    "**Writing to Mother**\n\nI am writing a letter by candlelight.",
     "**Morning in Longling**\n\nI am checking the horses before the others wake.",
     "I am checking the guard's instructions before opening the gate.",
   ])
