@@ -19,7 +19,7 @@ If you have no account yet, the add-account window opens first and ends with **S
 
 Marinara does not include an online AI. Most people connect to an online service. You can also download the **Built-in model**, a small model that runs on your computer with no API key. It suits light helper jobs, not your main chat. See [Built-in model setup](../connections/local-model.md).
 
-The first time you open Marinara, a short guided tour starts. See [The First-Time Tutorial](tutorial.md). Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
+The first time you open Marinara, a short guided tour starts. See [The First-Time Tutorial](tutorial.md). When the tour ends, Professor Mari offers to make your first character and chat with you, step by step. You can also start that later: see [Play the introduction to AI roleplay](tutorial.md#play-the-introduction-to-ai-roleplay). Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
 
 ## The Home screen at a glance
 
@@ -27,7 +27,7 @@ The Home screen shows when no chat is open. It looks like a web browser: tabs an
 
 - **Tabs.** **Professor** opens Professor Mari. Some installed agents add a tab of their own. To come back to the main page from any tab, click **Home** at the top left of the top bar. With **Sidebar side** set to **Left** (**Settings → Appearance → App**), **Home** is at the top right instead.
 - **Search bar.** On a computer, click the bar under the tabs, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac), to find chats, characters, settings and more. Phones, tablets and narrow windows do not show this bar.
-- **Bookmarks.** Quick links to **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** and **Widgets**. **Achievements** shows only when the Achievements setting is on. Bookmarks show only on the main page. On a phone, tablet or narrow window, tap the bookmarks button (**Open bookmarks**) at the left of the tabs to see them as a list.
+- **Bookmarks.** Quick links to **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **Introduction to AI roleplay**, **FAQ**, **Achievements** and **Widgets**. **Achievements** shows only when the Achievements setting is on. Bookmarks show only on the main page. On a phone, tablet or narrow window, tap the bookmarks button (**Open bookmarks**) at the left of the tabs to see them as a list.
 
 In the middle you see the logo, **Marinara Engine** and the version number. Below them, the **Conversation**, **Roleplay** and **Game** buttons each start a new chat in that mode.
 
@@ -57,7 +57,7 @@ Professor Mari can make a personal widget for you if you ask her. Installed agen
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** opens her chat. | Yes |
 | **Recent Chats** | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
-| **Learn the Engine** | Links to **Documentation**, **Replay tutorial** and **Read FAQ**. | Yes |
+| **Learn the Engine** | Links to **Documentation**, **Replay tutorial**, **Introduction to AI roleplay** and **Read FAQ**. | Yes |
 | **What's New** | **See what's new** and **Read release notes**. | Yes |
 | **Community** | Links to **Discord**, **Support** and **Credits**. | Yes |
 | **Character Library** | A fresh selection of your characters each day. | No |
