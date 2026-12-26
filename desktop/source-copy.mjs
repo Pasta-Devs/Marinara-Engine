@@ -361,7 +361,7 @@ export function earlierCopy(home, app) {
   } catch {
     // It is no JSON any more.
   }
-  return { ...last, list: list?.files ? list : null };
+  return { ...last, list: Object.keys(list?.files ?? {}).length > 0 ? list : null };
 }
 /** @typedef {NonNullable<ReturnType<typeof earlierCopy>>} EarlierCopy */
 

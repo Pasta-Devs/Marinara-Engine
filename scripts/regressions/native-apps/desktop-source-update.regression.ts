@@ -814,9 +814,10 @@ try {
     {
       name: "an earlier copy whose list cannot be read stops an update, and moved away it does not",
       run: async () => {
-        for (const damage of ["gone", "cut"]) {
+        for (const damage of ["gone", "cut", "empty"]) {
           const { userData, places } = await changedCopy(FITS);
           if (damage === "gone") rmSync(places.list);
+          else if (damage === "empty") writeFileSync(places.list, JSON.stringify({ files: {} }));
           else writeFileSync(places.list, readFileSync(places.list).subarray(0, 400));
           const before = snapshot(dirname(places.folder));
           serve(second);
@@ -824,7 +825,7 @@ try {
           await app.settled();
           assert.deepEqual([app.starts, app.questions, app.shell.titles], [["built-in"], [], []]);
           const says = `The app cannot tell what was changed in the copy from version 3.0.0,`;
-          const how = `move ${places.folder} to another place and turn source mode on again.`;
+          const how = `move ${places.folder} and the folder beside it with the same name and .tools at the end`;
           assert.deepEqual(
             app.told.map(({ message, detail }) => [message, detail.startsWith(says), detail.includes(how)]),
             [[BUILT_IN, true, true]],
@@ -844,13 +845,14 @@ try {
           assert.deepEqual([asked, snapshot(dirname(places.folder))], [[], before], "nothing is asked for or written");
 
           renameSync(places.folder, join(userData, "moved away"));
+          renameSync(places.own, join(userData, "moved away.tools"));
           // One of a version before that, in the same state, is told about too.
           const older = join(userData, "source/2.9.0-ffffffff");
           const record = { version: "2.9.0", commit: "f".repeat(40), state: "ready" };
           put(older, { "package.json": "{}", "../2.9.0-ffffffff.tools/copy.json": JSON.stringify(record) });
           const last = await run(userData, second, { ...again.shell.settings, sourceMode: true });
           assert.deepEqual(
-            [last.starts, last.told.length, last.told[0]?.detail.includes(`move ${older} to`)],
+            [last.starts, last.told.length, last.told[0]?.detail.includes(`move ${older} and`)],
             [["built-in"], 1, true],
           );
           rmSync(older, { recursive: true });
