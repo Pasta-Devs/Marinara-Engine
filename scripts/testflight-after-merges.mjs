@@ -1,0 +1,138 @@
+#!/usr/bin/env node
+// Decides, 30 minutes after a merge into staging that changes the iPhone app, whether to upload the app to TestFlight,
+// and starts the iPhone TestFlight workflow when it should (#11697). .github/workflows/mobile-testflight-auto.yml runs
+// it once its wait is over and says why it waits. Every decision ends the run green. A GitHub call that goes on failing
+// fails it, so a lost answer never passes for "no upload needed".
+import { appendFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const BRANCH = "staging";
+const UPLOAD_WORKFLOW = "mobile-testflight.yml";
+const MERGE_WORKFLOW = "mobile-testflight-auto.yml";
+/** Uploads in 24 hours, those started by hand included, after which this starts no more. */
+export const DAILY_LIMIT = 8;
+const DAY = 24 * 60 * 60_000;
+/** The waits before each new try, in seconds. With 20 s a call they stay inside the job's ten minutes. */
+const RETRY_AFTER = [20, 40, 80];
+
+/**
+ * Whether a merge's run starts an upload, and why. Runs are as GitHub's REST API lists them.
+ * @param {object} known
+ * @param {string} known.commit this run's commit
+ * @param {number} known.runNumber this run's number
+ * @param {{ run_number: number }[]} known.mergeRuns the runs of this workflow
+ * @param {string} known.head staging's newest commit, which an upload would build
+ * @param {any[]} known.uploads the runs of the iPhone TestFlight workflow
+ * @param {number} known.now
+ * @param {number} [known.limit]
+ * @returns {{ start: boolean, warn?: boolean, reason: string }}
+ */
+export function decideUpload({ commit, runNumber, mergeRuns, head, uploads, now, limit = DAILY_LIMIT }) {
+  // Not "this commit is no longer staging's head": a merge that leaves the app alone moves the head and has no run here,
+  // so the upload would be lost.
+  if (mergeRuns.some((run) => run.run_number > runNumber)) {
+    return { start: false, reason: "a newer merge that changes the app has its own run, which decides for both" };
+  }
+  // The workflow's runs on pull requests only build the app.
+  const sent = uploads.filter((run) => run.event === "workflow_dispatch");
+  // With no newer run, the app is the same at this commit and at the head.
+  const same = sent.find(
+    (run) =>
+      (run.head_sha === head || run.head_sha === commit) &&
+      (run.status !== "completed" || run.conclusion === "success"),
+  );
+  if (same) {
+    const state = same.status === "completed" ? "has been uploaded" : "is being uploaded";
+    return { start: false, reason: `this version of the app ${state} already (commit ${same.head_sha.slice(0, 10)})` };
+  }
+  const today = sent.filter((run) => now - Date.parse(run.created_at) < DAY).length;
+  const byHand = `Actions > iPhone TestFlight > Run workflow, from ${BRANCH}`;
+  if (today >= limit) {
+    return {
+      start: false,
+      warn: true,
+      reason: `${today} uploads were started in the last 24 hours, and the limit is ${limit}. To start one by hand: ${byHand}`,
+    };
+  }
+  // The upload workflow's concurrency group keeps one run waiting behind the one that uploads, and a new run cancels it.
+  // One of this script's own may be replaced, since the new one holds its changes too. Someone else's may not.
+  if (sent.some((run) => run.status === "pending" && run.triggering_actor?.login !== "github-actions[bot]")) {
+    return {
+      start: false,
+      warn: true,
+      reason: `an upload that someone started by hand waits for its turn, and another one would cancel it. Once that one runs, start one by hand: ${byHand}`,
+    };
+  }
+  return { start: true, reason: `${today} of the ${limit} uploads allowed in 24 hours were used before it` };
+}
+
+/**
+ * Asks GitHub, decides and starts the upload. After a failed call it asks everything again, so a start that GitHub took
+ * but answered with an error is seen as a running upload and not repeated.
+ * @param {object} run
+ * @param {(path: string, body?: object) => Promise<any>} run.api a call under the repository's address, POST with a body
+ * @param {string} run.commit
+ * @param {number} run.runNumber
+ * @param {() => number} [run.clock]
+ * @param {(seconds: number) => Promise<unknown>} [run.pause]
+ */
+export async function uploadAfterMerge({ api, commit, runNumber, clock = Date.now, pause = sleep }) {
+  const runs = async (workflow, event) =>
+    (await api(`/actions/workflows/${workflow}/runs?event=${event}&per_page=100`)).workflow_runs;
+  for (let failures = 0; ; failures += 1) {
+    try {
+      const mergeRuns = await runs(MERGE_WORKFLOW, "push");
+      const head = (await api(`/git/ref/heads/${BRANCH}`)).object.sha;
+      const uploads = await runs(UPLOAD_WORKFLOW, "workflow_dispatch");
+      const decision = decideUpload({ commit, runNumber, mergeRuns, head, uploads, now: clock() });
+      if (decision.start) await api(`/actions/workflows/${UPLOAD_WORKFLOW}/dispatches`, { ref: BRANCH });
+      return { ...decision, head };
+    } catch (error) {
+      if (failures === RETRY_AFTER.length) throw error;
+      console.log(`${error.message}. Trying again in ${RETRY_AFTER[failures]} s.`);
+      await pause(RETRY_AFTER[failures]);
+    }
+  }
+}
+
+const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+
+async function main() {
+  const { GH_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_SHA, GITHUB_RUN_NUMBER } = process.env;
+  const runNumber = Number(GITHUB_RUN_NUMBER);
+  if (!GH_TOKEN || !GITHUB_REPOSITORY || !GITHUB_SHA || !(runNumber > 0)) {
+    throw new Error("This runs in GitHub Actions, with the run's token in GH_TOKEN");
+  }
+  const api = async (path, body) => {
+    const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}${path}`, {
+      method: body ? "POST" : "GET",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${GH_TOKEN}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const text = await response.text();
+    if (!response.ok)
+      throw new Error(`GitHub answered ${response.status} to ${path}: ${text.replace(/\s+/gu, " ").slice(0, 300)}`);
+    return text ? JSON.parse(text) : undefined;
+  };
+  const { start, warn, reason, head } = await uploadAfterMerge({ api, commit: GITHUB_SHA, runNumber });
+  const uploads = `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/${UPLOAD_WORKFLOW}`;
+  const said = start
+    ? `Started an upload of ${BRANCH} at ${head.slice(0, 10)} (${reason}). [The uploads](${uploads})`
+    : `Started no upload: ${reason}.`;
+  if (warn) console.log(`::warning::${said}`);
+  else console.log(said);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${said}\n`);
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  main().catch((error) => {
+    console.log(`::error::${error.message}`);
+    process.exitCode = 1;
+  });
+}

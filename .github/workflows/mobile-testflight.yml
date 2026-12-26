@@ -2,8 +2,9 @@ name: iPhone TestFlight
 
 # Builds the iPhone and iPad app (mobile/ios/) for the App Store and uploads it to TestFlight for the team's own
 # testing. Nothing is submitted for review and the build is for internal testing only. A person starts it by hand:
-# Actions > iPhone TestFlight > Run workflow, from the branch to build. mobile/README.md ("Put it on your iPhone") says
-# what App Store Connect needs first and what each failure means.
+# Actions > iPhone TestFlight > Run workflow, from the branch to build. After merges into staging that change the app,
+# mobile-testflight-auto.yml starts it too. mobile/README.md ("Put it on your iPhone") says what App Store Connect needs
+# first and what each failure means.
 #
 # The App Store Connect API key reaches only the jobs that run in the app-store environment, and they run nothing but
 # Apple's tools and this checkout's scripts. The archive is built in a job of its own without the key, because that

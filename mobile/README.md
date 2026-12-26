@@ -621,6 +621,16 @@ The **Digital Services Act** question asks whether you distribute apps on the Ap
 
 The API key and the settings the workflow reads were added on 2026-12-22. To replace the key, open **Users and Access > Integrations > App Store Connect API** in App Store Connect, press **+** beside **Team Keys**, name the key `GitHub TestFlight`, give it the **Admin** role and press **Generate**. Download its `.p8` file, which Apple offers only once. On GitHub, under **Settings > Environments > app-store > Environment secrets**, set `APP_STORE_CONNECT_ISSUER_ID` to the **Issuer ID** shown above the keys, `APP_STORE_CONNECT_KEY_ID` to the key's **Key ID** and `APP_STORE_CONNECT_PRIVATE_KEY` to the whole text of the `.p8` file. Then revoke the old key. The repository variable `APPLE_TEAM_ID` (**Settings > Secrets and variables > Actions > Variables**) is the **Team ID** under **Membership details** at developer.apple.com/account. Apple's cloud signing, which the run uses, takes a key with the Admin role (Apple's WWDC21 session 10204), and App Store Connect does not tell a key its own role, so the run cannot check it.
 
+Uploads start by themselves about 30 minutes after the last merge into `staging` that changes the app. The **iPhone TestFlight after merges** workflow (`.github/workflows/mobile-testflight-auto.yml`) waits that long and then starts **iPhone TestFlight** on `staging`, so merges close together give one upload. A merge that changes only guides, tests, the desktop app or the Android project starts none.
+
+At most eight uploads start in 24 hours, those started by hand included. Apple refuses an app's uploads for a day or longer after too many, and does not publish how many that is. After the eighth, a merge starts none and its run says so in a warning. The app then waits for the next merge that changes it, or for an upload by hand. The limit never stops an upload you start by hand, and neither does the 30-minute wait: do it as described under **To send a build** below. If another upload is running, yours starts when that one ends.
+
+To pause this, open **Actions > iPhone TestFlight after merges** on GitHub, open the **...** menu and pick **Disable workflow**. A run that is already waiting goes on until you cancel it on its own page.
+
+The wait comes from the `testflight-auto` environment (**Settings > Environments**): a wait timer of 30 minutes, `staging` as the only deployment branch, no secrets and no required reviewers. When you set the repository up again, create it with these settings before the workflow first runs. GitHub creates a missing environment without a wait timer, and every merge would then start an upload at once.
+
+On the iPhone, TestFlight can install each new build by itself: open Marinara Engine in TestFlight and turn on **Automatic Updates** under **App Information**. Push and email notifications about new builds are turned on or off there too.
+
 To send a build:
 
 1. On GitHub, open **Actions > iPhone TestFlight**, press **Run workflow**, pick the branch under **Use workflow from** (`staging` for the latest app) and press **Run workflow**. From a terminal: `gh workflow run mobile-testflight.yml --ref staging`. The `app-store` environment gives the key to runs from `main`, `staging` and `v*` tags; another branch has to be added under **Settings > Environments > app-store** first.
