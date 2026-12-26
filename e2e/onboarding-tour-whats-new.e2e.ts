@@ -145,6 +145,13 @@ const TOUR: [title: string, computer: string, phone: string, panel: string, tab?
   ["One Last Thing: Guide Language", "home-documentation", "home-bookmarks", ""],
 ];
 
+/** Where Mari points at Chats' mode tabs: a computer's card is left of them, a phone's under them. */
+const MODE_TAB_POSES: Record<string, { computer: string; phone: string }> = {
+  "Conversation Mode": { computer: "point-middle to the right", phone: "point-up" },
+  "Roleplay Mode": { computer: "point-middle to the right", phone: "point-straight-up" },
+  "Game Mode": { computer: "point-middle to the right", phone: "point-up to the right" },
+};
+
 /** What the tour shows now, to compare with a step of TOUR. */
 function shownStep(page: Page) {
   return page.evaluate(() => {
@@ -156,7 +163,22 @@ function shownStep(page: Page) {
       return visible && box.width > 0 && box.left < innerWidth - 1 && box.right > 1;
     });
     const highlights = document.querySelectorAll<HTMLElement>('[data-component="OnboardingTutorial.Spotlight"]');
+    const mari = document.querySelector<HTMLImageElement>('[data-component="OnboardingTutorial.Card"] img[draggable]');
+    const pose = mari?.src.match(/pose-([a-z-]+)\.webp/)?.[1] ?? "none";
+    // On a computer the glow alone may fade out past the edge of the screen.
+    const withGlow = Boolean(document.querySelector("[data-topbar-more]")?.getClientRects().length);
     return {
+      pose: mari?.style.transform === "scaleX(-1)" ? `${pose} to the right` : pose,
+      cutOff: Array.from(highlights, (ring) => {
+        const [, blur, spread] = getComputedStyle(ring)
+          .boxShadow.match(/0px 0px ([\d.]+)px ([\d.]+)px/)!
+          .map(Number);
+        const reach = withGlow ? blur! + spread! - 0.1 : 0;
+        const box = ring.getBoundingClientRect();
+        const inside =
+          box.left >= reach && box.top >= reach && box.right <= innerWidth - reach && box.bottom <= innerHeight - reach;
+        return inside ? [] : [ring.dataset.tourTarget];
+      }).flat(),
       title: document.querySelector('[data-component="OnboardingTutorial.Card"] h3')?.textContent,
       highlights: Array.from(highlights, (ring) => ring.dataset.tourTarget)
         .sort()
@@ -183,7 +205,13 @@ test("Back shows every tour step as Next showed it, with the focus on the button
   const shows = async (index: number, direction: string) => {
     const [title, computerHighlights, phoneHighlights, panel, tab] = TOUR[index]!;
     // On a computer the first step leaves the sidebar as it is, so Chats stays open after Back.
-    const step = { title, highlights: phone ? phoneHighlights : computerHighlights, ...(index ? { panel } : {}) };
+    const step = {
+      title,
+      highlights: phone ? phoneHighlights : computerHighlights,
+      cutOff: [],
+      ...(index ? { panel } : {}),
+      ...(title in MODE_TAB_POSES ? { pose: MODE_TAB_POSES[title]![phone ? "phone" : "computer"] } : {}),
+    };
     // The first visit to a panel loads its code, which can take a slow machine a while.
     await expect
       .poll(() => shownStep(page), { message: `${direction} to ${title}`, timeout: 30_000 })
