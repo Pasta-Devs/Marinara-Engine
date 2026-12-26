@@ -77,6 +77,10 @@ Le son se joue sur chaque appareil connecté à ce serveur. Tu peux l'écouter, 
 
 Sous **System Notifications**, choisis **Browser** ou **Android** pour **Automatic Conversation replies** et **Generation completions**. Active **Show notifications when Marinara is focused** pour recevoir ces alertes même quand tu utilises Marinara. Les alertes du navigateur et d'Android n'affichent pas le texte des messages.
 
+Dans l'application Marinara Engine de ton téléphone, les deux types se trouvent sous **This app** (cette application). Ils n'apparaissent que lorsque l'application n'est pas à l'écran. La première fois que tu en actives un, ton téléphone demande si l'application peut t'envoyer des notifications.
+
+<a id="get-notifications-on-your-phone-while-marinara-is-closed"></a>
+
 #### Recevoir des notifications sur ton téléphone quand Marinara est fermé
 
 Avec **Push notifications (ntfy)** (notifications push), les notifications arrivent sur ton téléphone même quand tous les onglets de Marinara et l'application Android sont fermés. Ton serveur Marinara les envoie via ntfy, un service de notifications gratuit qui a une application pour Android et pour iPhone.

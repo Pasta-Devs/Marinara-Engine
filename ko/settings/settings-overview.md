@@ -83,6 +83,10 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 
 **System Notifications**(시스템 알림)에서 **Automatic Conversation replies**(Conversation 자동 답변)와 **Generation completions**(생성 완료) 각각에 **Browser**(브라우저) 또는 **Android**를 선택하세요. Marinara를 사용하는 동안에도 알림을 받으려면 **Show notifications when Marinara is focused**(Marinara에 포커스가 있을 때도 알림 표시)를 켜세요. 브라우저와 Android 알림에는 메시지 본문이 표시되지 않습니다.
 
+휴대폰의 Marinara Engine 앱에서는 두 종류 모두 **This app**(이 앱) 아래에 있습니다. 앱이 화면에 없는 동안에만 알림이 표시됩니다. 처음 켤 때 앱이 알림을 보내도 되는지 휴대폰이 묻습니다.
+
+<a id="get-notifications-on-your-phone-while-marinara-is-closed"></a>
+
 #### Marinara를 닫아 둔 동안 휴대폰으로 알림 받기
 
 **Push notifications (ntfy)**(푸시 알림, ntfy)는 Marinara 탭을 모두 닫고 Android 앱까지 닫아 둔 상태에서도 휴대폰에 도착합니다. 이 알림은 Marinara 서버가 ntfy를 통해 보냅니다. ntfy는 Android와 iPhone용 앱이 있는 무료 알림 서비스입니다.

@@ -87,6 +87,16 @@ Gdy Marinara działa na samym telefonie, w **Settings → Advanced → Backgroun
 
 Gdy Marinara pisze odpowiedź, możesz przejść do innej aplikacji albo zablokować telefon. Odpowiedź dokończy się w tle. Android może w tym czasie pokazywać powiadomienie **Finishing your reply** (kończenie odpowiedzi).
 
+Aby dostać powiadomienie, gdy odpowiedź jest gotowa:
+
+1. Otwórz **Settings → General → Notifications**.
+2. W sekcji **System Notifications** (powiadomienia systemowe) włącz **Generation completions** (zakończenie generowania). Android zapyta, czy aplikacja może wysyłać ci powiadomienia.
+3. Dotknij **Allow** (zezwól).
+
+Powiadomienie podaje, kto napisał wiadomość, i zawiera tekst "Open Marinara to read it." Dotknij go, aby otworzyć aplikację. Jeśli powiadomienia nie są dozwolone, możesz nadal zezwolić na nie dla aplikacji Marinara Engine w ustawieniach systemu Android.
+
+Gdy aplikacja jest połączona z innym urządzeniem, dostajesz to powiadomienie tylko wtedy, gdy odpowiedź jest gotowa w ciągu kilku sekund po wyjściu z aplikacji. Do dłuższych odpowiedzi użyj [powiadomień push](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed).
+
 Nie zamykaj aplikacji przesunięciem na liście ostatnich aplikacji i nie dotykaj **Stop** (zatrzymaj) na liście aktywnych aplikacji systemu Android. Niedokończona odpowiedź by przepadła. Odpowiedź może się też urwać, gdy w ustawieniach systemu Android zużycie baterii przez aplikację jest ustawione na **Restricted** (z ograniczeniami).
 
 ## Aktualizacja aplikacji

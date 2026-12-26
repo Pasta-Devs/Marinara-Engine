@@ -87,6 +87,16 @@ Wenn Marinara auf dem Handy selbst läuft, kannst du unter **Settings → Advanc
 
 Du kannst eine andere App nutzen oder das Handy sperren, während Marinara eine Antwort schreibt. Marinara schreibt sie im Hintergrund zu Ende. Android kann währenddessen die Benachrichtigung **Finishing your reply** anzeigen.
 
+So bekommst du eine Benachrichtigung, wenn die Antwort fertig ist:
+
+1. Öffne **Settings → General → Notifications**.
+2. Schalte unter **System Notifications** (Systembenachrichtigungen) den Punkt **Generation completions** (abgeschlossene Generierungen) ein. Android fragt, ob die App dir Benachrichtigungen senden darf.
+3. Tipp auf **Allow** (Zulassen).
+
+In der Benachrichtigung steht, wer geschrieben hat, dazu der Satz „Open Marinara to read it.“ (Öffne Marinara, um sie zu lesen). Tipp darauf, um die App zu öffnen. Hast du Benachrichtigungen nicht erlaubt, kannst du sie für Marinara Engine in den Android-Einstellungen immer noch erlauben.
+
+Zeigt die App ein Marinara auf einem anderen Gerät, bekommst du diese Benachrichtigung nur, wenn die Antwort innerhalb weniger Sekunden nach dem Verlassen der App fertig ist. Nutz für längere Antworten die [Push-Benachrichtigungen](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed).
+
 Wisch die App nicht aus der Liste der zuletzt genutzten Apps, und tipp in Androids Liste der aktiven Apps nicht auf **Stop** (Stoppen). Die unfertige Antwort ginge verloren. Eine Antwort kann auch abbrechen, wenn die Akkunutzung der App in den Android-Einstellungen auf **Restricted** (Eingeschränkt) steht.
 
 ## App aktualisieren

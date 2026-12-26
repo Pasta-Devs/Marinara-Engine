@@ -87,6 +87,16 @@ Cuando Marinara se ejecuta en el propio teléfono, puedes desactivar dos descarg
 
 Puedes usar otra app o bloquear el teléfono mientras Marinara escribe una respuesta. La termina en segundo plano. Mientras lo hace, Android puede mostrar la notificación **Finishing your reply** (Terminando tu respuesta).
 
+Para recibir una notificación cuando la respuesta esté lista:
+
+1. Abre **Settings → General → Notifications**.
+2. En **System Notifications** (Notificaciones del sistema), activa **Generation completions** (Generaciones terminadas). Android pregunta si la app puede enviarte notificaciones.
+3. Toca **Allow** (Permitir).
+
+La notificación dice quién escribió y "Open Marinara to read it." (Abre Marinara para leerlo). Tócala para abrir la app. Si no permitiste las notificaciones, todavía puedes permitirlas para Marinara Engine en los ajustes de Android.
+
+Cuando la app muestra un Marinara de otro dispositivo, solo recibes esta notificación si la respuesta está lista en los primeros segundos después de salir de la app. Para respuestas más largas, usa las [notificaciones push](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed).
+
 No quites la app de la lista de apps recientes deslizándola, y no toques **Stop** (Detener) en la lista de apps activas de Android. Se perdería la respuesta sin terminar. Una respuesta también puede cortarse si el uso de batería de la app está en **Restricted** (Restringido) en los ajustes de Android.
 
 ## Actualizar la app

@@ -79,6 +79,10 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 
 **System Notifications**(システム通知)で、**Automatic Conversation replies**(Conversationの自動返信)と**Generation completions**(生成完了)のそれぞれに**Browser**または**Android**を選びます。Marinaraの操作中にも通知を受け取るには、**Show notifications when Marinara is focused**をオンにします。ブラウザーとAndroidの通知にメッセージの本文は表示されません。
 
+スマートフォンのMarinara Engineアプリでは、どちらの通知も**This app**(このアプリ)にあります。通知が表示されるのは、アプリが画面に出ていないあいだだけです。初めてオンにするときに、アプリからの通知を許可するかどうかをスマートフォンが確認します。
+
+<a id="get-notifications-on-your-phone-while-marinara-is-closed"></a>
+
 #### Marinaraを閉じているときにスマートフォンで通知を受け取る
 
 **Push notifications (ntfy)**(ntfyによるプッシュ通知)は、Marinaraのタブをすべて閉じ、Androidアプリも閉じているときでも、スマートフォンに届きます。通知は、自分のMarinaraサーバーがntfyを通じて送ります。ntfyは無料の通知サービスで、AndroidとiPhone向けのアプリがあります。
