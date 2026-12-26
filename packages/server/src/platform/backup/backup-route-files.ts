@@ -39,8 +39,8 @@ export function openArchiveFile(archivePath: string) {
   return createReadStream(archivePath);
 }
 
-/** Streams an uploaded archive to `archivePath`; full backups can exceed the profile limit, so it is not buffered. */
-export async function saveUploadedArchive(file: NodeJS.ReadableStream, archivePath: string): Promise<void> {
+/** Streams an upload or an export to `archivePath`. Full backups can exceed the profile limit, so nothing is buffered. */
+export async function writeArchiveStream(file: NodeJS.ReadableStream, archivePath: string): Promise<void> {
   await pipeline(file, createWriteStream(archivePath));
 }
 

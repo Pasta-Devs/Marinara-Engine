@@ -1,14 +1,16 @@
-// Downloading a backup: the server prepares the archive as a job, the Settings panel polls its status and hands the
-// browser a one-time link, and the file downloads once. Closing the server while a job is still preparing waits for
-// it, then removes its temporary files. A backup made right after a write holds that row in its storage files, and
-// leaves out the message index a start keeps in the storage folder. The Settings panel side and the HEAD rule read
-// source.
+// Downloading a backup or a profile export: the server prepares the file as a job, the Settings panel polls its status
+// and hands the browser a one-time link, and the file downloads once. Closing the server while a job is still preparing
+// waits for it, then removes its temporary files, and a job nobody fetched goes after an hour. A backup made right after
+// a write holds that row in its storage files, and leaves out the message index a start keeps in the storage folder. A
+// profile that its export does not fit gets an answer that names what does (#11684). The Settings panel side and the
+// HEAD rule read source.
 import assert from "node:assert/strict";
 import AdmZip from "adm-zip";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { mock } from "node:test";
 import { fileURLToPath } from "node:url";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import {
@@ -20,6 +22,12 @@ import { writeFullBackupArchive } from "../../../packages/server/src/platform/ba
 import { getFileStorageDir } from "../../../packages/server/src/config/runtime-config.js";
 import { getDataDir } from "../../../packages/server/src/utils/data-dir.js";
 import { createAppSettingsStorage } from "../../../packages/server/src/services/storage/app-settings.storage.js";
+import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
+import { ProfileArchiveTooLargeError } from "../../../packages/server/src/platform/backup/stored-zip.js";
+import {
+  createDownloadJobs,
+  type DownloadContent,
+} from "../../../packages/server/src/services/backup/backup-downloads.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const jobId = "job/id";
@@ -44,12 +52,102 @@ const handlerStart = settingsPanelSource.indexOf("const handleCreateBackup = asy
 const handlerEnd = settingsPanelSource.indexOf("const { data: backups }", handlerStart);
 assert.ok(handlerStart >= 0 && handlerEnd > handlerStart);
 const handlerSource = settingsPanelSource.slice(handlerStart, handlerEnd);
-assert.match(handlerSource, /\/backup\/download\/status\/\$\{encodeURIComponent\(started\.jobId\)\}/u);
+// Both buttons wait for their file with this helper.
+const waitSource = readFileSync(join(repositoryRoot, "packages/client/src/lib/prepared-download.ts"), "utf8");
+assert.match(handlerSource, /prepareDownload\("\/backup\/download\/start"\)/u);
+assert.match(waitSource, /\/backup\/download\/status\/\$\{encodeURIComponent\(started\.jobId\)\}/u);
 assert.match(handlerSource, /window\.location\.assign\(status\.downloadUrl\)/u);
-assert.doesNotMatch(handlerSource, /\.blob\(\)|createObjectURL|showSaveFilePicker/u);
+const exportStart = settingsPanelSource.indexOf("const prepareProfileExport = async (");
+const exportEnd = settingsPanelSource.indexOf("const handleExportProfileChoice", exportStart);
+assert.ok(exportStart >= 0 && exportEnd > exportStart);
+const exportSource = settingsPanelSource.slice(exportStart, exportEnd);
+assert.match(exportSource, /prepareDownload\(`\/backup\/export-profile\/start\?format=\$\{format\}`\)/u);
+assert.match(exportSource, /savePreparedFile\(file\.downloadUrl, file\.filename\)/u);
+for (const source of [handlerSource, waitSource, exportSource]) {
+  assert.doesNotMatch(source, /\.blob\(\)|createObjectURL|showSaveFilePicker/u, "the page never holds the file");
+}
 
 // Each job prepares its archive in its own temporary folder.
-const jobFolders = () => readdirSync(tmpdir()).filter((name) => name.startsWith("marinara-backup-download-"));
+const jobFolders = (prefix = "marinara-backup-download-") =>
+  readdirSync(tmpdir()).filter((name) => name.startsWith(prefix));
+/** Removing a folder is not awaited where a reply or a timer starts it. */
+const waitUntilGone = async (path: string, message: string) => {
+  for (let attempt = 0; attempt < 200 && existsSync(path); attempt += 1) {
+    await new Promise((done) => setTimeout(done, 25));
+  }
+  assert.equal(existsSync(path), false, message);
+};
+
+// A job nobody fetches, with the clock moved by hand. One download of a kind is prepared at a time.
+{
+  const folders: string[] = [];
+  mock.timers.enable({ apis: ["setInterval", "Date"], now: Date.now() });
+  const jobs = createDownloadJobs();
+  try {
+    let finish = () => {};
+    let held = new Promise<void>((done) => (finish = done));
+    const content = (change: Partial<DownloadContent> = {}): DownloadContent => ({
+      kind: "profile",
+      format: "zip",
+      feature: "Profile export",
+      folderPrefix: "marinara-export-job-",
+      filename: "export.zip",
+      contentType: "application/zip",
+      write: async (filePath, folder) => {
+        folders.push(folder);
+        await writeFile(filePath, "an export");
+        await held;
+      },
+      ...change,
+    });
+    const first = await jobs.start(content());
+    assert.equal(first?.status, "preparing");
+    assert.deepEqual(await jobs.start(content()), first, "a second start joins the export being prepared");
+    assert.equal(await jobs.start(content({ format: "native" })), null, "another format waits its turn");
+    const backup = await jobs.start(content({ kind: "backup", format: undefined }));
+    assert.ok(backup && backup.jobId !== first!.jobId, "a backup and an export can be prepared together");
+
+    mock.timers.tick(2 * 60 * 60 * 1_000);
+    assert.ok(folders.every(existsSync), "a job that is still preparing keeps its folder however long it takes");
+    finish();
+    await Promise.all([jobs.get(first!.jobId)!.workPromise, jobs.get(backup.jobId)!.workPromise]);
+    assert.equal(jobs.get(first!.jobId)?.status, "ready");
+    assert.equal(jobs.get(first!.jobId)?.size, "an export".length);
+    mock.timers.tick(55 * 60 * 1_000);
+    assert.ok(
+      jobs.get(first!.jobId) && folders.every(existsSync),
+      "a finished file waits almost an hour to be fetched",
+    );
+    mock.timers.tick(10 * 60 * 1_000);
+    assert.equal(jobs.get(first!.jobId), undefined, "a file nobody fetched is given up after an hour");
+    for (const folder of folders) await waitUntilGone(folder, "and its folder is removed");
+
+    const failed = await jobs.start(
+      content({
+        write: async (filePath, folder) => {
+          folders.push(folder);
+          await writeFile(filePath, "half an exp");
+          throw new Error("no space left on device");
+        },
+      }),
+    );
+    await jobs.get(failed!.jobId)!.workPromise;
+    assert.equal(jobs.get(failed!.jobId)?.status, "failed");
+    assert.equal(existsSync(folders.at(-1)!), false, "a failed preparation leaves no file behind");
+
+    held = Promise.resolve();
+    assert.equal(
+      (await jobs.start(content({ format: "native" })))?.status,
+      "preparing",
+      "a failure frees the next export",
+    );
+  } finally {
+    await jobs.close();
+    mock.timers.reset();
+  }
+  assert.deepEqual(folders.filter(existsSync), [], "closing the server removes every job's folder");
+}
+
 const { getDB, closeDB, flushDB } = await import("../../../packages/server/src/db/connection.js");
 const app = Fastify();
 let preparingFolder: string | undefined;
@@ -93,19 +191,33 @@ try {
     await rm(probeDir, { recursive: true, force: true });
   }
 
+  type Status = {
+    status: string;
+    filename?: string;
+    size?: number;
+    downloadUrl?: string;
+    error?: string;
+    code?: string;
+    fallbackFormat?: string;
+  };
+  const finishedStatus = async (startedJobId: string) => {
+    let status: Status = { status: "preparing" };
+    for (let attempt = 0; attempt < 400 && status.status === "preparing"; attempt += 1) {
+      if (attempt > 0) await new Promise((done) => setTimeout(done, 50));
+      const response = await app.inject({
+        method: "GET",
+        url: `/api/backup/download/status/${encodeURIComponent(startedJobId)}`,
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      status = response.json();
+    }
+    return status;
+  };
+
   const started = await app.inject({ method: "POST", url: "/api/backup/download/start" });
   assert.equal(started.statusCode, 202, started.body);
   const { jobId: startedJobId } = started.json() as { jobId: string };
-  let status: { status: string; downloadUrl?: string; error?: string } = { status: "preparing" };
-  for (let attempt = 0; attempt < 400 && status.status === "preparing"; attempt += 1) {
-    if (attempt > 0) await new Promise((done) => setTimeout(done, 50));
-    const response = await app.inject({
-      method: "GET",
-      url: `/api/backup/download/status/${encodeURIComponent(startedJobId)}`,
-    });
-    assert.equal(response.statusCode, 200, response.body);
-    status = response.json();
-  }
+  const status = await finishedStatus(startedJobId);
   assert.equal(status.status, "ready", JSON.stringify(status));
   assert.ok(status.downloadUrl, "a ready job gives the browser its download link");
 
@@ -115,6 +227,136 @@ try {
   assert.equal(file.rawPayload.subarray(0, 2).toString("latin1"), "PK", "the download is a ZIP archive");
   const again = await app.inject({ method: "GET", url: status.downloadUrl });
   assert.equal(again.statusCode, 404, "a prepared backup downloads only once");
+
+  // Export Profile takes the same path. Its three files hold what the one request for the whole file answers with.
+  const db = await getDB();
+  await createCharactersStorage(db).create({ name: "Ada" } as Parameters<
+    ReturnType<typeof createCharactersStorage>["create"]
+  >[0]);
+  await mkdir(join(getDataDir(), "gallery"), { recursive: true });
+  await writeFile(join(getDataDir(), "gallery", "picture.png"), Buffer.alloc(70_000, 7));
+  const startExport = (format: string, headers: Record<string, string> = {}) =>
+    app.inject({ method: "POST", url: `/api/backup/export-profile/start?format=${format}`, headers });
+  const readExport = (format: string) =>
+    app.inject({ method: "GET", url: `/api/backup/export-profile?format=${format}` });
+  const withoutTime = (json: string) => json.replace(/"exportedAt": ?"[^"]*"/gu, "");
+  const contents = (format: string, bytes: Buffer): unknown =>
+    format === "native"
+      ? withoutTime(bytes.toString("utf8"))
+      : new AdmZip(bytes)
+          .getEntries()
+          .map((entry): [string, string] => [entry.entryName, withoutTime(entry.getData().toString("latin1"))])
+          .sort(([a], [b]) => (a < b ? -1 : 1));
+  for (const [format, filename, contentType] of [
+    ["native", "marinara-profile.json", "application/json; charset=utf-8"],
+    ["compatible", "marinara-compatible-export.zip", "application/zip"],
+    ["zip", "marinara-profile.zip", "application/zip"],
+  ] as const) {
+    const folders = new Set(jobFolders("marinara-profile-export-"));
+    const exportStarted = await startExport(format);
+    assert.equal(exportStarted.statusCode, 202, exportStarted.body);
+    const exportStatus = await finishedStatus((exportStarted.json() as { jobId: string }).jobId);
+    assert.equal(exportStatus.status, "ready", JSON.stringify(exportStatus));
+    assert.equal(exportStatus.filename, filename);
+    // Another regression's exports can be among the new folders, so this one's is found by what it holds.
+    const written = jobFolders("marinara-profile-export-").flatMap((name) => {
+      if (folders.has(name)) return [];
+      try {
+        return [{ folder: name, bytes: readFileSync(join(tmpdir(), name, filename)) }];
+      } catch {
+        return [];
+      }
+    });
+    const download = await app.inject({ method: "GET", url: exportStatus.downloadUrl! });
+    assert.equal(download.statusCode, 200, download.body);
+    assert.equal(download.headers["content-type"], contentType);
+    assert.equal(download.headers["content-disposition"], `attachment; filename="${filename}"`);
+    assert.equal(download.headers["content-length"], String(exportStatus.size));
+    const onDisk = written.find(({ bytes }) => bytes.equals(download.rawPayload));
+    assert.ok(onDisk, `the ${format} download is the file the job wrote, byte for byte`);
+    assert.equal((await app.inject({ method: "GET", url: exportStatus.downloadUrl! })).statusCode, 404, "once");
+    await waitUntilGone(join(tmpdir(), onDisk.folder), "a sent export leaves no temporary folder");
+
+    const whole = await readExport(format);
+    assert.equal(whole.statusCode, 200, whole.body);
+    assert.equal(whole.headers["content-disposition"], `attachment; filename="${filename}"`);
+    const expected = contents(format, whole.rawPayload);
+    assert.deepEqual(contents(format, onDisk.bytes), expected, `the ${format} export holds the same either way`);
+    assert.ok(JSON.stringify(expected).includes("Ada"));
+  }
+
+  // From another device only the admin secret starts an export or reads its status. The link is enough for the file,
+  // but not with another token.
+  const access = { BASIC_AUTH_USER: "mari", BASIC_AUTH_PASS: "secret", ADMIN_SECRET: "admin-secret" };
+  const environment = Object.fromEntries(Object.keys(access).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, access);
+  try {
+    const visitor = {
+      host: "127.0.0.1:7860",
+      "x-forwarded-for": "203.0.113.66",
+      authorization: `Basic ${Buffer.from("mari:secret").toString("base64")}`,
+    };
+    const owner = { ...visitor, "x-admin-secret": access.ADMIN_SECRET };
+    assert.equal((await startExport("zip", visitor)).statusCode, 403, "an export needs privileged access");
+    const remote = await startExport("zip", owner);
+    assert.equal(remote.statusCode, 202, remote.body);
+    const { jobId: remoteJobId } = remote.json() as { jobId: string };
+    const { downloadUrl } = await finishedStatus(remoteJobId);
+    const get = (url: string, headers: Record<string, string>) => app.inject({ method: "GET", url, headers });
+    assert.equal((await get(`/api/backup/download/status/${remoteJobId}`, visitor)).statusCode, 403);
+    assert.equal((await get(`/api/backup/download/file/${remoteJobId}`, visitor)).statusCode, 403, "no token");
+    assert.equal(
+      (await get(buildPreparedBackupDownloadUrl(remoteJobId, "wrong"), visitor)).statusCode,
+      403,
+      "a wrong token does not fetch the export",
+    );
+    assert.equal((await get(downloadUrl!, visitor)).statusCode, 200, "and does not use up the right one");
+    assert.notEqual((await get(downloadUrl!, visitor)).statusCode, 200, "a used link fetches nothing");
+  } finally {
+    for (const [key, value] of Object.entries(environment)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+
+  // A profile that is too large for JSON is offered as a ZIP, in the job as in the one request.
+  process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES = "1000";
+  try {
+    const whole = await readExport("native");
+    assert.equal(whole.statusCode, 413, whole.body);
+    const refused = await finishedStatus(((await startExport("native")).json() as { jobId: string }).jobId);
+    const answer = whole.json() as { code: string; message: string; fallbackFormat: string };
+    assert.equal(answer.code, "PROFILE_EXPORT_JSON_TOO_LARGE");
+    assert.equal(answer.fallbackFormat, "zip");
+    assert.deepEqual(
+      [refused.status, refused.code, refused.error, refused.fallbackFormat],
+      ["failed", answer.code, answer.message, answer.fallbackFormat],
+    );
+  } finally {
+    delete process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES;
+  }
+
+  // A profile with more files than a profile ZIP can list is told of the backup, whose list may be longer. The real
+  // limit takes about 80,000 files, so the first read of the archive throws the writer's error here.
+  app.db = Object.create(db, {
+    _fileStore: {
+      value: {
+        scanLazyTablesByChat: async () => {
+          throw new ProfileArchiveTooLargeError("Profile archive central directory is too large");
+        },
+      },
+    },
+  });
+  try {
+    const whole = await readExport("zip");
+    assert.equal(whole.statusCode, 413, whole.body);
+    const refused = await finishedStatus(((await startExport("zip")).json() as { jobId: string }).jobId);
+    assert.deepEqual([refused.status, refused.code], ["failed", "PROFILE_EXPORT_TOO_LARGE"]);
+    assert.match(refused.error!, /too many files.*Download Backup/u);
+    assert.equal((whole.json() as { message: string }).message, refused.error);
+  } finally {
+    app.db = db;
+  }
 
   // Only this job's folder counts: another download on this machine can add or remove folders with the same prefix.
   const foldersBefore = new Set(jobFolders());

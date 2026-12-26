@@ -404,6 +404,77 @@ test("Focused sections keep one title and restore section headings in Show all",
   await expect(pane.locator("#settings-topic-profile-marinara")).toHaveCount(0);
 });
 
+test("Export Profile gives the finished file to the browser and names Download Backup when it can't", async ({
+  page,
+  request,
+}, testInfo) => {
+  const name = `Export Vale ${testInfo.project.name}`;
+  const created = await request.post("/api/characters", { data: { data: { name } } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id } = await created.json();
+  try {
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: true,
+      rightPanel: "characters",
+      settingsTab: "import",
+    });
+    await page.goto("/");
+    await waitForSidebar(page);
+    // An editor with unsaved edits asks before the page goes. The export's link opens with the page staying, so nothing
+    // asks. On a phone the editor covers the panel's buttons.
+    const questions: string[] = [];
+    page.on("dialog", (dialog) => {
+      questions.push(dialog.type());
+      void dialog.dismiss();
+    });
+    const editorTitle = page.locator(".mari-editor-header .mari-editor-title-input");
+    const beside = !testInfo.project.name.includes("mobile");
+    if (beside) {
+      await page.getByText(name, { exact: true }).first().click();
+      await editorTitle.fill(`${name} edited`);
+      await expect(page.locator(".mari-editor-header .mari-editor-status")).toHaveAttribute("data-state", "dirty");
+    }
+    await clickTopbarPanel(page, "settings");
+    const pane = page.locator(".mari-settings-panel-chrome");
+    await pane.locator("#settings-topic-backup-export").click();
+    const button = pane.getByRole("button", { name: "Export Profile", exact: true });
+    const exportNative = async () => {
+      await button.click();
+      await page.getByRole("dialog").getByText("Marinara Native").click();
+    };
+
+    // A profile ZIP has room for tens of thousands of files, so the server's answer for more is made up here.
+    await page.route("**/api/backup/export-profile/start?*", (route) =>
+      route.fulfill({ status: 202, json: { jobId: "many", status: "preparing" } }),
+    );
+    await page.route("**/api/backup/download/status/many", (route) =>
+      route.fulfill({ json: { status: "failed", filename: "", code: "PROFILE_EXPORT_TOO_LARGE", error: "" } }),
+    );
+    await exportNative();
+    await expect(page.getByText(catalog["settings.transfer.exportProfile.tooManyFiles"])).toBeVisible();
+    await page.unroute("**/api/backup/export-profile/start?*");
+
+    const url = page.url();
+    const download = page.waitForEvent("download");
+    await exportNative();
+    const file = await download;
+    expect(new URL(file.url()).pathname).toMatch(/^\/api\/backup\/download\/file\//u);
+    expect(file.suggestedFilename()).toBe("marinara-profile.json");
+    const profile = readFileSync(await file.path(), "utf8");
+    expect(JSON.parse(profile).type).toBe("marinara_profile");
+    expect(profile).toContain(name);
+    await expect(page.getByText(catalog["settings.transfer.exportProfile.downloadStarted"])).toBeVisible();
+    expect(questions).toEqual([]);
+    expect(page.url()).toBe(url);
+    if (beside) await expect(editorTitle).toHaveValue(`${name} edited`);
+    await expect(button).toBeEnabled();
+  } finally {
+    await request.delete(`/api/characters/${id}`).catch(() => undefined);
+  }
+});
+
 test("Empty Personal Extensions shows its guidance once and retains External Extensions", async ({ page }) => {
   await seedUIState(page, {
     hasCompletedOnboarding: true,
