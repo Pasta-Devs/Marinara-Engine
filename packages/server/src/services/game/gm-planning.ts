@@ -65,9 +65,6 @@ const ING_NOUN =
  *  gate"): only a doing of the desk. */
 const THOUGHT_START =
   /^\s*(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am)\s+(?:now |currently |also |carefully )?(?:verify|check|assess|analy[sz]|consider|review|evaluat|determin|calculat|recalculat|plann|draft|craft|formulat|refin|focus|ensur|integrat|finali[sz]|structur|examin|process|interpret|defin|confirm|outlin|synthesi[sz]|construct|track|manag|weigh|prioriti[sz]|decid|map|navigat|balanc|establish|organi[sz]|incorporat|prepar|select|choos|aim|work|writ|compos)ing\b|i(?:'ve|’ve| have)\s+(?:now |also |finally )?(?:settled|decided|determined|confirmed|established|chosen|planned|outlined|verified|reviewed|assessed|considered|mapped|finali[sz]ed|checked|drafted|crafted|written|composed)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/iu;
-/** The words such a summary speaks in: "I am assessing ...", "I've settled on ...", "My focus is ...". */
-const THOUGHT_VOICE =
-  /(?:^|[.!?]\s+)(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am|'ve|’ve| have|'ll|’ll| will)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/i;
 
 /** The same summary with its title left off: "I am verifying the exact syntax for our resource adjustments ...". Only a
  *  doing of the desk, about the writing itself, and nobody speaking: a story told in the first person stays. */
@@ -88,7 +85,7 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
   const opening = paragraphs[0] ?? "";
   if (UNTITLED_THOUGHT.test(opening) && DESK_WORDS.test(opening) && !/["“”[]/.test(opening)) {
     at = 2;
-    while (THOUGHT_VOICE.test((paragraphs[at] ?? "").trim()) && !/["“”[]/.test(paragraphs[at] ?? "")) at += 2;
+    while (continuesSummary(paragraphs[at] ?? "")) at += 2;
   }
   while (at < paragraphs.length) {
     // The title may share its paragraph with the first line under it.
@@ -115,48 +112,114 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     let end = at;
     if (!THOUGHT_START.test(body)) break;
     if (!underProse) end = at + 2;
-    while (THOUGHT_VOICE.test((paragraphs[end + 2] ?? "").trim()) && !/["“”[]/.test(paragraphs[end + 2] ?? ""))
-      end += 2;
+    while (continuesSummary(paragraphs[end + 2] ?? "")) end += 2;
     at = end + 2;
   }
   if (at === 0) return { content: text, planning: "" };
-  // A command line inside a lifted summary is the turn's own: it stays with the turn, ahead of the scene.
-  const lifted = paragraphs
-    .slice(0, at - 1)
-    .join("")
-    .split("\n");
-  const split = lifted.map(splitCommands);
-  const commands = split.flatMap((one) => one.tags);
+  // A command inside a lifted summary is the turn's own: it stays with the turn, ahead of the scene.
+  const { prose, tags } = splitCommands(paragraphs.slice(0, at - 1).join(""));
   const rest = paragraphs.slice(at).join("").trimStart();
   return {
-    content: commands.length ? [commands.join("\n"), rest].filter(Boolean).join("\n\n") : rest,
-    planning: split
-      .flatMap((one, i) => (one.prose.trim() || one.prose === lifted[i] ? [one.prose] : []))
-      .join("\n")
-      .trim(),
+    content: tags.length ? [tags.join("\n"), rest].filter(Boolean).join("\n\n") : rest,
+    planning: prose.trim(),
   };
 }
 
+/** A paragraph after a summary that is still the summary: it opens with a doing of the desk ("I am checking ...",
+ *  "I've settled on ...", "My focus is ...") and quotes nobody, unless what it quotes are the reply's instructions.
+ *  "I am running toward the gate." is the story beginning. */
+function continuesSummary(paragraph: string): boolean {
+  const prose = proseOf(paragraph);
+  if (!prose || !THOUGHT_START.test(prose)) return false;
+  // "I've checked the guard's pockets" is a deed; a summary's "I've ..." is about the writing or settles a choice.
+  if (/^\s*(?:(?:now|next|so|currently),?\s+)?i(?:'ve|’ve| have)\b/i.test(prose) && !DESK_WORDS.test(prose))
+    if (!/\b(?:settled|decided) on\b/i.test(prose)) return false;
+  return !/["“”]/.test(prose) || WRITING_WORDS.test(prose);
+}
+
+/** Where a command tag that opens at `start` ends: the bracket that closes it, with quoted strings and nested
+ *  brackets of a JSON argument read through (`[pkg: {"note": "a ] b"}]`). -1 when it never closes on its line. */
+function commandTagEnd(text: string, start: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  // A tag is short; a longer run is prose with a stray bracket, and stopping keeps a line of them linear.
+  const stop = Math.min(text.length, start + MAX_TAG_LENGTH);
+  for (let i = start; i < stop; i++) {
+    const char = text[i]!;
+    if (char === "\n") return -1;
+    if (quote) {
+      if (char === "\\") i++;
+      else if (char === quote) quote = null;
+    } else if (char === '"') quote = char;
+    else if (char === "[" || char === "{") depth++;
+    else if (char === "]" || char === "}") {
+      depth--;
+      if (depth === 0) return char === "]" ? i : -1;
+    }
+  }
+  return -1;
+}
+
 /**
- * A line's live command tags and the prose left without them. A tag written as an example (inside backticks or
- * quotes: "I must not emit `[world: days="1"]`") is talk about the syntax, so it stays in the prose.
+ * The live command tags of a lifted summary and the prose left without them. A tag written as an example is talk
+ * about the syntax and stays in the prose: inside a code fence, inside backticks, or inside a quotation
+ * ("Do not emit [world: days="1"] yet."). A tag right after a closing quote is live (`"Stay close,"[world: ...]`).
  */
-function splitCommands(line: string): { prose: string; tags: string[] } {
+function splitCommands(text: string): { prose: string; tags: string[] } {
   const tags: string[] = [];
-  const prose = line
-    .split(/(`[^`\n]*`)/)
-    .map((part) =>
-      part.startsWith("`")
-        ? part
-        : part.replace(COMMAND_TAG, (tag, offset: number, whole: string) => {
-            if (/["“'‘]$/.test(whole.slice(0, offset))) return tag;
+  const kept: string[] = [];
+  let fenced = false;
+  for (const line of text.split("\n")) {
+    if (/^\s*(?:```|~~~)/.test(line)) fenced = !fenced;
+    if (fenced || /^\s*(?:```|~~~)/.test(line)) {
+      kept.push(line);
+      continue;
+    }
+    let out = "";
+    let code = false;
+    let quoted = false;
+    let hadTag = false;
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i]!;
+      if (char === "`") code = !code;
+      else if (!code && (char === '"' || char === "“" || char === "”"))
+        quoted = char === "“" ? true : char === "”" ? false : !quoted;
+      else if (!code && char === "[" && opensTag(line, i)) {
+        const end = commandTagEnd(line, i);
+        if (end > i) {
+          const tag = line.slice(i, end + 1);
+          if (quoted) out += tag;
+          else {
             tags.push(tag);
-            return "";
-          }),
-    )
-    .join("")
-    .trimEnd();
-  return { prose, tags };
+            hadTag = true;
+          }
+          i = end;
+          continue;
+        }
+      }
+      out += char;
+    }
+    const left = out.replace(/[ \t]+$/, "");
+    if (left.trim() || !hadTag) kept.push(hadTag ? left.replace(/[ \t]{2,}/g, " ") : line);
+  }
+  return { prose: kept.join("\n"), tags };
+}
+
+/** A line with every command tag taken out, examples too, each read to its own closing bracket. */
+function withoutTags(line: string): string {
+  let out = "";
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === "[" && opensTag(line, i)) {
+      const end = commandTagEnd(line, i);
+      if (end > i) {
+        out += " ";
+        i = end;
+        continue;
+      }
+    }
+    out += line[i];
+  }
+  return out;
 }
 
 /** A paragraph's prose, its command lines left out. */
@@ -165,14 +228,20 @@ function proseOf(paragraph: string): string {
     paragraph
       .split("\n")
       // Read for its voice only: tags, examples included, are no words of the summary's own.
-      .map((line) => line.replace(COMMAND_TAG, " ").trim())
+      .map((line) => withoutTags(line).trim())
       .filter(Boolean)
       .join(" ")
   );
 }
 
-/** A command tag, such as `[world: days="1"]`, on a line of its own or after prose. */
-const COMMAND_TAG = /\[[a-z][\w-]*:[^\]\n]*\]/gi;
+/** The longest command tag read as one. */
+const MAX_TAG_LENGTH = 2000;
+/** Where a command tag opens: `[name:`. Sticky, read at one position. */
+const TAG_OPEN = /\[[a-z][\w-]*:/iy;
+function opensTag(line: string, at: number): boolean {
+  TAG_OPEN.lastIndex = at;
+  return TAG_OPEN.test(line);
+}
 /** Words that only a summary about writing the reply uses; a scene's "mechanics of the lock" is not one. */
 const WRITING_WORDS =
   /\b(?:narration|narrative|syntax|formatting|prompt|(?:system|prompt|user|my) instructions|guidelines?|tense|tags?|commands?|(?:the|my) (?:response|reply))\b/i;
