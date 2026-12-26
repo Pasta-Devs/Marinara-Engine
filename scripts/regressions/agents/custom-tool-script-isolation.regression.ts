@@ -3,8 +3,10 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { format } from "node:util";
 import { Worker } from "node:worker_threads";
 import { assertHeld, HELD_SCRIPT, SCRIPT_ARGS, SCRIPT_CASES } from "../../../mobile/scripts/script-cases.mjs";
+import { logger } from "../../../packages/server/src/lib/logger.js";
 import { executeCustomToolScript as onPhone } from "../../../packages/server/src/platform-web/custom-tool-script.js";
 import { provideScriptWorker, type ScriptWorker } from "../../../packages/server/src/platform-web/script-worker.js";
 import { runScriptInSandbox } from "../../../packages/server/src/services/tools/custom-tool-script-sandbox.js";
@@ -134,6 +136,13 @@ const ODD_ERRORS: FailingScript[] = [
     'const e = new Error("x");\ne.message = { code: 404 };\nthrow e;',
     'Error: {"code":404} (line 1)',
   ],
+  ["a message that is zero", 'const e = new Error("x");\ne.message = 0;\nthrow e;', "Error: 0 (line 1)"],
+  ["a message that is null", 'const e = new Error("x");\ne.message = null;\nthrow e;', "Error: null (line 1)"],
+  [
+    "an object whose message says nothing",
+    'throw { message: null, error: "no such city" };',
+    'The script threw {"message":null,"error":"no such city"}',
+  ],
   ["a message that is a BigInt", 'const e = new Error("x");\ne.message = 1n;\nthrow e;', /^The script threw /u],
   ["an object with a BigInt", "throw { code: 1n };", "The script threw an object that is not an error"],
   [
@@ -163,12 +172,13 @@ for (const [name, scriptBody, says] of ODD_ERRORS) {
   const answer = await runScriptInSandbox({ ...inSandbox, scriptBody });
   assertSays(!answer.ok && answer.error, says, name);
 }
-// An interpreter that does not load names none of the Engine's files.
+// An interpreter that does not load names none of the Engine's files in the answer. The reason is for the log.
 const missing = () => Promise.reject(new Error("ENOENT: no such file or directory, open '/srv/engine/quickjs.wasm'"));
-assert.deepEqual(await runScriptInSandbox({ ...inSandbox, scriptBody: "return 1;" }, missing), {
-  ok: false,
-  error: "The script interpreter did not load",
-});
+const { reason, ...notLoaded } = (await runScriptInSandbox({ ...inSandbox, scriptBody: "return 1;" }, missing)) as {
+  reason?: string;
+};
+assert.deepEqual(notLoaded, { ok: false, error: "The script interpreter did not load" });
+assert.match(reason ?? "", /^Error: ENOENT: no such file or directory, open '\/srv\/engine\/quickjs\.wasm'/u);
 delete process.env.CUSTOM_TOOL_SCRIPT_ENABLED;
 const [switchedOff] = await executeToolCalls([call], { customTools: [tool("return 1;")] });
 assert.deepEqual(JSON.parse(switchedOff?.result ?? ""), {
@@ -249,6 +259,14 @@ try {
   const nullThrown = "const held = new Uint8Array(27 * 2 ** 20); throw null;";
   await assert.rejects(runOnPhone(nullThrown, 60_000), /^Error: The script threw null$/u);
 
+  // Nor does one that filled the memory before, caught that and let go of what it held.
+  const filled =
+    "const fill = () => { const all = []; while (true) all.push({ i: all.length }); };\ntry { fill(); } catch {}\n";
+  for (const thrown of ["0", "false", "undefined"])
+    await assert.rejects(runOnPhone(`${filled}throw ${thrown};`, 60_000), {
+      message: `The script threw ${thrown}`,
+    });
+
   // WebKit's terminate() does not stop a worker inside one long step of the interpreter, which calls nothing outside:
   // without it, the worker still ends by itself.
   const stuck = startThread();
@@ -257,6 +275,19 @@ try {
   stuck.postMessage({ scriptBody: stuckScript, argsJson: "{}", contextJson: "null", timeoutMs: 200 });
   assert.match(JSON.stringify(await byItself), /^\{"ok":false,"error":"The script's time is over/u);
   stuck.terminate();
+
+  // Without the interpreter's file, the answer has no word of it and the server's log has the reason.
+  rmSync(join(folder, SCRIPT_WASM_FILE));
+  const logged: string[] = [];
+  const logError = logger.error;
+  logger.error = ((...line: unknown[]) => void logged.push(format(...line))) as typeof logger.error;
+  try {
+    await assert.rejects(runOnPhone("return 1;", 60_000), /^Error: The script interpreter did not load$/u);
+  } finally {
+    logger.error = logError;
+  }
+  assert.equal(logged.length, 1);
+  assert.match(logged[0]!, /interpreter did not load: RuntimeError: Aborted\(.*wasm failed/u);
 
   // An error of the worker's own ends the script with its words, and goes no further than the core.
   let kept = 0;

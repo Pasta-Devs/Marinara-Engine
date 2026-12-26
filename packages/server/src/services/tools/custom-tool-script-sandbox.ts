@@ -15,7 +15,8 @@ export type ScriptInput = {
   timeoutMs: number;
 };
 
-export type ScriptAnswer = { ok: true; value: unknown } | { ok: false; error: string };
+/** `reason` is for the server's log alone: why the interpreter did not load, which names the Engine's own files. */
+export type ScriptAnswer = { ok: true; value: unknown } | { ok: false; error: string; reason?: string };
 
 const OUT_OF_MEMORY = "The script ran out of memory";
 const NO_ERROR = "an object that is not an error";
@@ -40,7 +41,12 @@ function describeThrown(thrown: unknown, input: ScriptInput, linesBefore: number
   const { name, message, stack } = Object(thrown) as Record<string, unknown>;
   const textOf = (value: unknown) => (typeof value === "string" ? value : jsonOf(value));
   let said = typeof thrown === "string" ? thrown : "";
-  if (message !== undefined || stack !== undefined) said = [name, message].filter(Boolean).map(textOf).join(": ");
+  // An error, or an object with a message to read. Any other object is shown whole.
+  if (stack !== undefined || typeof message === "string")
+    said = [name, message]
+      .filter((part) => part !== undefined && part !== "")
+      .map(textOf)
+      .join(": ");
 
   if (said === "InternalError: interrupted") return `Script exceeded ${input.timeoutMs}ms timeout`;
   if (said === "InternalError: out of memory") said = OUT_OF_MEMORY;
@@ -84,9 +90,9 @@ export async function runScriptInSandbox(
   let quickJs: QuickJSWASMModule;
   try {
     quickJs = await interpreter();
-  } catch {
-    // The error names the Engine's own files. The interpreter has written it to the console.
-    return { ok: false, error: "The script interpreter did not load" };
+  } catch (error) {
+    const reason = (error instanceof Error && error.stack) || String(error);
+    return { ok: false, error: "The script interpreter did not load", reason };
   }
   try {
     const source = [...before, input.scriptBody, `}).call(undefined));`].join("\n");
@@ -99,9 +105,7 @@ export async function runScriptInSandbox(
   } catch (error) {
     // The interpreter's own error, such as too many calls inside each other. Its other lines are about its files.
     if (error instanceof Error) return { ok: false, error: error.message.split("\n", 1)[0]! };
-    return {
-      ok: false,
-      error: !error && isFull() ? OUT_OF_MEMORY : describeThrown(error, input, before.length),
-    };
+    const noRoomForError = (error === null || error === "") && isFull();
+    return { ok: false, error: noRoomForError ? OUT_OF_MEMORY : describeThrown(error, input, before.length) };
   }
 }
