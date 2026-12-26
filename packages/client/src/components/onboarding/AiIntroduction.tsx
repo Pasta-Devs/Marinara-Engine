@@ -83,8 +83,12 @@ const STILL_CHECK_MS = 250;
 const TYPING_ROOM = 120;
 /** How long a screen that is opening (an editor, a chat) has before the card says how to get to it. */
 const OPENING_MS = 700;
-/** Over the app's dialogs and pickers, whose controls the cards point at, and under Search. */
-const LAYER_CLASS = "mari-chrome-token-scope pointer-events-none fixed inset-0 z-[calc(var(--mari-layer-picker)+1)]";
+/**
+ * Over the app's dialogs and pickers, whose controls the cards point at, and under Search. Its padding moves nothing:
+ * the cards read the room above the phone's system bar from it (getStage).
+ */
+const LAYER_CLASS =
+  "mari-chrome-token-scope pointer-events-none fixed inset-0 z-[calc(var(--mari-layer-picker)+1)] pb-(--mari-bottom-clearance)";
 /** From the left of a card with Mari beside its text to the middle of her picture. */
 const SIDE_MARI_X = 44;
 const CHOICE_BUTTON_CLASS =
@@ -160,7 +164,7 @@ function IntroductionQuestion() {
   useDialogFocusScope(!modalOpen, cardRef);
   return (
     <div
-      className="absolute bottom-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] left-(--mari-shell-inset-left) right-(--mari-shell-inset-right) flex items-center justify-center px-3"
+      className="absolute bottom-[max(0.75rem,var(--mari-bottom-clearance))] left-(--mari-shell-inset-left) right-(--mari-shell-inset-right) flex items-center justify-center px-3"
       style={{ top: getTutorialTopOffset() }}
     >
       <motion.div
@@ -325,19 +329,24 @@ const NOTHING_SEEN: PageView = {
 /**
  * @param beside the card stands beside a screen of the app: the panels at the side stay free
  * @param typing the on-screen keyboard is up: the card may cover the top bar, which nobody uses then
+ * @param layer what the card is in (LAYER_CLASS)
  */
-function getStage(phone: boolean, beside: boolean, typing: boolean): Box {
+function getStage(phone: boolean, beside: boolean, typing: boolean, layer: Element | null | undefined): Box {
   const edge = phone ? 12 : 16;
   const bar = beside ? document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect() : undefined;
   const viewport = window.visualViewport;
   const left = Math.max(bar?.left ?? 0, 0) + edge;
   const top = typing && bar ? Math.max(bar.top, viewport?.offsetTop ?? 0) + 8 : getTutorialTopOffset();
-  const end = Math.min(window.innerHeight, viewport ? viewport.offsetTop + viewport.height : Infinity);
+  const clearance = layer ? Number.parseFloat(getComputedStyle(layer).paddingBottom) : 0;
+  const end = Math.min(
+    window.innerHeight - Math.max(edge, clearance),
+    viewport ? viewport.offsetTop + viewport.height - edge : Infinity,
+  );
   return {
     left,
     top,
     width: Math.min(bar?.width ? bar.right : Infinity, window.innerWidth) - edge - left,
-    height: Math.max(0, end - edge - top),
+    height: Math.max(0, end - top),
   };
 }
 
@@ -370,7 +379,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
     };
     const phone = getPhoneLayout();
     const typing = document.documentElement.hasAttribute("data-mari-software-keyboard-open");
-    const stage = getStage(phone !== null, !!card.targets, typing);
+    const stage = getStage(phone !== null, !!card.targets, typing, element?.parentElement);
     const line =
       typing && document.activeElement instanceof HTMLInputElement
         ? document.activeElement.getBoundingClientRect()

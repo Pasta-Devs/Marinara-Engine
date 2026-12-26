@@ -558,6 +558,24 @@ test("a damaged id in the saved place leaves the card working", async ({ page })
   await onCard(page, "write-personality");
 });
 
+test("a card that fills the screen ends above a phone's system bar", async ({ page }) => {
+  await openApp(page, {
+    hasCompletedOnboarding: true,
+    aiIntroduction: { status: "running", card: "chat-memory", choices: {}, made: {}, trail: [] },
+  });
+  await onCard(page, "chat-memory");
+  const { width } = page.viewportSize()!;
+  await page.setViewportSize({ width, height: 260 });
+  const bottom = async () => {
+    const box = (await card(page).boundingBox())!;
+    return Math.round(box.y + box.height);
+  };
+  await expect.poll(bottom).toBeGreaterThan(200);
+  // As the phone apps set it, for Android's three buttons.
+  await page.evaluate(() => document.documentElement.style.setProperty("--mari-safe-area-inset-bottom", "48px"));
+  await expect.poll(bottom).toBeLessThanOrEqual(260 - 48);
+});
+
 test("with the phone's keyboard open the card stays off the field being typed in", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "a computer has no on-screen keyboard");
   await openApp(page, {
