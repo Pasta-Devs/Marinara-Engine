@@ -42,7 +42,7 @@ import type {
 } from "@marinara-engine/shared";
 import { getMariDbService, normalizeAppDataActionName, probeAppDataCall } from "../mari-db/mari-db.service.js";
 import { collectArgumentNotes } from "../mari-db/tool-error.js";
-import { parseDirectMariArgv } from "./mari-argv.js";
+import { isMariFlagWord, parseDirectMariArgv } from "./mari-argv.js";
 import { executeSourceCli, isSourceMode, isSourceRebuildArgv, refuseWhileAppBuilds } from "./source-mode-cli.js";
 import { mariWorkspaceSessionId } from "./mari-session.js";
 import {
@@ -1300,12 +1300,12 @@ export class WorkspaceCommands {
   ): Promise<WorkspaceCommandExecution> {
     // This runs in the server process, outside the shell sandbox, and these flags read the file they name. Hold
     // them to the read tool's rule: inside the workspace, never .env, the encryption key or Git internals. The scan
-    // matches how the mari CLI reads its flags: `--flag=value`, or `--flag value` unless the value starts with --.
+    // matches how the mari CLI reads its flags: `--flag=value`, or `--flag value` unless the value is a flag itself.
     for (const [index, token] of argv.entries()) {
       const equals = token.indexOf("=");
       if (!DIRECT_MARI_TEXT_FILE_FLAGS.has(equals > 0 ? token.slice(0, equals) : token)) continue;
       const value = equals > 0 ? token.slice(equals + 1) : argv[index + 1];
-      if (!value || (equals < 0 && value.startsWith("--"))) continue;
+      if (!value || (equals < 0 && isMariFlagWord(value))) continue;
       const file = this.resolveMariCommandFile(value);
       // In source mode a name can lead to the data folder: the CLI reads the file that was checked.
       if (isSourceMode())
