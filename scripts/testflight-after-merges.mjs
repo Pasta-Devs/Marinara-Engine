@@ -10,6 +10,8 @@ import { pathToFileURL } from "node:url";
 const BRANCH = "staging";
 const UPLOAD_WORKFLOW = "mobile-testflight.yml";
 const MERGE_WORKFLOW = "mobile-testflight-auto.yml";
+/** The upload workflow's job that sends the app to Apple. */
+const UPLOAD_JOB = "sign-and-upload";
 /** Uploads in 24 hours, those started by hand and re-runs included, after which this starts no more. */
 export const DAILY_LIMIT = 8;
 const DAY = 24 * 60 * 60_000;
@@ -23,7 +25,7 @@ const RETRY_AFTER = [20, 40, 80];
  * @param {number} known.runNumber this run's number
  * @param {{ run_number: number }[]} known.mergeRuns the runs of this workflow
  * @param {string} known.head staging's newest commit, which an upload would build
- * @param {any[]} known.uploads the runs of the iPhone TestFlight workflow
+ * @param {any[]} known.uploads the runs of the iPhone TestFlight workflow, with `sent` on a failed one that reached Apple
  * @param {number} known.now
  * @param {number} [known.limit]
  * @returns {{ start: boolean, warn?: boolean, reason: string }}
@@ -42,7 +44,7 @@ export function decideUpload({ commit, runNumber, mergeRuns, head, uploads, now,
   const same = sent.find(
     (run) =>
       (run.head_sha === head || run.head_sha === commit) &&
-      (run.status !== "completed" || run.conclusion === "success"),
+      (run.status !== "completed" || run.conclusion === "success" || run.sent),
   );
   if (same) {
     const state = same.status === "completed" ? "has been uploaded" : "is being uploaded";
@@ -96,6 +98,13 @@ export async function uploadAfterMerge({ api, commit, runNumber, clock = Date.no
       const mergeRuns = await runs(MERGE_WORKFLOW, "push");
       const head = (await api(`/git/ref/heads/${BRANCH}`)).object.sha;
       const uploads = await runs(UPLOAD_WORKFLOW, "workflow_dispatch");
+      // A run also fails when its wait for Apple does, after the app was sent.
+      for (const run of uploads) {
+        if (run.status !== "completed" || run.conclusion === "success") continue;
+        if (run.head_sha !== head && run.head_sha !== commit) continue;
+        const { jobs } = await api(`/actions/runs/${run.id}/jobs`);
+        run.sent = jobs.some((job) => job.name === UPLOAD_JOB && job.conclusion === "success");
+      }
       const decision = decideUpload({ commit, runNumber, mergeRuns, head, uploads, now: clock() });
       if (decision.start) await api(`/actions/workflows/${UPLOAD_WORKFLOW}/dispatches`, { ref: BRANCH });
       return { ...decision, head };

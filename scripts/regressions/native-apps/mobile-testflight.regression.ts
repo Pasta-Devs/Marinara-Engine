@@ -65,9 +65,19 @@ const decide = (over: object = {}) =>
     ...over,
   });
 const starts = (over: object = {}) => decide(over).start;
+/** A workflow's text without its comments. */
+const workflowText = (name: string) =>
+  readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), "utf8")
+    .replace(/\r\n/gu, "\n")
+    .replace(/^\s*#.*\n/gmu, "");
+/** The upload workflow's job that sends the app to Apple, by the name GitHub lists it under. */
+const sendingJob = /^ {2}upload:\n {4}name: (.+)$/mu.exec(workflowText("mobile-testflight.yml"))?.[1];
 
-/** GitHub for the script: staging's head, the uploads and the calls made. `fail` makes a call end in an error. */
-function github({ fail = (_call: string, _count: number) => false, uploads = [] as object[] } = {}) {
+/**
+ * GitHub for the script: staging's head, the uploads, how the job that sends the app ended and the calls made. `fail`
+ * makes a call end in an error.
+ */
+function github({ fail = (_call: string, _count: number) => false, uploads = [] as object[], sent = "success" } = {}) {
   const calls: string[] = [];
   const pauses: number[] = [];
   const api = async (path: string, body?: { ref: string }) => {
@@ -79,6 +89,14 @@ function github({ fail = (_call: string, _count: number) => false, uploads = [] 
     if (path.startsWith("/actions/workflows/mobile-testflight.yml/runs?")) return { workflow_runs: uploads };
     if (path.startsWith("/actions/workflows/mobile-testflight-auto.yml/runs?"))
       return { workflow_runs: [{ run_number: 7 }] };
+    if (path === "/actions/runs/51/jobs")
+      return {
+        jobs: [
+          { name: "release-archive", conclusion: "success" },
+          { name: sendingJob, conclusion: sent },
+          { name: "testflight", conclusion: "failure" },
+        ],
+      };
     return undefined;
   };
   const run = () =>
@@ -270,6 +288,22 @@ await runNamedCases([
     },
   },
   {
+    name: "a failed run whose app reached Apple is an upload of that commit, and one that failed before is not",
+    run: async () => {
+      const failed = (conclusion: string) => [upload({ id: 51, head_sha: COMMIT, conclusion })];
+      for (const conclusion of ["failure", "cancelled"]) {
+        const reached = github({ uploads: failed(conclusion) });
+        assert.equal((await reached.run()).start, false, conclusion);
+        assert.deepEqual(reached.dispatches(), [], conclusion);
+        for (const sent of ["failure", "skipped"])
+          assert.equal((await github({ uploads: failed(conclusion), sent }).run()).start, true, sent);
+      }
+      const down = github({ uploads: failed("failure"), fail: (call) => call.endsWith("/jobs") });
+      await assert.rejects(down.run(), /502/u);
+      assert.deepEqual(down.dispatches(), []);
+    },
+  },
+  {
     name: "a failed call is tried again, and one that goes on failing is an error and never a decision",
     run: async () => {
       for (const part of ["/git/ref/", "/mobile-testflight.yml/runs", "/mobile-testflight-auto.yml/runs"]) {
@@ -286,10 +320,7 @@ await runNamedCases([
   {
     name: "the workflow runs on pushes to staging alone, waits in its environment and holds no secret",
     run: () => {
-      const file = new URL("../../../.github/workflows/mobile-testflight-auto.yml", import.meta.url);
-      const workflow = readFileSync(file, "utf8")
-        .replace(/\r\n/gu, "\n")
-        .replace(/^\s*#.*\n/gmu, "");
+      const workflow = workflowText("mobile-testflight-auto.yml");
       const on = /^on:\n((?: .*\n)+)/mu.exec(workflow)?.[1] ?? "";
       assert.deepEqual(on.match(/^ {2}\S.*$/gmu), ["  push:"]);
       assert.deepEqual(on.match(/^ {4}\S.*$/gmu), ["    branches: [staging]", "    paths:"]);
