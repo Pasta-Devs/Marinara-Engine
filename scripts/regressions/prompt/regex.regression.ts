@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { Script } from "node:vm";
 import {
   applyRegexReplacement,
   applyRegexScriptReplacement,
@@ -12,7 +13,10 @@ import {
   LEGACY_CLEAN_HTML_FIND_REGEX,
   shouldMigrateCleanHtmlPattern,
 } from "../../../packages/server/src/db/seed-regex.js";
-import { applyRegexScriptsToPromptText } from "../../../packages/server/src/services/regex/regex-application.js";
+import {
+  applyRegexScriptsToPromptMessages,
+  applyRegexScriptsToPromptText,
+} from "../../../packages/server/src/services/regex/regex-application.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import {
   createRegexScriptExport,
@@ -23,6 +27,41 @@ import {
 import { translate } from "../../../packages/client/src/localization/i18n.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import "../fixtures/regression-agent-definitions.js";
+
+/** A prompt script on both sides of the chat, with what the test changes. */
+const promptScript = (findRegex: string, replaceString: string, more: Record<string, unknown> = {}) => ({
+  id: findRegex,
+  name: findRegex,
+  enabled: "true",
+  findRegex,
+  replaceString,
+  trimStrings: "[]",
+  placement: '["ai_output","user_input"]',
+  flags: "g",
+  promptOnly: "true",
+  applyMode: "prompt",
+  ...more,
+});
+
+/** Passes the static check, and backtracks for minutes on a long run of a's. */
+const SLOW_PATTERN = "a*a*a*a*a*a*b";
+const SLOW_TEXT = "a".repeat(400);
+
+/** How many guarded regex calls `run` makes. */
+function countGuardCalls(run: () => void): number {
+  const { runInContext } = Script.prototype;
+  let calls = 0;
+  Script.prototype.runInContext = function (this: Script, ...args: Parameters<typeof runInContext>) {
+    calls += 1;
+    return runInContext.apply(this, args);
+  };
+  try {
+    run();
+  } finally {
+    Script.prototype.runInContext = runInContext;
+  }
+  return calls;
+}
 
 const cases: RegressionCase[] = [
   {
@@ -343,6 +382,153 @@ const cases: RegressionCase[] = [
         null,
       ]);
       assert.deepEqual(getRegexImportEntries({ kind: "marinara.regex-scripts", regexScripts: [] }), []);
+    },
+  },
+  {
+    name: "a chat's messages come out as they do one at a time, whatever the script",
+    run() {
+      const texts = [
+        "Rose waves. rose petals fall.",
+        "The door (locked) creaks. **Mira** sighs",
+        `${SLOW_TEXT} and Rose`,
+        "\u{1f339} ROSE \u{1f339} \ud83c alone",
+        "",
+        "Mira: a cat, a bat",
+        "“Rose” — Роза, 薔薇 薔薇",
+        "Rose",
+      ];
+      const messages = texts.map((content, index) => ({
+        id: `m${index}`,
+        role: index % 2 === 0 ? "user" : "assistant",
+        content,
+      }));
+      // {{seed}} shows what a {{random}} rolls from: the message's id and its text before any script.
+      const resolveMacros = (value: string, seed?: string) =>
+        value.replace(/\{\{char\}\}/g, "Mira").replace(/\{\{seed\}\}/g, () => String(seed).slice(0, 6));
+      const scripts = [
+        promptScript("rose", "[$0]", { flags: "gi" }),
+        promptScript("\\[?Rose", "R", { flags: "y" }),
+        promptScript("{{char}}", "<$0 {{seed}}>"),
+        promptScript("(\\p{L}+)\\)", "$1", { flags: "u", trimStrings: '["ock"]', trimScope: "match" }),
+        promptScript("petals", "", { trimStrings: '["fall."]', trimScope: "result", maxDepth: 7 }),
+        promptScript("\\*\\*", "", { placement: '["ai_output"]', minDepth: 2 }),
+        promptScript("\\*\\*", "never", { placement: '["user_input"]' }),
+        promptScript(SLOW_PATTERN, "slow"),
+        promptScript(".", "#", { flags: "gu", maxDepth: 4, minDepth: 4 }),
+        promptScript("(a|a)+$", "refused"),
+        promptScript("(", "invalid"),
+        promptScript("a", "off", { enabled: "false" }),
+        promptScript("$", " {{seed}}", { flags: "", maxDepth: 1 }),
+        promptScript("a (cat|bat)", "{{match}}s", { flags: "" }),
+      ];
+      const options = { resolveMacros, randomSeed: "chat" };
+      const alone = messages.map(({ id, role, content }, index) =>
+        applyRegexScriptsToPromptText(
+          content,
+          scripts,
+          role === "user" ? "user_input" : "ai_output",
+          messages.length - 1 - index,
+          { ...options, randomSeed: `${id}:${content}` },
+        ),
+      );
+      for (const macros of [true, false]) {
+        const whole = messages.map((message) => ({ ...message }));
+        applyRegexScriptsToPromptMessages(whole, scripts, macros ? options : {});
+        const expected = macros
+          ? alone
+          : messages.map(({ role, content }, index) =>
+              applyRegexScriptsToPromptText(
+                content,
+                scripts,
+                role === "user" ? "user_input" : "ai_output",
+                messages.length - 1 - index,
+              ),
+            );
+        assert.deepEqual(
+          whole.map((message) => message.content),
+          expected,
+        );
+      }
+      assert.deepEqual(alone, [
+        "R] waves. [rose]  ",
+        "The door (led creaks. <Mira m1:The> sighs",
+        `${SLOW_TEXT} and [Rose]`,
+        "##################",
+        "",
+        "<Mira m5:Mir>: a cats, a slowat",
+        "“[Rose]” — Роза, 薔薇 薔薇 m6:“Ro",
+        "R] m7:Ros",
+      ]);
+    },
+  },
+  {
+    name: "a chat variable one script writes and another reads is passed on message by message",
+    run() {
+      let count = 0;
+      const resolveMacros = (value: string) =>
+        value
+          .replace(/\{\{incvar::n\}\}/g, () => String((count += 1)))
+          .replace(/\{\{getvar::n\}\}/g, () => String(count));
+      const messages = ["tick, show. b", "tick, show. b"].map((content, index) => ({
+        id: `m${index}`,
+        role: "user",
+        content,
+      }));
+      applyRegexScriptsToPromptMessages(
+        messages,
+        [
+          promptScript("b", "before"),
+          promptScript("tick", "{{incvar::n}}"),
+          promptScript("\\.", "!"),
+          promptScript("show", "{{getvar::n}}"),
+          promptScript("before", "after"),
+        ],
+        { resolveMacros },
+      );
+      assert.deepEqual(
+        messages.map((message) => message.content),
+        ["1, 1! after", "2, 2! after"],
+      );
+    },
+  },
+  {
+    name: "one guarded call proves a script safe for the whole chat, and a slow message costs only itself",
+    run() {
+      const chat = (slowAt: number[]) =>
+        Array.from({ length: 300 }, (_, index) => ({
+          id: `m${index}`,
+          role: index % 2 === 0 ? "user" : "assistant",
+          content: slowAt.includes(index) ? SLOW_TEXT : `ab ${index}`,
+        }));
+      const run = (messages: ReturnType<typeof chat>, scripts = [promptScript(SLOW_PATTERN, "x")]) => {
+        const calls = countGuardCalls(() => applyRegexScriptsToPromptMessages(messages, scripts));
+        for (const [index, message] of messages.entries()) {
+          assert.equal(message.content, message.content.startsWith("a") ? SLOW_TEXT : `x ${index}`);
+        }
+        return calls;
+      };
+      // One call each. A busy computer can take the time from one, which then costs a few more.
+      const plain = chat([]);
+      const twoScripts = [promptScript("ab", "ab"), promptScript(SLOW_PATTERN, "x")];
+      const calls = run(plain, twoScripts);
+      assert.ok(calls <= 10, `${calls} guarded calls for two scripts over 300 messages`);
+
+      const withSlow = chat([150]);
+      const slowCalls = run(withSlow);
+      assert.equal(withSlow[150]!.content, SLOW_TEXT, "the slow message is left as it was");
+      assert.equal(withSlow.filter((message) => message.content.startsWith("x ")).length, 299, "every other one ran");
+      assert.ok(slowCalls <= 10, `${slowCalls} guarded calls with one slow message`);
+    },
+  },
+  {
+    name: "a script that is slow on every message costs two guarded calls more than one a message",
+    run() {
+      const messages = Array.from({ length: 6 }, (_, index) => ({ id: `m${index}`, role: "user", content: SLOW_TEXT }));
+      const calls = countGuardCalls(() =>
+        applyRegexScriptsToPromptMessages(messages, [promptScript(SLOW_PATTERN, "x")]),
+      );
+      assert.ok(messages.every((message) => message.content === SLOW_TEXT));
+      assert.ok(calls <= messages.length + 2, `${calls} guarded calls for ${messages.length} slow messages`);
     },
   },
 ];

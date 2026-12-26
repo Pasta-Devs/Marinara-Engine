@@ -7,7 +7,7 @@ import {
   isTrueFlag,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { vmRegexReplaceGuard } from "../lorebook/regex-timeout.js";
+import { regexReplaceFinishes } from "../lorebook/regex-timeout.js";
 
 type RegexPlacement = "ai_output" | "user_input";
 type RegexScriptLike = {
@@ -117,14 +117,24 @@ function warnInvalidPlacement(script: RegexScriptLike): void {
   );
 }
 
-export function applyRegexScriptsToPromptText(
-  text: string,
+/** What a script needs before any message is known. */
+type PromptScript = {
+  findRegex: string;
+  flags: string;
+  replacement: string;
+  trimStrings: string[];
+  trimScope: unknown;
+  placements: RegexPlacement[];
+  minDepth: number | null;
+  maxDepth: number | null;
+};
+
+/** The scripts that run in this prompt, in order. */
+function preparePromptScripts(
   scripts: RegexScriptLike[],
-  placement: RegexPlacement,
-  depth: number,
-  options?: ApplyRegexScriptOptions,
-): string {
-  let result = text;
+  options: ApplyRegexScriptOptions | undefined,
+): PromptScript[] {
+  const prepared: PromptScript[] = [];
   for (const script of scripts) {
     if (!isTrueFlag(script.enabled)) continue;
     const applyMode = getApplyMode(script);
@@ -134,7 +144,6 @@ export function applyRegexScriptsToPromptText(
       warnInvalidPlacement(script);
       continue;
     }
-    if (!placements.includes(placement)) continue;
 
     const targetCharacterIds = parseStringArray(script.targetCharacterIds);
     if (script.pausedByFolder && targetCharacterIds.length === 0) continue;
@@ -149,32 +158,107 @@ export function applyRegexScriptsToPromptText(
       if (!targetPromptPresetId || !targetPromptPresetIds.includes(targetPromptPresetId)) continue;
     }
 
-    const minDepth = finiteNumberOrNull(script.minDepth);
-    const maxDepth = finiteNumberOrNull(script.maxDepth);
-    if (minDepth != null && depth < minDepth) continue;
-    if (maxDepth != null && depth > maxDepth) continue;
+    if (typeof script.findRegex !== "string" || !script.findRegex) continue;
+    prepared.push({
+      findRegex: script.findRegex,
+      flags: typeof script.flags === "string" ? script.flags : "",
+      replacement: typeof script.replaceString === "string" ? script.replaceString : "",
+      trimStrings: parseTrimStrings(script.trimStrings),
+      trimScope: script.trimScope,
+      placements,
+      minDepth: finiteNumberOrNull(script.minDepth),
+      maxDepth: finiteNumberOrNull(script.maxDepth),
+    });
+  }
+  return prepared;
+}
 
-    const findRegex = typeof script.findRegex === "string" ? resolveFindPattern(script.findRegex, options) : "";
-    if (!findRegex) continue;
-    // The static check skips the common ReDoS shapes early; the timed guard below
-    // catches the ones it misses, on every message whatever its length.
-    if (!isPatternSafe(findRegex)) continue;
+function scriptApplies(script: PromptScript, placement: RegexPlacement, depth: number): boolean {
+  if (!script.placements.includes(placement)) return false;
+  if (script.minDepth != null && depth < script.minDepth) return false;
+  return script.maxDepth == null || depth <= script.maxDepth;
+}
 
-    try {
-      const flags = typeof script.flags === "string" ? script.flags : "";
-      const re = new RegExp(findRegex, flags);
-      const replacement = typeof script.replaceString === "string" ? script.replaceString : "";
-      if (!vmRegexReplaceGuard(re, result)) continue;
-      result = applyRegexScriptReplacement(result, re, replacement, {
-        trimStrings: parseTrimStrings(script.trimStrings),
-        trimScope: script.trimScope,
-        resolve: (value) => resolveScriptString(value, options),
-      });
-    } catch {
-      /* invalid regex — skip */
-    }
+/** The pattern, or null when it is empty, unsafe or invalid. */
+function compileFindPattern(findRegex: string, flags: string): RegExp | null {
+  // The static check skips the common ReDoS shapes early; the timed guard catches the ones it misses, on every
+  // message whatever its length.
+  if (!findRegex || !isPatternSafe(findRegex)) return null;
+  try {
+    return new RegExp(findRegex, flags);
+  } catch {
+    return null;
+  }
+}
+
+/** The script's replacement in one text the guard has passed. */
+function replaceWithScript(
+  text: string,
+  re: RegExp,
+  script: PromptScript,
+  options: ApplyRegexScriptOptions | undefined,
+): string {
+  // A sticky pattern used on another text before would start from its last match there.
+  re.lastIndex = 0;
+  try {
+    return applyRegexScriptReplacement(text, re, script.replacement, {
+      trimStrings: script.trimStrings,
+      trimScope: script.trimScope,
+      resolve: (value) => resolveScriptString(value, options),
+    });
+  } catch {
+    return text;
+  }
+}
+
+function applyPromptScriptsToText(
+  text: string,
+  scripts: PromptScript[],
+  placement: RegexPlacement,
+  depth: number,
+  options: ApplyRegexScriptOptions | undefined,
+): string {
+  let result = text;
+  for (const script of scripts) {
+    if (!scriptApplies(script, placement, depth)) continue;
+    const re = compileFindPattern(resolveFindPattern(script.findRegex, options), script.flags);
+    if (re && regexReplaceFinishes(re, [result])[0]) result = replaceWithScript(result, re, script, options);
   }
   return result;
+}
+
+export function applyRegexScriptsToPromptText(
+  text: string,
+  scripts: RegexScriptLike[],
+  placement: RegexPlacement,
+  depth: number,
+  options?: ApplyRegexScriptOptions,
+): string {
+  return applyPromptScriptsToText(text, preparePromptScripts(scripts, options), placement, depth, options);
+}
+
+/** Whether the script holds a macro that can read or write a chat variable. The two names and the match cannot. */
+function mayUseVariables(script: PromptScript): boolean {
+  return [script.findRegex, script.replacement, ...script.trimStrings].some((value) =>
+    value.replace(/\{\{(?:user|char|match)\}\}/gi, "").includes("{{"),
+  );
+}
+
+/**
+ * The scripts in the order they run, each in a group of its own. Two scripts can pass a value on through a chat
+ * variable ({{incvar::n}} in one, {{getvar::n}} in the other), and what is read then depends on every script reaching
+ * one message before the next message starts, so the first to the last of those share a group.
+ */
+function groupPromptScripts(scripts: PromptScript[], options: ApplyRegexScriptOptions | undefined): PromptScript[][] {
+  const using = options?.resolveMacros ? scripts.filter(mayUseVariables) : [];
+  if (using.length < 2) return scripts.map((script) => [script]);
+  const start = scripts.indexOf(using[0]!);
+  const end = scripts.indexOf(using.at(-1)!) + 1;
+  return [
+    ...scripts.slice(0, start).map((script) => [script]),
+    scripts.slice(start, end),
+    ...scripts.slice(end).map((script) => [script]),
+  ];
 }
 
 export function applyRegexScriptsToPromptMessages<T extends RegexMessageLike>(
@@ -183,18 +267,38 @@ export function applyRegexScriptsToPromptMessages<T extends RegexMessageLike>(
   options?: ApplyRegexScriptOptions,
 ): void {
   if (scripts.length === 0 || messages.length === 0) return;
-  const totalMessages = messages.length;
-  for (let index = 0; index < totalMessages; index++) {
-    const message = messages[index]!;
-    const placement = message.role === "user" ? "user_input" : "ai_output";
-    const depth = totalMessages - 1 - index;
-    const randomSeed =
-      "id" in message && typeof message.id === "string" && message.id
-        ? `${message.id}:${message.content}`
-        : options?.randomSeed;
-    message.content = applyRegexScriptsToPromptText(message.content, scripts, placement, depth, {
+  // The seed holds the message as it was before any script.
+  const targets = messages.map((message, index) => ({
+    message,
+    placement: (message.role === "user" ? "user_input" : "ai_output") as RegexPlacement,
+    depth: messages.length - 1 - index,
+    options: {
       ...options,
-      randomSeed,
+      randomSeed:
+        "id" in message && typeof message.id === "string" && message.id
+          ? `${message.id}:${message.content}`
+          : options?.randomSeed,
+    },
+  }));
+
+  for (const group of groupPromptScripts(preparePromptScripts(scripts, options), options)) {
+    const script = group[0]!;
+    // A macro in the pattern is resolved with each message's own seed, so every message has a pattern of its own.
+    if (group.length > 1 || (options?.resolveMacros && script.findRegex.includes("{{"))) {
+      for (const { message, placement, depth, options: own } of targets) {
+        message.content = applyPromptScriptsToText(message.content, group, placement, depth, own);
+      }
+      continue;
+    }
+    const re = compileFindPattern(script.findRegex, script.flags);
+    if (!re) continue;
+    const reached = targets.filter(({ placement, depth }) => scriptApplies(script, placement, depth));
+    const finishes = regexReplaceFinishes(
+      re,
+      reached.map(({ message }) => message.content),
+    );
+    reached.forEach(({ message, options: own }, index) => {
+      if (finishes[index]) message.content = replaceWithScript(message.content, re, script, own);
     });
   }
 }
