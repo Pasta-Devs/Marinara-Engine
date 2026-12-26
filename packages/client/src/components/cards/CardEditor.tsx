@@ -271,6 +271,7 @@ export function CardEditor<T extends string>({
           <EditorSaveButton
             label={saveLabel}
             onClick={onSave}
+            justSaved={saveState?.justSaved}
             disabled={saveDisabled}
             className={saveButtonClassName}
           />

@@ -670,6 +670,7 @@ export function RegexScriptEditor() {
               label={localizeUi("ui.noodle.noodlehome.save")}
               ariaLabel={localizeUi("ui.agents.regexscripteditor.saveRegexScript")}
               onClick={() => void saveState.requestSave()}
+              justSaved={saveState.justSaved}
               disabled={
                 !saveState.canSave ||
                 !!blockingRegexError ||

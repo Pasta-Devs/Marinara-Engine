@@ -1525,7 +1525,7 @@ export function App() {
             // it sits below the window, editor, panel or chat header rows, and
             // never higher than under the top bar.
             top: phoneToastOffsetTop,
-            bottom: "1rem",
+            bottom: "max(1rem, var(--mari-bottom-clearance))",
           }}
           theme={theme}
           closeButton

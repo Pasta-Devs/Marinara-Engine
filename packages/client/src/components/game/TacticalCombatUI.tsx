@@ -1272,7 +1272,7 @@ export function TacticalCombatUI({
     <div
       ref={rootRef}
       data-component="TacticalCombatUI"
-      className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-slate-950/60 text-white select-none"
+      className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-slate-950/60 pb-(--mari-bottom-clearance) text-white select-none"
     >
       {/* One-off keyframes for shimmer / range pulse / ready glow (self-contained).
           Ready glow uses the app's --primary accent (theme-aware) via color-mix. */}

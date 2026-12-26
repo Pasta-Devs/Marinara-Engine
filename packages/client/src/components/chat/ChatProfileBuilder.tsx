@@ -1001,6 +1001,7 @@ function ChatProfileBuilderBody({
               <EditorSaveButton
                 label={t("chat.settingsProfile.builder.save")}
                 onClick={() => void saveState.requestSave()}
+                justSaved={saveState.justSaved}
                 disabled={!saveState.canSave || !trimmedName}
               />
             </>

@@ -900,6 +900,7 @@ export function ChatSidebar() {
               success?: boolean;
               chatId?: string;
               mode?: "conversation" | "roleplay" | "game";
+              characterName?: string;
               error?: string;
               messagesImported?: number;
               importNotes?: STChatImportNote[];
@@ -919,10 +920,17 @@ export function ChatSidebar() {
             nextResults.push({
               filename: file.name,
               success: true,
-              message: localizeUi("ui.layout.chatsidebar.importedValue1Messages", {
-                value1: data.messagesImported ?? 0,
+              message: localizeUi("ui.modals.importcharactermodal.importedName", {
+                name: data.characterName || file.name.replace(/\.jsonl$/i, ""),
               }),
-              details: notes.length > 0 ? notes : undefined,
+              details: [
+                localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
+                ...notes,
+              ],
+              // What did not come over as it was: the reader fixes it in the chat, so the sheet stays to say so.
+              partial: (data.importNotes ?? []).some((note) =>
+                ["personaMissing", "authorsNoteOff", "authorsNotePlacement", "groupIndividual"].includes(note.kind),
+              ),
             });
           } catch (error) {
             nextResults.push({

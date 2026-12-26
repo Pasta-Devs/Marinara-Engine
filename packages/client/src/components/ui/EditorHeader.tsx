@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { MoreHorizontal, PictureInPicture2, Save } from "lucide-react";
+import { Check, MoreHorizontal, PictureInPicture2, Save } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
@@ -107,12 +107,16 @@ export function EditorHeader({
   );
 }
 
-/** The editor's Save button. The label hides where the header runs out of room (see `globals.css`). */
+/**
+ * The editor's Save button. The label hides where the header runs out of room (see `globals.css`). For a moment after
+ * a save it says so itself with `justSaved`; screen readers hear it from the live region in `EditorSaveStatus`.
+ */
 export function EditorSaveButton({
   label,
   ariaLabel = label,
   onClick,
   disabled,
+  justSaved = false,
   className,
 }: {
   label: string;
@@ -120,20 +124,24 @@ export function EditorSaveButton({
   ariaLabel?: string;
   onClick: () => void;
   disabled?: boolean;
+  /** From `useEditorSaveState`. */
+  justSaved?: boolean;
   /** Replaces the default classes (the card editors add `mari-editor-action--save`). */
   className?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      data-just-saved={justSaved || undefined}
       className={className ?? "mari-editor-action mari-editor-action--primary inline-flex disabled:opacity-50"}
       aria-label={ariaLabel}
       title={ariaLabel}
     >
-      <Save size="0.8125rem" />
-      <span className="mari-editor-save-label">{label}</span>
+      {justSaved ? <Check size="0.8125rem" /> : <Save size="0.8125rem" />}
+      <span className="mari-editor-save-label">{justSaved ? t("editor.saveState.status.saved") : label}</span>
     </button>
   );
 }
