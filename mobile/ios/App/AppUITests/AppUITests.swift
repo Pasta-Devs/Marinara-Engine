@@ -121,8 +121,7 @@ final class IPhoneTests: QCTestCase {
         try step("a link to another site opens in Safari, and the app stays on the Engine") {
             try js("location.href = 'https://example.com/'; return true")
             XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari in front")
-            app.activate()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+            comeBack()
             XCTAssertTrue(try enginePage(remote, path: "/login"))
         }
 
@@ -209,17 +208,19 @@ final class IPhoneTests: QCTestCase {
                 springboard.swipeLeft()
                 swipes += 1
             }
+            // The Home Screen never rests under an icon's menu.
+            waitForRest(atMost: 5)
             icon.press(forDuration: 1.5)
             let action = springboard.buttons["Change server"]
-            if !action.waitForExistence(timeout: 10) {
+            if !action.waitForExistence(timeout: 30) {
                 // A slow Home Screen takes the hold for "edit the Home Screen". Home ends that.
                 XCUIDevice.shared.press(.home)
                 icon.press(forDuration: 1)
             }
-            XCTAssertTrue(action.waitForExistence(timeout: 10), "the quick action")
+            XCTAssertTrue(action.waitForExistence(timeout: 30), "the quick action")
             shot("09-quick-action")
             action.tap()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
             try waitFor("the connect screen") { try connectScreenReady() }
             XCTAssertEqual(try connectField(), remote)
             XCTAssertEqual(try connectView(), "start")
@@ -417,8 +418,7 @@ final class IPhoneTests: QCTestCase {
                 if sentAway {
                     print("[mobile-qc] the other origin's address opened in Safari")
                     _ = safari.wait(for: .runningForeground, timeout: 30)
-                    app.activate()
-                    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app in front again")
+                    comeBack()
                 }
                 if try js("return window.qcRedirectClicks") as? Int ?? 0 > 0 { break }
                 guard attempt < 3 else { throw QCError("The taps on Save redirect did not reach the page") }
@@ -786,8 +786,7 @@ final class IPhoneTests: QCTestCase {
                 if leave.isEmpty { app.webViews.links["Another site"].tap() } else { try js(leave) }
                 try waitFor("the app to leave the screen", timeout: 30) { app.state != .runningForeground }
                 XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari in front")
-                app.activate()
-                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+                comeBack()
                 XCTAssertTrue(try enginePage(gate, path: "/"))
             }
             try js("history.back(); return true")

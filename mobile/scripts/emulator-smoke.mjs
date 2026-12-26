@@ -60,10 +60,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** @param {string[]} args */
 const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", timeout: 60_000 }).trim();
 /** @param {string} name */
-const screenshot = (name) =>
+const screenshot = (name, timeout = 60_000) =>
   writeFileSync(
     join(out, `${name}.png`),
-    execFileSync(ADB, ["exec-out", "screencap", "-p"], { maxBuffer: 64e6, timeout: 60_000 }),
+    execFileSync(ADB, ["exec-out", "screencap", "-p"], { maxBuffer: 64e6, timeout }),
   );
 const step = (/** @type {string} */ text) => console.log(`[mobile-qc] ${text}`);
 
@@ -912,7 +912,7 @@ screenshot("10-engine-home");
 // is still up.
 await sleep(15_000);
 try {
-  screenshot("11-engine-home-later");
+  screenshot("11-engine-home-later", 15_000);
 } catch (error) {
   console.log(`[mobile-qc] no later screenshot: ${error instanceof Error ? error.message : error}`);
 }

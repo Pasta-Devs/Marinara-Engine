@@ -44,6 +44,7 @@ class QCTestCase: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        waitForRest()
         app.launchEnvironment["MARINARA_DRIVER_PORT"] = String(Self.driverPort)
     }
 
@@ -103,6 +104,29 @@ class QCTestCase: XCTestCase {
 
     func pause(_ seconds: TimeInterval) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    // MARK: XCTest's own wait
+
+    /// The most that XCTest waits for an app to come to rest, before and after everything it does to the app's screen.
+    /// After its 60 seconds it goes on ("App animations complete notification not received, will attempt to continue").
+    /// The Home Screen never says that it rests while an icon's menu shows, and once in 20 runs the app did not after its
+    /// return from Safari, up to its next launch: ten waits of 60 seconds in one test. No check depends on this wait, since
+    /// the tests wait for what they tap and for what comes of it by themselves. A launch does: it gets the same limit to
+    /// start in, so every launch comes after a call without a number. XCTest exports the function and has no public way to
+    /// the limit. Where a later Xcode lacks the function, the 60 seconds stay.
+    func waitForRest(atMost seconds: Double = 60) {
+        typealias SetLimit = @convention(c) (Double) -> Void
+        let everywhere = UnsafeMutableRawPointer(bitPattern: -2)  // RTLD_DEFAULT, which Swift does not import
+        guard let function = dlsym(everywhere, "_XCTSetApplicationStateTimeout") else { return }
+        unsafeBitCast(function, to: SetLimit.self)(seconds)
+    }
+
+    /// Comes back from Safari, which a link of the app opened.
+    func comeBack() {
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app in front again")
+        waitForRest(atMost: 10)
     }
 
     // MARK: HTTP to this machine
@@ -363,6 +387,7 @@ class QCTestCase: XCTestCase {
     }
 
     func relaunch() {
+        waitForRest()
         app.terminate()
         app.launch()
     }
