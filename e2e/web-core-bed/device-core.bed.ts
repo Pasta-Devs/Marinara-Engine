@@ -200,11 +200,14 @@ const summary = (values: number[]) => ({
   calls: values.length,
 });
 
-/** Closes the first-run notices that stand over the screen: the tutorial, What's New, the chat window's welcome. */
+/**
+ * Closes the first-run notices that stand over the screen: the tutorial, the question after it (No), What's New, the
+ * chat window's welcome.
+ */
 async function dismissNotices(page: Page) {
   for (let round = 0; round < 3; round += 1) {
     let closed = false;
-    for (const name of ["Skip Tutorial", "Got it"]) {
+    for (const name of ["Skip Tutorial", "No", "Got it"]) {
       const button = page.getByRole("button", { name, exact: true }).first();
       // A notice may still be moving in, or leave on its own while it is clicked.
       if (await button.isVisible().catch(() => false)) {

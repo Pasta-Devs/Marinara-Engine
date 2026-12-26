@@ -239,6 +239,14 @@ export const click = (page, name) =>
     found?.click();
     return Boolean(found);
   })()`);
+/** Answers No to the question that a new install gets after the tutorial, once it is there. @param {Page} page */
+export const answerNo = (page) =>
+  page.run(`(() => {
+    const buttons = [...document.querySelectorAll('[data-component="AiIntroduction.Question"] button')];
+    const no = buttons.find((one) => one.innerText.trim() === "No");
+    no?.click();
+    return Boolean(no);
+  })()`);
 /**
  * Clicks one control after another. On the way to the menu it closes a panel that is open, which the client opens again
  * after a reload: the panel's own button in the menu would only close it.

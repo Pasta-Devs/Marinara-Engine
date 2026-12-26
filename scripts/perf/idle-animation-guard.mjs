@@ -110,12 +110,19 @@ const listLoops = (loops) =>
     .map(([name, count]) => `${name} x${count}`)
     .join(", ") || "none";
 
-/** Opens Home and closes what a first start shows over it: the tutorial, dialogs, a toast and the chat list. */
+/** Opens Home and closes what a first start shows over it: the tutorial and its question, dialogs, a toast, the chats. */
 async function openHome(page, path = "/") {
   await page.goto(baseUrl + path, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
   const skip = page.getByText("Skip Tutorial");
-  if (await skip.count()) await skip.first().click();
+  if (await skip.count()) {
+    await skip.first().click();
+    // A new install is asked about the introduction to AI roleplay next.
+    await page
+      .getByRole("button", { name: "No", exact: true })
+      .click({ timeout: 5000 })
+      .catch(() => {});
+  }
   for (let i = 0; i < 3 && (await page.locator("[role=dialog]:visible").count()); i++) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);

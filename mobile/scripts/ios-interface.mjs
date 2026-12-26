@@ -44,6 +44,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
+  answerNo,
   api,
   arrived,
   avatar,
@@ -199,12 +200,14 @@ async function startRequests() {
 }
 
 /**
- * Closes what the client shows a person once, the tutorial and then a note about the version or the season, and what it
- * opened again: a panel and the list of chats cover the whole page on a phone.
+ * Closes what the client shows a person once, the tutorial, the question after it and then a note about the version or
+ * the season, and what it opened again: a panel and the list of chats cover the whole page on a phone.
  */
 async function closeWelcomes() {
   for (let tries = 0; tries < 3; tries += 1) {
-    for (const name of ["Skip Tutorial", "Got it"]) await click(page, name);
+    await click(page, "Skip Tutorial");
+    await answerNo(page);
+    await click(page, "Got it");
     await sleep(700);
   }
   await page.run(

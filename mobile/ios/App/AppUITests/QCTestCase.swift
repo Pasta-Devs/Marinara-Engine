@@ -374,11 +374,14 @@ class QCTestCase: XCTestCase {
         app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    /// The first start shows the client's tutorial over Home.
+    /// The first start shows the client's tutorial over Home, and then a question to answer.
     func skipTutorial() {
         let skip = app.webViews.buttons["Skip Tutorial"]
         XCTAssertTrue(skip.waitForExistence(timeout: 30), "the tutorial of a first start")
         skip.tap()
+        let no = app.webViews.buttons["No"]
+        XCTAssertTrue(no.waitForExistence(timeout: 30), "the question after the tutorial")
+        no.tap()
     }
 
     func waitForPhoneHome() throws {

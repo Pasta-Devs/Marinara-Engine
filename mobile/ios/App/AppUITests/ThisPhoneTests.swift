@@ -275,11 +275,12 @@ final class ThisPhoneTests: QCTestCase {
 
     /// Makes a chat, which the page opens at its next load, and answers its id.
     private func makeChat() throws -> String {
-        // The tutorial of a first visit closes whatever chat is open.
+        // The tutorial of a first visit closes whatever chat is open, and a question comes after it.
         try waitFor("the end of the tutorial", timeout: 60) {
             try js(
-                "[...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Skip Tutorial')?.click(); "
-                    + "return JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state.hasCompletedOnboarding === true"
+                "[...document.querySelectorAll('button')].find((one) => ['Skip Tutorial', 'No'].includes(one.innerText.trim()))"
+                    + "?.click(); const state = JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state; "
+                    + "return state?.hasCompletedOnboarding === true && state.aiIntroduction?.status !== 'new'"
             ) as? Bool == true
         }
         let id = try js(
@@ -310,7 +311,7 @@ final class ThisPhoneTests: QCTestCase {
         try waitFor("the link, with no welcome over it", timeout: 30) {
             try js(
                 "const welcome = [...document.querySelectorAll('button')].find((one) => one.getClientRects().length && "
-                    + "['Skip Tutorial', 'Got it'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
+                    + "['Skip Tutorial', 'No', 'Got it'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
                     + "const link = document.querySelector('a[href=\(quote(change))]'); link?.scrollIntoView({ block: 'center' }); "
                     + "return link?.innerText.trim()"
             ) as? String == link

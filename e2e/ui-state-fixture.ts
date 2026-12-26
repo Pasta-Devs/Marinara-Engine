@@ -123,14 +123,16 @@ export async function seedUIState(
       }
       localStorage.setItem(name, JSON.stringify({ state: { ...previous, ...state }, version }));
     },
-    // Keep unrelated proofs clear of surprise visits, the one-time chat introduction, on its holiday the seasonal
-    // theme greeting, and the reply pings. Every message action sits on the bar, as it did before More (#10502), so a
+    // Keep unrelated proofs clear of surprise visits, the one-time chat introduction, the question about the
+    // introduction to AI roleplay after the tour (#11696), on its holiday the seasonal theme greeting, and the reply
+    // pings. Every message action sits on the bar, as it did before More (#10502), so a
     // spec clicks an action directly. A spec about one of these turns it back on.
     {
       ...UI_PERSISTENCE,
       state: {
         chibiProfessorMariEnabled: false,
         chatWindowIntroDismissed: true,
+        aiIntroduction: { status: "no", card: null, choices: {}, made: {}, trail: [] },
         seasonalThemesDisabled: true,
         convoNotificationSound: false,
         rpNotificationSound: false,
