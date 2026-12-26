@@ -8,26 +8,46 @@
 //     Apple Silicon/Rosetta installs)
 //
 // The model is downloaded once from HuggingFace Hub on first use
-// and cached in data/models/.
+// and cached in data/models/. It runs in a process of its own
+// (local-embedder.child.ts), which ends after ten idle minutes and
+// starts again from the cached files on the next use.
+import { fork } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
 import type { SmallModelsUnsupported } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { getHostCapabilities } from "../host.js";
+import { nodeProgram } from "../process.js";
+import { downloadFileWithProgress } from "./sidecar-download.js";
 
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
+/** What feature extraction with dtype q8 reads, in the folders where transformers.js looks for them. */
+const MODEL_FILES = ["config.json", "tokenizer_config.json", "tokenizer.json", "onnx/model_quantized.onnx"];
 const CACHE_DIR = dataPath(DATA_DIR, "models");
+const IDLE_UNLOAD_MS = 10 * 60_000;
 const hasLocalModels = getHostCapabilities().localModels;
 const require = createRequire(import.meta.url);
 
+/** The model in its own process. */
+interface SearchModel {
+  embed(text: string): Promise<number[]>;
+  /** Whether a call waits for this process. Only then does it keep the server's Node running. */
+  hold(held: boolean): void;
+  end(): void;
+}
+
 // Singleton state
-let pipeline: any = null;
-let loadingPromise: Promise<any> | null = null;
+let model: SearchModel | null = null;
+let loadingPromise: Promise<SearchModel | null> | null = null;
 let loadFailed = false;
+/** A model that ran before is worth another try: it must not stay off because one start after an idle spell failed. */
+let hasLoaded = false;
+/** Calls in progress, the load they may be waiting for included. */
+let inFlight = 0;
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let nativeBindingChecked = false;
 
 export function resolveOnnxRuntimeBindingPath(): string | null {
@@ -43,7 +63,7 @@ export function resolveOnnxRuntimeBindingPath(): string | null {
 const ONNX_RUNTIME_DEVICES = ["darwin/arm64", "linux/arm64", "linux/x64", "win32/arm64", "win32/x64"];
 
 /**
- * Why the small models that run inside the server (Marinara's own search, the built-in voices, Local Whisper and the
+ * Why the small models that the server runs itself (Marinara's own search, the built-in voices, Local Whisper and the
  * avatars' mood reader) can't run here, or null when they can. They all need ONNX Runtime's add-on. The larger built-in
  * models run as a separate program, so this says nothing about them. GET /api/local-models tells the client.
  */
@@ -84,12 +104,87 @@ function hasNativeOnnxRuntimeBinding(): boolean {
   return false;
 }
 
+async function downloadMissingFiles(): Promise<void> {
+  for (const file of MODEL_FILES) {
+    const destPath = join(CACHE_DIR, MODEL_ID, file);
+    if (existsSync(destPath)) continue;
+    await downloadFileWithProgress({
+      url: `https://huggingface.co/${MODEL_ID}/resolve/main/${file}`,
+      destPath,
+      progress: { phase: "model", label: file },
+    });
+  }
+}
+
+/** Starts the model's process on the downloaded files and resolves once it can embed. */
+function startModel(): Promise<SearchModel> {
+  const program = nodeProgram();
+  const child = fork(
+    new URL(`./local-embedder.child.${import.meta.url.endsWith(".ts") ? "ts" : "js"}`, import.meta.url),
+    [CACHE_DIR, MODEL_ID],
+    {
+      execPath: program.executable,
+      env: { ...process.env, ...program.env },
+      // Structured clones, so that a vector arrives exactly as it was made.
+      serialization: "advanced",
+      stdio: ["ignore", "inherit", "inherit", "ipc"],
+      windowsHide: true,
+    },
+  );
+  const waiting = new Map<number, { resolve: (vector: number[]) => void; reject: (error: Error) => void }>();
+  let nextId = 0;
+  return new Promise((resolve, reject) => {
+    const started: SearchModel = {
+      embed: (text) =>
+        new Promise((resolveText, rejectText) => {
+          const id = nextId++;
+          waiting.set(id, { resolve: resolveText, reject: rejectText });
+          child.send({ id, text });
+        }),
+      hold(held) {
+        const change = held ? "ref" : "unref";
+        child[change]();
+        child.channel?.[change]();
+      },
+      end: () => void child.kill("SIGKILL"),
+    };
+    const lost = (error: Error) => {
+      // Not when it was ended for being idle: the variable is empty by then, or holds a newer one.
+      if (model === started) {
+        model = null;
+        logger.warn(error, "[local-embedder] The search model stopped; it loads again on its next use");
+      }
+      reject(error);
+      for (const call of waiting.values()) call.reject(error);
+      waiting.clear();
+      started.end();
+    };
+    child.on(
+      "message",
+      (message: { ready?: true; failed?: string; id?: number; vector?: number[]; error?: string }) => {
+        if (message.ready) {
+          resolve(started);
+        } else if (message.failed !== undefined) {
+          lost(new Error(message.failed));
+        } else if (message.id !== undefined) {
+          const call = waiting.get(message.id);
+          waiting.delete(message.id);
+          if (message.vector) call?.resolve(message.vector);
+          else call?.reject(new Error(message.error));
+        }
+      },
+    );
+    child.on("error", lost);
+    child.on("exit", (code, signal) => lost(new Error(`The search model's process ended (${signal ?? code})`)));
+  });
+}
+
 /**
- * Lazy-load the feature-extraction pipeline.
+ * Lazy-load the model.
  * Returns null if the library or model can't be loaded.
  */
-async function getPipeline(): Promise<any> {
-  if (pipeline) return pipeline;
+async function getModel(): Promise<SearchModel | null> {
+  if (model) return model;
   if (!hasLocalModels) return null;
   if (loadFailed) return null;
   if (!hasNativeOnnxRuntimeBinding()) {
@@ -100,36 +195,20 @@ async function getPipeline(): Promise<any> {
 
   loadingPromise = (async () => {
     try {
-      // Dynamic import — won't crash the server if package is missing
-      const { pipeline: createPipeline, env } = await import("@huggingface/transformers");
-
-      // Configure cache directory and disable remote model fetching checks
-      env.cacheDir = CACHE_DIR;
-      // Disable browser-specific features
-      env.allowLocalModels = true;
-      env.useBrowserCache = false;
+      await downloadMissingFiles();
 
       logger.info("[local-embedder] Loading model %s...", MODEL_ID);
       const start = Date.now();
 
-      const p = await createPipeline("feature-extraction", MODEL_ID, {
-        dtype: "q8", // quantized for speed + small size
-        // By default ONNX Runtime starts a thread on every core, pins each one there and keeps them spinning between
-        // runs, so the embeddings made after each reply could hold every core of a small board (#10197). Half the
-        // cores, at least one, with idle threads asleep; giving a count also stops the pinning.
-        session_options: {
-          intraOpNumThreads: Math.max(1, Math.floor(availableParallelism() / 2)),
-          extra: { session: { intra_op: { allow_spinning: "0" } } },
-        },
-      });
+      model = await startModel();
+      hasLoaded = true;
 
       const elapsed = Date.now() - start;
       logger.info("[local-embedder] Model loaded in %dms", elapsed);
 
-      pipeline = p;
-      return p;
+      return model;
     } catch (err) {
-      loadFailed = true;
+      loadFailed = !hasLoaded;
       logger.warn(err, "[local-embedder] Failed to load local embedding model");
       return null;
     } finally {
@@ -138,6 +217,28 @@ async function getPipeline(): Promise<any> {
   })();
 
   return loadingPromise;
+}
+
+function startUse(): void {
+  inFlight += 1;
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = null;
+  model?.hold(true);
+}
+
+function endUse(): void {
+  inFlight -= 1;
+  if (inFlight > 0 || !model) return;
+  model.hold(false);
+  idleTimer = setTimeout(() => {
+    idleTimer = null;
+    if (!model) return;
+    model.end();
+    model = null;
+    logger.info("[local-embedder] Unloaded the search model after %d idle minutes", IDLE_UNLOAD_MS / 60_000);
+  }, IDLE_UNLOAD_MS);
+  // The unload never keeps the server running on its own.
+  idleTimer.unref?.();
 }
 
 function isAborted(signal?: AbortSignal) {
@@ -152,25 +253,26 @@ export async function localEmbed(texts: string[], signal?: AbortSignal): Promise
   if (texts.length === 0) return [];
   if (isAborted(signal)) return null;
 
-  const p = await getPipeline();
-  if (!p) return null;
-  if (isAborted(signal)) return null;
-
+  startUse();
   try {
+    const search = await getModel();
+    if (!search) return null;
+    if (isAborted(signal)) return null;
+
     const results: number[][] = [];
     // Process one at a time to keep memory usage predictable
     for (const text of texts) {
       if (isAborted(signal)) return null;
-      const output = await p(text, { pooling: "mean", normalize: true });
+      const vector = await search.embed(text);
       if (isAborted(signal)) return null;
-      // output.tolist() returns [[...floats]]
-      const arr: number[][] = output.tolist();
-      results.push(arr[0]!);
+      results.push(vector);
     }
     return results;
   } catch (err) {
     logger.error(err, "[local-embedder] Embedding failed");
     return null;
+  } finally {
+    endUse();
   }
 }
 
