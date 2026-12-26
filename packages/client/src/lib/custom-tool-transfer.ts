@@ -200,13 +200,6 @@ export function prepareCustomToolImportEntry(
   };
 }
 
-export function normalizeCustomToolImportEntry(
-  entry: unknown,
-  resolveTextFile?: (path: unknown) => string | null,
-): CustomToolTransferConfig | null {
-  return prepareCustomToolImportEntry(entry, resolveTextFile)?.config ?? null;
-}
-
 export function createCustomToolFolderPackageEntries(
   tools: CustomToolTransferConfig[],
   folderName = "Function Calls",

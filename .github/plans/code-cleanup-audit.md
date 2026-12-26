@@ -212,7 +212,7 @@ These are maintainability improvements, not dead-code deletions. Each should pre
 
 ### 6.1 Exact or near-exact duplicated business logic
 
-1. **Storyboard keyframe selection — low risk.** `GameSurface.tsx` has a local `findStoryboardKeyframeForSegment` implementation matching exported `findReplayStoryboardKeyframe` in `lib/game-session-replay.ts`. Reuse the library helper and remove the local copy.
+1. **Storyboard keyframe selection — low risk.** `GameSurface.tsx` has a local `findStoryboardKeyframeForSegment` implementation matching exported `findReplayStoryboardKeyframe` in `lib/game-storyboard-keyframes.ts`. Reuse the library helper and remove the local copy.
 2. **Spotify search normalization — low/medium risk.** `SPOTIFY_STOP_WORDS`, `SPOTIFY_MOOD_EXPANSIONS`, and the expansion flow are duplicated between `game-spotify-music.service.ts` and `tool-executor.ts`. Extract a small Spotify query-token helper so the two paths cannot drift.
 3. **PNG character-card metadata extraction — medium risk.** `extractCharaFromPng` is independently implemented in `import.routes.ts` and `st-bulk.importer.ts`. Extract one server utility and prove normal text chunks, international text chunks, base64/raw payloads, V2/V3 cards, and malformed PNGs with regression fixtures.
 4. **Tutorial tooltip geometry — medium risk.** `GameTutorial.tsx` and `OnboardingTutorial.tsx` duplicate collision/placement logic. Extract only the shared geometry calculation; retain each tutorial's mobile and product-specific policies as explicit options.

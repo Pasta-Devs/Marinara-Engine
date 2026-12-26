@@ -3,7 +3,6 @@
   "scripts/regressions/active-character-reference.regression.ts": 3.7,
   "scripts/regressions/add-flow-keeps-typed-audio-address.regression.ts": 2.7,
   "scripts/regressions/add-main-choice.regression.ts": 1.1,
-  "scripts/regressions/add-model-search.regression.ts": 1.9,
   "scripts/regressions/advanced-memory/advanced-memory-audience.regression.ts": 3,
   "scripts/regressions/advanced-memory/advanced-memory-compaction.regression.ts": 4.2,
   "scripts/regressions/advanced-memory/advanced-memory-context.regression.ts": 2.7,

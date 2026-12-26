@@ -7,8 +7,6 @@ import {
   applyReferencePick,
   buildEntryItems,
   buildReferenceItems,
-  completedNameAt,
-  linkCompletedReference,
   defaultActiveIndex,
   fieldRow,
   isFieldRow,
@@ -174,37 +172,12 @@ assert.deepEqual(locateReferenceTokens("@Jess", [jess, twin]), [{ start: 0, end:
 // a hand-typed token that was never picked is not a reference
 assert.deepEqual(pruneReferences("see @docs/FAQ.md", []), []);
 
-// second Tab in prose: the completed name becomes the reference
-assert.deepEqual(completedNameAt("tell me about Jessica", ["Jessica", "Jessica Rabbit"]), {
-  start: 14,
-  label: "Jessica",
-});
-assert.deepEqual(completedNameAt("about Alice in Wonderland", ["Alice in Wonderland", "Alice"]), {
-  start: 6,
-  label: "Alice in Wonderland",
-});
-assert.equal(completedNameAt("@Jess", ["Jess"]), null);
-assert.equal(completedNameAt("Jessy", ["Jess"]), null);
-assert.equal(completedNameAt("say hi", ["Jessica"]), null);
+// a token the draft ends with is found
 const plainJess = ref("character", "c6", "Jessica");
-assert.deepEqual(linkCompletedReference("tell me about Jessica", ["Jessica"], [plainJess]), {
-  value: "tell me about @Jessica",
-  caret: 22,
-  ref: plainJess,
-});
-assert.equal(linkCompletedReference("about Jessica", ["Jessica"], [jessica]), null);
-// the second Tab writes the reference's own token, so a name typed in another case stays linked
-const typedLower = linkCompletedReference("about jessica", ["Jessica"], [plainJess])!;
-assert.deepEqual(typedLower, { value: "about @Jessica", caret: 14, ref: plainJess });
-assert.deepEqual(locateReferenceTokens(typedLower.value, [plainJess]), [{ start: 6, end: 14 }]);
-// a label the token cleans up (quotes, doubled spaces) still finds its token after the link
+assert.deepEqual(locateReferenceTokens("about @Jessica", [plainJess]), [{ start: 6, end: 14 }]);
+// a label the token cleans up (quotes, doubled spaces) still finds its token
 const quoted = ref("character", "c7", 'The  "Duke"');
-const linkedQuoted = linkCompletedReference('meet The  "Duke"', ['The  "Duke"'], [quoted])!;
-assert.equal(linkedQuoted.value, "meet @The Duke");
-assert.deepEqual(locateReferenceTokens(linkedQuoted.value, [quoted]), [{ start: 5, end: 14 }]);
-// the ghost always completes the whole label, so a bare prefix is not a completion
-assert.equal(linkCompletedReference("about Jess", ["Jessica"], [jessica]), null);
-assert.equal(linkCompletedReference("nothing here", ["Jessica"], [jessica]), null);
+assert.deepEqual(locateReferenceTokens("meet @The Duke", [quoted]), [{ start: 5, end: 14 }]);
 
 // the cap and duplicates
 assert.deepEqual(addReference([jess], jess), [jess]);

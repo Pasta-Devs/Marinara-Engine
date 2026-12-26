@@ -7,7 +7,6 @@ import {
   reorderConnectionGroups,
   orderAccountGroups,
   sortConnectionGroups,
-  recentModels,
   roleBadges,
   subgroupByUpstream,
   upstreamOf,
@@ -41,26 +40,6 @@ assert.deepEqual(
     ["b", ["b/1"]],
     [null, ["plain"]],
   ],
-);
-
-// recentModels: newest first, distinct, limit 3, current and unknown ids skipped.
-const rows = ["m1", "m2", "m3", "m4", "m5"].map((id) => row(id));
-const chats = [
-  { connectionId: "m1", updatedAt: "2026-01-01" },
-  { connectionId: "m2", updatedAt: "2026-01-05" },
-  { connectionId: "m2", updatedAt: "2026-01-04" },
-  { connectionId: "gone", updatedAt: "2026-01-06" },
-  { connectionId: null, updatedAt: "2026-01-07" },
-  { connectionId: "m3", updatedAt: "2026-01-03" },
-  { connectionId: "m4", updatedAt: "2026-01-02" },
-];
-assert.deepEqual(
-  recentModels(chats, rows, 3).map((r) => r.id),
-  ["m2", "m3", "m4"],
-);
-assert.deepEqual(
-  recentModels(chats, rows, 3, "m2").map((r) => r.id),
-  ["m3", "m4", "m1"],
 );
 
 // roleBadges accept stored "true"/"false" strings and booleans.

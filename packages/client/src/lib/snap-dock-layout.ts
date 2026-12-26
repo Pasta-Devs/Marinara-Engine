@@ -293,32 +293,6 @@ function areaView(view: FloatView, room: DockRoom): FloatView {
 const shift = (rect: FloatRect, dx: number): FloatRect => ({ ...rect, left: rect.left + dx });
 
 /**
- * The zone under the pointer, with the other windows' docks taken into account (#10004): the side zones start at
- * their inner edge, not behind them at the screen edge.
- */
-export function areaZoneAt(x: number, y: number, view: FloatView, room: DockRoom, allowTop = true): SnapZone | null {
-  return snapZoneAt(x - room.left, y, areaView(view, room), allowTop);
-}
-
-/** A free window stays out of the other windows' docks: it can no longer slide behind a docked Prof. Mari. */
-export function clampFloatRectIn(rect: FloatRect, view: FloatView, room: DockRoom, limits: FloatLimits): FloatRect {
-  return shift(clampFloatRect(shift(rect, -room.left), areaView(view, room), limits), room.left);
-}
-
-/** A free window's resize, kept out of the other windows' docks. */
-export function resizeFloatRectIn(
-  start: FloatRect,
-  edge: ResizeEdge,
-  dx: number,
-  dy: number,
-  view: FloatView,
-  room: DockRoom,
-  limits: FloatLimits,
-): FloatRect {
-  return shift(resizeFloatRect(shift(start, -room.left), edge, dx, dy, areaView(view, room), limits), room.left);
-}
-
-/**
  * The room the full-screen zone leaves (#10021): the other windows' docks plus the one sidebar while it shows, on
  * its side. A window can still be stretched over the sidebar by hand; only the snap stops at it.
  */

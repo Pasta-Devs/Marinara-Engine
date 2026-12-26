@@ -124,7 +124,7 @@ Type `@` to point her at something in your library. A list opens, grouped into *
 - Use the arrow keys to move, <kbd>Enter</kbd> or <kbd>Tab</kbd> to pick, and <kbd>Escape</kbd> to close. On a lorebook, the right arrow lists its **Entries** so you can link one entry.
 - Beside an editor, the first row, **Open beside me**, links what the editor has open. Beside the character editor, its › (or the right arrow) lists the **Fields**. Picking a field switches the field she works on and replaces the field chip in her context row.
 - A picked name shows as a chip above the message box. Delete the name and the link goes with it. The chip's **×** removes the link and keeps your text.
-- In ordinary text, <kbd>Tab</kbd> completes a name she suggests in grey. Press <kbd>Tab</kbd> again to link it. On a touch screen, tap the grey name, then **Tap to link**.
+- If you close the list without picking, the rest of a matching character, persona, lorebook or preset name shows in grey after the text you typed. Type at least two letters to see it. Press <kbd>Tab</kbd> or tap the grey text to link it.
 
 | Link | What she gets |
 | --- | --- |

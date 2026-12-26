@@ -176,8 +176,6 @@ export type ComposerKeyInput = {
   canDrillIn?: boolean;
   /** The picker is showing a lorebook's entries (ArrowLeft goes back). */
   canDrillOut?: boolean;
-  /** A name was just completed with Tab and the caret is still at its end: Tab again links it. */
-  canLinkCompletion?: boolean;
   enterToSend: boolean;
 };
 
@@ -210,8 +208,6 @@ export function composerKeyAction(input: ComposerKeyInput): ComposerKeyAction {
   }
   if (input.key === "Tab" && !input.shiftKey && input.hasGhost)
     return input.inReferenceToken ? "ghost-link" : "ghost-accept";
-  // Prose: the first Tab completes the name, the second (the ghost is gone now) links it.
-  if (input.key === "Tab" && !input.shiftKey && input.canLinkCompletion) return "ghost-link";
   // Enter-to-send on: Enter sends, Ctrl+Enter queues. Off: Enter is a new line, Ctrl+Enter sends, Ctrl+Shift+Enter
   // queues. Shift+Enter is a new line either way.
   if (input.key === "Enter") {

@@ -31,7 +31,7 @@ import {
   rulesetSupplyHeld,
   rulesetSupplyNeed,
   rulesetSupplyShort,
-  stripGmTags,
+  stripGmTagsKeepReadables,
   type DirectedCombatView,
   type GameInventoryStack,
   type RulesetCatalogEntry,
@@ -674,7 +674,7 @@ try {
     assert.equal(twice[0], twice[1]);
     assert.equal(gameLootTagRoller(ember, undefined, 1), undefined, "no book, no roller");
     // Never shown to the player as it is written.
-    assert.equal(stripGmTags('Dust. [loot: table="grave_goods"]').trim(), "Dust.");
+    assert.equal(stripGmTagsKeepReadables('Dust. [loot: table="grave_goods"]').trim(), "Dust.");
     // And the Game Master is told how, only where there are tables.
     const reminder = (definition: RulesetDefinition) =>
       buildGmFormatReminder({ hasSceneModel: true, ruleset: definition } as never);

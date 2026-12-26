@@ -41,7 +41,6 @@ import { useSidecarStore } from "../../../stores/sidecar.store";
 import {} from "@marinara-engine/shared";
 import { flashConnectionCard, type AddFor, type ModelsFor } from "../../../lib/add-connection";
 import { JOB, jobAddKind, jobLabelKey } from "../../../lib/connection-jobs";
-import type { ModelKind } from "../../../lib/add-model-search";
 import { AccessStep } from "./AccessStep";
 import { ModelsStep } from "./ModelsStep";
 import { UseForStep } from "./UseForStep";
@@ -185,8 +184,6 @@ export function CreateConnectionModalContent({
       ? (jobAddKind(forJob.job) ?? null)
       : (forJob.kind ?? null)
     : null;
-  // A model chosen in step 1's search: step 3 starts on its kind and picks it once the list loads.
-  const [want, setWant] = useState<{ model: string; kind: ModelKind } | null>(null);
   // A local server picked from its own tile names the form.
   const [presetName, setPresetName] = useState<string | null>(initialName ?? null);
   // A service that is already connected: the user chose to connect a second account of it.
@@ -459,11 +456,9 @@ export function CreateConnectionModalContent({
     setJobTest(null);
   };
 
-  // Step 3 opens on the kind of the model chosen in the search, else the kind chosen in the list, else the first.
-  const startKind = (kinds: AddableKind[]) => {
-    const preferred = want?.kind ?? kindFilter;
-    return preferred && kinds.includes(preferred as AddableKind) ? (preferred as AddableKind) : (kinds[0] ?? null);
-  };
+  // Step 3 opens on the kind chosen in the list, else the first.
+  const startKind = (kinds: AddableKind[]) =>
+    kindFilter && kinds.includes(kindFilter as AddableKind) ? (kindFilter as AddableKind) : (kinds[0] ?? null);
 
   // The old Decision and Audio services have no model list to pick from: their editor opens over the panel
   // instead. A chat service's decision or voice Model goes through the job steps.
@@ -512,7 +507,6 @@ export function CreateConnectionModalContent({
   const backToList = async () => {
     await discard();
     resetFields();
-    setWant(null);
     setProvider(null);
     setService(null);
     setStep(1);
@@ -1180,7 +1174,6 @@ export function CreateConnectionModalContent({
               setSetupKind={setSetupKind}
               mediaRow={mediaRow}
               targetName={targetName}
-              want={want}
               addedIds={addedIds}
               jobPicker={jobPicker}
               pickerRow={pickerRow}
