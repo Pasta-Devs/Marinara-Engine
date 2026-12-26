@@ -2488,7 +2488,11 @@ export function useGenerate() {
 
             // A turn whose state changes were kept with no reply to show them on, and no story told.
             case "game_broken_turn": {
-              if (isActiveChat()) toast.warning(translate("ui.game.gamenarration.brokenTurnWordlessRoom"));
+              const turn = (event.data ?? {}) as { kind?: string; room?: boolean };
+              const kind = turn.kind === "refusal" ? "Refusal" : turn.kind === "cut" ? "Cut" : "Wordless";
+              // A shared room's turn can't be regenerated, so its notice only says what went wrong.
+              if (isActiveChat())
+                toast.warning(translate(`ui.game.gamenarration.brokenTurn${kind}${turn.room ? "Room" : ""}`));
               break;
             }
 
