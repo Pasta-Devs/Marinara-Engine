@@ -67,9 +67,9 @@ function pageVideo(src: string, more: { autoplay?: boolean; isConnected?: boolea
 }
 
 /** Stands in for the page that loads a frame; returns the addresses that were loaded for one, "" when let go. */
-function framePage(readFrame: () => string, loads = true) {
+function framePage(readFrame: () => string, loads = true, drawImage = () => {}) {
   const loaded: string[] = [];
-  const frame = { getContext: () => ({ drawImage() {} }), toDataURL: readFrame };
+  const frame = { getContext: () => ({ drawImage }), toDataURL: readFrame };
   class FrameVideo {
     style = {};
     private onFrame?: () => void;
@@ -223,6 +223,30 @@ await runNamedCases([
         await startLoading(preview, video);
         assert.equal(loaded.length, 2, "it is not tried again for that address");
       }
+    },
+  },
+  {
+    name: "a frame that cannot be drawn lets its download go and does not stop the next video's poster",
+    async run() {
+      on("iphone");
+      let draws = 0;
+      const loaded = framePage(
+        () => "data:image/jpeg;base64,frame",
+        true,
+        () => {
+          if (++draws === 1) throw new Error("InvalidStateError");
+        },
+      );
+      const videos = [pageVideo(FILE), pageVideo(FILE)];
+      await startLoading(videoPreview(FILE), ...videos);
+      assert.deepEqual(
+        videos.map((video) => [video.src, video.poster]),
+        [
+          [`${FILE}#t=0.001`, ""],
+          [FILE, "data:image/jpeg;base64,frame"],
+        ],
+      );
+      assert.deepEqual(loaded, [`${FILE}#t=0.001`, "", `${FILE}#t=0.001`, ""]);
     },
   },
 ]).finally(restore);

@@ -54,28 +54,30 @@ async function addPoster(video: HTMLVideoElement, url: string) {
   source.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none";
   document.body.append(source);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const loaded = await new Promise<boolean>((done) => {
-    // Not loadeddata, which can come before there is a frame to draw.
-    source.requestVideoFrameCallback(() => done(true));
-    source.onerror = () => done(false);
-    timer = setTimeout(() => done(false), FRAME_TIMEOUT_MS);
-    source.src = url + FIRST_FRAME;
-  });
+  let poster = "";
+  try {
+    await new Promise<void>((done, fail) => {
+      // Not loadeddata, which can come before there is a frame to draw.
+      source.requestVideoFrameCallback(() => done());
+      source.onerror = fail;
+      timer = setTimeout(fail, FRAME_TIMEOUT_MS);
+      source.src = url + FIRST_FRAME;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = source.videoWidth;
+    canvas.height = source.videoHeight;
+    canvas.getContext("2d")!.drawImage(source, 0, 0);
+    poster = canvas.toDataURL("image/jpeg", 0.8);
+  } catch {
+    // It did not load, or the page may not read a frame from another origin.
+  }
   clearTimeout(timer);
-  const canvas = document.createElement("canvas");
-  canvas.width = source.videoWidth;
-  canvas.height = source.videoHeight;
-  if (loaded) canvas.getContext("2d")?.drawImage(source, 0, 0);
   // Stops the rest of the download.
   source.removeAttribute("src");
   source.load();
   source.remove();
   if (!wanted()) return;
-  try {
-    if (!loaded) throw new Error("No frame");
-    video.poster = canvas.toDataURL("image/jpeg", 0.8);
-  } catch {
-    // The page may not read a frame from another origin, but the video itself can still go to it.
-    if (video.paused && video.currentTime === 0) video.src = url + FIRST_FRAME;
-  }
+  if (poster) video.poster = poster;
+  // The video itself can still go to its first frame.
+  else if (video.paused && video.currentTime === 0) video.src = url + FIRST_FRAME;
 }
