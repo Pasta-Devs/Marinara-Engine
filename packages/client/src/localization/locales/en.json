@@ -3692,7 +3692,7 @@
   "desktop.source.installing": "Installing the libraries: {{done}} of {{all}}",
   "desktop.source.late": "The Engine from the source in {{folder}} was not ready after {{minutes}} minutes.",
   "desktop.source.leavesOut": "The changes to these files do not fit version {{running}}, so the app leaves them out: {{files}}. They stay in {{folder}}, and Professor Mari can make them again.",
-  "desktop.source.noEarlierList": "The app cannot tell what was changed in the copy from version {{copy}}, because its list of the source files is gone or damaged. The app put nothing in place. To go on without those changes, move {{folder}} and the folder beside it with the same name and .tools at the end to another place. Then turn source mode on again.",
+  "desktop.source.noEarlierList": "The app cannot tell what was changed in the copy from version {{copy}}, because its list of the source files is gone or damaged. The app put nothing in place. To go on without those changes, move {{folder}} and the folder beside it with the same name and .tools at the end to another place. Then turn source mode on again. If it is on, turn it off first.",
   "desktop.source.noList": "This copy of the app does not carry the list of its source files, so it cannot check a download.",
   "desktop.source.noRoom": "Source mode needs {{needed}} of free space on the disk that holds {{folder}}, and that disk has {{free}}. Make room, then try again.",
   "desktop.source.note": "This can take ten minutes or more. Marinara Engine keeps running, and starts again when it is done.",

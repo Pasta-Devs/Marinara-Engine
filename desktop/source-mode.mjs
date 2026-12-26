@@ -57,6 +57,8 @@ import { freeSpace, renameTrying } from "./take-over.mjs";
 
 /** What a change in the copy can be the reason for, before its server ever started. */
 const CHANGES_BREAK = ["install", "build", "storage"];
+/** The same for a copy whose server was started. */
+const CHANGES_STOP = [...CHANGES_BREAK, "stopped", "late", "blocked"];
 
 const GIB = 1024 ** 3;
 /** What a copy takes on the disk with its libraries and its build, and some room to work in (README has the measures). */
@@ -276,12 +278,15 @@ export function createSourceMode(shell) {
   }
 
   /**
-   * Writes how this version's copy is. What an update of the app wrote about it stays.
+   * Writes how this version's copy is. What an update of the app wrote about it stays. Until the copy has run once, a
+   * failure that a change of the earlier copy can be the reason for keeps that copy (FromEarlier).
    * @param {import("./source-copy.mjs").CopyRecord["state"]} state @param {SourceProblem} [problem]
    */
   function mark(state, problem) {
     if (!list || !places) return;
-    const { problem: _, ...record } = readRecord(places) ?? { version: list.version, commit: list.commit };
+    /** @type {import("./source-copy.mjs").CopyRecord} */
+    const { problem: _, ...record } = readRecord(places) ?? { version: list.version, commit: list.commit, state };
+    if (record.before && problem && CHANGES_STOP.includes(problem.reason)) record.broke = true;
     writeRecord(places, { ...record, state, ...(problem ? { problem } : {}) });
   }
 
@@ -646,9 +651,9 @@ export function createSourceMode(shell) {
     if (!running() || !places) return;
     try {
       const { removeEarlier } = await import("./source-changes.mjs");
-      const { gone, changed } = await removeEarlier(places);
+      const { gone, kept } = await removeEarlier(places);
       for (const folder of gone) log(`Removed ${folder}: its changes are in the new copy.`);
-      if (changed) log(`Kept ${changed}: it was changed since, and those changes are not in the new copy.`);
+      if (kept) log(`Kept ${kept.folder}: ${kept.why}.`);
     } catch (error) {
       log(`An earlier copy could not be removed (${error}). The app tries again when it starts from the copy.`);
     }

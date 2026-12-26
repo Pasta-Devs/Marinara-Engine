@@ -245,7 +245,7 @@ A new version can have other text in the same lines that you or Professor Mari c
 
 The app also keeps the old copy with all its changes, in the `source` folder next to `desktop-settings.json`. The folder has the old version number in its name. You can delete it, together with the folder of the same name that ends in `.tools`.
 
-A change can also fit but not work with the new version. See [If a build fails](#if-a-build-fails).
+A change can also fit but not work with the new version, so that the new copy does not build or start at first. The app then keeps the old copy too. See [If a build fails](#if-a-build-fails).
 
 ### Turn off source mode
 

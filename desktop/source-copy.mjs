@@ -266,8 +266,9 @@ export async function readOriginals(archive, list, paths) {
 /**
  * What the app wrote about a copy. `before` is there from an update of the app until this copy has run: the name of the
  * earlier copy whose changes are in it. `leftOut` has the files of which the changes did not fit, when there are any, and
- * `taken` is one hash for all the changes that the earlier copy had then.
- * @typedef {{ before?: string, leftOut?: string[], taken?: string }} FromEarlier
+ * `taken` is one hash for all the changes that the earlier copy had then. `broke` is there once this copy did not build
+ * or start: a repair can have taken a change out of it again.
+ * @typedef {{ before?: string, leftOut?: string[], taken?: string, broke?: true }} FromEarlier
  * @typedef {{ version: string, commit: string, state: "building" | "ready" | "failed", problem?: SourceProblem } & FromEarlier} CopyRecord
  */
 

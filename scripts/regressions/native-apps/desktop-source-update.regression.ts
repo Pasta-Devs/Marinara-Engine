@@ -893,14 +893,19 @@ try {
           const next = await run(userData, second, app.shell.settings);
           await sleep(20);
           assert.deepEqual([next.starts, next.told, next.shell.titles], [["built-in"], [], []]);
+          // The repair takes two changes out. Nothing but the earlier copy has them now, so that one stays.
+          put(next.places.folder, { [SERVER_FILE]: second.files[SERVER_FILE] });
+          rmSync(join(next.places.folder, "packages/server/src/new/added.ts"));
           assert.deepEqual(await next.mode.rebuild(), { outcome: "done", running: true });
-          assert.ok(has(next.places.folder, FITTED));
-          await onlyNew(userData, next.places);
+          await until(() => !readRecord(next.places)?.before, "the update is over");
+          assert.ok(isWhole(places, FITS));
+          const { version, commit } = second.list;
+          assert.deepEqual(readRecord(next.places), { version, commit, state: "ready" });
         }
       },
     },
     {
-      name: "the earlier copy goes only once the new one was ready, and only if nobody changed it meanwhile",
+      name: "the earlier copy goes only once the new one ran at the first try, and only if nobody changed it meanwhile",
       run: async () => {
         const { userData, places } = await changedCopy(FITS);
         serve(second);
@@ -925,15 +930,40 @@ try {
         assert.deepEqual([app.told.length, readRecord(app.places)?.problem?.reason], [1, "stopped"]);
         assert.ok(isWhole(places, FITS) && has(app.places.folder, FITTED));
 
-        put(places.folder, { "packages/server/src/new/added.ts": "changed since\n" });
-        const next = await run(userData, second, app.shell.settings);
+        // It can have been repaired by taking a change out, so the earlier copy stays once it runs.
+        let next = await run(userData, second, app.shell.settings);
         assert.deepEqual(await next.mode.rebuild(), { outcome: "done", running: true });
         await until(() => !readRecord(next.places)?.before, "the update is over");
-        assert.equal(read(places.folder, "packages/server/src/new/added.ts"), "changed since\n");
-        assert.ok(readRecord(places) && existsSync(places.archive));
-        // The folder that stays for this is the one that the log names.
-        writeRecord(next.places, { ...readRecord(next.places)!, before: basename(places.folder), taken: "others" });
-        assert.deepEqual(await removeEarlier(next.places), { gone: [], changed: places.folder });
+        assert.ok(isWhole(places, FITS));
+
+        const other = await changedCopy(FITS);
+        serve(second);
+        const cut = await run(other.userData, second);
+        cut.shell.cancelAt = /^Building/u;
+        await cut.settled();
+        put(other.places.folder, { "packages/server/src/new/added.ts": "changed since\n" });
+        next = await run(other.userData, second, cut.shell.settings);
+        await next.settled();
+        assert.deepEqual(next.starts, ["built-in", "copy"]);
+        await until(() => !readRecord(next.places)?.before, "the update is over");
+        assert.equal(read(other.places.folder, "packages/server/src/new/added.ts"), "changed since\n");
+        assert.ok(readRecord(other.places) && existsSync(other.places.archive));
+
+        // The log names the folder that stays, and the reason.
+        for (const [from, why] of [
+          [{ taken: "others" }, /^it was changed since/u],
+          [{ broke: true as const }, /did not build or start at first/u],
+          [{ leftOut: [CLASH] }, /did not fit/u],
+        ] as const) {
+          writeRecord(next.places, {
+            ...readRecord(next.places)!,
+            before: basename(other.places.folder),
+            ...from,
+          } as any);
+          const { gone, kept } = await removeEarlier(next.places);
+          assert.deepEqual([gone, kept?.folder], [[], other.places.folder]);
+          assert.match(kept!.why, why);
+        }
       },
     },
     {

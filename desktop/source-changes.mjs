@@ -354,26 +354,33 @@ export async function takeBuildOut(older, places) {
 
 /**
  * Once a copy has run, removes the earlier ones whose changes are all in it. One of which something was left out stays,
- * and so does one that was changed after its changes were taken. Cut off, it goes on the next time.
+ * and so does one that was changed after its changes were taken. It stays too when the new copy did not build or start
+ * at first: a repair can have taken a change out of that one. Cut off, this goes on the next time.
  * @param {CopyPlaces} places The copy that has run.
- * @returns {Promise<{ gone: string[], changed: string | null }>} The folders that are gone, and one that was changed since.
+ * @returns {Promise<{ gone: string[], kept: { folder: string, why: string } | null }>} The folders that are gone, and the
+ *   one that stays, with the reason for the log.
  */
 export async function removeEarlier(places) {
   const home = dirname(places.folder);
   /** @type {CopyPlaces[]} */
   const going = [];
-  /** @type {string | null} */
-  let changed = null;
-  for (let made = readRecord(places); made?.before && !made.leftOut;) {
+  /** @type {{ folder: string, why: string } | null} */
+  let kept = null;
+  for (let made = readRecord(places); made?.before;) {
     const older = placesIn(join(home, basename(made.before)));
     const record = readRecord(older);
+    let why = "";
+    if (made.leftOut) why = "some of its changes did not fit";
+    else if (made.broke) why = "the new copy did not build or start at first, and a repair can have taken a change out";
     // Without its record it was on its way out already.
-    if (record) {
+    else if (record) {
       const list = JSON.parse(await readFile(older.list, "utf8"));
-      if (together(await changesIn(older.folder, list)) !== made.taken) {
-        changed = older.folder;
-        break;
-      }
+      if (together(await changesIn(older.folder, list)) !== made.taken)
+        why = "it was changed since, and those changes are not in the new copy";
+    }
+    if (why) {
+      kept = { folder: older.folder, why };
+      break;
     }
     // The earliest one first: a copy names the one before it.
     going.unshift(older);
@@ -386,8 +393,8 @@ export async function removeEarlier(places) {
   await removeLeftovers(home);
   const record = readRecord(places);
   if (record) {
-    const { before: _, leftOut: __, taken: ___, ...rest } = record;
+    const { before: _, leftOut: __, taken: ___, broke: ____, ...rest } = record;
     writeRecord(places, rest);
   }
-  return { gone: going.map(({ folder }) => folder), changed };
+  return { gone: going.map(({ folder }) => folder), kept };
 }
