@@ -30,6 +30,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // by its fixture, so a slow one fails there with its output: 60 s in all on CI, 88 s at most.
   ['scripts/regressions/server/server-signal-shutdown.regression.ts', 480_000],
   ['scripts/regressions/launcher/restart-supervisor.regression.ts', 90_000],
+  // Seven children in turn, each allowed 9 s for the start of Node with tsx and its shutdown: 63 s at most.
+  ['scripts/regressions/server/shutdown-deadline.regression.ts', 90_000],
   // The two shell start scripts run to the end three times each, in made-up checkouts: 36 s on a busy Mac.
   ['scripts/regressions/launcher/launcher-notice.regression.mjs', 120_000],
   // About 60 git commands against a made-up repository: 10 s alone, past 30 s on a busy Mac.
