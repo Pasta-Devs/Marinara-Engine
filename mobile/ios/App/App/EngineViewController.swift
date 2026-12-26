@@ -70,6 +70,11 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.preferences.isElementFullscreenEnabled = true
+        // With this on, WebKit asks a service of the system whether the address of each page load, and of each redirect on
+        // its way, is a fraudulent site. A page waits only a moment for the answers. A download waits for the last one
+        // without a limit, and WebKit does not tell the app: on a simulator just started, a file did not come within a
+        // minute. The user gave the Engine's address, so only a sign-in's pages on other sites turn it on (didCommit).
+        configuration.preferences.isFraudulentWebsiteWarningEnabled = false
         // By this name, without a version, the Engine's client knows that it is in the app, as on Android
         // (capacitor.config.json). What is there is WebKit's own "Mobile/15E148".
         configuration.applicationNameForUserAgent = [configuration.applicationNameForUserAgent, "MarinaraEngineApp"]
@@ -346,6 +351,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func signInChanged() {
         webView.configuration.preferences.isElementFullscreenEnabled = !signingIn
+        webView.configuration.preferences.isFraudulentWebsiteWarningEnabled = false
         // WebKit asks a delegate what it answers to once, when it is set (responds(to:)).
         webView.uiDelegate = nil
         webView.uiDelegate = self
@@ -485,6 +491,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         if closed { return left() }
         guard signingIn else { return }
         if Address.sameOrigin(webView.url, origin) { return stopSigningIn() }
+        // Not from startSigningIn: a sign-in that ends by itself has no page of its own, and may lead back to a file.
+        webView.configuration.preferences.isFraudulentWebsiteWarningEnabled = true
         if pagesBeforeSignIn == nil { pagesBeforeSignIn = webView.backForwardList.backList.count }
         nameSignIn(webView.url)
     }
