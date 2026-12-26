@@ -1228,24 +1228,32 @@ export function SettingsPanel() {
   useEffect(() => {
     if (!searchJump || searchJump.section.id !== focusedSection?.id || searching) return;
     let observer: MutationObserver | undefined;
+    let frame = 0;
     const stopWatching = () => {
+      // Here and not only when the effect is cleaned up: a frame can come before React gets to that.
+      window.cancelAnimationFrame(frame);
       observer?.disconnect();
       document.removeEventListener("focusin", cancelOutsideFocus);
-      document.removeEventListener("focusin", cancelForDialog);
+      document.removeEventListener("focusin", cancelForEarlierFocus);
     };
-    const cancelOutsideFocus = (event: FocusEvent) => {
-      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+    const cancel = () => {
       stopWatching();
       setSearchJump(null);
     };
-    // A dialog that takes focus before the jump lands keeps it. WebKit can hold the frames below back until the
-    // section has loaded, past the loading check further down, so this listens from the start.
-    const cancelForDialog = (event: FocusEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('[aria-modal="true"]')) return;
-      cancelOutsideFocus(event);
+    const cancelOutsideFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+      cancel();
     };
-    document.addEventListener("focusin", cancelForDialog);
-    let frame = window.requestAnimationFrame(() => {
+    // What takes focus before the jump lands keeps it: a dialog, or a field of the section that someone is typing in
+    // already, whose next keys the jump would lose (#11727). WebKit can hold the frames below back until the section
+    // has loaded, past the loading check further down, so this listens from the start.
+    const cancelForEarlierFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Element)) return;
+      if (activePanelRef.current?.contains(event.target)) cancel();
+      else if (event.target.closest('[aria-modal="true"]')) cancelOutsideFocus(event);
+    };
+    document.addEventListener("focusin", cancelForEarlierFocus);
+    frame = window.requestAnimationFrame(() => {
       frame = window.requestAnimationFrame(() => {
         const panel = activePanelRef.current;
         if (!panel) return;
@@ -1294,10 +1302,7 @@ export function SettingsPanel() {
         focus();
       });
     });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      stopWatching();
-    };
+    return stopWatching;
   }, [focusedSection, searchJump, searching]);
 
   useEffect(() => {
