@@ -793,6 +793,22 @@ try {
         ["anchor_t", "event", "wordless-turn", ""],
       ],
     );
+    // Regenerating that hidden turn clears its old notice when the new try didn't stop while thinking.
+    const { saveHiddenCommandAnchor } =
+      await import("../../../packages/server/src/routes/generate/hidden-command-anchor.js");
+    const anchorInput = {
+      chatId: game.id,
+      targetCharId: null,
+      sceneRequest: null,
+      conversationCommandContent: null,
+      encryptedReasoningItems: undefined,
+    };
+    const first = await saveHiddenCommandAnchor(chats, { ...anchorInput, gameBrokenTurn: "wordless" });
+    assert.ok(first?.id);
+    const readExtra = async () => JSON.parse(String((await chats.getMessage(first.id))?.extra ?? "{}"));
+    assert.equal((await readExtra()).gameBrokenTurn, "wordless");
+    await saveHiddenCommandAnchor(chats, { ...anchorInput, regenerateMessageId: first.id });
+    assert.equal((await readExtra()).gameBrokenTurn ?? null, null, "a regenerated turn drops the old notice");
   }
 
   // ── Wiring ──

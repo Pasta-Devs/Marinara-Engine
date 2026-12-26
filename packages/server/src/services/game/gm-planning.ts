@@ -177,18 +177,25 @@ function splitCommands(text: string): { prose: string; tags: string[] } {
     }
     let out = "";
     let code = false;
-    let quoted = false;
+    let quote: "double" | "single" | null = null;
     let hadTag = false;
     for (let i = 0; i < line.length; i++) {
       const char = line[i]!;
       if (char === "`") code = !code;
-      else if (!code && (char === '"' || char === "“" || char === "”"))
-        quoted = char === "“" ? true : char === "”" ? false : !quoted;
-      else if (!code && char === "[" && opensTag(line, i)) {
+      else if (!code && (char === '"' || char === "“" || char === "”")) {
+        if (quote === "double" && char !== "“") quote = null;
+        else if (quote === null && char !== "”") quote = "double";
+      } else if (!code && (char === "'" || char === "‘" || char === "’")) {
+        // An apostrophe inside a word ("don't", "guard’s") is no quotation mark.
+        const before = WORD_CHAR.test(line[i - 1] ?? "");
+        const after = WORD_CHAR.test(line[i + 1] ?? "");
+        if (quote === "single" && char !== "‘" && !after) quote = null;
+        else if (quote === null && char !== "’" && !before) quote = "single";
+      } else if (!code && char === "[" && opensTag(line, i)) {
         const end = commandTagEnd(line, i);
         if (end > i) {
           const tag = line.slice(i, end + 1);
-          if (quoted) out += tag;
+          if (quote) out += tag;
           else {
             tags.push(tag);
             hadTag = true;
@@ -234,6 +241,8 @@ function proseOf(paragraph: string): string {
   );
 }
 
+/** A letter or digit, for telling an apostrophe from a quotation mark. */
+const WORD_CHAR = /[\p{L}\p{N}]/u;
 /** The longest command tag read as one. */
 const MAX_TAG_LENGTH = 2000;
 /** Where a command tag opens: `[name:`. Sticky, read at one position. */
