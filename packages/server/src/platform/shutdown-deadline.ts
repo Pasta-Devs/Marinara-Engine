@@ -28,6 +28,11 @@ export { SHUTDOWN_CONNECTION_DEADLINE_MS, SHUTDOWN_FORCE_EXIT_DEADLINE_MS };
 export interface ShutdownDeadlineOptions {
   connectionDeadlineMs?: number;
   forceExitDeadlineMs?: number;
+  /**
+   * How long past forceExitDeadlineMs a process that stood still past both deadlines may still finish its close. Only a
+   * deadline pair with that much time left before the process is ended from outside can give any.
+   */
+  stalledGraceMs?: number;
   /** Managed restarts signal the owning launcher only after this process exits. */
   exitCode?: number;
 }
@@ -40,6 +45,8 @@ export function armShutdownDeadline(
   const connectionDeadlineMs = options.connectionDeadlineMs ?? SHUTDOWN_CONNECTION_DEADLINE_MS;
   const forceExitDeadlineMs = options.forceExitDeadlineMs ?? SHUTDOWN_FORCE_EXIT_DEADLINE_MS;
   const armedAt = performance.now();
+  // By default 9.5 s after the stop: of a supervisor's 10 s, the log's last lines may take the rest (LOG_EXIT_FLUSH_MS).
+  const lastExitAt = armedAt + forceExitDeadlineMs + (options.stalledGraceMs ?? STORE_CLOSE_RESERVE_MS);
   let severedAt = -Infinity;
 
   const connectionTimer = setTimeout(() => {
@@ -83,11 +90,11 @@ export function armShutdownDeadline(
   setTimeout(() => {
     // A process that stood still past both deadlines (#11765: a machine short of memory, a suspended one) runs both
     // timers in one turn: connections cut and the exit forced a moment later, with the saves still in memory. When the
-    // close has had less than half of its time after the cut, it gets until STORE_CLOSE_RESERVE_MS past this deadline,
-    // which is still within a supervisor's 10 s. A close that finishes exits by itself, in a few milliseconds.
+    // close has had less than half of its time after the cut, it gets the grace, as long as that is not over as well. A
+    // close that finishes exits by itself, in a few milliseconds.
     const now = performance.now();
-    if (now - severedAt >= (forceExitDeadlineMs - connectionDeadlineMs) / 2) forceExit();
-    else setTimeout(forceExit, armedAt + forceExitDeadlineMs + STORE_CLOSE_RESERVE_MS - now);
+    if (now >= lastExitAt || now - severedAt >= (forceExitDeadlineMs - connectionDeadlineMs) / 2) forceExit();
+    else setTimeout(forceExit, lastExitAt - now);
   }, forceExitDeadlineMs);
 
   // The connection watchdog is advisory: if the loop empties there are no
