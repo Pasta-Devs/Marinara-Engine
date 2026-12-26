@@ -226,6 +226,26 @@ console.log("game-gm-thinking-leak regression passed");
         '[world: days="1"]\n\nA day passes.',
         "a quoted command argument doesn't stop the lift",
       );
+    assert.deepEqual(
+      extractLeadingGmPlanning(
+        '**Assessing the route**\n\nI am weighing the next beat. [world: days="1"]\n\nA day passes.',
+      ),
+      {
+        content: '[world: days="1"]\n\nA day passes.',
+        planning: "**Assessing the route**\n\nI am weighing the next beat.",
+      },
+      "a command after the summary's prose stays with the turn",
+    );
+    assert.deepEqual(
+      extractLeadingGmPlanning(
+        "**Reviewing the response**\n\nI've checked every generated sentence for consistency.\n\nThe gate opens.",
+      ),
+      {
+        content: "The gate opens.",
+        planning: "**Reviewing the response**\n\nI've checked every generated sentence for consistency.",
+      },
+      "a title about the reply makes an opening 'I've checked' a summary",
+    );
     const quoted = '**Reviewing the response**\n\nI\'ve checked the narration against "use present tense".';
     assert.deepEqual(extractLeadingGmPlanning(quoted), { content: "", planning: quoted }, "a quoted instruction in it");
   }
@@ -252,6 +272,7 @@ console.log("game-gm-thinking-leak regression passed");
     "I am checking the guard's instructions before opening the gate.",
     '**Assessing the gate**\n\nI am assessing the guards. "Stay close," I whisper.',
     "**Assessing the gate**\n\nI've checked the guard's pockets.\n\nThe gate opens.",
+    '**Assessing the gate**\n\nI am checking the mechanics of the lock. "Stay close," I whisper.\n\nThe gate opens.',
   ])
     assert.deepEqual(extractLeadingGmPlanning(story), { content: story, planning: "" }, "a titled scene stays");
 }
