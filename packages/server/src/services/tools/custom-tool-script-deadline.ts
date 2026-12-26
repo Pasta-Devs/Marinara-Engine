@@ -1,6 +1,7 @@
 // The deadline and the answer of the worker a custom tool's script runs in (custom-tool-script-sandbox.ts), the same for a
 // computer's worker thread (platform/custom-tool-script.ts) and a phone's web worker (platform-web/custom-tool-script.ts).
-import { isJsonRecord } from "@marinara-engine/shared";
+import { recordOrEmpty } from "@marinara-engine/shared";
+import { logger } from "../../lib/logger.js";
 import type { ScriptInput } from "./custom-tool-script-sandbox.js";
 import type { CustomToolHiddenContext } from "./tool-executor.js";
 
@@ -34,11 +35,10 @@ export function runScriptWorker(
       {
         answered: (message) =>
           finish(() => {
-            if (isJsonRecord(message) && message.ok === true) resolve(message.value);
-            else
-              reject(
-                new Error(isJsonRecord(message) && typeof message.error === "string" ? message.error : "Script failed"),
-              );
+            const answer = recordOrEmpty(message);
+            if (answer.reason) logger.error("The custom tool script interpreter did not load: %s", answer.reason);
+            if (answer.ok === true) resolve(answer.value);
+            else reject(new Error(typeof answer.error === "string" ? answer.error : "Script failed"));
           }),
         failed: (error) => finish(() => reject(error)),
       },

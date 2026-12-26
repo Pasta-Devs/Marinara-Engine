@@ -274,6 +274,14 @@ const ORDINARY_REGEX: Array<{ call: "test" | "replace" | "matchingIndexes"; rege
     { call: "matchingIndexes", regex: /é/iu, text: ["É", "e", "è"] },
   ];
 
+/** Where script tools are off, a phone names its switch, and a computer its .env (#11646). */
+function assertScriptsOff(onPhone: Record<string, Reading>, onComputer: Record<string, Reading>) {
+  const scriptsOff = "config.customToolScriptsOffMessage";
+  assert.deepEqual(onComputer[scriptsOff], { value: "Set it in your .env." });
+  assert.match(JSON.stringify(onPhone[scriptsOff]), /Turn on Run custom script tools in Settings, under Advanced/u);
+  assert.doesNotMatch(JSON.stringify(onPhone[scriptsOff]), /\.env|CUSTOM_TOOL_SCRIPT_ENABLED/u);
+}
+
 /** A pattern that backtracks without end on this text: 2^25 ways to split the run of a's, each failing at the "!". */
 const CATASTROPHIC = { regex: /(a+)+$/, text: `${"a".repeat(25)}!` };
 const TIMEOUT_MS = 50;
@@ -309,7 +317,9 @@ try {
         const onComputer = readOnComputer("empty", {});
         // The test points Node at an empty .env of its own; with no MARINARA_ENV_FILE it reads <checkout>/.env.
         assert.equal((onPhone["env.getEnvFilePath"] as { value: string }).value, "/.env");
-        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, ["getEnvFilePath", NO_SOURCE]));
+        const byDesign = ["getEnvFilePath", "customToolScriptsOffMessage", NO_SOURCE];
+        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, byDesign));
+        assertScriptsOff(onPhone, onComputer);
         assert.equal(empty.env[NO_SOURCE](), null);
         assert.deepEqual(Object.keys(onPhone).sort(), Object.keys(onComputer).sort());
       },
@@ -320,10 +330,9 @@ try {
         const onPhone = readOnPhone(phone);
         const onComputer = readOnComputer("handed-over", HANDED_OVER);
         // With TLS files a computer serves https; the phone serves nothing, so it says http.
-        assert.deepEqual(
-          onPhone,
-          phoneOnly(onPhone, onComputer, ["getEnvFilePath", "getServerProtocol", NO_SOURCE, ...NO_TLS]),
-        );
+        const byDesign = ["getEnvFilePath", "getServerProtocol", "customToolScriptsOffMessage", NO_SOURCE, ...NO_TLS];
+        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, byDesign));
+        assertScriptsOff(onPhone, onComputer);
         assert.equal(phone.env[NO_SOURCE](), null);
         assert.equal(phone.config.getPort(), 9000);
         assert.equal(phone.config.getHost(), "0.0.0.0");

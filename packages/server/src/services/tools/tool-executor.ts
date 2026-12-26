@@ -4,6 +4,7 @@ import type { ChatMessage, LLMToolCall } from "../llm/base-provider.js";
 import { createHash } from "node:crypto";
 import {
   getCustomToolTimeoutMs,
+  customToolScriptsOffMessage,
   isCustomToolScriptEnabled,
   isWebhookLocalUrlsEnabled,
 } from "../../config/runtime-config.js";
@@ -498,8 +499,9 @@ async function executeCustomTool(
       if (!isCustomToolScriptEnabled()) {
         return {
           result: {
-            error:
+            error: customToolScriptsOffMessage(
               "Script custom tools are disabled. Set CUSTOM_TOOL_SCRIPT_ENABLED=true to enable trusted isolated script tools.",
+            ),
           },
           success: false,
         };

@@ -15,24 +15,87 @@ export type ScriptInput = {
   timeoutMs: number;
 };
 
-export type ScriptAnswer = { ok: true; value: unknown } | { ok: false; error: string };
+/** `reason` is for the server's log alone: why the interpreter did not load, which names the Engine's own files. */
+export type ScriptAnswer = { ok: true; value: unknown } | { ok: false; error: string; reason?: string };
 
-/** `interpreter` loads QuickJS: from the package's own files, or as a phone's worker does it. */
+const OUT_OF_MEMORY = "The script ran out of memory";
+const NO_ERROR = "an object that is not an error";
+/** The interpreter notes no place for taking a missing value apart. Its place is the one before, in these errors alone. */
+const EARLIER_PLACE = /^TypeError: (cannot convert to object|value is not iterable|.* 'Symbol\.iterator' of )/u;
+
+/** What the script threw, or a part of it, as JSON. The copy of a promise holds its value, which can be a BigInt. */
+function jsonOf(value: unknown): string {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return NO_ERROR;
+  }
+}
+
+/**
+ * What ended the script, for the person who wrote it and the model that called it (#11646). evalCode() throws a copy of
+ * what the script threw: of an error, a plain object with its name, message and stack. The script had a hand in all of
+ * it, so each part can be of any type and length.
+ */
+function describeThrown(thrown: unknown, input: ScriptInput, linesBefore: number): string {
+  const { name, message, stack } = Object(thrown) as Record<string, unknown>;
+  const textOf = (value: unknown) => (typeof value === "string" ? value : jsonOf(value));
+  let said = typeof thrown === "string" ? thrown : "";
+  // An error, or an object with a message to read. Any other object is shown whole.
+  if (stack !== undefined || typeof message === "string")
+    said = [name, message]
+      .filter((part) => part !== undefined && part !== "")
+      .map(textOf)
+      .join(": ");
+
+  if (said === "InternalError: interrupted") return `Script exceeded ${input.timeoutMs}ms timeout`;
+  if (said === "InternalError: out of memory") said = OUT_OF_MEMORY;
+  // What the copy is for an object that is no error and cannot be turned into JSON.
+  if (said === "[object Object]") said = `The script threw ${NO_ERROR}`;
+  if (!said.trim()) {
+    const asJson = typeof thrown === "string" || typeof thrown === "object";
+    said = `The script threw ${asJson ? jsonOf(thrown) : String(thrown)}`;
+  }
+  const start = /^.{0,1000}/su.exec(said)![0];
+  if (start !== said) said = `${start}…`;
+
+  // The topmost place in the script itself. Built-in functions, and code the script gave to eval(), come before it.
+  const trace = typeof stack === "string" ? stack : "";
+  const line = Number(/eval\.js:(\d+):\d+\)?$/mu.exec(trace)?.[1]) - linesBefore;
+  const lines = input.scriptBody.split("\n").length;
+  // A brace that the script left open is only missed in the sandbox's line after it.
+  if (line === lines + 1) return `${said} (line ${lines}, the end of the script)`;
+  if (line > 0 && line <= lines) return `${said} (line ${line}${EARLIER_PLACE.test(said) ? " or later" : ""})`;
+  return /^ *at stringify \(native\)\n *at <eval> /u.test(trace)
+    ? `The script's result cannot be turned into JSON: ${said}`
+    : said;
+}
+
+/**
+ * `interpreter` loads QuickJS: from the package's own files, or as a phone's worker does it. `isFull` says whether the
+ * interpreter has no memory left, not even for the error that says so: it throws null or an empty text in its place.
+ */
 export async function runScriptInSandbox(
   input: ScriptInput,
   interpreter: () => Promise<QuickJSWASMModule> = getQuickJS,
+  isFull = () => false,
 ): Promise<ScriptAnswer> {
+  const before = [
+    `"use strict";`,
+    `const args = JSON.parse(${JSON.stringify(input.argsJson)});`,
+    `const context = JSON.parse(${JSON.stringify(input.contextJson)});`,
+    `const console = Object.freeze({ log() {} });`,
+    `JSON.stringify((function() {`,
+  ];
+  let quickJs: QuickJSWASMModule;
   try {
-    const quickJs = await interpreter();
-    const source = [
-      `"use strict";`,
-      `const args = JSON.parse(${JSON.stringify(input.argsJson)});`,
-      `const context = JSON.parse(${JSON.stringify(input.contextJson)});`,
-      `const console = Object.freeze({ log() {} });`,
-      `JSON.stringify((function() {`,
-      input.scriptBody,
-      `}).call(undefined));`,
-    ].join("\n");
+    quickJs = await interpreter();
+  } catch (error) {
+    const reason = (error instanceof Error && error.stack) || String(error);
+    return { ok: false, error: "The script interpreter did not load", reason };
+  }
+  try {
+    const source = [...before, input.scriptBody, `}).call(undefined));`].join("\n");
     const serialized = quickJs.evalCode(source, {
       memoryLimitBytes: MEMORY_LIMIT_BYTES,
       maxStackSizeBytes: STACK_LIMIT_BYTES,
@@ -40,6 +103,9 @@ export async function runScriptInSandbox(
     });
     return { ok: true, value: typeof serialized === "string" ? JSON.parse(serialized) : { result: "OK" } };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    // The interpreter's own error, such as too many calls inside each other. Its other lines are about its files.
+    if (error instanceof Error) return { ok: false, error: error.message.split("\n", 1)[0]! };
+    const noRoomForError = (error === null || error === "") && isFull();
+    return { ok: false, error: noRoomForError ? OUT_OF_MEMORY : describeThrown(error, input, before.length) };
   }
 }
