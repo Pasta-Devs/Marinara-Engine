@@ -2486,6 +2486,16 @@ export function useGenerate() {
               break;
             }
 
+            // A turn whose state changes were kept with no reply to show them on, and no story told.
+            case "game_broken_turn": {
+              const turn = (event.data ?? {}) as { kind?: string; room?: boolean };
+              const kind = turn.kind === "refusal" ? "Refusal" : turn.kind === "cut" ? "Cut" : "Wordless";
+              // A shared room's turn can't be regenerated, so its notice only says what went wrong.
+              if (isActiveChat())
+                toast.warning(translate(`ui.game.gamenarration.brokenTurn${kind}${turn.room ? "Room" : ""}`));
+              break;
+            }
+
             // One-request dice: the turn notice. A clean turn says nothing. Only a roll the
             // engine had to decline is worth interrupting the player for, and the same notice
             // is saved on the message so the session log keeps it after the toast is gone.

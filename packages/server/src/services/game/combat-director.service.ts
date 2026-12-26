@@ -862,6 +862,27 @@ export function combatDirectorView(s: CombatDirectorState): DirectedCombatView {
     outcome,
     summary,
     ...(mercy ? { mercy } : {}),
+    ...(outcome && (s.loot?.length || s.marinara?.growth?.length)
+      ? {
+          spoils: {
+            // A drop no bag could carry was left behind, so it is no spoil.
+            loot: (s.loot ?? []).filter((item) => item.quantity > 0).map(({ name, quantity }) => ({ name, quantity })),
+            ...(s.marinara?.growth?.length
+              ? {
+                  growth: s.marinara.growth.map((one) => ({
+                    name: one.name,
+                    xp: Math.round(one.xp),
+                    level: one.level,
+                    levelUps: one.levelUps.length,
+                    ...(one.levelUps.length ? { ups: one.levelUps } : {}),
+                    ...(one.tamed ? { tamed: one.tamed } : {}),
+                    ...(one.fallen ? { fallen: true } : {}),
+                  })),
+                }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 export function createCombatDirector(input: {

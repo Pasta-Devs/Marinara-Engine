@@ -11,8 +11,11 @@ import {
   type CombatDirectorState,
 } from "../../packages/server/src/services/game/combat-director.service.js";
 import {
+  createMarinaraDirectorState,
   marinaraAiAction,
   marinaraCombatant,
+  marinaraFighter,
+  performMarinaraAction,
 } from "../../packages/server/src/services/game/marinara-director.service.js";
 import {
   awardMarinaraXp,
@@ -242,4 +245,50 @@ console.log("game-marinara-director: ok");
     } else if (live.window) commandCombatDirector(live, { type: "fallback" }, "fallback");
     else commandCombatDirector(live, { type: "continue" });
   }
+}
+
+// A boss below half its HP shakes off what ails it and fights another way, once; each kind turns its own way, and
+// nothing below a boss does.
+{
+  const ann = () =>
+    buildMarinaraPartyFighter({
+      id: "Ann",
+      name: "Ann",
+      progression: awardMarinaraXp(
+        createMarinaraProgression({ seed: "boss:Ann", primary: "blade", temperament: "reckless" }),
+        4000,
+        marinaraRandom("boss:Ann:xp"),
+      ).progression,
+    });
+  const lines: string[] = [];
+  const log = (text: string) => void lines.push(text);
+  for (const [archetype, turn] of [
+    ["blade", "quickens"],
+    ["guard", "sheds"],
+    ["channeler", "gathers"],
+    ["marksman", "gathers"],
+    ["mender", "shields"],
+  ] as const) {
+    const boss = buildMarinaraEnemy({ id: "boss", name: "Boss", archetype, level: 8, tier: "boss" });
+    const state = createMarinaraDirectorState([ann(), boss], 7);
+    const foe = marinaraFighter(state, "boss")!;
+    const speed = foe.stats.speed;
+    foe.hp = Math.floor(foe.maxHp / 2) + 1;
+    foe.statuses = [{ status: "wound", turns: 3 }];
+    for (let tries = 0; tries < 40 && !foe.bossTurn; tries++)
+      performMarinaraAction(state, "Ann", { type: "attack", targetId: "boss" }, tries, false, log);
+    assert.equal(foe.bossTurn, turn, `${archetype} turns`);
+    assert.equal(foe.enraged, true);
+    assert.equal(foe.statuses.length, 0, "it shakes off what ails it");
+    if (turn === "quickens" || turn === "sheds") assert.ok(foe.stats.speed > speed);
+    if (turn === "shields") assert.ok(foe.shield > 0);
+    if (turn === "gathers")
+      assert.ok(foe.enemySkills?.includes(archetype === "marksman" ? "barrage" : "cataclysm"), "a great blow to ready");
+  }
+  assert.ok(lines.some((line) => /changes how they fight/u.test(line)));
+  const elite = buildMarinaraEnemy({ id: "boss", name: "Elite", archetype: "blade", level: 8, tier: "elite" });
+  const state = createMarinaraDirectorState([ann(), elite], 7);
+  marinaraFighter(state, "boss")!.hp = 5;
+  performMarinaraAction(state, "Ann", { type: "attack", targetId: "boss" }, 1, false, log);
+  assert.equal(marinaraFighter(state, "boss")!.bossTurn, undefined);
 }
