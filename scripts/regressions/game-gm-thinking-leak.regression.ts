@@ -213,6 +213,7 @@ console.log("game-gm-thinking-leak regression passed");
     "**Burning Lantern Inn**\n\nMist hangs over the yard.",
     "I am checking the horses when the bell rings.\n\nThe yard falls quiet.",
     "**Evening**\n\nI am alone in the courtyard.",
+    "**Running for Home**\n\nI am running toward the gate.",
     "**Morning in Longling**\n\nI am checking the horses before the others wake.",
     "I am checking the guard's instructions before opening the gate.",
   ])

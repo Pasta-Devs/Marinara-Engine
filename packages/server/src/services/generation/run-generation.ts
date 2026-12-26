@@ -12418,6 +12418,9 @@ export function createGenerationRunner(
                 conversationAssistantSaved = true;
               }
               await recordSavedAutonomousGeneration(targetCharId);
+              // The turn's state changes stand, but it stopped while still thinking and told nothing: say so.
+              if (chatMode === "game" && stoppedThinking)
+                sendSseEvent(reply, { type: "game_broken_turn", data: { chatId: input.chatId, kind: "wordless" } });
               return {
                 savedMsg: anchoredMsg,
                 savedSwipeIndex:

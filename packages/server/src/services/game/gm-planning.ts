@@ -57,9 +57,10 @@ const THOUGHT_TITLE = /^\s*\*\*\p{Lu}\p{L}+ing\b[^*\n\]"“”]{0,90}\*\*\s*$/u;
 const ING_NOUN =
   /^\s*\*\*(?:morning|evening|spring|king|ring|thing|nothing|something|everything|anything|wedding|building|ceiling|clearing|landing|offering|feeling|beginning|ending|gathering|meeting|crossing|opening|string|wing|sting|darling|duckling|sibling|lightning|dwelling|lodging|stocking|awning|railing|evensong|herring|pudding|bunting|sapling|inkling|hireling|underling|viking|ling|ming|beijing|nanjing|chongqing|harbin)\b/i;
 /** How the paragraph under such a title opens: the summary is about its own doing ("I am assessing ...", "I've settled
- *  on ...", "My focus is ..."), never a narrator saying where they are ("I am alone in the courtyard"). */
+ *  on ...", "My focus is ..."), never a narrator saying where they are or what they do ("I am alone in the courtyard", "I am running toward the
+ *  gate"): only a doing of the desk. */
 const THOUGHT_START =
-  /^\s*(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am)\s+(?:now |currently |also |carefully )?\p{L}+ing\b|i(?:'ve|’ve| have)\s+(?:now |also |finally )?\p{L}+ed\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/iu;
+  /^\s*(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am)\s+(?:now |currently |also |carefully )?(?:verify|check|assess|analy[sz]|consider|review|evaluat|determin|calculat|recalculat|plann|draft|craft|formulat|refin|focus|ensur|integrat|finali[sz]|structur|examin|process|interpret|defin|confirm|outlin|synthesi[sz]|construct|track|manag|weigh|prioriti[sz]|decid|map|navigat|balanc|establish|organi[sz]|incorporat|prepar|select|choos|aim|work)ing\b|i(?:'ve|’ve| have)\s+(?:now |also |finally )?(?:settled|decided|determined|confirmed|established|chosen|planned|outlined|verified|reviewed|assessed|considered|mapped|finali[sz]ed)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/iu;
 /** The words such a summary speaks in: "I am assessing ...", "I've settled on ...", "My focus is ...". */
 const THOUGHT_VOICE =
   /(?:^|[.!?]\s+)(?:(?:now|next|so|currently),?\s+)?(?:i(?:'m|’m| am|'ve|’ve| have|'ll|’ll| will)\b|my (?:current |main |next )?(?:focus|goal|aim|plan|approach|task|thinking|attention)\b)/i;
