@@ -339,6 +339,8 @@ Kod rysujący każdy typ awatara pobiera się dopiero wtedy, gdy po raz pierwszy
 | Klatki na sekundę w spoczynku | 20, a 15, gdy telefon jest obciążony | 30 |
 | Ostrość (współczynnik pikseli) | do 1,5× | do 2× |
 
+Gdy model na tym samym urządzeniu pisze odpowiedź, na przykład **Built-in model** (model wbudowany), awatary w spoczynku rysują się z jedną trzecią tej liczby klatek na sekundę. Dzięki temu modelowi zostaje więcej mocy karty graficznej.
+
 Czat pokazuje każdy skonfigurowany, włączony awatar w kolejności swoich postaci, a potem twoją personę. Dopasuj rozmiar i rozmieszczenie postaci do ekranu. Awatary przestają się rysować, gdy karta przeglądarki jest ukryta, okno jest w tle, otwarte są ustawienia Appearance (wygląd) albo czat jest poza ekranem lub zasłonięty panelem albo edytorem. Przy włączonym **Reduce Ambient Animations & Effects** (ograniczenie animacji i efektów otoczenia) albo ustawieniu ograniczenia ruchu na urządzeniu awatary nadal zmieniają miny i poruszają ustami, ale pomijają oddychanie, kołysanie i pozy oczekiwania.
 
 ## Powiązane przewodniki

@@ -339,6 +339,8 @@ El código de dibujo de cada tipo de avatar solo se descarga la primera vez que 
 | Fotogramas por segundo en reposo | 20, o 15 cuando el teléfono está ocupado | 30 |
 | Nitidez (proporción de píxeles) | hasta 1,5× | hasta 2× |
 
+Mientras un modelo en el mismo dispositivo escribe una respuesta, por ejemplo el **Built-in model** (Modelo integrado), los avatares en reposo se dibujan con un tercio de estos fotogramas por segundo. Así el modelo dispone de más capacidad de la tarjeta gráfica.
+
 Un chat muestra todos los avatares configurados y activados en el orden de sus personajes y luego tu persona. Ajusta el tamaño y la disposición de los integrantes a tu pantalla. Los avatares dejan de dibujarse mientras la pestaña está oculta, la ventana está en segundo plano, los ajustes de Appearance (Apariencia) están abiertos, o el chat está fuera de la pantalla o tapado por un panel o un editor. Con **Reduce Ambient Animations & Effects** (Reducir animaciones y efectos ambientales) o el ajuste de movimiento reducido de tu dispositivo activado, los avatares siguen cambiando de cara y moviendo la boca, pero omiten la respiración, el balanceo y las poses de espera.
 
 ## Guías relacionadas
