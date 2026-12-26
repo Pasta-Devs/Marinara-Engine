@@ -1,9 +1,30 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { matchesMediaQuery, NARROW_PHONE_QUERY } from "../../hooks/use-match-media";
 import { videoPreview } from "../../lib/video-preview";
 import { useUIStore } from "../../stores/ui.store";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
+
+/** Recorded on a computer and on a phone, where the same parts work differently. */
+function IntroVideo() {
+  const { t } = useTranslation();
+  // Chosen once: turning the phone, also with the video full screen, must not swap it for the other one.
+  const [src] = useState(() =>
+    matchesMediaQuery(NARROW_PHONE_QUERY) ? "/tutorials/chat-layout-phone.mp4" : "/tutorials/chat-layout.mp4",
+  );
+  return (
+    <video
+      data-chat-window-intro-video
+      {...videoPreview(src)}
+      aria-label={t("chatWindowIntro.videoLabel")}
+      controls
+      playsInline
+      preload="metadata"
+      className="mx-auto max-h-[50dvh] w-full rounded-xl border border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--marinara-chat-chrome-highlight-bg)] object-contain"
+    />
+  );
+}
 
 /** A single introduction for new and returning users, after they actually enter a private chat. */
 export function ChatWindowWelcomeModal({
@@ -38,15 +59,7 @@ export function ChatWindowWelcomeModal({
       }
     >
       <div data-chat-window-intro className="space-y-4">
-        <video
-          data-chat-window-intro-video
-          {...videoPreview("/tutorials/chat-layout.mp4")}
-          aria-label={t("chatWindowIntro.videoLabel")}
-          controls
-          playsInline
-          preload="metadata"
-          className="mx-auto max-h-[50dvh] w-full rounded-xl border border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--marinara-chat-chrome-highlight-bg)] object-contain"
-        />
+        <IntroVideo />
         <p className="text-sm leading-6 text-[var(--marinara-chat-chrome-panel-text)]">
           {t("chatWindowIntro.description")}
         </p>
