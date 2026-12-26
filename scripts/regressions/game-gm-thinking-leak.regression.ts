@@ -244,6 +244,13 @@ console.log("game-gm-thinking-leak regression passed");
         { content: "The gate opens.", planning: example.slice(0, example.lastIndexOf("\n\n")) },
         "a command written as an example stays in the planning",
       );
+      const asking =
+        '**Reviewing the response**\n\nI am assessing whether `[world: days="1"]` is needed.\n\nThe gate opens.';
+      assert.deepEqual(
+        extractLeadingGmPlanning(asking),
+        { content: "The gate opens.", planning: asking.slice(0, asking.lastIndexOf("\n\n")) },
+        "an example's own quotes are no quoted line",
+      );
     }
     assert.deepEqual(
       extractLeadingGmPlanning(

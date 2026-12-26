@@ -161,11 +161,14 @@ function splitCommands(line: string): { prose: string; tags: string[] } {
 
 /** A paragraph's prose, its command lines left out. */
 function proseOf(paragraph: string): string {
-  return paragraph
-    .split("\n")
-    .map((line) => splitCommands(line).prose.trim())
-    .filter(Boolean)
-    .join(" ");
+  return (
+    paragraph
+      .split("\n")
+      // Read for its voice only: tags, examples included, are no words of the summary's own.
+      .map((line) => line.replace(COMMAND_TAG, " ").trim())
+      .filter(Boolean)
+      .join(" ")
+  );
 }
 
 /** A command tag, such as `[world: days="1"]`, on a line of its own or after prose. */
