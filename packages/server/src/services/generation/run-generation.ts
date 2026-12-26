@@ -12636,7 +12636,7 @@ export function createGenerationRunner(
               if (chatMode === "game" && stoppedThinking)
                 sendSseEvent(reply, {
                   type: "game_broken_turn",
-                  data: { chatId: input.chatId, kind: "wordless", room: !!roomPolicy },
+                  data: { chatId: input.chatId, kind: "wordless" },
                 });
               return {
                 savedMsg: anchoredMsg,
