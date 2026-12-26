@@ -612,6 +612,7 @@ test("the box opens in the place of the start button, and Back closes it", async
 
 test("the box that the app opened leads back to the start button too", async ({ page }) => {
   await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await expect(page.locator("#address"), "a field has its value before the box shows").toBeVisible();
   await expect(page.locator("#address")).toHaveValue(ADDRESS);
   await expect(page.locator("#address"), "no keyboard without a tap").not.toBeFocused();
   await page.goBack();
