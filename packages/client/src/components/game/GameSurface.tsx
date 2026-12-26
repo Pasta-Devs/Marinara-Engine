@@ -9499,7 +9499,7 @@ function GameSurfaceComponent({
     },
     [activeChatId, chatMeta.gameDmNotes, t, updateChatMetadata],
   );
-  // The DM screen opens over the whole game; D opens it and Esc closes it.
+  // The DM screen opens over the whole game; Shift+D opens it and Esc closes it.
   const [dmScreenOpen, setDmScreenOpen] = useState(false);
   const dmPaneWide = useOverhaulStore((state) => state.gamePaneWide);
   const openDmScreen = useCallback(() => setDmScreenOpen(true), []);
@@ -9524,12 +9524,13 @@ function GameSurfaceComponent({
     if (gameDm.mode === "ai") return;
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      // Shift+D, so D stays free for walking (WASD) where the game has it.
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
       if (event.key === "Escape" && dmScreenOpen) {
         event.preventDefault();
         setDmScreenOpen(false);
-      } else if ((event.key === "d" || event.key === "D") && !dmScreenOpen) {
+      } else if (event.shiftKey && (event.key === "d" || event.key === "D") && !dmScreenOpen) {
         event.preventDefault();
         setDmScreenOpen(true);
       }
@@ -11723,6 +11724,46 @@ function GameSurfaceComponent({
     gameDm.mode,
   ]);
 
+  // An Experience's prepared fights and the map's places, for a human DM's screen.
+  const dmModuleFights = useMemo(() => {
+    if (gameDm.mode === "ai") return [];
+    const story = chatMeta.gameStory as
+      | {
+          fights?: Array<{
+            id?: string;
+            name?: string;
+            note?: string;
+            creatures?: Array<{ creature?: string; name?: string; count?: number }>;
+          }>;
+        }
+      | null
+      | undefined;
+    return (Array.isArray(story?.fights) ? story.fights : []).flatMap((fight, index) => {
+      if (!fight?.name) return [];
+      const foes = (fight.creatures ?? [])
+        .map((foe) => `${(foe.count ?? 1) > 1 ? `${foe.count} × ` : ""}${foe.name || foe.creature || ""}`.trim())
+        .filter(Boolean)
+        .join(", ");
+      return [
+        { id: fight.id || `fight-${index}`, name: fight.name, text: [foes, fight.note].filter(Boolean).join(". ") },
+      ];
+    });
+  }, [chatMeta.gameStory, gameDm.mode]);
+  const dmPlaces = useMemo(() => {
+    if (gameDm.mode === "ai") return [];
+    const map = chatMeta.gameMap as
+      | { nodes?: Array<{ label?: string; emoji?: string; description?: string; discovered?: boolean }> }
+      | null
+      | undefined;
+    const seen = new Set<string>();
+    return (Array.isArray(map?.nodes) ? map.nodes : []).flatMap((node) => {
+      const name = node?.label?.trim();
+      if (!name || node.discovered === false || seen.has(name.toLowerCase())) return [];
+      seen.add(name.toLowerCase());
+      return [{ name, emoji: node.emoji, description: node.description }];
+    });
+  }, [chatMeta.gameMap, gameDm.mode]);
+
   // The DM screen's view of the running game (GameDmPanel), only in a game a person runs.
   const dmScreen = useMemo<GameDmScreenData | undefined>(() => {
     if (gameDm.mode === "ai") return undefined;
@@ -11753,10 +11794,13 @@ function GameSurfaceComponent({
         location: npc.location,
         reputation: npc.reputation,
       })),
-      place: gameSnapshot?.location ?? null,
+      place: gameSnapshot?.location || storyJournalQuery.data?.where?.[0] || null,
       time: gameSnapshot?.time ?? null,
       weather: gameSnapshot?.weather ?? null,
       story: gameDm.story,
+      objectives: storyJournalQuery.data?.objectives ?? [],
+      moduleFights: dmModuleFights,
+      places: dmPlaces,
       beat: typeof chatMeta.gameDmBeat === "number" ? chatMeta.gameDmBeat : null,
       fights: Array.isArray(chatMeta.gameDmFights) ? (chatMeta.gameDmFights as GameDmFight[]) : [],
     };
@@ -11771,6 +11815,10 @@ function GameSurfaceComponent({
     gameSnapshot?.weather,
     chatMeta.gameDmBeat,
     chatMeta.gameDmFights,
+    storyJournalQuery.data?.where,
+    storyJournalQuery.data?.objectives,
+    dmModuleFights,
+    dmPlaces,
     t,
   ]);
 
