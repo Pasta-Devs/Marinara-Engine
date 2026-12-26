@@ -36,7 +36,7 @@ function findLastAssistant(messages: Message[] | undefined): Message | null {
   return null;
 }
 
-function agentLabel(agentType: string, agentName?: string): string {
+export function agentLabel(agentType: string, agentName?: string): string {
   return agentName?.trim() || BUILT_IN_AGENTS.find((agent) => agent.id === agentType)?.name || agentType;
 }
 

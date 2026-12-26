@@ -65,6 +65,19 @@ When you retry an agent on an earlier reply, the engine works backwards from the
 - **Prose Guardian** and **Continuity Checker** change the reply text. A cleaned-up or corrected reply means they ran.
 - For a full trace, turn on **Debug mode** in **Settings → Advanced → Debug & Support**. It logs each agent's prompt and response to the server console, and agent debug entries also appear in the browser console. Cached prompt injections show in the **Injections** tab of **Agent activity**.
 
+### Read what an agent thought
+
+Some models think before they answer. Their thoughts show why an agent decided what it did, which helps when you tune its prompt or pick a model for it.
+
+1. Turn on **Debug mode** in **Settings → Advanced → Debug & Support**.
+2. Send a message, or re-run the agent.
+3. Open the **Injections** tab of **Agent activity**.
+4. Under **Agent thoughts**, click an agent. When it made several calls, each call has its own label.
+
+If the list says an agent sent no thoughts, its model did not think or did not share its thoughts. Most agents think only when the account they use has a **Reasoning Effort** level. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
+
+Marinara shows the last 20,000 characters of each call's thoughts and does not save them with the chat. They go when the next reply starts, when you use **Clear all**, when you open another chat and when you reload the page. The server console shows them too.
+
 ## See which model each agent uses
 
 Each agent in the **Agents** panel shows the model its runs use, so you can check every agent without opening its editor. With a chat open, the **In this chat** group shows the agents in that chat.

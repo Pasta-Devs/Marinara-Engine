@@ -12,6 +12,7 @@ import {
   type AgentFailure,
 } from "../../lib/agent-failures";
 import { ContextInjectionPanel } from "../agents/ContextInjectionPanel";
+import { AgentThinkingPanel } from "../agents/AgentThinkingPanel";
 import { AgentTaskStatus } from "../agents/AgentTaskStatus";
 import { AgentOutputSpoiler } from "../agents/AgentOutputSpoiler";
 import { selectPackageAlert, selectPackageBusy, useAgentStore } from "../../stores/agent.store";
@@ -361,6 +362,7 @@ export function RoleplayHUDActionsMenu({
             agentConfigs={agentConfigs}
             enabledAgentTypes={enabledAgentTypes}
           />
+          <AgentThinkingPanel chatId={chatId} agentConfigs={agentConfigs} />
           {hasActiveCustomPromptAgent && (
             <CustomAgentRunsSection
               trackerPanel={trackerPanel}
