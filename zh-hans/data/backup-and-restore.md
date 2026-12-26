@@ -145,6 +145,8 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 
 导入不会清空同一安装实例中你已经设好的密钥。
 
+<a id="move-to-a-new-computer"></a>
+
 ## 迁移到新电脑
 
 1. 在新电脑上安装并启动 Marinara。参见 [安装指南](../INSTALLATION.md)。

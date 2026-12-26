@@ -146,6 +146,8 @@ Algumas configurações pertencem à instalação em que você as definiu. Um pe
 
 Importar nunca apaga chaves que você já tem na mesma instalação.
 
+<a id="move-to-a-new-computer"></a>
+
 ## Mudar para um novo computador
 
 1. Instale o Marinara no novo computador e inicie-o. Veja [Instalação](../INSTALLATION.md).

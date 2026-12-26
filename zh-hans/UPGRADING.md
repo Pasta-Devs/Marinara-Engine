@@ -14,7 +14,7 @@
 | Android 上的 Termux | 运行启动脚本，或者使用 Termux APK。见 [Android (Termux)](#android-termux)。 |
 | iPhone 或 iPad | 更新运行服务器的设备。见 [iPhone 和 iPad](#iphone-and-ipad)。 |
 
-表中的 Windows、`start.sh` 和 Termux 是以前运行 Marinara 的方式。要改用应用，见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
+表中的 Windows、`start.sh` 和 Termux 是以前运行 Marinara 的方式，3.0 是它们的最后一个版本。要改用应用，见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
 
 <a id="back-up-first"></a>
 
@@ -60,6 +60,8 @@ Linux 上用 `.deb` 安装的应用无法替换自己。它会提供 **Open the 
 
 启动 Marinara 时，启动脚本会顺便更新它。
 
+> **注意：** 3.0 是 Windows 安装程序和 `start.bat` 的最后一个版本。要使用以后的版本，见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
+
 1. 关闭 Marinara Engine。
 2. 从桌面或开始菜单的快捷方式重新打开，或者运行 `start.bat`。
 
@@ -72,6 +74,8 @@ Linux 上用 `.deb` 安装的应用无法替换自己。它会提供 **Open the 
 <a id="macos-and-linux"></a>
 
 ### macOS 和 Linux
+
+> **注意：** 3.0 是 `start.sh` 的最后一个版本。要使用以后的版本，见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
 
 1. 关闭 Marinara Engine。
 2. 在 Marinara 文件夹里运行启动脚本。
@@ -97,6 +101,8 @@ docker compose pull && docker compose up -d
 ### Android (Termux)
 
 Termux 是一款 Android 应用，它为 Marinara 运行一个小型 Linux 系统。它的启动脚本每运行一次就更新一次 Marinara。
+
+> **注意：** 3.0 是 Termux 和 Termux APK 的最后一个版本。要使用以后的版本，见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
 
 1. 打开 Termux。
 2. 运行启动脚本。
@@ -160,9 +166,17 @@ git checkout -B staging origin/staging
 
 ## 把现有安装迁移到应用
 
-Windows 安装程序、`start.bat` 和 `start.sh` 启动脚本以及 Termux 在这个版本里仍然可以使用和更新，以后的某个版本会移除它们。[从源码手动安装](installation/macos-linux.md#manual-setup-without-the-launcher)的方式会保留。
+3.0 是 Windows 安装程序、`start.bat` 和 `start.sh` 启动脚本以及 Termux 的最后一个版本。以后的版本以桌面应用、Android 应用、iPhone 应用和 Docker 的形式提供。[从源码手动安装](installation/macos-linux.md#manual-setup-without-the-launcher)的方式会保留。
 
 应用会复制你的数据。现有的安装保持原样，所以在你删除它之前，随时可以回去使用。
+
+### 如果继续使用 3.0 版本
+
+3.0 版本的安装可以继续使用，但不会再收到以后的版本。
+
+- 启动脚本每次启动时都会在终端里显示一条通知，说明在哪里获取应用，并附上指向本节的链接。
+- 在 Marinara 里，服务器所有者会看到 **Marinara Engine is an app now**(Marinara Engine 现在是应用了) 横幅，可以把它关掉。**Settings → Advanced → Server & Updates** 会一直保留指向应用和本节的链接。
+- 如果新版本里不再有你的启动脚本，它就不会更新，而是启动你现有的版本。**Check for Updates** 仍然会显示新版本，但原来 **Apply Update** 的位置会显示“No further updates for this way of installing”（这种安装方式不再有更新）。
 
 ### 从 Windows 安装程序或启动脚本迁移到桌面应用
 
@@ -171,6 +185,15 @@ Windows 安装程序、`start.bat` 和 `start.sh` 启动脚本以及 Termux 在�
 3. 启动它。它问 **Do you already use Marinara Engine on this computer?**(你已经在这台电脑上使用 Marinara Engine 了吗？) 时，点击 **Bring my data**(带入我的数据)，然后选择现有安装的文件夹。
 
 应用会复制什么、需要检查什么，见[从旧的安装带入数据](installation/desktop-app.md#bring-your-data-from-an-earlier-install)。如果你用手机打开这台电脑上的 Marinara，还要按照[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)操作。
+
+### 从启动脚本迁移到 Docker 或 Podman
+
+如果没有适合你电脑的桌面应用（例如使用 ARM 处理器的 Linux），或者你更喜欢用容器，就用这种方式。
+
+1. 在现有的安装里做一份备份。见[先做备份](#back-up-first)。
+2. 关闭 Marinara。
+3. 安装容器。见[容器安装](installation/containers.md)。
+4. 在新的 Marinara 里导入备份。见[迁移到新电脑](data/backup-and-restore.md#move-to-a-new-computer)。
 
 ### 从 Termux 迁移到 Android 应用
 
@@ -233,6 +256,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 - 容器安装会显示镜像标签，以及要在主机上运行的 `docker compose pull && docker compose up -d` 命令。
 - 关闭了应用更新的 git 副本会显示一条可以复制的手动命令。
+- 新版本里不再有其启动脚本的安装会显示“No further updates for this way of installing”。见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
 - 其他安装方式会显示一个指向 GitHub 发布页的 **Download**(下载) 链接。
 
 <a id="refresh-the-app-in-your-browser"></a>

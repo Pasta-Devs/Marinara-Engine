@@ -14,7 +14,7 @@ Bring Marinara Engine auf eine neuere Version, such in der App nach Updates und 
 | Termux unter Android | Führ den Launcher aus oder nimm die Termux-APK. Siehe [Android (Termux)](#android-termux). |
 | iPhone oder iPad | Aktualisiere das Gerät, auf dem der Server läuft. Siehe [iPhone und iPad](#iphone-and-ipad). |
 
-Die Zeilen zu Windows, `start.sh` und Termux zeigen frühere Wege, Marinara auszuführen. Zum Wechsel in eine App siehe [Eine bestehende Installation in eine App umziehen](#move-an-existing-install-into-an-app).
+Die Zeilen zu Windows, `start.sh` und Termux zeigen frühere Wege, Marinara auszuführen. Version 3.0 ist die letzte Version für sie. Zum Wechsel in eine App siehe [Eine bestehende Installation in eine App umziehen](#move-an-existing-install-into-an-app).
 
 <a id="back-up-first"></a>
 
@@ -56,6 +56,8 @@ Die App sucht nicht von selbst nach neuen Versionen.
 
 Der Launcher aktualisiert Marinara, wenn du es startest.
 
+> **Hinweis:** Version 3.0 ist die letzte Version für den Windows-Installer und `start.bat`. Wie du spätere Versionen bekommst, steht unter [Eine vorhandene Installation in eine App umziehen](#move-an-existing-install-into-an-app).
+
 1. Beende Marinara Engine.
 2. Öffne es erneut über die Verknüpfung auf dem Desktop oder im Startmenü, oder führ `start.bat` aus.
 
@@ -68,6 +70,8 @@ Meldet der Launcher, dass Node.js zu alt ist, installier Node.js 24 LTS (Long Te
 <a id="macos-and-linux"></a>
 
 ### macOS und Linux
+
+> **Hinweis:** Version 3.0 ist die letzte Version für `start.sh`. Wie du spätere Versionen bekommst, steht unter [Eine vorhandene Installation in eine App umziehen](#move-an-existing-install-into-an-app).
 
 1. Beende Marinara Engine.
 2. Starte den Launcher aus deinem Marinara-Ordner.
@@ -93,6 +97,8 @@ Mit Podman nimmst du stattdessen `podman compose`. Release-Images erscheinen als
 ### Android (Termux)
 
 Termux ist die Android-App, die ein kleines Linux-System für Marinara ausführt. Der Launcher darin aktualisiert Marinara bei jedem Start.
+
+> **Hinweis:** Version 3.0 ist die letzte Version für Termux und die Termux-APK. Wie du spätere Versionen bekommst, steht unter [Eine vorhandene Installation in eine App umziehen](#move-an-existing-install-into-an-app).
 
 1. Öffne Termux.
 2. Starte den Launcher.
@@ -156,9 +162,17 @@ git checkout -B staging origin/staging
 
 ## Eine vorhandene Installation in eine App umziehen
 
-Der Windows-Installer, die Launcher `start.bat` und `start.sh` sowie Termux funktionieren in dieser Version weiterhin und erhalten Updates. Eine spätere Version entfernt sie. Die [manuelle Einrichtung aus dem Quellcode](installation/macos-linux.md#manual-setup-without-the-launcher) bleibt.
+Version 3.0 ist die letzte Version für den Windows-Installer, die Launcher `start.bat` und `start.sh` sowie Termux. Spätere Versionen gibt es als Desktop-App, Android-App und iPhone-App sowie in Docker. Die [manuelle Einrichtung aus dem Quellcode](installation/macos-linux.md#manual-setup-without-the-launcher) bleibt.
 
 Die Apps kopieren deine Daten. Deine vorhandene Installation bleibt, wie sie ist. Du kannst also zu ihr zurückkehren, bis du sie löschst.
+
+### Wenn du bei Version 3.0 bleibst
+
+Eine Installation mit Version 3.0 funktioniert weiter, bekommt aber keine späteren Versionen.
+
+- Der Launcher gibt bei jedem Start einen Hinweis im Terminal aus. Er sagt, wo du die App bekommst, und verlinkt diesen Abschnitt.
+- In Marinara sieht der Server-Betreiber das Banner **Marinara Engine is an app now** (Marinara Engine ist jetzt eine App) und kann es schließen. Unter **Settings → Advanced → Server & Updates** bleiben die Links zur App und zu diesem Abschnitt stehen.
+- Enthält eine neuere Version deinen Launcher nicht mehr, aktualisiert er nicht. Er startet die Version, die du hast. **Check for Updates** zeigt die neuere Version weiterhin an, meldet aber „No further updates for this way of installing“ (keine weiteren Updates für diese Art der Installation) anstelle von **Apply Update**.
 
 ### Vom Windows-Installer oder einem Launcher zur Desktop-App
 
@@ -167,6 +181,15 @@ Die Apps kopieren deine Daten. Deine vorhandene Installation bleibt, wie sie ist
 3. Starte sie. Fragt sie **Do you already use Marinara Engine on this computer?** (Verwendest du Marinara Engine schon auf diesem Computer?), klick auf **Bring my data** (meine Daten übernehmen) und wähl den Ordner deiner vorhandenen Installation.
 
 Was die App kopiert und was du prüfen solltest, steht unter [Daten aus einer früheren Installation übernehmen](installation/desktop-app.md#bring-your-data-from-an-earlier-install). Öffnet dein Handy das Marinara auf diesem Computer, folge auch [Andere Geräte verbinden](installation/desktop-app.md#let-other-devices-connect).
+
+### Von einem Launcher zu Docker oder Podman
+
+Nimm diesen Weg, wenn es für deinen Computer keine Desktop-App gibt, zum Beispiel unter Linux mit ARM-Prozessor, oder wenn dir ein Container lieber ist.
+
+1. Leg in deiner vorhandenen Installation ein Backup an. Siehe [Vorher ein Backup anlegen](#back-up-first).
+2. Schließ Marinara.
+3. Installier den Container. Siehe [Installation im Container](installation/containers.md).
+4. Importier das Backup in das neue Marinara. Siehe [Auf einen neuen Rechner umziehen](data/backup-and-restore.md#move-to-a-new-computer).
 
 ### Von Termux zur Android-App
 
@@ -229,6 +252,7 @@ Wenn es nicht funktioniert hat: Fehlt **Apply Update**, zeigt Marinara den Grund
 
 - Container-Installationen zeigen das Image-Tag und den Befehl `docker compose pull && docker compose up -d`, den du auf dem Host ausführst.
 - Git-Kopien mit abgeschaltetem Einspielen zeigen einen manuellen Befehl zum Kopieren.
+- Installationen, deren Launcher die neue Version nicht mehr enthält, melden „No further updates for this way of installing“. Siehe [Eine vorhandene Installation in eine App umziehen](#move-an-existing-install-into-an-app).
 - Andere Installationen zeigen einen Link **Download** zum GitHub-Release.
 
 <a id="refresh-the-app-in-your-browser"></a>

@@ -14,7 +14,7 @@ Marinara Engine को नए वर्ज़न पर अपडेट कर�
 | Android पर Termux | लॉन्चर चलाएँ या Termux APK इस्तेमाल करें। देखें [Android (Termux)](#android-termux)। |
 | iPhone या iPad | सर्वर वाला डिवाइस अपडेट करें। देखें [iPhone और iPad](#iphone-and-ipad)। |
 
-Windows, `start.sh` और Termux वाली पंक्तियाँ Marinara चलाने के पुराने तरीके हैं। ऐप पर जाने के लिए [मौजूदा इंस्टॉल को ऐप में ले जाना](#move-an-existing-install-into-an-app) देखें।
+Windows, `start.sh` और Termux वाली पंक्तियाँ Marinara चलाने के पुराने तरीके हैं, और वर्ज़न 3.0 इनका आखिरी वर्ज़न है। ऐप पर जाने के लिए [मौजूदा इंस्टॉल को ऐप में ले जाना](#move-an-existing-install-into-an-app) देखें।
 
 <a id="back-up-first"></a>
 
@@ -60,6 +60,8 @@ Linux पर `.deb` वाला इंस्टॉल खुद को नह�
 
 Marinara शुरू करते ही लॉन्चर उसे अपडेट कर देता है।
 
+> **Note:** वर्ज़न 3.0 Windows इंस्टॉलर और `start.bat` का आखिरी वर्ज़न है। आगे के वर्ज़न पाने के लिए [मौजूदा इंस्टॉल को ऐप में ले जाना](#move-an-existing-install-into-an-app) देखें।
+
 1. Marinara Engine बंद करें।
 2. इसे डेस्कटॉप या Start Menu शॉर्टकट से दोबारा खोलें, या `start.bat` चलाएँ।
 
@@ -72,6 +74,8 @@ Marinara शुरू करते ही लॉन्चर उसे अपड
 <a id="macos-and-linux"></a>
 
 ### macOS और Linux
+
+> **Note:** वर्ज़न 3.0 `start.sh` का आखिरी वर्ज़न है। आगे के वर्ज़न पाने के लिए [मौजूदा इंस्टॉल को ऐप में ले जाना](#move-an-existing-install-into-an-app) देखें।
 
 1. Marinara Engine बंद करें।
 2. अपने Marinara फ़ोल्डर से लॉन्चर चलाएँ।
@@ -97,6 +101,8 @@ Podman के साथ इसकी जगह `podman compose` इस्ते�
 ### Android (Termux)
 
 Termux वह Android ऐप है जो Marinara के लिए एक छोटा Linux सिस्टम चलाता है। इसका लॉन्चर हर बार चलाने पर Marinara को अपडेट कर देता है।
+
+> **Note:** वर्ज़न 3.0 Termux और Termux APK का आखिरी वर्ज़न है। आगे के वर्ज़न पाने के लिए [मौजूदा इंस्टॉल को ऐप में ले जाना](#move-an-existing-install-into-an-app) देखें।
 
 1. Termux खोलें।
 2. लॉन्चर चलाएँ।
@@ -160,9 +166,17 @@ git checkout -B staging origin/staging
 
 ## मौजूदा इंस्टॉल को ऐप में ले जाना
 
-Windows इंस्टॉलर, `start.bat` और `start.sh` लॉन्चर और Termux इस रिलीज़ में अब भी चलते और अपडेट होते हैं, और आगे के किसी रिलीज़ में हटा दिए जाएँगे। [सोर्स कोड से मैन्युअल सेटअप](installation/macos-linux.md#manual-setup-without-the-launcher) बना रहेगा।
+वर्ज़न 3.0 Windows इंस्टॉलर, `start.bat` और `start.sh` लॉन्चर और Termux का आखिरी वर्ज़न है। आगे के वर्ज़न डेस्कटॉप ऐप, Android ऐप, iPhone ऐप और Docker के रूप में आते हैं। [सोर्स कोड से मैन्युअल सेटअप](installation/macos-linux.md#manual-setup-without-the-launcher) बना रहेगा।
 
 ऐप आपके डेटा की कॉपी बनाते हैं। आपका मौजूदा इंस्टॉल जैसा है वैसा ही रहता है, इसलिए जब तक आप उसे न हटाएँ, उस पर वापस जा सकते हैं।
+
+### अगर आप वर्ज़न 3.0 पर ही रहते हैं
+
+वर्ज़न 3.0 वाला इंस्टॉल चलता रहता है, लेकिन उसे आगे के वर्ज़न नहीं मिलते।
+
+- लॉन्चर हर बार शुरू होने पर टर्मिनल में एक सूचना दिखाता है। उसमें लिखा होता है कि ऐप कहाँ से लें, और इस सेक्शन का लिंक होता है।
+- Marinara में सर्वर के मालिक को **Marinara Engine is an app now** (Marinara Engine अब एक ऐप है) बैनर दिखता है, जिसे वे बंद कर सकते हैं। **Settings → Advanced → Server & Updates** में ऐप और इस सेक्शन के लिंक बने रहते हैं।
+- जब किसी नए वर्ज़न में आपका लॉन्चर न रहे, तो लॉन्चर अपडेट नहीं करता। वह वही वर्ज़न शुरू करता है जो आपके पास है। **Check for Updates** अब भी नया वर्ज़न दिखाता है, लेकिन **Apply Update** की जगह "No further updates for this way of installing" (इस तरह के इंस्टॉल के लिए अब और अपडेट नहीं) लिखा आता है।
 
 ### Windows इंस्टॉलर या लॉन्चर से डेस्कटॉप ऐप में
 
@@ -171,6 +185,15 @@ Windows इंस्टॉलर, `start.bat` और `start.sh` लॉन्च�
 3. उसे शुरू करें। जब वह पूछे **Do you already use Marinara Engine on this computer?** (क्या आप इस कंप्यूटर पर पहले से Marinara Engine इस्तेमाल करते हैं?), तो **Bring my data** (मेरा डेटा लाएँ) पर क्लिक करें और अपने मौजूदा इंस्टॉल का फ़ोल्डर चुनें।
 
 ऐप क्या कॉपी करता है और क्या जाँचना है, यह जानने के लिए देखें [पुराने इंस्टॉल से अपना डेटा लाना](installation/desktop-app.md#bring-your-data-from-an-earlier-install)। अगर आपका फ़ोन इस कंप्यूटर का Marinara खोलता है, तो [दूसरे डिवाइस को जुड़ने देना](installation/desktop-app.md#let-other-devices-connect) के स्टेप भी पूरे करें।
+
+### लॉन्चर से Docker या Podman में
+
+यह तरीका तब अपनाएँ जब आपके कंप्यूटर के लिए डेस्कटॉप ऐप न हो, जैसे ARM प्रोसेसर वाले Linux पर, या जब आपको कंटेनर ज़्यादा पसंद हो।
+
+1. अपने मौजूदा इंस्टॉल में बैकअप बनाएँ। देखें [पहले बैकअप लें](#back-up-first)।
+2. Marinara बंद करें।
+3. कंटेनर इंस्टॉल करें। देखें [कंटेनर इंस्टॉलेशन](installation/containers.md)।
+4. नए Marinara में बैकअप इंपोर्ट करें। देखें [नए कंप्यूटर पर जाना](data/backup-and-restore.md#move-to-a-new-computer)।
 
 ### Termux से Android ऐप में
 
@@ -233,6 +256,7 @@ Marinara, GitHub पर नया वर्ज़न जाँच सकता �
 
 - कंटेनर वाले इंस्टॉल इमेज टैग और होस्ट पर चलाने के लिए `docker compose pull && docker compose up -d` कमांड दिखाते हैं।
 - जिन git कॉपी में अपडेट लागू करना बंद है, वे एक मैन्युअल कमांड दिखाती हैं जिसे आप कॉपी कर सकते हैं।
+- जिन इंस्टॉल का लॉन्चर नए वर्ज़न में नहीं है, वे "No further updates for this way of installing" दिखाते हैं। देखें [मौजूदा इंस्टॉल को ऐप में ले जाना](#move-an-existing-install-into-an-app)।
 - बाकी इंस्टॉल GitHub रिलीज़ का **Download** लिंक दिखाते हैं।
 
 <a id="refresh-the-app-in-your-browser"></a>

@@ -14,7 +14,7 @@ Marinara Engineを新しいバージョンにアップデートする方法、�
 | AndroidのTermux | ランチャーを実行するか、Termux APKを使います。[Android (Termux)](#android-termux)を参照してください。 |
 | iPhoneまたはiPad | サーバーを動かしているデバイスをアップデートします。[iPhoneとiPad](#iphone-and-ipad)を参照してください。 |
 
-表のWindows、`start.sh`、Termuxの行は、Marinaraを動かす以前からの方法です。アプリに切り替えるには、[既存のインストールからアプリに移行する](#move-an-existing-install-into-an-app)を参照してください。
+表のWindows、`start.sh`、Termuxの行は、Marinaraを動かす以前からの方法で、バージョン3.0が最後のバージョンです。アプリに切り替えるには、[既存のインストールからアプリに移行する](#move-an-existing-install-into-an-app)を参照してください。
 
 <a id="back-up-first"></a>
 
@@ -60,6 +60,8 @@ Linuxで`.deb`からインストールしたアプリは、自分自身を置き
 
 ランチャーは、起動したときにMarinaraをアップデートします。
 
+> **Note:** Windowsインストーラーと`start.bat`で使えるのは、バージョン3.0までです。それより後のバージョンを使うには、[既存のインストールからアプリに移行する](#move-an-existing-install-into-an-app)を参照してください。
+
 1. Marinara Engineを終了します。
 2. デスクトップかスタートメニューのショートカットから開き直すか、`start.bat`を実行します。
 
@@ -72,6 +74,8 @@ Node.jsが古いとランチャーに表示された場合は、Node.js 24 LTS(L
 <a id="macos-and-linux"></a>
 
 ### macOSとLinux
+
+> **Note:** `start.sh`で使えるのは、バージョン3.0までです。それより後のバージョンを使うには、[既存のインストールからアプリに移行する](#move-an-existing-install-into-an-app)を参照してください。
 
 1. Marinara Engineを終了します。
 2. Marinaraのフォルダーからランチャーを実行します。
@@ -97,6 +101,8 @@ Podmanでは、代わりに`podman compose`を使います。リリースイメ�
 ### Android (Termux)
 
 Termuxは、Marinaraのために小さなLinux環境を動かすAndroidアプリです。Termuxのランチャーは、実行するたびにMarinaraをアップデートします。
+
+> **Note:** TermuxとTermux APKで使えるのは、バージョン3.0までです。それより後のバージョンを使うには、[既存のインストールからアプリに移行する](#move-an-existing-install-into-an-app)を参照してください。
 
 1. Termuxを開きます。
 2. ランチャーを実行します。
@@ -160,9 +166,17 @@ git checkout -B staging origin/staging
 
 ## 既存のインストールからアプリに移行する
 
-Windowsインストーラー、`start.bat`と`start.sh`のランチャー、Termuxは、このリリースではまだ使えて、アップデートもできますが、今後のリリースで削除されます。[ソースコードからの手動セットアップ](installation/macos-linux.md#manual-setup-without-the-launcher)は引き続き使えます。
+Windowsインストーラー、`start.bat`と`start.sh`のランチャー、Termuxで使えるのは、バージョン3.0までです。それより後のバージョンは、デスクトップアプリ、Androidアプリ、iPhoneアプリ、Dockerで提供されます。[ソースコードからの手動セットアップ](installation/macos-linux.md#manual-setup-without-the-launcher)は引き続き使えます。
 
 どちらのアプリも、データをコピーします。既存のインストールはそのまま残るので、削除するまではいつでも戻れます。
+
+### バージョン3.0を使い続ける場合
+
+バージョン3.0のインストールはそのまま動きますが、それより後のバージョンは届きません。
+
+- ランチャーは、起動するたびにターミナルにお知らせを表示します。アプリの入手先と、このセクションへのリンクが書かれています。
+- Marinaraでは、サーバーの管理者に**Marinara Engine is an app now**(Marinara Engineはアプリになりました)というバナーが表示されます。バナーは閉じられます。**Settings → Advanced → Server & Updates**には、アプリとこのセクションへのリンクが残ります。
+- 新しいバージョンにランチャーが含まれなくなると、ランチャーはアップデートせず、今あるバージョンを起動します。**Check for Updates**には新しいバージョンが引き続き表示されますが、**Apply Update**の代わりに「No further updates for this way of installing」(このインストール方法へのアップデートは終了しました)と表示されます。
 
 ### Windowsインストーラーまたはランチャーからデスクトップアプリへ
 
@@ -171,6 +185,15 @@ Windowsインストーラー、`start.bat`と`start.sh`のランチャー、Term
 3. アプリを起動します。**Do you already use Marinara Engine on this computer?**(このコンピューターですでにMarinara Engineを使っていますか?)と表示されたら、**Bring my data**(データを引き継ぐ)をクリックし、既存のインストールのフォルダーを選びます。
 
 アプリがコピーするものと確認することについては、[以前のインストールからデータを引き継ぐ](installation/desktop-app.md#bring-your-data-from-an-earlier-install)を参照してください。スマートフォンでこのコンピューターのMarinaraを開いている場合は、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)の手順も行ってください。
+
+### ランチャーからDockerまたはPodmanへ
+
+お使いのコンピューター向けのデスクトップアプリがない場合(ARMプロセッサーのLinuxなど)や、コンテナーを使いたい場合の方法です。
+
+1. 既存のインストールでバックアップを作成します。[事前のバックアップ](#back-up-first)を参照してください。
+2. Marinaraを終了します。
+3. コンテナーをインストールします。[コンテナーでのインストール](installation/containers.md)を参照してください。
+4. 新しいMarinaraにバックアップをインポートします。[新しいコンピューターへの移行](data/backup-and-restore.md#move-to-a-new-computer)を参照してください。
 
 ### TermuxからAndroidアプリへ
 
@@ -233,6 +256,7 @@ MarinaraはGitHubを確認して、新しいバージョンがあるかを調べ
 
 - コンテナーでのインストールでは、イメージのタグと、ホストで実行する`docker compose pull && docker compose up -d`コマンドが表示されます。
 - 適用がオフになっているgitのコピーでは、コピーして使える手動のコマンドが表示されます。
+- 新しいバージョンにランチャーが含まれなくなったインストールでは、「No further updates for this way of installing」と表示されます。[既存のインストールからアプリに移行する](#move-an-existing-install-into-an-app)を参照してください。
 - それ以外のインストールでは、GitHubのリリースへの**Download**リンクが表示されます。
 
 <a id="refresh-the-app-in-your-browser"></a>

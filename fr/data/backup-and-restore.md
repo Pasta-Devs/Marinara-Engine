@@ -148,6 +148,8 @@ Certains réglages appartiennent à l'installation où tu les as définis. Un pr
 
 L'import ne vide jamais les clés que tu as déjà sur la même installation.
 
+<a id="move-to-a-new-computer"></a>
+
 ## Déménager vers un nouvel ordinateur
 
 1. Installe Marinara sur le nouvel ordinateur et démarre-le. Voir [Installation](../INSTALLATION.md).

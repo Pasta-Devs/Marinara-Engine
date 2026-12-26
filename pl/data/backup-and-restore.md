@@ -148,6 +148,8 @@ Niektóre ustawienia należą do instalacji, w której je ustawiono. Profil je p
 
 Import nigdy nie usuwa kluczy już zapisanych w tej samej instalacji.
 
+<a id="move-to-a-new-computer"></a>
+
 ## Przeniesienie danych na nowy komputer
 
 1. Zainstaluj aplikację Marinara Engine na nowym komputerze i uruchom ją. Zobacz [Instalacja](../INSTALLATION.md).

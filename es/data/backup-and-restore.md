@@ -148,6 +148,8 @@ Algunos ajustes pertenecen a la instalación donde los configuraste. Un perfil l
 
 Importar nunca borra las claves que ya tienes en la misma instalación.
 
+<a id="move-to-a-new-computer"></a>
+
 ## Mudarte a una computadora nueva
 
 1. Instala Marinara en la computadora nueva y ábrela. Consulta [Instalación](../INSTALLATION.md).

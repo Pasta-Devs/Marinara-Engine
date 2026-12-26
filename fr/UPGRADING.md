@@ -14,7 +14,7 @@ Passe Marinara Engine à une version plus récente, vérifie les mises à jour d
 | Termux sur Android | Exécute le lanceur, ou utilise l'APK Termux. Voir [Android (Termux)](#android-termux). |
 | iPhone ou iPad | Mets à jour l'appareil qui fait tourner le serveur. Voir [iPhone et iPad](#iphone-and-ipad). |
 
-Les lignes Windows, `start.sh` et Termux correspondent aux anciennes façons de faire tourner Marinara. Pour passer à une application, voir [Passer d'une installation existante à une application](#move-an-existing-install-into-an-app).
+Les lignes Windows, `start.sh` et Termux correspondent aux anciennes façons de faire tourner Marinara, et la version 3.0 est la dernière pour elles. Pour passer à une application, voir [Passer d'une installation existante à une application](#move-an-existing-install-into-an-app).
 
 <a id="back-up-first"></a>
 
@@ -60,6 +60,8 @@ L'application ne cherche pas les nouvelles versions toute seule.
 
 Le lanceur met Marinara à jour à chaque démarrage.
 
+> **Remarque :** la version 3.0 est la dernière pour l'installateur Windows et `start.bat`. Pour recevoir les versions suivantes, voir [Passer d'une installation existante à une application](#move-an-existing-install-into-an-app).
+
 1. Ferme Marinara Engine.
 2. Rouvre-le depuis le raccourci du bureau ou du menu Démarrer, ou lance `start.bat`.
 
@@ -72,6 +74,8 @@ Si le lanceur indique que Node.js est trop ancien, installe Node.js 24 LTS (Long
 <a id="macos-and-linux"></a>
 
 ### macOS et Linux
+
+> **Remarque :** la version 3.0 est la dernière pour `start.sh`. Pour recevoir les versions suivantes, voir [Passer d'une installation existante à une application](#move-an-existing-install-into-an-app).
 
 1. Ferme Marinara Engine.
 2. Exécute le lanceur depuis ton dossier Marinara.
@@ -97,6 +101,8 @@ Avec Podman, utilise plutôt `podman compose`. Les images de version sont `ghcr.
 ### Android (Termux)
 
 Termux est l'application Android qui fait tourner un petit système Linux pour Marinara. Son lanceur met Marinara à jour à chaque exécution.
+
+> **Remarque :** la version 3.0 est la dernière pour Termux et l'APK Termux. Pour recevoir les versions suivantes, voir [Passer d'une installation existante à une application](#move-an-existing-install-into-an-app).
 
 1. Ouvre Termux.
 2. Exécute le lanceur.
@@ -160,9 +166,17 @@ git checkout -B staging origin/staging
 
 ## Passer d'une installation existante à une application
 
-L'installateur Windows, les lanceurs `start.bat` et `start.sh`, et Termux fonctionnent encore et se mettent à jour dans cette version ; une version ultérieure les supprimera. L'[installation manuelle depuis le code source](installation/macos-linux.md#manual-setup-without-the-launcher) reste disponible.
+La version 3.0 est la dernière pour l'installateur Windows, les lanceurs `start.bat` et `start.sh`, et Termux. Les versions suivantes existent en application de bureau, en application Android, en application iPhone et dans Docker. L'[installation manuelle depuis le code source](installation/macos-linux.md#manual-setup-without-the-launcher) reste disponible.
 
 Les applications copient tes données. Ton installation existante reste telle quelle : tu peux donc y revenir jusqu'à ce que tu la supprimes.
+
+### Si tu restes sur la version 3.0
+
+Une installation en version 3.0 continue de fonctionner, mais elle ne reçoit aucune version suivante.
+
+- Le lanceur affiche un avis dans le terminal à chaque démarrage. Il indique où obtenir l'application et renvoie à cette section.
+- Dans Marinara, le propriétaire voit la bannière **Marinara Engine is an app now** (Marinara Engine est désormais une application) et peut la fermer. **Settings → Advanced → Server & Updates** garde les liens vers l'application et vers cette section.
+- Quand une version plus récente ne contient plus ton lanceur, celui-ci ne fait pas la mise à jour. Il démarre la version que tu as. **Check for Updates** montre toujours la version plus récente, mais indique "No further updates for this way of installing" (plus de mises à jour pour ce mode d'installation) à la place de **Apply Update**.
 
 ### De l'installateur Windows ou d'un lanceur à l'application de bureau
 
@@ -171,6 +185,15 @@ Les applications copient tes données. Ton installation existante reste telle qu
 3. Démarre-la. Quand elle demande **Do you already use Marinara Engine on this computer?** (utilises-tu déjà Marinara Engine sur cet ordinateur ?), clique sur **Bring my data** (reprendre mes données) et choisis le dossier de ton installation existante.
 
 Pour savoir ce que l'application copie et ce qu'il faut vérifier, voir [Reprendre les données d'une ancienne installation](installation/desktop-app.md#bring-your-data-from-an-earlier-install). Si ton téléphone ouvre le Marinara de cet ordinateur, suis aussi [Laisser d'autres appareils se connecter](installation/desktop-app.md#let-other-devices-connect).
+
+### D'un lanceur à Docker ou Podman
+
+Choisis cette voie s'il n'existe pas d'application de bureau pour ton ordinateur, par exemple sous Linux avec un processeur ARM, ou si tu préfères un conteneur.
+
+1. Dans ton installation existante, fais une sauvegarde. Voir [Fais d'abord une sauvegarde](#back-up-first).
+2. Ferme Marinara.
+3. Installe le conteneur. Voir [Installation en conteneur](installation/containers.md).
+4. Importe la sauvegarde dans le nouveau Marinara. Voir [Déménager vers un nouvel ordinateur](data/backup-and-restore.md#move-to-a-new-computer).
 
 ### De Termux à l'application Android
 
@@ -233,6 +256,7 @@ Si ça n'a pas marché : quand le bouton **Apply Update** n'apparaît pas, Marin
 
 - Les installations en conteneur affichent le tag de l'image et la commande `docker compose pull && docker compose up -d` à lancer sur l'hôte.
 - Les copies Git dont l'application des mises à jour est désactivée affichent une commande manuelle que tu peux copier.
+- Les installations dont le lanceur ne fait plus partie de la nouvelle version affichent "No further updates for this way of installing". Voir [Passer d'une installation existante à une application](#move-an-existing-install-into-an-app).
 - Les autres installations affichent un lien **Download** (télécharger) vers la version GitHub.
 
 <a id="refresh-the-app-in-your-browser"></a>
