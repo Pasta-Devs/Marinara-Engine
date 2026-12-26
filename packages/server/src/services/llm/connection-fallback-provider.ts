@@ -20,6 +20,7 @@ import {
 } from "../generation/generation-parameters.js";
 import {
   currentFallbackAgents,
+  markFallbackStart,
   notifyGenerationFallback,
   type GenerationFallbackNotifier,
 } from "../generation/fallback-notification.js";
@@ -341,6 +342,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
     primaryModel: string | undefined,
     failure: FallbackFailure = describeFallbackFailure(error),
   ): Promise<void> {
+    markFallbackStart();
     logger.warn(
       error,
       "[%s-fallback] Primary generation failed before producing usable output; retrying with %s (%s)",
