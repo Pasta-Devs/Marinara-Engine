@@ -221,6 +221,8 @@ async function start(args, standIn = true) {
       ...ownHome.env,
       ...PERSONS,
       ...(standIn ? { MARINARA_DESKTOP_SOURCE_FEED: feedAddress } : {}),
+      // The earlier copy goes a second after the start, not a minute.
+      MARINARA_DESKTOP_SOURCE_EARLY_MS: "1000",
     },
   });
 }

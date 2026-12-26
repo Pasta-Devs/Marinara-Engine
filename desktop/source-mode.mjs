@@ -57,8 +57,6 @@ import { freeSpace, renameTrying } from "./take-over.mjs";
 
 /** What a change in the copy can be the reason for, before its server ever started. */
 const CHANGES_BREAK = ["install", "build", "storage"];
-/** The same for a copy whose server was started. */
-const CHANGES_STOP = [...CHANGES_BREAK, "stopped", "late", "blocked"];
 
 const GIB = 1024 ** 3;
 /** What a copy takes on the disk with its libraries and its build, and some room to work in (README has the measures). */
@@ -134,6 +132,7 @@ export function createSourceMode(shell) {
   const places = list && copyPlaces(home, list);
   const program = nodeProgram();
   const archives = archivesAddress(process.env.MARINARA_DESKTOP_SOURCE_FEED);
+  const earlyMs = Number(process.env.MARINARA_DESKTOP_SOURCE_EARLY_MS) || EARLY_MS;
   /** @type {Electron.Session | null} */
   let requests = null;
   /** @type {{ kind: Work, cancel: AbortController, ended: Promise<unknown> } | null} */
@@ -147,6 +146,7 @@ export function createSourceMode(shell) {
   let stopped = false;
   /** The running server is the copy's, since when. */
   let startedAt = 0;
+  let serverStarts = 0;
   let early = 0;
   let late = false;
   /** The copy's server is ready, but it cannot open the data. */
@@ -278,16 +278,28 @@ export function createSourceMode(shell) {
   }
 
   /**
-   * Writes how this version's copy is. What an update of the app wrote about it stays. Until the copy has run once, a
-   * failure that a change of the earlier copy can be the reason for keeps that copy (FromEarlier).
+   * Writes how this version's copy is. What an update of the app wrote about it stays.
    * @param {import("./source-copy.mjs").CopyRecord["state"]} state @param {SourceProblem} [problem]
    */
   function mark(state, problem) {
     if (!list || !places) return;
+    if (problem && CHANGES_BREAK.includes(problem.reason)) keepEarlier();
     /** @type {import("./source-copy.mjs").CopyRecord} */
     const { problem: _, ...record } = readRecord(places) ?? { version: list.version, commit: list.commit, state };
-    if (record.before && problem && CHANGES_STOP.includes(problem.reason)) record.broke = true;
     writeRecord(places, { ...record, state, ...(problem ? { problem } : {}) });
+  }
+
+  /**
+   * This copy did not build or start. While the earlier one is still there for it, that one stays then: a repair can take
+   * a change out of this copy (FromEarlier).
+   */
+  function keepEarlier() {
+    try {
+      const record = places && readRecord(places);
+      if (places && record?.before) writeRecord(places, { ...record, broke: true });
+    } catch (error) {
+      log(`The record of the copy could not be written (${error}).`);
+    }
   }
 
   /** What a run that built the copy comes to, once the next server is ready. @returns {SourceOutcome} */
@@ -646,9 +658,19 @@ export function createSourceMode(shell) {
     return true;
   }
 
-  /** The copy has run, so the earlier ones whose changes are all in it go. */
+  /**
+   * The earlier copies whose changes are all in this one go once its server has run for so long that a stop is no early
+   * one any more. Another start of the server waits anew, and so does the next start of the app.
+   * @param {number} start Which start of the server this is for.
+   */
+  function removeEarlierLater(start) {
+    const isSame = () => start === serverStarts && running();
+    if (!isSame()) return;
+    const wait = setTimeout(() => void (isSame() && removeEarlierCopies()), startedAt + earlyMs - Date.now());
+    wait.unref();
+  }
   async function removeEarlierCopies() {
-    if (!running() || !places) return;
+    if (!places) return;
     try {
       const { removeEarlier } = await import("./source-changes.mjs");
       const { gone, kept } = await removeEarlier(places);
@@ -849,6 +871,7 @@ export function createSourceMode(shell) {
      * @returns {{ entry: string, folder: string, program: string } | null}
      */
     toStart() {
+      serverStarts += 1;
       startedAt = 0;
       late = false;
       cannotOpen = false;
@@ -859,8 +882,9 @@ export function createSourceMode(shell) {
           ? (whyNotStarted(record, list) ?? otherStorageFormat(places.folder, list, true))
           : { reason: /** @type {const} */ ("no-list"), detail: "" };
       if (!problem && places) {
-        if (record?.before) shell.whenServerReady(() => void removeEarlierCopies());
         startedAt = Date.now();
+        const start = serverStarts;
+        if (record?.before) shell.whenServerReady(() => removeEarlierLater(start));
         log(`Starting the Engine from the copy in ${places.folder}.`);
         return { entry: places.entry, folder: places.folder, program };
       }
@@ -914,7 +938,7 @@ export function createSourceMode(shell) {
      * @param {boolean} wasReady @param {number} code @param {string} [lastSaid] The end of what it wrote.
      */
     stoppedEarly(wasReady, code, lastSaid = "") {
-      const isEarly = !wasReady || (code !== RESTART_EXIT_CODE && Date.now() - startedAt < EARLY_MS);
+      const isEarly = !wasReady || (code !== RESTART_EXIT_CODE && Date.now() - startedAt < earlyMs);
       if (!isEarly) {
         early = 0;
         return false;
@@ -930,6 +954,8 @@ export function createSourceMode(shell) {
         detail: `exit code ${code}\n${stripVTControlCharacters(lastSaid)}`.trim(),
       };
       why = { ...problem, message: sentence(problem) };
+      // At once: the app can close before the built-in Engine is ready.
+      keepEarlier();
       const blockedToo = cannotOpen;
       // Only once the built-in Engine runs: when that does not start either, it is not the copy's fault.
       shell.whenServerReady(() => {

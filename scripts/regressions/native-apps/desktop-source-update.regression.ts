@@ -49,6 +49,9 @@ const scratch = realpathSync(mkdtempSync(join(tmpdir(), "marinara-source-update-
 const windows = process.platform === "win32";
 const BUILT_IN = "Marinara Engine runs its built-in version";
 const FORMAT = 13;
+/** How long a copy's server runs before the earlier copy goes. The app has a minute. */
+const early = (milliseconds: number) => (process.env.MARINARA_DESKTOP_SOURCE_EARLY_MS = String(milliseconds));
+early(1);
 
 type Files = Record<string, string | Buffer>;
 /** Ten numbered lines, some of them changed, with a bracket after each third one. */
@@ -948,6 +951,45 @@ try {
         await until(() => !readRecord(next.places)?.before, "the update is over");
         assert.equal(read(other.places.folder, "packages/server/src/new/added.ts"), "changed since\n");
         assert.ok(readRecord(other.places) && existsSync(other.places.archive));
+
+        // In the first minute of the new copy's server the earlier copy is still there. Closed by then, the app removes it
+        // after its next start.
+        early(60_000);
+        let minute = await changedCopy(FITS);
+        serve(second);
+        let soon = await run(minute.userData, second);
+        await soon.settled();
+        await sleep(20);
+        assert.deepEqual(soon.starts, ["built-in", "copy"]);
+        assert.ok(isWhole(minute.places, FITS) && readRecord(soon.places)?.before);
+        early(1);
+        await onlyNew(minute.userData, (await run(minute.userData, second, soon.shell.settings)).places);
+        // A server that was ready and stops twice in that minute: the earlier copy stays, and the record says so at once.
+        early(60_000);
+        minute = await changedCopy(FITS);
+        serve(second);
+        soon = await run(minute.userData, second);
+        await soon.settled();
+        soon.mode.stoppedEarly(true, 1, "");
+        soon.start();
+        assert.equal(readRecord(soon.places)?.broke, undefined, "once is not enough");
+        const waits: (() => void)[] = [];
+        const { whenServerReady } = soon.shell;
+        soon.shell.whenServerReady = (action) => void waits.push(action);
+        soon.mode.stoppedEarly(true, 1, "");
+        const { state, broke } = readRecord(soon.places)!;
+        assert.deepEqual([state, broke], ["ready", true], "before the built-in Engine is ready");
+        soon.shell.whenServerReady = whenServerReady;
+        soon.start();
+        for (const action of waits) action();
+        assert.deepEqual(soon.starts, ["built-in", "copy", "copy", "built-in"]);
+        assert.equal(readRecord(soon.places)?.problem?.reason, "stopped");
+        assert.ok(isWhole(minute.places, FITS) && has(soon.places.folder, FITTED));
+        early(1);
+        soon = await run(minute.userData, second, soon.shell.settings);
+        assert.deepEqual(await soon.mode.rebuild(), { outcome: "done", running: true });
+        await until(() => !readRecord(soon.places)?.before, "the update is over");
+        assert.ok(isWhole(minute.places, FITS));
 
         // The log names the folder that stays, and the reason.
         for (const [from, why] of [
