@@ -39,6 +39,7 @@ import { TTS_EMOTION_CUE_GUIDANCE } from "../tts-emotion-guidance.js";
 import {
   GM_DM_PLAYER_LINE,
   gmDmConclusionLines,
+  gmDmFightLines,
   gmDmPlayerInputLines,
   gmDmRoleBlock,
   gmDmStoryBlock,
@@ -2333,7 +2334,7 @@ export function buildGmFormatReminder(
     }
   }
 
-  if (T) lines.push(...gmDmTurnLines(ctx.dm, ctx.dmTurn));
+  if (T) lines.push(...gmDmTurnLines(ctx.dm, ctx.dmTurn), ...gmDmFightLines(ctx.dm));
 
   if (T && ctx.addressMode === "gm") {
     lines.push(

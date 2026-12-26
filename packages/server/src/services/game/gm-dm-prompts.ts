@@ -4,7 +4,7 @@
 import { resolveGameDmSettings, type GameDmSettings } from "@marinara-engine/shared";
 
 /** The Game Master's side of a human-run game, for the GM prompt context. */
-export type GmDmContext = Pick<GameDmSettings, "mode" | "aiStartsFights" | "aiPlaysParty" | "story" | "now">;
+export type GmDmContext = Pick<GameDmSettings, "mode" | "aiStartsFights" | "aiPlaysParty" | "story" | "now" | "fight">;
 
 function fightLine(dm: GmDmContext): string {
   return dm.aiStartsFights
@@ -143,5 +143,27 @@ export function gmDmConclusionLines(dm: GmDmContext | null | undefined): string[
         ]
       : []),
     `</dungeon_master>`,
+  ];
+}
+
+/** The DM's fight tracker, for the turn reminder while a fight is told in the story: the round and each foe as the
+ *  DM keeps them. The DM's numbers are the truth: the Game Master narrates from them and never contradicts them. */
+export function gmDmFightLines(dm: GmDmContext | null | undefined): string[] {
+  const fight = dm && dm.mode !== "ai" ? dm.fight : undefined;
+  if (!fight?.foes.length) return [];
+  const foe = (f: NonNullable<GmDmContext["fight"]>["foes"][number]) =>
+    [
+      f.name,
+      f.hp !== undefined ? `${f.hp}${f.max ? `/${f.max}` : ""} HP` : "",
+      f.status ?? "",
+      f.out ? "out of the fight" : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+  return [
+    ``,
+    `DM FIGHT TRACKER (the DM's own numbers: narrate from them, never contradict them):`,
+    `- Round ${fight.round}.`,
+    ...fight.foes.map((f) => `- ${foe(f)}`),
   ];
 }

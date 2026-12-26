@@ -138,7 +138,9 @@ export function createGameStateActions(db: DB) {
       return {
         gameActiveState: validatedState,
         // A narrated fight has no screen that ends it: leaving combat does, and its save goes with it.
-        ...(validatedState !== "combat" && narratedFightOn(current) ? { gameCombatState: null } : {}),
+        ...(validatedState !== "combat" && narratedFightOn(current)
+          ? { gameCombatState: null, ...(current.gameDmFight ? { gameDmFight: null } : {}) }
+          : {}),
       };
     });
 

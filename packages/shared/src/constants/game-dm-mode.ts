@@ -56,6 +56,75 @@ export interface GameDmSettings {
   opening: string;
   /** The step of that story the DM marked as happening now (metadata `gameDmBeat`), when one is. */
   now?: string;
+  /** The DM's tracker of a fight told in the story (metadata `gameDmFight`), while one is kept. */
+  fight?: GameDmFightTracker;
+}
+
+/** One foe on the DM's fight tracker. */
+export interface GameDmFoe {
+  id: string;
+  name: string;
+  /** Health left and its most, when the DM tracks them. */
+  hp?: number;
+  max?: number;
+  /** A word or two the DM notes: "bloodied", "prone", "fleeing". */
+  status?: string;
+  /** No longer fighting. */
+  out?: boolean;
+}
+
+/** The DM's tracker of a narrated fight: the round and the foes. */
+export interface GameDmFightTracker {
+  round: number;
+  foes: GameDmFoe[];
+}
+
+/** The fight tracker kept in a chat's metadata, cleaned; null when there is none. */
+export function readGameDmFight(value: unknown): GameDmFightTracker | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as { round?: unknown; foes?: unknown };
+  const number = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : undefined);
+  const foes = (Array.isArray(raw.foes) ? raw.foes : []).slice(0, 24).flatMap((foe): GameDmFoe[] => {
+    if (!foe || typeof foe !== "object") return [];
+    const f = foe as Record<string, unknown>;
+    const name = typeof f.name === "string" ? f.name.replace(/\s+/gu, " ").trim().slice(0, 80) : "";
+    if (!name) return [];
+    const hp = number(f.hp);
+    const max = number(f.max);
+    const status = typeof f.status === "string" ? f.status.replace(/\s+/gu, " ").trim().slice(0, 60) : "";
+    return [
+      {
+        id: typeof f.id === "string" && f.id ? f.id.slice(0, 40) : name,
+        name,
+        ...(hp !== undefined ? { hp: Math.max(0, hp) } : {}),
+        ...(max !== undefined && max > 0 ? { max } : {}),
+        ...(status ? { status } : {}),
+        ...(f.out === true ? { out: true } : {}),
+      },
+    ];
+  });
+  return { round: Math.max(1, number(raw.round) ?? 1), foes };
+}
+
+/** Foes named as "3 bandits, 1 bandit captain" or "2 × Wolf" (a Fight tool or prepared fight's line), one row each. */
+export function gameDmFoesFromText(text: string): GameDmFoe[] {
+  const line = /^\s*foes\s*:\s*(.+)$/imu.exec(text)?.[1] ?? text.split("\n")[0] ?? "";
+  const foes: GameDmFoe[] = [];
+  // "2 × Wolf, Ogre. They wait at the ford." names the foes before the first full stop.
+  for (const part of (line.split(/\.\s/u)[0] ?? "").split(/[,;]|\band\b/u)) {
+    const match = /^\s*(\d{1,2})?\s*(?:x|×)?\s*(.+?)\s*$/iu.exec(part);
+    const name = match?.[2]
+      ?.replace(/[.:]+$/u, "")
+      .replace(/^(?:an?|the)\s+/iu, "")
+      .trim();
+    if (!name || name.length > 60) continue;
+    const count = Math.min(8, Math.max(1, Number(match?.[1] ?? 1)));
+    const single = count > 1 ? name.replace(/(?<=[a-z])s$/iu, "") : name;
+    for (let i = 1; i <= count; i++)
+      foes.push({ id: `${single}-${foes.length + 1}`, name: count > 1 ? `${single} ${i}` : single });
+    if (foes.length >= 16) break;
+  }
+  return foes;
 }
 
 const GAME_DM_STORY_STEP = /^\s*(?:[-*•]|\d+[.)]|#{1,6})\s+(.+)$/u;
@@ -95,9 +164,11 @@ export function gameDmSettingsFromMetadata(metadata: Record<string, unknown> | n
   const settings = resolveGameDmSettings(
     config && typeof config === "object" && !Array.isArray(config) ? (config as DmConfig) : null,
   );
+  if (settings.mode === "ai") return settings;
   const beat = metadata?.gameDmBeat;
   const now = typeof beat === "number" ? gameDmStorySteps(settings.story)[beat] : undefined;
-  return now && settings.mode !== "ai" ? { ...settings, now } : settings;
+  const fight = readGameDmFight(metadata?.gameDmFight);
+  return { ...settings, ...(now ? { now } : {}), ...(fight?.foes.length ? { fight } : {}) };
 }
 
 export interface GameDmTurnParts {
