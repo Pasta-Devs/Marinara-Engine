@@ -1,0 +1,86 @@
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
+import { useShallow } from "zustand/react/shallow";
+import { isChatProvider, type Chat, type Message } from "@marinara-engine/shared";
+import type { IntroductionSnapshot } from "../lib/ai-introduction-cards";
+import { chatKeys } from "../lib/chat-keys";
+import { getChatCharacterIds } from "../lib/chat-macros";
+import { isConnectionFlagTrue } from "../lib/connection-filters";
+import { useChatStore } from "../stores/chat.store";
+import { selectPanelShown, useUIStore } from "../stores/ui.store";
+import { characterKeys } from "./use-characters";
+import { connectionKeys } from "./use-connections";
+
+/** What the page itself tells (AiIntroduction reads it where it looks for the card's control). */
+type PageFacts = Pick<IntroductionSnapshot, "typed" | "seen" | "failed">;
+type CacheFacts = Pick<IntroductionSnapshot, "connections" | "characters" | "conversations"> & {
+  chat: { mode: string | null; hasCharacter: boolean; hasPersona: boolean; said: boolean } | null;
+};
+
+/** Reads what the app has loaded already. Never asks the server for anything, and never reads a connection's key. */
+function readCache(queryClient: QueryClient, chatId: string | null): CacheFacts {
+  const connections = queryClient.getQueryData<Array<Record<string, unknown>>>(connectionKeys.list());
+  const characters = queryClient.getQueryData<unknown[]>(characterKeys.list());
+  const chats = queryClient.getQueryData<Chat[]>(chatKeys.list());
+  const chat = chatId ? queryClient.getQueryData<Chat>(chatKeys.detail(chatId)) : undefined;
+  const messages = chatId ? queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId)) : undefined;
+  return {
+    connections: connections
+      ?.filter((row) => isChatProvider(String(row.provider ?? "")))
+      .map((row) => ({
+        id: String(row.id),
+        account: String(row.accountId || row.id),
+        // A server that answers with the model it has loaded can be the Main one without naming a model.
+        ready: !!row.model || isConnectionFlagTrue(row.isDefault),
+      })),
+    characters: Array.isArray(characters) ? characters.length : undefined,
+    conversations: Array.isArray(chats) && chats.some((row) => row.mode === "conversation" && row.id !== chatId),
+    chat: chat
+      ? {
+          mode: chat.mode,
+          hasCharacter: getChatCharacterIds(chat).length > 0,
+          hasPersona: !!(chat.personaId || chat.personaCharacterId),
+          said: messages?.pages.some((page) => page.some((message) => message.role === "user")) ?? false,
+        }
+      : null,
+  };
+}
+
+/** What the introduction's cards look at, as the app has it now: its stores, and what its queries have loaded. */
+export function useIntroductionSnapshot(page: PageFacts): IntroductionSnapshot {
+  const queryClient = useQueryClient();
+  const chatId = useChatStore((s) => s.activeChatId);
+  const settingUp = useChatStore((s) => !!chatId && !!s.pendingNewChatSetups[chatId]);
+  const ui = useUIStore(
+    useShallow((s) => ({
+      characters: selectPanelShown(s, "characters"),
+      personas: selectPanelShown(s, "personas"),
+      connections: selectPanelShown(s, "connections"),
+      chats: selectPanelShown(s, "chats"),
+      modal: s.modal?.type ?? null,
+      cardBrowser: s.botBrowserOpen,
+      editorDirty: s.editorDirty,
+    })),
+  );
+  const subscribe = useCallback(
+    (onChange: () => void) => queryClient.getQueryCache().subscribe(onChange),
+    [queryClient],
+  );
+  // A string, so that an event which changes none of it renders nothing.
+  const cached = useSyncExternalStore(subscribe, () => JSON.stringify(readCache(queryClient, chatId)));
+  const { typed, seen, failed } = page;
+  return useMemo(() => {
+    const cache = JSON.parse(cached) as CacheFacts;
+    return {
+      ...cache,
+      panels: (["characters", "personas", "connections", "chats"] as const).filter((panel) => ui[panel]),
+      modal: ui.modal,
+      cardBrowser: ui.cardBrowser,
+      editorDirty: ui.editorDirty,
+      chat: chatId && cache.chat ? { ...cache.chat, id: chatId, settingUp } : null,
+      typed,
+      seen,
+      failed,
+    };
+  }, [cached, chatId, failed, seen, settingUp, typed, ui]);
+}

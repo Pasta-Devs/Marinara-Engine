@@ -58,6 +58,7 @@ import {
   MARI_COMPANION_WIDTH_MIN_REM,
 } from "../lib/mari-companion-layout";
 import { readUIPersistence, UI_PERSISTENCE, UI_PERSISTENCE_HOST_COPY } from "../lib/ui-persistence";
+import type { IntroductionState } from "../lib/ai-introduction-state";
 import { addApprovedRemoteImageUrl, normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeChatWidgetFont } from "../lib/font-family";
 import { reducedEffectsByHand, type ReducedEffectsSetBy } from "../lib/hardware-acceleration";
@@ -1504,6 +1505,8 @@ export interface UIState {
   chatHelpSeenModes: ChatModeShortcut[];
   /** Removes the chat Help button and suppresses automatic help overlays. */
   chatHelpButtonHidden: boolean;
+  /** The introduction to AI roleplay (#11696). Read it with `readIntroduction`: a saved value can be damaged. */
+  aiIntroduction: IntroductionState | null;
 
   // Dismissals
   linkApiBannerDismissed: boolean;
@@ -2445,6 +2448,7 @@ export function pickSyncedSettings(state: UIState) {
     hasCompletedOnboarding: state.hasCompletedOnboarding,
     chatHelpSeenModes: state.chatHelpSeenModes,
     chatHelpButtonHidden: state.chatHelpButtonHidden,
+    aiIntroduction: state.aiIntroduction,
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
@@ -3107,6 +3111,7 @@ export function pickPersistedUIState(current: UIState) {
     hasCompletedOnboarding: state.hasCompletedOnboarding,
     chatHelpSeenModes: state.chatHelpSeenModes,
     chatHelpButtonHidden: state.chatHelpButtonHidden,
+    aiIntroduction: state.aiIntroduction,
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
@@ -3533,6 +3538,7 @@ export const useUIStore = create<UIState>()(
         hasCompletedOnboarding: false,
         chatHelpSeenModes: [],
         chatHelpButtonHidden: false,
+        aiIntroduction: null,
         linkApiBannerDismissed: false,
         connectionsUpgradeNoteDismissed: false,
         connectionsCollapsed: [],

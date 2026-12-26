@@ -34,6 +34,7 @@ import {
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 import { cleanTrackerCardColorConfig } from "../lib/tracker-card-colors";
 import { cardDetailKey, personaCacheKeys, syncCachedPersona } from "../lib/persona-cache";
+import { noteMadeInIntroduction } from "../lib/ai-introduction";
 import { cardGalleryKeys } from "../lib/query-keys";
 import {
   GREETING_IMAGE_BAKE_MAX_PER_REQUEST,
@@ -349,8 +350,9 @@ export function useCharacter(id: string | null) {
 export function useCreateCharacter() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: Record<string, unknown>) => api.post("/characters", data),
-    onSuccess: () => {
+    mutationFn: (data: Record<string, unknown>) => api.post<{ id?: string } | undefined>("/characters", data),
+    onSuccess: (created) => {
+      noteMadeInIntroduction("character", created?.id);
       qc.invalidateQueries({ queryKey: characterKeys.list() });
       qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
       void trackAchievementEvent("library_changed")
@@ -1392,6 +1394,7 @@ export function useCreatePersona() {
   return useMutation({
     mutationFn: (data: PersonaCreateInput) => api.post<Persona>("/characters/personas", data),
     onSuccess: async (createdPersona) => {
+      noteMadeInIntroduction("persona", createdPersona.id);
       await syncCachedPersona(qc, createdPersona);
       invalidatePersonaPages(qc);
       void trackAchievementEvent("library_changed")

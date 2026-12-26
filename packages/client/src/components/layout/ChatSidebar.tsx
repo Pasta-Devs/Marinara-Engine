@@ -140,6 +140,7 @@ import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensi
 import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
+import { introductionMakesChat } from "../../lib/ai-introduction-state";
 import { Spinner } from "../ui/Spinner";
 import { LibraryDeleteButton, LibraryRowActions } from "../ui/LibraryRowActions";
 import { LibraryFolderActions } from "../ui/LibraryFolderHeader";
@@ -784,7 +785,7 @@ export function ChatSidebar() {
     (mode: ChatMode) => {
       if (createChat.isPending) return;
       const connectionRows = ((connections ?? []) as Array<{ id: string }>).filter((connection) => !!connection.id);
-      if (connectionRows.length === 0) {
+      if (connectionRows.length === 0 && !introductionMakesChat(useUIStore.getState().aiIntroduction)) {
         setPendingNewChatMode(mode, "sidebar");
         if (isMobileShellViewport()) setSidebarOpen(false);
         return;
@@ -1919,6 +1920,7 @@ export function ChatSidebar() {
           variant="primary"
           className={cn("mari-chat-mode-action", ACTION_BUTTON_LAYOUT, activeModeConfig.logoModeClass)}
           label={t(`navigation.chatSidebar.new.${activeTab}`)}
+          data-tour="new-chat"
         >
           <ActionContent
             icon={Plus}
@@ -2133,6 +2135,7 @@ export function ChatSidebar() {
                 disabled={createChat.isPending}
                 size="compact"
                 className={cn("mari-chat-mode-action mt-1", activeModeConfig.logoModeClass)}
+                data-tour="new-chat-empty"
               >
                 <span>+</span>
                 {t(`navigation.chatSidebar.new.${activeTab}`)}

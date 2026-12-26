@@ -53,6 +53,7 @@ import { resolveFeatureAgentPackage } from "../../lib/feature-agent-package";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { deepActiveElement, isTypingTarget } from "../../lib/keyboard-shortcuts";
+import { isIntroductionOpen } from "../../lib/ai-introduction-state";
 import { cn } from "../../lib/utils";
 import { floatDockInsets, floatDockOrder, type FloatDocks } from "../../lib/snap-dock-layout";
 import { MARI_DOCK_ID } from "../../lib/mari-float-layout";
@@ -128,6 +129,9 @@ const TrackerDataSidebar = lazy(() =>
 );
 const ChatNotificationBubbles = lazy(() =>
   import("../chat/ChatNotificationBubbles").then((module) => ({ default: module.ChatNotificationBubbles })),
+);
+const AiIntroduction = lazy(() =>
+  import("../onboarding/AiIntroduction").then((module) => ({ default: module.AiIntroduction })),
 );
 const OnboardingTutorial = lazy(() =>
   import("../onboarding/OnboardingTutorial").then((module) => ({ default: module.OnboardingTutorial })),
@@ -917,6 +921,8 @@ export function AppShell({
     setSidebarOpen(false);
     closeRightPanel();
   }, [closeRightPanel, hasCompletedOnboarding, setSidebarOpen]);
+  // #11696: its code loads only for a new install that is asked, and while it runs.
+  const introductionOpen = useUIStore((s) => s.settingsSyncReady && isIntroductionOpen(s));
   const activeChatId = useChatStore((s) => s.activeChatId);
   // Home remembers its tab for Back from an editor; opening a chat starts it over on the first tab, as leaving Home did.
   useEffect(() => {
@@ -1998,6 +2004,11 @@ export function AppShell({
       {!hasCompletedOnboarding && (
         <Suspense fallback={null}>
           <OnboardingTutorial />
+        </Suspense>
+      )}
+      {introductionOpen && (
+        <Suspense fallback={null}>
+          <AiIntroduction />
         </Suspense>
       )}
       {/* Room for each floating window docked at a side (#9818, #10004); the window is drawn over it (Prof. Mari by

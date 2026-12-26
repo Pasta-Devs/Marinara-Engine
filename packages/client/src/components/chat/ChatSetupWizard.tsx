@@ -130,6 +130,7 @@ import { CharacterSelect, changedId } from "../characters/CharacterSelect";
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/Switch";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { introductionMakesChat } from "../../lib/ai-introduction-state";
 
 // Step definitions
 
@@ -418,6 +419,7 @@ function SetupWizardShell({
                       type="button"
                       onClick={onPrimary}
                       disabled={primaryDisabled}
+                      data-tour={step === steps.length - 1 ? "chat-setup-start" : "chat-setup-next"}
                       className={WIZARD_PRIMARY_BUTTON_CLASS}
                     >
                       {primaryLabel}
@@ -1197,10 +1199,12 @@ function ConversationQuickSetup({
   );
 
   // A chat without its own Model follows Main, so it can start whenever a Main exists.
+  const introductionChat = useUIStore((s) => introductionMakesChat(s.aiIntroduction));
   const hasConnection =
     !!chat.connectionId ||
     sidecarUseAsMainDefault ||
-    connectionOptions.some((option) => isConnectionFlagTrue((option as { isDefault?: unknown }).isDefault));
+    connectionOptions.some((option) => isConnectionFlagTrue((option as { isDefault?: unknown }).isDefault)) ||
+    introductionChat;
   const hasCharacters = chatCharIds.length > 0;
   const missingSetup = useMemo(
     () => ({ connection: !hasConnection, characters: !hasCharacters }),
@@ -1468,7 +1472,7 @@ function ConversationQuickSetup({
 
   const renderParticipantsStep = () => (
     <div className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" data-tour="chat-setup-persona">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.chat.conversationquicksetup.yourPersona")}</label>
         <PersonaPicker
           value={onboardingCharacter ? null : playerPersonaValue}
@@ -1492,7 +1496,7 @@ function ConversationQuickSetup({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" data-tour="chat-setup-characters">
         <label className={WIZARD_FIELD_LABEL}>
           {chatCharIds.length > 1 ? (
             <span className="flex items-center gap-1.5">
@@ -1733,7 +1737,7 @@ function ConversationQuickSetup({
           onBack={step > 0 ? goBack : undefined}
           onSkip={onDismiss}
           onPrimary={isLast ? handleStartChatting : goNext}
-          primaryLabel={isLast ? "Start Chatting" : "Next"}
+          primaryLabel={localizeUi(isLast ? "ui.chat.conversationquicksetup.startChatting" : "onboarding.actions.next")}
           primaryIcon={isLast ? <MessageCircle size="0.75rem" /> : <ChevronRight size="0.75rem" />}
           primaryDisabled={metadata.multiplayerSetup !== true && isLast && (!hasConnection || !hasCharacters)}
           secondaryAction={

@@ -94,6 +94,7 @@ import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { REDUCED_MOTION_QUERY } from "./hooks/use-match-media";
 import { BUILD_COMMIT, HAS_LOCAL_MODELS } from "./lib/build-flags";
 import { customFontKeys } from "./lib/query-keys";
+import { isIntroductionOpen } from "./lib/ai-introduction-state";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
 // Against a frozen host the connection opens but is never answered; without a
@@ -559,6 +560,8 @@ export function App() {
   const fightOnScreen = useCombatScreenStore((state) => state.round !== null || state.tacticalShowing);
   const chatChromeTextColor = useUIStore((s) => s.chatChromeTextColor);
   const hasModalOpen = useUIStore((s) => s.modal !== null);
+  // The question about the introduction to AI roleplay, or one of its cards (#11696): the other first windows wait.
+  const introductionOpen = useUIStore(isIntroductionOpen);
   useRestartSheetFromOtherTabs();
   const restartModal = useUIStore((s) => (s.modal?.type === "server-restart" ? s.modal : null));
   const settingsTab = useUIStore((s) => s.settingsTab);
@@ -1395,6 +1398,7 @@ export function App() {
       <Suspense fallback={null}>
         <LazyAppShell
           chatWindowIntroAllowed={
+            !introductionOpen &&
             whatsNewResolved &&
             !hasModalOpen &&
             !hasAppDialogOpen &&
@@ -1410,12 +1414,15 @@ export function App() {
         />
       </Suspense>
       <WhatsNewModal
-        presentationAllowed={!hasModalOpen && !hasAppDialogOpen && (!HAS_LOCAL_MODELS || !showDownloadModal)}
+        presentationAllowed={
+          !introductionOpen && !hasModalOpen && !hasAppDialogOpen && (!HAS_LOCAL_MODELS || !showDownloadModal)
+        }
         onOpenChange={setWhatsNewOpen}
         onResolved={handleWhatsNewResolved}
       />
       <StorageMigrationNoticeModal
         presentationAllowed={
+          !introductionOpen &&
           whatsNewResolved &&
           !hasModalOpen &&
           !hasAppDialogOpen &&
@@ -1427,6 +1434,7 @@ export function App() {
         onOpenChange={setAgentUpdateOpen}
         onResolved={handleAgentUpdatesResolved}
         presentationAllowed={
+          !introductionOpen &&
           whatsNewResolved &&
           !hasModalOpen &&
           !hasAppDialogOpen &&
@@ -1445,6 +1453,7 @@ export function App() {
         onTurnOff={seasonal.turnOff}
         onOpenChange={setSeasonalGreetingOpen}
         presentationAllowed={
+          !introductionOpen &&
           whatsNewResolved &&
           !hasModalOpen &&
           !hasAppDialogOpen &&

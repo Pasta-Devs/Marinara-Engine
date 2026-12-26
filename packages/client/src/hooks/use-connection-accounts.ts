@@ -14,6 +14,7 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { translate } from "../localization/i18n";
+import { noteMadeInIntroduction } from "../lib/ai-introduction";
 import { clearStagedFeatureModels, readStagedFeatureModels } from "../lib/legacy-feature-models";
 import { CONNECTION_SAVE_MUTATION_KEY, connectionKeys, useOutsideReads } from "./use-connections";
 
@@ -107,8 +108,11 @@ export function useCreateConnectionAccount() {
           audioGenerationSource?: GenerativeAudioSource;
         },
     ) => api.post<{ account: ConnectionAccountListItem; connectionId: string }>("/connection-accounts", input),
-    // Not awaited: the refetch re-reads every open model catalog, which can take many seconds.
-    onSuccess: () => void invalidate(),
+    onSuccess: (created) => {
+      noteMadeInIntroduction("connection", created.connectionId);
+      // Not awaited: the refetch re-reads every open model catalog, which can take many seconds.
+      void invalidate();
+    },
   });
 }
 

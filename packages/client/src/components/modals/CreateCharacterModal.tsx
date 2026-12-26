@@ -121,6 +121,7 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
           <button
             onClick={handleCreate}
             disabled={!name.trim() || createCharacter.isPending}
+            data-tour="character-create"
             className={SHEET_BUTTON_PRIMARY}
           >
             {createCharacter.isPending ? <Spinner size="sm" /> : <Sparkles size="0.75rem" />}
@@ -159,6 +160,7 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
             onChange={(e) => setName(e.target.value)}
             placeholder={localizeUi("ui.modals.createcharactermodal.characterName")}
             autoFocus
+            data-tour="character-name"
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreate();
             }}
