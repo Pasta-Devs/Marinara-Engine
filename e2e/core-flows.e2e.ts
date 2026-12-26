@@ -23622,9 +23622,11 @@ test("mobile chat composer follows the visual viewport above the software keyboa
     expect(boundaryGestures).toEqual({ inside: false, bottom: true, top: true, multitouch: false, selection: false });
     await textarea.fill("");
     await textarea.blur();
-    // The inset, then 12px of room above it; the iPhone's inset already leaves room (#11687).
-    const isIos = (await page.locator("html").getAttribute("data-mari-ios-webkit")) !== null;
-    const restPadding = isIos ? "34px" : "46px";
+    // The inset, then 0.75rem of room above it; the iPhone's inset already leaves room (#11687).
+    const restPadding = await page.locator("html").evaluate((html) => {
+      const room = html.hasAttribute("data-mari-ios-webkit") ? 0 : 0.75 * parseFloat(getComputedStyle(html).fontSize);
+      return `${34 + room}px`;
+    });
     await expect.poll(() => composer.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe(restPadding);
 
     const initialViewportHeight = await page.evaluate(() => window.innerHeight);
