@@ -6349,7 +6349,7 @@
   "game.dm.fields.openingHelp": "The game starts with this scene. Leave it empty and the AI only sets the scene for your story's first step, then hands over to you.",
   "game.dm.fields.openingLabel": "Opening scene (optional)",
   "game.dm.fields.openingPlaceholder": "The rain hasn't stopped for three days when the party reaches the ferry…",
-  "game.dm.fields.storyHelp": "The AI GM follows your story and never rewrites it. It is never shown in the story. You can change it during the game in Session → DM.",
+  "game.dm.fields.storyHelp": "The AI GM follows your story and never rewrites it. It is never shown in the story. You can change it during the game in the DM tab, under Settings.",
   "game.dm.fields.storyLabel": "Your story (optional)",
   "game.dm.fields.storyPlaceholder": "The plot, its big moments, villains, secrets and how it could end. Write as much or as little as you like.",
   "game.dm.fields.whoRuns": "Who runs the game",

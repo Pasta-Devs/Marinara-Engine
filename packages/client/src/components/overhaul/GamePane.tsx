@@ -505,10 +505,14 @@ export function OvGamePane({
             aria-selected={tab === id}
             tabIndex={tab === id ? 0 : -1}
             className={cn(tab === id && "is-on")}
+            title={id === "dm" ? localizeUi("game.dm.panel.tab") : localize(label)}
+            aria-label={id === "dm" ? localizeUi("game.dm.panel.tab") : localize(label)}
             onClick={() => setTab(id)}
           >
             <Icon size={14} aria-hidden="true" />
-            {id === "dm" ? localizeUi("game.dm.panel.tab") : localize(label)}
+            <span className="ov-gpane__tab-label">
+              {id === "dm" ? localizeUi("game.dm.panel.tab") : localize(label)}
+            </span>
           </button>
         ))}
       </div>

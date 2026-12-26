@@ -6788,6 +6788,13 @@ input.ov-edhead__title:focus {
   border-bottom: 1px solid var(--ov-line);
   overflow-x: auto;
   scrollbar-width: none;
+  container-type: inline-size;
+}
+/* A narrow pane shows the other tabs as icons, so every tab (the DM's too) stays in reach without scrolling. */
+@container (max-width: 28rem) {
+  .ov-gpane__tabs button:not(.is-on) .ov-gpane__tab-label {
+    display: none;
+  }
 }
 .ov-gpane__tabs button {
   display: inline-flex;

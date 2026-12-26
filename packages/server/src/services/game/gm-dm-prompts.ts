@@ -9,7 +9,7 @@ export type GmDmContext = Pick<GameDmSettings, "mode" | "aiStartsFights" | "aiPl
 function fightLine(dm: GmDmContext): string {
   return dm.aiStartsFights
     ? `Fights: you may start a fight when the story calls for one, as usual, and you always start one the DM calls for.`
-    : `Fights: the DM decides them. Never start a fight on your own. Start one only when the DM's scene or a direction calls for it, against the foes it names; until then, danger stays a threat the DM can turn into a fight.`;
+    : `Fights: the DM decides them. Never start a fight on your own. Start one only when the DM's scene or a direction calls for it, against the foes it names; until then, danger stays a threat the DM can turn into a fight.${dm.mode === "co" ? ` A player who attacks someone, the Co-DM's own character included, starts a fight too.` : ""}`;
 }
 
 /** The system prompt's block on who runs the game. Empty with the AI Game Master alone. */
@@ -26,7 +26,7 @@ export function gmDmRoleBlock(dm: GmDmContext | null | undefined): string {
       : [
           `A human Dungeon Master (the DM) runs this game. The DM writes the story; you are their assistant behind the scenes. The DM is not a character in the story.`,
           `A player message part that starts with [DM narration] is the scene the DM wrote. You stage it: keep the DM's words and events, set them in the scene format, and run everything the scene implies (rules, dice, character sheets, items, NPCs, scene changes, music, fights).`,
-          `Never invent events, NPC actions, discoveries, rewards or outcomes the DM did not write. Where the DM leaves something open, leave it open for the DM to decide.`,
+          `Never invent events, NPC actions, discoveries, rewards or outcomes the DM did not write. Where the DM leaves something open, leave it open for the DM to decide. The one exception is a fight the DM started: there you play the foes' turns by the rules, but the DM decides how it ends.`,
           dm.aiPlaysParty
             ? `After the DM's scene you may add short reactions from the party members you play, in character, to what just happened. They never make a big choice, start a fight or move the story on by themselves.`
             : `Write no lines for party members beyond what the DM wrote: their players speak for them.`,

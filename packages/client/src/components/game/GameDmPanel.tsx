@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { resolveGameDmMode } from "@marinara-engine/shared";
@@ -50,7 +50,16 @@ export function GameDmPanel({
   const { t } = useTranslation();
   const updateChatMetadata = useUpdateChatMetadata();
   const [draft, setDraft] = useState<GameDmFieldsValue>(() => gameDmFieldsFromConfig(setupConfig));
-  useEffect(() => setDraft(gameDmFieldsFromConfig(setupConfig)), [setupConfig]);
+  // The setup config object is rebuilt after every turn: the draft follows only a real change to the saved DM
+  // settings, and never over typing that isn't saved yet.
+  const savedKey = JSON.stringify(gameDmFieldsFromConfig(setupConfig));
+  const lastSavedKey = useRef(savedKey);
+  useEffect(() => {
+    if (savedKey === lastSavedKey.current) return;
+    const before = lastSavedKey.current;
+    lastSavedKey.current = savedKey;
+    setDraft((current) => (JSON.stringify(current) === before ? (JSON.parse(savedKey) as GameDmFieldsValue) : current));
+  }, [savedKey]);
   const humanDm = resolveGameDmMode(setupConfig) !== "ai";
   const [view, setView] = useState<"screen" | "settings">(() => {
     if (settingsAsked) {
@@ -73,7 +82,7 @@ export function GameDmPanel({
   const save = async () => {
     const rest = Object.fromEntries(
       Object.entries(setupConfig ?? {}).filter(
-        ([key]) => !["dmMode", "dmAiStartsFights", "dmAiPlaysParty", "dmStory"].includes(key),
+        ([key]) => !["dmMode", "dmAiStartsFights", "dmAiPlaysParty", "dmStory", "dmOpening"].includes(key),
       ),
     );
     try {

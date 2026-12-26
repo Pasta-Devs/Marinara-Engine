@@ -9517,7 +9517,21 @@ function GameSurfaceComponent({
     setDmScreenOpen(false);
     askGameDmSettings();
     setSessionPanelTab("dm");
-    useFloatingWindowStore.getState().openWindow(CHAT_CONTROL_WINDOW_IDS.session);
+    // The Session window may be a bubble that was never opened, or tucked into Chat Settings: open it the way its
+    // own bubble or section would, so the DM settings always show.
+    const windows = useFloatingWindowStore.getState();
+    const id = CHAT_CONTROL_WINDOW_IDS.session;
+    const layout = windows.layouts[id];
+    if (layout?.docked) {
+      useUIStore.getState().setChatSettingsSectionExpanded(id, true);
+      windows.openWindow(CHAT_SETTINGS_WINDOW_ID);
+      return;
+    }
+    const bubble = document.querySelector<HTMLButtonElement>(
+      `button[data-window="${CSS.escape(id)}"][data-minimized="true"], button[data-window-opener="${CSS.escape(id)}"][aria-expanded="false"]`,
+    );
+    if (bubble) bubble.click();
+    else windows.openWindow(id);
   }, []);
   const handleKeepDmFight = useCallback(
     (text: string) => {
@@ -9537,7 +9551,16 @@ function GameSurfaceComponent({
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       // Shift+D, so D stays free for walking (WASD) where the game has it.
       const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      // Esc closes the screen from anywhere, its own fields included; Shift+D never fires while typing.
+      if (event.key === "Escape" && dmScreenOpen) {
+        event.preventDefault();
+        setDmScreenOpen(false);
+        return;
+      }
+      if (
+        target?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox']")
+      )
+        return;
       if (event.key === "Escape" && dmScreenOpen) {
         event.preventDefault();
         setDmScreenOpen(false);
@@ -9549,6 +9572,8 @@ function GameSurfaceComponent({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [dmScreenOpen, gameDm.mode]);
+  // Another game never opens with this one's DM screen over it.
+  useEffect(() => setDmScreenOpen(false), [activeChatId]);
   const dmPartyNames = useMemo(() => [...new Set(partyMembers.map((member) => member.name))], [partyMembers]);
 
   /** Whose bags the inventory screen shows: the player first (no holder), then the party in order,

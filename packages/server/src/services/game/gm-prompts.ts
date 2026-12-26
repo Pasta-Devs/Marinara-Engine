@@ -297,6 +297,7 @@ function normalizePromptNpcs(value: unknown): GameNpc[] {
         avatarUrl: typeof source.avatarUrl === "string" ? source.avatarUrl : null,
         ...(typeof source.worldId === "string" ? { worldId: source.worldId } : {}),
         ...(typeof source.role === "string" ? { role: source.role } : {}),
+        ...(source.dmAdded === true ? { dmAdded: true, secret: normalizePromptText(source.secret) } : {}),
       },
     ];
   });
@@ -464,6 +465,11 @@ function buildTrackedNpcLines(npcs: GameNpc[]): string[] {
     ];
     if (npc.notes.length > 0) {
       parts.push(npc.notes.slice(0, 2).join("; "));
+    }
+    // A person the DM made up: the Game Master has only what the DM wrote, so it hears it every turn.
+    if (npc.dmAdded) {
+      if (npc.description && !shared) parts.push(npc.description);
+      if (npc.secret) parts.push(`secret (hidden until the story reveals it): ${npc.secret}`);
     }
     return parts.join(" | ");
   });
@@ -716,7 +722,11 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     );
   } else if (ctx.combatStyle === "narrated") {
     gameBlockLines.push(
-      `- Combat style: narrated. There is no battle screen: tell every fight in your narration, from what the player writes they do, and decide the outcomes yourself.`,
+      ctx.dm?.mode === "player"
+        ? `- Combat style: narrated. There is no battle screen: a fight plays out in the DM's scenes. Each round, stage what the DM wrote, then play every foes' turn the DM left open yourself, by the rules: their attacks, the rolls and the damage. Never decide how the fight ends (who wins, flees, yields or dies): that is the DM's call. A DM direction about the foes overrides your choice.`
+        : ctx.dm?.mode === "co"
+          ? `- Combat style: narrated. There is no battle screen: tell every fight in your narration, from what the player writes they do, and decide the outcomes yourself, unless a Co-DM direction says otherwise.`
+          : `- Combat style: narrated. There is no battle screen: tell every fight in your narration, from what the player writes they do, and decide the outcomes yourself.`,
     );
   }
   gameBlockLines.push(`</game>`);

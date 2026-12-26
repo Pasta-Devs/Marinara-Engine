@@ -258,14 +258,13 @@ export function GameInput({
   // A Dungeon Master's input is their scene unless they pick something else.
   const homeMode: AddressMode = dmMode === "player" ? "dmNarrate" : "scene";
   const [addressMode, setAddressMode] = useState<AddressMode>(homeMode);
+  // When who runs the game changes, the box goes back to that mode's home: a Co-DM's action must never go out as
+  // the DM's scene left over from "You are the DM".
+  const lastDmMode = useRef(dmMode);
   useEffect(() => {
-    setAddressMode((current) =>
-      (current === "dmNarrate" || current === "dmDirect") && !dmMode
-        ? "scene"
-        : current === "scene" && dmMode === "player"
-          ? "dmNarrate"
-          : current,
-    );
+    if (lastDmMode.current === dmMode) return;
+    lastDmMode.current = dmMode;
+    setAddressMode(dmMode === "player" ? "dmNarrate" : "scene");
   }, [dmMode]);
   const [addressMenuOpen, setAddressMenuOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -282,7 +281,8 @@ export function GameInput({
   const pendingSpatialTransition = useChatStore((s) =>
     !hostedRoom && draftKey ? (s.pendingSpatialTransitions.get(draftKey) ?? null) : null,
   );
-  const canSubmitSpatialMove = pendingSpatialTransition?.status === "ready" && addressMode === "scene";
+  const canSubmitSpatialMove =
+    pendingSpatialTransition?.status === "ready" && (addressMode === "scene" || addressMode === "dmNarrate");
   const chatMetadata = useMemo(() => {
     if (!activeChat?.metadata) return {};
     if (typeof activeChat.metadata !== "string") return activeChat.metadata as Record<string, unknown>;
@@ -371,7 +371,8 @@ export function GameInput({
 
   const handleSend = async () => {
     const trimmed = formatTextQuotes(text.trim(), quoteFormat);
-    const commitPendingMove = !!pendingMoveLabel && addressMode === "scene";
+    // A DM's scene is their turn, so a map move goes with it as it does with a player's.
+    const commitPendingMove = !!pendingMoveLabel && (addressMode === "scene" || addressMode === "dmNarrate");
     const hasTurnContent =
       trimmed.length > 0 || attachments.length > 0 || commitPendingMove || canSubmitSpatialMove || !!queuedDice;
     if (!hasTurnContent || disabled || rollingQueuedDice) return false;
@@ -410,7 +411,12 @@ export function GameInput({
       body = body ? `${body}\n${diceTag}` : diceTag;
     }
 
-    if (addressMode === "party") {
+    if ((addressMode === "party" || addressMode === "gm") && dmMode) {
+      // The DM's ((notes)) stay secret whoever the words are for.
+      const { text: rest, asides } = splitGameDmAsides(body);
+      const label = addressMode === "party" ? "[To the party]" : "[To the GM]";
+      body = writeGameDmTurn({ action: rest ? `${label} ${rest}` : label, directions: asides });
+    } else if (addressMode === "party") {
       body = body ? `[To the party] ${body}` : "[To the party]";
     } else if (addressMode === "gm") {
       body = body ? `[To the GM] ${body}` : "[To the GM]";
@@ -1081,7 +1087,7 @@ export function GameInput({
             rollingQueuedDice ||
             (!text.trim() &&
               attachments.length === 0 &&
-              !(pendingMoveLabel && addressMode === "scene") &&
+              !(pendingMoveLabel && (addressMode === "scene" || addressMode === "dmNarrate")) &&
               !canSubmitSpatialMove &&
               !queuedDice)
           }
@@ -1089,7 +1095,7 @@ export function GameInput({
             "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ov-hit-y touch:h-10 touch:w-10",
             (text.trim() ||
               attachments.length > 0 ||
-              (pendingMoveLabel && addressMode === "scene") ||
+              (pendingMoveLabel && (addressMode === "scene" || addressMode === "dmNarrate")) ||
               canSubmitSpatialMove ||
               queuedDice) &&
               !disabled &&
