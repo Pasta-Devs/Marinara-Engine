@@ -2,6 +2,25 @@
 
 Use this page to add a guided builder that makes a character in steps, from race and class to scores, proficiencies, spells and gear. It is for ruleset authors. Before you start, read [Writing Game Mode Rulesets](writing-rulesets.md).
 
+Sections on this page:
+
+- [How a builder is declared](#how-a-builder-is-declared)
+- [Step kinds](#step-kinds)
+- [What a pick gives](#what-a-pick-gives)
+- [Staged rating allocation](#staged-rating-allocation)
+- [Shared budgets and priced purchases](#shared-budgets-and-priced-purchases)
+- [More sheet, roll and catalog options](#more-sheet-roll-and-catalog-options)
+- [Two-way, owned and traded purchases](#two-way-owned-and-traded-purchases)
+- [Named rows](#named-rows)
+- [Conditional offers and creation rules](#conditional-offers-and-creation-rules)
+- [Worked-out scores and effects on one roll](#worked-out-scores-and-effects-on-one-roll)
+- [Starting coins and starting values](#starting-coins-and-starting-values)
+- [Priced picks, profiles and earlier phases](#priced-picks-profiles-and-earlier-phases)
+- [Rows as checks and creation rolls](#rows-as-checks-and-creation-rolls)
+- [Counted choices and choice slots](#counted-choices-and-choice-slots)
+
+## How a builder is declared
+
 A sheet may declare `sheet.builder` (Capability API 1.86). The sheet editor, in the character and persona editors and in a game's **Edit sheet**, then opens on a **Guided** view beside the full form (**All fields**): the steps across the top, each with a badge counting the choices it still waits on, **Back** and **Next** that never block (a player may leave choices for later), and the character as it stands beside them: what the steps wrote, the scores, the values `gm.sheetSummary` names (armor class, proficiency bonus) and the trained saves and skills.
 
 ```json
@@ -26,6 +45,8 @@ A sheet may declare `sheet.builder` (Capability API 1.86). The sheet editor, in 
 
 Up to 32 steps, each `{ id, label, kind, ... }`; a package with more than 16 declares Capability API 1.112, and one with more than 24 Capability API 1.768:
 
+## Step kinds
+
 - `catalog`: entries of a catalog of rows, shown as cards with their `summary` behind **Info**. `min` (default 1) is how many the step asks for and `max` (default 1) the most it takes; with `max` 1 a new pick replaces the old one. Both may go up to 60; a package with either above 20 declares Capability API 1.110, and one with either above 40 Capability API 1.768 (a wizard's spellbook at 20th level holds 44 spells). `field` names a text or enum field the picked labels are written to (an enum field takes the entry's id or label, whichever is one of its values). `filters` fixes values of the catalog's filters, and `within: { step, filter }` offers only entries whose `filter` names an entry picked at that earlier step, as a subrace names its race; unpick the race and its subrace counts for nothing. `upTo: { filter, value }` (Capability API 1.87) offers only entries whose number `filter` is at most `value`, a value read off the sheet as it stands, such as features up to the character's level (`{ "filter": "level", "value": { "derived": "level" } }`); an entry without the filter is always offered, and a pick the sheet has since fallen below counts for nothing but is kept. A pick that changes the value read (a class that sets the level) is settled in the same change, and so is a value changed in **All fields** (a level lowered there takes back at once what a feature above it gave). `countFrom` (Capability API 1.90) is a value read off the sheet the same way that stands for both `min` and `max`: how many entries the step asks for and the most it takes, rounded down and never above `max`, such as the spells a class knows at the character's level (`{ "derived": "spells_known" }`). Picks past it are kept but count for nothing until the count rises again. A catalog step may also carry `stamp` (Capability API 1.108), 1 to 4 column values written onto every row it adds, such as `"stamp": { "class": "wizard" }` on the wizard's spells step and `"stamp": { "class": "cleric" }` on the cleric's. Each key must be a column in every list the catalog feeds; values are strings, numbers or booleans. The stamp replaces the catalog's initial value. Existing rows and later edits in **All fields** remain the player's. With Capability API 1.130, a stamp value may instead be an object whose `fromWithin` is `"id"`, `"label"` or a filter id declared by the parent catalog: it reads the first matching parent in pick order, writes a string or number once when the row is added, and leaves that column unstamped if no parent matches or its filter is missing or an array.
 
   ```json
@@ -47,6 +68,8 @@ Up to 32 steps, each `{ id, label, kind, ... }`; a package with more than 16 dec
 - `choices` (Capability API 1.91): `catalog` names a catalog of rows, and the step is where the entries the picks grant from it are chosen (`grants.entries`, below), such as a language of your choice.
 
 A starting-gear step may carry `"strict": true` (Capability API 1.109). In legal-only mode, the default, it offers only gear whose `fits` reads true on the sheet as it stands, without live state, plus gear without `fits`; there is no Other gear list. For 5e, put `fits: { "value": { "field": "wizard_level" }, "atLeast": 1 }` on the Wizard kit and the corresponding class-level field on each other class kit; leave `fits` off the Acolyte kit so it fits everyone. Free edit offers every kit again. The inventory picker clears a selection that stops fitting after a class change or leaving free edit and says why; it also checks the fit before taking the gear. With no fitting gear the step shows its empty state, and Next stays open. Steps without `strict` keep offering every kit. The mode is local to each screen, not recorded with a saved build or sent to the server.
+
+## What a pick gives
 
 What a pick gives is its entry's `grants`, read only by the builder:
 
@@ -72,6 +95,8 @@ What a pick gives is its entry's `grants`, read only by the builder:
 - A pick also writes the entry's `rows`, once, however many steps pick it (only a grant that `stacks` writes a second copy). A row the player already has from the catalog stands for the pick, and unpicking leaves it. An entry's rows go on whole: while one list they go to is full, none is written, and they are tried again on the next change. An entry may carry `grants` and no `rows` at all (a class whose features come from another catalog), and a catalog whose entries all only grant needs no `feeds`; the catalog picker never offers such entries.
 
 Unpicking takes back what a pick gave, and only that: its increases (as far as a score's bounds let them go up), its training, its field values and its rows. What the sheet already had of the player's own (a skill trained by hand, a row added from the catalog picker) stays theirs, and an edit made in **All fields** stays until the builder's own answer for that value changes. An entry picked at two steps on one catalog grants once, and one a game's layers hide still counts for what it gave. A field a pick `sets` is written only while it is still blank, or while the builder already answers for it, so a level typed in by hand is never written over; a value the builder answers for and the player changes in its own fields step stays the builder's, and goes when a later pick no longer asks for it. The player's choices are kept beside the sheet, so a step can be reopened later.
+
+## Staged rating allocation
 
 **Staged rating allocation (Capability API 1.152).** An `allocate` step buys one dot per point, with its own budget and creation caps. It does not change the single `abilities` step's method or saved answers. Use separate steps for attributes, Virtues and later freebies:
 
@@ -141,6 +166,8 @@ The UI shows base/prior, free, bought and total ratings, the creation range and 
 
 Saved `builder.allocations[stepId]` holds priority slot indices by group ID, paid `bought` increments and optional `notes` by stable `kind/id` target keys (for example `ability/strength`). `annotations: true` offers up to 1,000 characters per target for heritage explanations or specialties; the builder does not judge that text. Applied increments are owned separately by stage. Reopening never re-awards grants or refills resources, and describing an existing sheet records the choices without rewriting it, including when describing ends. Unpicking recomputes the free ratings and paid stages while preserving manual differences.
 
+## Shared budgets and priced purchases
+
 **Shared budgets and priced purchases (Capability API 1.153).** Declare up to 12 creation pools in `sheet.builder.pools`. Several `spend` steps may use one pool; separate pools keep occupation and personal-interest points independent. Budgets are non-live value references, including existing `sum`, `scale`, `multiply`, `min`, `max`, `stepTable`, `enumTable`, and `listSum` calculations. Their resolved value must be finite and between 0 and 100,000. A missing source is “not configured.”
 
 ```json
@@ -201,6 +228,8 @@ with a rule whose `value` reads `tier2` and whose `max` reads tier 1's count les
 
 **Unpriced offers (Capability API 1.207).** A spend offer's `cost` (or an override's) may be `{ "unpriced": true }` while the source has not supplied the price: the offer shows with a note, holds the pool up for nothing, and is never bought. A purchase saved under a price that later becomes unpriced goes inactive and is kept for repair.
 
+## More sheet, roll and catalog options
+
 **More fields (Capability API 1.876).** A sheet may declare up to 320 fields. The ceiling is 240 from 1.208 and 160 before it. Rolemaster's skill ranks, category ranks, potentials and totals need the room.
 
 **Rolls written to an ability (Capability API 1.209).** A `roll` step's roll may name `ability` instead of `field` (exactly one of the two). The result is held to the ability's own bounds. With `gain`, the check is rolled against the score and only a result above it adds the gain, which the builder then keeps as an increase: rolling or buying the score again keeps the improvement on top. Without `gain`, the result is written like a score typed in, kept until the builder's own answer for that score changes. A worked-out ability can't be rolled, and each ability is rolled at most once per step.
@@ -227,6 +256,8 @@ with a rule whose `value` reads `tier2` and whose `max` reads tier 1's count les
 
 **Longer advancement lists (Capability API 1.219).** `sheet.advancement.fields` takes up to 64 fields (was 24), so a game where a level raises many fields, such as slots for every spell level and proficiency lists, can let the GM raise all of them. A list over 24 fields needs 1.219.
 
+## Two-way, owned and traded purchases
+
 **Two-way, owned and traded purchases (Capability API 1.164).** `"direction": "both"` lets one offer raise and lower its rating from where it starts (its `baseline`, when declared, must match the sheet): each step up costs the curve's price and each step down past the start earns it back as credit, held to the pool's `creditLimit` and caps. The ledger only ever runs one way, so lowering a rating that was bought takes the last purchase back at the price it was paid, and raising a lowered one pays its credit back; buying and lowering never makes credit. Such a target has one offer across the builder. GURPS ST is `{ "target": { "ability": "st" }, "direction": "both", "baseline": 10, "min": 7, "max": 14, "cost": { "flat": 10 } }`; a table cost prices fractional steps such as Basic Speed. `"direction": "increase"` and `"decrease"` name a one-way offer outright (`"decrease"` is the reduction above, with its baseline and credit).
 
 `"effect": "ownership"` prices an offer on its own ladder, from its `baseline` (or `min`) up, and the sheet keeps the higher of its own value and the level bought: a one-point GURPS familiarity is paid for and listed even when a default is already better, and refunding it costs the sheet nothing.
@@ -247,6 +278,8 @@ with a rule whose `value` reads `tier2` and whose `max` reads tier 1's count les
 The builder stores signed paid deltas and their original prices under stable step/offer IDs, with at most 1,000 purchase lines per offer. Refund removes the latest line and reverses exactly its contribution and recorded price, including removing a credit. It never refunds a free rating. No live XP, inventory, currency, or party resources are spent.
 
 Changing career, free grants, or budget sources retains the ledger. Invalid purchases are inactive; the pool shows its original spending, negative remaining points when overspent, and the proposed new price. Shared targets also suspend dependent purchases in other pools. **Reprice saved purchases** explicitly accepts a legal new price for the pool; otherwise refund lines to repair it. No purchase is silently deleted or sold. Unspent points are informational. Back/Next stay available, and **All fields** preserves visible manual overrides within schema bounds. Describing an existing character and reopening saved choices never awards dots again.
+
+## Named rows
 
 **Named rows (Capability API 1.154).** A `rows` step lets the player add, edit and remove their own rows on one of the sheet's lists while building: retainers, contacts, rituals and their ingredients, or anything else a catalog does not list.
 
@@ -281,6 +314,8 @@ A rows step may say how many rows it wants with `countFrom` (Capability API 1.79
 }
 ```
 
+## Conditional offers and creation rules
+
 **Conditional offers, sheet-read bounds and creation rules (Capability API 1.155).** A spend offer may also carry:
 
 - `when: Ref`: offered only while it reads above 0 on the sheet before purchases, such as an occupation's own skills or a Background a tribe may take. An offer never bought leaves the pool as it is; saved purchases on an offer the character can no longer take stay, inactive, for repair.
@@ -312,6 +347,8 @@ Like budgets and overrides, these may not read a purchased target. A training ch
 
 A failed rule never blocks Back, Next or **All fields**.
 
+## Worked-out scores and effects on one roll
+
 **Worked-out scores and effects applied to one roll (Capability API 1.156).** An ability may carry `value: Ref[]` (1 to 8): its score is those added up, held to its `min` and `max`, and shown read-only. A Blades attribute is the sum of its marked actions; GURPS Perception is `[{ "abilityScore": "iq" }, { "field": "perception_bought" }]`, and skills that roll with it follow what was bought. Derived values, caps and skills may read a worked-out score, but none may read another, even through a derived value. The builder never sets one, and anything stored for it is ignored.
 
 A list may declare `contextual` so its rows apply to a roll when the Game Master names them:
@@ -333,6 +370,8 @@ A list may declare `contextual` so its rows apply to a roll when the Game Master
 `name` is the column the Game Master names a row by. `skill` (optional) holds the skill a row applies to, by id or label; an empty cell applies to any check. `bonus` (a number column) and `dice` (a dice column) add to the check, as dice on a pool ruleset. `to: "saves"` applies rows to saves instead. On a pool ruleset `check: { dice?, successes?, double?, explode? }` gives every applied row the same effect on the pool, such as a specialty whose 10s explode.
 
 A catalog entry may carry `mechanics.contextual` with `effects` (`own-checks-advantage` and the other check and save effects), `modifiers` to `checks` or `saves`, narrowing `skills` and `saves`, a pool `check` effect, and `cost: [{ "pool": "...", "amount": 1 }]`, paid once on the roll it is applied to. The Game Master writes `apply="Strong Back; Quick Eye"` (up to four names) on a check. Only names that apply to that check change it: a row for another skill, a name two rows share, and a cost the pool cannot cover change nothing. Owning a row never changes a roll by itself. The record lists what applied in `from`.
+
+## Starting coins and starting values
 
 **Rolled and sheet-read starting coins (Capability API 1.157).** A starting-gear coin line may carry `roll` (dice such as `"2d6"`) or `countFrom` (a Ref read off the holder's sheet) in place of `count`, never both, and `times` (1 to 10000) multiplies either:
 
@@ -359,6 +398,8 @@ The picker shows the dice ("5d4 gold, rolled when taken"). The roll happens once
 Each write names a sheet field and either a `value` (a fixed value, or a Ref for a number field) or `remaining`, what a builder pool has left unspent. The step shows each field now and what it will be set to; its badge waits until the player sets them. The values written are saved with the builder, so reopening it, importing the character or changing POW later never writes them again. When the sheet has changed since, the step shows what setting again would replace, and only the player's **Set again** does it. A character being described as it already is is never written to.
 
 A live pool may declare `startFrom: Ref` to start at a value read off the sheet instead of full or empty, held to 0 and its maximum, and a plain track may declare `startFrom` in place of `default`. Pointed at a field an initialize step wrote, SAN starts at the POW it was set from and stays where play leaves it: a stored live value always wins over where the pool starts.
+
+## Priced picks, profiles and earlier phases
 
 **Priced picks and rows (Capability API 1.159).** A catalog step or a rows step may name a builder `pool` and a `cost`, so what the player picks or writes is paid out of the same pool as the spend steps. A catalog step's cost is a number or `{ "filter": "tier" }`, the entry's own number filter. A rows step's cost is a number or `{ "column": "cost" }`, read off each row; a negative price is a credit, held to the pool's `creditLimit`, so a flaw funds traits. A rows step may also name `from`, a catalog of rows that feeds its list: the player adds a copy of an entry's row as often as they like, and each copy is their own row, priced and removed on its own:
 
@@ -391,6 +432,8 @@ The first profile whose `when` reads above 0 is the character's, and the builder
 
 A catalog step or an initialize step may declare `reads: { "before": "step_id" }`. Its entries' `offeredWhen` and its `upTo` (or the initialize step's values) then read the sheet as the steps before that step make it: everything later steps picked, granted or bought is taken back, and what the player typed in is kept. A multiclass step reads ability scores before this level's improvement; a Humanity snapshot reads the Virtues before freebies, however the player went back and forth between the steps.
 
+## Rows as checks and creation rolls
+
 **Rows that are checks of their own (Capability API 1.161).** A list may declare up to four `checks`, so each row the player writes is a check the Game Master can call for by its name:
 
 ```json
@@ -411,6 +454,8 @@ An abilities step's `methods.rolls` rolls every score in order, each with its ow
 ```
 
 A step of `kind: "roll"` lists up to 12 `rolls`, each written to a number `field`: Luck, hit points, starting money. `best` (2 or 3) rolls that many times and keeps the best; `floor` (a number or a Ref) is the least the result may be, such as 1 hit point or a potential never below its stat; `gain` makes it an improvement check instead, rolled against the field and adding `gain` only when the roll is above it, as CoC's EDU improvement does. Every roll is kept with its faces and shown with them. A roll already made stands; reopening the builder never rolls again, and only a step with `retry: true` offers to. A character being described is never rolled for.
+
+## Counted choices and choice slots
 
 **Counted choices and creation constraints (Capability API 1.151).** Every step may carry `when: Ref` (show and apply it only while the non-live sheet value is above zero) and `requiredWhen: Ref` (count unfinished choices in its badge only while above zero). Hidden steps keep their saved answers. Next and Back remain available even with incomplete or invalid choices; All fields remains the free edit.
 
