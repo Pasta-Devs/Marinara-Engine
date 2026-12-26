@@ -21,6 +21,7 @@ import {
   listBackupFolders,
   openArchiveFile,
   removeBackupFolder,
+  removeLeftoverDownloads,
   removeTemporaryFolder,
   removeUnfinishedBackupFolders,
   writeArchiveStream,
@@ -203,6 +204,7 @@ export async function backupRoutes(app: FastifyInstance) {
   // The routes answer only after this, so no import or backup is running yet.
   await clearStoppedImports(app.db);
   await removeUnfinishedBackupFolders();
+  await removeLeftoverDownloads();
   const downloads = createDownloadJobs();
   app.addHook("onClose", async () => downloads.close());
 

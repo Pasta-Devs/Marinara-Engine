@@ -500,7 +500,7 @@ export function ConversationMessageGrouped({
         <div {...cardCssProps}>
           {/* Streaming cursor */}
           {isStreaming && (
-            <span className="ml-14 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-[var(--foreground)]/50" />
+            <span className="ml-14 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-[var(--foreground)]/50" />
           )}
 
           {!isHiddenCollapsed && (

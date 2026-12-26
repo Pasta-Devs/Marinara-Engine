@@ -1,6 +1,6 @@
 // Conversation mode's autonomous messages: which user statuses hold them back, each character's daily cap and budget,
-// the order and remaining delay of the characters who answer, which chats the background poller picks, and the
-// weekly routine summary's token budget.
+// the order and remaining delay of the characters who answer, which chats the background poller picks, when it asks the
+// server for them, and the weekly routine summary's token budget.
 import assert from "node:assert/strict";
 import {
   ConversationPresenceSkips,
@@ -210,4 +210,81 @@ for (const [override, expectedMaxTokens] of [
   assert.equal(hasRoleplayDmThreadMarkers({ roleplayDmThread: false }), false);
   assert.equal(hasRoleplayDmThreadMarkers({ dmOriginChatId: 42 }), false, "non-string origin id is not a marker");
   assert.equal(hasRoleplayDmThreadMarkers({}), false);
+}
+
+{
+  // #11698: the client polls for check-in candidates every 30 seconds, and asks the server only when a chat it knows of
+  // has check-ins on, when it holds no current list, or every five minutes (another device can turn them on).
+  // The client's stores read it as they load.
+  const localStorageBefore = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: () => null, setItem() {}, removeItem() {} },
+  });
+  const { QueryClient } =
+    await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
+  const { api } = await import("../../../packages/client/src/lib/api-client.js");
+  const { chatKeys } = await import("../../../packages/client/src/lib/chat-keys.js");
+  const { pollAutonomousCandidates } = await import("../../../packages/client/src/hooks/autonomous-candidates.js");
+
+  const queryClient = new QueryClient();
+  let requests = 0;
+  let onServer: Array<{ id: string }> = [];
+  api.get = (async (path: string) => {
+    assert.equal(path, "/chats/autonomous-candidates");
+    requests += 1;
+    return onServer;
+  }) as typeof api.get;
+  let now = 0;
+  /** One tick of the 30-second poll: the ids it gets, and whether it asked the server for them. */
+  const poll = async () => {
+    const asked = requests;
+    now += 30_000;
+    const ids = (await pollAutonomousCandidates(queryClient, now)).map(({ id }) => id);
+    return { ids, asked: requests > asked };
+  };
+  const skipped = { ids: [], asked: false };
+  const askedForNone = { ids: [], asked: true };
+  const chat = (id: string, mode: string, metadata: unknown) => ({ id, mode, metadata });
+  const without = [
+    chat("off", "conversation", { autonomousMessages: false }),
+    chat("text", "conversation", JSON.stringify({ characterExchanges: true })),
+    chat("roleplay", "roleplay", { autonomousMessages: true }),
+    chat("mari", "conversation", { autonomousMessages: true, internalAssistant: "professor-mari" }),
+    chat("broken", "conversation", "{not json"),
+  ];
+
+  assert.deepEqual(await poll(), askedForNone, "without a chat list the server is asked");
+  queryClient.setQueryData(chatKeys.list(), without);
+  assert.deepEqual(await poll(), skipped, "no chat has check-ins on");
+
+  // Switched on in this window: the settings save puts the chat in the held list, and the next tick asks.
+  onServer = [{ id: "off" }];
+  queryClient.setQueryData(chatKeys.list(), [chat("off", "conversation", { autonomousMessages: true })]);
+  assert.deepEqual(await poll(), { ids: ["off"], asked: true });
+  queryClient.setQueryData(chatKeys.list(), [
+    ...without,
+    chat("text-on", "conversation", JSON.stringify({ autonomousMessages: true })),
+  ]);
+  assert.deepEqual(await poll(), { ids: ["off"], asked: true }, "metadata saved as text counts too");
+
+  // Switched off again: one more answer, which names no chat, then the requests stop.
+  onServer = [];
+  queryClient.setQueryData(chatKeys.list(), without);
+  assert.deepEqual(await poll(), askedForNone);
+  assert.deepEqual(await poll(), skipped);
+
+  await queryClient.invalidateQueries({ queryKey: chatKeys.list() });
+  assert.deepEqual(await poll(), askedForNone, "a list marked out of date proves nothing");
+  queryClient.setQueryData(chatKeys.list(), without);
+
+  // Switched on from another device, which this window's list does not show.
+  onServer = [{ id: "off" }];
+  let ticks = 1;
+  while (!(await poll()).asked) ticks += 1;
+  assert.equal(ticks, 10, "noticed within five minutes");
+  assert.deepEqual(await poll(), { ids: ["off"], asked: true }, "and polled every 30 seconds from then on");
+
+  if (localStorageBefore) Object.defineProperty(globalThis, "localStorage", localStorageBefore);
+  else Reflect.deleteProperty(globalThis, "localStorage");
 }

@@ -232,6 +232,7 @@ import {
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
+import { professorMariWorkspaceStatusKeys } from "../../hooks/use-professor-mari-workspace-status";
 import { useHiddenSettings, useSourceMode } from "../../hooks/use-source-mode";
 import { useServerIsDesktopApp, useUpdateChannel } from "../../hooks/use-update-channel";
 import { OldInstallLinks } from "../layout/use-old-install-banner";
@@ -1229,24 +1230,32 @@ export function SettingsPanel() {
   useEffect(() => {
     if (!searchJump || searchJump.section.id !== focusedSection?.id || searching) return;
     let observer: MutationObserver | undefined;
+    let frame = 0;
     const stopWatching = () => {
+      // Here and not only when the effect is cleaned up: a frame can come before React gets to that.
+      window.cancelAnimationFrame(frame);
       observer?.disconnect();
       document.removeEventListener("focusin", cancelOutsideFocus);
-      document.removeEventListener("focusin", cancelForDialog);
+      document.removeEventListener("focusin", cancelForEarlierFocus);
     };
-    const cancelOutsideFocus = (event: FocusEvent) => {
-      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+    const cancel = () => {
       stopWatching();
       setSearchJump(null);
     };
-    // A dialog that takes focus before the jump lands keeps it. WebKit can hold the frames below back until the
-    // section has loaded, past the loading check further down, so this listens from the start.
-    const cancelForDialog = (event: FocusEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('[aria-modal="true"]')) return;
-      cancelOutsideFocus(event);
+    const cancelOutsideFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+      cancel();
     };
-    document.addEventListener("focusin", cancelForDialog);
-    let frame = window.requestAnimationFrame(() => {
+    // What takes focus before the jump lands keeps it: a dialog, or a field of the section that someone is typing in
+    // already, whose next keys the jump would lose (#11727). WebKit can hold the frames below back until the section
+    // has loaded, past the loading check further down, so this listens from the start.
+    const cancelForEarlierFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Element)) return;
+      if (activePanelRef.current?.contains(event.target)) cancel();
+      else if (event.target.closest('[aria-modal="true"]')) cancelOutsideFocus(event);
+    };
+    document.addEventListener("focusin", cancelForEarlierFocus);
+    frame = window.requestAnimationFrame(() => {
       frame = window.requestAnimationFrame(() => {
         const panel = activePanelRef.current;
         if (!panel) return;
@@ -1295,10 +1304,7 @@ export function SettingsPanel() {
         focus();
       });
     });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      stopWatching();
-    };
+    return stopWatching;
   }, [focusedSection, searchJump, searching]);
 
   useEffect(() => {
@@ -6655,7 +6661,7 @@ function BackupRestoreSettings() {
       if (!status.downloadUrl) {
         throw new Error(localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
       }
-      window.location.assign(status.downloadUrl);
+      await savePreparedFile(status.downloadUrl, status.filename);
       toast.success(localizeUi("ui.panels.advancedsettings.backupDownloadStarted"));
       qc.invalidateQueries({ queryKey: backupKeys.all });
     } catch (err) {
@@ -7212,6 +7218,8 @@ function AdvancedSettings() {
         toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
       }
       void qc.invalidateQueries({ queryKey: accessKeys.status });
+      // A refusal stopped the heartbeat, and her open window follows it.
+      void qc.invalidateQueries({ queryKey: professorMariWorkspaceStatusKeys.all });
       // Only the owner is told which start script runs the server.
       void qc.invalidateQueries({ queryKey: appUpdateKeys.channel });
     },

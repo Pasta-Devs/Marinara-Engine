@@ -30,7 +30,7 @@ import {
   readInlineBase64File,
   writeNativeProfileZip,
 } from "../../platform/backup/profile-archive.js";
-import { writeArchiveStream } from "../../platform/backup/backup-route-files.js";
+import { PROFILE_EXPORT_PREFIX, writeArchiveStream } from "../../platform/backup/backup-route-files.js";
 import { ProfileArchiveTooLargeError } from "../../platform/backup/stored-zip.js";
 import type { DownloadContent } from "./backup-downloads.js";
 import {
@@ -382,9 +382,9 @@ export async function profileJsonExport(db: DB) {
 }
 
 /** Writes the profile ZIP. What it can't hold is too many files: its list of them has a limit, their size has none. */
-async function writeProfileZip(db: DB, filePath: string) {
+async function writeProfileZip(db: DB, filePath: string, folder: string) {
   try {
-    await writeNativeProfileZip(db, filePath);
+    await writeNativeProfileZip(db, filePath, false, folder);
   } catch (err) {
     if (!(err instanceof ProfileArchiveTooLargeError)) throw err;
     logger.warn(err, "[backup] The profile does not fit a profile ZIP");
@@ -418,8 +418,8 @@ export function profileExportDownload(db: DB, format: ProfileExportFormat): Down
     zip: {
       filename: "marinara-profile.zip",
       contentType: "application/zip",
-      write: (filePath: string) => writeProfileZip(db, filePath),
+      write: (filePath: string, folder: string) => writeProfileZip(db, filePath, folder),
     },
   }[format];
-  return { kind: "profile", format, feature: "Profile export", folderPrefix: "marinara-profile-export-", ...file };
+  return { kind: "profile", format, feature: "Profile export", folderPrefix: PROFILE_EXPORT_PREFIX, ...file };
 }
