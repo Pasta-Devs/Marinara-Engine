@@ -339,6 +339,8 @@ Le code de dessin de chaque type d'avatar ne se télécharge que la première fo
 | Images par seconde au repos | 20, ou 15 quand le téléphone est occupé | 30 |
 | Netteté (ratio de pixels) | jusqu'à 1,5× | jusqu'à 2× |
 
+Pendant qu'un modèle sur le même appareil écrit une réponse, par exemple le **Built-in model** (modèle intégré), les avatars au repos sont dessinés avec trois fois moins d'images par seconde. Le modèle dispose ainsi d'une plus grande part de la carte graphique.
+
 Un chat affiche tous les avatars configurés et activés dans l'ordre de ses personnages, puis ton persona. Adapte la taille et la disposition des avatars à ton écran. Les avatars cessent d'être dessinés quand l'onglet est masqué, que la fenêtre est en arrière-plan, que les réglages d'apparence sont ouverts, ou que le chat est hors de l'écran ou recouvert par un panneau ou un éditeur. Avec **Reduce Ambient Animations & Effects** (réduire les animations et effets d'ambiance) ou le réglage de réduction des animations de ton appareil activé, les avatars changent toujours de visage et bougent toujours la bouche, mais sautent la respiration, le balancement et les poses d'attente.
 
 ## Guides associés

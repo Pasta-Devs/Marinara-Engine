@@ -335,6 +335,8 @@ Der Zeichencode jedes Avatar-Typs wird erst heruntergeladen, wenn zum ersten Mal
 | Bilder pro Sekunde im Leerlauf | 20, oder 15, wenn das Handy ausgelastet ist | 30 |
 | Schärfe (Pixelverhältnis) | bis zu 1,5× | bis zu 2× |
 
+Solange ein Modell auf demselben Gerät eine Antwort schreibt, zum Beispiel das **Built-in model** (eingebautes Modell), werden Avatare im Leerlauf nur mit einem Drittel dieser Bilder pro Sekunde gezeichnet. So bleibt dem Modell mehr von der Grafikkarte.
+
 Ein Chat zeigt jeden eingerichteten, eingeschalteten Avatar in der Reihenfolge seiner Charaktere, danach deine Persona. Passe Größe und Anordnung der Besetzung an deinen Bildschirm an. Avatare hören auf zu zeichnen, solange der Tab verborgen ist, das Fenster im Hintergrund liegt, die Appearance-Einstellungen offen sind oder der Chat nicht zu sehen oder von einem Panel oder Editor verdeckt ist. Ist **Reduce Ambient Animations & Effects** (Umgebungsanimationen und Effekte reduzieren) oder die Einstellung für reduzierte Bewegung deines Geräts eingeschaltet, wechseln Avatare weiterhin das Gesicht und bewegen den Mund, lassen aber Atmen, Schwanken und die Wartehaltungen weg.
 
 ## Verwandte Anleitungen

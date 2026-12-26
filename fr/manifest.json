@@ -53,8 +53,8 @@
     },
     {
       "path": "agents/avatars.md",
-      "sha256": "136754e8cf2d1b2b7097d13115fbee89451c4094d71a511526a15a75d8f92569",
-      "bytes": 49514
+      "sha256": "81fb6b73b7bc616824a2c4cfd989054368d4ad3f92e7a7ddca7192496ac95594",
+      "bytes": 49786
     },
     {
       "path": "agents/built-in-agents.md",
