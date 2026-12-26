@@ -143,6 +143,20 @@ export async function readCanonicalDocumentation(
   const selected = section?.content ?? content;
   const maxChars = Math.max(1_000, Math.min(MAX_READ_CHARS, Math.trunc(requestedMaxChars) || DEFAULT_READ_CHARS));
   const truncated = selected.length > maxChars;
+  // A cut-off read names the headings it left out, so each can be read on its own.
+  const selectedLines = selected.split(/\r?\n/u);
+  let offset = 0;
+  const lineStarts = selectedLines.map((line) => {
+    const start = offset;
+    offset += line.length + 1;
+    return start;
+  });
+  const inside = truncated ? [...iterateMarkdownHeadings(selectedLines)] : [];
+  // The heading the cut falls in counts too: its own read shows the rest of it.
+  const firstLater = inside.findIndex((entry) => lineStarts[entry.index]! >= maxChars);
+  const laterHeadings = inside
+    .slice(Math.max(0, (firstLater < 0 ? inside.length : firstLater) - 1))
+    .map((entry) => entry.heading);
   return {
     path: normalized,
     heading: section?.heading ?? title,
@@ -150,6 +164,7 @@ export async function readCanonicalDocumentation(
     startLine: section?.startLine ?? 1,
     content: truncated ? `${selected.slice(0, maxChars).trimEnd()}\n…` : selected,
     truncated,
+    ...(laterHeadings.length ? { laterHeadings } : {}),
   };
 }
 
@@ -176,6 +191,17 @@ export function formatDocumentationRead(result: Awaited<ReturnType<typeof readCa
     `Starts at line: ${result.startLine}${result.truncated ? " (bounded excerpt)" : ""}`,
     "",
     result.content,
+    ...(result.laterHeadings
+      ? [
+          "",
+          `Not shown in full: read one of these with \`heading\`: ${result.laterHeadings
+            .slice(0, MAX_HEADINGS_IN_MISS)
+            .map((entry) => `"${entry}"`)
+            .join(
+              ", ",
+            )}${result.laterHeadings.length > MAX_HEADINGS_IN_MISS ? `, …(+${result.laterHeadings.length - MAX_HEADINGS_IN_MISS} more)` : ""}.`,
+        ]
+      : []),
   ].join("\n");
 }
 

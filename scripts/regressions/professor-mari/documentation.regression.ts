@@ -144,6 +144,21 @@ try {
     assert.match(moved.content, /Optional switches/u);
   }
 
+  // A heading too long for one read names the subsections it cut off, so each can be read on its own.
+  await writeFile(
+    join(workspaceRoot, "docs", "settings", "long.md"),
+    `# Long\n\n## Parent\n\n${"Intro words. ".repeat(50)}\n\n### Early\n\nShown.\n\n${"More words. ".repeat(100)}\n\n### Late one\n\nHidden.\n\n### Late two\n\nHidden.\n`,
+    "utf8",
+  );
+  const long = formatDocumentationRead(
+    await readCanonicalDocumentation(workspaceRoot, "docs/settings/long.md", "Parent", 1_000),
+  );
+  assert.match(long, /Not shown in full: read one of these with `heading`: "Early", "Late one", "Late two"\./u);
+  assert.doesNotMatch(
+    formatDocumentationRead(await readCanonicalDocumentation(workspaceRoot, "docs/settings/features.md")),
+    /Not shown in full/u,
+  );
+
   const section = await readCanonicalDocumentation(workspaceRoot, "docs/connections/proxy.md", "Proxy timeout", 1_000);
   assert.match(section.content, /Increase the proxy timeout/u);
   assert.match(section.content, /packaged launcher/u);

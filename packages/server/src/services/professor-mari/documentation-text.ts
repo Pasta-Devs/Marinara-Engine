@@ -152,12 +152,15 @@ export function readMarkdownHeading(
   path: string,
   content: string,
   requestedHeading: string,
+  /** Which of several headings with this text, counted from 0. */
+  occurrence = 0,
 ): DocumentationSection | null {
   const lines = content.split(/\r?\n/);
   const normalizedHeading = requestedHeading.toLocaleLowerCase();
   const headings = [...iterateMarkdownHeadings(lines)];
+  let skip = occurrence;
   for (const [position, entry] of headings.entries()) {
-    if (entry.heading.toLocaleLowerCase() !== normalizedHeading) continue;
+    if (entry.heading.toLocaleLowerCase() !== normalizedHeading || skip-- > 0) continue;
     let end = lines.length;
     for (let next = position + 1; next < headings.length; next += 1) {
       if (headings[next]!.level <= entry.level) {

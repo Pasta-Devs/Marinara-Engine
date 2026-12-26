@@ -34,7 +34,7 @@ import {
  * anchor right above a heading (alone or stacked with others) names that
  * heading; one inside a section names the section it sits in.
  */
-function headingAtAnchor(content: string, fragment: string): string | undefined {
+function headingAtAnchor(content: string, fragment: string): { heading: string; occurrence: number } | undefined {
   const lines = content.split(/\r?\n/u);
   const wanted = fragment.toLocaleLowerCase();
   const anchors = (line: string) =>
@@ -54,12 +54,17 @@ function headingAtAnchor(content: string, fragment: string): string | undefined 
     return fence === null && anchors(line).includes(wanted);
   });
   if (at < 0) return undefined;
-  if (!anchorOnly(lines[at]!)) return listMarkdownHeadings(lines.slice(0, at + 1).join("\n")).at(-1);
   let next = at + 1;
-  while (next < lines.length && (!lines[next]!.trim() || anchorOnly(lines[next]!))) next += 1;
-  const before = listMarkdownHeadings(lines.slice(0, next).join("\n"));
-  const through = listMarkdownHeadings(lines.slice(0, next + 1).join("\n"));
-  return through.length > before.length ? through.at(-1) : before.at(-1);
+  if (anchorOnly(lines[at]!)) {
+    while (next < lines.length && (!lines[next]!.trim() || anchorOnly(lines[next]!))) next += 1;
+    next += 1;
+  }
+  // Count same-text headings before it, so a repeated heading opens this one, not the first.
+  const headings = listMarkdownHeadings(lines.slice(0, next).join("\n"));
+  const heading = headings.at(-1);
+  if (heading === undefined) return undefined;
+  const text = heading.toLocaleLowerCase();
+  return { heading, occurrence: headings.filter((entry) => entry.toLocaleLowerCase() === text).length - 1 };
 }
 
 // The rules that need no disk moved to package-documentation-rules.ts; importers keep this path.
@@ -240,15 +245,21 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
         content = bytes.toString("utf8");
       }
       if (utf8ByteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
+      const anchored =
+        !reference?.heading &&
+        legacyFragment &&
+        !listMarkdownHeadings(content).some((text) => headingSlug(text) === legacyFragment)
+          ? headingAtAnchor(content, legacyFragment)
+          : undefined;
       const heading =
         reference?.heading ??
+        anchored?.heading ??
         (legacyFragment
-          ? (listMarkdownHeadings(content).find((text) => headingSlug(text) === legacyFragment) ??
-            headingAtAnchor(content, legacyFragment))
+          ? listMarkdownHeadings(content).find((text) => headingSlug(text) === legacyFragment)
           : undefined);
       if (legacyFragment && !heading) throw new Error("Legacy heading not found");
       if (heading) {
-        const section = readMarkdownHeading(enginePath ?? sourceUrl!, content, heading);
+        const section = readMarkdownHeading(enginePath ?? sourceUrl!, content, heading, anchored?.occurrence);
         if (!section) throw new Error("Heading not found");
         content = `## ${section.heading}\n\n${section.content}`;
       }
