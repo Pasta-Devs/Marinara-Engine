@@ -15,7 +15,7 @@ import {
 } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { text } from "node:stream/consumers";
 import { mock } from "node:test";
 import { logger } from "../../../packages/server/src/lib/logger.js";
@@ -25,6 +25,7 @@ import {
   getWorkspaceShellSandboxStatus,
   linuxBubblewrapArgs,
   sanitizeWorkspaceShellEnv,
+  snapshotSensitiveWorkspaceFiles,
   spawnWorkspaceSandboxedShell,
 } from "../../../packages/server/src/platform/workspace-shell-sandbox.js";
 import { MACOS_SANDBOX_MACH_SERVICES } from "../../../packages/server/src/platform/macos-sandbox-services.js";
@@ -34,6 +35,8 @@ import {
   bashCommandWritesBuildOutput,
   isBuildOutputPath,
   isPackageManagerMutationCommand,
+  isPackageStorePath,
+  PACKAGE_STORE_WRITE_REFUSAL,
   WorkspaceChangeReviewService,
   workspacePathAccessPolicy,
 } from "../../../packages/server/src/services/professor-mari/workspace-change-review.service.js";
@@ -47,6 +50,29 @@ import { serverModule, withStandInServer } from "../fixtures/stand-in-server.js"
 
 function shellQuote(value: string) {
   return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+/** Professor Mari's service on a made-up workspace, and `run`, which runs one of her commands there. */
+function mariIn(workspace: string) {
+  const service = new ProfessorMariWorkspaceService({} as never);
+  service.setEnabled(true, workspace);
+  const runner = service as unknown as {
+    executeWorkspaceCommand(
+      command: { id: string; name: string; arguments: Record<string, unknown> },
+      signal: AbortSignal,
+      trace: unknown[],
+      onEvent: () => void,
+    ): Promise<{ output: string; success: boolean }>;
+  };
+  let commandId = 0;
+  const run = (name: string, args: Record<string, unknown>) =>
+    runner.executeWorkspaceCommand(
+      { id: `command-${commandId++}`, name, arguments: args },
+      new AbortController().signal,
+      [],
+      () => undefined,
+    );
+  return { service, run };
 }
 
 const cleanEnv = sanitizeWorkspaceShellEnv({
@@ -259,24 +285,7 @@ try {
   }
   if (process.platform === "win32") assert.equal(isBuildOutput("packages\\server/dist\\index.js"), true);
 
-  const service = new ProfessorMariWorkspaceService({} as never);
-  service.setEnabled(true, buildWorkspace);
-  const runner = service as unknown as {
-    executeWorkspaceCommand(
-      command: { id: string; name: string; arguments: Record<string, unknown> },
-      signal: AbortSignal,
-      trace: unknown[],
-      onEvent: () => void,
-    ): Promise<{ output: string; success: boolean }>;
-  };
-  let buildCommandId = 0;
-  const run = (name: string, args: Record<string, unknown>) =>
-    runner.executeWorkspaceCommand(
-      { id: `build-output-${buildCommandId++}`, name, arguments: args },
-      new AbortController().signal,
-      [],
-      () => undefined,
-    );
+  const { run } = mariIn(buildWorkspace);
   const refused = async (name: string, args: Record<string, unknown>) => {
     const result = await run(name, args);
     assert.equal(result.success, false, `${name} ${JSON.stringify(args)} must be refused`);
@@ -518,6 +527,197 @@ try {
   console.log(`Professor Mari build-output regression passed${sandbox.available ? ` with ${sandbox.backend}` : ""}.`);
 } finally {
   rmSync(buildWorkspace, { recursive: true, force: true });
+}
+
+// Installed libraries (node_modules, .pnpm, .pnpm-store) stay readable, but none of her file tools and no review may
+// change a file in one: it would run with the server, show in no diff and be lost with the next install.
+const libraryRoot = realpathSync(mkdtempSync(join(tmpdir(), "marinara-mari-libraries-")));
+try {
+  const workspace = join(libraryRoot, "app");
+  const put = (path: string, text: string) => {
+    mkdirSync(dirname(join(workspace, path)), { recursive: true });
+    writeFileSync(join(workspace, path), text, "utf8");
+  };
+  const textOf = (path: string) => readFileSync(join(workspace, path), "utf8");
+  // One file in each kind of store, and one in a store deeper in the tree.
+  const libraryFiles = [
+    "node_modules/made-up/index.js",
+    ".pnpm/made-up@1.0.0/node_modules/made-up/index.js",
+    ".pnpm/lock.txt",
+    ".pnpm-store/v1/files/00/made-up",
+    "packages/server/node_modules/made-up/lib/index.js",
+  ];
+  const manifest = "node_modules/made-up/package.json";
+  for (const path of libraryFiles) put(path, "library");
+  put(manifest, '{"name":"made-up"}');
+  put("packages/server/src/index.ts", "source");
+  const { service, run } = mariIn(workspace);
+  const refused = async (name: string, args: Record<string, unknown>) => {
+    const result = await run(name, args);
+    assert.equal(result.success, false, `${name} ${JSON.stringify(args)} must be refused`);
+    assert.equal(result.output, PACKAGE_STORE_WRITE_REFUSAL);
+  };
+  const works = async (name: string, args: Record<string, unknown>) => {
+    const { output, success } = await run(name, args);
+    assert.equal(success, true, `${name} ${JSON.stringify(args)}: ${output}`);
+    return output;
+  };
+  const edits = [{ oldText: "library", newText: "changed" }];
+  const reviews = new WorkspaceChangeReviewService(workspace);
+  const stage = (path: string) =>
+    reviews.stageSensitiveFileChange({
+      absolutePath: join(workspace, path),
+      afterContent: '{"name":"changed"}',
+      sessionId: "library-regression",
+    });
+
+  await runNamedCases([
+    {
+      name: "installed libraries: no file tool changes, adds or removes a file in one",
+      run: async () => {
+        for (const path of libraryFiles) {
+          await refused("write", { path, content: "changed" });
+          await refused("write", { path: `${path}.new`, content: "new" });
+          await refused("edit", { path, edits });
+          await refused("remove", { path });
+          await refused("copy", { source: "packages/server/src/index.ts", destination: `${path}.new` });
+          await refused("move", { source: "packages/server/src/index.ts", destination: `${path}.new` });
+          await refused("move", { source: path, destination: "packages/server/src/moved.js" });
+          assert.equal(textOf(path), "library");
+          assert.equal(existsSync(join(workspace, `${path}.new`)), false);
+        }
+        assert.equal(textOf("packages/server/src/index.ts"), "source");
+        assert.equal(existsSync(join(workspace, "packages/server/src/moved.js")), false);
+      },
+    },
+    {
+      name: "installed libraries: a manifest in one is refused and no longer waits for approval",
+      run: async () => {
+        await refused("write", { path: manifest, content: "{}" });
+        await refused("write", { path: "node_modules/added/package.json", content: "{}" });
+        await refused("edit", { path: manifest, edits: [{ oldText: "made-up", newText: "changed" }] });
+        await refused("remove", { path: manifest });
+        assert.deepEqual(service.getSecurityReviews(), []);
+        await assert.rejects(stage(manifest), { message: PACKAGE_STORE_WRITE_REFUSAL });
+        assert.equal(textOf(manifest), '{"name":"made-up"}');
+        // One of the source still waits.
+        assert.match(await works("write", { path: "packages/server/package.json", content: "{}" }), /approval/iu);
+        assert.equal(service.getSecurityReviews().length, 1);
+      },
+    },
+    {
+      name: "installed libraries: a command's leftover manifest in one is reverted without an approval card",
+      run: async () => {
+        const waiting = service.getSecurityReviews().length;
+        const snapshot = await snapshotSensitiveWorkspaceFiles(workspace);
+        put("fresh/node_modules/added/package.json", "{}");
+        const { commands } = service as unknown as {
+          commands: { revertAndStageSensitiveAftermath(before: typeof snapshot): Promise<string[]> };
+        };
+        assert.deepEqual(await commands.revertAndStageSensitiveAftermath(snapshot), [
+          `Reverted unreviewed sensitive file creation: fresh/node_modules/added/package.json. ${PACKAGE_STORE_WRITE_REFUSAL}`,
+        ]);
+        assert.equal(existsSync(join(workspace, "fresh/node_modules/added/package.json")), false);
+        assert.equal(service.getSecurityReviews().length, waiting);
+      },
+    },
+    {
+      name: "installed libraries: a link counts by where it leads and by where it is",
+      run: async () => {
+        const link = (target: string, path: string, type: "junction" | "file") => {
+          mkdirSync(dirname(join(workspace, path)), { recursive: true });
+          try {
+            symlinkSync(join(workspace, target), join(workspace, path), type);
+            return true;
+          } catch {
+            console.log(`Symlink creation unavailable; skipping the case for ${path}.`);
+            return false;
+          }
+        };
+        if (link("node_modules/made-up", "linked-library", "junction")) {
+          await refused("write", { path: "linked-library/index.js", content: "changed" });
+          await refused("edit", { path: "linked-library/index.js", edits });
+          await refused("remove", { path: "linked-library/index.js" });
+          await refused("write", { path: "linked-library/package.json", content: "{}" });
+          await assert.rejects(stage("linked-library/package.json"), { message: PACKAGE_STORE_WRITE_REFUSAL });
+          assert.match(await works("read", { path: "linked-library/index.js" }), /^1: library$/mu);
+        }
+        if (link("node_modules/made-up/index.js", "linked-file.js", "file")) {
+          await refused("write", { path: "linked-file.js", content: "changed" });
+        }
+        // It leads to a file that is not there yet.
+        if (link("node_modules/made-up/added.js", "linked-new.js", "file")) {
+          await refused("write", { path: "linked-new.js", content: "new" });
+          assert.equal(existsSync(join(workspace, "node_modules/made-up/added.js")), false);
+        }
+        // A package of the workspace is changed under its own path, not under the libraries' path to it.
+        if (link("packages/server", "node_modules/@marinara-engine/server", "junction")) {
+          await refused("write", { path: "node_modules/@marinara-engine/server/src/index.ts", content: "changed" });
+          await works("write", { path: "packages/server/src/index.ts", content: "source" });
+        }
+        // A link added after staging does not carry an approved change into a library.
+        const staged = await stage("packages/server/src/gen/package.json");
+        if (link("node_modules/made-up", "packages/server/src/gen", "junction")) {
+          assert.equal((await reviews.approve(staged.id))?.outcome, "state_changed");
+        }
+        assert.equal(textOf("node_modules/made-up/index.js"), "library");
+        assert.equal(textOf(manifest), '{"name":"made-up"}');
+      },
+    },
+    {
+      name: "installed libraries: every spelling that a file system opens as one of the three names counts",
+      run: async () => {
+        // Folded alike on every system, as for build output, so no file system has to be asked.
+        for (const path of ["NODE_MODULES/a.js", "node_modules./a.js", "node_moduleſ/a.js", "a/.PNPM/b", ".Pnpm-Store"])
+          assert.equal(isPackageStorePath(workspace, join(workspace, path)), true, path);
+        await refused("write", { path: "Node_Modules/made-up/index.js", content: "changed" });
+        await refused("write", { path: "packages/../node_modules/made-up/index.js", content: "changed" });
+        assert.equal(textOf("node_modules/made-up/index.js"), "library");
+      },
+    },
+    {
+      name: "installed libraries: reading one works as before",
+      run: async () => {
+        for (const path of libraryFiles) assert.match(await works("read", { path }), /^1: library$/mu);
+        assert.match(await works("read", { path: manifest }), /made-up/u);
+        assert.match(await works("ls", { path: "node_modules/made-up" }), /^index\.js$/mu);
+        assert.match(await works("find", { path: "node_modules/made-up", pattern: "*.js" }), /made-up\/index\.js$/mu);
+        assert.match(
+          await works("grep", { path: "node_modules/made-up", pattern: "library" }),
+          /index\.js:1: library/u,
+        );
+        await works("copy", { source: libraryFiles[0], destination: "packages/server/src/copied.js" });
+        assert.equal(textOf("packages/server/src/copied.js"), "library");
+      },
+    },
+    {
+      name: "installed libraries: a name that only looks like one of the three stays hers to write",
+      run: async () => {
+        for (const path of ["node_modules.md", "my-node_modules/notes.md", "src/pnpm/index.ts", "src/.pnpm.ts"]) {
+          await works("write", { path, content: "mine" });
+          await works("edit", { path, edits: [{ oldText: "mine", newText: "edited" }] });
+          assert.equal(textOf(path), "edited");
+          await works("remove", { path });
+        }
+      },
+    },
+    {
+      name: "installed libraries: a workspace that lies in a folder named node_modules keeps its ordinary files",
+      run: async () => {
+        const inside = join(libraryRoot, "node_modules", "app");
+        mkdirSync(join(inside, "node_modules"), { recursive: true });
+        const mari = mariIn(inside);
+        assert.equal((await mari.run("write", { path: "src/index.ts", content: "source" })).success, true);
+        assert.equal(readFileSync(join(inside, "src", "index.ts"), "utf8"), "source");
+        const staged = await mari.run("write", { path: "package.json", content: "{}" });
+        assert.match(staged.output, /approval/iu);
+        const library = await mari.run("write", { path: "node_modules/a.js", content: "new" });
+        assert.equal(library.output, PACKAGE_STORE_WRITE_REFUSAL);
+      },
+    },
+  ]);
+} finally {
+  rmSync(libraryRoot, { recursive: true, force: true });
 }
 
 const reviewWorkspace = mkdtempSync(join(tmpdir(), "marinara-mari-review-workspace-"));

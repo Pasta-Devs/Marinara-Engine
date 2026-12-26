@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import {
   MARI_WRITABLE_DATA_FOLDERS,
   MAX_REVIEW_FILE_BYTES,
+  PACKAGE_STORE_DIR_NAMES,
   escapeRegExp,
   isBuildOutputPath,
   isProtectedDataPath,
@@ -138,7 +139,7 @@ function uniqueExistingMountPaths(paths: Array<string | undefined>) {
 // The walk runs fresh on every spawn on purpose: caching would let a newly
 // created secret file slip past the deny list. It is async so a large
 // workspace scan yields to the event loop instead of blocking other requests.
-// #5892: package-store trees become READ-ONLY in the sandbox. Sandboxed bash
+// #5892: package-store trees (PACKAGE_STORE_DIR_NAMES) become READ-ONLY in the sandbox. Sandboxed bash
 // has no legitimate install path (isPackageManagerMutationCommand refuses
 // package-manager mutations before execution, and approved dependency
 // installs run OUTSIDE the sandbox), so the #5786 residual - planting
@@ -146,7 +147,6 @@ function uniqueExistingMountPaths(paths: Array<string | undefined>) {
 // require - closes structurally. Build-tool caches that legitimately live
 // inside the store get writable carve-outs, pre-created when absent so a
 // first build is not broken by its own missing cache directory.
-const PACKAGE_STORE_DIR_NAMES = new Set(["node_modules", ".pnpm", ".pnpm-store"]);
 // .vite-temp: modern Vite bundles a TS/ESM config into node_modules/.vite-temp
 // before anything else runs (probed against this repo's vite@7.x), so without
 // the carve-out every default-scaffold build fails on a read-only store.

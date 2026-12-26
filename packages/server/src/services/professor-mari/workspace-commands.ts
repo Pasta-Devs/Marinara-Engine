@@ -69,6 +69,8 @@ import {
   bashCommandWritesBuildOutput,
   INSTALLED_APP_COMMAND_REFUSAL,
   isPackageManagerMutationCommand,
+  isPackageStorePath,
+  PACKAGE_STORE_WRITE_REFUSAL,
   SOURCE_MODE_CHECK_REFUSAL,
   SOURCE_MODE_DEPENDENCY_REFUSAL,
   WorkspaceChangeReviewService,
@@ -1204,6 +1206,14 @@ export class WorkspaceCommands {
         if (hit.afterContent === null) {
           lines.push(
             `Reverted unreviewed sensitive file ${hit.change === "created" ? "creation" : "change"}: ${shownPath} (not stageable for review: binary, oversize, unreadable, or not a regular file).`,
+          );
+          continue;
+        }
+        // A command can make a library folder where there was none. A manifest it left there gets no approval card,
+        // because an approval would write it there again.
+        if (isPackageStorePath(this.workspaceRoot, hit.absolutePath)) {
+          lines.push(
+            `Reverted unreviewed sensitive file ${hit.change === "created" ? "creation" : "change"}: ${shownPath}. ${PACKAGE_STORE_WRITE_REFUSAL}`,
           );
           continue;
         }

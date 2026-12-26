@@ -477,6 +477,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
     isProtectedDataPath: acts(store.dir, join(store.dir, "storage")),
     isMariDataFolderPath: acts(store.dir, join(store.dir, "fonts")),
     isBuildOutputPath: acts(ROOT, join(ROOT, "packages", "server", "dist", "index.js")),
+    isPackageStorePath: acts(ROOT, join(ROOT, "node_modules", "left-pad", "index.js")),
     workspaceRelativePath: acts(ROOT, join(ROOT, "package.json")),
     realWriteTarget: acts(sentinels.workspaceFile),
     realWorkspacePath: acts(ROOT),
