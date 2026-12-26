@@ -231,7 +231,7 @@ The app updates as always, and the changes in your copy come along. If source mo
 2. The app downloads the source of the new version and puts the changes on top. A progress window shows how far it is. **Cancel** stops it for now.
 3. When the new copy is built, Marinara restarts, which cuts off a reply it is writing. It then runs from the new copy, and the app deletes the old one.
 
-This downloads about 120 MB and the libraries that are new in this version. It needs 2 GB of free space. If you are offline or click **Cancel**, the app keeps your old copy and tries again at its next start.
+This downloads about 150 MB and the libraries that are new in this version. It needs 2 GB of free space. If you are offline or click **Cancel**, the app keeps your old copy and tries again at its next start.
 
 If source mode is off, the app downloads nothing after an update. The changes come along when you turn source mode on again.
 
