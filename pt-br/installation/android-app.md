@@ -50,6 +50,8 @@ Antes de começar, confira se o outro dispositivo deixa o celular entrar e se te
 3. Toque em **Connect** (conectar).
 4. Entre quando Marinara pedir o login.
 
+Um [proxy de login](../REMOTE_ACCESS.md#login-proxies-forward-auth) na frente do Marinara pode mostrar a própria página de login no aplicativo, mas a página de login do Google não abre ali.
+
 O aplicativo pede acesso à câmera quando você toca em **Scan**. No Android 17 e mais novos, o Android também pergunta sobre **Nearby devices** (dispositivos por perto) na primeira vez. Dê a permissão, porque sem ela o aplicativo não consegue alcançar a sua rede.
 
 ### Alternar entre o celular e outro dispositivo

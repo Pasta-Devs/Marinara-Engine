@@ -430,7 +430,7 @@ Noodleやそのほかのサーバーのジョブについては、`.env`から�
 | **Android keeps the app off your network.** | Androidがアプリのネットワーク接続を許可していません。**Open the app's settings**(アプリの設定を開く)をタップします。権限の項目で**Nearby devices**(付近のデバイス)を許可します。それから**Try again**をタップします。 |
 | **This phone does not trust the Engine's certificate.** | スマートフォンがEngineの証明書を信頼していません。信頼できる認証局の証明書を使うか、自宅のネットワークで`http://`のアドレスを使います。 |
 | アプリを離れると返信が途中で切れる | [返信の途中でアプリを離れる](installation/android-app.md#leave-the-app-during-a-reply)を参照してください。 |
-| 別のサイトのログインページがブラウザーで開き、アプリではサインインできないままになる | ブラウザーのサインインはアプリと共有されません。代わりにMarinara自身のログインを使います。 |
+| ログイン用プロキシを通してサインインするとき、Googleのサインインページが開かない | Googleはそのページをブラウザーでしか表示しません。別のサインイン方法を選ぶか、Marinara自身のログインを使います。 |
 | JSONファイルが大きすぎてインポートできない | 移行元のMarinaraで**Download Backup**(バックアップのダウンロード)を使い、そのZIPファイルをインポートします。 |
 | `Import failed: ENOSPC: no space left on device` | インポートには、ファイルのサイズの約2倍の空き容量が必要です。空き容量を増やしてから、もう一度インポートします。 |
 

@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "c2391703b4e657f5a6897979edad37e38a4b6d20",
+  "sourceCommit": "c769780244476c50d7f27d72b7f84fbe73b4ab01",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "7eda19c20c6888706e045ef82be2f2691534679e819752bad7aec55fbd91b362",
-      "bytes": 62918
+      "sha256": "8404bdbde8594776749e0b881ded071a4f5761bfff4bec7a84ce50b5d9b94911",
+      "bytes": 62930
     },
     {
       "path": "UPGRADING.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "5a060603ca01a564fcc21615ecd193852e4103a4944207fd32bd227d79737716",
-      "bytes": 14333
+      "sha256": "13c89c81e230be80a90e94e04ece8e4e9eb48500016e2a23b7869687bfee8fc6",
+      "bytes": 14528
     },
     {
       "path": "installation/android-termux.md",

@@ -50,6 +50,8 @@ Antes de empezar, comprueba que el otro dispositivo deja entrar a tu teléfono y
 3. Toca **Connect** (Conectar).
 4. Inicia sesión cuando Marinara te lo pida.
 
+Un [proxy de inicio de sesión](../REMOTE_ACCESS.md#login-proxies-forward-auth) delante de Marinara puede mostrar su propia página de inicio de sesión en la app, pero la página de inicio de sesión de Google no se abre ahí.
+
 La app pide permiso para usar la cámara cuando tocas **Scan**. En Android 17 y versiones más recientes, Android también pregunta por **Nearby devices** (Dispositivos cercanos) la primera vez. Concede el permiso, porque sin él la app no puede acceder a tu red.
 
 ### Cambiar entre tu teléfono y otro dispositivo
