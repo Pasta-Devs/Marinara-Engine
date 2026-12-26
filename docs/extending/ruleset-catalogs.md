@@ -191,7 +191,7 @@ It is all or nothing. If any part cannot be paid the whole command is refused, n
 
 ## Inline, or a file of its own
 
-A small catalog sits inline in `ruleset.json`, in the header's `entries`. A long one lives in its own file and the header names it with `asset` instead. A catalog has exactly one of the two.
+A small catalog sits inline in `ruleset.json`, in the header's `entries`. A long one lives in its own file and the header names it with `asset` instead. A catalog that borrows nothing has exactly one of the two. A catalog that borrows another ruleset's with `from` has no `asset`, and may carry `entries` of its own beside it or none (see **Borrowed catalogs** in [Ruleset Character Builder](ruleset-character-builder.md)).
 
 ```json
 { "id": "knacks", "label": "Knacks", "feeds": ["knacks"], "asset": "catalogs/knacks.json" }

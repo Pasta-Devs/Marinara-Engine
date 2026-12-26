@@ -32,7 +32,7 @@ Most often it is one of these three:
 
 - **Address.** The page times out. The server listens on `127.0.0.1` (this computer only) unless `HOST=0.0.0.0` is set. The launchers set it. With `pnpm start` or the desktop app, set it yourself. For the desktop app, see [Let other devices connect](installation/desktop-app.md#let-other-devices-connect). For Docker, publish the port: see [Open Marinara from another device](installation/containers.md#open-marinara-from-another-device). A Marinara that runs in the Android app answers only that app.
 - **Network.** Both devices must be on the same Wi-Fi network, and no firewall may block the port. The default port is `7860`, or your `PORT`.
-- **Login.** The page says **Access blocked** or returns **403**. Set a login with the one-time setup code from the server log, or in **Settings → Advanced → Access**. See [Option 1: Login](REMOTE_ACCESS.md#option-1-login-recommended).
+- **Login.** The page says **Access blocked** or returns **403**. Set a login with the one-time setup code from the server log, or in **Settings → Advanced → Access**. See [Option 1: Login](REMOTE_ACCESS.md#option-1-login-recommended). If `IP_ALLOWLIST` is set, add the device's address to it or remove it: a device that is not on the list gets a **403** even with a login.
 
 More causes:
 

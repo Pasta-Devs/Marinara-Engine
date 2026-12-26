@@ -135,7 +135,7 @@ A ruleset too big for one file, with catalogs in their own files, travels as one
 }
 ```
 
-The manifest lists `ruleset.json`, each `catalogs/<id>.json` and each translation in `locales/<language>.json` in `contributions.assets.paths` and in `files`, with each one's size and sha256 (a fingerprint of the file). A ruleset editor such as Pixelforge makes one. **Import agents** → **Game Mode ruleset** takes the file and shows the same review as for a ruleset file, with each catalog and its number of entries. A language pack (one translation in its own file) is picked together with its `.ruleset.json` file in the same import. Only the pack in Marinara's current language is used.
+The manifest lists `ruleset.json`, each `catalogs/<id>.json` and each translation in `locales/<language>.json` in `contributions.assets.paths` and in `files`, with each one's size and sha256 (a fingerprint of the file). A ruleset editor such as Pixelforge makes one. **Import agents** → **Game Mode ruleset** takes the file and shows the same review as for a ruleset file, with each catalog and its number of entries. A language pack (one translation in its own file) is picked together with its `.ruleset.json` file in the same import. Only the pack in Marinara's current language is used, or the one it is a kind of (`pt` for `pt-BR`).
 
 The file is read as data and never installed as a package. Nothing in it is compressed, so it never holds more than its own size. Limits:
 

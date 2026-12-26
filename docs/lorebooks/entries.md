@@ -228,7 +228,7 @@ With **Recursive** on, Marinara re-scans the expanded content of activated entri
 
 ## Add reference images to an entry
 
-An entry can carry up to four **Reference images**, such as a map or a portrait. When the entry activates, Marinara may send them with the prompt, if the model accepts images and the request has room. The entry text is always sent.
+An entry can carry up to four **Reference images**, such as a map or a portrait. When the entry activates, Marinara may send them with the prompt, if the model accepts images and the request has room. Leaving the pictures out never drops the entry text.
 
 1. Open the entry's panel.
 2. Under **Reference images**, click **Add image** and pick a PNG, JPEG or WebP file of up to 5 MB.

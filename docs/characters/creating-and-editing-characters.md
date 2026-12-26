@@ -242,7 +242,7 @@ The **Wardrobe** sits under the **Appearance** field, in the **Appearance** sect
 The **Card details** section holds what you need to track and share a card. None of it is sent to the AI.
 
 - **Character ID**. Read-only. It appears after the card is saved. Click **Copy** to copy it.
-- **Version**. A version number you set, such as `1.0`. The **Automatic versioning** switch next to it keeps earlier versions and raises this number when the card changes. Version history only saves snapshots while this switch is on.
+- **Version**. A version number you set, such as `1.0`. The **Automatic versioning** switch next to it keeps earlier versions and raises this number when the card changes. Ordinary saves add a snapshot to version history only while this switch is on.
 - **Split description into fields**. A button that moves labelled text (personality, appearance, backstory, scenario, rules, example dialogue) out of **Description** into their own fields. You see a short summary first, and applying it saves the card as a new version. The button is off while **Description** is empty.
 - **Creator Notes**. Notes about the card, such as tips for use. They are never sent to the AI.
 - The **Version history** panel. See [Version history](#version-history).

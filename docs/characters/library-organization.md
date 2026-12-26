@@ -119,7 +119,7 @@ To exclude a tag instead, use `-tag:` in the search box, as shown in [Search](#s
 
 The action bar has two buttons:
 
-- **Export** opens the **Export Character** window, where you pick a format. Marinara downloads one zip with one file per character. See [Export many characters at once](import-export.md#export-many-characters-at-once).
+- **Export** opens the **Export Character** window, where you pick a format. Marinara downloads one zip with one file per character, or just that character's file when only one is selected. See [Export many characters at once](import-export.md#export-many-characters-at-once).
 - **Delete** removes the selected characters. You are asked first: **Delete N characters?**
 
 In selection mode you can also drag the selected characters into a folder together. For file formats, see [Importing and Exporting Character Cards](import-export.md).

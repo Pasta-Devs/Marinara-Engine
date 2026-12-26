@@ -66,7 +66,7 @@ A ruleset takes part in fights at one of three depths. You can start shallow and
 | Lend the sheet | A `battle` block: health pool, optional energy pool, spell slots, up to 8 skill lists | Marinara's math and dice, but health starts as the same share of the bar as on the sheet, and the result is written back                                  | Light systems that want consequences to stick                     |
 | Your own rules | A `combat` block                                                                      | Your dice resolve every attack, save and contest. Opponents come from your bestiary or threat scale, and every cost is written to the sheet as it happens | Crunchy tactical systems (5e, Pathfinder, Storyteller, Genesys)   |
 
-**The `combat` block** parameterises one of three kinds the Engine owns: `attack-vs-defense` (dice against a defense number), `dice-pool` (your pools, counting successes) or `symbol-pool` (narrative dice with spends, 1.382). The essentials are `health` (a pool counted down, a wound track marked, or a plain track that fills up, 1.383), `defense`, `initiative`, `attackRoll`, an action `economy`, and the lists that become `attacks` and `abilities`. A small block can be about 25 lines; the trimmed Ember Roads block in [Ruleset Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) is a good template.
+**The `combat` block** parameterises one of three kinds the Engine owns: `attack-vs-defense` (dice against a defense number), `dice-pool` (your pools, counting successes) or `symbol-pool` (narrative dice with spends, 1.382). The essentials are `health` (a pool counted down, a wound track marked, or a plain track that fills up, 1.383), `defense`, `initiative`, `attackRoll` (for `attack-vs-defense` only; `dice-pool` refuses it), an action `economy`, and the lists that become `attacks` and `abilities`. A small block can be about 25 lines; the trimmed Ember Roads block in [Ruleset Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) is a good template.
 
 Beyond the essentials, add what your system needs:
 
@@ -195,7 +195,7 @@ We converted 16 systems from a community collection to this format, from rules-l
 - Use the `$schema` line so your editor catches typos and wrong types as you write.
 - Import it (see [Try your ruleset](writing-rulesets.md#try-your-ruleset)). The review lists every problem with its path before anything is saved, including names that point at nothing.
 - Play a few checks of every kind you declared, including overrides, spends and each outcome band. The log shows the real arithmetic.
-- If you have a `combat` block, fight in both Turn-Based and Tactical, with AI companions, against creatures of each mind. Watch for stalls (nobody can reach anyone), friendly fire from areas, and foes that never use their best actions.
+- If you have a `combat` block, fight in each style it allows (see `combat.styles`), with AI companions, against creatures of each mind. Watch for stalls (nobody can reach anyone), friendly fire from areas, and foes that never use their best actions.
 - Turn each layer on and off, and switch the Engine's language if you ship translations.
 - If an Experience overlays your ruleset, `POST /api/game/experience/check` reports what does not fit.
 - Ask a playtester who does not know your system to make a character with the builder.

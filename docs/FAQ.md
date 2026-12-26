@@ -4,7 +4,7 @@ Short answers to common questions about Marinara Engine. Each one links to the g
 
 ## How do I access Marinara Engine from my phone or another device?
 
-Marinara runs as a server on one computer, and you open it in a browser on the other device. Other devices stay blocked until the server can be reached and a login (a username and password) is set. Until then, a remote device sees an **Access blocked** page with a form for the one-time setup code from the server log.
+Marinara runs as a server on one computer, and you open it in a browser on the other device. Other devices stay blocked until the server can be reached and a login (a username and password) is set. Until then, a remote device sees an **Access blocked** page with a form for the one-time setup code from the server log. A device that connects straight over Tailscale by its IP address needs no login: see [Connect from anywhere with Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
 
 Once that is done, open **Settings → Advanced → Access** on the server computer. Under **Open on a phone or tablet**, scan the QR code with the other device, or type the address it shows. The desktop app and Docker need one extra step first. For all the steps, see [Access from a phone or tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet). For devices on different networks, use [Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). If you cannot connect, see [App not loading on mobile / another device](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 

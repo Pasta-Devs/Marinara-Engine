@@ -135,6 +135,15 @@ try {
   const contribSearch = await searchCanonicalDocumentation(workspaceRoot, "quokka", 3);
   assert.ok(!contribSearch.results.some((result) => result.path.startsWith("docs/contrib/")));
 
+  // A guide that moved is still read through its old path (saved links and package manifests name it), from its new place.
+  await mkdir(join(workspaceRoot, "docs", "settings"), { recursive: true });
+  await writeFile(join(workspaceRoot, "docs", "settings", "features.md"), "# Features\n\nOptional switches.\n", "utf8");
+  for (const oldPath of ["docs/configuration/features.md", "./docs/Configuration/Features.md"]) {
+    const moved = await readCanonicalDocumentation(workspaceRoot, oldPath);
+    assert.equal(moved.path, "docs/settings/features.md");
+    assert.match(moved.content, /Optional switches/u);
+  }
+
   const section = await readCanonicalDocumentation(workspaceRoot, "docs/connections/proxy.md", "Proxy timeout", 1_000);
   assert.match(section.content, /Increase the proxy timeout/u);
   assert.match(section.content, /packaged launcher/u);

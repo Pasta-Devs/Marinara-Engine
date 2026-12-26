@@ -72,7 +72,7 @@ For a small wording correction, GitHub's web editor is enough:
 2. Select the pencil icon to edit the file. GitHub will offer to create a fork if needed.
 3. Change only the translated value. Preserve its key, punctuation-sensitive tokens such as `{{name}}`, and JSON syntax.
 4. Commit the change to a focused branch in your fork.
-5. Refresh the pack manifest and validate it with the command below, then open a pull request against **`docs-i18n`**, not `staging` or `main`.
+5. The web editor cannot run the check. Clone your fork, check out that branch, and keep an Engine `staging` checkout beside it for the English source. Refresh the pack manifest and validate it with the commands in step 5 of [Submit a new localization](#submit-a-new-localization), push, then open a pull request against **`docs-i18n`**, not `staging` or `main`.
 6. In the PR description, name the language, explain the corrected meaning, and say whether you are a fluent speaker or used machine assistance.
 
 Use a title such as `Improve French UI translation`. Several related corrections to one locale can share one PR. Keep unrelated code changes separate.

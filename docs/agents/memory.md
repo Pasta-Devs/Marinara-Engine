@@ -245,7 +245,7 @@ A day can miss its summary, for example after you import an old chat. In the win
 <a id="optional-decision-model"></a>
 <a id="deciding-who-sees-new-messages"></a>
 
-Advanced Memory Recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent. Its setup, settings and reference have their own guide: see [Advanced Memory Recall](advanced-memory.md).
+Advanced Memory Recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent. Its setup, settings and reference have their own guide: see [Advanced Memory Recall](advanced-memory.md). Jump straight to [Fixing memory problems](advanced-memory.md#fixing-memory-problems), [Optional Decision model](advanced-memory.md#optional-decision-model) or [Deciding who sees new messages](advanced-memory.md#deciding-who-sees-new-messages).
 
 ## Troubleshooting
 

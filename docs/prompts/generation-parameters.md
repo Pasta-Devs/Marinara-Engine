@@ -65,7 +65,7 @@ To see which parameters were sent for a message, use **Peek Prompt**. It shows t
 Every numeric parameter except **Min P**, plus **Reasoning Effort** and **Verbosity**, has a small switch by its name. It has no text label. Hover over it to see "This parameter is sent to the model" or "This parameter is not sent to the model."
 
 - On: Marinara includes the parameter in the request.
-- Off: Marinara leaves it out, and the service uses its own default. This differs from a value such as 0 or 1, which still tells the service what to use. **Min P** has no switch: 0 sends nothing, and any higher value is sent.
+- Off: Marinara leaves it out, and the service uses its own default. This differs from a value such as 0 or 1, which still tells the service what to use. **Min P** has no switch: 0 sends nothing, and any higher value is sent to the services that take it (see the table above).
 
 Use it when a service says two settings cannot be used together (turn one off), or when an error says a parameter is not accepted (turn it off) or is required (turn it on).
 
@@ -81,7 +81,7 @@ These are the values the editor shows, not always what is sent. Without a preset
 | Max Output Tokens | 4096 in Conversation, 8192 in Roleplay; no Game override | Yes |
 | Top P | 1 | No |
 | Top K | 0 (off) | No |
-| Min P | 0 (off) | No; a value above 0 is sent |
+| Min P | 0 (off) | No; a value above 0 is sent where Min P is supported |
 | Frequency | 0 | No |
 | Presence | 0 | No |
 | Reasoning Effort | Maximum | Yes |

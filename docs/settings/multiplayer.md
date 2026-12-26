@@ -16,7 +16,7 @@ Multiplayer is off by default. These steps make the controls available. No one c
 
 Choose a name your guests' Engines can reach and a separate room port, such as `7861`. Allow your players to reach that port through your firewall. Keep the normal Marinara port private. Marinara does not forward ports for you.
 
-The host needs a certificate for that name from an authority the guests' Engines trust. If your existing `SSL_CERT` and `SSL_KEY` already meet both requirements, skip to [Host a room](#host-a-room).
+The host needs a certificate for that name from an authority the guests' Engines trust. If your existing `SSL_CERT` and `SSL_KEY` already meet both requirements and `MULTIPLAYER_SSL_CERT` and `MULTIPLAYER_SSL_KEY` are empty, skip to [Host a room](#host-a-room).
 
 For example, if you use Tailscale, connect all the computers running Marinara to the same private Tailscale network. Enable MagicDNS and HTTPS in [Tailscale's DNS settings](https://tailscale.com/docs/how-to/set-up-https-certificates). Issuing a certificate puts the host's full device name in a public log.
 

@@ -13,7 +13,7 @@ To install an official ruleset such as 5e (SRD 5.1):
 3. Find the ruleset. Rulesets are marked **Rules**.
 4. Select **Install**.
 
-Then start a new game and pick it (see below). Rulesets come from two places:
+Then start a new game and pick it (see below). Rulesets come from three places:
 
 - **Official** rulesets are installed as above.
 - **Community** rulesets are imported from a file or an author's GitHub repository. They are filed by origin, such as `local/ember-roads` or `alice/v20`.

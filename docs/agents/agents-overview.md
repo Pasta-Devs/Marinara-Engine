@@ -89,7 +89,7 @@ If you see the warning, remove agents you do not need or move some to a cheaper 
 
 Open the **Agents** panel (the Sparkles icon in the right-side tabs) and click **Agent Organizer**. It works on desktop and mobile.
 
-On a computer, the **Agents** panel can float in its own window, so it stays open beside the chat and Chats keeps the sidebar. A wide window shows its cards in columns. Open an agent or **Browse agents** from the window, and it moves into the sidebar until you close what you opened, then flies back. See [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+On a computer, the **Agents** panel can float in its own window, so it stays open beside the chat and Chats keeps the sidebar. A wide window shows its cards in columns. Open an agent or **Browse agents** from the window, and the panel moves into the sidebar until you close what you opened, then returns to its own window. See [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 - **Home** shows featured agents, **Starter kits** (sets of agents for one kind of play) and a shelf for each section, such as **Apps**, **Chat games**, **Writing help**, **Memory & lore** and **Trackers**.
 - **Not installed** lists the agents you can still get.

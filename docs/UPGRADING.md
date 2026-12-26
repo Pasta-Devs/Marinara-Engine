@@ -14,7 +14,7 @@ Update Marinara Engine to a newer version, check for updates in the app, and go 
 | Termux on Android                | Run the launcher or use the Termux APK. See [Android (Termux)](#android-termux).  |
 | iPhone or iPad                   | Update the server device. See [iPhone and iPad](#iphone-and-ipad).                |
 
-The last four rows of the table are earlier ways to run Marinara. To switch to an app, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
+The Windows, `start.sh` and Termux rows are earlier ways to run Marinara. To switch to an app, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
 
 ## Back up first
 
