@@ -130,7 +130,7 @@ Saisis `@` pour lui indiquer un élément de ta bibliothèque. Une liste s'ouvre
 - Utilise les flèches pour te déplacer, <kbd>Enter</kbd> ou <kbd>Tab</kbd> pour choisir et <kbd>Escape</kbd> pour fermer. Sur un lorebook, la flèche droite liste ses **Entries** (entrées) pour que tu puisses lier une seule entrée.
 - À côté d'un éditeur, la première ligne, **Open beside me** (ouvrir à côté de moi), lie ce que l'éditeur a d'ouvert. À côté de l'éditeur de personnage, son › (ou la flèche droite) liste les **Fields** (champs). Choisir un champ change le champ sur lequel elle travaille et remplace la pastille de champ dans sa ligne de contexte.
 - Un nom choisi s'affiche sous forme de pastille au-dessus du champ de message. Supprime le nom, et le lien disparaît avec lui. Le **×** de la pastille retire le lien et garde ton texte.
-- Dans un texte ordinaire, <kbd>Tab</kbd> complète un nom qu'elle suggère en gris. Appuie de nouveau sur <kbd>Tab</kbd> pour le lier. Sur un écran tactile, touche le nom gris, puis **Tap to link** (touche pour lier).
+- Si tu fermes la liste sans rien choisir, la fin d'un nom correspondant s'affiche en gris après le texte que tu as saisi. Cela vaut pour les personnages, les personas, les lorebooks et les presets, à partir de deux lettres. Appuie sur <kbd>Tab</kbd> ou touche le texte gris pour lier ce nom.
 
 | Lien | Ce qu'elle reçoit |
 | --- | --- |

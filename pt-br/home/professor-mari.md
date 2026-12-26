@@ -132,7 +132,7 @@ Digite `@` para apontar para ela algo da sua biblioteca. Uma lista se abre, agru
 - Use as setas para se mover, <kbd>Enter</kbd> ou <kbd>Tab</kbd> para escolher e <kbd>Escape</kbd> para fechar. Em um lorebook, a seta para a direita lista as **Entries** (entradas) dele, para você vincular uma única entrada.
 - Ao lado de um editor, a primeira linha, **Open beside me** (abrir ao meu lado), vincula o que o editor tem aberto. Ao lado do editor de personagem, o › dessa linha (ou a seta para a direita) lista os **Fields** (campos). Escolher um campo troca o campo em que ela trabalha e substitui o chip do campo na linha de contexto dela.
 - Um nome escolhido aparece como um chip acima da caixa de mensagem. Apague o nome e o vínculo some junto. O **×** do chip remove o vínculo e mantém o seu texto.
-- Em texto comum, <kbd>Tab</kbd> completa um nome que ela sugere em cinza. Pressione <kbd>Tab</kbd> de novo para vinculá-lo. Em uma tela sensível ao toque, toque no nome cinza e depois em **Tap to link** (toque para vincular).
+- Se você fechar a lista sem escolher nada, o restante de um nome correspondente aparece em cinza depois do texto que você digitou. Isso vale para personagens, personas, lorebooks e presets, a partir de duas letras. Pressione <kbd>Tab</kbd> ou toque no texto cinza para vincular o nome.
 
 | Vínculo | O que ela recebe |
 | --- | --- |
