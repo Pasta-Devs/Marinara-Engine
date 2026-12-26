@@ -251,9 +251,9 @@ Ist der Quellcode-Modus aus, lädt die App nach einem Update nichts herunter. Di
 
 ### Wenn eine Änderung nicht zur neuen Version passt
 
-In einer neuen Version kann in den Zeilen, die du oder Professor Mari geändert habt, anderer Text stehen. Die App sagt dann, welche Dateien das sind, und übernimmt nichts. Marinara läuft mit der eingebauten Version, der Quellcode-Modus ist aus, und deine alte Kopie bleibt, wie sie war.
+In einer neuen Version kann in den Zeilen, die du oder Professor Mari geändert habt, anderer Text stehen. Die App nennt dann diese Dateien, höchstens zehn davon, und übernimmt nichts. Alle stehen in `logs/server.log` im Datenordner. Marinara läuft mit der eingebauten Version, der Quellcode-Modus ist aus, und deine alte Kopie bleibt, wie sie war.
 
-1. Klick in dieser Meldung auf **Accept**, um ohne die Änderungen an diesen Dateien weiterzumachen. Alle anderen Änderungen kommen mit. Willst du das später tun, schalte den Quellcode-Modus wieder ein. Die App nennt die Dateien, bevor du zustimmst.
+1. Klick in dieser Meldung auf **Accept**, um ohne die Änderungen an diesen Dateien weiterzumachen. Alle anderen Änderungen kommen mit. Willst du das später tun, schalte den Quellcode-Modus wieder ein. Die App nennt dieselben Dateien, bevor du zustimmst.
 2. Läuft Marinara aus der neuen Kopie, bitte Professor Mari, die fehlenden Änderungen noch einmal zu machen. Sie findet sie im Ordner `left-out-changes` der neuen Kopie, neben den Dateien, wie sie vor der Änderung waren. **Settings → Advanced → Source mode** zeigt, wo dieser Ordner ist.
 3. Lösch den Ordner `left-out-changes`, wenn du ihn nicht mehr brauchst.
 

@@ -251,9 +251,9 @@ Se o modo de código-fonte está desativado, o aplicativo não baixa nada depois
 
 ### Se uma mudança não se encaixar na versão nova
 
-Uma versão nova pode ter outro texto nas mesmas linhas que você ou a Professor Mari alterou. O aplicativo diz então quais são os arquivos e não aplica nada. Marinara roda a versão embutida, o modo de código-fonte fica desativado, e a sua cópia antiga continua como estava.
+Uma versão nova pode ter outro texto nas mesmas linhas que você ou a Professor Mari alterou. O aplicativo diz então quais são esses arquivos, até dez deles, e não aplica nada. `logs/server.log`, na pasta de dados, lista todos. Marinara roda a versão embutida, o modo de código-fonte fica desativado, e a sua cópia antiga continua como estava.
 
-1. Clique em **Accept** nessa mensagem para continuar sem as mudanças nesses arquivos. Todas as outras mudanças vão junto. Para fazer isso depois, ative o modo de código-fonte de novo. O aplicativo diz quais são os arquivos antes de você aceitar.
+1. Clique em **Accept** nessa mensagem para continuar sem as mudanças nesses arquivos. Todas as outras mudanças vão junto. Para fazer isso depois, ative o modo de código-fonte de novo. O aplicativo mostra os mesmos arquivos antes de você aceitar.
 2. Quando Marinara estiver rodando a partir da cópia nova, peça à Professor Mari para refazer as mudanças que faltam. Ela as encontra na pasta `left-out-changes` da cópia nova, ao lado dos arquivos como eram antes da mudança. **Settings → Advanced → Source mode** mostra onde está essa pasta.
 3. Exclua a pasta `left-out-changes` quando não precisar mais dela.
 

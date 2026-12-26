@@ -251,9 +251,9 @@ Si el modo de código fuente está desactivado, la app no descarga nada después
 
 ### Si un cambio no encaja en la versión nueva
 
-Una versión nueva puede tener otro texto en las mismas líneas que cambiaste tú o Professor Mari. La app dice entonces qué archivos son y no aplica nada. Marinara ejecuta su versión integrada, el modo de código fuente está desactivado y tu copia antigua se queda como estaba.
+Una versión nueva puede tener otro texto en las mismas líneas que cambiaste tú o Professor Mari. La app nombra entonces esos archivos, hasta diez, y no aplica nada. `logs/server.log`, en la carpeta de datos, los nombra todos. Marinara ejecuta su versión integrada, el modo de código fuente está desactivado y tu copia antigua se queda como estaba.
 
-1. Haz clic en **Accept** en ese mensaje para seguir sin los cambios de esos archivos. Todos los demás cambios pasan a la versión nueva. Para hacerlo más tarde, vuelve a activar el modo de código fuente. La app nombra los archivos antes de que aceptes.
+1. Haz clic en **Accept** en ese mensaje para seguir sin los cambios de esos archivos. Todos los demás cambios pasan a la versión nueva. Para hacerlo más tarde, vuelve a activar el modo de código fuente. La app nombra los mismos archivos antes de que aceptes.
 2. Cuando Marinara se ejecute desde la copia nueva, pídele a Professor Mari que vuelva a hacer los cambios que faltan. Los encuentra en la carpeta `left-out-changes` de la copia nueva, junto a los archivos tal como estaban antes del cambio. **Settings → Advanced → Source mode** muestra dónde está esa carpeta.
 3. Borra la carpeta `left-out-changes` cuando ya no la necesites.
 

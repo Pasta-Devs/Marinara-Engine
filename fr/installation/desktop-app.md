@@ -251,9 +251,9 @@ Si le mode code source est désactivé, l'application ne télécharge rien aprè
 
 ### Si une modification ne correspond plus à la nouvelle version
 
-Une nouvelle version peut contenir un autre texte dans les lignes que toi ou Professor Mari avez modifiées. L'application dit alors de quels fichiers il s'agit et ne met rien en place. Marinara exécute sa version intégrée, le mode code source est désactivé, et ton ancienne copie reste telle quelle.
+Une nouvelle version peut contenir un autre texte dans les lignes que toi ou Professor Mari avez modifiées. L'application nomme alors ces fichiers, dix au plus, et ne met rien en place. `logs/server.log`, dans le dossier de données, les nomme tous. Marinara exécute sa version intégrée, le mode code source est désactivé, et ton ancienne copie reste telle quelle.
 
-1. Clique sur **Accept** dans ce message pour continuer sans les modifications de ces fichiers. Toutes les autres suivent. Pour le faire plus tard, réactive le mode code source. L'application nomme les fichiers avant que tu acceptes.
+1. Clique sur **Accept** dans ce message pour continuer sans les modifications de ces fichiers. Toutes les autres suivent. Pour le faire plus tard, réactive le mode code source. L'application nomme les mêmes fichiers avant que tu acceptes.
 2. Quand Marinara s'exécute depuis la nouvelle copie, demande à Professor Mari de refaire les modifications manquantes. Elle les trouve dans le dossier `left-out-changes` de la nouvelle copie, à côté des fichiers tels qu'ils étaient avant la modification. **Settings → Advanced → Source mode** indique où se trouve ce dossier.
 3. Supprime le dossier `left-out-changes` quand tu n'en as plus besoin.
 

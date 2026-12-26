@@ -251,9 +251,9 @@ Jeśli tryb kodu źródłowego jest wyłączony, aplikacja po aktualizacji nicze
 
 ### Gdy zmiana nie pasuje do nowej wersji
 
-Nowa wersja może mieć inny tekst w tych samych wierszach, w których są zmiany twoje lub asystentki Professor Mari. Aplikacja mówi wtedy, które to pliki, i niczego nie wprowadza. Marinara działa w wersji wbudowanej, tryb kodu źródłowego jest wyłączony, a stara kopia zostaje taka, jaka była.
+Nowa wersja może mieć inny tekst w tych samych wierszach, w których są zmiany twoje lub asystentki Professor Mari. Aplikacja wymienia wtedy te pliki, najwyżej dziesięć, i niczego nie wprowadza. Wszystkie są w pliku `logs/server.log` w folderze danych. Marinara działa w wersji wbudowanej, tryb kodu źródłowego jest wyłączony, a stara kopia zostaje taka, jaka była.
 
-1. Kliknij **Accept** w tym komunikacie, żeby kontynuować bez zmian w tych plikach. Wszystkie pozostałe zmiany przechodzą do nowej wersji. Żeby zrobić to później, włącz ponownie tryb kodu źródłowego. Aplikacja wymienia te pliki, zanim się zgodzisz.
+1. Kliknij **Accept** w tym komunikacie, żeby kontynuować bez zmian w tych plikach. Wszystkie pozostałe zmiany przechodzą do nowej wersji. Żeby zrobić to później, włącz ponownie tryb kodu źródłowego. Aplikacja wymienia te same pliki, zanim się zgodzisz.
 2. Gdy Marinara działa z nowej kopii, poproś asystentkę Professor Mari o ponowne wprowadzenie brakujących zmian. Znajdzie je w folderze `left-out-changes` nowej kopii, obok plików w postaci sprzed zmiany. **Settings → Advanced → Source mode** pokazuje, gdzie jest ten folder.
 3. Usuń folder `left-out-changes`, gdy nie jest już potrzebny.
 
