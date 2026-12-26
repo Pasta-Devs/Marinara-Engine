@@ -349,7 +349,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
     [
       "DR9",
       "Video clips in replies",
-      "roleplay/getting-started.md",
+      "roleplay/commands.md",
       "Video clips",
       "",
       "With [video: …] a character asks for a short clip of a key moment instead of a still picture, when the moment is about motion. Needs Illustrator with a video connection.",
@@ -387,7 +387,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
     [
       "DG3",
       "Game memory",
-      "agents/memory.md",
+      "agents/advanced-memory.md",
       "In Game Mode",
       "",
       "How Advanced Memory carries scenes across sessions, so a long campaign remembers its past.",
@@ -610,7 +610,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
     [
       "DL7",
       "Activation stats",
-      "configuration/features.md",
+      "settings/features.md",
       "Lorebook activation stats",
       "",
       "A switch that records which entries actually fired, so the lorebook editor can sort and filter by use. It finds dead entries that never trigger.",
@@ -799,7 +799,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
     [
       "DM8",
       "Recover deleted messages",
-      "configuration/features.md",
+      "settings/features.md",
       "Recover deleted chat messages",
       "",
       "A switch that keeps deleted messages so you can bring them back.",

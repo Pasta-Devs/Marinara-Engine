@@ -379,7 +379,7 @@ assert.equal(isDeveloperOnlyDoc("connections/connecting-to-a-provider.md"), fals
   );
 }
 
-// CA-15: Getting started leads the docs index, then the FAQ and install guides, then the folders.
+// CA-15: Getting started leads the docs index, then the install guide and FAQ, then the folders.
 {
   const order = [
     { dir: "connections", path: "connections/local-model.md" },
@@ -390,7 +390,7 @@ assert.equal(isDeveloperOnlyDoc("connections/connecting-to-a-provider.md"), fals
     .map((entry) => ({ entry, key: docSortKey(entry) }))
     .sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1])
     .map(({ entry }) => entry.path);
-  assert.deepEqual(order, ["home/welcome.md", "FAQ.md", "INSTALLATION.md", "connections/local-model.md"]);
+  assert.deepEqual(order, ["home/welcome.md", "INSTALLATION.md", "FAQ.md", "connections/local-model.md"]);
 }
 
 // A heading match is a tier of its own: no amount of text outranks it. The title's phrase is read as the query's.

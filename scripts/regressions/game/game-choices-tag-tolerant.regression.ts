@@ -1,8 +1,8 @@
 // QC7 p11-04: a Game Master's `[choices: …]` tag is read and stripped the same way, so the narration never shows it
 // as raw `"A" | "B"` text, whatever stray brackets, apostrophes or curly quotes surround it.
 import assert from "node:assert/strict";
-import { parseGmTags, stripGmTags } from "../../../packages/client/src/lib/game-tag-parser.js";
-import { stripChoicesTags } from "../../../packages/shared/src/index.js";
+import { parseGmTags } from "../../../packages/client/src/lib/game-tag-parser.js";
+import { stripChoicesTags, stripGmTags } from "../../../packages/shared/src/index.js";
 
 const cases: Array<{ text: string; choices: string[] }> = [
   { text: `The gate creaks open.\n[choices: "Enter" | "Wait" | "Leave"]`, choices: ["Enter", "Wait", "Leave"] },

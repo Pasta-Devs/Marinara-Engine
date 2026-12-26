@@ -501,7 +501,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       "A Roleplay command for secrets: only the character it names, and the narrator, get the text. Turn it on in Chat settings › Agents › Commands.",
     sillyTavern: [],
     plain: ["whisper", "secret message", "private aside"],
-    guide: "roleplay/getting-started.md#whispers-and-secrets",
+    guide: "roleplay/commands.md#whispers-and-secrets",
   }),
   feature({
     id: "interruptions",
@@ -510,7 +510,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       "A Roleplay command that lets a character cut off the latest message when it fits. Turn it on in Chat settings › Agents › Commands.",
     sillyTavern: [],
     plain: ["interruption", "interrupt"],
-    guide: "roleplay/getting-started.md#character-interruptions",
+    guide: "roleplay/commands.md#character-interruptions",
   }),
   feature({
     id: "htmlArtifacts",
@@ -519,7 +519,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       "A Roleplay command for in-world objects, such as a spellbook page, a sign or a terminal readout. Turn it on in Chat settings › Agents › Commands.",
     sillyTavern: [],
     plain: ["html artifact", "html", "artifact"],
-    guide: "roleplay/getting-started.md#artifacts-on-demand",
+    guide: "roleplay/commands.md#artifacts-on-demand",
   }),
   feature({
     id: "personalNotes",
@@ -528,7 +528,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       "A Roleplay command for notes only the narrator gets, written in your own message. Turn it on in Chat settings › Agents › Commands.",
     sillyTavern: [],
     plain: ["personal note"],
-    guide: "roleplay/getting-started.md#your-private-notes",
+    guide: "roleplay/commands.md#your-private-notes",
   }),
   feature({
     id: "exportChat",
