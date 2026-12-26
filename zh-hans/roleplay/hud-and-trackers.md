@@ -2,7 +2,7 @@
 
 在 Roleplay(角色扮演) 聊天里，HUD(抬头显示) 实时显示故事的细节：时间、天气、谁在场、你的属性、物品和任务。任何值都可以手动修正，也可以锁定某个值，让 AI 不再改动它，还可以随时重跑某个追踪器。
 
-这些值来自追踪器智能体。智能体是跟着回复一起运行的帮手。追踪器智能体盯着故事，在每条消息之后更新 HUD 的一部分。只有对应的智能体在这个聊天里开启，小组件才会显示。
+这些值来自追踪器智能体。智能体是跟着回复一起运行的帮手。追踪器智能体盯着故事，在每条消息之后更新 HUD 的一部分。只有对应的智能体，或更新同一追踪器的[自定义智能体](../agents/custom-agents.md)在这个聊天里开启，小组件才会显示。
 
 ## 开启 HUD
 
@@ -28,6 +28,8 @@
 
 两者同一时间只会用一个。见 [Tracker Panel](#the-tracker-panel) 和 [Trackers 窗口](#the-trackers-window)。
 
+<a id="the-hud-widgets"></a>
+
 ## HUD 小组件
 
 | 小组件 | 需要的智能体 | 显示内容 |
@@ -43,6 +45,8 @@
 **Inventory**(物品栏) 小组件来自 **Persona Stats** 智能体，所以开启它就能同时得到这两个。**Inventory Tracker** 是独立的。它把条目分成 **Currencies**、**Equipped** 和 **Inventory** 三组，已装备的装具绝不会列两次。
 
 每个条目都是一个小胶囊。数量只有大于 1 时才显示成 `×4`。要修改数量为 1 的条目，打开添加模式或锁定模式：两者都会在每个条目上显示数量控件。添加模式就是 Tracker Panel 顶栏里的 **+** 按钮。[锁定模式](#lock-mode)见下文。
+
+没有表中的智能体，[自定义智能体](../agents/custom-agents.md#what-a-tracker-agent-may-return)也能让小组件显示出来。显示哪一个由它的 **Result Type**(结果类型) 决定。**Game State** 对应 **World State**。**Persona Stats**、**Character Tracker**、**Inventory Tracker** 和 **Custom Tracker** 对应同名智能体的小组件。
 
 **Present Characters** 最多显示 3 个角色 emoji，外加一个“+N”计数。**Inventory** 和 **Custom Tracker** 会把各自的条目逐条轮播。
 
@@ -81,7 +85,7 @@
 
 ## 重跑某个追踪器
 
-想让追踪器现在就更新，而不是等下一条消息，点击它里面的圆形箭头按钮。它只针对最新的回合重跑这一个追踪器。提示文字会写明是哪个追踪器，比如 **Re-run world state tracker only**。
+想让追踪器现在就更新，而不是等下一条消息，点击它里面的圆形箭头按钮。它只针对最新的回合重跑这一个追踪器。提示文字会写明是哪个追踪器，比如 **Re-run world state tracker only**。只由自定义智能体更新的追踪器没有这个按钮。
 
 想让某个追踪器只在你要求时运行，打开 **Chat Settings → Agents → Trackers Control**(聊天设置 → 智能体 → 追踪器控制)，在 **Individual tracker schedule**(单独的追踪器运行计划) 下开启这个追踪器。手动追踪器不会在每次回复之后运行。
 
@@ -130,7 +134,7 @@ Chat Settings 里的 **Reset View**(重置视图) 会清除保存的排列，再
 - 锁图标进入锁定模式。自定义字段和内置字段遵循同样的锁定行为。
 - 带斜杠的眼睛图标进入隐藏模式。在角色卡上选择 **Mood**、**Look**、**Outfit** 或 **Thoughts**。被隐藏的字段会从 Tracker Panel 和 HUD 中消失、内容被清空，并保持锁定，所以智能体不会再往里填内容。再次进入隐藏模式，可以把它以空字段的形式显示回来。如果想让追踪器在所有聊天中都不再为任何角色写入某个字段，请在 [Character Tracker](../agents/built-in-agents.md#character-tracker) 设置的 **Character fields**(角色字段) 中关闭它。
 
-智能体会更新你自定义字段的值。它们绝不会删除你建的字段。
+智能体会更新你自定义字段的值。智能体在回答的 `removed` 里写出名称，也可以删除世界字段或 **Custom Tracker** 字段。想保留某个字段，请[锁定它](#lock-mode)。
 
 ### 生成新肖像
 

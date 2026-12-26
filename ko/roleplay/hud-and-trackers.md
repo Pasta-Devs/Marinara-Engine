@@ -2,7 +2,7 @@
 
 HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시간 세부 정보를 보여 줍니다. 시간, 날씨, 등장 캐릭터, 내 능력치, 소지품, 퀘스트입니다. 어떤 값이든 직접 고칠 수 있고, 값을 잠가 AI가 더 이상 바꾸지 못하게 하거나, 필요할 때 트래커를 다시 실행할 수 있습니다.
 
-값은 트래커 에이전트가 만들어 냅니다. 에이전트는 답변과 나란히 실행되는 보조 기능입니다. 트래커 에이전트는 이야기를 지켜보다가 메시지마다 HUD의 한 부분을 갱신합니다. 위젯은 해당 에이전트가 그 채팅에서 켜져 있을 때만 나타납니다.
+값은 트래커 에이전트가 만들어 냅니다. 에이전트는 답변과 나란히 실행되는 보조 기능입니다. 트래커 에이전트는 이야기를 지켜보다가 메시지마다 HUD의 한 부분을 갱신합니다. 위젯은 해당 에이전트나 같은 트래커를 갱신하는 [사용자 지정 에이전트](../agents/custom-agents.md)가 그 채팅에서 켜져 있을 때만 나타납니다.
 
 ## HUD 켜기
 
@@ -28,6 +28,8 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 
 한 번에 둘 중 하나만 사용합니다. [Tracker Panel](#the-tracker-panel)과 [Trackers 창](#the-trackers-window)을 참고하세요.
 
+<a id="the-hud-widgets"></a>
+
 ## HUD 위젯
 
 | 위젯 | 필요한 에이전트 | 표시 내용 |
@@ -43,6 +45,8 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 **Inventory** 위젯은 **Persona Stats** 에이전트가 채우므로, 그 에이전트를 켜면 두 위젯이 함께 나옵니다. **Inventory Tracker**는 별개입니다. 항목을 **Currencies**(화폐), **Equipped**(장착됨), **Inventory** 세 그룹으로 관리하며, 착용 중인 장비를 두 번 나열하지 않습니다.
 
 항목은 저마다 작은 알약 모양으로 표시됩니다. 수량은 2 이상일 때만 `×4`처럼 표시됩니다. 수량이 1인 항목을 바꾸려면 추가 모드나 잠금 모드를 켜세요. 둘 다 모든 항목에 수량 조절 칸을 표시합니다. 추가 모드는 Tracker Panel 머리글의 **+** 버튼입니다. [잠금 모드](#lock-mode)는 아래에서 설명합니다.
+
+[사용자 지정 에이전트](../agents/custom-agents.md#what-a-tracker-agent-may-return)는 표에 있는 에이전트 없이도 위젯을 표시할 수 있습니다. 어떤 위젯인지는 **Result Type**(결과 유형)이 정합니다. **Game State**는 **World State**를 표시합니다. **Persona Stats**, **Character Tracker**, **Inventory Tracker**, **Custom Tracker**는 같은 이름의 에이전트가 쓰는 위젯을 표시합니다.
 
 **Present Characters**는 캐릭터 이모지를 최대 3개까지 보여 주고 나머지는 "+N"으로 셉니다. **Inventory**와 **Custom Tracker**는 항목을 하나씩 번갈아 보여 줍니다.
 
@@ -81,7 +85,7 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 
 ## 트래커 다시 실행하기
 
-다음 메시지를 기다리지 않고 트래커를 바로 갱신하려면 트래커 안의 원형 화살표 버튼을 클릭하세요. 가장 최근 턴에 대해 그 트래커만 다시 실행합니다. 툴팁에는 **Re-run world state tracker only**(월드 트래커만 재실행)처럼 트래커 이름이 들어갑니다.
+다음 메시지를 기다리지 않고 트래커를 바로 갱신하려면 트래커 안의 원형 화살표 버튼을 클릭하세요. 가장 최근 턴에 대해 그 트래커만 다시 실행합니다. 툴팁에는 **Re-run world state tracker only**(월드 트래커만 재실행)처럼 트래커 이름이 들어갑니다. 사용자 지정 에이전트만 갱신하는 트래커에는 이 버튼이 없습니다.
 
 요청할 때만 트래커가 실행되게 하려면 **Chat Settings → Agents → Trackers Control**(채팅 설정 → 에이전트 → 트래커 제어)을 열고 **Individual tracker schedule**(개별 트래커 스케줄)에서 그 트래커를 켜세요. 수동 트래커는 답변마다 실행되지 않습니다.
 
@@ -130,7 +134,7 @@ Chat Settings의 **Reset View**(보기 초기화)는 저장된 배치를 지우�
 - 자물쇠 아이콘은 잠금 모드로 들어갑니다. 사용자 지정 필드도 기본 필드와 똑같이 잠깁니다.
 - 사선이 그어진 눈 아이콘은 숨김 모드로 들어갑니다. 캐릭터 카드에서 **Mood**, **Look**, **Outfit**, **Thoughts**(생각) 중 하나를 고르세요. 숨긴 필드는 Tracker Panel과 HUD에서 사라지고, 값이 비워지며, 에이전트가 다시 채우지 않도록 잠긴 상태로 남습니다. 숨김 모드로 다시 들어가면 빈 필드로 다시 표시할 수 있습니다. 모든 채팅의 모든 캐릭터에서 트래커가 특정 필드를 쓰지 못하게 하려면 [Character Tracker](../agents/built-in-agents.md#character-tracker) 설정의 **Character fields**(캐릭터 필드)에서 해당 필드를 끄세요.
 
-에이전트는 사용자 지정 필드의 값을 갱신합니다. 직접 만든 필드를 지우지는 않습니다.
+에이전트는 사용자 지정 필드의 값을 갱신합니다. 에이전트는 답의 `removed`에 이름을 적어 세계 필드나 **Custom Tracker** 필드를 삭제할 수도 있습니다. 필드를 지키려면 [잠그세요](#lock-mode).
 
 ### 새 초상화 만들기
 

@@ -2,7 +2,7 @@
 
 O HUD (heads-up display) mostra detalhes atuais da história em um chat de Roleplay: a hora, o clima, quem está presente, os seus atributos, os seus itens e as suas missões. Você pode corrigir qualquer valor na mão, bloquear um valor para que a IA pare de mudá-lo e executar um tracker de novo quando quiser.
 
-Os valores vêm dos agentes de tracker. Um agente é um ajudante que roda junto com as respostas. Um agente de tracker acompanha a história e atualiza uma parte do HUD depois de cada mensagem. Um widget só aparece quando o agente dele está ativado no chat.
+Os valores vêm dos agentes de tracker. Um agente é um ajudante que roda junto com as respostas. Um agente de tracker acompanha a história e atualiza uma parte do HUD depois de cada mensagem. Um widget só aparece quando está ativado no chat o agente dele, ou um [agente personalizado](../agents/custom-agents.md) que atualiza o mesmo tracker.
 
 ## Ativar o HUD
 
@@ -28,6 +28,8 @@ No computador, os mesmos trackers aparecem em um de dois lugares:
 
 Você usa só um dos dois de cada vez. Veja [O Tracker Panel](#the-tracker-panel) e [A janela Trackers](#the-trackers-window).
 
+<a id="the-hud-widgets"></a>
+
 ## Os widgets do HUD
 
 | Widget | Precisa deste agente | Mostra |
@@ -43,6 +45,8 @@ Você usa só um dos dois de cada vez. Veja [O Tracker Panel](#the-tracker-panel
 O widget **Inventory** vem do agente **Persona Stats**, então ative esse agente para ter os dois. O **Inventory Tracker** é separado. Ele mantém as entradas em três grupos, **Currencies**, **Equipped** e **Inventory**, e nunca lista o equipamento em uso duas vezes.
 
 Cada entrada é uma pequena pílula. A quantidade só aparece, como `×4`, quando é maior que um. Para mudar uma quantidade que é um, ative o modo de adição ou o modo de bloqueio: os dois mostram o controle de quantidade em todas as entradas. O modo de adição é o botão **+** no cabeçalho do Tracker Panel. O [modo de bloqueio](#lock-mode) é explicado abaixo.
+
+Um [agente personalizado](../agents/custom-agents.md#what-a-tracker-agent-may-return) pode mostrar um widget sem o agente da tabela. O **Result Type** (tipo de resultado) dele decide qual. **Game State** mostra **World State**. **Persona Stats**, **Character Tracker**, **Inventory Tracker** e **Custom Tracker** mostram o widget do agente com o mesmo nome.
 
 **Present Characters** mostra até três emojis de personagem, mais uma contagem "+N". **Inventory** e **Custom Tracker** mostram as entradas uma de cada vez.
 
@@ -81,7 +85,7 @@ Quando um personagem secundário que o tracker acompanha ganha seu próprio card
 
 ## Executar um tracker de novo
 
-Para atualizar um tracker agora em vez de esperar a próxima mensagem, clique no botão de seta circular dentro dele. Ele executa de novo só aquele tracker no turno mais recente. A dica traz o nome do tracker, por exemplo **Re-run world state tracker only**.
+Para atualizar um tracker agora em vez de esperar a próxima mensagem, clique no botão de seta circular dentro dele. Ele executa de novo só aquele tracker no turno mais recente. A dica traz o nome do tracker, por exemplo **Re-run world state tracker only**. Um tracker que só um agente personalizado atualiza não tem esse botão.
 
 Para que um tracker rode só quando você pedir, abra **Chat Settings → Agents → Trackers Control** e ative o tracker em **Individual tracker schedule** (programação individual dos trackers). Um tracker manual não roda depois de cada resposta.
 
@@ -130,7 +134,7 @@ Os botões no cabeçalho do painel mudam a estrutura do tracker:
 - O ícone de cadeado entra no modo de bloqueio. Os campos personalizados seguem o mesmo comportamento de bloqueio dos campos nativos.
 - O ícone de olho riscado entra no modo de ocultação. Escolha **Mood**, **Look**, **Outfit** ou **Thoughts** em um cartão de personagem. Um campo oculto desaparece do Tracker Panel e do HUD, é limpo e continua bloqueado, para que os agentes não o preencham de novo. Entre de novo no modo de ocultação para mostrá-lo como um campo vazio. Para impedir que o tracker escreva um campo para todos os personagens em todos os chats, desative-o em **Character fields** (campos de personagem) nas configurações do [Character Tracker](../agents/built-in-agents.md#character-tracker).
 
-Os agentes atualizam os valores dos seus campos personalizados. Eles nunca excluem um campo que você criou.
+Os agentes atualizam os valores dos seus campos personalizados. Um agente também pode excluir um campo de mundo ou um campo do **Custom Tracker** ao citar o nome dele em `removed` na resposta. Para manter um campo, [bloqueie-o](#lock-mode).
 
 ### Criar um retrato novo
 

@@ -132,10 +132,11 @@ Pour remplacer tous les champs, renvoie une liste. Après cette réponse, il ne 
 
 Quand rien n'a changé, l'agent peut renvoyer `{}`.
 
-- **Noms** : Marinara retrouve un champ par son nom. Les majuscules et les espaces en trop ne comptent pas. Un champ sans nom est ignoré. Une liste complète enregistre chaque nom tel que l'agent l'a écrit : demande donc les noms exacts.
-- **Valeurs** : écris chaque valeur entre guillemets, les nombres aussi : `"10"`, pas `10`. Sans eux, le modèle principal voit une valeur vide.
+- **Noms** : Marinara retrouve un champ par son nom. Les majuscules et les espaces en trop ne comptent pas. Un champ sans nom est ignoré. Une liste complète enregistre chaque nom tel que l'agent l'a écrit, sauf pour un champ qui a un verrou : demande donc les noms exacts.
+- **Valeurs** : écris le texte entre guillemets. Un nombre fonctionne avec ou sans : Marinara enregistre `10` comme le texte `"10"`.
 - **Verrous** : une valeur [verrouillée](../roleplay/hud-and-trackers.md#lock-mode) reste telle quelle. Ni `removed` ni une liste sans le champ ne la suppriment. C'est pareil pour tous les types de résultat de tracker.
-- **Phase** : choisis **Parallel** ou **Post-Processing**. Marinara n'enregistre pas le résultat de tracker d'un agent en **Pre-Generation**.
+- **Phase** : choisis **Parallel** ou **Post-Processing**. Marinara n'enregistre pas le résultat de tracker d'un agent en **Pre-Generation**, et l'éditeur affiche une note quand tu combines les deux.
+- **Où ça s'affiche** : en Roleplay, ce que l'agent enregistre s'affiche dans le [HUD](../roleplay/hud-and-trackers.md#the-hud-widgets) et entre dans le prompt principal. Tu n'as pas besoin du tracker téléchargeable correspondant. Tu peux y modifier et verrouiller les valeurs. Pour **Persona Stats**, les interrupteurs **Persona fields** de l'agent lui-même décident de ce qui s'affiche tant que l'agent téléchargeable **Persona Stats** est désactivé.
 
 Les autres types fonctionnent de la même façon, avec ces différences :
 
