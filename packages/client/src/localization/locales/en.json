@@ -10128,6 +10128,7 @@
   "ui.agents.agenteditor.customModeWillSearchTheFolderSelectedFromThis": "Custom mode will search the folder selected from this device.",
   "ui.agents.agenteditor.customMusicLibrary": "Custom Music Library",
   "ui.agents.agenteditor.customOverride": "Custom override",
+  "ui.agents.agenteditor.customTrackerResultDescription": "Expects JSON with \"fields\" as { \"updates\": [...], \"removed\": [...] } to keep fields left out, or as an array to replace them all.",
   "ui.agents.agenteditor.decreaseTriggerCadence": "Decrease trigger cadence",
   "ui.agents.agenteditor.defaultClickCopyDefaultToEditToCustomize": "Default — click \"Copy default to edit\" to customize",
   "ui.agents.agenteditor.defaultCustomFields": "Default custom fields",
