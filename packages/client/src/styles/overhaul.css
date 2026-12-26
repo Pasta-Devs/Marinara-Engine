@@ -2585,6 +2585,17 @@
   border-bottom: 1px solid color-mix(in srgb, var(--ov-line) 55%, transparent);
   border-radius: 0;
 }
+/* A note in a filled box of its own (the desktop app's update note, Source mode) is no row: it keeps the box's
+   padding and corners, or its text touches the box's edge. */
+[data-ov-settings-sections]
+  section[id^="settings-section-"]
+  > div:last-child
+  > .flex-col
+  > div.rounded-lg.ring-1.bg-\[var\(--secondary\)\] {
+  padding: 0.5rem 0.625rem;
+  border-bottom: 0;
+  border-radius: 0.5rem;
+}
 /* A row that holds a toggle with a note under it (Effects > Dynamic weather effects): the row pads it, so the
    toggle's own padding would push its label 4px right of the rows around it (QC Nov 28 p3-P7). */
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > .flex-col > .p-1\.5 {
