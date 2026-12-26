@@ -11,24 +11,79 @@ import { pipeline } from "node:stream/promises";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { sha256Hex } from "../../utils/sha256.js";
 import { buildBackupRestoreNotes } from "../../services/backup/profile-archive-rules.js";
 import { isTemporaryFile, renameWithRetry } from "../atomic-write.js";
 import { isMessageIndexCacheFile } from "../message-index-cache.js";
 import { DATA_FOLDERS, isWriterLeaseFolder } from "../data-layout.js";
 import { flushDirectory, flushFile } from "../durable-file.js";
 import { isMissing } from "../folder-file-store.js";
+import { hostName } from "../host-machine.js";
+import { processIsAlive } from "../session-postmortem.js";
 import { getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 import { BACKUP_DIRS, copyPersistedEncryptionKey, resolveBackupDir, writeNativeProfileZip } from "./profile-archive.js";
 import { PRIVATE_FILE_MODE } from "./stored-zip.js";
 
+export const BACKUP_DOWNLOAD_PREFIX = "marinara-backup-download-";
+export const PROFILE_EXPORT_PREFIX = "marinara-profile-export-";
+
+/** This computer or container, in the name of a temporary folder: containers can share one, and count processes apart. */
+const HOST_MARK = sha256Hex(hostName()).slice(0, 8);
+/**
+ * A prepared download's temporary folder: its prefix, the process that made it and where that runs, and mkdtemp's six
+ * letters. Versions up to 2.5.4 left the two in the middle out.
+ */
+const DOWNLOAD_FOLDER = new RegExp(
+  `^(?:${BACKUP_DOWNLOAD_PREFIX}|${PROFILE_EXPORT_PREFIX})(?:(\\d+)-([0-9a-f]{8})-)?[A-Za-z0-9]{6}$`,
+  "u",
+);
+/** The temporary folders this run made. A clean-up takes none of them. */
+const foldersOfThisRun = new Set<string>();
+
 /** A new temporary folder named from `prefix`, and the path of `fileName` inside it. */
 export async function createTemporaryArchivePath(prefix: string, fileName: string) {
-  const dir = await mkdtemp(join(tmpdir(), prefix));
+  const dir = await mkdtemp(join(tmpdir(), `${prefix}${process.pid}-${HOST_MARK}-`));
+  foldersOfThisRun.add(basename(dir));
   return { dir, path: join(dir, fileName) };
 }
 
 export function removeTemporaryFolder(dirPath: string): Promise<void> {
   return rm(dirPath, { recursive: true, force: true });
+}
+
+/**
+ * Deletes the prepared downloads an earlier run left in the temporary folder: a server that is killed or crashes can't
+ * delete them itself, and each can be as large as the whole library (#11731). It takes only a folder, never a link, that
+ * has a name made here and belongs to this account. While the process in the name runs, a second Engine may be writing
+ * it. When that can't be asked, because the name has none or another computer or container made it, the folder goes a
+ * day after its last change: a finished download is given up after an hour.
+ */
+export async function removeLeftoverDownloads(): Promise<void> {
+  const parent = tmpdir();
+  const names = await readdir(parent).catch((error: unknown) => {
+    logger.warn(error, "[backup] Could not look for downloads an earlier run left");
+    return [];
+  });
+  for (const name of names) {
+    const made = DOWNLOAD_FOLDER.exec(name);
+    if (!made || foldersOfThisRun.has(name)) continue;
+    const path = join(parent, name);
+    try {
+      const folder = await lstat(path);
+      if (!folder.isDirectory() || (process.getuid && folder.uid !== process.getuid())) continue;
+      const pid = Number(made[1]);
+      const inUse =
+        made[2] === HOST_MARK
+          ? // A restarted container often gives the server the same process id again.
+            pid !== process.pid && processIsAlive(pid)
+          : Date.now() - folder.mtimeMs < 24 * 60 * 60 * 1_000;
+      if (inUse) continue;
+      await removeTemporaryFolder(path);
+      logger.info("[backup] Removed %s, a download an earlier run left", name);
+    } catch (error) {
+      if (!isMissing(error)) logger.warn(error, "[backup] Could not remove %s, a download an earlier run left", name);
+    }
+  }
 }
 
 export async function archiveFileSize(archivePath: string): Promise<number> {
