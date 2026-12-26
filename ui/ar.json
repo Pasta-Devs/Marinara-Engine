@@ -12670,7 +12670,7 @@
   "ui.chat.memoryrecallmemoriesmodal.memoryRecallImportFilesMustBeValue1OrSmaller": "يجب أن يكون حجم ملفات استيراد استرجاع الذاكرة {{value1}} أو أقل.",
   "ui.chat.memoryrecallmemoriesmodal.nonEnglishNotice": "لا تبدو هذه الذكريات مكتوبة بالإنجليزية. بحث Marinara الخاص، الذي يبحث عنها حسب المعنى حاليا، مدرب على نصوص إنجليزية، لذا قد يفوته بعض الذكريات. يفهم نموذج التضمين المدمج Qwen3-Embedding-0.6B أكثر من 100 لغة: نزله واختره هناك.",
   "ui.chat.memoryrecallmemoriesmodal.noNewRecallMemoriesWereImported": "لم تُستورد أي ذكريات استرجاع جديدة.",
-  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "لم تُنشأ أي ذكريات استرجاع لهذه الدردشة بعد. ينشئها Marinara بعد التوليد في مجموعات من 5 رسائل.",
+  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "لم تُنشأ أي ذكريات استرجاع لهذه الدردشة بعد. ما دام استرجاع الذاكرة مفعّلًا، ينشئها Marinara في الخلفية في مجموعات من 5 رسائل.",
   "ui.chat.memoryrecallmemoriesmodal.openBuiltinEmbeddings": "فتح نموذج التضمين المدمج",
   "ui.chat.memoryrecallmemoriesmodal.rebuildMemoriesFromCurrentChatMessages": "إعادة بناء الذكريات من رسائل الدردشة الحالية",
   "ui.chat.memoryrecallmemoriesmodal.removeAllRecallMemoriesForThisChatThisDoes": "هل تريد إزالة كل ذكريات الاسترجاع لهذه الدردشة؟ لا يحذف هذا رسائل الدردشة.",

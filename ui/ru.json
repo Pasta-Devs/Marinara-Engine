@@ -12658,7 +12658,7 @@
   "ui.chat.memoryrecallmemoriesmodal.memoryRecallImportFilesMustBeValue1OrSmaller": "Файлы импорта Memory Recall должны быть не больше {{value1}}.",
   "ui.chat.memoryrecallmemoriesmodal.nonEnglishNotice": "Похоже, эти воспоминания написаны не на английском. Собственный поиск Marinara, который сейчас находит их по смыслу, обучен на английских текстах, поэтому может пропускать некоторые воспоминания. Встроенная модель эмбеддингов Qwen3-Embedding-0.6B понимает более 100 языков: скачайте ее и выберите там.",
   "ui.chat.memoryrecallmemoriesmodal.noNewRecallMemoriesWereImported": "Новых воспоминаний для извлечения не импортировано.",
-  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "Для этого чата еще не создано воспоминаний для извлечения. Marinara создает их после генерации группами по 5 сообщений.",
+  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "Для этого чата еще не создано воспоминаний для извлечения. Пока извлечение воспоминаний включено, Marinara создает их в фоне группами по 5 сообщений.",
   "ui.chat.memoryrecallmemoriesmodal.openBuiltinEmbeddings": "Открыть встроенную модель эмбеддингов",
   "ui.chat.memoryrecallmemoriesmodal.rebuildMemoriesFromCurrentChatMessages": "Пересобрать воспоминания из текущих сообщений чата",
   "ui.chat.memoryrecallmemoriesmodal.removeAllRecallMemoriesForThisChatThisDoes": "Удалить все воспоминания для извлечения из этого чата? Сообщения чата не удаляются.",

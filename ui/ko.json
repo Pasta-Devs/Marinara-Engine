@@ -13060,7 +13060,7 @@
   "ui.chat.memoryrecallmemoriesmodal.memoryRecallImportFilesMustBeValue1OrSmaller": "기억 회상 가져오기 파일은 {{value1}} 이하여야 합니다.",
   "ui.chat.memoryrecallmemoriesmodal.nonEnglishNotice": "이 기억은 영어로 작성되지 않은 것 같습니다. 현재 의미를 바탕으로 기억을 찾는 Marinara 자체 검색은 영어 텍스트로 학습되어 일부 기억을 놓칠 수 있습니다. 내장 임베딩 모델 Qwen3-Embedding-0.6B는 100개 이상의 언어를 이해합니다. 다운로드한 뒤 해당 화면에서 선택하세요.",
   "ui.chat.memoryrecallmemoriesmodal.noNewRecallMemoriesWereImported": "새로 가져온 회상 메모리가 없습니다.",
-  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "이 채팅에는 아직 생성된 회상 메모리가 없습니다. Marinara는 생성이 끝날 때마다 메시지를 5개씩 묶어 회상 메모리를 만듭니다.",
+  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "이 채팅에는 아직 생성된 회상 메모리가 없습니다. 기억 회상이 켜져 있는 동안 Marinara가 백그라운드에서 메시지를 5개씩 묶어 회상 메모리를 만듭니다.",
   "ui.chat.memoryrecallmemoriesmodal.openBuiltinEmbeddings": "내장 임베딩 모델 열기",
   "ui.chat.memoryrecallmemoriesmodal.rebuildMemoriesFromCurrentChatMessages": "현재 채팅 메시지로 기억 다시 구축",
   "ui.chat.memoryrecallmemoriesmodal.removeAllRecallMemoriesForThisChatThisDoes": "이 채팅의 모든 회상 메모리를 삭제하시겠습니까? 채팅 메시지는 삭제되지 않습니다.",

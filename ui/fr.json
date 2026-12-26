@@ -12661,7 +12661,7 @@
   "ui.chat.memoryrecallmemoriesmodal.memoryRecallImportFilesMustBeValue1OrSmaller": "Les fichiers d'import Memory Recall doivent faire {{value1}} ou moins.",
   "ui.chat.memoryrecallmemoriesmodal.nonEnglishNotice": "Ces souvenirs ne semblent pas être en anglais. La recherche propre à Marinara, qui les retrouve actuellement par leur sens, a été entraînée sur des textes anglais et risque donc d'en manquer. Le modèle d'embedding intégré Qwen3-Embedding-0.6B comprend plus de 100 langues : télécharge-le et sélectionne-le à cet endroit.",
   "ui.chat.memoryrecallmemoriesmodal.noNewRecallMemoriesWereImported": "Aucun nouveau souvenir de rappel n'a été importé.",
-  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "Aucun souvenir de rappel n'a encore été créé pour ce chat. Marinara les crée après la génération, par groupes de 5 messages.",
+  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "Aucun souvenir de rappel n'a encore été créé pour ce chat. Tant que Memory Recall est activé, Marinara les crée en arrière-plan, par groupes de 5 messages.",
   "ui.chat.memoryrecallmemoriesmodal.openBuiltinEmbeddings": "Ouvrir le modèle d'embedding intégré",
   "ui.chat.memoryrecallmemoriesmodal.rebuildMemoriesFromCurrentChatMessages": "Reconstruire les souvenirs à partir des messages actuels du chat",
   "ui.chat.memoryrecallmemoriesmodal.removeAllRecallMemoriesForThisChatThisDoes": "Retirer tous les souvenirs de rappel de ce chat ? Cela ne supprime pas les messages du chat.",

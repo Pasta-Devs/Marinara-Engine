@@ -27,7 +27,9 @@ Memory Recall arbeitet mit Embeddings. Ein Embedding ist ein numerischer Fingera
 2. Such den Abschnitt **Memory Recall**.
 3. Schalte **Enable Memory Recall** ein.
 
-Die Einstellung gilt pro Chat. In Conversation-Chats ist sie anfangs an, ebenso in Roleplay- oder Game-Chats mit aktiver Szene. In allen anderen Chats ist sie anfangs aus. Schaltest du sie aus, endet der Abruf, gespeicherte Erinnerungen werden aber nicht gelöscht.
+Die Einstellung gilt pro Chat. In Conversation-Chats ist sie anfangs an, ebenso in Roleplay- oder Game-Chats mit aktiver Szene. In allen anderen Chats ist sie anfangs aus.
+
+Solange Memory Recall aus ist, erstellt Marinara für den Chat keine neuen Chunks. Die vorhandenen Chunks bleiben erhalten. Schaltest du es ein, holt Marinara im Hintergrund auf und erstellt Chunks aus den Nachrichten, die in der Zwischenzeit dazugekommen sind. Du kannst weiterchatten. Bei einem langen Chat dauert das einen Moment. Nutzt du für Embeddings ein Konto, werden diese älteren Nachrichten dabei an den Dienst geschickt.
 
 Wenn es nicht funktioniert hat: Memory Recall braucht eine Embedding-Quelle (nächster Abschnitt). Legst du keine fest, nutzt Marinara sein eingebautes Modell, die meisten können diesen Abschnitt also überspringen. Prüf, ob **Memory Recall** überhaupt erscheint. Einige Container-Builds, bekannt als Marinara Lite, schalten es vollständig ab.
 
@@ -92,7 +94,7 @@ Die Live-Vorschau in [Prompt ansehen](../chats/peek-prompt.md) führt Memory Rec
 
 ### Wie sich Memory Recall verhält
 
-- Marinara speichert Chunks im Hintergrund, sobald eine Embedding-Quelle vorhanden ist, auch wenn **Enable Memory Recall** aus ist. Der Schalter steuert nur, ob Erinnerungen in den Prompt eingefügt werden.
+- Marinara erstellt Chunks im Hintergrund nach jeder Antwort, solange **Enable Memory Recall** an ist. Ist es aus, geschieht das nur, wenn der Chat einen [eigenen Agenten](custom-agents.md) nutzt, der **Vectors/embeddings** und die Quelle **Recalled memories** (abgerufene Erinnerungen) hat.
 - Ein Chunk entsteht erst, wenn mindestens 5 neue Nachrichten vorliegen.
 - Schwache Treffer werden übersprungen, der Abruf kann also leer ausgehen, obwohl Erinnerungen vorhanden sind. Für abgerufene Erinnerungen wird nur ein kleiner Teil des Prompts genutzt.
 - Nachdem du das Embedding-Modell gewechselt hast, passen alte Chunks nicht mehr. Bau sie neu auf.
@@ -285,7 +287,7 @@ Advanced Memory Recall ist ein optionaler Modus, der das Live-Verlaufsfenster, K
 | Problem | Lösung |
 | --- | --- |
 | Memory Recall ruft nichts ab | Prüf, ob eine Embedding-Quelle eingerichtet ist. Zeigen die Chunks **Embedding unavailable**, leg ein Modell unter **Semantic search (embeddings)** fest oder nutze das eingebaute Modell. Siehe [Eingebautes Modell einrichten](../connections/local-model.md). |
-| Chunks zeigen **Waiting for vector** | Gib ihnen etwas Zeit. Die Fingerabdrücke entstehen nach den Antworten. |
+| Chunks zeigen **Waiting for vector** | Gib ihnen etwas Zeit. Die Fingerabdrücke entstehen nach den Antworten, solange **Enable Memory Recall** an ist. |
 | Nichts scheint zu passen | Der Abruf ergänzt nur eng passende Erinnerungen. Dass nichts dazukommt, ist normal. |
 | Memory Recall fügt nichts hinzu, solange der Chat kurz ist | Das ist zu erwarten. Der Erinnerungsabruf fügt nur Nachrichten hinzu, die nicht mehr ins Kontextfenster passen. Siehe [Was Memory Recall hinzufügt](#what-memory-recall-adds). |
 | Der Abruf ist nach einem Wechsel des Embedding-Modells schlechter geworden | Nutze das Symbol zum Neuaufbauen in **Memories for This Chat**. |

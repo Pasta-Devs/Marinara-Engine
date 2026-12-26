@@ -27,7 +27,9 @@ Memory Recall 依靠嵌入。嵌入就是把一条消息的含义变成一串数
 2. 找到 **Memory Recall** 一节。
 3. 开启 **Enable Memory Recall**。
 
-这个设置按聊天分别保存。在 Conversation 聊天里，以及已经有活动场景的 Roleplay 或 Game 聊天里，它默认开启；其他聊天默认关闭。关闭它会停止回忆，但不会删除已存的记忆。
+这个设置按聊天分别保存。在 Conversation 聊天里，以及已经有活动场景的 Roleplay 或 Game 聊天里，它默认开启；其他聊天默认关闭。
+
+Memory Recall 关闭期间，Marinara 不会为这个聊天生成新的记忆块，已有的记忆块会保留。开启后，Marinara 会在后台用关闭期间写下的消息补上记忆块。你可以继续聊天。聊天很长时，这需要一点时间。如果你用某个账号来做嵌入，这些旧消息会发送给对应的服务。
 
 如果没有成功：Memory Recall 需要一个嵌入来源（见下一节）。如果你什么都没设，Marinara 会使用它的内置模型，所以多数人可以跳过那一节。另外确认 **Memory Recall** 一节确实出现了。有些容器构建版本叫 Marinara Lite，它们把这个功能完全关闭了。
 
@@ -92,7 +94,7 @@ Memory Recall 只会找回提示词里已放不下的消息。整个聊天都能
 
 ### Memory Recall 的行为细节
 
-- 只要有嵌入来源，Marinara 就会在后台存记忆块，**Enable Memory Recall** 关着也照存。这个开关只决定记忆要不要加进提示词。
+- **Enable Memory Recall** 开启时，Marinara 会在每次回复之后在后台生成记忆块。关闭时，只有聊天用到了同时具备 **Vectors/embeddings**(向量/嵌入) 和 **Recalled memories**(召回的记忆) 来源的[自定义智能体](custom-agents.md)，才会生成。
 - 至少要有 5 条新消息，才会生成一个记忆块。
 - 关系不够近的匹配会被跳过，所以哪怕已经存了记忆，回忆也可能什么都找不到。提示词里只有一小部分留给回忆到的记忆。
 - 换过嵌入模型之后，旧记忆块就对不上了，重建它们。
@@ -283,7 +285,7 @@ Advanced Memory Recall 是一个可选模式，会一起管理当前历史窗口
 | 问题 | 解决办法 |
 | --- | --- |
 | Memory Recall 什么都回忆不出来 | 确认嵌入来源已经配好。如果记忆块显示 **Embedding unavailable**，就设置一个 **Semantic search (embeddings)** 模型，或者使用内置模型。见[内置模型设置](../connections/local-model.md)。 |
-| 记忆块显示 **Waiting for vector** | 稍等一会儿。指纹是在回复之后生成的。 |
+| 记忆块显示 **Waiting for vector** | 稍等一会儿。**Enable Memory Recall** 开启时，指纹是在回复之后生成的。 |
 | 好像没有相关内容 | 回忆只会补进密切相关的记忆。什么都不加是正常的。 |
 | 聊天较短时 Memory Recall 不添加任何内容 | 这是正常的。记忆功能只会添加上下文窗口里已放不下的消息。见 [Memory Recall 会添加什么](#what-memory-recall-adds)。 |
 | 换了嵌入模型后回忆变差了 | 在 **Memories for This Chat** 中使用重建图标。 |

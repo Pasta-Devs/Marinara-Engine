@@ -27,7 +27,9 @@ O Memory Recall usa embeddings. Um embedding é uma impressão digital numérica
 2. Localize a seção **Memory Recall**.
 3. Ative **Enable Memory Recall** (ativar o Memory Recall).
 
-A configuração vale para cada chat. Ela começa ativada nos chats de Conversation e nos chats de Roleplay ou Game que têm uma cena ativa. Nos outros chats, ela começa desativada. Desativá-la interrompe a recuperação, mas não exclui as memórias guardadas.
+A configuração vale para cada chat. Ela começa ativada nos chats de Conversation e nos chats de Roleplay ou Game que têm uma cena ativa. Nos outros chats, ela começa desativada.
+
+Enquanto o Memory Recall está desativado, Marinara não cria blocos novos para o chat. Os blocos que já existem são mantidos. Quando você o ativa, Marinara põe tudo em dia em segundo plano e cria blocos com as mensagens escritas enquanto ele estava desativado. Você pode continuar conversando. Em um chat longo, isso leva um momento. Se você usa uma conta para embeddings, essas mensagens antigas são enviadas a esse serviço.
 
 Se não funcionou: o Memory Recall precisa de uma fonte de embeddings (próxima seção). Se você não definir nenhuma, Marinara usa o modelo embutido, então a maioria das pessoas pode pular essa seção. Confira se a seção **Memory Recall** aparece. Algumas versões em contêiner, conhecidas como Marinara Lite, desativam o recurso por completo.
 
@@ -92,7 +94,7 @@ A prévia ao vivo de [Espiar o prompt](../chats/peek-prompt.md) não executa o M
 
 ### Como o Memory Recall se comporta
 
-- Marinara guarda blocos em segundo plano sempre que existe uma fonte de embeddings, mesmo com **Enable Memory Recall** desativado. O botão liga/desliga só controla se as memórias entram no prompt.
+- Marinara cria blocos em segundo plano depois de cada resposta enquanto **Enable Memory Recall** está ativado. Com ele desativado, só cria blocos quando o chat usa um [agente personalizado](custom-agents.md) que tem **Vectors/embeddings** e a fonte **Recalled memories** (memórias recuperadas).
 - Um bloco só é criado depois de pelo menos 5 mensagens novas.
 - Correspondências fracas são ignoradas, então a recuperação pode não trazer nada mesmo quando existem memórias. Só uma pequena parte do prompt é usada para as memórias recuperadas.
 - Depois que você troca o modelo de embeddings, os blocos antigos deixam de corresponder. Reconstrua-os.
@@ -283,7 +285,7 @@ O Advanced Memory Recall é um modo opcional que gerencia em conjunto a janela d
 | Problema | Solução |
 | --- | --- |
 | O Memory Recall não recupera nada | Confira se há uma fonte de embeddings configurada. Se os blocos mostram **Embedding unavailable**, defina um modelo em **Semantic search (embeddings)** ou use o modelo embutido. Veja [Como configurar o Built-in model](../connections/local-model.md). |
-| Os blocos mostram **Waiting for vector** | Dê tempo a eles. As impressões digitais são criadas depois das respostas. |
+| Os blocos mostram **Waiting for vector** | Dê tempo a eles. As impressões digitais são criadas depois das respostas enquanto **Enable Memory Recall** está ativado. |
 | Nada parece relacionado | A recuperação só acrescenta memórias bem relacionadas. Não acrescentar nada é normal. |
 | Memory Recall não acrescenta nada enquanto o chat é curto | É esperado. A recuperação acrescenta apenas mensagens que não cabem mais na janela de contexto. Veja [O que o Memory Recall acrescenta](#what-memory-recall-adds). |
 | A recuperação piorou depois de trocar de modelo de embeddings | Use o ícone de reconstruir em **Memories for This Chat**. |

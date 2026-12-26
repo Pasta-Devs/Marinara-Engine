@@ -12725,7 +12725,7 @@
   "ui.chat.memoryrecallmemoriesmodal.memoryRecallImportFilesMustBeValue1OrSmaller": "记忆召回导入文件不得超过 {{value1}}。",
   "ui.chat.memoryrecallmemoriesmodal.nonEnglishNotice": "这些记忆似乎不是用英语写的。Marinara 自带的搜索目前按语义查找记忆，但它是用英语文本训练的，因此可能漏掉一些记忆。内置嵌入模型 Qwen3-Embedding-0.6B 能理解 100 多种语言：下载后在那里选用它。",
   "ui.chat.memoryrecallmemoriesmodal.noNewRecallMemoriesWereImported": "未导入新的召回记忆。",
-  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "此聊天尚未创建召回记忆。Marinara 会在生成后每 5 条消息创建一组记忆。",
+  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "此聊天尚未创建召回记忆。记忆召回开启时，Marinara 会在后台每 5 条消息创建一组记忆。",
   "ui.chat.memoryrecallmemoriesmodal.openBuiltinEmbeddings": "打开内置嵌入模型",
   "ui.chat.memoryrecallmemoriesmodal.rebuildMemoriesFromCurrentChatMessages": "根据当前聊天消息重建记忆",
   "ui.chat.memoryrecallmemoriesmodal.removeAllRecallMemoriesForThisChatThisDoes": "要移除此聊天的所有召回记忆吗？这不会删除聊天消息。",

@@ -12661,7 +12661,7 @@
   "ui.chat.memoryrecallmemoriesmodal.memoryRecallImportFilesMustBeValue1OrSmaller": "Pliki importu Memory Recall mogą mieć najwyżej {{value1}}.",
   "ui.chat.memoryrecallmemoriesmodal.nonEnglishNotice": "Te wspomnienia nie wyglądają na zapisane po angielsku. Własna wyszukiwarka Marinara, która obecnie znajduje je po znaczeniu, była trenowana na angielskich tekstach, więc może pomijać część wspomnień. Wbudowany model embeddingów Qwen3-Embedding-0.6B rozumie ponad 100 języków: pobierz go i wybierz w tym miejscu.",
   "ui.chat.memoryrecallmemoriesmodal.noNewRecallMemoriesWereImported": "Nie zaimportowano żadnych nowych wspomnień.",
-  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "Dla tego czatu nie utworzono jeszcze wspomnień. Marinara tworzy je po generowaniu, w grupach po 5 wiadomości.",
+  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "Dla tego czatu nie utworzono jeszcze wspomnień. Gdy przywoływanie pamięci jest włączone, Marinara tworzy je w tle, w grupach po 5 wiadomości.",
   "ui.chat.memoryrecallmemoriesmodal.openBuiltinEmbeddings": "Otwórz wbudowany model embeddingów",
   "ui.chat.memoryrecallmemoriesmodal.rebuildMemoriesFromCurrentChatMessages": "Odbuduj wspomnienia z bieżących wiadomości czatu",
   "ui.chat.memoryrecallmemoriesmodal.removeAllRecallMemoriesForThisChatThisDoes": "Usunąć wszystkie wspomnienia z tego czatu? Nie usuwa to wiadomości czatu.",

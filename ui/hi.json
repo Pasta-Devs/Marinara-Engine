@@ -12658,7 +12658,7 @@
   "ui.chat.memoryrecallmemoriesmodal.memoryRecallImportFilesMustBeValue1OrSmaller": "Memory Recall इंपोर्ट फ़ाइलें {{value1}} या उससे छोटी होनी चाहिए।",
   "ui.chat.memoryrecallmemoriesmodal.nonEnglishNotice": "ये यादें अंग्रेज़ी में नहीं लगतीं। Marinara की अपनी खोज, जो अभी इन्हें अर्थ के आधार पर ढूँढती है, अंग्रेज़ी टेक्स्ट पर ट्रेन की गई थी, इसलिए कुछ यादें छूट सकती हैं। बिल्ट-इन एम्बेडिंग मॉडल Qwen3-Embedding-0.6B 100 से ज़्यादा भाषाएँ समझता है: इसे डाउनलोड करें और वहाँ चुनें।",
   "ui.chat.memoryrecallmemoriesmodal.noNewRecallMemoriesWereImported": "कोई नई रिकॉल याद इंपोर्ट नहीं हुई।",
-  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "इस चैट के लिए अभी कोई रिकॉल याद नहीं बनी है। Marinara इन्हें जेनरेशन के बाद 5 संदेशों के समूहों में बनाता है।",
+  "ui.chat.memoryrecallmemoriesmodal.noRecallMemoriesHaveBeenCreatedForThisChat": "इस चैट के लिए अभी कोई रिकॉल याद नहीं बनी है। मेमोरी रिकॉल चालू रहने पर Marinara इन्हें बैकग्राउंड में 5 संदेशों के समूहों में बनाता है।",
   "ui.chat.memoryrecallmemoriesmodal.openBuiltinEmbeddings": "बिल्ट-इन एम्बेडिंग मॉडल खोलें",
   "ui.chat.memoryrecallmemoriesmodal.rebuildMemoriesFromCurrentChatMessages": "मौजूदा चैट संदेशों से यादें फिर से बनाएँ",
   "ui.chat.memoryrecallmemoriesmodal.removeAllRecallMemoriesForThisChatThisDoes": "इस चैट की सभी रिकॉल यादें हटाएँ? इससे चैट संदेश डिलीट नहीं होते।",
