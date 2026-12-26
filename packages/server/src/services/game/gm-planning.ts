@@ -99,6 +99,8 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     // A scene writes letters and composes songs too, so "Writing ..." counts only when it is about the reply.
     if ((ING_NOUN.test(title) || /^\s*\*\*(?:writ|compos)ing\b/i.test(title)) && !DESK_WORDS.test(`${title} ${body}`))
       break;
+    // A quoted line is somebody speaking, unless the summary is about the writing and quotes its instructions.
+    if (/["“”]/.test(body) && !DESK_WORDS.test(body)) break;
     let end = at;
     if (under.join("").trim()) {
       if (!THOUGHT_START.test(under.join(" ").trim())) break;
