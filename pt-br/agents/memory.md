@@ -29,7 +29,7 @@ O Memory Recall usa embeddings. Um embedding é uma impressão digital numérica
 
 A configuração vale para cada chat. Ela começa ativada nos chats de Conversation e nos chats de Roleplay ou Game que têm uma cena ativa. Nos outros chats, ela começa desativada.
 
-Enquanto o Memory Recall está desativado, Marinara não cria blocos novos para o chat. Os blocos que já existem são mantidos. Quando você o ativa, Marinara põe tudo em dia em segundo plano e cria blocos com as mensagens escritas enquanto ele estava desativado. Você pode continuar conversando. Em um chat longo, isso leva um momento. Se você usa uma conta para embeddings, essas mensagens antigas são enviadas a esse serviço.
+Enquanto o Memory Recall está desativado, Marinara não cria blocos novos para o chat, a menos que um dos agentes personalizados dele os leia. Os blocos que já existem são mantidos. Quando você o ativa, Marinara põe tudo em dia em segundo plano e cria blocos com as mensagens escritas enquanto ele estava desativado. Você pode continuar conversando. Em um chat longo, isso leva um momento. Se você usa uma conta para embeddings, essas mensagens antigas são enviadas a esse serviço.
 
 Se não funcionou: o Memory Recall precisa de uma fonte de embeddings (próxima seção). Se você não definir nenhuma, Marinara usa o modelo embutido, então a maioria das pessoas pode pular essa seção. Confira se a seção **Memory Recall** aparece. Algumas versões em contêiner, conhecidas como Marinara Lite, desativam o recurso por completo.
 

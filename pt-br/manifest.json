@@ -78,8 +78,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "f2041a5294460aed782d4b043e58b44c1c91e85d6773a1fd295dde2ec3fcdf53",
-      "bytes": 31816
+      "sha256": "516bb507ea0c412180ad9f4a5bd5d079285f957e45f722d7ef4f2aa28649ccd4",
+      "bytes": 31872
     },
     {
       "path": "agents/noodle-settings.md",

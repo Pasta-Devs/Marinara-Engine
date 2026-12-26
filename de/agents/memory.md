@@ -29,7 +29,7 @@ Memory Recall arbeitet mit Embeddings. Ein Embedding ist ein numerischer Fingera
 
 Die Einstellung gilt pro Chat. In Conversation-Chats ist sie anfangs an, ebenso in Roleplay- oder Game-Chats mit aktiver Szene. In allen anderen Chats ist sie anfangs aus.
 
-Solange Memory Recall aus ist, erstellt Marinara für den Chat keine neuen Chunks. Die vorhandenen Chunks bleiben erhalten. Schaltest du es ein, holt Marinara im Hintergrund auf und erstellt Chunks aus den Nachrichten, die in der Zwischenzeit dazugekommen sind. Du kannst weiterchatten. Bei einem langen Chat dauert das einen Moment. Nutzt du für Embeddings ein Konto, werden diese älteren Nachrichten dabei an den Dienst geschickt.
+Solange Memory Recall aus ist, erstellt Marinara für den Chat keine neuen Chunks, außer einer seiner eigenen Agenten liest sie. Die vorhandenen Chunks bleiben erhalten. Schaltest du es ein, holt Marinara im Hintergrund auf und erstellt Chunks aus den Nachrichten, die in der Zwischenzeit dazugekommen sind. Du kannst weiterchatten. Bei einem langen Chat dauert das einen Moment. Nutzt du für Embeddings ein Konto, werden diese älteren Nachrichten dabei an den Dienst geschickt.
 
 Wenn es nicht funktioniert hat: Memory Recall braucht eine Embedding-Quelle (nächster Abschnitt). Legst du keine fest, nutzt Marinara sein eingebautes Modell, die meisten können diesen Abschnitt also überspringen. Prüf, ob **Memory Recall** überhaupt erscheint. Einige Container-Builds, bekannt als Marinara Lite, schalten es vollständig ab.
 

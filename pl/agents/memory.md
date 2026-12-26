@@ -29,7 +29,7 @@ Memory Recall korzysta z embeddingów. Embedding to liczbowy odcisk palca znacze
 
 Ustawienie działa osobno dla każdego czatu. Jest domyślnie włączone w czatach Conversation oraz w czatach Roleplay i Game, które mają aktywną scenę. W pozostałych czatach jest domyślnie wyłączone.
 
-Gdy funkcja Memory Recall jest wyłączona, Marinara nie tworzy dla czatu nowych fragmentów. Te, które już istnieją, pozostają. Po włączeniu Marinara nadrabia zaległości w tle i tworzy fragmenty z wiadomości napisanych w czasie, gdy funkcja była wyłączona. Możesz dalej czatować. W długim czacie trwa to chwilę. Jeśli do embeddingów służy konto, te starsze wiadomości trafiają do jego usługi.
+Gdy funkcja Memory Recall jest wyłączona, Marinara nie tworzy dla czatu nowych fragmentów, chyba że czyta je jeden z jego własnych agentów. Te, które już istnieją, pozostają. Po włączeniu Marinara nadrabia zaległości w tle i tworzy fragmenty z wiadomości napisanych w czasie, gdy funkcja była wyłączona. Możesz dalej czatować. W długim czacie trwa to chwilę. Jeśli do embeddingów służy konto, te starsze wiadomości trafiają do jego usługi.
 
 Jeśli to nie zadziałało: Memory Recall potrzebuje źródła embeddingów (następna sekcja). Jeśli żadnego nie ustawisz, Marinara używa swojego wbudowanego modelu, więc większość osób może pominąć tę sekcję. Sprawdź, czy sekcja **Memory Recall** w ogóle się pojawia. Niektóre kontenerowe wersje aplikacji Marinara Engine, znane jako Marinara Lite, całkowicie ją wyłączają.
 
