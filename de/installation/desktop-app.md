@@ -259,7 +259,7 @@ In einer neuen Version kann in den Zeilen, die du oder Professor Mari geändert 
 
 Die App behält auch die alte Kopie mit allen Änderungen, im Ordner `source` neben `desktop-settings.json`. Der Name ihres Ordners enthält die alte Versionsnummer. Du kannst ihn löschen, zusammen mit dem gleichnamigen Ordner, der auf `.tools` endet.
 
-Eine Änderung kann auch passen und trotzdem mit der neuen Version nicht funktionieren. Siehe [Wenn das Bauen fehlschlägt](#if-a-build-fails).
+Eine Änderung kann auch passen und trotzdem mit der neuen Version nicht funktionieren, sodass die neue Kopie sich zuerst nicht bauen lässt oder nicht startet. Dann behält die App die alte Kopie ebenfalls. Siehe [Wenn das Bauen fehlschlägt](#if-a-build-fails).
 
 ### Quellcode-Modus ausschalten
 

@@ -259,7 +259,7 @@ Uma versão nova pode ter outro texto nas mesmas linhas que você ou a Professor
 
 O aplicativo também mantém a cópia antiga com todas as mudanças, na pasta `source`, ao lado de `desktop-settings.json`. O nome da pasta dela tem o número da versão antiga. Você pode excluí-la, junto com a pasta de mesmo nome que termina em `.tools`.
 
-Uma mudança também pode se encaixar e mesmo assim não funcionar com a versão nova. Veja [Se uma compilação falhar](#if-a-build-fails).
+Uma mudança também pode se encaixar e mesmo assim não funcionar com a versão nova, e então a cópia nova não compila ou não inicia de primeira. Nesse caso, o aplicativo também mantém a cópia antiga. Veja [Se uma compilação falhar](#if-a-build-fails).
 
 ### Desativar o modo de código-fonte
 

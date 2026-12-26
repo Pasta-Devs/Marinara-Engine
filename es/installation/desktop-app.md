@@ -259,7 +259,7 @@ Una versión nueva puede tener otro texto en las mismas líneas que cambiaste t�
 
 La app también conserva la copia antigua con todos sus cambios, en la carpeta `source`, junto a `desktop-settings.json`. El nombre de su carpeta lleva el número de la versión antigua. Puedes borrarla, junto con la carpeta del mismo nombre que termina en `.tools`.
 
-Un cambio también puede encajar y aun así no funcionar con la versión nueva. Consulta [Si falla una compilación](#if-a-build-fails).
+Un cambio también puede encajar y aun así no funcionar con la versión nueva, de modo que la copia nueva al principio no se compila o no se inicia. La app conserva entonces también la copia antigua. Consulta [Si falla una compilación](#if-a-build-fails).
 
 ### Desactivar el modo de código fuente
 

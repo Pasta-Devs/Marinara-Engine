@@ -259,7 +259,7 @@ Nowa wersja może mieć inny tekst w tych samych wierszach, w których są zmian
 
 Aplikacja zachowuje też starą kopię ze wszystkimi zmianami, w folderze `source` obok pliku `desktop-settings.json`. Nazwa jej folderu zawiera numer starej wersji. Możesz go usunąć razem z folderem o tej samej nazwie z końcówką `.tools`.
 
-Zmiana może też pasować, a mimo to nie działać z nową wersją. Zobacz [Gdy kompilacja się nie uda](#if-a-build-fails).
+Zmiana może też pasować, a mimo to nie działać z nową wersją, więc nowa kopia początkowo się nie kompiluje albo nie uruchamia. Aplikacja zachowuje wtedy także starą kopię. Zobacz [Gdy kompilacja się nie uda](#if-a-build-fails).
 
 ### Wyłączanie trybu kodu źródłowego
 

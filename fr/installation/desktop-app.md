@@ -259,7 +259,7 @@ Une nouvelle version peut contenir un autre texte dans les lignes que toi ou Pro
 
 L'application garde aussi l'ancienne copie avec toutes ses modifications, dans le dossier `source`, à côté de `desktop-settings.json`. Le nom de son dossier contient l'ancien numéro de version. Tu peux le supprimer, avec le dossier du même nom qui se termine par `.tools`.
 
-Une modification peut aussi correspondre et ne pas fonctionner avec la nouvelle version. Voir [Si la compilation échoue](#if-a-build-fails).
+Une modification peut aussi correspondre et ne pas fonctionner avec la nouvelle version, si bien que la nouvelle copie ne se compile pas ou ne démarre pas au début. L'application garde alors aussi l'ancienne copie. Voir [Si la compilation échoue](#if-a-build-fails).
 
 ### Désactiver le mode code source
 

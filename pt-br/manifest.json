@@ -588,8 +588,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "41bd396757240048197b77421a698ed7e5c34ae33b9d105c9b9a9d3d08013564",
-      "bytes": 24014
+      "sha256": "6b898382c940c4e40034854fd5f2fdcbcbd553842c8ab231174f0c9260218d78",
+      "bytes": 24136
     },
     {
       "path": "installation/ios-pwa.md",
