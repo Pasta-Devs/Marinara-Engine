@@ -4749,7 +4749,9 @@ export const useUIStore = create<UIState>()(
         setImpersonateResult: (v) => set({ impersonateResult: v === "draft" ? "draft" : "post" }),
         setHasMigratedCustomThemesToServer: (v) => set({ hasMigratedCustomThemesToServer: v }),
         clearLegacyCustomThemes: () => set({ customThemes: [], activeCustomTheme: null }),
-        setHasCompletedOnboarding: (v) => set({ hasCompletedOnboarding: v }),
+        // A tour that has ended means the first start is over, also when its language screen never came.
+        setHasCompletedOnboarding: (v) =>
+          set({ hasCompletedOnboarding: v, ...(v && { firstStartLanguage: "done" as const }) }),
         finishFirstStartLanguage: () => set({ firstStartLanguage: "done" }),
         markChatHelpSeen: (mode) =>
           set((state) => {

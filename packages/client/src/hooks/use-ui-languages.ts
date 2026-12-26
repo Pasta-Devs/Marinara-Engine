@@ -24,18 +24,21 @@ export function useDownloadUILanguage() {
 /**
  * Changes the interface's language, for Settings and for the first start's language screen: downloads the pack when it
  * is not installed (or again, with `refresh`) and resolves with the language now in use, which is English when a
- * downloaded pack could not be used. Rejects when the download fails, and changes nothing then.
+ * downloaded pack could not be used. Rejects when the download fails or once `signal` is aborted, and changes nothing
+ * then.
  */
 export function useSelectUILanguage() {
   const setLanguage = useUIStore((state) => state.setLanguage);
   const status = useUILanguages();
   const download = useDownloadUILanguage();
 
-  const selectLanguage = async (selected: string, refresh = false) => {
+  const selectLanguage = async (selected: string, refresh = false, signal?: AbortSignal) => {
     let active = selected;
     if (selected !== "en" && (refresh || !status.data?.installed.includes(selected))) {
       await download.mutateAsync(selected);
+      signal?.throwIfAborted();
       active = await activateLocale(selected, true);
+      signal?.throwIfAborted();
     }
     setLanguage(active);
     return active;

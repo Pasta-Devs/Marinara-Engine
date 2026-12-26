@@ -13,6 +13,8 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surf
 import { Spinner } from "../ui/Spinner";
 
 const TITLE_ID = "first-start-language-title";
+/** After this long, a language that is still on its way can be left for English. */
+const SLOW_AFTER_MS = 5_000;
 
 /** The language saved already, else the first of the device's languages that the app has, else English. */
 function suggestLanguage(saved: string): string {
@@ -29,29 +31,41 @@ export function FirstStartLanguageScreen() {
   const [selected, setSelected] = useState(() => suggestLanguage(useUIStore.getState().language));
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const [slow, setSlow] = useState(false);
+  const attemptRef = useRef<AbortController | null>(null);
   const checkedRef = useRef<HTMLInputElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
   const englishRef = useRef<HTMLButtonElement>(null);
 
   const goOn = async (language: string) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
+    // English needs nothing from the network, so it also ends an attempt that takes too long.
+    if (attemptRef.current && language !== DEFAULT_APP_LANGUAGE) return;
+    attemptRef.current?.abort();
+    const attempt = new AbortController();
+    attemptRef.current = attempt;
     setBusy(true);
     setFailed(false);
+    setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     try {
       // A pack that cannot be used leaves English active. One that was installed already is waited for here, so the
       // tour opens in it.
-      if ((await selectLanguage(language)) !== language || (await activateLocale(language)) !== language) {
+      const active = await selectLanguage(language, false, attempt.signal);
+      if (active !== language || (await activateLocale(language)) !== language) {
         throw new Error(`The language pack for ${language} is not usable`);
       }
-      finish();
+      if (!attempt.signal.aborted) finish();
     } catch (error) {
+      if (attempt.signal.aborted) return;
       console.warn("[localization] Could not start in the chosen language", error);
       setFailed(true);
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      clearTimeout(slowTimer);
+      if (attemptRef.current === attempt) {
+        attemptRef.current = null;
+        setBusy(false);
+        setSlow(false);
+      }
     }
   };
 
@@ -62,7 +76,9 @@ export function FirstStartLanguageScreen() {
   const moveFocus = (event: KeyboardEvent) => {
     if (event.key !== "Tab") return;
     event.preventDefault();
-    const stops = [checkedRef, primaryRef, englishRef].flatMap((ref) => ref.current ?? []);
+    const stops = [checkedRef, primaryRef, englishRef].flatMap((ref) =>
+      ref.current && !ref.current.disabled ? ref.current : [],
+    );
     // A screen reader can focus a language that is not chosen: Tab goes on from there as from the chosen one.
     const at = Math.max(
       0,
@@ -102,7 +118,7 @@ export function FirstStartLanguageScreen() {
                   : "onboarding.language.continue",
             )}
           </button>
-          {failed && (
+          {(failed || slow) && (
             <button
               ref={englishRef}
               type="button"

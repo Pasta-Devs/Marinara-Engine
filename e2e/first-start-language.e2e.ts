@@ -35,7 +35,18 @@ async function openInstall(page: Page, saved: object | null = null) {
       },
     }),
   );
-  return { packs, saved: () => JSON.parse(server.settings || "{}") as Record<string, unknown> };
+  return { server, packs, saved: () => JSON.parse(server.settings || "{}") as Record<string, unknown> };
+}
+
+/** Keeps the requests that `held` names waiting until the answer is called for. */
+async function hold(page: Page, url: string, held: (method: string) => boolean) {
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(url, async (route) => {
+    if (held(route.request().method())) await answered;
+    await route.fallback();
+  });
+  return answer;
 }
 
 test("a new install chooses its language first, and the tour then opens in it", async ({ page }) => {
@@ -136,6 +147,140 @@ test("a failed download keeps English, says so, and can be tried again or left f
   await page.reload();
   await expect(tourOf(page)).toBeVisible();
   await expect(screen).toHaveCount(0);
+});
+
+for (const slow of ["POST", "GET"]) {
+  const what = slow === "POST" ? "download" : "language pack";
+  test(`a ${what} that takes long can be left for English, and changes nothing when it comes @desktop-only`, async ({
+    page,
+  }) => {
+    const { packs, saved } = await openInstall(page);
+    const answer = await hold(page, "**/api/ui-languages/de", (method) => method === slow);
+    await page.goto("/");
+    const screen = screenOf(page);
+    const english = screen.getByRole("button", { name: "Continue in English", exact: true });
+    await screen.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(screen.getByRole("radio", { name: "Deutsch", exact: true })).toBeDisabled();
+    await expect(english).toHaveCount(0);
+    await english.click();
+    const title = tourOf(page).getByRole("heading", { name: "Welcome to Marinara Engine!" });
+    await expect(title).toBeVisible();
+
+    answer();
+    await expect.poll(() => packs.installed.has("de")).toBe(true);
+    await page.waitForTimeout(1_000);
+    await expect(title).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect.poll(saved).toMatchObject({ firstStartLanguage: "done", language: "en" });
+  });
+}
+
+for (const held of [1, 2]) {
+  test(`the tour never shows in English first when the pack is here already, read ${held} slow @desktop-only`, async ({
+    page,
+  }) => {
+    const { packs } = await openInstall(page);
+    packs.installed.add("de");
+    let reads = 0;
+    await page.route("**/api/ui-languages/de", async (route) => {
+      if (++reads === held) await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.fallback();
+    });
+    await page.addInitScript(() => {
+      const titles: string[] = [];
+      Object.assign(window, { tourTitles: titles });
+      new MutationObserver(() => {
+        const title = document.querySelector('[data-component="OnboardingTutorial.Card"] h3');
+        if (title?.textContent && titles.at(-1) !== title.textContent) titles.push(title.textContent);
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    });
+    await page.goto("/");
+    await screenOf(page).getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(tourOf(page).getByRole("heading", { name: GERMAN["onboarding.welcome.title"] })).toBeVisible();
+    await page.waitForTimeout(2_000);
+    expect(await page.evaluate(() => (window as unknown as { tourTitles: string[] }).tourTitles)).toEqual([
+      GERMAN["onboarding.welcome.title"],
+    ]);
+    expect(packs.downloads).toEqual([]);
+  });
+}
+
+for (const install of ["new", "old"]) {
+  test(`a server that does not answer does not keep the app closed: ${install} install @desktop-only`, async ({
+    page,
+  }) => {
+    const { server, saved } = await openInstall(page, install === "old" ? { theme: "dark", __updatedAt: 1 } : null);
+    const before = server.settings;
+    const answer = await hold(page, "**/api/app-settings/ui", (method) => method === "GET");
+    await page.goto("/");
+    await expect(tourOf(page)).toBeVisible({ timeout: 20_000 });
+    await expect(screenOf(page)).toHaveCount(0);
+    // Nothing says yet that the install is new: nobody knows.
+    expect(server.settings).toBe(before);
+    const stored = await page.evaluate((name) => localStorage.getItem(name), UI_PERSISTENCE.name);
+    expect(stored ?? "").not.toContain('"firstStartLanguage":"ask"');
+
+    // The answer comes after all: it is kept for the next start and closes nothing that is open.
+    answer();
+    await expect.poll(() => saved().firstStartLanguage).toBe(install === "new" ? "ask" : "done");
+    await expect(tourOf(page)).toBeVisible();
+    await expect(screenOf(page)).toHaveCount(0);
+    await page.reload();
+    await expect(install === "new" ? screenOf(page) : tourOf(page)).toBeVisible();
+    await expect(install === "new" ? tourOf(page) : screenOf(page)).toHaveCount(0);
+  });
+}
+
+test("a first save that never ends holds nothing up, and the choice is saved all the same @desktop-only", async ({
+  page,
+}) => {
+  const { saved } = await openInstall(page);
+  let saves = 0;
+  await page.route("**/api/app-settings/ui", async (route) => {
+    // The first one gets no answer.
+    if (route.request().method() !== "PUT" || ++saves > 1) await route.fallback();
+  });
+  await page.goto("/");
+  await screenOf(page).getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(tourOf(page).getByRole("heading", { name: GERMAN["onboarding.welcome.title"] })).toBeVisible();
+  await expect.poll(saved).toMatchObject({ firstStartLanguage: "done", language: "de" });
+});
+
+test("the server hears that the language was chosen when its settings still ask @desktop-only", async ({ page }) => {
+  const { server, saved } = await openInstall(page);
+  await page.goto("/");
+  await screenOf(page).getByRole("button", { name: "Continue", exact: true }).click();
+  await expect.poll(saved).toMatchObject({ firstStartLanguage: "done", language: "de" });
+  // Another browser, which opened before the choice, saved its settings after it.
+  server.settings = JSON.stringify({ ...saved(), firstStartLanguage: "ask", __updatedAt: Date.now() + 60_000 });
+  await page.reload();
+  await expect(tourOf(page)).toBeVisible();
+  await expect(screenOf(page)).toHaveCount(0);
+  await expect.poll(saved).toMatchObject({ firstStartLanguage: "done", language: "de" });
+});
+
+test("a theme that arrives before the settings colors the page behind the app @desktop-only", async ({ page }) => {
+  await openInstall(page, { hasCompletedOnboarding: true, __updatedAt: Date.now() });
+  await page.route("**/api/themes", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "t",
+          name: "Test",
+          css: ":root { --background: rgb(10, 90, 40); --marinara-topbar-surface: rgb(10, 90, 40); }",
+          isActive: true,
+        },
+      ],
+    }),
+  );
+  const answer = await hold(page, "**/api/app-settings/ui", (method) => method === "GET");
+  await page.goto("/");
+  const color = page.locator('meta[name="theme-color"]');
+  await expect(color).toHaveAttribute("content", "rgb(10, 90, 40)");
+  await expect(page.locator('[data-component="AppShell"]')).toHaveCount(0);
+  answer();
+  await expect(page.locator('[data-component="AppShell"]')).toBeVisible();
+  await expect(color).toHaveAttribute("content", "rgb(10, 90, 40)");
 });
 
 test("an install from before never gets the screen, not on a replayed tour or in a new browser", async ({ page }) => {

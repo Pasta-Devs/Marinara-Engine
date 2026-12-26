@@ -294,13 +294,15 @@ export async function startServer(dataDir, envFile, own, nodeArgs = []) {
   return { child, pid: child.pid, port, started, readyMs, timeline: () => timeline };
 }
 
-/** A data folder without settings is a new install, which opens the language screen and not the app: it gets empty ones. */
+/** A new install opens the language screen and not the app. This answers it with English and keeps every other setting. */
 async function skipLanguageScreen(settings) {
-  if ((await (await fetch(settings)).json()).value) return;
+  const { value } = await (await fetch(settings)).json();
+  const current = value ? JSON.parse(value) : { firstStartLanguage: "ask" };
+  if (current.firstStartLanguage !== "ask") return;
   const saved = await fetch(settings, {
     method: "PUT",
     headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
-    body: JSON.stringify({ value: "{}" }),
+    body: JSON.stringify({ value: JSON.stringify({ ...current, firstStartLanguage: "done" }) }),
   });
   if (!saved.ok) throw new Error(`The settings could not be saved (${saved.status})`);
 }
@@ -327,6 +329,8 @@ async function openBrowser(url, own) {
   browser = await chromium.connect(server.wsEndpoint());
   const page = await browser.newPage();
   await page.goto(url, { waitUntil: "load" });
+  // The app itself, and not a screen before it.
+  await page.locator('[data-component="AppShell"]').waitFor();
   // The first screen fetches its data after load; stop waiting after 15 s if the page keeps polling.
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   return { pid: server.process().pid, loadMs: Math.round(performance.now() - started) };

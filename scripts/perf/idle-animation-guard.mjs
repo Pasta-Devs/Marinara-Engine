@@ -114,9 +114,12 @@ const listLoops = (loops) =>
 async function openHome(page, path = "/") {
   await page.goto(baseUrl + path, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
-  const language = page.locator('[data-component="FirstStartLanguage"] button');
+  const language = page.locator('[data-component="FirstStartLanguage"]');
   if (await language.count()) {
-    await language.first().click();
+    // English needs no download, and "Skip Tutorial" below is its text.
+    await language.locator('input[value="en"]').check();
+    await language.locator("button").first().click();
+    await language.waitFor({ state: "detached" });
     await page.waitForTimeout(2000);
   }
   const skip = page.getByText("Skip Tutorial");

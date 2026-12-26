@@ -71,6 +71,17 @@ assert.equal((partialize!(useUIStore.getState()) as Record<string, unknown>).fir
 assert.equal(pickSyncedSettings(useUIStore.getState()).firstStartLanguage, "done");
 assert.equal(JSON.parse(stored.get(UI_PERSISTENCE.name)!).state.firstStartLanguage, "done", "saved in the browser");
 
+// The app also opens without the screen, when the server does not answer in time. A tour that ends then ends the first
+// start, whatever the server says meanwhile, and replaying the tour does not bring the screen.
+useUIStore.setState({ firstStartLanguage: "ask" });
+useUIStore.getState().setHasCompletedOnboarding(true);
+assert.equal(useUIStore.getState().firstStartLanguage, "done", "the tour has ended");
+useUIStore.getState().setHasCompletedOnboarding(false);
+assert.equal(useUIStore.getState().firstStartLanguage, "done", "the tour is replayed");
+useUIStore.setState({ firstStartLanguage: "ask" });
+useUIStore.getState().setHasCompletedOnboarding(false);
+assert.equal(useUIStore.getState().firstStartLanguage, "ask", "only a tour that ends says so");
+
 const suggestions: [device: string[], expected: string | null][] = [
   [["de-AT", "de", "en"], "de"],
   [["pl"], "pl"],
