@@ -150,12 +150,37 @@ function say(/** @type {string} */ message) {
   tagline.hidden = message !== "" || startView.hidden || find("#phone-error").textContent !== "";
 }
 
-/** Shows the start button, or the connect box in its place. */
+/** Whether the web view has drawn the page, and which of the two views waits for that. */
+let drawn = false;
+/** @type {"start" | "box" | undefined} */
+let waiting;
+
+/**
+ * Shows the start button, or the connect box in its place. The first of them waits until the web view has drawn the page.
+ * An Android WebView below 150 keeps a list of which parts of a page hold nothing for a screen reader, by their place in
+ * memory, and keeps it when the page goes. Parts of the next page at the same places then count as empty: TalkBack finds
+ * a box without its field and buttons, or nothing at all (#11653). Only what comes into a page that the web view has
+ * already told Android about empties that list.
+ */
 function show(/** @type {"start" | "box"} */ view) {
+  if (!drawn) {
+    waiting = view;
+    return;
+  }
   // An entry of its own in the page's history: Android's Back then closes the box before it leaves the app.
   if (view === "box" && box.hidden && canStart) history.pushState("box", "");
   reveal(view);
 }
+
+// The web view tells Android about the page in the first frame after the load, and the second frame starts after that.
+addEventListener("load", () => {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      drawn = true;
+      if (waiting) show(waiting);
+    }),
+  );
+});
 
 function reveal(/** @type {"start" | "box"} */ view) {
   document.documentElement.dataset.view = view;

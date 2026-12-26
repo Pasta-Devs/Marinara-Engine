@@ -594,6 +594,7 @@
     "performance": { "mdn": "api.performance", "ios": "9", "webview": "4.4" },
     "queueMicrotask": { "mdn": "api.queueMicrotask", "ios": "12.2", "webview": "71" },
     "reportError": { "mdn": "api.reportError", "ios": "15.4", "webview": "95" },
+    "requestAnimationFrame": { "mdn": "api.Window.requestAnimationFrame", "ios": "7", "webview": "4.4" },
     "scrollTo": { "mdn": "api.Window.scrollTo", "ios": "1", "webview": "4.4" },
     "setInterval": { "mdn": "api.setInterval", "ios": "1", "webview": "4.4" },
     "setTimeout": { "mdn": "api.setTimeout", "ios": "1", "webview": "4.4" },

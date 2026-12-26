@@ -15,6 +15,7 @@
 // - the connect box's Scan: Android asks for the camera then and only once, and the box says how to allow it after a no;
 //   with the camera allowed there is a picture, and leaving the app stops it; an Engine's page gets no camera even then,
 //   and its field for a new photo opens Android's picker with the camera refused as well as allowed;
+// - TalkBack's tree holds the whole connect box each time that Change server opens it after a page with much text;
 // - Settings > Advanced in the phone's Engine leads to the connect box, and from the Engine on this machine to the start
 //   button: only by a tap, not from a script, another address or a frame, and a draft just typed is still there after;
 //   the User-Agent holds the app's name;
@@ -26,7 +27,8 @@
 //   channels go over sockets (CoreSockets.java). It has no driver. The emulator's Android opens every app's web views to
 //   DevTools; a phone's keeps a release build's shut.
 // The times come from an emulator on a PC processor: they compare runs with each other, not a phone's speed.
-// It prints a line per check and writes this-phone.json, the pages' console and screenshots to --out.
+// It prints a line per check and writes this-phone.json, the pages' console and screenshots to --out, and after a failure
+// the whole tree that TalkBack gets, beside the screenshot (this-phone-failed-<n>.xml).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -194,13 +196,16 @@ const pressBack = () => adb("shell", "input", "keyevent", "KEYCODE_BACK");
 const inFront = () =>
   new RegExp(`topResumedActivity=.*${PACKAGE}/`).test(adb("shell", "dumpsys", "activity", "activities"));
 
-/**
- * What TalkBack reaches on the screen, through uiautomator: each view's name, state and middle. Android's own "isn't
- * responding" dialog, which a busy emulator may show for another app, is told to wait first.
- */
-function views() {
+/** The tree of the screen that TalkBack gets too, as uiautomator writes it. */
+function tree() {
   const file = "/sdcard/this-phone.xml";
-  const xml = adb("shell", `rm -f ${file}; uiautomator dump ${file} >/dev/null 2>&1; cat ${file}`);
+  return adb("shell", `rm -f ${file}; uiautomator dump ${file} >/dev/null 2>&1; cat ${file}`);
+}
+/**
+ * What TalkBack reaches on the screen: each view's name, state and middle. Android's own "isn't responding" dialog, which
+ * a busy emulator may show for another app, is told to wait first.
+ */
+function views(xml = tree()) {
   const all = [...xml.matchAll(/<node ([^>]*)>/g)].map(([, attributes]) => {
     const get = (/** @type {string} */ name) =>
       (new RegExp(` ${name}="([^"]*)"`).exec(` ${attributes}`)?.[1] ?? "").replaceAll("&amp;", "&");
@@ -229,6 +234,21 @@ const viewsWith = (/** @type {string} */ name) =>
     60_000,
     500,
   );
+/** The names of the buttons, links and fields that TalkBack reaches, once it reaches `name`. */
+async function reached(/** @type {string} */ name) {
+  const all = (await viewsWith(name)).filter((one) => one.name || one.kind === "EditText");
+  note(`TalkBack reaches: ${all.map((one) => `${one.kind} "${one.name}"`).join(", ")}`);
+  return all.filter((one) => one.clickable).map((one) => (one.kind === "EditText" ? "the field" : one.name));
+}
+/** What reached() answers while the connect box shows. */
+const CONTROLS = [
+  strings.back,
+  "the field",
+  strings.scan.label,
+  strings.connect,
+  strings.hintLink,
+  strings.notices.title,
+];
 /** Taps a view as a finger does. @param {string} name */
 async function tap(name) {
   const view = (await viewsWith(name)).find((one) => one.name === name && one.enabled);
@@ -275,9 +295,11 @@ async function part(title, run) {
     note(`FAILED: ${error instanceof Error ? error.stack : error}`);
     try {
       screenshot(`failed-${failures.length}`);
+      const xml = tree();
+      writeFileSync(join(out, `this-phone-failed-${failures.length}.xml`), xml);
       note(
         js(
-          views()
+          views(xml)
             .map((one) => one.name)
             .filter(Boolean),
         ).slice(0, 2_000),
@@ -405,17 +427,9 @@ await part("a fresh install shows one button, and the connect box in its place a
   report.webView = now.webView;
   assert.equal(now.core, false, "nothing starts without a tap");
   assert.equal(interfaceListens(), false);
-  /** What TalkBack reaches: the names of the buttons, links and fields. */
-  const reached = async (/** @type {string} */ name) => {
-    const all = (await viewsWith(name)).filter((one) => one.name || one.kind === "EditText");
-    note(`TalkBack reaches: ${all.map((one) => `${one.kind} "${one.name}"`).join(", ")}`);
-    return all.filter((one) => one.clickable).map((one) => (one.kind === "EditText" ? "the field" : one.name));
-  };
   assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.notices.title]);
   screenshot("1-start");
 
-  const { back, scan, connect, hintLink, notices } = strings;
-  const controls = [back, "the field", scan.label, connect, hintLink, notices.title];
   await tap(text.connect);
   await waitFor("the keyboard", keyboard, 20_000);
   const opened = await choices();
@@ -425,7 +439,7 @@ await part("a fresh install shows one button, and the connect box in its place a
   await waitFor("the keyboard to go", () => !keyboard(), 20_000);
   assert.equal((await choices()).view, "box", "Back closes the keyboard first");
   await sleep(1_000);
-  assert.deepEqual(await reached(strings.connect), controls);
+  assert.deepEqual(await reached(strings.connect), CONTROLS);
   screenshot("1-box");
   pressBack();
   await waitFor("Back to close the box", async () => (await choices()).view === "start", 10_000);
@@ -623,6 +637,34 @@ await part("the scanner's camera is asked for once, stops with the app, and is n
   await waitFor("Back to close the scanner", async () => !(await scanning()), 10_000);
   await waitFor("the camera to stop", () => !filming(), 10_000);
   assert.equal((await choices()).view, "box");
+});
+
+// An Android WebView below 150 took parts of the connect screen for empty when the page before had had empty ones at the
+// same places in memory (show() in connect.mjs). It happens by chance, and more often after a long text that TalkBack has
+// read. On an Android 15 emulator, 3 of 20 rounds from Home and 15 of 20 from the start button were bad.
+await part("TalkBack reaches the whole connect box each time, also after a page with much text", async () => {
+  const LINES = 400;
+  await tapToHome();
+  // The first round comes from Home, as a person does, and the others from the start button, which is quicker.
+  for (let round = 1; round <= 5; round += 1) {
+    if (round > 1) {
+      pressBack();
+      await waitFor("Back to show the start button", async () => (await choices()).view === "start", 10_000);
+    }
+    await shown().run(`(() => {
+      const text = Object.assign(document.createElement("div"), { id: "qc-text" });
+      text.style.cssText = "position: fixed; inset: 0; overflow: hidden; z-index: 2147483647";
+      for (let line = 1; line <= ${LINES}; line += 1) {
+        text.append(Object.assign(document.createElement("p"), { textContent: "Line " + line }));
+      }
+      document.body.append(text);
+    })(), true`);
+    await viewsWith(`Line ${LINES}`);
+    changeServer();
+    await waitFor("a new page", () => shown().run(`!document.getElementById("qc-text")`), 20_000);
+    assert.equal((await choices()).view, "box");
+    assert.deepEqual(await reached(strings.notices.title), CONTROLS, `round ${round}`);
+  }
 });
 
 /** The chats that the two drafts below are in, and what they say. */
