@@ -1676,20 +1676,26 @@ export function GameNarration({
   // A newer turn saved without visible text (a command anchor) is the turn now in play: an older reply's notice, and
   // its Regenerate, would point at a turn whose effects are already behind the newer one.
   const newerHiddenTurn = useMemo(() => {
-    if (!latestAssistant) return false;
+    if (!latestAssistant) return null;
     for (let i = messages.length - 1; i >= 0; i--) {
       const msg = messages[i]!;
-      if (msg.id === latestAssistant.id) return false;
-      if ((msg.role === "assistant" || msg.role === "narrator") && !isVisibleGameMessage(msg)) return true;
+      if (msg.id === latestAssistant.id) return null;
+      if ((msg.role === "assistant" || msg.role === "narrator") && !isVisibleGameMessage(msg)) return msg;
     }
-    return false;
+    return null;
   }, [latestAssistant, messages]);
-  const brokenTurn =
-    (latestAssistant &&
-      !outcomeNarrationFailed &&
-      !newerHiddenTurn &&
-      parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
-    null;
+  // That hidden turn keeps its own notice when it stopped while still thinking, so a reload still says it told nothing.
+  // Regenerate works on the newest visible reply, so this notice comes without it.
+  const hiddenWordlessTurn =
+    !!newerHiddenTurn && parseMessageExtraRecord(newerHiddenTurn.extra).gameBrokenTurn === "wordless";
+  const brokenTurn = hiddenWordlessTurn
+    ? "wordless"
+    : (latestAssistant &&
+        !outcomeNarrationFailed &&
+        !newerHiddenTurn &&
+        parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
+      null;
+  const retryBrokenTurn = hiddenWordlessTurn ? undefined : onRetryTurn;
   const lastAutoTranslation = useRef<{ id: string; source: string } | null>(null);
   const serverTranslation = useGenerationStatus(
     latestAssistant?.chatId ?? null,
@@ -5848,22 +5854,22 @@ export function GameNarration({
                   {/* A shared room's reply can't be regenerated, so its notice only says what went wrong. */}
                   {localizeUi(
                     brokenTurn === "wordless"
-                      ? onRetryTurn
+                      ? retryBrokenTurn
                         ? "ui.game.gamenarration.brokenTurnWordless"
                         : "ui.game.gamenarration.brokenTurnWordlessRoom"
                       : brokenTurn === "refusal"
-                        ? onRetryTurn
+                        ? retryBrokenTurn
                           ? "ui.game.gamenarration.brokenTurnRefusal"
                           : "ui.game.gamenarration.brokenTurnRefusalRoom"
                         : brokenTurn
-                          ? onRetryTurn
+                          ? retryBrokenTurn
                             ? "ui.game.gamenarration.brokenTurnCut"
                             : "ui.game.gamenarration.brokenTurnCutRoom"
                           : "ui.game.gamenarration.outcomeNarrationFailed",
                   )}
                 </span>
-                {onRetryTurn && (
-                  <button type="button" onClick={onRetryTurn} className={NARRATION_ACTION_BTN}>
+                {retryBrokenTurn && (
+                  <button type="button" onClick={retryBrokenTurn} className={NARRATION_ACTION_BTN}>
                     <RefreshCw size={12} />
                     {localizeUi("ui.game.gamenarration.retryOutcomeNarration")}
                   </button>

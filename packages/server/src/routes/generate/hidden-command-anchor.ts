@@ -42,7 +42,8 @@ export async function saveHiddenCommandAnchor(
         conversationCommandContent: anchor.conversationCommandContent ?? null,
         isGenerated: true,
         encryptedReasoning: anchor.encryptedReasoningItems?.length ? anchor.encryptedReasoningItems : null,
-        ...(anchor.gameBrokenTurn ? { gameBrokenTurn: anchor.gameBrokenTurn } : {}),
+        // Written every time, so a regenerated turn never keeps the last one's notice.
+        gameBrokenTurn: anchor.gameBrokenTurn ?? null,
       })
     : savedMsg;
 }

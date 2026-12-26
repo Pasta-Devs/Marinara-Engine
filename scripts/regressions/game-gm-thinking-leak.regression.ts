@@ -255,6 +255,8 @@ console.log("game-gm-thinking-leak regression passed");
       for (const kept of [
         '**Reviewing the response**\n\nI am checking the narration: "Do not emit [world: days="1"] because no time passed."\n\nThe gate opens.',
         '**Reviewing the response**\n\nI am checking the command syntax:\n```\n[world: days="1"]\n```\n\nThe gate opens.',
+        "**Reviewing the response**\n\nI am checking the narration: don't emit '[world: days=\"1\"]' when no time passed.\n\nThe gate opens.",
+        '**Reviewing the response**\n\nI am checking the narration: never ‘[world: days="1"]’ here.\n\nThe gate opens.',
       ])
         assert.deepEqual(
           extractLeadingGmPlanning(kept),
@@ -268,6 +270,14 @@ console.log("game-gm-thinking-leak regression passed");
         ).content,
         '[world: days="1"]\n\nThe gate opens.',
         "a tag after a closing quote is live",
+      );
+      // An apostrophe inside a word is no quotation mark.
+      assert.equal(
+        extractLeadingGmPlanning(
+          "**Reviewing the response**\n\nI am checking the guard's route, so don't stop [world: days=\"1\"]\n\nThe gate opens.",
+        ).content,
+        '[world: days="1"]\n\nThe gate opens.',
+        "a tag after a contraction is live",
       );
       // A JSON argument with a closing bracket inside a string is kept whole.
       assert.equal(
