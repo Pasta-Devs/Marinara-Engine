@@ -2641,10 +2641,9 @@ export function useGenerate() {
 
             case "agent_debug": {
               if (!debugMode) break;
-              addDebugEntry({
-                phase: "agent_call",
-                agentCall: event.data as AgentCallDebugEvent,
-              });
+              const agentCall = event.data as AgentCallDebugEvent;
+              addDebugEntry({ phase: "agent_call", agentCall });
+              useAgentStore.getState().addAgentThinking(params.chatId, agentProcessingRunId, agentCall);
               break;
             }
 
@@ -4561,10 +4560,9 @@ export function useGenerate() {
             }
             case "agent_debug": {
               if (!useUIStore.getState().debugMode) break;
-              addDebugEntry({
-                phase: "agent_call",
-                agentCall: event.data as AgentCallDebugEvent,
-              });
+              const agentCall = event.data as AgentCallDebugEvent;
+              addDebugEntry({ phase: "agent_call", agentCall });
+              useAgentStore.getState().addAgentThinking(chatId, agentProcessingRunId, agentCall);
               break;
             }
             case "agent_progress": {

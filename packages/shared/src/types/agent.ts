@@ -327,6 +327,10 @@ export interface AgentCallDebugEvent {
   messages?: AgentCallDebugMessage[];
   tools?: string[];
   round?: number;
+  /** The part of a run that makes several narrow calls which this one is, such as a Beholder lane. */
+  lane?: string;
+  /** The error is of a retry; an answered retry says so by its stage. */
+  retry?: boolean;
   promptTokens?: number;
   completionTokens?: number;
   reasoningTokens?: number;
@@ -338,6 +342,8 @@ export interface AgentCallDebugEvent {
   finishReason?: string | null;
   response?: string;
   responsePreview?: string;
+  /** What the model thought before its answer, bounded; also on the error of a call that failed after thinking. */
+  thinking?: string;
   error?: string;
   batchedAgentTypes?: string[];
 }
