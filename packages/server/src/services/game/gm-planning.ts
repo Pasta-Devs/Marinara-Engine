@@ -138,7 +138,8 @@ function continuesSummary(paragraph: string): boolean {
 }
 
 /** Where a command tag that opens at `start` ends: the bracket that closes it, with quoted strings and nested
- *  brackets of a JSON argument read through (`[pkg: {"note": "a ] b"}]`). -1 when it never closes on its line. */
+ *  brackets of a JSON argument read through (`[pkg: {"note": "a ] b"}]`), single-quoted values too
+ *  (`note='6" blade'`). -1 when it never closes on its line. */
 function commandTagEnd(text: string, start: number): number {
   let depth = 0;
   let quote: string | null = null;
@@ -150,7 +151,7 @@ function commandTagEnd(text: string, start: number): number {
     if (quote) {
       if (char === "\\") i++;
       else if (char === quote) quote = null;
-    } else if (char === '"') quote = char;
+    } else if (char === '"' || (char === "'" && text[i - 1] === "=")) quote = char;
     else if (char === "[" || char === "{") depth++;
     else if (char === "]" || char === "}") {
       depth--;
@@ -168,16 +169,26 @@ function commandTagEnd(text: string, start: number): number {
 function splitCommands(text: string): { prose: string; tags: string[] } {
   const tags: string[] = [];
   const kept: string[] = [];
-  let fenced = false;
+  // The fence that opened a code block: only the same marker, at least as long and with nothing after it, closes it.
+  let fence: string | null = null;
+  // A quotation can wrap onto the next line; a blank line ends it, so an unclosed quote can't hide a later paragraph.
+  let quote: "double" | "single" | null = null;
   for (const line of text.split("\n")) {
-    if (/^\s*(?:```|~~~)/.test(line)) fenced = !fenced;
-    if (fenced || /^\s*(?:```|~~~)/.test(line)) {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) {
+      if (marker && marker[0] === fence[0] && marker.length >= fence.length && !line.trim().slice(marker.length))
+        fence = null;
       kept.push(line);
       continue;
     }
+    if (marker) {
+      fence = marker;
+      kept.push(line);
+      continue;
+    }
+    if (!line.trim()) quote = null;
     let out = "";
     let code = false;
-    let quote: "double" | "single" | null = null;
     let hadTag = false;
     for (let i = 0; i < line.length; i++) {
       const char = line[i]!;

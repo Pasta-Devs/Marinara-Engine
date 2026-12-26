@@ -279,6 +279,17 @@ console.log("game-gm-thinking-leak regression passed");
         '[world: days="1"]\n\nThe gate opens.',
         "a tag after a contraction is live",
       );
+      // A quotation wrapped onto the next line still closes there; a longer fence isn't closed by a shorter one.
+      for (const live of [
+        '**Reviewing the response**\n\nI am checking the narration: "Stay\nclose," [world: days="1"]\n\nThe gate opens.',
+        '**Reviewing the response**\n\nI am checking the command syntax:\n````\n```\n````\n[world: days="1"]\n\nThe gate opens.',
+        "**Reviewing the response**\n\nI am checking the narration. [world: days='1' note='6\" blade']\n\nThe gate opens.",
+      ])
+        assert.equal(
+          extractLeadingGmPlanning(live).content,
+          `${live.slice(live.lastIndexOf("["), live.lastIndexOf("]") + 1)}\n\nThe gate opens.`,
+          "the live tag after a wrapped quote, a closed fence or in single-quoted values runs",
+        );
       // A JSON argument with a closing bracket inside a string is kept whole.
       assert.equal(
         extractLeadingGmPlanning(
