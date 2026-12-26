@@ -205,6 +205,35 @@ try {
   assert.match(moved.content!, /Try again/u);
   assert.equal(moved.enginePath, "docs/settings/features.md");
   assert.match(moved.sourceUrl!, /\/docs\/settings\/features\.md$/u);
+  // Old heading slugs kept as <a id> anchors still open their section.
+  await writeFile(
+    join(root, "docs", "settings", "fonts.md"),
+    '# Fonts\n\n```html\n<a id="removed-step"></a>\n```\n\n```inline``` code opens no fence.\n\n<a id="open-fonts-folder"></a>\n<a id="Old-Name"></a><a id="same-line"></a>\n\n## Adding your own fonts\nPut them in the folder.\n\n<a id="removed-step"></a>\n\n- <a id="list-item"></a>**Still here.**\n\n## Other\nElse.\n',
+    "utf8",
+  );
+  const anchorRead = async (fragment: string) =>
+    reader({
+      ...context,
+      packageId: `anchor-${fragment}`,
+      documentationUrl: `https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/settings/fonts.md#${fragment}`,
+    });
+  for (const fragment of ["open-fonts-folder", "old-name", "same-line", "removed-step", "list-item"]) {
+    const read = await anchorRead(fragment);
+    assert.equal(read.status, "available", fragment);
+    assert.match(read.content!, /^## Adding your own fonts\n/u, fragment);
+    assert.doesNotMatch(read.content!, /Else\./u, fragment);
+  }
+  assert.equal((await anchorRead("not-an-anchor")).status, "unavailable");
+  // An anchor above a heading whose text repeats an earlier one opens that later section.
+  await writeFile(
+    join(root, "docs", "settings", "fonts.md"),
+    '# Fonts\n\n## Setup\nFirst setup.\n\n<a id="second-setup"></a>\n## Setup\nSecond setup.\n',
+    "utf8",
+  );
+  const repeated = await anchorRead("second-setup");
+  assert.equal(repeated.status, "available");
+  assert.match(repeated.content!, /Second setup/u);
+  assert.doesNotMatch(repeated.content!, /First setup/u);
   console.log(
     "Package documentation: published hashes, headings, URL boundaries, channel/version isolation, legacy and offline reads passed.",
   );

@@ -29,6 +29,44 @@ import {
   type PackageDocumentationContext,
 } from "./package-documentation-rules.js";
 
+/**
+ * Renamed or removed headings keep their old slug as an `<a id>` anchor. An
+ * anchor right above a heading (alone or stacked with others) names that
+ * heading; one inside a section names the section it sits in.
+ */
+function headingAtAnchor(content: string, fragment: string): { heading: string; occurrence: number } | undefined {
+  const lines = content.split(/\r?\n/u);
+  const wanted = fragment.toLocaleLowerCase();
+  const anchors = (line: string) =>
+    [...line.matchAll(/<a\s+(?:id|name)="([^"]+)"\s*>\s*<\/a>/giu)].map((match) => match[1]!.toLocaleLowerCase());
+  // A line of nothing but anchors stands above what follows; one inside other text belongs to its section.
+  const anchorOnly = (line: string) => /^\s*(?:<a\s+(?:id|name)="[^"]+"\s*>\s*<\/a>\s*)+$/iu.test(line);
+  // An anchor shown inside a fenced example is not one; fences open and close as headings read them.
+  let fence: { char: string; length: number } | null = null;
+  const at = lines.findIndex((line) => {
+    const run = /^ {0,3}(`{3,}|~{3,})[ \t]*(.*)$/u.exec(line);
+    // A backtick run with a backtick after it is inline code, not a fence.
+    if (run && !(run[1]![0] === "`" && run[2]!.includes("`"))) {
+      if (fence === null) fence = { char: run[1]![0]!, length: run[1]!.length };
+      else if (run[1]![0] === fence.char && run[1]!.length >= fence.length && !run[2]!.trim()) fence = null;
+      return false;
+    }
+    return fence === null && anchors(line).includes(wanted);
+  });
+  if (at < 0) return undefined;
+  let next = at + 1;
+  if (anchorOnly(lines[at]!)) {
+    while (next < lines.length && (!lines[next]!.trim() || anchorOnly(lines[next]!))) next += 1;
+    next += 1;
+  }
+  // Count same-text headings before it, so a repeated heading opens this one, not the first.
+  const headings = listMarkdownHeadings(lines.slice(0, next).join("\n"));
+  const heading = headings.at(-1);
+  if (heading === undefined) return undefined;
+  const text = heading.toLocaleLowerCase();
+  return { heading, occurrence: headings.filter((entry) => entry.toLocaleLowerCase() === text).length - 1 };
+}
+
 // The rules that need no disk moved to package-documentation-rules.ts; importers keep this path.
 export { resolvePackageDocumentationUrl } from "./package-documentation-rules.js";
 
@@ -207,14 +245,21 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
         content = bytes.toString("utf8");
       }
       if (utf8ByteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
+      const anchored =
+        !reference?.heading &&
+        legacyFragment &&
+        !listMarkdownHeadings(content).some((text) => headingSlug(text) === legacyFragment)
+          ? headingAtAnchor(content, legacyFragment)
+          : undefined;
       const heading =
         reference?.heading ??
+        anchored?.heading ??
         (legacyFragment
           ? listMarkdownHeadings(content).find((text) => headingSlug(text) === legacyFragment)
           : undefined);
       if (legacyFragment && !heading) throw new Error("Legacy heading not found");
       if (heading) {
-        const section = readMarkdownHeading(enginePath ?? sourceUrl!, content, heading);
+        const section = readMarkdownHeading(enginePath ?? sourceUrl!, content, heading, anchored?.occurrence);
         if (!section) throw new Error("Heading not found");
         content = `## ${section.heading}\n\n${section.content}`;
       }

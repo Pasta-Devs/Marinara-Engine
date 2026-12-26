@@ -128,7 +128,8 @@ export function* iterateMarkdownHeadings(
   let fence: { char: string; length: number } | null = null;
   for (const [index, line] of lines.entries()) {
     const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*(.*)$/u);
-    if (fenceMatch) {
+    // A backtick run with a backtick after it on the line is inline code, not a fence.
+    if (fenceMatch && !(fenceMatch[1]![0] === "`" && fenceMatch[2]!.includes("`"))) {
       const run = fenceMatch[1]!;
       const marker = run[0]!;
       // Close only on the same marker, an equal-or-longer run, and no trailing text.
@@ -151,12 +152,15 @@ export function readMarkdownHeading(
   path: string,
   content: string,
   requestedHeading: string,
+  /** Which of several headings with this text, counted from 0. */
+  occurrence = 0,
 ): DocumentationSection | null {
   const lines = content.split(/\r?\n/);
   const normalizedHeading = requestedHeading.toLocaleLowerCase();
   const headings = [...iterateMarkdownHeadings(lines)];
+  let skip = occurrence;
   for (const [position, entry] of headings.entries()) {
-    if (entry.heading.toLocaleLowerCase() !== normalizedHeading) continue;
+    if (entry.heading.toLocaleLowerCase() !== normalizedHeading || skip-- > 0) continue;
     let end = lines.length;
     for (let next = position + 1; next < headings.length; next += 1) {
       if (headings[next]!.level <= entry.level) {

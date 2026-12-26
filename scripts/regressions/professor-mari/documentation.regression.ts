@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -143,6 +143,39 @@ try {
     assert.equal(moved.path, "docs/settings/features.md");
     assert.match(moved.content, /Optional switches/u);
   }
+
+  // A heading too long for one read names the subsections it cut off, so each can be read on its own.
+  await writeFile(
+    join(workspaceRoot, "docs", "settings", "long.md"),
+    `# Long\n\n## Parent\n\n${"Intro words. ".repeat(50)}\n\n### Early\n\nShown.\n\n${"More words. ".repeat(100)}\n\n### Late one\n\nHidden.\n\n### Late two\n\nHidden.\n`,
+    "utf8",
+  );
+  const long = formatDocumentationRead(
+    await readCanonicalDocumentation(workspaceRoot, "docs/settings/long.md", "Parent", 1_000),
+  );
+  assert.match(long, /Not shown in full: read one of these with `heading`: "Early", "Late one", "Late two"\./u);
+  assert.doesNotMatch(
+    formatDocumentationRead(await readCanonicalDocumentation(workspaceRoot, "docs/settings/features.md")),
+    /Not shown in full/u,
+  );
+  // A heading that starts exactly at the cut leaves the section before it whole, so only it is listed.
+  await writeFile(
+    join(workspaceRoot, "docs", "settings", "edge.md"),
+    `# Edge\n\n## A\n\n${"x".repeat(985)}\n## B\nbody\n`,
+    "utf8",
+  );
+  const edge = await readCanonicalDocumentation(workspaceRoot, "docs/settings/edge.md", undefined, 1_000);
+  assert.equal((await readFile(join(workspaceRoot, "docs", "settings", "edge.md"), "utf8")).indexOf("## B"), 1_000);
+  assert.deepEqual(edge.laterHeadings, ["B"]);
+  // Offsets count both characters of a CRLF line ending, as the excerpt does.
+  await writeFile(
+    join(workspaceRoot, "docs", "settings", "crlf.md"),
+    `# Crlf\r\n\r\n## A\r\n${"y\r\n".repeat(330)}## B\r\nbody\r\n`,
+    "utf8",
+  );
+  const crlf = await readCanonicalDocumentation(workspaceRoot, "docs/settings/crlf.md", undefined, 1_000);
+  assert.doesNotMatch(crlf.content, /## B/u);
+  assert.deepEqual(crlf.laterHeadings, ["A", "B"]);
 
   const section = await readCanonicalDocumentation(workspaceRoot, "docs/connections/proxy.md", "Proxy timeout", 1_000);
   assert.match(section.content, /Increase the proxy timeout/u);
