@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import type { CharacterCatalogEntry } from "../../../packages/shared/src/types/character-catalog.js";
-import { toCharacterCatalogSummary } from "../../../packages/server/src/services/storage/character-catalog.js";
+import { eq } from "../../../packages/server/src/db/file-query.js";
+import {
+  createCharacterCatalog,
+  toCharacterCatalogSummary,
+} from "../../../packages/server/src/services/storage/character-catalog.js";
 
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
@@ -164,6 +168,77 @@ try {
     const response = await app.inject({ method: "GET", url: `/api/characters/catalog?folder=${bad}` });
     assert.equal(response.statusCode, 400, `folder=${bad} is refused`);
   }
+
+  // #11776: after a change, the next list parses the changed card alone and answers like a catalog read from scratch.
+  type Row = typeof characters.$inferSelect;
+  const listAfterChange = async (change: string, parsedIds: string[], query = "view=summary") => {
+    const cards = new Map((await db.select().from(characters)).map((row: Row) => [row.data, row.id]));
+    const parsed: string[] = [];
+    const parse = JSON.parse;
+    JSON.parse = (value, reviver) => {
+      const id = cards.get(value);
+      if (id) parsed.push(id);
+      return parse(value, reviver);
+    };
+    let list: Awaited<ReturnType<typeof get>>;
+    try {
+      list = await get(query);
+    } finally {
+      JSON.parse = parse;
+    }
+    assert.deepEqual(parsed, parsedIds, `cards parsed after ${change}`);
+    for (const library of ["character", "persona"] as const) {
+      const options = { library, includeBuiltIn: true, sort: "tokens-desc", limit: 200, offset: 0 };
+      assert.deepEqual(
+        await createCharacterCatalog(db).list(options),
+        await createCharacterCatalog({ ...db }).list(options),
+        `the ${library} list after ${change}`,
+      );
+    }
+    return list;
+  };
+  const send = async (method: "PATCH" | "POST" | "DELETE", url: string, payload?: object) => {
+    const response = await app.inject({ method, url: `/api/characters${url}`, ...(payload ? { payload } : {}) });
+    assert.ok(response.statusCode < 300, response.body);
+    return response;
+  };
+  const named = (list: Awaited<ReturnType<typeof get>>, id: string) =>
+    list.items.find((item) => item.id === id) as CharacterCatalogEntry | undefined;
+
+  await listAfterChange("no change", []);
+  await send("PATCH", "/summary-010", { data: { name: "Edited name" } });
+  assert.equal(named(await listAfterChange("an edit", ["summary-010"]), "summary-010")?.name, "Edited name");
+  await send("POST", "/bulk-tags", { ids: ["summary-011"], add: ["fresh tag"] });
+  assert.deepEqual(
+    (await listAfterChange("a tag", ["summary-011"], "view=summary&tag=fresh%20tag")).items.map((item) => item.id),
+    ["summary-011"],
+  );
+  const added = (await send("POST", "", { data: { name: "Added card" } })).json() as { id: string };
+  const withAdded = await listAfterChange("a new card", [added.id]);
+  assert.equal(withAdded.total, 106);
+  assert.equal(named(withAdded, added.id)?.name, "Added card");
+  await send("DELETE", `/${added.id}`);
+  const withoutAdded = await listAfterChange("a delete", []);
+  assert.equal(withoutAdded.total, 105);
+  assert.equal(named(withoutAdded, added.id), undefined);
+  // Each column the list reads counts by itself, also when updatedAt stays the same.
+  const rowChanges: Array<Partial<Row>> = [
+    { data: JSON.stringify({ name: "Rewritten", tags: ["quiet"], extensions: {} }) },
+    { comment: "New note" },
+    { avatarPath: "/api/avatars/file/new.png" },
+    { createdAt: "2026-01-02T00:00:00.000Z" },
+  ];
+  for (const change of rowChanges) {
+    await db.update(characters).set(change).where(eq(characters.id, "summary-012"));
+    const [field] = Object.keys(change) as Array<"data" | "comment" | "avatarPath" | "createdAt">;
+    const item = named(await listAfterChange(`a new ${field} alone`, ["summary-012"]), "summary-012");
+    if (field === "data") assert.equal(item?.name, "Rewritten");
+    else assert.equal(item?.[field!], change[field!]);
+  }
+  await db.update(characters).set({ library: "persona" }).where(eq(characters.id, "summary-012"));
+  assert.equal(named(await listAfterChange("a move to personas", ["summary-012"]), "summary-012"), undefined);
+  const personas = await listAfterChange("no change since the move", [], "view=summary&library=persona");
+  assert.equal(named(personas, "summary-012")?.name, "Rewritten");
 } finally {
   await app.close();
 }
