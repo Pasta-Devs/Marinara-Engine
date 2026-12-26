@@ -732,25 +732,26 @@ export function createSourceMode(shell) {
       const lines = [
         ...(reason === undefined ? [] : [t("desktop.source.askedBy", { reason })]),
         t("desktop.source.about"),
-        ...(blind
-          ? [sentence({ reason: blind.reason, detail: "" }, blind.values)]
-          : from
-            ? [t("desktop.source.comeAlong", { copy: from.record.version })]
-            : []),
-        ...(from && leftOut.length > 0
-          ? [
-              t("desktop.source.leavesOut", {
-                ...{ running: list?.version ?? "", files: shell.firstOf(leftOut, NAMED), folder: from.places.folder },
-              }),
-            ]
-          : []),
-        places && readRecord(places)
-          ? t("desktop.source.copyThere", { folder: places.folder })
-          : t(less ? "desktop.source.downloadsLess" : "desktop.source.downloads", {
-              ...{ download: shell.size(download, 0), needed: shell.size(roomFor(from)), kept: shell.size(KEPT) },
-            }),
-        t("desktop.source.takes"),
       ];
+      // Nothing is downloaded then.
+      if (blind) lines.push(sentence({ reason: blind.reason, detail: "" }, blind.values));
+      else
+        lines.push(
+          ...(from ? [t("desktop.source.comeAlong", { copy: from.record.version })] : []),
+          ...(from && leftOut.length > 0
+            ? [
+                t("desktop.source.leavesOut", {
+                  ...{ running: list?.version ?? "", files: shell.firstOf(leftOut, NAMED), folder: from.places.folder },
+                }),
+              ]
+            : []),
+          places && readRecord(places)
+            ? t("desktop.source.copyThere", { folder: places.folder })
+            : t(less ? "desktop.source.downloadsLess" : "desktop.source.downloads", {
+                ...{ download: shell.size(download, 0), needed: shell.size(roomFor(from)), kept: shell.size(KEPT) },
+              }),
+          t("desktop.source.takes"),
+        );
       return { message: t("desktop.source.question"), detail: lines.join("\n\n") };
     },
 
@@ -873,7 +874,8 @@ export function createSourceMode(shell) {
       log(`Starting the built-in Engine. ${why.message}`);
       // A failure was told when it happened. The others are told here, once.
       if (record?.state === "failed") return null;
-      if (toldNow(why.reason)) tellBuiltIn(why.message);
+      // Another folder to move is another thing to say.
+      if (toldNow(blind ? `${blind.reason} ${blind.values.folder}` : reason)) tellBuiltIn(why.message);
       return null;
     },
 

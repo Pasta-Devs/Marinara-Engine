@@ -838,12 +838,22 @@ try {
 
           again.mode.turnOff();
           const { detail } = again.mode.question("on");
-          assert.ok(detail.includes(how) && !detail.includes("come along"), detail);
+          assert.ok(detail.includes(how) && !/come along|download|free space|ten minutes/u.test(detail), detail);
           assert.equal((await again.mode.turnOn()).outcome, "failed");
           assert.ok(again.told[1].detail.startsWith(says));
           assert.deepEqual([asked, snapshot(dirname(places.folder))], [[], before], "nothing is asked for or written");
 
           renameSync(places.folder, join(userData, "moved away"));
+          // One of a version before that, in the same state, is told about too.
+          const older = join(userData, "source/2.9.0-ffffffff");
+          const record = { version: "2.9.0", commit: "f".repeat(40), state: "ready" };
+          put(older, { "package.json": "{}", "../2.9.0-ffffffff.tools/copy.json": JSON.stringify(record) });
+          const last = await run(userData, second, { ...again.shell.settings, sourceMode: true });
+          assert.deepEqual(
+            [last.starts, last.told.length, last.told[0]?.detail.includes(`move ${older} to`)],
+            [["built-in"], 1, true],
+          );
+          rmSync(older, { recursive: true });
           assert.deepEqual(await again.mode.turnOn(), { outcome: "done", running: true });
           assert.ok(has(again.places.folder, { [SERVER_FILE]: second.files[SERVER_FILE] }));
         }
