@@ -125,26 +125,45 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
     .slice(0, at - 1)
     .join("")
     .split("\n");
-  const commands = lifted.flatMap((line) => line.match(COMMAND_TAG) ?? []);
+  const split = lifted.map(splitCommands);
+  const commands = split.flatMap((one) => one.tags);
   const rest = paragraphs.slice(at).join("").trimStart();
   return {
     content: commands.length ? [commands.join("\n"), rest].filter(Boolean).join("\n\n") : rest,
-    planning: lifted
-      .flatMap((line) => {
-        const prose = line.replace(COMMAND_TAG, "").trimEnd();
-        return prose.trim() || prose === line ? [prose] : [];
-      })
+    planning: split
+      .flatMap((one, i) => (one.prose.trim() || one.prose === lifted[i] ? [one.prose] : []))
       .join("\n")
       .trim(),
   };
 }
 
+/**
+ * A line's live command tags and the prose left without them. A tag written as an example (inside backticks or
+ * quotes: "I must not emit `[world: days="1"]`") is talk about the syntax, so it stays in the prose.
+ */
+function splitCommands(line: string): { prose: string; tags: string[] } {
+  const tags: string[] = [];
+  const prose = line
+    .split(/(`[^`\n]*`)/)
+    .map((part) =>
+      part.startsWith("`")
+        ? part
+        : part.replace(COMMAND_TAG, (tag, offset: number, whole: string) => {
+            if (/["“'‘]$/.test(whole.slice(0, offset))) return tag;
+            tags.push(tag);
+            return "";
+          }),
+    )
+    .join("")
+    .trimEnd();
+  return { prose, tags };
+}
+
 /** A paragraph's prose, its command lines left out. */
 function proseOf(paragraph: string): string {
   return paragraph
-    .replace(COMMAND_TAG, " ")
     .split("\n")
-    .map((line) => line.trim())
+    .map((line) => splitCommands(line).prose.trim())
     .filter(Boolean)
     .join(" ");
 }

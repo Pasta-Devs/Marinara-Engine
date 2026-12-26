@@ -236,6 +236,15 @@ console.log("game-gm-thinking-leak regression passed");
       },
       "a command after the summary's prose stays with the turn",
     );
+    {
+      const example =
+        '**Reviewing the response**\n\nI\'ve checked the narration: I must not emit `[world: days="1"]` because no time passed.\n\nThe gate opens.';
+      assert.deepEqual(
+        extractLeadingGmPlanning(example),
+        { content: "The gate opens.", planning: example.slice(0, example.lastIndexOf("\n\n")) },
+        "a command written as an example stays in the planning",
+      );
+    }
     assert.deepEqual(
       extractLeadingGmPlanning(
         "**Reviewing the response**\n\nI've checked every generated sentence for consistency.\n\nThe gate opens.",
