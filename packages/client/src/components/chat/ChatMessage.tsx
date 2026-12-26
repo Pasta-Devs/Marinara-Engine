@@ -1025,8 +1025,8 @@ interface ChatMessageProps {
   visualNovelMediaTarget?: HTMLElement | null;
   /** Whether the live Roleplay response has begun emitting visible output. */
   streamingOutputStarted?: boolean;
-  /** Frame-throttled live content that receives the same formatter as committed messages. */
-  streamingContent?: (renderText: (text: string) => ReactNode) => ReactNode;
+  /** Frame-throttled live content that receives the same formatter as committed messages, and the caret its text ends with. */
+  streamingContent?: (renderText: (text: string) => ReactNode, caret?: ReactNode) => ReactNode;
   onDelete?: (messageId: string) => void;
   onRegenerate?: (messageId: string) => void;
   onEdit?: (messageId: string, content: string) => void | Promise<void>;
@@ -4204,10 +4204,10 @@ export const ChatMessage = memo(function ChatMessage({
       >
         {isStreaming && streamingContent && showInlineThinking && !streamingOutputStarted ? null : isStreaming &&
           streamingContent ? (
-          <>
-            {streamingContent(renderStreamingText)}
-            <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-blue-400" />
-          </>
+          streamingContent(
+            renderStreamingText,
+            <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-blue-400" />,
+          )
         ) : isStreaming && !message.content ? (
           <PendingTypingDots className="mari-message-typing py-0.5" dotClassName="bg-blue-400/60" />
         ) : (
@@ -5569,10 +5569,10 @@ export const ChatMessage = memo(function ChatMessage({
                   style={messageTextStyle}
                 >
                   {isStreaming && streamingContent ? (
-                    <>
-                      {streamingContent(renderStreamingText)}
-                      <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-white/70" />
-                    </>
+                    streamingContent(
+                      renderStreamingText,
+                      <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-white/70" />,
+                    )
                   ) : isStreaming && !message.content ? (
                     <PendingTypingDots
                       className="mari-message-typing py-0.5"
