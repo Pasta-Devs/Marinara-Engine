@@ -66,6 +66,8 @@ const ROOM = 4 * GIB;
  * this is for the source, the libraries that changed and the build.
  */
 const UPDATE_ROOM = 2 * GIB;
+/** Of the files whose changes do not fit, a message names as many. The log has them all. */
+const NAMED = 10;
 /** What of it stays in use, about. */
 const KEPT = 2.5 * GIB;
 /** The download beside the source: pnpm and the libraries, about (README, "Measures"). */
@@ -114,7 +116,7 @@ function nodeProgram() {
  *   Promise<{ show: (line: string, done: number) => void, close: () => void } | null>} shell.progressWindow
  * @param {(bytes: number, digits?: number) => string} shell.size
  * @param {(value: number) => string} shell.count
- * @param {(names: string[]) => string} shell.firstOf The first few of them, and how many more there are.
+ * @param {(names: string[], most: number) => string} shell.firstOf The first of them, and how many more there are.
  * @param {() => string} shell.logLocation
  * @param {() => boolean} shell.updating An update is being downloaded or installed.
  * @param {(action: () => void) => void} shell.whenServerReady
@@ -395,14 +397,14 @@ export function createSourceMode(shell) {
     const copy = basename(from.places.folder);
     const { changes, leftOut, taken } = await putBack(from, folder, list, signal);
     log(`${changes.length} files are changed in ${copy}. ${leftOut.length} of them do not fit ${list.version}.`);
-    for (const path of leftOut.slice(0, 50)) log(`| does not fit: ${path}`);
+    for (const path of leftOut) log(`| does not fit: ${path}`);
     const known = toLeaveOut(from);
     if (leftOut.some((path) => !known.includes(path))) {
       settings.sourceLeftOut = { commit: list.commit, copy, files: leftOut };
       settings.sourceMode = false;
       shell.saveSettings();
       throw new SourceError("does-not-fit", leftOut.join("\n"), {
-        ...{ copy: from.record.version, files: shell.firstOf(leftOut), folder: from.places.folder },
+        ...{ copy: from.record.version, files: shell.firstOf(leftOut, NAMED), folder: from.places.folder },
       });
     }
     return { before: copy, taken, ...(leftOut.length > 0 ? { leftOut } : {}) };
@@ -631,7 +633,9 @@ export function createSourceMode(shell) {
     if (!running() || !places) return;
     try {
       const { removeEarlier } = await import("./source-changes.mjs");
-      for (const folder of await removeEarlier(places)) log(`Removed ${folder}: its changes are in the new copy.`);
+      const { gone, changed } = await removeEarlier(places);
+      for (const folder of gone) log(`Removed ${folder}: its changes are in the new copy.`);
+      if (changed) log(`Kept ${changed}: it was changed since, and those changes are not in the new copy.`);
     } catch (error) {
       log(`An earlier copy could not be removed (${error}). The app tries again when it starts from the copy.`);
     }
@@ -718,7 +722,7 @@ export function createSourceMode(shell) {
         ...(from && leftOut.length > 0
           ? [
               t("desktop.source.leavesOut", {
-                ...{ running: list?.version ?? "", files: shell.firstOf(leftOut), folder: from.places.folder },
+                ...{ running: list?.version ?? "", files: shell.firstOf(leftOut, NAMED), folder: from.places.folder },
               }),
             ]
           : []),

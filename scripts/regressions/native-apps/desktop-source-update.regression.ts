@@ -29,7 +29,7 @@ import { basename, dirname, join, sep } from "node:path";
 import { Readable } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
-import { changesIn, mergeLines } from "../../../desktop/source-changes.mjs";
+import { changesIn, mergeLines, removeEarlier } from "../../../desktop/source-changes.mjs";
 import {
   copyPlaces,
   type CopyPlaces,
@@ -38,6 +38,7 @@ import {
   readList,
   readRecord,
   type SourceList,
+  writeRecord,
 } from "../../../desktop/source-copy.mjs";
 import { workspacePolicyPaths } from "../../../packages/server/src/platform/workspace-shell-sandbox.js";
 import { runNamedCases } from "../fixtures/named-cases.ts";
@@ -272,7 +273,7 @@ async function run(userData: string, made: Version, settings: Record<string, unk
     },
     size: (bytes: number) => `${bytes} bytes`,
     count: String,
-    firstOf: (names: string[]) => names.join(", "),
+    firstOf: (names: string[], most: number) => names.slice(0, most).join(", "),
     said: async () => {},
     blocked: () => false,
     logLocation: () => "The log.",
@@ -592,7 +593,9 @@ try {
         assert.equal(read(left, `changed/${CLASH}`), lines({ 5: "her line 5" }));
         assert.equal(read(left, `original/${CLASH}`), lines());
         const kinds = (path: string) =>
-          /she-removed/u.test(path) ? "removed" : /added/u.test(path) ? "added" : "changed";
+          /they-added/u.test(path)
+            ? { change: "added" }
+            : { change: /she-removed/u.test(path) ? "removed" : "changed", original: "kept" };
         assert.deepEqual(
           JSON.parse(read(left, "files.json")),
           Object.fromEntries(doNotFit.map((path) => [path, kinds(path)])),
@@ -800,7 +803,10 @@ try {
           // There is no file to keep of the removed one, and the changed one has no original: the list names both.
           const left = join(app.places.folder, LEFT_OUT, basename(places.folder));
           assert.deepEqual(Object.keys(snapshot(left)).sort(), [`changed/${SERVER_FILE}`, "files.json"]);
-          assert.deepEqual(JSON.parse(read(left, "files.json")), { [SERVER_FILE]: "changed", [removed]: "removed" });
+          assert.deepEqual(JSON.parse(read(left, "files.json")), {
+            [SERVER_FILE]: { change: "changed", original: "not available" },
+            [removed]: { change: "removed", original: "not available" },
+          });
         }
       },
     },
@@ -874,6 +880,9 @@ try {
         await until(() => !readRecord(next.places)?.before, "the update is over");
         assert.equal(read(places.folder, "packages/server/src/new/added.ts"), "changed since\n");
         assert.ok(readRecord(places) && existsSync(places.archive));
+        // The folder that stays for this is the one that the log names.
+        writeRecord(next.places, { ...readRecord(next.places)!, before: basename(places.folder), taken: "others" });
+        assert.deepEqual(await removeEarlier(next.places), { gone: [], changed: places.folder });
       },
     },
     {
@@ -928,7 +937,7 @@ try {
         const note = `${LEFT_OUT}/${basename(places.folder)}/changed/packages/linked`;
         assert.ok(read(app.places.folder, note).startsWith("A link to "));
         const kinds = JSON.parse(read(app.places.folder, `${LEFT_OUT}/${basename(places.folder)}/files.json`));
-        assert.deepEqual(kinds, { "packages/linked": "link" });
+        assert.deepEqual(kinds, { "packages/linked": { change: "link" } });
         assert.equal(read(outside, "secret.txt"), "the person's\n");
       },
     },

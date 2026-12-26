@@ -223,7 +223,8 @@ const asText = (bytes) => (isUtf8(bytes) && !bytes.includes(0) ? Buffer.from(byt
  *
  * Where the app's own file is the same in both versions, the changed one is taken whole. Where both changed it, the two
  * are merged by lines. What does not fit is left out: the folder has the new version's own file then, and LEFT_OUT has
- * the changed one, the one it was made from if there is one, and in `files.json` what kind of change each was.
+ * the changed one, the one it was made from if there is one, and a list in `files.json`: what kind of change each was,
+ * and whether the app still had the original.
  * @param {{ places: CopyPlaces, list: SourceList }} older @param {string} folder @param {SourceList} list
  * @param {AbortSignal} signal
  * @returns {Promise<{ changes: Change[], leftOut: string[], taken: string }>} `leftOut` has the paths that do not fit.
@@ -299,7 +300,7 @@ export async function putBack(older, folder, list, signal) {
     return true;
   };
 
-  /** The kind of change by the path of its file. @type {Map<string, string>} */
+  /** What was left out, by its path. @type {Map<string, { change: string, original?: string }>} */
   const leftOut = new Map();
   // What was removed goes first: something else of hers can be in its place.
   const inOrder = [...changes].sort((a, b) => Number(b.kind === "removed") - Number(a.kind === "removed"));
@@ -310,16 +311,19 @@ export async function putBack(older, folder, list, signal) {
     const bytes = kind === "changed" || kind === "added" ? await readFile(file) : null;
     if (bytes && sha256(bytes) !== change.hash) throw new Error(`${path} was changed while the app read it`);
     if (await take(change, bytes)) continue;
-    leftOut.set(path, kind === "other" ? "link" : kind);
     const link = kind === "other" ? await readlink(file).catch(() => null) : null;
     const changed = bytes ?? (link === null ? null : Buffer.from(`A link to ${link}\n`));
     if (changed) await write(join(own, "changed", path), changed);
     const original = originals.get(path);
     if (original) await write(join(own, "original", path), original);
+    leftOut.set(path, {
+      change: kind === "other" ? "link" : kind,
+      ...(old.has(path) ? { original: original ? "kept" : "not available" } : {}),
+    });
   }
   if (leftOut.size > 0) {
-    const kinds = JSON.stringify(Object.fromEntries(leftOut), null, 2);
-    await write(join(own, "files.json"), Buffer.from(`${kinds}\n`));
+    const files = JSON.stringify(Object.fromEntries(leftOut), null, 2);
+    await write(join(own, "files.json"), Buffer.from(`${files}\n`));
   }
   return { changes, leftOut: [...leftOut.keys()].sort(), taken: together(changes) };
 }
@@ -351,19 +355,25 @@ export async function takeBuildOut(older, places) {
 /**
  * Once a copy has run, removes the earlier ones whose changes are all in it. One of which something was left out stays,
  * and so does one that was changed after its changes were taken. Cut off, it goes on the next time.
- * @param {CopyPlaces} places The copy that has run. @returns {Promise<string[]>} The folders that are gone.
+ * @param {CopyPlaces} places The copy that has run.
+ * @returns {Promise<{ gone: string[], changed: string | null }>} The folders that are gone, and one that was changed since.
  */
 export async function removeEarlier(places) {
   const home = dirname(places.folder);
   /** @type {CopyPlaces[]} */
   const going = [];
+  /** @type {string | null} */
+  let changed = null;
   for (let made = readRecord(places); made?.before && !made.leftOut;) {
     const older = placesIn(join(home, basename(made.before)));
     const record = readRecord(older);
     // Without its record it was on its way out already.
     if (record) {
       const list = JSON.parse(await readFile(older.list, "utf8"));
-      if (together(await changesIn(older.folder, list)) !== made.taken) break;
+      if (together(await changesIn(older.folder, list)) !== made.taken) {
+        changed = older.folder;
+        break;
+      }
     }
     // The earliest one first: a copy names the one before it.
     going.unshift(older);
@@ -379,5 +389,5 @@ export async function removeEarlier(places) {
     const { before: _, leftOut: __, taken: ___, ...rest } = record;
     writeRecord(places, rest);
   }
-  return going.map(({ folder }) => folder);
+  return { gone: going.map(({ folder }) => folder), changed };
 }

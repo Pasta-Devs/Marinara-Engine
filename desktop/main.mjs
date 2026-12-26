@@ -1417,10 +1417,10 @@ function refusalText(refusal) {
   }
 }
 
-/** The first names of a list, for a message. @param {string[]} names */
-function firstOf(names) {
-  const first = names.slice(0, 3).join(", ");
-  return names.length > 3 ? t("desktop.copy.moreNames", { names: first, number: names.length - 3 }) : first;
+/** The first names of a list, for a message, and how many more there are. @param {string[]} names */
+function firstOf(names, most = 3) {
+  const first = names.slice(0, most).join(", ");
+  return names.length > most ? t("desktop.copy.moreNames", { names: first, number: names.length - most }) : first;
 }
 
 /** What the app found, one line each. @param {import("./take-over.mjs").Prepared} prepared */

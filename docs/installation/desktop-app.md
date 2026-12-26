@@ -237,9 +237,9 @@ If source mode is off, the app downloads nothing after an update. The changes co
 
 ### If a change does not fit the new version
 
-A new version can have other text in the same lines that you or Professor Mari changed. The app then says which files these are and puts nothing in place. Marinara runs its built-in version, source mode is off, and your old copy stays as it was.
+A new version can have other text in the same lines that you or Professor Mari changed. The app then names these files, up to ten of them, and puts nothing in place. `logs/server.log` in the data folder names all of them. Marinara runs its built-in version, source mode is off, and your old copy stays as it was.
 
-1. Click **Accept** in that message to go on without the changes to these files. All other changes come along. To do it later, turn on source mode again. The app names the files before you accept.
+1. Click **Accept** in that message to go on without the changes to these files. All other changes come along. To do it later, turn on source mode again. The app names the same files before you accept.
 2. When Marinara runs from the new copy, ask Professor Mari to make the missing changes again. She finds them in the `left-out-changes` folder of the new copy, next to the files as they were before the change. **Settings → Advanced → Source mode** shows where that folder is.
 3. Delete the `left-out-changes` folder when you no longer need it.
 
