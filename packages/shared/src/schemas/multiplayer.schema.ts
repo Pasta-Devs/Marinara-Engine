@@ -68,13 +68,18 @@ export const multiplayerMessageSchema = z
     text,
     createdAt: z.string().datetime(),
     event: z
-      .object({ type: z.enum(["host-pass", "kick", "pause", "resume"]), targetName: name.optional() })
+      .object({
+        type: z.enum(["host-pass", "kick", "pause", "resume", "wordless-turn"]),
+        targetName: name.optional(),
+      })
       .strict()
       .optional(),
     reactions: z
       .array(z.object({ emoji: z.string().min(1).max(64), by: z.array(name) }).strict())
       .max(12)
       .optional(),
+    /** Why a Game reply tells no usable story, for the guest's own notice. Never the reply's raw metadata. */
+    brokenTurn: z.enum(["wordless", "refusal", "cut"]).optional(),
   })
   .strict();
 
