@@ -1143,3 +1143,11 @@ These are translation choices, not a new native-reader review.
 - "The phone app" is "फ़ोन का ऐप" in both sentences.
 
 These are translation choices, not a new native-reader review.
+
+## Source mode of the desktop app (2026-12-26, #11632)
+
+- *Source mode* is **सोर्स मोड** in prose, and the bold **Source mode** takes the gloss (सोर्स मोड). *The source* is **सोर्स कोड**, *the built-in version* is **बिल्ट-इन वर्ज़न**, *to build* and *a build* are **बिल्ड करना, बिल्ड**, and *the npm registry* is **npm रजिस्ट्री**.
+- **Build again** is glossed (फिर से बिल्ड करें).
+- `installation/desktop-app.md` has `<a id="let-professor-mari-change-marinaras-own-code"></a>` above the new section, because its own list and `home/professor-mari.md` link there.
+
+These are translation choices, not a new native-reader review.

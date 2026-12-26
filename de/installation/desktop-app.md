@@ -194,9 +194,57 @@ Die Desktop-App antwortet nur dem eigenen Computer, solange die Zeile `HOST` in 
 
 Unter **Settings → Advanced → Access** (Einstellungen → Erweitert → Zugriff) siehst du dann die Adresse für dein Handy und einen QR-Code dazu.
 
+<a id="let-professor-mari-change-marinaras-own-code"></a>
+
+## Professor Mari den Code von Marinara ändern lassen
+
+Der Quellcode-Modus ist für alle, die [Professor Mari](../home/professor-mari.md) ändern lassen wollen, wie Marinara selbst funktioniert. Die App führt Marinara dann aus einer Kopie des Quellcodes aus, also der Dateien, aus denen das Programm gebaut wird, und Professor Mari kann diese Kopie bearbeiten. Für etwas anderes brauchst du ihn nicht. Er ist aus, bis du ihn einschaltest.
+
+Prüf vorher, ob auf dem Laufwerk mit dem Ordner der App 4 GB frei sind. Etwa 2,5 GB davon bleiben belegt.
+
+### Quellcode-Modus einschalten
+
+1. Öffne im eigenen Fenster der App **Settings → Advanced → Source mode** (Einstellungen → Erweitert → Quellcode-Modus). In einem Browser erscheint der Abschnitt nicht.
+2. Schalte **Run Marinara Engine from its source** (Marinara Engine aus dem Quellcode ausführen) ein. Die App fragt **Turn on source mode?** (Quellcode-Modus einschalten?) und sagt, was sie herunterlädt.
+3. Klick auf **Accept** (annehmen). Vorher lädt die App nichts herunter, und **Decline** (ablehnen) ändert nichts.
+4. Warte. Die App lädt den Quellcode von GitHub und die Bibliotheken dafür aus der npm-Registry, einem öffentlichen Verzeichnis für Programmbibliotheken, zusammen etwa 650 MB. Dann baut sie die Kopie. Das kann zehn Minuten oder länger dauern. Marinara läuft währenddessen weiter, und **Cancel** im Fortschrittsfenster bricht den Vorgang ab.
+5. Danach startet Marinara neu, und eine Antwort, die es gerade schreibt, wird dabei abgebrochen. Im Abschnitt steht dann **On. Marinara Engine runs from the copy of its source.** (An. Marinara Engine läuft aus der Kopie des Quellcodes.)
+
+Deine Charaktere, Chats und Einstellungen bleiben, wie sie sind. Beide Versionen verwenden denselben Datenordner.
+
+Hat es nicht geklappt, nennt die App den Grund, und Marinara läuft mit der eingebauten Version weiter. Schalte den Modus wieder ein, um dort weiterzumachen.
+
+### Den Modus über Professor Mari einschalten
+
+Bitte Professor Mari um eine Änderung am Code von Marinara selbst, zum Beispiel um eine andere Farbe für eine Schaltfläche. Die App zeigt dieselbe Frage auf dem Computer, auf dem sie läuft, und darüber die Begründung von Professor Mari. Klick auf **Accept** oder **Decline**.
+
+Nach dem Neustart macht sie nicht von selbst weiter. Schreib ihr noch einmal, wenn Marinara wieder da ist. Nach **Decline** zeigen ihre Anfragen zehn Minuten lang keine neue Frage. Der Schalter in **Settings** funktioniert sofort.
+
+### Die Kopie nach einer Änderung bauen
+
+Eine Änderung in der Kopie wirkt erst, wenn die App die Kopie neu gebaut hat. Hat Professor Mari etwas geändert, startet sie das Bauen selbst. Nach einer eigenen Änderung klickst du unter **Settings → Advanced → Source mode** auf **Build again** (neu bauen).
+
+**Settings → Advanced → Source mode** zeigt, wo die Kopie ist. Sie liegt im Ordner `source`, neben `desktop-settings.json` (siehe [Deine Daten und Einstellungen finden](#find-your-data-and-settings)). Sie gehört nicht zu deinem Datenordner, also ist sie in keinem Backup enthalten.
+
+### Wenn das Bauen fehlschlägt
+
+Die App sagt, was fehlgeschlagen ist, und führt ihre eingebaute Version aus. Der Quellcode-Modus bleibt an, und in der Kopie wird nichts gelöscht. Dasselbe passiert, wenn eine geänderte Kopie gleich nach dem Start wieder stoppt.
+
+- Bitte Professor Mari, die Änderung zu reparieren. Sie kann lesen, was fehlgeschlagen ist, und erreicht die Kopie weiterhin.
+- Oder mach die Änderung in der Kopie rückgängig und klick dann auf **Build again**.
+
+Die App lehnt eine Änderung ab, die deine Daten so speichern würde, dass die eingebaute Version sie nicht lesen kann. Marinara läuft dann weiter wie vorher.
+
+### Quellcode-Modus ausschalten
+
+1. Schalte **Run Marinara Engine from its source** unter **Settings → Advanced → Source mode** aus.
+2. Klick auf **Accept**. Marinara startet neu und führt die eingebaute Version aus.
+
+Die Kopie bleibt mit ihren Änderungen auf dem Laufwerk, und die App verwendet sie wieder, wenn du den Quellcode-Modus einschaltest. Willst du den Platz freigeben, schalte den Quellcode-Modus aus und lösch dann den Ordner `source`.
+
 ## Was anders ist als beim Start aus dem Quellcode
 
-- **Professor Mari** kann keine Programmdateien lesen oder ändern, keine Shell-Befehle ausführen und keine Bibliotheken installieren. In der App gibt es keine Programmdateien, die sie ändern könnte. Charaktere, Personas, Lorebooks und Presets erstellt und bearbeitet sie weiterhin.
+- **Professor Mari** kann keine Programmdateien lesen oder ändern, keine Shell-Befehle ausführen und keine Bibliotheken installieren. Bis du den [Quellcode-Modus](#let-professor-mari-change-marinaras-own-code) einschaltest, hat die App keine Programmdateien, die sie ändern könnte. Charaktere, Personas, Lorebooks und Presets erstellt und bearbeitet sie weiterhin.
 - **Claude (Subscription)** hat eine Schaltfläche **Sign in** (anmelden), solange Claude Code, das Programm dahinter, nicht angemeldet ist. Die Schaltfläche erscheint nur im eigenen Fenster der App, nicht in einem Browser.
 - **Claude Code** gehört nicht zur App. Marinara verwendet das Claude Code auf deinem Computer, wenn es neu genug ist. Sonst lädt es eine eigene Kopie herunter, sobald du das Konto zum ersten Mal testest oder nutzt. Siehe [Wann Marinara Claude Code herunterlädt](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
 - **Auf einem Mac mit Intel-Prozessor** laufen die kleinen lokalen Modelle für Memory Recall, Speech-to-Text, Stimmen und die Stimmungserkennung der Avatare nicht. Für die ersten drei kannst du stattdessen ein Konto bei einem Dienst nutzen.

@@ -1395,3 +1395,11 @@ These are translation choices, not a new native-reader review.
 - "The phone app" is "Handy-App" in both sentences.
 
 These are translation choices, not a new native-reader review.
+
+## Source mode of the desktop app (2026-12-26, #11632)
+
+- *Source mode* is **der Quellcode-Modus** in prose, and the bold **Source mode** takes the gloss (Quellcode-Modus). *The source* is **der Quellcode**, *the built-in version* is **die eingebaute Version**, *to build* and *a build* are **bauen, das Bauen**, and *the npm registry* is **die npm-Registry**.
+- **Build again** is glossed (neu bauen).
+- `installation/desktop-app.md` has `<a id="let-professor-mari-change-marinaras-own-code"></a>` above the new section, because its own list and `home/professor-mari.md` link there.
+
+These are translation choices, not a new native-reader review.

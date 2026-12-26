@@ -194,9 +194,57 @@ Aplikacja desktopowa odpowiada tylko własnemu komputerowi, chyba że wiersz `HO
 
 Sekcja **Settings → Advanced → Access** (ustawienia, zaawansowane, dostęp) pokazuje potem adres dla telefonu i jego kod QR.
 
+<a id="let-professor-mari-change-marinaras-own-code"></a>
+
+## Zmiany w kodzie aplikacji Marinara z asystentką Professor Mari
+
+Tryb kodu źródłowego jest dla osób, które chcą, żeby [Professor Mari](../home/professor-mari.md) zmieniała działanie samej aplikacji Marinara. Aplikacja desktopowa uruchamia wtedy program Marinara z kopii jego kodu źródłowego, czyli plików, z których powstaje program, a asystentka może edytować tę kopię. Do niczego innego ten tryb nie jest potrzebny. Jest wyłączony, dopóki go nie włączysz.
+
+Zanim zaczniesz, sprawdź, czy na dysku z folderem aplikacji są wolne 4 GB. Około 2,5 GB z tego pozostaje zajęte.
+
+### Włączanie trybu kodu źródłowego
+
+1. W oknie samej aplikacji otwórz **Settings → Advanced → Source mode** (ustawienia, zaawansowane, tryb kodu źródłowego). W przeglądarce tej sekcji nie widać.
+2. Włącz **Run Marinara Engine from its source** (Uruchamiaj Marinara Engine z kodu źródłowego). Aplikacja pyta **Turn on source mode?** (Włączyć tryb kodu źródłowego?) i mówi, co pobierze.
+3. Kliknij **Accept** (Zaakceptuj). Wcześniej aplikacja niczego nie pobiera, a **Decline** (Odrzuć) niczego nie zmienia.
+4. Poczekaj. Aplikacja pobiera kod źródłowy z serwisu GitHub, a jego biblioteki z rejestru npm, czyli publicznego zbioru bibliotek dla programów. Razem to około 650 MB. Potem kompiluje kopię. Może to potrwać dziesięć minut lub dłużej. Marinara działa w tym czasie dalej, a **Cancel** w oknie postępu przerywa całość.
+5. Po zakończeniu Marinara uruchamia się ponownie, co ucina odpowiedź, którą akurat pisze. Sekcja pokazuje wtedy **On. Marinara Engine runs from the copy of its source.** (Włączone. Marinara Engine działa z kopii swojego kodu źródłowego.)
+
+Postacie, czaty i ustawienia pozostają bez zmian. Obie wersje używają tego samego folderu danych.
+
+Jeśli się nie udało, aplikacja mówi dlaczego, a Marinara działa dalej w wersji wbudowanej. Włącz przełącznik ponownie, żeby kontynuować od tego miejsca.
+
+### Włączanie przez asystentkę Professor Mari
+
+Poproś asystentkę Professor Mari o zmianę w kodzie samej aplikacji Marinara, na przykład o inny kolor przycisku. Aplikacja pokazuje to samo pytanie na komputerze, na którym działa, a nad nim powód podany przez asystentkę. Kliknij **Accept** albo **Decline**.
+
+Po ponownym uruchomieniu asystentka nie kontynuuje sama. Napisz do niej jeszcze raz, gdy Marinara znowu działa. Po kliknięciu **Decline** jej prośby przez dziesięć minut nie pokazują nowego pytania. Przełącznik w **Settings** działa od razu.
+
+### Kompilowanie kopii po zmianie
+
+Zmiana w kopii zaczyna działać, gdy aplikacja skompiluje ją ponownie. Professor Mari sama uruchamia kompilację, gdy coś zmieni. Po własnej zmianie kliknij **Build again** (Skompiluj ponownie) w **Settings → Advanced → Source mode**.
+
+**Settings → Advanced → Source mode** pokazuje, gdzie jest kopia. Leży w folderze `source`, obok pliku `desktop-settings.json` (zobacz [Gdzie są dane i ustawienia](#find-your-data-and-settings)). Nie należy do folderu danych, więc kopia zapasowa jej nie zawiera.
+
+### Gdy kompilacja się nie uda
+
+Aplikacja mówi, co się nie udało, i uruchamia wersję wbudowaną. Tryb kodu źródłowego pozostaje włączony, a z kopii nic nie jest usuwane. To samo dzieje się, gdy zmieniona kopia zatrzymuje się zaraz po uruchomieniu.
+
+- Poproś asystentkę Professor Mari o naprawienie zmiany. Może przeczytać, co się nie udało, i nadal ma dostęp do kopii.
+- Albo cofnij zmianę w kopii, a potem kliknij **Build again**.
+
+Aplikacja odrzuca zmianę, która zapisywałaby twoje dane w sposób nieczytelny dla wersji wbudowanej. Marinara działa wtedy dalej tak jak przedtem.
+
+### Wyłączanie trybu kodu źródłowego
+
+1. Wyłącz **Run Marinara Engine from its source** w **Settings → Advanced → Source mode**.
+2. Kliknij **Accept**. Marinara uruchamia się ponownie i działa w wersji wbudowanej.
+
+Kopia zostaje na dysku razem ze zmianami, a aplikacja używa jej znowu, gdy włączysz tryb kodu źródłowego. Żeby zwolnić miejsce, wyłącz tryb kodu źródłowego, a potem usuń folder `source`.
+
 ## Czym różni się od uruchamiania ze źródeł
 
-- **Professor Mari** nie może czytać ani zmieniać plików programu, uruchamiać poleceń powłoki ani instalować bibliotek. Aplikacja nie ma plików programu, które mogłaby zmieniać. Asystentka nadal tworzy i edytuje postacie, persony, lorebooki i presety.
+- **Professor Mari** nie może czytać ani zmieniać plików programu, uruchamiać poleceń powłoki ani instalować bibliotek. Aplikacja nie ma plików programu, które mogłaby zmieniać, dopóki nie włączysz [trybu kodu źródłowego](#let-professor-mari-change-marinaras-own-code). Asystentka nadal tworzy i edytuje postacie, persony, lorebooki i presety.
 - **Claude (Subscription)** ma przycisk **Sign in** (Zaloguj się), dopóki Claude Code, czyli program, z którego korzysta to połączenie, nie jest zalogowany. Przycisk widać tylko we własnym oknie aplikacji, a nie w przeglądarce.
 - **Claude Code** nie jest częścią aplikacji. Marinara używa programu z twojego komputera, jeśli jest wystarczająco nowy. W przeciwnym razie pobiera własną kopię, gdy pierwszy raz przetestujesz konto albo go użyjesz. Zobacz [Kiedy Marinara pobiera Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
 - **Na komputerze Mac z procesorem Intel** nie działają małe modele lokalne dla funkcji Memory Recall, zamiany mowy na tekst, głosów i czytnika nastroju awatarów. W przypadku trzech pierwszych możesz zamiast tego użyć konta w usłudze.

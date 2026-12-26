@@ -985,3 +985,11 @@ These are translation choices, not a new native-reader review.
 - "The phone app" is "アプリ" in both sentences.
 
 These are translation choices, not a new native-reader review.
+
+## Source mode of the desktop app (2026-12-26, #11632)
+
+- *Source mode* is **ソースモード** in prose, and the bold **Source mode** takes the gloss (ソースモード). *The source* is **ソースコード**, *the built-in version* is **内蔵のバージョン**, *to build* and *a build* are **ビルドする、ビルド**, and *the npm registry* is **npmレジストリ**.
+- **Build again** is glossed (もう一度ビルド).
+- `installation/desktop-app.md` has `<a id="let-professor-mari-change-marinaras-own-code"></a>` above the new section, because its own list and `home/professor-mari.md` link there.
+
+These are translation choices, not a new native-reader review.

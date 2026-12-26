@@ -1013,3 +1013,11 @@ These are translation choices, not a new native-reader review.
 - "The phone app" is "휴대폰 앱" in both sentences.
 
 These are translation choices, not a new native-reader review.
+
+## Source mode of the desktop app (2026-12-26, #11632)
+
+- *Source mode* is **소스 모드** in prose, and the bold **Source mode** takes the gloss (소스 모드). *The source* is **소스 코드**, *the built-in version* is **내장 버전**, *to build* and *a build* are **빌드하다, 빌드**, and *the npm registry* is **npm 레지스트리**.
+- **Build again** is glossed (다시 빌드).
+- `installation/desktop-app.md` has `<a id="let-professor-mari-change-marinaras-own-code"></a>` above the new section, because its own list and `home/professor-mari.md` link there.
+
+These are translation choices, not a new native-reader review.

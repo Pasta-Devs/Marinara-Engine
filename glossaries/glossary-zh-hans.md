@@ -1115,3 +1115,11 @@ These are translation choices, not a new native-reader review.
 - "The phone app" is "手机应用" in both sentences.
 
 These are translation choices, not a new native-reader review.
+
+## Source mode of the desktop app (2026-12-26, #11632)
+
+- *Source mode* is **源码模式** in prose, and the bold **Source mode** takes the gloss (源码模式). *The source* is **源码**, *the built-in version* is **内置版本**, *to build* and *a build* are **构建**, and *the npm registry* is **npm 注册表**.
+- **Build again** is glossed (重新构建).
+- `installation/desktop-app.md` has `<a id="let-professor-mari-change-marinaras-own-code"></a>` above the new section, because its own list and `home/professor-mari.md` link there.
+
+These are translation choices, not a new native-reader review.
