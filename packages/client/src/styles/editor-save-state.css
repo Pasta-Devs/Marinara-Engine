@@ -39,6 +39,25 @@
   }
 }
 
+/* Save says "Saved" itself for a moment. It is disabled then, so it would only grey out, and on a phone its label can
+   be hidden. */
+.mari-editor-header .mari-editor-action[data-just-saved],
+.mari-editor-header .mari-editor-action[data-just-saved]:hover {
+  border-color: color-mix(in srgb, var(--marinara-editor-success) 45%, transparent);
+  color: var(--marinara-editor-success);
+  opacity: 1;
+}
+
+.mari-editor-header .mari-editor-action[data-just-saved] .mari-editor-save-label {
+  display: inline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mari-editor-action[data-just-saved] > svg {
+    animation: scale-in 0.15s ease-out;
+  }
+}
+
 .mari-editor-save-banner {
   display: flex;
   flex: 0 0 auto;
