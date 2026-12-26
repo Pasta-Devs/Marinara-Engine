@@ -84,6 +84,8 @@ import {
   type CreaturePackCreature,
 } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import type { DirectedCombatView } from "@marinara-engine/shared";
+import { CombatSpoils } from "./CombatSpoils";
 import {
   TACTICAL_BOARD_KEYFRAMES,
   TERRAIN_PALETTES,
@@ -115,6 +117,8 @@ interface TacticalCombatUIProps {
     canAct: boolean;
     busy: boolean;
     onAction: (action: TacticalAction) => void;
+    /** What the won fight gave, once it is over. */
+    spoils?: DirectedCombatView["spoils"];
   };
   chatId: string;
   /** Player party combatants (same array classic GameCombatUI receives). */
@@ -664,6 +668,14 @@ export function TacticalCombatUI({
     if (ui.kind !== "target") return null;
     if (ui.action === "item") return null;
     if (ui.action === "skill" && ui.skill && ui.skill.type !== "attack") return null;
+    // A Classic Marinara fight is rolled by the director's own rules: its numbers for this target, as sent,
+    // in place of the board's sums (which said "2 at 66%" for a Power Strike that hit for 12).
+    const actor = stagedState.units.find((unit) => unit.id === selectedUnit.id);
+    const odds =
+      ui.action === "skill" && ui.skill
+        ? ui.skill.estimate?.odds?.[forecastTargetId]
+        : actor?.marinaraAttackOdds?.[forecastTargetId];
+    if (odds) return { damage: odds.damage, hitChance: odds.hitChance, critChance: odds.critChance, hits: 1 };
     return forecastAttack(stagedState, selectedUnit.id, forecastTargetId, ui.action === "skill" ? ui.skill : undefined);
   }, [stagedState, selectedUnit, forecastTargetId, ui]);
 
@@ -2014,7 +2026,8 @@ export function TacticalCombatUI({
 
       {/* Combat log drawer */}
       {logOpen && (
-        <div className="absolute inset-0 z-40 flex" onClick={() => setLogOpen(false)}>
+        // Over the outcome screen too, when opened from it.
+        <div className={cn("absolute inset-0 flex", outcome ? "z-[60]" : "z-40")} onClick={() => setLogOpen(false)}>
           <div
             data-game-section="tactical-log"
             className={cn(
@@ -2144,6 +2157,16 @@ export function TacticalCombatUI({
                 ? localizeUi("ui.game.tacticalcombatui.defeat")
                 : localizeUi("ui.game.tacticalcombatui.retreated")}
           </h2>
+          <CombatSpoils spoils={directed?.spoils} />
+          {/* The fight's log stays readable once it is over. */}
+          <button
+            type="button"
+            onClick={() => setLogOpen(true)}
+            className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-white/70 transition-colors hover:bg-white/10"
+          >
+            <ScrollText size={13} />
+            {localizeUi("ui.game.gamecombatui.log")}
+          </button>
           {outcome === "defeat" ? (
             // Defeat doesn't auto-hand off (see maybeEnd) — let the player retry or bow out.
             <div className="flex gap-2">

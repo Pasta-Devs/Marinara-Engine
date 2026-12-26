@@ -2184,6 +2184,9 @@ export function setMarinaraCarried(progression: MarinaraProgression, skillIds: r
 export interface MarinaraLevelUp {
   level: number;
   gains: Partial<MarinaraStats>;
+  /** How much the fight's pools grew with it, as the sheet shows them (before gear and skills): max HP grows
+   *  with both the HP stat and the level, max MP with Magic. Left out when neither grew. */
+  pools?: { hp?: number; mp?: number };
 }
 
 /**
@@ -2358,6 +2361,11 @@ export function awardMarinaraXp(
   }
   if (classLevel >= MARINARA_LEVEL_CAP) classXp = 0;
   const before = next.stats;
+  const pools = (stats: MarinaraStats, level: number) => ({
+    hp: Math.max(1, Math.round(stats.hp * marinaraFightHpMultiplier(level))),
+    mp: marinaraMaxMp(stats),
+  });
+  const poolsBefore = pools(progression.stats, progression.level);
   next = withMarinaraClassBody({
     ...next,
     classXp: { ...next.classXp, [active]: classXp },
@@ -2371,6 +2379,13 @@ export function awardMarinaraXp(
     if (levelUps.length) levelUps[levelUps.length - 1]!.gains = gains;
     else levelUps.push({ level: next.level, gains });
   }
+  // The pools as the sheet shows them (playtest 22: "HP +1" was shown while the sheet's HP rose by 2).
+  const poolsAfter = pools(next.stats, next.level);
+  const grew = {
+    ...(poolsAfter.hp !== poolsBefore.hp ? { hp: poolsAfter.hp - poolsBefore.hp } : {}),
+    ...(poolsAfter.mp !== poolsBefore.mp ? { mp: poolsAfter.mp - poolsBefore.mp } : {}),
+  };
+  if (levelUps.length && Object.keys(grew).length) levelUps[levelUps.length - 1]!.pools = grew;
   return { progression: next, levelUps };
 }
 

@@ -540,6 +540,16 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
  * would want to remove. The bestiary adds its own abilities to this table.
  */
 export const MARINARA_ENEMY_SKILLS: Record<string, MarinaraEffect & { label?: string }> = {
+  // What a cornered boss that fights from afar turns to (MARINARA_BOSS_TURNS): a blow on everybody, readied for a turn,
+  // so the party sees it coming and can guard, or finish the boss first.
+  cataclysm: {
+    label: "Cataclysm",
+    ...dmg("magic", 6, { target: "all-enemies", ranged: true, type: "element", charge: true, cooldown: 4 }),
+  },
+  barrage: {
+    label: "Barrage",
+    ...dmg("strength", 6, { target: "all-enemies", ranged: true, type: "pierce", charge: true, cooldown: 4 }),
+  },
   // A bruiser's tearing blow: the target bleeds for 5% of max HP a turn.
   rend: {
     label: "Rend",
@@ -913,6 +923,8 @@ export interface MarinaraFighter {
   };
   /** A boss once below half its HP: it hits harder for the rest of the fight (MARINARA_BOSS_RULES). */
   enraged?: boolean;
+  /** How a boss fights since then (MARINARA_BOSS_TURNS). */
+  bossTurn?: MarinaraBossTurn;
   /** A boss in an Easy game: MARINARA_BOSS_DAMAGE_FLOOR and MARINARA_BOSS_HIT_FLOOR apply to hits on it. */
   easyFloors?: boolean;
   // fight state
@@ -1363,7 +1375,9 @@ export type MarinaraEventKind =
   | "channel"
   | "passive"
   | "restore"
-  | "drain-resource";
+  | "drain-resource"
+  /** A boss below half its HP changes how it fights (`status`: a MarinaraBossTurn). */
+  | "boss-turn";
 
 /** One thing that happened, for the log and the narration. */
 export interface MarinaraEvent {
@@ -2627,6 +2641,35 @@ export interface MarinaraSkillEstimate {
   max: number;
   critMax?: number;
   hits?: number;
+  /** Damage: what one use does to each foe by id, as the hit is rolled (the target forecast reads it; the
+   *  tactical engine's own sums knew nothing of the skill and said 2 for a 12-damage blow). */
+  odds?: Record<string, MarinaraOdds>;
+}
+
+/** One blow's numbers against one target: damage before the roll, chance to land and to crit (percent). */
+export interface MarinaraOdds {
+  damage: number;
+  hitChance: number;
+  critChance: number;
+}
+
+/** Each living foe's odds against one effect of `actor`'s, by foe id. */
+export function marinaraOddsAgainst(
+  actor: MarinaraFighter,
+  effect: MarinaraEffect,
+  all: readonly MarinaraFighter[],
+  tactical = false,
+): Record<string, MarinaraOdds> {
+  const out: Record<string, MarinaraOdds> = {};
+  for (const foe of living(all.filter((unit) => unit.side !== actor.side))) {
+    const numbers = marinaraHitNumbers(actor, foe, effect, all, tactical);
+    out[foe.id] = {
+      damage: Math.max(0, Math.round(numbers.damage)) * (effect.hits ?? 1),
+      hitChance: Math.round(numbers.hitChance),
+      critChance: Math.round(numbers.critChance),
+    };
+  }
+  return out;
 }
 
 export function marinaraSkillEstimate(
@@ -2651,6 +2694,7 @@ export function marinaraSkillEstimate(
       max,
       critMax: Math.round(max * MARINARA_TUNING.critMultiplier),
       ...((effect.hits ?? 1) > 1 ? { hits: effect.hits } : {}),
+      odds: marinaraOddsAgainst(actor, used, all, tactical),
     };
   }
   if (effect.kind === "heal") {
@@ -2770,6 +2814,48 @@ export const MARINARA_BOSS_RULES = {
   /** An elite shakes off confusion this share of the time a non-boss would not. */
   eliteConfuseResist: 0.5,
 };
+
+/**
+ * What a boss does once it is below half its HP, by how it fights.
+ * It also shakes off what ails it, that once. Each gives something up or can be answered: the quick one drops its guard,
+ * the armoured one its armour, the one that fights from afar readies its great blow for a turn, and the one that mends
+ * hides behind a shield. Nothing below a boss does any of it.
+ */
+export type MarinaraBossTurn = "quickens" | "sheds" | "gathers" | "shields";
+export const MARINARA_BOSS_TURNS = {
+  quickens: { speed: 1.25, defense: 0.75, resistance: 0.75 },
+  sheds: { speed: 1.4, defense: 0.65, resistance: 0.9 },
+  shieldPct: 0.12,
+};
+const BOSS_TURN_BY: Record<MarinaraArchetype, MarinaraBossTurn> = {
+  blade: "quickens",
+  scout: "quickens",
+  guard: "sheds",
+  marksman: "gathers",
+  channeler: "gathers",
+  hexer: "gathers",
+  mender: "shields",
+  herald: "shields",
+};
+
+/** A boss that has just fallen below half its HP turns, once a fight. */
+function turnBoss(boss: MarinaraFighter, ctx: MarinaraFightContext): void {
+  if (boss.tier !== "boss" || boss.enraged || boss.yielded || boss.hp <= 0) return;
+  if (boss.hp >= boss.maxHp * MARINARA_BOSS_RULES.enrageBelow) return;
+  boss.enraged = true;
+  const turn = BOSS_TURN_BY[boss.archetype ?? "blade"];
+  boss.bossTurn = turn;
+  boss.statuses = boss.statuses.filter((one) => !HARMFUL.has(one.status));
+  boss.mods = boss.mods.filter((mod) => !marinaraHarmfulMod(mod));
+  if (turn === "quickens" || turn === "sheds")
+    for (const [stat, times] of Object.entries(MARINARA_BOSS_TURNS[turn]) as Array<[MarinaraStat, number]>)
+      boss.stats[stat] = Math.round(boss.stats[stat] * times);
+  else if (turn === "gathers") {
+    const id = boss.magicBasic ? "cataclysm" : "barrage";
+    if (!boss.enemySkills?.includes(id)) boss.enemySkills = [...(boss.enemySkills ?? []), id];
+  } else boss.shield = Math.max(boss.shield, Math.round(boss.maxHp * MARINARA_BOSS_TURNS.shieldPct));
+  ctx.events.push({ kind: "boss-turn", actorId: boss.id, status: turn });
+}
 
 /** Whether a status can't take hold on this fighter (the AI checks it before trying). */
 export function marinaraShrugsOff(target: MarinaraFighter, status: string): boolean {
@@ -3045,6 +3131,7 @@ export function beginMarinaraTurn(
       }
     }
   }
+  turnBoss(actor, ctx);
   const hooks = hooksOf(actor);
   if (hooks.mpRegenPct) {
     const before = actor.mp;
@@ -3908,8 +3995,6 @@ function strikeOnce(
   target.hp -= amount;
   if (actor.side !== target.side) target.struckBy = actor.id;
   holdOn(target, ctx);
-  if (target.tier === "boss" && target.hp > 0 && target.hp < target.maxHp * MARINARA_BOSS_RULES.enrageBelow)
-    target.enraged = true;
   if (target.hp <= 0 && targetHooks.lastStand && !target.lastStandUsed) {
     target.lastStandUsed = true;
     target.hp = 1;
@@ -3933,6 +4018,7 @@ function strikeOnce(
     roll: Math.floor(roll),
   });
   if (rider) applyRider(actor, target, rider, crit, ctx);
+  turnBoss(target, ctx);
   // Element Mastery: each element leaves its ailment (fire Burn, ice Freeze, lightning Shock), renewed
   // by further hits rather than stacked.
   if (hooks.elementMastery && target.hp > 0) {
@@ -4165,8 +4251,9 @@ export interface MarinaraCombatantView {
   covering?: string;
   defending?: boolean;
   hidden?: boolean;
-  /** A boss below half its HP, hitting harder. */
+  /** A boss below half its HP, hitting harder, and how it fights since. */
   enraged?: boolean;
+  bossTurn?: MarinaraBossTurn;
   /** Threw down its arms: waits on the party, who may spare it or finish it off. */
   yielded?: boolean;
   coating?: MarinaraDamageType;
@@ -4204,6 +4291,7 @@ export function marinaraCombatantView(unit: MarinaraFighter, all?: readonly Mari
     ...(unit.defending ? { defending: true } : {}),
     ...(unit.hidden ? { hidden: true } : {}),
     ...(unit.enraged ? { enraged: true } : {}),
+    ...(unit.bossTurn ? { bossTurn: unit.bossTurn } : {}),
     ...(unit.yielded ? { yielded: true } : {}),
     ...(unit.coating ? { coating: unit.coating } : {}),
     ...marinaraAmmoView(unit),
@@ -4238,7 +4326,7 @@ export interface MarinaraFightGrowth {
   level: number;
   classId: string;
   classLevel: number;
-  levelUps: Array<{ level: number; gains: Partial<MarinaraStats> }>;
+  levelUps: Array<{ level: number; gains: Partial<MarinaraStats>; pools?: { hp?: number; mp?: number } }>;
   /** Class levels reached that open a promotion. */
   promotionReady?: boolean;
   /** Fell under permadeath: gone for good. */
