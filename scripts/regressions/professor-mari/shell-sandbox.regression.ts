@@ -606,19 +606,40 @@ try {
       },
     },
     {
-      name: "installed libraries: a command's leftover manifest in one is reverted without an approval card",
+      name: "installed libraries: a manifest that appears in a new one during a command is kept aside, with no approval card",
       run: async () => {
         const waiting = service.getSecurityReviews().length;
+        const keptAside = (library: string) => {
+          const names = readdirSync(join(workspace, library));
+          assert.equal(names.length, 1, names.join(", "));
+          assert.match(names[0]!, /^package\.json\.unreviewed-[0-9a-f]+$/u);
+          assert.equal(textOf(`${library}/${names[0]}`), '{"name":"theirs"}');
+          assert.equal(service.getSecurityReviews().length, waiting);
+          return names[0]!;
+        };
         const snapshot = await snapshotSensitiveWorkspaceFiles(workspace);
-        put("fresh/node_modules/added/package.json", "{}");
+        put("fresh/node_modules/added/package.json", '{"name":"theirs"}');
         const { commands } = service as unknown as {
           commands: { revertAndStageSensitiveAftermath(before: typeof snapshot): Promise<string[]> };
         };
-        assert.deepEqual(await commands.revertAndStageSensitiveAftermath(snapshot), [
-          `Reverted unreviewed sensitive file creation: fresh/node_modules/added/package.json. ${PACKAGE_STORE_WRITE_REFUSAL}`,
-        ]);
-        assert.equal(existsSync(join(workspace, "fresh/node_modules/added/package.json")), false);
-        assert.equal(service.getSecurityReviews().length, waiting);
+        const lines = await commands.revertAndStageSensitiveAftermath(snapshot);
+        const aside = keptAside("fresh/node_modules/added");
+        assert.equal(lines.length, 1, lines.join("\n"));
+        assert.ok(lines[0]!.includes("fresh/node_modules/added/package.json") && lines[0]!.includes(aside), lines[0]);
+
+        // The command itself ends well, but her answer must not count it as applied.
+        if (!getWorkspaceShellSandboxStatus().available) {
+          console.log("No shell sandbox on this system; skipping the running command.");
+          return;
+        }
+        const running = run("bash", { command: "touch started; until [ -e go ]; do sleep 0.05; done", timeout: 60 });
+        while (!existsSync(join(workspace, "started"))) await new Promise((done) => setTimeout(done, 20));
+        put("other/node_modules/added/package.json", '{"name":"theirs"}');
+        put("go", "");
+        const { output, success } = await running;
+        assert.equal(success, false, output);
+        assert.ok(output.startsWith(PACKAGE_STORE_WRITE_REFUSAL), output);
+        assert.ok(output.includes(keptAside("other/node_modules/added")), output);
       },
     },
     {
@@ -629,7 +650,9 @@ try {
           try {
             symlinkSync(join(workspace, target), join(workspace, path), type);
             return true;
-          } catch {
+          } catch (error) {
+            // What a system that has no links, or allows none to this user, says.
+            if (!["EPERM", "EACCES", "ENOSYS", "ENOTSUP"].includes((error as NodeJS.ErrnoException).code!)) throw error;
             console.log(`Symlink creation unavailable; skipping the case for ${path}.`);
             return false;
           }

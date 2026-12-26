@@ -521,6 +521,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
     workspacePolicyPaths: acts(ROOT),
     snapshotSensitiveWorkspaceFiles: acts(join(sentinels.workspaceFile, "..")),
     restoreReplacedStoreLinks: acts(EMPTY_SNAPSHOT),
+    quarantineByRename: acts(sentinels.workspaceFile),
     quarantineNewRootSecrets: acts(EMPTY_SNAPSHOT),
     detectUnreviewedSensitiveChanges: acts(join(sentinels.workspaceFile, ".."), EMPTY_SNAPSHOT),
     buildMacosWorkspaceShellProfile: acts(ROOT, {}, store.dir),

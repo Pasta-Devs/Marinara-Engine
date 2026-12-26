@@ -654,7 +654,7 @@ async function pathPresent(path: string) {
 
 // #5894 review: the destination must be unguessable and collisions retried - rename onto a NON-EMPTY directory
 // fails, so a command that pre-planted content at a predictable name would keep its impostor in place.
-async function quarantineByRename(path: string): Promise<string> {
+export async function quarantineByRename(path: string): Promise<string> {
   let renameFailure: unknown = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const candidate = `${path}.unreviewed-${randomBytes(6).toString("hex")}`;

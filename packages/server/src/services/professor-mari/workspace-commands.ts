@@ -55,6 +55,7 @@ import {
   restoreReplacedStoreLinks,
   getWorkspaceShellSandboxStatus,
   killSandboxedProcessTree,
+  quarantineByRename,
   quarantineNewRootSecrets,
   snapshotSensitiveWorkspaceFiles,
   spawnWorkspaceSandboxedShell,
@@ -240,6 +241,8 @@ const DRY_RUN_FOOTER =
 /** `mari` in a longer shell line, whether the text check or the stand-in in the sandbox found it. */
 const MARI_IN_SANDBOX_REFUSAL =
   "mari CLI commands cannot run inside the shell sandbox (its network access is denied, so the CLI cannot reach the server). Run the mari command by itself - no ; | && or redirection around it - so it uses the direct runtime, and pass --apply when you want the change saved.";
+/** Starts the line that says a shell command left a manifest in a library folder. */
+const LIBRARY_LEFTOVER_PREFIX = "Unreviewed sensitive file in a library folder, moved aside:";
 // Guards read these on an output's first line only (see isDryRunResult, the read-back check and the
 // bash "Command: " header in isStagedSensitiveMutation).
 // Built per call: workspace-agent.service imports this module, so its constants are not set at load.
@@ -1135,6 +1138,10 @@ export class WorkspaceCommands {
       throw new Error(`${MARI_IN_SANDBOX_REFUSAL}\n\nOther parts of the line may have run:\n${output}`);
     }
     if (run.timedOut || run.exitCode !== 0) throw new Error(output);
+    // A manifest that was moved aside is not where the line wrote it, so the line does not count as applied.
+    if (stagedLines.some((line) => line.startsWith(LIBRARY_LEFTOVER_PREFIX))) {
+      throw new Error(`${PACKAGE_STORE_WRITE_REFUSAL}\n\nOther parts of the line may have run:\n${output}`);
+    }
     return output;
   }
 
@@ -1191,6 +1198,18 @@ export class WorkspaceCommands {
           );
           continue;
         }
+        // A command can make a library folder where there was none. A manifest it left there gets no approval card,
+        // because an approval would write it there again. It is moved aside and not removed, so that what somebody
+        // else wrote there meanwhile is not lost.
+        if (
+          hit.change === "created" &&
+          hit.afterContent !== null &&
+          isPackageStorePath(this.workspaceRoot, hit.absolutePath)
+        ) {
+          const aside = basename(await quarantineByRename(hit.absolutePath));
+          lines.push(`${LIBRARY_LEFTOVER_PREFIX} ${shownPath} is now ${aside} - ask the user to inspect it.`);
+          continue;
+        }
         if (hit.change === "created") {
           await removeFile(hit.absolutePath);
         } else if (hit.beforeContent !== null) {
@@ -1206,14 +1225,6 @@ export class WorkspaceCommands {
         if (hit.afterContent === null) {
           lines.push(
             `Reverted unreviewed sensitive file ${hit.change === "created" ? "creation" : "change"}: ${shownPath} (not stageable for review: binary, oversize, unreadable, or not a regular file).`,
-          );
-          continue;
-        }
-        // A command can make a library folder where there was none. A manifest it left there gets no approval card,
-        // because an approval would write it there again.
-        if (isPackageStorePath(this.workspaceRoot, hit.absolutePath)) {
-          lines.push(
-            `Reverted unreviewed sensitive file ${hit.change === "created" ? "creation" : "change"}: ${shownPath}. ${PACKAGE_STORE_WRITE_REFUSAL}`,
           );
           continue;
         }
