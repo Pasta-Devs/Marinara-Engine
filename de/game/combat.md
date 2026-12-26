@@ -141,13 +141,15 @@ Ein Turn-Based-Kampf hat auf jeder Seite eine vordere und eine hintere Reihe. Ei
 
 ### Nach dem Kampf
 
-Ein gewonnener Kampf bringt allen, die gekämpft haben, Erfahrung (siehe [Stufen und Erfahrung](mrpg-classes.md#levels-and-experience)). Das Abschlusspanel zeigt jede gewonnene Stufe, die gestiegenen Werte und alle nun offenen Beförderungen. Ein verlorener Kampf oder eine Flucht bringt nichts. Ist **Permadeath** (dauerhafter Tod) an, ist ein Partymitglied, das am Kampfende am Boden liegt, für immer verloren.
+Ein gewonnener Kampf bringt allen, die gekämpft haben, Erfahrung (siehe [Stufen und Erfahrung](mrpg-classes.md#levels-and-experience)). Der Siegesbildschirm listet die Beute und Erfahrung aus dem Kampf auf, und das Abschlusspanel zeigt jede gewonnene Stufe in einer eigenen Zeile, mit dem Zuwachs der maximalen HP und MP, den anderen gestiegenen Werten und allen nun offenen Beförderungen. Ein verlorener Kampf oder eine Flucht bringt nichts. Ist **Permadeath** (dauerhafter Tod) an, ist ein Partymitglied, das am Kampfende am Boden liegt, für immer verloren.
 
 In einem MRPG-Spiel bestimmt **Difficulty** (Schwierigkeit), wie viele Gegner kommen und wie stark sie sind, statt ihren Schaden zu multiplizieren. Auf **Brutal** können Gegner mehrere Stufen über der Party stehen.
 
 ## Boss-Mechaniken und Beute
 
 Starke Gegner können Boss-Mechaniken haben, Sonderregeln, die der GM für genau diesen Kampf schreibt. Eine Mechanik greift nach Zeitplan, etwa alle paar Runden, oder sobald der Boss unter einen bestimmten Lebensstand fällt. Sie kann die ganze Party treffen, den Boss stärken oder einen Statuseffekt verteilen. Löst eine aus, zeigt **Combat Log** sie an, damit du reagieren kannst.
+
+In einem MRPG-Spiel verändert sich außerdem jeder Boss einmal im Laufe des Kampfes. Fallen seine HP unter die Hälfte, schüttelt er seine Leiden ab und kämpft auf andere Weise. Ein schneller Boss wird noch schneller, verteidigt sich aber weniger, und ein gepanzerter legt seine Rüstung ab, um schneller zu werden. Ein Boss, der aus der Ferne oder mit Zaubern kämpft, bereitet einen Zug lang einen Schlag gegen die ganze Party vor, sodass du dich verteidigen oder ihn vorher erledigen kannst. Ein Heiler errichtet einen Schild.
 
 Gewinnst du, lassen die Gegner Beute fallen, die direkt in den Taschen der Party landet. Gegenstände haben eine Seltenheit, von common über uncommon, rare und epic bis legendary. Höhere Schwierigkeit verschiebt die Beute zu selteneren Gegenständen und wirft etwas mehr davon ab. Eine Benachrichtigung nennt, was gefallen ist, und der GM erfährt, dass es schon in deinen Taschen ist.
 

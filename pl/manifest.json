@@ -473,8 +473,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "87cf37d73e8ac057aea82b2f859226879e74c5d26c66532c3b94599709b79e5b",
-      "bytes": 25268
+      "sha256": "87f6a738fe7568a45cfc8b1515e3b12032062d3844123d15ae9dd099e2df5794",
+      "bytes": 25889
     },
     {
       "path": "game/dice-and-skill-checks.md",

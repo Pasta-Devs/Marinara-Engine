@@ -149,13 +149,15 @@ Walka Turn-Based ma po każdej stronie szereg przedni i tylny. Trafienie wręcz 
 
 ### Po walce
 
-Wygrana walka daje doświadczenie wszystkim, którzy w niej uczestniczyli (zobacz [Poziomy i doświadczenie](mrpg-classes.md#levels-and-experience)), a panel końcowy pokazuje każdy zdobyty poziom, statystyki, które wzrosły, oraz nowo dostępny awans klasy. Przegrana walka lub ucieczka nie daje nic. Gdy opcja **Permadeath** jest włączona, członek drużyny, który leży pokonany po zakończeniu walki, przepada na zawsze.
+Wygrana walka daje doświadczenie wszystkim, którzy w niej uczestniczyli (zobacz [Poziomy i doświadczenie](mrpg-classes.md#levels-and-experience)). Ekran zwycięstwa wymienia łupy i doświadczenie zdobyte w walce, a panel końcowy pokazuje każdy zdobyty poziom w osobnym wierszu wraz z informacją o tym, o ile wzrosły maksymalne HP i MP, jakie inne statystyki wzrosły oraz jaki awans klasy jest teraz dostępny. Przegrana walka lub ucieczka nie daje nic. Gdy opcja **Permadeath** jest włączona, członek drużyny, który leży pokonany po zakończeniu walki, przepada na zawsze.
 
 W grze MRPG ustawienie **Difficulty** decyduje o liczbie i sile przeciwników, zamiast mnożyć zadawane przez nich obrażenia. Na poziomie **Brutal** przeciwnicy mogą mieć o kilka poziomów więcej od drużyny.
 
 ## Mechaniki bossów i łupy
 
 Silni przeciwnicy mogą mieć mechaniki bossa, czyli zasady specjalne, które GM pisze na potrzeby danej walki. Mechanika uruchamia się według harmonogramu, na przykład co kilka rund, albo gdy zdrowie bossa spadnie poniżej ustalonego progu. Może uderzyć w całą drużynę, wzmocnić bossa albo nałożyć efekt statusu. Kiedy się uruchomi, **Combat Log** to pokazuje, więc możesz zareagować.
+
+W grze MRPG każdy boss zmienia się też raz w trakcie walki. Gdy jego HP spadnie poniżej połowy, pozbywa się dolegliwości i zaczyna walczyć inaczej. Szybki boss staje się jeszcze szybszy, ale słabiej się broni, a opancerzony zrzuca pancerz, by zyskać szybkość. Boss walczący z dystansu lub zaklęciami przez jedną turę przygotowuje uderzenie w całą drużynę, więc możesz się bronić albo wcześniej go pokonać. Uzdrowiciel wznosi tarczę.
 
 Po wygranej przeciwnicy zostawiają łupy, które trafiają prosto do toreb drużyny. Przedmioty mają rzadkość: od common przez uncommon, rare i epic po legendary. Wyższa trudność przesuwa łupy w stronę rzadszych przedmiotów i daje ich nieco więcej. Powiadomienie podaje, co wypadło, a GM dowiaduje się, że łup jest już w twoich torbach.
 
