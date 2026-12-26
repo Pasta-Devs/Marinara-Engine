@@ -49,8 +49,8 @@ import {
   type ProfessorMariContextResource,
   type ProfessorMariHandoff,
 } from "@marinara-engine/shared";
-import { useConnections } from "../../hooks/use-connections";
-import { useFeatureModels } from "../../hooks/use-connection-accounts";
+import { connectionListQuery, useConnections } from "../../hooks/use-connections";
+import { featureModelsQuery, useFeatureModels } from "../../hooks/use-connection-accounts";
 import { useTrackAchievement } from "../../hooks/use-achievements";
 import { chatKeys, useChats } from "../../hooks/use-chats";
 import { characterKeys, useCharacterListRows, usePersonas } from "../../hooks/use-characters";
@@ -2616,6 +2616,21 @@ export function HomeProfessorMariChat({
       if (trace) setWorkspaceTimeline(timelineItemsFromTrace(trace, updatedLatest));
     }
   }, []);
+  // The connection her first load will select, for a send that beats it. Read from the server, not from this
+  // component: her window can close before it has the answer.
+  const readSavedConnectionId = async () => {
+    // When Settings cannot be read, her first load still takes the connection saved in her chat.
+    const settings = await qc.ensureQueryData(featureModelsQuery()).catch(() => null);
+    const id = settings?.mariConnectionId ?? (await ensureProfessorMariChat(null)).connectionId;
+    if (!id) return null;
+    if (id === LOCAL_SIDECAR_CONNECTION_ID) {
+      // Usable only once downloaded, as in `connectionOptions`. Asked again: the store may have no answer yet.
+      await fetchSidecarStatus();
+      return useSidecarStore.getState().modelDownloaded ? id : null;
+    }
+    const connections = (await qc.ensureQueryData(connectionListQuery)) as APIConnection[];
+    return filterLanguageGenerationConnections(connections).some((connection) => connection.id === id) ? id : null;
+  };
   const handleSubmit = async (
     overrideText?: string,
     overrideRecovery?: Pick<
@@ -2728,7 +2743,8 @@ export function HomeProfessorMariChat({
 
     if (await handleTitleCommand(messageText)) return;
 
-    if (!effectiveConnectionId) {
+    // Before her first load ends, none here can also mean not loaded yet (#11683).
+    if (!effectiveConnectionId && hasLoadedRef.current && !loadingHistory) {
       setConnectionMenuOpen(true);
       return;
     }
@@ -2742,6 +2758,12 @@ export function HomeProfessorMariChat({
     const clearedAttachments = clearedDraft && !overrideRecovery;
     if (clearedDraft) setDraft("");
     if (clearedAttachments) setAttachments([]);
+    const connectionId = effectiveConnectionId ?? (await readSavedConnectionId().catch(() => null));
+    if (!connectionId) {
+      if (clearedDraft) returnToComposer();
+      setConnectionMenuOpen(true);
+      return setSending(false);
+    }
     const presave = appliesWithoutReview(permissionsMode) ? await useUIStore.getState().mariEditorSave?.() : undefined;
     if (presave === "failed") {
       if (clearedDraft) setDraft((current) => [text, current].filter((part) => part.trim()).join("\n\n"));
@@ -2780,7 +2802,7 @@ export function HomeProfessorMariChat({
     // Cleared before the first wait: the box stays open during a send, so a second Enter here would queue this text
     // again, and clearing it later would wipe what you typed since. A retry or a chip sends its own text.
     try {
-      const chat = await ensureProfessorMariChat(effectiveConnectionId);
+      const chat = await ensureProfessorMariChat(connectionId);
       runChatId = chat.id;
       if (presavedAfter !== null) presavedAfterRef.current = { chatId: chat.id, after: presavedAfter };
       // The thread was still loading when you sent: ask the server, or a failed send cannot tell it was never saved.
@@ -2836,6 +2858,7 @@ export function HomeProfessorMariChat({
         submittedContext,
         submittedReferences,
         {
+          connectionId,
           retrySavedMessage: overrideRecovery?.reuseSavedMessage,
           acceptedMessageId,
           replacement: overrideRecovery?.replacement,
