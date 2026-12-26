@@ -32,8 +32,8 @@ assert.match(
 );
 assert.match(
   appShellSource,
-  /MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS\s*=\s*\n?\s*"pb-\[min\(max\(var\(--mari-safe-area-inset-bottom,env\(safe-area-inset-bottom\)\),0\.5rem\),3rem\)\]"/u,
-  "Mobile shell panels must cap broken browser safe-area insets and honor the safe-area override hook",
+  /MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS\s*=\s*\n?\s*"pb-\[min\(max\(var\(--mari-bottom-clearance\),0\.5rem\),3\.75rem\)\]"/u,
+  "Mobile shell panels must cap broken browser safe-area insets and honor the shared bottom clearance",
 );
 
 console.info("Agent catalog kind badge regressions passed.");

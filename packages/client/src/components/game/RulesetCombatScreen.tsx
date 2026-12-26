@@ -404,7 +404,7 @@ export function RulesetCombatScreen({
         role="region"
         aria-label={t("game.combat.director.title")}
         data-game-section="combat-director"
-        className="flex h-full min-h-0 flex-col bg-[var(--background)] text-[var(--foreground)]"
+        className="flex h-full min-h-0 flex-col bg-[var(--background)] pb-(--mari-bottom-clearance) text-[var(--foreground)]"
       >
         {/* The header bar pads a wrapper: the tab cells must touch the track's edge (ui/Tabs). */}
         <div className="shrink-0 border-b border-[var(--border)] bg-[var(--card)] p-1">
