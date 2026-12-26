@@ -637,7 +637,7 @@
     }
   },
   "packages": {
-    "@eslint-community/regexpp": { "version": "4.12.2", "sure": "medium: a search found nothing" },
+    "@eslint-community/regexpp": { "version": "4.12.4", "sure": "medium: a search found nothing" },
     "@jitl/quickjs-ffi-types": {
       "version": "0.32.0",
       "sure": "high: small and older than the features in question; a search found nothing"
