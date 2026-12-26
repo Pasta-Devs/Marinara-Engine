@@ -60,6 +60,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn, copyToClipboard } from "../../lib/utils";
 import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import { downloadUrlToDevice, shouldUseIosImageShare } from "../../lib/file-download";
+import { videoPreview } from "../../lib/video-preview";
 import {
   ChatImageLightbox,
   ChatVideoLightbox,
@@ -1252,7 +1253,7 @@ export function ChatGallery({
                         aria-label={localizeUi("ui.chat.chatgallery.openSceneVideo")}
                       >
                         <video
-                          src={video.url}
+                          {...videoPreview(video.url)}
                           muted
                           playsInline
                           preload="metadata"

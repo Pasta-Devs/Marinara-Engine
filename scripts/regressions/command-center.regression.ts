@@ -1797,7 +1797,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 // The tour's search step tells a phone user about the pull-down, and the last step uses the keyed copy
-// that already names both doors ({{mod}}+K and the phone pull).
+// that already names both doors ({{mod}}+K and the phone pull), with a phone text that names only the pull.
 {
   const tourSource = readFileSync(
     new URL("../../packages/client/src/components/onboarding/OnboardingTutorial.tsx", import.meta.url),
@@ -1810,6 +1810,8 @@ assert.ok(!("mariDetailId" in mariSession));
   );
   assert.match(en["onboarding.homeNavigation.phoneBody"], /pull down from the top bar/iu);
   assert.match(en["onboarding.finish.body"], /On a phone, pull down from the top bar\./u);
+  assert.match(en["onboarding.finish.phoneBody"], /Pull down from the top bar anywhere/u);
+  assert.doesNotMatch(en["onboarding.finish.phoneBody"], /\{\{mod\}\}/u);
 }
 
 // Search lists none of Professor Mari's changes (applied, held, delete, install or file write) in any mode;

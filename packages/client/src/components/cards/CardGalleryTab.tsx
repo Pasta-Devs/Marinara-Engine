@@ -65,6 +65,7 @@ import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { useCardGallerySelection } from "./use-card-gallery-selection";
 import { pickFiles } from "../../lib/pick-files";
 import { uiLocale } from "../../lib/format";
+import { videoPreview } from "../../lib/video-preview";
 
 type CardGalleryMediaTab = "images" | "clips";
 
@@ -1106,7 +1107,7 @@ function CardClipPreviewVideo({ clip }: { clip: CharacterGalleryClip }) {
   const isCallVideoClip = isCardCallVideoClip(clip);
   return (
     <video
-      src={clip.url ?? undefined}
+      {...videoPreview(clip.url, readClipTrimStart(clip))}
       controls
       muted={isCallVideoClip}
       preload="metadata"
