@@ -1,0 +1,49 @@
+import { useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SourceModeReply, SourceModeState } from "@marinara-engine/shared";
+import { api, ApiError } from "../lib/api-client";
+import { sourceModeKeys } from "../lib/query-keys";
+import { useServerIsDesktopApp } from "./use-update-channel";
+
+const PATH = "/source-mode";
+
+/**
+ * How the installed desktop app's source mode is (#11632), or undefined where a page has no say in it: only the app's
+ * own window gets an answer, and any other client of that app's Engine is refused. `follow` keeps it up to date.
+ */
+export function useSourceMode({ follow = false } = {}) {
+  const { data } = useQuery({
+    queryKey: sourceModeKeys.state,
+    queryFn: () => api.get<SourceModeState>(PATH),
+    enabled: useServerIsDesktopApp(),
+    retry: (failures, error) => !(error instanceof ApiError && error.status === 403) && failures < 1,
+    retryOnMount: false,
+    // Professor Mari may start a build while this is open.
+    refetchInterval: ({ state }) => {
+      if (!follow || !state.data?.available) return false;
+      return state.data.work ? 1_500 : 10_000;
+    },
+  });
+  return data?.available ? data : undefined;
+}
+
+/** A press of the switch or of Build again. The app's own question decides, so an answer can take minutes. */
+export function useAskForSourceMode(onSuccess: (reply: SourceModeReply) => void, onError: (error: Error) => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (what: "on" | "off" | "rebuild") => api.post<SourceModeReply>(`${PATH}/${what}`),
+    onSuccess,
+    onError,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: sourceModeKeys.state }),
+  });
+}
+
+/** What the settings registry lists but this page does not have, by the id of the section or the control. */
+export function useHiddenSettings(): ReadonlySet<string> {
+  const serverIsDesktopApp = useServerIsDesktopApp();
+  const hasSourceMode = useSourceMode() !== undefined;
+  return useMemo(
+    () => new Set([...(serverIsDesktopApp ? ["release-channel"] : []), ...(hasSourceMode ? [] : ["source-mode"])]),
+    [serverIsDesktopApp, hasSourceMode],
+  );
+}

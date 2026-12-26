@@ -12,6 +12,7 @@ import {
   isBuildOutputPath,
   isMariDataFolderPath,
   isProtectedDataPath,
+  SOURCE_MODE_FILE_REFUSAL,
   workspacePathAccessPolicy,
 } from "../services/professor-mari/workspace-change-review.service.js";
 
@@ -70,6 +71,27 @@ function dataDirPaths(): string[] {
 }
 
 /**
+ * #11632: in source mode she has two places. Her workspace is the app's copy of the source, and the data folder's
+ * folders that she adds files to are beside it. Those keep the names that they have with source mode off, `fonts/a.ttf`,
+ * which the source itself does not use. Their absolute paths lead there as well, and so does the data folder's place in
+ * a checkout, which the copy does not use. Null for a path of the copy, or of neither.
+ */
+function dataFolderPathInSourceMode(copy: string, absolute: string): string | null {
+  const dataDir = resolve(getDataDir());
+  const inCheckout = join(copy, "packages", "server", "data");
+  if (isWithin(inCheckout, absolute)) return resolve(dataDir, relative(inCheckout, absolute));
+  if (isMariDataFolderPath(copy, absolute)) return resolve(dataDir, relative(copy, absolute));
+  return dataDirPaths().some((dir) => isMariDataFolderPath(dir, absolute)) ? absolute : null;
+}
+
+/** Which of her two places a path is in, which its rules and the path she is shown start from: elsewhere she has one. */
+export function workspacePlaceOf(workspaceRoot: string, absolute: string): string {
+  const { engineSource, sourceCheckout } = getHostCapabilities();
+  const inData = engineSource && !sourceCheckout && !isWithin(workspaceRoot, absolute);
+  return inData ? resolve(getDataDir()) : workspaceRoot;
+}
+
+/**
  * #5778: resolves a workspace path AND reports where a mutation would really
  * land. `sensitiveTarget` is non-null when either the requested path or the
  * file the OS would actually write (through any symlink, dangling ones
@@ -88,15 +110,24 @@ export function workspaceMutationTargetForPath(
   } = {},
 ): { absolute: string; sensitiveTarget: string | null } {
   const rawPath = inputPath.trim() || ".";
-  const workspaceRoot = resolve(workspaceRootInput);
-  const absolute = resolve(workspaceRoot, rawPath);
+  let workspaceRoot = resolve(workspaceRootInput);
+  let absolute = resolve(workspaceRoot, rawPath);
+  const { engineSource, sourceCheckout } = getHostCapabilities();
+  const sourceMode = engineSource && !sourceCheckout;
+  const inData = sourceMode ? dataFolderPathInSourceMode(workspaceRoot, absolute) : null;
+  if (inData) {
+    workspaceRoot = resolve(getDataDir());
+    absolute = inData;
+  }
   // #11270: the installed app has no program files, so its data folder is her workspace, and her file tools reach only
-  // the folders she adds files to there, for reads too. The real paths count below, as for every other rule.
-  const installedApp = !getHostCapabilities().sourceCheckout;
+  // the folders she adds files to there, for reads too. The real paths count below, as for every other rule. In source
+  // mode the same holds for a path in the data folder.
+  const installedApp = !engineSource || inData !== null;
+  const fileRefusal = sourceMode ? SOURCE_MODE_FILE_REFUSAL : INSTALLED_APP_FILE_REFUSAL;
   const inMariDataFolder = (path: string) => dataDirPaths().some((dir) => isMariDataFolderPath(dir, path));
-  if (installedApp && !inMariDataFolder(absolute)) throw new Error(INSTALLED_APP_FILE_REFUSAL);
+  if (installedApp && !inMariDataFolder(absolute)) throw new Error(fileRefusal);
   if (!isWithin(workspaceRoot, absolute)) {
-    throw new Error(`Path escapes the workspace: ${inputPath}`);
+    throw new Error(sourceMode ? fileRefusal : `Path escapes the workspace: ${inputPath}`);
   }
   const canonicalRoot = existsSync(workspaceRoot) ? realpathSync(workspaceRoot) : workspaceRoot;
   let existingAncestor = absolute;
@@ -147,7 +178,7 @@ export function workspaceMutationTargetForPath(
     throw new Error(`Path escapes the workspace through a symbolic link: ${inputPath}`);
   }
   if (installedApp && (!inMariDataFolder(canonicalTarget) || !inMariDataFolder(effectiveTarget))) {
-    throw new Error(INSTALLED_APP_FILE_REFUSAL);
+    throw new Error(fileRefusal);
   }
   const requestedPolicy = workspacePathAccessPolicy(workspaceRoot, absolute);
   const canonicalPolicy = workspacePathAccessPolicy(canonicalRoot, canonicalTarget);

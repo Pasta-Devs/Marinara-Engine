@@ -55,8 +55,9 @@ export function MariSeesPanel({
 }: MariSeesPanelProps) {
   const { t: localizeUi } = useTranslation();
   const sandboxAvailable = workspaceStatus?.shellSandbox.available ?? null;
-  // The installed desktop app has no program files, so her shell is off there whatever the sandbox could do.
-  const installedApp = workspaceStatus?.sourceCheckout === false;
+  // The installed desktop app has no program files, so her shell is off there whatever the sandbox could do. In source
+  // mode she has the app's copy of the source.
+  const installedApp = workspaceStatus?.sourceCheckout === false && !workspaceStatus.sourceMode;
   const renderSeesRow = ({
     key,
     Icon,

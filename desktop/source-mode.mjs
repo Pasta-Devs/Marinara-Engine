@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pipeline, Readable } from "node:stream";
+import { stripVTControlCharacters } from "node:util";
 import { createGunzip } from "node:zlib";
 import { app, session } from "electron";
 import { RESTART_EXIT_CODE } from "../scripts/server-supervisor.mjs";
@@ -16,6 +17,7 @@ import {
   copyPlaces,
   installAndBuild,
   makeDownloadFolder,
+  otherStorageFormat,
   placeCopy,
   placePnpm,
   pnpmPin,
@@ -33,13 +35,21 @@ import { freeSpace } from "./take-over.mjs";
 /** @typedef {import("./source-copy.mjs").SourceProblem} SourceProblem */
 /** @typedef {{ reason: import("./source-copy.mjs").SourceReason, message: string, detail: string }} Told */
 /**
- * How a run ended. "busy": another one is still going on.
- * @typedef {{ outcome: "done" | "cancelled" | "busy" } | { outcome: "failed", problem: Told }} SourceOutcome
+ * How a run ended. "busy": another one is still going on. "built-in": the copy was built, but its server did not work,
+ * so the built-in Engine runs. "running" is what state() says; a copy built while source mode is off does not run.
+ * @typedef {{ outcome: "cancelled" | "busy" } | { outcome: "failed", problem: Told }} NotDone
+ * @typedef {NotDone | { outcome: "done", running: boolean } | { outcome: "built-in", running: false, problem: Told }} SourceOutcome
  */
 
 const GIB = 1024 ** 3;
 /** What a copy takes on the disk with its libraries and its build, and some room to work in (README has the measures). */
 const ROOM = 4 * GIB;
+/** What of it stays in use, about. */
+const KEPT = 2.5 * GIB;
+/** The download beside the source: pnpm and the libraries, about (README, "Measures"). */
+const LIBRARIES = 545_000_000;
+/** The question names the whole download in steps of this, because the libraries differ by system. */
+const STEP = 50 * 1024 ** 2;
 /** A download that brings nothing for this long has stopped, and one that takes longer than this in all is given up. */
 const STALL_MS = 60_000;
 const DOWNLOAD_LIMIT_MS = 60 * 60_000;
@@ -78,13 +88,15 @@ function nodeProgram() {
  * @param {(message: string, detail: string) => void} shell.tell A line in the log now, and a message once the server is ready.
  * @param {(what: { title: string, line: string, note: string, onCancel: () => void }) =>
  *   Promise<{ show: (line: string, done: number) => void, close: () => void } | null>} shell.progressWindow
- * @param {(bytes: number) => string} shell.size
+ * @param {(bytes: number, digits?: number) => string} shell.size
  * @param {(value: number) => string} shell.count
  * @param {() => string} shell.logLocation
  * @param {() => boolean} shell.updating An update is being downloaded or installed.
  * @param {(action: () => void) => void} shell.whenServerReady
  * @param {() => Promise<void>} shell.restartServer Stops the server and starts it again, from the copy or not. Resolves
  *   once the new one is ready.
+ * @param {() => Promise<unknown>} shell.said Resolves once the server that asked for a run has said what it had to say.
+ * @param {() => boolean} shell.blocked The server that is ready cannot open the data, and only shows a page that says why.
  */
 export function createSourceMode(shell) {
   const { settings } = shell;
@@ -95,14 +107,18 @@ export function createSourceMode(shell) {
   const archives = archivesAddress(process.env.MARINARA_DESKTOP_SOURCE_FEED);
   /** @type {Electron.Session | null} */
   let requests = null;
-  /** @type {{ kind: "turning-on" | "rebuilding", cancel: AbortController, ended: Promise<SourceOutcome> } | null} */
+  /** @type {{ kind: "turning-on" | "rebuilding", cancel: AbortController, ended: Promise<unknown> } | null} */
   let work = null;
   /** The running server is the copy's, since when. */
   let startedAt = 0;
   let early = 0;
   let late = false;
+  /** The copy's server is ready, but it cannot open the data. */
+  let cannotOpen = false;
   /** The copy's server did not work in this run of the app. */
   let givenUp = false;
+  /** Why the copy does not run, or what stopped the last run. @type {Told | null} */
+  let why = null;
 
   const log = (/** @type {string} */ line) => void process.stdout.write(`  [source mode] ${line}\n`);
 
@@ -140,6 +156,10 @@ export function createSourceMode(shell) {
         return t("desktop.source.stopped", { folder });
       case "late":
         return t("desktop.source.late", { folder, minutes: START_LIMIT_MS / 60_000 });
+      case "blocked":
+        return t("desktop.source.blocked", { folder });
+      case "storage":
+        return t("desktop.source.storage");
       case "gone":
         return t("desktop.source.gone", { folder });
       case "other-version":
@@ -157,6 +177,27 @@ export function createSourceMode(shell) {
     const reason = error instanceof SourceError ? error.reason : /^Z_/u.test(code) ? "different" : "other";
     log(`Failed (${reason}): ${detail.split("\n")[0]}`);
     return { reason, detail, message: sentence({ reason, detail }, error instanceof SourceError ? error.values : {}) };
+  }
+
+  const running = () => startedAt > 0 && !cannotOpen;
+  /** The problem of a copy that is there and would write another storage format, or null. */
+  function storageProblem() {
+    const problem = list && places && readRecord(places) ? otherStorageFormat(places.folder, list) : null;
+    return problem && { ...problem, message: sentence(problem) };
+  }
+  /** Whether the server's next start is the copy's. */
+  const works = () =>
+    !givenUp &&
+    !!list &&
+    !!places &&
+    !whyNotStarted(readRecord(places), list) &&
+    !otherStorageFormat(places.folder, list);
+
+  /** What a run that built the copy comes to, once the next server is ready. @returns {SourceOutcome} */
+  function whatRuns() {
+    if (running()) return { outcome: "done", running: true };
+    const problem = why ?? { reason: "stopped", detail: "", message: sentence({ reason: "stopped", detail: "" }) };
+    return { outcome: "built-in", running: false, problem };
   }
 
   /** The built-in Engine runs although source mode is on: says why. @param {string} message */
@@ -250,6 +291,9 @@ export function createSourceMode(shell) {
    */
   async function build(list, places, signal, show) {
     const made = { version: list.version, commit: list.commit };
+    // Also here: the copy can have changed since the look before the Engine was stopped.
+    const other = otherStorageFormat(places.folder, list);
+    if (other) throw new SourceError(other.reason, other.detail);
     writeRecord(places, { ...made, state: "building" });
     try {
       if (!existsSync(places.pnpm)) {
@@ -302,10 +346,11 @@ export function createSourceMode(shell) {
    * Does something in a progress window with Cancel, one thing at a time.
    * @param {"turning-on" | "rebuilding"} kind @param {string} title
    * @param {(signal: AbortSignal, show: (line: string, done: number) => void) => Promise<void>} action
-   * @returns {Promise<SourceOutcome>}
+   * @returns {Promise<NotDone | { outcome: "done" }>}
    */
   async function run(kind, title, action) {
     if (work) return { outcome: "busy" };
+    why = null;
     const cancel = new AbortController();
     const ended = (async () => {
       const progress = await shell.progressWindow({
@@ -318,11 +363,11 @@ export function createSourceMode(shell) {
         if (!progress) cancel.abort();
         cancel.signal.throwIfAborted();
         await action(cancel.signal, (line, done) => progress?.show(line, done));
-        return /** @type {SourceOutcome} */ ({ outcome: "done" });
+        return { outcome: /** @type {const} */ ("done") };
       } catch (error) {
-        if (!cancel.signal.aborted) return /** @type {SourceOutcome} */ ({ outcome: "failed", problem: told(error) });
+        if (!cancel.signal.aborted) return { outcome: /** @type {const} */ ("failed"), problem: (why = told(error)) };
         log("Cancelled.");
-        return /** @type {SourceOutcome} */ ({ outcome: "cancelled" });
+        return { outcome: /** @type {const} */ ("cancelled") };
       } finally {
         progress?.close();
       }
@@ -352,6 +397,8 @@ export function createSourceMode(shell) {
         const problem = whyNotStarted(found, list);
         if (problem?.reason === "other-version")
           throw new SourceError("other-version", problem.detail, { copy: found?.version ?? "" });
+        const other = found && storageProblem();
+        if (other) throw new SourceError(other.reason, other.detail);
         try {
           if (!found) await download(list, places, signal, show);
           if (problem) await build(list, places, signal, show);
@@ -367,7 +414,13 @@ export function createSourceMode(shell) {
         Object.assign(settings, before);
         throw notSaved;
       });
-      if (result.outcome === "done" && startedAt === 0) await shell.restartServer();
+      if (result.outcome === "done") {
+        if (startedAt === 0) {
+          await shell.said();
+          await shell.restartServer();
+        }
+        return whatRuns();
+      }
       if (result.outcome === "failed") {
         const detail = t("desktop.source.notOnDetail", { reason: result.problem.message, log: shell.logLocation() });
         shell.tell(t("desktop.source.notOn"), detail);
@@ -385,22 +438,61 @@ export function createSourceMode(shell) {
       settings.sourceMode = false;
       const notSaved = shell.saveSettings();
       if (notSaved) settings.sourceMode = true;
+      else why = null;
       return notSaved;
+    },
+
+    /** Turns source mode off and starts the built-in Engine, which reads then that it is off. */
+    async leave() {
+      const notSaved = this.turnOff();
+      if (notSaved) return shell.tell(t("desktop.settingNotSaved"), String(notSaved));
+      await shell.said();
+      await shell.restartServer();
+    },
+
+    /**
+     * The question before source mode is turned on, or off. Her reason stands in a line of its own above the app's
+     * sentences.
+     * @param {"on" | "off"} to @param {string} [reason] Professor Mari's words, made plain (plainReason).
+     */
+    question(to, reason) {
+      if (to === "off") return { message: t("desktop.source.offQuestion"), detail: t("desktop.source.offDetail") };
+      const download = Math.ceil(((list?.download ?? 0) + LIBRARIES) / STEP) * STEP;
+      const lines = [
+        ...(reason === undefined ? [] : [t("desktop.source.askedBy", { reason })]),
+        t("desktop.source.about"),
+        places && readRecord(places)
+          ? t("desktop.source.copyThere", { folder: places.folder })
+          : t("desktop.source.downloads", {
+              ...{ download: shell.size(download, 0), needed: shell.size(ROOM), kept: shell.size(KEPT) },
+            }),
+        t("desktop.source.takes"),
+      ];
+      return { message: t("desktop.source.question"), detail: lines.join("\n\n") };
     },
 
     /**
      * Builds the copy again after a change in it, and installs its libraries if they changed, then starts the Engine
      * from it. The built-in Engine runs meanwhile, because the build replaces the files that a server of the copy reads.
-     * Cancelled or refused before the build began, it leaves the copy as it was, and the Engine runs from that.
+     * Cancelled or refused before the build began, it leaves the copy as it was, and the Engine runs from that. A copy
+     * that would write another storage format is refused first of all, and the Engine that runs goes on.
      * @returns {Promise<SourceOutcome>}
      */
     async rebuild() {
+      const other = work ? null : storageProblem();
+      if (other) {
+        log(`Not built (${other.detail}).`);
+        why = other;
+        shell.tell(t("desktop.source.notRebuilt"), other.message);
+        return { outcome: "failed", problem: other };
+      }
       const result = await run("rebuilding", t("desktop.source.rebuilding"), async (signal, show) => {
         refuseDuringUpdate();
         if (!list || !places) throw new SourceError("no-list");
         if (startedAt > 0) {
           const cancelled = new Promise((_done, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
           // A server that is still starting is waited for first, so that a cancel meanwhile leaves no restart behind.
+          await Promise.race([shell.said(), cancelled]);
           await Promise.race([new Promise((ready) => shell.whenServerReady(() => ready(null))), cancelled]);
           await Promise.race([shell.restartServer(), cancelled]);
         }
@@ -411,18 +503,29 @@ export function createSourceMode(shell) {
           throw new SourceError(problem.reason, problem.detail, { copy: record?.version ?? "" });
         await build(list, places, signal, show);
       });
-      if (!settings.sourceMode || result.outcome === "busy") return result;
+      if (result.outcome === "busy") return result;
+      if (!settings.sourceMode) return result.outcome === "done" ? { ...result, running: false } : result;
       // The copy can run: it was built now, or this build has not begun and the copy is as it was. The built-in Engine
       // hands over to it then (startedAt is 0). A server of the copy runs on, or the next one is the copy's again.
-      const works = !givenUp && !!list && !!places && !whyNotStarted(readRecord(places), list);
-      if (works && startedAt === 0) await shell.restartServer();
+      const next = works();
+      if (next && startedAt === 0) {
+        await shell.said();
+        await shell.restartServer();
+      }
+      if (result.outcome === "done") return whatRuns();
       if (result.outcome === "failed") {
-        if (works) shell.tell(t("desktop.source.notRebuilt"), result.problem.message);
+        if (next) shell.tell(t("desktop.source.notRebuilt"), result.problem.message);
         else tellBuiltIn(result.problem.message);
       }
-      if (result.outcome === "cancelled" && !works) tellBuiltIn(sentence({ reason: "cancelled", detail: "" }));
+      if (result.outcome === "cancelled" && !next) {
+        why = { reason: "cancelled", detail: "", message: sentence({ reason: "cancelled", detail: "" }) };
+        tellBuiltIn(why.message);
+      }
       return result;
     },
+
+    /** Why the copy that is there may not be built or started: it would write another storage format. */
+    storageProblem,
 
     /** What source mode is now, for whoever shows it. Its texts are in the app's language. */
     state() {
@@ -431,10 +534,14 @@ export function createSourceMode(shell) {
         /** This app carries the list of its source files. */
         available: list !== null,
         on: settings.sourceMode,
-        /** The server that runs now is the copy's. */
-        running: startedAt > 0,
+        /** The server that runs now is the copy's, and it can open the data. */
+        running: running(),
         work: work?.kind ?? null,
         copy: places && record ? { ...record, folder: places.folder } : null,
+        /** Why the copy does not run, or what stopped the last run. */
+        problem: why,
+        /** What turning it on downloads, in bytes: the source, and about how much pnpm and the libraries take. */
+        download: { source: list?.download ?? 0, libraries: LIBRARIES },
       };
     },
 
@@ -448,9 +555,13 @@ export function createSourceMode(shell) {
     toStart() {
       startedAt = 0;
       late = false;
+      cannotOpen = false;
       if (!settings.sourceMode || work || givenUp) return null;
       const record = places && readRecord(places);
-      const problem = list ? whyNotStarted(record, list) : { reason: /** @type {const} */ ("no-list"), detail: "" };
+      const problem =
+        list && places
+          ? (whyNotStarted(record, list) ?? otherStorageFormat(places.folder, list))
+          : { reason: /** @type {const} */ ("no-list"), detail: "" };
       if (!problem && places) {
         startedAt = Date.now();
         log(`Starting the Engine from the copy in ${places.folder}.`);
@@ -460,6 +571,7 @@ export function createSourceMode(shell) {
       const versions = record ? [record.version] : copiedVersions(home);
       const reason = !record && list && versions.length > 0 ? "other-version" : problem.reason;
       const message = sentence({ reason, detail: problem.detail }, { copy: versions.join(", ") });
+      why = { reason, detail: problem.detail, message };
       log(`Starting the built-in Engine. ${message}`);
       // A failure was told when it happened. The others are told here, once.
       if (record?.state === "failed") return null;
@@ -470,6 +582,21 @@ export function createSourceMode(shell) {
         tellBuiltIn(message);
       }
       return null;
+    },
+
+    /**
+     * The copy's folder when the built-in Engine runs although source mode is on: Professor Mari repairs a change of
+     * hers there. A copy of another version is not hers to change.
+     */
+    idleCopy() {
+      const record = settings.sourceMode && startedAt === 0 && places ? readRecord(places) : null;
+      const ours = record && list && record.version === list.version && record.commit === list.commit;
+      return ours && places ? places.folder : null;
+    },
+
+    /** The copy's server is ready but cannot open the data, so the app stops it, and it counts as one that stopped. */
+    cannotOpenData() {
+      cannotOpen = true;
     },
 
     /**
@@ -488,9 +615,9 @@ export function createSourceMode(shell) {
     /**
      * The copy's server has stopped by itself. Returns whether that was so early that the app starts one again: the
      * copy's once more, and after a second early stop in a row the built-in Engine, with a message.
-     * @param {boolean} wasReady @param {number} code
+     * @param {boolean} wasReady @param {number} code @param {string} [lastSaid] The end of what it wrote.
      */
-    stoppedEarly(wasReady, code) {
+    stoppedEarly(wasReady, code, lastSaid = "") {
       const isEarly = !wasReady || (code !== RESTART_EXIT_CODE && Date.now() - startedAt < EARLY_MS);
       if (!isEarly) {
         early = 0;
@@ -498,16 +625,24 @@ export function createSourceMode(shell) {
       }
       early += 1;
       log(`The copy's server stopped early (exit code ${code}).`);
-      if ((!late && early < 2) || !list || !places) return true;
+      if ((!late && !cannotOpen && early < 2) || !list || !places) return true;
       givenUp = true;
       early = 0;
       /** @type {SourceProblem} */
-      const problem = { reason: late ? "late" : "stopped", detail: `exit code ${code}` };
+      const problem = {
+        reason: cannotOpen ? "blocked" : late ? "late" : "stopped",
+        detail: `exit code ${code}\n${stripVTControlCharacters(lastSaid)}`.trim(),
+      };
+      why = { ...problem, message: sentence(problem) };
+      const blockedToo = cannotOpen;
       // Only once the built-in Engine runs: when that does not start either, it is not the copy's fault.
-      shell.whenServerReady(() =>
-        writeRecord(places, { version: list.version, commit: list.commit, state: "failed", problem }),
-      );
-      tellBuiltIn(sentence(problem));
+      shell.whenServerReady(() => {
+        // Nor when that cannot open the data either: its page says why, and the next start tries the copy again.
+        if (blockedToo && shell.blocked()) return void (givenUp = false);
+        writeRecord(places, { version: list.version, commit: list.commit, state: "failed", problem });
+        if (blockedToo) tellBuiltIn(sentence(problem));
+      });
+      if (!blockedToo) tellBuiltIn(sentence(problem));
       return true;
     },
 

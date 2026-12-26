@@ -1,0 +1,141 @@
+// `mari source` (#11632): Professor Mari asks for source mode in the installed desktop app, has the app's copy of the
+// source built again after a change of hers, and reads how that went. She only asks: the app's own question decides
+// whether source mode is turned on. Her texts here are for a model, except the app's own sentences.
+import { getHostCapabilities } from "../../platform/host.js";
+import { readSourceMode, requestSourceMode } from "../source-mode.service.js";
+
+/** What failed is shown up to this length, from its end: a build names its error last. */
+const DETAIL_LENGTH = 4_000;
+
+export const SOURCE_MODE_ELSEWHERE =
+  "Source mode is for the installed desktop app, and only Professor Mari's own commands and Settings → Advanced → Source mode there can ask for it.";
+
+const USAGE = [
+  "Usage: mari source <command>",
+  'request --reason "<the change, in one plain sentence>"  Ask the user to turn source mode on.',
+  "rebuild                                               Build the copy after a change, and restart the Engine from it.",
+  "status                                                How source mode is, and what failed.",
+].join("\n");
+
+const COMES_BACK =
+  "You do not go on by yourself after that restart: ask the user to write to you once the Engine is back.";
+
+type SourceCliResult = { ok: boolean; output?: unknown; error?: string };
+
+/** The packaged desktop app runs the Engine from its copy of the source, or the built-in Engine stands in for it. */
+export function isSourceMode(): boolean {
+  const { engineSource, sourceCheckout } = getHostCapabilities();
+  return engineSource && !sourceCheckout;
+}
+
+const isHelpFlag = (token: string) => token === "--help" || token === "-h";
+
+/** Whether a `mari` command builds the copy again. In source mode that is also what `mari code reload request` does. */
+export function isSourceRebuildArgv(argv: string[]): boolean {
+  if (argv.some(isHelpFlag)) return false;
+  const [group, sub, request] = argv;
+  if (group === "source") return sub === "rebuild";
+  return group === "code" && sub === "reload" && request === "request" && isSourceMode();
+}
+
+/** The words after --reason, quoted or not. */
+function readReason(args: string[]): string {
+  const at = args.findIndex((token) => token === "--reason" || token.startsWith("--reason="));
+  if (at < 0) return "";
+  const rest = args.slice(at + 1);
+  const end = rest.findIndex((token) => token.startsWith("--"));
+  return [args[at]!.slice("--reason=".length), ...(end < 0 ? rest : rest.slice(0, end))].join(" ").trim();
+}
+
+/**
+ * @param onSaid Keeps what tells the app that her run is over: it restarts the Engine for an accepted request then.
+ */
+export async function executeSourceCli(
+  argv: string[],
+  { signal, onSaid }: { signal: AbortSignal; onSaid: (said: () => void) => void },
+): Promise<SourceCliResult> {
+  const ask = async (...request: Parameters<typeof requestSourceMode>) => {
+    signal.throwIfAborted();
+    const answered = requestSourceMode(...request).then((reply) => {
+      // Stopped meanwhile, she says nothing more that the app could wait for.
+      if (signal.aborted) reply.said();
+      else onSaid(reply.said);
+      return reply;
+    });
+    const stopped = new Promise<never>((_resolve, reject) =>
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
+    );
+    return Promise.race([answered, stopped]);
+  };
+
+  if (isSourceRebuildArgv(argv)) {
+    const { answer, message } = await ask("rebuild");
+    switch (answer) {
+      case "accepted":
+        return {
+          ok: true,
+          output: `accepted: the app builds the copy now, and restarts the Engine once you have finished this reply. Finish it now, without another command. ${COMES_BACK} After the restart, \`mari source status\` says whether the copy runs, or what failed.`,
+        };
+      case "refused":
+        return { ok: false, error: `refused: nothing was built, and the Engine runs on. ${message ?? ""}`.trim() };
+      case "busy":
+        return { ok: false, error: "busy: the app is building already, or shows a question. Nothing new was started." };
+      case "off":
+        return { ok: false, error: "Source mode is off, so there is no copy to build." };
+      case "no-answer":
+        return { ok: false, error: "The desktop app did not answer. `mari source status` says how source mode is." };
+      default:
+        return { ok: false, error: SOURCE_MODE_ELSEWHERE };
+    }
+  }
+
+  if (argv.some(isHelpFlag) || argv[1] === "help") return { ok: true, output: USAGE };
+  switch (argv[1]) {
+    case "request": {
+      const reason = readReason(argv.slice(2));
+      if (!reason) return { ok: false, error: `mari source request needs --reason.\n${USAGE}` };
+      const { answer } = await ask("ask", reason);
+      switch (answer) {
+        case "accepted":
+          return {
+            ok: true,
+            output: `accepted: the app downloads the source and builds it, which can take ten minutes or more, and then restarts the Engine. ${COMES_BACK}`,
+          };
+        case "declined":
+          return { ok: true, output: "declined: nothing was downloaded, and nothing changed." };
+        case "busy":
+          return {
+            ok: true,
+            output:
+              "busy: the app shows another question, or is working on source mode already. The user was not asked.",
+          };
+        case "no-answer":
+          return {
+            ok: true,
+            output: "no answer yet: the app's question is still open on the user's computer. Do not ask again.",
+          };
+        case "on":
+          return { ok: true, output: "Source mode is on already. `mari source status` says which Engine runs." };
+        default:
+          return { ok: false, error: `not available: ${SOURCE_MODE_ELSEWHERE}` };
+      }
+    }
+    case "status": {
+      const state = await readSourceMode();
+      if (!state.available) return { ok: false, error: SOURCE_MODE_ELSEWHERE };
+      const { on, running, work, folder, problem } = state;
+      return {
+        ok: true,
+        output: {
+          sourceMode: on ? "on" : "off",
+          engine: running ? "the copy of the source" : "the built-in Engine",
+          working: work,
+          folder,
+          problem: problem && { what: problem.message, detail: problem.detail.slice(-DETAIL_LENGTH) },
+        },
+      };
+    }
+    default:
+      return { ok: false, error: USAGE };
+  }
+}

@@ -17,6 +17,9 @@ import { renameTrying } from "./take-over.mjs";
 const MIB = 1024 * 1024;
 /** The list's name beside this file in a packaged app. A checkout has none, and no source mode. */
 export const LIST_FILE = "source-files.json";
+/** The two places of the storage format in the source: the launchers read the first, and the store writes the second. */
+const FORMAT_FILE = "storage-format.json";
+const STORE_FILE = "packages/server/src/db/file-backed-store.ts";
 /** GitHub's archives of this repository, each by its full commit. */
 export const ARCHIVES = "https://codeload.github.com/Pasta-Devs/Marinara-Engine/tar.gz/";
 export const REGISTRY = "https://registry.npmjs.org/";
@@ -25,7 +28,8 @@ const BUILD_LIMIT_MS = 60 * 60_000;
 
 /**
  * @typedef {"no-list" | "no-room" | "room-unknown" | "offline" | "not-found" | "busy" | "answer" | "different" | "pnpm" |
- *   "install" | "build" | "cancelled" | "cut-off" | "stopped" | "late" | "gone" | "other-version" | "other"} SourceReason
+ *   "install" | "build" | "cancelled" | "cut-off" | "stopped" | "late" | "blocked" | "storage" | "gone" | "other-version" |
+ *   "other"} SourceReason
  */
 /** Why source mode stopped: source-mode.mjs has the sentence for each reason, and the detail goes to the log. */
 export class SourceError extends Error {
@@ -41,8 +45,10 @@ export class SourceError extends Error {
 
 /**
  * The source files of the commit the app was made from, by path from the repository's root: each one's size and the
- * SHA-256 of its bytes as an archive of the commit has them.
- * @typedef {{ version: string, commit: string, bytes: number, files: Record<string, [size: number, sha256: string]> }} SourceList
+ * SHA-256 of its bytes as an archive of the commit has them. The storage format is that of the app's own Engine, and
+ * download is the size of the archive as GitHub sends it, about.
+ * @typedef {{ version: string, commit: string, bytes: number, storageFormat?: number, download?: number,
+ *   files: Record<string, [size: number, sha256: string]> }} SourceList
  */
 
 const sha256 = (/** @type {Uint8Array} */ bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -146,6 +152,7 @@ export async function listSource(chunks, version, commit) {
     const bytes = await entry.read();
     list.files[path] = [bytes.length, sha256(bytes)];
     list.bytes += bytes.length;
+    if (path === FORMAT_FILE) list.storageFormat = JSON.parse(bytes.toString()).storageFormat;
   }
   return list;
 }
@@ -260,6 +267,28 @@ export function whyNotStarted(record, list) {
   }
   if (record.state === "building") return { reason: "cut-off", detail: "" };
   return record.state === "ready" ? null : (record.problem ?? { reason: "other", detail: "" });
+}
+
+/**
+ * Why the app does not build or start a copy: its Engine would write the data in another storage format than the app's
+ * own, which then could not open it. Both places have to be there with the app's number. This is there for a mistake,
+ * not for code that hides what it writes.
+ * @param {string} folder The copy's. @param {SourceList} list @returns {SourceProblem | null}
+ */
+export function otherStorageFormat(folder, list) {
+  const own = list.storageFormat;
+  try {
+    const declared = JSON.parse(readFileSync(join(folder, FORMAT_FILE), "utf8"))?.storageFormat;
+    const store = readFileSync(join(folder, STORE_FILE), "utf8");
+    // Every value it is given, also one in a comment: a number that is not certain counts as another one.
+    const written = [...store.matchAll(/\bSTORAGE_VERSION\s*=(?!=)([^;\n]*)/gu)].map(([, value]) => value.trim());
+    const same = declared === own && written.length > 0 && written.every((value) => value === String(own));
+    if (own !== undefined && same) return null;
+    const found = `${FORMAT_FILE} has ${declared}, and the store has ${written.join(" and ") || "none"}`;
+    return { reason: "storage", detail: `${found}, instead of ${own}`.slice(0, 500) };
+  } catch (error) {
+    return { reason: "storage", detail: `${/** @type {Error} */ (error).message}`.slice(0, 500) };
+  }
 }
 
 const NEW = ".new-";

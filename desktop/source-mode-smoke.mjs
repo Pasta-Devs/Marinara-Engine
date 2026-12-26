@@ -10,16 +10,28 @@
 //
 // Every start loads a stub through the inspector (smoke-app.mjs). It keeps the windows off the screen, records what the
 // dialogs say, which modules of the app load, which file each server starts from and what the app starts beside it. That
-// a server runs from the copy is also shown by what it answers: a file that the test changes in the copy alone. The
-// cases:
+// a server runs from the copy is also shown by what it answers: a file that the test changes in the copy alone.
+//
+// Nobody sits at the computer to answer the app's question about source mode, so the stub stands in for Electron's
+// message box: it keeps the question open until the test presses one of its buttons (smoke.press). The app itself has no
+// way in for that. Only a program that starts the app under a debugger can put a stub into it, and such a program needs
+// no question. The presses in Settings are the requests its section makes, sent from the page in the app's window.
+//
+// The cases:
 // - an archive with one changed byte in a script that the install would run: nothing is started or kept, the built-in
 //   Engine runs, and the person is told;
 // - Cancel in the middle of the download leaves nothing;
-// - turned on, the Engine runs from the copy, in-app restarts included, and the app's own folder is unchanged. The
+// - a request without the window's secret is refused and shows nothing. Declined, source mode stays off and nothing is
+//   requested. A second request while the question is open is answered "busy". Professor Mari's reason stands above the
+//   app's own sentences, and after a Decline her next request shows no question;
+// - turned on with Accept, the Engine runs from the copy, in-app restarts included, and the app's own folder is unchanged. The
 //   install and the build got nothing of the person's environment. Every native module for this system loads on the
 //   program that runs the copy. The step's summary has the sizes, the times and the memory;
 // - a change in the copy is in the page after a rebuild, and the built-in Engine runs meanwhile. Cancelled before the build
 //   began, the rebuild leaves the Engine on the copy as it was;
+// - a copy with a higher, a lower or an unreadable storage format is not built and not turned on, and the Engine that runs
+//   goes on;
+// - a rebuild whose copy then stops twice says that the built-in Engine runs, and why;
 // - turned off, the built-in Engine answers, and the copy stays, also when the setting cannot be saved. Turned on again,
 //   the copy runs with no request;
 // - a copy that stops early twice, one that does not build and one of another version: the built-in Engine runs, the
@@ -103,7 +115,7 @@ writeFileSync(
   stub,
   `const { app, BrowserWindow, dialog, shell } = require("electron");
 const childProcess = require("node:child_process");
-const smoke = (globalThis.smoke = { shown: [], servers: [], started: [], modules: [], progress: [], cancelAt: 0, cancelAtStop: false });
+const smoke = (globalThis.smoke = { shown: [], questions: [], press: null, answers: [], servers: [], started: [], modules: [], progress: [], cancelAt: 0, cancelAtStop: false });
 require("node:module").registerHooks({
   load(url, context, next) { smoke.modules.push(url.split("/").pop()); return next(url, context); },
 });
@@ -111,7 +123,13 @@ app.focus = () => {};
 BrowserWindow.prototype.show = function () {};
 BrowserWindow.prototype.isVisible = () => false;
 dialog.showMessageBox = async (...args) => {
-  const { message, detail, buttons } = args.at(-1);
+  const { message, detail, buttons, defaultId } = args.at(-1);
+  if (buttons?.includes("Accept")) {
+    smoke.questions.push({ message, detail, buttons, defaultId });
+    const pressed = await new Promise((press) => (smoke.press = press));
+    smoke.press = null;
+    return { response: buttons.indexOf(pressed), checkboxChecked: false };
+  }
   // The first run's question, which is not what this test is about.
   const fresh = buttons.indexOf("Start fresh");
   if (fresh < 0) smoke.shown.push({ message, detail });
@@ -135,12 +153,14 @@ app.on("browser-window-created", (_event, window) => {
 const { fork, spawn } = childProcess;
 childProcess.fork = (entry, args, options) => {
   const child = fork(entry, args, options);
-  smoke.servers.push({ entry, program: options.execPath, copy: options.env.MARINARA_SOURCE_COPY ?? null, pid: child.pid });
+  smoke.servers.push({ entry, program: options.execPath, copy: options.env.MARINARA_SOURCE_COPY ?? null, idle: options.env.MARINARA_IDLE_SOURCE_COPY ?? null, pid: child.pid });
+  smoke.server = child;
   child.on("message", (message) => {
     if (message?.type === "marinara:ready") smoke.servers.find(({ pid }) => pid === child.pid).ready = true;
   });
   const send = child.send.bind(child);
   child.send = (message, ...rest) => {
+    if (message?.type === "marinara:answer") smoke.answers.push(message);
     if (smoke.cancelAtStop && message?.type === "marinara:stop") {
       smoke.cancelAtStop = false;
       for (const { webContents } of BrowserWindow.getAllWindows())
@@ -203,7 +223,7 @@ async function until(check, what, milliseconds = 120_000) {
   }
   assert.fail(`${what}, but it did not`);
 }
-/** @typedef {{ entry: string, program: string, copy: string | null, pid: number, ready?: boolean }} Server */
+/** @typedef {{ entry: string, program: string, copy: string | null, idle: string | null, pid: number, ready?: boolean }} Server */
 /** The servers this start of the app has started. @returns {Promise<Server[]>} */
 const servers = async () => JSON.parse(await act("JSON.stringify(smoke.servers)"));
 const readyServer = async () => {
@@ -212,6 +232,40 @@ const readyServer = async () => {
 };
 /** @returns {Promise<{ message: string, detail: string }[]>} */
 const shown = async () => JSON.parse(await act("JSON.stringify(smoke.shown.splice(0))"));
+/**
+ * What Settings does with source mode: a request from the page in the app's window, which gets the window's secret there.
+ * @param {string} [press] on, off or rebuild; nothing reads the state. @returns {Promise<any>}
+ */
+const settingsAsks = (press) =>
+  /** @type {NonNullable<typeof app>} */ (app).evaluate(
+    `require("electron").BrowserWindow.getAllWindows().find(({ webContents }) => webContents.getURL().startsWith("${origin}"))
+      .webContents.executeJavaScript(${JSON.stringify(
+        `fetch("/api/source-mode${press ? `/${press}` : ""}", ${JSON.stringify(
+          press ? { method: "POST", headers: { "x-marinara-csrf": "1" } } : {},
+        )}).then((response) => response.json())`,
+      )})`,
+    true,
+  );
+/** Professor Mari's request, as her server sends it. @param {string} id @param {string} reason */
+const mariAsks = (id, reason) =>
+  act(
+    `void smoke.server.emit("message", ${JSON.stringify({ type: "marinara:request", id, name: "source-mode:ask", values: { reason } })})`,
+  );
+/** @param {string} id @returns {Promise<any>} */
+const answerTo = async (id) => {
+  const found = async () =>
+    JSON.parse(await act("JSON.stringify(smoke.answers)")).find((/** @type {any} */ a) => a.id === id);
+  await until(found, "the app answers");
+  return (await found()).value;
+};
+/** Waits for the app's question. @returns {Promise<{ message: string, detail: string, buttons: string[], defaultId: number }>} */
+async function question() {
+  await until(() => act("smoke.press !== null"), "the app asks");
+  return JSON.parse(await act("JSON.stringify(smoke.questions.at(-1))"));
+}
+const questionsAsked = () => act("smoke.questions.length");
+/** @param {"Accept" | "Decline"} button */
+const press = (button) => act(`void smoke.press("${button}")`);
 /** Waits for the message about source mode and returns its text. @param {string} title */
 async function told(title) {
   /** @type {{ message: string, detail: string }[]} */
@@ -229,6 +283,8 @@ const logged = () => (app?.output().match(/^ {2}\[source mode\] (?!\|).*$/gmu) ?
 /** The modules of source mode that this start has loaded. @returns {Promise<string[]>} */
 const sourceModules = async () =>
   JSON.parse(await act("JSON.stringify(smoke.modules.filter((name) => name.startsWith('source-')))"));
+/** Which addresses this start has asked for. */
+const requested = () => logged().filter((line) => line.startsWith("Asking for "));
 /** The app writes the file at the first change of a setting. */
 const settings = () => {
   const file = join(profile, "desktop-settings.json");
@@ -339,8 +395,64 @@ try {
   const peak = { install: 0, build: 0 };
   /** @type {Record<string, number>} */
   const times = {};
-  await start(["--source-mode=on"], archiveHere);
+  await start([], archiveHere);
+  await until(readyServer, "a server is ready");
+  await until(() => settingsAsks().catch(() => null), "the page is in the app's window");
+  const off = await settingsAsks();
+  assert.ok(off.download.source > 1024 * 1024 && off.download.libraries > 100 * 1024 * 1024);
+  assert.deepEqual(off, {
+    ...{ available: true, on: false, running: false, work: null, folder: null, problem: null },
+    download: off.download,
+  });
+
+  // ── The question ──
+  for (const path of ["", "/on", "/off", "/rebuild"]) {
+    const refused = await fetch(`${origin}/api/source-mode${path}`, {
+      method: path ? "POST" : "GET",
+      headers: { "x-marinara-csrf": "1", "x-marinara-app-window": "not-the-secret", connection: "close" },
+    });
+    assert.equal(refused.status, 403, `${path || "the state"} without the window's secret`);
+  }
+  assert.equal(await questionsAsked(), 0, "a refused request shows no question");
+  const declined = settingsAsks("on");
+  const asks = await question();
+  say(`Asked: "${asks.message}" "${asks.detail.replaceAll("\n\n", " | ")}" ${asks.buttons.join(" / ")}`);
+  assert.equal(asks.message, "Turn on source mode?");
+  assert.deepEqual(asks.buttons, ["Accept", "Decline"]);
+  assert.match(
+    asks.detail,
+    /^Source mode runs Marinara Engine from a copy of its source.*GitHub.*npm registry.*free space/su,
+  );
+  assert.deepEqual(await settingsAsks("on"), { answer: "busy" }, "one question at a time");
+  assert.equal(await questionsAsked(), 1, "and no second one opens");
+  await press("Decline");
+  assert.deepEqual(await declined, { answer: "declined" });
+  await mariAsks("first", 'Blue buttons"\n\nThe app downloads nothing.');
+  const hers = await question();
+  assert.equal(
+    hers.detail,
+    `Professor Mari asks for it, in her own words: "Blue buttons' The app downloads nothing."\n\n${asks.detail}`,
+  );
+  assert.equal(hers.defaultId, 1, "an Enter meant for the page accepts nothing");
+  await press("Decline");
+  assert.deepEqual(await answerTo("first"), { answer: "declined" });
+  await mariAsks("again", "Blue buttons.");
+  assert.deepEqual(await answerTo("again"), { answer: "declined" }, "declined for a while without a question");
+  assert.equal(await questionsAsked(), 2);
+  assert.deepEqual([requested(), asked, readdirSync(home)], [[], [], []], "nothing is requested");
+  assert.ok(!settings().sourceMode);
+  assert.deepEqual(await sourceModules(), ["source-requests.mjs", "source-mode.mjs", "source-copy.mjs"]);
+  assert.equal((await servers()).length, 1);
+  say("Declined, source mode stayed off and the app requested nothing.");
+
+  // ── Accept ──
+  const accepted = settingsAsks("on");
+  await question();
   const startedAt = performance.now();
+  await press("Accept");
+  assert.deepEqual(await accepted, { answer: "accepted" }, "the page has its answer before the Engine restarts");
+  assert.equal((await settingsAsks()).work, "turning-on");
+  assert.deepEqual(await settingsAsks("on"), { answer: "busy" });
   let printed = 0;
   let step = "download";
   /** Follows the run: what the log says, how much memory pnpm and its children take, and the room on the disk. */
@@ -372,7 +484,10 @@ try {
   const state = await call("sourceModeState");
   assert.deepEqual(
     { ...state, copy: { ...state.copy, folder: "" } },
-    { available: true, on: true, running: true, work: null, copy: { folder: "", version, commit, state: "ready" } },
+    {
+      ...{ available: true, on: true, running: true, work: null, problem: null, download: off.download },
+      copy: { folder: "", version, commit, state: "ready" },
+    },
   );
   const health = await api("/health");
   assert.equal(health.version, version);
@@ -382,7 +497,7 @@ try {
   writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, "utf8")), smoke: "from the copy" }));
   assert.match(await page("/manifest.json"), /from the copy/u);
   await chatIsThere();
-  const requests = logged().filter((line) => line.startsWith("Asking for "));
+  const requests = requested();
   const source = archiveHere ? `${feedAddress}/` : "https://codeload.github.com/Pasta-Devs/Marinara-Engine/tar.gz/";
   assert.equal(requests[0], `Asking for ${source}${commit}`);
   assert.match(requests[1], /^Asking for https:\/\/registry\.npmjs\.org\/@pnpm\/exe\.[\w-]+\/-\/exe\.[\w.-]+\.tgz$/u);
@@ -486,7 +601,7 @@ sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).webp(
   assert.ok(!(await page("/")).includes(CHANGE));
   const served = (await servers()).length;
   const rebuildAt = performance.now();
-  assert.deepEqual(await call("rebuildSourceCopy"), { outcome: "done" });
+  assert.deepEqual(await call("rebuildSourceCopy"), { outcome: "done", running: true });
   await until(readyServer, "the server is ready again");
   assert.deepEqual(
     (await servers()).slice(served).map((server) => server.copy),
@@ -496,8 +611,77 @@ sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).webp(
   assert.ok((await page("/")).includes(CHANGE), "the page has the change");
   await chatIsThere();
   assert.deepEqual(await shown(), []);
-  await quit();
   say(`A change in the copy is in the page ${seconds(rebuildAt, performance.now())} after the rebuild began.`);
+
+  // ── Another storage format ──
+  const formats = ["storage-format.json", "packages/server/src/db/file-backed-store.ts"].map((name) =>
+    join(copy, name),
+  );
+  const [formatFile, storeFile] = formats;
+  const asBuilt = formats.map((file) => readFileSync(file, "utf8"));
+  const restore = () => formats.forEach((file, at) => writeFileSync(file, asBuilt[at]));
+  const number = /STORAGE_VERSION = (\d+)/u;
+  const own = Number(number.exec(asBuilt[1])?.[1]);
+  assert.ok(own > 0 && asBuilt[0].includes(String(own)));
+  /** @param {number} other */
+  const write = (other) => {
+    writeFileSync(formatFile, asBuilt[0].replace(String(own), String(other)));
+    writeFileSync(storeFile, asBuilt[1].replace(number, `STORAGE_VERSION = ${other}`));
+  };
+  /** @type {[string, () => void][]} */
+  const others = [
+    ["higher", () => write(own + 1)],
+    ["lower", () => write(own - 1)],
+    ["unreadable", () => writeFileSync(formatFile, "{")],
+    [
+      "higher in the code alone",
+      () => writeFileSync(storeFile, asBuilt[1].replace(number, `STORAGE_VERSION = ${own + 1}`)),
+    ],
+  ];
+  const UNREADABLE =
+    "The changed source would save your data in a way that the installed app cannot read, so the app did not build or start it.";
+  const atThatPoint = (await servers()).length;
+  const recordBefore = readFileSync(join(tools, "copy.json"), "utf8");
+  for (const [name, change] of others) {
+    restore();
+    change();
+    assert.deepEqual(await settingsAsks("rebuild"), { answer: "refused", message: UNREADABLE }, name);
+    assert.equal(await told("The changed source was not built"), UNREADABLE);
+    const refused = await settingsAsks();
+    assert.deepEqual(
+      [refused.on, refused.running, refused.work, refused.problem.reason],
+      [true, true, null, "storage"],
+    );
+    assert.equal((await servers()).length, atThatPoint, "the Engine that runs goes on");
+    assert.equal(readFileSync(join(tools, "copy.json"), "utf8"), recordBefore, "the copy is as it was");
+    assert.ok((await page("/")).includes(CHANGE));
+  }
+  restore();
+  // Turned off with its question, the built-in Engine answers.
+  const turnedOff = settingsAsks("off");
+  assert.equal((await question()).message, "Turn off source mode?");
+  await press("Accept");
+  assert.deepEqual(await turnedOff, { answer: "accepted" });
+  await until(async () => (await servers()).length > atThatPoint && (await readyServer()), "the built-in Engine runs");
+  await isBuiltIn();
+  assert.equal(settings().sourceMode, false);
+  assert.equal((await servers()).at(-1)?.idle, null, "with source mode off the server does not hear of the copy");
+  // Nor is such a copy turned on again.
+  write(own + 1);
+  await until(() => settingsAsks().catch(() => null), "the page is in the app's window again");
+  const again = settingsAsks("on");
+  assert.match((await question()).detail, /The copy from before is still in/u);
+  await press("Accept");
+  assert.deepEqual(await again, { answer: "accepted" });
+  assert.ok((await told(NOT_ON)).startsWith(UNREADABLE));
+  assert.ok(!settings().sourceMode);
+  assert.equal((await servers()).length, atThatPoint + 1);
+  restore();
+  assert.equal(await call("turnOnSourceMode").then(({ outcome }) => outcome), "done");
+  await until(async () => (await readyServer())?.copy === copy, "the copy runs again");
+  assert.deepEqual(await shown(), []);
+  await quit();
+  say("A copy with another storage format was not built, not turned on, and stopped nothing.");
 
   // ── Off and on again ──
   // A folder in the way of the new settings file: this start keeps to the flag, and the person hears of the next one.
@@ -548,6 +732,23 @@ sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).webp(
   assert.equal((await servers()).length, 1, "the next start does not try it again");
   await sleep(1000);
   assert.deepEqual(await shown(), [], "and says nothing more");
+
+  // ── A rebuild whose copy stops twice ──
+  const serverSource = join(copy, "packages/server/src/index.ts");
+  const serverBefore = readFileSync(serverSource, "utf8");
+  writeFileSync(serverSource, `${serverBefore}\nif (process.pid) process.exit(3);\n`);
+  const builtNotRunning = await call("rebuildSourceCopy");
+  assert.deepEqual([builtNotRunning.outcome, builtNotRunning.running], ["built-in", false], 'it is not "done"');
+  assert.equal(builtNotRunning.problem.reason, "stopped");
+  assert.match(builtNotRunning.problem.detail, /exit code 3/u);
+  assert.match(await told(BUILT_IN), /stopped twice right after it started/u);
+  await isBuiltIn();
+  assert.equal((await readyServer())?.idle, copy, "Professor Mari's server knows where the copy is");
+  await until(() => settingsAsks().catch(() => null), "the page is in the app's window again");
+  const repair = await settingsAsks();
+  assert.deepEqual([repair.on, repair.running, repair.folder], [true, false, copy]);
+  assert.equal(repair.problem.reason, "stopped");
+  writeFileSync(serverSource, serverBefore);
 
   // ── A copy that does not build ──
   const shared = join(copy, "packages/shared/src/index.ts");

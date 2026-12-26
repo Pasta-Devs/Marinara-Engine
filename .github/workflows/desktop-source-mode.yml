@@ -14,6 +14,9 @@ on:
       - desktop/source-copy.mjs
       - desktop/source-mode.mjs
       - desktop/source-mode-smoke.mjs
+      - desktop/source-requests.mjs
+      - packages/server/src/platform/desktop-shell.ts
+      - packages/server/src/routes/source-mode.routes.ts
       - .github/workflows/desktop-source-mode.yml
 
 permissions:

@@ -307,6 +307,7 @@ try {
         "preload.cjs",
         "source-copy.mjs",
         "source-mode.mjs",
+        "source-requests.mjs",
         "spelling.mjs",
         "take-over.mjs",
         "updates.mjs",
@@ -406,11 +407,17 @@ async function writeSourceList(file) {
     );
     return;
   }
-  const archive = spawn("git", [...settings, "archive", "--format=tar", "--prefix=source/", commit], {
-    cwd: root,
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  const list = await listSource(archive.stdout, version, commit);
+  const archive = (/** @type {string} */ format) =>
+    spawn("git", [...settings, "archive", `--format=${format}`, "--prefix=source/", commit], {
+      cwd: root,
+      stdio: ["ignore", "pipe", "inherit"],
+    }).stdout;
+  const list = await listSource(archive("tar"), version, commit);
+  if (!list.storageFormat) throw new Error("The source names no storage format (storage-format.json).");
+  // The same bytes packed as GitHub packs them, for the size that the question about source mode names.
+  let download = 0;
+  for await (const chunk of archive("tar.gz")) download += chunk.length;
+  list.download = download;
   const text = JSON.stringify(list);
   writeFileSync(file, text);
   process.stdout.write(

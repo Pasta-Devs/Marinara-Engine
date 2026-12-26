@@ -74,28 +74,40 @@ const BACKGROUND_REQUESTS_SECTION: SettingsSectionMeta = {
   descriptionKey: "settings.backgroundRequests.description",
   aliases: ["notices", "notice", "security", "model list", "refresh", "privacy", "automatic", "download", "network"],
 };
+/**
+ * In the installed desktop app's own window (#11632). Only the server knows whether a page is that, so this is listed
+ * here for every computer, and whatever shows a list leaves it out elsewhere (useHiddenSettings).
+ */
+const SOURCE_MODE_SECTION: SettingsSectionMeta = {
+  id: "source-mode",
+  tab: "advanced",
+  label: "Source mode",
+  description: "Run Marinara Engine from a copy of its source, which Professor Mari can change when you ask her to.",
+  descriptionKey: "settings.sourceMode.description",
+  aliases: ["source code", "professor mari", "developer", "build", "rebuild", "modify", "checkout", "desktop app"],
+};
 const onPhone = (section: SettingsSectionMeta): SettingsSectionMeta[] =>
   NOT_ON_PHONE.has(section.id) ? [] : [section.id === "updates" ? PHONE_UPDATES_SECTION : section];
 
 const inApp = (section: SettingsSectionMeta) => (RUNS_ON_PHONE ? onPhone(section) : [section]);
 const IN_PHONE_APP = RUNS_ON_PHONE || isInPhoneApp();
 
-/** The sections only the app has, in front of one that every client has. */
+/** The sections only an app has, in front of one that every client has. */
 const appOnlyBefore = (id: string): SettingsSectionMeta[] => {
+  if (!IN_PHONE_APP) return id === "support-diagnostics" ? [SOURCE_MODE_SECTION] : [];
   // The first of the Advanced tab.
   if (id === "access-status") return [APP_ENGINE_SECTION];
   return id === "request-timeouts" && RUNS_ON_PHONE ? [BACKGROUND_REQUESTS_SECTION] : [];
 };
 
-export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = IN_PHONE_APP
-  ? ALL_SETTINGS_SECTIONS.flatMap((section) => [...appOnlyBefore(section.id), ...inApp(section)])
-  : ALL_SETTINGS_SECTIONS;
-export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = IN_PHONE_APP
-  ? new Map([
-      ...SETTINGS_SECTIONS.map((section) => [section.id as string, section] as const),
-      ...[...ALL_SECTION_BY_ID].flatMap(([id, section]) => inApp(section).map((kept) => [id, kept] as const)),
-    ])
-  : ALL_SECTION_BY_ID;
+export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = ALL_SETTINGS_SECTIONS.flatMap((section) => [
+  ...appOnlyBefore(section.id),
+  ...inApp(section),
+]);
+export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = new Map([
+  ...SETTINGS_SECTIONS.map((section) => [section.id as string, section] as const),
+  ...[...ALL_SECTION_BY_ID].flatMap(([id, section]) => inApp(section).map((kept) => [id, kept] as const)),
+]);
 
 /**
  * Owned here rather than in `ui.store` so this module stays free of store

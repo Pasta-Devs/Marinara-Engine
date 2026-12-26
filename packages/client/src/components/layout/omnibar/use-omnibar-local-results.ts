@@ -9,7 +9,7 @@ import { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } from "../../../lib/omnibar-settings-
 import type { OmnibarResult } from "../../../lib/omnibar-search";
 import { buildOmnibarControlResults, buildOmnibarChatControlResults } from "../../../lib/omnibar-results";
 import type { useUpdateChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
-import { useServerIsDesktopApp } from "../../../hooks/use-update-channel";
+import { useHiddenSettings } from "../../../hooks/use-source-mode";
 
 /** Every row the omnibar can rank without a server search: setting controls, the open chat's controls, commands and records. */
 export function useOmnibarLocalResults({
@@ -39,7 +39,7 @@ export function useOmnibarLocalResults({
     }),
   );
   const userStatus = useUIStore((state) => state.userStatus);
-  const serverIsDesktopApp = useServerIsDesktopApp();
+  const hidden = useHiddenSettings();
   const controls = useMemo<OmnibarResult[]>(
     () =>
       buildOmnibarControlResults({
@@ -49,8 +49,8 @@ export function useOmnibarLocalResults({
         t,
         theme,
         userStatus,
-      }).filter((result) => !serverIsDesktopApp || result.id !== "settings-control:release-channel"),
-    [localize, serverIsDesktopApp, settingsToggleValues, t, theme, userStatus],
+      }).filter((result) => !hidden.has(result.id.replace(/^settings-(control|section-detail):/u, ""))),
+    [hidden, localize, settingsToggleValues, t, theme, userStatus],
   );
 
   // Chat state as inline controls: the changes a user makes most often are to

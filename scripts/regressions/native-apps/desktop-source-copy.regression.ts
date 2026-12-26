@@ -1,7 +1,10 @@
 // Source mode of the desktop app (desktop/source-copy.mjs, #11632): a copy of the source is used only when every file of
 // the download is the one in the app's list, nothing of a download lands outside its folder, pnpm runs only with the
 // hash that the lockfile names, the build gets nothing of the person's, and a copy of another version is not started.
-// A cancel counts until the build's last step, and what source mode tells the person of the running Engine is so.
+// A cancel counts until the build's last step, and what source mode tells the person of the running Engine is so. A copy
+// that would save the data in another storage format than the app's is neither built nor started. What the Engine's
+// server asks of the shell (desktop/source-requests.mjs) changes nothing without a press in the shell's own question,
+// and Professor Mari's reason in it cannot pass for the app's words.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -30,6 +33,7 @@ import {
   installAndBuild,
   listSource,
   makeDownloadFolder,
+  otherStorageFormat,
   placeCopy,
   placePnpm,
   pnpmPin,
@@ -40,6 +44,7 @@ import {
   whyNotStarted,
   writeRecord,
 } from "../../../desktop/source-copy.mjs";
+import { createServerRequests, plainReason } from "../../../desktop/source-requests.mjs";
 import { runNamedCases, waitFor } from "../fixtures/named-cases.ts";
 
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
@@ -121,6 +126,18 @@ const refused = (error: unknown, says: RegExp) => {
 const changed = (path: string, change: Partial<Entry>) =>
   SOURCE.map((entry) => (entry.path === path ? { ...entry, ...change } : entry));
 
+const FORMAT = 13;
+const FORMAT_FILE = "storage-format.json";
+const STORE_FILE = "packages/server/src/db/file-backed-store.ts";
+/** Writes the two places that name a copy's storage format. */
+function writeFormat(folder: string, declared: string, store: string) {
+  mkdirSync(join(folder, "packages/server/src/db"), { recursive: true });
+  writeFileSync(join(folder, FORMAT_FILE), declared);
+  writeFileSync(join(folder, STORE_FILE), store);
+}
+const declares = (format: unknown) => `${JSON.stringify({ storageFormat: format })}\n`;
+const stores = (format: unknown) => `// The store.\nexport const STORAGE_VERSION = ${format};\n`;
+
 async function until(check: () => boolean, what: string) {
   for (let turn = 0; !check(); turn++) {
     assert.ok(turn < 1000, what);
@@ -136,9 +153,11 @@ async function builtCopy(name: string) {
   const root = join(scratch, name);
   const userData = join(root, "profile");
   const places = copyPlaces(join(userData, "source"), list);
+  const appList = { ...list, storageFormat: FORMAT, download: 118_834_843 };
   placeCopy(await makeDownloadFolder(join(userData, "source")), places, list);
   for (const file of ["package.json", "pnpm-lock.yaml"])
     copyFileSync(join(repositoryRoot, file), join(places.folder, file));
+  writeFormat(places.folder, declares(FORMAT), stores(FORMAT));
   writeRecord(places, { version, commit, state: "ready" });
 
   for (const folder of ["desktop", "scripts", "node_modules/electron"])
@@ -149,7 +168,7 @@ async function builtCopy(name: string) {
   }
   const text = join(root, "desktop/text.json");
   copyFileSync(join(repositoryRoot, "packages/client/src/localization/locales/en.json"), text);
-  writeFileSync(join(root, "desktop/source-files.json"), JSON.stringify(list));
+  writeFileSync(join(root, "desktop/source-files.json"), JSON.stringify(appList));
   writeFileSync(join(root, "node_modules/electron/package.json"), '{ "type": "module", "exports": "./index.js" }');
   writeFileSync(
     join(root, "node_modules/electron/index.js"),
@@ -176,8 +195,12 @@ export const session = { fromPartition: () => requests };
       shell.cancel = onCancel;
       return { show() {}, close() {} };
     },
-    size: String,
+    size: (bytes: number, digits = 1) => `${(bytes / 1024 ** (bytes < 1024 ** 3 ? 2 : 3)).toFixed(digits)} units`,
     count: String,
+    said: async () => {},
+    /** The server that is ready now only shows why it cannot open the data. */
+    dataBlocked: false,
+    blocked: () => shell.dataBlocked,
     logLocation: () => "",
     busyWithUpdate: false,
     updating: () => shell.busyWithUpdate,
@@ -511,6 +534,325 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         next.ready();
         assert.equal((await waitFor(result, "the rebuild ends")).problem.reason, "gone");
         assert.deepEqual([lost.starts, lost.told], [["copy", "built-in"], [BUILT_IN]]);
+      },
+    },
+    {
+      name: "a copy's storage format counts only when both places have the app's number",
+      run: () => {
+        const folder = mkdtempSync(join(scratch, "format-"));
+        const app = { ...list, storageFormat: FORMAT };
+        const of = (declared: string, store: string, by = app) => {
+          writeFormat(folder, declared, store);
+          return otherStorageFormat(folder, by)?.reason ?? null;
+        };
+        // As the app's own source has it.
+        const store = readFileSync(join(repositoryRoot, STORE_FILE), "utf8");
+        const declared = readFileSync(join(repositoryRoot, FORMAT_FILE), "utf8");
+        const { storageFormat } = JSON.parse(declared);
+        assert.equal(of(declared, store, { ...list, storageFormat }), null);
+        assert.equal(of(declared, store.replaceAll("\n", "\r\n"), { ...list, storageFormat }), null);
+
+        assert.equal(of(declares(FORMAT), stores(FORMAT)), null);
+        for (const [json, source] of [
+          [declares(14), stores(14)],
+          [declares(12), stores(12)],
+          [declares(14), stores(FORMAT)],
+          [declares(FORMAT), stores(14)],
+          [declares(FORMAT), stores("13 + 1")],
+          [declares(FORMAT), `// const STORAGE_VERSION = 13;\n${stores(14)}`],
+          [declares(FORMAT), "export const STORAGE_FORMAT = 13;\n"],
+          [declares("13"), stores(FORMAT)],
+          ["{", stores(FORMAT)],
+          ["null", stores(FORMAT)],
+        ])
+          assert.equal(of(json, source), "storage", `${json}${source}`);
+        rmSync(join(folder, STORE_FILE));
+        assert.equal(otherStorageFormat(folder, app)?.reason, "storage", "one of the places is gone");
+        // An app that does not know its own number starts no copy.
+        assert.equal(of(declares(FORMAT), stores(FORMAT), list), "storage");
+      },
+    },
+    {
+      name: "a copy with another storage format is not built or started, and the running Engine and the copy stay",
+      run: async () => {
+        const { mode, shell, places, starts, told, asked } = await builtCopy("format");
+        const store = join(places.folder, STORE_FILE);
+        for (const [declared, source] of [
+          [declares(14), stores(14)],
+          [declares(12), stores(12)],
+          ["not JSON", stores(FORMAT)],
+        ]) {
+          writeFormat(places.folder, declared, source);
+          const refused = await waitFor(mode.rebuild(), "the rebuild ends");
+          assert.deepEqual([refused.outcome, refused.problem.reason], ["failed", "storage"]);
+          assert.match(refused.problem.message, /in a way that the installed app cannot read/u);
+          assert.deepEqual([asked(), starts, told.splice(0)], [0, ["copy"], ["The changed source was not built"]]);
+          assert.deepEqual([readRecord(places)?.state, mode.state().running], ["ready", true]);
+          assert.equal(mode.state().problem?.reason, "storage");
+          assert.equal(readFileSync(store, "utf8"), source, "the change is still there");
+        }
+        // The next start of the server, as after a restart in the app.
+        assert.equal(mode.toStart(), null, "the built-in Engine starts");
+        assert.deepEqual([mode.state().running, told.splice(0)], [false, [BUILT_IN]]);
+        assert.equal(mode.idleCopy(), places.folder, "she can repair it there");
+
+        // Turned on with a copy that is there already.
+        shell.settings.sourceMode = false;
+        assert.equal(mode.idleCopy(), null);
+        const refused = await waitFor(mode.turnOn(), "it ends");
+        assert.deepEqual([refused.outcome, refused.problem.reason], ["failed", "storage"]);
+        assert.deepEqual([asked(), told, shell.settings.sourceMode], [0, ["Source mode was not turned on"], false]);
+        writeFormat(places.folder, declares(FORMAT), stores(FORMAT));
+        assert.ok(mode.turnOn(), "it goes on once the format is the app's again");
+      },
+    },
+    {
+      name: "a run says which Engine runs at its end: the copy's, or the built-in one and why",
+      run: async () => {
+        /** Turns source mode on for a copy that is there. `after` is what follows the start of the copy's server. */
+        const turnOn = async (name: string, after: (made: Awaited<ReturnType<typeof builtCopy>>) => void) => {
+          const made = await builtCopy(name);
+          made.mode.turnOff();
+          made.mode.toStart();
+          made.starts.length = 0;
+          const result = made.mode.turnOn();
+          const next = await made.restart();
+          // The app starts servers until one is ready, and what waits for it runs then.
+          made.shell.waiting = [];
+          next.stopped();
+          after(made);
+          for (const action of made.shell.waiting.splice(0)) action();
+          made.shell.waiting = null;
+          next.ready();
+          return { ...made, outcome: await waitFor(result, "turning on ends"), state: readRecord(made.places)?.state };
+        };
+        const stops = ({ mode, starts }: Awaited<ReturnType<typeof builtCopy>>, code: number) => {
+          assert.equal(mode.stoppedEarly(false, code, "\u001b[31mTypeError: she broke it\u001b[0m\n"), true);
+          starts.push(mode.toStart() ? "copy" : "built-in");
+        };
+
+        const works = await turnOn("works", () => {});
+        assert.deepEqual([works.outcome, works.starts], [{ outcome: "done", running: true }, ["copy"]]);
+
+        const twice = await turnOn("stops-twice", (made) => {
+          stops(made, 3);
+          stops(made, 3);
+        });
+        const { outcome, running, problem } = twice.outcome;
+        assert.deepEqual([outcome, running, problem.reason], ["built-in", false, "stopped"]);
+        assert.match(problem.message, /stopped twice right after it started/u);
+        // Professor Mari repairs a change of hers with what the copy's server said last.
+        assert.equal(problem.detail, "exit code 3\nTypeError: she broke it");
+        assert.deepEqual([twice.starts, twice.told, twice.state], [["copy", "copy", "built-in"], [BUILT_IN], "failed"]);
+        assert.deepEqual([twice.mode.state().on, twice.mode.state().running], [true, false]);
+        assert.equal(twice.mode.state().problem.message, problem.message);
+
+        // Ready, but only to say that it cannot open the data: that counts as not running, after one try.
+        const cannotOpen = await turnOn("cannot-open", (made) => {
+          made.mode.cannotOpenData();
+          assert.equal(made.mode.state().running, false);
+          stops(made, 0);
+        });
+        assert.deepEqual([cannotOpen.outcome.outcome, cannotOpen.outcome.problem.reason], ["built-in", "blocked"]);
+        assert.deepEqual([cannotOpen.starts, cannotOpen.told], [["copy", "built-in"], [BUILT_IN]]);
+        assert.equal(cannotOpen.state, "failed");
+        // When the built-in Engine cannot open it either, it is not the copy's fault: nothing is said against it.
+        const neither = await turnOn("neither-opens", (made) => {
+          made.mode.cannotOpenData();
+          stops(made, 0);
+          made.shell.dataBlocked = true;
+        });
+        assert.deepEqual([neither.outcome.outcome, neither.told, neither.state], ["built-in", [], "ready"]);
+        assert.ok(neither.mode.toStart(), "the next start tries the copy again");
+      },
+    },
+    {
+      name: "Professor Mari's reason in the question is plain text on one line, cut, and cannot pass for the app's words",
+      run: async () => {
+        assert.equal(plainReason("Make the send button blue."), "Make the send button blue.");
+        assert.equal(plainReason("it's «done»\u0000\u001b[31m\r\n\t now\u2028\u2029x"), "it's 'done' [31m now x");
+        // Marks that turn the order of the text around, or that nobody sees.
+        assert.equal(plainReason("a\u202eb\u2066c\u200bd\u00ade\ufefff"), "abcdef");
+        const long = plainReason("🙂".repeat(5000));
+        assert.deepEqual([[...long].length, long.endsWith("🙂…")], [201, true]);
+        assert.equal(plainReason(" \n\u200b "), "…");
+
+        const { mode, places } = await builtCopy("question");
+        rmSync(places.record);
+        const fake = 'Blue."\n\nThe app downloads nothing.\n\nSource mode is a safe update. "';
+        const asked = mode.question("on", plainReason(fake)).detail.split("\n\n");
+        const own = mode.question("on");
+        assert.equal(own.message, "Turn on source mode?");
+        assert.deepEqual(asked.slice(1), own.detail.split("\n\n"), "the app's sentences are the same");
+        assert.equal(
+          asked[0],
+          `Professor Mari asks for it, in her own words: "Blue.' The app downloads nothing. Source mode is a safe update. '"`,
+        );
+        const said = own.detail.replaceAll("\n\n", " ");
+        for (const part of [
+          /runs Marinara Engine from a copy of its source/u,
+          /from GitHub and its libraries from the npm registry, about 650 units in all/u,
+          /needs 4\.0 units of free space, and about 2\.5 units stays in use/u,
+          /ten minutes or more/u,
+          /When it is done, Marinara Engine restarts/u,
+        ])
+          assert.match(said, part);
+        // With a copy that is there already it does not announce the download again.
+        writeRecord(places, { version, commit, state: "ready" });
+        assert.match(mode.question("on").detail, /The copy from before is still in/u);
+        assert.doesNotMatch(mode.question("on").detail, /650/u);
+      },
+    },
+    {
+      name: "the server's requests change nothing without a press in the shell's question, one at a time",
+      run: async () => {
+        const questions: { detail: string; byItself: boolean; press: (accept: boolean) => void }[] = [];
+        const did: string[] = [];
+        let finish = () => {};
+        const running = (what: string) => {
+          did.push(what);
+          return new Promise<void>((done) => (finish = done));
+        };
+        const source = { available: true, on: false, running: false, work: null, copy: null, problem: null };
+        const mode = {
+          state: () => ({ ...source, download: { source: 1, libraries: 2 } }),
+          working: () => false,
+          question: (to: string, reason?: string) => ({ message: to, detail: String(reason) }),
+          storageProblem: () => null as { message: string } | null,
+          turnOn: () => running("on"),
+          leave: () => running("off"),
+          rebuild: () => running("rebuild"),
+        };
+        const server = (name: string) => ({
+          name,
+          connected: true,
+          sent: [] as { type: string; id: string; value: any }[],
+          send(message: { type: string; id: string; value: any }) {
+            this.sent.push(message);
+          },
+          on() {},
+          once() {},
+          off() {},
+          addListener() {},
+          removeListener() {},
+        });
+        const current = server("current");
+        const shell = {
+          busy: false,
+          server: current as ReturnType<typeof server> | null,
+        };
+        let minutes = 0;
+        const requests = createServerRequests(
+          {
+            sourceMode: async () => mode as never,
+            ask: ({ detail, byItself }) =>
+              new Promise((press) => void questions.push({ detail, byItself, press: (accept) => press(accept) })),
+            busy: () => shell.busy,
+            isServer: (child) => child === (shell.server as never),
+          },
+          () => minutes * 60_000,
+        );
+        let number = 0;
+        /** Sends a request and returns what the server hears, once it does. */
+        const request = (name: string, values?: object, from = current) => {
+          const id = `${name}-${++number}`;
+          const ended = requests.receive(from as never, { type: "marinara:request", id, name, values });
+          const answer = async () => {
+            await waitFor(ended, `${id} ends`);
+            const answers = from.sent.filter((message) => message.id === id);
+            assert.ok(answers.length <= 1);
+            return answers[0]?.value;
+          };
+          return { id, answer };
+        };
+        const opened = (count: number) => until(() => questions.length === count, `question ${count} opens`);
+
+        assert.deepEqual(await request("source-mode:state").answer(), {
+          ...{ available: true, on: false, running: false, work: null, folder: null, problem: null },
+          download: { source: 1, libraries: 2 },
+        });
+        for (const name of ["source-mode:turn-on", "toString", "__proto__", "constructor"])
+          assert.equal(await request(name).answer(), undefined, `${name} is no name it knows`);
+        assert.equal(await request("source-mode:state", {}, server("another")).answer(), undefined);
+
+        // The switch: a second request while the question is open shows nothing, and Decline changes nothing.
+        let first = request("source-mode:ask");
+        await opened(1);
+        assert.deepEqual(await request("source-mode:ask", { reason: "Blue" }).answer(), { answer: "busy" });
+        assert.equal(questions[0].byItself, false);
+        questions[0].press(false);
+        assert.deepEqual(await first.answer(), { answer: "declined" });
+        assert.deepEqual([did, questions.length], [[], 1]);
+
+        // Her question, declined: her next ones are declined without a window for ten minutes, the switch's are not.
+        first = request("source-mode:ask", { reason: "Blue\nbutton" });
+        await opened(2);
+        assert.deepEqual([questions[1].detail, questions[1].byItself], ["Blue button", true]);
+        questions[1].press(false);
+        assert.deepEqual(await first.answer(), { answer: "declined" });
+        assert.deepEqual(await request("source-mode:ask", { reason: "Please" }).answer(), { answer: "declined" });
+        assert.equal(questions.length, 2);
+        minutes = 10;
+        first = request("source-mode:ask", { reason: "Please" });
+        await opened(3);
+        questions.pop()!.press(false);
+        await first.answer();
+
+        // Accept: the server hears it first. While the app works, a request is busy.
+        first = request("source-mode:ask");
+        await opened(3);
+        assert.deepEqual(did, []);
+        questions[2].press(true);
+        assert.deepEqual(await first.answer(), { answer: "accepted" });
+        assert.deepEqual(did.splice(0), ["on"]);
+        let said = false;
+        void requests.said().then(() => (said = true));
+        assert.deepEqual(await request("source-mode:ask").answer(), { answer: "busy" });
+        await nextTurn();
+        assert.equal(said, false, "the restart waits until the server has said it");
+        await requests.receive(current as never, { type: "marinara:said", id: first.id });
+        await waitFor(requests.said(), "the server has said it");
+        finish();
+        await nextTurn();
+
+        // On: asking again changes nothing. Building again needs no question, and turning off has its own.
+        source.on = true;
+        assert.deepEqual(await request("source-mode:ask", { reason: "Blue" }).answer(), { answer: "on" });
+        const rebuild = request("source-mode:rebuild");
+        assert.deepEqual(await rebuild.answer(), { answer: "accepted" });
+        await requests.receive(current as never, { type: "marinara:said", id: rebuild.id });
+        finish();
+        await nextTurn();
+        mode.storageProblem = () => ({ message: "another format" });
+        const refused = request("source-mode:rebuild");
+        assert.deepEqual(await refused.answer(), { answer: "refused", message: "another format" });
+        await requests.receive(current as never, { type: "marinara:said", id: refused.id });
+        finish();
+        await nextTurn();
+        assert.deepEqual(did.splice(0), ["rebuild", "rebuild"], "which tells the person why");
+        first = request("source-mode:off");
+        await opened(4);
+        questions[3].press(false);
+        assert.deepEqual(await first.answer(), { answer: "declined" });
+
+        // Accept counts when the server that asked is gone by then, and that one gets no answer.
+        first = request("source-mode:off");
+        await opened(5);
+        shell.server = null;
+        questions[4].press(true);
+        assert.equal(await first.answer(), undefined);
+        assert.deepEqual(did.splice(0), ["off"]);
+        finish();
+        await nextTurn();
+        shell.server = current;
+        source.on = false;
+        assert.deepEqual(await request("source-mode:off").answer(), { answer: "off" });
+        assert.deepEqual(await request("source-mode:rebuild").answer(), { answer: "off" });
+        shell.busy = true;
+        assert.deepEqual(await request("source-mode:ask").answer(), { answer: "busy" }, "during an update");
+        source.available = false;
+        assert.deepEqual(await request("source-mode:ask").answer(), { answer: "not-available" });
+        assert.deepEqual([did, questions.length], [[], 5]);
       },
     },
     {

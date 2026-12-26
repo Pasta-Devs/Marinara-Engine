@@ -80,6 +80,9 @@ export const resolvePath: typeof Platform.resolvePath = (...segments) => resolve
 
 export const getMonorepoRoot: typeof Platform.getMonorepoRoot = () => MONOREPO_ROOT;
 
+/** A phone's app holds no source that could be changed there. */
+export const getEngineSourceRoot: typeof Platform.getEngineSourceRoot = () => null;
+
 /** No /etc/os-release to read: never SteamOS. */
 export const detectSteamOs: typeof Platform.detectSteamOs = () => false;
 

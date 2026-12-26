@@ -74,7 +74,7 @@ pnpm --dir desktop package  # or: node desktop/package.mjs --out <folder> [-- <p
 
 This builds the app for the current system as a plain folder with electron-builder's `dir` target, in `desktop/dist` unless `--out` names another folder: `linux-unpacked/marinara-engine`, `win-unpacked/Marinara Engine.exe` or `mac-arm64/Marinara Engine.app`. The app is not signed, unless `--sign` names a certificate (see [Signing on macOS](#signing-on-macos)). It prints the folder's size and its ten largest parts. `--installers` adds the installers (see [Installers](#installers)).
 
-- **Layout.** `main.mjs`, `preload.cjs`, `language.mjs` with its `text.json` (see [Language](#language)), `take-over.mjs`, `move-data.mjs`, `spelling.mjs`, `updates.mjs`, `window-secret.mjs`, `source-copy.mjs` and `source-mode.mjs` with the list of the source files (see [Source mode](#source-mode)) and electron-updater with its packages go into `app.asar`. The Engine sits beside them in the resources folder as plain files, in the checkout's layout: `packages/server` (its `package.json`, `dist` and production `node_modules`), `packages/client/dist`, the two scripts `main.mjs` imports, `storage-format.json` (the storage format this build reads, for the first run), `README.md` and `docs/`. On Windows and Linux the spelling dictionaries are there too (see [Spelling](#spelling)). The server's dependencies come from `pnpm deploy --prod --node-linker hoisted`, from the workspace lockfile with its patches, like the Docker image's production install. The built shared package sits in `node_modules/@marinara-engine/shared`. Options after `--` go to that deploy, for example `--offline --store-dir <store>`.
+- **Layout.** `main.mjs`, `preload.cjs`, `language.mjs` with its `text.json` (see [Language](#language)), `take-over.mjs`, `move-data.mjs`, `spelling.mjs`, `updates.mjs`, `window-secret.mjs`, `source-copy.mjs`, `source-mode.mjs` and `source-requests.mjs` with the list of the source files (see [Source mode](#source-mode)) and electron-updater with its packages go into `app.asar`. The Engine sits beside them in the resources folder as plain files, in the checkout's layout: `packages/server` (its `package.json`, `dist` and production `node_modules`), `packages/client/dist`, the two scripts `main.mjs` imports, `storage-format.json` (the storage format this build reads, for the first run), `README.md` and `docs/`. On Windows and Linux the spelling dictionaries are there too (see [Spelling](#spelling)). The server's dependencies come from `pnpm deploy --prod --node-linker hoisted`, from the workspace lockfile with its patches, like the Docker image's production install. The built shared package sits in `node_modules/@marinara-engine/shared`. Options after `--` go to that deploy, for example `--offline --store-dir <store>`.
 - **What stays out.** The app leaves out what it cannot use on the system it is built for. Each item has a check that fails if it was needed after all.
   - The Claude Code build that the Agent SDK brings as a platform package (`@anthropic-ai/claude-agent-sdk-<system>-<processor>`, about 400 MiB). The server uses the computer's own Claude Code, or downloads this build the first time someone tests or uses a Claude (Subscription) connection (#11285). The SDK itself and `dist/config/claude-code-integrity.json` stay. The build fails when that file has no hash for the system being packaged, because the app could then never download Claude Code. The smoke test checks that the server offers the download and starts none by itself.
   - Professor Mari's terminal add-ons for other systems and processors (`@earendil-works/pi-tui/native`). `native-modules.mjs` loads the ones for this system.
@@ -194,17 +194,23 @@ To take a release back, first cancel every **Desktop Installers** run for that t
 
 ## Source mode
 
-A packaged app can run the Engine from a copy of its own source, which it downloads, checks, installs and builds. It is there so that Professor Mari can change the Engine's code in the installed app (#11632). Nothing in the window or the tray turns it on yet. While it is off, the app loads none of its code, reads nothing for it and makes no request for it.
+A packaged app can run the Engine from a copy of its own source, which it downloads, checks, installs and builds. It is there so that Professor Mari can change the Engine's code in the installed app (#11632). While it is off, a start of the app loads none of its code, reads nothing for it and makes no request for it.
 
-To try it, start a packaged app with `--source-mode=on`. The built-in Engine starts first, a progress window with **Cancel** shows the steps, and at the end the server starts again from the copy. `--source-mode=off` starts the built-in Engine again. Both are remembered in `desktop-settings.json`, so the next start needs no flag. When `off` cannot be saved, this start runs the built-in Engine all the same and a message says that the setting is unchanged. A checkout has no source mode.
+Two things ask for it: the switch in **Settings → Advanced → Source mode**, which shows in the app's own window alone, and Professor Mari with `mari source request`. Both open the same question of the app, with **Accept** and **Decline**, and only a press of **Accept** there turns source mode on or off (see [Requests from the server](#requests-from-the-server)).
 
-The code is in two files. `source-copy.mjs` does the work on the disk: the archive, the list, pnpm, the install and the build. `source-mode.mjs` has the requests, the windows, the switch and the way back to the built-in Engine. `main.mjs` loads them at the first use and exports the functions for whoever turns it on: `turnOnSourceMode`, `turnOffSourceMode`, `rebuildSourceCopy` and `sourceModeState`.
+A packaged app also takes `--source-mode=on`, for tests and for a window that does not open. The built-in Engine starts first, a progress window with **Cancel** shows the steps, and at the end the server starts again from the copy. `--source-mode=off` starts the built-in Engine again. Both are remembered in `desktop-settings.json`, so the next start needs no flag. When `off` cannot be saved, this start runs the built-in Engine all the same and a message says that the setting is unchanged. A checkout has no source mode.
+
+The code is in three files. `source-copy.mjs` does the work on the disk: the archive, the list, pnpm, the install, the build and the check of the storage format. `source-mode.mjs` has the downloads, the windows, the switch and the way back to the built-in Engine. `source-requests.mjs` answers the server. `main.mjs` loads them at the first use and exports the functions behind them: `turnOnSourceMode`, `turnOffSourceMode`, `rebuildSourceCopy` and `sourceModeState`.
+
+`turnOnSourceMode` and `rebuildSourceCopy` say which Engine runs in the end. `done` with `running: true` means that the Engine from the copy is ready and can open the data. `built-in` means that the copy was built but its server did not work, so the built-in Engine runs, and `problem` says why. The others are `failed` with its `problem`, `cancelled` and `busy`.
 
 ### The list of the source files
 
 `package.mjs` writes `source-files.json` into `app.asar`: the version, the commit and, for each tracked file of that commit, its path, size and SHA-256. It has about 7,200 files and takes a little under 1 MB. It lies beside the app's own code: the signature of a signed macOS app covers it, and elsewhere someone who can change the list can change that code too. `package.mjs` makes the list from `git archive` of the commit, not from the files on the disk, so uncommitted changes are not in it and Windows' line endings do not matter. Packaging fails in CI when git names no commit. On a computer it goes on with a line that says so, and that app has no source mode.
 
 GitHub does not promise that an archive of a commit always has the same bytes, so the app checks each file in it and not the archive.
+
+The list also has the storage format of that commit, which is the app's own (see [The storage format](#the-storage-format)), and the size of the packed archive, for the question about the download.
 
 ### Turning it on
 
@@ -230,7 +236,7 @@ Uninstalling the app leaves both folders, like the rest of the user-data folder.
 
 ### Running from the copy
 
-`superviseServer` starts `packages/server/dist/index.js` of the copy instead of the built-in one, with the same environment and one more variable: `MARINARA_SOURCE_COPY`, the copy's folder. The data folder, the `.env`, the window's secret, the stop message and the in-app restart work as with the built-in Engine. Every start of the server decides again which one it is.
+`superviseServer` starts `packages/server/dist/index.js` of the copy instead of the built-in one, with the same environment and one more variable: `MARINARA_SOURCE_COPY`, the copy's folder. When source mode is on but the built-in Engine runs, that one gets the folder as `MARINARA_IDLE_SOURCE_COPY` instead, because Professor Mari then repairs a change of hers in it. Neither is set while source mode is off, or for a copy of another version. The server takes either variable only for a folder that the app made: its name and place, and the record beside it, have to fit (`platform/env.ts`). For the server the installed app is still no checkout, so the git updater stays off. The data folder, the `.env`, the window's secret, the stop message and the in-app restart work as with the built-in Engine. Every start of the server decides again which one it is.
 
 On macOS the server of the copy and the build run on Electron's helper for plug-ins (`Marinara Engine Helper (Plugin)`) instead of the app's main program. The hardened runtime lets the main program load only libraries signed by Apple or the app's developer, and the native modules from npm are neither (see [Signing on macOS](#signing-on-macos)).
 
@@ -245,10 +251,50 @@ The built-in Engine runs, and the app says once what failed and where the log is
 - a download, a check, an install or a build that failed. If that happens while source mode is being turned on, it stays off;
 - a rebuild that **Cancel** ended during the build;
 - a build that was cut off, because the app was closed during it;
-- a copy whose server stopped twice in a row before it was ready or within a minute, or was not ready after five minutes. The app does not try that copy again until it is built again;
+- a copy whose server stopped twice in a row before it was ready or within a minute, was not ready after five minutes, or was ready but could not open the data. The app does not try that copy again until it is built again;
+- a copy with another storage format than the app's;
 - a copy of another version or commit than the app's, as after an update, or a copy that is gone.
 
-The output of the install and the build is in the app's log (`logs/server.log` in the data folder).
+The output of the install and the build is in the app's log (`logs/server.log` in the data folder). Professor Mari reads what failed with `mari source status`: the end of the build's output, or what a copy that stopped early wrote last.
+
+### The storage format
+
+A changed copy could write the person's data in a newer storage format. The built-in Engine, which is the way back, would then refuse to open it. So before a rebuild stops or builds anything, before the build itself and before each start of a copy, the app compares two numbers in the copy with its own: the one in `storage-format.json`, and `STORAGE_VERSION` in `packages/server/src/db/file-backed-store.ts`, read as text. Both have to be there and equal the number in the app's list. If not, the app builds and starts nothing, leaves the copy as it is, and says that the changed source would save the data in a way that the installed app cannot read. The Engine that runs goes on.
+
+This guards against an accident, not against code that lies on purpose.
+
+### Requests from the server
+
+The server can ask the app's shell for a few things over the IPC channel of its fork. It opens no port, and the server has it only in a packaged app.
+
+| Message            | From   | Content                                        |
+| ------------------ | ------ | ---------------------------------------------- |
+| `marinara:request` | server | `id`, `name` and, for some names, `values`     |
+| `marinara:answer`  | shell  | the same `id`, and `value`                     |
+| `marinara:said`    | server | the `id` of an answer that the person has seen |
+
+`packages/server/src/platform/desktop-shell.ts` is the server's half, and `source-requests.mjs` the shell's. The shell knows these names:
+
+| Name                  | What it does                                                                                                                                         | The server waits |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `source-mode:state`   | Says whether source mode is on, whether the copy's server runs, what the app is doing, where the copy is, what failed and how large the download is. | 10 seconds       |
+| `source-mode:ask`     | Shows the question and, after **Accept**, turns source mode on. `values.reason` is Professor Mari's reason; the switch in Settings sends none.       | 10 minutes       |
+| `source-mode:off`     | Shows a question and, after **Accept**, turns source mode off.                                                                                       | 10 minutes       |
+| `source-mode:rebuild` | Builds the copy again. It asks nothing, like a build of a changed checkout, and works only while source mode is on.                                  | 10 seconds       |
+
+The three that change something answer `accepted`, `declined`, `busy`, `on`, `off`, `refused` with a message, or `not-available`. Without a shell the server's half answers `not-available` at once, and `no-answer` when the time is over. A question stays open after that, and a press of **Accept** still counts.
+
+What the shell trusts:
+
+- **The server only asks.** A request cannot press **Accept**, name a folder or an address, or leave out the question. The buttons are in a message box of the system, outside the page.
+- **Only the server that runs gets an answer.** Requests of a server that the app has stopped, unknown names and requests without an `id` are ignored.
+- **One thing at a time.** While a question is open, or the app builds the copy, installs an update or moves the data folder, a request is answered `busy` and shows nothing.
+- **Her reason is text from a model.** `plainReason` takes out control characters, line breaks and marks that change the direction of text, turns double quotes into single ones and cuts the rest after 200 characters. It stands above the app's own sentences, in quotation marks, in a line that says whose words it is. **Decline** is the default button of a question that she asked, so an Enter meant for the page accepts nothing.
+- **A Decline lasts.** After a Decline of a question that she asked, her next requests are answered `declined` without a question for ten minutes. The switch in Settings still asks at once.
+
+Turning source mode on or off and a rebuild all restart the Engine. The answer goes out first, and the app stops the server when `marinara:said` comes, when the server is gone, or after three minutes. So the page gets its response, and Professor Mari finishes her reply.
+
+The server guards its side too: the routes behind the switch (`packages/server/src/routes/source-mode.routes.ts`) take only requests of the app's own window, from this computer and not through a proxy (see [the window's secret](#package)). `mari source` works only as a command of Professor Mari's, not in a terminal.
 
 ### Measures
 
@@ -362,19 +408,22 @@ The same run then tests [moving the data folder](#moving-the-data-folder) with t
 - A broken pack: the app starts in English, says why in its log and still asks its questions. Packs that are too large, not JSON or of another language are refused, and one without the app's keys means English.
 - A first-run copy on a packaged app that is refused, because the old Engine started meanwhile, stays refused when the pack's words for that are "done".
 
-`source-mode-smoke.mjs` tests [source mode](#source-mode) on a packaged app. It downloads the real source of the commit the app was made from, and the libraries, so it takes several minutes and about 4 GB on the disk. `--archive-here` serves the archive from the checkout instead, for a commit that GitHub does not have. It writes the sizes, the times and the peak memory to the log and to the job summary. A server counts as the copy's when the app started it from the copy's folder and it answers with a file that the test changed only there. The cases:
+`source-mode-smoke.mjs` tests [source mode](#source-mode) on a packaged app. It downloads the real source of the commit the app was made from, and the libraries, so it takes several minutes and about 4 GB on the disk. `--archive-here` serves the archive from the checkout instead, for a commit that GitHub does not have. It writes the sizes, the times and the peak memory to the log and to the job summary. A server counts as the copy's when the app started it from the copy's folder and it answers with a file that the test changed only there. Nobody is there to answer the app's question, so the test's stub takes the place of Electron's message box and presses a button when the test says so. It comes in through `--inspect-brk`, and the app itself has no setting, variable or flag for it. The cases:
 
 - An archive with one changed byte in a script that the install would run: the app starts no program, keeps nothing of the download and says why. The built-in Engine keeps running.
 - **Cancel** in the middle of the download leaves nothing.
-- Turned on, the Engine runs from the copy with the same data, also after an in-app restart. The app made two requests, and the install and the build got none of the test's keys. Every native module for this system loads on the program that runs the copy.
+- Turned on with **Accept**, the Engine runs from the copy with the same data, also after an in-app restart. The app made two requests, and the install and the build got none of the test's keys. Every native module for this system loads on the program that runs the copy.
+- A request without the window's secret is refused and shows no question. Declined in the app, source mode stays off and the app requests nothing. A second request while the question is open is answered `busy`. Professor Mari's reason stands above the app's sentences, and after a Decline her next request shows no question. The presses are requests of the page in the app's window, as the switch makes them.
 - A change in the copy is in the page after a rebuild, and the built-in Engine runs meanwhile. A rebuild that is cancelled before the build begins leaves the Engine on the copy as it was, with no message.
+- A copy with a higher, a lower or an unreadable storage format is not built and not turned on, and the Engine that runs goes on.
+- A rebuild whose copy then stops twice says that the built-in Engine runs, and why. That Engine's server knows where the copy is.
 - Turned off, the built-in Engine answers and the copy stays, also when the setting cannot be saved. Turned on again, the copy runs without a download.
 - With a copy that stops early twice, one that does not build and one of another version, the built-in Engine runs and the app says so once.
-- With source mode off, a start loads neither of its files. The app's own folder is unchanged at the end.
+- With source mode off, a start loads none of its files. The app's own folder is unchanged at the end.
 
 The **Desktop Shell** workflow runs when `desktop/`, a script the app imports, the server's dependencies, the server files the smoke tests cover (the Node helper, the extension sandbox, Professor Mari's two sandboxes, `env.ts`, the check of the window's secret in `app-window.ts`, the stop handling in `index.ts` and `shutdown-signals.ts`, the ready message of a server that cannot open the data in `storage-blocked-server.ts`, the record of a session's end in `session-postmortem.ts` and the writer lease in `writer-lease.ts`), the files the app's language depends on (the client's `i18n.ts`, the server's `ui-pack.service.ts` and the shared `ui-locales.ts`) or `storage-format.json` change. On Linux it installs Bubblewrap and runs the checks, the checkout smoke test and the language smoke test on the checkout under a virtual display. On Linux, Windows and macOS it packages the app outside the repository and runs the packaged smoke test, the first-run smoke test, the update smoke test and the language smoke test.
 
-The **Desktop Source Mode** workflow packages the app on Linux, Windows and macOS and runs `source-mode-smoke.mjs` on it. It runs when `source-copy.mjs`, `source-mode.mjs`, the smoke test or the workflow itself changes, and on a manual run. Other changes in `desktop/` leave it out because of the time it takes, so start it by hand on `staging` before a release.
+The **Desktop Source Mode** workflow packages the app on Linux, Windows and macOS and runs `source-mode-smoke.mjs` on it. It runs when `source-copy.mjs`, `source-mode.mjs`, `source-requests.mjs`, the server's half of the requests (`desktop-shell.ts`, `source-mode.routes.ts`), the smoke test or the workflow itself changes, and on a manual run. Other changes in `desktop/` leave it out because of the time it takes, so start it by hand on `staging` before a release.
 
 The **Desktop Installers** workflow runs on a manual run and when `desktop/package.mjs`, `uninstall.nsh`, `install-smoke.mjs`, `smoke-app.mjs`, `updates.mjs`, `update-file.mjs`, `attach-release.mjs`, `spelling.mjs`, `spelling-source.mjs`, `spelling-licenses/`, the Engine's list of languages (`ui-locales.ts`), the desktop project's lockfile, the signing files for macOS and Windows or the workflow itself changes; its jobs are slow, so other desktop changes leave it out. It has one job per installer set, on GitHub-hosted runners: Linux x64, Windows x64, macOS arm64 (`macos-15`) and macOS x64 (`macos-15-intel`, GitHub's Intel runner). Each job builds the Engine, packages the app with its installers, puts the installers' sizes and the installed size in the job summary, uploads the installers with their update files as one artifact (kept for five days) and runs `install-smoke.mjs`. On Linux that first run has no sysctl step, as on a stock Ubuntu 24.04, and its AppImage finding goes to the job summary; after the sysctl step the AppImage gets its own smoke test. One more job makes the archive with the [source of the spelling dictionaries](#spelling). A manual run can sign the Windows installer (**signing**) and the macOS app (**macos-signing**). The push of a release tag builds the systems a release may carry and attaches them to it (see [Updates](#updates)).
 
