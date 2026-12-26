@@ -4,7 +4,8 @@
 // relay's messages and answers its calls of the app's files and HTTP (core-hop.mjs). The worker loads the core bundle
 // (web-core/core-entry.js, built by scripts/build-web-core.mjs), hands it the settings, the HTTP, the files and the
 // files the Engine ships with, which it reads itself from beside the bundle (web-core/shipped.json and
-// web-core/shipped/, the build's own folder), so their bytes never cross the page, and starts it.
+// web-core/shipped/, the build's own folder), so their bytes never cross the page, and starts it. A custom tool's script
+// runs in a worker of this one, also from beside the bundle, which the core starts for that script and ends after it.
 
 import { serveCoreWorker } from "./core-hop.mjs";
 import { format, strings, tooOld } from "./strings.mjs";
@@ -15,6 +16,8 @@ import { format, strings, tooOld } from "./strings.mjs";
 const CORE_BUNDLE = "./web-core/core-entry.js";
 const SHIPPED_LIST = "./web-core/shipped.json";
 const SHIPPED_FOLDER = "./web-core/shipped/";
+/** The worker a custom tool's script runs in, which the app serves with the page's policy, like this one. */
+const SCRIPT_WORKER = "./web-core/custom-tool-script-worker.js";
 /** The server's folder, which a relative DATA_DIR is inside, and the core's data folder when the settings name none. */
 const SERVER_FOLDER = "/packages/server";
 const DATA_FOLDER = `${SERVER_FOLDER}/data`;
@@ -43,6 +46,9 @@ export async function startCore({ handOver, policy, opened }) {
   entry.provideHostSettings(settings);
   entry.provideHostHttp(http);
   entry.provideShippedFiles({ manifest: await fetchOwn(SHIPPED_LIST, "json"), read: readShipped });
+  entry.provideScriptWorker(
+    () => new Worker(new URL(SCRIPT_WORKER, import.meta.url), { type: "module", name: "Marinara Engine script" }),
+  );
   await entry.openDeviceFiles(files, dataFolderOf(settings));
   return entry.startCore();
 }

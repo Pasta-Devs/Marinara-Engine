@@ -34,6 +34,7 @@ import {
 import { bootId, logger } from "../lib/logger.js";
 import {
   getRequestTimeoutSettings,
+  isCustomToolScriptEnabled,
   isMarinaraNoticesEnabled,
   isModelCatalogRefreshDisabled,
   savePhoneSwitches,
@@ -135,6 +136,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const phoneSwitches = (): PhoneSwitches => ({
       notices: isMarinaraNoticesEnabled(),
       modelListRefresh: !isModelCatalogRefreshDisabled(),
+      customToolScripts: isCustomToolScriptEnabled(),
     });
     app.get("/phone-switches", phoneSwitches);
     app.put("/phone-switches", { config: { rateLimit: REQUEST_TIMEOUT_SETTINGS_RATE_LIMIT } }, async (req, reply) => {

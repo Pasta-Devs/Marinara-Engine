@@ -125,10 +125,20 @@ export const saveRequestTimeoutSettings: typeof Platform.saveRequestTimeoutSetti
   return settings;
 };
 
-/** Takes the switches that changed. One whose variable is read only at the start applies at the next one. */
+let lastSave: Promise<void> = Promise.resolve();
+
+/**
+ * Takes the switches that changed. One whose variable is read only at the start applies at the next one. The saves go one
+ * after the other: one that began before another had ended would put back what that one changed, a permission included.
+ */
 export const savePhoneSwitches: typeof Platform.savePhoneSwitches = async (input) => {
-  const switches = { ...phoneSwitches, ...phoneSwitchesSchema.strict().parse(input) };
-  await saveTo(PHONE_SWITCHES_FILE, switches);
-  phoneSwitches = switches;
-  Object.assign(process.env, phoneSwitchEnv(switches));
+  const changed = phoneSwitchesSchema.strict().parse(input);
+  const save = lastSave.then(async () => {
+    const switches = { ...phoneSwitches, ...changed };
+    await saveTo(PHONE_SWITCHES_FILE, switches);
+    phoneSwitches = switches;
+    Object.assign(process.env, phoneSwitchEnv(switches));
+  });
+  lastSave = save.catch(() => {});
+  await save;
 };

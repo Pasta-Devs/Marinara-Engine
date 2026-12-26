@@ -237,6 +237,9 @@ test("Search opened normally keeps its settings-button focus and Escape behavior
   await pressGlobalSearchShortcut(page);
   const dialog = page.locator('[data-component="GlobalOmnibar"]');
   const settingsButton = dialog.getByRole("button", { name: "Search and Professor Mari settings", exact: true });
+  // The omnibar focuses its search box a frame after it opens. A late frame would take the focus from the button
+  // below, and Enter would then open the first result.
+  await expect(dialog.getByRole("searchbox", { name: "Search Marinara", exact: true })).toBeFocused();
   await settingsButton.focus();
   await page.keyboard.press("Enter");
   const sheet = page.locator('[data-component="GlobalOmnibar.Settings"]');

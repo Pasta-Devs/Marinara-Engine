@@ -1,10 +1,11 @@
 // The phone app's entry to the core (#11270): the module its page loads from the phone bundle
 // (scripts/build-web-core.mjs). The page hands over what a phone has no other way to give the core, then starts it:
 //
-//   import { openDeviceFiles, provideHostHttp, provideHostSettings, provideShippedFiles, startCore } from "./web-core/core-entry.js";
+//   import { openDeviceFiles, provideHostHttp, ..., startCore } from "./web-core/core-entry.js";
 //   provideHostSettings(settings);                           platform-web/host-settings.ts
 //   provideHostHttp({ resolve, request });                   platform-web/host-http.ts
 //   provideShippedFiles({ manifest, read });                 platform-web/shipped-files.ts
+//   provideScriptWorker(() => new Worker(...));              platform-web/script-worker.ts
 //   await openDeviceFiles(backend, "/packages/server/data"); platform-web/device-files.ts
 //   const core = await startCore();
 //   const response = await core.handle(new Request("http://localhost/api/health"));
@@ -51,6 +52,7 @@ import {
 } from "./platform-web/device-files.js";
 import { provideHostHttp, readHostHttp, type HostHttp } from "./platform-web/host-http.js";
 import { provideHostSettings, readHostSettings, type HostSettings } from "./platform-web/host-settings.js";
+import { provideScriptWorker, type ScriptWorker } from "./platform-web/script-worker.js";
 import { provideShippedFiles, type ShippedFiles, type ShippedManifest } from "./platform-web/shipped-files.js";
 
 export {
@@ -59,6 +61,7 @@ export {
   openDeviceFiles,
   provideHostHttp,
   provideHostSettings,
+  provideScriptWorker,
   provideShippedFiles,
 };
 export type {
@@ -67,6 +70,7 @@ export type {
   DeviceFileStats,
   HostHttp,
   HostSettings,
+  ScriptWorker,
   ShippedFiles,
   ShippedManifest,
 };

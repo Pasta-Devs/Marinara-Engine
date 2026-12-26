@@ -7866,7 +7866,17 @@ function AdvancedSettings() {
           icon={<Download size="0.875rem" />}
           {...getSettingsSectionAnchorProps("background-requests")}
         >
-          <PhoneSwitchesSettings />
+          <PhoneSwitchesSettings section="backgroundRequests" />
+        </SettingsSection>
+      )}
+
+      {hasSetting("custom-script-tools") && (
+        <SettingsSection
+          title={localizeUi("settings.customScriptTools.title")}
+          icon={<Wrench size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("custom-script-tools")}
+        >
+          <PhoneSwitchesSettings section="customScriptTools" />
         </SettingsSection>
       )}
 

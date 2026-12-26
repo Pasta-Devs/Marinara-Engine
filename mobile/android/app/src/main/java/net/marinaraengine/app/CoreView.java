@@ -60,9 +60,10 @@ import org.json.JSONObject;
  * (#11421; Chromium 160 refuses it). What holds those back is the page's content security policy, which allows the
  * page's own scripts and connections to its own origin and nothing else. The app adds one address to it as it serves the
  * page, the one its own socket server listens on (CoreSockets).
- * The core runs in a module worker of the page (core-worker.mjs), whose requests come here too. A worker takes the
- * content security policy its script is served with, not the page's, so core-worker.mjs is served with the page's
- * policy as its header, and the worker starts no core without it.
+ * The core runs in a module worker of the page (core-worker.mjs), and a custom tool's script in a worker of that one
+ * (web-core/custom-tool-script-worker.js), whose requests come here too. A worker takes the content security policy its
+ * script is served with, not the page's, so every script is served with the page's policy as its header, and the core's
+ * worker starts no core without it.
  * The page cannot leave: every navigation is refused. Its one way out is the app's HTTP.
  *
  * <p>Who reaches the channels. The three web message listeners are added to this web view alone, for ORIGIN alone, and
@@ -92,8 +93,6 @@ final class CoreView {
     /** How long destroy() waits for the page's saves before it releases the web view. */
     static final long FLUSH_MS = 5_000;
     private static final String ASSETS = "core/";
-    /** The core's worker, which goes out with the page's policy as its header. */
-    private static final String WORKER = "core-worker.mjs";
     /** The policy in index.html's meta element, as the test bed reads it (e2e/web-core-bed/bed.ts). */
     private static final Pattern POLICY = Pattern.compile("http-equiv=\"Content-Security-Policy\"\\s+content=\"([^\"]+)\"");
     /** What the policy says of connections, after which the socket server's address goes. */
@@ -105,6 +104,8 @@ final class CoreView {
         TYPES.put("mjs", "text/javascript");
         TYPES.put("js", "text/javascript");
         TYPES.put("json", "application/json");
+        // The interpreter of custom tools' scripts, which the web view compiles as it loads only under this type.
+        TYPES.put("wasm", "application/wasm");
     }
 
     /** What the activity hears from the core's web view. */
@@ -164,7 +165,7 @@ final class CoreView {
     private final boolean debuggable;
     /** index.html's content security policy, or null when it sets none (then the worker refuses to start the core). */
     private final String written;
-    /** The same with the socket server's address added: what the app's pages and the core's worker are served with. */
+    /** The same with the socket server's address added: what the app's pages and the core's workers are served with. */
     private final String policy;
     private WebView webView;
     private boolean destroyed;
@@ -439,7 +440,7 @@ final class CoreView {
             Map<String, String> headers = new HashMap<>();
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
-            if (WORKER.equals(path) && policy != null) headers.put("Content-Security-Policy", policy);
+            if (type.equals("text/javascript") && policy != null) headers.put("Content-Security-Policy", policy);
             if (extension.equals("html") && sockets != null) {
                 // The page names its policy in a meta element, where the socket server's address goes too.
                 try (InputStream page = in) {
