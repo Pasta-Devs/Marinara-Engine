@@ -15,11 +15,15 @@
 // - regular expressions with a lookbehind, the v flag or modifiers, which older engines refuse;
 // and leaves out what the phone build supplies itself: the Node globals of platform-web/node/globals.ts (fetch, the
 // timers, queueMicrotask) in place of the web's, and import.meta.url, which the switch writes.
+// The build stops at an import a phone has nothing for, but not at code that asks Node for something by name, so the
+// check fails on that too, with every place (checkNodeOnly()): a Node global that globals.ts does not supply, and code
+// that loads more code or reads its own folder.
 // Each feature must be in scripts/web-core-features.json with the first iOS and the first Android WebView that have it,
 // from MDN's browser compatibility data, and a feature no file uses any more must leave it. The table also names the
 // packages the bundle holds, with what a search of their code found them to need: a package that enters or leaves the
-// bundle fails the check until its entry changes. The table's "floor" is the oldest iOS and Android WebView the phone
-// build runs on, which the maintainer chose (#11270). A feature or a package's need that the floor lacks fails the
+// bundle fails the check until its entry changes, and so does one that starts or stops compiling code (new Function,
+// eval), which its "loadsCode" names. The table's "floor" is the oldest iOS and Android WebView the phone build runs
+// on, which the maintainer chose (#11270). A feature or a package's need that the floor lacks fails the
 // check, with every place, unless its entry's "covered" says how the phone build copes without it: a stand-in in
 // platform-web/node/globals.ts, or the test that shows the place works without it. Given other versions, the check
 // prints what they lack, with the places:
@@ -37,11 +41,12 @@
 // numeric separator. Style sheets and attributes of index.html are not read.
 // ponytail: what the type checker cannot see is missed: a member read on an `any` value, a name looked up by a key the
 // code computes, an object iterated by a call (Array.from, new Map) rather than by for-of or spread, a member the
-// library does not declare under any name, read from a value rather than from a global's name, a member of import.meta,
-// and an option written into an object with no declared type that reaches the web API through a variable or a spread. A
-// feature the code tests for before it uses it still counts, and so does regex text in a string that never becomes a
-// RegExp. Packages are judged once, by a search of their code, and only their names are checked. Upgrade path: boot the
-// bundle in the oldest engines a chosen floor names (see the pull request that added this script).
+// library does not declare under any name, read from a value rather than from a global's name, a member of import.meta
+// that NODE_PLACES does not name, and an option written into an object with no declared type that reaches the web API
+// through a variable or a spread. A feature the code tests for before it uses it still counts, and so does regex text in
+// a string that never becomes a RegExp. Packages are judged once, by a search of their code, and only their names are
+// checked. Upgrade path: boot the bundle in the oldest engines a chosen floor names (see the pull request that added
+// this script).
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { isBuiltin, SourceMap } from "node:module";
 import { basename, dirname, join, posix, relative, resolve, sep } from "node:path";
@@ -60,6 +65,17 @@ const LIBRARY = ["lib.esnext.d.ts", "lib.dom.d.ts"];
 const LIBRARY_YEAR = /^lib\.es(\d+|next)\./u;
 // TypeScript's library files for shared memory, of any year.
 const SHARED_MEMORY = /^lib\.es20\d\d\.sharedmemory\./u;
+/** Node's globals. A phone has the ones platform-web/node/globals.ts supplies. */
+const NODE_GLOBALS = new Set(["process", "Buffer", "setImmediate", "global", "require", "__dirname", "__filename"]);
+/** What import.meta says of a module's place on disk, which a file inside a bundle does not have. */
+const NODE_PLACES = new Set(["dirname", "filename", "resolve"]);
+/** The places that load code on purpose, one entry for each. */
+const LOADS_CODE_ON_PURPOSE = [
+  // Runs a package's phone server file, one script that gets everything it needs as parameters.
+  { file: "packages/server/src/platform-web/capability-runtime-snapshots.ts", what: "new Function" },
+];
+/** What a package's text has when it compiles code at run time. A mention in a comment counts too. */
+const COMPILES_CODE = /\bnew Function\(|(?<![.\w])eval\(/u;
 /** The connect screen's folder: its page and its scripts. */
 const CONNECT = "mobile/connect";
 const toPosix = (path) => path.split(sep).join("/");
@@ -79,7 +95,8 @@ function packageOf(path) {
 /**
  * What the phone bundle loads, with the worker beside it that a custom tool's script runs in, read from esbuild's record
  * of the builds scripts/build-web-core.mjs makes from the repository at `root`: the first-party code files (repository
- * paths), what each of their imports resolved to, and the npm packages they hold, by name, with their versions.
+ * paths) and which of them the worker loads, what each of their imports resolved to, and the npm packages they hold, by
+ * name, with their versions. `compiling` has those whose bundled code compiles code at run time, with a file that does.
  */
 export async function phoneBuildFiles(givenRoot = repositoryRoot) {
   // esbuild names files by their real path, so a root behind a link (macOS's /var) is resolved first.
@@ -96,13 +113,18 @@ export async function phoneBuildFiles(givenRoot = repositoryRoot) {
   };
   await buildWebCore({ root, minify: false, plugins: [record] });
   const inputs = { ...metafile.inputs };
+  const workerFiles = new Set();
   if (existsSync(join(root, SCRIPT_WORKER_ENTRY))) {
     const { modules } = await buildScriptWorker({ root, minify: false, plugins: [record] });
-    for (const path of modules) inputs[path] = metafile.inputs[path];
+    for (const path of modules) {
+      inputs[path] = metafile.inputs[path];
+      workerFiles.add(path);
+    }
   }
   const files = [];
   const imports = new Map();
   const packages = new Map();
+  const compiling = new Map();
   for (const [path, input] of Object.entries(inputs)) {
     const owner = packageOf(path);
     if (owner) {
@@ -110,6 +132,8 @@ export async function phoneBuildFiles(givenRoot = repositoryRoot) {
         const manifest = join(root, owner.folder, "package.json");
         packages.set(owner.name, existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")).version : null);
       }
+      if (!compiling.has(owner.name) && COMPILES_CODE.test(readFileSync(join(root, path), "utf8")))
+        compiling.set(owner.name, path.slice(owner.folder.length + 1));
     } else if (path.startsWith("packages/") && CODE_FILE.test(path)) {
       files.push(path);
       imports.set(path, new Map(input.imports.filter((edge) => edge.original).map((e) => [e.original, e.path])));
@@ -118,8 +142,10 @@ export async function phoneBuildFiles(givenRoot = repositoryRoot) {
   return {
     root,
     files: files.sort(compare),
+    workerFiles,
     imports,
     packages: new Map([...packages].sort((a, b) => compare(a[0], b[0]))),
+    compiling,
   };
 }
 
@@ -205,6 +231,14 @@ function literalText(node, raw = false) {
   return null;
 }
 
+/** The name node of a member read by a dot, or by a written key; null for anything else. */
+const memberKey = (node) =>
+  ts.isPropertyAccessExpression(node)
+    ? node.name
+    : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
+      ? node.argumentExpression
+      : null;
+
 const LOGICAL_ASSIGNMENT = "logical assignment (??=, ||=, &&=)";
 /** Syntax that is a node of its own kind, by its name in the table's "syntax". */
 const SYNTAX_KINDS = new Map([
@@ -244,11 +278,21 @@ function syntaxOf(node, source) {
 
 /**
  * Every use of a web feature in `files` (repository paths under `root`, as the bundle has them), read with the type
- * checker: { feature, file, line }, sorted. `imports` maps each file to what its imports resolved to in the bundle, so
- * the checker follows the phone build's switch; `supplied` names the globals the phone build supplies itself. JavaScript
- * built-ins newer than the year `since` count, and with `syntax`, so does the syntax of files no build lowers.
+ * checker: `uses`, each { feature, file, line }, sorted. `imports` maps each file to what its imports resolved to in the
+ * bundle, so the checker follows the phone build's switch; `supplied` names the globals the phone build supplies itself.
+ * JavaScript built-ins newer than the year `since` count, and with `syntax`, so does the syntax of files no build lowers.
+ * Without `syntax`, `nodeOnly` holds what the files ask of Node by name, each { what, file, line }: a global that
+ * `supplied` lacks, or any in `workerFiles`, whose bundle gets none; code that loads code; and a module's place on disk.
  */
-export function scanWebFeatures({ root, files, imports = new Map(), supplied = [], since = 2022, syntax = false }) {
+export function scanWebFeatures({
+  root,
+  files,
+  imports = new Map(),
+  supplied = [],
+  workerFiles = new Set(),
+  since = 2022,
+  syntax = false,
+}) {
   const older = since < 2022;
   const counts = (library) => {
     const year = LIBRARY_YEAR.exec(library)?.[1];
@@ -373,13 +417,62 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
     return null;
   };
 
+  // Whether the bundle's own code declares a name, so that it is not the engine's global.
+  const isDeclared = (symbol) =>
+    Boolean(
+      symbol?.declarations?.some(
+        (node) =>
+          !node.getSourceFile().isDeclarationFile && !(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Ambient),
+      ),
+    );
+  // Parentheses, casts and `!` are gone at run time.
+  const isWrapper = (node) =>
+    ts.isParenthesizedExpression(node) ||
+    ts.isAssertionExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isNonNullExpression(node);
+  // What `node` asks of Node by name, or null. `given` names the globals its bundle supplies.
+  const nodeOnlyOf = (node, given) => {
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+      return node.arguments[0] && ts.isStringLiteralLike(node.arguments[0]) ? null : "a computed import()";
+    const key = memberKey(node);
+    if (!key && !ts.isIdentifier(node)) return null;
+    const { text } = key ?? node;
+    let owner = key && node.expression;
+    while (owner && isWrapper(owner)) owner = owner.expression;
+    if (owner && ts.isMetaProperty(owner)) return NODE_PLACES.has(text) ? `import.meta.${text}` : null;
+    let whole = node;
+    while (isWrapper(whole.parent)) whole = whole.parent;
+    const { parent } = whole;
+    const isCalled = (ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression === whole;
+    if (text === "createRequire") return isCalled ? text : null;
+    const ofGlobalThis = owner && ts.isIdentifier(owner) && owner.text === "globalThis";
+    // The bundle's own global takes the place of a bare name and adds nothing to globalThis. instanceof Function loads
+    // nothing.
+    const asks =
+      text === "Function"
+        ? isCalled
+        : text === "eval" || (NODE_GLOBALS.has(text) && (ofGlobalThis || !given.includes(text)));
+    // typeof only asks whether there is one.
+    if (!asks || ts.isTypeOfExpression(parent)) return null;
+    const what = text === "Function" ? "new Function" : text;
+    // A type that has the member as optional, (globalThis as { process?: X }).process, makes the code work without it.
+    if (key) return ofGlobalThis && !(checker.getSymbolAtLocation(key)?.flags & ts.SymbolFlags.Optional) ? what : null;
+    // The name of a member: it.require, or const { require: load } = it.
+    if ((ts.isPropertyAccessExpression(parent) && parent.name === node) || parent.propertyName === node) return null;
+    const symbol = ts.isShorthandPropertyAssignment(parent)
+      ? checker.getShorthandAssignmentValueSymbol(parent)
+      : checker.getSymbolAtLocation(node);
+    return isDeclared(symbol) ? null : what;
+  };
+
   const uses = [];
-  for (const path of sources) {
+  const nodeOnly = [];
+  for (const [index, path] of sources.entries()) {
+    const given = workerFiles.has(files[index]) ? [] : supplied;
     const source = program.getSourceFile(join(root, path));
-    const record = (feature, node) => {
-      const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-      uses.push({ feature, file: path, line });
-    };
+    const lineOf = (node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+    const record = (feature, node) => uses.push({ feature, file: path, line: lineOf(node) });
     // The built-in a name or a string key names, if it is one.
     const recordName = (nameNode, receiverExpression, free) => {
       let symbol = checker.getSymbolAtLocation(nameNode);
@@ -392,7 +485,7 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
         return;
       }
       // The bundle's own global of that name takes its place.
-      if (free && supplied.includes(nameNode.text)) return;
+      if (free && given.includes(nameNode.text)) return;
       const member =
         ts.isInterfaceDeclaration(declaration.parent) && !declaration.parent.name.text.endsWith("Constructor");
       const receiverType = member && receiverExpression ? checker.getTypeAtLocation(receiverExpression) : undefined;
@@ -423,7 +516,7 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
       const receiver = checker.getSymbolAtLocation(expression);
       const global = receiver?.valueDeclaration;
       if (global && ts.isVariableDeclaration(global) && libraryOf(global)) {
-        if (!ts.isIdentifier(expression) || !supplied.includes(expression.text))
+        if (!ts.isIdentifier(expression) || !given.includes(expression.text))
           record(`${namespaceOf(global)}${receiver.name}.${name.text}`, name);
         return;
       }
@@ -463,15 +556,13 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
       if (ts.isHeritageClause(node) && node.token === ts.SyntaxKind.ImplementsKeyword) return;
       if (ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword))
         return;
+      const what = syntax ? null : nodeOnlyOf(node, given);
+      if (what) nodeOnly.push({ what, file: path, line: lineOf(node) });
       // The switch writes import.meta.url in the bundle.
       if (!syntax && ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression)) return;
       // A name the library declares nowhere is asked about only when read, by a dot or a written key, from a global's
       // own name.
-      const key = ts.isPropertyAccessExpression(node)
-        ? node.name
-        : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
-          ? node.argumentExpression
-          : null;
+      const key = memberKey(node);
       if (
         key &&
         !candidates.has(key.text) &&
@@ -539,7 +630,7 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
     };
     visit(source);
   }
-  return uses.sort(byPlace);
+  return { uses: uses.sort(byPlace), nodeOnly };
 }
 
 /**
@@ -584,23 +675,25 @@ export function appScripts(root) {
 }
 
 /**
- * Every web feature the phone build's own code uses, with what the bundle holds, and what the apps' own scripts use:
- * `core` and `connect`, each with its files and uses. From the repository at `root`.
+ * Every web feature the phone build's own code uses and what it asks of Node (`nodeOnly`), with what the bundle holds,
+ * and what the apps' own scripts use: `core` and `connect`, each with its files and uses. From the repository at `root`.
  */
 export async function findWebFeatures(givenRoot = repositoryRoot) {
-  const { root, files, imports, packages } = await phoneBuildFiles(givenRoot);
+  const { root, files, workerFiles, imports, packages, compiling } = await phoneBuildFiles(givenRoot);
   const supplied = existsSync(join(root, GLOBALS)) ? exportedNames(join(root, GLOBALS)) : [];
   const { core, connect, modules } = appScripts(root);
   return {
     root,
     files,
+    workerFiles,
     packages,
+    compiling,
     supplied,
-    uses: scanWebFeatures({ root, files, imports, supplied }),
-    core: { files: core, uses: scanWebFeatures({ root, files: core, syntax: true }) },
+    ...scanWebFeatures({ root, files, imports, supplied, workerFiles }),
+    core: { files: core, uses: scanWebFeatures({ root, files: core, syntax: true }).uses },
     connect: {
       files: connect,
-      uses: [...modules, ...scanWebFeatures({ root, files: connect, since: 2017, syntax: true })],
+      uses: [...modules, ...scanWebFeatures({ root, files: connect, since: 2017, syntax: true }).uses],
     },
   };
 }
@@ -807,9 +900,63 @@ export async function checkSyntax(root, { files, uses }, table, key = "floor") {
   return problems;
 }
 
-/** What each floor lacks of what findWebFeatures() found, the phone build's and the connect screen's. */
-export async function checkFloors({ root, uses, core, connect }, table) {
+/**
+ * What the phone build's code asks of Node (`nodeOnly`) that `allowed` does not name: readable messages, one for each
+ * place. An entry of `allowed` stands for one place, and one that no place needs any more must go.
+ */
+export function checkNodeOnly(nodeOnly, allowed = LOADS_CODE_ON_PURPOSE) {
+  const unused = [...allowed];
+  const problems = [];
+  for (const { what, file, line } of nodeOnly) {
+    const entry = unused.findIndex((place) => place.file === file && place.what === what);
+    if (entry >= 0) unused.splice(entry, 1);
+    else
+      problems.push(
+        `${file}:${line}: ${what} does not work in the phone build as it does on Node. The phone build is one bundle in ` +
+          "a web view: it has no other file to load and no folder of its own, its only Node globals are the ones " +
+          `${STAND_INS_FILE} supplies, and what the build changes does not reach code compiled at run time. Write it ` +
+          "another way, give the platform module a web version, or supply the global. If a phone can run this place, " +
+          "name it in LOADS_CODE_ON_PURPOSE in scripts/check-web-features.mjs.",
+      );
+  }
+  for (const { what, file } of unused)
+    problems.push(
+      `scripts/check-web-features.mjs: ${file} no longer has ${what}; remove its LOADS_CODE_ON_PURPOSE entry.`,
+    );
+  return problems;
+}
+
+/**
+ * The bundled packages that compile code (`compiling`) without a "loadsCode" in their entry in `table`, and the entries
+ * that have one for a package that does not.
+ */
+function checkPackageCode(compiling, { packages = {} }) {
+  const problems = [];
+  for (const [name, file] of compiling) {
+    if (!packages[name]?.loadsCode)
+      problems.push(
+        `${TABLE_FILE}: the bundled package ${name} has new Function( or eval( in ${file}. The policy in ` +
+          "mobile/core/index.html allows it, but what the build changes does not reach code compiled at run time. " +
+          `Check that a phone can run it, and say in the "loadsCode" of its entry what it compiles.`,
+      );
+  }
+  for (const [name, { loadsCode }] of Object.entries(packages)) {
+    if (loadsCode && !compiling.has(name))
+      problems.push(
+        `${TABLE_FILE}: ${name} no longer has new Function( or eval(; remove the "loadsCode" of its entry.`,
+      );
+  }
+  return problems;
+}
+
+/**
+ * What the phone build's code asks of Node, the bundled packages that compile code, and what each floor, the phone
+ * build's and the connect screen's, lacks of the features findWebFeatures() found.
+ */
+export async function checkFloors({ root, uses, nodeOnly, compiling, core, connect }, table) {
   return [
+    ...checkNodeOnly(nodeOnly),
+    ...checkPackageCode(compiling, table),
     ...checkFloor([...uses, ...core.uses], table),
     ...(await checkSyntax(root, core, table)),
     ...checkFloor(connect.uses, table, "connectFloor"),

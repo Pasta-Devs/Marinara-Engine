@@ -218,8 +218,7 @@ export function shippedParts(manifest) {
 /**
  * Platform modules the phone bundle leaves out for now, relative to packages/server/src/platform/, with why: each
  * needs what the phone build cannot give yet, or a module that is left out. Every export of one throws, naming it,
- * when anything uses it, so the core loads and a feature that needs one fails loudly. scripts/probe-web-core.mjs still
- * reports them as lacking a web version.
+ * when anything uses it, so the core loads and a feature that needs one fails loudly.
  * ponytail: a list instead of web versions. Its ceiling is that these features fail on a phone; each entry leaves the
  * list when its web version, or what it needs, lands.
  */
