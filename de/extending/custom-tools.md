@@ -139,6 +139,8 @@ Script-Tools sind standardmäßig aus. Hat dein Server sie nicht eingeschaltet, 
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
+Wenn die Handy-App Marinara auf dem Handy selbst ausführt, schalte stattdessen **Run custom script tools** (eigene Skript-Tools ausführen) unter **Settings → Advanced → Custom Script Tools** (Einstellungen → Erweitert → Eigene Skript-Tools) ein. Das gilt sofort.
+
 Das einzige Feld ist **Script Body**. Das Skript liest `args` (die Werte, die die KI gesendet hat) und muss mit `return` ein Ergebnis zurückgeben. `JSON`, `Math` und `Date` stehen zur Verfügung.
 
 Beispiel: ein Tool namens `add_numbers` mit zwei erforderlichen Number-Parametern `x` und `y` und diesem **Script Body**:
@@ -158,7 +160,7 @@ Ein Skript führt echten Code auf deinem Server aus, und zwar in einer Sandbox (
 
 Die Sandbox ist keine vollständige Abschottung auf Betriebssystemebene. Wer Tools anlegen darf, kann trotzdem ein Skript schreiben, das CPU oder Arbeitsspeicher verschwendet. Schalte Script-Tools nur auf Servern ein, denen du vertraust, und sei vorsichtig mit Skripten, die andere geschrieben haben.
 
-Wenn es nicht funktioniert hat: Ist die Karte **Script** ausgegraut, bitte den Admin, `CUSTOM_TOOL_SCRIPT_ENABLED=true` zu setzen und neu zu starten.
+Wenn es nicht funktioniert hat: Ist die Karte **Script** ausgegraut, bitte den Admin, `CUSTOM_TOOL_SCRIPT_ENABLED=true` zu setzen und neu zu starten. Wenn Marinara auf deinem Handy läuft, schalte stattdessen **Run custom script tools** ein.
 
 ### Verborgenen Chat-Kontext mitgeben
 

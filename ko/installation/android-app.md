@@ -73,6 +73,8 @@ Marinara를 휴대폰 자체에서 실행하면 일부 기능은 작동하지 �
 | 다른 사람이 만든 확장 | 컴퓨터에서 실행하는 Marinara를 쓰세요. 휴대폰에서 Professor Mari가 작성해 준 확장은 실행됩니다. |
 | 멀티플레이어, 별도 창, 서버 설정이 담긴 `.env` 파일 | 컴퓨터에서 실행하는 Marinara를 쓰세요. |
 
+스크립트를 실행하는 사용자 지정 도구는 휴대폰에서도 작동하지만 처음에는 꺼져 있습니다. **Settings → Advanced → Custom Script Tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)을 켜세요.
+
 앱에서 다른 기기의 Marinara를 열었다면 작업은 그 기기가 합니다. 이때 쓸 수 없는 것은 별도 창뿐입니다.
 
 Marinara를 휴대폰 자체에서 실행할 때는 **Settings → Advanced → Background Requests**(설정 → 고급 → 백그라운드 요청)에서 백그라운드 다운로드 두 가지를 끌 수 있습니다. **Marinara notices**(Marinara 공지)는 보안 문제 등을 알리는 [메인테이너의 경고](../CONFIGURATION.md#marinara-notices)를 매시간 다운로드합니다. **Background model list refresh**(백그라운드 모델 목록 새로고침)는 [온라인 서비스의 모델 목록](../CONFIGURATION.md#background-model-list-refresh)을 하루에 한 번 다운로드합니다. 두 번째 항목을 켜거나 끈 다음에는 앱을 닫았다가 다시 여세요.
@@ -148,7 +150,7 @@ Termux에 있는 데이터는 백업 파일로 앱에 옮깁니다. 두 앱을 �
 파일은 다른 사람이 만든 것일 수도 있으므로, 가져올 때마다 다음 항목이 꺼집니다. 내용을 확인한 다음 원하는 것을 켜세요.
 
 - **Connections**(연결)에 있는 계정. 각 계정은 열어서 확인하고 저장할 때까지 쓰이지 않으며, 기본으로 지정된 계정도 없습니다.
-- 스크립트를 실행하거나 웹훅을 호출하는 사용자 지정 도구.
+- 스크립트를 실행하거나 웹훅을 호출하는 사용자 지정 도구. 스크립트를 실행하는 도구를 쓰려면 **Settings → Advanced → Custom Script Tools**에서 **Run custom script tools**도 켜야 합니다. [Script](../extending/custom-tools.md#script)를 참고하세요.
 - Professor Mari의 지침.
 - 확장. Marinara를 휴대폰에서 실행하는 동안에는 Professor Mari가 작성해 준 확장이라도 켤 수 없습니다. Marinara는 가져온 확장을 모두 다른 사람이 만든 것으로 취급합니다.
 - 사용하던 테마.

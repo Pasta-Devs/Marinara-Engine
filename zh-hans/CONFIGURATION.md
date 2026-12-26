@@ -183,7 +183,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `UPDATES_APPLY_DISABLED` | 未设置 | 拒绝所有服务端的更新应用，包括切换发布通道。优先级高于 `UPDATES_APPLY_ENABLED`。dev 和 e2e 启动脚本会设上它。 |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | 允许远程设备在提供有效密钥的前提下应用更新。 |
 | `HAPTICS_ALLOW_REMOTE` | `false` | 允许远程设备在提供有效密钥的前提下执行触感设备操作。 |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | 启用自定义脚本工具。工具来源不可信或是导入来的，就保持关闭。 |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | 启用自定义脚本工具。工具来源不可信或是导入来的，就保持关闭。如果手机应用直接在手机上运行 Marinara，请改用 **Settings → Advanced → Custom Script Tools**(设置 → 高级 → 自定义脚本工具) 中的 **Run custom script tools**(运行自定义脚本工具)。 |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | 允许 Professor Mari 的数据库转换脚本在没有操作系统沙箱的主机上运行（沙箱指 macOS Seatbelt 或 Linux Bubblewrap，存在时会自动使用）。除非你审查过脚本，否则保持关闭。 |
 | `ENABLE_CUSTOM_AGENT_REPOS` | `false` | 在 Agent Organizer(智能体管理器) 里启用手动的 GitHub 智能体仓库预览与同步。见[自定义智能体仓库](#custom-agent-repositories)。 |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | 第三方扩展导入两道关中的第一道。见[外部扩展](#external-extensions)。 |

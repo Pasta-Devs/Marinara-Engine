@@ -1,11 +1,11 @@
 {
   "language": "pt-br",
-  "sourceCommit": "8f718a8d051a647d1e32fdc5be0b993785f55712",
+  "sourceCommit": "c769780244476c50d7f27d72b7f84fbe73b4ab01",
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "ff848a1ac046b7cbf295f719b0d8f45aa341f56877d97222bbd68f7b495cc79a",
-      "bytes": 61918
+      "sha256": "8c184a28464e84d43d4fb80e605e6d86ba4b2d9c3c3ad3bad2c8f28c1242b8b0",
+      "bytes": 62191
     },
     {
       "path": "FAQ.md",
@@ -419,8 +419,8 @@
     },
     {
       "path": "extending/custom-tools.md",
-      "sha256": "47592ca3d24780da78285a3ea346062f4bfae8772cab866bd0f6558c6795b0e1",
-      "bytes": 16560
+      "sha256": "9157bc3acc5741031afaaa68d70d61f8869c1a3bc3a2378143ec33b81d355283",
+      "bytes": 16955
     },
     {
       "path": "extending/personal-extensions.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "b6f78daf02ff518c429159a1a995833035497d6bdf81d4d7ba23a7b7f5617684",
-      "bytes": 14031
+      "sha256": "13c89c81e230be80a90e94e04ece8e4e9eb48500016e2a23b7869687bfee8fc6",
+      "bytes": 14528
     },
     {
       "path": "installation/android-termux.md",

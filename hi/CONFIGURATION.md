@@ -183,7 +183,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `UPDATES_APPLY_DISABLED` | सेट नहीं | सर्वर की तरफ़ से हर अपडेट लागू करने से इनकार करता है, चैनल बदलने समेत। यह `UPDATES_APPLY_ENABLED` पर भारी पड़ता है। dev और e2e लॉन्चर इसे सेट करते हैं। |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | सही सीक्रेट के साथ रिमोट डिवाइस को अपडेट लागू करने देता है। |
 | `HAPTICS_ALLOW_REMOTE` | `false` | सही सीक्रेट के साथ रिमोट डिवाइस को हैप्टिक काम चलाने देता है। |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | कस्टम स्क्रिप्ट टूल चालू करता है। भरोसे के बाहर या इंपोर्ट किए गए टूल के लिए इसे बंद रखें। |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | कस्टम स्क्रिप्ट टूल चालू करता है। भरोसे के बाहर या इंपोर्ट किए गए टूल के लिए इसे बंद रखें। जब फ़ोन का ऐप Marinara को फ़ोन पर ही चलाता है, तो इसकी जगह **Settings → Advanced → Custom Script Tools** (सेटिंग्स → एडवांस्ड → कस्टम स्क्रिप्ट टूल) में **Run custom script tools** (कस्टम स्क्रिप्ट टूल चलाएँ) इस्तेमाल करें। |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Professor Mari की डेटाबेस बदलने वाली स्क्रिप्ट को उन होस्ट पर भी चलने देता है, जिनमें OS सैंडबॉक्स नहीं है (macOS Seatbelt या Linux Bubblewrap, जो मौजूद होने पर इस्तेमाल होते हैं)। जब तक आपने स्क्रिप्ट जाँची न हो, इसे बंद रखें। |
 | `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Agent Organizer में GitHub एजेंट-रिपॉज़िटरी का मैन्युअल प्रीव्यू और सिंक चालू करता है। देखें [कस्टम एजेंट रिपॉज़िटरी](#custom-agent-repositories)। |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | थर्ड-पार्टी एक्सटेंशन इंपोर्ट के दो गेट में से पहला। देखें [External Extensions](#external-extensions)। |
