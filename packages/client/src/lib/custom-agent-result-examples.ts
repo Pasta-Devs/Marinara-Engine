@@ -104,7 +104,10 @@ export const CUSTOM_AGENT_RESULT_EXAMPLES: Record<CustomAgentResultType, CustomA
     reasoning: "Brief explanation of changes",
   }),
   custom_tracker_update: jsonExample({
-    fields: [{ name: "Exact existing field name", value: "Updated string value" }],
+    fields: {
+      updates: [{ name: "Exact existing field name", value: "Updated string value" }],
+      removed: ["Exact name of a field that no longer applies"],
+    },
     reasoning: "Brief explanation of changes",
   }),
   inventory_tracker_update: jsonExample({
