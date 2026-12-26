@@ -307,14 +307,23 @@ test("Admin Access retries migration and keeps the legacy secret until the grant
   const checkForUpdates = pane.getByRole("button", { name: "Check for Updates", exact: true });
   const localSecret = () => page.evaluate(() => localStorage.getItem("marinara_admin_secret"));
   expect(await localSecret()).toBe("existing-admin-fixture");
+  // The app waits two seconds from the end of a failed try before the next one, and sends the update check only after a
+  // try has ended. So the clock may move on once the check is answered, and no sooner.
+  const checkOnce = async () => {
+    const answered = page.waitForResponse("**/api/updates/check*");
+    await checkForUpdates.click();
+    await answered;
+  };
+  await checkOnce();
+  expect(attempts).toBe(1);
 
   await page.clock.setFixedTime(now + 3_000);
-  await checkForUpdates.click();
+  await checkOnce();
   await expect.poll(() => checks).toBe(1);
   expect(await localSecret()).toBe("existing-admin-fixture");
 
   await page.clock.setFixedTime(now + 6_000);
-  await checkForUpdates.click();
+  await checkOnce();
   await expect.poll(localSecret).toBeNull();
   expect(attempts).toBe(3);
 });
