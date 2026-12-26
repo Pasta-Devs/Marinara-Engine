@@ -74,10 +74,14 @@ const workflowText = (name: string) =>
 const sendingJob = /^ {2}upload:\n {4}name: (.+)$/mu.exec(workflowText("mobile-testflight.yml"))?.[1];
 
 /**
- * GitHub for the script: staging's head, the uploads, how the job that sends the app ended and the calls made. `fail`
- * makes a call end in an error.
+ * GitHub for the script: staging's head, the uploads, how the job that sends the app ended in each attempt and the calls
+ * made. `fail` makes a call end in an error.
  */
-function github({ fail = (_call: string, _count: number) => false, uploads = [] as object[], sent = "success" } = {}) {
+function github({
+  fail = (_call: string, _count: number) => false,
+  uploads = [] as object[],
+  sent = ["success"],
+} = {}) {
   const calls: string[] = [];
   const pauses: number[] = [];
   const api = async (path: string, body?: { ref: string }) => {
@@ -89,13 +93,14 @@ function github({ fail = (_call: string, _count: number) => false, uploads = [] 
     if (path.startsWith("/actions/workflows/mobile-testflight.yml/runs?")) return { workflow_runs: uploads };
     if (path.startsWith("/actions/workflows/mobile-testflight-auto.yml/runs?"))
       return { workflow_runs: [{ run_number: 7 }] };
-    if (path === "/actions/runs/51/jobs")
+    // GitHub lists the latest attempt's jobs unless it is asked for all.
+    if (path.startsWith("/actions/runs/51/jobs"))
       return {
-        jobs: [
+        jobs: (path.includes("filter=all") ? sent : sent.slice(-1)).flatMap((conclusion) => [
           { name: "release-archive", conclusion: "success" },
-          { name: sendingJob, conclusion: sent },
+          { name: sendingJob, conclusion },
           { name: "testflight", conclusion: "failure" },
-        ],
+        ]),
       };
     return undefined;
   };
@@ -296,9 +301,12 @@ await runNamedCases([
         assert.equal((await reached.run()).start, false, conclusion);
         assert.deepEqual(reached.dispatches(), [], conclusion);
         for (const sent of ["failure", "skipped"])
-          assert.equal((await github({ uploads: failed(conclusion), sent }).run()).start, true, sent);
+          assert.equal((await github({ uploads: failed(conclusion), sent: [sent] }).run()).start, true, sent);
       }
-      const down = github({ uploads: failed("failure"), fail: (call) => call.endsWith("/jobs") });
+      // Sent by the first attempt, and the re-run failed, as in run 4 of the upload workflow.
+      const again = github({ uploads: failed("failure"), sent: ["success", "failure"] });
+      assert.equal((await again.run()).start, false);
+      const down = github({ uploads: failed("failure"), fail: (call) => call.includes("/jobs") });
       await assert.rejects(down.run(), /502/u);
       assert.deepEqual(down.dispatches(), []);
     },

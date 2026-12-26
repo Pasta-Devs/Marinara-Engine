@@ -98,11 +98,12 @@ export async function uploadAfterMerge({ api, commit, runNumber, clock = Date.no
       const mergeRuns = await runs(MERGE_WORKFLOW, "push");
       const head = (await api(`/git/ref/heads/${BRANCH}`)).object.sha;
       const uploads = await runs(UPLOAD_WORKFLOW, "workflow_dispatch");
-      // A run also fails when its wait for Apple does, after the app was sent.
+      // A run also fails when its wait for Apple does, after the app was sent. Without `filter=all` GitHub lists only the
+      // latest attempt's jobs, and an earlier one may have sent it.
       for (const run of uploads) {
         if (run.status !== "completed" || run.conclusion === "success") continue;
         if (run.head_sha !== head && run.head_sha !== commit) continue;
-        const { jobs } = await api(`/actions/runs/${run.id}/jobs`);
+        const { jobs } = await api(`/actions/runs/${run.id}/jobs?filter=all&per_page=100`);
         run.sent = jobs.some((job) => job.name === UPLOAD_JOB && job.conclusion === "success");
       }
       const decision = decideUpload({ commit, runNumber, mergeRuns, head, uploads, now: clock() });
