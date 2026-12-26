@@ -10,6 +10,7 @@ import {
   Heart,
   Maximize2,
   MapPin,
+  Pencil,
   Search,
   Swords,
   UserPlus,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { splitGameDmAsides, type GameDmMove, type GameDmMoveKind } from "@marinara-engine/shared";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
+import { useUIStore } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
 import { GameDmMoveForm, addGameDmMove, useGameDmDraft } from "./GameDmTools";
 
@@ -155,10 +157,49 @@ export function GameDmScreen({
     const list = screen.people.filter(
       (person) => !q || person.name.toLowerCase().includes(q) || (person.location ?? "").toLowerCase().includes(q),
     );
-    const here = list.filter((person) => same(person.location, screen.place));
-    const elsewhere = list.filter((person) => !same(person.location, screen.place));
-    return { here, elsewhere };
+    // One group per place: the party's place pinned first, then the busiest places, then people with no place.
+    type Group = { key: string; label: string | null; party: boolean; people: typeof list };
+    const party: Group | null = screen.place ? { key: "@party", label: screen.place, party: true, people: [] } : null;
+    const byPlace = new Map<string, Group>();
+    const unknown: Group = { key: "@unknown", label: null, party: false, people: [] };
+    for (const person of list) {
+      const where = person.location?.trim();
+      if (party && same(where, screen.place)) party.people.push(person);
+      else if (!where) unknown.people.push(person);
+      else {
+        const key = where.toLowerCase();
+        const group = byPlace.get(key) ?? { key, label: where, party: false, people: [] };
+        group.people.push(person);
+        byPlace.set(key, group);
+      }
+    }
+    const others = [...byPlace.values()].sort(
+      (a, b) => b.people.length - a.people.length || (a.label ?? "").localeCompare(b.label ?? ""),
+    );
+    return [...(party ? [party] : []), ...others, ...(unknown.people.length ? [unknown] : [])];
   }, [query, screen.people, screen.place]);
+  const [peopleView, setPeopleView] = useState("@all");
+  // A picked place that has dropped out (after a search, say) shows everyone again.
+  const picked = people.filter((group) => group.key === peopleView);
+  const shownGroups = peopleView === "@all" || picked.length === 0 ? people : picked;
+  const shownCount = shownGroups.reduce((sum, group) => sum + group.people.length, 0);
+
+  // What the game set up in advance (an Experience's quests and fights, the AI's story arc, the people) is
+  // changed in the game data editor, opened on the right part.
+  const editData = (section: "storyScript" | "story" | "npcs") => {
+    if (layout === "full") onClose?.();
+    useUIStore.getState().openModal("game-data-editor", { chatId, section });
+  };
+  const editLink = (label: string, section: "storyScript" | "story" | "npcs") => (
+    <button
+      type="button"
+      className="inline-flex items-center gap-1 text-[0.6875rem] text-[var(--primary)] hover:underline"
+      onClick={() => editData(section)}
+    >
+      <Pencil size={11} aria-hidden="true" />
+      {label}
+    </button>
+  );
 
   const save = (patch: Record<string, unknown>) =>
     updateChatMetadata.mutateAsync({ id: chatId, ...patch }).catch((error: unknown) => {
@@ -333,7 +374,10 @@ export function GameDmScreen({
       </div>
       {steps.length === 0 && objectives.length > 0 ? (
         <div className="flex flex-col gap-1">
-          <p className="text-[0.625rem] text-[var(--muted-foreground)]">{t("game.dm.screen.fromExperience")}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[0.625rem] text-[var(--muted-foreground)]">{t("game.dm.screen.fromExperience")}</p>
+            {editLink(t("game.dm.screen.editQuests"), "storyScript")}
+          </div>
           <ul className="flex flex-col gap-1">
             {objectives.map((objective) => (
               <li key={objective.title} className="flex items-start gap-2 px-1.5 py-1 text-xs">
@@ -399,6 +443,7 @@ export function GameDmScreen({
           })}
         </ol>
       )}
+      <div>{editLink(t("game.dm.screen.editArc"), "story")}</div>
     </section>
   );
 
@@ -531,12 +576,45 @@ export function GameDmScreen({
             </span>
           )}
         </h3>
-        <button type="button" className={cn(BUTTON, "min-h-7 px-2")} onClick={() => pick("npc")}>
-          <UserPlus size={12} aria-hidden="true" />
-          {t("game.dm.screen.addPerson")}
-        </button>
+        <div className="flex items-center gap-2">
+          {screen.people.length > 0 && editLink(t("game.dm.screen.editPeople"), "npcs")}
+          <button type="button" className={cn(BUTTON, "min-h-7 px-2")} onClick={() => pick("npc")}>
+            <UserPlus size={12} aria-hidden="true" />
+            {t("game.dm.screen.addPerson")}
+          </button>
+        </div>
       </div>
       {screen.people.length > 6 && searchField(query, setQuery, t("game.dm.screen.findPerson"))}
+      {people.length > 1 && (
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t("game.dm.screen.showPlace")}>
+          {[
+            { key: "@all", label: t("game.dm.screen.everywhere"), party: false, count: screen.people.length },
+            ...people.map((group) => ({
+              key: group.key,
+              label: group.label ?? t("game.dm.screen.placeUnknown"),
+              party: group.party,
+              count: group.people.length,
+            })),
+          ].map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              aria-pressed={(shownGroups === people ? "@all" : peopleView) === chip.key}
+              onClick={() => setPeopleView(chip.key)}
+              className={cn(
+                "inline-flex min-h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-[0.6875rem] ring-1 transition-colors",
+                (shownGroups === people ? "@all" : peopleView) === chip.key
+                  ? "bg-[var(--primary)]/15 text-[var(--primary)] ring-[var(--primary)]/40"
+                  : "text-[var(--muted-foreground)] ring-[var(--border)] hover:text-[var(--foreground)]",
+              )}
+            >
+              {chip.party && <MapPin size={11} aria-hidden="true" />}
+              <span className="truncate">{chip.label}</span>
+              <span className="tabular-nums opacity-70">{chip.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {screen.people.length === 0 ? (
         <p className="text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.noPeople")}</p>
       ) : (
@@ -546,29 +624,32 @@ export function GameDmScreen({
             layout === "full" ? "min-h-0 lg:max-h-[38vh]" : "max-h-72",
           )}
         >
-          {people.here.length > 0 && (
-            <div>
-              <p className="mb-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                {t("game.dm.screen.here")}
-              </p>
-              <ul className="flex flex-col divide-y divide-[var(--border)] rounded-xl ring-1 ring-[var(--border)]">
-                {people.here.map(personRow)}
-              </ul>
-            </div>
-          )}
-          {people.elsewhere.length > 0 && (
-            <div>
-              {people.here.length > 0 && (
-                <p className="mb-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                  {t("game.dm.screen.elsewhere")}
+          {shownGroups.map((group) => (
+            <div key={group.key}>
+              {(shownGroups.length > 1 || group.party) && (
+                <p
+                  className={cn(
+                    "mb-1 flex items-center gap-1 text-[0.625rem] font-medium",
+                    group.party ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]",
+                  )}
+                >
+                  {group.party && <MapPin size={11} aria-hidden="true" />}
+                  {group.label ?? t("game.dm.screen.placeUnknown")}
+                  {group.party && <span className="font-normal">· {t("game.dm.screen.partyHere")}</span>}
                 </p>
               )}
-              <ul className="flex flex-col divide-y divide-[var(--border)] rounded-xl ring-1 ring-[var(--border)]">
-                {people.elsewhere.map(personRow)}
-              </ul>
+              {group.people.length === 0 ? (
+                <p className="rounded-xl px-2.5 py-1.5 text-xs text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                  {t("game.dm.screen.nobodyHere")}
+                </p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-[var(--border)] rounded-xl ring-1 ring-[var(--border)]">
+                  {group.people.map(personRow)}
+                </ul>
+              )}
             </div>
-          )}
-          {people.here.length + people.elsewhere.length === 0 && (
+          ))}
+          {shownCount === 0 && query.trim() && (
             <p className="text-xs text-[var(--muted-foreground)]">{t("game.dm.screen.noMatch")}</p>
           )}
         </div>
@@ -633,9 +714,12 @@ export function GameDmScreen({
   const moduleFightsList =
     (screen.moduleFights?.length ?? 0) > 0 ? (
       <div className="flex flex-col gap-1.5">
-        <p className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-          {t("game.dm.screen.moduleFights", { count: screen.moduleFights!.length })}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+            {t("game.dm.screen.moduleFights", { count: screen.moduleFights!.length })}
+          </p>
+          {editLink(t("game.dm.screen.editFights"), "storyScript")}
+        </div>
         {screen.moduleFights!.length > 6 && searchField(fightQuery, setFightQuery, t("game.dm.screen.findFight"))}
         <ul
           className={cn(
