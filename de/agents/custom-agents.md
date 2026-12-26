@@ -132,10 +132,11 @@ Um alle Felder zu ersetzen, gibt der Agent eine Liste zurück. Nach dieser Antwo
 
 Hat sich nichts geändert, kann der Agent `{}` zurückgeben.
 
-- **Namen**: Marinara findet ein Feld über seinen Namen. Groß- und Kleinschreibung sowie zusätzliche Leerzeichen spielen keine Rolle. Ein Feld ohne Namen wird ignoriert. Eine ganze Liste speichert jeden Namen so, wie der Agent ihn geschrieben hat. Verlange deshalb die genauen Namen.
-- **Werte**: Jeder Wert gehört in Anführungszeichen, auch eine Zahl: `"10"`, nicht `10`. Ohne sie sieht das Hauptmodell einen leeren Wert.
+- **Namen**: Marinara findet ein Feld über seinen Namen. Groß- und Kleinschreibung sowie zusätzliche Leerzeichen spielen keine Rolle. Ein Feld ohne Namen wird ignoriert. Eine ganze Liste speichert jeden Namen so, wie der Agent ihn geschrieben hat, außer bei einem Feld mit einer Sperre. Verlange deshalb die genauen Namen.
+- **Werte**: Text gehört in Anführungszeichen. Eine Zahl geht mit oder ohne: Marinara speichert `10` als den Text `"10"`.
 - **Sperren**: Ein [gesperrter](../roleplay/hud-and-trackers.md#lock-mode) Wert bleibt, wie er ist. Weder `removed` noch eine Liste ohne das Feld löscht ihn. Das gilt für alle Tracker-Ergebnistypen.
-- **Phase**: Wähle **Parallel** oder **Post-Processing**. Das Tracker-Ergebnis eines Agenten in der Phase **Pre-Generation** speichert Marinara nicht.
+- **Phase**: Wähle **Parallel** oder **Post-Processing**. Das Tracker-Ergebnis eines Agenten in der Phase **Pre-Generation** speichert Marinara nicht, und der Editor zeigt einen Hinweis, wenn du beides kombinierst.
+- **Wo es erscheint**: In Roleplay erscheint im [HUD](../roleplay/hud-and-trackers.md#the-hud-widgets), was der Agent speichert, und es geht in den Hauptprompt ein. Den passenden herunterladbaren Tracker brauchst du dafür nicht. Du kannst die Werte dort bearbeiten und sperren. Bei **Persona Stats** bestimmen die Schalter unter **Persona fields** des Agenten selbst, was erscheint, solange der herunterladbare Agent **Persona Stats** ausgeschaltet ist.
 
 Die anderen Typen funktionieren genauso, mit diesen Unterschieden:
 

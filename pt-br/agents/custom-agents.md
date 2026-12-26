@@ -132,10 +132,11 @@ Para substituir todos os campos, retorne uma lista. Depois desta resposta, só r
 
 Quando nada mudou, o agente pode retornar `{}`.
 
-- **Nomes**: Marinara encontra um campo pelo nome. Letras maiúsculas e espaços a mais não importam. Um campo sem nome é ignorado. Uma lista inteira salva cada nome do jeito que o agente escreveu, então peça os nomes exatos.
-- **Valores**: escreva todos os valores entre aspas, números também: `"10"`, não `10`. Sem elas, o modelo principal vê um valor vazio.
+- **Nomes**: Marinara encontra um campo pelo nome. Letras maiúsculas e espaços a mais não importam. Um campo sem nome é ignorado. Uma lista inteira salva cada nome do jeito que o agente escreveu, menos em um campo com bloqueio, então peça os nomes exatos.
+- **Valores**: escreva o texto entre aspas. Um número funciona com ou sem elas: Marinara salva `10` como o texto `"10"`.
 - **Bloqueios**: um valor [bloqueado](../roleplay/hud-and-trackers.md#lock-mode) fica como está. Nem `removed` nem uma lista sem o campo o excluem. Isso vale para todos os tipos de resultado de tracker.
-- **Fase**: escolha **Parallel** ou **Post-Processing**. Marinara não salva o resultado de tracker de um agente em **Pre-Generation**.
+- **Fase**: escolha **Parallel** ou **Post-Processing**. Marinara não salva o resultado de tracker de um agente em **Pre-Generation**, e o editor mostra um aviso quando você combina os dois.
+- **Onde aparece**: no Roleplay, o que o agente salva aparece no [HUD](../roleplay/hud-and-trackers.md#the-hud-widgets) e entra no prompt principal. Você não precisa do tracker para download correspondente. Lá você pode editar e bloquear os valores. Em **Persona Stats**, as opções de **Persona fields** do próprio agente decidem o que aparece enquanto o agente para download **Persona Stats** está desativado.
 
 Os outros tipos funcionam do mesmo jeito, com estas diferenças:
 

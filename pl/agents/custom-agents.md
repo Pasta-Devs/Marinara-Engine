@@ -132,10 +132,11 @@ Aby zastąpić wszystkie pola, zwróć listę. Po tej odpowiedzi zostają tylko 
 
 Gdy nic się nie zmieniło, agent może zwrócić `{}`.
 
-- **Nazwy**: Marinara znajduje pole po nazwie. Wielkość liter i dodatkowe spacje nie mają znaczenia. Pole bez nazwy jest ignorowane. Cała lista zapisuje każdą nazwę tak, jak podaje ją agent, więc wymagaj dokładnych nazw.
-- **Wartości**: zapisuj każdą wartość w cudzysłowie, liczby też: `"10"`, a nie `10`. Bez cudzysłowu model główny widzi pustą wartość.
+- **Nazwy**: Marinara znajduje pole po nazwie. Wielkość liter i dodatkowe spacje nie mają znaczenia. Pole bez nazwy jest ignorowane. Cała lista zapisuje każdą nazwę tak, jak podaje ją agent, z wyjątkiem pola z blokadą, więc wymagaj dokładnych nazw.
+- **Wartości**: zapisuj tekst w cudzysłowie. Liczba działa z cudzysłowem albo bez: Marinara zapisuje `10` jako tekst `"10"`.
 - **Blokady**: [zablokowana](../roleplay/hud-and-trackers.md#lock-mode) wartość zostaje bez zmian. Nie usuwa jej ani `removed`, ani lista bez tego pola. Dotyczy to wszystkich typów wyniku dla trackerów.
-- **Faza**: wybierz **Parallel** albo **Post-Processing**. Marinara nie zapisuje wyniku dla trackera od agenta w fazie **Pre-Generation**.
+- **Faza**: wybierz **Parallel** albo **Post-Processing**. Marinara nie zapisuje wyniku dla trackera od agenta w fazie **Pre-Generation**, a edytor pokazuje uwagę, gdy połączysz jedno z drugim.
+- **Gdzie to widać**: w trybie Roleplay to, co zapisuje agent, pojawia się na [pasku HUD](../roleplay/hud-and-trackers.md#the-hud-widgets) i trafia do głównego promptu. Odpowiedni tracker do pobrania nie jest do tego potrzebny. Wartości możesz tam edytować i blokować. W przypadku **Persona Stats** o tym, co widać, decydują przełączniki **Persona fields** samego agenta, dopóki agent do pobrania **Persona Stats** jest wyłączony.
 
 Pozostałe typy działają tak samo, z tymi różnicami:
 

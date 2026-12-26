@@ -2,7 +2,7 @@
 
 Das HUD (Heads-up-Display) zeigt in einem Roleplay-Chat aktuelle Details zur Geschichte: die Uhrzeit, das Wetter, wer anwesend ist, deine Werte, deine Gegenstände und deine Quests. Du kannst jeden Wert von Hand korrigieren, einen Wert sperren, damit die KI ihn nicht mehr ändert, und einen Tracker bei Bedarf erneut laufen lassen.
 
-Die Werte stammen von Tracker-Agenten. Ein Agent ist ein Helfer, der neben den Antworten mitläuft. Ein Tracker-Agent verfolgt die Geschichte und aktualisiert nach jeder Nachricht einen Teil des HUD. Ein Widget erscheint nur, wenn sein Agent für den Chat eingeschaltet ist.
+Die Werte stammen von Tracker-Agenten. Ein Agent ist ein Helfer, der neben den Antworten mitläuft. Ein Tracker-Agent verfolgt die Geschichte und aktualisiert nach jeder Nachricht einen Teil des HUD. Ein Widget erscheint nur, wenn sein Agent für den Chat eingeschaltet ist oder ein [eigener Agent](../agents/custom-agents.md), der denselben Tracker aktualisiert.
 
 ## Das HUD einschalten
 
@@ -28,6 +28,8 @@ Am Computer erscheinen dieselben Tracker an einer von zwei Stellen:
 
 Du nutzt immer nur eines von beiden. Siehe [Das Tracker Panel](#the-tracker-panel) und [Das Trackers-Fenster](#the-trackers-window).
 
+<a id="the-hud-widgets"></a>
+
 ## Die HUD-Widgets
 
 | Widget | Braucht diesen Agenten | Zeigt |
@@ -43,6 +45,8 @@ Du nutzt immer nur eines von beiden. Siehe [Das Tracker Panel](#the-tracker-pane
 Das Widget **Inventory** stammt vom Agenten **Persona Stats**; schalte ihn also ein, um beide zu bekommen. Der **Inventory Tracker** ist davon getrennt. Er führt Einträge in drei Gruppen, **Currencies**, **Equipped** und **Inventory**, und listet angelegte Ausrüstung nie doppelt auf.
 
 Jeder Eintrag ist eine kleine Pille. Eine Stückzahl erscheint nur, wenn sie größer als eins ist, und zwar als `×4`. Um eine Stückzahl von eins zu ändern, schalte den Hinzufügen-Modus oder den Sperrmodus ein: Beide blenden bei jedem Eintrag das Feld für die Stückzahl ein. Der Hinzufügen-Modus ist die Schaltfläche **+** in der Kopfzeile des Tracker Panels. Der [Sperrmodus](#lock-mode) ist weiter unten erklärt.
+
+Ein [eigener Agent](../agents/custom-agents.md#what-a-tracker-agent-may-return) kann ein Widget auch ohne den Agenten aus der Tabelle einblenden. Welches es ist, bestimmt sein **Result Type** (Ergebnistyp). **Game State** blendet **World State** ein. **Persona Stats**, **Character Tracker**, **Inventory Tracker** und **Custom Tracker** blenden das Widget des gleichnamigen Agenten ein.
 
 **Present Characters** zeigt bis zu drei Charakter-Emoji und dazu eine Zahl „+N“. **Inventory** und **Custom Tracker** zeigen ihre Einträge nacheinander.
 
@@ -81,7 +85,7 @@ Erhält ein Charakter, den der Tracker bisher als Nebencharakter geführt hat, i
 
 ## Einen Tracker erneut laufen lassen
 
-Um einen Tracker sofort zu aktualisieren, statt auf die nächste Nachricht zu warten, klick auf die Schaltfläche mit dem Pfeil im Kreis darin. Sie lässt nur diesen Tracker für den letzten Zug erneut laufen. Der Tooltip nennt den Tracker, zum Beispiel **Re-run world state tracker only**.
+Um einen Tracker sofort zu aktualisieren, statt auf die nächste Nachricht zu warten, klick auf die Schaltfläche mit dem Pfeil im Kreis darin. Sie lässt nur diesen Tracker für den letzten Zug erneut laufen. Der Tooltip nennt den Tracker, zum Beispiel **Re-run world state tracker only**. Ein Tracker, den nur ein eigener Agent aktualisiert, hat diese Schaltfläche nicht.
 
 Damit ein Tracker nur auf deine Anforderung läuft, öffne **Chat Settings → Agents → Trackers Control** (Chat-Einstellungen → Agenten → Tracker-Steuerung) und schalte den Tracker unter **Individual tracker schedule** (Zeitplan pro Tracker) ein. Ein manueller Tracker läuft nicht nach jeder Antwort.
 
@@ -130,7 +134,7 @@ Die Schaltflächen in der Kopfzeile des Panels ändern den Aufbau des Trackers:
 - Das Schloss-Symbol wechselt in den Sperrmodus. Für eigene Felder gelten dieselben Sperrregeln wie für die eingebauten.
 - Das durchgestrichene Augen-Symbol wechselt in den Ausblenden-Modus. Wähle auf einer Charakterkarte **Mood**, **Look**, **Outfit** oder **Thoughts**. Ein ausgeblendetes Feld verschwindet aus dem Tracker Panel und dem HUD, wird geleert und bleibt gesperrt, damit Agenten es nicht wieder befüllen. Wechsle erneut in den Ausblenden-Modus, um es als leeres Feld wieder anzuzeigen. Wenn der Tracker ein Feld in keinem Chat mehr für Charaktere schreiben soll, schalte es unter **Character fields** (Charakterfelder) in den Einstellungen des [Character Tracker](../agents/built-in-agents.md#character-tracker) aus.
 
-Agenten aktualisieren die Werte deiner eigenen Felder. Ein Feld, das du angelegt hast, löschen sie nie.
+Agenten aktualisieren die Werte deiner eigenen Felder. Ein Agent kann ein Weltfeld oder ein **Custom Tracker**-Feld auch löschen, indem er es in seiner Antwort unter `removed` nennt. Um ein Feld zu behalten, [sperre es](#lock-mode).
 
 ### Ein neues Porträt erstellen
 

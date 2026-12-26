@@ -2,7 +2,7 @@
 
 Le HUD (heads-up display, affichage tête haute) montre en direct les détails de l'histoire dans un chat Roleplay : l'heure, la météo, qui est présent, tes caractéristiques, tes objets et tes quêtes. Tu peux corriger n'importe quelle valeur à la main, verrouiller une valeur pour que l'IA arrête de la changer, et relancer un tracker à la demande.
 
-Les valeurs viennent des agents trackers. Un agent est une aide qui tourne en parallèle des réponses. Un agent tracker observe l'histoire et met à jour une partie du HUD après chaque message. Un widget n'apparaît que si son agent est activé pour le chat.
+Les valeurs viennent des agents trackers. Un agent est une aide qui tourne en parallèle des réponses. Un agent tracker observe l'histoire et met à jour une partie du HUD après chaque message. Un widget n'apparaît que si son agent est activé pour le chat, ou un [agent personnalisé](../agents/custom-agents.md) qui met à jour le même tracker.
 
 ## Activer le HUD
 
@@ -28,6 +28,8 @@ Sur ordinateur, les mêmes trackers apparaissent à l'un de ces deux endroits :
 
 Tu n'utilises que l'un des deux à la fois. Voir [Le panneau Tracker Panel](#the-tracker-panel) et [La fenêtre Trackers](#the-trackers-window).
 
+<a id="the-hud-widgets"></a>
+
 ## Les widgets du HUD
 
 | Widget | Agent requis | Contenu affiché |
@@ -43,6 +45,8 @@ Tu n'utilises que l'un des deux à la fois. Voir [Le panneau Tracker Panel](#the
 Le widget **Inventory** vient de l'agent **Persona Stats** : active cet agent pour obtenir les deux. **Inventory Tracker**, lui, est séparé. Il range les entrées en trois groupes, **Currencies** (monnaies), **Equipped** (équipé) et **Inventory** (inventaire), et ne liste jamais deux fois l'équipement porté.
 
 Chaque entrée est une petite pastille. Une quantité ne s'affiche sous la forme `×4` que si elle dépasse un. Pour changer une quantité qui vaut un, active le mode ajout ou le mode verrouillage : les deux font apparaître le contrôle de quantité sur chaque entrée. Le mode ajout correspond au bouton **+** dans l'en-tête du Tracker Panel. Le [mode verrouillage](#lock-mode) est expliqué plus bas.
+
+Un [agent personnalisé](../agents/custom-agents.md#what-a-tracker-agent-may-return) peut afficher un widget sans l'agent du tableau. Son **Result Type** (type de résultat) décide duquel. **Game State** affiche **World State**. **Persona Stats**, **Character Tracker**, **Inventory Tracker** et **Custom Tracker** affichent le widget de l'agent du même nom.
 
 **Present Characters** affiche jusqu'à trois emoji de personnage, plus un compteur "+N". **Inventory** et **Custom Tracker** affichent leurs entrées une par une.
 
@@ -81,7 +85,7 @@ Si un personnage suivi comme personnage secondaire reçoit sa propre fiche dans 
 
 ## Relancer un tracker
 
-Pour mettre à jour un tracker tout de suite au lieu d'attendre le message suivant, clique sur le bouton en forme de flèche circulaire à l'intérieur. Il relance seulement ce tracker sur le dernier tour. L'infobulle nomme le tracker, par exemple **Re-run world state tracker only**.
+Pour mettre à jour un tracker tout de suite au lieu d'attendre le message suivant, clique sur le bouton en forme de flèche circulaire à l'intérieur. Il relance seulement ce tracker sur le dernier tour. L'infobulle nomme le tracker, par exemple **Re-run world state tracker only**. Un tracker que seul un agent personnalisé met à jour n'a pas ce bouton.
 
 Pour qu'un tracker ne s'exécute que quand tu le demandes, ouvre **Chat Settings → Agents → Trackers Control** (réglages du chat → Agents → contrôle des trackers) et active le tracker sous **Individual tracker schedule** (planification individuelle des trackers). Un tracker manuel ne s'exécute pas après chaque réponse.
 
@@ -130,7 +134,7 @@ Les boutons de l'en-tête du panneau changent la structure du tracker :
 - L'icône de cadenas passe en mode verrouillage. Les champs personnalisés se verrouillent de la même façon que les champs intégrés.
 - L'icône d'œil barré passe en mode masquage. Choisis **Mood**, **Look**, **Outfit** ou **Thoughts** (pensées) sur la carte d'un personnage. Un champ masqué disparaît du Tracker Panel et du HUD, est vidé et reste verrouillé, pour que les agents ne le remplissent pas de nouveau. Repasse en mode masquage pour l'afficher de nouveau, sous forme de champ vide. Pour empêcher le tracker de remplir un champ pour tous les personnages dans tous les chats, désactive-le sous **Character fields** (champs de personnage) dans les réglages de [Character Tracker](../agents/built-in-agents.md#character-tracker).
 
-Les agents mettent à jour les valeurs de tes champs personnalisés. Ils ne suppriment jamais un champ que tu as créé.
+Les agents mettent à jour les valeurs de tes champs personnalisés. Un agent peut aussi supprimer un champ de monde ou un champ **Custom Tracker** en le nommant sous `removed` dans sa réponse. Pour garder un champ, [verrouille-le](#lock-mode).
 
 ### Créer un nouveau portrait
 
