@@ -1183,6 +1183,8 @@ export interface MariWorkspaceStatus {
    * installs are off there. Absent means a source checkout, as from a server older than this field.
    */
   sourceCheckout?: boolean;
+  /** True in the installed desktop app while source mode is on (#11632): she works in the app's copy of the source. */
+  sourceMode?: boolean;
   dbAccess: "server-managed";
   connection: MariWorkspaceConnectionSummary | null;
   skills: MariWorkspaceSkillSummary[];

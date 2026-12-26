@@ -213,7 +213,7 @@ async function spawnTransformProcess(workspaceRoot: string): Promise<WorkspaceSa
 
 export async function runMariTransformSandbox(input: RunMariTransformInput): Promise<MariTransformOutput[]> {
   // #11270: the installed app has no program files and no folder for her scripts.
-  if (!getHostCapabilities().sourceCheckout) throw new Error(INSTALLED_APP_TRANSFORM_REFUSAL);
+  if (!getHostCapabilities().engineSource) throw new Error(INSTALLED_APP_TRANSFORM_REFUSAL);
   const { signal } = input;
   signal?.throwIfAborted();
   const workspaceRoot = resolve(input.workspaceRoot);

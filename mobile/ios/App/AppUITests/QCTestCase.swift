@@ -22,6 +22,11 @@ class QCTestCase: XCTestCase {
     static let sitePort = enginePort + 1
     static let otherServicePort = enginePort + 6
     let site = "http://127.0.0.1:\(QCTestCase.sitePort)"
+    /// An Engine whose proxy wants a sign-in on another site, that site, and the third one it can lead to.
+    static let gatePort = enginePort + 2
+    let gate = "http://127.0.0.1:\(QCTestCase.gatePort)"
+    let login = "http://localhost:\(QCTestCase.enginePort + 7)"
+    let provider = "http://[::1]:\(QCTestCase.enginePort + 8)"
     let redirecting = "http://127.0.0.1:\(QCTestCase.enginePort + 3)"
     let untrusted = "https://127.0.0.1:\(QCTestCase.enginePort + 4)"
     let trusted = "https://127.0.0.1:\(QCTestCase.enginePort + 5)"

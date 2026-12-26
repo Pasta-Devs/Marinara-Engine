@@ -1,6 +1,6 @@
 // What this host can do (#10605), so code that depends on it asks one place. The Node server answers from its build
 // flags; a native build supplies the same names with its own answers.
-import { isLiteBuild, isPackagedDesktopApp } from "../config/runtime-config.js";
+import { getEngineSourceRoot, isLiteBuild, isPackagedDesktopApp } from "../config/runtime-config.js";
 
 export interface HostCapabilities {
   /**
@@ -21,6 +21,12 @@ export interface HostCapabilities {
    * folder holds no checkout, every app update replaces it, and it is read-only once signed.
    */
   readonly sourceCheckout: boolean;
+  /**
+   * Professor Mari may read and change the Engine's own source here: in a checkout, and in the packaged desktop app
+   * while source mode is on, where the source is the app's own copy (getEngineSourceRoot). That copy is no checkout: it
+   * holds no Git repository, and the updater leaves it alone.
+   */
+  readonly engineSource: boolean;
   /**
    * A program the server starts may open a sign-in page in the browser of the person at this computer, as Claude
    * Code's sign-in does: the packaged desktop app, whose window and browser are on the server's computer. A checkout
@@ -53,6 +59,7 @@ export function getHostCapabilities(): HostCapabilities {
     childProcesses: true,
     localModels: !isLiteBuild(),
     sourceCheckout: !packaged,
+    engineSource: getEngineSourceRoot() !== null,
     browserSignIn: packaged,
     piRuntime: true,
     mariWorkspace: true,

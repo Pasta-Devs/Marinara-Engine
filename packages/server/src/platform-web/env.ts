@@ -27,7 +27,7 @@ import {
   writeBytes,
 } from "./device-files.js";
 import { isAbsolute, resolve } from "./host-path.js";
-import { readHostSettings } from "./host-settings.js";
+import { hostSetting, readHostSettings } from "./host-settings.js";
 import type { WebVersionOf } from "./shape.js";
 import type * as Web from "./env.js";
 
@@ -37,6 +37,14 @@ const MONOREPO_ROOT = "/";
 const SERVER_ROOT = "/packages/server";
 export const DEFAULT_DATA_DIR = "/packages/server/data";
 
+/**
+ * The setting that limits package code to what this device downloaded from the official catalog (#11634). Only the
+ * iPhone app hands it over (mobile/core/ios-embedder.mjs). Its value is the secret the core marks those downloads with,
+ * which the app keeps in the iPhone's keychain; it is empty when the keychain did not answer, and then no package code
+ * runs. It never enters process.env, where a package's code could read it.
+ */
+const OFFICIAL_PACKAGES_KEY = "OFFICIAL_PACKAGES_KEY";
+
 let envLoaded = false;
 /** The switches a person has set on this phone; one left out keeps the host's setting, or its default. */
 let phoneSwitches: Partial<PhoneSwitches> = {};
@@ -44,6 +52,7 @@ let phoneSwitches: Partial<PhoneSwitches> = {};
 export const loadRuntimeEnv: typeof Platform.loadRuntimeEnv = () => {
   if (envLoaded) return;
   Object.assign(process.env, readHostSettings());
+  delete process.env[OFFICIAL_PACKAGES_KEY];
   applySaved(REQUEST_TIMEOUTS_FILE, "Ignoring invalid saved request timeout settings", (saved) =>
     requestTimeoutEnv(requestTimeoutSettingsSchema.parse(saved)),
   );
@@ -62,6 +71,9 @@ export const getEnvFilePath: typeof Platform.getEnvFilePath = () => resolve(MONO
 /** No desktop app's window opens a phone's core. */
 export const isAppWindowSecret: typeof Platform.isAppWindowSecret = () => false;
 
+export const getOfficialPackagesKey: typeof Platform.getOfficialPackagesKey = () =>
+  hostSetting(OFFICIAL_PACKAGES_KEY) ?? null;
+
 /** The settings came from the host once, so a reload finds nothing to change, as on a computer with no .env. */
 export const reloadRuntimeEnv: typeof Platform.reloadRuntimeEnv = () => ({
   added: [],
@@ -79,6 +91,9 @@ export const resolveFromServerRoot: typeof Platform.resolveFromServerRoot = (tar
 export const resolvePath: typeof Platform.resolvePath = (...segments) => resolve(...segments);
 
 export const getMonorepoRoot: typeof Platform.getMonorepoRoot = () => MONOREPO_ROOT;
+
+/** A phone's app holds no source that could be changed there. */
+export const getEngineSourceRoot: typeof Platform.getEngineSourceRoot = () => null;
 
 /** No /etc/os-release to read: never SteamOS. */
 export const detectSteamOs: typeof Platform.detectSteamOs = () => false;

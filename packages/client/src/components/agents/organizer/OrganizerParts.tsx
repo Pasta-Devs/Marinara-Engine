@@ -6,6 +6,7 @@ import { cn } from "../../../lib/utils";
 import { resolveCapabilityCatalogEntryDisplay } from "../../../lib/capability-package-localization";
 import { AgentArtwork } from "../AgentArtwork";
 import {
+  getsAgain,
   hasUpdate,
   iconOf,
   offReasonKey,
@@ -94,7 +95,9 @@ export function AgentAction({
     );
   }
   if (!installed && off) return null;
-  if (!installed || hasUpdate(entry, installed)) {
+  const again = getsAgain(entry, installed);
+  if (!installed || again || hasUpdate(entry, installed)) {
+    const update = installed && !again;
     return (
       <button
         type="button"
@@ -110,11 +113,11 @@ export function AgentAction({
           stop(event);
           install(entry);
         }}
-        aria-label={localizeUi(installed ? "ui.agents.organizer.updateName" : "ui.agents.organizer.getName", {
+        aria-label={localizeUi(update ? "ui.agents.organizer.updateName" : "ui.agents.organizer.getName", {
           name: entry.manifest.name,
         })}
       >
-        {localizeUi(installed ? "ui.agents.agentcatalogview.update" : "ui.agents.organizer.get")}
+        {localizeUi(update ? "ui.agents.agentcatalogview.update" : "ui.agents.organizer.get")}
       </button>
     );
   }

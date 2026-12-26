@@ -432,6 +432,8 @@ let windowOrigin = "";
 let server = null;
 /** Whether the running server has sent its ready message: false while it starts or restarts. */
 let serverReady = false;
+/** The server cannot open the data and only says why: it has nothing to save, and an update may be what it needs. */
+let blocked = false;
 /** @type {Set<() => void>} What was asked for while the server was not ready: it runs once the server is. */
 const waitingForServer = new Set();
 /** The app is on its way out: quitting, restarting or failing. */
@@ -484,6 +486,8 @@ let installing = null;
 let opened = null;
 /** @type {ReturnType<typeof lostInUpdate>} What the app's own reading of the .env said when the server started. */
 let lostAtStart = null;
+/** @type {ReturnType<typeof import("./source-requests.mjs").createServerRequests> | null} Null until the first request. */
+let serverRequests = null;
 /** @type {import("./source-mode.mjs").SourceMode | null} Null until source mode is used (sourceMode). */
 let source = null;
 /** The server is being stopped to start it again on the other Engine: the copy of the source, or the built-in one. */
@@ -942,19 +946,27 @@ async function superviseServer() {
         MARINARA_STOP_WITH_PARENT: "true",
         // Where the copy of the source is that this server runs from. Undefined, the server does not get it.
         MARINARA_SOURCE_COPY: copy?.folder,
+        // And where it is when source mode is on but the built-in Engine runs: Professor Mari repairs a change there.
+        MARINARA_IDLE_SOURCE_COPY: source?.idleCopy() ?? undefined,
       },
       stdio: dataDir ? ["ignore", "pipe", "pipe", "ipc"] : ["ignore", "inherit", "inherit", "ipc"],
       detached: process.platform === "win32",
     });
     child.stdout?.on("data", (chunk) => process.stdout.write(chunk));
     child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
+    // What a copy that stops early said last: Professor Mari repairs a change of hers with it.
+    let lastSaid = "";
+    if (copy)
+      for (const stream of [child.stdout, child.stderr])
+        stream?.on("data", (chunk) => (lastSaid = `${lastSaid}${chunk}`.slice(-3000)));
     server = child;
     serverReady = false;
     opened = null;
     if (copy) source?.watch(() => serverReady || server !== child, askServerToStop);
-    // It cannot open the data and only says why: it has nothing to save, and an update may be what it needs.
-    let blocked = false;
+    blocked = false;
     child.on("message", (/** @type {{ type?: unknown, blocked?: unknown, folders?: any } | null} */ message) => {
+      if (message?.type === "marinara:request" || message?.type === "marinara:said")
+        return void answerServer(child, message);
       if (message?.type !== "marinara:ready") return;
       blocked = message.blocked === true;
       opened = namedFolders(message.folders);
@@ -962,6 +974,11 @@ async function superviseServer() {
       if (quitting) return void child.send(STOP_MESSAGE);
       // The first start on a moved data folder: from here on the new folder is in force, or the app goes back.
       if (move?.placed && !newFolderWorks(move, blocked)) return askServerToStop();
+      // A copy that cannot open the data does not work, so the built-in Engine takes over (stoppedEarly).
+      if (copy && blocked) {
+        source?.cannotOpenData();
+        return askServerToStop();
+      }
       serverReady = true;
       if (!ready) {
         showWindow();
@@ -1004,7 +1021,7 @@ async function superviseServer() {
       if (await installNow(installing, saved)) return;
       continue;
     }
-    if (changingEngine || (copy && source?.stoppedEarly(wasReady, lastCode))) continue;
+    if (changingEngine || (copy && source?.stoppedEarly(wasReady, lastCode, lastSaid))) continue;
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
     return fail(
       t(ready ? "desktop.start.serverStopped" : "desktop.start.serverStoppedEarly", {
@@ -1025,7 +1042,7 @@ function askServerToStop() {
 }
 
 // ── Source mode (README, "Source mode") ──
-// The Engine's page and its server have no way to these functions yet: only --source-mode uses them.
+// --source-mode calls these functions, and so does what the server may ask for (source-requests.mjs).
 
 /** Source mode's own code, loaded at the first use. */
 async function sourceMode() {
@@ -1033,11 +1050,47 @@ async function sourceMode() {
   return (source ??= createSourceMode({
     ...{ settings, saveSettings, progressWindow, size, count, logLocation, whenServerReady, restartServer },
     updating: () => updating !== null,
+    said: async () => serverRequests?.said(),
+    blocked: () => blocked,
     tell(message, detail) {
       process.stdout.write(`  [source mode] ${message}. ${detail}\n`);
       if (!quiet) showOnceReady("warning", message, detail);
     },
   }));
+}
+
+/**
+ * A request of a server that the app started (README, "Requests from the server").
+ * @param {import("node:child_process").ChildProcess} child @param {object} message
+ */
+async function answerServer(child, message) {
+  try {
+    const { createServerRequests } = await import("./source-requests.mjs");
+    serverRequests ??= createServerRequests({
+      sourceMode,
+      busy: () => updating !== null || moving(),
+      isServer: (one) => one === server && !quitting,
+      async ask({ message, detail, byItself }) {
+        // Nobody is there to press anything.
+        if (quiet) return false;
+        const { response } = await showMessage(
+          {
+            ...{ type: "question", message, detail },
+            buttons: [t("desktop.button.accept"), t("desktop.button.decline")],
+            // One that comes by itself could take an Enter meant for the page.
+            defaultId: byItself ? 1 : 0,
+            cancelId: 1,
+            noLink: true,
+          },
+          visibleWindow(),
+        );
+        return response === 0 && !quitting;
+      },
+    });
+    await serverRequests.receive(child, message);
+  } catch (error) {
+    process.stderr.write(`\n  [WARN] A request of the server failed: ${error}\n\n`);
+  }
 }
 
 /** Stops the server once it is ready, and starts it again. Resolves once the new one is ready. @returns {Promise<void>} */
@@ -1135,14 +1188,14 @@ function placeSpellingDictionaries() {
 
 /**
  * A size as people read it: 1024 bytes to the KB. In another language than English with its own number and unit.
- * @param {number} bytes
+ * @param {number} bytes @param {number} [decimals]
  */
-function size(bytes) {
+function size(bytes, decimals = 1) {
   const units = ["bytes", "KB", "MB", "GB", "TB"];
   let value = bytes;
   let unit = 0;
   for (; value >= 1024 && unit < units.length - 1; unit++) value /= 1024;
-  const digits = unit === 0 ? 0 : 1;
+  const digits = unit === 0 ? 0 : decimals;
   if (spoken.locale === "en") return `${value.toFixed(digits)} ${units[unit]}`;
   return value.toLocaleString(spoken.locale, {
     ...{ style: "unit", unit: ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"][unit] },

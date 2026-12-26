@@ -3,6 +3,7 @@ import { logger as sharedLogger } from "../lib/logger.js";
 import {
   DEFAULT_DATA_DIR,
   detectSteamOs,
+  getOfficialPackagesKey,
   getTlsFilePaths,
   resolveFromRepoRoot,
   resolveFromServerRoot,
@@ -16,8 +17,10 @@ import { DATA_FOLDERS } from "../platform/data-layout.js";
 // multiplayerAvailable is read. The names that moved there and to env-values.ts stay importable from here.
 export {
   detectSteamOs,
+  getEngineSourceRoot,
   getEnvFilePath,
   getMonorepoRoot,
+  getOfficialPackagesKey,
   isAppWindowSecret,
   loadMultiplayerTlsOptions,
   loadTlsOptions,
@@ -685,8 +688,9 @@ export function getMarinaraNoticesUrlSetting() {
   return process.env.MARINARA_NOTICES_URL?.trim();
 }
 
+/** The iPhone app reads the official catalog whatever address is set (#11634). */
 export function getAgentCatalogUrlSetting() {
-  return process.env.MARINARA_AGENT_CATALOG_URL;
+  return getOfficialPackagesKey() === null ? process.env.MARINARA_AGENT_CATALOG_URL : undefined;
 }
 
 export function getDocsI18nBaseUrlSetting() {

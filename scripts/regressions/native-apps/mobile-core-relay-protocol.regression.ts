@@ -38,6 +38,8 @@
 //   the secret as the first message of each and in no address; one that does not open leaves its channel on the page's
 //   path; one that closes moves its channel there, where the relay says hello again, the HTTP's requests have failed and
 //   been sent no second time, and the file call it cut off is made again only when the app says that it did not run;
+// - the iPhone app's embedder (mobile/core/ios-embedder.mjs) takes the app's two keys off the page and hands over exactly
+//   the settings both apps share and the secret for downloaded packages;
 // - the iPhone app's port (mobile/core/ios-relay.mjs) keeps the messages' order and their kind, one call at a time, and
 //   closes when the app refuses it.
 import assert from "node:assert/strict";
@@ -78,6 +80,49 @@ function deferred<T>() {
     reject = no;
   });
   return { promise, resolve, reject };
+}
+
+/** The core's worker as the web view makes it: where from, and what the page posts to it. */
+type MadeWorker = {
+  address: string;
+  type?: string;
+  posted: Any[];
+  listeners: Record<string, Array<(event: Any) => void>>;
+};
+/** Puts the bits of a page that an app's embedder, the core's page and host-http.mjs touch on the global. */
+function standInPage() {
+  const scope = globalThis as Any;
+  const names = ["window", "top", "document", "Worker", "addEventListener"] as const;
+  const before = Object.fromEntries(names.map((name) => [name, scope[name]]));
+  const policy = "default-src 'none'; script-src 'self'; worker-src 'self'";
+  const workers: MadeWorker[] = [];
+  scope.Worker = class {
+    made: MadeWorker;
+    constructor(address: string | URL, options: { type?: string }) {
+      const type = options.type;
+      // The page's probe for module workers gives an address that does not parse.
+      if (String(address) === "http://[") throw new TypeError("Invalid URL");
+      this.made = { address: String(address), type, posted: [], listeners: {} };
+      workers.push(this.made);
+    }
+    postMessage(message: unknown) {
+      this.made.posted.push(message);
+    }
+    addEventListener(type: string, listener: (event: Any) => void) {
+      (this.made.listeners[type] ??= []).push(listener);
+    }
+    terminate() {}
+  };
+  scope.window = scope;
+  scope.top = scope;
+  scope.addEventListener ??= () => {};
+  scope.document = {
+    getElementById: () => null,
+    querySelector: (selector: string) =>
+      selector.includes("Content-Security-Policy") ? { getAttribute: () => policy } : null,
+    addEventListener: () => {},
+  };
+  return { scope, policy, workers, restore: () => Object.assign(scope, before) };
 }
 
 /** Bytes that differ from piece to piece, so a piece out of place shows. */
@@ -962,45 +1007,7 @@ await runNamedCases([
           if (type === "message") heard[name]!.push(listener);
         },
       });
-      const scope = globalThis as Any;
-      const names = ["window", "top", "document", "Worker", "addEventListener"] as const;
-      const before = Object.fromEntries(names.map((name) => [name, scope[name]]));
-      const policy = "default-src 'none'; script-src 'self'; worker-src 'self'";
-      // The core's worker as the web view makes it: where from, and what the page posts to it.
-      type Made = {
-        address: string;
-        type?: string;
-        posted: Any[];
-        listeners: Record<string, Array<(event: Any) => void>>;
-      };
-      const workers: Made[] = [];
-      scope.Worker = class {
-        made: Made;
-        constructor(address: string | URL, options: { type?: string }) {
-          const type = options.type;
-          // The page's probe for module workers gives an address that does not parse.
-          if (String(address) === "http://[") throw new TypeError("Invalid URL");
-          this.made = { address: String(address), type, posted: [], listeners: {} };
-          workers.push(this.made);
-        }
-        postMessage(message: unknown) {
-          this.made.posted.push(message);
-        }
-        addEventListener(type: string, listener: (event: Any) => void) {
-          (this.made.listeners[type] ??= []).push(listener);
-        }
-        terminate() {}
-      };
-      // The bits of a page that the core's page and host-http.mjs touch.
-      scope.window = scope;
-      scope.top = scope;
-      scope.addEventListener ??= () => {};
-      scope.document = {
-        getElementById: () => null,
-        querySelector: (selector: string) =>
-          selector.includes("Content-Security-Policy") ? { getAttribute: () => policy } : null,
-        addEventListener: () => {},
-      };
+      const { scope, policy, workers, restore } = standInPage();
       scope.marinaraCoreRelay = object("relay");
       scope.marinaraDeviceFiles = object("files");
       scope.marinaraHostHttp = object("http");
@@ -1060,7 +1067,56 @@ await runNamedCases([
         assert.match(failed.reason, /did not load: stopped by the check/u);
         for (const end of [opened.relay, handOver.files, handOver.http]) end.close();
       } finally {
-        Object.assign(scope, before);
+        restore();
+      }
+    },
+  },
+  {
+    name: "the iPhone's embedder takes both keys off the page and hands over the shared settings and the package key",
+    run: async () => {
+      const { scope, workers, restore } = standInPage();
+      const { fetch } = globalThis;
+      const calls: Array<{ address: string; key: string }> = [];
+      // The app, which answers no call here: the relay's first one waits for as long as the page lives.
+      scope.fetch = (address: string, { headers }: { headers: Record<string, string> }) => {
+        calls.push({ address, key: headers["X-Marinara-Key"]! });
+        return new Promise(() => {});
+      };
+      try {
+        // With the secret the app read from the keychain, and as an app that could not read it leaves the page.
+        for (const [page, packageKey] of [
+          ["with", "ab".repeat(32)],
+          ["without", undefined],
+        ] as const) {
+          scope.marinaraCoreKey = `key-${page}`;
+          if (packageKey !== undefined) scope.marinaraPackageKey = packageKey;
+          await import(`../../../mobile/core/ios-embedder.mjs?${page}`);
+          assert.ok(!("marinaraCoreKey" in scope) && !("marinaraPackageKey" in scope), "no later script finds a key");
+          const until = Date.now() + 5000;
+          let handOver: Any;
+          while (!(handOver = workers.at(-1)?.posted.find((message) => message.t === "handOver"))) {
+            assert.ok(Date.now() < until, "the page handed over what the core needs");
+            await pause(20);
+          }
+          assert.equal(handOver.error, undefined, JSON.stringify(handOver.error));
+          assert.deepEqual(
+            handOver.settings,
+            {
+              PROFILE_EXPORT_JSON_LIMIT_BYTES: "8388608",
+              PROFILE_IMPORT_JSON_LIMIT_BYTES: String(PHONE_PROFILE_JSON_LIMIT_BYTES),
+              OFFICIAL_PACKAGES_KEY: packageKey ?? "",
+            },
+            "the settings both apps share, the rule for packages (#11634) even when there is no key, and no other: a " +
+              "new one, such as a catalog address, is added here on purpose",
+          );
+          const { relay } = workers.at(-1)!.posted.find((message) => message.t === "open");
+          for (const end of [relay, handOver.files, handOver.http]) end.close();
+        }
+        assert.equal(workers.length, 2);
+        assert.deepEqual([...new Set(calls.map(({ key }) => key))], ["key-with", "key-without"]);
+      } finally {
+        scope.fetch = fetch;
+        restore();
       }
     },
   },

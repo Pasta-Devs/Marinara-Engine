@@ -168,6 +168,8 @@ const HANDED_OVER = {
   SSL_CERT: "certs/server.crt",
   SSL_KEY: "certs/server.key",
 };
+/** A phone's app holds no source of the Engine that could be changed there; a checkout is its own source. */
+const NO_SOURCE = "getEngineSourceRoot";
 /** What only a computer's server can use, which a phone answers as a computer without it does. */
 const NO_TLS = ["getTlsFilePaths", "loadTlsOptions", "loadMultiplayerTlsOptions"];
 // NODE_ENV is not in the table: esbuild writes process.env.NODE_ENV into a browser build as a constant ("development"
@@ -315,8 +317,10 @@ try {
         const onComputer = readOnComputer("empty", {});
         // The test points Node at an empty .env of its own; with no MARINARA_ENV_FILE it reads <checkout>/.env.
         assert.equal((onPhone["env.getEnvFilePath"] as { value: string }).value, "/.env");
-        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, ["getEnvFilePath", "customToolScriptsOffMessage"]));
+        const byDesign = ["getEnvFilePath", "customToolScriptsOffMessage", NO_SOURCE];
+        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, byDesign));
         assertScriptsOff(onPhone, onComputer);
+        assert.equal(empty.env[NO_SOURCE](), null);
         assert.deepEqual(Object.keys(onPhone).sort(), Object.keys(onComputer).sort());
       },
     },
@@ -326,9 +330,10 @@ try {
         const onPhone = readOnPhone(phone);
         const onComputer = readOnComputer("handed-over", HANDED_OVER);
         // With TLS files a computer serves https; the phone serves nothing, so it says http.
-        const byDesign = ["getEnvFilePath", "getServerProtocol", "customToolScriptsOffMessage", ...NO_TLS];
+        const byDesign = ["getEnvFilePath", "getServerProtocol", "customToolScriptsOffMessage", NO_SOURCE, ...NO_TLS];
         assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, byDesign));
         assertScriptsOff(onPhone, onComputer);
+        assert.equal(phone.env[NO_SOURCE](), null);
         assert.equal(phone.config.getPort(), 9000);
         assert.equal(phone.config.getHost(), "0.0.0.0");
         assert.equal(phone.config.getDataDir(), "/packages/server/custom-data");

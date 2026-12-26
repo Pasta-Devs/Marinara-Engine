@@ -81,8 +81,12 @@ export const strings = {
     certificate:
       "This phone does not trust the Engine's certificate. Use one from a trusted authority, or http:// on your home network.",
     server: "The server answered with an error ({status}). Check that the Engine is running.",
-    redirect:
-      "That address redirects to another site, or keeps redirecting. Use the address the Engine itself answers at.",
+    redirect: "That address keeps redirecting, or leads nowhere. Use the address the Engine itself answers at.",
+    /** The Engine's address asks for a sign-in on another site first, such as a proxy's login page. */
+    sign_in_failed:
+      "The sign-in page did not load. It is on another address than the Engine: check that this phone can open it, then try again.",
+    sign_in_insecure:
+      "The sign-in left https://, so the app stopped it. Give the sign-in page an address with https://, as the Engine has.",
     load_failed: "The Engine stopped answering. Check that it is still running, then try again.",
     local_network:
       "This phone does not let the app reach your network. Turn on Marinara Engine in Settings > Privacy & Security > Local Network, then try again.",
