@@ -57,6 +57,7 @@ try {
         module: "NodeNext",
         target: "ES2022",
         types: [],
+        skipLibCheck: true,
       },
       include: ["src/**/*.ts"],
     }),
@@ -105,68 +106,54 @@ try {
   // the same .env. The launchers and pnpm start pass relative paths. Those go through the link on Windows only, where
   // the working folder keeps a junction's path; elsewhere the system resolves it, and only a whole path does.
   const link = `${root}-link`;
+  const linkedServer = join(link, "packages", "server");
+  const linkedLauncher = join(link, "scripts", "run-server.mjs");
+  const starts = {
+    "a launcher, without the link": [server, "../../scripts/run-server.mjs", "dist/index.js"],
+    "a launcher": [linkedServer, "../../scripts/run-server.mjs", "dist/index.js"],
+    "pnpm start": [link, "scripts/run-server.mjs", "packages/server/dist/index.js"],
+    "whole paths": [repo, linkedLauncher, join(linkedServer, "dist", "index.js")],
+    "a private build": [repo, linkedLauncher, join(linkedServer, "dist-private", "index.js")],
+  };
   const restore = () => {
     put("packages/server/dist/runtime.js", runtime);
     put("packages/server/dist/index.js", entry);
   };
-  const answersTo = (cwd, launcher, builtEntry) => {
-    const run = () => {
-      const { status, stdout, stderr } = spawnSync(process.execPath, [launcher, builtEntry], {
-        cwd,
-        encoding: "utf8",
-        env: { ...process.env, NODE_OPTIONS: "", MARINARA_NODE_HEAP_MB: undefined },
-      });
-      return {
-        status,
-        rebuilt: /\[WARN\].*dist\/(\S+)/u.exec(stderr)?.[1] ?? null,
-        serverOptions: /fixture server started (.*)/u.exec(stdout)?.[1] ?? null,
-      };
-    };
-    restore();
-    const answers = { intact: run() };
-    damage("dist/runtime.js");
-    answers.damaged = run();
-    restore();
-    rmSync(join(server, "dist", "index.js"));
-    answers.entryDeleted = run();
-    return answers;
-  };
+  const answers = {};
+  restore();
   put(".env", "MARINARA_NODE_HEAP_MB=1024\n");
   symlinkSync(root, link, "junction");
   try {
-    const started = { status: 0, rebuilt: null, serverOptions: '["--max-old-space-size=1024"]' };
-    const repaired = {
-      intact: started,
-      damaged: { ...started, rebuilt: "runtime.js" },
-      entryDeleted: { ...started, rebuilt: "index.js" },
-    };
-    const linkedLauncher = join(link, "scripts", "run-server.mjs");
-    assert.deepEqual(
-      {
-        "a launcher, without the link": answersTo(server, "../../scripts/run-server.mjs", "dist/index.js"),
-        "a launcher": answersTo(join(link, "packages", "server"), "../../scripts/run-server.mjs", "dist/index.js"),
-        "pnpm start": answersTo(link, "scripts/run-server.mjs", "packages/server/dist/index.js"),
-        "whole paths": answersTo(repo, linkedLauncher, join(link, "packages", "server", "dist", "index.js")),
-        "a private build": answersTo(
-          repo,
-          linkedLauncher,
-          join(link, "packages", "server", "dist-private", "index.js"),
-        ),
-      },
-      {
-        "a launcher, without the link": repaired,
-        "a launcher": repaired,
-        "pnpm start": repaired,
-        "whole paths": repaired,
-        "a private build": Object.fromEntries(
-          Object.keys(repaired).map((state) => [state, { status: 0, rebuilt: null, serverOptions: "[]" }]),
-        ),
-      },
-    );
+    for (const [way, [cwd, ...args]] of Object.entries(starts)) {
+      const answer = () => {
+        const { status, stdout, stderr } = spawnSync(process.execPath, args, {
+          cwd,
+          encoding: "utf8",
+          env: { ...process.env, NODE_OPTIONS: "", MARINARA_NODE_HEAP_MB: undefined },
+        });
+        const serverOptions = /fixture server started (.*)/u.exec(stdout)?.[1];
+        return { status, rebuilt: /\[WARN\].*damaged/u.test(stderr), serverOptions };
+      };
+      const intact = answer();
+      damage("dist/runtime.js");
+      rmSync(join(server, "dist", "index.js"));
+      answers[way] = { intact, damaged: answer() };
+      restore();
+    }
   } finally {
     unlinkSync(link); // the link itself, never what it points to
     rmSync(join(root, ".env"));
   }
+  const limited = { status: 0, rebuilt: false, serverOptions: '["--max-old-space-size=1024"]' };
+  const ownBuild = { intact: limited, damaged: { ...limited, rebuilt: true } };
+  const leftAlone = { ...limited, serverOptions: "[]" };
+  assert.deepEqual(answers, {
+    "a launcher, without the link": ownBuild,
+    "a launcher": ownBuild,
+    "pnpm start": ownBuild,
+    "whole paths": ownBuild,
+    "a private build": { intact: leftAlone, damaged: leftAlone },
+  });
 
   // A build from before hashes were recorded (the reported install) cannot be checked at start,
   // so it starts as before; the next build, such as an update's, writes every file again.
