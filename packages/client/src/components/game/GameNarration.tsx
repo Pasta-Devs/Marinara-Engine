@@ -5270,7 +5270,7 @@ export function GameNarration({
   return (
     <div
       className={cn(
-        "relative flex min-h-0 flex-1 items-end px-3 pb-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] pt-20 md:pt-24 sm:px-6 md:pb-4",
+        "relative flex min-h-0 flex-1 items-end px-3 pb-[max(0.75rem,var(--mari-bottom-clearance))] pt-20 md:pt-24 sm:px-6 md:pb-4",
         passThrough && "pointer-events-none",
       )}
     >

@@ -210,8 +210,7 @@ const MOBILE_SHELL_INSET_LEFT = "calc(var(--mari-shell-inset-left) + var(--mari-
 const MOBILE_SHELL_INSET_RIGHT = "calc(var(--mari-shell-inset-right) + var(--mari-dock-right, 0px))";
 const MOBILE_SHELL_PANEL_X_CLASS =
   "left-[calc(var(--mari-shell-inset-left)+var(--mari-dock-left,0px))] right-[calc(var(--mari-shell-inset-right)+var(--mari-dock-right,0px))]";
-const MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS =
-  "pb-[min(max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.5rem),3rem)]";
+const MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS = "pb-[min(max(var(--mari-bottom-clearance),0.5rem),3.75rem)]";
 const CENTER_COMPACT_WIDTH = 768;
 const CENTER_COMPACT_HYSTERESIS = 80;
 const CENTER_COMPACT_SCAN_DEPTH = 6;

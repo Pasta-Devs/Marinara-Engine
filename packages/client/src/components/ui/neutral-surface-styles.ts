@@ -4,11 +4,10 @@ export const NEUTRAL_SURFACE_VARIABLES =
 export const NEUTRAL_PANEL_SHELL = `marinara-chat-popover rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] text-[var(--marinara-chat-chrome-panel-text)] shadow-2xl shadow-black/40 backdrop-blur-md animate-message-in ${NEUTRAL_SURFACE_VARIABLES}`;
 
 /** Phone bottom sheet: the shape every sheet shares (Modal below `sm`, ContextMenu on touch phones). */
-export const BOTTOM_SHEET_CLASS =
-  "rounded-t-2xl rounded-b-none border-x-0 border-b-0 pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]";
+export const BOTTOM_SHEET_CLASS = "rounded-t-2xl rounded-b-none border-x-0 border-b-0 pb-(--mari-bottom-clearance)";
 /** BOTTOM_SHEET_CLASS behind `max-sm:`, spelled out so Tailwind sees the classes. */
 export const PHONE_BOTTOM_SHEET_CLASS =
-  "max-sm:max-w-none max-sm:max-h-full max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]";
+  "max-sm:max-w-none max-sm:max-h-full max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-(--mari-bottom-clearance)";
 /** Sheet buttons: compact on desktop; on phones a 48px full-width target. Main action first in the footer. */
 const SHEET_BUTTON_BASE =
   "inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-12 max-sm:w-full max-sm:rounded-xl max-sm:text-[15px]";

@@ -10,8 +10,10 @@ Before you start: have a character card file on your device. To find cards onlin
 2. Click **Import** in the toolbar (the icon with a download arrow). The **Import character** window opens.
 3. Set the import options below. They apply to every file in this batch.
 4. Drop your files on the window, or tap or click it to open your device's file picker. You can pick several files, and the types can be mixed.
-5. Wait for the result list. Each file shows a green check, or a red mark with an error. The text is `Imported "Name"`, `Imported "Name" with its embedded lorebook`, or `Imported "Name" without creating the embedded lorebook`.
+5. Wait until the window closes by itself. A message says `Imported "Name"`, or how many characters came in.
 6. Find the new character in **Characters**.
+
+The window stays open with a result list when something needs your attention: a file failed (a red mark with an error), you skipped a card, a built-in lorebook could not be created, or **Split description into fields** moved text.
 
 Marinara accepts these file types:
 
@@ -66,7 +68,7 @@ When a card's author releases a newer version, you can update your copy in place
    - **Skip this card**: leave it out.
 4. Choose whether to **Use the new card's picture**, and what happens to **Creator's Notes** (see below).
 5. Click **Continue**. If the card has a built-in lorebook, the next step asks about it as usual. An updated character's linked lorebook is refreshed with the new entries, not copied a second time.
-6. The result says `Updated "Name". Its old card is in Version history.`
+6. The window closes and a message says `Updated "Name". Its old card is in Version history.` If you skipped a card, the window stays open and lists the results.
 
 ### From the character editor
 

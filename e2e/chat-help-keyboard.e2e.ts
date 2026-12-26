@@ -68,7 +68,19 @@ for (const width of [390, 768, 1440]) {
         await page.keyboard.press("Space");
         await expect(overlay).toBeVisible();
         if (width < 768) {
-          await expect(overlay.locator('[data-chat-help-mobile-detail="composer"]')).toBeVisible();
+          const detail = overlay.locator('[data-chat-help-mobile-detail="composer"]');
+          await expect(detail).toBeVisible();
+          // Without a system bar the sheet sits 12px above the edge; over one it clears the bar and leaves room (#11687).
+          const roomBelow = () => detail.evaluate((sheet) => innerHeight - sheet.getBoundingClientRect().bottom);
+          await expect.poll(roomBelow).toBeCloseTo(12, 0);
+          const setInset = (inset: string) =>
+            page.evaluate(
+              (value) => document.documentElement.style.setProperty("--mari-safe-area-inset-bottom", value),
+              inset,
+            );
+          await setInset("48px");
+          await expect.poll(roomBelow).toBeGreaterThan(48);
+          await setInset("");
         }
         await mkdir(".tmp/pr8456-help", { recursive: true });
         await page.screenshot({

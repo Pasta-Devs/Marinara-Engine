@@ -48,7 +48,7 @@ Before you start: the wizard reads files on the server computer. If SillyTavern 
 4. Click **Scan folder**. Marinara shows how many items it found in each category.
 5. On **Choose exactly what to import**, check the items you want. Each category has **All** and **None** buttons and a **Show** or **Hide** toggle for the single items.
 6. Click **Import Selected**. A progress bar shows the current item and a count per category.
-7. When you see **Import complete!**, read the count for each category and click **Done**. Below the counts, a short list says how many chats kept their Author's Note and persona, which SillyTavern user names had no persona here, how presets place World Info, and which preset settings were left out.
+7. When everything came in, the window closes and an **Import complete!** message shows the count for each category. If something failed, was skipped or needs a check, the window stays open: read the results and click **Done**. Below the counts, a short list says how many chats kept their Author's Note and persona, which SillyTavern user names had no persona here, how presets place World Info, and which preset settings were left out.
 
 **Skip what's already here** (on by default) leaves out characters, chats and personas you already have, whether they came from an earlier folder import or one file at a time. A SillyTavern persona with the same name as one of yours is not copied: its chats are linked to yours. A chat imported one file at a time by an older version is not recognised and comes in once more.
 
