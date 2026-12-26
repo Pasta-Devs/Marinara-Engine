@@ -22,6 +22,8 @@ import {
   buildGameTranslationSource,
   resolveTranslationSystemPrompt,
   isClaudeAlwaysThinkingMediumDefaultModel,
+  isClaudeManualThinkingModel,
+  isClaudeStrictRequestModel,
   isStoredSecretPlaceholder,
   relevantGenerationParameters,
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
@@ -137,45 +139,58 @@ export async function translateGeneratedMessage(
   );
 }
 
-type StoredReasoning = Pick<ChatOptions, "reasoningEffort" | "enabledParameters">;
-
-function sendsThinkingLevel({ reasoningEffort }: StoredReasoning): boolean {
-  return !!reasoningEffort && reasoningEffort !== "none";
-}
+/** Anthropic's smallest thinking budget; its provider never adds less room than this. */
+const CLAUDE_MIN_THINKING_TOKENS = 1024;
 
 /**
- * Claude Opus 5.5, Opus 5.6 and Sonnet 5.6 think whatever the setting says. The Anthropic provider adds Medium's room to
- * the limit when no level is saved, but less for Low and none when the level is switched off, so a translation adds
- * Medium's room itself in those two cases.
+ * The connection's saved Reasoning Effort, and its Max Tokens plus room for thinking. Most providers take thinking from
+ * the same limit, and without the room a long translation stops mid-sentence (#11733). The room is sized for the level
+ * this request sends, or for the model's own level when it thinks without one. A model without a Reasoning Effort
+ * setting keeps the plain limit.
  */
-function needsClaudeThinkingRoom(conn: { provider: string; model: string }, stored: StoredReasoning): boolean {
-  return (
-    conn.provider === "anthropic" &&
-    isClaudeAlwaysThinkingMediumDefaultModel(conn.model) &&
-    (stored.reasoningEffort === "low" || stored.enabledParameters?.reasoningEffort === false)
-  );
-}
-
-/**
- * The connection's Max Tokens plus room for thinking, which most providers take from the same limit: without it a long
- * translation stops mid-sentence (#11733). The room is sized for the level this request sends, or for the model's own
- * level when it thinks without one. A model without a Reasoning Effort setting keeps the plain limit.
- */
-function translationMaxTokens(
+function translationReasoningOptions(
   conn: { provider: string; model: string; maxTokensOverride: number | null; defaultParameters: unknown },
-  stored: StoredReasoning,
   defaultMaxTokens: number,
-): number {
+): Pick<ChatOptions, "maxTokens" | "reasoningEffort" | "enableThinking" | "enabledParameters"> {
   const { provider, model, maxTokensOverride } = conn;
-  const capped = (maxTokens: number) =>
-    clampGenerationMaxOutputTokens({ provider, model, maxTokens, maxTokensOverride });
-  const maxTokens = capped(resolveStoredMaxTokens(conn.defaultParameters, defaultMaxTokens));
-  if (needsClaudeThinkingRoom(conn, stored)) return capped(maxTokens + resolveThinkingHeadroom("medium", maxTokens));
-  const withHeadroom =
-    sendsThinkingLevel(stored) && relevantGenerationParameters({ provider, model }).has("reasoningEffort")
-      ? withConnectionThinkingHeadroom
-      : withAlwaysOnThinkingHeadroom;
-  return withHeadroom({ provider, model, maxTokens, reasoningEffort: stored.reasoningEffort, maxTokensOverride });
+  const stored = resolveStoredChatOptions(conn.defaultParameters, provider, model);
+  const { reasoningEffort } = stored;
+  const enabledParameters = {
+    maxTokens: stored.enabledParameters?.maxTokens,
+    reasoningEffort: stored.enabledParameters?.reasoningEffort,
+  };
+  const enableThinking = !!reasoningEffort && reasoningEffort !== "none";
+  const capped = (tokens: number) =>
+    clampGenerationMaxOutputTokens({ provider, model, maxTokens: tokens, maxTokensOverride });
+  let maxTokens = capped(resolveStoredMaxTokens(conn.defaultParameters, defaultMaxTokens));
+
+  if (provider !== "anthropic") {
+    const withHeadroom =
+      enableThinking && relevantGenerationParameters({ provider, model }).has("reasoningEffort")
+        ? withConnectionThinkingHeadroom
+        : withAlwaysOnThinkingHeadroom;
+    maxTokens = withHeadroom({ provider, model, maxTokens, reasoningEffort, maxTokensOverride });
+  } else if (isClaudeAlwaysThinkingMediumDefaultModel(model)) {
+    // The Anthropic provider adds the room itself. These models think whatever the setting says, and it gives them
+    // Medium's room when no level is saved, but less for Low and none, nor any limit when Max Tokens is off too, for a
+    // switched-off level. Those two keep Medium's room.
+    if (reasoningEffort === "low" || enabledParameters.reasoningEffort === false) {
+      maxTokens = capped(maxTokens + resolveThinkingHeadroom("medium", maxTokens));
+      enabledParameters.maxTokens = true;
+    }
+  } else if (enableThinking && maxTokensOverride && !isClaudeStrictRequestModel(model)) {
+    // On these models it adds the room after applying the connection's cap, so what it adds has to fit under the cap:
+    // up to twice the answer's tokens, or up to the answer's own number (16000 at most) for the older manual budgets.
+    if (maxTokensOverride <= CLAUDE_MIN_THINKING_TOKENS) {
+      enabledParameters.reasoningEffort = false;
+    } else {
+      const manual = isClaudeManualThinkingModel(model);
+      const mostRoom = manual ? 16000 : resolveThinkingHeadroom(reasoningEffort, maxTokensOverride);
+      const answer = Math.max(maxTokensOverride - mostRoom, Math.floor(maxTokensOverride / (manual ? 2 : 3)));
+      maxTokens = Math.min(maxTokens, answer, maxTokensOverride - CLAUDE_MIN_THINKING_TOKENS);
+    }
+  }
+  return { maxTokens, reasoningEffort, enableThinking, enabledParameters };
 }
 
 // AI Translation (via configured LLM connection)
@@ -227,7 +242,6 @@ async function translateWithAI(
     input.systemPrompt?.trim() || DEFAULT_TRANSLATION_SYSTEM_PROMPT,
     input.targetLanguage,
   );
-  const stored = resolveStoredChatOptions(conn.defaultParameters, conn.provider, conn.model);
   logDebugOverride(
     input.debugMode === true || isDebugAgentsEnabled(),
     "[translate] system=%s user=%s",
@@ -249,14 +263,7 @@ async function translateWithAI(
       model: conn.model,
       debugMode: input.debugMode,
       temperature: 0.3,
-      maxTokens: translationMaxTokens(conn, stored, provider.maxTokensOverrideValue ?? 4096),
-      reasoningEffort: stored.reasoningEffort,
-      enableThinking: sendsThinkingLevel(stored),
-      enabledParameters: {
-        // Anthropic requires a limit, and the provider sets one here only when a level is sent.
-        maxTokens: needsClaudeThinkingRoom(conn, stored) || stored.enabledParameters?.maxTokens,
-        reasoningEffort: stored.enabledParameters?.reasoningEffort,
-      },
+      ...translationReasoningOptions(conn, provider.maxTokensOverrideValue ?? 4096),
     },
   );
 

@@ -202,13 +202,29 @@ try {
     ["2.5 Flash, Off", flash, { reasoningEffort: null, ...max8192 }, { thinkingBudget: 0 }, 8192],
     ["2.5 Flash, effort not sent", flash, { reasoningEffort: "high", ...max8192, ...effortOff }, undefined, 8192],
   ] as const;
-  // Claude Opus 5.6 always thinks, and the Anthropic provider adds the room: 12288 is what it got with no level saved.
-  const opus = [
-    ["nothing saved", max8192, "medium", 12288],
-    ["Low", { reasoningEffort: "low", ...max8192 }, "low", 13312],
-    ["High", { reasoningEffort: "high", ...max8192 }, "high", 16384],
-    ["effort not sent", { reasoningEffort: "high", ...max8192, ...effortOff }, undefined, 12288],
-    ["neither sent", { enabledParameters: { reasoningEffort: false, maxTokens: false } }, undefined, 8192],
+  // The Anthropic provider adds the room itself. Opus 5.6 always thinks: 12288 is what it got with no level saved. The
+  // Sonnets get no more than the connection's cap, thinking included.
+  const opus = "claude-opus-5-6";
+  const high = { reasoningEffort: "high" };
+  const claude = [
+    ["Opus 5.6, nothing saved", { model: opus }, max8192, "medium", 12288],
+    ["Opus 5.6, Low", { model: opus }, { reasoningEffort: "low", ...max8192 }, "low", 13312],
+    ["Opus 5.6, High", { model: opus }, { ...high, ...max8192 }, "high", 16384],
+    ["Opus 5.6, effort not sent", { model: opus }, { ...high, ...max8192, ...effortOff }, undefined, 12288],
+    [
+      "Opus 5.6, neither sent",
+      { model: opus },
+      { enabledParameters: { reasoningEffort: false, maxTokens: false } },
+      undefined,
+      8192,
+    ],
+    ["Sonnet 4.6, High", { model: "claude-sonnet-4-6" }, { ...high, ...max8192 }, "high", 16384],
+    ["Sonnet 4.6, cap 16384", { model: "claude-sonnet-4-6", maxTokensOverride: 16384 }, high, "high", 16384],
+    // A third for the answer and twice that for thinking, in whole tokens.
+    ["Sonnet 4.6, cap 5000", { model: "claude-sonnet-4-6", maxTokensOverride: 5000 }, high, "high", 4998],
+    ["Sonnet 4.6, cap 1024", { model: "claude-sonnet-4-6", maxTokensOverride: 1024 }, high, undefined, 1024],
+    ["Sonnet 4.5, cap 5000", { model: "claude-sonnet-4-5", maxTokensOverride: 5000 }, high, 2500, 5000],
+    ["Sonnet 4.5, cap 1500", { model: "claude-sonnet-4-5", maxTokensOverride: 1500 }, high, 1024, 1500],
   ] as const;
   const mistral = [
     ["low", 9216],
@@ -229,12 +245,14 @@ try {
           assert.equal(generation.temperature, fields === flash ? 0.3 : undefined);
         },
       })),
-      ...opus.map(([name, defaults, effort, maxTokens]) => ({
-        name: `Opus 5.6, ${name}`,
+      ...claude.map(([name, fields, defaults, level, maxTokens]) => ({
+        name,
         run: async () => {
-          const fields = { provider: "anthropic", model: "claude-opus-5-6" } as const;
-          const sent = await translateBothWays(`Opus 5.6, ${name}`, fields, defaults);
-          assert.deepEqual([sent.output_config?.effort, sent.max_tokens], [effort, maxTokens]);
+          const sent = await translateBothWays(name, { provider: "anthropic", ...fields }, defaults);
+          assert.deepEqual(
+            [sent.output_config?.effort ?? sent.thinking?.budget_tokens, sent.max_tokens],
+            [level, maxTokens],
+          );
         },
       })),
       // The prompt and temperature stay the translation's own, and no other saved setting goes along.
