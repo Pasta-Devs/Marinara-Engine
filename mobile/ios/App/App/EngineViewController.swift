@@ -134,6 +134,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     override func viewDidLoad() {
         super.viewDidLoad()
         phone?.saves = files
+        notifications.open()
         load()
     }
 
@@ -169,6 +170,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     func close() {
         stop()
         webView.stopLoading()
+        notifications.close()
         phone?.detach()
     }
 

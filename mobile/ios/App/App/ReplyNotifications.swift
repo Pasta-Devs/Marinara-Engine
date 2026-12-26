@@ -12,6 +12,7 @@ import WebKit
 final class ReplyNotifications: NSObject, WKScriptMessageHandlerWithReply {
     /// A world of the app's own: the page and its frames find no message handler in theirs.
     private static let world = WKContentWorld.world(name: "Marinara Engine")
+    private static let handler = "marinaraNotifications"
     private static let maxTitle = 100
     private static let maxTag = 120
     /// The most notifications a page gets in a minute.
@@ -26,8 +27,17 @@ final class ReplyNotifications: NSObject, WKScriptMessageHandlerWithReply {
     init(controller: WKUserContentController) {
         self.controller = controller
         super.init()
-        controller.addScriptMessageHandler(self, contentWorld: Self.world, name: "marinaraNotifications")
+    }
+
+    /// Before the web view loads its first page.
+    func open() {
+        controller.addScriptMessageHandler(self, contentWorld: Self.world, name: Self.handler)
         offer(true)
+    }
+
+    /// As the app takes the web view away: WebKit keeps a handler, and all that it holds, until it is told to let go.
+    func close() {
+        controller.removeScriptMessageHandler(forName: Self.handler, contentWorld: Self.world)
     }
 
     /// Whether the pages that load from now on get the script. Those of a sign-in on another site do not. The Engine on
