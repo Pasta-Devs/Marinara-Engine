@@ -27,7 +27,8 @@ export function useShownTrackers(chatId: string | null) {
       (agent) => enabledAgentTypes.has(agent.type) && isExternallyImportedAgent(agent.type, agent.settings),
     ),
   );
-  const agentImportsEnabled = importPolicy?.enabled === true;
+  // Until the server answers, imports count as on: an imported agent in a chat got there while they were.
+  const agentImportsEnabled = importPolicy?.enabled !== false;
   return useMemo(() => {
     const shown = resolveShownTrackers({
       chatMode,

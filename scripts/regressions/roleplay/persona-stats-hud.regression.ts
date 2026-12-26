@@ -269,6 +269,7 @@ for (const surface of surfaces) {
       own("own-cast", "character_tracker_update"),
       own("own-items", "inventory_tracker_update"),
       own("powerless", "custom_tracker_update", { customCapabilities: {} }),
+      own("own-imported", "custom_tracker_update", { customAgentImportSource: "file" }),
     ],
   );
   const openChat = (activeAgentIds: string[], enableAgents = true) =>
@@ -307,6 +308,15 @@ for (const surface of surfaces) {
   }
   openChat(["powerless"]);
   assert.deepEqual(shownSections(), [], "an agent without Edit trackers turns nothing on");
+
+  // An imported agent counts until the server says that imports are off, so its section neither pops in late nor
+  // stays away when that request fails.
+  openChat(["own-imported"]);
+  assert.deepEqual(shownSections(), ["custom"], "an imported agent turns its section on before the policy arrives");
+  for (const enabled of [true, false]) {
+    client.setQueryData(["agents", "policy", "import"], { enabled });
+    assert.deepEqual(shownSections(), enabled ? ["custom"] : [], `imports ${enabled ? "on" : "off"}`);
+  }
 
   const rerunnable = () =>
     render(React.cloneElement(surfaces[0]!(), { onRerunSingleTracker: noop })).includes("Re-run persona tracker");

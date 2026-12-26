@@ -2962,7 +2962,10 @@ export function AgentEditor() {
   const droppedTrackerResultNote = isCustomOrNewAgent &&
     effectivePhase === "pre_generation" &&
     getCustomAgentResultCapability(localResultType) === "edit_trackers" && (
-      <p className="mt-2 rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-[0.625rem] leading-relaxed text-amber-200">
+      <p
+        role="note"
+        className="mt-2 rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-[0.625rem] leading-relaxed text-[color-mix(in_oklab,var(--marinara-app-accent-static)_65%,var(--foreground))] ring-1 ring-[var(--marinara-app-accent-static)]/30"
+      >
         {localizeUi("ui.agents.agenteditor.preGenerationTrackerResultNotSaved")}
       </p>
     );
