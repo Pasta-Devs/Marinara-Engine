@@ -19,7 +19,18 @@ Jeśli nie masz jeszcze konta, najpierw otwiera się okno dodawania konta, któr
 
 Marinara nie zawiera AI online. Większość osób łączy się z usługą online. Możesz też pobrać **Built-in model**, niewielki model, który działa na twoim komputerze bez klucza API. Nadaje się do lekkich zadań pomocniczych, a nie do głównego czatu. Zobacz [Konfiguracja modelu wbudowanego](../connections/local-model.md).
 
-Przy pierwszym otwarciu aplikacji Marinara Engine uruchamia się krótkie oprowadzenie z przewodnikiem. Zobacz [Samouczek przy pierwszym uruchomieniu](tutorial.md). Któryś krok sprawia kłopot? Zapytaj Professor Mari, wbudowaną asystentkę: [Professor Mari, twoja asystentka w aplikacji](professor-mari.md).
+Przy pierwszym otwarciu aplikacja Marinara Engine pyta o twój język. Potem uruchamia się krótkie oprowadzenie z przewodnikiem. Zobacz [Samouczek przy pierwszym uruchomieniu](tutorial.md). Któryś krok sprawia kłopot? Zapytaj Professor Mari, wbudowaną asystentkę: [Professor Mari, twoja asystentka w aplikacji](professor-mari.md).
+
+<a id="choose-your-language"></a>
+
+### Wybór języka
+
+Nowa instalacja najpierw pokazuje języki, każdy pod jego własną nazwą. Jeśli język twojego urządzenia jest na liście, jest już zaznaczony.
+
+1. Wybierz język.
+2. Kliknij **Continue** (kontynuuj). Każdy język poza angielskim pobiera się raz, więc ten krok wymaga połączenia z internetem.
+
+Jeśli pobieranie się nie uda, kliknij **Try again** (spróbuj ponownie) albo **Continue in English** (kontynuuj po angielsku). Język możesz później zmienić w **Settings → General → App Behavior → Language**.
 
 ## Ekran główny w skrócie
 

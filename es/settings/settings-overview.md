@@ -52,7 +52,7 @@ Cada sección de la pestaña **General** está en **Settings → General**.
 
 | Ajuste | Qué hace |
 | --- | --- |
-| **Language** | Define el idioma de la interfaz. No cambia los prompts del modelo ni el contenido del chat. El texto que aún no se ha traducido se muestra en inglés. El árabe usa una disposición de derecha a izquierda. Valor predeterminado: inglés. |
+| **Language** | Define el idioma de la interfaz. No cambia los prompts del modelo ni el contenido del chat. El texto que aún no se ha traducido se muestra en inglés. El árabe usa una disposición de derecha a izquierda. Una instalación nueva pregunta primero el idioma. Valor predeterminado: inglés. |
 | **Documentation Language** | Define el idioma de las guías integradas. Mira más abajo. Valor predeterminado: inglés. |
 | **Confirm before deleting** | Pregunta antes de que Marinara borre de forma permanente un chat, un personaje u otro elemento. Valor predeterminado: activado. |
 | **Hide chat Help button** (Ocultar el botón de ayuda del chat) | Oculta el botón **Help** (Ayuda) en los chats de Conversation, Roleplay y Game. Valor predeterminado: desactivado. |

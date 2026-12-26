@@ -52,7 +52,7 @@ Cada seção da aba **General** fica em **Settings → General**.
 
 | Configuração | O que ela faz |
 | --- | --- |
-| **Language** | Define o idioma da interface. Ela não muda os prompts do modelo nem o conteúdo do chat. O texto ainda não traduzido aparece em inglês. O árabe usa um layout da direita para a esquerda. Padrão: inglês. |
+| **Language** | Define o idioma da interface. Ela não muda os prompts do modelo nem o conteúdo do chat. O texto ainda não traduzido aparece em inglês. O árabe usa um layout da direita para a esquerda. Uma instalação nova pergunta primeiro o idioma. Padrão: inglês. |
 | **Documentation Language** | Define o idioma dos guias internos. Veja abaixo. Padrão: inglês. |
 | **Confirm before deleting** | Pergunta antes de o Marinara excluir para sempre um chat, um personagem ou outro item. Padrão: ativado. |
 | **Hide chat Help button** | Esconde o botão **Help** nos chats de Conversation, Roleplay e Game. Padrão: desativado. |

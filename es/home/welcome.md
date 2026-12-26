@@ -19,7 +19,18 @@ Si todavía no tienes ninguna cuenta, primero se abre la ventana para añadir un
 
 Marinara no incluye una IA en línea. La mayoría de la gente se conecta a un servicio en línea. También puedes descargar el **Built-in model**, un modelo pequeño que se ejecuta en tu computadora sin API key. Sirve para tareas ligeras de ayuda, no para tu chat principal. Consulta [Configuración del modelo integrado](../connections/local-model.md).
 
-La primera vez que abres Marinara, empieza un breve recorrido guiado. Consulta [El tutorial de primera vez](tutorial.md). ¿Te atascaste en un paso? Pregúntale a Professor Mari, el asistente integrado: [Professor Mari, tu asistente dentro de la app](professor-mari.md).
+La primera vez que abres Marinara, te pregunta tu idioma. Después empieza un breve recorrido guiado. Consulta [El tutorial de primera vez](tutorial.md). ¿Te atascaste en un paso? Pregúntale a Professor Mari, el asistente integrado: [Professor Mari, tu asistente dentro de la app](professor-mari.md).
+
+<a id="choose-your-language"></a>
+
+### Elegir tu idioma
+
+Una instalación nueva muestra primero los idiomas, cada uno con su propio nombre. Si Marinara tiene el idioma de tu dispositivo, ya aparece seleccionado.
+
+1. Elige un idioma.
+2. Haz clic en **Continue** (Continuar). Todos los idiomas menos el inglés se descargan una vez, así que este paso necesita conexión a internet.
+
+Si falla la descarga, haz clic en **Try again** (Intentar de nuevo) o en **Continue in English** (Continuar en inglés). Puedes cambiar el idioma más adelante en **Settings → General → App Behavior → Language**.
 
 ## La pantalla de inicio de un vistazo
 

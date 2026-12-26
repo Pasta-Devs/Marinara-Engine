@@ -1,6 +1,6 @@
 # Le tutoriel de première ouverture
 
-Le tutoriel est une visite guidée qui se lance la première fois que tu ouvres Marinara Engine. Professor Mari, l'assistante intégrée, te fait faire le tour des grandes parties de l'application. Sers-toi de ce guide pour passer la visite, la revoir ou voir ce que présente chaque étape.
+Le tutoriel est une visite guidée qui se lance la première fois que tu ouvres Marinara Engine, une fois que tu as [choisi ta langue](welcome.md#choose-your-language). Professor Mari, l'assistante intégrée, te fait faire le tour des grandes parties de l'application. Sers-toi de ce guide pour passer la visite, la revoir ou voir ce que présente chaque étape.
 
 ## Revoir le tutoriel
 

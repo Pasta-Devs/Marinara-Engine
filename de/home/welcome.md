@@ -19,7 +19,18 @@ Hast du noch kein Konto, öffnet sich zuerst das Fenster zum Hinzufügen eines K
 
 Eine Online-KI bringt Marinara nicht mit. Die meisten verbinden sich mit einem Online-Dienst. Du kannst auch das **Built-in model** herunterladen, ein kleines Modell, das ohne API-Key auf deinem Computer läuft. Es eignet sich für leichte Hilfsaufgaben, nicht für deinen Haupt-Chat. Siehe [Eingebautes Modell einrichten](../connections/local-model.md).
 
-Beim ersten Öffnen von Marinara startet eine kurze geführte Tour. Siehe [Das Tutorial beim ersten Start](tutorial.md). Hängst du bei einem Schritt fest? Frag Professor Mari, die eingebaute Assistentin: [Professor Mari, deine Assistentin in der App](professor-mari.md).
+Beim ersten Öffnen fragt Marinara nach deiner Sprache. Danach startet eine kurze geführte Tour. Siehe [Das Tutorial beim ersten Start](tutorial.md). Hängst du bei einem Schritt fest? Frag Professor Mari, die eingebaute Assistentin: [Professor Mari, deine Assistentin in der App](professor-mari.md).
+
+<a id="choose-your-language"></a>
+
+### Deine Sprache wählen
+
+Eine neue Installation zeigt zuerst die Sprachen, jede mit ihrem eigenen Namen. Gibt es Marinara in der Sprache deines Geräts, ist sie schon ausgewählt.
+
+1. Wähl eine Sprache.
+2. Klick auf **Continue** (Weiter). Jede Sprache außer Englisch wird einmal heruntergeladen, dieser Schritt braucht also eine Internetverbindung.
+
+Schlägt der Download fehl, klick auf **Try again** (erneut versuchen) oder auf **Continue in English** (auf Englisch weitermachen). Du kannst die Sprache später unter **Settings → General → App Behavior → Language** ändern.
 
 ## Der Home-Bildschirm im Überblick
 

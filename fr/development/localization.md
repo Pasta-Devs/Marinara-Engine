@@ -7,7 +7,7 @@ fichiers et les valeurs machine enregistrées.
 L'anglais est la langue de référence et le repli au moment de l'exécution. Quand une traduction communautaire manque,
 l'interface affiche donc le texte anglais plutôt qu'une clé de traduction ou un contrôle vide.
 
-La langue de l'interface se choisit dans **Paramètres → Général → Comportement de l'application → Langue**. Ce choix change les contrôles et les explications de Marinara, pas les prompts, le contenu que tu as écrit ni les messages des chats. Choisir une langue autre que l'anglais télécharge son pack si nécessaire. **Actualiser le pack de langue** récupère les nouvelles traductions. Les packs téléchargés sont conservés dans `DATA_DIR/ui-packs` et fonctionnent hors ligne. Un échec de téléchargement laisse la langue actuelle et le pack installé inchangés. Aucun pack n'est téléchargé automatiquement au démarrage ou lors d'une mise à jour.
+La langue de l'interface se choisit dans **Paramètres → Général → Comportement de l'application → Langue**. Une nouvelle installation la demande aussi une fois, sur un écran à part avant la visite guidée. Ce choix change les contrôles et les explications de Marinara, pas les prompts, le contenu que tu as écrit ni les messages des chats. Choisir une langue autre que l'anglais télécharge son pack si nécessaire. **Actualiser le pack de langue** récupère les nouvelles traductions. Les packs téléchargés sont conservés dans `DATA_DIR/ui-packs` et fonctionnent hors ligne. Un échec de téléchargement laisse la langue actuelle et le pack installé inchangés. Aucun pack n'est téléchargé automatiquement au démarrage ou lors d'une mise à jour.
 
 ## Langues d'interface prises en charge
 

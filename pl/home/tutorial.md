@@ -1,6 +1,6 @@
 # Samouczek przy pierwszym uruchomieniu
 
-Samouczek to oprowadzenie z przewodnikiem, które uruchamia się przy pierwszym otwarciu aplikacji Marinara Engine. Professor Mari, wbudowana asystentka, oprowadza cię po najważniejszych częściach aplikacji. Ten przewodnik pomoże ci pominąć samouczek, obejrzeć go ponownie albo sprawdzić, co obejmuje każdy krok.
+Samouczek to oprowadzenie z przewodnikiem, które uruchamia się przy pierwszym otwarciu aplikacji Marinara Engine, po [wyborze języka](welcome.md#choose-your-language). Professor Mari, wbudowana asystentka, oprowadza cię po najważniejszych częściach aplikacji. Ten przewodnik pomoże ci pominąć samouczek, obejrzeć go ponownie albo sprawdzić, co obejmuje każdy krok.
 
 ## Ponowne uruchomienie samouczka
 

@@ -8,7 +8,7 @@ Angielski jest podstawowym językiem katalogu i awaryjnym wyborem w czasie dzia�
 tłumaczenia od społeczności, na ekranie pojawia się tekst angielski, a nie klucz tłumaczenia czy pusta kontrolka.
 
 Język interfejsu wybiera się w ustawieniach: **Settings → General → App Behavior → Language** (**Settings** to
-Ustawienia). Ten wybór zmienia kontrolki i teksty pomocy aplikacji Marinara Engine, a nie prompty modeli,
+Ustawienia). Nowa instalacja pyta o niego też raz, na osobnym ekranie przed oprowadzeniem. Ten wybór zmienia kontrolki i teksty pomocy aplikacji Marinara Engine, a nie prompty modeli,
 przygotowane treści ani wiadomości czatu. Wybranie języka innego niż angielski pobiera jego pakiet, jeśli jest potrzebny. **Refresh language pack** (odśwież pakiet językowy) pobiera nowsze tłumaczenia. Pobrane pakiety są przechowywane w `DATA_DIR/ui-packs` i działają offline. Nieudane pobranie nie zmienia bieżącego języka ani zainstalowanego pakietu. Pakiety nigdy nie są pobierane automatycznie podczas uruchamiania ani aktualizacji.
 
 ## Obsługiwane języki interfejsu

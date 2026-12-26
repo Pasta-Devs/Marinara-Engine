@@ -358,8 +358,8 @@
     },
     {
       "path": "development/localization.md",
-      "sha256": "4910114290450378fc22af0f2776a0d40063ed6282db3f107dda5fb9fab1c205",
-      "bytes": 13217
+      "sha256": "9fcd21da6de4b7a47e6c4ee41bc5af084ce827dcbf43d105a31b29906f2acde6",
+      "bytes": 13317
     },
     {
       "path": "development/logging.md",
@@ -548,13 +548,13 @@
     },
     {
       "path": "home/tutorial.md",
-      "sha256": "ed9946babb6cd509607a56e5d991068ac2543a1b6104b967850e30885c17e2c9",
-      "bytes": 5469
+      "sha256": "434ea11cdd7ce9f854e295b4c2050d9e8758b1da67d6f744eaaf7b1da798ecf2",
+      "bytes": 5541
     },
     {
       "path": "home/welcome.md",
-      "sha256": "0405e24ac0829db408b6d8cab7b268b934aa09941bd1df52f80da0eff12b653f",
-      "bytes": 8258
+      "sha256": "c0f7708a38953033be72407a51f963c9a30cb2395645379713ce66aefe59fdd9",
+      "bytes": 8911
     },
     {
       "path": "installation/android-app.md",
@@ -773,8 +773,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "0f5f7c79efd3eafd4a2b87021941fd3b191528a626e16f4a10c5e290319f31c6",
-      "bytes": 21400
+      "sha256": "c00ba3bb9a8f00afc42e1c80493d49771c9a7cf109e04651d98fa83cb9e055df",
+      "bytes": 21453
     }
   ]
 }

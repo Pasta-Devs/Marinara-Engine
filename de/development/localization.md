@@ -7,7 +7,7 @@ Dateipfade und gespeicherte Maschinenwerte.
 Englisch ist das kanonische Locale und zugleich der Fallback zur Laufzeit. Fehlt eine Übersetzung aus der Community,
 erscheint deshalb der englische Text – und nicht ein Schlüsselname oder ein leeres Bedienelement.
 
-Die Oberflächensprache wählst du unter **Einstellungen → Allgemein → App-Verhalten → Sprache**. Die Auswahl wirkt sich auf Marinaras Bedienelemente und Hinweistexte aus, nicht auf
+Die Oberflächensprache wählst du unter **Einstellungen → Allgemein → App-Verhalten → Sprache**. Eine neue Installation fragt außerdem einmal danach, auf einem eigenen Bildschirm vor der Tour. Die Auswahl wirkt sich auf Marinaras Bedienelemente und Hinweistexte aus, nicht auf
 Prompts, selbst verfasste Inhalte oder Chat-Nachrichten. Wählst du eine andere Sprache als Englisch, wird ihr Paket bei Bedarf heruntergeladen. **Refresh language pack** (Sprachpaket aktualisieren) lädt neue Übersetzungen. Heruntergeladene Pakete liegen unter `DATA_DIR/ui-packs` und funktionieren offline. Schlägt der Download fehl, bleiben die aktuelle Sprache und das installierte Paket unverändert. Beim Start oder Update werden Pakete nie automatisch heruntergeladen.
 
 ## Unterstützte Oberflächensprachen

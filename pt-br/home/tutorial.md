@@ -1,6 +1,6 @@
 # O tutorial da primeira vez
 
-O tutorial é um tour guiado que começa na primeira vez que você abre Marinara Engine. A Professor Mari, a assistente que já vem no Marinara, leva você pelas partes principais do aplicativo. Use este guia para pular o tour, assistir a ele de novo ou ver o que cada etapa apresenta.
+O tutorial é um tour guiado que começa na primeira vez que você abre Marinara Engine, depois de [escolher o seu idioma](welcome.md#choose-your-language). A Professor Mari, a assistente que já vem no Marinara, leva você pelas partes principais do aplicativo. Use este guia para pular o tour, assistir a ele de novo ou ver o que cada etapa apresenta.
 
 ## Repita o tutorial
 

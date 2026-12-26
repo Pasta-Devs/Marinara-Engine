@@ -19,7 +19,18 @@ Marinara Engine 是一个用来和 AI 角色聊天、玩角色扮演的应用。
 
 Marinara 不自带在线 AI。多数人会连到在线服务。你也可以下载 **Built-in model**，这是一个在你电脑上运行、不需要 API 密钥的小模型。它适合做轻量的辅助工作，不适合当主力聊天模型。见[内置模型设置](../connections/local-model.md)。
 
-第一次打开 Marinara 时，会开始一段简短的引导。见[首次使用的引导教程](tutorial.md)。哪一步卡住了？问问内置助手 Professor Mari：[Professor Mari，你的应用内助手](professor-mari.md)。
+第一次打开 Marinara 时，它会先问你要用哪种语言，然后开始一段简短的引导。见[首次使用的引导教程](tutorial.md)。哪一步卡住了？问问内置助手 Professor Mari：[Professor Mari，你的应用内助手](professor-mari.md)。
+
+<a id="choose-your-language"></a>
+
+### 选择你的语言
+
+新安装的 Marinara 会先列出各种语言，每种语言都用它自己的名称显示。如果列表里有你设备的语言，它已经选好了。
+
+1. 选一种语言。
+2. 点击 **Continue**(继续)。除英语外，每种语言都要下载一次，所以这一步需要联网。
+
+如果下载失败，点击 **Try again**(重试)，或者点击 **Continue in English**(用英语继续)。以后可以在 **Settings → General → App Behavior → Language** 里更改语言。
 
 ## 主页一览
 
