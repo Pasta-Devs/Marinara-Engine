@@ -17,7 +17,7 @@ export function HomeIntroductionReminder() {
       <button
         type="button"
         onClick={() => setIntroductionStatus("running")}
-        className="flex min-h-11 items-center gap-2 px-4 py-2 hover:bg-[var(--primary)]/10 sm:min-h-9"
+        className="flex min-h-11 items-center gap-2 px-4 py-2 text-left hover:bg-[var(--primary)]/10 sm:min-h-9"
       >
         <GraduationCap size="0.875rem" aria-hidden="true" className="shrink-0" />
         {t("onboarding.introduction.home.goOn")}
