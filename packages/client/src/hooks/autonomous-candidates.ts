@@ -1,6 +1,8 @@
 // The chats whose characters may write first in the background, and when to ask the server for them.
 import type { QueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api-client";
+import { shouldSuppressAutonomousMessages } from "../lib/user-status";
+import { useUIStore } from "../stores/ui.store";
 import { chatListQuery } from "./use-chats";
 
 export interface RawChat {
@@ -46,7 +48,10 @@ export async function pollAutonomousCandidates(
   qc: QueryClient,
   now = performance.now(),
 ): Promise<Array<{ id: string }>> {
-  if (now < askAnywayAt && knowsOfNoCheckIns(qc)) return [];
+  // On Do Not Disturb every tick asks: the server hears of it only from the poll's report for each chat it names, and
+  // would send its own check-in in a chat that another device switched on.
+  const doNotDisturb = shouldSuppressAutonomousMessages(useUIStore.getState().userStatus);
+  if (!doNotDisturb && now < askAnywayAt && knowsOfNoCheckIns(qc)) return [];
   const candidates = await fetchAutonomousCandidates(qc);
   askAnywayAt = candidates.length > 0 ? 0 : now + CANDIDATES_RECHECK_MS;
   return candidates;

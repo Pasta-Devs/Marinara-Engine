@@ -214,7 +214,8 @@ for (const [override, expectedMaxTokens] of [
 
 {
   // #11698: the client polls for check-in candidates every 30 seconds, and asks the server only when a chat it knows of
-  // has check-ins on, when it holds no current list, or every five minutes (another device can turn them on).
+  // has check-ins on, when it holds no current list, every five minutes (another device can turn them on), or on Do Not
+  // Disturb.
   // The client's stores read it as they load.
   const localStorageBefore = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   Object.defineProperty(globalThis, "localStorage", {
@@ -225,6 +226,7 @@ for (const [override, expectedMaxTokens] of [
     await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
   const { api } = await import("../../../packages/client/src/lib/api-client.js");
   const { chatKeys } = await import("../../../packages/client/src/lib/chat-keys.js");
+  const { useUIStore } = await import("../../../packages/client/src/stores/ui.store.js");
   const { pollAutonomousCandidates } = await import("../../../packages/client/src/hooks/autonomous-candidates.js");
 
   const queryClient = new QueryClient();
@@ -277,6 +279,16 @@ for (const [override, expectedMaxTokens] of [
   await queryClient.invalidateQueries({ queryKey: chatKeys.list() });
   assert.deepEqual(await poll(), askedForNone, "a list marked out of date proves nothing");
   queryClient.setQueryData(chatKeys.list(), without);
+
+  // On Do Not Disturb a chat switched on from another device is named at once, so its report keeps the server's own
+  // check-in back.
+  useUIStore.setState({ userStatus: "dnd" });
+  assert.deepEqual(await poll(), askedForNone, "on Do Not Disturb every tick asks");
+  onServer = [{ id: "off" }];
+  assert.deepEqual(await poll(), { ids: ["off"], asked: true }, "and names the chat on the next one");
+  useUIStore.setState({ userStatus: "active" });
+  onServer = [];
+  assert.deepEqual(await poll(), askedForNone);
 
   // Switched on from another device, which this window's list does not show.
   onServer = [{ id: "off" }];

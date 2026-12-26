@@ -201,12 +201,14 @@ const CSS_COLOR_FROM_ANOTHER_RE =
 
 /**
  * Whether a colour or gradient lets nothing behind it show: every colour in it has an alpha of 1. One made from another
- * colour (a variable, a mix) or worked out in it (calc) counts as see-through, since its text does not say.
+ * colour (a variable, a mix) or worked out in it (calc) counts as see-through, since its text does not say. So does one
+ * the browser cannot read (a name half typed): the element keeps the paint it had, which may be see-through.
  */
 export function isOpaqueCssPaint(value: string): boolean {
   const paint = value.trim().toLowerCase();
   if (!paint || CSS_COLOR_FROM_ANOTHER_RE.test(paint)) return false;
   const stops = isCssGradient(paint) ? getCssGradientColorStops(paint, "transparent") : null;
+  if (!CSS.supports(stops ? "background" : "background-color", paint)) return false;
   if (stops) return stops.every(isOpaqueCssPaint);
   const hex = normalizeHexColor(paint);
   if (hex) return hexAlpha(hex) === 1;
