@@ -70,9 +70,9 @@ On: after a reply is successfully saved, Marinara records which lorebook entries
 
 Off: nothing is recorded, and the lorebook editor hides its activation stats.
 
-<a id="recover-deleted-chat-messages"></a>
+<a id="keep-deleted-conversation-messages"></a>
 
-### Keep deleted Conversation messages
+### Recover deleted chat messages
 
 Setting key: `messageTrash`. No environment variable.
 
