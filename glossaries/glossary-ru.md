@@ -1105,3 +1105,9 @@ These are translation choices, not a new native-reader review.
 - `agents/custom-agents.md` has `<a id="what-a-tracker-agent-may-return"></a>` above the new section, because its own list and `roleplay/hud-and-trackers.md` link there.
 
 These are translation choices, not a new native-reader review.
+
+## Read what an agent thought (2026-12-26, #11685)
+
+- `agents/agents-overview.md`: **Agent thoughts** (рассуждения агентов) is the heading in the app's **Injections** tab. The UI pack has no value for it yet. An agent's *thoughts* are **рассуждения**, and one *call* of an agent to its model is **вызов**.
+
+These are translation choices, not a new native-reader review.
