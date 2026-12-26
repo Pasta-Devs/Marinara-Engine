@@ -209,7 +209,16 @@ console.log("game-gm-thinking-leak regression passed");
   {
     const withCommand =
       '**Reviewing the response**\n\nI\'ve checked the narration.\n[world: days="1"]\n\nA day passes.';
-    assert.ok(extractLeadingGmPlanning(withCommand).content.includes("[world:"), "a command under it stays");
+    assert.deepEqual(
+      extractLeadingGmPlanning(withCommand),
+      {
+        content: '[world: days="1"]\n\nA day passes.',
+        planning: "**Reviewing the response**\n\nI've checked the narration.",
+      },
+      "a command under it stays with the turn, the summary is lifted",
+    );
+    const quoted = '**Reviewing the response**\n\nI\'ve checked the narration against "use present tense".';
+    assert.deepEqual(extractLeadingGmPlanning(quoted), { content: "", planning: quoted }, "a quoted instruction in it");
   }
   const crafting = "I am crafting the response to the player in the requested narrative format.";
   assert.deepEqual(extractLeadingGmPlanning(crafting), { content: "", planning: crafting }, "the reply's own writing");
