@@ -53,6 +53,10 @@ export function extractLeadingGmPlanning(text: string): LeadingPlanningExtractio
 
 /** A thought summary's bold title, always a doing: "**Analyzing current time and setting**". */
 const THOUGHT_TITLE = /^\s*\*\*\p{Lu}\p{L}+ing\b[^*\n\]"“”]{0,90}\*\*\s*$/u;
+/** The doings a thought summary's title names ("**Analyzing current time**", "**Navigating final roadside combat**"):
+ *  the desk's, never a scene's ("**Watching the Gate**", "**Running for Home**"). */
+const DESK_TITLE =
+  /^\s*\*\*(?:analy[sz]|assess|plann|recalculat|calculat|navigat|review|evaluat|determin|consider|draft|craft|refin|structur|finali[sz]|outlin|defin|establish|formulat|verify|check|confirm|integrat|synthesi[sz]|construct|prioriti[sz]|balanc|decid|interpret|examin|process|prepar|organi[sz]|incorporat|map|focus|ensur|build)ing\b/i;
 /** Words ending in -ing that name a thing, a time or a place, which a scene's own title opens with ("**Evening**"). */
 const ING_NOUN =
   /^\s*\*\*(?:morning|evening|spring|king|ring|thing|nothing|something|everything|anything|wedding|building|ceiling|clearing|landing|offering|feeling|beginning|ending|gathering|meeting|crossing|opening|string|wing|sting|darling|duckling|sibling|lightning|dwelling|lodging|stocking|awning|railing|evensong|herring|pudding|bunting|sapling|inkling|hireling|underling|viking|ling|ming|beijing|nanjing|chongqing|harbin)\b/i;
@@ -89,7 +93,7 @@ function extractThoughtSummary(text: string): LeadingPlanningExtraction {
   while (at < paragraphs.length) {
     // The title may share its paragraph with the first line under it.
     const [title = "", ...under] = (paragraphs[at] ?? "").split("\n");
-    if (!THOUGHT_TITLE.test(title)) break;
+    if (!THOUGHT_TITLE.test(title) || !DESK_TITLE.test(title)) break;
     // "**Evening**" names a time; "**Building the response**" over a paragraph about the writing is a doing.
     const body = under.join("").trim() ? under.join(" ") : (paragraphs[at + 2] ?? "");
     if (ING_NOUN.test(title) && !DESK_WORDS.test(`${title} ${body}`)) break;

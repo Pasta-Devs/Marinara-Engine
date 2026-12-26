@@ -214,6 +214,7 @@ console.log("game-gm-thinking-leak regression passed");
     "I am checking the horses when the bell rings.\n\nThe yard falls quiet.",
     "**Evening**\n\nI am alone in the courtyard.",
     "**Running for Home**\n\nI am running toward the gate.",
+    "**Watching the Gate**\n\nI am tracking the guard through the courtyard.",
     "**Morning in Longling**\n\nI am checking the horses before the others wake.",
     "I am checking the guard's instructions before opening the gate.",
   ])
