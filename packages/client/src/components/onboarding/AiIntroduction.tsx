@@ -1,13 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type RefObject,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
@@ -51,7 +42,8 @@ import { useChatStore } from "../../stores/chat.store";
 import { isMobileShellViewport, useUIStore } from "../../stores/ui.store";
 import {
   getPhoneLayout,
-  getRingRect,
+  getPointingSprite,
+  getRingStyle,
   getTutorialTopOffset,
   PHONE_CARD_CLASS,
   TUTORIAL_CARD_CLASS,
@@ -88,20 +80,6 @@ const LAYER_CLASS = "mari-chrome-token-scope pointer-events-none fixed inset-0 z
 const SIDE_MARI_X = 44;
 const CHOICE_BUTTON_CLASS =
   "flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] px-4 py-2 text-sm font-semibold text-[var(--marinara-chat-chrome-button-text-active)] shadow-sm transition-all hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] active:scale-[0.98]";
-
-function getRingStyle(rect: Box): CSSProperties {
-  return {
-    ...getRingRect(rect),
-    boxShadow: "0 0 16px 4px color-mix(in srgb, var(--marinara-chat-chrome-focus-ring) 40%, transparent)",
-  };
-}
-
-function getPointingSprite(control: Box, stand: { x: number; top: number; width: number }) {
-  const offset = control.left + control.width / 2 - stand.x;
-  const flip = offset > 0;
-  const beside = Math.abs(offset) > stand.width / 2 && control.top + control.height > stand.top;
-  return { pose: beside ? "point-middle" : control.top <= stand.top ? "point-up" : "point-down", flip } as const;
-}
 
 function save(aiIntroduction: IntroductionState) {
   useUIStore.setState({ aiIntroduction });
@@ -586,7 +564,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
           data-component="AiIntroduction.Spotlight"
           // The tour's ring with its phone outline at every size: here the person has to find the control and press it.
           className="pointer-events-none fixed animate-pulse rounded-xl outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]"
-          style={getRingStyle(ring)}
+          style={getRingStyle(ring, isMobileShellViewport())}
         />
       ))}
       <motion.div

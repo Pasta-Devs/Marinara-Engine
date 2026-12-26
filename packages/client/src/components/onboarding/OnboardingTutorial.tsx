@@ -43,6 +43,12 @@ import { docsKeys } from "../../hooks/use-docs";
 
 type TourPanel = "characters" | "lorebooks" | "presets" | "connections" | "agents" | "personas" | "settings";
 
+/** Her pointing poses point to the picture's left, or its right with `flip`. */
+interface MariSprite {
+  pose: MariPose;
+  flip?: boolean;
+}
+
 interface TourStep {
   /** data-tour attribute value of the element to highlight, or null for centered modal */
   target: string | null;
@@ -69,8 +75,8 @@ interface TourStep {
   settingsTab?: string;
   /** Render the documentation-language picker inside this step's card */
   docsLanguagePicker?: boolean;
-  /** Professor Mari sprite to display */
-  sprite?: { pose: MariPose; flip?: boolean };
+  /** Professor Mari as a computer shows her, and any screen without the step's control (see getMariSprite) */
+  sprite?: MariSprite;
   /** Body used instead of bodyKey in the phone shell (for Float, also in a narrow window or with Chats already floating; for Chats, only when its button is in the bar's menu, which the text explains) */
   phoneBodyKey?: string;
 }
@@ -263,6 +269,11 @@ interface SpotlightRect extends Rect {
 }
 
 const PAD = 8; // px padding around the spotlight cutout
+/** On a phone or tablet the ring keeps this far from the screen's edges: the menu button stands no farther in. */
+const RING_EDGE = 2;
+/** How far the glow reaches past the ring: its blur and its spread. */
+const GLOW_BLUR = 16;
+const GLOW_SPREAD = 4;
 const MOBILE_BREAKPOINT = 640;
 const TOPBAR_FALLBACK_HEIGHT = 48;
 const TUTORIAL_TOP_GAP = 12;
@@ -272,6 +283,8 @@ const SIDEWAYS_PHONE_HEIGHT = 480;
 /** The height a phone's card takes with its text and buttons in view. */
 const PHONE_CARD_ROOM = 400;
 const PHONE_CARD_GAP = 8;
+/** From the left of a sideways phone's card to the middle of Mari, who stands beside the text there. */
+const SIDEWAYS_MARI_X = 40;
 /** After this many frames without a move, a phone looks for one less often. */
 const PHONE_STILL_FRAMES = 30;
 const PHONE_STILL_CHECK_MS = 250;
@@ -323,16 +336,36 @@ function getSpotlightRect(target: string): SpotlightRect | null {
   return (standIn && getTargetRect(standIn)) || own;
 }
 
-/** The ring around a highlighted element. On a phone or tablet it ends where the top bar does, clear of the notch. */
-export function getRingRect(rect: Rect): Rect {
-  const bar = isMobileShellViewport()
-    ? document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect()
-    : undefined;
-  const limits = bar && bar.width > 0 ? bar : { top: -Infinity, left: -Infinity, right: Infinity };
-  const top = Math.max(limits.top, rect.top - PAD);
-  const left = Math.max(limits.left, rect.left - PAD);
-  const right = Math.min(limits.right, rect.left + rect.width + PAD);
-  return { top, left, width: right - left, height: rect.top + rect.height + PAD - top };
+/**
+ * The ring around a highlighted element, and its glow. On a phone or tablet the ring stays inside the top bar's edges,
+ * which are clear of the notch, and the glow reaches no further than the nearest edge of the screen.
+ */
+export function getRingStyle(rect: Rect, mobileShell: boolean): React.CSSProperties {
+  let top = rect.top - PAD;
+  let left = rect.left - PAD;
+  let right = rect.left + rect.width + PAD;
+  let bottom = rect.top + rect.height + PAD;
+  let glow = 1;
+  if (mobileShell) {
+    const bar = document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect();
+    const screenRight = getViewportWidth();
+    const screenBottom = getViewportHeight();
+    const limits = bar && bar.width > 0 ? bar : { top: 0, left: 0, right: screenRight };
+    top = Math.max(limits.top + RING_EDGE, top);
+    left = Math.max(limits.left + RING_EDGE, left);
+    right = Math.min(limits.right - RING_EDGE, right);
+    bottom = Math.min(screenBottom - RING_EDGE, bottom);
+    const room = Math.min(top, left, screenRight - right, screenBottom - bottom);
+    glow = clampNumber(room / (GLOW_BLUR + GLOW_SPREAD), 0, 1);
+  }
+  return {
+    top,
+    left,
+    // A control can still be sliding in from off the screen.
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top),
+    boxShadow: `0 0 ${GLOW_BLUR * glow}px ${GLOW_SPREAD * glow}px color-mix(in srgb, var(--marinara-chat-chrome-focus-ring) 40%, transparent)`,
+  };
 }
 
 function spotlightRectsMatch(previous: readonly SpotlightRect[], next: readonly SpotlightRect[]): boolean {
@@ -424,18 +457,52 @@ interface TourSidebar {
   width: number;
 }
 
+/** The card, to aim Mari from: the middle of her picture, and the card's top edge and width. */
+interface MariStand {
+  x: number;
+  top: number;
+  width: number;
+}
+
+/** Where Mari stands in the centered card, whose top edge is `top`. */
+function getCenteredStand(top: number, sideways: boolean): MariStand {
+  const viewportWidth = getViewportWidth();
+  const width = Math.min(sideways ? 560 : 380, viewportWidth - 32);
+  return { x: sideways ? (viewportWidth - width) / 2 + SIDEWAYS_MARI_X : viewportWidth / 2, top, width };
+}
+
+/** The pose that points from the card at a control above, below or beside it. */
+export function getPointingSprite(control: Rect, stand: MariStand): MariSprite {
+  // Rounded, so that a fraction of a pixel does not turn her on some phones.
+  const offset = Math.round(control.left + control.width / 2 - stand.x);
+  const flip = offset > 0;
+  if (Math.abs(offset) > stand.width / 2 && control.top + control.height > stand.top) {
+    return { pose: "point-middle", flip };
+  }
+  // Over or under the middle third of the card, straight up or down is nearer than the slanted poses.
+  const straight = Math.abs(offset) < stand.width / 6;
+  if (control.top <= stand.top) return { pose: straight ? "point-straight-up" : "point-up", flip };
+  return { pose: straight ? "point-straight-down" : "point-down", flip };
+}
+
 /**
- * Mari points toward what the step shows. Point-up unflipped points up-left and point-middle left. The top-bar buttons
- * are on the side Sidebar side names (`barSide`), on every device, and the card hangs from them toward the chat; Chats'
- * mode tabs and Float button are inside the docked sidebar and the card sits beside it. Without a docked sidebar (a
- * tablet's sheet) the other steps keep their own flip.
+ * Mari as the card shows her. On a computer she has the step's own pose, which was chosen for its layout: the top-bar
+ * buttons are on the side Sidebar side names, with the card hanging from them toward the chat, and Chats' mode tabs and
+ * Float button are inside the docked sidebar, with the card beside it. Without a docked sidebar (a phone or tablet) the
+ * card goes where there is room, so she points at the control from there.
  */
-function spriteFlipFor(step: TourStep, sidebar: TourSidebar | null, barSide: SidebarSide): boolean {
-  if (isTopbarTourTarget(step.target)) return barSide !== "left";
-  const flip = step.sprite?.flip ?? false;
-  if (!sidebar) return flip;
-  if (isInChatsTourTarget(step.target)) return sidebar.side === "right";
-  return flip;
+function getMariSprite(
+  step: TourStep,
+  sidebar: TourSidebar | null,
+  control: SpotlightRect | null,
+  stand: MariStand,
+): MariSprite | undefined {
+  if (!step.sprite || (!sidebar && !control)) return step.sprite;
+  if (!sidebar) return getPointingSprite(control!, stand);
+  // Home's bookmark button is at the left of its tabs, where an unflipped Mari points.
+  if (control?.target === "home-bookmarks") return { ...step.sprite, flip: false };
+  const atSidebar = isTopbarTourTarget(step.target) || isInChatsTourTarget(step.target);
+  return atSidebar ? { ...step.sprite, flip: sidebar.side === "right" } : step.sprite;
 }
 
 function computeTooltipStyle(
@@ -443,7 +510,7 @@ function computeTooltipStyle(
   step: TourStep,
   sidebar: TourSidebar | null,
   barSide: SidebarSide,
-): React.CSSProperties {
+): React.CSSProperties & { top: number; left: number; width: number } {
   const vw = getViewportWidth();
   const vh = getViewportHeight();
   const isMobile = vw < MOBILE_BREAKPOINT;
@@ -596,7 +663,7 @@ function TourCardContent({
   onSkip,
   pressedRef,
   pickerSlot,
-  flipSprite,
+  sprite,
   menuHighlighted,
   sideways,
 }: {
@@ -608,8 +675,7 @@ function TourCardContent({
   onSkip: () => void;
   /** The button that led to this step; it went with its card, and the focus with it. */
   pressedRef: RefObject<"back" | "next" | null>;
-  /** Mari faces what the step shows (spriteFlipFor). */
-  flipSprite: boolean;
+  sprite?: MariSprite;
   /** The step's button is in the top bar's menu, whose button is highlighted instead. */
   menuHighlighted: boolean;
   /** A phone turned sideways: Mari stands beside the text, not above it, so the card fits. */
@@ -647,14 +713,14 @@ function TourCardContent({
   return (
     <>
       {/* Professor Mari sprite */}
-      {currentStep.sprite && (
+      {sprite && (
         <div className={sideways ? "float-left mr-4" : "mb-2 flex justify-center"}>
           <img
-            src={poses[currentStep.sprite.pose]}
-            {...mariImgLoading(MARI_ASSET_TIER.poses[currentStep.sprite.pose])}
+            src={poses[sprite.pose]}
+            {...mariImgLoading(MARI_ASSET_TIER.poses[sprite.pose])}
             alt={localizeUi("ui.onboarding.tourcardcontent.professorMari")}
             className="h-32 max-h-[15vh] w-auto object-contain drop-shadow-lg [image-rendering:pixelated]"
-            style={flipSprite ? { transform: "scaleX(-1)" } : undefined}
+            style={sprite.flip ? { transform: "scaleX(-1)" } : undefined}
             draggable={false}
           />
         </div>
@@ -967,8 +1033,11 @@ function OnboardingTutorialInner() {
   const centeredCardMaxHeight = Math.max(0, getViewportHeight() - centeredTopOffset - 16);
   const cardMargin = getPhoneCardMargin(phoneLayout ? spotlightRects : []);
   const menuHighlighted = targetRect?.target === "topbar-more";
-  // The phone's bookmark button is at the left of Home's tabs, where an unflipped Mari points.
-  const flipSprite = !bookmarksHighlighted && spriteFlipFor(currentStep, tourSidebar, sidebarSide);
+  const tooltipStyle = isCentered ? null : computeTooltipStyle(targetRect!, currentStep, tourSidebar, sidebarSide);
+  const stand = tooltipStyle
+    ? { x: tooltipStyle.left + tooltipStyle.width / 2, top: tooltipStyle.top, width: tooltipStyle.width }
+    : getCenteredStand(centeredTopOffset + cardMargin.marginTop, phoneLayout === "sideways");
+  const sprite = getMariSprite(currentStep, tourSidebar, targetRect, stand);
   const dialogLabel = resolveTourStepTitle(currentStep, localizeUi, localize);
 
   const pickerSlot = currentStep.docsLanguagePicker ? (
@@ -1016,12 +1085,9 @@ function OnboardingTutorialInner() {
           className={cn(
             "pointer-events-none visible fixed animate-pulse rounded-xl ring-2 ring-[var(--marinara-chat-chrome-focus-ring)]",
             // The pulse rests on a touch screen, and the glow alone is too faint to find there.
-            phoneLayout && "outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]",
+            !tourSidebar && "outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]",
           )}
-          style={{
-            ...getRingRect(rect),
-            boxShadow: "0 0 16px 4px color-mix(in srgb, var(--marinara-chat-chrome-focus-ring) 40%, transparent)",
-          }}
+          style={getRingStyle(rect, !tourSidebar)}
         />
       ))}
 
@@ -1047,7 +1113,7 @@ function OnboardingTutorialInner() {
               data-component="OnboardingTutorial.Card"
               style={{
                 ...cardMargin,
-                width: Math.min(phoneLayout === "sideways" ? 560 : 380, getViewportWidth() - 32),
+                width: stand.width,
                 maxHeight: `min(${centeredCardMaxHeight}px, calc(100% - ${cardMargin.marginTop + cardMargin.marginBottom}px))`,
               }}
             >
@@ -1060,7 +1126,7 @@ function OnboardingTutorialInner() {
                 onSkip={finish}
                 pressedRef={pressedRef}
                 pickerSlot={pickerSlot}
-                flipSprite={flipSprite}
+                sprite={sprite}
                 menuHighlighted={menuHighlighted}
                 sideways={phoneLayout === "sideways"}
               />
@@ -1081,7 +1147,7 @@ function OnboardingTutorialInner() {
             onKeyDown={handleTutorialKeyDown}
             aria-label={dialogLabel}
             data-component="OnboardingTutorial.Card"
-            style={computeTooltipStyle(targetRect!, currentStep, tourSidebar, sidebarSide)}
+            style={tooltipStyle!}
           >
             <TourCardContent
               step={step}
@@ -1092,7 +1158,7 @@ function OnboardingTutorialInner() {
               onSkip={finish}
               pressedRef={pressedRef}
               pickerSlot={pickerSlot}
-              flipSprite={flipSprite}
+              sprite={sprite}
               menuHighlighted={menuHighlighted}
               sideways={phoneLayout === "sideways"}
             />
