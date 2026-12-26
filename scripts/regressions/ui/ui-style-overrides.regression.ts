@@ -273,6 +273,13 @@ assert.deepEqual(paintSrgbColor([10, 20, 30], "rgba(0, 0, 0, 0)"), [10, 20, 30],
 for (const unread of ["garbage", "#ff000080", ""]) assert.deepEqual(paintSrgbColor([10, 20, 30], unread), [10, 20, 30]);
 
 // The tracker panel blurs the scene behind it only while its colour lets some of it show (#11698).
+// Node has no CSS object. A browser answers false for these: it drops them, and the panel keeps the colour before.
+const unreadablePaints = ["none", "center", "gren", "rgb()", "rgb(1 2)", "linear-gradient(#000, gren)"];
+const cssBefore = Object.getOwnPropertyDescriptor(globalThis, "CSS");
+Object.defineProperty(globalThis, "CSS", {
+  configurable: true,
+  value: { supports: (_property: string, paint: string) => !unreadablePaints.includes(paint) },
+});
 for (const paint of [
   "#09090b",
   "#FFF",
@@ -304,8 +311,11 @@ for (const paint of [
   "rgb(from #112233 r g b / 0.4)",
   "rgb(calc(255 / 2) 0 0 / .5)",
   "",
+  ...unreadablePaints,
 ])
   assert.equal(isOpaqueCssPaint(paint), false, `${paint || "no colour"} counts as see-through`);
+if (cssBefore) Object.defineProperty(globalThis, "CSS", cssBefore);
+else Reflect.deleteProperty(globalThis, "CSS");
 assert.equal(
   sanitizeAppCss(buildUiStyleOverridesCss({ "top-bar": { background: "#11223380" } })),
   ':root [data-component="TopBar"]{background:#11223380!important}',

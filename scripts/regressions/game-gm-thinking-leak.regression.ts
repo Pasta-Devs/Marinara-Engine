@@ -251,6 +251,68 @@ console.log("game-gm-thinking-leak regression passed");
         { content: "The gate opens.", planning: asking.slice(0, asking.lastIndexOf("\n\n")) },
         "an example's own quotes are no quoted line",
       );
+      // Examples in a quotation or a code fence stay in the planning (#11746).
+      for (const kept of [
+        '**Reviewing the response**\n\nI am checking the narration: "Do not emit [world: days="1"] because no time passed."\n\nThe gate opens.',
+        '**Reviewing the response**\n\nI am checking the command syntax:\n```\n[world: days="1"]\n```\n\nThe gate opens.',
+        "**Reviewing the response**\n\nI am checking the narration: don't emit '[world: days=\"1\"]' when no time passed.\n\nThe gate opens.",
+        '**Reviewing the response**\n\nI am checking the narration: never ‘[world: days="1"]’ here.\n\nThe gate opens.',
+      ])
+        assert.deepEqual(
+          extractLeadingGmPlanning(kept),
+          { content: "The gate opens.", planning: kept.slice(0, kept.lastIndexOf("\n\n")) },
+          "a quoted or fenced example doesn't run",
+        );
+      // A live tag right after a closing quote still runs.
+      assert.equal(
+        extractLeadingGmPlanning(
+          '**Reviewing the response**\n\nI\'ve checked the narration. "Stay close,"[world: days="1"]\n\nThe gate opens.',
+        ).content,
+        '[world: days="1"]\n\nThe gate opens.',
+        "a tag after a closing quote is live",
+      );
+      // An apostrophe inside a word is no quotation mark.
+      assert.equal(
+        extractLeadingGmPlanning(
+          "**Reviewing the response**\n\nI am checking the guard's route, so don't stop [world: days=\"1\"]\n\nThe gate opens.",
+        ).content,
+        '[world: days="1"]\n\nThe gate opens.',
+        "a tag after a contraction is live",
+      );
+      // A quotation wrapped onto the next line still closes there; a longer fence isn't closed by a shorter one.
+      for (const live of [
+        '**Reviewing the response**\n\nI am checking the narration: "Stay\nclose," [world: days="1"]\n\nThe gate opens.',
+        '**Reviewing the response**\n\nI am checking the command syntax:\n````\n```\n````\n[world: days="1"]\n\nThe gate opens.',
+        "**Reviewing the response**\n\nI am checking the narration. [world: days='1' note='6\" blade']\n\nThe gate opens.",
+      ])
+        assert.equal(
+          extractLeadingGmPlanning(live).content,
+          `${live.slice(live.lastIndexOf("["), live.lastIndexOf("]") + 1)}\n\nThe gate opens.`,
+          "the live tag after a wrapped quote, a closed fence or in single-quoted values runs",
+        );
+      // A JSON argument with a closing bracket inside a string is kept whole.
+      assert.equal(
+        extractLeadingGmPlanning(
+          '**Assessing the route**\n\nI am weighing the next beat. [ledger: {"note": "paid [in full]", "amount": 3}]\n\nA day passes.',
+        ).content,
+        '[ledger: {"note": "paid [in full]", "amount": 3}]\n\nA day passes.',
+        "a bracket inside a JSON string doesn't end the tag",
+      );
+      // A first-person story paragraph after a summary is the story beginning.
+      for (const [story, planning] of [
+        [
+          "**Assessing the route**\n\nI am weighing the next beat.\n\nI am running toward the gate.\n\nThe gate opens.",
+          "**Assessing the route**\n\nI am weighing the next beat.",
+        ],
+        [
+          "I am verifying the exact syntax for our resource adjustments.\n\nI am running toward the gate.",
+          "I am verifying the exact syntax for our resource adjustments.",
+        ],
+      ] as const) {
+        const out = extractLeadingGmPlanning(story);
+        assert.equal(out.planning, planning, "only the summary is lifted");
+        assert.ok(out.content.startsWith("I am running toward the gate."), "the story stays");
+      }
     }
     assert.deepEqual(
       extractLeadingGmPlanning(

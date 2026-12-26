@@ -751,6 +751,70 @@ try {
         }),
       false,
     );
+    // A guest learns why a Game turn told no story, and that a hidden turn told nothing (#11746).
+    const now = new Date().toISOString();
+    const told = projectRoomSnapshot({
+      room: closed,
+      chat: { name: "x", mode: "game" },
+      selfId: guestPlayer.id,
+      connected: new Set(),
+      messages: [
+        {
+          id: "cut_reply",
+          role: "assistant",
+          characterId: null,
+          content: "The gate",
+          extra: { gameBrokenTurn: "cut" },
+          createdAt: now,
+        },
+        {
+          id: "anchor_t",
+          role: "assistant",
+          characterId: null,
+          content: "",
+          extra: { hiddenFromUser: true, commandOnly: true, gameBrokenTurn: "wordless", hiddenNote: "secret" },
+          createdAt: now,
+        },
+        {
+          id: "anchor_u",
+          role: "assistant",
+          characterId: null,
+          content: "",
+          extra: { hiddenFromUser: true, commandOnly: true },
+          createdAt: now,
+        },
+      ],
+    });
+    assert.ok(multiplayerSnapshotSchema.safeParse(told).success);
+    assert.deepEqual(
+      told.messages.map((m) => [m.id, m.kind, m.brokenTurn ?? m.event?.type ?? null, m.text]),
+      [
+        ["cut_reply", "assistant", "cut", "The gate"],
+        ["anchor_t", "event", "wordless-turn", ""],
+      ],
+    );
+    // Regenerating that hidden turn clears its old notice when the new try didn't stop while thinking.
+    const { saveHiddenCommandAnchor } =
+      await import("../../../packages/server/src/routes/generate/hidden-command-anchor.js");
+    const anchorInput = {
+      chatId: game.id,
+      targetCharId: null,
+      sceneRequest: null,
+      conversationCommandContent: null,
+      encryptedReasoningItems: undefined,
+    };
+    const first = await saveHiddenCommandAnchor(chats, { ...anchorInput, gameBrokenTurn: "wordless" });
+    assert.ok(first?.id);
+    const readExtra = async () => JSON.parse(String((await chats.getMessage(first.id))?.extra ?? "{}"));
+    assert.equal((await readExtra()).gameBrokenTurn, "wordless");
+    // The room reads that hidden anchor; other previews still leave it out.
+    const previewIds = async (wordlessAnchors: boolean) =>
+      (await chats.listMessagePreviews(game.id, 50, { wordlessAnchors })).map((row) => row.id);
+    assert.ok((await previewIds(true)).includes(first.id));
+    assert.ok(!(await previewIds(false)).includes(first.id));
+    await saveHiddenCommandAnchor(chats, { ...anchorInput, regenerateMessageId: first.id });
+    assert.equal((await readExtra()).gameBrokenTurn ?? null, null, "a regenerated turn drops the old notice");
+    assert.ok(!(await previewIds(true)).includes(first.id));
   }
 
   // ── Wiring ──
