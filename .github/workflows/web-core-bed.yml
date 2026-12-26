@@ -81,7 +81,7 @@ jobs:
     name: on-device-core ${{ matrix.project }} ${{ matrix.part.name }}
     needs: playwright-version
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 16
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-resolute
       options: --user 1001 --ipc=host
@@ -89,17 +89,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, webkit]
+        # The longest first: when runners are short, jobs start in this order.
+        project: [webkit, chromium]
         part:
+          - name: client-on-tablet
+            tests: phone-client.bed.ts --grep client.on.a.tablet
           - name: connect-screen
             tests: connect-screen.bed.ts
           - name: device-core
             tests: device-core.bed.ts package-server.bed.ts image-previews.bed.ts
           - name: client-on-phone
             tests: phone-client.bed.ts --grep client.on.a.phone
-          - name: client-on-tablet
-            tests: phone-client.bed.ts --grep client.on.a.tablet
-          # The rest of that file: a computer's client, and the agents a phone cannot run.
+          # What is left of that file: a computer's client, and the agents a phone cannot run.
           - name: client-rest
             tests: phone-client.bed.ts --grep-invert client.on.a
 
