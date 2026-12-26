@@ -13,7 +13,6 @@ import {
   type FeatureSwitchName,
 } from "@marinara-engine/shared";
 import { readEnvFlagOverride } from "../../config/runtime-config.js";
-import { logger } from "../../lib/logger.js";
 
 /**
  * Switches an operator can pin from the environment. When the variable is set it wins, both on
@@ -26,30 +25,6 @@ export const FEATURE_ENV_FLAG_OVERRIDES: Partial<Record<FeatureSwitchName, strin
 };
 
 let cached: FeatureSettings = {};
-const changeListeners = new Set<() => void>();
-
-/**
- * Run `listener` after every change that can flip a switch: a save, a key removal, a raw row
- * write picked up by reloadFeatureSettingsIfTouched, or a `.env` reload (env overrides). Services
- * that must start or stop something at once subscribe here. Returns the unsubscribe function.
- */
-export function onFeatureSettingsChange(listener: () => void): () => void {
-  changeListeners.add(listener);
-  return () => {
-    changeListeners.delete(listener);
-  };
-}
-
-/** Tell the listeners the effective switches may have changed. A throwing listener never breaks the writer. */
-export function notifyFeatureSettingsChange(): void {
-  for (const listener of [...changeListeners]) {
-    try {
-      listener();
-    } catch (err) {
-      logger.warn({ err, event: "feature_settings.change" }, "[features] A feature switch listener failed");
-    }
-  }
-}
 
 /** Replace the cache from a stored JSON string (null = key removed). Bad JSON falls back to defaults. */
 export function applyFeatureSettingsValue(value: string | null): FeatureSettings {
@@ -62,7 +37,6 @@ export function applyFeatureSettingsValue(value: string | null): FeatureSettings
     }
   }
   cached = normalizeFeatureSettings(parsed);
-  notifyFeatureSettingsChange();
   return cached;
 }
 
@@ -125,10 +99,9 @@ export function featureSettingsResponse(): FeatureSettingsResponse {
   };
 }
 
-/** Tests only. Also notifies the change listeners, like a save would. */
+/** Tests only. */
 export function resetFeatureSettingsForTests(settings: FeatureSettings = {}): void {
   cached = normalizeFeatureSettings(settings);
-  notifyFeatureSettingsChange();
 }
 
 /**

@@ -27,13 +27,8 @@ const { createConnectionsStorage } = await import("../../packages/server/src/ser
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createGalleryStorage } = await import("../../packages/server/src/services/storage/gallery.storage.js");
 const { formatRecentVideoContext } = await import("../../packages/server/src/services/video/prompt-context.js");
-const {
-  appendSentMediaNotes,
-  appendSentSelfieNotes,
-  appendUserMediaNotes,
-  formatSentPictureNotes,
-  formatSentVideoNotes,
-} = await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
+const { appendSentMediaNotes, appendUserMediaNotes, formatSentPictureNotes, formatSentVideoNotes } =
+  await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
 const { characterDataSchema, LOCAL_SIDECAR_CONNECTION_ID } = await import("../../packages/shared/dist/index.js");
 const sharp = requireServer("sharp") as typeof import("sharp").default;
 
@@ -675,7 +670,7 @@ try {
     "[Aster sent a selfie: Aster grins]",
   );
   assert.equal(
-    appendSentSelfieNotes("", [
+    appendUserMediaNotes("", [
       { type: "image/png", filename: "beach.png", data: "data:image/png;base64,AAAA" },
       { type: "image", filename: "selfie_fel_1.png", prompt: "Fel in the rain", characterName: "Fel" },
     ]),

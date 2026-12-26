@@ -33,11 +33,3 @@ export function storyLinkOf(chat: ChatLike | null | undefined): StoryLink | null
 export function storyChatIdOf(chat: ChatLike | null | undefined): string | null {
   return storyLinkOf(chat)?.storyChatId ?? null;
 }
-
-/**
- * True when `chat` is one of the Conversations whose story is `storyChatId`: its linked chat, or a private DM chat that
- * Roleplay opened. A Roleplay reads influences from both.
- */
-export function isStoryChatOf(chat: ChatLike | null | undefined, storyChatId: string): boolean {
-  return storyChatIdOf(chat) === storyChatId;
-}

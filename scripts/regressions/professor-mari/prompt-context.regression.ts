@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PROFESSOR_MARI_ID } from "../../../packages/shared/src/constants/defaults.js";
-import { MARI_ASSISTANT_PROMPT } from "../../../packages/server/src/db/seed-mari.js";
+import { buildMariAssistantPrompt } from "../../../packages/server/src/db/seed-mari.js";
 import { PROFESSOR_MARI_ASSISTANT_AGENT_CATALOG_KNOWLEDGE as PROFESSOR_MARI_AGENT_CATALOG_KNOWLEDGE } from "../../../packages/server/src/services/professor-mari/official-agent-knowledge.js";
 import {
   MAX_MARI_AVAILABLE_NAMES_PER_TYPE,
@@ -67,7 +67,7 @@ function makeStores(opts: {
   // teach Mari the idiom, so we pin on the runtime DATA (a character name, a
   // fetched body) never leaking into the stable half — that is the separation
   // that actually matters for cache stability.
-  assert.equal(stablePrompt, MARI_ASSISTANT_PROMPT, "stablePrompt must be exactly MARI_ASSISTANT_PROMPT");
+  assert.equal(stablePrompt, buildMariAssistantPrompt(), "stablePrompt must be exactly the instruction block");
   assert.ok(!stablePrompt.includes(RUNTIME_NAME), "a runtime character name must not appear in the stable half");
   assert.ok(!stablePrompt.includes(RUNTIME_BODY), "fetched data must not appear in the stable half");
   assert.match(volatileContext, /<available_names type="character">/);
@@ -176,7 +176,11 @@ function makeStores(opts: {
     agentCatalogBlock: PROFESSOR_MARI_AGENT_CATALOG_KNOWLEDGE,
     ...makeStores({ throwOnCharsList: true }),
   });
-  assert.equal(thrown.stablePrompt, MARI_ASSISTANT_PROMPT, "a store failure must still yield the instruction block");
+  assert.equal(
+    thrown.stablePrompt,
+    buildMariAssistantPrompt(),
+    "a store failure must still yield the instruction block",
+  );
   assert.equal(thrown.volatileContext, "", "a store failure yields no partial name lists");
 
   const emptyLib = await resolveProfessorMariPromptContext({
