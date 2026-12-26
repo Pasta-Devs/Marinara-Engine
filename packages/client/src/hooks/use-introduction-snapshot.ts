@@ -9,17 +9,19 @@ import { isConnectionFlagTrue } from "../lib/connection-filters";
 import { useChatStore } from "../stores/chat.store";
 import { selectPanelShown, useUIStore } from "../stores/ui.store";
 import { characterKeys } from "./use-characters";
+import { connectionAccountKeys } from "./use-connection-accounts";
 import { connectionKeys } from "./use-connections";
 
 /** What the page itself tells (AiIntroduction reads it where it looks for the card's control). */
 type PageFacts = Pick<IntroductionSnapshot, "typed" | "seen" | "failed">;
-type CacheFacts = Pick<IntroductionSnapshot, "connections" | "characters" | "conversations"> & {
+type CacheFacts = Pick<IntroductionSnapshot, "connections" | "anyAccount" | "characters" | "conversations"> & {
   chat: { mode: string | null; hasCharacter: boolean; hasPersona: boolean; said: boolean } | null;
 };
 
 /** Reads what the app has loaded already. Never asks the server for anything, and never reads a connection's key. */
 function readCache(queryClient: QueryClient, chatId: string | null): CacheFacts {
   const connections = queryClient.getQueryData<Array<Record<string, unknown>>>(connectionKeys.list());
+  const accounts = queryClient.getQueryData<unknown[]>(connectionAccountKeys.list());
   const characters = queryClient.getQueryData<unknown[]>(characterKeys.list());
   const chats = queryClient.getQueryData<Chat[]>(chatKeys.list());
   const chat = chatId ? queryClient.getQueryData<Chat>(chatKeys.detail(chatId)) : undefined;
@@ -33,6 +35,7 @@ function readCache(queryClient: QueryClient, chatId: string | null): CacheFacts 
         // A server that answers with the model it has loaded can be the Main one without naming a model.
         ready: !!row.model || isConnectionFlagTrue(row.isDefault),
       })),
+    anyAccount: !!connections?.length || !!accounts?.length,
     characters: Array.isArray(characters) ? characters.length : undefined,
     conversations: Array.isArray(chats) && chats.some((row) => row.mode === "conversation" && row.id !== chatId),
     chat: chat

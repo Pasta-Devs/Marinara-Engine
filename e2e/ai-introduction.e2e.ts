@@ -44,6 +44,16 @@ async function openApp(page: Page, ui: UIStateSeed = {}, saved = "") {
   return settings;
 }
 
+const settingsArrived = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        return useUIStore.getState().settingsSyncReady as boolean;
+      }),
+    )
+    .toBe(true);
+
 const savedIntroduction = (settings: { saved: string }) =>
   settings.saved ? (JSON.parse(settings.saved) as { aiIntroduction?: unknown }).aiIntroduction : undefined;
 
@@ -214,10 +224,11 @@ for (const [how, endTour] of [
     await expect(question(page)).toHaveCount(0);
     await expect(page.locator('[data-component="HomeIntroductionReminder"]')).toHaveCount(0);
 
-    // Another browser on the same server knows the answer too.
-    await page.evaluate(() => localStorage.removeItem("marinara-engine-ui-updated-at"));
+    // With its storage cleared this is another browser on the same server, which knows the answer.
+    await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await expect(page.locator('[data-tour="home-hub"]')).toBeVisible();
+    await settingsArrived(page);
+    await expect(page.locator(TOUR)).toHaveCount(0);
     await expect(question(page)).toHaveCount(0);
   });
 }
@@ -245,10 +256,15 @@ test("the chat layout window waits until the question is answered", async ({ pag
   }
 });
 
-test("an install from before is never asked, also after a tour replay, and starts it from Home", async ({ page }) => {
+test("an install from before is never asked, also in a new browser and after a tour replay, and starts it from Home", async ({
+  page,
+}) => {
   // The settings an older release saved: the tour is done and nothing about the introduction.
   const older = JSON.stringify({ hasCompletedOnboarding: true, showTimestamps: true, __updatedAt: 1 });
-  await openApp(page, { hasCompletedOnboarding: true, aiIntroduction: undefined }, older);
+  await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), APP_VERSION);
+  await openApp(page, {}, older);
+  await settingsArrived(page);
+  await expect(page.locator(TOUR)).toHaveCount(0);
   await expect(page.locator('[data-tour="home-hub"]')).toBeVisible();
   await expect(question(page)).toHaveCount(0);
 
@@ -328,7 +344,10 @@ test("writing a character, no persona and the free connection end in a first cha
     await press(page, "A free one");
     await onCard(page, "free-account");
     await clickTopbarPanel(page, "connections");
-    await page.locator('[data-tour="all-connection-services"], [data-tour="add-connections"]').first().click();
+    // With no connection yet the panel offers the services itself, and the card names the button that is there.
+    await ringsControl(page, '[data-tour="all-connection-services"]');
+    await expect(card(page)).toContainText("press All providers and choose AI Horde");
+    await page.locator('[data-tour="all-connection-services"]').click();
     await page.locator('[data-add-connection-step] [data-add-connection-service="aihorde"]').click();
     await onCard(page, "free-save");
     await page.locator("[data-add-connection-connect]").click();

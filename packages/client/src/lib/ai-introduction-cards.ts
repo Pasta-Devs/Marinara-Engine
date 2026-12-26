@@ -35,6 +35,8 @@ export interface IntroductionSnapshot {
   editorDirty: boolean;
   /** The saved connections, or undefined until the app has loaded them. */
   connections: readonly { id: string; account: string; ready: boolean }[] | undefined;
+  /** The Connections panel has anything to list, for text or not. */
+  anyAccount: boolean;
   /** How many characters there are to pick from, or undefined until a list of them is loaded. */
   characters: number | undefined;
   /** There are Conversations in the chat list already. */
@@ -198,7 +200,7 @@ const ADD_CONNECTION = '[data-tour="add-connections"]';
 const ALL_SERVICES_LABEL = "connections.list.allProviders";
 const addConnectionLabels = (snapshot: IntroductionSnapshot) => ({
   connections: LABELS.connections,
-  add: snapshot.connections?.length ? LABELS.add : ALL_SERVICES_LABEL,
+  add: snapshot.anyAccount ? LABELS.add : ALL_SERVICES_LABEL,
 });
 const toConnectionWindow: IntroductionTarget[] = [
   { at: ALL_SERVICES, first: ALL_SERVICES_LABEL },

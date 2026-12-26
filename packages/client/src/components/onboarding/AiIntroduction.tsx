@@ -658,11 +658,9 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
           </div>
         )}
         <div className="clear-both flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          {!isLast && (
-            <button type="button" onClick={leave} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
-              {t("onboarding.introduction.actions.leave")}
-            </button>
-          )}
+          <button type="button" onClick={leave} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
+            {t("onboarding.introduction.actions.leave")}
+          </button>
           <div className="ml-auto flex items-center gap-1">
             {canGoBack(state) && (
               <button

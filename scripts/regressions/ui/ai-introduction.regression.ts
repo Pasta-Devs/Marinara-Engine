@@ -36,6 +36,7 @@ const EMPTY: IntroductionSnapshot = {
   cardBrowser: false,
   editorDirty: false,
   connections: [],
+  anyAccount: false,
   characters: 0,
   conversations: false,
   chat: null,
@@ -506,7 +507,13 @@ await runNamedCases([
         const states = [freshIntroduction("running"), { ...freshIntroduction("running"), made: { persona: "p" } }];
         const snapshots = [
           EMPTY,
-          { ...EMPTY, characters: 2, conversations: true, connections: [{ id: "c", account: "a", ready: true }] },
+          {
+            ...EMPTY,
+            characters: 2,
+            conversations: true,
+            connections: [{ id: "c", account: "a", ready: true }],
+            anyAccount: true,
+          },
         ];
         const names = new Set<string>();
         for (const card of INTRODUCTION_CARDS) {
