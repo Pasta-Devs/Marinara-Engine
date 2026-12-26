@@ -519,6 +519,7 @@ export function worldRollRegionFoes(input: {
     difficulty: input.encounter ?? "normal",
     random: input.random,
     pool: table.families.map((entry) => entry.familyId),
+    maxLevel: table.band.high,
   });
   if (!built.foes.length) return null;
   return { at: input.at, look: worldCellLook(input.game, input.at), band: table.band, level, foes: built.foes };
