@@ -25,6 +25,8 @@ enum Strings {
     /// What iOS shows while the app finishes a reply in the background (BackgroundWork).
     static let workTitle = text("work_title", "Finishing what you started")
     static let workSubtitle = text("work_subtitle", "It will be ready when you come back.")
+    /// The notification that a reply is ready, below the character's name (ReplyNotifications).
+    static let replyText = text("reply_text", "Open Marinara to read it.")
 
     private static func text(_ key: String, _ value: String) -> String {
         NSLocalizedString(key, value: value, comment: "")
