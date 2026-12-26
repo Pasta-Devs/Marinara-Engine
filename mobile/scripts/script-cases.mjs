@@ -29,19 +29,18 @@ export const SCRIPT_CASES = [
     answer: () => ({ sum: 5, found: [] }),
   },
   {
-    // The interpreter throws a plain object, which the runner writes as text.
     name: "qc_throws",
     what: "a script that throws",
     script: 'throw new Error("no such city");',
     success: false,
-    answer: () => ({ error: "Script error: [object Object]" }),
+    answer: () => ({ error: "Script error: Error: no such city (line 1)" }),
   },
   {
     name: "qc_memory",
     what: "a script over the memory limit",
     script: 'return "x".repeat(40_000_000).length;',
     success: false,
-    answer: () => ({ error: "Script error: [object Object]" }),
+    answer: () => ({ error: "Script error: The script ran out of memory (line 1)" }),
   },
   {
     name: "qc_no_json",

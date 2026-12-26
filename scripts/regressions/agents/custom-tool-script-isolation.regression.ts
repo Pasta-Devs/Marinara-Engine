@@ -7,6 +7,7 @@ import { Worker } from "node:worker_threads";
 import { assertHeld, HELD_SCRIPT, SCRIPT_ARGS, SCRIPT_CASES } from "../../../mobile/scripts/script-cases.mjs";
 import { executeCustomToolScript as onPhone } from "../../../packages/server/src/platform-web/custom-tool-script.js";
 import { provideScriptWorker, type ScriptWorker } from "../../../packages/server/src/platform-web/script-worker.js";
+import { runScriptInSandbox } from "../../../packages/server/src/services/tools/custom-tool-script-sandbox.js";
 import { executeToolCalls, type CustomToolDef } from "../../../packages/server/src/services/tools/tool-executor.js";
 import { buildScriptWorker, SCRIPT_WASM_FILE, SCRIPT_WORKER_FILE } from "../../build-web-core.mjs";
 
@@ -77,6 +78,100 @@ for (const { name, script, success, answer } of SCRIPT_CASES) {
   assert.deepEqual(JSON.parse(ended?.result ?? ""), answer(DEADLINE_MS), name);
 }
 
+// What a failing script's answer says (#11646): the script's own error with its line in the script as the person wrote it,
+// or a sentence. Each is [what fails, the script, what the answer says].
+type FailingScript = [name: string, script: string, says: string | RegExp];
+/** On the computer's runner and on the phone's. */
+const FAILING_SCRIPTS: FailingScript[] = [
+  ["an error", 'throw new Error("no such city");', "Error: no such city (line 1)"],
+  ["a misspelled name", "const city = args.x;\nreturn nope;", "ReferenceError: 'nope' is not defined (line 2)"],
+  ["syntax, first line", "const = 1;\nreturn 2;", "SyntaxError: variable name expected (line 1)"],
+  ["syntax, a later line", "const a = 1;\r\n\r\nconst = 2;\r\n", "SyntaxError: variable name expected (line 3)"],
+  ["a brace left open", "if (args.x) {\n  return 1;", /^SyntaxError: .+ \(line 2, the end of the script\)$/u],
+  ["a thrown text", 'throw "no such city";', "no such city"],
+  ["an object without a message", "throw { code: 404 };", 'The script threw {"code":404}'],
+  [
+    "a result that is not JSON",
+    "const a = {};\na.a = a;\nreturn a;",
+    "The script's result cannot be turned into JSON: TypeError: circular reference",
+  ],
+  ["too much memory", 'const a = 1;\nreturn "x".repeat(40_000_000).length;', "The script ran out of memory (line 2)"],
+  // A computer has the error with its place. On a phone there is no memory left for it.
+  [
+    "too much memory, in small pieces",
+    "const all = []; while (true) all.push({ i: all.length });",
+    /^The script ran out of memory( \(line 1\))?$/u,
+  ],
+  [
+    "calls without end",
+    "const f = () => f();\nreturn f();",
+    /^(Maximum call stack size exceeded|InternalError: stack overflow \(line 1\))$/u,
+  ],
+];
+/** In the sandbox alone, which both runners use: what else a script can throw. */
+const ODD_ERRORS: FailingScript[] = [
+  [
+    "a function's own line",
+    "const f = () => {\n  return nope;\n};\nreturn f();",
+    "ReferenceError: 'nope' is not defined (line 2)",
+  ],
+  ["an error inside a built-in", '\n\nJSON.parse("{");', "SyntaxError: expecting property name (line 3)"],
+  // The interpreter's place for this one is the call before it.
+  [
+    "a missing value taken apart",
+    "const a = Math.max(1, 2);\nconst { b } = args.nope;",
+    "TypeError: cannot convert to object (line 1 or later)",
+  ],
+  ["an empty text", 'throw "";', 'The script threw ""'],
+  ["a number", "throw 42;", "The script threw 42"],
+  ["null", "throw null;", "The script threw null"],
+  ["undefined", "throw undefined;", "The script threw undefined"],
+  ["an object without JSON", "const a = {};\na.a = a;\nthrow a;", "The script threw an object that is not an error"],
+  [
+    "a message of another type",
+    'const e = new Error("x");\ne.message = { code: 404 };\nthrow e;',
+    'Error: {"code":404} (line 1)',
+  ],
+  [
+    "a message that throws",
+    'const e = new Error("x");\nObject.defineProperty(e, "message", { get() { throw 1; } });\nthrow e;',
+    "Error (line 1)",
+  ],
+  ["a very long message", 'throw new Error("🎲".repeat(500_000));', `Error: ${"🎲".repeat(993)}… (line 1)`],
+  ["a place the script made up", 'const e = new Error("x");\ne.stack = "at f (eval.js:999:1)";\nthrow e;', "Error: x"],
+  // The interpreter's own deadline has the words of the one that ends its worker from outside.
+  ["too much time", "while (true) {}", "Script exceeded 1000ms timeout"],
+];
+function assertSays(error: unknown, says: string | RegExp, name: string) {
+  if (typeof says === "string") assert.equal(error, says, name);
+  else assert.match(String(error), says, name);
+}
+process.env.CUSTOM_TOOL_TIMEOUT_MS = "60000";
+for (const [name, script, says] of FAILING_SCRIPTS) {
+  const [failed] = await executeToolCalls([call], { customTools: [tool(script)] });
+  assert.equal(failed?.success, false, name);
+  const { error } = JSON.parse(failed?.result ?? "");
+  assert.match(error, /^Script error: /u, name);
+  assertSays(error.slice("Script error: ".length), says, name);
+}
+const inSandbox = { argsJson: "{}", contextJson: "null", timeoutMs: 1000 };
+for (const [name, scriptBody, says] of ODD_ERRORS) {
+  const answer = await runScriptInSandbox({ ...inSandbox, scriptBody });
+  assertSays(!answer.ok && answer.error, says, name);
+}
+// An interpreter that does not load names none of the Engine's files.
+const missing = () => Promise.reject(new Error("ENOENT: no such file or directory, open '/srv/engine/quickjs.wasm'"));
+assert.deepEqual(await runScriptInSandbox({ ...inSandbox, scriptBody: "return 1;" }, missing), {
+  ok: false,
+  error: "The script interpreter did not load",
+});
+delete process.env.CUSTOM_TOOL_SCRIPT_ENABLED;
+const [switchedOff] = await executeToolCalls([call], { customTools: [tool("return 1;")] });
+assert.deepEqual(JSON.parse(switchedOff?.result ?? ""), {
+  error:
+    "Script custom tools are disabled. Set CUSTOM_TOOL_SCRIPT_ENABLED=true to enable trusted isolated script tools.",
+});
+
 /**
  * The phone's web worker as far as Node can be one: the file the app ships, in a thread with a worker's names, which gets
  * the interpreter's file from beside it.
@@ -130,17 +225,25 @@ try {
     );
     assert.deepEqual(ended, { success, value: answer(deadlineMs) }, `${name} on a phone`);
   }
+  for (const [name, script, says] of FAILING_SCRIPTS) {
+    const error = await runOnPhone(script, 60_000).then(
+      () => assert.fail(`${name} on a phone: no error`),
+      ({ message }: Error) => message,
+    );
+    assertSays(error, says, `${name} on a phone`);
+  }
   assert.deepEqual(await runOnPhone("return { context, args };", 60_000), {
     context: { allowed: "yes" },
     args: SCRIPT_ARGS,
   });
   assert.deepEqual([...asked], [fileOf(SCRIPT_WASM_FILE)], "the worker loads the interpreter's file and nothing else");
   assertHeld(await runOnPhone(HELD_SCRIPT, 60_000));
-  // Filled with small pieces, there is no memory left for the error, which then has the same text.
+  // Filled with small pieces, there is no memory left for the error, and the answer says so all the same.
   const pieces = "const all = []; while (true) all.push({ i: all.length });";
-  await assert.rejects(runOnPhone(pieces, 60_000), /^Error: \[object Object\]$/u);
+  await assert.rejects(runOnPhone(pieces, 60_000), /^Error: The script ran out of memory$/u);
   // A script that throws null itself keeps that, however much it holds.
-  await assert.rejects(runOnPhone("const held = new Uint8Array(27 * 2 ** 20); throw null;", 60_000), /^Error: null$/u);
+  const nullThrown = "const held = new Uint8Array(27 * 2 ** 20); throw null;";
+  await assert.rejects(runOnPhone(nullThrown, 60_000), /^Error: The script threw null$/u);
 
   // WebKit's terminate() does not stop a worker inside one long step of the interpreter, which calls nothing outside:
   // without it, the worker still ends by itself.

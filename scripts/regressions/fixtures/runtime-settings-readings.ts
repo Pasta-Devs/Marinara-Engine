@@ -7,6 +7,7 @@ const ARGUMENTS: Record<string, unknown[]> = {
   readEnvFlagOverride: ["MULTIPLAYER_ENABLED"],
   readPositiveIntervalEnv: ["MARINARA_TEST_INTERVAL_MS", 1234],
   readPositiveNumberEnv: ["MARINARA_TEST_NUMBER", 7],
+  customToolScriptsOffMessage: ["Set it in your .env."],
   buildSpotifyRedirectUri: [{ protocol: "http", hostname: "192.168.1.5", headers: { host: "192.168.1.5:7860" } }],
   logStorageDiagnostics: [{ info() {} }],
   resolveFromRepoRoot: ["data/a.json"],

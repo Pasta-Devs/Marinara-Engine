@@ -35,9 +35,11 @@ async function run(input: ScriptInput) {
     full = false;
     return before;
   };
-  const answer = await runScriptInSandbox(input, () => newQuickJSWASMModule(newVariant(RELEASE_SYNC, { wasmMemory })));
-  // With no memory left for the error, QuickJS throws null in its place. A computer has the error, whose text this is.
-  return full && !answer.ok && answer.error === "null" ? { ok: false, error: "[object Object]" } : answer;
+  return runScriptInSandbox(
+    input,
+    () => newQuickJSWASMModule(newVariant(RELEASE_SYNC, { wasmMemory })),
+    () => full,
+  );
 }
 
 /**

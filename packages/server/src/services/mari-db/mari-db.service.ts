@@ -76,7 +76,11 @@ import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../d
 import { mapLegacyPersonaRow } from "../../db/persona-library-migration.js";
 import { getFileTableConfig, isFileTable, type AnyFileColumn, type AnyFileTable } from "../../db/file-schema.js";
 import * as schema from "../../db/schema/index.js";
-import { getFileStorageDir, isCustomToolScriptEnabled } from "../../config/runtime-config.js";
+import {
+  customToolScriptsOffMessage,
+  getFileStorageDir,
+  isCustomToolScriptEnabled,
+} from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
 import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
 import { chatIdForMariSession } from "../professor-mari/mari-session.js";
@@ -7842,7 +7846,9 @@ export class MariDbService {
         level: "error",
         table: "custom_tools",
         id,
-        message: "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true and a server restart",
+        message: customToolScriptsOffMessage(
+          "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true and a server restart",
+        ),
       });
     }
     if (typeof row.enabled !== "string" || !BOOLEAN_TEXT_VALUES.has(row.enabled)) {

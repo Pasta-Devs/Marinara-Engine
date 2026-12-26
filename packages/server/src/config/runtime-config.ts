@@ -7,6 +7,7 @@ import {
   resolveFromRepoRoot,
   resolveFromServerRoot,
   resolvePath,
+  savePhoneSwitches,
 } from "../platform/env.js";
 import { isDisabledFlag, isEnabledFlag, normalizeEnvValue } from "./env-values.js";
 import { DATA_FOLDERS } from "../platform/data-layout.js";
@@ -763,6 +764,13 @@ export function isWebhookLocalUrlsEnabled() {
 
 export function isCustomToolScriptEnabled() {
   return isEnabledFlag(process.env.CUSTOM_TOOL_SCRIPT_ENABLED);
+}
+
+/** Says that script tools are off. A phone's own Engine has a switch in Settings where a computer has a line in its .env. */
+export function customToolScriptsOffMessage(onComputer: string) {
+  return savePhoneSwitches
+    ? "Script custom tools are off. Turn on Run custom script tools in Settings, under Advanced, only for trusted isolated script tools."
+    : onComputer;
 }
 
 /** Overworld games (setting kits and generated worlds) are not ready for everyone yet: off unless set. */

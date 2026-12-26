@@ -307,7 +307,7 @@ try {
         const onComputer = readOnComputer("empty", {});
         // The test points Node at an empty .env of its own; with no MARINARA_ENV_FILE it reads <checkout>/.env.
         assert.equal((onPhone["env.getEnvFilePath"] as { value: string }).value, "/.env");
-        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, ["getEnvFilePath"]));
+        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, ["getEnvFilePath", "customToolScriptsOffMessage"]));
         assert.deepEqual(Object.keys(onPhone).sort(), Object.keys(onComputer).sort());
       },
     },
@@ -317,7 +317,16 @@ try {
         const onPhone = readOnPhone(phone);
         const onComputer = readOnComputer("handed-over", HANDED_OVER);
         // With TLS files a computer serves https; the phone serves nothing, so it says http.
-        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, ["getEnvFilePath", "getServerProtocol", ...NO_TLS]));
+        const byDesign = ["getEnvFilePath", "getServerProtocol", "customToolScriptsOffMessage", ...NO_TLS];
+        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, byDesign));
+        // Where script tools are off, a phone names its switch, and a computer its .env (#11646).
+        const scriptsOff = "config.customToolScriptsOffMessage";
+        assert.deepEqual(onComputer[scriptsOff], { value: "Set it in your .env." });
+        assert.match(
+          JSON.stringify(onPhone[scriptsOff]),
+          /Turn on Run custom script tools in Settings, under Advanced/u,
+        );
+        assert.doesNotMatch(JSON.stringify(onPhone[scriptsOff]), /\.env|CUSTOM_TOOL_SCRIPT_ENABLED/u);
         assert.equal(phone.config.getPort(), 9000);
         assert.equal(phone.config.getHost(), "0.0.0.0");
         assert.equal(phone.config.getDataDir(), "/packages/server/custom-data");
