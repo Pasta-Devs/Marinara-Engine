@@ -16,7 +16,8 @@
 // - the first start on empty files, a cold start with data and a warm one: the time to Home, and how long the client's
 //   first API requests waited;
 // - in the client: a picture that goes up as an avatar, one that goes up in a multipart form, a chat whose reply streams in;
-// - a reply's pieces as they reach the page; two replies at once with other requests between; 100 requests at once;
+// - a reply's pieces as they reach the page; two replies at once with other requests between; custom tools that run a
+//   script (script-cases.mjs), off until their switch is on: one for each way a script ends; 100 requests at once;
 //   20 MiB up and down; long answers read slowly, compared byte for byte; the last piece of an answer and of a body alone
 //   after a pause, many times; every kind of body; a range; an abort; an upload that the core answers before its end, a file
 //   that went away, and replies the page leaves unread;
@@ -65,6 +66,7 @@ import {
   waitFor,
 } from "./interface-cases.mjs";
 import { footprint, openCoreApp, sh, stopPagesLikeAPhone } from "./ios-core-app.mjs";
+import { runScriptCases, scriptsOn, turnScriptsOn } from "./script-cases.mjs";
 
 const ORIGIN = "marinara-ui://app";
 const BUNDLE = "net.marinaraengine.app";
@@ -420,6 +422,27 @@ await part("two streams", "two replies at once, and other requests between", asy
   note(js(report.twoStreams));
   assert.deepEqual(report.twoStreams.pieces, [20, 20]);
   soft(report.twoStreams.otherRequests.count >= 20, "other requests were answered while two replies streamed");
+});
+
+/** @type {import("./script-cases.mjs").Api} */
+const ask = (method, path, json) => api(page, method, path, json);
+await part("scripts", "custom tools that run a script: off at first, then one for each way a script ends", async () => {
+  await turnScriptsOn(ask);
+  report.scripts = await runScriptCases({
+    api: ask,
+    // Read in the page and asked for, so that other requests go through the test driver meanwhile.
+    generate: async (body) => {
+      await page.run(`(window.qcReply = null, void fetch("/api/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+        body: ${js(js(body))},
+      }).then((answer) => answer.text()).then((text) => (window.qcReply = text)), true)`);
+      return waitFor("the reply after a script", () => page.run("window.qcReply"), 120_000, 50);
+    },
+    connectionId,
+    characterId: adaId,
+    note,
+  });
 });
 
 await part("at once", "100 requests at once, three times", async () => {
@@ -1104,6 +1127,7 @@ await part("core ended", "the core's process ended in the middle of a reply", as
     "the interface did not load again",
   );
   assert.notEqual(after.core, before.core, "the core's page has a new process");
+  assert.equal(await scriptsOn(ask), true, "the switch for script tools is still on after the next start");
   const { value: said } = await driver("/interface/js", {
     page: "core",
     script: `return document.getElementById("state").textContent`,

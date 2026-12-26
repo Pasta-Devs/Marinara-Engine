@@ -65,15 +65,25 @@ const APP_ENGINE_SECTION: SettingsSectionMeta = {
   descriptionKey: "settings.sections.appEngine.description",
   aliases: ["switch engine", "change server", "connect", "another device", "address", "remote", "host"],
 };
-/** On a phone's own Engine: what a computer turns off in its .env (PhoneSwitches). */
-const BACKGROUND_REQUESTS_SECTION: SettingsSectionMeta = {
-  id: "background-requests",
-  tab: "advanced",
-  label: "Background Requests",
-  description: "Turn off what Marinara downloads on its own: notices and model lists.",
-  descriptionKey: "settings.backgroundRequests.description",
-  aliases: ["notices", "notice", "security", "model list", "refresh", "privacy", "automatic", "download", "network"],
-};
+/** On a phone's own Engine: what a computer turns on or off in its .env (PhoneSwitches). */
+const PHONE_SWITCHES_SECTIONS: SettingsSectionMeta[] = [
+  {
+    id: "background-requests",
+    tab: "advanced",
+    label: "Background Requests",
+    description: "Turn off what Marinara downloads on its own: notices and model lists.",
+    descriptionKey: "settings.backgroundRequests.description",
+    aliases: ["notices", "notice", "security", "model list", "refresh", "privacy", "automatic", "download", "network"],
+  },
+  {
+    id: "custom-script-tools",
+    tab: "advanced",
+    label: "Custom Script Tools",
+    description: "Let custom tools run a script on this phone.",
+    descriptionKey: "settings.customScriptTools.description",
+    aliases: ["script", "javascript", "function", "functions", "custom tool", "permission", "security", "sandbox"],
+  },
+];
 const onPhone = (section: SettingsSectionMeta): SettingsSectionMeta[] =>
   NOT_ON_PHONE.has(section.id) ? [] : [section.id === "updates" ? PHONE_UPDATES_SECTION : section];
 
@@ -84,7 +94,7 @@ const IN_PHONE_APP = RUNS_ON_PHONE || isInPhoneApp();
 const appOnlyBefore = (id: string): SettingsSectionMeta[] => {
   // The first of the Advanced tab.
   if (id === "access-status") return [APP_ENGINE_SECTION];
-  return id === "request-timeouts" && RUNS_ON_PHONE ? [BACKGROUND_REQUESTS_SECTION] : [];
+  return id === "request-timeouts" && RUNS_ON_PHONE ? PHONE_SWITCHES_SECTIONS : [];
 };
 
 export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = IN_PHONE_APP
@@ -2121,7 +2131,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS = RUNS_ON_PHONE
 /** Whether this device has the setting at all; the panel leaves out a control or a section that it does not. */
 export const hasSetting = (id: string) => {
   if (id === APP_ENGINE_SECTION.id) return IN_PHONE_APP;
-  return id === BACKGROUND_REQUESTS_SECTION.id ? RUNS_ON_PHONE : !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
+  if (PHONE_SWITCHES_SECTIONS.some((section) => section.id === id)) return RUNS_ON_PHONE;
+  return !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
 };
 
 export function searchSettings(

@@ -65,6 +65,8 @@ Some things do not run when Marinara runs on the phone itself.
 | Extensions from other people                                           | Use a Marinara on a computer. The ones Professor Mari writes for you on the phone do run.         |
 | Multiplayer, separate windows and the `.env` file with server settings | Use a Marinara on a computer.                                                                     |
 
+Custom tools that run a script work on the phone, but they are off at first. Turn on **Run custom script tools** in **Settings → Advanced → Custom Script Tools**.
+
 When the app shows a Marinara on another device, that device does the work. Only separate windows are missing then.
 
 When Marinara runs on the phone itself, you can turn off two background downloads in **Settings → Advanced → Background Requests**. **Marinara notices** is the hourly download of [warnings from the maintainers](../CONFIGURATION.md#marinara-notices), for example about a security problem. **Background model list refresh** is the daily download of [your online services' model lists](../CONFIGURATION.md#background-model-list-refresh). After you turn the second one on or off, close the app and open it again.
@@ -136,7 +138,7 @@ If it did not work:
 A file can come from somebody else, so every import switches these off. Check them, then turn on the ones you want.
 
 - Your accounts in **Connections**. Each one waits until you open, check and save it, and none is the default.
-- Custom tools that run a script or call a webhook.
+- Custom tools that run a script or call a webhook. A tool that runs a script also needs **Run custom script tools** in **Settings → Advanced → Custom Script Tools**. See [Script](../extending/custom-tools.md#script).
 - Professor Mari's instructions.
 - Extensions. You cannot turn these on while Marinara runs on the phone, even if Professor Mari wrote them for you. Marinara treats every imported extension as one from somebody else.
 - The theme you used.

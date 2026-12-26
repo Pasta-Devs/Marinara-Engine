@@ -10,11 +10,13 @@ import {
 import { createCustomToolsStorage } from "../services/storage/custom-tools.storage.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { CUSTOM_TOOL_BULK_TOGGLE_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { isCustomToolScriptEnabled } from "../config/runtime-config.js";
+import { isCustomToolScriptEnabled, savePhoneSwitches } from "../config/runtime-config.js";
 import { notFound } from "../utils/not-found.js";
 
-const SCRIPT_TOOL_DISABLED_MESSAGE =
-  "Script custom tools are disabled. Set CUSTOM_TOOL_SCRIPT_ENABLED=true in your .env and restart Marinara only for trusted isolated script tools.";
+/** A phone's own Engine has a switch in Settings where a computer has a line in its .env. */
+const SCRIPT_TOOL_DISABLED_MESSAGE = savePhoneSwitches
+  ? "Script custom tools are off. Turn on Run custom script tools in Settings, under Advanced, only for trusted isolated script tools."
+  : "Script custom tools are disabled. Set CUSTOM_TOOL_SCRIPT_ENABLED=true in your .env and restart Marinara only for trusted isolated script tools.";
 
 function isReservedBuiltInToolName(name: string): boolean {
   return BUILT_IN_TOOLS.some((tool) => tool.name === name);

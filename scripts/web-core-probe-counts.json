@@ -1,8 +1,8 @@
 {
   "about": "What the phone build of the core cannot run yet, as scripts/probe-web-core.mjs counts it (#11270). These counts may only fall. scripts/regressions/tooling/web-core-probe.regression.mjs fails when one rises, and when one falls without this file: lower it here in the same change.",
   "counts": {
-    "platformModulesWithoutWebVersion": 1,
-    "leftOutOfPhoneBuild": 1,
+    "platformModulesWithoutWebVersion": 0,
+    "leftOutOfPhoneBuild": 0,
     "unclassifiedPlatformModules": 0,
     "codeLoadingFirstParty": 1,
     "codeLoadingPackages": 2,
