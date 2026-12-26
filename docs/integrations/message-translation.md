@@ -66,9 +66,7 @@ Pick **AI (via connection)** to use one of your AI models. Three fields appear.
 - **Outgoing Message Prompt** and **Incoming Response Prompt**: the instructions the AI gets when it translates your messages and its own replies. Both start with a built-in default you can edit for this chat. `{{targetLanguage}}` becomes **Model Language** or **My Language**. After you change a prompt, **Restore** resets it. The default prompt is:
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## Turn on automatic translation

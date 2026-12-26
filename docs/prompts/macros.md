@@ -35,12 +35,13 @@ These macros pull in the names and card fields of the person speaking and the ch
 | `{{charNamePhonetic}}` | The character's Phonetic name, or `{{char}}` when it is empty. |
 | `{{characters}}` | Every character in the chat, including inactive characters, joined by commas. This macro adds names only; it does not add inactive character cards to the prompt. |
 | `{{group}}` | Every other active character in the group chat, excluding the current responder. The persona is not part of this character roster. |
-| `{{persona}}` | Your persona's Description, Personality, Backstory, Appearance, and Scenario, joined by new lines. Public Face is not included. |
+| `{{persona}}` | Your persona's Description, Personality, Backstory, Appearance, Scenario, and Example Dialogue, joined by new lines. Empty fields are skipped. Public Face is not included. |
 | `{{personaDescription}}` | Your persona's Description field. |
 | `{{personaPersonality}}` | Your persona's Personality field. |
 | `{{personaBackstory}}` | Your persona's Backstory field. |
 | `{{personaAppearance}}` | Your persona's Appearance field. |
 | `{{personaScenario}}` | Your persona's Scenario field. |
+| `{{personaOutfit}}` | The outfit your persona wears in this chat, from the chat's **Wardrobe**. Empty when nothing is worn. |
 | `{{personaPublicFace}}` | Your persona's Public Face field: what others could know about you. |
 
 The character field macros read the current character's card:
@@ -51,6 +52,7 @@ The character field macros read the current character's card:
 | `{{personality}}` | Personality |
 | `{{backstory}}` | Backstory |
 | `{{appearance}}` | Appearance |
+| `{{outfit}}` | The outfit the character wears in this chat, from the chat's **Wardrobe**. Empty when nothing is worn. See [Wear an item in a chat](../characters/wardrobe.md#wear-an-item-in-a-chat). |
 | `{{scenario}}` | Scenario |
 | `{{publicFace}}` | Public Face |
 | `{{example}}` | Example Dialogue |
@@ -63,38 +65,6 @@ In a chat with one character, these resolve against that character. In a group c
 
 The Phonetic name field has two jobs. It sets how the name is pronounced by text-to-speech. It also feeds `{{charNamePhonetic}}` and `{{userNamePhonetic}}`. You will find it in both the **Character Editor** and the **Persona Editor**.
 
-### Reference another card by its ID
-
-To reference another character, copy that card's ID and place it directly inside double braces, such as `{{V1StGXR8_Z5jdHi6B-myT}}`. Do not include literal `<` or `>` characters. Marinara replaces the macro with the character's name. In Roleplay chats that use a prompt preset, it also adds the referenced card to the system prompt, at the preset's **ID Macro Cards** marker when it has one. In other chats the macro only becomes the name. This works in chat messages, prompt fields, and **Author's Notes**, and in Roleplay chats with a preset also in activated lorebook entries.
-
-Add a dot and a word after the ID to choose what the macro gives:
-
-| Macro | Becomes | Card added |
-| --- | --- | --- |
-| `{{V1StGXR8_Z5jdHi6B-myT}}` | The name | Description, Personality, Backstory, Appearance, Scenario, and Example Dialogue |
-| `{{V1StGXR8_Z5jdHi6B-myT.name}}` | The name | None |
-| `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | The text of that one field | None |
-| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | The name | Every field above, plus System Prompt, Post-History Instructions, Depth Prompt, About Me, Convo Behavior, Creator, Version, Tags, RPG attributes, and tracker defaults |
-
-The field words are `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace`, and `example` (or `example_dialogue`). Uppercase and lowercase do not matter. Macros inside the field are filled in as that card, so `{{char}}` in the field becomes the referenced character's name. A word Marinara does not know, such as `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`, stays exactly as you typed it.
-
-The referenced card's initial greetings are not added. Enabled lorebooks attached to that card are added with it and keep their normal keyword, constant, filter, probability, and token-budget rules. One prompt adds at most eight referenced character cards; further IDs still become names.
-
-If the character is already in the chat, the macro still turns into their name. In a chat with one character and in a Merged group, their card is already in the prompt, so it is not added a second time. In an Individual group, each character's turn has only its own card. A reference to a member adds that member's card to the other members' turns that read it, and the member's own turn gets no second copy. A member's ID in an impersonated reply only becomes the name.
-
-In an Individual group, a reference adds the card only to the turns that read the reference. This is the same for a member, a character outside the chat, and a persona:
-
-| Where the reference is | Turns that get the card |
-| --- | --- |
-| The preset's sections, the **Author's Notes**, or a lorebook entry for every character | Every turn |
-| A member's own character card | That member's turn |
-| A lorebook entry limited to certain characters or character tags | The turns of those characters |
-| A chat message | The turns of the characters who see the message |
-
-A character does not see a message that is hidden from them or that comes before their knowledge range starts. Each turn gets one copy of a card, however many references it reads.
-
-To reference a persona other than the active one, prefix its copied ID with `persona-`, such as `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara replaces the macro with the persona's name and adds that card's Description, Personality, Backstory, Appearance, and Scenario to the same ID Macro Cards context. The same words work after a persona ID: `.name` and a field word add no card, and `.all` also adds Example Dialogue, Creator, Version, and About Me. Inside a persona's field, `{{user}}` becomes that persona's name. Enabled lorebooks attached to that persona keep their normal activation rules.
-
 ## Conversation mode macros
 
 These four macros only work in Conversation Mode. In every other mode they always resolve to nothing, even when the same card or preset text is shared across modes.
@@ -106,7 +76,7 @@ These four macros only work in Conversation Mode. In every other mode they alway
 | `{{persona_about}}` | Your persona's current About Me. |
 | `{{convo_behavior}}` | The character's **Convo Behavior** text, but only when its insertion setting is set to place it at this macro. |
 
-You edit these fields on the **Convo** tab of the **Character Editor** and the **Persona Editor**. For the full setup, see [Conversation Mode Profiles](../conversation/profiles.md).
+You edit these fields in the **Conversation** section of the **Character Editor** and the **Persona Editor**. For the full setup, see [Conversation Mode Profiles](../conversation/profiles.md).
 
 ## Conversation placement macros
 
@@ -116,7 +86,7 @@ Conversation Mode automatically inserts several blocks into the prompt for you. 
 | --- | --- |
 | `{{context}}`, `{{status}}` | The conversation context / status block. |
 | `{{commands}}`, `{{commandList}}` | The available-commands reminder. |
-| `{{reactRules}}`, `{{emojiReact}}` | The custom-emoji **reaction** rules. |
+| `{{reactRules}}`, `{{emojiReact}}` | Nothing. This is a legacy placeholder kept so old presets still work: the reaction rules are now part of the `{{commands}}` block. |
 | `{{replyRules}}` | The custom-emoji and sticker **reply** rules. |
 | `{{memories}}`, `{{memoryRecall}}` | The memory-recall block. |
 | `{{lorebook}}`, `{{lore}}` | Lorebook injections. |
@@ -135,7 +105,7 @@ These macros describe the current chat and the current request.
 | `{{chatId}}` | The current chat's ID. |
 | `{{lastGenerationType}}` | A label for why this reply is being generated. |
 | `{{idle_duration}}` | How long since the last chat activity, as text like `8 minutes` or `1 hour 5 minutes`. |
-| `{{gameStoryboardKeyframeCount}}` | Game Mode's current **Keyframes per Turn** target, from 1 to 6. It defaults to `3`. |
+| `{{gameStoryboardKeyframeCount}}` | Game Mode's current **Keyframes per Turn** target, from 1 to 200. It defaults to `3`. |
 | `{{agent::TYPE}}` | The saved output of an agent of the given type. |
 
 `{{reasoning}}` names the level the model is sent, after your preset, account and chat settings are layered. **Maximum** shows as the highest level the model takes, so it can read `max`, `xhigh`, or `high`. Because `off` reads as false, `{{#if reasoning}}` keeps a block only while the model thinks. If your preset or chat already has its own variable named `reasoning`, that variable keeps the name.
@@ -159,6 +129,8 @@ Outlet entries still use normal lorebook activation. Keywords, Constant mode, pr
 Use Outlet macros in preset prompt sections and in a Conversation chat's prompt (the preset's **Conversation Mode** prompt or the chat's own edit). Game chats do not fill them. The macro works even when it appears before the preset's lorebook marker, and a preset does not need a lorebook marker when it uses only Outlet entries. An unknown or inactive Outlet resolves to nothing. An Outlet entry cannot expand another Outlet macro, so nested Outlets do not recurse.
 
 ## Lorebook size macro
+
+> **Note:** `{{lorebooksize::ID}}` is deprecated. To order entries automatically, choose **Growing** in **Lorebook Writer** instead.
 
 `{{lorebooksize::ID}}` resolves to the total number of entries in the lorebook with the given ID. Replace `ID` with the lorebook's ID, which you can copy from the **Lorebooks** panel. For example, if a lorebook has the ID `V1StGXR8_Z5jdHi6B-myT` and contains 151 entries, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` resolves to `151`.
 
@@ -270,10 +242,11 @@ In an agent prompt, `{{getvar::difficulty}}` reads the chat variable `difficulty
 
 Rules for chat variables:
 
-- Names use letters, numbers, and underscores, and must start with a letter or underscore. Names with exactly 21 characters are reserved for character references. A name with a dot or a dash can still be set and read with `{{setvar}}` and `{{getvar}}`, but it will not resolve as a bare `{{name}}`.
+- Names use letters, numbers, and underscores, must start with a letter or underscore, and are at most 64 characters. Names with exactly 21 characters are reserved for character references. A name with a dot or a dash can still be set and read with `{{setvar}}` and `{{getvar}}`, but it will not resolve as a bare `{{name}}`.
 - A built-in macro name cannot be used. `{{char}}` always means the character.
 - Your own message keeps showing the tag you typed. The value is filled in when the prompt is built, so changing a value later also changes the earlier turns that used it.
-- The section lists variables set by `{{setvar}}` too, because they share one storage per chat.
+- The section lists variables set by `{{setvar}}` too, because they share one storage per chat. A prompt section or lorebook entry that sets the same name overwrites your value.
+- Variables belong to one chat only, and they survive a restart.
 
 See [Chat Settings Overview](../chats/chat-settings.md) for the panel itself.
 
@@ -284,12 +257,13 @@ These macros shape the text around them.
 | Macro | Behavior |
 | --- | --- |
 | `{{newline}}` / `{{\n}}` | Inserts a line break. |
-| `{{trim}}` | Removes itself and trims whitespace around that spot. |
+| `{{trim}}` | Removed from the output. The whole result is then trimmed at its start and end. |
 | `{{trimStart}}` | Trims whitespace at the start of the surrounding text. |
 | `{{trimEnd}}` | Trims whitespace at the end of the surrounding text. |
 | `{{uppercase}}...{{/uppercase}}` | Makes the wrapped text UPPERCASE. |
 | `{{lowercase}}...{{/lowercase}}` | Makes the wrapped text lowercase. |
 | `{{noop}}` | Removed from the output. Useful as a harmless placeholder while you edit. |
+| `{{original}}` | Removed from the output. It exists so presets imported from SillyTavern do not leave the tag behind. |
 | `{{// comment}}` | An author note that is removed from the output. |
 | `{{banned "text"}}` | Removed from the output. It does not filter or block anything. |
 
@@ -310,15 +284,7 @@ You can also type `/macros` in the chat box (the short form `/macro` works too).
 
 ## Conditions with macros
 
-Conditional blocks (`{{#if ...}}`) can combine comparisons with `||` (OR), `&&` (AND) and parentheses. Equality lists can use the compact form `{{#if character == "Maukie" || "Pantalone"}}`. See [Conditional Prompts](conditional-prompts.md) for precedence, group-chat examples and the full operator list.
-
-A condition can also ask your Decision model about the scene, for example `{{#if decision:"The latest message moves the scene to a new place"}}` for yes or no, and `{{#if decision_choice:"The kind of scene in the latest message" == "combat"}}` to pick one option. With no Decision model, or no answer, these read as no. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model). Options you can add after a statement:
-
-- `sticky:3 cooldown:5` keeps a yes for three turns, then rests it for five. See [Sticky and cooldown](conditional-prompts.md#sticky-and-cooldown).
-- `until:"..."` or `while:"..."` keeps a yes for as long as a second statement allows. See [Until and while](conditional-prompts.md#until-and-while).
-- `every:3` asks a statement only every three turns. See [Checking every few turns](conditional-prompts.md#checking-every-few-turns).
-- `pictures:1`, `clips:1` and `media_within:3` let a built-in model that reads them look at the chat's newest pictures and clips, and wait for one. See [Pictures and clips](conditional-prompts.md#pictures-and-clips).
-- `priority:high` or `priority:low` chooses which statements fit within a prompt plan. See [Priority](conditional-prompts.md#priority) and [Limits and cost](conditional-prompts.md#limits-and-cost).
+Conditional blocks (`{{#if ...}}`) keep or drop text based on macros, variables, or a question for your Decision model, such as `{{#if character == "Maukie" || "Pantalone"}}` or `{{#if decision:"The latest message moves the scene to a new place"}}`. See [Conditional Prompts](conditional-prompts.md) for the operators, group-chat examples, and every Decision option.
 
 ## Common mistakes
 
@@ -329,6 +295,38 @@ A condition can also ask your Decision model about the scene, for example `{{#if
 - Custom Tools do not use `{{macro}}` text. Do not paste `{{roll:1d20}}` into a tool field expecting it to resolve.
 - The **Impersonate** prompt template accepts only a few placeholders, not the full macro list. Its names differ too, so a macro that works in a card may not work there.
 - Large or deeply nested macro output is cut off silently. There is no error, so keep macro expansions reasonable.
+
+## Reference another card by its ID
+
+To reference another character, copy that card's ID and place it directly inside double braces, such as `{{V1StGXR8_Z5jdHi6B-myT}}`. Do not include literal `<` or `>` characters. Marinara replaces the macro with the character's name. In Roleplay chats that use a prompt preset, it also adds the referenced card to the system prompt, at the preset's **ID Macro Cards** marker when it has one. In other chats the macro only becomes the name. This works in chat messages, prompt fields, and **Author's Notes**, and in Roleplay chats with a preset also in activated lorebook entries.
+
+Add a dot and a word after the ID to choose what the macro gives:
+
+| Macro | Becomes | Card added |
+| --- | --- | --- |
+| `{{V1StGXR8_Z5jdHi6B-myT}}` | The name | Description, Personality, Backstory, Appearance, Scenario, and Example Dialogue |
+| `{{V1StGXR8_Z5jdHi6B-myT.name}}` | The name | None |
+| `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | The text of that one field | None |
+| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | The name | Every field above, plus System Prompt, Post-History Instructions, Depth Prompt, About Me, Convo Behavior, Creator, Version, Tags, RPG attributes, and tracker defaults |
+
+The field words are `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace`, and `example` (or `example_dialogue`). Uppercase and lowercase do not matter. Macros inside the field are filled in as that card, so `{{char}}` in the field becomes the referenced character's name. A word Marinara does not know, such as `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`, stays exactly as you typed it.
+
+The referenced card's initial greetings are not added. Enabled lorebooks attached to that card are added with it and keep their normal keyword, constant, filter, probability, and token-budget rules. One prompt adds at most eight referenced character cards; further IDs still become names.
+
+If the character is already in the chat, the macro still turns into their name. In a chat with one character and in a Merged group, their card is already in the prompt, so it is not added a second time. In an Individual group, each character's turn has only its own card. A reference to a member adds that member's card to the other members' turns that read it, and the member's own turn gets no second copy. A member's ID in an impersonated reply only becomes the name.
+
+In an Individual group, a reference adds the card only to the turns that read the reference. This is the same for a member, a character outside the chat, and a persona:
+
+| Where the reference is | Turns that get the card |
+| --- | --- |
+| The preset's sections, the **Author's Notes**, or a lorebook entry for every character | Every turn |
+| A member's own character card | That member's turn |
+| A lorebook entry limited to certain characters or character tags | The turns of those characters |
+| A chat message | The turns of the characters who see the message |
+
+A character does not see a message that is hidden from them or that comes before their knowledge range starts. Each turn gets one copy of a card, however many references it reads.
+
+To reference a persona other than the active one, prefix its copied ID with `persona-`, such as `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara replaces the macro with the persona's name and adds that card's Description, Personality, Backstory, Appearance, and Scenario to the same ID Macro Cards context. The same words work after a persona ID: `.name` and a field word add no card, and `.all` also adds Example Dialogue, Creator, Version, and About Me. Inside a persona's field, `{{user}}` becomes that persona's name. Enabled lorebooks attached to that persona keep their normal activation rules.
 
 ## Related guides
 

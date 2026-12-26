@@ -31,13 +31,13 @@ Each service fills in a default address and, where it applies, a default model. 
 
 **Google AI Studio** covers two families. **Gemini Omni** uses `gemini-omni-flash-preview`. **Google Veo** uses `veo-3.1-generate-preview`. The model you pick decides which runs.
 
-For **ComfyUI**, use `http://127.0.0.1:8188` and paste an API-format video workflow into **ComfyUI workflow (required)**. It is required. See [ComfyUI Workflow Setup](comfyui.md#comfyui-video-workflows) for placeholders and output nodes.
+For **ComfyUI**, use `http://127.0.0.1:8188` and paste an API-format video workflow into **ComfyUI workflow (required)**. See [ComfyUI Workflow Setup](comfyui.md#comfyui-video-workflows) for placeholders and output nodes.
 
-For **SwarmUI**, Marinara fills in `http://127.0.0.1:7801`. Paste an API-format video workflow into **ComfyUI workflow (required)**. It is required. SwarmUI cannot use the `%reference_image_name%` placeholders, so use `%reference_image%`. If your server requires an account, paste a Swarm Auth Token into **API key**.
+For **SwarmUI**, Marinara fills in `http://127.0.0.1:7801`. Paste an API-format video workflow into **ComfyUI workflow (required)**. SwarmUI cannot use the `%reference_image_name%` placeholders, so use `%reference_image%`. If your server requires an account, paste a Swarm Auth Token into **API key**.
 
 ### Make it the default video model
 
-To use a video model when a chat has none of its own, set the **Video** job on the **Jobs** page of the **Connections** panel. Chat Settings shows it as **Default video provider**. Without a chat model and without a default, video actions warn you to pick one.
+To use a video model when a chat has none of its own, set the **Video** job on the **Jobs** tab of the **Connections** panel. Chat Settings shows it as **Default video provider**. Without a chat model and without a default, video actions warn you to pick one.
 
 ### Video prompting instructions
 
@@ -71,7 +71,7 @@ If your Marinara server already has a public address, you can set an environment
 
 ## Make a video from the Gallery
 
-Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat Settings** and expand **Gallery**. The Gallery has an **Images** tab and a **Videos** tab, each with a count.
+Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat Settings** and expand **Gallery**. The Gallery has an **Images** tab and a **Videos** tab, each with a count. This is the chat's Gallery, not the Gallery on a character card (see [Character and Persona Galleries](../characters/galleries.md)).
 
 ### In Roleplay
 
@@ -79,9 +79,9 @@ Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat
 
 - **First frame**: follows Illustrator's **First frame** setting. That is a new Illustrator picture of the latest reply (drawn first, then animated), the character's avatar or sprite, or no picture. With none chosen, the clip is made from the story alone.
 - **Avatar**: the clip starts from whoever your description names first, including your persona. A part of a name no one else shares is enough, with a capital ("Lena" for "Dr. Lena Kowalski"). With no one named, it starts from the chat's character.
-- **Review**: with **Expose media prompts before sending** on, you can review and edit the clip's prompt first.
+- **Review**: with **Review image and video prompts** on, you can review and edit the clip's prompt first.
 - **Context**: the AI reads as many recent messages as Illustrator does for a picture (Illustrator's **Context Size**, under **Agent Budget** on its setup screen).
-- **No picture**: when the clip starts from no picture or an avatar, the AI describes the scene itself. Its instructions are **Roleplay Clip Director**, under **Settings → Generations → Video Generation Prompt Overrides**.
+- **No picture**: when the clip starts from no picture or an avatar, the AI describes the scene itself. Its instructions are **Roleplay Clip Director**, under **Settings → Images & Video → Prompt Overrides → Video prompt templates**.
 
 The finished clip plays inline under the latest reply, even when the picture came from an earlier one. Clips do not open in a floating window on their own. To float one, use **Pin video to chat** under **Videos**. Remove a clip from a message with its **X** button. It stays in the Gallery.
 
@@ -89,7 +89,7 @@ The finished clip plays inline under the latest reply, even when the picture cam
 
 1. Make sure at least one picture is under **Images**. Use **Illustrate** or upload one.
 2. Click **Video** in the action row at the top of the Gallery.
-3. If **Expose media prompts before sending** is on (**Settings → Generations → Overall Generations**), review or edit the prompt and click **Generate**. Canceling does not start a request.
+3. If **Review image and video prompts** is on (**Settings → Images & Video → Overall Generations**), review or edit the prompt and click **Generate**. Canceling does not start a request.
 4. The button shows **Generating...** and a banner says video generation is running.
 5. When it finishes, the clip appears under **Videos**.
 
@@ -101,7 +101,7 @@ If there is no picture, Marinara says "Add or generate a gallery image before ge
 2. Hover over the picture.
 3. Click **Animate illustration** (the film icon).
 
-With prompt review on, a window shows the exact compiled prompt, duration, aspect ratio and resolution for that picture. Your edit applies only to that clip. In Roleplay, the AI planning the motion reads as many recent messages as Illustrator does, ending at the reply the picture belongs to. Its reusable instructions are **Roleplay Gallery Animation Director** under **Settings → Generations → Video Generation Prompt Overrides**.
+With prompt review on, a window shows the exact compiled prompt, duration, aspect ratio and resolution for that picture. Your edit applies only to that clip. In Roleplay, the AI planning the motion reads as many recent messages as Illustrator does, ending at the reply the picture belongs to. Its reusable instructions are **Roleplay Gallery Animation Director** under **Settings → Images & Video → Prompt Overrides → Video prompt templates**.
 
 Each clip under **Videos** plays inline with its length and model name. Use **Pin video to chat** or **Download scene video**. With no clips, the tab reads **No videos yet**.
 
@@ -167,16 +167,16 @@ When you create a Game Mode chat, the setup wizard has a video model picker on t
 
 ## Video generation settings
 
-Some video defaults are app-wide. Open **Settings → Generations** and find **Video Generation** ("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls").
+Some video defaults are app-wide. Open **Settings → Images & Video** and find **Video Generation** ("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls").
 
 - **Scene video fallback length**: used only when the selected video model has no length of its own. The default is 10 seconds. The range is 1 to 60.
-- **Video Generation Prompt Overrides**: edit the reusable video prompt templates. **Roleplay Gallery Animation Director** sets the instructions sent to the Prompt Model before a Roleplay Gallery clip. Its `${durationSeconds}` variable becomes the clip length.
-- **Videos per reply**: how many video messages Conversation characters can send in one reply, and how many clips Illustrator adds to one Roleplay reply. The default is 3. The range is 1 to 10. Each Conversation character sends at most one. It exists for group chats and for asking for several videos at once. Raise it to let more characters send a clip. Lower it to save requests. Clips past the limit are skipped. `/video` and the Gallery's **Video** button do not count.
+- **Video prompt templates**, in the **Prompt Overrides** section of the same tab: edit the reusable video prompts. **Roleplay Gallery Animation Director** sets the instructions sent to the Prompt Model before a Roleplay Gallery clip. Its `${durationSeconds}` variable becomes the clip length.
+- **Max videos per reply**: how many video messages Conversation characters can send in one reply, and how many clips Illustrator adds to one Roleplay reply. The default is 3. The range is 1 to 10. Each Conversation character sends at most one. It exists for group chats and for asking for several videos at once. Raise it to let more characters send a clip. Lower it to save requests. Clips past the limit are skipped. `/video` and the Gallery's **Video** button do not count.
 - **Animated expression length** belongs to animated portrait sprites. See [Animated Expressions](animated-expressions.md).
 
 ## Storyboards
 
-The downloadable Storyboard Agent builds ordered keyframe images and clips in Roleplay and Game Mode. When animations are on, Marinara animates each successful keyframe with the selected video model and the agent's **Storyboard Video Prompt**. See the [Storyboard Agent Guide](../game/storyboard.md).
+The downloadable Storyboard Agent turns a scene into ordered keyframe pictures and can animate them with your video model. See the [Storyboard Agent Guide](../game/storyboard.md). For an LTX 2.3 workflow in ComfyUI, see [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md).
 
 ## Troubleshooting
 
@@ -204,6 +204,6 @@ Check that the account has a valid API key and video access. Open the account in
 
 - [Animated Expressions](animated-expressions.md)
 - [Storyboard Agent Guide](../game/storyboard.md)
-- [LTX 2.3 Storyboards in Game Mode](../game/ltx-2-3-storyboards.md)
+- [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md)
 - [Supported AI Providers](../connections/providers-reference.md)
 - [Server Configuration Reference](../CONFIGURATION.md)

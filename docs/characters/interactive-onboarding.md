@@ -13,7 +13,7 @@ A card can also ask character questions, whose answers are saved on that one cha
 ## Setting it up as an author
 
 1. Open the character in the Character Editor. See [Creating and Editing Characters](creating-and-editing-characters.md).
-2. Open the **Player Setup** tab, next to **Card**.
+2. Open the **Player Setup** section, in the **How they talk** group.
 3. Turn on **Ask players these questions**. A short **How Player Setup works** guide appears under the switch.
 
 Turning the switch off hides the Player Setup fields but keeps what you wrote.
@@ -62,7 +62,7 @@ The **Rendered preview** at the bottom shows the persona built from example answ
 
 ### Character questions
 
-The same tab has a second list, **Character Questions**. They work like persona questions, but the answers are saved on the chat, not in a persona. Put the name in one of the card's own fields (**Description**, **Personality**, **Backstory**, **Appearance** or **Scenario**), because those are the fields the model reads. In Conversation chats the model also reads the card's **About Me** and **Convo Behavior** on the **Convo** tab, so a name there works too, and the Convo tab offers the same **Available variables**.
+The same section has a second list, **Character Questions**. They work like persona questions, but the answers are saved on the chat, not in a persona. Put the name in one of the card's own fields (**Description**, **Personality**, **Backstory**, **Appearance** or **Scenario**), because those are the fields the model reads. In Conversation chats the model also reads the card's **About Me** and **Convo Behavior** in the **Conversation** section, so a name there works too, and that section offers the same **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

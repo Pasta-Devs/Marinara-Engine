@@ -14,7 +14,7 @@
 
 ---
 
-> **Fully optional multiplayer:** Private shared sessions require two explicit opt-ins and a trusted client for every participant. See [multiplayer setup and limits](docs/CONFIGURATION.md#optional-multiplayer).
+> **Fully optional multiplayer:** Private shared sessions require two explicit opt-ins and a trusted client for every participant. See [multiplayer setup and limits](docs/settings/multiplayer.md).
 
 ## Table of Contents
 
@@ -119,7 +119,7 @@
   <img src="docs/screenshots/Game_Mobile_Screen.png" width="30%" alt="Mobile Game Mode" />
 </p>
 <p align="center">
-  <em>Fully responsive — Conversations, Roleplay, and Game Mode all work on phones and tablets via PWA</em>
+  <em>Fully responsive — Conversations, Roleplay, and Game Mode all work on phones and tablets, in the Android app or as a PWA on iPhone and iPad</em>
 </p>
 
 ---
@@ -145,7 +145,7 @@ The desktop app opens Marinara in its own window and needs no browser, Node.js o
 
 To edit the code or start Marinara with a plain command, run it from source: see the manual setup in the [Windows](docs/installation/windows.md#manual-setup-without-the-launcher) or [macOS / Linux](docs/installation/macos-linux.md#manual-setup-without-the-launcher) guide.
 
-**Earlier ways.** These still work in this release, and a later release removes them. To take your data along, see [Move an existing install into an app](docs/UPGRADING.md#move-an-existing-install-into-an-app).
+**Earlier ways.** A later release removes these. To take your data along, see [Move an existing install into an app](docs/UPGRADING.md#move-an-existing-install-into-an-app).
 
 | Earlier way                      | Guide                                                                                                                                                                                |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -153,11 +153,11 @@ To edit the code or start Marinara with a plain command, run it from source: see
 | `start.sh` on macOS / Linux      | [macOS / Linux Installation Guide](docs/installation/macos-linux.md)                                                                                                                 |
 | Termux on Android                | [Android (Termux) Installation Guide](docs/installation/android-termux.md) · [Termux APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) · [Termux APK guide](android/README.md) |
 
-Each guide covers installation, updating, and LAN access for that platform. See [Configuration Reference](docs/CONFIGURATION.md) for environment variables setup. Having trouble? See [FAQ](docs/FAQ.md) and [Troubleshooting](docs/TROUBLESHOOTING.md).
+Each guide covers installation and updating for that platform. To open Marinara from a phone or another device, see [Access from a phone or tablet](docs/REMOTE_ACCESS.md#access-from-a-phone-or-tablet). See [Configuration Reference](docs/CONFIGURATION.md) for environment variables setup. Having trouble? See [FAQ](docs/FAQ.md) and [Troubleshooting](docs/TROUBLESHOOTING.md).
 
 Upgrading from an older release? See [Upgrading Marinara Engine](docs/UPGRADING.md) for the platform-by-platform upgrade path.
 
-Security defaults are intentionally local-first: loopback access works out of the box, while ordinary LAN and public clients need a login. Set it in **Settings → Advanced → Access** in a signed-in browser, or type the one-time setup code from the server log on the page that blocks another device. `pnpm reset-login` removes a forgotten app login (in Docker: `docker exec <container> node scripts/reset-login.mjs`). See [Remote Access](docs/REMOTE_ACCESS.md#option-1-login-recommended). Direct Tailscale sockets and actual same-host Docker container networks are detected and trusted automatically, Docker only while no app login, Basic Auth, `IP_ALLOWLIST`, or `TRUSTED_AUTH_PROXY` is set. Other traffic follows normal access control, including visitors that a reverse proxy or tunnel on the same machine forwards to loopback. Powerful actions such as backups, bulk import, update apply, sidecar install/download/delete, haptics, and custom tool mutation also require the admin secret: make it in **Settings → Advanced → Admin Access** on the server's own computer, or set `ADMIN_SECRET`; see [Access Control](docs/CONFIGURATION.md#access-control) for all access settings.
+Security defaults are intentionally local-first: loopback access works out of the box, while ordinary LAN and public clients need a login. Set it in **Settings → Advanced → Access** in a signed-in browser, or type the one-time setup code from the server log on the page that blocks another device. `pnpm reset-login` removes a forgotten app login (in Docker: `docker exec <container> node scripts/reset-login.mjs`). See [Remote Access](docs/REMOTE_ACCESS.md#option-1-login-recommended). Direct Tailscale sockets and actual same-host Docker container networks are detected and trusted automatically, Docker only while no app login, Basic Auth, `IP_ALLOWLIST`, or `TRUSTED_AUTH_PROXY` is set. Other traffic follows normal access control, including visitors that a reverse proxy or tunnel on the same machine forwards to loopback. Powerful actions such as backups, bulk import, update apply, sidecar install/download/delete, haptics, and custom tool mutation also require the admin secret: make it in **Settings → Advanced → Server & Updates → Admin Access** on the server's own computer, or set `ADMIN_SECRET`; see [Access Control](docs/CONFIGURATION.md#access-control) for all access settings.
 
 ---
 
@@ -203,7 +203,7 @@ Preset system with drag-and-drop prompt ordering, lorebooks with keyword trigger
 
 ### Local Customization
 
-Personal Extensions are disabled-by-default drafts authored for you by Professor Mari. Every executable change invalidates approval, and only the exact reviewed SHA-256 fingerprint can run inside Marinara's restricted browser or OS sandbox. Third-party imports stay hidden until the host and user deliberately open both External Extensions safety gates. Legacy tools can request separately disclosed **Full page access** for DOM compatibility, but that mode is deliberately unsandboxed and should be enabled only for exact code you trust. See the [Personal Extensions guide](docs/extending/personal-extensions.md).
+Professor Mari can draft Personal Extensions for you. They stay off until you review and approve the exact code, and run in a sandbox. See the [Personal Extensions guide](docs/extending/personal-extensions.md).
 
 ### Connections & Providers
 
@@ -248,7 +248,7 @@ The full guide library is browsable inside the app: open **Documentation** from 
 | [docs/media/tts-setup.md](docs/media/tts-setup.md)                                   | Text to speech (TTS) setup and voices                                                                              |
 | [docs/media/scene-video.md](docs/media/scene-video.md)                               | Scene-video provider setup and the Gallery animation workflow                                                      |
 | [docs/game/storyboard.md](docs/game/storyboard.md)                                   | Storyboard Agent installation, global defaults, and Roleplay and Game Mode workflows                               |
-| [docs/game/ltx-2-3-storyboards.md](docs/game/ltx-2-3-storyboards.md)                 | Krea 2 first frames, local LTX 2.3 ComfyUI animation, and tested Game Mode settings                                |
+| [docs/media/ltx-2-3-storyboards.md](docs/media/ltx-2-3-storyboards.md)                 | Krea 2 first frames, local LTX 2.3 ComfyUI animation, and tested Game Mode settings                                |
 | [docs/agents/agents-overview.md](docs/agents/agents-overview.md)                     | Agent system overview: downloading agents, phases, per-chat setup, and custom agents                               |
 | [docs/extending/custom-tools.md](docs/extending/custom-tools.md)                     | Function calling, custom tools, webhooks, scripts, and agent tool enablement                                       |
 | [docs/prompts/presets.md](docs/prompts/presets.md)                                   | Preset editor, prompt sections, groups, ordering, and variables                                                    |
@@ -263,7 +263,7 @@ The full guide library is browsable inside the app: open **Documentation** from 
 | [docs/development/localization.md](docs/development/localization.md)                 | Supported UI languages and contribution steps for new or corrected translations                                    |
 | [docs/development/frontend.md](docs/development/frontend.md)                         | Frontend architecture, components, hooks, and API reference                                                        |
 | [docs/development/architecture-map.md](docs/development/architecture-map.md)         | Code ownership map and module-boundary refactor groundwork                                                         |
-| [docs/development/ruleset-creators-guide.md](docs/development/ruleset-creators-guide.md) | Planning a Game Mode ruleset: how the parts fit, combat depth, fight AI keys, and publishing |
+| [docs/extending/ruleset-design-guide.md](docs/extending/ruleset-design-guide.md) | Planning a Game Mode ruleset: how the parts fit, combat depth, fight AI keys, and publishing |
 | [android/README.md](android/README.md)                                               | The Termux APK, a Termux bootstrap + WebView shell and the earlier way to run Marinara on Android                  |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                                                   | Contributor workflow, validation, versioning, and release steps                                                    |
 | [CHANGELOG.md](CHANGELOG.md)                                                         | Release notes                                                                                                      |

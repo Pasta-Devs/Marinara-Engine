@@ -1,10 +1,12 @@
 # Combat Encounters (Roleplay)
 
-A combat encounter gives a Roleplay scene a turn-based battle screen with health bars, enemy and party lists, and a combat log. It is optional. A chat without it works as before. Game Mode has its own separate combat: see [Game Mode Combat](../game/combat.md).
+A combat encounter gives a Roleplay scene a turn-based battle screen with health bars, enemy and party lists, and a combat log. It is optional. A chat without it plays as normal Roleplay. Game Mode has its own separate combat: see [Which combat is this?](../game/combat.md#which-combat-is-this).
 
 ## Turn on combat
 
 An agent is a helper that runs alongside replies. The **Combat** agent adds the battle feature. It is off by default, so you turn it on per chat.
+
+Before you start: install **Combat** from **Agents → Agent Organizer**.
 
 1. Open the chat. Open **Chat Settings** with the sliders button in the chat.
 2. Go to **Agents**.
@@ -56,15 +58,20 @@ If it did not work: if the AI returns data the app cannot read, a **Combat Error
 
 If the summary fails, the button reads **Close Anyway**. Click it to return to the scene without a summary.
 
+## Let characters start a fight
+
+Turn on the **Combat** command to let a character start a fight with `[combat]` when the scene turns to combat. See [Let characters start a fight](commands.md#let-characters-start-a-fight).
+
 ## How it differs from Game Mode combat
 
-- You start a Roleplay encounter yourself with **Encounter**. In Game Mode, the Game Master starts combat when the story calls for it.
+- You start a Roleplay encounter with **Encounter**, or a character starts one with the **Combat** command. In Game Mode, the Game Master starts combat when the story calls for it.
 - Roleplay combat needs the **Combat** agent. Game Mode combat does not.
 - The two systems use different battle screens.
 
 ## Related guides
 
 - [Roleplay Mode: Getting Started](getting-started.md)
+- [Roleplay Commands](commands.md)
 - [Agents: AI Helpers for Your Chats](../agents/agents-overview.md)
 - [Downloadable Agents Reference](../agents/built-in-agents.md)
 - [Game Mode Combat](../game/combat.md)

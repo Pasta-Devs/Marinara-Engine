@@ -1,6 +1,6 @@
 # LTX 2.3 Storyboards in Game Mode
 
-This guide connects a local LTX 2.3 ComfyUI image-to-video workflow to Game Mode Storyboards, so each storyboard frame becomes a short video clip. It is an advanced setup for players with a local GPU and ComfyUI. Some players call this Story Mode. In Marinara the controls are labeled **Game Mode** and **Storyboards**.
+This guide connects a local LTX 2.3 ComfyUI image-to-video workflow to Game Mode Storyboards, so each storyboard frame becomes a short video clip. It is an advanced setup for players with a local GPU and ComfyUI, and builds on [ComfyUI video workflows](comfyui.md#comfyui-video-workflows). Some players call this Story Mode. In Marinara the controls are labeled **Game Mode** and **Storyboards**.
 
 The setup was developed with **Krea 2** first-frame images and the **Z-Image Turbo Narrative** Image Style. Other image accounts should work if they accept descriptive natural-language scene prompts. The LTX video renders locally in ComfyUI. Whether the first-frame image is local or hosted depends on the image account you pick.
 
@@ -18,11 +18,11 @@ The illustration is the first frame of the clip. LTX gets both a starting pictur
 
 You need:
 
-1. A working local ComfyUI that Marinara can reach. See [ComfyUI Workflow Setup](../media/comfyui.md).
+1. A working local ComfyUI that Marinara can reach. See [ComfyUI Workflow Setup](comfyui.md).
 2. A GPU with enough VRAM (the memory on your graphics card). An 8 GB card can work for a first test at 480p with one keyframe.
 3. The editable `ltx-director-simple` workflow, or an equivalent LTX 2.3 image-to-video graph that completes in ComfyUI, and its `ltx-director-simple-api` API-format export.
 4. An image account in Marinara for the first-frame illustrations.
-5. The **Storyboard** agent, downloaded from **Agents → Agent Organizer** and turned on for the game under **Chat Settings → Agents**. See [Storyboard Agent Guide](storyboard.md).
+5. The **Storyboard** agent, downloaded from **Agents → Agent Organizer** and turned on for the game under **Chat Settings → Agents**. See [Storyboard Agent Guide](../game/storyboard.md).
 
 The editable workflow and its API export are different files. Open `ltx-director-simple` in ComfyUI, install every custom node that ComfyUI Manager reports as missing, and test the graph there. Import `ltx-director-simple-api` into Marinara. After every node or model change, export the graph again in API format and replace the JSON on the Marinara account. Do not paste the normal visual-editor workflow into Marinara.
 
@@ -250,7 +250,7 @@ Official references:
 
 ## Related guides
 
-- [Storyboard Agent Guide](storyboard.md)
-- [ComfyUI Workflow Setup](../media/comfyui.md)
-- [Scene Video Generation](../media/scene-video.md)
-- [Game Mode: Getting Started](getting-started.md)
+- [ComfyUI Workflow Setup](comfyui.md)
+- [Scene Video Generation](scene-video.md)
+- [Storyboard Agent Guide](../game/storyboard.md)
+- [Game Mode: Getting Started](../game/getting-started.md)

@@ -4,6 +4,8 @@ A ruleset tells Game Mode how a tabletop system works: which dice a check rolls,
 
 A ruleset is one JSON file. It is data, not code, so nothing in it runs and importing one cannot harm your computer. Read the Game Master text before you import somebody else's file, because that text is sent to the model in every game that uses the ruleset.
 
+This page covers starting, trying and sharing a ruleset. To plan one first (how the parts fit together, how deep to go in combat, and what worked for other systems), read the [Ruleset Design Guide](ruleset-design-guide.md). To make a small ruleset from a form instead of a JSON file, use **Chat Settings → Ruleset → New ruleset…** (see [Make your own ruleset](../game/rulesets.md#make-your-own-ruleset)).
+
 ## Start a ruleset
 
 1. Copy the example file that matches how your system rolls:
@@ -33,13 +35,13 @@ A ruleset fills in the blanks of a mechanic the Engine already knows. The Engine
 - **`dice-pool`**: throw the character's own number of dice and count the ones that reach a target. That covers systems where a rating is a handful of dice rather than a bonus.
 - **`dice-highest`**: throw a pool and read its highest die, or add its highest few. That covers Blades in the Dark and Trophy Dark.
 - **`roll-against`**: roll at or under (or over) the sheet's number. That covers percentile skills and GURPS checks.
-- **`symbol-pool`**: build and upgrade narrative dice, then cancel opposing symbols. That covers Genesys checks, and its fights since Capability API 1.382.
+- **`symbol-pool`**: build and upgrade narrative dice, then cancel opposing symbols. That covers Genesys checks and fights.
 
-All five are described in full under [Resolution kinds](ruleset-checks.md#resolution-kinds).
+All five are described in full under [Resolution kinds](ruleset-checks.md#resolution-kinds). The [Ruleset Design Guide](ruleset-design-guide.md#checks-dice-and-the-sheet) lists more systems each kind fits.
 
-A mechanic that does not fit these shapes, such as opposed pools, cannot be written in a ruleset file. It needs a new resolution kind inside the Engine, which is a code contribution with tests. If your system needs one, open a feature request on the Engine repository and describe the mechanic with a few worked rolls. Those rolls become the tests.
+A mechanic that does not fit these shapes, such as opposed pools or sum pools with a wild die (as in OpenD6), cannot be written in a ruleset file. It needs a new resolution kind inside the Engine, which is a code contribution with tests. If your system needs one, open a feature request on the Engine repository and describe the mechanic with a few worked rolls. Those rolls become the tests.
 
-Game Mode resolves a fight with either Marinara's own combat or your ruleset's rules. An optional `battle` block lends Marinara's combat the numbers on your character sheets: see [Battles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). An optional `combat` block defines how the ruleset resolves the fight itself: see [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). The game's Combat Preference selects the Turn-Based presentation or, when the ruleset defines distance, a Tactical battlefield. A ruleset can limit which of these its games use with `combat.styles` (see [Which styles a game may play](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)).
+Game Mode resolves a fight with either Marinara's own combat or your ruleset's rules. An optional `battle` block lends Marinara's combat the numbers on your character sheets: see [Battles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). An optional `combat` block defines how the ruleset resolves the fight itself: see [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). The game's **Combat Preference** selects the **Turn-Based** presentation or, when the ruleset defines distance, a **Tactical** battlefield. A ruleset can limit which of these its games use with `combat.styles`, where `classic` is the id of **Turn-Based** (see [Positions: a fight on a board](ruleset-combat.md#positions-a-fight-on-a-board)). How deep a ruleset should go in fights is in [Combat](ruleset-design-guide.md#combat) in the Creator's Guide.
 
 ## Parts of the file
 
@@ -53,21 +55,33 @@ Game Mode resolves a fight with either Marinara's own combat or your ruleset's r
 | `coverage`      | What the ruleset handles, plus the one-line summary shown in the setup wizard.                    |
 | `resolution`    | How a check or a save is rolled.                                                                  |
 | `sheet`         | Everything on the character sheet.                                                                |
+| `party`         | Optional. A shared party sheet, such as a crew, a ship or shared story points.                    |
+| `clocks`        | Optional. Progress clocks the Game Master creates and ticks, and the sizes it may use.            |
 | `rests`         | What each kind of rest restores and clears.                                                       |
 | `gm`            | The text the Game Master model is given, and which sheet values it sees for each character.       |
+| `gmReference`   | Optional. Fuller rules for the Game Master, up to 16,000 characters.                              |
 | `catalogs`      | Optional. Ready-made entries the sheet editor offers, so players do not type long lists by hand.  |
 | `items`         | Optional. The words your items are written in: categories, rarities, stats, slots, money.         |
 | `battle`        | Optional. What a battle may read from the sheet, and what it writes back afterwards.              |
 | `combat`        | Optional. How a fight is resolved by your own rules, and what the battle screen then plays.       |
 | `layers`        | Optional. Variants of your ruleset a player turns on when a game is created.                      |
 
+[Ruleset Sheets](ruleset-sheets.md) explains `sheet`, `party`, `clocks`, `rests`, `gm` and `gmReference`. The other keys each have their own page (see [Reference pages](#reference-pages)).
+
 The file may be up to 512 KB (256 KB before Capability API 1.340). Text that ends up in a prompt (names, labels, Game Master text) cannot contain line breaks, square brackets or double curly braces.
 
-Ids inside the sheet (abilities, skills, fields, pools, and so on) are lowercase letters, digits, and underscores, starting with a letter, such as `grit_max`.
+Ids inside the sheet (abilities, skills, fields, pools, and so on) are lowercase letters, digits, and underscores, starting with a letter, such as `grit_max`. Keep ids stable once you publish, because saved characters, other rulesets that borrow your catalogs, and Experience overlays all point at them.
 
 ## Reference pages
 
-This page covers starting, trying and sharing a ruleset. The other pages cover one subject each:
+Read the ruleset pages in this order:
+
+1. Writing Game Mode Rulesets (this page): start, try and share a ruleset.
+2. [Ruleset Design Guide](ruleset-design-guide.md): plan a ruleset, choose how deep it goes in fights, and learn from systems already converted.
+3. The reference pages below, one subject each, in the order you are likely to need them.
+4. [Writing Creature Packs](writing-creature-packs.md): art for your bestiary on the battle board.
+
+The reference pages:
 
 - [Ruleset Checks](ruleset-checks.md): the five resolution kinds, outcome bands, checks that roll their own way, and spending or charms that change a roll.
 - [Ruleset Sheets](ruleset-sheets.md): abilities, skills, fields and lists, live states, wound tracks, penalties, rests, the Game Master text, the party sheet and progress clocks.
@@ -98,7 +112,7 @@ If you change the shape of the sheet (add, remove, or rename things), raise `she
 
 ## Sharing your ruleset
 
-There are five ways to share.
+There are four ways to share. An Experience can also add adventure content to your ruleset with an overlay (see [Layers, overlays and migrations](ruleset-design-guide.md#layers-overlays-and-migrations)).
 
 ### As a file
 
@@ -115,17 +129,18 @@ A ruleset too big for one file, with catalogs in their own files, travels as one
   "manifest": { "kind": ["ruleset"], "…": "the package manifest" },
   "files": {
     "ruleset.json": "<base64>",
-    "catalogs/spells.json": "<base64>"
+    "catalogs/spells.json": "<base64>",
+    "locales/ru.json": "<base64>"
   }
 }
 ```
 
-The manifest lists `ruleset.json` and each `catalogs/<id>.json` in `contributions.assets.paths` and in `files`, with each one's size and sha256 (a fingerprint of the file). A ruleset editor such as Pixelforge makes one. **Import agents** → **Game Mode ruleset** takes the file and shows the same review as for a ruleset file, with each catalog and its number of entries.
+The manifest lists `ruleset.json`, each `catalogs/<id>.json` and each translation in `locales/<language>.json` in `contributions.assets.paths` and in `files`, with each one's size and sha256 (a fingerprint of the file). A ruleset editor such as Pixelforge makes one. **Import agents** → **Game Mode ruleset** takes the file and shows the same review as for a ruleset file, with each catalog and its number of entries. A language pack (one translation in its own file) is picked together with its `.ruleset.json` file in the same import. Only the pack in Marinara's current language is used.
 
 The file is read as data and never installed as a package. Nothing in it is compressed, so it never holds more than its own size. Limits:
 
 - It is filed as `local/<its id>`, like a ruleset file.
-- It is at most 132 MB, with at most 12 catalog files of 2 MB each and 40 translations of 8 MB each (see below).
+- It is at most 132 MB, with at most 12 catalog files of 2 MB each and 40 translations of 8 MB each (see [Translations](ruleset-layers-and-translations.md#translations)).
 - A version is its ruleset and its catalogs together, so a changed catalog needs a higher `version` too.
 - Ruleset packages are not accepted as zips.
 
@@ -136,10 +151,6 @@ It is refused, with the reason, if:
 - a file is not the one the manifest lists
 - a `$comment` is longer than 2,000 characters, or `$schema` names anything but the Engine's own schema
 - the ruleset or a catalog does not read
-
-### Through the official agents catalog
-
-A ruleset published in the catalog is a ruleset package file of exactly this shape, `<id>.ruleset.json`, never a package zip. Its manifest declares Capability API 1.374 or newer, so an older Engine is never offered it. The Engine reads it with the same reader and checks as a package file you import, holds it to the manifest the catalog lists, and installs it like any catalog package. A catalog ruleset whose artifact is a zip is refused before anything is downloaded; rulesets already installed keep working.
 
 ### From a GitHub repository
 
@@ -160,6 +171,8 @@ Two limits apply. A repository can hold at most 32 JSON files directly inside `r
 ### In the official catalog
 
 A widely played system with clean licensing can be offered to everyone through **Agent Organizer**. To propose one, open a pull request to the [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) repository. Look at the `ruleset-5e-2014` package there for the layout.
+
+A ruleset published in the catalog is a ruleset package file of exactly this shape, `<id>.ruleset.json`, never a package zip. Its manifest declares Capability API 1.374 or newer, so an older Engine is never offered it. The Engine reads it with the same reader and checks as a package file you import, holds it to the manifest the catalog lists, and installs it like any catalog package. A catalog ruleset whose artifact is a zip is refused before anything is downloaded; rulesets already installed keep working. An official ruleset keeps its bare id, with no `local/` or owner name in front.
 
 ## Licensing
 

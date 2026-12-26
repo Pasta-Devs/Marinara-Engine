@@ -4,17 +4,9 @@ Short answers to common questions about Marinara Engine. Each one links to the g
 
 ## How do I access Marinara Engine from my phone or another device?
 
-Marinara runs as a server on one computer, and you open it in a browser. The start scripts let other devices reach the server, but access control blocks them until you set a login (a username and password) on the host computer. Until then, a remote device only sees an **Access blocked** page.
+Marinara runs as a server on one computer, and you open it in a browser on the other device. Other devices stay blocked until the server can be reached and a login (a username and password) is set. Until then, a remote device sees an **Access blocked** page with a form for the one-time setup code from the server log.
 
-The desktop app answers only its own computer at first. Before the steps, follow [Let other devices connect](installation/desktop-app.md#let-other-devices-connect). On Android, you can use the [Android app](installation/android-app.md#connect-to-marinara-on-another-device) in place of the browser.
-
-1. Keep Marinara running on the host computer.
-2. In Marinara on the host computer, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address and a QR code of it. If there are several addresses, pick the one for the network your other device uses. If it shows no address (in Docker, or when Marinara answers only the host computer), follow [Access from a phone or tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
-3. On the other device, scan the QR code with the camera, or open the address in a browser, for example `http://192.168.1.42:7860`.
-4. Set a login. From the other device, open Marinara: the blocked page has a **Setup code** form. Find the one-time code in the server log on the host computer (in Docker, run `docker logs <container> 2>&1 | grep "setup code"`), then type it with a new username and password. Or, in a browser that is already signed in on the host, open **Settings → Advanced → Access**.
-5. Sign in. To add more devices without typing the password, use **Add a device** in **Settings → Advanced → Access**.
-
-The same computer (`127.0.0.1`) needs no password on ordinary desktop installs. A reverse proxy on the same computer counts as a remote visitor and needs the login. For all options, setup codes and Docker, see [Remote Access](REMOTE_ACCESS.md#option-1-login-recommended). For devices on different networks, use Tailscale: see [Connect from anywhere with Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). If you cannot connect, see [Troubleshooting](TROUBLESHOOTING.md).
+Once that is done, open **Settings → Advanced → Access** on the server computer. Under **Open on a phone or tablet**, scan the QR code with the other device, or type the address it shows. The desktop app and Docker need one extra step first. For all the steps, see [Access from a phone or tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet). For devices on different networks, use [Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). If you cannot connect, see [App not loading on mobile / another device](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 
 ## Is there a mobile app for Marinara?
 
@@ -37,11 +29,11 @@ In the Termux APK, the launcher offers **Open in browser**, **Retry connection**
 
 ## Can I keep using the Windows installer, the start scripts or Termux?
 
-Yes, they still work in this release. A later release removes them. The desktop app takes the place of the Windows installer and the start scripts, and the Android app takes the place of Termux. To take your chats and characters with you, see [Move an existing install into an app](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman and running from source with `pnpm start` stay.
+Yes, for now. A later release removes them. The desktop app takes the place of the Windows installer and the start scripts, and the Android app takes the place of Termux. To take your chats and characters with you, see [Move an existing install into an app](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman and running from source with `pnpm start` stay.
 
 ## Can I play with other people?
 
-Yes. Optional multiplayer lets several people share one Conversation, Roleplay or Game. Everyone turns on the setting and then hosts or joins. Guests need no AI key. A password does not make an unknown host safe. Read [multiplayer setup, warnings and limits](CONFIGURATION.md#optional-multiplayer) before you turn it on.
+Yes. Optional multiplayer lets several people share one Conversation, Roleplay or Game. Everyone turns on the setting and then hosts or joins. Guests need no AI key. A password does not make an unknown host safe. Read [Multiplayer](settings/multiplayer.md) for the setup, warnings and limits before you turn it on.
 
 ## What are the three chat modes?
 

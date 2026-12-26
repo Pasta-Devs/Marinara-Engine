@@ -6,6 +6,22 @@ Game Mode is one of the three chat modes (Conversation, Roleplay and Game Mode).
 
 You do not have to use every mechanic. You can skip combat and dice and play for the story.
 
+## Where each topic lives
+
+- [Game Mode: Combat](combat.md): encounters, the action menu, damage math and quick-time events.
+- [Game Mode: MRPG Classes](mrpg-classes.md): choosing classes, stats, levels and promotions, the class sheet, shared games, and moving a Legacy game over.
+- [Game Mode: Story Settings](story-settings.md): content rating, story style, violence and content boundaries.
+- [Game Mode: Party and NPCs](party-and-npcs.md): Character Profiles, sheets and the Adventure Journal.
+- [Game Mode: Sessions and Saves](sessions-and-saves.md): ending and starting sessions, history and checkpoints.
+- [Game Mode: Map, Time, and Weather](map-time-weather.md): map views, the clock, weather and morale.
+- [Game Mode: Dice and Skill Checks](dice-and-skill-checks.md): the dice menu and skill-check rules.
+- [Playing with a Ruleset](rulesets.md): getting, choosing and building a ruleset, its checks and its sheet.
+- [Game Mode: Fights on a Ruleset](fighting-on-a-ruleset.md): battles that a ruleset resolves by its own rules.
+- [Game Mode: HUD Widgets](hud-widgets.md): the on-screen status widgets.
+- [Game Assets](game-assets.md): the music, sound, sprite and background library.
+- [Storyboard Agent Guide](storyboard.md): Storyboards for Game Mode and Roleplay.
+- [Roleplay Mode: Getting Started](../roleplay/getting-started.md): Author's Notes work the same way here.
+
 ## Before you start
 
 You need one thing: an AI account for the Game Master. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) if you have not added one.
@@ -36,7 +52,7 @@ If it did not work, see [World generation fails with a JSON or 422 error](#world
 
 | Step | What you set |
 | --- | --- |
-| **Connection** | **Game Name**, the **Model** that runs the GM, and an optional **Scene effects model**. The **Game Mode** card shows **VN** only for now. |
+| **Connection** | **Game Name**, the **Model** that runs the GM, and an optional **Scene effects model**. Every new game is a **VN** game. |
 | **World** | Genre, setting, tone, difficulty, content rating, story style, violence, content boundaries and language. **Combat Preference** is **Turn-Based**, **Tactical** or **Narrated** (see [Combat](combat.md)). Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
 | **Party** | Your persona (the character you play), **Game Master Mode**, party members and **GM intro message** (see [The GM intro message](#the-gm-intro-message)). Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
 | **Goals** | What you want from the adventure. |
@@ -46,9 +62,17 @@ If it did not work, see [World generation fails with a JSON or 422 error](#world
 
 The ideas offered under the setting and goals change each time the wizard opens. In a Tactical game, the GM writes a short brief for each fight and Marinara builds a board from it. See [Combat](combat.md#tactical-battles-and-terrain).
 
-The **World** step also has combat options for bosses. **GM directs bosses** is on by default. It lets the GM decide boss turns using your GM connection, which may take a moment. Ordinary enemies decide on their own, unless **GM directs bosses** is on and the game's ruleset gives the opposition to the Game Master (see [Game Master text](../extending/ruleset-sheets.md#game-master-text)). While **GM directs bosses** is on, **Game Master also plays named and brilliant opponents** (on by default) lets the GM play named characters and very clever foes too. Two more options are always shown: **Companions fight on their own** (on by default; turn it off to play the whole party yourself) and **Let cruel opponents strike the fallen** (off by default). A new game also offers **Permadeath** (off by default): a party member who falls in a fight and is not saved before it ends is gone for good. See [Combat](combat.md).
+The **World** step also has combat options. See [Combat](combat.md).
 
-With the **Hierarchical Maps** agent downloaded (now called World Maps, see [World Maps](../agents/hierarchical-maps.md)) and **Enable Agents** on, the **Features** step can also draft a **Hierarchical world map**, use a saved map template or link a shared world.
+| Option | Default | What it does |
+| --- | --- | --- |
+| **GM directs bosses** | On | The GM decides boss turns using your GM connection, which may take a moment. Ordinary enemies decide on their own, unless the game's ruleset gives the opposition to the Game Master (see [Game Master text](../extending/ruleset-sheets.md#game-master-text)). |
+| **Game Master also plays named and brilliant opponents** | On | Shown while **GM directs bosses** is on. The GM also plays named characters and very clever foes. |
+| **Companions fight on their own** | On | Turn it off to play the whole party yourself. |
+| **Let cruel opponents strike the fallen** | Off | Opponents marked cruel, such as ghouls or devils, may attack a character who is already down and dying. |
+| **Permadeath** | Off | New games only. A party member who falls in a fight and is not saved before it ends is gone for good. See [The character sheet](mrpg-classes.md#the-character-sheet). |
+
+With the [World Maps](../agents/hierarchical-maps.md) agent downloaded and **Enable Agents** on, the **Features** step can also draft a **Hierarchical world map**, use a saved map template or link a shared world.
 
 ### Defaults worth knowing
 
@@ -58,7 +82,7 @@ With the **Hierarchical Maps** agent downloaded (now called World Maps, see [Wor
 | Tone | Heroic | Several allowed. |
 | Difficulty | Normal | **Casual**, **Normal**, **Hard** or **Brutal**. Higher settings make fights harder: more and tougher foes in an MRPG game (see [Battles in an MRPG game](combat.md#battles-in-an-mrpg-game)), harder-hitting enemies in a Legacy game (see [Difficulty scaling](combat.md#difficulty-scaling)). |
 | Content Rating (sexual content) | SFW | **SFW** or **NSFW**. Covers sexual content only. NSFW permits it, it does not force it. |
-| Story style | Standard | **Gentle** is a lower-stress GM. See [Story style, violence and content boundaries](#story-style-violence-and-content-boundaries). |
+| Story style | Standard | **Gentle** is a lower-stress GM. See [Game Mode: Story Settings](story-settings.md). |
 | Violence | Serious (SFW) or Graphic (NSFW) | **Mild**, **Serious** or **Graphic**. Set apart from the content rating. |
 | Content boundaries | None | Subjects the GM keeps out of the story. |
 | Language | English | All in-game text is written in this language. |
@@ -72,42 +96,11 @@ With the **Hierarchical Maps** agent downloaded (now called World Maps, see [Wor
 | Start Muted | Off | Begins the game with all audio muted. |
 | Game Presentation | Standard | See below. |
 
+<a id="the-gentle-story-style"></a><a id="change-them-during-a-game"></a>
+
 ### Story style, violence and content boundaries
 
-The **World** step has four settings that decide what the story may contain and how hard it hits. They sit together under **Content Rating (sexual content)**. You can change all of them except the content rating after the game starts. See [Change them during a game](#change-them-during-a-game).
-
-| Setting | What it decides |
-| --- | --- |
-| **Content Rating (sexual content)** | **SFW**: romance and affection, and sex scenes fade to black. **NSFW**: sex scenes can be written explicitly. It decides nothing else. |
-| **Story style** | **Standard**: mistakes and bad luck land with real consequences. **Gentle**: real challenges, but setbacks do not escalate to punishment or trauma. |
-| **Violence** | **Mild**, **Serious** or **Graphic**: how violence is shown. It starts at **Serious** for SFW and **Graphic** for NSFW, which is what each rating always meant. |
-| **Content boundaries** | Subjects you never want in the story, one per line, such as `harm to animals`. |
-
-#### The Gentle story style
-
-Choose **Gentle** if you want to enjoy the story and its characters without the GM punishing every slip. With **Gentle**:
-
-- Setbacks cost time, face, resources or a detour. The GM does not answer them with injury, humiliation, the loss of someone you care about, or trauma you did not steer toward.
-- The GM calls for a skill check only when your character's own skill or choice matters. It never rolls against something your character cannot control, such as a disability, a condition, their body or their background. See [Skill checks in a Gentle game](dice-and-skill-checks.md#skill-checks-in-a-gentle-game).
-- The world is planned with warmth: arcs grow from hopes and relationships as much as from wounds, and twists surprise you instead of betraying you.
-
-**Gentle** replaces the built-in GM instructions only. If you wrote your own **GM Prompt**, the GM keeps your text. Combat, damage and the difficulty setting work the same in both styles.
-
-#### Content boundaries
-
-Write one subject per line, up to 40 subjects and 2,000 characters in all. Anything past either limit is left out. The GM treats each one as a hard limit, above the rating, the tone, any character's personality and the plot. It does not bring them up, use them as a threat, twist or backstory, or hint at them. If you bring one up yourself, the GM keeps it brief and moves on. Boundaries work in both story styles and at both ratings, and your own rating guidelines cannot remove them.
-
-> **Note:** The story is written by an AI model, so Marinara cannot guarantee that a listed subject never appears. If one slips in, swipe or edit the reply.
-
-#### Edit the rating guidelines
-
-Under the rating buttons, expand **Edit rating guidelines** to see the text the GM receives for the chosen rating, violence and story style. Edit it to set your own content rules for this game, or click **Reset to default** to go back to the built-in text. While you leave it unchanged, it follows the rating, violence and style you pick.
-
-#### Change them during a game
-
-Open **Chat Settings → Prompt Preset**. For a game, this section also has **Story style**, **Violence**, **Content boundaries** and **Rating guidelines**. Changes apply from the next turn. The content rating itself is fixed once the game is created.
-
-A prompt preset can also carry a story style, violence level and boundaries, so you can reuse them in every game. See [Game story settings](../prompts/presets.md#game-story-settings).
+The **World** step has four settings that decide what the story may contain and how hard it hits: **Content Rating (sexual content)**, **Story style** (**Standard** or the lower-stress **Gentle**), **Violence** and **Content boundaries** (subjects the GM keeps out of the story). You can change all of them except the content rating after the game starts, under **Chat Settings → Prompt Preset**. See [Game Mode: Story Settings](story-settings.md).
 
 ### Choose rules
 
@@ -121,7 +114,7 @@ A prompt preset can also carry a story style, violence level and boundaries, so 
 - **Defined**: type the first message exactly as it should read. The game opens with this text, and regenerating gives the same text.
 - **Guided**: describe how the opening should go, such as where it starts and who is there. The GM writes the opening from it.
 
-The text can be up to 8,000 characters. It cannot contain double curly braces, and **Guided** text cannot contain square brackets either. The field tells you when the text cannot be used. A world's story can set its own intro. The field then shows it as locked and you cannot change it.
+The text can be up to 8,000 characters. It cannot contain double curly braces, and **Guided** text cannot contain square brackets either. The field tells you when the text cannot be used. Some games come with an intro set by their creator. The field then shows it as locked and you cannot change it.
 
 ### Storyboard Optimized
 
@@ -145,6 +138,19 @@ The speech-bubble button next to the attach-files button (tooltip **Choose who t
 
 The active mode shows **On** in the menu. Click the same entry again to turn it off.
 
+### Interrupt the GM
+
+While the GM is writing, you can cut in with the **Interrupt** button. Nothing you type is committed until you send it.
+
+1. Click **Interrupt**. A window titled **Attempt to Interrupt?** opens.
+2. Choose one:
+   - **No** cancels and lets the GM keep writing.
+   - **Force interrupt** cuts in cleanly. The GM is not told you interrupted. Your input box gets a green outline.
+   - **Yes** attempts an in-story interruption that the GM may resist. Your input box turns red and the app hints "using dice recommended" while the dice button pulses. Rolling dice can help.
+3. Type your message and send it.
+
+To change your mind, press **Resume**. It drops the pending interrupt and the narration continues.
+
 ## The Game's controls
 
 On a computer, the controls open from buttons near the top right of the chat. On a phone, find them in the movable **Chat tools** three-dot menu.
@@ -157,7 +163,7 @@ On a computer, the controls open from buttons near the top right of the chat. On
 | **Game Assets** (folder) | Scene media and the Asset Browser. See [Game Assets](game-assets.md). |
 | **Connected chat** | Shown when the game is linked to a Conversation. See [Connected Chats](../chats/connected-chats.md#switching-between-connected-chats). |
 
-Choose a tool to open it in a movable window on a computer, or a full-width panel on a phone. On a computer, drag a tool's button to move it. On a phone, move the three-dot menu, or unlock it to reorder the tools inside. See [Control windows and their buttons](../chats/chat-settings.md#control-windows-and-their-buttons).
+Choose a tool to open it in a movable window on a computer, or a full-width panel on a phone. On a computer, drag a tool's button to move it. On a phone, move the three-dot menu, or unlock it to reorder the tools inside. See [Control windows and their buttons](../chats/windows-and-layouts.md#control-windows-and-their-buttons).
 
 You can also keep a control inside **Chat Settings**. Open the control's window and choose **Put back in Chat Settings**. It then appears there as an expandable section, and its pop-out button makes it a window again. Each game saves your choice. **Reset View** restores the starting arrangement.
 
@@ -178,7 +184,7 @@ For the full parameter reference, see [Generation Parameters](../prompts/generat
 
 Game Mode makes three kinds of AI request:
 
-1. **World generation.** Once, when you click **Start Game**. One large request that returns the world overview, starting map, NPCs, party sheets and widgets.
+1. **World generation.** Once, when you click **Create world**. One large request that returns the world overview, starting map, NPCs, party sheets and widgets.
 2. **Gameplay turns.** Each message builds a fresh prompt with the current state. The GM narrates and updates the world. The engine, not the model, calculates combat round math, so results stay fair.
 3. **Session summaries.** When you end a session, the GM writes a recap and continuity notes. When you start the next one, it writes a short bridging message. Older sessions are compressed into summaries so long campaigns fit the model.
 
@@ -217,7 +223,7 @@ If a call almost worked, Marinara offers a **Repair JSON** window with the model
 
 ### The GM narrates cheerfully although you chose a dark tone
 
-Check that the game's **Story style** is **Standard**: **Gentle** keeps setbacks light on purpose (see [The Gentle story style](#the-gentle-story-style)). Some models stay upbeat. Add a clear instruction in the wizard's preferences field, such as "keep narration grim, do not soften failures". Or switch to a model whose default voice fits the tone.
+Check that the game's **Story style** is **Standard**: **Gentle** keeps setbacks light on purpose (see [The Gentle story style](story-settings.md#the-gentle-story-style)). Some models stay upbeat. Add a clear instruction in the wizard's preferences field, such as "keep narration grim, do not soften failures". Or switch to a model whose default voice fits the tone.
 
 ### The model declines a turn
 
@@ -226,16 +232,3 @@ A toast says **The model declined this request** when the model refused to write
 1. Retry the turn. Some refusals happen once.
 2. If you edited the rating guidelines, open **Chat Settings → Prompt Preset** and reset **Rating guidelines** to the built-in text.
 3. Try another model for this game.
-
-## Where each topic lives
-
-- [Game Mode: Combat](combat.md): encounters, the action menu, damage math and quick-time events.
-- [Game Mode: MRPG Classes](mrpg-classes.md): choosing classes, stats, levels and promotions, the class sheet, shared games, and moving a Legacy game over.
-- [Game Mode: Party and NPCs](party-and-npcs.md): Character Profiles, sheets and the Adventure Journal.
-- [Game Mode: Sessions and Saves](sessions-and-saves.md): ending and starting sessions, history and checkpoints.
-- [Game Mode: Map, Time, and Weather](map-time-weather.md): map views, the clock, weather and morale.
-- [Game Mode: Dice and Skill Checks](dice-and-skill-checks.md): the dice menu and skill-check rules.
-- [Game Mode: HUD Widgets](hud-widgets.md): the on-screen status widgets.
-- [Game Assets](game-assets.md): the music, sound, sprite and background library.
-- [Storyboard Agent Guide](storyboard.md): Storyboards for Game Mode and Roleplay.
-- [Roleplay Mode: Getting Started](../roleplay/getting-started.md): Author's Notes work the same way here.

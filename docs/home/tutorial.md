@@ -5,15 +5,15 @@ The tutorial is a guided tour that starts the first time you open Marinara Engin
 ## Replay the tutorial
 
 1. Go to the Home screen.
-2. Click the **Tutorial** bookmark, or click **Replay tutorial** in the **Learn the engine** widget.
+2. Click the **Tutorial** bookmark, or click **Replay tutorial** in the **Learn the Engine** widget.
 
 The tour starts again from the first step. On a phone, tap the bookmark button at the left of the tabs to see the bookmarks.
 
 ## Skip the tutorial
 
-Every card has a skip button. On the first card it reads **Skip Tutorial**. On later cards it reads **Skip**. Click it to end the tour at once.
+Every card has a skip button. On the first card it reads **Skip Tutorial**. On later cards it reads **Skip**. Click it, or press <kbd>Esc</kbd>, to end the tour at once.
 
-- **Skip**, **Skip Tutorial** and **Get Started** all mark the tour as done, so it does not start again by itself. They can also unlock the **Diligent Student** achievement.
+- **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> and **Get Started** all mark the tour as done, so it does not start again by itself. They can also unlock the **Diligent Student** achievement.
 - Only **Get Started** saves the guide language you picked on the last card (the language of the in-app guides). **Skip** leaves it as it was. You can change it later in **Settings → General**.
 
 ## How the tour works
@@ -46,7 +46,7 @@ On a phone or other narrow screen, each card shows centered below the top bar. A
 | 14 | **Home: Your Story Hub** | Goes back to Home. Home is where you continue a chat, start a new one and arrange widgets. |
 | 15 | **Ask Me Where Things Are** | The search bar at the top of Home. On a phone, the card tells you to pull down from the top bar of the app. |
 | 16 | **Guides and Home Controls** | The **Documentation**, **Tutorial**, **FAQ** and **Widgets** bookmarks. |
-| 17 | **Migrating from SillyTavern?** | The **Settings** button again. Opens **Settings** on the **Imports** tab. |
+| 17 | **Migrating from SillyTavern?** | The **Settings** button again. Opens **Settings** on the **Data** tab. |
 | 18 | **You're All Set!** | The **Connections** panel button once more. |
 | 19 | **One Last Thing: Guide Language** | The **Documentation** bookmark. A **Documentation Language** list sets the language of the in-app guides. Guides not translated yet show in English. |
 

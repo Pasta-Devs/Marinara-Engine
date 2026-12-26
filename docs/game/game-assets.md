@@ -31,7 +31,7 @@ Bundled files and folders are protected. You cannot delete or move them in the *
 The **Asset Browser** is a file manager for game assets. Open it from **Settings**:
 
 1. Open **Settings**.
-2. Go to the **Imports** tab.
+2. Go to the **Data** tab.
 3. Find **Game Assets** and click **Asset Browser**.
 
 Or open it from a game:
@@ -57,7 +57,7 @@ You must be inside a category folder. If you drop files at the top level, the ap
 
 ### Upload from Settings
 
-1. Open **Settings** and go to the **Imports** tab.
+1. Open **Settings** and go to the **Data** tab.
 2. In **Game Assets**, pick a category from **Type**: **Music**, **Ambient**, **Sound Effects**, **Sprites** or **Backgrounds**.
 3. Set the destination in **Folder**, or keep the default.
 4. Click **Choose Files** and select your files.
@@ -90,7 +90,7 @@ Audio and image files can be up to 50 MB each. Text files can be up to 10 MB.
 Every music track must sit in a three-level path `state/genre/intensity`, for example `exploration/fantasy/calm`. If the path does not match, the upload fails. This layout is how Game Mode knows when to play each track.
 
 - State: `exploration`, `dialogue`, `combat`, `travel_rest`.
-- Genre: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, `custom`, or a setting's family (see below), such as `wuxia`.
+- Genre: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, or `custom`.
 - Intensity: `calm`, `tense`, `intense`.
 
 Ambient, sound effect, sprite and background folders have no such rule. Name their subfolders freely.
@@ -139,7 +139,7 @@ Game Mode and Roleplay **Sound Cues** pick an asset by the words in its folder a
 
 **Before you start:** pick a model in the **Embeddings** job in **Connections**, or keep **Marinara's own search**. See [Embeddings](../connections/providers-reference.md#embeddings).
 
-1. Open **Settings** and go to the **Imports** tab.
+1. Open **Settings** and go to the **Data** tab.
 2. In **Game Assets**, turn on **Match assets by meaning**.
 
 The setting starts off. When you turn it on, Marinara vectorizes every music, ambient, sound effect and background file: it makes the numbers for each file once. A large library takes a while, and until it is done a scene may use the match by words. After that, only new or changed files are vectorized, for example after an upload or **Rescan**. If you change the **Embeddings** model, Marinara vectorizes the library again.

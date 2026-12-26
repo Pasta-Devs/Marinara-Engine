@@ -8,21 +8,13 @@ A chat background shows in all chat modes. In Conversation chats, go to **Settin
 
 Before you start: open the chat you want to change. The background you pick applies to that chat.
 
-1. Open **Settings → Appearance → Backgrounds**.
-2. Tap **Choose from library**.
-3. Tap a picture. It becomes this chat's background, and the window closes.
+1. Open **Settings → Appearance → Backgrounds**. The background control shows a preview of the current image, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away.
+2. Click **Choose from library**. The **Background library** window opens.
+3. Click a thumbnail. A check mark appears, the image becomes this chat's background, and the window closes.
 
-To use your own image, import it first (see [Import a background](#import-a-background)).
+To restore the default background, click **Reset to default** on the preview, or click the selected thumbnail again. To use your own image, import it first (see [Import a background](#import-a-background)).
 
-## Where to find backgrounds
-
-1. Open **Settings**.
-2. Select **Appearance**.
-3. Select **Backgrounds**.
-
-It has the **Choose from library** button, the **Background Blur** slider, and the **Chat List Backgrounds** control (see [Appearance Settings](appearance-settings.md)).
-
-The background control shows a preview of the current image, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. Click **Choose from library** to open the **Background library** window.
+The **Backgrounds** section also holds the **Background Blur** slider and the **Chat List Backgrounds** control (see [Appearance Settings](appearance-settings.md#backgrounds)).
 
 ## The background library
 
@@ -44,12 +36,6 @@ The **Filter by source** buttons, **All sources**, **My uploads** and **Game ass
 The new images appear in the grid with the **My upload** label.
 
 Each file must be JPG, PNG, GIF, WebP or AVIF, up to 20 MB. Marinara checks what is inside the file, not its name. A non-image renamed to `.png` is rejected.
-
-### Pick a background for the current chat
-
-1. Click **Choose from library**.
-2. Click a thumbnail. A check mark appears, the image becomes this chat's background, and the window closes.
-3. To restore the default background, click **Reset to default** on the preview or click the selected thumbnail again.
 
 ### Search and filter
 
@@ -126,9 +112,9 @@ At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
 | --- | --- |
 | The background image you choose for a chat | With that chat on the server. It follows the chat to any device. |
 | Folders and their assignments | On the server, with the library. |
-| The default Roleplay background and **Background Blur** | Per device. They do not sync between browsers or devices. |
+| The default Roleplay background and **Background Blur** | With your app settings. They sync to other browsers and devices that use the same server. |
 
-For the full sync model, see [Appearance Settings](appearance-settings.md).
+For the full sync model, see [How settings sync across devices](../settings/settings-overview.md#how-settings-sync-across-devices).
 
 ## Related guides
 

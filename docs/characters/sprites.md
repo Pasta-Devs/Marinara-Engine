@@ -9,12 +9,12 @@ There are two kinds of sprite:
 - **Facial Expressions** are portrait images for moods such as happy, sad or angry.
 - **Full-body** images are whole-body images for poses such as idle, walk or battle stance.
 
-Sprites appear on screen in Roleplay Mode and Game Mode, not in Conversation chats. You can upload them in any mode, because a character keeps its sprites in every chat. A persona has the same **Sprites** section.
+Sprites appear on screen in Roleplay Mode and Game Mode, not in Conversation chats. You can upload them in any mode, because a character keeps its sprites in every chat. A persona has the same **Sprites** part, and it works the same way.
 
 ## Find the sprites
 
 1. Open a character (or a persona) in its editor.
-2. Click the **Images** tab, then **Sprites** at the top of it.
+2. Open the **Images** section, then click **Sprites** at the top of it.
 3. At the top, pick a category: **Facial Expressions**, **Full-body** or **Clips**.
 
 The sections below cover **Facial Expressions** and **Full-body**. **Clips** is part of the call feature. See [Conversation Audio and Video Calls](../conversation/calls.md).
@@ -30,19 +30,9 @@ You can upload PNG, JPEG, GIF, WebP, AVIF and SVG images. Transparent PNG files 
 3. Click **Upload images**, browse into your folder and select its images. You can select several together.
 4. In **Import images**, click **Import**. **Cancel** adds nothing.
 
-Each file name becomes the sprite's name (its label). Open a sprite to rename it later. The new sprites appear in the grid, outside any folder. Subfolders are not scanned. Use **New folder** to organize the imported sprites.
+Each file name becomes the sprite's name (its label). Open a sprite to rename it later. The new sprites appear in the grid, outside any folder. Subfolders are not scanned, so to upload a whole folder, open it in the file picker and select all its images. Use **New folder** to organize the imported sprites.
 
-In the persona editor, use the **Add Sprite** name field and **Upload** button for a single sprite.
-
-### Upload a whole folder
-
-Whole-folder upload is available in the persona editor. For characters, use **Upload images** above and select the images inside your folder.
-
-1. Open the persona's **Images** tab and click **Sprites**.
-2. In the **Add Sprite** box, click **Upload Folder**.
-3. Choose the folder that holds your images.
-
-Each file name without its suffix becomes the sprite name. A progress line reads "Uploading X/Y sprites". Subfolders become optional sprite folders. A `catalog.json` from an export also restores folders and edited labels. A bad folder entry is reported while usable images still import.
+To add one sprite for a common expression, click a name next to **Quick add:** in **Add sprites** and pick the image.
 
 If it did not work: a failed or partial import reports the failure instead of a success for zero images. Check the file types above.
 
@@ -97,7 +87,7 @@ Four sliders set size and see-through level. **Expression Size** and **Full-body
 
 Before you start: add an image-generation connection. For animated sprites you also need a video connection. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Open **Add sprites** and click **Generate Sprite**. In the persona editor, the button is in **Add Sprite**. The **Generate Sprites** window opens.
+1. Open **Add sprites** and click **Generate Sprite**. The **Generate Sprites** window opens.
 2. Choose a source at the top: **Expressions (Portrait)** or **Full-body**.
 3. Pick an **Image Generation Connection**.
 4. Optionally add up to four **Reference Images**, or tick a box to use the current avatar or the character sheet as a reference. When the character already has sprites, **Use a saved sprite as a reference image** is on: its resting face (neutral when there is one) goes with the request, so the new sprites look like the ones you have.
@@ -121,18 +111,18 @@ On the **Expressions (Portrait)** source, **Generate animated portraits** makes 
 
 A sprite looks best when only the character shows. Generated sprites use native transparency when the model supports it. Otherwise Marinara removes a flat adaptive background color with a soft edge and cleans that color out of hair, fabric and other partly see-through pixels. Older white-background sprites still work.
 
-A picture that already has a see-through background is never cleaned again: background removal would only soften good edges. When a model that draws see-through pictures sends one back with a solid background anyway, Marinara leaves it as drawn and says so in the review step. Click **Apply cleanup** to remove that background, or keep the pictures as they are.
+A picture that already has a see-through background is never cleaned again: background removal would only soften good edges. When a model that draws see-through pictures sends one back with a solid background anyway, Marinara leaves it as drawn and says so in the review step. Click **Apply Cleanup** to remove that background, or keep the pictures as they are.
 
 ### Clean one sprite by hand
 
-Open the character sprite preview and use its wand cleanup action, or click a persona sprite's picture. The cleanup editor lets you erase the background, paint areas back, and check the result on dark, light and checkerboard backdrops. You can undo, reset to the original and apply when done.
+Open the sprite preview and use its wand cleanup action. The cleanup editor lets you erase the background, paint areas back, and check the result on dark, light and checkerboard backdrops. You can undo, reset to the original and apply when done.
 
 ### Clean many sprites at once
 
-1. In the character editor, click **Select** and choose sprites. In the persona editor, the cleanup button applies to the selected sprites, or to the visible category when none are selected.
+1. Click **Select** and choose sprites.
 2. Click **Clean Backgrounds**.
 3. Set the **Cleanup strength** slider, from **Soft** to **Aggressive**, 0 to 100. It starts at 35. A higher value removes more background but can cut into the character.
-4. Confirm.
+4. Click **Clean N sprites** (N is how many you selected).
 
 Marinara keeps a safety copy. A line reads "Last cleanup has a restore point" with **Undo Cleanup**. Click it to put every affected sprite back.
 
@@ -142,14 +132,14 @@ Automatic cleanup looks at the image first. The fast built-in cleanup handles fl
 
 ## Manage sprites
 
-Open a character sprite to preview it and see its actions. Persona sprites keep their actions on the tile.
+Open a sprite to preview it and see its actions.
 
 - **Frame** crops the image so the character sits where you want.
 - **Download** saves the sprite file.
 - **Replace** uploads a new image over the same name.
-- **Rename** (character preview) changes its label, up to 160 characters, and keeps its file handle and URL, so existing image references keep working.
-- **Folder** (character preview) or **Move sprite** (persona tile) picks a folder, or **No folder**, without dragging.
-- **Delete** removes that sprite after you confirm. In the persona editor, **Delete All** with the category name removes the whole category, even while a search is active.
+- **Rename** changes its label, up to 160 characters, and keeps its file handle and URL, so existing image references keep working.
+- **Folder** picks a folder, or **No folder**, without dragging.
+- **Delete** removes that sprite after you confirm. To delete many, use **Select**, then **Delete selected**.
 
 ### Folders and selection
 
@@ -161,12 +151,12 @@ Click **Select** to show checkboxes and **Select all sprites**, then drag the se
 
 ### Character Sheet
 
-The **Character Sheet** sits at the top of the **Images** tab, above the sprites, and opens with **Manage**. Create or upload a sheet there. Turn on **Use as reference image** to prefer it for the character's likeness.
+The **Character Sheet** sits at the top of the **Images** section, above the sprites, and opens with **Manage**. Create or upload a sheet there. Turn on **Use character sheet** to prefer it for the character's likeness.
 
 ## Export sprites
 
 1. Open **Images → Sprites**.
-2. Click **Export** above the character grid, or in the persona's **Add Sprite** box.
+2. Click **Export** above the sprite grid.
 3. Choose **Expressions only** or **Full-body only** to export the current category, or **All sprites** for everything.
 
 You get a zip with the sprite files and a `catalog.json` for labels and folders. Native character and persona exports and profile backups keep that data too.
@@ -178,10 +168,14 @@ You get a zip with the sprite files and a `catalog.json` for labels and folders.
 - [Roleplay Mode: Getting Started](../roleplay/getting-started.md)
 - [Game Mode: Getting Started](../game/getting-started.md)
 - [Conversation Audio and Video Calls](../conversation/calls.md)
-- [Animated Expressions](../media/animated-expressions.md)
+- [Animated Expressions](../media/animated-expressions.md): turn sprites into looping animated portraits.
+- [2D and 3D Avatars](../agents/avatars.md#making-an-avatar-from-a-sprite): build a 2D talking avatar from your sprites.
+- [Wardrobe: Outfits and Transformations](wardrobe.md): link a sprite folder to an outfit.
 - [Downloadable Agents Reference](../agents/built-in-agents.md)
 
-## Reference for developers: sprite API and links
+## For developers: sprite API and links
+
+This section is for people who write tools or extensions. You do not need it to use sprites.
 
 `GET /api/sprites/:ownerId` returns every sprite, filed or loose. `GET /api/sprites/:ownerId/catalog` adds folders and membership, for tools that import one folder at a time. Each sprite has a stable `expression` handle, an editable `label`, a `folderId` and a URL. Use folder IDs for membership. The `folders` array is stored order, which the editor shows in reverse so new folders appear first. Folder order does not set agent priority or availability.
 

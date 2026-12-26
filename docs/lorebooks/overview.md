@@ -15,17 +15,18 @@ Keyword matching works with any model and needs no setup. To match by meaning in
 ## Create a lorebook and add an entry
 
 1. Open the **Lorebooks** panel from the top bar.
-2. Click **New** (the plus icon). The **Create Lorebook** window opens.
+2. Click **New** (the plus icon). The **Create lorebook** window opens.
 3. Type a **Name**. This field is required.
 4. Add a **Description** if you want.
 5. Pick a **Category**. The default is **Other**. If you will link this lorebook to a character, pick **Character**, because the character's picker lists only that category.
-6. Click **Create Lorebook**. The new lorebook appears in the list.
-7. Click the lorebook's row. The full-page editor opens.
-8. Click the **Entries** tab.
-9. Click **Add Entry**. A new, empty entry row appears.
-10. Type a name in the row, such as `Eldoria`, then click the row to open it.
-11. In **Primary Keys**, type `Eldoria` and press <kbd>Enter</kbd>.
-12. In **Content**, write the text for the AI.
+6. Optional: turn on **Vectors** to let entries also match by meaning once you vectorize them. It starts the way **Settings → Advanced → Features → Vectors on for new lorebooks** says, which is off unless you change it. See [Semantic Search for Lorebooks](semantic-search.md).
+7. Click **Create lorebook**. The new lorebook appears in the list.
+8. Click the lorebook's row. The full-page editor opens.
+9. Click the **Entries** tab.
+10. Click **Add Entry**. A new, empty entry row appears.
+11. Type a name in the row, such as `Eldoria`, then click the row to open it.
+12. In **Primary Keys**, type `Eldoria` and press <kbd>Enter</kbd>.
+13. In **Content**, write the text for the AI.
 
 The entry saves by itself a moment after you stop typing, and you see **Saved automatically**. Now the entry joins the prompt whenever its keyword matches. For keywords, position and timing, see [Lorebook Entries: Keys, Position, and Timing](entries.md).
 
@@ -42,6 +43,8 @@ A lorebook feeds the AI only when it is active in the open chat. There are three
 | Added to one chat | **Chat Settings → Lorebooks** | That chat only |
 
 A lorebook cannot be both global and linked. Turning on **Global** clears its character and persona links when you save.
+
+To give another lorebook the same links, click **Copy links** on the **Overview** tab, open the other lorebook, click **Paste links** and save. Pasting adds to the links that lorebook already has.
 
 An active lorebook still needs its **Enabled** switch on. For linking, see [Linking Lorebooks to Characters and Personas](linking-to-characters.md).
 
@@ -63,7 +66,7 @@ The tab also has these switches.
 - **Enabled** turns the whole lorebook on or off. It is on by default.
 - **Global** makes the lorebook active in every chat.
 - **Recursive** lets an activated entry's text trigger more entries. It is off by default.
-- **Vectors** lets entries also match by meaning. It is off by default, and keywords still work either way.
+- **Vectors** lets entries also match by meaning. A new lorebook starts with the value of **Vectors on for new lorebooks** in **Settings → Advanced → Features** (off by default), or with the choice you made in the **Create lorebook** window. Keywords still work either way.
 
 The **Semantic search (embeddings)** panel below the switches is covered in [Semantic Search for Lorebooks](semantic-search.md).
 
@@ -90,9 +93,9 @@ At the top of the panel, **Download** opens the Card Browser on downloadable lor
 
 Below them, three icon buttons show their names when you hover over them.
 
-- **New** opens the **Create Lorebook** window.
-- **Import** opens the **Import Lorebook** window. See [Importing and Exporting Lorebooks](import-export.md).
-- **Select** turns on multi-select, so you can export or delete several lorebooks at once.
+- **New** opens the **Create lorebook** window.
+- **Import** opens the **Import lorebook** window. See [Importing and Exporting Lorebooks](import-export.md).
+- **Select** turns on multi-select, so you can **Enable**, **Disable**, export or delete several lorebooks at once.
 
 Below the buttons:
 
@@ -104,13 +107,13 @@ Each row has **Copy** (duplicates the lorebook) and **Delete** buttons. They app
 
 ### Float the Lorebooks panel (computer)
 
-Click **Float Lorebooks** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+Click **Float Lorebooks** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ### Categories
 
 A category is a label for your library. It does not change when the lorebook activates. The tabs are **All**, **Active** (lorebooks relevant to the open chat), **World**, **Character**, **NPC**, **Spellbook** and **Other**. You can change a lorebook's category on its **Overview** tab, where **Other** is called **Uncategorized**.
 
-### Save a lorebook set
+## Save a lorebook set
 
 A lorebook set is a named group of lorebooks that you use together, such as the lorebooks for one setting. You pick the whole group at once instead of each lorebook. A set points to your lorebooks and does not copy them.
 
@@ -126,8 +129,6 @@ Pick a set in **Use a saved set**, above **Choose lorebooks**. The field appears
 - An agent's fixed source lorebooks, such as Knowledge Router's. See [Knowledge Sources: Retrieval and Router Agents](../agents/knowledge-sources.md#choose-the-sources).
 
 Picking a set replaces the lorebooks picked there. You can then add or remove lorebooks for that chat or agent, and the saved set does not change.
-
-To turn single entries on or off in one chat, open **Chat Settings → Lorebooks** and click the pencil icon (**Edit lorebook entries**) next to a lorebook. Each entry's switch there changes only that chat. Other edits there change the lorebook itself.
 
 ## Related guides
 

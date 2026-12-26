@@ -11,8 +11,8 @@ Open a lorebook from the **Lorebooks** panel. The editor has two tabs, **Overvie
 The toolbar has these controls.
 
 - **Search entries…** filters by name, keys or content.
-- The sort menu offers **Order**, **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** and **Oldest**. The ↓ options sort from highest to lowest.
-- **Select** turns on multi-select, so you can copy, move or delete several entries.
+- The sort menu offers **Prompt order** (where entries land in the prompt, then **Order** inside each place), **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** and **Oldest**. The ↓ options sort from highest to lowest.
+- **Select** turns on batch editing, so you can change, copy, move or delete several entries at once. See [Edit many entries at once](#edit-many-entries-at-once).
 - **Add Folder** makes a folder (see [Entry folders](#entry-folders)).
 - **Add Entry** adds a blank entry at the top.
 
@@ -212,6 +212,41 @@ For the full list, see [Prompt Macros](../prompts/macros.md).
 
 With **Recursive** on, Marinara re-scans the expanded content of activated entries. Text that a macro produces can trigger further entries.
 
+## Edit many entries at once
+
+1. On the **Entries** tab, click **Select**. A note says you are in batch editing mode.
+2. Tick the entries you want, or click **Select all** to pick every entry that matches the current search. <kbd>Shift</kbd>+click an entry to select a range.
+3. Make a change. A change you make to one selected entry applies to all the selected ones. Entry names, descriptions, keys and content stay unique to each entry.
+4. Or use the **Bulk edit N entries** panel:
+   - **Status**: **Enable**, **Disable**, **Constant on** or **Constant off**.
+   - **Folder**: pick a folder, or **No folder (top level)**, then click **Move**.
+   - **Keys**: pick **Primary keys** or **Secondary keys**, type keys separated by commas, then click **Add** or **Remove**.
+   - **Order, depth**: **Set order** and **Set depth**.
+   - **Probability**: a new value, or blank for always.
+5. To copy or move the selected entries to another lorebook, click **Copy** or **Move** and pick the **Destination lorebook**. **Delete** removes them after you confirm.
+6. Click **Done** to leave batch editing.
+
+## Add reference images to an entry
+
+An entry can carry up to four **Reference images**, such as a map or a portrait. When the entry activates, Marinara may send them with the prompt, if the model accepts images and the request has room. The entry text is always sent.
+
+1. Open the entry's panel.
+2. Under **Reference images**, click **Add image** and pick a PNG, JPEG or WebP file of up to 5 MB.
+
+If the model does not accept images, or the request already has too many, Marinara skips the pictures and shows a notice. The entry text and captions are still sent.
+
+## Check a lorebook for problems
+
+The **Check lorebook** panel at the top of the **Entries** tab lists entries that may not work as you expect, such as:
+
+- an entry with no keys that is not **Constant**, or with empty content
+- a key that is very short or a common word, so it may fire too often
+- a key that another entry also uses, or content that another entry repeats
+- an invalid or very slow **Regex** key, which is matched as plain text
+- an entry above the token limit, or one that is turned off
+
+Filter the list by **Errors**, **Warnings** or **Notes**, and click **Go to entry** to open an entry. When nothing is wrong, the panel says so.
+
 ## The Keyword test tool
 
 The **Keyword test** panel at the top of the **Entries** tab checks your keys without a chat.
@@ -234,7 +269,7 @@ Folders group entries inside one lorebook. They are separate from the library fo
 - **Clone folder** copies the folder with all its entries and sub-folders.
 - **Delete folder** removes only the folder. Its contents move up to the top level.
 
-Folders show as groups only when you sort by **Order** with no search. Otherwise you see a flat list and the note **Folder view paused (clear search and sort by Order)**.
+Folders show as groups only when you sort by **Prompt order** with no search. Otherwise you see a flat list and the note **Folder view paused (clear search and sort by Order)**.
 
 ## Troubleshooting
 

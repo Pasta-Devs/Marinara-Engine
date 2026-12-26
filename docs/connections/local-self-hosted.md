@@ -9,7 +9,7 @@ In the app, this kind of account is called **OpenAI-compatible**. It means the s
 Before you start, install a model server, start it, and load a model in it. For example, download Ollama from `ollama.com` and follow its steps to pull a model. Marinara connects to the server and does not start it for you. The server answers requests at a web address on your computer, called an endpoint.
 
 1. Click **Connections** in the top bar, then click **Add**. The **Add account** window opens.
-2. Under **Chat**, click your server: **Ollama**, **LM Studio**, **KoboldCpp**, or **llama.cpp**. These tiles have the tag **Self-hosted**. For any other server, click **OpenAI-compatible address**.
+2. Click your server (type its name in **Search providers** or click the **Text** chip): **Ollama**, **LM Studio**, **KoboldCpp**, or **llama.cpp**. These tiles have the tag **Self-hosted**. For any other server, click **OpenAI-compatible address**.
 3. Check **Server address**. For the four named servers it is filled in. For another server, type its address. See the table below. A full chat address that ends in `/chat/completions` also works. Marinara uses the part before it.
 4. Leave **API key (optional)** empty. Most local servers need no key. To name the account, type a **Name (optional)**.
 5. Click **Connect**. Marinara tests the address. **Connected** means it reached the server.
@@ -30,7 +30,7 @@ A local or self-hosted server can answer with the model it has loaded, so its ac
 
 - A new account for a server on your computer or network starts with a **Default** model.
 - To add one later, click **⋯** on the account and choose **Add model**. **Default** is the first row.
-- Use **Default** like any other model: give it a job such as **Main** on the **Jobs** page, or pick it in **Model for this chat**.
+- Use **Default** like any other model: give it a job such as **Main** on the **Jobs** tab, or pick it in **Model for this chat**.
 - Click **Default** in the panel to give it its own settings, such as its parameters and prompt preset, as you would for a named model.
 
 **Default** shows for a server on your computer or your network, and for the Grok CLI, which has its own default (see [Subscription CLIs](subscription-clis.md)). A hosted API service needs a model name.

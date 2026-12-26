@@ -39,7 +39,7 @@ Below it, an info panel can show the service and model, an estimated token count
 
 The rest is the prompt in collapsible sections, each with its own rough token estimate. Chat messages are grouped under **Chat History**. For an exact saved request, the service may have merged several chat turns into one block, so expand each block to see all the text. Click a section header to open or close it.
 
-Some text is added at a depth in the chat: the **Author's Note**, World Info entries set to **@Depth** and a character's **Depth Prompt**. With **Post-processing messages** set to **Apply** (the default), the model gets this text inside the nearby user message, so it shows in a **You** message. Peek marks it there with its own heading, such as **Author's Note · sent inside your message**, **World Info @depth 4 · sent inside your message** or **Character depth prompt @depth 4 · sent inside this message**. With **Don't apply**, it is sent as its own **System** message instead. A character's depth prompt goes in with the role set on the card, so one set to the assistant role joins or becomes an assistant message instead.
+Some text is added at a depth in the chat: the **Author's Note**, World Info entries set to **@Depth** and a character's **Depth Prompt**. With **Post-Processing Messages** set to **Apply** (the default), the model gets this text inside the nearby user message, so it shows in a **You** message. Peek marks it there with its own heading, such as **Author's Note · sent inside your message**, **World Info @depth 4 · sent inside your message** or **Character depth prompt @depth 4 · sent inside this message**. With **Don't Apply**, it is sent as its own **System** message instead. A character's depth prompt goes in with the role set on the card, so one set to the assistant role joins or becomes an assistant message instead.
 
 An **Exact Text Model Request** is the request as sent for that reply. It was saved before anything that ran after the reply, such as an automatic summary or hiding messages, so it can hold messages the next reply will not get. Click **Show current context** to build the prompt from the chat as it is now, without sending it. Click **Show sent request** to go back.
 
@@ -97,4 +97,11 @@ If it did not work: **Could not prepare the decision test. Check the chat connec
 
 Tests use the current chat and settings, even when you opened Peek Prompt from an older reply. They do not rebuild the original decision requests. They cover prompt statements and lorebook decisions, not agent activation or post-reply decisions.
 
-When **Use Decision model** is on for Advanced Memory (Marinara's long-term memory feature, see [Memory Recall and Chat Summaries](../agents/memory.md)), the panel also shows **Advanced Memory activity**. These saved reports show the latest recall and scene-end check with their model, time, scores, selections and fallback status. They describe past calls, not the current preview, and can appear even when the prompt has no decision statements. Compatible swipes can reuse an earlier recall report. Each report keeps up to 128 results, selected ones first, and counts the rest. New reports appear after the next eligible Decision model call. Viewing them makes no model requests.
+When **Use Decision model** is on for Advanced Memory (Marinara's long-term memory feature, see [Advanced Memory Recall](../agents/advanced-memory.md)), the panel also shows **Advanced Memory activity**. These saved reports show the latest recall and scene-end check with their model, time, scores, selections and fallback status. They describe past calls, not the current preview, and can appear even when the prompt has no decision statements. Compatible swipes can reuse an earlier recall report. Each report keeps up to 128 results, selected ones first, and counts the rest. New reports appear after the next eligible Decision model call. Viewing them makes no model requests.
+
+## Related guides
+
+- [Generation Parameters](../prompts/generation-parameters.md): the values sent with the prompt.
+- [Lorebook Token Budgets and Recursion](../lorebooks/token-budgets.md): why an entry was left out.
+- [Memory Recall and Chat Summaries](../agents/memory.md): the memories a prompt can hold.
+- [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md): fixes for common problems.

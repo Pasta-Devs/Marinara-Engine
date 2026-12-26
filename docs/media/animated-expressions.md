@@ -24,7 +24,7 @@ Install ffmpeg so your system can find it, or set the `FFMPEG_PATH` environment 
 You use the same window as for still sprites.
 
 1. Open the **Character Editor** for a character, or the **Persona Editor** for a persona.
-2. Open the **Sprites** tab, then the **Facial Expressions** category.
+2. Open **Images → Sprites**, then the **Facial Expressions** category.
 3. Click **Generate Sprite**. The **Generate Sprites** window opens.
 4. Check **Generate animated portraits**. The window switches to animated mode. The image picker becomes a video picker, the grid controls for sprite sheets disappear, and Marinara makes one expression at a time.
 5. Pick your video account.
@@ -36,11 +36,11 @@ While it runs you see "Generating animated portrait GIFs...". When it finishes, 
 
 Animated expressions take longer than still sprites, because they are made one at a time. Start with a few.
 
-With **Expose media prompts before sending** on (**Settings → Generations → Overall Generations**), Marinara pauses so you can read and edit each prompt before it goes to the service.
+With **Review image and video prompts** on (**Settings → Images & Video → Overall Generations**), Marinara pauses so you can read and edit each prompt before it goes to the service.
 
 ## Length and shape
 
-Every animated expression is a tall portrait clip at 9:16, which you cannot change. To change how long each clip runs, open **Settings → Generations**, find **Video Generation** and set **Animated expression length**. The default is 3 seconds. The range is 1 to 8 seconds. Marinara saves a small looping GIF, 512 pixels wide. A shorter clip gives a smaller file and a tighter loop.
+Every animated expression is a tall portrait clip at 9:16, which you cannot change. To change how long each clip runs, open **Settings → Images & Video**, find **Video Generation** and set **Animated expression length**. The default is 3 seconds. The range is 1 to 8 seconds. Marinara saves a small looping GIF, 512 pixels wide. A shorter clip gives a smaller file and a tighter loop.
 
 ## Backgrounds are not removed
 
@@ -58,3 +58,4 @@ Still sprites can have their background cleaned away so the character floats ove
 - [Character Sprites](../characters/sprites.md)
 - [Scene Video Generation](scene-video.md)
 - [Downloadable Agents Reference](../agents/built-in-agents.md)
+- [2D and 3D Avatars](../agents/avatars.md)

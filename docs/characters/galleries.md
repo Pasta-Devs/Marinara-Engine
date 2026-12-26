@@ -1,17 +1,17 @@
 # Character and Persona Galleries
 
-The **Gallery**, part of the **Images** tab in the character and persona editors, keeps images and videos attached to a character or persona, so they stay even if you delete chats. Use it for reference sheets, outfit variants and imported image packs. You can also create new images with AI, and tag a gallery image as a custom emoji or sticker.
+The **Gallery**, part of the **Images** section in the character and persona editors, keeps images and videos attached to a character or persona, so they stay even if you delete chats. Use it for reference sheets, outfit variants and imported image packs. You can also create new images with AI, and tag a gallery image as a custom emoji or sticker.
 
 ## Find the Gallery
 
-Every character and persona has its own gallery. Open the character in the Character Editor or the persona in the Persona Editor, click the **Images** tab, then **Gallery** at the top of it. A character's gallery is titled **Character Gallery**, and a persona's is **Persona Gallery**. They work the same way.
+Every character and persona has its own gallery. Open the character in the Character Editor or the persona in the Persona Editor, open the **Images** section, then click **Gallery** at the top of it. A character's gallery is titled **Character Gallery**, and a persona's is **Persona Gallery**. They work the same way.
 
 The Gallery has two sub-tabs:
 
 - **Images** holds pictures you upload.
 - **Videos** holds videos you upload, plus scene videos and video-call clips tied to this character.
 
-A chat's own gallery is different. It holds scene illustrations and generated attachments for that one chat. Keep short-lived scene art there, and lasting art here.
+A chat's own **Gallery** in **Chat Settings** is a different feature. It holds scene illustrations and generated attachments for that one chat. Keep short-lived scene art there, and lasting art here. See [The Gallery section](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Add images
 
@@ -64,26 +64,9 @@ The prompt sent to the image model is built from the fields in the dialog. To ch
 
 ## Tag a gallery image as a custom emoji or sticker
 
-A custom emoji is a small inline image written as `:name:`. A sticker is a larger block image written as `sticker:name:`. Both work only in Conversation Mode chats, the messenger-style mode.
+Any gallery image can become a custom emoji (a small inline image written as `:name:`) or a sticker (a larger block image written as `sticker:name:`) for Conversation Mode chats. Click the small tag button in the image's top-left corner (tooltip **Tag as emoji or sticker**), then **Make emoji** or **Make sticker**. For the full steps, names and size limits, see [Tag a gallery image as an emoji or sticker](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
 
-1. Open **Images → Gallery** and select **Images**.
-2. Click the small tag button in the image's top-left corner (tooltip **Tag as emoji or sticker**).
-3. Click **Make emoji** or **Make sticker**.
-4. In the **Custom Emoji** or **Custom Sticker** dialog, type a name and confirm.
-
-A name uses 1 to 32 lowercase letters, numbers and underscores. Other characters are converted for you, so "Big Grin" becomes `big_grin`.
-
-If it did not work: an emoji image must be no larger than 256 by 256 pixels, and a sticker no larger than 512 by 512. If the image is too big, an error appears and nothing is tagged.
-
-### Manage a tagged image
-
-Once an image is tagged, its overlay button shows the name. Click it for more options:
-
-- **Rename** changes the name.
-- **Switch to sticker** or **Switch to emoji** changes the kind. The new kind's size limit is checked, so a sticker larger than 256 by 256 cannot become an emoji. An error appears and the kind stays.
-- **Remove emoji** or **Remove sticker** untags the image. The image stays in the Gallery.
-
-A gallery-tagged emoji or sticker works only for that one character or persona, in Conversation Mode chats that include them. This is separate from the global emoji and sticker pools in the message composer. If a gallery name matches a global name, the gallery version wins in that chat. Names are not checked for uniqueness, so pick a distinct name for each image.
+A gallery-tagged emoji or sticker works only for that one character or persona, in Conversation Mode chats that include them.
 
 ## Describe pictures
 
@@ -92,7 +75,7 @@ Any gallery picture can have a short description of what it shows. Conversation 
 - To write one, click the tag button in the image's top-left corner and choose **Add description**, or **Edit description** to change it.
 - To have AI write them, click **Select images**, pick the pictures, then click **Describe with AI**. The **Image reading** model looks at each one and writes a short description. If some already have one, choose to describe only the ones without or all of them again.
 
-Before you start: AI descriptions need a model that can read images. Marinara uses the **Image reading** model if you set one on the **Jobs** page in **Connections**, and otherwise your agents' model. Up to 8 pictures are sent at a time, so a large selection takes a moment.
+Before you start: AI descriptions need a model that can read images. Marinara uses the **Image reading** model if you set one on the **Jobs** tab in **Connections**, and otherwise your agents' model. Up to 8 pictures are sent at a time, so a large selection takes a moment.
 
 A chat's own gallery has the same **Describe with AI** in its select mode.
 
@@ -118,13 +101,13 @@ It does not work in:
 - **System messages**. They do not show Markdown images, so the reference shows as text.
 - **Persona galleries**. Your messages have no speaker, so use the persona form `card://personas/<id>/gallery/<file>`.
 
-A full link holds the character's internal id, and ids are regenerated when a character is imported, so full links break for anyone you share the character with. The `self` form carries no id. It survives a **Marinara Native** export and import, because the gallery images travel inside the export with their filenames. **Compatible PNG Card** and **Compatible JSON** exports do not include the gallery, so no gallery reference can work after sharing that way. Use **Marinara Native** when a character uses gallery images.
+A full link holds the character's internal id, and ids are regenerated when a character is imported, so full links break for anyone you share the character with. The `self` form carries no id. It survives a **Marinara Native** export and import, because the gallery images travel inside the export with their filenames. **Compatible PNG Card** and **Compatible JSON** exports do not include the gallery, so no gallery reference can work after sharing that way. They also turn greeting images you saved locally back into their original web links. Use **Marinara Native** when a character uses gallery images.
 
 ### Save web images from greetings
 
-Many cards show images from other websites in their greetings, and those links can break. When **First Message** or **Alternate Greetings** show web images, **Dialogue & Greetings** has a **Save images locally** button.
+Many cards show images from other websites in their greetings, and those links can break. When **First Message** or **Alternate Greetings** show web images, the **Greetings & dialogue** section has a **Save images locally** button.
 
-1. Open the **Card** tab and find **Dialogue & Greetings**.
+1. Open the **Greetings & dialogue** section.
 2. Click **Save images locally**. Marinara downloads the images into the Gallery and swaps each link for a `card://self/gallery/...` reference.
 3. Click **Save** to keep the new links.
 

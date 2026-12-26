@@ -2,14 +2,14 @@
 
 Link a Conversation chat to a Roleplay or Game chat so the two share context. With a Roleplay, you choose what the Conversation is: a place to talk about the story out of character (OOC), or your text messages with the characters inside it.
 
-The **Connected Chats** section of **Chat Settings** holds two different features. A **Connected Chats** link is one-to-one and you set it up by hand. **Cross-Chat Awareness** is a toggle that works on its own and lets a character remember its other Conversation chats.
+The **Connected Chats** section of **Chat Settings** holds two different features. A **Connected Chats** link is one-to-one and you set it up by hand. **Cross-Chat Awareness** needs no link: it lets a character remember its other Conversation chats. See [Cross-Chat Awareness](#cross-chat-awareness).
 
 ## How a link works
 
 A link joins one Conversation to one Roleplay or Game chat. Each chat can have only one link at a time.
 
 - The Conversation reads the linked story chat's recent messages automatically, on every turn, along with its current scene from the World State tracker (location, time, date, weather). For a Roleplay, [Story details](#story-details) adds its characters and can turn both off.
-- Characters pass information the other way with commands, described below. When the link is part of a Roleplay's story, your new texts also join that story. Otherwise the story chat does not read the Conversation back.
+- Characters pass information the other way with commands. See [Passing information across the link](#passing-information-across-the-link). When the link is part of a Roleplay's story, your new texts also join that story. Otherwise the story chat does not read the Conversation back.
 
 ## Linking a Conversation to a Roleplay or Game chat
 
@@ -20,7 +20,7 @@ Before you start: have both chats ready. See [Managing Your Chat List](managing-
 3. Click **Link to Roleplay or Game**.
 4. Search for the chat in the picker, then click it.
 
-The section now shows the linked chat's name and mode, with a small unlink button. Click the name to open that chat. For a Roleplay, it also asks [what the Conversation is](#out-of-character-or-part-of-the-story).
+The section then shows the linked chat's name and mode, with a small unlink button. Click the name to open that chat. For a Roleplay, it also asks [what the Conversation is](#out-of-character-or-part-of-the-story).
 
 If it did not work: only chats that are not already linked appear in the picker. Unlink the other chat first.
 
@@ -42,17 +42,16 @@ You can switch at any time. What was said while the Conversation was out of char
 Some links start differently or have no choice:
 
 - Linking a private chat to the Roleplay that opened it keeps it part of the story, because it already was.
-- Links from before this choice existed keep working as they did: part of the story if **Follow roleplay time** or **Allow character DMs** was on, out of character if not. If such a link is now out of character, texts from the story no longer land in it.
 - A link to a Game has no choice, and neither has a running scene.
 
 ## Time together
 
-**Time together** is a toggle in the **Connected Chats** section of a Conversation that is linked to a Roleplay or a Game. A private chat that a Roleplay opened shows it too, and then counts that Roleplay. It is off by default and used to be called **Follow roleplay time**.
+**Time together** is a toggle in the **Connected Chats** section of a Conversation that is linked to a Roleplay or a Game. A private chat that a Roleplay opened shows it too, and then counts that Roleplay. It is off by default.
 
 When it is on, your time with the characters in the linked chat counts as time with them in the Conversation:
 
 - Autonomous messages wait while you play the linked chat. A new turn there ends a running series of follow-up messages, as a reply in the Conversation would. Timing, cooldowns and the daily limit are unchanged.
-- Autonomous messages no longer tell the characters that you have been quiet or away.
+- Autonomous messages do not tell the characters that you have been quiet or away.
 - **Last contact** on the presence card counts the characters' messages in the linked chat.
 
 It works the same whether the Conversation is out of character or part of the story.
@@ -62,7 +61,7 @@ It works the same whether the Conversation is out of character or part of the st
 The Conversation is then text messages between you and the story's characters, not a chat about the story from outside it:
 
 - The Roleplay gets what the Conversation passes on as text messages the characters know about, not as out-of-character notes.
-- The Roleplay no longer offers its characters the `<ooc>` tag.
+- The Roleplay does not offer its characters the `<ooc>` tag.
 - A direct message from the Roleplay, the narrator's or your own `/dm`, ties the two chats together for a while. It lasts for up to 8 rounds, where a round is your message and the replies to it. Once the chat passes something on with `[influence]`, or you write in the Roleplay again, it ends after 2 more rounds. Each further `[influence]` gives it 2 rounds again, but never more than the 8. The next direct message starts it anew.
 - During that time, the characters in the Conversation go by the story's time: the time and date on the Roleplay's World State tracker, or what its recent messages show. The real clock and the characters' schedules for today stay out of the prompt. A character whose schedule says busy or offline answers your message without a wait. A status you set yourself still counts. Afterwards the clock and the schedules are back. Message times in the chat, presence and autonomous messages always stay on real time.
 - A clock next to the character's name at the top of the Conversation shows that your next message is on the story's time. Select the name to see what time it is there and for how many more rounds.
@@ -91,21 +90,25 @@ The goal comes from a custom field named **Goal** or **Goals** on the character'
 
 No tracker runs in the Conversation, and it costs no extra request. A field you hid on a tracker card, or turned off in the Character Tracker's settings, stays out. If the Character Tracker is off in the Roleplay, the Conversation gets only the scene. A link to a Game has no such toggle.
 
-## Cross-Chat Awareness
+### Cross-Chat Awareness
 
-**Cross-Chat Awareness** is a toggle in the **Connected Chats** section of a Conversation. Its description reads "Characters know what happens in their other chats". When a character is in more than one Conversation chat, it can remember and mention what happened in the others. Marinara matches those chats by shared character, not by shared user. It is on by default and needs no link.
+Without any link, a Conversation can also know about its characters' other chats. **Cross-Chat Awareness** is a toggle in the **Connected Chats** section of a Conversation. Its description reads "Characters know what happens in their other chats". When a character is in more than one Conversation chat, it can remember and mention what happened in the others. Marinara matches those chats by shared character, not by shared user. It is on by default.
 
-Each line names who spoke. A reply in a Merged group chat is split into one line per character, a **From** card from a Roleplay reads as what the story said, and what a reply passed on with `[influence]` reads as passed on. Messages hidden from a character stay hidden from that character in its other chats too.
+In the prompt, each line from another chat names who spoke. A reply in a Merged group chat is split into one line per character, a **From** card from a Roleplay reads as what the story said, and what a reply passed on with `[influence]` reads as passed on. Messages hidden from a character stay hidden from that character in its other chats too.
 
 ## Passing information across the link
 
-Characters write these commands inside their messages, and Marinara removes them from the text you see. You do not need to do anything. This is how the two chats talk to each other. The older `<influence>` and `<note>` tags still work.
+Characters write these commands inside their messages, and Marinara removes them from the text you see. You do not need to do anything. The `<influence>` and `<note>` tags work too.
 
 | Command       | What it does                                                                                                                                                                                                                                                                                                                                                               |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `[influence]` | A one-time steer from the Conversation into the linked story chat, or from a private chat into the Roleplay that opened it. The next story reply uses it. A Roleplay keeps it in that reply's history, so later turns still know it, and, when the link is part of the story, whether it came from private texts or a group chat. Regenerating that reply uses it again, and if the reply fails, the next one gets it. A Game uses it once, when the next reply starts. |
 | `[note]`      | Saves a lasting fact from the Conversation, or from a private chat, into the story chat. It stays in the story chat's prompt on every turn until you clear it.                                                                                                                                                                                                             |
 | `<ooc>`       | Lets a Roleplay character step out of the story and reply to the linked Conversation. Marinara posts the text there.                                                                                                                                                                                                                                                       |
+
+### Conversation Notes
+
+Saved `[note]` facts appear in a **Conversation Notes** section in the story chat's **Chat Settings**. Each note has a delete button. **Clear all notes** removes all of them after you confirm, and this cannot be undone. With no notes, the section says notes saved with `[note]` will appear there.
 
 ### Texts join the story
 
@@ -134,7 +137,7 @@ Cards show what went from one chat to the other. Each has an **Open chat** butto
 - **From your texts with Raven**, in the Roleplay right after the narrator's last reply: what the Conversation passed on. A Merged group chat is named instead of the character who replied. It appears as soon as it is sent. Your next Roleplay reply uses it.
 - **Texts with Raven**, in the Roleplay above your message: the new texts from that chat. See [Texts join the story](#texts-join-the-story).
 
-### Text a character from the story
+## Text a character from the story
 
 To text a character without leaving the Roleplay, open the plus menu next to the message box and choose **Text a character**, or type `/dm`. Pick who you text and write the text. With a linked Conversation, the list also starts with **Everyone in the linked chat**: the text goes in like a normal message and the group answers as usual. When you pick one character and the linked chat has several, the text starts with `@Name`, so that character answers. **Send to** lets you choose **Linked chat** or **Private chat**. Without a linked Conversation, or when that character isn't in it, the text goes to a private chat with them, which Marinara creates the first time.
 
@@ -157,10 +160,6 @@ For every other text:
 
 With `group`, the text goes to everyone in the linked chat, with no character picked. When that chat is out of character, it is an ordinary message there and not part of the story.
 
-### Conversation Notes
-
-Saved `[note]` facts appear in a **Conversation Notes** section in the story chat's **Chat Settings**. Each note has a delete button. **Clear all notes** removes all of them after you confirm, and this cannot be undone. With no notes, the section says notes saved with `[note]` will appear there.
-
 ## Switching between connected chats
 
 With a link in place, a **Connected chat** button (a double-arrow icon) appears on both chats. On a computer it starts at the top right, and you can drag it. On a phone, open the **Chat tools** three-dot menu, open **Connected chat**, and choose **Switch to** and the other chat's name.
@@ -169,8 +168,15 @@ To keep the control inside Chat Settings, choose **Put back in Chat Settings**. 
 
 ## Other controls in this section
 
-- **Discord webhook URL**: a box with no label, only a placeholder that starts with `https://discord.com/api/webhooks/`. Paste a webhook URL to mirror the chat's messages to a Discord channel. It has its own guide.
+- **Discord Mirror**: a box with a placeholder that starts with `https://discord.com/api/webhooks/`. Paste a webhook URL to mirror the chat's messages to a Discord channel. See [Discord Message Mirror](../integrations/discord-mirror.md).
 - **Allow Noodle references**: lets the Noodle timeline pull recent messages from this chat. It is off by default and appears only when Noodle is installed.
 - **Allow character DMs** (Roleplay): lets a Roleplay character open a new Conversation direct message with you from inside the story. It is off by default and works even with no link. If the Roleplay is linked to a Conversation that is part of the story and the character is in it, the message arrives there instead. Everyone else texts you in a private chat. Above the message, a **From** card with the Roleplay's name shows the Roleplay message it answers. The character reads that card as context from the story, not as something you wrote in the DM. The Roleplay reply shows a **Text from** card where the DM was sent, and the narrator remembers it on later turns. The narrator can also send a DM to a private chat with that character instead of the linked one.
 
 While you answer a character's DM, the Conversation is told that this is texting and that meeting that character in person continues in the Roleplay. It passes on what comes of the texts with `[influence]` when that command is on, instead of starting a scene with `[scene]`. Plans with other characters in the same chat can still start a scene.
+
+## Related guides
+
+- [Conversation Mode: Getting Started](../conversation/getting-started.md): Autonomous Messaging and schedules.
+- [Roleplay Mode: Getting Started](../roleplay/getting-started.md): the story side of a link.
+- [Peek Prompt: See What the AI Received](peek-prompt.md): see what one chat read from the other.
+- [Slash Commands Reference](slash-commands.md): `/dm` and the other commands.

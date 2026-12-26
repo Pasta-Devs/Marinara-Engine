@@ -7,7 +7,11 @@ import {
   normalizeDocsLanguage,
 } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { isExcludedDevelopmentDoc, USER_DEVELOPMENT_DOCS } from "../services/professor-mari/documentation-tools.js";
+import {
+  currentDocPath,
+  isExcludedDevelopmentDoc,
+  USER_DEVELOPMENT_DOCS,
+} from "../services/professor-mari/documentation-tools.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import {
   DocsPackBusyError,
@@ -41,33 +45,40 @@ import {
 import { notFound } from "../utils/not-found.js";
 
 /** Root-level docs pinned to the top of the index, in this order */
-const PINNED_DOCS = ["FAQ.md", "INSTALLATION.md", "UPGRADING.md", "CONFIGURATION.md", "TROUBLESHOOTING.md"];
+const PINNED_DOCS = [
+  "INSTALLATION.md",
+  "FAQ.md",
+  "TROUBLESHOOTING.md",
+  "UPGRADING.md",
+  "REMOTE_ACCESS.md",
+  "CONFIGURATION.md",
+];
 
 /**
- * Category folders in browse order: new-user flow first (getting started,
- * install, connect a provider, then the three chat modes side by side),
+ * Category folders in browse order: new-user flow first (install, connect a
+ * provider, Home, chat basics, then the three chat modes side by side),
  * reference material later, developer docs last. Folders missing from this
  * list sort alphabetically after the listed ones, so a new category still
  * shows up without a code change.
  */
 const DIR_ORDER = [
-  "home",
   "installation",
   "connections",
+  "home",
+  "chats",
   "conversation",
   "roleplay",
   "game",
   "characters",
-  "chats",
   "lorebooks",
+  "prompts",
   "agents",
   "media",
-  "prompts",
   "appearance",
   "settings",
+  "integrations",
   "data",
   "extending",
-  "integrations",
   "development",
 ];
 
@@ -77,97 +88,107 @@ const DIR_ORDER = [
  * sort alphabetically after the listed ones.
  */
 const DOC_ORDER: Record<string, string[]> = {
-  home: ["welcome.md", "tutorial.md", "professor-mari.md", "achievements.md"],
   installation: [
     "desktop-app.md",
     "android-app.md",
+    "containers.md",
+    "ios-pwa.md",
     "windows.md",
     "macos-linux.md",
-    "containers.md",
     "android-termux.md",
-    "ios-pwa.md",
   ],
   connections: [
     "connecting-to-a-provider.md",
     "providers-reference.md",
-    "subscription-clis.md",
     "local-self-hosted.md",
+    "subscription-clis.md",
     "local-model.md",
     "decision-models.md",
     "organizing-connections.md",
   ],
-  conversation: [
-    "getting-started.md",
-    "profiles.md",
-    "schedules.md",
-    "calls.md",
-    "selfies.md",
-    "emoji-stickers-gifs.md",
-    "table-games.md",
-  ],
-  roleplay: [
-    "getting-started.md",
-    "backgrounds.md",
-    "hud-and-trackers.md",
-    "rulesets.md",
-    "combat-encounters.md",
-    "narrative-director.md",
-    "scenes.md",
-  ],
-  game: [
-    "getting-started.md",
-    "rulesets.md",
-    "combat.md",
-    "fighting-on-a-ruleset.md",
-    "party-and-npcs.md",
-    "sessions-and-saves.md",
-    "map-time-weather.md",
-    "dice-and-skill-checks.md",
-    "hud-widgets.md",
-    "game-assets.md",
-    "storyboard.md",
-    "ltx-2-3-storyboards.md",
-  ],
-  characters: [
-    "creating-and-editing-characters.md",
-    "personas.md",
-    "choosing-your-persona.md",
-    "sprites.md",
-    "galleries.md",
-    "library-organization.md",
-    "colors-and-stats.md",
-    "import-export.md",
-    "bot-browser.md",
-  ],
+  home: ["welcome.md", "tutorial.md", "professor-mari.md", "achievements.md"],
   chats: [
     "managing-chats.md",
     "sending-and-streaming.md",
     "messages.md",
     "branches.md",
     "guided-and-impersonate.md",
-    "peek-prompt.md",
-    "chat-settings.md",
-    "settings-profiles.md",
     "slash-commands.md",
+    "chat-settings.md",
+    "windows-and-layouts.md",
+    "settings-profiles.md",
     "group-chats.md",
     "connected-chats.md",
+    "peek-prompt.md",
     "export-import.md",
+  ],
+  conversation: [
+    "getting-started.md",
+    "profiles.md",
+    "schedules.md",
+    "selfies.md",
+    "emoji-stickers-gifs.md",
+    "calls.md",
+    "table-games.md",
+  ],
+  roleplay: [
+    "getting-started.md",
+    "commands.md",
+    "backgrounds.md",
+    "hud-and-trackers.md",
+    "scenes.md",
+    "narrative-director.md",
+    "combat-encounters.md",
+    "rulesets.md",
+  ],
+  game: [
+    "getting-started.md",
+    "story-settings.md",
+    "party-and-npcs.md",
+    "mrpg-classes.md",
+    "sessions-and-saves.md",
+    "dice-and-skill-checks.md",
+    "map-time-weather.md",
+    "combat.md",
+    "hud-widgets.md",
+    "game-assets.md",
+    "storyboard.md",
+    "rulesets.md",
+    "fighting-on-a-ruleset.md",
+  ],
+  characters: [
+    "creating-and-editing-characters.md",
+    "wardrobe.md",
+    "interactive-onboarding.md",
+    "personas.md",
+    "choosing-your-persona.md",
+    "library-organization.md",
+    "import-export.md",
+    "bot-browser.md",
+    "sprites.md",
+    "galleries.md",
+    "colors-and-stats.md",
   ],
   lorebooks: [
     "overview.md",
     "entries.md",
+    "linking-to-characters.md",
     "token-budgets.md",
     "semantic-search.md",
-    "linking-to-characters.md",
     "import-export.md",
   ],
+  prompts: ["presets.md", "preset-variables.md", "macros.md", "conditional-prompts.md", "generation-parameters.md"],
   agents: [
     "agents-overview.md",
     "built-in-agents.md",
     "custom-agents.md",
-    "knowledge-sources.md",
-    "memory.md",
+    "agent-repositories.md",
     "approvals-and-agent-suite.md",
+    "memory.md",
+    "advanced-memory.md",
+    "knowledge-sources.md",
+    "hierarchical-maps.md",
+    "avatars.md",
     "noodle.md",
     "noodle-settings.md",
   ],
@@ -175,45 +196,42 @@ const DOC_ORDER: Record<string, string[]> = {
     "image-providers.md",
     "comfyui.md",
     "style-profiles.md",
+    "prompt-overrides.md",
     "illustrator-agent.md",
     "scene-backgrounds.md",
     "scene-video.md",
+    "ltx-2-3-storyboards.md",
     "animated-expressions.md",
     "tts-setup.md",
     "music.md",
   ],
-  prompts: [
-    "presets.md",
-    "preset-variables.md",
-    "macros.md",
-    "conditional-prompts.md",
-    "generation-parameters.md",
-    "prompt-overrides.md",
-  ],
   appearance: [
     "appearance-settings.md",
-    "fonts.md",
     "chat-backgrounds.md",
+    "fonts.md",
     "custom-css-themes.md",
     "card-css-theming.md",
   ],
-  data: ["importing-from-sillytavern.md", "backup-and-restore.md", "where-data-is-stored.md", "clearing-data.md"],
+  settings: ["settings-overview.md", "features.md", "multiplayer.md"],
+  integrations: ["message-translation.md", "discord-mirror.md", "home-assistant.md", "haptic-feedback.md"],
+  data: ["backup-and-restore.md", "where-data-is-stored.md", "importing-from-sillytavern.md", "clearing-data.md"],
   extending: [
     "personal-extensions.md",
     "writing-personal-extensions.md",
-    "regex-scripts.md",
     "custom-tools.md",
+    "regex-scripts.md",
     "writing-rulesets.md",
+    "ruleset-design-guide.md",
     "ruleset-checks.md",
     "ruleset-sheets.md",
     "ruleset-catalogs.md",
-    "ruleset-mechanics.md",
-    "ruleset-character-builder.md",
     "ruleset-items.md",
+    "ruleset-character-builder.md",
+    "ruleset-mechanics.md",
     "ruleset-combat.md",
+    "writing-creature-packs.md",
     "ruleset-layers-and-translations.md",
   ],
-  integrations: ["home-assistant.md", "discord-mirror.md", "message-translation.md", "haptic-feedback.md"],
   development: USER_DEVELOPMENT_DOCS,
 };
 
@@ -654,10 +672,12 @@ export async function docsRoutes(app: FastifyInstance) {
 
   /** Serve a single markdown file from the docs folder */
   app.get("/content", async (req, reply) => {
-    const { path: docPath, lang } = req.query as { path?: string; lang?: string };
-    if (!docPath || typeof docPath !== "string") {
+    const { path: requestedPath, lang } = req.query as { path?: string; lang?: string };
+    if (!requestedPath || typeof requestedPath !== "string") {
       return reply.status(400).send({ error: "Missing path" });
     }
+    // A guide that moved is served from its new place; the reply's path tells the viewer where it lives now.
+    const docPath = currentDocPath(requestedPath);
 
     const segments = docPath.split("/");
     const filename = segments[segments.length - 1];

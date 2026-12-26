@@ -182,7 +182,7 @@ The desktop app answers only its own computer, unless the `HOST` line in its `.e
 3. In Marinara, click **Restart Server** in **Settings → Advanced → Server & Updates**.
 4. Set a login. See [Remote Access](../REMOTE_ACCESS.md#option-1-login-recommended).
 
-**Settings → Advanced → Access** then shows the address for your phone and a QR code of it.
+**Settings → Advanced → Access** then shows the address for your phone and a QR code of it. For the rest of the steps, see [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 ## Let Professor Mari change Marinara's own code
 

@@ -1,8 +1,8 @@
 # Custom CSS Themes (Theme Library)
 
-A custom CSS theme repaints the whole of Marinara. Use the **Theme Library** to create, import, export and switch themes. This guide also lists the CSS variables and classes a theme can use, and explains how themes work with Card CSS. For a quick change with no CSS, see [Ready-made chat window styles](#ready-made-chat-window-styles).
+A custom CSS theme repaints the whole of Marinara. Use the **Theme Library** to create, import, export and switch themes. This guide also lists the CSS variables and classes a theme can use, and explains how themes work with Card CSS. For a quick change with no CSS, see [Chat widget style](appearance-settings.md#chat-widget-style).
 
-Before you start: if you open Marinara from another device, such as a phone, the server needs an admin secret before you can create, edit, import, activate or remove themes. On the computer that runs the server, no secret is needed.
+Before you start: if you open Marinara from another device, such as a phone, the server needs an admin secret before you can create, edit, import or remove themes. Switching to a theme that is already installed needs no secret. On the computer that runs the server, no secret is needed.
 
 1. On the server, set `ADMIN_SECRET` in the `.env` file.
 2. In the app, open **Settings → Advanced → Server & Updates → Admin Access** and enter the same value.
@@ -13,7 +13,7 @@ See the [Server Configuration Reference](../CONFIGURATION.md) and the [Remote Ac
 
 CSS, short for Cascading Style Sheets, is the code that sets colors, borders and spacing. A theme is a block of CSS that can change the page background, accent color, cards, borders, text and more.
 
-Themes live in the **Theme Library** on your Marinara server, so they sync to every device that connects to the same server. Most other appearance settings stay on one device. Only one theme can be active at a time, and you can keep as many as you like.
+Themes live in the **Theme Library** on your Marinara server, so they sync to every device that connects to the same server. Only one theme can be active at a time, and you can keep as many as you like.
 
 ## Where to find the Theme Library
 
@@ -66,42 +66,9 @@ If it did not work: when the app looks wrong, check both the active theme and an
 
 ## Ready-made chat window styles
 
-Before you start: this needs no CSS.
+**Chat widget style** restyles chat buttons, windows and sections with no CSS. See [Chat widget style](appearance-settings.md#chat-widget-style).
 
-1. Open **Settings → Appearance → App Style**.
-2. At the bottom of **App Style**, find **Chat widget style**.
-3. Pick a style.
-
-| Style          | Look                                                                                                                              |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Default**    | The original look.                                                                                                                |
-| **Dottore**    | Icy blue instrument frames, pale metal edges and cut corners.                                                                     |
-| **Prof. Mari** | Gold-trimmed storybook frames, gemstone blues and Primogems on window titles. Its buttons use the same background as its windows. |
-
-Each style has its own font, works in light and dark mode, and styles buttons, windows and expandable sections together. Choosing a style resets **Font**, **Shape** and all three colors. Your window positions stay.
-
-You can change these separately:
-
-- **Font** and **Shape** follow the style (**Preset font**, **Preset shape**) until you pick another.
-- **Border & Buttons Color** changes outlines and button icons. Icons use the first color of a gradient.
-- **Background Color** fills buttons, windows, expandable sections and editable fields.
-- **Text Color** changes widget text. Gradients appear on headings and labels, and editable fields use the first color.
-
-Each color has a color picker for a solid color and a gradient option. **Reset color** beside a control follows the style's light or dark colors again. Decorative crests keep their original colors.
-
-### Carry the style into the chat
-
-Three switches below the color pickers extend the style. Each starts off and works on its own. Turning one off restores the usual chat styling for that part, and choosing another style keeps your switch choices.
-
-| Switch                  | What it applies                                                                                                                                                                                                                                                                                                      |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Use widget font in chat**   | The widget font, for messages, input boxes and chat controls.                                                                                                                                                                                                                                                        |
-| **Use widget shape in chat**  | The frame shape, for Roleplay messages (classic and visual novel), the Game dialogue box, input boxes and controls. Conversation messages keep their own shape.                                                                                                                                                      |
-| **Use widget colors in chat** | The border, background and text colors for those areas, including Conversation messages. Your custom colors and gradients apply too. Quoted dialogue keeps each character's or persona's own Dialogue Highlight Color. A message made of HTML, such as an agent's styled card, keeps the text colors it sets itself. |
-
-The history buttons (**Load More**, **Show older**) follow the switches like other chat controls. In Game Mode they also cover side remarks, HUD widgets, the map panel, character sheets, logs, the Inventory, combat panels and dialogs. Professor Mari can create custom themes for these areas too.
-
-A custom theme can still override the styles. The window and drawer variables below take precedence over the style's colors. Use `--mari-window-font-family` for window lettering, `--mari-drawer-radius` for section corners, and `--mari-window-ornament: none` to hide the title ornament. To remove all style decoration, choose **Default** first.
+A custom theme can still override the styles. The window and drawer variables in [Styling chat windows and drawers](#styling-chat-windows-and-drawers) take precedence over the style's colors. Use `--mari-window-font-family` for window lettering, `--mari-drawer-radius` for section corners, and `--mari-window-ornament: none` to hide the title ornament. To remove all style decoration, choose **Default** first.
 
 ## Themes and Card CSS
 
@@ -115,6 +82,8 @@ Marinara has two ways to add custom CSS, and both can be active at once.
 A theme name can be up to 200 characters. The CSS can be up to 256 KiB, measured in UTF-8 bytes. A larger theme is rejected when you save or import it. Custom theme CSS is also cleaned before it runs: styles that load a file from another website do not work. Embed an image or font as a `data:` URI instead.
 
 ## The CSS variable reference
+
+This section and the ones after it are reference material for theme authors.
 
 The theme editor has a collapsible **CSS Variable Reference**. Click it to see the most useful variables you can override. A theme changes the app by setting these variables in a `:root` block. The reference lists these variables:
 
@@ -291,7 +260,7 @@ When **Tint menus with the accent color** is on in **Settings → Appearance**, 
 
 ## Styling floating panels
 
-On a computer, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections and Agents can float in their own window (see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). These windows are not chat windows, so the classes above don't reach them. A theme can use these:
+On a computer, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections and Agents can float in their own window (see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)). These windows are not chat windows, so the classes above don't reach them. A theme can use these:
 
 | Part | Class or attribute |
 | --- | --- |

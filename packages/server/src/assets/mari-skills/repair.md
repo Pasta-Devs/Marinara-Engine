@@ -76,4 +76,4 @@ The first call returns one `cut_off` finding whose `text` names the 700-token li
 
 ## Where the detail lives
 
-`docs_read docs/prompts/generation-parameters.md` at `Symptom-based tuning tips` and `Each parameter in plain language` for Max Output Tokens and Max Context Window. `docs_read docs/chats/peek-prompt.md` at `Using Peek Prompt to debug responses`. `docs_read docs/chats/messages.md` at `Swipes: alternate replies`. `docs_read docs/TROUBLESHOOTING.md` at `Storage and data` when the app, not a reply, is broken. No user-facing page documents `chat.diagnose`, `chat.updateMessage` or `mari db`.
+`docs_read docs/prompts/generation-parameters.md` at `Tuning tips` and `Each parameter in plain language` for Max Output Tokens and Max Context Window. `docs_read docs/chats/peek-prompt.md` at `Debug an unexpected reply`. `docs_read docs/chats/messages.md` at `Swipes: alternate replies`. `docs_read docs/TROUBLESHOOTING.md` at `Storage and data` when the app, not a reply, is broken. No user-facing page documents `chat.diagnose`, `chat.updateMessage` or `mari db`.

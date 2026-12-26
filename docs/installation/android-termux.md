@@ -1,6 +1,6 @@
 # Android (Termux) Installation Guide
 
-> **Note:** For a new install, use the [Android app](android-app.md). It runs Marinara on the phone by itself, without Termux. To bring your chats and characters into it, see [Move your data over from Termux](android-app.md#move-your-data-over-from-termux). Termux still works in this release, and a later release removes this way.
+> **Note:** For a new install, use the [Android app](android-app.md). It runs Marinara on the phone by itself, without Termux. To bring your chats and characters into it, see [Move your data over from Termux](android-app.md#move-your-data-over-from-termux). A later release removes this way; see [Move an existing install into an app](../UPGRADING.md#move-an-existing-install-into-an-app).
 
 Run Marinara Engine on an Android phone or tablet inside Termux, a free app that gives your phone a small Linux system. You can set it up with the Termux APK, an app that does most of the steps, or by hand in Termux.
 
@@ -82,7 +82,7 @@ The launcher also removes unused packages from its local pnpm cache during updat
 
 ## Open Marinara from another device
 
-The launcher lets other devices on your Wi-Fi reach Marinara, but it blocks them until you set a login. See the [FAQ](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device) and [Remote Access](../REMOTE_ACCESS.md).
+The launcher lets other devices on your Wi-Fi reach Marinara, but it blocks them until you set a login. It prints the address for other devices after `LAN access:`. For the steps, see [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 If another device cannot sign in after an update, see [Locked out after updating](../REMOTE_ACCESS.md#locked-out-after-updating). In Termux, this command removes the app login and signs out every browser:
 

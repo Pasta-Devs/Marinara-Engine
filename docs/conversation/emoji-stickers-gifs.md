@@ -83,12 +83,14 @@ GIF results use Giphy's mature rating. You cannot change it in the app, so resul
 Any image in a Character Gallery or Persona Gallery can become an emoji or sticker. It works only in chats that include that character or persona.
 
 1. Open the **Character Editor** or **Persona Editor**.
-2. Open the **Gallery** tab, then the **Images** sub-tab.
+2. Open the **Images** section, go to **Gallery**, then open **Images**.
 3. Hover an image and click the tag button in its top-left corner.
 4. Choose **Make emoji** or **Make sticker**.
 5. In the **Custom Emoji** or **Custom Sticker** dialog, type a name.
 
 The tag button now shows the name. The same size limits apply, and an image that is too big shows a red error. To change it later, click the tag button again for **Rename**, a switch option such as **Switch to sticker**, or a remove option such as **Remove emoji**. The image also stays a normal gallery image.
+
+A gallery emoji or sticker is separate from the global pools in the message composer. If its name matches a global name, the gallery version wins in that chat. Names are not checked for uniqueness, so pick a distinct name for each image. Switching a sticker to an emoji checks the emoji size limit, so a sticker larger than 256 by 256 stays a sticker.
 
 ## Selection preferences
 
@@ -109,7 +111,7 @@ A description says what an emoji or sticker shows and the feeling it gives, for 
 - To write one, click **Edit** on the **Custom emojis** or **Stickers** tab, then click the small description button in a tile's corner. For a gallery-tagged one, click its tag button and choose **Add description**.
 - To have AI write them, click **Edit**, then **Describe with AI**. The **Image reading** model looks at each picture and writes a short description. If some already have one, choose **Describe only the … without** (only the ones with none) or **Describe all … again**.
 
-Before you start: AI descriptions need a model that can read images. Marinara uses the **Image reading** model if you set one on the **Jobs** page in **Connections**, and otherwise your agents' model.
+Before you start: AI descriptions need a model that can read images. Marinara uses the **Image reading** model if you set one on the **Jobs** tab in **Connections**, and otherwise your agents' model.
 
 Two settings in **Selection preferences** use them:
 

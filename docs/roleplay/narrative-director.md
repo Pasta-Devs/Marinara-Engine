@@ -4,6 +4,8 @@ The Narrative Director is an agent (a helper that runs alongside replies) that s
 
 ## Add the Narrative Director to a chat
 
+Before you start: install **Narrative Director** from **Agents → Agent Organizer**.
+
 1. Open **Chat Settings** with the sliders button in the chat, and go to **Agents**.
 2. Turn on **Enable Agents**, then add the **Narrative Director** agent.
 

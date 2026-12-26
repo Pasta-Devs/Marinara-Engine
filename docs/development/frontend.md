@@ -67,7 +67,7 @@ Major editors and heavy components are lazy-loaded in `AppShell.tsx` using `Reac
 
 The client uses a set of Zustand stores in `packages/client/src/stores/` for UI and runtime state. `ui.store.ts` is the persisted store; `modal-sizes.store.ts` keeps only resizable dialogs' sizes, under their own storage key so a resize never rewrites the UI snapshot. The others hold runtime state for chats, agents, games, the local model runtime, translation, dialogs, and backfill.
 
-The current store files are: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, and `ui.store.ts`. The table-game stores moved into their downloadable packages; `conversation-games.store.ts` only tracks the Conversation game picker and setup. `combat-screen.store.ts` tracks which fight screen is showing and its round, so the top bar shows combat controls only then. `roleplay-sheet.store.ts` tracks which member's ruleset sheet a Roleplay chat has open.
+The current store files are: `agent.store.ts`, `backfill.store.ts`, `chat-tools-menu.store.ts`, `chat.store.ts`, `combat-screen.store.ts`, `conversation-games.store.ts`, `dialog.store.ts`, `encounter.store.ts`, `floating-window.store.ts`, `gallery.store.ts`, `game-asset.store.ts`, `game-mode.store.ts`, `game-state.store.ts`, `impersonate-draft.store.ts`, `modal-sizes.store.ts`, `roleplay-sheet.store.ts`, `sidecar.store.ts`, `translation.store.ts`, and `ui.store.ts`. The table-game stores moved into their downloadable packages; `conversation-games.store.ts` only tracks the Conversation game picker and setup. `combat-screen.store.ts` tracks which fight screen is showing and its round, so the top bar shows combat controls only then. `roleplay-sheet.store.ts` tracks which member's ruleset sheet a Roleplay chat has open. `impersonate-draft.store.ts` holds the per-chat draft that Impersonate writes into the message box before the user sends it.
 
 #### `ui.store.ts`: settings and UI chrome
 
@@ -91,13 +91,13 @@ Synced custom themes are not stored in `ui.store.ts`. They are fetched from the 
 Not persisted. Tracks the active chat session:
 
 - `activeChatId`: which chat is displayed.
-- `messages`: the current message array.
-- `isStreaming`, `streamBuffer`: generation in progress.
+- `isStreaming`, `streamingChatId`, `streamBuffer` / `streamBuffers`: generation in progress.
 - `inputDrafts`: per-chat draft messages.
-- `currentInput`: the current value of the chat input.
 - `perChatTyping`: typing indicator state.
 - `unreadCounts`, `chatNotifications`: notification badges.
 - `abortControllers`: cancel in-flight generations.
+
+Messages are not in this store: they live in the React Query cache (`useChatMessages`). The current input value is a module-level snapshot in `chat.store.ts` with its own accessors, not a store field, so typing does not re-render store subscribers.
 
 #### `agent.store.ts`: agent execution
 
@@ -107,8 +107,8 @@ Tracks agent pipeline state during and after generation:
 - `thoughtBubbles`: agent reasoning shown in real time.
 - `echoMessages`: the echo chamber (simulated viewer chat).
 - `cyoaChoices`: the branching choice UI.
-- `debugLog`: performance metrics and token usage.
-- `failedAgentTypes`: agents that errored (for retry UI).
+- `lastResults`, `taskProgress`: the latest result per agent and live progress entries.
+- `failedAgentTypes`, `failedAgentFailures`: agents that errored (for retry UI).
 
 #### `game-state.store.ts`: RPG companion
 
@@ -457,7 +457,7 @@ Synced theme CSS can request the built-in Accent Pulse engine with `--marinara-t
 
 Personal Extensions are server-stored, exact-hash-approved sandboxed code. The Addons UI uses `use-personal-extensions.ts`; `PersonalExtensionInjector.tsx` hosts approved Browser code in a dedicated Worker inside an opaque-origin sandboxed iframe and brokers immutable active-chat context snapshots. The context fields are always present; outside an active chat, `chatId` and `characterId` are `null` and `characterIds` is empty. Bounded active Character-card and selected-Persona fields require separately declared, hash-bound permissions. Server extensions run in a separate Node process inside macOS Seatbelt or Linux Bubblewrap and fail closed when neither backend is available. External sources require the `.env` gate plus the Danger Zone opt-in at listing, approval, and runtime boundaries.
 
-See [Personal Extension Architecture](personal-extensions.md) before changing this feature.
+See [Personal Extension Architecture](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md) before changing this feature.
 
 ## Shared package (`packages/shared`)
 
@@ -518,7 +518,7 @@ Entity type definitions live in `packages/shared/src/types/`. A sample of the ke
 
 ## API endpoints
 
-The server (`packages/server`) exposes REST APIs under `/api`. This is a high-level map, not the exhaustive list. The file `packages/server/src/routes/index.ts` and the individual route files are the source of truth.
+The server (`packages/server`) exposes REST APIs under `/api`. This is a high-level map, not the exhaustive list. The file `packages/server/src/routes/index.ts` and the individual route files are the source of truth. Prefixes registered there but not described below include `/api/access`, `/api/admin`, `/api/android-auth`, `/api/audio`, `/api/chat-insights`, `/api/connection-accounts`, `/api/csrf`, `/api/custom-agent-repositories`, `/api/decision`, `/api/docs`, `/api/library-folders`, `/api/local-models`, `/api/multiplayer`, `/api/notices`, `/api/source-mode`, `/api/ui-languages` and `/api/utility-sidecar`.
 
 ### Core resources
 

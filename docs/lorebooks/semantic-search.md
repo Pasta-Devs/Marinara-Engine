@@ -12,7 +12,15 @@ You need an embedding source first, then the **Vectors** switch, then a vectoriz
 
 ### Step 1: Pick an embedding source
 
-Before you start: you need either an account whose service offers embeddings, or the built-in model. Not every service offers embeddings. If yours does not, the editor tells you to pick a dedicated embedding account.
+An embedding source is the model that turns text into vectors. There are three kinds:
+
+| Source | Needs | Set it up |
+| --- | --- | --- |
+| **Built-in model (embeddings)** | A one-time download. Runs on your computer with no API key. | [Use the built-in embedding model](../connections/local-model.md#use-the-built-in-embedding-model) |
+| **Built-in model** | The built-in chat model, already downloaded. Hidden on Lite builds. | [Built-in Model Setup](../connections/local-model.md) |
+| An account with an embedding model | A service that offers embeddings. Not every service does; if yours does not, the editor tells you to pick a dedicated embedding account. | Option 1 below |
+
+For most people the **Built-in model (embeddings)** is the simplest choice.
 
 Option 1: an account with an embedding model.
 
@@ -24,13 +32,13 @@ Option 1: an account with an embedding model.
 
 To send embedding requests through another account's key and address, pick that account under **Embedding provider**. The default is **Same as this provider**. If the chosen account has its own embedding model, Marinara uses it. Otherwise it uses the model name typed here.
 
-Option 2: the built-in model. It runs on your computer with no API key and is named **Built-in model** in the picker. It appears after you download it, and it is hidden on Lite builds. See [Built-in Model Setup](../connections/local-model.md).
+Option 2: a built-in model. Download the **Built-in model (embeddings)** in **Connections → Built-in**, then click **Use for Embeddings**. See [Use the built-in embedding model](../connections/local-model.md#use-the-built-in-embedding-model). The built-in chat model can also make embeddings, and shows as **Built-in model** in the picker once it is downloaded.
 
 To make one source the default for every account that sets none, open **Connections** and choose it in the **Embeddings** job. An account's own setting still wins. The default entry, **Marinara's own search**, keeps the built-in fallback.
 
 ### Step 2: Turn on Vectors
 
-Semantic search is off for new lorebooks.
+A new lorebook starts with **Vectors** off, unless you turned on **Vectors** in the **Create lorebook** window or **Vectors on for new lorebooks** in **Settings → Advanced → Features**.
 
 1. Open the lorebook and stay on the **Overview** tab.
 2. Turn on **Vectors**. With it on, entries can also be found by meaning. With it off, keywords still work and the lorebook is not vectorized.
@@ -39,7 +47,7 @@ While **Vectors** is off, the panel says "Semantic search is disabled by the lor
 
 ### Step 3: Vectorize the entries
 
-1. In the **Semantic search (embeddings)** panel, pick a source in the dropdown. The first choice is **No semantic search**. **Built-in model** comes next, when available, then your eligible accounts.
+1. In the **Semantic search (embeddings)** panel, pick a source in the dropdown. The first choice is **No semantic search**. The built-in models come next, when they are downloaded (**Built-in model (embeddings)**, then **Built-in model**), then your eligible accounts.
 2. Click **Vectorize N missing**, for example "Vectorize 5 missing".
 3. Wait. A chip shows progress, such as "8/12 entries vectorized", and turns green when all are done.
 
@@ -72,7 +80,7 @@ A low **Score Threshold** such as 0.2 lets more entries in but risks off-topic m
 
 Stored vectors belong to the model that made them. After you switch models, use **Re-vectorize N entries** or **Re-vectorize all** so every entry uses the same model. A "missing only" run that returns a different vector size is refused with "Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models."
 
-One failure is silent. At chat time Marinara embeds your messages with the active account's embedding model, or the model from its **Embedding provider**. If the account sets neither, it uses the **Embeddings** job's source, or the built-in model. If that model's vector size differs from your entries' vectors, Marinara skips those entries in semantic matching and shows no error. Vectorize with the same source you use in chat, and re-vectorize after any model change.
+At chat time Marinara embeds your messages with the active account's embedding model, or the model from its **Embedding provider**. If the account sets neither, it uses the **Embeddings** job's source, or the built-in model. Entries vectorized with a different model are skipped in semantic matching. When entries were vectorized with a different model than your **Embeddings** default, the panel warns you with a count and offers **Re-vectorize with** that model. Vectorize with the same source you use in chat, and re-vectorize after any model change.
 
 ## Semantic search and the Knowledge Router
 

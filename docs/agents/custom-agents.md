@@ -130,7 +130,8 @@ When someone adds the agent to a chat, a **Prompt Mode** dropdown lists your opt
 - **Model override**: use a different model for this agent, for example a cheaper one. Leave it empty to use the chat's model. The agent sends the generation parameters saved on that connection. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
 - **Agent Budget**: **Context Size** is how many recent messages the agent reads (default 5). **Max Output Tokens** is the output room reserved (default 4096, from 128 to 32768).
 - **Add as Prompt Section**: exposes the agent's latest output as a section you can place in a prompt preset.
-- **Context Sources**: what the agent reads besides its instructions. **Characters** and **Persona** each have three choices: **Off**, **Full card** or **Public Face**. **Public Face** sends only the name and the card's **Public Face** field. If that field is empty, only the name is sent. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card-tab). When several agents share one request, each source uses the widest choice among them: **Full card**, then **Public Face**, then **Off**.
+- **Context Sources**: what the agent reads besides its instructions. **Characters** and **Persona** each have three choices: **Off**, **Full card** or **Public Face**. **Public Face** sends only the name and the card's **Public Face** field. If that field is empty, only the name is sent. To write one, see [Personality & story](../characters/creating-and-editing-characters.md#personality--story). When several agents share one request, each source uses the widest choice among them: **Full card**, then **Public Face**, then **Off**.
+- **Previous output** (under **Context Sources**): the agent reads its own last successful output. With **JSON context output**, return `{"text":"main prompt content","agent-context":"private continuation context"}`. Only `text` goes into the main prompt. **Hide output as spoilers** keeps saved outputs collapsed. Regenerations leave out the replaced turn, and deleted messages or inactive swipes cannot supply context.
 
 Macros such as `{{user}}` and `{{char}}` work in the **Prompt Template**. See [Macros](../prompts/macros.md).
 
@@ -168,7 +169,7 @@ To export one agent, click **Export agent** (the upload icon) in the editor's to
 External imports are locked by default.
 
 1. Open **Settings → Advanced → Danger Zone** and turn on **Allow custom Agent imports**. No `.env` change is needed.
-2. In the **Agents** panel, click **Import agents** and choose agent files or a folder.
+2. In the **Agents** panel, click **Import agents** and choose agent files or a folder. To sync agents from a repository instead, see [Add a custom agent repository](agent-repositories.md#add-a-custom-agent-repository).
 3. Review the permission list Marinara shows. Approve only what the agent needs. Unchecked capabilities stay blocked.
 
 This lock affects only agents from files, folders or custom repositories. Agents you create and official agents from **Agent Organizer** work normally. Each imported file gets a new custom identity, so it cannot replace an official agent.
@@ -221,6 +222,7 @@ Agents installed from Marinara-Agents render prompts the same way.
 ## Related guides
 
 - [Agents: AI Helpers for Your Chats](agents-overview.md)
+- [Agent Repositories and External Extensions](agent-repositories.md)
 - [Decision Models](../connections/decision-models.md)
 - [Downloadable Agents Reference](built-in-agents.md)
 - [Custom Tools](../extending/custom-tools.md)

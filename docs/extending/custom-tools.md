@@ -12,8 +12,6 @@ Before you start, open the **Presets** panel from the top bar. Tools live on its
 
 For a first try, pick **Static Result**: it needs nothing else.
 
-### Creating a tool
-
 1. Open **Presets → Tools** from the top bar.
 2. Click **Create tool** (plus icon). A blank tool editor opens.
 3. Type a name in lowercase snake_case, such as `check_weather`. This is the exact name the AI calls. It starts with a lowercase letter, then uses lowercase letters, numbers and underscores.
@@ -28,6 +26,8 @@ Rules for names and descriptions:
 - The name is 1 to 100 characters. The description is 1 to 500 characters.
 - Two tools cannot share a name, and a tool cannot use a built-in name such as `roll_dice`, `update_game_state`, `set_expression`, `trigger_event`, `search_lorebook`, `web_search`, `web_fetch` or `update_about_me`. A clash shows a message such as `"your_name" is a reserved built-in tool name.`
 - If you leave the editor with unsaved changes, a banner offers **Keep editing**, **Discard** or **Save & close**.
+
+### Manage your tools
 
 The buttons at the top of the **Tools** tab are:
 

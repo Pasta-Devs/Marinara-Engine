@@ -8,19 +8,11 @@ During a call, characters with a working Text to Speech (TTS, text turned into s
 
 Marinara records your microphone or camera in your browser. Depending on the input mode (below), your speech is turned into text on your own computer or sent to the model you picked for the chat. Replies are spoken through your TTS service. When the call ends, a short summary goes back into the Conversation. The full transcript stays in separate call storage.
 
-## What you need
-
-- **Calls** installed.
-- A Conversation chat with at least one character, and an account for the model that writes replies.
-- **Audio/Video Calls** and **Call Audio Pipeline** turned on in the chat's settings.
-- Optional: a Text to Speech account, so characters speak. Without it they reply as text.
-- Optional: the default microphone mode needs a one-time Local Whisper download (see [Download Local Whisper](#download-local-whisper)). You can instead type in the call chat.
-
 ## Set up your first call
 
-Before you start: you need a Conversation chat with at least one character, and an account for the model that writes the replies (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)).
+Before you start: install **Calls**, and open a Conversation chat with at least one character and an account for the model that writes the replies (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)). Text to Speech is optional: without it, characters reply as text. The default microphone mode needs a one-time Local Whisper download (see [Download Local Whisper](#download-local-whisper)), or you can type in the call chat.
 
-1. Optional: set up Text to Speech (see [Set up Text to Speech](#set-up-text-to-speech)). Without it, every character joins as text only.
+1. Optional: set up Text to Speech (see [Set up Text to Speech](#set-up-text-to-speech)).
 2. Open the chat, then open **Chat Settings → Agents → Calls**.
 3. Turn on **Audio/Video Calls**. A call button appears next to the conversation name.
 4. Turn on **Call Audio Pipeline**. No call can start without it, even if you only type or only listen. It also enables the microphone.
@@ -42,7 +34,7 @@ The master **Commands** switch in the same section must be on for in-call comman
 
 Text to Speech decides which characters can speak and with which voice. Read [Text to Speech (TTS) Setup](../media/tts-setup.md) for the full walkthrough. In short:
 
-1. Open **Connections** and click **Voice** on the **Jobs** page.
+1. Open **Connections** and click **Voice** on the **Jobs** tab.
 2. Pick a voice model or a voice service. Picking one turns Text to Speech on. The account of that model supplies the key and address.
 3. Click the gear of the **Voice** row to open **Voice settings**.
 4. In **Who speaks**, pick a **Shared voice**, or give characters and personas their own voices under **Character and persona voices**. Per-character voices make group calls easier to follow.
@@ -90,8 +82,6 @@ If you stay muted a while you see "You are muted! Remember to unmute yourself fi
 
 If you leave the Conversation during a call, it shrinks into a floating popout with the chat name, elapsed time and **End call**. Click the popout to return. The call keeps running while you browse.
 
-Background playback and the microphone controls below require Calls 1.6.0 or later.
-
 Marinara tries to play spoken replies while you're in another tab. If your browser pauses playback, return to the call tab and click or tap to resume.
 
 ### Microphone controls
@@ -112,12 +102,12 @@ The soundboard has four built-in sounds you cannot delete: **Soft Chime**, **Tap
 
 This part is optional and advanced. **Character video presence** replaces a still avatar tile with a looping AI-made clip of the character. It is off by default. The switch is in **Chat Settings → Agents → Calls**.
 
-Before you start: add a Video Generation account in **Connections**, and mark one as **Default for Videos** or pick one each time.
+Before you start: add a video generation account in **Connections**, and set it for the **Video** job on the **Jobs** tab, or pick one each time.
 
 1. Open a character or persona editor.
-2. Open the **Sprites** tab, then the **Clips** sub-tab.
+2. Open the **Images** section, go to **Sprites**, then open **Clips**. **Clips** shows only when Calls is installed.
 3. Click **Generate Clips**, or **Upload extra** to add your own.
-4. In the **Generate Call Clips** window, pick a **Video Generation Connection** and choose **Use avatar as reference**.
+4. In the **Generate call clips** window, pick a **Video generation model** and choose **Use avatar as reference**.
 5. Pick the standard clips to make: **Idle**, **Talking**, **Laughing**, **Angry**, **Crying**, **Sighing**. You can also define one custom clip with a **Clip name** and an action description.
 
 During a spoken turn, Marinara reads voice cues in a line, such as `[sighs]`, picks a matching reaction clip, then returns to Idle. A missing clip never blocks a call: the character shows a still avatar. A trimmed clip loops inside its trim range. See [Character Sprites (Expressions and Full-body)](../characters/sprites.md).
@@ -155,7 +145,7 @@ If it did not work: "This device can't run the local model for this." means ther
 
 If Local Whisper struggles with your language or accent, send your voice to another speech-to-text server instead. Any server that accepts the OpenAI speech-to-text format (the `/audio/transcriptions` address) works, whether you run it yourself or use a service such as OpenAI or Groq.
 
-1. Open **Connections** and click the gear beside **Dictation** on the **Jobs** page. The **Speech to text** server settings are there. They are hidden while Calls is not installed.
+1. Open **Connections** and click the gear beside **Dictation** on the **Jobs** tab. The **Speech to text** server settings are there. They are hidden while Calls is not installed.
 2. Enter the **Server URL**, for example `http://localhost:8000/v1`.
 3. Enter an **API key** if the server needs one. It is saved encrypted and shown masked.
 4. Enter the **Model** name your server uses. Leave it empty to send `whisper-1`.

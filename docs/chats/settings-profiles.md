@@ -28,12 +28,14 @@ If it did not work: when the chat's values match no saved profile, the dropdown 
 6. Tick the existing chats that should get the profile now.
 7. Tap **Apply to N chats**, or **Save** with none ticked.
 
-The builder groups the slots under **Chat**, **Story**, **Pictures** and **Behind the scenes**. The slots are:
+The builder groups the slots like this:
 
-- **Connection**, **Prompt preset** and **Parameters**
-- **Agents**, **Tools** and **Memory & summary**
-- **Persona**, **Lorebooks** and **Background**
-- **Image style** and **Translation**
+| Group | Slots |
+| --- | --- |
+| **Chat** | **Connection**, **Prompt preset**, **Agents**, **Tools** |
+| **Story** | **Persona**, **Background**, **Lorebooks** |
+| **Pictures** | **Image style** |
+| **Behind the scenes** | **Parameters**, **Memory & summary**, **Translation** |
 
 How to fill the slots:
 
@@ -85,7 +87,7 @@ The star beside the dropdown marks the profile used automatically for new chats 
 
 **Export settings profile (.json)** downloads a `.marinara-settings-profile.json` file you can keep as a backup or share. **Import settings profile (.json)** makes a new profile from a compatible file and never overwrites an existing one. Older exports still import. A failed import shows **Import failed**.
 
-Profiles store settings, not provider secrets. An exported or imported profile also leaves out the Discord mirror webhook, the DeepLX address, the DeepL key and the Intiface address. Profiles you save on this install keep them. Exported files leave out the persona, lorebooks and preset variable choices, because they belong to this install.
+Profiles store settings, not provider secrets. An exported or imported profile also leaves out the Discord mirror webhook, the DeepLX address, the DeepL key, the Intiface address and the Music DJ folder. Profiles you save on this install keep them. Exported files leave out the persona, lorebooks and preset variable choices, because they belong to this install.
 
 ## The Default profile
 
@@ -93,9 +95,7 @@ Conversation and Roleplay each have a built-in **Default** profile. Applying it 
 
 ## Favorite window layouts
 
-The star beside **Reset View** in the Chat Settings title bar saves a favorite window layout for new chats. The star beside the **Profile** dropdown chooses the default profile instead. See [Choosing a layout for new chats](chat-settings.md#choosing-a-layout-for-new-chats) for the steps.
-
-When a new chat uses a default profile that has a saved layout, that layout takes priority over the favorite layout. A profile without a saved layout keeps the chat's arrangement, including one from a favorite. A profile still applies its own layout tips setting (older profiles without one show the tips) and its own Scoped Regex Scripts mode, or the prompt preset's default when it has none.
+A profile with a saved layout takes priority over the favorite layout (the star beside **Reset View**, not the star beside the **Profile** dropdown), and a profile without one keeps the chat's arrangement. See [Choose a layout for new chats](windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 ## What a profile includes
 
@@ -142,3 +142,10 @@ Everything else stays as each chat has it:
 - Whether Noodle may use its messages.
 
 Advanced Parameters and image captioning (on or off, and which connection describes images) change only in chats that use the profile's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off, with their prompt templates, as each chat has them. Each chat picks their sources, lorebook or sprites itself.
+
+## Related guides
+
+- [Chat Settings Overview](chat-settings.md): the settings a profile saves.
+- [Preset Editor and Prompt Manager](../prompts/presets.md): prompt presets, which a profile can include.
+- [Windows, Panels and Layouts](windows-and-layouts.md): the window layout a profile can save.
+- [Managing Your Chat List](managing-chats.md#applying-a-profile-to-several-chats): apply a profile to many chats.

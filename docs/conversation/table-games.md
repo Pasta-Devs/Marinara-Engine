@@ -31,7 +31,7 @@ If it did not work: the command is missing or does nothing when the game is not 
 
 Other ways to start a game:
 
-- Type `/games` to pick from the installed games.
+- Type `/games` (or `/game` or `/play`) to pick from the installed games.
 - Say it in a normal message, such as "let's play uno", "start a game of chess" or "deal me into poker". The setup window opens and your message still sends, so a character can react to your invite. This happens only when that game is not already running.
 - A character can offer or accept a game on its own. Its reply then starts the game at once with the default rules and no setup window. If it is busy or declines, it says so in character.
 - A character can only do this when the game's **Commands** switch is on (see [Let characters start games](#let-characters-start-games-on-their-own)).
@@ -95,6 +95,13 @@ Click **Start game**. On your turn, pick one of the suggested shots and the ball
 In **Tic-Tac-Toe**, choose the opponent and whether you play **X**, **O** or a random mark. X moves first. Click an empty square on your turn. Illegal moves are blocked, and wins and draws are detected for you.
 
 In **Rock-Paper-Scissors**, choose the opponent and a best-of-three, five or seven match. Pick **Rock**, **Paper** or **Scissors** each round. Choices stay hidden until both are in, then the result and score update.
+
+## Blackjack, Wordle and other game packages
+
+Blackjack and Wordle are also official game packages for Conversation Mode. Install them the same way. Once installed, you start one from `/games`, and it has its own **Commands** switch (see [Let characters start games](#let-characters-start-games-on-their-own)).
+
+- **Blackjack**: play blackjack against the house.
+- **Wordle**: one word a day, raced with your characters.
 
 ## End a game early
 

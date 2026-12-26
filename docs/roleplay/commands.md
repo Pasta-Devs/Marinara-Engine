@@ -1,0 +1,117 @@
+# Roleplay Commands
+
+Commands are actions a character can take on its own in a Roleplay chat, written inside its reply as short bracketed text such as `[illustrate: ...]`. Marinara reads the bracket, does the action and hides the bracket from the message. Use them when you want characters to show a picture, play a sound, keep a secret or start a fight without you asking. All of them are optional and start off.
+
+## Turn on a command
+
+1. Open **Chat Settings → Agents** and expand **Commands**.
+2. Turn on the **Commands** switch at the top. Every command inside starts off.
+3. Turn on the commands you want. A command that is greyed out shows what it still needs.
+
+- **Illustrations**, **Video clips**: add the Illustrator agent to this chat.
+- **Combat**: add the Combat agent to this chat.
+- **Soundtrack**: add the Music DJ agent, and turn agents on.
+- **Whisper**: use a solo chat, or a group chat with **Individual** generation.
+- **Sound Cues**: nothing extra to play sounds from Game Assets. To generate new sounds, choose a Music & Sound Effects connection with sound effects on.
+- **Gallery Pictures**: pictures with a description in each character's Gallery. Up to 20 of the newest are offered, leaving out emojis and stickers. See [Describe pictures](../characters/galleries.md#describe-pictures).
+- **Documents**, **HTML Artifacts**, **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: nothing extra.
+
+**Rolls**, **Combat**, **Documents** and **Whisper** also ask who may use them: **All** characters, or only the **Narrator**. The narrator is the character you choose under **Narrator character**. It can use narrator-only commands and read everyone's notes, reminders and whispers.
+
+If it did not work: a greyed-out command is missing its agent or chat type. Read the line under its switch.
+
+## Illustrations
+
+Before you start: add the Illustrator agent to the chat and turn on **Illustrations**.
+
+A character can ask for an image with `[illustrate: subject="..." characters="..."]`. The image uses the chat's Illustrator settings and appears below the message.
+
+Turn on **Render in-line** to show each image inside the message, where the character wrote the command. Select an image to see its prompt, or use **X** to remove it. The setting applies to new images only. Images the Illustrator agent makes on its own, and the Visual Novel layout, do not change.
+
+You can also make an illustration yourself with `/illustrate`. In Roleplay it needs the Illustrator agent.
+
+## Sound cues
+
+Turn on **Sound Cues** to let a character play a short sound with `[sound: description="..."]`. Marinara first looks for a matching sound effect in [Game Assets](../game/game-assets.md): the starter sounds, your uploads and sounds generated before. It finds one as Game Mode does, by the words in folder and file names, and by meaning when [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) is on.
+
+**Sound source** sets what happens when nothing matches:
+
+| Option                               | When no sound effect matches                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Library, then generate** (default) | Marinara generates a new sound with the **Sound effects connection** and saves it in Game Assets, where later cues can find it. |
+| **Library only**                     | No sound plays. Marinara generates nothing, so you need no connection.                                                          |
+
+If it did not work: with **Library only**, upload a sound whose file name says what it is, or turn on **Match assets by meaning**.
+
+## Artifacts on demand
+
+Turn on **HTML Artifacts** to let the narrator make one in-world object, such as a spellbook page, a sign, a sketch on a letter or a terminal readout. The command is `[html: prompt="..."]`. It needs no agent. You can also ask for one yourself with `/html <what you want>`.
+
+The artifact appears where the narrator placed the command, after the reply finishes. In the Visual Novel layout you see only a marker. A reply can make at most 3 artifacts, and each is a separate model request. The request uses the **Immersive HTML** agent's connection if it has one, then your default agent connection, then the chat's connection. That connection's **Parallel requests** setting (in the account editor) sets how many run at once. For a plain styled page, the built-in **Documents** kinds are free and instant.
+
+The narrator does not see the artifact's HTML. In later turns it sees a short plain-text version: the artifact's readable text and one line on how it looks. Open the "used html command" marker under the message to read or edit that text, or to delete the artifact, which also removes it from the narrator's memory. If a run fails, the marker says why.
+
+## Let characters start a fight
+
+Before you start: install **Combat** from **Agents → Agent Organizer**, add the **Combat** agent to this chat, and turn on the **Combat** command.
+
+A character can then start a fight with `[combat]` when the scene turns to combat. The Combat agent starts tracking an encounter from the current scene. With this command on, the Combat agent does not run on every reply: it waits for a `[combat]` command or an encounter that is already running.
+
+Choose **Who can start combat**: **All** characters, or only the **Narrator**. You can still start a fight yourself with **Encounter**. See [Combat Encounters (Roleplay)](combat-encounters.md).
+
+## Whispers and secrets
+
+Turn on **Whisper** for private asides, secrets and visions inside a reply. The command is `[whisper: character="name" text="the secret"]`. Name exactly one character in the chat, or your persona. Only that character, the narrator and the sender get the text in their prompts. The sender is the character who whispered, or your persona when you use Impersonate. An unknown or ambiguous name is ignored, so the secret does not leak.
+
+- **Reveal a secret** shows a whisper on your screen. It changes only what you see, not what characters know. Whispers to your persona are visible at once.
+- **Edit whisper** lets you change the text, then **Save**. To remove a whisper, clear its text and **Save**. **Cancel** leaves it as it was.
+- You can write a whisper in your own message to whisper to one character. The same bracket works when you edit a character's or narrator's message. The text can span lines and keep quotes, such as `text=""I love you.""`.
+- A message that holds only a whisper is hidden from the characters it does not reach.
+- If you use **Hide from AI** on a message for some characters, the whisper's recipient still gets the whisper but none of the rest of the message.
+
+Agents can read whispers too:
+
+- These agents read them: Echo Chamber, trackers, Lorebook Keeper and Long-Term Memory. In group chats, **Smart** response order reads them too, so a whisper can make that character reply next.
+- Each whisper is marked private and names its recipient. What an agent writes from it, such as a lorebook entry or a tracker note, can still reach other characters.
+- In a hosted multiplayer room, agents and **Smart** response order get no whispers.
+- Relationship Tracker and Memory Nag read the chat themselves and do not see whispers.
+
+## Notes in a Merged group
+
+With **Merged (Narrator)** generation, one reply voices every character, so the narrator keeps all the notes and reminders:
+
+- A note that names no character is the narrator's own, for story threads it wants to keep in mind. If you picked a **Narrator character**, it is that character's note.
+- The narrator can also keep a note for one character, such as their secrets or plans. The model sees it marked as known only to that character.
+- Switch the group to **Individual** generation and each note stays with its owner. A character gets only their own notes again, and the narrator character still reads all of them.
+
+## Your private notes
+
+Turn on **Personal Notes**, then write `[notes: content="your private note"]` in your own message. Only the narrator gets these notes, not other characters or shared agents. Use the message's command details to edit or delete one. If a character is disabled or removed from the group, the narrator stops receiving that character's notes. Turning the character back on restores them.
+
+You can also keep a note on one message:
+
+1. Choose **Bookmark, pin or note** under the message.
+2. Write a **Private note**. By default it stays private and is not sent to the model.
+3. To share it with the model, turn on **Show the note to the narrator character** and pick a character. Only that character gets the note, next to that message. Sharing needs a solo chat or **Individual** group generation.
+
+**Remove note** also stops sharing it.
+
+## Video clips
+
+Before you start: add the Illustrator agent to the chat and choose a video connection under Illustrator's **Scene Videos**.
+
+Turn on **Video clips** to let characters ask for a short clip of a key moment with `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. The model is told to prefer it over `[illustrate]` when the moment is about motion. The clip starts from the picture set by Illustrator's **First frame** (a new Illustrator picture, the character's avatar or sprite, or none). It plays in the reply when ready. A clip is offered only while the **Video Run Interval** allows it, and it counts toward **Max videos per reply** (**Settings → Images & Video → Video Generation**).
+
+## Character interruptions
+
+Turn on **Interruptions** to let a character cut off the latest message when an interruption fits. The command is `[interrupt: part="a verbatim phrase of at least three words"]`. Marinara finds that phrase in the message just before the reply, keeps the text up to it, and ends it with a dash. Dialogue keeps its closing quote. If the phrase is missing or matches twice, the message stays as it is.
+
+To get the original back, open the reply's command information and choose **Restore original message**. Rerolling first restores the full original, so the new reply can choose again. Picking an existing swipe applies that swipe's interruption unless you restored it. Your later manual edits are kept.
+
+## Related guides
+
+- [Roleplay Mode: Getting Started](getting-started.md)
+- [Combat Encounters (Roleplay)](combat-encounters.md)
+- [Illustrator Agent](../media/illustrator-agent.md)
+- [Slash Commands Reference](../chats/slash-commands.md)
+- [Choose which Commands a character can use](../conversation/getting-started.md#choose-which-commands-a-character-can-use) (Conversation Mode)

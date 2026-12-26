@@ -164,6 +164,25 @@ A character can then name a song for Spotify, or describe a track for YouTube, a
 
 Marinara can also compose new instrumental music and sound effects, without Music DJ. Game Mode and Gacha Forge make both, and Roleplay's **Sound Cues** make sound effects. It needs a **Music & Sound Effects** account from ElevenLabs, SunoAPI or your own compatible server. To add one, open **Connections → Add account** and click **Music**. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) and [Generated sound effects and music](../game/game-assets.md#generated-sound-effects-and-music).
 
+### Game music and sound effects on a compatible audio server
+
+1. In **Connections → Add account**, click **Music**, then **Own music server**. Type the **Server address** and key, then click **Connect**. The account's model editor opens. To change an existing **Music & Sound Effects** account instead, open it with **Edit model** and choose **Custom compatible server**.
+2. Check the address and key, and enter the model for your music or sound-effect server.
+3. Set **Generation API format** and enter the endpoint paths your server provides. A blank path leaves that capability unavailable.
+4. Turn on **Music generation**, **Sound-effect generation**, or both.
+5. Select this account in Game setup or the game's audio settings. Keep your speech account selected separately in the voice settings of the **Voice** job (see [Text to Speech (TTS) Setup](tts-setup.md)).
+
+Endpoint paths are added to the account's Base URL. For `http://localhost:8002/v1`, use `chat/completions` to reach `/v1/chat/completions`. Local HTTP endpoints need `TTS_LOCAL_URLS_ENABLED=true` in `.env`.
+
+Two API formats are supported:
+
+- **Prompt JSON → MP3 audio** posts `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }` and expects MP3 bytes. Game music uses the context track's duration (120 seconds by default). Sound effects ask for 5 seconds.
+- **Chat Completions → inline audio (ACE-Step compatible)** posts `model`, one user `messages` entry, `stream: false`, and `audio_config` with `duration`, `instrumental: true` and `format: "mp3"`. It accepts inline MP3 from `choices[0].message.audio`, either an ACE-Step audio URL array holding a base64 data URL or an object with base64 `data`. See the [ACE-Step compatible API contract](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md). Remote result URLs and asynchronous job APIs are not supported.
+
+Turn on only what your server implements. An OpenAI-compatible speech endpoint alone does not mean it supports music or sound effects. A service such as Infermatic must expose one of these formats or supply an adapter. For native ElevenLabs or SunoAPI generation, use that source under **Music & Sound Effects**. See [the account reference](../connections/providers-reference.md#music--sound-effects).
+
+Generated context music is composed once per area or encounter tier and reused. Repeated sound effects use the audio cache. A generation error leaves the cache available for retry.
+
 ## Troubleshooting
 
 - **The mini player is missing**: turn on **Music Player** in **Settings → General → App Behavior**.

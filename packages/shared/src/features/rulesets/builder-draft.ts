@@ -3,7 +3,7 @@
 // A ruleset is a large document, and most tables never need most of it. The builder asks for the
 // part a freeform sheet needs (how a check rolls and what it is rolled against, the stats and skills
 // it reads, the pools and tracks play spends and fills, a few written fields and lists) and writes
-// the same ruleset JSON the Ruleset Creator's Guide teaches. Nothing marks a file as the builder's:
+// the same ruleset JSON the Ruleset Design Guide teaches. Nothing marks a file as the builder's:
 // the builder opens any ruleset it could write back exactly as it is, and leaves every other one to
 // its author, so it never drops what it cannot show.
 //

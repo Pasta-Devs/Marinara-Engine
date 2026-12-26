@@ -4,7 +4,7 @@ Autonomous messages are messages a character sends you first, after you have bee
 
 Schedules are optional. With schedules off, characters still reach out based on their talkativeness (how often a character starts a conversation) and your presence.
 
-Jump to: [Turn on schedules](#turn-on-schedules) if you only want a schedule.
+If you only want a schedule, go to [Turn on schedules](#turn-on-schedules).
 
 ## Turn on autonomous messages
 
@@ -217,8 +217,21 @@ With **Schedule Updates** on in **Chat Settings → Agents → Commands**, a cha
 
 In a group chat where each character answers in its own reply (see [Group Chats](../chats/group-chats.md)), the characters share one daily limit and one pace. After any character checks in, the next check-in from anyone waits like a follow-up. Any character whose own wait has passed can send it, and the one with the fewest check-ins that day goes first. After a long absence, only one character checks in.
 
+## Let group characters talk to each other
+
+Turn on **Character Exchanges** in **Chat Settings → Autonomous Messaging** to let the characters talk to each other, not only to you. It is off by default and appears only in a group chat. It works with or without character schedules.
+
+- **After your message.** In an **Individual** chat, once the characters have answered you, another character answers the last one after a short pause. The more talkative a character, the more likely it is the one who answers. Up to two more replies may follow, each depending on the talkativeness of the character who answers. Sending a new message or pressing **Stop** ends it. This works with **Autonomous Messages** on or off, runs only in the chat you have open, and doesn't count toward the daily message limit. In a **Grouped** chat, the characters already talk to each other inside the one reply.
+- **On their own.** Only while **Autonomous Messages** is on too. Once the chat has been quiet for a character's check-in wait, that character may start a conversation with the others. More talkative characters start more often. A character who is offline, busy, paused in the group or in a scene doesn't take part. The characters only start after you have written in the chat once.
+- **How it sounds.** In a **Grouped** chat, the opening character and the others talk in one reply. In an **Individual** chat, the others answer one at a time, up to three replies per exchange. After a check-in, the others can still answer it the same way.
+- **When it pauses.** After two exchanges you haven't seen, the characters wait until you open the chat. After six exchanges since your last message, they wait until you write something, whether you read them or not. Each exchange without a reply from you also makes the next one wait a little longer.
+- **Limits.** Exchanges that start on their own, and replies to a check-in, share the daily message limit of autonomous messages. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
+- **Where it runs.** Exchanges that start on their own run while Marinara is open, in this chat or in the background, and on the server while no browser has Marinara open.
+- **With a linked Roleplay.** When the chat follows its Roleplay's time, the characters don't start an exchange while you are playing that Roleplay.
+
 ## Related guides
 
 - [Conversation Mode: Getting Started](getting-started.md)
 - [Conversation Mode Profiles](profiles.md)
 - [Chat Settings Overview](../chats/chat-settings.md)
+- [Group Chats and Group Conversations](../chats/group-chats.md)

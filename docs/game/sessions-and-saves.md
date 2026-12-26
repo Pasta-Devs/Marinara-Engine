@@ -19,7 +19,7 @@ For going back to an earlier moment, see [How your game saves](#how-your-game-sa
 **Session** is where you end sessions, start new ones and read your history.
 
 1. Open a Game Mode chat.
-2. Click or tap the **Session** button (the feather icon) near the top right of the chat. You can drag it elsewhere (see [Control windows and their buttons](../chats/chat-settings.md#control-windows-and-their-buttons)).
+2. Click or tap the **Session** button (the feather icon) near the top right of the chat. You can drag it elsewhere (see [Control windows and their buttons](../chats/windows-and-layouts.md#control-windows-and-their-buttons)).
 3. **Session** opens as a window on a computer or a full-width panel on a phone. Its first line shows the current session number and status.
 4. It has two tabs: **Session History** and **Journal**. Stay on **Session History** for session controls.
 
@@ -31,11 +31,11 @@ End a session when you want to wrap up a chapter and let the GM summarize it.
 
 1. Open **Session** and stay on **Session History**.
 2. Find the current session at the top, labeled **Session N (Current)**.
-3. In that row, click the **End Session** button (the small square icon). The row has several small icon buttons, so hover to read their tooltips. A dialog titled **End Session** asks you to confirm.
+3. In that row, click the **End session** button (the small square icon). The row has several small icon buttons, so hover to read their tooltips. A dialog titled **End session** asks you to confirm.
 4. Optional: type a note in **What do you want to happen in the next session (optional)?** (up to 5,000 characters). Leave it empty to let the GM steer.
-5. Click **End Session** in the dialog. Click **Cancel** to back out.
+5. Click **End session** in the dialog. Click **Cancel** to back out.
 
-The dialog title changes to **Ending Session** while the GM writes the summary. Wait on this screen until it finishes. The session is then marked concluded and appears in your history.
+The dialog title changes to **Ending session** while the GM writes the summary. Wait on this screen until it finishes. The session is then marked concluded and appears in your history.
 
 If it did not work, check that your GM model is reachable. The summary is a model request and can fail like any other. Try again, and see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 
@@ -129,7 +129,7 @@ When the GM gets something wrong, such as an NPC's reputation or a quest that st
 
 If it did not work, the editor says why and keeps your draft so you can fix it. If the game changed the same data while you were editing, the save is refused so it does not undo the game's change. **Reload** shows the game's version and discards your drafts.
 
-You can change these sections: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries**, **World Edits**, **Story Script** and **HUD Widgets**. A section shows only when the game has that data, so a game without a world has no **World Edits**. Sections such as **World**, **Maps & Position**, **Time, Weather & Morale**, **Combat** and **Settings** are marked **Read-only**: you can read and search them, but the game keeps them itself. Prompt, image, music and dice preferences are changed in **Chat Settings**.
+You can change these sections: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** and **HUD Widgets**. A section shows only when the game has that data, so a game without a party sheet has no **Party Sheet**. Sections such as **Maps & Position**, **Time, Weather & Morale**, **Combat** and **Settings** are marked **Read-only**: you can read and search them, but the game keeps them itself. Prompt, image, music and dice preferences are changed in **Chat Settings**.
 
 Rules the checks enforce:
 
@@ -137,7 +137,6 @@ Rules the checks enforce:
 - An NPC's reputation runs from -100 to 100.
 - In **Inventory**, you can change an item's quantity, nickname, carrier, and whether it is worn, attuned or switched on. Leave a stack out to remove it, or add one without an id to add an item.
 - In **Session Summaries**, only the text of a session can change.
-- **World Edits** holds your hand edits over the world, such as renamed places or added people. The world itself never changes.
 
 The window works like the Roleplay State Editor. See [The State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
@@ -152,7 +151,7 @@ To go back:
 1. Open **Game controls → Checkpoints**. They are listed newest first.
 2. Click **Load** on the moment you want.
 
-**Load** takes the game back to that moment. The tracker, map, **World Edits**, story, party cards and sheets, NPCs, journal, your notes, inventory, session summaries, the GM's story plans, HUD widgets, time, weather and morale all go back. A system message marks where the game was set back. Your settings stay as they are. **Delete** removes a checkpoint for good.
+**Load** takes the game back to that moment. The tracker, map, story, party cards and sheets, NPCs, journal, your notes, inventory, session summaries, the GM's story plans, HUD widgets, time, weather and morale all go back. A system message marks where the game was set back. Your settings stay as they are. **Delete** removes a checkpoint for good.
 
 To undo only one bad turn, use **Retry turn** in **Game controls**, or swipe to another version of the reply.
 

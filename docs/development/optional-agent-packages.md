@@ -1,6 +1,6 @@
 # Optional Agent and Capability Packages
 
-Status: implemented for the v2.3.0 development cycle in issue #3612.
+Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.878 when this line was checked). The version sections below are not in numeric order.
 
 ## Objective
 

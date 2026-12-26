@@ -22,6 +22,7 @@ import { utf8ByteLength } from "@marinara-engine/shared";
 
 export { readCanonicalDocumentationFile } from "../../platform/mari-documentation-files.js";
 export {
+  currentDocPath,
   formatDocumentationGroundingExcerpts,
   formatDocumentationSearch,
   isExcludedDevelopmentDoc,

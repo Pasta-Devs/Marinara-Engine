@@ -27,13 +27,13 @@ In **App Style**, the **Color Scheme** dropdown has **Dark** (the default) and *
 
 **Visual Style** has two cards. **Default (Marinara)** is a retro Y2K look with glow effects. **SillyTavern** is a clean, minimal look. It changes the look only and has nothing to do with importing from SillyTavern.
 
-### App background and Accent Color
+### App background and Accent color
 
-**Accent Color** accepts a plain color or a gradient, a smooth blend of two or more colors. Clear it with **Reset to default** to return to the default.
+**Accent color** accepts a plain color or a gradient, a smooth blend of two or more colors. Clear it with **Reset to default** to return to the default.
 
 | Setting | What it colors | Default |
 | ---------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
-| **Accent Color** | Buttons, active icons, focus rings, highlights, panel outlines and the controls around the chat. | **Marinara Gradient**, a pink, orange and cyan blend |
+| **Accent color** | Buttons, active icons, focus rings, highlights, panel outlines and the controls around the chat. | **Marinara Gradient**, a pink, orange and cyan blend |
 
 To change the background of the main app shell, use **UI Editor** in **App Style**:
 
@@ -41,14 +41,14 @@ To change the background of the main app shell, use **UI Editor** in **App Style
 2. Click **Background** and pick a color or a gradient.
 3. Click **Save**.
 
-Without a saved background, the app uses `#050312` in Dark and `#faf8ff` in Light. To return to it, open **Whole app** again and click **Reset to default**.
+Without a saved background, the app uses `#121114` in Dark and `#faf8ff` in Light. To return to it, open **Whole app** again and click **Reset to default**.
 
-A value such as `#050312` is a hex color code, a short way to write a color.
+A value such as `#121114` is a hex color code, a short way to write a color.
 
 Two switches change how the accent behaves. Only one can be on at a time.
 
-- **Pulse accent colors** animates your accent. Solid colors brighten and darken, and gradients cycle through their colors. It is on by default on desktop and off on phones.
-- **RGB Mode** cycles the accent through a rainbow. Your saved **Accent Color** stays unchanged. It is off by default.
+- **Pulse accent colors** animates your accent. Solid colors brighten and darken, and gradients cycle through their colors. It is off by default.
+- **RGB Mode** cycles the accent through a rainbow. Your saved **Accent color** stays unchanged. It is off by default.
 
 If your device asks for reduced motion, both animations are skipped.
 
@@ -56,16 +56,58 @@ If your device asks for reduced motion, both animations are skipped.
 
 ### Other App Style controls
 
-- **Custom Mouse Pointer** (on by default) uses Marinara's accent-colored cursor. Turn it off for your system cursor, or to let a custom theme control it.
+- **Marinara mouse pointer** (on by default) uses Marinara's accent-colored cursor. Turn it off for your system cursor, or to let a custom theme control it.
 - **Reduce motion and effects** stops decorative animation, ambient particles, rotating previews and gradual text reveal. Marinara also does this when your device asks for reduced motion.
 - **Show Dice Rolls as Text** (off by default) shows each dice roll as a short line of text with the dice, their results and the total, instead of animated dice. Rolls still happen, and the model and the game still get their results. It applies in every chat mode, including the dice inside skill checks.
 - **Desktop sidebar width** sets the width of the sidebar on a computer, from 280 to 480 px. **Chats** and the panels, such as **Characters** and **Settings**, all open in this one sidebar. **Reset width** sets it back to 320 px. You can also drag the sidebar's inner edge. Phones and tablets keep their full-screen panels.
 - **Sidebar side** docks the sidebar on the **Right** (the default) or the **Left** of the window. With **Left**, the top bar mirrors: **Chats** and the panel buttons move to the left, and **Home** moves to the right. Phones and tablets mirror the top bar too: on an upright phone, the **More** button moves to the left and its menu opens from there. Their panels still open full screen.
+- **Compact app header** puts the top bar and the **Home** tabs on one row. Pinned apps come first when space is tight.
+- **Full-width top bar** places the desktop sidebar and docked windows below the top bar, so its buttons stay in place.
+- **Disable seasonal Engine themes** turns off holiday decorations and automatic Mari switches. It does not change when holiday Maris unlock.
 - **Chat Settings in the top bar** (off by default) moves the **Chat Settings** button into the top bar on a phone or narrow window (under 768 pixels wide), next to the **More** button, instead of floating over the chat. It works in every chat mode. Wider windows keep the floating button.
 
 ### Chat widget style
 
-At the bottom of **App Style**, pick **Default**, **Dottore** or **Prof. Mari** for movable chat buttons, windows and sections. You can change the font, shape and three main colors separately, and the three **Use widget … in chat** switches carry the style into messages, input boxes and chat controls. **Button size (px)** resizes movable chat buttons and their icons without changing **Display Size**. Enter 32 to 96, or leave it empty for the default. See [Custom CSS Themes](custom-css-themes.md#ready-made-chat-window-styles) for every control.
+**Chat widget style** restyles movable chat buttons, windows and sections. It needs no CSS.
+
+1. Open **Settings → Appearance → App Style**.
+2. At the bottom of **App Style**, find **Chat widget style**.
+3. Pick a style.
+
+| Style          | Look                                                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Default**    | The original look.                                                                                                                |
+| **Dottore**    | Icy blue instrument frames, pale metal edges and cut corners.                                                                     |
+| **Prof. Mari** | Gold-trimmed storybook frames, gemstone blues and Primogems on window titles. Its buttons use the same background as its windows. |
+
+Each style has its own font, works in light and dark mode, and styles buttons, windows and expandable sections together. Choosing a style resets **Font**, **Shape** and all three colors. Your window positions stay.
+
+You can change these separately:
+
+- **Font** and **Shape** follow the style (**Preset font**, **Preset shape**) until you pick another. The **Font** list includes fonts you installed in Marinara.
+- **Border and button color** changes outlines and button icons. Icons use the first color of a gradient.
+- **Background color** fills buttons, windows, expandable sections and editable fields.
+- **Text color** changes widget text. Gradients appear on headings and labels, and editable fields use the first color.
+
+Each color has a color picker for a solid color and a gradient option. **Reset color** beside a control follows the style's light or dark colors again. Decorative crests keep their original colors.
+
+**Button size (px)** resizes movable chat buttons and their icons without changing **Display Size**. Enter 32 to 96, or leave it empty for the default.
+
+These choices sync to every browser that uses the same Marinara server. On a phone, the **Chat tools** menu follows the widget style too.
+
+#### Carry the style into the chat
+
+Three switches below the color pickers extend the style. Each starts off and works on its own. Turning one off restores the usual chat styling for that part, and choosing another style keeps your switch choices.
+
+| Switch                  | What it applies                                                                                                                                                                                                                                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Use widget font in chat**   | The widget font, for messages, input boxes and chat controls.                                                                                                                                                                                                                                                        |
+| **Use widget shape in chat**  | The frame shape, for Roleplay messages (classic and visual novel), the Game dialogue box, input boxes and controls. Conversation messages keep their own shape.                                                                                                                                                      |
+| **Use widget colors in chat** | The border, background and text colors for those areas, including Conversation messages. Your custom colors and gradients apply too. Quoted dialogue keeps each character's or persona's own Dialogue Highlight Color. A message made of HTML, such as an agent's styled card, keeps the text colors it sets itself. |
+
+The history buttons (**Load More**, **Show older**) follow the switches like other chat controls. In Game Mode they also cover side remarks, HUD widgets, the map panel, character sheets, logs, the Inventory, combat panels and dialogs. Professor Mari can create custom themes for these areas too.
+
+A custom theme can override these styles. See [Ready-made chat window styles](custom-css-themes.md#ready-made-chat-window-styles).
 
 ### Display Size and Chat Font Size
 
@@ -86,6 +128,10 @@ In **Text & Scale**:
 | **Maximum** | 34 px |
 
 - **Chat Font Size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px.
+- **Bold dialogue in quotes** (on by default) bolds quoted dialogue in chat messages, such as the words inside the quotation marks in `"I missed you," she said.` Dialogue highlight colors still apply. Turn it off to keep the dialogue color without the bold.
+- **Quote style** chooses how straight and curly quotation marks are unified in the message box and in AI replies. **Straight** (the default) keeps plain marks. **Typographic** rewrites them as curved quotation marks and apostrophes. Unlike the two display switches, it changes the text you type and save.
+- **Convert LaTeX symbols** (on by default) shows LaTeX commands that models write as normal symbols: `\rightarrow`, `\neq`, `\times` and `\alpha` show as `→`, `≠`, `×` and `α`. Code stays as it is, and saved messages keep their original text.
+- **Use solid colors for inline names** uses the brightest color of each name gradient. It needs inline name colors turned on in **Chat Settings → Card Theming**.
 
 The **Font** dropdown is in the same section. See [Custom Fonts and Google Fonts](fonts.md).
 
@@ -120,9 +166,9 @@ Use **Backgrounds** to pick an image and set **Background Blur**. **Chat List Ba
 
 ## Roleplay appearance
 
-**World State in the top bar** (off by default, in the **Tracker Panel** card) moves the **World State** button into the top bar on a phone or narrow window (under 768 pixels wide), centred where there is room, instead of over the chat. Tap it to open World State and tap it again to close it. Wider windows are unchanged.
-
 **Tracker Panel** styles the Roleplay tracker side panel. See [Roleplay HUD and Trackers](../roleplay/hud-and-trackers.md).
+
+**World State in the top bar** (off by default, in the **Tracker Panel** card) moves the **World State** button into the top bar on a phone or narrow window (under 768 pixels wide), centred where there is room, instead of over the chat. Tap it to open World State and tap it again to close it. Wider windows are unchanged.
 
 **Roleplay Presentation** styles Roleplay messages.
 
@@ -136,13 +182,13 @@ Use **Backgrounds** to pick an image and set **Background Blur**. **Chat List Ba
 | **Message avatar scale** | A 75% to 250% slider. Saved on this device only. | 100% |
 | **Default sprite scale** | A 50% to 175% slider. A chat's own sprite size still wins. | 100% |
 
-This section also has **Custom chat width**, **Always show swipe controls**, **Reduced paint effects** (flattens costly transparency and shadows to keep navigation smooth), **Show Thinking In Messages**, **Don't Collapse Thinking** and **Narrator's Cycling Avatars**. With **Visual Novel display** on, **Auto-play VN paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
+This section also has **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (flattens costly transparency and shadows to keep navigation smooth), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle Narrator avatars** and **Color Narrator avatar borders** (uses each character's name color, or the first color of a gradient). With **Visual Novel display** on, **Auto-play paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
 
 ## Game appearance
 
-In **Game Presentation**, **Game VN Art** has two sliders: **Dialogue portrait scale** (75% to 175%, default 100%) and **Full-body sprite scale** (75% to 275%, default 135%).
+In **Game Presentation**, **Portraits and sprites** has two sliders: **Dialogue portrait scale** (75% to 175%, default 100%) and **Full-body sprite scale** (75% to 275%, default 135%).
 
-**Game Dialogue Display** chooses how the dialogue box behaves.
+**Dialogue display** chooses how the dialogue box behaves.
 
 - **Classic Dialogue Box** (the default) shows one active segment. Older lines are in the **Logs** button.
 - **History Above Dialogue Box** shows earlier segments above the box, and the whole session stays scrollable there.

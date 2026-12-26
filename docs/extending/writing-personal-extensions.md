@@ -16,7 +16,7 @@ Choose the least powerful runtime that can do the job:
 | ---------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Sandboxed Browser Extension  | Private state, active-chat context, buttons, menu actions, and Marinara-rendered panels | No Marinara DOM, cookies, browser storage, network, or arbitrary HTML                        |
 | Server Extension             | Background logic that needs managed timers and private extension storage                | Separate OS sandbox; no Marinara files, secrets, network, child processes, or native modules |
-| Full-page External Extension | Legacy code that needs Marinara's page or same-origin APIs                    | Not sandboxed; use only for exact code you fully trust                                       |
+| Full page External Extension | Legacy code that needs Marinara's page or same-origin APIs                              | Not sandboxed; use only for exact code you fully trust                                       |
 
 Browser Extensions work on every supported platform. Server Extensions require macOS Seatbelt or Linux Bubblewrap. See the [platform table](personal-extensions.md#platform-support) before choosing a Server Extension.
 
@@ -124,9 +124,9 @@ Sandboxed Browser Extensions receive one frozen global named `marinara`:
 
 Use [Marinara-rendered panels](#add-a-marinara-rendered-panel) for normal UI, [active chat context](#use-active-chat-context) for chat-aware behavior, and [dice formats](#add-a-dice-format) for custom `/roll` notation. Extension state belongs in `marinara.storage`, not browser storage.
 
-`showWindow({ title, elements, onEvent, onClose })` returns a handle with `update({ title?, elements? })` and `close()`. Package CSS styles these sandboxed iframe windows; host-rendered contributions always use Marinara's own theme and controls.
+`showWindow({ title, elements, onEvent, onClose })` opens a temporary window inside the opaque-origin iframe. It uses the same fixed controls as panels and returns a handle with `update({ title?, elements? })` and `close()`. Package CSS styles these sandboxed iframe windows; host-rendered contributions always use Marinara's own theme and controls. Prefer contributions when the tool should be reachable through Marinara's normal navigation.
 
-The safe Browser runtime has no DOM or network API. Do not work around that boundary. If a useful capability is missing, request a narrow host capability rather than switching to full-page access by default.
+The safe Browser runtime has no DOM or network API. Do not work around that boundary. If a useful capability is missing, ask for a narrow host capability in an issue on the [Marinara Engine GitHub repository](https://github.com/Pasta-Devs/Marinara-Engine/issues) rather than switching to full page access by default.
 
 ### Context capabilities
 
@@ -138,11 +138,11 @@ Declare optional record access in `config.capabilities`:
 }
 ```
 
-- `read_active_characters` populates bounded fields for Character cards in the active chat.
-- `read_active_persona` populates bounded fields for the selected Persona.
-- `full_page_access` selects the unsandboxed compatibility runtime and is available only to External Extensions.
+- `read_active_characters` populates `characters` with bounded fields for the Character cards in the active chat.
+- `read_active_persona` populates `persona` with bounded fields for the Persona selected by the active chat.
+- `full_page_access` selects the unsandboxed compatibility runtime and is available only to External Extensions. See [Legacy and full page extensions](#legacy-and-full-page-extensions).
 
-Changing capabilities changes the executable hash, disables the extension, and requires a new review.
+Without its permission, `characters` stays `[]` and `persona` stays `null`. Marinara shows every requested permission in **Requested access** and again in the exact-hash approval dialog. Adding or removing a capability changes the executable hash, disables the extension, and requires fresh approval. The exact fields each permission returns are listed in [Use active chat context](#use-active-chat-context).
 
 ### What a Browser Extension can do
 
@@ -151,16 +151,6 @@ A Browser Extension runs in a dedicated Worker inside an opaque-origin sandboxed
 Extensions can add top-bar or side-panel actions, Extensions menu items, and persistent right-side panels with `marinara.ui.registerContribution(...)`. Marinara renders these surfaces using the active theme and a fixed set of controls: headings, text, preformatted output, buttons, text inputs, selects, toggles, sliders, color controls, and spacers. An extension supplies content and state, never HTML, CSS, URLs, React components, or host event handlers.
 
 These UI capabilities and rules are identical for every sandboxed Browser Extension regardless of source. An imported third-party (External) Extension uses this safe runtime unless its package explicitly requests **Full page access** or uses the pre-sandbox `marinara.extension` format described below.
-
-### Estimate text tokens
-
-Browser, Full page access, and Server Personal Extensions can use Marinara's built-in text token estimator:
-
-```js
-const tokens = marinara.estimateTextTokens(text);
-```
-
-The signature is `estimateTextTokens(text: string): number`, also described by the exported `PersonalExtensionTokenApi` type in `@marinara-engine/shared`. The call is synchronous, needs no extra capability, and returns Marinara's model-agnostic estimated token count rather than an exact tokenizer result. On older Engines, check `typeof marinara.estimateTextTokens === "function"` before calling it.
 
 ### Add a Marinara-rendered panel
 
@@ -236,7 +226,7 @@ Complex tools can build multi-step interfaces by updating the panel elements aft
 
 ### Use active chat context
 
-Browser Extension API version 5 exposes opaque identifiers for the chat currently displayed in Marinara:
+`marinara.context` exposes opaque identifiers for the chat currently displayed in Marinara:
 
 ```js
 const renderForContext = async ({ chatId, characterId, characterIds, personaId, characters, persona }) => {
@@ -264,19 +254,7 @@ marinara.onCleanup(unsubscribe);
 
 `marinara.context.get()` returns the same current snapshot without subscribing. `chatId` is `null` and `characterIds` is empty when no chat is active. `characterId` is populated only when exactly one Character participates; group chats expose every participant through `characterIds` and leave `characterId` as `null`. `personaId` is populated only when `read_active_persona` is approved.
 
-Chat and Character IDs are always available and let an extension namespace its own private storage. Record fields require one or both optional permissions in the extension manifest:
-
-```json
-{
-  "runtime": "client",
-  "capabilities": ["read_active_characters", "read_active_persona"]
-}
-```
-
-- `read_active_characters` populates `characters` for cards participating in the active chat.
-- `read_active_persona` populates `persona` for the Persona selected by the active chat.
-
-Without a permission, its value remains `[]` or `null`. Marinara shows every requested permission in **Requested access** and again in the exact-hash approval dialog. Adding or removing a permission changes the executable hash, disables the extension, and requires fresh approval.
+Chat and Character IDs are always available and let an extension namespace its own private storage. The `characters` and `persona` record fields need the optional permissions in [Context capabilities](#context-capabilities).
 
 Character snapshots contain only `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe`, and `conversationDisplayName`. Persona snapshots contain only `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe`, and `conversationDisplayName`. Text is bounded before it crosses the sandbox bridge.
 
@@ -284,7 +262,7 @@ Marinara never sends messages, creator notes, system prompts, post-history instr
 
 ### Add a dice format
 
-Browser Extension API version 6 lets an extension teach `/roll` a notation of its own, such as a narrative dice pool. The extension reads the notation and names the dice to throw; Marinara throws them with its own secure roller and hands the faces back. An extension can say what a roll means, never what it rolled.
+`marinara.dice.registerFormat` lets an extension teach `/roll` a notation of its own, such as a narrative dice pool. The extension reads the notation and names the dice to throw; Marinara throws them with its own secure roller and hands the faces back. An extension can say what a roll means, never what it rolled.
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -334,13 +312,11 @@ If an External Extension depends on host DOM access, it may request:
 
 **Full page access is not a sandbox capability.** The approved JavaScript and CSS run inside Marinara's page. The code can read or change anything visible to the current browser session, inspect chats and cards, use browser storage, make network requests, and call same-origin Marinara APIs. It has the same practical page authority as code pasted into the browser console. Professor Mari drafts cannot request it.
 
-Full page extensions should use `marinara.fetch(...)` for network requests. It has the same signature and result as `window.fetch`, while allowing **Settings > Addons > External Extensions** to show that extension's session request count, transferred bytes reported by responses, recent request rate, and sustained high-traffic warning. Raw `window.fetch` remains available because full page access is trusted page code, but those requests cannot be attributed to the extension.
+Full page extensions should use `marinara.fetch(...)` for network requests. It has the same signature and result as `window.fetch`, while allowing **Settings → Addons → External Extensions** to show that extension's session request count, transferred bytes reported by responses, recent request rate, and sustained high-traffic warning. Raw `window.fetch` remains available because full page access is trusted page code, but those requests cannot be attributed to the extension.
 
 Marinara recognizes the older `kind: "marinara.extension"` v1 envelope without an explicit `capabilities` field as a pre-sandbox package and assigns **Full page access** during import. This allows legacy packages such as WeatherTweaker to reach the correct review flow instead of silently failing in a Worker. A modern package that uses that envelope but wants the safe runtime must include `"capabilities": []`.
 
 The two External Extension gates and exact-hash approval still apply. A code, CSS, or permission change disables the extension and requires fresh approval. Disabling removes Marinara's script and stylesheet nodes, cancels timers created through the compatibility API, and runs callbacks registered through `marinara.onCleanup(...)`. Because page code can create unregistered listeners, timers, globals, or DOM changes, cleanup is best effort; reload the page after disabling an extension if anything remains.
-
-The older `marinara.ui.showWindow(...)` API remains available for a temporary window inside the opaque-origin iframe. It uses the same fixed controls and returns `update(...)` and `close()` handles. Prefer contributions when the tool should be reachable through Marinara's normal navigation.
 
 ## Server Extension quickstart
 
@@ -387,9 +363,19 @@ marinara.onCleanup(() => marinara.clearInterval(timer));
 
 The same runnable package is available at `docs/examples/personal-extensions/server-minimal/`.
 
-Server code receives `marinara.runtime`, `marinara.version`, extension identity, `log`, `storage`, managed timers, and `onCleanup`. It does not receive filesystem, process, network, module-loading, or Marinara database access.
+Server code receives `marinara.runtime`, `marinara.version`, extension identity, `log`, `storage`, `estimateTextTokens`, managed timers, and `onCleanup`. It does not receive filesystem, process, network, module-loading, or Marinara database access.
 
 Server Extensions remain disabled when the host cannot establish Seatbelt or Bubblewrap. This is a platform restriction, not an extension error.
+
+## Estimate text tokens
+
+Browser, Full page access, and Server Personal Extensions can use Marinara's built-in text token estimator:
+
+```js
+const tokens = marinara.estimateTextTokens(text);
+```
+
+The signature is `estimateTextTokens(text: string): number`, also described by the exported `PersonalExtensionTokenApi` type in `@marinara-engine/shared`. The call is synchronous, needs no extra capability, and returns Marinara's model-agnostic estimated token count rather than an exact tokenizer result. On older Engines, check `typeof marinara.estimateTextTokens === "function"` before calling it.
 
 ## Package and manifest reference
 
@@ -417,7 +403,7 @@ Loose `.js`, `.mjs`, `.cjs`, `.server.js`, `.server.mjs`, `.server.cjs`, and `.c
 | Name / version / description | 200 characters / 64 characters / 2,000 characters                                       |
 | Browser or Server JS         | No per-field source cap; the enclosing file, archive, or request boundary still applies |
 | CSS                          | 256 KiB                                                                                 |
-| Imported ZIP                 | 32 MiB compressed, 2 MiB per text entry, and 16 MiB total extracted text                |
+| Imported ZIP                 | 256 MiB compressed, 2 MiB per text entry, and 16 MiB total extracted text                |
 | Private storage              | 1,000,000 bytes of serialized JSON per extension                                        |
 
 The ZIP, request, sandbox-message, and storage limits protect separate transport or runtime boundaries; they are not executable-source policy.
@@ -428,9 +414,9 @@ The ZIP, request, sandbox-message, and storage limits protect separate transport
 - Editing code, CSS, runtime, or capabilities clears approval and disables the extension.
 - Re-importing the same name updates the existing record after confirmation. A byte-identical re-import keeps its current hash and approval; changed executable content clears approval. Marinara warns when numeric versions indicate a downgrade.
 - **Export** writes the current manifest and source files to a portable package. Approval is never exported.
-- Restoring a revision, importing a profile, or restoring a backup leaves the extension disabled until reviewed again.
-- **Disable** stops the runtime and registered cleanup. Full-page code may require a page reload if it created unregistered side effects.
-- **Delete** removes the installed record. Export first if you may need the source later.
+- **Disable** stops the runtime and runs registered cleanup. Full page code may need a page reload if it created unregistered side effects.
+
+Revision history, restoring, deleting and recovering a broken extension are covered in [Export, revisions and recovery](personal-extensions.md#export-revisions-and-recovery).
 
 ## Debugging
 
@@ -452,4 +438,4 @@ CSS, private storage, import archives, and runtime messages retain separate safe
 - [Personal Extensions](personal-extensions.md)
 - [Server Configuration](../CONFIGURATION.md)
 - [Troubleshooting](../TROUBLESHOOTING.md)
-- [Personal Extension Architecture](../development/personal-extensions.md)
+- [Personal Extension Architecture](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md), for maintainers

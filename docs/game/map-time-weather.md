@@ -6,6 +6,8 @@ Use the map panel to see where your party is and to move it. This guide also cov
 
 Game Mode shows a map panel on the game screen. It lists the current map name, the game day and a sky icon for the time of day.
 
+This page covers the regular Game map. For a map of places nested inside each other, such as a coast, a town and an inn, install the World Maps agent. See [World Maps](../agents/hierarchical-maps.md) and [Hierarchical world map versus the regular Game map](../agents/hierarchical-maps.md#hierarchical-world-map-versus-the-regular-game-map).
+
 - **On a computer**, the map is an inline panel you can read at a glance. You can drag it and lock it in place. For how draggable panels work, see [Game Mode: HUD Widgets](hud-widgets.md).
 - **On a phone**, tap **Map** to open the panel. Its button starts near the top left and can be dragged around the chat. Use **Lock window** to keep the button in place, and **Close** to return to it. The position is saved with the chat. The phone map uses your chat widget style from **Settings → Appearance → App Style**, and its button stays separate from the three-dot **Chat tools** menu.
 
@@ -66,7 +68,7 @@ When the clock passes midnight, the day number goes up by one.
 
 The game tracks weather with fixed math, not the AI. Weather depends on the biome (the kind of place the party is in, such as desert, arctic, coastal or mountain) and the season. Examples are clear, cloudy, rain, storm, snow, blizzard, fog and sandstorm. Weather changes most often when you travel or take a long rest, sometimes when you explore, and rarely otherwise. It flavors how the GM describes each scene.
 
-To see weather on screen, turn on **Dynamic weather effects (rain, snow, fog, etc.)** in the appearance settings. It is on by default. Rain, snow and fog particles then appear over the game and match the weather and time of day. See [Appearance Settings](../appearance/appearance-settings.md).
+To see weather on screen, turn on **Settings → Appearance → Weather effects**. It is on by default. Rain, snow and fog particles then appear over the game and match the weather and time of day. See [Appearance Settings](../appearance/appearance-settings.md).
 
 ## Party morale
 
