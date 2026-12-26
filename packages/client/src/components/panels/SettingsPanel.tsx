@@ -7401,10 +7401,7 @@ function AdvancedSettings() {
           : applyUnavailableReason === "disabled"
             ? localizeUi("settings.updates.manualGitHelp")
             : launcherRetired
-              ? localizeUi("settings.updates.oldInstall.ended", {
-                  launcher: serverLauncher?.name,
-                  version: updateCheck.data?.currentVersion,
-                })
+              ? localizeUi("settings.updates.oldInstall.ended", { version: updateCheck.data?.currentVersion })
               : localizeUi("settings.updates.manualHelp");
   const expungeJob = expungeStatus.job;
   const expungeRunning = expungeJob?.state === "running";

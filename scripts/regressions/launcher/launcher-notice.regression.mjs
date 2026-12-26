@@ -4,8 +4,8 @@
 //     a start script: the installers and the Termux APK, which name none, see no new answer,
 //   - the real scripts, run in a made-up checkout, print the notice, tell the server which of them started it, finish
 //     the run that updates, and start the version they have when the update target dropped them.
-// Windows runs start.bat, the other systems the two shell scripts. platform-artifacts.yml runs this file on Windows
-// and macOS too.
+// Windows runs start.bat, the other systems the two shell scripts. run-launcher-regressions.mjs names this file, so
+// Platform Artifact Checks run it on Windows and macOS too.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";

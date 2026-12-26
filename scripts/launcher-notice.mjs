@@ -59,7 +59,7 @@ export function launcherNotice({ launcher, version, retired = false, platform = 
   const getIt = {
     android: "Get the Android app:",
     desktop: `Get the desktop app for ${SYSTEMS[platform]}, the file ending in ${files.join(" or ")}:`,
-    docker: "This processor has no desktop app yet. Get Marinara with Docker:",
+    docker: "There is no desktop app for this processor. Get Marinara with Docker:",
   }[app];
   const rule = "=".repeat(COLUMNS - 2);
   return [

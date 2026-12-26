@@ -19,8 +19,8 @@ export function getLauncher(): Launcher | null {
 
 /**
  * What takes this install's place, where to get it and how the names of the files to pick end. Kept in sync with
- * launcherReplacement in scripts/launcher-notice.mjs, which prints it in the terminal; the launcher-notice regression
- * compares the two.
+ * launcherReplacement in scripts/launcher-notice.mjs, which prints it in the terminal (the server cannot import that
+ * script); the retired-launcher regression compares the two.
  */
 export function launcherReplacement(
   launcher: Launcher,
