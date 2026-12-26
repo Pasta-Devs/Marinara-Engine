@@ -82,6 +82,7 @@ const header = (name, value) => void (headers[name] = value);
 const { phoneSecurityHeadersHook } = await import(
   pathToFileURL(join(root, "packages/server/src/middleware/security-headers.ts")).href
 );
-phoneSecurityHeadersHook({}, { header, raw: { setHeader: header } }, () => {});
+// For the interface's page: an API answer gets a stricter policy (its split view shows the page in a frame of its own).
+phoneSecurityHeadersHook({ raw: { url: "/" } }, { header, raw: { setHeader: header } }, () => {});
 writeFileSync(headersFile, `${JSON.stringify(headers, null, 2)}\n`);
 console.log(`The interface is in ${out}: ${files} files, ${(bytes / 1e6).toFixed(1)} MB`);
