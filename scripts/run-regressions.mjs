@@ -32,6 +32,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/launcher/restart-supervisor.regression.ts', 90_000],
   // The watcher's own waits, then three server processes with an open store and two starts: about 12 s alone.
   ['scripts/regressions/server/env-watcher.regression.ts', 90_000],
+  // Five starts of a small model's process and a server module's program, each a Node with tsx: 16 s on a busy machine.
+  ['scripts/regressions/connections/local-model-scheduling.regression.ts', 90_000],
   // Two provider deadlines (8 s each): a silent getContext and a claim that answers late.
   ['scripts/regressions/scene-package-origin.regression.ts', 60_000],
   // Two slow Decision recall passes (5.5 s each) prove that each has its own time limit.

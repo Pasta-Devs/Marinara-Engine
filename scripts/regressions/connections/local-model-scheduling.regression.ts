@@ -6,14 +6,28 @@
  * - Auto picks one or two parallel slots from the memory the model lands on.
  * - An unused model is unloaded after the Engine-wide time, and a model about to load
  *   unloads idle ones that share its memory before it warns.
+ * - The search model and Local Whisper let go of their memory when nothing has used them for a while, never while
+ *   something does, and load again on the next use.
  * - A device with no ONNX Runtime, and the Lite build, say that they can't run the small models, and each of
  *   those refuses in plain words.
  */
 import assert from "node:assert/strict";
-import { linkSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  linkSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  mkdirSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mock } from "node:test";
+import { pathToFileURL } from "node:url";
 
 const root = mkdtempSync(join(tmpdir(), "marinara-local-models-"));
 process.env.DATA_DIR = root;
@@ -299,6 +313,212 @@ Pages purgeable:                           1000.`;
     const saved = JSON.parse(readFileSync(join(root, "models", "sidecar-config.json"), "utf8"));
     assert.equal(saved.maxParallelJobs, 2);
     assert.equal(saved.maxParallelJobsVersion, 2, "a 2 chosen after the migration stays 2");
+  }
+
+  // ── the search model and Local Whisper let go when idle (#11698) ──────────
+  const { localEmbed: embedLocally, smallModelsUnsupportedReason: whyNoSmallModels } =
+    await import("../../../packages/server/src/platform/local-models/local-embedder.js");
+  if (whyNoSmallModels() !== null) {
+    console.log("Skipped the idle unload of the small models: this computer cannot run them.");
+  } else {
+    // A stand-in for transformers.js, in this process for Whisper and, through the Node arguments it inherits, in the
+    // search model's own process. A vector holds the length of the text and the number of the process that made it.
+    const gates = join(root, "gates");
+    mkdirSync(gates);
+    const standIn = join(root, "transformers.mjs");
+    writeFileSync(
+      standIn,
+      `import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+// Work named "hold" says that it began, and ends once the file "let-go" is there.
+const held = async (name) => {
+  const gate = (file) => join(${JSON.stringify(gates)}, file);
+  if (!existsSync(gate("hold-" + name))) return;
+  writeFileSync(gate("began-" + name), "");
+  while (!existsSync(gate("let-go"))) await new Promise(setImmediate);
+};
+export const env = {};
+globalThis.whisperLoaded = 0;
+export const pipeline = async (task, model, options) => {
+  if (task === "feature-extraction") {
+    await held("load");
+    return async (text) => {
+      if (text === "hold") await held("embed");
+      return { tolist: () => [[text.length, process.pid]] };
+    };
+  }
+  if (!options.local_files_only) {
+    mkdirSync(join(env.cacheDir, model), { recursive: true });
+    writeFileSync(join(env.cacheDir, model, "model.onnx"), "a model");
+  }
+  globalThis.whisperLoaded += 1;
+  let disposed = false;
+  const hear = async () => {
+    await held("hear");
+    if (disposed) throw new Error("The model was unloaded while it listened");
+    return { text: " Shall we meet at four?" };
+  };
+  return Object.assign(hear, {
+    dispose: async () => {
+      disposed = true;
+      globalThis.whisperLoaded -= 1;
+    },
+  });
+};
+`,
+      "utf8",
+    );
+    const hooks = join(root, "hooks.mjs");
+    writeFileSync(
+      hooks,
+      `import { registerHooks } from "node:module";
+const standIn = { url: ${JSON.stringify(pathToFileURL(standIn).href)}, format: "module", shortCircuit: true };
+registerHooks({
+  resolve: (specifier, context, next) => (specifier === "@huggingface/transformers" ? standIn : next(specifier, context)),
+});
+`,
+      "utf8",
+    );
+    const clearGates = () => readdirSync(gates).forEach((file) => rmSync(join(gates, file)));
+    const gate = (file: string) => writeFileSync(join(gates, file), "");
+    const realTimeout = globalThis.setTimeout;
+    const until = async (happened: () => boolean, what: string) => {
+      const deadline = Date.now() + 20_000;
+      while (!happened()) {
+        assert.ok(Date.now() < deadline, what);
+        await new Promise((done) => realTimeout(done, 5));
+      }
+    };
+    const began = (name: string) => until(() => existsSync(join(gates, `began-${name}`)), `${name} never began`);
+    const runs = (pid: number) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const MINUTE = 60_000;
+
+    await import(pathToFileURL(hooks).href);
+    process.execArgv.push("--import", pathToFileURL(hooks).href);
+    // The model's files come through the server's own fetch, so nothing is downloaded here.
+    const fetched: string[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      fetched.push(url);
+      return new Response("{}");
+    }) as typeof fetch;
+    mock.timers.enable({ apis: ["setTimeout"] });
+    try {
+      const embed = async (text: string) => {
+        const vectors = await embedLocally([text]);
+        assert.equal(vectors?.length, 1, `"${text}" has a vector`);
+        const [length, pid] = vectors![0]!;
+        assert.equal(length, text.length);
+        return pid!;
+      };
+
+      const first = await embed("the letter in the drawer");
+      assert.equal(fetched.length, 4, "the model's files are downloaded on its first use");
+      mock.timers.tick(9 * MINUTE);
+      assert.equal(await embed("the storm"), first);
+      mock.timers.tick(9 * MINUTE);
+      assert.equal(await embed("the lamp"), first, "each use starts the ten minutes again");
+
+      gate("hold-embed");
+      const slow = embed("hold");
+      await began("embed");
+      assert.equal(await embed("a second text beside it"), first);
+      mock.timers.tick(60 * MINUTE);
+      gate("let-go");
+      assert.equal(await slow, first, "a text in progress is never cut off, also when another one ended meanwhile");
+      clearGates();
+
+      mock.timers.tick(10 * MINUTE);
+      await until(() => !runs(first), "ten idle minutes end the search model's process");
+      gate("hold-load");
+      const reloading = embed("back again");
+      await began("load");
+      mock.timers.tick(60 * MINUTE);
+      gate("let-go");
+      const second = await reloading;
+      assert.notEqual(second, first, "the next text loads it again, and a load in progress is not cut off either");
+      clearGates();
+      assert.equal(fetched.length, 4, "from the files it has");
+
+      // A model that stops by itself costs the texts it had, not the ones after them.
+      process.kill(second, "SIGKILL");
+      await until(() => !runs(second), "the process is gone");
+      const again = () => embedLocally(["after a crash"]);
+      assert.ok((await again()) ?? (await again()), "at most the text that still went to the old process is lost");
+
+      const { sidecarSpeechService: speech } =
+        await import("../../../packages/server/src/platform/local-models/sidecar-speech.service.js");
+      const { pcm16ToWav } = await import("../../../packages/server/src/utils/wav.js");
+      const clip = pcm16ToWav(
+        new Uint8Array(Int16Array.from({ length: 16_000 }, (_, i) => (i % 80) * 200).buffer),
+        16_000,
+      );
+      const state = () => {
+        const { status, modelDownloaded } = speech.getStatus();
+        const loaded = (globalThis as { whisperLoaded?: number }).whisperLoaded;
+        return { status, modelDownloaded, loaded };
+      };
+      const downloaded = { status: "downloaded", modelDownloaded: true, loaded: 0 };
+      const ready = { status: "ready", modelDownloaded: true, loaded: 1 };
+      const HEARD = "Shall we meet at four?";
+
+      await speech.download("whisper_tiny");
+      assert.deepEqual(state(), downloaded, "a download does not leave Whisper loaded, and the page says so");
+      assert.equal(await speech.transcribeWav(clip), HEARD);
+      assert.deepEqual(state(), ready);
+      mock.timers.tick(14 * MINUTE);
+      await speech.transcribeWav(clip);
+      mock.timers.tick(14 * MINUTE);
+      assert.deepEqual(state(), ready, "each transcription starts the fifteen minutes again");
+
+      gate("hold-hear");
+      const listening = speech.transcribeWav(clip);
+      await began("hear");
+      mock.timers.tick(60 * MINUTE);
+      await speech.download("whisper_tiny");
+      assert.deepEqual(state(), ready);
+      gate("let-go");
+      assert.equal(await listening, HEARD, "neither the time nor a download cuts a transcription off");
+      clearGates();
+      mock.timers.tick(15 * MINUTE);
+      assert.deepEqual(state(), downloaded, "fifteen idle minutes unload it, and the page says so");
+      assert.equal(await speech.transcribeWav(clip), HEARD, "the next call loads it again");
+      assert.deepEqual(state(), ready);
+
+      // A program that has used both ends by itself: neither the timers nor the model's process hold it.
+      const program = join(root, "uses-both.mjs");
+      // regression-layout: source-path the program below imports these modules, nothing reads their text.
+      const server = new URL("../../../packages/server/src/", import.meta.url).href;
+      const clipFile = join(root, "clip.wav");
+      writeFileSync(clipFile, clip);
+      writeFileSync(
+        program,
+        `import { readFileSync } from "node:fs";
+const { localEmbed } = await import(${JSON.stringify(`${server}platform/local-models/local-embedder.js`)});
+const { sidecarSpeechService } = await import(${JSON.stringify(`${server}platform/local-models/sidecar-speech.service.js`)});
+const [[, pid]] = await localEmbed(["a text"]);
+const heard = await sidecarSpeechService.transcribeWav(readFileSync(${JSON.stringify(clipFile)}));
+console.log(JSON.stringify({ pid, heard }));
+`,
+        "utf8",
+      );
+      const ended = spawnSync(process.execPath, [...process.execArgv, program], { encoding: "utf8", timeout: 20_000 });
+      assert.equal(ended.status, 0, `the program ends by itself: ${ended.error ?? ended.stderr}`);
+      const used = JSON.parse(ended.stdout.trim().split("\n").at(-1)!) as { pid: number; heard: string };
+      assert.equal(used.heard, HEARD);
+      await until(() => !runs(used.pid), "the search model's process ends with the program that started it");
+    } finally {
+      mock.timers.reset();
+      globalThis.fetch = realFetch;
+      process.execArgv.splice(-2);
+    }
   }
 
   // ── the small models on a device that can't run them ──────────────────────
