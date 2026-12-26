@@ -59,6 +59,7 @@ import {
   type JoinSpec,
   type Ordering,
   type Projection,
+  type SelectOptions,
   type Row,
   type RowContext,
   type Table,
@@ -255,7 +256,7 @@ export type FileNativeStoreController = {
 
 export type FileNativeDB = {
   select: {
-    (): SelectFromBuilder<undefined>;
+    (projection?: undefined, options?: SelectOptions): SelectFromBuilder<undefined>;
     <TProjection extends Projection>(projection: TProjection): SelectFromBuilder<TProjection>;
   };
   /**
@@ -917,9 +918,10 @@ export abstract class FileTableStore {
 
   select<TProjection extends Projection | undefined = undefined>(
     projection?: TProjection,
+    options?: SelectOptions,
   ): SelectFromBuilder<TProjection> {
     return {
-      from: (table) => new SelectQuery(this, getMeta(table), projection) as never,
+      from: (table) => new SelectQuery(this, getMeta(table), projection, options) as never,
     };
   }
 
@@ -2792,6 +2794,7 @@ class SelectQuery implements SelectQueryBuilder<any> {
     private readonly store: FileTableStore,
     private readonly fromMeta: TableMeta,
     private readonly projection?: Projection,
+    private readonly options?: SelectOptions,
   ) {}
 
   innerJoin(table: Table, condition: Condition) {
@@ -2893,7 +2896,7 @@ class SelectQuery implements SelectQueryBuilder<any> {
 
     if (this.rowOffset > 0) contexts = contexts.slice(this.rowOffset);
     if (this.rowLimit !== null) contexts = contexts.slice(0, this.rowLimit);
-    return contexts.map((ctx) => projectRow(ctx, this.projection));
+    return contexts.map((ctx) => projectRow(ctx, this.projection, this.options));
   }
 
   then<TResult1 = Row[], TResult2 = never>(
