@@ -32,6 +32,8 @@ The panel has six tabs. Choose a topic within a tab, or select **All settings** 
 
 ### Float a panel beside your work (computer)
 
+<a id="float-an-editor-over-the-chat-computer"></a>
+
 On a computer, click **Float Settings** in the Settings header (the picture-in-picture button) to open Settings in its own window that you can move, resize or dock at a screen edge. The other panels and the editors float the same way: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer) and [Float an editor over the chat](../chats/windows-and-layouts.md#float-an-editor-over-the-chat-computer).
 
 ## The General tab
@@ -116,6 +118,9 @@ Settings in **Settings → General → Input & Editing**:
 The **Responses** section has **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). For message actions, see [Message Actions](../chats/messages.md).
 
 ### Text Rules
+
+<a id="bold-dialogue-in-quotes"></a>
+<a id="convert-latex-symbols"></a>
 
 **Bold dialogue in quotes**, **Quote style** and **Convert LaTeX symbols** are in **Settings → Appearance → Text & Scale**. See [Display Size and Chat Font Size](../appearance/appearance-settings.md#display-size-and-chat-font-size).
 

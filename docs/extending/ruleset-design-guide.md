@@ -1,5 +1,7 @@
 # Ruleset Design Guide
 
+<a id="ruleset-creators-guide"></a>
+
 Use this page to plan a Game Mode ruleset for your own tabletop system before you open the reference pages. It explains how the parts of a ruleset fit together, which choices matter most, and what we learned converting 16 very different systems. To start, try and share a ruleset file, and for the reference pages in reading order, see [Writing Game Mode Rulesets](writing-rulesets.md). Every section below links the page it summarises.
 
 The Engine rolls every check, applies every sheet change and can run whole fights by your rules. You design by filling in mechanics the Engine already knows.

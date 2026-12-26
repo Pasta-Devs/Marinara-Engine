@@ -4,6 +4,8 @@ Some server behaviours are optional. You turn them on in **Settings → Advanced
 
 A change applies straight away. You do not need to restart the server or reload the page.
 
+<a id="overview"></a>
+
 ## Switches at a glance
 
 | Switch                            | Setting key                | Default | Environment variable              |
@@ -19,6 +21,8 @@ Searching settings for `features` takes you to the section.
 
 ## Switches
 
+<a id="stable-lorebook-picks"></a>
+
 ### Reuse lorebook group picks
 
 Setting key: `stableLorebookGroupPicks`. Environment variable: `LOREBOOK_STABLE_GROUP_WINNERS`.
@@ -26,6 +30,8 @@ Setting key: `stableLorebookGroupPicks`. Environment variable: `LOREBOOK_STABLE_
 On: a lorebook inclusion group keeps the same winner in a chat while its matching candidates stay the same. Other chats and other candidate sets can still pick differently.
 
 Off: the winner is re-rolled on every generation.
+
+<a id="retry-failed-provider-calls"></a>
 
 ### Retry provider connection errors
 
@@ -42,6 +48,8 @@ Setting key: `usageAndActivationStats`. No environment variable.
 On: after a reply is successfully saved, Marinara records which lorebook entries were activated, so you can sort and filter entries by use in the lorebook editor. Continue chunks do not add activation records.
 
 Off: nothing is recorded, and the lorebook editor hides its activation stats.
+
+<a id="recover-deleted-chat-messages"></a>
 
 ### Keep deleted Conversation messages
 
@@ -86,6 +94,8 @@ Off: every model in the pool has the same chance. Saved weights are kept.
 Environment variables are read on every check, so a `.env` change applies without a restart.
 
 ## For developers
+
+<a id="where-the-settings-are-stored"></a>
 
 All switches are saved together in the `features` app setting, a JSON object of booleans. Only values that differ from the default are stored. A missing key, an empty object or an unreadable value all mean the default: every switch off. The server keeps a copy in memory, and any write to the `features` row refreshes it at once. The API is `GET` and `PUT /api/app-settings/features`. `PUT` replaces the whole object and rejects unknown keys and values that are not booleans.
 

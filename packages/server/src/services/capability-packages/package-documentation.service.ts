@@ -15,6 +15,7 @@ import {
 } from "../../platform/package-documentation-cache.js";
 import { safeFetch } from "../../utils/security.js";
 import {
+  currentDocPath,
   listMarkdownHeadings,
   readCanonicalDocumentationFile,
   readMarkdownHeading,
@@ -153,7 +154,7 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
         ? [{ id: "overview", title: "Overview", ...index.overview }, ...index.guides].map((topic) => {
             const sourceUrl =
               topic.source === "engine"
-                ? `https://github.com/Pasta-Devs/Marinara-Engine/blob/${channel ?? "main"}/docs/${topic.path}`
+                ? `https://github.com/Pasta-Devs/Marinara-Engine/blob/${channel ?? "main"}/docs/${currentDocPath(topic.path)}`
                 : resolvePackageDocumentationUrl(sidecarUrl!, context.packageId, topic.path);
             const url = new URL(sourceUrl);
             if (topic.heading) url.hash = headingSlug(topic.heading);
@@ -186,6 +187,8 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
       }
       let enginePath: string | undefined;
       if (reference?.source === "engine") {
+        // A guide that moved is read, checked and linked at its new place (MOVED_DOCS).
+        reference = { ...reference, path: currentDocPath(reference.path) };
         enginePath = `docs/${reference.path}`;
         content = (await readCanonicalDocumentationFile(deps.workspaceRoot, enginePath)).content;
         if (/^development(?:\/|$)/iu.test(reference.path)) throw new Error("Not a user guide");
@@ -221,7 +224,7 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
         const fullGuide = /^\s*-\s+\*\*Full guide\*\*:\s*\[([^\]]+)\]\(([^)\s]+)\)/mu.exec(content);
         const target = fullGuide?.[2];
         if (target && !/^[a-z]+:|^\/|[\\%?#]/iu.test(target)) {
-          const path = new URL(target, `https://docs.invalid/${reference.path}`).pathname.slice(1);
+          const path = currentDocPath(new URL(target, `https://docs.invalid/${reference.path}`).pathname.slice(1));
           if (!/^development(?:\/|$)/iu.test(path) && path.endsWith(".md")) {
             topics.push({
               id: "full-guide",

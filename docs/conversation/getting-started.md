@@ -98,6 +98,8 @@ A Conversation chat does not use the character card's **First Message** or its *
 
 More help: [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 
+<a id="related-features"></a>
+
 ## Related guides
 
 - [Selfies](selfies.md): characters send generated photos of themselves.

@@ -172,6 +172,8 @@ Two limits apply. A repository can hold at most 32 JSON files directly inside `r
 
 A widely played system with clean licensing can be offered to everyone through **Agent Organizer**. To propose one, open a pull request to the [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) repository. Look at the `ruleset-5e-2014` package there for the layout.
 
+<a id="through-the-official-agents-catalog"></a>
+
 A ruleset published in the catalog is a ruleset package file of exactly this shape, `<id>.ruleset.json`, never a package zip. Its manifest declares Capability API 1.374 or newer, so an older Engine is never offered it. The Engine reads it with the same reader and checks as a package file you import, holds it to the manifest the catalog lists, and installs it like any catalog package. A catalog ruleset whose artifact is a zip is refused before anything is downloaded; rulesets already installed keep working. An official ruleset keeps its bare id, with no `local/` or owner name in front.
 
 ## Licensing

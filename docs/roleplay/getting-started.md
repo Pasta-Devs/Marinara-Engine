@@ -90,7 +90,17 @@ Your chat connection writes the character prose. A stronger model keeps a charac
 
 ## Commands
 
-Commands are optional actions a character can take on its own, written inside its reply as short bracketed text such as `[illustrate: ...]`. Characters can show illustrations and video clips, play sound cues, make in-world artifacts, whisper secrets, keep private notes, roll dice, start a fight and interrupt you. Turn them on in **Chat Settings → Agents → Commands**. See [Roleplay Commands](commands.md) for each command and what it needs.
+<a id="turn-on-a-command"></a>
+<a id="illustrations"></a>
+<a id="sound-cues"></a>
+<a id="artifacts-on-demand"></a>
+<a id="whispers-and-secrets"></a>
+<a id="notes-in-a-merged-group"></a>
+<a id="your-private-notes"></a>
+<a id="video-clips"></a>
+<a id="character-interruptions"></a>
+
+Commands are optional actions a character can take on its own, written inside its reply as short bracketed text such as `[illustrate: ...]`. Characters can show [illustrations](commands.md#illustrations) and [video clips](commands.md#video-clips), play [sound cues](commands.md#sound-cues), make [in-world artifacts](commands.md#artifacts-on-demand), [whisper secrets](commands.md#whispers-and-secrets), keep [private notes](commands.md#your-private-notes), roll dice, start a fight and [interrupt you](commands.md#character-interruptions). [Turn them on](commands.md#turn-on-a-command) in **Chat Settings → Agents → Commands**. See [Roleplay Commands](commands.md) for each command and what it needs.
 
 ## Echo Chamber
 

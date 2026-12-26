@@ -61,7 +61,12 @@ The narrator reads the sheets on every turn and changes them with sheet commands
 
 The ruleset builder makes a small ruleset from a form, for a system Marinara does not have. It opens from this chat's **Chat Settings → Ruleset** section: click **New ruleset…**. A ruleset you make works in Roleplay and in Game Mode. In a chat with no ruleset, the new one is turned on.
 
-For the steps, the dice choices, the sheet layout and the narrator prompts, see [Make your own ruleset](../game/rulesets.md#make-your-own-ruleset).
+<a id="lay-out-the-sheet"></a>
+<a id="tell-the-narrator-about-your-rules"></a>
+
+For the steps, the dice choices, [the sheet layout](../game/rulesets.md#lay-out-the-sheet) and [the narrator prompts](../game/rulesets.md#tell-the-narrator-about-your-rules), see [Make your own ruleset](../game/rulesets.md#make-your-own-ruleset).
+
+<a id="change-a-ruleset-you-made"></a>
 
 To change a ruleset you made, turn it on for a chat and click **Edit ruleset** in **Chat Settings → Ruleset**. The chat moves to the new version and keeps every sheet. See [Change a ruleset you made](../game/rulesets.md#change-a-ruleset-you-made).
 

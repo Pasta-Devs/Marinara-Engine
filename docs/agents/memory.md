@@ -244,8 +244,23 @@ A day can miss its summary, for example after you import an old chat. In the win
 <a id="fixing-memory-problems"></a>
 <a id="optional-decision-model"></a>
 <a id="deciding-who-sees-new-messages"></a>
+<a id="turn-it-on"></a>
+<a id="settings"></a>
+<a id="prepare-existing-history"></a>
+<a id="re-scan-scenes"></a>
+<a id="character-recollections"></a>
+<a id="in-game-mode"></a>
+<a id="advanced-memory-reference"></a>
+<a id="how-scenes-are-detected-and-summarized"></a>
+<a id="the-live-window-and-the-budget"></a>
+<a id="what-recall-returns"></a>
+<a id="access-memories-for-this-chat"></a>
+<a id="who-can-read-a-scene"></a>
+<a id="how-decision-recall-works"></a>
+<a id="preset-placement"></a>
+<a id="limits"></a>
 
-Advanced Memory Recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent. Its setup, settings and reference have their own guide: see [Advanced Memory Recall](advanced-memory.md). Jump straight to [Fixing memory problems](advanced-memory.md#fixing-memory-problems), [Optional Decision model](advanced-memory.md#optional-decision-model) or [Deciding who sees new messages](advanced-memory.md#deciding-who-sees-new-messages).
+Advanced Memory Recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent. Its setup, settings and reference have their own guide: see [Advanced Memory Recall](advanced-memory.md). Jump straight to [Fixing memory problems](advanced-memory.md#fixing-memory-problems), [Optional Decision model](advanced-memory.md#optional-decision-model) or [Deciding who sees new messages](advanced-memory.md#deciding-who-sees-new-messages). For how it works, see the [Advanced Memory reference](advanced-memory.md#advanced-memory-reference).
 
 ## Troubleshooting
 

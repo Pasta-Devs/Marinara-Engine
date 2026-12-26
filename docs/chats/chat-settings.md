@@ -119,8 +119,12 @@ When the Tracker Panel is not shown, desktop trackers use the [Trackers window](
 <a id="popping-a-section-out-into-its-own-window"></a>
 <a id="control-windows-and-their-buttons"></a>
 <a id="choosing-a-layout-for-new-chats"></a>
+<a id="moving-pinning-and-locking-the-window"></a>
+<a id="each-chat-keeps-its-own-window-layout"></a>
+<a id="the-phones-chat-tools-menu"></a>
+<a id="changing-how-chat-windows-look"></a>
 
-On a computer, Chat Settings is a window you can move, resize, pin and lock, and you can pop any section out into its own window. Each chat remembers its layout, and the star beside **Reset View** saves a favorite layout for new chats. See [Windows, Panels and Layouts](windows-and-layouts.md).
+On a computer, Chat Settings is a window you can [move, resize, pin and lock](windows-and-layouts.md#move-pin-and-lock-a-chat-window), and you can [pop any section out](windows-and-layouts.md#pop-a-section-out-into-its-own-window) into its own window. [Each chat remembers its layout](windows-and-layouts.md#each-chat-keeps-its-own-layout), and the star beside **Reset View** saves a [favorite layout for new chats](windows-and-layouts.md#choose-a-layout-for-new-chats). See [Windows, Panels and Layouts](windows-and-layouts.md), including [The phone's Chat tools menu](windows-and-layouts.md#the-phones-chat-tools-menu) and [Change how chat windows look](windows-and-layouts.md#change-how-chat-windows-look).
 
 ## Related guides
 
