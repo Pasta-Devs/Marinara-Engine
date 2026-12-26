@@ -86,6 +86,11 @@ export function isAppWindowSecret(value: string): boolean {
   return appWindowSecret !== null && safeCompareString(value, appWindowSecret);
 }
 
+/** Only the iPhone app limits package code to the official catalog (#11634, platform-web/env.ts). No computer does. */
+export function getOfficialPackagesKey(): string | null {
+  return null;
+}
+
 /**
  * What the packaged desktop app's shell chooses and passes in the environment (desktop/main.mjs): where the app keeps
  * its data and its .env, that it is the packaged app, and its window's secret. A line for any of them in that .env is

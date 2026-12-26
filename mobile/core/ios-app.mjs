@@ -7,8 +7,18 @@
 // The app answers a call only with the key of this load of the page. It puts the key on window at document start, in
 // the main frame alone, and takeApp() takes it off: the embedder (embedder.mjs) calls it before anything else runs and
 // hands the function it gets to each plugin's page half. No frame ever has the key, and no later script finds it.
+// The secret this iPhone marks its downloaded packages with comes the same way, and takePackageKey() takes it off.
 
 const KEY = "marinaraCoreKey";
+const PACKAGE_KEY = "marinaraPackageKey";
+/** Takes `name` off the page, so nothing that runs later finds it. @param {string} name */
+function take(name) {
+  const page = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (globalThis));
+  const value = page[name];
+  delete page[name];
+  return typeof value === "string" ? value : undefined;
+}
+
 /** The page's own fetch, so a later change of window.fetch does not see the key. */
 const { fetch } = globalThis;
 
@@ -23,10 +33,8 @@ const { fetch } = globalThis;
  * @returns {CallApp}
  */
 export function takeApp() {
-  const page = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (globalThis));
-  const key = page[KEY];
-  delete page[KEY];
-  if (typeof key !== "string") {
+  const key = take(KEY);
+  if (key === undefined) {
     throw new Error("This page has no way to the app: it is not the iPhone app's core page, or another script took it");
   }
   return (address, { body, signal } = {}) =>
@@ -37,3 +45,9 @@ export function takeApp() {
       signal,
     });
 }
+
+/**
+ * Takes the secret this iPhone marks the packages it downloads with (PackageKey.swift). Empty when the app could not
+ * read it: the core then runs no package's code.
+ */
+export const takePackageKey = () => take(PACKAGE_KEY) ?? "";

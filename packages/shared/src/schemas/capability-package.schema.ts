@@ -2627,7 +2627,11 @@ export type StampedCapabilityCatalog = Omit<CapabilityCatalog, "packages"> & {
   /** Starter kits from the published store sidecar; packages not in the catalog are dropped. */
   kits?: CapabilityStoreKit[];
 };
-export type InstalledCapabilityPackage = z.infer<typeof installedCapabilityPackageSchema>;
+export type InstalledCapabilityPackage = z.infer<typeof installedCapabilityPackageSchema> & {
+  /** Only in the installed list the Engine answers, never stored: an iPhone keeps this package's code off, since it did
+   *  not download it from the official catalog itself (#11634). */
+  notDownloadedHere?: true;
+};
 export type PackagedAgentDefinition = z.infer<typeof packagedAgentDefinitionSchema>;
 
 export interface CapabilityPackageUpdate {
