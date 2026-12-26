@@ -5,7 +5,7 @@ import { saveBlobToDevice } from "../../lib/file-download";
 import { crc32 } from "../../lib/crc32";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { api } from "../../lib/api-client";
-import { useState, useCallback, useEffect, useId, useLayoutEffect, useRef, useMemo } from "react";
+import { useState, useCallback, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
   Search,
@@ -40,6 +40,7 @@ import {
   type DescriptionSplitResult,
 } from "@marinara-engine/shared";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { CreatorNotesHtml } from "../characters/CreatorNotesHtml";
 import { DescriptionSplitDialog } from "../characters/DescriptionSplitDialog";
 import { requestMariDescriptionSplit } from "../../lib/description-split-mari";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
@@ -52,10 +53,7 @@ import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { readStoredJson, writeStoredJson } from "../../lib/stored-settings";
 import { cn } from "../../lib/utils";
-import { scopeChatMessageCss } from "../../lib/chat-message-css";
-import { handleRemoteImageClick, useRemoteImagePolicy } from "../../lib/remote-image-policy";
-import { HTML_TAG_RE, decodeEncodedChatHtmlTags, extractChatStyleBlocks, sanitizeChatHtml } from "../../lib/chat-html";
-import { protectMarkdownCode } from "../../lib/markdown-code";
+import { containsChatHtml } from "../../lib/chat-html";
 import {
   countLorebookEntries,
   hasLorebookEntries,
@@ -4409,32 +4407,15 @@ async function buildCharacterCardPng(avatarUrl: string, charData: Record<string,
 // Definition Section
 
 function DefSection({ title, content, allowHtml = false }: { title: string; content: string; allowHtml?: boolean }) {
-  const sectionId = useId();
-  const htmlScopeClass = `mari-bot-notes-${sectionId.replace(/[^a-zA-Z0-9_-]/g, "") || "content"}`;
-  const remoteImages = useRemoteImagePolicy();
-  const renderedHtml = useMemo(() => {
-    if (!allowHtml) return null;
-    const code = protectMarkdownCode(content);
-    const decoded = decodeEncodedChatHtmlTags(code.text);
-    if (!HTML_TAG_RE.test(decoded)) return null;
-    const { html, css } = extractChatStyleBlocks(decoded);
-    const clean = sanitizeChatHtml(code.restoreHtml(html), { allowStyle: true, allowLinks: false, remoteImages });
-    const scopedCss = scopeChatMessageCss(css, `.${htmlScopeClass}`, { remoteUrls: remoteImages.loadAll });
-    return scopedCss ? `<style>${scopedCss}</style>${clean}` : clean;
-  }, [allowHtml, content, htmlScopeClass, remoteImages]);
+  const holdsHtml = useMemo(() => allowHtml && containsChatHtml(content), [allowHtml, content]);
 
   return (
     <div>
       <h4 className="mb-1 text-xs font-semibold text-[var(--foreground)]">{title}</h4>
-      {renderedHtml !== null ? (
-        <div
-          data-bot-browser-rich-text
-          className={cn(
-            "relative max-h-40 !overflow-x-hidden overflow-y-auto whitespace-pre-wrap !contain-paint rounded-lg bg-[var(--secondary)] p-2.5 text-xs leading-relaxed text-[var(--muted-foreground)]",
-            htmlScopeClass,
-          )}
-          onClick={handleRemoteImageClick}
-          dangerouslySetInnerHTML={{ __html: renderedHtml }}
+      {holdsHtml ? (
+        <CreatorNotesHtml
+          content={content}
+          className="max-h-40 overflow-y-auto rounded-lg bg-[var(--secondary)] p-2.5 text-xs leading-relaxed text-[var(--muted-foreground)]"
         />
       ) : (
         <div className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-[var(--secondary)] p-2.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
