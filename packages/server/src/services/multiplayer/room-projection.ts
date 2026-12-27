@@ -84,6 +84,9 @@ export function projectRoomSnapshot(input: {
   /** Trusted local management must remain available to reduce an oversized shared update. */
   forLocalHost?: boolean;
   legacy?: boolean;
+  /** Whether this peer reads turn notices (`brokenTurn`, the `wordless-turn` event); a guest that doesn't gets none,
+   *  so they never take room from its history or other fields. Defaults to true. */
+  turnNotices?: boolean;
   scene?: MultiplayerSnapshot["scene"];
 }): MultiplayerSnapshot {
   const { room, chat, selfId, connected } = input;
@@ -91,11 +94,24 @@ export function projectRoomSnapshot(input: {
   if (!self) throw new Error("Participant is not admitted");
   const messages: MultiplayerMessage[] = [];
   let suggestions: string[] = [];
-  for (const row of input.messages.slice(-MULTIPLAYER_LIMITS.messages)) {
+  const notices = chat.mode === "game" && input.turnNotices !== false;
+  const hidden = (row: MessageRow, extra = record(row.extra)) =>
+    row.role === "system" || extra.hiddenFromUser === true || extra.commandOnly === true;
+  const notice = (row: MessageRow, extra = record(row.extra)) =>
+    notices && row.role !== "user" && extra.gameBrokenTurn === "wordless";
+  // The window counts what this peer is shown: a hidden turn's notice only for a peer that reads notices, so for any
+  // other peer it never pushes a message out.
+  let windowStart = input.messages.length;
+  for (let shown = 0; windowStart > 0 && shown < MULTIPLAYER_LIMITS.messages;) {
+    const row = input.messages[--windowStart]!;
     const extra = record(row.extra);
-    if (row.role === "system" || extra.hiddenFromUser === true || extra.commandOnly === true) {
+    if (!hidden(row, extra) || notice(row, extra)) shown++;
+  }
+  for (const row of input.messages.slice(windowStart)) {
+    const extra = record(row.extra);
+    if (hidden(row, extra)) {
       // A Game turn that stopped while thinking left only its state changes: tell the room it told nothing.
-      if (chat.mode === "game" && row.role !== "user" && extra.gameBrokenTurn === "wordless")
+      if (notice(row, extra))
         messages.push({
           id: row.id,
           actorId: null,
@@ -181,7 +197,7 @@ export function projectRoomSnapshot(input: {
       createdAt: row.createdAt,
       ...(event.success ? { event: event.data } : {}),
       ...(reactions.length ? { reactions } : {}),
-      ...(chat.mode === "game" && row.role !== "user" && brokenTurn.success ? { brokenTurn: brokenTurn.data } : {}),
+      ...(notices && row.role !== "user" && brokenTurn.success ? { brokenTurn: brokenTurn.data } : {}),
     });
   }
   const round = room.round;
@@ -250,7 +266,14 @@ export function projectRoomSnapshot(input: {
   // Count each message once. A full roster must still fail closed if it cannot fit.
   const limit = MULTIPLAYER_LIMITS.snapshotBytes - 512;
   const bytes = (value: unknown) => utf8ByteLength(JSON.stringify(value));
-  let required = bytes({ ...snapshot, messages: snapshot.messages.slice(-1) });
+  // The latest move is the newest real message: a turn notice after it is not one.
+  const isNotice = (message: MultiplayerMessage) => message.event?.type === "wordless-turn";
+  const latestMove = () => {
+    let at = snapshot.messages.length - 1;
+    while (at > 0 && isNotice(snapshot.messages[at]!)) at--;
+    return at;
+  };
+  let required = bytes({ ...snapshot, messages: snapshot.messages.slice(Math.max(0, latestMove())) });
   if (required > limit && snapshot.scene?.current) {
     required -= bytes(snapshot.scene.current) - 4;
     snapshot.scene.current = null;
@@ -267,7 +290,12 @@ export function projectRoomSnapshot(input: {
   }
   let total = bytes(snapshot);
   while (total > limit && snapshot.messages.length) {
-    const removed = snapshot.messages.shift()!;
+    // Oldest first, but a notice after the latest move goes before the move itself.
+    const at =
+      snapshot.messages.length > 1 && latestMove() === 0 && !isNotice(snapshot.messages[0]!)
+        ? snapshot.messages.length - 1
+        : 0;
+    const [removed] = snapshot.messages.splice(at, 1) as [MultiplayerMessage];
     total -= bytes(removed) + (snapshot.messages.length ? 1 : 0);
   }
   if (!input.forLocalHost && total > limit) throw new MultiplayerSnapshotTooLargeError();

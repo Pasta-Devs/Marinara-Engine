@@ -47,7 +47,7 @@ assert.match(
 );
 assert.match(
   text({ kind: "hit", actorId: "Ana", targetId: "Foe", amount: 3, halved: true }),
-  /halved, melee into the back row/,
+  /halved for a melee attack on the back row/,
 );
 assert.match(text({ kind: "hit", actorId: "Ana", targetId: "Foe", amount: 3, notes: ["Kill Zone"] }), /Kill Zone/);
 assert.match(text({ kind: "slowed", actorId: "Ana", targetId: "Foe", amount: 20 }), /Slow Time slows Foe/);
@@ -57,7 +57,10 @@ assert.match(
 );
 assert.match(text({ kind: "steal", actorId: "Ana", targetId: "Foe", amount: 12 }), /steals 12 gold/);
 assert.match(text({ kind: "miss", actorId: "Ana", targetId: "Foe", skillId: "steal" }), /fails to steal/);
-assert.match(text({ kind: "command", actorId: "Ana", targetId: "Bo", skillId: "grand-strategy" }), /Bo acts at once/);
+assert.match(
+  text({ kind: "command", actorId: "Ana", targetId: "Bo", skillId: "grand-strategy" }),
+  /Bo acts immediately/,
+);
 
 // The back row really is halved, and the hit says so.
 {

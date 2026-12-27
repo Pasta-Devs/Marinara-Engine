@@ -233,7 +233,7 @@ test("a ruleset's items are placed by who can carry them, worn with Equipped, an
     await bound.click();
     await expect(bound).toHaveAttribute("aria-pressed", "true");
     await expect(watchPage.getByRole("button", { name: "Widow's ring, Bound", exact: true })).toBeVisible();
-    await expect(watchPage.getByText("Cursed: it stays bound.", { exact: true })).toBeVisible();
+    await expect(watchPage.getByText("Cursed: it can't be unbound.", { exact: true })).toBeVisible();
     // Ada's Nerve is 1: the screen reads the same sheet for the player as the server does.
     await expect(watchPage.getByText("Bound 1/1", { exact: true })).toBeVisible();
     await bound.click();

@@ -93,7 +93,7 @@ import { setCustomNotificationSoundUrl } from "./lib/notification-sound";
 import { PHONE_TOAST_TOP_VARIABLE, watchPhoneToastTop } from "./lib/phone-toast-top";
 import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { REDUCED_MOTION_QUERY } from "./hooks/use-match-media";
-import { BUILD_COMMIT, HAS_LOCAL_MODELS } from "./lib/build-flags";
+import { BUILD_COMMIT, HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "./lib/build-flags";
 import { customFontKeys } from "./lib/query-keys";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
@@ -105,8 +105,12 @@ const CLIENT_BUILD = formatRuntimeBuild(APP_VERSION, BUILD_COMMIT);
 const LazyModalRenderer = lazy(() =>
   import("./components/layout/ModalRenderer").then((module) => ({ default: module.ModalRenderer })),
 );
-const LazyAppShell = lazy(() =>
-  import("./components/layout/AppShell").then((module) => ({ default: module.AppShell })),
+const loadAppShell = () => import("./components/layout/AppShell");
+const LazyAppShell = lazy(() => loadAppShell().then((module) => ({ default: module.AppShell })));
+const LazyFirstStartLanguageScreen = lazy(() =>
+  import("./components/onboarding/FirstStartLanguageScreen").then((module) => ({
+    default: module.FirstStartLanguageScreen,
+  })),
 );
 
 type HealthResponse = {
@@ -138,6 +142,8 @@ const APP_ACCENT_CUSTOM_VARIABLES = [
   "--marinara-chat-chrome-accent",
   "--marinara-chat-chrome-accent-gradient",
 ] as const;
+// How long a browser with nothing saved waits for the server's settings before the app opens without them.
+const FIRST_START_WAIT_MS = 8_000;
 const ACCENT_RGB_TICK_MS = 500;
 const SHELL_PANEL_ACCENT_QUIET_MS = 600;
 const CUSTOM_CURSOR_RECOLOR_SCROLL_FREEZE_MS = 360;
@@ -552,6 +558,23 @@ export function App() {
   );
   useLegacyThemeMigration();
   useSettingsSync();
+  // A new install chooses its language first, on a screen of its own. A browser that has nothing saved waits for the
+  // server's settings, which say whether the install is new; the app then opens as always when they do not arrive.
+  // Settings that come later still apply, and a screen that is due waits for the next start.
+  const [stoppedWaiting, setStoppedWaiting] = useState(false);
+  const firstStart = useUIStore((s) => {
+    if (stoppedWaiting || s.firstStartLanguage === "done") return "over";
+    if (!s.settingsSyncReady) return "waiting";
+    return s.firstStartLanguage === "ask" ? "ask" : "over";
+  });
+  useEffect(() => {
+    // Ahead of time, so the app opens at once afterwards. A failure shows when the app is opened.
+    if (firstStart !== "over") loadAppShell().catch(() => undefined);
+    // An Engine on this phone may still be starting behind this page. Its relay answers or refuses every request.
+    if (firstStart !== "waiting" || RUNS_ON_PHONE) return;
+    const timer = setTimeout(() => setStoppedWaiting(true), FIRST_START_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [firstStart]);
   useMigrateFeatureModels();
   const showDownloadModal = useSidecarStore((s) => s.showDownloadModal);
   const setShowDownloadModal = useSidecarStore((s) => s.setShowDownloadModal);
@@ -581,8 +604,10 @@ export function App() {
     installLongTaskWarner();
   }, []);
 
-  // The lockdown page's setup form lands here with ?loginSet=1 after the first login is set.
+  // The lockdown page's setup form lands here with ?loginSet=1 after the first login is set. A new install shows its
+  // language screen then, and toasts only after it.
   useEffect(() => {
+    if (firstStart !== "over") return;
     const url = new URL(window.location.href);
     if (!url.searchParams.has("loginSet")) return;
     url.searchParams.delete("loginSet");
@@ -594,7 +619,7 @@ export function App() {
         if (sessions.some((session) => session.current)) toast.success(i18n.t("ui.app.loginSet"));
       })
       .catch(() => undefined);
-  }, []);
+  }, [firstStart]);
 
   // While the omnibar is open the toast moves to bottom-right on desktop and to the top, under the
   // omnibar header, on the mobile shell, so it covers neither the search field nor Mari's
@@ -621,7 +646,7 @@ export function App() {
   useLayoutEffect(() => {
     if (!phoneToastsAtTop || !toasterHostRef.current) return;
     return watchPhoneToastTop(toasterHostRef.current);
-  }, [phoneToastsAtTop]);
+  }, [phoneToastsAtTop, firstStart]);
 
   // Hardware / gesture back dismisses the topmost overlay instead of exiting.
   useEffect(() => {
@@ -1378,6 +1403,21 @@ export function App() {
       }
     });
   }, [customFonts]);
+
+  // Nothing else that shows is mounted meanwhile: no tour, notice, banner or toast can open over the screen or behind it.
+  if (firstStart !== "over") {
+    return (
+      <div className="mari-app-background-paint fixed inset-0">
+        {/* The effects above read the theme's colors from the page, and do not run again when the app opens. */}
+        <CustomThemeInjector />
+        {firstStart === "ask" && (
+          <Suspense fallback={null}>
+            <LazyFirstStartLanguageScreen />
+          </Suspense>
+        )}
+      </div>
+    );
+  }
 
   return (
     <>

@@ -17,7 +17,7 @@ Personas are grouped by folder. Those without a folder appear under **Ungrouped*
 
 On a phone, persona switching shares a menu with connection switching. Tap the **Quick Switcher** chevron near the message box, then open the **Personas** tab. The **Connections** tab is in the same menu.
 
-Switching in the middle of a chat does not rewrite earlier messages. Each message you already sent keeps the persona it was sent under.
+Switching in the middle of a chat does not rewrite earlier messages. Each message you already sent keeps the persona you used when you sent it.
 
 ## From Chat Settings
 
@@ -30,11 +30,11 @@ To clear the persona, click the X next to it, or pick **None** in the picker.
 
 If it did not work: you can only pick personas you have already created. Create one first, or use **Create your persona** from the picker (see [Player Setup](interactive-onboarding.md)).
 
-In Game Mode this section is framed as your in-game party but still uses the **Persona** label.
+In Game Mode, this section describes your in-game party but is still labeled **Persona**.
 
 ### Color your name in messages
 
-In a Roleplay chat, the **Persona** section has **Color Persona Name in Text**. It paints your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color Character Names in Text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (in the **Colors** section of the Persona Editor) for this to show.
+In a Roleplay chat, the **Persona** section has **Color Persona Name in Text**. It colors your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color Character Names in Text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (in the **Colors** section of the Persona Editor) for this to show.
 
 ### Send only your Public Face
 

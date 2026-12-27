@@ -384,7 +384,7 @@ test("what the story does to the world is remembered: deeds and places answered,
 
     // The Game Master is told how to write deeds; its tags are answered in place and never shown.
     const first = await send("I help the wardens mend the dikes.", "The wardens cheer.");
-    expect(first).toContain("When the party changes the world, record it in your reply");
+    expect(first).toContain("When the party changes the world, record the change in your reply");
     const answered = await lastReply();
     expect(answered).toContain('[world: deed="ally" group="The Reed Wardens" note="mended the dikes" result="ok"]');
     expect(answered).toContain('[world: fact="place" name="The Sunken Shrine" in="Hollin" result="ok"]');
@@ -507,7 +507,7 @@ test("the world goes on as time passes: told in the Game Master's block as the s
     const hollin = game.world.places.find((place) => place.name === "Hollin")!;
     const expected = worldWhereYouAreText(game, { place: hollin, present, met: new Set() }).split("\n");
     const told = expected.filter((line) =>
-      /^(- Word that has reached here|- Brewing|- About to happen here|  - )/.test(line),
+      /^(- News that has reached here|- Brewing|- About to happen here|  - )/.test(line),
     );
     expect(told.join("\n")).toContain("30 days ago: The river burst its banks");
     for (const line of told) expect(second).toContain(JSON.stringify(line).slice(1, -1));

@@ -110,10 +110,18 @@ const listLoops = (loops) =>
     .map(([name, count]) => `${name} x${count}`)
     .join(", ") || "none";
 
-/** Opens Home and closes what a first start shows over it: the tutorial, dialogs, a toast and the chat list. */
+/** Opens Home and closes what a first start shows before and over it: the language screen, the tutorial, dialogs, a toast and the chat list. */
 async function openHome(page, path = "/") {
   await page.goto(baseUrl + path, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
+  const language = page.locator('[data-component="FirstStartLanguage"]');
+  if (await language.count()) {
+    // English needs no download, and "Skip Tutorial" below is its text.
+    await language.locator('input[value="en"]').check();
+    await language.locator("button").first().click();
+    await language.waitFor({ state: "detached" });
+    await page.waitForTimeout(2000);
+  }
   const skip = page.getByText("Skip Tutorial");
   if (await skip.count()) await skip.first().click();
   for (let i = 0; i < 3 && (await page.locator("[role=dialog]:visible").count()); i++) {

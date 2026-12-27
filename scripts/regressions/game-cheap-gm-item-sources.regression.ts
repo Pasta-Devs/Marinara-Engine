@@ -126,8 +126,8 @@ try {
   // ── The brief says so, in a line ──
   const reminder = (definition: RulesetDefinition) =>
     buildGmFormatReminder({ hasSceneModel: true, ruleset: definition } as never);
-  assert.match(reminder(gravewatch), /that a use spends \(a potion, a scroll\) is never added/);
-  assert.doesNotMatch(reminder(ember), /that a use spends/);
+  assert.match(reminder(gravewatch), /that is used up when used \(a potion, a scroll\) is never given with add/);
+  assert.doesNotMatch(reminder(ember), /that is used up when used/);
 
   console.info("cheap-GM item source regressions passed.");
 } finally {

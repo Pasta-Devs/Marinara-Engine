@@ -26,6 +26,8 @@ export interface MultiplayerPeerContext {
   address: string;
   signal: AbortSignal;
   legacy: boolean;
+  /** The guest reads turn notices (`x-marinara-turn-notices: 1`). */
+  notices?: boolean;
 }
 
 interface PeerServerOptions {
@@ -170,8 +172,9 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
           clearTimeout(timer);
           timer = setTimeout(cancel, MULTIPLAYER_LIMITS.pollMs + 5_000);
           const legacy = request.headers["x-marinara-adventure"] !== "1";
+          const notices = request.headers["x-marinara-turn-notices"] === "1";
           const output = await Promise.race([
-            options.handle(message, { session, address, signal: abort.signal, legacy }),
+            options.handle(message, { session, address, signal: abort.signal, legacy, notices }),
             cancelled,
           ]);
           if (!available() || abort.signal.aborted) return error(reply, "disabled");
@@ -180,7 +183,7 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
           const snapshot = "state" in response && response.state?.snapshot;
           if (snapshot && legacy) stripAdventureFields(snapshot);
           // Guests that don't say they read turn notices get none: their message schema is strict too.
-          if (snapshot && request.headers["x-marinara-turn-notices"] !== "1") stripTurnNotices(snapshot);
+          if (snapshot && !notices) stripTurnNotices(snapshot);
           const json = JSON.stringify(response);
           if (Buffer.byteLength(json) > MULTIPLAYER_LIMITS.snapshotBytes) return error(reply, "snapshot-too-large");
           reply.writeHead(200, {

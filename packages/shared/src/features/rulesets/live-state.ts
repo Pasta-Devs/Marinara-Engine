@@ -2644,7 +2644,7 @@ export function applyRulesetSheetOp(
       if (value > target.value && target.pool.key === restHealth) {
         const by = healKeptOffBy(definition, next.conditions ?? [], false);
         if (by) {
-          changes.push(`${by} keeps ${target.pool.label} from healing`);
+          changes.push(`${by} prevents ${target.pool.label} from healing`);
           continue;
         }
       }
@@ -2956,7 +2956,7 @@ export function rulesetUseKeptCall(
     const listed = names?.length
       ? ` from ${names.slice(0, MAX_KEPT_CALL_NAMES).join(", ")}${names.length > MAX_KEPT_CALL_NAMES ? ", ..." : ""}`
       : "";
-    return { ok: false, reason: `bad-amount: name the creature ${entry} calls, as as="Name"${listed}` };
+    return { ok: false, reason: `bad-amount: name the creature ${entry} summons, as as="Name"${listed}` };
   }
   const [base = "", typed] = wanted.split(",").map((part) => part.trim());
   const named = names ? names.find((one) => sameName(one, base)) : base;
@@ -3060,7 +3060,7 @@ export function rulesetUseKeptForm(
     if (!one?.creature) return [];
     const ranked = forms.upTo ? one.filters?.[forms.upTo.filter] : undefined;
     if (cap !== undefined && typeof ranked === "number" && ranked > cap) {
-      barred.set(one.label, `is above the most it takes now (${ranked} against ${cap})`);
+      barred.set(one.label, `is above the highest it can take now (${ranked} against ${cap})`);
       return [];
     }
     const speeds = (one.creature as { speeds?: Record<string, number> }).speeds;
@@ -3753,7 +3753,7 @@ function rulesetSpendRestDice(
     // rest goes on, as a rest's own healing does.
     if (!restored.ok && restored.reason === "cannot-heal") {
       const by = healKeptOffBy(definition, readStoredLiveState(definition, build, live).conditions ?? [], false);
-      healed.push(`${by ?? "a condition"} keeps it from healing`);
+      healed.push(`${by ?? "a condition"} prevents it from healing`);
       continue;
     }
     if (!restored.ok) return restored;

@@ -58,7 +58,11 @@ function AgentThinkingFold({ name, calls }: { name: string; calls: AgentThinking
   const [expanded, setExpanded] = useState(false);
   const callLabel = (call: AgentThinkingEntry, index: number) =>
     [
-      call.lane && t("agents.thoughts.call.lane", { name: call.lane }),
+      // Beholder's five passes have a name in the catalog; any other shows as the server sent it.
+      call.lane &&
+        t("agents.thoughts.call.lane", {
+          name: t(`agents.thoughts.call.pass.${call.lane}`, { defaultValue: call.lane }),
+        }),
       call.round && t("agents.thoughts.call.round", { number: call.round }),
       call.retry && t("agents.thoughts.call.retry"),
     ]

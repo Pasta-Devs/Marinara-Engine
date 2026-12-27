@@ -31,6 +31,7 @@ import { fetchAvatarModel, useAvatarModelList } from "../../../hooks/use-avatar-
 import { spriteKeys, type SpriteInfo } from "../../../hooks/use-characters";
 import { useMatchMedia } from "../../../hooks/use-match-media";
 import { useReducedAmbientEffects } from "../../../hooks/use-reduced-ambient-effects";
+import { useChatCovered, useEffectsPaused, useOnScreen } from "../../../hooks/use-scene-pause";
 import { useTTSConfig } from "../../../hooks/use-tts";
 import { api } from "../../../lib/api-client";
 import { isOnDeviceModelWriting, useChatStore } from "../../../stores/chat.store";
@@ -59,7 +60,6 @@ import {
   type StageAvatar,
   type StageAvatarSummary,
 } from "./avatar-stage-logic";
-import { useAvatarEffectsPaused, useChatCovered, useOnScreen } from "./use-avatar-pause";
 import { useAvatarRenderer } from "./use-avatar-renderer";
 
 /** Where avatars stand, matching the chat's saved sprite layout. */
@@ -152,7 +152,7 @@ export function AvatarStage({
   const { t } = useTranslation();
   const phone = useMatchMedia(AVATAR_PHONE_QUERY);
   const reducedMotion = useReducedAmbientEffects();
-  const effectsPaused = useAvatarEffectsPaused();
+  const effectsPaused = useEffectsPaused();
   const stageRef = useRef<HTMLDivElement>(null);
 
   const { data: summaries } = useAvatarModelList(participants.length > 0 && enabledAgentIds.length > 0);

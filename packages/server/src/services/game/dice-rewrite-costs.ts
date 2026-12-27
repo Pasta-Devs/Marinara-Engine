@@ -82,7 +82,7 @@ export function rewriteKeptCommandsNote(sheets: boolean): string {
   const trades =
     "The trade and gear inventory commands of your draft (buy, sell, pay, give, equip, unequip, bind, unbind, use) are kept as written whatever the results: do not change or repeat them.";
   const sheet = sheets
-    ? " The sheet spend and use commands of your draft are kept as written too. The check pass has already applied any accepted purchases and check-entry costs to the sheets: do not re-emit already-applied check-pass sheet effects or charge those costs again. Write sheet commands for new harm, healing and genuinely additional resource costs these results decide, using the rolled totals: narration alone applies none of these new consequences."
+    ? " The sheet spend and use commands of your draft are kept as written too. The check pass has already applied any accepted purchases and check-entry costs to the sheets: do not re-emit already-applied check-pass sheet effects or charge those costs again. Write sheet commands for new harm, healing and genuinely additional resource costs that these results require, using the rolled totals: narration alone applies none of these new consequences."
     : "";
   return ` ${trades}${sheet} Apart from these kept commands${sheets ? " and the already-applied check costs" : ""}, only commands in your revised output will execute.`;
 }

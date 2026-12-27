@@ -21,7 +21,7 @@ Most services ask you to sign up, and some ask you to add credit, before a key w
 5. Click **Connect**. Marinara tests the key. When it works, you see **Connected** with the number of models it found.
 6. Under **Found in … — use it for:**, each row is one job, such as **Main** or **Images**. Tick the jobs that should use the model Marinara found. If the service has no model list, type the model ID in the row. Click **Done**, or click **Skip** to keep the account without giving it a job.
 7. What happens next depends on whether you already have a Main model. Main is the job of writing your chat replies.
-   - **No Main model yet, or you opened Add from a new chat:** the window shows the service's models. **Recommended** models are at the top. Click a model to add it, or type a name in **Search or enter model ID…**. If you do not know which to choose, take a **Recommended** one. You can change it later. Keep **Make … my Main model** checked. It shows only when you have no Main model. When you opened Add from a new chat and already have a Main model, a **Set … as Main** button shows instead. Then click **Done**, or **Start chatting** from a new chat.
+   - **No Main model yet, or you opened Add from a new chat:** the window shows the service's models. **Recommended** models are at the top. Click a model to add it, or type a name in **Search or enter model ID…**. If you do not know which to choose, take a **Recommended** one. You can change it later. Keep **Make … my Main model** checked. That checkbox shows only when you have no Main model. When you opened Add from a new chat and already have a Main model, a **Set … as Main** button shows instead. Then click **Done**, or **Start chatting** from a new chat.
    - **You opened Add from a job picker:** the window closes and Marinara returns you to that job, with the new model in its list.
    - **You already have a Main model:** the window closes and a message says the account was added with its number of models. To add more models, click **⋯** on the account and choose **Add model**.
 
@@ -37,10 +37,10 @@ If it did not work:
 
 The key step also shows these fields. Leave them empty unless you need them.
 
-- **Name (optional)**: the name shown in the panel. Empty means the service's name. A second account for the same service gets the last 4 characters of its key, such as `OpenAI · …a1b2`.
+- **Name (optional)**: the name shown in the panel. If you leave it empty, Marinara uses the service's name. A second account for the same service gets the last 4 characters of its key, such as `OpenAI · …a1b2`.
 - **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it. For a service that uses the OpenAI chat format, a full address ending in `/chat/completions` also works. Marinara uses the part before it for every request.
-- **Requests per minute**: slows Marinara down on this account. Empty means no limit. Allowed values are 1 to 600.
-- **Parallel jobs**: how many requests run at the same time. Empty means no limit, except for a Custom account on your own computer or home network (or one marked self-hosted), where empty means two at a time. Allowed values are 1 to 16. In **Edit account** the same setting is called **Parallel requests**. When requests wait for a slot, the reply goes ahead of background work. See [Requests go in task order](local-self-hosted.md#requests-go-in-task-order).
+- **Requests per minute**: limits how many requests Marinara sends to this account each minute. Leave it empty for no limit. Allowed values are 1 to 600.
+- **Parallel jobs**: how many requests run at the same time. If you leave it empty, there is no limit. The exception is a Custom account on your own computer or home network (or one marked self-hosted), which runs two requests at a time. Allowed values are 1 to 16. In **Edit account** the same setting is called **Parallel requests**. When requests wait for a slot, the reply goes ahead of background work. See [Requests go in task order](local-self-hosted.md#requests-go-in-task-order).
 
 Some services use a sign-in on your computer instead of a key. They show a **Sign in** tag and have no key field. See [Claude, ChatGPT, and Grok Subscription Connections](subscription-clis.md). For a server on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md). After a failed test, **Continue anyway** appears. It saves the account without a passing test.
 
@@ -94,7 +94,7 @@ To see every job, click the **Jobs** tab in the **Connections** panel. A job tha
 
 Besides Main, Agents and the media jobs, the page has **Image reading** and **Schedules**. **Schedules** is the model that writes character schedules (see [Schedules](../conversation/schedules.md)); while it has no model it follows the chat's model, then Main. Every job is on the page once. Click the **Accounts** tab to go back to the list.
 
-To change the model for a job, click its row or its button. **Model for** that job opens, except for three rows. **Decision** and **Embeddings** open their own controls (see [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings)). **Dictation** opens speech setup. **Voice**, **Dictation** and **Image reading** also have a gear that opens their settings window; Image reading's holds what its model is asked (see [Image captioning](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Picking a **Voice** model turns text to speech on.
+To change the model for a job, click its row or its button. **Model for** that job opens, except for three rows. **Decision** and **Embeddings** open their own controls (see [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings)). **Dictation** opens speech setup. **Voice**, **Dictation** and **Image reading** also have a gear that opens their settings window. The **Image reading** settings window contains the instructions that Marinara sends to the model (see [Image captioning](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Picking a **Voice** model turns text to speech on.
 
 In **Model for**:
 
@@ -115,7 +115,7 @@ A feature that cannot work without a kind of model shows a **Needs an image mode
 
 A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat Settings → Connection**. Both open **Model for this chat**:
 
-- **Now** shows the model the chat uses, with its jobs (such as **Main**) beside the whole name and its account under it. It stays in view while an account or **Starred** is open. On a phone, the chooser that **Chat Settings** opens hides **Now** when the screen is short, the text is large or the keyboard is open, so more models fit. The list still marks the current model.
+- **Now** shows the model the chat uses, with its jobs (such as **Main**) beside the whole name and its account under it. **Now** stays visible while an account or **Starred** is open. On a phone, the chooser that **Chat Settings** opens hides **Now** when the screen is short, the text is large or the keyboard is open, so more models fit. The list still marks the current model.
 - **Starred** lists your starred models, then **Recent** lists the last models you picked on this device. **Edit order** sets the order of **Starred** (see [Starred models](organizing-connections.md#starred-models)).
 - **Search models or paste an ID…** searches every account. With an account open, it searches that account only. Click **Search all accounts** to search the others.
 - Click an account to see its models: **Starred** first, then **Saved** (models you saved, with their own settings), then the rest. A long list starts folded behind **Browse all N models**. Click it to show every model.
@@ -124,7 +124,7 @@ A new chat uses your **Main** model. To give one chat a different model, click t
 - In a long list, buttons such as **Claude**, **GPT** and **DeepSeek** show one model family at a time. **All** shows every model again. The search box ignores these buttons.
 - The row at the bottom has **Follow Main**, **Shuffle** and **More actions**. **Follow Main** clears the chat's own pick, and it looks pressed while the chat follows Main. **Shuffle** picks a different model each time. **More actions** has **Add account** and the view settings of the Connections panel's **⋯** menu: **Show cost badges**, **Prices, plan badges and balances** and, while the list of accounts is in view, **Group by account** / **Group by folder**. A change there also changes the panel.
 
-A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. To stop it, open **Connections → Jobs**, click the settings button on **Main** and turn off **Show model switch notice**. In Game Mode the field is labeled **Game Master model**.
+A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. To stop this notice from appearing, open **Connections → Jobs**, click the settings button on **Main** and turn off **Show model switch notice**. In Game Mode the field is labeled **Game Master model**.
 
 ## Common errors
 
@@ -133,7 +133,7 @@ If a test or a message fails, check these first:
 - A wrong or expired key. Click **⋯** on the account, choose **Replace key**, and paste the key again. An account without a key shows **Needs key**.
 - An account that is off. It shows **Off**. Click **Turn on** in its **⋯** menu.
 - A key from another service. Each service needs its own key.
-- A blocked **Address**. Empty uses the service's own address.
+- A blocked **Address**. Leave the field empty to use the service's own address.
 
 For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 

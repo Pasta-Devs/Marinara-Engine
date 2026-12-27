@@ -485,7 +485,7 @@ export function createGamePlaces(db: DB) {
         (worldTownVisitFromMetadata(fresh)?.id ?? null) !== (found.pending?.id ?? null) ||
         (worldWalkFromMetadata(fresh)?.id ?? null) !== (worldWalkFromMetadata(meta)?.id ?? null)
       ) {
-        throw Object.assign(new Error("The party has moved since; try again."), { statusCode: 409 });
+        throw Object.assign(new Error("The party has moved in the meantime. Try again."), { statusCode: 409 });
       }
       visit = {
         id: crypto.randomUUID(),
@@ -530,7 +530,7 @@ export function createGamePlaces(db: DB) {
         throw Object.assign(new Error("The party is already there."), { statusCode: 400 });
       }
       path = dungeonPath(cells, kept.at, body);
-      if (!path) throw Object.assign(new Error("There is no way there."), { statusCode: 400 });
+      if (!path) throw Object.assign(new Error("There is no path to that spot."), { statusCode: 400 });
       minutes = dungeonWalkMinutes(path.length);
       const pending = gameDungeonWalkFromMetadata(fresh);
       walk = {
@@ -570,7 +570,7 @@ export function createGamePlaces(db: DB) {
         throw Object.assign(new Error("The party is not on that map."), { statusCode: 409 });
       }
       if (!gameDungeonOnWayOut(kept)) {
-        throw Object.assign(new Error("The way out is elsewhere."), { statusCode: 400 });
+        throw Object.assign(new Error("The party is not at the exit."), { statusCode: 400 });
       }
       left = kept.name;
       return { gameDungeonMap: null, gameDungeonWalk: null, gameDungeonLeft: kept.name };
@@ -594,8 +594,7 @@ export function createGamePlaces(db: DB) {
       const { here, locks } = await overworldPlace(chatId, meta, world);
       if (here !== body.place || !worldIsSite(world, body.place))
         return new GameRouteRefusal(400, { error: "The party is not there." });
-      if (locks.has(body.place))
-        return new GameRouteRefusal(400, { error: "That place is closed to the party for now." });
+      if (locks.has(body.place)) return new GameRouteRefusal(400, { error: "The party cannot enter that place yet." });
       building = { id: body.place, placeId: body.place };
       placeKey = body.place;
     } else {
@@ -615,7 +614,7 @@ export function createGamePlaces(db: DB) {
       building && name
         ? (dungeonSetForPlace({ name, tags: place?.tags }, family) ?? (hand ? dungeonSetFor(undefined, family) : null))
         : null;
-    if (!building || !name || !set) return new GameRouteRefusal(400, { error: "There is no going down here." });
+    if (!building || !name || !set) return new GameRouteRefusal(400, { error: "There is no way down here." });
     let map: GameDungeonMap | undefined;
     const updated = await chats.patchMetadata(chatId, (fresh) => {
       const current = gameDungeonMapFromMetadata(fresh);
@@ -624,7 +623,8 @@ export function createGamePlaces(db: DB) {
         return { gameDungeonView: "map" };
       }
       // Another map the party is on (one the Game Master opened) is never thrown away for this one.
-      if (current) throw Object.assign(new Error("The party is on another map; leave it first."), { statusCode: 409 });
+      if (current)
+        throw Object.assign(new Error("The party is on another map. Leave that map first."), { statusCode: 409 });
       if (hand) {
         // A hand-made map the game cannot keep (made for a later Engine) is never half kept.
         const kept = gameDungeonMapSchema.safeParse(
@@ -683,15 +683,15 @@ export function createGamePlaces(db: DB) {
     const world = chat.mode === "game" ? await loadGameWorld(db, chat.id, meta) : null;
     if (!world) return new GameRouteRefusal(400, { error: "This game has no world." });
     const { here, walk, locks } = await overworldPlace(chatId, meta, world);
-    if (locks.has(to)) return new GameRouteRefusal(400, { error: "That place is closed to the party for now." });
+    if (locks.has(to)) return new GameRouteRefusal(400, { error: "The party cannot enter that place yet." });
     const route = here ? worldTrip(world, here, to) : null;
-    if (!route) return new GameRouteRefusal(400, { error: "No way leads there from where the party is." });
+    if (!route) return new GameRouteRefusal(400, { error: "There is no route to that place from where the party is." });
     let walked: WorldWalk | undefined;
     let time: GameTime | undefined;
     const updated = await chats.patchMetadata(chatId, (fresh) => {
       // A turn told the walk, or another walk landed, since the route was read: the party is elsewhere.
       if ((worldWalkFromMetadata(fresh)?.id ?? null) !== (walk?.id ?? null)) {
-        throw Object.assign(new Error("The party has moved since; try again."), { statusCode: 409 });
+        throw Object.assign(new Error("The party has moved in the meantime. Try again."), { statusCode: 409 });
       }
       walked = worldWalkJoined(walk, route, crypto.randomUUID());
       time = addMinutes((fresh.gameTime as GameTime) ?? createInitialTime(), Math.round(route.days * 24 * 60));

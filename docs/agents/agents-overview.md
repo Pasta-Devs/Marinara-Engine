@@ -1,6 +1,6 @@
 # Agents: AI Helpers for Your Chats
 
-Agents are small AI helpers that run around your main chat reply. One tracks the time and weather, another picks a character expression, another draws an image for an important moment. This guide shows how to install agents, turn them on for a chat, and check that they ran.
+Agents are small AI helpers that run before, during or after your main chat reply. One tracks the time and weather, another picks a character expression, another draws an image for an important moment. This guide shows how to install agents, turn them on for a chat, and check that they ran.
 
 ## What agents are
 
@@ -28,14 +28,14 @@ If an agent did not run, check that **Enable Agents** is on, that the agent is a
 These controls are in the same **Agents** section.
 
 - **Agent Menus** (Roleplay only): click an agent's name to jump to its settings.
-- **Trackers Control** (Roleplay only): a closed card with the tracker options below.
+- **Trackers Control** (Roleplay only): a collapsed card with the tracker options below.
 - **Agent Suite**: opens a viewer where you read and edit what agents stored for this chat.
 - **Review Agent Outputs**: makes lorebook, summary and character card changes wait for your approval. In Roleplay it is inside **Trackers Control**. See [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md).
 
 Options inside **Trackers Control**:
 
 - **Attach chat summaries**: off by default. Adds saved chat summaries to agent requests, including retries. It does not remove summaries from the main reply or stop summary generation. Agents with full main-prompt access can still read summaries there.
-- **Attach Lorebooks to Trackers**: tracker agents also get the lorebook entries used for the main reply. Shows once the chat has a tracker agent.
+- **Attach Lorebooks to Trackers**: tracker agents also get the lorebook entries used for the main reply. This option appears once the chat has a tracker agent.
 - **Individual tracker schedule**: stops a tracker from running after every reply. You run it by hand from the HUD (the on-screen status overlay in Roleplay).
 
 ### Give one agent a reference lorebook
@@ -56,13 +56,13 @@ Each agent runs at one point around your reply, called its **pipeline phase**. E
 | **Parallel** | At the same time as the reply. It cannot change the reply. | Live audience reactions |
 | **Post-Processing** | After the reply. It can read the reply, and rewrite agents can edit it. | Most trackers, prose cleanup, images |
 
-When you retry an agent on an earlier reply, the engine works backwards from the saved [chat variables](../prompts/macros.md#chat-variables) using the changes recorded with each reply. A manual edit in Chat Settings can still appear in the retry because it has no reply history.
+When you retry an agent on an earlier reply, the engine works backwards from the saved [chat variables](../prompts/macros.md#chat-variables) using the changes recorded with each reply. A manual edit in Chat Settings has no recorded reply history, so the retry can still include it.
 
 ## Tell whether an agent ran
 
 - Tracker agents write into the HUD and tracker panels. If the time, location, mood or stats changed, a tracker ran.
-- **Agent activity** in **Chat Settings** lists short notes from agents. Its icon spins while they work and shows a dot when one fails. See [Agent activity](../roleplay/getting-started.md#agent-activity).
-- **Prose Guardian** and **Continuity Checker** change the reply text. A cleaned-up or corrected reply means they ran.
+- **Agent activity** in **Chat Settings** lists short notes from agents. The **Agent activity** icon spins while agents work and shows a dot when an agent fails. See [Agent activity](../roleplay/getting-started.md#agent-activity).
+- **Prose Guardian** and **Continuity Checker** change the reply text. If the reply was cleaned up or corrected, they ran.
 - For a full trace, turn on **Debug mode** in **Settings → Advanced → Debug & Support**. It logs each agent's prompt and response to the server console, and agent debug entries also appear in the browser console. Cached prompt injections show in the **Injections** tab of **Agent activity**.
 
 ### Read what an agent thought
@@ -76,7 +76,7 @@ Some models think before they answer. Their thoughts show why an agent decided w
 
 If the list says an agent sent no thoughts, its model did not think or did not share its thoughts. Most agents think only when the account they use has a **Reasoning Effort** level. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
 
-Marinara shows the last 20,000 characters of each call's thoughts and does not save them with the chat. They go when the next reply starts, when you use **Clear all**, when you open another chat and when you reload the page. The server console shows them too.
+Marinara shows the last 20,000 characters of each call's thoughts and does not save them with the chat. The thoughts are cleared when the next reply starts, when you use **Clear all**, when you open another chat and when you reload the page. The server console shows them too.
 
 ## See which model each agent uses
 
@@ -94,7 +94,7 @@ When an agent's model fails and its **If it fails** model takes over, a notice n
 
 Each agent adds its own instructions and often its own model call. Marinara groups agents that share a connection into one call when it can.
 
-A readout above the agent list estimates the extra tokens and calls per turn. Tap the help icon beside it for details. It turns amber with a warning icon when the load is heavy. The real cost is higher, because chat history and character details go with every call.
+A readout above the agent list estimates the extra tokens and calls per turn. Tap the help icon beside it for details. It turns amber with a warning icon when the load is heavy. The real cost is higher than the estimate, because every call also sends chat history and character details.
 
 If you see the warning, remove agents you do not need or move some to a cheaper or local connection. A **Reasoning Effort** saved on a connection also applies to the agents that use it. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
 
@@ -102,7 +102,7 @@ If you see the warning, remove agents you do not need or move some to a cheaper 
 
 Open the **Agents** panel (the Sparkles icon in the right-side tabs) and click **Agent Organizer**. It works on desktop and mobile.
 
-On a computer, the **Agents** panel can float in its own window, so it stays open beside the chat and Chats keeps the sidebar. A wide window shows its cards in columns. Open an agent or **Browse agents** from the window, and the panel moves into the sidebar until you close what you opened, then returns to its own window. See [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+On a computer, the **Agents** panel can float in its own window, so it stays open beside the chat while the sidebar keeps showing Chats. A wide window shows its cards in columns. Open an agent or **Browse agents** from the window, and the panel moves into the sidebar until you close what you opened, then returns to its own window. See [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 - **Home** shows featured agents, **Starter kits** (sets of agents for one kind of play) and a shelf for each section, such as **Apps**, **Chat games**, **Writing help**, **Memory & lore** and **Trackers**.
 - **Not installed** lists the agents you can still get.

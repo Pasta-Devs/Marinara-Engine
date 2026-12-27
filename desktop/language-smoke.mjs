@@ -4,7 +4,7 @@
 // folder, chooses a language in the page's own Settings, and reads what the app would show: the labels of each tray
 // menu it builds, its message boxes and its progress window. A stub, loaded before the app's first line as in
 // takeover-smoke.mjs, records them and keeps every window hidden. The cases, each reported on its own:
-// - no choice yet: English;
+// - no choice yet, or English on the first start's language screen: English;
 // - Polish chosen in Settings: the tray menu and the restart question are in Polish without a restart, with the texts
 //   the pack lacks in English and the buttons in their places;
 // - a page of another origin in the window, which says it is in German: not followed;
@@ -32,7 +32,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
+import { clickPastLanguageScreen, freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 
 const desktop = import.meta.dirname;
 const packaged = process.argv[2] ? resolve(process.argv[2]) : null;
@@ -324,6 +324,10 @@ async function check(name, run) {
 
 try {
   await launch();
+  await until(
+    () => inPage(clickPastLanguageScreen).catch(() => false),
+    "the window shows a new install's language screen",
+  );
   await pageRendered();
   await check("with no language chosen the tray menu is in English, and the settings name none", async () => {
     inEnglish(tray());

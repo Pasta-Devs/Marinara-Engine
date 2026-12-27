@@ -342,7 +342,7 @@ const act = (state: RulesetEncounterState, choice: RulesetCombatChoice) => {
   if (used.ok) {
     assert.deepEqual(used.said.recharged, { roll: 20, amount: 6 });
     assert.equal(used.stacks[0]?.charges, 6);
-    assert.match(rulesetItemUseLine(used.said), /Its last charge spent, it gets 6 back \(a 20 on its die\)\.$/);
+    assert.match(rulesetItemUseLine(used.said), /It spent its last charge and got 6 back \(rolled 20\)\.$/);
   }
 
   // As the inventory spends a charge.

@@ -139,7 +139,7 @@ export const WORLD_IMAGE_ONLY_TILE_IDS: readonly WorldTileId[] = Object.freeze([
   ...dungeonTileIds(),
 ]);
 
-const colour = z.string().regex(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i, "A colour is #rrggbb or #rrggbbaa");
+const colour = z.string().regex(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i, "A colour must be #rrggbb or #rrggbbaa");
 const row = z.string().length(TILE_PACK_SIZE);
 const variant = z.array(row).length(TILE_PACK_SIZE);
 
@@ -151,7 +151,7 @@ export const tilePackSchema = z
       .string()
       .min(1)
       .max(80)
-      .regex(/^[a-z0-9][a-z0-9_/-]*$/, "An id is lowercase letters, digits, _ - and /"),
+      .regex(/^[a-z0-9][a-z0-9_/-]*$/, "An id must use only lowercase letters, digits, _ - and /"),
     name: z.string().trim().min(1).max(80),
     /** The setting family it is drawn for (fantasy, wuxia ...), or a kit's own. */
     family: z.string().trim().min(1).max(40),
@@ -164,7 +164,9 @@ export const tilePackSchema = z
 export type DrawnTilePack = z.infer<typeof tilePackSchema>;
 
 const PNG_DATA_URL = "data:image/png;base64,";
-const sheetId = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/, "A sheet's id is lowercase letters, digits, _ and -");
+const sheetId = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9_-]{0,39}$/, "A sheet's id must use only lowercase letters, digits, _ and -");
 // Sprites span at most TILE_PACK_IMAGE_SPAN cells (checked by id below); edge blocks run longer.
 const span = z.number().int().min(1).max(TILE_PACK_EDGE_BLOCK_MAX_ROWS);
 
@@ -181,13 +183,13 @@ export const imageTilePackSchema = z
       .int()
       .min(TILE_PACK_IMAGE_CELL[0])
       .max(TILE_PACK_IMAGE_CELL[1])
-      .refine((size) => size % 16 === 0, "A cell is a multiple of 16 pixels"),
+      .refine((size) => size % 16 === 0, "A cell's size must be a multiple of 16 pixels"),
     sheets: z
       .array(
         z
           .object({
             id: sheetId,
-            png: z.string().startsWith(PNG_DATA_URL, "A sheet is a PNG data URL").max(TILE_PACK_IMAGE_MAX_BYTES),
+            png: z.string().startsWith(PNG_DATA_URL, "A sheet must be a PNG data URL").max(TILE_PACK_IMAGE_MAX_BYTES),
             width: z.number().int().min(1).max(TILE_PACK_IMAGE_SHEET_PX),
             height: z.number().int().min(1).max(TILE_PACK_IMAGE_SHEET_PX),
           })
@@ -367,12 +369,12 @@ export function parseTilePack(input: unknown): TilePackRead {
   const tiles: DrawnTilePack["tiles"] = {};
   for (const [id, variants] of Object.entries(pack.tiles)) {
     if (!KNOWN.has(id)) {
-      notes.push(`"${id}" is not a tile the Engine draws, so it was left out.`);
+      notes.push(`"${id}" is not a tile the Engine uses, so it was left out.`);
       continue;
     }
     // A whole building is a sprite, which only an image pack has; a drawn pack's roofs and fronts stand in.
     if (WORLD_IMAGE_ONLY_TILE_IDS.includes(id as WorldTileId)) {
-      notes.push(`"${id}" is drawn only from an image pack, so it was left out.`);
+      notes.push(`"${id}" can only come from an image pack, so it was left out.`);
       continue;
     }
     variants.forEach((rows, index) => {
@@ -420,7 +422,7 @@ function parseImageTilePack(value: unknown): TilePackRead {
   const tiles: ImageTilePack["tiles"] = {};
   for (const [id, variants] of Object.entries(pack.tiles)) {
     if (!IMAGE_KNOWN.has(id)) {
-      notes.push(`"${id}" is not a tile the Engine draws, so it was left out.`);
+      notes.push(`"${id}" is not a tile the Engine uses, so it was left out.`);
       continue;
     }
     variants.forEach((tile, index) => {
@@ -431,19 +433,21 @@ function parseImageTilePack(value: unknown): TilePackRead {
       }
       const [w, h] = [tile.w ?? 1, tile.h ?? 1];
       if ((tile.x + w) * pack.tileSize > sheet.width || (tile.y + h) * pack.tileSize > sheet.height)
-        issues.push(`${id} variant ${index + 1} reaches past the edge of the sheet "${sheet.id}".`);
+        issues.push(`${id} variant ${index + 1} extends past the edge of the sheet "${sheet.id}".`);
       // An edge tile is a block of sixteen pieces, four cells by four, or longer with its slanted corners (4 by
       // 6) and its curved runs (4 by 30); a sprite spans at most TILE_PACK_IMAGE_SPAN cells each way.
       if (id.startsWith("fringe_")) {
         if (w !== 4 || h !== 4)
-          issues.push(`${id} variant ${index + 1} is ${w} by ${h} cells; a fringe's block is 4 by 4.`);
+          issues.push(`${id} variant ${index + 1} is ${w} by ${h} cells; a fringe's block must be 4 by 4.`);
       } else if (id.startsWith("edge_")) {
         if (w !== 4 || !(WORLD_EDGE_BLOCK_ROWS as readonly number[]).includes(h))
           issues.push(
-            `${id} variant ${index + 1} is ${w} by ${h} cells; an edge tile's block is 4 by 4, 4 by 6, or 4 by 30.`,
+            `${id} variant ${index + 1} is ${w} by ${h} cells; an edge tile's block must be 4 by 4, 4 by 6, or 4 by 30.`,
           );
       } else if (w > TILE_PACK_IMAGE_SPAN || h > TILE_PACK_IMAGE_SPAN)
-        issues.push(`${id} variant ${index + 1} spans ${w} by ${h} cells; at most ${TILE_PACK_IMAGE_SPAN} each way.`);
+        issues.push(
+          `${id} variant ${index + 1} spans ${w} by ${h} cells; at most ${TILE_PACK_IMAGE_SPAN} cells in each direction.`,
+        );
     });
     tiles[id] = variants;
   }
@@ -454,7 +458,7 @@ function parseImageTilePack(value: unknown): TilePackRead {
     0,
   );
   if (blockPixels > 2048 * 6144)
-    issues.push("The characters' frames take more room than a pack can draw; use fewer or smaller characters.");
+    issues.push("The characters' frames are too large for one pack; use fewer or smaller characters.");
   const characterIds = new Set<string>();
   for (const character of pack.characters ?? []) {
     if (characterIds.has(character.id)) issues.push(`Two characters are called "${character.id}".`);
@@ -466,7 +470,7 @@ function parseImageTilePack(value: unknown): TilePackRead {
     }
     const [w, h] = [character.w ?? 1, character.h ?? 2];
     if ((character.x + 3 * w) * pack.tileSize > sheet.width || (character.y + 4 * h) * pack.tileSize > sheet.height)
-      issues.push(`The character "${character.id}" reaches past the edge of the sheet "${sheet.id}".`);
+      issues.push(`The character "${character.id}" extends past the edge of the sheet "${sheet.id}".`);
     const seen = new Map<string, string>();
     for (const [region, colours] of Object.entries(character.recolour ?? {})) {
       for (const value of colours ?? []) {

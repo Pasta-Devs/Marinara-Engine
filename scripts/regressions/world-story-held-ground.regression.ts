@@ -101,10 +101,10 @@ const first = turnOf([]);
 assert.match(first.prepend, /\[story: held="valley" by="engine" result="ok"\]/);
 assert.equal(first.state.held, "valley");
 assert.ok(
-  first.tells.some((tell) => tell.startsWith("The Held Autumn: death is held here.") && tell.includes("forty years")),
+  first.tells.some((tell) => tell.startsWith("The Held Autumn: nobody dies here.") && tell.includes("forty years")),
   first.tells.join("\n"),
 );
-assert.match(storyTurnPromptText(story, first), /The Held Autumn: death is held here\./);
+assert.match(storyTurnPromptText(story, first), /The Held Autumn: nobody dies here\./);
 const replies = [`${first.prepend}The valley.`];
 // Later turns: nothing more recorded, but the Game Master is still told what it means.
 const later = turnOf(replies);
@@ -112,10 +112,10 @@ assert.doesNotMatch(later.prepend, /held=/);
 assert.equal(later.tells.length, 0);
 assert.match(storyTurnPromptText(story, later), /each felled character takes 1 owing/);
 // Fights told in the story (#11583) are not the Engine's to keep it in.
-assert.match(storyTurnPromptText(story, later), /The Engine keeps this in fights\./);
+assert.match(storyTurnPromptText(story, later), /The Engine applies this in fights\./);
 for (const told of [turnOf([], true), turnOf(replies, true)]) {
   assert.match(storyTurnPromptText(story, told), /each felled character takes 1 owing\./);
-  assert.doesNotMatch(storyTurnPromptText(story, told), /The Engine keeps this/);
+  assert.doesNotMatch(storyTurnPromptText(story, told), /The Engine applies this/);
 }
 // What a fight started now is fought on.
 assert.deepEqual(storyHeldGroundNow(story, storyState(story, readStoryLedger(replies))), {
@@ -128,12 +128,12 @@ replies.push('[story: set="year_turned=true" result="ok"] The year turns.');
 const turned = turnOf(replies);
 assert.match(turned.prepend, /\[story: held="" by="engine" result="ok"\]/);
 assert.ok(
-  turned.tells.some((tell) => tell.includes("death is death again")),
+  turned.tells.some((tell) => tell.includes("characters can die normally again")),
   turned.tells.join("\n"),
 );
 replies.push(`${turned.prepend}Cold.`);
 assert.equal(storyHeldGroundNow(story, storyState(story, readStoryLedger(replies))), null);
-assert.doesNotMatch(storyTurnPromptText(story, turnOf(replies)), /death is held/);
+assert.doesNotMatch(storyTurnPromptText(story, turnOf(replies)), /nobody dies here/);
 // Its release (1.369): what letting it go does to a fight still running, the bonus read off the story.
 assert.equal(turned.released?.felled, "die", "the felled die when left out");
 assert.equal(turned.released?.id, "valley");

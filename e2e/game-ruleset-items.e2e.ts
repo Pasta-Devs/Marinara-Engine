@@ -125,7 +125,7 @@ test("a ruleset's items are picked, found by name, shown with what they are and 
     // The last one picked is selected and says what it is, and how many one stack holds.
     await expect(page.getByText("Ammunition", { exact: true })).toBeVisible();
     await expect(page.getByText("Bulk 1", { exact: true })).toBeVisible();
-    await expect(page.getByText("One stack holds up to 20.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Each stack holds up to 20.", { exact: true })).toBeVisible();
     // Twenty-five arrows are a stack of twenty and a new one of five.
     const amount = page.getByLabel("Arrows amount", { exact: true });
     await amount.fill("25");
@@ -191,7 +191,7 @@ test("a ruleset's items are picked, found by name, shown with what they are and 
     await expect(inventedPage.getByText("Storied", { exact: true })).toBeVisible();
     await expect(inventedPage.getByText("Guard 3 · Damage 1d10", { exact: true })).toBeVisible();
     await expect(inventedPage.getByText("Her husband's blade, still sharp.", { exact: true })).toBeVisible();
-    await expect(inventedPage.getByText("Invented by the Game Master.", { exact: true })).toBeVisible();
+    await expect(inventedPage.getByText("Created by the Game Master.", { exact: true })).toBeVisible();
     await inventedPage.getByText("What the Engine changed to fit the ruleset", { exact: true }).click();
     await expect(
       inventedPage.getByText("Guard is 3 instead of 4, the most at Storied.", { exact: true }),

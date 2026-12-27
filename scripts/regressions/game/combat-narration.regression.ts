@@ -40,7 +40,7 @@ await runNamedCases([
       assert.match(system, /exactly 2 strings/);
       assert.match(
         user,
-        /1\. Xerneas uses Moonblast against Houndoom: it hits; element: Fairy; the target is weak to it/,
+        /1\. Xerneas uses Moonblast against Houndoom: it hits; element: Fairy; the target is weak to this attack/,
       );
       assert.match(user, /2\. Houndoom uses Crunch against Xerneas: it MISSES/);
       assert.match(user, /Setting: Monster tamers/);

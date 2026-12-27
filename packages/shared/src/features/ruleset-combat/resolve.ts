@@ -7439,7 +7439,7 @@ function harmedEntering(ctx: RulesetCombatContext, actor: RulesetCombatant): voi
         return { rolls, flat: harm.flat, amount: sumOf(rolls) + harm.flat };
       })();
   const dealt = applyDamage(ctx, actor, {
-    label: "Moving where it is harmed",
+    label: "Harmful terrain",
     ...(harm.damageType ? { damageType: harm.damageType } : {}),
     ...thrown,
   });
@@ -14009,7 +14009,7 @@ function standingAtStart(
         ))
       : undefined;
     if (one.mode && !picked) {
-      skipped.push(`${caster.name}'s ${action.label} has no "${one.mode}", so it is not done.`);
+      skipped.push(`${caster.name}'s ${action.label} has no "${one.mode}", so it is skipped.`);
       continue;
     }
     // Stored before the fight (1.524): in an item, or a creature that stores, as it is named.
@@ -14069,7 +14069,7 @@ function standingAtStart(
           .map((entry) => entry.label)
           .join(", ");
         skipped.push(
-          `${caster.name}'s ${action.label} is done one of several ways (${ways}${action.modes.length > 6 ? ", ..." : ""}) and none was named, so it is not done.`,
+          `${caster.name}'s ${action.label} can be done several ways (${ways}${action.modes.length > 6 ? ", ..." : ""}) and none was chosen, so it is skipped.`,
         );
         continue;
       }
@@ -14096,13 +14096,13 @@ function standingAtStart(
         Math.max(1, done.targets.count),
       );
       if (!targets.length) {
-        skipped.push(`${caster.name}'s ${action.label} names nobody it can be done on, so it is not done.`);
+        skipped.push(`${caster.name}'s ${action.label} has no valid target, so it is skipped.`);
         continue;
       }
       const before = caster.sheet?.live;
       if (!pay(caster, action, one.kept)) {
         if (caster.sheet && before !== undefined) caster.sheet.live = before;
-        skipped.push(`${caster.name} has nothing left to pay for ${action.label} with, so it is not done.`);
+        skipped.push(`${caster.name} has nothing left to pay for ${action.label}, so it is skipped.`);
         continue;
       }
       const there = new Set(ctx.state.combatants.map((other) => other.id));
@@ -14122,7 +14122,7 @@ function standingAtStart(
         )
       : undefined;
     if (one.kind && !kindMode) {
-      skipped.push(`${caster.name}'s ${action.label} cannot be set on "${one.kind}", so it works on everybody.`);
+      skipped.push(`${caster.name}'s ${action.label} can't be limited to "${one.kind}", so it affects everyone.`);
     }
     // A spell glyph's stored entry (1.454), as a mode.
     const mode =
@@ -14152,7 +14152,7 @@ function standingAtStart(
     const kinds = (one.kinds ?? []).flatMap((name) => {
       const kind = action.kindsOf?.find((entry) => entry.id === name || lower(entry.label) === lower(name));
       if (kind) return [kind.id];
-      skipped.push(`${caster.name}'s ${action.label} cannot be set against "${name}", so it is not.`);
+      skipped.push(`${caster.name}'s ${action.label} can't be used against "${name}", so that part is skipped.`);
       return [];
     });
     // Its damage type (1.753): the first when none was named, and said.

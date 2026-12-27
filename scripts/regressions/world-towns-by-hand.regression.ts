@@ -344,7 +344,10 @@ const partly = asMade.lots.find((lot) =>
   asMade.buildings.some((building) => overlaps(building, lot) && !sameRect(building, lot)),
 );
 assert.ok(partly, "a lot partly under a building");
-assert.match(issues({ moves: [{ building: first.id, x: partly.x, y: partly.y, w: partly.w }] })[0]!, /is partly under/);
+assert.match(
+  issues({ moves: [{ building: first.id, x: partly.x, y: partly.y, w: partly.w }] })[0]!,
+  /is partly covered by/,
+);
 assert.deepEqual(issues({ ground: "t" }), [
   `Ashford: the painted ground has 1 cell; the town has ${asMade.ground.length}.`,
 ]);

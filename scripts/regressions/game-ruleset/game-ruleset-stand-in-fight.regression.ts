@@ -65,7 +65,7 @@ try {
         ["brannoc", "Brannoc"],
       ],
     );
-    assert.ok(built.fight.adjustments.includes("User fights as Ada, the character the player plays."));
+    assert.ok(built.fight.adjustments.includes("User fights as Ada, the player's character."));
   }
 
   // Ada already in the party: nobody else becomes her, and the sheetless member sits out.
@@ -82,7 +82,7 @@ try {
       built.fight.encounter.combatants.filter((one) => one.side === "party").map((one) => one.name),
       ["Ada"],
     );
-    assert.ok(built.fight.adjustments.includes("User has no ruleset sheet and stays out of the fight."));
+    assert.ok(built.fight.adjustments.includes("User has no ruleset sheet and sits out the fight."));
   }
 
   // With a persona the player is the persona, never a card: a party with no sheet at all is refused.

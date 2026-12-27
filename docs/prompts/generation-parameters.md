@@ -116,7 +116,7 @@ A value still shows in the box when its Send switch is off. It is not sent until
 
 ## Save as Connection Default
 
-At the bottom of **Advanced Parameters**, **Save as Connection Default** writes your current values onto the account. New chats that use that account then start from them. It appears only for a saved, normal account. It is hidden for the random pool and the built-in model.
+At the bottom of **Advanced Parameters**, **Save as Connection Default** saves your current values to the account. New chats that use that account then start from them. It appears only for a saved, normal account. It is hidden for the random pool and the built-in model.
 
 **Reset to Defaults** clears every per-chat change and returns the chat to its inherited settings. Inherited Send switches follow the selected account. A Send switch you changed yourself stays a chat override until you reset it.
 
@@ -129,7 +129,7 @@ Marinara resolves each parameter through this list. Later items override earlier
 3. This chat's **Advanced Parameters**.
 4. Output limits. Game applies the model's known output limit, and the account's **Max output tokens override** caps requests in every mode. Available context can reduce the budget further.
 
-The **Effective** line beside a parameter shows the value that wins and which layer it came from, for example **Effective: 16384 · this chat**, or **Effective: 4096 · output token cap** when an account cap applies. A disabled Send switch shows **not sent**. Services can still require parameters or adjust unsupported values. Custom Parameters and context fitting may change the final request. Resetting chat parameters removes only this chat's override (item 3). The value then comes from the account's **Default chat parameters** if set, otherwise from the preset. Output limits (item 4) still apply afterwards.
+The **Effective** line beside a parameter shows the value that is used and which layer it came from, for example **Effective: 16384 · this chat**, or **Effective: 4096 · output token cap** when an account cap applies. A disabled Send switch shows **not sent**. Services can still require parameters or adjust unsupported values. Custom Parameters and context fitting may change the final request. Resetting chat parameters removes only this chat's override (item 3). The value then comes from the account's **Default chat parameters** if set, otherwise from the preset. Output limits (item 4) still apply afterwards.
 
 No mode adds its own values on top. A [scene](../roleplay/scenes.md) follows these layers like any Roleplay chat. Game uses saved account and chat parameters without forcing sampling, reasoning or a minimum output size.
 
@@ -151,7 +151,7 @@ In Roleplay, a chat's **Reasoning Effort** and its Send switch also apply to Ill
 - **Not sent to agents:** Max Output Tokens, stop sequences, prefills, Thinking Tags and other prompt-format settings. Each agent keeps its own **Max Output Tokens**.
 - **Temperature:** an agent uses the account's temperature, or 0.7 when none is saved. Beholder always uses 0, and the Illustrator's prompt writer uses its own value. During a chat reply, agents on the chat's account take the temperature and Send switches the chat resolved. Retries use the account's saved values.
 - **Reasoning Effort:** a level you pick, or **Off**, applies to every agent on that account whose model takes it. **Use custom defaults for this model** starts Reasoning Effort at **Maximum** on most accounts (**Default** on Codex), so agents think at the highest level, which is slower and costs more. Pick a lower level, or turn its Send switch off, to make them think less. With no level saved, agents that answer in JSON ask for thinking off, and other agents leave the model's default. Gemini 4 Argon and Carbon can't turn thinking off, so on Google AI Studio and Vertex their agents send **Medium** instead, and Gemini 4 Hydrogen's and Neon's send **High**.
-- **Room to think:** when the account saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the account's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
+- **Extra room for thinking:** when the account saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the account's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
 
 Installed agent packages follow the same account values. A value the account saves and sends replaces what the package asks for, and anything unset keeps the package's own setting. **Reasoning Effort** or **Max Output Tokens** switched off on the account is not sent, even if the package asks. Temperature and Verbosity start switched off, so the package's own value stays.
 
@@ -169,7 +169,7 @@ In a Roleplay chat with **Advanced Memory Recall** on, this limit is not used. A
 
 ### Drop old messages in steps
 
-**Drop Old Messages in Steps** is off by default. When it is on, old messages leave the prompt this many at a time instead of one per reply. The count starts at 10, and you can set 2 to 100.
+**Drop Old Messages in Steps** is off by default. When it is on, Marinara removes old messages from the prompt in groups of this size instead of one per reply. The count starts at 10, and you can set 2 to 100.
 
 Without it, a long chat drops its oldest message on every reply once it hits a limit. The start of the history then changes every turn, so prompt caching can't reuse it. With a step of 10, the history keeps the same start for about ten new messages, then drops ten at once. Most replies reuse the cached history, and one reply in about ten writes a new cache. For the rest of the prompt, see [Order sections for prompt caching](presets.md#order-sections-for-prompt-caching).
 
@@ -178,7 +178,7 @@ It applies to every place old messages are cut:
 - **Limit Context Messages**.
 - The connection's context size, when the prompt is too long to fit.
 - **Max messages** on the preset's Chat History.
-- Summarised messages, when **Hide summarised messages** is on. Here the step is the summary itself: they leave Chat History only on the turn a new summary is saved, the turn Past Events changes anyway, and the history start stays put in between.
+- Summarised messages, when **Hide summarised messages** is on. Here the step is the summary itself: summarised messages are removed from Chat History only on the turn when a new summary is saved, which is a turn when Past Events changes anyway. Between summaries, the history keeps the same starting point.
 
 The cost: right after a step, the AI sees up to that many fewer old messages than would fit. A step larger than half of **Limit Context Messages** counts as half the limit, so a step never leaves only a few messages. Advanced Memory Recall sizes the history by scenes instead, so this setting is hidden while it is on.
 

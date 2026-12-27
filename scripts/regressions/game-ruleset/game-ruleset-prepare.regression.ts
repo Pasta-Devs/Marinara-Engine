@@ -274,7 +274,7 @@ try {
   ]).then(([prompts, turn]) => ({ ...prompts, ...turn }));
   const base = { hasSceneModel: true } as never as Parameters<typeof buildGmFormatReminder>[0];
   const line =
-    /\[sheet: who="Name" op="prepare" name="Ability"\] marks it Prepared on Spells, adding it from what they could pick; op="unprepare" clears it\. When the story has a caster change what they have prepared, write one for each ability changed\./;
+    /\[sheet: who="Name" op="prepare" name="Ability"\] marks an ability as Prepared on Spells; if it is not on the sheet yet, the Engine adds it from the abilities the character can choose\. op="unprepare" clears the mark\. When the story has a caster change their prepared abilities, write one command for each ability that changes\./;
   const sheets = renderGameRulesetSheetBlocks(definition, [{ name: "Bran" }], null);
   assert.match(buildGmFormatReminder({ ...base, ruleset: definition, rulesetSheetBlocks: sheets }), line);
   const unmarked = parseRulesetDefinition({

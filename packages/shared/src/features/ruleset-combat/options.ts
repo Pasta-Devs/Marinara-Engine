@@ -6459,7 +6459,7 @@ export function rulesetUncompelledOptions(
         options.push({
           id: `shake:${condition}@${holder.id}`,
           kind: "standard",
-          label: `Tear free of ${label}`,
+          label: `Break free of ${label}`,
           budget: shake.budget,
           targets: { side: "self", count: 0 },
           shakeOff: { holderId: holder.id, condition, name: holder.name, label },
