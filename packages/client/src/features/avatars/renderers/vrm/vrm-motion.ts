@@ -1,4 +1,4 @@
-// VRM avatars: expression easing, blinking, idle pose and camera framing (lane: 3D)
+// VRM avatars: expression easing, blinking, idle pose and camera framing
 // Plain maths with no three.js import, so it is cheap to test. vrm-renderer.ts applies the results to a
 // loaded model every frame the stage asks for.
 import type { AvatarExpressionMap, AvatarFrameInput, AvatarViseme } from "@marinara-engine/shared";
@@ -302,9 +302,9 @@ export function frameCamera(
   const unit = Math.max(0.1, body.headY - body.hipsY);
   const measuredTop = Number.isFinite(body.topY) ? body.topY! : -Infinity;
   // A head and a bit above the head bone reaches the top of most heads. Hair, ears or a hat that rise higher
-  // (a Tripo model's reach 0.3 m and more above its head bone) raise the top, never lower it, so other models
-  // frame as before. Closer framings count at most one unit above the head, so a stray part far above can't
-  // shrink the face; full body shows all of the model.
+  // (a Tripo model's reach 0.3 m and more above its head bone) raise the top, never lower it. Closer framings
+  // count at most one unit above the head, so a stray part far above can't shrink the face; full body shows
+  // all of the model.
   const top = Math.max(
     body.headY + 0.42 * unit,
     framing === "full-body" ? measuredTop : Math.min(measuredTop, body.headY + unit),

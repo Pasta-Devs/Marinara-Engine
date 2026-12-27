@@ -1,14 +1,12 @@
 // Hardware / gesture back → dismiss the topmost overlay
 //
-// The app has no URL router, so nothing ever creates a history entry and the
-// Android WebView's `canGoBack()` is permanently false: every back press falls
-// through to backgrounding the app, even with a panel or editor open.
+// The app has no URL router, so the Android WebView's `canGoBack()` is permanently false and every
+// back press would put the app in the background, even with a panel or editor open.
 //
-// This module keeps at most ONE sentinel history entry alive while any
-// dismissable layer is on screen. A back press pops the sentinel, we close the
-// topmost layer, and re-arm if something is still open. Because it is plain
-// history, browser back, installed-PWA back and mouse-button-4 all get the same
-// behaviour without an APK change.
+// This module keeps at most ONE sentinel history entry alive while any dismissable layer is on
+// screen. A back press pops it, the topmost layer closes, and it is armed again if something is
+// still open. Being plain history, it also covers browser back, installed-PWA back and
+// mouse-button-4.
 
 export type BackLayer = {
   /** Diagnostic label; not used for matching. */

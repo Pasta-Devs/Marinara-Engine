@@ -299,10 +299,8 @@ export function GameAgentsSection({
 
         {avatarLayoutCard}
 
-        {/* Haptic Feedback */}
         {renderHapticSettingsCard()}
 
-        {/* Illustrator */}
         <AgentSettingsCard
           id={getAgentSettingsMenuId(chat.id, "illustrator")}
           icon={<Image size="0.75rem" className="mt-0.5 text-[var(--primary)]" />}

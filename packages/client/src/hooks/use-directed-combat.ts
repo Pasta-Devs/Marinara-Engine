@@ -85,8 +85,7 @@ export function useDirectedCombat(input: {
     retry: false,
   });
   /** The fight as the server has it now, taken when it is further on than the one on screen. True
-   *  when it was (a player's reaction prompt that only showed after a
-   *  reload, the fight sitting on "is taking their turn" meanwhile). */
+   *  when it was. */
   const catchUp = useCallback(async () => {
     const params = new URLSearchParams({ chatId: input.chatId, anchor: input.anchor });
     const latest = await api
@@ -186,12 +185,11 @@ export function useDirectedCombat(input: {
   const send = mutate.mutate;
   // A `continue` the screen sends by itself (a turn played, a Game Master's window driven) is not
   // the player being busy: a choice made while one is in flight waits for it and then goes, rather
-  // than landing on a button that was disabled for the moment the poll took ("Let it go by" that
-  // needed a second click).
+  // than landing on a disabled button.
   const polling = mutate.isPending && mutate.variables?.type === "continue";
   // Every choice waiting, in order: switching several companions to AI while a turn plays keeps each
-  // switch (all but the last were lost). A switch or an order sent while
-  // anything is in flight waits too, so it goes out at the fight's newest revision.
+  // switch. A switch or an order sent while anything is in flight waits too, so it goes out at the
+  // fight's newest revision.
   const queued = useRef<Array<Parameters<typeof send>>>([]);
   const [waiting, setWaiting] = useState(0);
   const choose = useCallback(
@@ -248,7 +246,7 @@ export function useDirectedCombat(input: {
     const timer = setTimeout(() => send({ type: "continue" }), RULESET_TURN_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [autoplay, query.data?.revision, mutate.isPending, mutate.isError, send]);
-  // A switch or an order shows the moment it is made, while it waits its turn to be sent ("Heal first" took five seconds to tick).
+  // A switch or an order shows the moment it is made, while it waits its turn to be sent.
   const pending = [
     ...(mutate.isPending && mutate.variables ? [mutate.variables] : []),
     ...queued.current.map(([command]) => command),

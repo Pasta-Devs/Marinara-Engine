@@ -132,10 +132,9 @@ export function extractDocsSearchQuery(query: string): string {
 }
 
 export function toDocsCommandPassages(search: DocsSearchResponse | undefined): DocsCommandSearchPassage[] {
-  // One row per doc — the best snippet — not one per matching line. A single doc
-  // with many hits used to explode into dozens of identical-titled rows.
-  // The server ranks title, heading and phrase matches above raw hit counts: keep its order, and score the rows so the
-  // omnibar keeps it too. Sorting by hit count again dropped the guide the search was about.
+  // One row per doc, with its best snippet, not one per matching line: a doc with many hits would fill the list with
+  // identical titles. The server ranks title, heading and phrase matches above raw hit counts, so keep its order and
+  // score the rows so the omnibar keeps it too; sorting by hit count drops the guide the search was about.
   const ranked = (search?.results ?? []).slice(0, DOCS_COMMAND_SEARCH_MAX_RESULTS);
   return ranked.map((result, rank) => {
     const snippet = result.snippets[0] ?? { line: null, text: result.title };

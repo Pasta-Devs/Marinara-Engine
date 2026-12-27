@@ -614,9 +614,8 @@ export function isMobileShellViewport(): boolean {
   mobileShellQuery ??= window.matchMedia(MOBILE_SHELL_MEDIA_QUERY);
   if (mobileShellQuery.matches) return true;
   const { sidebarWidth, rightPanelWidth } = useUIStore.getState();
-  // Reserve twice the sidebar width plus room for the topbar controls, the room the old two docked sidebars
-  // needed, so the switch to the phone layout stays where it was. Checking capacity, not open panels, avoids
-  // layout flips while switching panels.
+  // Reserve twice the sidebar width plus room for the topbar controls. Checking capacity, not open panels,
+  // avoids layout flips while switching panels.
   return window.innerWidth < 2 * (rightPanelWidth || sidebarWidth) + 384;
 }
 
@@ -3833,7 +3832,7 @@ export const useUIStore = create<UIState>()(
               const fromSidebar = selectPanelInSidebar(s, id);
               return {
                 // #10224: it pops out as a free window, where it was last left free or at its start place
-                // (PanelFloatHosts). Docked at a side, where the sidebar was, it looked as if nothing happened.
+                // (PanelFloatHosts). Docked at a side, where the sidebar was, it would look as if nothing happened.
                 ...patchPanelFloat(s, id, { presentation: "float", zone: null }),
                 panelFloatOpen: { ...s.panelFloatOpen, [id]: true },
                 ...(fromSidebar &&
@@ -4616,7 +4615,7 @@ export const useUIStore = create<UIState>()(
             connectionEditorFloat: NO_CONNECTION_EDITOR_FLOAT,
             editorFloat: NO_EDITOR_FLOAT,
             panelFloats: {},
-            // A library aside would put its window back after the reset (CodeRabbit, #10123).
+            // A library aside would put its window back after the reset (#10123).
             panelAside: null,
             omnibarWindowWidthRem: OMNIBAR_WINDOW_WIDTH_DEFAULT_REM,
             omnibarWindowHeightRem: null,

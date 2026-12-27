@@ -1,13 +1,8 @@
 // requestAnimationFrame coalescer
 //
-// Coalesces rapid `call(value)` invocations so the wrapped `apply` runs at most
-// once per animation frame, always with the most recently supplied value. Used
-// to cap how often an expensive consumer reacts to a fast-changing source — e.g.
-// re-rendering (and re-parsing the markdown of) a streamed message on every token
-// floods the main thread, while the user only perceives ~60fps anyway (#2878).
-//
-// The scheduler is injectable so the coalescing logic can be unit-tested with a
-// manual clock instead of a real animation frame.
+// Runs the wrapped `apply` at most once per animation frame, always with the newest value, so an
+// expensive consumer (re-parsing a streamed message's markdown on every token) does not flood the
+// main thread (#2878). The scheduler is injectable so a regression can use a manual clock.
 
 export interface RafThrottle<T> {
   /** Record the latest value and ensure a flush is scheduled for the next frame. */

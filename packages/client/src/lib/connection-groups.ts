@@ -94,7 +94,7 @@ export function reorderConnectionGroups<R extends ConnectionModelRow>(
 /**
  * One group per Connection, in account order (empty Connections included), plus the standalone rows.
  * A Model that borrows credentials (a decision row) sits under its lender's Connection.
- * Chat and image Models of one key share a group (concept decision 20).
+ * Chat and image Models of one key share a group.
  */
 export function groupModelsByAccount<R extends ConnectionModelRow>(
   rows: readonly R[],

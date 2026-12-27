@@ -33,7 +33,6 @@ export function useHapticDisconnect() {
   });
 }
 
-/** Start scanning for devices. */
 export function useHapticStartScan() {
   const qc = useQueryClient();
   return useMutation({

@@ -12,7 +12,6 @@ interface GameAssetStore {
   currentAmbient: string | null;
   /** Current scene background tag */
   currentBackground: string | null;
-  /** Audio muted */
   audioMuted: boolean;
 
   // Actions

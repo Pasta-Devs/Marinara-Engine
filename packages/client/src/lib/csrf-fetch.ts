@@ -87,8 +87,8 @@ export function installCsrfFetchShim() {
 
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
-    // The caller's init goes to fetch as is. Wrapping it in a new Request lost aborts on WebKit: the fetch follows that
-    // Request's signal only weakly, so once the Request was garbage collected a cancel no longer stopped it (#9968).
+    // The caller's init goes to fetch as is. Wrapping it in a new Request loses aborts on WebKit: the fetch follows that
+    // Request's signal only weakly, so once the Request is garbage collected a cancel no longer stops it (#9968).
     const response = await nativeFetch(input, { ...init, headers });
     // Fire-and-forget — never block the caller on toast logic.
     void inspectForCsrf(response);

@@ -69,7 +69,6 @@ export function useScene() {
         // The new scene appears in the sidebar, and the origin now points at it
         invalidateChatRecords(qc, [activeChatId]);
 
-        // Navigate to the scene chat
         setActiveChatId(res.chatId);
 
         toast.success(`Scene started: ${res.chatName}`, { icon: "🎬" });
@@ -129,7 +128,6 @@ export function useScene() {
             return { ...old, metadata: meta };
           });
 
-        // Remove deleted scene chat from cache & invalidate list
         qc.removeQueries({ queryKey: chatKeys.detail(sceneChatId) });
         invalidateChatRecords(qc, [res.originChatId]);
 

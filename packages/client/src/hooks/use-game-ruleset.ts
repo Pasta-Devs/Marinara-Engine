@@ -2,14 +2,12 @@
 //
 // The match is the server's (`resolveGameRuleset`): same id AND same supplying package, and an
 // installed definition at least as new as the pin. An id another package now claims is another
-// ruleset, and resolving to it would silently change the game's arithmetic — which is the one
-// thing the pin exists to prevent. A game with no pin resolves to nothing at all, so it keeps
-// today's behaviour byte for byte.
+// ruleset, and resolving to it would silently change the game's arithmetic. A game with no pin
+// resolves to nothing.
 //
-// An IMPORTED ruleset keeps every version it was imported at, and the server resolves the exact
-// one the game pinned. The installed list only carries the newest, so when the pin names an older
-// stored version that definition is fetched on its own: the sheet on screen has to be the one the
-// server does its arithmetic with.
+// An IMPORTED ruleset keeps every version it was imported at, while the installed list only carries
+// the newest. A pin that names an older stored version is fetched on its own, so the sheet on
+// screen is the one the server does its arithmetic with.
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {

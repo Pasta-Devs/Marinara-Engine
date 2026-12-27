@@ -15,11 +15,8 @@ import type {
 interface GameModeStore {
   /** The active game ID (groupId that links all sessions). */
   activeGameId: string | null;
-  /** Current session chat ID. */
   activeSessionChatId: string | null;
-  /** Current game state. */
   gameState: GameActiveState;
-  /** Current map. */
   currentMap: GameMap | null;
   /** All known maps for this game. */
   maps: GameMap[];
@@ -34,7 +31,6 @@ interface GameModeStore {
   /** Character sheet modal state. */
   characterSheetOpen: boolean;
   characterSheetCharId: string | null;
-  /** Session number. */
   sessionNumber: number;
   /** Model-designed HUD widgets. */
   hudWidgets: HudWidget[];

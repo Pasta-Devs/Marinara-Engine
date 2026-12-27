@@ -966,7 +966,6 @@ export function RoleplayAgentsSection({
             {renderActiveCustomAgentSettingsCard()}
           </div>
 
-          {/* Haptic Feedback */}
           {renderHapticSettingsCard()}
 
           {/* Categorized agent sub-sections */}
@@ -1137,7 +1136,6 @@ export function RoleplayAgentsSection({
                 );
               })}
 
-              {/* Custom agents */}
               {renderCustomAgentPicker()}
             </>
           )}

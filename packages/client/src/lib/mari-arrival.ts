@@ -111,8 +111,8 @@ export function chooseMariThread({
   }
   const match = newest(threads.filter((thread) => thread.contextKey === contextKey));
   if (match) return { kind: "continue", chatId: match.id };
-  // #9821: a screen with no thread of its own continues the thread you were last in too, when it has a conversation.
-  // The newest one by its last message moved you out of an older thread you had just opened from her Chats.
+  // #9821: a screen with no thread of its own continues the thread you were last in too, when it has a conversation,
+  // even if another has a newer message.
   const current = threads.find((thread) => thread.active && thread.lastMessageAt !== null) ?? recent;
   return current ? { kind: "ask", recentChatId: current.id } : { kind: "new" };
 }

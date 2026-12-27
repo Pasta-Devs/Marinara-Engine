@@ -1,9 +1,9 @@
 // Combat encounters: the model's combatants matched to the fight by name (#9117)
-// The reply may return the party or the enemies in another order, or leave one out. Merging by list position put every
-// attack, item, sprite and description on the wrong combatant and dropped the one left out. These merge by name
-// (case-insensitive) and by occurrence: an entry updates the next unconsumed combatant with its name, so two foes
-// sharing a name are updated one for the other rather than collapsed, a combatant the reply leaves out keeps its state,
-// and an enemy name the fight does not have yet is added as a new foe. The player is never one of them.
+// The reply may return the party or the enemies in another order, or leave one out. Merged by list position, every
+// attack, item, sprite and description would land on the wrong combatant. These merge by name (case-insensitive) and
+// by occurrence: an entry updates the next unconsumed combatant with its name, so two foes sharing a name are updated
+// one for the other rather than collapsed, a combatant the reply leaves out keeps its state, and an enemy name the
+// fight does not have yet is added as a new foe. The player is never one of them.
 import type { CombatPartyMember, CombatEnemy } from "@marinara-engine/shared";
 
 /**

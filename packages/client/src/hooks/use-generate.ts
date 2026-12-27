@@ -146,11 +146,10 @@ function showError(msg: string, options?: Pick<ExternalToast, "action" | "id" | 
 }
 
 /**
- * So the omnibar's "fix this" context row can answer for a failed reply too
- * (today it only hears about failed connection tests). Scoped to the two
- * main-generation error sites — tool failures and agent-retry failures route
- * through `showError`/`showAgentFailuresError` too, but aren't "Generate
- * reply" failures and shouldn't overwrite that row with the wrong message.
+ * So the omnibar's "fix this" context row can answer for a failed reply too. Scoped to the two
+ * main-generation error sites — tool failures and agent-retry failures route through
+ * `showError`/`showAgentFailuresError` too, but aren't "Generate reply" failures and shouldn't
+ * overwrite that row with the wrong message.
  */
 /** The Character Tracker changed a Wardrobe outfit (#10134); the chat reloads after the reply anyway. */
 /** One toast per outfit or Form the Character Tracker changed (#10134, #10153). */
@@ -1511,7 +1510,7 @@ export function useGenerate() {
       // Prevent concurrent generations for the same chat. Different chats may
       // keep generating in the background while the user navigates elsewhere.
       // Uses the shared abortControllers map as the source of truth so ALL callers
-      // of useGenerate() coordinate (the old per-instance useRef could diverge).
+      // of useGenerate() coordinate (a per-instance ref could diverge).
       const generationState = useChatStore.getState();
       const existingGenerationIsIllustrationOnly = generationState.backgroundIllustrationChatIds.has(params.chatId);
       if (
@@ -1583,10 +1582,8 @@ export function useGenerate() {
         setStreaming(true, params.chatId);
         clearThoughtBubbles();
         clearCyoaChoices();
-        // #5753: the Mari chips/plan slots are app-wide - only clear them when
-        // they belong to THIS chat, or a regular chat's generation wipes a
-        // Mari chat's pending suggestions (observed: a held proposal's Accept
-        // chip vanishing after unrelated navigation).
+        // #5753: the Mari chips/plan slots are app-wide - only clear them when they belong to THIS
+        // chat, or a regular chat's generation wipes a Mari chat's pending suggestions.
         const agentState = useAgentStore.getState();
         if (agentState.mariChipsChatId === params.chatId) clearMariChips();
         if (agentState.mariPlanChatId === params.chatId) clearMariPlan();
@@ -1765,8 +1762,8 @@ export function useGenerate() {
       let receivedThinking = false; // Whether provider-native thinking chunks were received
       let gameTurnLoadedSoundPlayed = false;
       let sawDoneEvent = false;
-      // Split from a single flag: a reply failure and an agent failure are
-      // tracked separately so a successful reply doesn't get masked by - or mask - an agent error.
+      // A reply failure and an agent failure are tracked separately, so a successful reply doesn't
+      // get masked by - or mask - an agent error.
       let replyErrorSeen = false;
       let agentFailuresThisRun: AgentFailure[] = [];
       let illustrationQueued = false;
@@ -2515,7 +2512,6 @@ export function useGenerate() {
               // background generation doesn't corrupt what the user sees.
               if (!isActiveChat() || !ownsVisibleSwipe) break;
 
-              // Store the result
               addResult(result.agentType, {
                 agentId: result.agentType,
                 agentType: result.agentType,
@@ -2541,7 +2537,6 @@ export function useGenerate() {
                   enqueueEchoMessages(d.reactions);
                 }
 
-                // Push CYOA choices to the dedicated store
                 if (result.agentType === "cyoa") {
                   const d = result.data as Record<string, unknown>;
                   const choices = (d.choices as Array<{ label: string; text: string }>) ?? [];
@@ -3499,7 +3494,6 @@ export function useGenerate() {
               toast(`${sceneData.initiatorCharName} started a scene: ${sceneData.sceneChatName}`, { icon: "🎬" });
               // The new scene chat appears in the list, and this chat now points at it
               invalidateChatRecords(qc, [params.chatId]);
-              // Apply background if the scene chose one
               if (sceneData.background) {
                 useUIStore
                   .getState()
@@ -3902,7 +3896,7 @@ export function useGenerate() {
             // the move may well have COMMITTED — announcing a reject there
             // tells both audiences the opposite of the truth. Leaving the flag
             // unset lets the finally-block spatial_context_refresh reconcile
-            // everyone from server state instead (review finding).
+            // everyone from server state instead.
             if (spatialErrorCode?.startsWith("spatial_") && spatialErrorCode !== "spatial_transition_already_applied") {
               spatialCapabilityRefreshDispatched = true;
               dispatchSpatialCapabilityEvent(getGameExperiencePackageId(qc, params.chatId), {
@@ -3978,9 +3972,9 @@ export function useGenerate() {
         }
         if (linkedChatRecordsChanged) void qc.invalidateQueries({ queryKey: chatKeys.messages(params.chatId) });
         if (sawDoneEvent && !replyErrorSeen) {
-          // The reply itself succeeded. Replace a stale "Generate reply failed" row with this
-          // run's real agent error if one happened, otherwise clear it (review finding: a prior
-          // run's reply-error row must not survive to mask this run's own outcome).
+          // The reply itself succeeded. Replace a stale "Generate reply failed" row with this run's
+          // real agent error if one happened, otherwise clear it, so a prior run's row does not
+          // mask this run's outcome.
           if (agentFailuresThisRun.length > 0) setAgentFailureError(agentFailuresThisRun, true);
           else useUIStore.getState().setLastAppError(null);
         }
@@ -4064,7 +4058,7 @@ export function useGenerate() {
           receivedContent &&
           !replySaved &&
           partialContent &&
-          // A user Stop keeps the text; an errored reply only when nothing was stored (staging behaviour). Game turns stay out.
+          // A user Stop keeps the text; an errored reply only when nothing was stored. Game turns stay out.
           (persistedMessages.size === 0 || (abortController.signal.aborted && !isGameGeneration)) &&
           // A failed game turn has its own retry; saving what streamed before the failure left a half-turn
           // (often the GM's lead-in to a tool call) in the story, and a second reply right after it.

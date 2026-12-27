@@ -81,22 +81,16 @@ export interface ChatGalleryIndex {
 }
 
 /**
- * Rewrite portable `card://self/gallery/<file>` references to a concrete
- * character's card URL. Applied to message text BEFORE markdown rendering so
- * the shared renderers keep their current signatures.
+ * Rewrite portable `card://self/gallery/<file>` references to a concrete character's card URL,
+ * applied to message text BEFORE markdown rendering.
  *
- * Resolution order: the SPEAKING character always wins. When a chat-wide
- * gallery index is supplied and it shows the speaker does NOT own the file
- * while another chat character does, the reference resolves to that character
- * instead (first match in chat order) — so merged group replies and
- * mis-attributed segments still show the right art. When the index knows no
- * owner (or none is supplied), the speaker rewrite is kept: the index is a
- * cache and may simply not know about a freshly added image.
+ * The SPEAKING character wins, unless a chat-wide gallery index shows that the speaker does NOT own
+ * the file while another chat character does (first match in chat order), so merged group replies
+ * still show the right art. When the index knows no owner the speaker rewrite is kept: the index is
+ * a cache and may not know a freshly added image.
  *
- * With no speaker (user/system messages) the text is returned untouched:
- * `resolveCardAssetUrl` then falls through on the unknown `self` scope and the
- * browser shows a broken image — the same visible failure any other
- * unresolvable card:// link produces.
+ * With no speaker (user/system messages) the text is returned untouched and the browser shows a
+ * broken image, like any other unresolvable card:// link.
  */
 const SELF_GALLERY_PREFIX_RE = /card:\/\/self\/gallery\//gi;
 // Prefix + captured filename, for index-aware per-occurrence resolution. The

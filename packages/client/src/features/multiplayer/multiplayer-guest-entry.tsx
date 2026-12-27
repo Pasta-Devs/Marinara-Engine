@@ -96,8 +96,8 @@ if (rootElement && window.parent !== window && !("MarinaraAndroidNative" in wind
   }
 
   window.addEventListener("message", bootstrap);
-  // A closing tab takes this view with it. That is no fault: the port just closes, and the player keeps
-  // their seat (the fault it sent read as a broken view, which leaves the room).
+  // A closing tab takes this view with it. That is no fault, which would leave the room: the port just
+  // closes, and the player keeps their seat.
   window.addEventListener(
     "pagehide",
     () => {

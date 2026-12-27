@@ -69,7 +69,6 @@ export async function parsePngCharacterCard(
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
 
-  // Verify PNG signature
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
   for (let i = 0; i < 8; i++) {
     if (bytes[i] !== signature[i]) {

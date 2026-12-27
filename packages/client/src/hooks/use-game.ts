@@ -200,7 +200,7 @@ interface UpdateGameWidgetsResponse {
 // Mirror a guarded snapshot into the active-chat store when it targets the
 // active chat: several game surfaces read useChatStore.activeChat directly,
 // and AppShell only re-syncs it from the detail cache in a later effect —
-// without this, that gap serves stale metadata (#5641 review).
+// without this, that gap serves stale metadata (#5641).
 function syncActiveChatIfCurrent(chat: Chat) {
   const chatStore = useChatStore.getState();
   // The activeChat fallback only counts when no chat is selected: during a
@@ -273,7 +273,7 @@ export function isRequestCancelled(error: unknown): boolean {
 }
 
 /**
- * World setup. `cancel` stops a setup in flight (a setup at maximum reasoning ran 33 minutes with no way out) through
+ * World setup. `cancel` stops a setup in flight (at maximum reasoning one can run for half an hour) through
  * the chat's generation Stop, as a closed request no longer does (#10939). The request is dropped only once the server
  * has stopped the setup: a Stop that does not go through says so, and the setup's own answer still arrives.
  */

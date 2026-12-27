@@ -53,21 +53,15 @@ export function isLegacyAvatarCrop(c: AvatarCrop): c is LegacyAvatarCrop {
   return "zoom" in c;
 }
 
-/** Returns inline styles for a cropped avatar image. Container must have
- *  `overflow: hidden`; for current-format crops it must also have
- *  `position: relative` (the `<img>` is rendered absolutely-positioned and sized
- *  larger than the container so it can be panned to expose any source region).
+/** Returns inline styles for a cropped avatar image. The container must have `overflow: hidden`,
+ *  and for current-format crops also `position: relative` (the `<img>` is absolutely positioned
+ *  and larger than the container).
  *
- *  Three modes:
- *  - No crop: returns `{}` so the consumer's `<img>` (typically with
- *    `object-cover` Tailwind class) renders exactly as before.
- *  - Legacy crop: returns the historical CSS transform — preserves the old visual
- *    so already-shipped data isn't disturbed by the data-model change.
- *  - Current crop: positions the `<img>` so the crop rectangle maps onto the
- *    container's full area. Works for any source aspect ratio without distorting
- *    the image, because a square-in-source-pixels crop makes the `<img>` element
- *    box take the source's aspect ratio, and `object-fit: fill` then fills that
- *    box undistorted. */
+ *  - No crop: `{}`, so the consumer's `<img>` (typically `object-cover`) renders as it is.
+ *  - Legacy crop: the CSS transform it was saved with, so saved crops keep their look.
+ *  - Current crop: positions the `<img>` so the crop rectangle fills the container. A
+ *    square-in-source-pixels crop gives the `<img>` box the source's aspect ratio, so `object-fit:
+ *    fill` does not distort it. */
 export function getAvatarCropStyle(crop?: AvatarCrop | null): CSSProperties {
   if (!crop) return {};
 

@@ -686,7 +686,7 @@ export function buildOmnibarSearchResults({
   const deadEnd = bestMatchScore < 150 && !directHitCount;
   const promoteMari =
     !clearDirect &&
-    // Without a model the docs and FAQ rows are the answer: a question alone no longer promotes her.
+    // Without a model the docs and FAQ rows are the answer: a question alone does not promote her.
     (mariHasModel || (deadEnd && faqResults.length === 0)) &&
     (intent?.kind === "explain" ||
       intent?.kind === "recommend" ||
@@ -1014,16 +1014,12 @@ export function buildOmnibarIntentShortcuts({
 }
 
 /**
- * Omnibar doors into the exact same new-chat flow Home's Conversation/
- * Roleplay/Game buttons use: `action.kind: "start-chat"` is handled by
- * the same `useStartNewChatMode` mutation those buttons call, so nothing new
- * runs behind the row. Only returned when the query actually matches: a
- * deliberate phrase ("new chat", "start roleplay", …) scores like the other
- * intent shortcuts (600) so it outranks unrelated `create-*` commands; a bare
- * word ("game", "rp", …) scores low (280) so it never outranks an exact
- * entity name. No row is returned for a query that matches nothing — these
- * rows never show on an empty query (the caller only builds them when the
- * query is non-empty) and must not show on every non-empty query either.
+ * Omnibar doors into the new-chat flow Home's Conversation/Roleplay/Game buttons use: `action.kind:
+ * "start-chat"` runs the same `useStartNewChatMode` mutation. Only returned when the query matches:
+ * a deliberate phrase ("new chat", "start roleplay", …) scores like the other intent shortcuts
+ * (600), so it outranks unrelated `create-*` commands; a bare word ("game", "rp", …) scores low
+ * (280), so it never outranks an exact entity name. The caller only builds these for a non-empty
+ * query.
  */
 const NEW_CHAT_COMMANDS: readonly {
   mode: ChatMode;
@@ -1115,7 +1111,7 @@ export function buildOmnibarSlashResults({
 }: OmnibarSlashResultsInput): OmnibarResult[] {
   if (!activeChatId || surface !== "chat") return [];
   const typed = deferredQuery.trim();
-  // Only on "/"; the empty list no longer suggests slash commands.
+  // Only on "/": the empty list suggests no slash commands.
   const commands = typed.startsWith("/") ? getSlashCompletions(typed, slashAvailability) : [];
   return commands.slice(0, MAX_SLASH_RESULTS).map((command, index) => ({
     id: `slash:${command.name}`,
@@ -1471,15 +1467,12 @@ const REMOVAL_SUGGESTION_SCORE = 470;
 /**
  * Answers a bare verb — "add", "open", "enable" — with what can follow it.
  *
- * Two shapes, chosen by how many objects the verb can take. An unbounded verb
- * ("add" can attach any of hundreds of characters) offers the object *kinds*,
- * and choosing one refines the query rather than acting, so the next keystroke
- * narrows instead of restarting. A bounded verb ("enable" has ten toggles,
+ * An unbounded verb ("add" can attach any of hundreds of characters) offers the object *kinds*, and
+ * choosing one refines the query rather than acting. A bounded verb ("enable" has ten toggles,
  * "create" has six kinds) lists the objects themselves and acts on Enter.
  *
- * "remove" is bounded too, but `buildOmnibarRemovalSuggestions` already lists
- * the attached characters for a bare verb, so it is deliberately not repeated
- * here.
+ * "remove" is left out: `buildOmnibarRemovalSuggestions` already lists the attached characters for
+ * the bare verb.
  */
 export function buildOmnibarVerbSuggestions({
   allLocalResults,

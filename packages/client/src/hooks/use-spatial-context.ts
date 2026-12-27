@@ -59,7 +59,7 @@ export function useSpatialContext(chatId: string | null, enabled = true) {
 /** Mirror of use-generate's resolver: the Experience package owning this
  *  chat's game. Active chat first, then the query caches — the dispatch often
  *  runs after an await, and a chat switch in that window must not silently
- *  drop the Experience audience (review finding). */
+ *  drop the Experience audience. */
 function getGameExperiencePackageId(queryClient: ReturnType<typeof useQueryClient>, chatId: string): string | null {
   const activeChat = useChatStore.getState().activeChat;
   const chat =
@@ -141,7 +141,7 @@ export function useCommitSpatialOwnerTurn() {
         // the move) or an already_applied 409 with a failed recovery GET are
         // inconclusive; those get the untyped refresh nudge instead, so
         // listeners reconcile from server truth rather than a fabricated
-        // verdict (review finding).
+        // verdict.
         const rejectCode =
           error instanceof ApiError && error.payload && typeof error.payload === "object"
             ? (error.payload as Record<string, unknown>).code
