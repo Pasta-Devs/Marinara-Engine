@@ -218,18 +218,8 @@ assert.match(
   /if \[ "\$MARINARA_SERVER_STATUS" -ne 0 \]; then[\s\S]{0,160}server exited with status \$MARINARA_SERVER_STATUS/u,
   "the Termux launcher must record a nonzero server exit status",
 );
-const installerSource = readFileSync(join(repositoryRoot, "win/installer/install.bat"), "utf8");
-assert.ok(
-  installerSource.includes("check-target") && installerSource.includes("if errorlevel 2"),
-  "install.bat must carry the downgrade guard on its update-over-existing-install path, blocking only on exit code 2 " +
-    "(exit 1 can come from an older checkout whose script predates the subcommand, and must not break upgrades)",
-);
-assert.ok(
-  installerSource.includes("Could not verify"),
-  "install.bat must surface a distinguishable warning (not silence, not a block) when the format check itself fails",
-);
-// The .exe installer takes the same path when it updates an existing install (#10015): an older
-// installer re-run over newer data must stop before its checkout, not after.
+// The .exe installer runs the guard when it updates an existing install (#10015): an older installer
+// re-run over newer data must stop before its checkout, not after.
 const nsisSource = readFileSync(join(repositoryRoot, "win/installer/installer.nsi"), "utf8");
 const nsisGuard = nsisSource.indexOf("protect-launcher-data.mjs check-target $3");
 assert.ok(nsisGuard >= 0, "installer.nsi must run the check-target downgrade guard on the release commit");

@@ -182,7 +182,7 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
   {
     id: "pnpm-install-bat",
     category: "Setup",
-    question: "'pnpm: not found' or install.bat failed. What now?",
+    question: "'pnpm: not found' or start.bat failed. What now?",
     answer: "Your system usually just does not have pnpm available yet.",
     bullets: [
       "Install pnpm globally with npm install -g pnpm, or use the EXE installer if you want the guided path.",

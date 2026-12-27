@@ -67,17 +67,6 @@ function updateInstallerNsi(content, version) {
   return replaceOrThrow(next, /!define RELEASE_TAG "v[^"]+"/, `!define RELEASE_TAG "v${version}"`, "NSIS RELEASE_TAG");
 }
 
-// The banner's version may carry a suffix (v2.6.0-beta.1), so the next sync and check find the one this wrote.
-function updateInstallerBat(content, version) {
-  const next = replaceOrThrow(
-    content,
-    /(echo\s+\^\|\s+v)(\d+\.\d+\.\d+\S*)(\s+\^\|)/,
-    `$1${version}$3`,
-    "installer banner version",
-  );
-  return replaceOrThrow(next, /set "RELEASE_TAG=v[^"]+"/, `set "RELEASE_TAG=v${version}"`, "installer release tag");
-}
-
 function updateAndroidBuildGradle(content, version, androidVersionCode) {
   let next = replaceOrThrow(content, /versionName "[^"]+"/, `versionName "${version}"`, "Android versionName");
 
@@ -195,10 +184,6 @@ const DERIVED_VERSION_FILES = [
   {
     path: "win/installer/installer.nsi",
     render: (content, version) => updateInstallerNsi(content, version),
-  },
-  {
-    path: "win/installer/install.bat",
-    render: (content, version) => updateInstallerBat(content, version),
   },
   {
     path: "android/app/build.gradle",

@@ -139,7 +139,7 @@ for (const blocked of [
   "rm docker-compose.yml",
   "touch android/app/build.gradle",
   "true && tee package.json < input.txt",
-  String.raw`echo x > win\installer\install.bat`,
+  String.raw`echo x > win\installer\installer.nsi`,
   // Quoted targets and heredocs - the shapes LLMs actually write
   'echo x > "package.json"',
   "cat > 'start.sh' <<'EOF'",

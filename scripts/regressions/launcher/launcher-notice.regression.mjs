@@ -424,7 +424,6 @@ try {
     for (const launcher of [
       ...LAUNCHERS,
       "start-local.bat",
-      "win/installer/install.bat",
       "win/installer/installer.nsi",
       "android/app/src/main/java/com/marinara/engine/MainActivity.java",
     ])

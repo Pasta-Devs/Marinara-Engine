@@ -61,7 +61,7 @@ for (const versionBearingPath of ["Dockerfile.lite", "win/installer/installer.ns
   );
 }
 
-for (const dynamicDescriptorPath of ["start-local.bat", "start.bat", "win/installer/install.bat"]) {
+for (const dynamicDescriptorPath of ["start-local.bat", "start.bat"]) {
   const dynamicDescriptorSource = readFileSync(join(repositoryRoot, dynamicDescriptorPath), "utf8");
   assert.match(
     dynamicDescriptorSource,
@@ -86,7 +86,6 @@ for (const runtimePath of [
   "start-termux.sh",
   "start.bat",
   "start.sh",
-  "win/installer/install.bat",
   "win/installer/installer.nsi",
 ]) {
   const runtimeSource = readFileSync(join(repositoryRoot, runtimePath), "utf8");
@@ -162,23 +161,6 @@ assert.equal(
   }
 }
 
-const batchInstallerSource = readFileSync(join(repositoryRoot, "win/installer/install.bat"), "utf8");
-const freshCloneStart = batchInstallerSource.indexOf('set "FRESH_CLONE_CREATED=0"');
-const freshCloneCommand = batchInstallerSource.indexOf("git clone --branch", freshCloneStart);
-const batchCommitPinGuard = batchInstallerSource.indexOf("if not defined MARINARA_RELEASE_COMMIT (");
-const freshCloneAuthorization = batchInstallerSource.indexOf(
-  'if not exist "%INSTALL_DIR%\\" set "FRESH_CLONE_CREATED=1"',
-  freshCloneStart,
-);
-assert.ok(
-  batchCommitPinGuard >= 0 && batchCommitPinGuard < freshCloneStart,
-  "The standalone batch installer must require an exact release commit before any clone can begin",
-);
-assert.match(
-  batchInstallerSource,
-  /if not defined MARINARA_RELEASE_COMMIT \([\s\S]*goto :fatal[\s\S]*set "RELEASE_COMMIT=%MARINARA_RELEASE_COMMIT%"/u,
-  "The standalone batch installer must stop instead of falling back to an unpinned release tag",
-);
 assert.match(
   windowsInstallerSource,
   /!ifndef RELEASE_COMMIT\s+!error "RELEASE_COMMIT must pin the exact release commit"\s+!endif\s+!if "\$\{RELEASE_COMMIT\}" == ""\s+!error "RELEASE_COMMIT must not be empty"\s+!endif/u,
@@ -189,57 +171,40 @@ assert.doesNotMatch(
   /!define RELEASE_COMMIT ""/u,
   "The NSIS installer must not fall back to an unpinned release tag",
 );
-assert.ok(
-  freshCloneStart >= 0 && freshCloneAuthorization >= freshCloneStart && freshCloneAuthorization < freshCloneCommand,
-  "Fresh-clone cleanup must be authorized only when the install directory did not exist before cloning",
+// A fresh install downloads into two folders this run creates. The installer deletes them only when it did create them,
+// and a download that fails or is not the pinned commit deletes both and stops before any file is put in place.
+const installerCode = windowsInstallerSource.replace(/\s+/gu, " ");
+const count = (text, part) => text.split(part).length - 1;
+const discard = (folder) => `\${If} $${folder}_CREATED == "1" RMDir /r "$${folder}"`;
+for (const folder of ["CLONE_DIR", "STAGE_DIR"]) {
+  assert.equal(
+    count(installerCode, discard(folder)),
+    count(installerCode, `RMDir /r "$${folder}"`),
+    `The Windows installer must delete $${folder} only when this run created it`,
+  );
+  const created = `StrCpy $${folder}_CREATED "1"`;
+  assert.equal(count(installerCode, created), 1, `Only one place may say that this run created $${folder}`);
+  assert.ok(
+    installerCode.indexOf(created) > installerCode.indexOf(`CreateDirectory "$${folder}"`),
+    `$${folder} counts as created only after CreateDirectory`,
+  );
+}
+const downloadStops = installerCode
+  .slice(
+    installerCode.indexOf('StrCpy $STAGE_DIR_CREATED "1"'),
+    installerCode.indexOf('DetailPrint "Staging downloaded files..."'),
+  )
+  .split(" Abort ")
+  .slice(0, -1);
+assert.deepEqual(
+  downloadStops.map((stop) => stop.match(/\$\{If\} (\$[02] [!=]= \S+)/u)?.[1]),
+  ["$0 != 0", "$0 != 0", '$2 == ""', '$2 != "${RELEASE_COMMIT}"'],
+  "The Windows installer must stop on a failed clone, an unreadable or empty commit, and one that is not the pin",
 );
-assert.equal(
-  batchInstallerSource.match(/set "FRESH_CLONE_CREATED=1"/gu)?.length,
-  1,
-  "A successful clone into a pre-existing directory must not become cleanup-authorized",
-);
-assert.match(
-  batchInstallerSource,
-  /if not defined NEW_HEAD \(\s+call :discard_unverified_fresh_clone[\s\S]*if \/I not "!NEW_HEAD!"=="%RELEASE_COMMIT%" \(\s+set "RECEIVED_HEAD=[^\n]+\s+call :discard_unverified_fresh_clone/u,
-  "The batch installer must discard an unverified fresh clone before either verification failure exits",
-);
-assert.match(
-  batchInstallerSource,
-  /:discard_unverified_fresh_clone[\s\S]*if not "!FRESH_CLONE_CREATED!"=="1" goto :eof[\s\S]*rmdir \/s \/q "%INSTALL_DIR%"/u,
-  "Fresh-clone cleanup must be limited to the install tree created by this run",
-);
-assert.match(
-  batchInstallerSource.slice(freshCloneCommand, batchInstallerSource.indexOf("cd /d", freshCloneCommand)),
-  /if errorlevel 1 \(\s+call :discard_unverified_fresh_clone/u,
-  "A failed clone must clean a partial tree when this installer created its target directory",
-);
-const batchInstallerDeps = batchInstallerSource.indexOf(":deps");
-const batchInstallerDescriptorLookup = batchInstallerSource.indexOf("packageManager?.replace", batchInstallerDeps);
-const batchInstallerInstall = batchInstallerSource.indexOf(
-  "call :run_pnpm install --force --frozen-lockfile",
-  batchInstallerDescriptorLookup,
-);
-assert.ok(batchInstallerDeps >= 0, "The batch installer must define its dependency-install phase");
-assert.ok(
-  batchInstallerDescriptorLookup > batchInstallerDeps,
-  "The batch installer must read the pnpm descriptor from the checked-out release",
-);
-assert.ok(
-  batchInstallerInstall > batchInstallerDescriptorLookup,
-  "The batch installer must resolve the checked-out descriptor before its frozen dependency install",
-);
-const installNodeLabel = batchInstallerSource.indexOf("\n:install_node");
-const nodeOkLabel = batchInstallerSource.indexOf("\n:node_ok", installNodeLabel);
-assert.match(
-  batchInstallerSource.slice(batchInstallerSource.indexOf(":: -- Node.js --"), installNodeLabel),
-  /if !NODE_MAJOR! GEQ 27/u,
-  "The batch installer must reject Node.js versions above the supported range before installation",
-);
-assert.match(
-  batchInstallerSource.slice(batchInstallerSource.indexOf("call :refresh_path", installNodeLabel), nodeOkLabel),
-  /if !NODE_MAJOR! GEQ 27/u,
-  "The batch installer must reject Node.js versions above the supported range after installation",
-);
+for (const stop of downloadStops) {
+  assert.ok(stop.includes(discard("CLONE_DIR")), "A stopped download must not leave its clone behind");
+  assert.ok(stop.includes(discard("STAGE_DIR")), "A stopped download must not leave its staging folder behind");
+}
 
 const troubleshootingSource = readFileSync(join(repositoryRoot, "docs/TROUBLESHOOTING.md"), "utf8");
 assert.match(troubleshootingSource, /npm install -g pnpm@12\.15\.0/u);

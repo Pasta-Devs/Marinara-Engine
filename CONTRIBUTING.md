@@ -399,7 +399,6 @@ Current version touchpoints:
 | `packages/shared/package.json`                 | Derived workspace version                                                    |
 | `packages/shared/src/constants/defaults.ts`    | Shared `APP_VERSION` used by the app and update checks                       |
 | `win/installer/installer.nsi`                  | Windows installer output version and version resource                        |
-| `win/installer/install.bat`                    | Windows installer banner text                                                |
 | `android/app/build.gradle`                     | Termux APK's `versionName` and `versionCode`                                 |
 | `mobile/android/app/build.gradle`              | Android app's `versionCode` (Gradle reads `versionName` from `package.json`) |
 | `mobile/ios/App/App.xcodeproj/project.pbxproj` | iPhone app's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`               |
