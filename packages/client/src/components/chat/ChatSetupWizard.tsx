@@ -804,6 +804,12 @@ function useWizardCharacters(chat: Chat) {
     failed,
     retryFailed,
   } = useCardDetails([...chatCharIds, ...(chat.personaCharacterId ? [chat.personaCharacterId] : [])]);
+  // Keep the saved selection. Only a card still missing after an explicit retry can be skipped.
+  const [retriedMissing, setRetriedMissing] = useState<string[]>([]);
+  function retryCards() {
+    setRetriedMissing(failed.filter((card) => card.missing).map((card) => card.id));
+    retryFailed();
+  }
   const allCharacters = useMemo(
     () =>
       mergeCardsById<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }>(
@@ -816,8 +822,8 @@ function useWizardCharacters(chat: Chat) {
     allCharacters,
     chatCharIds,
     setChatCharIds,
-    cardsUnavailable: isLoading || failed.length > 0,
-    cardError: failed.length > 0 ? <CardDetailsError onRetry={retryFailed} /> : null,
+    cardsUnavailable: isLoading || failed.some((card) => !card.missing || !retriedMissing.includes(card.id)),
+    cardError: failed.length > 0 ? <CardDetailsError onRetry={retryCards} /> : null,
   };
 }
 
@@ -1763,7 +1769,12 @@ function ConversationQuickSetup({
                 })
               : undefined
           }
-          validationContent={cardError ?? validationContent}
+          validationContent={
+            <>
+              {cardError}
+              {validationContent}
+            </>
+          }
           busyContent={busyContent}
         >
           {content}

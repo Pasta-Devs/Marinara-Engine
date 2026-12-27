@@ -66,7 +66,6 @@ export function ChatCharacterDropOptions({
     data: allCharacters,
     isLoading: cardsLoading,
     failed,
-    retryFailed,
   } = useCardDetails(
     needsCharacter
       ? [characterId, ...(askGreeting ? getChatCharacterIds(chat) : []), ...(playerId ? [playerId] : [])]
@@ -101,7 +100,9 @@ export function ChatCharacterDropOptions({
   const [questionsDone, setQuestionsDone] = useState(false);
 
   const needsCards = needsCharacter && (!character || greetings.length > 0);
-  const cardsUnavailable = needsCards && (cardsLoading || failed.length > 0);
+  // The other cards help preview macros. Only the dropped card supplies the greeting and questions.
+  const failedCharacter = failed.find((card) => card.id === characterId);
+  const cardsUnavailable = needsCards && (cardsLoading || !!failedCharacter);
   const questionsOpen = !lorebooksLoading && cardQuestions !== null && !questionsDone;
   const hasSomethingToAsk = cardsUnavailable || questionsOpen || greetings.length > 0 || lorebooks.length > 0;
 
@@ -211,7 +212,7 @@ export function ChatCharacterDropOptions({
         }
       >
         <div className="flex flex-col gap-4">
-          {cardsUnavailable && failed.length > 0 && <CardDetailsError onRetry={retryFailed} />}
+          {failedCharacter && <CardDetailsError onRetry={() => void failedCharacter.refetch()} />}
           {cardsUnavailable && cardsLoading && (
             <p role="status" className="text-xs text-[var(--muted-foreground)]">
               {t("ui.chat.characterswidget.loadingCharacters")}

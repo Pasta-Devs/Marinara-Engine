@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { isGamePartyNpcId, type Character } from "@marinara-engine/shared";
-import { api } from "../lib/api-client";
+import { api, ApiError } from "../lib/api-client";
 import { characterKeys } from "./use-characters";
 
 export function useCardsByIds(ids: readonly string[], enabled = true) {
@@ -28,9 +28,11 @@ export function useCardDetails(ids: readonly string[], enabled = true) {
     return next;
   }, [queries]);
   // A failed background refresh can still leave a usable full card in the cache.
-  const failed = queries.flatMap((query, index) =>
-    query.isError && !query.data ? [{ id: cardIds[index]!, refetch: query.refetch }] : [],
-  );
+  const failed = queries.flatMap((query, index) => {
+    if (!query.isError || query.data) return [];
+    const missing = query.error instanceof ApiError && query.error.status === 404;
+    return [{ id: cardIds[index]!, missing, refetch: query.refetch }];
+  });
   return {
     data,
     isLoading: enabled && queries.some((query) => query.isPending),

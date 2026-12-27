@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { readFileSync, mkdirSync } from "node:fs";
 import { SIDECAR_DEFAULT_CONFIG } from "@marinara-engine/shared";
 import { prepareApp, seedUIState } from "./ui-state-fixture.js";
@@ -6,6 +6,16 @@ import { activeGame, createChat } from "./chat-fixture.js";
 import { drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+async function openWizard(page: Page) {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+    useChatStore.getState().setShouldOpenWizard(true);
+    useChatStore.getState().setShouldOpenSettings(true);
+  });
+  return page.locator('[data-component="ChatSetupWizard"]');
+}
 
 test("Conversation setup explains missing requirements and Main sidecar satisfies model readiness", async ({
   page,
@@ -55,13 +65,7 @@ test("Conversation setup explains missing requirements and Main sidecar satisfie
     { id, version },
   );
   try {
-    await page.goto("/");
-    await page.evaluate(async () => {
-      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
-      useChatStore.getState().setShouldOpenWizard(true);
-      useChatStore.getState().setShouldOpenSettings(true);
-    });
-    const wizard = page.locator('[data-component="ChatSetupWizard"]');
+    const wizard = await openWizard(page);
     await expect(wizard).toBeVisible();
     for (let step = 0; step < 3; step += 1) await wizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(wizard.getByRole("button", { name: "Start Chatting", exact: true })).toBeDisabled();
@@ -128,13 +132,7 @@ test("setup retries a missing card and Chat Settings reports failed card details
         ? route.fulfill({ status: 503, json: { error: "Card unavailable" } })
         : route.fallback();
     });
-    await page.goto("/");
-    await page.evaluate(async () => {
-      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
-      useChatStore.getState().setShouldOpenWizard(true);
-      useChatStore.getState().setShouldOpenSettings(true);
-    });
-    const wizard = page.locator('[data-component="ChatSetupWizard"]');
+    const wizard = await openWizard(page);
     const next = wizard.getByRole("button", { name: "Next", exact: true });
     await next.click();
     await expect(wizard.getByRole("heading", { name: "Pick a Preset" })).toBeVisible();
@@ -175,6 +173,63 @@ test("setup retries a missing card and Chat Settings reports failed card details
     releaseDetails();
     await request.delete(`/api/chats/${id}`);
     await Promise.all([existing, delayed, added].map((cardId) => request.delete(`/api/characters/${cardId}`)));
+  }
+});
+
+test("Roleplay can start after a repeated 404 and offer a dropped card's greeting @desktop-only", async ({
+  page,
+  request,
+}) => {
+  const missing = "deleted-character";
+  const response = await request.post("/api/characters", {
+    data: { data: { name: "Pilot", first_mes: "Welcome aboard.", alternate_greetings: ["Ready to sail?"] } },
+  });
+  expect(response.ok()).toBeTruthy();
+  const { id: pilot } = (await response.json()) as { id: string };
+  const chat = await createChat(request, { name: "Missing card", mode: "roleplay", characterIds: [missing] });
+  try {
+    await prepareApp(page, { chatId: chat.id });
+    await page.route(`**/api/characters/${missing}`, (route) =>
+      route.fulfill({ status: 404, json: { error: "Card not found" } }),
+    );
+    const wizard = await openWizard(page);
+    await wizard.getByRole("button", { name: /^(Use a Profile|Profile)$/ }).click();
+    const start = wizard.getByRole("button", { name: "Apply & Start", exact: true });
+    const retry = { name: "Retry loading character details" };
+    await expect(start).toBeDisabled();
+    const retried = page.waitForResponse(`**/api/characters/${missing}`);
+    await wizard.getByRole("button", retry).click();
+    expect((await retried).status()).toBe(404);
+    await expect(start).toBeEnabled();
+    await start.click();
+    await expect(wizard).toHaveCount(0);
+
+    const detailUrl = `**/api/characters/${pilot}`;
+    await page.route(detailUrl, (route) => route.fulfill({ status: 503, json: { error: "Try again" } }));
+    await page.evaluate(async (id) => {
+      const { requestChatResourceAssignment } = await import("/src/lib/chat-resource-drag.ts" as string);
+      requestChatResourceAssignment({ version: 1, kind: "character", ids: [id], label: "Pilot" });
+    }, pilot);
+    const drop = page.getByRole("dialog", { name: "Add Pilot to this chat" });
+    const done = drop.getByRole("button", { name: "Done", exact: true });
+    await expect(drop.getByRole("button", retry)).toBeVisible();
+    await expect(done).toBeDisabled();
+    await page.unroute(detailUrl);
+    await drop.getByRole("button", retry).click();
+    await expect(done).toBeEnabled();
+    await drop.getByText("Ready to sail?").click();
+    await done.click();
+    await expect(drop).toHaveCount(0);
+    const messages = await (await request.get(`/api/chats/${chat.id}/messages`)).json();
+    expect(messages).toContainEqual(expect.objectContaining({ characterId: pilot, content: "Ready to sail?" }));
+    const stored = await (await request.get(`/api/chats/${chat.id}`)).json();
+    expect(typeof stored.characterIds === "string" ? JSON.parse(stored.characterIds) : stored.characterIds).toEqual([
+      missing,
+      pilot,
+    ]);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+    await request.delete(`/api/characters/${pilot}`);
   }
 });
 
