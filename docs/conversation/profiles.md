@@ -21,7 +21,7 @@ Characters also have **Declare this name on the card in the prompt**. When on, M
 
 ## Write an About Me
 
-**About Me** is a short bio: a line or two, an emoji, a joke, or nothing. Marinara adds the **About Me** of every present character and persona to the prompt on each turn, so the model knows how each one presents itself. You do nothing for this.
+**About Me** is a short bio. It can be a line or two, an emoji or a joke, or you can leave it empty. Marinara adds the **About Me** of every present character and persona to the prompt on each turn, so the model knows how each one presents themselves. This happens automatically.
 
 To fill it in:
 
@@ -29,7 +29,7 @@ To fill it in:
 - On a saved character, click the wand button (**Generate About Me from this card**).
 - Ask **Professor Mari** on the Home screen, for example `Write Luna's About Me as a cryptic one-line bio.` She reads the saved profile, writes the bio in that person's voice and saves it. You can keep or restore her change in the usual review flow.
 
-On a card with [Player Setup](../characters/interactive-onboarding.md#character-questions), **About Me** and **Convo Behavior** can use a character question's `{{name}}`, so each chat reads the player's own answer.
+On a card with [Player Setup](../characters/interactive-onboarding.md#character-questions), **About Me** and **Convo Behavior** can use a character question's `{{name}}`, so each chat uses the player's own answer.
 
 If it did not work: the wand button is missing on a card that is not saved yet. Save the card first.
 

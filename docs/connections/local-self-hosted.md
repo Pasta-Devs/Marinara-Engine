@@ -33,7 +33,7 @@ A local or self-hosted server can answer with the model it has loaded, so its ac
 - Use **Default** like any other model: give it a job such as **Main** on the **Jobs** tab, or pick it in **Model for this chat**.
 - Click **Default** in the panel to give it its own settings, such as its parameters and prompt preset, as you would for a named model.
 
-**Default** shows for a server on your computer or your network, and for the Grok CLI, which has its own default (see [Subscription CLIs](subscription-clis.md)). A hosted API service needs a model name.
+**Default** is available for a server on your computer or your network, and for the Grok CLI, which has its own default (see [Subscription CLIs](subscription-clis.md)). A hosted API service needs a model name.
 
 ## Addresses of common local servers
 
@@ -80,17 +80,17 @@ On Android, this setting is on by default when you do not set it.
 
 ## Use the model for decisions
 
-The same model can answer decision questions, such as agent activation checks, without loading a second copy. Click **⋯** on the model in the panel and choose **Use for…** → **Decision**. It shows for an OpenAI-compatible model that has a model name. See [Decision Models](decision-models.md#on-a-server-you-already-run).
+The same model can answer decision questions, such as agent activation checks, without loading a second copy. Click **⋯** on the model in the panel and choose **Use for…** → **Decision**. The **Decision** choice appears for an OpenAI-compatible model that has a model name. See [Decision Models](decision-models.md#on-a-server-you-already-run).
 
 ## Requests go in task order
 
 A Custom connection to a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
 
-If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), open **Edit account** → **More options** and set **Parallel requests** to the same number. With two or more, trackers and background work leave one free for the reply. With 1, everything goes strictly one at a time, so a reply can wait for a running tracker to finish.
+If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), open **Edit account** → **More options** and set **Parallel requests** to the same number. With two or more, trackers and background work leave one free for the reply. With 1, Marinara sends one request at a time, so a reply may have to wait for a running tracker to finish.
 
 ## Treat as local/custom endpoint
 
-In **Edit model**, a toggle named **Treat as local/custom endpoint** sits under **Local / custom endpoint**. It is off by default. It shows only for older models that are not tied to an account. Models you add now never show it.
+In **Edit model**, a toggle named **Treat as local/custom endpoint** sits under **Local / custom endpoint**. It is off by default. The toggle appears only for older models that are not tied to an account. Models you add now never show it.
 
 Turn it on for a proxy or self-hosted server that is not a known service. It makes Marinara always attempt tool calls, and it lets Professor Mari use a backup tool method (a JSON tool protocol) in place of native tool calls only. Turn it on if Professor Mari stops after using a tool, or if your server claims OpenAI compatibility but does not handle tool calls well. If your model works without it, leave it off.
 

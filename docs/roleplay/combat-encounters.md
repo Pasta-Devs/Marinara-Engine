@@ -19,7 +19,7 @@ If it did not work: without the button, the **Combat** agent is not active in th
 
 ## Start an encounter
 
-1. Click **Encounter**. The **Configure Combat Narrative** box opens. It sets the writing style the AI uses.
+1. Click **Encounter**. The **Configure Combat Narrative** box opens. In this box you set the writing style the AI uses.
 2. Choose the style for **Combat Narration** (while the fight happens) and for **Summary Narration** (the summary written to the chat when it ends). Both groups have the same four settings, listed below. The defaults work, so you can click **Begin Combat** right away.
 3. Optional: pick a **Spellbook**. A spellbook is a lorebook (a saved set of world facts) that lists the spells and abilities available in the fight. Leave it on **None** if you do not use one.
 4. Click **Begin Combat**. Click **Cancel** to close the box without a fight.
@@ -31,7 +31,7 @@ You see "Initializing combat encounter..." while the AI builds the enemies, your
 | Tense | **Present Tense**, **Past Tense** |
 | Person | **First Person**, **Second Person**, **Third Person** |
 | Narration | **Omniscient**: knows everything. **Limited**: knows what one character knows. |
-| Point of view | A text box for whose eyes tell the scene. Leave it blank for a neutral narrator. |
+| Point of view | A text box for the character whose point of view the narration follows. Leave it blank for a neutral narrator. |
 
 ## Play your turn
 
@@ -46,7 +46,7 @@ On your turn, pick an attack under **Attacks**, use an item under **Items**, or 
 
 When an action needs a target, **Select Target** opens. Pick one enemy or ally, or **All Enemies** for an area attack. Area-only actions skip this step.
 
-While the AI works out the turn, you see "Processing action..." and your buttons are locked. They unlock when the turn finishes.
+While the AI resolves the turn, you see "Processing action..." and your buttons are locked. They unlock when the turn finishes.
 
 If it did not work: if the AI returns data the app cannot read, a **Combat Error** screen appears. Click **Close Encounter** to leave the fight safely, then start a new one.
 
