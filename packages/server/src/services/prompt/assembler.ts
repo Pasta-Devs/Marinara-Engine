@@ -836,6 +836,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
 
   const historySplit = planHistorySplit(sectionOrder, sectionMap, groupMap);
 
+  // Phase 1: Resolve sections in preset order
   const orderedSections: ResolvedSection[] = [];
   const depthSections: ResolvedSection[] = [];
   let lorebookDepthEntriesCount = 0;

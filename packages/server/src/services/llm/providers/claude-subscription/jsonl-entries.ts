@@ -407,6 +407,8 @@ function moveHistoryCloseToCurrent(history: ChatMessage[], current: ChatMessage)
   return { ...current, content: `${close.trimStart()}\n${current.content ?? ""}` };
 }
 
+// Current-turn → SDK prompt message shape
+
 /**
  * Shape of `SDKUserMessage` from `@anthropic-ai/claude-agent-sdk` that the
  * SDK accepts when `prompt` is an AsyncIterable. Re-declared locally so this
