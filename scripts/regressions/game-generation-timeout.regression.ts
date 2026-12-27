@@ -586,7 +586,7 @@ try {
     type: "error",
     status: 422,
     data: {
-      error: "The model could not write a setting kit that holds together.",
+      error: "The model could not write a valid setting kit.",
       issues: ["kit: The reply was not JSON"],
     },
   });

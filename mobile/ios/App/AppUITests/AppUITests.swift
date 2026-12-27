@@ -660,6 +660,7 @@ final class IPhoneTests: QCTestCase {
             try waitFor("the page behind the login") { try enginePage(gate, path: "/") }
             try waitFor("the bar to go", timeout: 15) { !host.exists && !cancel.exists }
             XCTAssertEqual(try state()["engineTop"] as? Double, 0, "the page has the whole screen")
+            XCTAssertEqual(try state()["fraudWarning"] as? Bool, false, "no lookup may hold a file")
         }
         func logIn(_ to: String) throws {
             try js(
@@ -694,6 +695,7 @@ final class IPhoneTests: QCTestCase {
             XCTAssertGreaterThanOrEqual(Double(cancel.frame.minY), safeTop, "the bar keeps clear of the status bar")
             XCTAssertLessThanOrEqual(Double(cancel.frame.maxY), pageTop, "the page starts below the bar")
             XCTAssertGreaterThanOrEqual(cancel.frame.height, 44)
+            XCTAssertEqual(now["fraudWarning"] as? Bool, true, "a page of a sign-in is another site's")
             shot("18-sign-in-bar")
         }
 

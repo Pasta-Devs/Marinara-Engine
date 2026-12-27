@@ -537,10 +537,13 @@ try {
   {
     const base = { turnNumber: 2, gameActiveState: "exploration" as const, partyNames: [], playerName: "Mira" };
     const reminder = buildGmFormatReminder({ ...base, ruleset: gravewatch });
-    assert.match(reminder, /Or name a step with difficulty="Label" in place of dc\. A step's target is the one/);
     assert.match(
       reminder,
-      /Add explode="N" to make dice showing N or more roll one more die on this check, from 8 to 10; without it dice showing 10 or more do\./,
+      /Instead of dc, you can name a difficulty step with difficulty="Label"\. If a difficulty step lists a target/,
+    );
+    assert.match(
+      reminder,
+      /Add explode="N" \(from 8 to 10\) to make dice showing N or more roll one more die on this check\. Without explode, dice showing 10 or more do that\./,
     );
     assert.doesNotMatch(reminder, /double="N"/, "Gravewatch does not double");
     assert.match(reminder, /On an ability check, with= adds a second ability's dice: skill="Sinew" with="Nerve"\./);
@@ -568,16 +571,19 @@ try {
         doc.catalogs[0].entries = doc.catalogs[0].entries.filter((entry: any) => entry.id !== "grave-sight");
       }),
     });
-    assert.match(glitchy, /from 9 to 10; without it none do\./);
-    assert.match(glitchy, /complication="true" kept its result/);
+    assert.match(
+      glitchy,
+      /\(from 9 to 10\) to make dice showing N or more roll one more die on this check\. Without explode, no dice do that\./,
+    );
+    assert.match(glitchy, /complication="true" still has its result/);
     assert.match(asked, /difficulty="Label"/);
 
     const summed = buildGmFormatReminder({ ...base, ruleset: ember });
     assert.match(
       summed,
-      /Difficulty: Easy 6, Risky 8, Hard 10, Desperate 12\. Or name a step with difficulty="Label" in place of dc\./,
+      /Difficulty: Easy 6, Risky 8, Hard 10, Desperate 12\. Instead of dc, you can name a difficulty step with difficulty="Label"\./,
     );
-    assert.doesNotMatch(summed, /A step's target/);
+    assert.doesNotMatch(summed, /If a difficulty step lists a target/);
   }
 
   // ── The one-request branch arm reads a named difficulty once the sheet is loaded ──

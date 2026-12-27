@@ -594,7 +594,7 @@ const scimitar = (state: RulesetEncounterState, target = "brenna", ...faces: num
   const held = scimitar(state, "brenna", 16);
   assert.equal(
     rulesetCombatEventLine(firstOf(held.events, "window"), names, t),
-    "Snag hits Brenna with Scimitar: 20 against Armor Class 18. Brenna may answer.",
+    "Snag hits Brenna with Scimitar: 20 against Armor Class 18. Brenna can react.",
   );
   const shielded = answer(held.state, "brenna", "Shield");
   assert.equal(

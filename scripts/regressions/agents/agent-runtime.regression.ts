@@ -349,6 +349,119 @@ const cutOffTracker = await executeAgent(
 );
 assert.equal(cutOffTracker.success, true, "other structured agents keep recovering cut-off JSON");
 
+// #11779: JSON repair closes a cut-off lorebook answer the same way. The half-written entry was saved to the book and
+// went into every later prompt, and the run counted as successful, so the next one started after it.
+type ScriptedReply = Partial<Pick<ChatCompletionResult, "content" | "finishReason" | "toolCalls">>;
+class ScriptedProvider extends RecordingProvider {
+  constructor(private readonly replies: ScriptedReply[]) {
+    super();
+  }
+
+  override async chatComplete(messages: ChatMessage[], options: ChatOptions): Promise<ChatCompletionResult> {
+    const reply = this.replies[this.calls];
+    assert.ok(reply, `unexpected model call ${this.calls + 1}`);
+    return { ...(await super.chatComplete(messages, options)), ...reply };
+  }
+}
+const lorebookUpdate = {
+  updates: [
+    { action: "create", entryName: "River Ford", content: "Shallow in summer.", keys: ["ford"] },
+    { action: "create", entryName: "Old Mill", content: "Burned down on the third night.", keys: ["mill"] },
+  ],
+};
+const cutOffAfter = (json: string, text: string) => json.slice(0, json.indexOf(text) + text.length);
+const cutOffLorebookUpdate = cutOffAfter(JSON.stringify(lorebookUpdate), "Burned down on");
+const customLorebookAgent = { ...makeAgent("custom-lorebook", "lorebook_update"), isCustomAgent: true };
+const assertLorebookCutOffRefused = (result: AgentResult, label: string) => {
+  assert.equal(result.success, false, `${label}: a cut-off lorebook update must not be saved`);
+  assert.match(result.error ?? "", /nothing from it was saved to the lorebook/u, `${label}: the failure says so`);
+  assert.match(result.error ?? "", /max tokens/u, `${label}: the failure says how to fix it`);
+};
+const lookUpCall = { id: "look-up-1", type: "function" as const, function: { name: "look_up", arguments: "{}" } };
+const lookUpTools = {
+  tools: [{ type: "function" as const, function: { name: "look_up", description: "look up", parameters: {} } }],
+  executeToolCall: async () => JSON.stringify({ found: "nothing" }),
+};
+for (const agent of [makeAgent("lorebook-keeper", "lorebook_update"), customLorebookAgent]) {
+  const cutOffReply = { content: cutOffLorebookUpdate, finishReason: "length" };
+  const single = new ScriptedProvider([cutOffReply]);
+  assertLorebookCutOffRefused(await executeAgent(agent, context, single, "agent-model"), agent.type);
+  assert.equal(single.calls, 1, `${agent.type}: a refused answer is not asked for again here`);
+  assertLorebookCutOffRefused(
+    await executeAgent(
+      agent,
+      context,
+      new ScriptedProvider([{ content: "Let me think.", finishReason: "length" }, cutOffReply]),
+      "agent-model",
+    ),
+    `${agent.type}, JSON retry`,
+  );
+  const toolRound = { content: "", toolCalls: [lookUpCall], finishReason: "tool_calls" };
+  assertLorebookCutOffRefused(
+    await executeAgent(agent, context, new ScriptedProvider([toolRound, cutOffReply]), "agent-model", lookUpTools),
+    `${agent.type}, tool loop`,
+  );
+  assertLorebookCutOffRefused(
+    await executeAgent(
+      { ...agent, settings: { ...agent.settings, toolRounds: 1 } },
+      context,
+      new ScriptedProvider([toolRound, cutOffReply]),
+      "agent-model",
+      lookUpTools,
+    ),
+    `${agent.type}, answer after the last tool round`,
+  );
+
+  const finished = await executeAgent(
+    agent,
+    context,
+    new RecordingProvider(JSON.stringify(lorebookUpdate)),
+    "agent-model",
+  );
+  assert.equal(finished.success, true, `${agent.type}: a finished lorebook update is still saved`);
+  assert.deepEqual(finished.data, lorebookUpdate);
+}
+
+// In a shared request the lorebook agent runs again alone, with its own output budget; the others keep their results.
+const lorebookBatchAgents = [makeAgent("world-state", "game_state_update"), customLorebookAgent];
+const batchReply = JSON.stringify({ "world-state": { weather: "rain" }, "custom-lorebook": lorebookUpdate });
+const lorebookLastCutOff = cutOffAfter(batchReply, "Burned down on");
+const lorebookWholeBeforeCut = cutOffAfter(
+  JSON.stringify({ "custom-lorebook": lorebookUpdate, "world-state": { weather: "rain", location: "Old Mill" } }),
+  '"weather":"rain"',
+);
+const runLorebookBatch = async (replies: ScriptedReply[]) => {
+  const provider = new ScriptedProvider(replies);
+  const results = await executeAgentBatch(lorebookBatchAgents, context, provider, "agent-model");
+  assert.equal(provider.calls, replies.length, "every scripted reply is asked for, and no other");
+  assert.equal(results.length, 2, "each agent has one result");
+  const tracker = results.find((result) => result.agentType === "world-state")!;
+  assert.equal(tracker.success, true, "the batch's other agent keeps its result");
+  assert.deepEqual(tracker.data, { weather: "rain" });
+  return { provider, lorebook: results.find((result) => result.agentType === "custom-lorebook")! };
+};
+for (const cutOffBatch of [lorebookLastCutOff, lorebookWholeBeforeCut]) {
+  const { provider, lorebook } = await runLorebookBatch([
+    { content: cutOffBatch, finishReason: "length" },
+    { content: JSON.stringify(lorebookUpdate) },
+  ]);
+  assert.equal(lorebook.success, true, "the lorebook agent's own answer is used");
+  assert.deepEqual(lorebook.data, lorebookUpdate);
+  assert.deepEqual(
+    provider.options.map((options) => options.maxTokens),
+    [1024, 512],
+    "the second call asks for the lorebook agent alone, with its own max tokens",
+  );
+}
+const cutOffTwice = await runLorebookBatch([
+  { content: lorebookLastCutOff, finishReason: "length" },
+  { content: cutOffLorebookUpdate, finishReason: "length" },
+]);
+assertLorebookCutOffRefused(cutOffTwice.lorebook, "batch, then alone");
+const finishedBatch = await runLorebookBatch([{ content: batchReply }]);
+assert.equal(finishedBatch.lorebook.success, true, "a finished batch needs no second call");
+assert.deepEqual(finishedBatch.lorebook.data, lorebookUpdate);
+
 // Inventory replacement is destructive: incomplete JSON and malformed rows
 // must fail before the same patch helper used by generation/retry can save them.
 const inventoryAgent = makeAgent("inventory-tracker", "inventory_tracker_update");

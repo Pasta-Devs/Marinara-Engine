@@ -513,14 +513,14 @@ try {
           doc.resolution.spend[0].perCheck = perCheck;
         }),
       });
-    assert.match(reminder({ livePool: "resolve" }), /up to as many times per check as the Resolve left\./);
+    assert.match(reminder({ livePool: "resolve" }), /up to as many times per check as the remaining Resolve\./);
     assert.match(
       reminder({ liveTrack: "harm", read: "remaining" }),
-      /up to as many times per check as the room left on Harm\./,
+      /up to as many times per check as the remaining space on Harm\./,
     );
     assert.match(
       reminder({ listSum: { list: "charms", column: "weight" } }),
-      /up to as many times per check as the Weight of the sheet's Charms added up\./,
+      /up to as many times per check as the total Weight of the rows in the sheet's Charms\./,
     );
   }
 

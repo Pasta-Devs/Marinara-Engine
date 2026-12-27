@@ -33,16 +33,16 @@ The Character Editor replaces the chat area with a full-page workspace. A side p
 | **Their world** | **Lorebook**, **Game stats** |
 | **Behind the scenes** | **Prompts & scripts**, **Card details** |
 
-The header holds the parts you use most:
+The header contains the controls you use most:
 
 - The **Back** arrow, the avatar tile, a name field, and a title or comment field for a short label such as `Modern AU version`. A line below shows the creator and version.
 - **Save**. It is off until you change something. While it works, it reads **Uploading…** (an avatar is uploading), **Embedding…** (a lorebook is being added to the card) or **Saving…**.
 - The **Favorite** star.
-- The **…** (**More actions**) menu, which holds:
+- The **…** (**More actions**) menu, which contains:
   - **Ask Professor Mari**, which asks Professor Mari about this card.
   - **Export character**. See [Importing and Exporting Character Cards](import-export.md).
   - **Update from card file…** and, for a card from the Card Browser, **Check for update**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
-  - **Move to Personas**, which files this same card under your personas. See [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
+  - **Move to Personas**, which moves this card to your personas. See [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona**, which copies this card into a new persona. See [Personas](personas.md).
   - **Duplicate character**.
   - **Delete character**.
@@ -66,13 +66,13 @@ The parts below cover the other sections, plus avatars and version history.
 
 ## Basics
 
-The **Basics** section holds the avatar and the details that name and sort a card. Most are not sent to the AI.
+The **Basics** section contains the avatar and the details that name and sort a card. Most are not sent to the AI.
 
 - The avatar, with its crop tool. See [Add an avatar](#add-an-avatar).
 - **Name**. The display name. It is `{{char}}` in prompts, a placeholder that Marinara replaces with the character's name.
 - **Creator**. Who made the card, for credit when you share it.
 - **Title / comment**. A short label such as `Modern AU version`, shown under the name.
-- **Other names**. Nicknames, full names or titles the character also goes by, such as `Clark Kent, Kal-El, Mr. Kent`. Type several separated by commas and press <kbd>Enter</kbd> or click **Add**. Roleplay chats can paint them in the name color, and the Character Tracker links a character it tracks under one of these names to the card. See [Character Colors](colors-and-stats.md#the-three-colors).
+- **Other names**. Nicknames, full names or titles the character also goes by, such as `Clark Kent, Kal-El, Mr. Kent`. Type several separated by commas and press <kbd>Enter</kbd> or click **Add**. Roleplay chats can show them in the name color, and the Character Tracker links a character it tracks under one of these names to the card. See [Character Colors](colors-and-stats.md#the-three-colors).
 - **Tags**. Type tags in the add-tag field and press <kbd>Enter</kbd> or click **Add**. Separate several tags with commas. The field suggests tags your library already uses, most used first. Remove one tag with its X, or all of them with **Remove All**.
 - **Talkativeness**. A slider from 0 to 100 percent. It sets how often this character speaks in group chats. The default is 50 percent.
 
@@ -80,7 +80,7 @@ The **Basics** section holds the avatar and the details that name and sort a car
 
 ## Personality & story
 
-The **Personality & story** section holds the fields that define how the model sees and plays the character. Each field has a live character counter.
+The **Personality & story** section contains the fields that define how the model sees and plays the character. Each field has a live character counter.
 
 | Field | What to write | Sent to the AI |
 | --- | --- | --- |
@@ -95,9 +95,9 @@ The **Personality & story** section holds the fields that define how the model s
 
 ## Appearance
 
-The **Appearance** section holds the **Appearance** field (looks, clothing, visual details), which is sent to the AI and also seeds an AI avatar prompt, and the [Wardrobe](#dress-a-character-with-the-wardrobe).
+The **Appearance** section contains the **Appearance** field (looks, clothing, visual details) and the [Wardrobe](#dress-a-character-with-the-wardrobe). The field is sent to the AI and is also used to fill in the AI avatar prompt.
 
-**Appearance** has two tabs, **Prose** and **Image tags**. **Prose** is the appearance text itself. **Image tags** holds short tags for image prompts, such as a LoRA trigger word (a keyword that switches on a custom image style). Typing tags ticks **Use for image prompts**, and a dot on the tab shows they are in use. While it is ticked and the tags are filled, image prompts use those tags exactly as written, with the prose kept as background. Untick it to keep the tags without using them: image prompts then fall back to **Prose**. An AI avatar prompt is seeded from the tags too. The narrator always sees the **Prose** text. The **Images** section links here with **Go to Appearance**. The **Image tags** tab has its own wand. See [Image tags from the wand](#image-tags-from-the-wand).
+**Appearance** has two tabs, **Prose** and **Image tags**. **Prose** is the appearance text itself. **Image tags** contains short tags for image prompts, such as a LoRA trigger word (a keyword that switches on a custom image style). Typing tags ticks **Use for image prompts**, and a dot on the tab shows they are in use. While it is ticked and the box has tags, image prompts use those tags exactly as written, and the prose is included only as background information. Untick it to keep the tags without using them: image prompts then fall back to **Prose**. The AI avatar prompt is also filled in from the tags. The narrator always sees the **Prose** text. The **Images** section links here with **Go to Appearance**. The **Image tags** tab has its own wand. See [Image tags from the wand](#image-tags-from-the-wand).
 
 Under the tags, **Negative tags** lists what the character must never be drawn with, such as `bangs` for a character whose long hair keeps getting a fringe. They share **Use for image prompts**: typing them ticks it too. With the tags above left empty, image prompts still use **Prose**, plus the negative tags. Where they go depends on the picture:
 
@@ -190,9 +190,9 @@ The picture size comes from the **Portraits** image size in the image-generation
 
 ## Voice
 
-The **Voice** section sets how the character sounds when Text to Speech reads it aloud.
+The **Voice** section sets how the character sounds when Text to Speech reads the character's messages aloud.
 
-- **Voice**. The voice for this character. A change saves right away, without **Save**. It is the same setting as this character's row in the **Voice** job settings in **Connections**. Leave it empty to use the default voice. When a card with a matching name has a voice, such as the original of an AU copy, the empty field names that voice, because this card uses it too.
+- **Voice**. The voice for this character. A change saves right away, without **Save**. It is the same setting as this character's row in the **Voice** job settings in **Connections**. Leave it empty to use the default voice. If another card with a matching name has a voice (for example, this card is an alternate-universe (AU) copy of it), the empty field shows that voice's name, because this card uses it too.
 - **Preview**. Plays a short line in that voice. The line says the character's name, or the **Phonetic name** when one is set.
 - **Phonetic name**. An optional spelling used only to fix pronunciation. It is part of the card, so click **Save** to keep it.
 
@@ -202,13 +202,13 @@ If Text to Speech is off, or every character shares one voice, a short note repl
 
 ## Prompts & scripts
 
-The **Prompts & scripts** section holds prompt controls. Leave them empty for a normal character. They apply in Conversation, Roleplay and Game modes. A Conversation or Game preset changes the surrounding prompt but does not turn off the character's Post-History Instructions or Depth Prompt.
+The **Prompts & scripts** section contains prompt controls. Leave them empty for a normal character. They apply in Conversation, Roleplay and Game modes. A Conversation or Game preset changes the surrounding prompt but does not turn off the character's Post-History Instructions or Depth Prompt.
 
 - **System Prompt**. Character-specific instructions added through the active preset's character block, Conversation character context, or Game character card. It does not replace the chat's main system prompt.
 - **Post-History Instructions**. Text placed after the chat history, right before the AI writes, such as "Stay in character".
 - **Depth Prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System.
 
-The **Regex Scripts** section holds find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
+The **Regex Scripts** section contains find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
 
 ## Use an alternative field in selected chats
 
@@ -237,11 +237,11 @@ To remove an alternative, click its trash button, confirm **Delete**, then **Sav
 
 ## Dress a character with the wardrobe
 
-The **Wardrobe** sits under the **Appearance** field, in the **Appearance** section. It holds outfits, which add to Appearance, and transformations, which replace it, so a chat can change a character's look without copying the whole card. Pick what a character wears in **Chat Settings → Wardrobe**. See [Wardrobe: Outfits and Transformations](wardrobe.md).
+The **Wardrobe** sits under the **Appearance** field, in the **Appearance** section. It contains outfits, which add to Appearance, and transformations, which replace it, so a chat can change a character's look without copying the whole card. Pick what a character wears in **Chat Settings → Wardrobe**. See [Wardrobe: Outfits and Transformations](wardrobe.md).
 
 ## Card details
 
-The **Card details** section holds what you need to track and share a card. None of it is sent to the AI.
+The **Card details** section contains the information you use to keep track of a card and share it. None of it is sent to the AI.
 
 - **Character ID**. Read-only. It appears after the card is saved. Click **Copy** to copy it.
 - **Version**. A version number you set, such as `1.0`. The **Automatic versioning** switch next to it keeps earlier versions and raises this number when the card changes. Ordinary saves add a snapshot to version history only while this switch is on.

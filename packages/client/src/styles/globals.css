@@ -6279,6 +6279,15 @@ strong {
   transform: translate3d(100%, 0, 0);
 }
 
+/* #11698: the chat list keeps running in a closed sidebar and behind another panel, where the sign of a chat that is
+   being answered turned out of sight for the whole reply: about 6% of a core without hardware acceleration. AppShell
+   marks what nobody can see there inert, and that holds its loops until it shows again. */
+:is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *,
+:is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *::before,
+:is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *::after {
+  animation-play-state: paused !important;
+}
+
 /* #10021: a panel pulled by its header lifts out of the sidebar like a card, over the top bar, and its place shows as
    an empty socket (the sidebar has no surface of its own: its panel paints it). */
 .mari-shell-panel-slot:has(> [data-snap-float-pulling]) {
@@ -7334,6 +7343,40 @@ strong {
   animation: mari-writing-caret 1s steps(1, end) infinite;
 }
 
+/* The three dots shown until a reply's first words (PendingTypingDots). Their resting look, 45, 65 and 85 percent,
+   moves along the row in three steps, so it draws two frames a second like the caret above (a smooth fade draws every
+   frame). It is the only motion a phone shows during the wait, so the lists that freeze loops there and while a reply
+   generates leave it out, and so does the idle rest: the wait can outlast 30 seconds without input.
+   :where() keeps a card's own .mari-typing-dots rules ahead. */
+@keyframes mari-waiting-dots {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  33.33% {
+    opacity: 0.85;
+  }
+  66.66% {
+    opacity: 0.65;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(html:not([data-marinara-reduced-effects="true"], [data-marinara-effects-paused="true"]))
+    .mari-pending-typing-dots:where(:not([data-still]))
+    > span {
+    animation: mari-waiting-dots 1.5s step-end infinite;
+  }
+
+  .mari-pending-typing-dots > span:nth-child(2) {
+    animation-delay: -1s;
+  }
+
+  .mari-pending-typing-dots > span:nth-child(3) {
+    animation-delay: -0.5s;
+  }
+}
+
 /* Phones reserve continuous compositing for meaningful live content.
    Loading and progress animations remain active. */
 @media (hover: none) and (pointer: coarse) {
@@ -8196,6 +8239,21 @@ strong {
   }
 }
 
+/* What a surface at the bottom of the screen keeps free: the system bar, then room above it. Add it to the
+   surface's bottom padding, or use it as the distance from the edge. Without a bar it is 0. */
+:root {
+  --mari-bottom-room: 0.75rem;
+  --mari-bottom-clearance: calc(
+    var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)) +
+      min(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), var(--mari-bottom-room))
+  );
+}
+
+/* The iPhone's own inset already leaves room above the home indicator. */
+html[data-mari-ios-webkit] {
+  --mari-bottom-room: 0px;
+}
+
 /* The left and right safe areas: where the camera sits on a phone turned sideways. env() is read here
    only (mobile-safe-area-inset regression); everything that keeps out of them reads these, so a test
    can stand in a notch by setting them on <html>. */
@@ -8663,8 +8721,8 @@ strong {
   }
 
   .chat-input-container {
-    padding: 0.25em 2% max(0.5em, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom))) !important;
-    scroll-margin-bottom: max(4.5rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    padding: 0.25em 2% max(0.5em, var(--mari-bottom-clearance)) !important;
+    scroll-margin-bottom: max(4.5rem, var(--mari-bottom-clearance));
   }
   html[data-mari-software-keyboard-open] .chat-input-container {
     padding-top: 0 !important;
@@ -9749,30 +9807,24 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 }
 
 .mari-conversation-call-mini {
-  bottom: max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.75rem);
+  bottom: max(var(--mari-bottom-clearance), 0.75rem);
   left: max(var(--mari-safe-area-inset-left), 0.75rem);
   transition: bottom 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root[data-professor-mari-floating="true"] .mari-conversation-call-mini {
-  bottom: calc(
-    max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.75rem) + min(32rem, calc(100vh - 5rem)) +
-      0.75rem
-  );
+  bottom: calc(max(var(--mari-bottom-clearance), 0.75rem) + min(32rem, calc(100vh - 5rem)) + 0.75rem);
 }
 
 @supports (height: 100dvh) {
   :root[data-professor-mari-floating="true"] .mari-conversation-call-mini {
-    bottom: calc(
-      max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.75rem) + min(32rem, calc(100dvh - 5rem)) +
-        0.75rem
-    );
+    bottom: calc(max(var(--mari-bottom-clearance), 0.75rem) + min(32rem, calc(100dvh - 5rem)) + 0.75rem);
   }
 }
 
 @media (max-width: 639px) {
   :root[data-professor-mari-floating="true"] .mari-conversation-call-mini {
-    bottom: calc(max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.75rem) + 4rem);
+    bottom: calc(max(var(--mari-bottom-clearance), 0.75rem) + 4rem);
   }
 }
 

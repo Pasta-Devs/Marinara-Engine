@@ -164,19 +164,19 @@ try {
     ]) {
       assert.match(refusal(notOne), /not a ruleset package/, JSON.stringify(notOne).slice(0, 40));
     }
-    assert.match(refusal({ ...good, version: 2 }), /of version 2; this Engine reads version 1/);
-    assert.match(refusal({ ...good, client: "alert(1)" }), /format, version, manifest and files, and nothing else/);
+    assert.match(refusal({ ...good, version: 2 }), /is version 2, but this Engine reads version 1/);
+    assert.match(refusal({ ...good, client: "alert(1)" }), /can only contain its format, version, manifest and files/);
     const { files: _files, ...noFiles } = good;
-    assert.match(refusal(noFiles), /and nothing else/);
-    assert.match(refusal({ ...good, files: ["ruleset.json"] }), /not a list of named documents/);
-    assert.match(refusal({ ...good, files: "UEsDBA==" }), /not a list of named documents/);
+    assert.match(refusal(noFiles), /can only contain its format/);
+    assert.match(refusal({ ...good, files: ["ruleset.json"] }), /must be a list of named documents/);
+    assert.match(refusal({ ...good, files: "UEsDBA==" }), /must be a list of named documents/);
     const many = fileOf(
       packageDocs(),
       undefined,
       // Its ruleset, 12 catalogs and 40 translations (1.811) at most.
       Object.fromEntries(Array.from({ length: 52 }, (_, n) => [`catalogs/c${n}.json`, "e30="])),
     );
-    assert.match(refusal(many), /54 files; a ruleset package has at most 53/);
+    assert.match(refusal(many), /54 files; a ruleset package can have at most 53/);
     for (const name of [
       "manifest.json",
       "payload.js",
@@ -194,7 +194,7 @@ try {
     ]) {
       assert.match(
         refusal(fileOf(packageDocs(), undefined, { [name]: "e30=" })),
-        /is not a file a ruleset package has/,
+        /is not a file that a ruleset package can contain/,
         name,
       );
     }
@@ -209,11 +209,11 @@ try {
     // Every file is capped by its kind before a byte of it is decoded.
     assert.match(
       refusal(withDocument(`catalogs/${firstCatalog.id}.json`, Buffer.alloc(RULESET_CATALOG_MAX_BYTES + 1, 0x20))),
-      /over its 2097152-byte limit/,
+      /larger than its 2097152-byte limit/,
     );
     assert.match(
       refusal(withDocument("ruleset.json", Buffer.alloc(RULESET_MAX_BYTES + 1, 0x20))),
-      /over its 524288-byte limit/,
+      /larger than its 524288-byte limit/,
     );
     // The earlier limits (256 KiB and 1 MiB) still hold below 1.340; game-ruleset-caps checks that gate.
     assert.equal(RULESET_EARLIER_MAX_BYTES, 256 * 1024);
@@ -222,7 +222,7 @@ try {
     // The manifest is its own key, held to its size and its shape before anything reads it.
     assert.match(
       refusal({ ...good, manifest: { ...good.manifest, description: "x".repeat(70_000) } }),
-      /The manifest is over its 65536-byte limit/,
+      /The manifest is larger than its 65536-byte limit/,
     );
     let deepManifest: unknown = [];
     for (let depth = 0; depth < 5000; depth++) deepManifest = [deepManifest];
@@ -257,53 +257,53 @@ try {
     const manifestRefusal = (edit: (manifest: Manifest) => void) => refusal(fileOf(packageDocs(), edit));
     assert.match(
       manifestRefusal((m) => (m.kind = ["ruleset", "agent"])),
-      /of the kind ruleset alone/,
+      /the only kind of a ruleset package can be "ruleset"/,
     );
     assert.match(
       manifestRefusal((m) => (m.entrypoints = { client: "client.js" })),
-      /no entrypoints \(no code\)/,
+      /cannot have entrypoints \(code\)/,
     );
     assert.match(
       manifestRefusal((m) => (m.permissions = ["routes"])),
-      /asks for no permissions/,
+      /cannot ask for permissions/,
     );
     assert.match(
       manifestRefusal((m) => (m.localizations = { fr: { name: "x" } })),
-      /no localizations/,
+      /cannot have localizations/,
     );
     assert.match(
       manifestRefusal((m) => (m.restartRequired = true)),
-      /needs no restart/,
+      /cannot require a restart/,
     );
     assert.match(
       manifestRefusal((m) => (m.contributions.slots = ["chat-settings"])),
-      /contributes its assets and nothing else/,
+      /can only contribute assets/,
     );
     assert.match(
       manifestRefusal((m) => m.contributions.assets.paths.pop()),
-      /its assets are not/,
+      /listed assets do not match/,
     );
     assert.match(
       manifestRefusal((m) => (m.files[0].sha256 = "0".repeat(64))),
-      /is not the file it lists/,
+      /does not match the size and hash/,
     );
     assert.match(
       manifestRefusal((m) => m.files.pop()),
-      /its files are not|must be listed in the package file manifest/,
+      /listed files do not match|must be listed in the package file manifest/,
     );
     assert.match(
       manifestRefusal((m) => (m.id = "Not An Id")),
       /manifest id/,
     );
     const { manifest: _manifest, ...noManifest } = good;
-    assert.match(refusal(noManifest), /and nothing else/);
+    assert.match(refusal(noManifest), /can only contain its format/);
     assert.match(refusal({ ...good, manifest: null }), /^manifest/);
 
     // ── The ruleset and its catalogs, read strictly, and nothing more than a ruleset ──
     assert.match(refusal(fileOf(packageDocs((docs) => delete docs.ruleset.sheet))), /ruleset.json/);
     assert.match(
       refusal(fileOf(packageDocs((docs) => (docs.ruleset.combat = { $comment: "x".repeat(2001) })))),
-      /^ruleset\.json combat\.\$comment: a \$comment is a note of at most 2000/,
+      /^ruleset\.json combat\.\$comment: a \$comment can be at most 2000/,
     );
     // A note as long as the cap reads, and every example the docs ship travels as a package (their
     // notes run to 878 characters; 5e-2014's to 1,016).
@@ -316,7 +316,7 @@ try {
     }
     assert.match(
       refusal(fileOf(packageDocs((docs) => (docs.ruleset.$schema = "https://evil.example/s.json")))),
-      /\$schema may only name/,
+      /\$schema can only name/,
     );
     assert.equal(
       readRulesetPackageFile(
@@ -343,7 +343,7 @@ try {
       refusal(
         fileOf(packageDocs((docs) => (docs.catalogs.extra = { schemaVersion: 1, catalog: "extra", entries: [] }))),
       ),
-      /not a catalog the ruleset names/,
+      /not a catalog that the ruleset lists/,
     );
     assert.match(refusal(fileOf(packageDocs((docs) => delete docs.catalogs[firstCatalog.id]))), /no catalogs\//);
     // Nesting deeper than a ruleset is, and a list longer than any it has: refused before the schema
@@ -725,7 +725,7 @@ try {
     assert.equal(await storedCatalogs(), 0, "a dry run keeps nothing");
     const bad = await importFile(fileOf(packageDocs(), (m) => (m.entrypoints = { server: "x.js" })));
     assert.equal(bad.statusCode, 400);
-    assert.match(bad.json().error, /no entrypoints/);
+    assert.match(bad.json().error, /cannot have entrypoints/);
     const added = await importFile(good);
     assert.equal(added.statusCode, 200, added.body);
     assert.equal(added.json().status, "added");

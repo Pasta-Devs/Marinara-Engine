@@ -61,7 +61,7 @@ export function ImportLorebookModal({ open, onClose }: Props) {
           nextResults.push({
             filename: file.name,
             success: true,
-            message: localizeUi("ui.modals.importlorebook.imported"),
+            message: localizeUi("ui.modals.importcharactermodal.importedName", { name }),
           });
           continue;
         }
@@ -90,16 +90,21 @@ export function ImportLorebookModal({ open, onClose }: Props) {
         const data = await api.post<{
           success: boolean;
           error?: string;
+          name?: string;
           entriesImported?: number;
           notes?: LorebookImportNote[];
         }>(endpoint, payload);
-        const lines = data.success ? describeLorebookImport(data, localizeUi) : [];
         nextResults.push({
           filename: file.name,
           success: data.success,
           message: data.success
-            ? lines.join(" ") || localizeUi("ui.modals.importlorebook.imported")
+            ? localizeUi("ui.modals.importcharactermodal.importedName", {
+                name: data.name || file.name.replace(/\.json$/i, ""),
+              })
             : (data.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+          ...(data.success ? { details: describeLorebookImport(data, localizeUi) } : {}),
+          // Entries moved to the closest place are worth reading before the sheet goes.
+          partial: Boolean(data.notes?.length),
         });
       } catch (error) {
         nextResults.push({

@@ -431,7 +431,7 @@ try {
   assert.doesNotMatch(reminder, /upgradeOwn=/);
   const english = JSON.parse(read("../../../packages/client/src/localization/locales/en.json"));
   const summary = rulesetRulesSummary(definition, ((key: string) => english[key] ?? key) as any).join(" ");
-  assert.match(summary, /upgrading the smaller/);
+  assert.match(summary, /upgrades as many dice as the smaller/);
   assert.match(summary, /opposing dice/);
   const manifest = (minor: number) => ({
     schemaVersion: 2,

@@ -23,7 +23,7 @@ Pinned by default:
 
 1. Open **More actions** on any message.
 2. Tap the pin beside an action to keep it on the toolbar, or tap a filled pin to move it back into More.
-3. Drag the grip beside a pinned action to change its place, or focus the grip and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>.
+3. Drag the grip beside a pinned action to move it, or focus the grip and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>.
 
 Roleplay and Conversation keep their own choice. It applies to every chat in that mode and on every device. A pinned action that doesn't fit a message (no reasoning, no rewrite, Text to Speech off) is skipped on that message.
 
@@ -42,7 +42,7 @@ Roleplay and Conversation keep their own choice. It applies to every chat in tha
 | **Branch from here** | Copies the chat up to this message into a new branch. Not in scene chats. |
 | **Clone from here** | Copies a scene chat up to this message into a new Roleplay. Scene chats only. |
 | **Peek prompt** | Shows the exact prompt for this reply. Latest AI message only. |
-| **Stored guidance** | Shows the direction that steered this reply. Only for replies made with guidance or Impersonate. |
+| **Stored guidance** | Shows the direction that guided this reply. Only for replies made with guidance or Impersonate. |
 | **View model thoughts** | Opens the model's hidden reasoning. Only if the model returned reasoning. |
 | **Show original before rewrite** / **Show rewritten version** | Switches between the original and rewritten text when an agent (a helper that runs alongside replies) rewrote the message. |
 | **Mark as new start** | Roleplay only. Starts the model's memory of the chat at this message, when Advanced Memory (Marinara's long-term memory feature) is on. See [Advanced Memory Recall](../agents/advanced-memory.md). |
@@ -97,7 +97,7 @@ These three look alike and do different things.
 
 | Action | Result |
 | --- | --- |
-| **Regenerate** | A new swipe. The original is kept. On a touch screen the app first asks "Regenerate this message as a new swipe?". With guidance armed, the button reads **Regenerate (guided)**. |
+| **Regenerate** | A new swipe. The original is kept. On a touch screen the app first asks "Regenerate this message as a new swipe?". When **Use drafts to guide replies** is on and the message box has text, the button reads **Regenerate (guided)**. |
 | `/continue` | More text on the same message, with no new swipe. |
 | Empty **Send** | A fresh reply. |
 
@@ -121,7 +121,7 @@ Click **Hide from AI** to keep a message out of the prompt on later turns. The m
 
 In a Roleplay group chat, **Hide from AI** opens an avatar chooser. Pick the group avatar to hide the message from everyone, or pick one or more characters to hide it only from them. A crossed-eye marker on the message shows who cannot see it. In a one-character chat, the button hides or unhides directly.
 
-If you hide a message from one character, they still receive a whisper in it, but none of the rest. Hiding from everyone removes the whispers too. See [Whispers and secrets](../roleplay/commands.md#whispers-and-secrets).
+If you hide a message from one character and the message contains a whisper to them, they still receive the whisper but not the rest of the message. Hiding from everyone removes the whispers too. See [Whispers and secrets](../roleplay/commands.md#whispers-and-secrets).
 
 To hide a range, use `/hide` and `/unhide`. See [Slash Commands](slash-commands.md). Message numbers start at 1 at the first message.
 

@@ -668,9 +668,12 @@ try {
     );
     assert.match(reminder, /the engine rolls the pool from the character sheet and counts the successes/);
     assert.match(reminder, /Add who="Character Name" to roll for a party member/);
-    assert.match(reminder, /Add threshold="N" to move the per-die target, from 5 to 9; without it the target is 7\./);
-    assert.match(reminder, /Add bonus="\+N" or bonus="-N" to add or take dice for this check, from -3 to 3\./);
-    assert.match(reminder, /Add with="Ability" to roll a skill or save with another ability than its own\./);
+    assert.match(
+      reminder,
+      /Add threshold="N" to change the per-die target \(N from 5 to 9\)\. Without threshold, the target is 7\./,
+    );
+    assert.match(reminder, /Add bonus="\+N" or bonus="-N" to add or remove dice for this check, from -3 to 3\./);
+    assert.match(reminder, /Add with="Ability" to roll a skill or save with a different ability from its usual one\./);
     assert.doesNotMatch(reminder, /mode="advantage" or mode="disadvantage"/, "the kind has no advantage");
     assert.doesNotMatch(reminder, /the engine rolls \d+d\d+ and applies the character sheet/);
     assert.doesNotMatch(reminder, /request a d20 check only when uncertainty matters/);

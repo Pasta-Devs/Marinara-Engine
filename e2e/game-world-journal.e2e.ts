@@ -565,7 +565,7 @@ test("a world game's journal has a World tab with where the party is, its standi
     // One alliance while the party is unknown counts for half: on good terms, not yet trusted.
     await expect(page.getByText("On good terms", { exact: true })).toBeVisible();
     await expect(page.getByText(/mended the dikes/u)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "The past" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("world-tab.png") });
   } finally {
     await request.delete(`/api/chats/${chatId}`);
@@ -596,7 +596,7 @@ test("a game without a world can be given one from its World tab, only when the 
     await openJournal(page);
     // The World tab offers a world; nothing changes until the player takes it.
     await page.getByRole("button", { name: "World", exact: true }).click();
-    const open = page.getByRole("button", { name: "Make a world for this game", exact: true });
+    const open = page.getByRole("button", { name: "Generate a world for this game", exact: true });
     await expect(open).toBeVisible();
     const metaOf = async () => {
       const metadata = ((await (await request.get(`/api/chats/${chatId}`)).json()) as { metadata: unknown }).metadata;
@@ -605,10 +605,10 @@ test("a game without a world can be given one from its World tab, only when the 
     expect((await metaOf()).gameWorld).toBeUndefined();
     await open.click();
     await page.getByRole("button", { name: new RegExp(`^${kit.label}`) }).click();
-    await page.getByRole("checkbox", { name: /Make a world/ }).check();
+    await page.getByRole("checkbox", { name: /Generate a world/ }).check();
     await page.screenshot({ path: testInfo.outputPath("make-world.png") });
-    await page.getByRole("button", { name: "Give the game this world", exact: true }).click();
-    await expect(page.getByText("The game has a world now.")).toBeVisible();
+    await page.getByRole("button", { name: "Use this world", exact: true }).click();
+    await expect(page.getByText("World added to the game.")).toBeVisible();
     const meta = await metaOf();
     expect([meta.gameWorldKit.id, meta.gameWorld.generatorVersion]).toEqual([kit.id, WORLD_GENERATOR_VERSION]);
     // The World tab is the world's now.

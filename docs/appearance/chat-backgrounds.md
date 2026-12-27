@@ -113,7 +113,7 @@ At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
 
 | Setting | Saved |
 | --- | --- |
-| The background image you choose for a chat | With that chat on the server. It follows the chat to any device. |
+| The background image you choose for a chat | With that chat on the server. You see it on any device where you open the chat. |
 | Folders and their assignments | On the server, with the library. |
 | The default Roleplay background and **Background Blur** | With your app settings. They sync to other browsers and devices that use the same server. |
 
@@ -122,5 +122,5 @@ For the full sync model, see [How settings sync across devices](../settings/sett
 ## Related guides
 
 - [Roleplay Backgrounds](../roleplay/backgrounds.md): the Background agent that picks a backdrop each turn.
-- [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md): AI-generated scene backgrounds made from the Gallery. They also land in this library.
+- [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md): AI-generated scene backgrounds made from the Gallery. They are also saved to this library.
 - [Appearance Settings](appearance-settings.md): the full Appearance tab.

@@ -303,6 +303,7 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
                   <PendingTypingDots
                     label={localizeUi("ui.chat.conversationmessagebubble.stillTyping")}
                     dotClassName="bg-[var(--muted-foreground)]/60"
+                    still={!!streamingBubbleDraftContent}
                   />
                 </div>
               ) : diceRollReplacesMessageContent(message.role, extra.diceRollResult) ? (

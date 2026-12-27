@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
+import { importedEverything, notifyImported, useCloseIfOpen, type ImportedRow } from "../../lib/import-notice";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { Download, FileJson, Image, CheckCircle, XCircle, BookOpen, Scissors, RefreshCw } from "lucide-react";
@@ -42,10 +43,8 @@ interface Props {
   library?: "character" | "persona";
 }
 
-type ImportResultRow = {
+type ImportResultRow = ImportedRow & {
   filename: string;
-  success: boolean;
-  message: string;
   characterId?: string;
   name?: string;
   descriptionSplit?: DescriptionSplitResult;
@@ -141,6 +140,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [results, setResults] = useState<ImportResultRow[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  const inFlightRef = useRef(false);
+  const closeIfOpen = useCloseIfOpen(open, onClose);
   const [pendingLorebookChoice, setPendingLorebookChoice] = useState<{
     files: File[];
     previews: EmbeddedLorebookImportPreview[];
@@ -180,7 +181,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
     updatePlan?: CardUpdatePlan,
     knownInspections?: CharacterFileInspection[],
   ) => {
-    if (files.length === 0) return;
+    if (inFlightRef.current || files.length === 0) return;
+    inFlightRef.current = true;
     setStatus("loading");
     setResults([]);
     setPendingLorebookChoice(null);
@@ -336,6 +338,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         ...skippedFiles.map((file) => ({
           filename: file.name,
           success: true,
+          partial: true,
           message: localizeUi("ui.cardUpdate.skipped"),
         })),
       ];
@@ -410,6 +413,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
                 characterId: result.characterId,
                 name: result.name,
                 descriptionSplit: result.success ? result.descriptionSplit : undefined,
+                // A lorebook that failed, or a split description to look over.
+                partial: Boolean(result.lorebookError || result.descriptionSplit),
               });
             }
           } catch (error) {
@@ -536,9 +541,15 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         }
       }
 
-      setResults(nextResults);
       decisionImports.notify(nextResults, localizeUi);
-      setStatus("done");
+      if (importedEverything(nextResults)) {
+        reset();
+        closeIfOpen();
+        notifyImported(nextResults, localizeUi);
+      } else {
+        setResults(nextResults);
+        setStatus("done");
+      }
       // A single split card gets the same summary dialog as the editor's split button; a batch keeps
       // the per-row summary buttons instead of a queue of dialogs.
       const splitRows = nextResults.filter((result) => result.descriptionSplit);
@@ -566,6 +577,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         },
       ]);
       setStatus("done");
+    } finally {
+      inFlightRef.current = false;
     }
   };
 
@@ -616,25 +629,23 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
     setSplitDescription(false);
   };
 
+  const handleClose = () => {
+    if (inFlightRef.current) return;
+    reset();
+    onClose();
+  };
+
   return (
     <Modal
       closeButtonClassName="max-sm:hidden"
       open={open}
-      onClose={() => {
-        reset();
-        onClose();
-      }}
+      onClose={handleClose}
+      closeDisabled={status === "loading"}
       title={localizeUi(
         isPersona ? "ui.modals.importpersonamodal.importPersona" : "ui.modals.importcharactermodal.importCharacter",
       )}
       footer={
-        <button
-          onClick={() => {
-            reset();
-            onClose();
-          }}
-          className={SHEET_BUTTON_SECONDARY}
-        >
+        <button onClick={handleClose} disabled={status === "loading"} className={SHEET_BUTTON_SECONDARY}>
           {localizeUi("capabilities.actions.close")}
         </button>
       }

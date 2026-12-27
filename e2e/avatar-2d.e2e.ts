@@ -766,7 +766,9 @@ test("the mesh avatar setup imports a file and saves the look for a feeling @des
     config,
   );
   const panel = page.locator("[data-avatar-panel]");
-  await expect(panel.locator("[data-avatar-mesh-status]")).toHaveText("Ready. It has drawn mouth shapes for talking.");
+  await expect(panel.locator("[data-avatar-mesh-status]")).toHaveText(
+    "Ready. This model has drawn mouth shapes for talking.",
+  );
   await expect(panel.getByRole("button", { name: "Replace file" })).toBeVisible();
   await chooseOption(page, panel.locator("#avatar-feeling-relaxed"), "Shy");
   await expect.poll(() => saved.length).toBe(1);

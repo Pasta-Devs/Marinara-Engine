@@ -223,6 +223,8 @@ async function seed(old) {
 
 /** Fills an old install through its server's API: what allThere reads back. @param {string} origin */
 async function fill(origin) {
+  // As a version from before the first start's language screen saved them: the app must not ask an old install.
+  await api(origin, "/app-settings/ui", "PUT", { value: JSON.stringify({ hasCompletedOnboarding: true }) });
   const character = await api(origin, "/characters", "POST", { data: { name: "Smoke Alice", first_mes: "Hello." } });
   await api(origin, `/characters/${character.id}/avatar`, "POST", {
     avatar: `data:image/png;base64,${icon.toString("base64")}`,

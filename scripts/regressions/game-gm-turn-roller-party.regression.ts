@@ -75,7 +75,7 @@ const party = ["Isolde", "Hessa", "Brannoc", "Pip"];
     ...base,
     playerIsParty: true,
     rulesetSheetBlocks: [
-      `Hessa\nHit points 0/30${RULESET_SHEET_DEAD_MARK}; only what raises the dead brings them back.`,
+      `Hessa\nHit points 0/30${RULESET_SHEET_DEAD_MARK}; only magic or abilities that raise the dead can bring them back.`,
     ],
   } as ReminderContext);
   assert.match(withDead, /they direct the whole party \(Isolde[^)]*; Hessa is dead and does nothing until raised\)/);
@@ -121,19 +121,19 @@ const party = ["Isolde", "Hessa", "Brannoc", "Pip"];
     rulesetSheetBlocks: ["Isolde\nHealth 7/7"],
   } as ReminderContext);
   assert.match(rules, /Always add who="Character Name" naming the party member who rolls/);
-  assert.doesNotMatch(rules, /without it the player is checked/);
+  assert.doesNotMatch(rules, /without who, the check is rolled for the player/);
   const rulesWithPersona = buildGmFormatReminder({ ...base, ruleset: gravewatch.definition } as ReminderContext);
-  assert.match(rulesWithPersona, /without it the player is checked/);
+  assert.match(rulesWithPersona, /without who, the check is rolled for the player/);
 
   // ── Narrated harm reaches the sheet, and no uncertain attempt goes unchecked ──
   assert.match(
     rules,
     /Narration alone changes no sheet\. Every harm, healing or spent resource you narrate needs its command/,
   );
-  assert.match(rules, /a fall, a burn or a poison included/);
+  assert.match(rules, /including harm from a fall, a burn or a poison/);
   assert.match(
     rules,
-    /Its who is the one the narration names: whoever takes the harm or the healing, or whoever pays the resource, and the player only when that is the player\. Check it against the narration, not against whoever acted or spoke last\./,
+    /Set who to the character the narration names: the one who takes the harm or the healing, or who spends the resource\. Use the player only when that character is the player\. Check who against the narration, not against whoever acted or spoke last\./,
   );
   for (const reminder of [rules, withPersona]) {
     assert.match(reminder, /Never skip a check the action calls for\./);

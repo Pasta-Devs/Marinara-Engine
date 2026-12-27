@@ -172,14 +172,14 @@ test("the party enters the town it is in, walks across it, and the next turn tel
       await expect(controls).toHaveCount(0);
       await expect(page.locator("[data-chat-tools-menu-button]")).toBeFocused();
     };
-    await (await toolbarButton(page, "Show the scene")).click();
+    await (await toolbarButton(page, "Show scene")).click();
     await expect(page.getByRole("region", { name: "Town", exact: true })).toBeHidden();
     await expectControlsAfterSwitch();
     if (!phone) {
       await controls.getByRole("button", { name: "Pin window", exact: true }).click();
       await expect(controls).toHaveAttribute("data-pinned", "true");
     }
-    await (await toolbarButton(page, "Show the overworld")).click();
+    await (await toolbarButton(page, "Show overworld")).click();
     await expect(page.getByRole("region", { name: "Town", exact: true })).toBeVisible();
     await expectControlsAfterSwitch();
     if (!phone) await expect(controls).toHaveAttribute("data-pinned", "true");

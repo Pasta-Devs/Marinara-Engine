@@ -74,7 +74,7 @@ import {
   getMaxToolRounds,
   isDebugAgentsEnabled,
 } from "../../config/runtime-config.js";
-import { logger, logDebugOverride } from "../../lib/logger.js";
+import { logger } from "../../lib/logger.js";
 import { collectExternalLocalMusicTracks, normalizeExternalMusicFolder } from "../../platform/local-music-folder.js";
 import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
 import { failureLevel } from "../../lib/log-context.js";
@@ -85,7 +85,7 @@ import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
 import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
-import { completeAgentCall } from "./agent-progress.js";
+import { completeAgentCall, emitAgentDebug } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
 import { normalizeCyoaChoiceOutput } from "./cyoa-choice-normalization.js";
 import { getAssetManifest } from "../game/asset-manifest.service.js";
@@ -798,40 +798,6 @@ function debugUsage(usage?: LLMUsage): Partial<AgentCallDebugEvent> {
   return fields;
 }
 
-function emitAgentDebug(context: AgentContext, event: AgentCallDebugEvent): void {
-  const debugOverrideEnabled = Boolean(context.agentDebug) || isDebugAgentsEnabled();
-  if ((event.stage === "request" || event.stage === "retry_request") && event.messages) {
-    const prompt = event.messages
-      .map((message) => `[${message.role}${message.name ? `:${message.name}` : ""}] ${message.content}`)
-      .join("\n\n");
-    const tools = event.tools?.length ? `\navailable tools: ${event.tools.join(", ")}` : "";
-    logDebugOverride(
-      debugOverrideEnabled,
-      "[agent-debug] %s %s request%s:\n%s%s",
-      event.agentType,
-      event.stage === "retry_request" ? "retry" : "provider",
-      event.round ? ` (round ${event.round})` : "",
-      prompt,
-      tools,
-    );
-  } else if ((event.stage === "response" || event.stage === "retry_response") && typeof event.response === "string") {
-    logDebugOverride(
-      debugOverrideEnabled,
-      "[agent-debug] %s %s response (%d chars):\n%s",
-      event.agentType,
-      event.stage === "retry_response" ? "retry" : "raw",
-      event.response.length,
-      event.response,
-    );
-  }
-
-  try {
-    context.agentDebug?.(event);
-  } catch (err) {
-    logger.warn(err, "[agent-debug] Failed to emit debug event for %s", event.agentType);
-  }
-}
-
 function agentDebugBase(
   config: AgentExecConfig,
   model: string,
@@ -849,10 +815,14 @@ function agentDebugBase(
   };
 }
 
-function responseDebugFields(response: string): Pick<AgentCallDebugEvent, "response" | "responsePreview"> {
+function responseDebugFields(
+  response: string,
+  thinking: string | undefined,
+): Pick<AgentCallDebugEvent, "response" | "responsePreview" | "thinking"> {
   return {
     response,
     responsePreview: response.length > 1200 ? `${response.slice(0, 1200)}...` : response,
+    ...(thinking ? { thinking } : {}),
   };
 }
 
@@ -913,17 +883,24 @@ export async function runAgentModelCall<T>(args: {
       messages: debugMessages(messages),
     });
     let streamedText = "";
-    const result = await completeAgentCall(context, [config], provider, messages, {
-      ...options,
-      stream: args.stream,
-      onToken:
-        args.stream && args.collectStreamedText
-          ? (chunk) => {
-              streamedText += chunk;
-            }
-          : undefined,
-      signal: args.signal,
-    });
+    const result = await completeAgentCall(
+      context,
+      [config],
+      provider,
+      messages,
+      {
+        ...options,
+        stream: args.stream,
+        onToken:
+          args.stream && args.collectStreamedText
+            ? (chunk) => {
+                streamedText += chunk;
+              }
+            : undefined,
+        signal: args.signal,
+      },
+      retry ? { retry } : {},
+    );
     const responseText = (streamedText || result.content || "").trim();
     if (retry) {
       logger.info(
@@ -944,7 +921,7 @@ export async function runAgentModelCall<T>(args: {
       durationMs: Date.now() - startTime,
       finishReason: result.finishReason,
       ...debugUsage(result.usage),
-      ...responseDebugFields(responseText),
+      ...responseDebugFields(responseText, result.thinking),
     });
     return { responseText, result };
   };
@@ -1222,25 +1199,33 @@ async function executeBeholderLanePasses(args: {
         ...agentDebugBase(config, model, temperature, maxTokens),
         messageCount: messages.length,
         messages: debugMessages(messages),
+        lane,
       });
 
       let laneText = "";
-      const result = await completeAgentCall(context, [config], provider, messages, {
-        model,
-        temperature,
-        maxTokens,
-        enableCaching: config.enableCaching,
-        anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
-        cachingAtDepth: config.cachingAtDepth,
-        ...args.requestOptions,
-        stream: streamResponses,
-        onToken: streamResponses
-          ? (chunk) => {
-              laneText += chunk;
-            }
-          : undefined,
-        signal: context.signal,
-      });
+      const result = await completeAgentCall(
+        context,
+        [config],
+        provider,
+        messages,
+        {
+          model,
+          temperature,
+          maxTokens,
+          enableCaching: config.enableCaching,
+          anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
+          cachingAtDepth: config.cachingAtDepth,
+          ...args.requestOptions,
+          stream: streamResponses,
+          onToken: streamResponses
+            ? (chunk) => {
+                laneText += chunk;
+              }
+            : undefined,
+          signal: context.signal,
+        },
+        { lane },
+      );
       if (!laneText && result.content) laneText = result.content;
       laneText = laneText.trim();
       logger.debug(`[agent] ${config.type} [${lane}] raw response: ${laneText.slice(0, 500)}`);
@@ -1251,7 +1236,8 @@ async function executeBeholderLanePasses(args: {
         durationMs: Date.now() - startTime,
         finishReason: result.finishReason,
         ...debugUsage(result.usage),
-        ...responseDebugFields(laneText),
+        ...responseDebugFields(laneText, result.thinking),
+        lane,
       });
       return { laneText, tokens: result.usage?.totalTokens ?? 0 };
     },
@@ -1306,24 +1292,44 @@ async function executeBeholderLanePasses(args: {
       // miss precisely because it is conditional, and it is the call you most want to
       // see when a removal did not come back.
       emitAgentDebug(context, {
-        stage: "request",
+        stage: "retry_request",
         ...agentDebugBase(config, model, temperature, maxTokens),
         messageCount: repairMessages.length,
         messages: debugMessages(repairMessages),
+        lane: "worn",
       });
-      const repair = await completeAgentCall(context, [config], provider, repairMessages, {
-        model,
-        temperature,
-        maxTokens,
-        enableCaching: config.enableCaching,
-        anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
-        cachingAtDepth: config.cachingAtDepth,
-        ...args.requestOptions,
-        stream: false,
-        signal: context.signal,
-      });
+      const repairStartedAt = Date.now();
+      const repair = await completeAgentCall(
+        context,
+        [config],
+        provider,
+        repairMessages,
+        {
+          model,
+          temperature,
+          maxTokens,
+          enableCaching: config.enableCaching,
+          anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
+          cachingAtDepth: config.cachingAtDepth,
+          ...args.requestOptions,
+          stream: false,
+          signal: context.signal,
+        },
+        { lane: "worn", retry: true },
+      );
       totalTokens += repair.usage?.totalTokens ?? 0;
-      const repairData = parseAgentResponse(config, (repair.content ?? "").trim()).data;
+      const repairText = (repair.content ?? "").trim();
+      emitAgentDebug(context, {
+        stage: "retry_response",
+        ...agentDebugBase(config, model, temperature, maxTokens),
+        messageCount: repairMessages.length,
+        durationMs: Date.now() - repairStartedAt,
+        finishReason: repair.finishReason,
+        ...debugUsage(repair.usage),
+        ...responseDebugFields(repairText, repair.thinking),
+        lane: "worn",
+      });
+      const repairData = parseAgentResponse(config, repairText).data;
       if (isBeholderLaneResponse(repairData) && isRecord(repairData) && repairData.changed === true) {
         mergeBeholderWornRemovals(merged.delta, repairData.delta);
         merged.changed = true;
@@ -1394,21 +1400,28 @@ async function executeAgentWithTools(
       tools: debugToolNames(toolContext.tools),
       round: round + 1,
     });
-    const result = await completeAgentCall(context, [config], provider, providerMessages, {
-      model,
-      temperature,
-      maxTokens,
-      enableCaching: config.enableCaching,
-      anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
-      cachingAtDepth: config.cachingAtDepth,
-      ...requestOptions,
-      // No responseFormat on tool rounds: a JSON grammar would constrain the
-      // completion before the model can emit its tool-call tokens. The final
-      // no-tools round below carries it instead.
-      stream: streamResponses,
-      tools: toolContext.tools,
-      signal: context.signal,
-    });
+    const result = await completeAgentCall(
+      context,
+      [config],
+      provider,
+      providerMessages,
+      {
+        model,
+        temperature,
+        maxTokens,
+        enableCaching: config.enableCaching,
+        anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
+        cachingAtDepth: config.cachingAtDepth,
+        ...requestOptions,
+        // No responseFormat on tool rounds: a JSON grammar would constrain the
+        // completion before the model can emit its tool-call tokens. The final
+        // no-tools round below carries it instead.
+        stream: streamResponses,
+        tools: toolContext.tools,
+        signal: context.signal,
+      },
+      { round: round + 1 },
+    );
 
     totalTokens += result.usage?.totalTokens ?? 0;
     emitAgentDebug(context, {
@@ -1421,7 +1434,7 @@ async function executeAgentWithTools(
       elapsedMs: Date.now() - startTime,
       finishReason: result.finishReason,
       ...debugUsage(result.usage),
-      ...responseDebugFields(result.content?.trim() ?? ""),
+      ...responseDebugFields(result.content?.trim() ?? "", result.thinking),
     });
 
     // No tool calls → final response
@@ -1493,18 +1506,25 @@ async function executeAgentWithTools(
     round: maxToolRounds + 1,
   });
   const finalRoundStartedAt = Date.now();
-  const finalResult = await completeAgentCall(context, [config], provider, finalProviderMessages, {
-    model,
-    temperature,
-    maxTokens,
-    enableCaching: config.enableCaching,
-    anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
-    cachingAtDepth: config.cachingAtDepth,
-    ...requestOptions,
-    ...responseFormatOverride,
-    stream: streamResponses,
-    signal: context.signal,
-  });
+  const finalResult = await completeAgentCall(
+    context,
+    [config],
+    provider,
+    finalProviderMessages,
+    {
+      model,
+      temperature,
+      maxTokens,
+      enableCaching: config.enableCaching,
+      anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
+      cachingAtDepth: config.cachingAtDepth,
+      ...requestOptions,
+      ...responseFormatOverride,
+      stream: streamResponses,
+      signal: context.signal,
+    },
+    { round: maxToolRounds + 1 },
+  );
   totalTokens += finalResult.usage?.totalTokens ?? 0;
   const responseText = finalResult.content?.trim() ?? "";
   emitAgentDebug(context, {
@@ -1516,7 +1536,7 @@ async function executeAgentWithTools(
     elapsedMs: Date.now() - startTime,
     finishReason: finalResult.finishReason,
     ...debugUsage(finalResult.usage),
-    ...responseDebugFields(responseText),
+    ...responseDebugFields(responseText, finalResult.thinking),
   });
   const parsed = parseAgentResponse(config, responseText, context);
   const invalidJson = shouldFailInvalidJsonResult(config, parsed.data);
@@ -1775,11 +1795,18 @@ export async function executeAgentBatch(
       durationMs,
       finishReason: result.finishReason,
       ...debugUsage(result.usage),
-      ...responseDebugFields(responseText),
+      ...responseDebugFields(responseText, result.thinking),
       batchedAgentTypes: configs.map((config) => config.type),
     });
 
-    const { parsed, failed } = parseBatchResponse(configs, context, responseText, durationMs, totalTokens);
+    const { parsed, failed } = parseBatchResponse(
+      configs,
+      context,
+      responseText,
+      durationMs,
+      totalTokens,
+      result.finishReason,
+    );
 
     logger.info(
       "[agent-batch] Batch parse: %d parsed, %d failed %s",
@@ -1927,6 +1954,7 @@ function parseBatchResponse(
   responseText: string,
   totalDurationMs: number,
   totalTokens: number = 0,
+  finishReason?: string,
 ): { parsed: AgentResult[]; failed: AgentExecConfig[] } {
   const perAgentDuration = Math.round(totalDurationMs / configs.length);
   const perAgentTokens = Math.round(totalTokens / configs.length);
@@ -1946,6 +1974,18 @@ function parseBatchResponse(
   );
 
   for (const config of configs) {
+    // Repair closes the shared answer, so a half-written part looks like a whole one. The agent runs again alone, with
+    // its own output budget; a part that was whole costs that one call too.
+    if (cutOffResultError(config, finishReason)) {
+      logger.warn(
+        "[agent-batch] The shared answer stopped before it finished (%s); running %s again alone",
+        finishReason,
+        config.type,
+      );
+      failed.push(config);
+      continue;
+    }
+
     const matchedOutput =
       jsonResults?.get(config.type) ??
       explicitResults.get(config.type) ??
@@ -2132,8 +2172,25 @@ function shouldFailInvalidJsonResult(config: Pick<AgentExecConfig, "type" | "set
   );
 }
 
-const CUT_OFF_TEXT_REWRITE_ERROR =
-  "The rewrite stopped before it finished (often the agent's max tokens), so the reply was kept as written. Raise this agent's max tokens and try again.";
+/**
+ * Results that an unfinished answer is refused for, and what the user is told. A model that stops at the output limit
+ * (a reasoning model can spend most of it thinking) leaves half an answer, and JSON repair closes it as if it were
+ * whole. A rewrite applied from it cuts the streamed reply short (#8643); a lorebook update leaves half an entry in the
+ * book for every later prompt (#11779). Other results keep what repair recovers.
+ */
+const CUT_OFF_RESULT_ERRORS: Partial<Record<AgentResultType, string>> = {
+  text_rewrite:
+    "The rewrite stopped before it finished (often the agent's max tokens), so the reply was kept as written. Raise this agent's max tokens and try again.",
+  lorebook_update:
+    "The lorebook update stopped before it finished (often the agent's max tokens), so nothing from it was saved to the lorebook. Raise this agent's max tokens and try again.",
+};
+
+function cutOffResultError(
+  config: Pick<AgentExecConfig, "type" | "settings">,
+  finishReason: string | undefined,
+): string | undefined {
+  return replyUnfinished(finishReason) ? CUT_OFF_RESULT_ERRORS[resolveAgentResultType(config)] : undefined;
+}
 
 /** Why parsed JSON was still unusable, when parseAgentResponse knows. */
 function invalidResultReason(data: unknown): string | undefined {
@@ -2153,12 +2210,8 @@ function resolveStructuredAgentResult(
   data: unknown,
   finishReason?: string,
 ): { data: unknown; valid: boolean; error?: string } {
-  // A rewrite cut off at the output limit (a reasoning model can spend most of it thinking) holds only the start
-  // of the reply, and JSON repair closes its editedText as if it were whole: applied, it would silently cut the
-  // reply short (#8643). The reply is kept as written instead.
-  if (replyUnfinished(finishReason) && resolveAgentResultType(config) === "text_rewrite") {
-    return { data, valid: false, error: CUT_OFF_TEXT_REWRITE_ERROR };
-  }
+  const cutOffError = cutOffResultError(config, finishReason);
+  if (cutOffError) return { data, valid: false, error: cutOffError };
   if (config.type !== "beholder") return { data, valid: true };
   const resolution = resolveBeholderStateResponse(data, context.memory._beholderState, context.persona?.name ?? "User");
   return { data: resolution.state, valid: resolution.valid, error: resolution.error };

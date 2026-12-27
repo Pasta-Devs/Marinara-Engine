@@ -1,6 +1,6 @@
 # Lorebook Token Budgets and Recursion
 
-Budgets limit how much lorebook text reaches the AI, so lorebooks do not crowd out the chat. This guide covers each lorebook's **Token Budget** and **Entry Limit**, the chat's **Lorebook Token Budget**, how Marinara trims entries, and **Recursive** scanning.
+Budgets limit how much lorebook text is sent to the AI, so lorebooks do not take up the space the chat needs. This guide covers each lorebook's **Token Budget** and **Entry Limit**, the chat's **Lorebook Token Budget**, how Marinara trims entries, and **Recursive** scanning.
 
 Tokens are small pieces of text that models count. A model's context window is how much text it can read at once, counted in tokens. Lorebook text shares that window with the rest of the prompt.
 
@@ -60,7 +60,7 @@ If matching entries were skipped, a notice at the top reads "N matching lore ent
 
 An entry with blank text, or text that macros turn into nothing, is not listed. Its macros still run, so a `{{setvar}}` in it still sets the variable. With both budgets at 0, only the location cap can list skipped entries.
 
-If large lorebooks keep being skipped, **Active Context** suggests the **Knowledge Retrieval** or **Knowledge Router** agents. See [Knowledge Sources](../agents/knowledge-sources.md). These often fit big lorebooks better than a higher cap.
+If large lorebooks keep being skipped, **Active Context** suggests the **Knowledge Retrieval** or **Knowledge Router** agents. See [Knowledge Sources](../agents/knowledge-sources.md). For large lorebooks, these agents often work better than a higher budget.
 
 ## Recursive scanning
 
@@ -70,9 +70,9 @@ Normally Marinara scans only your recent messages for keys. With **Recursive** o
 2. Turn on **Recursive**. It is off by default.
 3. Set **Max Depth** if you want to change how far chaining goes.
 
-**Max Depth** is the number of extra scanning passes. The default is 3 and the range is 1 to 10. Higher values find more connected lore and use more processing.
+**Max Depth** is the number of extra scanning passes. The default is 3 and the range is 1 to 10. Higher values find more related entries and use more processing time.
 
-Each entry also has its own **Recursion** toggle, off by default, which decides whether that entry's content can trigger more entries. Keep it off unless the entry should chain. See [Lorebook Entries: Keys, Position, and Timing](entries.md).
+Each entry also has its own **Recursion** toggle, off by default, which decides whether that entry's content can trigger more entries. Keep it off unless the entry should trigger other entries. See [Lorebook Entries: Keys, Position, and Timing](entries.md).
 
 Recursion does not bypass budgets. Entries found by a recursive pass count against the **Token Budget**, the **Entry Limit** and the chat's **Lorebook Token Budget**.
 

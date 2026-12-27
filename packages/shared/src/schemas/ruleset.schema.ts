@@ -115,7 +115,7 @@ export function promptSafeText(max: number) {
     });
 }
 
-const SHEET_ID_MESSAGE = "An id is lowercase letters, digits and underscores, starting with a letter";
+const SHEET_ID_MESSAGE = "An id must use only lowercase letters, digits and underscores, and must start with a letter";
 const SHEET_ID_PATTERN = /^[a-z][a-z0-9_]*$/;
 const sheetId = z.string().max(40).regex(SHEET_ID_PATTERN, SHEET_ID_MESSAGE);
 const label = promptSafeText(80);

@@ -52,7 +52,7 @@ Two switches change how the accent behaves. Only one can be on at a time.
 
 If your device asks for reduced motion, both animations are skipped.
 
-**Tint menus with the accent color** (off by default) lays a see-through wash of your accent over every menu, list and pop-up, on phones too. The wash is stronger at the top left and fades toward the bottom right. It changes color along with **Pulse accent colors** and **RGB Mode**. If neither is on and your accent is a gradient, the wash uses the gradient's main color. Very bright accents are toned down in Dark, and very dark ones in Light, so the text stays readable. The floating windows keep their own color.
+**Tint menus with the accent color** (off by default) adds a see-through tint of your accent color to every menu, list and pop-up, on phones too. The tint is stronger at the top left and fades toward the bottom right. It changes color along with **Pulse accent colors** and **RGB Mode**. If neither is on and your accent is a gradient, the tint uses the gradient's main color. Very bright accents are toned down in Dark, and very dark ones in Light, so the text stays readable. The floating windows keep their own color.
 
 ### Other App Style controls
 
@@ -95,9 +95,9 @@ Each color has a color picker for a solid color and a gradient option. **Reset c
 
 These choices sync to every browser that uses the same Marinara server. On a phone, the **Chat tools** menu follows the widget style too.
 
-#### Carry the style into the chat
+#### Use the widget style in the chat
 
-Three switches below the color pickers extend the style. Each starts off and works on its own. Turning one off restores the usual chat styling for that part, and choosing another style keeps your switch choices.
+Three switches below the color pickers apply the style to the chat. Each starts off and works on its own. Turning one off restores the usual chat styling for that part, and choosing another style keeps your switch choices.
 
 | Switch                  | What it applies                                                                                                                                                                                                                                                                                                      |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -140,7 +140,7 @@ The **Font** dropdown is in the same section. See [Custom Fonts and Google Fonts
 Also in **Text & Scale**:
 
 - **Chat Text Color** is the main message text color. The default is `#d4d4d4` in Dark and `#1a1025` in Light.
-- **Default Dialogue Color** colors quoted dialogue when a character or persona has no Dialogue Highlight Color of its own. Card colors win. While **Use widget colors in chat** is on, dialogue uses the chat style's text color.
+- **Default Dialogue Color** colors quoted dialogue when a character or persona has no Dialogue Highlight Color of its own. The character's or persona's color takes priority. While **Use widget colors in chat** is on, dialogue uses the chat style's text color.
 - **Chat interface text color** sets the text of the controls around the chat: tracker widgets, folder labels and settings descriptions. It has the same defaults as **Chat Text Color**.
 - **Text Outline / Stroke** adds an outline so text stays readable over busy backgrounds. Set the color and a **Width** from 0 to 5 px. The default is 0.5 px, and 0 turns it off.
 
@@ -174,15 +174,15 @@ Use **Backgrounds** to pick an image and set **Background Blur**. **Chat List Ba
 
 | Setting | What it does | Default |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| **Chat position** | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. An open sidebar or a Tracker Panel on the same side moves them along (see **Sidebar side**). Phones keep the full width. | **Center** |
+| **Chat position** | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. An open sidebar or a Tracker Panel on the same side pushes them aside (see **Sidebar side**). Phones keep the full width. | **Center** |
 | **Visual Novel display** | Shows one finished paragraph at a time with a dialogue portrait and your sprites. It changes the current Roleplay and the default for chats with no saved style. | Off |
 | **Roleplay Messages Background Opacity** | A 0% to 100% slider. Lower it to let the background show through message bubbles. | 90% |
 | **Roleplay Avatars** | The avatar style beside each message: **None**, **Small Circles**, **Small Rectangles** or **Glued Side Panel**. Saved on this device only. | **Small Circles** |
 | **Keep avatars in view** | Keeps avatars visible while you scroll a long message. | Off |
 | **Message avatar scale** | A 75% to 250% slider. Saved on this device only. | 100% |
-| **Default sprite scale** | A 50% to 175% slider. A chat's own sprite size still wins. | 100% |
+| **Default sprite scale** | A 50% to 175% slider. A chat's own sprite size still takes priority. | 100% |
 
-This section also has **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (flattens costly transparency and shadows to keep navigation smooth), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle Narrator avatars** and **Color Narrator avatar borders** (uses each character's name color, or the first color of a gradient). With **Visual Novel display** on, **Auto-play paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
+This section also has **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (removes transparency and shadows that slow drawing, to keep navigation smooth), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle Narrator avatars** and **Color Narrator avatar borders** (uses each character's name color, or the first color of a gradient). With **Visual Novel display** on, **Auto-play paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
 
 ## Game appearance
 

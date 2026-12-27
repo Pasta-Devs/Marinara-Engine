@@ -255,7 +255,10 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
   present.keepers[home.id] = "Group 0";
   present.pending.push({ id: "p9", groups: ["Group 0", "Group 1"], sinceStep: -WORLD_PLAY_BUILD_UP });
   const told = worldWhereYouAreText(game, { place: home, present });
-  assert.ok(told.includes("- About to happen here [p9]: Group 0 and Group 1 are close to fighting over it."), told);
+  assert.ok(
+    told.includes("- About to happen here [p9]: Group 0 and Group 1 are close to fighting over this place."),
+    told,
+  );
   // A war not yet ripe is brewing, not about to happen.
   const fresh = structuredClone(present);
   fresh.pending[fresh.pending.length - 1]!.sinceStep = 0;
@@ -354,7 +357,7 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
     "newest first, with how long ago, still a rumour from that far",
   );
   const told = worldWhereYouAreText(game, { place: home, present: later });
-  assert.ok(told.includes(`- Word that has reached here, newest first:\n  - ${away} days ago, a rumour: War!`), told);
+  assert.ok(told.includes(`- News that has reached here, newest first:\n  - ${away} days ago, a rumour: War!`), told);
   // A world with conflict off refuses a narrated war.
   const modern = rivalWorld(kitById("modern_day"), 2);
   assert.ok(

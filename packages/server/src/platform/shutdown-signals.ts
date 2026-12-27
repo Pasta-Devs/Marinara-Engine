@@ -38,12 +38,15 @@ export function shutdownSignalsFor(
  * sever connections quickly, give the runtime stops a shorter budget, and
  * leave the rest of the window (STORE_CLOSE_RESERVE_MS or more) to the store
  * close and its final flush. Every other stop keeps the #5838 deadlines.
+ * No grace for a process that stood still: the last second is the log's and
+ * the session stamp's (LOG_EXIT_FLUSH_MS in lib/logger.ts).
  */
 export const WINDOWS_CONSOLE_CLOSE_DEADLINES: Required<
-  Pick<ShutdownDeadlineOptions, "connectionDeadlineMs" | "forceExitDeadlineMs">
+  Pick<ShutdownDeadlineOptions, "connectionDeadlineMs" | "forceExitDeadlineMs" | "stalledGraceMs">
 > = {
   connectionDeadlineMs: 1_000,
   forceExitDeadlineMs: 4_000,
+  stalledGraceMs: 0,
 };
 export const WINDOWS_CONSOLE_CLOSE_RUNTIME_STOP_BUDGET_MS = 1_000;
 

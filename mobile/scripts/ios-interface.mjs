@@ -55,6 +55,7 @@ import {
   homeWatch,
   js,
   MESSAGE_BOX,
+  PASS_LANGUAGE_SCREEN,
   replyOnScreen,
   round,
   sleep,
@@ -1603,7 +1604,7 @@ if (device) {
           () =>
             run(
               "engine",
-              `return document.querySelector('[aria-label="Home"]') && document.getElementById("root").innerText.trim().length > 20
+              `${PASS_LANGUAGE_SCREEN} return document.querySelector('[aria-label="Home"]') && document.getElementById("root").innerText.trim().length > 20
               ? Date.now() : 0`,
             ),
           180_000,

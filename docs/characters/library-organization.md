@@ -18,7 +18,7 @@ Each row shows the avatar, name, an optional title line, the creator and version
 
 ### Float the Characters panel (computer)
 
-Click **Float Characters** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Click **Float Characters** in the panel's header (the picture-in-picture button), or drag the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## Search
 
@@ -49,7 +49,7 @@ Pick an order in the sort dropdown next to the search box.
 | **Most tokens** | Largest cards first, by the estimated size shown on each row. Folders sort by their cards' total. |
 | **Fewest tokens** | Smallest cards first. |
 
-The size sorts help you find cards to slim down or flesh out. The count is an estimate of the card's own text, not a tokenizer count for your model. Personas, lorebooks and prompt presets offer the same two sorts.
+The size sorts help you find cards to shorten or expand. The count is an estimate based on the card's own text, not a tokenizer count for your model. Personas, lorebooks and prompt presets offer the same two sorts.
 
 To set a manual order, drag a row up or down, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. Either switches the sort to **Manual order**.
 
@@ -61,25 +61,25 @@ Folders group related characters, for example by story or series, so a long list
 2. Rename it: double-click or double-tap it, or select it and press <kbd>F2</kbd>. Type the new name and press <kbd>Enter</kbd>.
 3. Drag a character row onto the folder to put it inside. Once you have a folder, a helper line reads **Drag and drop characters to folders, double-click or double-tap to rename**.
 
-To take a character out, hover its row inside the folder and click the remove-from-folder button, or drag it out. Click a folder to expand or collapse it. The number next to its name is how many characters it holds.
+To take a character out, hover its row inside the folder and click the remove-from-folder button, or drag it out. Click a folder to expand or collapse it. The number next to its name shows how many characters are in it.
 
 On a touch screen, press and hold a row to pick it up, then drag. A normal swipe still scrolls.
 
-To move several at once, hold one row and tap other rows with a second finger to carry them along as a stack. Then drop the stack on a folder.
+To move several at once, hold one row and tap other rows with a second finger to add them to a stack. Then drag the stack onto a folder.
 
 To delete a folder, hover it and click its trash button. A folder with characters asks you to confirm: **Delete "name"? Its N characters will stay in the library and move out of the folder.** An empty folder is removed at once. Deleting a folder never deletes the characters in it.
 
 ### Folders inside folders
 
-A folder can hold other folders, up to six levels deep. For example, a **Fantasy** folder can hold one folder for each series. Folders nest the same way in the Characters, Personas, Lorebooks, Agents and Presets panels, in **Connections** and in the chat list.
+A folder can contain other folders, up to six levels deep. For example, a **Fantasy** folder can contain one folder for each series. Folders nest the same way in the Characters, Personas, Lorebooks, Agents and Presets panels, in **Connections** and in the chat list.
 
 - To make a folder inside another, hover the folder, click **New subfolder** and type a name. In **Connections**, **New subfolder** and **Move folder** are in the folder's **⋯** menu.
 - To put a folder inside another, drag it onto that folder's name. Drop it above or below a folder instead to place it next to that folder, at the same level.
-- Or hover the folder, click **Move folder** and pick where it goes. **Top level** takes it out of every folder. Regex, tool and profile folders move this way only.
+- Or hover the folder, click **Move folder** and pick where it goes. **Top level** takes it out of every folder. You can move regex, tool and profile folders only with **Move folder**.
 
-Closing a folder hides the folders inside it. The number next to a folder counts what it and its subfolders hold. A search opens every folder on the way to a match. Pickers, such as the preset and lorebook pickers in a chat's settings, show subfolders under their folder too.
+Closing a folder hides the folders inside it. The number next to a folder counts the items in it and in its subfolders. A search opens every folder that leads to a match. Pickers, such as the preset and lorebook pickers in a chat's settings, show subfolders under their folder too.
 
-Deleting a folder that sits inside another moves what it held, subfolders included, to the folder above it. Deleting a top-level folder moves its subfolders to the top level.
+If you delete a folder that is inside another folder, its contents, including subfolders, move to the parent folder. Deleting a top-level folder moves its subfolders to the top level.
 
 A folder cannot go inside itself or one of its own subfolders, or deeper than six levels. Marinara tells you why when you try.
 

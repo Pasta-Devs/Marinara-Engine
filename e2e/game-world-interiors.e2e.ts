@@ -131,7 +131,7 @@ test("the party goes inside a building it walked to, and the next turn tells wha
     // and until then they sit outside the region. The click waits for that.
     await people.first().click();
     const personCard = page.locator('[data-component="TownInterior.Card"]');
-    await expect(personCard).toContainText("Here, awake");
+    await expect(personCard).toContainText("Here and awake");
     await page.screenshot({ path: testInfo.outputPath("inside.png") });
 
     // Back outside, to the street.

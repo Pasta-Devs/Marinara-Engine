@@ -16,7 +16,7 @@ Before you start: you need an image model. Set one up first if you have not alre
 
 The **Gallery** holds a chat's images and videos. It is a section of **Chat Settings**. On a computer you can pop it out into its own window (see [Pop a section out into its own window](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window)). Its **Background** button makes background art for the current scene.
 
-In Roleplay, the **Background** button shows as soon as the **Illustrator** agent is installed. You do not need to add it to the chat or turn on agents. Like **Illustrate**, it runs once and does not start automatic runs.
+In Roleplay, the **Background** button shows as soon as the **Illustrator** agent is installed. You do not need to add it to the chat or turn on agents. Like **Illustrate**, the **Background** button runs the Illustrator once and does not start automatic runs.
 
 To generate a background:
 
@@ -59,7 +59,7 @@ Below the buttons is the **Upload Images** dropzone. Drag images onto it to add 
 Move your pointer over an image in the **Images** tab, or tap it on mobile, to see its actions:
 
 - Open the image full size (**Open gallery image**).
-- **Pin to chat**: pins the image to the chat as a floating picture. Drag it to move it and use its corner handle to resize it. It keeps its place and size when you reload the page in this browser. The lock button next to the dismiss button stops it from moving or resizing until you unlock it.
+- **Pin to chat**: pins the image to the chat as a floating picture. Drag it to move it and use its corner handle to resize it. The pinned picture keeps its position and size when you reload the page in this browser. The lock button next to the dismiss button stops the picture from being moved or resized until you unlock it.
 - **Download image**: saves the image to your device.
 - **Animate illustration**: turns that image into a scene video.
 - **Copy prompt**: copies the saved image prompt. If the image has no saved prompt, this shows **No prompt saved** and is disabled.

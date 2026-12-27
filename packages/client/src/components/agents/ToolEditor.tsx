@@ -423,6 +423,7 @@ export function ToolEditor() {
               label={localizeUi("ui.noodle.noodlehome.save")}
               ariaLabel={localizeUi("ui.agents.tooleditor.saveTool")}
               onClick={() => void saveState.requestSave()}
+              justSaved={saveState.justSaved}
               disabled={!saveState.canSave}
             />
             {dbTool && (

@@ -560,7 +560,7 @@ try {
             !line.startsWith("- If roll_dice has already returned") &&
             !line.startsWith("- Do not use roll_dice for") &&
             // What a ruleset makes that lasts a while (1.760) is said only where one is pinned.
-            !line.startsWith("  Something made to last only so long"),
+            !line.startsWith("  For something that lasts only a limited time"),
         )
         .join("\n");
     assert.equal(strip(reminder), strip(legacyReminder));

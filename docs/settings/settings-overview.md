@@ -52,7 +52,7 @@ Each section of the **General** tab is at **Settings → General**.
 
 | Setting                     | What it does                                                                                                                                                                               |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Language**                | Sets the interface language. It does not change model prompts or chat content. Text not yet translated shows in English. Arabic uses a right-to-left layout. Default: English.             |
+| **Language**                | Sets the interface language. It does not change model prompts or chat content. Text not yet translated shows in English. Arabic uses a right-to-left layout. A new install asks for the language first. Default: English. |
 | **Documentation Language**  | Sets the language of the built-in guides. See below. Default: English.                                                                                                                     |
 | **Confirm before deleting** | Asks before Marinara permanently deletes a chat, a character or another item. Default: on.                                                                                                 |
 | **Hide chat Help button**   | Hides the **Help** button in Conversation, Roleplay and Game chats. Default: off.                                                                                                          |
@@ -64,7 +64,7 @@ Open **General → Search and Professor Mari** to edit these controls inline. Th
 
 The interface languages are Arabic, Simplified Chinese, English, French, German, Hindi, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish. To improve a translation or add a language, see [UI Localization](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) on GitHub.
 
-For **Documentation Language**, English is built in. Choose another language and click **Download & Replace**. Marinara downloads that language pack once and removes the previous one, so it keeps one downloaded language. Guides not yet translated open in English with a small `EN` badge. Docs search works in the active language. Your choice survives updates, and the pack refreshes after an update when its translations changed. If the downloaded guides go missing or break, a **Fix documentation** button appears. It downloads the pack again, or resets the guides to English if the download source cannot be reached.
+For **Documentation Language**, English is built in. Choose another language and click **Download & Replace**. Marinara downloads that language pack once and removes the previous one, so it keeps only one downloaded language. Guides not yet translated open in English with a small `EN` badge. Docs search works in the active language. Your choice survives updates, and the pack refreshes after an update when its translations changed. If the downloaded guides go missing or break, a **Fix documentation** button appears. It downloads the pack again, or resets the guides to English if the download source cannot be reached.
 
 ### Notifications
 
@@ -96,7 +96,7 @@ Two switches choose what notifies you:
 
 A notification says who wrote and "Open Marinara to read it." Turn on **Show a message preview** to send the start of the reply instead, up to 200 characters. Tapping a notification opens the chat at **Marinara address**, which is the address you used when you turned the notifications on. Change it if your phone reaches Marinara at another address.
 
-> **Note:** With `ntfy.sh`, notification titles and previews pass through a public server, and anyone who knows the topic can read them. Click **New topic** if the topic leaked. To keep everything on your own machines, run your own ntfy server and enter its address in **ntfy server**. A server on your local network works.
+> **Note:** With `ntfy.sh`, notification titles and previews pass through a public server, and anyone who knows the topic can read them. Click **New topic** if someone else has learned the topic. To keep everything on your own machines, run your own ntfy server and enter its address in **ntfy server**. A server on your local network works.
 
 If the test fails, Marinara shows a message that says why. The most common cause is an **ntfy server** address your Marinara server cannot reach.
 
@@ -128,7 +128,7 @@ The **Responses** section has **Enable streaming**, **Streaming speed**, **Trim 
 
 ### Automatically load external images
 
-Find this switch in **Settings → General → App Behavior**. With it off, an image from another website in a message, greeting or card preview shows the website's name and a **Load image** button. This stops a message from contacting other sites on its own. Select **Load image** to show that image. Marinara remembers your choice on all your devices. Turn the setting on to show every image right away. Images stored in Marinara, such as gallery pictures, avatars and sprites, always show.
+Find this switch in **Settings → General → App Behavior**. With it off, an image from another website in a message, greeting or card preview shows the website's name and a **Load image** button. This stops a message from contacting other sites automatically. Select **Load image** to show that image. Marinara remembers your choice on all your devices. Turn the setting on to show every image immediately. Images stored in Marinara, such as gallery pictures, avatars and sprites, always show.
 
 ## The Advanced tab
 
@@ -176,7 +176,7 @@ Open **Settings → Advanced → Debug & Support**. **Copy Support Diagnostics**
 
 ## How settings sync across devices
 
-Marinara saves most settings on the server, so they follow you between browsers and devices.
+Marinara saves most settings on the server, so the same settings apply in every browser and device you use.
 
 1. You change a setting in **Settings**.
 2. About one second later, Marinara saves it to the server.

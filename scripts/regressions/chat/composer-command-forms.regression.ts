@@ -229,7 +229,7 @@ async function runTyped(line: string): Promise<FormRun> {
   }
   assert.equal(
     i18n.t("chat.input.forms.errors.selfieNameInWith", { name: "Bob, Jr." }),
-    '"Bob, Jr." has a comma or quote mark in the name, so it can only take the selfie. Pick it first, or leave it out.',
+    '"Bob, Jr." has a comma or quote mark in their name, so they can only be the one taking the selfie. Pick them first, or leave them out.',
   );
 
   // Who has left, nobody picked and Me, as the single pick fell back: the first nameable character leads, and Me
@@ -649,7 +649,7 @@ async function runTyped(line: string): Promise<FormRun> {
   );
   assert.equal(
     i18n.t("chat.input.forms.errors.selfieTooMany", { max: 6 }),
-    "Pick at most 6 people besides whoever takes the selfie.",
+    "Pick at most 6 people besides the person taking the selfie.",
   );
 }
 
