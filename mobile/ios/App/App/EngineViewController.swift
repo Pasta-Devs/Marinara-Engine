@@ -36,6 +36,9 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// commits or fails, redirects included. Only while one is pending does a navigation without a source frame count
     /// as the app's.
     private var ownLoad: WKNavigation?
+    private weak var engineRequest: WKNavigation?
+    private var engineRequestURL: String?
+    private weak var replacedRedirect: WKNavigation?
     /// The app's bar while the web view signs in to the Engine on another site (startSigningIn), or nil.
     private var signInBar: SignInBar?
     var signingIn: Bool { signInBar != nil }
@@ -252,7 +255,19 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
             // Frames load in place. The page stays on the Engine's origin, and any other site opens in Safari.
             if inFrame { return decisionHandler(.allow) }
             if Address.sameOrigin(url, origin) {
-                if action.targetFrame?.isMainFrame == true { mainFrameNavigationByEngine = startedByEngine(action) }
+                if action.targetFrame?.isMainFrame == true {
+                    mainFrameNavigationByEngine = startedByEngine(action)
+                    if #available(iOS 27, *), let redirect = returningRequest(action, to: url) {
+                        replacedRedirect = redirect
+                        decisionHandler(.cancel)
+                        #if DEBUG
+                        Trace.note("Started the returning Engine request in a fresh navigation")
+                        #endif
+                        ownLoad = webView.load(action.request)
+                        if ownLoad == nil { stopSigningIn() }
+                        return
+                    }
+                }
                 notifications.offer(true)
                 return decisionHandler(.allow)
             }
@@ -318,6 +333,31 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private func startedByEngine(_ action: WKNavigationAction) -> Bool {
         guard let source = Self.source(of: action) else { return ownLoad != nil }
         return source.isMainFrame && Address.sameOrigin(source.securityOrigin, origin)
+    }
+
+    /// On iOS 27, when a cross-site redirect becomes a download, WebKit can close its provisional process
+    /// before it hands the file to the app. If an automatic sign-in returns to the exact GET the Engine started,
+    /// move that last request to a fresh navigation before it goes out. Never repeat a response or a login callback.
+    @available(iOS 27, *)
+    private func returningRequest(_ action: WKNavigationAction, to url: URL) -> WKNavigation? {
+        let request = action.request
+        guard !closed, phone == nil, showsEngine, pagesBeforeSignIn == nil,
+              mainFrameNavigationByEngine, Self.source(of: action) != nil,
+              let navigation = action.mainFrameNavigation, navigation !== ownLoad,
+              action.navigationType == .other, request.httpMethod == "GET",
+              request.httpBody == nil, request.httpBodyStream == nil,
+              request.value(forHTTPHeaderField: "Authorization") == nil,
+              request.value(forHTTPHeaderField: "Proxy-Authorization") == nil,
+              url.user == nil, url.password == nil else { return nil }
+        if !signingIn, !isRedirect(to: url) {
+            engineRequest = navigation
+            engineRequestURL = url.absoluteString
+        }
+        guard signingIn, isRedirect(to: url), navigation === engineRequest,
+              engineRequestURL == url.absoluteString else { return nil }
+        engineRequest = nil
+        engineRequestURL = nil
+        return navigation
     }
 
     // MARK: Signing in on another site
@@ -525,6 +565,11 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// Also where a load ends that another navigation replaced, or that became a download.
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         ended(navigation)
+        // The cancellation of the old redirect can arrive after the new load has started.
+        if let navigation, navigation === replacedRedirect, interrupted(error as NSError) {
+            replacedRedirect = nil
+            return
+        }
         failed(error)
     }
 
@@ -533,7 +578,16 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         failed(error)
     }
 
+    private func interrupted(_ error: NSError) -> Bool {
+        error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
+            || error.domain == "WebKitErrorDomain" && error.code == 102
+    }
+
     private func ended(_ navigation: WKNavigation?) {
+        if let navigation, navigation === engineRequest {
+            engineRequest = nil
+            engineRequestURL = nil
+        }
         if let navigation, navigation === ownLoad { ownLoad = nil }
     }
 
@@ -541,8 +595,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private func failed(_ error: Error) {
         let error = error as NSError
         // Not failures: a load the app stopped, a page load that became a download, a process that ended (below).
-        if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
-            || error.domain == "WebKitErrorDomain" && error.code == 102 {
+        if interrupted(error) {
             // The way to a sign-in was broken off, and the Engine's page stayed.
             if signingIn, !closed, showsEngine {
                 #if DEBUG

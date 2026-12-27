@@ -813,7 +813,8 @@ final class IPhoneTests: QCTestCase {
             let before = try logged(begun)
             for leave in ["", "location.href = 'https://example.com/'; return true"] {
                 if leave.isEmpty { app.webViews.links["Another site"].tap() } else { try js(leave) }
-                try waitFor("the app to leave the screen", timeout: 30) { app.state != .runningForeground }
+                // On a busy simulator XCTest reported the app in the background 37 seconds after the request to open Safari.
+                try waitFor("the app to leave the screen", timeout: 60) { app.state != .runningForeground }
                 XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari in front")
                 comeBack()
                 XCTAssertTrue(try enginePage(gate, path: "/"))
@@ -873,7 +874,12 @@ final class IPhoneTests: QCTestCase {
                 return (now["reached"] as? [[String: Any]])?.last?["name"] as? String == "mobile-qc-after-sign-in.zip"
                     && now["presented"] as? String == "UIDocumentPickerViewController"
             }
-            XCTAssertGreaterThan(try logged(ended), before)
+            XCTAssertEqual(try logged(ended), before + 1)
+            if #available(iOS 27, *) {
+                XCTAssertEqual(try logged("Started the returning Engine request in a fresh navigation"), 1)
+            }
+            XCTAssertEqual(try logged("WebKit handed the download to the app"), 1)
+            XCTAssertEqual((try state()["reached"] as? [Any])?.count, 1)
             // Another process draws the dialog, its buttons first and its contents after them.
             XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 60), "the save dialog's Cancel")
             pause(2)
