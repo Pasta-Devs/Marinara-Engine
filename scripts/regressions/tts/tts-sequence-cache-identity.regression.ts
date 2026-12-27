@@ -201,6 +201,7 @@ try {
   const stores = new Map(["voiceLines", "voiceLineMeta"].map((name) => [name, new Map<string, any>()]));
   let denyOpen = true;
   let rejectWrites = false;
+  const missFirstRead = new Set<string>();
   const db = {
     objectStoreNames: { contains: (name: string) => stores.has(name) },
     close() {},
@@ -220,7 +221,7 @@ try {
       function objectStore(name: string) {
         const values = stores.get(name)!;
         return {
-          get: (key: string) => request(() => values.get(key)),
+          get: (key: string) => request(() => (missFirstRead.delete(key) ? undefined : values.get(key))),
           getAllKeys: () => request(() => [...values.keys()]),
           getAll: () => request(() => [...values.values()]),
           put: (value: { key: string }) => {
@@ -351,6 +352,44 @@ try {
     assert.equal((await getCachedTTSAudioBlob("older"))?.size, 2 * mib, "evicted audio replays from disk");
     assert.equal(__ttsMemoryCacheStatsForTests().bytes, 4 * mib, "replay observes the same limit");
 
+    const noSynthesis = async () => assert.fail("the alias already has audio");
+    const large = clip(5);
+    await setCachedTTSAudioBlob("long", large);
+    for (const primary of ["first-lookup", "second-lookup"]) {
+      if (primary === "second-lookup") missFirstRead.add("long");
+      assert.equal(await getOrCreateCachedTTSAudioBlob(primary, noSynthesis, ["long"]), large);
+      check(__readTTSAudioFromMemoryForTests(primary) === null, primary + " leaves large saved audio on disk");
+      check(__ttsMemoryCacheStatsForTests().bytes <= 4 * mib, primary + " stays within the saved clip budget");
+    }
+
+    const saving = setCachedTTSAudioBlob("saving", large);
+    assert.equal(await getOrCreateCachedTTSAudioBlob("during-save", noSynthesis, ["saving"]), large);
+    await saving;
+    check(__readTTSAudioFromMemoryForTests("during-save") === null, "an alias follows the pending write to disk");
+
+    let begin!: () => void;
+    let complete!: (blob: Blob) => void;
+    const creating = new Promise<void>((resolve) => (begin = resolve));
+    const creator = getOrCreateCachedTTSAudioBlob("creator", () => {
+      begin();
+      return new Promise<Blob>((resolve) => (complete = resolve));
+    });
+    await creating;
+    const joiner = getOrCreateCachedTTSAudioBlob("joiner", noSynthesis, ["creator"]);
+    // The fixture resolves reads in microtasks. Let the joiner find the pending synthesis.
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    complete(large);
+    assert.equal(await creator, large);
+    assert.equal(await joiner, large);
+    check(__readTTSAudioFromMemoryForTests("joiner") === null, "a joiner does not restore an evicted clip");
+
+    __resetTTSMemoryCacheForTests();
+    assert.equal(await getOrCreateCachedTTSAudioBlob("small", noSynthesis, ["cached-alias"]), shared);
+    assert.equal(__readTTSAudioFromMemoryForTests("small"), shared, "a small alias stays ready for replay");
+    await setCachedTTSAudioBlob("latest", clip(3));
+    check(__readTTSAudioFromMemoryForTests("small") === null, "a later clip can evict both keys of a saved alias");
+    await deleteCachedTTSAudioKeys(["saving", "creator", "latest"]);
+
     const scriptKey = TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX + "keep";
     const script = new Blob(["edited"]);
     await setCachedTTSAudioBlob(scriptKey, script);
@@ -358,12 +397,27 @@ try {
     rejectWrites = true;
     await setCachedTTSAudioBlob("unsaved", unsaved);
     rejectWrites = false;
-    await setCachedTTSAudioBlob("long", clip(5));
+    assert.equal(await getOrCreateCachedTTSAudioBlob("fallback", noSynthesis, ["unsaved"]), unsaved);
+    await setCachedTTSAudioBlob("long", unsaved);
+    assert.equal(
+      __readTTSAudioFromMemoryForTests("fallback"),
+      unsaved,
+      "another key saving the same Blob leaves the failed write's alias usable",
+    );
     assert.equal((await getCachedTTSAudioBlob("long"))?.size, 5 * mib);
     assert.equal(__readTTSAudioFromMemoryForTests("long"), null, "a long saved clip stays on disk");
     assert.equal(__readTTSAudioFromMemoryForTests("unsaved"), unsaved, "a failed write keeps its only copy");
     assert.equal(__readTTSAudioFromMemoryForTests(scriptKey), script, "the clip limit leaves scripts alone");
-    await deleteCachedTTSAudioKeys(["cached", "cached-alias", "older", "recent", "long", "unsaved", scriptKey]);
+    await deleteCachedTTSAudioKeys([
+      "cached",
+      "cached-alias",
+      "older",
+      "recent",
+      "long",
+      "unsaved",
+      "fallback",
+      scriptKey,
+    ]);
   } finally {
     if (originalIndexedDB) Object.defineProperty(globalThis, "indexedDB", originalIndexedDB);
     else delete (globalThis as Record<string, unknown>).indexedDB;
