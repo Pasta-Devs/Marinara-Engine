@@ -25,8 +25,8 @@ export type BranchTreeRow<T extends BranchTreeChat> = {
  * the chat: leaving it out of the list would look like data loss. Lineage that loops back on itself
  * is rendered once and never re-entered, so the walk cannot spin.
  *
- * @param groupChats Chats sharing one `groupId`. @param compareSiblings Order within one level;
- * defaults to oldest first.
+ * @param groupChats Chats sharing one `groupId`.
+ * @param compareSiblings Order within one level; defaults to oldest first.
  */
 export function buildChatBranchRows<T extends BranchTreeChat>(
   groupChats: readonly T[],

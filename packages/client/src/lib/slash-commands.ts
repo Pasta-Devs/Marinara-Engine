@@ -339,6 +339,8 @@ async function rollExtensionDice(notation: string, ctx: SlashCommandContext): Pr
   return { handled: true };
 }
 
+// Reminder parser
+
 function parseReminder(input: string): { ms: number; timeStr: string; message: string } | null {
   const match = input.match(/^((?:\d+[hms])+)\s+(.+)$/is);
   if (!match) return null;

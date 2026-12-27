@@ -1014,8 +1014,8 @@ export function buildOmnibarIntentShortcuts({
 }
 
 /**
- * Omnibar doors into the new-chat flow Home's Conversation/Roleplay/Game buttons use: `action.kind:
- * "start-chat"` runs the same `useStartNewChatMode` mutation. Only returned when the query matches:
+ * Omnibar doors into the new-chat flow Home's Conversation/Roleplay/Game buttons use:
+ * `action.kind: "start-chat"` runs the same `useStartNewChatMode` mutation. Only returned when the query matches:
  * a deliberate phrase ("new chat", "start roleplay", …) scores like the other intent shortcuts
  * (600), so it outranks unrelated `create-*` commands; a bare word ("game", "rp", …) scores low
  * (280), so it never outranks an exact entity name. The caller only builds these for a non-empty

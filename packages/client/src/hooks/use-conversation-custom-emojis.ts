@@ -97,8 +97,8 @@ export function useConversationCustomEmojis(): { list: ConversationCustomEmoji[]
   });
 
   // [#3223] The derivation above rebuilds fresh objects every render (the useQueries result arrays
-  // churn identity per render), but the resolved set rarely changes. Reuse the previous { list, map
-  // } when it is element-wise identical: every mounted ConversationMessage receives `map` as a
+  // churn identity per render), but the resolved set rarely changes. Reuse the previous
+  // { list, map } when it is element-wise identical: every mounted ConversationMessage receives `map` as a
   // prop, so a fresh Map per render would break React.memo for the whole transcript on every
   // streaming frame (#3164; the same ref reuse as ChatArea's chatCharacterRows).
   const next = [...byName.values()];

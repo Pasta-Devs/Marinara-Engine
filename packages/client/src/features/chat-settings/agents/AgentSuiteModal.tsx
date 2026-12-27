@@ -482,6 +482,8 @@ function DataBlock({
   );
 }
 
+// Modal
+
 export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agents }: AgentSuiteModalProps) {
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();

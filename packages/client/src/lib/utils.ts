@@ -60,8 +60,8 @@ export function isLegacyAvatarCrop(c: AvatarCrop): c is LegacyAvatarCrop {
  *  - No crop: `{}`, so the consumer's `<img>` (typically `object-cover`) renders as it is.
  *  - Legacy crop: the CSS transform it was saved with, so saved crops keep their look.
  *  - Current crop: positions the `<img>` so the crop rectangle fills the container. A
- *    square-in-source-pixels crop gives the `<img>` box the source's aspect ratio, so `object-fit:
- *    fill` does not distort it. */
+ *    square-in-source-pixels crop gives the `<img>` box the source's aspect ratio, so
+ *    `object-fit: fill` does not distort it. */
 export function getAvatarCropStyle(crop?: AvatarCrop | null): CSSProperties {
   if (!crop) return {};
 

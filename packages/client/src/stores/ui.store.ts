@@ -614,7 +614,8 @@ export function isMobileShellViewport(): boolean {
   mobileShellQuery ??= window.matchMedia(MOBILE_SHELL_MEDIA_QUERY);
   if (mobileShellQuery.matches) return true;
   const { sidebarWidth, rightPanelWidth } = useUIStore.getState();
-  // Reserve twice the sidebar width plus room for the topbar controls. Checking capacity, not open panels,
+  // Reserve twice the sidebar width plus room for the topbar controls. Twice is the room two docked sidebars
+  // needed; it stays so that the switch to the phone layout does not move. Checking capacity, not open panels,
   // avoids layout flips while switching panels.
   return window.innerWidth < 2 * (rightPanelWidth || sidebarWidth) + 384;
 }
