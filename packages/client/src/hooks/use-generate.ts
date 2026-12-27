@@ -254,13 +254,26 @@ function getAgentWarningToastKey(data: AgentWarningToastData | null, chatId: str
 /** Shows each agent warning once, unless the user disabled the paid default warning. */
 function showAgentWarning(raw: unknown, chatId: string) {
   const data = raw && typeof raw === "object" ? (raw as AgentWarningToastData) : null;
-  if (data?.code === "default_agent_connection_active" && !useUIStore.getState().showPaidAgentConnectionWarning) return;
+  const isPaidWarning = data?.code === "default_agent_connection_active";
+  if (isPaidWarning && !useUIStore.getState().showPaidAgentConnectionWarning) return;
   const message = typeof data?.message === "string" ? data.message : "Agent warning";
   const warningKey = getAgentWarningToastKey(data, chatId, message);
   console.warn("[Agent warning]", raw);
   if (shownAgentWarnings.has(warningKey)) return;
   shownAgentWarnings.add(warningKey);
-  toast.warning(message, { duration: 20000 });
+  toast.warning(message, {
+    duration: 20000,
+    action: isPaidWarning
+      ? {
+          label: translate("generation.agentWarning.doNotShowAgain"),
+          onClick: () => {
+            // Let the same chat warn again if the user turns the setting back on.
+            shownAgentWarnings.delete(warningKey);
+            useUIStore.getState().setShowPaidAgentConnectionWarning(false);
+          },
+        }
+      : undefined,
+  });
 }
 
 let agentBackgroundChoiceSeq = 0;
