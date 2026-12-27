@@ -670,7 +670,7 @@ export class MultiplayerService {
         fight = projectMultiplayerFight(shown.anchor, shown.view, audience === "legacy");
       this.live(host);
     }
-    if (chat.id !== host.chatId) return this.snapshot(host, participantId, audience);
+    if (chat.id !== host.chatId) return this.snapshot(host, participantId, audience, turnNotices);
     try {
       return projectRoomSnapshot({
         room:
