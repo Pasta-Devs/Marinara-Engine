@@ -169,18 +169,25 @@ export interface RecallMemoriesOptions extends MemoryRecallEmbeddingOptions {
   sentMessages?: { chatId: string; times: readonly string[] };
 }
 
+/** First message at or after a timestamp, or strictly after it for an inclusive end. */
+function messageBoundary(sortedTimes: readonly string[], time: string, after = false): number {
+  let low = 0;
+  let high = sortedTimes.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    const value = sortedTimes[middle]!;
+    if (value < time || (after && value === time)) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
 /** Whether a chunk spanning `firstMessageAt`..`lastMessageAt` covers a message created at one of `sortedTimes`. */
 export function chunkCoversSentMessage(
   chunk: { firstMessageAt: string; lastMessageAt: string },
   sortedTimes: readonly string[],
 ): boolean {
-  let low = 0;
-  let high = sortedTimes.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (sortedTimes[middle]! < chunk.firstMessageAt) low = middle + 1;
-    else high = middle;
-  }
+  const low = messageBoundary(sortedTimes, chunk.firstMessageAt);
   return low < sortedTimes.length && sortedTimes[low]! <= chunk.lastMessageAt;
 }
 
@@ -353,17 +360,15 @@ async function pruneStaleNativeMemoryChunks(
 
   if (chunks.length === 0) return;
 
-  const messageTimes = currentMessages.map((message) => message.createdAt);
-  const messageTimeSet = new Set(messageTimes);
+  // The store orders strings by locale. Use the same lexical order here as the timestamp comparisons below.
+  const messageTimes = currentMessages.map((message) => message.createdAt).sort();
   let invalidateFrom: string | null = null;
 
   for (const chunk of chunks) {
-    const hasAnchors = messageTimeSet.has(chunk.firstMessageAt) && messageTimeSet.has(chunk.lastMessageAt);
-    const spanMessageCount = hasAnchors
-      ? messageTimes.filter((createdAt) => createdAt >= chunk.firstMessageAt && createdAt <= chunk.lastMessageAt).length
-      : 0;
-
-    if (!hasAnchors || (chunk.messageCount > 0 && spanMessageCount !== chunk.messageCount)) {
+    const start = messageBoundary(messageTimes, chunk.firstMessageAt);
+    const end = messageBoundary(messageTimes, chunk.lastMessageAt, true);
+    const hasAnchors = messageTimes[start] === chunk.firstMessageAt && messageTimes[end - 1] === chunk.lastMessageAt;
+    if (!hasAnchors || (chunk.messageCount > 0 && end - start !== chunk.messageCount)) {
       invalidateFrom = chunk.firstMessageAt;
       break;
     }
