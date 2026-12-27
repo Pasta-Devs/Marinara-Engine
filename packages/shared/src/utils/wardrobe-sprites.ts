@@ -114,7 +114,7 @@ export function narrowSpritesToFolder<T extends SpriteLike>(
  * The folders whose sprites stay out of a plain roll (#10095): every folder a wardrobe item links, and the folder of
  * the same name in the other family (faces or bodies, paired as in `narrowSpritesToFolder`), except what the chat
  * wears now. An unworn outfit's `neutral_white` then never stands in for a plain `neutral`, while folders no item
- * links stay filing only (#8580) and roll as before. Links to folders that are gone are ignored.
+ * links stay filing only (#8580) and roll like any other. Links to folders that are gone are ignored.
  */
 export function heldBackSpriteFolderIds(
   folders: readonly FolderLike[],

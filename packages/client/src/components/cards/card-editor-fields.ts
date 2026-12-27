@@ -2,7 +2,7 @@ import type { CharacterData } from "@marinara-engine/shared";
 import { isJsonRecord } from "@marinara-engine/shared";
 
 /**
- * The card editor's fields, for both libraries (#10015 D4d-2a). The editor keeps one card-shaped draft; a field is
+ * The card editor's fields, for both libraries (#10015). The editor keeps one card-shaped draft; a field is
  * one top-level `data` key, one top-level `data.extensions` key, or the row's `comment`, which is how the card route
  * merges a save. The set is read from the cards themselves, so no section can edit a path the save would miss.
  * Tracker colours are two fields, the paint and the stat icons, so a stat-icon edit in the editor never writes back

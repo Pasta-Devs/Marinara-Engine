@@ -1,4 +1,4 @@
-// Avatar agents: per-owner storage (lane: base)
+// Avatar agents: per-owner storage
 // Layout, one folder per character or persona:
 //   DATA_DIR/avatar-models/<ownerType>/<ownerId>/avatar.json      AvatarConfig v1 (avatarConfigSchema)
 //   DATA_DIR/avatar-models/<ownerType>/<ownerId>/pngtuber/*.png    PNGTuber layers (imported or generated)

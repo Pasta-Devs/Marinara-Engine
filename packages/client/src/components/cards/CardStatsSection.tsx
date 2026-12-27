@@ -359,7 +359,6 @@ function PersonaStats({
 
       {parsed.enabled && (
         <>
-          {/* Stat bars */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">{localizeUi("ui.personas.personastatstab.statusBars")}</h3>
@@ -474,7 +473,6 @@ function PersonaStats({
         </>
       )}
 
-      {/* RPG Attributes */}
       <div className="border-t border-[var(--border)] pt-6">
         <SectionHeader
           title={localizeUi("ui.personas.personastatstab.rpgAttributes")}

@@ -225,10 +225,9 @@ export function compileSpritePrompt(
     appearance?: string;
     styleProfiles: ImageStyleProfileSettings;
     imageDefaults?: ImageGenerationDefaultsProfile | null;
-    /** Per-request style override (#5095). Absent → the compiler's existing
-     *  chain (connection image defaults ?? the user's default profile), i.e.
-     *  exactly today's behavior. Unknown ids degrade the same way the gallery
-     *  path degrades — findImageStyleProfile simply finds nothing. */
+    /** Per-request style override (#5095). Absent → the compiler's existing chain (connection image
+     *  defaults ?? the user's default profile). Unknown ids degrade the same way the gallery path
+     *  degrades — findImageStyleProfile simply finds nothing. */
     styleProfileId?: string | null;
   },
 ): SpriteCompiledPrompt {

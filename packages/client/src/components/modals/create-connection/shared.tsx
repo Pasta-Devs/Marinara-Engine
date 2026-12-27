@@ -20,7 +20,7 @@ import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { JOB } from "../../../lib/connection-jobs";
 import type { DeviceItem } from "../../../hooks/use-device-setup";
 
-/** "On this device" (decision 32): built-in parts set up with their own controls, listed here so people find them. */
+/** "On this device": built-in parts set up with their own controls, listed here so people find them. */
 export type DeviceService = "local_model" | "tts" | "stt";
 export type MediaServiceId = `media:${string}` | `audio:${string}` | `decision:${string}` | `music:${string}`;
 export type ServiceId = APIProvider | DeviceService | MediaServiceId | HostedServiceId | typeof DECISION_BUILTIN;
@@ -385,7 +385,7 @@ export function failureReason(
   return "other";
 }
 
-/** The service tile: its white brand mark on the brand colour (decision 34c), else an icon or the initials. */
+/** The service tile: its white brand mark on the brand colour, else an icon or the initials. */
 export function ServiceTile({ service, baseUrl, name }: { service: ServiceId; baseUrl?: string; name?: string }) {
   const media = mediaBackendOf(service);
   // A custom address: its brand comes from the URL.

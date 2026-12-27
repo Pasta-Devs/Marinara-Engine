@@ -209,8 +209,7 @@ function readRepositoryRulesets(entries: ZipEntry[]): RepositoryRulesetFile[] {
 
 /** Everything a repository publishes, from one pass over one safety-checked archive. A repository
  *  may carry agents, rulesets, or both; an archive with neither has nothing to import and is
- *  refused so the user is told rather than shown an empty preview. Pure, so the regression covers it
- *  without reaching the network. */
+ *  refused so the user is told rather than shown an empty preview. Pure. */
 export function parseCustomAgentRepositoryContents(archive: Buffer): CustomAgentRepositoryContents {
   const zip = openZipArchive(archive, PACKAGE_ARCHIVE_BUDGET);
   const entries = validatePackageArchiveEntries(zip, MAX_EXPANDED_BYTES);

@@ -1223,7 +1223,6 @@ function renderWithSpeakerTags(
       return <Fragment key={`n${index}`}>{renderLine(part.text, defaultDialogueColor)}</Fragment>;
     }
     const speakerColor = speakerTagColor(speakerColorMap, part.speaker);
-    // Render the dialogue content (without the tags) using the speaker's color
     return (
       <span key={`s${index}`}>{speakerColor ? renderLine(part.text, speakerColor, true) : renderLine(part.text)}</span>
     );
@@ -1289,7 +1288,6 @@ function highlightDialogue(
     }
   }
 
-  // No dialogue quotes found — just apply markdown and return.
   if (quotePairs.length === 0) {
     return applyInlineMarkdown(text, "m");
   }
@@ -1346,10 +1344,8 @@ const MD_IMAGE_HTML_RE = /!\[([^\]]*)\]\(((?:https?:\/\/[^)\s]+|card:\/\/[^)\s]+
  * Falls back to a sensible default if extraction fails.
  */
 function extractSolidColorFromGradient(gradientStr: string): string {
-  // Extract the inner gradient content
   const inner = gradientStr.replace(/^gradient\(\s*/i, "").replace(/\s*\)$/i, "");
 
-  // Collect ALL color values from the gradient string
   const colors: string[] = [];
 
   // Hex colors (#rgb, #rrggbb, #rrggbbaa)
@@ -1373,7 +1369,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
   // No parseable stop (for example `var(--x)` or `color-mix()`): keep the original value.
   if (colors.length === 0) return gradientStr;
 
-  // Convert any color string to {r, g, b}
   const toRgb = (color: string): { r: number; g: number; b: number } | null => {
     // Hex
     if (color.startsWith("#")) {
@@ -1434,8 +1429,7 @@ function extractSolidColorFromGradient(gradientStr: string): string {
       return null;
     }
 
-    // Named colors — use a canvas or a lookup table
-    // For simplicity, use the browser's color parser via a temporary element
+    // Named colors go through the canvas's color parser.
     if (typeof document !== "undefined") {
       const ctx = document.createElement("canvas").getContext("2d");
       if (ctx) {
@@ -1453,10 +1447,8 @@ function extractSolidColorFromGradient(gradientStr: string): string {
     return null;
   };
 
-  // Calculate perceived luminance: 0.299*R + 0.587*G + 0.114*B
   const luminance = (rgb: { r: number; g: number; b: number }) => 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
 
-  // Find the brightest color
   let bestColor = colors[0];
   let bestLuminance = -1;
 
@@ -1470,7 +1462,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
     }
   }
 
-  // Return the brightest color, normalized to hex if it was rgb/hsl
   const bestRgb = toRgb(bestColor);
   if (bestRgb) {
     return `#${bestRgb.r.toString(16).padStart(2, "0")}${bestRgb.g.toString(16).padStart(2, "0")}${bestRgb.b.toString(16).padStart(2, "0")}`;
@@ -1505,7 +1496,6 @@ function colorNamesSkippingQuotes(text: string, nameColorMap: Map<string, string
   let nextMatch: RegExpExecArray | null = nameRegex.exec(text);
 
   while (i < text.length) {
-    // Check for quote characters
     const char = text[i];
     if (!inQuotes) {
       const openIdx = openQuotes.indexOf(char);
@@ -1544,7 +1534,6 @@ function colorNamesSkippingQuotes(text: string, nameColorMap: Map<string, string
       }
       const match = nextMatch;
       if (match && match.index === i && match[0].length > 0) {
-        // Push any text before this match
         if (i > lastIndex) {
           result.push(text.slice(lastIndex, i));
         }
@@ -1786,7 +1775,6 @@ function renderContent(
     // Sanitize a CSS color value — only allow safe color formats
     const safeColor = (c: string) =>
       /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\))$/.test(c) ? c : "inherit";
-    // Helper: check if an offset is inside an HTML tag (attribute context)
     const insideTag = (text: string, offset: number) => {
       const before = text.slice(0, offset);
       return before.lastIndexOf("<") > before.lastIndexOf(">");
@@ -1822,7 +1810,6 @@ function renderContent(
     });
   })();
 
-  // Apply markdown-style bold/italic in HTML path
   const withMarkdown = applyInlineMarkdownHTML(withDialogue);
   const finalHtml = sanitizeChatHtml(code.restoreHtml(withMarkdown), { allowStyle: true, remoteImages });
   const scopedCss = scopeChatMessageCss(rawStyleBlocks, `.${htmlScopeClass}`, { remoteUrls: remoteImages.loadAll });
@@ -2119,7 +2106,6 @@ export const ChatMessage = memo(function ChatMessage({
   const colorInlineNames = chatColorInlineNames ?? legacyColorInlineNames;
   const colorPersonaInlineNames = resolvePersonaInlineNames(chatColorPersonaInlineNames, !!colorInlineNames);
   const remoteImages = useRemoteImagePolicy();
-  // Build reusable text style objects (memoized to avoid unnecessary DOM updates)
   const textStrokeStyle = useMemo<React.CSSProperties>(
     () =>
       textStrokeWidth > 0
@@ -2342,7 +2328,6 @@ export const ChatMessage = memo(function ChatMessage({
     [isRoleplay, isSelected, message.id, messageOrderIndex, multiSelectMode, onToggleSelect, startQuickEdit],
   );
 
-  // Parse message extra for conversation start flag
   // The sender's avatar on a linked-chat card (#10825); the card keeps its icon when the character is unknown here.
   const linkedChatAvatar = useCallback(
     (characterId: string | null | undefined, name: string, className: string) => {
@@ -2435,7 +2420,6 @@ export const ChatMessage = memo(function ChatMessage({
     if (!generationReplay) setShowGenerationReplay(false);
   }, [generationReplay]);
 
-  // Remove an attachment from this message (keeps it in gallery)
   const qc = useQueryClient();
   const handleToggleProseGuardianVersion = useCallback(async () => {
     if (!hasRewriteVersions || !proseGuardianOriginalText || !proseGuardianRewrittenText || switchingRewriteVersion)
@@ -2503,6 +2487,7 @@ export const ChatMessage = memo(function ChatMessage({
     localizeUi,
   ]);
 
+  // Removes the attachment from this message; the gallery keeps it.
   const handleRemoveAttachment = useCallback(
     async (index: number) => {
       const current = (extra.attachments as any[]) ?? [];
@@ -2528,7 +2513,6 @@ export const ChatMessage = memo(function ChatMessage({
     [extra.attachments, message.chatId, message.id, qc],
   );
 
-  // Model name display
   const genInfo = !isUser && (showModelName || showTokenUsage) ? extra.generationInfo : null;
   const genLabel = useMemo(() => {
     if (!genInfo) return null;
@@ -3149,8 +3133,8 @@ export const ChatMessage = memo(function ChatMessage({
   // next Speak regenerates them instead of replaying audio synthesized by an
   // older provider or configuration. The speaker extractor's kept answer goes
   // too, so that Speak asks it again. Deliberately does NOT re-speak: awaiting
-  // a full speakSequence parked the spinner until the reply finished playing,
-  // and auto-playing audio the user never asked for.
+  // a full speakSequence would park the spinner until the reply finished playing,
+  // and auto-play audio the user never asked for.
   const handleClearCachedVoice = useCallback(() => {
     if (!hasTTSContent || clearingTTS) return;
     const liveState = ttsService.getState();
@@ -3259,7 +3243,6 @@ export const ChatMessage = memo(function ChatMessage({
       persona: personaInfo,
       colorCharacters: !!colorInlineNames,
       colorPersona: !!colorPersonaInlineNames,
-      // If gradients are disabled, extract the first solid color from gradient strings
       toColor: (color) =>
         disableInlineNameGradients && isGradientNameColor(color) ? extractSolidColorFromGradient(color) : color,
     });
@@ -3361,7 +3344,7 @@ export const ChatMessage = memo(function ChatMessage({
     }[];
   }, [isMergedGroup, characterMap, mergedCharacterIds, expressionAvatarResolver, message, referencedAvatarCharacters]);
   const mergedNameColors = useMemo(() => mergedAvatars.map((avatar) => avatar.nameColor), [mergedAvatars]);
-  // Cycle index for merged group avatars/names — driven by a ref + 2s setInterval to avoid re-renders
+  // Cycle index for merged group avatars/names, in a ref so that NarratorCycle's 2 s timer re-renders nothing.
   const cycleIndexRef = useRef(0);
   const chatContextActions = useChatContextMenuActions();
   const messageContextMenu = useContextMenu<void>({
@@ -3582,7 +3565,6 @@ export const ChatMessage = memo(function ChatMessage({
     <NameColorText color={mergedNameColors[0]}>{localizeUi("ui.chat.chatmessage.narrator")}</NameColorText>
   );
 
-  // Render content with dialogue highlighting (or HTML rendering)
   // A Roleplay chat that plays by a ruleset saves the Engine's check records and sheet commands in the
   // reply: the checks become dice cards where they happened, and the commands are not shown.
   const rulesetRecords = useMemo(
@@ -4831,7 +4813,6 @@ export const ChatMessage = memo(function ChatMessage({
 
   // Roleplay Mode — immersive narrative
   if (isRoleplay) {
-    // Narrator messages
     if (isNarrator) {
       return (
         <>
@@ -4876,7 +4857,6 @@ export const ChatMessage = memo(function ChatMessage({
                 data-context-menu-message-target
                 className="mari-message-bubble mari-chat-style-surface relative flex-1 rounded-xl border border-amber-500/10 bg-black/40 px-5 py-4"
               >
-                {/* Delete button */}
                 {!multiSelectMode && onDelete && (
                   <button
                     type="button"
@@ -4979,7 +4959,6 @@ export const ChatMessage = memo(function ChatMessage({
           onContextMenu={handleMessageContextMenu}
           style={roleplayAvatarScaleStyle}
         >
-          {/* Multi-select checkbox */}
           {multiSelectMode && (
             <div className="mari-roleplay-selection-toggle flex items-start pt-2 flex-shrink-0">
               <button
@@ -5092,7 +5071,6 @@ export const ChatMessage = memo(function ChatMessage({
             <div className={cn("mari-roleplay-avatar-spacer flex-shrink-0", compactAvatarSpacerClass)} />
           )}
 
-          {/* Content */}
           <div
             className={cn(
               "mari-message-body mari-roleplay-message-body flex min-w-0 flex-col gap-0.5",
@@ -5146,7 +5124,6 @@ export const ChatMessage = memo(function ChatMessage({
               panel
             />
 
-            {/* Message bubble */}
             <div
               data-context-menu-message-target
               data-roleplay-bubble-transparent={roleplayBubbleBg === "transparent" ? "true" : undefined}
@@ -5299,7 +5276,6 @@ export const ChatMessage = memo(function ChatMessage({
               </div>
             ) : null}
 
-            {/* Swipes */}
             {/* Reserve the pager row while streaming so the saved reply does not push the view. */}
             {isStreaming && (hasSwipes || canCreateNextSwipe) && (
               <SwipeJumpControl
@@ -5365,7 +5341,6 @@ export const ChatMessage = memo(function ChatMessage({
           </div>
         </div>
 
-        {/* Thinking modal */}
         {showThinking && showThinkingAction && (
           <MessageThinkingModal
             thinking={thinking}
@@ -5519,7 +5494,6 @@ export const ChatMessage = memo(function ChatMessage({
             characters={aiVisibilityCharacters}
           />
 
-          {/* Bubble */}
           <div
             data-context-menu-message-target
             className={cn(
@@ -5580,7 +5554,6 @@ export const ChatMessage = memo(function ChatMessage({
                     </>
                   )}
                 </div>
-                {/* Translation */}
                 {(effectiveTranslationText || isTranslating) && !showTranslationOnly && (
                   <div className="mt-2 border-t border-[var(--border)] pt-2">
                     {isTranslating ? (
@@ -5678,7 +5651,6 @@ export const ChatMessage = memo(function ChatMessage({
             </div>
           )}
 
-          {/* Swipes */}
           {/* Reserve the pager row while streaming so the saved reply does not push the view. */}
           {isStreaming && (hasSwipes || canCreateNextSwipe) && (
             <SwipeJumpControl
@@ -5808,7 +5780,6 @@ export const ChatMessage = memo(function ChatMessage({
         </div>
       </div>
 
-      {/* Thinking modal */}
       {showThinking && showThinkingAction && (
         <MessageThinkingModal
           thinking={thinking}
@@ -5959,7 +5930,6 @@ function TTSLineVolumeSlider({
   );
 }
 
-// Action button
 const GuidedRegenerateActionBtn = memo(function GuidedRegenerateActionBtn({ onClick }: { onClick: () => void }) {
   const { t: localizeUi } = useUiTranslation();
   const guideGenerations = useUIStore((state) => state.guideGenerations);

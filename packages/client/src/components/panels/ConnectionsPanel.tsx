@@ -1,4 +1,4 @@
-// Panel: Connections (concept A, the library). One header row (Search once there are enough Models, Add, ⋯ with
+// Panel: Connections. One header row (Search once there are enough Models, Add, ⋯ with
 // Import, Export, sort and the filters); then the Jobs summary, one folding block per Connection with its Models of
 // every kind, and the engines set up on this device. The Jobs page, a device or the other Models open as a second
 // column on a wide panel; a narrow one drills in. Search narrows the blocks in place: a Connection that matches
@@ -262,7 +262,7 @@ export function ConnectionsPanel() {
     return () => observer.disconnect();
   }, []);
 
-  // Rows wait for their Undo while hidden (decision 30).
+  // Rows wait for their Undo while hidden.
   const connectionsList = useMemo(
     () => ((connections as ConnectionRowData[] | undefined) ?? []).filter((row) => !hiddenIds.has(row.id)),
     [connections, hiddenIds],

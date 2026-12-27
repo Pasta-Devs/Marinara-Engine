@@ -41,9 +41,8 @@ function toggledKeyword(triggerTags: string[] | undefined, tag: string, keyword:
 }
 
 /**
- * One tag chip. With `onTriggerChange` the chip itself is the keyword toggle, edge to edge (the press animation
- * already played on the whole chip while only its icon and word took the click, #10286), with no text selection on
- * quick clicks. `onRemove` adds the remove button at the chip's end, outside the toggle.
+ * One tag chip. With `onTriggerChange` the chip itself is the keyword toggle, edge to edge (#10286), with no text
+ * selection on quick clicks. `onRemove` adds the remove button at the chip's end, outside the toggle.
  */
 function WardrobeTagChip({
   tag,

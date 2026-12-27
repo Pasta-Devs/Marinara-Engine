@@ -208,11 +208,9 @@ const EMPTY_ENV_HEADER = `# Marinara Engine - runtime configuration.
 `;
 
 /**
- * Create an empty .env at the runtime config path if one doesn't exist so users
- * can find the file without having to copy .env.example first. The write
- * is best-effort: read-only filesystems (some Docker images, locked-down
- * installs) silently fall back to "no .env" mode, which dotenv handles
- * the same as today.
+ * Create an empty .env at the runtime config path if one doesn't exist so users can find the file
+ * without having to copy .env.example first. The write is best-effort: read-only filesystems (some
+ * Docker images, locked-down installs) silently fall back to "no .env" mode.
  */
 function ensureEnvFileExists(envPath: string) {
   if (existsSync(envPath)) {

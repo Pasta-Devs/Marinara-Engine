@@ -272,9 +272,9 @@ const loggerOptions: LoggerOptions = {
       return line;
     },
   },
-  // pino-pretty hides hostname by default; bootId is hidden too, since a terminal only ever
-  // shows one run. JSON output keeps both. Colours only reach a terminal (and the dev server's
-  // own pipes, as before), never a launcher's log file.
+  // pino-pretty hides hostname by default; bootId is hidden too, since a terminal only ever shows
+  // one run. JSON output keeps both. Colours only reach a terminal (and the dev server's own
+  // pipes), never a launcher's log file.
   transport: prettyLogs
     ? {
         target: "pino-pretty",

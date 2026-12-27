@@ -187,7 +187,7 @@ export function PickerField({
             leadingItems={leadingItems}
             onToggle={(id) => {
               // Re-picking the current choice is no change: callers such as the conversation prompt
-              // reset other state on a change, which the old select never fired for.
+              // reset other state on a change.
               if (id !== value) onChange(id);
               close();
             }}

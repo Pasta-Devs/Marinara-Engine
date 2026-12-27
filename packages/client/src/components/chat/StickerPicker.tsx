@@ -417,11 +417,11 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
       side="top"
       align="end"
       gap={8}
-      // Below a modal (z 10000), as before.
+      // Below a modal (z 10000).
       zIndex="var(--mari-layer-popup)"
       initialFocusRef={searchRef}
       panelAttributes={{ "data-chat-floating-panel": true }}
-      // Without the shared fade-in, as before.
+      // Without the shared fade-in.
       className="flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden animate-none!"
     >
       {content}

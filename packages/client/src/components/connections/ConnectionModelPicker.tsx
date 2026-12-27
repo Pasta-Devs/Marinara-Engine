@@ -161,7 +161,7 @@ export function ConnectionModelPicker({
    * Without it (and without `onChoose`) a pick edits `connection` in place.
    */
   applyPick?: (connectionId: string, modelId: string) => Promise<void>;
-  /** Per-chat pick (decision 26): hands the model with its catalog limits to the host; nothing is saved. */
+  /** Per-chat pick: hands the model with its catalog limits to the host; nothing is saved. */
   onChoose?: (choice: ChatModelChoice) => Promise<void | false>;
   /** The Connection's name, shown in the header with `applyPick` or `onChoose`. */
   accountName?: string | null;
@@ -169,7 +169,7 @@ export function ConnectionModelPicker({
   /** Good first picks shown above Starred (Add connection, vendors with a known list). */
   recommended?: readonly PickerRow[];
   /**
-   * The big Add model screen (decision 30/32): a pick also stars the model and a star adds it; rows show their
+   * The big Add model screen: a pick also stars the model and a star adds it; rows show their
    * context size and group by upstream; the host's heading replaces the title row.
    */
   addMode?: boolean;
@@ -392,7 +392,7 @@ export function ConnectionModelPicker({
   // The typed text can always be used as it is from its own row; Enter uses it only when nothing matches.
   const showTypedRow = !!typedId && (!exactId || (filtering && !inFilter(exactId)));
 
-  // Add mode: what is picked is starred, so it stays in the Connection (decision 30).
+  // Add mode: what is picked is starred, so it stays in the Connection.
   const starPicked = (row: PickerRow) => {
     if (!addMode || pinnedIds.includes(row.id)) return;
     setPinned.mutate(
@@ -449,7 +449,7 @@ export function ConnectionModelPicker({
     }
   };
 
-  // "Default": the Connection's Model with no model id, found or saved like any pick (decision 30), then chosen.
+  // "Default": the Connection's Model with no model id, found or saved like any pick, then chosen.
   const pickDefault = async () => {
     if (saving) return;
     const name = t("connections.loadedModel.name");
@@ -473,7 +473,7 @@ export function ConnectionModelPicker({
     }
   };
 
-  // The star (decision 30): a star saves the model; taking it off removes the saved Model unless something keeps it.
+  // The star: a star saves the model; taking it off removes the saved Model unless something keeps it.
   const toggleStar = (row: PickerRow, starred: boolean) => {
     // Add mode: a star is a pick, so the host counts it (and the first one can become Main).
     if (addMode && starred) return void pick(row, true);

@@ -7,7 +7,6 @@ import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
 
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 
-/** Read-only view of the turn handed to each contributor. */
 /** Capability API 1.849. The chat's current World Maps location, as the Engine's own lorebook scan uses it. */
 export interface CapabilityPromptContextLocation {
   /** The raw World Maps location id, without the `loc:` EntityRef prefix. */
@@ -18,6 +17,7 @@ export interface CapabilityPromptContextLocation {
   lorebookEntryIds: string[];
 }
 
+/** Read-only view of the turn handed to each contributor. */
 export interface CapabilityPromptContextRequest {
   chatId: string;
   /** The chat's metadata record (where game/agent state lives). */

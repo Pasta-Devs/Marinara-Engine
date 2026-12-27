@@ -632,10 +632,8 @@ async function chunkAndEmbedPass(
     }
   }
 
-  // Find the last chunk for this chat to know where to start
   const after = replaceExisting ? null : await lastChunkedMessageAt(db, chatId);
 
-  // Get eligible messages that haven't been chunked yet.
   const unchunked = after ? eligibleMessages.filter((message) => message.createdAt > after) : eligibleMessages;
 
   if (unchunked.length < CHUNK_SIZE) {
@@ -651,7 +649,6 @@ async function chunkAndEmbedPass(
     return "done";
   } // not enough to form a chunk yet
 
-  // Group into chunks of CHUNK_SIZE
   const chunksToCreate: Array<{
     content: string;
     messageCount: number;
@@ -689,7 +686,6 @@ async function chunkAndEmbedPass(
   const embeddableChunks = splitMemoryChunksForEmbedding(chunksToCreate);
   if (embeddableChunks.length === 0) return "done";
 
-  // Embed all chunks using local model
   const texts = embeddableChunks.map((c) => c.content);
   const embeddings = await embedMemoryRecallTexts(texts, { ...options, inputType: "document" });
   if (
@@ -894,7 +890,6 @@ export async function recallMemories(
   let dimensionMismatchLogged = false;
   let sourceMismatchLogged = false;
 
-  // Score each chunk by cosine similarity
   const scored = chunks
     .map((chunk): RecalledMemory | null => {
       if (chunk.embeddingSpaceId !== embeddingSpaceId) {

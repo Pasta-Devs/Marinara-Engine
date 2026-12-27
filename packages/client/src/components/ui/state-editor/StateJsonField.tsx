@@ -2,7 +2,7 @@
 // State Editor and Agent Suite. Lines never wrap, so each number stays beside
 // its line; the gutter scrolls with the textarea.
 // Tokens are coloured by a highlight layer behind a transparent textarea, so
-// typing, the caret, selection and the line numbers behave exactly as before.
+// typing, the caret, selection and the line numbers stay the textarea's own.
 import { useMemo, useRef, type RefObject } from "react";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";

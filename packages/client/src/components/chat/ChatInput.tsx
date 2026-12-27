@@ -466,7 +466,6 @@ export const ChatInput = memo(function ChatInput({
       const draft = submittedDrafts.shownDraft(activeChatId, storedDraft);
       textareaRef.current.value = draft;
       syncInputState(draft);
-      // Resize textarea to fit content
       resizeChatInputTextarea(textareaRef.current);
     }
   }, [activeChatId, setInputDraft, clearInputDraft, syncInputState]);
@@ -515,7 +514,6 @@ export const ChatInput = memo(function ChatInput({
     const textarea = textareaRef.current;
     const chatId = useChatStore.getState().activeChatId;
     return () => {
-      // Cancel pending debounce timers
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
       if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
       if (resizeFrameRef.current) cancelAnimationFrame(resizeFrameRef.current);
@@ -910,7 +908,6 @@ export const ChatInput = memo(function ChatInput({
       return;
     }
 
-    // Check for slash command
     const match = matchSlashCommand(normalized, { mode, availableCapabilityIds });
     if (match) {
       const ctx = buildContext();
@@ -1492,7 +1489,7 @@ export const ChatInput = memo(function ChatInput({
       const defaultResult = impersonateResult === "draft" ? "draft" : "post";
       const otherResult = defaultResult === "draft" ? "post" : "draft";
       const impersonateAction = (result: "post" | "draft", primary: boolean) => {
-        // A draft may start from an empty box; a posted impersonate needs a direction, as before.
+        // A draft may start from an empty box; a posted impersonate needs a direction.
         const needsText = result === "post";
         const disabledReason = needsText
           ? getImpersonateDisabledReason()
@@ -2081,7 +2078,6 @@ export const ChatInput = memo(function ChatInput({
           <QuickSwitcherMobile contextBudget={showContextUsage ? contextBudget : null} />
         </div>
 
-        {/* Text input */}
         <textarea
           ref={textareaRef}
           data-chat-composer="true"

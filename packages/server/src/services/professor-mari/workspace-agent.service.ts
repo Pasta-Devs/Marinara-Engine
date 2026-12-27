@@ -1519,7 +1519,7 @@ export function compactMutationResult(
     // position zero of the command output.
     readBack: result.readBack,
     // validation rides up here for the same reason: the message tells her to read validation.notices, and a long
-    // preview used to cut them off when they sat after the summary.
+    // preview would cut them off after the summary.
     validation: result.validation,
     ...(isRecord(result.output) && result.output.questionCounts
       ? { questionCounts: result.output.questionCounts }
@@ -3235,18 +3235,14 @@ export function resolveWorkspaceMutationVerification(
   results: readonly WorkspaceCommandResult[],
   auditFrom = 0,
 ): WorkspaceMutationVerification {
-  // Debt semantics: every applied mutation that does not carry its own
-  // store-verified read-back adds a verification DEBT, and only a successful
-  // read-only command issued after it can clear that debt. A self-verified
-  // mutation is merely debt-free for itself - it must never retroactively
-  // pay off an earlier file/bash/mismatched mutation's debt (the review
-  // proved the previous single-boolean form did exactly that, which would
-  // have weakened the silent-persistence-failure guard).
-  // #5819/#5830: auditFrom scopes the judgment to results since the last
-  // audited claim (the caller's watermark), so one early success can no
-  // longer vouch for every later claim in the run. Mismatch tracking stays
-  // GLOBAL on purpose: a store-observed persistence failure anywhere in the
-  // run must shadow every later claim until its same-key verified retry.
+  // Debt semantics: every applied mutation that does not carry its own store-verified read-back
+  // adds a verification DEBT, and only a successful read-only command issued after it can clear
+  // that debt. A self-verified mutation is merely debt-free for itself - it must never
+  // retroactively pay off an earlier file/bash/mismatched mutation's debt. #5819/#5830: auditFrom
+  // scopes the judgment to results since the last audited claim (the caller's watermark), so one
+  // early success can't vouch for every later claim in the run. Mismatch tracking stays GLOBAL on
+  // purpose: a store-observed persistence failure anywhere in the run must shadow every later claim
+  // until its same-key verified retry.
   let mutationSeen = false;
   let stagedSeen = false;
   let unverifiedMutationSeen = false;
@@ -3797,8 +3793,8 @@ export class ProfessorMariWorkspaceService {
           latestUnderstoodRequest: this.latestUnderstoodRequest,
         };
       })()),
-      // #6842: a chat shows its own review cards, plus ones no chat owns - file and
-      // install reviews too, which used to show in every chat.
+      // #6842: a chat shows its own review cards, plus ones no chat owns - file and install reviews
+      // too.
       pendingApprovals: [
         ...(await getMariDbService(this.app.db).getPendingApprovals()),
         ...this.commands.workspaceChangeReviews.getPendingApprovals(),
@@ -5939,10 +5935,10 @@ export class ProfessorMariWorkspaceService {
     return fieldPrompt ? `${contextPrompt}\n\n${fieldPrompt}` : contextPrompt;
   }
 
-  // Skills are index-and-fetch like memories (#4851): a single 200k-char skill used to
-  // be injected in full on every round. Small ones stay inlined; the rest are fetched
-  // with app_data skill.get. Rendering lives in a pure, regression-tested helper.
-  // Also returns the skills, so #8391's active handbooks come from the same read.
+  // Skills are index-and-fetch like memories (#4851): a single skill can hold 200k characters.
+  // Small ones stay inlined; the rest are fetched with app_data skill.get. Rendering lives in a
+  // pure, regression-tested helper. Also returns the skills, so #8391's active handbooks come from
+  // the same read.
   private async buildSkillsPrompt(): Promise<{ prompt: string | null; skills: MariWorkspaceSkillDetail[] }> {
     try {
       const response = await getProfessorMariWorkspaceSkillsService().list();
@@ -6038,19 +6034,15 @@ export class ProfessorMariWorkspaceService {
     const customParameters = isRecord(defaultParameters?.customParameters) ? defaultParameters.customParameters : {};
     const enabledParameters = normalizeGenerationParameterSendMap(defaultParameters?.enabledParameters);
     if (isLocalWorkspaceConnection(connection)) singleSystemMessageRuns.add(signal);
-    // LOCAL custom providers are included (#5721): a reasoning-capable model
-    // on a local OpenAI-compatible server otherwise does its substantive work
-    // - plans, questions for the user - inside hidden reasoning, and the
-    // visible JSON frame only alludes to it. Scoped to local inference
-    // endpoints deliberately: for generic custom providers the provider layer
-    // sends reasoning_effort:"none" UNGATED (no model catalog to consult), and
-    // a strict remote gateway (OpenAI/Azure/validating proxies) rejects the
-    // unknown parameter with a 400 - so remote custom connections keep the
-    // pre-#5721 behavior of sending nothing. Local servers (llama.cpp, vLLM,
-    // Ollama, LM Studio - the reported Unsloth case) also get
+    // LOCAL custom providers are included (#5721): a reasoning-capable model on a local OpenAI-compatible server
+    // otherwise does its substantive work (plans, questions for the user) inside hidden reasoning, and the visible
+    // JSON frame only alludes to it. Scoped to local inference endpoints deliberately: for generic custom
+    // providers the provider layer sends reasoning_effort:"none" UNGATED (no model catalog to consult), and a
+    // strict remote gateway (OpenAI/Azure/validating proxies) rejects the unknown parameter with a 400, so remote
+    // custom connections send nothing. Local servers (llama.cpp, vLLM, Ollama, LM Studio) also get
     // chat_template_kwargs.enable_thinking=false from the provider layer.
-    // Escape hatch for a local endpoint that still chokes: disable the
-    // reasoning-effort parameter on the connection (enabledParameters).
+    // Escape hatch for a local endpoint that still chokes: disable the reasoning-effort parameter on the
+    // connection (enabledParameters).
     // The pi runtime uses native tool calls, not a JSON frame, so reasoning follows the connection's own settings.
     const disableHiddenReasoning =
       runtime === "classic" &&

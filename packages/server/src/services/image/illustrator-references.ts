@@ -585,11 +585,6 @@ export async function readPreferredPersonaReferenceImage(args: {
 }
 
 /**
- * Re-read the reference images a regenerated chat image was originally sent with (#7767),
- * from the characters/persona it recorded, using their current sheet/avatar/sprite, then
- * the lorebook entry pictures it recorded. Sources that no longer exist or have no picture are skipped.
- */
-/**
  * The recorded wardrobe paths a regenerate may send (#10096): all of them, or only the Form pictures that stood in for
  * their owners (the first `replacedIds.length`) on a connection that would draw over extra pictures.
  */
@@ -602,6 +597,11 @@ export function recordedWardrobePathsFor(
   return takesExtras ? all : all.slice(0, replacedIds?.length ?? 0);
 }
 
+/**
+ * Re-read the reference images a regenerated chat image was originally sent with (#7767),
+ * from the characters/persona it recorded, using their current sheet/avatar/sprite, then
+ * the lorebook entry pictures it recorded. Sources that no longer exist or have no picture are skipped.
+ */
 export async function readRecordedReferenceImages(args: {
   characterIds: readonly string[];
   personaId: string | null;

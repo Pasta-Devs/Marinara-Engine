@@ -1,6 +1,6 @@
-// A creature's art on a fight's board (design-game-creature-art.md): the creature pack chosen in the
-// library, which of its creatures a fighter is, the way it faces, and its frame drawn at its own size,
-// bottom centred on its cell. A fighter with no art keeps its token.
+// A creature's art on a fight's board: the creature pack chosen in the library, which of its creatures a
+// fighter is, the way it faces, and its frame drawn at its own size, bottom centred on its cell. A fighter
+// with no art keeps its token.
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {

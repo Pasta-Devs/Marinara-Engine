@@ -667,7 +667,6 @@ export async function prepareDryRun(
     applyAllSegmentEdits(mappedMessages, chatMeta, chatMessages);
   }
 
-  // Build prompt messages
   let finalMessages: DryRunPromptMessage[] = [];
   // Blocks injected at a depth (World Info @depth, the Author's Note). Post-processing can merge them into a
   // nearby user message; Peek prompt uses these to name them inside it. Never sent to the provider.

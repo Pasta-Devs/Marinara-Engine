@@ -2,7 +2,7 @@
 //
 // A ruleset whose rules need a board (areas, reach, cover) loses them when its fights are played
 // without one, so it may name the styles its games play. Everything here is pure and reads only the
-// definition; a ruleset that names none allows every style, exactly as before.
+// definition; a ruleset that names none allows every style.
 
 import type { RulesetDefinition } from "../../schemas/ruleset.schema.js";
 import { BUILT_IN_GAME_COMBAT_STYLES, type GameCombatStyle } from "../../types/game.js";

@@ -88,7 +88,7 @@ export type ConnectionRowData = {
   accountId?: string | null;
   pinnedModels?: unknown;
   showUsageWidget?: boolean | string;
-  /** Settings of its own (a name, parameters, limits…): the Model stays without a star (decision 30). */
+  /** Settings of its own (a name, parameters, limits…): the Model stays without a star. */
   ownSettings?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -178,7 +178,7 @@ export function ConnectionRow({
   const canShuffle = row.provider !== "audio" && row.provider !== "audio_generation" && row.provider !== "decision";
   const title = row.name?.trim() || row.model?.trim() || row.id;
   const badges = modelRoleLabels(row, t, voiceRowId);
-  // Display only: which Models show stays with the star, role and settings rules (decision 30).
+  // Display only: which Models show stays with the star, role and settings rules.
   const customSettings = chatModel && !!row.ownSettings;
   const detail = subtitle ?? modelSubtitle(row, null, !!account?.loadedModel);
   const sub = [connectionName, detail.trim().toLowerCase() === title.trim().toLowerCase() ? null : detail]

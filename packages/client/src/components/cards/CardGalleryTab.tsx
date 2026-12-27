@@ -71,7 +71,7 @@ type CardGalleryMediaTab = "images" | "clips";
 
 /**
  * A grid tile shows the server's small preview, never the original: a gallery of hundreds of full-size pictures
- * decoded every one of them at once, gigabytes of memory, and the page froze and flickered (#10400). The lightbox and
+ * would decode every one of them at once, gigabytes of memory, and freeze the page (#10400). The lightbox and
  * downloads keep the original.
  */
 function cardGalleryTileSrc(url: string) {

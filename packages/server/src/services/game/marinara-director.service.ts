@@ -87,9 +87,8 @@ export interface MarinaraDirectorState {
   /** The fight's loot seed, so a stolen thing is the one the loot would have rolled. */
   lootSeed?: string;
   /**
-   * Why the Engine's AI picked each action, newest last: ALWAYS kept, whoever asked for the pick
-   * (the AI reasons log MUST be on for ALL playtesting, sims and balance runs; a
-   * harness can't forget it). The director also writes them to its log as "marinara:reasoning".
+   * Why the Engine's AI picked each action, newest last: always kept, whoever asked for the pick.
+   * The director also writes them to its log as "marinara:reasoning".
    */
   aiReasons?: Array<{ unitId: string; round: number; text: string }>;
   /** Lab and panel harnesses only: when set, every recorded event is copied here (who did what, with
@@ -97,7 +96,6 @@ export interface MarinaraDirectorState {
   eventTap?: MarinaraEvent[];
 }
 
-/** How many AI reasons a fight keeps. */
 export const MARINARA_AI_REASONS_KEPT = 600;
 
 /** Keeps one AI pick's reasons on the fight state. */
@@ -138,7 +136,6 @@ export function marinaraFighter(state: MarinaraDirectorState, id: string): Marin
   return state.fighters.find((f) => f.id === id);
 }
 
-/** The skills a fighter shows on its menu: every active it has, usable now or not. */
 /**
  * Casters' skills reach 3 tiles on a board (their basic attack stays at 2). With 2 they spent a third
  * to half of their turns guarding behind their own front line, out of reach.
@@ -152,6 +149,7 @@ function boardSkillType(kind: string, target: MarinaraEffect["target"]): CombatS
   return kind === "heal" || kind === "revive" ? "heal" : "buff";
 }
 
+/** The skills a fighter shows on its menu: every active it has, usable now or not. */
 export function marinaraCombatSkills(
   fighter: MarinaraFighter,
   all?: readonly MarinaraFighter[],
@@ -586,7 +584,6 @@ function rowNotices(state: MarinaraDirectorState, events: readonly MarinaraEvent
   }
 }
 
-/** Logs a step's events and credits who helped, for XP. */
 /** Steal: decides what was taken as it happens, so the log can name it. */
 function resolveSteal(state: MarinaraDirectorState, event: MarinaraEvent) {
   if (event.kind !== "steal" || event.status === "empty" || !state.place || !state.lootSeed) return;
@@ -657,6 +654,7 @@ export function marinaraBlow(
   };
 }
 
+/** Logs a step's events and credits who helped, for XP. */
 function record(state: MarinaraDirectorState, ctx: MarinaraFightContext, log: MarinaraLog, source?: string) {
   let grouped = 0;
   for (const [index, event] of ctx.events.entries()) {
@@ -1004,7 +1002,6 @@ export function performMarinaraTacticalAction(
   record(state, ctx, log, source);
 }
 
-/** An item the director resolved its own way changed HP: the fighters take the new numbers. */
 /** What an item does in a fighter's hands: Item Savant makes it work 50% better. */
 export function marinaraItemPower<T extends CombatItemEffect | undefined>(
   state: MarinaraDirectorState,
@@ -1028,6 +1025,7 @@ export function marinaraAfterItem(state: MarinaraDirectorState, unitId: string, 
   return true;
 }
 
+/** An item the director resolved its own way changed HP: the fighters take the new numbers. */
 export function absorbItemResult(state: MarinaraDirectorState, units: readonly Combatant[]): void {
   for (const unit of units) {
     const fighter = marinaraFighter(state, unit.id);

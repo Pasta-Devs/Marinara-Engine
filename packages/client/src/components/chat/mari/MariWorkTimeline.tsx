@@ -569,11 +569,10 @@ export function MariWorkTimeline({
             const { id, tool } = step;
             const described = describeStep(tool, t, characterPreviews, lorebookPreviews);
             return (
-              // Append-only - no layout animation (an earlier one fought the container's height transition
-              // and produced a frame of overlapping/ghost rows). Still true here: no `layout` prop, no height
-              // animation, the row never moves. The key includes status so a step's running->done/error
-              // transition remounts just that row (a "changed" plop); an unrelated re-render (duration
-              // ticking, sibling update) keeps the same key and replays nothing.
+              // Append-only: no `layout` prop and no height animation (either would fight the container's
+              // height transition), the row never moves. The key includes status so a step's
+              // running->done/error transition remounts just that row (a "changed" plop); an unrelated
+              // re-render (duration ticking, sibling update) keeps the same key and replays nothing.
               <motion.li
                 key={`${id}:${tool.status}`}
                 data-status={described.missed ? "missed" : described.previewed ? "previewed" : tool.status}

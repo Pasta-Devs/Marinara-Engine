@@ -127,7 +127,7 @@ export function mergeConnectionModelOptions(
   return options;
 }
 
-/** Models whose ID or name contains the search text, ignoring case; prefix matches first (decision 27). */
+/** Models whose ID or name contains the search text, ignoring case; prefix matches first. */
 export function filterConnectionModelOptions<T extends { id: string; name: string }>(
   options: readonly T[],
   search: string,

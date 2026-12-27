@@ -1,9 +1,7 @@
 // Character Tracker results: the characters present in the scene, saved on the message's game-state snapshot.
 //
-// Until #9508 only normal generation filled avatars, drew NPC portraits and wrote NPC encounters to the journal; the
-// retry route was split out (4d191fcdfd) four days before those were added (74e8a26aad), and nothing in
-// the history says a re-run should skip them. Each extra is its own step below, switched per route in
-// CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs again without unpicking the rest.
+// Each extra (avatars, NPC portraits, journal encounters) is its own step below, switched per route in
+// CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs (#9508).
 import {
   addDefaultCustomFields,
   applyTrackerFieldLocksToGameStatePatch,
@@ -518,10 +516,10 @@ function trackedField(character: TrackedCharacter, key: string, max: number): st
 }
 
 /**
- * Fills a game's tracked NPCs that are missing who they are from the tracker's rows for them. An NPC met mid-session
- * reaches the game's NPC list by name only (a portrait asked for from the narration, say), and nothing else comes
- * back to say what they look like, so images and the GM kept seeing a bare name. Only blank fields are written:
- * what setup, the model, the world or the user gave an NPC stays.
+ * Fills a game's tracked NPCs that are missing who they are from the tracker's rows for them. An NPC met
+ * mid-session reaches the game's NPC list by name only (a portrait asked for from the narration, say), and nothing
+ * else comes back to say what they look like, so images and the GM would only see a bare name. Only blank fields
+ * are written: what setup, the model, the world or the user gave an NPC stays.
  */
 async function fillBlankGameNpcs(characters: TrackedCharacter[], deps: AgentResultEffectDeps): Promise<void> {
   const byName = new Map<string, TrackedCharacter>();

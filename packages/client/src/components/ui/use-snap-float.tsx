@@ -597,7 +597,7 @@ export function useSnapFloat({
     host.dataset.floatSettling = "true";
     const timer = window.setTimeout(() => delete host.dataset.floatSettling, SETTLE_MS + 50);
     // Cut short (closed, or moved again), it stops gliding too: a window kept drawn would otherwise glide every
-    // later resize behind the pointer (#10081 review).
+    // later resize behind the pointer (#10081).
     return () => {
       window.clearTimeout(timer);
       delete host.dataset.floatSettling;

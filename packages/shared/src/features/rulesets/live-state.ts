@@ -3,13 +3,11 @@
 //
 // It is stored SPARSE and read TOLERANTLY. Only a value somebody changed is stored; everything else
 // reads as its declared default, so a pool that starts full follows its maximum when a level-up
-// raises it, and junk in the stored blob costs that one entry rather than the whole sheet. Writes
-// normalise the other way: a value back at its default drops out of the store again, so it starts
-// following the maximum once more.
+// raises it, and junk in the stored blob costs that one entry rather than the whole sheet. A value
+// written back at its default drops out of the store again.
 //
-// Nothing here is system-specific. Every pool, track, text field, condition and rest comes from the
-// definition, so a 2d6 game whose only pool is an empty-start "stress" track works exactly as well
-// as a d20 game with spell slots.
+// Nothing here is system-specific: every pool, track, text field, condition and rest comes from the
+// definition.
 
 import { z } from "zod";
 import {
@@ -124,12 +122,10 @@ export interface RulesetLiveState {
    *  name, the form's, and the form's own health once a fight has taken some. They start every fight
    *  in it until it ends: a druid's Wild Shape. */
   shaped?: RulesetLiveShaped;
-  /** Down at no health and stable, by the ruleset's dying rule: stabilised in a fight, or in the story
-   *  by its dying successes. The next fight starts them stable rather than dying again (a hero stabilised in the story rolled death saves again in the next fight).
-   *  Read only while their health is at none. */
+  /** Down at no health and stable, by the ruleset's dying rule: stabilised in a fight, or in the story by its dying
+   *  successes. The next fight starts them stable rather than dying again. Read only while their health is at none. */
   stable?: true;
-  /** When each rest was last taken, by rest id (two long rests written in
-   *  back-to-back turns both gave everything back). A second of one kind is refused in that reply and
+  /** When each rest was last taken, by rest id. A second of one kind is refused in that reply and
    *  the next, and with no time passed on the game's clock since. */
   rested?: Record<string, RulesetLiveRested>;
 }
@@ -447,7 +443,7 @@ export function listRulesetLivePools(
 // Reading stored state
 
 /** A wound track as it stands. Present on a resolved track only when the definition gave it
- *  `levels` or `boxes`; a plain track has none of this and behaves exactly as it always has. */
+ *  `levels` or `boxes`; a plain track has none of this. */
 export interface ResolvedRulesetWounds {
   /** This character's levels: the named ones with any a list adds, or the numbered boxes. */
   levels: readonly RulesetTrackLevel[];
@@ -1702,8 +1698,7 @@ function findPool(pools: ResolvedRulesetLive["pools"], requested: string): PoolM
   const rows = pools.filter((pool) => pool.listId && (sameName(pool.key, wanted) || sameName(pool.label, wanted)));
   if (rows.length === 1) return { pool: rows[0]! };
   if (rows.length > 1) return { refusal: "ambiguous-pool" };
-  // A declared pool only, and only where one alone fits (#8271: a GM's damage tag on
-  // pool="hit_points" refused while the widget took it).
+  // A declared pool only, and only where one alone fits (#8271).
   const alike = pools.filter((pool) => !pool.listId && poolLooselyNamed(pool, wanted));
   if (alike.length === 1) return { pool: alike[0]! };
   return { refusal: alike.length > 1 ? "ambiguous-pool" : "unknown-pool" };
@@ -1754,8 +1749,7 @@ function poolLevelName(text: string): { level: number; words: string[]; saysLeve
 
 /**
  * A numbered pool named by its number and a word of its family, however the words around them are
- * written (`pool="spell_slots_2"` for the pool "2nd-level slots" was
- * refused, so Invisibility and Pass without Trace cost nothing). A name that only says its level
+ * written (`pool="spell_slots_2"` for the pool "2nd-level slots"). A name that only says its level
  * ("level 2") finds it too. Used only where one pool alone fits.
  */
 function poolNamedByLevel(pool: { key: string; label?: string }, wanted: string): boolean {
@@ -2319,7 +2313,7 @@ export function applyRulesetSheetOp(
     const shape = next.shaped;
     if (wanted && shape && (sameName(shape.entry, wanted) || sameName(shape.as, wanted))) {
       delete next.shaped;
-      // And what held them in it: a condition that is a shape, as a fight ends it (Wild Shape stayed on the sheet after it was dismissed).
+      // And what held them in it: a condition that is a shape, as a fight ends it.
       const shapes = new Set(
         (definition.combat?.conditions ?? []).flatMap((entry) => (entry.shape ? [entry.condition] : [])),
       );
@@ -2468,7 +2462,7 @@ export function applyRulesetSheetOp(
   }
 
   // Every other command was answered above, so what is left is a rest. Said rather than fallen
-  // into, because `damage` now has two shapes and only one of them reaches this far.
+  // into, because `damage` has two shapes and only one of them reaches this far.
   if (op.op !== "rest") return { ok: false, reason: "malformed" };
   const rest = definition.rests.find((entry) => sameName(entry.id, op.rest) || sameName(entry.label, op.rest));
   if (!rest) return { ok: false, reason: "unknown-rest" };
@@ -2918,8 +2912,8 @@ export function rulesetUseKeptCall(
   op: Extract<RulesetSheetOp, { op: "use" }>,
 ): { ok: true; entry: string; as: string } | { ok: false; reason: RulesetSheetRefusal } | null {
   const found = rulesetEntryNamed(definition, build, catalogs, op.name.trim());
-  // A row standing for another entry calls what that one calls (laptop party A: Pact of the Chain's
-  // Find Familiar row is the Pact's, and the spell's calls were never read).
+  // A row standing for another entry calls what that one calls (Pact of the Chain's Find Familiar
+  // row is the Pact's).
   const source = found.ok ? (found.standsFor?.mechanics?.calls ? found.standsFor : found.entry) : undefined;
   const mechanics = source?.mechanics;
   const calls = mechanics?.calls;
@@ -3149,11 +3143,10 @@ export function rulesetRowIsRitual(definition: RulesetDefinition, build: Ruleset
 }
 
 /**
- * A pool only a rest gives back, as one sheet holds it: its key and label, and the rests that give it
- * back. Null for health, which heals many ways, for a pool no rest gives back, and for one a rest
- * gives back only a fixed few of, which the story hands out too (a point of luck). A Game Master's
- * bare restore of such a pool is a rest or a feature's use told without its command (a cleric's spell slots back on a short rest that restores none of them, and a slot
- * Arcane Recovery gave back with its use left unspent).
+ * A pool only a rest gives back, as one sheet holds it: its key and label, and the rests that give it back. Null for
+ * health, which heals many ways, for a pool no rest gives back, and for one a rest gives back only a fixed few of,
+ * which the story hands out too (a point of luck). A Game Master's bare restore of such a pool is a rest or a feature's
+ * use told without its command.
  */
 export function rulesetRestOnlyPool(
   definition: RulesetDefinition,
@@ -3245,8 +3238,7 @@ export function planRulesetUse(
   if (!found.ok) return found;
   const { ref, entry } = found;
   // As a ritual (1.807): only a row its list's `ritual` column ticks, and then it pays none of its
-  // pools, slots or counters; a priced material it still needs (a ritual Detect
-  // Magic spent a slot).
+  // pools, slots or counters; a priced material it still needs.
   if (op.ritual && !rulesetRowIsRitual(definition, build, ref)) return { ok: false, reason: "not-ritual" };
 
   const resolved = readRulesetLive(definition, build, stored);
@@ -3269,8 +3261,8 @@ export function planRulesetUse(
   };
   const terms = op.ritual ? [] : borrowed ? borrowed.cost : (entry.mechanics?.cost ?? []);
   let costs: Array<{ pool: string; amount: number }> = [...terms];
-  // The entry's own counter named as its pool asks for nothing different: it is spent as it always is
-  // (a Game Master's Wild Shape refused for naming its uses).
+  // The entry's own counter named as its pool asks for nothing different, so it is no reason to
+  // refuse.
   const paidAnyway = (named: string) =>
     resolved.pools.some((pool) => !!pool.listId && sameName(pool.label, named) && sameName(pool.label, entry.label));
   if (op.pool !== undefined && !paidAnyway(op.pool.trim())) {
@@ -3665,8 +3657,7 @@ function rulesetSpendRestDice(
     left -= taken;
   }
   // What each healed pool lacks of its maximum: dice spent only while there is some, and no more of
-  // them than it takes to fill it (a party short rest with two dice
-  // spent them on characters already at full health).
+  // them than it takes to fill it.
   const lacking = new Map<string, number>();
   for (const entry of entries) {
     const healed = pools.find((one) => !one.listId && one.key === entry.heals);

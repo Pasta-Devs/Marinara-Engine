@@ -1374,7 +1374,6 @@ export function ConversationView({
         {/* Floating header — character info + action buttons */}
         {renderHeader()}
 
-        {/* Load More */}
         {hasNextPage && (
           <div className="mari-chat-load-more flex justify-center py-3">
             <button onClick={handleLoadMore} disabled={isFetchingNextPage} className={HISTORY_PAGER_BUTTON_CLASS}>
@@ -1641,7 +1640,6 @@ export function ConversationView({
         />
       )}
 
-      {/* Input area */}
       <ConversationInput
         key={chatId}
         mobileHistoryCollapsed={mobileHistoryComposerCollapsed}

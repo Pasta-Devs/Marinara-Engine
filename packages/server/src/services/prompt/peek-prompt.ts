@@ -428,7 +428,6 @@ export async function peekChatPrompt(
         const trailingReplies = filteredMessages.slice(historyEnd);
         filteredMessages = filteredMessages.slice(0, historyEnd);
 
-        // Apply context message limit
         const contextLimit = chatMeta.contextMessageLimit as number | null;
         if (contextLimit && contextLimit > 0 && filteredMessages.length > contextLimit) {
           filteredMessages = applyContextMessageLimitWithPins(
@@ -1149,7 +1148,6 @@ export async function peekChatPrompt(
         const groupSpeakerColors = chatMeta.groupSpeakerColors === true || (chatMode === "conversation" && isGroupChat);
 
         if (isGroupChat && groupChatMode === "merged" && groupSpeakerColors && chatMode !== "conversation") {
-          // Fetch character names for the example
           const charNames: string[] = [];
           for (const cid of assistantCharacterIds) {
             const charRow = await charStore.getById(cid);

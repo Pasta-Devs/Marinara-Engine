@@ -330,7 +330,6 @@ export function AboutMeViewerModal({
               }
         }
       >
-        {/* Banner */}
         <div
           className="mari-about-me-banner h-14 w-full shrink-0 rounded-t-2xl"
           style={{ background: nameColor || "var(--accent)" }}
@@ -388,7 +387,6 @@ export function AboutMeViewerModal({
             )}
           </div>
 
-          {/* About Me */}
           <div
             className={cn(
               "mari-about-me-box rounded-xl bg-[var(--secondary)]/50 p-3",

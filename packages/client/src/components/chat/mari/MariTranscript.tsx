@@ -208,7 +208,7 @@ export const MariTranscript = memo(function MariTranscript({
             {transcriptHeadMessages.map((message, index) => (
               // Older turns skip style and layout while off screen (mari.css). The turn just before yours is
               // laid out for real: it moves here from the active turn as you send, and a placeholder height
-              // there resolved a frame later and threw your question down the screen as her reply began.
+              // would resolve a frame later and throw your question down the screen as her reply begins.
               <div key={message.id} className={index >= previousTurnStart ? undefined : "mari-transcript-past-turn"}>
                 {renderDisplayMessage(message)}
               </div>

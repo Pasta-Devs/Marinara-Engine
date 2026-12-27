@@ -516,7 +516,7 @@ interface GameCombatUIProps {
     /** Present only for a fight the game's own ruleset resolves. The stage above is unchanged (the
      *  server keeps `party` and `enemies` in step with the fight), and this replaces the hardcoded
      *  attack/skill/defend menu with the ruleset's own legal menu. Absent, every path below is the
-     *  Classic one it has always been. */
+     *  Classic one. */
     ruleset?: {
       view: DirectedRulesetView;
       /** The ruleset's own name for a budget id. */
@@ -850,7 +850,7 @@ export function GameCombatUI({
   const combatVoiceSequenceRef = useRef(0);
   const lastAutoPlayedCombatVoiceGroupRef = useRef<string | null>(null);
   // Mobile is treated as a separate render path below — `isMobile` toggles
-  // between the existing desktop tree and a sticky-bottom-action-sheet layout. Drawers
+  // between the desktop tree and a sticky-bottom-action-sheet layout. Drawers
   // (Mechanics / Cues / Log / Party) replace inline panels that don't fit on small screens.
   // Tailwind's `sm` boundary, so the desktop classes (`sm:`, `md:`, `lg:`, `xl:`) still apply on the desktop branch.
   const isMobile = useMatchMedia(NARROW_PHONE_QUERY);
@@ -1468,7 +1468,6 @@ export function GameCombatUI({
     );
   }, [directedRound, directedActorId, directedOutcome, directedCanAct, initialParty, initialEnemies]);
 
-  // Intro phase
   useEffect(() => {
     if (phase !== "intro" || directed) return;
     introTimer.current = setTimeout(() => {
@@ -1486,7 +1485,6 @@ export function GameCombatUI({
     [party, enemies],
   );
 
-  // Build a post-combat summary for the GM
   const buildSummary = useCallback(
     (outcome: "victory" | "defeat" | "flee"): CombatSummary => {
       return {
@@ -1597,7 +1595,6 @@ export function GameCombatUI({
     };
   }, [combatSpriteSuggestion, onSpriteSuggestionChange]);
 
-  // Play SFX helper
   const playSfx = useCallback(
     (tag: string) => {
       audioManager.playSfx(tag, assets);
@@ -1610,7 +1607,6 @@ export function GameCombatUI({
     playSfx(COMBAT_SFX.start);
   }, [phase, playSfx, directed]);
 
-  // Spawn damage popup
   const spawnDamage = useCallback(
     (
       targetId: string,
@@ -1630,7 +1626,6 @@ export function GameCombatUI({
     [],
   );
 
-  // Update a combatant's HP during animation
   const updateCombatantHp = useCallback((id: string, newHp: number) => {
     setParty((prev) => prev.map((c) => (c.id === id ? { ...c, hp: Math.max(0, newHp) } : c)));
     setEnemies((prev) => prev.map((c) => (c.id === id ? { ...c, hp: Math.max(0, newHp) } : c)));
@@ -1714,7 +1709,6 @@ export function GameCombatUI({
     [party, enemies, onCombatantsChange, playSfx],
   );
 
-  // Animate round results one action at a time
   const animateRoundResults = useCallback(
     (result: CombatRoundResult, updatedCombatants: Combatant[]) => {
       setPhase("animating");
@@ -1752,7 +1746,6 @@ export function GameCombatUI({
         else if (action.isCritical) playSfx(COMBAT_SFX.criticalHit);
         else playSfx(COMBAT_SFX.hit);
 
-        // Show reaction text if an elemental reaction triggered
         if (action.reaction) {
           spawnDamage(
             action.defenderId,
@@ -1908,7 +1901,6 @@ export function GameCombatUI({
       : ACTION_MENU.filter((a) => a.id === "attack" || a.id === "skill" || a.id === "defend")
   ).filter((a) => !directed || a.id !== "custom");
 
-  // Handle action selection
   const handleActionSelect = useCallback(
     (actionId: string) => {
       if (directed && actionId === "custom") return;
@@ -2006,7 +1998,6 @@ export function GameCombatUI({
     [activePlayer, combatItemEffects, party, playSfx, resolveRound],
   );
 
-  // Handle target selection
   const handleTargetSelect = useCallback(
     (targetId: string) => {
       playSfx(
@@ -2094,7 +2085,6 @@ export function GameCombatUI({
     return () => window.removeEventListener("keydown", handleKey);
   }, [phase, actionMenuIndex, handleActionSelect, playSfx, actionMenu, rulesetFight]);
 
-  // Mobile layout state
   // Keyboard parity for tablets / external keyboards: Escape dismisses the drawer, like its close button and a tap on
   // its backdrop. The backdrop is the press outside, and the drawer never closed on Back.
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -2119,7 +2109,6 @@ export function GameCombatUI({
           />
         )}
 
-        {/* Intro overlay */}
         {phase === "intro" && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/85 animate-in fade-in duration-300">
             <div className="flex flex-col items-center gap-3 px-6 text-center animate-in zoom-in-50 duration-500">
@@ -2537,7 +2526,7 @@ export function GameCombatUI({
                             disabled={insufficientMp}
                             onClick={() => {
                               // A Classic skill on the user, the whole party or every foe has no one to
-                              // pick (Fortress asked for a target): it goes at once.
+                              // pick, so it goes at once.
                               if (skill.aims === "self" || skill.aims === "party" || skill.aims === "all-enemies") {
                                 playSfx(COMBAT_SFX.magic);
                                 resolveRound({ type: "skill", skillId: skill.id, targetId: activePlayer.id });
@@ -2932,7 +2921,6 @@ export function GameCombatUI({
           />
         )}
 
-        {/* Intro overlay */}
         {phase === "intro" && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 animate-in fade-in duration-300">
             <div className="flex flex-col items-center gap-3 animate-in zoom-in-50 duration-500">
@@ -3170,7 +3158,6 @@ export function GameCombatUI({
         )}
 
         {aiControls}
-        {/* Player turn: action menu */}
         {phase === "player-turn" && rulesetMenu}
         {phase === "player-turn" && activePlayer && !rulesetFight && (
           <div className="flex flex-col gap-2 p-3 sm:flex-row sm:items-end sm:gap-4">
@@ -3190,7 +3177,6 @@ export function GameCombatUI({
               </div>
             </div>
 
-            {/* Action buttons */}
             <div className="flex flex-wrap gap-1.5">
               {actionMenu.map((action, i) => (
                 <button
@@ -3536,7 +3522,6 @@ export function GameCombatUI({
           </div>
         )}
 
-        {/* Victory overlay */}
         {phase === "victory" && (
           <div className="flex flex-col items-center gap-3 px-3 py-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-4 sm:py-6">
             <Trophy className="h-8 w-8 text-amber-400" />
@@ -3554,7 +3539,6 @@ export function GameCombatUI({
           </div>
         )}
 
-        {/* Defeat overlay */}
         {phase === "defeat" && (
           <div className="flex flex-col items-center gap-3 px-3 py-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-4 sm:py-6">
             <SkullIcon className="h-8 w-8 text-red-400" />
@@ -3575,7 +3559,6 @@ export function GameCombatUI({
           </div>
         )}
 
-        {/* Live combat log */}
         {combatLogEntries.length > 0 && phase !== "victory" && phase !== "defeat" && (
           <div className="border-t border-white/5 px-3 py-2 sm:px-4">
             <div className="mb-1 flex items-center gap-1.5 text-[0.6rem] font-semibold uppercase tracking-wide text-white/40">
@@ -3755,8 +3738,8 @@ function CombatantCard({
   // A crowded phone stage (three or more lines of cards) shows name and HP only; stamina and MP are
   // in the Fighters list.
   const slim = compact && lines > 2;
-  // An aura's colour is its element's own in a setting kit's set, else the older colours by its word, as a
-  // game without a kit (Classic Game Mode) always drew them.
+  // An aura's colour is its element's own in a setting kit's set, else the fixed colour for its word, the
+  // only one a game without a kit (Classic Game Mode) has.
   const auraColor = combatant.elementAura
     ? ((elements
         ? elements.elements.find((element) => element.id === worldElementId(elements, combatant.elementAura!.element))
@@ -3957,14 +3940,12 @@ function CombatantCard({
           </div>
         )}
 
-        {/* KO overlay */}
         {isKo && (
           <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/50">
             <Skull className="h-6 w-6 text-red-400/80" />
           </div>
         )}
 
-        {/* Targeting ring */}
         {isTargetable && !isKo && (
           <div className="absolute -inset-1 animate-pulse rounded-xl border-2 border-amber-400/40 at-rest:animate-none" />
         )}

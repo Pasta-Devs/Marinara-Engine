@@ -226,7 +226,6 @@ class ButtplugService {
     const action = normalizeHapticAction(cmd.action);
     if (!action) throw new Error(`Unknown action: ${String(cmd.action)}`);
 
-    // Handle stop command
     if (action === "stop") {
       this.clearTimersForTarget(cmd.deviceIndex);
       for (const device of targets) {
@@ -285,7 +284,6 @@ class ButtplugService {
     if (successfulTargets === 0 && firstFailure) {
       throw firstFailure instanceof Error ? firstFailure : new Error(String(firstFailure));
     }
-    // Schedule auto-stop if duration is specified and action isn't position
     if (duration > 0 && action !== "position" && successfulTargets > 0) {
       this.setStopTimer(cmd.deviceIndex, duration, targets);
     }

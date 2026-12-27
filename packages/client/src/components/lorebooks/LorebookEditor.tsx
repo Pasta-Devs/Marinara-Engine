@@ -3,9 +3,7 @@
 // Tabs: Overview, Entries
 //
 // Entries use compact inline rows with an expandable drawer (see
-// LorebookEntryRow). The previous "click an entry → navigate to a sub-view"
-// flow has been replaced so users can edit row-level params without leaving
-// the list. Inspired by SillyTavern's World Info layout.
+// LorebookEntryRow), after SillyTavern's World Info layout.
 import {
   clampLorebookEntryDropSlotToPromptSpot,
   clampLorebookEntryMoveToPromptSpot,
@@ -2560,7 +2558,6 @@ export function LorebookEditor() {
             <EditorSection id="overview">
               <div className="mari-editor-stack">
                 <div className="mari-editor-grid">
-                  {/* Image */}
                   <div className="mari-editor-card">
                     <span className="mari-editor-label inline-flex items-center gap-1">
                       {t("lorebook.editor.image.label")}
@@ -2598,7 +2595,6 @@ export function LorebookEditor() {
                   </div>
 
                   <div className="mari-editor-card">
-                    {/* Name */}
                     <div data-mari-field="name">
                       <label className="mari-editor-label mb-1.5 block">
                         {localizeUi("ui.lorebooks.lorebookeditor.name")}
@@ -2615,7 +2611,6 @@ export function LorebookEditor() {
                       </MariFieldReview>
                     </div>
 
-                    {/* Lorebook ID */}
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
                         {localizeUi("ui.lorebooks.lorebookeditor.lorebookId")}
@@ -2641,7 +2636,6 @@ export function LorebookEditor() {
                   </div>
                 </div>
 
-                {/* Description */}
                 <div className="mari-editor-card" data-mari-field="description">
                   <label className="mari-editor-label block">
                     {localizeUi("chat.settings.inlineEditor.fields.description")}
@@ -2660,7 +2654,6 @@ export function LorebookEditor() {
                 </div>
 
                 <div className="mari-editor-grid">
-                  {/* Tags */}
                   <div className="mari-editor-card" data-mari-field="tags">
                     <label className="mari-editor-label flex items-center gap-1">
                       <Tag size="0.75rem" /> {localizeUi("ui.lorebooks.lorebookeditor.tags")}
@@ -2709,7 +2702,6 @@ export function LorebookEditor() {
                     </div>
                   </div>
 
-                  {/* Category */}
                   <div className="mari-editor-card">
                     <div className="mari-editor-label">{localizeUi("ui.lorebooks.lorebookeditor.category")}</div>
                     <div className="relative md:hidden">
@@ -2778,7 +2770,6 @@ export function LorebookEditor() {
                       </button>
                     </div>
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      {/* Character Link */}
                       <div>
                         <label className="mari-editor-label mb-1.5 flex items-center gap-1">
                           {localizeUi("ui.lorebooks.lorebookeditor.linkedCharacters")}{" "}
@@ -2802,7 +2793,6 @@ export function LorebookEditor() {
                         />
                       </div>
 
-                      {/* Persona Link */}
                       <div>
                         <label className="mari-editor-label mb-1.5 flex items-center gap-1">
                           {localizeUi("ui.lorebooks.lorebookeditor.linkedPersonas")}{" "}
@@ -3696,7 +3686,6 @@ export function LorebookEditor() {
                   </div>
                 )}
 
-                {/* Search-with-no-matches */}
                 {lorebookId && !showFolderGrouping && filteredEntries.length === 0 && entries.length > 0 && (
                   <div className="mari-editor-empty flex flex-col items-center gap-2 py-8 text-center">
                     <FileText size="1.5rem" className="text-[var(--muted-foreground)]" />

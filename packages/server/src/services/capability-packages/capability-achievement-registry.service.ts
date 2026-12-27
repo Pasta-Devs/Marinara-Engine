@@ -158,11 +158,6 @@ export function isCapabilityAchievementOwnedBy(packageId: string, id: string): b
 // until the deadline, and two packages listing each other would cycle.
 const activeProgressReads = createAsyncContext<ReadonlySet<string>>();
 
-/**
- * Current counts for ranked package badges, optionally for one package only. Never throws: a
- * package whose callback fails or hangs reports zero, because one broken package must not fail the
- * whole Achievements panel. A package already reading its progress up the call chain is skipped.
- */
 /** A count and the definition of the registration that produced it. A badge replaced after its
  *  count was read has a different definition object, so the unlock decision can tell that the
  *  count belongs to a registration that no longer exists and skip it, whatever the targets are. */
@@ -171,6 +166,11 @@ export interface CapabilityAchievementCount {
   definition: AchievementDefinition;
 }
 
+/**
+ * Current counts for ranked package badges, optionally for one package only. Never throws: a
+ * package whose callback fails or hangs reports zero, because one broken package must not fail the
+ * whole Achievements panel. A package already reading its progress up the call chain is skipped.
+ */
 export async function readCapabilityAchievementProgress(
   packageId?: string,
 ): Promise<Map<string, CapabilityAchievementCount>> {

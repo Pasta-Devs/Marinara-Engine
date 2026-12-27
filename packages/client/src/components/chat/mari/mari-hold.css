@@ -1,4 +1,4 @@
-/* Slice 85: holding Mari. The slot keeps its layout; only its art moves, and the lifted figure is one fixed element. */
+/* Holding Mari. The slot keeps its layout; only its art moves, and the lifted figure is one fixed element. */
 .mari-hold-slot > * {
   cursor: grab;
   touch-action: pan-y;

@@ -1511,7 +1511,6 @@ export function ChatSidebar() {
             draggedChatId === chat.id && "opacity-50",
           )}
         >
-          {/* Multi-select checkbox */}
           {multiSelectMode && (
             <div className="mari-chrome-accent-icon mari-accent-animated shrink-0">
               {isSelected ? (
@@ -1764,8 +1763,8 @@ export function ChatSidebar() {
         {isBranchRoot && branchRows && (
           // The guide line hangs from the centre of the chat's avatar (px-3 + half of the 28px
           // avatar = 26px; one more column with the multi-select checkbox), and branch names start
-          // under the chat's name. One line per level, like a folder's children — per-row connector
-          // elbows were tried and read as noise in a sidebar this narrow.
+          // under the chat's name. One line per level, like a folder's children: per-row connector
+          // elbows read as noise in a sidebar this narrow.
           <SmoothFolderContent open={isExpanded}>
             <div
               className={cn(
@@ -2077,7 +2076,6 @@ export function ChatSidebar() {
         )}
       </div>
 
-      {/* Chat list */}
       <div
         ref={chatListRef}
         data-chat-root-drop-zone
@@ -2185,7 +2183,6 @@ export function ChatSidebar() {
             </Reorder.Group>
           )}
 
-          {/* Unfiled chats */}
           <PanelVirtualList
             listKey={`chat-sidebar:${activeTab}:unfiled`}
             count={unfiledChats.length}
@@ -2207,7 +2204,6 @@ export function ChatSidebar() {
         </div>
       </div>
 
-      {/* Multi-select action bar */}
       {multiSelectMode && (
         <SelectionActionBar
           selectedCount={selectedChatIds.size}

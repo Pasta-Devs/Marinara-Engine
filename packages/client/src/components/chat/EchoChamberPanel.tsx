@@ -268,7 +268,6 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
 
     const previousChatId = echoLoadedChatId;
 
-    // Only clear + reset when switching to a *different* chat
     if (previousChatId !== null && previousChatId !== activeChatId) {
       clearEchoMessages();
     }
@@ -689,7 +688,6 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
         </>
       }
     >
-      {/* Scrollable message area */}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-2 pb-1.5 scrollbar-thin">
         {visibleMessages.length === 0 ? (
           <p className="py-1.5 text-center text-[0.625rem] opacity-70">

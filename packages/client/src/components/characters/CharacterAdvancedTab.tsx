@@ -1,7 +1,4 @@
 // A character's Advanced section: prompt overrides, depth prompt and regex scripts.
-// Character Editor — Full-page detail view
-// Replaces the chat area when editing a character.
-// Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
 import { MariFieldReview } from "./MariFieldReview";
 import { CharacterRegexSection } from "./CharacterRegexSection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
@@ -72,7 +69,6 @@ export function AdvancedTab({
           </MariFieldReview>
         </div>
 
-        {/* Depth Prompt */}
         <div className="mari-editor-card" data-mari-field="extensions.depth_prompt">
           <h3 className="mari-editor-card-title inline-flex items-center gap-1">
             {localizeUi("ui.characters.advancedtab.depthPrompt")}{" "}

@@ -4,13 +4,7 @@ import { Modal } from "../ui/Modal";
 import { gameAssetFileUrl } from "../../lib/game-asset-urls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
-/**
- * Audio player modal with MIME type hinting and download fallback.
- *
- * @param path - Relative path to the audio asset
- * @param name - File name (used for extension detection and display)
- * @param onClose - Callback when modal should close
- */
+/** Audio player modal with MIME type hinting and download fallback. */
 export function AudioPlayerModal({ path, name, onClose }: { path: string; name: string; onClose: () => void }) {
   const { t: localizeUi } = useUiTranslation();
   const lastDot = name.lastIndexOf(".");

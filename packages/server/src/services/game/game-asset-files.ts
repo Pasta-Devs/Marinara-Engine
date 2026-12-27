@@ -129,12 +129,8 @@ export function sanitizeAssetFilename(filename: string): string {
 }
 
 /**
- * Generate a unique filename inside a directory by appending a counter
- * if the base name already exists.
- * @param assets - game-assets at its real place
- * @param dir - Target directory, a path in `assets`
- * @param filename - Desired filename
- * @returns Unique filename (e.g. "asset.png" or "asset-1.png")
+ * Generate a unique filename inside `dir` (a path in `assets`) by appending a counter if the base
+ * name already exists ("asset-1.png").
  */
 export function uniqueFilename(assets: RealGameAssets, dir: string, filename: string): string {
   const ext = extname(filename);
@@ -150,18 +146,9 @@ export function uniqueFilename(assets: RealGameAssets, dir: string, filename: st
 }
 
 /**
- * Validate upload parameters and compute the safe target path on disk.
- *
- * Checks:
- * - Path safety (no traversal)
- * - Music folder structure (state/genre/intensity)
- * - Extension matches category rules (or is a text file)
- *
- * @param category - Top-level category (music, sfx, sprites, etc.)
- * @param subcategory - Subfolder path inside the category
- * @param filename - Original uploaded filename
- * @returns Object with the real game-assets store, safeName, and targetPath (a path in that store)
- * @throws Error if validation fails
+ * Validate upload parameters and compute the target path, a path in the returned `assets` store: no
+ * traversal, the music folder structure (state/genre/intensity), and an extension that matches the
+ * category's rules or is a text file. Throws when validation fails.
  */
 export function prepareAssetTarget(category: string, subcategory: string, filename: string) {
   if (!isSafePath(subcategory)) {
@@ -216,13 +203,7 @@ export function prepareAssetTarget(category: string, subcategory: string, filena
   return { assets, safeName, targetPath };
 }
 
-/**
- * Finalize an upload by rebuilding the asset manifest.
- * @param category - Top-level category
- * @param subcategory - Subfolder path
- * @param filename - Safe filename on disk
- * @returns Object with tag, path, and manifest count
- */
+/** Finalize an upload by rebuilding the asset manifest. */
 export function finishAssetUpload(category: string, subcategory: string, filename: string) {
   const manifest = buildAssetManifest();
   const rel = `${category}/${subcategory}/${filename}`;
@@ -288,16 +269,9 @@ interface TreeNode {
 }
 
 /**
- * Recursively build a tree of folders and files under a directory.
- *
- * Skips hidden files, `manifest.json`, and `meta.json` at root.
- * Sorts folders first, then alphabetically.
- *
- * @param dir - Absolute directory to scan
- * @param relPrefix - Relative prefix for building node paths
- * @param meta - Loaded folder metadata
- * @param linked - Identities of the folders this walk entered through a link (see listGameAssetFolder)
- * @returns Array of TreeNode objects
+ * Recursively build a tree of folders and files under a directory, folders first, then
+ * alphabetically. Skips hidden files, and `manifest.json` and `meta.json` at the root. `linked` holds
+ * the identities of the folders this walk entered through a link (see listGameAssetFolder).
  */
 export function buildTree(
   dir: string,

@@ -130,7 +130,6 @@ export function HelpTooltip({
       left = rect.right + 6;
     }
 
-    // Clamp to viewport
     left = Math.max(pad, Math.min(left, window.innerWidth - pad - tip.width));
     top = Math.max(pad, Math.min(top, window.innerHeight - pad - tip.height));
 

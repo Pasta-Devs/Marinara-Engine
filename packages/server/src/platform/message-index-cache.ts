@@ -1,6 +1,6 @@
 // What a start learns from the `messages` shard files, kept as one JSON file for the next start (#11270). A start needs
-// the chat of every message and which rows sit in another chat's file, and read every message file whole to learn it.
-// With this file it reads only those whose size or time changed (loadFileSnapshots in file-table-disk.ts).
+// the chat of every message and which rows sit in another chat's file, and learning it anew means reading every message
+// file whole. With this file it reads only those whose size or time changed (loadFileSnapshots in file-table-disk.ts).
 //
 // The message files stay the only truth. This file can be deleted at any time and costs the next start one full read;
 // one that is damaged, or of another format or storage version, is ignored whole. An Engine without this code neither

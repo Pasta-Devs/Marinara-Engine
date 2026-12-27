@@ -547,18 +547,12 @@ export function formatBeholderRequestContext(state: unknown, personaName: string
 }
 
 /**
- * Resolve either the benchmarked delta response or the legacy full snapshot
- * into the full normalized shape used by storage and the Beholder drawer.
- */
-/**
  * Flags the extractor may propose but the Engine never applies on its own.
  *
- * Both are destructive when wrong: `missing` takes over a slot outright and cascades
- * distally, and `bare` contradicts whatever is worn there. The model is not reliable
- * at either — measured against the held-out eval set it emitted `missing` not once,
- * and scored `bare` 3 right against 5 wrong and 12 missed — so accepting them costs
- * more state than it sets. The reference extractor has refused them for the same
- * reason; this brings the agent in line with it.
+ * Both are destructive when wrong: `missing` takes over a slot outright and cascades distally, and
+ * `bare` contradicts whatever is worn there. The model is not reliable at either (against the
+ * held-out eval set it emitted `missing` not once, and scored `bare` 3 right against 5 wrong and 12
+ * missed), so accepting them costs more state than it sets.
  *
  * Stripped from the model's reply only. Anything written by hand takes a different
  * path and is untouched, which is what makes these manual-only rather than removed.
@@ -596,10 +590,9 @@ function stripManualOnlyFlags(container: unknown): boolean {
 /**
  * Carry the operator's manual flags across a full snapshot.
  *
- * `missing` and `bare` are set by hand and never by extraction, so a snapshot that
- * simply does not mention them must not be read as clearing them. Without this the
- * next full snapshot silently undid every correction — which is the whole thing this
- * is meant to prevent.
+ * `missing` and `bare` are set by hand and never by extraction, so a snapshot that simply does not
+ * mention them must not be read as clearing them. Without this the next full snapshot would
+ * silently undo every correction.
  */
 function carryManualFlagsForward(prior: BeholderState, next: BeholderState): BeholderState {
   // Matched the way delta resolution matches, via sameCharacterName. Keying on the
@@ -625,12 +618,10 @@ function carryManualFlagsForward(prior: BeholderState, next: BeholderState): Beh
  * The clause of a sentence that shows a garment coming off, or null when there is
  * nothing to repair.
  *
- * The extractor loses the removal when ONE sentence both takes a garment off and puts
- * another on: measured against the held-out set it emits the removal 2 times in 8 on
- * compound prose, against 3 in 3 when the take-off stands alone. Re-asking the same
- * compound sentence with removal-only framing recovers none of it — the compound
- * sentence itself is what blinds the model — so the repair has to hand it prose of the
- * shape it handles, which means splitting the sentence and keeping the take-off half.
+ * The extractor loses the removal when ONE sentence both takes a garment off and puts another on:
+ * measured against the held-out set it emits the removal 2 times in 8 on compound prose, against 3
+ * in 3 when the take-off stands alone. Re-asking the compound sentence with removal-only framing
+ * recovers none of it, so the repair splits the sentence and hands over the take-off half.
  */
 export function beholderTakeoffClause(prose: string): string | null {
   const text = typeof prose === "string" ? prose : "";
@@ -698,6 +689,10 @@ export function mergeBeholderWornRemovals(delta: Record<string, unknown>, repair
   return delta;
 }
 
+/**
+ * Resolve either the benchmarked delta response or the legacy full snapshot
+ * into the full normalized shape used by storage and the Beholder drawer.
+ */
 export function resolveBeholderStateResponse(
   value: unknown,
   priorValue: unknown,
@@ -717,10 +712,8 @@ export function resolveBeholderStateResponse(
     if (!normalized || (parsed.characters.length > 0 && normalized.characters.length === 0)) {
       return { state: prior, valid: false, error: "Beholder returned an unusable full state snapshot." };
     }
-    // Re-normalized after the carry: `missing` clears the slot's contents, so pinning
-    // it onto a snapshot slot that still carries `worn` would return a state that this
-    // function's own prior-normalization would change on the next turn — the contents
-    // would vanish a turn late, which reads as a bug rather than as the flag working.
+    // Re-normalized after the carry: `missing` clears the slot's contents, so a snapshot slot that
+    // still carries `worn` would otherwise lose it a turn late, at the next prior-normalization.
     const carried = normalizeBeholderState(carryManualFlagsForward(prior, normalized));
     return { state: carried ?? normalized, valid: true };
   }

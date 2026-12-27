@@ -1,6 +1,6 @@
 // Connection tests: Test, the live access check, and the image, embedding, video, message and Claude plan tests
-// Each answers with the result the editor shows, success or not. The route keeps the checks that answer 400 or 404.
-// Moved from routes/connections.routes.ts (#10605).
+// Each answers with the result the editor shows, success or not. The route keeps the checks that answer 400 or 404
+// (#10605).
 import {
   APP_VERSION,
   BUILTIN_EMBEDDING_CONNECTION_ID,
@@ -884,8 +884,8 @@ export async function diagnoseClaudeSubscription(conn: KeyedConnection) {
 export const TEST_MESSAGE_TIMEOUT_MS = 120_000;
 
 /**
- * Sends "hi" to the connection's model. The test has a time limit, and `signal` (the page closing the request, as
- * Cancel does) stops it early: on a stuck model it used to spin with no limit and no way out.
+ * Sends "hi" to the connection's model. The test has a time limit, and `signal` (the page closing the request,
+ * as Cancel does) stops it early: a stuck model would otherwise spin with no limit and no way out.
  */
 export async function testChatMessage(
   conn: KeyedConnection,

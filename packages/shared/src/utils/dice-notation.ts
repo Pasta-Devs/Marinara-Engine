@@ -1,19 +1,12 @@
 // Dice Notation — the one NdM grammar
 //
-// The tool executor, the /roll service, the GM
-// skill-check tag and the client slash roller all
-// parse through this module; the {{roll}} macro and
-// the narration badge read the same grammar (the
-// macro keeps its own looser count and face limits).
-// The dice card keeps its own display-only reader.
-// Before this module existed, those four command
-// readers each carried their own regex, and they
-// disagreed: bare "d20" was legal in three of them
-// and an error in the fourth.
+// The tool executor, the /roll service, the GM skill-check tag and the client slash roller all
+// parse through this module; the {{roll}} macro and the narration badge read the same grammar (the
+// macro keeps its own looser count and face limits). The dice card keeps its own display-only
+// reader.
 //
-// It also holds the one roller shape (`DieRoller`),
-// so the code that reads a roll never chooses where
-// its dice come from.
+// It also holds the one roller shape (`DieRoller`), so the code that reads a roll never chooses
+// where its dice come from.
 
 import type { DiceRollResult } from "../types/game.js";
 import { deriveSubSeed, mulberry32 } from "../features/tactical-combat/rng.js";
@@ -62,15 +55,11 @@ export interface DiceKeep {
 /**
  * Parse NdM notation.
  *
- * Returns `null` when the text is not dice notation, when it asks for fewer
- * than one die or fewer than one face, when a count, face or modifier value is
- * too large to be an exact integer, or when the range of totals the notation
- * could roll would leave the exact integers at either end.
+ * Returns `null` when the text is not dice notation, when it asks for fewer than one die or fewer
+ * than one face, when a count, face or modifier value is too large to be an exact integer, or when
+ * the range of totals the notation could roll would leave the exact integers at either end.
  *
- * Ceilings past that are each caller's policy, not the grammar's: this module
- * does not decide whether `500d6` is refused or clamped, because the shipped
- * callers genuinely disagree — see `isWithinDiceLimits` and
- * `clampParsedDiceToLimits`.
+ * Lower ceilings are each caller's policy: see `isWithinDiceLimits` and `clampParsedDiceToLimits`.
  */
 export function parseDiceNotation(value: string): ParsedDiceNotation | null {
   const notation = value.trim();
@@ -90,27 +79,16 @@ export function parseDiceNotation(value: string): ParsedDiceNotation | null {
   if (!Number.isSafeInteger(count) || !Number.isSafeInteger(sides) || !Number.isSafeInteger(modifier)) return null;
   if (count < 1 || sides < 1) return null;
 
-  // Exact pieces are not enough. What every reader reports is the total, and the
-  // total is `sum(rolls) + modifier` added as floats. Each die shows at least 1
-  // and at most `sides`, so a throw lands somewhere in
-  // [modifier + count, modifier + count * sides], and the rule is that *both*
-  // ends of that range stay exact — which end a throw lands near is the RNG's
-  // business, not the parser's. "1d6+9007199254740991" is exact in every piece
-  // and still totals 2^53 the moment the die shows a 6.
+  // Exact pieces are not enough: every reader reports the total, `sum(rolls) + modifier`, added as
+  // floats, so both ends of [modifier + count, modifier + count * sides] have to stay exact.
+  // "1d6+9007199254740991" is exact in every piece and still totals 2^53 when the die shows a 6.
   //
-  // Only the high end needs a branch. The low end is the negative mirror, and it
-  // cannot leave the safe integers on its own: dice only ever add, so a negative
-  // modifier is pushed *toward* zero (modifier + count > modifier >= -(2^53-1)),
-  // and a positive modifier puts the low end under a high end that has already
-  // been checked. The asymmetry is the arithmetic's — "1d6-9007199254740991"
-  // stays legal while its positive twin no longer does. The low end is pinned in
-  // the regression as a property of every accepted notation rather than here as
-  // a branch no input can reach.
+  // Only the high end needs a branch: dice only ever add, so a negative modifier is pushed *toward*
+  // zero. "1d6-9007199254740991" stays legal while its positive twin does not. The regression pins
+  // the low end.
   //
-  // `count * sides` is checked on its own first: past 2^53 the product itself
-  // rounds, and a rounded product carried into the sum can land a notation back
-  // inside the safe range and claim an exactness the true total does not have
-  // ("3d3002399751580331-1" is that shape).
+  // `count * sides` is checked on its own first: past 2^53 the product itself rounds, and a rounded
+  // product can land the sum back inside the safe range ("3d3002399751580331-1").
   const maxRollSum = count * sides;
   if (!Number.isSafeInteger(maxRollSum)) return null;
   if (!Number.isSafeInteger(modifier + maxRollSum)) return null;
@@ -172,22 +150,17 @@ export function isWithinDiceLimits(parsed: Pick<ParsedDiceNotation, "count" | "s
 /**
  * Trim an oversized notation down to the ceilings instead of refusing it.
  *
- * The clamped result carries the notation of the dice that will actually be
- * thrown, not the one that was asked for — `500d6` comes back as `100d6`. This
- * type holds one notation, not a requested/rolled pair, and the notation every
- * reader of a roll shows is this one: the dice card's header, the narrator tag
- * the model is handed, the metadata stored on the message. A clamped roll used
- * to hand all three the request, so a hundred dice landed under a card headed
- * `500d6`. The request now survives only where a caller kept its own copy of the
- * input, which is where a caller that wants to say "asked for 500, threw 100"
- * would read it from.
+ * The clamped result carries the notation of the dice that will actually be thrown, not the one
+ * that was asked for: `500d6` comes back as `100d6`. This type holds one notation, and every reader
+ * of a roll shows it (the dice card's header, the narrator tag the model is handed, the metadata
+ * stored on the message). A caller that wants to say "asked for 500, threw 100" keeps its own copy
+ * of the input.
  *
- * A notation already inside the ceilings comes back unchanged down to the
- * characters — `1d020` stays `1d020` — so only a roll that really was trimmed
- * reads differently than it did.
+ * A notation already inside the ceilings comes back unchanged down to the characters: `1d020` stays
+ * `1d020`.
  *
- * Callers that must not throw fewer dice than a model asked for use
- * `isWithinDiceLimits` and refuse instead.
+ * Callers that must not throw fewer dice than a model asked for use `isWithinDiceLimits` and refuse
+ * instead.
  */
 export function clampParsedDiceToLimits(parsed: ParsedDiceNotation): ParsedDiceNotation {
   const count = Math.min(parsed.count, MAX_DICE_COUNT);

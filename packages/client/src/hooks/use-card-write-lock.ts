@@ -5,7 +5,7 @@ import { generateClientId } from "../lib/utils";
 export type CardWriteKind = "save" | "avatar" | "gallery-avatar" | "remove-avatar" | "delete";
 
 /**
- * One write at a time per card editor, for both libraries (#10015 D4d-2a). An immediate ref so two clicks in one
+ * One write at a time per card editor, for both libraries (#10015). An immediate ref so two clicks in one
  * tick cannot both pass, plus render state for the disabled/spinner UI. A switch to another card releases it, and a
  * stale completion's token no longer matches, so it can never release a newer write.
  */

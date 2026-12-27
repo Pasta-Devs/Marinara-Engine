@@ -223,7 +223,7 @@ export function useMariFieldReview({
             );
             if (!target) return;
             const fields = [...declinedFields, { entityId: target.entityId, fieldId }];
-            // Nothing is left to keep: reject the change, as before. Fields she did not show here
+            // Nothing is left to keep: reject the change. Fields she did not show here
             // (`name`, `tags`) and other records' edits stay on her card, whose Accept also leaves these out.
             if (fields.length >= waitingReview.total && waitingReview.others === 0) {
               if (waitingReview.reject()) setAnswered({ key: waitingReview.key, entityId });

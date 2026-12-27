@@ -594,7 +594,7 @@ export function gameAdvancedMemorySource<T extends { id: string; role: string; c
 export function withoutSessionAdvancedMemory(metadata: Record<string, unknown>): Record<string, unknown> {
   const { advancedMemoryState: _state, ...rest } = metadata;
   if (!Array.isArray(rest.summaryEntries)) return rest;
-  // Advanced Memory writes automated range and compacted entries; a Chat Summary agent's entries stay as before.
+  // Advanced Memory writes automated range and compacted entries; a Chat Summary agent's entries stay.
   const summaryEntries = normalizeChatSummaryEntries(rest.summaryEntries).filter(
     (entry) => entry.origin !== "automated" || entry.sourceMode === "agent",
   );
@@ -623,8 +623,8 @@ function preparationPolicyRevision(ctx: Context): string {
     "scene-timeframe-constants-v29", // Invalidate reusable contexts without rebuilding valid source archives.
     policyFingerprint(ctx),
     settings,
-    // #10629: a chat without entries now reads `[]` from their table where its row used to leave the key out;
-    // both hash alike, so prepared memory stays valid.
+    // #10629: a chat without entries reads `[]` from their table, but memory prepared when its row left the key out
+    // must hash alike, so it stays valid.
     Array.isArray(ctx.metadata.summaryEntries) && ctx.metadata.summaryEntries.length
       ? ctx.metadata.summaryEntries
       : undefined,
@@ -649,7 +649,7 @@ export function summaryRevisionsOf(ctx: Context): SummaryRevisions {
     now: "1970-01-01T00:00:00.000Z", // Match the stable fallback used by compaction dependencies.
   })) {
     const key = `summary:${entry.id}`;
-    // The first match wins, as `find` did.
+    // The first match wins.
     if (!revisions.has(key)) revisions.set(key, { revision: hash(entry) });
   }
   return (ctx.summaryRevisions = revisions);
@@ -2415,7 +2415,6 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
             .update(advancedMemoryRecords)
             .set({ summaryWork: JSON.stringify(completed) })
             .where(eq(advancedMemoryRecords.id, cacheOwner.id));
-          // A recollection run counts scenes (writeRecollections), not the parts of one scene's request.
           // A scene's summary, access check or recollections count scenes, so its parts go to `part`; a constant
           // summary is a job of its own and counts its parts.
           const parts = { completed: outputs.length + 1, total: batches.length };
@@ -5609,9 +5608,9 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
               .join("\n"),
     );
     // The caller's generic group query may contain a hidden speaker; construct the actual query from this audience's source view.
-    // The responders answer what the user said since one of them last spoke, in a group also to another character,
-    // as when Maukie replies after the user talked with Pantalone (#7699). A first reply, or one with no user
-    // message since, reads the latest user message. A continuation reads past the reply it extends.
+    // The responders answer what the user said since one of them last spoke, in a group also to another character
+    // (#7699). A first reply, or one with no user message since, reads the latest user message. A continuation reads
+    // past the reply it extends.
     const responderIds = new Set(audience.length ? audience : ctx.characterIds);
     let spanStart =
       visible.length - (input.continueMessageId && visible.at(-1)?.id === input.continueMessageId ? 1 : 0);
@@ -5649,10 +5648,9 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       ? queryMessages.map((message) => sliceTextToLength(message.content, 6000, true))
       : [query];
     const cueQueries = cueTexts.map(recallTerms);
-    // Embeddings compare each of those user messages alone, never the window (#7699). Joined, the local embedder cut
-    // them off at 512 wordpieces, and long story turns made every scene look alike: on a synthetic archive, an
-    // unrelated question lifted every scene over the 0.45 floor below and a paraphrase reached a 24-scene shortlist
-    // far less often. A record scores its best match; see bestOverQueries for the long turns among them.
+    // Embeddings compare each of those user messages alone, never the window (#7699). Joined, the local embedder cuts
+    // them off at 512 wordpieces, and long story turns make every scene look alike. A record scores its best match; see
+    // bestOverQueries for the long turns among them.
     const vectorQueries = queryMessages.length
       ? queryMessages.map((message) => sliceTextToLength(message.content, 6000) || query)
       : [sliceTextToLength(visible.at(-1)?.content ?? "", 6000) || query];

@@ -38,10 +38,8 @@ const KEYS_PER_ENTRY = 3;
  * 5,000-entry world bible would otherwise build a ~150k-token catalog and
  * either overflow smaller models or burn an enormous amount of input tokens).
  *
- * 400 is conservative — at the default ~30 tokens per catalog row plus
- * ~400 tokens of agent overhead, it stays comfortably under 13k input tokens
- * even before the conversation context. Real-world lorebooks rarely approach
- * this scale; when they do, the router truncates and logs a warning.
+ * At ~30 tokens per catalog row plus ~400 tokens of agent overhead, 400 stays under 13k input
+ * tokens before the conversation context. Beyond it the router truncates and logs a warning.
  */
 const MAX_ROUTER_CANDIDATES = 400;
 const DEFAULT_SEMANTIC_TOP_K = 40;
@@ -335,10 +333,9 @@ export async function executeKnowledgeRouter(
     semanticTopK: options.semanticTopK ?? config.settings.semanticTopK,
   });
 
-  // Cap candidates to protect against context-window blowups on huge lorebooks.
-  // The router still works on truncated input — it just sees the first N entries.
-  // A future enhancement could rank or paginate before truncating; for now the
-  // truncation is order-preserving (matches `listEntriesByLorebooks` order).
+  // Cap candidates to protect against context-window blowups on huge lorebooks. The router still
+  // works on truncated input — it just sees the first N entries. The truncation is order-preserving
+  // (matches `listEntriesByLorebooks` order).
   const candidates =
     routerEntries.length > MAX_ROUTER_CANDIDATES ? routerEntries.slice(0, MAX_ROUTER_CANDIDATES) : routerEntries;
   const catalogTruncated = routerEntries.length > MAX_ROUTER_CANDIDATES;

@@ -5,7 +5,7 @@ import type { ConnectionBilling } from "../constants/model-lists.js";
 import type { ConnectionBalanceSource } from "../constants/connection-balance.js";
 import { isChatProvider } from "../constants/providers.js";
 
-// One account may hold BOTH chat and image/media Models sharing one key (concept decision 20),
+// One account may hold BOTH chat and image/media Models sharing one key,
 // so `provider` is the credential vendor/service and nothing here assumes a single Model type.
 const accountFields = {
   baseUrl: z.string().url().or(z.literal("")).default(""),
@@ -167,7 +167,7 @@ function chatMetadataRecord(metadata: unknown): Record<string, unknown> {
 
 /**
  * The chat's catalog pick, only while it still belongs to the chat's Model: any other way of setting the chat's
- * Model (Chat Settings before decision 26, a preset, an import that changed the id) leaves a stale pick that is
+ * Model (a preset, an import that changed the id) leaves a stale pick that is
  * ignored.
  */
 export function readChatModelOverride(chat: {
@@ -189,7 +189,7 @@ export function readChatRecentModels(chat: { metadata?: unknown }): ChatModelCho
   });
 }
 
-/** The chat follows the Main default by choice (decision 27), not because its Model was deleted. */
+/** The chat follows the Main default by choice, not because its Model was deleted. */
 export function readChatFollowsMain(chat: { connectionId?: string | null; metadata?: unknown }): boolean {
   return !chat.connectionId && chatMetadataRecord(chat.metadata)[CHAT_FOLLOWS_MAIN_KEY] === true;
 }
@@ -207,7 +207,7 @@ export function readChatDeletedModel(chat: { connectionId?: string | null; metad
 
 /**
  * An automatic Connection name with the key's last 4 ("OpenAI · …a1b2"), for when another Connection of the same
- * provider exists (decision 28). Short keys would be mostly revealed, so they add nothing.
+ * provider exists. Short keys would be mostly revealed, so they add nothing.
  */
 export function withKeyTail(label: string, apiKey: string | null | undefined): string {
   const key = apiKey?.trim() ?? "";

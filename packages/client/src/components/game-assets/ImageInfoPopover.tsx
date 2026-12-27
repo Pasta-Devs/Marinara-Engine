@@ -7,12 +7,8 @@ import { useDismiss } from "../../hooks/use-dismiss";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 /**
- * Popover showing image metadata (dimensions, format, size, modified date).
- *
- * Renders as a desktop card or mobile bottom sheet.
- * Press Escape or click outside to dismiss.
- * @param node - Image file node to inspect
- * @param onClose - Callback when popover should close
+ * Popover showing image metadata (dimensions, format, size, modified date): a desktop card or a
+ * mobile bottom sheet. Press Escape or click outside to dismiss.
  */
 export function ImageInfoPopover({ node, onClose }: { node: TreeNode; onClose: () => void }) {
   const { t: localizeUi } = useUiTranslation();

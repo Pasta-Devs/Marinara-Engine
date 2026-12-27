@@ -10,8 +10,8 @@
 // command it wrote, unless the rewrite already carries the same command. So are
 // its trades and handling of gear: a buy, a sale, a payment, a gift, gear worn
 // or bound, an item used. An item found or coin earned is the dice's.
-// The place the trades were made at goes in front of them: a rewrite that left
-// out the draft's place had every kept buy refused as made nowhere.
+// The place the trades were made at goes in front of them: without it every kept buy is refused as made
+// nowhere.
 
 import {
   createInventoryTagRegex,

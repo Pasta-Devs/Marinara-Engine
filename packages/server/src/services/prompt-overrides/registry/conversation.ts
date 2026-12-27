@@ -16,9 +16,9 @@ export interface ConversationSelfieCtx extends Record<string, string | number | 
    * (#7243). Empty otherwise, and the block falls away — the same way `personality`
    * and `characterImageInstructions` do.
    *
-   * Kept separate from `appearance` on purpose. Folding it in left the prompt-builder
-   * with a bare override (for a ComfyUI LoRA user, one unexplained token) and no
-   * visual context, so it discarded the token and invented a look.
+   * Kept separate from `appearance` on purpose. Folded in, it leaves the prompt-builder with a bare
+   * override (for a ComfyUI LoRA user, one unexplained token) and no visual context, so it discards
+   * the token and invents a look.
    */
   imageAppearance: string;
   charName: string;

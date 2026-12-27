@@ -454,9 +454,6 @@ export async function runParallelAgents(
  * Call `preGenerate` before generating, fire `runParallel` concurrently
  * with the main generation, then call `postGenerate` after the response is
  * complete, passing the final response text.
- *
- * Within each phase, agents that share the same provider+model are
- * batched into a single LLM call.
  */
 export function createAgentPipeline(
   agents: ResolvedAgent[],

@@ -216,11 +216,10 @@ export async function adminRoutes(app: FastifyInstance) {
     },
   );
 
-  // One clear at a time, run in the background. The old single request did everything in one go:
-  // deleting "all messages" pulled every chat's history into memory at once (a crash on big
-  // libraries), and the client only saw a spinner until the request ended or died. Now each
-  // category is deleted in small, flushed chunks with progress the client polls, and a marker file
-  // records an unfinished clear so running it again finishes the rest.
+  // One clear at a time, run in the background: each category is deleted in small, flushed chunks
+  // with progress the client polls, and a marker file records an unfinished clear so running it
+  // again finishes the rest. One request for everything would pull every chat's history into memory
+  // at once and leave the client on a spinner until it ended or died.
   let expungeJob: ExpungeJobStatus | null = null;
 
   const runExpungeJob = async (job: ExpungeJobStatus) => {

@@ -524,7 +524,6 @@ export async function galleryRoutes(app: FastifyInstance) {
     return chatAssets.listChatGalleryImages(chatId);
   });
 
-  // Upload an image to a chat's gallery
   app.post<{ Params: { chatId: string } }>("/:chatId/upload", async (req, reply) => {
     const { chatId } = req.params;
     if (!isValidChatId(chatId)) {
@@ -605,7 +604,6 @@ export async function galleryRoutes(app: FastifyInstance) {
     };
   });
 
-  // Serve a gallery image
   app.get<{ Params: { chatId: string; filename: string } }>("/file/:chatId/:filename", async (req, reply) => {
     const { chatId, filename } = req.params;
     if (

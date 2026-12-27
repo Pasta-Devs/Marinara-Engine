@@ -1,4 +1,4 @@
-// Deep links into the Add connection window (decisions 32/33), for Defaults tiles, cards and the quick switch.
+// Deep links into the Add connection window, for Defaults tiles, cards and the quick switch.
 import type { APIProvider, ChatModelChoice } from "@marinara-engine/shared";
 import type { DeviceItem } from "../hooks/use-device-setup";
 import { useUIStore } from "../stores/ui.store";
@@ -39,7 +39,7 @@ export type ModelsFor = {
   /** The Model whose stars the screen shows; the Connection's first chat Model by default. */
   connectionId?: string;
   /**
-   * Opened from a chat's quick switch: a tap uses the model in that chat only (decision 26) and closes the
+   * Opened from a chat's quick switch: a tap uses the model in that chat only and closes the
    * screen; a star still adds the model to the Connection.
    */
   chat?: { currentModel: string | null; onChoose: (choice: ChatModelChoice) => Promise<void> };

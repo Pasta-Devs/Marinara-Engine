@@ -85,8 +85,8 @@ export type CoreStart = {
 /** Before the host makes its app: whether the data folder already held a profile, and local models' runtime. */
 export function beginCoreStart(): CoreStart {
   const hadUserStateBeforeStartup = pathExists(join(getFileStorageDir(), "manifest.json"));
-  // Local models' runtime folder and the GPU probe their page shows, started as early as importing
-  // the service used to start them. Skipped on a host without local models (the Lite build).
+  // Local models' runtime folder and the GPU probe their page shows. Skipped on a host without
+  // local models (the Lite build).
   if (hasLocalModels) localModels.start();
   return { hadUserStateBeforeStartup };
 }

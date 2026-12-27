@@ -9,7 +9,7 @@
 // `pnpm web-features:check` holds them to: no ?., ?? or top-level await.
 import { normalizeAddress } from "./address.mjs";
 import { scan } from "./scan.mjs";
-import { format, helpUrl, strings } from "./strings.mjs";
+import { format, helpUrl, privacyUrl, strings } from "./strings.mjs";
 
 /**
  * What state() answers. `change`: the person asked for another Engine while the one on this phone was theirs, so the
@@ -68,6 +68,8 @@ const connectButton = find("form [type=submit]");
 const settingsButton = find("#settings");
 /** @type {HTMLAnchorElement} */
 const help = find("#hint a");
+/** @type {HTMLAnchorElement} */
+const privacy = find("#privacy-link");
 
 document.title = strings.title;
 find("#title").textContent = strings.title;
@@ -84,6 +86,8 @@ settingsButton.textContent = strings.openSettings;
 find("#hint span").textContent = strings.hint;
 help.textContent = strings.hintLink;
 help.href = helpUrl;
+privacy.textContent = strings.privacy;
+privacy.href = privacyUrl;
 
 /** Whether the start button lies behind the connect box: the app and the phone can run the Engine. */
 let canStart = false;

@@ -99,7 +99,6 @@ export function GameTransitionManager({ gameState, location, children }: Transit
     <div className="relative flex h-full w-full">
       {children}
 
-      {/* Transition overlay */}
       {isTransitioning && (
         <div
           className={cn(
@@ -108,10 +107,8 @@ export function GameTransitionManager({ gameState, location, children }: Transit
           )}
           style={{ transitionDuration: `${TRANSITION_DURATION / 2}ms` }}
         >
-          {/* Fade to black */}
           {transitionType === "fade-black" && <div className="h-full w-full bg-black" />}
 
-          {/* Fade to white */}
           {transitionType === "fade-white" && <div className="h-full w-full bg-white" />}
 
           {/* Combat flash */}

@@ -363,7 +363,16 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     label: "Server & Updates",
     description: "Admin access, server restart, updates, and browser refresh.",
     descriptionKey: "settings.sections.updates.searchDescription",
-    aliases: ["updates", "admin access", "admin secret", "restart server", "refresh app", "version", "release"],
+    aliases: [
+      "updates",
+      "admin access",
+      "admin secret",
+      "restart server",
+      "refresh app",
+      "version",
+      "release",
+      "privacy policy",
+    ],
   },
   {
     id: "support-diagnostics",

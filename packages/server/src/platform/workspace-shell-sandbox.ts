@@ -183,12 +183,11 @@ export async function packageStoreCacheCarveouts(nodeModulesStores: string[]): P
 
 /** Exported for the regression lane; production goes through the profile builders. */
 export async function workspacePolicyPaths(workspaceRoot: string) {
-  // CWE-59 (#5894 review): the containment checks below compare CANONICAL
-  // store targets against this root - a symlinked root (macOS tmpdirs live
-  // under /var -> /private/var) would reject every in-workspace linked store
-  // as "outside" and silently drop its bind rule AND its storeLinks entry,
-  // leaving nothing to restore post-run. Resolve the root to its physical
-  // path before anything is measured against it.
+  // CWE-59 (#5894): the containment checks below compare CANONICAL store targets against this root:
+  // a symlinked root (macOS tmpdirs live under /var -> /private/var) would reject every
+  // in-workspace linked store as "outside" and silently drop its bind rule AND its storeLinks
+  // entry, leaving nothing to restore post-run. Resolve the root to its physical path before
+  // anything is measured against it.
   try {
     workspaceRoot = realpathSync(workspaceRoot);
   } catch {
@@ -325,7 +324,7 @@ export async function workspacePolicyPaths(workspaceRoot: string) {
 // after it, so an unreviewed write is detected no matter what command shape
 // produced it.
 //
-// Hardening rules (adversarial review, #5786):
+// Hardening rules (#5786):
 // - Only REGULAR files are ever opened. A symlink is fingerprinted by its
 //   own identity and never followed - this scan runs in the unsandboxed
 //   server process, and following a link named package.json would read
@@ -570,16 +569,14 @@ function stageableText(content: Buffer | null): string | null {
 }
 
 /**
- * #5894 review (CWE-59, third edition): the mount layer protects a linked
- * store's TARGET, but the link entry itself sits in the writable workspace -
- * a command can unlink it and recreate it as a real directory, writing into
- * an unprotected impostor that shadows the read-only store (require() would
- * resolve planted code from it with no sensitive-named file involved).
- * Post-run, every snapshot-time store link is verified: an impostor is
- * QUARANTINED BY RENAME (never deleted - a concurrent legitimate writer is
- * conceivable, and the quarantine name is not skip-named, so the normal scan
- * still stages any sensitive-by-name files inside it) and the link restored.
- * Returns engine lines describing what happened.
+ * #5894 (CWE-59): the mount layer protects a linked store's TARGET, but the link entry itself sits
+ * in the writable workspace - a command can unlink it and recreate it as a real directory, writing
+ * into an unprotected impostor that shadows the read-only store (require() would resolve planted
+ * code from it with no sensitive-named file involved). Post-run, every snapshot-time store link is
+ * verified: an impostor is QUARANTINED BY RENAME (never deleted - a concurrent legitimate writer is
+ * conceivable, and the quarantine name is not skip-named, so the normal scan still stages any
+ * sensitive-by-name files inside it) and the link restored. Returns engine lines describing what
+ * happened.
  */
 export async function restoreReplacedStoreLinks(snapshot: SensitiveWorkspaceSnapshot): Promise<string[]> {
   const lines: string[] = [];

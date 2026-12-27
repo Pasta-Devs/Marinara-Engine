@@ -198,7 +198,7 @@ type RulesetItemUseInput = {
  * `build` their sheet; `roll` throws one die of the given sides. Nothing is changed on a refusal. An
  * item drawn as it is used (1.808) is put on first, as a free swap that puts away the fewest other
  * such items holding its slots, and the use is made with it on; where nothing may be put away to make
- * room it is refused as `slots-full` (a carried Longbow was never offered).
+ * room it is refused as `slots-full`.
  */
 export function useRulesetItemOutsideFight(input: RulesetItemUseInput): RulesetItemUseOutcome {
   const stack = input.stacks.find((each) => each.id === input.stackId);
@@ -243,8 +243,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     if (!rulesetItemNeedsMet(definition, user.build, bare, item.userNeeds, item.userNeedsAny))
       return { ok: false, reason: "needs-unmet" };
   }
-  // Nor by the dead, unless it brings them back (a Potion of Healing stood
-  // up a hero with every death save failed).
+  // Nor by the dead, unless it brings them back.
   if (
     !use.revives &&
     rulesetSheetDead(

@@ -13,9 +13,6 @@ import { formatNumber } from "../../lib/format";
 
 const MAX_TEXT_LENGTH = 10_000_000; // ~10 MB char limit
 
-/**
- * Props for the FileEditorModal component.
- */
 export interface FileEditorModalProps {
   /** Text file node to edit */
   node: TreeNode;
@@ -31,8 +28,6 @@ export interface FileEditorModalProps {
  * Keyboard shortcuts:
  * - Ctrl/Cmd+S → save
  * - Escape → close (with dirty-check confirm)
- *
- * @param props - See {@link FileEditorModalProps}
  */
 export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -44,7 +39,6 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
   const lineNumbersRef = useRef<HTMLPreElement>(null);
   const didInitRef = useRef(false);
 
-  // Track dirty state against last loaded / saved content
   const originalContent = data?.content ?? "";
   const isDirty = content !== originalContent;
 

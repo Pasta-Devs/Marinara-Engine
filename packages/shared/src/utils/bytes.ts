@@ -1,5 +1,5 @@
 // UTF-8 lengths and base64 on plain byte arrays, so code that only measures text or converts base64 does not need
-// Node's Buffer (#10605): phones are planned to run the shared core without Node. Each helper gives what the Buffer
+// Node's Buffer (#10605): phones run the shared core without Node. Each helper gives what the Buffer
 // call it replaces gives. Where Buffer exists (the Node server) the helper hands the work to it, which is much faster
 // on large media; elsewhere a plain implementation runs. scripts/regressions/server/shared-route-helpers.regression.ts
 // compares both paths with Buffer.

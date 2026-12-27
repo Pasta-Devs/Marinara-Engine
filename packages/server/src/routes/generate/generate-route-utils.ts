@@ -1325,6 +1325,17 @@ export function applyTrackerCharacterCardIdentity(
   return matchedIds;
 }
 
+/** A tracked row the server ids as an NPC: not a chat card, a cast member, a hand-made row or a Game party row. */
+function isTrackerNpcRow(row: Record<string, unknown>, cardIds: ReadonlySet<string>): boolean {
+  const id = typeof row.characterId === "string" ? row.characterId.trim() : "";
+  return (
+    !cardIds.has(id.toLowerCase()) &&
+    !parseTrackerCastCharacterId(id) &&
+    !isManualTrackerCharacterId(id) &&
+    !isGamePartyNpcId(id)
+  );
+}
+
 /**
  * Give each NPC row the id the server owns, whatever id the model wrote (#9541).
  *
@@ -1337,20 +1348,9 @@ export function applyTrackerCharacterCardIdentity(
  * 3. an id the server gave out in earlier turns, such as the one the history block shows for someone who left, even
  *    when the history has since merged it away; or a drifted id of the one person with that name there (#11188);
  * 4. no id at all: the one stored row with that name, then the one in earlier turns' history;
- * 5. nothing: a new `npc-…` id. An id unrelated to every stored and earlier row means a new character, as before.
+ * 5. nothing: a new `npc-…` id. An id unrelated to every stored and earlier row means a new character.
  * Ids already stored are kept as they are, so existing locks need no migration.
  */
-/** A tracked row the server ids as an NPC: not a chat card, a cast member, a hand-made row or a Game party row. */
-function isTrackerNpcRow(row: Record<string, unknown>, cardIds: ReadonlySet<string>): boolean {
-  const id = typeof row.characterId === "string" ? row.characterId.trim() : "";
-  return (
-    !cardIds.has(id.toLowerCase()) &&
-    !parseTrackerCastCharacterId(id) &&
-    !isManualTrackerCharacterId(id) &&
-    !isGamePartyNpcId(id)
-  );
-}
-
 export function assignTrackerCharacterIds(
   characters: Array<Record<string, unknown>>,
   options: {
@@ -1749,8 +1749,8 @@ export function collectLatestTrackerCharacterHistory(
  * A character card that joins the chat later takes over the NPC row the tracker already kept for that person (#9556).
  *
  * Runs on the stored rows before the new result merges onto them, so every later step (incremental updates, card
- * identity, UI fields, locks) sees one row under the card id. Without it a locked NPC row stayed behind next to the
- * card row, and its locks and hidden fields stayed on an id nothing reported any more.
+ * identity, UI fields, locks) sees one row under the card id. Without it a locked NPC row would stay behind next to
+ * the card row, with its locks and hidden fields on an id nothing reports any more.
  *
  * Which NPC row is which card: `npc-X` for a card with id `X` (an NPC promoted to a card keeping its id), else the
  * NPC's name equals the card's name or one of its Other names. Two NPC rows for one card hand over neither.

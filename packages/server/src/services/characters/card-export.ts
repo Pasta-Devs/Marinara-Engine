@@ -1,6 +1,6 @@
 // Card exports (#10015, one door: a card exports in its own library's format): the native file with its avatar,
-// sprites and gallery streamed in, the Compatible V2 card, the PNG card, and the files of a bulk ZIP. Moved out of
-// routes/characters.routes.ts (#10605); the route sets the download headers and sends what these build.
+// sprites and gallery streamed in, the Compatible V2 card, the PNG card, and the files of a bulk ZIP (#10605). The
+// route sets the download headers and sends what these build.
 import { z } from "zod";
 import {
   encodePersonaCreate,

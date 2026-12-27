@@ -84,7 +84,6 @@ export function BotBrowserPanel() {
 
   return (
     <div className="flex flex-col gap-2 p-3">
-      {/* Download cards button */}
       <Button onClick={openBotBrowser} variant="primary" selected={botBrowserOpen} className="w-full text-xs">
         <Bot size="0.875rem" />
         {localizeUi("ui.panels.botbrowserpanel.downloadCards")}

@@ -214,7 +214,6 @@ export function ConversationMessageGrouped({
         messageContextMenu.open(event, undefined);
       }}
     >
-      {/* Multi-select checkbox */}
       {multiSelectMode && (
         <div className="absolute left-1 top-1/2 -translate-y-1/2 z-10">
           <button
@@ -516,7 +515,6 @@ export function ConversationMessageGrouped({
 
           {!isHiddenCollapsed && (
             <>
-              {/* Image attachments */}
               <div data-context-menu-message-target className="ml-14 w-fit max-w-full">
                 <ConversationMessageAttachments
                   attachments={extra.attachments ?? []}
@@ -535,7 +533,6 @@ export function ConversationMessageGrouped({
       <MessageMarkIndicators message={message} className="px-1" />
       {reactionRow}
 
-      {/* Action bar */}
       {(!hideActions || hasReasoning) && (
         <ConversationMessageActions
           message={message}

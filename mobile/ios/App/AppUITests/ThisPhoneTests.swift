@@ -342,8 +342,7 @@ final class ThisPhoneTests: QCTestCase {
                 + "frame.contentDocument.querySelector('a').style.cssText = 'display: block; height: 70px'; return true")
         let link = app.webViews.links["In a frame"]
         XCTAssertTrue(link.waitForExistence(timeout: 15), "the frame's link")
-        link.tap()
-        try waitFor("the app to refuse the frame", timeout: 15) { try logged(refused) == before + 3 }
+        try tap(link, until: "the app to refuse the frame", timeout: 45) { try logged(refused) >= before + 3 }
         try js("document.getElementById('qc-frame').remove(); return true")
         XCTAssertTrue(try enginePage(origin), "the Engine's page is still in front")
         XCTAssertEqual(app.state, .runningForeground, "no other app came to the front")

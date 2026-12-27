@@ -906,7 +906,6 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           </div>
         </div>
 
-        {/* Status */}
         {status === "loading" && (
           <div className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] p-3 text-xs">
             <Spinner size="sm" className="text-[var(--primary)]" />

@@ -243,9 +243,9 @@ const SHARD_KEY_COLUMNS: Record<string, string> = {
 };
 // Deliberately mutable, unlike the arrays it mirrors: SHARDED_TABLES aliases
 // FILE_BACKED_TABLES, so a registered table becomes "sharded" by array identity
-// the instant it is pushed. If this set were the module-load snapshot it once
-// was, the load, flush and delete paths would each classify that same table
-// differently. Registration writes both, together, or neither.
+// the instant it is pushed. A module-load snapshot here would make the load,
+// flush and delete paths classify that table differently. Registration writes
+// both, together, or neither.
 export const SHARDED_TABLE_SET = new Set<string>(SHARDED_TABLES);
 
 export const WINDOWS_RESERVED_BASENAMES = new Set([
@@ -283,9 +283,6 @@ export const UNASSIGNED_SHARD_KEY = "orphaned-rows";
 
 const FILE_BACKED_TABLE_SET = new Set<string>(FILE_BACKED_TABLES);
 
-// Parent→child delete graph. Exported as the single source of truth: the Mari
-// DB CLI (services/mari-db) consumes it for cascade deletes and its
-// dangling-reference validator, so every new relation added here reaches both.
 /**
  * Tables whose rows are claims against a provider budget: a commit that survives in memory
  * but not on disk would hand back capacity that was already spent, so these flush durably
@@ -333,6 +330,9 @@ export const CASCADE_DANGLING_EXEMPT_PREFIXES: Readonly<Record<string, string>> 
   "game_engine_state.messageId": IMPORTED_GAME_ENGINE_ANCHOR_PREFIX,
 };
 
+// Parent→child delete graph. Exported as the single source of truth: the Mari
+// DB CLI (services/mari-db) consumes it for cascade deletes and its
+// dangling-reference validator, so every new relation added here reaches both.
 export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; parentKey: string; childKey: string }> =
   [
     {
@@ -416,10 +416,9 @@ export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; 
     // #5073: a Mari workspace chat's attached context is scoped to it and must
     // not outlive it (a leaked shard + stale injection into a reused chat id).
     { parent: "chats", child: "mari_workspace_context", parentKey: "id", childKey: "chatId" },
-    // The influences/notes schemas declare onDelete: cascade on BOTH chat
-    // FKs, but the graph never carried them — the rows outlived their chats
-    // (invisible inside the old monolith; a permanent leaked shard file once
-    // the tables sharded, and stale injections if a chat id is ever reused).
+    // The influences/notes schemas declare onDelete: cascade on BOTH chat FKs.
+    // Without all four, the rows outlive their chats: a permanent leaked shard
+    // file, and stale injections if a chat id is ever reused.
     { parent: "chats", child: "ooc_influences", parentKey: "id", childKey: "sourceChatId" },
     { parent: "chats", child: "ooc_influences", parentKey: "id", childKey: "targetChatId" },
     { parent: "chats", child: "conversation_notes", parentKey: "id", childKey: "sourceChatId" },
@@ -719,9 +718,7 @@ export function assertUniqueRow(meta: TableMeta, rows: Row[], row: Row, excluded
 
 /**
  * Hash index over a table's unique keys, so a batch insert checks each new row in O(1) instead of
- * scanning every resident row. The linear scan made bulk imports quadratic: a SillyTavern import of
- * a few thousand chats spent nearly all of its time comparing each new message against every
- * message already in memory, and looked hung.
+ * scanning every resident row, which would make a bulk import quadratic.
  *
  * An index belongs to one table array. Every mutation installs a new array, so a cached index is
  * looked up by array identity and is moved to the next array only by the insert that built it.
@@ -850,7 +847,7 @@ export function cloneRow(row: Row) {
  * round trip keeps orderBy-less query results identical, ties included.
  * Boot's eager loader keeps its own (createdAt, primaryKey) comparator: it
  * concatenates MANY shards, where the id tiebreak buys cross-shard
- * determinism — restart tie order is unchanged from released behavior.
+ * determinism.
  */
 export function compareRowOrder(a: Row, b: Row) {
   return String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""));
@@ -858,9 +855,9 @@ export function compareRowOrder(a: Row, b: Row) {
 
 /**
  * Where `row` goes in rows kept in compareRowOrder: after every row that sorts at or before it.
- * Newest-last is the usual case and costs one comparison. Otherwise a binary search: the old scan
- * walked back from the end, which made importing old chats (SillyTavern history with past dates)
- * compare each new message against nearly every message already loaded.
+ * Newest-last is the usual case and costs one comparison. Otherwise a binary search: a walk back
+ * from the end would compare each message of an old imported chat (SillyTavern history with past
+ * dates) against nearly every message already loaded.
  */
 export function upperBoundInRowOrder(rows: Row[], row: Row, low = 0): number {
   let high = rows.length;
@@ -988,13 +985,11 @@ export function compareValues(left: unknown, right: unknown) {
 }
 
 function matchesLike(value: unknown, pattern: unknown) {
-  // SQL-LIKE semantics: % and _ match across newlines too ([\s\S], not dot) — `.`
-  // without the s flag silently failed on multi-line values, which broke substring
-  // searches over comment fields and, worse, let a crafted multi-line value escape
-  // a notLike() namespace boundary (a non-match inverts to true).
+  // SQL-LIKE semantics: % and _ match across newlines too ([\s\S], not dot). A dot would
+  // miss multi-line values in substring searches and, worse, let a crafted multi-line value
+  // escape a notLike() namespace boundary (a non-match inverts to true).
   const escaped = String(pattern ?? "")
-    // Escape every regex metacharacter, including * and ? — in SQL LIKE only % and _ are wildcards,
-    // so * and ? are literals; leaving them unescaped made "*" throw and "a*b"/"a?b" match non-literally.
+    // Escape every regex metacharacter, including * and ?: in SQL LIKE only % and _ are wildcards.
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace(/%/g, "[\\s\\S]*")
     .replace(/_/g, "[\\s\\S]");
@@ -1002,10 +997,9 @@ function matchesLike(value: unknown, pattern: unknown) {
 }
 
 /**
- * Membership sets resolved once per condition object (#5592). The
- * per-row form re-materialized the values array and ran Array.includes for
- * EVERY scanned row — O(rows x values) plus one array allocation per row, the
- * quadratic factor behind the #3402 post-generation stall. Entries that are
+ * Membership sets resolved once per condition object (#5592): resolving the
+ * values array and running Array.includes for EVERY scanned row costs
+ * O(rows x values) plus one array allocation per row (#3402). Entries that are
  * neither columns nor arrays are exactly the ones resolveValue returns
  * unchanged, so their resolved set is row-independent and cacheable. Condition
  * objects are created fresh by file-query.ts and never mutated, which makes

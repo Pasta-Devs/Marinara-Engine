@@ -10,12 +10,10 @@ export interface PartyPromptContext {
   gameActiveState: string;
   /** Personal arcs / side-quests for each party member */
   partyArcs?: PartyArc[];
-  /** Available sprite expressions per character */
   characterSprites?: CharacterSpriteInfo[];
   ttsEmotionIndicatorsEnabled?: boolean;
 }
 
-/** Build the system prompt for the Party Player agent. */
 export function buildPartySystemPrompt(ctx: PartyPromptContext): string {
   const sections: string[] = [];
 
@@ -28,7 +26,6 @@ export function buildPartySystemPrompt(ctx: PartyPromptContext): string {
     `</party_agent_role>`,
   );
 
-  // Personal arcs — each party member's side-quest / character arc
   if (ctx.partyArcs?.length) {
     sections.push(
       `<party_personal_arcs>`,

@@ -225,12 +225,10 @@ function storyboardStaleRenderCutoff(): string {
 }
 
 /**
- * Process-start timestamp: any storyboard still "in progress" from BEFORE
- * this moment belongs to a previous (crashed) process and is dead no matter
- * how recently it was updated. Folding it into the per-request sweep replaces
- * the old startup-wide sweep, which the lazy store (#5592) can no
- * longer run without loading every chat's storyboards — each chat is now
- * recovered on its first storyboard read instead, before anything is listed.
+ * Process-start timestamp: any storyboard still "in progress" from BEFORE this moment belongs to a
+ * previous (crashed) process, no matter how recently it was updated. Each chat is recovered on its
+ * first storyboard read, before anything is listed: a startup-wide sweep would make the lazy store
+ * (#5592) load every chat's storyboards.
  */
 const storyboardBootRecoveryCutoff = new Date().toISOString();
 

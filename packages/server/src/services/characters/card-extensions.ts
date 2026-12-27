@@ -1,6 +1,6 @@
 // What a card save may store in its extensions, and the form it stores them in (#10015, #10321): the persona route's
 // checks applied to both libraries, tracker-card colours and portrait framing, and the character-sheet picture a save
-// may point at. Moved out of routes/characters.routes.ts (#10605); nothing here reads a request or touches a file.
+// may point at (#10605). Nothing here reads a request or touches a file.
 import { z } from "zod";
 import {
   canonicalizeLegacyPersonaInput,

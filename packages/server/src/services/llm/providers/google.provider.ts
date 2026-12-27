@@ -851,7 +851,6 @@ export class GoogleProvider extends BaseLLMProvider {
           continue;
         }
 
-        // Capture thought signature from any non-call part
         if (part.thoughtSignature) lastSignature = part.thoughtSignature;
 
         if (part.thought && part.text) {
@@ -874,10 +873,9 @@ export class GoogleProvider extends BaseLLMProvider {
       throw new Error("Gemini stream returned no content.");
     }
 
-    // Reconstruct the canonical parts array (thought signatures + summaries + calls) and
-    // return it as providerMetadata so the tool loop can replay this round verbatim through
-    // formatGoogleContents. The tools path never produced these parts before — a pre-existing
-    // replay hole this fix closes rather than creates.
+    // Reconstruct the canonical parts array (thought signatures + summaries + calls) and return it
+    // as providerMetadata so the tool loop can replay this round verbatim through
+    // formatGoogleContents.
     const responseParts: GeminiPart[] = [];
     if (thoughtText) responseParts.push({ text: thoughtText, thought: true });
     // A signature streamed on a part of its own (an empty text part beside the call) belongs to the

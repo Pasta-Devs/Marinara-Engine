@@ -29,7 +29,7 @@ import { RIGHT_PANELS } from "./right-panel-panels";
 /**
  * Chats keeps one instance the same way (#10065): its list moves between the sidebar, the phone's sheet and its
  * floating window. Unlike the other panels it mounts at once and runs whenever it has a slot, so on a computer it stays
- * ready behind a panel that holds the sidebar, as it always did; with no slot (the phone's sheet closed, its window
+ * ready behind a panel that holds the sidebar; with no slot (the phone's sheet closed, its window
  * closed) it pauses.
  */
 type HomePanelId = FloatPanelId;

@@ -23,28 +23,20 @@ import type { DB } from "../../db/connection.js";
 export const EXPERIENCE_STATE_KEEP_ANCHORS = 100;
 
 // Experience state (#5102)
-// Host-owned access to game_engine_state for the chat's stamped game-surface
-// Experience. Packages cannot reach this table any other way (their sanctioned
-// route registrar is privileged-only, unusable off loopback), so their world
-// state used to live in chat metadata — a whole-blob store no engine seam
-// rewinds. Rows here ride every lifecycle seam for free: swipe delete and
-// re-index, message/chat prunes, branch re-anchoring, and checkpoint restore
-// (the #5077 clone copies gameType verbatim, and resolveVisibleGameStateAnchor
-// honors the checkpoint_restore anchor, so a restored Experience world becomes
-// visible exactly like a restored turn-game).
 //
-// Scoping: rows use gameType "experience:<gameExperienceId>" and every read is
-// filtered to that namespace, so an Experience can only ever observe its own
-// chat's experience rows — never turn-game rows, never another Experience's.
-// (The reverse direction lives in the turn-game runner, whose reads and wipes
-// exclude the experience namespace.) The stamp is only honored on game-mode
-// chats: gameExperienceId is set once by game creation, and refusing other
-// modes keeps a metadata-patched stamp on a Conversation chat from ever
-// colliding with turn-game flows.
-// The stamp is re-validated on every read with the same shape rule the game-setup
-// schema enforces at stamping: the metadata PATCH route merges arbitrary keys, and a
-// malformed id (e.g. one containing a newline) must never reach the gameType
-// namespace, where it could slip past the turn-game runner's excludePrefix scope.
+// Host-owned access to game_engine_state for the chat's stamped game-surface Experience. Packages
+// cannot reach this table any other way (their sanctioned route registrar is privileged-only,
+// unusable off loopback). Rows here follow every lifecycle seam: swipe delete and re-index,
+// message/chat prunes, branch re-anchoring, and checkpoint restore.
+//
+// Rows use gameType "experience:<gameExperienceId>" and every read is filtered to that namespace,
+// so an Experience only sees its own chat's experience rows; the turn-game runner's reads and wipes
+// exclude the namespace in turn. The stamp is only honored on game-mode chats, so a
+// metadata-patched stamp on a Conversation chat never collides with turn-game flows.
+//
+// The stamp is re-validated on every read with the same shape rule the game-setup schema enforces:
+// the metadata PATCH route merges arbitrary keys, and a malformed id (e.g. one containing a
+// newline) could slip past the turn-game runner's excludePrefix scope.
 export const resolveExperienceStateGameType = (chat: { mode?: string | null; metadata?: unknown }): string | null => {
   if (chat.mode !== "game") return null;
   const id = parseMeta(chat.metadata).gameExperienceId;
@@ -54,18 +46,6 @@ export const resolveExperienceStateGameType = (chat: { mode?: string | null; met
   return `experience:${id}`;
 };
 
-/**
- * The millisecond an experience-state write should be stamped with, given the namespace's
- * current newest row (#5405): the wall clock, or one past the newest row when the clock has
- * not moved past it yet. Every writer in the GET/PUT/import route family goes through here,
- * inside the write lock, so no two of THEIR rows can ever share a createdAt — see
- * CreateGameEngineStateInput.createdAt for why a tie is unsafe (neither tie-break the store
- * can apply returns the newest write). The checkpoint-restore clone also stamps through this
- * helper but does not yet hold the write lock, so a tie with an in-flight save remains
- * possible in that one narrow window (closed by #5406, which locks the restore block).
- * A bulk writer adds its row index to the returned base so the whole batch stays strictly
- * increasing.
- */
 /** The unified unreadable-row payload every read surface in this family emits
  * (single-row GET and the export alike): `stateUnparseable: true` is the always-truthy
  * discriminator (rawState can legitimately be ""), rawState is the stored value as a
@@ -82,6 +62,14 @@ const unreadableStatePayload = (
   };
 };
 
+/**
+ * The millisecond an experience-state write should be stamped with, given the namespace's current
+ * newest row (#5405): the wall clock, or one past the newest row when the clock has not moved past
+ * it yet. The save, the import and the checkpoint restore all go through here inside the write
+ * lock, so no two of their rows can share a createdAt; see CreateGameEngineStateInput.createdAt for
+ * why a tie is unsafe. A branch copy does not: its rows get now(). A bulk writer adds its row index
+ * to the returned base so the whole batch stays strictly increasing.
+ */
 export const experienceStateStampBase = (newest: { createdAt: string } | null): number => {
   const newestMs = newest ? Date.parse(newest.createdAt) : Number.NaN;
   // An unparseable stored stamp cannot order anything; fall back to the clock rather than NaN.
@@ -172,11 +160,10 @@ export function createExperienceState(db: DB) {
       try {
         state = JSON.parse(row.state);
       } catch (err) {
-        // On-disk corruption; surface an empty save rather than a 500. Hand the
-        // unparseable text back (#5407): the package's own repair is a replacing PUT,
-        // so without this the damaged bytes are destroyed unseen; with it a package
-        // can preserve a bounded excerpt (a few KB in metadata, or a bug-report copy)
-        // before repairing — the full blob does not belong in hot chat metadata.
+        // On-disk corruption; surface an empty save rather than a 500. Hand the unparseable text
+        // back (#5407): a package repairs with a replacing PUT, so without this the damaged bytes
+        // are destroyed unseen. A package should keep only a bounded excerpt (a few KB): the full
+        // blob does not belong in hot chat metadata.
         logger.error(err, "Unparseable experience state for chat %s (%s)", chatId, gameType);
         corrupt = unreadableStatePayload(row.state);
       }
@@ -254,13 +241,10 @@ export function createExperienceState(db: DB) {
         state: serialized,
         committed: body.committed,
         writeOrdinal,
-        // Strictly newer than the namespace's current newest, not just now() (#5405). Two
-        // saves inside the same millisecond — a package saving twice in one narration turn,
-        // or a scripted loop — otherwise TIE on createdAt, and a tie is not resolved in
-        // favor of the newer write: in-process the FIRST-inserted row wins the desc read,
-        // and after a shard reload the LOWEST row id does. Reading the newest inside the
-        // write lock and stepping past it keeps every save's recency unambiguous, which is
-        // what makes the export's "oldest write first" ordering real.
+        // Strictly newer than the namespace's current newest, not just now() (#5405). Two saves
+        // inside the same millisecond would otherwise TIE on createdAt, and a tie is not resolved
+        // in favor of the newer write: in-process the FIRST-inserted row wins the desc read, and
+        // after a shard reload the LOWEST row id does.
         createdAt: new Date(experienceStateStampBase(await storage.getLatest(chatId, gameType))).toISOString(),
       });
       await storage.pruneToNewestAnchors(chatId, gameType, EXPERIENCE_STATE_KEEP_ANCHORS);
@@ -472,17 +456,13 @@ export function createExperienceState(db: DB) {
 
     return withExperienceStateWriteLock(chatId, async () => {
       const storage = createGameEngineStateStorage(db);
-      // Recency comes from array ORDER, not from the exported createdAt. Honoring a
-      // caller-supplied timestamp would let a far-future stamp permanently shadow every
-      // later save and skew deleteAfter/getLatestAtOrBefore, so the batch is re-stamped
-      // here, FORWARD from a base strictly past everything already in the namespace.
-      // Stamping backwards from the base instead would push the batch's earliest rows
-      // BEHIND a pre-existing recent row, and the post-write prune below — which keeps the
-      // newest anchors — would then delete the import's own oldest saves.
-      // Only pre-existing rows at anchors this batch does NOT touch can count as
-      // "pruned": replacing the row at an incoming anchor is the intended write
-      // (create() is delete-then-insert per anchor), not a cap eviction, so a
-      // same-chat re-import must report pruned: 0. Key form matches anchorFirstSeen.
+      // Recency comes from array ORDER, not from the exported createdAt: a far-future stamp would
+      // permanently shadow every later save. The batch is re-stamped FORWARD from a base strictly
+      // past everything already in the namespace; stamping backwards would push its earliest rows
+      // BEHIND a pre-existing recent row, and the prune below would delete the import's own oldest
+      // saves. Only pre-existing rows at anchors this batch does NOT touch count as "pruned":
+      // replacing the row at an incoming anchor is the intended write, so a same-chat re-import
+      // must report pruned: 0. Key form matches anchorFirstSeen.
       const incomingAnchors = new Set(resolved.map((row) => JSON.stringify([row.messageId, row.swipeIndex])));
       const evictionCandidateIds = new Set(
         (await storage.listForChat(chatId, gameType))
@@ -501,13 +481,11 @@ export function createExperienceState(db: DB) {
             schemaVersion: row.schemaVersion,
             state: row.state,
             committed: row.committed,
-            // #5406: an import is an experience-store write like any other, so each row is
-            // allocated a fresh ordinal here (in array order, inside this lock — strictly
-            // increasing alongside the createdAt stamps). Leaving these null would make a
-            // freshly imported campaign LOSE the boot comparison to the destination chat's
-            // stale metadata mirror, resurrecting the pre-import world — the exact clobber
-            // the ordinal exists to prevent. The exported writeOrdinal (a foreign chat's
-            // counter space) is deliberately never honored, same as the exported createdAt.
+            // #5406: each imported row is allocated a fresh ordinal here, in array order and inside
+            // this lock. Left null, a freshly imported campaign would LOSE the boot comparison to
+            // the destination chat's stale metadata mirror, resurrecting the pre-import world. The
+            // exported writeOrdinal (a foreign chat's counter space) is deliberately never honored,
+            // same as the exported createdAt.
             writeOrdinal: await chats.allocateWriteOrdinal(chatId),
             createdAt: new Date(base + index).toISOString(),
           }),

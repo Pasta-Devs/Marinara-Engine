@@ -395,7 +395,7 @@ export function MariComposer({
       )}
     </>
   );
-  // Phones open the same full-height Modal sheet as the ConnectionPicker; wider screens keep the popover.
+  // Phones open the same full-height Modal sheet as ConnectionSelect; wider screens keep the popover.
   const phone = useMatchMedia("(max-width: 39.99rem)");
   // The menus open upward from the composer. A tall draft leaves little room above it, and the header sits on a
   // higher layer, so the menus cap their height to the room between the composer and the top of her pane.

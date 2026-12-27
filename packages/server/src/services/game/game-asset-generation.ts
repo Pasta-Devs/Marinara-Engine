@@ -555,7 +555,6 @@ export interface NpcPortraitRequest {
   appearance: string;
   gender?: string | null;
   pronouns?: string | null;
-  /** Unified art style prompt for visual consistency. */
   artStyle?: string;
   /** Connection credentials — already resolved & decrypted. */
   imgSource?: string | null;
@@ -877,7 +876,6 @@ export interface BackgroundGenRequest {
   locationSlug: string;
   /** Scene description used as the image prompt. */
   sceneDescription: string;
-  /** The game's genre/setting/tone for style guidance. */
   genre?: string;
   setting?: string;
   /** The game's art family: a game with a setting kit files its backgrounds there. */
@@ -887,7 +885,6 @@ export interface BackgroundGenRequest {
   currentWeather?: string | null;
   currentTimeOfDay?: string | null;
   worldOverview?: string | null;
-  /** Unified art style prompt for visual consistency. */
   artStyle?: string;
   /** Chat-level image instructions appended after the Maps or background scene prompt. */
   imagePromptInstructions?: string | null;
@@ -995,7 +992,6 @@ export interface SceneIllustrationGenRequest {
   negativePromptOverride?: string;
   /** Receives the exact compiled prompt passed to the image provider. */
   onCompiledPrompt?: (compiled: CompiledGameImagePrompt) => void;
-  /** Selected provider-facing storyboard image prompt template. */
   storyboardImagePromptTemplateId?: string | null;
   /** Chat-local provider-facing storyboard image prompt templates. */
   storyboardImagePromptTemplates?: unknown;
@@ -1288,7 +1284,6 @@ export async function generateBackground(req: BackgroundGenRequest): Promise<str
 
   const tag = `backgrounds:${subcategory}:${slug}`;
 
-  // Skip if already generated
   if (!req.force && (await existingGeneratedBackgroundPath(targetDir, slug))) {
     return tag;
   }
@@ -1696,10 +1691,6 @@ export function isChatBackgroundWeatherVersion(filename: string): boolean {
 }
 
 /**
- * Repaint a library background in other weather, with the original as the image model's canvas.
- * Returns the new file name, or null when it failed.
- */
-/**
  * A weather version keeps its picture's shape: the background size setting's width, with the
  * original's aspect ratio (so the repaint isn't cropped to 16:9).
  */
@@ -1736,6 +1727,10 @@ type ChatBackgroundVersionRequest = ChatBackgroundGenRequest & {
   pictureCheck?: { mode: PictureCheckMode; backend: DecisionBackend | null; lines: PictureCheckLine[] };
 };
 
+/**
+ * Repaint a library background in other weather, with the original as the image model's canvas.
+ * Returns the new file name, or null when it failed.
+ */
 export function generateChatBackgroundWeatherVersion(req: ChatBackgroundVersionRequest): Promise<string | null> {
   // Two chats needing the same version of the same picture share one request.
   return onceInFlight(`version:${req.baseFilename}:${req.version}:${req.time ?? ""}`, () =>

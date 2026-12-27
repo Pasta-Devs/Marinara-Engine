@@ -213,7 +213,7 @@ const ActiveLorebookEntriesContent = lazy(() =>
 
 const DRAWER_WINDOW_SCROLL_AREA = cn(NEUTRAL_PANEL_SCROLL_AREA, "@container");
 
-/** Chat tools that used to be top buttons, which only the chat surface can fill. */
+/** Chat tools only the chat surface can fill. */
 export interface ChatSettingsTools {
   /** Roleplay: the Chat Summary drawer. */
   summary?: ReactNode;
@@ -1462,7 +1462,7 @@ export function ChatSettingsDrawer({
     };
   }, [open]);
 
-  // "New" starts the builder from this chat's settings, persona and lorebooks (the old "Save as").
+  // "New" starts the builder from this chat's settings, persona and lorebooks.
   // The builder's open state stays here because the window's ignoreOutsidePointer reads it.
   const [profileBuilder, setProfileBuilder] = useState<ChatPreset | "new" | null>(null);
   useEffect(() => {
@@ -1866,7 +1866,6 @@ export function ChatSettingsDrawer({
             onConnectionChange={setConnection}
           />
 
-          {/* Roleplay prompt preset */}
           {modeSettingsSurfaces.promptSettingsSurface === "roleplay" && (
             <PromptPresetSection
               promptPresetId={chat.promptPresetId ?? null}
@@ -2158,7 +2157,6 @@ export function ChatSettingsDrawer({
             />
           )}
 
-          {/* Agents */}
           {modeSettingsSurfaces.agentSettingsSurface === "generation" &&
             (isGame ? (
               <GameAgentsSection
@@ -2291,7 +2289,6 @@ export function ChatSettingsDrawer({
             />
           )}
 
-          {/* Memory Recall — Conversation */}
           {isConversation && !IS_LITE_BUILD && <MemoryRecallSection {...memoryRecallSectionProps} />}
 
           {/* Memory Recall — Roleplay and Game */}

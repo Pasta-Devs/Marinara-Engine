@@ -331,19 +331,12 @@ export function useEligibleLorebookEntries(entryIds: string[]) {
 }
 
 /**
- * Fetch entries across multiple lorebooks in parallel. Each per-lorebook query
- * is cached independently, so repeated calls with overlapping IDs reuse cached
- * data. Returns the flattened entry array plus loading/error state — useful
- * for the Knowledge Router's description-coverage badge.
+ * Fetch entries across multiple lorebooks in parallel, one cached query per lorebook. IDs are
+ * deduplicated first: a duplicate would register the same query twice and inflate the consumer's
+ * counts.
  *
- * Deduplicates IDs defensively before issuing queries — duplicates can't reach
- * this hook through the current UI, but a duplicate would otherwise register
- * the same query twice and inflate aggregate counts in the consumer.
- *
- * **`entries` is `undefined` until every query has succeeded.** That's a
- * deliberate API choice: returning a partial array on error would silently
- * mislead any consumer that forgot to check `isError`. The type system now
- * forces consumers to handle the unknown case.
+ * **`entries` is `undefined` until every query has succeeded.** A partial array on error would
+ * silently mislead a consumer that forgot to check `isError`.
  */
 export function useEntriesAcrossLorebooks(lorebookIds: string[]): {
   entries: LorebookEntry[] | undefined;

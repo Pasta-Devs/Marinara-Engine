@@ -114,8 +114,7 @@ export function rulesetTakeShape(
   form: RulesetShapeForm,
   roll: RulesetCombatRoller,
 ): RulesetShaped | null {
-  // A form's health is its creature's listed average, not thrown (a kept Wolf
-  // rolled 5 of its 2d8+2, where the form takes the 11 a stat block lists).
+  // A form's health is its creature's listed average, not thrown.
   const block = structuredClone(form.block);
   if (block.healthDice) {
     const dice = block.healthDice;

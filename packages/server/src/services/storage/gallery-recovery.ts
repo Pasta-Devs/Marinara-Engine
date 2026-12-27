@@ -3,27 +3,20 @@
 // has no matching chat_images row (but whose parent chat still exists),
 // a new DB record is inserted so the gallery UI shows the image again.
 //
-// #5612: the scan must not defeat lazy chat-unit residency. Querying
-// chat_images per chat looks harmless — every query is chatId-scoped —
-// but any row read pulls that chat's ENTIRE storage unit (all lazy
-// tables' shards) into memory, so on installs where most chats have
-// images this walk quietly reproduced the eager boot #5592 removed.
-// For chats whose unit is not resident we therefore peek the chat's
-// chat_images shard file straight off disk instead. That is sound while
-// chat_images has not been converted to fully resident (checked below):
-// a non-resident unit then holds no unflushed writes — writes force
-// residency first, and eviction only runs after a successful flush — so
-// the file IS the current state. Anything the peek cannot interpret
-// exactly the way the loader would (unreadable file, non-canonical row
-// shapes, duplicate ids) falls back to the real loader so the full
-// recovery ladder (.bak fallback, quarantine, heal) stays in charge —
-// and only that one chat's unit loads.
+// #5612: the scan must not defeat lazy chat-unit residency. Any row read pulls that chat's ENTIRE
+// storage unit (all lazy tables' shards) into memory, so querying chat_images per chat would load
+// every chat that has images (#5592). For chats whose unit is not resident we therefore peek the
+// chat's chat_images shard file straight off disk. That is sound while chat_images has not been
+// converted to fully resident (checked below): a non-resident unit then holds no unflushed writes —
+// writes force residency first, and eviction only runs after a successful flush — so the file IS
+// the current state. Anything the peek cannot interpret exactly the way the loader would
+// (unreadable file, non-canonical row shapes, duplicate ids) falls back to the real loader so the
+// full recovery ladder (.bak fallback, quarantine, heal) stays in charge — and only that one chat's
+// unit loads.
 //
-// Known accepted gap (matches lazy scoped-query semantics generally): a
-// row misfiled into ANOTHER chat's shard file is invisible here until
-// its host unit loads, so its image can be re-registered as a duplicate
-// row. The pre-#5612 scan only avoided that by loading every unit —
-// the exact behavior this fix removes.
+// Known accepted gap (matches lazy scoped-query semantics generally): a row misfiled into ANOTHER
+// chat's shard file is invisible here until its host unit loads, so its image can be re-registered
+// as a duplicate row. Avoiding that would take loading every unit.
 import { logger } from "../../lib/logger.js";
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";

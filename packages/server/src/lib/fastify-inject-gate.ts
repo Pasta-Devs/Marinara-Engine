@@ -5,9 +5,10 @@ import { logger } from "./logger.js";
 /**
  * Fastify boots the whole instance on the first `inject()` call: after that no route, hook or plugin can be added.
  * Startup registers routes for a while (capability packages activate one by one), and background work started early
- * in that window (continuity workers, package timers calling their internal routes) could call `inject()` and freeze
- * registration half way, so later packages failed with "Root plugin has already booted" and the next `addHook` threw
- * and killed the process. This holds every `inject()` made before registration ends and releases them afterwards.
+ * in that window (continuity workers, package timers calling their internal routes) could call `inject()` and
+ * freeze registration half way: later packages then fail with "Root plugin has already booted", and the next
+ * `addHook` throws and kills the process. This holds every `inject()` made before registration ends and releases
+ * them afterwards.
  *
  * A call that registration itself waits for must not be held, or startup would never finish. Two guards cover that:
  * - Code that registration awaits and that may reach `inject()` (a capability package's `activate()` and

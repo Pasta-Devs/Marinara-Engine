@@ -271,7 +271,6 @@ function renderList(
   renderInline: (text: string, kp: string) => ReactNode[],
   blockKey: string,
 ): ReactNode {
-  // Determine if this list contains any task items
   const hasTaskItems = items.some((item) => item.task !== undefined);
 
   const elements: ReactNode[] = [];
@@ -340,7 +339,6 @@ function renderTable(
     return null;
   }
 
-  // Check if second row is a separator
   const sepRow = rows[1]!;
   const isSep = sepRow.every((cell) => /^\s*:?-+:?\s*$/.test(cell));
 
@@ -392,15 +390,8 @@ export function renderCompactInline(text: string, keyPrefix: string): ReactNode[
 }
 
 /**
- * Render a markdown text string into React nodes, handling both block-level
- * and inline syntax.
- *
- * Block-level features: fenced code blocks, blockquotes, unordered lists,
- * ordered lists, task lists, tables, headings, horizontal rules,
- * and standalone images.
- *
- * Inline rendering is delegated to the provided `renderInline` callback,
- * which defaults to `applyInlineMarkdown`.
+ * Render a markdown text string into React nodes, block-level and inline syntax. Inline rendering
+ * goes to the `renderInline` callback.
  */
 export function renderMarkdownBlocks(
   text: string,
@@ -493,7 +484,6 @@ export function renderMarkdownBlocks(
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
 
-    // Inside fenced code block
     if (inCodeBlock) {
       // The close fence may be indented like its opener (fence inside a list
       // item), so trim both ends before matching.
@@ -513,7 +503,6 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Opening of fenced code block
     const codeFenceMatch = CODE_FENCE_OPEN_RE.exec(line.trimStart());
     if (codeFenceMatch && !line.trimStart().slice(3).includes("`")) {
       flushAll();
@@ -547,14 +536,12 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Horizontal rule
     if (HR_LINE_RE.test(line.trim())) {
       flushAll();
       segments.push(<hr key={`${keyBase}hr${key++}`} className="mari-md-rule" />);
       continue;
     }
 
-    // Standalone image line
     const imgMatch = MD_IMAGE_LINE_RE.exec(line.trim());
     if (imgMatch) {
       flushAll();
@@ -585,7 +572,6 @@ export function renderMarkdownBlocks(
       flushQuote();
     }
 
-    // Table row
     const trimmed = line.trim();
     if (TABLE_ROW_RE.test(trimmed)) {
       // Check if this could be a table continuation
@@ -634,7 +620,6 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Unordered list item
     const ulMatch = UL_ITEM_RE.exec(line);
     if (ulMatch) {
       if (listItems.length === 0) {
@@ -649,7 +634,6 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Ordered list item
     const olMatch = OL_ITEM_RE.exec(line);
     if (olMatch) {
       if (listItems.length === 0) {
@@ -681,7 +665,6 @@ export function renderMarkdownBlocks(
     textBuffer.push(...codeBuffer);
   }
 
-  // Flush remaining buffers
   flushAll();
 
   return segments.length === 1 ? segments[0] : <>{segments}</>;

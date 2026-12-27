@@ -31,7 +31,6 @@ import { createRulesetRef, loadRulesetRegistry } from "./ruleset-registry.servic
 import { parseJsonOrNull, parseJsonRecord } from "../../utils/large-json.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 

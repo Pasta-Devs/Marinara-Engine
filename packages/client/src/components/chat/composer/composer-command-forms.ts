@@ -434,8 +434,9 @@ function namedCharacterId(
 ): string | undefined {
   switch (command) {
     case "selfie": {
-      // As the sender, a quoted name may hold a comma or a quote mark; as one of the others it can't (see selfieErrors).
-      // A name with both closing quote types can't be delimited, and bare it would read as someone else's.
+      // As the sender, a quoted name may hold a comma or a quote mark; as one of the others it can't, and the form says
+      // so (selfieNameInWith). A name with both closing quote types can't be delimited, and bare it would read as
+      // someone else's.
       if (name.includes('"') && name.includes("”")) return undefined;
       const target = parseSelfieCommandArgs(selfieName(name), characters, persona);
       return target.kind === "request" ? target.request.characterId : undefined;

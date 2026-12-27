@@ -1,4 +1,4 @@
-// Creature packs (design-game-creature-art.md): art for the creatures Game Mode fights, by creature, with
+// Creature packs (docs/extending/writing-creature-packs.md): art for the creatures Game Mode fights, by creature, with
 // a size and looks of their own, in four facings (still now, walking later). Made in Pixelforge or
 // imported from a file, kept in the library (`game_creature_packs`), and one chosen for every fight.
 // `creaturePackSchema` is the shape; `parseCreaturePack` is the full check a pack passes before it is kept:

@@ -144,7 +144,6 @@ import { resolveVisibleGameStateAnchor } from "../../routes/generate/generate-ro
 import { readPersonaFields } from "@marinara-engine/shared";
 import { loadBestiary, loadFightCatalogs, proposedSheetLists } from "./combat-director-catalogs.js";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -1107,7 +1106,6 @@ export function createCombatDirectorSessions(
           // Who the scene caught unaware: an opponent among them checks its morale first.
           surprised: input.enemies.flatMap((one) => (one.surprised ? [one.id] : [])),
           gm: setup.gmBossControl === true,
-          // The named and the brilliant opponents too, when the game asks for it.
           gmNamed: setup.gmBossControl === true && setup.gmNamedControl === true,
           // A cruel opponent may strike the fallen only where the game allows it.
           cruel: setup.cruelOpponents === true,
@@ -1240,15 +1238,12 @@ export function createCombatDirectorSessions(
             others.splice(others.indexOf(found), 1);
           });
           // The game's whole party fights, not only those the setup named: only where its party list can be
-          // read, so who left it is known. Seeded with the
-          // persona's own name, not the card a check finds (`gamePlayerCardName`); the lead is found apart
-          // from this seed, by `playerName`. With "Lethariel" in the Game Master's party for the card
-          // "Lethariel Moonwhisper", that sheetless "Lethariel" stays out ("has no ruleset sheet"), and
-          // this seed counts the card as having left, so the player's character does not fight. Seeded
-          // with the full card, the card would join (rulesetFightWholeParty), but the lead, still
-          // "lethariel", would fall to the first party member (partyIds[0]), and unless that is the card,
-          // companions on their own (the default) would hand it to the Engine. Reading the Game Master's
-          // names as cards before the fight would mend both.
+          // read, so who left it is known. Seeded with the persona's own name, not the card a check finds
+          // (`gamePlayerCardName`). Where the Game Master's party holds only the first name of that card,
+          // neither seed is right: with the persona's name the card counts as having left, so the player's
+          // character does not fight; with the full card the lead, found apart from this seed by
+          // `playerName`, falls to the first party member and the Engine may play the player's card.
+          // Reading the Game Master's names as cards before the fight would mend both.
           const roster = await gamePartyRoster(db, input.chatId, meta, persona?.name ?? null, persona?.id);
           const partyRoster = roster
             ? {
@@ -1324,7 +1319,6 @@ export function createCombatDirectorSessions(
             cards,
             playerName: persona?.name ?? null,
             ...(partyRoster ? { roster: partyRoster } : {}),
-            // Companions fight on their own unless the game says the player plays them.
             companionsOnTheirOwn: setup.playerRunsCompanions !== true,
             // In a shared room each player's own character is theirs to play.
             // One not connected as it starts fights on their own until they take them back.

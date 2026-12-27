@@ -48,8 +48,7 @@ export function createGameStateActions(db: DB) {
   const { buildHydratedGameMeta } = createGameMetaLoaders(db);
 
   const rollSkillCheck = async (input: z.infer<typeof gameRouteSkillCheckSchema>) => {
-    // The modifier lookup this endpoint used to inline lives in the shared
-    // service now, so generation post-processing rolls checks the same way.
+    // Shared with generation post-processing, so both roll checks the same way.
     let result: SkillCheckResult;
     try {
       result = await resolveChatSkillCheck(db, input.chatId, {
@@ -184,11 +183,10 @@ export function createGameStateActions(db: DB) {
     const chat = await chats.getById(chatId);
     if (!chat) throw new Error("Chat not found");
 
-    // #5076: recompute the new time against the queue-fresh metadata and write ONLY the gameTime key
-    // through the queued patch path. The old whole-blob updateMetadata (spreading a request-time
-    // `meta`) silently reverted any concurrent metadata write that landed in between — most damagingly
-    // a World Maps definition revision bump, which then permanently fails movement validation as
-    // spatial_transition_stale_definition. patchMetadata re-reads and merges under the per-chat queue.
+    // #5076: recompute the new time against the queue-fresh metadata and write only the gameTime key
+    // through the queued patch path. Writing the whole blob would revert a metadata write that landed
+    // in between, such as a World Maps definition revision bump, which then fails movement validation
+    // for good.
     let newTime: GameTime | undefined;
     let passed = 0;
     const updated = await chats.patchMetadata(chatId, (freshMeta) => {

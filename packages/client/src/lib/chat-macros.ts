@@ -443,7 +443,7 @@ const EXPAND_INCLUDES_TIMEOUT_MS = 10_000;
  * `{{include::...}}` reads lorebooks, which only the server has, so the server puts the
  * entries in and the caller's macro pass then fills in their macros with the rest (#7607).
  * Without a chat, or if the server fails or does not answer in time, the include stays as
- * written and the prompt fills it in, as before. Exported for turns that skip
+ * written and the prompt fills it in. Exported for turns that skip
  * prepareUserInputMessage but fill in macros the same way (Game).
  */
 export async function expandMessageIncludes(text: string, chatId: string | null | undefined): Promise<string> {

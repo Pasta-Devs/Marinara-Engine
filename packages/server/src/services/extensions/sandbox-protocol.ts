@@ -1,27 +1,25 @@
 // Sandbox IPC protocol helpers (#4706)
-// The host and the sandboxed runner exchange newline-delimited JSON through
-// append-only files (the file transport IS the sandbox security design and
-// stays untouched). What changed in #4706 is the polling discipline: fixed
-// 25ms intervals on both sides plus a 250ms watchdog and a 1s heartbeat cost
-// ~80 timer wakeups and one flash write per second PER EXTENSION, forever,
-// from boot. Polling now runs on self-scheduling timeout chains that stay at
-// the hot cadence only while traffic is flowing (startup handshake, storage
-// bursts, stop) and drop to a human-imperceptible idle cadence otherwise.
+// The host and the sandboxed runner exchange newline-delimited JSON through append-only files (the
+// file transport IS the sandbox security design). Fixed 25ms intervals on both sides plus a 250ms
+// watchdog and a 1s heartbeat would cost ~80 timer wakeups and one flash write per second PER
+// EXTENSION, forever, from boot. So polling runs on self-scheduling timeout chains that stay at the
+// hot cadence only while traffic is flowing (startup handshake, storage bursts, stop) and drop to a
+// human-imperceptible idle cadence otherwise.
 //
 // The runner (src/assets/personal-extension-runner.mjs) is a standalone
 // sandbox asset that cannot import server modules — it inlines the same
 // values, and scripts/regressions/extensions/extension-ipc.regression.ts pins the two
 // sides byte-for-byte so they cannot drift apart.
 
-/** Poll cadence while traffic is flowing (unchanged from the old fixed rate). */
+/** Poll cadence while traffic is flowing. */
 export const SANDBOX_HOT_POLL_MS = 25;
 
-/** Host output-file poll cadence at idle (was a fixed 25ms). */
+/** Host output-file poll cadence at idle. */
 export const SANDBOX_HOST_IDLE_POLL_MS = 1_000;
 
 /**
- * Runner input-file poll cadence at idle (was a fixed 25ms). Kept tighter
- * than the host's because stop responsiveness is bounded by this value.
+ * Runner input-file poll cadence at idle. Kept tighter than the host's because stop responsiveness
+ * is bounded by this value.
  */
 export const SANDBOX_RUNNER_IDLE_POLL_MS = 250;
 
@@ -31,13 +29,10 @@ export const SANDBOX_HOT_WINDOW_MS = 3_000;
 /** Runner heartbeat write cadence (was 1s — one flash write per second, forever). */
 export const SANDBOX_HEARTBEAT_INTERVAL_MS = 5_000;
 
-/**
- * Host-side unresponsive threshold: five missed heartbeats, the same
- * missed-beat multiple the old 1s/5s pair had.
- */
+/** Host-side unresponsive threshold: five missed heartbeats. */
 export const SANDBOX_HEARTBEAT_STALE_MS = 25_000;
 
-/** Host watchdog cadence for heartbeat/file-limit checks (was 250ms). */
+/** Host watchdog cadence for heartbeat/file-limit checks. */
 export const SANDBOX_WATCHDOG_INTERVAL_MS = 1_000;
 
 /** Detect a process-wide pause so a healthy child gets a fresh heartbeat window after resume. */
@@ -70,13 +65,12 @@ export type ExtractedProtocolLines = {
 };
 
 /**
- * Splits buffered protocol bytes into complete messages, applying the
- * per-message size cap to each individual message rather than to the whole
- * buffered chunk. This distinction is what makes adaptive polling safe: at a
- * 25ms cadence a whole-buffer cap approximated a per-message cap, but at an
- * idle cadence the buffer accumulates EVERYTHING that arrived across the idle
- * gap — several individually-legal messages bursting after a silence must not
- * be mistaken for one oversized message (#4706 red-team amendment).
+ * Splits buffered protocol bytes into complete messages, applying the per-message size cap to each
+ * individual message rather than to the whole buffered chunk. This distinction is what makes
+ * adaptive polling safe: at a 25ms cadence a whole-buffer cap approximated a per-message cap, but
+ * at an idle cadence the buffer accumulates EVERYTHING that arrived across the idle gap — several
+ * individually-legal messages bursting after a silence must not be mistaken for one oversized
+ * message (#4706).
  */
 export function extractProtocolLines(buffer: Buffer, maxMessageBytes: number): ExtractedProtocolLines {
   const lines: string[] = [];

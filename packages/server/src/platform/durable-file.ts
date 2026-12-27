@@ -394,18 +394,15 @@ function preserveMalformedRowSourceSync(path: string, table: string): Quarantine
 }
 
 /**
- * Reads and parses one JSON file with .bak fallback. `validateRoot` extends
- * "unreadable" from "does not parse" to "parses to the wrong shape" (#5601):
- * a shard file whose root is valid JSON but not an array used to load as
- * ZERO rows with no error, no quarantine, and a valid .bak sitting unused —
- * the rows silently vanished. A failed validation now throws inside the same
- * read step, so the existing recovery ladder (backup fallback, then
- * fallback-with-unreadablePaths for the quarantine machinery downstream)
- * applies to shape corruption identically.
+ * Reads and parses one JSON file with .bak fallback. `validateRoot` extends "unreadable" from "does not parse" to
+ * "parses to the wrong shape" (#5601): a shard file whose root is valid JSON but not an array would otherwise load
+ * as ZERO rows with no error, no quarantine, and a valid .bak sitting unused. A failed validation throws inside
+ * the same read step, so the recovery ladder (backup fallback, then fallback-with-unreadablePaths for the
+ * quarantine machinery downstream) applies to shape corruption identically.
  *
  * A ShardFilesNotReadyError from a read is passed on, never recovered from: a host that reads files asynchronously
- * throws it for a file the store did not wait for (#11270). Treated as corruption, it would quarantine a sound file
- * and load it as empty. Node's file reads never throw it.
+ * throws it for a file the store did not wait for (#11270). Treated as corruption, it would quarantine a sound
+ * file and load it as empty. Node's file reads never throw it.
  */
 function parseJsonFile<T>(path: string, fallback: T, validateRoot?: (value: unknown) => boolean): ParseResult<T> {
   const read = (filePath: string): T => {

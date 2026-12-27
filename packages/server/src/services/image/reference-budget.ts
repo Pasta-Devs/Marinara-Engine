@@ -35,9 +35,9 @@ export interface ReferencePicture {
 }
 
 /**
- * How NovelAI V5 should read a picture (#10229): a main or Form picture shows who the character is, so the prompt may
- * dress them; a worn outfit's picture keeps its outfit, or gives only the clothes when someone else wears them.
- * Location and lorebook pictures get no role and go as before.
+ * How NovelAI V5 should read a picture (#10229): a main or Form picture shows who the character is, so the prompt
+ * may dress them; a worn outfit's picture keeps its outfit, or gives only the clothes when someone else wears them.
+ * Location and lorebook pictures get no role.
  */
 export function referenceRoleOf(picture: Pick<ReferencePicture, "kind" | "outfitOnly">): NovelAiReferenceRole | null {
   switch (picture.kind) {
@@ -53,7 +53,7 @@ export function referenceRoleOf(picture: Pick<ReferencePicture, "kind" | "outfit
   }
 }
 
-/** The most pictures a chat picture sends at all, as before the budget. */
+/** The most pictures a chat picture sends at all. */
 export const CHAT_REFERENCE_PICTURE_CAP = 6;
 
 /**
@@ -148,9 +148,9 @@ export function recordedReferenceIds(
 
 /**
  * One chat picture's references: the Maps location picture, the cast's (main pictures, then wardrobe extras) and
- * activated lorebook entries' pictures, which fill what the cap leaves. Without a budget this is the list as before
- * (location first, cut at six from the end, lorebook after); with one, `fitReferencesToBudget` picks what stays.
- * `readLorebook` gets the free room and returns the pictures it read.
+ * activated lorebook entries' pictures, which fill what the cap leaves. Without a budget the location goes first,
+ * the list is cut at six from the end, and lorebook pictures follow; with one, `fitReferencesToBudget` picks what
+ * stays. `readLorebook` gets the free room and returns the pictures it read.
  */
 export async function assembleReferencePictures(args: {
   location: string | null;

@@ -58,7 +58,6 @@ function parseWeather(weather?: string | null): {
 
   const w = weather.toLowerCase();
 
-  // Thunderstorm / lightning
   if (w.includes("thunder") || w.includes("lightning")) {
     return { type: "rain", count: 120, overlay: "rgba(50,80,120,0.10)", lightning: true };
   }
@@ -324,7 +323,6 @@ export function weatherPictureMoves(config: WeatherRenderConfig, showCelestial: 
   );
 }
 
-// Create particle
 export function createWeatherParticle(
   type: WeatherParticle["type"],
   w: number,

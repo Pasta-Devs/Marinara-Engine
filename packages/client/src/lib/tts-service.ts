@@ -184,15 +184,11 @@ function waitForPlaybackDelay(delayMs: number | undefined, signal: AbortSignal):
   });
 }
 
-// #5889: Safari rejects play() with NotAllowedError when there is no live
-// user activation - autoplay firing after generation, and even manual play
-// once the awaited synthesis fetch has left the click's synchronous window.
-// The old loop treated that as "wait until the tab is visible and focused",
-// which it already was, so it retried with zero backoff forever: a promise
-// and DOMException per iteration until the tab froze and WebKit killed it.
-// No retry can succeed without a NEW gesture, so a blocked visible tab now
-// waits for one - the retried play() then lands inside that gesture's
-// transient activation and is allowed.
+// #5889: Safari rejects play() with NotAllowedError when there is no live user activation -
+// autoplay firing after generation, and even manual play once the awaited synthesis fetch has left
+// the click's synchronous window. No retry can succeed without a NEW gesture, and retrying without
+// backoff freezes the tab, so a blocked visible tab waits for one: the retried play() then lands
+// inside that gesture's transient activation and is allowed.
 const MAX_PLAY_ATTEMPTS = 20;
 const PLAY_RETRY_FLOOR_MS = 250;
 

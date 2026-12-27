@@ -32,7 +32,8 @@ type Strings = Record<
   | "retry"
   | "back"
   | "openSettings"
-  | "connecting",
+  | "connecting"
+  | "privacy",
   string
 > & {
   phone: Record<
@@ -142,7 +143,7 @@ const old = { app: "com.google.android.webview", installed: "109.0.5414.123", ne
 
 const start = `[${strings.phone.start}]`;
 const elsewhere = [strings.phone.elsewhere, `[${strings.phone.connect}]`];
-const notices = `[${strings.notices.title}]`;
+const foot = [`[${strings.privacy}]`, `[${strings.notices.title}]`];
 const back = `[${strings.back}]`;
 const hint = [strings.hint, `[${strings.hintLink}]`];
 const scanName = `[${strings.scan.label}]`;
@@ -165,11 +166,11 @@ const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/gu, (_, name: string) => values[name]!);
 
 const STATES: Record<string, State> = {
-  start: { state: fresh, shows: [strings.title, strings.tagline, start, ...elsewhere, notices] },
+  start: { state: fresh, shows: [strings.title, strings.tagline, start, ...elsewhere, ...foot] },
   starting: {
     state: fresh,
     open: press,
-    shows: [strings.title, strings.phone.starting, `[${strings.phone.startingButton}]`, notices],
+    shows: [strings.title, strings.phone.starting, `[${strings.phone.startingButton}]`, ...foot],
   },
   "starting-slow": {
     state: fresh,
@@ -177,7 +178,7 @@ const STATES: Record<string, State> = {
       await press(page);
       await page.clock.fastForward(20_000);
     },
-    shows: [strings.title, strings.phone.slow, `[${strings.retry}]`, ...elsewhere, notices],
+    shows: [strings.title, strings.phone.slow, `[${strings.retry}]`, ...elsewhere, ...foot],
   },
   "launch-this-phone": {
     state: { ...fresh, phone: { autoStart: true } },
@@ -191,8 +192,8 @@ const STATES: Record<string, State> = {
     state: { ...known, address: LONG_ADDRESS, autoConnect: true },
     shows: [strings.title, fill(strings.connecting, { address: LONG_ADDRESS })],
   },
-  box: { state: fresh, open: openBox, box: true, shows: [strings.title, ...box(), notices] },
-  "box-asked-to-change": { state: { ...known, change: true }, box: true, shows: [strings.title, ...box(), notices] },
+  box: { state: fresh, open: openBox, box: true, shows: [strings.title, ...box(), ...foot] },
+  "box-asked-to-change": { state: { ...known, change: true }, box: true, shows: [strings.title, ...box(), ...foot] },
   "box-connecting": {
     state: { ...known, change: true },
     open: connect,
@@ -200,13 +201,13 @@ const STATES: Record<string, State> = {
       strings.title,
       fill(strings.connecting, { address: ADDRESS }),
       ...box().map((one) => (one === `[${strings.connect}]` ? `[${strings.connect}]` : one)),
-      notices,
+      ...foot,
     ],
   },
   "box-without-this-phone": {
     state: { address: "", autoConnect: false },
     box: true,
-    shows: [strings.title, ...box().filter((one) => one !== back), notices],
+    shows: [strings.title, ...box().filter((one) => one !== back), ...foot],
   },
   "box-phone-too-old": {
     state: { ...known, phone: { ...phone, unsupported: old } },
@@ -215,7 +216,7 @@ const STATES: Record<string, State> = {
       strings.title,
       ...box().filter((one) => one !== back),
       `${fill(strings.phone.needsUpdate, { app: "Android System WebView", needed: "124" })} ${fill(strings.phone.installed, { installed: "109" })}`,
-      notices,
+      ...foot,
     ],
   },
   "box-ios-too-old": {
@@ -225,7 +226,7 @@ const STATES: Record<string, State> = {
       strings.title,
       ...box().filter((one) => one !== back),
       `${fill(strings.phone.needsSystem, { app: "iOS", needed: "17.4" })} ${fill(strings.phone.installed, { installed: "16.7.12" })}`,
-      notices,
+      ...foot,
     ],
   },
   ...Object.fromEntries(
@@ -241,7 +242,7 @@ const STATES: Record<string, State> = {
             ...(detail ? [fill(strings.phone.detail, { detail })] : []),
             `[${strings.retry}]`,
             ...elsewhere,
-            notices,
+            ...foot,
           ],
         },
       ]),
@@ -258,7 +259,7 @@ const STATES: Record<string, State> = {
         shows: [
           strings.title,
           ...box(fill(says, { status: "502" }), code === "nearby_devices" ? [`[${strings.openSettings}]`] : []),
-          notices,
+          ...foot,
         ],
       },
     ]),
@@ -284,7 +285,7 @@ const STATES: Record<string, State> = {
             code.startsWith("refused") ? [`[${strings.openSettings}]`] : [],
             strings.connect,
           ),
-          notices,
+          ...foot,
         ],
       } satisfies State,
     ]),

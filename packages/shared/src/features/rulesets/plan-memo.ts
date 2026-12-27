@@ -4,7 +4,7 @@
  *
  * Only inside `withRulesetPlanMemo`, and only for reads keyed by the very objects they read: nothing
  * changes a sheet while a choice is weighed, and everything is let go the moment the choice is made.
- * Outside a pass every read works its answer out afresh, exactly as it always has.
+ * Outside a pass every read works its answer out afresh.
  */
 let pass: Map<unknown, unknown> | null = null;
 

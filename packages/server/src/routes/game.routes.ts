@@ -904,16 +904,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   );
 
   // Experience save management: delete / export / import (#5405)
-  // Three player-initiated verbs over the same namespace the GET/PUT above own.
-  // Nothing automatic calls any of them: a package surfaces them behind explicit
-  // player action ("New Game", "Free up space", "Back up this campaign"). All three
-  // reuse resolveExperienceStateGameType, so a chat without a valid game-mode stamp
-  // gets the same 409 the GET/PUT give and a missing chat the same 404; all three run
-  // inside withExperienceStateWriteLock, so none of them can interleave with a concurrent
-  // save's delete-then-insert (export included — a backup has to be atomic against a
-  // concurrent save by construction). CSRF needs no route-level work: the app's
-  // onRequest hook treats DELETE and POST as unsafe methods (UNSAFE_METHODS covers
-  // POST/PUT/PATCH/DELETE) for every /api/ path, so both are origin-checked already.
+  // Three player-initiated verbs over the same namespace the GET/PUT above own. Nothing automatic
+  // calls any of them: a package surfaces them behind explicit player action ("New Game", "Free up
+  // space", "Back up this campaign"). All three reuse resolveExperienceStateGameType, so a chat
+  // without a valid game-mode stamp gets the same 409 the GET/PUT give and a missing chat the same
+  // 404. All three run inside withExperienceStateWriteLock, export included, so none can interleave
+  // with a concurrent save's delete-then-insert. CSRF needs no route-level work: the app's
+  // onRequest hook checks the origin of every unsafe method under /api/.
 
   app.delete<{ Params: { chatId: string } }>("/:chatId/experience-state", async (req, reply) =>
     sendGameServiceResult(reply, await deleteExperienceState(req.params.chatId)),
