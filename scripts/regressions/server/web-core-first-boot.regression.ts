@@ -545,7 +545,9 @@ try {
           await import("../../../packages/server/src/platform/mari-documentation-files.ts");
         const onGitHub = new Set<string>();
         for (const { path, absolutePath } of (await canonicalDocumentationFiles(join(out, SHIPPED_FOLDER))).files) {
-          for (const [, link] of readFileSync(absolutePath, "utf8").matchAll(/\]\(([^()\s]+?\.md)[#)]/gu)) {
+          // Links in brackets, with a title or not, reference definitions and HTML's href.
+          const links = /(?:\]\(<?|\]:\s*<?|href=["'])([^()\s<>"']+?\.md)(?=[#)>"'\s]|$)/gimu;
+          for (const [, link] of readFileSync(absolutePath, "utf8").matchAll(links)) {
             const file = posix.join(posix.dirname(path), link!);
             assert.ok(
               onIphone.includes(file) || !onAndroid.includes(file),
