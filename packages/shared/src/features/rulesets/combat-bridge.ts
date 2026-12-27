@@ -239,8 +239,8 @@ export function rulesetSheetSpendables(
  * `battle` block or the sheet has no health pool to read.
  *
  * The combatant keeps the maximum hit points the Engine gave it and starts at the share of it the
- * sheet's health pool is at. A member at zero starts the fight down, since every engine reads `hp >
- * 0` for who may act. A member above zero never starts below one hit point, so rounding cannot knock
+ * sheet's health pool is at. A member at zero starts the fight down, since every engine reads
+ * `hp > 0` for who may act. A member above zero never starts below one hit point, so rounding cannot knock
  * somebody out.
  *
  * Energy and slots are ABSOLUTE, not shares: they are small counts whose costs come off the same

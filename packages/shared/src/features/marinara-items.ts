@@ -16,7 +16,8 @@
 //   - The equipped weapon decides the physical damage type; coatings and enchantments ride on top
 //     (`MARINARA_WEAPON_COATINGS`).
 //
-// Names are original: take none from another game's item list.
+// Names are original: take none from another game's item list (no borrowed material ladders, potion
+// grades or named weapons).
 
 import {
   MARINARA_DAMAGE_TYPES,

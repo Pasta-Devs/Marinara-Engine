@@ -11018,7 +11018,7 @@ function resolveContest(
   const escapeDc = ownDc ?? rulesetEscapeDc(actor, contest, target);
   // Read off the fight's four results (1.862), by the margin over that number and the kept die's
   // natural, where the contest is rolled against the target's own DC or says what a critical does. One
-  // that says neither is won or lost.
+  // that says neither is plainly won or lost.
   const outcomes = ctx.definition.resolution.outcomes;
   const bands =
     ctx.combat.attackRoll?.outcomes === "resolution" &&
