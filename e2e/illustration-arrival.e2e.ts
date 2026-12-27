@@ -96,15 +96,15 @@ for (const mode of ["roleplay", "conversation"] as const) {
 
         const drawer = await openChatSettingsTool(page, "gallery");
         const tile = drawer.getByRole("img", { name: "Synthetic arrival illustration", exact: true });
+        // A computer's tile is a preview too, never the original (#11698). It is larger, so that it stays sharp.
+        const tileBounds = mobile ? 320 : 1024;
         // The tile can sit below the fold of the Chat Settings sheet, where a lazy image waits to load.
         await tile.evaluate((img) => img.scrollIntoView({ block: "center" }));
         await expect(tile).toBeInViewport();
         await expect
           .poll(() => tile.evaluate((img: HTMLImageElement) => img.naturalWidth))
-          .toBe(mobile ? Math.round((320 * 1024) / height) : 1024);
-        await expect
-          .poll(() => tile.evaluate((img: HTMLImageElement) => img.naturalHeight))
-          .toBe(mobile ? 320 : height);
+          .toBe(Math.round((tileBounds * 1024) / height));
+        await expect.poll(() => tile.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(tileBounds);
         if (mobile) expect(originalRequests).toEqual([]);
         await testInfo.attach("gallery-preview", {
           body: await page.screenshot({ path: testInfo.outputPath("gallery-preview.png") }),

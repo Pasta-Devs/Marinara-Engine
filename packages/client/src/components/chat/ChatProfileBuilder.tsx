@@ -20,6 +20,7 @@ import {
   Wrench,
 } from "lucide-react";
 import {
+  BACKGROUND_THUMBNAIL_WIDTH,
   BUILT_IN_TOOLS,
   TRANSLATOR_SETTINGS_KEYS,
   isAgentConfigDeleted,
@@ -344,7 +345,7 @@ function ChatProfileBuilderBody({
       bg: (backgrounds ?? []).map((bg) => ({
         id: chatBackgroundUrlToMetadata(bg.url) ?? bg.filename,
         name: bg.filename.replace(/\.[^.]+$/, ""),
-        image: chatBackgroundMetadataToUrl(chatBackgroundUrlToMetadata(bg.url), 64),
+        image: chatBackgroundMetadataToUrl(chatBackgroundUrlToMetadata(bg.url), BACKGROUND_THUMBNAIL_WIDTH),
       })),
       lore: (lorebooks ?? []).map(({ id, name }) => ({ id, name })),
       img: (imageStyleProfiles ?? []).map(({ id, name }) => ({ id, name })),

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BACKGROUND_THUMBNAIL_WIDTH } from "@marinara-engine/shared";
 import { Check, FileImage, Folder, FolderOpen, Minus, MoreHorizontal } from "lucide-react";
 import type { TreeNode } from "../../hooks/use-game-assets";
 import type { GameAssetSelectionStatus } from "../../lib/game-asset-selection";
@@ -127,7 +128,9 @@ export function AssetGrid({
             const isSelected = selectedPaths.has(node.path);
             const isFile = node.type === "file";
             const thumbnailUrl =
-              isFile && isImage(node.ext) && !failedThumbnails.has(node.path) ? gameAssetFileUrl(node.path) : null;
+              isFile && isImage(node.ext) && !failedThumbnails.has(node.path)
+                ? gameAssetFileUrl(node.path, BACKGROUND_THUMBNAIL_WIDTH)
+                : null;
             const folderSelectionStatus =
               !isFile && assetSelectionMode ? (getFolderSelectionStatus?.(node) ?? "included") : null;
             return (
@@ -246,7 +249,9 @@ export function AssetGrid({
         const isSelected = selectedPaths.has(node.path);
         const isFile = node.type === "file";
         const thumbnailUrl =
-          isFile && isImage(node.ext) && !failedThumbnails.has(node.path) ? gameAssetFileUrl(node.path) : null;
+          isFile && isImage(node.ext) && !failedThumbnails.has(node.path)
+            ? gameAssetFileUrl(node.path, BACKGROUND_THUMBNAIL_WIDTH)
+            : null;
         const folderSelectionStatus =
           !isFile && assetSelectionMode ? (getFolderSelectionStatus?.(node) ?? "included") : null;
         return (
