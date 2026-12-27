@@ -639,8 +639,12 @@ try {
    * @param {string[]} links
    */
   function assertLinks(detail, key, links) {
-    const names = links.toSorted((a, b) => detail.indexOf(a) - detail.indexOf(b)).join(", ");
-    assert.ok(detail.split("\n").includes(t(key, { names })), detail);
+    const found = detail.split("\n").some((line) => {
+      if (!links.every((link) => line.includes(link))) return false;
+      const names = links.toSorted((a, b) => line.indexOf(a) - line.indexOf(b)).join(", ");
+      return line === t(key, { names });
+    });
+    assert.ok(found, detail);
   }
 
   // ── The dialogs: Start fresh, then a later start that asks nothing ──
