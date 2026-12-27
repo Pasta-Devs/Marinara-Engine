@@ -8949,7 +8949,6 @@
   "settings.application.androidStatusBar.error": "The Android app could not change the status bar.",
   "settings.application.androidStatusBar.help": "Shows Android's time, battery level, and notification icons above Marinara.",
   "settings.application.androidStatusBar.label": "Show Android status bar",
-  "settings.application.androidStatusBar.unavailable": "Shows Android's time, battery level and notification icons above Marinara. Requires the Marinara Android app.",
   "settings.application.androidStatusBar.updateRequired": "Shows Android's time, battery level and notification icons above Marinara. Update the Marinara Android app to use this setting.",
   "settings.application.description": "Language, safety confirmations, achievements, music, and playful extras.",
   "settings.application.docsLanguage.active": "Active: {{language}} · {{translated}}/{{total}} guides translated",

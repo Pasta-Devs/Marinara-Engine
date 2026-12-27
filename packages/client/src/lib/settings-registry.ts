@@ -21,6 +21,7 @@ import {
   type SettingsSectionId,
   type SettingsSectionMeta,
 } from "@marinara-engine/shared";
+import { isMarinaraAndroidShell } from "./android-bridge";
 import { RUNS_ON_PHONE } from "./build-flags";
 import { isInPhoneApp } from "./phone-app";
 
@@ -2185,6 +2186,8 @@ const PHONE_APP_CONTROLS: readonly SettingsSearchableControlMeta[] = [
 export const hasSetting = (id: string) => {
   if (id === APP_ENGINE_SECTION.id) return IN_PHONE_APP;
   if (PHONE_SWITCHES_SECTIONS.some((section) => section.id === id)) return RUNS_ON_PHONE;
+  // Only the old Android app (android/) can show or hide the status bar: neither the phone apps nor a browser can.
+  if (id === "android-status-bar") return isMarinaraAndroidShell();
   if (NEEDS_BROWSER_NOTIFICATIONS.has(id)) return !isInPhoneApp() || "Notification" in window;
   return !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
 };

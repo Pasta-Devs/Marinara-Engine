@@ -67,12 +67,7 @@ import {
   isPhoneWindowLayout,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
-import {
-  ANDROID_BRIDGE_READY_EVENT,
-  getAndroidBridgeToken,
-  getMarinaraAndroidBridge,
-  isMarinaraAndroidShell,
-} from "../../lib/android-bridge";
+import { ANDROID_BRIDGE_READY_EVENT, getAndroidBridgeToken, getMarinaraAndroidBridge } from "../../lib/android-bridge";
 import { chatBackgroundUrlToMetadata } from "../../lib/backgrounds";
 import { normalizeThemeCss, sanitizeAppCss } from "../../lib/theme-css";
 import { getChatWidgetFontFamily } from "../../lib/font-family";
@@ -401,13 +396,6 @@ function AndroidStatusBarSetting() {
     [t],
   );
 
-  let help = t("settings.application.androidStatusBar.unavailable");
-  if (supported) {
-    help = t("settings.application.androidStatusBar.help");
-  } else if (isMarinaraAndroidShell()) {
-    help = t("settings.application.androidStatusBar.updateRequired");
-  }
-
   return (
     <>
       <ToggleSetting
@@ -415,7 +403,11 @@ function AndroidStatusBarSetting() {
         label={t("settings.application.androidStatusBar.label")}
         checked={visible}
         onChange={handleChange}
-        help={help}
+        help={t(
+          supported
+            ? "settings.application.androidStatusBar.help"
+            : "settings.application.androidStatusBar.updateRequired",
+        )}
         disabled={!supported}
       />
       {typeof getMarinaraAndroidBridge()?.openLauncher === "function" && (
@@ -2046,7 +2038,7 @@ function GeneralSettings() {
             onChange={setChatHelpButtonHidden}
             help={localizeUi("settings.controls.hideChatHelpButton.help")}
           />
-          <AndroidStatusBarSetting />
+          {hasSetting("android-status-bar") && <AndroidStatusBarSetting />}
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("achievements")}
             label={localizeUi("home.achievements.title")}

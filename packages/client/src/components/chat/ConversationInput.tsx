@@ -69,6 +69,7 @@ import { QuickReplyMenu, type QuickReplyAction } from "./QuickReplyMenu";
 import { getChatInputShellClass } from "./chat-input-styles";
 import { MariSuggestionChips } from "./MariSuggestionChips";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import {
   ConversationMediaPickerPanel,
   type ConversationMediaPickerTab,
@@ -1670,7 +1671,8 @@ export function ConversationInput({
   const mobilePickerTabs: ConversationMediaPickerTab[] = [
     { id: "emoji", label: "Emoji" },
     { id: "kaomoji", label: "Kaomoji" },
-    { id: "gifs", label: "GIFs" },
+    // GIF search needs a key from the Engine's .env file, and an Engine on a phone has no such file.
+    ...(RUNS_ON_PHONE ? [] : [{ id: "gifs" as const, label: "GIFs" }]),
     { id: "stickers", label: "Stickers" },
     { id: "tools", label: t("chat.input.tools") },
   ];

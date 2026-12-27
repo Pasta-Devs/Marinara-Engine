@@ -35,6 +35,10 @@ assert.deepEqual(
 assert.ok(controlIds(search("TYPEWRITER SPEED")).includes("streaming-speed"), "case-insensitive keyword phrases work");
 assert.ok(controlIds(search("font size")).includes("chat-font-size"), "multiword search still works");
 assert.deepEqual(search("a-setting-that-does-not-exist-92817"), []);
+assert.ok(
+  !controlIds(search("Android status bar")).includes("android-status-bar"),
+  "the switch that only the old Android app has is not found anywhere else",
+);
 const chatFont = SETTINGS_SEARCHABLE_CONTROLS.find((control) => control.id === "chat-font-size")!;
 const translated = searchSettings(
   "Schriftgröße",
