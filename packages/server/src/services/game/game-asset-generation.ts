@@ -1584,18 +1584,6 @@ async function chatBackgroundPaintedTime(
 }
 
 /**
- * What the chat background should be for the story's weather now: keep it, switch to a picture
- * that already exists (the plain one or a weather version), or make the missing version.
- * Only pictures in the user's background library take part; anything else is kept as is.
- */
-export function planChatBackgroundWeather(
-  currentBackground: string | null | undefined,
-  weather: string | null | undefined,
-): Promise<ChatBackgroundWeatherPlan> {
-  return planChatBackgroundVersion(currentBackground, { weather });
-}
-
-/**
  * The saved version of a plain picture (library file or gallery address) in this weather and/or
  * at this time of day, or null when it hasn't been made yet. Both left blank is the plain picture.
  */

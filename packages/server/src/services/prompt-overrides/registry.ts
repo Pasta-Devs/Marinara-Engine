@@ -88,10 +88,6 @@ export function getPromptOverrideDef(key: string): AnyKeyDef | undefined {
   return REGISTRY_BY_KEY.get(key);
 }
 
-export function listPromptOverrideKeys(): string[] {
-  return PROMPT_OVERRIDE_REGISTRY.map((def) => def.key);
-}
-
 // Re-export the typed key defs for direct import at call sites.
 export {
   CHARACTERS_AVATAR_PORTRAIT,

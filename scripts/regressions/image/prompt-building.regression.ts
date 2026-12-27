@@ -55,7 +55,7 @@ import {
 } from "../../../packages/server/src/services/game/scene-asset-npcs.js";
 import type { PromptOverridesStorage } from "../../../packages/server/src/services/storage/prompt-overrides.storage.js";
 import {
-  listPromptOverrideKeys,
+  getPromptOverrideDef,
   loadPrompt,
   ROLEPLAY_GALLERY_VIDEO_DIRECTOR,
 } from "../../../packages/server/src/services/prompt-overrides/index.js";
@@ -678,7 +678,7 @@ const cases: RegressionCase[] = [
       assert.match(defaultDirectorPrompt, /camera movement/u);
       assert.match(defaultDirectorPrompt, /ambient audio/u);
       assert.match(defaultDirectorPrompt, /Do not repeat a static image description/u);
-      assert.equal(listPromptOverrideKeys().includes("roleplay.galleryVideoDirector"), true);
+      assert.ok(getPromptOverrideDef("roleplay.galleryVideoDirector"));
       const directorOverrideStorage = {
         async get(key: string) {
           if (key !== ROLEPLAY_GALLERY_VIDEO_DIRECTOR.key) return null;
@@ -1780,7 +1780,7 @@ const cases: RegressionCase[] = [
       assert.match(compilerSource, /resolveReviewedImagePromptSubmission/);
       assert.match(compilerSource, /promptOverride: input\.promptOverride/);
       assert.match(compilerSource, /negativePromptOverride: input\.negativePromptOverride/);
-      assert.equal(listPromptOverrideKeys().includes("maps.locationArtwork"), true);
+      assert.ok(getPromptOverrideDef("maps.locationArtwork"));
     },
   },
   {
