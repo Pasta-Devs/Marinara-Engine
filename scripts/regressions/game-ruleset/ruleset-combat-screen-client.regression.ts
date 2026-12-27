@@ -1366,7 +1366,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   assert.equal(printed.get("arrived"), "Brenna's call brings Thorn Lurker.");
   assert.equal(
     printed.get("duplicate"),
-    "Thorn Lurker's attack hits one of Brenna's duplicates instead (6, needing 6).",
+    "Thorn Lurker's attack is aimed at one of Brenna's duplicates instead (6, needing 6).",
   );
   assert.equal(
     say({

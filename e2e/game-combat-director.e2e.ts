@@ -917,7 +917,7 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
     await showTab("Actions");
     await expect(move).toBeVisible({ timeout: 45000 });
     await move.click();
-    const reachable = board.locator('button[aria-label*="Can be walked to"]');
+    const reachable = board.locator('button[aria-label*="Reachable"]');
     await expect(reachable.first()).toBeVisible();
     await expect(reachable.first()).toHaveAttribute("aria-label", /Reachable \(\d+ paces\)\./u);
     const walked = page.waitForResponse(

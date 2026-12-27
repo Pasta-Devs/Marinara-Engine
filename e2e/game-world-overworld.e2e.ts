@@ -156,7 +156,7 @@ test("a world game opens on the overworld, and a walk moves the party and the cl
     await expect(places.getByRole("button").first()).toContainText("Hollin");
     await places.getByRole("button", { name: /^Thornmere/u }).click();
     await expect(card).toContainText("Thornmere");
-    await expect(card).toContainText(trip.days < 1 ? /hours? on the way/u : /days? on the way/u);
+    await expect(card).toContainText(trip.days < 1 ? /hours? of travel/u : /days? of travel/u);
     await page.screenshot({ path: testInfo.outputPath("overworld-card.png") });
 
     // The walk: the party is there, the clock has passed the trip, and the next turn will tell it.

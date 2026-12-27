@@ -194,7 +194,7 @@ test("a world file comes into a new game's setup with its kit and hand edits, an
   await seed.fill("4243");
   await expect(seed).toHaveValue("4243");
   await expect(wizard.getByText("so they are no longer applied", { exact: false })).toBeVisible();
-  await expect(wizard.getByText("so it is left out now", { exact: false })).toBeVisible();
+  await expect(wizard.getByText("so it is no longer used", { exact: false })).toBeVisible();
   const reseeded = await download(page, () =>
     wizard.getByRole("button", { name: "Download this world", exact: true }).click(),
   );
