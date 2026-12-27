@@ -9,7 +9,7 @@ export type SpriteCleanupEngine = "auto" | "backgroundremover" | "builtin";
 export type UsedSpriteCleanupEngine = "backgroundremover" | "builtin";
 
 /** Builtin matte cleanup revision, advertised so clients can refresh derived cutout caches. */
-export const SPRITE_CLEANUP_REVISION = 3;
+export const SPRITE_CLEANUP_REVISION = 4;
 
 export type SpriteChromaMatte = {
   id: "green" | "magenta" | "cyan";
@@ -509,6 +509,36 @@ export async function removeUniformSpriteBackgroundPng(
     return null;
   };
 
+  // Check the original interior so correcting an edge cannot turn it into evidence for the next pixel.
+  const bordersContrastingForeground = (pixelIndex: number, color: RgbColor) => {
+    const x = pixelIndex % width;
+    const y = Math.floor(pixelIndex / width);
+    let hasForeground = false;
+    for (let row = Math.max(0, y - 6); row <= Math.min(height - 1, y + 6); row++) {
+      for (let col = Math.max(0, x - 6); col <= Math.min(width - 1, x + 6); col++) {
+        const sample = row * width + col;
+        if (matteProximity[sample]! <= 2 || matteMask[sample] || (rgba[pixelOffset(sample) + 3] ?? 255) <= 32) continue;
+        const inside = readPixel(sample);
+        if (Math.abs(row - y) <= 1 && Math.abs(col - x) <= 1 && rgbDistance(inside, color) <= chromaTolerance)
+          return false;
+        if (chromaExcess(inside) <= 8) hasForeground = true;
+      }
+    }
+    return hasForeground;
+  };
+
+  const unmixPixel = (offset: number, color: RgbColor, coverage: number) => {
+    if (coverage <= 0.02) {
+      rgba[offset + 3] = 0;
+      return;
+    }
+    const matteWeight = 1 - coverage;
+    rgba[offset] = clampByte((color.red - analysis.color.red * matteWeight) / coverage);
+    rgba[offset + 1] = clampByte((color.green - analysis.color.green * matteWeight) / coverage);
+    rgba[offset + 2] = clampByte((color.blue - analysis.color.blue * matteWeight) / coverage);
+    rgba[offset + 3] = clampByte((rgba[offset + 3] ?? 255) * coverage);
+  };
+
   const despillPixel = (pixelIndex: number, matteWeight: number) => {
     if (matteWeight <= 0) return;
     const offset = pixelOffset(pixelIndex);
@@ -589,15 +619,7 @@ export async function removeUniformSpriteBackgroundPng(
         if (matteContact >= 0.85) {
           rgba[offset + 3] = 0;
         } else if (foreground && foregroundDominance < observedDominance - 6) {
-          if (foregroundCoverage <= 0.02) {
-            rgba[offset + 3] = 0;
-          } else {
-            const matteWeight = 1 - foregroundCoverage;
-            rgba[offset] = clampByte((observed.red - analysis.color.red * matteWeight) / foregroundCoverage);
-            rgba[offset + 1] = clampByte((observed.green - analysis.color.green * matteWeight) / foregroundCoverage);
-            rgba[offset + 2] = clampByte((observed.blue - analysis.color.blue * matteWeight) / foregroundCoverage);
-            rgba[offset + 3] = clampByte(originalAlpha * foregroundCoverage);
-          }
+          unmixPixel(offset, observed, foregroundCoverage);
         } else {
           rgba[offset + 3] = 0;
         }
@@ -667,7 +689,15 @@ export async function removeUniformSpriteBackgroundPng(
       const color = readPixel(pixelIndex);
       if (chromaExcess(color) <= 8) continue;
       const residualDominance = chromaDominance(color);
-      if (residualDominance <= residualDominanceFloor || !isMatteShade(color, residualDominance)) continue;
+      if (!isMatteShade(color, residualDominance)) {
+        // A thin ink outline can differ from the fill used for projection. Recover it
+        // only in the original matte and its first ring. Never extend the mask here.
+        const proximity = matteProximity[pixelIndex]!;
+        if (proximity > 2 || (proximity === 2 && matteMask[pixelIndex])) continue;
+        if (!bordersContrastingForeground(pixelIndex, color)) continue;
+        unmixPixel(offset, color, clampUnit(1 - residualDominance / matteChromaDominance));
+        continue;
+      }
 
       const spillAmount = residualDominance - residualDominanceFloor;
       const channels = [color.red, color.green, color.blue];

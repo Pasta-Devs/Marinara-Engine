@@ -450,6 +450,8 @@ for (const [matte, subject] of [
   for (let y = 10; y < 30; y++) {
     for (let x = 10; x < 30; x++) setPixel(pixels, width, x, y, [...subject]);
   }
+  // Contrasting ink just inside the costume must not turn its outer color into spill.
+  for (let y = 16; y <= 24; y++) setPixel(pixels, width, 26, y, [40, 40, 40, 255]);
   const blend = (channel: 0 | 1 | 2) => Math.round((matte[channel] + subject[channel]) / 2);
   setPixel(pixels, width, 9, 20, [blend(0), blend(1), blend(2), 255]);
   const { data } = await decodeRaw(
@@ -467,6 +469,37 @@ for (const [matte, subject] of [
         `keep ${subject} on ${matte} at ${x},${y}`,
       );
     }
+  }
+}
+
+// The half-covered pixel belongs to the thin outline, even when the fill contrasts more with the key (#11841).
+for (const [matte, ink, fill, detail] of [
+  [[0, 255, 0, 255], 48, 235, [36, 175, 84, 255]],
+  [[255, 0, 255, 255], 128, 30, [195, 35, 131, 255]],
+] as const) {
+  const pixels = solidImage(width, height, [...matte]);
+  const blend = (channel: 0 | 1 | 2) => Math.round((matte[channel] + ink) / 2);
+  for (let y = 10; y < 30; y++) {
+    for (let x = 11; x <= 28; x++) setPixel(pixels, width, x, y, [fill, fill, fill, 255]);
+    for (const x of [10, 29]) setPixel(pixels, width, x, y, [ink, ink, ink, 255]);
+    for (const x of [9, 30]) setPixel(pixels, width, x, y, [blend(0), blend(1), blend(2), 255]);
+  }
+  for (const x of [11, 28]) setPixel(pixels, width, x, 20, [...detail]);
+  const { data } = await decodeRaw(
+    (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height), 35)).buffer,
+  );
+  for (const x of [8, 31]) assert.equal(pixelAt(data, width, x, 20).alpha, 0);
+  for (const x of [10, 11, 12, 27, 28, 29]) {
+    assert.deepEqual(
+      pixelAt(data, width, x, 20),
+      pixelAt(pixels, width, x, 20),
+      `keep the opaque detail at ${x} on ${matte}`,
+    );
+  }
+  for (const x of [9, 30]) {
+    const { red, green, blue, alpha } = pixelAt(data, width, x, 20);
+    assert.ok(alpha >= 120 && alpha <= 136, `expected half coverage at ${x} on ${matte}, got ${alpha}`);
+    assert.ok(red === green && blue === green && Math.abs(red - ink) <= 1, `remove the fringe at ${x} on ${matte}`);
   }
 }
 
