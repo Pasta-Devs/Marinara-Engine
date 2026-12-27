@@ -20685,6 +20685,18 @@ test("Home Community and clock widgets are useful, timezone-aware, and optional"
   await expect(page.locator('[data-home-widget-id="clock"]')).toHaveCount(0);
 });
 
+const mobileBookmarkLabels = [
+  "Discord",
+  "Support",
+  "Credits",
+  "Documentation",
+  "Tutorial",
+  "Introduction to AI roleplay",
+  "FAQ",
+  "Achievements",
+  "Widgets",
+];
+
 test("mobile Home collects its bookmarks into a Marinara-colored menu", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "Mobile-only bookmark menu.");
 
@@ -20707,19 +20719,10 @@ test("mobile Home collects its bookmarks into a Marinara-colored menu", async ({
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(menu).toBeVisible();
   await expect(menu).toHaveAttribute("data-bookmarks-motion", "slide");
-  await expect(menu.locator(":scope > a, :scope > button")).toHaveCount(8);
-  await expect(menu.locator(":scope > a img, :scope > button img")).toHaveCount(8);
+  await expect(menu.locator(":scope > a, :scope > button")).toHaveCount(mobileBookmarkLabels.length);
+  await expect(menu.locator(":scope > a img, :scope > button img")).toHaveCount(mobileBookmarkLabels.length);
   expect(await menu.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
-  for (const label of [
-    "Discord",
-    "Support",
-    "Credits",
-    "Documentation",
-    "Tutorial",
-    "FAQ",
-    "Achievements",
-    "Widgets",
-  ]) {
+  for (const label of mobileBookmarkLabels) {
     await expect(menu.getByText(label, { exact: true })).toBeVisible();
   }
 
@@ -20782,7 +20785,7 @@ test("a landscape phone keeps Home's compact chrome", async ({ page }, testInfo)
   await expect(trigger).toBeVisible();
   await trigger.click();
   await expect(menu).toBeVisible();
-  await expect(menu.locator(":scope > a, :scope > button")).toHaveCount(8);
+  await expect(menu.locator(":scope > a, :scope > button")).toHaveCount(mobileBookmarkLabels.length);
   const menuBounds = await menu.boundingBox();
   expect(menuBounds).not.toBeNull();
   expect(menuBounds!.width).toBeLessThan(874 / 2);
