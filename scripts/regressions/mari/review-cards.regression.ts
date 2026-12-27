@@ -20,7 +20,7 @@ import { MariDbService } from "../../../packages/server/src/services/mari-db/mar
 import {
   isMariReviewVisibleInChat,
   mariWorkspaceSessionId,
-} from "../../../packages/server/src/services/professor-mari/mari-session.js";
+} from "../../../packages/shared/src/utils/mari-review-session.js";
 import { reviewActionFailure } from "../../../packages/server/src/routes/professor-mari-workspace.routes.js";
 import { WorkspaceChangeReviewService } from "../../../packages/server/src/services/professor-mari/workspace-change-review.service.js";
 import { describeHeldCommands } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";

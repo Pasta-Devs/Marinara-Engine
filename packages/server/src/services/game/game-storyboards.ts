@@ -11,6 +11,7 @@ import { compactStoryboardAnimationPrompt } from "../video/storyboard-animation-
 import { loadGameVideoPrompt } from "../video/game-video-prompt.js";
 import { createGameStoryboardsStorage } from "../storage/game-storyboards.storage.js";
 import {
+  escapeXmlAttribute,
   type SceneIllustrationCharacterPrompt,
   type GameSceneVideoAspectRatio,
   type GameStoryboardStatus,
@@ -30,7 +31,6 @@ import {
   type GeneratedSceneVideo,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { formatStoryboardFallbackSectionText, compactStoryboardFallbackBeat } from "./storyboard-planner-fallback.js";
 import { normalizeAvatarLookupName, nameLookupWithoutLeadingPrefix, findCharAvatarFuzzy } from "./npc-avatar-utils.js";
 import {

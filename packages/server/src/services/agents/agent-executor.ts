@@ -38,6 +38,7 @@ import type {
   GenerationParameterSendMap,
 } from "@marinara-engine/shared";
 import {
+  escapeXmlAttribute,
   AGENT_RESULT_TYPE_VALUES,
   customAgentHasCapability,
   resolveTrackerWardrobeSettings,
@@ -83,7 +84,6 @@ import { LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
 import { normalizeGemma4Delimiters } from "../llm/textual-tool-call-parser.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
 import { completeAgentCall, emitAgentDebug } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";

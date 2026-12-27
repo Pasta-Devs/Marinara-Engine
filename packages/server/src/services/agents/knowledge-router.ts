@@ -11,6 +11,7 @@
 // the box for casual users while letting power users tune precision
 // by writing tight descriptions.
 import {
+  escapeXmlAttribute,
   sliceTextToTokenBudget,
   type AgentContext,
   type AgentResult,
@@ -26,7 +27,6 @@ import {
   type SemanticLorebookMatch,
 } from "../lorebook/embeddings.js";
 import { buildCurrentGameStateJson, EVERY_TRACKER_CONTEXT_SECTION } from "./agent-tracker-context.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 
 /** Approx ~4 chars per token for English text. Used for the content fallback budget. */
 const FALLBACK_TOKEN_BUDGET = 60;

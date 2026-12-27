@@ -1,6 +1,7 @@
 // Game: making a game (#10605): the new game's chat, the world setup model call and its JSON repair, and the start.
 // They answer through a GenerationOutput, so a Game room drives them as the routes do.
 import {
+  normalizeCharacterLookupName,
   type RPGStatsConfig,
   type GameSetupConfig,
   readPersonaFields,
@@ -40,7 +41,6 @@ import { type StoredChatRecord, parseMeta, parseJSON, parseChatCharacterIds } fr
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { resolveGameRuleset, loadRulesetRegistry, createRulesetRef } from "./ruleset-registry.service.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 import {
   currentRoomGeneration,
   roomHostIdentity,
