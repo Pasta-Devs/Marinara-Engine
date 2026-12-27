@@ -12,6 +12,7 @@ import { useGameStateStore } from "../../stores/game-state.store";
 import { useAgentStore } from "../../stores/agent.store";
 import { useGameStatePatcher } from "../../hooks/use-game-state-patcher";
 import { useUIStore } from "../../stores/ui.store";
+import { startVisibleInterval } from "../../hooks/use-page-activity";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import {
   partitionTrackerCapabilityPackages,
@@ -636,11 +637,10 @@ export function CustomTrackerMiniature({ fields }: { fields: CustomTrackerField[
   // Cycle through fields every 3 seconds
   useEffect(() => {
     if (reduceAmbientEffects || fields.length <= 1) return;
-    const timer = setInterval(() => {
+    return startVisibleInterval(() => {
       setCycleIdx((prev) => (prev + 1) % fields.length);
       setAnimKey((k) => k + 1);
     }, 3000);
-    return () => clearInterval(timer);
   }, [fields.length, reduceAmbientEffects]);
 
   useEffect(() => {
