@@ -4838,7 +4838,6 @@ export function AgentEditor() {
                         {localizeUi("ui.agents.agenteditor.fixedSourceOverride")}
                       </p>
                       {/* Description coverage badge — Knowledge Router only.
-                        
                         How many entries in the selected source lorebooks have descriptions:
                         routing gets much less precise when few do, because the router falls back
                         to content snippets. Hidden while loading and on fetch errors, since

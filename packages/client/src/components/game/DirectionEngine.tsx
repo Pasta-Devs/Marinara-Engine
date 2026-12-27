@@ -197,6 +197,8 @@ export function DirectionEngine({
   );
 }
 
+// Individual Effect Overlay
+
 function EffectOverlay({ effect }: { effect: ActiveEffect }) {
   const { command } = effect;
   const dur = Math.min(command.duration ?? 1, 30);

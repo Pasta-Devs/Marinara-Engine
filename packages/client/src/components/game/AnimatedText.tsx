@@ -193,6 +193,8 @@ function wrapCharactersForWave(html: string): string {
   });
 }
 
+// Component
+
 interface AnimatedTextProps {
   /** Raw HTML content (already sanitized/formatted). */
   html: string;

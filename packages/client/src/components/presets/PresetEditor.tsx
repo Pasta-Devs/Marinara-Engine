@@ -1074,6 +1074,8 @@ export function QuickPresetSectionsEditor({
   );
 }
 
+// Overview Tab
+
 function OverviewTab({
   preset,
   name,
@@ -1253,6 +1255,8 @@ function PresetPictureField({ preset }: { preset: PromptPreset }) {
     </FieldGroup>
   );
 }
+
+// Prompts Tab
 
 function PromptsTab({
   conversationPrompt,

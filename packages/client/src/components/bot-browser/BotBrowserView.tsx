@@ -3601,6 +3601,8 @@ export function BotBrowserView() {
   );
 }
 
+// Login Modal
+
 function LoginModal({
   sourceId,
   provider: _provider,
@@ -3766,6 +3768,8 @@ function LoginModal({
   );
 }
 
+// Unavailable provider notice
+
 function ProviderUnavailableNotice({ provider }: { provider: ProviderConfig }) {
   const { t: localizeUi } = useUiTranslation();
   const openModal = useUIStore((s) => s.openModal);
@@ -3803,6 +3807,8 @@ function ProviderUnavailableNotice({ provider }: { provider: ProviderConfig }) {
     </div>
   );
 }
+
+// Card Tile
 
 function CardTile({ card, onClick }: { card: BrowseCard; onClick: () => void }) {
   const { t: localizeUi } = useUiTranslation();
@@ -3870,6 +3876,8 @@ function CardTile({ card, onClick }: { card: BrowseCard; onClick: () => void }) 
     </button>
   );
 }
+
+// Detail View
 
 function DetailView({
   card,

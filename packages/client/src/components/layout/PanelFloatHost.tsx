@@ -261,8 +261,7 @@ export function PanelFloatHost<L extends string>({
   // springs back) leaves the memory as it was.
   const pullCandidateRef = useRef<PullBefore | null>(null);
   // Let go on its top-bar button, or back on it in the pull that brought it out: it is put away there, closed, whatever
-  // it was before (#10065). Torn
-  // out of the sidebar and let go where the pull started, it goes back into the sidebar.
+  // it was before (#10065). Torn out of the sidebar and let go where the pull started, it goes back into the sidebar.
   const goHome = (onButton: boolean) => {
     pullBeforeRef.current = null;
     const ui = useUIStore.getState();

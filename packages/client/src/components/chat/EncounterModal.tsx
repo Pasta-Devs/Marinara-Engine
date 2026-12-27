@@ -394,6 +394,8 @@ function EncounterConfig() {
   );
 }
 
+// Combat Log
+
 function CombatLog() {
   const pendingLogs = useEncounterStore((s) => s.pendingLogs);
   const clearPendingLogs = useEncounterStore((s) => s.clearPendingLogs);
@@ -456,6 +458,8 @@ function CombatLog() {
     </div>
   );
 }
+
+// Player Controls
 
 function PlayerControls({ onAction }: { onAction: (text: string) => void }) {
   const { t: localizeUi } = useUiTranslation();
@@ -613,6 +617,8 @@ function PlayerControls({ onAction }: { onAction: (text: string) => void }) {
     </>
   );
 }
+
+// Combat End Screen
 
 function CombatEndScreen() {
   const { t: localizeUi } = useUiTranslation();

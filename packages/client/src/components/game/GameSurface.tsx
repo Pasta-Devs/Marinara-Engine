@@ -1133,8 +1133,8 @@ function combatSkillsFromGeneratedAttacks(
 
 /**
  * Runtime guard for a `Combatant` restored from chat metadata. The metadata is JSON and crosses
- * versions, so a snapshot from an older client (a field missing or renamed) would pass the `as
- * Combatant[]` cast and crash the render code later.
+ * versions, so a snapshot from an older client (a field missing or renamed) would pass the
+ * `as Combatant[]` cast and crash the render code later.
  *
  * Validates the required scalar fields only. Optional fields (mp, sprite, skills, statusEffects,
  * element, elementAura) are allowed to be absent.

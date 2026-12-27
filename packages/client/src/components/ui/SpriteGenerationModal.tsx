@@ -581,6 +581,8 @@ function getMatchedFullBodyGrid(count: number): { cols: number; rows: number } {
   return { cols: 4, rows: 4 };
 }
 
+// Component
+
 export function SpriteGenerationModal({
   open,
   onClose,
@@ -2170,6 +2172,8 @@ export function SpriteGenerationModal({
   }, [handleReset, onClose]);
 
   const selectedCount = cells.filter((c) => c.selected).length;
+
+  // Render
 
   return (
     <>

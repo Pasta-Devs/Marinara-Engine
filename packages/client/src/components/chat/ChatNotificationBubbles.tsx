@@ -191,6 +191,8 @@ export function ChatNotificationBubbles() {
   );
 }
 
+// Single notification bubble
+
 function NotificationBubble({
   notif,
   onNavigate,

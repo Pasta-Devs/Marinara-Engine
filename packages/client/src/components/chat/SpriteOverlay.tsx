@@ -393,6 +393,8 @@ const TRANSITION_VARIANTS: Record<Transition, SpriteVariant> = {
   none: NONE_VARIANT,
 };
 
+// Character Sprite
+
 function CharacterSprite({
   characterId,
   placementKey,
