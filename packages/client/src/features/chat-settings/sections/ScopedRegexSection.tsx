@@ -1,10 +1,8 @@
-import { mergeCardsById } from "../../../lib/chat-cards";
 import { useCardsByIds } from "../../../hooks/use-chat-cards";
 import { useMemo } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Regex } from "lucide-react";
 import type { Chat, ScopedRegexMode } from "@marinara-engine/shared";
-import { useCharacters } from "../../../hooks/use-characters";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { useRegexScripts, useUpdateRegexScript, type RegexScriptRow } from "../../../hooks/use-regex-scripts";
 import { parseCharacterDisplayData } from "../../../lib/character-display";
@@ -32,12 +30,7 @@ export function ScopedRegexSection({
 }: ScopedRegexSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const updateMeta = useUpdateChatMetadata();
-  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
-  const chatCards = useCardsByIds(chatCharIds);
-  const allCharacters = useMemo(
-    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
-    [libraryCharacters, chatCards],
-  );
+  const allCharacters = useCardsByIds(chatCharIds);
   const { data: regexScripts } = useRegexScripts();
   const updateRegexScript = useUpdateRegexScript();
   // Character-scoped regex scripts grouped by the chat's characters — drives the

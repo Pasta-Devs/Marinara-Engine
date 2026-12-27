@@ -114,7 +114,7 @@ import { AgentSuiteModal } from "./agents/AgentSuiteModal";
 import { RoleplayMessagePreview } from "../../components/chat/ChatMessage";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
 import { CHAT_SETTINGS_SURFACES } from "./chat-settings-surfaces";
-import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useDefaultPreset, usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useConnections } from "../../hooks/use-connections";
@@ -263,17 +263,6 @@ interface ChatSettingsDrawerProps {
   onOpenChoiceModal?: (presetId: string | null) => void;
 }
 
-// Opening Chat settings read every card's onboarding JSON again; cache it per card object (the
-// query cache keeps a card's identity until it changes), checked against the same data string.
-const cardOnboardingCache = new WeakMap<object, { data: string; value: ReturnType<typeof readCardOnboarding> }>();
-function readCardOnboardingCached(character: { data: string }) {
-  const cached = cardOnboardingCache.get(character);
-  if (cached && cached.data === character.data) return cached.value;
-  const value = readCardOnboarding(character.data);
-  cardOnboardingCache.set(character, { data: character.data, value });
-  return value;
-}
-
 export function ChatSettingsDrawer({
   chat,
   open: windowOpen,
@@ -324,7 +313,7 @@ export function ChatSettingsDrawer({
   const setTrackerPanelEnabled = useUIStore((s) => s.setTrackerPanelEnabled);
   const resetView = useFloatingWindowStore((s) => s.resetView);
 
-  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
+  const { data: libraryCharacters } = useCharacterListRows({ includeBuiltIn: true });
   const { data: lorebooks } = useLorebooks();
   const { data: presets } = usePresets();
   const { data: defaultPromptPreset } = useDefaultPreset();
@@ -442,9 +431,12 @@ export function ChatSettingsDrawer({
     [chat.characterIds],
   );
 
-  const chatCards = useCardsByIds(chatCharIds, open);
+  const chatCards = useCardsByIds(
+    [...chatCharIds, ...(chat.personaCharacterId ? [chat.personaCharacterId] : [])],
+    open,
+  );
   const allCharacters = useMemo(
-    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
+    () => mergeCardsById<{ id: string; data: unknown }>(chatCards, libraryCharacters ?? []),
     [libraryCharacters, chatCards],
   );
 
@@ -460,8 +452,7 @@ export function ChatSettingsDrawer({
   // Unset follows the character switch, so a chat with coloring off stays unchanged.
   const colorPersonaInlineNames = resolvePersonaInlineNames(metadata.colorPersonaInlineNames, colorInlineNames);
   const activeCardsHaveCss = useMemo(() => {
-    if (!allCharacters) return false;
-    const byId = new Map((allCharacters as Array<{ id: string; data: unknown }>).map((c) => [c.id, c]));
+    const byId = new Map((chatCards as Array<{ id: string; data: unknown }>).map((c) => [c.id, c]));
     return chatCharIds.some((id) => {
       const row = byId.get(id);
       if (!row) return false;
@@ -476,7 +467,7 @@ export function ChatSettingsDrawer({
       const notes = (parsed as { creator_notes?: string }).creator_notes;
       return typeof notes === "string" && extractCreatorNotesCss(notes).css.trim().length > 0;
     });
-  }, [allCharacters, chatCharIds]);
+  }, [chatCards, chatCharIds]);
   // Unset chat choices inherit the selected preset; explicit choices remain overrides.
   const presetScopedRegexMode = resolveScopedRegexMode(
     promptPresetOptions.find((preset) => preset.id === chat.promptPresetId)?.scopedRegexMode,
@@ -742,19 +733,16 @@ export function ChatSettingsDrawer({
     [chatCharIds, characters],
   );
 
-  // One parse pass over every card, shared by the available-list badge, the
-  // persona rows and the in-chat question action. The gate is the wizard's:
-  // onboarding is enabled and offers something. A card that is enabled but empty
-  // never shows a marker or a row.
+  // The picker badge comes from the catalog. Only the cast needs full onboarding data.
   const onboardingByCharacterId = useMemo(() => {
     const byId = new Map<string, CardOnboarding>();
-    for (const character of characters) {
-      const cardOnboarding = readCardOnboardingCached(character);
+    for (const character of chatCards) {
+      const cardOnboarding = readCardOnboarding(character.data);
       if (!cardOnboarding?.onboarding.enabled || !hasOnboardingContent(cardOnboarding.onboarding)) continue;
       byId.set(character.id, cardOnboarding);
     }
     return byId;
-  }, [characters]);
+  }, [chatCards]);
 
   // Every character in this chat whose card can build a persona from interactive
   // onboarding. Roleplay and Conversation, like their setup wizards; Game Mode's
@@ -866,10 +854,25 @@ export function ChatSettingsDrawer({
   // A card just added to this chat. Its questions (if it has any) come before its
   // greeting, so the greeting waits here until the chat reports the card and the
   // answers the server seeded for it.
-  const [pendingAddedCard, setPendingAddedCard] = useState<{
-    charId: string;
-    greeting: FirstMesConfirm | null;
-  } | null>(null);
+  const [pendingAddedId, setPendingAddedId] = useState<string | null>(null);
+  const pendingAddedCard = useMemo(() => {
+    const char = chatCards.find((card) => card.id === pendingAddedId);
+    if (!char) return null;
+    const { greetings, dialogueColor } = readCharacterGreetings(char.data);
+    return {
+      charId: char.id,
+      greeting:
+        !isConversation && greetings.length > 0
+          ? {
+              charId: char.id,
+              charName: parseCharacterDisplayData(char).name,
+              dialogueColor,
+              greetings,
+              selectedIndex: 0,
+            }
+          : null,
+    };
+  }, [chatCards, isConversation, pendingAddedId]);
   // The player's answers to this card's questions, read live from the chat so the
   // dialog shows what was just saved once the chat refreshes. Marked in the previews.
   const greetingAnswerValues = useMemo(
@@ -1005,7 +1008,7 @@ export function ChatSettingsDrawer({
         },
       );
       clearRemovedCharacterMetadata(charId);
-      setPendingAddedCard((pending) => (pending?.charId === charId ? null : pending));
+      setPendingAddedId((pending) => (pending === charId ? null : pending));
     } else {
       current.push(charId);
       updateChat.mutate(
@@ -1013,20 +1016,7 @@ export function ChatSettingsDrawer({
         {
           onSuccess: () => {
             syncGamePartyMetadata(current);
-            const char = characters.find((c) => c.id === charId);
-            if (!char) return;
-            // A DM has no greeting, but the card's questions are still asked.
-            const { greetings, dialogueColor } = isConversation
-              ? { greetings: [], dialogueColor: undefined }
-              : readCharacterGreetings(char.data);
-            // The card's questions (if any) open first; the effect below then shows the greeting.
-            setPendingAddedCard({
-              charId,
-              greeting:
-                greetings.length > 0
-                  ? { charId, charName: charName(char), dialogueColor, greetings, selectedIndex: 0 }
-                  : null,
-            });
+            setPendingAddedId(charId);
           },
         },
       );
@@ -1321,14 +1311,9 @@ export function ChatSettingsDrawer({
   }, [onboardingQuestionsCharacterId, onboardingQuestionsTarget]);
   useEffect(() => {
     setOnboardingQuestionsCharacterId(null);
-    setPendingAddedCard(null);
+    setPendingAddedId(null);
   }, [chat.id]);
-  // A card added to this chat: wait until the chat itself lists it. That is when
-  // `chat` carries both the new roster and the answers the server seeded for the
-  // card, so the questions window opens on them (it reads them once, on mount) and
-  // the stale-id effect above doesn't close it for a card it can't see yet. The
-  // card list is already loaded here (the card was picked from it), so whether it
-  // has questions is known without waiting on anything else.
+  // Wait for both the added card's details and the chat's freshly seeded answers.
   useEffect(() => {
     if (!pendingAddedCard || !chatCharIds.includes(pendingAddedCard.charId)) return;
     if (onboardingCardQuestionsById.has(pendingAddedCard.charId)) {
@@ -1336,14 +1321,14 @@ export function ChatSettingsDrawer({
       return;
     }
     if (pendingAddedCard.greeting) setFirstMesConfirm(pendingAddedCard.greeting);
-    setPendingAddedCard(null);
+    setPendingAddedId(null);
   }, [chatCharIds, onboardingCardQuestionsById, pendingAddedCard]);
   // The questions window is done (saved or backed out): the added card's greeting is next.
   const continueAddedCardGreeting = useCallback(
     (charId: string | null) => {
       if (!pendingAddedCard || pendingAddedCard.charId !== charId) return;
       if (pendingAddedCard.greeting) setFirstMesConfirm(pendingAddedCard.greeting);
-      setPendingAddedCard(null);
+      setPendingAddedId(null);
     },
     [pendingAddedCard],
   );
@@ -1686,7 +1671,6 @@ export function ChatSettingsDrawer({
     getCharacterInfo,
     charName,
     charTitle,
-    onboardingByCharacterId,
     onboardingCardQuestionsById,
     setOnboardingQuestionsCharacterId,
     rememberSettingsReturn,

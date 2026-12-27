@@ -4,17 +4,18 @@ import { BookOpen, Check } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { useTranslation } from "react-i18next";
-import { readCardOnboarding } from "@marinara-engine/shared";
+import { chatPlayerCardId, readCardOnboarding } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { readCharacterGreetings } from "../../lib/character-greetings";
 import { parseChatMetadata } from "../../lib/chat-display";
-import { resolveGreetingPreview } from "../../lib/chat-macros";
+import { getChatCharacterIds, resolveGreetingPreview } from "../../lib/chat-macros";
 import { readCardWithQuestions } from "../../lib/onboarding-add-card";
 import { cardAnswerValues } from "../../lib/onboarding-preview-highlight";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
 import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { useCreateMessage, useUpdateChatMetadata } from "../../hooks/use-chats";
-import { useCharacter, useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { useCharacter, usePersonas } from "../../hooks/use-characters";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
 import { Modal } from "../ui/Modal";
@@ -56,13 +57,14 @@ export function ChatCharacterDropOptions({
   const updateMetadata = useUpdateChatMetadata();
   const needsCharacter = askGreeting || askQuestions;
   const { data: character, isLoading: characterLoading } = useCharacter(needsCharacter ? characterId : null);
-  const { data: allCharacters } = useCharacters({ includeBuiltIn: true });
   const { data: personas } = usePersonas();
   // Read live, so the previews show the answers just saved once the chat refreshes. After the
   // drop's `updateChat.mutateAsync` resolved, its onSuccess has already put the server's chat (with
   // the answers it seeded for this card) in the store, and this component mounts after that.
   const activeChat = useChatStore((state) => state.activeChat);
   const chat = activeChat?.id === chatId ? activeChat : null;
+  const playerId = chat && chatPlayerCardId(chat);
+  const allCharacters = useCardsByIds([...getChatCharacterIds(chat), ...(playerId ? [playerId] : [])], askGreeting);
   const chatVariables = useMemo(() => readChatVariables(chat?.metadata), [chat?.metadata]);
   const { data: lorebooks = [], isLoading: lorebooksLoading } = useQuery({
     queryKey: lorebookKeys.byCharacter(characterId),

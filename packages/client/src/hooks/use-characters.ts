@@ -209,8 +209,10 @@ export function useCharacterPanelCatalog(options: {
 }
 
 /** Every character as a slim catalog row. The summary view ignores paging, so one response holds the whole library. */
-export async function fetchAllCharacterCatalog(signal?: AbortSignal) {
-  return (await api.get<CharacterCatalogSummaryPage>("/characters/catalog?view=summary", { signal })).items;
+export async function fetchAllCharacterCatalog(signal?: AbortSignal, includeBuiltIn = false) {
+  const params = new URLSearchParams({ view: "summary" });
+  if (includeBuiltIn) params.set("includeBuiltIn", "true");
+  return (await api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params}`, { signal })).items;
 }
 
 /** Compact character rows for surfaces that need search and navigation only. */
@@ -233,6 +235,7 @@ function catalogEntryToCharacterRow(entry: CharacterCatalogSummaryEntry) {
   if (entry.avatarCrop) extensions.avatarCrop = entry.avatarCrop;
   return {
     id: entry.id,
+    hasOnboarding: entry.hasOnboarding,
     comment: entry.comment,
     avatarPath: entry.avatarPath,
     createdAt: entry.createdAt,
@@ -257,19 +260,8 @@ export function useCharacterListRows(options: { enabled?: boolean; includeBuiltI
   const includeBuiltIn = options.includeBuiltIn === true;
   return useQuery({
     queryKey: [...characterKeys.list(), "catalog", "rows", includeBuiltIn] as const,
-    // Drains every catalog page: one page holds at most LIBRARY_PAGE_SIZE characters.
     queryFn: async ({ signal }) =>
-      (
-        await collectAllPaginatedItems<CharacterCatalogSummaryEntry>((offset) => {
-          const params = new URLSearchParams({
-            view: "summary",
-            limit: String(LIBRARY_PAGE_SIZE),
-            offset: String(offset),
-          });
-          if (includeBuiltIn) params.set("includeBuiltIn", "true");
-          return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
-        })
-      ).map(catalogEntryToCharacterRow),
+      (await fetchAllCharacterCatalog(signal, includeBuiltIn)).map(catalogEntryToCharacterRow),
     enabled: options.enabled ?? true,
     staleTime: 5 * 60_000,
   });
@@ -1314,12 +1306,12 @@ export function usePersonas(enabled = true) {
   return useQuery({ ...personaListQuery, enabled });
 }
 
-/** Persona-library cards as full rows, extensions included (the flat `Persona` drops them). Under the persona list
- *  key, so its invalidations reach it. */
-export function usePersonaCardRows(enabled = true) {
+/** Shared time reads every card's links, including links owned by a card filed as a persona. */
+export function useScheduleCards(enabled = true, library: CardLibrary = "character") {
   return useQuery({
-    queryKey: personaCacheKeys.cardRows,
-    queryFn: () => fetchAllCharacterPages<Character>({ library: "persona" }),
+    queryKey: library === "persona" ? personaCacheKeys.cardRows : ([...characterKeys.list(), "schedules"] as const),
+    queryFn: ({ signal }) =>
+      api.get<Record<string, unknown>[]>(`/characters/catalog/schedules?library=${library}`, { signal }),
     enabled,
     staleTime: 5 * 60_000,
   });

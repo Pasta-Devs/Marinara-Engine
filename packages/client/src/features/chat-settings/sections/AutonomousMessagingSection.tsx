@@ -4,7 +4,7 @@ import { useUpdateChatMetadata, chatKeys, conversationStatusKeys } from "../../.
 import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { useUIStore } from "../../../stores/ui.store";
 import { api } from "../../../lib/api-client";
-import { useCharacters, usePersonaCardRows } from "../../../hooks/use-characters";
+import { useScheduleCards } from "../../../hooks/use-characters";
 import { getLinkedCharacterNames, readScheduleLinkRoster } from "../../../lib/character-schedule-links";
 import { toast } from "sonner";
 import { toastError } from "../../../lib/error-text";
@@ -44,8 +44,8 @@ export function AutonomousMessagingSection({
   const qc = useQueryClient();
   const updateMeta = useUpdateChatMetadata();
   // Who shares time with whom, for the Edit schedules rows (links owned by persona cards count too).
-  const { data: characterRows } = useCharacters(open && isConversation);
-  const { data: personaCardRows } = usePersonaCardRows(open && isConversation);
+  const { data: characterRows } = useScheduleCards(open && isConversation);
+  const { data: personaCardRows } = useScheduleCards(open && isConversation, "persona");
   const linkRoster = useMemo(() => {
     const roster = readScheduleLinkRoster(characterRows);
     for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);

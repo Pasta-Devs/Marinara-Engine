@@ -1130,6 +1130,16 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
 }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Greeting chooser behavior is covered on desktop.");
 
+  const fullLibraryReads: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      url.pathname === "/api/characters" &&
+      url.searchParams.get("library") !== "persona"
+    )
+      fullLibraryReads.push(url.search);
+  });
   const suffix = Date.now().toString(36);
   const characterName = `Greeting Choice ${suffix}`;
   const firstGreeting = '*The chalk pauses over the diagram.* "Observe."';
@@ -1250,6 +1260,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
     });
     expect(Math.abs(rowWidths.row - rowWidths.list)).toBeLessThan(0.1);
     await expect(characterOption).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(fullLibraryReads, "The setup wizard and Chat Settings should read the light character list").toEqual([]);
     await characterOption.click();
 
     const greetingDialog = page.getByRole("dialog", { name: "Choose a Greeting", exact: true });

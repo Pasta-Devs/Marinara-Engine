@@ -58,7 +58,7 @@ import {
   lorebookKeys,
 } from "../../hooks/use-lorebooks";
 import { useFeatureEnabled } from "../../hooks/use-feature-settings";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { useConnections, useDefaultEmbeddingConnection } from "../../hooks/use-connections";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { useSpatialContext } from "../../hooks/use-spatial-context";
@@ -385,7 +385,7 @@ export function LorebookEditor() {
   const { data: rawLorebooks } = lorebooksQuery;
   const { data: rawEntries, refetch: refetchEntries } = useLorebookEntries(lorebookId);
   const { data: rawFolders, isError: foldersFailed } = useLorebookFolders(lorebookId);
-  const { data: rawCharacters } = useCharacters();
+  const { data: rawCharacters } = useCharacterListRows();
   const { data: rawPersonas } = usePersonas();
   const updateLorebook = useUpdateLorebook();
   const uploadLorebookImage = useUploadLorebookImage();
@@ -428,20 +428,10 @@ export function LorebookEditor() {
     return byEntryId;
   }, [activeOwnerChatId, spatialBacklinksQuery.data?.definition]);
   const folders = useMemo(() => (rawFolders ?? []) as LorebookFolder[], [rawFolders]);
-  const characters = useMemo(() => {
-    if (!rawCharacters) return [] as Array<{ id: string; name: string; comment?: string | null; tags: string[] }>;
-    return (
-      rawCharacters as Array<{ id: string; data: string | Record<string, unknown>; comment?: string | null }>
-    ).map((c) => {
-      try {
-        const parsed = typeof c.data === "string" ? JSON.parse(c.data) : c.data;
-        const tags = Array.isArray(parsed?.tags) ? parsed.tags.map(String).filter(Boolean) : [];
-        return { id: c.id, name: parsed?.name ?? "Unknown", comment: c.comment, tags };
-      } catch {
-        return { id: c.id, name: "Unknown", comment: c.comment, tags: [] };
-      }
-    });
-  }, [rawCharacters]);
+  const characters = useMemo(
+    () => (rawCharacters ?? []).map((c) => ({ id: c.id, name: c.data.name, comment: c.comment, tags: c.data.tags })),
+    [rawCharacters],
+  );
   const characterTags = useMemo(
     () => Array.from(new Set(characters.flatMap((character) => character.tags))).sort((a, b) => a.localeCompare(b)),
     [characters],

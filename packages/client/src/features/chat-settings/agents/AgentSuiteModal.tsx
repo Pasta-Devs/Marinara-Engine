@@ -30,7 +30,7 @@ import {
   agentKeys,
   type AgentRunRow,
 } from "../../../hooks/use-agents";
-import { useCharacters } from "../../../hooks/use-characters";
+import { useCardDetails } from "../../../hooks/use-chat-cards";
 import { useConnections } from "../../../hooks/use-connections";
 import { useEntriesAcrossLorebooks, useLorebooks } from "../../../hooks/use-lorebooks";
 import { api } from "../../../lib/api-client";
@@ -519,7 +519,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
   const chatCharacterIds = useMemo(() => getChatCharacterIds({ characterIds: chat.characterIds }), [chat.characterIds]);
   // includeBuiltIn matches the drawer's query so built-ins (Professor Mari)
   // resolve and the already-cached list is reused instead of refetched.
-  const { data: allCharacters, isLoading: charactersLoading } = useCharacters({ enabled: open, includeBuiltIn: true });
+  const { data: allCharacters, isLoading: charactersLoading } = useCardDetails(chatCharacterIds, open);
   const { data: allLorebooks } = useLorebooks();
   // Mirror the drawer's active-lorebook derivation: pinned + global + chat-scoped
   // + character-linked + persona-linked, minus explicit exclusions.

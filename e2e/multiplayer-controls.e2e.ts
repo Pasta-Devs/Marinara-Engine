@@ -1120,10 +1120,9 @@ test("shared Game setup waits for characters before mounting the wizard", async 
   const charactersReady = new Promise<void>((resolve) => {
     releaseCharacters = resolve;
   });
-  // The character list answers in pages (#9114).
-  await page.route("**/api/characters?*", async (route) => {
+  await page.route("**/api/characters/catalog?*", async (route) => {
     await charactersReady;
-    const items = [{ id: "guide_123", data: JSON.stringify({ name: "Guide" }) }];
+    const items = [{ id: "guide_123", name: "Guide" }];
     return route.fulfill({ json: { items, limit: 100, offset: 0, hasMore: false } });
   });
   await page.route("**/GameSetupWizard.tsx*", (route) =>
@@ -1289,23 +1288,16 @@ test("host adds an existing library ID while guests only propose reviewed text, 
           },
         },
       });
-    if (path === "/api/characters")
+    if (path === "/api/characters/character_123")
       return route.fulfill({
         json: {
-          items: [
-            {
-              id: "character_123",
-              data: {
-                name: "Guide",
-                description: "Knows the harbor.",
-                creator_notes: "PRIVATE",
-                extensions: { script: "SECRET" },
-              },
-            },
-          ],
-          limit: 100,
-          offset: 0,
-          hasMore: false,
+          id: "character_123",
+          data: {
+            name: "Guide",
+            description: "Knows the harbor.",
+            creator_notes: "PRIVATE",
+            extensions: { script: "SECRET" },
+          },
         },
       });
     // The character picker lists the catalog's summary rows (#9259).

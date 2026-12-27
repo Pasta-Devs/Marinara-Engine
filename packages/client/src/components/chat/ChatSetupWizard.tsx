@@ -1,6 +1,6 @@
 import { getChatCharacterIds } from "../../lib/chat-macros";
 import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
-import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { useCardDetails } from "../../hooks/use-chat-cards";
 import { useState, useMemo, useCallback, useEffect, useId, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -31,7 +31,7 @@ import { advanceChatSetupDraft } from "../../lib/chat-setup-draft";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useConnections, useModelParameterCapabilities } from "../../hooks/use-connections";
 import { usePresets, usePresetFull, useDefaultPreset } from "../../hooks/use-presets";
-import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import {
   useUpdateChat,
@@ -786,6 +786,32 @@ function SavedChatSetupWizard({
   );
 }
 
+// Keep selected cards ahead of the catalog rows so their greetings and questions take precedence.
+function useWizardCharacters(chat: Chat) {
+  const persistedChatCharIds = useMemo(
+    () => getChatCharacterIds({ characterIds: chat.characterIds }),
+    [chat.characterIds],
+  );
+  const [chatCharIds, setChatCharIds] = useState(persistedChatCharIds);
+  useEffect(() => {
+    setChatCharIds(persistedChatCharIds);
+  }, [persistedChatCharIds]);
+  const { data: library } = useCharacterListRows();
+  const { data: selected, isLoading: cardsLoading } = useCardDetails([
+    ...chatCharIds,
+    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
+  ]);
+  const allCharacters = useMemo(
+    () =>
+      mergeCardsById<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }>(
+        selected,
+        library ?? [],
+      ),
+    [selected, library],
+  );
+  return { allCharacters, chatCharIds, setChatCharIds, cardsLoading };
+}
+
 // Conversation Quick Setup — Discord-style "New DM" picker
 
 function ConversationQuickSetup({
@@ -820,20 +846,7 @@ function ConversationQuickSetup({
   const { data: presets } = usePresets();
   const { data: defaultPreset } = useDefaultPreset();
   const [selectedPromptPresetId, setSelectedPromptPresetId] = useState<string | null>(chat.promptPresetId ?? null);
-  const { data: libraryCharacters } = useCharacters();
-  const chatCards = useCardsByIds([
-    ...getChatCharacterIds(chat),
-    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
-  ]);
-  const allCharacters = useMemo(
-    () =>
-      mergeCardsById(
-        libraryCharacters as
-          Array<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }> | undefined,
-        chatCards,
-      ),
-    [libraryCharacters, chatCards],
-  );
+  const { allCharacters, chatCharIds, setChatCharIds, cardsLoading } = useWizardCharacters(chat);
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
   const updateChat = useUpdateChat();
   const updateMeta = useUpdateChatMetadata();
@@ -1001,15 +1014,6 @@ function ConversationQuickSetup({
     setCustomizeParameters(!!parseEditableGenerationParameters(metadata.chatParameters));
   }, [metadata.chatParameters]);
 
-  const persistedChatCharIds: string[] = useMemo(() => {
-    return typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : (chat.characterIds ?? []);
-  }, [chat.characterIds]);
-  const [chatCharIds, setChatCharIds] = useState<string[]>(persistedChatCharIds);
-
-  useEffect(() => {
-    setChatCharIds(persistedChatCharIds);
-  }, [persistedChatCharIds]);
-
   // Card questions, asked when leaving the Persona & Characters step, as in Roleplay.
   // There is no greeting to fill: a DM starts empty.
   const { data: allPersonas } = usePersonas();
@@ -1031,7 +1035,6 @@ function ConversationQuickSetup({
     windowShown: onboardingWindowShown,
     askOnNext: askOnboardingOnNext,
     forgetCharacter: forgetOnboardingCharacter,
-    onboardingMarker,
     modal: onboardingModal,
   } = useWizardOnboarding({
     chat,
@@ -1513,7 +1516,7 @@ function ConversationQuickSetup({
             const id = changedId(chatCharIds, ids);
             if (id) toggleCharacter(id);
           }}
-          badge={onboardingMarker}
+          badge="onboarding"
           onPickGroup={addCharacterIds}
         />
         {available.length > 0 && (
@@ -1735,7 +1738,10 @@ function ConversationQuickSetup({
           onPrimary={isLast ? handleStartChatting : goNext}
           primaryLabel={isLast ? "Start Chatting" : "Next"}
           primaryIcon={isLast ? <MessageCircle size="0.75rem" /> : <ChevronRight size="0.75rem" />}
-          primaryDisabled={metadata.multiplayerSetup !== true && isLast && (!hasConnection || !hasCharacters)}
+          primaryDisabled={
+            (currentStep.key === "participants" && cardsLoading) ||
+            (metadata.multiplayerSetup !== true && isLast && (!hasConnection || !hasCharacters))
+          }
           secondaryAction={
             isLast
               ? defaultsAction({
@@ -1812,20 +1818,7 @@ function RoleplaySetupWizard({
   const sidecarUseAsMainDefault = useSidecarStore((state) => state.config.useAsMainDefault && state.modelDownloaded);
   const { data: defaultPreset } = useDefaultPreset();
   const { data: allPersonas } = usePersonas();
-  const { data: libraryCharacters } = useCharacters();
-  const chatCards = useCardsByIds([
-    ...getChatCharacterIds(chat),
-    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
-  ]);
-  const allCharacters = useMemo(
-    () =>
-      mergeCardsById(
-        libraryCharacters as
-          Array<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }> | undefined,
-        chatCards,
-      ),
-    [libraryCharacters, chatCards],
-  );
+  const { allCharacters, chatCharIds, setChatCharIds, cardsLoading } = useWizardCharacters(chat);
   const { data: lorebooks } = useLorebooks();
   const { data: agentConfigs, isLoading: agentConfigsLoading } = useAgentConfigs();
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
@@ -1919,15 +1912,6 @@ function RoleplaySetupWizard({
     setCustomizeParameters(!!parseEditableGenerationParameters(metadata.chatParameters));
   }, [metadata.chatParameters]);
 
-  const persistedChatCharIds: string[] = useMemo(() => {
-    return typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : (chat.characterIds ?? []);
-  }, [chat.characterIds]);
-  const [chatCharIds, setChatCharIds] = useState<string[]>(persistedChatCharIds);
-
-  useEffect(() => {
-    setChatCharIds(persistedChatCharIds);
-  }, [persistedChatCharIds]);
-
   // Search state for the agent picker
   const [agentSearch, setAgentSearch] = useState("");
   const [agentAddPreview, setAgentAddPreview] = useState<AgentAddPreview | null>(null);
@@ -1943,7 +1927,6 @@ function RoleplaySetupWizard({
     windowShown: onboardingWindowShown,
     askOnNext: askOnboardingOnNext,
     forgetCharacter: forgetOnboardingCharacter,
-    onboardingMarker,
     modal: onboardingModal,
   } = useWizardOnboarding({
     chat,
@@ -2369,7 +2352,9 @@ function RoleplaySetupWizard({
 
   // Wait for the selected preset to save and load before deciding whether it has choices.
   const isPresetStep = currentStep.key === "preset";
-  const nextDisabled = isPresetStep && (updateChat.isPending || (!!chat.promptPresetId && presetFullLoading));
+  const nextDisabled =
+    (currentStep.key === "participants" && cardsLoading) ||
+    (isPresetStep && (updateChat.isPending || (!!chat.promptPresetId && presetFullLoading)));
 
   const next = useCallback(() => {
     if (isLast) {
@@ -2666,7 +2651,7 @@ function RoleplaySetupWizard({
             const id = changedId(chatCharIds, ids);
             if (id) toggleCharacter(id);
           }}
-          badge={onboardingMarker}
+          badge="onboarding"
           onPickGroup={addCharacterIds}
         />
         {available.length > 0 && (
@@ -3205,7 +3190,7 @@ function RoleplaySetupWizard({
             onPrimary={handleShortcutApply}
             primaryLabel={shortcutApplying ? "Applying..." : "Apply & Start"}
             primaryIcon={shortcutApplying ? <Spinner size="sm" /> : undefined}
-            primaryDisabled={shortcutApplying || !shortcutPresetId}
+            primaryDisabled={shortcutApplying || !shortcutPresetId || cardsLoading}
           >
             {shortcutContent}
           </SetupWizardShell>

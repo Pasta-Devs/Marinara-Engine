@@ -56,7 +56,7 @@ import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib
 import {
   characterKeys,
   spriteKeys,
-  useCharacters,
+  useCharacterListRows,
   usePersona,
   useUpdateCharacter,
   type SpriteInfo,
@@ -1054,7 +1054,7 @@ const LocalChatArea = memo(function LocalChatArea({
     });
     return map;
   }, [messageOffset, messages]);
-  const { data: gameLibraryCharacters } = useCharacters({
+  const { data: gameLibraryCharacters } = useCharacterListRows({
     enabled: !!chat?.id && chat.id === activeChatId && isGameChat,
     includeBuiltIn: true,
   });
@@ -1350,7 +1350,7 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [chat?.metadata, chatCharIds, isGameChat]);
   const gameChatCards = useCardsByIds(gameCardIds, !!chat?.id && chat.id === activeChatId && isGameChat);
   const gameCards = useMemo(
-    () => mergeCardsById(gameLibraryCharacters as CharacterRow[] | undefined, gameChatCards),
+    () => mergeCardsById<CharacterRow>(gameChatCards, gameLibraryCharacters ?? []),
     [gameLibraryCharacters, gameChatCards],
   );
   const personaCards = useCardsByIds(chatPersonaId ? [chatPersonaId] : []);

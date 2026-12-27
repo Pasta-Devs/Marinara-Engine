@@ -24,7 +24,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { chatKeys, useUpdateChatMetadata } from "../../hooks/use-chats";
-import { useCharacters } from "../../hooks/use-characters";
+import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { useGameRuleset } from "../../hooks/use-game-ruleset";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
@@ -702,12 +702,12 @@ function MultiplayerHostReview({
 }) {
   const { t } = useTranslation();
   const status = useMultiplayerStatus();
-  const { data: characters = [] } = useCharacters();
   const selectedIds = new Set([
     ...chat.characterIds,
     ...(chat.metadata.gameSetupConfig?.partyCharacterIds ?? []),
     ...(chat.metadata.gameSetupConfig?.gmCharacterId ? [chat.metadata.gameSetupConfig.gmCharacterId] : []),
   ]);
+  const characters = useCardsByIds([...selectedIds]);
   const [publicOrigin, setPublicOrigin] = useState("");
   const validOrigin = multiplayerHostBodySchema.shape.publicOrigin.safeParse(publicOrigin).success;
   const invalidOrigin = !!publicOrigin && !validOrigin;
@@ -737,29 +737,24 @@ function MultiplayerHostReview({
         <p className="text-xs leading-relaxed">{t("multiplayer.host.disclosure")}</p>
         <div className="space-y-2">
           <h2 className="text-sm font-semibold">{t("multiplayer.host.selectedCharacters")}</h2>
-          {characters
-            .filter(
-              (character): character is { id: string; data: unknown } =>
-                typeof character.id === "string" && selectedIds.has(character.id) && "data" in character,
-            )
-            .map((character) => {
-              const data = parseCharacterDisplayData(character);
-              return (
-                <details key={character.id} className="border-b border-[var(--border)] py-2">
-                  <summary className="cursor-pointer break-words text-xs font-medium">
-                    {data.name} ·{" "}
-                    {t(
-                      character.id === chat.metadata.gameSetupConfig?.gmCharacterId
-                        ? "multiplayer.guest.gm"
-                        : "multiplayer.guest.ai",
-                    )}
-                  </summary>
-                  <p className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
-                    {data.description}
-                  </p>
-                </details>
-              );
-            })}
+          {characters.map((character) => {
+            const data = parseCharacterDisplayData(character);
+            return (
+              <details key={character.id} className="border-b border-[var(--border)] py-2">
+                <summary className="cursor-pointer break-words text-xs font-medium">
+                  {data.name} ·{" "}
+                  {t(
+                    character.id === chat.metadata.gameSetupConfig?.gmCharacterId
+                      ? "multiplayer.guest.gm"
+                      : "multiplayer.guest.ai",
+                  )}
+                </summary>
+                <p className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
+                  {data.description}
+                </p>
+              </details>
+            );
+          })}
           {selectedIds.size === 0 && (
             <p className="text-xs text-[var(--muted-foreground)]">
               {t(chat.mode === "game" ? "multiplayer.host.standaloneGm" : "multiplayer.host.noCharacters")}

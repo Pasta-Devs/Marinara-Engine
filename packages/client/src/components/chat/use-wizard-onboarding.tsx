@@ -6,9 +6,8 @@
 import { usePersona } from "../../hooks/use-characters";
 import { withChatPersona } from "../../lib/chat-cards";
 import { parseCharacterDisplayData } from "../../lib/character-display";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { UserPlus } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   type CardOnboarding,
@@ -68,13 +67,12 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   // The character whose onboarding the player picked as their persona; Next asks its questions.
   const [onboardingCharacterId, setOnboardingCharacterId] = useState<string | null>(null);
 
-  // Every card that ships enabled onboarding with something to offer: marked in
-  // the character list, and once chosen, offered as a persona to create. An
-  // enabled-but-empty block is filtered out here, so the wizard never offers a
-  // window with no questions and no field text behind it.
+  // The picker gets its badge from the catalog. Only the chosen cards need their questions parsed.
   const onboardingByCharacterId = useMemo(() => {
     const byId = new Map<string, CardOnboarding>();
-    for (const character of characters) {
+    for (const id of chatCharIds) {
+      const character = characters.find((entry) => entry.id === id);
+      if (!character) continue;
       // One parse for the wizard, the drawer and the server; unreadable card data
       // comes back as null instead of throwing.
       const entry = readCardOnboarding(character.data);
@@ -82,7 +80,7 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
       byId.set(character.id, entry);
     }
     return byId;
-  }, [characters]);
+  }, [characters, chatCharIds]);
   const onboardingCharacters = useMemo(
     () =>
       chatCharIds.flatMap((id) => {
@@ -213,21 +211,6 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
     [chat.id, localizeUi, onAdvance, onFinished, updateChat, updateMeta],
   );
 
-  const onboardingMarker = useCallback(
-    (characterId: string): ReactNode =>
-      onboardingByCharacterId.has(characterId) ? (
-        <span
-          role="img"
-          aria-label={localizeUi("ui.characters.onboarding.hasOnboarding")}
-          title={localizeUi("ui.characters.onboarding.hasOnboarding")}
-          className="shrink-0 text-[var(--primary)]"
-        >
-          <UserPlus size="0.75rem" />
-        </span>
-      ) : null,
-    [localizeUi, onboardingByCharacterId],
-  );
-
   const modal = showOnboardingWindow ? (
     <CharacterOnboardingModal
       // Re-keyed by the whole card set AND the persona template: adding or
@@ -271,7 +254,6 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
     windowShown: showOnboarding && showOnboardingWindow,
     askOnNext,
     forgetCharacter,
-    onboardingMarker,
     modal,
   };
 }

@@ -266,6 +266,12 @@ export async function charactersRoutes(app: FastifyInstance) {
     });
   });
 
+  app.get<{ Querystring: { library?: string } }>("/catalog/schedules", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
+    return catalog.scheduleCards(library);
+  });
+
   app.get<{ Querystring: { includeBuiltIn?: string; library?: string } }>("/catalog/tags", async (req, reply) => {
     const library = readLibraryQuery(req.query.library, reply);
     if (!library) return reply;
