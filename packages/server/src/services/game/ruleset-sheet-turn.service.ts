@@ -154,8 +154,7 @@ export function renderGameRulesetSheetBlocks(
       catalogs,
       itemsOf?.(card.name),
     );
-    // Said where it is read, so a potion or a rest is not spent on them in the story (a Potion of Healing poured into a dead hero was used up, and the rest asked for with
-    // it never came).
+    // Said where it is read, so a potion or a rest is not spent on them in the story.
     return rulesetSheetDead(definition, card.build, stored, itemsOf?.(card.name))
       ? `${block}${RULESET_SHEET_DEAD_MARK}; only magic or abilities that raise the dead can bring them back. Say so in the story, and do not spend an item on them.`
       : block;
@@ -167,8 +166,7 @@ export function renderGameRulesetSheetBlocks(
     rulesetSheetDead(definition, card.build, live?.[normalizeCharacterLookupName(card.name)], itemsOf?.(card.name));
   const named = playerName ? normalizeCharacterLookupName(playerName) : null;
   // With no character of their own the player directs the whole party, so nobody is their own and only
-  // the whole party dead is said ("no character of their own" beside "THE PLAYER'S
-  // OWN CHARACTER, Rook Hallow, IS DEAD").
+  // the whole party dead is said.
   const own = named !== null ? built.find((card) => normalizeCharacterLookupName(card.name) === named) : undefined;
   const lead = named !== null ? (own ?? built[0]) : built.find((card) => dead(card));
   if (lead && dead(lead)) {
@@ -368,8 +366,7 @@ export async function gameRulesetCardsAway(
 }
 
 /** The cards whose member was taken out of the party: a card stays when its member leaves, and a
- *  command to the whole party must not reach them (a party long rest
- *  rested two removed companions). Nobody is counted away unless every member of the stored party
+ *  command to the whole party must not reach them. Nobody is counted away unless every member of the stored party
  *  list could be named, so a list the Engine cannot read in full never drops anyone. The player's
  *  own card is the one a check finds, so the checks, the sheet commands and the fight brief count
  *  one party: a persona called "Lethariel" keeps "Lethariel Moonwhisper" in it. */
@@ -428,8 +425,7 @@ export async function gamePartyRoster(
     if (!present.has(key)) present.set(key, id);
   }
   // A shared room's players' own heroes, played by them or by the Engine for a player who left or was
-  // removed: never on the party list, always in the party (a party
-  // long rest skipped a removed guest's hero).
+  // removed: never on the party list, always in the party.
   for (const card of Array.isArray(meta.gameCharacterCards) ? (meta.gameCharacterCards as unknown[]) : []) {
     const row = card && typeof card === "object" ? (card as Record<string, unknown>) : {};
     if (typeof row.multiplayerParticipantId !== "string" || typeof row.name !== "string" || !row.name.trim()) continue;

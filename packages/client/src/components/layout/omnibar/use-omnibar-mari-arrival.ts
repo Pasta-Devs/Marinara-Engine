@@ -40,9 +40,9 @@ type OmnibarMariArrivalInput = {
   settingsPanelVisible: boolean;
   settingsTab: ReturnType<typeof useUIStore.getState>["settingsTab"];
   settingsTargetControlId: string | null;
-  /** Bumped after K5's Undo, so the arrival reads `undoLabel` again. */
+  /** Bumped after Undo, so the arrival reads `undoLabel` again. */
   settingUndoVersion: number;
-  /** K5's last setting flip, which the arrival offers to undo. */
+  /** The last settings change, which the arrival offers to undo. */
   undoLabel: string | null;
 };
 

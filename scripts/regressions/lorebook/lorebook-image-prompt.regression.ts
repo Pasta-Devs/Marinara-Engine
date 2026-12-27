@@ -17,7 +17,7 @@ import {
 import { processActivatedEntries } from "../../../packages/server/src/services/lorebook/prompt-injector.js";
 import {
   scopeLorebookScanResultToCharacterContext,
-  resolveBudgetAndRecursivelyActivateLorebookEntries,
+  resolveBudgetAndRecursivelyActivateLorebookEntriesWithDiagnostics,
 } from "../../../packages/server/src/services/lorebook/index.js";
 import {
   createLorebookEntrySchema,
@@ -54,7 +54,7 @@ assert.equal(
 const textOnly = processActivatedEntries([activation], 50);
 assert.equal(textOnly.totalEntries, 1, "entry text that fits the budget survives when its images do not");
 assert.equal(textOnly.imageEntries, undefined, "over-budget images are dropped before the entry text");
-const recursive = resolveBudgetAndRecursivelyActivateLorebookEntries(
+const { selected: recursive } = resolveBudgetAndRecursivelyActivateLorebookEntriesWithDiagnostics(
   [{ role: "user", content: "wardrobe" }],
   [
     makeEntry("starter", { content: "recur-trigger", order: 0, preventRecursion: false }),

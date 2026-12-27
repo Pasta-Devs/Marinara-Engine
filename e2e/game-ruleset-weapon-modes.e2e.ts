@@ -62,7 +62,7 @@ test("a bow asks how it is used, and a volley shoots two arrows", async ({ page,
     await expect(bow).toBeVisible({ timeout: 60_000 });
     await bow.click();
     await expect(page.getByText("How is Hunting bow used?")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^As it is/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Normal/ })).toBeVisible();
     const volley = page.getByRole("button", { name: /^Volley/ });
     await expect(volley).toContainText("up to 2 targets");
     await page.screenshot({ path: testInfo.outputPath("ruleset-modes-step.png"), fullPage: true });

@@ -185,7 +185,7 @@ assert.equal(stripStrayRuleLines("A list:\n- one\n- two"), "A list:\n- one\n- tw
 
 console.log("game-gm-thinking-leak regression passed");
 
-// A thinking model's summary came back as the whole reply and stood in the story (wuxia playtest, 2026-12-23).
+// A thinking model's summary came back as the whole reply and stood in the story.
 {
   const summary =
     "**Analyzing current time and setting**\n\nI am assessing the exact temporal and environmental context, noting the quiet pre-dawn hours. The cool spring air frames the struggles of the prefecture.";
@@ -329,7 +329,7 @@ console.log("game-gm-thinking-leak regression passed");
   }
   const crafting = "I am crafting the response to the player in the requested narrative format.";
   assert.deepEqual(extractLeadingGmPlanning(crafting), { content: "", planning: crafting }, "the reply's own writing");
-  // The same with no title over it (company campaign, 2026-12-23).
+  // The same with no title over it.
   const untitled = "I am verifying the exact syntax for our resource adjustments and the scene that follows.";
   assert.deepEqual(extractLeadingGmPlanning(untitled), { content: "", planning: untitled }, "nor is one with no title");
   assert.deepEqual(extractLeadingGmPlanning(`${untitled}\n\nMist hangs over the yard.`), {

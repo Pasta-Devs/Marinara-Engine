@@ -243,7 +243,7 @@ test("connections concept A reference renders without overflow", async ({ browse
   }
 });
 
-// Slice F: the card header (name alone on line 1), the usage meter, cost badges and Escape inside ⋯ menus.
+// The card header (name alone on line 1), the usage meter, cost badges and Escape inside ⋯ menus.
 // Mocked like the test above; screenshots go to .tmp/combined-design/result-f/.
 const nanoAccount = {
   ...account("acc-nano", "NanoGPT subscription with a long name", "nanogpt", "https://nano-gpt.com/api/v1", 2),

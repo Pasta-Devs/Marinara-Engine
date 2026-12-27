@@ -5,13 +5,11 @@
 // real results. Only the commands in the rewrite execute, so a command the
 // rewrite leaves out is never applied. That is right for a consequence the dice
 // decide (harm, healing), and wrong for what the character spent to act at all:
-// a druid's Wild Shape or a bard's Inspiration is spent whatever the roll says
-// (a rewrite kept the two condition tags and dropped
-// both spends). So the draft's costs are kept: every `spend` and `use` sheet
+// a druid's Wild Shape or a bard's Inspiration is spent whatever the roll says. So the draft's costs are
+// kept: every `spend` and `use` sheet
 // command it wrote, unless the rewrite already carries the same command. So are
 // its trades and handling of gear: a buy, a sale, a payment, a gift, gear worn
-// or bound, an item used (a rewrite dropped a whole shopping trip the same day,
-// and the player was never told). An item found or coin earned is the dice's.
+// or bound, an item used. An item found or coin earned is the dice's.
 // The place the trades were made at goes in front of them: a rewrite that left
 // out the draft's place had every kept buy refused as made nowhere.
 
@@ -85,11 +83,6 @@ export function rewriteKeptCommandsNote(sheets: boolean): string {
     ? " The sheet spend and use commands of your draft are kept as written too. The check pass has already applied any accepted purchases and check-entry costs to the sheets: do not re-emit already-applied check-pass sheet effects or charge those costs again. Write sheet commands for new harm, healing and genuinely additional resource costs that these results require, using the rolled totals: narration alone applies none of these new consequences."
     : "";
   return ` ${trades}${sheet} Apart from these kept commands${sheets ? " and the already-applied check costs" : ""}, only commands in your revised output will execute.`;
-}
-
-/** The draft's `spend` and `use` sheet tags and its trade inventory tags, as written. */
-export function draftCostTags(draft: string): string[] {
-  return costTags(draft).map((entry) => entry.tag);
 }
 
 /**

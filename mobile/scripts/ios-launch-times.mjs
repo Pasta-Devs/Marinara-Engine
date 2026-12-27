@@ -53,8 +53,9 @@ async function driver(path, body) {
 const run = async (target, script) => (await driver("/js", { target, script })).value;
 
 /**
- * In the page, once Home has drawn: presses what a person would press then, the button that ends the tutorial or a note
- * on a first start and the bar's menu later, and resolves with when the page had shown the answer.
+ * In the page, once Home has drawn: presses what a person would press then, the button that ends the tutorial, the
+ * question after it or a note on a first start and the bar's menu later, and resolves with when the page had shown the
+ * answer.
  */
 const TAP = `
   const named = (name) => [...document.querySelectorAll("button")].find((one) =>
@@ -66,7 +67,7 @@ const TAP = `
   const answered = (name) => name === "More" ? named(name)?.getAttribute("aria-expanded") === "true" : !named(name);
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
   for (const end = Date.now() + 60_000; Date.now() < end; await frame()) {
-    const name = ["Skip Tutorial", "Got it", "More"].find((one) => named(one) && inReach(named(one)));
+    const name = ["Skip Tutorial", "No", "Got it", "More"].find((one) => named(one) && inReach(named(one)));
     if (!name) continue;
     named(name).click();
     for (let frames = 0; frames < 60 && !answered(name); frames += 1) await frame();

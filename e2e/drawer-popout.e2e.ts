@@ -1,5 +1,5 @@
 import { openChatTool } from "./chat-settings-tools.js";
-// #7034 step 4: Chat Settings sections and Trackers window drawers pop out into their own windows (with their
+// #7034: Chat Settings sections and Trackers window drawers pop out into their own windows (with their
 // button or by dragging them out), and each chat saves its window layout, which settings profiles carry too.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { chooseOption } from "./select-field.js";

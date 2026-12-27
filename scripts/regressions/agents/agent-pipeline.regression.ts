@@ -32,10 +32,10 @@ import {
 } from "../../../packages/server/src/services/agents/agent-pipeline.js";
 import { buildLegacyDefaultAgentConfigUpdate } from "../../../packages/server/src/services/agents/default-prompt-migration.js";
 import {
-  buildRuntimeAgentSectionEligibleTypesForTest,
-  clearUnusedRuntimeAgentSectionsForTest,
+  buildRuntimeAgentSectionEligibleTypes,
+  clearUnusedRuntimeAgentSections,
   makeRuntimeAgentSectionTokens,
-  splitRuntimeHandledAgentInjectionsForTest,
+  splitRuntimeHandledAgentInjections,
 } from "../../../packages/server/src/services/generation/runtime-agent-sections.js";
 import {
   getTextRewritePendingState,
@@ -43,6 +43,7 @@ import {
   shouldHoldForTextRewrite,
   TEXT_REWRITE_PENDING_MESSAGE,
 } from "../../../packages/server/src/services/generation/prose-guardian-settings.js";
+import { logger } from "../../../packages/server/src/lib/logger.js";
 import { parseRouterResponse } from "../../../packages/server/src/services/agents/knowledge-router.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import {
@@ -986,6 +987,43 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
     },
   },
   {
+    name: "a Pre-Generation agent's tracker result is dropped with a warning that names the agent and the type (#11760)",
+    async run() {
+      const warnings: string[] = [];
+      const warn = logger.warn;
+      logger.warn = ((...args: unknown[]) => warnings.push(args.join(" "))) as typeof logger.warn;
+      try {
+        for (const [resultType, reply, injected, dropped] of [
+          ["custom_tracker_update", '{"fields":[{"name":"Coins","value":"10"}]}', [], true],
+          ["context_injection", "Coins matter here.", ["Coins matter here."], false],
+        ] as const) {
+          warnings.length = 0;
+          const agent = {
+            ...makeRegressionAgentConfig({
+              type: "custom-purse",
+              name: "Purse Keeper",
+              isCustomAgent: true,
+              phase: "pre_generation",
+              promptTemplate: "Track the purse.",
+              settings: { resultType, customCapabilities: { edit_trackers: true } },
+            }),
+            provider: makeCapturingProvider(reply).provider,
+            model: "regression-model",
+          } as unknown as ResolvedAgent;
+          const injections = await runPreGenerationAgents([agent], makeRegressionAgentContext());
+          assert.deepEqual(
+            injections.map((injection) => injection.text),
+            injected,
+          );
+          const named = warnings.filter((line) => line.includes("Purse Keeper") && line.includes(resultType));
+          assert.equal(named.length, dropped ? 1 : 0, resultType);
+        }
+      } finally {
+        logger.warn = warn;
+      }
+    },
+  },
+  {
     name: "unused runtime agent sections omit surrounding prompt text",
     run() {
       const tokens = makeRuntimeAgentSectionTokens("knowledge-router", "regression");
@@ -995,7 +1033,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         },
       ];
 
-      clearUnusedRuntimeAgentSectionsForTest(messages, [["knowledge-router", tokens]]);
+      clearUnusedRuntimeAgentSections(messages, [["knowledge-router", tokens]]);
 
       assert.equal(messages.length, 0);
     },
@@ -1005,7 +1043,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
     run() {
       const tokens = makeRuntimeAgentSectionTokens("long-term-memory", "placement");
       const markerMessages = [{ content: tokens.placeholder }];
-      const marked = splitRuntimeHandledAgentInjectionsForTest(
+      const marked = splitRuntimeHandledAgentInjections(
         markerMessages,
         new Map([["long-term-memory", tokens]]),
         [{ agentType: "long-term-memory", text: "MEMORY" }],
@@ -1015,7 +1053,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
       assert.deepEqual(marked.omittedInjections, []);
       assert.equal(markerMessages[0]?.content, "MEMORY");
 
-      const omitted = splitRuntimeHandledAgentInjectionsForTest(
+      const omitted = splitRuntimeHandledAgentInjections(
         [{ content: "preset" }],
         new Map([["long-term-memory", tokens]]),
         [{ agentType: "long-term-memory", text: "MEMORY" }],
@@ -1031,7 +1069,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         { agentType: "long-term-memory", text: "MEMORY" },
         { agentType: "prose-guardian", text: "GUIDANCE" },
       ];
-      const freshFallback = splitRuntimeHandledAgentInjectionsForTest(
+      const freshFallback = splitRuntimeHandledAgentInjections(
         [{ content: "preset" }],
         new Map([["long-term-memory", tokens]]),
         freshContextInjections,
@@ -1039,7 +1077,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
       assert.deepEqual(freshFallback.fallbackInjections, freshContextInjections);
       assert.deepEqual(freshFallback.omittedInjections, []);
 
-      const fallbackForUnmatchedMarker = splitRuntimeHandledAgentInjectionsForTest(
+      const fallbackForUnmatchedMarker = splitRuntimeHandledAgentInjections(
         [{ content: "preset" }],
         new Map([["long-term-memory", tokens]]),
         freshContextInjections,
@@ -1083,7 +1121,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
       assert.match(cachedReplaySource, /unmatchedCachedLongTermMemory/u);
       assert.match(cachedReplaySource, /fallbackInjections\.push/u);
 
-      const fallback = splitRuntimeHandledAgentInjectionsForTest([{ content: "conversation" }], new Map(), [
+      const fallback = splitRuntimeHandledAgentInjections([{ content: "conversation" }], new Map(), [
         { agentType: "long-term-memory", text: "MEMORY" },
       ]);
       assert.equal(fallback.fallbackInjections.length, 1);
@@ -1105,7 +1143,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
   {
     name: "immersive HTML is not a pre-generation runtime injection",
     run() {
-      const eligible = buildRuntimeAgentSectionEligibleTypesForTest({
+      const eligible = buildRuntimeAgentSectionEligibleTypes({
         enableAgents: true,
         activeAgentIds: ["html"],
         chatMode: "roleplay",

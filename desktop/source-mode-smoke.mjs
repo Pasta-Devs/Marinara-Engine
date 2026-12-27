@@ -61,6 +61,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
+import { t } from "./language.mjs";
 import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 import { changesIn } from "./source-changes.mjs";
 import { sha256 } from "./source-copy.mjs";
@@ -679,7 +680,8 @@ sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).webp(
   write(own + 1);
   await until(() => settingsAsks().catch(() => null), "the page is in the app's window again");
   const again = settingsAsks("on");
-  assert.match((await question()).detail, /The copy from before is still in/u);
+  const { detail } = await question();
+  assert.ok(detail.includes(t("desktop.source.copyThere", { folder: copy })), detail);
   await press("Accept");
   assert.deepEqual(await again, { answer: "accepted" });
   assert.ok((await told(NOT_ON)).startsWith(UNREADABLE));

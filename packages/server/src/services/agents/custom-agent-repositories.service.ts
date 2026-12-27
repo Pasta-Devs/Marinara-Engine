@@ -222,10 +222,6 @@ export function parseCustomAgentRepositoryContents(archive: Buffer): CustomAgent
   return { definitions: definitions ?? [], rulesets };
 }
 
-export function parseCustomAgentRepositoryArchive(archive: Buffer): PackagedAgentDefinition[] {
-  return parseCustomAgentRepositoryContents(archive).definitions;
-}
-
 async function fetchRepositorySnapshot(value: string): Promise<RepositorySnapshot> {
   const repository = normalizeCustomAgentRepositoryUrl(value);
   try {

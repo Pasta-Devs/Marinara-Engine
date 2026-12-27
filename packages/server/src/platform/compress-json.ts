@@ -2,6 +2,7 @@ import { IncomingMessage } from "node:http";
 import { promisify } from "node:util";
 import { brotliCompress, brotliCompressSync, constants, gzip, gzipSync } from "node:zlib";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { isAppWindowRequest } from "../middleware/app-window.js";
 import { isApiRequest } from "../utils/api-request.js";
 
 /** Below this a compressed body saves less than the headers cost. */
@@ -14,7 +15,9 @@ const MAX_BYTES = 4 * 1024 * 1024;
 const compressBrotli = promisify(brotliCompress);
 const compressGzip = promisify(gzip);
 
-function acceptedEncoding(header: string | string[] | undefined): "br" | "gzip" | null {
+function acceptedEncoding(req: FastifyRequest): "br" | "gzip" | null {
+  if (isAppWindowRequest(req)) return null;
+  const header = req.headers["accept-encoding"];
   const offered = new Set<string>();
   for (const part of String(header ?? "").split(",")) {
     const [name = "", ...params] = part.trim().toLowerCase().split(";");
@@ -36,7 +39,7 @@ export async function prepareJsonResponse(req: FastifyRequest, reply: FastifyRep
   reply.type("application/json; charset=utf-8");
   if (Buffer.byteLength(payload) <= MAX_BYTES) return payload;
   varyByEncoding(reply);
-  const encoding = acceptedEncoding(req.headers["accept-encoding"]);
+  const encoding = acceptedEncoding(req);
   if (!encoding) return payload;
   const body =
     encoding === "br"
@@ -78,7 +81,7 @@ function compressJson(req: FastifyRequest, reply: FastifyReply, payload: unknown
   const bytes = Buffer.byteLength(payload);
   if (bytes < MIN_BYTES || bytes > MAX_BYTES) return payload;
   varyByEncoding(reply);
-  const encoding = acceptedEncoding(req.headers["accept-encoding"]);
+  const encoding = acceptedEncoding(req);
   if (!encoding) return payload;
   // Quality 4 / level 6: most of the saving at a few ms for a 300 KB body; brotli's default 11 is far slower.
   // Synchronous: about 2 ms for that body, at most ~30-50 ms at MAX_BYTES.

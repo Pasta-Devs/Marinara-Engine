@@ -25,7 +25,7 @@ import { wrapContent } from "../../../packages/server/src/services/prompt/format
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import {
   CHARACTERS_REFERENCE_SHEET,
-  listPromptOverrideKeys,
+  getPromptOverrideDef,
 } from "../../../packages/server/src/services/prompt-overrides/index.js";
 import {
   readPreferredCharacterReferenceImage,
@@ -401,7 +401,7 @@ const cases: RegressionCase[] = [
       });
       assert.deepEqual(missingPersonaSheetAndAvatar, { base64: "persona-sprite-bytes", source: "sprite" });
 
-      assert.equal(listPromptOverrideKeys().includes(CHARACTERS_REFERENCE_SHEET.key), true);
+      assert.ok(getPromptOverrideDef(CHARACTERS_REFERENCE_SHEET.key));
       assert.match(
         CHARACTERS_REFERENCE_SHEET.defaultBuilder({ name: "Mira", appearance: "long brown hair" }),
         /production character design sheet for Mira.*Canonical appearance: long brown hair/u,

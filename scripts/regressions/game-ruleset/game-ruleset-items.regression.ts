@@ -19,7 +19,7 @@
  *   - The FORMAT is not shaped around one game system: both examples carry items, one a pool
  *     system with one coin and binding, the other a summed system with carrying and two families.
  *
- * Slice I2b-2 (#6795), the items a game's inventory reads (`rulesetItemBook`):
+ * The items a game's inventory reads (`rulesetItemBook`, #6795):
  *   - A name is one of the ruleset's items by its label, in any case; an item's id is its catalog
  *     and entry; `stack` is how many one stack holds; `freeform: "refuse"` refuses plain items.
  *   - What an item is reads in the ruleset's own words: category, rarity and tag labels, its stats
@@ -31,7 +31,7 @@
  *     says a name that is one of the ruleset's items becomes that item, only when the ruleset has an
  *     item catalog.
  *
- * Slice I2b-3 (#6801), wearing and carrying:
+ * Wearing and carrying (#6801):
  *   - The book gives each item its weight (its value of the carry stat), its slots and whether it
  *     binds (and is cursed), and the ruleset's slots; each character's carrying and binding limits
  *     are read off their own sheet, a character without one reading a blank sheet.
@@ -644,7 +644,7 @@ try {
     assert.equal(issue(49, inFile, paths, files), null);
   }
 
-  // ── Slice I2b-2: the items a game's inventory reads ──
+  // ── The items a game's inventory reads ──
   {
     const entriesOf = (definition: RulesetDefinition): Record<string, RulesetCatalogEntry[]> =>
       Object.fromEntries(
@@ -850,7 +850,7 @@ try {
     assert.match(bare, /PLAYER INVENTORY: Hand axe$/m);
   }
 
-  // ── Slice I2b-3: wearing and carrying ──
+  // ── Wearing and carrying ──
   {
     const entriesOf = (definition: RulesetDefinition): Record<string, RulesetCatalogEntry[]> =>
       Object.fromEntries(

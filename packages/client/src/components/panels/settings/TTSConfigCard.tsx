@@ -1970,7 +1970,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
         <div className="flex-1" />
 
-        {/* Auto-save status */}
         {saveStatus === "saving" && (
           <span className="flex items-center gap-1 text-[0.6875rem] text-[var(--muted-foreground)]">
             <Spinner size="sm" />

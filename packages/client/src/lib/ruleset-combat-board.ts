@@ -246,7 +246,7 @@ export function rulesetBoardCells(view: DirectedRulesetView, step: RulesetMenuSt
   for (const combatant of view.combatants) {
     if (typeof combatant.x !== "number" || typeof combatant.y !== "number") continue;
     // Sent away (1.236): not on the board at all. One that gave itself up stays where it did, a
-    // prisoner beside its captor (re-test 14).
+    // prisoner beside its captor.
     if (combatant.away && !combatant.surrendered) continue;
     // Every cell they fill (1.194). A creature still up is drawn over one down, and one down over a
     // body, so whoever walks onto a fallen creature's square stays on the board.

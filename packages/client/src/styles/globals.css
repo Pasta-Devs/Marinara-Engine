@@ -2677,7 +2677,7 @@
   .mari-suggestion-chips {
     flex-wrap: nowrap;
     overflow-x: auto;
-    /* G8: room for the focus ring, pulled back so the first chip starts on L0. */
+    /* Room for the focus ring, pulled back so the first chip starts on L0. */
     margin-inline-start: -0.125rem;
     padding-inline: 0.125rem 0.75rem;
     scroll-padding-inline: 0.125rem;
@@ -6257,26 +6257,16 @@ strong {
 }
 
 .mari-shell-panel-motion {
-  transform: translate3d(0, 0, 0);
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
   contain: paint;
 }
 
-.mari-shell-panel-enter-left {
-  transform: translate3d(0, 0, 0);
-}
-
-.mari-shell-panel-enter-right {
-  transform: translate3d(0, 0, 0);
-}
-
 .mari-shell-panel-exit-left {
-  transform: translate3d(-100%, 0, 0);
+  transform: translateX(-100%);
 }
 
 .mari-shell-panel-exit-right {
-  transform: translate3d(100%, 0, 0);
+  transform: translateX(100%);
 }
 
 /* #11698: the chat list keeps running in a closed sidebar and behind another panel, where the sign of a chat that is
@@ -7712,7 +7702,7 @@ strong {
   width: min(100%, var(--mari-roleplay-message-column-width));
 }
 
-/* R14: Mari beside her newest reply stays on screen while it scrolls, like the scrollable avatars. */
+/* Mari beside her newest reply stays on screen while it scrolls, like the scrollable avatars. */
 [data-chat-mode="roleplay"] .mari-scrollable-roleplay-avatar,
 .mari-answer__sprite > * {
   position: sticky;
@@ -8550,7 +8540,7 @@ html[data-mari-ios-webkit] {
     order: 11;
   }
 
-  /* With a docked button, the bar's buttons drop from 3.5rem to the 44 px touch minimum (UX-16) and the
+  /* With a docked button, the bar's buttons drop from 3.5rem to the 44 px touch minimum and the
      gap narrows, so Chat Settings sits close to the menu and World State gets the room in between. */
   .mari-topbar:has([data-component^="TopBar.Dock."]:not(:empty)) {
     column-gap: 0.125rem;
@@ -8795,7 +8785,7 @@ html[data-mari-ios-webkit] {
   .mari-topbar-action {
     flex: 0 0 auto;
     width: 3.5rem !important;
-    /* UX-16: 2.6rem is 44 px at the 17 px root, the minimum touch target. */
+    /* 2.6rem is 44 px at the 17 px root, the minimum touch target. */
     height: 2.6rem !important;
     padding: 0 !important;
   }

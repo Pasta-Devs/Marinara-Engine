@@ -1,9 +1,9 @@
 // #7098: the input-box Connections menu shows the chosen connection's models. Lists are saved on the
 // connection, so reopening (even after a reload) does not ask the provider again; Refresh does. Models
 // can be starred, typed by ID, and changed from Chat Settings → Connection too.
-// Connections redesign (decisions 25/26): a catalog pick in the menu applies to this chat only and saves no Model;
+// Connections redesign: a catalog pick in the menu applies to this chat only and saves no Model;
 // it never edits a saved Model. The toast offers Undo and "Make it my Main model"; Recent lists this chat's last
-// two choices; the star saves a model and keeps it on top (decision 27); "Use default" follows the Main model again.
+// two choices; the star saves a model and keeps it on top; "Use default" follows the Main model again.
 // Chat Settings → Connection works the same way.
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { createServer } from "node:http";

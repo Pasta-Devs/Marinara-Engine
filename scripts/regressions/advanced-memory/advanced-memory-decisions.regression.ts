@@ -176,7 +176,7 @@ try {
   await memory.initialize(chat.id);
   assert(requests.some((request) => request.kind === "summary" && request.body.model === "summary"));
   assert(!requests.some((request) => request.kind === "classify"), "Jev handles historical boundaries");
-  // Mari reversed "decision mode needs no archive embeddings" (#7699): the Decision shortlist ranks by meaning too,
+  // The Decision shortlist ranks by meaning (#7699),
   // so archiving in Decision mode embeds what it writes.
   assert(
     requests.some((request) => request.kind === "embedding"),

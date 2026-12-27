@@ -94,6 +94,24 @@ export function isTrackerRowsUpdate(value: unknown): value is { updates?: unknow
   );
 }
 
+/** A reply's rows, each passed through `map`: a whole list, or the `updates` of an incremental reply. */
+export function mapTrackerReplyRows(value: unknown, map: (row: unknown) => unknown): unknown {
+  if (Array.isArray(value)) return value.map(map);
+  if (isTrackerRowsUpdate(value) && Array.isArray(value.updates)) return { ...value, updates: value.updates.map(map) };
+  return value;
+}
+
+/** The row with only the properties a reply may set: never a lock, nor anything the row does not have (#11760). */
+export function pickTrackerReplyFields(row: unknown, fields: readonly string[]): unknown {
+  if (!isJsonRecord(row)) return row;
+  return Object.fromEntries(Object.entries(row).filter(([key]) => fields.includes(key)));
+}
+
+/** A free-text value from a reply: models write a bare number for "10", which is saved as its text (#11762). */
+export function trackerReplyText(value: unknown): unknown {
+  return typeof value === "number" && Number.isFinite(value) ? String(value) : value;
+}
+
 /** Persona bar names preserve internal whitespace; matching ignores only outer whitespace and case. */
 export function personaStatComparableName(value: unknown): string {
   return typeof value === "string" ? value.trim().toLowerCase() : "";

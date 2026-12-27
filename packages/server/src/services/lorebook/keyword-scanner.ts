@@ -641,7 +641,6 @@ export function scanForActivatedEntries(
     const matchedCurrentContext =
       latestUserText.length > 0 ? testPrimaryKeys(entry.keys, latestUserText, matchOptions).matched : false;
 
-    // Test secondary keys (selective mode)
     if (entry.selective && entry.secondaryKeys.length > 0) {
       if (!testSecondaryKeys(entry.secondaryKeys, entryScanText, entry.selectiveLogic, matchOptions)) {
         tryDecisionTrigger();

@@ -669,7 +669,7 @@ try {
         assert.equal(existsSync(join(dataDir, "gallery", "personas", owner.id)), false);
         assert.equal(existsSync(modelDir), false);
         assert.equal(existsSync(avatar), false);
-        // The uploaded-video folder and its manifest go with the persona (#10015 pre-D4c).
+        // The uploaded-video folder and its manifest go with the persona (#10015).
         assert.equal(existsSync(videoFile), false);
         assert.equal(existsSync(videoDir), false);
         await assertGroup(await requestJson("GET", `${groups}/${group.id}`), "Delete party", "", [survivor.id]);

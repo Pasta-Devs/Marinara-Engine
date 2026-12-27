@@ -324,7 +324,7 @@ assert.equal(
 
 // ── 7. The editor never shows unreadable onboarding as empty defaults ──
 // If it did, the next edit would replace the author's data (#7308 review).
-// The tab lives in CharacterOnboardingTab.tsx and the save guard in the editor screen (#10015 D4d-2b): read both.
+// The tab lives in CharacterOnboardingTab.tsx and the save guard in the editor screen (#10015): read both.
 const editorSource = [
   "characters/CharacterOnboardingTab.tsx",
   "cards/CardEditorScreen.tsx",

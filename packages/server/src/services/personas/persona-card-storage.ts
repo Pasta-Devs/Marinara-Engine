@@ -1,4 +1,5 @@
 import {
+  projectPersona,
   cardFromPersona,
   completePersonaRow,
   flatPersonaRowFromCard,
@@ -6,7 +7,6 @@ import {
   type PersonaFlatRow,
 } from "@marinara-engine/shared";
 import type { PersonaCardWrite } from "../storage/characters.storage.js";
-import { projectPersona } from "./persona-projector.js";
 
 export { completePersonaRow };
 

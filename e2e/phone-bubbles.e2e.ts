@@ -1,4 +1,4 @@
-// #7034 step 6: on phones, Chat Settings opens from its button in the chat, and popped-out drawers, the chat's controls
+// #7034: on phones, Chat Settings opens from its button in the chat, and popped-out drawers, the chat's controls
 // share a movable Chat tools menu; tracker buttons remain separate. Each tool opens as a sheet. On a computer,
 // package toolbars and Beholder become control windows, and a dot shows while agents run.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";

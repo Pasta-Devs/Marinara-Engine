@@ -278,8 +278,7 @@ const unitCases = [
   {
     name: "with a Memory Recall marker, the fit is measured with the memories in the marker, not beside it",
     async run() {
-      const { MEMORY_RECALL_SLOT_TOKEN } =
-        await import("../../../packages/server/src/services/prompt/memory-recall-slot.js");
+      const { memoryRecallSlot } = await import("../../../packages/server/src/services/prompt/prompt-slot.js");
       // The same chat with and without a marker message must keep the same history at every limit: the marker is
       // replaced by the block, so it takes no room of its own.
       const differences: string[] = [];
@@ -287,13 +286,13 @@ const unitCases = [
         const kept: number[] = [];
         for (const marker of [false, true]) {
           const fixture = await windowFixture(20, 800, { chunkSize: 5 * 800 });
-          if (marker) fixture.prompt.splice(1, 0, { role: "system", content: MEMORY_RECALL_SLOT_TOKEN });
+          if (marker) fixture.prompt.splice(1, 0, { role: "system", content: memoryRecallSlot.token });
           const fit = charFit(50 + 15 * 800 + slack);
           await recallInto(fixture, fit);
           kept.push(fixture.prompt.filter((message) => message.contextKind === "history").length);
           if (marker) {
             assert.ok(fixture.prompt[1]!.content.includes("recalled fragments"), "the memories fill the marker");
-            assert.ok(!fixture.prompt.some((message) => message.content.includes(MEMORY_RECALL_SLOT_TOKEN)));
+            assert.ok(!fixture.prompt.some((message) => message.content.includes(memoryRecallSlot.token)));
           }
         }
         if (kept[0] !== kept[1]) differences.push(`slack ${slack}: ${kept[0]} without, ${kept[1]} with the marker`);
