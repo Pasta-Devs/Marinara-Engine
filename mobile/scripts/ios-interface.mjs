@@ -11,27 +11,9 @@
 // microphone, the status bar, other sites, a picture of the screen) runs on the simulator alone.
 //
 // It opens the interface through the app's test driver (InterfaceDriver.swift) and drives the client in it; a stand-in
-// provider on this machine answers the core's model calls (interface-cases.mjs, shared with Android's check). The checks
-// come in this order:
-// - the first start on empty files, a cold start with data and a warm one: the time to Home, and how long the client's
-//   first API requests waited;
-// - in the client: a picture that goes up as an avatar, one that goes up in a multipart form, a chat whose reply streams in;
-// - a reply's pieces as they reach the page; two replies at once with other requests between; custom tools that run a
-//   script (script-cases.mjs), off until their switch is on: one for each way a script ends; 100 requests at once;
-//   20 MiB up and down; long answers read slowly, compared byte for byte; the last piece of an answer and of a body alone
-//   after a pause, many times; every kind of body; a range; an abort; an upload that the core answers before its end, a file
-//   that went away, and replies the page leaves unread;
-// - files saved: the client's backup (its link works once), a link with a download name, and a file the page made;
-// - cookies across a restart;
-// - the guards: other hosts, one by one, and frames of every kind, with the app's rule for them and without it;
-// - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
-//   a save that the storage refuses, a lorebook entry's use right before the core closes, a page that loses its link to the
-//   app as the core closes, and the third end of the core in two minutes;
-// - on a simulator: a reply that runs while the app goes to the background and back, replies of 10 seconds to 3 minutes and
-//   three in a row that go on there, an idle app that iOS stops there, the microphone, another site;
-// - at Home with nothing happening: memory, and the processor time of a minute;
-// - on a simulator, last: the way a person starts this phone's Engine, by the connect screen's button and by a later launch,
-//   timed, and once with the frames' rule refused. ThisPhoneTests.swift checks the choice itself.
+// provider on this machine answers the core's model calls (interface-cases.mjs, shared with Android's check).
+// mobile/README.md, "Testing the interface on the iPhone", describes the checks. The start by the connect screen's
+// button comes last; ThisPhoneTests.swift checks the choice itself.
 //
 // The numbers come from a simulator, or a Mac: they compare runs with each other, not an iPhone's speed. It prints a line
 // a check and writes ios-interface.json, the app's log and screenshots to --out.

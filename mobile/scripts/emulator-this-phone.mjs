@@ -7,28 +7,9 @@
 //
 // --engine: an Engine on this machine that needs no login (see emulator-smoke.mjs), for the other choice.
 // --release: the release build, signed with any key so that the emulator installs it. Without it that part is left out.
-// It checks, in this order:
-// - a fresh install shows the start button alone and starts nothing; the small text under it opens the connect box in its
-//   place, with the keyboard, and Back and the box's own button close it; TalkBack's tree names what shows, and no more;
-//   at 360 dp nothing scrolls, in portrait and landscape, with the keyboard open;
-// - a tap on the button: the Engine's Home, and Home again after the app was killed, without the button;
-// - the connect box's Scan: Android asks for the camera then and only once, and the box says how to allow it after a no;
-//   with the camera allowed there is a picture, and leaving the app stops it; an Engine's page gets no camera even then,
-//   and its field for a new photo opens Android's picker with the camera refused as well as allowed;
-// - TalkBack's tree holds the whole connect box each time that Change server opens it after a page with much text, and
-//   Back closes a box that Change server opened over an open one;
-// - Settings > Advanced in the phone's Engine leads to the connect box, and from the Engine on this machine to the start
-//   button: only by a tap, not from a script, another address or a frame, and a draft just typed is still there after;
-//   the User-Agent holds the app's name;
-// - the Engine on this machine: the phone's Engine stops, and neither that Engine's page nor a frame of the app's own
-//   page inside it can start it again; the next launch opens that Engine;
-// - the app's notifications from that Engine's page: the client's switch has Android ask, a no is named there and not
-//   asked again, and after a yes in Android's settings a reply that ends behind Home gets one;
-// - back to the phone; the renderer ended three times in a row; a start that fails, then the other Engine and back; a
-//   WebView that is too old;
-// - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. Its core's
-//   channels go over sockets (CoreSockets.java). It has no driver. The emulator's Android opens every app's web views to
-//   DevTools; a phone's keeps a release build's shut.
+// mobile/README.md, "Testing the choice", describes the checks. The emulator's Android opens every app's web views to
+// DevTools, the release build's too; a phone's keeps a release build's shut.
+//
 // The times come from an emulator on a PC processor: they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes this-phone.json, the pages' console and screenshots to --out, and after a failure
 // the whole tree that TalkBack gets, beside the screenshot (this-phone-failed-<n>.xml).
