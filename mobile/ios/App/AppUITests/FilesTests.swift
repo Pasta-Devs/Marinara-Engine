@@ -532,8 +532,11 @@ final class FilesTests: QCTestCase {
         XCTAssertTrue(cell.isEnabled, "\(file) can be picked")
         if several {
             let open = app.buttons["Open"].firstMatch
-            try tap(cell, until: "\(file) selected") { cell.isSelected }
-            try tap(open, until: "the file picker to close") { try dialog() == "" }
+            // The picker can open without its selection turned on. The tap then picks the file and closes the picker.
+            try tap(cell, until: "\(file) selected or picked") { try dialog() == "" || (cell.exists && cell.isSelected) }
+            if try dialog() != "" {
+                try tap(open, until: "the file picker to close") { try dialog() == "" }
+            }
         } else {
             try tap(cell, until: "the file picker to close") { try dialog() == "" }
         }
