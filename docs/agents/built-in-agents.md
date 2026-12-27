@@ -38,7 +38,7 @@ Adds the optional local Noodle public timeline in its own **Home** tab. It does 
 
 ### Slurp
 
-A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, buy, comment and message. By default it is tuned for adult content. It is all pretend: prices are fictional and no real payments happen.
+A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, buy, comment and message. By default it is tuned for adult content. Everything is simulated: prices are fictional and no real payments happen.
 
 - **Integration**: App in its own **Slurp** tab in **Home**.
 - **Where it works**: Home.
@@ -47,7 +47,7 @@ A private social app for your characters. Turn characters and personas into Crea
 
 ### Gacha Forge
 
-A gacha game built from a world you describe: banners to pull on, a cast the model writes and paints, story chapters told by a visual-novel narrator, and battles, gear and events. Your lorebooks can feed the world, but a hand-written scenario is enough.
+A gacha game built from a world you describe. It has banners you can pull from, a cast that the model writes and illustrates, story chapters told by a visual-novel narrator, battles, gear and events. Your lorebooks can supply details about the world, but a hand-written scenario is enough.
 
 - **Integration**: App in its own **Gacha Forge** tab in **Home**.
 - **Where it works**: Home.
@@ -56,7 +56,7 @@ A gacha game built from a world you describe: banners to pull on, a cast the mod
 
 ### Modern Life Sim
 
-A life simulation. You live in a small town on a clock, with a job to keep, bills to pay, and energy and hunger to look after. The people around you come from your character cards, and a visual-novel narrator tells the scenes that matter.
+A life simulation. You live in a small town on a clock, with a job to keep, bills to pay, and energy and hunger to manage. The people around you come from your character cards, and a visual-novel narrator narrates the important scenes.
 
 - **Integration**: App in its own **Life Sim** tab in **Home**.
 - **Where it works**: Home.
@@ -85,7 +85,7 @@ A single-player otome game made from your characters. Love interests remember wh
 
 ### Saucelings
 
-A virtual pet in **Home → Saucelings** and on Home widgets. Choose one of your characters as caretaker to feed, play with, and cuddle a pet on their own schedule while you cover the gaps they miss.
+A virtual pet in **Home → Saucelings** and on Home widgets. Choose one of your characters as caretaker to feed, play with and cuddle a pet on the character's own schedule. You look after the pet when the caretaker does not.
 
 - **Integration**: App in its own **Saucelings** tab and Home widgets in **Home**.
 - **Where it works**: Home.
@@ -103,7 +103,7 @@ Rewrites the latest reply to remove banned words and repetition without changing
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Banned Words** (default `ozone`), **Prefer In Writing** and **Remove From Writing** text boxes. **Hold message until rewrite** (on by default) hides the reply until the cleanup finishes. Without it, the raw reply shows first and is swapped afterward.
+- **Key settings**: **Banned Words** (default `ozone`), **Prefer In Writing** and **Remove From Writing** text boxes. **Hold message until rewrite** (on by default) hides the reply until the cleanup finishes. When it is off, the original reply shows first and is replaced with the cleaned-up version afterward.
 
 ### Continuity Checker
 
@@ -124,7 +124,7 @@ Watches how a character changes during play and suggests edits to that character
 
 ### Narrative Director
 
-Creates a one-time nudge for the story when you ask for it. When this agent is active in a Roleplay chat, a **Push Story** button appears. Click it to arm the next reply, which then advances the plot or adds a surprise.
+Creates a one-time nudge for the story when you ask for it. When this agent is active in a Roleplay chat, a **Push Story** button appears. Click it to apply a push to the next reply, which then advances the plot or adds a surprise.
 
 - **Phase**: Pre-Generation.
 - **Where it works**: Roleplay only.
@@ -132,7 +132,7 @@ Creates a one-time nudge for the story when you ask for it. When this agent is a
 
 ### Knowledge Retrieval
 
-Scans the lorebooks you pick, and any files you upload, before the reply. It summarizes the parts that matter and adds that summary to the prompt. A lorebook is a set of background facts about your world. This is a light search and needs no separate database.
+Scans the lorebooks you pick, and any files you upload, before the reply. It summarizes the parts that matter and adds that summary to the prompt. A lorebook is a set of background facts about your world. This is a lightweight search and needs no separate database.
 
 - **Phase**: Pre-Generation.
 - **Where it works**: Roleplay.
@@ -186,24 +186,24 @@ Picks the best background for the current scene from your uploaded backgrounds. 
 
 Tracks the characters present, with their mood, actions, appearance, outfit, thoughts and per-character stats such as HP. It can also create portraits for new characters that have none.
 
-A card that describes several people, such as a scenario card with a cast, can be tracked per person. Mark each person in the card text with a `[CHARACTER: Name]` header or a `Name:` field. Each member keeps their own name, mood, outfit, thoughts and portrait. They do not share the card's portrait. An old entry named after the card stays until the tracker reports an individual member to replace it. Manually added characters keep their manual identity.
+A card that describes several people, such as a scenario card with a cast, can be tracked per person. Mark each person in the card text with a `[CHARACTER: Name]` header or a `Name:` field. Each member keeps their own name, mood, outfit, thoughts and portrait. They do not share the card's portrait. If an older tracker entry is named after the card, it stays until the tracker reports an individual member that replaces it. Manually added characters keep their manual identity.
 
 When a character returns after leaving the scene, the tracker reuses their latest saved stats and custom fields. Characters backed by cards also get their configured RPG pools and attributes. In a Merged Roleplay group, present characters can also set which character cards are active for the next reply. See [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only).
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default) and an optional **Auto-Generate NPC Avatars** setting with its own image connection picker. **Include the outfit in portraits** is on by default. Turn it off to draw portraits from the look alone. **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets the tracker switch a chat character to the matching outfit or form from their card's wardrobe when the story changes their clothes or transforms them, or take it off again, so their sprites follow (see [Let the Character Tracker change outfits](../characters/wardrobe.md#let-the-character-tracker-change-outfits)). Its **Wardrobe instruction** is added after the tracker's prompt and can be edited. A custom agent that returns Character Tracker results and may edit trackers has the same setting. **Character fields** has a switch for **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts** and **Stats**, all on by default. A field you turn off is left out of the tracker's prompt, the character cards, the Game Mode party cards and the tracker state sent to chat, agent and custom tool prompts, in every chat (Storyboard still reads saved values). Values saved before stay and come back when you turn the field on again. New NPC portraits are drawn from the **Look**, so keep it on if you use **Auto-Generate NPC Avatars**. **Default custom fields** takes one name per line. Characters the tracker adds from then on get these custom fields, and the tracker is asked to fill them in the update that adds them. Characters it already tracks keep the fields they have.
+- **Key settings**: **Add as Prompt Section** (on by default) and an optional **Auto-Generate NPC Avatars** setting with its own image connection picker. **Include the outfit in portraits** is on by default. Turn it off to draw portraits from the character's **Look** alone. **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets the tracker switch a chat character to the matching outfit or form from their card's wardrobe when the story changes their clothes or transforms them, or take it off again, so their sprites change to match (see [Let the Character Tracker change outfits](../characters/wardrobe.md#let-the-character-tracker-change-outfits)). Its **Wardrobe instruction** is added after the tracker's prompt and can be edited. A custom agent that returns Character Tracker results and may edit trackers has the same setting. **Character fields** has a switch for **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts** and **Stats**, all on by default. A field you turn off is left out of the tracker's prompt, the character cards, the Game Mode party cards and the tracker state sent to chat, agent and custom tool prompts, in every chat (Storyboard still reads saved values). Values saved before stay and come back when you turn the field on again. New NPC portraits are drawn from the **Look**, so keep it on if you use **Auto-Generate NPC Avatars**. **Default custom fields** takes one name per line. Characters the tracker adds from then on get these custom fields, and the tracker is asked to fill them in the update that adds them. Characters it already tracks keep the fields they have.
 
 ### Beholder
 
-Tracks each character's clothing by body slot, held items, wounds, missing body parts, explicitly bare slots and non-human species. Its latest validated snapshot appears in Beholder's drawer in Roleplay **Chat settings**. It goes to Beholder's next tracking call and to the next main reply.
+Tracks each character's clothing by body slot, held items, wounds, missing body parts, explicitly bare slots and non-human species. Its latest validated snapshot appears in Beholder's drawer in Roleplay **Chat settings**. Marinara sends that snapshot with Beholder's next tracking call and the next main reply.
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay only.
 - **Key settings**: add it under **Chat settings → Agents → Trackers**, then open **Configure Beholder** to choose its connection, model, prompt, context and output limits. **Add as Prompt Section** is on by default.
 - **Prompt template**: pick the template that matches the model behind Beholder's connection. Marinara cannot detect the model, so this is a manual choice. A wrong choice is not fatal but gives worse results.
   - **SOTA model — one prompt** (default): one call covering every tracked field. Use a strong general model.
-  - **Beholder local model — five passes**: five narrow calls, one per tracked lane, for the purpose-trained [Beholder](https://huggingface.co/GetBeholder/Beholder-GGUF) extractor served on your computer (for example `Beholder-Q8_0.gguf` behind koboldcpp or llama.cpp). That model answers one lane at a time, so the single-prompt template returns partial state. It runs offline at no cost.
+  - **Beholder local model — five passes**: five narrow calls, one per tracked category, for the purpose-trained [Beholder](https://huggingface.co/GetBeholder/Beholder-GGUF) extractor served on your computer (for example `Beholder-Q8_0.gguf` behind koboldcpp or llama.cpp). That model answers one category at a time, so the single-prompt template returns partial state. It runs offline at no cost.
 - **Origin**: adapted from [GetBeholder/Beholder-ME](https://github.com/GetBeholder/Beholder-ME), licensed AGPL-3.0-only. The official package does not load the old extension's DOM, polling or local-storage runtime.
 
 ### Persona Stats
@@ -252,19 +252,19 @@ Keeps an editable relationship web for the character cards in a Roleplay group c
 
 ### Memory Nag
 
-Keeps a short, editable memory vault for each Roleplay chat. It scans the chat in batches, sorts memories by current and past participants, and moves settled memories to a restorable Resolved list. A memory can keep a short dialogue line word for word when the exact wording matters.
+Keeps a short, editable memory vault for each Roleplay chat. It scans the chat in batches, sorts memories by current and past participants, and moves settled memories to a Resolved list, where you can restore them. A memory can keep a short dialogue line word for word when the exact wording matters.
 
-After each reply, word matching hands the tracker only the most relevant active memories. The tracker decides whether the scene calls for a nag and can pick only from those memories. It cannot create a new memory during recall.
+After each reply, Marinara uses word matching to give the tracker only the most relevant active memories. The tracker decides whether the scene calls for a nag (a reminder) and can pick only from those memories. It cannot create a new memory during recall.
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay only.
 - **Key settings**: **Vault sca connection** (default: the Agent connection), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) and **Maximum memories injected** (3). Use **Scan chat** for the first backfill and **Open vault** to search, add, edit, resolve, restore or delete memories.
-- **Prompt placement**: without a preset marker, chosen nags enter the next reply inside `<context><memory_nags>…</memory_nags></context>`. Add a Memory Nag Agent section to place them yourself.
-- **Data**: the vault belongs to one chat and stays if the package is turned off or uninstalled. Deleting a memory is permanent and always asks first.
+- **Prompt placement**: without a preset marker, the chosen nags are added to the next reply's prompt inside `<context><memory_nags>…</memory_nags></context>`. Add a Memory Nag Agent section to place them yourself.
+- **Data**: the vault belongs to one chat and is kept if the package is turned off or uninstalled. Deleting a memory is permanent and always asks first.
 
 ### World Maps
 
-Adds nested locations and spatial links to a story. You author regions, areas, rooms and connections, move between locations, and the current position adds spatial context to generation. Game Mode also gets a world-map view.
+Adds nested locations and spatial links to a story. You author regions, areas, rooms and connections, move between locations, and your current location is added to the prompt as context. Game Mode also gets a world-map view.
 
 - **Integration**: Feature package with map UI and chat context instead of a generation-phase agent.
 - **Where it works**: Roleplay and Game.
@@ -308,7 +308,7 @@ Creates and updates lorebook entries from important facts in your chat, so your 
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay. In Game Mode, a session-end variant called **Game Session Keeper** does the same job.
-- **Key settings**: runs once every 8 user and assistant messages by default. **Target lorebook** chooses where entries go, with an auto-select option. Advanced prompts can return a writable lorebook name or an alias such as `world`, `npc`, `scene` or `player`. Missing alias destinations are created and linked to the chat. With no destination, the single-lorebook behavior stays.
+- **Key settings**: runs once every 8 user and assistant messages by default. **Target lorebook** chooses where entries go, with an auto-select option. Advanced prompts can return a writable lorebook name or an alias such as `world`, `npc`, `scene` or `player`. Missing alias destinations are created and linked to the chat. If no destination is named, Lorebook Keeper writes to a single lorebook as before.
 - **Leave stored messages out of Chat History** (on the chat's Lorebook Keeper card): messages up to the Keeper's last successful run leave Chat History, keeping the newest few (10 by default). They stay in the chat, and their facts reach the prompt through the lorebook. With **Drop old messages in steps** on, they leave a whole step at a time.
 - **Run with summaries** (on the chat's Lorebook Keeper card): with automatic summaries on, the Keeper runs on the same reply as each summary instead of on its own count. Its new entries, and the messages it leaves out of Chat History, then change the prompt on the summary turn, so prompt caching breaks once instead of twice. With automatic summaries off, it runs on its own count.
 
@@ -350,11 +350,11 @@ Adds clickable "What will you do?" choice buttons after each reply, for a choose
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Edit** to rewrite the choices and **Re-roll** to generate new ones. **Guided** opens a window where you type what the new choices should do, then re-rolls them to follow it. Turn on **Add CYOA choices to the message box instead of sending them** in **Settings → Chatting → Message box** to have clicked choices go into your message box.
+- **Key settings**: **Edit** to rewrite the choices and **Re-roll** to generate new ones. **Guided** opens a window where you type what the new choices should do, then generates new choices that follow your instructions. Turn on **Add CYOA choices to the message box instead of sending them** in **Settings → Chatting → Message box** to have clicked choices go into your message box.
 
 ### Storyboard
 
-Plans still or animated storyboards from finished Roleplay exchanges and Game narration. Separate planning and provider-aware formatting keep the story order, character identity and chosen style across keyframes and videos.
+Plans still or animated storyboards from finished Roleplay exchanges and Game narration. Separate planning steps and formatting suited to each provider keep the story order, character identity and chosen style across keyframes and videos.
 
 - **Integration**: Agent package; Game and Roleplay use its prompt templates and settings through the Engine's Storyboard integration.
 - **Where it works**: Roleplay and Game.

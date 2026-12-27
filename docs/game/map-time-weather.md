@@ -47,7 +47,7 @@ The day and time control sits at the top of the map panel. It shows **Day** and 
 3. Pick a time of day: **Dawn**, **Morning**, **Afternoon**, **Evening**, **Night** or **Midnight**.
 4. Click away or press <kbd>Enter</kbd> to save.
 
-This is a manual override, apart from the automatic clock. The clock may also show **Noon** on its own, but Noon is not a manual choice.
+This is a manual override, separate from the automatic clock. The clock may also show **Noon** on its own, but Noon is not a manual choice.
 
 ## How time passes
 
@@ -88,7 +88,7 @@ To see weather on screen, turn on **Settings → Appearance → Weather effects*
 
 The game keeps a hidden party morale score from 0 to 100. It has five levels, lowest to highest: Broken, Low, Steady, High and Inspired.
 
-Morale rises when you win a fight, complete a quest or find treasure. It falls when you lose a fight, fail a quest or lose an ally. Over time it drifts back toward the middle. It is not shown as a number. It colors how the GM describes your party's mood. It does not change your dice rolls.
+Morale rises when you win a fight, complete a quest or find treasure. It falls when you lose a fight, fail a quest or lose an ally. Over time it drifts back toward the middle. It is not shown as a number. Morale affects how the GM describes your party's mood. It does not change your dice rolls.
 
 ## Related guides
 

@@ -89,14 +89,14 @@ A card's or persona's **Negative tags** reach the prompt writer the same way. It
 
 **Send avatar references** sends character and persona avatars, or their sprites, to the image service as reference images, so the model can copy a face or outfit. Not every service accepts them. In a Roleplay chat it is a list like **Attach card appearance**. With videos included, a clip whose **First frame** is **Prompt only** starts from the character's avatar or sprite, and the choice reads **Prompt only (avatar from Send avatar references)**.
 
-With **Send avatar references** on for images, **Reference pictures go to** picks who gets them:
+With **Send avatar references** on for images, **Reference pictures go to** sets who receives the reference pictures:
 
 - **Automatic** (default): the image model when its connection takes reference pictures, otherwise the prompt writer.
-- **Image model**: only the image model. A connection that can't take them gets none.
+- **Image model**: only the image model. If the connection can't accept reference pictures, none are sent.
 - **Prompt writer**: only the Illustrator's prompt writer, which looks at them and describes what it sees in the image prompt.
 - **Both**: the image model and the prompt writer.
 
-The prompt writer is the way around image models that drop reference pictures, such as NovelAI V5. It needs a writer model that reads images. If the writer refuses them, its request is sent again without the pictures, and that writer gets none until the server restarts. A writer whose connection is marked as not reading images gets none. Sending pictures to the writer costs tokens on every run. Up to four pictures go: the cards named in `[illustrate: characters="…"]`, or else the chat's active characters and persona, then the pictures of their worn [wardrobe](../characters/wardrobe.md#reference-pictures) items, then the pictures of active lorebook entries. **What to carry over from the pictures** says what the writer copies, such as only the look and not the art style. A Roleplay chat can set its own **Reference pictures go to** under **Send avatar references**.
+Use the prompt writer option for image models that ignore reference pictures, such as NovelAI V5. It needs a writer model that reads images. If the writer refuses them, its request is sent again without the pictures, and that writer gets none until the server restarts. A writer whose connection is marked as not reading images gets none. Sending pictures to the writer costs tokens on every run. Up to four pictures go: the cards named in `[illustrate: characters="…"]`, or else the chat's active characters and persona, then the pictures of their worn [wardrobe](../characters/wardrobe.md#reference-pictures) items, then the pictures of active lorebook entries. In **What to carry over from the pictures**, you say what the writer should copy, such as only the character's appearance and not the art style. A Roleplay chat can set its own **Reference pictures go to** under **Send avatar references**.
 
 In a Roleplay chat, the pictures in a lorebook entry's **Reference images** go to the image model too, when the entry is active for the reply. Use them for a costume, a prop or a room the picture should match. No setting turns them on. Only an image service that accepts reference pictures gets them. Stability AI, Arli AI, SD Web UI and Draw Things get none, because they would start the picture from the entry's picture. With **Send avatar references** on, they follow **Reference pictures go to** like the avatars: **Prompt writer** sends them to the writer instead, after the cast's pictures. They come after the [World Maps](../agents/hierarchical-maps.md) **Location reference image** and the avatars, with no more than six pictures in all. An entry with **Position** set to **Outlet** sends its pictures only when its Outlet is used, and never from the Gallery's **Illustrate** button.
 
@@ -115,7 +115,7 @@ To make a picture now, open **Chat settings**, expand **Gallery** and click **Il
 In a Roleplay chat, **Chat settings → Agents → Illustrator** has an **Illustrator makes** setting.
 
 - **Pictures** (default): pictures only.
-- **Pictures and clips**: Illustrator may also turn a new picture into a short clip when motion is the point, such as action, a chase or something breaking. This includes pictures the storyteller asks for with `[illustrate]`. It writes the motion itself, following the video model's **Video prompting instructions**. The picture shows first, and the clip joins the same message when ready.
+- **Pictures and clips**: Illustrator may also turn a new picture into a short clip when motion is the point, such as action, a chase or something breaking. This includes pictures the storyteller asks for with `[illustrate]`. Illustrator writes the description of the motion, following the video model's **Video prompting instructions**. The picture shows first, and Marinara adds the clip to the same message when the clip is ready.
 - **Clips only**: wherever Illustrator would show a picture, it shows a short clip. The picture it draws becomes the clip's starting frame and goes to the Gallery, not the reply. If the clip fails, the picture is shown.
 
 Clips use the video model under **Scene videos**, and each clip is a video request. With no working video model, Illustrator makes pictures even with **Clips only**. Custom agents that make images follow the same setting. See [Scene Video Generation](scene-video.md).
@@ -124,7 +124,7 @@ Clips use the video model under **Scene videos**, and each clip is a video reque
 
 - With **Clips only**, every run is a clip, the **Video Run Interval** sets how often Illustrator runs, and **Image Run Interval** is hidden.
 - A chat with no value uses the **Video Run Interval** on the **Open setup** screen, or 5.
-- **0**: no clips on its own, including for `[illustrate]` pictures, which get their picture instead.
+- **0**: Illustrator makes no clips automatically. This includes `[illustrate]` requests, which get a picture instead.
 - A reply gets at most **Videos per reply** clips (**Settings → Media → Video generation**).
 - You can still animate a picture from the Gallery. With **Clips only**, a message's **Illustrate** button makes a clip.
 - A swipe of a reply that got a clip counts as a new reply and can get its own clip. The earlier swipe keeps its clip.
@@ -132,7 +132,7 @@ Clips use the video model under **Scene videos**, and each clip is a video reque
 **First frame**, in the same section, sets what every Roleplay clip starts from: Illustrator's clips, `/video` and the Gallery's **Video** button. The choices are a new Illustrator picture, the named character's avatar or sprite, the picture with the avatar as fallback, or no picture. Conversation video messages use the same setting.
 
 - **Clips only** with the avatar or no picture: no picture is drawn. The clip comes from Illustrator's scene and motion.
-- **Pictures and clips**: the picture still shows, and only the clip starts from the avatar or nothing.
+- **Pictures and clips**: the picture still shows. Only the clip starts from the avatar, or from no picture.
 - No first frame chosen: a clip never draws a picture just for itself. **Pictures and clips** animates the picture Illustrator just made. **Clips only**, `/video` and **Video** make the clip from the scene alone.
 
 A clip with no picture of its own describes everyone it names, including your persona. The avatar first frame starts from whoever is named first.
@@ -154,9 +154,9 @@ All three are off by default. See [Backgrounds Made by Illustrator](scene-backgr
 
 With a built-in [decision model that reads pictures](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen or Winnow), the Illustrator card offers three more settings. All are off by default, and greyed out with an ⓘ without such a model.
 
-- **Picture check** looks at each new picture, weather version and selfie, and checks that it shows what was asked. A selfie is also compared with the character's avatar. **Make another if it doesn't match** draws once more after a miss. **Always make two, keep the better** draws two and keeps the better one. Each extra picture is another image generation.
+- **Picture check** looks at each new picture, weather version and selfie, and checks that it shows what was asked. A selfie is also compared with the character's avatar. **Make another if it doesn't match** draws the picture once more if it does not pass the check. **Always make two, keep the better** draws two and keeps the better one. Each extra picture is another image generation.
 - **Also check** (under **Picture check**) adds your own checks, one per line, up to 6, such as `Kaelen has short red hair`. Start a line with `not:` for something the picture must not show, such as `not: The picture has writing or a watermark`.
-- **Skip a picture the newest one already shows** compares the newest picture in the chat with what is about to be drawn, and skips a repeat. Pictures you ask for are always made.
+- **Skip a picture the newest one already shows** compares the newest picture in the chat with what is about to be drawn, and does not draw the new picture if it would repeat the newest one. Pictures you ask for are always made.
 - **Reuse a library background that looks like the place** shows a library background that matches a new place instead of painting one. When your **Embeddings** model reads pictures, such as the built-in Nemotron-3.5-Embed-1B, the 2 backgrounds that look most like the place go first, even when they share no word with it. See [Reusing pictures you already have](scene-backgrounds.md#reusing-pictures-you-already-have).
 
 In a Conversation chat, **Picture check** is on the Illustrator card for selfies.
@@ -171,13 +171,13 @@ V5 accepts up to 22 characters. V4 and V4.5 accept up to 6. With more visible ch
 
 Fixed traits come from the **Appearance** field. If it is already Danbooru tags, they are copied as they are. If it is prose, the writer turns it into tags. Clothing comes from the character tracker's current outfit when the tracker runs, also turned into tags.
 
-With **Attach card appearance** on, the writer also gets the full Appearance text of every card and persona in the chat, so long or ensemble cards are not cut short. Ensemble cards that describe several characters as `[NAME] tags | [NAME] tags` are listed per character. The writer copies fixed traits into the matching caption, treats the card's clothing tags as a default that the tracker or scene overrides, and ignores characters who are not in the scene. When captions come back, Marinara adds an appearance line to the main prompt only for a visible character the writer left without a caption. When the writer skips captions altogether, Marinara adds the line only for the characters it listed as visible, and leaves out one whose tags are already in the main prompt.
+With **Attach card appearance** on, the writer also gets the full Appearance text of every card and persona in the chat, so the text of long cards and ensemble cards (cards that describe several characters) is not cut off. Ensemble cards that describe several characters as `[NAME] tags | [NAME] tags` are listed per character. The writer copies fixed traits into the matching caption, treats the card's clothing tags as a default that the tracker or scene overrides, and ignores characters who are not in the scene. When captions come back, Marinara adds an appearance line to the main prompt only for a visible character the writer left without a caption. When the writer skips captions altogether, Marinara adds the line only for the characters it listed as visible, and leaves out one whose tags are already in the main prompt.
 
 No setting is needed. Captions appear only for NovelAI on its own host, so a proxy or another service is unaffected. With **Review prompts before sending** on, the review window lists the captions under the main prompt, read-only. Edit the main prompt as usual.
 
 ## Gallery saving and prompt inspection
 
-In **Library → Chat setups → Image settings → Defaults**, **Automatically save generated images to character galleries** is on by default. Turn it off to stop adding chat illustrations and selfies to the depicted characters' and personas' galleries. Images still appear in the conversation and chat Gallery, and explicit gallery saves still work. Existing entries are unchanged. Galleries share image files, so this controls membership, not deletion.
+In **Library → Chat setups → Image settings → Defaults**, **Automatically save generated images to character galleries** is on by default. Turn it off to stop adding chat illustrations and selfies to the depicted characters' and personas' galleries. Images still appear in the conversation and chat Gallery, and explicit gallery saves still work. Existing entries are unchanged. Galleries share image files, so this setting controls which galleries list an image. It does not delete any files.
 
 For new NovelAI illustrations, the image inspector shows the scene and style prompt followed by the positive character captions, separated by ` | `. The saved gallery prompt is the same.
 

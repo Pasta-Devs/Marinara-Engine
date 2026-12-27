@@ -10,7 +10,7 @@ Example: some models wrap actions in asterisks.
 *She smiles* Hello there.
 ```
 
-Copy this pattern exactly: `\*([^*]+)\*`. Replace it with `$1`, and the asterisks go away while the text inside stays:
+Copy this pattern exactly: `\*([^*]+)\*`. Replace it with `$1` to remove the asterisks and keep the text inside:
 
 ```text
 She smiles Hello there.
@@ -46,7 +46,7 @@ On the **Regex scripts** page, each script in the list shows its run number, its
 
 In the classic layout, each row in the **Regexes** list shows the script name, an **AI** or **User** tag, the pattern as `/pattern/flags`, an on/off toggle (takes effect right away), **Edit regex** (pencil) and **Delete regex** (trash). With no scripts, the list reads "No regexes yet". Drag a row by its handle to change the run order.
 
-To find a script, type in **Search regexes**. It matches script names and patterns, and opens any folder that holds a match. You cannot drag scripts to reorder them while a search is active.
+To find a script, type in **Search regexes**. It matches script names and patterns, and opens any folder that contains a match. You cannot drag scripts to reorder them while a search is active.
 
 ### Organize scripts in folders
 
@@ -54,7 +54,7 @@ To find a script, type in **Search regexes**. It matches script names and patter
 2. Click the folder icon on a script row to open **Move to folder**.
 3. Pick the folder. To move a script out, pick **No folder (top level)**.
 
-Click a folder name to expand or collapse it. Turn the folder switch off to pause its scripts across chats. The header shows **Paused**. Each script keeps its saved switch position. A script that is enabled but sits in a paused folder shows a gray switch and a **Paused by folder** label. A folder inside a paused folder is paused too. Deleting the folder moves its scripts to the folder above it, or to the top level, where they follow their own switches. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
+Click a folder name to expand or collapse it. Turn the folder switch off to pause its scripts across chats. The header shows **Paused**. Each script keeps its saved switch position. A script that is enabled but sits in a paused folder shows a gray switch and a **Paused by folder** label. A folder inside a paused folder is paused too. Deleting the folder moves its scripts to the folder above it, or to the top level, where they follow their own switches. You can put folders inside other folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
 
 Folders group scripts without changing when they run. Click **Execution order** to see the full list in the order it runs. Drag a script by its handle to change that order. When you have no folders, the list is already in execution order.
 
@@ -116,7 +116,7 @@ Paste sample text, and the result appears under **Result:**. **Live Test** check
 
 ### Apply To
 
-**Apply To** decides which side of the chat a script watches. Keep at least one selected. You can pick both.
+**Apply To** decides which side of the chat a script runs on. Keep at least one selected. You can pick both.
 
 - **AI Output**: runs on AI replies.
 - **User Input**: runs on your own messages.

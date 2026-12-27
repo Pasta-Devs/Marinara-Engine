@@ -18040,7 +18040,7 @@ input.ov-edhead__title:not(#ov-x) {
 /* The bar's box lines up with the form above: the same 44rem column less the same 1.5rem sides (p9-15). */
 .ov-setup__bar {
   flex-shrink: 0;
-  padding: 0.5rem 1.5rem max(0.75rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  padding: 0.5rem 1.5rem max(0.75rem, var(--mari-bottom-clearance));
 }
 .ov-setup__barin {
   display: flex;
@@ -18782,7 +18782,7 @@ input.ov-edhead__title:not(#ov-x) {
   }
   :root[data-overhaul] .ov-viewer__body {
     border-top: 1px solid var(--ov-line);
-    padding-bottom: var(--mari-safe-area-inset-bottom, 0px);
+    padding-bottom: var(--mari-bottom-clearance);
   }
 }
 /* A picture with nothing to show under it (an avatar, on a phone): the title row and the picture only. */

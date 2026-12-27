@@ -8,7 +8,7 @@ Some server behaviours are optional. Every switch starts off except **Recover de
 
 Or search Settings for the switch's name: each switch has its own result.
 
-A change applies straight away. You do not need to restart the server or reload the page.
+A change applies immediately. You do not need to restart the server or reload the page.
 
 <a id="overview"></a>
 
@@ -58,7 +58,7 @@ Off: the winner is re-rolled on every generation.
 
 Setting key: `providerRetry`. Environment variable: `PROVIDER_RETRY_TRANSIENT_ERRORS`.
 
-On: a refused or unreachable connection, or a gateway 502 or 503, is retried up to twice with a short jittered wait, and only before any text reached you. A 504 or a dropped connection is never retried. Not used when the connection has a fallback: the fallback is tried at once instead.
+On: a refused or unreachable connection, or a gateway 502 or 503, is retried up to twice after a short random delay, and only before any text reached you. A 504 or a dropped connection is never retried. If the connection has a fallback, Marinara does not retry and uses the fallback immediately.
 
 Off: only rate limits are retried.
 
@@ -66,7 +66,7 @@ Off: only rate limits are retried.
 
 Setting key: `usageAndActivationStats`. No environment variable.
 
-On: after a reply is successfully saved, Marinara records which lorebook entries were activated, so you can sort and filter entries by use in the lorebook editor. Continue chunks do not add activation records.
+On: after a reply is successfully saved, Marinara records which lorebook entries were activated, so you can sort and filter entries by use in the lorebook editor. Text added with **Continue** does not add activation records.
 
 Off: nothing is recorded, and the lorebook editor hides its activation stats.
 
@@ -84,11 +84,11 @@ Off: deleted messages are removed right away.
 
 Setting key: `newLorebookVectors`. Environment variable: `LOREBOOK_NEW_BOOK_VECTORS`.
 
-On: a new lorebook starts with **Vectors** on, so its entries can be vectorized and found by meaning straight away.
+On: a new lorebook starts with **Vectors** on, so its entries can be vectorized and found by meaning immediately.
 
 Off: a new lorebook starts with **Vectors** off. Keywords still work, and you can turn on **Vectors** in the lorebook later.
 
-It decides only the starting value for lorebooks created without one: **Create lorebook** (which shows the switch, so you can change it for that book), imports whose file has no setting of its own, and books made by Game Mode or the Lorebook Keeper. Existing lorebooks keep their own setting. Lorebooks Professor Mari creates already start with **Vectors** on.
+This switch only sets the starting value for lorebooks created without their own **Vectors** value: **Create lorebook** (which shows the switch, so you can change it for that book), imports whose file has no setting of its own, and books made by Game Mode or the Lorebook Keeper. Existing lorebooks keep their own setting. Lorebooks Professor Mari creates already start with **Vectors** on.
 
 ### Weighted Shuffle
 
@@ -100,7 +100,7 @@ Off: every model in the pool has the same chance. Saved weights are kept.
 
 ## Precedence
 
-1. **Environment variable.** When the switch's variable is set, it wins over the saved switch, both on and off, and Settings shows the switch locked with the variable's name. A blank variable counts as unset.
+1. **Environment variable.** When the switch's variable is set, it overrides the saved switch, whether it turns the feature on or off, and Settings shows the switch locked with the variable's name. A blank variable counts as unset.
 2. **Saved switch.** The value saved in Settings, in the place the [Overview](#overview) table lists.
 3. **Default.** Off, except **Recover deleted chat messages**, which is on.
 

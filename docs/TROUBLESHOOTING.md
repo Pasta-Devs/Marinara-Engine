@@ -1,6 +1,6 @@
 # Troubleshooting Marinara Engine
 
-Find your symptom, then follow the fix. Most problems clear after you restart Marinara.
+Find your symptom, then follow the fix. Most problems go away after you restart Marinara.
 
 - **Desktop app:** choose **Quit Marinara Engine** in the menu of the tray icon, then start the app again. On a Linux desktop without tray icons, press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in the window.
 - **Android app:** swipe it away from the list of recent apps, then open it again. If the app is connected to another device, restart Marinara on that device.
@@ -36,8 +36,8 @@ Most often it is one of these three:
 
 More causes:
 
-- **Proxy or tunnel on the same machine.** A reverse proxy or tunnel on the same machine needs the login, and it must add a forwarding header such as `X-Forwarded-For`. nginx and HAProxy do not add one by default; see [Add a forwarding header](REMOTE_ACCESS.md#add-a-forwarding-header). Direct Tailscale traffic is trusted by default. Tailscale Serve or Funnel count as relayed and need the login. Same-host Docker bridge traffic is trusted only while no login, `IP_ALLOWLIST` or `TRUSTED_AUTH_PROXY` is set.
-- **Custom name for this computer.** A name mapped to `127.0.0.1` in `/etc/hosts` counts as relayed. Use `localhost`, `127.0.0.1`, the machine's hostname or a `*.localhost` name instead.
+- **Proxy or tunnel on the same machine.** A reverse proxy or tunnel on the same machine needs the login, and it must add a forwarding header such as `X-Forwarded-For`. nginx and HAProxy do not add one by default; see [Add a forwarding header](REMOTE_ACCESS.md#add-a-forwarding-header). Direct Tailscale traffic is trusted by default. Tailscale Serve or Funnel visitors count as forwarded by a proxy and need the login. Same-host Docker bridge traffic is trusted only while no login, `IP_ALLOWLIST` or `TRUSTED_AUTH_PROXY` is set.
+- **Custom name for this computer.** A visit through a name mapped to `127.0.0.1` in `/etc/hosts` counts as forwarded by a proxy. Use `localhost`, `127.0.0.1`, the machine's hostname or a `*.localhost` name instead.
 - **Too many wrong passwords.** Wait 15 minutes, then sign in. Forgot the password? Run `node scripts/reset-login.mjs` in the Marinara folder on the computer that runs Marinara. In Docker, run `docker exec <container> node scripts/reset-login.mjs`. Restarting the server also lets it try again.
 - **Untrusted request host.** For a public or reverse-proxy domain, add its exact hostname to `TRUSTED_HOSTS` in `.env`. Direct IP addresses stay accepted.
 - **Asked to sign in on a local name.** A device in `IP_ALLOWLIST` or on Tailscale skips the password only when it opens Marinara by an IP address, this computer's own name or a name in `TRUSTED_HOSTS`. Other `.local`, `.home.arpa` and single-label names need the login. Open Marinara by its IP address, or add the name to `TRUSTED_HOSTS` in `.env`. In Docker, add the LAN name you use. The server log names the device and the name.
@@ -137,7 +137,7 @@ Do not delete any data folders. Marinara keeps live data in a `storage` folder i
 
 Newer versions of Marinara store each chat's records (messages, swipes, memories, images) in their own files, which makes saving long chats faster. Older versions cannot read that layout, so chats look empty. The data is still on disk.
 
-Marinara blocks obvious downgrades. The launcher skips an auto-update that would land on an incompatible version, and the in-app updater shows an error that points here.
+Marinara blocks obvious downgrades. The launcher skips an auto-update that would install an incompatible version, and the in-app updater shows an error that points here.
 
 If you updated and then went back to an older version, restore the backup you made before the update. See [Downgrading to an older version](UPGRADING.md#downgrading-to-an-older-version), which also explains storage formats.
 
@@ -377,14 +377,14 @@ These are about the [desktop app](installation/desktop-app.md). Its error messag
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | **Marinara Engine could not start**, and the port is already in use | Another Marinara is running. Close it. Or set `PORT` to another number in the `.env` file that the message names.                       |
 | **Marinara Engine cannot copy this data**                           | The message names the reason. Most often the earlier Marinara still runs. Close it, then try again.                                     |
-| **Marinara Engine cannot find its data folder**                     | Connect the drive that holds the folder, then click **Try again**. If you moved the folder, click **Choose where it is now**.           |
+| **Marinara Engine cannot find its data folder**                     | Connect the drive that holds the folder, then click **Try again**. If you moved the folder, click **Choose its current location**.           |
 | **Marinara Engine was not updated**                                 | The message names the reason. You still have the version from before, and nothing in it changed.                                        |
 | **The newest release has no update file for this app**              | The release has no file for your system yet. Try again later.                                                                           |
 | Your phone cannot open Marinara                                     | The app answers only its own computer at first. See [Let other devices connect](installation/desktop-app.md#let-other-devices-connect). |
 | The window is closed and there is no tray icon                      | Start the app again. It brings the window back.                                                                                         |
 | The microphone button ends with an error                            | Speech-to-text does not work in the app's window. Choose **Open in browser** in the menu of the tray icon and dictate there.            |
 
-> **Warning:** **Use the default folder** in the message about the data folder starts with whatever is in that folder, possibly nothing. The app then forgets the other folder.
+> **Warning:** **Use the default folder** in the message about the data folder opens Marinara with whatever is in the default folder, which may be nothing. The app then stops using the other folder.
 
 ## Android app problems
 
@@ -537,7 +537,7 @@ If the lite image restarts whenever it sends an AI request on a Raspberry Pi 4 o
 
 ### External Extensions is missing from Extensions
 
-The section stays hidden until both gates are open.
+The section stays hidden until you turn on both settings below.
 
 1. Set `ENABLE_EXTERNAL_EXTENSIONS=true` in the host's `.env`.
 2. Wait a moment, then open **Settings → Advanced → Security** and turn on **Allow third-party extension imports**.
@@ -546,7 +546,7 @@ If the switch is disabled, the host flag is still false or the app has not seen 
 
 When Marinara runs on your phone in the [Android app](installation/android-app.md), that switch is not there: a message in its place says why. To use extensions from other people, open **Settings → Advanced → Engine in this app**, tap **Connect to another device** and connect to a Marinara on a computer.
 
-While either gate is closed, external extension records do not appear and cannot run. Reopening the gates does not turn them back on.
+While either setting is off, external extension records do not appear and cannot run. Turning the settings on again does not turn the extensions back on.
 
 ### An imported browser extension appears but does not work
 

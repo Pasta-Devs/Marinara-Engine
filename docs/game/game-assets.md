@@ -2,7 +2,7 @@
 
 Game assets are the media files Game Mode plays and shows: music, sound, character art and scene backgrounds. This guide shows how to use the starter set, upload your own files in the **Asset browser**, limit which assets a game may use and generate sound effects and music.
 
-Game Mode reads the library on its own. It picks music, ambient sound and backgrounds from the scene, so you do not assign assets by hand during play.
+Game Mode uses the library automatically. It picks music, ambient sound and backgrounds from the scene, so you do not assign assets by hand during play.
 
 | Category | What it is |
 | --- | --- |
@@ -20,7 +20,7 @@ Marinara installs a free starter library the first time the server starts, and r
 - **Ambient** loops under `nature`, `urban` and `interior` folders.
 - **Sound Effects** for menus, combat and exploration.
 
-The **Backgrounds** and **Sprites** folders in the Asset Browser start empty. No character sprites are bundled, so add art that fits your own games. For backgrounds, Game Mode also draws on the app's own background library. On a new install it holds 13 starter images plus a plain `Black.jpg`, and games can use those without any upload. If that folder already held images, only `Black.jpg` is restored. Generated scene art and your uploads add to them.
+The **Backgrounds** and **Sprites** folders in the Asset Browser start empty. No character sprites are bundled, so add art that fits your own games. For backgrounds, Game Mode can also use the app's own background library. On a new install that library contains 13 starter images plus a plain `Black.jpg`, and games can use those without any upload. If that folder already held images, only `Black.jpg` is restored. Generated scene art and your uploads add to them.
 
 All bundled audio is licensed CC0 (public domain, free to use). Credit for each file is in a `CREDITS.md` file that ships with the assets on disk. It is not shown in the app.
 
@@ -87,7 +87,7 @@ Audio and image files can be up to 50 MB each. Text files can be up to 10 MB.
 
 ### The music folder rule
 
-Every music track must sit in a three-level path `state/genre/intensity`, for example `exploration/fantasy/calm`. If the path does not match, the upload fails. This layout is how Game Mode knows when to play each track.
+Every music track must be in a three-level path `state/genre/intensity`, for example `exploration/fantasy/calm`. If the path does not match, the upload fails. This layout is how Game Mode knows when to play each track.
 
 - State: `exploration`, `dialogue`, `combat`, `travel_rest`.
 - Genre: `fantasy`, `horror`, `romance`, `mystery`, `scifi`, `modern`, `slice_of_life`, `adventure`, `drama`, or `custom`.
@@ -115,7 +115,7 @@ Right-click a file or folder on a computer, or use its "..." menu, to see its ac
 | **Open in system folder** | Shows it in your computer's file manager. |
 | **Delete folder** | If files are inside, check **Delete everything inside** first. |
 
-**New** in the toolbar creates **New folder**, **New text file** or **New markdown file** in the current folder. To act on many files, tick their checkboxes. A bar shows how many are selected, with **Select all**, **Move**, **Copy** and **Delete**. Large folders load in parts with a **Load more** button.
+**New** in the toolbar creates **New folder**, **New text file** or **New markdown file** in the current folder. To act on many files, tick their checkboxes. A bar shows how many are selected, with **Select all**, **Move**, **Copy** and **Delete**. Large folders load in parts. Click **Load more** to see the next part.
 
 Each folder can hold a short note. Click the description text, or the **Add description...** hint, to write one. The five category folders have fixed descriptions.
 
@@ -139,16 +139,16 @@ A bar shows "All folders included" or how many are excluded. **Reset to all** in
 
 ## Match assets by meaning
 
-Game Mode and Roleplay **Sound Cues** pick an asset by the words in its folder and file names, so a request for "crackling fire" misses a file named `hearth.ogg`. **Match assets by meaning** also compares meanings. It uses embeddings: numbers a model makes from text, so that texts about the same thing get close numbers. It works for music, ambient sound, sound effects and backgrounds.
+Game Mode and Roleplay **Sound Cues** pick an asset by the words in its folder and file names, so a request for "crackling fire" does not find a file named `hearth.ogg`. **Match assets by meaning** also compares meanings. It uses embeddings: numbers a model makes from text, so that texts about the same thing get close numbers. It works for music, ambient sound, sound effects and backgrounds.
 
 **Before you start:** pick a model in the **Embeddings** job in **Connections**, or keep **Marinara's own search**. See [Embeddings](../connections/providers-reference.md#embeddings).
 
 1. Open **Settings** and go to the **Data** tab.
 2. In **Game assets**, turn on **Match assets by meaning**.
 
-The setting starts off. When you turn it on, Marinara vectorizes every music, ambient, sound effect and background file: it makes the numbers for each file once. A large library takes a while, and until it is done a scene may use the match by words. After that, only new or changed files are vectorized, for example after an upload or **Rescan**. If you change the **Embeddings** model, Marinara vectorizes the library again.
+The setting starts off. When you turn it on, Marinara vectorizes every music, ambient, sound effect and background file: which means it creates these numbers once for each file. A large library takes a while, and until it finishes, a scene may match assets by words only. After that, only new or changed files are vectorized, for example after an upload or **Rescan**. If you change the **Embeddings** model, Marinara vectorizes the library again.
 
-Marinara compares a request with each asset's category, folder names, file name, folder notes and, for a generated sound, its description. With an embedding model that reads pictures, such as the built-in Nemotron-3.5-Embed-1B, a background is also compared by what its picture shows, so a vague file name matters less. A file must be close enough in meaning to be picked. If none is, the match by words decides, as it does with the setting off.
+Marinara compares a request with each asset's category, folder names, file name, folder notes and, for a generated sound, its description. With an embedding model that reads pictures, such as the built-in Nemotron-3.5-Embed-1B, a background is also compared by what its picture shows, so a vague file name matters less. A file must be close enough in meaning to be picked. If no file is close enough, Marinara matches by words, as it does when the setting is off.
 
 If it did not work: test your embedding model with **Test embedding** in its connection. **Marinara's own search** does not run on Lite builds or on Android, so there pick an embedding model, or matching uses words only.
 
@@ -176,15 +176,15 @@ Each toggle needs the matching capability turned on in the selected connection. 
 During play:
 
 - **Sound effects.** After GM turns, Marinara asks the service for short sounds that fit the scene.
-- **Music.** Marinara composes one instrumental track, about two minutes long, for each place the party visits and each kind of fight, such as a boss fight. Each track is made once and reused. A new place's track starts at a later scene change, so music does not cut in mid-scene. A fight's track fades in as soon as it is ready.
+- **Music.** Marinara composes one instrumental track, about two minutes long, for each place the party visits and each kind of fight, such as a boss fight. Each track is made once and reused. A new place's track starts at a later scene change, so the music does not change in the middle of a scene. A fight's track fades in as soon as it is ready.
 
 Generated sounds and tracks are saved with your game assets, so the same sound is not made twice. A generated sound also keeps the description it was made from. Game Mode and Roleplay **Sound Cues** can then pick it for a later request worded differently. If **Music DJ** plays music for the game, Game Mode does not generate music.
 
 ## Custom music folder for Music DJ
 
-**Music DJ** is a helper agent that can play music during a game. In its Custom mode it plays tracks from a folder you choose. When you enable **Music DJ** for a chat, its settings show **Apply to**. It saves the folder for this chat, for the chat's only character or for all chats. **In use:** shows the folder the chat plays. With **All chats (default)**, the **Game Assets** source takes a path inside your game assets, such as `music` or `music/combat`. To give a chat or character its own folder, see [Use a different folder for a chat or character](../media/music.md#use-a-different-folder-for-a-chat-or-character).
+**Music DJ** is a helper agent that can play music during a game. In its Custom mode it plays tracks from a folder you choose. When you enable **Music DJ** for a chat, its settings show **Apply to**. It sets whether the folder is saved for this chat, for the chat's only character or for all chats. **In use:** shows the folder the chat plays. With **All chats (default)**, the **Game Assets** source takes a path inside your game assets, such as `music` or `music/combat`. To give a chat or character its own folder, see [Use a different folder for a chat or character](../media/music.md#use-a-different-folder-for-a-chat-or-character).
 
-The full **Music DJ** editor has a **Custom Music Library** section. **Use Game Assets music folder** picks between two modes:
+The full **Music DJ** editor has a **Custom Music Library** section. **Use Game Assets music folder** switches between two modes:
 
 - On: the **Game Assets music folder** field reads a folder inside your game assets. **Open Folder** opens it on the server computer.
 - Off: **Default music folder on this device** plays music from any folder on the computer that runs the server. Click **Select Folder**, or paste the path.

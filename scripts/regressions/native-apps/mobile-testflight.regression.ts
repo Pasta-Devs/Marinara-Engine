@@ -1,12 +1,23 @@
 // The iPhone TestFlight workflow's App Store Connect script (mobile/scripts/app-store-connect.mjs): the API token it
-// signs with the team key, the message that names each missing setting and where it goes, and what each state of an
-// uploaded build means for the run.
+// signs with the team key, the message that names each missing setting and where it goes, what each state of an uploaded
+// build means for the run, and the wait for Apple, against a stand-in server. Then the uploads that start by themselves
+// after merges into staging (scripts/testflight-after-merges.mjs, run by .github/workflows/mobile-testflight-auto.yml):
+// which merge starts one, that a GitHub call that fails is no decision, and that uploads wait for each other instead of
+// cancelling one another.
 import assert from "node:assert/strict";
 import { generateKeyPairSync, verify } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appStoreToken, buildOutcome, readKey } from "../../../mobile/scripts/app-store-connect.mjs";
+import {
+  appStoreToken,
+  buildOutcome,
+  readKey,
+  RETRIES,
+  waitForBuild,
+} from "../../../mobile/scripts/app-store-connect.mjs";
+import { DAILY_LIMIT, decideUpload, uploadAfterMerge } from "../../testflight-after-merges.mjs";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
@@ -33,6 +44,140 @@ function messageOf(run: () => unknown) {
 const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
 // The workflow writes the secret's text with printf '%s\n', so the file ends with a newline.
 const folder = keysFolder(`${pem}\n`);
+
+type Answer = { status?: number; body?: unknown; end?: "cut" | "drop" | "never" };
+/** What App Store Connect lists for the build, whose processing went as far as `processingState`. */
+const listed = (processingState: string): Answer => ({
+  body: {
+    data: [{ id: "b", type: "builds", attributes: { processingState } }],
+    included: [{ id: "d", type: "buildBetaDetails", attributes: { internalBuildState: "READY_FOR_BETA_TESTING" } }],
+  },
+});
+/** An error with a text of Apple's, which the line about asking again leaves out. */
+const failing = (status: number): Answer => ({
+  status,
+  body: { errors: [{ code: "UNEXPECTED_ERROR", detail: "Try again later" }] },
+});
+
+/**
+ * Waits for build 53.12.1 against a stand-in for App Store Connect that gives `answers` in turn when it is asked for
+ * the build, the last one from then on. Gives back how the wait ended, how often it asked and what it logged.
+ */
+async function waitWith(answers: Answer[], options: { minutes?: number; pause?: number; timeout?: number } = {}) {
+  let asked = 0;
+  const secrets = new Set([KEY_ID, ISSUER_ID]);
+  const apple = await startFakeProvider((request, response) => {
+    const token = request.headers.authorization ?? "";
+    assert.match(token, /^Bearer /u);
+    secrets.add(token.slice("Bearer ".length));
+    // The upload's record, which only adds Apple's reasons.
+    if (!request.url?.startsWith("/v1/builds?")) return response.end(JSON.stringify({ data: [] }));
+    const { status = 200, body, end } = answers[Math.min(asked, answers.length - 1)]!;
+    asked += 1;
+    if (end === "never") return;
+    if (end === "drop") return request.socket.destroy();
+    response.writeHead(status, { "content-type": "application/json" });
+    if (end === "cut") return response.write('{"data":[', () => request.socket.destroy());
+    response.end(typeof body === "string" ? body : JSON.stringify(body));
+  });
+  const { log } = console;
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  const lines: string[] = [];
+  let error = "";
+  try {
+    // In CI this file's own run has a summary, which is not the place for these.
+    delete process.env.GITHUB_STEP_SUMMARY;
+    console.log = (line: string) => void lines.push(line);
+    const key = readKey({ ...settings(), API_PRIVATE_KEYS_DIR: folder });
+    await waitForBuild(key, "6700000000", "2.5.4", "53.12.1", { api: apple.origin, pause: 0.01, ...options });
+  } catch (thrown) {
+    error = (thrown as Error).message;
+  } finally {
+    console.log = log;
+    if (summary !== undefined) process.env.GITHUB_STEP_SUMMARY = summary;
+    await apple.close();
+  }
+  for (const secret of secrets) assert.ok(![...lines, error].join("\n").includes(secret), "a secret was logged");
+  return { asked, error, retries: lines.filter((line) => line.includes("Asking again")) };
+}
+
+const NOW = Date.UTC(2026, 11, 26, 18);
+const HOUR = 60 * 60_000;
+const COMMIT = "a".repeat(40);
+const HEAD = "b".repeat(40);
+/** A run of the upload workflow as GitHub lists it: started by hand and succeeded for another commit, an hour ago. */
+const upload = ({ hoursAgo = 1, ...over }: { hoursAgo?: number; [field: string]: unknown } = {}) => ({
+  event: "workflow_dispatch",
+  head_sha: "c".repeat(40),
+  status: "completed",
+  conclusion: "success",
+  created_at: new Date(NOW - hoursAgo * HOUR).toISOString(),
+  run_started_at: new Date(NOW - hoursAgo * HOUR).toISOString(),
+  run_attempt: 1,
+  triggering_actor: { login: "someone" },
+  ...over,
+});
+/** The decision of run 7, whose commit is staging's head unless a case says otherwise. */
+const decide = (over: object = {}) =>
+  decideUpload({
+    commit: COMMIT,
+    runNumber: 7,
+    mergeRuns: [{ run_number: 7 }, { run_number: 6 }],
+    head: COMMIT,
+    uploads: [],
+    now: NOW,
+    ...over,
+  });
+const starts = (over: object = {}) => decide(over).start;
+/** A workflow's text without its comments. */
+const workflowText = (name: string) =>
+  readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), "utf8")
+    .replace(/\r\n/gu, "\n")
+    .replace(/^\s*#.*\n/gmu, "");
+/** The upload workflow's job that sends the app to Apple, by the name GitHub lists it under. */
+const sendingJob = /^ {2}upload:\n {4}name: (.+)$/mu.exec(workflowText("mobile-testflight.yml"))?.[1];
+
+/**
+ * GitHub for the script: staging's head, the uploads, how the job that sends the app ended in each attempt and the calls
+ * made. `fail` makes a call end in an error.
+ */
+function github({
+  fail = (_call: string, _count: number) => false,
+  uploads = [] as object[],
+  sent = ["success"],
+} = {}) {
+  const calls: string[] = [];
+  const pauses: number[] = [];
+  const api = async (path: string, body?: { ref: string }) => {
+    const call = body ? `POST ${path} ${JSON.stringify(body)}` : path;
+    calls.push(call);
+    if (path.endsWith("/dispatches")) uploads.push(upload({ head_sha: COMMIT, status: "queued", conclusion: null }));
+    if (fail(call, calls.filter((made) => made === call).length)) throw new Error("GitHub answered 502");
+    if (path.startsWith("/git/ref/heads/")) return { object: { sha: COMMIT } };
+    if (path.startsWith("/actions/workflows/mobile-testflight.yml/runs?")) return { workflow_runs: uploads };
+    if (path.startsWith("/actions/workflows/mobile-testflight-auto.yml/runs?"))
+      return { workflow_runs: [{ run_number: 7 }] };
+    // GitHub lists the latest attempt's jobs unless it is asked for all.
+    if (path.startsWith("/actions/runs/51/jobs"))
+      return {
+        jobs: (path.includes("filter=all") ? sent : sent.slice(-1)).flatMap((conclusion) => [
+          { name: "release-archive", conclusion: "success" },
+          { name: sendingJob, conclusion },
+          { name: "testflight", conclusion: "failure" },
+        ]),
+      };
+    return undefined;
+  };
+  const run = () =>
+    uploadAfterMerge({
+      api,
+      commit: COMMIT,
+      runNumber: 7,
+      clock: () => NOW,
+      pause: async (seconds) => void pauses.push(seconds),
+    });
+  return { run, pauses, dispatches: () => calls.filter((call) => call.startsWith("POST ")) };
+}
 
 await runNamedCases([
   {
@@ -137,6 +282,209 @@ await runNamedCases([
         /export compliance/,
       );
       assert.equal(buildOutcome({ build: build("VALID"), beta: beta("EXPIRED") }).outcome, "refused");
+    },
+  },
+  {
+    name: "one failed answer does not end the wait for Apple, whatever failed",
+    run: async () => {
+      const failed: [Answer, RegExp][] = [
+        [failing(500), /answered 500\./u],
+        [{ status: 503, body: "<html>Service Unavailable</html>" }, /answered 503\./u],
+        [failing(429), /answered 429\./u],
+        [{ end: "drop" }, /no whole answer/u],
+        [{ end: "cut" }, /no whole answer/u],
+      ];
+      for (const [answer, line] of failed) {
+        const { asked, error, retries } = await waitWith([answer, listed("PROCESSING"), listed("VALID")]);
+        assert.equal(error, "", String(line));
+        assert.equal(asked, 3, String(line));
+        assert.equal(retries.length, 1, String(line));
+        assert.match(retries[0]!, line);
+        assert.doesNotMatch(retries[0]!, /Try again later|UNEXPECTED_ERROR|html|\n/u);
+      }
+      // Not `asked`: on a slow machine a good answer may take longer than this too, and is asked for again.
+      const silent = await waitWith([{ end: "never" }, listed("VALID")], { timeout: 0.5 });
+      assert.equal(silent.error, "");
+      assert.match(silent.retries[0]!, /no whole answer \(TimeoutError\)/u);
+    },
+  },
+  {
+    name: "the wait gives up after too many failed answers in a row, and an answer in between starts the count again",
+    run: async () => {
+      const inARow = Array.from({ length: RETRIES }, () => failing(502));
+      const down = await waitWith([...inARow, failing(502), listed("VALID")]);
+      assert.equal(down.asked, RETRIES + 1);
+      assert.match(down.error, /answered 502 .*Try again later.* The upload went through/u);
+      const twice = await waitWith([...inARow, listed("PROCESSING"), ...inARow, listed("VALID")]);
+      assert.equal(twice.error, "");
+      assert.equal(twice.asked, 2 * RETRIES + 2);
+    },
+  },
+  {
+    name: "a refused build and a key Apple does not take end the wait at once",
+    run: async () => {
+      // Each after one failed answer, so that a wait which asks again still knows when not to.
+      const refused = await waitWith([failing(503), listed("INVALID"), listed("VALID")]);
+      assert.match(refused.error, /^Apple refused build 2\.5\.4 \(53\.12\.1\)/u);
+      assert.equal(refused.asked, 2);
+      for (const status of [401, 403]) {
+        const { asked, error } = await waitWith([failing(503), failing(status), listed("VALID")]);
+        assert.match(error, new RegExp(`^App Store Connect answered ${status} `, "u"));
+        assert.equal(asked, 2, String(status));
+      }
+    },
+  },
+  {
+    name: "the wait's time limit holds while Apple still works on the build and while requests fail",
+    run: async () => {
+      // One pause is longer than the whole wait.
+      for (const answer of [listed("PROCESSING"), failing(503)]) {
+        const { asked, error } = await waitWith([answer, listed("VALID")], { minutes: 0.001, pause: 0.1 });
+        assert.match(error, /^Apple had not finished build 2\.5\.4 \(53\.12\.1\)/u);
+        assert.equal(asked, 1);
+      }
+    },
+  },
+  {
+    name: "a merge starts an upload unless a newer merge that changes the app has its own run",
+    run: () => {
+      assert.equal(starts(), true);
+      assert.equal(starts({ head: HEAD, mergeRuns: [{ run_number: 8 }, { run_number: 7 }] }), false);
+      // A merge of a guide moves staging's head and gets no run: this run is the only one that can start the upload.
+      assert.equal(starts({ head: HEAD }), true);
+    },
+  },
+  {
+    name: "one upload for a commit: a queued, running or finished one is enough, a failed or cancelled one is not",
+    run: () => {
+      const going = ["queued", "in_progress", "waiting", "pending"].map((status) => ({ status, conclusion: null }));
+      for (const state of [...going, { status: "completed", conclusion: "success" }]) {
+        assert.equal(starts({ uploads: [upload({ head_sha: COMMIT, ...state })] }), false, JSON.stringify(state));
+        // Head and commit hold the same app when no newer merge has a run.
+        for (const head_sha of [COMMIT, HEAD])
+          assert.equal(starts({ head: HEAD, uploads: [upload({ head_sha, ...state })] }), false, JSON.stringify(state));
+      }
+      for (const conclusion of ["failure", "cancelled", "timed_out"])
+        assert.equal(starts({ uploads: [upload({ head_sha: COMMIT, conclusion })] }), true, conclusion);
+      assert.equal(starts({ uploads: [upload(), upload({ status: "in_progress", conclusion: null })] }), true);
+      // On a pull request the workflow only builds the app.
+      assert.equal(starts({ uploads: [upload({ head_sha: COMMIT, event: "pull_request" })] }), true);
+    },
+  },
+  {
+    name: "the limit counts the uploads of the last 24 hours, by hand or not, failed or not, re-runs included",
+    run: () => {
+      assert.equal(DAILY_LIMIT, 8);
+      const seven = [
+        ...Array.from({ length: 5 }, () => upload()),
+        upload({ conclusion: "failure" }),
+        upload({ hoursAgo: 23.9 }),
+      ];
+      assert.equal(starts({ uploads: seven }), true);
+      const old = upload({ hoursAgo: 24 });
+      const notCounted = Array.from({ length: 9 }, () => [upload({ event: "pull_request" }), old]).flat();
+      assert.equal(starts({ uploads: [...seven, ...notCounted] }), true);
+      const eighth = decide({ uploads: [...seven, upload({ triggering_actor: { login: "github-actions[bot]" } })] });
+      assert.equal(eighth.start, false);
+      assert.equal(eighth.warn, true);
+      assert.match(eighth.reason, /Actions > iPhone TestFlight > Run workflow/u);
+      // A re-run keeps its run's created_at and uploads once more.
+      const again = { run_attempt: 2, run_started_at: new Date(NOW - HOUR).toISOString() };
+      assert.equal(starts({ uploads: [...seven, upload({ hoursAgo: 30, ...again })] }), false);
+      // Twice in that time: GitHub's list gives only the latest attempt's start.
+      assert.equal(starts({ uploads: [...seven.slice(1), upload({ hoursAgo: 30, ...again, run_attempt: 3 })] }), false);
+      assert.equal(starts({ uploads: [...seven.slice(1), upload(again)] }), false);
+    },
+  },
+  {
+    name: "an upload of another commit that waits for its turn, by hand or not, does not hold back a merge's upload",
+    run: () => {
+      const waiting = { status: "pending", conclusion: null };
+      assert.equal(starts({ uploads: [upload(waiting)] }), true);
+      const own = upload({ ...waiting, triggering_actor: { login: "github-actions[bot]" } });
+      assert.equal(starts({ uploads: [own] }), true);
+    },
+  },
+  {
+    name: "uploads wait for each other and none is cancelled, and a pull request's newer build replaces its older one",
+    run: () => {
+      const block = /^concurrency:\n((?: {2}.*\n)+)/mu.exec(workflowText("mobile-testflight.yml"))?.[1] ?? "";
+      const settingsFor = (event_name: string) =>
+        Object.fromEntries(
+          [...block.matchAll(/^ {2}([\w-]+): (.*)\$\{\{ (.*) \}\}$/gmu)].map(([, name, text, expression]) => {
+            // These expressions mean the same in JavaScript.
+            const value = new Function("github", `return ${expression}`)({ event_name, ref: "refs/pull/1/merge" });
+            return [name, text ? text + value : value];
+          }),
+        );
+      assert.deepEqual(settingsFor("workflow_dispatch"), {
+        group: "mobile-testflight-upload",
+        queue: "max",
+        "cancel-in-progress": false,
+      });
+      // GitHub fails a run whose group has `max` and cancels what is in progress, before its first job.
+      assert.deepEqual(settingsFor("pull_request"), {
+        group: "mobile-testflight-refs/pull/1/merge",
+        queue: "single",
+        "cancel-in-progress": true,
+      });
+    },
+  },
+  {
+    name: "a start goes to the upload workflow on staging, once, even when GitHub takes it and answers with an error",
+    run: async () => {
+      const start = 'POST /actions/workflows/mobile-testflight.yml/dispatches {"ref":"staging"}';
+      const good = github();
+      assert.equal((await good.run()).start, true);
+      assert.deepEqual(good.dispatches(), [start]);
+      const lost = github({ fail: (call) => call === start });
+      await lost.run();
+      assert.deepEqual(lost.dispatches(), [start]);
+    },
+  },
+  {
+    name: "a failed run whose app reached Apple is an upload of that commit, and one that failed before is not",
+    run: async () => {
+      const failed = (conclusion: string) => [upload({ id: 51, head_sha: COMMIT, conclusion })];
+      for (const conclusion of ["failure", "cancelled"]) {
+        const reached = github({ uploads: failed(conclusion) });
+        assert.equal((await reached.run()).start, false, conclusion);
+        assert.deepEqual(reached.dispatches(), [], conclusion);
+        for (const sent of ["failure", "skipped"])
+          assert.equal((await github({ uploads: failed(conclusion), sent: [sent] }).run()).start, true, sent);
+      }
+      // Sent by the first attempt, and the re-run failed, as in run 4 of the upload workflow.
+      const again = github({ uploads: failed("failure"), sent: ["success", "failure"] });
+      assert.equal((await again.run()).start, false);
+      const down = github({ uploads: failed("failure"), fail: (call) => call.includes("/jobs") });
+      await assert.rejects(down.run(), /502/u);
+      assert.deepEqual(down.dispatches(), []);
+    },
+  },
+  {
+    name: "a failed call is tried again, and one that goes on failing is an error and never a decision",
+    run: async () => {
+      for (const part of ["/git/ref/", "/mobile-testflight.yml/runs", "/mobile-testflight-auto.yml/runs"]) {
+        const once = github({ fail: (call, count) => call.includes(part) && count === 1 });
+        assert.equal((await once.run()).start, true, part);
+        assert.equal(once.pauses.length, 1, part);
+        const down = github({ fail: (call) => call.includes(part) });
+        await assert.rejects(down.run(), /502/u, part);
+        assert.equal(down.pauses.length, 3, part);
+        assert.deepEqual(down.dispatches(), [], part);
+      }
+    },
+  },
+  {
+    name: "the workflow runs on pushes to staging alone, waits in its environment and holds no secret",
+    run: () => {
+      const workflow = workflowText("mobile-testflight-auto.yml");
+      const on = /^on:\n((?: .*\n)+)/mu.exec(workflow)?.[1] ?? "";
+      assert.deepEqual(on.match(/^ {2}\S.*$/gmu), ["  push:"]);
+      assert.deepEqual(on.match(/^ {4}\S.*$/gmu), ["    branches: [staging]", "    paths:"]);
+      assert.deepEqual(workflow.match(/^ +environment:.*$/gmu), ["    environment: testflight-auto"]);
+      assert.doesNotMatch(workflow, /\bsecrets\b/u);
+      assert.match(workflow, /^ +run: node scripts\/testflight-after-merges\.mjs$/mu);
     },
   },
 ]);

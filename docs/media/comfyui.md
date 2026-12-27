@@ -2,7 +2,7 @@
 
 Marinara Engine can send image and video requests to a local ComfyUI server, and image requests to a RunPod Serverless endpoint that runs ComfyUI. A local image model can use Marinara's built-in basic workflow. Video and advanced image setups use your own API-format workflow, which is a workflow exported from ComfyUI as JSON.
 
-The JSON you paste into Marinara is a snapshot. Marinara keeps no live link to the workflow open in ComfyUI. When you change the workflow in ComfyUI, test it, export it again and replace the JSON saved in Marinara.
+The JSON you paste into Marinara is a snapshot. The saved JSON does not stay in sync with the workflow that is open in ComfyUI. When you change the workflow in ComfyUI, test it, export it again and replace the JSON saved in Marinara.
 
 ## Before you begin
 
@@ -24,7 +24,7 @@ If it did not work, see [Troubleshooting](#troubleshooting).
 
 ## Use an authenticated proxy
 
-ComfyUI itself has no login. When a proxy in front of it asks for a token or extra headers, Marinara sends them with every ComfyUI request: queue, history, image download, reference upload and model listing. The token is saved on the connection, and the headers on the image or video model.
+ComfyUI itself has no login. When a proxy in front of it asks for a token or extra headers, Marinara sends them with every ComfyUI request: queue, history, image download, reference upload and model listing. The token is saved on the connection, and the headers are saved on the image or video model.
 
 1. If the proxy checks a token, open **Connections**, edit the ComfyUI connection and enter the token under **API key**. Marinara sends it as an `Authorization: Bearer` header. A value that already carries a scheme, such as `Basic ...`, is sent as-is.
 2. Save the connection.
@@ -167,7 +167,7 @@ RunPod workflows support the raw base64 placeholders. The filename-upload placeh
 
 You can create a separate exported workflow and Marinara image connection for each character that needs a particular checkpoint, LoRA stack, ControlNet setup, or reference-image layout. Select the matching image model wherever that character or image feature lets you choose one.
 
-This can give more consistent results than one generic workflow, but each model still holds its own copy of the JSON. After changing a character's workflow in ComfyUI, repeat the export, edit, copy, and paste steps for that connection.
+This can give more consistent results than one generic workflow, but each image model stores its own copy of the JSON. After changing a character's workflow in ComfyUI, repeat the export, edit, copy, and paste steps for that connection.
 
 ## Troubleshooting
 

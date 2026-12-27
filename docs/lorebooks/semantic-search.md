@@ -2,9 +2,9 @@
 
 Semantic search lets a lorebook entry activate by meaning, not only by exact keywords. An entry keyed to "sword" can then match a message that says "blade". Use it when your writing uses many different words for the same idea.
 
-It works with embeddings, lists of numbers that capture the meaning of a text. Marinara stores one embedding, also called a vector, for each entry. Building them is called vectorizing. At chat time Marinara embeds your recent messages and finds the closest entries.
+It works with embeddings, which are lists of numbers that represent the meaning of a text. Marinara stores one embedding, also called a vector, for each entry. Building them is called vectorizing. At chat time Marinara embeds your recent messages and finds the closest entries.
 
-Semantic search adds matches. Your keywords keep working. Keyword and semantic matches have equal priority under the budgets, so when not everything fits, the entry **Order** decides.
+Semantic search adds matches. Your keywords keep working. Keyword and semantic matches have equal priority under the budgets. When not all matches fit, the entry **Order** decides which ones are added.
 
 ## Set up semantic search
 
@@ -57,7 +57,7 @@ After you turn on **Vectors**, the panel appears in **Book settings** (the **Ove
 
 **Include character context** also searches recent character replies, separately from your messages, and keeps the stronger match. It embeds extra text and is off by default. **Query messages** then applies to character replies too.
 
-A low **Score threshold** such as 0.2 lets more entries in but risks off-topic matches. A high one such as 0.5 matches only close meanings. Start at the default.
+A low **Score threshold** such as 0.2 matches more entries but risks off-topic matches. A high one such as 0.5 matches only close meanings. Start at the default.
 
 **Vector limit** counts only meaning matches. Your normal token budgets still apply.
 

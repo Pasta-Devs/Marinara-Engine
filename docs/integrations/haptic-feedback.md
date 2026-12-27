@@ -21,7 +21,7 @@ Without Intiface Central running with its server started, Marinara cannot send t
 3. Add the **Haptic Feedback** agent. A **Haptic Feedback** card appears in the **Agents** list.
 4. Turn on the **Haptic feedback** toggle at the top of the card.
 
-The toggle is off by default. Off, the description reads "Allow this agent to send touch cues during the chat." On, it reads "Touch cues are enabled for this chat." With it on, the AI sends hidden touch cues while it writes. They do not show as chat text. They go to every connected device.
+The toggle is off by default. When the toggle is off, the description reads "Allow this agent to send touch cues during the chat." When it is on, the description reads "Touch cues are enabled for this chat." With the toggle on, the AI sends hidden touch cues while it writes. The cues do not show as chat text. Marinara sends them to every connected device.
 
 ## Connect and scan
 
@@ -60,7 +60,7 @@ ws://192.168.1.50:12345
 
 ## Touch sensitivity
 
-The card shows a **Touch sensitivity** control in every chat mode. It guides how readily the agent picks gentle or strong output. It is not a ceiling: every choice can use the full `0.0-1.0` intensity range when the action calls for it. Marinara validates every command against Intiface's physical range.
+The card shows a **Touch sensitivity** control in every chat mode. It sets how readily the agent picks gentle or strong output. It does not cap the intensity: every choice can use the full `0.0-1.0` intensity range when the action calls for it. Marinara validates every command against Intiface's physical range.
 
 | Choice | Feel |
 | --- | --- |
@@ -70,7 +70,7 @@ The card shows a **Touch sensitivity** control in every chat mode. It guides how
 
 ## Incidental contact
 
-The **Incidental contact** toggle ("Tiny taps for accidental brushes and bumps.") is off by default. Off, the AI ignores small accidental touches and sends cues only for deliberate or firm contact. Turn it on to get small taps for brushes and bumps too.
+The **Incidental contact** toggle ("Tiny taps for accidental brushes and bumps.") is off by default. When it is off, the AI ignores small accidental touches and sends cues only for deliberate or firm contact. Turn it on to get small taps for brushes and bumps too.
 
 ## Use it from another device
 
@@ -87,7 +87,7 @@ If the AI never triggers your device, check in order:
 3. The status dot is green and the **Haptic feedback** toggle is on.
 4. If you are on a phone or remote device, see [Use it from another device](#use-it-from-another-device).
 
-When Intiface Central is not connected, or no device is attached, Marinara skips the cue quietly and shows no error in the chat.
+When Intiface Central is not connected, or no device is attached, Marinara skips the cue and shows no error in the chat.
 
 ## Related guides
 

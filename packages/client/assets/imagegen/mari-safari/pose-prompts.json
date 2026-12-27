@@ -3,14 +3,65 @@
   "pack": "safari",
   "notes": "Pixel-art replacement for all Home Mari poses. Legacy pose composition was preserved; Safari omnibar story/portrait sprites locked the khaki helmet, field shirt, olive cargos, belt, boots and backpack. Native sprites use hard alpha and a reduced palette; @4x files are exact nearest-neighbour enlargements.",
   "prompts": [
-    {"asset":"wave","prompt":"Re-create the high-wave pose exactly as Safari omnibar pixel art. Friendly blonde Mari wears khaki safari helmet, tan field shirt, olive cargos, brown belt/boots and small backpack. Crisp low-resolution grid and transparent background."},
-    {"asset":"greet","prompt":"Re-create the shoulder-height greeting pose exactly as Safari omnibar pixel art with the complete khaki/olive explorer outfit. Transparent background."},
-    {"asset":"point-up","prompt":"Re-create the crossed-leg LEFT-AND-UP pointing pose exactly as Safari omnibar pixel art with helmet, khaki shirt, cargos and backpack. Transparent background."},
-    {"asset":"point-middle","prompt":"Re-create the crossed-leg horizontal LEFT pointing pose exactly as Safari omnibar pixel art with helmet, khaki shirt, cargos and backpack. Transparent background."},
-    {"asset":"point-down","prompt":"Re-create the crossed-leg LEFT-AND-DOWN pointing pose exactly as Safari omnibar pixel art with helmet, khaki shirt, cargos and backpack. Transparent background."},
-    {"asset":"explaining","prompt":"Re-create the raised-finger explaining pose exactly as Safari omnibar pixel art with the complete explorer outfit. Transparent background."},
-    {"asset":"thinking","prompt":"Re-create the hand-at-chin thinking pose exactly as Safari omnibar pixel art with the complete explorer outfit. Transparent background."},
-    {"asset":"profile","prompt":"Create a tight 128x128 Safari omnibar pixel-art face avatar with blue eyes, black glasses and khaki helmet, preserving face scale and transparent outside-hat corners."},
-    {"asset":"chibi","prompt":"Re-create the cat-eared chibi pose at 128 px tall in Safari omnibar pixel art, integrating the helmet around the ears and preserving the curled tail and explorer outfit. Transparent background."}
+    {
+      "asset": "wave",
+      "prompt": "Re-create the high-wave pose exactly as Safari omnibar pixel art. Friendly blonde Mari wears khaki safari helmet, tan field shirt, olive cargos, brown belt/boots and small backpack. Crisp low-resolution grid and transparent background."
+    },
+    {
+      "asset": "greet",
+      "prompt": "Re-create the shoulder-height greeting pose exactly as Safari omnibar pixel art with the complete khaki/olive explorer outfit. Transparent background."
+    },
+    {
+      "asset": "point-up",
+      "prompt": "Re-create the crossed-leg LEFT-AND-UP pointing pose exactly as Safari omnibar pixel art with helmet, khaki shirt, cargos and backpack. Transparent background."
+    },
+    {
+      "asset": "point-middle",
+      "prompt": "Re-create the crossed-leg horizontal LEFT pointing pose exactly as Safari omnibar pixel art with helmet, khaki shirt, cargos and backpack. Transparent background."
+    },
+    {
+      "asset": "point-down",
+      "prompt": "Re-create the crossed-leg LEFT-AND-DOWN pointing pose exactly as Safari omnibar pixel art with helmet, khaki shirt, cargos and backpack. Transparent background."
+    },
+    {
+      "asset": "point-straight-up",
+      "tool": "OpenAI Images API (edits)",
+      "model": "gpt-image-2.6-sunburst",
+      "references": [
+        "packages/client/public/sprites/mari/safari/pose-point-up.webp (edited)",
+        "packages/client/public/sprites/mari/safari/pose-explaining.webp",
+        "packages/client/public/sprites/mari/safari/pose-wave.webp"
+      ],
+      "prompt": "Image 1 is a finished pixel-art game sprite, enlarged 8 times: every sprite pixel is one flat 8x8 block. Images 2 and 3 are other sprites of the same character, for reference.\n\nEdit image 1. Change only her pointing arm (the arm on the left side of the picture). Now that arm is stretched straight up and she points STRAIGHT UP at the sky. The raised upper arm is in front of her hair, so it is plain to see how the arm is joined to her body: the khaki shirt sleeve starts at the shoulder seam of the shirt, next to the collar and the left chest pocket, and goes straight up in front of the lower left curls, 13 to 15 sprite pixels (104 to 120 image pixels) wide with its outline, covering those curls completely. No hair lies over the sleeve and no hair hangs between the sleeve and the shirt. The sleeve ends in a rolled khaki cuff, a little wider than the arm, level with her mouth. From the cuff on the arm is bare skin and rises almost vertically in front of the left edge of her orange-blonde curls and in front of the left tip of the helmet's brim, clear of her face and glasses. The bare arm is as thick as the pointing arm in image 1: about 12 sprite pixels with its outline at the cuff, 9 at the wrist, light skin with a soft pink shaded edge and a dark outline on both sides. Beside the crown of the helmet, clear of it, is the hand: a small fist with the index finger extended exactly vertical, as long as the raised index finger in image 2: at least 10 sprite pixels (80 image pixels) from the knuckles to the fingertip and 3 to 4 sprite pixels (24 to 32 image pixels) wide without its outline, in the same light skin colour as her face with only a thin shaded edge, easy to read when the sprite is small. The fingertip is the highest point of the whole picture: it stops only 8 to 12 image pixels below the top edge of the picture, a little higher than the curl on top of the helmet. It is not cut off. The other fingers are curled into the palm, the thumb folded over them. The old diagonal arm on the left is gone; her hair, helmet and shirt are complete where it was.\n\nKeep everything else of image 1 exactly as it is, at the same place and the same size: her face, blue eyes, black glasses, happy open smile, long orange-blonde curls, the khaki pith helmet with its olive band, its small holes and the orange curl of hair on top, the khaki field shirt with two chest pockets, the green backpack and its strap, the brown belt with a silver buckle, her other arm behind her back, the olive cargo trousers, the lifted foot, the brown laced boots.\n\nStyle: true low-resolution pixel art on the same 8x8 grid as image 1, hard square pixels, flat colours from image 1 only, dark outline 1 to 2 sprite pixels wide around everything, chunky shading. No blur, no smooth edges, no gradients. Fully transparent background, no shadow, no glow, no text, nothing added.",
+      "afterwards": "Raw picture and base share one grid (8 raw pixels = 1 sprite pixel). Alpha cut at 50 %, one mean colour per 8x8 block, colours corrected to the base sprite and snapped to the pack's own pose colours. Only the arm and its sleeve (left of the arm's own dark outline, above row 80) are new, the rest is pose-point-up.webp unchanged. The new skin was made one step lighter to match the pack, the hand and forearm were raised by 3 px (three arm rows repeated) so the fingertip is the highest point, and the finger, the hand's outline and the muddy edge pixels of the arm were redrawn by hand in the pack's colours. Lossless WebP."
+    },
+    {
+      "asset": "point-straight-down",
+      "tool": "OpenAI Images API (edits)",
+      "model": "gpt-image-2.6-sunburst",
+      "references": [
+        "packages/client/public/sprites/mari/safari/pose-point-down.webp (edited)",
+        "packages/client/public/sprites/mari/safari/pose-point-up.webp",
+        "packages/client/public/sprites/mari/safari/pose-explaining.webp"
+      ],
+      "prompt": "Image 1 is a finished pixel-art game sprite, enlarged 8 times: every sprite pixel is one flat 8x8 block. Images 2 and 3 are other sprites of the same character, for reference.\n\nEdit image 1. Change only her pointing arm (the arm on the left side of the picture). Now that arm is stretched down at her side and she points STRAIGHT DOWN at the ground with a firm, deliberate gesture: the arm is almost straight and spread away from her body. The rolled-up khaki shirt sleeve covers only the shoulder and the upper arm, as in image 1, with its rolled cuff above the elbow; it goes from the shoulder down and outward at about 30 degrees. From the cuff on the arm is bare skin, as thick as the pointing arm in image 1 (about 9 to 11 sprite pixels with its outline), slim at the wrist, light skin with a soft pink shaded edge and a dark outline, and the forearm hangs exactly vertical. The arm does not touch the shirt below the armpit: a tall wedge of empty transparent background, 5 to 7 sprite pixels (40 to 56 image pixels) wide at the wrist, is visible between the arm and the shirt, and the same empty space is between the hand and the trousers. The wrist is level with the brown belt. Below it is the hand, as large as the pointing hand in image 2, about 12 sprite pixels wide, seen from the side with the curled fingers and their dark finger lines visible. The index finger is extended exactly vertical toward the floor, as long as the raised index finger in image 3: at least 10 sprite pixels (80 image pixels) from the knuckles to the fingertip and 3 sprite pixels (24 image pixels) wide without its outline, in the same light skin colour as her face, so it is easy to read when the sprite is small. The other fingers are curled into the palm, the thumb folded over them. The old diagonal arm is gone; the shirt, the hair and the backpack strap are complete where it was.\n\nKeep everything else of image 1 exactly as it is, at the same place and the same size: her face, blue eyes looking down to the side, black glasses, small open mouth, long orange-blonde curls, the khaki pith helmet with its olive band, its small holes and the orange curl of hair on top, the khaki field shirt with two chest pockets, the green backpack and its straps, the brown belt with a silver buckle, her other arm behind her back, the olive cargo trousers with side pockets, the lifted foot, the brown laced boots.\n\nStyle: true low-resolution pixel art on the same 8x8 grid as image 1, hard square pixels, flat colours from image 1 only, dark outline 1 to 2 sprite pixels wide around everything, chunky shading. No blur, no smooth edges, no gradients. Fully transparent background, no shadow, no glow, no text, nothing added.",
+      "afterwards": "Raw picture and base share one grid (8 raw pixels = 1 sprite pixel). Alpha cut at 50 %, one mean colour per 8x8 block, colours corrected to the base sprite and snapped to the pack's own pose colours. Only the arm and its sleeve (rows 71 to 131, left of the backpack strap) are new, the rest is pose-point-down.webp unchanged. The new skin and sleeve were made one step lighter to match the pack, the hand was redrawn pixel by pixel in the pack's colours (cleaner curled fingers, finger 2 px longer) and the muddy edge pixels of the forearm were replaced. Lossless WebP."
+    },
+    {
+      "asset": "explaining",
+      "prompt": "Re-create the raised-finger explaining pose exactly as Safari omnibar pixel art with the complete explorer outfit. Transparent background."
+    },
+    {
+      "asset": "thinking",
+      "prompt": "Re-create the hand-at-chin thinking pose exactly as Safari omnibar pixel art with the complete explorer outfit. Transparent background."
+    },
+    {
+      "asset": "profile",
+      "prompt": "Create a tight 128x128 Safari omnibar pixel-art face avatar with blue eyes, black glasses and khaki helmet, preserving face scale and transparent outside-hat corners."
+    },
+    {
+      "asset": "chibi",
+      "prompt": "Re-create the cat-eared chibi pose at 128 px tall in Safari omnibar pixel art, integrating the helmet around the ears and preserving the curled tail and explorer outfit. Transparent background."
+    }
   ]
 }

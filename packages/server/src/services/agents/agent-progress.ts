@@ -1,34 +1,120 @@
-import type { AgentContext, AgentTaskProgress } from "@marinara-engine/shared";
-import { extractLeadingThinkingBlocks } from "@marinara-engine/shared";
+import type { AgentCallDebugEvent, AgentContext, AgentTaskProgress } from "@marinara-engine/shared";
+import { extractLeadingThinkingBlocks, sliceTextToLength, unclosedThinking } from "@marinara-engine/shared";
 import {
   measureContextBudget,
   withLlmInactivityTimeout,
   type BaseLLMProvider,
+  type ChatCompletionResult,
   type ChatMessage,
   type ChatOptions,
 } from "../llm/base-provider.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
+import { runWithFallbackListener } from "../generation/fallback-notification.js";
 import { getAgentCallTimeoutMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { normalizeGemma4Delimiters } from "../llm/textual-tool-call-parser.js";
 import { minContextLimit, normalizeMaxContext } from "../generation/generation-parameters.js";
 
 const ILLUSTRATOR_AGENT_CALL_TIMEOUT_MS = 30 * 60_000;
 
-/** Give each agent call its own inactivity budget and observe its progress. */
+/** The most thinking text kept for one agent call; a longer one keeps its end, where the decision is. */
+export const AGENT_THINKING_LIMIT = 20_000;
+
+/** The request asked for Debug mode, or DEBUG_AGENTS is set. Only then is an agent call's thinking kept. */
+function agentDebugging(context: Pick<AgentContext, "agentDebug">): boolean {
+  return Boolean(context.agentDebug) || isDebugAgentsEnabled();
+}
+
+/**
+ * One call's thinking: what the provider sent beside the answer, then what the model wrote in tags ahead of it (a
+ * reply cut off while thinking included). Past the limit only the end is kept, and the text says so.
+ */
+function agentCallThinking(providerThinking: string, answer: string, startCut: boolean): string {
+  const inline = extractLeadingThinkingBlocks(answer);
+  const text = [providerThinking, inline.thinking, unclosedThinking(inline.content) ?? ""]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join("\n\n");
+  if (!startCut && text.length <= AGENT_THINKING_LIMIT) return text;
+  return `[Start cut: only the last ${AGENT_THINKING_LIMIT} characters are kept.]\n${sliceTextToLength(text, AGENT_THINKING_LIMIT, true)}`;
+}
+
+export function emitAgentDebug(context: Pick<AgentContext, "agentDebug">, event: AgentCallDebugEvent): void {
+  const debugOverrideEnabled = agentDebugging(context);
+  if ((event.stage === "request" || event.stage === "retry_request") && event.messages) {
+    const prompt = event.messages
+      .map((message) => `[${message.role}${message.name ? `:${message.name}` : ""}] ${message.content}`)
+      .join("\n\n");
+    const tools = event.tools?.length ? `\navailable tools: ${event.tools.join(", ")}` : "";
+    logDebugOverride(
+      debugOverrideEnabled,
+      "[agent-debug] %s %s request%s:\n%s%s",
+      event.agentType,
+      event.stage === "retry_request" ? "retry" : "provider",
+      event.round ? ` (round ${event.round})` : "",
+      prompt,
+      tools,
+    );
+  } else if ((event.stage === "response" || event.stage === "retry_response") && typeof event.response === "string") {
+    logDebugOverride(
+      debugOverrideEnabled,
+      "[agent-debug] %s %s response (%d chars):\n%s",
+      event.agentType,
+      event.stage === "retry_response" ? "retry" : "raw",
+      event.response.length,
+      event.response,
+    );
+  }
+  if (event.thinking) {
+    logDebugOverride(
+      debugOverrideEnabled,
+      "[agent-debug] %s thinking%s%s%s (%d chars):\n%s",
+      event.agentType,
+      event.lane ? ` (${event.lane})` : "",
+      event.round ? ` (round ${event.round})` : "",
+      event.stage === "retry_response" || event.retry ? " (retry)" : "",
+      event.thinking.length,
+      event.thinking,
+    );
+  }
+
+  try {
+    context.agentDebug?.(event);
+  } catch (err) {
+    logger.warn(err, "[agent-debug] Failed to emit debug event for %s", event.agentType);
+  }
+}
+
+/**
+ * Give each agent call its own inactivity budget and observe its progress. While debugging, the answer also carries
+ * the thinking the provider sent beside it, and a call that fails reports the thinking it had sent until then. When a
+ * fallback connection answers, or fails last, only its own thinking counts.
+ */
 export async function completeAgentCall(
   context: Pick<AgentContext, "agentDebug" | "sceneCheck" | "agentProgress" | "signal">,
   agents: AgentTaskProgress["agents"],
   provider: BaseLLMProvider,
   messages: ChatMessage[],
   options: ChatOptions,
-) {
+  /** Which of its agent's calls this is, for the debug event of a failed one. */
+  call: Pick<AgentCallDebugEvent, "lane" | "round" | "retry"> = {},
+): Promise<ChatCompletionResult & { thinking?: string }> {
   if (context.agentDebug && options.debugMode !== true) options = { ...options, debugMode: true };
   const parentSignal =
     options.signal && context.signal && options.signal !== context.signal
       ? AbortSignal.any([options.signal, context.signal])
       : (options.signal ?? context.signal);
+  // Undefined unless debugging: then nothing is kept, and the call is made and answered as it always was.
+  let thinking = agentDebugging(context) ? "" : undefined;
+  let thinkingCut = false;
+  const keepThinking = (chunk: string) => {
+    if (thinking === undefined) return;
+    thinking += chunk;
+    if (thinking.length <= AGENT_THINKING_LIMIT * 2) return;
+    thinking = sliceTextToLength(thinking, AGENT_THINKING_LIMIT, true);
+    thinkingCut = true;
+  };
   const configuredMs = getAgentCallTimeoutMs();
   const timeoutMs = agents.some((agent) => agent.type === "illustrator")
     ? Math.max(ILLUSTRATOR_AGENT_CALL_TIMEOUT_MS, configuredMs)
@@ -45,7 +131,11 @@ export async function completeAgentCall(
           ...requestOptions,
           // Keep upstream thinking/pings flowing even when the UI wants only a final answer.
           stream: true,
-          ...(options.stream === false ? { onToken: undefined, onThinking: undefined } : {}),
+          // ponytail: a call that is not streamed and fails loses the thinking it had written in tags. Hearing its text
+          // here would change when a fallback connection steps in; the provider would have to put it on the error.
+          ...(options.stream === false
+            ? { onToken: undefined, onThinking: thinking === undefined ? undefined : keepThinking }
+            : {}),
           signal,
         });
       },
@@ -89,6 +179,17 @@ export async function completeAgentCall(
       sceneCheck = undefined;
     }
   }
+  const debugAgent = () => ({
+    agentId: agents.length === 1 ? agents[0]!.id : "__batch__",
+    agentType: agents.length === 1 ? agents[0]!.type : "__batch__",
+    agentName: agents.map((agent) => agent.name).join(", "),
+    phase: agents.length === 1 ? agents[0]!.phase : "batch",
+    model: options.model,
+    temperature: options.temperature,
+    maxTokens: options.maxTokens ?? 0,
+    messageCount: messages.length,
+    ...(agents.length > 1 ? { batchedAgentTypes: agents.map((agent) => agent.type) } : {}),
+  });
   if (sceneCheck) {
     logDebugOverride(
       Boolean(context.agentDebug) || options.debugMode === true || isDebugAgentsEnabled(),
@@ -98,22 +199,14 @@ export async function completeAgentCall(
     try {
       context.agentDebug?.({
         stage: "request",
-        agentId: agents.length === 1 ? agents[0]!.id : "__batch__",
-        agentType: agents.length === 1 ? agents[0]!.type : "__batch__",
-        agentName: agents.map((agent) => agent.name).join(", "),
-        phase: agents.length === 1 ? agents[0]!.phase : "batch",
-        model: options.model,
-        temperature: options.temperature,
-        maxTokens: options.maxTokens ?? 0,
-        messageCount: messages.length,
+        ...debugAgent(),
         messages: messages.map(({ role, content }) => ({ role, content })),
-        ...(agents.length > 1 ? { batchedAgentTypes: agents.map((agent) => agent.type) } : {}),
       });
     } catch (error) {
       logger.warn(error, "Could not send scene-check tracker prompt diagnostics");
     }
   }
-  if (!context.agentProgress && !sceneCheck) return complete(options);
+  if (!context.agentProgress && !sceneCheck && thinking === undefined) return complete(options);
   const startedAt = Date.now();
   const progress: AgentTaskProgress = {
     callId: crypto.randomUUID(),
@@ -156,19 +249,31 @@ export async function completeAgentCall(
     if (first || Date.now() - lastEmission >= 250) emit();
   };
   emit();
+  let streamedText = "";
+  const dropFailedAttempt = () => {
+    thinking = "";
+    thinkingCut = false;
+    // For a scene check this text is the answer, and a fallback only ever follows blank text there.
+    if (!sceneCheck) streamedText = "";
+  };
+  // Only while debugging: otherwise nothing is kept, so there is nothing to drop.
+  const send =
+    thinking === undefined
+      ? complete
+      : (requestOptions: ChatOptions) => runWithFallbackListener(dropFailedAttempt, () => complete(requestOptions));
   try {
-    let streamedText = "";
-    const result = await complete({
+    const result = await send({
       ...options,
       ...(options.stream !== false
         ? {
             onToken: async (chunk: string) => {
               receive(chunk);
-              if (sceneCheck) streamedText += chunk;
-              else await options.onToken?.(chunk);
+              if (sceneCheck || thinking !== undefined) streamedText += chunk;
+              if (!sceneCheck) await options.onToken?.(chunk);
             },
             onThinking: (chunk: string) => {
               receive(chunk);
+              keepThinking(chunk);
               options.onThinking?.(chunk);
             },
             // Progress alone keeps no text; the scene check and a caller's own onToken do.
@@ -183,6 +288,10 @@ export async function completeAgentCall(
       progress.completionTokens = result.usage.completionTokens;
     }
     emit();
+    const answered =
+      thinking === undefined
+        ? result
+        : { ...result, thinking: agentCallThinking(thinking, result.content || streamedText, thinkingCut) };
     if (sceneCheck) {
       let content = streamedText || result.content;
       let jsonContent = extractLeadingThinkingBlocks(content ?? "").content;
@@ -216,12 +325,23 @@ export async function completeAgentCall(
       }
       // Keep provider/progress streaming live; the tracker parser receives only its own JSON.
       if (options.stream !== false && content) await options.onToken?.(content);
-      return { ...result, content };
+      return { ...answered, content };
     }
-    return result;
+    return answered;
   } catch (error) {
     progress.stage = callSignal?.aborted ? "stopped" : "error";
     emit();
+    const failedThinking = thinking === undefined ? "" : agentCallThinking(thinking, streamedText, thinkingCut);
+    if (failedThinking) {
+      emitAgentDebug(context, {
+        stage: "error",
+        ...debugAgent(),
+        ...call,
+        durationMs: Date.now() - startedAt,
+        error: error instanceof Error ? error.message : String(error),
+        thinking: failedThinking,
+      });
+    }
     throw error;
   }
 }

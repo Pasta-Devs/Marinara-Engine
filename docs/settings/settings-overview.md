@@ -113,6 +113,8 @@ The sound plays on every device connected to this server. You can preview, repla
 
 **Background notifications** cover Conversation messages that characters send on their own. **Generation completion notifications** cover replies you start yourself in Conversation, Roleplay and Game Mode. Both work while Marinara is open but not in focus. They never show message contents. **Notification position** chooses where error messages and other notices appear, on computers, tablets and phones alike. **Bottom** (the default) shows them in the bottom-right corner on a computer or a tablet held sideways, and along the bottom edge on a phone or an upright tablet, always above the message box and a dialog's buttons. **Top** shows them at the top centre, just below the top bar and any page header, toolbar or chat buttons under it, so they don't cover those controls. When you move to another page, notices about the page you left go away.
 
+In the Marinara Engine app on your phone, both kinds are under **This app**. They appear only while the app is off your screen. The first time you turn one on, your phone asks whether the app may send you notifications.
+
 #### Get notifications on your phone while Marinara is closed
 
 **Push notifications (ntfy)** reach your phone even when every Marinara tab and the Android app are closed. Your Marinara server sends them through ntfy, a free notification service with an app for Android and iPhone.
@@ -130,7 +132,7 @@ Two switches choose what notifies you:
 
 A notification says who wrote and "Open Marinara to read it." Turn on **Show a message preview** to send the start of the reply instead, up to 200 characters. Tapping a notification opens the chat at **Address to open**, which is the address you used when you turned the notifications on. Change it if your phone reaches Marinara at another address.
 
-> **Note:** With `ntfy.sh`, notification titles and previews pass through a public server, and anyone who knows the topic can read them. Click **New topic** if the topic leaked. To keep everything on your own machines, run your own ntfy server and enter its address in **ntfy server**. A server on your local network works.
+> **Note:** With `ntfy.sh`, notification titles and previews pass through a public server, and anyone who knows the topic can read them. Click **New topic** if someone else has learned the topic. To keep everything on your own machines, run your own ntfy server and enter its address in **ntfy server**. A server on your local network works.
 
 If the test fails, Marinara shows a message that says why. The most common cause is an **ntfy server** address your Marinara server cannot reach.
 
@@ -231,7 +233,7 @@ See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md) a
 
 ## How settings sync across devices
 
-Marinara saves most settings on the server, so they follow you between browsers and devices.
+Marinara saves most settings on the server, so the same settings apply in every browser and device you use.
 
 1. You change a setting in **Settings**.
 2. About one second later, Marinara saves it to the server.

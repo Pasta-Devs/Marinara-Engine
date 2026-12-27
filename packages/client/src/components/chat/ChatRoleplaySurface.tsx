@@ -8,6 +8,7 @@ import { normalizeAdvancedMemorySettings, normalizeSemanticSummaryRetrievalSetti
 import { toastError } from "../../lib/error-text";
 import {
   Suspense,
+  isValidElement,
   lazy,
   useCallback,
   useEffect,
@@ -22,6 +23,7 @@ import {
   type RefObject,
 } from "react";
 import { isMessageShadowedByLiveStream } from "../../lib/generation-stream-policy";
+import { createLiveTextPacer } from "../../lib/stream-pacing";
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
 import { ROLEPLAY_TTS_PARAGRAPH_EVENT, type RoleplayTTSParagraphDetail } from "../../lib/roleplay-vn-tts";
 import { ttsService } from "../../lib/tts-service";
@@ -98,6 +100,7 @@ import { usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { ChatMessage } from "./ChatMessage";
+import { PendingTypingDots } from "./PendingTypingDots";
 import { StoryPhoneScope } from "./StoryPhoneScope";
 import { ChatInput } from "./ChatInput";
 import { CyoaChoices } from "./CyoaChoices";
@@ -443,10 +446,15 @@ function CrossfadeBackground({
 
 const hasVisibleStreamText = (text: string) => /\S/u.test(text);
 
+/** Whether `renderText` took the reply's HTML path. Its result says so, whether the model or a display script wrote the tag. */
+const isHtmlContent = (content: ReactNode) =>
+  isValidElement<{ dangerouslySetInnerHTML?: unknown }>(content) && !!content.props.dangerouslySetInnerHTML;
+
 function RoleplayLiveStreamText({
   chatId,
   emptyLabel,
   renderText,
+  caret,
   completedParagraphOnly = false,
   paragraphIndex,
   onParagraphCount,
@@ -454,15 +462,31 @@ function RoleplayLiveStreamText({
   chatId: string;
   emptyLabel: string;
   renderText: (text: string) => ReactNode;
+  /** Follows the text. Until there is text the waiting dots stand in its place. */
+  caret?: ReactNode;
   completedParagraphOnly?: boolean;
   paragraphIndex?: number;
   onParagraphCount?: (count: number) => void;
 }) {
   const [text, setText] = useState("");
   const textRef = useRef("");
+  const waiting = !hasVisibleStreamText(text);
+  const content = waiting ? emptyLabel : renderText(text);
+  const showsHtmlRef = useRef(false);
+  useLayoutEffect(() => {
+    showsHtmlRef.current = isHtmlContent(content);
+  }, [content]);
 
   useLayoutEffect(() => {
     let frame: number | null = null;
+    const pacer = createLiveTextPacer(
+      (next) => {
+        textRef.current = next;
+        setText(next);
+      },
+      () => showsHtmlRef.current,
+      textRef.current,
+    );
     const readBuffer = (state: ReturnType<typeof useChatStore.getState>) => {
       const buffer = state.streamBuffers.get(chatId) ?? (state.activeChatId === chatId ? state.streamBuffer : "");
       const continuation = state.continuationStreams.get(chatId);
@@ -489,10 +513,7 @@ function RoleplayLiveStreamText({
           next = "";
         }
       }
-      if (textRef.current !== next) {
-        textRef.current = next;
-        setText(next);
-      }
+      pacer.next(next);
     };
     const schedule = () => {
       if (frame === null) frame = requestAnimationFrame(apply);
@@ -502,11 +523,21 @@ function RoleplayLiveStreamText({
     const unsubscribe = useChatStore.subscribe(readBuffer, schedule);
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
+      pacer.stop();
       unsubscribe();
     };
   }, [chatId, completedParagraphOnly, onParagraphCount, paragraphIndex]);
 
-  return <>{hasVisibleStreamText(text) ? renderText(text) : emptyLabel}</>;
+  return (
+    <>
+      {content}
+      {waiting ? (
+        <PendingTypingDots small className="ml-1.5 inline-flex align-middle" dotClassName="bg-current" />
+      ) : (
+        caret
+      )}
+    </>
+  );
 }
 
 function StreamingIndicator({
@@ -572,11 +603,12 @@ function StreamingIndicator({
         }}
         isStreaming
         streamingOutputStarted={streamingOutputStarted}
-        streamingContent={(renderText) => (
+        streamingContent={(renderText, caret) => (
           <RoleplayLiveStreamText
             chatId={activeChatId}
             emptyLabel={t("chat.message.thinking")}
             renderText={renderText}
+            caret={caret}
             completedParagraphOnly={visualNovel}
             paragraphIndex={visualNovelParagraphIndex}
             onParagraphCount={onVisualNovelParagraphCount}
@@ -636,11 +668,12 @@ function RegeneratingMessageContent({
       streamingOutputStarted={isContinuation || streamingOutputStarted}
       visualNovelParagraphIndex={visualNovelParagraphIndex}
       onVisualNovelParagraphCount={onVisualNovelParagraphCount}
-      streamingContent={(renderText) => (
+      streamingContent={(renderText, caret) => (
         <RoleplayLiveStreamText
           chatId={msg.chatId}
           emptyLabel={t("chat.message.thinking")}
           renderText={renderText}
+          caret={caret}
           completedParagraphOnly={rest.visualNovel}
           paragraphIndex={visualNovelParagraphIndex}
           onParagraphCount={onVisualNovelParagraphCount}

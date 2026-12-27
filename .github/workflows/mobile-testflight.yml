@@ -2,8 +2,9 @@ name: iPhone TestFlight
 
 # Builds the iPhone and iPad app (mobile/ios/) for the App Store and uploads it to TestFlight for the team's own
 # testing. Nothing is submitted for review and the build is for internal testing only. A person starts it by hand:
-# Actions > iPhone TestFlight > Run workflow, from the branch to build. mobile/README.md ("Put it on your iPhone") says
-# what App Store Connect needs first and what each failure means.
+# Actions > iPhone TestFlight > Run workflow, from the branch to build. After merges into staging that change the app,
+# mobile-testflight-auto.yml starts it too. mobile/README.md ("Put it on your iPhone") says what App Store Connect needs
+# first and what each failure means.
 #
 # The App Store Connect API key reaches only the jobs that run in the app-store environment, and they run nothing but
 # Apple's tools and this checkout's scripts. The archive is built in a job of its own without the key, because that
@@ -27,9 +28,12 @@ on:
 permissions:
   contents: read
 
-# One upload at a time, so build numbers reach Apple in order. A newer push to a pull request cancels its older run.
+# One upload at a time, so build numbers reach Apple in order, and every upload that waits keeps its place (GitHub allows
+# up to 100; without `max` a new one cancels the one that waits). A newer push to a pull request cancels its older run,
+# which GitHub refuses to combine with `max`: the run would fail before its first job.
 concurrency:
   group: mobile-testflight-${{ github.event_name == 'workflow_dispatch' && 'upload' || github.ref }}
+  queue: ${{ github.event_name == 'workflow_dispatch' && 'max' || 'single' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:

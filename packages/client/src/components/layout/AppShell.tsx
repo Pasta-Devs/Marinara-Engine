@@ -58,7 +58,7 @@ import { usePageActivity } from "../../hooks/use-page-activity";
 import { useCapabilityAgentRegistry, useCapabilityClientModules } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { FeatureAgentDetailHost } from "../agents/FeatureAgentDetailHost";
-import { getCssBackgroundStyle } from "../../lib/css-colors";
+import { getCssBackgroundStyle, isOpaqueCssPaint } from "../../lib/css-colors";
 import { resolveFeatureAgentPackage } from "../../lib/feature-agent-package";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
@@ -286,8 +286,7 @@ const TOP_BAR_SELECTOR = '[data-component="TopBar"]';
 const MOBILE_SHELL_PANEL_TOP_CLASS = "top-[calc(env(safe-area-inset-top)_+_var(--mari-topbar-height,3rem))]";
 // Phone sheets fill the width the shell has: a phone turned sideways keeps its camera insets clear.
 const MOBILE_SHELL_PANEL_X_CLASS = "left-(--mari-shell-inset-left) right-(--mari-shell-inset-right)";
-const MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS =
-  "pb-[min(max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.5rem),3rem)]";
+const MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS = "pb-[min(max(var(--mari-bottom-clearance),0.5rem),3.75rem)]";
 const CENTER_COMPACT_WIDTH = 768;
 const CENTER_COMPACT_HYSTERESIS = 80;
 const CENTER_COMPACT_SCAN_DEPTH = 6;
@@ -902,6 +901,8 @@ export function AppShell({
   const trackerPanelBackgroundStyle = trackerPanelHasCustomBackground
     ? getCssBackgroundStyle(trackerPanelBackgroundColor)
     : undefined;
+  // A blur nobody can see: the GPU still worked it out again for every frame the scene under the panel changed.
+  const trackerPanelShowsScene = !isOpaqueCssPaint(trackerPanelBackgroundColor);
 
   // Use the same available-width decision as navigation and back dismissal.
   const [isMobile, setIsMobile] = useState(isMobileShellViewport);
@@ -2431,7 +2432,8 @@ export function AppShell({
         aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
         data-tracker-docked={trackerPanelDocked ? "ultrawide" : undefined}
         className={cn(
-          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 backdrop-blur-2xl transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          trackerPanelShowsScene && "backdrop-blur-2xl",
           // Docked beside the chat it is part of the page, like the sidebar: a quiet line, no glow or shadow.
           trackerPanelDocked
             ? "rounded-xl border border-[var(--ov-line,var(--border))]"
@@ -2887,7 +2889,9 @@ export function AppShell({
                 aria-modal="true"
                 aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
                 className={cn(
-                  "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-xl",
+                  // contain: layout keeps the sheet the frame for fixed content in it, as its blur does when it has one.
+                  "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] [contain:layout]",
+                  trackerPanelShowsScene && "backdrop-blur-xl",
                   MOBILE_SHELL_PANEL_TOP_CLASS,
                   MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
                   MOBILE_SHELL_PANEL_X_CLASS,

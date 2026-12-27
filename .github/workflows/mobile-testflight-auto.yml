@@ -1,0 +1,117 @@
+name: iPhone TestFlight after merges
+
+# Uploads the iPhone and iPad app to TestFlight by itself: about 30 minutes after the last merge into staging that
+# changes what the app is built from, this starts the iPhone TestFlight workflow (mobile-testflight.yml) on staging.
+#
+# It waits so that merges close together give one upload, and it stops at eight uploads in 24 hours, those started by
+# hand included. Apple publishes no number, but an app that sends too many is refused for a day or longer (ITMS-90382),
+# and then the one upload a tester needs is refused too. An upload started by hand never waits here and has no limit.
+#
+# To pause it: Actions > iPhone TestFlight after merges > Show workflow options (...) > Disable workflow. A run that
+# already waits is cancelled on its own page.
+#
+# The wait is the environment's (Settings > Environments > testflight-auto): a wait timer of 30 minutes, deployment
+# branches staging only, no secrets, no reviewers. GitHub creates an environment that is missing, without the wait.
+#
+# There is no concurrency group: a waiting run would hold it and keep the newer ones back. Each run waits on its own and
+# then decides (scripts/testflight-after-merges.mjs). It is no schedule either: GitHub runs those from main, and this
+# has to work from staging.
+on:
+  push:
+    branches: [staging]
+    # What the iPhone app is built from; the last pattern that matches a file decides. The app also carries the guides
+    # (docs/) and README.md, for the Guides screen and Professor Mari: a change to those alone waits for the next upload.
+    paths:
+      # The interface: the client, without its lint rules, its notes and the originals of its pictures.
+      - packages/client/**
+      - "!packages/client/.*"
+      - "!packages/client/.*/**"
+      - "!packages/client/assets/**"
+      - "!packages/client/eslint*"
+      - "!packages/client/eslint*/**"
+      # What the interface and the core share.
+      - packages/shared/**
+      - "!packages/shared/*.md"
+      # The core on the phone: the server's code and the files it ships with. Left out are the entry points only a
+      # computer runs and the assets that scripts/build-web-core.mjs leaves out of the phone's build by name.
+      - packages/server/src/**
+      - "!packages/server/src/app.ts"
+      - "!packages/server/src/index.ts"
+      - "!packages/server/src/bin/**"
+      - "!packages/server/src/assets/claude-code-plugin/**"
+      - "!packages/server/src/assets/decision/**"
+      - "!packages/server/src/assets/*-runtime-requirements.*"
+      - "!packages/server/src/assets/personal-extension-runner.mjs"
+      - "!packages/server/src/assets/tts/**"
+      - packages/server/scripts/write-build-meta.mjs
+      - packages/server/package.json
+      - packages/server/tsconfig.json
+      # The app itself: the Xcode project, the connect screen, the core's page and their build, without what only
+      # Android uses, the checks and the type-check's files. The last two are what the upload runs from scripts/.
+      - mobile/**
+      - "!mobile/**.md"
+      - "!mobile/*.d.mts"
+      - "!mobile/tsconfig.json"
+      - "!mobile/android/**"
+      - "!mobile/core/android-*"
+      - "!mobile/build-apk.mjs"
+      - "!mobile/build-core.mjs"
+      - "!mobile/gradle.mjs"
+      - "!mobile/ios/App/AppUITests/**"
+      - "!mobile/ios/App/EngineCore/Mac/**"
+      - "!mobile/scripts/**"
+      - mobile/scripts/app-store-connect.mjs
+      - mobile/scripts/check-ios-release.sh
+      # The repository's scripts that build the core, the QR decoder and the third-party notices, and number the build.
+      - scripts/build-qr-decoder.mjs
+      - scripts/build-web-core.mjs
+      - scripts/interruptible-wasm.mjs
+      - scripts/licence-texts.json
+      - scripts/ported-sources.json
+      - scripts/third-party-notices.mjs
+      - scripts/versioning.mjs
+      - scripts/web-core-features.json
+      - scripts/web-core-switch.mjs
+      # The packages all of it is built with (mobile/ has its own above).
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .npmrc
+      - patches/**
+      - tsconfig.base.json
+      # The two workflows and this one's script.
+      - .github/workflows/mobile-testflight.yml
+      - .github/workflows/mobile-testflight-auto.yml
+      - scripts/testflight-after-merges.mjs
+
+permissions: {}
+
+jobs:
+  start-upload:
+    name: start-upload
+    runs-on: ubuntu-latest
+    # Without the environment's wait, which is over before the job starts.
+    timeout-minutes: 10
+    environment: testflight-auto
+    permissions:
+      # To read both workflows' runs and start the upload.
+      actions: write
+      # For the checkout and staging's newest commit.
+      contents: read
+    steps:
+      - name: Checkout the script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/testflight-after-merges.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Start the upload unless it is not needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/testflight-after-merges.mjs

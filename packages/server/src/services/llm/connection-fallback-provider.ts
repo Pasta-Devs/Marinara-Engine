@@ -21,6 +21,7 @@ import {
 } from "../generation/generation-parameters.js";
 import {
   currentFallbackAgents,
+  markFallbackStart,
   notifyGenerationFallback,
   type GenerationFallbackNotifier,
 } from "../generation/fallback-notification.js";
@@ -522,6 +523,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
       deadline.dispose();
     }
     options.signal?.throwIfAborted();
+    markFallbackStart();
     let reportedFallback = false;
     const reportFallback = () => {
       if (reportedFallback) return;
@@ -639,6 +641,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
       deadline.dispose();
     }
     options.signal?.throwIfAborted();
+    markFallbackStart();
     const result = await this.fallback.chatComplete(
       prepareAssistantReasoningPrefillMessages(messages, this.fallbackSupportsAssistantReasoningPrefill),
       fallbackOptions(options, this.connection),

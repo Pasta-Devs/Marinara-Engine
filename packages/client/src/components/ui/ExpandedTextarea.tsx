@@ -79,7 +79,7 @@ export function ExpandedTextarea({
             ...overlayStyle,
           }}
           className={cn(
-            "fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-[var(--sidebar)] pr-(--mari-safe-area-inset-right) pl-(--mari-safe-area-inset-left) max-md:pt-[env(safe-area-inset-top)]",
+            "fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-[var(--sidebar)] pr-(--mari-safe-area-inset-right) pl-(--mari-safe-area-inset-left) max-md:pt-[env(safe-area-inset-top)] pb-(--mari-bottom-clearance) [html[data-mari-software-keyboard-open]_&]:pb-0",
             isChatSurface && `text-[var(--marinara-chat-chrome-panel-text)] ${NEUTRAL_SURFACE_VARIABLES}`,
           )}
           initial={{ opacity: 0 }}

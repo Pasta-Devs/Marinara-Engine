@@ -2622,7 +2622,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               data-component="HomeBrowserHub.HomePage"
             >
               <HomeStarfield />
-              <div className="relative z-[1] w-full p-[clamp(0.65rem,1vw,1.25rem)]">
+              <div className="relative z-[1] w-full p-[clamp(0.65rem,1vw,1.25rem)] pb-[calc(clamp(0.65rem,1vw,1.25rem)+var(--mari-bottom-clearance))]">
                 <section
                   ref={heroRef}
                   className="mari-home-hero relative flex min-w-0 flex-col items-center gap-2 px-[clamp(0.35rem,0.8vw,0.9rem)] pb-[clamp(0.7rem,1.1vw,1rem)] pt-[clamp(0.4rem,0.7vw,0.7rem)] text-center"

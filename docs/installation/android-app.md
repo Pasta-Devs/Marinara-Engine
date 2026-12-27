@@ -77,7 +77,17 @@ When Marinara runs on the phone itself, you can turn off two background download
 
 You can use another app or lock the phone while Marinara writes a reply. It finishes in the background. Android can show the notification **Finishing your reply** while it does.
 
-Do not swipe the app away from the list of recent apps, and do not tap **Stop** in Android's list of active apps. The unfinished reply would be lost. A reply can also break off when the app's battery use is set to **Restricted** in Android's settings.
+To get a notification when the reply is ready:
+
+1. Open **Settings → General → Notifications**.
+2. Under **System Notifications**, turn on **Generation completions**. Android asks whether the app may send you notifications.
+3. Tap **Allow**.
+
+The notification shows who wrote and "Open Marinara to read it." Tap it to open the app. If you did not allow notifications, you can still allow them for Marinara Engine in Android's settings.
+
+When the app shows a Marinara on another device, you get this notification only for a reply that is ready within a few seconds after you leave the app. For longer replies, use [push notifications](../settings/settings-overview.md#get-notifications-on-your-phone-while-marinara-is-closed).
+
+Do not swipe the app away from the list of recent apps, and do not tap **Stop** in Android's list of active apps. The unfinished reply would be lost. A reply can also be cut off when the app's battery use is set to **Restricted** in Android's settings.
 
 ## Update the app
 
@@ -104,30 +114,30 @@ Your data is in the app's private storage, which no other app can read. Android 
 
 ### Move to a new phone
 
-From Android 12 on, Android's own transfer from phone to phone takes your data along, up to 2 GB. Above that it moves nothing and does not tell you. Google's cloud backup never holds your data. Make a backup first, and keep the old phone until you see your chats on the new one.
+From Android 12 on, Android's own transfer from phone to phone also moves your data, up to 2 GB. Above that it moves nothing and does not tell you. Google's cloud backup never holds your data. Make a backup first, and keep the old phone until you see your chats on the new one.
 
-The address of a Marinara on another device and its login do not move. Connect again on the new phone.
+The address of a Marinara on another device and its login are not transferred. Connect again on the new phone.
 
 ## Move your data over from Termux
 
-Your data in Termux comes into the app as a backup file. Both apps can be on the phone at the same time, so nothing is lost if you have to start again.
+You move your data from Termux into the app with a backup file. Both apps can be on the phone at the same time, so nothing is lost if you have to start again.
 
 Before you start, [install the app](#install-the-app). Free some space: the import needs about twice the size of the backup file, besides the file itself.
 
 1. Start Marinara in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone. If you changed `PORT` or `HOST` or set a certificate (`SSL_CERT`), open the address that Termux prints after `Local browser URL` instead. If that line is missing, open the one after `Starting Marinara Engine on`.
    If you use the Termux APK, tap **Open in browser** on its launcher, then **Retry connection**. Do not use the APK's own window, because it cannot save the backup.
 2. Wait until Marinara has finished its replies and pictures. Then open **Settings → Data → Backup & restore** and tap **Download backup**. Chrome saves a file named `marinara-backup-` and the date in Downloads.
-3. Open the Android app and tap **Start Marinara Engine**. Go to **Settings → Data → Backup & restore**, tap **Import profile (JSON/ZIP)** and choose the file. The app lists what it found. Tap **Import** and wait for **Profile import complete with warnings**. The warnings name what came over switched off.
+3. Open the Android app and tap **Start Marinara Engine**. Go to **Settings → Data → Backup & restore**, tap **Import profile (JSON/ZIP)** and choose the file. The app lists what it found. Tap **Import** and wait for **Profile import complete with warnings**. The warnings list what was imported but is switched off.
 4. Enter your API keys again, switch on what you want to use and install your agents again.
-5. Before you remove Termux, check that everything came over, because its data goes with it. Look at your chats and pictures. Then open the backup file in a files app and read `RESTORE.txt` in it. If Marinara could not read a file or a folder, the note ends with a warning that names it, and that part did not come over. When nothing is missing, delete the backup file from Downloads or move it somewhere safe. It holds every chat and your saved API keys.
+5. Before you remove Termux, check that everything was imported, because removing Termux deletes its data. Look at your chats and pictures. Then open the backup file in a files app and read `RESTORE.txt` in it. If Marinara could not read a file or a folder, the note ends with a warning that names it, and that part was not imported. When nothing is missing, delete the backup file from Downloads or move it somewhere safe. It holds every chat and your saved API keys.
 
 If it did not work:
 
-- **The app says that an asset file is missing from the ZIP.** Tap **Cancel** and make a new backup. If the app names the same file again, Marinara in Termux cannot read that file. Import anyway. The rest comes over.
+- **The app says that an asset file is missing from the ZIP.** Tap **Cancel** and make a new backup. If the app names the same file again, Marinara in Termux cannot read that file. Import anyway. Everything else is imported.
 - **`Import failed: ENOSPC: no space left on device`.** The phone is full. Your data in the app is as before. Free some space, then import again.
 - **The JSON file is too large.** You chose a file from **Export Profile**. Use **Download backup** instead.
 
-### What comes over
+### What is imported
 
 - Characters, personas and groups.
 - Every chat with its messages, swipes and branches, and its summaries and memories.
@@ -135,21 +145,21 @@ If it did not work:
 - Galleries, backgrounds, sprites, avatars, fonts, emojis, stickers, sounds and knowledge sources.
 - Your settings, apart from the few that belong to one install, such as push notifications and the address of your speech server. See [the list](../data/backup-and-restore.md#enter-your-keys-again).
 
-### What comes over switched off
+### What is imported switched off
 
 A file can come from somebody else, so every import switches these off. Check them, then turn on the ones you want.
 
-- Your accounts in **Connections**. Each one waits until you open, check and save it, and none is the default.
+- Your accounts in **Connections**. Each account stays off until you open, check and save it, and none is the default.
 - Custom tools that run a script or call a webhook. A tool that runs a script also needs **Run custom script tools** in **Settings → Advanced → Custom script tools**. See [Script](../extending/custom-tools.md#script).
 - Professor Mari's instructions.
 - Extensions. You cannot turn these on while Marinara runs on the phone, even if Professor Mari wrote them for you. Marinara treats every imported extension as one from somebody else.
 - The theme you used.
 
-### What does not come over
+### What is not imported
 
 - API keys, the values of an account's own headers, webhook addresses and agents' keys.
 - The link between a branch and the chat it came from. The branches are there, with their names.
-- Installed agents. Most of their data comes over, and it is there again when you install the agent. Slurp's data does not.
+- Installed agents. Most of their data is imported, and you see it again when you install the agent. Slurp's data does not.
 - Models you downloaded, older backups and logs.
 
 ## Related guides

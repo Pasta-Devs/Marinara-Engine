@@ -88,7 +88,7 @@ export function OmnibarResultList({
         data-component="GlobalOmnibar.Results"
         aria-busy={held || undefined}
         style={held ? { visibility: "hidden" } : undefined}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(0.5rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] pt-2"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(0.5rem,var(--mari-bottom-clearance))] pt-2"
       >
         {query.trim() && loading && results.length === 0 ? (
           <div className="flex min-h-24 items-center justify-center text-sm text-[var(--muted-foreground)]">

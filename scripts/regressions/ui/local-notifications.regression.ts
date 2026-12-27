@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import {
   showLocalMessageNotification,
   showNativeMessageNotification,
@@ -139,3 +141,103 @@ try {
   }
 }
 console.info("Local notification focus and permission checks passed.");
+
+// The System Notifications table: a browser and the Termux APK see what they always did, and the phone apps (#11677) one
+// column of their own, without what only a browser's notifications need.
+const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+const React = requireClient("react");
+const { renderToStaticMarkup } = requireClient("react-dom/server");
+// The client's own copy: the ES module, as its hooks import it.
+const { QueryClient, QueryClientProvider } =
+  await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
+const page: { Notification?: unknown; MarinaraAndroid?: unknown } = {};
+const define = (name: string, value: unknown) =>
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+// The list that Search uses is made as the client starts: in the app, here.
+define("window", page);
+define("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 17) MarinaraEngineApp" });
+const { SETTINGS_SEARCHABLE_CONTROLS } = await import("../../../packages/client/src/lib/settings-registry.js");
+Reflect.deleteProperty(globalThis, "window");
+// tsx compiles the client's JSX to React.createElement here.
+define("React", React);
+// The Engine loads en.json by URL; under Node that is a file URL, read here.
+const networkFetch = globalThis.fetch;
+define("fetch", async (url: string | URL) => new Response(readFileSync(new URL(String(url)))));
+const { initializeLocalization } = await import("../../../packages/client/src/localization/i18n.js");
+await initializeLocalization("en");
+define("fetch", networkFetch);
+const { ConversationSoundSetting } =
+  await import("../../../packages/client/src/components/panels/settings/SettingControls.js");
+
+/** The table's column heads and its switches, by their label, with those that cannot be turned on marked. */
+function table(where: { userAgent: string; browser: boolean; bridge: string | null }) {
+  define("navigator", { userAgent: where.userAgent });
+  if (where.browser) page.Notification = { permission: "granted" };
+  else delete page.Notification;
+  page.MarinaraAndroid =
+    where.bridge === null ? undefined : { ...appBridge, getNotificationPermission: () => where.bridge };
+  define("window", page);
+  const html: string = renderToStaticMarkup(
+    React.createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      React.createElement(ConversationSoundSetting),
+    ),
+  );
+  Reflect.deleteProperty(globalThis, "window");
+  const system = html.slice(html.indexOf('id="settings-system-notifications-title"'));
+  const heads = [...system.matchAll(/<th scope="col"[^>]*>(.*?)<\/th>/gu)].map(([, head]) =>
+    head!.replace(/<button.*?<\/button>/gu, "").replace(/<[^>]+>/gu, ""),
+  );
+  const switches = [...system.matchAll(/<button[^>]*role="switch"[^>]*>/gu)].map(
+    ([button]) =>
+      `${/aria-label="([^"]*)"/u.exec(button)?.[1] ?? "focused"}${/ disabled=""/u.test(button) ? ", off" : ""}`,
+  );
+  return { heads, switches };
+}
+const appBridge = { requestNotificationPermission: () => {}, showNotification: () => {} };
+const browserTable = {
+  heads: ["Notify me about", "Browser", "Android"],
+  switches: [
+    "focused",
+    "Automatic reply browser notifications",
+    "Automatic reply Android notifications",
+    "Generation completion browser notifications",
+    "Generation completion Android notifications",
+  ],
+};
+assert.deepEqual(
+  table({ userAgent: "Mozilla/5.0 Chrome/150", browser: true, bridge: null }),
+  {
+    ...browserTable,
+    switches: browserTable.switches.map((name) => (name.includes("Android") ? `${name}, off` : name)),
+  },
+  "a browser",
+);
+assert.deepEqual(
+  table({ userAgent: "Mozilla/5.0 MarinaraEngine/Android", browser: false, bridge: "default" }),
+  browserTable,
+  "the Termux APK",
+);
+const appTable = {
+  heads: ["Notify me about", "This app"],
+  switches: ["Automatic Reply Notifications", "Generation Completion Notifications"],
+};
+for (const phone of ["(iPhone; CPU iPhone OS 27_3 like Mac OS X)", "(Linux; Android 17)"]) {
+  const app = `Mozilla/5.0 ${phone} MarinaraEngineApp`;
+  assert.deepEqual(table({ userAgent: app, browser: false, bridge: "default" }), appTable, phone);
+  assert.deepEqual(
+    table({ userAgent: app, browser: false, bridge: null }).switches,
+    appTable.switches.map((name) => `${name}, off`),
+    "an app from before it had notifications",
+  );
+}
+const found = SETTINGS_SEARCHABLE_CONTROLS.filter(
+  ({ id }) => id.endsWith("-notifications") || id.endsWith("-when-focused"),
+);
+assert.deepEqual(
+  found.map(({ label }) => label),
+  ["Automatic Reply Notifications", "Push notifications", "Generation Completion Notifications"],
+  "Search in the app",
+);
+console.info("System Notifications settings passed in a browser, the Termux APK and the phone apps.");

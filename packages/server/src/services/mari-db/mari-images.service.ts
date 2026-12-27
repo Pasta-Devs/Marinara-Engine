@@ -61,6 +61,7 @@ import { loadImageGenerationUserSettings, type ImageGenerationSize } from "../im
 import { compileImagePrompt } from "../image/image-prompt-compiler.js";
 import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
 import { lookCopy, lookDataUrls } from "../professor-mari/mari-look-images.js";
+import { isMariFlagWord } from "../professor-mari/mari-argv.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
@@ -203,7 +204,7 @@ function parseArgs(args: string[]): ParsedArgs {
   const flags = new Map<string, string | boolean>();
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i]!;
-    if (!arg.startsWith("--")) {
+    if (!isMariFlagWord(arg)) {
       positionals.push(arg);
       continue;
     }
@@ -214,7 +215,7 @@ function parseArgs(args: string[]): ParsedArgs {
     }
     const name = arg.slice(2);
     const next = args[i + 1];
-    if (next !== undefined && !next.startsWith("--") && !BOOLEAN_FLAGS.has(name)) {
+    if (next !== undefined && !isMariFlagWord(next) && !BOOLEAN_FLAGS.has(name)) {
       flags.set(name, next);
       i += 1;
     } else {

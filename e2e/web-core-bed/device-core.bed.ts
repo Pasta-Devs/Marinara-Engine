@@ -84,8 +84,6 @@ const KNOWN = {
   ],
 };
 
-/** The picture the avatar check uploads: the client's own favicon. */
-const PICTURE = readFileSync(join(CLIENT_DIST, "favicon.png"));
 const MiB = 1024 * 1024;
 
 type Seen = { step: string; page: "core" | "interface"; kind: string; text: string };
@@ -509,6 +507,8 @@ test("Stop during a streamed reply reaches the core: the provider sees its reque
 
 test("a character's avatar goes up, and comes back unchanged", async () => {
   step = "avatar";
+  // The client's own favicon.
+  const picture = readFileSync(join(CLIENT_DIST, "favicon.png"));
   await closeChatHelp(ui);
   await openCharacters(ui);
   await ui.locator('[data-drag-kind="character"]').filter({ hasText: "Ada" }).click();
@@ -520,12 +520,12 @@ test("a character's avatar goes up, and comes back unchanged", async () => {
   );
   const served = ui.waitForResponse((response) => /^\/api\/avatars\/file\//u.test(new URL(response.url()).pathname));
   await upload.click();
-  await (await chooser).setFiles({ name: "ada.png", mimeType: "image/png", buffer: PICTURE });
+  await (await chooser).setFiles({ name: "ada.png", mimeType: "image/png", buffer: picture });
   const up = await stored;
   expect(up.ok(), `${up.status()} ${await up.text()}`).toBe(true);
   const back = await served;
   expect(back.status()).toBe(200);
-  expect(Buffer.from(await back.body()).equals(PICTURE)).toBe(true);
+  expect(Buffer.from(await back.body()).equals(picture)).toBe(true);
   expect(unknownProblems(["avatar"])).toEqual([]);
 });
 

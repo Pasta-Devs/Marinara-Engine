@@ -73,7 +73,7 @@ The app asks only while it has no data of its own. To bring data in later, or fr
 
 The app copies your data. It never changes, moves or deletes anything in the earlier install.
 
-Before you start, close the earlier Marinara. A copy made while it saves could be broken.
+Before you start, close the earlier Marinara. A copy made while it is saving could be corrupted.
 
 1. Click **Bring my data**.
 2. Choose the folder you installed Marinara in, the one with `start.bat` or `start.sh`. You can also choose its data folder. On Windows, the folder window starts at the Windows installer's folder when there is one.
@@ -85,7 +85,7 @@ Good to know:
 
 - The disk with the app's data needs room for the copy, plus a tenth of its size or 512 MiB, whichever is more.
 - Saved API keys keep working when the earlier install has its encryption key. If the app says that it found no key, enter your API keys again.
-- The settings in the earlier install's `.env` file come too, so Marinara uses the same port as before. Only one of the two can run at a time.
+- The settings in the earlier install's `.env` file are copied too, so Marinara uses the same port as before. Only one of the two can run at a time.
 - If the message **Your data is in the app** names settings that still use files in the earlier install, keep those files.
 
 If it did not work, the message says what to do, such as closing the earlier Marinara or making room. A copy that was cancelled or failed leaves nothing behind, and the app asks its question again.
@@ -117,6 +117,10 @@ While the app runs, its icon is in the notification area of the Windows taskbar,
 | **Move data folder…**                              | Moves your data to another folder or drive.                                                               |
 | **Quit Marinara Engine**                           | Stops Marinara.                                                                                           |
 
+If you run a model on this computer, turn **Hardware acceleration** off so the model can use the graphics card's memory. Your processor then draws the window, so the app also turns on [**Reduce ambient effects**](../appearance/appearance-settings.md#effects). Other devices that open this Marinara share that setting.
+
+To keep the effects, turn **Reduce ambient effects** off in **Settings → Appearance → Effects**. The app turns it on again only when you next turn **Hardware acceleration** off. When you turn **Hardware acceleration** back on, the effects come back too, unless you changed the setting yourself.
+
 If your Linux desktop shows no icon, start the app again to bring the window back. To quit, press <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 
 The menu and the app's own messages use the language you choose in **Settings → General → App behavior → Language**.
@@ -126,7 +130,7 @@ The menu and the app's own messages use the language you choose in **Settings �
 The app looks for a new version when it starts. If you leave it running, **Check for updates now** in the menu of the tray icon looks at once. The app downloads nothing until you agree, and an update does not touch your data folder.
 
 1. When the app says that a new version is available, click **Install and restart**. With **Later**, the new version stays in the menu of the tray icon.
-2. Wait while the app downloads it. Marinara keeps running. Then it stops, which cuts off a reply it is writing, and starts again on the new version.
+2. Wait while the app downloads it. Marinara keeps running. Then it stops, which interrupts any reply it is writing, and starts again on the new version.
 
 To stop the automatic checks, turn off **Check for updates automatically** in the menu of the tray icon. The app then looks only when you choose **Check for updates now**.
 
@@ -157,7 +161,7 @@ You can move your data, for example to a second drive.
 
 1. Choose **Move data folder…** in the menu of the tray icon.
 2. Choose an empty folder, or a drive or a folder with other files in it. For those, the app offers to make a new folder named `Marinara Engine Data` there. Click **Make the folder**.
-3. Check both folders, then click **Move**. Marinara stops, which cuts off a reply it is writing. The app copies your data, checks the copy and starts again on the new folder.
+3. Check both folders, then click **Move**. Marinara stops, which interrupts any reply it is writing. The app copies your data, checks the copy and starts again on the new folder.
 4. The app asks **Do you want to remove the old folder?** Click **No** to keep it. You can delete it yourself later.
 
 > **Warning:** **Yes** deletes the old folder and everything in it.
@@ -170,7 +174,7 @@ On Windows, a new folder on a second drive takes the permissions of the place it
 
 ## Let other devices connect
 
-The desktop app answers only its own computer, unless the `HOST` line in its `.env` file says otherwise. The launchers of earlier installs open Marinara to your network without that line. So you may need these steps even if your phone could connect before. If you brought your data and its `.env` had a `HOST` line, the app uses it.
+The desktop app answers only its own computer, unless the `HOST` line in its `.env` file says otherwise. The launchers of earlier installs let your network connect without that line. So you may need these steps even if your phone could connect before. If you brought your data and its `.env` had a `HOST` line, the app uses it.
 
 1. Open the `.env` file in the data folder with a text editor.
 2. Add this line, or change the `HOST` line that is there. Then save the file.
@@ -196,17 +200,17 @@ Before you start, check that the disk that holds `desktop-settings.json` has 4 G
 2. Turn on **Run Marinara Engine from its source**. The app asks **Turn on source mode?** and says what it downloads.
 3. Click **Accept**. The app downloads nothing before that, and **Decline** changes nothing.
 4. Wait. The app downloads the source from GitHub and its libraries from the npm registry, a public store for program libraries, about 650 MB in all. Then it builds the copy. This can take ten minutes or more. Marinara keeps running meanwhile, and **Cancel** in the progress window stops it.
-5. When it is done, Marinara restarts, which cuts off a reply it is writing. The section then says **On. Marinara Engine runs from the copy of its source.**
+5. When it is done, Marinara restarts, which interrupts any reply it is writing. The section then says **On. Marinara Engine runs from the copy of its source.**
 
 Your characters, chats and settings stay the same. Both versions use the same data folder.
 
-If it did not work, the app says why, and Marinara goes on with its built-in version. Turn the switch on again to go on from there.
+If it did not work, the app says why, and Marinara keeps running its built-in version. Turn the switch on again to continue where it stopped.
 
 ### Turn it on through Professor Mari
 
 Ask Professor Mari for a change to Marinara's own code, such as another color for a button. The app shows the same question on the computer it runs on, with her reason above it. Click **Accept** or **Decline**.
 
-She does not go on by herself after the restart. Write to her again when Marinara is back. After **Decline**, her requests show no new question for ten minutes. The switch in **Settings** works at once.
+She does not continue on her own after the restart. Write to her again when Marinara is back. After **Decline**, her requests show no new question for ten minutes. The switch in **Settings** works at once.
 
 ### Build the copy after a change
 
@@ -225,27 +229,27 @@ The app refuses a change that would save your data in a way that its built-in ve
 
 ### When the app updates
 
-The app updates as always, and the changes in your copy come along. If source mode is on, this happens after the update:
+The app updates as always, and the changes in your copy are applied to the new version. If source mode is on, this happens after the update:
 
-1. Marinara starts with its built-in version, so you can go on at once.
-2. The app downloads the source of the new version and puts the changes on top. A progress window shows how far it is. **Cancel** stops it for now.
-3. When the new copy is built, Marinara restarts, which cuts off a reply it is writing. It then runs from the new copy, and the app deletes the old one.
+1. Marinara starts with its built-in version, so you can keep using it right away.
+2. The app downloads the source of the new version and applies your changes to it. A progress window shows how far it is. **Cancel** stops it for now.
+3. When the new copy is built, Marinara restarts, which interrupts any reply it is writing. It then runs from the new copy, and the app deletes the old one.
 
 This downloads about 150 MB and the libraries that are new in this version. It needs 2 GB of free space. If you are offline or click **Cancel**, the app keeps your old copy and tries again at its next start.
 
-If source mode is off, the app downloads nothing after an update. The changes come along when you turn source mode on again.
+If source mode is off, the app downloads nothing after an update. Your changes are applied when you turn source mode on again.
 
-### If a change does not fit the new version
+### If a change conflicts with the new version
 
-A new version can have other text in the same lines that you or Professor Mari changed. The app then names these files, up to ten of them, and puts nothing in place. `logs/server.log` in the data folder names all of them. Marinara runs its built-in version, source mode is off, and your old copy stays as it was.
+A new version can have other text in the same lines that you or Professor Mari changed. The app then names these files, up to ten of them, and applies none of your changes. `logs/server.log` in the data folder names all of them. Marinara runs its built-in version, source mode is off, and your old copy stays as it was.
 
-1. Click **Accept** in that message to go on without the changes to these files. All other changes come along. To do it later, turn on source mode again. The app names the same files before you accept.
+1. Click **Accept** in that message to continue without the changes to these files. All other changes are applied. To do it later, turn on source mode again. The app names the same files before you accept.
 2. When Marinara runs from the new copy, ask Professor Mari to make the missing changes again. She finds them in the `left-out-changes` folder of the new copy, next to the files as they were before the change. **Settings → Advanced → Source mode** shows where that folder is.
 3. Delete the `left-out-changes` folder when you no longer need it.
 
 The app also keeps the old copy with all its changes, in the `source` folder next to `desktop-settings.json`. The folder has the old version number in its name. You can delete it, together with the folder of the same name that ends in `.tools`.
 
-A change can also fit but not work with the new version, so that the new copy does not build or start at first. The app then keeps the old copy too. See [If a build fails](#if-a-build-fails).
+A change can also apply without a conflict but not work with the new version, so that the new copy does not build or start at first. The app then keeps the old copy too. See [If a build fails](#if-a-build-fails).
 
 ### Turn off source mode
 
@@ -272,7 +276,7 @@ The copy stays on the disk with its changes, and the app uses it again when you 
 - **Linux, `.deb` file:** run `sudo apt-get remove marinara-engine-desktop`.
 - **Linux, AppImage:** quit the app, then delete the file.
 
-Your data stays on the computer, so a later install finds it again. To delete it too, delete the `Marinara Engine` folder that holds the data folder (see [Find your data and settings](#find-your-data-and-settings)). If you moved the data folder, delete that one as well. Before you do, look for `FILE_STORAGE_DIR` in the `.env` file in the data folder, and in your computer's environment variables if you ever set it there. The one in the environment [wins](../CONFIGURATION.md#edit-the-env-file). If it names a folder elsewhere, your characters and chats are in that folder, so delete it too.
+Your data stays on the computer, so a later install finds it again. To delete it too, delete the `Marinara Engine` folder that holds the data folder (see [Find your data and settings](#find-your-data-and-settings)). If you moved the data folder, delete that one as well. Before you do, look for `FILE_STORAGE_DIR` in the `.env` file in the data folder, and in your computer's environment variables if you ever set it there. The one in the environment [takes priority](../CONFIGURATION.md#edit-the-env-file). If it names a folder elsewhere, your characters and chats are in that folder, so delete it too.
 
 > **Warning:** Deleting these folders deletes your characters and chats. [Download a backup](../data/backup-and-restore.md#download-backup) first.
 

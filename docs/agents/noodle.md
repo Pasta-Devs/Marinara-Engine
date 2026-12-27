@@ -97,7 +97,7 @@ Your persona can follow any invited character that has a Noodle profile. A chara
 
 ### Switch accounts
 
-Each persona has its own Noodle account. At the bottom of the left sidebar, your persona's name and avatar form a button. Click it to open **Switch account** and pick another persona. This changes who you post, like, reply and follow as inside Noodle. Each chat keeps its own persona.
+Each persona has its own Noodle account. At the bottom of the left sidebar, your persona's name and avatar form a button. Click it to open **Switch account** and pick another persona. This changes which persona you post, like, reply and follow as inside Noodle. Your chats keep their own personas.
 
 ## Refresh the timeline
 

@@ -11,7 +11,7 @@ Save a copy of your Marinara Engine data, and put it back later. Do this before 
 
 A `.zip` is one file that holds many files. Both options, and restoring, are in **Settings → Data → Backup & restore**.
 
-**Before you start:** on the computer that runs Marinara, these tools work right away. From a phone, a tablet or any other device, set the admin secret on the server and enter the same value in **Settings → Advanced → Security**. The admin secret is a password in the server's `.env` file, as the setting `ADMIN_SECRET`. See the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md) and [Remote Access](../REMOTE_ACCESS.md).
+**Before you start:** on the computer that runs Marinara, these tools work without extra setup. From a phone, a tablet or any other device, set the admin secret on the server and enter the same value in **Settings → Advanced → Security**. The admin secret is a password in the server's `.env` file, as the setting `ADMIN_SECRET`. See the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md) and [Remote Access](../REMOTE_ACCESS.md).
 
 ## Download backup
 
@@ -47,7 +47,7 @@ Marinara makes the first backup shortly after you turn it on. After each run it 
 
 Automatic backups are in the `backups/` folder inside the data folder. The newest is `marinara-automatic-backup.zip`. Older ones have a date and time in the name. They use the same format as **Download backup**.
 
-Each run needs free space for one more full archive, because the old one stays until the new one is done. If there is not enough room, Marinara skips the run and shows the reason next to the setting. It tries again when space is free.
+Each run needs free space for one more full archive, because the previous backup is kept until the new one is finished. If there is not enough room, Marinara skips the run and shows the reason next to the setting. It tries again when space is free.
 
 > **Tip:** Keep a second copy outside the data folder. A lost disk or an erased app also removes the automatic backups.
 
@@ -89,7 +89,7 @@ If you import the same profile twice, Marinara updates your items and does not c
 
 ### Only add what's missing
 
-To get back something you deleted without losing changes you made since, turn on **Keep my current versions, only add what's missing** below **Import profile (JSON/ZIP)**, then import as above. Every item and file already in Marinara stays as it is, and only what Marinara doesn't have is added. That includes everything you deleted since the file was saved, such as single messages or lorebook entries, not only the item you wanted back. Long-term memory counts as one item: if Marinara already has some, the file's is not added.
+To get back something you deleted without losing changes you made since, turn on **Keep my current versions, only add what's missing** below **Import profile (JSON/ZIP)**, then import as above. Every item and file already in Marinara stays as it is, and only what Marinara doesn't have is added. That includes everything you deleted since the file was saved, such as single messages or lorebook entries, not only the item you wanted back. Long-term memory counts as one item. If Marinara already has long-term memory, the memory in the file is not added.
 
 Nothing is replaced, so Marinara saves no safety copy, and **Undo last import** still undoes the import before this one.
 
@@ -105,7 +105,7 @@ Before each import that replaces items, Marinara saves a full copy of your data 
 
 Undo puts back your versions of the items and files the last import replaced. If you changed one of those items after the import, that change is lost. Everything else stays as it is, including items the import added. You can undo an import once, and then the safety copy is deleted.
 
-Undo does not turn back on what the import switched off for safety. Turn these on again by hand:
+The import switches off some items for safety, and Undo does not turn them back on. Turn these on again by hand:
 
 - your active theme;
 - Personal Extensions (review them again in **Library → Extensions**);

@@ -25,7 +25,7 @@ More than one die, or a bonus, also shows the parts:
 [dice: 3d8+2 = 18 (4, 6, 6 +2)]
 ```
 
-The GM can also ask for a roll in its narration with `[dice: 3d8+2]`. Marinara supplies the real numbers and shows the same animated card. This works on text-only connections, including Claude and Grok subscriptions. When the GM rolls several times in one turn, each dice card waits its turn: dismiss one to see the next. All rolls are saved on that turn's active swipe and stay in **Logs** after a reload. Continuing a turn keeps its earlier rolls. Regenerating makes a new set for the new swipe.
+The GM can also ask for a roll in its narration with `[dice: 3d8+2]`. Marinara supplies the real numbers and shows the same animated card. This works on text-only connections, including Claude and Grok subscriptions. When the GM rolls several times in one turn, the dice cards appear one at a time. Dismiss a card to see the next one. All rolls are saved on that turn's active swipe and stay in **Logs** after a reload. Continuing a turn keeps its earlier rolls. Regenerating makes a new set for the new swipe.
 
 ## Roll custom dice
 
@@ -47,7 +47,7 @@ The dice menu has a text field for a custom roll in `NdM` notation: `N` dice wit
 
 If it did not work: text that is not `NdM` or a bare `dM`, optionally followed by `kh`, `kl`, `dh` or `dl` and a number, fails with an error that names the expected format.
 
-You can roll at most 100 dice at once, and each die can have at most 1000 sides. A plain roll above that is trimmed to the limits and the card shows the trimmed notation, so `500d6` gives a `100d6` card. A keep-or-drop roll above the limits, such as `101d6kh3`, is refused with an out-of-range error, because trimming would change which dice are kept.
+You can roll at most 100 dice at once, and each die can have at most 1000 sides. A plain roll above that is trimmed to the limits and the card shows the trimmed notation, so `500d6` is shown as `100d6` on the card. A keep-or-drop roll above the limits, such as `101d6kh3`, is refused with an out-of-range error, because trimming would change which dice are kept.
 
 ## Skill checks
 
@@ -58,13 +58,13 @@ A skill check tests something risky, such as sneaking, spotting a clue or convin
 The check rolls one d20 and adds two modifiers:
 
 - A skill modifier, from the skill level the game tracks for your character. It is 0 if the game has no level for that skill yet.
-- A stat modifier, from the stat the skill leans on. Which stats depends on the game, as below.
+- A stat modifier, from the stat the skill is based on. The stats depend on the type of game, as described below.
 
 In a shared game, each check reads the stats of the character it names.
 
 #### MRPG games
 
-In a game on **MRPG** classes, which is every new game, the stat modifier comes from the character's MRPG stats, the ones their active class gives them (see [MRPG Classes](mrpg-classes.md#what-the-stats-mean)). Any Legacy attributes still on an upgraded card are not used. Each skill leans on one stat:
+In a game on **MRPG** classes, which is every new game, the stat modifier comes from the character's MRPG stats, the ones their active class gives them (see [MRPG Classes](mrpg-classes.md#what-the-stats-mean)). Any Legacy attributes still on an upgraded card are not used. Each skill is based on one stat:
 
 | Stat | Skills |
 | --- | --- |
@@ -76,7 +76,7 @@ In a game on **MRPG** classes, which is every new game, the stat modifier comes 
 | Resistance | Insight, Religion, Wisdom |
 | Luck | Persuasion, Deception, Performance, Charisma |
 
-The check adds a fifth of that stat above 3, rounded down, from -1 to +5. A weak stat (2 or less) takes 1 off, an ordinary one adds nothing, a new character's best stat adds about +1, a level-10 one +2, and the best at the top +5. Since the stats follow the active class, switching class changes these bonuses too.
+The check adds a fifth of that stat above 3, rounded down, from -1 to +5. A weak stat (2 or less) takes 1 off, and an average stat adds nothing. The best stat of a new character adds about +1, the best stat at level 10 adds +2, and the best stats at the highest levels add +5. Since the stats follow the active class, switching class changes these bonuses too.
 
 #### Legacy games
 
@@ -96,13 +96,13 @@ The banner shows **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** or **CRITICAL FA
 In a game with the **Gentle** story style, the GM calls for fewer checks, and the roll itself works the same. See [The Gentle story style](story-settings.md#the-gentle-story-style).
 
 - The GM asks for a check only when your character's own skill or choice can change the outcome.
-- It never rolls against something your character cannot control or that is part of who they are, such as a disability, a chronic condition, their body or their background. The story shows it as part of them, with the ways they already adapt.
+- The GM never rolls against something your character cannot control or that is part of who your character is, such as a disability, a chronic condition, their body or their background. The story treats it as part of your character, including the ways your character has already adapted.
 - Kindness, trust and growth between characters come from what they do together, not from a roll.
-- A failed check sets back the attempt, not the character: it fails, takes longer, costs something or draws attention. A **CRITICAL FAILURE** is a bigger complication, not a catastrophe.
+- A failed check sets back the attempt, not the character. The attempt fails, takes longer, costs something or draws attention. A **CRITICAL FAILURE** is a bigger complication, not a catastrophe.
 
 ### Advantage and disadvantage
 
-The GM can call a check with advantage (roll two d20s, keep the higher) or disadvantage (keep the lower). The banner shows the mode next to the DC and marks the die used. If the GM asks for both at once, Marinara leaves that check alone instead of guessing, so you get no banner for it.
+The GM can call a check with advantage (roll two d20s, keep the higher) or disadvantage (keep the lower). The banner shows the mode next to the DC and marks the die used. If the GM asks for both at once, Marinara does not roll that check, because it will not guess which mode to use, so you get no banner for it.
 
 ### Pre-roll your own d20
 
@@ -132,15 +132,15 @@ On a connection that supports the dice tool, the GM can get a real roll during g
 
 #### Finishing a rolled turn in one request
 
-Without this, a turn that rolls dice costs two requests. **Finish rolled turns in one request** removes the second. It is on by default. Turn it off in a chat to have that chat rewrite each rolled turn with the real numbers instead.
+Without this, a turn that rolls dice costs two requests. **Finish rolled turns in one request** removes the second request. It is on by default. Turn it off in a chat to have that chat rewrite each rolled turn with the real numbers instead.
 
-It works because the GM commits its writing before any number exists. It never sees a roll before it decides what happens, so it cannot steer the outcome. Marinara rolls afterwards and saves its own record. While the switch is on, the GM writes a check in one of three ways:
+It works because the GM finishes writing before any number is rolled. The GM never sees a roll before it decides what happens, so it cannot steer the outcome. Marinara rolls afterwards and saves its own record. While the switch is on, the GM writes a check in one of three ways:
 
-- **Two outcomes.** The GM writes the check without numbers, then a success line and a failure line. Marinara rolls, keeps the half the roll selected and deletes the other before you read the turn.
+- **Two outcomes.** The GM writes the check without numbers, then a success line and a failure line. Marinara rolls, keeps the line that matches the result and deletes the other line before you read the turn.
 - **Only a number.** For damage, healing, gold, a duration, a count or a distance, the GM writes a placeholder such as `[[roll: 2d6+3]]` mid-sentence, and Marinara puts the number in its place. A placeholder can name a sheet modifier, as in `[[roll: 1d8+STR]]`. That form is offered only when your game has a sheet to read, and a name Marinara cannot resolve is refused rather than treated as zero. Hover a number from a placeholder to see its dice. Each one also appears in **Logs** as its own roll line.
-- **Three or more endings.** The GM asks for the value and stops. Marinara rolls and records it, the turn ends without the outcome, and the GM narrates what the number meant at the start of the next turn.
+- **Three or more endings.** The GM asks for the value and stops. Marinara rolls and records it, the turn ends without the outcome, and the GM narrates what the number means at the start of the next turn.
 
-A check written in none of these forms falls back to the last behavior, so nothing is left unresolved and nothing is invented.
+If the GM writes a check in none of these forms, Marinara handles it like the third one, so no check is left unresolved and no result is made up.
 
 - **Narrate dice outcomes immediately** is not used while this is on. It stays visible but disabled, and its stored value is kept for when you turn this off.
 - Existing turns do not change. The switch affects only turns generated after you turn it on.
@@ -162,25 +162,25 @@ A success pool must give both a per-die threshold and the number of successes ne
 
 This is the pool a game with no ruleset gets. A game with a ruleset built on dice pools is different: see [Checks on a ruleset](rulesets.md#checks-on-a-ruleset).
 
-A check's `dice=` attribute takes plain `NdM` only. Requests such as `4d6kh3`, `3d6!` or `4dF` are not rolled: Marinara logs the unsupported notation and removes invented numbers, and the outcome stays open.
+A check's `dice=` attribute takes plain `NdM` only. Requests such as `4d6kh3`, `3d6!` or `4dF` are not rolled: Marinara logs the unsupported notation and removes invented numbers, and the check stays unresolved.
 
 ### Let the Game Master see one die of each size
 
-**Let the Game Master see one die of each size** is under **Finish rolled turns in one request**. It is off by default. It serves one case the blind forms cannot: a number that must choose between three or more endings, such as a margin of success or a hit-location table. Without it, that check ends the turn and is narrated next turn.
+**Let the Game Master see one die of each size** is under **Finish rolled turns in one request**. It is off by default. It helps in one case that blind checks cannot handle: a number that must choose between three or more endings, such as a margin of success or a hit-location table. Without this setting, such a check ends the turn and is narrated next turn.
 
-When on, Marinara throws one die of each standard size before the turn and shows the next value of each to the GM, so it can write what it means in the same pass.
+When on, Marinara throws one die of each standard size before the turn and shows the next value of each to the GM, so the GM can write what the number means in the same reply.
 
-> **Warning:** The GM then sees the number before it decides what to check and how hard to make it. It can pick a difficulty that the die it holds will clear, or avoid calling a check while holding a bad number. Marinara cannot tell whether a difficulty suits the fiction, so it cannot catch this. A suspiciously heroic session may be luck-shaping.
+> **Warning:** The GM then sees the number before it decides what to check and how hard to make it. The GM can pick a difficulty that the next roll will beat, or avoid calling a check when the next roll is low. Marinara cannot tell whether a difficulty suits the fiction, so it cannot catch this. If a session goes suspiciously well, the GM may be choosing checks to suit the rolls.
 
 What Marinara enforces without the GM's cooperation:
 
-- Values come out in order and none comes out twice.
+- Marinara uses the values in order and never uses one twice.
 - Every number in the record is Marinara's. The roll, modifier, total and outcome are recomputed from the queue and your sheet. A mismatched number is replaced, and **Logs** says so.
-- Difficulty is held between 1 and 40. A game on a ruleset may go as far as its ruleset's difficulty ladder.
-- A swipe, regenerate or continuation of the same turn faces the same values, so there is no rerolling for luck.
+- Difficulty is limited to between 1 and 40. A game on a ruleset can go as high as its ruleset's difficulty ladder.
+- A swipe, regenerate or continuation of the same turn uses the same values, so you cannot reroll to get a better number.
 - **Values shown per size** sets how many values the GM sees per size. The default is 1. Later rolls of that size in one turn are unseen and narrated next turn.
-- **Rethrow after idle turns** (default 3) throws an unspent die again after that many turns. Without it, a low value could sit at the front for the rest of the chat. Set 0 to turn the rethrow off.
-- If the GM asks for more rolls than the queue holds, the check keeps its question, loses every number and is narrated next turn. **Logs** says which turn.
+- **Rethrow after idle turns** (default 3) rerolls an unused value after that many turns. Without this, a low value could stay next in line for the rest of the chat. Set 0 to turn the rethrow off.
+- If the GM asks for more rolls than the queue holds, Marinara removes every number from the check, keeps the question and has the GM narrate it next turn. **Logs** says which turn.
 
 ## Related guides
 

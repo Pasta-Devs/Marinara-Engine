@@ -129,7 +129,7 @@ A custom endpoint, and a server on your computer or network, also shows **Sample
 
 ## Save as connection default
 
-At the bottom of **Advanced parameters**, **Save as connection default** writes your current values onto the connection. New chats that use that connection then start from them. It appears only when the chat has its own model on a saved, normal connection. It is hidden when the chat uses **Same as Main** (set the default on the Main model in **Connections** instead), for the random pool and for the built-in model.
+At the bottom of **Advanced parameters**, **Save as connection default** saves your current values to the connection. New chats that use that connection then start from them. It appears only when the chat has its own model on a saved, normal connection. It is hidden when the chat uses **Same as Main** (set the default on the Main model in **Connections** instead), for the random pool and for the built-in model.
 
 **Reset to defaults** clears every per-chat change and returns the chat to its inherited settings. Inherited Send switches follow the selected connection. A Send switch you changed yourself stays a chat override until you reset it.
 
@@ -142,7 +142,7 @@ Marinara resolves each parameter through this list. Later items override earlier
 3. This chat's **Advanced parameters**.
 4. Output limits. Game applies the model's known output limit, and the connection's **Max output tokens (ceiling)** caps requests in every mode. Available context can reduce the budget further.
 
-The **In use** line beside a parameter shows the value that wins and which layer it came from, for example **In use: 16384 · this chat**, or **In use: 4096 · output token cap** when a model cap applies. A disabled Send switch shows **not sent**. When the connection sets a lower Max Output Tokens than the field, the line reads **Capped by connection (400)**, with the connection's value. Top K, Min P and the two penalties at 0 are left out of the request, so their line reads **Sent: off (0)**. Services can still require parameters or adjust unsupported values. Custom Parameters and context fitting may change the final request. Resetting chat parameters removes only this chat's override (item 3). The value then comes from the model's **Default chat parameters** if set, otherwise from the preset. Output limits (item 4) still apply afterwards.
+The **In use** line beside a parameter shows the value that is used and which layer it came from, for example **In use: 16384 · this chat**, or **In use: 4096 · output token cap** when a model cap applies. A disabled Send switch shows **not sent**. When the connection sets a lower Max Output Tokens than the field, the line reads **Capped by connection (400)**, with the connection's value. Top K, Min P and the two penalties at 0 are left out of the request, so their line reads **Sent: off (0)**. Services can still require parameters or adjust unsupported values. Custom Parameters and context fitting may change the final request. Resetting chat parameters removes only this chat's override (item 3). The value then comes from the model's **Default chat parameters** if set, otherwise from the preset. Output limits (item 4) still apply afterwards.
 
 No mode adds its own values on top. A [scene](../roleplay/scenes.md) follows these layers like any Roleplay chat. Game uses saved connection and chat parameters without forcing sampling, reasoning or a minimum output size.
 
@@ -172,7 +172,7 @@ In Roleplay, a chat's **Reasoning effort** and its Send switch also apply to Ill
 - **Not sent to agents:** Max Output Tokens, stop sequences, prefills, Thinking Tags and other prompt-format settings. Each agent keeps its own **Max Output Tokens**.
 - **Temperature:** an agent uses the connection's temperature, or 0.7 when none is saved. Beholder always uses 0, and the Illustrator's prompt writer uses its own value. During a chat reply, agents on the chat's connection take the temperature and Send switches the chat resolved. Retries use the connection's saved values.
 - **Reasoning Effort:** a level you pick, or **Off**, applies to every agent on that connection whose model takes it, once its Send switch is on. **Use custom defaults for this model** starts that switch as it is sent now. A high level makes agents slower and costlier, so pick a lower level, or leave the switch off, to make them think less. With no level saved, agents that answer in JSON ask for thinking off, and other agents leave the model's default. Gemini 4 Argon and Carbon can't turn thinking off, so on Google AI Studio and Vertex their agents send **Medium** instead, and Gemini 4 Hydrogen's and Neon's send **High**.
-- **Room to think:** when the connection saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the connection's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
+- **Extra room for thinking:** when the connection saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the connection's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
 
 Installed agent packages follow the same connection values. A value the connection saves and sends replaces what the package asks for, and anything unset keeps the package's own setting. **Reasoning effort** or **Max Output Tokens** switched off on the connection is not sent, even if the package asks. Temperature and Verbosity start switched off, so the package's own value stays.
 
@@ -190,7 +190,7 @@ In a Roleplay chat with **Advanced Memory Recall** on, this limit is not used. A
 
 ### Drop old messages in steps
 
-**Drop old messages in steps** is off by default. When it is on, old messages leave the prompt this many at a time instead of one per reply. The count starts at 10, and you can set 2 to 100.
+**Drop old messages in steps** is off by default. When it is on, Marinara removes old messages from the prompt in groups of this size instead of one per reply. The count starts at 10, and you can set 2 to 100.
 
 Without it, a long chat drops its oldest message on every reply once it hits a limit. The start of the history then changes every turn, so prompt caching can't reuse it. With a step of 10, the history keeps the same start for about ten new messages, then drops ten at once. Most replies reuse the cached history, and one reply in about ten writes a new cache. For the rest of the prompt, see [Order sections for prompt caching](presets.md#order-sections-for-prompt-caching).
 
@@ -199,7 +199,7 @@ It applies to every place old messages are cut:
 - **Limit context messages**.
 - The connection's context size, when the prompt is too long to fit.
 - **Max messages** on the preset's Chat History.
-- Summarised messages, when **Hide summarised messages** is on. Here the step is the summary itself: they leave Chat History only on the turn a new summary is saved, the turn Past Events changes anyway, and the history start stays put in between.
+- Summarised messages, when **Hide summarised messages** is on. Here the step is the summary itself: summarised messages are removed from Chat History only on the turn when a new summary is saved, which is a turn when Past Events changes anyway. Between summaries, the history keeps the same starting point.
 
 The cost: right after a step, the AI sees up to that many fewer old messages than would fit. A step larger than half of **Limit context messages** counts as half the limit, so a step never leaves only a few messages. Advanced Memory Recall sizes the history by scenes instead, so this setting is hidden while it is on.
 

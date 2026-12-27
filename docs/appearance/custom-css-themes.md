@@ -184,7 +184,7 @@ The rest of this guide is reference material for people who write theme CSS by h
 
 Marinara has two ways to add custom CSS, and both can be active at once.
 
-- A custom theme repaints the whole app. It may override Marinara's core variables, use `!important` and use `position: fixed`.
+- A custom theme changes the look of the whole app. It may override Marinara's core variables, use `!important` and use `position: fixed`.
 - Card CSS is embedded in a character or persona card and turned on per chat. It is cleaned more strictly: it cannot override core variables, `!important` is stripped, and `position: fixed` becomes `position: absolute`. It styles chat messages, not the whole app. See the [Card CSS Theming Guide](card-css-theming.md).
 
 ## Size and name limits
@@ -214,21 +214,21 @@ The theme editor has a collapsible **CSS Variable Reference**. Click it to see t
 
 A theme can set any CSS variable Marinara uses, not only these. Some effects have their own variables. For example, `--marinara-theme-accent-pulse: enabled` requests the accent pulse animation.
 
-## Which variable paints which surface
+## Which variable colors which part of the app
 
-Some variables paint more than their name in the table suggests, and Settings swaps two of them for another. If a change seems to do nothing, look the surface up here.
+Some variables color more than their names in the table suggest, and inside Settings two of them take the value of a third. If a change seems to do nothing, find the part of the app here.
 
-| Surface | Painted by |
+| Part of the app | Colored by |
 | --- | --- |
 | The sidebar, and a panel open beside it or floating in its own window (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
 | Editor pages (character, persona, preset, lorebook, connection and agent editors) | `--sidebar` in dark mode with the Default visual theme, otherwise `--background` |
 | Cards, the boxes inside editors, and the chat controls' panels and buttons | `--card` |
 | Menus: right-click menus, lists and pickers, the chat box's and Professor Mari's menus, pop-ups, hints and help bubbles | `--mari-menu-bg`. Unset, it falls back to `--mari-window-bg`, then to `--card` (see [Styling menus](#styling-menus)) |
 | The answer buttons of an incoming call, and a few other small buttons that lie over something else | `--popover` |
-| Chat Settings and the other chat windows | `--mari-window-bg`. Unset, it falls back to the chat widget style's own color (the Mari and Dottore styles set one), then to `--card`. With those styles, `--card` alone doesn't repaint the windows; set `--mari-window-bg` (see [Styling chat windows and drawers](#styling-chat-windows-and-drawers)) |
+| Chat settings and the other chat windows | `--mari-window-bg`. Unset, it falls back to the chat widget style's own color (the Mari and Dottore styles set one), then to `--card`. With those styles, `--card` alone doesn't change the window color; set `--mari-window-bg` (see [Styling chat windows and drawers](#styling-chat-windows-and-drawers)) |
 | The page behind everything | `--background` |
 
-**Inside Settings**, `--background` and `--secondary` are both set to `--sidebar`, so changing `--background` does nothing there. Settings' section cards are drawn at 55% of that color, so a see-through `--sidebar` shows through twice: at an opacity of 0.65, the cards end up at about 0.36.
+**Inside Settings**, `--background` and `--secondary` are both set to `--sidebar`, so changing `--background` does nothing there. Settings' section cards are drawn at 55% of that color's opacity, so a see-through `--sidebar` makes the cards even more see-through: at an opacity of 0.65, the cards end up at about 0.36.
 
 **For a see-through ("glass") theme**, keep `--background` opaque and make the surfaces on top of it translucent. A panel that floats over other content needs more opacity to stay readable than one that sits beside it. When panels are hard to read, raise the opacity of `--sidebar` first, then `--card`, then the `--mari-window-*` colors:
 
@@ -357,14 +357,14 @@ For example, this makes every menu clearer than the windows, with a stronger blu
 }
 ```
 
-When **Tint menus with the accent color** is on in **Settings → Appearance**, a wash of the accent lies over your menu background. To use another color for it, set `--mari-menu-tint` on `:root`, for example `--mari-menu-tint: #7cc8ff;`. It takes one color, not a gradient, and it does nothing while the switch is off. Your color is used as you wrote it, so check that the gray text on it is still readable.
+When **Tint menus with the accent color** is on in **Settings → Appearance**, a see-through layer of the accent color covers your menu background. To use another color for it, set `--mari-menu-tint` on `:root`, for example `--mari-menu-tint: #7cc8ff;`. It takes one color, not a gradient, and it does nothing while the switch is off. Your color is used as you wrote it, so check that the gray text on it is still readable.
 
 - **Model for this chat** stays solid, so a busy chat background never shows through the model names. With **Use widget colors in chat** on, it follows `--mari-menu-bg` and `--mari-window-bg` like the other menus.
-- With **Use widget colors in chat** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables paint messages and input boxes, not menus.
-- Where effects are reduced there is no blur, so a see-through menu background lies on the solid page color.
+- With **Use widget colors in chat** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables color messages and input boxes, not menus.
+- Where effects are reduced there is no blur, so a see-through menu background is shown over the solid page color.
 - The row under the pointer gets a faint shade of the menu's text color, so it fits any menu background. `--accent` doesn't change it.
 - A background set for **Menus and pop-ups** in the UI Editor replaces the whole menu background, the solid ones above and the accent tint included. A see-through color there makes **Model for this chat** see-through too.
-- On a phone, many menus open as a sheet from the bottom of the screen. They use the same variables, except that a sheet has its own rounding at the top. On iPhone and iPad most sheets have no blur, so a see-through menu background lies on the solid page color there too.
+- On a phone, many menus open as a sheet from the bottom of the screen. They use the same variables, except that a sheet has its own rounding at the top. On iPhone and iPad most sheets have no blur, so a see-through menu background is shown over the solid page color there too.
 
 ## Styling floating panels
 
@@ -377,7 +377,7 @@ On a computer, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connec
 | Its title bar | `.mari-snap-float__header` |
 | Where the window sits | `data-snap-float` on `.mari-snap-float`: `"free"` when placed anywhere, `"left"` or `"right"` when docked at a screen edge, `"max"` when it fills the screen |
 
-The window's background is `--sidebar`, so a theme that sets `--sidebar` already repaints it. Use the classes for borders, rounding, shadows or a blur behind the window. Your theme's rules override the defaults without `!important`:
+The window's background is `--sidebar`, so a theme that sets `--sidebar` already changes its background. Use the classes for borders, rounding, shadows or a blur behind the window. Your theme's rules override the defaults without `!important`:
 
 ```css
 .mari-snap-float__panel {

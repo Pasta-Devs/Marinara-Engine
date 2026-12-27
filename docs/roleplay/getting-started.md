@@ -49,7 +49,7 @@ When the roleplay starts, **Chat settings → ⋯ → What's on this screen?** o
 ## The stage: background, sprites and HUD
 
 - **Background**: a full-scene image behind your messages that fades when it changes. The **Background** agent can pick one each turn, or you can fix one per chat. See [Backgrounds That Follow the Story](backgrounds.md).
-- **Sprites**: character pictures on the stage. Every sprite-enabled character can appear. A character needs a sprite library on its card, or its slot stays empty. See [Character Sprites](../characters/sprites.md).
+- **Sprites**: character pictures on the stage. Every sprite-enabled character can appear. A character needs sprites uploaded to its card. Without them, its slot stays empty. See [Character Sprites](../characters/sprites.md).
 - **HUD**: your trackers (date, time, weather, location, who is present, inventory, quests, stats). Turn them on in **Chat settings → Agents**. See [Roleplay HUD and Trackers](hud-and-trackers.md).
 
 ### Sprite display controls
@@ -121,7 +121,7 @@ For all agents, see [Agents: AI Helpers for Your Chats](../agents/agents-overvie
 
 ## Choosing models
 
-Your chat connection writes the character prose. A stronger model keeps a character's voice steady in long scenes. Your agent connections run small structured tasks, such as reading state or picking an expression, and small models can get these wrong. Many people run chat on a strong model and agents on a fast, cheap one. If HUD values or sprites keep going wrong, move the agents to a stronger model. For sampler settings, see [Generation Parameters](../prompts/generation-parameters.md).
+Your chat connection writes the character prose. A stronger model keeps a character's voice more consistent in long scenes. Your agent connections run small structured tasks, such as reading state or picking an expression, and small models can get these wrong. Many people run chat on a strong model and agents on a fast, cheap one. If HUD values or sprites are often wrong, move the agents to a stronger model. For sampler settings, see [Generation Parameters](../prompts/generation-parameters.md).
 
 ## Commands
 
@@ -139,10 +139,10 @@ Commands are optional actions a character can take on its own, written inside it
 
 ## Echo Chamber
 
-**Echo Chamber** is an optional agent that adds a live audience reacting to your scene, like a streaming chat that posts a new reaction on a timer. Turn it on in **Chat settings → Agents**, on the **Echo Chamber** card.
+**Echo Chamber** is an optional agent that adds a simulated live audience that reacts to your scene. It works like a livestream chat and posts a new reaction on a timer. Turn it on in **Chat settings → Agents**, on the **Echo Chamber** card.
 
-- On a computer, drag its title bar to move it and an edge to resize it. Pin it to keep it open. **X** closes it to a movable button.
-- On a phone, it starts as a compact window above the messages. Drag its title bar to move it, or an edge or corner to resize it. Pin keeps it open when you tap elsewhere, and lock stops accidental moves.
+- On a computer, drag its title bar to move it and an edge to resize it. Pin it to keep it open. **X** closes the window into a movable button.
+- On a phone, it starts as a compact window above the messages. Drag its title bar to move it, or an edge or corner to resize it. **Pin** keeps the window open when you tap elsewhere, and **Lock** stops you from moving it by accident.
 - It follows your **Chat widget style** in **Settings → Appearance → Chat buttons & windows**. Each chat remembers its layout.
 
 ## CYOA choices
@@ -153,7 +153,7 @@ CYOA means Choose Your Own Adventure. The CYOA Choices agent is off by default, 
 
 | Symptom | Fix |
 | --- | --- |
-| A HUD value is wrong. | Edit it by hand and lock it so the next run leaves it alone. See [Roleplay HUD and Trackers](hud-and-trackers.md). If values keep drifting, use a stronger agent model. |
+| A HUD value is wrong. | Edit it by hand and lock it so the next run does not change it. See [Roleplay HUD and Trackers](hud-and-trackers.md). If values are often wrong, use a stronger agent model. |
 | Sprites do not change. | Check that the character has a sprite library. You can also use `/emote`. |
 | The background never changes. | The **Background** agent picks from your library, so add more backgrounds. See [Backgrounds That Follow the Story](backgrounds.md). |
 | A regenerated reply keeps the wrong direction. | Turn on **Debug mode**, open **Agent activity → Injections**, then edit or re-run the saved snippet before you regenerate. |

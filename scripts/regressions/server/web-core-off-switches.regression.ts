@@ -33,7 +33,6 @@ const coreHelpers: Record<string, Module> = {
 await import(`${SERVER_SRC}platform-web/host-path.js`);
 
 const MODULES = [
-  "archive",
   "background-remover",
   "capability-native-dependencies.service",
   "capability-runtime-snapshots",
@@ -42,7 +41,6 @@ const MODULES = [
   "codex-auth-file",
   "compress-json",
   "desktop-shell",
-  "env-file-watcher",
   "ffmpeg-gif",
   "grok-cli",
   "import-folders",
@@ -56,7 +54,6 @@ const MODULES = [
   "server-restart",
   "session-postmortem",
   "shutdown-deadline",
-  "taskbar-shortcut-migration",
   "update-checkout",
   "workspace-change-files",
   "workspace-paths",
@@ -239,10 +236,6 @@ const EMPTY_SNAPSHOT = {
 };
 
 const CHECKS: Record<string, Record<string, Check>> = {
-  archive: {
-    extractArchive: acts(join(store.dir, "a.zip"), store.dir, { timeoutMs: 1 }),
-    extractNpmTarball: acts(join(store.dir, "a.tgz"), store.dir),
-  },
   "background-remover": {
     // node itself is on PATH, so the computer's version finds it.
     findExecutableOnPath: asks(null, "node"),
@@ -330,14 +323,6 @@ const CHECKS: Record<string, Record<string, Check>> = {
     hasDesktopShell: asks(false),
     askDesktopShell: asks("not-available", "source-mode:state", undefined, 10_000),
     saidToDesktopShell: quiet("an id"),
-  },
-  "env-file-watcher": {
-    startEnvWatcher: (value) => {
-      const handle = value();
-      // Node's reload with no .env file and no keys loaded from one; null would claim the reload failed.
-      assert.deepEqual(handle.reloadNow(), { added: [], updated: [], removed: [], unchanged: [] });
-      assert.equal(handle.stop(), undefined);
-    },
   },
   "ffmpeg-gif": {
     resolveFfmpegCommand: acts(),
@@ -434,7 +419,6 @@ const CHECKS: Record<string, Record<string, Check>> = {
       { connectionDeadlineMs: 60_000, forceExitDeadlineMs: 60_000, exitCode: 3 },
     ),
   },
-  "taskbar-shortcut-migration": { migrateTaskbarShortcuts: quiet(store.dir) },
   "update-checkout": {
     UPDATE_REMOTE: repeated,
     UPDATE_CHANNELS: repeated,
@@ -458,6 +442,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
       ROOT,
       "HEAD",
     ),
+    targetSupportsLauncher: asks(null, ROOT, "HEAD", "start.sh"),
     getPinnedPnpmDescriptor: async (value) =>
       assert.equal(value(ROOT), web["update-checkout"]!.DEFAULT_PNPM_DESCRIPTOR),
     getPinnedPnpmVersion: async (value) =>

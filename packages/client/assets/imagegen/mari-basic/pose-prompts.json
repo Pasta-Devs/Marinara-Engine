@@ -3,14 +3,65 @@
   "pack": "basic",
   "notes": "Pixel-art replacement for all Home Mari poses. Legacy Home pose composition was preserved; Basic omnibar story strips and assistant portrait locked the character, visible pixel grid, 1-2 px dark outline, limited palette and chunky shading. Native sprites are 192 px tall (full body), 128x128 (profile), or 128 px tall (chibi); @4x files are exact nearest-neighbour enlargements.",
   "prompts": [
-    {"asset":"wave","prompt":"Re-create the legacy Mari_wave composition exactly as Basic omnibar pixel art: high raised wave, opposite arm down, blonde curls, blue eyes, black glasses, navy hoodie, charcoal trousers and black boots. True low-resolution grid, dark 1-2 px outline, limited palette, chunky shading, transparent background."},
-    {"asset":"greet","prompt":"Re-create Mari_greet exactly as Basic omnibar pixel art: shoulder-height open greeting hand, opposite arm relaxed, feet together. Preserve Basic Mari identity; crisp low-resolution pixels and transparent background."},
-    {"asset":"point-up","prompt":"Re-create Mari_point_up_left exactly as Basic omnibar pixel art: crossed legs and index finger pointing LEFT AND UP at the same angle and height. Crisp low-resolution grid and transparent background."},
-    {"asset":"point-middle","prompt":"Re-create Mari_point_middle_left exactly as Basic omnibar pixel art: crossed legs and index finger pointing horizontally LEFT at the same height. Crisp low-resolution grid and transparent background."},
-    {"asset":"point-down","prompt":"Re-create Mari_point_down_left exactly as Basic omnibar pixel art: crossed legs and index finger pointing LEFT AND DOWN at the same angle and height. Crisp low-resolution grid and transparent background."},
-    {"asset":"explaining","prompt":"Re-create Mari_explaining exactly as Basic omnibar pixel art: raised index finger, opposite forearm crossed over torso, feet together. Crisp low-resolution grid and transparent background."},
-    {"asset":"thinking","prompt":"Re-create Mari_thinking exactly as Basic omnibar pixel art: hand at chin, opposite forearm crossed beneath it, thoughtful head tilt. Crisp low-resolution grid and transparent background."},
-    {"asset":"profile","prompt":"Re-create Mari_profile as a tight 128x128 Basic omnibar pixel-art face avatar with wide blue eyes, black glasses and surprised O mouth. Transparent outside-hair corners, no matte."},
-    {"asset":"chibi","prompt":"Re-create chibi-professor-mari as a 128 px-tall Basic omnibar pixel sprite with cat ears, arms-out stance, boots and long curled blonde cat tail. Transparent background."}
+    {
+      "asset": "wave",
+      "prompt": "Re-create the legacy Mari_wave composition exactly as Basic omnibar pixel art: high raised wave, opposite arm down, blonde curls, blue eyes, black glasses, navy hoodie, charcoal trousers and black boots. True low-resolution grid, dark 1-2 px outline, limited palette, chunky shading, transparent background."
+    },
+    {
+      "asset": "greet",
+      "prompt": "Re-create Mari_greet exactly as Basic omnibar pixel art: shoulder-height open greeting hand, opposite arm relaxed, feet together. Preserve Basic Mari identity; crisp low-resolution pixels and transparent background."
+    },
+    {
+      "asset": "point-up",
+      "prompt": "Re-create Mari_point_up_left exactly as Basic omnibar pixel art: crossed legs and index finger pointing LEFT AND UP at the same angle and height. Crisp low-resolution grid and transparent background."
+    },
+    {
+      "asset": "point-middle",
+      "prompt": "Re-create Mari_point_middle_left exactly as Basic omnibar pixel art: crossed legs and index finger pointing horizontally LEFT at the same height. Crisp low-resolution grid and transparent background."
+    },
+    {
+      "asset": "point-down",
+      "prompt": "Re-create Mari_point_down_left exactly as Basic omnibar pixel art: crossed legs and index finger pointing LEFT AND DOWN at the same angle and height. Crisp low-resolution grid and transparent background."
+    },
+    {
+      "asset": "point-straight-up",
+      "tool": "OpenAI Images API (edits)",
+      "model": "gpt-image-2.6-sunburst",
+      "references": [
+        "packages/client/public/sprites/mari/basic/pose-point-up.webp (edited)",
+        "packages/client/public/sprites/mari/basic/pose-explaining.webp",
+        "packages/client/public/sprites/mari/basic/pose-wave.webp"
+      ],
+      "prompt": "Image 1 is a finished pixel-art game sprite, enlarged 8 times: every sprite pixel is one flat 8x8 block. Images 2 and 3 are other sprites of the same character, for reference.\n\nEdit image 1. Change only her pointing arm (the arm on the left side of the picture). Now that arm is stretched straight up and she points STRAIGHT UP at the sky. The upper arm goes up from the shoulder and the forearm leans in over the left side of her hair, in front of the hair, so that the cuff covers the upper left part of her hair and the hand stands right above the crown of her head, about halfway between the left edge of her hair and the curl. The arm is stretched as high as it can go: the cuff is above the top of her hair's left side and the whole hand is above the crown of her hair, next to the curl. The sleeve has the same soft folds and darker shading as the other sleeve. Above it, clear of the hair, is the hand: a small fist with the index finger extended exactly vertical, as long as the raised index finger in image 2: at least 10 sprite pixels (80 image pixels) from the knuckles to the fingertip and 3 sprite pixels (24 image pixels) wide without its outline, easy to read when the sprite is small. The fingertip is clearly the highest point of the whole picture: it stops only 12 to 16 image pixels below the top edge of the picture, higher than the curl on top of her hair. It is not cut off. The other fingers are curled into the palm, the thumb folded over them. The old diagonal arm on the left is gone; her hair and hoodie are complete where it was.\n\nKeep everything else of image 1 exactly as it is, at the same place and the same size: her face, blue eyes, black glasses, happy open smile, orange-blonde curls with the curl on top, navy hoodie, her other hand in the pocket, grey trousers, the lifted foot, black boots.\n\nStyle: true low-resolution pixel art on the same 8x8 grid as image 1, hard square pixels, flat colours from image 1 only, dark outline 1 to 2 sprite pixels wide around everything, chunky shading. No blur, no smooth edges, no gradients. Fully transparent background, no shadow, no glow, no text, nothing added.",
+      "afterwards": "Raw picture and base share one grid (8 raw pixels = 1 sprite pixel). Alpha cut at 50 %, one mean colour per 8x8 block, colours corrected to the base sprite and snapped to the pack's own pose colours. Everything right of column 55 of the 128 px canvas comes from pose-point-up.webp unchanged. The hand, cuff and upper sleeve were raised by 3 px (three sleeve rows repeated) so the fingertip is the highest point, and the 1 px dark line between cuff and hair was redrawn. Lossless WebP."
+    },
+    {
+      "asset": "point-straight-down",
+      "tool": "OpenAI Images API (edits)",
+      "model": "gpt-image-2.6-sunburst",
+      "references": [
+        "packages/client/public/sprites/mari/basic/pose-point-down.webp (edited)",
+        "packages/client/public/sprites/mari/basic/pose-point-up.webp",
+        "packages/client/public/sprites/mari/basic/pose-explaining.webp"
+      ],
+      "prompt": "Image 1 is a finished pixel-art game sprite, enlarged 8 times: every sprite pixel is one flat 8x8 block. Images 2 and 3 are other sprites of the same character, for reference.\n\nEdit image 1. Change only her pointing arm (the arm on the left side of the picture). Now that arm is stretched down at her side and she points STRAIGHT DOWN at the ground with a firm, deliberate gesture: the arm is almost straight and spread away from her body. The navy sleeve goes from the shoulder down and outward at about 30 degrees to the elbow, and from the elbow the forearm is vertical. The arm does not touch the hoodie below the armpit: a tall wedge of empty transparent background, 4 to 6 sprite pixels (32 to 48 image pixels) wide at the cuff, is visible between the sleeve and the hoodie, and the same empty space is between the hand and the trousers. The cuff ends level with the bottom hem of the hoodie. Below it is the hand, as large as the pointing hand in image 2, seen from the side with the curled fingers and their dark finger lines visible. The index finger is extended exactly vertical toward the floor, as long as the raised index finger in image 3: at least 9 sprite pixels (72 image pixels) from the knuckles to the fingertip and 3 sprite pixels (24 image pixels) wide without its outline, so it is easy to read when the sprite is small. The sleeve has the same soft folds and darker shading as the other sleeve. The other fingers are curled into the palm, the thumb folded over them. The old diagonal arm is gone; the hoodie is complete where it was.\n\nKeep everything else of image 1 exactly as it is, at the same place and the same size: her face, blue eyes, black glasses, happy open smile, orange-blonde curls with the curl on top, navy hoodie, her other hand in the pocket, grey trousers, the lifted foot, black boots.\n\nStyle: true low-resolution pixel art on the same 8x8 grid as image 1, hard square pixels, flat colours from image 1 only, dark outline 1 to 2 sprite pixels wide around everything, chunky shading. No blur, no smooth edges, no gradients. Fully transparent background, no shadow, no glow, no text, nothing added.",
+      "afterwards": "Raw picture and base share one grid (8 raw pixels = 1 sprite pixel). Alpha cut at 50 %, one mean colour per 8x8 block, colours corrected to the base sprite and snapped to the pack's own pose colours. Only the arm (left of column 50, below row 77 of the 128 px canvas) is new, the rest is pose-point-down.webp unchanged. The finger was lengthened by 2 px and its two edge columns were given full skin colours. Lossless WebP."
+    },
+    {
+      "asset": "explaining",
+      "prompt": "Re-create Mari_explaining exactly as Basic omnibar pixel art: raised index finger, opposite forearm crossed over torso, feet together. Crisp low-resolution grid and transparent background."
+    },
+    {
+      "asset": "thinking",
+      "prompt": "Re-create Mari_thinking exactly as Basic omnibar pixel art: hand at chin, opposite forearm crossed beneath it, thoughtful head tilt. Crisp low-resolution grid and transparent background."
+    },
+    {
+      "asset": "profile",
+      "prompt": "Re-create Mari_profile as a tight 128x128 Basic omnibar pixel-art face avatar with wide blue eyes, black glasses and surprised O mouth. Transparent outside-hair corners, no matte."
+    },
+    {
+      "asset": "chibi",
+      "prompt": "Re-create chibi-professor-mari as a 128 px-tall Basic omnibar pixel sprite with cat ears, arms-out stance, boots and long curled blonde cat tail. Transparent background."
+    }
   ]
 }

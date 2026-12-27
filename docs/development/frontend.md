@@ -383,7 +383,7 @@ Use these before you write a control or helper of your own: a private copy misse
 | A media query in a component | `useMatchMedia`, with a named query such as `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
 | Reading a picked or dropped file | `readBlobAsDataUrl` | `lib/read-file.ts` |
 
-A delete asks first with `showConfirmDialog({ ..., tone: "destructive" })`, never the browser's `confirm()`.
+Before deleting, ask for confirmation with `showConfirmDialog({ ..., tone: "destructive" })`, never the browser's `confirm()`.
 
 ## API client (`lib/api-client.ts`)
 
@@ -627,7 +627,7 @@ The app is a Progressive Web App:
 
 - Manifest: `public/manifest.json` with the "Marinara Engine" app name, standalone display mode, and dark theme.
 - Icons: a 64px favicon, 192px and 512px maskable icons, and a splash logo.
-- Service worker: `public/sw.js`, written by hand and registered in `main.tsx`. It shows message notifications where a page may not (Android Chrome, an installed app on iPhone) and opens the app when one is clicked. It keeps no files and has no `fetch` handler. A new version of it takes over without asking, and removes the caches of the Workbox worker that versions up to 2.5.4 had at the same address.
+- Service worker: `public/sw.js`, written by hand and registered in `main.tsx`. It shows message notifications where a page may not (Android Chrome, an installed app on iPhone) and opens the app when one is clicked. It caches no files and has no `fetch` handler. A new version of it takes over without asking, and removes the caches of the Workbox worker that versions up to 2.5.4 had at the same address.
 - Caching: the browser's own cache, which follows the headers in the server's `platform/client-static-config.ts`. Files under `assets/` carry a fingerprint in their name and Professor Mari's sprite packs a version in their address, so both stay for a year. Other pictures stay for a day: a replaced one shows within a day of an update. The browser asks for `index.html` every time.
 - Where there is no worker: the phone apps leave the file out, the client does not register it on the Vite dev server, and the desktop app's window has no service workers (`desktop/preload.cjs`).
 - Keep-alive: `lib/keep-alive.ts` uses the Web Locks API plus BroadcastChannel pings to keep the tab from sleeping.

@@ -1,6 +1,6 @@
 # Agent Approvals and the Agent Suite
 
-Agents can write into your chat: lorebook entries, summaries and character card edits. This guide shows how to review those writes before they save, and how to read and fix what agents have stored with the **Agent Suite**.
+Agents can write lorebook entries, summaries and character card edits. This guide shows how to review those writes before they save, and how to read and fix what agents have stored with the **Agent Suite**.
 
 ## Review agent writes before they save
 
@@ -11,7 +11,7 @@ By default, some agent writes save on their own. **Review agent outputs** makes 
 3. In a Roleplay chat, open **Trackers control**. In a Game, skip this step.
 4. Turn on **Review agent outputs**.
 
-With it on, lorebook updates, summary updates and other reviewable writer-agent outputs wait for you. With it off, lorebook and summary updates can save automatically.
+With it on, lorebook updates, summary updates and other reviewable writer-agent outputs wait for your approval. With it off, lorebook and summary updates can save automatically.
 
 Character card edits always ask first, even when **Review agent outputs** is off. You cannot turn that check off.
 
@@ -23,7 +23,7 @@ When an agent proposes a write, a window opens titled **Review Lorebook Update**
 - **Regenerate** reruns only that agent for a fresh proposal.
 - **Discard** drops the proposal without saving.
 
-If more proposals are waiting, the window shows how many. It reopens for the next one when you finish the current one.
+If more proposals are waiting, the window shows how many. When you finish the current proposal, the window reopens with the next one.
 
 An agent with the **Create character cards** ability can also propose a new character card. It opens a review window with the card text. Nothing is saved until you accept.
 
@@ -37,7 +37,7 @@ For each proposed edit the window shows the card field it touches, a short reaso
 - **Regenerate** reruns the agent for new proposals.
 - **Reject** dismisses them without changing the card.
 
-If the card changed after the agent wrote its proposal, the edit is marked stale and dimmed. An **Override stale** button then appears with the count. Use it only if you still want that text. Marinara asks you to confirm, then adds the stale text to the field instead of replacing text that no longer matches.
+If the card changed after the agent wrote its proposal, the edit is marked stale (out of date) and dimmed. An **Override stale** button then appears with the count. Use it only if you still want that text. Marinara asks you to confirm, then adds the stale text to the field instead of replacing text that no longer matches.
 
 ## View and edit what agents stored
 
@@ -49,7 +49,7 @@ The **Agent Suite** shows everything the agents in this chat have stored: tracke
 
 The right side shows editable blocks in up to three groups: **Stored Memory**, **Tracker Data** (tracker agents only) and **Recent Outputs** (custom agents only). Agents that do not track data show only **Stored Memory**.
 
-Each block is a text or JSON editor. JSON blocks show line numbers and report invalid JSON right away. **Save** stays off until it parses. To search all tracker data or edit it as fields, click **Open in State Editor** in the **Tracker Data** header. See [The State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+Each block is a text or JSON editor. JSON blocks show line numbers and report invalid JSON right away. **Save** stays disabled until the JSON is valid. To search all tracker data or edit it as fields, click **Open in State Editor** in the **Tracker Data** header. See [The State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 After you change a block, click **Save** to keep it or **Reset** to go back to the stored value.
 

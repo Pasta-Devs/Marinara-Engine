@@ -78,7 +78,7 @@ Four toggles sit below the service settings. All start off.
 - **Show draft translate button**: adds a **Translate draft** button beside **Send**, so you can review and edit the translation before sending. It is the manual alternative to **Translate my messages**.
 - **Show only translation**: shows a translated message's translation in place of the original, instead of both together.
 
-In Conversation you can always translate an unsent draft from the composer's smile button, then **Tools → Translate draft**, on desktop or mobile. You do not need either toggle. It uses this chat's input translation settings and replaces the draft for you to review. It does not send anything. A failed translation leaves the draft as it was.
+In Conversation you can always translate an unsent draft from the composer's smile button, then **Tools → Translate draft**, on desktop or mobile. You do not need either toggle. This menu item uses the chat's input translation settings and replaces the draft with the translation so that you can review it. It does not send anything. A failed translation leaves the draft as it was.
 
 ## Translator defaults for new chats
 

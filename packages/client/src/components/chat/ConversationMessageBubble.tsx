@@ -332,7 +332,10 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
                       galleryIndex={galleryIndex}
                     />
                   )}
-                  <PendingTypingDots dotClassName="bg-[var(--muted-foreground)]/60" />
+                  <PendingTypingDots
+                    dotClassName="bg-[var(--muted-foreground)]/60"
+                    still={!!streamingBubbleDraftContent}
+                  />
                 </div>
               ) : diceRollReplacesMessageContent(message.role, extra.diceRollResult) ? (
                 <DiceMessageContent diceRollResult={extra.diceRollResult} createdAt={message.createdAt} />

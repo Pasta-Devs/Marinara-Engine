@@ -24,13 +24,13 @@ A **Push Story** button now appears above your message box, and a **Narrative Di
 
 You choose the mode from this menu each time. There is no default mode and no mode setting in **Chat settings**.
 
-To cancel before you send, click the armed button again. You see "Push Story disarmed."
+To cancel before you send, click the **Push Story** button again. You see "Push Story disarmed."
 
 If it did not work: **Push Story** does not respond while a reply is generating. Wait for the reply to finish, then click it.
 
 ## Turn on Secret Plot
 
-**Secret Plot** is a hidden long-term arc. The AI keeps a secret plan for where the story goes. The plan is added to the prompt but stays hidden from you unless you reveal it. It is off by default. Unlike **Push Story**, it works over many replies and updates its plan on a schedule.
+**Secret Plot** is a hidden long-term arc. The AI keeps a secret plan for where the story goes. Marinara adds the plan to the prompt but hides it from you unless you reveal it. **Secret Plot** is off by default. Unlike **Push Story**, it works over many replies and updates its plan on a schedule.
 
 1. Open **Chat settings → Agents** and find the **Narrative Director** card.
 2. Turn on the **Secret Plot** toggle. Its label reads "Maintain a hidden long-term arc for this roleplay."
@@ -54,7 +54,7 @@ The arc is stored with the **Narrative Director** agent. Clearing the chat's age
 
 ## Change the Secret Plot prompt
 
-The **Secret Plot Prompt** holds the instructions the Narrative Director follows when it writes and updates the arc. The built-in prompt treats each arc as a mystery to uncover. That suits adventure and intrigue, but may not fit a story driven by its characters.
+The **Secret Plot Prompt** holds the instructions the Narrative Director follows when it writes and updates the arc. The built-in prompt treats each arc as a mystery to uncover. That suits adventure and intrigue stories, but may not suit a character-driven story.
 
 1. Open **Agents** and edit the **Narrative Director**.
 2. In the **Secret Plot** section, click **Copy default to edit**.

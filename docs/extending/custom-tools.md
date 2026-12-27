@@ -81,7 +81,7 @@ The one field is **Webhook URL**. The app sends a POST request, which is a way t
 
 If you turn on **Include hidden chat context**, the body also has a `context` value. The service replies with JSON or plain text, and that reply goes back to the AI.
 
-A webhook address often holds a secret token, so after you save, **Webhook URL** shows dots instead of the address. Leave the dots to keep the saved address, or replace them with a new one.
+A webhook address often contains a secret token, so after you save, **Webhook URL** shows dots instead of the address. Leave the dots to keep the saved address, or replace them with a new one.
 
 Example: a tool named `check_weather` with one required string parameter `city`, and this **Webhook URL**:
 

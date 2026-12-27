@@ -4,7 +4,7 @@ A scene is a short roleplay that branches off another chat, usually a Conversati
 
 Each scene is its own Roleplay chat with its own background, characters and opening message. While it is open, the original Conversation chat shows a card that reads **A scene is in progress**, with a **Go to Scene** button.
 
-While a scene runs, its characters do not reply in the Conversation chat, and a notice says they are in an active scene. To let them answer you there anyway, turn on **Allow replies here** on the card. It starts off. With it on, scene characters reply when you message them, but they still do not message on their own.
+While a scene runs, its characters do not reply in the Conversation chat, and a notice says they are in an active scene. To let them answer you there anyway, turn on **Allow replies here** on the card. The setting is off by default. With it on, scene characters reply when you message them, but they still do not send messages on their own.
 
 ## Start a scene
 
@@ -29,17 +29,17 @@ A character can also ask to start a scene. A **Set up scene** invitation appears
 How the scene opens:
 
 - It starts from your default Roleplay chat setup, like any new Roleplay chat. A [chat setup](../chats/settings-profiles.md) is a saved set of chat settings.
-- When the scene plan has them, a short note on how to play the scene is posted first as a narrator message, then the scene's description as a second narrator message. A plan without one skips it.
+- Marinara first posts up to two narrator messages: a short note on how to play the scene, then the scene's description. If the scene plan has no note or no description, that message is skipped.
 - With one character, the opening is in that character's voice, with spoken words in double quotes unless your writing instructions set another style.
 - In a group scene, the opening follows the chat setup's group mode. **Merged (Narrator)** is the default: one reply voices every character. In **Individual** mode, the character who opens the scene writes it. See [Group Chats](../chats/group-chats.md#choose-who-speaks).
 
 ## Use the scene bar
 
-Inside a scene, a bar above the message box decides what happens to it. Which buttons show depends on whether the scene has an origin conversation.
+Inside a scene, the buttons in a bar above the message box control what happens to the scene. Which buttons appear depends on whether the scene started from a Conversation chat.
 
 | Button | What it does |
 | --- | --- |
-| **Back to conversation** | Returns to the Conversation chat that started the scene. The scene stays open. Shown only when there is an origin conversation. |
+| **Back to conversation** | Returns to the Conversation chat that started the scene. The scene stays open. Shown only when the scene started from a Conversation chat. |
 | **End Scene** | Saves a summary and finishes the scene. Click **Yes** at **End and save summary?**. |
 | **Discard** | Deletes the scene and saves nothing. Click **Yes** at **Discard scene?**. |
 | **Convert** | Turns the scene into its own standalone Roleplay. See below. |

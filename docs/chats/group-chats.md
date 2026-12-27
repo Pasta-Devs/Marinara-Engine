@@ -31,7 +31,7 @@ Open **Chat settings** and find the **Characters** section. It is not in Game Mo
 | Reorder | Drag the handle (**Drag to reorder**). In **Sequential** order, characters reply in this order. |
 | Turn off for a while | Click the eye (**Disable in chat**). Click again to turn on (**Enable in chat**). |
 
-A disabled character stays in the list but is left out of every reply. Their card is not sent to the model and they cannot be picked to speak. If you disable every character, Marinara treats all of them as active so a reply is never empty. This is saved per chat and changes nothing elsewhere. In a Merged Roleplay group, [Automate active characters](#automate-active-characters-merged-only) can set it for you.
+A disabled character stays in the list but is left out of every reply. Their card is not sent to the model and they cannot be picked to speak. If you disable every character, Marinara treats all of them as active so a reply is never empty. This setting is saved per chat and does not affect other chats. In a Merged Roleplay group, [Automate active characters](#automate-active-characters-merged-only) can set it for you.
 
 ## Choose who speaks
 
@@ -58,7 +58,7 @@ When **Mode** is **Individual**, **Response order** appears. **Sequential** is t
 | **Smart** | A short hidden model call picks who replies next, usually one character. An `@Alice` mention in your message overrides it. In Conversation it uses the conversation, schedule status and talkativeness. |
 | **Manual** | Nobody replies on their own. In Roleplay, use the **Trigger Response** picker. In Conversation, `@mention` one or more characters or use the picker. |
 
-With **Smart** order, the model can line up several characters. Only the first replies right away. Use the **Trigger Response** picker, or send an empty message, to generate the next queued character.
+With **Smart** order, the model can queue several characters. Only the first replies right away. Use the **Trigger Response** picker, or send an empty message, to generate the next queued character.
 
 If you chose a [Decision model](../connections/decision-models.md), you can turn on **Also use it to pick who speaks in Smart response order** under it. Smart order then asks for a yes-or-no score for each candidate.
 
@@ -71,13 +71,13 @@ In Roleplay **Individual** mode with **Smart** or **Manual** order, the picker's
 
 ### Trigger a reply by hand
 
-Use the **Trigger Response** picker to choose a speaker. It is a button beside **Send**, labeled **Trigger character response**, on a computer and on a phone. To name a speaker in text, type `@` and the character name. An autocomplete list appears.
+Use the **Trigger Response** picker to choose a speaker. It is a button beside **Send**, labeled **Trigger character response**, on a computer and on a phone. To name a speaker in your message, type `@` and the character name. An autocomplete list appears.
 
 ### More Individual settings
 
 - **Add turn to prompt** is on by default. It adds a short instruction naming which character should reply.
 - **Name prefix history** (Roleplay only) is off by default. It changes how past messages are labeled with speaker names. Leave it off unless a character keeps mixing up who said what.
-- **Others' Public summaries** (Roleplay only) is off by default. Each character gets only its own character card, so it knows the others only from the chat. Turn this on to add the other active characters' **Public summary** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public summary, and inactive characters, are left out. They go right after the first system message unless your preset has an **Others' Public summaries** marker, which puts them wherever it sits. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card). For the marker, see [Prompt Presets](../prompts/presets.md).
+- **Others' Public summaries** (Roleplay only) is off by default. Each character gets only their own character card, so they know the others only from what happens in the chat. Turn this on to add the other active characters' **Public summary** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public summary, and inactive characters, are left out. Marinara adds these texts right after the first system message. If your preset has an **Others' Public summaries** marker, they are added where the marker is. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card). For the marker, see [Prompt Presets](../prompts/presets.md).
 
 In Roleplay Individual mode, each character's turn sends only its own character card, with its Example Dialogue, Depth Prompt, and Post-History Instructions. The lorebook entries that apply to that character, the Author's Note, and preset sections stay whole, even when they describe another character, so use them for what every character should know. To give the characters another member's card, put that member's card ID macro in a preset section. This needs a chat with a prompt preset. See [Reference another card by its ID](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -85,7 +85,7 @@ In Conversation Individual mode, each turn also leaves out text marked as anothe
 
 ### Scenario override (Roleplay)
 
-**Scenario override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Group scenario override**). This text stays with one chat and is left out of chat setups.
+**Scenario override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Group scenario override**). This text applies only to this chat and is not saved in chat setups.
 
 ### Character exchanges (Conversation)
 
@@ -119,17 +119,17 @@ In Merged mode every active character's card is in the prompt on every reply. In
 | --- | --- |
 | **Off** | You choose who is active with the eye toggles. |
 | **Decision model** | Before each reply, your [Decision model](../connections/decision-models.md) answers one yes-or-no question per character: is this character in the scene the reply continues, or entering it? A character who is only mentioned or remembered stays off. |
-| **Character Tracker** | The [Character Tracker](../agents/built-in-agents.md#character-tracker)'s present characters from the last reply set who is active. It needs no extra model call but runs one turn behind: a character who walks in now is turned on for the next reply. |
+| **Character Tracker** | The [Character Tracker](../agents/built-in-agents.md#character-tracker)'s present characters from the last reply determine who is active. It needs no extra model call but is one turn behind: a character who enters the scene now is turned on for the next reply. |
 
 A hint under the setting tells you when something is missing: no Decision model chosen, the Character Tracker off in this chat, or a tracker that runs manually, which changes the list only after you run it.
 
-- **Pins.** While automation is on, each character row shows a pin left of its eye. Click it to pin the character as they are now, on or off, so automation leaves them alone. Toggling an eye by hand pins that character too. Click a pin again to unpin. Turning automation **Off** clears every pin.
+- **Pins.** While automation is on, each character row shows a pin left of its eye. Click it to pin the character in their current state, on or off, so automation doesn't change it. Toggling an eye by hand pins that character too. Click a pin again to unpin. Turning automation **Off** clears every pin.
 - **The narrator stays active.** The appointed Narrator is never turned off.
-- **No answer keeps the list.** In **Decision model** mode, if the model gives no answer, the Character Tracker's last scene is used when there is one. This also covers a model that thinks first, unless **Also gate agents that run before the reply** is on, and a cast too big for the Decision model's input. With no answer from either, the list stays as it is.
-- **Nobody active is ignored.** A result that would turn everyone off is not applied.
-- **A Character Activity agent wins.** A chat with a custom agent using the **Character activity** result type keeps that agent in charge.
+- **The list stays if there is no answer.** In **Decision model** mode, if the model gives no answer, the Character Tracker's last scene is used when there is one. This also covers a model that thinks first, unless **Also gate agents that run before the reply** is on, and a cast too big for the Decision model's input. With no answer from either, the list stays as it is.
+- **At least one character stays active.** A result that would turn everyone off is ignored.
+- **A Character Activity agent takes priority.** If the chat has a custom agent with the **Character activity** result type, that agent controls who is active.
 
-The Character Tracker writes its own name for each character. Marinara matches it to a card by card id, then name, then the **Other names** in the card's **Details** section. A tracker list that names none of the chat's characters keeps the current list. Automation runs before every reply, swipe and regenerate, and skips **Continue** and impersonation. The setting is saved in chat setups. Pins stay with the one chat.
+The Character Tracker writes its own name for each character. Marinara matches it to a card by card id, then name, then the **Other names** in the card's **Details** section. If the tracker names none of the chat's characters, the current list is kept. Automation runs before every reply, swipe and regenerate, and skips **Continue** and impersonation. The setting is saved in chat setups. Pins apply only to the current chat.
 
 ## Related guides
 

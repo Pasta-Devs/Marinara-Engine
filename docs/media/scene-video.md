@@ -41,11 +41,11 @@ To use a video model when a chat has none of its own, set the **Video** job on t
 
 ### Video prompting instructions
 
-Each video model has a **Video prompting instructions** box. Tell the AI that writes your video prompts what your video model expects, such as camera moves, prompt length or sound. It guides Roleplay Gallery animations, Conversation video messages and Storyboard's **Image-aware shot planning**. If the AI copies a whole sentence of it into the prompt, Marinara removes that sentence. Game Mode scene videos, call clips and animated expressions write their prompts separately and ignore it.
+Each video model has a **Video prompting instructions** box. Use it to tell the AI that writes your video prompts what your video model expects, such as camera moves, prompt length or sound. These instructions guide Roleplay Gallery animations, Conversation video messages and Storyboard's **Image-aware shot planning**. If the AI copies a whole sentence of it into the prompt, Marinara removes that sentence. Game Mode scene videos, call clips and animated expressions write their prompts separately and ignore it.
 
 ### Video defaults per model
 
-A video model has a **Video defaults** panel for default clip length, aspect ratio and resolution. They win over the app-wide fallback length.
+A video model has a **Video defaults** panel for default clip length, aspect ratio and resolution. These defaults override the app-wide fallback length.
 
 Default length, range, aspect ratio and resolution for each service:
 
@@ -78,12 +78,12 @@ Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat
 **Video** in the action row at the top of the Gallery makes a clip of the latest reply, the same as `/video`. Add a description after `/video` to say what the clip should show.
 
 - **First frame**: follows Illustrator's **First frame** setting. That is a new Illustrator picture of the latest reply (drawn first, then animated), the character's avatar or sprite, or no picture. With none chosen, the clip is made from the story alone.
-- **Avatar**: the clip starts from whoever your description names first, including your persona. A part of a name no one else shares is enough, with a capital ("Lena" for "Dr. Lena Kowalski"). With no one named, it starts from the chat's character.
+- **Avatar**: the clip starts from whoever your description names first, including your persona. You can use one part of a name if no one else shares it, written with a capital letter ("Lena" for "Dr. Lena Kowalski"). If your description names no one, the clip starts from the chat's character.
 - **Review**: with **Review prompts before sending** on, you can review and edit the clip's prompt first.
 - **Context**: the AI reads as many recent messages as Illustrator does for a picture (Illustrator's **Chat history**, under **Agent Budget** on its setup screen).
 - **No picture**: when the clip starts from no picture or an avatar, the AI describes the scene itself. Its instructions are **Roleplay Clip Director**, under **Settings → Media → Prompt overrides**.
 
-The finished clip plays inline under the latest reply, even when the picture came from an earlier one. Clips do not open in a floating window on their own. To float one, use **Pin video to chat** under **Videos**. Remove a clip from a message with its **X** button. It stays in the Gallery.
+The finished clip plays inline under the latest reply, even when the picture came from an earlier one. Clips do not open in a floating window on their own. To float one, use **Pin video to chat** under **Videos**. Remove a clip from a message with its **X** button. The clip stays in the Gallery.
 
 ### In Game Mode
 
@@ -123,12 +123,12 @@ Video jobs are slow. The service starts the job, and Marinara waits and checks u
 
 ### Atlas Cloud model differences
 
-Atlas Cloud models do not all accept the same settings. Before each request, Marinara reads the model's published input schema from `static.atlascloud.ai` and fits your defaults to it.
+Atlas Cloud models do not all accept the same settings. Before each request, Marinara reads the model's published input schema from `static.atlascloud.ai` and adjusts your defaults to match it.
 
-- The source picture goes in the image field that model uses.
-- Clip length moves to the nearest length the model offers. A model limited to 5 or 10 seconds turns an 8-second default into 10.
-- Resolution moves to the nearest tier the model offers. Models that take a pixel size get the closest `width*height` for your aspect ratio and resolution.
-- A setting the model lacks is left out, so the model's default applies.
+- Marinara puts the source picture in the image field that the model uses.
+- Marinara changes the clip length to the nearest length the model offers. For a model limited to 5 or 10 seconds, an 8-second default becomes 10.
+- Marinara changes the resolution to the nearest tier the model offers. Models that take a pixel size get the closest `width*height` for your aspect ratio and resolution.
+- Marinara leaves out a setting the model does not support, so the model's default applies.
 
 The server log lists every changed value on a line starting `[video-gen/atlas-cloud] fitted request`. If the schema cannot be read, Marinara sends the same general request as before.
 
@@ -159,7 +159,7 @@ Game Mode has a second place to make a scene video, **Game Assets**. Click its f
 Each chat picks its own video model under **Chat settings → Agents → Scene videos**.
 
 - **Roleplay** shows a **Scene videos** card ("Generate manual MP4 scene videos from gallery images"). It has one control, the video model list.
-- **Game Mode** shows a **Scene videos** card ("Generate MP4 scene videos from game illustrations") with more controls. The video model list picks the model. **Game video prompt** is the template that decides how the picture animates. The built-in default is **Cinematic Scene Video**. **Edit Video Prompt Presets** adds and edits your own copies for this chat.
+- **Game Mode** shows a **Scene videos** card ("Generate MP4 scene videos from game illustrations") with more controls. The video model list picks the model. **Game video prompt** is the template that decides how the picture animates. The built-in default is **Cinematic Scene Video**. Use **Edit Video Prompt Presets** to add and edit your own copies for this chat.
 
 **Game video prompt** controls manual Gallery and Game Assets videos in Game Mode. Roleplay Gallery animations use **Roleplay gallery animation director** instead. The Storyboard Agent has its own default **Storyboard video prompt**. Each chat can override it under **Chat settings → Agents → Storyboards**. Resetting returns to the Storyboard Agent default.
 
@@ -171,7 +171,7 @@ Some video defaults are app-wide. Open **Settings → Media** and find **Video g
 
 - **Scene video fallback length**: used only when the selected video model has no length of its own. The default is 10 seconds. The range is 1 to 60.
 - **Video generation prompt overrides**: edit the reusable video prompt templates. **Roleplay gallery animation director** sets the instructions sent to the Prompt model before a Roleplay Gallery clip. Its `${durationSeconds}` variable becomes the clip length.
-- **Max videos per reply**: how many video messages Conversation characters can send in one reply, and how many clips Illustrator adds to one Roleplay reply. The default is 3. The range is 1 to 10. Each Conversation character sends at most one. It exists for group chats and for asking for several videos at once. Raise it to let more characters send a clip. Lower it to save requests. Clips past the limit are skipped. `/video` and the Gallery's **Video** button do not count.
+- **Max videos per reply**: how many video messages Conversation characters can send in one reply, and how many clips Illustrator adds to one Roleplay reply. The default is 3. The range is 1 to 10. Each Conversation character sends at most one. This limit matters in group chats and when you ask for several videos at once. Raise it to let more characters send a clip. Lower it to save requests. Clips past the limit are skipped. `/video` and the Gallery's **Video** button do not count.
 - **Animated expression length** belongs to animated portrait sprites. See [Animated Expressions](animated-expressions.md).
 
 ## Storyboards

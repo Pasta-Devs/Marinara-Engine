@@ -189,7 +189,7 @@ export function RoleplayWhisper({
           readOnly={mutation.isPending}
           closeLabel={t("roleplay.commands.activity.cancel")}
           footer={
-            <div className="flex flex-wrap items-center justify-end gap-2 pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {error && (
                 <p role="alert" className="mr-auto text-sm">
                   {error}
@@ -518,7 +518,7 @@ function CommandNotice({
           onChange={setDraft}
           closeLabel={t("roleplay.commands.activity.cancel")}
           footer={
-            <div className="flex flex-wrap items-center justify-end gap-2 pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {error && (
                 <p role="alert" className="mr-auto text-sm">
                   {error}

@@ -14,7 +14,7 @@ Update Marinara Engine to a newer version, check for updates in the app, and go 
 | Termux on Android                | Run the launcher or use the Termux APK. See [Android (Termux)](#android-termux).  |
 | iPhone or iPad                   | Update the server device. See [iPhone and iPad](#iphone-and-ipad).                |
 
-The Windows, `start.sh` and Termux rows are earlier ways to run Marinara. To switch to an app, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
+The Windows, `start.sh` and Termux rows are earlier ways to run Marinara, and version 3.0 is the last version for them. To switch to an app, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
 
 ## Back up first
 
@@ -56,16 +56,20 @@ The app does not look for new versions by itself.
 
 The launcher updates Marinara when you start it.
 
+> **Note:** Version 3.0 is the last version for the Windows installer and `start.bat`. To get later versions, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
+
 1. Close Marinara Engine.
 2. Open it again from the desktop or Start Menu shortcut, or run `start.bat`.
 
-The launcher fetches the latest code, reinstalls what changed, rebuilds and starts the new version. If you changed the code yourself, it sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. It copies your data before it updates, and it skips an update that would land on a version older than your data (see [Downgrading to an older version](#downgrading-to-an-older-version)). The copy leaves out your automatic backups (the `marinara-automatic-backup` zip files in the `backups/` folder inside the data folder). Other backups in that folder are still copied.
+The launcher fetches the latest code, reinstalls what changed, rebuilds and starts the new version. If you changed the code yourself, it sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. It copies your data before it updates, and it skips an update that would install a version too old to read your data (see [Downgrading to an older version](#downgrading-to-an-older-version)). The copy leaves out your automatic backups (the `marinara-automatic-backup` zip files in the `backups/` folder inside the data folder). Other backups in that folder are still copied.
 
 To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → Updates → Check for updates** still work.
 
 If the launcher says Node.js is too old, install Node.js 24 LTS (Long Term Support, the recommended stable release), then start Marinara again. You can also download the newest installer from the GitHub Releases page and run it.
 
 ### macOS and Linux
+
+> **Note:** Version 3.0 is the last version for `start.sh`. To get later versions, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
 
 1. Close Marinara Engine.
 2. Run the launcher from your Marinara folder.
@@ -89,6 +93,8 @@ With Podman, use `podman compose` instead. Release images are `ghcr.io/pasta-dev
 ### Android (Termux)
 
 Termux is the Android app that runs a small Linux system for Marinara. Its launcher updates Marinara each time you run it.
+
+> **Note:** Version 3.0 is the last version for Termux and the Termux APK. To get later versions, see [Move an existing install into an app](#move-an-existing-install-into-an-app).
 
 1. Open Termux.
 2. Run the launcher.
@@ -146,9 +152,17 @@ git checkout -B staging origin/staging
 
 ## Move an existing install into an app
 
-The Windows installer, the `start.bat` and `start.sh` launchers and Termux still work and update in this release, and a later release removes them. The [manual setup from source](installation/macos-linux.md#manual-setup-without-the-launcher) stays.
+Version 3.0 is the last version for the Windows installer, the `start.bat` and `start.sh` launchers and Termux. Later versions come as the desktop app, the Android app and the iPhone app, and in Docker. The [manual setup from source](installation/macos-linux.md#manual-setup-without-the-launcher) stays.
 
 The apps copy your data. Your existing install stays as it is, so you can go back to it until you delete it.
+
+### If you stay on version 3.0
+
+An install on version 3.0 keeps working, but it gets no later versions.
+
+- The launcher prints a notice in the terminal at each start. It says where to get the app and links to this section.
+- In Marinara, the owner sees the **Marinara Engine is an app now** banner and can dismiss it. **Settings → Advanced → Updates** keeps links to the app and to this section.
+- When a newer version no longer has your launcher, the launcher does not update. It starts the version you have. **Check for updates** still shows the newer version, but it says "No further updates for this way of installing" in place of **Apply update**.
 
 ### From the Windows installer or a launcher to the desktop app
 
@@ -157,6 +171,15 @@ The apps copy your data. Your existing install stays as it is, so you can go bac
 3. Start it. When it asks **Do you already use Marinara Engine on this computer?**, click **Bring my data** and choose the folder of your existing install.
 
 For what the app copies and what to check, see [Bring your data from an earlier install](installation/desktop-app.md#bring-your-data-from-an-earlier-install). If your phone opens Marinara on this computer, also follow [Let other devices connect](installation/desktop-app.md#let-other-devices-connect).
+
+### From a launcher to Docker or Podman
+
+Use this if there is no desktop app for your computer, for example on Linux with an ARM processor, or if you prefer a container.
+
+1. In your existing install, make a backup. See [Back up first](#back-up-first).
+2. Close Marinara.
+3. Install the container. See [Container installation](installation/containers.md).
+4. Import the backup in the new Marinara. See [Move to a new computer](data/backup-and-restore.md#move-to-a-new-computer).
 
 ### From Termux to the Android app
 
@@ -220,6 +243,7 @@ If it did not work: when **Apply update** is missing, Marinara shows why.
 
 - Container installs show the image tag and the command `docker compose pull && docker compose up -d` to run on the host.
 - Git copies with apply turned off show a manual command you can copy.
+- Installs whose launcher the new version no longer has show "No further updates for this way of installing". See [Move an existing install into an app](#move-an-existing-install-into-an-app).
 - Other installs show a **Download** link to the GitHub release.
 
 ## Refresh the app in your browser
@@ -244,7 +268,7 @@ Upgrading replaces the app code, not your data folder or the `marinara-data` vol
 
 The update steps are the same for a server that other devices or people use. After updating from 2.5.0 or older, check these points:
 
-- **A reverse proxy or tunnel on the same computer.** Visitors that nginx, Caddy, Cloudflare Tunnel, Tailscale Serve or ngrok pass to Marinara count as remote. Without a login they see the setup page, and backups and other protected actions need the admin secret. See [Reverse proxies and tunnels on the same computer](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
+- **A reverse proxy or tunnel on the same computer.** Visitors that nginx, Caddy, Cloudflare Tunnel, Tailscale Serve or ngrok forward to Marinara count as remote. Without a login they see the setup page, and backups and other protected actions need the admin secret. See [Reverse proxies and tunnels on the same computer](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
 - **Tailscale login bypass.** Direct connections to this computer's Tailscale address still skip the login. Other connections from `100.64.0.0/10` no longer skip it, and Tailscale Serve and Funnel visitors need a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Docker with a password or an allowlist.** With a login set (an app login or Basic Auth), the browser on the host computer is asked for it too. The same happens with `TRUSTED_AUTH_PROXY`, unless the proxy is the one that connects. With only `IP_ALLOWLIST` set, the host browser is refused unless you list the container's gateway, so use a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Chats and profiles moved to another install.** A chat log, chat setup or full profile no longer carries its **Discord mirror**, **DeepLX URL**, **DeepL API key** or **Intiface URL** to a different install. Enter them again there. Your own chat setups, and a full profile restored on the same install, keep them.
@@ -254,7 +278,7 @@ The update steps are the same for a server that other devices or people use. Aft
 
 An older build cannot open data saved in a newer storage format. The storage format is a number for the way Marinara lays out your data on disk. It is separate from the version number and changes only when that layout changes. Version 2.5.4 uses storage format 13, and 2.5.3 cannot open it.
 
-The launcher skips an auto-update that would land on an incompatible version, and the in-app updater refuses to apply one. To go back to an older build:
+The launcher skips an auto-update that would install an incompatible version, and the in-app updater refuses to apply one. To go back to an older build:
 
 1. Stop Marinara.
 2. Restore a full backup made before you upgraded. See [Backing Up and Restoring Marinara](data/backup-and-restore.md).

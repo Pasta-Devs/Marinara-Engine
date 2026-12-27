@@ -84,23 +84,23 @@ If it did not work: with only one or two backgrounds, the agent keeps picking th
 
 ## Pin a background to a place
 
-Use this when a place should always look the same: John's bedroom always shows `john-bedroom`, and your own bedroom always shows `my-bedroom`. When the story arrives at a pinned place, its picture shows, whatever the Background agent would have picked.
+Use this when a place should always look the same: John's bedroom always shows `john-bedroom`, and your own bedroom always shows `my-bedroom`. When the story arrives at a pinned place, Marinara shows that place's picture, even if the Background agent would have picked another.
 
 1. Open **Chat settings** (top right), and open **Background**.
 2. Under **Pinned places**, click **Add place**.
 3. Click the empty picture and choose the background. Type the place the way the story writes it, such as `John's bedroom`.
 4. Optional: under it, add other names the story might use, separated by commas, such as `John's room, the master bedroom`.
 
-Quicker: while the story is in a place and the right picture is showing, click **Pin this picture to "John's bedroom"**.
+A quicker way: while the story is in a place and the right picture is showing, click **Pin this picture to "John's bedroom"**.
 
 Pins need to know where the story is, so they use the **World State** agent's location (or World Maps). The bottom of the list shows **Story is at** and the place, and **Here** marks the pin in use.
 
 ### How places are matched
 
-- The most specific name wins. `John's bedroom` and `{{user}}'s bedroom` never mix, and a plain `bedroom` pin fills in only for bedrooms nobody pinned.
-- A word or two in between still counts: "John's guest bedroom" matches `John's bedroom`, unless another pin names that place exactly. It never reaches across a comma or another owner, so "John's house, Mara's bedroom" is not John's.
+- The most specific name wins. `John's bedroom` and `{{user}}'s bedroom` never mix, and a plain `bedroom` pin applies only to bedrooms that have no pin of their own.
+- A name still matches with a word or two in between: "John's guest bedroom" matches `John's bedroom`, unless another pin names that place exactly. It never reaches across a comma or another owner, so "John's house, Mara's bedroom" is not John's.
 - `{{user}}` is your persona's name and `{{char}}` any character in the chat, so `{{user}}'s bedroom` matches "Alyssa's bedroom".
-- "My" and "our" belong to whoever wrote the message. When John's reply says the story is in "my bedroom", that is John's bedroom; "your bedroom" in his reply is yours. In your own message, "your bedroom" is the character's when the chat has only one.
+- "My" and "our" refer to whoever wrote the message. When John's reply says the story is in "my bedroom", that is John's bedroom; "your bedroom" in his reply means your bedroom. In your own message, "your bedroom" means the character's bedroom when the chat has only one character.
 - Case, accents and apostrophes don't matter. Names match whole words: `John` never matches "Johnson".
 - With **World Maps**, pick the place from the **World Maps place** list instead. A pinned building also covers its rooms that have no pin of their own.
 

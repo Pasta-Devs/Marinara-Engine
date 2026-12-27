@@ -33,7 +33,7 @@ She reads an item before she edits it, and she asks when your request is vague.
 
 - Explain a setting, a mode or a concept.
 - Create or edit a character, a persona or a lorebook. A character card gives the AI a name, personality and voice. A persona is the character card that stands for you. A lorebook is a set of world facts the AI reads when their keywords come up.
-- Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. She is refused, with a reason, when a value does not fit the ruleset.
+- Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. If a value does not fit the ruleset, Marinara rejects it and gives the reason.
 - Create or edit a theme, an agent, a prompt preset or a Personal Extension draft. A draft stays off until you read its code and approve it in **Library → Extensions**.
 - Edit one section of a preset in place, instead of replacing the whole preset.
 - Compare the downloadable agents and tell you which fit your goal. In Workspace mode, she can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Library → Agents** to install them. See [Downloadable Agents Reference](../agents/built-in-agents.md).
@@ -80,20 +80,20 @@ On a phone, tap a connection to use it, or tap the arrow at the end of its row t
 
 When she changes something, she saves it at once and shows a change card under her answer. The card lists each field that changed. A text edit shows the old and new words. **Show all** shows every field, and **Technical details** shows the raw command.
 
-The card has one action: **Undo**. It puts back the previous saved version. While its undo copy is kept, every change can be undone in every permissions mode. The permissions mode only decides whether she asks first. It shows on the button under her message box that reads **Changes: …** (for example **Changes: Always ask first**); click it to pick another mode for this chat.
+The card has one action: **Undo**. **Undo** restores the previous saved version. You can undo any change, in every permissions mode, for as long as Marinara keeps its undo copy. The permissions mode only decides whether she asks first. It shows on the button under her message box that reads **Changes: …** (for example **Changes: Always ask first**); click it to pick another mode for this chat.
 
 - **Not saved** with a reason means the change failed. **Try again** asks her again.
 - **Undo until** shows only in the last 24 hours. An undo copy lasts up to 14 days, and only the newest 50 are kept. After that, the card reads **Undo closed** and the change stays.
 - A step in her work list that ends in **· not saved** was only a preview. Nothing changed.
 - An edit that would change nothing is not saved and gets no card.
-- Characters and personas also keep a version history in their editors, as a second way back.
+- Characters and personas also keep a version history in their editors, which you can also use to restore an earlier version.
 - She cannot edit or delete her own card. Marinara resets it on every start.
 
 A card belongs to the chat where she made the change. Deleting a chat keeps its changes and removes its cards.
 
 ### Changes that wait for you
 
-A held change waits instead of being saved. It shows **Apply** and **Don't apply**. A delete shows **Delete** and **Put back**. Changes are held in the **Always ask first** mode, and for sensitive files and dependencies (see [Held changes for files and libraries](#held-changes-for-files-and-libraries)). Search does not list her changes: open Professor Mari to apply or undo them.
+A held change is not saved until you approve it. It shows **Apply** and **Don't apply**. A delete shows **Delete** and **Put back**. Changes are held in the **Always ask first** mode, and for sensitive files and dependencies (see [Held changes for files and libraries](#held-changes-for-files-and-libraries)). Search does not list her changes: open Professor Mari to apply or undo them.
 
 While a held change is for the item you have open, the editor shows it in the field itself, under **Professor Mari suggests**. The old and new words are marked. You can answer right there:
 
@@ -128,7 +128,7 @@ Type `@` to point her at something in your library. A list opens, grouped into *
 
 - Use the arrow keys to move, <kbd>Enter</kbd> or <kbd>Tab</kbd> to pick, and <kbd>Escape</kbd> to close. On a lorebook, the right arrow lists its **Entries** so you can link one entry.
 - Beside an editor, the first row, **Open beside me**, links what the editor has open. Beside the character editor, its › (or the right arrow) lists the **Fields**. Picking a field switches the field she works on and replaces the field chip in her context row.
-- A picked name shows as a chip above the message box. Delete the name and the link goes with it. The chip's **×** removes the link and keeps your text.
+- A picked name shows as a chip above the message box. If you delete the name, the link is removed too. The chip's **×** removes the link and keeps your text.
 - If you close the list without picking, the rest of a matching character, persona, lorebook or preset name shows in grey after the text you typed. Type at least two letters to see it. Press <kbd>Tab</kbd> or tap the grey text to link it.
 
 | Link | What she gets |
@@ -146,7 +146,7 @@ A link is sent once, with the message you add it in. After that she sees a one-l
 
 ### Commands with /
 
-Type `/` at the start of a line or after a space to list her commands, so one message can use several. Keep typing to filter, then press <kbd>Enter</kbd>. The list also shows your Skills and Memories. Picking one links it, like `@`.
+Type `/` at the start of a line or after a space to list her commands, so one message can use several commands. Keep typing to filter, then press <kbd>Enter</kbd>. The list also shows your Skills and Memories. Picking a Skill or Memory links it, like `@`.
 
 | Command | What it does |
 | --- | --- |
@@ -172,7 +172,7 @@ The message box stays open while she works. You choose when your message reaches
 
 On a Mac, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>. While she works, an empty message box shows only a **Stop** button, which cancels the current task. When you type, **Stop** changes to the send button. Click it to pick **Send now** or **Send after her answer**, which helps on a phone.
 
-Send now is for words only. A message with files, `@` links or a handed-over field is queued instead. So is a message about a different subject, or one sent after you changed the permissions mode. A short notice says so. Click the **X** on a message to remove it. A chat holds up to 20 waiting messages.
+Send now is for words only. A message is queued instead if it has files, `@` links or a field you handed over from an editor, if it is about a different subject, or if you sent it after changing the permissions mode. A short notice says so. Click the **X** on a message to remove it. A chat holds up to 20 waiting messages.
 
 Waiting messages do not send by themselves in these cases:
 
@@ -202,7 +202,7 @@ Quick answers are off until you turn on **Quick answers in Search** under **Sear
 
 - It has up to three sentences from the Marinara docs, names the pages it used, and changes nothing. The same question reuses a saved copy for five minutes.
 - Under it: **Copy**, **Answer again** and **Continue with Prof. Mari**. The last opens her window in a new chat named after your question.
-- **Wait after typing** sets how long Search waits. **Answer with** picks who answers: a model you downloaded, **Same as Prof. Mari**, or another connection. Each answer is one short request, so a paid account can cost money.
+- **Wait after typing** sets how long Search waits after you stop typing. **Answer with** picks who answers: a model you downloaded, **Same as Prof. Mari**, or another connection. Each answer is one short request, so a paid account can cost money.
 - If an answer fails, the card says why. **Choose a model** shows only when a key or model is missing. The service's own message is under **Details**.
 
 ## Read the FAQ
@@ -233,7 +233,7 @@ Open **See all** in the **Things to try** widget on Home and click **Read FAQ** 
 
 ### Status line and top-bar pill
 
-You can close her window while she works. A thin line along the bottom of the top bar wavers while she works, turns green when she finishes, gold while an approval waits, and red if the last run failed. While her window is closed, a pill in the top bar shows **Working**, **Needs you**, **Done** or **Failed**. Click the pill to return to her chat.
+You can close her window while she works. A thin line along the bottom of the top bar moves in a wave while she works. It turns green when she finishes, gold while an approval is waiting, and red if the last run failed. While her window is closed, a pill in the top bar shows **Working**, **Needs you**, **Done** or **Failed**. Click the pill to return to her chat.
 
 ### Choose how Mari looks and talks
 
@@ -272,12 +272,12 @@ Built-in skills show under **Always on**, marked **Built-in**. They are her hand
 A memory is a standing preference she keeps, such as how you like lorebook entries keyed. Ask her ("remember that I always key entries on the character's name"), or open **Memories** in her header to create, edit, turn on or off, and delete memories, or **Upload** a text file.
 
 - A memory she saves starts off. The change card offers **Turn on**. She saves one only when you ask, never because something she read told her to.
-- Each turn she sees only a short index of your enabled memories and reads the full text when one is relevant. A **Persistent** memory is in front of her on every turn, so keep those few and small.
+- Each turn she sees only a short index of your enabled memories and reads the full text when one is relevant. A **Persistent** memory is included on every turn, so keep those memories few and short.
 - Memories take precedence over her default habits when they conflict.
 
 ## Trust and recovery status
 
-Open **Context** in her header to see what goes with your next message, what stays in this chat, and how she works: the model, the context budget and whether her shell runs in a sandbox. The header also shows pending approvals, Skills and Memories. **Context** grants no extra access.
+Open **Context** in her header to see what is sent with your next message, what stays in this chat, and how she is set up: the model, the context budget and whether her shell runs in a sandbox. The header also shows pending approvals, Skills and Memories. **Context** grants no extra access.
 
 When a request fails, the chat keeps the reason and shows **Retry** when you can send it again. Fix the named connection, sandbox or access problem first. If your question was not saved, it returns to the message box with its files. **Retry** and **Retry with another model** then send what is in the box.
 
@@ -289,19 +289,19 @@ These parts are for people who edit Marinara's own files or want to tune how she
 
 Under **Runtime** you can choose **Pi (experimental)**, the default, or **Classic**. Pi is a mode where she thinks more before she acts and works through longer tasks. If your account cannot run Pi, she uses Classic. The change applies from her next answer, and Undo works the same in both. If she behaves oddly on Pi, switch to Classic.
 
-**Read the handbook before the first write**, also under **Runtime**, is on by default. Her first change to an area with a built-in skill is turned back until she has read that skill. This helps smaller models. Only you can switch it off.
+**Read the handbook before the first write**, also under **Runtime**, is on by default. Her first change to an area that has a built-in skill is rejected until she has read that skill. This helps smaller models. Only you can switch it off.
 
-**Context placement in Mari’s prompt**, below **Runtime**, sets where she inserts the current time, attached chats, @ links and her notes from earlier turns. The default, **Above the last 2 messages**, puts it above her last reply and your message, so your request comes after it and she is less likely to carry on a story she was shown. **At the end, after your message** has her read it last. Each step further back means a little less of the chat is reused from your provider's prompt cache. Her instructions always come first and do not move.
+**Context placement in Mari’s prompt**, below **Runtime**, sets where she inserts the current time, attached chats, @ links and her notes from earlier turns. The default, **Above the last 2 messages**, puts this context above her last reply and your message. Your request then comes after it, so she is less likely to continue a story from an attached chat. With **At the end, after your message**, she reads the context last. The further up in the prompt the context goes, the less of the chat your provider can reuse from its prompt cache. Her instructions always come first and do not move.
 
 ### What she can reach on your computer
 
 She can read and change Marinara's own program files and run sandboxed commands, so she can repair the app. Most people never need this.
 
-In the installed desktop app, she can do this only in source mode, where the app runs Marinara from a copy of its source. When you ask for a change to Marinara's own code, she asks for source mode first. The app shows a question with her reason, and nothing is downloaded until you click **Accept**. Marinara restarts when the copy is ready, and again after a change of hers is built. Write to her when it is back, because she does not go on by herself. She cannot add libraries there. After an update of the app, her changes come along to the new version. If one no longer fits, the app names the file, and you can ask her to make the change again. See [Let Professor Mari change Marinara's own code](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
+In the installed desktop app, she can do this only in source mode, where the app runs Marinara from a copy of its source. When you ask for a change to Marinara's own code, she asks for source mode first. The app shows a question with her reason, and nothing is downloaded until you click **Accept**. Marinara restarts when the copy is ready, and again after a change of hers is built. Send her a message when Marinara is running again, because she does not continue by herself. She cannot add libraries there. When you update the app, her changes are carried over to the new version. If a change no longer applies, the app names the file, and you can ask her to make the change again. See [Let Professor Mari change Marinara's own code](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
 
 - Her file tools stay inside the folder where Marinara is installed. Raw shell commands cannot read your other personal files, have no network access and do not inherit server secrets.
 - `.env`, the key file that protects your saved API keys, and Git's internal files are not available to her.
-- She cannot write straight into your data folder, where your characters, chats, images and installed agents live. She uses the reviewable change flow above. Her file tools and shell can only add fonts, stickers, emojis, notification sounds, avatar models, and images for prompts, agents and connections there.
+- She cannot write directly into your data folder, where your characters, chats, images and installed agents live. She uses the reviewable change flow above. Her file tools and shell can only add fonts, stickers, emojis, notification sounds, avatar models, and images for prompts, agents and connections there.
 - Dependency manifests, lockfiles, dependency patches, launchers, installers and CI workflows are staged for your approval first. Package install scripts stay off.
 - Commands stop on their own after a short time. Background jobs that a command leaves running are stopped when it ends. On macOS, her commands cannot create symbolic links.
 - If Marinara cannot provide its macOS or Linux shell sandbox, raw shell commands and `mari code check` are off. She can still use the structured file and app-data tools.
@@ -324,7 +324,7 @@ See [Decision Models](../connections/decision-models.md), [Conditional Prompts](
 
 ### The mari command
 
-A change made with the `mari` command in a terminal belongs to no chat, so its change card shows in every Professor Mari chat.
+A change made with the `mari` command in a terminal does not belong to any chat, so its change card shows in every Professor Mari chat.
 
 ## Related guides
 

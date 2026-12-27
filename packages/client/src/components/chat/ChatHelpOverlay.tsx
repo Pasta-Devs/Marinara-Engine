@@ -498,7 +498,7 @@ function getMobileDetailStyle(rootRect: Rect): CSSProperties {
   return {
     left: Math.max(12, rootRect.left + 12),
     right: Math.max(12, window.innerWidth - rootRect.left - rootRect.width + 12),
-    bottom: Math.max(12, window.innerHeight - rootRect.top - rootRect.height + 12),
+    bottom: `max(${Math.max(12, window.innerHeight - rootRect.top - rootRect.height + 12)}px, var(--mari-bottom-clearance))`,
     maxHeight: "min(44dvh, 22rem)",
   };
 }

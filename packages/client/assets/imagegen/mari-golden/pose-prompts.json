@@ -3,14 +3,65 @@
   "pack": "golden",
   "notes": "Pixel-art replacement for all Home Mari poses. Legacy pose composition was preserved; Golden omnibar story/portrait sprites locked the reflective gold palette and exaggerated Gigachad face. Native sprites use hard alpha and a reduced palette; @4x files are exact nearest-neighbour enlargements.",
   "prompts": [
-    {"asset":"wave","prompt":"Re-create the high-wave pose exactly as Golden omnibar pixel art. Entire Mari is reflective metallic gold with black glasses and a massive square-jawed, carved-cheek, stern Gigachad face. Crisp low-resolution grid and transparent background."},
-    {"asset":"greet","prompt":"Re-create the shoulder-height greeting pose exactly as Golden omnibar pixel art; preserve the deadpan square-jawed Gigachad face and reflective gold clusters. Transparent background."},
-    {"asset":"point-up","prompt":"Re-create the crossed-leg LEFT-AND-UP pointing pose exactly as Golden omnibar pixel art, with stern Gigachad face and metallic gold palette. Transparent background."},
-    {"asset":"point-middle","prompt":"Re-create the crossed-leg horizontal LEFT pointing pose exactly as Golden omnibar pixel art, with stern Gigachad face and metallic gold palette. Transparent background."},
-    {"asset":"point-down","prompt":"Re-create the crossed-leg LEFT-AND-DOWN pointing pose exactly as Golden omnibar pixel art, with stern Gigachad face and metallic gold palette. Transparent background."},
-    {"asset":"explaining","prompt":"Re-create the raised-finger explaining pose exactly as Golden omnibar pixel art; keep the wide jaw, broad chin, heavy brow and pursed lips. Transparent background."},
-    {"asset":"thinking","prompt":"Re-create the hand-at-chin thinking pose exactly as Golden omnibar pixel art; keep the wide jaw, carved cheeks and deadpan expression. Transparent background."},
-    {"asset":"profile","prompt":"Create a tight 128x128 Golden omnibar pixel-art avatar dominated by the massive square jaw, broad chin, carved cheeks, narrow stern eyes, black glasses and metallic highlights. Transparent corners."},
-    {"asset":"chibi","prompt":"Re-create the cat-eared chibi pose at 128 px tall in Golden omnibar pixel art; metallic-gold ears/tail and a readable stern square-jawed Gigachad face. Transparent background."}
+    {
+      "asset": "wave",
+      "prompt": "Re-create the high-wave pose exactly as Golden omnibar pixel art. Entire Mari is reflective metallic gold with black glasses and a massive square-jawed, carved-cheek, stern Gigachad face. Crisp low-resolution grid and transparent background."
+    },
+    {
+      "asset": "greet",
+      "prompt": "Re-create the shoulder-height greeting pose exactly as Golden omnibar pixel art; preserve the deadpan square-jawed Gigachad face and reflective gold clusters. Transparent background."
+    },
+    {
+      "asset": "point-up",
+      "prompt": "Re-create the crossed-leg LEFT-AND-UP pointing pose exactly as Golden omnibar pixel art, with stern Gigachad face and metallic gold palette. Transparent background."
+    },
+    {
+      "asset": "point-middle",
+      "prompt": "Re-create the crossed-leg horizontal LEFT pointing pose exactly as Golden omnibar pixel art, with stern Gigachad face and metallic gold palette. Transparent background."
+    },
+    {
+      "asset": "point-down",
+      "prompt": "Re-create the crossed-leg LEFT-AND-DOWN pointing pose exactly as Golden omnibar pixel art, with stern Gigachad face and metallic gold palette. Transparent background."
+    },
+    {
+      "asset": "point-straight-up",
+      "tool": "OpenAI Images API (edits)",
+      "model": "gpt-image-2.6-sunburst",
+      "references": [
+        "packages/client/public/sprites/mari/golden/pose-point-up.webp (edited)",
+        "packages/client/public/sprites/mari/golden/pose-explaining.webp",
+        "packages/client/public/sprites/mari/golden/pose-wave.webp"
+      ],
+      "prompt": "Image 1 is a finished pixel-art game sprite, enlarged 8 times: every sprite pixel is one flat 8x8 block. It shows a statue of polished gold: a stern woman with a massive square jaw, everything on her is the same reflective gold. Images 2 and 3 are other sprites of the same character, for reference.\n\nEdit image 1. Change only her pointing arm (the arm on the left side of the picture). Now that arm is stretched straight up and she points STRAIGHT UP at the sky. The upper arm goes up from the shoulder and the forearm leans in over the left side of her hair, in front of the hair, so that the ribbed golden cuff covers the upper left part of her hair and the hand stands right above the crown of her head, about halfway between the left edge of her hair and the curl on top. The arm is stretched as high as it can go: the ribbed cuff is level with the top of her hair's left side and the whole hand is above it, clear of the hair, next to the curl. The one big curl that hangs beside her jaw down to the shoulder stays exactly as in image 1, complete, in front of the root of the arm, with its own dark outline all the way around; the sleeve comes out from behind that curl, and an unbroken, almost black line separates the sleeve from the curl. The golden hoodie sleeve is as thick as the sleeve in image 1 and has the same polished metal look: a bright white and yellow highlight along its length, orange in the middle, brown shadow at the edge, soft folds. A continuous dark outline, almost black, 1 to 2 sprite pixels wide, runs along both sides of the sleeve, the cuff and the hand, so the golden arm stands out clearly from the golden hair behind it. The hand is a small golden fist with the index finger extended exactly vertical, longer than the raised index finger in image 2: at least 10 sprite pixels (80 image pixels) from the knuckles to the fingertip and 3 sprite pixels (24 image pixels) wide without its outline, bright yellow gold with a highlight, easy to read when the sprite is small. The fingertip is clearly the highest point of the whole picture: it stops only 12 to 16 image pixels below the top edge of the picture, higher than the curl on top of her hair. It is not cut off. The other fingers are curled into the palm, the thumb folded over them. The old diagonal arm on the left is gone; her hair and hoodie are complete where it was, with the same dark outline.\n\nKeep everything else of image 1 exactly as it is, at the same place and the same size: her stern deadpan face with the square jaw, narrow eyes, black glasses, long golden curls with the curl on top, golden hoodie with drawstrings and front pocket, her other arm behind her side, golden trousers, the lifted foot, golden boots.\n\nStyle: true low-resolution pixel art on the same 8x8 grid as image 1, hard square pixels, flat colours from image 1 only, dark outline 1 to 2 sprite pixels wide around everything, chunky metallic shading. No blur, no smooth edges, no gradients. Fully transparent background, no shadow, no glow, no sparkles, no text, nothing added.",
+      "afterwards": "Raw picture and base share one grid (8 raw pixels = 1 sprite pixel). Alpha cut at 50 %, the median colour of each 8x8 block, colours corrected to the base sprite and snapped to the pack's own pose colours. Only the raised arm and the outer curls beside it (left of column 57, above row 77 of the 128 px canvas) are new, the rest is pose-point-up.webp unchanged. One dark outline pixel was added on top of the fingertip. Lossless WebP."
+    },
+    {
+      "asset": "point-straight-down",
+      "tool": "OpenAI Images API (edits)",
+      "model": "gpt-image-2.6-sunburst",
+      "references": [
+        "packages/client/public/sprites/mari/golden/pose-point-up.webp (edited)",
+        "packages/client/public/sprites/mari/golden/pose-point-down.webp",
+        "packages/client/public/sprites/mari/golden/pose-explaining.webp"
+      ],
+      "prompt": "Image 1 is a finished pixel-art game sprite, enlarged 8 times: every sprite pixel is one flat 8x8 block. It shows a statue of polished gold: a stern woman with a massive square jaw, everything on her is the same reflective gold. Images 2 and 3 are other sprites of the same character, for reference.\n\nEdit image 1. Change only her pointing arm (the arm on the left side of the picture). Now that arm is stretched down at her side and she points STRAIGHT DOWN at the ground with a firm, deliberate gesture: the arm is almost straight and spread away from her body. The golden hoodie sleeve goes from the shoulder down and outward at about 30 degrees to the elbow, and from the elbow the forearm is vertical. The arm does not touch the hoodie below the armpit: a tall wedge of empty transparent background, 4 to 6 sprite pixels (32 to 48 image pixels) wide at the ribbed cuff, is visible between the sleeve and the hoodie, and the same empty space is between the hand and the trousers. The ribbed golden cuff ends level with the bottom hem of the hoodie. Below it is the golden hand, as large as the pointing hand in image 2, seen from the side with the curled fingers and their dark finger lines visible. The index finger is extended exactly vertical toward the floor, longer than the raised index finger in image 3: at least 9 sprite pixels (72 image pixels) from the knuckles to the fingertip and 3 sprite pixels (24 image pixels) wide without its outline, bright yellow gold with a highlight, so it is easy to read when the sprite is small. The sleeve is as thick as the sleeve in image 1 and has the same polished metal look: a bright white and yellow highlight along its length, orange in the middle, brown shadow at the edge, soft folds. The other fingers are curled into the palm, the thumb folded over them. The old diagonal arm that pointed up is gone; the left side of her hair and the hoodie are complete where it was, with golden curls down to the shoulder like on the right side and the same dark outline.\n\nKeep everything else of image 1 exactly as it is, at the same place and the same size: her stern deadpan face with the square jaw, narrow eyes, black glasses, long golden curls with the curl on top, golden hoodie with drawstrings and front pocket, her other arm behind her side, golden trousers, the lifted foot, golden boots.\n\nStyle: true low-resolution pixel art on the same 8x8 grid as image 1, hard square pixels, flat colours from image 1 only, dark outline 1 to 2 sprite pixels wide around everything, chunky metallic shading. No blur, no smooth edges, no gradients. Fully transparent background, no shadow, no glow, no sparkles, no text, nothing added.",
+      "afterwards": "Raw picture and base share one grid (8 raw pixels = 1 sprite pixel). Alpha cut at 50 %, the median colour of each 8x8 block, colours corrected to the base sprite and snapped to the pack's own pose colours. Only the lowered arm and the outer curls on that side (left of column 55 to 58 of the 128 px canvas) are new, the rest is pose-point-up.webp unchanged. One orange pixel at a curl tip was turned into outline. Lossless WebP."
+    },
+    {
+      "asset": "explaining",
+      "prompt": "Re-create the raised-finger explaining pose exactly as Golden omnibar pixel art; keep the wide jaw, broad chin, heavy brow and pursed lips. Transparent background."
+    },
+    {
+      "asset": "thinking",
+      "prompt": "Re-create the hand-at-chin thinking pose exactly as Golden omnibar pixel art; keep the wide jaw, carved cheeks and deadpan expression. Transparent background."
+    },
+    {
+      "asset": "profile",
+      "prompt": "Create a tight 128x128 Golden omnibar pixel-art avatar dominated by the massive square jaw, broad chin, carved cheeks, narrow stern eyes, black glasses and metallic highlights. Transparent corners."
+    },
+    {
+      "asset": "chibi",
+      "prompt": "Re-create the cat-eared chibi pose at 128 px tall in Golden omnibar pixel art; metallic-gold ears/tail and a readable stern square-jawed Gigachad face. Transparent background."
+    }
   ]
 }

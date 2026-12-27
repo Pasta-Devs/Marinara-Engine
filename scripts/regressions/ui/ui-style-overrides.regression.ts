@@ -4,6 +4,7 @@ import {
   hexAlpha,
   hexToHsv,
   hsvToHex,
+  isOpaqueCssPaint,
   normalizeHexColor,
   withAlpha,
 } from "../../../packages/client/src/lib/css-colors.js";
@@ -255,6 +256,51 @@ assert.equal(withAlpha("#112233", 0), "#11223300");
 assert.equal(withAlpha("#112233", -1), "#11223300", "alpha is clamped");
 assert.equal(hexAlpha("#112233"), 1);
 assert.equal(withAlpha("#ff0000", hexAlpha("#11223366")), "#ff000066", "a palette pick keeps the current opacity");
+
+// The tracker panel blurs the scene behind it only while its colour lets some of it show (#11698).
+// Node has no CSS object. A browser answers false for these: it drops them, and the panel keeps the colour before.
+const unreadablePaints = ["none", "center", "gren", "rgb()", "rgb(1 2)", "linear-gradient(#000, gren)"];
+const cssBefore = Object.getOwnPropertyDescriptor(globalThis, "CSS");
+Object.defineProperty(globalThis, "CSS", {
+  configurable: true,
+  value: { supports: (_property: string, paint: string) => !unreadablePaints.includes(paint) },
+});
+for (const paint of [
+  "#09090b",
+  "#FFF",
+  "#112233ff",
+  " rgb(10, 20, 30) ",
+  "rgba(10, 20, 30, 1)",
+  "hsl(210 40% 20% / 100%)",
+  "oklch(0.4 0.1 250)",
+  "RebeccaPurple",
+  "linear-gradient(135deg, #1e90ff, #22a6b3 80%)",
+  "conic-gradient(from 45deg at 50% 50%, rgb(1 2 3), white)",
+])
+  assert.equal(isOpaqueCssPaint(paint), true, `${paint} hides what is behind it`);
+for (const paint of [
+  "#09090bf2",
+  "#fff8",
+  "rgba(10, 20, 30, 0.95)",
+  "rgb(10 20 30 / 95%)",
+  "hsla(210, 40%, 20%, .5)",
+  "transparent",
+  "currentColor",
+  "initial",
+  "Unset",
+  "linear-gradient(135deg, #1e90ff, #22a6b380)",
+  "linear-gradient(#000, transparent)",
+  // Made from another colour, which the text does not give: the blur stays.
+  "var(--card)",
+  "color-mix(in srgb, #112233 50%, transparent)",
+  "rgb(from #112233 r g b / 0.4)",
+  "rgb(calc(255 / 2) 0 0 / .5)",
+  "",
+  ...unreadablePaints,
+])
+  assert.equal(isOpaqueCssPaint(paint), false, `${paint || "no colour"} counts as see-through`);
+if (cssBefore) Object.defineProperty(globalThis, "CSS", cssBefore);
+else Reflect.deleteProperty(globalThis, "CSS");
 assert.equal(
   sanitizeAppCss(buildUiStyleOverridesCss({ "top-bar": { background: "#11223380" } })),
   ':root [data-component="TopBar"]{background:#11223380!important}',

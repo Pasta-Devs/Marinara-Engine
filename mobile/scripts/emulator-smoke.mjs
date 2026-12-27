@@ -521,8 +521,15 @@ for (const [scheme, light] of /** @type {const} */ ([
 adb("shell", "cmd", "uimode", "night", night ? "yes" : "no");
 
 step("the sign-in page gets nothing of the app: no bridge, no channel, no permission, no file and no download");
-// Capacitor's bridge, the Engine page's channel, and the relay and the channels of the Engine on this phone.
-const native = ["androidBridge", "marinaraAppChannel", "marinaraCoreRelay", "marinaraDeviceFiles", "marinaraHostHttp"];
+// Capacitor's bridge, the Engine page's channel and its notifications, and the relay and the channels of the Engine on this phone.
+const native = [
+  "androidBridge",
+  "marinaraAppChannel",
+  "MarinaraAndroid",
+  "marinaraCoreRelay",
+  "marinaraDeviceFiles",
+  "marinaraHostHttp",
+];
 assert.deepEqual(await page.run(`["Capacitor", ...${JSON.stringify(native)}].filter((name) => name in window)`), []);
 for (const [what, devices] of [
   ["camera", "{ video: true }"],

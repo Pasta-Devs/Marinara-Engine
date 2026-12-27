@@ -33,7 +33,7 @@ End a session when you want to wrap up a chapter and let the GM summarize it.
 1. Open the game pane's **Sessions** tab (in the classic layout, **Session History**).
 2. Find the current session at the top, labeled **Session N (Current)**.
 3. In that row, click the **End session** button (the small square icon). The row has several small icon buttons, so hover to read their tooltips. **End session** in the **Session** section of **Chat settings** does the same. A dialog titled **End session** asks you to confirm.
-4. Optional: type a note in **What do you want to happen in the next session (optional)?** (up to 5,000 characters). Leave it empty to let the GM steer.
+4. Optional: type a note in **What do you want to happen in the next session (optional)?** (up to 5,000 characters). Leave it empty to let the GM decide.
 5. Click **End session** in the dialog. Click **Cancel** to back out.
 
 The dialog title changes to **Ending session** while the GM writes the summary. Wait on this screen until it finishes. The session is then marked concluded and appears in your history.
@@ -75,7 +75,7 @@ Replay is read-only. It does not call the GM, create messages, change inventory 
 4. At a choice, only the option you picked originally is enabled. Click it to continue along the recorded path.
 5. Click the close button at the top, or **Return to current session**, when you are done.
 
-Sessions from before replay existed still replay from their saved text, effects, choices and assets. An older turn may miss a scene effect that was not stored then.
+Sessions from before replay existed still replay from their saved text, effects, choices and assets. An older turn may be missing a scene effect that was not saved at the time.
 
 ### Edit a past session
 
@@ -101,7 +101,7 @@ Game Mode keeps a snapshot of the setup used to create each new campaign. Play f
 3. Review the saved adventure, cast, model, prompt, generation parameters, visual, storyboard and world-tool settings.
 4. Click **Copy setup** to copy the text, or **Download setup** to save a text file.
 
-> **Warning:** The text includes your long player preferences and custom GM instructions. A downloaded file also holds the game's rating guidelines and content boundaries. Read it before you post it. Credentials, server URLs, API keys and local database IDs are never included.
+> **Warning:** The text includes your long player preferences and custom GM instructions. A downloaded file also contains the game's rating guidelines and content boundaries. Read it before you post it. Credentials, server URLs, API keys and local database IDs are never included.
 
 Character cards, personas, lorebooks, models and connections are named but not bundled, so another player needs their own equivalents. Campaigns created before snapshots existed cannot recover settings that were never stored, so **Initial Game Setup** shows only when a trustworthy snapshot exists.
 
@@ -126,17 +126,17 @@ When the GM gets something wrong, such as an NPC's reputation or a quest that st
 4. Change values in **Fields**, or switch to **JSON** for the raw data.
 5. Click **Review changes** to see exactly what changes, then click **Save changes**.
 
-> **Warning:** Hand edits can corrupt a game. Before each save, Marinara tries to take a checkpoint marked **Before a State Editor save** (see [How your game saves](#how-your-game-saves)). Load it to undo a bad edit. A game too new to have a saved first turn has nothing to checkpoint yet.
+> **Warning:** Hand edits can corrupt a game. Before each save, Marinara tries to take a checkpoint marked **Before a State Editor save** (see [How your game saves](#how-your-game-saves)). Load it to undo a bad edit. A new game that has no saved first turn cannot have a checkpoint yet.
 
 If it did not work, the editor says why and keeps your draft so you can fix it. If the game changed the same data while you were editing, the save is refused so it does not undo the game's change. **Reload** shows the game's version and discards your drafts.
 
-You can change these sections: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** and **HUD Widgets**. A section shows only when the game has that data, so a game without a party sheet has no **Party Sheet**. Sections such as **Maps & Position**, **Time, Weather & Morale**, **Combat** and **Settings** are marked **Read-only**: you can read and search them, but the game keeps them itself. Prompt, image, music and dice preferences are changed in **Chat settings**.
+You can change these sections: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries** and **HUD Widgets**. A section shows only when the game has that data, so a game without a party sheet has no **Party Sheet**. Sections such as **Maps & Position**, **Time, Weather & Morale**, **Combat** and **Settings** are marked **Read-only**. You can read and search them, but only the game can change them. Prompt, image, music and dice preferences are changed in **Chat settings**.
 
 Rules the checks enforce:
 
 - Names can't change, because cards, NPCs, the party and bags find each other by name. Party members can't be added or removed here.
 - An NPC's reputation runs from -100 to 100.
-- In **Inventory**, you can change an item's quantity, nickname, carrier, and whether it is worn, attuned or switched on. Leave a stack out to remove it, or add one without an id to add an item.
+- In **Inventory**, you can change an item's quantity, nickname, carrier, and whether it is worn, attuned or switched on. Delete a stack from the data to remove it, or add a stack without an id to add an item.
 - In **Session Summaries**, only the text of a session can change.
 
 The window works like the Roleplay State Editor. See [The State Editor](../roleplay/hud-and-trackers.md#the-state-editor).

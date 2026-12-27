@@ -85,6 +85,17 @@ try {
     ["mari themes create --name t --css-file packages/server/data/.encryption-key", /cannot access secret files/u, KEY],
     ["mari themes create --name t --css-file=packages/server/data/.encryption-key", /cannot access secret files/u, KEY],
     ["mari db insert characters --file .env", /cannot access secret files/u, ENV_SECRET],
+    // #11723: the CLI takes a path that starts with dashes, so the check reads it too.
+    [
+      "mari themes create --name t --css-file --x/../packages/server/data/.encryption-key",
+      /cannot access secret files/u,
+      KEY,
+    ],
+    [
+      `mari presets create --json-file --x/../${shellPath(relative(workspace, outsideJson))}`,
+      /escapes the workspace/u,
+      OUTSIDE_SECRET,
+    ],
     // Her shell treats `\` as an escape, so Windows paths are written with `/` (which Windows accepts too).
     [`mari themes create --name t --css-file=${shellPath(outsideCss)}`, /escapes the workspace/u, OUTSIDE_SECRET],
     [`mari presets create --json-file ${shellPath(outsideJson)}`, /escapes the workspace/u, OUTSIDE_SECRET],

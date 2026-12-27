@@ -426,7 +426,7 @@ html[data-marinara-omnibar-modal="true"] .mari-topbar-edge-glow[data-state="work
 }
 
 .mari-topbar-status.mari-field-chip[data-edge="below"] {
-  bottom: max(0.75rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  bottom: max(0.75rem, var(--mari-bottom-clearance));
 }
 
 /* Her mark on an editor field: a faint cyan edge while her step writes it, one pulse when she shows
@@ -5870,7 +5870,12 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 
 @media (max-width: 30rem) {
   .mari-workspace-composer-dock {
-    padding-bottom: max(0.65rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    padding-bottom: max(0.65rem, var(--mari-bottom-clearance));
+  }
+
+  /* In the sheet her panel already clears the system bar. The iPhone keeps its present look. */
+  html:not([data-mari-ios-webkit]) [data-mari-companion="sheet"] .mari-workspace-composer-dock {
+    padding-bottom: 0.65rem;
   }
 }
 
@@ -6094,7 +6099,7 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   inset-inline: 0;
   bottom: 0;
   height: 50dvh;
-  padding-bottom: var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom));
+  padding-bottom: var(--mari-bottom-clearance);
   border-radius: 1rem 1rem 0 0;
   box-shadow:
     0 0 0 1px var(--border),

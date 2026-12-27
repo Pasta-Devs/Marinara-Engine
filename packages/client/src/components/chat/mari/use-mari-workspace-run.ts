@@ -20,6 +20,7 @@ import { api, isPassiveStreamDisconnect } from "../../../lib/api-client";
 import { awaitMariPermissionsModeWrites } from "../../../lib/mari-permissions-write-chain";
 import { describeProfessorMariError } from "../../../lib/professor-mari-errors";
 import { RafThrottle, rafThrottle } from "../../../lib/raf-throttle";
+import { createTextBatch } from "../../../lib/stream-pacing";
 import { mariPatchFieldId, reviewRank, mariWorkingFieldFromTool } from "../../../lib/mari-editor-fields";
 import { useAgentStore } from "../../../stores/agent.store";
 import { useChatStore } from "../../../stores/chat.store";
@@ -139,6 +140,8 @@ export function useMariWorkspaceRun({
       context: ProfessorMariAskContext | null = handoffContext,
       references: readonly MariComposerReference[] = [],
       queue?: {
+        /** Her connection, when the send found it before her window did. */
+        connectionId?: string;
         /** Send on a held message: the server takes it (files included) from the queue. */
         pendingMessageId?: string;
         retrySavedMessage?: boolean;
@@ -186,6 +189,11 @@ export function useMariWorkspaceRun({
       let sawDone = false;
       // The tool call whose field glows; only its own end clears the glow.
       let workingToolId: string | null = null;
+      // Her reasoning reaches the page ten times a second, and always before what follows it.
+      const thoughts = createTextBatch((text) => {
+        setWorkspaceTimeline((current) => appendThinkingTimeline(current, text));
+        useChatStore.getState().appendThinkingBuffer(text, chat.id);
+      });
       // Her provisional words for the round she is writing reach the store at most once a frame.
       let draft = "";
       // The round's draft has ended: it stays up until her real words (or other work) take its place.
@@ -239,7 +247,7 @@ export function useMariWorkspaceRun({
           {
             chatId: chat.id,
             message: text,
-            connectionId: effectiveConnectionId,
+            connectionId: queue?.connectionId ?? effectiveConnectionId,
             debugMode: useUIStore.getState().debugMode,
             attachments,
             context: context ?? undefined,
@@ -258,6 +266,7 @@ export function useMariWorkspaceRun({
           // (and pending approvals) on return instead of hanging.
           { disconnectOnResume: true },
         )) {
+          if (event.type !== "thinking") thoughts.flush();
           if (event.type === "draft") {
             if (typeof event.data === "string") {
               // A handoff still waiting for its frame belongs to the earlier round; it must not clear this one.
@@ -304,8 +313,7 @@ export function useMariWorkspaceRun({
             clearDraft();
           workspaceTextThrottle.flush();
           if (event.type === "thinking" && typeof event.data === "string") {
-            setWorkspaceTimeline((current) => appendThinkingTimeline(current, event.data as string));
-            useChatStore.getState().appendThinkingBuffer(event.data, chat.id);
+            thoughts.push(event.data);
           } else if (event.type === "blocked_draft" && typeof event.data === "string") {
             clearDraft();
             const content = event.data;
@@ -461,6 +469,7 @@ export function useMariWorkspaceRun({
           window.removeEventListener("pagehide", markPageHidden);
         }
         workspaceTextThrottle.flush();
+        thoughts.flush();
         clearDraft();
         clearFieldStream();
         workspaceAbortRef.current = null;

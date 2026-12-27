@@ -40,7 +40,7 @@ Each category deletes only what its row lists, except for the gallery folder not
 | **Characters** | All characters and groups, except Professor Mari, with their avatars. |
 | **Personas** | All personas and groups, with their avatars. |
 | **Lorebooks** | All lorebooks, entries and folders. |
-| **Presets** | All prompt presets and preset folders, except **Marinara's Universal Preset**, which goes back to its built-in version. |
+| **Presets** | All prompt presets and preset folders, except **Marinara's Universal Preset**, which is reset to its built-in version. |
 | **Connections** | All saved connections, and the model choices and voice settings tied to them. |
 | **Automation & add-ons** | All agent settings, custom tools, regex scripts and their folders, and synced themes. Not Personal Extensions or External Extensions. |
 | **Media & assets** | Backgrounds, avatars, sprites, gallery, scene videos, fonts and knowledge-source files. |
@@ -55,7 +55,7 @@ More detail:
 - **Media & assets** also deletes the asset list and chat images.
 - Knowledge-source files are files you uploaded for knowledge agents. Synced themes are your custom themes saved in Marinara, including starter themes you downloaded. You can download starter themes again from the theme gallery.
 
-Some categories reach into files outside their name. **Chats & messages** deletes the whole `gallery` folder, including character and persona gallery images, even if you did not check **Characters** or **Personas**.
+Some categories delete files that their names do not suggest. **Chats & messages** deletes the whole `gallery` folder, including character and persona gallery images, even if you did not check **Characters** or **Personas**.
 
 Clearing does not touch your other settings, the `backups/` folder or the `.encryption-key` file. It also leaves Personal Extensions, Game Mode assets, custom emoji and stickers, your notification sound, lorebook, preset, agent and connection images, and long-term memory files. See [Where Marinara Stores Your Data](where-data-is-stored.md).
 

@@ -33,6 +33,7 @@ import { buildGameSessionReplayTurns, type GameReplayPresentationCue } from "../
 import { useGameAssetStore } from "../../stores/game-asset.store";
 import { useChatStore } from "../../stores/chat.store";
 import { ttsService } from "../../lib/tts-service";
+import { videoPreview } from "../../lib/video-preview";
 import { GameChoiceCards } from "./GameChoiceCards";
 import { GameNarration } from "./GameNarration";
 import { StoryboardBackgroundControls } from "./StoryboardBackgroundControls";
@@ -194,7 +195,7 @@ function ReplayStoryboardMedia({
     <video
       ref={videoRef}
       key={frame.video.id}
-      src={frame.video.url}
+      {...(frame.image ? { src: frame.video.url } : videoPreview(frame.video.url))}
       poster={frame.image?.url}
       autoPlay={playing}
       muted={muted}

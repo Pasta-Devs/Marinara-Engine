@@ -994,7 +994,7 @@ export function GameAssetsBrowserView({
               {localizeUi("ui.gameAssets.gameassetsbrowserview.loadingAssets")}
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto pb-(--mari-bottom-clearance)">
               <AssetGrid
                 nodes={currentChildren}
                 viewMode={viewMode}

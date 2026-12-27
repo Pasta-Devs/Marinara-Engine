@@ -62,13 +62,13 @@ Backups, imports, updates, and other risky actions still need the admin secret f
 
 To protect your data, a fresh Marinara install refuses connections from other devices until you set up access control. By default, only three kinds of client are trusted:
 
-1. Loopback (`127.0.0.1` or `::1`), the machine running the server itself. Visitors that a reverse proxy or tunnel on the same machine passes along do not count; see [Reverse proxies and tunnels on the same computer](#reverse-proxies-and-tunnels-on-the-same-computer).
+1. Loopback (`127.0.0.1` or `::1`), the machine running the server itself. Visitors that a reverse proxy or tunnel on the same machine forwards do not count; see [Reverse proxies and tunnels on the same computer](#reverse-proxies-and-tunnels-on-the-same-computer).
 2. Tailscale devices in your tailnet. Tailscale is a private network tool, and its addresses use the `100.64.0.0/10` range.
 3. Docker clients on the same host. Marinara recognizes the container's own networks and its exact default gateway, which also covers Docker Desktop and custom address pools, and only while no login, `IP_ALLOWLIST` or `TRUSTED_AUTH_PROXY` is set. With `BYPASS_AUTH_DOCKER=true` it also trusts the whole `172.16.0.0/12` bridge range, even after a login is set; see [Access control](CONFIGURATION.md#access-control).
 
 Everything else, such as your phone on the same Wi-Fi or a public-internet client, is blocked until you set a login. A blocked device that opens Marinara in a browser sees a dark setup page. Its title reads **This Marinara Engine install needs a login before remote devices can connect.** The page has a form for the one-time setup code from the server log, so you can set the login from that device.
 
-If you do nothing and never set a password, Marinara stays locked to those three trusted sources. That is the safe default.
+If you do nothing and never set a password, Marinara accepts only those three trusted sources. That is the safe default.
 
 ## Where the .env file lives
 
@@ -118,7 +118,7 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-A login in `.env` wins over a login set in the app, and you change it only in `.env`. Save `.env`; the change applies within a couple of seconds, with no restart.
+A login in `.env` takes priority over a login set in the app, and you change it only in `.env`. Save `.env`; the change applies within a couple of seconds, with no restart.
 
 Pick a strong, unique password. The app asks for at least 10 characters. You can generate a random one:
 
@@ -132,19 +132,19 @@ Then follow these steps from the remote device.
 2. Sign in on the sign-in page with your username and password.
 3. You should see the app load. The browser stays signed in for up to a year, until you sign it out. Scripts and API clients send the username and password with every request (Basic Auth).
 
-To sign in another device without typing the password, use a pairing code. On a device that is signed in, open **Settings → Advanced → Access** and choose **Add a device**. Then type the code on the sign-in page of the new device. The code works once, for a few minutes. An expired code gets its own message; make a new one. Under **Signed-in devices**, you see each device with its sign-in method and the date it first signed in. You can sign out any device, including the one you use. You can also change or remove the password. For that, Marinara asks for the current password, unless you work on the computer that runs Marinara or have set `ADMIN_SECRET`.
+To sign in another device without typing the password, use a pairing code. On a device that is signed in, open **Settings → Advanced → Access** and choose **Add a device**. Then type the code on the sign-in page of the new device. The code works once, for a few minutes. If the code has expired, you see a message that says so. Make a new code. Under **Signed-in devices**, you see each device with its sign-in method and the date it first signed in. You can sign out any device, including the one you use. You can also change or remove the password. For that, Marinara asks for the current password, unless you work on the computer that runs Marinara or have set `ADMIN_SECRET`.
 
-If you forget the password, run `node scripts/reset-login.mjs` in the Marinara folder on the computer that runs Marinara. In Docker, run `docker exec <container> node scripts/reset-login.mjs`. It removes the login set in the app and signs out every browser. If the server listens beyond loopback, it then prints a new setup code. Only if that command does not work, delete `.remote-login.json` and `.remote-sessions.json` from the data folder instead. With the default `/app/data`, run `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`; if you changed `DATA_DIR`, use that folder. A login in `.env` you change in `.env`.
+If you forget the password, run `node scripts/reset-login.mjs` in the Marinara folder on the computer that runs Marinara. In Docker, run `docker exec <container> node scripts/reset-login.mjs`. It removes the login set in the app and signs out every browser. If the server listens beyond loopback, it then prints a new setup code. Only if that command does not work, delete `.remote-login.json` and `.remote-sessions.json` from the data folder instead. With the default `/app/data`, run `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`; if you changed `DATA_DIR`, use that folder. To change a login set in `.env`, edit `.env`.
 
 **Headless server with no browser?** It depends on how you start Marinara (see **Default bind address by how you start Marinara** above). Started with `start.sh` (or another launcher that sets `HOST=0.0.0.0`), it listens on every interface and prints a setup code in its log: open `http://<server-address>:7860` from another device and type that code. Started with `pnpm start`, it listens on loopback only and prints no setup code. Then, on your own computer, run `ssh -L 7860:127.0.0.1:7860 user@server`, open `http://localhost:7860` there and use **Settings**.
 
-After 10 different wrong passwords or codes within 15 minutes, Marinara refuses sign-ins from that address with **429 Too Many Requests** until the 15 minutes are up. A correct password before then clears the count. Visitors that a reverse proxy or tunnel on the host passes along share one count, and one of them signing in does not clear it. Restarting the server also clears it. A browser that has signed in before still gets in with the correct password, so other people's wrong passwords cannot lock you out of a device you already use. The sign-in page tells you how many minutes to wait. If you forget the password, the sign-in page has a **Forgot the password?** hint.
+After 10 different wrong passwords or codes within 15 minutes, Marinara refuses sign-ins from that address with **429 Too Many Requests** until the 15 minutes are up. A correct password before then clears the count. Visitors that a reverse proxy or tunnel on the host forwards share one count, and one of them signing in does not clear it. Restarting the server also clears it. A browser that has signed in before still gets in with the correct password, so other people's wrong passwords cannot lock you out of a device you already use. The sign-in page tells you how many minutes to wait. If you forget the password, the sign-in page has a **Forgot the password?** hint.
 
 Browsers sign in on the `/login` page. `BASIC_AUTH_REALM` changes the realm in the Basic Auth challenge for scripts and API clients; it does not change the sign-in page.
 
 Some clients skip the password even when Basic Auth is on:
 
-- Loopback (`127.0.0.1`, `::1`), so you never need a password on the host machine itself. Visitors that a reverse proxy or tunnel on that machine passes along still need it.
+- Loopback (`127.0.0.1`, `::1`), so you never need a password on the host machine itself. Visitors that a reverse proxy or tunnel on that machine forwards still need it.
 - Any address in `IP_ALLOWLIST`. Careful: setting an allowlist also blocks every unlisted address (see Option 2).
 - Direct Tailscale traffic (`100.64.0.0/10`), unless you turn its bypass off.
 - Docker bridge/gateway traffic, only while no login, allowlist, or `TRUSTED_AUTH_PROXY` is set (see [Tailscale and Docker bypass](#tailscale-and-docker-bypass)).
@@ -168,7 +168,7 @@ How the IP allowlist behaves:
 
 - Any address not in the list is rejected with **403 Forbidden**. Trusted Tailscale and Docker peers and a `TRUSTED_AUTH_PROXY` still pass, like loopback.
 - A listed device skips the password only when it opens Marinara by an IP address, `localhost`, this computer's own name (such as `mypc` or `mypc.local`), or a name in `TRUSTED_HOSTS`. Any device on the network can answer for other `.local`, `.home.arpa` and single-label names, so with one of those the device signs in. In Docker, the container's name is not your computer's name, so add the LAN name you use to `TRUSTED_HOSTS`.
-- Loopback is always allowed, so you cannot lock yourself out of local access. Visitors that a reverse proxy or tunnel on the same machine passes along are not loopback, so the allowlist blocks them. Use Basic Auth behind a proxy.
+- Loopback is always allowed, so you cannot lock yourself out of local access. Visitors that a reverse proxy or tunnel on the same machine forwards are not loopback, so the allowlist blocks them. Use Basic Auth behind a proxy.
 - On Docker Desktop, OrbStack, and rootless Docker, every device reaches the container from the same gateway address, so the allowlist cannot tell them apart. Use Basic Auth there.
 - Direct Tailscale traffic also skips the list. Docker bridge/gateway traffic skips it only while no login, allowlist or valid `TRUSTED_AUTH_PROXY` is set (see [Tailscale and Docker bypass](#tailscale-and-docker-bypass)).
 - Invalid entries are ignored and logged. They do not crash the server.
@@ -269,7 +269,7 @@ The details below are for setups beyond a home network: trusted networks, a reve
 
 ### Private-network bypass (reference)
 
-A few flags drop the lockdown for a trusted private network. They are for special setups. A login is the better choice. Like the IP allowlist, they need an IP address, `localhost`, this computer's own name or a name in `TRUSTED_HOSTS` in the address bar (see [Option 2](#option-2-ip-allowlist)). See [Access Control](CONFIGURATION.md#access-control) for the flags and their risks.
+A few flags remove these access restrictions for a trusted private network. They are for special setups. A login is the better choice. Like the IP allowlist, they need an IP address, `localhost`, this computer's own name or a name in `TRUSTED_HOSTS` in the address bar (see [Option 2](#option-2-ip-allowlist)). See [Access Control](CONFIGURATION.md#access-control) for the flags and their risks.
 
 ### Tailscale and Docker bypass
 
@@ -279,7 +279,7 @@ Docker Desktop, OrbStack and rootless Docker show every device that uses a publi
 
 ### Reverse proxies and tunnels on the same computer
 
-A reverse proxy or tunnel on the machine running Marinara, such as nginx, Caddy, Traefik, HAProxy, Cloudflare Tunnel, Tailscale Serve or Funnel, or ngrok, connects to Marinara from loopback. Marinara tells its visitors from you by the forwarding header the proxy adds: `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, the Tailscale identity headers, or `Via`. It then treats each request as the remote visitor it is:
+A reverse proxy or tunnel on the machine running Marinara, such as nginx, Caddy, Traefik, HAProxy, Cloudflare Tunnel, Tailscale Serve or Funnel, or ngrok, connects to Marinara from loopback. Marinara uses the forwarding header the proxy adds to tell the proxy's visitors apart from you: `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, the Tailscale identity headers, or `Via`. It then treats each request as the remote visitor it is:
 
 - The login applies (see [Option 1](#option-1-login-recommended)). Without one, visitors see the setup page. Set the login in **Settings** on this computer or in `.env`.
 - `IP_ALLOWLIST` blocks the forwarded visitors, because the proxy hides their real addresses.
@@ -303,7 +303,7 @@ For HAProxy, add this line to the `defaults` or `backend` section:
 option forwardfor
 ```
 
-Without a forwarding header, Marinara can tell a visitor from you only by a Host that names another computer (a domain or a LAN address), by a browser page on another address, or by HTTP/1.0, which nginx before 1.29.7 speaks by default. Everything else counts as this computer and skips the login. nginx 1.29.7 and later speak HTTP/1.1 and send `Host: 127.0.0.1:7860`, so a script that calls the proxy looks like your own browser. A proxy that passes the visitor's Host on lets the visitor send `Host: localhost`. When Marinara sees a visitor that a proxy passed on without a forwarding header, the server log warns about it, and **Settings → Advanced → Access** lists the proxy's visitors under **These can open Marinara without a password:**.
+Without a forwarding header, Marinara can tell a visitor apart from you only by a Host that names another computer (a domain or a LAN address), by a browser page on another address, or by HTTP/1.0, which nginx before 1.29.7 speaks by default. Everything else counts as this computer and skips the login. nginx 1.29.7 and later speak HTTP/1.1 and send `Host: 127.0.0.1:7860`, so a script that calls the proxy looks like your own browser. A proxy that passes the visitor's Host on lets the visitor send `Host: localhost`. When Marinara sees a visitor that a proxy forwarded without a forwarding header, the server log warns about it, and **Settings → Advanced → Access** lists the proxy's visitors under **These can open Marinara without a password:**.
 
 Tools that forward raw connections, such as `socat` or `ssh -R`, cannot add headers, so their traffic looks local. Do not use them to publish Marinara.
 

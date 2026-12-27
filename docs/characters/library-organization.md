@@ -111,7 +111,7 @@ The classic panel's sort dropdown has:
 | **Most tokens** | Largest cards first, by the estimated size shown on each row. Folders sort by their cards' total. |
 | **Fewest tokens** | Smallest cards first. |
 
-The size sorts help you find cards to slim down or flesh out. The count is an estimate of the card's own text, not a tokenizer count for your model. Personas, lorebooks and prompt presets offer the same two sorts.
+The size sorts help you find cards to shorten or expand. The count is an estimate based on the card's own text, not a tokenizer count for your model. Personas, lorebooks and prompt presets offer the same two sorts.
 
 To set a manual order, drag a row up or down, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. Either switches the sort to **Manual order**.
 
@@ -123,17 +123,17 @@ Folders group related characters, for example by story or series, so a long list
 2. Rename it: double-click or double-tap it, or select it and press <kbd>F2</kbd>. Type the new name and press <kbd>Enter</kbd>.
 3. Drag a character row onto the folder to put it inside. Once you have a folder, a helper line reads **Drag and drop characters to folders, double-click or double-tap to rename**.
 
-To take a character out, hover its row inside the folder and click the remove-from-folder button, or drag it out. Click a folder to expand or collapse it. The number next to its name is how many characters it holds.
+To take a character out, hover its row inside the folder and click the remove-from-folder button, or drag it out. Click a folder to expand or collapse it. The number next to its name shows how many characters are in it.
 
 On a touch screen, press and hold a row to pick it up, then drag. A normal swipe still scrolls.
 
-To move several at once, hold one row and tap other rows with a second finger to carry them along as a stack. Then drop the stack on a folder.
+To move several at once, hold one row and tap other rows with a second finger to add them to a stack. Then drag the stack onto a folder.
 
 To delete a folder, hover it and click its trash button. A folder with characters asks you to confirm: **Delete "name"? Its N characters will stay in the library and move out of the folder.** An empty folder is removed at once. Deleting a folder never deletes the characters in it.
 
 ## Folders inside folders
 
-A folder can hold other folders, up to six levels deep. For example, a **Fantasy** folder can hold one folder for each series. Folders nest the same way on the Characters, Personas, Lorebooks, Presets, Regex scripts and Chat setups pages, in **Connections**, in the chat list and in the classic panels.
+A folder can contain other folders, up to six levels deep. For example, a **Fantasy** folder can contain one folder for each series. Folders nest the same way on the Characters, Personas, Lorebooks, Presets, Regex scripts and Chat setups pages, in **Connections**, in the chat list and in the classic panels.
 
 - To make a folder inside another, open the folder's **⋯** menu (or right-click the folder) and choose **New subfolder**, then type a name. In the classic panels, hover the folder and click **New subfolder**.
 - To put a folder inside another, drag it onto that folder (its name, or the middle of its picture on the Characters and Personas pages). On a touch screen, press and hold the folder first. Or choose **Move folder** in its **⋯** menu and pick where it goes. **Top level** takes it out of every folder.
@@ -141,7 +141,7 @@ A folder can hold other folders, up to six levels deep. For example, a **Fantasy
 
 On the Characters and Personas pages, opening a folder shows the folders inside it above its cards, and the back line goes up one folder at a time. On the list pages, a folder inside another sits under it, stepped in, and closing a folder hides the folders inside it. The number next to a folder counts what it and its subfolders hold. A search shows every folder with a match, at its level. Pickers, such as the preset and lorebook pickers in **Chat settings**, show subfolders under their folder too.
 
-Deleting a folder that sits inside another moves what it held, subfolders included, to the folder above it. Deleting a top-level folder moves its subfolders to the top level.
+If you delete a folder that is inside another folder, its contents, including subfolders, move to the parent folder. Deleting a top-level folder moves its subfolders to the top level.
 
 A folder cannot go inside itself or one of its own subfolders, or deeper than six levels. Marinara tells you why when you try.
 

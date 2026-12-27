@@ -83,7 +83,7 @@ A character card is the saved profile of an AI character: name, avatar, personal
 
 ## What is a lorebook, and how do I use one with several characters?
 
-A lorebook is a set of world facts. Each entry joins the prompt only when its trigger words appear in the chat. You can:
+A lorebook is a set of world facts. Each entry is added to the prompt only when its trigger words appear in the chat. You can:
 
 1. Fill in **Linked Characters** or **Linked Personas** in the lorebook editor. It then works in any chat with them.
 2. Open **Chat settings → Lorebooks → Add lorebook** to attach it to one chat.
@@ -105,7 +105,7 @@ Usually the chat has no connection or model, the API key is wrong, or the connec
 
 ## Why doesn't my character remember earlier messages?
 
-Models read only so much text at once, so old messages drop out of long chats. Two tools help. **Memory Recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, set **Memory** to **Advanced** in **Chat settings → Memory Recall**. See [Memory and Summaries](agents/memory.md).
+Models can read only a limited amount of text at once, so old messages drop out of long chats. Two tools help. **Memory Recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, set **Memory** to **Advanced** in **Chat settings → Memory Recall**. See [Memory and Summaries](agents/memory.md).
 
 ## How do I back up my data?
 

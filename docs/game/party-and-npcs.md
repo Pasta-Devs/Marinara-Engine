@@ -68,31 +68,31 @@ An Experience can bring its own companions: people of its world who can join you
 
 ## The inventory
 
-Click the **Inventory** button above the story text. A grid of squares opens. Each square is a stack: an item and how many there are. Click a stack to select it.
+Click the **Inventory** button above the story text. A grid of squares opens. Each square is a stack, which shows an item and its quantity. Click a stack to select it.
 
 Everyone in the party has their own bag. The inventory opens on **All**, which shows every bag together with the carrier's name on each stack. Click a party member's tab to see only their bag. While nobody else carries anything, there are no tabs.
 
 - **Change the amount.** Use **-** and **+** to take or add one. Or type a number between them and press <kbd>Enter</kbd>.
   - A number sets the count: `300`.
   - A sign adds or takes that many: `+100`, `-50`.
-  - Setting 0 removes the stack, and asks first when there is more than one.
-- **Split a stack.** Click **Split**, type how many go in the new stack, click **Split** again.
+  - Setting 0 removes the stack. If the stack holds more than one item, Marinara asks you to confirm first.
+- **Split a stack.** Click **Split**, type how many items go in the new stack, click **Split** again.
 - **Give.** Click **Give**, pick who gets it and how many, click **Give** again. Or drag a whole stack onto that person's tab.
 - **Add.** Type the item's name and click **Add**. It goes into the open tab's bag, or your own bag from **All**. Adding an item the bag already has adds one to its first stack.
 - **Merge.** Drag a stack onto another stack of the same item. The merged stack stays with whoever carried the stack you dropped it on.
 - **Swap.** Drag a stack onto a different item to swap the two.
 - **Use.** Click **Use** to tell the GM you use the item.
-- **Nickname.** Type a new name and click **Save**. The item keeps its own name, shown beside it, and a nickname never merges stacks. Type the own name back to clear it.
+- **Nickname.** Type a new name and click **Save**. The item's original name is still shown beside the nickname, and nicknames do not cause stacks to merge. To clear the nickname, type the original name again.
 
 ### How the GM changes your inventory
 
 The GM adds, removes and hands over items as the story goes, and says who carries them.
 
-- When it takes an item without naming a holder, it comes from your bag first, then from the party.
+- When the GM takes an item without naming a holder, the item comes from your bag first, then from the rest of the party.
 - A change that cannot happen, such as taking something nobody has, is refused and the GM is told.
-- Changes are made when the reply is saved. Regenerating a reply starts again from where that turn began. Swiping back shows what that version left. A branch keeps every version's inventory.
-- If you change something yourself, a new reply adds its changes on top and nothing you did is undone.
-- A fight uses items from the **Items** action and counts every stack of an item together.
+- Changes are made when the reply is saved. Regenerating a reply starts again from where that turn began. Swiping back shows the inventory as that version of the reply left it. A branch keeps every version's inventory.
+- If you change something yourself, a new reply applies its changes on top of yours and does not undo them.
+- In a fight, you use items through the **Items** action, and every stack of the same item is counted together.
 - Every bag, split and nickname carries over to the next session.
 
 ## The Adventure Journal
@@ -153,7 +153,7 @@ When text to speech is on, each NPC row shows **Voice:** and the voice that NPC 
 
 To go back, select **Use automatic voice**.
 
-A picked voice belongs to the voice model it was picked on. If you pick another model for the **Voice** job, the NPC speaks with the automatic voice and the row says **The picked voice belongs to another voice model, so the automatic voice plays.** Pick a voice again, or go back to the earlier model.
+Each picked voice works only with the voice model you picked it on. If you pick another model for the **Voice** job, the NPC speaks with the automatic voice and the row says **The chosen voice belongs to a different voice model, so the automatic voice is used.** Pick a voice again, or go back to the earlier model.
 
 ## Game Master modes
 
@@ -182,17 +182,17 @@ These parts apply only to games that use a ruleset. See [Playing with a Ruleset]
 
 These controls appear only when the game runs on a ruleset that has items.
 
-- **From the ruleset** opens a picker of the ruleset's items with its search and filters. Tick items and click **Add**: one of each goes where **Add** puts an item. A name you type that is one of the ruleset's items adds that item. Some rulesets take only their own items, and then there is no name to type.
+- **From the ruleset** opens a picker of the ruleset's items with its search and filters. Tick items and click **Add**: one of each item goes into the same bag that **Add** would use. A name you type that is one of the ruleset's items adds that item. Some rulesets accept only their own items, so you cannot type a name.
 - **Starting gear** opens gear the ruleset offers to start with. Choose who it is **For**, make any choices the kit asks for and click **Take**. Gear that fits the character's sheet is listed first. Taking it is optional. Once everything is taken, the button reads **Starting gear (taken)**.
 - **Use** on a ruleset item that says what it does, such as a healing poultice, makes Marinara apply it first:
-  - It rolls what the item gives back and writes that on the carrier's sheet.
-  - It takes one off the stack or spends a charge, and tells the GM what happened.
-  - What it does to somebody else is left to the GM.
+  - It rolls what the item restores and writes the result on the carrier's sheet.
+  - It removes one item from the stack or spends a charge, and tells the GM what happened.
+  - The GM decides any effect on someone else.
   - An item with nothing left is refused, and an item that must be worn works only while worn.
-  - Some items ask for a check first, such as a scroll above your reading level. Marinara rolls it, and if it fails the item is used up for nothing.
-- Selecting a ruleset item shows its kind, rarity, tags, stats and description. A stack holds only as many as the ruleset says, and extra items start a new stack.
+  - Some items ask for a check first, such as a scroll above your reading level. Marinara rolls the check, and if the check fails, the item is used up with no effect.
+- Selecting a ruleset item shows its kind, rarity, tags, stats and description. A stack holds only as many items as the ruleset allows, and extra items start a new stack.
 - The GM can invent an item in the ruleset's words, such as a named blade. It works like a ruleset item, and its details say it was invented and what Marinara changed to fit the ruleset, such as a bonus held to what its rarity allows.
-- Some rulesets turn off Game Mode's own items. The GM then gives only the ruleset's items and ones it invents, and you can still type items of your own unless the ruleset takes only its own.
+- Some rulesets turn off Game Mode's own items. The GM then gives only the ruleset's items and ones it invents, and you can still type items of your own unless the ruleset accepts only its own items.
 
 ### Wearing, binding and carrying
 
@@ -200,25 +200,25 @@ A ruleset can say how its items are worn and carried.
 
 - **Equipped.** An item that takes slots, such as armor on the body or a bow in both hands, has an **Equipped** button. Its bearer can wear it while those slots are free. The bag's tab shows slots in use, such as **Hands 2/2**. Equipping one item of a larger stack moves it to a stack of its own, marked as worn.
 - **Binding.** An item that must be bound to work (attuned, invested) has a button named for the ruleset's word, such as **Bound**. A character can bind only as many as the sheet allows, shown as **Bound 1/3**. A cursed item, once bound, cannot be unbound, taken off, given away or thrown out. Only the story, through the GM, can end the curse.
-- **Carrying.** When the ruleset sets weights and capacity, each bag shows its load, such as **Load 5/6, at most 12**, and **Encumbered** once it passes what its bearer carries with ease. An item added from **All** goes to someone who can carry it without becoming encumbered: you first, then the party in order. If nobody can, it is shared by the room each has left, and nobody gets more than they can carry at all. What nobody can carry is left behind and you are told. **Give** or dragging a stack onto a bag that would exceed its limit is refused.
+- **Carrying.** When the ruleset sets weights and capacity, each bag shows its load, such as **Load 5/6, at most 12**, and **Encumbered** once it passes what its bearer carries with ease. An item added from **All** goes to someone who can carry it without becoming encumbered. You are checked first, then the other party members in order. If nobody can, the items are split according to how much capacity each member has left, and nobody gets more than their maximum load. Items that nobody can carry are left behind, and Marinara tells you. **Give** or dragging a stack onto a bag that would exceed its limit is refused.
 
-Giving a worn or bound item to someone else takes it off and unbinds it. In a ruleset with these rules, the GM also puts items on and off, binds and unbinds them and sees each load, slots and bound items.
+Giving a worn or bound item to someone else takes it off and unbinds it. In a ruleset with these rules, the GM also puts items on and off, binds and unbinds them and can see each character's load, slots and bound items.
 
 ### Money and markets
 
-A ruleset can have its own money: families of coins, such as pennies, shillings and crowns, where each larger coin is worth a number of the smallest. Coins are stacks like any item. They weigh what the ruleset says, count toward the carrier's load, and you can split, give and merge them. **From the ruleset** has a **Coins** list for adding them by hand. Above the stacks, a line shows each family in the open tab and its total, such as **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
+A ruleset can have its own money: families of coins, such as pennies, shillings and crowns, where each larger coin is worth a number of the smallest. Coins go in stacks like any other item. The ruleset sets how much coins weigh, coins count toward the carrier's load, and you can split, give and merge them. **From the ruleset** has a **Coins** list for adding them by hand. Above the stacks, a line shows each family in the open tab and its total, such as **Coin: crowns ×2, pennies ×12 (worth 132 pennies)**.
 
-- The GM charges and pays the party in these coins. A won fight or a rolled treasure can drop them too. A payment comes out of one character's purse, yours unless it says whose.
+- The GM charges and pays the party in these coins. A won fight or a rolled treasure can drop them too. A payment comes out of one character's purse, which is yours unless the GM names another character.
 - A price is paid only in the family it is named in, so a price in salt is paid in salt. The largest coins go first, and a larger coin is broken when the exact amount is not there, with change in smaller coins.
 - A price the purse cannot meet is refused and the GM is told. Each payment and earning shows as a notification.
-- A variant of the ruleset can leave a coin out. Nobody pays or is paid in that coin then, and a price named in it is shown in the coins left, at the same worth.
+- A variant of the ruleset can leave a coin out. Then nobody pays or is paid in that coin, and a price named in it is shown in the remaining coins, with the same total value.
 
 A ruleset can also have markets, so what you can buy depends on where you are.
 
-- The GM says which place a scene is in and how big it is, a hamlet or a city in the ruleset's words. A small place sells less: rare things may be found only in a town, and some sellers keep shop only in bigger places or serve only some buyers, such as a chapel that sells only to the faithful.
-- When you buy, Marinara works out the price from the item's cost and how cheap or dear the deal is, takes it from the buyer's purse and puts the item in their bag. Lodging, passage and other services are only paid for.
+- The GM says which place a scene is in and how big it is, a hamlet or a city in the ruleset's words. A small place sells less: rare things may be found only in a town, and some sellers trade only in bigger places or serve only some buyers, such as a chapel that sells only to the faithful.
+- When you buy, Marinara works out the price from the item's cost and how cheap or expensive the deal is, takes it from the buyer's purse and puts the item in their bag. Lodging, passage and other services are only paid for.
 - A purchase the place, seller or purse cannot make is refused and the GM is told why.
-- A ruleset can make each day at a place different: a place may keep only a few of something rare, a seller may turn up something unusual, and you can sell things back at a share of the price until the sellers have spent what they pay out in a day. A new day at the same place, which the GM starts when the party stays on, fills the shelves and purses again.
+- A ruleset can make each day at a place different: a place may keep only a few of something rare, a seller may turn up something unusual, and you can sell things back for part of the price until the sellers reach the most they pay out in a day. When the party stays at the same place, the GM can start a new day, which restocks the sellers and resets how much they can pay.
 
 ## Related guides
 

@@ -1,13 +1,13 @@
 # Linking Lorebooks to Characters and Personas
 
-Link a lorebook to a character or persona and it turns on by itself in the right chats. You can also embed a lorebook inside a character card, and control lorebooks for one chat. New to lorebooks? Start with [Lorebooks Overview](overview.md).
+When you link a lorebook to a character or persona, it turns on automatically in chats that use them. You can also embed a lorebook inside a character card, and control lorebooks for one chat. New to lorebooks? Start with [Lorebooks Overview](overview.md).
 
 ## Link or embed
 
 | Feature | Link (assign) | Embed |
 | --- | --- | --- |
 | What happens | The character or persona points to a lorebook in your library. | The lorebook is written into the character card. |
-| Turns on | In chats with that character or persona. | Same, and it travels with the card. |
+| Turns on | In chats with that character or persona. | Same, and it is part of the card. |
 | Exports with the card | No | Yes |
 | Available for | Characters and personas | Characters only |
 
@@ -40,7 +40,7 @@ A global lorebook cannot also be linked. See [Lorebooks Overview](overview.md).
 
 ### Scope
 
-**Scope** decides which chats may use the linked lorebook. Only chats with this character, or using this persona, are ever considered.
+**Scope** decides which chats may use the linked lorebook. The lorebook can turn on only in chats that include this character or use this persona.
 
 | Scope | Result |
 | --- | --- |
@@ -59,7 +59,7 @@ Before you start: assign the lorebook to the character first (see above).
 
 An **Embedded** badge appears on the row, and the entries now export with the card.
 
-A card holds one embedded lorebook. If it already has one, **Embed into card** is disabled, and its tooltip says to remove the current embedded lorebook first.
+A card can have only one embedded lorebook. If it already has one, **Embed into card** is disabled, and its tooltip says to remove the current embedded lorebook first.
 
 Edits you save in the linked lorebook reach the card's copy on their own. **Update card from library** on its row copies the current entries into the card again, for example after a change made outside the editor.
 

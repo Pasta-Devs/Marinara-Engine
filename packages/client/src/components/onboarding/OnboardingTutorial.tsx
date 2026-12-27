@@ -776,6 +776,7 @@ function TourCardContent({
   currentStep,
   isLast,
   onNext,
+  onBack,
   onSkip,
   pickerSlot,
   device,
@@ -798,6 +799,7 @@ function TourCardContent({
   currentStep: TourStep;
   isLast: boolean;
   onNext: () => void;
+  onBack: () => void;
   onSkip: () => void;
   /** Extra interactive content rendered between the body and the progress dots */
   pickerSlot?: React.ReactNode;
@@ -920,10 +922,17 @@ function TourCardContent({
               {localizeUi("onboarding.actions.skip")}
             </button>
           )}
-          <button type="button" data-tour-primary="" onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
-            {localizeUi(isLast ? "onboarding.actions.getStarted" : "onboarding.actions.next")}
-            {!isLast && <ChevronRight size="0.75rem" />}
-          </button>
+          <div className="flex items-center gap-2">
+            {step > 0 && (
+              <button type="button" onClick={onBack} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
+                {localizeUi("onboarding.actions.back")}
+              </button>
+            )}
+            <button type="button" data-tour-primary="" onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
+              {localizeUi(isLast ? "onboarding.actions.getStarted" : "onboarding.actions.next")}
+              {!isLast && <ChevronRight size="0.75rem" />}
+            </button>
+          </div>
         </div>
       </div>
       {/* A visible way out on every step, as on the other cards: Skip's, and on the last step Get started's (it keeps
@@ -1384,6 +1393,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       setStep((s) => s + 1);
     }
   }, [isLast, kind, commitDocsLanguage, finish]);
+  const back = useCallback(() => setStep((s) => Math.max(0, s - 1)), []);
   const teachBasics = useCallback(() => {
     commitDocsLanguage();
     finish(false, true);
@@ -1702,6 +1712,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
               currentStep={currentStep}
               isLast={isLast}
               onNext={next}
+              onBack={back}
               onSkip={skip}
               pickerSlot={pickerSlot}
               device={device}
@@ -1737,6 +1748,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             currentStep={currentStep}
             isLast={isLast}
             onNext={next}
+            onBack={back}
             onSkip={skip}
             pickerSlot={pickerSlot}
             device={device}

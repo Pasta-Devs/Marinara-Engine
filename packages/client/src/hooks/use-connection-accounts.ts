@@ -1,6 +1,6 @@
 // React Query: Connection (account) hooks, the quick-switch pick and the global feature Models
 import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toastError } from "../lib/error-text";
 import {
   FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY,
@@ -185,14 +185,20 @@ export function useCatalogSearch(query: string, limit = 30) {
   });
 }
 
-/** `enabled`: false while nothing on screen reads it (a collapsed Chat settings section). */
-export function useFeatureModels(enabled = true) {
-  return useQuery({
+/**
+ * The saved feature Models, for `useFeatureModels` and for callers that must wait until they have loaded.
+ * A function: `connectionKeys` is not there yet while this module loads (the two hook modules import each other).
+ */
+export const featureModelsQuery = () =>
+  queryOptions({
     queryKey: connectionAccountKeys.featureModels(),
     queryFn: () => api.get<FeatureModelConnections>(FEATURE_MODELS_PATH),
     staleTime: 5 * 60_000,
-    enabled,
   });
+
+/** `enabled`: false while nothing on screen reads it (a collapsed Chat settings section). */
+export function useFeatureModels(enabled = true) {
+  return useQuery({ ...featureModelsQuery(), enabled });
 }
 
 /** Sends only the changed fields; the server merges them, so concurrent edits of different fields both stay. */

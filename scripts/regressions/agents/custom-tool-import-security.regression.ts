@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +12,7 @@ import {
   prepareCustomToolImportEntry,
   serializeCustomToolForTransfer,
 } from "../../../packages/client/src/lib/custom-tool-transfer.js";
+import { i18n } from "../../../packages/client/src/localization/i18n.js";
 
 // #8516: saving an existing tool sends only what changed. A toggle never re-sends (and so never re-validates) a name or
 // description stored by an import or by Mari, even one the editor would now reject.
@@ -135,6 +137,32 @@ assert.equal(importResult.failed.length, 0);
 assert.equal(importResult.reviews.length, 1, "only imported webhooks need a privilege review");
 assert.equal(created[0]?.enabled, false);
 assert.equal(created[0]?.includeHiddenContext, false);
+
+// #11687: the import window stays open for what did not come in, so each such entry has a line that says which it was.
+i18n.addResourceBundle(
+  "en",
+  "translation",
+  JSON.parse(
+    readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  ),
+);
+const partialImport = await importCustomToolEntries(
+  [{ name: "undescribed" }, staticTool, { description: "Unnamed" }, { name: "taken", description: "Taken name" }].map(
+    (raw) => ({ raw, path: "functions.json", basePath: "", resolveTextFile: () => null }),
+  ),
+  {
+    mutateAsync: async (data) => {
+      if (data.name === "taken") throw new Error("That name is in use.");
+      return data;
+    },
+  },
+);
+assert.deepEqual(partialImport.importedNames, [staticTool.name]);
+assert.deepEqual(partialImport.skipped, [
+  "Entry 1: missing name or description.",
+  "Entry 3: missing name or description.",
+]);
+assert.deepEqual(partialImport.failed, ["Entry 4 (taken): That name is in use."]);
 
 const localWebhookExport = serializeCustomToolForTransfer({
   id: "local-tool",

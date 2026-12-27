@@ -96,9 +96,9 @@ A gallery emoji or sticker is separate from the global pools in the message comp
 
 Marinara tells the responding character which custom emojis and stickers it may use. To change how it picks them, click the gear **Selection preferences** at the top of the **Custom emojis** or **Stickers** tab. Both open the same setting, saved per chat.
 
-- **Semantic** (default): offers the ones that best fit the recent conversation. It uses a small model on your own computer. If that is not available, it picks at random. When one character replies, its own emojis and stickers and the shared ones are ranked together, and its own win a close call. When your **Embeddings** model reads pictures, such as the built-in Nemotron-3.5-Embed-1B, it also looks at each picture together with its name and description, so an emoji called `img_12` is offered when it shows what the conversation is about. It reads each picture once, in the background, at about 10 to 15 seconds a picture on a processor. Until a picture is read, it is ranked by its name and description.
+- **Semantic** (default): offers the ones that best fit the recent conversation. It uses a small model on your own computer. If that is not available, it picks at random. When one character replies, the character's own emojis and stickers are ranked together with the shared ones, and the character's own are preferred when scores are close. When your **Embeddings** model reads pictures, such as the built-in Nemotron-3.5-Embed-1B, it also looks at each picture together with its name and description, so an emoji called `img_12` is offered when it shows what the conversation is about. It reads each picture once, in the background, at about 10 to 15 seconds a picture on a processor. Until a picture is read, it is ranked by its name and description.
 - **Random**: offers a random set each reply.
-- **Tool-call**: a model picks the fitting ones each reply. Choose a model in **Select a model…**. If none is set or it fails, it uses semantic. It is skipped when several characters reply in one group turn.
+- **Tool-call**: a model picks the fitting ones each reply. Choose a model in **Select a model…**. If no model is set or the model call fails, Marinara uses **Semantic**. **Tool-call** is also skipped when several characters reply in one group turn.
 
 **Max offered (each)** is how many emoji names and how many sticker names are offered per turn. The default is 20, from 1 to 100.
 
@@ -106,7 +106,7 @@ If a character writes a sticker's name like an emoji, such as `:hug:` instead of
 
 ### Describe emojis and stickers
 
-A description says what an emoji or sticker shows and the feeling it gives, for example "cat peeking over a pillow; shy, embarrassed". It helps when a name does not say what the picture means.
+A description says what an emoji or sticker shows and the feeling it conveys, for example "cat peeking over a pillow; shy, embarrassed". It helps when a name does not say what the picture means.
 
 - To write one, click **Edit** on the **Custom emojis** or **Stickers** tab, then click the small description button in a tile's corner. For a gallery-tagged one, click its tag button and choose **Add description**.
 - To have AI write them, click **Edit**, then **Describe with AI**. The **Image reading** model looks at each picture and writes a short description. If some already have one, choose **Describe only the … without** (only the ones with none) or **Describe all … again**.
@@ -115,10 +115,10 @@ Before you start: AI descriptions need a model that can read images. Marinara us
 
 Two settings in **Selection preferences** use them:
 
-- **Use descriptions** (on by default): ranks by the description as well as the name when choosing which ones to offer, in **Semantic** and **Tool-call**. It adds nothing to the prompt.
+- **Use descriptions** (on by default): uses the description as well as the name to choose which emojis and stickers to offer, in **Semantic** and **Tool-call**. It adds nothing to the prompt.
 - **Show descriptions to the model** (off by default): also lists each offered one's description next to its name, so the model knows what it means. It adds roughly 1,000 to 1,800 input tokens a reply with the default of 20 offered.
 
-Descriptions that only choose which ones are offered do not teach the model what a name means. If a name says the opposite of its feeling, such as a sarcastic `:fine:`, turn on **Show descriptions to the model** or **Show them to the model**.
+If descriptions are only used to choose which emojis and stickers to offer, the model does not learn what a name means. If a name says the opposite of its feeling, such as a sarcastic `:fine:`, turn on **Show descriptions to the model** or **Show them to the model**.
 
 ### Show them to the model
 
@@ -128,7 +128,7 @@ Normally the model sees only the names of your custom emojis and stickers. If th
 - **Last message**: shows the custom emojis and stickers in the newest message.
 - **Recent**: shows the ones in the last few messages. **Messages to look at** sets how many, from 2 to 20. The default is 6.
 
-**Offered ones on the sheet** adds that many of the offered emojis and that many of the offered stickers to the pictures, from 0 to 30. The default is 6. A sheet holds up to 30 emojis and 12 stickers; the ones from the chat come first, so the offered ones fill whatever room is left.
+**Offered ones on the sheet** adds that many of the offered emojis and that many of the offered stickers to the pictures, from 0 to 30. The default is 6. A sheet fits up to 30 emojis and 12 stickers. The ones used in the chat are added first, and the offered ones fill the remaining space.
 
 The model gets one picture of numbered emojis and one of numbered stickers each reply, with the exact names in text. This costs extra input tokens each reply (tokens are the small pieces of text and images a service charges for), roughly 1,000 with the defaults. It does nothing when the chat's model cannot read images or **Image captioning** is on. If the model refuses images, Marinara sends the names only.
 

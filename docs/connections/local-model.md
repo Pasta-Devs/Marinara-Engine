@@ -71,7 +71,7 @@ Click **Sidecar** under **On this device** after it is downloaded. Its page show
 | **Use for game scene analysis** | Keeps it running for Game Mode scene effects such as backgrounds, music, and weather. On by default. |
 | **Use the built-in model for all tracker agents** | Points every built-in tracker agent at this model. It does not turn the agents on. |
 
-If both switches are off, the model does not start on its own. It starts when you turn one on, or when a chat or job uses it. To give it other jobs, open **Jobs ›** on the Connections page (see [Choosing the model for each job](connecting-to-a-provider.md#choosing-the-model-for-each-job)). See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
+If both switches are off, the model does not start on its own. The model starts when you turn on either switch, or when a chat or job uses it. To give it other jobs, open **Jobs ›** on the Connections page (see [Choosing the model for each job](connecting-to-a-provider.md#choosing-the-model-for-each-job)). See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
 
 In Game Mode setup, **Scene effects model** can use Sidecar. See [Game Mode: Getting Started](../game/getting-started.md).
 

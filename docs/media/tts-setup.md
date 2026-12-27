@@ -6,12 +6,12 @@ Text to speech (TTS) reads chat messages and game narration out loud. This guide
 
 1. Open **Library → Connections** and click **New connection**.
 2. Click the **Voice** tab, pick a service, and paste your key into **API key**. Click **Connect**.
-3. Under **Found in … — use it for:**, tick **Voice**, then click **Done**. Picking a Voice model is the on switch.
+3. Under **Found in … — use it for:**, tick **Voice**, then click **Done**. Picking a Voice model turns text to speech on.
 4. Click **Jobs ›** under **Main model**. Click the sliders icon at the end of the **Voice** row to open **Voice settings**, then click **Preview** to hear a sample. In a chat, click **Speak** under a message. On a phone or tablet, hold the message and tap **Speak**.
 
 ## Turn on text to speech
 
-Picking a model for the **Voice** job turns text to speech on. It does not make anything speak by itself. It shows the **Speak** button on each message and the **Auto-play** options. You still choose what is read and when.
+Picking a model for the **Voice** job turns text to speech on. Turning it on does not make Marinara read anything aloud by itself. It shows the **Speak** button on each message and the **Auto-play** options. You still choose what is read and when.
 
 1. Open **Library → Connections** and click **Jobs ›** under **Main model**. On the **Jobs** page, click **Voice**. The **Model for Voice** window opens.
 2. Pick a voice model from one of your connections, or a voice engine on this device such as **Local PocketTTS**. The **Voice** job shows your pick.
@@ -91,7 +91,7 @@ Every speaker uses **Shared voice** until you give a character or persona its ow
 
 ### One voice for all
 
-Pick the voice in **Shared voice**. To load your service's real voice list, click **Refresh voices from provider** (the circular-arrow icon). Before you connect, a short built-in list shows so the field is not empty. A service error is shown instead of passing the fallback off as a successful refresh.
+Pick the voice in **Shared voice**. To load your service's real voice list, click **Refresh voices from provider** (the circular-arrow icon). Before you connect, a short built-in list shows so the field is not empty. If the service returns an error, Marinara shows the error and does not present the built-in list as a successful refresh.
 
 The official PocketTTS server has no voice-list endpoint, so Marinara shows its built-in voices and keeps a text field beside the list for another built-in name or supported voice URL. Compatible wrapper servers can return their own list and accept custom IDs or paths.
 
@@ -103,7 +103,7 @@ For **ElevenLabs** you must pick a voice. Marinara loads the whole connection li
 2. Pick a character or persona in the left list and a voice in the right list.
 3. Repeat for each one.
 
-You can also set a character's voice in the **Voice** section of the **Character Editor**. It changes the same row. While the characters share one voice, the section says **All characters share one voice right now.** Click **Use a voice per character** to switch, then pick a voice. Click **Open Text to Speech settings** to reach **Voice settings**. **Refresh** in **Character and persona voices** reloads the voice list. Create your characters first. With none, the app tells you to add a character or persona before assigning voices.
+You can also set a character's voice in the **Voice** section of the **Character Editor**. This setting changes the same entry as **Voice settings**. While the characters share one voice, the section says **All characters share one voice right now.** Click **Use a voice per character** to switch, then pick a voice. Click **Open Text to Speech settings** to reach **Voice settings**. **Refresh** in **Character and persona voices** reloads the voice list. Create your characters first. With none, the app tells you to add a character or persona before assigning voices.
 
 A character without a personal voice uses the voice of a card with a matching name, such as the original of an AU copy. Otherwise it uses the shared voice. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
@@ -117,7 +117,7 @@ Narration is text no single character speaks, such as scene description or a gam
 2. Leave **Narrator source** on **Same as character voices**, or pick another voice model for narration.
 3. Pick a voice.
 
-It is used when a line's speaker is Narrator, GM, Game Master or System, in Roleplay and Conversation messages, for the narration that **Roleplay speaker extractor** separates from dialogue, and for Game Mode narration with no named speaker. With ElevenLabs, pick a narrator voice here. If you leave it empty, narration falls back only when a global voice is set.
+Marinara uses the narrator voice when a line's speaker is Narrator, GM, Game Master or System, in Roleplay and Conversation messages, for the narration that **Roleplay speaker extractor** separates from dialogue, and for Game Mode narration with no named speaker. With ElevenLabs, pick a narrator voice here. If you leave it empty, narration can use another voice only when a global voice is set.
 
 **Narrator source** lists the voice models of your Audio connections and the voice services that the **Voice** picker marks **This device**, such as **Local PocketTTS** and, once a built-in voice model is downloaded, **Built-in model (TTS)**. Narration then speaks through that source and the voice you pick below it, while characters and personas keep the main voice model. For example, the built-in model can read narration for free while ElevenLabs reads the dialogue. If you leave the voice empty, narration uses that source's default voice. ElevenLabs has none of its own, so for ElevenLabs pick a voice here or set **Default voice** on its model. Without one, narration goes back to the character voices' model.
 
@@ -125,18 +125,18 @@ If that connection is deleted or that source is no longer offered, for example a
 
 ### Random NPC voices (Game Mode only)
 
-This gives spare voices to minor game characters that Game Mode tracks. It has no effect in Roleplay or Conversation.
+This setting gives voices from a shared pool to minor game characters that Game Mode tracks. It has no effect in Roleplay or Conversation.
 
 1. In **Random NPC voices**, turn on **Use default voices for random NPCs**.
 2. Tick voices in **Male NPC defaults** and **Female NPC defaults**.
 
 A tracked NPC without a personal voice gets a stable pick from the matching pool and keeps it for the session. An NPC with an assigned voice keeps that voice. NPCs with unclear gender pick from both pools. If the app cannot find labeled male or female voices, each pool uses the full list.
 
-To pick the voice of one NPC yourself, use the NPC's row in the Adventure Journal. See [NPC voices](../game/party-and-npcs.md#npc-voices).
+To pick the voice of one NPC yourself, use that NPC's row in the Adventure Journal. See [NPC voices](../game/party-and-npcs.md#npc-voices).
 
 ## Audio format and speed
 
-**Audio format** is **MP3** (default) or **WAV**. Use WAV for local servers that cannot make MP3. The control is hidden for ElevenLabs, which always uses MP3. It shows for xAI Voice but has no effect, because xAI always returns MP3.
+**Audio format** is **MP3** (default) or **WAV**. Use WAV for local servers that cannot make MP3. The control is hidden for ElevenLabs, which always uses MP3. The control appears for xAI Voice but has no effect, because xAI always returns MP3.
 
 The **Speed** slider range depends on the voice service:
 
@@ -167,9 +167,9 @@ In Roleplay, voice preparation starts as soon as the main reply is saved. If an 
 
 When Auto-play or **Speak** reads a Roleplay reply, each sound from **Sound Cues** plays where the character wrote it, between two spoken lines. A line with a sound in the middle is read in two parts, with the sound between them. The next line does not wait for the sound to end.
 
-- If a sound is still being made, the reading waits for it, for up to 20 seconds. If it fails, the reading goes on without it.
+- If a sound is still being generated, the reading waits up to 20 seconds for it. If the sound fails to generate, the reading continues without it.
 - With **Only read dialogues** on, a sound in narration that is not read plays before the next spoken line.
-- Older replies saved no place for their sounds, so **Speak** reads them without sounds.
+- Older replies did not save where their sounds belong, so **Speak** reads those replies without sounds.
 
 When nothing reads the reply, each sound plays as soon as it is ready.
 
@@ -199,7 +199,7 @@ If it did not work, see [Troubleshooting](#troubleshooting).
 
 ## Cached clips
 
-Marinara saves generated audio in your browser so it does not generate the same line twice. The **Cached clips** section of **Voice settings** shows a live count and total size. Click **Export cached TTS clips** (the download icon) to save every cached clip as separate audio files. The cache trims its oldest clips on its own. There is no clear button in the app. Clear your browser data to empty it.
+Marinara saves generated audio in your browser so it does not generate the same line twice. The **Cached clips** section of **Voice settings** shows a live count and total size. Click **Export cached TTS clips** (the download icon) to save every cached clip as separate audio files. The cache trims its oldest clips on its own. There is no button in the app that clears the cache. To empty it, clear your browser data.
 
 ## TTS in each chat mode
 
@@ -209,7 +209,7 @@ Marinara saves generated audio in your browser so it does not generate the same 
 
 ### Phonetic name (pronunciation in calls)
 
-If the voice mispronounces a character or persona name, add a **Phonetic name** and type how it should sound. In the **Character Editor** it is in the **Voice** section. In the **Persona Editor** it sits with the basic info fields. It is used only in Conversation audio and video calls. **Speak**, auto-play and Game Mode narration ignore it.
+If the voice mispronounces a character or persona name, add a **Phonetic name** and type how it should sound. In the **Character Editor** it is in the **Voice** section. In the **Persona Editor** it is with the basic info fields. The phonetic name is used only in Conversation audio and video calls. **Speak**, auto-play and Game Mode narration ignore it.
 
 ## Troubleshooting
 
@@ -217,7 +217,7 @@ If the voice mispronounces a character or persona name, add a **Phonetic name** 
 - **The Voice row shows The voice connection is missing**: the connection behind the voice model was deleted or cannot be used. Pick another voice model. See [Use a Voice model from a connection](#use-a-voice-model-from-a-connection).
 - **No voices in the list**: check that the **Voice** row has a model and a valid key, then click **Refresh voices from provider**. The official PocketTTS server uses Marinara's built-in list. For a compatible PocketTTS wrapper, check that `<Base URL>/v1/voices` responds.
 - **ElevenLabs will not speak**: pick a real voice, not the "Select an ElevenLabs voice" placeholder. Check that the voice model is a speech model, not a voice-design model whose ID contains `ttv`.
-- **A line stops with "No audio after 60 s"**: the voice server needs more time. Raise **Request timeout (seconds)** where the message says. See [Request timeout](#request-timeout).
+- **A line stops with "No audio after 60 s"**: the voice server needs more time. Raise **Request timeout (seconds)** in the place the error message names. See [Request timeout](#request-timeout).
 - **A self-hosted server on a local address is blocked**: turn on `TTS_LOCAL_URLS_ENABLED` in `.env`. It lets Marinara reach a local or private address for ElevenLabs-style servers. PocketTTS and OpenAI-compatible servers, such as an **Own speech server**, do not need it. See [Server Configuration Reference](../CONFIGURATION.md).
 - **Test fast**: click **Preview** in **Voice settings** to hear a short sample with your current settings.
 
@@ -232,9 +232,9 @@ Music and sound-effect generation uses a separate **Music & Sound Effects** acco
 
 Gacha Forge uses the **Voice** job's selected connection and its per-character voice assignments.
 
-- Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. It is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Narration, thoughts, generated units without an Engine character ID and characters without a voice stay silent. A name alone never borrows another character's voice.
+- Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. The toggle is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Narration, thoughts, generated units without an Engine character ID and characters without a voice stay silent. Gacha Forge never gives a unit another character's voice only because their names match.
 - A selected Audio connection can be used when the **Voice** job is not **Off**.
-- Stock Game music and sound effects need no generation connection. To compose new tracks, turn on **Generate music and sound effects** in Gacha Forge and choose a Music & Sound Effects connection under **Audio connection**. It appears when generation is on. Home, combat, boss, story-scene and character-story tracks are generated when first needed, then reused. These requests use your service account. See [Generate music and sound effects](music.md#generate-music-and-sound-effects).
+- Stock Game music and sound effects need no generation connection. To compose new tracks, turn on **Generate music and sound effects** in Gacha Forge and choose a Music & Sound Effects connection under **Audio connection**. That field appears when generation is on. Home, combat, boss, story-scene and character-story tracks are generated when first needed, then reused. These requests use your service account. See [Generate music and sound effects](music.md#generate-music-and-sound-effects).
 - The top-right mute button silences music, dialogue and sound effects together. Gacha Forge's visual settings have separate volume controls for the three, including zero, plus the autoplay pause (default **3 seconds**, after the text reveal and any spoken dialogue). Choices still wait for the player. Spoken dialogue is canceled when you leave a scene. Leaving the world stops its audio.
 
 ## Related guides

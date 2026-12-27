@@ -2,7 +2,7 @@
 
 The **Card browser**, the **Browse online** page in your Library, finds character cards on public sites and imports them into your library from inside Marinara, so you do not download and upload files by hand. Older versions called it the **Bot Browser** or **Browser**.
 
-A character card is a file that holds one character's name, personality, greeting and other details. You do not need an account or an API key to browse and import at the default settings.
+A character card is a file that contains one character's name, personality, greeting and other details. You do not need an account or an API key to browse and import at the default settings.
 
 ## Open the Card Browser
 
@@ -60,7 +60,7 @@ Some cards cannot be downloaded, for example when the creator does not allow it.
 
 Type in the search box. You do not need to press <kbd>Enter</kbd>. Marinara searches a moment after you stop typing, and again when you clear the box or change a filter. Each source has its own sort dropdown. Click the **Refresh** button (circular arrow) to run the search again.
 
-Below the results are **Previous** and **Next** with a label such as **Page 2**. When a source cannot report a total, only the current page shows. **PlotLight** never reports a total, so the header reads **Browsing PlotLight**. A PlotLight page can hold few cards, or none, and still have more pages. **Next** stays on, so you can keep going.
+Below the results are **Previous** and **Next** with a label such as **Page 2**. When a source cannot report a total, only the current page shows. **PlotLight** never reports a total, so the header reads **Browsing PlotLight**. A PlotLight page can show only a few cards, or none, and still have more pages after it. **Next** stays enabled, so you can keep browsing.
 
 ### Open a card from a link
 
@@ -77,9 +77,9 @@ On most sources the list is built from the characters in your recent searches. B
 
 ## More filters
 
-Most sources add a **Filters** button with a badge that counts active filters. It does not show for **DataCat** or **PlotLight**. The panel can hold:
+Most sources add a **Filters** button with a badge that counts active filters. It does not show for **DataCat** or **PlotLight**. The panel can contain:
 
-- Content checkboxes such as **Lorebook** or **Alt Greetings**, which keep only characters that have that feature. A lorebook is extra background information a character carries.
+- Content checkboxes such as **Lorebook** or **Alt Greetings**, which keep only characters that have that feature. A lorebook is extra background information that comes with a character.
 - **Sort Direction**, **Descending** or **Ascending**, on **ChubAI** and **Pygmalion**.
 - **Min Tokens** and **Max Output Tokens** boxes, which limit results by size. Leave them blank to use the source's default.
 - A **Show Low Quality** toggle on **JannyAI**. It is off, which hides cards JannyAI marked as low quality.
@@ -144,7 +144,7 @@ The window has a help section that repeats these steps and a **Website** link to
 
 Marinara checks the token with Pygmalion first. If Pygmalion rejects it, nothing is saved and a message says why. If Pygmalion stops accepting it later, Marinara logs you out and asks you to log in again.
 
-The login is held in the server's memory only. It is never saved to a file, so restarting the Marinara server logs you out. To sign out yourself, open the window again and click **Log Out**. To fully sign out, also log out on pygmalion.chat.
+The login is kept in the server's memory only. It is never saved to a file, so restarting the Marinara server logs you out. To sign out yourself, open the window again and click **Log Out**. To fully sign out, also log out on pygmalion.chat.
 
 ## Related guides
 

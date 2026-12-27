@@ -697,6 +697,20 @@ function weatherPeriod(time: ReturnType<typeof parseTime>): WeatherPeriod | "" {
   return "";
 }
 
+/**
+ * Whether the drawn weather changes from one drawing to the next. The colour washes, the moon and a sun without rays
+ * look the same every time, so a picture of nothing else is drawn once.
+ */
+export function weatherPictureMoves(config: WeatherRenderConfig, showCelestial: boolean): boolean {
+  return (
+    config.count > 0 ||
+    config.addFireflies ||
+    config.addStars ||
+    config.lightning ||
+    (showCelestial && config.isClearSky && config.celestial === "sun" && config.sunRays)
+  );
+}
+
 // ── Create particle ──
 export function createWeatherParticle(
   type: WeatherParticle["type"],

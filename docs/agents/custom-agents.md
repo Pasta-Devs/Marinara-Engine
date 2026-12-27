@@ -65,11 +65,12 @@ Types that need **Edit messages**:
 - **Text Rewrite**: replaces the message text after the reply.
 - **Interactive choices**: adds continuation choices to the message.
 
-Types that need **Edit trackers**:
+Types that need **Edit trackers** (for the exact format, see [What a tracker agent may return](#what-a-tracker-agent-may-return)):
 
 - **Character Tracker**: updates the present characters.
-- **Persona Stats**: updates persona stats, status and inventory.
-- **Custom Tracker**: replaces your custom tracker fields.
+- **Persona Stats**: updates your persona's status bars and status line.
+- **Custom Tracker**: updates your custom tracker fields, by their changes or as a whole new list.
+- **Inventory Tracker**: updates currencies, equipped gear and carried items.
 - **Game State**: updates world-state style game data.
 
 Other types, each with its own ability:
@@ -85,6 +86,79 @@ Other types, each with its own ability:
 - **About me update** (Edit About Me details): updates chat-specific About Me text and proposes public edits.
 - **Character card creation** (Create character cards): proposes one editable character card for your approval.
 - **Character activity** (Choose active chat characters): selects the character cards used for the current reply. It runs before the reply and must select at least one attached character.
+
+### What a tracker agent may return
+
+An agent that edits a tracker can return only what changed, or a whole new list. Returning changes is shorter, and the agent cannot delete a field by leaving it out. The examples are for **Custom Tracker**. They start from three fields: `Coins` is 12, `Torches` is 3 and `Reputation` is neutral.
+
+To return changes, put changed and new fields under `updates` and the names to delete under `removed`. You can use one without the other. This reply changes `Coins`, adds `Rations`, deletes `Torches` and leaves `Reputation` as it is:
+
+```json
+{
+  "fields": {
+    "updates": [
+      { "name": "Coins", "value": "10" },
+      { "name": "Rations", "value": "4" }
+    ],
+    "removed": ["Torches"]
+  }
+}
+```
+
+The short form leaves out `fields` and does the same:
+
+```json
+{
+  "updates": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ],
+  "removed": ["Torches"]
+}
+```
+
+To replace all fields, return a list. After this reply, only `Coins` and `Rations` are left. An empty list deletes every field:
+
+```json
+{
+  "fields": [
+    { "name": "Coins", "value": "10" },
+    { "name": "Rations", "value": "4" }
+  ]
+}
+```
+
+When nothing changed, the agent can return `{}`.
+
+- **Names**: Marinara finds a field by its name. Capital letters and extra spaces do not matter. A field without a name is ignored. A whole list saves each name the way the agent wrote it, so ask for the exact names.
+- **Values**: write every value in quotation marks, numbers too: `"10"`, not `10`. Without them, the main model sees an empty value.
+- **Locks**: a [locked](../roleplay/hud-and-trackers.md#lock-mode) value stays as it is. Neither `removed` nor a list without the field deletes it. This is the same for every tracker result type.
+- **Phase**: choose **Parallel** or **Post-Processing**. Marinara does not save the tracker result of a **Pre-Generation** agent.
+
+The other types work the same way, with these differences:
+
+- **Character Tracker**: the key is `presentCharacters`. Marinara finds a character by `characterId`, or by `name` when the agent gives no ID. Details left out of `updates` stay. A whole list removes the characters it leaves out. For the others, it keeps only the details it names, plus custom fields and stats. An empty list changes nothing.
+- **Persona Stats**: the keys are `stats` for the status bars and `status` for the status line. The agent can only change the value of bars your persona has. A list works like `updates`, so bars left out stay. New bars and `removed` are ignored. A value above the bar's maximum is lowered to it. `pools`, `outfit` and `customFields` work when their switches are on under **Persona fields**.
+- **Inventory Tracker**: the keys are `currencies`, `equipped` and `inventory`. Each takes changes or a whole list, and a key left out keeps its items. An item added to `equipped` leaves `inventory`. The short form works only for items that are already tracked. One item without a name, or with a `qty` below 1, makes Marinara refuse the whole reply.
+- **Game State**: the keys are `date`, `time`, `location`, `weather`, `temperature` and `worldCustomFields`. A key that is left out or `null` stays as it is. In `worldCustomFields`, a list keeps the fields it leaves out, so only `removed` deletes one. The short form does nothing here.
+
+### Let a tracker agent read the current values
+
+A new custom agent does not see the trackers. Under **Context Sources**, set **Tracker data** to **All**, or to **Pick** and choose sections such as **Custom fields**. The agent then gets the values from before the reply as JSON inside `<current_game_state>`. With **Custom fields** picked, it looks like this:
+
+```json
+{
+  "playerStats": {
+    "customTrackerFields": [
+      { "name": "Coins", "value": "12" },
+      { "name": "Torches", "value": "3" }
+    ]
+  },
+  "fieldLocks": { "player.custom.name:Torches.value": true }
+}
+```
+
+`fieldLocks` lists the locked values. You can use these names in your **Prompt Template**, for example "Update the fields in `customTrackerFields` that changed. Use their exact names."
 
 ### Controls for image agents in a chat
 
@@ -117,19 +191,19 @@ An agent gets at most 16 rounds of tool calls per run (fewer if the server's `MA
 
 ## Named prompt options
 
-An agent can hold several prompt variants, so each chat can pick one without editing the agent.
+An agent can have several prompt variants, so each chat can pick one without editing the agent.
 
 1. Under **Prompt Template**, find **Named prompt options**.
 2. Click **Add option**.
 3. Give it a name and a short description, then write its full prompt.
 
-When someone adds the agent to a chat, a **Prompt Mode** dropdown lists your options. With none, only the default prompt shows.
+When someone adds the agent to a chat, a **Prompt Mode** dropdown lists your options. If you add no options, only the default prompt is available.
 
 ## Other settings
 
 - **Model override**: use a different model for this agent, for example a cheaper one. Leave it empty to use the chat's model. The agent sends the generation parameters saved on that connection. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
-- **Agent Budget**: **Chat history** is how many recent messages the agent reads (default 5). **Max Output Tokens** is the output room reserved (default 4096, from 128 to 32768).
-- **Add as Prompt Section**: exposes the agent's latest output as a section you can place in a prompt preset.
+- **Agent Budget**: **Chat history** is how many recent messages the agent reads (default 5). **Max Output Tokens** is the number of tokens reserved for the agent's answer (default 4096, from 128 to 32768).
+- **Add as Prompt Section**: makes the agent's latest output available as a section you can place in a prompt preset.
 - **Context Sources**: what the agent reads besides its instructions. **Characters** and **Persona** each have three choices: **Off**, **Full card** or **Public summary**. **Public summary** sends only the name and the card's **Public summary** field. If that field is empty, only the name is sent. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card). When several agents share one request, each source uses the widest choice among them: **Full card**, then **Public summary**, then **Off**.
 - **Previous output** (under **Context Sources**): the agent reads its own last successful output. With **JSON context output**, return `{"text":"main prompt content","agent-context":"private continuation context"}`. Only `text` goes into the main prompt. **Hide output as spoilers** keeps saved outputs collapsed. Regenerations leave out the replaced turn, and deleted messages or inactive swipes cannot supply context.
 
@@ -160,7 +234,7 @@ After each reply the agent returns JSON like this:
 {"editedText":"The colour of the harbour caught her eye.","changes":[{"description":"color to colour, harbor to harbour"}]}
 ```
 
-Marinara swaps `editedText` into the reply. The `changes` notes show as a short summary.
+Marinara replaces the reply with `editedText`. The `changes` notes show as a short summary.
 
 ## Import and export agents
 
@@ -182,9 +256,9 @@ An activation question asks whether the recent scene needs your agent. It catche
 
 1. Open the custom agent.
 2. Type a **Question** of up to 500 characters. The macros `{{user}}` and `{{char}}` work in it.
-3. Set **Run when probability is at least** to the threshold for this agent. The agent runs when the chance of "yes" meets it, so higher values skip more runs. The editor shows a recommended value for your model: 0.5 for local chat models and Decision connections, 0.3 or 0.5 for most built-in decision models, or 0.1 for the built-in Open-Jev models. Check it against your own chats after you switch models. See [Thresholds](../connections/decision-models.md#thresholds).
+3. Set **Run when probability is at least** to the threshold for this agent. The agent runs when the chance of "yes" reaches the threshold, so higher values skip more runs. The editor shows a recommended value for your model: 0.5 for local chat models and Decision connections, 0.3 or 0.5 for most built-in decision models, or 0.1 for the built-in Open-Jev models. Check it against your own chats after you switch models. See [Thresholds](../connections/decision-models.md#thresholds).
 4. Optional: under **Show the decision model**, pick **Pictures** (the newest 1 to 3) or **Clips** for the question to look at, and **Ask only when a picture or clip is in** the newest few messages. This needs a built-in decision model that reads them (Liquid d1, Valen or Winnow, and Valen's full release for clips); otherwise it is greyed out. With a window set, the agent is skipped on turns without a picture or clip there. Each picture or clip makes the question slower. See [Pictures and clips](../connections/decision-models.md#pictures-and-clips).
-5. Optional: set **Bypass the question after this many messages without a successful run**. After that many messages, the question is skipped, so a model that keeps answering "no" cannot silence the agent for good. Keywords and cadence still apply.
+5. Optional: set **Bypass the question after this many messages without a successful run**. After that many messages, the question is skipped, so a model that keeps answering "no" cannot stop the agent from ever running. Keywords and cadence still apply.
 
 Write the question as a statement about the latest message, such as `The latest message moves the scene to a new place.` A small model answered this more reliably than `Did the scene change?` See [Writing statements](../prompts/conditional-prompts.md#writing-statements).
 
@@ -194,13 +268,13 @@ How it runs:
 - **Scan Depth** sets the messages used by both keywords and the question.
 - Pre-generation and parallel agents use the chat before the reply. Post-processing agents also see the finished reply.
 - A timeout, an unavailable model or an invalid answer lets the agent run normally. The time limit depends on the model type and on whether the model has to think first. See [Time limits](../connections/decision-models.md#time-limits).
-- Imported agents with an activation question or decision statements show a notice linking to the Decision Models guide. Without a Decision model, the agent runs whenever keywords and **Trigger Cadence** allow, and prompt statements read as no.
+- Imported agents with an activation question or decision statements show a notice linking to the Decision Models guide. Without a Decision model, the agent runs whenever keywords and **Trigger Cadence** allow, and decision statements in prompts are treated as "no".
 
 Activation questions work the same way for downloadable agents, except the ones listed in [Activation Keywords and questions](built-in-agents.md#activation-keywords-and-questions). The built-in Illustrator also has its own fixed checks for new places and weather, see [Decision model checks](../media/scene-backgrounds.md#check-every-reply-with-a-decision-model).
 
 ## Decision statements in the agent's prompt
 
-An activation question decides whether the agent runs. A decision statement in the **Prompt Template** decides what a running agent is told. The syntax is in [Conditional Prompts](../prompts/conditional-prompts.md#asking-the-decision-model):
+An activation question decides whether the agent runs. A decision statement in the **Prompt Template** controls which instructions a running agent receives. The syntax is in [Conditional Prompts](../prompts/conditional-prompts.md#asking-the-decision-model):
 
 ```text
 {{#if decision:"In the latest message, the characters move to a different location"}}
@@ -214,8 +288,8 @@ Use them to send a smaller prompt on quiet turns. A tracker can update the locat
 
 - Pre-generation and parallel agents read the chat before the reply and share answers with the main prompt. Post-processing agents read the finished reply, and their statements are asked again with it.
 - Re-running an agent reuses successful answers still cached for the same turn, model and statements. See [Answer reuse](../prompts/conditional-prompts.md#answer-reuse).
-- In an agent prompt, `{{char}}` names every character in the chat, so in a group `{{char}} is angry` becomes "Kaelen, Alyssa is angry". Name the character, or write "a character".
-- With no answer, a statement reads as no. Make the `{{else}}` branch sensible, because many users have no Decision model.
+- In an agent prompt, `{{char}}` is replaced with the names of all characters in the chat, so in a group `{{char}} is angry` becomes "Kaelen, Alyssa is angry". Name the character, or write "a character".
+- With no answer, a statement is treated as "no". Make the `{{else}}` branch sensible, because many users have no Decision model.
 
 Agents installed from Marinara-Agents render prompts the same way.
 

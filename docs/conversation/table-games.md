@@ -33,7 +33,7 @@ Other ways to start a game:
 
 - Type `/games` (or `/game` or `/play`) to pick from the installed games.
 - Say it in a normal message, such as "let's play uno", "start a game of chess" or "deal me into poker". The setup window opens and your message still sends, so a character can react to your invite. This happens only when that game is not already running.
-- A character can offer or accept a game on its own. Its reply then starts the game at once with the default rules and no setup window. If it is busy or declines, it says so in character.
+- A character can offer or accept a game on its own. The character's reply then starts the game at once with the default rules and no setup window. If the character is busy or declines, they say so in character.
 - A character can only do this when the game's **Commands** switch is on (see [Let characters start games](#let-characters-start-games-on-their-own)).
 
 ## UNO
@@ -54,7 +54,7 @@ The setup window is titled **Start UNO**.
 
 On the board:
 
-- Playable cards lift and the rest dim. Click a card to play it.
+- Playable cards are raised and the other cards are dimmed. Click a card to play it.
 - A wild card opens "Pick a color:". With **7-0 rule** on, a 7 opens "Swap hands with:".
 - Buttons appear as needed: **Draw**, **Pass**, **Call UNO!** and **Catch!**.
 - Playing your second-to-last card declares UNO for you.
@@ -117,7 +117,7 @@ Ending a game early deletes its state and records no winner.
 
 ## Let characters start games on their own
 
-Open **Chat settings → Agents → Commands**, or use the **Automation** step when you create the chat. The master **Commands** switch gates all character-run actions, including table games, selfies and calls. With it off, characters start nothing on their own.
+Open **Chat settings → Agents → Commands**, or use the **Automation** step when you create the chat. The master **Commands** switch controls all character-run actions, including table games, selfies and calls. With it off, characters start nothing on their own.
 
 Each installed game has its own switch, on unless you turn it off: **UNO**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** and **Rock-Paper-Scissors**. Other game packages, such as Blackjack or Wordle, get a switch named after the game. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use).
 

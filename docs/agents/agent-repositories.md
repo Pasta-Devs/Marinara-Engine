@@ -1,6 +1,6 @@
 # Agent Repositories and External Extensions
 
-Marinara installs its official agents from a catalog it trusts. This guide covers the other sources: agent files from other people, GitHub repositories of agents and Game Mode rulesets, and third-party extensions. Each one is locked until you open it on purpose, because it runs prompts or code that nobody checked.
+Marinara installs its official agents from a catalog it trusts. This guide covers the other sources: agent files from other people, GitHub repositories of agents and Game Mode rulesets, and third-party extensions. All of them are turned off until you allow them, because they run prompts or code that nobody has checked.
 
 ## How installed agent packages are kept
 
@@ -30,7 +30,7 @@ Sync is manual. Marinara never clones or polls repositories in the background. A
 
 ### What a repository can hold
 
-A repository publishes agents, Game Mode rulesets or both. At the root:
+A repository can contain agents, Game Mode rulesets or both. At the root:
 
 - `agents.json` is an array in the downloadable agent format:
 
@@ -50,11 +50,11 @@ A repository publishes agents, Game Mode rulesets or both. At the root:
 
 - `rulesets` holds one ruleset per `.json` file, up to 32 files of 512 KB. Only files directly inside it are read. The preview lists each ruleset's name, version and coverage. A ruleset's Game Master text goes to the model in every game that uses it, so install only from people you trust.
 
-Imported rulesets are named after the repository owner, such as `alice/my-5e`, so they never take an official name. Every version is kept, and a game plays on the exact version it started with. If the same version arrives with different contents, Marinara keeps the installed one and tells you to ask the author to raise the version number. A file Marinara cannot read is listed with the reason and skipped.
+Imported rulesets are named after the repository owner, such as `alice/my-5e`, so they never take an official name. Every version is kept, and a game keeps using the exact version it started with. If the same version arrives with different contents, Marinara keeps the installed one and tells you to ask the author to raise the version number. A file Marinara cannot read is listed with the reason and skipped.
 
 ### What a sync changes
 
-On sync, remote prompt, settings and tool values replace the repository-managed values shown in the preview. Your account and artwork choices stay local. If an agent disappears upstream, it stays as a normal local agent and loses only its repository link. Removing a source works the same way, and its rulesets stay installed.
+On sync, remote prompt, settings and tool values replace the repository-managed values shown in the preview. Your account and artwork choices stay local. If an agent is removed from the repository, your copy stays as a normal local agent and loses only its link to the repository. Removing a source does the same to its agents, and its rulesets stay installed.
 
 ## Let an agent read its own last output
 

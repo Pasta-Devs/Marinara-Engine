@@ -18,7 +18,7 @@ Write a reply of normal length.
 {{/if}}
 ```
 
-A block can sit on one line or on several, and you can nest blocks.
+You can write a block on one line or on several, and you can nest blocks.
 
 ## Operators
 
@@ -142,7 +142,7 @@ Before you start: choose a Decision model under **Decision model** in the **Conn
 
 It can answer yes or no (`decision:`) or pick one of several answers (`decision_choice:`), and a built-in model that reads pictures can also look at the chat's pictures and clips. For the kinds of answers with more examples, see [What a decision model can answer](../connections/decision-models.md#what-a-decision-model-can-answer).
 
-Ideas: describe a new place only when the scene moved, load combat pacing rules only during a fight, hold back escalation in a slow-burn preset, or make only the addressed character answer directly in a group block.
+Ideas: describe a new place only when the scene moved, load combat pacing rules only during a fight, keep a slow-burn preset from escalating too fast, or make only the addressed character answer directly in a group block.
 
 ### Yes or no: `decision:`
 
@@ -183,12 +183,12 @@ Keep combat pacing rules in effect.
 ```
 
 - `sticky:N`: after a yes, the statement stays yes for N turns without being asked.
-- `cooldown:N`: starts when sticky ends, or right after the yes. For N turns the statement reads as no and is not asked.
-- A turn is each new message the Decision model reads. A regeneration or swipe of the same message is the same turn, so rerolling never runs a timer down.
-- A held statement is not asked and does not count toward **Decision statements per turn**.
-- For `decision_choice:`, sticky keeps the chosen option, and cooldown reads every comparison as no.
+- `cooldown:N`: starts when sticky ends, or right after the yes. For N turns the statement counts as no and is not asked.
+- A turn is each new message the Decision model reads. A regeneration or swipe of the same message is the same turn, so rerolling does not count down a timer.
+- While sticky or cooldown applies, the statement is not asked and does not count toward **Decision statements per turn**.
+- For `decision_choice:`, sticky keeps the chosen option, and during cooldown every comparison is false.
 - A statement written in several places uses the longest sticky and cooldown.
-- Peek Prompt shows the held answer and never moves a timer on.
+- Peek Prompt shows the stored answer and does not advance any timer.
 
 For a lorebook entry activated by its **Decision** field, use the entry's own **Sticky** and **Cooldown** instead.
 
@@ -228,9 +228,9 @@ Describe the new weather in a sentence.
 {{/if}}
 ```
 
-- It is asked the first turn it is reached, then 3 turns later, and so on. Between checks it reads as no, is not asked, and does not count toward **Decision statements per turn**.
+- It is asked the first turn it is reached, then 3 turns later, and so on. Between checks it counts as no, is not asked, and does not count toward **Decision statements per turn**.
 - A regeneration or swipe does not advance the schedule.
-- Sticky and cooldown still hold an answer. `every:` only decides when an unheld statement is asked.
+- Sticky and cooldown still apply. `every:` only decides when to ask a statement that sticky or cooldown is not already answering.
 - A statement written in several places uses the smallest `every:`.
 
 ### Priority
@@ -243,13 +243,13 @@ When a prompt plan has more statements than the **Decision statements per turn**
 ```
 
 - High statements are asked first and low statements last. Within one priority, the order in the prompt decides.
-- Statements past the limit read as no, lowest priority first, and Peek Prompt lists them.
+- Statements past the limit count as no, starting with the lowest priority, and Peek Prompt lists them.
 - A statement written in several places uses the highest priority.
 - The prompt's own statements (preset, cards, persona, author's notes) are planned first. Lorebook statements use the slots that are left, whatever their priority.
 
 ### Pictures and clips
 
-A built-in decision model that reads pictures (Liquid d1, Valen, Winnow) can also look at the chat's pictures and clips. It only does when the statement asks: `pictures:N` sends the newest N pictures (up to 3), and `clips:1` sends the newest clip (Valen's full release only). Without them, only the text is sent.
+A built-in decision model that reads pictures (Liquid d1, Valen, Winnow) can also look at the chat's pictures and clips. It only does this when the statement asks for it: `pictures:N` sends the newest N pictures (up to 3), and `clips:1` sends the newest clip (Valen's full release only). Without them, only the text is sent.
 
 ```text
 {{#if decision:"The picture shows the character at the beach" pictures:1}}...{{/if}}
@@ -257,8 +257,8 @@ A built-in decision model that reads pictures (Liquid d1, Valen, Winnow) can als
 ```
 
 - Pictures are uploads, gallery selfies and illustrations; clips are generated scene videos. Each is scaled down first.
-- Each picture or clip makes the statement slower. The model's details show how long one takes on your computer once it has run there.
-- `media_within:N` asks the statement only when one of the newest N messages has a picture (or a clip, with `clips:`). On other turns it reads as no and is not asked.
+- Each picture or clip makes the statement slower. After the model has run on your computer, its details show how long one picture or clip takes there.
+- `media_within:N` asks the statement only when one of the newest N messages has a picture (or a clip, with `clips:`). On other turns it counts as no and is not asked.
 - Statements that ask for the same pictures share one request. A model that reads only text, or a hosted Decision connection, is never sent any.
 
 You can combine all modifiers in any order: `decision:"..." priority:high sticky:3 cooldown:5 every:2`.
@@ -299,7 +299,7 @@ To test your wording:
 
 Agent activation questions and Smart response order are separate from this setting.
 
-Only statements a stage can use enter its plan: enabled preset sections and groups, selected variable options and content from activated lorebook entries. A fixed condition can rule a statement out, such as `{{#if char == "Dottore" && decision:"..."}}` while the character is Mira. A variable condition does not, because variables can change while the prompt is built. Statements held by sticky, cooldown or `every:` take no slot. Statements left out read as no.
+Only statements a stage can use enter its plan: enabled preset sections and groups, selected variable options and content from activated lorebook entries. A fixed condition can rule a statement out, such as `{{#if char == "Dottore" && decision:"..."}}` while the character is Mira. A variable condition does not, because variables can change while the prompt is built. Statements that sticky, cooldown or `every:` keep from being asked don't use a slot. Statements left out count as no.
 
 #### Requests and time
 
@@ -323,11 +323,11 @@ Likely causes, in order:
 
 1. No Decision model is set. Every decision condition is false. The editor shows a warning under any field that uses one.
 2. The Decision model is not answering: a bad key, no credits or a rate limit on a hosted connection, a local model that is stopped or too slow, or an installed decision model that did not start. See the [Decision Models troubleshooting](../connections/decision-models.md#troubleshooting).
-3. It is a reasoning model that holds off before the reply.
+3. It is a reasoning model, which by default does not answer checks that run before the reply.
 4. Too many statements in the planning stage, past the allowance.
 5. It answers, but below its threshold. This is usually the wording.
 
-Check what **Test** reports, and use **Peek prompt** to see the branches that were sent. It lists statements with no answer yet, which read as no. With the log level on debug, each statement, its answer and whether it read as yes are logged. See [Logging levels](../CONFIGURATION.md#logging-levels). The fix is rarely in the preset. It is usually the wording, or a branch that carries something the prompt cannot do without.
+Check what **Test** reports, and use **Peek prompt** to see the branches that were sent. It lists statements with no answer yet, which count as no. With the log level on debug, each statement, its answer and whether it counted as yes are logged. See [Logging levels](../CONFIGURATION.md#logging-levels). The preset's structure is rarely the problem. The usual cause is the statement's wording, or a branch that contains text the prompt needs every time.
 
 ## Related guides
 

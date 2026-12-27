@@ -31,9 +31,12 @@ import { fetchAvatarModel, useAvatarModelList } from "../../../hooks/use-avatar-
 import { spriteKeys, type SpriteInfo } from "../../../hooks/use-characters";
 import { useMatchMedia } from "../../../hooks/use-match-media";
 import { useReducedAmbientEffects } from "../../../hooks/use-reduced-ambient-effects";
+import { useChatCovered, useEffectsPaused, useOnScreen } from "../../../hooks/use-scene-pause";
 import { useTTSConfig } from "../../../hooks/use-tts";
 import { api } from "../../../lib/api-client";
+import { isOnDeviceModelWriting, useChatStore } from "../../../stores/chat.store";
 import {
+  AVATAR_RENDER_BUDGET,
   avatarModelKeys,
   type AvatarDirector,
   type AvatarFraming,
@@ -47,6 +50,7 @@ import {
   applyAvatarFeatures,
   avatarDrawDue,
   avatarsUnderLoad,
+  noticeAvatarTalking,
   ownerKey,
   recordAvatarDrawCost,
   resolveAvatarImage,
@@ -56,7 +60,6 @@ import {
   type StageAvatar,
   type StageAvatarSummary,
 } from "./avatar-stage-logic";
-import { useAvatarEffectsPaused, useChatCovered, useOnScreen } from "./use-avatar-pause";
 import { useAvatarRenderer } from "./use-avatar-renderer";
 
 /** Where avatars stand, matching the chat's saved sprite layout. */
@@ -149,7 +152,7 @@ export function AvatarStage({
   const { t } = useTranslation();
   const phone = useMatchMedia(AVATAR_PHONE_QUERY);
   const reducedMotion = useReducedAmbientEffects();
-  const effectsPaused = useAvatarEffectsPaused();
+  const effectsPaused = useEffectsPaused();
   const stageRef = useRef<HTMLDivElement>(null);
 
   const { data: summaries } = useAvatarModelList(participants.length > 0 && enabledAgentIds.length > 0);
@@ -264,12 +267,19 @@ export function AvatarStage({
     const tick = (now: number) => {
       frameRequest = requestAnimationFrame(tick);
       let drew = false;
+      const modelWriting = isOnDeviceModelWriting(useChatStore.getState());
+      if (modelWriting) {
+        for (const [ownerId, clock] of clocks) {
+          const isTalking = () => director.frame(ownerId, now).state === "talking";
+          noticeAvatarTalking(clock, now, { phone, underLoad }, isTalking);
+        }
+      }
       for (const [ownerId, slot] of slots) {
         let clock = clocks.get(ownerId);
         if (!clock) clocks.set(ownerId, (clock = { lastDrawMs: loopStarted, talking: false, costMs: 0 }));
-        if (!avatarDrawDue(clock, now, { phone, underLoad })) continue;
+        if (!avatarDrawDue(clock, now, { phone, underLoad, modelWriting })) continue;
         const started = performance.now();
-        const dtMs = Math.min(now - clock.lastDrawMs, 250);
+        const dtMs = Math.min(now - clock.lastDrawMs, AVATAR_RENDER_BUDGET.maxFrameGapMs);
         clock.lastDrawMs = now;
         const frame = applyAvatarFeatures(director.frame(ownerId, now), slot.features, reducedMotion);
         clock.talking = frame.state === "talking";

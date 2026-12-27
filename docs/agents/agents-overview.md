@@ -1,6 +1,6 @@
 # Agents: AI Helpers for Your Chats
 
-Agents are small AI helpers that run around your main chat reply. One tracks the time and weather, another picks a character expression, another draws an image for an important moment. This guide shows how to install agents, turn them on for a chat, and check that they ran.
+Agents are small AI helpers that run before, during or after your main chat reply. One tracks the time and weather, another picks a character expression, another draws an image for an important moment. This guide shows how to install agents, turn them on for a chat, and check that they ran.
 
 ## What agents are
 
@@ -35,7 +35,7 @@ These controls are in the same **Agents** section. An agent's settings card, suc
 Options inside **Trackers control**:
 
 - **Attach chat summaries**: off by default. Adds saved chat summaries to agent requests, including retries. It does not remove summaries from the main reply or stop summary generation. Agents with full main-prompt access can still read summaries there.
-- **Attach lorebooks to trackers**: tracker agents also get the lorebook entries used for the main reply. Shows once the chat has a tracker agent.
+- **Attach lorebooks to trackers**: tracker agents also get the lorebook entries used for the main reply. This option appears once the chat has a tracker agent.
 - **Individual tracker schedule**: stops a tracker from running after every reply. You run it by hand from the HUD (the on-screen status overlay in Roleplay).
 
 ### Give one agent a reference lorebook
@@ -56,14 +56,27 @@ Each agent runs at one point around your reply, called its **Pipeline Phase**. E
 | **Parallel** | At the same time as the reply. It cannot change the reply. | Live audience reactions |
 | **Post-Processing** | After the reply. It can read the reply, and rewrite agents can edit it. | Most trackers, prose cleanup, images |
 
-When you retry an agent on an earlier reply, the engine works backwards from the saved [chat variables](../prompts/macros.md#chat-variables) using the changes recorded with each reply. A manual edit in Chat Settings can still appear in the retry because it has no reply history.
+When you retry an agent on an earlier reply, the engine works backwards from the saved [chat variables](../prompts/macros.md#chat-variables) using the changes recorded with each reply. A manual edit in Chat settings has no recorded reply history, so the retry can still include it.
 
 ## Tell whether an agent ran
 
 - Tracker agents write into the HUD and tracker panels. If the time, location, mood or stats changed, a tracker ran.
-- **Agent activity** in **Chat settings** lists short notes from agents. Its icon spins while they work and shows a dot when one fails. See [Agent activity](../roleplay/getting-started.md#agent-activity).
-- **Prose Guardian** and **Continuity Checker** change the reply text. A cleaned-up or corrected reply means they ran.
+- **Agent activity** in **Chat settings** lists short notes from agents. The **Agent activity** icon spins while agents work and shows a dot when an agent fails. See [Agent activity](../roleplay/getting-started.md#agent-activity).
+- **Prose Guardian** and **Continuity Checker** change the reply text. If the reply was cleaned up or corrected, they ran.
 - For a full trace, turn on **Debug mode** in **Settings → Advanced → Troubleshooting**. It logs each agent's prompt and response to the server console, and agent debug entries also appear in the browser console. Cached prompt injections show in the **Injections** tab of **Agent activity**.
+
+### Read what an agent thought
+
+Some models think before they answer. Their thoughts show why an agent decided what it did, which helps when you tune its prompt or pick a model for it.
+
+1. Turn on **Debug mode** in **Settings → Advanced → Troubleshooting**.
+2. Send a message, or re-run the agent.
+3. Open the **Injections** tab of **Agent activity**.
+4. Under **Agent thoughts**, click an agent. When it made several calls, each call has its own label.
+
+If the list says an agent sent no thoughts, its model did not think or did not share its thoughts. Most agents think only when the account they use has a **Reasoning Effort** level. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
+
+Marinara shows the last 20,000 characters of each call's thoughts and does not save them with the chat. The thoughts are cleared when the next reply starts, when you use **Clear all**, when you open another chat and when you reload the page. The server console shows them too.
 
 ## See which model each agent uses
 
@@ -83,7 +96,7 @@ When an agent's model fails and its **If it fails** model takes over, a notice n
 
 Each agent adds its own instructions and often its own model call. Marinara groups agents that share a connection into one call when it can.
 
-A readout above the agent list estimates the extra tokens and calls per turn. Tap the help icon beside it for details. It turns amber with a warning icon when the load is heavy. The real cost is higher, because chat history and character details go with every call.
+A readout above the agent list estimates the extra tokens and calls per turn. Tap the help icon beside it for details. It turns amber with a warning icon when the load is heavy. The real cost is higher than the estimate, because every call also sends chat history and character details.
 
 If you see the warning, remove agents you do not need or move some to a cheaper or local connection. A **Reasoning effort** saved on a connection also applies to the agents that use it. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
 

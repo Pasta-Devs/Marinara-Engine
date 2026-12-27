@@ -13,6 +13,9 @@ import {
   type LocalNotificationPermission,
   type NativeNotificationPermission,
 } from "../../../lib/local-notifications";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
+import { isInPhoneApp } from "../../../lib/phone-app";
+import { hasSetting } from "../../../lib/settings-registry";
 import { playNotificationPing, setCustomNotificationSoundUrl } from "../../../lib/notification-sound";
 import {
   describeCustomSoundError,
@@ -196,6 +199,37 @@ export function ConversationSoundSetting() {
   const [nativePermission, setNativePermission] = useState<NativeNotificationPermission>(() =>
     getNativeNotificationPermission(),
   );
+  const inPhoneApp = isInPhoneApp();
+  const hasBrowserSwitches = hasSetting("browser-background-notifications");
+  // The app switches are the phone app's own on either phone, and the Termux app's everywhere else.
+  const native = inPhoneApp
+    ? {
+        label: localizeUi("settings.notifications.thisApp"),
+        automaticOn: localizeUi("settings.notifications.thisApp.autonomousEnabled"),
+        completionOn: localizeUi("settings.notifications.thisApp.generationEnabled"),
+        unavailable: localizeUi("settings.notifications.thisApp.updateRequired"),
+        refused: localizeUi("settings.notifications.thisApp.blocked"),
+        failed: localizeUi("settings.notifications.thisApp.askFailed"),
+      }
+    : {
+        label: localizeUi("settings.notifications.mobileApp"),
+        automaticOn: localizeUi("settings.notifications.androidAutonomousEnabled"),
+        completionOn: localizeUi("settings.notifications.androidGenerationEnabled"),
+        unavailable: localizeUi("ui.panels.conversationsoundsetting.mobileNotificationsRequireTheMarinaraAndroidApp"),
+        refused: localizeUi("ui.panels.conversationsoundsetting.androidNotificationPermissionWasNotGranted"),
+        failed: localizeUi("ui.panels.conversationsoundsetting.androidNotificationPermissionCouldNotBeRequested"),
+      };
+  const nativeHelp = !inPhoneApp
+    ? nativeNotificationsAvailable
+      ? localizeUi("ui.panels.conversationsoundsetting.usesNativeAndroidNotificationsFromTheInstalledMarinaraApp")
+      : localizeUi("ui.panels.conversationsoundsetting.availableInTheUpdatedMarinaraAndroidApkBrowserAnd")
+    : !nativeNotificationsAvailable
+      ? native.unavailable
+      : nativePermission === "denied"
+        ? native.refused
+        : RUNS_ON_PHONE
+          ? localizeUi("settings.notifications.thisApp.help")
+          : localizeUi("settings.notifications.thisApp.helpOtherDevice");
   const browserNotificationHelp =
     browserPermission === "insecure"
       ? "Browser notifications require HTTPS or localhost."
@@ -288,15 +322,11 @@ export function ConversationSoundSetting() {
           return;
         }
         setPreference(false);
-        toast.error(
-          permission === "unsupported"
-            ? localizeUi("ui.panels.conversationsoundsetting.mobileNotificationsRequireTheMarinaraAndroidApp")
-            : localizeUi("ui.panels.conversationsoundsetting.androidNotificationPermissionWasNotGranted"),
-        );
+        toast.error(permission === "unsupported" ? native.unavailable : native.refused);
       })
       .catch(() => {
         setPreference(false);
-        toast.error(localizeUi("ui.panels.conversationsoundsetting.androidNotificationPermissionCouldNotBeRequested"));
+        toast.error(native.failed);
       });
   };
 
@@ -352,36 +382,30 @@ export function ConversationSoundSetting() {
           )}
         />
       </div>
-      <ToggleSetting
-        anchorId="settings-control-browser-background-notifications"
-        label={localizeUi("settings.notifications.browser")}
-        checked={conversationBrowserNotifications && browserPermission === "granted"}
-        onChange={(enabled) =>
-          handleBrowserNotificationToggle(
-            enabled,
-            setConversationBrowserNotifications,
-            "Browser notifications enabled for autonomous messages.",
-          )
-        }
-        help={browserNotificationHelp}
-      />
+      {hasBrowserSwitches && (
+        <ToggleSetting
+          anchorId="settings-control-browser-background-notifications"
+          label={localizeUi("settings.notifications.browser")}
+          checked={conversationBrowserNotifications && browserPermission === "granted"}
+          onChange={(enabled) =>
+            handleBrowserNotificationToggle(
+              enabled,
+              setConversationBrowserNotifications,
+              "Browser notifications enabled for autonomous messages.",
+            )
+          }
+          help={browserNotificationHelp}
+        />
+      )}
       <ToggleSetting
         anchorId="settings-control-mobile-background-notifications"
-        label={localizeUi("settings.notifications.mobileApp")}
+        label={native.label}
         checked={conversationMobileNotifications && nativePermission === "granted"}
         onChange={(enabled) =>
-          handleMobileNotificationToggle(
-            enabled,
-            setConversationMobileNotifications,
-            "Mobile notifications enabled for autonomous messages.",
-          )
+          handleMobileNotificationToggle(enabled, setConversationMobileNotifications, native.automaticOn)
         }
         disabled={!nativeNotificationsAvailable}
-        help={
-          nativeNotificationsAvailable
-            ? localizeUi("ui.panels.conversationsoundsetting.usesNativeAndroidNotificationsFromTheInstalledMarinaraApp")
-            : localizeUi("ui.panels.conversationsoundsetting.availableInTheUpdatedMarinaraAndroidApkBrowserAnd")
-        }
+        help={nativeHelp}
       />
       <div className="mt-1 flex items-center gap-1.5">
         <BellRing size="0.75rem" className="text-[var(--muted-foreground)]" />
@@ -392,44 +416,40 @@ export function ConversationSoundSetting() {
           )}
         />
       </div>
-      <ToggleSetting
-        anchorId="settings-control-browser-generation-notifications"
-        label={localizeUi("settings.notifications.browser")}
-        checked={generationBrowserNotifications && browserPermission === "granted"}
-        onChange={(enabled) =>
-          handleBrowserNotificationToggle(
-            enabled,
-            setGenerationBrowserNotifications,
-            "Browser notifications enabled for generation completions.",
-          )
-        }
-        help={browserNotificationHelp}
-      />
+      {hasBrowserSwitches && (
+        <ToggleSetting
+          anchorId="settings-control-browser-generation-notifications"
+          label={localizeUi("settings.notifications.browser")}
+          checked={generationBrowserNotifications && browserPermission === "granted"}
+          onChange={(enabled) =>
+            handleBrowserNotificationToggle(
+              enabled,
+              setGenerationBrowserNotifications,
+              "Browser notifications enabled for generation completions.",
+            )
+          }
+          help={browserNotificationHelp}
+        />
+      )}
       <ToggleSetting
         anchorId="settings-control-mobile-generation-notifications"
-        label={localizeUi("settings.notifications.mobileApp")}
+        label={native.label}
         checked={generationMobileNotifications && nativePermission === "granted"}
         onChange={(enabled) =>
-          handleMobileNotificationToggle(
-            enabled,
-            setGenerationMobileNotifications,
-            "Mobile notifications enabled for generation completions.",
-          )
+          handleMobileNotificationToggle(enabled, setGenerationMobileNotifications, native.completionOn)
         }
         disabled={!nativeNotificationsAvailable}
-        help={
-          nativeNotificationsAvailable
-            ? localizeUi("ui.panels.conversationsoundsetting.usesNativeAndroidNotificationsFromTheInstalledMarinaraApp")
-            : localizeUi("ui.panels.conversationsoundsetting.availableInTheUpdatedMarinaraAndroidApkBrowserAnd")
-        }
+        help={nativeHelp}
       />
-      <ToggleSetting
-        anchorId="settings-control-notifications-when-focused"
-        label={localizeUi("settings.notifications.showWhenFocused")}
-        checked={notificationsWhenFocused}
-        onChange={setNotificationsWhenFocused}
-        help={localizeUi("settings.notifications.showWhenFocused.help")}
-      />
+      {hasSetting("notifications-when-focused") && (
+        <ToggleSetting
+          anchorId="settings-control-notifications-when-focused"
+          label={localizeUi("settings.notifications.showWhenFocused")}
+          checked={notificationsWhenFocused}
+          onChange={setNotificationsWhenFocused}
+          help={localizeUi("settings.notifications.showWhenFocused.help")}
+        />
+      )}
     </div>
   );
 }

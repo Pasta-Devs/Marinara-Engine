@@ -32,7 +32,7 @@ If it did not work: check that the lorebook is active in the chat (see below), t
 
 ## Make a lorebook active in a chat
 
-A lorebook feeds the AI only when it is active in the open chat. There are three ways.
+The AI receives a lorebook's entries only when the lorebook is active in the open chat. There are three ways.
 
 | Way | Where you set it | Active in |
 | --- | --- | --- |
@@ -70,14 +70,14 @@ The **Semantic search (embeddings)** panel below the switches is covered in [Sem
 
 ## Give a lorebook a picture
 
-The picture shows on the **Lorebooks** page (the table and the gallery tiles) and in the lorebook pickers.
+The picture appears on the **Lorebooks** page (the table and the gallery tiles) and in the lorebook pickers.
 
 1. Open the lorebook and click **Book settings**. **Picture** sits beside **Name** and **Category** (under them in a narrow window).
 2. Click **Upload** (or **Replace**) and pick a file, or click **Generate with AI** to create a cover with your image generation connection. **Generate with AI** shows once you set one up.
 3. Click **Adjust crop** (or the small picture). Drag the square on the picture to choose the part that shows, and drag its corners to resize it.
 4. Click **Save**.
 
-A new picture starts uncropped. To take the picture off, open **Adjust crop** and click **Remove**.
+A new picture starts uncropped. To remove the picture, open **Adjust crop** and click **Remove**.
 
 In the classic layout, the picture is the **Image** section at the top of the lorebook's **Overview** tab, with the same buttons.
 
@@ -126,11 +126,11 @@ A category is a label for your library. It does not change when the lorebook act
 
 ## Save a lorebook set
 
-A lorebook set is a named group of lorebooks that you use together, such as the lorebooks for one setting. You pick the whole group at once instead of each lorebook. A set points to your lorebooks and does not copy them.
+A lorebook set is a named group of lorebooks that you use together, such as the lorebooks for one setting. You pick the whole group at once instead of each lorebook. A set refers to your lorebooks and does not copy them.
 
 1. On the **Lorebooks** page, click **Sets** (beside **Books**), then **New set**. In the classic **Lorebooks** panel, click **New set**; the new set opens under **Lorebook Sets**.
 2. Type a name in **Set name**.
-3. Click **Choose lorebooks** and tick the lorebooks for the set. Each change saves by itself.
+3. Click **Choose lorebooks** and tick the lorebooks for the set. Each change saves automatically.
 
 To edit a set later, click it under **Lorebook Sets**. Its **Delete set** button removes the set, and its lorebooks stay in your library. A lorebook you delete leaves every set.
 

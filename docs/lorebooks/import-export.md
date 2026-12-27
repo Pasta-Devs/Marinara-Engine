@@ -1,6 +1,6 @@
 # Importing and Exporting Lorebooks
 
-Import lorebooks to bring in world facts from files, and export them to share or back them up. This guide covers single files, many files at once, and the four export formats. A lorebook is a set of keyword-triggered notes that Marinara adds to the prompt when a matching word comes up. Other tools call this feature World Info.
+Import lorebooks to add world facts from files, and export them to share or back them up. This guide covers single files, many files at once, and the four export formats. A lorebook is a set of keyword-triggered notes that Marinara adds to the prompt when a matching word comes up. Other tools call this feature World Info.
 
 ## What you can import
 
@@ -17,7 +17,7 @@ Marinara detects the file type for you, and you need no account or API key.
 1. Open **Library → Lorebooks**.
 2. Click **Import** at the top, between **Browse online** and **New lorebook**.
 3. The **Import lorebook** strip at the top of the page shows the import options and results. Set the options if you want, then click **Browse…** and pick your `.json` files. On a computer you can also drop files on the box that says **Drop files here**. (In the classic layout the box says **Drop one or more lorebook files here or click to browse**.) You can pick several at once, and mix Marinara and World Info files.
-4. Wait for the results. Each file shows a green check with **Imported lorebook**, or a red mark with an error. With several files, a summary line shows how many succeeded and failed.
+4. Wait until the window closes by itself. A message names the lorebook, or says how many were imported. The new lorebooks are in the **Lorebooks** panel.
 5. Click **Close**. The new lorebooks are on the **Lorebooks** page.
 
 Marinara keeps the file's own date as the created date.

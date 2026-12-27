@@ -126,6 +126,7 @@ import {
 import { applyGameDiceMarkers, formatGameDiceModifier, formatGameDiceRolls } from "../../lib/game-dice-markers";
 import type { CharacterMap, PersonaInfo } from "../chat/chat-area.types";
 import { MESSAGE_SELECTION_SURFACE_CLASS } from "../chat/message-selection-styles";
+import { PendingTypingDots } from "../chat/PendingTypingDots";
 import { HISTORY_PAGER_BUTTON_CLASS } from "../chat/TranscriptWindowControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { formatNarration } from "./game-narration-format";
@@ -361,8 +362,8 @@ function GameGenerationStatus() {
   const elapsed = `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, "0")}`;
 
   return (
-    <div className="mt-2 flex items-center gap-1 text-xs text-[var(--foreground)]/50">
-      <span className="animate-pulse">●</span>
+    <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--foreground)]/50">
+      <PendingTypingDots small dotClassName="bg-[var(--foreground)]" />
       <span>
         {narrationSaved
           ? localizeUi("ui.game.gamenarration.preparingScene")
@@ -5580,7 +5581,7 @@ export function GameNarration({
   return (
     <div
       className={cn(
-        "relative flex min-h-0 flex-1 items-end px-3 pb-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] pt-[max(5rem,var(--game-top-float-reserve,0px))] md:pt-[max(6rem,var(--game-top-float-reserve,0px))] sm:px-6 md:pb-4",
+        "relative flex min-h-0 flex-1 items-end px-3 pb-[max(0.75rem,var(--mari-bottom-clearance))] pt-[max(5rem,var(--game-top-float-reserve,0px))] md:pt-[max(6rem,var(--game-top-float-reserve,0px))] sm:px-6 md:pb-4",
         passThrough && "pointer-events-none",
       )}
     >

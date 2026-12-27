@@ -24,6 +24,7 @@ export const backupKeys = {
   all: ["backups"] as const,
   automatic: () => [...backupKeys.all, "automatic"] as const,
   importProfileUndo: () => [...backupKeys.all, "import-profile-undo"] as const,
+  exportProfile: () => [...backupKeys.all, "export-profile"] as const,
 };
 
 /**

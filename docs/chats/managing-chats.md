@@ -158,7 +158,7 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 
 ### Applying a chat setup to several chats
 
-On the Conversation and Roleplay tabs, **Chat setup** applies a [chat setup](settings-profiles.md) to every selected chat. Pick **Default** to put them back on the default settings, which turns autonomous messages off. Cross-chat awareness is on by default, so Default leaves it on. To turn both off in many chats at once, save a chat setup with both off and apply that one.
+On the Conversation and Roleplay tabs, **Chat setup** applies a [chat setup](settings-profiles.md) to every selected chat. Pick **Default** to put them back on the default settings, which turns autonomous messages off. Cross-chat awareness is on by default, so applying **Default** leaves it on. To turn both off in many chats at once, save a chat setup with both off and apply that one.
 
 1. Select the chats, then click **Chat setup**.
 2. Pick a chat setup from the list.

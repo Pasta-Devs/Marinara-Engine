@@ -35,7 +35,7 @@ Change these later in **Chat settings → Autonomous messaging**. If characters 
 
 ## Choose which Commands a character can use
 
-Commands are actions the character decides to do by itself. You do not type them. After setup, open **Chat settings → Agents → Commands**. The master **Commands** switch gates all families: when it is off, no family works.
+Commands are actions the character decides to do by itself. You do not type them. After setup, open **Chat settings → Agents → Commands**. The master **Commands** switch controls all command families: when it is off, none of them work.
 
 Each family has its own switch. All start on except **Videos** and **Gallery Pictures**, which you must turn on yourself. Families that belong to an optional agent show only when you install that agent from **Library → Agents**.
 

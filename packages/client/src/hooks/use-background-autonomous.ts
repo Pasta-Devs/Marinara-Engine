@@ -5,18 +5,24 @@
 
 import { useEffect, useRef } from "react";
 import { normalizeAvatarCrop, type AvatarCrop, type Chat, type Message } from "@marinara-engine/shared";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, ApiError } from "../lib/api-client";
+import { api } from "../lib/api-client";
 import { shouldSuppressAutonomousMessages, toAutonomousPresenceStatus } from "../lib/user-status";
 import { generationStopId, useChatStore } from "../stores/chat.store";
 import { isChatOnScreen } from "../lib/chat-on-screen";
 import { useUIStore } from "../stores/ui.store";
 import { showLocalMessageNotification, showNativeMessageNotification } from "../lib/local-notifications";
 import { playConfiguredNotificationPing } from "../lib/notification-sound";
-import { captureChatMetadataVersion, chatKeys, chatListQuery, guardServerChatSnapshot } from "./use-chats";
+import { parseMeta, pollAutonomousCandidates, type RawChat } from "./autonomous-candidates";
+import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
 import { characterKeys } from "./use-characters";
-import { upsertPersistedMessages } from "./use-generate";
+import {
+  followGenerationModel,
+  getCachedGenerationConnectionId,
+  readMainFallback,
+  upsertPersistedMessages,
+} from "./use-generate";
 
 interface AutonomousCheckResult {
   shouldTrigger: boolean;
@@ -34,70 +40,10 @@ interface BusyDelayResult {
   activity: string;
 }
 
-interface RawChat {
-  id: string;
-  name: string;
-  mode?: string;
-  metadata?: string | Record<string, unknown>;
-}
-
 interface RawCharacter {
   id: string;
   data?: string | { name?: string };
   avatarPath?: string | null;
-}
-
-/**
- * Parse chat metadata safely from either a JSON string or an object.
- */
-function parseMeta(chat: RawChat): Record<string, unknown> {
-  const raw = chat.metadata;
-  if (!raw) return {};
-  return typeof raw === "string" ? JSON.parse(raw) : raw;
-}
-
-/**
- * Fetch the ids of chats eligible for background autonomous messaging.
- *
- * Prefers the lightweight server-filtered endpoint (#4704). Falls back to the
- * app's cached chat list with local filtering when the endpoint is missing or
- * returns an unexpected shape (an older server routes the path to GET /:id),
- * so a new client against an old server keeps working instead of going
- * silently dead. A definitive 404 latches the fallback for the session so we
- * don't pay a guaranteed-404 round-trip on every tick; transient errors keep
- * retrying, and a page reload after a server upgrade resets the latch.
- */
-let candidatesEndpointUnavailable = false;
-
-async function fetchAutonomousCandidates(qc: QueryClient): Promise<Array<{ id: string }>> {
-  if (!candidatesEndpointUnavailable) {
-    try {
-      const candidates = await api.get<Array<{ id: string }>>("/chats/autonomous-candidates");
-      if (Array.isArray(candidates) && candidates.every((entry) => entry && typeof entry.id === "string")) {
-        return candidates;
-      }
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
-        candidatesEndpointUnavailable = true;
-        console.debug(
-          "[background-autonomous] Server predates /chats/autonomous-candidates; using legacy chat-list polling",
-        );
-      }
-      // Fall through to the legacy path either way.
-    }
-  }
-  const allChats: RawChat[] = await qc.fetchQuery({ ...chatListQuery, retry: false });
-  return allChats.filter((chat) => {
-    if (chat.mode !== "conversation") return false;
-    try {
-      const meta = parseMeta(chat);
-      if (meta.internalAssistant === "professor-mari") return false;
-      if (meta.multiplayerSetup || meta.multiplayer) return false;
-      return !!meta.autonomousMessages;
-    } catch {
-      return false;
-    }
-  });
 }
 
 /**
@@ -137,7 +83,7 @@ export function useBackgroundAutonomousPolling() {
       // that would restart the timer.
       let candidateChats: Array<{ id: string }>;
       try {
-        candidateChats = await fetchAutonomousCandidates(qc);
+        candidateChats = await pollAutonomousCandidates(qc);
       } catch {
         schedulePoll();
         return;
@@ -228,6 +174,8 @@ export function useBackgroundAutonomousPolling() {
 
                 const abortController = new AbortController();
                 useChatStore.getState().setAbortController(chat.id, abortController);
+                const firstConnectionId = getCachedGenerationConnectionId(qc, { chatId: chat.id, connectionId: null });
+                followGenerationModel(qc, chat.id, firstConnectionId);
                 // Use streamEvents to drain the SSE — tokens aren't needed for background chats
                 try {
                   for await (const event of api.streamEvents(
@@ -249,6 +197,11 @@ export function useBackgroundAutonomousPolling() {
                     if (eventType === "error") {
                       streamFailed = true;
                       break;
+                    } else if (eventType === "fallback_used") {
+                      const fallback = readMainFallback(streamEvent.data);
+                      if (fallback && useChatStore.getState().abortControllers.get(chat.id) === abortController) {
+                        followGenerationModel(qc, chat.id, fallback.connectionId);
+                      }
                     } else if (eventType === "message_saved") {
                       const savedMessage = streamEvent.data as Message;
                       if (savedMessage?.id && savedMessage.chatId === chat.id) {

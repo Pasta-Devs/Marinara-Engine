@@ -60,6 +60,13 @@ export class ProfileJsonTooLargeError extends Error {
   }
 }
 
+/** A profile that its export format does not fit. `reply` is the answer the page gets, with a code it knows. */
+export class ProfileExportRefusedError extends Error {
+  constructor(public reply: { error: string; code: string; message: string } & Record<string, unknown>) {
+    super(reply.message);
+  }
+}
+
 export function normalizeProfileAssetPath(pathValue: unknown) {
   if (typeof pathValue !== "string" || !pathValue.trim()) return null;
   if (pathValue.includes("\0")) return null;

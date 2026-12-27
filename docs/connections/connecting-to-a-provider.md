@@ -159,7 +159,7 @@ If a test or a message fails, check these first:
 - A wrong or expired key. Click **⋯** on the connection, choose **Replace key**, and paste the key again. A connection without a key shows **Needs a key**.
 - A connection that is off. It shows **Off**. Click **⋯**, choose **Edit connection** and turn on **Use this connection**.
 - A key from another service. Each service needs its own key.
-- A blocked **Address**. Empty uses the service's own address.
+- A blocked **Address**. Leave the field empty to use the service's own address.
 
 For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 

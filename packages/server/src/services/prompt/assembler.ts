@@ -56,6 +56,7 @@ import {
   startsSummaryCacheSegment,
 } from "./merger.js";
 import type { SwipeOverride } from "../storage/lorebook-provenance.js";
+import type { ActiveEntriesRead } from "../storage/lorebooks.storage.js";
 import { injectAtDepth } from "../lorebook/prompt-injector.js";
 import { memoryRecallSlot, otherPublicFacesSlot, type PromptSlot } from "./prompt-slot.js";
 import {
@@ -257,6 +258,8 @@ export interface AssemblerInput {
   excludedLorebookSourceAgentIds?: string[];
   /** #9999: a regenerate's swipe override for every lorebook read (see SwipeOverride). */
   swipeOverride?: SwipeOverride;
+  /** The active entries this request has already read, for the lorebook scan. */
+  activeEntriesRead?: ActiveEntriesRead;
   /** When true, lorebook markers expand to empty content without scanning global or scoped lorebooks. */
   disableLorebooks?: boolean;
   /** Pre-computed embedding of chat context for semantic lorebook matching. */
@@ -808,6 +811,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     presetOutletNames,
     excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds ?? [],
     swipeOverride: input.swipeOverride,
+    activeEntriesRead: input.activeEntriesRead,
     disableLorebooks: input.disableLorebooks === true,
     chatEmbedding: input.chatEmbedding ?? null,
     semanticEmbeddingsByLorebookId: input.semanticEmbeddingsByLorebookId,

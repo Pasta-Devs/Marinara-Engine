@@ -29,17 +29,17 @@ You can also pick the character when you start a chat. See [Roleplay Mode: Getti
 
 The Character Editor opens as a page in its own tab. The path at the top reads **Library › Characters ›** and the character's name; click **Characters** to go back to your library.
 
-The top of the page holds the parts you use most:
+The top of the page contains the controls you use most:
 
 - **Chat**. See [Start a chat with your character](#start-a-chat-with-your-character).
 - **Save**. It reads **Saved** when there is nothing to save, and **Unsaved changes** with a **Save** button after you change something. While it works, it reads **Uploading…** (an avatar is uploading), **Embedding…** (a lorebook is being added to the card) or **Saving…**. <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) saves too. **Save** keeps the card's version number.
 - **Save version**. The arrow beside **Save** opens a short menu with **Save** and **Save version**. **Save version** shows the next number, such as `Save version (v1.0 → v1.1)`. It saves your edits and raises the version number one step, even when nothing else changed. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (<kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) does the same. The arrow is there while the **Version history** switch is on.
-- The **⋯** (**More actions**) menu, which holds:
+- The **⋯** (**More actions**) menu, which contains:
   - **Add to favorites** (or **Remove from favorites**). It works like the star on a Library card: it is saved at once, does not count as an unsaved change and does not change the card's version.
   - **Ask Professor Mari**, which asks Professor Mari about this card.
   - **Export character**. See [Importing and Exporting Character Cards](import-export.md).
   - **Update from card file…**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
-  - **Move to Personas**, which files this same card under your personas. See [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
+  - **Move to Personas**, which moves this card to your personas. See [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona**, which copies this card into a new persona. See [Personas](personas.md).
   - **Duplicate character**, which makes a copy with the character's sprites and opens it.
   - **Delete character**.
@@ -97,7 +97,7 @@ A persona's **Images** has the same parts except **Selfie instructions**.
 
 - **Character ID**. Read-only. It appears after the card is saved. Click **Copy** to copy it.
 - **Name**. The display name. It is `{{char}}` in prompts, a placeholder that Marinara replaces with the character's name.
-- **Other names**. Nicknames, full names or titles the character also goes by, such as `Clark Kent, Kal-El, Mr. Kent`. Type several separated by commas and press <kbd>Enter</kbd> or click **Add**. Roleplay chats can paint them in the name color, and the Character Tracker links a character it tracks under one of these names to the card. See [Character Colors](colors-and-stats.md#the-three-colors).
+- **Other names**. Nicknames, full names or titles the character also goes by, such as `Clark Kent, Kal-El, Mr. Kent`. Type several separated by commas and press <kbd>Enter</kbd> or click **Add**. Roleplay chats can show them in the name color, and the Character Tracker links a character it tracks under one of these names to the card. See [Character Colors](colors-and-stats.md#the-three-colors).
 - **Creator**. Who made the card, for credit when you share it.
 - **Version**. The card's version number, such as `1.0`, which goes out with exported cards (Chub shows it). A new card starts at `1.0`. You can type a number yourself at any time. With the **Version history** switch on, the number goes up one step (1.0 → 1.1) only when you use **Save version** at the top of the editor. **Save** keeps the number. Nothing else changes it: not creating the card or setting its first picture, not edits saved from a chat's card editor, not agents, Professor Mari, imports or exports. Version history keeps earlier versions only while this switch is on. With the switch off, the number stays as it is and **Save version** is hidden.
 - **Talkativeness**. A slider from 0 to 100 percent. It sets how often this character speaks in group chats. The default is 50 percent.
@@ -128,7 +128,7 @@ The **Version history** panel is also here. See [Version history](#version-histo
 
 **Public summary** is what the rest of the cast could see or know about the character: looks, manner, role, reputation, and relationships that are no secret. Leave out secrets, inner thoughts, private history and instructions on how to play the character. It is never sent as part of this character's card. A prompt reads it only where you place the `{{publicFace}}` macro, or `{{personaPublicFace}}` for your persona. See [Prompt Macros](../prompts/macros.md#identity-character-and-persona-macros). In an Individual Roleplay group chat, **Others' Public summaries** sends it to the other characters' turns. See [More Individual settings](../chats/group-chats.md#more-individual-settings). An agent whose **Characters** or **Persona** source is set to **Public summary** reads it instead of the card. See [Other settings](../agents/custom-agents.md#other-settings). With **Send Public summaries** on, Impersonate in Roleplay reads it instead of the card. See [The Impersonate settings](../chats/guided-and-impersonate.md#the-impersonate-settings).
 
-**Appearance** has two tabs, **Prose** and **Image tags**. **Prose** is the appearance text itself. **Image tags** holds short tags for image prompts, such as a LoRA trigger word (a keyword that switches on a custom image style). Typing tags ticks **Use for image prompts**, and a dot on the tab shows they are in use. While it is ticked and the tags are filled, image prompts use those tags exactly as written, with the prose kept as background. Untick it to keep the tags without using them: image prompts then fall back to **Prose**. An AI avatar prompt is seeded from the tags too. The narrator always sees the **Prose** text. **Images** links here with **Go to Appearance**. The tab has its own wand. See [Image tags from the wand](#image-tags-from-the-wand).
+**Appearance** has two tabs, **Prose** and **Image tags**. **Prose** is the appearance text itself. **Image tags** contains short tags for image prompts, such as a LoRA trigger word (a keyword that switches on a custom image style). Typing tags ticks **Use for image prompts**, and a dot on the tab shows they are in use. While it is ticked and the box has tags, image prompts use those tags exactly as written, and the prose is included only as background information. Untick it to keep the tags without using them: image prompts then fall back to **Prose**. The AI avatar prompt is also filled in from the tags. The narrator always sees the **Prose** text. **Images** links here with **Go to Appearance**. The tab has its own wand. See [Image tags from the wand](#image-tags-from-the-wand).
 
 Under the tags, **Negative tags** lists what the character must never be drawn with, such as `bangs` for a character whose long hair keeps getting a fringe. They share **Use for image prompts**: typing them ticks it too. With the tags above left empty, image prompts still use **Prose**, plus the negative tags. Where they go depends on the picture:
 
@@ -205,9 +205,9 @@ The picture size comes from the **Portraits** canvas in **Library → Chat setup
 
 ## Voice
 
-**Voice** sets how the character sounds when Text to Speech reads it aloud.
+**Voice** sets how the character sounds when Text to Speech reads the character's messages aloud.
 
-- **Voice**. The voice for this character. A change saves right away, without **Save**. It is the same setting as this character's row in the **Voice** job settings in **Connections**. Leave it empty to use the default voice. When a card with a matching name has a voice, such as the original of an AU copy, the empty field names that voice, because this card uses it too.
+- **Voice**. The voice for this character. A change saves right away, without **Save**. It is the same setting as this character's row in the **Voice** job settings in **Connections**. Leave it empty to use the default voice. If another card with a matching name has a voice (for example, this card is an alternate-universe (AU) copy of it), the empty field shows that voice's name, because this card uses it too.
 - **Preview**. Plays a short line in that voice. The line says the character's name, or the **Phonetic name** when one is set.
 - **Phonetic name**. An optional spelling used only to fix pronunciation. It is part of the card, so click **Save** to keep it.
 
@@ -221,7 +221,7 @@ If Text to Speech is off, or every character shares one voice, a short note repl
 - **Post-History Instructions**. Text placed after the chat history, right before the AI writes, such as "Stay in character".
 - **Depth Prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System. With **Post-processing messages** on **Merge same-role messages** (the default), a System depth prompt is sent inside the message it lands after, yours or the AI's; see [Peek prompt](../chats/peek-prompt.md).
 
-The **Regex scripts** section holds find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
+The **Regex scripts** section contains find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
 
 ## Use an alternate field in selected chats
 

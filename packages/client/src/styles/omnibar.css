@@ -101,7 +101,7 @@ html[data-mari-ios-webkit]
 
 @media (max-width: 1440px) and (orientation: landscape) and (hover: none) and (any-pointer: coarse) {
   [data-component="GlobalOmnibar"][data-pane="mari"] .mari-workspace-composer-dock {
-    padding-bottom: max(0.75rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    padding-bottom: max(0.75rem, var(--mari-bottom-clearance));
   }
 }
 

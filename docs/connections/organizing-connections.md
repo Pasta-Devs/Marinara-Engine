@@ -115,7 +115,7 @@ You can export connections to a file to back them up or move them to another ins
 - **Export everything:** click **Export all connections** (the upload icon next to **Import**) at the top of the Connections page. Marinara reminds you that the file has no keys. Click **Export**.
 - **Import:** click **Import** at the top of the Connections page. Drop one or more files (`.json`, `.jsonl`, or `.zip`) on the window, or click to browse. This includes the `marinara-connections.zip` you exported. Each imported connection has an empty key until you fill it in.
 
-One model downloads as a `.connection.json` file. Several download together as `marinara-connections.zip`. Stars are included. The service's model catalog is not, so it loads again the first time you open the connection's models.
+One model downloads as a `.connection.json` file. Several download together as `marinara-connections.zip`. Stars are included. The service's model catalog is not included, so it loads again the first time you open the connection's models.
 
 ## Related guides
 

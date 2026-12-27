@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
+import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
 import { waitForPickerWindow } from "./character-picker.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
@@ -164,7 +165,11 @@ test("Done stays across a reload until Mari opens that run", async ({ page, requ
 test("Failed stays across a reload until Mari opens that run", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "One pill run on desktop is enough proof.");
   test.setTimeout(120_000);
-  const { provider, url } = await startFixtureProvider([{ delayMs: 3_000, status: 400 }]);
+  // The model fails only once her window is closed: a failure she shows in her window counts as seen.
+  const windowClosed = deferred();
+  const { provider, url } = await startFixtureProvider([
+    { delayMs: 3_000, waitUntil: windowClosed.promise, status: 400 },
+  ]);
   let connectionId = "";
   try {
     ({ connectionId } = await openMari(page, request, url));
@@ -172,6 +177,7 @@ test("Failed stays across a reload until Mari opens that run", async ({ page, re
     await page.locator('[data-component="GlobalOmnibar.Mari"]').locator("textarea:visible").fill("Fail please");
     await page.keyboard.press("Control+Enter");
     await closeMari(page);
+    windowClosed.resolve();
     await expect(pill(page)).toHaveAttribute("data-state", "error", { timeout: 60_000 });
 
     await page.reload();
@@ -184,10 +190,115 @@ test("Failed stays across a reload until Mari opens that run", async ({ page, re
     await page.reload();
     await expect(pill(page)).toHaveCount(0, { timeout: 30_000 });
   } finally {
+    windowClosed.resolve();
     if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
     provider.close();
   }
 });
+
+for (const settingsFail of [false, true]) {
+  const when = settingsFail ? " when Settings cannot be read" : "";
+  test(`a message sent before her connection has loaded still goes out after her window closes${when}`, async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.includes("desktop"), "One early send on desktop is enough proof.");
+    test.setTimeout(120_000);
+    const answer = "Here is the answer to an early message.";
+    const windowClosed = deferred();
+    const { provider, url } = await startFixtureProvider([
+      { delayMs: 0, action: { say: answer, commands: [], stop: true } },
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      // Only her chat says which Connection she uses here, so her window cannot know it before it closes (#11683).
+      await page.route(
+        (target) => target.pathname === "/api/chats/internal/professor-mari",
+        async (route) => {
+          await windowClosed.promise;
+          await route.continue().catch(() => undefined);
+        },
+      );
+      if (settingsFail) await page.route(featureModelsPath, (route) => route.fulfill({ status: 500, json: {} }));
+      await bootAndOpenMari(page);
+      await mariPane(page).locator("textarea:visible").fill("Say hello early");
+      await page.keyboard.press("Control+Enter");
+      await closeMari(page);
+      windowClosed.resolve();
+      await expect(pill(page)).toHaveAttribute("data-state", "finished", { timeout: 60_000 });
+
+      // The message and its answer are in her thread, and nothing is left in the box to send twice.
+      await pill(page).click();
+      await expect(mariPane(page).getByText(answer)).toBeVisible();
+      await expect(mariPane(page).locator(".mari-user-request")).toHaveCount(1);
+      await expect(mariPane(page).locator("textarea:visible")).toHaveValue("");
+      await closeMari(page);
+      await expect(pill(page)).toHaveCount(0);
+    } finally {
+      windowClosed.resolve();
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+}
+
+for (const modelDownloaded of [false, true]) {
+  const outcome = modelDownloaded ? "goes to the built-in model" : "asks for a model when the built-in one is missing";
+  test(`a message sent before her connection has loaded ${outcome}`, async ({ page, request }, testInfo) => {
+    test.skip(!testInfo.project.name.includes("desktop"), "One early send on desktop is enough proof.");
+    const sent = deferred();
+    const prompts: unknown[] = [];
+    const { provider, url } = await startFixtureProvider([]);
+    let connectionId = "";
+    let chatId = "";
+    try {
+      ({ connectionId, chatId } = await openMari(page, request, url));
+      await page.route(featureModelsPath, (route) =>
+        route.fulfill({ json: { mariConnectionId: LOCAL_SIDECAR_CONNECTION_ID } }),
+      );
+      // Her window knows neither her chat nor whether the model is on disk when the message is sent.
+      await page.route(
+        (target) => target.pathname === "/api/chats/internal/professor-mari",
+        async (route) => {
+          await sent.promise;
+          await route.continue().catch(() => undefined);
+        },
+      );
+      await page.route("**/api/sidecar/status", async (route) => {
+        await sent.promise;
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), modelDownloaded } }).catch(() => undefined);
+      });
+      // No local model runs here: only which connection the message asks for matters.
+      await page.route("**/api/professor-mari/workspace/prompt", async (route) => {
+        prompts.push(route.request().postDataJSON().connectionId);
+        await route.fulfill({ status: 400, json: { error: "fixture refusal" } });
+      });
+      await bootAndOpenMari(page);
+      const box = mariPane(page).locator("textarea:visible");
+      await box.fill("Say hello locally");
+      await page.keyboard.press("Control+Enter");
+      await expect(box).toHaveValue("");
+      sent.resolve();
+      if (modelDownloaded) {
+        await expect.poll(() => prompts).toEqual([LOCAL_SIDECAR_CONNECTION_ID]);
+      } else {
+        await expect(mariPane(page).getByRole("button", { name: "Select provider", exact: true })).toHaveAttribute(
+          "aria-expanded",
+          "true",
+        );
+        await expect(box).toHaveValue("Say hello locally");
+        expect(prompts).toEqual([]);
+      }
+    } finally {
+      sent.resolve();
+      if (chatId) await request.delete(`/api/chats/internal/professor-mari/chats/${chatId}`).catch(() => undefined);
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+}
 
 test("the live timer resumes from the run's start after a reload", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "One live run on desktop is enough proof.");
@@ -220,6 +331,7 @@ test("the live timer resumes from the run's start after a reload", async ({ page
 
 const mariPane = (page: Page) => page.locator('[data-component="GlobalOmnibar.Mari"]');
 const statusPath = "/api/professor-mari/workspace/status";
+const featureModelsPath = "**/api/app-settings/feature-model-connections";
 
 function deferred() {
   let resolve!: () => void;

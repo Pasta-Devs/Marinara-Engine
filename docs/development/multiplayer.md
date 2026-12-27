@@ -14,7 +14,7 @@ The selected transport is a dedicated HTTPS listener with small JSON actions and
 bounded long polling. Fastify, Node HTTPS and Zod are already installed. WebRTC
 would add signaling, ICE/TURN configuration and mobile host-tab lifetime concerns;
 WebSocket would require another server dependency and streaming parser. Private
-shared chats reuse HTTPS without either addition. This is the single room transport.
+shared chats use HTTPS, so neither addition is needed. This is the only room transport.
 The listener registers room operations only, never the normal Engine API.
 The connection is direct guest-to-host with no central relay. An invitation does
 not grant either peer access to the other's files, libraries, settings, credentials
@@ -127,7 +127,7 @@ never change when a player later changes persona. Human and AI persona names mus
 be unambiguous for targeted whispers/checks.
 
 Display and persona names are public, so they never prove who owns a seat. A
-player who leaves or goes quiet gets their old seat back only when their Engine
+player who leaves or goes idle gets their old seat back only when their Engine
 presents that seat's private rejoin key: the session token from the admission that
 first seated them, sent again as the bearer of the new join request. Without it,
 a request using the same names gets a name conflict and the seat's sessions stay

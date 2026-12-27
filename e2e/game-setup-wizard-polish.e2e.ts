@@ -220,11 +220,13 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     });
     const { results } = (await (await imported).json()) as { results: Array<{ characterId?: string }> };
     importedIds.push(...results.flatMap((result) => (result.characterId ? [result.characterId] : [])));
-    await expect(importWindow.getByText(`Imported "${name}"`, { exact: true })).toBeVisible({ timeout: 20_000 });
+    // The import closes by itself and says what came in; the setup under it is still open.
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: `Imported "${name}"` })).toBeVisible({
+      timeout: 20_000,
+    });
     if (testInfo.project.name === "desktop-chromium") {
       await page.screenshot({ path: testInfo.outputPath("import-over-setup.png") });
     }
-    await importWindow.getByRole("button", { name: "Close", exact: true }).last().click();
     await expect(importWindow).toHaveCount(0);
 
     // The wizard stayed open on Party, the card is in the party picker, and the name typed earlier is kept.

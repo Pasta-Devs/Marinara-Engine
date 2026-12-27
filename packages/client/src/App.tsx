@@ -69,6 +69,7 @@ import { useChatStore } from "./stores/chat.store";
 import { useFloatingWindowStore } from "./stores/floating-window.store";
 import { useMobileChatSettingsNav } from "./features/chat-settings/mobile-nav";
 import { useChatSettingsSubpage } from "./features/chat-settings/subpage";
+import { accentMotion, createAccentClock, gradientAccentAt, solidAccentAt } from "./lib/accent-animation";
 import { api, requestTimeoutSignal } from "./lib/api-client";
 import {
   forceRefreshSpa,
@@ -168,14 +169,14 @@ const APP_ACCENT_CUSTOM_VARIABLES = [
 ] as const;
 const ACCENT_RGB_TICK_MS = 500;
 const SHELL_PANEL_ACCENT_QUIET_MS = 600;
-const ACCENT_RGB_SOLID_CYCLE_MS = 7_200;
-const ACCENT_RGB_GRADIENT_STOP_MS = 6_000;
 const CUSTOM_CURSOR_RECOLOR_SCROLL_FREEZE_MS = 360;
 const TOAST_DURATION_MS = 6_000;
 const TOAST_VISIBLE_LIMIT = 3;
 // After this long without input the app's decorative loops rest (data-marinara-idle-rest in globals.css).
 const IDLE_REST_MS = 30_000;
 const IDLE_REST_INPUT_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+const IDLE_REST_CHANGE_EVENT = "marinara:idle-rest";
+const accentClock = createAccentClock();
 const THEME_ACCENT_PULSE_VARIABLE = "--marinara-theme-accent-pulse";
 const THEME_ACCENT_PULSE_SOURCE_VARIABLE = "--marinara-theme-accent-pulse-source";
 const THEME_ACCENT_PULSE_ENABLED_VALUES = new Set(["1", "true", "yes", "on", "enabled", "enable", "pulse"]);
@@ -566,28 +567,6 @@ function applyAppAccentVariables({
   setRootVar("--marinara-chat-chrome-accent", `var(--mari-chrome-accent, ${accent})`);
   setRootVar("--marinara-chat-chrome-accent-gradient", `var(--mari-chrome-accent-gradient, ${gradient})`);
   if (updateCursor) setAccentCursorVariable(root, accent, theme);
-}
-
-function getSolidRgbAccent(accent: string) {
-  const wave = Math.sin((performance.now() / ACCENT_RGB_SOLID_CYCLE_MS) * Math.PI * 2);
-  const mixAmount = Math.abs(wave) * 36;
-  const target = wave >= 0 ? "var(--foreground)" : "var(--background)";
-  return `color-mix(in srgb, ${accent} ${(100 - mixAmount).toFixed(2)}%, ${target} ${mixAmount.toFixed(2)}%)`;
-}
-
-function getGradientRgbAccent(stops: string[]) {
-  if (stops.length <= 1) return stops[0] ?? "var(--primary)";
-
-  const cycleMs = Math.max(ACCENT_RGB_GRADIENT_STOP_MS * stops.length, 9_000);
-  const position = ((performance.now() % cycleMs) / cycleMs) * stops.length;
-  const fromIndex = Math.floor(position) % stops.length;
-  const toIndex = (fromIndex + 1) % stops.length;
-  const rawProgress = position - Math.floor(position);
-  const easedProgress = (1 - Math.cos(rawProgress * Math.PI)) / 2;
-  const fromPercent = (100 - easedProgress * 100).toFixed(2);
-  const toPercent = (easedProgress * 100).toFixed(2);
-
-  return `color-mix(in srgb, ${stops[fromIndex]} ${fromPercent}%, ${stops[toIndex]} ${toPercent}%)`;
 }
 
 function clearCustomAppAccentVariables(_root: HTMLElement) {
@@ -1094,12 +1073,14 @@ export function App() {
       }
       timer = undefined;
       root.dataset.marinaraIdleRest = "true";
+      window.dispatchEvent(new Event(IDLE_REST_CHANGE_EVENT));
     };
     const wake = () => {
       lastInput = performance.now();
       if (timer !== undefined) return;
       delete root.dataset.marinaraIdleRest;
       timer = window.setTimeout(restWhenQuiet, IDLE_REST_MS);
+      window.dispatchEvent(new Event(IDLE_REST_CHANGE_EVENT));
     };
 
     timer = window.setTimeout(restWhenQuiet, IDLE_REST_MS);
@@ -1226,10 +1207,11 @@ export function App() {
     };
 
     const applyLiveAccent = () => {
+      const time = accentClock.tick();
       const mixedAccent =
         animatedAccentIsGradient && animatedGradientStops.length > 1
-          ? getGradientRgbAccent(animatedGradientStops)
-          : getSolidRgbAccent(animatedSolidAccent);
+          ? gradientAccentAt(animatedGradientStops, time)
+          : solidAccentAt(animatedSolidAccent, time);
       // Resolve on the small probe before changing inherited tokens. Nested
       // color-mix() values can abort WebKit while it resolves control backgrounds.
       const liveAccent = resolveCssColor(mixedAccent, defaultSolidAccent);
@@ -1336,18 +1318,29 @@ export function App() {
     };
 
     const syncAccentAnimationState = () => {
-      if (accentAnimationEnabled && canRunAccentAnimation(reducedMotionQuery, reduceAmbientEffects || fightOnScreen)) {
-        if (isTextEntryFocused()) {
-          // Root accent ticks invalidate styles across the entire Roleplay
-          // surface in Firefox. Freeze the current accent while the user is
-          // typing, then resume from the next tick after focus leaves.
-          pauseAccentAnimation();
-        } else {
-          startAccentAnimation();
-        }
+      const motion = accentMotion({
+        canRun:
+          accentAnimationEnabled && canRunAccentAnimation(reducedMotionQuery, reduceAmbientEffects || fightOnScreen),
+        typing: isTextEntryFocused(),
+        resting: root.dataset.marinaraIdleRest === "true",
+      });
+      if (motion === "run") {
+        startAccentAnimation();
+      } else if (motion === "hold") {
+        // Root accent ticks invalidate styles across the entire Roleplay
+        // surface in Firefox. Freeze the current accent while the user is
+        // typing, then resume from the next tick after focus leaves. The same
+        // while the app rests: two restyles a second for nobody.
+        pauseAccentAnimation();
       } else if (!staticAccentApplied || accentAnimationTimer !== null) {
         stopAccentAnimation();
       }
+    };
+
+    const handleIdleRestChange = () => {
+      if (root.dataset.marinaraIdleRest === "true") accentClock.rest();
+      else accentClock.wake();
+      syncAccentAnimationState();
     };
 
     const handleVisibilityChange = () => {
@@ -1378,6 +1371,7 @@ export function App() {
     window.addEventListener("pagehide", syncAccentAnimationState);
     document.addEventListener("focusin", syncAccentAnimationState);
     document.addEventListener("focusout", syncAccentAnimationState);
+    window.addEventListener(IDLE_REST_CHANGE_EVENT, handleIdleRestChange);
     if (customCursorEnabled) {
       window.addEventListener("wheel", freezeCursorRecolorDuringScroll, { capture: true, passive: true });
     }
@@ -1392,6 +1386,7 @@ export function App() {
       window.removeEventListener("pagehide", syncAccentAnimationState);
       document.removeEventListener("focusin", syncAccentAnimationState);
       document.removeEventListener("focusout", syncAccentAnimationState);
+      window.removeEventListener(IDLE_REST_CHANGE_EVENT, handleIdleRestChange);
       if (customCursorEnabled) {
         window.removeEventListener("wheel", freezeCursorRecolorDuringScroll, true);
       }
@@ -1838,7 +1833,7 @@ export function App() {
             // never higher than under the top bar.
             top: phoneToastOffsetTop,
             // Above the composer (and above the home indicator), as on a computer.
-            bottom: `max(calc(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)) + 0.5rem), var(${TOAST_BOTTOM_VARIABLE}, 0px))`,
+            bottom: `max(calc(var(--mari-bottom-clearance) + 0.5rem), var(${TOAST_BOTTOM_VARIABLE}, 0px))`,
           }}
           theme={theme}
           // Screen readers hear "Notifications"; the Alt+T jump is only offered where there is a keyboard to press it.

@@ -18,7 +18,7 @@ These agents use retrieval-augmented generation (RAG): Marinara finds the entrie
 | Best for | Smaller sources, or a tidy summary | Large lorebooks with good entry descriptions |
 
 - **Knowledge Retrieval** reads every enabled entry in your chosen lorebooks, plus uploaded files, and asks the AI to summarize the facts that fit the recent messages. This costs more because the AI reads all the source text.
-- **Knowledge Router** builds a small catalog of your entries. Each line holds an ID, a name, a few keywords and a short summary. The AI picks entries from the catalog, and Marinara adds them in full. The AI never reads every entry, so the router stays cheap with a big lorebook.
+- **Knowledge Router** builds a small catalog of your entries. Each line of the catalog has an ID, a name, a few keywords and a short summary. The AI picks entries from the catalog, and Marinara adds them in full. The AI never reads every entry, so the router stays cheap with a big lorebook.
 
 You can add both to one chat, but they overlap and raise cost. The agent editor warns you when both are set up. Pick one.
 
@@ -78,7 +78,7 @@ This matters most for Knowledge Router, which picks entries by their **Descripti
 
 The router uses the description only to choose entries. It is not sent to the main AI as story content. With no description, the router falls back to the start of the entry's content, which is less precise.
 
-When you pick source lorebooks for the router, a coverage badge appears next to **Fixed source override**, for example **75% described (9/12)**. The dot is green at 75% and up, amber from 25% to 74%, and red below 25%. It reads **No entries yet** for empty lorebooks. Aim for green.
+When you pick source lorebooks for the router, a coverage badge appears next to **Fixed source override**, for example **75% described (9/12)**. The dot is green at 75% and up, amber from 25% to 74%, and red below 25%. The badge reads **No entries yet** for empty lorebooks. Aim for green.
 
 ## Optional: shortlist by meaning
 

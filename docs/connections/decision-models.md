@@ -2,7 +2,7 @@
 
 A decision model is a small model that answers short questions about your chat for Marinara, such as "Does the latest message move the scene to a new place?" or "What is Kaelen's mood: angry, sad or calm?". Some can also look at the chat's pictures and clips. Lorebooks, custom agents, prompts, group chats and the Illustrator use it. It is optional. Without one, chats still work and each feature uses the fallback described in [Where Marinara uses it](#where-marinara-uses-it).
 
-Its answers control what Marinara does and are never posted in the chat. See [What a decision model can answer](#what-a-decision-model-can-answer) for the kinds of questions and examples.
+Marinara uses the decision model's answers to decide what to do, and never posts them in the chat. See [What a decision model can answer](#what-a-decision-model-can-answer) for the kinds of questions and examples.
 
 Our advice: leave it on **None** if you are unsure. If you want decisions, use Sidecar (the built-in model) if you already downloaded it, or a chat model on a server you already run. Both cost nothing extra.
 
@@ -112,9 +112,9 @@ The **Thinking** setting controls what happens when a model cannot answer in one
 | **Off (always answer in one word)** | A model that cannot answer in one word gives no answer. |
 | **Allowed (let the model think first)** | Never asks the model to skip reasoning. |
 
-A model that thinks first takes seconds, so by default it answers only for checks that run after the reply is on screen, such as post-processing agents. To make it also gate agents that run before the reply, turn on **Also gate agents that run before the reply**. Every reply then waits for it.
+A model that thinks first takes seconds, so by default it answers only for checks that run after the reply is on screen, such as post-processing agents. To have the model also decide whether agents that run before the reply should run, turn on **Also gate agents that run before the reply**. Every reply then waits for the model's answer.
 
-A general chat model's yes-or-no probabilities work for a threshold, but they were not trained to be calibrated like a purpose-built decision model's. A runtime that returns no log-probabilities answers a flat 1 or 0. Tune thresholds against your own chats.
+You can use a threshold with a general chat model's yes-or-no probabilities, but the model was not trained to make them as accurate as a purpose-built decision model's. If the runtime returns no log-probabilities, every answer is exactly 1 or 0. Tune thresholds against your own chats.
 
 ### On a server you already run
 
@@ -156,7 +156,7 @@ TypeSafe sends to `https://api.typesafe.ai`. You can replace its **Base URL** wi
 
 ### Through NanoGPT
 
-NanoGPT lists its own decision models, such as Jev Latest, and answers them at its Decisions API with your NanoGPT key. Some are included in a NanoGPT subscription; the rest bill to your balance.
+NanoGPT lists its own decision models, such as Jev Latest, and answers them at its Decisions API with your NanoGPT key. Some are included in a NanoGPT subscription. The rest are charged to your balance.
 
 1. Connect NanoGPT as usual. In **New connection**, the **Decision** tab lists it too.
 2. Under **Found in NanoGPT — use it for:**, tick **Decision**. Marinara picks a decision model included in your plan, Jev Latest first.
@@ -186,11 +186,11 @@ Deleting a connection whose key is used for decisions shows a warning. The Decis
 
 ## Where Marinara uses it
 
-- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop it. Keywords and **Trigger Cadence** still apply.
+- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop the agent from running. Keywords and **Trigger Cadence** still apply.
 - [Prompt statements](../prompts/conditional-prompts.md#asking-the-decision-model) choose text when a chat or agent prompt is built. Without an answer: the decision reads as no, so a decision block uses its `{{else}}` branch if there is one.
-- [Lorebook Decision fields](../lorebooks/entries.md#decision-activation) check Require or Trigger during the lorebook scan. Without an answer: require cannot admit a new entry and Trigger adds no route. Sticky holds and ordinary Trigger routes still apply.
+- [Lorebook Decision fields](../lorebooks/entries.md#decision-activation) check Require or Trigger during the lorebook scan. Without an answer: a Require entry cannot newly activate, and the Trigger statement does not activate an entry. An entry that **Sticky** is already keeping active stays active, and a Trigger entry can still activate by its keys.
 - [Smart response order](../chats/group-chats.md#response-order-individual-only) scores who speaks next in a group chat, if turned on. Without an answer: smart order makes its usual AI call.
-- [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) asks who is in the scene before each reply in a Merged Roleplay group, if set to **Decision model**. Without an answer: if no character gets an answer, it uses the Character Tracker's last scene, or keeps the list.
+- [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) asks who is in the scene before each reply in a Merged Roleplay group, if set to **Decision model**. Without an answer: if no character gets an answer, Marinara uses the Character Tracker's last scene, or keeps the current list.
 - [Illustrator Decision model checks](../media/scene-backgrounds.md#check-every-reply-with-a-decision-model) check every Roleplay reply for a new place or new weather, if turned on in the chat's Illustrator settings. Without an answer: backgrounds change only when Illustrator or the World State asks, as before.
 - [Advanced Memory Recall](../agents/memory.md#optional-decision-model) can use its own decision model for Roleplay scene boundaries and memory selection. Turn on **Use Decision model** in that chat's Advanced Memory settings. Without an answer: failed decisions fall back to ordinary recall or scene checks. Summaries still use the Helper model.
 
@@ -267,9 +267,9 @@ These sit in the **Decision settings** gear:
 
 Any model can answer wrongly, and correct yes answers can sit close to the threshold.
 
-- Use a decision to fine-tune a reply, never for something the chat cannot do without. A missed decision should make a reply less tailored, not break it.
+- Use a decision to fine-tune a reply, never for something the chat cannot do without. If a decision is wrong or missing, the reply should be less tailored, not broken.
 - Do not gate consent, content warnings, or safety instructions on a decision.
-- For an agent that runs only on an activation question, set **Bypass the question after this many messages**, so a model that keeps answering no cannot silence it forever.
+- For an agent that runs only on an activation question, set **Bypass the question after this many messages**, so a model that keeps answering no cannot stop the agent from ever running.
 
 ## Troubleshooting
 

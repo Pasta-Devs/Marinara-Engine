@@ -1664,7 +1664,11 @@ export function ConversationView({
             data-typing-name={liveTypingName}
             data-card-css={typingCardCssId}
           >
-            <PendingTypingDots className="mari-typing-dots gap-0.5" dotClassName="bg-[var(--text-secondary)]" small />
+            <PendingTypingDots
+              className="mari-typing-dots gap-0.5"
+              dotClassName="bg-[var(--text-secondary,currentColor)]"
+              small
+            />
             <span className="mari-typing-text italic">{liveTypingText}</span>
           </div>
         )}

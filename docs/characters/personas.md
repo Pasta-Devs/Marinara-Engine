@@ -139,15 +139,15 @@ To delete, click **Delete** on a row or in the editor's **⋯** menu, then confi
 
 ## Move a card between Characters and Personas
 
-**Move to Characters** in the Persona Editor's **…** menu, and **Move to Personas** in the Character Editor's, file the same card in the other library. Nothing is copied: the card keeps its chats, gallery, versions, lorebooks and voice, and the editor stays open on it.
+**Move to Characters** in the Persona Editor's **…** menu, and **Move to Personas** in the Character Editor's, move the same card to the other library. Nothing is copied. The card keeps its chats, gallery, versions, lorebooks and voice, and the editor stays open on it.
 
 - Unsaved changes are saved first. If saving fails, the card stays where it is.
-- Folders belong to one library, so the card leaves its folders.
-- A message offers **Undo** for a few seconds. It moves the card back, into the folders it left.
+- Each library has its own folders, so the card is removed from its folders.
+- A message offers **Undo** for a few seconds. It moves the card back, into the folders it was in before.
 - Professor Mari stays a character.
-- In a chat where you play the card, you keep playing it, now as a card from its new library. Its lorebooks, outfit
-  and message history in that chat stay with it.
-- A Game keeps its player after a move. A new Game player still has to come from your personas.
+- If you are playing as the card in a chat, you keep playing as it after the move. Its lorebooks, outfit
+  and message history in that chat are kept.
+- An existing game keeps its player after a move. For a new game, you can only choose a player from your personas.
 
 To keep the card and make an independent copy in the other library instead, use **Add persona as character** or **Import character as persona**.
 

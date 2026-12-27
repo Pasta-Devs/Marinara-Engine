@@ -52,7 +52,7 @@ All key pages start with `https://`.
 
 The three subscription services hide the **API key** and address fields. They do not offer embeddings. Install and sign-in steps are in [Claude, ChatGPT, and Grok Subscription Connections](subscription-clis.md), which also covers plan usage.
 
-An aggregator is a service where one key reaches models from many companies. OpenRouter and NanoGPT are aggregators. A gateway is the same idea for a proxy you run or rent.
+An aggregator is a service where one key reaches models from many companies. OpenRouter and NanoGPT are aggregators. A gateway is a proxy you run or rent that works the same way.
 
 ## Service notes
 
@@ -97,7 +97,7 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 Marinara also asks OpenRouter to keep each chat on one backend, so the cache from your last message is still there. This works with the switch off too. A **Preferred provider** pins the backend instead.
 
-When OpenAI itself runs GPT-5.6 or later, the chat history stays cached. When Google Vertex runs it, a new message reads only the system prompt from the cache, and only an unchanged prompt sent again is read in full. Other services that OpenRouter sends GPT to, such as Azure and Amazon Bedrock, haven't been tested. To have OpenRouter try OpenAI first, set the model's **Preferred provider** to `openai`. When OpenAI can't take a request, OpenRouter may still send it to another service, and that message rereads the chat history without the cache.
+When OpenAI itself runs GPT-5.6 or later, the chat history stays cached. When Google Vertex runs it, a new message reads only the system prompt from the cache. The full prompt is read from the cache only when you send the same prompt again unchanged. Other services that OpenRouter sends GPT to, such as Azure and Amazon Bedrock, haven't been tested. To have OpenRouter try OpenAI first, set the model's **Preferred provider** to `openai`. When OpenAI can't take a request, OpenRouter may still send it to another service, and that message rereads the chat history without the cache.
 
 Caching saves the most when the start of the prompt stays the same between messages. See [Prompt caching](../prompts/conditional-prompts.md#prompt-caching).
 
@@ -147,9 +147,9 @@ GLM 5.4 is only on the GLM Coding Plan. To use it, set the connection's **Addres
 
 ### DeepSeek
 
-**DeepSeek** serves `deepseek-flash` and `deepseek-v4-pro`. DeepSeek thinks by default. Its **Reasoning Effort** uses DeepSeek's own levels, and **Off** turns thinking off for that request. DeepSeek serves a medium request as High. The thinking shows in the reply with the usual thought display.
+**DeepSeek** serves `deepseek-flash` and `deepseek-v4-pro`. DeepSeek thinks by default. Its **Reasoning Effort** uses DeepSeek's own levels, and **Off** turns thinking off for that request. DeepSeek treats a **Medium** request as **High**. The model's thinking appears in the reply in the usual thought display.
 
-Some parameters do not apply, so the panel leaves them out: **Verbosity**, **Top K**, and the penalties are retired and ignored. **Temperature** and **Top P** are a pair, because DeepSeek uses one at a time. You see **Temperature** when thinking is off and **Top P** when it is on.
+Some parameters do not apply, so the panel leaves them out: **Verbosity**, **Top K**, and the penalties are retired and ignored. DeepSeek uses only one of **Temperature** and **Top P** at a time. You see **Temperature** when thinking is off and **Top P** when it is on.
 
 Connect DeepSeek with its own tile, not by pointing **OpenAI** at DeepSeek's address. The OpenAI service expects OpenAI's models, so it hides the generation controls for a DeepSeek model and sends almost none of your settings.
 

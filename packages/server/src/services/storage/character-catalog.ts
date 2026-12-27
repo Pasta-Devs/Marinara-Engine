@@ -60,7 +60,10 @@ type CatalogOptions = {
   offset: number;
 };
 
-type CatalogCache = { generation: number; entries: CachedCharacterCatalogEntry[] };
+type CharacterRow = typeof characters.$inferSelect;
+/** `row` is the copy the entry was made from. Its texts are the store's own strings, so keeping it costs references. */
+type CachedCard = { row: CharacterRow; entry: CachedCharacterCatalogEntry };
+type CatalogCache = { generation: number; entries: CachedCharacterCatalogEntry[]; cards: Map<string, CachedCard> };
 const caches = new WeakMap<DB, CatalogCache>();
 
 function readData(value: string): CharacterData {
@@ -122,7 +125,7 @@ function strings(data: CharacterData, comment: string) {
   };
 }
 
-function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry {
+function entry(row: CharacterRow): CachedCharacterCatalogEntry {
   const data = readData(row.data);
   const { tags, nameAliases, searchText, descriptionText } = strings(data, row.comment ?? "");
   const extensions =
@@ -176,6 +179,11 @@ function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry
     cardSpec: typeof cardMetadata.spec === "string" ? cardMetadata.spec : "",
     cardSpecVersion: typeof cardMetadata.specVersion === "string" ? cardMetadata.specVersion : "",
   };
+}
+
+/** Compares every field of the row, not only the ones entry() reads, so entry() can read another without a change here. */
+function sameRow(before: CharacterRow, after: CharacterRow) {
+  return (Object.keys(after) as Array<keyof CharacterRow>).every((key) => before[key] === after[key]);
 }
 
 /** Preserve list metadata while excluding the large prose fields from the all-rows response. */
@@ -245,8 +253,16 @@ export function createCharacterCatalog(db: DB) {
       const rows = await db.select().from(characters).where(isNull(characters.deletedAt));
       const after = db._fileStore.getTableWriteGeneration("characters");
       if (before === after) {
-        const entries = rows.map(entry);
-        caches.set(db, { generation: after, entries });
+        // One changed card costs one parse (#11776): the others keep the entry they have. Deleted cards are not copied.
+        const known = caches.get(db)?.cards;
+        const cards = new Map<string, CachedCard>();
+        const entries = rows.map((row) => {
+          const previous = known?.get(row.id);
+          const card = previous && sameRow(previous.row, row) ? previous : { row, entry: entry(row) };
+          cards.set(row.id, card);
+          return card.entry;
+        });
+        caches.set(db, { generation: after, entries, cards });
         return { entries, generation: after };
       }
     }

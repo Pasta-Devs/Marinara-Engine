@@ -1,6 +1,6 @@
 # Multiplayer
 
-Share a new Conversation, Roleplay or Game Mode session with friends. Everyone runs their own Marinara. Only the host needs an AI connection for replies. An existing chat can supply the setup, but its messages, notes and memories stay private.
+Share a new Conversation, Roleplay or Game Mode session with friends. Everyone runs their own Marinara. Only the host needs an AI connection for replies. You can use an existing chat for the setup, but its messages, notes and memories stay private.
 
 > **Warning:** Play only with people you trust. The host can see your network address, keep what you share and send it to their AI services. Never share login details, API keys or personal information, or install a file, extension or client from a host.
 
@@ -67,7 +67,7 @@ The Game Master resolves the round when everyone is ready. New players and perso
 
 The host controls automatic replies, **Pause session** and **Resume session**. The default limit is 100 generation turns per hosting session. A group turn or game setup can make several calls to the model.
 
-If a round stops partway, it waits for the host. **Try the round again** reuses the submitted actions when the Game Master has not replied yet. Otherwise, **Resume session** starts the next round.
+If a round stops partway, the game waits for the host. **Try the round again** reuses the submitted actions when the Game Master has not replied yet. Otherwise, **Resume session** starts the next round.
 
 Choose **Leave** to disconnect as a guest or **Stop hosting** to end the room for everyone. Turning off multiplayer or restarting your Engine ends its live connection. Marinara never reconnects automatically after a restart.
 
@@ -78,7 +78,7 @@ As a guest, you can make changes between turns while the party decides what to d
 - In **Character sheet**, change your description, class, abilities, strengths or weaknesses. Select **Save sheet**. This changes the character in this game.
 - In **Character progression**, select a field and a value, then select **Apply change**. Your options depend on the ruleset and your character’s level.
 - In **Your bag**, choose an item. You can rename it or split a stack. To share a plain item, set **Quantity**, choose a player and select **Give**. To give equipment, take it off and unbind it first. Choose a player and select **Offer**.
-- When someone offers you gear, select **Accept gear** or **Decline**. An item can look harmless and still deal damage when you take it. The offer expires when either of you submits or passes.
+- When someone offers you gear, select **Accept gear** or **Decline**. An item that looks harmless can still deal damage when you accept it. The offer expires when either of you submits or passes.
 - The game's rules decide which items you can equip, bind or switch on. These changes leave your turn open.
 - **Use and submit turn** spends the item or a charge immediately and tells the Game Master what happened. You cannot edit this move afterward. To describe a move first, choose the item in **Game status** instead.
 
@@ -99,7 +99,7 @@ The original file stays on your device. The host’s Engine keeps one preview un
 
 ## What works in a shared room
 
-Everything runs on the host's Engine. A guest never runs a command or code on their own Engine for the room, and a command the room does not allow is explained in the message box instead of running.
+Everything runs on the host's Engine. A guest never runs a command or code on their own Engine for the room, and if the room does not allow a command, the command does not run and the message box explains why.
 
 | Feature | In a shared room |
 | --- | --- |
@@ -110,7 +110,7 @@ Everything runs on the host's Engine. A guest never runs a command or code on th
 | Group chats | The host picks the AI characters. `{{user}}` means the host's persona, not the last guest who spoke. |
 | Conversation schedules | Only the host runs them. They pause when no player has been seen for 45 seconds, and never run in Game Mode. |
 | Memories, schedule changes, reactions | They stay in this room's chat. They never change a character's memories in other chats. |
-| Roleplay notes and whispers | Private notes stay private. A whisper shows only to the player it is for, but the host still stores it. Agents never read whispers. |
+| Roleplay notes and whispers | Private notes stay private. A whisper shows only to the player it is for, but the host still stores the whisper. Agents never read whispers. |
 | Cross-chat scenes and browser reminders | Not available. Describe a scene in the chat, or use Conversation schedules instead. |
 | Lorebooks | Only the books the host attached to the room. Global lorebooks and memories from other chats are left out. |
 | Trackers, summaries and Game state | Players see the public parts only. Hidden reasoning, debug prompts and private Game Master notes stay with the host. |

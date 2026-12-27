@@ -22,13 +22,13 @@ import {
 import type { SpriteInfo } from "../../../hooks/use-characters";
 import { useMatchMedia } from "../../../hooks/use-match-media";
 import { useReducedAmbientEffects } from "../../../hooks/use-reduced-ambient-effects";
+import { useEffectsPaused, useOnScreen } from "../../../hooks/use-scene-pause";
 import {
   AVATAR_PHONE_QUERY,
   applyAvatarFeatures,
   avatarTargetFps,
   resolveAvatarImage,
 } from "../stage/avatar-stage-logic";
-import { useAvatarEffectsPaused, useOnScreen } from "../stage/use-avatar-pause";
 import { Select } from "../../../components/ui/Select";
 import { useAvatarRenderer } from "../stage/use-avatar-renderer";
 import { AVATAR_FEELING_LABEL_KEYS } from "../renderers/pngtuber/pngtuber-layers";
@@ -49,7 +49,7 @@ export function AvatarSetupPreview({
   const { t } = useTranslation();
   const phone = useMatchMedia(AVATAR_PHONE_QUERY);
   const reducedMotion = useReducedAmbientEffects();
-  const effectsPaused = useAvatarEffectsPaused();
+  const effectsPaused = useEffectsPaused();
   const boxRef = useRef<HTMLDivElement>(null);
   const onScreen = useOnScreen(boxRef, true);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);

@@ -1,6 +1,6 @@
 # Character Sprites (Expressions and Full-body)
 
-A sprite is a picture of your character for one mood, such as happy or sad. Marinara shows it floating over the chat scene. Upload your own, generate them with AI, clean up their backgrounds and control how they appear.
+A sprite is a picture of your character for one mood, such as happy or sad. Marinara shows it over the chat scene. Upload your own, generate them with AI, clean up their backgrounds and control how they appear.
 
 Before you start: name each file after the mood, such as `happy.png`, so Marinara can pick it. In a Roleplay chat, sprites also need the **Expression Engine** agent (a helper that picks the sprite) turned on. See [How sprites show up in your chat](#how-sprites-show-up-in-your-chat).
 
@@ -9,7 +9,7 @@ There are two kinds of sprite:
 - **Facial Expressions** are portrait images for moods such as happy, sad or angry.
 - **Full-body** images are whole-body images for poses such as idle, walk or battle stance.
 
-Sprites appear on screen in Roleplay Mode and Game Mode, not in Conversation chats. You can upload them in any mode, because a character keeps its sprites in every chat. A persona has the same **Sprites** section.
+Sprites appear on screen in Roleplay Mode and Game Mode, not in Conversation chats. You can upload them in any mode, because a character's sprites are available in every chat. A persona has the same **Sprites** section.
 
 ## Find the sprites
 
@@ -21,7 +21,7 @@ The sections below cover **Facial Expressions** and **Full-body**. **Clips** is 
 
 ## Upload your own sprites
 
-You can upload PNG, JPEG, GIF, WebP, AVIF and SVG images. Transparent PNG files look best, because the empty area around the character stays see-through. An invalid replacement image is rejected and the saved sprite stays.
+You can upload PNG, JPEG, GIF, WebP, AVIF and SVG images. Transparent PNG files look best, because the empty area around the character stays transparent. An invalid replacement image is rejected and the saved sprite stays.
 
 ### Upload one or more sprites
 
@@ -107,14 +107,14 @@ Before you start: add an image-generation connection. For animated sprites you a
 1. Open **Add sprites** and click **Generate sprite**. In the persona editor, the button is in **Add sprite**. The **Generate Sprites** window opens.
 2. Choose a source at the top: **Expressions (Portrait)** or **Full-body**.
 3. Pick an **Image Generation Connection**.
-4. Optionally add up to four **Reference images**, or tick a box to use the current avatar or the character sheet as a reference. When the character already has sprites, **Use a saved sprite as a reference image** is on: its resting face (neutral when there is one) goes with the request, so the new sprites look like the ones you have.
+4. Optionally add up to four **Reference images**, or tick a box to use the current avatar or the character sheet as a reference. When the character already has sprites, **Use a saved sprite as a reference image** is on: its resting face (neutral when there is one) is sent with the request, so the new sprites look like the ones you have.
 5. Check the **Appearance description**. It starts with the same look the avatar generator uses: the image appearance when it is turned on, otherwise the card's appearance or description. It is required.
 6. Optionally turn on **Transparent sprite background**. Marinara makes the background see-through. A model that draws see-through pictures is asked for one, and its edges are kept exactly as drawn. Any other model draws a plain green, magenta or cyan background that differs from your **Appearance description** colors, and Marinara removes it. The line under the box says which applies. Which models draw see-through pictures is set on the connection: see [Transparent backgrounds](../media/image-providers.md#transparent-backgrounds).
 7. Set **Expression count** (or **Pose count** for full-body) and pick which expressions or poses to make.
-8. Optional, for expressions: tick **Flag faces that don't match their expression**. A [decision model that reads pictures](../connections/decision-models.md#features-that-look-at-pictures) looks at each face after it is drawn and marks any that may not show its expression with **Check**, so you can untick or redraw it. Each face takes a moment. Without such a model the box is greyed out.
+8. Optional, for expressions: tick **Flag faces that don't match their expression**. A [decision model that reads pictures](../connections/decision-models.md#features-that-look-at-pictures) looks at each face after it is drawn and marks any that may not show its expression with **Check**, so you can untick or redraw it. Each face takes a moment. Without such a model, the box is greyed out.
 9. Click **Generate**.
 
-When the images arrive, turn each one on or off, rename it and crop it. Then save the selected images into the character's sprites. If exactly one saved sprite in that category has the generated label, saving replaces its image and keeps its folder and handle. A sprite you renamed away from that label is kept. With duplicate labels in different folders, replace the sprite you mean by hand.
+When the images arrive, turn each one on or off, rename it and crop it. Then save the selected images into the character's sprites. If exactly one saved sprite in that category has the generated label, saving replaces its image and keeps its folder and handle. A sprite that you renamed to a different label is not replaced. With duplicate labels in different folders, replace the sprite you mean by hand.
 
 On the **Full-body** source, if the character already has portrait expressions, tick **Match existing expression sprites** to make full-body poses that match each expression name.
 
@@ -126,9 +126,9 @@ On the **Expressions (Portrait)** source, **Generate animated portraits** makes 
 
 ## Clean up sprite backgrounds
 
-A sprite looks best when only the character shows. Generated sprites use native transparency when the model supports it. Otherwise Marinara removes a flat adaptive background color with a soft edge and cleans that color out of hair, fabric and other partly see-through pixels. Older white-background sprites still work.
+A sprite looks best when only the character is visible. Generated sprites use native transparency when the model supports it. Otherwise Marinara removes a flat adaptive background color with a soft edge and cleans that color out of hair, fabric and other partly see-through pixels. Older white-background sprites still work.
 
-A picture that already has a see-through background is never cleaned again: background removal would only soften good edges. When a model that draws see-through pictures sends one back with a solid background anyway, Marinara leaves it as drawn and says so in the review step. Click **Apply Cleanup** to remove that background, or keep the pictures as they are.
+A picture that already has a see-through background is never cleaned again: removing the background again would only blur edges that are already clean. When a model that draws see-through pictures sends one back with a solid background anyway, Marinara leaves it as drawn and says so in the review step. Click **Apply Cleanup** to remove that background, or keep the pictures as they are.
 
 ### Clean one sprite by hand
 
@@ -160,9 +160,9 @@ Open a character sprite to preview it and see its actions. Persona sprites keep 
 
 ### Folders and selection
 
-Click **New folder** to create a collapsed folder named **unnamed**. Double-click or double-tap its name to rename it, and use the chevron to expand it. Expressions and full-body sprites have separate folders. Folders sit above loose sprites and can be dragged to reorder.
+Click **New folder** to create a collapsed folder named **unnamed**. Double-click or double-tap its name to rename it, and use the chevron to expand it. Expressions and full-body sprites have separate folders. Folders sit above loose sprites and you can drag them to reorder them.
 
-Drag sprites into a folder, or drag a filed sprite to the loose area to remove it from its folder. On a phone, hold a tile to start dragging. A normal swipe still scrolls. Folders only organize: they never choose an active set or hide images from chats or agents. Deleting a folder keeps its sprites loose.
+Drag sprites into a folder, or drag a filed sprite to the loose area to remove it from its folder. On a phone, hold a tile to start dragging. A normal swipe still scrolls. Folders are only for organizing. They do not choose which sprites are active and do not hide images from chats or agents. If you delete a folder, its sprites are kept outside any folder.
 
 Click **Select** to show checkboxes and **Select all sprites**, then drag the selected sprites together or use cleanup and delete. **Cancel** leaves selection mode. Search filters the visible sprites. A search with no matches does not mean the library is empty.
 

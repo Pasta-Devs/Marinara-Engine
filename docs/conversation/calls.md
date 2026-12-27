@@ -1,6 +1,6 @@
 # Conversation Audio and Video Calls
 
-A call is a live screen, like a voice-chat app, where you talk to one or more characters by microphone or by typing. It sits on top of the normal Conversation chat while it runs. Calls exist only in Conversation Mode.
+A call is a live screen, like a voice-chat app, where you talk to one or more characters by microphone or by typing. The call screen appears over the normal Conversation chat while the call is active. Calls exist only in Conversation Mode.
 
 Calls is an optional package. Install **Calls** from **Library → Agents**. If the catalog asks you to restart, stop Marinara and start it again the way you normally start it (see [Installation](../INSTALLATION.md)).
 
@@ -29,7 +29,7 @@ Before you start: install **Calls**, and open a Conversation chat with at least 
 5. Pick an **Audio input mode** (below).
 6. Click **Start call**.
 
-If it did not work: when you see "Conversation call audio is not enabled in Chat settings", **Call Audio Pipeline** is off. It is a global setting, so turning it on in one chat turns it on for all Conversation calls.
+If it did not work: when you see "Conversation call audio is not enabled in Chat settings", **Call Audio Pipeline** is off. This is a global setting, so turning it on in one chat turns it on for all Conversation calls.
 
 For a new chat, finish the setup page first, then open that chat's **Chat settings**. The Calls settings show only when Calls is installed.
 
@@ -50,7 +50,7 @@ Text to Speech decides which characters can speak and with which voice. Read [Te
 4. In **Who speaks**, pick a **Shared voice**, or give characters and personas their own voices under **Character and persona voices**. Per-character voices make group calls easier to follow.
 5. Click **Preview** to confirm you hear audio.
 
-If a character has no voice Marinara can resolve, that character is text only for the call.
+If Marinara can't find a voice for a character, that character replies only in text during the call.
 
 ### Choose an Audio input mode
 
@@ -90,7 +90,7 @@ The call composer has a **Message in call** box, **Send**, an emoji, GIF and sti
 
 If you stay muted a while you see "You are muted! Remember to unmute yourself first if you want to talk."
 
-If you leave the Conversation during a call, it shrinks into a floating popout with the chat name, elapsed time and **End call**. Click the popout to return. The call keeps running while you browse.
+If you leave the Conversation during a call, the call shrinks into a floating popout with the chat name, elapsed time and **End call**. Click the popout to return. The call keeps running while you browse.
 
 Marinara tries to play spoken replies while you're in another tab. If your browser pauses playback, return to the call tab and click or tap to resume.
 
@@ -120,14 +120,14 @@ Before you start: add a video generation connection in **Connections**, and set 
 4. In the **Generate call clips** window, pick a **Video generation model** and choose **Use avatar as reference**.
 5. Pick the standard clips to make: **Idle**, **Talking**, **Laughing**, **Angry**, **Crying**, **Sighing**. You can also define one custom clip with a **Clip name** and an action description.
 
-During a spoken turn, Marinara reads voice cues in a line, such as `[sighs]`, picks a matching reaction clip, then returns to Idle. A missing clip never blocks a call: the character shows a still avatar. A trimmed clip loops inside its trim range. See [Character Sprites (Expressions and Full-body)](../characters/sprites.md).
+During a spoken turn, Marinara reads voice cues in a line, such as `[sighs]`, picks a matching reaction clip, then returns to Idle. A missing clip never blocks a call: the character shows a still avatar. A trimmed clip loops only the trimmed part. See [Character Sprites (Expressions and Full-body)](../characters/sprites.md).
 
 Two more switches appear under **Character video presence** when it is on:
 
 - **Automatic video clips generation** (off by default) makes only **Idle** and **Talking** for a participant that needs them. Reaction and custom clips are never made automatically.
 - **Custom clips** (off by default) lets a character rarely request a one-off clip in a live call and replay a ready custom clip. It is for special requests, not every mood.
 
-Turning **Character video presence** off also turns off both. Clips here are reusable presence loops, not Gallery **Videos**, which hold scene videos.
+Turning **Character video presence** off also turns off both. These clips are reusable looping videos of the character. They are separate from Gallery **Videos**, which contains scene videos.
 
 ## Speech-to-text setup (advanced)
 
@@ -135,7 +135,7 @@ Only needed for the **Mic recording + Local Whisper** mode, or if you want your 
 
 ### Download Local Whisper
 
-Local Whisper turns your speech into text on the computer that runs Marinara, so your microphone audio does not leave it for transcription. The text is still sent to your model as part of the call. It is the most reliable microphone path for browsers with weak speech support, such as Firefox.
+Local Whisper turns your speech into text on the computer that runs Marinara, so your microphone audio is not sent anywhere for transcription. The text is still sent to your model as part of the call. It is the most reliable microphone path for browsers with weak speech support, such as Firefox.
 
 Before you start: install Calls. The section is hidden without it.
 
@@ -149,7 +149,7 @@ Before you start: install Calls. The section is hidden without it.
 
 A trash icon, **Delete Local Whisper**, removes the model. Uninstalling Calls also deletes downloaded Whisper models; reinstalling does not download one again until you choose it.
 
-If it did not work: "This device can't run the local model for this." means there is no speech engine for your device, such as Android or a Mac with an Intel processor. [Use your own speech-to-text server](#use-your-own-speech-to-text-server) instead. A Lite build leaves the speech engine out, so its message says that you need a full install. If the message says that your install is missing a part, reinstall dependencies with the same Node build you run Marinara with, then restart.
+If it did not work: "This device can't run the local model for this." means there is no speech engine for your device, such as Android or a Mac with an Intel processor. [Use your own speech-to-text server](#use-your-own-speech-to-text-server) instead. A Lite build does not include the speech engine, so its message says that you need a full install. If the message says that your install is missing a part, reinstall dependencies with the same Node build you run Marinara with, then restart.
 
 ### Use your own speech-to-text server
 
@@ -195,7 +195,7 @@ Two extras work in a call: **Soundboard** (a character plays a soundboard sound)
 
 ## The call-ended summary
 
-When a call ends, a card appears in the Conversation. Its title is **Call Started**, **Incoming Call**, **Call Ended** (with the length), **Call Declined** or **Missed Call**. After **Call Ended**, if anything meaningful happened, Marinara writes a short summary in the background and adds it as hidden context the model can read. This keeps the model aware of the call without copying it into the visible chat.
+When a call ends, a card appears in the Conversation. The card's title is **Call Started**, **Incoming Call**, **Call Ended** (with the length), **Call Declined** or **Missed Call**. After **Call Ended**, if anything meaningful happened, Marinara writes a short summary in the background and adds it as hidden context the model can read. This keeps the model aware of the call without copying it into the visible chat.
 
 ## Troubleshooting
 

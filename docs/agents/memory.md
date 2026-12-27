@@ -33,7 +33,9 @@ Memory Recall uses embeddings. An embedding is a numeric fingerprint of what a m
 2. Find the **Memory Recall** section.
 3. Set **Memory** to **Simple**.
 
-The setting is per chat. It starts on **Simple** in Conversation chats, and in Roleplay or Game chats that have an active Scene. It starts on **Off** in other chats. **Off** stops recall but does not delete stored memories.
+The setting is per chat. It starts on **Simple** in Conversation chats, and in Roleplay or Game chats that have an active Scene. It starts on **Off** in other chats.
+
+While **Memory** is not on **Simple**, Marinara makes no new chunks for the chat, unless one of its custom agents reads them. The chunks it already has are kept. When you pick **Simple**, Marinara catches up in the background and makes chunks from the messages written in between. You can keep chatting. On a long chat this takes a moment. With a connection for embeddings, the catch-up sends those older messages to that service.
 
 If it did not work: Memory Recall needs an embedding source (next section). If you set none, Marinara uses **Marinara's own search**, so most people can skip that section. Check that **Memory Recall** appears at all. Some container builds, known as Marinara Lite, turn it off completely.
 
@@ -82,7 +84,7 @@ The toolbar has icons to export, import, rebuild and clear memories.
 Memory Recall brings back only messages the prompt no longer holds. While the whole chat fits in the context window, it adds nothing, because the AI already reads every message. Once older messages are left out to make the prompt fit, recall searches those.
 
 - A chunk is recalled only when none of its messages are in the prompt.
-- Memories take room too. When they are added, the oldest messages that would still fit can be left out to make that room. Recall can bring those back as well.
+- Recalled memories also take up space. When they are added, the oldest messages that would still fit can be left out to make that room. Recall can bring those back as well.
 - Messages left out by **Context message limit** count as outside the prompt.
 - Memories imported from another chat can be recalled at any time.
 
@@ -94,7 +96,7 @@ The live preview in [Peek Prompt](../chats/peek-prompt.md) does not run Memory R
 
 ### How Memory Recall behaves
 
-- Marinara stores chunks in the background whenever an embedding source exists, even if **Memory** is **Off**. The choice controls only whether memories are added to the prompt.
+- Marinara makes chunks in the background after each reply while **Memory** is on **Simple**. Otherwise it makes them only when the chat uses a [custom agent](custom-agents.md) that has **Vectors/embeddings** and the **Recalled memories** source.
 - A chunk needs at least 5 new messages before it is created.
 - Weak matches are skipped, so recall can return nothing even when memories exist. Only a small part of the prompt is used for recalled memories.
 - After you change the embedding model, old chunks no longer match. Rebuild them.
@@ -140,8 +142,8 @@ Each automatic summary covers only messages no summary covers yet. The count sta
 
 What the summary model gets besides the prompt and the messages it summarizes, chosen like an agent's context sources. Every summary request also lists all of the chat's characters by name, including characters who aren't in the current scene, so the summary uses the right names. This applies to **Generate**, **Range**, **Backfill** and Automatic Summaries; **Combine** gets none of it.
 
-- **Characters**: the cards of every character in the chat. **Public Face** sends only each name and Public Face. On at Public Face by default.
-- **Persona**: your persona's card, at **Public Face** or **Full card**. On at Public Face by default.
+- **Characters**: the cards of every character in the chat. **Public Face** sends only each name and Public Face. On by default, set to **Public Face**.
+- **Persona**: your persona's card, at **Public Face** or **Full card**. On by default, set to **Public Face**.
 - **Tracker data**: the tracker as of the last message being summarized, or only the sections you pick, plus the date, time and location wherever they changed inside those messages. Off by default.
 - **Lorebook entries**: always-on entries, and the entries whose keywords appear anywhere in the messages being summarized, whatever the lorebook's scan depth. Off by default.
 - **Author notes**: the chat's current author notes. Off by default.
@@ -164,15 +166,15 @@ With **Drop old messages in steps** on (Chat settings → Advanced parameters), 
 
 Some facts belong to only some characters: a secret, a lie only the liar knows, a scene another character missed. With **Private notes** on, the summary model may add such facts to an entry as private notes, each naming the characters who know it. A note names characters by name; a name that matches no character in the chat is dropped, and a note with no known name is dropped with it.
 
-In the reply prompt, each character sees only the notes that name them, after the shared summary text, as one block per group of characters, for example `[Known only to Kaito: Kaito took the key from the desk.]`. In a merged group chat, the characters answering together share one prompt: each block appears once, marked with the characters it names, and the model is told who knows it rather than shown it only to them. Notes go by character name, so two characters with the same name share them. Agents that are sent the chat summary, Advanced Memory and the summary's embeddings never see private notes. An agent that edits the reply prompt reads that prompt as it is, notes included.
+In the reply prompt, each character sees only the notes that name them, after the shared summary text, as one block per group of characters, for example `[Known only to Kaito: Kaito took the key from the desk.]`. In a merged group chat, the characters answering together share one prompt: each block appears once, marked with the characters it names, and the model is told who knows it rather than shown it only to them. Notes are matched by character name, so two characters with the same name share them. Agents that are sent the chat summary, Advanced Memory and the summary's embeddings never see private notes. An agent that edits the reply prompt reads that prompt as it is, notes included.
 
 While **Private notes** is on, the **Summary Prompt** card gets a **Private notes** tab. Its prompt tells the summary model what counts as private and how to write each note. The built-in prompt asks for facts in the third person, with a short line the character actually said when it shows how they speak, so their voice can be matched later. Select **Edit** to change the prompt in place, for example to have each character keep a first-person recollection; this also works in a chat with one character. **Reset to default** brings back the built-in prompt. The app adds the reply format after your prompt, so editing it can't break how notes are read. The prompt applies to every chat, and the Long-term memory import prompt never gets it.
 
-Expand an entry to read its notes. In **Edit**, change a note's text, pick who knows it, add a note with **Add private note** or delete one. An entry may hold notes and no summary text.
+Expand an entry to read its notes. In **Edit**, change a note's text, pick who knows it, add a note with **Add private note** or delete one. An entry can have notes and no summary text.
 
-When entries are combined, only the summary text is shortened. Their notes carry over unchanged, each labelled with the entry it came from, such as `Messages #12–#20 — The harbor`. Entries that hold more than 50 notes together can't be combined; delete some notes first.
+When entries are combined, only the summary text is shortened. Their notes carry over unchanged, each labelled with the entry it came from, such as `Messages #12–#20 — The harbor`. Entries with more than 50 notes in total can't be combined. Delete some notes first.
 
-Turning **Private notes** off stops new notes. Notes already saved stay in their entries and still reach their characters; delete them in **Edit** to remove them. With Advanced Memory on, replies get the summaries through Advanced Memory, which uses only their shared text, so private notes reach no one.
+Turning **Private notes** off stops new notes. Notes already saved stay in their entries and still reach their characters; delete them in **Edit** to remove them. With Advanced Memory on, replies get the summaries through Advanced Memory, which uses only their shared text, so no character receives the private notes.
 
 ### Semantic retrieval
 
@@ -228,7 +230,7 @@ In a merged group chat, one reply speaks for every character. A part of an entry
 
 ## Summaries in Conversation
 
-Conversation chats summarize each calendar day, then combine finished weeks into a week summary. The prompt then carries only the week summaries, the current week's day summaries and today's messages. This runs on its own and cannot be turned off.
+Conversation chats summarize each calendar day, then combine finished weeks into a week summary. The prompt then includes only the week summaries, the current week's day summaries and today's messages. This runs on its own and cannot be turned off.
 
 ### Edit summaries
 
@@ -236,7 +238,7 @@ Conversation chats summarize each calendar day, then combine finished weeks into
 2. Find **Summaries**.
 3. Click **Edit summaries**.
 
-The window lists weeks first, then days not yet folded into a week. Expand an entry to edit its **Summary** text and its **Key Details** rows.
+The window lists weeks first, then days not yet combined into a week. Expand an entry to edit its **Summary** text and its **Key Details** rows.
 
 ### Set when a day ends
 
@@ -245,7 +247,7 @@ The window lists weeks first, then days not yet folded into a week. Expand an en
 
 ### Fill in missing days
 
-A day can miss its summary, for example after you import an old chat. In the window, the **Missing Summaries** panel has a **Backfill** button. It retries up to 14 recent days at a time. Changing the summary model does not rewrite existing day or week entries.
+A day can be missing its summary, for example after you import an old chat. In the window, the **Missing Summaries** panel has a **Backfill** button. It retries up to 14 recent days at a time. Changing the summary model does not rewrite existing day or week entries.
 
 ## Advanced Memory Recall (Roleplay and Game Mode)
 
@@ -275,7 +277,7 @@ Advanced Memory Recall is an optional mode that manages the live history window,
 | Problem | Fix |
 | --- | --- |
 | Memory Recall recalls nothing | Check that an embedding source is set up. If chunks show **Embedding unavailable**, set a **Semantic search (embeddings)** model or use the built-in model. See [Sidecar Setup](../connections/local-model.md). |
-| Chunks show **Waiting for vector** | Give them time. Fingerprints are built after replies. |
+| Chunks show **Waiting for vector** | Give them time. Fingerprints are built after replies while **Memory** is on **Simple**. |
 | Nothing seems related | Recall adds only closely related memories. Adding nothing is normal. |
 | Memory Recall adds nothing while the chat is short | Expected. Recall adds only messages that no longer fit in the context window. See [What Memory Recall adds](#what-memory-recall-adds). |
 | Recall got worse after switching embedding models | Use the rebuild icon in **Memories for This Chat**. |

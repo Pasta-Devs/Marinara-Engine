@@ -1,5 +1,5 @@
 {
-  "about": "The web features the phone apps' code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. That code is what the phone bundle loads and the apps' own scripts in mobile/core/ and mobile/connect/. scripts/check-web-features.mjs keeps it equal to what the code uses, and fails for what a floor lacks unless a 'covered' says how the phone build copes without it. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another. 'syntax' holds what the check names in the apps' own scripts, used or not: all that an engine which runs a module script may lack.",
+  "about": "The web features the phone apps' code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. That code is what the phone bundle loads and the apps' own scripts in mobile/core/ and mobile/connect/. scripts/check-web-features.mjs keeps it equal to what the code uses, and fails for what a floor lacks unless a 'covered' says how the phone build copes without it. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another. 'loadsCode' says what a package's own code compiles at run time. 'syntax' holds what the check names in the apps' own scripts, used or not: all that an engine which runs a module script may lack.",
   "read": "2026-12-22, from @mdn/browser-compat-data 8.1.14 (its data of 2026-12-17)",
   "floor": {
     "ios": "17.4",
@@ -637,7 +637,7 @@
     }
   },
   "packages": {
-    "@eslint-community/regexpp": { "version": "4.12.2", "sure": "medium: a search found nothing" },
+    "@eslint-community/regexpp": { "version": "4.12.4", "sure": "medium: a search found nothing" },
     "@jitl/quickjs-ffi-types": {
       "version": "0.32.0",
       "sure": "high: small and older than the features in question; a search found nothing"
@@ -655,7 +655,8 @@
     "@pinojs/redact": { "version": "0.4.0", "sure": "medium: a search found nothing" },
     "ajv": {
       "version": "8.20.0",
-      "sure": "medium: a search found nothing; it compiles schemas with new Function, which a page's Content-Security-Policy can refuse"
+      "sure": "medium: a search found nothing",
+      "loadsCode": "each schema, with new Function, which the policy in mobile/core/index.html allows"
     },
     "ajv-formats": { "version": "3.0.1", "sure": "medium: a search found nothing" },
     "base64-js": {
@@ -712,6 +713,7 @@
     "pdf-parse": {
       "version": "2.4.5",
       "sure": "high: pdf.js's legacy build, which states Chrome 110 and Safari 16.4 (ENV_TARGETS in pdf.js's gulpfile.mjs at v5.4.296) and loads core-js for what those lack (Promise.withResolvers and Promise.try, URL.parse, Uint8Array's base64, Set and Iterator methods); its own polyfills cover AbortSignal.any and Math.sumPrecise",
+      "loadsCode": "nothing: pdf.js calls new Function once, to test whether the page allows it",
       "needs": { "pdf.js legacy build": { "ios": "16.4", "webview": "110" } }
     },
     "pino": { "version": "10.4.0", "sure": "medium: a search found nothing" },

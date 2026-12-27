@@ -33,7 +33,7 @@ Before you start, ask [Professor Mari](../home/professor-mari.md) to create an e
 
 Every draft starts disabled. Any code edit, permission change or restored revision disables the extension and needs a fresh approval.
 
-> **Warning:** A sandbox limits what code can do, but it does not make code trustworthy. A harmful extension can still waste processor time until a watchdog (a timer that stops runaway code) ends it, fill its own storage up to the limit, or mislead you through logs. Full page extensions give up the sandbox on purpose. Read the code before you enable it, and inspect every line of third-party code.
+> **Warning:** A sandbox limits what code can do, but it does not make code trustworthy. A harmful extension can still waste processor time until a watchdog (a timer that stops runaway code) ends it, fill its own storage up to the limit, or mislead you through logs. Full page extensions run without the sandbox on purpose. Read the code before you enable it, and inspect every line of third-party code.
 
 If it did not work: Professor Mari's edits and any restored revision return the draft to disabled. Review it again and check that the hash in the dialog is the one you read.
 
@@ -71,7 +71,7 @@ On Windows and Android there is no supported process sandbox, so Server Extensio
 
 ## Allow third-party imports
 
-Third-party imports are locked and hidden by default, because they run code written by other people. Two steps open them. The first is the host operator's permission, the second is your acceptance:
+Third-party imports are locked and hidden by default, because they run code written by other people. Two steps unlock them. The first is the host operator's permission, the second is your acceptance:
 
 1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file. Marinara picks the change up by itself; reload the page. See [Feature Switches](../settings/features.md#server-switches-in-env).
 2. Open **Settings → Advanced → Security**, read the warning and turn on **Allow third-party extension imports**.
@@ -86,7 +86,7 @@ Third-party imports are locked and hidden by default, because they run code writ
 - `.js`, `.mjs` and `.cjs`
 - `.server.js`, `.server.mjs` and `.server.cjs`
 
-Imports never carry approval and cannot enable themselves. Most Browser Extensions should stay in the safe sandbox. A package marked **Full page access** is different:
+An imported extension is never already approved and cannot enable itself. Most Browser Extensions should stay in the safe sandbox. A package marked **Full page access** is different:
 
 - Its code runs in Marinara's page, with no sandbox.
 - It can read chats and cards, use browser storage, make network requests and call Marinara's own APIs.

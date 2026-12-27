@@ -24,7 +24,7 @@ You set up Music DJ in one shared place. Open **Library → Agents**, then **Mus
 
 ### Choose a music source
 
-In the **Music DJ** editor, the **Music player** field has three buttons: **Spotify**, **YouTube** and **Custom**. A line under them shows what is live, for example "Visible player: Spotify. Saved provider: Spotify." This choice is shared across the whole app, not saved per chat. The folder that **Custom** plays from can differ for each chat or character: see [Use a different folder for a chat or character](#use-a-different-folder-for-a-chat-or-character).
+In the **Music DJ** editor, the **Music player** field has three buttons: **Spotify**, **YouTube** and **Custom**. A line under them shows which player is active, for example "Visible player: Spotify. Saved provider: Spotify." This choice is shared across the whole app, not saved per chat. The folder that **Custom** plays from can differ for each chat or character: see [Use a different folder for a chat or character](#use-a-different-folder-for-a-chat-or-character).
 
 ## Set up Spotify
 
@@ -48,7 +48,7 @@ If it did not work: on another machine the login window can fail (see below). Ot
 Spotify plays through a device, such as your phone, the desktop Spotify app or an in-app player.
 
 - On desktop, click the laptop icon on the mini player (**Enable Marinara player** or **Use Marinara player**) to turn the browser tab into a Spotify device named "Marinara Engine". Streaming in the tab needs Premium.
-- On mobile, the player prefers your phone's own Spotify device, so play runs on the phone and not in a background tab.
+- On mobile, the player prefers your phone's own Spotify device, so music plays on the phone and not in a background tab.
 - If a device does not allow remote volume, the slider is replaced by **Use device volume**. Use the device's own volume buttons.
 
 ### Spotify on another machine
@@ -71,7 +71,7 @@ When Music DJ runs in a Roleplay chat, its card has a **Spotify source** list.
 - **Liked Songs**: pick from your saved tracks first.
 - **Playlist**: stay inside one playlist, chosen in the **Playlist** list.
 - **Artist**: search around one artist, typed in the **Artist** field.
-- **Any Spotify**: let the DJ use Spotify search when it fits.
+- **Any Spotify**: let the DJ use Spotify search when a search suits the scene.
 
 ## Set up YouTube
 
@@ -93,7 +93,7 @@ Custom mode plays audio files from the machine that runs Marinara. Supported typ
 In the **Music DJ** editor, find **Custom Music Library**. It has one switch, **Use Game Assets music folder**.
 
 - **On**: Custom mode reads audio you uploaded to Game Assets, Marinara's asset library for Game Mode. Use **Game Assets music folder** to pick a folder. Type `music` for the whole library or a subfolder such as `music/combat`. **Open Folder** opens it on the server machine.
-- **Off**: Custom mode reads a folder on the server device. Use **Select Folder** to open a picker on the server machine, or paste the path into **Default music folder on this device**. Every chat without a folder of its own uses this one.
+- **Off**: Custom mode reads a folder on the server device. Use **Select Folder** to open a picker on the server machine, or paste the path into **Default music folder on this device**. Every chat without a folder of its own uses this default folder.
 
 Playing from a folder outside Game Assets needs local access on the server. Saving a typed folder path needs the same access as the folder picker. From another device without a login or admin secret, both can be blocked. See [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md).
 
@@ -111,16 +111,16 @@ A chat or a character can have its own music folder, so each story plays its own
 | The character's name | Every chat where that character is the only character. Shown only in a chat with one character. |
 | **All chats (default)** | Every chat without a folder of its own. This is the default folder from the **Music DJ** editor. |
 
-Music DJ uses the first folder it finds: this chat's folder, then the character's folder, then the default. A group chat never uses a character's folder. A chat or character folder plays even when the default source is Game Assets.
+Music DJ uses the first folder it finds: this chat's folder, then the character's folder, then the default. A group chat never uses a character's folder. Music DJ plays from a chat or character folder even when the default source is Game Assets.
 
-While a chat plays from Game Assets (it has no folder on this device of its own), **This chat** also shows **Game Assets music folder**. Type a subfolder of Game Assets, such as `music/combat`, to play it in this chat only. Leave it empty to use the default.
+While a chat plays from Game Assets (it has no folder on this device of its own), **This chat** also shows **Game Assets music folder**. Type a subfolder of Game Assets, such as `music/combat`, to play that subfolder in this chat only. Leave the field empty to use the default.
 
 **In use:** shows the folder this chat plays and where it comes from: **This chat**, **From** and the character's name, or **Default**.
 
 - **Use default** removes this chat's folder. The chat then plays the character's folder, or the default.
 - **Unlink from** and the character's name removes the character's folder from every chat.
 
-The same **Apply to** choice appears when you add Music DJ to a chat. A chat's own folder is left out of chat exports, chat setups and **Export profile** files. Agent exports leave out the default and character folders. Each path points to files on this server, so it means nothing on another one.
+The same **Apply to** choice appears when you add Music DJ to a chat. A chat's own folder is left out of chat exports, chat setups and **Export profile** files. Agent exports leave out the default and character folders. Each path points to files on this server, so the path would not work on another server.
 
 ## Use the music player
 
@@ -130,18 +130,18 @@ On a fresh profile the source starts as **YouTube**. Change it with the round so
 
 The player shows the track's cover or thumbnail, title and artist or channel. Controls depend on the source.
 
-- **Spotify**: shuffle, **Previous**, play or pause, **Next**, repeat, volume with mute, **DJ**, the laptop **Marinara player** button and the **Music DJ setup** gear. When Spotify is not connected, the player reads "Spotify not connected", and tapping it opens **Music DJ setup**.
+- **Spotify**: shuffle, **Previous**, play or pause, **Next**, repeat, volume with mute, **DJ**, the laptop **Marinara player** button and the **Music DJ setup** gear. When Spotify is not connected, the player reads "Spotify not connected", and tapping the player opens **Music DJ setup**.
 - **YouTube**: play or pause, an arrow that opens a small 16:9 video panel, **Stop**, and volume with mute.
 - **Custom**: play or pause and volume.
 
 ## DJ Mari: AI playlist maker
 
-The **DJ** button on the Spotify mini player ("DJ Mari composes a playlist for you!") builds a themed playlist. DJ Mari asks your connected AI model to build it from your persona, your most-used character and recent chats across all conversations. It adds the matched songs to a new Spotify playlist named "DJ Mari" plus today's date, and starts it.
+The **DJ** button on the Spotify mini player ("DJ Mari composes a playlist for you!") builds a themed playlist. DJ Mari asks your connected AI model to build it from your persona, your most-used character and recent chats across all conversations. It adds the matched songs to a new Spotify playlist named "DJ Mari" plus today's date, and starts playing the playlist.
 
-It needs two things.
+DJ Mari needs two things.
 
 - A model assigned to the **Music DJ** agent. Without one you see "Configure a model connection on the Music DJ agent before using DJ Mari." See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
-- At least 25 matched Spotify songs. It picks up to 50. With fewer than 25, it asks you to add more Liked Songs and try again.
+- At least 25 matched Spotify songs. DJ Mari picks up to 50 songs. With fewer than 25 matches, DJ Mari asks you to add more Liked Songs and try again.
 
 On success you see "DJ Mari playlist is ready" with an **Open playlist** button.
 
@@ -149,7 +149,7 @@ On success you see "DJ Mari playlist is ready" with an **Open playlist** button.
 
 Game Mode has its own background music from Game Assets. To use Music DJ instead, turn on the **Music DJ** toggle in Game setup ("Use the Music DJ for this game instead of local music assets"). It is off by default. You then get the same **Spotify**, **YouTube** and **Custom** choices and fields as in Roleplay.
 
-With Spotify, the server builds a short list of real candidate songs after each scene from your chosen source, and the AI picks one. This stops it from inventing a song. Game Mode plays one looping song at a time. To get a fresh pick for the current scene, open **Game controls** and choose **Retry Music DJ**. See [The Game's controls](../game/getting-started.md#the-games-controls).
+With Spotify, the server builds a short list of real candidate songs after each scene from your chosen source, and the AI picks one song from that list. This stops the AI from inventing a song. Game Mode plays one looping song at a time. To get a fresh pick for the current scene, open **Game controls** and choose **Retry Music DJ**. See [The Game's controls](../game/getting-started.md#the-games-controls).
 
 ## The Conversation Music command
 
@@ -158,7 +158,7 @@ In Conversation you cannot add Music DJ as an agent. Characters play songs throu
 1. Open the chat's **Commands** section and turn on the master **Commands** toggle.
 2. Turn on **Music** ("Let characters play songs through the active Music Player").
 
-A character can then name a song for Spotify, or describe a track for YouTube, and Marinara plays it through the active source. This works even when Music DJ is not enabled anywhere. It needs only Spotify connected or a YouTube key saved. If Spotify is not connected or lacks playback permission, a Spotify song command does nothing and shows no error.
+A character can then name a song for Spotify, or describe a track for YouTube, and Marinara plays it through the active source. This works even when Music DJ is not enabled anywhere. The command needs only Spotify connected or a YouTube key saved. If Spotify is not connected or lacks playback permission, a Spotify song command does nothing and shows no error.
 
 ## Generate music and sound effects
 
@@ -181,7 +181,7 @@ Two API formats are supported:
 
 Turn on only what your server implements. An OpenAI-compatible speech endpoint alone does not mean it supports music or sound effects. A service such as Infermatic must expose one of these formats or supply an adapter. For native ElevenLabs or SunoAPI generation, use that source under **Music & Sound Effects**. See [the connection reference](../connections/providers-reference.md#music--sound-effects).
 
-Generated context music is composed once per area or encounter tier and reused. Repeated sound effects use the audio cache. A generation error leaves the cache available for retry.
+Generated context music is composed once per area or encounter tier and reused. Repeated sound effects use the audio cache. After a generation error, the cached audio stays available and you can retry.
 
 ## Troubleshooting
 
@@ -190,7 +190,7 @@ Generated context music is composed once per area or encounter tier and reused. 
 - **The Spotify login window fails on another machine**: use the "Browser couldn't reach the callback?" paste box, or set `SPOTIFY_REDIRECT_URI` on the server.
 - **YouTube search fails**: confirm **YouTube Data API v3** is enabled for your project and the key is not restricted by HTTP referrer. If you hit the daily quota, try the next day or use another key.
 - **Custom music will not play from a device folder, or a typed folder path will not save, over remote access**: both need local access on the server. See [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md).
-- **A chat plays the wrong folder**: check **In use:** in the chat's **Music DJ** settings. **This chat** wins over the character's folder, so click **Use default** to follow the character again.
+- **A chat plays the wrong folder**: check **In use:** in the chat's **Music DJ** settings. The **This chat** folder overrides the character's folder, so click **Use default** to use the character's folder again.
 - **A character's song command does nothing in Conversation**: connect Spotify or save a YouTube key, and check that the **Commands** and **Music** toggles are on.
 
 ## Related guides

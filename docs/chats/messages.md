@@ -101,7 +101,7 @@ These three look alike and do different things.
 
 | Action                        | Result                                                                                                                                                                            |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app asks "Generate a new reply?" the first time only, as a computer never asks; after you pick **Generate** it doesn't ask again (turn the question back on with **Ask before Regenerate on touch screens** in **Settings › Chatting › Editing & swipes**). With guidance armed, the button reads **Regenerate (guided)**. |
+| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app asks "Generate a new reply?" the first time only, as a computer never asks; after you pick **Generate** it doesn't ask again (turn the question back on with **Ask before Regenerate on touch screens** in **Settings › Chatting › Editing & swipes**). When **Use drafts to guide replies** is on and the message box has text, the button reads **Regenerate (guided)**. |
 | **Continue** (or `/continue`) | More text on the same message, with no new swipe.                                                                                                                                 |
 | Empty **Send**                | A fresh reply.                                                                                                                                                                    |
 
@@ -129,7 +129,7 @@ Click **Hide from AI** to keep a message out of the prompt on later turns. The m
 
 In a Roleplay group chat, the item reads **Choose who to hide this from** (or **Change who this is hidden from** once it is hidden) and opens an avatar chooser. Pick the group avatar to hide the message from everyone, or pick one or more characters to hide it only from them. A crossed-eye marker on the message shows who cannot see it. In a one-character chat, the button hides or unhides directly.
 
-If you hide a message from one character, they still receive a whisper in it, but none of the rest. Hiding from everyone removes the whispers too. See [Whispers and secrets](../roleplay/commands.md#whispers-and-secrets).
+If you hide a message from one character and the message contains a whisper to them, they still receive the whisper but not the rest of the message. Hiding from everyone removes the whispers too. See [Whispers and secrets](../roleplay/commands.md#whispers-and-secrets).
 
 To hide a range, use `/hide` and `/unhide`. See [Slash Commands](slash-commands.md). Message numbers start at 1 at the first message.
 

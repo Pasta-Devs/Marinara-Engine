@@ -12,7 +12,7 @@ Both agents are in **Library → Agents**, on the **All** tab, for every install
 2. Set up each avatar on the agent's page (see [Set up an avatar](#set-up-an-avatar)).
 3. In a Roleplay or Game chat, open **Chat settings → Agents → Characters come alive** and add the agent.
 
-An avatar shows in a Roleplay, Visual Novel or Game chat when agents are on and the matching agent is added. It works with or without the Expression Engine. The avatar does not hide the full-body sprite, so turn that off yourself if the avatar replaces it. Avatars stand where the full-body sprite would and share its size.
+An avatar shows in a Roleplay, Visual Novel or Game chat when agents are on and the matching agent is added. It works with or without the Expression Engine. The avatar does not hide the full-body sprite, so turn that off yourself if the avatar replaces it. Avatars appear where the full-body sprite would and use the same size.
 
 ## Set up an avatar
 
@@ -33,7 +33,7 @@ Open **Agents**, open **2D Avatars** or **3D Avatars**, and use the **Avatars** 
 1. Open **Chat settings → Agents** and open **Avatars**.
 2. Pick an avatar in the list and use its size slider.
 3. Select **Arrange** to move avatars. Drag them with a mouse or finger, or focus one and use the arrow keys (hold <kbd>Shift</kbd> to move further).
-4. Select **Done**. Avatars stay where you put them and clicks go to the chat again. **Reset** puts every avatar back.
+4. Select **Done**. Avatars stay where you put them, and clicks reach the chat again. **Reset** puts every avatar back.
 
 A 3D avatar also has **Framing**: **Portrait** shows head and shoulders (the default), **Half body** shows down to the hips, and **Full body** shows the whole model. The avatar keeps its size and a taller framing shows more of the model. 2D avatars have no framing.
 
@@ -59,7 +59,7 @@ A character or persona with expression sprites can use them as a PNGTuber avatar
 - **Face for each feeling.** Choose which face shows for Neutral, Happy, Angry, Sad, Relaxed and Surprised. **Resting face** uses the Neutral face. Every sprite is offered, including ones added later, up to 64 faces. A PNGTuber Plus import offers only its own faces. When the Expression Engine or the Game Master picks a sprite you have, that exact face shows.
 - **More feelings.** Under **Face for each feeling**, open **More feelings** to choose a face for 23 more specific feelings, grouped under the six (table below). Each uses its main feeling's face until you pick another. A sprite named after one, such as `fear`, `amusement` or a word like `scared` or `laughing`, is used for it with no setup.
 - **Movement.** **Hop while talking** and **Hop height** set the bounce. **Time between blinks** is the average. Each blink comes a little sooner or later. With reduced motion on in your device, the avatar does not hop or breathe, but its face and mouth still change.
-- **Sprites show as they are.** A sprite drawn on a background shows with it, and your files are never changed. For faces without a background, use [Faces from the avatar](#faces-from-the-avatar).
+- **Sprites are shown unchanged.** A sprite drawn on a background shows with it, and your files are never changed. For faces without a background, use [Faces from the avatar](#faces-from-the-avatar).
 - **Use my sprites** saves the sprites as the faces. Choosing a face or changing movement saves too. **Update from sprites** picks up sprites you added later and keeps your chosen faces. After an import, choose **Remove** to go back to your sprites.
 
 | More feelings, grouped under | Feelings |
@@ -71,7 +71,7 @@ A character or persona with expression sprites can use them as a PNGTuber avatar
 | Relaxed | Approval, Caring, Love, Relief |
 | Surprised | Confusion, Fear, Realization |
 
-**Import PNGTuber Plus save** reads an avatar saved by [PNGTuber Plus](https://github.com/kaiakairos/PNGTuber-Plus) (a `.save` file). Each costume becomes one face, and its talking and blinking layers become the talking and blinking pictures. Costumes are matched to feelings by picture names such as `angry eyes.png`. Choose a face for any feeling the names did not cover. Some things do not come across:
+**Import PNGTuber Plus save** reads an avatar saved by [PNGTuber Plus](https://github.com/kaiakairos/PNGTuber-Plus) (a `.save` file). Each costume becomes one face, and its talking and blinking layers become the talking and blinking pictures. Costumes are matched to feelings by picture names such as `angry eyes.png`. Choose a face for any feeling the names did not cover. Some features are not imported:
 
 - Wobble, drag, rotation and stretch are not imported. The avatar shows each layer at rest.
 - Animated layers show only their first frame.
@@ -97,8 +97,8 @@ Mesh avatars need WebGL2, which current browsers have. Without it, or when the b
 1. Open **3D Avatars** and pick the character or persona.
 2. Under **VRM model**, select **Import VRM** and choose a `.vrm` file.
 3. Read **The author's terms**. They come from the model file and say who may use it as an avatar, whether commercial use, changes and sexual or very violent content are allowed, and for VRM 1.0 whether you must credit the author and may share the file. Open any license link in the file too. Marinara shows the terms but does not enforce them, so follow them yourself.
-4. Under **Faces and mouth shapes**, check which of the model's expressions shows each face (Neutral, Happy, Angry, Sad, Relaxed, Surprised), each mouth shape (A, I, U, E, O) and blinking. **Set by the model** means it has the standard VRM expression. **Guessed from its name** means one of its own expressions has a matching name. An empty expression changes nothing, so it is filled in only for Neutral. Pick another expression, or **None**, when a guess looks wrong.
-5. Optional: under **Idle animation**, add a `.vrma` file for the model to play while waiting. Without one it breathes and sways gently.
+4. Under **Faces and mouth shapes**, check which of the model's expressions shows each face (Neutral, Happy, Angry, Sad, Relaxed, Surprised), each mouth shape (A, I, U, E, O) and blinking. **Set by the model** means it has the standard VRM expression. **Guessed from its name** means one of its own expressions has a matching name. An empty expression changes nothing, so Marinara fills one in only for Neutral. Pick another expression, or **None**, when a guess looks wrong.
+5. Optional: under **Idle animation**, add a `.vrma` file for the model to play while waiting. Without one, the model breathes and sways gently.
 
 **Replace model** keeps the idle animation, since VRM animations fit any VRM model. **Remove model** deletes both.
 
@@ -148,7 +148,7 @@ On the **3D Avatars** page, pick the character or persona. Under **Get a 3D mode
 4. Export the model as VRM (1.0 or 0.0). Fill in the model's details and terms when asked.
 5. Open **3D Avatars** in **Agents**, pick the character or persona, and select **Import VRM** under **VRM model**. A VRoid Studio model already has every face, mouth shape and blink filled in.
 
-The prompt describes the character for tools that make a picture or 3D model from text: a full-body anime-style character in a T-pose, seen from the front on a plain background. The look comes from the **Appearance** field, from the **Image tags** of **Appearance** when **Use for image prompts** is ticked, or from the description when there is no appearance. It holds the name and look only, nothing else from the card and nothing from your chats. It is in English. Change it as you like.
+The prompt describes the character for tools that make a picture or 3D model from text: a full-body anime-style character in a T-pose, seen from the front on a plain background. The look comes from the **Appearance** field, from the **Image tags** of **Appearance** when **Use for image prompts** is ticked, or from the description when there is no appearance. It contains only the name and look, nothing else from the card and nothing from your chats. It is in English. Change it as you like.
 
 A VRM from another tool may have fewer or no expressions. **Faces and mouth shapes** shows which it has. Some websites say they make a VRM with face expressions from a picture, but none could be confirmed in October 2026, so this guide does not recommend one. A model made earlier with the removed Tripo generator still loads and moves its body, but its face does not move.
 
@@ -156,7 +156,7 @@ A VRM from another tool may have fewer or no expressions. **Faces and mouth shap
 
 Avatars react on their own. Nothing to set up here.
 
-**Faces in Roleplay.** While a reply streams in, Marinara reads each finished sentence and guesses its mood. To stop flicker:
+**Faces in Roleplay.** While a reply streams in, Marinara reads each finished sentence and guesses its mood. To prevent the face from flickering:
 
 - The face changes only when the new mood is clearly stronger than the current one.
 - A face stays for at least two seconds.
@@ -171,15 +171,15 @@ A PNGTuber avatar with faces for [more feelings](#pngtuber-sprites) can show a m
 - A built-in word list answers at once, everywhere, and knows common mood words in several languages.
 - On computers that can run it, a small emotion model, the mood reader, reads sentences instead. It understands 36 languages. It downloads once, about 300 MB, the first time you open a Roleplay chat with 2D Avatars or 3D Avatars on. Each avatar agent's page in **Agents** shows progress. A failed download retries about 10 minutes later. The word list answers until it is ready, and afterward it works offline. It uses about 1 GB of memory while in use and unloads after 10 idle minutes. Lite installs, Android and computers with less than 3 GB of memory keep the word list.
 
-**Faces in Game Mode.** Each line the Game Master shows comes with an expression, and the speaking character's avatar takes it, even when a voice reads the line. Inner thoughts change the face but not the mouth.
+**Faces in Game Mode.** Each line the Game Master shows comes with an expression, and the speaking character's avatar uses it, even when a voice reads the line. Inner thoughts change the face but not the mouth.
 
-**Expression Engine.** When it is on, its pick after the reply is the final face for that reply. A pick that arrives after you send your next message stays with its own reply. With text to speech, the pick shows when the voice finishes.
+**Expression Engine.** When it is on, its pick after the reply is the final face for that reply. If the pick arrives after you send your next message, it applies only to the reply it was made for. With text to speech, the pick shows when the voice finishes.
 
 **Mouths.** From text, the mouth moves only for dialogue (words in quotes, `[Name]:` lines and speaker tags), not narration, at about the pace of speech. If text appears faster than anyone could say it, the mouth speeds up and then skips ahead. With streaming off, a reply's dialogue is spoken within eight seconds. When text-to-speech plays a line, the voice moves the mouth instead.
 
-**Body.** An avatar thinks from the moment you send until its first words, talks while its mouth moves, listens while someone else talks or you type, and rests otherwise.
+**Body.** An avatar looks like it is thinking from the moment you send until its first words. It talks while its mouth moves, listens while someone else talks or you type, and rests the rest of the time.
 
-**Group chats.** In an Individual group, the replying member speaks, including when you swipe one member's message. In a Merged group, a speaker tag directs that character's dialogue and face, even in a paragraph that names someone else. Named dialogue also follows its speaker. Untagged prose belongs to the first character it names, or the one before it. While a paragraph that names nobody is still appearing, its dialogue waits until a name or the paragraph's end shows who speaks. With streaming off in an Individual group, only the last member's reply moves an avatar for now.
+**Group chats.** In an Individual group, the replying member speaks, including when you swipe one member's message. In a Merged group, a speaker tag directs that character's dialogue and face, even in a paragraph that names someone else. Named dialogue also follows its speaker. A paragraph without a speaker tag is assigned to the first character it names. If it names nobody, it stays with the previous paragraph's character. While a paragraph that names nobody is still appearing, its dialogue waits until a name or the paragraph's end shows who speaks. With streaming off in an Individual group, only the last member's reply moves an avatar for now.
 
 ## Lip sync with text-to-speech
 
@@ -195,11 +195,11 @@ When the reply is read aloud with **Auto-play** on, the voice usually starts a f
 
 Details:
 
-- **Who speaks.** The mouth that moves belongs to the character whose voice reads the line, the one the **Voice option** picks a voice for. Each character's mouth moves only during their own lines. Narrator-voice lines and speakers who are not characters in the chat move no mouth. With **Only read dialogues** off, a character's own narration is read in their voice and moves their mouth.
-- **Pause, stop and switching chats.** Pausing or stopping the voice stops the mouth. If you switch chats while a reply is read, avatars there stay still. Return while the voice still plays and the avatar picks it up.
+- **Who speaks.** The mouth that moves belongs to the character whose voice reads the line, the one the **Voice option** picks a voice for. Each character's mouth moves only during their own lines. Narrator-voice lines and speakers who are not characters in the chat do not move any mouth. With **Only read dialogues** off, a character's own narration is read in their voice and moves their mouth.
+- **Pause, stop and switching chats.** Pausing or stopping the voice stops the mouth. If you switch chats while a reply is read, avatars there stay still. If you return while the voice is still playing, the avatar follows it again.
 - **Volume.** **Line volume** changes loudness, not how wide the mouth opens.
 - **Personas.** A persona's mouth does not move for your own messages.
-- **Game Mode.** With text to speech and **Auto-play** on, mouths wait for their character's voice and follow it. Lines without a voice keep their text animation. Narrator and player voices move no character's mouth. Inner thoughts stay unspoken.
+- **Game Mode.** With text to speech and **Auto-play** on, mouths wait for their character's voice and follow it. Lines without a voice keep their text animation. Narrator and player voices move no character's mouth. Inner thoughts are not read aloud.
 
 Lip sync does not change how the voice plays. Marinara reads a separate copy of each clip to time the mouth, so playback works as before, including in Safari and on iPhone and iPad. If the first clip starts before timing is ready, its text moves the mouth until the voice timing takes over. If your browser cannot read a clip, the voice still plays and only the mouth stops following it.
 
@@ -216,7 +216,7 @@ On the **2D Avatars** page, choose a character or persona, then use **Make an av
 3. With **Review prompts before sending** on, you review every prompt at once before the first is sent. Every face is drawn with open eyes and a closed mouth, so blink and talk pictures have something to close and open.
 4. Marinara draws the faces on a plain color, removes it, and saves them as the character's or persona's sprites. A new sprite replaces one with the same name, so rename it in the last step to keep the old one.
 
-Under **Make faces from the avatar**, a line such as `Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization.` counts the faces from your saved sprites, so it is right when you come back later. A face counts when a sprite has its name, in any folder, such as `happy`, `Happy` or `happy_2`. A face under another name, such as `joy` for happy, leaves happy missing. If a run stopped early, select **Make missing faces** to open the face maker with only the missing faces chosen. **Missing faces** never chooses a face you already saved.
+Under **Make faces from the avatar**, a line such as `Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization.` counts the faces from your saved sprites, so it is right when you come back later. A face counts when a sprite has its name, in any folder, such as `happy`, `Happy` or `happy_2`. A face under another name does not count. For example, with only `joy`, happy is still missing. If a run stopped early, select **Make missing faces** to open the face maker with only the missing faces chosen. **Missing faces** never chooses a face you already saved.
 
 When the avatar is already saved, each new face becomes the face of the feeling it was drawn for, even if renamed. Other sprites stay. A face made again starts without blink and talk pictures, because the old ones would not match. Make new ones under [Blink and talk pictures](#blink-and-talk-pictures). A PNGTuber Plus import keeps its own faces.
 
@@ -224,11 +224,11 @@ When the avatar is already saved, each new face becomes the face of the feeling 
 
 Each face the avatar shows for a feeling is one row, with its **Eyes closed** and **Mouth open** pictures next to the **Face**. These are pictures you saved, `_blink` and `_talk` sprites you added, or new ones. With portrait sprites, only those are used, because an avatar never mixes portrait and full-body faces. A face that is not one of your sprites, such as from a PNGTuber Plus import, shows its pictures but cannot get new ones.
 
-The line under the title counts every picture, such as `Pictures saved: 40 of 58. Still to make: 8. Waiting for a missing face: 10.` A face that is not made yet has no row, because its pictures are drawn from it. A face whose sprite was deleted has nothing to draw from either, so its pictures wait too. A feeling shown by its own face under another name, such as `scared` for fear, uses that face's pictures and is not counted as waiting. The last card names the faces to make, with **Make missing faces**. Saving them adds their rows and keeps the pictures already saved.
+The line under the title counts every picture, such as `Pictures saved: 40 of 58. Still to make: 8. Waiting for a missing face: 10.` A face that is not made yet has no row, because its pictures are drawn from it. A face whose sprite was deleted cannot get pictures either, because there is nothing to draw them from. A feeling shown by its own face under another name, such as `scared` for fear, uses that face's pictures and is not counted as waiting. The last card names the faces to make, with **Make missing faces**. Saving them adds their rows and keeps the pictures already saved.
 
 1. Check **Image model** (your default image connection is picked for you).
 2. Click **Make** for one missing picture, or the **Make N pictures** button for all. Each picture is one image request. With **Review prompts before sending** on (in Settings), you see and edit each prompt first.
-3. New pictures appear one at a time. Select **Keep** on good ones and **Try again** on the others. **Try again** also redraws a picture you already have. The picture being redrawn stays dimmed with a spinner. **Cancel** stops it, on the server too. If **Try again** fails, the old picture stays. To redo a kept picture, select **Kept** to let it go first.
+3. New pictures appear one at a time. Select **Keep** on good ones and **Try again** on the others. **Try again** also redraws a picture you already have. The picture being redrawn stays dimmed with a spinner. **Cancel** stops it, on the server too. If **Try again** fails, the old picture stays. To redo a kept picture, first select **Kept** to stop keeping it.
 4. Select **Save kept pictures**. They become the avatar's blink and talk pictures next to a copy of the sprite they were drawn from, so they always line up. If you replace a sprite before saving, make its pictures again.
 
 With an image connection that accepts a reference picture, your sprite is the only reference, at the size and shape the model accepts, with a prompt that asks to change only the eyes or mouth. Models move, scale or pad the picture they return, so it is lined up with your sprite first. Only the eyes (for a blink) or the mouth (for talking) are taken from it. Everything else stays your sprite's own pixels, so the avatar does not jump. If the eyes did not close, the mouth did not open, or the picture was too far off to line up, the picture fails with a message. Try again.
@@ -242,7 +242,7 @@ Some connections cannot edit pictures, such as Pollinations, Together AI, Horde,
 3. Select **Make mesh avatar**. The chat model finds the face, and Marinara builds the avatar from your sprite as it is. **Cancel** stops it.
 4. Check the preview: outlines should sit on the eyes, brows and mouth. Select **Save as mesh avatar**, or **Discard** and try another sprite or model.
 
-A generated mesh avatar moves its head, eyes, brows and mouth, and blinks and talks with its own eyelids and mouth. Hair moves with the head. Hands, single hair strands and hanging accessories are not rigged. Small sprites are built from a bigger copy so the mouth fits the face. When the face fills most of a large sprite, a smaller copy is used to stay quick.
+A generated mesh avatar moves its head, eyes, brows and mouth, and blinks and talks with its own eyelids and mouth. Hair moves with the head. Hands, single hair strands and hanging accessories are not rigged. For a small sprite, Marinara builds the avatar from an enlarged copy so the mouth fits the face. When the face fills most of a large sprite, a smaller copy is used to stay quick.
 
 Your sprite goes to the image connection for blink and talk pictures (and to its fallback image connection if one is set and accepts a reference), and to the chat model for a mesh avatar. A connection that cannot edit pictures gets only the prompt, which includes the appearance. The prompts come with the 2D Avatars agent. With **Review prompts before sending** on you can read and change each prompt. With debug mode on, every prompt is written to the server log.
 
@@ -312,6 +312,8 @@ Each avatar type's drawing code downloads only the first time an avatar of that 
 | Frames per second while talking | 30 | 30 |
 | Frames per second while idle | 20, or 15 when the phone is busy | 30 |
 | Sharpness (pixel ratio) | up to 1.5× | up to 2× |
+
+While a model on the same device writes a reply, for example the **Built-in model**, idle avatars draw a third as many frames per second. That leaves more of the graphics card for the model.
 
 A chat shows every configured, enabled avatar in the order of its characters, then your persona. Size and arrange the cast to suit your screen. Avatars stop drawing while the tab is hidden, the window is in the background, the Appearance settings are open, or the chat is off screen or covered by a panel or editor. With **Reduce Ambient Animations & Effects** or your device's reduced-motion setting on, avatars still change faces and move mouths but skip breathing, swaying and waiting poses.
 

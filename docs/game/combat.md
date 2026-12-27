@@ -1,6 +1,6 @@
 # Game Mode: Combat
 
-Combat in Game Mode comes in three kinds: **Turn-Based** menu battles, **Tactical** grid battles and **Narrated** battles, which are told in the story with no battle screen. You choose between them with **Combat** under **World** on the **New game** setup page. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Narrated battle, the GM decides everything. See [Narrated battles](#narrated-battles).
+Combat in Game Mode comes in three kinds: **Turn-Based** menu battles, **Tactical** grid battles and **Narrated** battles, which the Game Master narrates in the story with no battle screen. You choose between them with **Combat** under **World** on the **New game** setup page. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Narrated battle, the GM decides everything. See [Narrated battles](#narrated-battles).
 
 ## Which combat is this?
 
@@ -12,7 +12,7 @@ Marinara has three kinds of combat, each with its own guide:
 | A Game Mode game on Marinara's own rules (MRPG or Legacy) | Marinara's dice math | This page |
 | A Game Mode game on a ruleset that resolves its own fights, such as 5e (SRD 5.1) | The ruleset's rules | [Fights on a Ruleset](fighting-on-a-ruleset.md) |
 
-A ruleset that only lends its sheet to battles keeps the combat on this page. See [What happens in battles](rulesets.md#what-happens-in-battles).
+A ruleset that uses its character sheet in Marinara's own battles keeps the combat on this page. See [What happens in battles](rulesets.md#what-happens-in-battles).
 
 ## Choose a battle system
 
@@ -47,13 +47,13 @@ On your turn, pick one action:
 
 After you choose, the round plays out. Results appear as floating damage numbers, changing health bars and lines in **Combat Log**. A **Victory!** banner appears when you win and a **Defeat...** banner if your party falls.
 
-In a game with a ruleset, **Items** does what the ruleset says for the ruleset's own items: how much they heal or harm and which conditions they add. An item with charges is offered while a use is left. An item that asks for a check first has it rolled, and if it fails the item is spent for nothing. An item the ruleset gives no use to is not offered. Other items do what the GM judged when the fight began, unless the ruleset turns off Game Mode's own items.
+In a game with a ruleset, **Items** does what the ruleset says for the ruleset's own items: how much they heal or harm and which conditions they add. You can use an item with charges while it has uses left. If an item requires a check, Marinara rolls the check first, and if the check fails, the item is used up with no effect. Items that the ruleset gives no use for are not offered. Other items do what the GM decided when the fight began, unless the ruleset turns off Game Mode's own items.
 
 ## Battle narration
 
-In a Turn-Based battle, **Combat Log** tells each blow as a short line of prose, such as "Xerneas' antlers glow a brilliant silver before a blast of energy slams into Houndoom's side." The damage, healing and hit or miss always come from the game and appear in bold after the line. The model only describes how the blow looks.
+In a Turn-Based battle, **Combat Log** describes each attack as a short line of prose, such as "Xerneas' antlers glow a brilliant silver before a blast of energy slams into Houndoom's side." The damage, healing and hit or miss always come from the game and appear in bold after the line. The model only describes how the attack looks.
 
-The plain line shows first and the prose replaces it a moment later. Marinara asks for the whole round in one request, not one request per blow. The lines come from the first of these that is available:
+The plain line shows first and the prose replaces it a moment later. Marinara asks for the whole round in one request, not one request per attack. The lines come from the first of these that is available:
 
 1. Sidecar, the built-in model that runs on the computer Marinara runs on, at no cost. See [Sidecar Setup](../connections/local-model.md).
 2. The game's **Scene effects model**.
@@ -61,12 +61,12 @@ The plain line shows first and the prose replaces it a moment later. Marinara as
 
 The model that runs the GM is never used for battle narration.
 
-To change how much is told, open **Chat settings**, expand **Combat style** and pick a **Battle narration** option:
+To change how many attacks are narrated, open **Chat settings**, expand **Combat style** and pick a **Battle narration** option:
 
 | Option | What it does |
 | --- | --- |
-| **Every blow** | Tells every blow in prose. This is the default. |
-| **Key moments: crits, knockouts, reactions** | Asks the model only for critical hits, knockouts, elemental reactions and super-effective hits. Other blows get Marinara's own lines. |
+| **Every blow** | Narrates every attack in prose. This is the default. |
+| **Key moments: crits, knockouts, reactions** | Asks the model only for critical hits, knockouts, elemental reactions and super-effective hits. Other attacks get Marinara's own lines. |
 | **Off: plain battle log** | Shows the plain battle log. |
 
 Tactical battles do not use battle narration.
@@ -87,67 +87,69 @@ Who acts when depends on **Turn order**. See [Turn order](#turn-order). Boards a
 
 ## Narrated battles
 
-Choose **Narrated** to write your way through a fight instead of playing it on a battle screen. The GM starts and ends the fight in the story. You keep writing in the same input box: say what your character does, and the GM tells what happens and decides the outcome. If your game has music, battle music plays while the fight is on.
+Choose **Narrated** to write your way through a fight instead of playing it on a battle screen. The GM starts and ends the fight in the story. You keep writing in the same input box: say what your character does, and the GM narrates what happens and decides the outcome. If your game has music, battle music plays during the fight.
 
 - **In a new game**, pick **Narrated** under **Combat** under **World** on the **New game** setup page.
-- **In a game you already play**, open **Chat settings**, expand **Combat style** and set **Battle system** to **Narrated: no battle screen, told in the story**. The change applies from the next battle.
+- **In a game you already play**, open **Chat settings**, expand **Combat style** and set **Battle system** to **Narrated: no battle screen, the Game Master narrates fights**. The change applies from the next battle.
 
 A Narrated battle leaves out everything that belongs to the battle screen:
 
 - **Numbers.** There are no health bars, action menu, board or combat log, and Marinara rolls nothing for the fight.
 - **Battle narration** and **Turn order**. Both settings are hidden while Narrated is chosen, and so are the boss and companion options on the **New game** page.
 - **Rewards.** Marinara drops no loot and pays no experience, so characters on MRPG classes do not gain levels from these fights. The GM can still give items in the story.
-- **A ruleset's own fights.** A ruleset that resolves its own fights leaves them to the GM. Its sheets and checks work as before.
+- **A ruleset's own fights.** If the ruleset resolves its own fights, the GM decides those fights instead. The ruleset's sheets and checks work as before.
 
-If the battle music keeps playing after a fight, the GM has not ended it yet. Write what ends it, for example "The last bandit runs, and we catch our breath."
+If the battle music keeps playing after a fight, the GM has not ended the fight yet. Write what ends the fight, for example "The last bandit runs, and we catch our breath."
 
 ## Battles in an MRPG game
 
-In a game on MRPG classes, each party member fights with their active class: its stats, its skills and the gear on their sheet (see [MRPG Classes](mrpg-classes.md)). Opponents fight by tier: minion, standard, elite or boss. A panel beside the fight shows who acts next, each fighter's class, level, row and resources, and at the end what the party gained.
+In a game on MRPG classes, each party member fights with their active class: its stats, its skills and the gear on their sheet (see [MRPG Classes](mrpg-classes.md)). Each opponent has a tier: minion, standard, elite or boss. A panel beside the fight shows who acts next, each fighter's class, level, row and resources, and at the end what the party gained.
 
 ### Turns, skills and resources
 
-- **Turn order.** There are no initiative rolls. Fighters act on a timeline, and each action pushes a fighter's next turn back by less the higher their Speed, so fast fighters act more often.
-- **Skills.** **Skills** lists the active class's skills and the carried ones, each with its cost and an estimate of what it would do. Magic skills cost **MP**, which does not come back during the fight. The rest cost **Stamina**, which comes back a little every turn.
-- **Defend.** Raises Defense by half until the fighter's next turn, and brings back more Stamina.
-- **Ammunition and elements.** A Marksman loads a type of ammunition, and a Channeler channels an element, from the panel beside the fight. Changing either is free. Left alone, the AI picks the best one for the target.
+- **Turn order.** There are no initiative rolls. Fighters act on a timeline, and each action delays a fighter's next turn. The higher the fighter's Speed, the shorter the delay, so fast fighters act more often.
+- **Skills.** **Skills** lists the active class's skills and any carried skills, each with its cost and an estimate of what it would do. Magic skills cost **MP**, which does not regenerate during the fight. Other skills cost **Stamina**, which regenerates a little every turn.
+- **Defend.** Raises Defense by half until the fighter's next turn, and restores more Stamina.
+- **Ammunition and elements.** A Marksman loads a type of ammunition, and a Channeler channels an element, from the panel beside the fight. Changing the ammunition or element is free. If you don't choose, the AI picks the best one for the target.
 
 ### Hitting and damage
 
 - **Chance to hit** grows with the attacker's Skill and Luck and shrinks with the target's Speed and Luck. It never drops below 25%.
 - **Critical hits** come from the attacker's Skill against the target's Luck, and deal double damage.
-- **Damage.** A weapon attack deals Strength plus the attack's power, less the target's Defense. A spell, or a hit with a staff, wand or focus, uses Magic against Resistance instead. Power grows a little with level, as better gear would.
-- **Damage types.** Every hit has a type: slash, pierce or blunt for weapons, an element (fire, ice, lightning, wind, wood, earth, water or metal), light, dark, poison, or raw magic (what a Channeler strikes with after unchanneling). A foe can be weak to a type (half as much again), resist it (half), be immune to it or absorb it. A weakness or resistance shows on the foe once a hit has found it, and the party remembers it for every foe of that kind. Foes' elemental weaknesses follow the five-phase cycle, where each element overcomes the next: wood parts earth, earth dams water, water quenches fire, fire melts metal and metal cuts wood.
+- **Damage.** A weapon attack deals damage equal to Strength plus the attack's power, minus the target's Defense. A spell, or a hit with a staff, wand or focus, uses Magic against Resistance instead of Strength against Defense. Power grows a little with level, as better gear would.
+- **Damage types.** Every hit has a type: slash, pierce or blunt for weapons, an element (fire, ice, lightning, wind, wood, earth, water or metal), light, dark, poison, or raw magic (the damage a Channeler deals after unchanneling). A foe can be weak to a damage type (50% more damage), resist it (half damage), be immune to it or absorb it. Once a hit reveals a weakness or resistance, the game shows it on the foe, and the party remembers it for every foe of that kind. Foes' elemental weaknesses follow the five-phase cycle, where each element overcomes the next: wood splits earth, earth dams water, water quenches fire, fire melts metal and metal cuts wood.
 
 ### Rows
 
-A Turn-Based battle has a front row and a back row on each side. A melee hit on the back row deals half damage, both ways, while ranged attacks and spells deal full damage to either row. When nobody stands in a side's front row, its back row becomes the front. Each class has a default row, and you can change a character's row on the **Status** tab of their sheet. Tactical battles have no rows: positions on the board decide who can reach whom.
+A Turn-Based battle has a front row and a back row on each side. A melee hit deals half damage when the attacker or the target is in the back row, while ranged attacks and spells deal full damage to either row. When nobody is left in a side's front row, that side's back row becomes its front row. Each class has a default row, and you can change a character's row on the **Status** tab of their sheet. Tactical battles have no rows: positions on the board decide who can reach whom.
 
 ### Taunts, yielding and taming
 
-- **Provoke.** A Sentinel's Provoke makes every foe target the Sentinel for 2 turns. On a board, a foe that cannot reach them closes in as far as it can and readies itself instead.
-- **Yielding.** An intelligent foe that is losing may surrender or flee. When the only foes left have yielded, the fight asks **Spare them** or **Finish them**. Either way the party gets their loot and experience. A treasure-carrying foe that flees gets away with its prize.
-- **Taming.** A Tracker can tame a wild beast that is below 30% HP. It leaves the fight and becomes a companion, kept even if the fight is then lost.
+- **Provoke.** A Sentinel's Provoke makes every foe target the Sentinel for 2 turns. On a board, a foe that cannot reach the Sentinel moves as close as it can and prepares instead.
+- **Yielding.** An intelligent foe that is losing may surrender or flee. When the only foes left have yielded, the fight asks **Spare them** or **Finish them**. With either choice, the party gets the foes' loot and experience. A foe carrying treasure that flees takes the treasure with it.
+- **Taming.** A Tracker can tame a wild beast that is below 30% HP. The tamed beast leaves the fight and becomes a companion. You keep the companion even if you then lose the fight.
 
 ### After the fight
 
-A won fight pays experience to everyone who fought (see [Levels and experience](mrpg-classes.md#levels-and-experience)). The victory screen lists the loot and experience the fight gave, and the end panel shows each level gained on its own row, with how much max HP and MP grew, the other stats that rose and any promotion now open. A lost or fled fight pays nothing. With **Permadeath** on, a party member who is down when the fight ends is gone for good.
+When you win a fight, everyone who fought gets experience (see [Levels and experience](mrpg-classes.md#levels-and-experience)). The victory screen lists the loot and experience you got from the fight, and the end panel shows each level gained on its own row, with how much max HP and MP grew, the other stats that rose and any promotion now open. If you lose or flee, you get no experience. With **Permadeath** on, a party member who is down when the fight ends is permanently dead.
 
 In an MRPG game, **Difficulty** decides how many and how tough the foes are, rather than multiplying their damage. On **Brutal**, foes can stand several levels above the party.
 
 ## Boss mechanics and loot
 
-Strong enemies can have boss mechanics, special rules the GM writes for that fight. A mechanic triggers on a schedule, such as every few rounds, or when the boss drops below a set health. It can hit your whole party, buff the boss or apply a status effect. When one triggers, **Combat Log** shows it so you can react.
+Strong enemies can have boss mechanics, special rules the GM writes for that fight. A mechanic triggers on a schedule, such as every few rounds, or when the boss drops below a set health. A mechanic can hit your whole party, buff the boss or apply a status effect. When one triggers, **Combat Log** shows it so you can react.
 
 In an MRPG game, every boss also changes partway, once. When it drops below half its HP, it shakes off its ailments and fights another way. A quick boss gets faster but guards less, and an armoured one sheds its armour for speed. One that fights from afar or with spells readies a blow at the whole party for a turn, so you can guard or finish it first. A healer raises a shield.
 
 When you win, the enemies drop loot, which goes straight into the party's bags. Items have a rarity, from common to uncommon, rare, epic and legendary. Higher difficulty tilts drops toward rarer items and gives slightly more of them. A notification says what dropped, and the GM is told it is already in your bags.
 
-What drops belongs to your setting. In a game whose ruleset has its own loot tables, enemies drop the ruleset's items instead, and a ruleset that turns Game Mode's own items off drops only its own.
+When you win, the enemies drop loot, which goes straight into the party's bags. Items have a rarity, from common to uncommon, rare, epic and legendary. Higher difficulty tilts drops toward rarer items and gives slightly more of them. A notification says what dropped, and the GM is told the loot is already in your bags.
+
+The items that drop depend on your game. In a game whose ruleset has its own loot tables, enemies drop the ruleset's items instead, and a ruleset that turns Game Mode's own items off drops only the ruleset's items.
 
 ## Quick-Time Events
 
-The GM can trigger a Quick-Time Event (QTE) for fast beats such as dodging or chasing. The overlay shows a shrinking countdown bar, a **React quickly!** prompt and one numbered button per choice. Click the action you want before the timer runs out to earn a bonus. The faster you react, the bigger the bonus. If time runs out, you take a penalty instead. A QTE uses no dice.
+The GM can trigger a Quick-Time Event (QTE) for fast beats such as dodging or chasing. A panel appears over the screen with a shrinking countdown bar, a **React quickly!** prompt and one numbered button per choice. Click the action you want before the timer runs out to earn a bonus. The faster you react, the bigger the bonus. If time runs out, you take a penalty instead. A QTE uses no dice.
 
 To turn QTEs off, for screen-reader or untimed play, turn off **Quick Time Events** on the setup page, under **More options → Features**.
 
@@ -157,7 +159,7 @@ On a phone, the action buttons stick to the bottom of the screen. Panels that do
 
 ## Reference: Legacy games
 
-The rules in this section are for **Legacy** games, and for games whose ruleset lends its sheet to Marinara's battles. A game on **MRPG** classes, which is every new game, fights by the rules in [Battles in an MRPG game](#battles-in-an-mrpg-game) instead.
+The rules in this section are for **Legacy** games, and for games whose ruleset uses its character sheet in Marinara's own battles. A game on **MRPG** classes, which is every new game, fights by the rules in [Battles in an MRPG game](#battles-in-an-mrpg-game) instead.
 
 ### How combat math works
 
@@ -211,7 +213,7 @@ There are no battlefield settings to fill in when you create a game. Each fight 
 
 Marinara checks the brief and the layout. It keeps the requested terrain while keeping the encounter reachable.
 
-If the constraints cannot fit together, the battle reports the problem. **Use generated terrain** then starts without the rejected terrain features. It never erases them quietly.
+If the constraints cannot fit together, the battle reports the problem. **Use generated terrain** then starts without the rejected terrain features. Marinara never removes requested terrain features without telling you.
 
 | Terrain | Walking | Defense and evasion |
 | --- | --- | --- |
@@ -240,8 +242,8 @@ To change it, open **Chat settings**, expand **Combat style** and pick a **Turn 
 ### Sight, cover and height
 
 - **Sight.** Walls and mountains block sight. A unit can attack, use a skill or use an item only on a target it can see.
-- **Cover.** Something between attacker and target protects the target. A forest or ruins tile in the way, or a wall or mountain blocking part of the view, gives half cover. A wall or mountain blocking most of the view gives three-quarter cover. Half cover takes 15 percentage points off the hit chance and three-quarter cover 30. A target's own tile bonus and its cover do not add up: the better one counts.
-- **Height.** On a board with mountains, a mountain stands two levels high and the ground around it one. Walking up one level costs one more movement point, and walking down costs nothing. A step of two levels or more is a cliff nobody can walk. Higher ground also blocks sight between two lower tiles. Attacking down from higher ground adds 10 to the hit chance, a ranged attack from higher ground reaches one tile farther, and low cover such as a forest does not hide a target from above.
+- **Cover.** Something between attacker and target protects the target. A forest or ruins tile in the way, or a wall or mountain blocking part of the view, gives half cover. A wall or mountain blocking most of the view gives three-quarter cover. Half cover takes 15 percentage points off the hit chance, and three-quarter cover takes 30 off. A target's own tile bonus and its cover do not add up. Only the larger of the two applies.
+- **Height.** On a board with mountains, a mountain is two levels high and the ground around it is one level high. Walking up one level costs one more movement point, and walking down costs nothing. A step of two levels or more is a cliff that nobody can walk up or down. Higher ground also blocks sight between two lower tiles. Attacking down from higher ground adds 10 to the hit chance, a ranged attack from higher ground reaches one tile farther, and low cover such as a forest does not hide a target from above.
 
 ## Related guides
 

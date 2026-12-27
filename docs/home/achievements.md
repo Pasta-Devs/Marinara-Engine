@@ -10,11 +10,11 @@ Achievements are cosmetic badges that unlock as you use Marinara Engine, for exa
 
 In the classic layout, Home also has an **Achievements** bookmark (trophy icon). On a phone, tap the bookmark button at the left of the tabs first.
 
-The **Achievements** window opens. At the top is a summary such as **12 of 52 achievements unlocked in this profile.** A profile is your saved set of Marinara data. Below it is a grid of cards.
+The **Achievements** window opens. At the top is a summary such as **12 of 52 achievements unlocked in this profile.** A profile is your saved set of Marinara data. Below the summary is a grid of cards.
 
-- A locked card shows **?????** and a lock icon. You cannot read it until you unlock it.
+- A locked card shows **?????** and a lock icon. You cannot read the card until you unlock its achievement.
 - An unlocked card shows an **unlocked** tag.
-- A card with a target also shows a **Progress** row and bar.
+- A card for an achievement that has a target number also shows a **Progress** row and bar.
 
 The **Achievements** widget shows a count like **12 of 52 unlocked**, your **Last obtained** achievement and your **Closest next** one. While it loads, it reads **Checking the collection...**. Click it to open the window. See [Home widgets](welcome.md#home-widgets).
 
@@ -55,7 +55,7 @@ The **AI basics** tour and each group of **Deep dives** have one too: **Training
 
 Installed agents can add their own achievements. They show in the same window, after the built-in ones, under a heading such as **From Noodle**. They follow the same rules, and an agent can show its own badge art.
 
-If you remove an agent, its section goes away and your unlocks are kept. If you install it again, they show as unlocked again. The count at the top includes the agents you have installed.
+If you remove an agent, its section goes away and your unlocks are kept. If you install the agent again, its achievements show as unlocked again. The count at the top includes the agents you have installed.
 
 ## Turn achievements on or off
 
@@ -70,9 +70,9 @@ If you remove an agent, its section goes away and your unlocks are kept. If you 
 Marinara checks your counts when a tracked action happens, such as creating a chat or clicking a bookmark, and when you open the window.
 
 - When an action unlocks a badge and the setting is on, a pop-up titled **Achievement unlocked** names the badge, for example **Hoarder II**.
-- Opening the window can unlock badges you already earned another way. These are silent: the card shows as unlocked with no pop-up.
+- Opening the window can unlock badges you already earned another way. No pop-up appears for these badges; the card shows as unlocked.
 - An unlocked badge stays unlocked, even if you later delete chats, characters, lorebooks or personas.
-- The **Progress** bar on an unlocked card shows your current count, so a card can read **2 / 5** while the badge is earned. That is normal.
+- The **Progress** bar on an unlocked card shows your current count, so a card can read **2 / 5** even though you have earned the badge. That is normal.
 
 There is no button to reset achievements.
 

@@ -25,7 +25,7 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-`.env` is data, not a shell script. Marinara does not run `$`, `$(...)` or other shell syntax in a value. When the server starts, a value already set in the environment of the launcher or the desktop app wins over the same `.env` entry. When you save `.env` while the server runs, every entry in the file applies, also over such a value. The settings that are [read only at startup](#restart-or-hot-reload) keep the value from the environment.
+`.env` is data, not a shell script. Marinara does not run `$`, `$(...)` or other shell syntax in a value. When the server starts, a value already set in the environment of the launcher or the desktop app takes priority over the same `.env` entry. When you save `.env` while the server runs, every entry in the file applies, also over such a value. The settings that are [read only at startup](#restart-or-hot-reload) keep the value from the environment.
 
 The server reads `.env` however you start it. The launchers (`start.bat`, `start.sh`, `start-termux.sh`) also set `HOST=0.0.0.0` so other devices can connect, and open your browser once the server is ready. `AUTO_OPEN_BROWSER=false` stops that. With bare `pnpm start` and in the desktop app, the server listens only on this computer unless you set `HOST`.
 
@@ -55,7 +55,7 @@ Access-control settings and secrets (`BASIC_AUTH_USER`, `BASIC_AUTH_PASS`, `IP_A
 
 Access control decides who can reach a running server. For steps and examples, see [Remote Access: Login and IP Allowlist](REMOTE_ACCESS.md).
 
-You can also set the login without `.env`: use **Settings → Advanced → Access** in a browser that is already signed in, or the one-time setup code from the server log. The server prints that code only while no login is set and it listens beyond loopback. The login is saved in `DATA_DIR/.remote-login.json`. `node scripts/reset-login.mjs` (run in the Marinara folder) removes it and signs out every browser. A login in `.env` wins. Changing or removing the login needs the current password. For login proxies, see [Login proxies (forward auth)](REMOTE_ACCESS.md#login-proxies-forward-auth).
+You can also set the login without `.env`: use **Settings → Advanced → Access** in a browser that is already signed in, or the one-time setup code from the server log. The server prints that code only while no login is set and it listens beyond loopback. The login is saved in `DATA_DIR/.remote-login.json`. `node scripts/reset-login.mjs` (run in the Marinara folder) removes it and signs out every browser. A login in `.env` takes priority. Changing or removing the login needs the current password. For login proxies, see [Login proxies (forward auth)](REMOTE_ACCESS.md#login-proxies-forward-auth).
 
 Terms used below:
 
@@ -94,8 +94,8 @@ With no login set, the server accepts only trusted sources: loopback, addresses 
 | `DATA_DIR` | `packages/server/data` | Root folder for all user data. Docker images set `/app/data`. The desktop app has [its own folder](data/where-data-is-stored.md#find-the-data-folder) and ignores this line in its `.env`. |
 | `FILE_STORAGE_DIR` | `storage` inside `DATA_DIR` | Overrides the file-storage folder. |
 | `ENCRYPTION_KEY` | empty | Key that encrypts saved API keys. |
-| `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` on SteamOS and Termux | Most chats kept in memory at once. Past the cap, the least recently used chat with no unsaved changes leaves memory (never disk) a moment later. A backup or a search across every chat gives the whole library back after five idle minutes. Invalid text falls back to the platform default. Positive values below `2` become `2`. `0` turns eviction off and keeps everything loaded until restart. |
-| `MARINARA_NODE_HEAP_MB` | half of RAM, at most `4096`, where Node allows less | Memory limit for the server in MiB, read by the launchers from the environment or `.env`. An explicit `--max-old-space-size` in `NODE_OPTIONS` wins. If the server still runs out of memory, the launcher says so in plain words and starts it again, except when it ran out within a minute of starting or already restarted three times that hour; then start it again yourself. |
+| `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` on SteamOS and Termux | Most chats kept in memory at once. When there are more, Marinara removes the least recently used chat with no unsaved changes from memory (never from disk) a moment later. A backup or a search across every chat loads the whole library, which leaves memory again after five idle minutes. Invalid text falls back to the platform default. Positive values below `2` become `2`. `0` turns eviction off and keeps everything loaded until restart. |
+| `MARINARA_NODE_HEAP_MB` | half of RAM, at most `4096`, where Node allows less | Memory limit for the server in MiB, read by the launchers from the environment or `.env`. An explicit `--max-old-space-size` in `NODE_OPTIONS` takes priority. If the server still runs out of memory, the launcher shows a clear message and starts it again, except when it ran out within a minute of starting or already restarted three times that hour; then start it again yourself. |
 | `MARINARA_EAGER_STORAGE` | off | `1` loads every chat at startup. Uses much more memory on large profiles. Needs a restart. |
 
 Generate an encryption key and paste it into `ENCRYPTION_KEY`:
@@ -140,8 +140,8 @@ Values are in milliseconds unless the name says otherwise. Invalid, zero, negati
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `CHAT_GENERATION_TIMEOUT_MS` | `300000` (5 min) | Time to first token and gap between chunks for Conversation, Roleplay and Game replies. Also the budget for background jobs with no timeout of their own (Professor Mari, Noodle refresh, Slurp replies). Range `10000`-`3600000`. Does not change agent, media, embedding or tool timeouts. |
-| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000` (90 s) | For a model with an **If it fails** model only: how long it may stay silent before its first words. After that the **If it fails** model answers instead. Reasoning a model streams counts as words. Only streamed replies get this deadline; a reply that is not streamed keeps the ordinary timeouts. Range `10000`-`3600000`. Models with no **If it fails** model keep `CHAT_GENERATION_TIMEOUT_MS`. |
-| `AGENT_CALL_TIMEOUT_MS` | `300000` (5 min) | Longest silence before or during one agent model call, including downloadable agents. Incoming data renews it. Range `10000`-`3600000`. The Illustrator keeps at least its built-in 30-minute idle budget. |
+| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000` (90 s) | For a model with an **If it fails** model only: how long it may stay silent before its first words. After that the **If it fails** model answers instead. Streamed reasoning counts as words. Only streamed replies get this deadline; a reply that is not streamed keeps the ordinary timeouts. Range `10000`-`3600000`. Models with no **If it fails** model keep `CHAT_GENERATION_TIMEOUT_MS`. |
+| `AGENT_CALL_TIMEOUT_MS` | `300000` (5 min) | Longest silence before or during one agent model call, including downloadable agents. Incoming data restarts the timer. Range `10000`-`3600000`. The Illustrator always gets at least its built-in 30-minute idle timeout. |
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000` (45 s) | Total time cap for the model call that turns a Game scene into an image prompt. Range `10000`-`3600000`. |
 | `EMBEDDING_TIMEOUT_MS` | `300000` (5 min) | Time for one embedding request. |
 | `IMAGE_GEN_TIMEOUT_MS` | `1800000` (30 min) | Time for one image generation request. |
@@ -163,20 +163,20 @@ Destructive or risky actions, such as backups, clearing data, applying updates a
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-On the server's own computer, these actions usually work without the secret. A request forwarded by a proxy or tunnel on that computer counts as remote unless `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Direct requests from another device need the secret. Save that value in **Settings → Advanced → Security** to remember admin access in your browser. `ADMIN_SECRET` in `.env` wins over a secret made in the app. With no admin secret, privileged actions fail from every device except the server's own computer, and the error tells you to set one. Installed agents work from any device that signed in with the login; installing, updating and removing them need the secret.
+On the server's own computer, these actions usually work without the secret. A request forwarded by a proxy or tunnel on that computer counts as remote unless `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Direct requests from another device need the secret. Save that value in **Settings → Advanced → Security** to remember admin access in your browser. `ADMIN_SECRET` in `.env` takes priority over a secret made in the app. With no admin secret, privileged actions fail from every device except the server's own computer, and the error tells you to set one. Installed agents work from any device that signed in with the login; installing, updating and removing them need the secret.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `ADMIN_SECRET` | empty | Secret for privileged actions from remote devices. |
 | `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` requires the secret on the server's own computer too. Set it when a reverse proxy or tunnel on that computer publishes Marinara. |
 | `UPDATES_APPLY_ENABLED` | `false` | Lets the browser apply same-channel updates (**Apply update**). A release-channel switch from a browser on the server's computer works without it. Git installs only. |
-| `UPDATES_APPLY_DISABLED` | unset | Refuses all server-side update apply, including the channel switch. Wins over `UPDATES_APPLY_ENABLED`. The dev and e2e launchers set it. |
+| `UPDATES_APPLY_DISABLED` | unset | Refuses all server-side update apply, including the channel switch. Takes priority over `UPDATES_APPLY_ENABLED`. The dev and e2e launchers set it. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | Lets a remote device apply updates, with a valid secret. |
 | `HAPTICS_ALLOW_REMOTE` | `false` | Lets a remote device run haptic actions, with a valid secret. |
 | `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Turns on custom script tools. Keep off for untrusted or imported tools. When the phone app runs Marinara on the phone itself, use **Run custom script tools** in **Settings → Advanced → Custom script tools** instead. |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Lets Professor Mari's database transform scripts run on hosts with no OS sandbox (macOS Seatbelt or Linux Bubblewrap, used when present). Keep off unless you reviewed the script. |
 | `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Turns on manual GitHub agent-repository preview and sync on the Agents page. See [Add a custom agent repository](agents/agent-repositories.md#add-a-custom-agent-repository). |
-| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | First of two gates for third-party extension imports. See [Allow third-party imports](extending/personal-extensions.md#allow-third-party-imports). |
+| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | The first of two settings needed for third-party extension imports. See [Allow third-party imports](extending/personal-extensions.md#allow-third-party-imports). |
 | `IMPORT_ALLOWED_ROOTS` | empty | Folders bulk import may read without a picker token. |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456` (256 MiB) | Largest single JSON profile export the server builds. |
 
@@ -273,9 +273,9 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `MARINARA_NOTICES_URL` | `notices.json` on the `notices` branch | Notices file override for forks and mirrors. It is validated the same way, and links outside `https://github.com/Pasta-Devs/` are dropped. Its host must be in the hosts file or DNS. See [Marinara notices](#marinara-notices). |
 | `MODEL_CATALOG_REFRESH` | `true` | Whether the server refreshes saved model lists in the background. See [Background model list refresh](#background-model-list-refresh). |
 | `MARINARA_ENV_FILE` | project-root `.env` | Path override for the `.env` file. Set before startup. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the ceiling. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue media generation requests** (**Settings → Media → Generation defaults**, on by default), which queues image and video jobs per connection. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the limit. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue media generation requests** (**Settings → Media → Generation defaults**, on by default), which queues image and video jobs per connection. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | How long a request waits for a free slot before it fails. `0` waits forever. |
-| `MARINARA_SHARED_GPU_HOSTS` | empty | Comma-separated `host:port` list for one GPU shared by a local model and a local image or video backend, such as llama-swap. Text and media requests to a listed host take turns, so a picture cannot wait forever behind chat replies. A picture or clip waits at most `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings are not held. Applies to new requests without a restart. |
+| `MARINARA_SHARED_GPU_HOSTS` | empty | Comma-separated `host:port` list for one GPU shared by a local model and a local image or video backend, such as llama-swap. Text and media requests to a listed host take turns, so a picture cannot wait forever behind chat replies. A picture or clip waits at most `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings do not wait. Applies to new requests without a restart. |
 | `MARINARA_ENV_WATCH` | `1` | How `.env` is watched. Default: change events (about 250 ms debounce) with a 30-second check as fallback. `poll`: always the 30-second check. `0`: off. See [Restart or hot reload](#restart-or-hot-reload). |
 | `TZ` | system default | Host fallback timezone for server jobs, such as `Europe/Warsaw`. Leave it unset or empty to use the host timezone. A saved Conversation **Schedule timezone** takes priority for schedules. |
 | `CORS_ORIGINS` | empty | Browser origins on another address allowed to make cross-origin requests. Marinara's own pages and the Vite dev server need no entry. On an APK-managed Android install, pages served on the phone itself are never allowed. |
@@ -309,7 +309,7 @@ Video connections are set up in the app. These settings only tune the jobs. Valu
 
 ### Lorebooks
 
-All are off by default. `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_COMPACT_STORED_SCANS` apply on the next generation after a `.env` change, and `LOREBOOK_NEW_BOOK_VECTORS` on the next lorebook created. When set, `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_NEW_BOOK_VECTORS` win over their switches in **Settings → Advanced → Lorebooks**. See [Feature Switches](settings/features.md).
+All are off by default. `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_COMPACT_STORED_SCANS` apply on the next generation after a `.env` change, and `LOREBOOK_NEW_BOOK_VECTORS` on the next lorebook created. When set, `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_NEW_BOOK_VECTORS` take priority over their switches in **Settings → Advanced → Lorebooks**. See [Feature Switches](settings/features.md).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -321,7 +321,7 @@ All are off by default. `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_COMPACT_ST
 
 ### Robustness
 
-All are off by default, except `STORAGE_YIELDING_SERIALIZE`, which is on. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` and `SHUTDOWN_FORCE_EXIT_ON_REPEAT` need a restart. The rest apply after a `.env` change. When `PROVIDER_RETRY_TRANSIENT_ERRORS` is set, it wins over its switch in **Settings → Advanced → Timeouts & retries**. See [Feature Switches](settings/features.md).
+All are off by default, except `STORAGE_YIELDING_SERIALIZE`, which is on. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` and `SHUTDOWN_FORCE_EXIT_ON_REPEAT` need a restart. The rest apply after a `.env` change. When `PROVIDER_RETRY_TRANSIENT_ERRORS` is set, it takes priority over its switch in **Settings → Advanced → Timeouts & retries**. See [Feature Switches](settings/features.md).
 
 | Variable | Default | What it does |
 | --- | --- | --- |

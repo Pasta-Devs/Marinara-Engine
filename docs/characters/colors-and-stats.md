@@ -20,11 +20,11 @@ Set each with the color field, or type a value:
 
 | Field | What it colors | Example value |
 | --- | --- | --- |
-| **Name display color** | The name. It also takes a gradient, see below. | `#f59e0b` |
+| **Name display color** | The name. It also accepts a gradient, see below. | `#f59e0b` |
 | **Dialogue highlight color** | Text inside dialogue quotation marks. | `#ffd700` |
 | **Message box color** | The background of the Roleplay message bubble. | `#123456` |
 
-**Name display color** also takes a CSS gradient, a smooth blend between colors:
+**Name display color** also accepts a CSS gradient, a smooth blend between colors:
 
 ```text
 linear-gradient(90deg, #f59e0b, #ef4444)
@@ -34,11 +34,11 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 To change transparency, use **Settings → Roleplay → Roleplay messages → Roleplay messages Background Opacity**.
 
-The slider scales the transparency saved in your character's and persona's Message Box Color: a color that carries its own alpha, such as `rgba(255, 255, 255, 0.25)` or `#FFFFFF40`, shows at that alpha times the slider. Your saved color values stay as they are. Name and dialogue colors are not affected.
+The slider scales the transparency saved in your character's and persona's Message Box Color: if a color has its own alpha (transparency) value, such as `rgba(255, 255, 255, 0.25)` or `#FFFFFF40`, the bubble uses that value multiplied by the slider value. Your saved color values stay as they are. Name and dialogue colors are not affected.
 
-With **Use widget colors in chat** on, a background color you pick for the chat widget sets the bubble fill and the slider sets that fill's transparency outright.
+With **Use widget colors in chat** on, a background color you pick for the chat widget is used as the bubble color, and the slider alone sets its transparency.
 
-Custom-theme background hooks and card CSS can still override the app's bubble styling.
+Custom theme background settings and card CSS can still override the app's bubble styling.
 
 ### Where your colors show
 
@@ -86,22 +86,22 @@ If the text is not valid JSON, or a bar is missing one of those values or has a 
 
 ### MRPG picks on a card
 
-Both **Stats** tabs have a **Game Mode** section with an **MRPG** block, for games on MRPG classes (every new game). A game rolls each character's MRPG stats afresh, so the card holds no numbers, only three picks. A guided builder asks for them one step at a time:
+Both **Stats** tabs have a **Game Mode** section with an **MRPG** block, for games that use MRPG classes (every new game). Each game rolls a character's MRPG stats anew, so the card stores no numbers, only three choices. A guided builder asks for them one step at a time:
 
 1. **Tree**: the tree the character starts in. **Auto** reads it from the card's description and personality, and shows which tree that gives.
-2. **Strong in**: up to two stats the character grows well in. Each stat says what it does.
-3. **Weak in**: one stat they grow poorly in, or none.
-4. **Review**: the class a new game starts them as, at level 1, with its row, every stat, MP and Stamina.
+2. **Strong in**: up to two stats that grow faster for this character. The builder shows what each stat does.
+3. **Weak in**: one stat that grows more slowly, or none.
+4. **Review**: the class the character has at level 1 in a new game, with its battle row, every stat, MP and Stamina.
 
-Every pick is kept as you make it, and **Back**, **Next** and the step names move between steps. Click **Finish** on the last step. The block then shows the review: the starting class and its stats, with the strong and weak ones marked. Click **Edit** to run the builder again. Save the card as usual to keep the changes.
+Each choice is kept as soon as you make it. Use **Back**, **Next** and the step names to move between steps. Click **Finish** on the last step. The block then shows the review: the starting class and its stats, with the strong and weak ones marked. Click **Edit** to run the builder again. Save the card as usual to keep the changes.
 
-The strong and weak picks lean the character's hidden growth in each game. Their sister tree comes from their temperament in the game, not from the card. See [Game Mode: MRPG Classes](../game/mrpg-classes.md#choose-a-characters-trees).
+The **Strong in** and **Weak in** choices make some stats more or less likely to grow in each game. The character's sister tree depends on their temperament in the game, not on the card. See [Game Mode: MRPG Classes](../game/mrpg-classes.md#choose-a-characters-trees).
 
 The **Roleplay Stats** below the block are the pools and attributes described above. Roleplay chats and Legacy games use them. An MRPG game uses the MRPG block instead and never builds a sheet from them.
 
 ### Game Mode Icon
 
-Both **Stats** tabs have a **Game Mode icon** block. It sets the picture on this character's or persona's round token on the board in a Game Mode fight. A small token beside the choices shows what the board will draw.
+Both **Stats** tabs have a **Game Mode icon** block. It sets the picture on this character's or persona's round token on the board in a Game Mode fight. A small token beside the choices previews how it will look on the board.
 
 - **Avatar** is the default. It uses the avatar, or the initials when there is no avatar.
 - **Custom image** uses a picture from the card's own gallery. Pick one shown there, or upload a new one, which is added to the gallery. Save the card once before you use this.
@@ -115,18 +115,18 @@ When a Game Mode ruleset is installed, such as 5e (SRD 5.1), both **Stats** tabs
 
 A sheet is that character's starting build for that ruleset. A new game on the ruleset takes a copy. Changes made inside a game stay in that game and never come back to the card.
 
-1. Open the entry and click **Add a sheet**. You get a blank sheet with every value at the ruleset's default.
+1. Open the entry and click **Add a sheet**. You get a blank sheet with every value set to the ruleset's default.
 2. Fill it in. The layout comes from the ruleset: ability scores with their modifiers, fields grouped by section, lists such as attacks and spells, and skills and saves with a training level and an extra bonus. Calculated values, such as a proficiency bonus or passive Perception, update as you type and cannot be edited.
 3. Save the character or persona as usual.
 
 You can also ask Professor Mari to fill in or change a sheet, for example "give Rook a Brawn of 2 and add a crowbar to Rook's gear". She writes only that ruleset's sheet, keeps every value within the ruleset's limits and shows the change on a change card.
 
-Some rulesets ship ready-made spells, attacks and features. Lists they fill have an **Add from catalog** button that opens a searchable picker. The rows it adds are copies you can edit like any other.
+Some rulesets ship ready-made spells, attacks and features. Lists they fill have an **Add from catalog** button that opens a searchable picker. The rows it adds are copies that you can edit like any other row.
 
-- A cell the ruleset keeps for you, such as uses that follow an ability score or a class resource that grows with level, is shown in place but cannot be typed in. It carries the note "Set by the ruleset" and is worked out again every time you edit the sheet.
-- When the ruleset's own text for one of those rows has changed since you picked it, a line under the list says how many rows have newer text, with a **Review** button. The review shows each row with your text beside the ruleset's, and a tick per row. **Update selected** writes only the ticked rows. Only text is compared. Numbers, switches and anything you typed in another column are left alone.
+- Some cells are filled in by the ruleset, such as a number of uses based on an ability score or a class resource that grows with level. You can see these cells but cannot type in them. They show the note "Set by the ruleset" and are recalculated every time you edit the sheet.
+- When the ruleset changes the text of a row after you added it, a line under the list says how many rows have newer text, with a **Review** button. The review shows each row with your text beside the ruleset's, and a tick per row. **Update selected** writes only the ticked rows. Only text is compared. Numbers, switches and anything you typed in another column are left alone.
 
-A sheet for a ruleset you do not have installed is kept. It shows as one line with a **Remove** button, is never sent to the AI, becomes editable again when you install that ruleset, and travels with the card when you export it. A sheet for an installed ruleset that this version cannot read, such as one saved by a newer version, is also kept as it is. Its entry offers **Remove this sheet** only, so a new sheet can never overwrite it by accident. Each sheet is limited to 64 KB.
+A sheet for a ruleset you do not have installed is kept. It appears as one line with a **Remove** button and is never sent to the AI. You can edit it again after you install that ruleset. It is included when you export the card. A sheet for an installed ruleset that this version cannot read, such as one saved by a newer version, is also kept as it is. Its entry offers **Remove this sheet** only, so a new sheet can never overwrite it by accident. Each sheet is limited to 64 KB.
 
 Ruleset sheets are separate from **Enable Roleplay stats**. A game on Marinara's own rules ignores them. A game on a ruleset uses the sheet instead of the Attributes above for its checks.
 
@@ -139,7 +139,7 @@ The **Stats** tab sets the chat's starting state. Agents update only tracker-own
 | Character **Pools** such as HP | The **Character Tracker** agent, from combat, healing and story events. It does not track the player's persona. |
 | **Persona status bars** | The **Persona Stats** agent, after each message. |
 | Persona **Pools** such as HP | The **Persona Stats** agent, when **RPG pools** is on under its **Persona fields**. Each chat starts from the values here. |
-| **Roleplay Stats** such as STR and DEX | No agent. They are sent with the card for combat and Game Mode, and for optional rolls in Roleplay or Game Mode. |
+| **Roleplay Stats** such as STR and DEX | No agent. They are sent with the card for use in combat and Game Mode, and for optional rolls in Roleplay or Game Mode. |
 
 If you do not turn on the matching agent, tracker-owned values stay at the defaults you set. The **Stats** tab alone updates nothing during play. To turn these agents on, see [Downloadable Agents Reference](../agents/built-in-agents.md).
 

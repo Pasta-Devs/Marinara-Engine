@@ -2392,7 +2392,7 @@ export function GameCombatUI({
           data-game-section="combat-sheet"
           className={cn(
             GAME_SECTION_CLASS,
-            "relative z-30 shrink-0 border-t border-white/10 bg-gradient-to-t from-black/95 to-black/85 backdrop-blur-md",
+            "relative z-30 shrink-0 border-t border-white/10 bg-gradient-to-t from-black/95 to-black/85 pb-(--mari-bottom-clearance) backdrop-blur-md",
           )}
         >
           {/* Drawer toggle bar */}
@@ -2842,7 +2842,7 @@ export function GameCombatUI({
               data-game-section="combat-drawer"
               className={cn(
                 GAME_SECTION_CLASS,
-                "relative max-h-[60svh] min-h-[20svh] overflow-y-auto rounded-t-xl border-t border-white/10 bg-gradient-to-t from-black/95 to-black/90 px-3 py-3 animate-in slide-in-from-bottom-4 duration-200",
+                "relative max-h-[60svh] min-h-[20svh] overflow-y-auto rounded-t-xl border-t border-white/10 bg-gradient-to-t from-black/95 to-black/90 px-3 pt-3 pb-[calc(0.75rem+var(--mari-bottom-clearance))] animate-in slide-in-from-bottom-4 duration-200",
               )}
               onClick={(event) => event.stopPropagation()}
             >

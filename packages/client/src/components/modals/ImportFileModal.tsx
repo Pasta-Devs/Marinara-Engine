@@ -4,13 +4,11 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { Spinner } from "../ui/Spinner";
+import { importedEverything, notifyImported, useCloseIfOpen, type ImportedRow } from "../../lib/import-notice";
 import { pickFiles } from "../../lib/pick-files";
 
-export interface ImportFileResult {
+export interface ImportFileResult extends ImportedRow {
   filename: string;
-  success: boolean;
-  message: string;
-  details?: string[];
 }
 
 export interface ImportFileBadge {
@@ -28,8 +26,9 @@ interface ImportFileModalProps {
   multiple?: boolean;
   badges: ImportFileBadge[];
   /**
-   * Processes dropped or browsed files. Return result rows to display in the summary list,
-   * or `void` / `undefined` when handing off to a downstream review dialog (e.g. Agents).
+   * Processes dropped or browsed files. Return a result row per file: when every one came in whole the
+   * sheet closes with a message, otherwise the rows are listed. Return `void` / `undefined` when handing
+   * off to a downstream review dialog (e.g. Agents).
    */
   onImportFiles: (files: File[]) => Promise<ImportFileResult[] | void>;
   /** Optional extra controls rendered below the dropzone (e.g. Agents' folder / ruleset pickers). */
@@ -57,6 +56,7 @@ export function ImportFileModal({
   const [dragOver, setDragOver] = useState(false);
 
   const isLoading = status === "loading";
+  const closeIfOpen = useCloseIfOpen(open, onClose);
 
   const reset = () => {
     setStatus("idle");
@@ -77,7 +77,11 @@ export function ImportFileModal({
     setResults([]);
     try {
       const nextResults = await onImportFiles(files);
-      if (nextResults && nextResults.length > 0) {
+      if (nextResults && importedEverything(nextResults)) {
+        reset();
+        closeIfOpen();
+        notifyImported(nextResults, localizeUi);
+      } else if (nextResults && nextResults.length > 0) {
         setResults(nextResults);
         setStatus("done");
       } else {

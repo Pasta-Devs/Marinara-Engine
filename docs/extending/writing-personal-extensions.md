@@ -6,7 +6,7 @@ Code you write and import yourself is treated as an **External Extension**. It s
 
 ## Before you start
 
-External Extensions are hidden until you open both safety steps in [Allow third-party imports](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env`, and **Allow third-party extension imports** under **Settings → Advanced → Security**.
+External Extensions are hidden until you complete both safety steps in [Allow third-party imports](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env`, and **Allow third-party extension imports** under **Settings → Advanced → Security**.
 
 Importing and managing extensions also needs localhost access or the admin secret. From a phone, LAN address or remote browser, set `ADMIN_SECRET` on the server and enter the same value under **Settings → Advanced → Security**.
 
@@ -118,7 +118,7 @@ Sandboxed Browser Extensions receive one frozen global named `marinara`:
 | `context.subscribe(listener)`                                | Receive context changes; returns an unsubscribe function             |
 | `ui.registerContribution(options)`                           | Add a safe button, Extensions-menu item, or Marinara-rendered panel  |
 | `ui.showWindow(options)`                                     | Open a constrained iframe window                                     |
-| `dice.registerFormat(options)`                               | Teach `/roll` a notation; Marinara throws the dice it names          |
+| `dice.registerFormat(options)`                               | Add a notation to `/roll`; Marinara rolls the dice it asks for       |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Managed timers removed when the extension stops                      |
 | `onCleanup(callback)`                                        | Register additional cleanup logic                                    |
 
@@ -262,7 +262,7 @@ Marinara never sends messages, creator notes, system prompts, post-history instr
 
 ### Add a dice format
 
-`marinara.dice.registerFormat` lets an extension teach `/roll` a notation of its own, such as a narrative dice pool. The extension reads the notation and names the dice to throw; Marinara throws them with its own secure roller and hands the faces back. An extension can say what a roll means, never what it rolled.
+`marinara.dice.registerFormat` lets an extension teach `/roll` a notation of its own, such as a narrative dice pool. The extension reads the notation and says which dice to roll. Marinara rolls them with its own secure roller and passes the results back. An extension can interpret a roll, but it can never choose the results.
 
 ```js
 const SYMBOLS = { boost: [0, 0, 1, 1, 2, 1], setback: [0, 0, -1, -1, 0, 0] };
@@ -289,7 +289,7 @@ marinara.onCleanup(() => format.remove());
 `/roll 2 boost 1 setback` then posts the faces, the total and the extension's text, labelled with the format's name. Plain notation such as `2d6` or `4d6kh3` always rolls as before and never reaches an extension. Other notation goes to each registered format in turn, and the first whose `parse` returns dice rolls it.
 
 - `parse(notation)` returns `null` or `{ dice: [sides, ...] }` with 1-100 dice of 2-1000 sides. Anything else on the object stays in the sandbox and is passed back to `read` as `plan`.
-- `read(...)` returns `{ total, text?, kept? }`: a finite number, at most 200 characters of plain text, and optionally the places of the dice that counted, in ascending order. `/roll` strikes the rest through.
+- `read(...)` returns `{ total, text?, kept? }`: a finite number, at most 200 characters of plain text, and optionally the positions of the dice that counted, in ascending order. `/roll` strikes the rest through.
 - Each extension can register 4 formats. Notation is at most 100 characters. `parse` and `read` may be async, but each must answer within 2 seconds.
 - The text is shown as plain text: links, images, formatting and HTML are escaped.
 
@@ -299,7 +299,7 @@ Dice formats cover `/roll` in the browser. The Game Master's `roll_dice` tool an
 
 Weather controllers, prompt editors, and other substantial workflows are valid contribution use cases. Their safe ports can use a menu or top-bar launcher plus progressively updated panels. Existing packages that inject DOM overlays, query Marinara CSS selectors, traverse React internals, or call same-origin `/api` routes cannot be imported unchanged into the safe runtime.
 
-UI contributions provide the interface, not ambient authority. The context API always exposes active chat and Character IDs and may expose only the declared, active-record fields listed above. Features that need messages, presets, lorebooks, undeclared Character or Persona data, or visual scene effects still need a separate, narrowly scoped broker capability exposed by Marinara. An extension must not simulate one through host DOM access or unrestricted network requests.
+UI contributions provide the interface only. They do not give the extension any extra access. The context API always exposes active chat and Character IDs and may expose only the declared, active-record fields listed above. Features that need messages, presets, lorebooks, undeclared Character or Persona data, or visual scene effects still need a separate, narrowly scoped broker capability exposed by Marinara. An extension must not simulate one through host DOM access or unrestricted network requests.
 
 If an External Extension depends on host DOM access, it may request:
 
@@ -316,7 +316,7 @@ Full page extensions should use `marinara.fetch(...)` for network requests. It h
 
 Marinara recognizes the older `kind: "marinara.extension"` v1 envelope without an explicit `capabilities` field as a pre-sandbox package and assigns **Full page access** during import. This allows legacy packages such as WeatherTweaker to reach the correct review flow instead of silently failing in a Worker. A modern package that uses that envelope but wants the safe runtime must include `"capabilities": []`.
 
-The two External Extension gates and exact-hash approval still apply. A code, CSS, or permission change disables the extension and requires fresh approval. Disabling removes Marinara's script and stylesheet nodes, cancels timers created through the compatibility API, and runs callbacks registered through `marinara.onCleanup(...)`. Because page code can create unregistered listeners, timers, globals, or DOM changes, cleanup is best effort; reload the page after disabling an extension if anything remains.
+The two External Extension safety steps and exact-hash approval still apply. A code, CSS, or permission change disables the extension and requires fresh approval. Disabling removes Marinara's script and stylesheet nodes, cancels timers created through the compatibility API, and runs callbacks registered through `marinara.onCleanup(...)`. Because page code can create unregistered listeners, timers, globals, or DOM changes, cleanup is best effort; reload the page after disabling an extension if anything remains.
 
 ## Server Extension quickstart
 
@@ -422,7 +422,7 @@ Revision history, restoring, deleting and recovering a broken extension are cove
 
 | Symptom                                                                 | Check                                                                                              |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| External import controls are missing                                    | Open both External Extension gates described above                                                 |
+| External import controls are missing                                    | Complete both External Extension safety steps described above                                      |
 | Management says localhost or Admin Access is required                   | Configure `ADMIN_SECRET` and save it under **Settings → Advanced → Security**                                        |
 | Import finds no extension                                               | Check `manifest.json` and its relative paths; Server needs JS, while Browser needs CSS or JS       |
 | The extension disables after an edit                                    | Expected: inspect and approve the new exact hash                                                   |

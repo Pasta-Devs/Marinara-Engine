@@ -5538,7 +5538,7 @@ function GameSetupWizardInner({
       />
       <div
         className={cn(
-          "fixed inset-0 z-[9999] flex items-center justify-center p-3 pointer-events-none max-md:pt-[max(0.75rem,env(safe-area-inset-top))] max-md:pb-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] sm:p-4",
+          "fixed inset-0 z-[9999] flex items-center justify-center p-3 pointer-events-none max-md:pt-[max(0.75rem,env(safe-area-inset-top))] max-md:pb-[max(0.75rem,var(--mari-bottom-clearance))] sm:p-4",
         )}
       >
         <AnimatePresence mode="wait">

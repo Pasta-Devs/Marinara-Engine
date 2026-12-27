@@ -144,7 +144,7 @@ At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
 
 | Setting | Saved |
 | --- | --- |
-| A chat's background | With that chat on the server. It follows the chat to any device. |
+| A chat's background | With that chat on the server. You see it on any device where you open the chat. |
 | Folders and their assignments | On the server, with the library. |
 | The default Roleplay background and **Background blur** | Per device. They do not sync between browsers or devices. |
 

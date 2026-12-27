@@ -12,6 +12,7 @@ export type Shape = WebVersionOf<typeof Web, typeof Platform>;
 /** The health report's line for the server's system. The client's own line names the phone and its version. */
 export const describeServerOs: typeof Platform.describeServerOs = () => "On-device core in the app's web view";
 export const hostName: typeof Platform.hostName = () => "localhost";
+export const processNamespace: typeof Platform.processNamespace = () => "";
 export const homeDirectory: typeof Platform.homeDirectory = () => "/";
 export const listNetworkInterfaces: typeof Platform.listNetworkInterfaces = () => ({});
 

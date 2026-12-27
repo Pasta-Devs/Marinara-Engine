@@ -17,6 +17,7 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../.
 const serverRequire = createRequire(join(repositoryRoot, "packages/server/package.json"));
 const tsxCli = serverRequire.resolve("tsx/cli");
 const helperUrl = pathToFileURL(join(repositoryRoot, "packages/server/src/platform/shutdown-deadline.ts")).href;
+const signalsUrl = pathToFileURL(join(repositoryRoot, "packages/server/src/platform/shutdown-signals.ts")).href;
 
 function runChild(body: string, timeoutMs: number) {
   const dir = mkdtempSync(join(tmpdir(), "shutdown-deadline-"));
@@ -40,11 +41,11 @@ function runChild(body: string, timeoutMs: number) {
   return { ...result, elapsedMs: Date.now() - startedAt };
 }
 
-// Budget arithmetic: the runner gives this whole file 45 s (REGRESSION_TIMEOUTS_MS). Each of the four children
-// carries an 8 s in-child hang sentinel (exit 7) inside a 9 s spawnSync timeout, so worst-case children (36 s)
-// report their own assertion messages before the runner would kill the lane tree bare. Every child needs the same
-// room: tsx alone can take over 2 s to start on a busy machine, and a spawnSync timeout there kills the child,
-// which tsx reports as 143 (SIGTERM) instead of the code under test.
+// Budget arithmetic: each of the seven children gets a 9 s spawnSync timeout, and an 8 s hang sentinel (exit 7) inside it
+// where it waits for real timers, so worst-case children (63 s) report their own assertion messages before the lane
+// runner would kill the lane tree bare: it gives this file 90 s (REGRESSION_TIMEOUTS_MS in scripts/run-regressions.mjs).
+// The 9 s covers the start of Node with tsx and the helper's import too, so no child gets less: one that had 2 s was
+// killed there (143 instead of its own code) on a busy CI runner (#11765).
 
 // ── Stage 2: a close stuck past the force deadline exits 0 on its own ───────
 {
@@ -119,10 +120,94 @@ armShutdownDeadline({ server: { closeAllConnections() {} } }, "managed restart",
   forceExitDeadlineMs: 40,
   exitCode: 75,
 });
-setTimeout(() => process.exit(7), 8_000);`,
+// Unref'd: only the deadline's own timer may keep this child running until it fires.
+setTimeout(() => process.exit(7), 8_000).unref();
+`,
     9_000,
   );
   assert.equal(child.status, 75, "A forced managed restart must retain the supervisor exit code");
+}
+
+// ── A process that stood still past both deadlines (#11765) ─────────────────
+// Both timers are overdue when it goes on, and they run one straight after the other. A close that was only waiting for
+// the connections must still get to write its last save; one that is stuck is still forced out.
+for (const [close, status] of [
+  ["saves", 3],
+  ["stuck", 0],
+] as const) {
+  const child = runChild(
+    `import { writeFile } from "node:fs/promises";
+import { armShutdownDeadline } from ${JSON.stringify(helperUrl)};
+const save = async () => {
+  await writeFile(new URL("last-save.txt", import.meta.url), "saved", "utf8");
+  process.exit(3);
+};
+armShutdownDeadline(
+  { server: { closeAllConnections() { if (${close === "saves"}) void save(); } } },
+  "lane held ${close}",
+  { connectionDeadlineMs: 100, forceExitDeadlineMs: 400 },
+);
+setTimeout(() => process.exit(7), 8_000);
+Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+`,
+    9_000,
+  );
+  assert.equal(
+    child.status,
+    status,
+    `held past both deadlines, a close that ${close}: exit ${child.status}\n${child.stdout}${child.stderr}`,
+  );
+  assert.match(child.stdout, /severing open connections/u);
+}
+
+// The grace such a process gets must end before something else ends the process: a launcher or Docker 10 s after the stop,
+// Windows about 5 s after its console closed. The last log lines may take 500 ms of that. A made-up clock runs the timers
+// here, so the times are exact on every platform: when the process goes on, and when its stuck close is forced out.
+{
+  const child = runChild(
+    `import assert from "node:assert/strict";
+import { armShutdownDeadline } from ${JSON.stringify(helperUrl)};
+import { shutdownDeadlinesFor } from ${JSON.stringify(signalsUrl)};
+let now = 0;
+let timers = [];
+let exits = [];
+performance.now = () => now;
+globalThis.setTimeout = (run, ms) => {
+  timers.push({ run, at: now + Math.max(ms, 1) });
+  return { unref() {} };
+};
+process.exit = () => exits.push(now);
+for (const [signal, goesOnAt, forcedAt] of [
+  ["SIGHUP", 0, 4_000],
+  ["SIGHUP", 3_900, 4_000],
+  ["SIGHUP", 4_050, 4_050],
+  ["SIGHUP", 4_800, 4_800],
+  ["SIGTERM", 0, 8_000],
+  ["SIGTERM", 5_900, 8_000],
+  ["SIGTERM", 7_900, 9_500],
+  ["SIGTERM", 8_700, 9_500],
+  ["SIGTERM", 9_600, 9_600],
+]) {
+  now = 0;
+  timers = [];
+  exits = [];
+  armShutdownDeadline({ server: { closeAllConnections() {} } }, "lane clock", shutdownDeadlinesFor(signal, "win32"));
+  now = goesOnAt;
+  while (timers.length) {
+    const next = timers.sort((a, b) => a.at - b.at).shift();
+    now = Math.max(now, next.at);
+    next.run();
+  }
+  assert.deepEqual(exits, [forcedAt], signal + " on Windows, standing still until " + goesOnAt + " ms");
+}
+`,
+    9_000,
+  );
+  assert.equal(
+    child.status,
+    0,
+    `the forced exit stays inside its stop's window: exit ${child.status}\n${child.stderr}`,
+  );
 }
 
 // ── Source pins: every unbounded close path stays armed ─────────────────────

@@ -45,7 +45,7 @@ The other buttons:
 - **Save as default** stores your picks on the preset, so they are filled in next time.
 - **Skip** closes the window without saving.
 
-**Confirm choices** stays off until every single-choice variable has a value. **Boolean toggle** and **Multi-select** variables do not block it, even with nothing picked. Switching to a different preset clears your choices for the old one.
+**Confirm choices** stays disabled until every single-choice variable has a value. **Boolean toggle** and **Multi-select** variables do not need a pick. Switching to a different preset clears your choices for the old one.
 
 ## Change your answers later
 
@@ -53,13 +53,13 @@ In **Chat settings**, the **Prompt preset** section shows a pencil button, **Edi
 
 ## Names that are not variables
 
-Marinara resolves built-in macros such as `{{user}}` and `{{char}}` first. Then it matches any other `{{NAME}}` (letters, numbers and underscores) against your preset variables. If none matches, it tries the chat's own variables from the **Chat variables** section of **Chat settings**. A preset variable wins when both share a name. If neither has the name, the text stays exactly as typed, without an error. See [Prompt Macros](macros.md).
+Marinara resolves built-in macros such as `{{user}}` and `{{char}}` first. Then it matches any other `{{NAME}}` (letters, numbers and underscores) against your preset variables. If none matches, it tries the chat's own variables from the **Chat variables** section of **Chat settings**. A preset variable takes priority when both share a name. If neither has the name, the text stays exactly as typed, without an error. See [Prompt Macros](macros.md).
 
 ## Decision blocks in options
 
-An option's value can hold a decision block, `{{#if decision:"..."}}`, like any other prompt text. Only the options the chat selected are asked about, and they count toward **Decision statements per turn**. For a **Random pick** variable, every option in the pool is asked about, because any could be drawn. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
+An option's value can hold a decision block, `{{#if decision:"..."}}`, like any other prompt text. Marinara asks the Decision model only about statements in the options the chat selected, and those statements count toward **Decision statements per turn**. For a **Random pick** variable, Marinara asks about every option in the pool, because any option could be drawn. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
 
-A value that a decision changes can stop prompt-cache reuse from where its `{{name}}` sits. See [Decision blocks and prompt caching](presets.md#decision-blocks-and-prompt-caching).
+If a decision changes a value, prompt caching may not reuse the prompt from the position of its `{{name}}` onward. See [Decision blocks and prompt caching](presets.md#decision-blocks-and-prompt-caching).
 
 ## Greetings
 

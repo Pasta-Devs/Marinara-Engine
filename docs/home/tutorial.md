@@ -26,7 +26,7 @@ Every card but the last has a **Skip** button, and every card has an **X** (**Cl
 
 The tour starts on Home and shows one card at a time. Each card has a title, a short explanation and progress dots. A ring highlights the part of the screen the card talks about, and some steps open that part for you: the Library step opens the sidebar's **Library** view and the Characters page, the Chats step switches the sidebar to **Chats**, the Connections step opens the Connections page and rings **New connection**, and the Settings step opens **Settings** on **Data → SillyTavern import**. If your browser is in full screen, the top bar stays in view while the tour shows.
 
-Click **Next** to go to the next card. On a phone or tablet the cards and highlights work the same way, and say where things are on a touch screen.
+Click **Next** to go to the next card, or **Back** to return to the one before. On a phone or tablet the cards and highlights work the same way, and say where things are on a touch screen.
 
 ## Reference: the steps
 

@@ -44,7 +44,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 
 - Chat setup: Applies or saves a bundle of chat settings. On a computer it is under **Edit**. See [Chat Setups](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages**: Finds messages by words, or by `#` and a message number. Its **Bookmarks** and **Trash** tabs list bookmarked and deleted messages. (Not Game.)
-- **Chat name**: The name in your chat list. Click it to rename. It is never sent to the model.
+- **Chat name**: The name in your chat list. Click it to rename. The name is never sent to the model.
 - **Chat branches**: Switch, rename, export and import branches. See [Chat Branches](branches.md).
 - **Connection**: Which model answers in this chat. See below.
 - **Card Field Alternatives**: Picks an alternative version of a card field for this chat. See [Use an alternate field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternate-field-in-selected-chats).
@@ -53,7 +53,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Advanced parameters**: Overrides generation settings such as temperature for this chat. See [Generation Parameters](../prompts/generation-parameters.md).
 - **Persona**: Who you play. See [Choosing Your Persona in a Chat](../characters/choosing-your-persona.md). (Conversation, Roleplay.)
 - **Characters**: The characters in the chat. (Conversation, Roleplay.)
-- **Wardrobe**: The outfit and Form each character and your persona wear in this chat. Each item's menu shows its description. With no outfit picked, a card's default outfit is worn and the menu reads **Default (name)**; **None** takes it off. A Form with its own text takes the default off too. The default is also listed by its name: picking it there wears it as a full outfit, with its reminder after the chat history, over any Form. The expand button next to a worn item shows it in full, and **Edit in card** opens the card at that item. See [Wardrobe: Outfits and Transformations](../characters/wardrobe.md#wear-an-item-in-a-chat). (Shown only when a card in the chat has a wardrobe.)
+- **Wardrobe**: The outfit and Form each character and your persona wear in this chat. Each item's menu shows its description. If you pick no outfit, the character wears the card's default outfit and the menu reads **Default (name)**. Pick **None** to remove it. A Form with its own text also removes the default outfit. The default outfit is also listed by its name. If you pick it by name, it is applied as a full outfit, with its reminder after the chat history, on top of any Form. The expand button next to a worn item shows it in full, and **Edit in card** opens the card at that item. See [Wardrobe: Outfits and Transformations](../characters/wardrobe.md#wear-an-item-in-a-chat). (Shown only when a card in the chat has a wardrobe.)
 - **Ruleset**: Plays the chat by a tabletop ruleset, with dice checks and character sheets. See [Roleplay: Playing by a Ruleset](../roleplay/rulesets.md). (Roleplay.)
 - **Party**: Replaces **Persona** and **Characters** in one place. (Game.)
 - **Group chat**: Who speaks in a group. See [Group Chats](group-chats.md). (Chats with more than one character.)
@@ -115,7 +115,7 @@ A chat variable is a name for a piece of text. For example, add `char1` with the
 2. Tap **Add variable**, then fill in the row's **name** and **value**.
 3. Press <kbd>Enter</kbd> or click outside the field to save. The trash button removes a variable.
 
-Your message keeps showing the tag you typed; only the model sees the value. For the naming rules and how variables work with `{{setvar}}`, see [Chat variables](../prompts/macros.md#chat-variables).
+Your message still shows the tag you typed. Only the model sees the value. For the naming rules and how variables work with `{{setvar}}`, see [Chat variables](../prompts/macros.md#chat-variables).
 
 With many variables, click **Search and edit all in the State Editor**. It lists every variable so you can search, edit, paste many as JSON and review changes before saving. See [The State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
 

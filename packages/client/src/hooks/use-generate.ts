@@ -45,6 +45,8 @@ import {
   shouldTypeOutLiveStream,
   takeTypewriterCharacters,
 } from "../lib/generation-stream-policy";
+import { modelRunsOnThisDevice } from "../lib/on-device-model";
+import { createTextBatch } from "../lib/stream-pacing";
 import { requestChatScrollToBottom } from "../lib/chat-scroll-events";
 import {
   failRoleplaySound,
@@ -82,6 +84,8 @@ import {
   applyTrackerFieldLocksToGameStatePatch,
   createInlineThinkingStreamFilter,
   EDITABLE_CHARACTER_CARD_FIELDS,
+  isTrueFlag,
+  LOCAL_SIDECAR_CONNECTION_ID,
   normalizeGroupChatMode,
   normalizeThinkingTagPairs,
   type AgentWriteApprovalProposal,
@@ -89,6 +93,8 @@ import {
   type AgentTaskProgress,
   type CharacterCardFieldUpdate,
   type EditableCharacterCardField,
+  type FeatureModelConnections,
+  type GenerationFallbackNotice,
   type MariGuidedPlanStep,
   type MariSuggestionChip,
   type PendingSpatialTransition,
@@ -815,6 +821,7 @@ import { agentResultMatchesVisibleSwipe, shouldQueueAgentWriteApproval } from ".
 import { isDiceRollResult } from "../lib/dice-roll-result";
 import { getMapId, useGameModeStore } from "../stores/game-mode.store";
 import { useGameStateStore } from "../stores/game-state.store";
+import { useSidecarStore } from "../stores/sidecar.store";
 import { useUIStore } from "../stores/ui.store";
 import { deliverMusicDjControl } from "../lib/music-sources";
 import {
@@ -830,6 +837,7 @@ import {
   replaceCachedMessage,
 } from "./use-chats";
 import { characterKeys, fetchAllCharacterPages } from "./use-characters";
+import { connectionAccountKeys } from "./use-connection-accounts";
 import { connectionKeys } from "./use-connections";
 import { lorebookKeys } from "./use-lorebooks";
 import { presetKeys } from "./use-presets";
@@ -1074,6 +1082,47 @@ function getCachedConnectionForGeneration(qc: QueryClient, connectionId: string 
   if (detail) return detail;
   const list = qc.getQueryData<APIConnection[]>(connectionKeys.list());
   return list?.find((connection) => connection.id === connectionId);
+}
+
+/** Notes whether the connection that answers a chat's running generation is a model on this device, and says so. */
+export function followGenerationModel(qc: QueryClient, chatId: string, connectionId: string | null): boolean {
+  const onThisDevice = modelRunsOnThisDevice({
+    connectionId,
+    baseUrl: getCachedConnectionForGeneration(qc, connectionId)?.baseUrl,
+    pageHostname: window.location.hostname,
+  });
+  useChatStore.getState().setOnDeviceModelWriting(chatId, onThisDevice);
+  return onThisDevice;
+}
+
+/** The notice that another connection took a reply over, or null. `agents` marks an agent's own call. */
+export function readMainFallback(data: unknown): Pick<GenerationFallbackNotice, "connectionId" | "failed"> | null {
+  const notice = data as Partial<GenerationFallbackNotice> | null;
+  if (notice?.category !== "main" || notice.agents || !notice.connectionId) return null;
+  return { connectionId: notice.connectionId, failed: notice.failed };
+}
+
+/**
+ * The connection a generation asks first, read from the cache in the server's order (run-generation.ts). Null, or an
+ * id without a row such as "random", when only the server knows which one it is.
+ */
+export function getCachedGenerationConnectionId(
+  qc: QueryClient,
+  params: { chatId: string; connectionId: string | null; impersonate?: boolean; impersonateConnectionId?: string },
+): string | null {
+  const impersonatePick = params.impersonate
+    ? params.impersonateConnectionId ||
+      qc.getQueryData<FeatureModelConnections>(connectionAccountKeys.featureModels())?.impersonateConnectionId
+    : null;
+  if (impersonatePick === undefined) return null;
+  const chat = getCachedChatForGeneration(qc, params.chatId);
+  const picked = impersonatePick || params.connectionId || chat?.connectionId;
+  if (picked || !chat) return picked || null;
+  // A chat without a Model of its own runs on Main, which can be the built-in model.
+  const sidecar = useSidecarStore.getState();
+  if (sidecar.config.useAsMainDefault && sidecar.modelDownloaded) return LOCAL_SIDECAR_CONNECTION_ID;
+  const list = qc.getQueryData<APIConnection[]>(connectionKeys.list());
+  return list?.find((connection) => isTrueFlag(connection.isDefault))?.id ?? null;
 }
 
 function resolveCachedCustomThinkingTags(
@@ -1580,6 +1629,14 @@ export function useGenerate() {
       useChatStore
         .getState()
         .setAbortController(params.chatId, abortController, params.continueMessageId ?? params.regenerateMessageId);
+      // The window draws less while a model on this device writes (#11698), so note which model answers.
+      let modelOnThisDevice = false;
+      const followModel = (connectionId: string | null) => {
+        if (useChatStore.getState().abortControllers.get(params.chatId) !== abortController) return;
+        modelOnThisDevice = followGenerationModel(qc, params.chatId, connectionId);
+      };
+      let firstConnectionId = getCachedGenerationConnectionId(qc, params);
+      followModel(firstConnectionId);
       useChatStore.getState().setPendingVnReply(params.chatId, null);
       useChatStore.getState().clearThinkingBuffer(params.chatId);
       // Kept per chat: a swipe here must not hide another chat's live reply, and returning here restores it.
@@ -1690,6 +1747,8 @@ export function useGenerate() {
         const swipeSpeaker = getIndividualGroupSwipeSpeaker(qc, params.chatId, params.regenerateMessageId);
         if (swipeSpeaker) setStreamingCharacterId(swipeSpeaker);
       }
+      // Read after this run's own clear above: thoughts cleared later stay cleared for this run.
+      const thinkingClears = useAgentStore.getState().thinkingClears;
       if (useUIStore.getState().debugMode) {
         console.warn("[Generate] Starting generation for chat:", params.chatId);
       }
@@ -1972,6 +2031,9 @@ export function useGenerate() {
             : null;
         rememberRecentMessageContentEdit(params.chatId, message.id, message.content, swipeIndex);
       };
+      // Every write redraws the live message, so reasoning reaches the store ten times a second and always before the
+      // text or event that follows it.
+      const thoughts = createTextBatch((text) => appendThinkingBuffer(text, params.chatId));
       const appendVisibleGeneratedChunk = (chunk: string) => {
         const normalizedChunk = normalizeLineBreakSpacing(chunk);
         if (/^\r?\n/.test(normalizedChunk)) {
@@ -1979,6 +2041,7 @@ export function useGenerate() {
           pendingText = pendingText.replace(/[ \t]+$/, "");
         }
         if (!normalizedChunk) return;
+        thoughts.flush();
         if (streamingEnabled && shouldDisplayRawStream) {
           if (!typewriterStarted && typewriterBufferUntil === 0) {
             typewriterBufferUntil = performance.now() + STREAM_TYPEWRITER_PREBUFFER_MS;
@@ -2006,7 +2069,8 @@ export function useGenerate() {
       );
       const flushThinkingStreamFilter = () => {
         const flushed = thinkingStreamFilter.flush();
-        if (flushed.thinking) appendThinkingBuffer(flushed.thinking, params.chatId);
+        if (flushed.thinking) thoughts.push(flushed.thinking);
+        thoughts.flush();
         if (flushed.visible) appendGeneratedChunk(flushed.visible);
       };
 
@@ -2014,11 +2078,6 @@ export function useGenerate() {
       // Values 1–99 are literal visible characters per second; 100 is instant.
       const reducedMotionMedia =
         typeof window.matchMedia === "function" ? window.matchMedia(REDUCED_MOTION_QUERY) : null;
-      const typewriterPaintIntervalMs = getTypewriterPaintIntervalMs(
-        navigator.userAgent,
-        navigator.platform,
-        navigator.maxTouchPoints,
-      );
       const getCharsPerSecond = () => {
         const speed = useUIStore.getState().streamingSpeed;
         return getStreamingCharsPerSecond(
@@ -2036,6 +2095,7 @@ export function useGenerate() {
       let pageWasHiddenDuringStream = canInspectPageFocus && document.visibilityState !== "visible";
 
       const flushTypewriterBuffer = () => {
+        thoughts.flush();
         cancelAnimationFrame(rafId);
         fullBuffer = normalizeLineBreakSpacing(fullBuffer + pendingText);
         pendingText = "";
@@ -2123,6 +2183,13 @@ export function useGenerate() {
             return;
           }
           typewriterStarted = true;
+          // Read per tick: a fallback connection can take over the reply.
+          const typewriterPaintIntervalMs = getTypewriterPaintIntervalMs(
+            navigator.userAgent,
+            navigator.platform,
+            navigator.maxTouchPoints,
+            modelOnThisDevice,
+          );
           if (
             lastTypewriterPaintAt > 0 &&
             typewriterPaintIntervalMs > 0 &&
@@ -2318,7 +2385,19 @@ export function useGenerate() {
           { disconnectOnResume: true },
         )) {
           lastStreamEventAt = Date.now();
+          if (event.type !== "thinking" && event.type !== "token") thoughts.flush();
           switch (event.type) {
+            case "fallback_used": {
+              // Another connection took this reply over (api-client shows the notice).
+              const notice = readMainFallback(event.data);
+              if (notice) {
+                // Without `failed` the first connection cannot answer at all, so every later turn asks this one.
+                if (!notice.failed) firstConnectionId = notice.connectionId;
+                followModel(notice.connectionId);
+              }
+              break;
+            }
+
             case "advanced_memory_status": {
               const data = event.data as { chatId?: string; job?: AdvancedMemoryJob } | undefined;
               if (data?.chatId !== params.chatId || !data.job) break;
@@ -2429,7 +2508,7 @@ export function useGenerate() {
               // Think-tag streaming filter
               if (streamingEnabled) {
                 const filtered = thinkingStreamFilter.push(chunk);
-                if (filtered.thinking) appendThinkingBuffer(filtered.thinking, params.chatId);
+                if (filtered.thinking) thoughts.push(filtered.thinking);
                 chunk = filtered.visible;
               }
 
@@ -2736,10 +2815,9 @@ export function useGenerate() {
 
             case "agent_debug": {
               if (!debugMode) break;
-              addDebugEntry({
-                phase: "agent_call",
-                agentCall: event.data as AgentCallDebugEvent,
-              });
+              const agentCall = event.data as AgentCallDebugEvent;
+              addDebugEntry({ phase: "agent_call", agentCall });
+              useAgentStore.getState().addAgentThinking(params.chatId, agentProcessingRunId, agentCall, thinkingClears);
               break;
             }
 
@@ -2808,7 +2886,7 @@ export function useGenerate() {
               if (!chunk) break;
               const isFirstThinking = !receivedThinking;
               receivedThinking = true;
-              appendThinkingBuffer(chunk, params.chatId);
+              thoughts.push(chunk);
               if (isFirstThinking && isActiveChat()) {
                 setTypingCharacterName(null);
                 setDelayedCharacterInfo(null);
@@ -2826,6 +2904,8 @@ export function useGenerate() {
             case "group_turn": {
               const turn = event.data as { characterId: string; characterName: string; index: number };
               sawGroupTurn = true;
+              // Each turn asks the first connection again, also after a fallback answered the last one.
+              followModel(firstConnectionId);
               leadingSpeakerPrefixFilter.addLabels([turn.characterName]);
               // Each character in a group turn saves its own message, so the
               // previous `message_saved` must not leave the status reading
@@ -4413,6 +4493,8 @@ export function useGenerate() {
       }
       clearFailedAgentTypes(chatId);
       if (isActiveChat()) clearThoughtBubbles();
+      // As in generate: read after this run's own clear.
+      const thinkingClears = useAgentStore.getState().thinkingClears;
       let hasError = false;
       let imagePromptReviewRequested = false;
       let customLorebookBackfillEmpty = false;
@@ -4682,10 +4764,9 @@ export function useGenerate() {
             }
             case "agent_debug": {
               if (!useUIStore.getState().debugMode) break;
-              addDebugEntry({
-                phase: "agent_call",
-                agentCall: event.data as AgentCallDebugEvent,
-              });
+              const agentCall = event.data as AgentCallDebugEvent;
+              addDebugEntry({ phase: "agent_call", agentCall });
+              useAgentStore.getState().addAgentThinking(chatId, agentProcessingRunId, agentCall, thinkingClears);
               break;
             }
             case "agent_progress": {

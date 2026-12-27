@@ -2,10 +2,10 @@
 
 The downloadable **Storyboard** agent turns completed story text into ordered keyframe images and, optionally, short image-to-video clips. It works in Game Mode and Roleplay. Conversation chats do not use it.
 
-The Storyboard package supplies the planning prompts, defaults and per-chat controls. Marinara supplies the media generation, saves results to the Gallery and shows them in the chat or Game viewer. This guide covers Game Mode first. The Roleplay workflow follows in [Roleplay Storyboards](#roleplay-storyboards). For the rest of Roleplay, see [Roleplay Mode: Getting Started](../roleplay/getting-started.md).
+The Storyboard package supplies the planning prompts, defaults and per-chat controls. Marinara generates the media, saves results to the Gallery and shows them in the chat or Game viewer. This guide covers Game Mode first. The Roleplay workflow follows in [Roleplay Storyboards](#roleplay-storyboards). For the rest of Roleplay, see [Roleplay Mode: Getting Started](../roleplay/getting-started.md).
 
-- **Game Mode** uses one completed GM narration turn. It has separate **Automatic storyboard illustrations** and **Automatic storyboard animations** switches, and **Gallery → Create storyboard** for the latest GM turn. It shows in a floating viewer or as the Game background, synced to the narration, and uses separate still and animation planners.
-- **Roleplay** uses completed messages since the last successful episode. Its automatic choices are **Manual only**, **Still images** or **Animations**, and **Gallery → Create storyboard** works on the latest completed assistant response. It shows inline below the response that ends the episode, and uses an episode contract, visual style, optional animation addon and output contract.
+- **Game Mode** uses one completed GM narration turn. It has separate **Automatic storyboard illustrations** and **Automatic storyboard animations** switches, and **Gallery → Create storyboard** for the latest GM turn. The storyboard appears in a floating viewer or as the Game background, synced to the narration, and uses separate still and animation planners.
+- **Roleplay** uses completed messages since the last successful episode. Its automatic choices are **Manual only**, **Still images** or **Animations**, and **Gallery → Create storyboard** works on the latest completed assistant response. The storyboard appears inline below the response that ends the episode. Roleplay uses an episode contract, visual style, optional animation addon and output contract.
 
 Both modes save keyframe images to the Gallery's **Images** tab and clips to its **Videos** tab.
 
@@ -22,7 +22,7 @@ If it did not work, and Storyboard is missing from Chat settings, check that the
 
 ## Game Mode Storyboards
 
-Game Mode Storyboard uses exactly one completed GM narration turn as its story source. It strips hidden GM command tags, plans ordered frames and anchors each frame to a range of readable turn sections. The viewer changes frames as the reader moves through those sections.
+Game Mode Storyboard uses exactly one completed GM narration turn as its story source. It removes hidden GM command tags, plans the frames in order and links each frame to a range of sections in the turn. The viewer changes frames as the reader moves through those sections.
 
 ### Make a Game Storyboard
 
@@ -160,9 +160,9 @@ Use the arrows on a multi-keyframe Storyboard to move between frames. An animate
 
 ### How the episode interval works
 
-The interval is how many new user and assistant messages must accumulate between successful automatic Storyboards. Both roles count, and the episode includes the new messages in order. The default is 1, so the next completed assistant response can make an episode at once. A larger value lets more dialogue and action build up. The source is limited to the latest 20 messages and 12,000 characters, so a long chat cannot make an unbounded planning request.
+The interval is how many new user and assistant messages must accumulate between successful automatic Storyboards. Both roles count, and the episode includes the new messages in order. The default is 1, so the next completed assistant response can make an episode at once. A larger value lets more dialogue and action build up. The source is limited to the latest 20 messages and 12,000 characters, so a long chat cannot create a very large planning request.
 
-The counter moves forward only after a complete or partial Storyboard is saved, so a failed episode does not use up the source. Opening an existing chat does not backfill old responses. Automatic generation waits for a newly completed assistant response.
+The counter advances only after a complete or partial Storyboard is saved, so after a failed episode the same messages are used again next time. Opening an existing chat does not create Storyboards for old responses. Automatic generation waits for a newly completed assistant response.
 
 ### Roleplay prompt library
 
@@ -179,7 +179,7 @@ The **Storyboard illustration prompt** then formats each first frame for the ima
 
 ### Storyboard and Illustrator together
 
-Storyboard is separate from Illustrator, and manual Illustrator actions stay available. When Roleplay Storyboard is on **Still images** or **Animations**, Marinara skips the ordinary automatic Illustrator image for that response so the two do not make competing media. **Manual only** leaves the Illustrator path unchanged.
+Storyboard is separate from Illustrator, and manual Illustrator actions stay available. When Roleplay Storyboard is on **Still images** or **Animations**, Marinara skips the ordinary automatic Illustrator image for that response so you do not get two sets of images for the same response. **Manual only** leaves the Illustrator path unchanged.
 
 ## Storyboard agent settings
 
@@ -200,7 +200,7 @@ Open **Library → Agents**, click **Storyboard** and open its setup. These valu
 | **Use the final image template** | On | Formats a planned frame before it goes to the image service. In a Game chat, this is **Use storyboard template**. |
 | **Use NovelAI character prompts** | On | Native per-character prompting on supported official NovelAI V4 and V4.5 connections only. Other services use the shared prompt path. |
 
-For Game Mode, the library has two planning lanes, chosen by whether the game makes stills or clips: **Still planner** (default Still Keyframes) and **Animation planner** (default Comic Page Animation). Planner text is editable in the global agent setup, and each Game chat chooses among the options in its own settings.
+For Game Mode, the library has two planner settings, and Marinara picks one based on whether the game makes stills or clips: **Still planner** (default Still Keyframes) and **Animation planner** (default Comic Page Animation). Planner text is editable in the global agent setup, and each Game chat chooses among the options in its own settings.
 
 After planning, shared formatters create the final requests: **Default image prompt** (Game Scene Illustration) and **Default video prompt** (Cinematic Scene Video). Each numbered stage has its own collapsed **Prompt library**: Stage 2 for image formatters, Stage 3 for image-aware motion planners and Stage 4 for video passthrough formatters. Image choices also include **Storyboard Illustration** and **Storyboard First Frame**. Video choices include **Anime Game Video**, **Comic Page Video** and **Narration Passthrough**. Game and Roleplay chats can pick different formatters.
 
@@ -212,9 +212,9 @@ Connections are picked slightly differently by mode. Roleplay has per-chat promp
 
 The planner decides which moments to show and writes each frame's visual content. The final image template adds the service-facing structure, matched character appearance, reference handling, location context, campaign art direction and image instructions.
 
-When a planner already returns the exact syntax the image service should receive, use a pass-through template such as `${scenePrompt}`. Turn off **Use the final image template** only to bypass the formatter on purpose. Required image instructions still apply.
+When a planner already returns the exact syntax the image service should receive, use a pass-through template such as `${scenePrompt}`. Turn off **Use the final image template** only if you want to skip the formatter. Required image instructions still apply.
 
-For steadier characters:
+To keep characters looking consistent:
 
 - Keep character-card Appearance fields specific and current.
 - Keep **Attach card appearance** on unless the planner already repeats the needed details.
@@ -236,9 +236,9 @@ Every keyframe is a separate image job. Animated Storyboards add one video job p
 ### Roleplay did not create an automatic episode
 
 - Choose **Still images** or **Animations**, not **Manual only**.
-- Wait for a newly completed assistant response. Opening a chat does not backfill old messages.
+- Wait for a newly completed assistant response. Opening a chat does not create Storyboards for old messages.
 - Check **Messages per episode**. Enough new user and assistant messages must accumulate.
-- A failed run does not move the counter, so check the server log for the original service or parsing error.
+- A failed run does not advance the counter, so check the server log for the original service or parsing error.
 
 ### Images appear but videos do not
 
@@ -257,7 +257,7 @@ Turn on Debug mode and search the server log for `storyboard` to see the planner
 
 ### An older game ignores the agent defaults
 
-Existing Game chats may hold settings from the older built-in Storyboard UI. Marinara keeps them as per-chat overrides when the package is installed, so an older game can behave differently from the current agent defaults. Open **Chat settings → Agents → Storyboards** and use each reset control to make a field follow the agent default again. These settings are migration data only. Generation still needs the package installed and on for the game.
+Existing Game chats may hold settings from the older built-in Storyboard UI. Marinara keeps them as per-chat overrides when the package is installed, so an older game can behave differently from the current agent defaults. Open **Chat settings → Agents → Storyboards** and use each reset control to make a field follow the agent default again. These settings only carry over your old choices. Generation still needs the package installed and on for the game.
 
 ## Related guides
 

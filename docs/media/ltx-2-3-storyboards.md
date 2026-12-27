@@ -2,7 +2,7 @@
 
 This guide connects a local LTX 2.3 ComfyUI image-to-video workflow to Game Mode Storyboards, so each storyboard frame becomes a short video clip. It is an advanced setup for players with a local GPU and ComfyUI, and builds on [ComfyUI video workflows](comfyui.md#comfyui-video-workflows). Some players call this Story Mode. In Marinara the controls are labeled **Game Mode** and **Storyboards**.
 
-The setup was developed with **Krea 2** first-frame images and the **Z-Image Turbo Narrative** Image style. Other image connections should work if they accept descriptive natural-language scene prompts. The LTX video renders locally in ComfyUI. Whether the first-frame image is local or hosted depends on the image connection you pick.
+The setup was developed with **Krea 2** first-frame images and the **Z-Image Turbo Narrative** Image style. Other image connections should work if they accept descriptive natural-language scene prompts. The LTX video renders locally in ComfyUI. Whether the first-frame image is generated locally or by a hosted service depends on the image connection you pick.
 
 The finished path has these steps:
 
@@ -140,10 +140,10 @@ The first frame strongly affects animation quality. It should show the exact mom
 | **Storyboard video prompt** | **Narration Passthrough** |
 
 - **LTX Simple Image-to-Video** is the recommended planner. It plans one animation-ready first frame and one direct 4 to 8 sentence motion prompt, with one main action, one camera behavior, restrained motion around it and relevant audio or brief dialogue.
-- **LTX Director Storyboard** is an advanced option with more detailed, duration-aware direction and continuity rules. Try it once the simple path is stable, or when a longer clip needs more connected phases. Both use the same `%prompt%` contract.
+- **LTX Director Storyboard** is an advanced option with more detailed, duration-aware direction and continuity rules. Try it once the simple path is stable, or when a longer clip needs more connected phases. Both send their prompt through `%prompt%` in the same way.
 - With animations on, **LTX Simple Image-to-Video** writes both outputs: an `imagePrompt` for Krea and a `narrationBeat` for LTX. **Still Keyframes** is used only for turns without videos.
 - **Storyboard First Frame** sends the planner's full natural-language first-frame scene to Krea without a keyframe title, prompt labels, repeated appearance notes or campaign art direction. Keep **Use storyboard template** on so it applies.
-- **Narration Passthrough** passes the planner's finished `narrationBeat` through the video prompt contract without another scene recap.
+- **Narration Passthrough** sends the planner's finished `narrationBeat` as the video prompt without adding another scene recap.
 
 Each keyframe makes one Krea image job and one local LTX video job, so three keyframes launch three image renders and three video renders.
 
@@ -201,7 +201,7 @@ Confirm `%reference_image_name%` appears in the saved API workflow and feeds the
 
 ### The clip morphs, changes characters or becomes chaotic
 
-Go back to **LTX Simple Image-to-Video**, use one keyframe and test a turn with one action. One image cannot cleanly become several places, poses and outcomes in a short clip. Check the first frame too: a confusing starting pose makes a harder animation.
+Go back to **LTX Simple Image-to-Video**, use one keyframe and test a turn with one action. A short clip cannot turn one image into several places, poses and outcomes without distortion. Check the first frame too. A confusing starting pose is harder to animate.
 
 ### Every generation looks too similar
 
@@ -233,7 +233,7 @@ Choose the model format for your GPU family and the memory left after ComfyUI lo
 | RTX 50 series (Blackwell) | NVFP4 dev workflow | Needs an NVFP4-capable ComfyUI, CUDA and node stack. |
 | RTX 50, existing distilled workflow | FP8 input-scaled | Use this until an official distilled NVFP4 checkpoint exists. |
 
-The tested RTX 3080 workflow uses `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. These suffixes are different quantized formats and execution paths, not quality presets you can always swap. **Dev** and **distilled** workflows use different sampling assumptions, so do not put a dev checkpoint into the distilled graph without changing the workflow. Fitting the checkpoint does not guarantee a longer or higher-resolution video will fit.
+The tested RTX 3080 workflow uses `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. These suffixes are different quantized formats and execution paths, not quality presets you can always swap. **Dev** and **distilled** workflows need different sampling settings, so do not put a dev checkpoint into the distilled graph without changing the workflow. Even if the checkpoint fits in memory, a longer or higher-resolution video may not fit.
 
 The official beginner workflow uses `ltx-2.3-22b-dev-fp8.safetensors`, `ltx-2.3-22b-distilled-lora-384.safetensors`, `gemma_3_12B_it_fp4_mixed.safetensors` and `ltx-2.3-spatial-upscaler-x2-1.1.safetensors`. Custom workflows can use other checkpoints, quantizations, loader nodes or folders. The filenames saved in the API workflow must exactly match the files ComfyUI can see. If you keep models in another folder, such as `LTX2/`, update the loader values and export a fresh API copy.
 

@@ -19,7 +19,7 @@ What you see: the new chat opens, and you can write your first message.
 
 If you have no connection yet, Marinara opens the add-connection window first.
 
-Marinara does not include an online AI. Most people connect to an online service. You can also download **Sidecar**, the built-in model that runs on the computer Marinara runs on, with no API key. It suits light helper jobs such as trackers, not your chats. See [Sidecar Setup](../connections/local-model.md).
+Marinara does not include an online AI. Most people connect to an online service. You can also download **Sidecar**, the built-in model that runs on the computer Marinara runs on, with no API key. It is good for small helper jobs such as trackers, not for your chats. See [Sidecar Setup](../connections/local-model.md).
 
 The first time you open Marinara, a short guided tour starts. See [The First-Time Tutorial](tutorial.md). Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
 
@@ -59,7 +59,7 @@ You pick a mode when you start a chat.
 
 - **Conversation**: a plain AI chat, styled like a messaging app. See [Conversation Mode: Getting Started](../conversation/getting-started.md).
 - **Roleplay**: a story with one or more characters. The app keeps track of the scene, such as place and time. See [Roleplay Mode: Getting Started](../roleplay/getting-started.md).
-- **Game**: a single-player game. The AI acts as the Game Master who tells the story. You get a group of companions (a party), dice rolls, maps and quests. See [Game Mode: Getting Started](../game/getting-started.md).
+- **Game**: a single-player game. The AI acts as the Game Master who narrates the story. You get a group of companions (a party), dice rolls, maps and quests. See [Game Mode: Getting Started](../game/getting-started.md).
 
 ## Home widgets
 

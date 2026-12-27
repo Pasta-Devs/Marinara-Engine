@@ -8,7 +8,11 @@ import {
   showExportError,
   type ExportSaveStatus,
 } from "./file-download";
-import { showGenerationFallbackHeader, showGenerationFallbackToast } from "./generation-fallback-notice";
+import {
+  readGenerationFallbackHeader,
+  showGenerationFallbackHeader,
+  showGenerationFallbackToast,
+} from "./generation-fallback-notice";
 import { trackRequest } from "./network-activity";
 
 const BASE = "/api";
@@ -624,6 +628,10 @@ export const api = {
     if (watchPendingRead) document.addEventListener("visibilitychange", onVisibility);
 
     try {
+      // A fallback chosen before the stream began is in the header; the reader gets it as the event a later one sends.
+      const headerNotice = readGenerationFallbackHeader(res);
+      if (headerNotice !== undefined) yield { type: "fallback_used", data: headerNotice };
+
       while (true) {
         const read = reader.read();
         readPending = true;

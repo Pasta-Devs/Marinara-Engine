@@ -3537,7 +3537,9 @@ test("NovelAI generation defaults survive connection import", async ({ page, req
         }),
       ),
     });
-    await expect(importDialog).toContainText("1 succeeded");
+    // Everything came in: the sheet closes by itself and says what did (#11687).
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: `Imported "${connectionName}"` })).toBeVisible();
+    await expect(importDialog).toHaveCount(0);
 
     const connectionsResponse = await request.get("/api/connections");
     const connections = (await connectionsResponse.json()) as Array<{
@@ -3553,8 +3555,6 @@ test("NovelAI generation defaults survive connection import", async ({ page, req
     };
     expect(params.imageGeneration?.seed).toBe(73);
 
-    await importDialog.getByRole("button", { name: "Close Import accounts" }).click();
-    await expect(importDialog).toHaveCount(0);
     await openConnectionsPanelModel(rightPanel, connectionName);
     const editor = page.locator(".mari-editor-shell");
     await expect(editor).toBeVisible();
@@ -10575,7 +10575,9 @@ test("preset import and save-export feedback follow the active accent", async ({
   const preset = (await presetResponse.json()) as { id: string };
 
   await page.route(/\/api\/import\/st-preset$/u, async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true }) });
+    // A setting with no place here keeps the sheet open, so its feedback can be read.
+    const body = JSON.stringify({ success: true, parametersLeftOut: ["topA"] });
+    await route.fulfill({ status: 200, contentType: "application/json", body });
   });
 
   try {
@@ -23629,7 +23631,12 @@ test("mobile chat composer follows the visual viewport above the software keyboa
     expect(boundaryGestures).toEqual({ inside: false, bottom: true, top: true, multitouch: false, selection: false });
     await textarea.fill("");
     await textarea.blur();
-    await expect.poll(() => composer.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe("34px");
+    // The inset, then 0.75rem of room above it; the iPhone's inset already leaves room (#11687).
+    const restPadding = await page.locator("html").evaluate((html) => {
+      const room = html.hasAttribute("data-mari-ios-webkit") ? 0 : 0.75 * parseFloat(getComputedStyle(html).fontSize);
+      return `${34 + room}px`;
+    });
+    await expect.poll(() => composer.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe(restPadding);
 
     const initialViewportHeight = await page.evaluate(() => window.innerHeight);
     const rotatedViewportHeight = Math.max(240, initialViewportHeight - 200);
@@ -23648,7 +23655,7 @@ test("mobile chat composer follows the visual viewport above the software keyboa
       )
       .toBe(`${rotatedViewportHeight}px`);
     await expect(page.locator("html")).not.toHaveAttribute("data-mari-software-keyboard-open", "");
-    await expect.poll(() => composer.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe("34px");
+    await expect.poll(() => composer.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe(restPadding);
 
     await page.evaluate((height) => {
       (
@@ -25050,6 +25057,67 @@ test("Updates explains the desktop app's own update check instead of offering a 
   await expect(omnibar.locator('[data-result-id="settings-section-detail:updates"]')).toBeVisible();
   await expect(omnibar.locator('[data-result-id="settings-control:release-channel"]')).toHaveCount(0);
   expect([...new Set(asked)]).toEqual(["/api/updates/channel"]);
+});
+
+test("Updates tells an old install that it gets no further updates, and its banner stays put away @desktop-only", async ({
+  page,
+}) => {
+  const launcher = {
+    name: "start.bat",
+    app: "desktop",
+    url: "https://github.com/Pasta-Devs/Marinara-Engine/releases/latest",
+    files: ["windows-x64.exe"],
+  };
+  const channel = { id: "stable", label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null };
+  await page.route("**/api/updates/channel", (route) =>
+    route.fulfill({ json: { channel: "stable", currentBranch: "main", channels: [channel], launcher } }),
+  );
+  await page.route("**/api/updates/check*", (route) =>
+    route.fulfill({
+      json: {
+        currentVersion: "3.0.0",
+        channel: "stable",
+        channelLabel: channel.label,
+        channels: [channel],
+        latestVersion: "3.1.0",
+        releaseUrl: "https://example.test/release",
+        updateAvailable: true,
+        versionUpdate: true,
+        commitsBehind: 12,
+        installType: "git",
+        applyAvailable: false,
+        applyUnavailableReason: "launcher-retired",
+        manualUpdateCommand: null,
+        manualUpdateHint: null,
+      },
+    }),
+  );
+  await page.goto("/");
+  const banner = page.getByRole("status").filter({ hasText: EN_MESSAGES["ui.app.oldInstall.title"]! });
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText("windows-x64.exe");
+  await page.getByRole("button", { name: EN_MESSAGES["ui.app.banner.dismiss"]!, exact: true }).click();
+  await expect(banner).toHaveCount(0);
+  await page.reload();
+
+  await clickTopbarPanel(page, "settings");
+  const panel = page.locator(".mari-settings-panel-chrome");
+  await panel.getByRole("tab", { name: "Advanced" }).click();
+  await panel.locator("#settings-topic-updates").click();
+  const section = panel.locator("#settings-section-updates");
+  await expect(section.getByText(EN_MESSAGES["settings.updates.oldInstall.notice"]!, { exact: true })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  const getApp = section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.getDesktop"]!, exact: true });
+  await expect(getApp).toHaveAttribute("href", launcher.url);
+  await expect(section.getByRole("link", { name: EN_MESSAGES["ui.app.oldInstall.moveData"]! })).toBeVisible();
+
+  await section.getByRole("button", { name: "Check for Updates", exact: true }).click();
+  await expect(section.getByText("v3.1.0 available", { exact: true })).toBeVisible();
+  await expect(
+    section.getByText(/No further updates for this way of installing.*stays on version 3\.0\.0/),
+  ).toBeVisible();
+  await expect(section.getByRole("button", { name: "Apply Update", exact: true })).toHaveCount(0);
+  await expect(section.getByRole("link", { name: /^Download v/ })).toHaveCount(0);
 });
 
 test("Source mode shows in the desktop app's own window alone, and follows what the app does @desktop-only", async ({

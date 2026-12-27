@@ -73,6 +73,7 @@ packages/server/src/platform/local-models/decision-runtime.service.ts
 packages/server/src/platform/local-models/decision-server-runtimes.ts
 packages/server/src/platform/local-models/decision-systemone-shim.ts
 packages/server/src/platform/local-models/emotion-model.worker.ts
+packages/server/src/platform/local-models/local-embedder.child.ts
 packages/server/src/platform/local-models/local-embedder.ts
 packages/server/src/platform/local-models/local-emotion-model.ts
 packages/server/src/platform/local-models/local-model-memory.ts

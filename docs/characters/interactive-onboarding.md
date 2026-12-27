@@ -4,11 +4,11 @@ You only need this if you make cards for other people to play. Player Setup (cal
 
 ## What it does
 
-A persona is the character card that stands for you in a chat. See [Personas](personas.md). Normally you write one yourself before you play. With Player Setup, the card ships a persona template instead: the five persona fields (**Description**, **Personality**, **Backstory**, **Appearance** and **Scenario**) with blanks for the player, plus the questions that fill them.
+A persona is the character card that stands for you in a chat. See [Personas](personas.md). Normally you write one yourself before you play. With Player Setup, the card includes a persona template instead: the five persona fields (**Description**, **Personality**, **Backstory**, **Appearance** and **Scenario**) with blanks for the player, plus the questions that fill them.
 
-When a player starts a Roleplay or Conversation chat with the card, they can choose **Create your persona**, answer the questions and get a new, ordinary persona. The answers are written into the text once. The player can edit, keep or delete the persona like any other. The card does not change.
+When a player starts a Roleplay or Conversation chat with the card, they can choose **Create your persona**, answer the questions and get a new, ordinary persona. Marinara writes the answers into the persona text once. The player can edit, keep or delete the persona like any other. The card does not change.
 
-A card can also ask character questions, whose answers are saved on that one chat instead of in a persona. See [Character questions](#character-questions). Player Setup uses the existing macro syntax and runs no scripts.
+A card can also ask character questions. The answers to those are saved in the chat instead of in a persona. See [Character questions](#character-questions). Player Setup uses the existing macro syntax and runs no scripts.
 
 ## Setting it up as an author
 
@@ -20,7 +20,7 @@ Turning the switch off hides the Player Setup fields but keeps what you wrote.
 
 ### Let Professor Mari write it
 
-Ask [Professor Mari](../home/professor-mari.md), for example: "Write a fun Player Setup for Queen Ayrene, with a template persona." She writes the questions and the persona fields and turns Player Setup on. The app checks her work before it saves. A misspelled name, a `{{name}}` without a question, or a condition missing its `#` is sent back to her to fix. For a character question she also adds its `{{name}}` to one of the card's own fields. Her changes show on a change card you can review or undo.
+Ask [Professor Mari](../home/professor-mari.md), for example: "Write a fun Player Setup for Queen Ayrene, with a template persona." She writes the questions and the persona fields and turns Player Setup on. The app checks her work before it saves. A misspelled name, a `{{name}}` without a question, or a condition that is missing its `#` is sent back to Mari to fix. For a character question she also adds its `{{name}}` to one of the card's own fields. Her changes appear on a change card that you can review or undo.
 
 ### Add persona questions
 
@@ -70,13 +70,13 @@ The same section has a second list, **Character questions**. They work like pers
 
 A greeting can use a character question's `{{name}}` and shows the player's answer. A greeting can also use a persona question's `{{name}}`, such as `Ah, so you are a {{class}}`, but it fills in only when the player creates that persona in the new chat wizard, in the first message and its alternate greetings. With an existing persona or Quick Start, the tag shows as written, and the Character Editor warns you. Click into a greeting and its **Available variables** list both kinds, labelled.
 
-The answers are stored as chat variables, so the card reads a different value in every chat and never needs editing. A character question is asked whenever the card is in the chat, whether or not the player creates a persona. The window shows **About you** only when a persona is being made.
+The answers are stored as chat variables, so each chat can give the card different values and you never need to edit the card. A character question is asked whenever the card is in the chat, whether or not the player creates a persona. The window shows **About you** only when a persona is being made.
 
 Three things to know:
 
-- **An answer that is never filled in stays a literal tag.** A free-text question with no default is not seeded, so a chat started without the wizard shows `{{name}}` as written. Choice questions seed their first option, which covers most cards.
-- **Two cards in one chat that declare the same name share one value.** The last answer saved is what both read. The window warns you.
-- **A card that leaves a chat takes its answers with it.** When a character is removed, the chat variables its character questions own are deleted, unless another character in the chat declares the same name.
+- **An answer that is never filled in stays a literal tag.** A free-text question has no default value, so a chat started without the wizard shows `{{name}}` as written. A choice question uses its first option as the default, which covers most cards.
+- **Two cards in one chat that declare the same name share one value.** Both cards use the answer that was saved last. The window warns you.
+- **A card that leaves a chat takes its answers with it.** When a character is removed, the chat variables created by its character questions are deleted, unless another character in the chat declares the same name.
 
 ## Answer the questions as a player
 
@@ -87,16 +87,16 @@ Three things to know:
 5. Click **Review persona** to see the name and fields your answers produce. The parts your answers filled in are highlighted. The preview saves nothing.
 6. Click **Create persona**, or **Save answers** when you are not making one. The character answers are saved on the chat, and the wizard continues.
 
-If it did not work: if the persona was created but not picked, choose it under **Your Persona**. If answers could not be saved, the chat uses each card's own default text instead.
+If it did not work: if the persona was created but not picked, choose it under **Your Persona**. If answers could not be saved, the chat uses each card's default values instead.
 
 The questions are asked in the Roleplay and Conversation new chat wizards. Quick Start and starting a chat straight from a character card do not ask them yet. A chat started that way fills in each choice question's first option, so `{{relationshipToUser}}` resolves instead of showing the tag; a free-text question stays a literal tag. Answering in the wizard replaces that default for that chat only.
 
 You can also answer after setup, from **Chat settings**:
 
 - The **Persona** picker in a Roleplay or Conversation chat lists **Create your persona** for every card in the chat that offers one. Use it when you skipped the wizard or want a new persona later. See [Choosing Your Persona in a Chat](choosing-your-persona.md).
-- The Player Setup marker next to a character in **Characters** reopens that card's character questions on their own. It opens on the answers the chat already holds, so saving one change leaves the others as they were. Saving also restores an answer you deleted from **Chat variables**. Other cards' answers are not touched, except a name two cards share, which is one value, so both cards read the new answer.
+- The Player Setup marker next to a character in **Characters** reopens that card's character questions on their own. It shows the answers already saved in the chat, so if you change one answer and save, the others stay the same. Saving also restores an answer you deleted from **Chat variables**. Other cards' answers are not changed. The exception is a name that two cards share: it has one value, so both cards use the new answer.
 
-Adding a card with character questions to a running Roleplay or Conversation chat, from **Chat settings** or by dropping it on the chat, asks its questions first. In a Roleplay chat it then offers its greeting with your answers filled in and marked. A Conversation chat has no greeting, so it stops after the questions.
+Adding a card with character questions to a running Roleplay or Conversation chat, from **Chat settings** or by dropping it on the chat, asks its questions first. In a Roleplay chat, Marinara then offers the card's greeting with your answers filled in and highlighted. A Conversation chat has no greeting, so it stops after the questions.
 
 ## Sharing cards with Player Setup
 

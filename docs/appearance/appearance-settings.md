@@ -99,7 +99,7 @@ Each color has its own value for Dark and Light, and its name ends in **(Dark)**
 ## Effects
 
 - **Dynamic weather effects (rain, snow, fog, etc.)** is on by default. It shows weather based on the story's weather and time of day, which the **World State** agent keeps. In a Roleplay chat you can also pick the weather yourself, with no agent: see [Set the weather yourself](../roleplay/backgrounds.md#set-the-weather-yourself).
-- **Reduce ambient effects** stops decorative animation, particles, rotating previews and gradual text reveal.
+- **Reduce ambient effects** stops decorative animation, particles, rotating previews and gradual text reveal. The desktop app turns it on when you turn off **Hardware acceleration** in [the menu of its tray icon](../installation/desktop-app.md#use-the-tray-icon). You can turn it off again.
 - **Show dice rolls as text** (off by default) shows each dice roll as a short line of text with the dice, their results and the total, instead of animated dice. Rolls still happen, and the model and the game still get their results. It applies in every chat mode, including the dice inside skill checks.
 - **Reduced paint effects** flattens costly see-through panels and shadows, so slower devices stay smooth.
 

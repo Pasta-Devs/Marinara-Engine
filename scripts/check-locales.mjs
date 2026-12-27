@@ -117,7 +117,10 @@ async function findMissingUsedKeys(keys) {
 // that same text, so the search registry cannot drift from what the Settings panel shows.
 async function findRegistryKeyProblems(messages) {
   const source = await readFile(join(ROOT, "packages", "client", "src", "lib", "settings-registry.ts"), "utf8");
-  const controls = source.slice(source.indexOf("export const SETTINGS_SEARCHABLE_CONTROLS"));
+  // The entries are in ALL_SETTINGS_CONTROLS and PHONE_APP_CONTROLS, above the exported, filtered list.
+  const start = source.indexOf("const ALL_SETTINGS_CONTROLS");
+  if (start < 0) return ["settings-registry.ts no longer has ALL_SETTINGS_CONTROLS, so no control was checked"];
+  const controls = source.slice(start);
   // Prettier leaves a string single-quoted when it contains double quotes.
   const string = String.raw`("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')`;
   // One pass over the single-quoted body: keep escape sequences, unescape \', and escape bare double quotes.
@@ -145,6 +148,7 @@ async function findRegistryKeyProblems(messages) {
     }
   }
   const total = [...controls.matchAll(/\n    id: /gu)].length;
+  if (total === 0) problems.push("no settings-registry control was found, so none was checked");
   if (found !== total) problems.push(`${total - found} settings-registry control(s) lack labelKey/descriptionKey`);
   return problems;
 }

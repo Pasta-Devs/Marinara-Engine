@@ -23,7 +23,7 @@ If it did not work: when the chat's values match no saved chat setup, the dropdo
 
 1. Next to the dropdown, tap **New** ("New chat setup from this chat's settings"). The chat setup builder opens with this chat's settings in its slots. To change a saved chat setup, select it and click **Edit**. The Default chat setup cannot be edited.
 2. Type a **Chat setup name**.
-3. Fill the slots (see the list below).
+3. Fill the slots (see the table below).
 4. Tap **Save and choose chats…**.
 5. To use the chat setup for new chats, tick **Make this the default**. The list starts with **New conversation chats** or **New roleplay chats**.
 6. Tick the existing chats that should get the chat setup now.
@@ -105,7 +105,7 @@ When a new chat uses a default chat setup that has a saved layout, that layout t
 A chat setup stores how the chat talks to the model:
 
 - Connection.
-- Prompt preset (called the prompt source in Conversation), with the choices you made for its [preset variables](../prompts/preset-variables.md). Applying the chat setup gives the chat those choices. A chat setup saved before it held them leaves the chat's own choices.
+- Prompt preset (called the prompt source in Conversation), with the choices you made for its [preset variables](../prompts/preset-variables.md). Applying the chat setup gives the chat those choices. If a chat setup was saved before profiles stored these choices, the chat keeps its current choices.
 - Agents and tools.
 - Translation, Memory Recall and Advanced parameters.
 - Window and button layout: positions, sizes, pins, locks, which tools are inside Chat settings or popped out, open control windows, and button positions on computers and phones. Chat setups without a saved layout, such as **Default**, leave the chat's layout as it is.
@@ -114,13 +114,13 @@ A chat setup stores how the chat talks to the model:
 
 A chat setup can also hold **starting picks**: a persona, lorebooks to switch on, and a background.
 
-- Applying the chat setup copies the picks into the chat. If the chat setup leaves one empty, the chat keeps its own.
+- Applying the chat setup copies the picks into the chat. If the chat setup has no pick for one of them, the chat keeps what it already has.
 - Other settings in the chat setup still replace the chat's settings.
-- The picks are not linked. A later change in the chat stays in that chat.
+- The picks are not linked to the profile. Later changes in the chat do not change the profile.
 - **Save current chat settings into this chat setup** replaces the chat setup's lorebooks with the ones added to the chat, with **Add lorebook** or by applying a chat setup. A lorebook that Lorebook Keeper made for the chat is not saved. If no lorebooks were added, the chat setup has none after the save. The chat setup keeps its own persona and background. A chat setup without a background takes the chat's background when you save into it.
 - Updating other chats never changes their persona, lorebooks or background.
 
-A chat setup does not replace chat-owned content: characters, sprites, summary, tags, scene prompt and **Author's Notes**. It also holds no conversation history and no running state such as macro variables, the characters you turned off, or a multiplayer room. A chat setup saved in an earlier version may still hold **Author's Notes**, but applying it keeps the chat's own.
+A chat setup does not replace content that belongs to the chat: characters, sprites, summary, tags, scene prompt and **Author's Notes**. It also stores no conversation history and no runtime state such as macro variables, the characters you turned off, or a multiplayer room. A chat setup saved in an earlier version may still contain **Author's Notes**, but applying it keeps the chat's existing notes.
 
 ### What Save and update copies
 
@@ -135,16 +135,16 @@ A chat setup does not replace chat-owned content: characters, sprites, summary, 
 - The window layout.
 - Preset variable choices, only in chats that use the same prompt preset as the chat setup.
 
-Everything else stays as each chat has it:
+Each chat keeps its own:
 
-- Its connection, prompt preset and custom prompt.
-- Its story and characters.
-- Its lorebooks and background.
-- Its **Author's Notes** and progress.
-- Which Roleplay commands only its narrator may use.
-- Whether Noodle may use its messages.
+- Connection, prompt preset and custom prompt.
+- Story and characters.
+- Lorebooks and background.
+- **Author's Notes** and progress.
+- Choice of which Roleplay commands only its narrator may use.
+- Choice of whether Noodle may use its messages.
 
-Advanced parameters and image captioning (on or off, and which connection describes images) change only in chats that use the chat setup's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off, with their prompt templates, as each chat has them. Each chat picks their sources, lorebook or sprites itself.
+Advanced parameters and image captioning (on or off, and which connection describes images) change only in chats that use the chat setup's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off in each chat as before, with the same prompt templates. Each chat keeps its own choice of sources, lorebook or sprites for them.
 
 ## Related guides
 

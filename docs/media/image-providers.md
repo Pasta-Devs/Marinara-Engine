@@ -4,7 +4,7 @@ Image generation powers scene illustrations, selfies, scene backgrounds, and gen
 
 ## Add an image service
 
-An API key is a secret code a service gives you so Marinara can use your account. Marinara fills in each service's web address for you, so you rarely type one.
+An API key is a secret code a service gives you so Marinara can use your account. Marinara fills in each service's web address for you, so you rarely type an address.
 
 1. Open **Library → Connections** and click **New connection**. The list of services opens.
 2. Open the **Image** tab and find the service. **Search services** helps you find one.
@@ -74,7 +74,7 @@ Notes for the simple services:
 - **NanoGPT**: an aggregator, so use its model list. Marinara sends each model the sizes NanoGPT lists for it, for example `1.5k` with an aspect ratio instead of `1344x768`, and only as many reference images as the model takes. If a model refuses a negative prompt, Marinara draws the picture without one and logs a warning on the server.
 - **LinkAPI**: a gateway with its own key, set up from the **Image** tab like the others. Use a model ID from LinkAPI's list.
 - **Pollinations**: the fastest way to try image generation. No account needed.
-- **Stable Horde**: a crowdsourced network. A free key gives higher queue priority.
+- **Stable Horde**: a crowdsourced network. A free API key gives your requests higher priority in the queue.
 - **SD Web UI** and **Draw Things**: start the software with its application interface turned on. Marinara treats Draw Things like an AUTOMATIC1111 server (the app runs on macOS or iOS).
 - **Block Entropy**: Marinara has no dedicated handler, so it sends OpenAI-compatible requests. Compatibility is not confirmed. Test with **Test image** before you rely on it.
 
@@ -84,7 +84,7 @@ For **OpenAI (DALL-E)**, **xAI / Grok Imagine**, **Together AI** and **OpenAI-co
 
 ### GPT Image 2.6
 
-GPT Image 2.6 runs on an **OpenAI (DALL-E)** connection. **GPT Image 2.6 Flare** is the faster model. **GPT Image 2.6 Sunburst** gives higher quality and stays steadier across edits. Both take the same sizes and transparent backgrounds as GPT Image 2.5, and **Image quality** goes up to **Max**.
+GPT Image 2.6 runs on an **OpenAI (DALL-E)** connection. **GPT Image 2.6 Flare** is the faster model. **GPT Image 2.6 Sunburst** gives higher quality and more consistent results across edits. Both take the same sizes and transparent backgrounds as GPT Image 2.5, and **Image quality** goes up to **Max**.
 
 The model plans each picture before it draws. To make it plan less, add `{"complexity": "low"}` or `{"complexity": "medium"}` to the image model's **Custom parameters**. The default is `high`. Higher complexity can take longer and can change more than you asked for in an edit.
 
@@ -100,11 +100,11 @@ GPT Image 2.6 can also make a short looping GIF. Marinara asks for one only wher
 | Pictures sent          | None. A GIF is drawn from the prompt alone       |
 | Transparent background | No                                               |
 
-OpenAI allows more frames but does not publish how many pixels one GIF may have, so Marinara keeps to 12 small frames. **OpenAI (ChatGPT)**, **OpenRouter Images**, **NanoGPT** and other services can't make GIFs. Marinara refuses those requests before it sends anything, so you pay nothing. An **OpenAI-compatible** connection is tried like OpenAI.
+OpenAI allows more frames but does not publish how many pixels one GIF may have, so Marinara keeps to 12 small frames. **OpenAI (ChatGPT)**, **OpenRouter Images**, **NanoGPT** and other services can't make GIFs. Marinara refuses those requests before it sends anything, so you pay nothing. Marinara sends GIF requests to an **OpenAI-compatible** connection the same way it sends them to OpenAI.
 
 A failed GIF is never replaced by a still picture. If the service answers with a still, the request fails. The **Images** job's **If it fails** model is tried only when it can make GIFs.
 
-> **Warning:** OpenAI does not publish the price of a GIF. Expect one GIF to cost several pictures, and a still that comes back instead is charged too.
+> **Warning:** OpenAI does not publish the price of a GIF. Expect one GIF to cost several pictures, and you are also charged when the service returns a still picture instead.
 
 ### OpenAI (ChatGPT)
 
@@ -121,7 +121,7 @@ It runs hosted Stable Diffusion models. A model is required, so type the name of
 
 ### NovelAI
 
-NovelAI focuses on anime-style art. On V4, V4.5 and V5 models, Marinara sends native per-character prompts for storyboards, Illustrator scenes and Professor Mari's images, one for each visible character, even a lone one. A prompt carries a position only when the scene has a clear layout; otherwise NovelAI places the characters itself. Precise reference images work on V4.5 and V5 models.
+NovelAI focuses on anime-style art. On V4, V4.5 and V5 models, Marinara sends native per-character prompts for storyboards, Illustrator scenes and Professor Mari's images, one for each visible character, even when only one character is visible. A character prompt includes a position only when the scene has a clear layout; otherwise NovelAI places the characters itself. Precise reference images work on V4.5 and V5 models.
 
 ### Venice.ai
 
@@ -149,11 +149,11 @@ Choose the **SpicyAPI** service. Do not use **OpenAI (DALL-E)** or an OpenAI-com
 
 Each model takes its own settings. Marinara asks SpicyAPI which ones the model accepts and sends only those, using the closest shape it offers (aspect ratio, width and height, or a fixed size). A model with no negative prompt field gets the negative prompt added to the end of the prompt. Use **Custom parameters** for other options such as `seed`, `resolution` or `loras`.
 
-Each image is a task. Marinara waits, checks back after about a minute, then downloads the result. If the connection drops, it picks up the same task instead of paying for a new one. Edit models (IDs ending in `/edit`) receive your reference images. SpicyAPI takes up to 1 MB per image and 2 MB per request, so Marinara shrinks larger images and leaves out extras that do not fit.
+Each image is a task. Marinara waits, checks back after about a minute, then downloads the result. If the connection drops, Marinara resumes the same task instead of paying for a new one. Edit models (IDs ending in `/edit`) receive your reference images. SpicyAPI takes up to 1 MB per image and 2 MB per request, so Marinara shrinks larger images and leaves out extras that do not fit.
 
 ### SwarmUI
 
-SwarmUI can spread ComfyUI work across its own queue. A local server without accounts needs no key. If your server requires an account, paste a Swarm Auth Token into **API key**. The model list shows models on your SwarmUI server.
+SwarmUI can distribute ComfyUI jobs across its own queue. A local server without accounts needs no key. If your server requires an account, paste a Swarm Auth Token into **API key**. The model list shows models on your SwarmUI server.
 
 The **ComfyUI workflow (optional)** field can stay empty. Leave it empty to use SwarmUI's own image settings, or paste a workflow (see below). Turn on **Save images in SwarmUI** in **Local image defaults** to also keep each image in SwarmUI's output folder. Marinara keeps its own copy either way.
 
@@ -197,7 +197,7 @@ See [ComfyUI Workflow Setup](comfyui.md) for the full export steps, examples, qu
 
 A **Local image defaults** panel appears on an image model for **SD Web UI (AUTOMATIC1111 / Forge)**, **ComfyUI**, **NovelAI**, **Draw Things**, **Arli AI**, **SwarmUI** and **RunPod Serverless (ComfyUI)**. Draw Things and Arli AI show the SD Web UI fields. SwarmUI and RunPod show the ComfyUI fields. These apply only when this model makes an image. **Reset** restores the built-in values.
 
-Every service has a **Seed** field. -1 keeps each image random. Any other number reuses that seed every time. The other fields depend on the service.
+Every service has a **Seed** field. A value of -1 gives each image a random seed. Any other number is used as the seed every time. The other fields depend on the service.
 
 | Service               | Field           | Default           |
 | --------------------- | --------------- | ----------------- |
@@ -254,21 +254,21 @@ A reference image is an existing picture you send with your prompt, so the new i
 | Venice.ai, Z.AI                                 | Not supported for text-to-image                                       |
 | Together AI, Pollinations, Stable Horde, fal.ai | Not supported                                                         |
 
-NovelAI precise reference works on V4.5 and V5 models, such as `nai-diffusion-4-5-full` or `nai-diffusion-5-full`. On an older model, Marinara renders without the references and logs a warning on the server. V5 has no style fidelity, so it ignores **Style fidelity (V4.5 only)**. Each reference costs NovelAI's own price, 5 Anlas per picture, on every image.
+NovelAI precise reference works on V4.5 and V5 models, such as `nai-diffusion-4-5-full` or `nai-diffusion-5-full`. On an older model, Marinara renders without the references and logs a warning on the server. V5 has no style fidelity, so it ignores **Style fidelity (V4.5 only)**. NovelAI charges 5 Anlas for each reference picture, on every image you generate.
 
-To cap that cost, set **Reference pictures per image** in the connection's NovelAI settings. Left empty, there is no limit. The style reference counts toward it. When a chat picture (Illustrator, selfies, Regenerate) has more references than the limit, Marinara drops lorebook pictures first, then the Maps location, then outfit pictures, and keeps the characters' own pictures longest. Other features sending to that connection, such as Game mode and agent packages, keep their first pictures. A limit of 0 sends no references at all.
+To cap that cost, set **Reference pictures per image** in the connection's NovelAI settings. Leave the field empty for no limit. The style reference counts toward the limit. When a chat picture (Illustrator, selfies, Regenerate) has more references than the limit, Marinara drops lorebook pictures first, then the Maps location, then outfit pictures, and keeps the characters' own pictures longest. For other features that use that connection, such as Game mode and agent packages, Marinara keeps the first pictures in the list and drops the rest. A limit of 0 sends no references at all.
 
-On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each reference is for. An avatar, Character Sheet or transformation picture shows who the character is, so it goes with **Prefer same outfit** off and the prompt's clothes win. A worn outfit's picture goes with it on, so the outfit sticks. A picture marked **Only the outfit** in the wardrobe goes as NovelAI's Outfit reference, which takes the clothes and not the face. This works best when the prompt names the clothes, even in a word or two: with no clothing in the prompt, NovelAI still copies the outfit from the references. Location and lorebook pictures keep their usual settings.
+On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each reference is for. An avatar, Character Sheet or transformation picture shows who the character is, so Marinara sends it with **Prefer same outfit** off, and the clothes in the prompt are used. Marinara sends a worn outfit's picture with **Prefer same outfit** on, so the character keeps that outfit. Marinara sends a picture marked **Only the outfit** in the wardrobe as NovelAI's Outfit reference, which copies the clothes and not the face. This works best when the prompt names the clothes, even in a word or two: with no clothing in the prompt, NovelAI still copies the outfit from the references. Location and lorebook pictures keep their usual settings.
 
-**Character references without their art style** sends those pictures as NovelAI's Character reference instead of Character & Style, so the pictures carry who the character is and what they wear, and your prompt's style tags set the look. It also covers the avatar pictures sent when you generate an outfit in a character's wardrobe, and the characters that agent packages such as Otome Hearth draw. It is off by default and applies to V5 only.
+**Character references without their art style** sends those pictures as NovelAI's Character reference instead of Character & Style, so NovelAI takes the character's identity and clothing from the pictures, and your prompt's style tags set the art style. It also covers the avatar pictures sent when you generate an outfit in a character's wardrobe, and the characters that agent packages such as Otome Hearth draw. It is off by default and applies to V5 only.
 
 ## Queue media generation requests
 
 The **Queue media generation requests** toggle is in **Settings → Media → Generation defaults**. It is on by default.
 
-When on, Marinara sends image jobs to each image connection one at a time, and video jobs to each video connection one at a time, in separate queues. An image and a video for the same connection can run together. It applies to every feature that asks for them: the Illustrator, trackers, commands, the Gallery, Game assets and downloaded agents such as Slurp. Two models with the same address and API key share a queue. Different connections still run at the same time. NovelAI also gets a short pause between jobs, and when it answers that it is busy, Marinara waits and tries twice more.
+When on, Marinara sends image jobs to each image connection one at a time, and video jobs to each video connection one at a time, in separate queues. An image and a video for the same connection can run together. The queues apply to every feature that requests images or videos: the Illustrator, trackers, commands, the Gallery, Game assets and downloaded agents such as Slurp. Two models with the same address and API key share a queue. Different connections still run at the same time. NovelAI also gets a short pause between jobs, and when it answers that it is busy, Marinara waits and tries twice more.
 
-Keep it on for services that reject two requests at once. Turn it off only if your service handles many at once and you want speed.
+Keep it on for services that reject two requests at once. Turn it off only if your service handles many requests at once and you want speed.
 
 ## Related guides
 

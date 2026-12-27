@@ -1,6 +1,6 @@
 # Writing Game Mode Rulesets
 
-A ruleset tells Game Mode how a tabletop system works: which dice a check rolls, what is on the character sheet, which resources get spent, and what a rest gives back. Write one to bring your own system into Game Mode and share it. To play on a ruleset somebody else made, see [Playing with a Ruleset](../game/rulesets.md).
+A ruleset tells Game Mode how a tabletop system works: which dice a check rolls, what is on the character sheet, which resources get spent, and what a rest restores. Write one to bring your own system into Game Mode and share it. To play on a ruleset somebody else made, see [Playing with a Ruleset](../game/rulesets.md).
 
 A ruleset is one JSON file. It is data, not code, so nothing in it runs and importing one cannot harm your computer. Read the Game Master text before you import somebody else's file, because that text is sent to the model in every game that uses the ruleset.
 
@@ -43,11 +43,11 @@ A mechanic that does not fit these shapes, such as opposed pools or sum pools wi
 
 The same goes for anything else the Engine is missing for your ruleset to work, in checks, sheets, items or fights: [open an issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) on the Engine repository and say what your rules need, rather than bending the rules to fit.
 
-Game Mode resolves a fight with either Marinara's own combat or your ruleset's rules. An optional `battle` block lends Marinara's combat the numbers on your character sheets: see [Battles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). An optional `combat` block defines how the ruleset resolves the fight itself: see [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). The game's **Combat Preference** selects the **Turn-Based** presentation or, when the ruleset defines distance, a **Tactical** battlefield. A ruleset can limit which of these its games use with `combat.styles`, where `classic` is the id of **Turn-Based** (see [Positions: a fight on a board](ruleset-combat.md#positions-a-fight-on-a-board)). How deep a ruleset should go in fights is in [Combat](ruleset-design-guide.md#combat) in the Creator's Guide.
+Game Mode resolves a fight with either Marinara's own combat or your ruleset's rules. An optional `battle` block lets Marinara's combat use the numbers on your character sheets: see [Battles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). An optional `combat` block defines how the ruleset resolves the fight itself: see [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). The game's **Combat Preference** selects the **Turn-Based** presentation or, when the ruleset defines distance, a **Tactical** battlefield. A ruleset can limit which of these its games use with `combat.styles`, where `classic` is the id of **Turn-Based** (see [Positions: a fight on a board](ruleset-combat.md#positions-a-fight-on-a-board)). How deep a ruleset should go in fights is in [Combat](ruleset-design-guide.md#combat) in the Creator's Guide.
 
 ## Parts of the file
 
-| Key             | What it holds                                                                                     |
+| Key             | What it contains                                                                                  |
 | --------------- | ------------------------------------------------------------------------------------------------- |
 | `schemaVersion` | Always `1`.                                                                                       |
 | `id`, `version` | Your ruleset's name for the Engine, and a whole number you raise every time you publish a change. |
@@ -63,9 +63,9 @@ Game Mode resolves a fight with either Marinara's own combat or your ruleset's r
 | `gm`            | The text the Game Master model is given, and which sheet values it sees for each character.       |
 | `gmReference`   | Optional. Fuller rules for the Game Master, up to 16,000 characters.                              |
 | `catalogs`      | Optional. Ready-made entries the sheet editor offers, so players do not type long lists by hand.  |
-| `items`         | Optional. The words your items are written in: categories, rarities, stats, slots, money.         |
+| `items`         | Optional. The terms your items use: categories, rarities, stats, slots, money.                    |
 | `battle`        | Optional. What a battle may read from the sheet, and what it writes back afterwards.              |
-| `combat`        | Optional. How a fight is resolved by your own rules, and what the battle screen then plays.       |
+| `combat`        | Optional. How your own rules resolve a fight, and what the battle screen then shows.              |
 | `layers`        | Optional. Variants of your ruleset a player turns on when a game is created.                      |
 
 [Ruleset Sheets](ruleset-sheets.md) explains `sheet`, `party`, `clocks`, `rests`, `gm` and `gmReference`. The other keys each have their own page (see [Reference pages](#reference-pages)).
@@ -122,7 +122,7 @@ Send the JSON file to a friend. They import it the same way you did.
 
 ### As a package file
 
-A ruleset too big for one file, with catalogs in their own files, travels as one plain JSON file named `<name>.ruleset.json`. It holds the package manifest and the ruleset's documents, each stored as base64 (a way to write a file as plain text):
+A ruleset too big for one file, with catalogs in their own files, is shared as one plain JSON file named `<name>.ruleset.json`. It contains the package manifest and the ruleset's documents, each stored as base64 (a way to write a file as plain text):
 
 ```json
 {
@@ -137,22 +137,22 @@ A ruleset too big for one file, with catalogs in their own files, travels as one
 }
 ```
 
-The manifest lists `ruleset.json`, each `catalogs/<id>.json` and each translation in `locales/<language>.json` in `contributions.assets.paths` and in `files`, with each one's size and sha256 (a fingerprint of the file). A ruleset editor such as Pixelforge makes one. **Import agents** → **Game Mode ruleset** takes the file and shows the same review as for a ruleset file, with each catalog and its number of entries. A language pack (one translation in its own file) is picked together with its `.ruleset.json` file in the same import. Only the pack in Marinara's current language is used, or the one it is a kind of (`pt` for `pt-BR`).
+The manifest lists `ruleset.json`, each `catalogs/<id>.json` and each translation in `locales/<language>.json` in `contributions.assets.paths` and in `files`, with each one's size and sha256 (a fingerprint of the file). A ruleset editor such as Pixelforge makes one. **Import agents** → **Game Mode ruleset** accepts the file and shows the same review as for a ruleset file, with each catalog and its number of entries. A language pack (one translation in its own file) is picked together with its `.ruleset.json` file in the same import. Only the pack in Marinara's current language is used, or the pack for its base language (`pt` for `pt-BR`).
 
-The file is read as data and never installed as a package. Nothing in it is compressed, so it never holds more than its own size. Limits:
+The file is read as data and never installed as a package. Nothing in it is compressed, so its contents are never larger than the file itself. Limits:
 
 - It is filed as `local/<its id>`, like a ruleset file.
 - It is at most 132 MB, with at most 12 catalog files of 2 MB each and 40 translations of 8 MB each (see [Translations](ruleset-layers-and-translations.md#translations)).
-- A version is its ruleset and its catalogs together, so a changed catalog needs a higher `version` too.
+- A version covers the ruleset and its catalogs together, so a changed catalog needs a higher `version` too.
 - Ruleset packages are not accepted as zips.
 
 It is refused, with the reason, if:
 
-- it holds another key or any other file, or a document that is not strict base64 or not UTF-8 text
+- it contains another key or any other file, or a document that is not strict base64 or not UTF-8 text
 - its manifest asks for more than a ruleset needs (any code, permissions or other contributions)
 - a file is not the one the manifest lists
 - a `$comment` is longer than 2,000 characters, or `$schema` names anything but the Engine's own schema
-- the ruleset or a catalog does not read
+- the ruleset or a catalog fails validation
 
 ### From a GitHub repository
 
@@ -166,9 +166,9 @@ your-repository/
     another-system.json
 ```
 
-A user adds your repository once, reviews what it holds, and syncs later to receive new versions. The custom repository list is an advanced feature. The person running the server turns it on with `ENABLE_CUSTOM_AGENT_REPOS=true`, then opens **Library → Agents → Custom Sources**. Rulesets from a repository are filed under the repository owner's name, such as `alice/ember-roads`, so two authors can both publish a ruleset called `v20` without clashing.
+A user adds your repository once, reviews what it contains, and syncs later to receive new versions. The custom repository list is an advanced feature. The person running the server turns it on with `ENABLE_CUSTOM_AGENT_REPOS=true`, then opens **Library → Agents → Custom Sources**. Rulesets from a repository are filed under the repository owner's name, such as `alice/ember-roads`, so two authors can both publish a ruleset called `v20` without clashing.
 
-Two limits apply. A repository can hold at most 32 JSON files directly inside `rulesets`, and one with more is refused. An account named `local` cannot publish rulesets, because `local/` is kept for rulesets imported from a file.
+Two limits apply. A repository can have at most 32 JSON files directly inside `rulesets`, and one with more is refused. An account named `local` cannot publish rulesets, because `local/` is reserved for rulesets imported from a file.
 
 ### In the official catalog
 
@@ -176,7 +176,7 @@ A widely played system with clean licensing can be offered to everyone through *
 
 <a id="through-the-official-agents-catalog"></a>
 
-A ruleset published in the catalog is a ruleset package file of exactly this shape, `<id>.ruleset.json`, never a package zip. Its manifest declares Capability API 1.374 or newer, so an older Engine is never offered it. The Engine reads it with the same reader and checks as a package file you import, holds it to the manifest the catalog lists, and installs it like any catalog package. A catalog ruleset whose artifact is a zip is refused before anything is downloaded; rulesets already installed keep working. An official ruleset keeps its bare id, with no `local/` or owner name in front.
+A ruleset published in the catalog is a ruleset package file of exactly this shape, `<id>.ruleset.json`, never a package zip. Its manifest declares Capability API 1.374 or newer, so an older Engine is never offered it. The Engine reads it with the same reader and checks as a package file you import, checks it against the manifest the catalog lists, and installs it like any catalog package. A catalog ruleset whose artifact is a zip is refused before anything is downloaded; rulesets already installed keep working. An official ruleset keeps its bare id, with no `local/` or owner name in front.
 
 ## Licensing
 

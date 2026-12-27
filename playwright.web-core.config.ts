@@ -2,7 +2,8 @@
 // mobile/core/ in one browser context, the client's production build in another, and the bed's relay between them
 // (e2e/web-core-bed/). Chromium and WebKit are the engines of Android's and the iPhone's web views.
 //   pnpm build:client && pnpm exec playwright test -c playwright.web-core.config.ts
-// Its global setup builds the core bundle as the phone app gets it; each project starts its own bed.
+// Its global setup builds the core bundle as the phone app gets it; each project starts its own bed. On pull requests
+// .github/workflows/web-core-bed.yml runs it in parts, and a new *.bed.ts file has to be named in one of them.
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({

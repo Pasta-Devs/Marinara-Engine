@@ -1,6 +1,6 @@
 # Character and Persona Galleries
 
-The **Gallery**, part of the **Images** tab in the character and persona editors, keeps images and videos attached to a character or persona, so they stay even if you delete chats. Use it for reference sheets, outfit variants and imported image packs. You can also create new images with AI, and label a gallery picture as a custom emoji, a sticker, or a background that follows the character into every chat.
+The **Gallery**, part of the **Images** tab in the character and persona editors, stores images and videos with a character or persona, so they are not deleted when you delete chats. Use it for reference sheets, outfit variants and imported image packs. You can also create new images with AI, and label a gallery picture as a custom emoji, a sticker, or a background that follows the character into every chat.
 
 ## Find the Gallery
 
@@ -8,10 +8,10 @@ Every character and persona has its own gallery. Open the character in the Chara
 
 The Gallery has two sub-tabs:
 
-- **Images** holds pictures you upload.
-- **Videos** holds videos you upload, plus scene videos and video-call clips tied to this character.
+- **Images** contains pictures you upload.
+- **Videos** contains videos you upload, plus scene videos and video-call clips tied to this character.
 
-A chat's own gallery is different. It holds scene illustrations and generated attachments for that one chat. Keep short-lived scene art there, and lasting art here.
+A chat's own gallery is different. It contains scene illustrations and generated attachments for that one chat. Keep temporary scene art there, and art you want to keep long-term here.
 
 ### Add images
 
@@ -113,7 +113,7 @@ Exporting as **Marinara Native** keeps every label (emoji, sticker and backgroun
 
 ## Describe pictures
 
-Any gallery picture can have a short description of what it shows. Conversation chats use the descriptions of tagged emojis and stickers to choose which ones to offer (see [Describe emojis and stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). A description is saved with the picture and travels in a **Marinara Native** export.
+Any gallery picture can have a short description of what it shows. Conversation chats use the descriptions of tagged emojis and stickers to choose which ones to offer (see [Describe emojis and stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). A description is saved with the picture and is included in a **Marinara Native** export.
 
 - To write one, click the tag button in the image's top-left corner and choose **Add description**, or **Edit description** to change it.
 - To have AI write them, click **Select images**, pick the pictures, then click **Describe with AI**. The **Image reading** model looks at each one and writes a short description. If some already have one, choose to describe only the ones without or all of them again.
@@ -160,9 +160,9 @@ Nothing downloads until you click the button. Only PNG, JPEG, GIF and WebP image
 
 ## Which videos are listed
 
-The **Videos** sub-tab lists scene videos generated in chats with this character, and video-call clips. Which character lists a video depends on where it came from:
+The **Videos** sub-tab lists scene videos generated in chats with this character, and video-call clips. Which galleries list a video depends on where the video came from:
 
-- A Conversation video message is listed for the characters it shows: the one who sent it and anyone it names. A first name is enough when no one else in the chat shares it, if it is written with a capital letter. Everyone in the chat is included when the text asks for a group photo or selfie. Names inside quotation marks do not count.
+- A Conversation video message is listed for the characters it shows: the character who sent it and anyone it names. A first name is enough if it is capitalized and no one else in the chat has the same first name. Everyone in the chat is included when the text asks for a group photo or selfie. Names inside quotation marks do not count.
 - Your persona's gallery lists a clip only when it names your persona.
 - Older videos, and videos from Roleplay and Game Mode chats, are listed for every character and the persona of their chat.
 

@@ -517,7 +517,7 @@ import {
   elapsedGameInventory,
 } from "../game/game-inventory.service.js";
 import { createCustomToolsStorage } from "../storage/custom-tools.storage.js";
-import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+import { createLorebooksStorage, type ActiveEntriesRead } from "../storage/lorebooks.storage.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { createCustomEmojisStorage } from "../storage/custom-emojis.storage.js";
 import { createCustomStickersStorage } from "../storage/custom-stickers.storage.js";
@@ -727,6 +727,7 @@ import {
   type FilePageSource,
 } from "../knowledge/file-pages.js";
 import { messageReplySchema, PROFESSOR_MARI_ID, type GenerationParameterSendMap } from "@marinara-engine/shared";
+import { chatMemoriesAreRead } from "../chats/chat-memory-recall.js";
 import { chunkAndEmbedMessages } from "../memory-recall.js";
 import { isMemoryRecallVectorizerAvailable, resolveMemoryRecallEmbeddingSource } from "../memory-recall-embedding.js";
 import { postToDiscordWebhook } from "../discord-webhook.js";
@@ -737,7 +738,11 @@ import {
   recordLongTermMemoryPromptAccepted,
   type LongTermMemoryRecallReceipt,
 } from "./long-term-memory-runtime.js";
-import { resolveMemoryRecallPolicy, splitCachedLongTermMemory } from "../../routes/generate/memory-recall-policy.js";
+import {
+  isMemoryRecallOn,
+  resolveMemoryRecallPolicy,
+  splitCachedLongTermMemory,
+} from "../../routes/generate/memory-recall-policy.js";
 import {
   finalizeCapabilityAgentResults,
   prepareCapabilityAgentContexts,
@@ -4062,15 +4067,19 @@ export function createGenerationRunner(
                 presets.listChoiceBlocksForPreset(presetId),
               ]).then(([sections, groups, choiceBlocks]) => ({ sections, groups, choiceBlocks, choices: chatChoices }))
             : undefined;
-        // Read once here and reused by the semantic lorebook check below.
-        const decisionActiveLorebookEntries = await lorebooksStore.listActiveEntries({
-          chatId: input.chatId,
-          characterIds: withIdentityLorebookScope(promptCharacterIds),
-          personaId,
-          activeLorebookIds: chatActiveLorebookIds,
-          excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
-          excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-        });
+        // Read once here and reused by the semantic lorebook check and the lorebook scan below.
+        const activeEntriesRead: ActiveEntriesRead = {};
+        const decisionActiveLorebookEntries = await lorebooksStore.listActiveEntries(
+          {
+            chatId: input.chatId,
+            characterIds: withIdentityLorebookScope(promptCharacterIds),
+            personaId,
+            activeLorebookIds: chatActiveLorebookIds,
+            excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
+            excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+          },
+          activeEntriesRead,
+        );
         const promptDecisionTexts = collectTurnDecisionTexts({
           preset: decisionPresetParts,
           ctx: promptMacroContext,
@@ -4310,6 +4319,7 @@ export function createGenerationRunner(
             capabilityProvider: lorebookScopeExclusions.capabilityProvider,
             wrapFormat,
             swipeOverride: loreSwipeOverride,
+            activeEntriesRead,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -4536,6 +4546,7 @@ export function createGenerationRunner(
             excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
             capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
             swipeOverride: loreSwipeOverride,
+            activeEntriesRead,
             lorebookTokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -5200,6 +5211,7 @@ export function createGenerationRunner(
             capabilityProvider: lorebookScopeExclusions.capabilityProvider,
             wrapFormat,
             swipeOverride: loreSwipeOverride,
+            activeEntriesRead,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -5987,6 +5999,7 @@ export function createGenerationRunner(
                 capabilityProvider: lorebookScopeExclusions.capabilityProvider,
                 wrapFormat,
                 swipeOverride: loreSwipeOverride,
+                activeEntriesRead,
                 tokenBudget: resolveLorebookTokenBudget(chatMeta),
                 chatEmbedding: chatContextEmbedding,
                 semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -6710,10 +6723,7 @@ export function createGenerationRunner(
         }
 
         // Memory recall: semantic retrieval of relevant past conversation fragments
-        // Default: on for conversation mode and scene chats, off for roleplay (opt-in via chat settings)
-        const memoryRecallDefault = chatMode === "conversation" || isSceneChat;
-        const enableMemoryRecall =
-          chatMeta.enableMemoryRecall !== undefined ? chatMeta.enableMemoryRecall === true : memoryRecallDefault;
+        const enableMemoryRecall = isMemoryRecallOn(chatMode, chatMeta);
         const customAgentVectorAccessEnabled = resolvedAgents.some((agent) =>
           customAgentHasCapability(agent.settings, "access_vectors"),
         );
@@ -18079,7 +18089,7 @@ export function createGenerationRunner(
           continue;
         }
 
-        // Background: chunk & embed new messages for memory recall
+        // Background: chunk & embed new messages for memory recall, while something can read the chat's memories.
         // Runs once on the final iteration. Lives inside the
         // loop because charInfo is scoped here; only executes when we break.
         if (!recoveredAlreadyAppliedOwnerTurn) {
@@ -18129,6 +18139,7 @@ export function createGenerationRunner(
               {
                 embeddingSource: memoryRecallEmbeddingSource,
                 readBehindMessageCount: steppedLimitFloor(contextMessageLimit, historyDropStep),
+                isWanted: () => chatMemoriesAreRead(db, chats, input.chatId),
               },
             ).catch((err) => logger.error(err, "[memory-recall] Background chunking failed"));
           }
