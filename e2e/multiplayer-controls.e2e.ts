@@ -1897,7 +1897,7 @@ for (const outcome of ["victory", "defeat", "failed start"])
         expect(writes).not.toContain(`/api/chats/${chat.id}/metadata`);
       }
       if (outcome === "defeat") {
-        const play = page.getByRole("button", { name: "Play on", exact: true });
+        const play = page.getByRole("button", { name: "Keep playing", exact: true });
         await expect(play).toBeVisible();
         // The toast can outlive the room. Its callback must name only the original battle.
         snapshot.roomId = "room_harbor_2";

@@ -2081,7 +2081,9 @@ test("Character recollections switch saves for its chat and recollections are ed
     const deleteButton = review.getByRole("button", { name: "Delete Dottore's recollection", exact: true });
     await deleteButton.click();
     const deleteDialog = page.getByRole("dialog", { name: "Delete Dottore's recollection", exact: true });
-    await expect(deleteDialog).toContainText("It won't be used or written again, but you can write a new one here.");
+    await expect(deleteDialog).toContainText(
+      "This recollection won't be used or regenerated, but you can write a new one here.",
+    );
     await captureThemes(page, info, "character-recollections-delete-confirm", deleteDialog);
     await waitForPickerWindow(deleteDialog);
     await deleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -2095,7 +2097,7 @@ test("Character recollections switch saves for its chat and recollections are ed
     const reviewText = review.getByRole("textbox", { name: "Dottore's recollection", exact: true });
     await expect(reviewText).toHaveValue("");
     await expect(
-      review.getByText("Deleted. It won't be written again, but you can write one here.", { exact: true }),
+      review.getByText("Deleted. It won't be regenerated, but you can write a new one here.", { exact: true }),
     ).toBeVisible();
     await expect(deleteButton).toHaveCount(0);
     await expect(reviewSave).toBeDisabled();

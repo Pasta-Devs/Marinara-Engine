@@ -123,7 +123,7 @@ try {
     assert.equal(rulesetCombatant(fight.encounter, "husk")!.maxHealth, sergeant.maxHealth);
     assert.ok(
       (fight.adjustments as string[]).includes(
-        "Skeletal Husk was said to be Undead, so it fights as one, on the numbers of the Toll Sergeant.",
+        "Skeletal Husk was described as Undead, so it fights as one, using the Toll Sergeant's stats.",
       ),
       JSON.stringify(fight.adjustments),
     );

@@ -439,13 +439,13 @@ const t = ((key: string, params: Record<string, unknown> = {}) => {
   );
   assert.ok(
     lines.includes(
-      "The damage: 3 successes from 4 dice at 6 or more (6, 6, 6, 2). Rats loses 3 initiative, and is on 0.",
+      "Damage roll: 3 successes from 4 dice at 6 or more (6, 6, 6, 2). Rats loses 3 initiative, now at 0.",
     ),
     JSON.stringify(lines),
   );
-  assert.ok(lines.includes("Ada gains 4 initiative, and is on 9."), JSON.stringify(lines));
+  assert.ok(lines.includes("Ada gains 4 initiative, now at 9."), JSON.stringify(lines));
   assert.ok(lines.includes("Rats gains Reeling."), JSON.stringify(lines));
-  assert.ok(lines.includes("Ada gains 5 initiative for crashing Rats, and is on 14."), JSON.stringify(lines));
+  assert.ok(lines.includes("Ada gains 5 initiative for crashing Rats, now at 14."), JSON.stringify(lines));
 
   // Crashed, the rats are offered only the style that takes, and a spending one is refused.
   let next = endTurn(moving, pressed.state, "ada").state;
@@ -518,7 +518,7 @@ const t = ((key: string, params: Record<string, unknown> = {}) => {
   const names = rulesetCombatNames(moving, { combatants: [{ id: "ada", name: "Ada" }] } as never, t);
   assert.equal(
     rulesetCombatEventLine(eventsOf(spent.events, "shift")[0]!, names, t),
-    "Ada spends their initiative, and it goes back to 3.",
+    "Ada spends their initiative, which resets to 3.",
   );
 
   // A miss costs what the table says at the number: at six, two.
@@ -530,7 +530,7 @@ const t = ((key: string, params: Record<string, unknown> = {}) => {
   assert.deepEqual(shifts(missed.events), [["ada", "missed", -2, 4]]);
   assert.equal(
     rulesetCombatEventLine(eventsOf(missed.events, "shift")[0]!, names, t),
-    "Ada loses 2 initiative for missing, and is on 4.",
+    "Ada loses 2 initiative for missing, now at 4.",
   );
 }
 

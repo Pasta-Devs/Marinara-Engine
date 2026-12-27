@@ -267,7 +267,7 @@ try {
   assert.equal(worthOf(boughtHound), worthOf(plainHound), boughtHound.adjustments.join("; "));
   assert.ok(
     boughtHound.adjustments.includes(
-      "Cinder Hound has no legendary actions at CR 1: no creature of this ruleset that low has any.",
+      "Cinder Hound has no legendary actions at CR 1, because no creature this low in this ruleset has any.",
     ),
     boughtHound.adjustments.join("; "),
   );
@@ -278,7 +278,7 @@ try {
   });
   assert.ok(
     elemental.adjustments.includes(
-      "Chronite Elemental has no legendary actions at CR 1: no creature of this ruleset that low has any.",
+      "Chronite Elemental has no legendary actions at CR 1, because no creature this low in this ruleset has any.",
     ),
     elemental.adjustments.join("; "),
   );
@@ -413,7 +413,7 @@ try {
     }
     assert.match(
       swapped.lines[0]!,
-      /^Lich is far beyond this party \(worth 1800, against its High budget of 200\), so lesser ones of its kind come instead: 4 Skeleton\. Lich Morrow stays out of this fight/,
+      /^Lich is far too strong for this party \(worth 1800, against its High budget of 200\), so weaker creatures of its kind appear instead: 4 Skeleton\. Lich Morrow stays out of this fight/,
     );
     // Three of a kind are one group, swapped once, every name its own (three Knights became six Battle Priests, "Battle Priest 1" and "2" three times).
     const three = rulesetBudgetStandIns(
@@ -423,7 +423,7 @@ try {
       party,
     );
     assert.equal(three.lines.length, 1, three.lines.join("\n"));
-    assert.match(three.lines[0]!, /^3 Lich are far beyond this party .* Lich a, Lich b, Lich c stay out/);
+    assert.match(three.lines[0]!, /^3 Lich are far too strong for this party .* Lich a, Lich b, Lich c stay out/);
     assert.ok(three.enemies.length <= 4, JSON.stringify(three.enemies));
     assert.equal(new Set(three.enemies.map((one) => one.name)).size, three.enemies.length, "no name twice");
     assert.equal(new Set(three.enemies.map((one) => one.id)).size, three.enemies.length);
@@ -454,7 +454,7 @@ try {
   assert.notEqual(sized.made?.croc?.tier, undefined);
   assert.ok(
     sized.adjustments.some((line) =>
-      /Mire Croc was given no tier, so it was built at CR \S+, what this party's Moderate budget allows\./.test(line),
+      /Mire Croc had no tier, so it was built at CR \S+, the tier this party's Moderate budget allows\./.test(line),
     ),
     sized.adjustments.join("; "),
   );
@@ -476,7 +476,7 @@ try {
     budget: { difficulty: "normal" },
   });
   assert.ok(
-    missed.adjustments.some((line) => line === 'No bestiary of this ruleset holds "Mire Croc".'),
+    missed.adjustments.some((line) => line === 'No bestiary in this ruleset contains "Mire Croc".'),
     missed.adjustments.join("; "),
   );
 

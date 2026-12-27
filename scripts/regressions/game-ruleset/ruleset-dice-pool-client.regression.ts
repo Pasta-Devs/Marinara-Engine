@@ -164,7 +164,7 @@ assert.equal(
   rulesetRulesSummary(gravewatch, t)[1],
   "A face of 10 or more rolls one more die; a check can lower it to 8.",
 );
-assert.equal(rulesetRulesSummary(gravewatch, t)[0], "d10 pool, a die succeeds on 5 to 9, set per check.");
+assert.equal(rulesetRulesSummary(gravewatch, t)[0], "d10 pool: each die succeeds on 5 to 9, set per check.");
 
 // A plain pool: a fixed target says "or more", and a file that turns no optional rule on is one
 // line. The numbers are its own, which is what proves nothing is hardcoded to a ten or a one.
@@ -174,7 +174,7 @@ const plainPool = poolRuleset({
   target: { default: 4, min: 4, max: 4 },
 });
 assert.deepEqual(rulesetRulesSummary(plainPool, keyed), ["rules.poolTarget(sides=6,target=4)"]);
-assert.equal(rulesetRulesSummary(plainPool, t)[0], "d6 pool, a die succeeds on 4 or more.");
+assert.equal(rulesetRulesSummary(plainPool, t)[0], "d6 pool: each die succeeds on 4 or more.");
 assert.equal(rulesetCheckValueText(plainPool, 1, t), "1 die");
 
 // Doubling is listed before exploding, and a pool that doubles but never explodes says only that.

@@ -919,7 +919,7 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
     await move.click();
     const reachable = board.locator('button[aria-label*="Can be walked to"]');
     await expect(reachable.first()).toBeVisible();
-    await expect(reachable.first()).toHaveAttribute("aria-label", /Can be walked to for \d+ paces\./u);
+    await expect(reachable.first()).toHaveAttribute("aria-label", /Reachable \(\d+ paces\)\./u);
     const walked = page.waitForResponse(
       (r) =>
         r.url().endsWith("/api/game/combat/director/command") && r.request().postDataJSON().command.type === "ruleset",

@@ -136,7 +136,7 @@ test("a new game starts on the Overworld, with a setting kit for its genre and a
   await expect(wizard.getByRole("button", { name: /No setting kit/ })).toHaveCount(0);
   await expect(wizard.getByRole("button", { name: /^High fantasy/u })).toHaveAttribute("aria-pressed", "true");
   await expect(wizard.getByText("Your world", { exact: true })).toBeVisible();
-  await expect(wizard.getByRole("checkbox", { name: /Make a world/ })).toHaveCount(0);
+  await expect(wizard.getByRole("checkbox", { name: /Generate a world/ })).toHaveCount(0);
   await expect(wizard.getByLabel("World seed", { exact: true })).toHaveValue(/^\d+$/);
   // Another genre, chosen before any kit, brings its own kit.
   await wizard.getByRole("button", { name: "Fantasy", exact: true }).click();
@@ -159,7 +159,7 @@ test("a VN game has no setting kit or world, and keeps tactical turns by side", 
   await stepTo(wizard, "World");
   await expect(wizard.getByText("Setting kit", { exact: true })).toHaveCount(0);
   await expect(wizard.getByText("Your world", { exact: true })).toHaveCount(0);
-  await expect(wizard.getByRole("checkbox", { name: /Make a world/ })).toHaveCount(0);
+  await expect(wizard.getByRole("checkbox", { name: /Generate a world/ })).toHaveCount(0);
 
   const setup = await start(page, wizard);
   expect(setup.gameStyle).toBe("classic");

@@ -159,7 +159,7 @@ test("a world file comes into a new game's setup with its kit and hand edits, an
   // The imported world is the one the game will have: its kit chosen and its seed in the field.
   await expect(wizard.getByRole("button", { name: /^High fantasy/u })).toHaveAttribute("aria-pressed", "true");
   await expect(wizard.getByLabel("World seed", { exact: true })).toHaveValue("4242");
-  await expect(wizard.getByText("This world has hand edits.", { exact: false })).toBeVisible();
+  await expect(wizard.getByText("This world has manual edits.", { exact: false })).toBeVisible();
   await expect(wizard.getByText("This world has a story", { exact: false })).toBeVisible();
   await wizard.getByRole("button", { name: "Import a world file", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("world-file-imported.png") });
@@ -193,7 +193,7 @@ test("a world file comes into a new game's setup with its kit and hand edits, an
   await expect(seed).toBeFocused();
   await seed.fill("4243");
   await expect(seed).toHaveValue("4243");
-  await expect(wizard.getByText("so they are left out now", { exact: false })).toBeVisible();
+  await expect(wizard.getByText("so they are no longer applied", { exact: false })).toBeVisible();
   await expect(wizard.getByText("so it is left out now", { exact: false })).toBeVisible();
   const reseeded = await download(page, () =>
     wizard.getByRole("button", { name: "Download this world", exact: true }).click(),
@@ -236,7 +236,7 @@ test("a world from the library comes into a new game's setup with its kit, hand 
     expect(await pickerLabels(page, picker)).toContain("Library Riverlands (High fantasy)");
     await chooseOption(page, picker, "Library Riverlands (High fantasy)");
     await expect(wizard.getByText("Imported the world Library Riverlands with its setting kit.")).toBeVisible();
-    await expect(wizard.getByText("This world has hand edits.", { exact: false })).toBeVisible();
+    await expect(wizard.getByText("This world has manual edits.", { exact: false })).toBeVisible();
     await expect(wizard.getByText("This world has a story", { exact: false })).toBeVisible();
     const downloaded = await download(page, () =>
       wizard.getByRole("button", { name: "Download this world", exact: true }).click(),

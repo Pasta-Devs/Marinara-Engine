@@ -91,10 +91,10 @@ try {
     assert.equal(
       dialog.message,
       count === 0
-        ? "Delete \"Custom\"? This can't be undone."
+        ? 'Delete "Custom"? This can\'t be undone.'
         : count === 1
-          ? "Delete \"Custom\"? Its model goes too. This can't be undone.\nAlso deletes: Model 0"
-          : "Delete \"Custom\"? Its 3 models go too. This can't be undone.\nAlso deletes: Model 0, Model 1, Model 2",
+          ? 'Delete "Custom"? Its model will be deleted too. This can\'t be undone.\nAlso deletes: Model 0'
+          : 'Delete "Custom"? Its 3 models will be deleted too. This can\'t be undone.\nAlso deletes: Model 0, Model 1, Model 2',
     );
     resolveActiveDialog(false);
     assert.equal(await pending, false, "Cancel stops deletion");

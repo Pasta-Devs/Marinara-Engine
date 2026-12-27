@@ -187,7 +187,7 @@ test("an Experience file is reviewed before import: its size, what it is made of
   if (uploads[0]!.body) expect(uploads[0]!.body.equals(experienceFile)).toBe(true);
   else expect(await page.evaluate(() => window.__experienceUploadSha256)).toBe(sha256(experienceFile));
   await expect(
-    wizard.getByText("Imported The Held Autumn (file). It is on for this game.", { exact: true }),
+    wizard.getByText("Imported The Held Autumn (file) and turned it on for this game.", { exact: true }),
   ).toBeVisible();
   await expect(wizard.getByRole("switch", { name: /The Held Autumn \(file\)/ })).toHaveAttribute(
     "aria-checked",
