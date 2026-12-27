@@ -1,5 +1,6 @@
 import {
   cardHasInteractiveOnboarding,
+  cardScheduleFields,
   compareTokenEstimates,
   estimateCharacterCardTokens,
   folderAncestorIds,
@@ -146,12 +147,7 @@ function entry(row: CharacterRow): CachedCharacterCatalogEntry {
     tokenEstimate: estimateCharacterCardTokens(data),
     hasOnboarding: cardHasInteractiveOnboarding(data),
     fromBotBrowser: extensions.botBrowserSource ? true : undefined,
-    scheduleFields: {
-      conversationSchedule: extensions.conversationSchedule,
-      conversationScheduleLinks: extensions.conversationScheduleLinks,
-      conversationScheduleAutoRenew: extensions.conversationScheduleAutoRenew,
-      conversationStatus: extensions.conversationStatus,
-    },
+    scheduleFields: cardScheduleFields(extensions),
     nameColor: typeof extensions.nameColor === "string" ? extensions.nameColor : null,
     avatarPath: row.avatarPath ?? null,
     avatarCrop: extensions.avatarCrop ?? null,

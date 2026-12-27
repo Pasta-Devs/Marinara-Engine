@@ -1,4 +1,4 @@
-import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
+import { gameCardIds, withChatPersona, mergeCardsById } from "../../lib/chat-cards";
 import { useCardDetails } from "../../hooks/use-chat-cards";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
@@ -431,10 +431,10 @@ export function ChatSettingsDrawer({
     [chat.characterIds],
   );
 
-  const { data: chatCards, failed: failedCards } = useCardDetails(
-    [...chatCharIds, ...(chat.personaCharacterId ? [chat.personaCharacterId] : [])],
-    open,
-  );
+  const detailIds = [...chatCharIds];
+  if (playerId && allPersonas && !personaPlayerId) detailIds.push(playerId);
+  if (isGame) detailIds.push(...gameCardIds(metadata));
+  const { data: chatCards, failed: failedCards } = useCardDetails(detailIds, open);
   const allCharacters = useMemo(
     () => mergeCardsById<{ id: string; data: unknown }>(chatCards, libraryCharacters ?? []),
     [libraryCharacters, chatCards],
@@ -1658,6 +1658,8 @@ export function ChatSettingsDrawer({
         )}
       </div>
     ) : null;
+  // Both pickers wait until the added card's questions or greeting can open.
+  const roomRosterPending = roomRoster.isPending || pendingAddedId !== null;
   const charactersSectionProps = {
     chat,
     chatMode,
@@ -1672,7 +1674,7 @@ export function ChatSettingsDrawer({
     cardThemingControls,
     hostedRoom,
     changeRoomCharacters,
-    roomRosterPending: roomRoster.isPending,
+    roomRosterPending,
     // The drawer's own, so the picker shows busy while an add or remove it started is saving.
     updateChat,
     getCharacterInfo,
@@ -1698,7 +1700,7 @@ export function ChatSettingsDrawer({
     chatCharacterCount,
     activeCardsHaveCss,
     cardThemingControls,
-    roomRosterPending: roomRoster.isPending,
+    roomRosterPending,
     // The drawer's own, so the picker shows busy while an add or remove it started is saving.
     updateChat,
     getCharacterInfo,

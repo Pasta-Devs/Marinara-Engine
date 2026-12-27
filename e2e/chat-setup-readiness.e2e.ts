@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { readFileSync, mkdirSync } from "node:fs";
 import { SIDECAR_DEFAULT_CONFIG } from "@marinara-engine/shared";
 import { prepareApp, seedUIState } from "./ui-state-fixture.js";
+import { activeGame, createChat } from "./chat-fixture.js";
+import { drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -103,6 +105,8 @@ test("setup retries a missing card and Chat Settings reports failed card details
     return ((await response.json()) as { id: string }).id;
   };
   const existing = await createCard(`Captain ${suffix}`);
+  const delayedName = `Pilot ${suffix}`;
+  const delayed = await createCard(delayedName);
   const addedName = `Navigator ${suffix}`;
   const added = await createCard(addedName);
   const response = await request.post("/api/chats", {
@@ -110,11 +114,16 @@ test("setup retries a missing card and Chat Settings reports failed card details
   });
   expect(response.ok()).toBeTruthy();
   const { id } = (await response.json()) as { id: string };
+  let releaseDetails!: () => void;
+  const details = new Promise<void>((resolve) => {
+    releaseDetails = resolve;
+  });
   try {
     await prepareApp(page, { chatId: id });
     const unavailable = new Set([existing, added]);
-    await page.route("**/api/characters/*", (route) => {
+    await page.route("**/api/characters/*", async (route) => {
       const cardId = new URL(route.request().url()).pathname.split("/").at(-1)!;
+      if (cardId === delayed) await details;
       return unavailable.has(cardId)
         ? route.fulfill({ status: 503, json: { error: "Card unavailable" } })
         : route.fallback();
@@ -147,13 +156,64 @@ test("setup retries a missing card and Chat Settings reports failed card details
     await drawer.getByRole("button", { name: "Add Character", exact: true }).click();
     const picker = page.getByRole("dialog", { name: /^Characters( · \d+)?$/ });
     await expect(picker).toBeVisible();
+    await picker.getByRole("searchbox", { name: "Search characters" }).fill(suffix);
+    const loading = page.waitForRequest(`**/api/characters/${delayed}`);
+    await picker.locator("[data-pick-row]", { hasText: delayedName }).click();
+    await loading;
+    await expect(picker.locator("[data-pick-row]", { hasText: addedName })).toBeDisabled();
+    releaseDetails();
+    const greeting = page.getByRole("dialog", { name: "Choose a Greeting" });
+    await expect(greeting).toContainText(delayedName);
+    await greeting.getByRole("button", { name: "Skip", exact: true }).click();
+    await drawer.getByRole("button", { name: "Add Character", exact: true }).click();
     await picker.getByRole("searchbox", { name: "Search characters" }).fill(addedName);
     await picker.locator("[data-pick-row]", { hasText: addedName }).click();
     await expect(page.getByText("The character joined the chat, but the card details could not load.")).toBeVisible();
     await expect(picker).toBeHidden();
     await expect(page.getByRole("dialog", { name: "Choose a Greeting" })).toHaveCount(0);
   } finally {
+    releaseDetails();
     await request.delete(`/api/chats/${id}`);
-    await Promise.all([existing, added].map((cardId) => request.delete(`/api/characters/${cardId}`)));
+    await Promise.all([existing, delayed, added].map((cardId) => request.delete(`/api/characters/${cardId}`)));
+  }
+});
+
+test("Game settings show field alternatives for a separate GM and a player moved into Characters @desktop-only", async ({
+  page,
+  request,
+}) => {
+  const gm = await request.post("/api/characters", { data: { data: { name: "Harbor Guide" } } });
+  const player = await request.post("/api/characters/personas", { data: { name: "Harbor Pilot" } });
+  expect(gm.ok() && player.ok()).toBeTruthy();
+  const gmId = (await gm.json()).id;
+  const playerId = (await player.json()).id;
+  const chat = await createChat(request, {
+    name: "Game card details",
+    mode: "game",
+    personaId: playerId,
+    metadata: { ...activeGame("card-details"), gameGmCharacterId: gmId },
+    messages: [{ role: "assistant", content: "The crew arrives." }],
+  });
+  try {
+    const moved = await request.post(`/api/characters/${playerId}/move`, { data: { library: "character" } });
+    expect(moved.ok(), await moved.text()).toBeTruthy();
+    for (const id of [gmId, playerId]) {
+      const cardFieldAlternatives = [{ id: "harbor", field: "description", value: "At sea.", chatIds: [] }];
+      const saved = await request.patch(`/api/characters/${id}`, {
+        data: { data: { extensions: { cardFieldAlternatives } } },
+      });
+      expect(saved.ok(), await saved.text()).toBeTruthy();
+    }
+    await prepareApp(page, { chatId: chat.id });
+    await page.goto("/");
+    const settings = await openChatSettings(page);
+    const fields = settings.locator('[data-chat-settings-section="card-field-alternatives"]');
+    await expect(fields).toBeVisible();
+    await drawerToggle(fields).click();
+    await expect(fields.getByText("Harbor Guide", { exact: true })).toBeVisible();
+    await expect(fields.getByText("Harbor Pilot", { exact: true })).toBeVisible();
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+    await Promise.all([gmId, playerId].map((id) => request.delete(`/api/characters/${id}`)));
   }
 });

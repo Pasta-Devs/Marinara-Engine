@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { useQueries } from "@tanstack/react-query";
-import type { Character } from "@marinara-engine/shared";
+import { isGamePartyNpcId, type Character } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { characterKeys } from "./use-characters";
 
@@ -9,7 +9,7 @@ export function useCardsByIds(ids: readonly string[], enabled = true) {
 }
 
 export function useCardDetails(ids: readonly string[], enabled = true) {
-  const cardIds = Array.from(new Set(ids));
+  const cardIds = Array.from(new Set(ids)).filter((id) => !isGamePartyNpcId(id));
   const queries = useQueries({
     queries: cardIds.map((id) => ({
       queryKey: characterKeys.detail(id),

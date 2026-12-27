@@ -571,12 +571,14 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
   page,
 }, info) => {
   let tlsAvailable = false;
+  let reviewGm = false;
+  let gmReads = 0;
   const starts: string[] = [];
   const npcReads: string[] = [];
   await page.route("**/api/**", (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (decodeURIComponent(path).startsWith("/api/characters/npc:")) npcReads.push(path);
+    if (/^\/api\/characters\/(?:party-)?npc:/.test(decodeURIComponent(path))) npcReads.push(path);
     if (path === "/api/multiplayer/status")
       return route.fulfill({ json: { available: true, enabled: true, hosting: false, joined: false, tlsAvailable } });
     if (path === "/api/chats/shared_chat_123")
@@ -589,10 +591,22 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
           metadata: {
             multiplayerSetup: true,
             multiplayerSetupComplete: true,
-            ...(tlsAvailable ? { gameSetupConfig: { partyCharacterIds: ["npc:harbor-guide"] } } : {}),
+            ...(tlsAvailable
+              ? {
+                  gameSetupConfig: {
+                    partyCharacterIds: ["npc:harbor-guide", "party-npc:pilot"],
+                    gmMode: reviewGm ? "character" : "standalone",
+                    gmCharacterId: "gm",
+                  },
+                }
+              : {}),
           },
         },
       });
+    if (path === "/api/characters/gm") {
+      if (++gmReads === 1) return route.fulfill({ status: 503, json: { error: "Card unavailable" } });
+      return route.fulfill({ json: { id: "gm", data: { name: "Harbor Master", description: "Knows the harbor." } } });
+    }
     if (path === "/api/multiplayer/host") {
       starts.push(request.postDataJSON().publicOrigin);
       return route.fulfill({ status: 400, json: { error: "identity-conflict" } });
@@ -615,12 +629,24 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
   await mountControls(page, info, "lobby");
   await expect(page.getByText("The Game Master narrates for the party.", { exact: false })).toBeVisible();
   expect(npcReads).toEqual([]);
+  reviewGm = true;
+  await mountControls(page, info, "lobby");
+  await expect(page.getByRole("alert")).toContainText("Could not load the selected character details.");
   const address = page.getByLabel("Your multiplayer HTTPS address");
   const password = page.getByLabel("Room password (at least 12 characters)");
   await page.getByLabel("Your display name").fill("Mari");
   await page.getByLabel("Character name", { exact: true }).fill("Mira");
   await page.getByLabel("I reviewed the shared setup", { exact: false }).check();
   await password.fill("a room password");
+  await address.fill("https://room.example.org:7861");
+  await expect(start).toBeDisabled();
+  await page.getByRole("button", { name: "Retry loading character details" }).click();
+  await page.locator("summary", { hasText: "Harbor Master" }).click();
+  await expect(page.getByText("Knows the harbor.")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(npcReads).toEqual([]);
+  expect(gmReads).toBe(2);
+  await expect(start).toBeEnabled();
   for (const invalid of [
     "http://room.example.org:7861",
     "https://room.example.org:7861/admin",

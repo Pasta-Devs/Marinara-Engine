@@ -14,7 +14,9 @@ import { isSpriteImageFile } from "../lib/sprite-folder-import";
 import { invalidateChatRecords } from "../lib/chat-keys";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
+  cardScheduleFields,
   isJsonRecord,
+  parseCardData,
   personaViewOfCard,
   spriteCatalogSchema,
   normalizeSpriteExpressionLabel,
@@ -66,6 +68,7 @@ function cleanTrackerCardPaintConfig(config: TrackerCardPaintConfig): TrackerCar
 export const characterKeys = {
   all: ["characters"] as const,
   list: () => [...characterKeys.all, "list"] as const,
+  schedules: () => [...characterKeys.list(), "schedules"] as const,
   listWithBuiltIns: () => [...characterKeys.all, "list", "with-built-ins"] as const,
   page: (
     includeBuiltIn: boolean,
@@ -388,6 +391,23 @@ export async function reconcileUpdatedCard(qc: QueryClient, updatedCharacter: un
   const updatedId = typeof updatedRow?.id === "string" ? updatedRow.id : requestedId;
   const persona = updatedRow?.library === "persona";
   if (updatedRow) {
+    // The editor can reopen before the list refreshes. Keep the saved week without retaining the whole card.
+    const schedules = persona ? personaCacheKeys.cardRows : characterKeys.schedules();
+    if (updatedRow.data && qc.getQueryState(schedules)) {
+      await qc.cancelQueries({ queryKey: schedules, exact: true });
+      qc.setQueryData<Record<string, unknown>[]>(schedules, (rows) =>
+        rows?.map((row) => {
+          if (row.id !== updatedId) return row;
+          const { name, extensions } = parseCardData(updatedRow.data);
+          return {
+            id: updatedId,
+            name: typeof name === "string" && name.trim() ? name.trim() : row.name,
+            avatarPath: updatedRow.avatarPath ?? null,
+            extensions: { avatarCrop: extensions.avatarCrop ?? null, ...cardScheduleFields(extensions) },
+          };
+        }),
+      );
+    }
     if (!persona) {
       qc.setQueryData<unknown[] | undefined>(characterKeys.list(), (old) => {
         if (!Array.isArray(old)) return old;
@@ -1309,7 +1329,7 @@ export function usePersonas(enabled = true) {
 /** Shared time reads every card's links, including links owned by a card filed as a persona. */
 export function useScheduleCards(enabled = true, library: CardLibrary = "character") {
   return useQuery({
-    queryKey: library === "persona" ? personaCacheKeys.cardRows : ([...characterKeys.list(), "schedules"] as const),
+    queryKey: library === "persona" ? personaCacheKeys.cardRows : characterKeys.schedules(),
     queryFn: ({ signal }) =>
       api.get<Record<string, unknown>[]>(`/characters/catalog/schedules?library=${library}`, { signal }),
     enabled,

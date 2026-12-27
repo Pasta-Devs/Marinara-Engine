@@ -4,7 +4,7 @@
 // already have a sheet for the chosen ruleset. A member without one starts the game on a blank
 // sheet, never on invented numbers.
 import { withChatPersona } from "../../lib/chat-cards";
-import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { useCardDetails } from "../../hooks/use-chat-cards";
 import { useMemo } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
@@ -19,6 +19,7 @@ import { rulesetLayerChoices, type RulesetLayerChoice } from "../../lib/ruleset-
 import { rulesetRulesSummary } from "../../lib/ruleset-resolution";
 import { rulesetRepositoryLabel } from "../../lib/ruleset-source";
 import { cn } from "../../lib/utils";
+import { CardDetailsError } from "../characters/CardDetailsError";
 import { Checkbox } from "../ui/Checkbox";
 
 function readRecord(value: unknown): Record<string, unknown> | null {
@@ -51,7 +52,7 @@ export function GameSetupRulesetSheetStatus({
   const { t } = useUiTranslation();
   const { data: libraryPersonas } = usePersonas();
 
-  const characters = useCardsByIds(partyCharacterIds);
+  const { data: characters, isLoading, failed, retryFailed } = useCardDetails(partyCharacterIds);
   const { data: chatPersona } = usePersona(personaId, { inChat: true });
   const personas = useMemo(() => withChatPersona(libraryPersonas, chatPersona), [libraryPersonas, chatPersona]);
 
@@ -66,7 +67,7 @@ export function GameSetupRulesetSheetStatus({
     const persona = personas?.find((entry) => entry.id === personaId);
     if (persona) rows.push({ key: `persona:${persona.id}`, name: persona.name });
     for (const id of partyCharacterIds) {
-      const row = (characters as Array<{ id?: unknown; data?: unknown }> | undefined)?.find((entry) => entry.id === id);
+      const row = characters.find((entry) => entry.id === id);
       const data = readRecord(row?.data);
       if (!data) continue;
       const name = typeof data.name === "string" ? data.name : id;
@@ -82,6 +83,14 @@ export function GameSetupRulesetSheetStatus({
     }));
   }, [ruleset, characters, personas, partyCharacterIds, personaId]);
 
+  if (failed.length > 0) return <CardDetailsError onRetry={retryFailed} />;
+  if (isLoading) {
+    return (
+      <p role="status" className="text-xs text-[var(--muted-foreground)]">
+        {t("ui.chat.characterswidget.loadingCharacters")}
+      </p>
+    );
+  }
   if (members.length === 0) return null;
   return (
     <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 text-xs">
