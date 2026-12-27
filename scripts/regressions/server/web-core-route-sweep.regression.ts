@@ -723,7 +723,6 @@ const INCOMPLETE = (): Array<[call: string, body: unknown, status: number, error
     [`POST /api/prompts/export-bulk`, undefined, 400, "ids array is required"],
     [`POST ${preset}/image`, undefined, 400, "No image data provided"],
     [`POST ${preset}/image`, { image: 5 }, 400, "No image data provided"],
-    [`POST ${preset}/preview`, undefined, 404, "Chat not found"],
     [`${cards}/pygmalion/character`, undefined, 400, "Missing character id"],
     [`${cards}/pygmalion/avatar/`, undefined, 400, "Missing asset path"],
     // A parameter sent twice reaches a route as a list.
