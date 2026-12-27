@@ -144,7 +144,7 @@ const BASICS: Row[] = [
     "Embeddings",
     "lorebooks/semantic-search.md",
     "",
-    "lists of numbers that capture the meaning of a text",
+    "lists of numbers that represent the meaning of a text",
     'In short: it lets Marinara find lore and memories by meaning, so "blade" can find an entry about a "sword". An embedding model never writes anything.',
     'A map of meaning: "tavern", "inn" and "pub" land next to each other, so Marinara can look nearby instead of needing the exact word.',
   ],

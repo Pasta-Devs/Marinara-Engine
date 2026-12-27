@@ -89,8 +89,9 @@ function checkNotices() {
 // ── The start scripts' own files ──
 
 // cmd.exe reads a batch file by byte position. The block that moves the checkout ends at this byte in every start.bat
-// since 2.4.4, so a run that updates from one of them goes on at this byte of the new file.
-const START_BAT_RESUMES_AT = 9811;
+// of this branch, so a run that updates from one of them goes on at this byte of the new file. (9811 in staging's
+// start.bat, which has no block for test branches.)
+const START_BAT_RESUMES_AT = 11234;
 
 function checkStartScripts() {
   for (const name of LAUNCHERS) {

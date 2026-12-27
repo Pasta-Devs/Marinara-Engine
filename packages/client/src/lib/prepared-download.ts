@@ -21,7 +21,11 @@ const answerSoon = () => ({ signal: requestTimeoutSignal(60_000) });
 
 /** Starts a file at `startPath` and waits until it is ready, failed or gone. Null when that takes more than an hour. */
 export async function prepareDownload(startPath: string): Promise<PreparedDownload | null> {
-  const started = await api.post<{ jobId: string }>(startPath, undefined, answerSoon());
+  const started = await api.post<{ jobId: string }>(startPath, undefined, {
+    ...answerSoon(),
+    // Nothing another window shows has changed.
+    sync: false,
+  });
   const deadline = Date.now() + GIVE_UP_AFTER_MS;
   let missed = 0;
   // A small file is ready at once. Every 4 seconds later on leaves room under the server's 60 backup requests a minute

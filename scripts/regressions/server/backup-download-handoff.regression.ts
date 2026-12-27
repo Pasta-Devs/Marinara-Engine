@@ -96,7 +96,10 @@ for (const source of [handlerSource, waitSource]) {
   };
   page.fetch = async (url, init) => {
     asked.push(`${init?.method ?? "GET"} ${String(url)}`);
-    return answers.shift()!();
+    const answer = answers.shift()!();
+    // The page's own requests wait out a full minute (429) and ask again.
+    if (answer.status === 429) setImmediate(() => mock.timers.tick(20_000));
+    return answer;
   };
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
@@ -114,7 +117,7 @@ for (const source of [handlerSource, waitSource]) {
       () => Response.json(ready),
     ];
     assert.deepEqual(await prepareDownload("/backup/export-profile/start?format=zip"), ready);
-    assert.deepEqual(waits, [500, 1_000, 2_000, 4_000, 4_000], "fewer than 60 requests a minute for two files at once");
+    assert.deepEqual(waits, [500, 1_000, 2_000, 4_000], "fewer than 60 requests a minute for two files at once");
     assert.equal(asked[0], "POST /api/backup/export-profile/start?format=zip");
     assert.ok(asked.slice(1).every((request) => request === "GET /api/backup/download/status/job%2F1"));
 

@@ -142,8 +142,8 @@ try {
 }
 console.info("Local notification focus and permission checks passed.");
 
-// The System Notifications table: a browser and the Termux APK see what they always did, and the phone apps (#11677) one
-// column of their own, without what only a browser's notifications need.
+// The notification switches: a browser and the Termux APK see what they always did, and the phone apps (#11677) only the
+// app's own switches, without what only a browser's notifications need.
 const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
 const React = requireClient("react");
 const { renderToStaticMarkup } = requireClient("react-dom/server");
@@ -169,8 +169,8 @@ define("fetch", networkFetch);
 const { ConversationSoundSetting } =
   await import("../../../packages/client/src/components/panels/settings/SettingControls.js");
 
-/** The table's column heads and its switches, by their label, with those that cannot be turned on marked. */
-function table(where: { userAgent: string; browser: boolean; bridge: string | null }) {
+/** Every notification switch by its place and label, with those that cannot be turned on marked. */
+function switches(where: { userAgent: string; browser: boolean; bridge: string | null }) {
   define("navigator", { userAgent: where.userAgent });
   if (where.browser) page.Notification = { permission: "granted" };
   else delete page.Notification;
@@ -185,50 +185,44 @@ function table(where: { userAgent: string; browser: boolean; bridge: string | nu
     ),
   );
   Reflect.deleteProperty(globalThis, "window");
-  const system = html.slice(html.indexOf('id="settings-system-notifications-title"'));
-  const heads = [...system.matchAll(/<th scope="col"[^>]*>(.*?)<\/th>/gu)].map(([, head]) =>
-    head!.replace(/<button.*?<\/button>/gu, "").replace(/<[^>]+>/gu, ""),
-  );
-  const switches = [...system.matchAll(/<button[^>]*role="switch"[^>]*>/gu)].map(
-    ([button]) =>
-      `${/aria-label="([^"]*)"/u.exec(button)?.[1] ?? "focused"}${/ disabled=""/u.test(button) ? ", off" : ""}`,
-  );
-  return { heads, switches };
+  return html
+    .split(/(?=<[^>]+ id="settings-control-)/gu)
+    .slice(1)
+    .flatMap((row) => {
+      const id = /id="settings-control-([^"]+)"/u.exec(row)![1]!;
+      if (!/^(?:browser|mobile)-|^notifications-when-focused$/u.test(id)) return [];
+      // The last word sits beside the help button, in a label of its own.
+      const label = [...row.matchAll(/<label[^>]*>([^<>]*)<\/label>/gu)].map(([, words]) => words).join("");
+      const off = /<(?:button|input)[^>]*(?:role="switch"|type="checkbox")[^>]* disabled=""/u.test(row) ? ", off" : "";
+      return [`${id}: ${label}${off}`];
+    });
 }
 const appBridge = { requestNotificationPermission: () => {}, showNotification: () => {} };
-const browserTable = {
-  heads: ["Notify me about", "Browser", "Android"],
-  switches: [
-    "focused",
-    "Automatic reply browser notifications",
-    "Automatic reply Android notifications",
-    "Generation completion browser notifications",
-    "Generation completion Android notifications",
-  ],
-};
+const FOCUSED = "notifications-when-focused: Show notifications when Marinara is focused";
+const browserSwitches = [
+  "browser-background-notifications: Browser",
+  "mobile-background-notifications: Mobile app",
+  "browser-generation-notifications: Browser",
+  "mobile-generation-notifications: Mobile app",
+  FOCUSED,
+];
 assert.deepEqual(
-  table({ userAgent: "Mozilla/5.0 Chrome/150", browser: true, bridge: null }),
-  {
-    ...browserTable,
-    switches: browserTable.switches.map((name) => (name.includes("Android") ? `${name}, off` : name)),
-  },
+  switches({ userAgent: "Mozilla/5.0 Chrome/150", browser: true, bridge: null }),
+  browserSwitches.map((name) => (name.startsWith("mobile") ? `${name}, off` : name)),
   "a browser",
 );
 assert.deepEqual(
-  table({ userAgent: "Mozilla/5.0 MarinaraEngine/Android", browser: false, bridge: "default" }),
-  browserTable,
+  switches({ userAgent: "Mozilla/5.0 MarinaraEngine/Android", browser: false, bridge: "default" }),
+  browserSwitches,
   "the Termux APK",
 );
-const appTable = {
-  heads: ["Notify me about", "This app"],
-  switches: ["Automatic Reply Notifications", "Generation Completion Notifications"],
-};
+const appSwitches = ["mobile-background-notifications: This app", "mobile-generation-notifications: This app"];
 for (const phone of ["(iPhone; CPU iPhone OS 27_3 like Mac OS X)", "(Linux; Android 17)"]) {
   const app = `Mozilla/5.0 ${phone} MarinaraEngineApp`;
-  assert.deepEqual(table({ userAgent: app, browser: false, bridge: "default" }), appTable, phone);
+  assert.deepEqual(switches({ userAgent: app, browser: false, bridge: "default" }), appSwitches, phone);
   assert.deepEqual(
-    table({ userAgent: app, browser: false, bridge: null }).switches,
-    appTable.switches.map((name) => `${name}, off`),
+    switches({ userAgent: app, browser: false, bridge: null }),
+    appSwitches.map((name) => `${name}, off`),
     "an app from before it had notifications",
   );
 }
@@ -237,7 +231,7 @@ const found = SETTINGS_SEARCHABLE_CONTROLS.filter(
 );
 assert.deepEqual(
   found.map(({ label }) => label),
-  ["Automatic Reply Notifications", "Push notifications", "Generation Completion Notifications"],
+  ["Automatic reply notifications", "Push notifications"],
   "Search in the app",
 );
 console.info("System Notifications settings passed in a browser, the Termux APK and the phone apps.");

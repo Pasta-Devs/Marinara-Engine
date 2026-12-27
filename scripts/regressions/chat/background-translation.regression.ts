@@ -151,6 +151,8 @@ try {
     const reasoningConnection = await createConnectionsStorage(db).create({
       name: label,
       apiKey: "fixture",
+      // The default window is smaller than the largest answer asked for below.
+      maxContext: 128000,
       baseUrl: fields.provider.startsWith("google") ? provider.origin : `${provider.origin}/v1`,
       ...fields,
     });
