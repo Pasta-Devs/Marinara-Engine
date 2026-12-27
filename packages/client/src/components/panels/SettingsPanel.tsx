@@ -7561,6 +7561,14 @@ function AdvancedSettings() {
                   {localizeUi("ui.panels.advancedsettings.branch")} {updateCheck.data.currentBranch}
                 </span>
               )}
+              <a
+                href="https://marinaraengine.net/privacy-policy/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 self-start text-[var(--primary)] hover:underline max-md:min-h-11"
+              >
+                {localizeUi("settings.updates.privacyPolicy")} <ExternalLink size="0.6875rem" />
+              </a>
             </div>
           </div>
 

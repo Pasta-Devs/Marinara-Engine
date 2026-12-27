@@ -9893,6 +9893,7 @@
   "settings.updates.manualHelp": "This install cannot update itself. Download the new version to update.",
   "settings.updates.oldInstall.ended": "No further updates for this way of installing. Newer versions come as an app or in Docker, and this install stays on version {{version}}.",
   "settings.updates.oldInstall.notice": "Marinara Engine is an app now. Updates for this way of installing end after version 3.0.",
+  "settings.updates.privacyPolicy": "Privacy policy",
   "shortcuts.composer.completionAccept": "Accept a / command, @mention, or :emoji: suggestion",
   "shortcuts.composer.completionMove": "Move through suggestions",
   "shortcuts.composer.editLast": "Edit your latest message from an empty input (Up arrow edits last message)",
