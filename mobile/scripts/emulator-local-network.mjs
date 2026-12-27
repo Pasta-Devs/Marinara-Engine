@@ -100,13 +100,27 @@ function middleOf(attribute) {
   const [left = 0, top = 0, right = 0, bottom = 0] = bounds.slice(1).map(Number);
   return [String((left + right) >> 1), String((top + bottom) >> 1)];
 }
-/** @param {"allow" | "deny"} answer @param {string} [picture] */
+/**
+ * A tap can get lost: some time after its start Android reads its displays again, and drops a touch that is under way
+ * then ("dropping inconsistent event" in its log). So this taps again while the dialog stays.
+ * @param {"allow" | "deny"} answer @param {string} [picture]
+ */
 async function answerDialog(answer, picture) {
   await waitFor("Android's dialog", asking, 8_000);
-  const button = await waitFor(`the dialog's button to ${answer}`, () => middleOf(`permission_${answer}_button"`));
+  const button = () => middleOf(`permission_${answer}_button"`);
+  let place = /** @type {string[] | null} */ (await waitFor(`the dialog's button to ${answer}`, button));
   if (picture) screenshot(picture);
-  adb("shell", "input", "tap", ...button);
-  await waitFor("the dialog to go", () => !asking());
+  let taps = 0;
+  await waitFor("the dialog to go", async () => {
+    if (place) {
+      adb("shell", "input", "tap", ...place);
+      taps += 1;
+    }
+    if (await waitFor("an answer to the tap", () => !asking(), 5_000).catch(() => false)) return true;
+    place = button();
+    return false;
+  });
+  if (taps > 1) say(`Android's dialog took ${taps} taps: the others got lost`);
 }
 /** Android's dialog does not come up. @param {string} what */
 async function asksNothing(what) {
