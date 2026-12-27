@@ -338,7 +338,7 @@ test("Chat Settings switches, pins, removes and opens the chat's characters @des
     );
 
     await row(boId)
-      .getByRole("button", { name: /^Pin, so automation/u })
+      .getByRole("button", { name: /^Pin this character so automation/u })
       .click();
     await expect.poll(async () => (await readMetadata(request, chatId)).autoActiveCharacterPins).toEqual([adaId, boId]);
     await row(adaId)
