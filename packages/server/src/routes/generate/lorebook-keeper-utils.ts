@@ -520,10 +520,9 @@ export async function persistLorebookKeeperUpdates(args: {
     revectorizeEntry,
     signal,
   } = args;
-  // Refs are the anchor; attribution rides along with them. Callers that
-  // pass refs explicitly stamp provenance even when the array is empty (the
-  // entry stays attributed — and snapshotted — just not cascade-reachable);
-  // callers passing nothing keep the old unstamped behavior.
+  // Refs are the anchor; attribution rides along with them. Callers that pass refs explicitly stamp
+  // provenance even when the array is empty (the entry stays attributed — and snapshotted — just
+  // not cascade-reachable); callers passing nothing stamp none.
   const provenance =
     sourceMessageRefs !== undefined
       ? { sourceAgentId: sourceAgentId ?? "lorebook-keeper", sourceMessageRefs }

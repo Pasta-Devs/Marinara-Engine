@@ -477,7 +477,6 @@ function cachesByDefault(provider: unknown): boolean {
   return provider === "openrouter";
 }
 
-/** API responses never carry the saved model list; `/connections/:id/models` serves it. */
 /**
  * Whether a saved Model has settings of its own: a name, tuning or limits the user set. Such a Model
  * stays in "Your models" without its star; a Model with only catalog values goes when its star is removed.
@@ -514,6 +513,7 @@ export function hasOwnModelSettings(
   return false;
 }
 
+/** API responses never carry the saved model list; `/connections/:id/models` serves it. */
 export function withoutSavedModels<T extends Record<string, unknown>>(row: T): Omit<T, "savedModels"> {
   const { savedModels: _savedModels, ...rest } = row;
   return rest;
@@ -972,7 +972,6 @@ export function createConnectionsStorage(db: DB) {
         logger.warn("[connections] Model endpoint is outside account %s: creating a standalone Model", account.id);
       }
       await db.transaction(async (tx) => {
-        // If this is set as default, unset others.
         if (input.isDefault && takesMainDefaults(input.provider)) {
           await tx.update(apiConnections).set({ isDefault: "false" });
           values.fallbackForMain = "false";

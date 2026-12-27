@@ -527,7 +527,6 @@ async function generateSelfie(
           [styleGuidance, imgConnFull.imagePromptInstructions, characterImageInstructions],
           { promptMode: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId).promptMode },
         );
-    // An empty prompt used to end the selfie without a word; say why instead.
     if (!imagePrompt) {
       throw new Error(
         promptResult.finishReason === "length"

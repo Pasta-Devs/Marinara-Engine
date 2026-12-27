@@ -1355,7 +1355,6 @@ export async function applyRetryResultEffects(args: {
               const filename = filePath.split("/").pop()!;
               const imageUrl = `/api/gallery/file/${chatId}/${encodeURIComponent(filename)}`;
               const showPicture = async () => {
-                // Attach to message
                 if (retryMessageId) {
                   const chatsDb = createChatsStorage(db);
                   const attachment = {

@@ -1789,7 +1789,6 @@ export function createGenerationRunner(
       pendingUserDiscordMsg = discordWebhookUrl && input.userMessage ? input.userMessage : "";
     }
 
-    // Resolve connection
     const impersonateConnectionOverride = input.impersonate
       ? input.impersonateConnectionId ||
         (await readFeatureModelConnections(db).catch(releaseActiveGenerationAndRethrow)).impersonateConnectionId
@@ -1800,7 +1799,6 @@ export function createGenerationRunner(
     let runsChatModel = !impersonateConnectionOverride && fallbackConnectionId === chat.connectionId;
     let memoryRecallConnectionId = connId === "random" ? "random" : undefined;
 
-    // Random connection: pick one from the random pool
     if (connId === "random") {
       const pool = await connections.listRandomPool().catch(releaseActiveGenerationAndRethrow);
       if (!pool.length) {
@@ -1866,7 +1864,6 @@ export function createGenerationRunner(
       conn = applyChatModelOverride(conn, readChatModelOverride(chat));
     }
 
-    // Resolve base URL — fall back to provider default if empty
     const baseUrl = resolveBaseUrl(conn);
     if (!baseUrl) {
       releaseActiveGeneration();
@@ -2025,7 +2022,6 @@ export function createGenerationRunner(
       }
     };
 
-    // SSE progress helper: tells the client what phase we're in
     const sendProgress = (phase: string) => {
       sendSseEvent(reply, { type: "progress", data: { phase } });
     };
@@ -3391,12 +3387,11 @@ export function createGenerationRunner(
       const effectiveGroupResponseOrder = smartResponseRequested ? "smart" : savedGroupResponseOrder;
 
       // Professor Mari fetch follow-up loop
-      // After Mari executes a [fetch:], the fetched data is persisted to
-      // chatMeta.mariContext but only injected into the prompt at the START
-      // of a generation pass. Without a follow-up turn she goes silent
-      // ("snackbar without follow-up", #898). The loop re-runs the generation
-      // up to MAX_FOLLOW_UP_ITERATIONS additional times if a fetch fired in
-      // the previous pass, so Mari can speak to the data she just pulled.
+      // After Mari executes a [fetch:], the fetched data is persisted to chatMeta.mariContext but
+      // only injected into the prompt at the START of a generation pass. Without a follow-up turn
+      // she goes silent (#898). The loop re-runs the generation up to MAX_FOLLOW_UP_ITERATIONS
+      // additional times if a fetch fired in the previous pass, so Mari can speak to the data she
+      // just pulled.
       let runningMessagesForFollowUp: GenerationPromptMessage[] = [...mappedMessages];
       let followUpIteration = 0;
       const MAX_FOLLOW_UP_ITERATIONS = 2;
@@ -3470,8 +3465,7 @@ export function createGenerationRunner(
       // Package-declared GM verbs (#5798), resolved at most ONCE per turn and threaded to both the
       // prompt render and the post-save parse. Two resolutions could disagree — a package updated
       // mid-turn, a table that stops verifying — and the prompt would then advertise a verb the
-      // parser no longer matches, leaving a raw bracket tag in the player's prose. Hoisted out of
-      // the follow-up loop for the same reason: every pass of one turn shares one vocabulary.
+      // parser no longer matches, leaving a raw bracket tag in the player's prose.
       let gmVerbTable: ResolvedGmVerbTable | null = null;
       let gmVerbTableResolved = false;
       // The pinned ruleset follows the same rule: the resolution the reminder was rendered with is
@@ -4902,10 +4896,10 @@ export function createGenerationRunner(
           });
 
           // Home Professor Mari: inject assistant knowledge & commands
-          // The instruction half (stablePrompt) rides the system message so it
-          // stays a static, cacheable prefix; the volatile half (name lists +
-          // fetched data) is injected as a tail user message below so a library
-          // change or a [fetch:] no longer invalidates that prefix (#4768).
+          // The instruction half (stablePrompt) rides the system message so it stays a static,
+          // cacheable prefix; the volatile half (name lists + fetched data) is injected as a tail
+          // user message below so a library change or a [fetch:] doesn't invalidate that prefix
+          // (#4768).
           let professorMariVolatileContext = "";
           if (isHomeProfessorMariAssistantChat) {
             const { stablePrompt, volatileContext } = await resolveProfessorMariPromptContext({
@@ -5188,7 +5182,6 @@ export function createGenerationRunner(
           await injectCharacterAdvancedPrompts();
         }
 
-        // Author's Notes injection
         const authorNotesRaw = (chatMeta.authorNotes as string | undefined)?.trim();
         const authorNotes = authorNotesRaw
           ? resolveMacros(
@@ -6366,8 +6359,7 @@ export function createGenerationRunner(
             artStylePrompt: gmCtx.artStylePrompt,
             addressMode,
             playerDiceRollSubmitted,
-            // One-request dice (#6215). Off, the three fields below are inert and
-            // the reminder renders the bytes it renders today.
+            // One-request dice (#6215). Off, the three fields below are inert.
             oneRequestDice: oneRequestDiceTurn,
             skillModifiers: gameSkillModifierView,
             ...(promptKitItems ? { kitItems: promptKitItems.definition } : {}),
@@ -6436,15 +6428,12 @@ export function createGenerationRunner(
               ? { mrpgRoom: roomMrpgRoster(chatMeta as Record<string, unknown>) }
               : {}),
             experienceProvidedSystems: capabilityPromptContext.provides,
-            // A package that declares GM verbs gets one COMMANDS line each. No package declares a
-            // table today, so this renders nothing and the reminder is byte-identical.
+            // A package that declares GM verbs gets one COMMANDS line each.
             //
             // Gated on impersonate to match the scan below, which skips impersonated turns
             // (`chatMode === "game" && !input.impersonate`). An impersonated turn is the player
-            // writing, so nothing parses verbs back out of it, and the game surface renders
-            // user-role rows raw — a verb tag the model wrote would land in the player's own
-            // message as visible text. The built-in GM tags already teach-but-never-parse on
-            // these turns; the gate declines to widen that wart rather than matching it.
+            // writing, so nothing parses verbs back out of it, and a verb tag the model wrote would
+            // land in the player's own message as visible text.
             experienceGmVerbs:
               gmVerbTableForPrompt && !input.impersonate ? renderGmVerbInstructions(gmVerbTableForPrompt) : undefined,
             // One line per item with its total, so a stack the player split reads as one thing,
@@ -7132,7 +7121,6 @@ export function createGenerationRunner(
                           value: currentByName.has(bar.name) ? currentByName.get(bar.name) : bar.value,
                         }));
                       }
-                      // Only include enabled bars
                       if (pStats && !pStats.enabled) delete pStats.bars;
                       const result: Record<string, unknown> = { personaStats: pStats };
                       if (pStats?.rpgStats?.enabled) {
@@ -7473,7 +7461,6 @@ export function createGenerationRunner(
           }
         }
 
-        // Populate writable lorebook IDs for the lorebook-keeper agent
         if (resolvedAgents.some((a) => a.type === "lorebook-keeper")) {
           const { writableLorebookIds, writableLorebooks, targetLorebookId, targetLorebookName } =
             await resolveLorebookKeeperTarget({
@@ -7639,7 +7626,6 @@ export function createGenerationRunner(
               const exts = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
               const files = listFolderSync(bgDir).filter((f: string) => exts.has(extname(f).toLowerCase()));
 
-              // Load metadata (tags)
               const meta = readBackgroundMeta(bgDir);
 
               library = files.map((f: string) => ({ filename: f, tags: meta[f]?.tags ?? [] }));
@@ -7718,7 +7704,6 @@ export function createGenerationRunner(
             const { hapticService } = await import("../haptic/buttplug-service.js");
             const hapticSettings = getChatHapticSettings(chatMeta);
             agentContext.memory._hapticSettings = formatHapticSettingsForPrompt(hapticSettings);
-            // Auto-connect to Intiface Central if not already connected
             if (!hapticService.connected) {
               try {
                 await hapticService.connect(getChatHapticIntifaceUrl(chatMeta));
@@ -8642,7 +8627,6 @@ export function createGenerationRunner(
             logger.debug("[timing] Narrative Director secret plot: %dms", Date.now() - _tSecretPlot);
           }
 
-          // Build the pre-gen promise
           const preGenPromise = hasPreGenAgents
             ? (async () => {
                 sendSseEvent(reply, { type: "agent_start", data: { phase: "pre_generation" } });
@@ -8772,7 +8756,6 @@ export function createGenerationRunner(
               })()
             : Promise.resolve(null);
 
-          // Run all three in parallel
           const [preGenResult, krResult, routerResult] = await Promise.all([preGenPromise, krPromise, krRouterPromise]);
           contextInjections = [...reviewedAgentInjections, ...preGenResult];
 
@@ -8971,9 +8954,8 @@ export function createGenerationRunner(
           //   - Pipeline agents (prose-guardian, etc.) inject at depth 0 as system context.
           //   - Separate-injection agents (director, knowledge-retrieval, knowledge-router) append
           //     to the last user message wrapped in their own tags.
-          // Without this split, KR/Router cached output would be replayed in the wrong prompt
-          // position with different wrapping than the original generation, subtly changing the
-          // model's behavior on regenerate/swipe.
+          // Without this split, cached KR/Router output would be replayed in another prompt
+          // position and wrapping than in the original generation.
           // Cached Long-term memory notes already sit in the conversation memories slot.
           const runtimeHandledCached = splitRuntimeHandledAgentInjections(
             finalMessages,
@@ -9287,10 +9269,9 @@ export function createGenerationRunner(
         /**
          * Smart order answered by the Decision model, when the user turned that on.
          *
-         * Null means "ask the chat model as before": the switch is off, no decision
-         * model is chosen, it did not answer, or it is a reasoning model that would hold
-         * up the reply. The chat-model selector stays the floor, so this can only save a
-         * call, never lose a turn.
+         * Null means "ask the chat model": the switch is off, no decision model is chosen, it did
+         * not answer, or it is a reasoning model that would hold up the reply. The chat-model
+         * selector stays the floor, so this can only save a call, never lose a turn.
          */
         const selectSmartGroupRespondersByDecision = async (): Promise<string[] | null> => {
           try {
@@ -10436,7 +10417,6 @@ export function createGenerationRunner(
             chatCompletionsReasoning = readChatCompletionsReasoningMetadata(metadata) ?? metadata;
           };
 
-          // Track timing and usage
           const genStartTime = Date.now();
           streamOutput.generationStartedAt = genStartTime;
           let usage: LLMUsage | undefined;
@@ -10823,11 +10803,9 @@ export function createGenerationRunner(
           /**
            * The live sheet state THIS TURN starts from, read once and shared by both passes.
            *
-           * The check pass spends before the dice are thrown and the sheet pass spends after, so
-           * they have to begin from the same balance or one turn would pay twice out of two
-           * different starting points. It is the row this turn follows, or a continuation's own
-           * row; reading "the newest stored row" instead is a different balance whenever the turn
-           * does not follow the newest one, which is what a regenerate and a swipe are.
+           * The check pass spends before the dice are thrown and the sheet pass after, so both
+           * begin from the same balance: the row this turn follows, or a continuation's own row.
+           * The newest stored row is a different balance for a regenerate or a swipe.
            */
           const turnStartRulesetLive = async () =>
             parseStoredRulesetLive((await turnStartRulesetSnapshot())?.rulesetLive);
@@ -12960,13 +12938,11 @@ export function createGenerationRunner(
           }
 
           // One-request dice: the pool row (#6215)
-          // Written in the same block as the message rather than through the game-state
-          // snapshot, because that snapshot is gated on a tracker agent result and with
-          // agents off no row is created at all. The REFILL is deliberately not applied
-          // here: the row carries the queue this turn was prompted with plus what it spent,
-          // and the next accepted turn derives the refill from the pair — which is what
-          // makes a swipe, a regenerate and a continuation of this same turn all face the
-          // same luck instead of a queue that moved on.
+          // Written in the same block as the message rather than through the game-state snapshot,
+          // because that snapshot is gated on a tracker agent result. The REFILL is deliberately
+          // not applied here: the row carries the queue this turn was prompted with plus what it
+          // spent, and the next accepted turn derives the refill from the pair, so a swipe, a
+          // regenerate and a continuation of this turn face the same luck.
           if (!roomGame && savedMsg?.id) await saveTurnDicePool(db, savedMsg.id, savedSwipeIndex ?? 0);
 
           if (
@@ -13228,13 +13204,9 @@ export function createGenerationRunner(
               extraUpdate.diceRollResults = [...retainedRolls, ...toolDiceRollResults];
               // Message-extra updates are shallow: clear a legacy card on every new swipe.
               extraUpdate.diceRollResult = null;
-              // A continuation writes into the same swipe through the same shallow merge,
-              // so writing only this segment's notice would replace the first segment's
-              // placeholder audit and notice lines instead of extending them — the inline
-              // breakdown on numbers the player already read would disappear, and so would
-              // the log lines for what could not be rolled. Folded rather than overwritten,
-              // exactly like the dice history above. A turn with nothing to record still
-              // writes nothing, so a clean transcript stores what it always stored.
+              // A continuation writes into the same swipe through a shallow merge, so this
+              // segment's notice is folded into the first segment's rather than replacing it, like
+              // the dice history above. A turn with nothing to record writes nothing.
               const mergedDiceTurn = mergeGameDiceTurnNotices(
                 input.continueMessageId ? previousExtra.gameDiceTurn : null,
                 gameDiceTurnNotice,
@@ -13498,7 +13470,6 @@ export function createGenerationRunner(
                 typeof staleMsg.extra === "string" ? JSON.parse(staleMsg.extra) : (staleMsg.extra ?? {});
               if (!staleExtra.cachedPrompt) continue;
               await chats.updateMessageExtra(staleMsg.id, { cachedPrompt: null });
-              // Also clean swipes
               const swipes = await chats.getSwipes(staleMsg.id);
               for (const sw of swipes) {
                 const swExtra = typeof sw.extra === "string" ? JSON.parse(sw.extra) : (sw.extra ?? {});
@@ -15256,7 +15227,6 @@ export function createGenerationRunner(
                 retryResults.push(failed);
               }
             }
-            // Replace original failed results with retry outcomes
             postResults = postResults.map((r) => {
               if (r.success) return r;
               const retried = retryResults.find((rr) => rr.agentType === r.agentType);
@@ -16248,7 +16218,6 @@ export function createGenerationRunner(
               const storyboardSuppressesForeground =
                 !commandTarget && storyboardOwnsAutomaticForeground && result.agentType === "illustrator";
 
-              // Always log what the illustrator decided
               logger.debug(
                 `[illustrator] shouldGenerate=${shouldGenerate}, generateBackground=${requestedBackground}, reason="${(illData.reason as string) ?? "none"}", prompt="${imagePrompt.slice(0, 500) || "(empty)"}"${illData.parseError ? " [JSON PARSE ERROR — raw: " + ((illData.raw as string) ?? "").slice(0, 300) + "]" : ""}`,
               );
@@ -16840,7 +16809,6 @@ export function createGenerationRunner(
                             }
                           }
 
-                          // Notify client
                           sendSseEvent(reply, {
                             type: "illustration",
                             data: {
@@ -17704,13 +17672,10 @@ export function createGenerationRunner(
           }
         }
 
-        // Trigger follow-up generation if Professor Mari's fetch landed
-        // Mari's fetched payload was persisted to chatMeta.mariContext by the
-        // fetch handler above, but mariContext is only read into the prompt at
-        // the start of a generation pass — without a follow-up turn Mari would
-        // go silent right after the fetch snackbar. Gating on the success flag
-        // (rather than just the presence of a parsed [fetch:]) avoids burning
-        // an extra pass when the fetch handler found nothing or threw.
+        // Trigger follow-up generation if Professor Mari's fetch landed. chatMeta.mariContext is
+        // only read into the prompt at the start of a generation pass, so without a follow-up turn
+        // Mari would go silent after the fetch. Gated on the success flag rather than on a parsed
+        // [fetch:], so a fetch that found nothing or threw costs no extra pass.
         if (
           mariFetchSucceededThisIteration &&
           chatMode === "conversation" &&

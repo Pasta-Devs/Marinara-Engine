@@ -763,7 +763,6 @@ export function createGameStateStorage(db: DB) {
 
       const clonedState = { ...baseState };
 
-      // Apply the incoming fields on top of the cloned base
       if (fields.date !== undefined) baseState.date = coerceGameStateTextValue(fields.date);
       if (fields.time !== undefined) baseState.time = coerceGameStateTextValue(fields.time);
       if (fields.location !== undefined) baseState.location = coerceGameStateTextValue(fields.location);

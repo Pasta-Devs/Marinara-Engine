@@ -37,10 +37,9 @@ const SAVE_BODY_LIMIT = TILE_PACK_IMAGE_FILE_MAX_BYTES + 16_384;
 /** A share file sent as text: its JSON escaping can make a byte up to six. */
 const IMPORT_BODY_LIMIT = TILE_PACK_IMAGE_FILE_MAX_BYTES * 6 + 16_384;
 
-/** The id a pack is filed by, under `local/`; none when that would be longer than an id can be (cutting
- *  it short could file two packs as one). */
 /** Where a saved pack is filed: under `local/` by its own name, whatever namespace it came with
- *  (`board/forest` edited in the maker is filed as `local/forest`), as a pack's id has one at most. */
+ *  (`board/forest` edited in the maker is filed as `local/forest`), as a pack's id has one at most.
+ *  Null when that would be longer than an id can be: cutting it short could file two packs as one. */
 export const localId = (id: string) => {
   const filed = `${LOCAL}${id.slice(id.indexOf("/") + 1)}`;
   return filed.length <= 80 ? filed : null;

@@ -285,7 +285,6 @@ export async function connectionsRoutes(app: FastifyInstance) {
     return maskConnection(updated);
   });
 
-  // Save default generation parameters for a connection
   app.put<{ Params: { id: string } }>("/:id/default-parameters", async (req, reply) => {
     const conn = await storage.getById(req.params.id);
     if (!conn) return notFound(reply, "Connection not found");

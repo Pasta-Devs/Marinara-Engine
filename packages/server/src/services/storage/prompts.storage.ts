@@ -198,7 +198,6 @@ export function createPromptsStorage(db: DB) {
       });
       if (!newPreset) return null;
 
-      // Copy groups with ID mapping
       const groupMap = new Map<string, string>();
       const groups = await this.listGroups(id);
       for (const g of groups) {
@@ -219,7 +218,6 @@ export function createPromptsStorage(db: DB) {
         }
       }
 
-      // Copy sections with ID mapping
       const sectionMap = new Map<string, string>();
       const sections = await this.listSections(id);
       for (const s of sections) {
@@ -242,7 +240,6 @@ export function createPromptsStorage(db: DB) {
         if (newSection) sectionMap.set(s.id, newSection.id);
       }
 
-      // Copy choice blocks (preset variables)
       const existingVariables = await this.listChoiceBlocksForPreset(preset.id);
       for (const v of existingVariables) {
         await this.createChoiceBlock({
@@ -258,7 +255,6 @@ export function createPromptsStorage(db: DB) {
         });
       }
 
-      // Copy section/group order
       const oldSectionOrder = JSON.parse(preset.sectionOrder as string) as string[];
       const newSectionOrder = oldSectionOrder.map((sid) => sectionMap.get(sid)).filter(Boolean) as string[];
       const oldGroupOrder = JSON.parse(preset.groupOrder as string) as string[];
@@ -294,7 +290,6 @@ export function createPromptsStorage(db: DB) {
         enabled: String(input.enabled ?? true),
         createdAt: now(),
       });
-      // Add to preset's group order
       const preset = await this.getById(input.presetId);
       if (preset) {
         const order = JSON.parse(preset.groupOrder as string) as string[];
@@ -317,7 +312,6 @@ export function createPromptsStorage(db: DB) {
     async removeGroup(id: string) {
       const group = await this.getGroup(id);
       if (group) {
-        // Remove from preset's group order
         const preset = await this.getById(group.presetId);
         if (preset) {
           const order = (JSON.parse(preset.groupOrder as string) as string[]).filter((gid) => gid !== id);
@@ -386,7 +380,6 @@ export function createPromptsStorage(db: DB) {
         forbidOverrides: String(input.forbidOverrides ?? false),
         skipWrap: String(input.skipWrap ?? false),
       });
-      // Add to preset's section order
       const preset = await this.getById(input.presetId);
       if (preset) {
         const order = JSON.parse(preset.sectionOrder as string) as string[];

@@ -147,15 +147,13 @@ export function resolveAgentConnectionRequest(args: {
 /**
  * The connection id agents fall back to when they have no explicit one (#5539).
  *
- * The sidecar cannot hold the `defaultForAgents` row flag — it has no
- * connection row — so its default status lives in the sidecar config instead.
- * The sentinel is substituted only while the sidecar is actually available:
- * fed into the default slot while unavailable it would bypass the
- * skip-local-sidecar guard (which only inspects the REQUESTED id) and surface
- * a misleading "connection was deleted" warning. Degrading to the row default
- * (or the chat connection) is the right behavior for a missing model anyway —
- * a default is a preference, unlike an explicit per-agent selection, which
- * skips the agent rather than silently running it elsewhere.
+ * The sidecar cannot hold the `defaultForAgents` row flag — it has no connection row — so its
+ * default status lives in the sidecar config instead. The sentinel is substituted only while the
+ * sidecar is actually available: fed into the default slot while unavailable it would bypass the
+ * skip-local-sidecar guard (which only inspects the REQUESTED id) and surface a misleading
+ * "connection was deleted" warning. A missing model falls back to the row default (or the chat
+ * connection), because a default is a preference, unlike an explicit per-agent selection, which
+ * skips the agent rather than running it elsewhere.
  */
 export function resolveAgentsDefaultConnectionId(args: {
   useLocalSidecarAsAgentsDefault: boolean;

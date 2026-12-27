@@ -479,11 +479,9 @@ export async function chatsRoutes(app: FastifyInstance) {
   app.get("/autonomous-candidates", async () => {
     const chats = await storage.list();
     const candidates = chats.filter(isBackgroundAutonomousCandidate);
-    // Exclude EMPTIED Roleplay DM threads: the legacy poll's GET /chats ran
-    // cleanupEmptyRoleplayDmChats as a side effect, and an emptied thread with
-    // stale in-memory activity state could otherwise receive an autonomous
-    // message, permanently exempting it from cleanup. countMessages runs only
-    // for DM-marker candidates, so the scan cost this route avoids stays avoided.
+    // Exclude EMPTIED Roleplay DM threads: one with stale in-memory activity state could otherwise
+    // receive an autonomous message, permanently exempting it from cleanup
+    // (cleanupEmptyRoleplayDmChats).
     const eligible = [];
     for (const chat of candidates) {
       if (hasRoleplayDmThreadMarkers(parseChatMetadata(chat.metadata))) {
@@ -1659,7 +1657,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
-  // Clear every conversation note targeting a chat
   app.delete<{ Params: { id: string } }>("/:id/notes", async (req, reply) => {
     await storage.clearNotes(req.params.id);
     return reply.status(204).send();
@@ -1733,7 +1730,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     activeGenerations?.get(req.params.id)?.abortController?.abort();
     activeGenerations?.delete(req.params.id);
     clearChatActivity(req.params.id);
-    // Disconnect from partner chat before deleting
     await storage.disconnectChat(req.params.id);
     await storage.remove(req.params.id);
     // A Mari chat can be deleted here too (the chat list). Best effort, like her own delete route.
@@ -1849,7 +1845,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     return answerChatRequest(reply, () => refreshChatMemoryRecall(app.db, storage, req.params.id));
   });
 
-  // Clear all memory-recall chunks for this chat.
   app.delete<{ Params: { id: string } }>("/:id/memories", async (req, reply) => {
     return answerChatRequest(reply, async () => {
       await clearChatMemoryRecall(app.db, storage, req.params.id);
@@ -1857,7 +1852,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     });
   });
 
-  // Delete one memory-recall chunk from this chat.
   app.delete<{ Params: { id: string; memoryId: string } }>("/:id/memories/:memoryId", async (req, reply) => {
     return answerChatRequest(reply, async () => {
       await deleteChatMemoryChunk(app.db, storage, req.params.id, req.params.memoryId);
@@ -1870,7 +1864,6 @@ export async function chatsRoutes(app: FastifyInstance) {
       Object.hasOwn(extra, key),
     );
 
-  // Create message
   app.post<{ Params: { id: string } }>("/:id/messages", async (req, reply) => {
     const input = createMessageSchema.parse({ ...(req.body as Record<string, unknown>), chatId: req.params.id });
     if (hasMariRunFields(parseExtra(input.extra))) {
@@ -2376,7 +2369,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     return summary;
   });
 
-  // Reassign historical persona snapshots on user messages
   app.post<{ Params: { chatId: string } }>("/:chatId/messages/reassign-persona", async (req, reply) => {
     const chat = await storage.getById(req.params.chatId);
     if (!chat) return notFound(reply, "Chat not found");
@@ -2462,7 +2454,6 @@ export async function chatsRoutes(app: FastifyInstance) {
           return [];
         }
       })();
-      // Build a name → avatarPath map from the chat's character records
       const nameToAvatar = new Map<string, string>();
       if (chatCharIds.length > 0) {
         const charRows = await app.db
@@ -2868,7 +2859,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
   };
 
-  // Delete a swipe without deleting the parent message
   app.delete<{ Params: { chatId: string; messageId: string; index: string } }>(
     "/:chatId/messages/:messageId/swipes/:index",
     async (req, reply) => {
@@ -3088,7 +3078,6 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Branch (duplicate)
 
-  // Create a branch (copy) of an existing chat
   app.post<{ Params: { id: string } }>("/:id/branch", async (req, reply) => {
     return answerChatRequest(reply, () => branchChat(app.db, storage, req.params.id, req.body));
   });

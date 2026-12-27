@@ -356,7 +356,6 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
         return notFound(reply, "Could not fetch character page (Cloudflare blocked)");
       }
 
-      // Parse Astro island props containing character data
       const astroProps = extractJannyAstroCharacterProps(html);
       if (astroProps === null) {
         return notFound(reply, "Could not parse character data from page");

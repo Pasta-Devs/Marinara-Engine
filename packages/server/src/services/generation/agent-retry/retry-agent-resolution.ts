@@ -81,7 +81,6 @@ import { readPersonaFields } from "@marinara-engine/shared";
 import { pickFromRandomPool } from "../../connections/random-pool.js";
 import { parseJsonRecord } from "../../../utils/large-json.js";
 
-/** A persona card row read as its fields (null when missing). */
 export const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -663,13 +662,11 @@ export async function resolveRetryAgents(args: {
   /**
    * The utility slot outranks the agent's configured connection.
    *
-   * When an agent has a purpose-trained model installed in the utility slot and that
-   * slot is answering, the run goes there — that model is the reason it was installed.
-   * When the slot is off, missing, or serving a different agent, this returns the
-   * resolution untouched and the agent's own connection is used.
+   * When an agent has a purpose-trained model installed in the utility slot and that slot is
+   * answering, the run goes there. When the slot is off, missing, or serving a different agent,
+   * this returns the resolution untouched.
    *
-   * Deliberately additive: it never mutates the main sidecar's config or provider, and
-   * an agent with no utility model installed takes exactly the path it did before.
+   * It never mutates the main sidecar's config or provider.
    */
   const applyUtilitySidecarOverride = async (
     agentType: string,

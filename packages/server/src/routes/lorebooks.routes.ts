@@ -620,8 +620,6 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     return { text: includes ? expandLorebookIncludes(stripMacroComments(text), includes) : text };
   });
 
-  // Scan chat for activated entries
-
   app.get<{ Params: { chatId: string } }>("/scan/:chatId", async (req) => scanChatLorebooks(app.db, req.params.chatId));
 
   // Test tool: which entries of this lorebook would fire on some text, and why

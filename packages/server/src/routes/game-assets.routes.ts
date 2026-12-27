@@ -75,35 +75,6 @@ function fieldValue(fields: unknown, name: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-/**
- * Register all game-asset routes on the given Fastify instance.
- *
- * Endpoints:
- * - GET  /manifest
- * - POST /rescan
- * - GET  /meaning-match
- * - PUT  /meaning-match
- * - POST /resolve
- * - GET  /file/*
- * - POST /upload
- * - DELETE /file/*
- * - POST /open-folder
- * - GET  /tree
- * - PATCH /folders/description
- * - POST /folders
- * - DELETE /folders/*
- * - POST /rename
- * - POST /move
- * - POST /copy
- * - POST /move-bulk
- * - POST /copy-bulk
- * - POST /delete-bulk
- * - GET  /file-content/*
- * - PUT  /file-content/*
- * - GET  /file-info/*
- *
- * @param app - Fastify instance
- */
 export async function gameAssetsRoutes(app: FastifyInstance) {
   app.get("/manifest", { config: { rateLimit: RESOURCE_LIST_RATE_LIMIT } }, async () => {
     return getAssetManifest();
