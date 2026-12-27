@@ -1,6 +1,7 @@
 import { partialInput } from "@marinara-engine/shared";
 import { formatPresentMessageRangeSentence } from "./prompt/present-message-range.js";
 import { sha256Hex } from "../utils/sha256.js";
+import { shortVector } from "../utils/short-vector.js";
 import {
   ADVANCED_MEMORY_SCENE_AUDIENCE as SCENE_AUDIENCE,
   ADVANCED_MEMORY_SCENE_AUDIENCE_UNMATCHED as SCENE_AUDIENCE_UNMATCHED,
@@ -1214,7 +1215,7 @@ function recordRow(record: StoredRecord) {
     messageIds: JSON.stringify(record.messageIds),
     audienceCharacterIds: JSON.stringify(record.audienceCharacterIds),
     dependencies: JSON.stringify(record.dependencies),
-    embedding: record.embedding ? JSON.stringify(record.embedding) : null,
+    embedding: record.embedding ? JSON.stringify(shortVector(record.embedding)) : null,
     enabled: record.enabled ? 1 : 0,
     manualOverride: record.manualOverride ? 1 : 0,
     ...(record.content ? { summaryWork: null } : {}),
@@ -4573,7 +4574,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const save = (record: StoredRecord, vector: number[]) =>
       db
         .update(advancedMemoryRecords)
-        .set({ embedding: JSON.stringify(vector), embeddingSpaceId: space })
+        .set({ embedding: JSON.stringify(shortVector(vector)), embeddingSpaceId: space })
         .where(and(eq(advancedMemoryRecords.id, record.id), eq(advancedMemoryRecords.content, record.content)));
     try {
       const vectors = await embed(missing);

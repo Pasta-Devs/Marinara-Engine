@@ -3,6 +3,7 @@ import { and, eq, inArray } from "../../db/file-query.js";
 import { chatSummaryEmbeddings, chats } from "../../db/schema/index.js";
 import { isPackedVector, vectorNumbers } from "../../utils/packed-vector.js";
 import { newId } from "../../utils/id-generator.js";
+import { shortVector } from "../../utils/short-vector.js";
 
 /**
  * Saved Chat Summary vectors (#10957). Rows are keyed by chat, embedding space and a hash of the exact embedded
@@ -51,7 +52,7 @@ export async function saveSummaryEmbeddings(
   db: DB,
   chatId: string,
   spaceId: string,
-  vectors: ReadonlyMap<string, readonly number[]>,
+  vectors: ReadonlyMap<string, number[]>,
 ): Promise<void> {
   if (vectors.size === 0) return;
   const hashes = [...vectors.keys()];
@@ -74,7 +75,7 @@ export async function saveSummaryEmbeddings(
         chatId,
         textHash,
         spaceId,
-        embedding: JSON.stringify(vectors.get(textHash)),
+        embedding: JSON.stringify(shortVector(vectors.get(textHash)!)),
       })),
     );
   });

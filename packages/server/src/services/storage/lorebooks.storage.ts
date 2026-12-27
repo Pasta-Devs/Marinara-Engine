@@ -45,6 +45,7 @@ import {
 } from "@marinara-engine/shared";
 import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/import-timestamps.js";
 import { toPaginatedList } from "../../utils/list-pagination.js";
+import { shortVector } from "../../utils/short-vector.js";
 import { createChatsStorage } from "./chats.storage.js";
 import { createLibraryFoldersStorage, LOREBOOK_ITEM_SCOPES } from "./library-folders.storage.js";
 import {
@@ -1563,7 +1564,7 @@ export function createLorebooksStorage(db: DB) {
       await db
         .update(lorebookEntries)
         .set({
-          embedding: embedding ? JSON.stringify(embedding) : null,
+          embedding: embedding ? JSON.stringify(shortVector(embedding)) : null,
           embeddingSpaceId: embedding ? embeddingSpaceId : null,
           updatedAt: now(),
         })
