@@ -60,6 +60,15 @@ test.beforeAll(async ({ browser }) => {
   chatId = (await ask("POST", "/chats", chat)).id;
 });
 
+// The client saves what is open on its screen as its page goes away, which would open the same window in the next test's
+// page. Going to an empty page first has that save done before the next page is seeded. The core's page stays.
+test.afterEach(async () => {
+  for (const page of context.pages().slice(1)) {
+    await page.goto("about:blank");
+    await page.close();
+  }
+});
+
 test.afterAll(async () => {
   await context?.close();
   await bed?.close();
