@@ -199,8 +199,9 @@ export function DetachedWindow({
 
     const syncDocumentPresentation = () => {
       copyAttributes(document.documentElement, popupDocument.documentElement);
-      // The 30-second rest (App.tsx) sees only the main window's input, so it does not hold for this one.
+      // App.tsx sees only the main window's input and focus, and this window can be the one in use.
       popupDocument.documentElement.removeAttribute("data-marinara-idle-rest");
+      if (popupDocument.hasFocus()) popupDocument.documentElement.removeAttribute("data-marinara-effects-paused");
       popupDocument.title = document.title ? `${document.title} · ${target.title}` : target.title;
     };
     const syncStyles = () => mirrorStyles(document, popupDocument, mirroredStyles);
@@ -223,12 +224,16 @@ export function DetachedWindow({
       subtree: true,
     });
 
+    popup.addEventListener("focus", syncDocumentPresentation);
+    popup.addEventListener("blur", syncDocumentPresentation);
     popup.addEventListener("pagehide", handlePopupClose);
     popup.focus();
 
     return () => {
       presentationObserver.disconnect();
       styleObserver.disconnect();
+      popup.removeEventListener("focus", syncDocumentPresentation);
+      popup.removeEventListener("blur", syncDocumentPresentation);
       popup.removeEventListener("pagehide", handlePopupClose);
     };
   }, [onClosed, target]);
