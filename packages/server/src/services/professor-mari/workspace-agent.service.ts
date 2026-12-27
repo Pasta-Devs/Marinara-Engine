@@ -1166,8 +1166,6 @@ export function buildMariSystemPrompt(
   return `${workspaceInstructions(agentCatalogBlock)}\n\n${singleSpeakerPrompt(mariPresetId)}`;
 }
 
-export const MARI_SYSTEM_PROMPT = buildMariSystemPrompt();
-
 /**
  * Mari's working rules for the workspace tools (app_data reference, authoring guides, memories). Shared by both runtimes;
  * only the JSON schema, field rules and examples around it belong to the classic protocol.

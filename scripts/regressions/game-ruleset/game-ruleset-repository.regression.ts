@@ -84,7 +84,6 @@ const {
   classifyRepositoryRulesets,
   createCustomAgentRepositoriesService,
   normalizeCustomAgentRepositoryUrl,
-  parseCustomAgentRepositoryArchive,
   parseCustomAgentRepositoryContents,
 } = await import("../../../packages/server/src/services/agents/custom-agent-repositories.service.js");
 const { createGameRulesetsStorage } =
@@ -119,13 +118,13 @@ try {
       ["my-5e.json"],
     );
 
-    const agentsOnly = archiveOf({ [`${TOP}/agents.json`]: agentsJson });
+    const agentsOnly = parseCustomAgentRepositoryContents(archiveOf({ [`${TOP}/agents.json`]: agentsJson }));
     assert.deepEqual(
-      parseCustomAgentRepositoryArchive(agentsOnly),
+      agentsOnly.definitions,
       [agentDefinition],
       "a repository with no rulesets parses exactly as it did before",
     );
-    assert.deepEqual(parseCustomAgentRepositoryContents(agentsOnly).rulesets, []);
+    assert.deepEqual(agentsOnly.rulesets, []);
 
     assert.throws(
       () => parseCustomAgentRepositoryContents(archiveOf({ [`${TOP}/README.md`]: "nothing to import" })),

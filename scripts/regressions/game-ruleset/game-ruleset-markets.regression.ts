@@ -56,7 +56,7 @@ const { buildGmFormatReminder } = await import("../../../packages/server/src/ser
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { gameMarketDayFor, gamePlaceBefore, gameRepliesBefore, loadGameMarket } =
+const { gameMarketDayFor, gameRepliesBefore, loadGameMarket } =
   await import("../../../packages/server/src/services/game/game-market.service.js");
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -1370,15 +1370,18 @@ try {
     role: "user",
     content: 'I look for a smith. [place: name="Anywhere" size="city" result="ok"]',
   });
-  assert.deepEqual(await gamePlaceBefore(db, chat.id), { name: "Millbrook", size: "town" });
+  assert.deepEqual(lastGamePlace((await gameRepliesBefore(db, chat.id)).scoped), { name: "Millbrook", size: "town" });
   await chats.createMessage({
     chatId: chat.id,
     role: "assistant",
     content: 'By ship. [place: name="Grey Harbour" size="city" result="ok"]',
   });
-  assert.deepEqual(await gamePlaceBefore(db, chat.id), { name: "Grey Harbour", size: "city" });
+  assert.deepEqual(lastGamePlace((await gameRepliesBefore(db, chat.id)).scoped), {
+    name: "Grey Harbour",
+    size: "city",
+  });
   assert.deepEqual(
-    await gamePlaceBefore(db, chat.id, later.id),
+    lastGamePlace((await gameRepliesBefore(db, chat.id, later.id)).scoped),
     { name: "Crossroads", size: "hamlet" },
     "a regeneration reads only what came before the telling it replaces",
   );
@@ -1389,7 +1392,7 @@ try {
     content: "A new chapter.",
     extra: { isConversationStart: true },
   });
-  assert.equal(await gamePlaceBefore(db, chat.id), null);
+  assert.equal(lastGamePlace((await gameRepliesBefore(db, chat.id)).scoped), null);
   // The world's ledger reads every reply: a conversation start scopes what the Game
   // Master reads, not what the story did to the world.
   const replies = await gameRepliesBefore(db, chat.id);

@@ -4,7 +4,7 @@ import AdmZip from "adm-zip";
 import {
   buildRepositoryAgentInput,
   normalizeCustomAgentRepositoryUrl,
-  parseCustomAgentRepositoryArchive,
+  parseCustomAgentRepositoryContents,
 } from "../../../packages/server/src/services/agents/custom-agent-repositories.service.js";
 
 const customRepository = normalizeCustomAgentRepositoryUrl("https://github.com/Pasta-Devs/Example-Agents.git/");
@@ -30,7 +30,7 @@ const repositoryDefinition = {
 };
 const repositoryArchive = new AdmZip();
 repositoryArchive.addFile("example-agents-main/agents.json", Buffer.from(JSON.stringify([repositoryDefinition])));
-assert.deepEqual(parseCustomAgentRepositoryArchive(repositoryArchive.toBuffer()), [repositoryDefinition]);
+assert.deepEqual(parseCustomAgentRepositoryContents(repositoryArchive.toBuffer()).definitions, [repositoryDefinition]);
 const importedRepositoryAgent = buildRepositoryAgentInput(customRepository, repositoryDefinition);
 assert.equal(importedRepositoryAgent.type, `repo-${customRepository.id}-continuity-helper`);
 assert.deepEqual(importedRepositoryAgent.settings.enabledTools, ["search_messages"]);
@@ -44,13 +44,13 @@ duplicateRepositoryArchive.addFile(
   "example-agents-main/agents.json",
   Buffer.from(JSON.stringify([repositoryDefinition, repositoryDefinition])),
 );
-assert.throws(() => parseCustomAgentRepositoryArchive(duplicateRepositoryArchive.toBuffer()), /duplicate agent id/u);
+assert.throws(() => parseCustomAgentRepositoryContents(duplicateRepositoryArchive.toBuffer()), /duplicate agent id/u);
 const featureRepositoryArchive = new AdmZip();
 featureRepositoryArchive.addFile(
   "example-agents-main/agents.json",
   Buffer.from(JSON.stringify([{ ...repositoryDefinition, execution: "feature" }])),
 );
 assert.throws(
-  () => parseCustomAgentRepositoryArchive(featureRepositoryArchive.toBuffer()),
+  () => parseCustomAgentRepositoryContents(featureRepositoryArchive.toBuffer()),
   /requires a package runtime/u,
 );

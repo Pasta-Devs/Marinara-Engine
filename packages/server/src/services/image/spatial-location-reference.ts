@@ -11,10 +11,6 @@ export const SPATIAL_LOCATION_REFERENCE_PROMPT_LINE =
 
 export const GLOBAL_GALLERY_SPATIAL_REFERENCE_PREFIX = "global-gallery:";
 
-export function globalGallerySpatialReferenceId(imageId: string): string {
-  return `${GLOBAL_GALLERY_SPATIAL_REFERENCE_PREFIX}${imageId.trim()}`;
-}
-
 export function parseGlobalGallerySpatialReferenceId(referenceImageId: string): string | null {
   if (!referenceImageId.startsWith(GLOBAL_GALLERY_SPATIAL_REFERENCE_PREFIX)) return null;
   return referenceImageId.slice(GLOBAL_GALLERY_SPATIAL_REFERENCE_PREFIX.length).trim() || null;
