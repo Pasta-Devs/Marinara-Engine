@@ -7,6 +7,7 @@
 // Everything after the hand-over goes through handle(), as the app's page asks:
 // - the phone build ships the files its list names, at their sizes, nothing it leaves out, and stops with what to do
 //   when an entry of the server's assets has no decision;
+// - the iPhone app's build leaves out the guides that are not for an iPhone, and none that stays links to a missing one;
 // - the entry refuses to start, naming what is missing, until all four are handed over, and starts once per page; a
 //   saved encryption key the storage cannot read stops the files from opening unless the host hands over a key;
 // - start-up runs the computer's steps in its order, seeds what a computer's first start seeds (the default preset,
@@ -58,7 +59,7 @@ import { readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join, relative, sep } from "node:path";
+import { join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
@@ -526,6 +527,37 @@ try {
             .map((part) => `${part.path} ${part.bytes.toLocaleString("en")} bytes`)
             .join(", ")} the largest`,
         );
+      },
+    },
+    {
+      name: "the iPhone app has no guide for Android or the web app, and no guide links to one that is not there",
+      run: async () => {
+        const out = join(scratch, "iphone");
+        const guides = ["android-app", "android-termux", "ios-pwa"].map((name) => `docs/installation/${name}.md`);
+        const onIphone = (await writeShippedFiles({ root, out, iphone: true })).files.map(({ path }) => path);
+        const onAndroid = manifest.files.map(({ path }) => path);
+        assert.deepEqual(
+          onAndroid.filter((path) => !onIphone.includes(path)),
+          guides,
+        );
+        // The guides that Professor Mari finds there, the README among them.
+        const { canonicalDocumentationFiles } =
+          await import("../../../packages/server/src/platform/mari-documentation-files.ts");
+        const onGitHub = new Set<string>();
+        for (const { path, absolutePath } of (await canonicalDocumentationFiles(join(out, SHIPPED_FOLDER))).files) {
+          for (const [, link] of readFileSync(absolutePath, "utf8").matchAll(/\]\(([^()\s]+?\.md)[#)]/gu)) {
+            const file = posix.join(posix.dirname(path), link!);
+            assert.ok(
+              onIphone.includes(file) || !onAndroid.includes(file),
+              `${path} links to ${file}, which is not there`,
+            );
+            const atBuild = /^https:\/\/github\.com\/Pasta-Devs\/Marinara-Engine\/blob\/[0-9a-f]{12}\/(.+)$/u.exec(
+              link!,
+            );
+            if (atBuild) onGitHub.add(atBuild[1]!);
+          }
+        }
+        assert.deepEqual([...onGitHub].sort(), guides);
       },
     },
     {

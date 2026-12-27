@@ -1056,6 +1056,7 @@
   "chat.input.kaomoji": "Kaomoji",
   "chat.input.media": "Emoji, GIFs & stickers",
   "chat.input.mediaAndTools": "Emoji, GIFs, stickers & tools",
+  "chat.input.mediaAndToolsNoGifs": "Emoji, stickers & tools",
   "chat.input.menu.attachFiles": "Attach files or photos",
   "chat.input.menu.attachFilesHint": "Send files or photos with your message",
   "chat.input.menu.back": "Back",

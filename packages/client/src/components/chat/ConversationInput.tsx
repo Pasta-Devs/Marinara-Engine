@@ -1668,6 +1668,7 @@ export function ConversationInput({
   const pickerCharacters = activeChatCharacters?.length ? activeChatCharacters : chatCharacters;
   const showCharPicker = !!chatCharacters && chatCharacters.length > 1;
   const showDraftTranslateButton = chatMetadata.showInputTranslateButton === true;
+  const mediaPickerLabel = t(RUNS_ON_PHONE ? "chat.input.mediaAndToolsNoGifs" : "chat.input.mediaAndTools");
   const mobilePickerTabs: ConversationMediaPickerTab[] = [
     { id: "emoji", label: "Emoji" },
     { id: "kaomoji", label: "Kaomoji" },
@@ -2046,8 +2047,8 @@ export function ConversationInput({
                 ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
                 : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
             )}
-            title={mobilePickerOpen ? t("chat.input.showKeyboard") : t("chat.input.mediaAndTools")}
-            aria-label={mobilePickerOpen ? t("chat.input.showKeyboard") : t("chat.input.mediaAndTools")}
+            title={mobilePickerOpen ? t("chat.input.showKeyboard") : mediaPickerLabel}
+            aria-label={mobilePickerOpen ? t("chat.input.showKeyboard") : mediaPickerLabel}
           >
             {mobilePickerOpen ? <Keyboard size="1rem" /> : <Smile size="1rem" />}
           </button>
@@ -2064,8 +2065,8 @@ export function ConversationInput({
                   ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
                   : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
               )}
-              title={t("chat.input.mediaAndTools")}
-              aria-label={t("chat.input.mediaAndTools")}
+              title={mediaPickerLabel}
+              aria-label={mediaPickerLabel}
               aria-expanded={mobilePickerOpen}
             >
               <Smile size="1.25rem" />
