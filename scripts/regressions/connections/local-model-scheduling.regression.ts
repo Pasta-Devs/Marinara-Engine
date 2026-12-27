@@ -321,8 +321,8 @@ Pages purgeable:                           1000.`;
   if (whyNoSmallModels() !== null) {
     console.log("Skipped the idle unload of the small models: this computer cannot run them.");
   } else {
-    // A stand-in for transformers.js, in this process for Whisper and, through the Node arguments it inherits, in the
-    // search model's own process. A vector holds the length of the text and the number of the process that made it.
+    // The local models inherit the stand-in for transformers.js through Node arguments, also in a child process.
+    const whisperPidFile = join(root, "whisper-pid");
     const gates = join(root, "gates");
     mkdirSync(gates);
     const standIn = join(root, "transformers.mjs");
@@ -347,13 +347,18 @@ export const pipeline = async (task, model, options) => {
       return { tolist: () => [[text.length, process.pid]] };
     };
   }
+  writeFileSync(${JSON.stringify(whisperPidFile)}, String(process.pid));
+  if (existsSync(join(${JSON.stringify(gates)}, "fail-load"))) throw new Error("Cannot load this model");
   if (!options.local_files_only) {
+    options.progress_callback?.({status:"progress",loaded:17,total:20,file:"model.onnx"});
     mkdirSync(join(env.cacheDir, model), { recursive: true });
     writeFileSync(join(env.cacheDir, model, "model.onnx"), "a model");
   }
   globalThis.whisperLoaded += 1;
   let disposed = false;
-  const hear = async () => {
+  const hear = async (samples, options) => {
+    if (!(samples instanceof Float32Array) || samples.length !== 16000 || options.task !== "transcribe") throw new Error("Wrong audio");
+    if (existsSync(join(${JSON.stringify(gates)}, "fail-hear"))) throw new Error("Cannot hear this clip");
     await held("hear");
     if (disposed) throw new Error("The model was unloaded while it listened");
     return { text: " Shall we meet at four?" };
@@ -492,6 +497,64 @@ registerHooks({
       assert.equal(await speech.transcribeWav(clip), HEARD, "the next call loads it again");
       assert.deepEqual(state(), ready);
 
+      // Electron keeps the native model memory even after disposal. Its separate
+      // process must end, whether it finishes a download, idles or loses the server.
+      mock.timers.tick(15 * MINUTE);
+      const whisperPid = () => Number(readFileSync(whisperPidFile, "utf8"));
+      Object.defineProperty(process.versions, "electron", { value: "45.8.2", configurable: true });
+      try {
+        const progress: number[] = [];
+        await speech.download("whisper_tiny", (update) => progress.push(update.downloaded));
+        assert.deepEqual(progress, [17]);
+        assert.notEqual(whisperPid(), process.pid, "desktop Whisper runs outside the server");
+        await until(() => !runs(whisperPid()), "a finished download releases its process");
+
+        gate("fail-load");
+        await assert.rejects(speech.transcribeWav(clip), /Cannot load this model/);
+        assert.equal(speech.getStatus().status, "error");
+        clearGates();
+        assert.deepEqual(await Promise.all([speech.transcribeWav(clip), speech.transcribeWav(clip)]), [HEARD, HEARD]);
+        const worker = whisperPid();
+        assert.notEqual(worker, process.pid);
+        gate("fail-hear");
+        await assert.rejects(speech.transcribeWav(clip), /Cannot hear this clip/);
+        clearGates();
+        gate("hold-hear");
+        const held = speech.transcribeWav(clip);
+        await began("hear");
+        mock.timers.tick(60 * MINUTE);
+        assert.equal(whisperPid(), worker);
+        assert.ok(runs(worker), "an active transcription keeps its process");
+        gate("let-go");
+        assert.equal(await held, HEARD);
+        clearGates();
+        mock.timers.tick(15 * MINUTE);
+        await until(() => !runs(worker), "idle desktop Whisper releases its process");
+        assert.deepEqual(state(), downloaded);
+
+        gate("hold-hear");
+        const interrupted = speech.transcribeWav(clip);
+        await began("hear");
+        assert.notEqual(whisperPid(), process.pid);
+        process.kill(whisperPid(), "SIGKILL");
+        await assert.rejects(interrupted, /Whisper/);
+        clearGates();
+        assert.equal(await speech.transcribeWav(clip), HEARD, "the next transcription restarts after a crash");
+        const previous = whisperPid();
+        const switching = speech.download("whisper_base");
+        await Promise.all([switching, speech.deleteModel("whisper_base")]);
+        assert.equal(speech.getStatus().status, "downloaded", "the original model remains available");
+        assert.ok(!runs(previous), "switching releases the previous worker");
+        assert.ok(!runs(whisperPid()), "deletion waits for the download and releases its worker");
+        assert.equal(await speech.transcribeWav(clip), HEARD);
+        await speech.deleteAllModels();
+        assert.equal(speech.getStatus().status, "not_downloaded");
+        await until(() => !runs(whisperPid()), "deleting Whisper ends its process");
+        await speech.download("whisper_tiny");
+      } finally {
+        delete (process.versions as Record<string, string | undefined>).electron;
+      }
+
       // A program that has used both ends by itself: neither the timers nor the model's process hold it.
       const program = join(root, "uses-both.mjs");
       // regression-layout: source-path the program below imports these modules, nothing reads their text.
@@ -504,6 +567,7 @@ registerHooks({
 const { localEmbed } = await import(${JSON.stringify(`${server}platform/local-models/local-embedder.js`)});
 const { sidecarSpeechService } = await import(${JSON.stringify(`${server}platform/local-models/sidecar-speech.service.js`)});
 const [[, pid]] = await localEmbed(["a text"]);
+Object.defineProperty(process.versions, "electron", { value: "45.8.2", configurable: true });
 const heard = await sidecarSpeechService.transcribeWav(readFileSync(${JSON.stringify(clipFile)}));
 console.log(JSON.stringify({ pid, heard }));
 `,
@@ -513,6 +577,7 @@ console.log(JSON.stringify({ pid, heard }));
       assert.equal(ended.status, 0, `the program ends by itself: ${ended.error ?? ended.stderr}`);
       const used = JSON.parse(ended.stdout.trim().split("\n").at(-1)!) as { pid: number; heard: string };
       assert.equal(used.heard, HEARD);
+      await until(() => !runs(whisperPid()), "desktop Whisper ends with the program that started it");
       await until(() => !runs(used.pid), "the search model's process ends with the program that started it");
     } finally {
       mock.timers.reset();
