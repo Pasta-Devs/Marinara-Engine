@@ -7586,7 +7586,9 @@ function AdvancedSettings() {
 
           {serverLauncher && (
             <div className="flex flex-col gap-2 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-[0.6875rem] leading-relaxed ring-1 ring-[var(--border)]">
-              <p>{localizeUi("settings.updates.oldInstall.notice")}</p>
+              <p>
+                {localizeUi("settings.updates.oldInstall.notice")} {localizeUi("ui.app.oldInstall.headless")}
+              </p>
               <div className="flex flex-wrap gap-2">
                 <OldInstallLinks launcher={serverLauncher} />
               </div>

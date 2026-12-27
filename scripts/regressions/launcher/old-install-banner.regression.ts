@@ -34,6 +34,10 @@ const { AppBannerHost } = await import("../../../packages/client/src/components/
 
 const GUIDE =
   "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/UPGRADING.md#move-an-existing-install-into-an-app";
+const HEADLESS = "Running Marinara headless, for example on a server? That stays supported with Docker.";
+/** What the banner's links to the container guide say. */
+const containerLinks = (html: string) =>
+  [...html.matchAll(/<a href="[^"]+\/docs\/installation\/containers\.md"[^>]*>([^<]+)</gu)].map(([, label]) => label);
 const channel = { channel: "stable", currentBranch: "main", channels: [] };
 
 /** What the app's banners look like when the server gives this answer to GET /api/updates/channel. */
@@ -74,6 +78,8 @@ try {
         assert.match(html, /pick the file ending in windows-x64\.exe/u);
         assert.ok(html.includes('href="https://github.com/Pasta-Devs/Marinara-Engine/releases/latest"'));
         assert.ok(html.includes(`href="${GUIDE}"`));
+        assert.ok(html.includes(HEADLESS));
+        assert.deepEqual(containerLinks(html), ["Set up Docker"], "a headless server has another way than the app");
         assert.match(
           started("start.sh", "linux", "x64"),
           /linux-x64\.deb on Ubuntu and Debian, or linux-x64\.AppImage/u,
@@ -87,6 +93,8 @@ try {
         assert.match(html, /please switch to the Android app/u);
         assert.doesNotMatch(html, /desktop app|pick the file/u);
         assert.match(html, /href="[^"]+\/releases\/latest\/download\/marinara-engine-android-app\.apk"/u);
+        assert.ok(html.includes(HEADLESS));
+        assert.deepEqual(containerLinks(html), [], "Termux cannot run Docker");
       },
     },
     {
@@ -94,7 +102,8 @@ try {
       run: () => {
         const html = started("start.sh", "linux", "arm64");
         assert.match(html, /please switch to Docker/u);
-        assert.match(html, /href="[^"]+\/docs\/installation\/containers\.md"/u);
+        assert.ok(html.includes(HEADLESS));
+        assert.deepEqual(containerLinks(html), ["Set up Docker"]);
       },
     },
     {

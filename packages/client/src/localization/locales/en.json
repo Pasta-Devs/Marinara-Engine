@@ -11013,6 +11013,7 @@
   "ui.app.oldInstall.getAndroid": "Get the Android app",
   "ui.app.oldInstall.getDesktop": "Get the desktop app",
   "ui.app.oldInstall.getDocker": "Set up Docker",
+  "ui.app.oldInstall.headless": "Running Marinara headless, for example on a server? That stays supported with Docker.",
   "ui.app.oldInstall.moveData": "How to move your data",
   "ui.app.oldInstall.pickFile": "On the download page, pick the file ending in {{file}}.",
   "ui.app.oldInstall.pickLinuxFile": "On the download page, pick the file ending in {{deb}} on Ubuntu and Debian, or {{appImage}} on other systems.",
