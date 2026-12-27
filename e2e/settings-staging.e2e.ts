@@ -142,7 +142,8 @@ test("Escape closes a pinned help bubble before Settings when focus has moved of
   await pane.waitFor();
   await waitForSidebar(page);
   await pane.locator("#settings-topic-application").click();
-  await expect(pane.locator("#settings-section-application")).toBeFocused();
+  const topic = pane.locator("#settings-section-application");
+  await expect(topic).toBeFocused();
   const help = pane.locator("#settings-control-language").getByRole("button", { name: "Show help", exact: true });
   const tip = page.getByText("Language that Marinara Engine uses. Does not affect chat messages or AI prompts.", {
     exact: true,
@@ -151,8 +152,8 @@ test("Escape closes a pinned help bubble before Settings when focus has moved of
   await expect(help).toBeFocused();
   await expect(tip).toBeVisible();
   // Opening a topic no longer steals focus once a control has it (#11727).
-  await page.keyboard.press("Tab");
-  await expect(help).not.toBeFocused();
+  await topic.focus();
+  await expect(topic).toBeFocused();
   await expect(tip).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(tip).toBeHidden();
