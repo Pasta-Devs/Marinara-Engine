@@ -5,6 +5,7 @@
 // en.json under `onboarding.introduction`; a name in bold is the app's own label, filled in from the control's own key.
 import type { MariPose } from "./mari-work-animations";
 import {
+  FIRST_INTRODUCTION_CARD_ID,
   freshIntroduction,
   MAX_TRAIL,
   type IntroductionChoices,
@@ -246,7 +247,7 @@ function madeChat(snapshot: IntroductionSnapshot, state: IntroductionState): Int
 export const INTRODUCTION_CARDS: readonly IntroductionCard[] = [
   // What this is
   {
-    id: "what-is-it",
+    id: FIRST_INTRODUCTION_CARD_ID,
     section: "what",
     kind: "explain",
     textKey: "onboarding.introduction.cards.whatIsIt",

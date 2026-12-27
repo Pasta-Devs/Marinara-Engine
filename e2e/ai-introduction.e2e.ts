@@ -57,6 +57,11 @@ const settingsArrived = (page: Page) =>
 const savedIntroduction = (settings: { saved: string }) =>
   settings.saved ? (JSON.parse(settings.saved) as { aiIntroduction?: unknown }).aiIntroduction : undefined;
 
+async function openFromHome(page: Page, name: string | RegExp) {
+  if (page.viewportSize()!.width < 768) await page.locator('[data-tour="home-bookmarks"]').click();
+  await page.locator('[data-component="HomeBrowserHub"]').getByRole("button", { name }).first().click();
+}
+
 const skipTour = (page: Page) => page.locator(TOUR).getByRole("button", { name: "Skip Tutorial", exact: true }).click();
 
 async function finishTour(page: Page) {
@@ -316,18 +321,13 @@ test("an existing install can open the introduction from Home and is asked after
   await expect(page.locator('[data-tour="home-hub"]')).toBeVisible();
   await expect(question(page)).toHaveCount(0);
 
-  const phone = page.viewportSize()!.width < 768;
-  const openFromHome = async (name: string | RegExp) => {
-    if (phone) await page.locator('[data-tour="home-bookmarks"]').click();
-    await page.locator('[data-component="HomeBrowserHub"]').getByRole("button", { name }).first().click();
-  };
-  await openFromHome(/^(Replay )?Tutorial$/i);
+  await openFromHome(page, /^(Replay )?Tutorial$/i);
   await skipTour(page);
   await expect(page.locator(TOUR)).toHaveCount(0);
   await expect(page.locator('[data-tour="home-hub"]')).toBeVisible();
   await expect(question(page)).toHaveCount(0);
 
-  await openFromHome(ENTRY);
+  await openFromHome(page, ENTRY);
   await onCard(page, "what-is-it");
   await expect(question(page)).toHaveCount(0);
   await press(page, "Leave");
@@ -337,26 +337,43 @@ test("an existing install can open the introduction from Home and is asked after
   await page.getByRole("button", { name: "Don't go on with the introduction", exact: true }).click();
   await expect(page.getByRole("button", { name: GO_ON, exact: true })).toHaveCount(0);
 
-  await openFromHome(/^(Replay )?Tutorial$/i);
+  await openFromHome(page, /^(Replay )?Tutorial$/i);
   await finishTour(page);
   await expect(question(page)).toBeVisible();
   await question(page).getByRole("button", { name: "Yes (play through the introduction)", exact: true }).click();
   await onCard(page, "what-is-it");
 });
 
-test("declining the introduction after a replay keeps a saved place", async ({ page }) => {
-  test.slow();
-  const paused = { status: "left" as const, card: "anyone", trail: ["what-is-it"], choices: {}, made: {} };
-  const settings = await openApp(page, { aiIntroduction: paused });
-  await settingsArrived(page);
-  await finishTour(page);
-  await question(page).getByRole("button", { name: "No", exact: true }).click();
-  await expect.poll(() => savedIntroduction(settings)).toEqual(paused);
-  await page.getByRole("button", { name: GO_ON, exact: true }).click();
-  await onCard(page, "anyone");
-  await press(page, "Back");
-  await onCard(page, "what-is-it");
-});
+// Older saves have no card id when the person left on the first card.
+for (const savedCard of [null, "anyone"]) {
+  test(`declining the introduction after a replay keeps a saved place on ${savedCard ?? "the first card"}`, async ({
+    page,
+  }) => {
+    test.slow();
+    const paused = {
+      status: "left" as const,
+      card: savedCard,
+      trail: savedCard ? ["what-is-it"] : [],
+      choices: {},
+      made: {},
+    };
+    const settings = await openApp(page, { hasCompletedOnboarding: true, aiIntroduction: paused });
+    await settingsArrived(page);
+    const goOn = page.getByRole("button", { name: GO_ON, exact: true });
+    await expect(goOn).toBeVisible();
+    await openFromHome(page, /^(Replay )?Tutorial$/i);
+    await finishTour(page);
+    await question(page).getByRole("button", { name: "No", exact: true }).click();
+    const resumeAt = savedCard ?? "what-is-it";
+    await expect.poll(() => savedIntroduction(settings)).toEqual({ ...paused, card: resumeAt });
+    await goOn.click();
+    await onCard(page, resumeAt);
+    if (savedCard) {
+      await press(page, "Back");
+      await onCard(page, "what-is-it");
+    }
+  });
+}
 
 test("writing a character, no persona and the free connection end in a first chat with a hello", async ({
   page,

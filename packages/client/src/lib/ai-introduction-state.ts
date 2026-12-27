@@ -36,6 +36,8 @@ export interface IntroductionState {
   trail: string[];
 }
 
+export const FIRST_INTRODUCTION_CARD_ID = "what-is-it";
+
 /** More than the introduction has cards; going back and forth drops the oldest. */
 export const MAX_TRAIL = 60;
 

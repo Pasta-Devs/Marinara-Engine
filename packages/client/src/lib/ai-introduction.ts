@@ -1,6 +1,7 @@
 // Starting, leaving and feeding the introduction to AI roleplay (#11696) from the rest of the app
 import { useUIStore } from "../stores/ui.store";
 import {
+  FIRST_INTRODUCTION_CARD_ID,
   freshIntroduction,
   readIntroduction,
   withMadeInIntroduction,
@@ -13,7 +14,11 @@ export function askAboutIntroduction() {
   const state = readIntroduction(useUIStore.getState().aiIntroduction);
   if (state?.status === "new" || state?.status === "running") return;
   useUIStore.setState({
-    aiIntroduction: state?.status === "left" ? { ...state, status: "new" } : freshIntroduction("new"),
+    // Leaving on the first card can save a null id. Give it a place to resume so No keeps the Home reminder.
+    aiIntroduction:
+      state?.status === "left"
+        ? { ...state, status: "new", card: state.card ?? FIRST_INTRODUCTION_CARD_ID }
+        : freshIntroduction("new"),
   });
 }
 

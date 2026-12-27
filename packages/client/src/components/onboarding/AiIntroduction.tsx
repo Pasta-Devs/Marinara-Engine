@@ -510,7 +510,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
 
   useCardFocus(cardRef, targetRef, card.id, card.kind !== "action" && !control);
 
-  const leave = () => save({ ...state, card: card.id, status: "left" });
+  const leave = () => save({ ...state, status: "left" });
   const takeMeThere = () => {
     const found = findTarget(card, state, snapshot, cardRef.current);
     if (found?.outOfView) bringIntoView(found.element, view.stage.top);
