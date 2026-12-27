@@ -1,24 +1,23 @@
 // Game: Marinara's own items and gear (Classic Marinara)
 //
-// The weapons, armour, accessories and consumables a game on Marinara's own rules (no ruleset) is
-// equipped and stocked from, in every combat mode (Classic menu battles and Tactical boards), and the
-// loot, steal and shop tables that hand them out. Pure data and math: nothing here reads storage or
-// calls a model.
+// The weapons, armour, accessories and consumables of a game on Marinara's own rules (no ruleset), in
+// every combat mode, and the loot, steal and shop tables that hand them out. Pure data and math:
+// nothing here reads storage or calls a model.
 //
 //   - Six power tiers, one per five levels (T1 = levels 1-5 ... T6 = 26-30), shared with the
 //     bestiary: what a fight drops and a town sells follows the party's tier.
 //   - Gear stays inside the class lab's budget (TUNING.powerPerLevel 0.2: about +1 power a tier, +6
 //     at level 30), so equipping it does not move class balance. A tier's weapons trade might for
-//     hit, crit and weight around that budget, Fire Emblem style; armour adds about a tier's worth
-//     of Defense and Resistance between them.
+//     hit, crit and weight around that budget; armour adds about a tier's worth of Defense and
+//     Resistance between them.
 //   - Every item has a name in each setting family the Engine knows (fantasy, scifi, modern, wuxia,
-//     jazz_age, wasteland) and a neutral one; an item that does not belong in a setting is left
-//     out of it (`settings`, `excludeKits`). A game may rename anything in its own words.
-//   - Weapons follow the overhaul's rule that the equipped weapon decides the physical damage type;
-//     coatings and enchantments ride on top (`MARINARA_WEAPON_COATINGS`).
+//     jazz_age, wasteland) and a neutral one; an item that does not belong in a setting is left out
+//     of it (`settings`, `excludeKits`).
+//   - The equipped weapon decides the physical damage type; coatings and enchantments ride on top
+//     (`MARINARA_WEAPON_COATINGS`).
 //
-// Names are original: nothing is lifted from another game's item list (no borrowed material ladders,
-// potion grades or named weapons). Western take on traditional JRPG.
+// Names are original: take none from another game's item list (no borrowed material ladders, potion
+// grades or named weapons).
 
 import {
   MARINARA_DAMAGE_TYPES,

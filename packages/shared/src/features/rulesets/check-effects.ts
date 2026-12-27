@@ -186,7 +186,7 @@ export function rulesetCheckSources(
       sources.push({ ...at, name: rulesetConditionSaid(held) });
     }
     // Levels of one value that each add the same weapon dice on a critical are one line, their dice
-    // summed (Brutal Critical read four "one more weapon die" lines).
+    // summed.
     const folded = new Map<string, RulesetCheckSource>();
     for (const level of combat.levels ?? []) {
       const value =
@@ -215,8 +215,7 @@ export function rulesetCheckSources(
         folded.set(key, source);
         continue;
       }
-      // Levels that each add a plain number to the same rolls are one term, summed (laptop 0706 Party
-      // B: "Back from the dead (penalty)" read as three -1s on one death save).
+      // Levels that each add a plain number to the same rolls are one term, summed.
       const flats =
         plain &&
         !!level.modifiers?.length &&

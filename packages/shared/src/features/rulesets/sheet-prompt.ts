@@ -120,7 +120,7 @@ export function renderRulesetSheetBlock(
   // resolution kind: a pool ruleset's number is dice, not a bonus, and "+5" would read as one.
   const checkValue = (value: number) => formatRulesetCheckValue(definition, value);
   // Grouped under their section headings where the ruleset gives them some ("Physical: Strength 3;
-  // Mental: Wits 2"); a sheet with no sections reads exactly as it always has.
+  // Mental: Wits 2"); a sheet with no sections lists them plainly.
   const grouped = <T extends { section?: string }>(entries: T[], text: (entry: T) => string) =>
     rulesetSectionGroups(definition, entries)
       .map((group) => `${group.section ? `${group.section.label}: ` : ""}${group.entries.map(text).join(", ")}`)

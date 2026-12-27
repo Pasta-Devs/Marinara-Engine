@@ -1377,11 +1377,10 @@ export function rulesetItemBook(
       : undefined;
   };
   /** The ruleset's item a name's last words are, after a word or more in front of them that only say
-   *  what it is like: "Wooden Shield" is 5e's Shield (the Game Master gave a
-   *  "Wooden Shield", which was no item, so it stayed a plain one nobody could equip). The longest
-   *  such run that is exactly one item's own or other name finds it; a name two items have finds
-   *  neither. Only a name of plain words: one with a comma is a list, and a bracket or a "+1" says more
-   *  than a word in front does; and a number in front is a count ("2 Javelin"), not a word. */
+   *  what it is like: "Wooden Shield" is 5e's Shield. The longest such run that is exactly one item's
+   *  own or other name finds it; a name two items have finds neither. Only a name of plain words: one
+   *  with a comma is a list, and a bracket or a "+1" says more than a word in front does; and a number
+   *  in front is a count ("2 Javelin"), not a word. */
   const byLastWords = (name: string): RulesetItemBookEntry | undefined => {
     const words = name.trim().split(/\s+/u);
     if (words.length < 2 || !/^[\p{L}\p{N}' -]+$/u.test(name.trim())) return undefined;
@@ -1401,8 +1400,8 @@ export function rulesetItemBook(
     const key = gameInventoryNameKey(name);
     const made = inventedByName.get(key)?.at(-1);
     const coin = coinNamed(name);
-    // Or by its ref, catalog and id, which no name looks like (#8271: a buy of
-    // "equipment/rope-hempen-50-feet" refused as an unknown item). A bare id is still no name.
+    // Or by its ref, catalog and id, which no name looks like (#8271:
+    // "equipment/rope-hempen-50-feet"). A bare id is still no name.
     const ref = name.trim();
     return (
       byName.get(key) ??
@@ -1457,9 +1456,7 @@ export function rulesetItemBook(
     const text = rulesetInventedItemText(proposal);
     if (!text.name) return { refused: "unreadable" };
     const key = gameInventoryNameKey(text.name);
-    // Or by its words in another order or written another way (an
-    // invented "Arrow +1" with "+1 attacks" carried added 1 to every attack, the Rapier's too, where
-    // the ruleset's own Arrow (+1) rides only its own shots).
+    // Or by its words in another order or written another way.
     const own = byName.get(key) ?? byLoose.get(gameInventoryLooseNameKey(text.name)) ?? undefined;
     if (own)
       return { item: own.item, notes: [`${own.name} is already one of this ruleset's items, so that item is used.`] };
@@ -1709,10 +1706,9 @@ function promptSummary(summary: string): string {
 }
 
 /** An item's facts as one line for the Game Master: category, rarity and tags, then the stats the
- *  ruleset shows it, such as "Weapon, Common, Thrown; Damage 1d6, Reach close". An item with no rules
- *  of its own (no attack, use, toggle or effects) also carries its description, so the Game Master
- *  reads what it is instead of making it up (a family-named Arrow of Slaying
- *  became one for "wyverns"). */
+ *  ruleset shows it, such as "Weapon, Common, Thrown; Damage 1d6, Reach close". An item with no
+ *  rules of its own (no attack, use, toggle or effects) also carries its description, so the Game
+ *  Master reads what it is instead of making it up. */
 export function rulesetItemPromptFacts(facts: RulesetItemFacts, summary?: string): string {
   const kind = [facts.category, facts.rarity, ...facts.tags].filter(Boolean).join(", ");
   const stats = facts.stats
