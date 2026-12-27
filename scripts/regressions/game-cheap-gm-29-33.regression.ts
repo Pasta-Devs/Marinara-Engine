@@ -126,7 +126,7 @@ try {
       twice.outcomes.map((one) => one.ok),
       [true, true],
     );
-    assert.match(twice.outcomes[1]!.now!, /left to the Short rest, whose dice heal it/);
+    assert.match(twice.outcomes[1]!.now!, /not applied here, because the Short rest's dice already heal it/);
     assert.equal(pool(twice.live[sef], "hp"), 38, "healed by the dice alone");
     // One rest stands for one restore: a second still heals, and so does one with no rest's dice.
     const second = run(

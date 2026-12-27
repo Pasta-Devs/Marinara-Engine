@@ -73,7 +73,7 @@ export function withStandIn(
   if (!standIn) return { personaName: identity.personaName, personaCtx: identity.personaCtx };
   return {
     personaName: standIn,
-    personaCtx: `Name: ${standIn}\nThe player has no persona of their own: they direct the whole party, which ${standIn} leads.`,
+    personaCtx: `Name: ${standIn}\nThe player has no persona of their own: they control the whole party, and ${standIn} leads it.`,
   };
 }
 

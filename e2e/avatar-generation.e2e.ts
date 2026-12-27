@@ -402,7 +402,7 @@ test("An image connection that can't edit draws a new face with its blink and ta
     await expect(blink).toBeVisible({ timeout: 60_000 });
     await expect(talk).toBeVisible();
     await expect(panel.getByRole("img", { name: "New picture: neutral: New face" })).toBeVisible();
-    await expect(panel.getByText("can't edit pictures, so it drew a new face")).toBeVisible();
+    await expect(panel.getByText("can't edit pictures, so it generated a new face")).toBeVisible();
     await expect(panel.getByRole("status")).toHaveCount(0);
     expect(
       urls.filter((url) => url.endsWith("/images/generations")),

@@ -34,7 +34,7 @@ The client lives in `packages/client`. It talks to a Fastify API server (`packag
 - Sidebar (`[data-component="SidebarSlot"]` in `AppShell.tsx`): one slot on desktop. Inside its sliding wrapper (`SidebarSlotPanel`) are two stacked layers. `ChatSidebarPanel` renders `components/layout/ChatSidebar.tsx`, the chat list with folders and the mode tabs (Conversation, Roleplay, Game). It is always mounted on desktop, because unread counts and notification bubbles load from it. `RightPanelDesktop` renders `components/layout/RightPanel.tsx` and mounts the first time a panel opens. The hidden layer is `invisible`, `inert` and `aria-hidden`. Swapping between Chats and a panel is instant, and opening or closing the sidebar slides.
 - Width: one separator on the sidebar's inner edge (aria-label "Resize sidebar") sets the shared width, from `SHARED_SIDEBAR_WIDTH_MIN` (280) to `SHARED_SIDEBAR_WIDTH_MAX` (480). Read it with `selectSharedSidebarWidth`; the store keeps `sidebarWidth` and `rightPanelWidth` equal.
 - Side: with `sidebarSide: "left"` the slot gets CSS `order: -1`. It keeps its place in the React tree, so changing sides never remounts a panel. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, the docked Tracker Panel offset and modeless `Modal` insets follow the side.
-- Phones and tablets: when `isMobileShellViewport()` is true (`MOBILE_SHELL_MEDIA_QUERY`, or a window too narrow for the docked layout), the sidebar is a full-screen sheet from the right, rendered as `ChatSidebarPanel` or `RightPanelMobile`. There `sidebarSide` only mirrors the top bar.
+- Phones and tablets: when `isMobileShellViewport()` is true (`MOBILE_SHELL_MEDIA_QUERY`, or a window too narrow for the docked layout), the sidebar is a full-screen sheet from the right, rendered as `ChatSidebarPanel` or `RightPanelMobile`. There `sidebarSide` only affects the top bar, which it mirrors.
 - Center pane: either the active chat surface or a full editor (character, lorebook, preset, and so on). Only one shows at a time. Editors replace the chat area.
 - Panels (`components/layout/RightPanel.tsx`): routes `rightPanel` to a panel component and keeps visited panels mounted. See [Panel system](#panel-system-componentspanels).
 - Top bar (`components/layout/TopBar.tsx`): Home and the chat info on one side. On the sidebar's side, `[data-tour="panel-buttons"]` holds the Chats button (`[data-tour="sidebar-toggle"]`) first, then one button for each panel. With `sidebarSide: "left"` the bar mirrors on every device (`flex-row-reverse`): the panel buttons, or **More** and its menu, sit on the left and Home at the far right. Chats stays with the panel buttons on every device, and on an upright phone Chats and the panel buttons move into the **More** menu. Home has no tab in the Home browser's tab strip: the top bar's Home button returns to Home's main page from any tab, and the strip's pasta logo is moved to sit centred under it.
@@ -381,7 +381,7 @@ Use these before you write a control or helper of your own: a private copy misse
 | A media query in a component | `useMatchMedia`, with a named query such as `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
 | Reading a picked or dropped file | `readBlobAsDataUrl` | `lib/read-file.ts` |
 
-A delete asks first with `showConfirmDialog({ ..., tone: "destructive" })`, never the browser's `confirm()`.
+Before deleting, ask for confirmation with `showConfirmDialog({ ..., tone: "destructive" })`, never the browser's `confirm()`.
 
 ## API client (`lib/api-client.ts`)
 
@@ -625,7 +625,7 @@ The app is a Progressive Web App:
 
 - Manifest: `public/manifest.json` with the "Marinara Engine" app name, standalone display mode, and dark theme.
 - Icons: a 64px favicon, 192px and 512px maskable icons, and a splash logo.
-- Service worker: `public/sw.js`, written by hand and registered in `main.tsx`. It shows message notifications where a page may not (Android Chrome, an installed app on iPhone) and opens the app when one is clicked. It keeps no files and has no `fetch` handler. A new version of it takes over without asking, and removes the caches of the Workbox worker that versions up to 2.5.4 had at the same address.
+- Service worker: `public/sw.js`, written by hand and registered in `main.tsx`. It shows message notifications where a page may not (Android Chrome, an installed app on iPhone) and opens the app when one is clicked. It caches no files and has no `fetch` handler. A new version of it takes over without asking, and removes the caches of the Workbox worker that versions up to 2.5.4 had at the same address.
 - Caching: the browser's own cache, which follows the headers in the server's `platform/client-static-config.ts`. Files under `assets/` carry a fingerprint in their name and Professor Mari's sprite packs a version in their address, so both stay for a year. Other pictures stay for a day: a replaced one shows within a day of an update. The browser asks for `index.html` every time.
 - Where there is no worker: the phone apps leave the file out, the client does not register it on the Vite dev server, and the desktop app's window has no service workers (`desktop/preload.cjs`).
 - Keep-alive: `lib/keep-alive.ts` uses the Web Locks API plus BroadcastChannel pings to keep the tab from sleeping.

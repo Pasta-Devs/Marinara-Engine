@@ -574,7 +574,7 @@ try {
       // An item with no rules of its own carries its description too.
       /PLAYER INVENTORY \(Body 0 of 1, Hands 0 of 2; no coins\): Road rations ×10 \[Provisions, Common; Bulk 1; costs 5 bits; A day of hard bread and harder cheese\.\]; Arrows ×4; Lamp; Arrows ×2 \[Ammunition, Common, Arrow; Bulk 1; costs 1 marks; Goose-feathered and iron-tipped, twenty to a quiver\.\]/,
     );
-    assert.match(prompt, /an item named exactly as one of them becomes that item/);
+    assert.match(prompt, /an item named exactly like one of them becomes that item/);
     // A ruleset with coins says an empty purse through the route, the bag empty or holding only items
     // of the player's own naming (no ruleset item to load the book for).
     const broke = await rulesetGame("local/ember-roads");
@@ -791,9 +791,9 @@ try {
     const block = text.slice(at, text.indexOf("\n\n", at));
     assert.match(
       block,
-      /- Ada \(load 12 of 6, most 12, encumbered; Body 1 of 1, Hands 2 of 2; no coins\): Leather coat \(1 worn\) \[[^\]]*\]; Arrows ×5 \[[^\]]*\]; Hunting bow ×2 \(1 worn\)/,
+      /- Ada \(load 12 of 6, maximum 12, encumbered; Body 1 of 1, Hands 2 of 2; no coins\): Leather coat \(1 worn\) \[[^\]]*\]; Arrows ×5 \[[^\]]*\]; Hunting bow ×2 \(1 worn\)/,
     );
-    assert.match(block, /- Bram \(load 12 of 9, most 12, encumbered; Body 0 of 1, Hands 0 of 2; no coins\): /);
+    assert.match(block, /- Bram \(load 12 of 9, maximum 12, encumbered; Body 0 of 1, Hands 0 of 2; no coins\): /);
     // Through the route too: with money in the game an empty purse is said, and so is anyone left out.
     assert.match(block, /\nParty members not listed carry nothing, coins included\.(\n|$)/);
     // And each sheet reads what its character wears (#6826): Guard is 6 + Wits, and Ada's coat adds 1.
@@ -815,7 +815,7 @@ try {
       // derived value, with nobody ticking a track.
       /\[skill_check: skill="Sneak" dc="8" rolls="\d+\|\d+"[^\]]* effects="-2" from="Bulk carried 10; Leather coat"\]/,
     );
-    assert.match(text, /an add with who left out goes to whoever can carry it/);
+    assert.match(text, /an add with who left out goes to someone who can carry it/);
     // A check the ruleset rolled with its own dice is saved as it rolled it: Bram's Scrap with his
     // Brawn of 3 and his name, never rolled a second time as if nobody's sheet were read.
     reply = `Bram heaves the cart free. [skill_check: skill="Scrap" dc="8" who="Bram"]`;
@@ -915,7 +915,7 @@ try {
     );
     assert.match(
       told.content,
-      /\[inventory: action="add" item="Mourning Edge" count="1" result="ok" now="1" note="Guard is 3 instead of 4, the most at Storied\."\]/,
+      /\[inventory: action="add" item="Mourning Edge" count="1" result="ok" now="1" note="Guard is 3 instead of 4, the maximum at Storied\."\]/,
     );
     const kept = await metaOf(made.id);
     assert.deepEqual(kept.gameInventedItems, [
@@ -937,7 +937,7 @@ try {
             range: { normal: 10, long: 20 },
           },
         },
-        notes: ["Guard is 3 instead of 4, the most at Storied."],
+        notes: ["Guard is 3 instead of 4, the maximum at Storied."],
       },
     ]);
     assert.deepEqual(
@@ -990,10 +990,10 @@ try {
       .map((message) => message.content)
       .join("\n");
     assert.match(prompt, /PLAYER INVENTORY \([^)]*\): Mourning Edge \[Weapon, Uncommon; Damage 2d6\]/);
-    assert.match(prompt, /invent one of its items in the add/);
+    assert.match(prompt, /invent a new ruleset item inside the add tag/);
     assert.match(
       prompt,
-      /The most at each rarity: common guard 1, worn or carried bonus 1; uncommon guard 2, worn or carried bonus 1; storied guard 3, worn or carried bonus 2\./,
+      /Maximum for each rarity: common guard 1, worn or carried bonus 1; uncommon guard 2, worn or carried bonus 1; storied guard 3, worn or carried bonus 2\./,
     );
 
     // A new session keeps the invented items still held and drops the ones nobody holds.
@@ -1146,7 +1146,7 @@ try {
         .at(-1)!
         .map((message) => message.content)
         .join("\n"),
-      /This ruleset has no untyped items: an add must name one of its items or invent one of its items as below/,
+      /This ruleset has no untyped items: an add must name one of its items or invent a new ruleset item as described below/,
     );
 
     // A new session brings back a plain item only the detailed inventory still names: the switch is

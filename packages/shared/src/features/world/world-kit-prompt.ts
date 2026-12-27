@@ -27,7 +27,7 @@ export function worldKitPromptText(kit: WorldKit): string {
   );
   const lines = [
     `<world>`,
-    `The kind of setting: ${kit.label}. Use its own words for places, groups, travel and time:`,
+    `The kind of setting: ${kit.label}. Use the setting's own words for places, groups, travel and time:`,
     `- Places, outermost first: ${words(kit.layers)}. A ${settlements.label} is, from smallest: ${words(kit.sizes)}.`,
     `- Groups: ${words(kit.groupKinds)}.`,
     ...(kit.placeTags.length ? [`- What a place may be known for: ${words(kit.placeTags)}.`] : []),

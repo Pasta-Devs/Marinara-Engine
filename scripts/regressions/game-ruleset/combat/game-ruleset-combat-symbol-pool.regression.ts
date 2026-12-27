@@ -648,7 +648,7 @@ try {
     assert.equal(rulesetCombatEventLine(cut!, names, t), "Ada spends 2 Advantage: Cut deeper.");
     assert.equal(
       rulesetCombatEventLine(rally!, names, t),
-      "Ada spends 1 Advantage: Rally. Bo throws 1 die more as boost on their next roll.",
+      "Ada spends 1 Advantage: Rally. Bo's next roll gets 1 die of boost.",
     );
     assert.equal(
       rulesetCombatEventLine(firstOf(second.events, "attack"), names, t),

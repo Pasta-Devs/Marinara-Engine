@@ -631,7 +631,7 @@ export function marinaraBoardTurn(
   // Bound to a provoker or challenger it can't strike, from here or with any ranged blow: it closes in
   // as far as it can and defends.
   if (picked.type === "defend" && bound) {
-    const text = `AI: ${tu.name} is drawn to ${bound.name} but can't strike it yet: it closes in and defends.`;
+    const text = `AI: ${tu.name} has to attack ${bound.name} but can't reach them yet, so it moves closer and defends.`;
     const m = s.marinara!;
     m.aiReasons = [...(m.aiReasons ?? []), { unitId: tu.id, round: s.round, text }].slice(-MARINARA_AI_REASONS_KEPT);
     log(s, text, MARINARA_REASONING_KIND, tu.id, "ai");
@@ -655,7 +655,7 @@ export function marinaraBoardTurn(
   if (picked.type === "defend" && !braces && foes.length) {
     const wait = { type: "wait" as const, unitId: tu.id, ...where };
     if (!validateTacticalUnitAction(t, tu, wait)) {
-      const text = `AI: ${tu.name} ${to ? "advances" : "holds"}: nothing to strike or brace against from here.`;
+      const text = `AI: ${tu.name} ${to ? "moves forward" : "stays put"}: there is nothing in range to attack or defend against.`;
       const m = s.marinara!;
       m.aiReasons = [...(m.aiReasons ?? []), { unitId: tu.id, round: s.round, text }].slice(-MARINARA_AI_REASONS_KEPT);
       log(s, text, MARINARA_REASONING_KIND, tu.id, "ai");
@@ -681,7 +681,7 @@ export function marinaraBoardTurn(
   if (!action || problem) {
     log(
       s,
-      `AI: ${tu.name} takes the board AI's own move (its Marinara pick didn't fit the board).`,
+      `AI: ${tu.name} uses the tactical AI's move instead (its Marinara choice was not possible on the board).`,
       MARINARA_REASONING_KIND,
       tu.id,
       "ai",
@@ -999,7 +999,7 @@ export function createCombatDirector(input: {
     // Deep Well) have no moment of their own in the log (testers never saw them work).
     for (const fighter of s.marinara.fighters.filter((one) => one.side === "party")) {
       const passives = fighter.skills.filter((one) => one.kind === "passive").map((one) => one.label);
-      if (passives.length) log(s, `${fighter.name}'s passives in play: ${passives.join(", ")}.`, "status", fighter.id);
+      if (passives.length) log(s, `${fighter.name}'s active passives: ${passives.join(", ")}.`, "status", fighter.id);
     }
     // Tamed companions say what they lend, as the fight starts (the bonus went unseen).
     for (const fighter of s.marinara.fighters) {
@@ -1009,7 +1009,7 @@ export function createCombatDirector(input: {
       const pct = (share: number) => Math.round(share * 100);
       log(
         s,
-        `${fighter.name}'s ${beast.name} lends +${pct(beast.lends)}% ${stat}${beast.bond ? ` (Bond: the rest of the party +${pct(beast.bond)}%)` : ""}.`,
+        `${fighter.name}'s ${beast.name} gives +${pct(beast.lends)}% ${stat}${beast.bond ? ` (Bond: the rest of the party +${pct(beast.bond)}%)` : ""}.`,
         "status",
         fighter.id,
       );
@@ -1774,23 +1774,23 @@ function suggestChoices(s: CombatDirectorState, u: Unit): void {
 function combatSuggestionReason(parts: CombatAiScoreParts, target?: string, skill?: string): string {
   const said: Record<keyof CombatAiScoreParts, string> = {
     damage: `damage${target ? ` to ${target}` : ""}`,
-    finish: `likely takes ${target ?? "its target"} out of the fight`,
+    finish: `will likely take ${target ?? "its target"} out of the fight`,
     healing: `heals ${target ?? "a friend"}`,
     support: `helps ${target ?? "its side"}`,
-    setup: `weakens ${target ?? "the other side"} for what comes next`,
+    setup: `weakens ${target ?? "the other side"} to set up later attacks`,
     risk: "puts itself in danger",
-    cost: `spends ${skill ? `what ${skill} costs` : "a limited resource"}`,
-    protection: "stands up for a friend under attack",
+    cost: `spends ${skill ? `the cost of ${skill}` : "a limited resource"}`,
+    protection: "defends an ally who is under attack",
     coordination: `joins its side's attack${target ? ` on ${target}` : ""}`,
-    focus: `${target ?? "its target"} is the one it most wants down`,
-    prevented: `keeps ${target ?? "a foe"} from striking its side`,
+    focus: `it most wants to defeat ${target ?? "its target"}`,
+    prevented: `stops ${target ?? "an enemy"} from attacking its side`,
   };
   const reasons = (Object.entries(parts) as Array<[keyof CombatAiScoreParts, number]>)
     .filter(([, part]) => Math.abs(part) >= 0.05)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .slice(0, 3)
     .map(([key]) => said[key]);
-  return reasons.length ? reasons.join("; ") : "holds its ground for a better moment";
+  return reasons.length ? reasons.join("; ") : "waits for a better moment";
 }
 
 function legendaryTasks(s: CombatDirectorState, trigger: Unit, kind: "anticipation" | "legendary"): Task[] {
@@ -2364,7 +2364,7 @@ export function advanceCombatDirector(s: CombatDirectorState) {
         if (s.marinara && s.round > MARINARA_ROUND_LIMIT && !s.outcome) {
           s.stalled = true;
           s.outcome = "flee";
-          log(s, "Neither side can break the other; the fight breaks off.", "stalled");
+          log(s, "Neither side can defeat the other, so the fight ends.", "stalled");
           sync(s);
           continue;
         }
@@ -2387,7 +2387,7 @@ export function advanceCombatDirector(s: CombatDirectorState) {
         if (s.round > MARINARA_ROUND_LIMIT) {
           s.stalled = true;
           s.outcome = "flee";
-          log(s, "Neither side can break the other; the fight breaks off.", "stalled");
+          log(s, "Neither side can defeat the other, so the fight ends.", "stalled");
           sync(s);
           continue;
         }
@@ -2613,7 +2613,7 @@ export function commandCombatDirector(s: CombatDirectorState, command: DirectedC
     const fighter = s.marinara ? marinaraFighter(s.marinara, command.unitId) : undefined;
     if (!u || side(u) !== "party" || !fighter || fighter.hp <= 0)
       throw new Error("Only a Marksman of the party loads ammunition.");
-    if (!marinaraLoadAmmo(fighter, command.ammo)) throw new Error("The party owns no such ammunition.");
+    if (!marinaraLoadAmmo(fighter, command.ammo)) throw new Error("The party does not have that ammunition.");
     log(s, `${u.name} loads ${command.ammo} ammunition.`, "marinara:ammo", u.id, source);
     sync(s);
     return;
@@ -2625,11 +2625,11 @@ export function commandCombatDirector(s: CombatDirectorState, command: DirectedC
     if (!u || side(u) !== "party" || !fighter || fighter.hp <= 0 || !marinaraCanChannel(fighter))
       throw new Error("Only a Channeler of the party channels an element.");
     if (!marinaraChannelElement(fighter, command.element))
-      throw new Error("They already channeled this turn, or that is not an element.");
+      throw new Error("This character already channeled this turn, or that is not a valid element.");
     log(
       s,
       command.element === "arcane"
-        ? `${u.name} unchannels, back to raw magic.`
+        ? `${u.name} stops channeling and returns to raw magic.`
         : `${u.name} channels ${command.element}.`,
       "marinara:channel",
       u.id,
@@ -2646,14 +2646,15 @@ export function commandCombatDirector(s: CombatDirectorState, command: DirectedC
         : command.type === "fallback" || command.type === "continue"
           ? "spare"
           : undefined;
-    if (!choice) throw new Error("Decide first whether to spare the foes who yielded.");
+    if (!choice) throw new Error("First decide whether to spare the enemies who surrendered.");
     resolveMercy(s, choice);
     return;
   }
-  if (command.type === "mercy") throw new Error("No foe is waiting on mercy.");
-  if (command.type === "controlCompanions") throw new Error("Only a ruleset fight hands over every companion at once.");
+  if (command.type === "mercy") throw new Error("No enemy is waiting for you to decide whether to spare them.");
+  if (command.type === "controlCompanions")
+    throw new Error("Only ruleset fights can hand over every companion at once.");
   if (command.type === "draw" || command.type === "ammo")
-    throw new Error("Only a ruleset fight takes things in hand or picks ammunition.");
+    throw new Error("Only ruleset fights let you hold items or choose ammunition.");
   if (command.type === "control") {
     const u = get(s, command.unitId);
     if (!u || side(u) !== "party" || s.window || s.actorId === u.id)
@@ -2671,10 +2672,10 @@ export function commandCombatDirector(s: CombatDirectorState, command: DirectedC
   }
   if (command.type === "orders") {
     const u = get(s, command.unitId);
-    if (!u || side(u) !== "party") throw new Error("Only a companion takes orders.");
+    if (!u || side(u) !== "party") throw new Error("Only companions can be given orders.");
     const charge = command.orders?.protectId ? get(s, command.orders.protectId) : undefined;
     if (command.orders?.protectId && (!charge || side(charge) !== "party" || charge.id === u.id))
-      throw new Error("A companion protects somebody else of the party.");
+      throw new Error("A companion can only protect another party member.");
     if (command.orders) u.orders = command.orders;
     else delete u.orders;
     sync(s);

@@ -54,7 +54,7 @@ export function changeMarinaraProgression(
     // The player picks the primary tree. Once they have grown in it, it stays.
     const fresh = !next || (next.level === 1 && next.xp === 0 && Object.keys(next.classLevels).length === 1);
     if (!fresh) {
-      return refuse("Their main tree is set once they have gained experience in it.");
+      return refuse("You cannot change a party member's main tree after they have gained experience in it.");
     }
     if (!next || next.primary !== input.primary) {
       const card = cards[index]!;
@@ -81,7 +81,7 @@ export function changeMarinaraProgression(
   }
   if (!next) {
     return refuse(
-      "This party member has no MRPG class yet. Pick their main tree, or they get one on their first fight.",
+      "This party member has no MRPG class yet. Pick their main tree, or they will get one in their first fight.",
     );
   }
   if (input.row !== undefined) {
@@ -93,7 +93,7 @@ export function changeMarinaraProgression(
   }
   if (input.activeCompanion || input.releaseCompanion) {
     if (current.gameActiveState === "combat") {
-      return refuse("Companions are swapped outside battle.");
+      return refuse("You can only swap companions outside battle.");
     }
     try {
       if (input.releaseCompanion) next = marinaraReleaseCompanion(next, input.releaseCompanion);

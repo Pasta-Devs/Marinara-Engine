@@ -30,18 +30,18 @@ export async function cleanImageTilePack(pack: ImageTilePack): Promise<CleanedTi
       const options = { limitInputPixels: TILE_PACK_IMAGE_SHEET_PX * TILE_PACK_IMAGE_SHEET_PX, failOn: "error" };
       const meta = await sharp(input, options).metadata();
       if (meta.format !== "png" || meta.width !== sheet.width || meta.height !== sheet.height) {
-        return { ok: false, issue: `The sheet "${sheet.id}" is not the PNG it says it is.` };
+        return { ok: false, issue: `The sheet "${sheet.id}" is not a valid PNG.` };
       }
       const output = await sharp(input, options).ensureAlpha().png({ compressionLevel: 9 }).toBuffer();
       sheets.push({ ...sheet, png: `${PNG_DATA_URL}${bytesToBase64(output)}` });
     } catch {
-      return { ok: false, issue: `The sheet "${sheet.id}" does not decode.` };
+      return { ok: false, issue: `The sheet "${sheet.id}" could not be decoded.` };
     }
   }
   const cleaned = { ...pack, sheets };
   // Written again, a sheet can come out larger than it went in.
   if (sheets.reduce((sum, sheet) => sum + sheet.png.length, 0) > TILE_PACK_IMAGE_MAX_BYTES) {
-    return { ok: false, issue: "The sheets come out larger than a tile pack can be; make them smaller." };
+    return { ok: false, issue: "The sheets are larger than a tile pack can be. Make them smaller." };
   }
   return { ok: true, pack: cleaned };
 }

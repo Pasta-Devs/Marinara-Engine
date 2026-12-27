@@ -1371,7 +1371,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
         rejectGenerationOutput(reply, 422, {
           error: isLengthFinishReason(setupFinishReason)
             ? "World generation response was cut off before the setup JSON completed. Increase this connection's max output tokens or use a model with a larger output limit, then try again."
-            : "World generation stopped before the setup JSON completed: the model's reply ended mid-way, without saying it was finished, as when a provider or proxy cuts a long reply off. Try again, or use a lower reasoning effort or a different model.",
+            : "World generation stopped before the setup JSON completed: the model's reply ended mid-way, without saying it was finished. This can happen when a provider or proxy cuts off a long reply. Try again, or use a lower reasoning effort or a different model.",
           rawResponse: responseText,
           finishReason: setupFinishReason ?? null,
         });

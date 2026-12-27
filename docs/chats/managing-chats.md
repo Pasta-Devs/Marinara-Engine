@@ -2,7 +2,7 @@
 
 The **Chats** panel holds every chat you have. Use it to start, find, sort, organize and delete chats. To open it, click **Chats** in the top bar. If you do not see it, open **More** first.
 
-On a computer, **Chats** opens in the sidebar, the same place as **Characters** and the other panels. Only one shows at a time: opening a panel replaces **Chats**, and clicking **Chats** brings it back. The sidebar is on the right unless you set **Sidebar side** to **Left** (see [Appearance Settings](../appearance/appearance-settings.md#other-app-style-controls)). On a phone or tablet, it opens as a full-screen sheet.
+On a computer, **Chats** opens in the sidebar, the same place as **Characters** and the other panels. Only one panel shows at a time: opening a panel replaces **Chats**, and clicking **Chats** brings it back. The sidebar is on the right unless you set **Sidebar side** to **Left** (see [Appearance Settings](../appearance/appearance-settings.md#other-app-style-controls)). On a phone or tablet, it opens as a full-screen sheet.
 
 On a computer, **Chats** can also float in its own window beside the chat, so it stays open while a panel uses the sidebar: click **Float Chats** in its header, or drag the header out. A chat you pick in the window opens behind it, and the window stays open. See [Float a panel beside your work](windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
@@ -115,13 +115,13 @@ This panel cannot add tags to a chat.
 
 ### Applying a profile to several chats
 
-On the Conversation and Roleplay tabs, **Profile** applies a [settings profile](settings-profiles.md) to every selected chat. Pick **Default** to put them back on the default settings, which turns autonomous messages off. Cross-chat awareness is on by default, so Default leaves it on. To turn both off in many chats at once, save a profile with both off and apply that one.
+On the Conversation and Roleplay tabs, **Profile** applies a [settings profile](settings-profiles.md) to every selected chat. Pick **Default** to put them back on the default settings, which turns autonomous messages off. Cross-chat awareness is on by default, so applying **Default** leaves it on. To turn both off in many chats at once, save a profile with both off and apply that one.
 
 1. Select the chats, then click **Profile**.
 2. Pick a profile from the list.
 3. Confirm in the dialog.
 
-The chats take the profile's settings and follow the profile from then on. Their messages, characters, Model, prompt preset and persona stay as they are. To switch the Model, prompt preset and persona to the profile's as well, tick **Also switch their Model, prompt preset and persona to the profile's** before you confirm. The profile's lorebooks are added to each chat.
+The chats take the profile's settings and use that profile from then on. Their messages, characters, Model, prompt preset and persona stay as they are. To switch the Model, prompt preset and persona to the profile's as well, tick **Also switch their Model, prompt preset and persona to the profile's** before you confirm. The profile's lorebooks are added to each chat.
 
 If a chat can't be changed, it stays selected and a message says how many chats were changed, so you can try again.
 

@@ -108,7 +108,7 @@ assert.deepEqual(
 assert.ok(
   second.tells.some(
     (tell) =>
-      tell.startsWith("Noonfield's light has told on the party: 2 times more") &&
+      tell.startsWith("Noonfield's light has affected the party 2 more times") &&
       tell.includes("darkness would be a mercy"),
   ),
   second.tells.join("\n"),

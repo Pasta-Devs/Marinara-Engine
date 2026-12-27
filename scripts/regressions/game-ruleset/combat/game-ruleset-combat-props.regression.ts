@@ -437,7 +437,7 @@ try {
     const width = map.rows[0]!.length;
     assert.deepEqual(
       worldBattlefieldIssues({ ...map, props: [{ id: "p1", label: "Jar", cells: [{ x: width, y: 0 }], health: 1 }] }),
-      ["Jar stands off the board"],
+      ["Jar is outside the board"],
     );
     assert.deepEqual(
       worldBattlefieldIssues({
@@ -447,7 +447,7 @@ try {
           { id: "p1", label: "Lid", cells: [{ x: 2, y: 0 }], health: 1 },
         ],
       }),
-      ["Two props are numbered p1"],
+      ["Two props have the id p1"],
     );
   }
   const game: GameWorld = { ...bare, edits: { battlefields: [map] } as GameWorld["edits"] };

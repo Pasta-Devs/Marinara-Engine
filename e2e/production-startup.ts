@@ -36,7 +36,7 @@ test("a screen first opened while the server is down waits for it on Marinara's 
   await clickTopbarPanel(page, "settings");
 
   await expect(page.getByRole("heading", { name: "The Marinara server can't be reached.", exact: true })).toBeVisible();
-  await expect(page.getByText("Marinara comes back by itself once the server answers again.")).toBeVisible();
+  await expect(page.getByText("Marinara reconnects automatically once the server responds.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Reload", exact: true })).toBeVisible();
   await expect(page.locator("pre")).toHaveCount(0);
   await page.waitForRequest("**/api/health");

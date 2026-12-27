@@ -54,7 +54,7 @@ export function marinaraLegacyUpgradeBlock(meta: Record<string, unknown>): strin
   const setup = (meta.gameSetupConfig ?? null) as { marinaraClasses?: unknown } | null;
   if (!setup) return "This game has no setup to upgrade.";
   if (setup.marinaraClasses === true) return "This game already uses MRPG classes.";
-  if (meta.gameRuleset) return "A game played with a ruleset keeps its ruleset's sheets.";
+  if (meta.gameRuleset) return "A game that uses a ruleset keeps the ruleset's character sheets.";
   // A fight already under way was set up with Legacy sheets, and classes change only outside battle.
   if (meta.gameActiveState === "combat") return "Finish the fight first: the party upgrades outside battle.";
   if (partyCards(meta).length === 0) return "This game has no party sheets to upgrade yet.";
@@ -73,10 +73,10 @@ export function marinaraLegacyTemperamentPrompt(
 ): { system: string; user: string } {
   const list = COMBAT_PARTY_TEMPERAMENTS.join("|");
   const system = [
-    `You read how each character goes about a fight, from who they are in their Description and personality, never from their class alone.`,
+    `You judge how each character behaves in a fight, based on their Description and personality, never on their class alone.`,
     `Give each one temperament, exactly one of: ${list}.`,
-    `- reckless: charges in; cautious: guards themselves first; opportunistic: goes for the weak and exposed; protective: shields others; supportive: heals and helps before striking; disciplined: steady, keeps formation; cowardly: avoids danger and flees when hurt; patient: waits for the right moment; methodical: plans, picks the best option; coordinated: fights as a team.`,
-    `- arrogant only for the proud who think a fight beneath them until it hurts; cruel only for the sadistic who relish suffering; honourable only for those who fight fair and spare the beaten.`,
+    `- reckless: charges in; cautious: guards themselves first; opportunistic: targets weak and exposed enemies; protective: shields others; supportive: heals and helps before striking; disciplined: steady, keeps formation; cowardly: avoids danger and flees when hurt; patient: waits for the right moment; methodical: plans, picks the best option; coordinated: fights as a team.`,
+    `- arrogant only for proud characters who do not take a fight seriously until they get hurt; cruel only for the sadistic who relish suffering; honourable only for those who fight fair and spare defeated enemies.`,
     `- Do not mistake negated traits for positive evidence. The values are protocol enums: never translate them.`,
     `Return ONLY a JSON object mapping each name exactly as given to its temperament.`,
   ].join("\n");

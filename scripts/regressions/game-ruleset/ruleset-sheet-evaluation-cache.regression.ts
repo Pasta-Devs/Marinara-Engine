@@ -60,7 +60,7 @@ const tier = definition.combat!.threat!.tiers.find((entry) => entry.id === "cr_2
 const held = withRulesetSheetEvaluationCache(() => holdRulesetSheetHealth(definition, build, tier));
 assert.equal(held.sheet.fields.hp_max, 67);
 assert.equal(build.fields.hp_max, 200, "the proposed sheet is not written to");
-assert.match(held.adjusted.join("\n"), /Health 200 was pulled into the 27 to 67 of CR 2 .*, and is now 67\./);
+assert.match(held.adjusted.join("\n"), /Health 200 was adjusted to fit CR 2's range of 27 to 67 .*, and is now 67\./);
 
 // (d) A nested scope shares the outer one and leaves it open.
 withRulesetSheetEvaluationCache(() => {

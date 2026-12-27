@@ -244,7 +244,7 @@ try {
     const pending = (await meta()).gameTownVisit;
     await turn("Smoke and hammering.");
     assert.match(prompts.join("\n"), new RegExp(`In ${city.name}, the party has walked to`, "u"));
-    assert.match(prompts.join("\n"), /That time is counted already/);
+    assert.match(prompts.join("\n"), /Engine has already counted that time/);
     assert.equal((await meta()).gameTownVisit, null, "told, no longer pending");
     const saved = (await chats.listMessages(chatId)).filter((m: any) => m.role === "assistant").at(-1)!;
     assert.equal(JSON.parse(saved.extra as string).worldTownVisit.id, pending.id, "kept with the reply");

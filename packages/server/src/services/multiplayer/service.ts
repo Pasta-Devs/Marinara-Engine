@@ -611,6 +611,7 @@ export class MultiplayerService {
     host: Host,
     participantId: string,
     audience: "host" | "legacy" | "guest",
+    turnNotices = true,
   ): Promise<MultiplayerSnapshot> {
     const forLocalHost = audience === "host";
     this.live(host);
@@ -669,7 +670,7 @@ export class MultiplayerService {
         fight = projectMultiplayerFight(shown.anchor, shown.view, audience === "legacy");
       this.live(host);
     }
-    if (chat.id !== host.chatId) return this.snapshot(host, participantId, audience);
+    if (chat.id !== host.chatId) return this.snapshot(host, participantId, audience, turnNotices);
     try {
       return projectRoomSnapshot({
         room:
@@ -685,6 +686,7 @@ export class MultiplayerService {
         scene: host.scene,
         forLocalHost,
         legacy: audience === "legacy",
+        turnNotices,
       });
     } catch (error) {
       if (error instanceof MultiplayerSnapshotTooLargeError) throw new MultiplayerError("snapshot-too-large");
@@ -724,14 +726,19 @@ export class MultiplayerService {
           : null,
     };
   }
-  private async sessionState(host: Host, session: Session, legacy: boolean): Promise<MultiplayerGuestState> {
+  private async sessionState(
+    host: Host,
+    session: Session,
+    legacy: boolean,
+    turnNotices = false,
+  ): Promise<MultiplayerGuestState> {
     this.live(host);
     if (session.expiresAt <= Date.now() || session.status === "revoked")
       return { phase: "ended", snapshot: null, error: "revoked" };
     if (session.status === "declined")
       return { phase: "ended", snapshot: null, error: session.declinedFor ?? "declined" };
     if (session.status === "pending") return { phase: "awaiting-approval", snapshot: null, error: null };
-    const snapshot = await this.snapshot(host, session.participant.id, legacy ? "legacy" : "guest");
+    const snapshot = await this.snapshot(host, session.participant.id, legacy ? "legacy" : "guest", turnNotices);
     this.live(host);
     // A concurrent Kick/Leave must win over asynchronous storage/projection reads.
     if ((session.status as Session["status"]) !== "approved" || session.expiresAt <= Date.now())
@@ -838,7 +845,11 @@ export class MultiplayerService {
               if (context.signal.aborted || host.abort.signal.aborted) done();
             });
           if (context.signal.aborted) throw new MultiplayerError("disconnected");
-          return { version: 1, type: "state", state: await this.sessionState(host, session, context.legacy) };
+          return {
+            version: 1,
+            type: "state",
+            state: await this.sessionState(host, session, context.legacy, context.notices),
+          };
         } finally {
           session.polling = false;
         }
@@ -863,14 +874,14 @@ export class MultiplayerService {
         version: 1,
         type: "accepted",
         operationId: message.action.operationId,
-        state: await this.sessionState(host, session, context.legacy),
+        state: await this.sessionState(host, session, context.legacy, context.notices),
       };
     } catch (error) {
       // Domain errors only. Never disclose exception strings, file paths or provider responses to peers.
       const code = error instanceof MultiplayerError ? error.code : "unavailable";
       const state =
         code === "stale-action" && authenticated
-          ? await this.sessionState(host, authenticated, context.legacy).catch(() => undefined)
+          ? await this.sessionState(host, authenticated, context.legacy, context.notices).catch(() => undefined)
           : undefined;
       return { version: 1, type: "error", code, ...(state ? { state: { ...state, error: code } } : {}) };
     }

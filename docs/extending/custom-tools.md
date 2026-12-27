@@ -54,7 +54,7 @@ Drag a tool by its handle to reorder the list. The order is for display only. Yo
 2. Click the folder icon on a tool row to open **Move to folder**.
 3. Pick the folder. To move a tool out, pick **No folder (top level)**.
 
-Click a folder name to expand or collapse it. Turn the folder switch off to pause its tools: the AI is not offered any of them in any chat, and they cannot be picked in a chat's or agent's tool list. The header shows **Paused**. Each tool keeps its own switch position. A tool that is on but sits in a paused folder shows a gray switch and a **Paused by folder** label. When you resume the folder, the tools you had turned on are offered again and the ones you had turned off stay off. A folder inside a paused folder is paused too. Deleting the folder moves its tools to the folder above it, or to the top level, where they follow their own switches. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
+Click a folder name to expand or collapse it. Turn the folder switch off to pause its tools: the AI is not offered any of them in any chat, and they cannot be picked in a chat's or agent's tool list. The header shows **Paused**. Each tool keeps its own switch position. A tool that is on but sits in a paused folder shows a gray switch and a **Paused by folder** label. When you resume the folder, the tools you had turned on are offered again and the ones you had turned off stay off. A folder inside a paused folder is paused too. Deleting the folder moves its tools to the folder above it, or to the top level, where they follow their own switches. You can put folders inside other folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
 
 With folders, the list is grouped by folder. Click **Manual order** to see the full list and drag tools by their handles.
 
@@ -108,7 +108,7 @@ The one field is **Webhook URL**. The app sends a POST request, which is a way t
 
 If you turn on **Include hidden chat context**, the body also has a `context` value. The service replies with JSON or plain text, and that reply goes back to the AI.
 
-A webhook address often holds a secret token, so after you save, **Webhook URL** shows dots instead of the address. Leave the dots to keep the saved address, or replace them with a new one.
+A webhook address often contains a secret token, so after you save, **Webhook URL** shows dots instead of the address. Leave the dots to keep the saved address, or replace them with a new one.
 
 Example: a tool named `check_weather` with one required string parameter `city`, and this **Webhook URL**:
 

@@ -219,7 +219,7 @@ const stacks = (charges = 3): GameInventoryStack[] => [
     assert.deepEqual(used.stacks, [
       { id: "st", name: "Quarterstaff", item: "gear/quarterstaff", quantity: 1, equipped: true },
     ]);
-    assert.match(rulesetItemUseLine(used.said), /Its last charge spent, it becomes Quarterstaff \(a 1 on its die\)\.$/);
+    assert.match(rulesetItemUseLine(used.said), /It spent its last charge and became Quarterstaff \(rolled 1\)\.$/);
   }
   const charged = applyGameInventoryOps(
     stacks(3),

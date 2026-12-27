@@ -185,7 +185,7 @@ try {
     const held = attack(fight());
     assert.equal(held.state.window?.trigger.kind, "aimed");
     assert.deepEqual(held.state.window?.waiting, ["holder"]);
-    assert.match(line(events(held.events, "window")[0]!, held.state), /Attacker attacks Ally.*Holder may answer/);
+    assert.match(line(events(held.events, "window")[0]!, held.state), /Attacker attacks Ally.*Holder can react/);
     assert.deepEqual(events(held.events, "attack"), [], "aimed precedes the attack dice");
     const saved = answer(JSON.parse(JSON.stringify(held.state)), [17, 3]);
     const roll = events(saved.events, "attack")[0]!;
@@ -293,7 +293,7 @@ try {
     assert.equal(started.state.window?.trigger.sourceId, "attacker");
     assert.match(
       line(events(started.events, "window")[0]!, started.state),
-      /Attacker starts their turn.*Holder may answer/,
+      /Attacker starts their turn.*Holder can react/,
     );
     const saved = answer(started.state, [1]);
     assert.equal(events(saved.events, "save")[0]!.save, "wis_save");

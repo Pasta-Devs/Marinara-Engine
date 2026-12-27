@@ -240,7 +240,7 @@ try {
     const reminder = buildGmFormatReminder({ hasSceneModel: true, ruleset: fiveE } as never);
     assert.match(
       reminder,
-      /A who that could be several party members is not rolled; anyone outside the party rolls a plain die\. For something the whole party does together[^.]*\), write who="party": everyone rolls, and the party succeeds when at least half of them pass\./,
+      /If a who value could match more than one party member, the check is not rolled; anyone outside the party rolls a plain die\. For something the whole party does together[^.]*\), write who="party": everyone rolls, and the party succeeds when at least half of them pass\./,
     );
   }
 

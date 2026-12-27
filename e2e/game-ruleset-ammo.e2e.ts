@@ -63,7 +63,7 @@ test("a bow shoots what its archer carries, and a won fight picks some of it up"
     await inventoryButton(page).click({ timeout: 30_000 });
     await page.getByRole("button", { name: "Hunting bow, worn", exact: true }).click();
     await expect(
-      page.getByText("Ammunition: Arrow, 2 an attack, 50% picked up after a won fight", { exact: true }),
+      page.getByText("Ammunition: Arrow, 2 per attack, 50% recovered after a won fight", { exact: true }),
     ).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("ruleset-ammo-details.png") });
 
@@ -85,7 +85,7 @@ test("a bow shoots what its archer carries, and a won fight picks some of it up"
     const shot = await response;
     expect(shot.ok(), await shot.text()).toBeTruthy();
     const fight = page.getByRole("region", { name: "Combat decisions" });
-    await expect(fight.getByText("Hunting bow: 1 left to shoot.", { exact: true })).toBeVisible();
+    await expect(fight.getByText("Hunting bow: 1 remaining.", { exact: true })).toBeVisible();
     await expect(fight.getByText("Juno picks up 1 of their Arrows after the fight.", { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("ruleset-ammo-shot.png"), fullPage: true });
     // Two shot and one picked up, written with the step that shot them.

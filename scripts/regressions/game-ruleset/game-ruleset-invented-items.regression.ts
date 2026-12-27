@@ -226,8 +226,8 @@ try {
       slots: { hands: 1 },
     });
     assert.deepEqual(blade.notes, [
-      'No tag "Silver", so it was left out.',
-      "Guard is 2 instead of 4, the most at Uncommon.",
+      'There is no tag "Silver", so it was left out.',
+      "Guard is 2 instead of 4, the maximum at Uncommon.",
     ]);
 
     // Started from a catalog item: its parts are kept, the ones given replace them, and what it
@@ -242,7 +242,7 @@ try {
       // What it does while worn comes along too; a penalty is never capped.
       worn: { modifiers: [{ to: "checks", skills: ["sneak"], flat: -1 }] },
     });
-    assert.deepEqual(storied.notes, ["Guard is 3 instead of 4, the most at Storied."]);
+    assert.deepEqual(storied.notes, ["Guard is 3 instead of 4, the maximum at Storied."]);
     const plainCoat = inventRulesetItem(ember, { summary: "Patched at the elbows." }, coat)!;
     assert.equal(plainCoat.item.rarity, "common", "a rarity not given is the one it started from");
     assert.deepEqual(plainCoat.notes, []);
@@ -264,19 +264,19 @@ try {
       slots: { hands: 2 },
     });
     assert.deepEqual(odd.notes, [
-      'No category "relic", so it is in Weapon.',
-      'No rarity "legendary", so it is Common.',
-      'No stat "heft", so it was left out.',
+      'There is no category "relic", so the item was put in Weapon.',
+      'There is no rarity "legendary", so the item is Common.',
+      'There is no stat "heft", so it was left out.',
       'Damage takes dice such as 1d8, so "big" was left out.',
       "Bulk runs from 0 to 10, so it is 10.",
       "Guard takes whole numbers, so it is 2.",
       'Reach takes one of close, near, far, so "nowhere" was left out.',
-      "Guard is 1 instead of 2, the most at Common.",
+      "Guard is 1 instead of 2, the maximum at Common.",
     ]);
     assert.equal(odd.notes.length, 8, "at most eight changes are kept: the slots' are past them");
     assert.deepEqual(
       inventRulesetItem(ember, { category: "gear", rarity: "common", slots: { wings: "2", hands: "3" } })!.notes,
-      ['No slot "wings", so it was left out.', "A character has 2 Hands, so it takes 2."],
+      ['There is no slot "wings", so it was left out.', "A character has 2 Hands, so it takes 2."],
     );
     assert.deepEqual(
       inventRulesetItem(ember, { category: "gear", rarity: "common", slots: { hands: "0", body: "a lot" } })!.notes,
@@ -285,11 +285,11 @@ try {
     const bare = inventRulesetItem(ember, {})!;
     assert.deepEqual(bare.item, { category: "weapon", rarity: "common" });
     assert.deepEqual(bare.notes, [
-      "No category was given, so it is in Weapon.",
-      "No rarity was given, so it is Common.",
+      "No category was given, so the item was put in Weapon.",
+      "No rarity was given, so the item is Common.",
     ]);
     assert.deepEqual(inventRulesetItem(ember, { category: "gear", rarity: "common", binds: "yes" })!.notes, [
-      "This ruleset binds nothing, so it does not bind.",
+      "This ruleset has no item binding, so the item does not bind.",
     ]);
     // A ruleset that binds: a cursed item, and "no" undoes what it started from.
     const ring = inventRulesetItem(gravewatch, { binds: "cursed" }, itemOf(gravewatch, "widows-ring"))!;
@@ -318,7 +318,7 @@ try {
       "a hidden guard",
     );
     const capped = inventRulesetItem(secretGuard, { category: "armor", rarity: "common", stats: { guard: "4" } })!;
-    assert.deepEqual(capped.notes, ["Guard is 1 instead of 4, the most at Common."]);
+    assert.deepEqual(capped.notes, ["Guard is 1 instead of 4, the maximum at Common."]);
     assert.deepEqual(capped.promptNotes, []);
     const secretBook = rulesetItemBook(secretGuard, entriesOf(secretGuard), { actor: "game-master" });
     assert.deepEqual(
@@ -329,7 +329,7 @@ try {
       },
     );
     assert.deepEqual(secretBook.itemOf("invented:iron-vest")?.invented, {
-      notes: ["Guard is 1 instead of 4, the most at Common."],
+      notes: ["Guard is 1 instead of 4, the maximum at Common."],
     });
   }
 
@@ -400,7 +400,7 @@ try {
     // One of the ruleset's own names is that item.
     assert.deepEqual(gm.invent!({ name: "hand axe", rarity: "storied" }, []), {
       item: "outfitter/hand-axe",
-      notes: ["Hand axe is one of this ruleset's own items, so it is that item."],
+      notes: ["Hand axe is already one of this ruleset's items, so that item is used."],
     });
     // Starting from one of the ruleset's items by its id or its name, or from nothing it has.
     gm.invent!({ name: "Old Coat", like: "outfitter/leather-coat", rarity: "uncommon" }, []);
@@ -409,7 +409,7 @@ try {
     assert.deepEqual(gm.itemOf("invented:worn-bow")?.slots, { hands: 2 });
     assert.deepEqual(
       (gm.invent!({ name: "Oddity", like: "a lamp", category: "gear" }, []) as { notes: string[] }).notes,
-      ['No item "a lamp" to start from.', "No rarity was given, so it is Common."],
+      ['There is no item "a lamp" to start from.', "No rarity was given, so the item is Common."],
     );
     assert.deepEqual(gm.invent!({ name: "  ", category: "gear" }, []), { refused: "unreadable" });
 
@@ -422,7 +422,7 @@ try {
     assert.deepEqual(closed.invent!({ name: "Mourning Edge", category: "weapon" }, []), { refused: "no-invention" });
     assert.deepEqual(
       closed.invent!({ name: "Hand axe", category: "weapon" }, []),
-      { item: "outfitter/hand-axe", notes: ["Hand axe is one of this ruleset's own items, so it is that item."] },
+      { item: "outfitter/hand-axe", notes: ["Hand axe is already one of this ruleset's items, so that item is used."] },
       "a ruleset's own item is still that item",
     );
     const player = rulesetItemBook(ember, entriesOf(ember), { actor: "player" });
@@ -544,7 +544,7 @@ try {
     );
     assert.match(
       told.content,
-      /\[inventory: action="add" item="Mourning Edge" count="1" result="ok" now="1" note="Guard is 3 instead of 4, the most at Storied\. It fights as Hand axe does\."\]/,
+      /\[inventory: action="add" item="Mourning Edge" count="1" result="ok" now="1" note="Guard is 3 instead of 4, the maximum at Storied\. In fights it works like Hand axe\."\]/,
     );
     assert.match(told.content, /\[inventory: action="add" item="mourning edge" count="1" result="ok" now="2"\]/);
     assert.deepEqual(
@@ -582,11 +582,14 @@ try {
     const told = buildGmFormatReminder({ ...base, ruleset: ember });
     assert.match(
       told,
-      /invent one of its items in the add: \[inventory: action="add" item="New name" category="\.\.\." rarity="\.\.\." tags="a, b" stats="id=value, id=value" slots="id=count" worn="\+1 Skill" summary="one line"\]\. Every part but item is optional\. worn is what it does while worn, and carried="\.\.\." what it does while only carried: changes split by ";", each \+N, -N, advantage, disadvantage, or fails \(saves only\), on skills or saves by name, or on checks or saves for all of them; \+N or -N on an ability's name raises or lowers that ability; in a fight, \+N, -N, advantage or disadvantage on attacks, and \+N or -N on Guard \(defense; an item's guard stat already adds to it, so give one or the other\)\. A bonus or penalty to a skill, save or ability always goes in worn or carried, never in stats\. To start from one of the ruleset's own items, add like="that item's exact name" \(leave like out otherwise\)/,
+      /invent a new ruleset item inside the add tag: \[inventory: action="add" item="New name" category="\.\.\." rarity="\.\.\." tags="a, b" stats="id=value, id=value" slots="id=count" worn="\+1 Skill" summary="one line"\]\. Every attribute except item is optional\. worn describes what the item does while worn, and carried="\.\.\." describes what it does while only carried\. Separate the changes with ";"\. Each change is \+N, -N, advantage, disadvantage, or fails \(saves only\), applied to a skill or save by name, or to checks or saves to cover all of them\. \+N or -N on an ability's name raises or lowers that ability; in a fight, \+N, -N, advantage or disadvantage on attacks, and \+N or -N on Guard \(defense; an item's guard stat already adds to it, so use the stat or this bonus, not both\)\. A bonus or penalty to a skill, save or ability always goes in worn or carried, never in stats\. To start from one of the ruleset's own items, add like="that item's exact name" \(leave like out otherwise\)/,
     );
-    assert.match(told, /and holds each number to the most its rarity allows/);
-    // Where the ruleset has fights, a weapon made like one fights like it.
-    assert.match(told, /what else you give replaces its parts, and a weapon made like one fights like it\. The Engine/);
+    assert.match(told, /and caps each number at the maximum its rarity allows/);
+    // Where the ruleset has fights, a weapon based on another weapon fights the same way.
+    assert.match(
+      told,
+      /Any other attribute you give replaces that part of the copied item, and a weapon based on another weapon fights the same way\. The Engine/,
+    );
     const noFights = parsedOrThrow(
       variant(emberText, (doc) => {
         delete doc.combat;
@@ -600,11 +603,11 @@ try {
     );
     assert.match(
       buildGmFormatReminder({ ...base, ruleset: noFights }),
-      /what else you give replaces its parts\. The Engine/,
+      /Any other attribute you give replaces that part of the copied item\. The Engine/,
     );
     assert.match(
       told,
-      /Its words: categories weapon, armor, ammunition, provisions, gear; rarities common, uncommon, storied \(lowest first\); tags thrown, ranged, two_handed, arrow; stats bulk \(number 0 to 10\), guard \(number 0 to 4\), damage \(dice\), swing \(one of brawn, wits, heart\), reach \(one of close, near, far\); slots body \(1\), hands \(2\); skills Scrap, Sneak, Tinker, Sway; abilities Brawn, Wits, Heart\. The most at each rarity: common guard 1, worn or carried bonus 1; uncommon guard 2, worn or carried bonus 1; storied guard 3, worn or carried bonus 2\./,
+      /Allowed values: categories weapon, armor, ammunition, provisions, gear; rarities common, uncommon, storied \(lowest first\); tags thrown, ranged, two_handed, arrow; stats bulk \(number 0 to 10\), guard \(number 0 to 4\), damage \(dice\), swing \(one of brawn, wits, heart\), reach \(one of close, near, far\); slots body \(1\), hands \(2\); skills Scrap, Sneak, Tinker, Sway; abilities Brawn, Wits, Heart\. Maximum for each rarity: common guard 1, worn or carried bonus 1; uncommon guard 2, worn or carried bonus 1; storied guard 3, worn or carried bonus 2\./,
     );
     assert.match(
       buildGmFormatReminder({ ...base, ruleset: gravewatch }),
@@ -614,8 +617,8 @@ try {
       variant(emberText, (doc) => (doc.items.propose = false)),
       "closed",
     );
-    assert.doesNotMatch(buildGmFormatReminder({ ...base, ruleset: closed }), /invent one of its items/);
-    assert.doesNotMatch(buildGmFormatReminder(base), /invent one of its items/, "no ruleset, no proposal form");
+    assert.doesNotMatch(buildGmFormatReminder({ ...base, ruleset: closed }), /invent a new ruleset item/);
+    assert.doesNotMatch(buildGmFormatReminder(base), /invent a new ruleset item/, "no ruleset, no proposal form");
     const secretGuard = parsedOrThrow(
       variant(emberText, (doc) => {
         doc.items.stats.find((stat: { id: string }) => stat.id === "guard").promptVisible = false;
@@ -631,9 +634,9 @@ try {
     const shop = buildGmFormatReminder({ ...base, ruleset: closedShop });
     assert.match(
       shop,
-      /This ruleset has no untyped items: an add must name one of its items or invent one of its items as below, and any other name is refused as not-ruleset-item\. More of something already held can still be added\./,
+      /This ruleset has no untyped items: an add must name one of its items or invent a new ruleset item as described below, and any other name is refused as not-ruleset-item\. More of something already held can still be added\./,
     );
-    assert.match(shop, /invent one of its items in the add/);
+    assert.match(shop, /invent a new ruleset item inside the add tag/);
     const listedOnly = parsedOrThrow(
       variant(emberText, (doc) => {
         doc.items.native = false;
@@ -643,10 +646,10 @@ try {
     );
     const listed = buildGmFormatReminder({ ...base, ruleset: listedOnly });
     assert.match(listed, /an add must name one of its items, and any other name is refused/);
-    assert.doesNotMatch(listed, /invent one of its items/);
+    assert.doesNotMatch(listed, /invent a new ruleset item/);
     assert.doesNotMatch(told, /no untyped items/, "a ruleset with Game Mode's own items says nothing of it");
     const secret = buildGmFormatReminder({ ...base, ruleset: secretGuard });
-    assert.match(secret, /invent one of its items/);
+    assert.match(secret, /invent a new ruleset item/);
     assert.doesNotMatch(secret, /guard/, "a stat it is not shown is never named, its cap included");
   }
 

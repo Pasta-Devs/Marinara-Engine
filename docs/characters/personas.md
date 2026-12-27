@@ -42,7 +42,7 @@ In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>A
 
 ### Float the Personas panel (computer)
 
-Click **Float Personas** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Click **Float Personas** in the panel's header (the picture-in-picture button), or drag the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ## The Persona Editor
 
@@ -60,7 +60,7 @@ The persona editor works like the [Character Editor](creating-and-editing-charac
 
 | Section | Persona-specific notes |
 | --- | --- |
-| **Basics** | The avatar, **Name**, **Creator**, **Title / comment**, **Phonetic name** (used only when text to speech reads your name), **Other names** and **Tags**. Roleplay chats can paint your other names in the name color. See [Color your name in messages](choosing-your-persona.md#color-your-name-in-messages). |
+| **Basics** | The avatar, **Name**, **Creator**, **Title / comment**, **Phonetic name** (used only when text to speech reads your name), **Other names** and **Tags**. Roleplay chats can show your other names in the name color. See [Color your name in messages](choosing-your-persona.md#color-your-name-in-messages). |
 | **Personality & story** | See [Personality & story](#personality--story) below. |
 | **Appearance** | Your looks, with **Image tags** and the **Wardrobe**, as for characters. |
 | **Colors** | Name, dialogue and message box colors. See [Character Colors and Roleplay Stats](colors-and-stats.md). |
@@ -115,14 +115,14 @@ To delete, click **Delete** on a row or **Delete persona** in the editor, then c
 
 ## Move a card between Characters and Personas
 
-**Move to Characters** in the Persona Editor's **…** menu, and **Move to Personas** in the Character Editor's, file the same card in the other library. Nothing is copied: the card keeps its chats, gallery, versions, lorebooks and voice, and the editor stays open on it.
+**Move to Characters** in the Persona Editor's **…** menu, and **Move to Personas** in the Character Editor's, move the same card to the other library. Nothing is copied. The card keeps its chats, gallery, versions, lorebooks and voice, and the editor stays open on it.
 
 - Unsaved changes are saved first. If saving fails, the card stays where it is.
-- Folders belong to one library, so the card leaves its folders.
-- A message offers **Undo** for a few seconds. It moves the card back, into the folders it left.
+- Each library has its own folders, so the card is removed from its folders.
+- A message offers **Undo** for a few seconds. It moves the card back, into the folders it was in before.
 - Professor Mari stays a character.
-- In a chat where you play the card, you keep playing it, now as a card from its new library. Its lorebooks, outfit and message history in that chat stay with it.
-- A Game keeps its player after a move. A new Game player still has to come from your personas.
+- If you are playing as the card in a chat, you keep playing as it after the move. Its lorebooks, outfit and message history in that chat are kept.
+- An existing game keeps its player after a move. For a new game, you can only choose a player from your personas.
 
 To keep the card and make an independent copy in the other library instead, use **Add persona as character** or **Import character as persona**.
 

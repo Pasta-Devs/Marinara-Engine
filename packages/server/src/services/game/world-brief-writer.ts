@@ -59,21 +59,21 @@ export function buildWorldBriefPrompt(input: WorldBriefWritingInput): { system: 
   const canonEvents = input.canonEvents ?? [];
   const kindsOn = WORLD_CHANGE_KINDS.filter((kind) => input.kit.change.kinds[kind].on);
   const system = [
-    `You write the brief of a role-playing game's world: what exists in it, in the words of its setting. Code lays the world out from your brief, so say what exists and what it is like, never where it lies on a map.`,
+    `You write the brief for a role-playing game's world: what exists in it, described in the setting's own words. Code lays out the world from your brief, so say what exists and what it is like. Never say where anything is on a map.`,
     `Return one JSON object only: {"briefVersion": 1, "premise": "...", "places": [...], "placeNames": [...], "groups": [...], "peopleNames": [...], "events": [...]}. No prose, no code fences.`,
     `Rules:`,
     `- "premise": the present day as the game begins, in one or two sentences: name a cause and a person or group, not a mood. At most 600 characters.`,
     `- "places": the major places, each {"name", "layer", "parent", "size", "tags", "note", "start"}. "layer" is a layer id below; "parent" is the name of another place in this list in an outer layer; "size" (settlements only) is a size id; "tags" are tag ids; "note" is one line of at most 240 characters. Mark the one place the party starts in with "start": true.`,
     input.strict
-      ? `- Add no places of your own: the world is the lore's places and no more.`
+      ? `- Add no places of your own: the world contains only the lore's places.`
       : `- Write 8 to 30 places: the outer places and the settlements that matter. The rest of the world is drawn by code.`,
-    `- "placeNames": for each culture id, a list of 40 to 120 names for the places code draws, {"culture": id, "names": [...]}, in that culture's own sound as its naming note says. Names are new: not names already used in "places", not famous names from well-known fiction, and never the same few names models reach for.`,
-    `- "groups": the 3 to 12 groups the present day turns on, each {"name", "kind", "seat", "note", "allies", "rivals"}: "kind" is a kind of group id below (households and shops count as well as powers); "seat" is the name of a place in "places"; "note" is what it wants, in one line; "allies" and "rivals" are names of other groups here.`,
-    `- "peopleNames": for each culture id, the names its people are given, {"culture": id, "given": [...], "family": [...], "order": "given-family" | "family-given" | "given"}: 60 to 150 given names and 40 to 150 family names (none when the culture has no family names), in that culture's own sound and order as its naming note says. Varied: no name twice, not the same few names models reach for, not famous characters' names.`,
-    `- "events": up to 10 notable events of the world's past, each {"yearsAgo", "kind", "text", "places", "groups"}: "yearsAgo" a whole number of years before the present; "kind" one of ${kindsOn.join(", ")} (only these: this world has no others); "text" what happened in one line; "places" and "groups" names from "places" and "groups". The world's history is written around them.`,
+    `- "placeNames": for each culture id, a list of 40 to 120 names for the places code draws, {"culture": id, "names": [...]}, sounding like that culture, as its naming note describes. Names are new: not names already used in "places", not famous names from well-known fiction, and never the same few names models reach for.`,
+    `- "groups": the 3 to 12 groups that matter most in the present day, each {"name", "kind", "seat", "note", "allies", "rivals"}: "kind" is a kind of group id below (households and shops count as well as powers); "seat" is the name of a place in "places"; "note" is what it wants, in one line; "allies" and "rivals" are names of other groups here.`,
+    `- "peopleNames": for each culture id, the names its people are given, {"culture": id, "given": [...], "family": [...], "order": "given-family" | "family-given" | "given"}: 60 to 150 given names and 40 to 150 family names (none when the culture has no family names), with that culture's own sound and name order, as its naming note describes. Varied: no name twice, not the same few names models reach for, not famous characters' names.`,
+    `- "events": up to 10 notable events of the world's past, each {"yearsAgo", "kind", "text", "places", "groups"}: "yearsAgo" a whole number of years before the present; "kind" one of ${kindsOn.join(", ")} (only these: this world has no others); "text" what happened in one line; "places" and "groups" names from "places" and "groups". The rest of the world's history is written around these events.`,
     `- Use only the ids listed below. ${TEXT_RULE}`,
     ...languageRule(input.language),
-    `At most ${WORLD_BRIEF_LIMITS.places} places, ${WORLD_BRIEF_LIMITS.allNames} place names and ${WORLD_BRIEF_LIMITS.allPeopleNames} people's names in all.`,
+    `At most ${WORLD_BRIEF_LIMITS.places} places, ${WORLD_BRIEF_LIMITS.allNames} place names and ${WORLD_BRIEF_LIMITS.allPeopleNames} people's names in total.`,
   ].join("\n");
   const user = [
     kitWords(input.kit),
@@ -114,7 +114,7 @@ export function readWrittenWorldBrief(
 
 export function worldBriefRepairPrompt(issues: string[]): string {
   return [
-    `That brief was refused for these reasons:`,
+    `That brief was rejected for these reasons:`,
     ...issues.slice(0, 20).map((issue) => `- ${issue}`),
     `Return the whole corrected brief as one JSON object.`,
   ].join("\n");
@@ -150,9 +150,9 @@ export function loreBatches(entries: LoreEntryText[], budget = 12_000): LoreEntr
 
 export function buildWorldCanonPrompt(kit: WorldKit, batch: LoreEntryText[]): { system: string; user: string } {
   const system = [
-    `You read a player's lore for a role-playing game and list every place it states: what the lore says exists, nothing more.`,
+    `You read a player's lore for a role-playing game and list every place it states. List only what the lore says exists.`,
     `Return one JSON object only: {"places": [{"name", "layer", "parent", "size", "tags", "note", "lore"}], "events": [{"yearsAgo", "kind", "text", "places", "groups", "lore"}]}. No prose, no code fences.`,
-    `- "layer" is a layer id below, the one the place fits; "parent" is the name of the place it lies in when the lore says so; "size" (settlements only) is a size id when the lore makes it clear; "tags" are tag ids the lore supports; "note" is one line of at most 240 characters in the lore's own terms; "lore" lists the ids of the entries that state the place.`,
+    `- "layer" is a layer id below, the one that fits the place; "parent" is the name of the place it lies in when the lore says so; "size" (settlements only) is a size id when the lore makes it clear; "tags" are tag ids the lore supports; "note" is one line of at most 240 characters in the lore's own terms; "lore" lists the ids of the entries that state the place.`,
     `- "events" are the dated events the lore states (a founding, a war, a flood, a coronation): "yearsAgo" how many years before the present, as the lore dates it; "kind" one of ${WORLD_CHANGE_KINDS.join(", ")}; "text" what happened in one line in the lore's own terms; "places" and "groups" the names it involves; "lore" the entry ids. Only events the lore dates.`,
     `- List a place or an event only when the lore states it. Invent nothing. Leave a field out rather than guess.`,
     `- Use only the ids listed below. ${TEXT_RULE}`,
@@ -214,7 +214,7 @@ export function mergeWorldCanon(
     for (const item of raw) {
       const parsed = worldBriefSchema.shape.events.removeDefault().element.safeParse(item);
       if (!parsed.success) {
-        repairs.push("An event the lore reading wrote was not one, and was left out");
+        repairs.push("One event read from the lore was not a valid event, so it was left out");
         continue;
       }
       const event = parsed.data;

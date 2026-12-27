@@ -170,7 +170,7 @@ try {
   // ── Outside a fight: the creature is named, checked, paid for once and kept ──
   const unnamed = say(`[sheet: op="use" name="Find Familiar"]`);
   assert.equal(unnamed.outcomes[0]!.ok, false);
-  assert.match(unnamed.outcomes[0]!.reason ?? "", /name the creature Find Familiar calls.*Owl, Cat/);
+  assert.match(unnamed.outcomes[0]!.reason ?? "", /name the creature Find Familiar summons.*Owl, Cat/);
   assert.equal(unnamed.changed, false, "nothing is paid for a refused call");
   const wrong = say(`[sheet: op="use" name="Find Familiar" as="Giant Rat"]`);
   assert.equal(wrong.outcomes[0]!.ok, false, "a creature it does not call is refused");
@@ -178,7 +178,7 @@ try {
   assert.equal(badType.outcomes[0]!.ok, false, "a type it does not offer is refused");
   const cast = say(`[sheet: op="use" name="Find Familiar" as="owl, fey"]`);
   assert.equal(cast.outcomes[0]!.ok, true, cast.outcomes[0]!.reason);
-  assert.match(cast.outcomes[0]!.now ?? "", /Owl, Fey called, and stays/);
+  assert.match(cast.outcomes[0]!.now ?? "", /Owl, Fey summoned, and it stays/);
   assert.equal(slots(cast.live), 3, "one slot spent");
   assert.deepEqual(rulesetKeptCalls(cast.live.wren), [{ entry: "Find Familiar", as: "Owl, Fey" }]);
   // Another command after it leaves it be.
@@ -206,7 +206,7 @@ try {
     catalogs: { spells, pacts, ...bestiary },
   });
   assert.equal(pact.outcomes[0]!.ok, true, pact.outcomes[0]!.reason);
-  assert.match(pact.outcomes[0]!.now ?? "", /Owl, Fey called, and stays/);
+  assert.match(pact.outcomes[0]!.now ?? "", /Owl, Fey summoned, and it stays/);
   assert.deepEqual(rulesetKeptCalls(pact.live.mara), [{ entry: "Find Familiar", as: "Owl, Fey" }]);
   const pactFight = createRulesetFight({
     definition,

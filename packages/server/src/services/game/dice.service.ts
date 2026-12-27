@@ -251,7 +251,7 @@ export function resolveGameDiceRequests(
           // claim rather than saved as written; the head is kept as the bare ask it may
           // have been. Only reachable with a live pool, so a re-read is untouched.
           const head = body.trim().split(/[\s=]/, 1)[0] ?? "";
-          reportUnresolved(body, "A pool record needs a readable NdM notation; its numbers were dropped.");
+          reportUnresolved(body, "A pool record needs a readable NdM notation; its numbers were removed.");
           return `[dice: ${head}]`;
         }
         // Widened for the pool's slot name only. Widening it is necessary and not
@@ -329,7 +329,7 @@ export function resolveGameDiceRequests(
       // The per-die threshold rides along: without it a success pool has no counting rule,
       // and every later reader would refuse the ask instead of rolling it.
       if (!spent)
-        return sparse("The pool held no value for this check; no outcome has been determined.", {
+        return sparse("The dice pool had no value left for this check, so there is no result yet.", {
           threshold: tag.threshold,
         });
       pool.audit(spent.spent, {

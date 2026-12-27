@@ -867,7 +867,7 @@ try {
     const longbow = gm.invent!({ name: "Longbow", category: "weapon", rarity: "common", slots: { hands: "2" } }, []);
     assert.ok("item" in longbow, "the longbow is made");
     assert.deepEqual(gm.itemOf(longbow.item)!.entry.item!.attack?.ammo, { tag: "arrow", recover: 0.5 });
-    assert.deepEqual(longbow.notes, ["It fights as Hunting bow does."]);
+    assert.deepEqual(longbow.notes, ["In fights it works like Hunting bow."]);
     const kitGm = rulesetItemBook(gravewatch, entriesOf(gravewatch), { actor: "game-master" });
     const dragon = kitGm.invent!(
       { name: "Dragoon pistol", category: "arm", rarity: "rare", slots: { hands: "1" }, like: "Watch pistol" },
