@@ -13688,7 +13688,15 @@ function tourHighlightProblem(page: Page, targets: string[]) {
       ring.right - control.right,
       ring.bottom - control.bottom,
     ];
-    if (around.some((edge) => edge < -1 || edge > 9)) return `ring ${around.map(Math.round)} off ${target}`;
+    // When the toolbar touches the top of the screen, the outline sits two pixels inside the button.
+    const inset = target === "topbar-home" && control.top < 2 ? 2 : 1;
+    if (around.some((edge) => edge < -inset || edge > 9)) return `ring ${around.map(Math.round)} off ${target}`;
+    if (
+      target.startsWith("topbar-") &&
+      (Math.abs(around[0]! - around[2]!) > 1 || Math.abs(around[1]! - around[3]!) > 1)
+    ) {
+      return `uneven gaps ${around.map(Math.round)} around ${target}`;
+    }
     if (ring.left < -1 || ring.top < -1 || ring.right > innerWidth + 1) return "ring past the screen";
     const covers =
       card.left < control.right && card.right > control.left && card.top < control.bottom && card.bottom > control.top;
@@ -13763,6 +13771,8 @@ for (const sidebarSide of ["right", "left"] as const) {
     await nextTo("Home: Your Story Hub");
     await expect(sheet).toHaveCount(0);
     await expect.poll(() => tourHighlightProblem(page, ["home-hub", "topbar-home"])).toBe("");
+    await page.setViewportSize({ width: 874, height: 402 });
+    await expect.poll(() => tourHighlightProblem(page, ["topbar-home"])).toBe("");
     // The page still scrolls behind the card: once that area leaves the screen, Home's button shows the way.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => tourHighlightProblem(page, ["home-hub"])).toBe("");

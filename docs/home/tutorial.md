@@ -30,7 +30,9 @@ On a phone or other narrow screen, each card shows centered below the top bar. F
 
 The introduction is for people who have never roleplayed with AI. Professor Mari explains characters, personas, AI services and models in plain words while you make your first character and your first Conversation chat. It takes about five minutes.
 
-A new install asks **Are you new to roleplaying with AI?** when the tour ends. Click **Yes (play through the introduction)** to start, or **No** to go on without it. It asks only once.
+Your first tour starts automatically. When you finish or skip it, Professor Mari asks **Are you new to roleplaying with AI?** Click **Yes (play through the introduction)** to start, or **No** to go on without it.
+
+If you replay the tour from the Home screen, Mari asks again when you click **Get Started** on the last card. Skipping the replay closes the tour without showing the question.
 
 To start the introduction later, or to play it again:
 

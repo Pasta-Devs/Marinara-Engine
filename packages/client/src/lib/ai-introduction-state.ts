@@ -5,7 +5,7 @@
 import { isJsonRecord } from "@marinara-engine/shared";
 
 /**
- * `new`: a new install, which is asked once the tour has ended. `no`: asked, and answered No, or "go on" dismissed.
+ * `new`: ask after the first tour or a completed replay. `no`: asked, and answered No, or "go on" dismissed.
  * `running`: a card is on screen. `left`: left before the end, and Home offers to go on. `done`: finished.
  */
 export const INTRODUCTION_STATUSES = ["new", "no", "running", "left", "done"] as const;
@@ -35,6 +35,8 @@ export interface IntroductionState {
   /** The cards before it, on the way the person took: what Back goes through. */
   trail: string[];
 }
+
+export const FIRST_INTRODUCTION_CARD_ID = "what-is-it";
 
 /** More than the introduction has cards; going back and forth drops the oldest. */
 export const MAX_TRAIL = 60;
@@ -88,7 +90,7 @@ export function freshIntroduction(status: IntroductionStatus): IntroductionState
 /**
  * Whether this start is a new install's, decided where the settings sync finds that the server has never saved any
  * settings (`use-settings-sync.ts`). An install from before the introduction has saved settings on its server, also in
- * a new browser or one whose storage was cleared, so it is never asked. Neither is a browser that has already ended the
+ * a new browser or one whose storage was cleared, so it is not asked on startup. Neither is a browser that has already ended the
  * tour: its server lost its settings, the install is not new.
  */
 export function isNewInstall(browser: { hasCompletedOnboarding: boolean; aiIntroduction: unknown }): boolean {
