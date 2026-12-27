@@ -493,11 +493,10 @@ final class FilesTests: QCTestCase {
     private func save(_ beginning: String, shotName: String? = nil) throws -> String {
         let name = try waitForSave(beginning)
         if let shotName { shot(shotName) }
+        // A profile's name is always the same, and an earlier run may have saved one here.
         let replace = app.alerts.buttons["Replace"].firstMatch
-        try tap(app.buttons["DOCPicker.actionButton"], until: "\(name) saved") {
-            // A profile's name is always the same, and an earlier run may have saved one here.
-            if replace.exists { replace.tap() }
-            return try logged("Saved \(name)") > 0
+        try tap(app.buttons["DOCPicker.actionButton"], until: "\(name) saved", confirmation: replace) {
+            try logged("Saved \(name)") > 0
         }
         try waitFor("the dialog to close", timeout: 15) { try dialog() == "" }
         try waitForNoCopies("Saves/")

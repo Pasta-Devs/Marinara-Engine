@@ -877,10 +877,27 @@ jobs:
         run: |
           # The authority of the stand-in site that the app must trust.
           xcrun simctl keychain "$IPHONE" add-root-cert "$RUNNER_TEMP/sites/ca.pem"
-          TEST_RUNNER_ENGINE_REMOTE="$QC_REMOTE" TEST_RUNNER_ENGINE_PASSWORD="$QC_PASSWORD" \
-            xcodebuild test-without-building -xctestrun "$RUNNER_TEMP"/debug/Build/Products/*.xctestrun \
-            -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug" \
-            -only-testing:AppUITests/IPhoneTests -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
+          run_iphone_tests() {
+            TEST_RUNNER_ENGINE_REMOTE="$QC_REMOTE" TEST_RUNNER_ENGINE_PASSWORD="$QC_PASSWORD" \
+              xcodebuild test-without-building -xctestrun "$RUNNER_TEMP"/debug/Build/Products/*.xctestrun \
+              -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug" \
+              -only-testing:AppUITests/IPhoneTests -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
+          }
+          # XCTest's watchdog can abort its runner while it loads libraries, before the first suite starts.
+          # Keep the crash report and try that launch once more. Never retry a test.
+          log="$RUNNER_TEMP/iphone-startup.log"
+          if run_iphone_tests 2>&1 | tee "$log"; then
+            exit 0
+          else
+            status=("${PIPESTATUS[@]}")
+          fi
+          [ "${status[1]}" = 0 ] || exit 1
+          [ "${status[0]}" = 65 ] || exit "${status[0]}"
+          grep -Fq 'The test runner crashed while preparing to run tests: AppUITests-Runner at -[XCTWaiter(StallHandling) handleStalledWait:]' "$log" || exit 65
+          if grep -Eiq 'Test (Suite|Case) |Executed [0-9]+ tests?' "$log"; then exit 65; fi
+          mv "$RUNNER_TEMP/iphone.xcresult" "$RUNNER_TEMP/iphone-startup.xcresult"
+          echo "::warning::XCTest stalled before the first iPhone test. Starting the runner again."
+          run_iphone_tests
 
       # The test of FilesTests that the step of this phone's choice leaves out. It starts with an app that was never opened,
       # and that iOS has not asked about notifications.
@@ -928,7 +945,7 @@ jobs:
           xcrun simctl shutdown "$IPAD" || true
           mkdir -p "$QC_OUT"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log" "$QC_OUT/" 2>/dev/null || true
-          for device in this-phone files this-phone-release iphone notifications ipad files-ipad; do
+          for device in this-phone files this-phone-release iphone-startup iphone notifications ipad files-ipad; do
             bundle="$RUNNER_TEMP/$device.xcresult"
             [ -d "$bundle" ] || continue
             xcrun xcresulttool export attachments --path "$bundle" --output-path "$QC_OUT/$device" || continue
