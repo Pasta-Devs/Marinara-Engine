@@ -47,7 +47,7 @@ try {
   ] as const) {
     await seed(id, { provider: "custom", baseUrl: "http://bifrost.local:8080/v1", apiKey: BIFROST_KEY, model });
   }
-  // One OpenAI key serves a chat Model and an image Model (decision 20). The image row names its endpoint.
+  // One OpenAI key serves a chat Model and an image Model. The image row names its endpoint.
   await seed("openai-chat", { provider: "openai", apiKey: OPENAI_KEY, model: "gpt-5" });
   await seed("openai-image", {
     provider: "image_generation",
@@ -132,7 +132,7 @@ try {
   assert.equal(await accountIdOf("bifrost-b"), bifrost);
   assert.equal(await accountIdOf("bifrost-c"), bifrost);
 
-  // Decision 20: chat and image rows with one OpenAI key are one account; the image endpoint is untouched.
+  // Chat and image rows with one OpenAI key are one account; the image endpoint is untouched.
   const openai = await accountIdOf("openai-chat");
   assert(openai);
   assert.equal(await accountIdOf("openai-image"), openai);

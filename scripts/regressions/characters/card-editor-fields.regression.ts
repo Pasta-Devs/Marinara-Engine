@@ -1,4 +1,4 @@
-// The card editor's field rules, for both libraries (#10015 D4d-2a). One card-shaped draft; a field is a top-level
+// The card editor's field rules, for both libraries (#10015). One card-shaped draft; a field is a top-level
 // `data` key, a top-level extension or the comment, read from the cards themselves. The editor sends only the
 // changed fields, and the card route must store the same card as a whole-card save did. A refetch merges into the
 // fields the user hasn't touched; tracker paint and stat icons are separate fields.

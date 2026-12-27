@@ -348,7 +348,7 @@ for (const [path, pattern] of [
 }
 
 // ── 9b. Persona crop interaction follows the editor's live mutation-busy state ──
-// The card editor screen (the spine both libraries share) and the persona's handlers (#10015 D4d-2b).
+// The card editor screen (the spine both libraries share) and the persona's handlers (#10015).
 const personaEditorSource = ["cards/CardEditorScreen.tsx", "personas/use-persona-card-actions.tsx"]
   .map((name) => readFileSync(join(repoRoot, "packages/client/src/components", name), "utf8"))
   .join("\n");

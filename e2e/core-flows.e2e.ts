@@ -22425,7 +22425,7 @@ test("with no connection, new-chat opens Add connection directly for every mode"
     await sidebar.locator(`[data-tour="${mode.tour}"]`).click();
     await sidebar.getByLabel(mode.label, { exact: true }).click();
 
-    // No dead-end gate box: the Add window opens at once (decision 29). #8456 made it add a provider only
+    // No dead-end gate box: the Add window opens at once. #8456 made it add a provider only
     // (7168593eb2), so it no longer names the chat that follows.
     const dialog = page.getByRole("dialog", { name: "Add account", exact: true });
     await expect(dialog).toBeVisible();

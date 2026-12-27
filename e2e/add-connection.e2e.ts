@@ -1,7 +1,7 @@
-// Add connection redesign (decision 29): the empty new-chat gate opens the Add window at once; a failed test
+// Add connection redesign: the empty new-chat gate opens the Add window at once; a failed test
 // offers "Try again" and never "Choose models"; a passing test names how many models it found; on a first run
 // the first pick becomes the Main model and "Start chatting" creates the chat with it. Add model on a card opens
-// the same model screen alone, where a star adds a model (decisions 30 and 32).
+// the same model screen alone, where a star adds a model.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -89,7 +89,7 @@ test("a first run adds a connection from the empty new-chat gate and starts the 
         json: { success: false, message: "API returned 401: invalid key", latencyMs: 1, modelName: null },
       }),
     );
-    // Stepped flow (decision 29b): screen 1 is the list alone, screen 2 the connect form alone, Back returns.
+    // Stepped flow: screen 1 is the list alone, screen 2 the connect form alone, Back returns.
     await expect(dialog.getByLabel("API key", { exact: true })).toHaveCount(0);
     await dialog.locator('[data-add-connection-service="openrouter"]').click();
     await expect(dialog.locator('[data-add-connection-service="custom"]')).toHaveCount(0);
@@ -124,7 +124,7 @@ test("a first run adds a connection from the empty new-chat gate and starts the 
     await dialog.locator('[data-model-id="local/alpha"] [data-model-option]').click();
     // Merely starring a model does not change Main before the explicit Ready choice.
     await expect(dialog.locator('[data-model-id="local/alpha"] [data-connection-role]')).toHaveCount(0);
-    // A pick gets the star (decision 30).
+    // A pick gets the star.
     await expect(dialog.locator('[data-model-id="local/alpha"] [data-model-star]')).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -212,7 +212,7 @@ test("Add model on a card opens the model screen; a star adds a model and taking
       .poll(async () => (await accountRows()).find((row) => row.id === created.connectionId)?.pinnedModels)
       .toBe('["local/beta"]');
 
-    // Taking the star off a model added here removes it again (decision 30): it has no role and no settings of
+    // Taking the star off a model added here removes it again: it has no role and no settings of
     // its own, so it goes once the Undo toast closes.
     await star.click();
     await expect(star).toHaveAttribute("aria-pressed", "false");

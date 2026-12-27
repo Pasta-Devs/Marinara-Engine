@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import type { Persona } from "@marinara-engine/shared";
 
-// #10015 D4d-2a: one cache for both libraries. A persona write refreshes the card read (what the card editors read),
+// #10015: one cache for both libraries. A persona write refreshes the card read (what the card editors read),
 // and a card write of a persona refreshes the persona caches (what ~20 readers and Agents packages read).
 Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
