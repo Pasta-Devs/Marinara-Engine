@@ -1282,6 +1282,8 @@ async function waitForServerTranslationToSettle(qc: QueryClient, chatId: string)
     }
     await wait(PASSIVE_STREAM_SETTLE_POLL_MS);
   }
+  // On a phone, the first automatic translation is what brings up the question about its service.
+  void qc.invalidateQueries({ queryKey: connectionAccountKeys.providerPermissions() });
   await qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
 }
 

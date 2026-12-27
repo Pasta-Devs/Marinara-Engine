@@ -43,7 +43,12 @@ import {
   type ConnectionAccountRow,
   type ConnectionRow,
 } from "./connection-accounts.storage.js";
-import { isProviderRefused, maySendTo, mayUseConnectionAt } from "../connections/provider-permission.js";
+import {
+  isProviderRefused,
+  maySendTo,
+  mayUseConnectionAt,
+  requireProviderPermission,
+} from "../connections/provider-permission.js";
 import { clearConnectionRateLimit, setConnectionRateLimit } from "../llm/connection-rate-limit-registry.js";
 import { logger } from "../../lib/logger.js";
 import { localModels } from "../sidecar/local-models.js";
@@ -637,6 +642,12 @@ export function createConnectionsStorage(db: DB) {
       }
       if (account.enabled === "false") return { reason: "off", row };
       return { reason: account.profileImportReviewRequired === "true" ? "review" : "needs_key", row };
+    },
+
+    /** After `getWithKey` returned null: throws the refusal when a phone only waits for the person's permission. */
+    async throwIfHeldBack(id: string): Promise<void> {
+      const unavailable = await this.unavailableReason(id);
+      if (unavailable?.reason === "permission") requireProviderPermission(requestEndpoint(unavailable.row!));
     },
 
     /**

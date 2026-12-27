@@ -26,6 +26,7 @@ import { useCreateMessage, useDeleteMessage, useUpdateMessageExtra, useChat, cha
 import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { useConnections } from "../../hooks/use-connections";
 import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-characters";
+import { translationHeldBack } from "../../hooks/use-provider-permissions";
 import {
   matchSlashCommand,
   shouldExecuteQuickPostAsCommand,
@@ -696,7 +697,9 @@ export function ConversationInput({
         characters: qc.getQueryData<Array<{ id: string; data: unknown }>>(characterKeys.list()),
         personas: qc.getQueryData<Persona[]>(characterKeys.personas),
         applyToUserInput,
-        onTranslationError,
+        onTranslationError: async (error) => {
+          if (!(await translationHeldBack(error, { automatic: true }))) onTranslationError();
+        },
       });
     },
     [applyToUserInput, qc],

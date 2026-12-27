@@ -488,7 +488,7 @@ export async function prepareUserInputMessage(
       text: string,
       options: { resolveMacros: (value: string) => string; scopedMode?: ScopedRegexMode | null },
     ) => string;
-    onTranslationError: () => void;
+    onTranslationError: (error: unknown) => void;
   },
 ): Promise<string> {
   const resolveInputMacros = createInputMacroResolverForChat(chat, characters, personas, text);
@@ -505,8 +505,8 @@ export async function prepareUserInputMessage(
       const { translateText } = await import("./translate-text");
       const translated = await translateText(message, "input");
       if (translated.trim()) message = translated;
-    } catch {
-      onTranslationError();
+    } catch (error) {
+      onTranslationError(error);
     }
   }
 

@@ -1,8 +1,15 @@
 // The AI providers a phone's own Engine sends to, and what the person answered (#11270)
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AiProvider, AiProviderUse, ProviderPermissionAnswer } from "@marinara-engine/shared";
-import { api } from "../lib/api-client";
+import {
+  readAppError,
+  type AiProvider,
+  type AiProviderUse,
+  type ProviderPermissionAnswer,
+} from "@marinara-engine/shared";
+import { api, ApiError } from "../lib/api-client";
 import { RUNS_ON_PHONE } from "../lib/build-flags";
+import { askAfterPermissionRefusal } from "../lib/error-text";
+import { queryClient } from "../lib/query-client";
 import { connectionAccountKeys } from "./use-connection-accounts";
 import { connectionKeys } from "./use-connections";
 
@@ -19,7 +26,8 @@ export function useProviderPermissions() {
 }
 
 /** What a Connection, a Model or a voice setting sends to. Empty on a computer. */
-export type ProviderPermissionOwner = { accountId: string } | { connectionId: string } | { use: AiProviderUse };
+export type ProviderPermissionOwner =
+  { accountId: string } | { connectionId: string } | { use: AiProviderUse } | { hosts: readonly string[] };
 
 export function useProvidersOf(owner: ProviderPermissionOwner): AiProvider[] {
   const { data } = useProviderPermissions();
@@ -28,7 +36,9 @@ export function useProvidersOf(owner: ProviderPermissionOwner): AiProvider[] {
       ? provider.accountIds.includes(owner.accountId)
       : "connectionId" in owner
         ? provider.connectionIds.includes(owner.connectionId)
-        : provider.uses.includes(owner.use),
+        : "hosts" in owner
+          ? owner.hosts.includes(provider.host)
+          : provider.uses.includes(owner.use),
   );
 }
 
@@ -45,4 +55,17 @@ export function useAnswerProviderPermission() {
       void qc.invalidateQueries({ queryKey: connectionKeys.accessChecks() });
     },
   });
+}
+
+/**
+ * Whether a translation failed only because this phone holds its service back. The list learns of a translation service
+ * from its first text, so it is read again and the question comes up. After a "no", an automatic translation leaves it
+ * at that, and one the person asked for brings the question back.
+ */
+export async function translationHeldBack(error: unknown, { automatic = false } = {}): Promise<boolean> {
+  const refusal = error instanceof ApiError ? readAppError(error.payload) : null;
+  if (refusal?.code !== "provider_permission") return false;
+  await queryClient.invalidateQueries({ queryKey: connectionAccountKeys.providerPermissions() });
+  if (!automatic) askAfterPermissionRefusal(error);
+  return true;
 }

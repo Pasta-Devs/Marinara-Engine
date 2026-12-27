@@ -108,7 +108,7 @@ function PermissionQuestion({
       title={t(`connections.permission.title.${sentTo(uses)}`, { provider })}
       dataComponent="ProviderPermissionSheet"
       // Over the introduction's cards and the omnibar: a message that was not sent can offer it anywhere.
-      layer="top"
+      layer="app-dialog"
       opaque
       // The text, so that a held Enter answers nothing and a screen reader starts there.
       initialFocusRef={textRef}
@@ -167,7 +167,9 @@ function PermissionQuestion({
             </a>
           </div>
         )}
-        <p className="text-[var(--marinara-chat-chrome-panel-muted)]">{t("connections.permission.later")}</p>
+        <p className="text-[var(--marinara-chat-chrome-panel-muted)]">
+          {t(main === "translation" ? "connections.permission.laterInChat" : "connections.permission.later")}
+        </p>
       </div>
     </Modal>
   );
@@ -203,7 +205,7 @@ export function ProviderPermissionLines({
             </p>
             <button
               type="button"
-              className="mari-chrome-control px-3 max-md:min-h-11"
+              className="mari-chrome-control mari-chrome-control--small px-3 py-1.5 text-xs max-md:min-h-11!"
               disabled={answer.isPending}
               onClick={() =>
                 allowed

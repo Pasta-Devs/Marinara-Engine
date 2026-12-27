@@ -42,6 +42,7 @@ import { useDismiss } from "../../hooks/use-dismiss";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { useConnections } from "../../hooks/use-connections";
 import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-characters";
+import { translationHeldBack } from "../../hooks/use-provider-permissions";
 import {
   buildGuidedGenerationInstructionMessage,
   formatTextQuotes,
@@ -680,7 +681,9 @@ export const ChatInput = memo(function ChatInput({
         characters: qc.getQueryData<Array<{ id: string; data: unknown }>>(characterKeys.list()),
         personas: qc.getQueryData<Persona[]>(characterKeys.personas),
         applyToUserInput,
-        onTranslationError,
+        onTranslationError: async (error) => {
+          if (!(await translationHeldBack(error, { automatic: true }))) onTranslationError();
+        },
       });
     },
     [applyToUserInput, qc],

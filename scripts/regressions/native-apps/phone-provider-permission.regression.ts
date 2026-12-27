@@ -1,9 +1,10 @@
 // A phone's own Engine sends nothing a person wrote to an AI provider they have not allowed (#11270), through the whole
 // core as the phone app gets it (scripts/build-web-core.mjs), with stand-in providers behind the app's HTTP:
-// - a message, a regenerate, a character's own message, a summary, a picture, an embedding, speech and a recording each
-//   send nothing before the permission, send after it, and send nothing once it is taken back;
+// - a message, a regenerate, a character's own message, a summary, a picture, an embedding, speech, a recording and a
+//   translation by each service send nothing before the permission, send after it, and nothing once it is taken back;
 // - each refusal names the provider, and a character's own message waits without a warning in the log;
-// - one answer covers every connection to a host, and an address at home needs none;
+// - one answer covers every connection to a host, and an address at home needs none, but a public IPv6 address does;
+// - a translation service is asked about from its first translation on, and an automatic translation waits unnoticed;
 // - a key check and a model list read before the answer carry the key and nothing else, and none goes out after a no;
 // - a redirect takes nothing the person wrote to another host;
 // - the answers outlast a restart, and a damaged file of them allows nothing;
@@ -13,6 +14,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { buildWebCore, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
@@ -40,6 +42,11 @@ const KEY = "stand-in-key";
 const PICTURE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 /** On the home network, where nothing is asked. */
 const HOME = "192.168.1.50:11434";
+/** The translation services with an address of their own; the stand-in answers in their place. */
+const GOOGLE = "translate.googleapis.com";
+const DEEPL = "api-free.deepl.com";
+const TRANSLATED = "Der Schlüssel liegt unter dem dritten Stein.";
+const isStandIn = (hostname: string) => hostname.endsWith(".test") || hostname === GOOGLE || hostname === DEEPL;
 /** Answers every request with a redirect to another provider. */
 const MOVED = { from: "moved.test", to: "elsewhere.test" };
 
@@ -64,17 +71,20 @@ function answer({ host, path, method }: Sent, body: Any) {
   if (path.endsWith("/images/generations")) return json({ created: 1, data: [{ b64_json: PICTURE }] });
   if (path.endsWith("/audio/speech")) return { type: "audio/mpeg", body: "ID3 stand-in speech" };
   if (path.endsWith("/audio/transcriptions")) return json({ text: "" });
+  if (path === "/translate_a/single") return json([[[TRANSLATED, WRITTEN]]]);
+  if (path === "/v2/translate") return json({ translations: [{ text: TRANSLATED }] });
+  if (path === "/translate") return json({ data: TRANSLATED });
   throw new Error(`No stand-in answers ${method} ${host}${path}`);
 }
 
 const http = {
   async resolve(hostname: string) {
-    if (hostname.endsWith(".test")) return [{ address: "93.184.216.34", family: 4 as const }];
+    if (isStandIn(hostname)) return [{ address: "93.184.216.34", family: 4 as const }];
     throw Object.assign(new Error(`getaddrinfo EAI_AGAIN ${hostname}`), { code: "EAI_AGAIN" });
   },
   async request(request: Any) {
     const url = new URL(request.url);
-    if (!url.hostname.endsWith(".test") && url.host !== HOME) {
+    if (!isStandIn(url.hostname) && url.host !== HOME) {
       throw Object.assign(new Error(`connect ENETUNREACH ${url.host}`), { code: "ENETUNREACH" });
     }
     const bytes = request.body ? Buffer.from(request.body).toString("utf8") : "";
@@ -82,7 +92,7 @@ const http = {
       host: url.host,
       path: url.pathname,
       method: request.method,
-      all: [request.url, JSON.stringify(request.headers), bytes].join("\n"),
+      all: [request.url, ...url.searchParams.values(), JSON.stringify(request.headers), bytes].join("\n"),
     };
     sent.push(one);
     const moved = url.hostname === MOVED.from;
@@ -171,6 +181,18 @@ const ids: Record<"model" | "sameHost" | "home" | "chat" | "reply" | "book" | "c
   character: "",
 };
 
+const translate = (how: object) => ask("POST", "/api/translate", { text: WRITTEN, targetLanguage: "de", ...how });
+/** Has a reply translated by Google by itself, and waits until that is over. */
+async function translatedByItself() {
+  const said = await ask("POST", "/api/generate", { chatId: ids.chat, connectionId: ids.home, userMessage: WRITTEN });
+  assert.equal(said.status, 200, said.text);
+  for (;;) {
+    const status = await ask("GET", `/api/generate/status/${ids.chat}`);
+    if (!status.json.translating) return;
+    await delay(20);
+  }
+}
+
 /** What makes the phone send something, and where to. */
 const sends: Array<{ name: string; host: string; run: () => ReturnType<typeof ask>; private?: false }> = [
   {
@@ -209,6 +231,22 @@ const sends: Array<{ name: string; host: string; run: () => ReturnType<typeof as
     run: () => ask("POST", `/api/lorebooks/${ids.book}/vectorize`, { connectionId: ids.home }),
   },
   { name: "speech", host: "voice.test", run: () => ask("POST", "/api/tts/speak", { text: WRITTEN }) },
+  { name: "a translation by Google", host: GOOGLE, run: () => translate({ provider: "google" }) },
+  {
+    name: "a translation by DeepL",
+    host: DEEPL,
+    run: () => translate({ provider: "deepl", deeplApiKey: `${KEY}:fx` }),
+  },
+  {
+    name: "a translation by a DeepLX server",
+    host: "lingua.test",
+    run: () => translate({ provider: "deeplx", deeplxUrl: "https://lingua.test" }),
+  },
+  {
+    name: "a translation by a connection",
+    host: "words.test",
+    run: () => translate({ provider: "ai", connectionId: ids.model }),
+  },
   // Its clip is silence, so what the person wrote cannot be in it.
   { name: "a recording", host: "ears.test", private: false, run: () => ask("POST", "/api/speech-to-text/test", {}) },
 ];
@@ -320,6 +358,30 @@ try {
       },
     },
     {
+      name: "an automatic translation waits for the answer too, and brings up the question",
+      run: async () => {
+        // The translations held back in the case before last are what the list has them from.
+        assert.deepEqual((await answersOf())[GOOGLE], [null, ["translation"]]);
+        assert.deepEqual((await answersOf())["lingua.test"], [null, ["translation"]]);
+        const chat = await ask("PATCH", `/api/chats/${ids.chat}/metadata`, { autoTranslate: true });
+        assert.equal(chat.status, 200, chat.text);
+        for (const answered of [null, false]) {
+          if (answered === false) await say(GOOGLE, false);
+          sent.length = 0;
+          logged.length = 0;
+          await translatedByItself();
+          assert.ok(sent.length > 0, "the reply comes");
+          assert.ok(!sent.some(({ host }) => host === GOOGLE));
+          assert.deepEqual(logged, []);
+        }
+        await say(GOOGLE, true);
+        sent.length = 0;
+        await translatedByItself();
+        assert.ok(sent.some(({ host }) => host === GOOGLE));
+        assert.equal((await ask("PATCH", `/api/chats/${ids.chat}/metadata`, { autoTranslate: false })).status, 200);
+      },
+    },
+    {
       name: "a key check and a model list before the answer carry the key and nothing the person wrote",
       run: async () => {
         sent.length = 0;
@@ -357,7 +419,7 @@ try {
           sent.length = 0;
           const answered = await run();
           assert.ok(answered.status < 300, `${name}: ${answered.text}`);
-          const there = sent.filter((one) => one.host === host && one.method === "POST");
+          const there = sent.filter((one) => one.host === host);
           assert.ok(there.length > 0, `${name} reaches ${host}`);
           if (written !== false)
             assert.ok(
@@ -406,6 +468,7 @@ try {
         await core.close();
         core = await startPhone(backend);
         assert.deepEqual((await answersOf())["words.test"], [true, ["chat"]]);
+        assert.deepEqual((await answersOf())[GOOGLE], [true, ["translation"]]);
         for (const refused of [
           { host: "words.test" },
           { host: "words.test", allowed: "yes" },
@@ -469,6 +532,18 @@ try {
           model: "stand-in-model",
           isDefault: true,
         });
+        for (const [host, local] of [
+          ["[2606:4700::1111]", false],
+          ["[::ffff:93.184.216.34]", false],
+          ["[::1]", true],
+          ["[fd12:3456::1]", true],
+          ["[::ffff:192.168.1.50]", true],
+          ["192.168.1.50", true],
+          ["100.101.102.103", true],
+          ["studio.local", true],
+        ] as const) {
+          assert.equal(permission.providerHostOf(`https://${host}/v1`) === null, local, host);
+        }
         const address = "https://api.openai.com/v1";
         assert.equal(permission.asksPermission, false);
         assert.equal(permission.maySendTo(address), true);

@@ -850,6 +850,7 @@ import {
   normalizeSpriteDisplayModes,
   validateSpriteExpressionEntries,
 } from "../../routes/generate/expression-agent-utils.js";
+import { ProviderPermissionError } from "../../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
 import {
   buildHistoricalLorebookKeeperContext,
@@ -2057,6 +2058,8 @@ export function createGenerationRunner(
                 debugMode: requestDebug,
               });
             } catch (error) {
+              // On a phone it waits for the person's permission, without a line at each reply.
+              if (error instanceof ProviderPermissionError) continue;
               logger.warn(error, "[translate] Automatic translation failed for message %s", messageId);
             }
           }

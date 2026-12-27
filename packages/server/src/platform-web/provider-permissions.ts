@@ -41,6 +41,7 @@ let lastSave: Promise<void> = Promise.resolve();
 
 export const providerPermissions: typeof Platform.providerPermissions = {
   answerFor: (host) => current().answers.get(host),
+  answeredHosts: () => [...current().answers.keys()],
   // One after the other: a save that began before another had ended would put back what that one changed.
   save(host, allowed) {
     const { answers, given } = current();

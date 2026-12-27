@@ -33,12 +33,7 @@ export class CatalogUnreachableError extends AppError<"catalog_unreachable"> {
 /** Nothing a person wrote goes to `host` before they allow it (services/connections/provider-permission.ts). */
 export class ProviderPermissionError extends AppError<"provider_permission"> {
   constructor(host: string) {
-    super(
-      403,
-      "provider_permission",
-      `This phone sends nothing to ${host} until you allow it. Allow it under Connections.`,
-      { host },
-    );
+    super(403, "provider_permission", `This phone sends nothing to ${host} until you allow it.`, { host });
     this.name = "ProviderPermissionError";
   }
 }

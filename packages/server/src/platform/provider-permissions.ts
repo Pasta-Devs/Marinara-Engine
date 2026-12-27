@@ -5,6 +5,8 @@
 export type ProviderPermissions = {
   /** What was answered for a host, or undefined while nobody has. */
   answerFor(host: string): boolean | undefined;
+  /** Every host that has an answer. */
+  answeredHosts(): string[];
   /** Resolves once storage has the answer. */
   save(host: string, allowed: boolean): Promise<void>;
 };

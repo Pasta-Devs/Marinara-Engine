@@ -1698,6 +1698,7 @@ export function GameNarration({
       source,
       latestAssistant.chatId,
       getGameTranslationSourceAliases(latestAssistant, segmentEdits, segmentDeletes),
+      { automatic: true },
     );
   }, [
     parsedActiveChatMetadata.autoTranslate,

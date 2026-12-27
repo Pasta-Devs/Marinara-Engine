@@ -21,8 +21,6 @@ import { getAgentCallTimeoutMs } from "../../config/runtime-config.js";
 import { withLlmInactivityTimeout } from "../llm/base-provider.js";
 import { unwrapConnectionAdmissionProvider } from "../generation/connection-admission.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
-import { requestEndpoint } from "../storage/connection-accounts.storage.js";
-import { requireProviderPermission } from "../connections/provider-permission.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { resolveCapabilityChatOptions } from "../generation/agent-generation-parameters.js";
 import { pickFromRandomPool } from "../connections/random-pool.js";
@@ -117,9 +115,7 @@ export function createCapabilityLanguageModelHost(db: DB): CapabilityLanguageMod
     }
     const connection = await connections.getWithKey(connectionId);
     if (!connection) {
-      // On a phone the connection may only wait for the person's permission. Then the error says so.
-      const unavailable = await connections.unavailableReason(connectionId);
-      if (unavailable?.reason === "permission") requireProviderPermission(requestEndpoint(unavailable.row!));
+      await connections.throwIfHeldBack(connectionId);
       return null;
     }
 

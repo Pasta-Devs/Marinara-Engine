@@ -6,6 +6,8 @@
 // - A message to a provider with a no says why it was not sent, and its "Allow" brings the sheet back. Once allowed, the
 //   reply comes, and a reload asks nothing.
 // - The connection's settings show the answer and take it back.
+// - Google Translate, which every chat has as its default, is asked about when the person first taps Translate and not
+//   before. Chat Settings show the answer.
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { prepareApp } from "../ui-state-fixture.ts";
 import { NAMED_PROVIDER, REPLY_PIECES, startBed, type Bed } from "./bed.ts";
@@ -118,4 +120,44 @@ test("a connection's settings show the answer and take it back", async () => {
   await lines.getByRole("button", { name: `Allow sending to ${HOST}`, exact: true }).click();
   await sheet(page, HOST).getByRole("button", { name: "Allow", exact: true }).click();
   await expect(lines).toContainText(`This phone may send to ${HOST}.`);
+});
+
+test("a translation service is asked about at the first translation", async () => {
+  const page = await context.newPage();
+  await prepareApp(page, { chatId });
+  await page.goto(bed.interfaceUrl);
+  const reply = page
+    .locator(".mari-message")
+    .filter({ hasText: REPLY_PIECES.join("") })
+    .last();
+  await expect(reply).toBeVisible();
+  await page.waitForTimeout(1_500);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const google = page.getByRole("dialog", { name: "Send text from your chats to Google Translate?", exact: true });
+  const translate = async () => {
+    await reply.hover();
+    await reply.getByRole("button", { name: "Translate", exact: true }).click();
+    await expect(google).toContainText("the messages you translate to Google Translate (translate.googleapis.com)");
+    await expect(google).toContainText("in Chat Settings, under Translation.");
+  };
+  await translate();
+  await google.getByRole("button", { name: "Not now", exact: true }).click();
+  await expect(google).toHaveCount(0);
+  expect((await answers())["translate.googleapis.com"]).toBe(false);
+  // A second tap asks again.
+  await translate();
+  await page.keyboard.press("Escape");
+  await expect(google).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: /^Translation/u }).click();
+  const lines = page.locator("[data-provider-permission]");
+  await expect(lines).toContainText("This phone sends nothing to Google Translate (translate.googleapis.com)");
+  await lines.scrollIntoViewIfNeeded();
+  await lines.getByRole("button", { name: "Allow sending to Google Translate", exact: true }).click();
+  await google.getByRole("button", { name: "Allow", exact: true }).click();
+  await lines.getByRole("button", { name: "Stop sending to Google Translate", exact: true }).click();
+  await expect(lines.getByRole("button", { name: "Allow sending to Google Translate", exact: true })).toBeVisible();
+  expect((await answers())["translate.googleapis.com"]).toBe(false);
 });

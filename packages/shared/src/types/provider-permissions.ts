@@ -11,6 +11,7 @@ export const AI_PROVIDER_USES = [
   "transcription",
   "music",
   "embeddings",
+  "translation",
 ] as const;
 export type AiProviderUse = (typeof AI_PROVIDER_USES)[number];
 

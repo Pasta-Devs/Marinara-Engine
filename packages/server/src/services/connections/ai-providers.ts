@@ -1,5 +1,6 @@
-// The AI providers a phone asks about (#11270): every host the saved connections and voice settings send to. One that
-// cannot send now (its Connection is off, under review or without its key) is left out until it can.
+// The AI providers a phone asks about (#11270): every host the saved connections and voice settings send to, and the
+// translation services once a translation was asked for. One that cannot send now (its Connection is off, under review
+// or without its key) is left out until it can.
 import {
   AI_PROVIDER_USES,
   TTS_SOURCES,
@@ -16,7 +17,7 @@ import { loadConfig } from "../audio/tts-settings.js";
 import { loadSpeechToTextConfig } from "../speech-to-text.service.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { accountBlocksRows, requestEndpoint, type ConnectionRow } from "../storage/connection-accounts.storage.js";
-import { providerHostOf } from "./provider-permission.js";
+import { heldBackTranslators, providerHostOf } from "./provider-permission.js";
 
 const USE_OF_CONNECTION: Record<string, AiProviderUse> = {
   image_generation: "images",
@@ -59,6 +60,12 @@ export async function listAiProviders(db: DB): Promise<AiProvider[]> {
   }
   const listening = await loadSpeechToTextConfig(db);
   if (listening.enabled) add(listening.baseUrl, "transcription");
+
+  // No connection names a translation service: one is known by a text that was held back, and later by its answer.
+  for (const host of heldBackTranslators) add(`https://${host}`, "translation");
+  for (const host of providerPermissions?.answeredHosts() ?? []) {
+    if (!providers.has(host)) add(`https://${host}`, "translation");
+  }
 
   for (const provider of providers.values()) {
     provider.uses = AI_PROVIDER_USES.filter((use) => provider.uses.includes(use));
