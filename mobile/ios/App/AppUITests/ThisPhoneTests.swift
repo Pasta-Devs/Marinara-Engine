@@ -102,7 +102,7 @@ final class ThisPhoneTests: QCTestCase {
             XCTAssertFalse(springboard.alerts.firstMatch.exists, "nothing has asked yet")
             try tapReplySwitch()
             let question = springboard.alerts.firstMatch
-            try waitFor("iOS's question", timeout: 30) { question.exists }
+            try waitFor("iOS's question") { question.exists }
             let no = question.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
             try tap(no, until: "the question to close", timeout: 30) { !question.exists }
             XCTAssertEqual(
@@ -276,8 +276,8 @@ final class ThisPhoneTests: QCTestCase {
 
     /// Makes a chat, which the page opens at its next load, and answers its id.
     private func makeChat() throws -> String {
-        // The tutorial of a first visit closes whatever chat is open, and a question comes after it.
-        try waitFor("the end of the tutorial", timeout: 60) {
+        // A first visit closes the chat and asks about the introduction.
+        try waitFor("the end of the tutorial") {
             try js(
                 "[...document.querySelectorAll('button')].find((one) => ['Skip Tutorial', 'No'].includes(one.innerText.trim()))"
                     + "?.click(); const state = JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state; "
