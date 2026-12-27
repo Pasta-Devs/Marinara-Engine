@@ -142,6 +142,7 @@ import { HIGHLIGHT_CLASS, highlightAnswerValues } from "../../lib/onboarding-pre
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { getDefaultChatTextColor, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { useEffectsPaused, useOnScreen } from "../../hooks/use-scene-pause";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
 import { useTranslate } from "../../hooks/use-translate";
@@ -1981,6 +1982,20 @@ function NameColorText({ color, children }: { color?: string; children: ReactNod
   return isGradientNameColor(color) ? <span style={gradientNameColorStyle(color)}>{children}</span> : <>{children}</>;
 }
 
+// Keep visibility and streaming subscriptions off the rows that never cycle.
+// A pause leaves the visible avatar and its click target on the same character.
+function NarratorCycle({ row, onTick }: { row: React.RefObject<Element | null>; onTick: () => void }) {
+  const paused = useEffectsPaused();
+  const onScreen = useOnScreen(row, true);
+  const streaming = useChatStore((state) => state.isStreaming);
+  useEffect(() => {
+    if (paused || !onScreen || streaming) return;
+    const timer = window.setInterval(onTick, 2000);
+    return () => window.clearInterval(timer);
+  }, [paused, onScreen, streaming, onTick]);
+  return null;
+}
+
 export const ChatMessage = memo(function ChatMessage({
   message,
   isStreaming,
@@ -3503,16 +3518,14 @@ export const ChatMessage = memo(function ChatMessage({
         chatStyle
       />
     ) : null;
-  const cycleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mergedNameRef = useRef<HTMLSpanElement>(null);
   const mergedAvatarRefs = useRef<(HTMLImageElement | null)[]>([]);
   const mergedAvatarTailRefs = useRef<(HTMLImageElement | null)[]>([]);
   const mergedAvatarBorderRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
-  useEffect(() => {
-    cycleIndexRef.current = 0;
-    if (!isMergedGroup || !cycleMergedNarratorAvatars) return;
-    const applyMergedCycleIndex = (index: number) => {
+  const applyMergedCycleIndex = useCallback(
+    (index: number) => {
+      cycleIndexRef.current = index;
       // Update avatar opacity via DOM directly (no re-render)
       mergedAvatarRefs.current.forEach((img, i) => {
         if (img) img.style.opacity = i === index ? "1" : "0";
@@ -3531,24 +3544,25 @@ export const ChatMessage = memo(function ChatMessage({
           span.style.opacity = i === index % mergedNameColors.length ? "1" : "0";
         });
       }
-    };
-    applyMergedCycleIndex(0);
-    const total = Math.max(mergedAvatars.length, mergedNameColors.length);
-    if (total <= 1) return;
-    cycleTimerRef.current = setInterval(() => {
-      cycleIndexRef.current = (cycleIndexRef.current + 1) % total;
-      applyMergedCycleIndex(cycleIndexRef.current);
-    }, 2000);
-    return () => {
-      if (cycleTimerRef.current) clearInterval(cycleTimerRef.current);
-    };
-  }, [cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, mergedAvatars.length, mergedNameColors.length]);
+    },
+    [mergedNameColors.length],
+  );
+  useEffect(() => {
+    cycleIndexRef.current = 0;
+    if (isMergedGroup && cycleMergedNarratorAvatars) applyMergedCycleIndex(0);
+  }, [cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, applyMergedCycleIndex]);
+  const advanceMergedAvatar = useCallback(() => {
+    applyMergedCycleIndex((cycleIndexRef.current + 1) % mergedAvatars.length);
+  }, [applyMergedCycleIndex, mergedAvatars.length]);
 
   /** Render a stack of absolutely-positioned "Narrator" labels that crossfade via opacity. */
   const mergedNameElement = !isMergedGroup ? null : mergedNameColors.length === 0 ? (
     <NameColorText color={msgNameColor}>{localizeUi("ui.chat.chatmessage.narrator")}</NameColorText>
   ) : cycleMergedNarratorAvatars ? (
     <span ref={mergedNameRef} className="relative inline-block">
+      {mergedAvatars.length > 1 && (
+        <NarratorCycle row={visualNovel ? mergedNameRef : msgRef} onTick={advanceMergedAvatar} />
+      )}
       {/* Invisible sizer so the parent reserves the right width */}
       <span className="invisible">{localizeUi("ui.chat.chatmessage.narrator")}</span>
       {mergedNameColors.map((c, i) => (

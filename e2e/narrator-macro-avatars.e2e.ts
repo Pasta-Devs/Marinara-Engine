@@ -70,6 +70,50 @@ async function capture(page: Page, info: TestInfo, name: string) {
   await info.attach(name, { path, contentType: "image/png" });
 }
 
+test("the visible Narrator stops cycling during a reply, then resumes @desktop-only", async ({ page, request }) => {
+  const data = fixture(request);
+  try {
+    const first = await data.character("Ava", "#2a6fdb");
+    const second = await data.character("Bea", "#c0392b");
+    const chat = await data.create("/api/chats", {
+      name: "Narrator pause",
+      mode: "roleplay",
+      characterIds: [first.id, second.id],
+    });
+    await request.patch(`/api/chats/${chat.id}/metadata`, { data: { groupChatMode: "merged" } });
+    const message = await data.create(`/api/chats/${chat.id}/messages`, {
+      role: "assistant",
+      content: "Ava and Bea come in.",
+    });
+    await page.clock.install();
+    await openChat(page, chat.id);
+    const avatars = page.locator(`[data-message-id="${message.id}"] .mari-message-avatar img`);
+    await expect(avatars).toHaveCount(2);
+    const active = () =>
+      avatars.evaluateAll((images) => images.findIndex((image) => (image as HTMLElement).style.opacity === "1"));
+    const stream = (streaming: boolean) =>
+      page.evaluate(
+        async ({ id, streaming }) => {
+          const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+          useChatStore.getState().setStreaming(streaming, id);
+        },
+        { id: chat.id, streaming },
+      );
+    await stream(true);
+    await expect(page.locator('[data-message-id="__streaming__"]')).toBeVisible();
+    const held = await active();
+    expect(held).toBeGreaterThanOrEqual(0);
+    await page.clock.fastForward(2_100);
+    expect(await active()).toBe(held);
+    await stream(false);
+    await expect(page.locator('[data-message-id="__streaming__"]')).toHaveCount(0);
+    await page.clock.fastForward(2_100);
+    await expect.poll(active).toBe(1 - held);
+  } finally {
+    await data.cleanup();
+  }
+});
+
 test("saved narrator references add only valid outside avatars without reviving inactive members", async ({
   page,
   request,

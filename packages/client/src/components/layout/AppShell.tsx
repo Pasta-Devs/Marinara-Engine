@@ -35,6 +35,7 @@ import {
 } from "../../stores/ui.store";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
+import { observeAddedElements } from "../../lib/observe-added-elements";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useBackgroundAutonomousPolling } from "../../hooks/use-background-autonomous";
 import { useChatUnreadHydration } from "../../hooks/use-chat-unread-hydration";
@@ -1292,7 +1293,14 @@ export function AppShell({
   }, [trackerPanelDockToEdge]);
 
   useLayoutEffect(() => {
-    if (shellOverlayMode || trackerPanelVisible || !trackerPanelSurfaceAvailable) return;
+    if (
+      shellOverlayMode ||
+      trackerPanelVisible ||
+      !trackerPanelSurfaceAvailable ||
+      !trackerPanelEnabled ||
+      !trackerPanelOpen
+    )
+      return;
 
     let frame = 0;
     let discoveryObserver: MutationObserver | null = null;
@@ -1326,8 +1334,7 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, TRACKER_PANEL_TOGGLE_SELECTOR, scheduleUpdate);
     }
     window.addEventListener("resize", scheduleUpdate);
     return () => {
@@ -1345,6 +1352,8 @@ export function AppShell({
     shellOverlayMode,
     trackerPanelSurfaceAvailable,
     trackerPanelVisible,
+    trackerPanelEnabled,
+    trackerPanelOpen,
     updateTrackerPanelToggleAnchor,
   ]);
 
@@ -1386,8 +1395,11 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(
+        mainRef.current,
+        `${TOP_BAR_SELECTOR}, ${TRACKER_PANEL_ANCHOR_SELECTOR}`,
+        scheduleUpdate,
+      );
     }
     window.addEventListener("resize", scheduleUpdate);
     return () => {
@@ -1456,8 +1468,7 @@ export function AppShell({
     // measure, so a miss re-arms it; otherwise the panel would stay unmeasured and hidden (#7188).
     const discoverChatColumn = () => {
       if (discoveryObserver || !mainRef.current) return;
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, ROLEPLAY_CHAT_COLUMN_SELECTOR, scheduleUpdate);
     };
     function scheduleUpdate() {
       if (frame) window.cancelAnimationFrame(frame);
