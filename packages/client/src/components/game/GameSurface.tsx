@@ -6800,9 +6800,7 @@ function GameSurfaceComponent({
           (signal) => api.post<{ video: GeneratedSceneVideo }>("/game/generate-scene-video", payload, { signal }),
           SCENE_VIDEO_GENERATION_TIMEOUT_MS,
         );
-        const galleryStore = useGalleryStore.getState();
-        galleryStore.pinVideo(result.video);
-        galleryStore.syncLatestViewer({ ...result.video, kind: "video" as const });
+        useGalleryStore.getState().pinVideo(result.video);
         void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
         void queryClient.invalidateQueries({ queryKey: gameKeys.sceneVideos(activeChatId) });
         await sceneVideosQuery.refetch();
@@ -15283,7 +15281,7 @@ function GameSurfaceComponent({
                   )}
                 </div>
 
-                <PinnedImageOverlay activeChatId={activeChatId} includeSceneVideos />
+                <PinnedImageOverlay activeChatId={activeChatId} />
 
                 {/* Inventory overlay */}
                 <GameInventory
