@@ -1,8 +1,8 @@
-// Per-chat model picks (decisions 25/26): PUT /chats/:id/model stores a catalog pick on the chat without saving a
+// Per-chat model picks: PUT /chats/:id/model stores a catalog pick on the chat without saving a
 // Model, maps a model the library already holds to that saved Model, fills the catalog's name and limits and keeps
 // the chat's last two choices. Generation runs the pick on the chat's Model with neutral tuning; setting the chat's
 // Model another way drops the pick; deleting the Model moves the pick to a peer Model of the same Connection, or
-// the chat falls back to Main and the notice says the Model was deleted. "Use default" (decision 27) clears the
+// the chat falls back to Main and the notice says the Model was deleted. "Use default" clears the
 // chat's own pick: it follows Main without a notice until the next pick. Also: a key rotation that leaves a Model
 // with a foreign embeddings host behind does not bring it back as a second Connection at the next start, and
 // "Make it my Main model" keeps the fallback flag.
@@ -272,7 +272,7 @@ try {
     { reason: "deleted", connectionId: main.connectionId },
   );
 
-  // "Use default" (decision 27): the chat drops its own pick and follows Main, as an unset chat did, without a notice.
+  // "Use default": the chat drops its own pick and follows Main, as an unset chat did, without a notice.
   assert.equal((await setModel(chat.id, { connectionId: main.connectionId })).statusCode, 200);
   // An empty id is not the default: the body is rejected (400 behind the app's error handler) and nothing changes.
   assert.notEqual((await setModel(chat.id, { connectionId: "" })).statusCode, 200);

@@ -647,7 +647,6 @@ async function importSTChatInto(
         };
       });
 
-      // Resolve character ID for this message
       let messageCharacterId: string | null = null;
       if (role === "assistant") {
         const exportedCharacterId =

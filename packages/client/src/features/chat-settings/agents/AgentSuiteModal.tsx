@@ -1038,7 +1038,6 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                   )}
                 </section>
 
-                {/* Tracker slice */}
                 {trackerSlice && (
                   <section className="space-y-2">
                     <div className="flex items-center justify-between gap-2">

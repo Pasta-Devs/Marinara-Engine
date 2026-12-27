@@ -1,5 +1,5 @@
 /**
- * Cover by degrees (combat C6a-2): one corner-line test for every fight, and what the Engine's own
+ * Cover by degrees: one corner-line test for every fight, and what the Engine's own
  * fights make of it.
  *
  *   - `coverTier` is the DMG's optional grid rule: no sight is total cover; from the striker's best
@@ -240,7 +240,7 @@ const arena = (paint: Record<string, TacticalTerrain>) => {
     assert.equal(issue(76, slowed), null);
     const spare = doc((d) => d.combat.economy.budgets.push({ id: "spare", label: "Spare", per: "turn", count: 0 }));
     assert.match(issue(75, spare) ?? "", economyGate);
-    // And sheet migrations, 1.77 (C6e-0).
+    // And sheet migrations, 1.77.
     const migrating = doc((d) => {
       d.sheet.version = 2;
       d.sheet.migrations = [{ from: 1, steps: [{ rename: "field", from: "experience", to: "xp" }] }];

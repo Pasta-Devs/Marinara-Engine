@@ -2,6 +2,7 @@
 // an MRPG game under way, and a Legacy game's upgrade to Classic classes.
 import { z } from "zod";
 import {
+  normalizeCharacterLookupName,
   gameRouteRegenerateCharacterSheetSchema,
   type GameSetupConfig,
   readPersonaFields,
@@ -77,7 +78,6 @@ import {
   marinaraJoinPatch,
   partyLibraryDescriptions,
 } from "./marinara-card-classic.service.js";
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 import {
   marinaraLegacyGearOffers,
   marinaraLegacyUpgradeBlock,

@@ -10,11 +10,13 @@ import {
   lazy,
   Suspense,
   type ReactNode,
+  type RefObject,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { createStore, useStore, type StoreApi } from "zustand";
 import {
   AlertTriangle,
   MessageCircle,
@@ -561,6 +563,45 @@ function slicePreservingEffects(content: string, maxVisible: number): string {
   }
 
   return result;
+}
+
+/** Only this line needs the cursor's position at each tick. The rest of the panel needs to know when it finishes. */
+function ActiveNarrationText({
+  position,
+  segment,
+  finishedText,
+  effects,
+  scrollRef,
+  className,
+  style,
+}: {
+  position: StoreApi<number>;
+  segment: NarrationSegment | null;
+  finishedText: string | null;
+  effects: boolean;
+  scrollRef: RefObject<HTMLDivElement | null> | null;
+  className: string;
+  style: CSSProperties;
+}) {
+  useRenderTimer("game-narration-text");
+  const visibleChars = useStore(position);
+  const content = finishedText ?? slicePreservingEffects(segment?.content ?? "", visibleChars);
+  useLayoutEffect(() => {
+    if (!scrollRef || !isPhoneWindowLayout()) return;
+    const frame = window.requestAnimationFrame(() => {
+      const scrollEl = scrollRef.current;
+      if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [scrollRef, segment, visibleChars]);
+
+  return (
+    <div
+      className={className}
+      style={style}
+      dangerouslySetInnerHTML={{ __html: animateTextHtml(formatNarration(content, false), effects) }}
+    />
+  );
 }
 
 const DEFAULT_LOG_PAGE_SIZE = 20;
@@ -1237,7 +1278,8 @@ export function GameNarration({
   const scopedRegexMode = parsedActiveChatMetadata.scopedRegexMode;
   const translationDisplayOnly = parsedActiveChatMetadata.translationDisplayOnly === true;
   const [activeIndex, setActiveIndex] = useState(0);
-  const [visibleChars, setVisibleChars] = useState(0);
+  const [position] = useState(() => createStore<number>(() => 0));
+  const setVisibleChars = position.setState;
   const [logsOpen, setLogsOpen] = useState(false);
   const messagesPerPage = useUIStore((s) => s.messagesPerPage);
   const gameDialogueDisplayMode = useUIStore((s) => s.gameDialogueDisplayMode);
@@ -1364,10 +1406,6 @@ export function GameNarration({
     },
     [],
   );
-
-  /** Internal ref tracking the typewriter position so the RAF loop can run without
-   *  visibleChars in the effect deps (avoids effect restart per character). */
-  const twRef = useRef({ pos: 0 });
 
   // Track previous active segment so we can detect in-place edits
   const prevActiveRef = useRef<{ index: number; content?: string }>({ index: 0 });
@@ -2197,7 +2235,7 @@ export function GameNarration({
       setActiveIndex(clamped);
       setVisibleChars(effectDisplayLength(segments[clamped]!.content));
     }
-  }, [segments, activeIndex]);
+  }, [segments, activeIndex, setVisibleChars]);
 
   // Map segment index → side/extra lines that should appear with it as overlay boxes.
   // Sources: inline GM party lines (from parseNarrationSegments) + party-chat side lines.
@@ -2356,7 +2394,7 @@ export function GameNarration({
 
   const active = segments[activeIndex] ?? null;
   const activeDisplayLen = active ? effectDisplayLength(active.content) : 0;
-  const doneTyping = !!active && visibleChars >= activeDisplayLen;
+  const doneTyping = useStore(position, (count) => !!active && count >= activeDisplayLen);
   const activeSourceMessageId = active ? segmentSourceMessageIdsRef.current[activeIndex] : null;
   const activeSourceMessage = activeSourceMessageId ? (sourceMessagesById.get(activeSourceMessageId) ?? null) : null;
   const activeTranslatedText = activeSourceMessageId ? translations[activeSourceMessageId] : undefined;
@@ -2379,15 +2417,20 @@ export function GameNarration({
     !activeIsTranslating &&
     doneTyping &&
     gameTranslationMatchesMessage(activeSourceMessage, activeTranslationSource);
-  const activeVisibleContent = markGameDiceNumbers(
-    active && showActiveTranslationOnly
-      ? activeTranslatedSegmentText!
-      : active
-        ? slicePreservingEffects(active.content, visibleChars)
-        : "",
-    activeSourceMessage,
-    showActiveTranslationOnly || !doneTyping,
-  );
+  const activeTextProps = {
+    position,
+    segment: active,
+    finishedText:
+      active && doneTyping
+        ? markGameDiceNumbers(
+            showActiveTranslationOnly ? activeTranslatedSegmentText! : active.content,
+            activeSourceMessage,
+            showActiveTranslationOnly,
+          )
+        : null,
+    effects: gameTextEffectsEnabled,
+    scrollRef: editingContent !== null || messageOffset > 0 ? null : activeSegmentScrollRef,
+  };
   const activeCopyKey = active ? `active:${active.id}` : null;
   const activeCopyText = active ? (active.readableContent ?? stripGmTagsKeepReadables(active.content)) : "";
   const gameVoiceEnabled = Boolean(ttsConfig?.enabled && ttsConfig.autoplayGame);
@@ -2787,21 +2830,9 @@ export function GameNarration({
     if (prev.index === activeIndex && prev.content !== undefined && prev.content !== active.content) {
       const dispLen = effectDisplayLength(active.content);
       setVisibleChars(dispLen);
-      twRef.current.pos = dispLen;
     }
     prevActiveRef.current = { index: activeIndex, content: active.content };
-  }, [active, activeIndex]);
-
-  useLayoutEffect(() => {
-    if (!active || editingContent !== null || messageOffset > 0 || !isPhoneWindowLayout()) return;
-    const scrollEl = activeSegmentScrollRef.current;
-    if (!scrollEl) return;
-
-    const frame = window.requestAnimationFrame(() => {
-      scrollEl.scrollTop = scrollEl.scrollHeight;
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [active, activeIndex, editingContent, messageOffset, visibleChars]);
+  }, [active, activeIndex, setVisibleChars]);
 
   const activeCanEditSegment = !!(
     doneTyping &&
@@ -2893,7 +2924,6 @@ export function GameNarration({
       const displayLength = effectDisplayLength(segment.content);
       setActiveIndex(targetIndex);
       setVisibleChars(displayLength);
-      twRef.current.pos = displayLength;
       activeSegmentAnchorRef.current = {
         key: narrationSegmentAnchorKey(segment),
         index: targetIndex,
@@ -2901,7 +2931,7 @@ export function GameNarration({
       };
       return true;
     },
-    [segments],
+    [segments, setVisibleChars],
   );
 
   const prepareLogDeleteNavigation = useCallback(
@@ -3527,6 +3557,7 @@ export function GameNarration({
     segmentChangeReady.current = true;
     segmentEnterReady.current = true;
   }, [
+    setVisibleChars,
     narrationKey,
     latestAssistant?.id,
     latestAssistant?.chatId,
@@ -3581,8 +3612,7 @@ export function GameNarration({
     if (scenePreparing) return;
     if (!active || active.type !== "readable" || !active.readableContent || !onReadable) return;
     if (readableFiredRef.current.has(active.id)) return;
-    const dispLen = effectDisplayLength(active.content);
-    if (visibleChars < dispLen) return;
+    if (!doneTyping) return;
     readableFiredRef.current.add(active.id);
     onReadable({
       type: active.readableType ?? "note",
@@ -3590,7 +3620,7 @@ export function GameNarration({
       sourceMessageId: active.sourceMessageId,
       sourceSegmentIndex: active.sourceSegmentIndex,
     });
-  }, [active, narrationMessageChanged, scenePreparing, visibleChars, onReadable]);
+  }, [active, narrationMessageChanged, scenePreparing, doneTyping, onReadable]);
 
   useEffect(() => {
     if (!ttsConfig || !gameVoiceAvailable || isStreaming || generationFailed || disableVoiceGeneration) {
@@ -3938,46 +3968,6 @@ export function GameNarration({
     };
   }, [clearSideVoiceAutoPlayRetry, stopGameVoicePlayback]);
 
-  useEffect(() => {
-    if (!active) return;
-    // Pause typewriter while overlays/effects cover the narration so the background does not repaint behind them.
-    if (directionsActive || scenePreparing || logsOpen) return;
-    const dispLen = effectDisplayLength(active.content);
-
-    // Sync internal position with React state (handles restore / skip / segment change)
-    const tw = twRef.current;
-    tw.pos = visibleChars;
-
-    if (tw.pos >= dispLen) return;
-    if (revealTextInstantly || gameTextSpeed >= 100) {
-      // Instant
-      tw.pos = dispLen;
-      setVisibleChars(dispLen);
-      return;
-    }
-    // Speed 1 → ~18 cps, speed 50 → ~32 cps, speed 99 → ~333 cps (same curve as before).
-    const msPerChar = Math.max(3, 60 - gameTextSpeed * 0.58);
-    const cps = 1000 / msPerChar;
-
-    // Fixed 30fps tick — one React render per tick, avoids overloading the
-    // render pipeline and gives a consistently smooth typewriter cadence.
-    const TICK_MS = 33; // ~30 fps
-    const charsPerTick = Math.max(1, Math.round((cps * TICK_MS) / 1000));
-
-    // Read off the clock as well as counted per tick: a browser slows the timers of a tab it hides
-    // to one a second, and counted alone a turn then took minutes to type out (a playtest's fight that waited 6.5 minutes on the narration).
-    const startedAt = performance.now();
-    const from = tw.pos;
-    const interval = setInterval(() => {
-      const byClock = from + Math.floor((performance.now() - startedAt) / msPerChar);
-      tw.pos = Math.min(dispLen, Math.max(tw.pos + charsPerTick, byClock));
-      setVisibleChars(tw.pos);
-      if (tw.pos >= dispLen) clearInterval(interval);
-    }, TICK_MS);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, revealTextInstantly, gameTextSpeed, directionsActive, scenePreparing, logsOpen]); // visibleChars intentionally excluded — managed internally
-
   const { data: assetManifest } = useGameAssetManifest();
 
   const renderTranslationPanel = useCallback(
@@ -4061,7 +4051,6 @@ export function GameNarration({
     }
     if (!active) return;
     if (!doneTyping) {
-      twRef.current.pos = activeDisplayLen; // sync so interval stops
       setVisibleChars(activeDisplayLen);
       playClickSfx();
       return;
@@ -4073,6 +4062,7 @@ export function GameNarration({
       playClickSfx();
     }
   }, [
+    setVisibleChars,
     active,
     activeDisplayLen,
     activeIndex,
@@ -4101,6 +4091,8 @@ export function GameNarration({
   //              past turn (the "ending" of that turn) with visibleChars filled in.
   //   • >0 → >0 (different): re-snap to last segment of the newly-shown past turn.
   //   • >0 → 0: restore the saved activeIndex/visibleChars in the latest turn.
+  // Capture before the effects that load a different turn can change the cursor.
+  const visibleChars = position.getState();
   const prevMessageOffsetRef = useRef(0);
   const savedPresentSegmentRef = useRef<{ index: number; visibleChars: number } | null>(null);
   useEffect(() => {
@@ -4120,7 +4112,6 @@ export function GameNarration({
       const seg = segments[lastIdx];
       const dispLen = seg ? effectDisplayLength(seg.content) : 0;
       setVisibleChars(dispLen);
-      twRef.current.pos = dispLen;
       return;
     }
 
@@ -4130,13 +4121,56 @@ export function GameNarration({
       if (saved && saved.index < segments.length) {
         setActiveIndex(saved.index);
         setVisibleChars(saved.visibleChars);
-        twRef.current.pos = saved.visibleChars;
       }
     }
     // Intentionally only react to messageOffset changes — segments/activeIndex
     // are read at transition time and we don't want to re-fire on each segment tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messageOffset]);
+
+  // Start after wheel navigation restores the cursor, even when both turns use the same segment index.
+  useEffect(() => {
+    if (!active || doneTyping) return;
+    // Pause typewriter while overlays/effects cover the narration so the background does not repaint behind them.
+    if (directionsActive || scenePreparing || logsOpen) return;
+    const dispLen = activeDisplayLen;
+    const from = position.getState();
+    if (from >= dispLen) return;
+    if (revealTextInstantly || gameTextSpeed >= 100) {
+      setVisibleChars(dispLen);
+      return;
+    }
+    // Speed 1 → ~18 cps, speed 50 → ~32 cps, speed 99 → ~333 cps (same curve as before).
+    const msPerChar = Math.max(3, 60 - gameTextSpeed * 0.58);
+    const cps = 1000 / msPerChar;
+
+    // Fixed 30fps tick — one React render per tick, avoids overloading the
+    // render pipeline and gives a consistently smooth typewriter cadence.
+    const TICK_MS = 33; // ~30 fps
+    const charsPerTick = Math.max(1, Math.round((cps * TICK_MS) / 1000));
+
+    // Read off the clock as well as counted per tick: a browser slows the timers of a tab it hides
+    // to one a second, and counted alone a turn then took minutes to type out (a playtest's fight that waited 6.5 minutes on the narration).
+    const startedAt = performance.now();
+    const interval = setInterval(() => {
+      const byClock = from + Math.floor((performance.now() - startedAt) / msPerChar);
+      const next = Math.min(dispLen, Math.max(position.getState() + charsPerTick, byClock));
+      setVisibleChars(next);
+      if (next >= dispLen) clearInterval(interval);
+    }, TICK_MS);
+    return () => clearInterval(interval);
+  }, [
+    active,
+    activeDisplayLen,
+    doneTyping,
+    position,
+    setVisibleChars,
+    revealTextInstantly,
+    gameTextSpeed,
+    directionsActive,
+    scenePreparing,
+    logsOpen,
+  ]);
 
   // Auto-advance to the next segment after a delay when auto-play is on
   useEffect(() => {
@@ -4155,6 +4189,7 @@ export function GameNarration({
     }, gameAutoPlayDelay);
     return () => window.clearTimeout(id);
   }, [
+    setVisibleChars,
     autoPlay,
     activeIndex,
     doneTyping,
@@ -4389,7 +4424,6 @@ export function GameNarration({
       if (active) {
         const dispLen = effectDisplayLength(active.content);
         setVisibleChars(dispLen);
-        twRef.current.pos = dispLen;
       }
     } else if (wasPending && !isPending) {
       if (autoPlayBeforeInterruptRef.current) {
@@ -4397,7 +4431,7 @@ export function GameNarration({
       }
       autoPlayBeforeInterruptRef.current = false;
     }
-  }, [active, autoPlay, interruptPending]);
+  }, [active, autoPlay, interruptPending, setVisibleChars]);
 
   // Shared Next + auto-play control group used by dialogue, narration, and readable boxes.
   // The Interrupt button swaps to a yellow Resume button only AFTER the player
@@ -5743,7 +5777,8 @@ export function GameNarration({
                                 autoFocus
                               />
                             ) : (
-                              <div
+                              <ActiveNarrationText
+                                {...activeTextProps}
                                 className={cn(
                                   "text-sm leading-relaxed",
                                   active.partyType === "thought" ? "italic opacity-80" : "font-semibold",
@@ -5761,12 +5796,6 @@ export function GameNarration({
                                       } as CSSProperties)
                                     : narrationStyle
                                 }
-                                dangerouslySetInnerHTML={{
-                                  __html: animateTextHtml(
-                                    formatNarration(activeVisibleContent, false),
-                                    gameTextEffectsEnabled,
-                                  ),
-                                }}
                               />
                             )}
                           </div>
@@ -5848,7 +5877,8 @@ export function GameNarration({
                       autoFocus
                     />
                   ) : (
-                    <div
+                    <ActiveNarrationText
+                      {...activeTextProps}
                       className={cn(
                         "text-sm leading-relaxed",
                         doneTyping
@@ -5856,9 +5886,6 @@ export function GameNarration({
                           : "after:ml-0.5 after:inline-block after:h-4 after:w-[1px] after:animate-pulse after:bg-[var(--foreground)]/60 after:align-middle dark:after:bg-white/60",
                       )}
                       style={narrationStyle}
-                      dangerouslySetInnerHTML={{
-                        __html: animateTextHtml(formatNarration(activeVisibleContent, false), gameTextEffectsEnabled),
-                      }}
                     />
                   )}
                   {activeSegmentActionButtons}
@@ -5914,7 +5941,8 @@ export function GameNarration({
                     (activeCopyButton || activeTranslateButton) && "pr-16",
                   )}
                 >
-                  <div
+                  <ActiveNarrationText
+                    {...activeTextProps}
                     className={cn(
                       "text-sm italic leading-relaxed text-amber-200/80",
                       doneTyping
@@ -5922,9 +5950,6 @@ export function GameNarration({
                         : "after:ml-0.5 after:inline-block after:h-4 after:w-[1px] after:animate-pulse after:bg-amber-200/60 after:align-middle",
                     )}
                     style={narrationFontStyle}
-                    dangerouslySetInnerHTML={{
-                      __html: animateTextHtml(formatNarration(activeVisibleContent, false), gameTextEffectsEnabled),
-                    }}
                   />
                   {(activeCopyButton || activeTranslateButton) && (
                     <div
@@ -5997,7 +6022,6 @@ export function GameNarration({
         )}
       </div>
 
-      {/* Logs modal */}
       {logsOpen && showLogsButton && (
         <div
           className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/80"

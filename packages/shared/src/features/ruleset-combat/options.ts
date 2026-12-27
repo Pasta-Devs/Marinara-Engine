@@ -5269,11 +5269,10 @@ function resistsSave(target: RulesetCombatant): boolean {
   return (target.block?.legendaryResistance ?? 0) > (target.legendaryResisted ?? 0);
 }
 
-/** A save option's chance each target fails its save, for a player picking one (playtest): the save
- *  as it will be thrown, its own modifier and what its conditions add against the difficulty, rolled
- *  twice where they say so. Nought for one that saves outright or has a Legendary Resistance left,
- *  one for one that fails without rolling. Empty for anything rolled to hit first, with no save, or
- *  in a fight of dice pools, whose saves count successes. */
+/** Show players each target's chance of failing the save, including modifiers, conditions
+ *  and double rolls. An automatic success or a remaining Legendary Resistance means zero chance
+ *  of failure. An automatic failure means certainty. Skip actions without saves, attacks that
+ *  must hit first and dice pools, which count successes. */
 export function rulesetSaveFailChances(
   definition: RulesetDefinition,
   state: RulesetEncounterState,
@@ -5380,7 +5379,7 @@ export function rulesetAttackMode(
   /** Where the two of them stand, which is what the distance rules read. Left out by a fight with
    *  no board, and then none of them says anything. */
   where?: { state: RulesetEncounterState; optionId: string; action?: RulesetCombatAction; opportunity?: true },
-  /** Filled with what pushed the roll each way (playtest): the labels of the conditions that did,
+  /** Filled with what pushed the roll each way: the labels of the conditions that did,
    *  and `@`-names for the rest (`@helped`, `@dodging`, `@longRange`, `@unseen`...), for a log to say. */
   why?: RulesetAttackModeWhy,
 ): RulesetCombatRollMode {
@@ -6564,9 +6563,7 @@ export function rulesetUncompelledOptions(
     );
   }
   options.push(...grantedStandardOptions(definition, combat, actor, state));
-  // Hiding where every opponent sees them clearly is no hiding at all (playtest): still allowed by
-  // the rules, but marked, so neither a player's menu nor the AI spends an action on a roll that
-  // cannot work.
+  // The rules allow hiding in plain sight. Flag it so the menu and AI can avoid wasting an action.
   if (hidingHopeless(definition, actor, state)) {
     for (const option of options)
       if (option.kind === "standard" && rulesetStandardName(option.id) === "hide") option.futile = true;

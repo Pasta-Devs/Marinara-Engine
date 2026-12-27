@@ -3,6 +3,8 @@
 // routes/characters.routes.ts (#10605); the route sets the download headers and sends what these build.
 import { z } from "zod";
 import {
+  encodePersonaCreate,
+  projectPersona,
   parseChatImageGenerationRecord,
   personaCreateInputSchema,
   personaLocalPaintSchema,
@@ -15,7 +17,6 @@ import type { DB } from "../../db/connection.js";
 import { createCharactersStorage, flatPersonaRow, type PersonaCardRow } from "../storage/characters.storage.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.js";
-import { encodePersonaCreate, projectPersona } from "../personas/persona-projector.js";
 import { LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../lorebook/wardrobe-images.js";
 import { readOptionalSpriteCatalog } from "../sprites/sprite-catalog.js";

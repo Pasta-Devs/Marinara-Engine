@@ -307,11 +307,8 @@ function readRecover(raw: string): Array<{ pool: string; count: number }> | null
  *  gets more room than an ordinary attribute: a long rest for four casters reads every pool back. */
 export const SHEET_COMMAND_NOW_MAX_LENGTH = 600;
 
-/** A party command's entries, one per member, joined to fit the summary. Where they cannot all fit,
- *  the last say how many more there were, so the record never reads as if a member was left out
- *  (playtest: a long rest whose summary named three of four). `whole` (the members it was refused
- *  for) is never cut into: only `entries` are counted off, so "and N more" can only stand for ones
- *  it applied to. */
+/** Fit one entry per party member into the summary. Count overflow from `entries` only,
+ *  so "and N more" never counts members in `whole` whose commands were refused. */
 export function joinSheetSummary(
   entries: readonly string[],
   limit = SHEET_COMMAND_NOW_MAX_LENGTH,

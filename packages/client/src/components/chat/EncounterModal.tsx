@@ -759,7 +759,6 @@ function EncounterModalInner() {
 
   return (
     <>
-      {/* Config Modal */}
       {showConfigModal && <EncounterConfig />}
 
       {/* Main Combat Modal */}
@@ -813,7 +812,6 @@ function EncounterModalInner() {
 
         {/* Content */}
         <div className="scrollbar-thin flex-1 overflow-y-auto px-5 py-4">
-          {/* Loading state */}
           {isLoading && !initialized && (
             <div className="flex flex-col items-center justify-center gap-3 py-20">
               <Spinner size="lg" className="text-red-400 h-[2rem] w-[2rem]" />
@@ -846,7 +844,6 @@ function EncounterModalInner() {
             </div>
           )}
 
-          {/* Combat end screen */}
           {combatResult && <CombatEndScreen />}
 
           {/* Active combat */}
@@ -897,7 +894,6 @@ function EncounterModalInner() {
                 </div>
               )}
 
-              {/* Player Controls */}
               {!isProcessing && <PlayerControls onAction={handleAction} />}
 
               {/* Error during combat */}

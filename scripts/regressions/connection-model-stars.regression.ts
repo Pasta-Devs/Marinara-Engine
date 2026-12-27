@@ -1,4 +1,4 @@
-// Connection accounts, decision 30: the star is a saved model's only state. The upgrade stars every saved model once
+// Connection accounts: the star is a saved model's only state. The upgrade stars every saved model once
 // (a later unstar stays unstarred); unstarring tells whether the model may go; the removal re-checks the keep reasons
 // (role, own settings, use by a feature, the last chat Model) and a chat that used the model keeps it as its pick.
 import assert from "node:assert/strict";

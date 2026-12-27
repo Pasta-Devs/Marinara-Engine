@@ -4,7 +4,7 @@ import { normalizeWardrobeItems } from "../utils/wardrobe.js";
 import { partialInput } from "../utils/zod-input.js";
 import { cardFieldAlternativesSchema } from "./card-field-alternative.schema.js";
 import { choiceDisplayModeSchema, choiceOptionSchema, choiceOptionSortSchema } from "./prompt.schema.js";
-import { storedRulesetSheetsSchema } from "./ruleset.schema.js";
+import { storedRulesetSheetsSchema } from "./ruleset-storage.js";
 
 export const depthPromptSchema = z.object({
   prompt: z.string().default(""),

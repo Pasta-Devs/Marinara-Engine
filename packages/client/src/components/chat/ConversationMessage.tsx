@@ -36,6 +36,7 @@ import { api } from "../../lib/api-client";
 import { chatKeys } from "../../hooks/use-chats";
 import { useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import type { CharacterMap, MessageSelectionToggle, PersonaInfo } from "./chat-area.types";
+import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { userMessageAvatar } from "./user-message-avatar";
 import { MESSAGE_SELECTION_SURFACE_CLASS } from "./message-selection-styles";
 import { GenerationReplayDetailsModal, hasGenerationReplayDetails } from "./GenerationReplayDetailsModal";
@@ -1047,7 +1048,8 @@ export const ConversationMessage = memo(function ConversationMessage({
     isUser,
     isGrouped: !!isGrouped,
     displayName: headerDisplayName,
-    avatarUrl,
+    // Only the small portrait uses the preview. About Me and the full viewer keep the original.
+    avatarUrl: isUser ? avatarUrl : avatarPreviewSrc(avatarUrl, resolvedCharacterInfo?.avatarCrop),
     avatarCropStyle,
     avatarCornerClass: conversationAvatarShape === "square" ? "rounded-lg" : "rounded-full",
     nameColor,

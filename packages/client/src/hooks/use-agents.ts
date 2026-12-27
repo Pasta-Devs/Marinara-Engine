@@ -95,10 +95,11 @@ export function useAgentModelSummaries(chatId: string | null, connectionsUpdated
   });
 }
 
-export function useAgentImportPolicy() {
+export function useAgentImportPolicy(enabled = true) {
   return useQuery({
     queryKey: agentKeys.importPolicy(),
     queryFn: () => api.get<CustomAgentImportPolicy>("/agents/import-policy"),
+    enabled,
     staleTime: 5_000,
   });
 }

@@ -1,9 +1,7 @@
-// Library maintenance (#10605, moved out of routes/characters.routes.ts): the duplicate finder's suggestions and bulk
-// tag edits. Nothing here deletes a card; the duplicate finder only reads.
+// Bulk character tag edits (#10605).
 import {
   PROFESSOR_MARI_ID,
   applyCharacterTagEdit,
-  findDuplicateCharacters,
   isEmptyCharacterTagEdit,
   normalizeCharacterTagEdit,
   type CharacterData,
@@ -13,51 +11,6 @@ import type { logger } from "../../lib/logger.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { createCharactersStorage, withCharacterUpdateQueue } from "../storage/characters.storage.js";
 import { refuse } from "./card-refusal.js";
-
-/** Read-only similarity suggestions; cards are never modified or deleted here. */
-export async function findDuplicateCards(db: DB) {
-  const storage = createCharactersStorage(db);
-  const rows = (await storage.list()).filter((row) => row.id !== PROFESSOR_MARI_ID);
-  const cards = rows.map((row) => ({ row, data: parseJsonRecord(row.data) as Partial<CharacterData> }));
-  const groups = findDuplicateCharacters(
-    cards.map(({ row, data }) => ({
-      id: row.id,
-      name: typeof data.name === "string" ? data.name : "",
-      description: typeof data.description === "string" ? data.description : "",
-      personality: typeof data.personality === "string" ? data.personality : "",
-    })),
-  );
-  const cardById = new Map(cards.map((card) => [card.row.id, card]));
-  const preview = (value: unknown, length: number) =>
-    typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, length) : "";
-  return {
-    scanned: cards.length,
-    groups: groups.map((group) => ({
-      ...group,
-      characters: group.ids.flatMap((id) => {
-        const card = cardById.get(id);
-        if (!card) return [];
-        const { row, data } = card;
-        return [
-          {
-            id,
-            name: typeof data.name === "string" ? data.name : "",
-            comment: row.comment ?? "",
-            avatarPath: row.avatarPath ?? null,
-            creator: typeof data.creator === "string" ? data.creator : "",
-            version: typeof data.character_version === "string" ? data.character_version : "",
-            tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : [],
-            description: preview(data.description, 280),
-            personality: preview(data.personality, 160),
-            descriptionLength: typeof data.description === "string" ? data.description.length : 0,
-            createdAt: row.createdAt ?? null,
-            updatedAt: row.updatedAt ?? null,
-          },
-        ];
-      }),
-    })),
-  };
-}
 
 /** Add, remove and rename tags on up to 5,000 characters, each on its own queue; `log` records a card that failed. */
 export async function bulkEditCardTags(db: DB, rawBody: unknown, log: Pick<typeof logger, "error">) {

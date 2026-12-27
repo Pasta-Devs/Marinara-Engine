@@ -237,7 +237,7 @@ interface ChatSettingsDrawerProps {
     | "summary"
     | "active-context"
     | "message-search"
-    // R2: the reply checkup's links to Max output tokens and the lorebook token budget.
+    // The reply checkup's links to Max output tokens and the lorebook token budget.
     | "advanced-parameters"
     | "lorebooks"
     // The agents panel's "In this chat" rows: opens Agents at that agent's menu.
@@ -1957,7 +1957,6 @@ export function ChatSettingsDrawer({
             />
           )}
 
-          {/* Advanced Parameters */}
           <AdvancedParametersSection
             forceOpen={initialSection === "advanced-parameters"}
             metadata={metadata}
@@ -1991,7 +1990,6 @@ export function ChatSettingsDrawer({
           {/* Party (game mode) */}
           {isGame && <GamePartySection {...gamePartySectionProps} />}
 
-          {/* Persona */}
           {!isGame && <PersonaSection {...personaSectionProps} />}
 
           {/* Characters — only show added ones + add button */}

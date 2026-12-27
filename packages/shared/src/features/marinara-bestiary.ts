@@ -95,8 +95,7 @@ export function marinaraBestiarySetting(
 /**
  * What a tier is worth in a budget compared with a standard foe of the same family and level
  * (measured in the bestiary lab against the Engine's MARINARA_ENEMY_TIERS sizes), and the lowest level
- * it may appear at. A boss below level 5 would be the "CR ½ with legendary actions" the 5e playtest
- * caught.
+ * it may appear at. The level 5 minimum for bosses keeps legendary actions out of early fights.
  */
 export const MARINARA_TIER_RULES: Record<MarinaraEnemyTier, { threat: number; minLevel: number; maxPerFight: number }> =
   {
@@ -142,8 +141,7 @@ export interface MarinaraEnemyAbility {
   /** The lowest tier and level it may be used at (hard control, area breath, Doom). */
   minTier?: MarinaraEnemyTier;
   minLevel?: number;
-  /** Not ready on the foe's first turn: the pack circles before it leaps (playtest b57, reasons log
-   *  on: four Pounces on a full-HP back-row Mender before she could act). */
+  /** Delay Pounce on the first turn so the pack cannot overwhelm a back-row target before it acts. */
   opensCold?: boolean;
 }
 
@@ -2191,8 +2189,8 @@ export const MARINARA_COVER_PREMIUM = 1.4;
 
 /**
  * Pack hunters that leap the line are worth more from level 12: their Pounces stack on one back-row
- * target, which the single-family measure against a set party underrates (playtest b57, reasons log
- * on, L12-30 beast-led fights: hounds won 50 of 61 Classic and stalkers 11 of 17, against 100% for
+ * target, which the single-family measure against a set party underrates (in L12-30
+ * beast-led fights: hounds won 50 of 61 Classic and stalkers 11 of 17, against 100% for
  * standard fights on Normal).
  */
 export const MARINARA_PACK_PREMIUM: { from: number; families: Partial<Record<string, number>> } = {

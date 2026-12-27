@@ -119,7 +119,7 @@ export const EXPERIENCE_FILE_IMPORT_RATE_LIMIT = {
 
 // Installing a package downloads and verifies its archive. The update sheet, the Organizer's Update all
 // and its Install all send one install per package, one after another, so the wall sits above a run of
-// the whole official catalog (about 50 packages in December 2026), not at one click.
+// the whole official catalog, not at one click.
 // ponytail: a run of more than 120 installs in a minute still meets it; if catalogs grow that far, those
 // loops should wait out the 429's retryAfter and try that package again.
 export const PACKAGE_INSTALL_RATE_LIMIT = {

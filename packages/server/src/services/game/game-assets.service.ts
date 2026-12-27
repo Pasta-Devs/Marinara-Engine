@@ -2,6 +2,7 @@
 // generating them.
 import { z } from "zod";
 import {
+  normalizeCharacterLookupName,
   gameRouteGenerateAssetsSchema,
   resolveGameSetupArtStylePrompt,
   type SceneIllustrationRequest,
@@ -72,7 +73,6 @@ import {
 } from "./scene-asset-npcs.js";
 import { parseStoredJson } from "./jsonish.js";
 import { findCharAvatarFuzzy } from "./npc-avatar-utils.js";
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 import { trimmedStringOrNull } from "../../utils/large-json.js";
 import {
   GAME_ASSET_PORTRAIT_CONCURRENCY,

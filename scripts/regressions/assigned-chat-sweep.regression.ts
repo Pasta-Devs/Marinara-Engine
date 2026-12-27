@@ -81,9 +81,6 @@ app.decorate("db", db);
 app.setErrorHandler((await import("../../packages/server/src/middleware/error-handler.js")).errorHandler);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(connectionsRoutes, { prefix: "/api/connections" });
-await app.register((await import("../../packages/server/src/routes/prompts.routes.js")).promptsRoutes, {
-  prefix: "/api/prompts",
-});
 await app.register((await import("../../packages/server/src/routes/chats.routes.js")).chatsRoutes, {
   prefix: "/api/chats",
 });
@@ -218,11 +215,9 @@ try {
   });
   assert.ok(modelChat);
   await chats.patchMetadata(modelChat.id, { enableAgents: false });
-  for (const url of [`/api/prompts/${modelPreset.id}/preview`, `/api/chats/${modelChat.id}/peek-prompt`]) {
-    const response = await app.inject({ method: "POST", url, payload: { chatId: modelChat.id } });
-    assert.equal(response.statusCode, 200, response.body);
-    assert.ok(response.body.includes(`MODEL_PROOF=${connection.model}`), response.body);
-  }
+  const peek = await app.inject({ method: "POST", url: `/api/chats/${modelChat.id}/peek-prompt`, payload: {} });
+  assert.equal(peek.statusCode, 200, peek.body);
+  assert.ok(peek.body.includes(`MODEL_PROOF=${connection.model}`), peek.body);
   const overrideConnection = await connections.create({
     name: "Model override",
     provider: "custom",

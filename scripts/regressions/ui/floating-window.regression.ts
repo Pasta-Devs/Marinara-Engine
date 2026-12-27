@@ -1,7 +1,7 @@
 // #7036: shared floating windows keep a valid, on-screen layout and a stable theming contract.
-// #7034 step 4: drawers pop out into windows, and each chat saves its own layout.
-// #7034 step 3: chat control windows minimize to bubbles that snap into line and save with the chat.
-// #7034 step 6: phones show those windows, popped-out drawers and the Tracker Panel as bubbles whose
+// #7034: drawers pop out into windows, and each chat saves its own layout.
+// #7034: chat control windows minimize to bubbles that snap into line and save with the chat.
+// #7034: phones show those windows, popped-out drawers and the Tracker Panel as bubbles whose
 // places save apart from the computer's.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

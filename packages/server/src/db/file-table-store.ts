@@ -3,7 +3,7 @@
 // loads, saves, storage-format migrations and the writer lease; file-backed-store.ts opens the store and re-exports
 // these names.
 import { logger } from "../lib/logger.js";
-import { getMaxResidentChatUnits, isEagerStorageEnabled } from "../config/runtime-config.js";
+import { getChatResidencyPolicy, getMaxResidentChatUnits, isEagerStorageEnabled } from "../config/runtime-config.js";
 import { takeRateLimitedSlot } from "../lib/log-rate-limit.js";
 import { inArray, isFileCondition, type FileCondition } from "./file-query.js";
 import { migrateLegacyNoodleAccountRow } from "./noodle-platform-migration.js";
@@ -393,8 +393,10 @@ export const LAZY_UNIT_TABLES: ReadonlySet<string> = isEagerStorageEnabled()
  */
 export const LAZY_UNIT_LOAD_ORDER: readonly string[] = [...LAZY_UNIT_TABLES];
 
-/** How long a whole-table lease may sit unused before releaseIdleTableLeases gives it back. */
-const TABLE_LEASE_IDLE_RELEASE_MS = 5 * 60_000;
+/** Give back unused whole-table leases and, with the default limit, idle chats. */
+const RESIDENCY_IDLE_RELEASE_MS = 5 * 60_000;
+/** Keep a pair of chats in memory for switching and operations that use both. */
+const MIN_RESIDENT_CHATS = 2;
 /** Chats per batch when a backup reads the lazy tables chat by chat. */
 const LAZY_SCAN_BATCH_UNITS = 16;
 /** Delay before a read that pushed residency past the cap gets its eviction sweep. */
@@ -582,7 +584,7 @@ export abstract class FileTableStore {
   /** Running scanLazyTablesByChat calls, and whether a write moved a lazy row to another chat meanwhile. */
   private activeLazyScans = 0;
   private lazyScanRowMoved = false;
-  private unitLastTouch = new Map<string, number>();
+  private unitLastTouch = new Map<string, { order: number; at: number }>();
   /**
    * messageIds of swipes currently resolving to the unassigned shard. When
    * such a message is later INSERTED, its swipes silently regroup into the
@@ -1972,7 +1974,6 @@ export abstract class FileTableStore {
     }
     if (deleted.length === 0) return;
     const parentTable = meta.name as FileBackedTable;
-    // applySetNullRelations
     for (const relation of SET_NULL_RELATIONS) {
       if (relation.parent !== parentTable) continue;
       const child = getMeta(relation.child).name;
@@ -2221,7 +2222,8 @@ export abstract class FileTableStore {
     // Touch EVERY requested key — including already-loaded ones — before the
     // residency filter, or the hottest chats would look coldest to the LRU
     // sweep (#5592).
-    for (const key of requested) this.unitLastTouch.set(key, ++this.unitTouchCounter);
+    const at = Date.now();
+    for (const key of requested) this.unitLastTouch.set(key, { order: ++this.unitTouchCounter, at });
     const queue = requested.filter((key) => !this.loadedUnits.has(key));
     if (queue.length === 0) return;
     // With waitForShardFiles, a load outside loadWithShardFiles stops here, before marking anything, unless none of
@@ -2274,8 +2276,10 @@ export abstract class FileTableStore {
     }
     // Eviction only runs at the tail of a flush, and a read-only sweep (row previews, a chat list
     // with message glimpses) never flushes, so it could leave every chat it touched resident.
-    const cap = getMaxResidentChatUnits();
-    if (cap > 0 && this.loadedUnits.size > cap) this.scheduleResidencyTrim(RESIDENCY_TRIM_DELAY_MS);
+    const { limit, releaseIdle } = getChatResidencyPolicy();
+    if (limit > 0 && this.loadedUnits.size > limit) this.scheduleResidencyTrim(RESIDENCY_TRIM_DELAY_MS);
+    else if (releaseIdle && this.loadedUnits.size > MIN_RESIDENT_CHATS)
+      this.scheduleResidencyTrim(RESIDENCY_IDLE_RELEASE_MS);
   }
 
   /**
@@ -2331,7 +2335,7 @@ export abstract class FileTableStore {
     }
     this.fullyResidentTables.add(meta.name);
     this.lastUnboundedLeaseUse = Date.now();
-    this.scheduleResidencyTrim(TABLE_LEASE_IDLE_RELEASE_MS + 1_000);
+    this.scheduleResidencyTrim(RESIDENCY_IDLE_RELEASE_MS + 1_000);
     logger.info("[file-storage] Lazy table %s is now fully resident (unbounded access)", meta.name);
   }
 
@@ -2489,7 +2493,7 @@ export abstract class FileTableStore {
    * MARINARA_MAX_RESIDENT_CHATS=0 turns it off.
    */
   async trimResidentChatUnits(keep: number) {
-    const cap = Math.max(2, keep);
+    const cap = Math.max(MIN_RESIDENT_CHATS, keep);
     this.waitingTrimCaps.push(cap);
     try {
       await this.flush(true, true);
@@ -2525,7 +2529,7 @@ export abstract class FileTableStore {
 
   /**
    * Gives back a whole-table lease (a backup, an export, a search across every chat) once nothing
-   * has needed the whole table for TABLE_LEASE_IDLE_RELEASE_MS. A lease used to last until restart,
+   * has needed the whole table for RESIDENCY_IDLE_RELEASE_MS. A lease used to last until restart,
    * so one backup kept the entire library in memory for the rest of the session and the next big
    * allocation ran Node out of heap. Rows of chats that are loaded stay; every other chat goes back
    * to loading on first touch, exactly as after boot. Runs only from the flush tail (same safety
@@ -2540,8 +2544,8 @@ export abstract class FileTableStore {
     const leased = LAZY_UNIT_LOAD_ORDER.filter((table) => this.fullyResidentTables.has(table));
     if (leased.length === 0) return;
     const idleMs = Date.now() - this.lastUnboundedLeaseUse;
-    if (idleMs < TABLE_LEASE_IDLE_RELEASE_MS) {
-      this.scheduleResidencyTrim(TABLE_LEASE_IDLE_RELEASE_MS - idleMs + 1_000);
+    if (idleMs < RESIDENCY_IDLE_RELEASE_MS) {
+      this.scheduleResidencyTrim(RESIDENCY_IDLE_RELEASE_MS - idleMs + 1_000);
       return;
     }
     if (this.pinnedUnits.size > 1 || this.messageStrayFilesByUnit.size > 0) return;
@@ -2591,19 +2595,26 @@ export abstract class FileTableStore {
   private maybeEvictUnits() {
     if (LAZY_UNIT_TABLES.size === 0 || this.writesClosed) return;
     if (this.activeFlush || this.activeTransactionCount > 0 || this.txContext.getStore()) return;
-    const configured = getMaxResidentChatUnits();
+    const { limit: configured, releaseIdle } = getChatResidencyPolicy();
     if (configured === 0) return; // MARINARA_MAX_RESIDENT_CHATS=0: load and keep
     const cap = Math.min(configured, ...this.waitingTrimCaps);
     const evictable = [...this.loadedUnits].filter((key) => !this.pinnedUnits.has(key));
-    if (evictable.length <= cap) return;
-    evictable.sort((a, b) => (this.unitLastTouch.get(a) ?? 0) - (this.unitLastTouch.get(b) ?? 0));
-    let excess = evictable.length - cap;
+    if (evictable.length <= (releaseIdle ? MIN_RESIDENT_CHATS : cap)) return;
+    evictable.sort((a, b) => (this.unitLastTouch.get(a)?.order ?? 0) - (this.unitLastTouch.get(b)?.order ?? 0));
+    const now = Date.now();
     let evicted = 0;
-    for (const key of evictable) {
-      if (excess <= 0) break;
+    for (const [index, key] of evictable.entries()) {
+      if (evictable.length - evicted <= cap) {
+        if (!releaseIdle || index >= evictable.length - MIN_RESIDENT_CHATS) break;
+        // The oldest remaining chat may have been used again since the timer was set.
+        const idleMs = Math.max(0, now - (this.unitLastTouch.get(key)?.at ?? 0));
+        if (idleMs < RESIDENCY_IDLE_RELEASE_MS) {
+          this.scheduleResidencyTrim(RESIDENCY_IDLE_RELEASE_MS - idleMs);
+          break;
+        }
+      }
       if (this.unitHasPendingState(key)) continue;
       this.evictUnit(key);
-      excess -= 1;
       evicted += 1;
     }
     if (evicted > 0) {

@@ -1,7 +1,7 @@
 // Game: who is in a game's party (#10605): matching names, recruiting and removing members, the party copy of an NPC
 // and the game cards the Game Master writes for them.
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 import {
+  normalizeCharacterLookupName,
   type GameSetupConfig,
   type GameNpc,
   type RulesetCatalogEntriesById,

@@ -22,8 +22,7 @@ export async function loadBestiary(
   const creatures = await loadFightCatalogs(packageId, definition, (c) => c.holds === "creatures");
   const marked = new Set(rulesetBestiarySheetCatalogIds(definition, creatures));
   // A proposal that sets fields reads them off the entries that set them (a class), whatever list
-  // those feed (an invented Cleric 5 never loaded the classes catalog), so
-  // every catalog of rows is loaded for it.
+  // those feed, so every catalog of rows is loaded for it.
   const wanted = (c: NonNullable<RulesetDefinition["catalogs"]>[number]) =>
     marked.has(c.id) ||
     (c.feeds ?? []).some((list) => proposedLists.has(list)) ||

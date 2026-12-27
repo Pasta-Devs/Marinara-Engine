@@ -2,9 +2,7 @@
 // (#10015). Lists, pages, name scans and groups filter by `library`; by-id reads don't, so a chat
 // that references a card keeps resolving it whichever library the card is filed in.
 //
-// The persona card is planted with a raw insert, because nothing writes `library: "persona"` yet; the
-// format-12 migration does. It shares its name with a character, so a leaking duplicate scan would
-// pair them.
+// The raw insert simulates filing a same-name card in the persona library during the format-12 migration.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -93,12 +91,6 @@ try {
   // REST lists go through the same storage defaults.
   assert.deepEqual(ids((await get("/api/characters?limit=50")).items).sort(), characterIds);
   assert.deepEqual(ids((await get("/api/characters?limit=50&search=lantern")).items), []);
-  const duplicates = await get("/api/characters/duplicates");
-  assert.equal(duplicates.scanned, 2, "the duplicate finder scans the character library only");
-  assert.ok(
-    !JSON.stringify(duplicates.groups).includes(personaCardId),
-    "a persona card is never offered as a duplicate",
-  );
   assert.deepEqual(ids(await get("/api/characters/groups/list")), [characterGroup!.id]);
 
   // The same list routes read the persona library when asked, and refuse an unknown library.

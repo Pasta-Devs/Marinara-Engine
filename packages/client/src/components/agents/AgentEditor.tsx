@@ -137,6 +137,7 @@ import {
   MIN_AGENT_MAX_TOKENS,
   DEFAULT_LOREBOOK_WRITER_ORDER,
   parseLorebookWriterOrder,
+  getCustomAgentResultCapability,
   getDefaultBuiltInAgentSettings,
   getDefaultAgentPrompt,
   isAgentConfigDeleted,
@@ -523,7 +524,7 @@ const CUSTOM_AGENT_RESULT_TYPE_OPTIONS: Array<{
   {
     id: "persona_stats_update",
     label: "Persona Stats",
-    description: 'Expects JSON with "stats", "status", and "inventory" for persona tracker state.',
+    description: "ui.agents.agenteditor.personaStatsResultDescription",
     requiredCapability: "edit_trackers",
   },
   {
@@ -2957,6 +2958,17 @@ export function AgentEditor() {
   // A section shows when the agent shows at least one of its fields; the rail lists the same ones.
   const isCharacterTrackerAgent = agentDetailId === "character-tracker" || dbConfig?.type === "character-tracker";
   const isCustomOrNewAgent = isCustomAgent || isNewCustomAgent;
+  // Under both the phase and the result type: they are far apart, and either choice can come last (#11762).
+  const droppedTrackerResultNote = isCustomOrNewAgent &&
+    effectivePhase === "pre_generation" &&
+    getCustomAgentResultCapability(localResultType) === "edit_trackers" && (
+      <p
+        role="note"
+        className="mt-2 rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-[0.625rem] leading-relaxed text-[color-mix(in_oklab,var(--marinara-app-accent-static)_65%,var(--foreground))] ring-1 ring-[var(--marinara-app-accent-static)]/30"
+      >
+        {localizeUi("ui.agents.agenteditor.preGenerationTrackerResultNotSaved")}
+      </p>
+    );
   const shown: Record<AgentSectionId, boolean> = {
     basics: true,
     avatars: isAvatarAgent,
@@ -3025,7 +3037,6 @@ export function AgentEditor() {
           <>
             <EditorSaveFailedBanner state={saveState} message={saveError} />
 
-            {/* Unsaved warning */}
             {showUnsavedWarning && (
               <div className="flex items-center justify-between bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
                 <span>{localizeUi("ui.agents.agenteditor.youHaveUnsavedChanges")}</span>
@@ -4227,6 +4238,7 @@ export function AgentEditor() {
                   })}
                 </div>
                 <p className="mt-1.5 text-[0.625rem] text-[var(--muted-foreground)]">{phaseMeta.description}</p>
+                {droppedTrackerResultNote}
               </FieldGroup>
             )}
 
@@ -5191,6 +5203,7 @@ export function AgentEditor() {
                     .
                   </p>
                 )}
+                {droppedTrackerResultNote}
               </FieldGroup>
             )}
           </EditorSection>

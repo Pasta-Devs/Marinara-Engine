@@ -1,4 +1,4 @@
-// A chat change refreshes the chat queries it affects, not every one (#9399 step 9). A generation, a slash command or
+// A chat change refreshes the chat queries it affects, not every one (#9399). A generation, a slash command or
 // a background remake used to reload every cached chat query, the open transcript included.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

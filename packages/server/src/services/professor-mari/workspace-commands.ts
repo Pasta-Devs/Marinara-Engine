@@ -33,7 +33,7 @@ import {
   readCanonicalDocumentation,
   searchCanonicalDocumentation,
 } from "./documentation-tools.js";
-import { type MariPermissionsMode } from "@marinara-engine/shared";
+import { mariWorkspaceSessionId, type MariPermissionsMode } from "@marinara-engine/shared";
 import type {
   MariDbCommandResult,
   MariDependencyTarget,
@@ -44,7 +44,6 @@ import { getMariDbService, normalizeAppDataActionName, probeAppDataCall } from "
 import { collectArgumentNotes } from "../mari-db/tool-error.js";
 import { isMariFlagWord, parseDirectMariArgv } from "./mari-argv.js";
 import { executeSourceCli, isSourceMode, isSourceRebuildArgv, refuseWhileAppBuilds } from "./source-mode-cli.js";
-import { mariWorkspaceSessionId } from "./mari-session.js";
 import {
   elideDataUrls,
   listCapabilityMariActions,

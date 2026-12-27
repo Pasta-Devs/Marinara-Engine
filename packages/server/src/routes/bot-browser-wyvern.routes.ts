@@ -58,31 +58,6 @@ export async function botBrowserWyvernRoutes(app: FastifyInstance) {
     return data;
   });
 
-  // Search creators on Wyvern
-  app.get<{
-    Querystring: { q: string; page?: string; limit?: string };
-  }>("/wyvern/search-users", async (req, reply) => {
-    const { q, page = "1", limit = "10" } = req.query;
-    if (!q) return reply.status(400).send({ error: "Missing query" });
-    const params = new URLSearchParams({ q, page, limit });
-    const data = await fetchBotBrowserJson(`${WYVERN_API_BASE}/exploreSearch/users?${params}`, {
-      allowedHosts: ["api.wyvern.chat"],
-      headers: { Accept: "application/json" },
-    });
-    return data;
-  });
-
-  // Get characters by creator
-  app.get<{ Params: { uid: string } }>("/wyvern/characters/user/:uid", async (req, reply) => {
-    const { uid } = req.params;
-    if (!uid) return reply.status(400).send({ error: "Missing user id" });
-    const data = await fetchBotBrowserJson(`${WYVERN_API_BASE}/characters/user/${uid}`, {
-      allowedHosts: ["api.wyvern.chat"],
-      headers: { Accept: "application/json" },
-    });
-    return data;
-  });
-
   // Proxy Wyvern avatar images
   app.get<{ Params: { "*": string } }>("/wyvern/avatar/*", async (req, reply) => {
     const imgPath = (req.params as Record<string, string>)["*"];
