@@ -3254,10 +3254,7 @@ function drawn(...rows: string[]): TacticalGrid {
   const menu = menuOf(fiveE, state, "brenna");
   const sword = menu.find((option) => option.label === "Longsword")!;
   assert.equal(rulesetOptionCostText({ ...sword, price: 2 }, budgetLabel, t), "Spends 2 × Action");
-  assert.equal(
-    rulesetOptionCostText({ ...sword, price: 3, ammo: 12 }, budgetLabel, t),
-    "Spends 3 × Action · 12 ammo",
-  );
+  assert.equal(rulesetOptionCostText({ ...sword, price: 3, ammo: 12 }, budgetLabel, t), "Spends 3 × Action · 12 ammo");
   assert.equal(rulesetOptionCostText(sword, budgetLabel, t), "Spends Action", "no price reads as it always did");
   assert.equal(rulesetOptionSpendsText({ ...sword, price: 2 }, budgetLabel, t), "Spends 2 × Action");
   assert.equal(rulesetOptionSpendsText(sword, budgetLabel, t), undefined, "no price, nothing more to say");
