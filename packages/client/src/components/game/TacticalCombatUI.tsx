@@ -87,7 +87,10 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import type { DirectedCombatView } from "@marinara-engine/shared";
 import { CombatSpoils } from "./CombatSpoils";
 import {
+  RANGE_PULSE_CLASS,
+  READY_GLOW_CLASS,
   TACTICAL_BOARD_KEYFRAMES,
+  WATER_SHIMMER_CLASS,
   TERRAIN_PALETTES,
   TILE_ALPHA,
   TILE_TEXTURES,
@@ -1563,12 +1566,11 @@ export function TacticalCombatUI({
                     {/* Water shimmer (CSS only) */}
                     {terrain === "water" && (
                       <span
-                        className="pointer-events-none absolute inset-0"
+                        className={cn("pointer-events-none absolute inset-0", WATER_SHIMMER_CLASS)}
                         style={{
                           background:
                             "linear-gradient(115deg, transparent 30%, rgba(125,211,252,0.35) 50%, transparent 70%)",
                           backgroundSize: "200% 200%",
-                          animation: "tc-shimmer 3.5s linear infinite",
                         }}
                       />
                     )}
@@ -1579,15 +1581,17 @@ export function TacticalCombatUI({
                     )}
                     {inMove && !isStaged && (
                       <span
-                        className="pointer-events-none absolute inset-0 bg-[var(--primary)]/40 ring-1 ring-inset ring-[var(--primary)]/60"
-                        style={{ animation: "tc-move-range 1.5s ease-in-out infinite" }}
+                        className={cn(
+                          "pointer-events-none absolute inset-0 bg-[var(--primary)]/40 ring-1 ring-inset ring-[var(--primary)]/60",
+                          RANGE_PULSE_CLASS,
+                        )}
                       />
                     )}
                     {inThreat && (
                       <span className="pointer-events-none absolute inset-0 bg-[var(--destructive)]/20 ring-1 ring-inset ring-[var(--destructive)]/30" />
                     )}
                     {isStaged && (
-                      <span className="pointer-events-none absolute inset-0 animate-pulse bg-[var(--primary)]/50 ring-2 ring-inset ring-[var(--primary)]" />
+                      <span className="pointer-events-none absolute inset-0 animate-pulse bg-[var(--primary)]/50 ring-2 ring-inset ring-[var(--primary)] at-rest:animate-none" />
                     )}
                     {isMoveOrigin && (
                       <span className="pointer-events-none absolute inset-0 rounded-[3px] border-2 border-dashed border-[var(--primary)]/80" />
@@ -2290,14 +2294,14 @@ function UnitToken({
         className={cn(
           "relative flex aspect-square w-full items-center justify-center rounded-full border-2 shadow-lg drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]",
           selected && "ring-2 ring-[var(--primary)] ring-offset-1 ring-offset-slate-900",
-          targetable && "ring-2 ring-[var(--destructive)] animate-pulse",
+          targetable && "ring-2 ring-[var(--destructive)] animate-pulse at-rest:animate-none",
           forecastTarget && "ring-2 ring-[var(--destructive)] ring-offset-1 ring-offset-slate-900",
           preview && "outline-dashed outline-2 outline-offset-2 outline-[var(--primary)]",
+          ready && READY_GLOW_CLASS,
         )}
         style={{
           borderColor: ring,
           backgroundColor: unit.side === "party" ? "rgba(30,58,90,0.9)" : "rgba(90,30,40,0.9)",
-          animation: ready ? "tc-ready-glow 1.8s ease-in-out infinite" : undefined,
         }}
       >
         {art ? (

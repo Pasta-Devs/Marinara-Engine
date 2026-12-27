@@ -168,7 +168,7 @@ function ThoughtBubble({
           <span
             key={sizeClass}
             className={cn(
-              "animate-pulse rounded-full bg-[color-mix(in_srgb,var(--card)_82%,var(--background)_18%)] ring-1 ring-[var(--foreground)]/18 shadow-[0_0_8px_color-mix(in_srgb,var(--foreground)_10%,transparent)] backdrop-blur-md",
+              "animate-pulse at-rest:animate-none rounded-full bg-[color-mix(in_srgb,var(--card)_82%,var(--background)_18%)] ring-1 ring-[var(--foreground)]/18 shadow-[0_0_8px_color-mix(in_srgb,var(--foreground)_10%,transparent)] backdrop-blur-md",
               sizeClass,
             )}
             style={{ animationDelay: `${index * 140}ms` }}

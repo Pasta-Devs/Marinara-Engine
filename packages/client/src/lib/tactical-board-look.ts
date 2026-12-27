@@ -216,6 +216,14 @@ export const TACTICAL_BOARD_KEYFRAMES = `
         @keyframes tc-ready-glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 9px 2px color-mix(in srgb, var(--primary) 55%, transparent); } }
       `;
 
+// The boards' endless loops as classes. At rest the water stops where it is. A range and a ready token hold their
+// brightest moment, because the pulse and the glow are what tell the player where to go and who can act.
+export const WATER_SHIMMER_CLASS = "animate-[tc-shimmer_3.5s_linear_infinite] at-rest:[animation-play-state:paused]";
+export const RANGE_PULSE_CLASS =
+  "animate-[tc-move-range_1.5s_ease-in-out_infinite] at-rest:animate-none at-rest:opacity-55";
+export const READY_GLOW_CLASS =
+  "animate-[tc-ready-glow_1.8s_ease-in-out_infinite] at-rest:animate-none at-rest:[box-shadow:0_0_9px_2px_color-mix(in_srgb,var(--primary)_55%,transparent)]";
+
 // The token's own look
 
 export type SpriteKind = { kind: "url"; value: string } | { kind: "emoji"; value: string } | { kind: "none" };

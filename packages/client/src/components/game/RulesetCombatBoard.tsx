@@ -18,7 +18,9 @@ import {
 } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
 import {
+  RANGE_PULSE_CLASS,
   TACTICAL_BOARD_KEYFRAMES,
+  WATER_SHIMMER_CLASS,
   TERRAIN_PALETTES,
   TILE_ALPHA,
   TILE_TEXTURES,
@@ -732,12 +734,11 @@ export function RulesetCombatBoard({
                     )}
                     {cell.terrain === "water" && !art?.ground && (
                       <span
-                        className="pointer-events-none absolute inset-0"
+                        className={cn("pointer-events-none absolute inset-0", WATER_SHIMMER_CLASS)}
                         style={{
                           background:
                             "linear-gradient(115deg, transparent 30%, rgba(125,211,252,0.35) 50%, transparent 70%)",
                           backgroundSize: "200% 200%",
-                          animation: "tc-shimmer 3.5s linear infinite",
                         }}
                       />
                     )}
@@ -768,20 +769,23 @@ export function RulesetCombatBoard({
                     )}
                     {placing?.has(key) && (
                       <span
-                        className="pointer-events-none absolute inset-0 bg-emerald-400/50 ring-2 ring-inset ring-emerald-100/90"
-                        style={{ animation: "tc-move-range 1.5s ease-in-out infinite" }}
+                        className={cn(
+                          "pointer-events-none absolute inset-0 bg-emerald-400/50 ring-2 ring-inset ring-emerald-100/90",
+                          RANGE_PULSE_CLASS,
+                        )}
                       />
                     )}
                     {cell.reach && art?.reach && (
                       <span
-                        className="pointer-events-none absolute inset-0"
-                        style={{ ...boardSliceStyle(art.reach), animation: "tc-move-range 1.5s ease-in-out infinite" }}
+                        className={cn("pointer-events-none absolute inset-0", RANGE_PULSE_CLASS)}
+                        style={boardSliceStyle(art.reach)}
                       />
                     )}
                     {cell.reach && (
                       <span
                         className={cn(
                           "pointer-events-none absolute inset-0 ring-1 ring-inset",
+                          RANGE_PULSE_CLASS,
                           provokes
                             ? "bg-amber-400/35 ring-amber-300/70"
                             : cn(
@@ -789,7 +793,6 @@ export function RulesetCombatBoard({
                                 "ring-sky-300/70",
                               ),
                         )}
-                        style={{ animation: "tc-move-range 1.5s ease-in-out infinite" }}
                       />
                     )}
                     {/* The walk itself, over the highlight: every cell it passes through, drawn as it

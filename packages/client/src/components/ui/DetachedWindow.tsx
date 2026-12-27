@@ -199,6 +199,8 @@ export function DetachedWindow({
 
     const syncDocumentPresentation = () => {
       copyAttributes(document.documentElement, popupDocument.documentElement);
+      // The 30-second rest (App.tsx) sees only the main window's input, so it does not hold for this one.
+      popupDocument.documentElement.removeAttribute("data-marinara-idle-rest");
       popupDocument.title = document.title ? `${document.title} · ${target.title}` : target.title;
     };
     const syncStyles = () => mirrorStyles(document, popupDocument, mirroredStyles);
