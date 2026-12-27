@@ -880,10 +880,20 @@ final class IPhoneTests: QCTestCase {
             }
             XCTAssertEqual(try logged("WebKit handed the download to the app"), 1)
             XCTAssertEqual((try state()["reached"] as? [Any])?.count, 1)
-            // Another process draws the dialog, its buttons first and its contents after them.
-            XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 60), "the save dialog's Cancel")
+            // Files can open in On My iPhone with Browse and Save in the toolbar but no Cancel.
+            let dismiss = app.buttons["Cancel"]
+            let browse = app.buttons["BackButton"]
+            try waitFor("the save dialog's controls", timeout: 60) {
+                dismiss.exists || (browse.exists && browse.label == "Browse" && app.buttons["DOCPicker.actionButton"].exists)
+            }
             pause(2)
-            app.buttons["Cancel"].tap()
+            if !dismiss.exists {
+                print("[mobile-qc] returning to Browse for the save dialog's Cancel")
+                browse.tap()
+            }
+            try tap(dismiss, until: "the file save cancelled", timeout: 60) {
+                try logged("Cancelled saving mobile-qc-after-sign-in.zip") == 1
+            }
             try waitFor("the dialog to close", timeout: 30) { try state()["presented"] as? String == "" }
             pause(2)
             try engineBehindLogin()
