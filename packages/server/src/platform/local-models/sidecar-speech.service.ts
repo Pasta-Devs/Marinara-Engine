@@ -1,3 +1,4 @@
+import { fork } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve, sep } from "node:path";
@@ -19,6 +20,13 @@ import {
 } from "../../services/sidecar/sidecar-speech-audio.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../atomic-write.js";
+import { nodeProgram } from "../process.js";
+import {
+  createWhisperPipeline,
+  type AsrPipeline,
+  type SpeechLoadOptions,
+  type TransformersProgress,
+} from "./whisper-pipeline.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
@@ -38,18 +46,102 @@ const IDLE_UNLOAD_MS = 15 * 60_000;
 const require = createRequire(import.meta.url);
 const isLite = isLiteBuild();
 
-type AsrPipeline = (
-  audio: Float32Array,
-  options?: { chunk_length_s?: number; stride_length_s?: number; task?: "transcribe" | "translate" },
-) => Promise<{ text?: string } | Array<{ text?: string }>>;
-
-type TransformersProgress = {
-  status?: string;
-  name?: string;
-  file?: string;
-  loaded?: number;
-  total?: number;
-};
+// A desktop model owns a single process. As with the local embedder, neither
+// that process nor its IPC channel may keep an idle server running.
+function startDesktopWhisper(
+  repoId: string,
+  options: SpeechLoadOptions,
+  onLost: (pipeline: AsrPipeline, error: Error) => void,
+): Promise<AsrPipeline> {
+  const program = nodeProgram();
+  const child = fork(
+    new URL(`./whisper.child.${import.meta.url.endsWith(".ts") ? "ts" : "js"}`, import.meta.url),
+    [MODELS_DIR, repoId, options.localFilesOnly ? "offline" : "download"],
+    {
+      execPath: program.executable,
+      env: { ...process.env, ...program.env },
+      serialization: "advanced", // Keep the Float32Array intact.
+      stdio: ["ignore", "inherit", "inherit", "ipc"],
+      windowsHide: true,
+    },
+  );
+  type Output = Awaited<ReturnType<AsrPipeline>>;
+  const pending = new Map<number, { resolve: (output: Output) => void; reject: (error: Error) => void }>();
+  const closed = new Promise<void>((done) => child.once("close", () => done()));
+  let nextId = 0;
+  let disposing = false;
+  let stopped: Error | null = null;
+  const idle = () => {
+    if (pending.size) return;
+    if (disposing) {
+      child.ref();
+      child.kill("SIGKILL");
+    } else {
+      child.unref();
+      child.channel?.unref();
+    }
+  };
+  return new Promise((resolve, reject) => {
+    const transcribe: AsrPipeline = (samples, options) =>
+      new Promise((resolveCall, rejectCall) => {
+        if (stopped || disposing) return rejectCall(stopped ?? new Error("Local Whisper is unloading"));
+        const id = nextId++;
+        child.ref();
+        child.channel?.ref();
+        try {
+          child.send({ id, samples, options });
+          pending.set(id, { resolve: resolveCall, reject: rejectCall });
+        } catch (error) {
+          idle();
+          rejectCall(error);
+        }
+      });
+    transcribe.dispose = () => {
+      disposing = true;
+      // Switching models must not cut off a transcription already under way.
+      idle();
+      return closed;
+    };
+    const lost = (error: Error) => {
+      if (stopped) return;
+      stopped = error;
+      if (!disposing) onLost(transcribe, error);
+      reject(error);
+      for (const call of pending.values()) call.reject(error);
+      pending.clear();
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+    };
+    child.on(
+      "message",
+      (message: {
+        ready?: true;
+        failed?: string;
+        progress?: TransformersProgress;
+        id?: number;
+        output?: Output;
+        error?: string;
+      }) => {
+        if (stopped) return;
+        if (message.ready) {
+          idle();
+          resolve(transcribe);
+        } else if (message.failed !== undefined) {
+          lost(new Error(message.failed));
+        } else if (message.progress) {
+          options.progress?.(message.progress);
+        } else if (message.id !== undefined) {
+          const call = pending.get(message.id);
+          pending.delete(message.id);
+          if (message.output) call?.resolve(message.output);
+          else call?.reject(new Error(message.error));
+          idle();
+        }
+      },
+    );
+    child.on("error", lost);
+    child.once("exit", (code, signal) => lost(new Error(`Local Whisper stopped (${signal ?? code})`)));
+  });
+}
 
 function isSpeechModelId(value: unknown): value is SidecarSpeechModelId {
   return typeof value === "string" && SIDECAR_SPEECH_MODELS.some((model) => model.id === value);
@@ -127,7 +219,7 @@ class SidecarSpeechService {
   /** Transcriptions in progress, the load they may be waiting for included. */
   private inFlight = 0;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
-  private removingAllModels = false;
+  private removalsInFlight = 0;
   private downloadProgress: SidecarDownloadProgress | null = null;
   private lastError: string | null = null;
 
@@ -235,7 +327,7 @@ class SidecarSpeechService {
   }
 
   private async disposeCurrentPipeline(): Promise<void> {
-    const current = this.pipeline as (AsrPipeline & { dispose?: () => Promise<void> }) | null;
+    const current = this.pipeline;
     this.pipeline = null;
     this.activeModelId = null;
     if (current?.dispose) {
@@ -250,7 +342,7 @@ class SidecarSpeechService {
 
   /** Lets the model go unless something uses or loads it. The next transcription loads it from disk again. */
   private async unloadUnused(): Promise<void> {
-    if (!this.pipeline || this.inFlight > 0 || this.loadingPromise) return;
+    if (!this.pipeline || this.inFlight > 0 || this.loadingPromise || this.removalsInFlight > 0) return;
     this.stopIdleTimer();
     logger.info("[sidecar-speech] Unloading %s", this.activeModelId);
     // The pipeline is forgotten before the first await, so a transcription that arrives meanwhile loads a new one,
@@ -258,57 +350,58 @@ class SidecarSpeechService {
     await this.disposeCurrentPipeline();
   }
 
-  private async loadPipeline(
-    modelId: SidecarSpeechModelId,
-    options: { localFilesOnly: boolean; progress?: (data: TransformersProgress) => void },
-  ): Promise<AsrPipeline> {
+  private async loadPipeline(modelId: SidecarSpeechModelId, options: SpeechLoadOptions): Promise<AsrPipeline> {
     this.requireSupport();
-    if (this.removingAllModels) {
-      throw new Error("Local Whisper is being removed with the Calls package.");
+    if (this.removalsInFlight > 0) {
+      throw new Error("Local Whisper is being removed.");
     }
     if (this.pipeline && this.activeModelId === modelId) return this.pipeline;
-    if (this.loadingPromise && this.activeModelId === modelId) return this.loadingPromise;
+    if (this.loadingPromise) {
+      if (this.activeModelId === modelId) return this.loadingPromise;
+      await this.loadingPromise.catch(() => undefined);
+      return this.loadPipeline(modelId, options);
+    }
 
-    await this.disposeCurrentPipeline();
+    // Publish the shared load before yielding, so simultaneous calls start only one process.
+    const disposed = this.disposeCurrentPipeline();
     this.activeModelId = modelId;
     this.status = options.localFilesOnly ? "loading" : "downloading_model";
     this.lastError = null;
 
     this.loadingPromise = (async () => {
       const model = getSpeechModel(modelId);
-      const { pipeline: createPipeline, env } = await import("@huggingface/transformers");
-      env.cacheDir = MODELS_DIR;
-      env.allowLocalModels = true;
-      env.useBrowserCache = false;
-
+      await disposed;
       logger.info("[sidecar-speech] Loading %s...", model.repoId);
       const startedAt = Date.now();
-      const loaded = (await createPipeline("automatic-speech-recognition", model.repoId, {
-        dtype: "q8",
-        local_files_only: options.localFilesOnly,
-        progress_callback: options.progress as never,
-      })) as AsrPipeline;
+      const loaded = process.versions.electron
+        ? await startDesktopWhisper(model.repoId, options, (pipeline, error) => {
+            if (this.pipeline !== pipeline) return;
+            this.stopIdleTimer();
+            this.pipeline = null;
+            this.activeModelId = null;
+            this.status = "error";
+            this.lastError = error.message;
+            logger.warn(error, "[sidecar-speech] Local Whisper stopped and will restart on the next transcription");
+          })
+        : await createWhisperPipeline(MODELS_DIR, model.repoId, options);
       logger.info("[sidecar-speech] Loaded %s in %dms", model.repoId, Date.now() - startedAt);
       this.pipeline = loaded;
       this.status = "ready";
-      this.downloadProgress = null;
       this.config = { modelId };
       this.saveConfig();
       return loaded;
-    })();
-
-    try {
-      return await this.loadingPromise;
-    } catch (error) {
-      this.pipeline = null;
-      this.activeModelId = null;
-      this.lastError = error instanceof Error ? error.message : "Local Whisper failed to load";
-      this.status = "error";
-      throw error;
-    } finally {
-      this.loadingPromise = null;
-      if ((this.status as SidecarSpeechStatus) !== "ready") this.downloadProgress = null;
-    }
+    })()
+      .catch(async (error) => {
+        await this.disposeCurrentPipeline();
+        this.lastError = error instanceof Error ? error.message : "Local Whisper failed to load";
+        this.status = "error";
+        throw error;
+      })
+      .finally(() => {
+        this.loadingPromise = null;
+        this.downloadProgress = null;
+      });
+    return this.loadingPromise;
   }
 
   getStatus(): SidecarSpeechStatusResponse {
@@ -348,20 +441,15 @@ class SidecarSpeechService {
 
   async deleteModel(modelId?: SidecarSpeechModelId | null): Promise<void> {
     const targetModelId = modelId ?? this.config.modelId ?? this.getDownloadedModelId();
-    if (!targetModelId) return;
-    await this.disposeCurrentPipeline();
-    rmSync(safeModelCachePath(getSpeechModel(targetModelId).repoId), { recursive: true, force: true });
-    if (this.config.modelId === targetModelId) {
-      this.config = { modelId: null };
-      this.saveConfig();
-    }
-    this.status = this.detectStatus();
-    this.lastError = null;
-    this.downloadProgress = null;
+    if (targetModelId) await this.removeModels(targetModelId);
   }
 
   async deleteAllModels(): Promise<void> {
-    this.removingAllModels = true;
+    await this.removeModels(null);
+  }
+
+  private async removeModels(target: SidecarSpeechModelId | null): Promise<void> {
+    this.removalsInFlight += 1;
     try {
       // A disconnected download request can still be finishing on the server.
       // Wait for it before removing the cache so it cannot recreate package-owned
@@ -369,15 +457,21 @@ class SidecarSpeechService {
       await this.loadingPromise?.catch(() => undefined);
       await this.disposeCurrentPipeline();
       for (const model of SIDECAR_SPEECH_MODELS) {
+        if (target && target !== model.id) continue;
         rmSync(safeModelCachePath(model.repoId), { recursive: true, force: true });
       }
-      rmSync(SPEECH_CONFIG_PATH, { force: true });
-      this.config = { modelId: null };
-      this.status = "not_downloaded";
+      if (!target) {
+        rmSync(SPEECH_CONFIG_PATH, { force: true });
+        this.config = { modelId: null };
+      } else if (this.config.modelId === target) {
+        this.config = { modelId: null };
+        this.saveConfig();
+      }
+      this.status = this.detectStatus();
       this.lastError = null;
       this.downloadProgress = null;
     } finally {
-      this.removingAllModels = false;
+      this.removalsInFlight -= 1;
     }
   }
 
