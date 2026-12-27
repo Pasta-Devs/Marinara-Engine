@@ -54,16 +54,6 @@ Ein Gacha-Spiel, das aus einer Welt entsteht, die du beschreibst. Es bietet Bann
 - **Wichtige Einstellungen**: Installiere sie, starte neu, wenn du dazu aufgefordert wirst, und öffne dann **Home → Gacha Forge**. Eine Deinstallation entfernt den Tab nach einem Neustart.
 - **Vollständige Anleitung**: [Gacha-Forge-Paketanleitung](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md).
 
-### Modern Life Sim
-
-Eine Lebenssimulation. Du lebst in einer Kleinstadt, in der die Uhr läuft: Du musst deinen Job behalten, Rechnungen bezahlen und auf Energie und Hunger achten. Die Menschen um dich herum stammen aus deinen Charakterkarten, und ein Visual-Novel-Erzähler erzählt die Szenen, auf die es ankommt.
-
-- **Integration**: App in einem eigenen Tab **Life Sim** in **Home**.
-- **Einsatzbereich**: Home.
-- **Verfügbarkeit**: **Staging only**, ab Engine **2.4.4+** (unter 4.0.0). Die App ist eine Alpha-Version. Ändert ein Update etwas, wovon ein älterer Spielstand abhängt, sagt Life Sim dir das beim Öffnen dieses Spielstands. Du kannst ein neues Leben beginnen oder auf eigenes Risiko weiterspielen.
-- **Wichtige Einstellungen**: Installiere sie, starte neu, wenn du dazu aufgefordert wirst, und öffne dann **Home → Life Sim**. Sie braucht eine Textverbindung. Eine Bildverbindung ist optional: Ohne sie zeigen Orte illustrierte Karten. Optionale Module bleiben aus, bis du sie für ein Leben einschaltest. Beim Modul **Adult** (Erwachsene) musst du bestätigen, dass du volljährig bist.
-- **Vollständige Anleitung**: [Modern-Life-Sim-Paketanleitung](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md).
-
 ### Story Writer
 
 Ein Buch, das du gemeinsam mit dem Modell schreibst. Richte Geschichte, Besetzung und Lorebooks in einer Seitenleiste ein, hinterlasse Autorenanweisungen auf einem Haftzettel, und das Modell schreibt das nächste Kapitel, wenn du darum bittest. Du kannst an jeder Stelle in den Text klicken, um ihn zu ändern, oder das erste Kapitel selbst schreiben.

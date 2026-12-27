@@ -54,16 +54,6 @@ Un juego gacha construido a partir de un mundo que describes. Tiene banners en l
 - **Ajustes clave**: instálala, reinicia cuando se te pida y luego abre **Home → Gacha Forge**. Al desinstalarla, la pestaña desaparece después de reiniciar.
 - **Guía completa**: [guía del paquete Gacha Forge](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md).
 
-### Modern Life Sim
-
-Una simulación de vida. Vives en un pueblo pequeño con el reloj en marcha: tienes que conservar un trabajo, pagar las facturas y cuidar tu energía y tu hambre. Los habitantes que te rodean salen de tus tarjetas de personaje, y un narrador de novela visual cuenta las escenas importantes.
-
-- **Integración**: app en su propia pestaña **Life Sim** dentro de **Home**.
-- **Dónde funciona**: Home.
-- **Disponibilidad**: **Staging only**, con Engine **2.4.4+** (< 4.0.0). Es una versión alfa. Si una actualización cambia algo de lo que depende una partida guardada antigua, Life Sim te avisa al abrir esa partida. Puedes empezar una vida nueva o continuar bajo tu propio riesgo.
-- **Ajustes clave**: instálala, reinicia cuando se te pida y luego abre **Home → Life Sim**. Necesita una conexión de texto. Una conexión de imagen es opcional: sin ella, los lugares muestran tarjetas ilustradas. Los módulos opcionales permanecen desactivados hasta que los actives para una vida. El módulo **Adult** (Adultos) te pide confirmar que eres mayor de edad.
-- **Guía completa**: [guía del paquete Modern Life Sim](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md).
-
 ### Story Writer
 
 Un libro que escribes junto con el modelo. Configura la historia, el reparto y los lorebooks en una barra lateral, deja las instrucciones de autor en una nota adhesiva y el modelo escribe el siguiente capítulo cuando se lo pides. Puedes hacer clic en cualquier parte del texto para cambiarlo, o escribir tú el primer capítulo.

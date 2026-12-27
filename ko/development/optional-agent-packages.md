@@ -1667,7 +1667,7 @@ if (item) {
   4. `{ source: "none" }`: 캐릭터 설명을 바탕으로 그립니다.
 - `read(ownerId, handle)`: `{ base64, mimeType, transparent }`를 반환하며, 스프라이트가 사라졌으면 null을 반환합니다. `transparent`는 그림의 배경이 이미 투명하면 true이므로 그대로 유지하세요. 배경 제거를 적용하지 마세요.
 
-Otome Hearth 의상이나 Life Sim 계절별 의상처럼 명시적인 선택을 위해 패키지가 자체 보관하는 그림은 이 모든 것보다 우선하며 호출도 필요 없습니다. 클라이언트 뷰는 `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`로 같은 답을 얻습니다.
+Otome Hearth 의상처럼 명시적인 선택을 위해 패키지가 자체 보관하는 그림은 이 모든 것보다 우선하며 호출도 필요 없습니다. 클라이언트 뷰는 `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`로 같은 답을 얻습니다.
 
 ```ts
 const sprites = context.api.runtime.sprites;

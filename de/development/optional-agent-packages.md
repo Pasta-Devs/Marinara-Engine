@@ -1676,7 +1676,7 @@ Dafür ist keine Berechtigung nötig. Ältere Engines haben die Methode nicht, p
   4. `{ source: "none" }`: anhand der Charakterbeschreibung zeichnen.
 - `read(ownerId, handle)`: `{ base64, mimeType, transparent }`, oder null, wenn das Sprite nicht mehr vorhanden ist. `transparent` gibt an, dass das Bild bereits einen transparenten Hintergrund hat. Lass es deshalb unverändert und schicke es nicht durch die Hintergrundentfernung.
 
-Bilder, die das Paket selbst für eine ausdrückliche Auswahl vorhält, etwa Outfits in Otome Hearth oder saisonale Kleidung in Life Sim, haben vor all dem Vorrang und brauchen keinen Aufruf. Eine Client-Ansicht erhält dieselbe Antwort über `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
+Bilder, die das Paket selbst für eine ausdrückliche Auswahl vorhält, etwa Outfits in Otome Hearth, haben vor all dem Vorrang und brauchen keinen Aufruf. Eine Client-Ansicht erhält dieselbe Antwort über `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
 
 ```ts
 const sprites = context.api.runtime.sprites;
