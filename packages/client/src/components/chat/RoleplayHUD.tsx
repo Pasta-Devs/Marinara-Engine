@@ -427,6 +427,8 @@ function DeferredHUDPanelFallback({ label }: { label: string }) {
   return <div className="px-3 py-4 text-center text-[0.625rem] text-[var(--muted-foreground)]/60">{label}</div>;
 }
 
+// Player: the phone widget with persona, characters, quests, inventory and custom fields
+
 function CombinedPlayerWidget({
   showPersona,
   showCharacters,

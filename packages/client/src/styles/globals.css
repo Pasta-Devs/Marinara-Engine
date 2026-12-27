@@ -9698,7 +9698,7 @@ html[data-marinara-reduced-effects="true"] .mari-window {
    its menus and overhanging controls unclipped. The last few rows are rendered in full because a
    row that mounts at the bottom (a finished reply) would otherwise render at its estimate first
    and jump the scroll. A row also renders in full until useChatRowsMeasured has seen its height:
-   rows above the opening position have never rendered, and in Linux WebKit one that scrolled into view
+   rows above the opening position have never rendered, and in Linux WebKit one that scrolls into view
    leaves its estimate a frame later, under the reader's tap or a message jump (#9842). */
 [data-message-id] {
   content-visibility: auto;

@@ -531,7 +531,7 @@ export function RulesetCombatBoard({
     );
   }, [units]);
   // Board art (1.333): the pack the board names, else its environment's, and the props pack. Without
-  // one, every square is drawn in its terrain's colours.
+  // one, every square is drawn in its terrain's texture and colour.
   const boardArt = useBoardArt(grid.pack, grid.scene ?? grid.environment ?? environment);
   const cellArt = useMemo(
     () =>
