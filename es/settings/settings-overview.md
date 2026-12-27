@@ -64,7 +64,7 @@ Abre **General → Search and Professor Mari** para cambiar estos ajustes ahí m
 
 Los idiomas de la interfaz son árabe, chino simplificado, inglés, francés, alemán, hindi, japonés, coreano, polaco, portugués brasileño, ruso y español. Para mejorar una traducción o añadir un idioma, consulta [Localización de la interfaz](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/localization.md) en GitHub.
 
-Para **Documentation Language**, el inglés viene incluido. Elige otro idioma y haz clic en **Download & Replace** (Descargar y reemplazar). Marinara descarga ese paquete de idioma una sola vez y elimina el anterior, así que solo queda un idioma descargado. Las guías que aún no tienen traducción se abren en inglés con una pequeña insignia `EN`. La búsqueda de guías funciona en el idioma activo. Tu elección se conserva al actualizar, y el paquete se actualiza tras una actualización cuando sus traducciones cambiaron. Si las guías descargadas se pierden o se dañan, aparece el botón **Fix documentation** (Reparar documentación). Vuelve a descargar el paquete, o restablece las guías al inglés si no se puede llegar a la fuente de descarga.
+Para **Documentation Language**, el inglés viene incluido. Elige otro idioma y haz clic en **Download & Replace** (Descargar y reemplazar). Marinara descarga ese paquete de idioma una sola vez y elimina el anterior, así que solo conserva un idioma descargado. Las guías que aún no tienen traducción se abren en inglés con una pequeña insignia `EN`. La búsqueda de guías funciona en el idioma activo. Tu elección se conserva al actualizar, y el paquete se actualiza tras una actualización cuando sus traducciones cambiaron. Si las guías descargadas se pierden o se dañan, aparece el botón **Fix documentation** (Reparar documentación). Vuelve a descargar el paquete, o restablece las guías al inglés si no se puede llegar a la fuente de descarga.
 
 ### Notifications
 
@@ -98,7 +98,7 @@ Dos interruptores eligen de qué recibes notificaciones:
 
 Una notificación dice quién escribió y "Open Marinara to read it." (Abre Marinara para leerlo). Activa **Show a message preview** (Mostrar una vista previa del mensaje) para enviar en su lugar el comienzo de la respuesta, hasta 200 caracteres. Al tocar una notificación, se abre el chat en **Marinara address** (Dirección de Marinara), que es la dirección que usaste cuando activaste las notificaciones. Cámbiala si tu teléfono llega a Marinara por otra dirección.
 
-> **Nota:** Con `ntfy.sh`, los títulos y las vistas previas de las notificaciones pasan por un servidor público, y cualquiera que conozca el tema puede leerlos. Haz clic en **New topic** (Nuevo tema) si el tema se filtró. Para mantenerlo todo en tus propios equipos, ejecuta tu propio servidor de ntfy y escribe su dirección en **ntfy server** (Servidor de ntfy). También sirve un servidor en tu red local.
+> **Nota:** Con `ntfy.sh`, los títulos y las vistas previas de las notificaciones pasan por un servidor público, y cualquiera que conozca el tema puede leerlos. Haz clic en **New topic** (Nuevo tema) si otra persona se ha enterado del tema. Para mantenerlo todo en tus propios equipos, ejecuta tu propio servidor de ntfy y escribe su dirección en **ntfy server** (Servidor de ntfy). También sirve un servidor en tu red local.
 
 Si la prueba falla, Marinara muestra un mensaje que explica por qué. La causa más común es una dirección en **ntfy server** a la que tu servidor de Marinara no puede llegar.
 
@@ -130,7 +130,7 @@ La sección **Responses** tiene **Enable streaming**, **Streaming speed**, **Tri
 
 ### Cargar imágenes externas automáticamente
 
-Encontrarás este interruptor en **Settings → General → App Behavior**. Con este ajuste desactivado, una imagen de otro sitio web en un mensaje, un saludo o la vista previa de una tarjeta muestra el nombre del sitio web y un botón **Load image** (Cargar imagen). Esto evita que un mensaje contacte con otros sitios por su cuenta. Selecciona **Load image** para mostrar esa imagen. Marinara recuerda tu elección en todos tus dispositivos. Activa el ajuste para mostrar todas las imágenes de inmediato. Las imágenes guardadas en Marinara, como las imágenes de la galería, los avatares y los sprites, siempre se muestran.
+Encontrarás este interruptor en **Settings → General → App Behavior**. Con este ajuste desactivado, una imagen de otro sitio web en un mensaje, un saludo o la vista previa de una tarjeta muestra el nombre del sitio web y un botón **Load image** (Cargar imagen). Esto evita que un mensaje contacte con otros sitios automáticamente. Selecciona **Load image** para mostrar esa imagen. Marinara recuerda tu elección en todos tus dispositivos. Activa el ajuste para mostrar todas las imágenes de inmediato. Las imágenes guardadas en Marinara, como las imágenes de la galería, los avatares y los sprites, siempre se muestran.
 
 <a id="the-advanced-tab"></a>
 
@@ -184,7 +184,7 @@ Abre **Settings → Advanced → Debug & Support**. **Copy Support Diagnostics**
 
 ## Cómo se sincroniza la configuración entre dispositivos
 
-Marinara guarda la mayor parte de tu configuración en el servidor, así que te sigue entre navegadores y dispositivos.
+Marinara guarda la mayor parte de tu configuración en el servidor, así que se aplica la misma configuración en todos los navegadores y dispositivos que uses.
 
 1. Cambias un ajuste en **Settings**.
 2. Un segundo después, más o menos, Marinara lo guarda en el servidor.

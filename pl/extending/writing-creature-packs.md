@@ -12,7 +12,7 @@ Zanim zaczniesz: utwórz albo pobierz plik `.creatures.json`. Pixelforge to osob
 2. Aby wczytać plik, wybierz **Import a creature pack file** (import pliku pakietu stworzeń). W przypadku pakietu utworzonego w narzędziu Pixelforge wybierz **Save to the library** (zapis w bibliotece).
 3. Wybierz **Use for fights** (użycie w walkach).
 
-Wszystkie walki rysuje jeden pakiet. Aby wrócić do żetonów, usuń wybrany pakiet albo wybierz **Use tokens instead** (użycie żetonów).
+Wybrany pakiet jest używany w każdej walce. Aby wrócić do żetonów, usuń wybrany pakiet albo wybierz **Use tokens instead** (użycie żetonów).
 
 ## Plik
 
@@ -62,7 +62,7 @@ Wartość `png` arkusza musi być **adresem data URL** obrazu PNG: `data:image/p
 | Pole | Znaczenie |
 | --- | --- |
 | `id` | Identyfikator stworzenia w pakiecie, unikalny. |
-| `match` | Do czego służy grafika: od 1 do 16 wpisów. Wpis to stworzenie z zestawu zasad, nazwa albo oba rodzaje obok siebie. |
+| `match` | Stworzenia, których dotyczy ta grafika: od 1 do 16 wpisów. Każdy wpis to stworzenie z zestawu zasad albo nazwa, a jedna lista może łączyć oba rodzaje. |
 | `size` | `tiny`, `small`, `medium`, `large`, `huge` lub `gargantuan`. Wpływa tylko na wygląd: każda jednostka nadal zajmuje jedno pole. |
 | `w`, `h` | Rozmiar jednej klatki w polach, każdy od 1 do 6. |
 | `frames` | `1` dla nieruchomego stworzenia, `3` dla chodzącego (krok, postawa, krok). |
@@ -78,7 +78,7 @@ Stworzenie z `fly` jest rysowane z bloku latania, z klatkami odtwarzanymi w kole
 - znajduje się nad ziemią
 - leciało w tej turze (wykonało krok możliwy tylko dzięki lotowi, na przykład nad wodą)
 
-W pozostałych przypadkach jest rysowane ze swojego wariantu wyglądu jak wcześniej.
+W pozostałych przypadkach jest rysowane ze swojego zwykłego wyglądu.
 
 Pakiet map Experience, którego pakiety stworzeń mają grafikę latania, wymaga Capability API 1.352.
 

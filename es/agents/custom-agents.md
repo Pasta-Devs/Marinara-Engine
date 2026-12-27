@@ -200,15 +200,15 @@ Un agente puede contener varias variantes de prompt, así que cada chat puede el
 2. Haz clic en **Add option** (Añadir opción).
 3. Dale un nombre y una descripción corta, y luego escribe su prompt completo.
 
-Cuando alguien añade el agente a un chat, un menú desplegable **Prompt Mode** lista tus opciones. Si no hay ninguna, solo se muestra el prompt predeterminado.
+Cuando alguien añade el agente a un chat, un menú desplegable **Prompt Mode** lista tus opciones. Si no añades ninguna opción, solo está disponible el prompt predeterminado.
 
 <a id="other-settings"></a>
 
 ## Otros ajustes
 
 - **Model override** (Modelo alternativo): usa un modelo distinto para este agente, por ejemplo uno más barato. Déjalo vacío para usar el modelo del chat. El agente envía los parámetros de generación guardados en esa conexión. Consulta [Parámetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
-- **Agent Budget**: **Context Size** es cuántos mensajes recientes lee el agente (5 de forma predeterminada). **Max Output Tokens** es el espacio de salida reservado (4096 de forma predeterminada, de 128 a 32768).
-- **Add as Prompt Section**: expone la salida más reciente del agente como una sección que puedes colocar en un preset (ajuste guardado) de prompt.
+- **Agent Budget**: **Context Size** es cuántos mensajes recientes lee el agente (5 de forma predeterminada). **Max Output Tokens** es la cantidad de tokens reservados para la respuesta del agente (4096 de forma predeterminada, de 128 a 32768).
+- **Add as Prompt Section**: hace que la salida más reciente del agente esté disponible como una sección que puedes colocar en un preset (ajuste guardado) de prompt.
 - **Context Sources** (Fuentes de contexto): lo que lee el agente además de sus instrucciones. **Characters** (Personajes) y **Persona** tienen tres opciones cada uno: **Off** (Desactivado), **Full card** (Tarjeta completa) o **Public Face** (Imagen pública). **Public Face** envía solo el nombre y el campo **Public Face** de la tarjeta. Si ese campo está vacío, solo se envía el nombre. Para escribir uno, consulta [Personalidad e historia](../characters/creating-and-editing-characters.md#personality--story). Cuando varios agentes comparten una solicitud, cada fuente usa la opción más amplia entre ellos: **Full card**, luego **Public Face** y después **Off**.
 - **Previous output** (Salida anterior, en **Context Sources**): el agente lee su última salida correcta. Con **JSON context output** (Salida de contexto en JSON), devuelve `{"text":"main prompt content","agent-context":"private continuation context"}`. Solo `text` entra en el prompt principal. **Hide output as spoilers** (Ocultar la salida como spoiler) mantiene contraídas las salidas guardadas. Las regeneraciones omiten el turno reemplazado, y los mensajes eliminados o los swipes inactivos no pueden aportar contexto.
 
@@ -239,7 +239,7 @@ Después de cada respuesta, el agente devuelve JSON como este:
 {"editedText":"The colour of the harbour caught her eye.","changes":[{"description":"color to colour, harbor to harbour"}]}
 ```
 
-Marinara sustituye la respuesta por `editedText`. Las notas de `changes` aparecen como un breve resumen.
+Marinara reemplaza la respuesta con `editedText`. Las notas de `changes` aparecen como un breve resumen.
 
 <a id="import-and-export-agents"></a>
 
@@ -265,9 +265,9 @@ Una pregunta de activación pregunta si la escena reciente necesita tu agente. D
 
 1. Abre el agente personalizado.
 2. Escribe una **Question** (Pregunta) de hasta 500 caracteres. Las macros `{{user}}` y `{{char}}` funcionan en ella.
-3. Establece **Run when probability is at least** (Ejecutar cuando la probabilidad sea al menos) en el umbral de este agente. El agente se ejecuta cuando la probabilidad de "sí" lo alcanza, así que los valores más altos omiten más ejecuciones. El editor muestra un valor recomendado para tu modelo: 0,5 para modelos de chat locales y cuentas Decision, 0,3 o 0,5 para la mayoría de los modelos de decisión integrados, o 0,1 para los modelos Open-Jev integrados. Compruébalo con tus propios chats después de cambiar de modelo. Consulta [Umbrales](../connections/decision-models.md#thresholds).
+3. Establece **Run when probability is at least** (Ejecutar cuando la probabilidad sea al menos) en el umbral de este agente. El agente se ejecuta cuando la probabilidad de "sí" alcanza el umbral, así que los valores más altos omiten más ejecuciones. El editor muestra un valor recomendado para tu modelo: 0,5 para modelos de chat locales y cuentas Decision, 0,3 o 0,5 para la mayoría de los modelos de decisión integrados, o 0,1 para los modelos Open-Jev integrados. Compruébalo con tus propios chats después de cambiar de modelo. Consulta [Umbrales](../connections/decision-models.md#thresholds).
 4. Opcional: en **Show the decision model** (Mostrar al modelo de decisión), elige **Pictures** (Imágenes: las últimas 1 a 3) o **Clips** para que la pregunta los examine, y **Ask only when a picture or clip is in** (Preguntar solo cuando haya una imagen o un clip en) los mensajes más recientes. Esto necesita un modelo de decisión integrado que los lea (Liquid d1, Valen o Winnow, y la versión completa de Valen para clips); de lo contrario, aparece en gris. Con una ventana definida, se omite el agente en los turnos sin una imagen o un clip en ella. Cada imagen o clip hace que la pregunta tarde más. Consulta [Imágenes y clips](../connections/decision-models.md#pictures-and-clips).
-5. Opcional: establece **Bypass the question after this many messages without a successful run** (Omitir la pregunta después de esta cantidad de mensajes sin una ejecución correcta). Después de esa cantidad de mensajes se omite la pregunta, así que un modelo que sigue respondiendo "no" no puede silenciar al agente para siempre. Las palabras clave y la cadencia siguen aplicándose.
+5. Opcional: establece **Bypass the question after this many messages without a successful run** (Omitir la pregunta después de esta cantidad de mensajes sin una ejecución correcta). Después de esa cantidad de mensajes se omite la pregunta, así que un modelo que sigue respondiendo "no" no puede impedir para siempre que el agente se ejecute. Las palabras clave y la cadencia siguen aplicándose.
 
 Escribe la pregunta como una declaración sobre el último mensaje, como `The latest message moves the scene to a new place.` Un modelo pequeño respondió a esto con más fiabilidad que a `Did the scene change?` Consulta [Redactar declaraciones](../prompts/conditional-prompts.md#writing-statements).
 
@@ -277,7 +277,7 @@ Cómo se ejecuta:
 - **Scan Depth** establece los mensajes que usan tanto las palabras clave como la pregunta.
 - Los agentes de pregeneración y paralelos usan el chat anterior a la respuesta. Los de posprocesamiento también ven la respuesta terminada.
 - Un tiempo de espera agotado, un modelo no disponible o una respuesta inválida permiten que el agente se ejecute normalmente. El límite de tiempo depende del tipo de modelo y de si el modelo tiene que razonar primero. Consulta [Límites de tiempo](../connections/decision-models.md#time-limits).
-- Los agentes importados con una pregunta de activación o declaraciones de decisión muestran un aviso que enlaza a la guía de modelos de decisión. Sin un Decision model, el agente se ejecuta siempre que lo permitan las palabras clave y **Trigger Cadence**, y las declaraciones del prompt se interpretan como no.
+- Los agentes importados con una pregunta de activación o declaraciones de decisión muestran un aviso que enlaza a la guía de modelos de decisión. Sin un Decision model, el agente se ejecuta siempre que lo permitan las palabras clave y **Trigger Cadence**, y las declaraciones de decisión en los prompts se tratan como "no".
 
 Las preguntas de activación funcionan igual para los agentes descargables, salvo los que se enumeran en [Palabras clave y preguntas de activación](built-in-agents.md#activation-keywords-and-questions).
 
@@ -285,7 +285,7 @@ Las preguntas de activación funcionan igual para los agentes descargables, salv
 
 ## Declaraciones de decisión en el prompt del agente
 
-Una pregunta de activación decide si el agente se ejecuta. Una declaración de decisión en **Prompt Template** decide qué se le dice a un agente en ejecución. La sintaxis está en [Prompts condicionales](../prompts/conditional-prompts.md#asking-the-decision-model):
+Una pregunta de activación decide si el agente se ejecuta. Una declaración de decisión en **Prompt Template** controla qué instrucciones recibe un agente en ejecución. La sintaxis está en [Prompts condicionales](../prompts/conditional-prompts.md#asking-the-decision-model):
 
 ```text
 {{#if decision:"In the latest message, the characters move to a different location"}}
@@ -299,8 +299,8 @@ Leave the location as it is.
 
 - Los agentes de pregeneración y paralelos leen el chat anterior a la respuesta y comparten las respuestas con el prompt principal. Los de posprocesamiento leen la respuesta terminada, y sus declaraciones se vuelven a consultar con ella.
 - Volver a ejecutar un agente reutiliza las respuestas correctas que siguen en caché para el mismo turno, modelo y declaraciones. Consulta [Reutilización de respuestas](../prompts/conditional-prompts.md#answer-reuse).
-- En el prompt de un agente, `{{char}}` nombra a todos los personajes del chat, así que en un grupo `{{char}} is angry` se convierte en "Kaelen, Alyssa is angry". Nombra al personaje o escribe "a character".
-- Sin respuesta, una declaración se interpreta como no. Haz que la rama `{{else}}` sea sensata, porque muchos usuarios no tienen un Decision model.
+- En el prompt de un agente, `{{char}}` se reemplaza por los nombres de todos los personajes del chat, así que en un grupo `{{char}} is angry` se convierte en "Kaelen, Alyssa is angry". Nombra al personaje o escribe "a character".
+- Sin respuesta, una declaración se trata como "no". Haz que la rama `{{else}}` sea sensata, porque muchos usuarios no tienen un Decision model.
 
 Los agentes instalados desde Marinara-Agents procesan los prompts de la misma manera.
 

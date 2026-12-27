@@ -19,7 +19,7 @@
 
 ## 发起遭遇战
 
-1. 点击 **Encounter**。**Configure Combat Narrative** 框会打开，用来设定 AI 使用的行文风格。
+1. 点击 **Encounter**。**Configure Combat Narrative** 框会打开，你在这个框里设定 AI 使用的行文风格。
 2. 为 **Combat Narration**(战斗叙述)（战斗进行期间）和 **Summary Narration**(摘要叙述)（战斗结束时写进聊天的摘要）选择风格。两组的设置完全一样，各有四项，见下表。默认值就能用，所以也可以直接点击 **Begin Combat**(开始战斗)。
 3. 可选：选一本 **Spellbook**(法术书)。法术书是一种世界书（一组保存下来的世界设定），里面列出这场战斗中可用的法术和能力。不用法术书的话，保持 **None**(无) 就行。
 4. 点击 **Begin Combat**。点击 **Cancel**(取消) 则关掉这个框，不开战。

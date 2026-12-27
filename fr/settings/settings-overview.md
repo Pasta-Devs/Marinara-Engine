@@ -186,7 +186,7 @@ Ouvre **Settings → Advanced → Debug & Support**. **Copy Support Diagnostics*
 
 ## Synchronisation des réglages entre appareils
 
-Marinara enregistre la plupart des réglages sur le serveur, donc ils te suivent d'un navigateur et d'un appareil à l'autre.
+Marinara enregistre la plupart des réglages sur le serveur, donc les mêmes réglages s'appliquent dans chaque navigateur et sur chaque appareil que tu utilises.
 
 1. Tu changes un réglage dans **Settings**.
 2. Environ une seconde plus tard, Marinara l'enregistre sur le serveur.

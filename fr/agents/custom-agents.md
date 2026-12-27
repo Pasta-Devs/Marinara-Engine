@@ -194,21 +194,21 @@ Un agent dispose d'au plus 16 tours d'appels d'outils par exécution (moins si l
 
 ## Options de prompt nommées
 
-Un agent peut contenir plusieurs variantes de prompt, pour que chaque chat en choisisse une sans modifier l'agent.
+Un agent peut avoir plusieurs variantes de prompt, pour que chaque chat en choisisse une sans modifier l'agent.
 
 1. Sous **Prompt Template**, repère **Named prompt options** (options de prompt nommées).
 2. Clique sur **Add option** (ajouter une option).
 3. Donne-lui un nom et une courte description, puis rédige son prompt complet.
 
-Quand quelqu'un ajoute l'agent à un chat, un menu déroulant **Prompt Mode** (mode de prompt) liste tes options. Sans option, seul le prompt par défaut s'affiche.
+Quand quelqu'un ajoute l'agent à un chat, un menu déroulant **Prompt Mode** (mode de prompt) liste tes options. Si tu n'ajoutes aucune option, seul le prompt par défaut est disponible.
 
 <a id="other-settings"></a>
 
 ## Autres réglages
 
 - **Model override** (modèle de remplacement) : utilise un autre modèle pour cet agent, par exemple un modèle moins cher. Laisse-le vide pour utiliser le modèle du chat. L'agent envoie les paramètres de génération enregistrés sur cette connexion. Voir [Paramètres des agents](../prompts/generation-parameters.md#parameters-for-agents).
-- **Agent Budget** (budget de l'agent) : **Context Size** (taille du contexte) est le nombre de messages récents que l'agent lit (5 par défaut). **Max Output Tokens** (nombre maximal de tokens en sortie) est la place réservée à la sortie (4 096 par défaut, de 128 à 32 768).
-- **Add as Prompt Section** (ajouter comme section du prompt) : expose la dernière sortie de l'agent sous forme de section que tu peux placer dans un preset de prompt.
+- **Agent Budget** (budget de l'agent) : **Context Size** (taille du contexte) est le nombre de messages récents que l'agent lit (5 par défaut). **Max Output Tokens** (nombre maximal de tokens en sortie) est le nombre de tokens réservés pour la réponse de l'agent (4 096 par défaut, de 128 à 32 768).
+- **Add as Prompt Section** (ajouter comme section du prompt) : rend la dernière sortie de l'agent disponible sous forme de section que tu peux placer dans un preset de prompt.
 - **Context Sources** (sources de contexte) : ce que l'agent lit en plus de ses instructions. **Characters** (personnages) et **Persona** ont chacun trois choix : **Off** (désactivé), **Full card** (fiche complète) ou **Public Face** (image publique). **Public Face** envoie uniquement le nom et le champ **Public Face** de la fiche. Si ce champ est vide, seul le nom est envoyé. Pour le remplir, voir [Personnalité et histoire](../characters/creating-and-editing-characters.md#personality--story). Quand plusieurs agents partagent une requête, chaque source utilise le choix le plus large parmi eux : **Full card**, puis **Public Face**, puis **Off**.
 - **Sortie précédente** (sous **Sources de contexte**) : l'agent lit sa dernière sortie réussie. Avec **Sortie de contexte en JSON**, renvoie `{"text":"main prompt content","agent-context":"private continuation context"}`. Seul `text` entre dans le prompt principal. **Masquer la sortie comme spoiler** garde les sorties enregistrées repliées. Les régénérations excluent le tour remplacé, et les messages supprimés ou les swipes inactifs ne peuvent pas fournir de contexte.
 
@@ -239,7 +239,7 @@ Après chaque réponse, l'agent renvoie un JSON de ce genre :
 {"editedText":"The colour of the harbour caught her eye.","changes":[{"description":"color to colour, harbor to harbour"}]}
 ```
 
-Marinara insère `editedText` à la place de la réponse. Les notes de `changes` s'affichent sous forme d'un court résumé.
+Marinara remplace la réponse par `editedText`. Les notes de `changes` s'affichent sous forme d'un court résumé.
 
 <a id="import-and-export-agents"></a>
 
@@ -265,9 +265,9 @@ Une question d'activation demande si la scène récente a besoin de ton agent. E
 
 1. Ouvre l'agent personnalisé.
 2. Saisis une **Question** (question) de 500 caractères au maximum. Les macros `{{user}}` et `{{char}}` y fonctionnent.
-3. Règle **Exécuter quand la probabilité est d'au moins** sur le seuil de cet agent. L'agent s'exécute quand la probabilité de "oui" atteint ce seuil : une valeur plus élevée évite donc davantage d'exécutions. L'éditeur affiche une valeur recommandée pour ton modèle : 0,5 pour les modèles de chat locaux et les comptes Decision, 0,3 ou 0,5 pour la plupart des modèles de décision intégrés, ou 0,1 pour les modèles Open-Jev intégrés. Vérifie-la sur tes propres chats après un changement de modèle. Voir [Seuils](../connections/decision-models.md#thresholds).
+3. Règle **Exécuter quand la probabilité est d'au moins** sur le seuil de cet agent. L'agent s'exécute quand la probabilité de "oui" atteint le seuil : une valeur plus élevée évite donc davantage d'exécutions. L'éditeur affiche une valeur recommandée pour ton modèle : 0,5 pour les modèles de chat locaux et les comptes Decision, 0,3 ou 0,5 pour la plupart des modèles de décision intégrés, ou 0,1 pour les modèles Open-Jev intégrés. Vérifie-la sur tes propres chats après un changement de modèle. Voir [Seuils](../connections/decision-models.md#thresholds).
 4. Facultatif : sous **Montrer au modèle de décision**, choisis les **Images** (les 1 à 3 dernières) ou les **Clips** à examiner pour répondre à la question, et règle **Demander uniquement si une image ou un clip figure dans** les quelques derniers messages. Il faut un modèle de décision intégré qui les lit (Liquid d1, Valen ou Winnow, et la version complète de Valen pour les clips) ; sinon, le réglage est grisé. Avec une fenêtre définie, l'agent ne s'exécute pas aux tours sans image ni clip dans cette fenêtre. Chaque image ou clip ralentit la réponse à la question. Voir [Images et clips](../connections/decision-models.md#pictures-and-clips).
-5. Facultatif : règle **Ignorer la question après ce nombre de messages sans exécution réussie**. Après ce nombre de messages, la question est ignorée : un modèle qui répond sans cesse "non" ne peut donc pas réduire l'agent au silence pour de bon. Les mots-clés et la cadence s'appliquent toujours.
+5. Facultatif : règle **Ignorer la question après ce nombre de messages sans exécution réussie**. Après ce nombre de messages, la question est ignorée : un modèle qui répond sans cesse "non" ne peut donc pas empêcher définitivement l'agent de s'exécuter. Les mots-clés et la cadence s'appliquent toujours.
 
 Rédige la question comme une affirmation sur le dernier message, par exemple `The latest message moves the scene to a new place.` Un petit modèle y répondait de façon plus fiable qu'à `Did the scene change?` Voir [Rédiger les énoncés](../prompts/conditional-prompts.md#writing-statements).
 
@@ -277,7 +277,7 @@ Déroulement :
 - **Scan Depth** définit les messages utilisés à la fois par les mots-clés et par la question.
 - Les agents de pré-génération et parallèles utilisent le chat tel qu'il était avant la réponse. Les agents de post-traitement voient aussi la réponse terminée.
 - Un délai dépassé, un modèle indisponible ou une réponse invalide laisse l'agent s'exécuter normalement. Le délai dépend du type de modèle et du fait que le modèle doive raisonner d'abord ou non. Voir [Délais](../connections/decision-models.md#time-limits).
-- Les agents importés qui ont une question d'activation ou des énoncés de décision affichent un avis avec un lien vers le guide des modèles de décision. Sans Decision model, l'agent s'exécute dès que les mots-clés et **Trigger Cadence** (cadence d'activation) le permettent, et les énoncés du prompt valent non.
+- Les agents importés qui ont une question d'activation ou des énoncés de décision affichent un avis avec un lien vers le guide des modèles de décision. Sans Decision model, l'agent s'exécute dès que les mots-clés et **Trigger Cadence** (cadence d'activation) le permettent, et les énoncés de décision dans les prompts sont traités comme "non".
 
 Les questions d'activation fonctionnent de la même façon pour les agents téléchargeables, sauf ceux cités dans [Mots-clés et questions d'activation](built-in-agents.md#activation-keywords-and-questions).
 
@@ -285,7 +285,7 @@ Les questions d'activation fonctionnent de la même façon pour les agents tél�
 
 ## Énoncés de décision dans le prompt de l'agent
 
-Une question d'activation décide si l'agent s'exécute. Un énoncé de décision dans **Prompt Template** décide de ce qu'on dit à un agent en cours d'exécution. La syntaxe se trouve dans [Prompts conditionnels](../prompts/conditional-prompts.md#asking-the-decision-model) :
+Une question d'activation décide si l'agent s'exécute. Un énoncé de décision dans **Prompt Template** détermine les instructions que reçoit un agent en cours d'exécution. La syntaxe se trouve dans [Prompts conditionnels](../prompts/conditional-prompts.md#asking-the-decision-model) :
 
 ```text
 {{#if decision:"In the latest message, the characters move to a different location"}}
@@ -299,8 +299,8 @@ Sers-t'en pour envoyer un prompt plus court aux tours calmes. Un tracker peut me
 
 - Les agents de pré-génération et parallèles lisent le chat avant la réponse et partagent les réponses de décision avec le prompt principal. Les agents de post-traitement lisent la réponse terminée, et leurs énoncés sont posés de nouveau avec elle.
 - Relancer un agent réutilise les réponses réussies encore en cache pour le même tour, le même modèle et les mêmes énoncés. Voir [Réutilisation des réponses](../prompts/conditional-prompts.md#answer-reuse).
-- Dans le prompt d'un agent, `{{char}}` nomme tous les personnages du chat : dans un groupe, `{{char}} is angry` devient "Kaelen, Alyssa is angry". Nomme le personnage, ou écris "a character".
-- Sans réponse, un énoncé vaut non. Fais en sorte que la branche `{{else}}` reste sensée, car beaucoup d'utilisateurs n'ont pas de Decision model.
+- Dans le prompt d'un agent, `{{char}}` est remplacé par les noms de tous les personnages du chat : dans un groupe, `{{char}} is angry` devient "Kaelen, Alyssa is angry". Nomme le personnage, ou écris "a character".
+- Sans réponse, un énoncé est traité comme "non". Fais en sorte que la branche `{{else}}` reste sensée, car beaucoup d'utilisateurs n'ont pas de Decision model.
 
 Les agents installés depuis Marinara-Agents traitent leurs prompts de la même façon.
 

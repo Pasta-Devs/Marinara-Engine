@@ -24,7 +24,7 @@ Eingerichtet wird Music DJ an einer einzigen gemeinsamen Stelle. Öffne rechts d
 
 ### Musikquelle auswählen
 
-Im Editor von **Music DJ** hat das Feld **Music Player** drei Schaltflächen: **Spotify**, **YouTube** und **Custom**. Eine Zeile darunter zeigt, was gerade aktiv ist, zum Beispiel „Visible player: Spotify. Saved provider: Spotify.“ Diese Auswahl gilt app-weit und wird nicht pro Chat gespeichert. Der Ordner, aus dem **Custom** spielt, kann sich aber je nach Chat oder Charakter unterscheiden. Siehe [Einen anderen Ordner für einen Chat oder Charakter nutzen](#use-a-different-folder-for-a-chat-or-character).
+Im Editor von **Music DJ** hat das Feld **Music Player** drei Schaltflächen: **Spotify**, **YouTube** und **Custom**. Eine Zeile darunter zeigt, welcher Player gerade aktiv ist, zum Beispiel „Visible player: Spotify. Saved provider: Spotify.“ Diese Auswahl gilt app-weit und wird nicht pro Chat gespeichert. Der Ordner, aus dem **Custom** spielt, kann sich aber je nach Chat oder Charakter unterscheiden. Siehe [Einen anderen Ordner für einen Chat oder Charakter nutzen](#use-a-different-folder-for-a-chat-or-character).
 
 ## Spotify einrichten
 
@@ -48,7 +48,7 @@ Wenn es nicht funktioniert hat: Auf einem anderen Rechner kann das Login-Fenster
 Spotify spielt über ein Gerät ab, etwa dein Handy, die Spotify-App auf dem Desktop oder einen Player in der App.
 
 - Am Desktop klickst du auf das Laptop-Symbol im Miniplayer (**Enable Marinara player** oder **Use Marinara player**), um den Browser-Tab in ein Spotify-Gerät namens „Marinara Engine“ zu verwandeln. Das Streamen im Tab setzt Premium voraus.
-- Auf dem Handy bevorzugt der Player das Spotify-Gerät des Handys. Die Wiedergabe läuft also auf dem Handy und nicht in einem Tab im Hintergrund.
+- Auf dem Handy bevorzugt der Player das Spotify-Gerät des Handys. Die Musik läuft also auf dem Handy und nicht in einem Tab im Hintergrund.
 - Erlaubt ein Gerät keine Fernsteuerung der Lautstärke, ersetzt **Use device volume** den Regler. Nutze dann die Lautstärketasten des Geräts.
 
 ### Spotify auf einem anderen Rechner
@@ -71,7 +71,7 @@ Läuft Music DJ in einem Roleplay-Chat, hat seine Karte eine Liste **Spotify sou
 - **Liked Songs**: zuerst aus deinen gespeicherten Titeln wählen.
 - **Playlist**: innerhalb einer Playlist bleiben, die du in der Liste **Playlist** auswählst.
 - **Artist**: im Umfeld eines Interpreten suchen, den du im Feld **Artist** einträgst.
-- **Any Spotify**: den DJ die Spotify-Suche nutzen lassen, wenn es passt.
+- **Any Spotify**: den DJ die Spotify-Suche nutzen lassen, wenn sich eine Suche für die Szene eignet.
 
 ## YouTube einrichten
 
@@ -93,7 +93,7 @@ Der Custom-Modus spielt Audiodateien von dem Rechner ab, auf dem Marinara läuft
 Such im Editor von **Music DJ** den Bereich **Custom Music Library**. Er hat genau einen Schalter: **Use Game Assets music folder**.
 
 - **On**: Der Custom-Modus liest Audiodateien, die du in Game Assets hochgeladen hast, Marinaras Asset-Bibliothek für den Game Mode. Über **Game Assets music folder** wählst du einen Ordner. Trag `music` für die ganze Bibliothek ein oder einen Unterordner wie `music/combat`. **Open Folder** öffnet ihn auf dem Server-Rechner.
-- **Off**: Der Custom-Modus liest einen Ordner auf dem Server-Gerät. Mit **Select Folder** öffnest du eine Ordnerauswahl auf dem Server-Rechner, oder du fügst den Pfad in **Default music folder on this device** ein. Jeder Chat ohne eigenen Ordner nutzt diesen Ordner.
+- **Off**: Der Custom-Modus liest einen Ordner auf dem Server-Gerät. Mit **Select Folder** öffnest du eine Ordnerauswahl auf dem Server-Rechner, oder du fügst den Pfad in **Default music folder on this device** ein. Jeder Chat ohne eigenen Ordner nutzt diesen Standardordner.
 
 Für die Wiedergabe aus einem Ordner außerhalb von Game Assets ist lokaler Zugriff auf dem Server nötig. Um einen eingetippten Ordnerpfad zu speichern, brauchst du denselben Zugriff wie für die Ordnerauswahl. Von einem anderen Gerät ohne Login oder Admin-Secret kann beides blockiert sein. Siehe [Fernzugriff: Anmeldung und IP-Allowlist](../REMOTE_ACCESS.md).
 
@@ -113,16 +113,16 @@ Ein Chat oder ein Charakter kann einen eigenen Musikordner haben, sodass jede Ge
 | Der Name des Charakters | Jeder Chat, in dem dieser Charakter der einzige Charakter ist. Erscheint nur in einem Chat mit einem einzigen Charakter. |
 | **All chats (default)** | Jeder Chat ohne eigenen Ordner. Das ist der Standardordner aus dem Editor von **Music DJ**. |
 
-Music DJ nimmt den ersten Ordner, den er findet: den Ordner dieses Chats, dann den Ordner des Charakters, dann den Standardordner. Ein Gruppenchat nutzt nie den Ordner eines Charakters. Der Ordner eines Chats oder Charakters wird auch dann genutzt, wenn die Standardquelle Game Assets ist.
+Music DJ nimmt den ersten Ordner, den er findet: den Ordner dieses Chats, dann den Ordner des Charakters, dann den Standardordner. Ein Gruppenchat nutzt nie den Ordner eines Charakters. Music DJ spielt auch dann aus dem Ordner eines Chats oder Charakters, wenn die Standardquelle Game Assets ist.
 
-Solange ein Chat aus Game Assets spielt (er hat keinen eigenen Ordner auf diesem Gerät), zeigt **This chat** zusätzlich das Feld **Game Assets Music Folder**. Trag einen Unterordner von Game Assets wie `music/combat` ein, um ihn nur in diesem Chat abzuspielen. Lass das Feld leer, um den Standardordner zu nutzen.
+Solange ein Chat aus Game Assets spielt (er hat keinen eigenen Ordner auf diesem Gerät), zeigt **This chat** zusätzlich das Feld **Game Assets Music Folder**. Trag einen Unterordner von Game Assets wie `music/combat` ein, um diesen Unterordner nur in diesem Chat abzuspielen. Lass das Feld leer, um den Standardordner zu nutzen.
 
 **In use:** zeigt den Ordner, aus dem dieser Chat spielt, und woher er kommt: **This chat**, **From** mit dem Namen des Charakters oder **Default**.
 
 - **Use default** (Standard verwenden) entfernt den Ordner dieses Chats. Der Chat spielt dann aus dem Ordner des Charakters oder aus dem Standardordner.
 - **Unlink from** (Trennen von) mit dem Namen des Charakters entfernt den Ordner des Charakters aus allen Chats.
 
-Dieselbe Auswahl **Apply to** erscheint, wenn du Music DJ zu einem Chat hinzufügst. Der eigene Ordner eines Chats fehlt in Chat-Exporten, Einstellungsprofilen und Dateien aus **Export Profile** (Profil exportieren). Agenten-Exporte lassen den Standardordner und die Charakterordner weg. Jeder Pfad zeigt auf Dateien auf diesem Server und hat auf einem anderen keine Bedeutung.
+Dieselbe Auswahl **Apply to** erscheint, wenn du Music DJ zu einem Chat hinzufügst. Der eigene Ordner eines Chats fehlt in Chat-Exporten, Einstellungsprofilen und Dateien aus **Export Profile** (Profil exportieren). Agenten-Exporte lassen den Standardordner und die Charakterordner weg. Jeder Pfad zeigt auf Dateien auf diesem Server sodass der Pfad auf einem anderen Server nicht funktionieren würde.
 
 ## Den Musikplayer bedienen
 
@@ -132,18 +132,18 @@ In einem frischen Profil startet die Quelle als **YouTube**. Ändern lässt sie 
 
 Der Player zeigt Cover oder Vorschaubild des Titels sowie Titel und Interpret oder Kanal. Welche Bedienelemente es gibt, hängt von der Quelle ab.
 
-- **Spotify**: Zufallswiedergabe, **Previous**, Play oder Pause, **Next**, Wiederholung, Lautstärke mit Stummschaltung, **DJ**, die Laptop-Schaltfläche **Marinara player** und das Zahnrad **Music DJ setup**. Ist Spotify nicht verbunden, steht im Player „Spotify not connected“, und ein Tipp darauf öffnet **Music DJ setup**.
+- **Spotify**: Zufallswiedergabe, **Previous**, Play oder Pause, **Next**, Wiederholung, Lautstärke mit Stummschaltung, **DJ**, die Laptop-Schaltfläche **Marinara player** und das Zahnrad **Music DJ setup**. Ist Spotify nicht verbunden, steht im Player „Spotify not connected“, und ein Tipp auf den Player öffnet **Music DJ setup**.
 - **YouTube**: Play oder Pause, ein Pfeil, der ein kleines 16:9-Videopanel öffnet, **Stop** sowie Lautstärke mit Stummschaltung.
 - **Custom**: Play oder Pause und Lautstärke.
 
 ## DJ Mari: Playlists von der KI
 
-Die Schaltfläche **DJ** im Spotify-Miniplayer („DJ Mari composes a playlist for you!“) baut eine Playlist zu einem Thema. DJ Mari lässt dein verbundenes KI-Modell sie aus deiner Persona, deinem meistgenutzten Charakter und den jüngsten Chats aus allen Gesprächen zusammenstellen. Die gefundenen Songs landen in einer neuen Spotify-Playlist namens „DJ Mari“ plus dem heutigen Datum, die sofort startet.
+Die Schaltfläche **DJ** im Spotify-Miniplayer („DJ Mari composes a playlist for you!“) baut eine Playlist zu einem Thema. DJ Mari lässt dein verbundenes KI-Modell sie aus deiner Persona, deinem meistgenutzten Charakter und den jüngsten Chats aus allen Gesprächen zusammenstellen. Die gefundenen Songs landen in einer neuen Spotify-Playlist namens „DJ Mari“ plus dem heutigen Datum, deren Wiedergabe sofort startet.
 
 Dafür braucht DJ Mari zwei Dinge.
 
 - Ein Modell, das dem Agenten **Music DJ** zugewiesen ist. Ohne eines siehst du „Configure a model connection on the Music DJ agent before using DJ Mari.“ Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
-- Mindestens 25 passende Spotify-Songs. Übernommen werden höchstens 50. Bei weniger als 25 bittet DJ Mari dich, mehr Liked Songs hinzuzufügen und es erneut zu versuchen.
+- Mindestens 25 passende Spotify-Songs. DJ Mari wählt bis zu 50 Songs. Bei weniger als 25 Treffern bittet DJ Mari dich, mehr Liked Songs hinzuzufügen und es erneut zu versuchen.
 
 Klappt es, siehst du „DJ Mari playlist is ready“ mit einer Schaltfläche **Open playlist** (Playlist öffnen).
 
@@ -153,7 +153,7 @@ Klappt es, siehst du „DJ Mari playlist is ready“ mit einer Schaltfläche **O
 
 Der Game Mode hat eigene Hintergrundmusik aus Game Assets. Willst du stattdessen Music DJ nutzen, schalte in der Game-Einrichtung den Schalter **Music DJ** ein („Use the Music DJ for this game instead of local music assets“). Standardmäßig ist er aus. Dann bekommst du dieselben Optionen **Spotify**, **YouTube** und **Custom** samt Feldern wie in Roleplay.
 
-Mit Spotify stellt der Server nach jeder Szene aus deiner gewählten Quelle eine kurze Liste echter Songkandidaten zusammen, und die KI wählt einen davon. So kann sie sich keinen Song ausdenken. Der Game Mode spielt immer einen Song in Schleife. Für eine neue Auswahl zur aktuellen Szene öffnest du **Game controls** (Spielsteuerung) und wählst **Retry Music DJ**. Siehe [Die Bedienelemente des Spiels](../game/getting-started.md#the-games-controls).
+Mit Spotify stellt der Server nach jeder Szene aus deiner gewählten Quelle eine kurze Liste echter Songkandidaten zusammen, und die KI wählt einen Song aus dieser Liste. So kann sich die KI keinen Song ausdenken. Der Game Mode spielt immer einen Song in Schleife. Für eine neue Auswahl zur aktuellen Szene öffnest du **Game controls** (Spielsteuerung) und wählst **Retry Music DJ**. Siehe [Die Bedienelemente des Spiels](../game/getting-started.md#the-games-controls).
 
 <a id="the-conversation-music-command"></a>
 
@@ -164,7 +164,7 @@ In Conversation lässt sich Music DJ nicht als Agent hinzufügen. Charaktere spi
 1. Öffne den Bereich **Commands** (Befehle) des Chats und schalte den Hauptschalter **Commands** ein.
 2. Schalte **Music** ein („Let characters play songs through the active Music Player“).
 
-Dann kann ein Charakter einen Song für Spotify nennen oder einen Titel für YouTube beschreiben, und Marinara spielt ihn über die aktive Quelle ab. Das klappt selbst dann, wenn Music DJ nirgends aktiviert ist. Nötig ist nur ein verbundenes Spotify oder ein gespeicherter YouTube-Key. Ist Spotify nicht verbunden oder fehlt die Wiedergabeberechtigung, bewirkt ein Spotify-Song-Befehl nichts und zeigt keinen Fehler an.
+Dann kann ein Charakter einen Song für Spotify nennen oder einen Titel für YouTube beschreiben, und Marinara spielt ihn über die aktive Quelle ab. Das klappt selbst dann, wenn Music DJ nirgends aktiviert ist. Der Befehl braucht nur ein verbundenes Spotify oder ein gespeicherter YouTube-Key. Ist Spotify nicht verbunden oder fehlt die Wiedergabeberechtigung, bewirkt ein Spotify-Song-Befehl nichts und zeigt keinen Fehler an.
 
 <a id="generate-music-and-sound-effects"></a>
 
@@ -191,7 +191,7 @@ Zwei API-Formate werden unterstützt:
 
 Schalte nur ein, was dein Server implementiert. Ein OpenAI-kompatibler Sprachendpunkt allein bedeutet nicht, dass er Musik oder Soundeffekte unterstützt. Ein Dienst wie Infermatic muss eines dieser Formate bereitstellen oder einen Adapter liefern. Für die native Generierung über ElevenLabs oder SunoAPI nutze diese Quelle unter **Musik & Soundeffekte**. Siehe die [Kontenreferenz](../connections/providers-reference.md#music--sound-effects).
 
-Generierte Kontextmusik wird einmal pro Gebiet oder Begegnungsstufe komponiert und wiederverwendet. Wiederholte Soundeffekte nutzen den Audio-Cache. Bei einem Generierungsfehler bleibt der Cache für einen erneuten Versuch verfügbar.
+Generierte Kontextmusik wird einmal pro Gebiet oder Begegnungsstufe komponiert und wiederverwendet. Wiederholte Soundeffekte nutzen den Audio-Cache. Nach einem Generierungsfehler bleibt das zwischengespeicherte Audio verfügbar, und du kannst es erneut versuchen.
 
 ## Fehlerbehebung
 
@@ -200,7 +200,7 @@ Generierte Kontextmusik wird einmal pro Gebiet oder Begegnungsstufe komponiert u
 - **Das Spotify-Login-Fenster schlägt auf einem anderen Rechner fehl**: Nutze das Einfügefeld unter „Browser couldn't reach the callback?“ oder setze `SPOTIFY_REDIRECT_URI` auf dem Server.
 - **Die YouTube-Suche schlägt fehl**: Prüf, ob die **YouTube Data API v3** für dein Projekt aktiviert und der Key nicht nach HTTP-Referrer beschränkt ist. Ist das Tageskontingent erreicht, versuch es am nächsten Tag oder nimm einen anderen Key.
 - **Über Fernzugriff spielt eigene Musik aus einem Geräteordner nicht ab, oder ein eingetippter Ordnerpfad lässt sich nicht speichern**: Beides braucht lokalen Zugriff auf dem Server. Siehe [Fernzugriff: Anmeldung und IP-Allowlist](../REMOTE_ACCESS.md).
-- **Ein Chat spielt Musik aus dem falschen Ordner**: Prüf **In use:** in den **Music DJ**-Einstellungen des Chats. **This chat** hat Vorrang vor dem Ordner des Charakters. Klick also auf **Use default**, damit der Chat wieder dem Charakter folgt.
+- **Ein Chat spielt Musik aus dem falschen Ordner**: Prüf **In use:** in den **Music DJ**-Einstellungen des Chats. Der Ordner aus **This chat** übersteuert den Ordner des Charakters. Klick also auf **Use default**, um wieder den Ordner des Charakters zu nutzen.
 - **Der Song-Befehl eines Charakters bewirkt in Conversation nichts**: Verbinde Spotify oder speichere einen YouTube-Key, und prüf, ob die Schalter **Commands** und **Music** an sind.
 
 ## Verwandte Anleitungen

@@ -50,7 +50,7 @@ Marinara를 처음 열면 먼저 언어를 묻습니다. 그다음 짧은 안내
 
 - **Conversation**: 메신저 앱처럼 생긴 단순한 AI 채팅입니다. [Conversation Mode: 시작하기](../conversation/getting-started.md)를 참고하세요.
 - **Roleplay**: 캐릭터 한 명 이상이 나오는 이야기입니다. 앱이 장소와 시간 같은 장면 정보를 추적합니다. [Roleplay Mode: 시작하기](../roleplay/getting-started.md)를 참고하세요.
-- **Game**: 1인용 게임입니다. AI가 이야기를 들려주는 게임 마스터 역할을 합니다. 동료 무리(파티), 주사위 굴림, 지도, 퀘스트가 함께합니다. [Game Mode: 시작하기](../game/getting-started.md)를 참고하세요.
+- **Game**: 1인용 게임입니다. AI가 이야기를 서술하는 게임 마스터 역할을 합니다. 동료 무리(파티), 주사위 굴림, 지도, 퀘스트가 함께합니다. [Game Mode: 시작하기](../game/getting-started.md)를 참고하세요.
 
 <a id="home-widgets"></a>
 

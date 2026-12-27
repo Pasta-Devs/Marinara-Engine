@@ -34,7 +34,7 @@ Si ça n'a pas marché : vérifie que le lorebook est actif dans le chat (voir p
 
 ## Rendre un lorebook actif dans un chat
 
-Un lorebook n'alimente l'IA que s'il est actif dans le chat ouvert. Il y a trois façons de l'activer.
+L'IA ne reçoit les entrées d'un lorebook que si celui-ci est actif dans le chat ouvert. Il y a trois façons de l'activer.
 
 | Façon | Où la régler | Actif dans |
 | --- | --- | --- |

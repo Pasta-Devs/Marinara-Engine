@@ -19,7 +19,7 @@ Wenn es nicht funktioniert hat: Fehlt die Schaltfläche, ist der Agent **Combat*
 
 ## Eine Begegnung starten
 
-1. Klick auf **Encounter**. Das Fenster **Configure Combat Narrative** öffnet sich. Es legt den Schreibstil fest, den die KI verwendet.
+1. Klick auf **Encounter**. Das Fenster **Configure Combat Narrative** öffnet sich. In diesem Fenster legst du den Schreibstil fest, den die KI verwendet.
 2. Wähl den Stil für **Combat Narration** (während der Kampf läuft) und für **Summary Narration** (die Zusammenfassung, die am Ende in den Chat geschrieben wird). Beide Gruppen haben dieselben vier Einstellungen, die unten aufgeführt sind. Die Standardwerte funktionieren, du kannst also auch gleich auf **Begin Combat** klicken.
 3. Optional: Wähl ein **Spellbook** (Zauberbuch). Ein Spellbook ist ein Lorebook (eine gespeicherte Sammlung von Weltwissen), das die Zauber und Fähigkeiten auflistet, die im Kampf zur Verfügung stehen. Nutzt du keins, lass die Auswahl auf **None**.
 4. Klick auf **Begin Combat**. Mit **Cancel** (Abbrechen) schließt du das Fenster, ohne einen Kampf zu starten.
@@ -31,7 +31,7 @@ Während die KI die Gegner, deine Party sowie deren Angriffe und Gegenstände au
 | Zeitform | **Present Tense** (Präsens), **Past Tense** (Präteritum) |
 | Person | **First Person**, **Second Person**, **Third Person** (erste, zweite oder dritte Person) |
 | Erzählweise | **Omniscient**: Die Erzählstimme weiß alles. **Limited**: Sie weiß, was ein einzelner Charakter weiß. |
-| Perspektive | Ein Textfeld dafür, durch wessen Augen die Szene erzählt wird. Lass es leer, damit eine neutrale Stimme erzählt. |
+| Perspektive | Ein Textfeld für den Charakter, aus dessen Perspektive erzählt wird. Lass es leer für einen neutralen Erzähler. |
 
 ## Deinen Zug spielen
 
@@ -46,7 +46,7 @@ In deinem Zug wählst du unter **Attacks** (Angriffe) einen Angriff, setzt unter
 
 Braucht eine Aktion ein Ziel, öffnet sich **Select Target** (Ziel wählen). Wähl einen Gegner oder Verbündeten oder **All Enemies** für einen Flächenangriff. Aktionen, die nur flächig wirken, überspringen diesen Schritt.
 
-Während die KI den Zug berechnet, siehst du „Processing action...“, und deine Schaltflächen sind gesperrt. Sobald der Zug fertig ist, werden sie wieder freigegeben.
+Während die KI den Zug auswertet, siehst du „Processing action...“, und deine Schaltflächen sind gesperrt. Sobald der Zug fertig ist, werden sie wieder freigegeben.
 
 Wenn es nicht funktioniert hat: Liefert die KI Daten, die die App nicht lesen kann, erscheint der Bildschirm **Combat Error**. Klick auf **Close Encounter** (Begegnung schließen), um den Kampf gefahrlos zu verlassen, und starte dann einen neuen.
 

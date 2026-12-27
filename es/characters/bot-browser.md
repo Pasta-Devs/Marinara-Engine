@@ -2,7 +2,7 @@
 
 El **Card Browser** (Explorador de tarjetas) busca tarjetas de personaje en sitios públicos y las importa a tu biblioteca desde dentro de Marinara, así que no tienes que descargar y subir archivos a mano. Las versiones anteriores lo llamaban **Bot Browser** o **Browser**.
 
-Una tarjeta de personaje es un archivo que guarda el nombre, la personalidad, el saludo inicial y otros detalles de un personaje. No necesitas una cuenta ni una API key (clave de API) para explorar e importar con la configuración predeterminada.
+Una tarjeta de personaje es un archivo que contiene el nombre, la personalidad, el saludo inicial y otros detalles de un personaje. No necesitas una cuenta ni una API key (clave de API) para explorar e importar con la configuración predeterminada.
 
 ## Abrir el Card Browser
 
@@ -60,7 +60,7 @@ Algunas tarjetas no se pueden descargar, por ejemplo cuando su creador no lo per
 
 Escribe en **Search characters** (Buscar personajes). No necesitas pulsar <kbd>Enter</kbd>. Marinara busca un momento después de que dejas de escribir, y de nuevo cuando vacías el cuadro o cambias un filtro. Cada fuente tiene su propio menú desplegable de orden. Haz clic en el botón **Refresh** (Actualizar, la flecha circular) para ejecutar de nuevo la búsqueda.
 
-Debajo de los resultados están **Previous** (Anterior) y **Next** (Siguiente) con una etiqueta como **Page 2**. Cuando una fuente no puede informar un total, solo se muestra la página actual. **PlotLight** nunca informa un total, así que el encabezado dice **Browsing PlotLight** (Explorando PlotLight). Una página de PlotLight puede tener pocas tarjetas, o ninguna, y aun así tener más páginas. **Next** sigue activado, para que puedas continuar.
+Debajo de los resultados están **Previous** (Anterior) y **Next** (Siguiente) con una etiqueta como **Page 2**. Cuando una fuente no puede informar un total, solo se muestra la página actual. **PlotLight** nunca informa un total, así que el encabezado dice **Browsing PlotLight** (Explorando PlotLight). Una página de PlotLight puede mostrar solo unas pocas tarjetas, o ninguna, y aun así tener más páginas después. **Next** sigue activado, para que puedas seguir explorando.
 
 ## Filtrar por etiquetas
 
@@ -73,9 +73,9 @@ En la mayoría de las fuentes, la lista se arma a partir de los personajes de tu
 
 ## Más filtros
 
-La mayoría de las fuentes añaden un botón **Filters** (Filtros) con una insignia que cuenta los filtros activos. No aparece para **DataCat** ni **PlotLight**. El panel puede incluir:
+La mayoría de las fuentes añaden un botón **Filters** (Filtros) con una insignia que cuenta los filtros activos. No aparece para **DataCat** ni **PlotLight**. El panel puede contener:
 
-- Casillas de contenido, como **Lorebook** o **Alt Greetings**, que conservan solo los personajes que tienen esa característica. Un lorebook es información de fondo adicional que lleva un personaje.
+- Casillas de contenido, como **Lorebook** o **Alt Greetings**, que conservan solo los personajes que tienen esa característica. Un lorebook es información de fondo adicional que viene con un personaje.
 - **Sort Direction** (Dirección del orden), **Descending** o **Ascending**, en **ChubAI** y **Pygmalion**.
 - Cuadros **Min Tokens** y **Max Output Tokens**, que limitan los resultados por tamaño. Déjalos en blanco para usar el valor predeterminado de la fuente.
 - Un interruptor **Show Low Quality** (Mostrar baja calidad) en **JannyAI**. Está desactivado, lo que oculta las tarjetas que JannyAI marcó como de baja calidad.
@@ -142,7 +142,7 @@ La ventana tiene una sección de ayuda que repite estos pasos y un enlace **Webs
 
 Marinara comprueba primero el token con Pygmalion. Si Pygmalion lo rechaza, no se guarda nada y un mensaje explica por qué. Si Pygmalion deja de aceptarlo más adelante, Marinara cierra tu sesión y te pide que inicies sesión otra vez.
 
-El inicio de sesión se mantiene solo en la memoria del servidor. Nunca se guarda en un archivo, así que reiniciar el servidor de Marinara cierra tu sesión. Para cerrar la sesión por tu cuenta, abre de nuevo la ventana y haz clic en **Log Out** (Cerrar sesión). Para cerrar sesión por completo, cierra sesión también en pygmalion.chat.
+El inicio de sesión se conserva solo en la memoria del servidor. Nunca se guarda en un archivo, así que reiniciar el servidor de Marinara cierra tu sesión. Para cerrar la sesión por tu cuenta, abre de nuevo la ventana y haz clic en **Log Out** (Cerrar sesión). Para cerrar sesión por completo, cierra sesión también en pygmalion.chat.
 
 ## Guías relacionadas
 

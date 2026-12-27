@@ -194,21 +194,21 @@ Ein Agent bekommt pro Lauf höchstens 16 Runden mit Tool-Aufrufen (weniger, wenn
 
 ## Named prompt options
 
-Ein Agent kann mehrere Prompt-Varianten enthalten. So wählt jeder Chat eine davon aus, ohne dass du den Agenten bearbeitest.
+Ein Agent kann mehrere Prompt-Varianten haben. So wählt jeder Chat eine davon aus, ohne dass du den Agenten bearbeitest.
 
 1. Suche unter **Prompt Template** den Bereich **Named prompt options** (benannte Prompt-Varianten).
 2. Klick auf **Add option** (Variante hinzufügen).
 3. Gib der Variante einen Namen und eine kurze Beschreibung und schreib dann ihren vollständigen Prompt.
 
-Fügt jemand den Agenten einem Chat hinzu, listet ein Dropdown-Menü **Prompt Mode** deine Varianten auf. Gibt es keine, erscheint nur der Standard-Prompt.
+Fügt jemand den Agenten einem Chat hinzu, listet ein Dropdown-Menü **Prompt Mode** deine Varianten auf. Fügst du keine Varianten hinzu, ist nur der Standard-Prompt verfügbar.
 
 <a id="other-settings"></a>
 
 ## Weitere Einstellungen
 
 - **Model override** (Modell überschreiben): Nutze für diesen Agenten ein anderes Modell, zum Beispiel ein günstigeres. Bleibt das Feld leer, nutzt er das Modell des Chats. Der Agent sendet die auf dieser Verbindung gespeicherten Generierungsparameter. Siehe [Parameter für Agenten](../prompts/generation-parameters.md#parameters-for-agents).
-- **Agent Budget** (Agent-Budget): **Context Size** gibt an, wie viele der letzten Nachrichten der Agent liest (Standard 5). **Max Output Tokens** ist der für die Ausgabe reservierte Platz (Standard 4.096, von 128 bis 32.768).
-- **Add as Prompt Section** (Als Prompt-Abschnitt hinzufügen): stellt die jüngste Ausgabe des Agenten als Abschnitt bereit, den du in ein Prompt-Preset einfügen kannst.
+- **Agent Budget** (Agent-Budget): **Context Size** gibt an, wie viele der letzten Nachrichten der Agent liest (Standard 5). **Max Output Tokens** ist die Anzahl der Tokens, die für die Antwort des Agenten reserviert werden (Standard 4.096, von 128 bis 32.768).
+- **Add as Prompt Section** (Als Prompt-Abschnitt hinzufügen): macht die jüngste Ausgabe des Agenten als Abschnitt verfügbar, den du in ein Prompt-Preset einfügen kannst.
 - **Context Sources** (Kontextquellen): Was der Agent außer seinen Anweisungen liest. **Characters** (Charaktere) und **Persona** bieten jeweils drei Optionen: **Off** (Aus), **Full card** (Ganze Karte) oder **Public Face** (Öffentliches Profil). **Public Face** sendet nur den Namen und das Feld **Public Face** der Karte. Ist das Feld leer, wird nur der Name gesendet. Wie du es ausfüllst, steht unter [Persönlichkeit & Geschichte](../characters/creating-and-editing-characters.md#personality--story). Teilen sich mehrere Agenten eine Anfrage, gilt für jede Quelle die umfangreichste gewählte Option: zuerst **Full card**, dann **Public Face**, dann **Off**.
 - **Vorherige Ausgabe** (unter **Context Sources**): Der Agent liest seine eigene letzte erfolgreiche Ausgabe. Mit **JSON-Kontextausgabe** gibst du `{"text":"main prompt content","agent-context":"private continuation context"}` zurück. Nur `text` geht in den Haupt-Prompt ein. **Ausgabe als Spoiler verbergen** hält gespeicherte Ausgaben eingeklappt. Bei Neugenerierungen wird der ersetzte Zug ausgelassen; gelöschte Nachrichten und inaktive Swipes können keinen Kontext liefern.
 
@@ -239,7 +239,7 @@ Nach jeder Antwort liefert der Agent JSON wie dieses:
 {"editedText":"The colour of the harbour caught her eye.","changes":[{"description":"color to colour, harbor to harbour"}]}
 ```
 
-Marinara setzt `editedText` in die Antwort ein. Die Notizen aus `changes` erscheinen als kurze Zusammenfassung.
+Marinara ersetzt die Antwort durch `editedText`. Die Notizen aus `changes` erscheinen als kurze Zusammenfassung.
 
 <a id="import-and-export-agents"></a>
 
@@ -267,7 +267,7 @@ Eine Aktivierungsfrage prüft, ob die jüngste Szene deinen Agenten braucht. Sie
 2. Gib eine **Question** (Frage) mit bis zu 500 Zeichen ein. Die Makros `{{user}}` und `{{char}}` funktionieren darin.
 3. Setze **Run when probability is at least** (ab dieser Wahrscheinlichkeit ausführen) auf die Schwelle für diesen Agenten. Der Agent läuft, wenn die Wahrscheinlichkeit für „ja“ die Schwelle erreicht; höhere Werte überspringen also mehr Läufe. Der Editor zeigt einen empfohlenen Wert für dein Modell: 0,5 für lokale Chat-Modelle und Decision-Konten, 0,3 oder 0,5 für die meisten eingebauten Decision-Modelle oder 0,1 für die eingebauten Open-Jev-Modelle. Prüf ihn an deinen eigenen Chats, nachdem du das Modell gewechselt hast. Siehe [Schwellenwerte](../connections/decision-models.md#thresholds).
 4. Optional: Wähle unter **Dem Entscheidungsmodell zeigen** **Bilder** (die neuesten 1 bis 3) oder **Clips**, die das Modell bei der Frage ansehen soll, und unter **Nur fragen bei Bild oder Clip in** die Anzahl der neuesten Nachrichten. Dafür brauchst du ein eingebautes Decision-Modell, das sie lesen kann (Liquid d1, Valen oder Winnow, für Clips die vollständige Version von Valen); sonst ist die Einstellung ausgegraut. Ist ein Nachrichtenfenster festgelegt, wird der Agent in Zügen ohne Bild oder Clip darin übersprungen. Jedes Bild und jeder Clip verlangsamt die Abfrage. Siehe [Bilder und Clips](../connections/decision-models.md#pictures-and-clips).
-5. Optional: Setze **Bypass the question after this many messages without a successful run** (Frage nach dieser Anzahl Nachrichten ohne erfolgreiche Ausführung umgehen). Nach so vielen Nachrichten wird die Frage übersprungen, damit ein Modell, das immer wieder „nein“ antwortet, den Agenten nicht dauerhaft stilllegen kann. Schlüsselwörter und Takt gelten weiterhin.
+5. Optional: Setze **Bypass the question after this many messages without a successful run** (Frage nach dieser Anzahl Nachrichten ohne erfolgreiche Ausführung umgehen). Nach so vielen Nachrichten wird die Frage übersprungen, damit ein Modell, das immer wieder „nein“ antwortet, nicht dafür sorgen kann, dass der Agent nie wieder läuft. Schlüsselwörter und Takt gelten weiterhin.
 
 Formuliere die Frage als Aussage über die neueste Nachricht, etwa `The latest message moves the scene to a new place.` Ein kleines Modell hat das zuverlässiger beantwortet als `Did the scene change?` Siehe [Aussagen formulieren](../prompts/conditional-prompts.md#writing-statements).
 
@@ -277,7 +277,7 @@ So läuft es ab:
 - **Scan Depth** legt die Nachrichten fest, die Schlüsselwörter und Frage gemeinsam nutzen.
 - Agenten vor oder parallel zur Generierung nutzen den Chat vor der Antwort. Agenten in der Nachverarbeitung sehen auch die fertige Antwort.
 - Bei Zeitüberschreitung, nicht verfügbarem Modell oder ungültiger Antwort läuft der Agent normal. Das Zeitlimit hängt vom Modelltyp ab und davon, ob das Modell zuerst nachdenken muss. Siehe [Zeitlimits](../connections/decision-models.md#time-limits).
-- Importierte Agenten mit einer Aktivierungsfrage oder Decision-Aussagen zeigen einen Hinweis mit Link zur Anleitung für Decision-Modelle. Ohne Decision-Modell läuft der Agent, sobald Schlüsselwörter und **Trigger Cadence** (Ausführungstakt) es erlauben, und Aussagen im Prompt gelten als nein.
+- Importierte Agenten mit einer Aktivierungsfrage oder Decision-Aussagen zeigen einen Hinweis mit Link zur Anleitung für Decision-Modelle. Ohne Decision-Modell läuft der Agent, sobald Schlüsselwörter und **Trigger Cadence** (Ausführungstakt) es erlauben, und Decision-Aussagen in Prompts werden als „nein“ behandelt.
 
 Aktivierungsfragen funktionieren bei herunterladbaren Agenten genauso, mit den unter [Aktivierungs-Schlüsselwörter und Fragen](built-in-agents.md#activation-keywords-and-questions) genannten Ausnahmen.
 
@@ -285,7 +285,7 @@ Aktivierungsfragen funktionieren bei herunterladbaren Agenten genauso, mit den u
 
 ## Decision-Bedingungen im Agenten-Prompt
 
-Eine Aktivierungsfrage entscheidet, ob der Agent läuft. Eine Decision-Bedingung in der **Prompt Template** entscheidet, welche Anweisungen ein laufender Agent erhält. Die Syntax steht unter [Bedingte Prompts](../prompts/conditional-prompts.md#asking-the-decision-model):
+Eine Aktivierungsfrage entscheidet, ob der Agent läuft. Eine Decision-Bedingung in der **Prompt Template** steuert, welche Anweisungen ein laufender Agent erhält. Die Syntax steht unter [Bedingte Prompts](../prompts/conditional-prompts.md#asking-the-decision-model):
 
 ```text
 {{#if decision:"In the latest message, the characters move to a different location"}}
@@ -299,8 +299,8 @@ Damit schickst du in ruhigen Zügen einen kleineren Prompt. Ein Tracker kann den
 
 - Agenten vor oder parallel zur Generierung lesen den Chat vor der Antwort und teilen ihre Antworten mit dem Haupt-Prompt. Agenten in der Nachverarbeitung lesen die fertige Antwort; ihre Aussagen werden mit ihr erneut abgefragt.
 - Ein erneuter Agentenlauf verwendet erfolgreiche Antworten wieder, die für denselben Zug, dasselbe Modell und dieselben Aussagen noch im Cache liegen. Siehe [Antworten wiederverwenden](../prompts/conditional-prompts.md#answer-reuse).
-- In einem Agenten-Prompt benennt `{{char}}` alle Charaktere im Chat. In einer Gruppe wird aus `{{char}} is angry` daher „Kaelen, Alyssa is angry“. Nenne den Charakter beim Namen oder schreib „a character“.
-- Ohne Antwort gilt eine Aussage als nein. Gestalte den `{{else}}`-Zweig sinnvoll, denn viele Nutzer haben kein Decision-Modell.
+- In einem Agenten-Prompt wird `{{char}}` durch die Namen aller Charaktere im Chat ersetzt. In einer Gruppe wird aus `{{char}} is angry` daher „Kaelen, Alyssa is angry“. Nenne den Charakter beim Namen oder schreib „a character“.
+- Ohne Antwort wird eine Aussage als „nein“ behandelt. Gestalte den `{{else}}`-Zweig sinnvoll, denn viele Nutzer haben kein Decision-Modell.
 
 Agenten, die aus Marinara-Agents installiert wurden, verarbeiten ihre Prompts auf dieselbe Weise.
 

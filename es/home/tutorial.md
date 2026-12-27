@@ -14,17 +14,17 @@ El recorrido empieza otra vez desde el primer paso. En un teléfono, toca el bot
 Cada tarjeta tiene un botón para saltar. En la primera tarjeta dice **Skip Tutorial** (Saltar tutorial). En las tarjetas posteriores dice **Skip** (Saltar). Haz clic en él, o pulsa <kbd>Esc</kbd>, para terminar el recorrido de inmediato.
 
 - **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> y **Get Started** (Empezar) marcan el recorrido como completado, así que no vuelve a empezar por sí solo. También pueden desbloquear el logro **Diligent Student**.
-- Solo **Get Started** guarda el idioma de las guías que elegiste en la última tarjeta (el idioma de las guías de la app). **Skip** lo deja como estaba. Puedes cambiarlo más tarde en **Settings → General** (Configuración → General).
+- Solo **Get Started** guarda el idioma de las guías que elegiste en la última tarjeta (el idioma de las guías de la app). **Skip** no cambia el idioma de las guías. Puedes cambiarlo más tarde en **Settings → General** (Configuración → General).
 
 ## Cómo funciona el recorrido
 
-El recorrido muestra una tarjeta a la vez. Cada tarjeta tiene un título, una explicación corta y puntos de progreso. Un anillo resalta el botón del que habla la tarjeta. El anillo pulsa en una computadora y permanece quieto en una pantalla táctil.
+El recorrido muestra una tarjeta a la vez. Cada tarjeta tiene un título, una explicación corta y puntos de progreso. Un anillo resalta el botón que describe la tarjeta. El anillo pulsa en una computadora y permanece quieto en una pantalla táctil.
 
 Algunos pasos también abren por ti el panel o la pestaña correspondiente. Por ejemplo, el paso **Connections** (Conexiones) abre el panel **Connections**.
 
 Haz clic en **Next** (Siguiente) para pasar a la siguiente tarjeta, o en **Back** (Atrás) para volver a la anterior. La primera tarjeta no tiene botón **Back**. En el último paso, **Next** dice **Get Started**.
 
-En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debajo de la barra superior. Para **Chats** y los paneles, el anillo rodea el botón **More** (Más, tres líneas) de la barra superior, porque ahí se abren desde su menú. Los paneles se siguen abriendo, como superposiciones a pantalla completa.
+En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debajo de la barra superior. Para **Chats** y los paneles, el anillo rodea el botón **More** (Más, tres líneas) de la barra superior, porque en un teléfono los abres desde el menú de ese botón. Los paneles se siguen abriendo, como superposiciones a pantalla completa.
 
 <a id="play-the-introduction-to-ai-roleplay"></a>
 
@@ -69,7 +69,7 @@ Si la tarjeta dice **This step is on another screen.** (Este paso está en otra 
 | 4 | **Roleplay Mode** | La pestaña de roleplay, etiquetada como **RP**. |
 | 5 | **Game Mode** | La pestaña de juego, etiquetada como **GM**. |
 | 6 | **Floating Windows** (Ventanas flotantes) | El botón **Float Chats** (Hacer flotar los chats) en la cabecera de **Chats**, en una computadora. **Chats** y los paneles de los pasos siguientes pueden abrirse en sus propias ventanas, que puedes mover, cambiar de tamaño, acoplar a un borde de la pantalla o devolver a la barra lateral. En un teléfono, la tarjeta indica que esto funciona en una computadora. |
-| 7 | **Characters** | El botón del panel **Characters**, donde viven tus personajes. |
+| 7 | **Characters** | El botón del panel **Characters**, donde están tus personajes. |
 | 8 | **Personas** | El botón del panel **Personas**, donde defines quién eres en un chat. |
 | 9 | **Lorebooks** | El botón del panel **Lorebooks** (lorebooks, o libros de trasfondo), que guarda detalles adicionales del mundo y de los personajes. |
 | 10 | **Presets** | El botón del panel **Presets** (presets, o ajustes guardados), que controla cómo se construye el prompt (las instrucciones enviadas a la IA). |

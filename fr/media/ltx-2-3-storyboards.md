@@ -140,10 +140,10 @@ La première image pèse beaucoup sur la qualité de l'animation. Elle doit mont
 | **Storyboard Video Prompt** | **Narration Passthrough** |
 
 - **LTX Simple Image-to-Video** est le planificateur recommandé. Il prépare une première image prête à animer et un prompt de mouvement direct de 4 à 8 phrases, avec une action principale, un seul comportement de caméra, un mouvement retenu autour de cette action et un son pertinent ou un bref dialogue.
-- **LTX Director Storyboard** est une option avancée, avec des indications plus détaillées qui tiennent compte de la durée, et des règles de continuité. Essaie-le une fois le chemin simple stabilisé, ou quand un clip plus long a besoin de plusieurs phases enchaînées. Les deux utilisent le même contrat `%prompt%`.
+- **LTX Director Storyboard** est une option avancée, avec des indications plus détaillées qui tiennent compte de la durée, et des règles de continuité. Essaie-le une fois le chemin simple stabilisé, ou quand un clip plus long a besoin de plusieurs phases enchaînées. Les deux envoient leur prompt via `%prompt%` de la même façon.
 - Avec les animations activées, **LTX Simple Image-to-Video** écrit les deux sorties : un `imagePrompt` pour Krea et un `narrationBeat` pour LTX. **Still Keyframes** ne sert qu'aux tours sans vidéo.
 - **Storyboard First Frame** envoie à Krea la scène de première image complète, en langage naturel, écrite par le planificateur, sans titre d'image-clé, ni étiquettes de prompt, ni rappels d'apparence, ni direction artistique de campagne. Garde **Use Storyboard Template** sur On pour qu'il s'applique.
-- **Narration Passthrough** fait passer le `narrationBeat` terminé du planificateur dans le contrat de prompt vidéo, sans nouveau récapitulatif de scène.
+- **Narration Passthrough** envoie le `narrationBeat` terminé du planificateur comme prompt vidéo, sans ajouter un autre récapitulatif de scène.
 
 Chaque image-clé lance une tâche d'image Krea et une tâche vidéo LTX locale : trois images-clés déclenchent donc trois rendus d'image et trois rendus vidéo.
 
@@ -203,7 +203,7 @@ Vérifie que `%reference_image_name%` figure dans le workflow API enregistré et
 
 ### Le clip se déforme, change de personnage ou part dans tous les sens
 
-Reviens à **LTX Simple Image-to-Video**, utilise une seule image-clé et teste un tour avec une seule action. Une seule image ne peut pas se transformer proprement en plusieurs lieux, poses et dénouements dans un court clip. Vérifie aussi la première image : une pose de départ confuse rend l'animation plus difficile.
+Reviens à **LTX Simple Image-to-Video**, utilise une seule image-clé et teste un tour avec une seule action. Un court clip ne peut pas transformer une seule image en plusieurs lieux, poses et dénouements sans déformation. Vérifie aussi la première image : une pose de départ confuse rend l'animation plus difficile.
 
 ### Toutes les générations se ressemblent trop
 
@@ -235,7 +235,7 @@ Choisis le format de modèle selon la famille de ton GPU et la mémoire qui rest
 | RTX série 50 (Blackwell) | Workflow NVFP4 dev | Demande une pile ComfyUI, CUDA et nœuds compatible NVFP4. |
 | RTX 50, workflow distilled existant | FP8 input-scaled | Utilise-le tant qu'aucun checkpoint distilled NVFP4 officiel n'existe. |
 
-Le workflow testé sur RTX 3080 utilise `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. Ces suffixes désignent des formats quantifiés et des chemins d'exécution différents, pas des presets de qualité qu'on peut toujours intervertir. Les workflows **Dev** et **distilled** reposent sur des hypothèses d'échantillonnage différentes : ne place donc pas un checkpoint dev dans le graphe distilled sans modifier le workflow. Qu'un checkpoint tienne en mémoire ne garantit pas qu'une vidéo plus longue ou plus définie tiendra aussi.
+Le workflow testé sur RTX 3080 utilise `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. Ces suffixes désignent des formats quantifiés et des chemins d'exécution différents, pas des presets de qualité qu'on peut toujours intervertir. Les workflows **Dev** et **distilled** demandent des réglages d'échantillonnage différents : ne place donc pas un checkpoint dev dans le graphe distilled sans modifier le workflow. Même si le checkpoint tient en mémoire, une vidéo plus longue ou plus définie risque de ne pas tenir.
 
 Le workflow officiel pour débuter utilise `ltx-2.3-22b-dev-fp8.safetensors`, `ltx-2.3-22b-distilled-lora-384.safetensors`, `gemma_3_12B_it_fp4_mixed.safetensors` et `ltx-2.3-spatial-upscaler-x2-1.1.safetensors`. Les workflows personnalisés peuvent utiliser d'autres checkpoints, quantifications, nœuds de chargement ou dossiers. Les noms de fichiers enregistrés dans le workflow API doivent correspondre exactement aux fichiers que ComfyUI voit. Si tu ranges les modèles dans un autre dossier, comme `LTX2/`, mets à jour les valeurs du loader et exporte une nouvelle copie API.
 

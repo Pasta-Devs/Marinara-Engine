@@ -142,10 +142,10 @@ Animation Planner는 이미 그 턴의 캐릭터 외형 컨텍스트를 받으�
 | **Storyboard Video Prompt**(스토리보드 동영상 프롬프트) | **Narration Passthrough** |
 
 - **LTX Simple Image-to-Video**가 권장 플래너입니다. 이 플래너는 애니메이션에 바로 쓸 수 있는 첫 프레임 1개와 4에서 8문장 분량의 직접적인 모션 프롬프트 1개를 계획합니다. 프롬프트에는 주된 동작 하나, 카메라 움직임 하나, 그 주위의 절제된 움직임, 그리고 상황에 맞는 오디오나 짧은 대사가 들어갑니다.
-- **LTX Director Storyboard**는 길이를 고려한 더 자세한 연출과 연속성 규칙을 갖춘 고급 선택지입니다. 간단한 경로가 안정된 뒤에, 또는 긴 클립에 이어지는 단계가 더 필요할 때 써 보세요. 두 플래너 모두 같은 `%prompt%` 규약을 씁니다.
+- **LTX Director Storyboard**는 길이를 고려한 더 자세한 연출과 연속성 규칙을 갖춘 고급 선택지입니다. 간단한 경로가 안정된 뒤에, 또는 긴 클립에 이어지는 단계가 더 필요할 때 써 보세요. 두 플래너 모두 같은 방식으로 `%prompt%`를 통해 프롬프트를 보냅니다.
 - 애니메이션이 켜져 있으면 **LTX Simple Image-to-Video**가 두 출력을 모두 씁니다. Krea에 보낼 `imagePrompt`와 LTX에 보낼 `narrationBeat`입니다. **Still Keyframes**는 동영상이 없는 턴에만 쓰입니다.
 - **Storyboard First Frame**은 플래너가 쓴 자연어 첫 프레임 장면 전체를 Krea에 보냅니다. 키프레임 제목, 프롬프트 라벨, 반복되는 외형 메모, 캠페인 아트 디렉션은 붙이지 않습니다. 이 형식이 적용되도록 **Use Storyboard Template**은 켜 두세요.
-- **Narration Passthrough**는 플래너가 완성한 `narrationBeat`를 장면 요약을 다시 붙이지 않고 동영상 프롬프트 규약으로 그대로 넘깁니다.
+- **Narration Passthrough**는 플래너가 완성한 `narrationBeat`를 장면 요약을 다시 붙이지 않고 동영상 프롬프트로 보냅니다.
 
 키프레임 1개마다 Krea 이미지 작업 1개와 로컬 LTX 동영상 작업 1개가 생기므로, 키프레임이 3개면 이미지 렌더링 3회와 동영상 렌더링 3회가 시작됩니다.
 
@@ -205,7 +205,7 @@ API 워크플로가 설치된 그래프와 맞지 않습니다. 삭제된 노드
 
 ### 클립이 뭉개지거나 캐릭터가 바뀌거나 뒤죽박죽이 됩니다
 
-**LTX Simple Image-to-Video**로 되돌리고, 키프레임 1개로 동작이 하나뿐인 턴을 테스트하세요. 이미지 한 장이 짧은 클립 안에서 여러 장소, 자세, 결말로 깔끔하게 바뀔 수는 없습니다. 첫 프레임도 확인하세요. 시작 자세가 헷갈리면 애니메이션이 더 어려워집니다.
+**LTX Simple Image-to-Video**로 되돌리고, 키프레임 1개로 동작이 하나뿐인 턴을 테스트하세요. 짧은 클립은 이미지 한 장을 왜곡 없이 여러 장소, 자세, 결말로 바꿀 수 없습니다. 첫 프레임도 확인하세요. 시작 자세가 헷갈리면 애니메이션을 만들기가 더 어렵습니다.
 
 ### 생성 결과가 매번 너무 비슷합니다
 
@@ -237,7 +237,7 @@ GPU 계열과, ComfyUI가 텍스트 인코더, VAE, 업스케일러를 올린 �
 | RTX 50 시리즈(Blackwell) | NVFP4 dev 워크플로 | NVFP4를 지원하는 ComfyUI, CUDA, 노드 구성이 필요합니다. |
 | RTX 50, 기존 distilled 워크플로 | FP8 input-scaled | 공식 distilled NVFP4 체크포인트가 나오기 전까지 이 형식을 쓰세요. |
 
-테스트를 마친 RTX 3080 워크플로는 `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`를 사용합니다. 이 접미사들은 서로 다른 양자화 형식과 실행 경로를 나타내며, 언제든 바꿔 끼울 수 있는 품질 프리셋이 아닙니다. **Dev** 워크플로와 **distilled** 워크플로는 샘플링 전제가 다르므로, 워크플로를 고치지 않은 채 distilled 그래프에 dev 체크포인트를 넣지 마세요. 체크포인트가 메모리에 들어간다고 해서 더 길거나 해상도가 높은 동영상까지 들어간다는 보장은 없습니다.
+테스트를 마친 RTX 3080 워크플로는 `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`를 사용합니다. 이 접미사들은 서로 다른 양자화 형식과 실행 경로를 나타내며, 언제든 바꿔 끼울 수 있는 품질 프리셋이 아닙니다. **Dev** 워크플로와 **distilled** 워크플로는 필요한 샘플링 설정이 다르므로, 워크플로를 고치지 않은 채 distilled 그래프에 dev 체크포인트를 넣지 마세요. 체크포인트가 메모리에 들어간다고 해서 더 길거나 해상도가 높은 동영상까지 들어간다는 보장은 없습니다.
 
 공식 입문용 워크플로는 `ltx-2.3-22b-dev-fp8.safetensors`, `ltx-2.3-22b-distilled-lora-384.safetensors`, `gemma_3_12B_it_fp4_mixed.safetensors`, `ltx-2.3-spatial-upscaler-x2-1.1.safetensors`를 사용합니다. 직접 만든 워크플로는 다른 체크포인트, 양자화, 로더 노드, 폴더를 쓸 수 있습니다. API 워크플로에 저장된 파일 이름은 ComfyUI가 볼 수 있는 파일과 정확히 일치해야 합니다. 모델을 `LTX2/` 같은 다른 폴더에 둔다면 로더 값을 고치고 API 사본을 새로 내보내세요.
 

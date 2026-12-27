@@ -17,7 +17,7 @@ Co zobaczysz: otworzy się nowy czat i możesz napisać pierwszą wiadomość.
 
 Jeśli nie masz jeszcze konta, najpierw otwiera się okno dodawania konta, które kończy się przyciskiem **Start chatting** (rozpocznij czat). Jeśli okno **Set Up** (konfiguracja) poprosi o wybór konta, wybierz konto z listy, a potem kliknij **Create Chat**.
 
-Marinara nie zawiera AI online. Większość osób łączy się z usługą online. Możesz też pobrać **Built-in model**, niewielki model, który działa na twoim komputerze bez klucza API. Nadaje się do lekkich zadań pomocniczych, a nie do głównego czatu. Zobacz [Konfiguracja modelu wbudowanego](../connections/local-model.md).
+Marinara nie zawiera AI online. Większość osób łączy się z usługą online. Możesz też pobrać **Built-in model**, niewielki model, który działa na twoim komputerze bez klucza API. Dobrze sprawdza się w drobnych zadaniach pomocniczych, a nie do głównego czatu. Zobacz [Konfiguracja modelu wbudowanego](../connections/local-model.md).
 
 Przy pierwszym otwarciu aplikacja Marinara Engine pyta o twój język. Potem uruchamia się krótkie oprowadzenie z przewodnikiem. Zobacz [Samouczek przy pierwszym uruchomieniu](tutorial.md). Na koniec Professor Mari proponuje, że krok po kroku pomoże ci stworzyć pierwszą postać i pierwszy czat. Możesz to też zrobić później: zobacz [Przejście wprowadzenia do roleplayu z AI](tutorial.md#play-the-introduction-to-ai-roleplay). Któryś krok sprawia kłopot? Zapytaj Professor Mari, wbudowaną asystentkę: [Professor Mari, twoja asystentka w aplikacji](professor-mari.md).
 
@@ -50,7 +50,7 @@ Tryb wybierasz przy rozpoczynaniu czatu.
 
 - **Conversation**: zwykły czat z AI w stylu komunikatora. Zobacz [Tryb Conversation: pierwsze kroki](../conversation/getting-started.md).
 - **Roleplay**: opowieść z jedną lub kilkoma postaciami. Aplikacja śledzi scenę, na przykład miejsce i czas. Zobacz [Tryb Roleplay: pierwsze kroki](../roleplay/getting-started.md).
-- **Game**: gra jednoosobowa. AI występuje jako Game Master (mistrz gry), który opowiada historię. Dostajesz grupę towarzyszy (drużynę), rzuty kośćmi, mapy i zadania. Zobacz [Game Mode: pierwsze kroki](../game/getting-started.md).
+- **Game**: gra jednoosobowa. AI występuje jako Game Master (mistrz gry), który prowadzi narrację. Dostajesz grupę towarzyszy (drużynę), rzuty kośćmi, mapy i zadania. Zobacz [Game Mode: pierwsze kroki](../game/getting-started.md).
 
 <a id="home-widgets"></a>
 

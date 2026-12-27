@@ -17,7 +17,7 @@ O que você vê: o chat novo se abre, e você pode escrever a sua primeira mensa
 
 Se você ainda não tiver nenhuma conta, a janela de adicionar conta abre antes e termina com **Start chatting** (começar a conversar). Se uma janela **Set Up** pedir que você escolha uma conta, escolha uma da lista e clique em **Create Chat**.
 
-Marinara não inclui uma IA online. A maioria das pessoas se conecta a um serviço online. Você também pode baixar o **Built-in model**, um modelo pequeno que roda no seu computador sem chave de API. Ele serve para tarefas auxiliares leves, não para o seu chat principal. Veja [Como configurar o Built-in model](../connections/local-model.md).
+Marinara não inclui uma IA online. A maioria das pessoas se conecta a um serviço online. Você também pode baixar o **Built-in model**, um modelo pequeno que roda no seu computador sem chave de API. Ele é bom para pequenas tarefas auxiliares, não para o seu chat principal. Veja [Como configurar o Built-in model](../connections/local-model.md).
 
 Na primeira vez que você abre Marinara, o aplicativo pergunta o seu idioma. Depois começa um tour guiado curto. Veja [O tutorial da primeira vez](tutorial.md). Quando o tour termina, a Professor Mari se oferece para criar com você o seu primeiro personagem e o seu primeiro chat, passo a passo. Você também pode começar isso depois: veja [Faça a introdução ao roleplay com IA](tutorial.md#play-the-introduction-to-ai-roleplay). Travou em algum passo? Pergunte à Professor Mari, a assistente integrada: [Professor Mari, a assistente dentro do aplicativo](professor-mari.md).
 
@@ -50,7 +50,7 @@ Você escolhe um modo ao começar um chat.
 
 - **Conversation**: um chat simples com a IA, com visual de aplicativo de mensagens. Veja [Conversation Mode: primeiros passos](../conversation/getting-started.md).
 - **Roleplay**: uma história com um ou mais personagens. O aplicativo acompanha a cena, como o lugar e a hora. Veja [Roleplay Mode: primeiros passos](../roleplay/getting-started.md).
-- **Game**: um jogo para um jogador. A IA faz o papel do Game Master, que conta a história. Você tem um grupo de companheiros (a equipe), rolagens de dados, mapas e missões. Veja [Game Mode: primeiros passos](../game/getting-started.md).
+- **Game**: um jogo para um jogador. A IA faz o papel do Game Master, que narra a história. Você tem um grupo de companheiros (a equipe), rolagens de dados, mapas e missões. Veja [Game Mode: primeiros passos](../game/getting-started.md).
 
 <a id="home-widgets"></a>
 

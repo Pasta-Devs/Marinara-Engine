@@ -142,10 +142,10 @@ Animation Planner 已经拿到了本回合的角色外观上下文，所以 **At
 | **Storyboard Video Prompt** | **Narration Passthrough** |
 
 - **LTX Simple Image-to-Video** 是推荐的规划器。它会规划一张适合做动画的首帧，外加一段 4 到 8 句的直白运动提示词：一个主要动作、一种镜头行为、围绕它的克制运动，以及相关的音频或简短对白。
-- **LTX Director Storyboard** 是进阶选项，指导更细，会考虑时长，还带连贯性规则。等简化路径跑稳之后再试，或者在较长的片段需要更多衔接阶段时再用。两者用的是同一套 `%prompt%` 约定。
+- **LTX Director Storyboard** 是进阶选项，指导更细，会考虑时长，还带连贯性规则。等简化路径跑稳之后再试，或者在较长的片段需要更多衔接阶段时再用。两者通过 `%prompt%` 发送提示词的方式相同。
 - 开启动画时，**LTX Simple Image-to-Video** 会同时写出两份内容：给 Krea 的 `imagePrompt` 和给 LTX 的 `narrationBeat`。**Still Keyframes** 只用于不出视频的回合。
 - **Storyboard First Frame** 会把规划器写好的完整自然语言首帧场景原样交给 Krea，不加关键帧标题、提示词标签、重复的外观说明或战役美术方向。**Use Storyboard Template** 要保持开启，它才会生效。
-- **Narration Passthrough** 把规划器写好的 `narrationBeat` 按视频提示词约定传下去，不再额外套一层场景复述。
+- **Narration Passthrough** 把规划器写好的 `narrationBeat` 作为视频提示词发送，不再额外添加场景复述。
 
 每个关键帧会产生一个 Krea 图像任务和一个本地 LTX 视频任务，所以 3 个关键帧会启动 3 次图像渲染和 3 次视频渲染。
 
@@ -205,7 +205,7 @@ API 工作流和已安装的流程图对不上。检查是不是删了某个节�
 
 ### 片段画面变形、角色换人或者一片混乱
 
-回到 **LTX Simple Image-to-Video**，用 1 个关键帧，拿只有一个动作的回合来测。一张图没法在一段短片里干净地变出好几个地点、姿势和结果。首帧也要检查：起始姿势含糊，动画就更难做。
+回到 **LTX Simple Image-to-Video**，用 1 个关键帧，拿只有一个动作的回合来测。短片没法把一张图变成好几个地点、姿势和结果而不失真。首帧也要检查：起始姿势含糊，动画就更难做。
 
 ### 每次生成看起来都太像
 
@@ -237,7 +237,7 @@ API 工作流和已安装的流程图对不上。检查是不是删了某个节�
 | RTX 50 系列（Blackwell） | NVFP4 dev 工作流 | 需要支持 NVFP4 的 ComfyUI、CUDA 和节点环境。 |
 | 沿用现有 distilled 工作流的 RTX 50 | FP8 input-scaled | 在官方 distilled NVFP4 检查点出来之前，先用这个。 |
 
-已验证的 RTX 3080 工作流用的是 `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`。这些后缀代表不同的量化格式和执行路径，不是总能随意互换的画质档位。**Dev** 和 **distilled** 两类工作流的采样假设不一样，所以不改工作流，就不要把 dev 检查点放进 distilled 流程图里。检查点装得下，不代表更长或分辨率更高的视频也装得下。
+已验证的 RTX 3080 工作流用的是 `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`。这些后缀代表不同的量化格式和执行路径，不是总能随意互换的画质档位。**Dev** 和 **distilled** 两类工作流的采样假设不一样，所以不改工作流，就不要把 dev 检查点放进 distilled 流程图里。即使检查点装得进内存，也不代表更长或分辨率更高的视频装得下。
 
 官方入门工作流用的是 `ltx-2.3-22b-dev-fp8.safetensors`、`ltx-2.3-22b-distilled-lora-384.safetensors`、`gemma_3_12B_it_fp4_mixed.safetensors` 和 `ltx-2.3-spatial-upscaler-x2-1.1.safetensors`。自定义工作流可以用别的检查点、量化版本、加载节点或文件夹。API 工作流里保存的文件名，必须和 ComfyUI 能看到的文件完全一致。如果你把模型放在别的文件夹里（比如 `LTX2/`），就要改掉加载器里的值，并重新导出一份 API 文件。
 

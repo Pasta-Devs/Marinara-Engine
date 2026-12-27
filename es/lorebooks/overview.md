@@ -28,13 +28,13 @@ La coincidencia por palabra clave funciona con cualquier modelo y no necesita co
 12. En **Primary Keys** (Palabras clave principales), escribe `Eldoria` y pulsa <kbd>Enter</kbd>.
 13. En **Content** (Contenido), escribe el texto para la IA.
 
-La entrada se guarda sola un momento después de que dejas de escribir, y ves **Saved automatically** (Guardado automáticamente). Ahora la entrada se une al prompt cada vez que su palabra clave coincide. Para las palabras clave, la posición y el momento de activación, consulta [Entradas de lorebook: claves, posición y momento de activación](entries.md).
+La entrada se guarda automáticamente un momento después de que dejas de escribir, y ves **Saved automatically** (Guardado automáticamente). Ahora la entrada se une al prompt cada vez que su palabra clave coincide. Para las palabras clave, la posición y el momento de activación, consulta [Entradas de lorebook: claves, posición y momento de activación](entries.md).
 
 Si no funcionó: comprueba que el lorebook esté activo en el chat (consulta abajo), que su interruptor **Enabled** (Activado) esté activado y que la palabra clave aparezca en los últimos mensajes. Marinara solo revisa tantos mensajes como indica el ajuste **Scan Depth** (Profundidad de análisis).
 
 ## Activar un lorebook en un chat
 
-Un lorebook solo alimenta a la IA cuando está activo en el chat abierto. Hay tres maneras.
+La IA recibe las entradas de un lorebook solo cuando el lorebook está activo en el chat abierto. Hay tres maneras.
 
 | Manera | Dónde se configura | Activo en |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ La imagen aparece en el panel **Lorebooks**, en la biblioteca de lorebooks y en 
 3. Arrastra el cuadrado sobre la imagen para elegir la parte visible y arrastra sus esquinas para ajustar su tamaño. La vista previa circular muestra el resultado.
 4. Haz clic en **Save** (Guardar).
 
-Una imagen nueva aparece sin recortar. Para quitarla, haz clic en **Remove** (Quitar).
+Una imagen nueva aparece sin recortar. Para quitar la imagen, haz clic en **Remove** (Quitar).
 
 <a id="the-lorebook-library"></a>
 
@@ -109,7 +109,7 @@ Cada fila tiene los botones **Copy** (Copiar: duplica el lorebook) y **Delete** 
 
 ### Hacer flotar el panel Lorebooks (computadora)
 
-Haz clic en **Float Lorebooks** (Hacer flotar Lorebooks) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
+Haz clic en **Float Lorebooks** (Hacer flotar Lorebooks) en la cabecera del panel, el botón de imagen en imagen, o arrastra con firmeza la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
 ### Categorías
 
@@ -117,11 +117,11 @@ Una categoría es una etiqueta para tu biblioteca. No cambia cuándo se activa e
 
 ## Guardar un conjunto de lorebooks
 
-Un conjunto de lorebooks es un grupo de lorebooks con nombre que usas juntos, como los lorebooks de una ambientación. Eliges todo el grupo a la vez en lugar de cada lorebook. Un conjunto apunta a tus lorebooks y no los copia.
+Un conjunto de lorebooks es un grupo de lorebooks con nombre que usas juntos, como los lorebooks de una ambientación. Eliges todo el grupo a la vez en lugar de cada lorebook. Un conjunto hace referencia a tus lorebooks y no los copia.
 
 1. En el panel **Lorebooks**, haz clic en **New set** (Nuevo conjunto). El conjunto nuevo se abre en **Lorebook Sets** (Conjuntos de lorebooks).
 2. Escribe un nombre en **Set name** (Nombre del conjunto).
-3. Haz clic en **Choose lorebooks** (Elegir lorebooks) y marca los lorebooks del conjunto. Cada cambio se guarda solo.
+3. Haz clic en **Choose lorebooks** (Elegir lorebooks) y marca los lorebooks del conjunto. Cada cambio se guarda automáticamente.
 
 Para editar un conjunto más tarde, haz clic en él en **Lorebook Sets**. Su botón **Delete set** (Eliminar conjunto) elimina el conjunto, y sus lorebooks se quedan en tu biblioteca. Un lorebook que eliminas sale de todos los conjuntos.
 

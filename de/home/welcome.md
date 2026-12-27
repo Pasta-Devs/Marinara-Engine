@@ -17,7 +17,7 @@ Was du siehst: Der neue Chat öffnet sich, und du kannst deine erste Nachricht s
 
 Hast du noch kein Konto, öffnet sich zuerst das Fenster zum Hinzufügen eines Kontos, und es endet mit **Start chatting** (Chat beginnen). Fragt dich ein Fenster **Set Up** nach einem Konto, wähl eines aus der Liste und klick dann auf **Create Chat**.
 
-Eine Online-KI bringt Marinara nicht mit. Die meisten verbinden sich mit einem Online-Dienst. Du kannst auch das **Built-in model** herunterladen, ein kleines Modell, das ohne API-Key auf deinem Computer läuft. Es eignet sich für leichte Hilfsaufgaben, nicht für deinen Haupt-Chat. Siehe [Eingebautes Modell einrichten](../connections/local-model.md).
+Eine Online-KI bringt Marinara nicht mit. Die meisten verbinden sich mit einem Online-Dienst. Du kannst auch das **Built-in model** herunterladen, ein kleines Modell, das ohne API-Key auf deinem Computer läuft. Es ist gut für kleine Hilfsaufgaben, nicht für deinen Haupt-Chat. Siehe [Eingebautes Modell einrichten](../connections/local-model.md).
 
 Beim ersten Öffnen fragt Marinara nach deiner Sprache. Danach startet eine kurze geführte Tour. Siehe [Das Tutorial beim ersten Start](tutorial.md). Nach der Tour bietet dir Professor Mari an, Schritt für Schritt deinen ersten Charakter und deinen ersten Chat mit dir zu erstellen. Du kannst das auch später starten: siehe [Die Einführung in KI-Roleplay durchspielen](tutorial.md#play-the-introduction-to-ai-roleplay). Hängst du bei einem Schritt fest? Frag Professor Mari, die eingebaute Assistentin: [Professor Mari, deine Assistentin in der App](professor-mari.md).
 

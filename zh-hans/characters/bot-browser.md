@@ -75,7 +75,7 @@ PlotLight 会限制应用向它发请求的速度。太快的话，Marinara 会�
 
 大多数来源多一个 **Filters**(筛选) 按钮，上面的角标显示生效的筛选项数量。**DataCat** 和 **PlotLight** 上没有这个按钮。面板里可能有：
 
-- 内容复选框，例如 **Lorebook** 或 **Alt Greetings**，只保留带这项内容的角色。世界书是角色随身携带的一组额外背景信息。
+- 内容复选框，例如 **Lorebook** 或 **Alt Greetings**，只保留带这项内容的角色。世界书是角色附带的一组额外背景信息。
 - **Sort Direction**(排序方向)，可选 **Descending**(降序) 或 **Ascending**(升序)，只在 **ChubAI** 和 **Pygmalion** 上提供。
 - **Min Tokens** 和 **Max Output Tokens** 输入框，按体量限制结果。留空则使用来源的默认值。
 - **JannyAI** 上的 **Show Low Quality** 开关。它默认关闭，会隐藏 JannyAI 标记为低质量的角色卡。

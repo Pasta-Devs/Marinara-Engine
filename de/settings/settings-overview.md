@@ -98,7 +98,7 @@ Zwei Schalter legen fest, worüber du benachrichtigt wirst:
 
 In einer Benachrichtigung steht, wer geschrieben hat, dazu der Satz „Open Marinara to read it.“ (Öffne Marinara, um sie zu lesen). Schalte **Show a message preview** (Nachrichtenvorschau anzeigen) ein, um stattdessen die ersten bis zu 200 Zeichen der Antwort zu senden. Tippst du auf eine Benachrichtigung, öffnet sich der Chat unter der Adresse im Feld **Marinara address** (Marinara-Adresse). Dort steht die Adresse, die du beim Einschalten der Benachrichtigungen benutzt hast. Ändere sie, wenn dein Handy Marinara unter einer anderen Adresse erreicht.
 
-> **Hinweis:** Mit `ntfy.sh` laufen Titel und Vorschauen der Benachrichtigungen über einen öffentlichen Server, und jeder, der das Topic kennt, kann sie lesen. Ist das Topic durchgesickert, klick auf **New topic** (Neues Thema). Damit alles auf deinen eigenen Rechnern bleibt, lass einen eigenen ntfy-Server laufen und trag seine Adresse unter **ntfy server** (ntfy-Server) ein. Dafür reicht auch ein Server in deinem lokalen Netzwerk.
+> **Hinweis:** Mit `ntfy.sh` laufen Titel und Vorschauen der Benachrichtigungen über einen öffentlichen Server, und jeder, der das Topic kennt, kann sie lesen. Kennt inzwischen jemand anderes das Topic, klick auf **New topic** (Neues Thema). Damit alles auf deinen eigenen Rechnern bleibt, lass einen eigenen ntfy-Server laufen und trag seine Adresse unter **ntfy server** (ntfy-Server) ein. Dafür reicht auch ein Server in deinem lokalen Netzwerk.
 
 Schlägt der Test fehl, zeigt Marinara eine Meldung, die den Grund nennt. Die häufigste Ursache ist eine Adresse unter **ntfy server**, die dein Marinara-Server nicht erreichen kann.
 
@@ -132,7 +132,7 @@ Der Abschnitt **Responses** hat **Enable streaming**, **Streaming speed**, **Tri
 
 ### Externe Bilder automatisch laden
 
-Den Schalter findest du unter **Settings → General → App Behavior**. Ist die Einstellung aus, zeigt ein Bild von einer anderen Website in einer Nachricht, einer Begrüßung oder einer Kartenvorschau den Namen der Website und die Schaltfläche **Load image** (Bild laden). So kann eine Nachricht nicht von sich aus andere Websites kontaktieren. Wähle **Load image**, um dieses Bild anzuzeigen. Marinara merkt sich deine Wahl auf all deinen Geräten. Schalte die Einstellung ein, um jedes Bild sofort anzuzeigen. Bilder, die in Marinara gespeichert sind, etwa Galeriebilder, Avatare und Sprites, erscheinen immer.
+Den Schalter findest du unter **Settings → General → App Behavior**. Ist die Einstellung aus, zeigt ein Bild von einer anderen Website in einer Nachricht, einer Begrüßung oder einer Kartenvorschau den Namen der Website und die Schaltfläche **Load image** (Bild laden). So kann eine Nachricht nicht automatisch andere Websites kontaktieren. Wähle **Load image**, um dieses Bild anzuzeigen. Marinara merkt sich deine Wahl auf all deinen Geräten. Schalte die Einstellung ein, um jedes Bild sofort anzuzeigen. Bilder, die in Marinara gespeichert sind, etwa Galeriebilder, Avatare und Sprites, erscheinen immer.
 
 <a id="the-advanced-tab"></a>
 
@@ -186,7 +186,7 @@ Mehr dazu in [Nachrichtenaktionen](../chats/messages.md), [Personas](../characte
 
 ## Wie sich Einstellungen zwischen Geräten abgleichen
 
-Marinara speichert die meisten Einstellungen auf dem Server, damit sie dir zwischen Browsern und Geräten folgen.
+Marinara speichert die meisten Einstellungen auf dem Server, sodass dieselben Einstellungen in jedem Browser und auf jedem Gerät gelten, das du nutzt.
 
 1. Du änderst eine Einstellung unter **Settings**.
 2. Etwa eine Sekunde später speichert Marinara sie auf dem Server.

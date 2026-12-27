@@ -1,6 +1,6 @@
 # Game Mode: walka
 
-Walka w trybie Game Mode występuje w trzech odmianach: **Turn-Based** (walka z menu), **Tactical** (walka na siatce) i **Narrated** (walka opowiadana), która toczy się w fabule, bez ekranu bitwy. W walce Turn-Based lub Tactical Game Master (GM, czyli AI prowadzące grę) przygotowuje walkę i opisuje wynik, ale Marinara rozstrzyga każdą akcję stałą matematyką rzutów kośćmi, więc AI nigdy nie decyduje, kto trafia.
+Walka w trybie Game Mode występuje w trzech odmianach: **Turn-Based** (walka z menu), **Tactical** (walka na siatce) i **Narrated** (walka opowiadana), którą Game Master opowiada w fabule, bez ekranu bitwy. W walce Turn-Based lub Tactical Game Master (GM, czyli AI prowadzące grę) przygotowuje walkę i opisuje wynik, ale Marinara rozstrzyga każdą akcję stałą matematyką rzutów kośćmi, więc AI nigdy nie decyduje, kto trafia.
 
 <a id="which-combat-is-this"></a>
 
@@ -14,7 +14,7 @@ Marinara ma trzy rodzaje walki, każdy z własnym przewodnikiem:
 | Gra w trybie Game Mode na własnych zasadach aplikacji Marinara Engine (MRPG lub Legacy) | Matematyka rzutów kośćmi aplikacji Marinara Engine | Ta strona |
 | Gra w trybie Game Mode na zestawie zasad, który rozstrzyga własne walki, na przykład 5e (SRD 5.1) | Reguły zestawu zasad | [Walki z zestawem zasad](fighting-on-a-ruleset.md) |
 
-Zestaw zasad, który tylko udostępnia swój arkusz na potrzeby bitew, zachowuje walkę opisaną na tej stronie. Zobacz [Co dzieje się w bitwach](rulesets.md#what-happens-in-battles).
+Zestaw zasad, który używa swojego arkusza postaci we własnych bitwach aplikacji Marinara Engine, zachowuje walkę opisaną na tej stronie. Zobacz [Co dzieje się w bitwach](rulesets.md#what-happens-in-battles).
 
 ## Wybór systemu walki
 
@@ -49,15 +49,15 @@ W swojej turze wybierz jedną akcję:
 
 Po wyborze rozgrywa się runda. Wyniki widać jako unoszące się liczby obrażeń, zmieniające się paski zdrowia i wpisy w **Combat Log** (dziennik walki). Po wygranej pojawia się baner **Victory!**, a gdy drużyna padnie – baner **Defeat...**.
 
-W grze z zestawem zasad **Items** obsługuje własne przedmioty zestawu tak, jak mówi zestaw: ile leczą albo ranią i jakie stany nakładają. Przedmiot z ładunkami jest oferowany, dopóki zostało mu jakieś użycie. Jeśli przedmiot najpierw wymaga testu, test zostaje rzucony, a po porażce przedmiot zostaje zużyty na nic. Przedmiot, któremu zestaw nie daje żadnego zastosowania, nie jest oferowany. Pozostałe przedmioty działają tak, jak ocenił GM na początku walki, chyba że zestaw zasad wyłącza własne przedmioty trybu Game Mode.
+W grze z zestawem zasad **Items** obsługuje własne przedmioty zestawu tak, jak mówi zestaw: ile leczą albo ranią i jakie stany nakładają. Przedmiotu z ładunkami możesz używać, dopóki zostały mu użycia. Jeśli przedmiot wymaga testu, Marinara najpierw rzuca ten test, a po porażce przedmiot zostaje zużyty bez efektu. Przedmioty, którym zestaw nie daje żadnego zastosowania, nie są oferowane. Pozostałe przedmioty działają tak, jak ocenił GM na początku walki, chyba że zestaw zasad wyłącza własne przedmioty trybu Game Mode.
 
 <a id="battle-narration"></a>
 
 ## Narracja walki
 
-W walce Turn-Based **Dziennik walki** opisuje każdy cios krótkim zdaniem, na przykład: "Rogi Xerneas rozbłyskują srebrnym blaskiem, po czym fala energii uderza Houndoom w bok". Obrażenia, leczenie oraz trafienie lub pudło zawsze wyznacza gra i pokazuje je pogrubione po opisie. Model opisuje tylko wygląd ciosu.
+W walce Turn-Based **Dziennik walki** opisuje każdy atak krótkim zdaniem, na przykład: "Rogi Xerneas rozbłyskują srebrnym blaskiem, po czym fala energii uderza Houndoom w bok". Obrażenia, leczenie oraz trafienie lub pudło zawsze wyznacza gra i pokazuje je pogrubione po opisie. Model opisuje tylko wygląd ataku.
 
-Najpierw pojawia się prosty wpis, który po chwili zastępuje opis. Marinara prosi o całą rundę w jednym żądaniu, a nie o każdy cios osobno. Wpisy pochodzą z pierwszego dostępnego źródła:
+Najpierw pojawia się prosty wpis, który po chwili zastępuje opis. Marinara prosi o całą rundę w jednym żądaniu, a nie o każdy atak osobno. Wpisy pochodzą z pierwszego dostępnego źródła:
 
 1. Wbudowanego modelu, który działa bezpłatnie na twoim komputerze. Zobacz [Konfiguracja wbudowanego modelu](../connections/local-model.md).
 2. Modelu gry wybranego w polu **Połączenie efektów scen**.
@@ -65,12 +65,12 @@ Najpierw pojawia się prosty wpis, który po chwili zastępuje opis. Marinara pr
 
 Model prowadzący GM nigdy nie służy do narracji walki.
 
-Aby zmienić ilość opisów, otwórz **Ustawienia czatu**, rozwiń **Styl walki** i wybierz opcję **Narracja walki**:
+Aby zmienić, ile ataków jest opisywanych, otwórz **Ustawienia czatu**, rozwiń **Styl walki** i wybierz opcję **Narracja walki**:
 
 | Opcja | Działanie |
 | --- | --- |
-| **Każdy cios** | Opisuje każdy cios. To ustawienie domyślne. |
-| **Kluczowe momenty: trafienia krytyczne, nokauty, reakcje** | Pyta model tylko o trafienia krytyczne, nokauty, reakcje żywiołów i superefektywne trafienia. Pozostałe ciosy mają teksty Marinara. |
+| **Każdy cios** | Opisuje prozą każdy atak. To ustawienie domyślne. |
+| **Kluczowe momenty: trafienia krytyczne, nokauty, reakcje** | Pyta model tylko o trafienia krytyczne, nokauty, reakcje żywiołów i superefektywne trafienia. Pozostałe ataki mają teksty aplikacji Marinara Engine. |
 | **Wyłączona: prosty dziennik walki** | Pokazuje prosty dziennik walki. |
 
 Walki Tactical nie korzystają z narracji walki.
@@ -93,34 +93,34 @@ To, kto i kiedy działa, zależy od ustawienia **Turn order** (kolejność tur).
 
 ## Walki Narrated
 
-Wybierz **Narrated** (walka opowiadana), aby przejść przez walkę, pisząc, zamiast rozgrywać ją na ekranie bitwy. GM zaczyna i kończy walkę w fabule. Piszesz dalej w tym samym polu tekstowym: powiedz, co robi twoja postać, a GM opowie, co się dzieje, i zdecyduje o wyniku. Jeśli gra ma muzykę, podczas walki słychać muzykę bitewną.
+Wybierz **Narrated** (walka opowiadana), aby przejść przez walkę, pisząc, zamiast rozgrywać ją na ekranie bitwy. GM zaczyna i kończy walkę w fabule. Piszesz dalej w tym samym polu tekstowym: powiedz, co robi twoja postać, a GM opisze, co się dzieje, i zdecyduje o wyniku. Jeśli gra ma muzykę, podczas walki słychać muzykę bitewną.
 
 - **W nowej grze** wybierz **Narrated** w polu **Combat Preference** w kroku **World** kreatora.
-- **W grze, w którą już grasz**, otwórz **Chat Settings**, rozwiń sekcję **Combat Style** i ustaw **Battle system** na **Narrated: no battle screen, told in the story** (bez ekranu bitwy, opowiadana w fabule). Zmiana obowiązuje od następnej bitwy.
+- **W grze, w którą już grasz**, otwórz **Chat Settings**, rozwiń sekcję **Combat Style** i ustaw **Battle system** na **Narrated: no battle screen, the Game Master narrates fights** (bez ekranu walki, mistrz gry opisuje starcia). Zmiana obowiązuje od następnej bitwy.
 
 Walka Narrated pomija wszystko, co należy do ekranu bitwy:
 
 - **Liczby.** Nie ma pasków zdrowia, menu akcji, planszy ani dziennika walki, a Marinara nie wykonuje dla tej walki żadnych rzutów.
 - **Battle narration** (narracja bitwy) i **Turn order** (kolejność tur). Oba ustawienia są ukryte, gdy wybrany jest styl Narrated.
 - **Nagrody.** Marinara nie daje łupów ani doświadczenia, więc postacie z klasami MRPG nie zdobywają w tych walkach poziomów. GM nadal może dawać przedmioty w fabule.
-- **Własne walki zestawu zasad.** Zestaw zasad, który rozstrzyga własne walki, zostawia je GM. Jego arkusze i testy działają jak wcześniej.
+- **Własne walki zestawu zasad.** Jeśli zestaw zasad rozstrzyga własne walki, zamiast niego rozstrzyga je GM. Arkusze i testy zestawu zasad działają jak wcześniej.
 
-Jeśli muzyka bitewna gra dalej po walce, GM jeszcze jej nie zakończył. Napisz, co ją kończy, na przykład: "Ostatni bandyta ucieka, a my łapiemy oddech".
+Jeśli muzyka bitewna gra dalej po walce, GM jeszcze nie zakończył walki. Napisz, co kończy walkę, na przykład: "Ostatni bandyta ucieka, a my łapiemy oddech".
 
 <a id="battles-in-an-mrpg-game"></a>
 
 ## Walki w grze MRPG
 
-W grze korzystającej z klas MRPG każdy członek drużyny walczy swoją aktywną klasą: jej statystykami, umiejętnościami i wyposażeniem z arkusza (zobacz [Klasy MRPG](mrpg-classes.md)). Przeciwnicy walczą według kategorii: minion, standard, elite albo boss. Panel obok walki pokazuje, kto działa jako następny, klasę, poziom, szereg i zasoby każdego walczącego, a na końcu także to, co zdobyła drużyna.
+W grze korzystającej z klas MRPG każdy członek drużyny walczy swoją aktywną klasą: jej statystykami, umiejętnościami i wyposażeniem z arkusza (zobacz [Klasy MRPG](mrpg-classes.md)). Każdy przeciwnik ma kategorię: minion, standard, elite albo boss. Panel obok walki pokazuje, kto działa jako następny, klasę, poziom, szereg i zasoby każdego walczącego, a na końcu także to, co zdobyła drużyna.
 
 <a id="turns-skills-and-resources"></a>
 
 ### Tury, umiejętności i zasoby
 
-- **Kolejność tur.** Nie ma rzutów na inicjatywę. Walczący działają na osi czasu, a każda akcja odsuwa następną turę postaci tym mniej, im wyższa jest jej Speed, więc szybcy walczący działają częściej.
+- **Kolejność tur.** Nie ma rzutów na inicjatywę. Walczący działają na osi czasu, a każda akcja opóźnia następną turę walczącego. Im wyższa jest jego Speed, tym krótsze opóźnienie, więc szybcy walczący działają częściej.
 - **Umiejętności.** Sekcja **Skills** pokazuje umiejętności aktywnej klasy oraz przeniesione umiejętności, każdą z kosztem i szacowanym działaniem. Umiejętności magiczne kosztują **MP**, które nie odnawia się podczas walki. Pozostałe kosztują **Stamina**, która odnawia się trochę co turę.
 - **Obrona.** Akcja **Defend** podnosi Defense o połowę do następnej tury walczącego i przywraca więcej Stamina.
-- **Amunicja i żywioły.** Marksman ładuje rodzaj amunicji, a Channeler skupia żywioł, korzystając z panelu obok walki. Obie zmiany są darmowe. Jeśli pozostawisz wybór grze, AI dobierze najlepszą opcję dla danego celu.
+- **Amunicja i żywioły.** Marksman ładuje rodzaj amunicji, a Channeler skupia żywioł, korzystając z panelu obok walki. Zmiana amunicji lub żywiołu jest darmowa. Jeśli nie dokonasz wyboru, AI dobierze najlepszą opcję dla danego celu.
 
 <a id="hitting-and-damage"></a>
 
@@ -128,44 +128,44 @@ W grze korzystającej z klas MRPG każdy członek drużyny walczy swoją aktywn�
 
 - **Szansa trafienia** rośnie wraz ze Skill i Luck atakującego, a maleje wraz ze Speed i Luck celu. Nigdy nie spada poniżej 25%.
 - **Trafienia krytyczne** wynikają ze Skill atakującego przeciwko Luck celu i zadają podwójne obrażenia.
-- **Obrażenia.** Atak bronią zadaje obrażenia równe Strength plus moc ataku, pomniejszone o Defense celu. Zaklęcie albo trafienie kosturem, różdżką lub magicznym katalizatorem korzysta zamiast tego z Magic przeciwko Resistance. Moc rośnie nieco wraz z poziomem, tak jak w przypadku lepszego wyposażenia.
-- **Rodzaje obrażeń.** Każde trafienie ma rodzaj: cięte, kłute lub obuchowe dla broni; żywioł (ogień, lód, błyskawica, wiatr, drewno, ziemia, woda albo metal); światło, mrok, trucizna lub surowa magia (którą Channeler atakuje po zakończeniu kanalizowania). Przeciwnik może być podatny na dany rodzaj (obrażenia większe o połowę), odporny na niego (połowa obrażeń), niewrażliwy albo może go pochłaniać. Podatność lub odporność pojawia się przy przeciwniku, gdy trafienie ją odkryje, a drużyna zapamiętuje ją dla każdego przeciwnika tego rodzaju. Podatności na żywioły wynikają z cyklu pięciu faz, w którym każdy żywioł pokonuje następny: drewno rozsadza ziemię, ziemia tamuje wodę, woda gasi ogień, ogień topi metal, a metal ścina drewno.
+- **Obrażenia.** Atak bronią zadaje obrażenia równe Strength plus moc ataku, pomniejszone o Defense celu. Zaklęcie albo trafienie kosturem, różdżką lub magicznym katalizatorem korzysta zamiast tego z Magic przeciwko Resistance zamiast Strength przeciwko Defense. Moc rośnie nieco wraz z poziomem, tak jak w przypadku lepszego wyposażenia.
+- **Rodzaje obrażeń.** Każde trafienie ma rodzaj: cięte, kłute lub obuchowe dla broni; żywioł (ogień, lód, błyskawica, wiatr, drewno, ziemia, woda albo metal); światło, mrok, trucizna lub surowa magia (obrażenia zadawane przez postać Channeler po zakończeniu kanalizowania). Przeciwnik może być podatny na dany rodzaj (obrażenia większe o 50%), odporny na niego (połowa obrażeń), niewrażliwy albo może go pochłaniać. Gdy trafienie ujawni podatność lub odporność, gra pokazuje ją przy przeciwniku, a drużyna zapamiętuje ją dla każdego przeciwnika tego rodzaju. Podatności na żywioły wynikają z cyklu pięciu faz, w którym każdy żywioł pokonuje następny: drewno rozsadza ziemię, ziemia tamuje wodę, woda gasi ogień, ogień topi metal, a metal ścina drewno.
 
 <a id="rows"></a>
 
 ### Szeregi
 
-Walka Turn-Based ma po każdej stronie szereg przedni i tylny. Trafienie wręcz w tylny szereg zadaje połowę obrażeń w obie strony, natomiast ataki dystansowe i zaklęcia zadają pełne obrażenia w obu szeregach. Gdy po jednej stronie nikt nie stoi w przednim szeregu, jej tylny szereg staje się przednim. Każda klasa ma domyślny szereg, który można zmienić na zakładce **Status** jej arkusza. Walki Tactical nie mają szeregów: to pozycje na planszy decydują, kto może kogo dosięgnąć.
+Walka Turn-Based ma po każdej stronie szereg przedni i tylny. Trafienie wręcz zadaje połowę obrażeń, gdy atakujący lub cel stoi w tylnym szeregu, natomiast ataki dystansowe i zaklęcia zadają pełne obrażenia w obu szeregach. Gdy w przednim szeregu jednej strony nikt nie zostaje, jej tylny szereg staje się przednim. Każda klasa ma domyślny szereg, który można zmienić na zakładce **Status** jej arkusza. Walki Tactical nie mają szeregów: to pozycje na planszy decydują, kto może kogo dosięgnąć.
 
 <a id="taunts-yielding-and-taming"></a>
 
 ### Prowokowanie, poddawanie się i oswajanie
 
-- **Provoke.** Umiejętność Provoke klasy Sentinel sprawia, że każdy przeciwnik przez 2 tury obiera za cel postać Sentinel. Na planszy przeciwnik, który nie może do niej dotrzeć, podchodzi tak blisko, jak może, i zamiast tego przygotowuje akcję.
-- **Poddanie się.** Inteligentny przeciwnik, który przegrywa, może się poddać albo uciec. Gdy pozostają tylko przeciwnicy, którzy się poddali, gra pyta o **Spare them** (oszczędź ich) albo **Finish them** (wykończ ich). W obu przypadkach drużyna dostaje łupy i doświadczenie. Przeciwnik z łupem, który ucieknie, zabiera zdobycz ze sobą.
-- **Oswajanie.** Tracker może oswoić dziką bestię, której zostało mniej niż 30% HP. Bestia opuszcza walkę i staje się towarzyszem, którego postać zachowuje nawet po przegranej walce.
+- **Provoke.** Umiejętność Provoke klasy Sentinel sprawia, że każdy przeciwnik przez 2 tury obiera za cel postać Sentinel. Na planszy przeciwnik, który nie może do niej dotrzeć, podchodzi tak blisko, jak może, i zamiast ataku się przygotowuje.
+- **Poddanie się.** Inteligentny przeciwnik, który przegrywa, może się poddać albo uciec. Gdy pozostają tylko przeciwnicy, którzy się poddali, gra pyta o **Spare them** (oszczędź ich) albo **Finish them** (wykończ ich). Przy obu wyborach drużyna dostaje łupy i doświadczenie za tych przeciwników. Przeciwnik niosący skarb, który ucieknie, zabiera skarb ze sobą.
+- **Oswajanie.** Tracker może oswoić dziką bestię, której zostało mniej niż 30% HP. Bestia opuszcza walkę i staje się towarzyszem. Zachowujesz towarzysza, nawet jeśli potem przegrasz walkę.
 
 <a id="after-the-fight"></a>
 
 ### Po walce
 
-Wygrana walka daje doświadczenie wszystkim, którzy w niej uczestniczyli (zobacz [Poziomy i doświadczenie](mrpg-classes.md#levels-and-experience)). Ekran zwycięstwa wymienia łupy i doświadczenie zdobyte w walce, a panel końcowy pokazuje każdy zdobyty poziom w osobnym wierszu wraz z informacją o tym, o ile wzrosły maksymalne HP i MP, jakie inne statystyki wzrosły oraz jaki awans klasy jest teraz dostępny. Przegrana walka lub ucieczka nie daje nic. Gdy opcja **Permadeath** jest włączona, członek drużyny, który leży pokonany po zakończeniu walki, przepada na zawsze.
+Gdy wygrywasz walkę, wszyscy, którzy w niej uczestniczyli, dostają doświadczenie (zobacz [Poziomy i doświadczenie](mrpg-classes.md#levels-and-experience)). Ekran zwycięstwa wymienia łupy i doświadczenie zdobyte w walce, a panel końcowy pokazuje każdy zdobyty poziom w osobnym wierszu wraz z informacją o tym, o ile wzrosły maksymalne HP i MP, jakie inne statystyki wzrosły oraz jaki awans klasy jest teraz dostępny. Jeśli przegrasz lub uciekniesz, nie dostajesz doświadczenia. Gdy opcja **Permadeath** jest włączona, członek drużyny, który leży pokonany po zakończeniu walki, ginie na stałe.
 
 W grze MRPG ustawienie **Difficulty** decyduje o liczbie i sile przeciwników, zamiast mnożyć zadawane przez nich obrażenia. Na poziomie **Brutal** przeciwnicy mogą mieć o kilka poziomów więcej od drużyny.
 
 ## Mechaniki bossów i łupy
 
-Silni przeciwnicy mogą mieć mechaniki bossa, czyli zasady specjalne, które GM pisze na potrzeby danej walki. Mechanika uruchamia się według harmonogramu, na przykład co kilka rund, albo gdy zdrowie bossa spadnie poniżej ustalonego progu. Może uderzyć w całą drużynę, wzmocnić bossa albo nałożyć efekt statusu. Kiedy się uruchomi, **Combat Log** to pokazuje, więc możesz zareagować.
+Silni przeciwnicy mogą mieć mechaniki bossa, czyli zasady specjalne, które GM pisze na potrzeby danej walki. Mechanika uruchamia się według harmonogramu, na przykład co kilka rund, albo gdy zdrowie bossa spadnie poniżej ustalonego progu. Mechanika może uderzyć w całą drużynę, wzmocnić bossa albo nałożyć efekt statusu. Kiedy się uruchomi, **Combat Log** to pokazuje, więc możesz zareagować.
 
-W grze MRPG każdy boss zmienia się też raz w trakcie walki. Gdy jego HP spadnie poniżej połowy, pozbywa się dolegliwości i zaczyna walczyć inaczej. Szybki boss staje się jeszcze szybszy, ale słabiej się broni, a opancerzony zrzuca pancerz, by zyskać szybkość. Boss walczący z dystansu lub zaklęciami przez jedną turę przygotowuje uderzenie w całą drużynę, więc możesz się bronić albo wcześniej go pokonać. Uzdrowiciel wznosi tarczę.
+W grze MRPG każdy boss zmienia się też raz w trakcie walki. Gdy jego HP spadnie poniżej połowy, usuwa swoje efekty statusu i zmienia sposób walki. Szybki boss staje się jeszcze szybszy, ale ma mniejszą obronę, a opancerzony zrzuca pancerz, by zyskać szybkość. Boss używający ataków dystansowych lub zaklęć przez jedną turę przygotowuje atak na całą drużynę, więc możesz się bronić albo wcześniej pokonać bossa. Boss uzdrowiciel wznosi tarczę.
 
 Po wygranej przeciwnicy zostawiają łupy, które trafiają prosto do toreb drużyny. Przedmioty mają rzadkość: od common przez uncommon, rare i epic po legendary. Wyższa trudność przesuwa łupy w stronę rzadszych przedmiotów i daje ich nieco więcej. Powiadomienie podaje, co wypadło, a GM dowiaduje się, że łup jest już w twoich torbach.
 
-To, co wypada, zależy od settingu. W grze, której zestaw zasad ma własne tabele łupów, przeciwnicy zostawiają zamiast tego przedmioty zestawu zasad, a zestaw zasad, który wyłącza własne przedmioty trybu Game Mode, daje tylko własne.
+To, jakie przedmioty wypadają, zależy od twojej gry. W grze, której zestaw zasad ma własne tabele łupów, przeciwnicy zostawiają zamiast tego przedmioty zestawu zasad, a zestaw zasad, który wyłącza własne przedmioty trybu Game Mode, daje tylko przedmioty zestawu zasad.
 
 ## Quick-Time Events
 
-GM może wywołać Quick-Time Event (QTE) przy szybkich momentach akcji, takich jak unik czy pościg. Nakładka pokazuje kurczący się pasek odliczania, komunikat **React quickly!** (reaguj szybko) i po jednym ponumerowanym przycisku na każdą opcję. Kliknij wybraną akcję, zanim skończy się czas, żeby zdobyć premię. Im szybciej zareagujesz, tym większa premia. Jeśli czas się skończy, zamiast premii dostajesz karę. QTE nie korzysta z kości.
+GM może wywołać Quick-Time Event (QTE) przy szybkich momentach akcji, takich jak unik czy pościg. Nad ekranem pojawia się panel, który pokazuje kurczący się pasek odliczania, komunikat **React quickly!** (reaguj szybko) i po jednym ponumerowanym przycisku na każdą opcję. Kliknij wybraną akcję, zanim skończy się czas, żeby zdobyć premię. Im szybciej zareagujesz, tym większa premia. Jeśli czas się skończy, zamiast premii dostajesz karę. QTE nie korzysta z kości.
 
 Aby wyłączyć QTE, na przykład do gry z czytnikiem ekranu albo bez limitów czasu, wyłącz **Quick Time Events** w kroku **Features** (funkcje) kreatora.
 
@@ -177,7 +177,7 @@ Na telefonie przyciski akcji trzymają się dołu ekranu. Panele, które się ni
 
 ## Informacje szczegółowe: gry Legacy
 
-Zasady w tej części dotyczą gier **Legacy** oraz gier, których zestaw zasad użycza arkusza walkom aplikacji Marinara. Gra korzystająca z klas **MRPG**, czyli każda nowa gra, walczy zamiast tego według zasad opisanych w części [Walki w grze MRPG](#battles-in-an-mrpg-game).
+Zasady w tej części dotyczą gier **Legacy** oraz gier, których zestaw zasad używa swojego arkusza postaci we własnych bitwach aplikacji Marinara Engine. Gra korzystająca z klas **MRPG**, czyli każda nowa gra, walczy zamiast tego według zasad opisanych w części [Walki w grze MRPG](#battles-in-an-mrpg-game).
 
 <a id="how-combat-math-works"></a>
 
@@ -237,7 +237,7 @@ Przy tworzeniu gry nie ma ustawień pola bitwy do wypełnienia. Każda walka dos
 
 Marinara sprawdza opis i układ. Zachowuje żądany teren, a jednocześnie dba o to, żeby uczestnicy starcia mogli do siebie dotrzeć.
 
-Jeśli ograniczeń nie da się pogodzić, walka zgłasza problem. Wtedy **Use generated terrain** (użycie wygenerowanego terenu) rozpoczyna walkę bez odrzuconych elementów terenu. Nigdy nie usuwa ich po cichu.
+Jeśli ograniczeń nie da się pogodzić, walka zgłasza problem. Wtedy **Use generated terrain** (użycie wygenerowanego terenu) rozpoczyna walkę bez odrzuconych elementów terenu. Marinara nigdy nie usuwa żądanych elementów terenu bez poinformowania cię.
 
 | Teren | Ruch pieszy | Obrona i uniki |
 | --- | --- | --- |
@@ -270,8 +270,8 @@ Aby to zmienić, otwórz **Chat Settings**, rozwiń sekcję **Combat Style** i w
 ### Widzenie, osłona i wysokość
 
 - **Widzenie.** Ściany i góry blokują widzenie. Jednostka może zaatakować, użyć umiejętności albo przedmiotu tylko wobec celu, który widzi.
-- **Osłona.** Coś między atakującym a celem chroni cel. Osłonę połowiczną daje pole lasu lub ruin na linii ataku oraz ściana lub góra, która zasłania część widoku. Ściana lub góra, która zasłania większość widoku, daje osłonę w trzech czwartych. Osłona połowiczna odejmuje od szansy trafienia 15 punktów procentowych, a osłona w trzech czwartych 30. Premia z pola, na którym stoi cel, i jego osłona się nie sumują: liczy się lepsza z nich.
-- **Wysokość. ** Na planszy z górami góra ma dwa poziomy wysokości, a teren wokół niej jeden. Wejście o jeden poziom wyżej kosztuje jeden dodatkowy punkt ruchu, a zejście nic nie kosztuje. Różnica dwóch poziomów lub więcej to urwisko, którego nikt nie pokona pieszo. Wyższy teren blokuje też widzenie między dwoma niższymi polami. Atak z wyższego terenu w dół dodaje 10 do szansy trafienia, atak dystansowy z wyższego terenu sięga o jedno pole dalej, a niska osłona, taka jak las, nie ukrywa celu przed atakiem z góry.
+- **Osłona.** Coś między atakującym a celem chroni cel. Osłonę połowiczną daje pole lasu lub ruin na linii ataku oraz ściana lub góra, która zasłania część widoku. Ściana lub góra, która zasłania większość widoku, daje osłonę w trzech czwartych. Osłona połowiczna odejmuje od szansy trafienia 15 punktów procentowych, a osłona w trzech czwartych odejmuje 30. Premia z pola, na którym stoi cel, i jego osłona się nie sumują: działa tylko większa z nich.
+- **Wysokość.** Na planszy z górami góra ma dwa poziomy wysokości, a teren wokół niej jeden poziom. Wejście o jeden poziom wyżej kosztuje jeden dodatkowy punkt ruchu, a zejście nic nie kosztuje. Różnica dwóch poziomów lub więcej to urwisko, którego nikt nie pokona pieszo ani w górę, ani w dół. Wyższy teren blokuje też widzenie między dwoma niższymi polami. Atak z wyższego terenu w dół dodaje 10 do szansy trafienia, atak dystansowy z wyższego terenu sięga o jedno pole dalej, a niska osłona, taka jak las, nie ukrywa celu przed atakiem z góry.
 
 ## Powiązane przewodniki
 

@@ -24,7 +24,7 @@ A configuração do Music DJ fica em um único lugar compartilhado. Abra o paine
 
 ### Escolha uma fonte de música
 
-No editor do **Music DJ**, o campo **Music Player** tem três botões: **Spotify**, **YouTube** e **Custom**. Uma linha abaixo deles mostra o que está ativo, por exemplo "Visible player: Spotify. Saved provider: Spotify." Essa escolha vale para o aplicativo inteiro e não é salva por chat. A pasta de onde o **Custom** toca pode ser diferente para cada chat ou personagem: veja [Use uma pasta diferente para um chat ou personagem](#use-a-different-folder-for-a-chat-or-character).
+No editor do **Music DJ**, o campo **Music Player** tem três botões: **Spotify**, **YouTube** e **Custom**. Uma linha abaixo deles mostra qual player está ativo, por exemplo "Visible player: Spotify. Saved provider: Spotify." Essa escolha vale para o aplicativo inteiro e não é salva por chat. A pasta de onde o **Custom** toca pode ser diferente para cada chat ou personagem: veja [Use uma pasta diferente para um chat ou personagem](#use-a-different-folder-for-a-chat-or-character).
 
 ## Configure o Spotify
 
@@ -48,7 +48,7 @@ Se não funcionou: em outra máquina, a janela de login pode falhar (veja abaixo
 O Spotify toca por meio de um dispositivo, como o seu celular, o aplicativo do Spotify no computador ou um player dentro do aplicativo.
 
 - No computador, clique no ícone de notebook do mini player (**Enable Marinara player** ou **Use Marinara player**) para transformar a aba do navegador em um dispositivo do Spotify chamado "Marinara Engine". O streaming na aba exige Premium.
-- No celular, o player dá preferência ao dispositivo do Spotify do próprio aparelho, então a música toca no celular, e não em uma aba em segundo plano.
+- No celular, o player dá preferência ao dispositivo do Spotify do próprio aparelho, então a música é reproduzida no celular, e não em uma aba em segundo plano.
 - Se um dispositivo não permite controle remoto de volume, o controle deslizante é substituído por **Use device volume**. Use os botões de volume do próprio dispositivo.
 
 ### Spotify em outra máquina
@@ -71,7 +71,7 @@ Quando o Music DJ roda em um chat de Roleplay, o cartão dele tem uma lista **Sp
 - **Liked Songs**: escolhe primeiro entre as faixas que você salvou.
 - **Playlist**: fica dentro de uma playlist, escolhida na lista **Playlist**.
 - **Artist**: busca em torno de um artista, digitado no campo **Artist**.
-- **Any Spotify**: deixa o DJ usar a busca do Spotify quando fizer sentido.
+- **Any Spotify**: deixa o DJ usar a busca do Spotify quando uma busca combinar com a cena.
 
 ## Configure o YouTube
 
@@ -93,7 +93,7 @@ O modo Custom toca arquivos de áudio da máquina que roda Marinara. Os tipos co
 No editor do **Music DJ**, localize **Custom Music Library**. Ele tem um único botão liga/desliga, **Use Game Assets music folder**.
 
 - **Ativado**: o modo Custom lê os áudios que você enviou para o Game Assets, a biblioteca de recursos do Marinara para o Game Mode. Use **Game Assets music folder** para escolher uma pasta. Digite `music` para a biblioteca inteira ou uma subpasta como `music/combat`. **Open Folder** abre a pasta na máquina do servidor.
-- **Desativado**: o modo Custom lê uma pasta do dispositivo do servidor. Use **Select Folder** para abrir um seletor na máquina do servidor, ou cole o caminho em **Default music folder on this device** (pasta de música padrão neste dispositivo). Todo chat sem uma pasta própria usa essa pasta.
+- **Desativado**: o modo Custom lê uma pasta do dispositivo do servidor. Use **Select Folder** para abrir um seletor na máquina do servidor, ou cole o caminho em **Default music folder on this device** (pasta de música padrão neste dispositivo). Todo chat sem uma pasta própria usa essa pasta padrão.
 
 Tocar a partir de uma pasta fora do Game Assets exige acesso local no servidor. Salvar um caminho de pasta digitado exige o mesmo acesso que o seletor de pastas. De outro dispositivo, sem login nem segredo de administrador, os dois podem ficar bloqueados. Veja [Acesso remoto: login e lista de IPs permitidos](../REMOTE_ACCESS.md).
 
@@ -113,16 +113,16 @@ Um chat ou um personagem pode ter uma pasta de música própria, para que cada h
 | O nome do personagem | Todos os chats em que esse personagem é o único personagem. Só aparece em um chat com apenas um personagem. |
 | **All chats (default)** (todos os chats, padrão) | Todos os chats sem uma pasta própria. É a pasta padrão do editor do **Music DJ**. |
 
-O Music DJ usa a primeira pasta que encontra: a pasta deste chat, depois a pasta do personagem, depois a padrão. Um chat em grupo nunca usa a pasta de um personagem. A pasta de um chat ou de um personagem toca mesmo quando a fonte padrão é o Game Assets.
+O Music DJ usa a primeira pasta que encontra: a pasta deste chat, depois a pasta do personagem, depois a padrão. Um chat em grupo nunca usa a pasta de um personagem. O Music DJ toca a partir da pasta de um chat ou de um personagem mesmo quando a fonte padrão é o Game Assets.
 
-Enquanto um chat toca a partir do Game Assets (ele não tem uma pasta própria neste dispositivo), a opção **This chat** também mostra o campo **Game Assets Music Folder** (pasta de música do Game Assets). Digite uma subpasta do Game Assets, como `music/combat`, para tocá-la só neste chat. Deixe o campo vazio para usar a pasta padrão.
+Enquanto um chat toca a partir do Game Assets (ele não tem uma pasta própria neste dispositivo), a opção **This chat** também mostra o campo **Game Assets Music Folder** (pasta de música do Game Assets). Digite uma subpasta do Game Assets, como `music/combat`, para tocar essa subpasta só neste chat. Deixe o campo vazio para usar a pasta padrão.
 
 **In use:** (em uso) mostra a pasta que este chat toca e de onde ela vem: **This chat**, **From** seguido do nome do personagem, ou **Default** (padrão).
 
 - **Use default** (usar padrão) remove a pasta deste chat. O chat passa a tocar a pasta do personagem, ou a padrão.
 - **Unlink from** (desvincular de) seguido do nome do personagem remove a pasta do personagem de todos os chats.
 
-A mesma opção **Apply to** aparece quando você adiciona o Music DJ a um chat. A pasta própria de um chat fica fora das exportações de chat, dos perfis de configurações e dos arquivos do **Export Profile** (exportar perfil). As exportações de agentes deixam de fora a pasta padrão e as pastas de personagem. Cada caminho aponta para arquivos neste servidor, então não significa nada em outro.
+A mesma opção **Apply to** aparece quando você adiciona o Music DJ a um chat. A pasta própria de um chat fica fora das exportações de chat, dos perfis de configurações e dos arquivos do **Export Profile** (exportar perfil). As exportações de agentes deixam de fora a pasta padrão e as pastas de personagem. Cada caminho aponta para arquivos neste servidor, então o caminho não funcionaria em outro servidor.
 
 ## Use o player de música
 
@@ -132,18 +132,18 @@ Em um perfil novo, a fonte começa como **YouTube**. Troque-a pelo botão redond
 
 O player mostra a capa ou miniatura da faixa, o título e o artista ou canal. Os controles dependem da fonte.
 
-- **Spotify**: aleatório, **Previous**, tocar ou pausar, **Next**, repetir, volume com mudo, **DJ**, o botão de notebook **Marinara player** e a engrenagem **Music DJ setup**. Quando o Spotify não está conectado, o player mostra "Spotify not connected", e um toque nele abre **Music DJ setup**.
+- **Spotify**: aleatório, **Previous**, tocar ou pausar, **Next**, repetir, volume com mudo, **DJ**, o botão de notebook **Marinara player** e a engrenagem **Music DJ setup**. Quando o Spotify não está conectado, o player mostra "Spotify not connected", e um toque no player abre **Music DJ setup**.
 - **YouTube**: tocar ou pausar, uma seta que abre um pequeno painel de vídeo em 16:9, **Stop** e volume com mudo.
 - **Custom**: tocar ou pausar e volume.
 
 ## DJ Mari: montador de playlists com IA
 
-O botão **DJ** no mini player do Spotify ("DJ Mari composes a playlist for you!") monta uma playlist temática. DJ Mari pede ao seu modelo de IA conectado que monte a playlist a partir da sua persona, do personagem que você mais usa e dos chats recentes de todas as conversas. Em seguida, adiciona as músicas encontradas a uma nova playlist do Spotify chamada "DJ Mari" mais a data de hoje e começa a tocá-la.
+O botão **DJ** no mini player do Spotify ("DJ Mari composes a playlist for you!") monta uma playlist temática. DJ Mari pede ao seu modelo de IA conectado que monte a playlist a partir da sua persona, do personagem que você mais usa e dos chats recentes de todas as conversas. Em seguida, adiciona as músicas encontradas a uma nova playlist do Spotify chamada "DJ Mari" mais a data de hoje e começa a tocar a playlist.
 
 DJ Mari precisa de duas coisas.
 
 - Um modelo atribuído ao agente **Music DJ**. Sem ele, aparece "Configure a model connection on the Music DJ agent before using DJ Mari." Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
-- Pelo menos 25 músicas do Spotify encontradas. São escolhidas até 50. Com menos de 25, DJ Mari pede que você adicione mais Liked Songs e tente de novo.
+- Pelo menos 25 músicas do Spotify encontradas. DJ Mari escolhe até 50 músicas. Com menos de 25 músicas encontradas, DJ Mari pede que você adicione mais Liked Songs e tente de novo.
 
 Quando dá certo, você vê "DJ Mari playlist is ready" com um botão **Open playlist**.
 
@@ -153,7 +153,7 @@ Quando dá certo, você vê "DJ Mari playlist is ready" com um botão **Open pla
 
 O Game Mode tem música de fundo própria, vinda do Game Assets. Para usar o Music DJ no lugar dela, ative o botão liga/desliga **Music DJ** na configuração do Game ("Use the Music DJ for this game instead of local music assets"). Ele vem desativado por padrão. Assim, você tem as mesmas opções **Spotify**, **YouTube** e **Custom**, e os mesmos campos, que no Roleplay.
 
-Com o Spotify, depois de cada cena o servidor monta uma lista curta de músicas reais candidatas, tiradas da fonte escolhida, e a IA escolhe uma. Isso impede que ela invente uma música. O Game Mode toca uma música por vez, em loop. Para pedir uma nova escolha para a cena atual, abra **Game controls** (controles do jogo) e escolha **Retry Music DJ**. Veja [Os controles do jogo](../game/getting-started.md#the-games-controls).
+Com o Spotify, depois de cada cena o servidor monta uma lista curta de músicas reais candidatas, tiradas da fonte escolhida, e a IA escolhe uma música dessa lista. Isso impede que a IA invente uma música. O Game Mode toca uma música por vez, em loop. Para pedir uma nova escolha para a cena atual, abra **Game controls** (controles do jogo) e escolha **Retry Music DJ**. Veja [Os controles do jogo](../game/getting-started.md#the-games-controls).
 
 <a id="the-conversation-music-command"></a>
 
@@ -164,7 +164,7 @@ No Conversation, não é possível adicionar o Music DJ como agente. Em vez diss
 1. Abra a seção **Commands** (comandos) do chat e ative o botão liga/desliga principal **Commands**.
 2. Ative **Music** ("Let characters play songs through the active Music Player").
 
-A partir daí, um personagem pode citar uma música para o Spotify, ou descrever uma faixa para o YouTube, e Marinara a toca pela fonte ativa. Isso funciona mesmo com o Music DJ desativado em todos os lugares. Basta o Spotify estar conectado ou uma chave do YouTube estar salva. Se o Spotify não estiver conectado ou não tiver permissão de reprodução, um comando de música do Spotify não faz nada e não mostra erro.
+A partir daí, um personagem pode citar uma música para o Spotify, ou descrever uma faixa para o YouTube, e Marinara a toca pela fonte ativa. Isso funciona mesmo com o Music DJ desativado em todos os lugares. O comando só precisa que o Spotify esteja conectado ou que uma chave do YouTube esteja salva. Se o Spotify não estiver conectado ou não tiver permissão de reprodução, um comando de música do Spotify não faz nada e não mostra erro.
 
 <a id="generate-music-and-sound-effects"></a>
 
@@ -191,7 +191,7 @@ Dois formatos de API são aceitos:
 
 Ative só o que seu servidor implementa. Ter um endpoint de fala compatível com OpenAI não significa que ele aceite música ou efeitos sonoros. Um serviço como Infermatic precisa oferecer um desses formatos ou fornecer um adaptador. Para geração nativa do ElevenLabs ou do SunoAPI, use essa fonte em **Music & Sound Effects**. Veja [a referência de contas](../connections/providers-reference.md#music--sound-effects).
 
-A música de contexto gerada é composta uma vez por área ou nível de encontro e reaproveitada. Efeitos sonoros repetidos usam o cache de áudio. Um erro de geração deixa o cache disponível para uma nova tentativa.
+A música de contexto gerada é composta uma vez por área ou nível de encontro e reaproveitada. Efeitos sonoros repetidos usam o cache de áudio. Depois de um erro de geração, o áudio em cache continua disponível, e você pode tentar de novo.
 
 ## Solução de problemas
 
@@ -200,7 +200,7 @@ A música de contexto gerada é composta uma vez por área ou nível de encontro
 - **A janela de login do Spotify falha em outra máquina**: use a caixa de colar de "Browser couldn't reach the callback?", ou defina `SPOTIFY_REDIRECT_URI` no servidor.
 - **A busca do YouTube falha**: confirme que a **YouTube Data API v3** está ativada no seu projeto e que a chave não está restrita por referenciador HTTP. Se você atingiu a cota diária, tente no dia seguinte ou use outra chave.
 - **Com acesso remoto, a música em Custom não toca a partir de uma pasta do dispositivo, ou um caminho de pasta digitado não é salvo**: os dois exigem acesso local no servidor. Veja [Acesso remoto: login e lista de IPs permitidos](../REMOTE_ACCESS.md).
-- **Um chat toca a pasta errada**: confira **In use:** nas configurações do **Music DJ** do chat. **This chat** tem prioridade sobre a pasta do personagem, então clique em **Use default** para voltar a seguir o personagem.
+- **Um chat toca a pasta errada**: confira **In use:** nas configurações do **Music DJ** do chat. A pasta de **This chat** tem prioridade sobre a pasta do personagem, então clique em **Use default** para voltar a usar a pasta do personagem.
 - **O comando de música de um personagem não faz nada no Conversation**: conecte o Spotify ou salve uma chave do YouTube, e confira se os botões **Commands** e **Music** estão ativados.
 
 ## Guias relacionados

@@ -80,7 +80,7 @@ Um chat privado que um Roleplay abriu (veja [Enviar uma mensagem a um personagem
 
 ## O que o outro chat sabe
 
-Uma Conversation ligada, ou um chat privado aberto a partir de um Roleplay, lê as últimas 20 mensagens do Roleplay antes de cada resposta. Ela as lê como eventos: o texto do narrador, com as mensagens de texto que o narrador enviou embutidas nele, e linhas como "Ylli texted Raven privately" para os cards. A narração da história chega a todos esses chats. Uma mensagem de texto, uma resposta ou algo passado adiante só chega a um chat em que um dos personagens dele a enviou ou recebeu, então uma mensagem privada para Raven nunca aparece em um chat em grupo do qual Raven não faz parte. **Peek Prompt** mostra o mesmo texto que a resposta recebe.
+Uma Conversation ligada, ou um chat privado aberto a partir de um Roleplay, lê as últimas 20 mensagens do Roleplay antes de cada resposta. Marinara as apresenta como eventos: o texto do narrador, com as mensagens de texto que o narrador enviou embutidas nele, e linhas como "Ylli texted Raven privately" para os cards. A narração da história chega a todos esses chats. Uma mensagem de texto, uma resposta ou algo passado adiante só chega a um chat em que um dos personagens dele a enviou ou recebeu, então uma mensagem privada para Raven nunca aparece em um chat em grupo do qual Raven não faz parte. **Peek Prompt** mostra o mesmo texto que a resposta recebe.
 
 <a id="story-details"></a>
 
@@ -90,7 +90,7 @@ A opção **Story details** (detalhes da história) fica na seção **Connected 
 
 - **Cena.** O local, a hora, a data e o clima registrados pelo tracker World State.
 - **Personagens.** A última atualização do [Character Tracker](../agents/built-in-agents.md#character-tracker) indica o humor e a roupa de cada personagem, se ele está na cena e onde está. Para quem está fora da cena, informa onde e quando apareceu pela última vez na história.
-- **Pensamentos e objetivos.** Em um chat com um só personagem ou em um grupo em que cada um responde por conta própria (**Individual**), cada personagem recebe apenas os próprios pensamentos e objetivos. No modo Merged (**Grouped** na Conversation), uma única resposta dá voz a todos, então o prompt inclui os pensamentos e objetivos de cada um com o nome do personagem. Quando você gera de novo uma mensagem sua, o prompt não inclui os pensamentos nem os objetivos de ninguém.
+- **Pensamentos e objetivos.** Em um chat com um só personagem ou em um grupo em que cada um responde por conta própria (**Individual**), cada personagem recebe apenas os próprios pensamentos e objetivos. Em um grupo **Merged**, uma única resposta é escrita para todos, então o prompt inclui os pensamentos e objetivos de cada um com o nome do personagem. Quando você gera de novo uma mensagem sua, o prompt não inclui os pensamentos nem os objetivos de ninguém.
 
 Em uma Conversation fora do personagem, esses dados vêm marcados como parte da história. Cada personagem sabe o que a pessoa que ele interpreta na história veste, sente e pensa.
 
@@ -114,7 +114,7 @@ Os personagens escrevem esses comandos dentro das mensagens, e Marinara os remov
 
 | Comando | O que faz |
 | --- | --- |
-| `[influence]` | Um direcionamento único da Conversation para o chat de história ligado, ou de um chat privado para o Roleplay que o abriu. A próxima resposta da história o usa. Um Roleplay o guarda no histórico dessa resposta, então os turnos seguintes ainda o conhecem e, quando a ligação faz parte da história, também sabem se ele veio de mensagens de texto privadas ou de um chat em grupo. Se você regenerar essa resposta, ela o usa de novo, e se a resposta falhar, a próxima o recebe. Um Game o usa uma vez, quando a próxima resposta começa. |
+| `[influence]` | Um direcionamento único da Conversation para o chat de história ligado, ou de um chat privado para o Roleplay que o abriu. A próxima resposta da história o usa. Um Roleplay o guarda no histórico dessa resposta, então os turnos seguintes ainda o conhecem e, quando a ligação faz parte da história, também sabem se ele veio de mensagens de texto privadas ou de um chat em grupo. Se você regenerar essa resposta, ela o usa de novo, e se a resposta falhar, a próxima o recebe. Um Game o usa só uma vez, na próxima resposta. |
 | `[note]` | Salva um fato duradouro da Conversation, ou de um chat privado, no chat de história. Ele fica no prompt do chat de história em todos os turnos, até você limpá-lo. |
 | `<ooc>` | Deixa um personagem de Roleplay sair da história e responder à Conversation ligada. Marinara publica o texto lá. |
 
@@ -130,7 +130,7 @@ Quando a ligação faz parte da história, e em todo chat privado que um Rolepla
 
 - Cada chat recebe um card, acima da sua mensagem: **Texts with Raven**, **Private texts with Raven** para um chat privado, ou **Texts in** e o nome do chat para um grupo. As mensagens de texto que esperam em vários chats chegam todas de uma vez. O narrador lê as mensagens de texto palavra por palavra, e os resumos e as memórias as incluem como o resto da história. Isso não precisa de nenhuma requisição extra ao modelo.
 - Um card contém as 20 mensagens mais recentes desde o último turno e diz quantas anteriores ele deixou de fora. Mensagens longas são encurtadas.
-- Outras conversas ficam no chat delas. Quando um personagem passa algo delas adiante com `[influence]`, a sua mensagem e as respostas a ela vão junto, e nada mais. Isso também funciona quando você jogou um turno no Roleplay entre a sua mensagem e essa resposta.
+- As outras mensagens não são adicionadas à história. Quando um personagem passa algo delas adiante com `[influence]`, a sua mensagem e as respostas a ela vão junto, e nada mais. Isso também funciona quando você jogou um turno no Roleplay entre a sua mensagem e essa resposta.
 - Na primeira vez, só são adicionadas as mensagens de texto mais novas que a última resposta do Roleplay, para que um chat antigo não encha a história.
 - As mensagens de texto que a história já mostra não são adicionadas de novo: uma mensagem direta que o narrador enviou, uma mensagem que você enviou com `/dm` e a resposta **Text from** a ela. As mensagens ocultas para a IA, ou para um dos personagens do Roleplay, ficam de fora.
 - O card guarda as mensagens de texto como eram. Editar ou excluir depois uma mensagem no chat não o altera. Você pode excluir o card, e essas mensagens de texto não voltam.
@@ -150,7 +150,7 @@ Cards mostram o que foi de um chat para o outro. Cada um tem um botão **Open ch
 - **You texted Raven**, no Roleplay de onde você a enviou: uma mensagem de texto que você enviou pela história com **Text a character** ou `/dm`. Ele diz **privately** para um chat privado, ou nomeia o chat para o qual ela foi.
 - **Text from Raven**, no Roleplay depois da sua mensagem: a primeira resposta de Raven a ela, intitulada do mesmo jeito. Regenerar essa resposta atualiza o card.
 - **Texted from** e o nome do Roleplay, acima dessa mensagem de texto na Conversation: de onde você a enviou, com **Open chat** para voltar.
-- **From your texts with Raven**, no Roleplay logo depois da última resposta do narrador: o que a Conversation passou adiante. Um chat em grupo no modo Merged aparece com o nome dele no lugar do personagem que respondeu. Ele aparece assim que é enviado. Sua próxima resposta de Roleplay o usa.
+- **From your texts with Raven**, no Roleplay logo depois da última resposta do narrador: o que a Conversation passou adiante. Um chat em grupo no modo Merged aparece com o nome dele no lugar do personagem que respondeu. O card aparece assim que a Conversation passa a informação adiante. Sua próxima resposta de Roleplay o usa.
 - **Texts with Raven**, no Roleplay acima da sua mensagem: as novas mensagens de texto desse chat. Veja [As mensagens de texto entram na história](#texts-join-the-story).
 
 <a id="text-a-character-from-the-story"></a>
@@ -192,7 +192,7 @@ Para manter o controle dentro de Chat Settings, escolha **Put back in Chat Setti
 - **Allow Noodle references** (permitir referências ao Noodle): deixa a linha do tempo do Noodle puxar as mensagens recentes deste chat. Vem desativado por padrão e só aparece quando o Noodle está instalado.
 - **Allow character DMs** (Roleplay): deixa um personagem de Roleplay abrir com você uma nova mensagem direta de Conversation de dentro da história. Vem desativado por padrão e funciona mesmo sem ligação. Se o Roleplay está ligado a uma Conversation que faz parte da história e o personagem está nela, a mensagem chega lá em vez disso. Todos os outros mandam mensagem para você em um chat privado. Acima da mensagem, um card **From** com o nome do Roleplay mostra a mensagem do Roleplay que ela responde. O personagem lê esse card como contexto da história, e não como algo que você escreveu na mensagem direta. A resposta do Roleplay mostra um card **Text from** onde a mensagem direta foi enviada, e o narrador se lembra dela nos turnos seguintes. O narrador também pode enviar uma mensagem direta a um chat privado com esse personagem, em vez de ao chat ligado.
 
-Enquanto você responde à mensagem direta de um personagem, a Conversation é avisada de que se trata de troca de mensagens de texto e de que encontrar esse personagem pessoalmente continua no Roleplay. Ela passa adiante o que resulta dessas mensagens de texto com `[influence]` quando esse comando está ativado, em vez de começar uma cena com `[scene]`. Planos com outros personagens do mesmo chat ainda podem começar uma cena.
+Enquanto você responde à mensagem direta de um personagem, a Conversation é avisada de que se trata de troca de mensagens de texto e de que encontrar esse personagem pessoalmente continua no Roleplay. O personagem passa adiante o resultado dessas mensagens de texto com `[influence]` quando esse comando está ativado, em vez de começar uma cena com `[scene]`. Planos com outros personagens do mesmo chat ainda podem começar uma cena.
 
 ## Guias relacionados
 

@@ -60,7 +60,7 @@ Certaines fiches ne peuvent pas être téléchargées, par exemple quand le cré
 
 Saisis du texte dans **Search characters**. Pas besoin d'appuyer sur <kbd>Enter</kbd>. Marinara lance la recherche un instant après que tu as arrêté de taper, puis de nouveau quand tu vides le champ ou modifies un filtre. Chaque source a son propre menu déroulant de tri. Clique sur le bouton **Refresh** (actualiser), la flèche circulaire, pour relancer la recherche.
 
-Sous les résultats se trouvent **Previous** et **Next**, avec une étiquette comme **Page 2**. Quand une source ne peut pas indiquer de total, seule la page en cours s'affiche. **PlotLight** n'indique jamais de total : l'en-tête affiche donc **Browsing PlotLight**. Une page PlotLight peut contenir peu de fiches, voire aucune, et être quand même suivie d'autres pages. **Next** reste actif, pour que tu puisses continuer.
+Sous les résultats se trouvent **Previous** et **Next**, avec une étiquette comme **Page 2**. Quand une source ne peut pas indiquer de total, seule la page en cours s'affiche. **PlotLight** n'indique jamais de total : l'en-tête affiche donc **Browsing PlotLight**. Une page PlotLight peut n'afficher que quelques fiches, voire aucune, et être quand même suivie d'autres pages. **Next** reste actif, pour que tu puisses continuer à parcourir.
 
 ## Filtrer par tags
 
@@ -75,7 +75,7 @@ Sur la plupart des sources, la liste est construite à partir des personnages de
 
 La plupart des sources ajoutent un bouton **Filters** (filtres) avec un badge qui compte les filtres actifs. Il n'apparaît pas pour **DataCat** ni pour **PlotLight**. Le panneau peut contenir :
 
-- Des cases à cocher de contenu, comme **Lorebook** ou **Alt Greetings**, qui ne gardent que les personnages dotés de cette fonctionnalité. Un lorebook est un ensemble d'informations de fond qu'un personnage transporte avec lui.
+- Des cases à cocher de contenu, comme **Lorebook** ou **Alt Greetings**, qui ne gardent que les personnages dotés de cette fonctionnalité. Un lorebook est un ensemble d'informations de fond qui accompagne un personnage.
 - **Sort Direction** (sens du tri), **Descending** ou **Ascending**, sur **ChubAI** et **Pygmalion**.
 - Les champs **Min Tokens** et **Max Output Tokens**, qui limitent les résultats par taille. Laisse-les vides pour utiliser la valeur par défaut de la source.
 - Un interrupteur **Show Low Quality** sur **JannyAI**. Il est désactivé, ce qui masque les fiches que JannyAI a marquées comme de faible qualité.
@@ -142,7 +142,7 @@ La fenêtre contient une section d'aide qui reprend ces étapes, et un lien **We
 
 Marinara vérifie d'abord le token auprès de Pygmalion. Si Pygmalion le refuse, rien n'est enregistré et un message en indique la raison. Si Pygmalion cesse de l'accepter plus tard, Marinara te déconnecte et te demande de te reconnecter.
 
-La connexion n'est gardée que dans la mémoire du serveur. Elle n'est jamais enregistrée dans un fichier : redémarrer le serveur Marinara te déconnecte donc. Pour te déconnecter toi-même, rouvre la fenêtre et clique sur **Log Out** (se déconnecter). Pour te déconnecter complètement, déconnecte-toi aussi sur pygmalion.chat.
+La connexion est gardée uniquement dans la mémoire du serveur. Elle n'est jamais enregistrée dans un fichier : redémarrer le serveur Marinara te déconnecte donc. Pour te déconnecter toi-même, rouvre la fenêtre et clique sur **Log Out** (se déconnecter). Pour te déconnecter complètement, déconnecte-toi aussi sur pygmalion.chat.
 
 ## Guides associés
 

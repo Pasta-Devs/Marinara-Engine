@@ -28,13 +28,13 @@ Dopasowanie po słowach kluczowych działa z każdym modelem i nie wymaga konfig
 12. W polu **Primary Keys** (główne słowa kluczowe) wpisz `Eldoria` i naciśnij <kbd>Enter</kbd>.
 13. W polu **Content** (treść) napisz tekst dla AI.
 
-Wpis zapisuje się sam chwilę po zakończeniu pisania, a na ekranie widać napis **Saved automatically**. Od teraz wpis dołącza do promptu za każdym razem, gdy jego słowo kluczowe pasuje. Słowa kluczowe, pozycję i czas działania opisuje przewodnik [Wpisy lorebooka: słowa kluczowe, pozycja i czas działania](entries.md).
+Wpis zapisuje się automatycznie chwilę po zakończeniu pisania, a na ekranie widać napis **Saved automatically**. Od teraz wpis dołącza do promptu za każdym razem, gdy jego słowo kluczowe pasuje. Słowa kluczowe, pozycję i czas działania opisuje przewodnik [Wpisy lorebooka: słowa kluczowe, pozycja i czas działania](entries.md).
 
 Jeśli to nie zadziałało: sprawdź, czy lorebook jest aktywny w czacie (zobacz niżej), czy jego przełącznik **Enabled** (włączony) jest włączony i czy słowo kluczowe pada w kilku ostatnich wiadomościach. Marinara przeszukuje tylko tyle wiadomości, ile wskazuje ustawienie **Scan Depth**.
 
 ## Włączanie lorebooka w czacie
 
-Lorebook zasila AI tylko wtedy, gdy jest aktywny w otwartym czacie. Są trzy sposoby.
+AI dostaje wpisy lorebooka tylko wtedy, gdy lorebook jest aktywny w otwartym czacie. Są trzy sposoby.
 
 | Sposób | Gdzie go ustawić | Aktywny w |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Panel **Semantic search (embeddings)** pod przełącznikami opisuje przewodnik [
 
 ## Obraz lorebooka
 
-Obraz widać w panelu **Lorebooks**, w bibliotece lorebooków i w oknach wyboru lorebooków.
+Obraz pojawia się w panelu **Lorebooks**, w bibliotece lorebooków i w oknach wyboru lorebooków.
 
 1. Otwórz lorebook i zostań na zakładce **Overview**. Pierwsza sekcja to **Image** (obraz).
 2. Kliknij **Upload image** (prześlij obraz) i wybierz plik albo kliknij **Generate with AI** (wygeneruj za pomocą AI), żeby utworzyć okładkę z użyciem połączenia do generowania obrazów. **Generate with AI** jest wyszarzone, dopóki nie skonfigurujesz takiego połączenia.
@@ -121,7 +121,7 @@ Zestaw lorebooków to nazwana grupa lorebooków, których używasz razem, na prz
 
 1. W panelu **Lorebooks** kliknij **New set** (nowy zestaw). Nowy zestaw otwiera się w sekcji **Lorebook Sets** (zestawy lorebooków).
 2. Wpisz nazwę w polu **Set name** (nazwa zestawu).
-3. Kliknij **Choose lorebooks** (wybór lorebooków) i zaznacz lorebooki należące do zestawu. Każda zmiana zapisuje się sama.
+3. Kliknij **Choose lorebooks** (wybór lorebooków) i zaznacz lorebooki należące do zestawu. Każda zmiana zapisuje się automatycznie.
 
 Aby później edytować zestaw, kliknij go w sekcji **Lorebook Sets**. Jego przycisk **Delete set** (usunięcie zestawu) usuwa zestaw, a jego lorebooki zostają w bibliotece. Usunięty lorebook znika ze wszystkich zestawów.
 

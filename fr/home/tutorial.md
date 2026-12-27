@@ -69,7 +69,7 @@ Si la carte affiche **This step is on another screen.** (cette étape est sur un
 | 4 | **Roleplay Mode** | L'onglet de roleplay, intitulé **RP**. |
 | 5 | **Game Mode** | L'onglet de jeu, intitulé **GM**. |
 | 6 | **Floating Windows** | Le bouton **Float Chats** (faire flotter Chats) dans l'en-tête de **Chats**, sur ordinateur. **Chats** et les panneaux des étapes suivantes peuvent s'ouvrir dans leurs propres fenêtres, que tu peux déplacer, redimensionner, ancrer sur un bord de l'écran ou remettre dans la barre latérale. Sur téléphone, la carte indique que cela fonctionne sur ordinateur. |
-| 7 | **Characters** | Le bouton du panneau **Characters**, là où vivent tes personnages. |
+| 7 | **Characters** | Le bouton du panneau **Characters**, là où sont tes personnages. |
 | 8 | **Personas** | Le bouton du panneau **Personas**, où tu définis qui tu es dans un chat. |
 | 9 | **Lorebooks** | Le bouton du panneau **Lorebooks**, qui regroupe des détails supplémentaires sur l'univers et les personnages. |
 | 10 | **Presets** | Le bouton du panneau **Presets**, qui règle la façon dont le prompt est construit. |

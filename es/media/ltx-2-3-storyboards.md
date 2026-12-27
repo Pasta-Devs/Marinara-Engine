@@ -2,7 +2,7 @@
 
 Esta guía conecta un flujo de trabajo local de imagen a video de LTX 2.3 en ComfyUI con los Storyboards (secuencias de viñetas) de Game Mode, para que cada fotograma del storyboard se convierta en un clip de video corto. Es una configuración avanzada para jugadores con una GPU local y ComfyUI, y se basa en los [flujos de trabajo de video de ComfyUI](comfyui.md#comfyui-video-workflows). Algunos jugadores lo llaman Story Mode. En Marinara los controles se llaman **Game Mode** y **Storyboards**.
 
-La configuración se desarrolló con imágenes de primer fotograma de **Krea 2** y el Image Style **Z-Image Turbo Narrative**. Otras cuentas de imagen deberían funcionar si aceptan prompts (instrucciones enviadas a la IA) de escena descriptivos en lenguaje natural. El video de LTX se renderiza localmente en ComfyUI. Que la imagen del primer fotograma sea local o alojada depende de la cuenta de imagen que elijas.
+La configuración se desarrolló con imágenes de primer fotograma de **Krea 2** y el Image Style **Z-Image Turbo Narrative**. Otras cuentas de imagen deberían funcionar si aceptan prompts (instrucciones enviadas a la IA) de escena descriptivos en lenguaje natural. El video de LTX se renderiza localmente en ComfyUI. Que la imagen del primer fotograma se genere localmente o en un servicio alojado depende de la cuenta de imagen que elijas.
 
 La ruta completa tiene estos pasos:
 
@@ -142,10 +142,10 @@ El primer fotograma afecta mucho a la calidad de la animación. Debería mostrar
 | **Storyboard Video Prompt** | **Narration Passthrough** |
 
 - **LTX Simple Image-to-Video** es el planner recomendado. Planea un primer fotograma listo para animar y un prompt de movimiento directo de 4 a 8 frases, con una acción principal, un comportamiento de cámara, un movimiento contenido a su alrededor y audio relevante o un breve diálogo.
-- **LTX Director Storyboard** es una opción avanzada con una dirección más detallada que tiene en cuenta la duración y con reglas de continuidad. Pruébalo cuando la ruta simple sea estable, o cuando un clip más largo necesite más fases conectadas. Ambos usan el mismo contrato `%prompt%`.
+- **LTX Director Storyboard** es una opción avanzada con una dirección más detallada que tiene en cuenta la duración y con reglas de continuidad. Pruébalo cuando la ruta simple sea estable, o cuando un clip más largo necesite más fases conectadas. Ambos envían su prompt a través de `%prompt%` de la misma manera.
 - Con las animaciones activadas, **LTX Simple Image-to-Video** escribe ambas salidas: un `imagePrompt` para Krea y un `narrationBeat` para LTX. **Still Keyframes** solo se usa para los turnos sin videos.
 - **Storyboard First Frame** envía a Krea la escena completa del primer fotograma que el planner escribió en lenguaje natural, sin título de fotograma clave, etiquetas de prompt, notas de apariencia repetidas ni dirección artística de la campaña. Mantén **Use Storyboard Template** en On para que se aplique.
-- **Narration Passthrough** pasa el `narrationBeat` terminado del planner a través del contrato del prompt de video sin otro resumen de la escena.
+- **Narration Passthrough** envía el `narrationBeat` terminado del planner como prompt de video sin añadir otro resumen de la escena.
 
 Cada fotograma clave crea una tarea de imagen de Krea y una tarea de video local de LTX, así que tres fotogramas clave lanzan tres renders de imagen y tres renders de video.
 
@@ -205,7 +205,7 @@ Confirma que `%reference_image_name%` aparece en el flujo de trabajo API guardad
 
 ### El clip se deforma, cambia de personajes o se vuelve caótico
 
-Vuelve a **LTX Simple Image-to-Video**, usa un fotograma clave y prueba un turno con una acción. Una imagen no puede convertirse limpiamente en varios lugares, poses y resultados en un clip corto. Revisa también el primer fotograma: una pose de partida confusa produce una animación más difícil.
+Vuelve a **LTX Simple Image-to-Video**, usa un fotograma clave y prueba un turno con una acción. Un clip corto no puede convertir una imagen en varios lugares, poses y resultados sin distorsión. Revisa también el primer fotograma. Una pose de partida confusa es más difícil de animar.
 
 ### Todas las generaciones se parecen demasiado
 
@@ -237,7 +237,7 @@ Elige el formato del modelo según tu familia de GPU y la memoria que queda desp
 | RTX 50 series (Blackwell) | NVFP4 dev workflow | Necesita un ComfyUI, CUDA y un conjunto de nodos compatibles con NVFP4. |
 | RTX 50, flujo de trabajo destilado existente | FP8 input-scaled | Úsalo hasta que exista un checkpoint destilado NVFP4 oficial. |
 
-El flujo de trabajo probado en RTX 3080 usa `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. Estos sufijos son distintos formatos cuantizados y rutas de ejecución, no presets (ajustes guardados) de calidad que siempre puedas intercambiar. Los flujos de trabajo **Dev** y **distilled** usan supuestos de muestreo distintos, así que no pongas un checkpoint dev en el grafo destilado sin cambiar el flujo de trabajo. Que el checkpoint quepa no garantiza que vaya a caber un video más largo o de mayor resolución.
+El flujo de trabajo probado en RTX 3080 usa `ltx-2.3-22b-distilled-1.1_transformer_only_int8_convrot.safetensors`. Estos sufijos son distintos formatos cuantizados y rutas de ejecución, no presets (ajustes guardados) de calidad que siempre puedas intercambiar. Los flujos de trabajo **Dev** y **distilled** necesitan ajustes de muestreo distintos, así que no pongas un checkpoint dev en el grafo destilado sin cambiar el flujo de trabajo. Aunque el checkpoint quepa en memoria, puede que un video más largo o de mayor resolución no quepa.
 
 El flujo de trabajo oficial para principiantes usa `ltx-2.3-22b-dev-fp8.safetensors`, `ltx-2.3-22b-distilled-lora-384.safetensors`, `gemma_3_12B_it_fp4_mixed.safetensors` y `ltx-2.3-spatial-upscaler-x2-1.1.safetensors`. Los flujos de trabajo personalizados pueden usar otros checkpoints, cuantizaciones, nodos de carga o carpetas. Los nombres de archivo guardados en el flujo de trabajo API deben coincidir exactamente con los archivos que ComfyUI puede ver. Si guardas los modelos en otra carpeta, como `LTX2/`, actualiza los valores de carga y exporta una copia API nueva.
 

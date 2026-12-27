@@ -19,7 +19,7 @@ Si no funcionó: sin el botón, el agente **Combat** no está activo en este cha
 
 ## Iniciar un encuentro
 
-1. Haz clic en **Encounter**. Se abre la caja **Configure Combat Narrative**. Define el estilo de escritura que usa la IA.
+1. Haz clic en **Encounter**. Se abre la caja **Configure Combat Narrative**. En esta caja defines el estilo de escritura que usa la IA.
 2. Elige el estilo para **Combat Narration** (mientras ocurre la pelea) y para **Summary Narration** (el resumen que se escribe en el chat cuando termina). Los dos grupos tienen los mismos cuatro ajustes, que se listan abajo. Los valores predeterminados funcionan, así que puedes hacer clic en **Begin Combat** de inmediato.
 3. Opcional: elige un **Spellbook**. Un spellbook es un lorebook (libro de trasfondo, un conjunto guardado de datos del mundo) que lista los hechizos y habilidades disponibles en la pelea. Déjalo en **None** si no usas ninguno.
 4. Haz clic en **Begin Combat**. Haz clic en **Cancel** para cerrar la caja sin una pelea.
@@ -31,7 +31,7 @@ Ves "Initializing combat encounter..." mientras la IA construye los enemigos, tu
 | Tiempo verbal | **Present Tense** (presente), **Past Tense** (pasado) |
 | Persona | **First Person** (primera persona), **Second Person** (segunda persona), **Third Person** (tercera persona) |
 | Narración | **Omniscient** (omnisciente): lo sabe todo. **Limited** (limitado): sabe lo que sabe un personaje. |
-| Punto de vista | Una caja de texto para indicar a través de los ojos de quién se cuenta la escena. Déjala en blanco para un narrador neutral. |
+| Punto de vista | Una caja de texto para el personaje cuyo punto de vista sigue la narración. Déjala en blanco para un narrador neutral. |
 
 ## Jugar tu turno
 

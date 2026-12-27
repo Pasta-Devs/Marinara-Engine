@@ -60,7 +60,7 @@ Manche Karten lassen sich nicht herunterladen, etwa wenn der Ersteller es nicht 
 
 Tipp in **Search characters** (Charaktere suchen). <kbd>Enter</kbd> musst du nicht drücken. Marinara sucht einen Moment, nachdem du aufhörst zu tippen, und erneut, wenn du das Feld leerst oder einen Filter änderst. Jede Quelle hat ihr eigenes Sortier-Dropdown. Klick auf die Schaltfläche **Refresh** (Aktualisieren, Kreispfeil), um die Suche erneut auszuführen.
 
-Unter den Ergebnissen stehen **Previous** (Zurück) und **Next** (Weiter) mit einer Angabe wie **Page 2**. Kann eine Quelle keine Gesamtzahl liefern, erscheint nur die aktuelle Seite. **PlotLight** liefert nie eine Gesamtzahl, deshalb steht im Kopfbereich **Browsing PlotLight**. Eine PlotLight-Seite kann wenige Karten oder gar keine enthalten und trotzdem weitere Seiten haben. **Next** bleibt aktiv, sodass du weiterblättern kannst.
+Unter den Ergebnissen stehen **Previous** (Zurück) und **Next** (Weiter) mit einer Angabe wie **Page 2**. Kann eine Quelle keine Gesamtzahl liefern, erscheint nur die aktuelle Seite. **PlotLight** liefert nie eine Gesamtzahl, deshalb steht im Kopfbereich **Browsing PlotLight**. Eine PlotLight-Seite kann nur wenige Karten oder gar keine anzeigen und trotzdem noch weitere Seiten danach haben. **Next** bleibt aktiv, sodass du weiterblättern kannst.
 
 ## Nach Tags filtern
 
