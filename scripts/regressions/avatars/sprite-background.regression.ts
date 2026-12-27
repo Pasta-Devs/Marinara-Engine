@@ -619,7 +619,15 @@ for (const [matte, band, accent] of [
       `remove the tint but retain the strand at ${x} on ${matte}: ${[red, green, blue, alpha]}`,
     );
   }
-  for (const x of [10, 11, 13, 29]) assert.deepEqual(pixelAt(data, width, x, 11), pixelAt(pixels, width, x, 11));
+  for (const x of [10, 11, 13, 29]) {
+    for (let y = 8; y < 15; y++) {
+      assert.deepEqual(
+        pixelAt(data, width, x, y),
+        pixelAt(pixels, width, x, y),
+        `keep stripe at ${x},${y} on ${matte}`,
+      );
+    }
+  }
 }
 
 // At the top of a curve the same blend can run along the edge before it turns back into the backdrop.
@@ -632,6 +640,16 @@ const curve = await decodeRaw((await removeUniformSpriteBackgroundPng(await enco
 const crest = pixelAt(curve.data, width, 20, 10);
 assert.ok(Math.min(crest.red, crest.blue) - crest.green <= 8 && crest.alpha > 0 && crest.alpha < 255);
 assert.deepEqual(pixelAt(curve.data, width, 20, 11), pixelAt(curved, width, 20, 11));
+
+// A separate speck of the backdrop across clean ink is not part of this stripe.
+for (let x = 10; x < 30; x++) {
+  if (Math.abs(x - 20) > 3) setPixel(curved, width, x, 10, [88, 164, 166, 255]);
+}
+setPixel(curved, width, 26, 10, [169, 28, 167, 255]);
+const separated = await decodeRaw(
+  (await removeUniformSpriteBackgroundPng(await encodeRaw(curved, width, height))).buffer,
+);
+assert.deepEqual(pixelAt(separated.data, width, 20, 10), pixelAt(curved, width, 20, 10));
 
 // A gray shade can look like a blend of dark ink and white. It must not extend cleanup into the interior.
 const stripedPixels = solidImage(width, height, [255, 255, 255, 255]);

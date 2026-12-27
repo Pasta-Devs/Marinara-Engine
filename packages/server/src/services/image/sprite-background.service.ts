@@ -526,16 +526,11 @@ export async function removeUniformSpriteBackgroundPng(
         const inside = readPixel(sample, data);
         const excess = chromaExcess(inside);
         const radius = Math.max(Math.abs(row - y), Math.abs(col - x));
-        // A curved edge can level off for a few pixels. Look for its transition along the
-        // original boundary as far as we look for ink. A matching color inward still vetoes it.
-        if (
-          matteProximity[sample] === 2 &&
-          excess > 8 &&
-          (radius <= 2 || excess > Math.max(matteChromaDominance / 2, chromaExcess(color) + chromaTolerance)) &&
-          rgbDistance(inside, color) > chromaTolerance
-        )
-          varyingSpill = true;
-        if (matteProximity[sample]! > 2 && radius === 1 && rgbDistance(inside, color) <= chromaTolerance) return false;
+        if (radius <= 2) {
+          const difference = rgbDistance(inside, color);
+          if (matteProximity[sample] === 2 && excess > 8 && difference > chromaTolerance) varyingSpill = true;
+          if (matteProximity[sample]! > 2 && radius === 1 && difference <= chromaTolerance) return false;
+        }
         if (excess > 8) continue;
         hasForeground = true;
         const expected = {
@@ -546,7 +541,23 @@ export async function removeUniformSpriteBackgroundPng(
         if (rgbDistance(color, expected) <= chromaTolerance) matchesInk = true;
       }
     }
-    return matchesInk || (hasForeground && varyingSpill);
+    if (matchesInk) return true;
+    if (!hasForeground) return false;
+    if (varyingSpill) return true;
+    // A curve can flatten along one row or column. Follow only the same unbroken,
+    // tinted outer edge, never a nearby splash across clean ink or a gap.
+    const transition = Math.max(matteChromaDominance / 2, chromaExcess(color) + chromaTolerance);
+    for (const step of [-width, width, -1, 1]) {
+      for (let distance = 1; distance <= 6; distance++) {
+        const sample = pixelIndex + step * distance;
+        if (Math.abs(step) === 1 && Math.floor(sample / width) !== y) break;
+        if (matteProximity[sample] !== 2) break;
+        const excess = chromaExcess(readPixel(sample, data));
+        if (excess <= 8) break;
+        if (excess > transition) return true;
+      }
+    }
+    return false;
   };
 
   const unmixPixel = (offset: number, color: RgbColor, coverage: number) => {
@@ -713,16 +724,29 @@ export async function removeUniformSpriteBackgroundPng(
       const tint = chromaExcess(color);
       if (tint <= 8 || (seed && tint < matteChromaDominance / 2)) return;
       let similar = 0;
+      let continues = false;
       let fades = false;
       forEachNeighbor(index, (neighbor) => {
         if (matteProximity[neighbor]! < 2) return;
         const sample = readPixel(neighbor, data);
-        if (rgbDistance(color, sample) <= chromaTolerance / 2) similar++;
+        const difference = rgbDistance(color, sample);
+        if (difference <= chromaTolerance / 2) {
+          similar++;
+          // The last pixel of a stripe has only one neighbor of its color.
+          const beyond = neighbor + (neighbor - index);
+          if (
+            matteProximity[beyond]! >= 2 &&
+            Math.abs((beyond % width) - (index % width)) <= 2 &&
+            difference + rgbDistance(sample, readPixel(beyond, data)) <= chromaTolerance / 2
+          )
+            continues = true;
+        }
         const excess = chromaExcess(sample);
         if (excess > 8 && excess < tint - chromaTolerance) fades = true;
       });
       // Keep solid fabric and narrow trim, even if a soft edge touches them.
-      if (similar >= 3 || (!fades && similar >= 2 && tint > matteChromaDominance / 4)) return;
+      const stripe = similar === 1 ? continues : similar >= 2 && !fades;
+      if (similar >= 3 || (stripe && tint > matteChromaDominance / 4)) return;
       if (seed && !fades) return;
       fringe[index] = 1;
       queue[end++] = index;
