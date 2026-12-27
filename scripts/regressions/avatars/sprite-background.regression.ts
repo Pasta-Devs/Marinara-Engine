@@ -485,6 +485,20 @@ for (const x of [9, 30]) {
   assert.deepEqual(pixelAt(softOutput.data, width, x, 20), { red: 100, green: 100, blue: 100, alpha: 51 });
 }
 
+// The same muted green continues into the fabric even when its inner shade falls below the spill threshold.
+const mutedPixels = solidImage(width, height, [0, 255, 0, 255]);
+for (let y = 10; y < 30; y++) {
+  for (let x = 12; x < 28; x++) setPixel(mutedPixels, width, x, y, [235, 235, 235, 255]);
+  for (const x of [11, 28]) setPixel(mutedPixels, width, x, y, [90, 98, 95, 255]);
+  for (const x of [10, 29]) setPixel(mutedPixels, width, x, y, [90, 105, 95, 255]);
+}
+const mutedOutput = await decodeRaw(
+  (await removeUniformSpriteBackgroundPng(await encodeRaw(mutedPixels, width, height), 35)).buffer,
+);
+for (const x of [10, 11, 28, 29]) {
+  assert.deepEqual(pixelAt(mutedOutput.data, width, x, 20), pixelAt(mutedPixels, width, x, 20));
+}
+
 // A one-pixel trim can touch the matte directly while the fabric behind it is dark.
 for (const [matte, trim] of [
   [

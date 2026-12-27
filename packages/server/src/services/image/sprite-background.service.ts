@@ -525,9 +525,9 @@ export async function removeUniformSpriteBackgroundPng(
         const inside = readPixel(sample, data);
         const excess = chromaExcess(inside);
         const radius = Math.max(Math.abs(row - y), Math.abs(col - x));
-        if (radius <= 2 && excess > 8) {
+        if (radius <= 2) {
           const difference = rgbDistance(inside, color);
-          if (matteProximity[sample] === 2 && difference > chromaTolerance) varyingSpill = true;
+          if (matteProximity[sample] === 2 && excess > 8 && difference > chromaTolerance) varyingSpill = true;
           if (matteProximity[sample]! > 2 && radius === 1 && difference <= chromaTolerance) return false;
         }
         if (excess > 8) continue;
