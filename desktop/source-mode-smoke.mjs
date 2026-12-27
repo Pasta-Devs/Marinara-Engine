@@ -12,10 +12,8 @@
 // dialogs say, which modules of the app load, which file each server starts from and what the app starts beside it. That
 // a server runs from the copy is also shown by what it answers: a file that the test changes in the copy alone.
 //
-// Nobody sits at the computer to answer the app's question about source mode, so the stub stands in for Electron's
-// message box: it keeps the question open until the test presses one of its buttons (smoke.press). The app itself has no
-// way in for that. Only a program that starts the app under a debugger can put a stub into it, and such a program needs
-// no question. The presses in Settings are the requests its section makes, sent from the page in the app's window.
+// The debugger stub holds Electron's source mode dialog open until smoke.press answers it. The app itself exposes
+// no way to answer for the user. The page in the app's window sends the same requests as Settings.
 //
 // The cases:
 // - an archive with one changed byte in a script that the install would run: nothing is started or kept, the built-in
