@@ -72,10 +72,8 @@ RUN corepack enable && corepack install
 
 # Install production deps only
 # Use cache mount to avoid storing pnpm store in image
-# Strip onnxruntime-web WASM blobs, uses onnxruntime-node (native)
 RUN --mount=type=cache,target=/app/.pnpm-store \
-    pnpm install --frozen-lockfile --prod && \
-    rm -rf /app/node_modules/.pnpm/onnxruntime-web@*
+    pnpm install --frozen-lockfile --prod
 
 # Copy built artifacts from builder
 COPY --from=builder /app/packages/shared/dist packages/shared/dist
