@@ -65,7 +65,7 @@ const PHONE_UPDATES_SECTION: SettingsSectionMeta = {
   label: "App Version",
   description: "Which version this app runs, and a refresh of the app.",
   descriptionKey: "settings.sections.updates.phoneDescription",
-  aliases: ["version", "release", "updates", "refresh app"],
+  aliases: ["version", "release", "updates", "refresh app", "privacy policy"],
 };
 /** In the phone apps: which Engine the app opens, the one on this phone or one on another device. */
 const APP_ENGINE_SECTION: SettingsSectionMeta = {

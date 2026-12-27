@@ -248,6 +248,7 @@ const CONTROLS = [
   strings.scan.label,
   strings.connect,
   strings.hintLink,
+  strings.privacy,
   strings.notices.title,
 ];
 /** Taps a view as a finger does. @param {string} name */
@@ -430,7 +431,7 @@ await part("a fresh install shows one button, and the connect box in its place a
   report.webView = now.webView;
   assert.equal(now.core, false, "nothing starts without a tap");
   assert.equal(interfaceListens(), false);
-  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.notices.title]);
+  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.privacy, strings.notices.title]);
   screenshot("1-start");
 
   await tap(text.connect);
@@ -448,7 +449,7 @@ await part("a fresh install shows one button, and the connect box in its place a
   await waitFor("Back to close the box", async () => (await choices()).view === "start", 10_000);
   assert.equal((await choices()).focus, "start", "the focus is on the start button");
   assert.ok(inFront(), "the app is still in front");
-  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.notices.title]);
+  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.privacy, strings.notices.title]);
   await openBox();
   await waitFor("the keyboard", keyboard, 20_000);
   await tap(strings.back);
@@ -488,7 +489,7 @@ await part("the layout at 360 dp: nothing scrolls", async () => {
     ])) {
       adb("shell", `settings put system user_rotation ${rotation}`);
       await waitFor(name, () => shown().run(`(innerWidth < innerHeight) === ${rotation === 0}`), 20_000);
-      await measure(`1-${name}`, "#title", "#start", "#open-box", "#notices-link");
+      await measure(`1-${name}`, "#title", "#start", "#open-box", "#privacy-link", "#notices-link");
       await openBox();
       await waitFor("the keyboard", keyboard, 20_000);
       await measure(`1-${name}-keyboard`, "#back", "#address", "#scan", "form [type=submit]");
@@ -500,7 +501,16 @@ await part("the layout at 360 dp: nothing scrolls", async () => {
       await measure(`1-${name}-keyboard-error`, "#back", "#address", "#error", "form [type=submit]");
       pressBack();
       await waitFor("the keyboard to go", () => !keyboard(), 20_000);
-      await measure(`1-${name}-error`, "#back", "#address", "#error", "form [type=submit]", "#hint a", "#notices-link");
+      await measure(
+        `1-${name}-error`,
+        "#back",
+        "#address",
+        "#error",
+        "form [type=submit]",
+        "#hint a",
+        "#privacy-link",
+        "#notices-link",
+      );
       pressBack();
       await waitFor("the box to close", async () => (await choices()).view === "start", 10_000);
       await shown().run(`document.getElementById("address").value = "", true`);

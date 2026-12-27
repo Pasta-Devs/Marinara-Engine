@@ -100,6 +100,8 @@ export const strings = {
     webview:
       "This phone's Android System WebView is too old for the app. Update it in Google Play, then open the app again.",
   },
+  /** The link at the foot that both stores ask for. The client's Settings has it too (settings.updates.privacyPolicy). */
+  privacy: "Privacy policy",
   /** The licences of other people's code in the app (notices.mjs). The file itself stays as its authors wrote it. */
   notices: {
     title: "Third-party notices",
@@ -110,6 +112,7 @@ export const strings = {
 
 /** REMOTE_ACCESS.md explains the Engine's login and IP allowlist. */
 export const helpUrl = "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/REMOTE_ACCESS.md";
+export const privacyUrl = "https://marinaraengine.net/privacy-policy/";
 
 /**
  * Fills {name} placeholders.
