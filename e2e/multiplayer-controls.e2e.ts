@@ -573,6 +573,7 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
   let tlsAvailable = false;
   let reviewGm = false;
   let gmReads = 0;
+  let deletedReads = 0;
   const starts: string[] = [];
   const npcReads: string[] = [];
   await page.route("**/api/**", (route) => {
@@ -587,7 +588,7 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
           id: "shared_chat_123",
           name: "Moonlit Harbor",
           mode: tlsAvailable ? "game" : "roleplay",
-          characterIds: [],
+          characterIds: reviewGm ? ["deleted"] : [],
           metadata: {
             multiplayerSetup: true,
             multiplayerSetupComplete: true,
@@ -603,6 +604,10 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
           },
         },
       });
+    if (path === "/api/characters/deleted") {
+      deletedReads++;
+      return route.fulfill({ status: 404, json: { error: "Character not found" } });
+    }
     if (path === "/api/characters/gm") {
       if (++gmReads === 1) return route.fulfill({ status: 503, json: { error: "Card unavailable" } });
       return route.fulfill({ json: { id: "gm", data: { name: "Harbor Master", description: "Knows the harbor." } } });
@@ -643,6 +648,8 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
   await page.getByRole("button", { name: "Retry loading character details" }).click();
   await page.locator("summary", { hasText: "Harbor Master" }).click();
   await expect(page.getByText("Knows the harbor.")).toBeVisible();
+  await expect(page.getByText("Character unavailable · AI", { exact: true })).toBeVisible();
+  expect(deletedReads).toBe(1);
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(npcReads).toEqual([]);
   expect(gmReads).toBe(2);

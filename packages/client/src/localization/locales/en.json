@@ -7816,6 +7816,7 @@
   "multiplayer.host.awayWaiting": "{{name}} is offline, and this round waits for them. Record a pass to go on without them, or remove them from the room.",
   "multiplayer.host.blankSheets": "No sheet has been built yet for {{names}}, so they would fight from the ruleset's blank defaults. Build their sheets on the Game screen before a fight.",
   "multiplayer.host.certificateHelp": "Choose a hostname your players can reach. Get an HTTPS certificate for that name from an authority their Engines trust.",
+  "multiplayer.host.characterUnavailable": "Character unavailable",
   "multiplayer.host.configureHelp": "Pause the session to change these controls. Game responses always wait for every required player action.",
   "multiplayer.host.consent": "I reviewed the shared setup and understand that admitted players will receive its shared content.",
   "multiplayer.host.copied": "Copied",

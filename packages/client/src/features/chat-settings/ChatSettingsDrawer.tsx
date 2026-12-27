@@ -86,6 +86,7 @@ import {
   canBuildPersona,
   getRelevantCardVariables,
   hasOnboardingContent,
+  personaViewOfCard,
   readCardOnboarding,
   DEFAULT_GAME_DICE_POOL_AGE_TURNS as DEFAULT_DICE_POOL_AGE_TURNS,
   DEFAULT_GAME_DICE_POOL_WINDOW as DEFAULT_DICE_POOL_WINDOW,
@@ -417,14 +418,13 @@ export function ChatSettingsDrawer({
         : null,
     [chat.connectionId, connections, gameContextMessagesQuery.data, isGame, showContextUsage, sidecarMaxContext],
   );
-  const { data: allPersonas } = usePersonas();
+  const { data: allPersonas, isError: personasFailed } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   // The player card from either library (#10015). Only a player in Personas reads as a persona with this chat's
   // field alternatives: a card moved to Characters must not come back into the Personas list.
   const playerId = chatPlayerCardId(chat);
   const personaPlayerId = playerId && allPersonas?.some((persona) => persona.id === playerId) ? playerId : null;
   const { data: chatPersona } = usePersona(personaPlayerId, { inChat: true });
-  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
 
   const chatCharIds: string[] = useMemo(
     () => getChatCharacterIds({ characterIds: chat.characterIds }),
@@ -432,9 +432,18 @@ export function ChatSettingsDrawer({
   );
 
   const detailIds = [...chatCharIds];
-  if (playerId && allPersonas && !personaPlayerId) detailIds.push(playerId);
+  if (playerId && !personaPlayerId && (allPersonas || personasFailed)) detailIds.push(playerId);
   if (isGame) detailIds.push(...gameCardIds(metadata));
   const { data: chatCards, failed: failedCards } = useCardDetails(detailIds, open);
+  const fallbackPlayer = personasFailed && !allPersonas ? chatCards.find((card) => card.id === playerId) : undefined;
+  const personas = useMemo(
+    () =>
+      withChatPersona(
+        allPersonas,
+        fallbackPlayer?.library === "persona" ? personaViewOfCard(fallbackPlayer) : chatPersona,
+      ),
+    [allPersonas, chatPersona, fallbackPlayer],
+  );
   const allCharacters = useMemo(
     () => mergeCardsById<{ id: string; data: unknown }>(chatCards, libraryCharacters ?? []),
     [libraryCharacters, chatCards],

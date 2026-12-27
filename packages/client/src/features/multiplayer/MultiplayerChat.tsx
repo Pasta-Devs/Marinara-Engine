@@ -708,8 +708,9 @@ function MultiplayerHostReview({
   const selectedIds = [...chat.characterIds, ...(setup?.partyCharacterIds ?? []), ...(gmId ? [gmId] : [])].filter(
     (id) => typeof id === "string" && id.length > 0,
   );
-  const { data: characters, isLoading, failed, retryFailed } = useCardDetails(selectedIds);
-  const cardsReady = !isLoading && failed.length === 0;
+  const { data: characters, isLoading, failed } = useCardDetails(selectedIds);
+  const retryable = failed.filter((card) => !card.missing);
+  const cardsReady = !isLoading && retryable.length === 0;
   const [publicOrigin, setPublicOrigin] = useState("");
   const validOrigin = multiplayerHostBodySchema.shape.publicOrigin.safeParse(publicOrigin).success;
   const invalidOrigin = !!publicOrigin && !validOrigin;
@@ -739,7 +740,17 @@ function MultiplayerHostReview({
         <p className="text-xs leading-relaxed">{t("multiplayer.host.disclosure")}</p>
         <div className="space-y-2">
           <h2 className="text-sm font-semibold">{t("multiplayer.host.selectedCharacters")}</h2>
-          {failed.length > 0 && <CardDetailsError onRetry={retryFailed} />}
+          {retryable.length > 0 && (
+            <CardDetailsError onRetry={() => retryable.forEach((card) => void card.refetch())} />
+          )}
+          {failed.map(({ id, missing }) =>
+            missing ? (
+              <p key={id} className="text-xs text-[var(--muted-foreground)]">
+                {t("multiplayer.host.characterUnavailable")} ·{" "}
+                {t(id === gmId ? "multiplayer.guest.gm" : "multiplayer.guest.ai")}
+              </p>
+            ) : null,
+          )}
           {characters.map((character) => {
             const data = parseCharacterDisplayData(character);
             return (
@@ -753,7 +764,7 @@ function MultiplayerHostReview({
               </details>
             );
           })}
-          {cardsReady && characters.length === 0 && (
+          {cardsReady && failed.length === 0 && characters.length === 0 && (
             <p className="text-xs text-[var(--muted-foreground)]">
               {t(chat.mode === "game" ? "multiplayer.host.standaloneGm" : "multiplayer.host.noCharacters")}
             </p>
