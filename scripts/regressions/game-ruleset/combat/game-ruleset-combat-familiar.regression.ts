@@ -200,7 +200,7 @@ assert.ok(of(found.events, "condition").some((one) => one.condition === "bonded"
     none.state.combatants.some((one) => one.calledBy === "hero"),
     false,
   );
-  assert.match(none.skipped.join(" "), /one of several ways \(Owl ×1, celestial, .*\) and none was named/);
+  assert.match(none.skipped.join(" "), /can be done several ways \(Owl ×1, celestial, .*\) and none was chosen/);
   const wrong = rulesetStandingAtStart(definition, fight(), [
     { casterId: "hero", entry: "Find Familiar", mode: "call-toad" },
   ]);
