@@ -5,11 +5,11 @@ const POWERS_OF_TEN = Array.from({ length: 23 }, (_, exponent) => Number(`1e${ex
  * The number with the fewest digits that rounds to the 32-bit float `value`: 0.05 for 0.05000000074505806. It starts
  * at six digits, since a 32-bit float keeps any number of up to six. Nine are always enough; eight are not.
  */
-function shortestFloat32(value: number): number {
+export function shortestFloat32(value: number): number {
   const size = Math.abs(value);
   // Outside this range the scaling below is not exact. No embedding model gives such numbers.
   if (!(size >= 1e-13 && size < 1e5)) return Number(value.toPrecision(9));
-  let decimals = 0;
+  let decimals = size < 1 ? 6 : 0;
   while (size * POWERS_OF_TEN[decimals]! < 1e5) decimals += 1;
   // Number(value.toPrecision(digits)) would do as well, but takes three times as long.
   for (; ; decimals += 1) {

@@ -44,6 +44,7 @@ import {
   prepareInsertRow,
   projectRow,
   registerFileTableMetadata,
+  residentValue,
   resolveValue,
   SET_NULL_RELATIONS,
   SHARDED_TABLE_SET,
@@ -351,7 +352,9 @@ const SAVE_DEBOUNCE_MS = 750;
  *
  * Membership rule: exactly the chatId-keyed tables (targetChatId for the two
  * cross-chat inbox tables) plus message_swipes, whose shard resolves through
- * the parent-message index. Everything else — including tables sharded by
+ * the parent-message index. chat_summary_entries has a chatId too but stays
+ * resident, so that reading every chat's summaries loads no chat's messages.
+ * Everything else — including tables sharded by
  * characterId/lorebookId/presetId/storyboardId and every table with a unique
  * key beyond its primary key — stays fully resident so cross-shard uniqueness
  * and non-chat cascades keep today's behavior.
@@ -366,6 +369,7 @@ export const LAZY_UNIT_TABLES: ReadonlySet<string> = isEagerStorageEnabled()
       "message_swipes",
       "memory_chunks",
       "advanced_memory_records",
+      "chat_summary_embeddings",
       "agent_runs",
       "agent_memory",
       "chat_images",
@@ -1035,7 +1039,7 @@ export abstract class FileTableStore {
                 const candidate = cloneRow(existing);
                 for (const [key, value] of Object.entries(onConflict.set)) {
                   const column = meta.byKey.get(key) ?? meta.byDbName.get(key);
-                  candidate[column?.key ?? key] = resolveValue(value, ctx);
+                  candidate[column?.key ?? key] = residentValue(meta, column?.key ?? key, resolveValue(value, ctx));
                 }
                 assertUniqueRow(meta, nextRows, candidate, duplicateIndex);
                 // Conflict updates can move a row's shard key (profile import
@@ -1120,7 +1124,7 @@ export abstract class FileTableStore {
               const candidate = cloneRow(row);
               for (const [key, value] of Object.entries(rowPatch)) {
                 const column = meta.byKey.get(key) ?? meta.byDbName.get(key);
-                candidate[column?.key ?? key] = resolveValue(value, ctx);
+                candidate[column?.key ?? key] = residentValue(meta, column?.key ?? key, resolveValue(value, ctx));
               }
               changedIndexes.push(index);
               return candidate;

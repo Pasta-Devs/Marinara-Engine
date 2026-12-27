@@ -11,6 +11,7 @@ import { shortVector } from "../utils/short-vector.js";
 import { localEmbed } from "../platform/local-models/local-embedder.js";
 import { isEmbeddingVector } from "./llm/embedding-vector.js";
 import { logger } from "../lib/logger.js";
+import type { PackedVector } from "../utils/packed-vector.js";
 import { parseRoleplayUserCommands } from "./generation/roleplay-commands.js";
 import { isLiteBuild } from "../config/runtime-config.js";
 const isLite = isLiteBuild();
@@ -95,13 +96,13 @@ function cosineSimilarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
   return denom === 0 ? 0 : dot / denom;
 }
 
-function parseStoredEmbedding(value: string | Float64Array | null): number[] | Float64Array | null {
+function parseStoredEmbedding(value: string | PackedVector | null): number[] | PackedVector | null {
   if (!value) return null;
-  // The store holds memory_chunks embeddings as packed Float64Arrays (#5592); projected selects hand the vector back directly, so recall skips
+  // The store holds memory_chunks embeddings as packed vectors (#5592); projected selects hand the vector back directly, so recall skips
   // the per-chunk JSON.parse entirely. The string branch remains for values
   // the store declined to pack (non-canonical text) and for callers that pass
   // freshly serialized embeddings.
-  if (value instanceof Float64Array) return value;
+  if (typeof value !== "string") return value;
   try {
     const parsed = JSON.parse(value);
     return Array.isArray(parsed) && parsed.every((item) => typeof item === "number" && Number.isFinite(item))

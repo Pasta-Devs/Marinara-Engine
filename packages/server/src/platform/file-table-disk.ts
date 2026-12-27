@@ -19,6 +19,7 @@ import {
 } from "../db/persona-library-migration.js";
 import { assertFreeSpaceForMigration } from "../db/migration-free-space.js";
 import { isRecord } from "../utils/large-json.js";
+import { isPackedVector } from "../utils/packed-vector.js";
 import {
   atomicWriteFile,
   corruptionTimestamp,
@@ -203,7 +204,7 @@ async function serializeTableRowsYielding(
     let row = rows[index]!;
     if (vectorColumns) {
       for (const key of vectorColumns) {
-        if (row[key] instanceof Float64Array) {
+        if (isPackedVector(row[key])) {
           row = unpackVectorColumns(table, { ...row });
           break;
         }
