@@ -8304,6 +8304,8 @@ test("Roleplay side panels synchronize their slide with the desktop shell resize
     await expect(slot).toHaveAttribute("data-sidebar-side", "right");
     await expect(panel).toHaveClass(/mari-shell-panel-enter-right/);
     await settle();
+    // A permanent transform hint disables ClearType in Chromium on Windows (#11778).
+    await expect(panel).toHaveCSS("will-change", "auto");
     expect((await slot.boundingBox())?.width ?? 0).toBeGreaterThan(0);
     const centerWidthWithRightPanel = (await centerContent.boundingBox())?.width ?? 0;
     await page.getByRole("button", { name: "Close panel" }).click();

@@ -1573,7 +1573,7 @@ export function AppShell({
         data-tracker-size-profile={trackerPanelSizeProfile}
         aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
         className={cn(
-          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)] transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)] transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] md:block",
           trackerPanelShowsScene && "backdrop-blur-2xl",
           side === "left" ? "rounded-r-xl" : "rounded-l-xl",
         )}
