@@ -100,12 +100,15 @@ export const GUIDES_NOT_ON_IPHONE = ["android-app", "android-termux", "ios-pwa"]
   (name) => `docs/installation/${name}.md`,
 );
 
-/** The Markdown `text` of the shipped file at `path`, with its links to those guides going to GitHub, as of `commit`. */
+/**
+ * The Markdown `text` of the shipped file at `path`, with its links to those guides going to GitHub, as of `commit`.
+ * Without one, as in an exported source tree, they go to `staging`, which always has all of them.
+ */
 function linkGuidesOnGitHub(text, path, commit) {
   return text.replace(/(?<=\]\()[^()\s#]+\.md(?=[#)])/gu, (target) => {
     const guide = posix.join(posix.dirname(path), target);
     if (!GUIDES_NOT_ON_IPHONE.includes(guide)) return target;
-    return `https://github.com/Pasta-Devs/Marinara-Engine/blob/${commit ?? "main"}/${guide}`;
+    return `https://github.com/Pasta-Devs/Marinara-Engine/blob/${commit ?? "staging"}/${guide}`;
   });
 }
 
