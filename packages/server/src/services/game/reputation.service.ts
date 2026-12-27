@@ -146,6 +146,12 @@ function readsAsName(value: string): boolean {
   );
 }
 
+/** Two normalized names where one holds the other as whole words, three letters or more. */
+function namesShareWords(left: string, right: string): boolean {
+  const holds = (outer: string, inner: string) => inner.length >= 3 && ` ${outer} `.includes(` ${inner} `);
+  return !!left && !!right && (left === right || holds(left, right) || holds(right, left));
+}
+
 /** The one tracked NPC a name means: exactly, else the only one whose name holds it as whole words ("Bram" is
  *  "Elder Bram", "Гилберт" is "Старый Гилберт", and "Sam" is never "Samantha"). */
 function findNpcByName(npcs: Iterable<GameNpc>, requested: string): GameNpc | "ambiguous" | undefined {
@@ -154,11 +160,7 @@ function findNpcByName(npcs: Iterable<GameNpc>, requested: string): GameNpc | "a
   const all = [...npcs];
   const exact = all.find((npc) => normalizeCharacterLookupName(npc.name ?? "") === wanted);
   if (exact) return exact;
-  const holds = (outer: string, inner: string) => inner.length >= 3 && ` ${outer} `.includes(` ${inner} `);
-  const partial = all.filter((npc) => {
-    const name = normalizeCharacterLookupName(npc.name ?? "");
-    return !!name && (holds(name, wanted) || holds(wanted, name));
-  });
+  const partial = all.filter((npc) => namesShareWords(normalizeCharacterLookupName(npc.name ?? ""), wanted));
   return partial.length > 1 ? "ambiguous" : partial[0];
 }
 
@@ -214,13 +216,16 @@ export function processReputationActions(
         skipped.push({ npc: name, action, reason: "not-a-name" });
         continue;
       }
-      if (excluded.has(normalizeCharacterLookupName(name))) {
+      const key = normalizeCharacterLookupName(name);
+      if ([...excluded].some((partyName) => namesShareWords(partyName, key))) {
         skipped.push({ npc: name, action, reason: "party" });
         continue;
       }
-      const slug = normalizeCharacterLookupName(name).replace(/ /g, "-");
+      const slug = key.replace(/ /g, "-");
+      let id = slug;
+      for (let n = 2; npcMap.has(id); n++) id = `${slug}-${n}`;
       npc = {
-        id: npcMap.has(slug) ? `${slug}-${npcMap.size}` : slug,
+        id,
         name,
         emoji: "👤",
         description: "",

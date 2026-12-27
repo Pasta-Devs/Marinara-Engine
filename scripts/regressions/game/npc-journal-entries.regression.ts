@@ -333,6 +333,25 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   assert.equal(twoBrams.npcs.length, 2);
   assert.ok(twoBrams.npcs.every((npc) => npc.reputation === 0));
   assert.equal(twoBrams.skipped[0]?.reason, "ambiguous");
+  // A short form of a party member's name adds no NPC either.
+  const partyShort = processReputationActions([], [{ npcId: "Bram", action: "helped" }], {
+    excludedNames: ["Elder Bram"],
+  });
+  assert.equal(partyShort.npcs.length, 0);
+  assert.equal(partyShort.skipped[0]?.reason, "party");
+
+  // A new NPC whose name's id is taken gets a free one, never an existing NPC's.
+  const taken = processReputationActions(
+    [
+      { ...bram, id: "thorne", name: "Gatekeeper", reputation: 7, notes: ["kept"] },
+      { ...bram, id: "thorne-2", name: "Watchman", reputation: 9, notes: ["kept"] },
+    ],
+    [{ npcId: "Thorne", action: "helped" }],
+  );
+  assert.equal(taken.npcs.length, 3);
+  assert.equal(taken.npcs.find((npc) => npc.id === "thorne-2")?.reputation, 9);
+  assert.equal(taken.npcs.find((npc) => npc.name === "Thorne")?.id, "thorne-3");
+
   // "Sam" is never "Samantha".
   const sam = processReputationActions(
     [{ ...bram, id: "samantha", name: "Samantha" }],
