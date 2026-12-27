@@ -8304,8 +8304,9 @@ test("Roleplay side panels synchronize their slide with the desktop shell resize
     await expect(slot).toHaveAttribute("data-sidebar-side", "right");
     await expect(panel).toHaveClass(/mari-shell-panel-enter-right/);
     await settle();
-    // A permanent transform hint disables ClearType in Chromium on Windows (#11778).
+    // A resting transform or promotion hint can disable ClearType on Windows (#11778).
     await expect(panel).toHaveCSS("will-change", "auto");
+    await expect(panel).toHaveCSS("transform", "none");
     expect((await slot.boundingBox())?.width ?? 0).toBeGreaterThan(0);
     const centerWidthWithRightPanel = (await centerContent.boundingBox())?.width ?? 0;
     await page.getByRole("button", { name: "Close panel" }).click();
@@ -8337,6 +8338,7 @@ test("Roleplay side panels synchronize their slide with the desktop shell resize
     await expect(slot).not.toHaveCSS("width", "0px");
     await expect(panel).toHaveClass(/mari-shell-panel-enter-left/);
     await settle();
+    await expect(panel).toHaveCSS("transform", "none");
     const leftSlotBox = (await slot.boundingBox())!;
     const centerBoxWithLeftChats = (await centerContent.boundingBox())!;
     expect(leftSlotBox.width).toBeGreaterThan(0);
