@@ -320,6 +320,10 @@ test.beforeAll(async ({ browser }, testInfo) => {
   if (tracesInterface(testInfo)) await uiContext.tracing.start({ snapshots: true });
   core = await coreContext.newPage();
   ui = await uiContext.newPage();
+  // A random Mini Mari visit can cover "Put them back" and stay open under the pointer (#11839).
+  await ui.addInitScript(() => {
+    if (window === window.top) sessionStorage.setItem("marinara:chibi-professor-mari-toast-seen", "true");
+  });
   watch(core, "core", () => bed.coreUrl);
   watch(ui, "interface", () => bed.interfaceUrl);
   const bundle = readFileSync(CORE_BUNDLE);
