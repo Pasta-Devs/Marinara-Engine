@@ -1159,8 +1159,7 @@ function applyDamage(
   if (type && standing.length > 0) igniteZones(ctx, [type], standing);
   let dealt = Math.max(0, Math.floor(input.amount));
   let adjust: "none" | "resist" | "vulnerable" | "immune" = "none";
-  // The condition that halved it, where its own hide did not (Uncanny
-  // Dodge read as plain "Resisted").
+  // The condition that halved it, where its own hide did not (Uncanny Dodge).
   let resistedBy: string | undefined;
   // A creature's own hide, and what the target's items keep off.
   const hide = type ? rulesetCombatHide(ctx.definition, target, ctx.state) : undefined;
@@ -1958,19 +1957,15 @@ function splitOnHarm(ctx: RulesetCombatContext, target: RulesetCombatant, kinds:
 /**
  * What a landing blow does to the sheet's health, whichever shape it takes.
  *
- * A POOL loses the points, temporary buffer first, exactly as it always has.
+ * A POOL loses the points, temporary buffer first.
  *
- * A WOUND TRACK is marked by the rule its ruleset declared in `combat.damageKinds.marks`, because
- * the two honest answers are opposite ones. Where a damage roll counts health levels, a blow for
- * three ticks three boxes (`per-point`), which is how the tracked systems are played and the whole
- * reason soaking a blow down matters. Where a blow simply lands or does not, it ticks one box
- * however hard it hit (`per-blow`). Either way the rolled amount still decides whether the blow
- * lands AT ALL, so a miss and a blow softened to nothing mark nothing. Which KIND it marks is the
- * same block's own answer, never a guess.
+ * A WOUND TRACK is marked by the rule its ruleset declared in `combat.damageKinds.marks`: a blow
+ * for three ticks three boxes (`per-point`), or one box however hard it hit (`per-blow`). Either
+ * way a miss, or a blow softened to nothing, marks nothing. Which KIND it marks is the same block's
+ * own answer.
  *
- * Resistances, vulnerabilities and immunities are not in the picture here: they are read off the
- * block before this is reached (see `applyDamage`), so a creature whose entry carries both a sheet
- * and a hide has the blow softened first and marked after, and one it is immune to marks nothing.
+ * Resistances, vulnerabilities and immunities are read off the block before this is reached (see
+ * `applyDamage`).
  */
 function writeHealthLoss(
   ctx: RulesetCombatContext,
@@ -3118,8 +3113,7 @@ function addDeathFailures(ctx: RulesetCombatContext, target: RulesetCombatant, a
   endZones(ctx, target);
   unconjureAll(ctx, target);
   target.dying = false;
-  // A roll that kills is said with its roll ("does not get up again"
-  // at 2 passed and 1 failed, the roll that failed twice never shown).
+  // A roll that kills is said with its roll.
   if (harmed)
     ctx.events.push({
       type: "dying",
@@ -3401,7 +3395,7 @@ function throwSave(
     spendConditions(ctx, combatant, "own-save");
     return false;
   }
-  // Cover helps the saves the ruleset names, said before the roll it changes (combat C6a-2).
+  // Cover helps the saves the ruleset names, said before the roll it changes.
   const cover =
     from && ctx.combat.cover?.saves?.includes(save)
       ? rulesetCoverBonus(ctx.combat, ctx.state, combatant, from, "save", undefined, source?.id)
@@ -9346,8 +9340,7 @@ function applyChoice(
     actor.actions.find((entry) => entry.id === option.id),
   );
   const namedIn = actor.actions.find((entry) => entry.id === option.id);
-  // A damage type left unnamed (1.753) is the first one offered, as it is set up before a fight: a
-  // cast refused for it struck nobody (Ruleset 0.431: Spirit Guardians cast with no type named).
+  // A damage type left unnamed (1.753) is the first one offered, as it is set up before a fight.
   const modeId =
     choice.mode ??
     keptMode ??
@@ -9886,9 +9879,8 @@ function applyChoice(
   // what the option said rather than the budget it would otherwise have named.
   const striking = working.actions.find((entry) => entry.id === option.id);
   const inHand = working.strikesLeft ?? 0;
-  // A spend that buys ONE strike is the spend every fight has always made, so it puts nothing in
-  // hand and says nothing: a ruleset whose list declares one strike a spend reads as it always did.
-  // An attack a condition's grant paid for is one strike, and puts none in hand.
+  // A spend that buys ONE strike puts nothing in hand and says nothing. An attack a condition's
+  // grant paid for is one strike, and puts none in hand.
   if (striking && !striking.sequence && rulesetIsAttack(striking)) countAttack(ctx, working, striking);
   // The attack action, taken with a weapon's own budget or a strike it already bought (1.242): what
   // a grant or an entry that comes only after it reads.
@@ -10988,7 +10980,7 @@ function resolveContest(
   target: RulesetCombatant,
 ): RulesetCombatant | undefined {
   // Each side thrown as its own conditions say: twice with one kept, and whatever they add rolled
-  // after the dice. A side nothing leans or adds to is written exactly as it always was. In a pool
+  // after the dice. In a pool
   // fight each side throws its check as a pool and the one with more net successes wins.
   const thrown = (who: RulesetCombatant, check: string, modifier: number) => throwCheck(ctx, who, check, modifier);
   const picked = rulesetContestCheck(actor, contest, "attacker");
@@ -11026,7 +11018,7 @@ function resolveContest(
   const escapeDc = ownDc ?? rulesetEscapeDc(actor, contest, target);
   // Read off the fight's four results (1.862), by the margin over that number and the kept die's
   // natural, where the contest is rolled against the target's own DC or says what a critical does. One
-  // that says neither is won or lost as before.
+  // that says neither is won or lost.
   const outcomes = ctx.definition.resolution.outcomes;
   const bands =
     ctx.combat.attackRoll?.outcomes === "resolution" &&
@@ -12052,7 +12044,7 @@ export function liftRulesetFightEffects(
     const dazed = combatant.dazed;
     delete combatant.dazed;
     if (dazed?.condition) lift(combatant, dazed.condition, "expired");
-    // Squeezed between the board's walls (1.681): out of the fight there are none (a party member left the fight still Squeezing).
+    // Squeezed between the board's walls (1.681): out of the fight there are none.
     if (combatant.squeezedFrom !== undefined) {
       combatant.span = combatant.squeezedFrom;
       delete combatant.squeezedFrom;
@@ -12152,9 +12144,8 @@ function endsWithFight(definition: RulesetDefinition, entry: RulesetTrackedCondi
   );
 }
 
-/** A shape of their own they are still in, kept on their sheet as the fight ends (1.801), so it does
- *  not run out with it (the card said Wild Shape ran out, the sheet that they were
- *  still a wolf). */
+/** A shape of their own they are still in, kept on their sheet as the fight ends (1.801), so it
+ *  does not run out with it. */
 function keptPastFight(combatant: RulesetCombatant, entry: RulesetTrackedCondition): boolean {
   return (
     !!combatant.sheet &&
@@ -12175,9 +12166,9 @@ function pointsPastFight(definition: RulesetDefinition, combatant: RulesetCombat
   return rulesetConditionPoints(definition, combatant, condition);
 }
 
-/** The conditions somebody holds once the fight is over: none `liftRulesetFightEffects` takes off as
- *  it ends, a clock's, a use's, a concentration's, an aura's (Blessed still
- *  listed on the party once the fight was over), unless what they wear keeps it on them too. */
+/** The conditions somebody holds once the fight is over: none `liftRulesetFightEffects` takes off
+ *  as it ends, a clock's, a use's, a concentration's, an aura's, unless what they wear keeps it on
+ *  them too. */
 function rulesetConditionsPastFight(definition: RulesetDefinition, combatant: RulesetCombatant): string[] {
   const ending = new Set(
     combatant.tracked
@@ -13470,8 +13461,7 @@ function callCreatures(
       }
     }
   }
-  // Those that did not come are said, and why (7 of 8 Draft Horses
-  // came, the eighth with no word, the open room left on the board out of its caller's sight).
+  // Those that did not come are said, and why.
   const wanted = Math.min(Math.max(0, Math.floor(count)), RULESET_CALL_MAX);
   const short =
     wanted > ids.length
@@ -13863,9 +13853,9 @@ function standingCell(
   const foe = foes[0] ? rulesetPositionOf(foes[0]) : undefined;
   const between = foe ? { x: Math.round((own.x + foe.x) / 2), y: Math.round((own.y + foe.y) / 2) } : own;
   const base = at === "self" ? own : between;
-  // An area put down where they stand that works on whoever is in it, not only their foes (an Entangle set up "at self" held the whole party and nobody else): over their foes
-  // instead, wherever it catches the fewest of their own side and then the most foes. One put down
-  // between them that catches no foe is moved onto them too (laptop: a cell short of the wolves).
+  // An area put down where they stand that works on whoever is in it, not only their foes: over their foes instead,
+  // wherever it catches the fewest of their own side and then the most foes. One put down between them that catches no
+  // foe is moved onto them too.
   if (
     !action?.area ||
     action.zone?.anchor === "caster" ||
@@ -13957,7 +13947,7 @@ function standingAtStart(
       (!!action.itemUse && action.label.trim().toLowerCase().endsWith(`: ${name.trim().toLowerCase()}`));
     // A row of theirs by that name that stands for the same entry as another (Pact of the Chain's
     // "Find Familiar" beside its "Find Familiar (Pact of the Chain)", the one a fight reads): any
-    // name of those rows (the owl kept on the sheet never came).
+    // name of those rows.
     const rows = Object.values(caster.sheet?.build.lists ?? {}).flatMap((list) =>
       Array.isArray(list) ? (list as Array<Record<string, unknown>>) : [],
     );
@@ -13984,8 +13974,8 @@ function standingAtStart(
       // Any other entry of theirs (1.465), done as the fight starts.
       caster.actions.find((entry) => named(entry, one.entry)) ??
       caster.actions.find((entry) => aliases.some((alias) => named(entry, alias))) ??
-      // What their sheet keeps, through any entry of theirs that calls it or takes its form (a warlock's plain Find Familiar row, never prepared, beside the Pact's own
-      // that the fight reads, and the owl it kept never came).
+      // What their sheet keeps, through any entry of theirs that calls it or takes its form (a warlock's plain Find
+      // Familiar row, beside the Pact's own that the fight reads).
       (one.kept !== undefined && one.mode
         ? caster.actions.find((entry) =>
             entry.modes?.some((mode) =>
@@ -14797,17 +14787,15 @@ function resolveMove(
 }
 
 /**
- * A walk, from wherever it left off. Every step is checked for whose reach it leaves, and the first
- * step that leaves somebody's HOLDS THE WALK OPEN: the fight stops where it stands, the window
- * names everybody that step provoked, and the rest of the path waits in the window until they have
- * all answered. `walkOn` is then called again with what the window kept.
+ * A walk, from wherever it left off. The first step that leaves somebody's reach HOLDS THE WALK
+ * OPEN: the window names everybody that step provoked, and the rest of the path waits in it until
+ * they have all answered. `walkOn` is then called again with what the window kept.
  *
  * One chance each for the whole walk, struck or passed, however many times the path leaves the same
- * reach: that is what the menu promised when it listed whom this walk provokes, and a budget of two
- * is two walks, not two strikes at one passer-by.
+ * reach: that is what the menu promised.
  *
- * The walk's own event comes last and carries the cells that were really crossed rather than the
- * ones that were meant to be, so a walk cut short by a blow says where it really ended.
+ * The walk's own event comes last and carries the cells that were really crossed, so a walk cut
+ * short by a blow says where it really ended.
  */
 function walkOn(ctx: RulesetCombatContext, actor: RulesetCombatant, resume: RulesetWalkResume): void {
   const opportunity = ctx.combat.opportunity;
@@ -15059,9 +15047,8 @@ function walkOn(ctx: RulesetCombatContext, actor: RulesetCombatant, resume: Rule
     if (legendary.kept.modeLeft === undefined) delete actor.modeLeft;
     else actor.modeLeft = legendary.kept.modeLeft;
   }
-  // Slain before its first step (an opportunity attack as it set off): no walk of nothing to tell
-  // (a zombie slain by Pip's rapier "moved" from its square to its square). One
-  // only knocked down is still told it stopped where it was struck.
+  // Slain before its first step (an opportunity attack as it set off): no walk of nothing to tell.
+  // One only knocked down is still told it stopped where it was struck.
   if (walked.length > 0 || !actor.defeated)
     ctx.events.push({
       type: "move",
@@ -15111,13 +15098,13 @@ function walkOn(ctx: RulesetCombatContext, actor: RulesetCombatant, resume: Rule
 /**
  * The window a moment opens, for everybody who holds something that waits for exactly it.
  *
- * Nobody is asked when nobody could take anything: a window opened for a menu with only a pass on
- * it would hold the fight up to say nothing. Nor does one open INSIDE another, because the fight
- * keeps one window rather than a stack, so a reaction cannot itself be reacted to.
+ * Nobody is asked when nobody could take anything: a menu with only a pass on it would hold the
+ * fight up for nothing. Nor does one open INSIDE another, because the fight keeps one window rather
+ * than a stack, so a reaction cannot itself be reacted to.
  *
- * ponytail: one window at a time, no nesting. The upgrade path is the bounded stack the combat
- * handoff describes, which needs a parent id on every window and a revalidation pass after each
- * answer; a chain of counters is what it buys, and nothing else here wants it yet.
+ * ponytail: one window at a time, no nesting. The upgrade path is a bounded stack, which needs a
+ * parent id on every window and a revalidation pass after each answer; a chain of counters is what
+ * it buys.
  */
 function openMoment(
   ctx: RulesetCombatContext,
@@ -15891,9 +15878,7 @@ function resolveStandard(
   action: string,
   target: RulesetCombatant | undefined,
 ): void {
-  // Hide and Ready are accepted and do nothing yet: one needs sight lines and the other a trigger
-  // window, and both arrive with the slices that build them.
-  // Anything else it does gives up what standing still was worth (1.292).
+  // Anything but hiding gives up what standing still was worth (1.292).
   if (action !== "hide") stirs(ctx, actor, "acted");
   if (action === "dodge") actor.flags.dodging = true;
   else if (action === "dash") {
@@ -16601,9 +16586,9 @@ function allyAdjacent(ctx: RulesetCombatContext, actor: RulesetCombatant, target
 /**
  * The rider that adds itself to this blow, or null.
  *
- * The FIRST qualifying hit of the period takes it: a rider fires once, automatically, and choosing
- * when to spend it is a window, which is a later slice. Marked as fired here, because the blow it
- * joins is the one it fired on.
+ * The FIRST qualifying hit of the period takes it: a rider fires once and automatically, with no
+ * choice of when to spend it. Marked as fired here, because the blow it joins is the one it fired
+ * on.
  */
 function firingRider(
   ctx: RulesetCombatContext,
@@ -17931,7 +17916,7 @@ function dieNow(ctx: RulesetCombatContext, target: RulesetCombatant): void {
   target.dying = false;
   target.stable = false;
   target.diedRound = ctx.state.round;
-  // Its sheet says so as three failed saves do, so it stays dead once the fight is over (a hero killed outright by massive damage was healed back to 1 after it).
+  // Its sheet says so as three failed saves do, so it stays dead once the fight is over.
   const dying = ctx.combat.dying;
   const failures = dying?.kind === "saves" ? dying.failures : undefined;
   if (failures && target.sheet) {
@@ -18615,7 +18600,7 @@ function resolveActionBodyIn(
   } else {
     if (action.gives) grantBudgets(ctx, actor, action);
     if (action.concentration) startConcentration(ctx, actor, action);
-    // Whoever the concentration it let go of sent away is caught by nothing now (an Entangle that made a horse sent away by casting it save).
+    // Whoever the concentration it let go of sent away is caught by nothing now.
     targets = targets.filter((target) => !target.dismissed);
   }
   const steps = action.innate
@@ -18846,8 +18831,8 @@ function resolveActionBodyIn(
   // Taken in by its only target (1.522), a foe's: a Rod of Absorption, an Ioun Stone of Absorption.
   const only = targets.length === 1 && !action.area ? targets[0]! : undefined;
   const absorbed = only && reaches(only) && absorbAction(ctx, actor, action, only, payWith) ? only.id : undefined;
-  // Each of one that may be pointed at the same one again (1.305) that finds its target already
-  // dropped by one before it goes at the next of its targets still up, or nowhere (Magic Missile darts landing on a downed foe, and one that had surrendered).
+  // Each of one that may be pointed at the same one again (1.305) that finds its target already dropped by one before
+  // it goes at the next of its targets still up, or nowhere.
   const struck = new Set<string>();
   for (const listed of targets) {
     let target = listed;
@@ -19775,7 +19760,7 @@ function resolveActionBodyIn(
         if (kind && (!woundKind || kind.severity > woundKind.severity)) woundKind = kind;
       }
     };
-    // Keep the old path unchanged unless this hit actually has damage modifiers. A modified blow
+    // Without damage modifiers each part lands as it comes. A modified blow
     // collects its amounts so additions happen once and times changes the whole hit before hide.
     const land = (part: RulesetDamageInput) => (modifiers.length ? parts.push(part) : landNow(part));
     // Whether it was hurt as the blow came (1.393), before any of the blow lands: Colossus Slayer.
@@ -20866,7 +20851,7 @@ function nextTurnActor(ctx: RulesetCombatContext): { combatant: RulesetCombatant
   return null;
 }
 
-/** The next turn, from a fight whose last one has already ended. Split out of `advanceRulesetTurn`
+/** The next turn, from a fight whose last one has already ended. Apart from `advanceRulesetTurn`
  *  so the window between the two can hold it: the turn-end books are closed either way, and this
  *  runs once, after the window rather than before it. */
 function beginNextTurn(
@@ -21272,8 +21257,7 @@ function rollAtTurnStart(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
  */
 function moraleTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): boolean {
   if (!actor.block || actor.calledBy !== undefined || actor.object || actor.defeated) return false;
-  // The party's own nerve is its players' to play, whoever runs a turn of theirs (a
-  // player's own fighter rolled morale, and so did the companions beside him).
+  // The party's own nerve is its players' to play, whoever runs a turn of theirs.
   if (actor.side === "party") return false;
   if (!rulesetCombatStanding(actor)) return false;
   if (actor.routed) {
@@ -21344,7 +21328,7 @@ function moraleTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): boolean
     if (trigger === "leader-down")
       return fallen.some((one) => one.id !== actor.id && (one.block?.leader || one.leader));
     const health = rulesetCombatHealth(ctx.definition, ctx.combat, actor);
-    // A steadfast one (a boss) is shaken only when badly hurt, at half the line (bosses gave up at 31 of 72 and 40 of 85).
+    // A steadfast one (a boss) is shaken only when badly hurt, at half the line.
     return health.value < health.max * (morale.hurtBelow ?? 0.5) * (actor.steadfast ? 0.5 : 1);
   };
   for (const trigger of morale.on) {

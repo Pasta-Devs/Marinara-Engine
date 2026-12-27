@@ -1,14 +1,12 @@
 // The combat bridge: what a ruleset sheet lends to a battle, and what a battle writes back.
 //
-// This is NOT a combat adapter. It adds no attack rolls, no saving throws and no concentration, and
-// it changes no damage arithmetic: a fight still runs on the Engine's own combat model. All it does
-// is move numbers across the seam, both ways, for a ruleset that opted in with a `battle` block.
-// Because the damage stays the Engine's, hit points cross as a SHARE of the maximum rather than as
-// raw numbers; energy and slots are small counts spent one at a time, so they cross as they are.
+// This is NOT a combat adapter: a fight still runs on the Engine's own combat model. It only moves
+// numbers across the seam, both ways, for a ruleset that opted in with a `battle` block. Because
+// the damage stays the Engine's, hit points cross as a SHARE of the maximum; energy and slots are
+// small counts spent one at a time, so they cross as they are.
 //
 // Everything here is pure, reads only the definition, the build and the stored live blob, and never
-// throws. A ruleset with no `battle` block gets nothing from any of it, so a battle in that game is
-// byte for byte the battle it was before.
+// throws. A ruleset with no `battle` block gets nothing from any of it.
 
 import type { CombatSkill } from "../../types/game.js";
 import {
@@ -241,17 +239,15 @@ export function rulesetSheetSpendables(
  * `battle` block or the sheet has no health pool to read.
  *
  * The combatant keeps the maximum hit points the Engine gave it and starts at the share of it the
- * sheet's health pool is at. A member at zero starts the fight down, which is the state a
- * knocked-out member is in for the rest of it: every engine reads `hp > 0` for who may act and who
- * is still standing, and a party whose members are all at zero ends in an immediate defeat. A member
- * above zero never starts below one hit point, so a low share cannot knock somebody out by rounding.
+ * sheet's health pool is at. A member at zero starts the fight down, since every engine reads `hp >
+ * 0` for who may act. A member above zero never starts below one hit point, so rounding cannot knock
+ * somebody out.
  *
- * Energy and slots are ABSOLUTE, not shares: they are small counts, their costs come off the same
- * sheet, and the Engine spends them one at a time.
+ * Energy and slots are ABSOLUTE, not shares: they are small counts whose costs come off the same
+ * sheet.
  *
- * A temporary buffer is deliberately left behind rather than added on top: the Engine has no
- * temporary hit points, and the write-back's `damage` operation drains the buffer first anyway, so
- * the buffer still absorbs the fight's first hits where it is stored.
+ * A temporary buffer is left on the sheet: the Engine has no temporary hit points, and the
+ * write-back's `damage` operation drains the buffer first anyway.
  */
 export function seedCombatantFromSheet(
   definition: RulesetDefinition,
@@ -465,15 +461,12 @@ function poolOp(pool: string, delta: number, drain: "damage" | "spend"): Ruleset
 /**
  * The health the battle ended on, written back onto whichever shape the sheet keeps it in.
  *
- * `delta` is in LEVELS LEFT, the same scale the seed carried, so a negative one is harm and marks
- * the track that many times, and a positive one clears that many marks.
+ * `delta` is in LEVELS LEFT, the same scale the seed carried: a negative one marks the track that
+ * many times, a positive one clears that many marks.
  *
- * The kind it marks with is the track's LIGHTEST. That is a choice and it is the only defensible
- * one here: the `battle` block lends the Engine's own combat model the sheet's numbers and that
- * model has no damage types at all, so there is nothing for a mapping to read. Everything an
- * Engine battle does is therefore the mildest harm the ruleset has, which is also what the sheet's
- * own buttons default to. A ruleset that wants a fight to choose the kind declares `combat` and
- * gets `combat.damageKinds`.
+ * It marks with the track's LIGHTEST kind, because the Engine's own combat model has no damage
+ * types to map from. A ruleset that wants a fight to choose the kind declares `combat` and gets
+ * `combat.damageKinds`.
  */
 function healthOp(
   definition: RulesetDefinition,

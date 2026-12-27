@@ -20,7 +20,7 @@ import {
   type RulesetRef,
 } from "../../schemas/ruleset.schema.js";
 
-/** The pin's `options` record, which is also where a later slice's own keys would live. */
+/** The pin's `options` record. */
 export type RulesetLayerOptions = RulesetRef["options"];
 
 /** Only `layers` is read, so a caller with a listed definition (catalog entries stripped) or with
@@ -99,7 +99,7 @@ export function rulesetLayerSelectionIssues(
 }
 
 /** The ruleset a game on this pin actually plays by. The SAME reference comes back when no layer
- *  is on, so a game without layers is byte for byte the game it was, and nothing downstream has to
+ *  is on, so a game without layers is unchanged, and nothing downstream has to
  *  know layers exist.
  *
  *  The result is re-validated with the ruleset's own rules (relaxed only where a merged string is

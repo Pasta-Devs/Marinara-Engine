@@ -352,8 +352,8 @@ export function spendRulesetShots(
   if (!action.ammo) return null;
   draw(actor, action.ammo.tag, per, action.ammo.recover, action.ammoFrom, rulesetAmmoFirst(actor, action));
   // What is left of the stack it was shot out of, where one was picked, as its label names it. A
-  // plain shot counts the plain ammunition only ("7 left" with 4 plain
-  // arrows and 3 Arrows +1), and a magic stack once it shot one of those, the plain ones being out.
+  // plain shot counts the plain ammunition only, and a magic stack once it shot one of those, the
+  // plain ones being out.
   const shotFrom = actor.lastShot !== undefined ? actor.sheet?.items?.[actor.lastShot] : undefined;
   return {
     ...said,

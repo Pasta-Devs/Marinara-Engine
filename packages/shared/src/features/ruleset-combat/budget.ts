@@ -182,8 +182,7 @@ export function rulesetBudgetStandIns<
       keepAs(index);
       return;
     }
-    // Every one of the same kind is one group, swapped once (three Knights
-    // each swapped on their own, beside the other two as they were, made six Battle Priests).
+    // Every one of the same kind is one group, swapped once.
     const group = enemies.flatMap((other, at) =>
       at >= index && !handled.has(at) && !kept.has(other.id) && found[at]?.entry === own.entry ? [at] : [],
     );
@@ -199,8 +198,7 @@ export function rulesetBudgetStandIns<
       return;
     }
     // Nearest kin first: the words its name shares with the other's, the rarer in the bestiary the
-    // nearer (a Young Red Dragon's place went to a Young Black Dragon, not a
-    // red wyrmling), then the most worth that fits.
+    // nearer, then the most worth that fits.
     const words = (label: string) =>
       new Set(
         label
@@ -248,8 +246,8 @@ export function rulesetBudgetStandIns<
     }
     const lead = group.map((at) => enemies[at]!).find((one) => !!one.boss) ?? enemy;
     const { creature: _creature, tier: _tier, boss: _boss, ...rest } = lead;
-    // What its writer gave the one it stands in for is that one's, not the stand-in's (two Battle Priests came in for Knights and were saved with the Knights' Greatsword and
-    // Heavy Crossbow): its skills, its stat block, its strikes, its points and what it carried.
+    // What its writer gave the one it stands in for is that one's, not the stand-in's: its skills, its stat block, its
+    // strikes, its points and what it carried.
     const unit = { ...rest };
     for (const key of ["skills", "proposed", "attacks", "points", "adjust", "spellSlots", "carrying"])
       delete (unit as Record<string, unknown>)[key];
@@ -263,8 +261,8 @@ export function rulesetBudgetStandIns<
         id: at < group.length ? enemies[group[at]!]!.id : `${lead.id}-${at + 1}`,
         name: best.count === 1 && n === 1 ? label : `${label} ${n}`,
         creature: `${best.catalogId}/${best.entry.id}`,
-        // The first that comes in a boss's place is the fight's boss in its stead,
-        // with the boss's own mark: nobody else carries one at all, not even a false one (`boss: false` broke the saved fight).
+        // The first that comes in a boss's place is the fight's boss in its stead, with the boss's own mark. Nobody
+        // else carries the key at all: a saved fight cannot be read with `boss: false`.
         ...(at === 0 && lead.boss ? { boss: lead.boss } : {}),
       });
       outTiers.push(best.entry.creature!.tier);

@@ -56,7 +56,7 @@ function combatAiHintsSorted(input: unknown): unknown {
   }
   return hints;
 }
-// A word it does not know at all is left out, and the Engine deals its own (a temperament "cunning" refused a whole fight).
+// A word it does not know at all is left out, and the Engine deals its own.
 export const combatAiHintsSchema = z.preprocess(
   combatAiHintsSorted,
   z.object({
@@ -493,11 +493,9 @@ export function rankCombatCandidates<T>(
             : 0.5,
     healing: adjective === "supportive" ? 4 : adjective === "reckless" ? 0.4 : 1.5,
     support: adjective === "supportive" ? 1.2 : 0.35,
-    // An arrogant one sets nothing up and keeps its best for a foe worth it.
-    // A hungry one takes hold of its prey.
-    // Classic Marinara weighs setup in its one currency (the HP it keeps off or adds): a temperament leans
-    // it by half again, not four to eight times (a cruel Blade carrying Weaken
-    // spent a third of its turns on it, its fights 12.1 rounds against 8.8 with Wither).
+    // An arrogant one sets nothing up and keeps its best for a foe worth it. A hungry one takes hold of
+    // its prey. Classic Marinara weighs setup in its one currency (the HP it keeps off or adds): a
+    // temperament leans it by half again, not four to eight times.
     setup: holdsLean
       ? adjective === "arrogant"
         ? 0.05
@@ -561,14 +559,13 @@ export function rankCombatCandidates<T>(
       weights.finish *= 1.3;
     } else if (profile.role === "marksman") weights.risk = Math.max(weights.risk * 1.5, 0.9);
     else if (profile.role === "spellcaster") weights.cost = Math.max(weights.cost, 0.4);
-    // Classic Marinara's leans stay leans: a controller sets up as a methodical one does (any foe carrying a debuff and no buff was a controller and weighed setup six times over, so human
-    // foes spent their turns on Weaken and Mark Prey in fights a blow would have served better).
+    // Classic Marinara's leans stay leans: a controller (any foe carrying a debuff and no buff) sets up as a methodical
+    // one does, rather than spend its turns on it.
     else if (profile.role === "controller") weights.setup = Math.max(weights.setup, holdsLean ? 0.3 : 1.2);
     else if (profile.role === "supporter") weights.support = Math.max(weights.support, 0.8);
     else if (profile.role === "solo") {
-      // Save an arrogant one, which holds its best back until the fight proves worth it. It still
-      // minds a little what it spends, so a bigger slot buys what it is worth and no more (a legendary priest cast 13 Healing Words out of its 6th to 3rd level
-      // slots, the biggest first, as each was free to it).
+      // Save an arrogant one, which holds its best back until the fight proves worth it. It still minds a little what
+      // it spends, so a bigger slot buys what it is worth and no more.
       if (adjective !== "arrogant") weights.cost = Math.min(weights.cost, 0.15);
       weights.damage *= 1.2;
       weights.risk = Math.min(weights.risk, 0.4);
@@ -602,7 +599,7 @@ export function rankCombatCandidates<T>(
   const stakes = Math.min(1, Math.max(0.1, most / COMBAT_AI_FULL_STAKES));
   const scored = candidates.map((candidate) => {
     const parts: CombatAiScoreParts = {};
-    // Summed in this order, as it always was: risk and cost count against it.
+    // Summed in this order: risk and cost count against it.
     let score = 0;
     for (const key of [
       "damage",

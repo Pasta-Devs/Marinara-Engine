@@ -1965,8 +1965,7 @@ export function marinaraEnemyAbilities(family: MarinaraEnemyFamily, tier: Marina
 
 /**
  * The combat AI's hints for a bestiary foe: its family's mind, and one of its family's temperaments
- * drawn with `random`, kept for the fight (the director drew its own, so a
- * sellsword could come out cowardly and run at full HP). `kept` makes the director use exactly it.
+ * drawn with `random`, kept for the fight. `kept` makes the director use exactly it.
  */
 export function marinaraFoeAiHints(
   familyId: string,
@@ -2088,11 +2087,11 @@ export const MARINARA_BOSS_THREAT_PREMIUM = 1.3;
 export const MARINARA_THREAT_CALIBRATION = 1.2;
 /** How far a foe's level may stray from the party's: never more than 3 above (a boss 5), and foes
  *  more than 8 below aren't worth a fight. */
-// A boss stands no more than 3 levels under the party (a level 13 boss
-// against a level 20 party died in a few rounds; past that it is no boss, so it comes as an elite).
+// A boss stands no more than 3 levels under the party (past that it is no boss, so it comes as an
+// elite).
 export const MARINARA_LEVEL_GAP = { above: 3, bossAbove: 5, below: 8, bossBelow: 3 } as const;
 
-/** A Brutal game breaks the level cap (11-01): foes may stand this far above the party, and
+/** A Brutal game breaks the level cap: foes may stand this far above the party, and
  *  the builder lifts them up to `lift` levels on its own. Their worth still grows 1.12x a level, so
  *  the budget holds; the fight just has fewer, stronger foes. */
 export const MARINARA_LEVEL_GAP_BRUTAL = { above: 6, bossAbove: 8, below: 8, bossBelow: 3, lift: 3 } as const;
@@ -2125,10 +2124,8 @@ function capGroup(family: MarinaraEnemyFamily): { group: string; cap: number } |
   return null;
 }
 /**
- * Regenerating foes: room for two a fight, and a regenerating boss takes both (reasons
- * log on: after the 35-a-turn cap, boss fights with several regenerating escorts still ran 28 rounds
- * in Tactical against 12, and the stalls were a 1,500-2,000 HP boss with 2-6 regenerators healing
- * 600-1,000 HP between them).
+ * Regenerating foes: room for two a fight, and a regenerating boss takes both (a boss with several
+ * of them, each healing itself, stalls the fight).
  */
 export const MARINARA_REGENERATOR_CAP = 2;
 const REGEN_ABILITIES = new Set(["regenerate", "self-repair"]);
@@ -2422,8 +2419,7 @@ export function marinaraBuildEncounter(input: {
   };
   const cost = (foe: MarinaraEncounterFoe) => marinaraEncounterThreat([...foes, foe], level) - threat;
   if (input.boss && level >= MARINARA_TIER_RULES.boss.minLevel && lead.tiers.includes("boss")) {
-    // A boss asked for (dropped when over budget, it came in 3 of 60 Normal fights
-    // for a party of 4) comes a level or two lower when that fits, else as an elite of its family to
+    // A boss asked for comes a level or two lower when that fits, else as an elite of its family to
     // lead the fight; a lone boss rates Deadly for 4 by the bestiary's measure.
     const boss = { familyId: lead.id, tier: "boss" as const, level: foeLevel(lead) };
     const lowest = Math.max(
@@ -2664,8 +2660,8 @@ export function marinaraFitEncounter(input: {
   const order = ["trivial", "easy", "normal", "hard", "deadly", "beyond"] as const;
   const over = () => order.indexOf(marinaraEncounterRating(total(), party)) > order.indexOf(input.difficulty);
   for (let guard = 0; guard < 40 && foes.length && over(); guard++) {
-    // A boss the story asked for stays: those around it give way first (the boss
-    // was the costliest foe, so it was the one cut, and only 5 of 16 boss fights had one).
+    // A boss the story asked for stays: those around it give way first (it is the costliest foe, so
+    // it would be the one cut).
     const escort = foes.filter((foe) => foe.tier !== "boss");
     const top = [...(escort.length ? escort : foes)].sort((a, b) => worth(b) - worth(a))[0]!;
     const index = foes.indexOf(top);

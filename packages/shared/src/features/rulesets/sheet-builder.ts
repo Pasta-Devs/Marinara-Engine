@@ -2990,8 +2990,7 @@ export function rulesetBuilderRemaining(
         (step.required ?? []).some((id) => row[id] === undefined || row[id] === ""),
       ).length;
       // countFrom (1.799) asks for that many whole rows as min does, the larger of the two: the rows
-      // still to add, and each one there not yet whole, counted once (four unrolled
-      // hit-point rows read "8 choices left").
+      // still to add, and each one there not yet whole, counted once.
       add(step.id, rulesetBuilderRowsMin(definition, step, build) - rows.length);
       add(step.id, missing);
     } else if (step.kind === "roll") {

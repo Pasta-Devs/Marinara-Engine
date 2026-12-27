@@ -194,10 +194,9 @@ export function validateTacticalBattlefieldBrief(value: unknown): TacticalBattle
 }
 
 /**
- * What can be kept of a brief that does not validate (one barrier of
- * passable terrain threw away a whole defense board's brief): each of its size, outline and exposure
- * that is good on its own, and each good feature, a barrier of terrain that does not block made a
- * wall. Undefined when nothing of it is good.
+ * What can be kept of a brief that does not validate: each of its size, outline and exposure that is
+ * good on its own, and each good feature, a barrier of terrain that does not block made a wall.
+ * Undefined when nothing of it is good.
  */
 export function salvageTacticalBattlefieldBrief(value: unknown): TacticalBattlefieldBrief | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
@@ -290,9 +289,8 @@ export function defaultBattlefieldSize(unitCount: number): TacticalBattlefieldSi
 }
 
 /** Classic Marinara boards are this many columns narrower than the shared small/medium/large sizes
- *  (foes spent rounds walking up; 2 narrower cut the walk-up about 40%
- *  with wins flat over the A/B). Only the Marinara director asks for it; 5e and the rest keep the
- *  shared sizes. Its own commit so it can be reverted alone. */
+ *  (2 narrower cuts the foes' walk-up by about 40% with wins flat). Only the Marinara director
+ *  asks for it; 5e and the rest keep the shared sizes. */
 export const MARINARA_BOARD_NARROWING = 2;
 const NARROWABLE: ReadonlySet<TacticalBattlefieldSize> = new Set(["small", "medium", "large"]);
 
@@ -342,10 +340,10 @@ export function tacticalArena(grid: Pick<TacticalGrid, "width" | "height">): {
 }
 
 /**
- * Where the sides line up on the arena: as far apart across as on a large
- * board, 14 wide, in its middle, however wide the board. On a vast one they had started 21 squares
- * apart, and casters fired freely the three rounds a sword took to reach them; a board taken for a
- * blast's room gives that room along the sides and round them, not between them.
+ * Where the sides line up on the arena: as far apart across as on a large board, 14 wide, in its
+ * middle, however wide the board. Farther apart, casters would fire freely while a sword walks to
+ * reach them; a board taken for a blast's room gives that room along the sides and round them, not
+ * between them.
  */
 export function tacticalEngagement(grid: Pick<TacticalGrid, "width" | "height">): {
   x: number;
@@ -644,7 +642,7 @@ export function generateTacticalBattlefield(
 
   // Scattered over the open ground the features left, never in a deployment strip; a route the
   // scatter closes is carved open again below. The share is of the whole board as a player counts it
-  // ("every other cell" came out a third, the strips and features dry), so the open
+  // (the strips and features stay dry, so "every other cell" would come out a third), so the open
   // ground it may fall on takes more of it, all of it at the most.
   if (brief?.scatter) {
     const open: Array<{ x: number; y: number }> = [];
@@ -1189,7 +1187,7 @@ export function placeSpawns(
   rng: () => number = () => 0,
   protectedTiles: ReadonlySet<string> = new Set(),
   /** The party starts together around its strip's middle, not spread to its corners (a ruleset
-   *  fight's: a rogue's first turn spent dashing nine squares to the leader). */
+   *  fight's). */
   partyTogether = false,
 ): boolean {
   const occupied = new Set<string>();
