@@ -16,6 +16,7 @@
 //   editor offers a script.
 // - The section of Settings that leads to another Engine is there on a phone, and in the phone app on a computer's
 //   Engine (by the app's name in the User-Agent), and nowhere else.
+// - The switch for Android's status bar is there in the old Android app (by that app's User-Agent), and nowhere else.
 // - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
 //   restart (RESTART_TEXTS), after each action in Agent Organizer and in the update window.
 // - Import Profile on a phone refuses a JSON above the phone's limit before it reads the file, and says which file to
@@ -82,6 +83,7 @@ const changeEngine = (name: string): Find => {
 const NOTICES = "Marinara notices";
 const MODEL_LISTS = "Background model list refresh";
 const SCRIPTS = "Run custom script tools";
+const STATUS_BAR = "Show Android status bar";
 const switchOf = (name: string): Find => {
   return (page) => page.getByRole("switch", { name, exact: true });
 };
@@ -405,6 +407,13 @@ const SCREENS: Screen[] = [
     stays: chatSettingsWindow,
   },
   {
+    name: "a conversation's emoji and stickers",
+    chat: "conversation",
+    open: (page) => page.getByRole("button", { name: "Emoji, GIFs, stickers & tools", exact: true }).click(),
+    stays: tab("Stickers"),
+    hidden: [tab("GIFs")],
+  },
+  {
     name: "a roleplay's settings",
     chat: "roleplay",
     open: chatSettings,
@@ -668,7 +677,12 @@ const SCREENS: Screen[] = [
     stays: settingsSearch,
     hidden: [text("Professor Mari runtime")],
   },
-  { name: "Settings, General", open: settings("General"), stays: text("Language") },
+  {
+    name: "Settings, General",
+    open: settings("General"),
+    stays: text("Language"),
+    absent: [switchOf(STATUS_BAR)],
+  },
   {
     name: "Settings, Appearance",
     open: settings("Appearance"),
@@ -1355,7 +1369,9 @@ test.describe("the same build as a computer serves it", () => {
     await computer?.close();
   });
 
-  for (const screen of SCREENS.filter(({ both, hidden, says, asks }) => both || hidden || says || asks)) {
+  for (const screen of SCREENS.filter(
+    ({ both, hidden, says, absent, asks }) => both || hidden || says || absent || asks,
+  )) {
     test(`${screen.name}: everything the app leaves out`, async () => {
       const { page, asked } = await visit(context, computer, screen);
       for (const find of screen.both ?? []) await expect.soft(find(page).first()).toBeVisible();
@@ -1385,6 +1401,28 @@ test.describe("the same build as a computer serves it", () => {
     await settingsSearch(shown).fill("change server");
     await shown.getByRole("button", { name: /Engine in This App/u }).click();
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeInViewport();
+    await app.close();
+  });
+
+  test("in the old Android app: the switch for the status bar in Settings, and in their search", async ({
+    browser,
+  }) => {
+    const app = await browser.newContext({ viewport: PHONE, userAgent: "Mozilla/5.0 (Linux) MarinaraEngine/Android" });
+    // What that app gives the page (MainActivity.java), as far as this switch needs it.
+    await app.addInitScript(() => {
+      let shown = false;
+      const bridge = { isStatusBarVisible: () => shown, setStatusBarVisible: (next: boolean) => void (shown = next) };
+      Object.assign(window, { MarinaraAndroid: bridge });
+    });
+    const { page } = await visit(
+      app,
+      computer,
+      SCREENS.find(({ name }) => name === "Settings, General")!,
+    );
+    await switchOf(STATUS_BAR)(page).click();
+    await expect.soft(switchOf(STATUS_BAR)(page)).toBeChecked();
+    await settingsSearch(page).fill("status bar");
+    await expect.soft(page.getByRole("button", { name: /Android status bar/u })).toBeVisible();
     await app.close();
   });
 
