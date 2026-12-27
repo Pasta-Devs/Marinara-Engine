@@ -2059,7 +2059,6 @@ function RoleplaySetupWizard({
     [agentConfigsByType],
   );
 
-  // Character name helper
   const charInfoMap = useMemo(() => {
     const map = new Map<string, ReturnType<typeof parseCharacterDisplayData>>();
     for (const c of characters) {

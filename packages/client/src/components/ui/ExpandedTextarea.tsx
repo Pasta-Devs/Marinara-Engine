@@ -49,7 +49,6 @@ export function ExpandedTextarea({
   // outside it, and it never closed on Back.
   useDismiss(overlayRef, open, onClose, { outsideClick: false, back: false });
 
-  // Focus textarea when opened
   useEffect(() => {
     if (open) {
       requestAnimationFrame(() => textareaRef.current?.focus());
@@ -83,7 +82,6 @@ export function ExpandedTextarea({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
         >
-          {/* Header */}
           <div
             className={cn(
               "flex shrink-0 items-center justify-between",

@@ -898,13 +898,13 @@ export function EmojiPicker({
       side={containerRef ? "top" : "bottom"}
       align="end"
       gap={8}
-      // Below a modal (z 10000), as before.
+      // Below a modal (z 10000).
       zIndex="var(--mari-layer-popup)"
-      // The back button does not close it, as before.
+      // The back button does not close it.
       dismiss={{ back: false }}
       initialFocusRef={searchRef}
       panelAttributes={{ "data-emoji-picker": true }}
-      // Without the shared fade-in, as before.
+      // Without the shared fade-in.
       className={cn("flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden animate-none!", popupClassName)}
     >
       {content}

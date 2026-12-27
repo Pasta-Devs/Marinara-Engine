@@ -218,10 +218,10 @@ export function offerCombatStart(
 }
 
 /**
- * The pin and anchor of a fight its style took over (a registered style's, or a narrated one), from a
- * saved combat snapshot: such a fight saves no party, only those two. `style` is null when that style does
- * not report the fight as live for `chatId` (or is gone), so the save is stale. Null for any other snapshot,
- * which restores as before.
+ * The pin and anchor of a fight its style took over (a registered style's, or a narrated one), from a saved
+ * combat snapshot: such a fight saves no party, only those two. `style` is null when that style does not
+ * report the fight as live for `chatId` (or is gone), so the save is stale. Null for any other snapshot,
+ * which restores in the ordinary way.
  */
 export function styleOwnedFightFromSnapshot(
   snapshot:

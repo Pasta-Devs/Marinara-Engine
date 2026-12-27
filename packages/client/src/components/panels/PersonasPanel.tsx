@@ -517,7 +517,6 @@ export function PersonasPanel() {
         query,
       );
     });
-    // Filter by included/excluded tags
     if (includedTags.length > 0 || excludedTags.length > 0) {
       arr = arr.filter((p) => matchesTagFilter(p.tags, includedTags, excludedTags, tagMode));
     }
@@ -1132,10 +1131,7 @@ export function PersonasPanel() {
         />
       </LibraryToolbar>
 
-      <div className="flex flex-col gap-0.5">
-        {/* Folder rows */}
-        {groupTree.roots.map(renderFolder)}
-      </div>
+      <div className="flex flex-col gap-0.5">{groupTree.roots.map(renderFolder)}</div>
 
       {isLoading && <PanelListSkeleton rows={2} rowClassName="h-16 rounded-xl" />}
 
@@ -1291,7 +1287,6 @@ export function PersonasPanel() {
                 </button>
               )}
 
-              {/* Avatar */}
               <button
                 onClick={(e) => handleAvatarClick(e, persona.id)}
                 className="mari-avatar-placeholder mari-avatar-placeholder--persona relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm group/avatar"
@@ -1347,7 +1342,6 @@ export function PersonasPanel() {
                 </div>
               </div>
 
-              {/* Actions */}
               {!selectionMode && (
                 <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
                   <ChatResourceActionButton

@@ -305,7 +305,6 @@ function getDisplayedSpotifyRedirectUri(): string {
   return `http://127.0.0.1:${port || "7860"}/api/spotify/callback`;
 }
 
-// Phase metadata
 const PHASE_META: Record<AgentPhase, { label: string; color: string; icon: typeof Zap; description: string }> = {
   pre_generation: {
     label: "Pre-Generation",
@@ -1203,16 +1202,13 @@ export function AgentEditor() {
     null,
   );
   /**
-   * Re-seed the threshold once the decision model's calibration arrives.
+   * Re-seed the threshold once the decision model's calibration arrives: an editor opened before
+   * `/api/decision/options` resolves starts from the fallback 0.5, the wrong number for a model
+   * answering around 0.2.
    *
-   * The reset effect reads the calibration through a ref, so an editor opened before
-   * `/api/decision/options` resolves seeds from the fallback 0.5 and keeps it. That
-   * is the wrong number for a model answering around 0.2.
-   *
-   * Fires on the calibration changing, not on the question emptying. Watching the
-   * question would reset a threshold somebody had chosen the moment they cleared the
-   * text to rewrite it, and `dirty` is no better: it is set by any edit anywhere in
-   * the form, so renaming the agent first would strand the fallback 0.5.
+   * Fires on the calibration changing only. On the question emptying it would reset a chosen
+   * threshold when somebody clears the text to rewrite it, and `dirty` is set by any edit in the
+   * form.
    */
   const seededCalibrationRef = useRef<number | null>(null);
   /** Whether the agent on screen brought a threshold of its own. */
@@ -3174,7 +3170,6 @@ export function AgentEditor() {
               </div>
             )}
 
-            {/* Description */}
             <FieldGroup
               label={localizeUi("chat.settings.inlineEditor.fields.description")}
               icon={<Info size="0.875rem" className="text-[var(--primary)]" />}
@@ -3430,7 +3425,6 @@ export function AgentEditor() {
                 help={localizeUi("ui.agents.agenteditor.connectYourSpotifyAccountToLetThisAgentControl")}
               >
                 <div className="space-y-3">
-                  {/* Client ID input */}
                   <div>
                     <label className="block text-[0.6875rem] font-medium text-white/60 mb-1">
                       {localizeUi("ui.agents.agenteditor.spotifyClientId")}
@@ -3534,7 +3528,6 @@ export function AgentEditor() {
                           // Clear any existing poll before starting a new one
                           if (spotifyPollRef.current) clearInterval(spotifyPollRef.current);
                           if (spotifyTimeoutRef.current) clearTimeout(spotifyTimeoutRef.current);
-                          // Poll for connection status
                           spotifyPollRef.current = setInterval(async () => {
                             try {
                               const statusRes = await fetch(
@@ -4206,7 +4199,6 @@ export function AgentEditor() {
 
         {shown["timing"] && (
           <EditorSection id="timing">
-            {/* Agent Pipeline Phase */}
             {!isAvatarAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.pipelinePhase")}
@@ -4357,7 +4349,6 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* Run Interval (Lorebook Keeper) */}
             {isLorebookKeeperAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.runInterval")}
@@ -4388,7 +4379,6 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* Run Interval (Card Evolution Auditor) */}
             {isCardEvolutionAuditorAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.runInterval")}
@@ -4419,7 +4409,6 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* Run Interval (Illustrator) */}
             {isIllustratorAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.imageRunInterval")}
@@ -4814,7 +4803,6 @@ export function AgentEditor() {
 
         {shown["knowledge"] && (
           <EditorSection id="knowledge">
-            {/* Knowledge Source Lorebooks (Knowledge Retrieval + Knowledge Router) */}
             {(isKnowledgeRetrievalAgent ||
               isKnowledgeRouterAgent ||
               ((isCustomAgent || isNewCustomAgent) && localTriggerLorebooksForAgentCalls)) && (
@@ -4850,13 +4838,11 @@ export function AgentEditor() {
                         {localizeUi("ui.agents.agenteditor.fixedSourceOverride")}
                       </p>
                       {/* Description coverage badge — Knowledge Router only.
-                        Tells the user how many entries in their selected source lorebooks
-                        have descriptions filled in. Routing precision drops sharply when
-                        coverage is low because the router falls back to content snippets.
-                        Hidden during loading and on fetch errors (showing partial data
-                        from succeeded queries would silently mislead the user about
-                        coverage). Distinguishes the zero-entries case from loading by
-                        rendering an explicit "No entries yet" pill. */}
+                        How many entries in the selected source lorebooks have descriptions:
+                        routing gets much less precise when few do, because the router falls back
+                        to content snippets. Hidden while loading and on fetch errors, since
+                        partial data would mislead the user about coverage. A source without
+                        entries says so instead of looking like it is loading. */}
                       {isKnowledgeRouterAgent &&
                         descriptionCoverage &&
                         !routerEntriesLoading &&
@@ -4941,7 +4927,6 @@ export function AgentEditor() {
                       <p className="text-[0.6875rem] font-medium text-white/60">
                         {localizeUi("ui.agents.agenteditor.files")}
                       </p>
-                      {/* File list */}
                       {allKnowledgeSources && allKnowledgeSources.length > 0 && (
                         <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-white/10 bg-white/[0.02] p-2">
                           {allKnowledgeSources.map((src) => {
@@ -5008,7 +4993,6 @@ export function AgentEditor() {
                         </div>
                       )}
 
-                      {/* Upload button */}
                       <button
                         type="button"
                         disabled={uploadSource.isPending}
@@ -5419,7 +5403,6 @@ export function AgentEditor() {
 
         {shown["prompt"] && (
           <EditorSection id="prompt">
-            {/* Prompt Template */}
             {!isStoryboardAgent && !isAvatarAgent ? (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.promptTemplate")}
@@ -5598,8 +5581,6 @@ export function AgentEditor() {
                     </div>
                   )}
                 </div>
-
-                {/* Default prompt preview removed — now shown inline above */}
               </FieldGroup>
             ) : null}
           </EditorSection>
@@ -5841,7 +5822,6 @@ export function AgentEditor() {
 
         {shown["image-connection"] && (
           <EditorSection id="image-connection">
-            {/* Image Generation Connection */}
             {supportsImagePromptSettings && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.imageGenerationConnectionOverride")}

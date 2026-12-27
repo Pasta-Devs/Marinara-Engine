@@ -50,7 +50,7 @@ export function revealWaitingField(): boolean {
 
 const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 /** The section rail of an editor on EditorShell with two or more sections; her panel docks beside it. */
-// ponytail: RTL docks at the shell edge as before and never folds the rail; mirror the geometry to lift it.
+// ponytail: RTL docks at the shell edge and never folds the rail; mirror the geometry to lift it.
 const railBodyOf = (root: HTMLElement) =>
   getComputedStyle(root).direction === "rtl"
     ? null

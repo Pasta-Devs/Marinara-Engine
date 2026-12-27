@@ -1672,7 +1672,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           />
         </FieldRow>
       )}
-      {/* Speed */}
       <FieldRow label={speedLabel} help={speedHelp}>
         <Slider
           min={speedMin}
@@ -1745,7 +1744,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         </FieldRow>
       )}
 
-      {/* Auto-play */}
       <div className="space-y-1">
         <span className="text-xs font-medium">{localizeUi("ui.panels.ttsconfigcard.autoPlay")}</span>
         <ToggleRow
@@ -1941,7 +1939,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
       {/* Actions */}
       <div className="flex items-center gap-2 pt-1">
-        {/* Preview */}
         <button
           onClick={handlePreview}
           disabled={previewDisabled}

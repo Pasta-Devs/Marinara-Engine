@@ -103,10 +103,8 @@ export function CharacterOnboardingModal({
    */
   cards: OnboardingCardTarget[];
   /**
-   * Every participating character's name, in wizard order. Deliberately NOT
-   * derived from `cards`: a character with no card questions still participates,
-   * and binding the intro to `cards` made its name vanish from the opening line
-   * (and an empty `cards` left the sentence with no subject at all).
+   * Every participating character's name, in wizard order. Deliberately NOT derived from `cards`: a
+   * character with no card questions still participates, and belongs in the opening line.
    */
   participantNames: string[];
   /** The card whose questions become a new persona, when one is being created. */

@@ -445,7 +445,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   };
 
   // Features name a Model, the sidecar, or a value of their own; unset ones follow their default. They stay out of
-  // the problem count, as before.
+  // the problem count.
   const features: DefaultsTile[] = JOBS.filter((job) => job.feature).map((job) => {
     const value = savedModel(featureModels.data, job);
     const extra = FEATURE_EXTRA_OPTIONS[job.key]?.find((option) => option.value === value);

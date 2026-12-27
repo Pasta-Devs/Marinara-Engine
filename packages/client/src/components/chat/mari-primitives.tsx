@@ -92,7 +92,7 @@ export function MariCard({
 }
 
 /**
- * Cards v5 (`docs/development/mockups/mari-v5`): rows that stack share ONE inset group: one
+ * Rows that stack share ONE inset group: one
  * hairline, one radius, dividers inset to the text edge. `head` is a short sentence-case label above
  * it ("Needs your OK", "Changed", "Next"); `cols` sets two rows side by side once the group is 36rem
  * wide. An empty group draws nothing.

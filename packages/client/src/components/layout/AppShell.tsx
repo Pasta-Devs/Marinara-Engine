@@ -879,7 +879,7 @@ export function AppShell({
   const debouncedCheckOverflow = useCallback(() => {
     if (overflowTimerRef.current) clearTimeout(overflowTimerRef.current);
     // Measured at the start of a frame, where the browser lays the page out anyway; a bare timer
-    // forced an extra full restyle between React's commits (each Chat settings open paid one).
+    // would force an extra full restyle between React's commits.
     overflowTimerRef.current = setTimeout(() => window.requestAnimationFrame(checkOverflow), 100);
   }, [checkOverflow]);
 
@@ -1637,7 +1637,6 @@ export function AppShell({
           : undefined
       }
     >
-      {/* Y2K decorative stars */}
       {showAmbientDecor && (
         <>
           <div className="y2k-star hidden md:block" style={{ top: "10%", left: "5%", animationDelay: "0s" }} />
@@ -1648,7 +1647,6 @@ export function AppShell({
         </>
       )}
 
-      {/* Mobile navigation backdrop */}
       {mobileNavigationPanel && (
         <div
           className={cn(
@@ -1663,7 +1661,6 @@ export function AppShell({
         />
       )}
 
-      {/* Center content */}
       <main
         ref={mainRef}
         data-tour="chat-area"
@@ -1796,7 +1793,6 @@ export function AppShell({
 
       {trackerPanelPortal}
 
-      {/* Overlay tracker panel backdrop */}
       {trackerPanelVisible && shellOverlayMode && (
         <div
           className={cn(
@@ -1808,7 +1804,6 @@ export function AppShell({
         />
       )}
 
-      {/* Overlay tracker panel */}
       {shellOverlayMode && (
         <AnimatePresence mode="wait">
           {trackerPanelVisible && (
@@ -1935,7 +1930,7 @@ export function AppShell({
             )}
             style={{ width: liveSidebarWidth }}
           >
-            {/* Chats' one instance (PanelHome, #10065) sits here and keeps running behind a panel, as it always did. */}
+            {/* Chats' one instance (PanelHome, #10065) sits here and keeps running behind a panel. */}
             <div
               data-component="ChatSidebarPanel"
               aria-hidden={desktopSidebarPanel !== "chats"}

@@ -1,14 +1,12 @@
 // The menu of a fight the ruleset resolves: what the actor on turn may do, who they may do it to,
 // and which pool pays for it.
 //
-// Every option on screen came off the server's own legal menu, with its own label, its own costs,
-// its own forecast and the exact ids it may be pointed at. Nothing here works out whether something
-// is allowed, what it would cost or how likely it is to land: an option the rules do not allow is
-// simply not sent, so nothing is ever greyed out by this file.
+// Every option comes off the server's own legal menu, with its label, its costs, its forecast and
+// the ids it may be pointed at. An option the rules do not allow is not sent, so nothing is greyed
+// out here.
 //
-// On a board, a step that picks a cell (walking, or aiming a shape) is drawn by the board rather
-// than listed here, so the half-made choice is HELD by the board and handed back down: one step,
-// two ways of finishing it, and the same pure rules behind both.
+// On a board, a step that picks a cell (walking, or aiming a shape) is drawn by the board, so the
+// half-made choice is HELD by the board and handed back down: one step, two ways of finishing it.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronDown } from "lucide-react";
 import { RULESET_CHARGE_STEP_PREFIX, RULESET_PASS_OPTION, rulesetItemSlotPayment } from "@marinara-engine/shared";
@@ -1486,7 +1484,7 @@ export function RulesetCombatMenu({
                       ` · ${t("game.combat.ruleset.option.forecastFailSave", {
                         percent: Math.round(option.saveChances[combatant.id]! * 100),
                       })}`}
-                    {/* How far, on a board (the list said only the odds). */}
+                    {/* How far, on a board. */}
                     {option.distances?.[combatant.id] !== undefined &&
                       ` · ${t("game.combat.ruleset.target.distance", {
                         distance: rulesetDistanceText(
@@ -1944,8 +1942,7 @@ export function RulesetCombatMenu({
             unreachable,
             unreachable
               .map((option) => {
-                // Its nearest one it cannot reach, and why ("Nobody in reach" at
-                // 61 ft with a range of 60 said nothing of either).
+                // Its nearest one it cannot reach, and why.
                 const nearest = [...(option.beyond ?? [])].sort(
                   (a, b) => (a.cells ?? Infinity) - (b.cells ?? Infinity),
                 )[0];

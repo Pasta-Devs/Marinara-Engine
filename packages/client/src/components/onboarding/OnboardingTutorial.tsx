@@ -715,7 +715,6 @@ function TourCardContent({
   }, [pressedRef]);
   return (
     <>
-      {/* Professor Mari sprite */}
       {sprite && (
         <div className={sideways ? "float-left mr-4" : "mb-2 flex justify-center"}>
           <img
@@ -734,7 +733,6 @@ function TourCardContent({
         <h3 className="text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)]">{localizedTitle}</h3>
       </div>
 
-      {/* Body */}
       <p className="mb-4 break-words text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
         {localizedBody.split("\n").map((line, i, arr) => (
           <span key={i}>
@@ -770,7 +768,6 @@ function TourCardContent({
         ))}
       </div>
 
-      {/* Buttons */}
       <div className="flex items-center justify-between gap-2">
         <button onClick={onSkip} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
           {localize(step === 0 ? "Skip Tutorial" : "Skip")}

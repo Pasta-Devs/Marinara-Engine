@@ -1496,7 +1496,6 @@ export function PresetsPanel() {
           </div>
         )}
 
-        {/* Empty state */}
         {!isLoading && filteredPresets.length === 0 && (
           <EmptyState
             icon={<FileText size="1.25rem" />}
@@ -1696,7 +1695,6 @@ export function PresetsPanel() {
         />
       </div>
 
-      {/* Choice selection modal */}
       {activeChat && (
         <ChoiceSelectionModal
           open={!!choiceModalPresetId}

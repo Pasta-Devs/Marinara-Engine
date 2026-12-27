@@ -171,7 +171,6 @@ export interface NarrationSegment {
   sourceRole?: Message["role"] | null;
   /** Party dialogue delivery subtype for visual styling */
   partyType?: "main" | "side" | "extra" | "action" | "thought" | "whisper";
-  /** Whisper target character */
   whisperTarget?: string;
   /** Readable subtype (note or book) — only set when type === "readable" */
   readableType?: "note" | "book";
@@ -294,11 +293,10 @@ const GAME_TTS_CHUNK_ATTEMPTS = 2;
 /**
  * Status line under the narration box.
  *
- * The game stream stays open past the last narration token while post-processing
- * agents, the message refresh, and scene analysis run, so a single "writing"
- * label claimed the Game Master was still writing during that whole gap. The
- * server's `message_saved` event marks the exact moment the narration text is
- * durable; past it, report the scene-preparation phase instead.
+ * The game stream stays open past the last narration token while post-processing agents, the
+ * message refresh and scene analysis run. The server's `message_saved` event marks the moment the
+ * narration text is durable; past it, this reports the scene-preparation phase instead of claiming
+ * the Game Master is still writing.
  */
 function GameGenerationStatus() {
   const { t: localizeUi } = useUiTranslation();
@@ -360,13 +358,11 @@ interface GameNarrationProps {
   scenePreparing?: boolean;
   /** Whether scene analysis failed (show retry/skip UI) */
   sceneAnalysisFailed?: boolean;
-  /** Retry scene analysis */
   onRetryScene?: () => void;
   /** Skip scene analysis and fall back to inline tags */
   onSkipScene?: () => void;
   /** Whether the GM generation call failed */
   generationFailed?: boolean;
-  /** Retry the GM generation */
   onRetryGeneration?: () => void;
   /** Regenerate the saved turn when its separate outcome narration failed. */
   onRetryTurn?: () => void;
@@ -392,7 +388,6 @@ interface GameNarrationProps {
   diceResultSlot?: ReactNode;
   /** Slot rendered above the narration box for skill check results */
   skillCheckSlot?: ReactNode;
-  /** Open the inventory panel */
   onOpenInventory?: () => void;
   /** Number of items in inventory (for badge) */
   inventoryCount?: number;
@@ -406,7 +401,6 @@ interface GameNarrationProps {
   combatGenerationCutOff?: boolean;
   /** What the failed setup said went wrong, shown beside the failure. */
   combatGenerationReason?: string | null;
-  /** Retry combat state generation. */
   onRetryCombatGeneration?: () => void;
   /** Open the standard delete-message flow for a backing chat message. */
   onDeleteMessage?: (messageId: string) => void;
@@ -1820,7 +1814,6 @@ export function GameNarration({
   // (the last user message BEFORE the latest assistant message, not after it).
   const latestUserMessage = useMemo(() => {
     if (!showUserMessages || !latestAssistant) return null;
-    // Find the latest assistant message index
     let assistantIdx = -1;
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i]!.id === latestAssistant.id) {
@@ -2159,7 +2152,6 @@ export function GameNarration({
       }
     }
 
-    // Apply party segment edit overlays
     if (segmentEdits && partyChatMessageId) {
       for (let i = 0; i < result.length; i++) {
         const ei = editInfos[i];
@@ -2218,10 +2210,9 @@ export function GameNarration({
     sourceMessagesById,
   ]);
 
-  // Fast O(1) segment-id → index lookup, rebuilt only when `segments` changes.
-  // The per-segment log renderers below previously each called
-  // `segments.findIndex(...)`, making stacked-log rendering O(n²) in segment
-  // count — the root of the #3104 game-mode freeze on long chats.
+  // O(1) segment-id to index lookup, rebuilt only when `segments` changes. Calling
+  // `segments.findIndex(...)` in every log renderer makes stacked logs O(n²) in segment count and
+  // freezes long chats (#3104).
   const segmentIndexById = useMemo(() => {
     const map = new Map<string, number>();
     segments.forEach((segment, index) => map.set(segment.id, index));
@@ -3033,7 +3024,6 @@ export function GameNarration({
       // Past scenes: include ALL segments (narration, dialogue, party chat)
       const segs = parseNarrationSegments(msg, speakerColors);
       const skillCheckSegs = formatSkillCheckLogContent(msg, localizeUi);
-      // Apply segment edit overlays
       if (segmentEdits) {
         for (let si = 0; si < segs.length; si++) {
           const edited = segmentEdits.get(`${msg.id}:${si}`);
@@ -3091,7 +3081,6 @@ export function GameNarration({
         // Current scene: include already-read segments + current active segment
         const allSegs = parseNarrationSegments(msg, speakerColors);
         const skillCheckSegs = formatSkillCheckLogContent(msg, localizeUi);
-        // Apply segment edit overlays
         if (segmentEdits) {
           for (let si = 0; si < allSegs.length; si++) {
             const edited = segmentEdits.get(`${msg.id}:${si}`);
@@ -3220,7 +3209,7 @@ export function GameNarration({
           // cutoffs[offset] = number of raw partyDialogue entries to include
           const cutoffSource = doneTyping ? cutoffs : baseCutoffs;
           const dialogueCutoff = offset < cutoffSource.length ? cutoffSource[offset]! : (partyDialogue?.length ?? 0);
-          // partySegs = [playerInput?] + partyDialogue entries
+          // partySegs starts with the player's own party-chat line, when there is one.
           const inputOffset = partyChatInput ? 1 : 0;
           partyReadUpTo = Math.min(partySegs.length, inputOffset + dialogueCutoff);
         }
@@ -4140,7 +4129,7 @@ export function GameNarration({
       setVisibleChars(dispLen);
       return;
     }
-    // Speed 1 → ~18 cps, speed 50 → ~32 cps, speed 99 → ~333 cps (same curve as before).
+    // Speed 1 → ~18 cps, speed 50 → ~32 cps, speed 99 → ~333 cps.
     const msPerChar = Math.max(3, 60 - gameTextSpeed * 0.58);
     const cps = 1000 / msPerChar;
 
@@ -4150,7 +4139,7 @@ export function GameNarration({
     const charsPerTick = Math.max(1, Math.round((cps * TICK_MS) / 1000));
 
     // Read off the clock as well as counted per tick: a browser slows the timers of a tab it hides
-    // to one a second, and counted alone a turn then took minutes to type out (a playtest's fight that waited 6.5 minutes on the narration).
+    // to one a second, and counted alone a turn then took minutes to type out.
     const startedAt = performance.now();
     const interval = setInterval(() => {
       const byClock = from + Math.floor((performance.now() - startedAt) / msPerChar);
@@ -4477,16 +4466,11 @@ export function GameNarration({
     (!!generationFailed && !isStreaming && !scenePreparing && !sceneAnalysisFailed && !!onRetryGeneration) ||
     !!combatGenerationFailed ||
     showNav;
-  // The box NEVER collapses over the player's input — that is the one thing that
-  // would leave them with no way to take their turn, and it is why the input has
-  // two render sites checked above rather than one.
-  //
-  // It MAY collapse over the segment-advance controls, because the handle is always
-  // on screen and raises its indicator while there is more to read (`showNav` feeds
-  // `narrationNeedsAttention`), so nothing is ever lost — one click brings it back.
-  // An earlier revision force-expanded on `showNav` too, which was strictly safer but
-  // made the feature inert: the advance controls are live for most of a turn, so both
-  // the toggle and an experience's request silently did nothing.
+  // The box NEVER collapses over the player's input: that would leave them with no way to take
+  // their turn. It MAY collapse over the segment-advance controls, because the handle stays on
+  // screen and raises its indicator while there is more to read (`showNav` feeds
+  // `narrationNeedsAttention`). Those controls are live for most of a turn, so expanding for them
+  // too would make the toggle and an experience's request do nothing.
   const effectiveCollapsed = collapsePreferred && !narrationInputVisible;
   useEffect(() => {
     const previous = collapseRenderedRef.current;

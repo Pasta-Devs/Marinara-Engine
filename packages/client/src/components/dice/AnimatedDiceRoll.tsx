@@ -24,7 +24,7 @@ interface AnimatedDiceRollProps extends DiceRollResult {
   highlightIndices?: number[];
   resolution?: "sum" | "successes";
   /** The per-die target a success pool counted with. Given, the dice that reached it are marked as
-   *  the ones that counted and the rest are dimmed. Absent, every die reads as it always has. */
+   *  the ones that counted and the rest are dimmed. Absent, no die is marked. */
   threshold?: number;
   /** Which way a pool counted against its target: a die under it, or over it. Absent, a die counts
    *  at the target or more. */

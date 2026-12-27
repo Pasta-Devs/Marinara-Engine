@@ -2581,7 +2581,7 @@ export function ChatSummaryPanel({
                     {/* The shared Select (#9468): its picker window, not a list drawn inside the panel. */}
                     <Select
                       label={localizeUi("ui.chat.summarypopover.summaryPromptTemplate")}
-                      // A template that no longer exists reads as the built-in default, as the old button's text did.
+                      // A template that no longer exists reads as the built-in default.
                       value={
                         isLongTermMemoryPromptSelected
                           ? LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID

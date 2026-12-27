@@ -151,7 +151,6 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
 
   const content = (
     <>
-      {/* Search */}
       <div className="border-b border-foreground/10 px-3 py-2">
         <div className="flex items-center gap-2 rounded-md bg-foreground/5 px-2.5 py-1.5 ring-1 ring-foreground/10 transition-shadow focus-within:ring-foreground/20">
           <Search size="0.875rem" className="shrink-0 text-foreground/45" />
@@ -195,7 +194,6 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
         </section>
       )}
 
-      {/* Error state */}
       {error && (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-5 py-8 text-center">
           <ImageOff size="1.5rem" className="text-foreground/45" />
@@ -295,12 +293,12 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
       side="top"
       align="end"
       gap={8}
-      // Below a modal (z 10000), as before.
+      // Below a modal (z 10000).
       zIndex="var(--mari-layer-popup)"
-      // The back button does not close it, as before.
+      // The back button does not close it.
       dismiss={{ back: false }}
       initialFocusRef={searchRef}
-      // Without the shared fade-in, as before.
+      // Without the shared fade-in.
       className="flex h-[26rem] max-h-[416px] w-96 flex-col overflow-hidden animate-none!"
     >
       {content}

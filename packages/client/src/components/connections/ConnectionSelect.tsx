@@ -1,5 +1,5 @@
 // ConnectionSelect — picks a Model, grouped by Connection: a field (or a Settings label/value row) that opens
-// the searchable ConnectionPicker.
+// the searchable ModelPicker.
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -56,7 +56,7 @@ export const inheritLabel = (
 
 /**
  * The Models one slot offers, grouped by Connection, with their states and the texts of "Default" and the
- * current value. ConnectionSelect and ConnectionPicker share it.
+ * current value. ConnectionSelect and ModelPicker share it.
  */
 /** A value that is not a saved Model (such as "random" or an on-device engine); the picker may show a line 2 and an icon. */
 export type ConnectionExtraOption = {

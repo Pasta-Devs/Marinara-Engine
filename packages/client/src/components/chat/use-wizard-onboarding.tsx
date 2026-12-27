@@ -145,12 +145,10 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
     return name.trim() || undefined;
   }, [chat, characters, personas]);
 
-  // Every participant's name, in wizard order, for the window's opening line.
-  // Built from `onboardingCharacters` (which covers every selected character
-  // with an onboarding block) rather than from the card-question targets: a
-  // participant without card questions still belongs in that sentence, and
-  // deriving it from the targets dropped its name — or, with no card questions
-  // at all, left the sentence with no subject.
+  // Every participant's name, in wizard order, for the window's opening line. Built from
+  // `onboardingCharacters` (which covers every selected character with an onboarding block) rather
+  // than from the card-question targets: a participant without card questions still belongs in that
+  // sentence.
   const participantNames = useMemo(() => onboardingCharacters.map((entry) => entry.name), [onboardingCharacters]);
 
   /** Opens the questions window when there is something to ask. True when it opened. */
@@ -213,16 +211,11 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
 
   const modal = showOnboardingWindow ? (
     <CharacterOnboardingModal
-      // Re-keyed by the whole card set AND the persona template: adding or
-      // removing a participant has to rebuild the answer state, not keep
-      // another chat's answers.
-      //
-      // The template belongs in the key because it can drop out while this
-      // modal is already open: removing the card, or turning its onboarding
-      // off elsewhere, clears `onboardingCharacterId` and flips `withPersona`
-      // to false on the mounted modal. Persona answers are held by scope
-      // rather than by character, so without the re-key the answers typed for
-      // the old template would linger instead of being discarded.
+      // Re-keyed by the whole card set AND the persona template: adding or removing a participant
+      // has to rebuild the answer state. The template can drop out while this modal is open (its
+      // card removed, or its onboarding turned off elsewhere), and persona answers are held by
+      // scope rather than by character, so without the re-key the old template's answers would
+      // linger.
       key={`${onboardingCardTargets.map((card) => card.characterId).join("|") || "persona"}|${onboardingCharacterId ?? "no-template"}`}
       open={showOnboarding}
       cards={onboardingCardTargets}

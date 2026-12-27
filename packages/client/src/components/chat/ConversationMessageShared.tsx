@@ -477,7 +477,6 @@ export function MsgAction({
   );
 }
 
-/** Edit textarea + save/cancel controls. */
 export function ConversationMessageEditForm({
   editRef,
   editValue,

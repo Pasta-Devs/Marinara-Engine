@@ -5,11 +5,7 @@ import { cn } from "../../lib/utils";
 import { CATEGORY_ICONS } from "./constants";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
-/**
- * Props for the FolderTree component.
- */
 export interface FolderTreeProps {
-  /** Tree node to render */
   node: TreeNode;
   /** Current nesting depth (0 = root) */
   depth: number;
@@ -35,11 +31,7 @@ function FolderSelectionMark({ status }: { status: GameAssetSelectionStatus }) {
   return null;
 }
 
-/**
- * Recursive sidebar folder tree with chevron expand/collapse.
- *
- * @param props - See {@link FolderTreeProps}
- */
+/** Recursive sidebar folder tree with chevron expand/collapse. */
 export function FolderTree({
   node,
   depth,
