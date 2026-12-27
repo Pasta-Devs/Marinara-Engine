@@ -1055,7 +1055,6 @@ async function importPreset(data: unknown, db: DB) {
   }
   const p = d.preset;
 
-  // Create the base preset
   const newPreset = await storage.create(
     {
       name: String(p.name ?? "Imported Preset"),

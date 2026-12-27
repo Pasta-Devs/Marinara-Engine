@@ -182,11 +182,9 @@ export function storyFightBlueprintEnemies(
 }
 
 /**
- * A fight the model called a boss fight (`visuals.encounterTier: "boss"`, or `isBossFight` whatever its tier:
- * laptop 0706 Party B, Captain Mordek Vane at "miniboss") with no enemy marked boss
- * (Lich Seraphon, named, a leader and the strongest there, was weighed at a
- * Moderate budget with no legendary block): its strongest enemy, a named or leading one first, is the
- * boss. Returns the enemies unchanged when one is marked already, or the fight is no boss fight.
+ * When the model signals a boss fight (`visuals.encounterTier: "boss"` or `isBossFight` at any tier)
+ * but marks no boss, choose one. Prefer named enemies and leaders, then use strength to break ties.
+ * Leave the enemies unchanged for other fights and when a boss is already marked.
  */
 export function blueprintEnemiesWithBoss(
   visuals: unknown,

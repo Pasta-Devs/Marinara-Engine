@@ -65,7 +65,6 @@ const backgrounds = openMediaStore("backgrounds");
 const gameAssets = openMediaStore("gameAssets");
 const BG_DIR = backgrounds.root;
 
-// Ensure directory exists
 function ensureDir() {
   if (!pathExists(BG_DIR)) {
     makeFolderSync(BG_DIR);

@@ -171,7 +171,6 @@ export function createPartyTurn(db: DB) {
       return { raw: "" };
     }
 
-    // Resolve player name
     let playerName = "Player";
     if (setupConfig.personaId) {
       try {

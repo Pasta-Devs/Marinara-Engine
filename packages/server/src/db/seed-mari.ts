@@ -499,7 +499,6 @@ export async function seedProfessorMari(db: DB) {
     await settings.set("migration:mari-pi-default", "done");
   }
 
-  // Check if Mari already exists
   const existing = await db.select().from(characters).where(eq(characters.id, PROFESSOR_MARI_ID));
 
   if (existing.length > 0) {

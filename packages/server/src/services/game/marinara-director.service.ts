@@ -340,7 +340,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
   const target = nameOf(state, event.targetId);
   const skill = skillLabel(marinaraFighter(state, event.actorId), event.skillId);
   const using = skill ? ` with ${skill}` : "";
-  // The roll in words: a d100 roll lands when it is under the chance (Haiku panel: "(63 vs 34%)" had no legend).
+  // The roll in words: a d100 roll lands when it is under the chance.
   const roll = event.chance !== undefined ? ` (rolled ${event.roll}, needed under ${event.chance})` : "";
   const how =
     event.affinity === "weak"
@@ -350,7 +350,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
         : event.affinity === "immune"
           ? ", immune"
           : "";
-  // The rules a hit went through, said out loud (hidden rules made the back row "feel fake").
+  // The rules a hit went through, said out loud.
   const rules = [
     event.halved ? "halved for a melee attack on the back row" : "",
     event.shielded
@@ -408,8 +408,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
     .join("");
   switch (event.kind) {
     case "hit":
-      // Sic: the beast is the one striking, so the line names it (testers couldn't
-      // tell Sic did anything).
+      // Sic: the beast is the one striking, so the line names it.
       if (event.skillId === "sic") {
         const beast = marinaraFighter(state, event.actorId)?.companion?.name;
         if (beast)
@@ -758,7 +757,7 @@ function aimedAt(
   if (!pool.includes(target)) {
     if (actor.tauntTurns > 0 && actor.tauntedBy && effect.target === "enemy")
       return `${nameOf(state, actor.tauntedBy)} has challenged ${actor.name}, so ${actor.name} must target ${nameOf(state, actor.tauntedBy)}.`;
-    // A provoker draws the blows (an attack on another foe came out as Defend).
+    // A provoker draws the blows.
     const provokers = pool.filter((one) => one.provoking > 0);
     if (effect.target === "enemy" && provokers.length && provokers.length === pool.length)
       return `${provokers.map((one) => one.name).join(" or ")} is provoking ${actor.name}. Attack ${provokers.length > 1 ? "one of them" : provokers[0]!.name} instead.`;
@@ -849,7 +848,7 @@ export function marinaraTacticalTurnStart(
   if (release && board) {
     // A telegraphed blow lands only where its target still is. A single-target one
     // misses a target that walked out of reach; an area one goes off at the tile it was aimed at and
-    // lands on every foe still standing in it (a Quake hit nobody once its mark moved).
+    // lands on every foe still standing in it.
     const area = marinaraChargeIsArea(actor, release.skillId);
     const aimed = marinaraFighter(state, release.targetId);
     const inArea = area
@@ -1088,8 +1087,7 @@ export function marinaraAiAction(
 /**
  * What the Engine's Marinara AI does on a board, standing at `from` (where the board AI would move
  * it): the same ranking as Classic, with foes narrowed to those in reach from there (a basic attack
- * reaches the unit's attack range, a skill at least 2 tiles; a friend 2 tiles). The board AI keeps the moving (the generic board AI
- * played Marinara kits badly: Steal spam, buffs first, casters idle).
+ * reaches the unit's attack range, a skill at least 2 tiles; a friend 2 tiles). The board AI keeps the moving.
  */
 export function marinaraBoardAiAction(
   state: MarinaraDirectorState,
@@ -1116,8 +1114,7 @@ export function marinaraBoardAiAction(
   aiRuns(actor);
   // Friends within the board's support range (2 tiles, a caster's 3); the user itself, a whole side and the
   // fallen (whom the board can't aim at; resolution finds them) anywhere.
-  // With the board's check, also sight and minimum range (2% of Tactical
-  // turns fell back on the board AI's own move, mostly marksmen aiming past cover or too close).
+  // With the board's check, also sight and minimum range.
   const reach = (option: MarinaraOption, target: MarinaraFighter) =>
     target.id === actor.id ||
     option.effect.target === "party" ||
@@ -1129,13 +1126,10 @@ export function marinaraBoardAiAction(
           (target.side === actor.side ? 2 : Math.max(attackRange, 2)))) &&
       (!fits || fits(option.id, target.id)));
   // A challenge or a provoker forces the pick only when it can be reached (the board's resolution,
-  // performMarinaraTacticalAction): one out of reach doesn't lock out the foes next to the unit
-  // (casters beside a foe defended for rounds while a distant Warding
-  // Stance foe was the only target they were offered).
+  // performMarinaraTacticalAction): one out of reach doesn't lock out the foes next to the unit.
   // Whether anything the unit can do lands on this foe from where it will stand. A lock on a foe it
   // can't strike (two tiles off a melee unit, past a wall or out of sight) leaves it nothing to do, and
-  // resolution lets the blow go to a foe in reach instead (0.19% of party turns were
-  // "nothing to strike" beside a foe while a Provoker stood just out of reach).
+  // resolution lets the blow go to a foe in reach instead.
   const options = marinaraUsable(actor, state.fighters).filter(
     (option) =>
       option.effect.target !== "self" &&
@@ -1228,9 +1222,9 @@ function marinaraChoiceLabel(state: MarinaraDirectorState, actor: MarinaraFighte
 }
 
 /**
- * Why the Engine's AI picked what it did (Debug log; a rule from the 5e playtests: every
- * playtest runs with the AI's reasons): the pick and its score, its two or three largest score parts
- * with their numbers, and the runner-up with its score. Read back from its own scoring, never a model.
+ * The debug log shows the AI's pick and score, its two or three largest scoring factors with their
+ * values, and the runner-up and its score. Read them directly from the Engine's scoring to avoid
+ * asking a model to explain the decision.
  */
 export function marinaraPickReasons(
   state: MarinaraDirectorState,

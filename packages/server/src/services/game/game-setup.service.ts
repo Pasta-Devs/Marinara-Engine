@@ -992,7 +992,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
 
     const { conn, baseUrl, defaultGenerationParameters } = await resolveConnection(connections, connectionId, chat);
     // The connection the setup was run on becomes the game's own, so the start screen and every turn
-    // after it use the one the player picked, not one the chat held before (the start screen offered the old connection). "random" stays a per-request pick.
+    // after it use the one the player picked, not one the chat held before. "random" stays a per-request pick.
     if (connectionId && connectionId !== "random" && conn?.id === connectionId && connectionId !== chat.connectionId) {
       await db.update(chatsTable).set({ connectionId, updatedAt: now() }).where(eq(chatsTable.id, chatId));
     }
@@ -1309,7 +1309,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
         );
         responseText = setupExtraction.content;
         // A reply with no text is not JSON to repair: say so, rather than retrying the same wait or opening a repair
-        // dialog over nothing (a world setup at maximum reasoning came back empty after 33 min).
+        // dialog over nothing.
         if (!responseText.trim()) {
           signal?.throwIfAborted();
           logger.warn("[game/setup] The model returned no text (finish reason: %s)", setupFinishReason ?? "unknown");
