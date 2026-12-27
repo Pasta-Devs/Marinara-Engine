@@ -76,6 +76,7 @@ const settingsButton = (page: Page) => page.locator(".mari-window-bubble[data-ch
 async function expectUsableDockedPanel(page: Page) {
   const panel = page.locator('[data-component="TrackerDataSidebarDesktop.right"]');
   await expect(panel).toBeVisible();
+  await expect(panel).toHaveCSS("will-change", "auto");
   await expect(async () => {
     const [box, column, main, settings] = await Promise.all([
       rect(panel),
