@@ -1,6 +1,7 @@
 import type { DB } from "../../db/connection.js";
 import { and, eq, inArray } from "../../db/file-query.js";
 import { chatSummaryEmbeddings, chats } from "../../db/schema/index.js";
+import { isPackedVector, vectorNumbers } from "../../utils/packed-vector.js";
 import { newId } from "../../utils/id-generator.js";
 
 /**
@@ -8,9 +9,9 @@ import { newId } from "../../utils/id-generator.js";
  * text, so summary saves, edits and reorders need no hooks: a changed text simply has no row yet.
  */
 
-/** A projected select surfaces the store's packed Float64Array, an unprojected one the JSON text (#5592). */
+/** A projected select surfaces the store's packed vector, an unprojected one the JSON text (#5592). */
 function readVector(value: unknown): number[] | null {
-  if (value instanceof Float64Array) return Array.from(value);
+  if (isPackedVector(value)) return vectorNumbers(value);
   if (typeof value !== "string" || !value) return null;
   try {
     const parsed: unknown = JSON.parse(value);

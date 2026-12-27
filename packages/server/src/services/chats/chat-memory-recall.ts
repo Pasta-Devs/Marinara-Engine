@@ -28,6 +28,7 @@ import {
   type ChunkAndEmbedMessagesOptions,
 } from "../memory-recall.js";
 import { newId } from "../../utils/id-generator.js";
+import { vectorNumbers, type PackedVector } from "../../utils/packed-vector.js";
 import { memoryChunks } from "../../db/schema/index.js";
 import { and, desc, eq, inArray } from "../../db/file-query.js";
 import { parseExtra, chatHistoryDropStep } from "../../routes/generate/generate-route-utils.js";
@@ -65,11 +66,11 @@ function normalizeMemoryEmbedding(value: unknown): number[] | null {
   return vector;
 }
 
-function parseMemoryEmbedding(raw: string | Float64Array | null): number[] | null {
+function parseMemoryEmbedding(raw: string | PackedVector | null): number[] | null {
   if (!raw) return null;
   // Projected selects hand back the store's packed vector (#5592); the
   // export payload keeps its plain-array JSON shape either way.
-  if (raw instanceof Float64Array) return normalizeMemoryEmbedding(Array.from(raw));
+  if (typeof raw !== "string") return normalizeMemoryEmbedding(vectorNumbers(raw));
   try {
     return normalizeMemoryEmbedding(JSON.parse(raw));
   } catch {

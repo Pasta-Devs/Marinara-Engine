@@ -28,6 +28,11 @@ import {
   messages,
   messageSwipes,
 } from "../../../packages/server/src/db/schema/index.js";
+import {
+  loadSummaryEmbeddings,
+  pruneSummaryEmbeddings,
+  saveSummaryEmbeddings,
+} from "../../../packages/server/src/services/storage/summary-embeddings.storage.js";
 
 if (process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true") {
   // The kill switch restores eager boot loading; these regressions assert
@@ -208,6 +213,44 @@ const shardExists = (dir: string, table: string, key: string) =>
     for (const table of ["messages", "message_swipes", "memory_chunks"]) {
       assert.equal(shardExists(dir, table, "chat-d"), false, `${table} shard files of a deleted chat are removed`);
     }
+  } finally {
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// ── Chat Summary vectors load with their chat, and saving or pruning one chat's reads no other chat ──
+
+{
+  const dir = tempStorageDir();
+  const vectorRow = (chatId: string) => ({
+    id: `v-${chatId}`,
+    chatId,
+    textHash: "old",
+    spaceId: "space",
+    embedding: "[0.1,0.2]",
+  });
+  for (const id of ["chat-a", "chat-b"]) {
+    writeShard(dir, "chats", id, [chatRow(id)]);
+    writeShard(dir, "chat_summary_embeddings", id, [vectorRow(id)]);
+  }
+  const db = await createFileNativeDB();
+  const residentChats = () =>
+    db._fileStore.getResidentLazyRows("chat_summary_embeddings").map((row) => row.chatId as string);
+  try {
+    assert.deepEqual(residentChats(), [], "a start reads no summary vectors");
+    const saved = await loadSummaryEmbeddings(db, "chat-a", "space");
+    assert.deepEqual([...saved], [["old", [0.1, 0.2]]], "the first use reads the chat's vectors");
+    await saveSummaryEmbeddings(db, "chat-a", "space", new Map([["new", [0.3, 0.4]]]));
+    assert.equal(await pruneSummaryEmbeddings(db, "chat-a", "space", ["new"]), 1);
+    assert.deepEqual(residentChats(), ["chat-a"], "the other chat's vectors stay on disk");
+    await db.delete(chats).where(eq(chats.id, "chat-b"));
+    await db._fileStore.flush();
+    assert.deepEqual(
+      readShard(dir, "chat_summary_embeddings", "chat-a").map((row) => [row.textHash, row.embedding]),
+      [["new", "[0.3,0.4]"]],
+    );
+    assert.equal(shardExists(dir, "chat_summary_embeddings", "chat-b"), false, "a deleted chat's vectors go with it");
   } finally {
     await db._fileStore.close();
     rmSync(dir, { recursive: true, force: true });

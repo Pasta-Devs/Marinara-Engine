@@ -48,6 +48,7 @@ import { advancedMemoryRecords } from "../db/schema/advanced-memory.js";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { newId, now } from "../utils/id-generator.js";
+import { isPackedVector, vectorNumbers } from "../utils/packed-vector.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "./storage/chats.storage.js";
 import { createCharactersStorage } from "./storage/characters.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
@@ -1306,12 +1307,11 @@ function readStored(raw: Record<string, unknown>): StoredRecord {
   }
   try {
     // A projected select returns the store's packed vector, which needs no JSON round trip.
-    const parsed =
-      raw.embedding instanceof Float64Array
-        ? Array.from(raw.embedding)
-        : typeof raw.embedding === "string"
-          ? JSON.parse(raw.embedding)
-          : raw.embedding;
+    const parsed = isPackedVector(raw.embedding)
+      ? vectorNumbers(raw.embedding)
+      : typeof raw.embedding === "string"
+        ? JSON.parse(raw.embedding)
+        : raw.embedding;
     if (
       Array.isArray(parsed) &&
       parsed.length &&

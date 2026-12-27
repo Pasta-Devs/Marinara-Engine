@@ -15,6 +15,7 @@ import {
   type AnyFileTable,
 } from "./file-schema.js";
 import { parseJsonRecord } from "../utils/large-json.js";
+import { isPackedVector, packVector, vectorNumbers } from "../utils/packed-vector.js";
 
 export type Row = any;
 export type Table = AnyFileTable;
@@ -597,10 +598,11 @@ function defaultForColumn(column: ColumnMeta) {
 
 /**
  * Columns whose JSON-array-of-floats string values are held in memory as
- * Float64Array (#5592). Embeddings are the single largest block in a
- * heavy profile's heap: an ~8 KB one-byte string per chunk becomes ~6 KB of
- * off-V8-heap ArrayBuffer, and recall consumes the parsed vector directly
- * instead of JSON.parsing every chunk per query. On disk nothing changes —
+ * typed arrays (#5592): Float32Array when its numbers give the text back,
+ * Float64Array otherwise. Embeddings are the single largest block in a
+ * heavy profile's heap: a local model's 384 numbers are 5 to 8 KB of text and
+ * 1.5 KB of off-V8-heap ArrayBuffer, and recall consumes the vector directly
+ * instead of JSON.parsing every chunk per query. On disk nothing changes:
  * rows are serialized back to the exact original text (packVectorValue packs
  * only when the round trip is byte-identical), so this needs no
  * STORAGE_VERSION bump and no migration.
@@ -619,30 +621,23 @@ function packVectorValue(value: unknown): unknown {
     if (!Array.isArray(parsed) || parsed.length === 0) return value;
     // Pack only when re-serialization is byte-identical, so a flush can never
     // rewrite a stored value — non-canonical text (e.g. "1.0") stays a string.
-    // The parsed array is checked, not the packed vector: a number copies into
-    // a Float64Array exactly, so both serialize to the same text, and this
-    // skips copying every vector back out into an array just to stringify it.
+    // The parsed array is checked, not the packed vector: vectorNumbers gives
+    // exactly these numbers back, so both serialize to the same text.
     if (JSON.stringify(parsed) !== value) return value;
-    const vector = new Float64Array(parsed.length);
-    for (let index = 0; index < parsed.length; index += 1) {
-      const entry: unknown = parsed[index];
-      if (typeof entry !== "number") return value;
-      vector[index] = entry;
-    }
-    return vector;
+    return parsed.every((entry): entry is number => typeof entry === "number") ? packVector(parsed) : value;
   } catch {
     return value;
   }
 }
 
-function unpackVectorValue(value: unknown): unknown {
-  if (value instanceof Float64Array) return JSON.stringify(Array.from(value));
-  return value;
+/** A value an update writes to column `key`, as the store keeps it in memory. */
+export function residentValue(meta: TableMeta, key: string, value: unknown): unknown {
+  return VECTOR_TEXT_COLUMNS[meta.name]?.has(key) ? packVectorValue(value) : value;
 }
 
 /**
  * Serialize rows for a shard/table file, restoring packed vector columns to
- * their original strings. A packed Float64Array would otherwise stringify as
+ * their original strings. A packed vector would otherwise stringify as
  * an index-keyed object and corrupt the shard. Tables without vector columns
  * pass through with zero copying.
  */
@@ -652,7 +647,7 @@ export function serializeTableRows(table: string, rows: Row[]): string {
   return JSON.stringify(
     rows.map((row) => {
       for (const key of vectorColumns) {
-        if (row[key] instanceof Float64Array) return unpackVectorColumns(table, { ...row });
+        if (isPackedVector(row[key])) return unpackVectorColumns(table, { ...row });
       }
       return row;
     }),
@@ -1171,23 +1166,26 @@ export function unpackVectorColumns(table: string, row: Row): Row {
   const vectorColumns = VECTOR_TEXT_COLUMNS[table];
   if (!vectorColumns) return row;
   for (const key of vectorColumns) {
-    if (row[key] instanceof Float64Array) row[key] = unpackVectorValue(row[key]);
+    if (isPackedVector(row[key])) row[key] = JSON.stringify(vectorNumbers(row[key]));
   }
   return row;
 }
 
 /** What a select can ask for beside its projection. A build that predates an option ignores it. */
 export type SelectOptions = {
-  /** Keep vector columns as the store holds them, Float64Array. The arrays are the store's own: copy, never write. */
-  packedVectors?: boolean;
+  /**
+   * Keep vector columns as the store holds them, a PackedVector. Its earlier name, packedVectors, promised a
+   * Float64Array: a package built with that name gets the text.
+   */
+  typedVectors?: boolean;
 };
 
 export function projectRow(ctx: RowContext, projection?: Projection, options?: SelectOptions) {
   if (!projection) {
-    if (options?.packedVectors && !ctx.joined) return cloneRow(ctx.rows[ctx.baseTable] ?? {});
+    if (options?.typedVectors && !ctx.joined) return cloneRow(ctx.rows[ctx.baseTable] ?? {});
     // Unprojected selects are the compatibility surface (backup export,
     // mari-db raw reads, generic row consumers): they receive the original
-    // string form. Projected selects keep the packed Float64Array — the fast
+    // string form. Projected selects keep the packed vector — the fast
     // path memory recall reads (#5592).
     if (ctx.joined) {
       return Object.fromEntries(
