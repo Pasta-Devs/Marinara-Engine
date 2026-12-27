@@ -4,14 +4,13 @@
 // memory it cannot read, a refused write keeps nothing in memory, and nothing in the saved data is switched off or
 // rolled back because the device lacks a feature. Third-party extensions are refused with the client's own sentence
 // about where they work, and a browser extension of Professor Mari's runs. None of it logs a warning or an error. The
-// phone's files (platform-web/device-files.ts) run on an in-memory backend that starts with this test's data folder;
-// the platform modules without a web version stay Node's and use that folder on disk.
+// phone's files (platform-web/device-files.ts) run on an in-memory backend that starts with this test's data folder.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, posix, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import catalog from "../../../packages/client/src/localization/locales/en.json" with { type: "json" };
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
@@ -58,8 +57,7 @@ function handOver(settings: Record<string, string>): Plugin {
 /**
  * `files` (paths under packages/server/src) built for a phone, with `settings` handed over first. As the app starts:
  * the settings, the logger and the phone's files load with the bundle, and `loadCore()` loads `core` once the files
- * are open. The platform modules without a web version stay Node's: the bundle imports them from their files. The
- * bundle is written to a file, so a module that finds its own folder from import.meta.url gets a file URL.
+ * are open.
  */
 async function buildForPhone(
   settings: Record<string, string>,
@@ -84,11 +82,9 @@ async function buildForPhone(
       logLevel: "silent",
       plugins: [handOver(settings)],
     },
-    { root, mode: "probe" },
+    { root },
   );
-  const text = result.outputFiles[0]!.text.replace(/"platform:([^"]+)"/gu, (_whole, module: string) =>
-    JSON.stringify(pathToFileURL(posix.join(root, module)).href),
-  );
+  const text = result.outputFiles[0]!.text;
   return loadPhoneBundle<any>(text);
 }
 

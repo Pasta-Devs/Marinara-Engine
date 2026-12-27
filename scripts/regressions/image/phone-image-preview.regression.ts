@@ -53,7 +53,7 @@ const { result, found } = await bundleWithSwitch(
     platform: "browser",
     logLevel: "silent",
   },
-  { root, mode: "build" },
+  { root },
 );
 assert.deepEqual(found.missing, []);
 

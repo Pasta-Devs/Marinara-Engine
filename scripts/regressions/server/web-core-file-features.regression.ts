@@ -1,8 +1,7 @@
 // The features of the platform modules that file handles and streams brought into the phone build (#11270), through
 // the whole core as the phone app gets it (scripts/build-web-core.mjs), started as web-core-first-boot.regression.ts
 // starts it, over an in-memory store for the phone's files (fixtures/device-files-backend.ts):
-// - every platform module the core reaches has a web version, runs unchanged (platform-web/runs-unchanged.txt) or is
-//   left out with a reason (LEFT_OUT_OF_PHONE_BUILD), and none is on both lists;
+// - every platform module the core reaches has a web version or runs unchanged (platform-web/runs-unchanged.txt);
 // - an avatar upload and a gallery upload (platform/card-media-files.ts) read back;
 // - a backup is made, listed and downloaded (backup/backup-route-files.ts, profile-archive.ts, stored-zip.ts), an
 //   automatic backup written (backup/automatic-backup-write.ts) and a profile ZIP exported, and Node opens each
@@ -30,7 +29,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
-import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
+import { buildWebCore, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import {
@@ -266,22 +265,11 @@ async function aDayOf({ core, timers }: Awaited<ReturnType<typeof startPhone>>, 
 try {
   await runNamedCases([
     {
-      name: "every platform module the core reaches has a web version, runs unchanged or is left out, on one list only",
+      name: "every platform module the core reaches has a web version or runs unchanged",
       run: () => {
         assert.deepEqual(found.missing, []);
         const unchanged = new Set(modulesRunningUnchanged(root));
-        const leftOut = Object.keys(LEFT_OUT_OF_PHONE_BUILD);
-        assert.deepEqual(
-          leftOut.filter((module) => unchanged.has(module)),
-          [],
-          "a module listed as running unchanged is bundled as it is, so its place on the left-out list would be untrue",
-        );
-        const reached = new Set(found.leftOut.map((use: { module: string }) => use.module.slice(PLATFORM.length)));
-        assert.deepEqual(
-          leftOut.filter((module) => !reached.has(module)),
-          [],
-          "every module left out is one the core reaches",
-        );
+        const bundled = new Set(found.unchanged.map((use: { module: string }) => use.module));
         for (const module of [
           "backup/automatic-backup-write.ts",
           "backup/backup-route-files.ts",
@@ -291,6 +279,7 @@ try {
           "mari-journal-files.ts",
         ]) {
           assert.ok(unchanged.has(module), `${module} runs unchanged`);
+          assert.ok(bundled.has(`${PLATFORM}${module}`), `the core bundles ${module} unchanged`);
         }
       },
     },

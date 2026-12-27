@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import * as net from "node:net";
 import { tmpdir } from "node:os";
-import { join, posix, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as nodeZlib from "node:zlib";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
@@ -61,8 +61,7 @@ function handOver(settings: Record<string, string>): Plugin {
 
 /**
  * `files` (paths under packages/server/src) built for a phone: through the switch, with the stand-ins and the globals,
- * and with `settings` handed over first, or nothing handed over when it is null. The platform modules without a web
- * version stay Node's: the bundle imports them from their files.
+ * and with `settings` handed over first, or nothing handed over when it is null.
  */
 async function buildForPhone(settings: Record<string, string> | null, files: Record<string, string>) {
   const entry = [
@@ -79,11 +78,9 @@ async function buildForPhone(settings: Record<string, string> | null, files: Rec
       logLevel: "silent",
       plugins: settings ? [handOver(settings)] : [],
     },
-    { root, mode: "probe" },
+    { root },
   );
-  const text = result.outputFiles[0]!.text.replace(/"platform:([^"]+)"/gu, (_whole, module: string) =>
-    JSON.stringify(pathToFileURL(posix.join(root.split("\\").join("/"), module)).href),
-  );
+  const text = result.outputFiles[0]!.text;
   return import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`);
 }
 
