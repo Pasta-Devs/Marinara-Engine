@@ -73,8 +73,8 @@ const OOC_TAG_HEAD = /\[[^\S\r\n]*ooc[^\S\r\n]*:/gi;
 
 /**
  * Turn the Game Master's `[OOC: ...]` answers into the plain out-of-character note they are, so the
- * tag strippers do not drop them as an unknown tag. The note keeps its words and reads `(OOC:
- * ...)`; an empty one, or one never closed, is left for the strippers.
+ * tag strippers do not drop them as an unknown tag. The note keeps its words and reads
+ * `(OOC: ...)`; an empty one, or one never closed, is left for the strippers.
  */
 export function renderOocNotes(text: string): string {
   if (!/\[[^\S\r\n]*ooc[^\S\r\n]*:/i.test(text)) return text;

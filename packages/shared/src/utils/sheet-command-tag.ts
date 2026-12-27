@@ -218,8 +218,8 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     // `spell=` is the word that goes with `cast=`; both are read as the general `name=`.
     const entry = (values.get("name") ?? values.get("spell"))?.trim();
     const pool = values.get("pool")?.trim();
-    // A use that names only the pool it pays is that pool's spend (`op="use"
-    // pool="spell_slots_2"`).
+    // A use that names only the pool it pays is that pool's spend
+    // (`op="use" pool="spell_slots_2"`).
     if (!entry) {
       const amount = values.has("amount") ? readInteger(values.get("amount")) : 1;
       return pool && amount !== null ? { ...parsed, op: { op: "spend", pool, amount } } : parsed;

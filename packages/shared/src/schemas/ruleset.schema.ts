@@ -16995,7 +16995,8 @@ const combatObjectSchema = z
          *  (`resolution.outcomes`, by margin) in place of a hit or a miss. A band that is a critical
          *  success is a critical hit, a success is a hit, anything else a miss; a save's
          *  `onSuccess: "basic"` reads them too. Needs a single die with no natural results
-         *  (`naturals` none and none) and no `criticalFrom`. Without it, a roll is a hit or a miss. */
+         *  (`naturals` none and none) and no `criticalFrom`. Without it, an attack is a hit or a miss
+         *  against the defense, and `naturals` and `criticalFrom` decide a critical. */
         outcomes: z.literal("resolution").optional(),
         /** A penalty on each attack after the first of a turn (Capability API 1.856): the second takes
          *  `steps[0]`, the third `steps[1]`, and the last step repeats. `lighter` has the steps of an
