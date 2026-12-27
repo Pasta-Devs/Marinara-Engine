@@ -332,7 +332,6 @@ if errorlevel 1 echo  [ERROR] Failed to install dependencies. & pause & exit /b 
 
 :skip_install
 
-:skip_env
 :: Optional AI sprite background remover
 if defined BACKGROUNDREMOVER_AUTO_INSTALL (
     if /I "%BACKGROUNDREMOVER_AUTO_INSTALL%"=="1" goto install_bgremover
@@ -375,8 +374,6 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-
-:: Database migrations are handled automatically at server startup by runMigrations()
 
 call :check_launch_port
 if errorlevel 2 goto :existing_server

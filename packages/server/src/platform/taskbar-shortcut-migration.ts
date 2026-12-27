@@ -178,16 +178,6 @@ export async function migrateTaskbarShortcuts(installDir: string): Promise<void>
   if (userProfile) {
     candidates.push(join(userProfile, "Desktop", "Marinara Engine.lnk"));
   }
-  // Test-only escape hatch — comma/semicolon-delimited extra .lnk paths to consider.
-  const extra = process.env.MARINARA_LAUNCHER_TEST_LNKS;
-  if (extra) {
-    for (const p of extra
-      .split(/[;,]/)
-      .map((s) => s.trim())
-      .filter(Boolean)) {
-      candidates.push(p);
-    }
-  }
 
   // Icon source — sourced from win/installer/ subfolder which is always tracked
   // in the repo. Earlier versions used a tracked copy at the repo root, but

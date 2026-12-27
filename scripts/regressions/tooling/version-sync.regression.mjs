@@ -20,7 +20,6 @@ const FILES = [
   "packages/client/public/manifest.json",
   "packages/shared/src/constants/defaults.ts",
   NSI,
-  "win/installer/install.bat",
   TERMUX,
   ANDROID,
   XCODE,
@@ -238,10 +237,6 @@ await runNamedCases([
           );
           assert.match(await read(root, NSI), new RegExp(`APP_VERSION "${escapeRegExp(version)}"`));
           assert.match(await read(root, NSI), new RegExp(`APP_VERSION_NUMBERS "${escapeRegExp(cut)}\\.0"`));
-          assert.match(
-            await read(root, "win/installer/install.bat"),
-            new RegExp(`\\^\\|\\s+v${escapeRegExp(version)}\\s+\\^\\|`),
-          );
           assert.match(await read(root, TERMUX), new RegExp(`versionName "${escapeRegExp(version)}"`));
 
           assert.deepEqual((await checkVersionDrift({ root })).mismatches, []);
@@ -283,20 +278,18 @@ await runNamedCases([
       }),
   },
   {
-    name: "one, two or three whole numbers pass",
-    run: async () => {
-      // A fresh copy each: the Windows installer's banner takes only a three-part version once written.
-      for (const version of ["3", "3.1", "3.1.4"]) {
-        await withCopy(async (root) => {
+    name: "one, two or three whole numbers pass, one after the other",
+    run: () =>
+      withCopy(async (root) => {
+        for (const version of ["3", "3.1", "3.1.4"]) {
           await setVersion(root, version);
           await syncVersionFiles({ root });
           assert.equal((await read(root, XCODE)).match(/MARKETING_VERSION = [^;]*;/g)?.length, 4);
           const numbers = [...version.split("."), "0", "0", "0"].slice(0, 4).join(".");
           assert.match(await read(root, NSI), new RegExp(`APP_VERSION_NUMBERS "${escapeRegExp(numbers)}"`));
           assert.doesNotMatch(await read(root, XCODE), new RegExp(`MARKETING_VERSION = (?!${escapeRegExp(version)};)`));
-        });
-      }
-    },
+        }
+      }),
   },
   {
     name: "the Android app's versionName must stay read from the root package.json without its suffix",
