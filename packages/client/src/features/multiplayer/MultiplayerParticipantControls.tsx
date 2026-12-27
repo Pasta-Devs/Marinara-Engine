@@ -8,7 +8,8 @@ import {
   type MultiplayerSnapshot,
 } from "@marinara-engine/shared";
 import { CharacterSelect } from "../../components/characters/CharacterSelect";
-import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { CardDetailsError } from "../../components/characters/CardDetailsError";
+import { useCardDetails } from "../../hooks/use-chat-cards";
 import { useMultiplayerMutation } from "../../hooks/use-multiplayer";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { generateClientId } from "../../lib/utils";
@@ -31,7 +32,11 @@ export function MultiplayerParticipantControls({
   const [persona, setPersona] = useState<MultiplayerPersona>({ name: "", description: "" });
   const [draft, setDraft] = useState<MultiplayerPersona | null>(null);
   const [characterId, setCharacterId] = useState("");
-  const [selected] = useCardsByIds(characterId ? [characterId] : []);
+  const {
+    data: [selected],
+    failed,
+    retryFailed,
+  } = useCardDetails(characterId ? [characterId] : []);
   const data = selected && parseCharacterDisplayData(selected);
   const character = draft ?? {
     name: data?.name.slice(0, 80) ?? "",
@@ -86,6 +91,7 @@ export function MultiplayerParticipantControls({
           setDraft(null);
         }}
       />
+      {failed.length > 0 && <CardDetailsError onRetry={retryFailed} />}
       <label className="block space-y-1 text-xs">
         <span>{t("multiplayer.persona.name")}</span>
         <input

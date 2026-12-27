@@ -572,9 +572,11 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
 }, info) => {
   let tlsAvailable = false;
   const starts: string[] = [];
+  const npcReads: string[] = [];
   await page.route("**/api/**", (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
+    if (decodeURIComponent(path).startsWith("/api/characters/npc:")) npcReads.push(path);
     if (path === "/api/multiplayer/status")
       return route.fulfill({ json: { available: true, enabled: true, hosting: false, joined: false, tlsAvailable } });
     if (path === "/api/chats/shared_chat_123")
@@ -584,7 +586,11 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
           name: "Moonlit Harbor",
           mode: tlsAvailable ? "game" : "roleplay",
           characterIds: [],
-          metadata: { multiplayerSetup: true, multiplayerSetupComplete: true },
+          metadata: {
+            multiplayerSetup: true,
+            multiplayerSetupComplete: true,
+            ...(tlsAvailable ? { gameSetupConfig: { partyCharacterIds: ["npc:harbor-guide"] } } : {}),
+          },
         },
       });
     if (path === "/api/multiplayer/host") {
@@ -608,6 +614,7 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
   tlsAvailable = true;
   await mountControls(page, info, "lobby");
   await expect(page.getByText("The Game Master narrates for the party.", { exact: false })).toBeVisible();
+  expect(npcReads).toEqual([]);
   const address = page.getByLabel("Your multiplayer HTTPS address");
   const password = page.getByLabel("Room password (at least 12 characters)");
   await page.getByLabel("Your display name").fill("Mari");
@@ -1268,6 +1275,7 @@ test("host adds an existing library ID while guests only propose reviewed text, 
   page,
 }, info) => {
   await page.addInitScript(() => Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true }));
+  let detailsUnavailable = true;
   const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
   await page.route("**/api/**", (route) => {
     const request = route.request();
@@ -1288,6 +1296,8 @@ test("host adds an existing library ID while guests only propose reviewed text, 
           },
         },
       });
+    if (path === "/api/characters/character_123" && detailsUnavailable)
+      return route.fulfill({ status: 503, json: { error: "Card unavailable" } });
     if (path === "/api/characters/character_123")
       return route.fulfill({
         json: {
@@ -1319,6 +1329,11 @@ test("host adds an existing library ID while guests only propose reviewed text, 
   });
   await mountControls(page, info, "participant-host");
   await chooseCharacter(page, page.getByLabel("Choose a character from your library"), "Characters", "Guide");
+  await expect(page.getByRole("alert")).toContainText("Could not load the selected character details.");
+  await expect(page.getByRole("button", { name: "Add AI character", exact: true })).toBeDisabled();
+  detailsUnavailable = false;
+  await page.getByRole("button", { name: "Retry loading character details" }).click();
+  await expect(page.getByLabel("Character name", { exact: true }).last()).toHaveValue("Guide");
   await expect(page.getByLabel("Character name", { exact: true }).last()).not.toBeEditable();
   await page.getByRole("button", { name: "Add AI character", exact: true }).click();
   await expect

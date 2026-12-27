@@ -702,11 +702,13 @@ function MultiplayerHostReview({
 }) {
   const { t } = useTranslation();
   const status = useMultiplayerStatus();
-  const selectedIds = new Set([
-    ...chat.characterIds,
-    ...(chat.metadata.gameSetupConfig?.partyCharacterIds ?? []),
-    ...(chat.metadata.gameSetupConfig?.gmCharacterId ? [chat.metadata.gameSetupConfig.gmCharacterId] : []),
-  ]);
+  const selectedIds = new Set(
+    [
+      ...chat.characterIds,
+      ...(chat.metadata.gameSetupConfig?.partyCharacterIds ?? []),
+      ...(chat.metadata.gameSetupConfig?.gmCharacterId ? [chat.metadata.gameSetupConfig.gmCharacterId] : []),
+    ].filter((id) => typeof id === "string" && id.length > 0 && !id.startsWith("npc:")),
+  );
   const characters = useCardsByIds([...selectedIds]);
   const [publicOrigin, setPublicOrigin] = useState("");
   const validOrigin = multiplayerHostBodySchema.shape.publicOrigin.safeParse(publicOrigin).success;

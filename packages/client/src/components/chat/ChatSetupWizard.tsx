@@ -126,6 +126,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { MultiplayerPrepareButton } from "../../features/multiplayer/MultiplayerPrepareButton";
 import { ChatProfileBuilder } from "./ChatProfileBuilder";
+import { CardDetailsError } from "../characters/CardDetailsError";
 import { CharacterSelect, changedId } from "../characters/CharacterSelect";
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/Switch";
@@ -797,10 +798,12 @@ function useWizardCharacters(chat: Chat) {
     setChatCharIds(persistedChatCharIds);
   }, [persistedChatCharIds]);
   const { data: library } = useCharacterListRows();
-  const { data: selected, isLoading: cardsLoading } = useCardDetails([
-    ...chatCharIds,
-    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
-  ]);
+  const {
+    data: selected,
+    isLoading,
+    failed,
+    retryFailed,
+  } = useCardDetails([...chatCharIds, ...(chat.personaCharacterId ? [chat.personaCharacterId] : [])]);
   const allCharacters = useMemo(
     () =>
       mergeCardsById<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }>(
@@ -809,7 +812,13 @@ function useWizardCharacters(chat: Chat) {
       ),
     [selected, library],
   );
-  return { allCharacters, chatCharIds, setChatCharIds, cardsLoading };
+  return {
+    allCharacters,
+    chatCharIds,
+    setChatCharIds,
+    cardsUnavailable: isLoading || failed.length > 0,
+    cardError: failed.length > 0 ? <CardDetailsError onRetry={retryFailed} /> : null,
+  };
 }
 
 // Conversation Quick Setup — Discord-style "New DM" picker
@@ -846,7 +855,7 @@ function ConversationQuickSetup({
   const { data: presets } = usePresets();
   const { data: defaultPreset } = useDefaultPreset();
   const [selectedPromptPresetId, setSelectedPromptPresetId] = useState<string | null>(chat.promptPresetId ?? null);
-  const { allCharacters, chatCharIds, setChatCharIds, cardsLoading } = useWizardCharacters(chat);
+  const { allCharacters, chatCharIds, setChatCharIds, cardsUnavailable, cardError } = useWizardCharacters(chat);
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
   const updateChat = useUpdateChat();
   const updateMeta = useUpdateChatMetadata();
@@ -1739,7 +1748,7 @@ function ConversationQuickSetup({
           primaryLabel={isLast ? "Start Chatting" : "Next"}
           primaryIcon={isLast ? <MessageCircle size="0.75rem" /> : <ChevronRight size="0.75rem" />}
           primaryDisabled={
-            (currentStep.key === "participants" && cardsLoading) ||
+            ((currentStep.key === "participants" || isLast) && cardsUnavailable) ||
             (metadata.multiplayerSetup !== true && isLast && (!hasConnection || !hasCharacters))
           }
           secondaryAction={
@@ -1754,7 +1763,7 @@ function ConversationQuickSetup({
                 })
               : undefined
           }
-          validationContent={validationContent}
+          validationContent={cardError ?? validationContent}
           busyContent={busyContent}
         >
           {content}
@@ -1818,7 +1827,7 @@ function RoleplaySetupWizard({
   const sidecarUseAsMainDefault = useSidecarStore((state) => state.config.useAsMainDefault && state.modelDownloaded);
   const { data: defaultPreset } = useDefaultPreset();
   const { data: allPersonas } = usePersonas();
-  const { allCharacters, chatCharIds, setChatCharIds, cardsLoading } = useWizardCharacters(chat);
+  const { allCharacters, chatCharIds, setChatCharIds, cardsUnavailable, cardError } = useWizardCharacters(chat);
   const { data: lorebooks } = useLorebooks();
   const { data: agentConfigs, isLoading: agentConfigsLoading } = useAgentConfigs();
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
@@ -2353,7 +2362,7 @@ function RoleplaySetupWizard({
   // Wait for the selected preset to save and load before deciding whether it has choices.
   const isPresetStep = currentStep.key === "preset";
   const nextDisabled =
-    (currentStep.key === "participants" && cardsLoading) ||
+    ((currentStep.key === "participants" || isLast) && cardsUnavailable) ||
     (isPresetStep && (updateChat.isPending || (!!chat.promptPresetId && presetFullLoading)));
 
   const next = useCallback(() => {
@@ -3190,7 +3199,8 @@ function RoleplaySetupWizard({
             onPrimary={handleShortcutApply}
             primaryLabel={shortcutApplying ? "Applying..." : "Apply & Start"}
             primaryIcon={shortcutApplying ? <Spinner size="sm" /> : undefined}
-            primaryDisabled={shortcutApplying || !shortcutPresetId || cardsLoading}
+            primaryDisabled={shortcutApplying || !shortcutPresetId || cardsUnavailable}
+            validationContent={cardError}
           >
             {shortcutContent}
           </SetupWizardShell>
@@ -3208,6 +3218,7 @@ function RoleplaySetupWizard({
             primaryLabel={isLast ? "Start" : "Next"}
             primaryIcon={isLast ? <Check size="0.75rem" /> : <ChevronRight size="0.75rem" />}
             primaryDisabled={nextDisabled}
+            validationContent={cardError}
             secondaryAction={
               <>
                 {isLast && defaultsAction({ chatParameters: customizeParameters ? generationParameters : null })}

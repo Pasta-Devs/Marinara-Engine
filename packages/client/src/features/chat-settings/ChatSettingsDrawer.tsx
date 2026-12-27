@@ -1,5 +1,5 @@
 import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
-import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { useCardDetails } from "../../hooks/use-chat-cards";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -431,7 +431,7 @@ export function ChatSettingsDrawer({
     [chat.characterIds],
   );
 
-  const chatCards = useCardsByIds(
+  const { data: chatCards, failed: failedCards } = useCardDetails(
     [...chatCharIds, ...(chat.personaCharacterId ? [chat.personaCharacterId] : [])],
     open,
   );
@@ -1313,6 +1313,13 @@ export function ChatSettingsDrawer({
     setOnboardingQuestionsCharacterId(null);
     setPendingAddedId(null);
   }, [chat.id]);
+  const addedCardFailed = failedCards.some((card) => card.id === pendingAddedId);
+  useEffect(() => {
+    if (!addedCardFailed) return;
+    setPendingAddedId(null);
+    setShowCharPicker(false);
+    toast.error(localizeUi("characters.details.addedLoadFailed"));
+  }, [addedCardFailed, localizeUi]);
   // Wait for both the added card's details and the chat's freshly seeded answers.
   useEffect(() => {
     if (!pendingAddedCard || !chatCharIds.includes(pendingAddedCard.charId)) return;

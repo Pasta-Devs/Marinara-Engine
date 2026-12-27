@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync, mkdirSync } from "node:fs";
 import { SIDECAR_DEFAULT_CONFIG } from "@marinara-engine/shared";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -86,5 +86,74 @@ test("Conversation setup explains missing requirements and Main sidecar satisfie
     expect(errors).toEqual([]);
   } finally {
     await request.delete(`/api/chats/${id}`);
+  }
+});
+
+test("setup retries a missing card and Chat Settings reports failed card details after adding a character", async ({
+  page,
+  request,
+}, info) => {
+  test.skip(!info.project.name.includes("desktop"), "The desktop wizard and drawer share the card queries.");
+  const suffix = Date.now().toString(36);
+  const createCard = async (name: string) => {
+    const response = await request.post("/api/characters", {
+      data: { data: { name, first_mes: "Welcome aboard." } },
+    });
+    expect(response.ok()).toBeTruthy();
+    return ((await response.json()) as { id: string }).id;
+  };
+  const existing = await createCard(`Captain ${suffix}`);
+  const addedName = `Navigator ${suffix}`;
+  const added = await createCard(addedName);
+  const response = await request.post("/api/chats", {
+    data: { name: "Retry card details", mode: "roleplay", characterIds: [existing] },
+  });
+  expect(response.ok()).toBeTruthy();
+  const { id } = (await response.json()) as { id: string };
+  try {
+    await prepareApp(page, { chatId: id });
+    const unavailable = new Set([existing, added]);
+    await page.route("**/api/characters/*", (route) => {
+      const cardId = new URL(route.request().url()).pathname.split("/").at(-1)!;
+      return unavailable.has(cardId)
+        ? route.fulfill({ status: 503, json: { error: "Card unavailable" } })
+        : route.fallback();
+    });
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      useChatStore.getState().setShouldOpenWizard(true);
+      useChatStore.getState().setShouldOpenSettings(true);
+    });
+    const wizard = page.locator('[data-component="ChatSetupWizard"]');
+    const next = wizard.getByRole("button", { name: "Next", exact: true });
+    await next.click();
+    await expect(wizard.getByRole("heading", { name: "Pick a Preset" })).toBeVisible();
+    await next.click();
+    const choices = page.getByRole("dialog", { name: "Configure Preset Variables" });
+    const participants = wizard.getByRole("heading", { name: "Persona & Characters" });
+    await expect(choices.or(participants)).toBeVisible();
+    if (await choices.isVisible()) await choices.getByRole("button", { name: "Confirm Choices", exact: true }).click();
+    await expect(participants).toBeVisible();
+    await expect(next).toBeDisabled();
+    unavailable.delete(existing);
+    await wizard.getByRole("button", { name: "Retry loading character details" }).click();
+    await next.click();
+    await expect(wizard.getByRole("heading", { name: "Attach Lorebooks" })).toBeVisible();
+    await wizard.getByRole("button", { name: "Skip", exact: true }).click();
+
+    const drawer = page.locator(".mari-chat-settings-drawer");
+    await drawer.getByText("Characters", { exact: true }).first().click();
+    await drawer.getByRole("button", { name: "Add Character", exact: true }).click();
+    const picker = page.getByRole("dialog", { name: /^Characters( · \d+)?$/ });
+    await expect(picker).toBeVisible();
+    await picker.getByRole("searchbox", { name: "Search characters" }).fill(addedName);
+    await picker.locator("[data-pick-row]", { hasText: addedName }).click();
+    await expect(page.getByText("The character joined the chat, but the card details could not load.")).toBeVisible();
+    await expect(picker).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Choose a Greeting" })).toHaveCount(0);
+  } finally {
+    await request.delete(`/api/chats/${id}`);
+    await Promise.all([existing, added].map((cardId) => request.delete(`/api/characters/${cardId}`)));
   }
 });

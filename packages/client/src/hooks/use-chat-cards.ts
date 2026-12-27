@@ -9,8 +9,9 @@ export function useCardsByIds(ids: readonly string[], enabled = true) {
 }
 
 export function useCardDetails(ids: readonly string[], enabled = true) {
+  const cardIds = Array.from(new Set(ids));
   const queries = useQueries({
-    queries: Array.from(new Set(ids)).map((id) => ({
+    queries: cardIds.map((id) => ({
       queryKey: characterKeys.detail(id),
       queryFn: () => api.get<Character>(`/characters/${id}`),
       enabled,
@@ -26,5 +27,16 @@ export function useCardDetails(ids: readonly string[], enabled = true) {
     rowsRef.current = next;
     return next;
   }, [queries]);
-  return { data, isLoading: queries.some((query) => query.isLoading) };
+  // A failed background refresh can still leave a usable full card in the cache.
+  const failed = queries.flatMap((query, index) =>
+    query.isError && !query.data ? [{ id: cardIds[index]!, refetch: query.refetch }] : [],
+  );
+  return {
+    data,
+    isLoading: enabled && queries.some((query) => query.isPending),
+    failed,
+    retryFailed: () => {
+      for (const card of failed) void card.refetch();
+    },
+  };
 }
