@@ -689,6 +689,50 @@ for (const strayHost of ["chat-a", "chat-z"]) {
 
 const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db._fileStore.getResidentChatUnits();
 
+// Under the default cap, a chat left alone for five minutes gives back its rows.
+{
+  const dir = tempStorageDir();
+  const ids = ["idle-a", "idle-b", "idle-c", "idle-d", "idle-e"];
+  for (const id of ids) {
+    writeShard(dir, "chats", id, [chatRow(id)]);
+    writeShard(dir, "messages", id, [messageRow(`m-${id}`, id, id)]);
+  }
+  const savedLimit = process.env.MARINARA_MAX_RESIDENT_CHATS;
+  delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+  const db = await createFileNativeDB();
+  const realNow = Date.now;
+  const read = (id: string) => db.select().from(messages).where(eq(messages.chatId, id));
+  const resident = () =>
+    db._fileStore
+      .getResidentLazyRows("messages")
+      .map((row) => row.chatId)
+      .sort();
+  try {
+    for (const id of ids) await read(id);
+    Date.now = () => realNow() + 4 * 60_000;
+    for (const id of ids.slice(0, 3)) await read(id);
+    await db._fileStore.flush();
+    assert.deepEqual(resident(), ids, "a recent chat stays resident below the cap");
+    Date.now = () => realNow() + 6 * 60_000;
+    await db._fileStore.flush();
+    assert.deepEqual(resident(), ids.slice(0, 3), "each chat's last read sets its own idle time");
+    Date.now = () => realNow() + 11 * 60_000;
+    await db._fileStore.flush();
+    assert.deepEqual(resident(), ["idle-b", "idle-c"], "the two most recent chats stay resident");
+    assert.equal((await read("idle-d"))[0]?.content, "idle-d", "an idle chat reloads its messages on demand");
+    process.env.MARINARA_MAX_RESIDENT_CHATS = "8";
+    Date.now = () => realNow() + 17 * 60_000;
+    await db._fileStore.flush();
+    assert.deepEqual(resident(), ["idle-b", "idle-c", "idle-d"], "an explicit limit keeps cap-only eviction");
+  } finally {
+    Date.now = realNow;
+    if (savedLimit === undefined) delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+    else process.env.MARINARA_MAX_RESIDENT_CHATS = savedLimit;
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // ── Cap enforcement, LRU order, and reload correctness ──
 
 {
@@ -1047,7 +1091,7 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
 // defaults to 8 engine-side (matching the Termux launcher's export); an
 // explicit value - including 0 to disable - always wins.
 {
-  const { detectSteamOs, getMaxResidentChatUnits, platformDefaultMaxResidentChatUnits } =
+  const { detectSteamOs, getChatResidencyPolicy, getMaxResidentChatUnits, platformDefaultMaxResidentChatUnits } =
     await import("../../../packages/server/src/config/runtime-config.js");
   const dir = mkdtempSync(join(tmpdir(), "steamos-detect-"));
   try {
@@ -1087,49 +1131,36 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
   const savedCap = process.env.MARINARA_MAX_RESIDENT_CHATS;
   try {
     delete process.env.MARINARA_MAX_RESIDENT_CHATS;
-    assert.equal(getMaxResidentChatUnits(), platformDefault, "unset means the platform default");
+    assert.deepEqual(getChatResidencyPolicy(), { limit: platformDefault, releaseIdle: true });
     process.env.MARINARA_MAX_RESIDENT_CHATS = "banana";
-    assert.equal(getMaxResidentChatUnits(), platformDefault, "an invalid value falls back to the platform default");
+    assert.deepEqual(
+      getChatResidencyPolicy(),
+      { limit: platformDefault, releaseIdle: true },
+      "an invalid limit falls back to the platform default",
+    );
+    process.env.MARINARA_MAX_RESIDENT_CHATS = String(platformDefault);
+    assert.deepEqual(
+      getChatResidencyPolicy(),
+      { limit: platformDefault, releaseIdle: false },
+      "an explicit limit wins even when it matches the default",
+    );
     process.env.MARINARA_MAX_RESIDENT_CHATS = "1";
     assert.equal(getMaxResidentChatUnits(), 2);
     process.env.MARINARA_MAX_RESIDENT_CHATS = "0";
-    assert.equal(getMaxResidentChatUnits(), 0, "an explicit 0 disables eviction on every platform");
+    assert.deepEqual(getChatResidencyPolicy(), { limit: 0, releaseIdle: false }, "an explicit 0 disables all eviction");
   } finally {
     if (savedCap === undefined) delete process.env.MARINARA_MAX_RESIDENT_CHATS;
     else process.env.MARINARA_MAX_RESIDENT_CHATS = savedCap;
   }
 
-  // Source pins: unset AND invalid values both route through the platform
-  // default (an invalid value must not strip the memory bound from exactly
-  // the constrained devices), the SteamOS default is 8, and detection is
-  // cached so the per-sweep read never re-reads /etc/os-release.
   const runtimeConfig = readFileSync(
     join(import.meta.dirname, "../../../packages/server/src/config/runtime-config.ts"),
     "utf8",
   );
   assert.match(runtimeConfig, /const CONSTRAINED_PLATFORM_DEFAULT_MAX_RESIDENT_CHATS = 8;/u);
   assert.match(runtimeConfig, /if \(process\.platform === "android"\) return true;/u);
-  assert.match(
-    runtimeConfig,
-    /if \(!raw\) \{\s*lastInvalidMaxResidentChats = null;\s*return platformDefaultMaxResidentChatUnits\(\);\s*\}/u,
-    "the unset branch clears the warn-once latch so a re-added typo warns again",
-  );
   assert.match(runtimeConfig, /using the platform default \(%d\)/u);
   assert.match(runtimeConfig, /if \(cachedSteamOsDetection === null\) cachedSteamOsDetection = detectSteamOs\(\);/u);
-  assert.match(runtimeConfig, /if \(parsed === 0\) return 0;/u);
-  // The unset branch clears the same latch earlier in the file, so the end
-  // marker must be searched from the start marker onward.
-  const invalidStart = runtimeConfig.indexOf("lastInvalidMaxResidentChats = raw;");
-  assert.ok(invalidStart >= 0);
-  const invalidBranch = runtimeConfig.slice(
-    invalidStart,
-    runtimeConfig.indexOf("lastInvalidMaxResidentChats = null;", invalidStart),
-  );
-  assert.match(
-    invalidBranch,
-    /return platformDefaultMaxResidentChatUnits\(\);/u,
-    "an invalid value falls back to the platform default, never to a bare 0",
-  );
 }
 
 // ── Memory: whole-table leases are given back, reads trim, backups scan chat by chat ──

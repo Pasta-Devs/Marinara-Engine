@@ -558,11 +558,11 @@ export function platformDefaultMaxResidentChatUnits(constrained = constrainedPla
  */
 let lastInvalidMaxResidentChats: string | null = null;
 
-export function getMaxResidentChatUnits() {
+export function getChatResidencyPolicy() {
   const raw = normalizeEnvValue(process.env.MARINARA_MAX_RESIDENT_CHATS);
   if (!raw) {
     lastInvalidMaxResidentChats = null;
-    return platformDefaultMaxResidentChatUnits();
+    return { limit: platformDefaultMaxResidentChatUnits(), releaseIdle: true };
   }
   const parsed = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
   if (!Number.isSafeInteger(parsed) || parsed < 0) {
@@ -580,11 +580,15 @@ export function getMaxResidentChatUnits() {
         platformDefaultMaxResidentChatUnits(),
       );
     }
-    return platformDefaultMaxResidentChatUnits();
+    return { limit: platformDefaultMaxResidentChatUnits(), releaseIdle: true };
   }
   lastInvalidMaxResidentChats = null;
-  if (parsed === 0) return 0;
-  return Math.max(2, Math.min(parsed, 10_000));
+  // An explicit limit keeps the previous cap-only behavior, even when it equals the default.
+  return { limit: parsed === 0 ? 0 : Math.max(2, Math.min(parsed, 10_000)), releaseIdle: false };
+}
+
+export function getMaxResidentChatUnits() {
+  return getChatResidencyPolicy().limit;
 }
 
 export function getMaxToolRounds() {
