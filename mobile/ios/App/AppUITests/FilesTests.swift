@@ -214,7 +214,7 @@ final class FilesTests: QCTestCase {
             XCTAssertEqual(try replySwitch(), "off default")
             XCTAssertFalse(springboard.alerts.firstMatch.exists)
             try tapReplySwitch()
-            try waitFor("iOS's question", timeout: 30) { springboard.alerts.firstMatch.exists }
+            try waitFor("iOS's question") { springboard.alerts.firstMatch.exists }
             shot("files-5-notifications-question")
             try allowPrompt(reason: "Would Like to Send You Notifications")
             XCTAssertEqual(try replySwitch(after: "Notifications are on for generation completions."), "on granted")
@@ -317,7 +317,7 @@ final class FilesTests: QCTestCase {
     /// Sends a message in the open chat, once the page's provider has the call for the reply.
     private func send(_ text: String) throws {
         let calls = try host("/qc/provider")["calls"] as? Int ?? 0
-        try waitFor("the message box", timeout: 60) {
+        try waitFor("the message box") {
             try uncover()
             return try js("""
                 const box = document.querySelector("textarea.mari-chat-input-textarea");
@@ -452,7 +452,7 @@ final class FilesTests: QCTestCase {
 
     /// Waits until something of this run's name is in a list of the Engine's.
     private func waitForOne(_ path: String) throws {
-        try waitFor("what was picked in \(path)", timeout: 60) {
+        try waitFor("what was picked in \(path)") {
             (try js("return await (await fetch(\(quote(path)))).text()") as? String)?.contains(ada) == true
         }
     }
@@ -520,7 +520,7 @@ final class FilesTests: QCTestCase {
         // iOS asks where a picture comes from first.
         let files = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Choose File'")).firstMatch
         let cell = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH %@", file)).firstMatch
-        try waitFor("the file picker", timeout: 30) {
+        try waitFor("the file picker") {
             if files.exists { files.tap() }
             return cell.exists
         }
