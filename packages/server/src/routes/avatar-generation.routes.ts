@@ -10,8 +10,6 @@
 // Backed by services/avatars/generation/. Requests accept `debugMode`, and every prompt is logged with
 // logDebugOverride, honouring DEBUG_AGENTS. Cancel and a closed connection both abort the provider requests
 // and free the avatar for a new job.
-// One-click 3D models with Tripo were withdrawn: their faces can't move. The
-// routes for the Tripo key and VRM models are gone, so they answer 404 and nothing calls Tripo.
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import {

@@ -224,14 +224,11 @@ export function createGameEngineStateStorage(db: DB) {
 
     /** Create a snapshot, replacing any prior one of the same gameType for the same (message, swipe). */
     async create(input: CreateGameEngineStateInput) {
-      // Dedupe unconditionally — including the empty-message live anchor
-      // (messageId === ""). Otherwise repeated live-row writes (e.g. the
-      // bot-turn persistence-failure fallback, which re-creates with
-      // messageId "") accumulate rows for (chatId, "", swipeIndex) unbounded.
-      // Scoped to the writer's own gameType (#5102): an experience-state save
-      // sharing an anchor with a turn-game row must replace only its own row,
-      // never another writer's. For chats with a single state writer (every
-      // chat today outside the regression suite) this is the old behavior.
+      // Dedupe unconditionally — including the empty-message live anchor (messageId === "").
+      // Otherwise repeated live-row writes (e.g. the bot-turn persistence-failure fallback, which
+      // re-creates with messageId "") accumulate rows for (chatId, "", swipeIndex) unbounded.
+      // Scoped to the writer's own gameType (#5102): an experience-state save sharing an anchor
+      // with a turn-game row must replace only its own row, never another writer's.
       await db
         .delete(gameEngineState)
         .where(
@@ -300,13 +297,11 @@ export function createGameEngineStateStorage(db: DB) {
       const latest = new Map<string, GameEngineStateRow>();
       for (const row of rows) {
         const current = latest.get(row.gameType);
-        // Strictly-greater keeps the FIRST row of a createdAt tie in array order — the same
-        // row a desc(createdAt) read returns, so the captured blob is the one the running
-        // game shows. Which row that is depends on the store's state, and neither answer is
-        // "the newest write": in-process Array.prototype.sort is stable, so it is the
-        // first-INSERTED row; after a shard reload the loader has pre-sorted ties by primary
-        // key, so it is the LOWEST row id. Writers that care (the experience-state save and
-        // import, #5405) re-stamp createdAt strictly upward so no tie ever forms here.
+        // Strictly-greater keeps the FIRST row of a createdAt tie in array order, the same row a
+        // desc(createdAt) read returns, so the captured blob is the one the running game shows.
+        // That is not always the newest write (see `createdAt` above); writers that care (the
+        // experience-state save and import, #5405) stamp createdAt strictly upward so no tie ever
+        // forms here.
         if (!current || row.createdAt > current.createdAt) latest.set(row.gameType, row);
       }
       return [...latest.values()];

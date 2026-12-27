@@ -4,9 +4,8 @@
 // It is shown:
 //  - library backgrounds with a telling file name or tags (a file named only by random
 //    letters and numbers, with no tags, is left out: nothing says which place it shows);
-//  - background pictures in the chat's characters' and persona's galleries, by the places
-//    they are labelled with and their description (these used to be missing, so a picture
-//    labelled "dorm kitchen" lost to whatever unlabelled library file the agent guessed);
+//  - background pictures in the chat's characters' and persona's galleries, by the places they are
+//    labelled with and their description;
 //  - the chat's own pinned places, as places on the picture they pin.
 // The agent answers with a candidate's handle; resolveBackgroundAgentChoice turns it into
 // what the chat stores as its background (a library file name or a gallery picture's URL).

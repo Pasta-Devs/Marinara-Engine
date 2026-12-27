@@ -60,9 +60,9 @@ const AVATAR_DATA_URL_SUBTYPE_RE = /^[\w.+-]+$/;
 const AVATAR_DATA_URL_BODY_BREAK_RE = /[\r\n\u2028\u2029]/;
 
 /**
- * An avatar data URL's media subtype and encoded body. The header is sliced and only the subtype is matched, because
- * `/^data:image\/([\w.+-]+);base64,(.+)$/` recursed once per character of a large upload in V8's regexp interpreter
- * and exhausted the stack (#9060). Every answer is the one that pattern gave.
+ * An avatar data URL's media subtype and encoded body. The header is sliced and only the subtype is matched: V8's
+ * regexp interpreter recurses once per character, so a pattern over a whole large upload exhausts the stack
+ * (#9060).
  */
 function parseAvatarDataUrl(value: string): { subtype: string; encoded: string } | null {
   if (!value.startsWith("data:image/")) return null;
@@ -74,7 +74,7 @@ function parseAvatarDataUrl(value: string): { subtype: string; encoded: string }
   const subtype = header.slice(0, -";base64".length);
   if (!AVATAR_DATA_URL_SUBTYPE_RE.test(subtype)) return null;
   const encoded = value.slice(separator + 1);
-  // `(.+)` matched no line break, and its `+` required a body.
+  // No line break in the body, and no empty body.
   if (!encoded || AVATAR_DATA_URL_BODY_BREAK_RE.test(encoded)) return null;
   return { subtype, encoded };
 }
@@ -112,7 +112,6 @@ export async function avatarsRoutes(app: FastifyInstance) {
     });
   });
 
-  /** Serve an NPC avatar image by chatId and filename. */
   app.get("/npc/:chatId/:filename", async (req, reply) => {
     const { chatId, filename } = req.params as { chatId: string; filename: string };
 
@@ -151,8 +150,6 @@ export async function avatarsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Missing name or avatar" });
     }
 
-    // Extract base64 data from data URL. The header is sliced rather than matched over the whole URL: V8's regexp
-    // interpreter recurses once per character, so a large upload ended in "Maximum call stack size exceeded" (#9060).
     const dataUrl = parseAvatarDataUrl(avatar);
     if (!dataUrl) {
       return reply.status(400).send({ error: "Invalid avatar format — expected base64 data URL" });

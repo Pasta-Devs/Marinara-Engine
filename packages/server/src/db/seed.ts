@@ -509,7 +509,6 @@ export async function restoreStockPresetDefaults(db: DB, presetId: string, given
   });
 }
 
-// Main seed function
 /** `bundled` is the shipped default-preset.json; a regression passes an older version to seed it first. */
 export async function seedDefaultPreset(db: DB, given?: BundledPreset) {
   const bundled = given ?? (await readBundledDefaultPreset());

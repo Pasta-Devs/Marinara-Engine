@@ -142,7 +142,6 @@ function sanitizeFilename(name: string): string {
   return name.replace(/[^a-zA-Z0-9 _.\-]/g, "").trim();
 }
 
-/** Given a desired filename, return a unique filename that doesn't collide with existing files. */
 function uniqueFilename(desired: string): string {
   if (!backgrounds.existsSync(desired)) return desired;
   const { name, ext } = parsePath(desired);
@@ -365,7 +364,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     readMetaForUpdate();
     await backgrounds.write(safeName, buffer);
 
-    // Store metadata
     const meta = readMetaForUpdate();
     meta[safeName] = { tags: [] };
     writeMeta(meta);
@@ -518,7 +516,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     return { success: true, filename, shown };
   });
 
-  // Set tags for a background
   app.patch("/:filename/tags", async (req, reply) => {
     const { filename } = req.params as { filename: string };
     if (filename.includes("..") || filename.includes("/")) {
@@ -556,7 +553,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     return { success: true, tags };
   });
 
-  // Rename a background file
   app.patch("/:filename/rename", async (req, reply) => {
     const { filename } = req.params as { filename: string };
     if (filename.includes("..") || filename.includes("/")) {
@@ -590,7 +586,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const meta = readMetaForUpdate();
     backgrounds.moveSync(filename, newFilename);
 
-    // Move metadata entry
     if (meta[filename]) {
       meta[newFilename] = meta[filename];
       delete meta[filename];
@@ -613,7 +608,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     };
   });
 
-  // Serve a background file
   app.get("/file/:filename", async (req, reply) => {
     ensureDir();
     const { filename } = req.params as { filename: string };

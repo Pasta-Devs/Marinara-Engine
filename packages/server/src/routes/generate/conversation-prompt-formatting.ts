@@ -329,17 +329,17 @@ function videoPromptWords(prompt: string, speakerNameParts: ReadonlySet<string>)
   return stripFieldLabels(stripBracketedCues(text), speakerNameParts);
 }
 
+/** A video message a character sent: it names its sender (Roleplay scene clips don't). */
+export function isSentVideoAttachment(attachment: PromptAttachment): boolean {
+  return attachment.type === "video" && !!attachment.characterName?.trim();
+}
+
 /**
  * History notes for video messages a character sent, so the next reply knows a clip went out and
  * what it shows. Only Conversation video messages name a sender; Roleplay scene clips stay hidden
  * like Illustrator images. `speakerNames` are the chat's characters and persona, so a line such as "Alice: …" in
  * the prompt keeps its speaker; the sender always counts.
  */
-/** A video message a character sent: it names its sender (Roleplay scene clips don't). */
-export function isSentVideoAttachment(attachment: PromptAttachment): boolean {
-  return attachment.type === "video" && !!attachment.characterName?.trim();
-}
-
 export function formatSentVideoNotes(
   attachments: PromptAttachment[] | undefined,
   speakerNames: readonly string[] = [],

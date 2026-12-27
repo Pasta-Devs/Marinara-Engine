@@ -2,8 +2,8 @@
 // Every agent-facing copy of the tracker state is built here, from one compaction and one row
 // allowlist: <current_game_state>, the per-turn <committed_tracker_state> summaries, the Character
 // Tracker's <character_tracker_history>, the manual Illustrator's <current_tracker_state> and the
-// Knowledge Router's search query. Before #9745 each was built in its own place and two of them sent
-// the raw stored row (ids, avatar paths, crops, manual overrides, ruleset internals).
+// Knowledge Router's search query. None may send the raw stored row (ids, avatar paths, crops,
+// manual overrides, ruleset internals).
 //
 // The JSON shape and key names stay as stored: tracker package prompts name paths such as
 // `playerStats.customTrackerFields`, so keys may be filtered but never renamed.

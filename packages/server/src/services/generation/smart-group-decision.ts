@@ -7,7 +7,7 @@
  * a per-candidate verdict cannot see the others: roleplay usually wants one speaker,
  * and the last speaker should not go again when someone else has a reason to.
  *
- * Everything here is pure, so the rules are pinned by a regression without a model.
+ * Everything here is pure.
  */
 import { estimateTextTokens } from "@marinara-engine/shared";
 import { buildDecisionState, type DecisionMessage } from "./agent-activation-questions.js";

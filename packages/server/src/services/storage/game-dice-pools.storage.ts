@@ -42,13 +42,12 @@ let lastIssuedStamp = "";
 /**
  * A creation stamp that is strictly increasing within the process.
  *
- * `getLatestForChat` and `getEarliestForMessage` order rows by `createdAt` alone, and the
- * clock has millisecond precision, so two rows written in the same millisecond would tie
- * and the newest one would be whichever the store happened to keep first. Two distinct
- * turns of one chat never land that close in play, but a scripted provider can, and the
- * refill must never read the wrong queue on a coin flip. The stamp steps one millisecond
- * past the last one issued whenever the clock has not moved; the writer lease keeps one
- * process writing a data directory, so per-process is enough.
+ * `getLatestForChat` and `getEarliestForMessage` order rows by `createdAt` alone, and the clock has
+ * millisecond precision, so two rows written in the same millisecond would tie and the newest one
+ * would be whichever the store happened to keep first. Two distinct turns of one chat never land
+ * that close in play, but a scripted provider can, and the refill must never read the wrong queue.
+ * The stamp steps one millisecond past the last one issued whenever the clock has not moved; the
+ * writer lease keeps one process writing a data directory, so per-process is enough.
  */
 export function nextGameDicePoolStamp(): string {
   let stamp = now();
@@ -80,9 +79,8 @@ export function createGameDicePoolsStorage(db: DB) {
     /**
      * The earliest row any swipe of this message wrote.
      *
-     * A regenerate re-reads the pool the first telling of that turn was dealt, which is
-     * what closes reroll-until-lucky: an alternative telling faces the same luck rather
-     * than a queue that has moved on.
+     * A regenerate re-reads the pool the first telling of that turn was dealt, so an alternative
+     * telling faces the same luck and there is no reroll-until-lucky.
      */
     async getEarliestForMessage(chatId: string, messageId: string): Promise<GameDicePoolRow | null> {
       const rows = (await db

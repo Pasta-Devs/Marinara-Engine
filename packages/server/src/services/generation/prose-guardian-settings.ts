@@ -137,12 +137,10 @@ function buildMergedRewritePrompt(agents: ResolvedAgent[]): string {
     const label = getRewritePromptLabel(agent.type);
     const parts = [`<${label}>`, `Agent: ${agent.name}`];
 
-    // Include promptTemplate if non-empty
     if (agent.promptTemplate) {
       parts.push(agent.promptTemplate);
     }
 
-    // For prose-guardian, include settings-based rules (banned, avoid, prefer)
     if (agent.type === "prose-guardian") {
       const settings = agent.settings as Record<string, unknown>;
       const rules: string[] = [];

@@ -562,10 +562,9 @@ export function createAgentsStorage(db: DB) {
     /**
      * The recent runs of one agent type in a chat, newest first.
      *
-     * getLastSuccessfulRunByType answers "what is the state now"; this answers "what has
-     * this agent been doing", which is what a diagnostic panel needs. Failures are kept:
-     * a run that errored is the most interesting row on the list, and dropping it would
-     * make a broken agent look idle instead of broken.
+     * getLastSuccessfulRunByType answers "what is the state now"; this answers "what has this agent
+     * been doing", which is what a diagnostic panel needs. Failures are kept: without them a broken
+     * agent would look idle.
      */
     async listRunsByTypeForChat(agentType: string, chatId?: string, limit = 5) {
       const finiteLimit = Number.isFinite(limit) ? limit : 5;
@@ -700,7 +699,6 @@ export function createAgentsStorage(db: DB) {
       });
     },
 
-    /** Delete echo chamber message runs for a specific chat. */
     async clearEchoMessages(chatId: string) {
       await db.delete(agentRuns).where(and(eq(agentRuns.chatId, chatId), eq(agentRuns.resultType, "echo_message")));
     },

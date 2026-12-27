@@ -192,7 +192,6 @@ type RetryWriterReferences = (
   imageConnection: ImageConnectionArg | null,
 ) => Promise<WriterReferencePayload | null>;
 
-/** The Illustrator writer's reference pictures for a retry or a Gallery illustration, routed like a chat run. */
 /** The retried turn's activated entries that carry pictures, re-read from storage (the scan stores ids only). */
 export async function retryLorebookImageEntries(
   agentContext: AgentContext,
@@ -208,6 +207,7 @@ export async function retryLorebookImageEntries(
   });
 }
 
+/** The Illustrator writer's reference pictures for a retry or a Gallery illustration, routed like a chat run. */
 export function retryWriterReferences(args: {
   db: DB;
   chat: any;

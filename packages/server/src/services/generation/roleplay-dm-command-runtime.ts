@@ -999,8 +999,8 @@ async function runRoleplayDmCommand(
   const inLinkedCast = !!linkedRow && parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId);
   const inStoryCast = inLinkedCast || parseChatCharacterIdsForDm(roleplayNow.characterIds).includes(targetCharId);
   // A private chat is for the story's people only: a library character outside both casts fails (the activity says
-  // so). `to` is new with #10937, so it refuses a stranger with or without a link; so does a linked Roleplay and a
-  // stale link (the Conversation was relinked elsewhere). Only an unlinked Roleplay keeps the old open DM.
+  // so). `to` (#10937) refuses a stranger with or without a link; so does a linked Roleplay and a stale link (the
+  // Conversation was relinked elsewhere). Only an unlinked Roleplay keeps the open DM.
   const staleLink = !linkedRow && typeof roleplayNow.connectedChatId === "string" && !!roleplayNow.connectedChatId;
   if ((command.to === "private" || staleLink || linkedRow) && !inStoryCast) {
     throw new PersonaDmError("private DM target is not in the story or its linked chat");

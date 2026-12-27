@@ -112,7 +112,6 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     // Prompt preview mode: return the exact prompt shape that would be sent.
     if (prepared.preview) return reply.send(prepared.preview);
 
-    // SSE streaming mode
     if (streaming) {
       const abortController = new AbortController();
       const runId = crypto.randomUUID();

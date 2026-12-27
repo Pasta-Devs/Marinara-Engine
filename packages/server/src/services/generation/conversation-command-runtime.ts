@@ -434,7 +434,6 @@ export async function buildConversationCommandsReminder(args: {
     );
   }
 
-  // Scene command: only in conversation mode
   if (sceneCommandEnabled && chatMode === "conversation") {
     addCommandLines(
       `- [scene: scenario="brief description of what happens in this scene", background="place"] - request a mini-roleplay scene branching from this conversation. The user will be asked for POV, tense, and optional prompt wishes before the system plans and creates the scene.`,
@@ -569,7 +568,6 @@ export async function buildConversationCommandsReminder(args: {
   const hapticEnabled = chatMeta.enableHapticFeedback === true;
   if (hapticCommandEnabled && hapticEnabled) {
     const { hapticService } = await import("../haptic/buttplug-service.js");
-    // Auto-connect to Intiface Central if not already connected
     if (!hapticService.connected) {
       try {
         await hapticService.connect(getChatHapticIntifaceUrl(chatMeta));
