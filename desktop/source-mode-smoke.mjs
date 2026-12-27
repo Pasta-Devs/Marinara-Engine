@@ -17,7 +17,8 @@
 //
 // The cases: a damaged archive, a cancelled download, the question and its answers, a run from the copy, a rebuild, a
 // copy with another storage format, source mode off and on again, a copy that stops early, does not build or is of
-// another version, and an update of the app with changes that fit and with one that does not.
+// another version, and an update of the app with changes that fit and with one that does not. README, "Smoke test and
+// checks", says what each must show.
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";

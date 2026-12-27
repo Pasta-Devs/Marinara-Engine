@@ -1,8 +1,8 @@
 // @ts-check
 // Loads the native code that the server's production dependencies ship, the way a packaged app runs it: on Electron's
 // own Node, from the packaged folder. smoke.mjs --packaged runs it with the app's executable and ELECTRON_RUN_AS_NODE=1
-// and passes the app's resources folder. Every Node add-on built for this system loads, and the packages that use one
-// work through their own entry points. Exits non-zero on any failure.
+// and passes the app's resources folder. Every Node add-on built for this system loads, and the packages that use one, or
+// that package.mjs packages only in part, work through their own entry points. Exits non-zero on any failure.
 import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";

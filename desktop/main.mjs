@@ -425,6 +425,7 @@ function loadConnection() {
 const STOP_MESSAGE = { type: "marinara:stop" };
 /** @type {BrowserWindow | null} */
 let window = null;
+/** The server address the window shows. After a restart connection.origin can already be another one. */
 let windowOrigin = "";
 /** @type {import("node:child_process").ChildProcess | null} */
 let server = null;

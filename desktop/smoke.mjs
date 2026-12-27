@@ -3,7 +3,7 @@
 // goes through the first start on a malformed settings file, the server's sandboxes and pictures, links to other sites,
 // a second copy, restarts onto another PORT, the tray and Keep running, hardware acceleration, and an unusable PORT. A
 // chat made just before the app quits, is killed or (on Windows) its session ends must be there at the next start.
-// Exits non-zero on any failure.
+// README, "Smoke test and checks", says what each step must show. Exits non-zero on any failure.
 //
 // node smoke.mjs runs the checkout's build (pnpm build first). node smoke.mjs --packaged <executable> runs a packaged
 // app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks what only that app

@@ -3,7 +3,8 @@
 // packaged app, or without one on the checkout's build (pnpm build first). It starts the app with test packs in its
 // data folder, chooses a language in the page's own Settings, and reads what the app would show: the labels of each
 // tray menu it builds, its message boxes and its progress window. A stub, loaded before the app's first line as in
-// takeover-smoke.mjs, records them and keeps every window hidden. Each case is reported on its own.
+// takeover-smoke.mjs, records them and keeps every window hidden. Each case is reported on its own (README, "Smoke test
+// and checks", lists them).
 import assert from "node:assert/strict";
 import {
   existsSync,

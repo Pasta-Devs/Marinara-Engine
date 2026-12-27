@@ -13,7 +13,8 @@
 // file, contents included, before and after.
 //
 // The same data then moves to another folder. The stub compares the folders in the app's own process when a server
-// stops and before the next one starts, so the bytes are read before a server changes them.
+// stops and before the next one starts, so the bytes are read before a server changes them. README, "Smoke test and
+// checks", lists the cases of both.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";

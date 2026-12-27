@@ -7,7 +7,8 @@
 // Every start loads a stub through the inspector (smoke-app.mjs). It answers the dialogs and records what they say,
 // keeps the windows off the screen while the app takes them for visible, moves the app's clock, and records a page the
 // app opens in the browser. The install runs on a copy of the app that is made to look installed. On Linux the new
-// AppImage starts; macOS and Windows refuse the test's file, and the app comes back.
+// AppImage starts; macOS and Windows refuse the test's file, and the app comes back. README, "Smoke test and checks",
+// lists the cases.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
