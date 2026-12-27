@@ -21,7 +21,7 @@ Marinara działa na twoim własnym urządzeniu. Wybierz poniżej przewodnik dla 
 
 ### Wcześniejsze sposoby instalacji
 
-Przy nowej instalacji użyj jednej z aplikacji opisanych wyżej. Te sposoby zostaną usunięte w późniejszym wydaniu; zobacz [Przeniesienie istniejącej instalacji do aplikacji](UPGRADING.md#move-an-existing-install-into-an-app).
+Przy nowej instalacji użyj jednej z aplikacji opisanych wyżej. Te sposoby zostaną usunięte w późniejszym wydaniu; zobacz [Przeniesienie istniejącej instalacji do aplikacji](UPGRADING.md#move-an-existing-install-into-an-app). Uruchamianie aplikacji Marinara bez okna (headless), na przykład na serwerze, jest nadal obsługiwane w kontenerze Docker lub Podman.
 
 | Wcześniejszy sposób | Przewodnik |
 | --- | --- |

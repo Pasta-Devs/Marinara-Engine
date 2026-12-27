@@ -21,7 +21,7 @@ Marinara tourne sur ton propre appareil. Choisis ci-dessous le guide qui corresp
 
 ### Anciennes méthodes d'installation
 
-Pour une nouvelle installation, utilise une des applications ci-dessus. Ces méthodes seront supprimées dans une version ultérieure ; voir [Passer d'une installation existante à une application](UPGRADING.md#move-an-existing-install-into-an-app).
+Pour une nouvelle installation, utilise une des applications ci-dessus. Ces méthodes seront supprimées dans une version ultérieure ; voir [Passer d'une installation existante à une application](UPGRADING.md#move-an-existing-install-into-an-app). Faire tourner Marinara sans fenêtre (headless), par exemple sur un serveur, reste pris en charge avec Docker ou Podman.
 
 | Ancienne méthode | Guide |
 | --- | --- |

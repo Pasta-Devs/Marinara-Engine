@@ -1,6 +1,6 @@
 # Windows 설치 가이드
 
-> **참고:** 새로 설치한다면 [데스크톱 앱](desktop-app.md)을 쓰세요. Node.js, Git, 브라우저가 필요 없고, 이미 쓰고 있는 설치에서 데이터를 복사할 수 있습니다. Windows 설치 프로그램과 `start.bat`은 이후 릴리스에서 제거됩니다. [기존 설치를 앱으로 옮기기](../UPGRADING.md#move-an-existing-install-into-an-app)를 참고하세요. [런처 없이 직접 설치하는 방법](#manual-setup-without-the-launcher)은 계속 쓸 수 있습니다.
+> **참고:** 새로 설치한다면 [데스크톱 앱](desktop-app.md)을 쓰세요. Node.js, Git, 브라우저가 필요 없고, 이미 쓰고 있는 설치에서 데이터를 복사할 수 있습니다. Windows 설치 프로그램과 `start.bat`은 이후 릴리스에서 제거됩니다. [기존 설치를 앱으로 옮기기](../UPGRADING.md#move-an-existing-install-into-an-app)를 참고하세요. 서버 등에서 Marinara를 창 없이(헤드리스) 실행하는 방식은 앞으로도 [Docker나 Podman](containers.md)으로 지원됩니다. [런처 없이 직접 설치하는 방법](#manual-setup-without-the-launcher)은 계속 쓸 수 있습니다.
 
 이 가이드에서는 Windows 설치 프로그램이나 소스로 Windows PC에 Marinara Engine을 설치하는 방법을 설명합니다. 설치하고 나면 Marinara는 내 PC에서 실행됩니다.
 

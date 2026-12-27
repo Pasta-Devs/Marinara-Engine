@@ -166,7 +166,7 @@ git checkout -B staging origin/staging
 
 ## 既存のインストールからアプリに移行する
 
-Windowsインストーラー、`start.bat`と`start.sh`のランチャー、Termuxで使えるのは、バージョン3.0までです。それより後のバージョンは、デスクトップアプリ、Androidアプリ、iPhoneアプリ、Dockerで提供されます。[ソースコードからの手動セットアップ](installation/macos-linux.md#manual-setup-without-the-launcher)は引き続き使えます。
+Windowsインストーラー、`start.bat`と`start.sh`のランチャー、Termuxで使えるのは、バージョン3.0までです。それより後のバージョンは、デスクトップアプリ、Androidアプリ、iPhoneアプリ、Dockerで提供されます。サーバーやNASなどでMarinaraをヘッドレス(ウィンドウなし)で動かす使い方は、今後もDockerまたはPodmanでサポートされます。[ソースコードからの手動セットアップ](installation/macos-linux.md#manual-setup-without-the-launcher)は引き続き使えます。
 
 どちらのアプリも、データをコピーします。既存のインストールはそのまま残るので、削除するまではいつでも戻れます。
 
@@ -188,7 +188,7 @@ Windowsインストーラー、`start.bat`と`start.sh`のランチャー、Term
 
 ### ランチャーからDockerまたはPodmanへ
 
-お使いのコンピューター向けのデスクトップアプリがない場合(ARMプロセッサーのLinuxなど)や、コンテナーを使いたい場合の方法です。
+サーバーなどでMarinaraをヘッドレスで動かしている場合の方法です。お使いのコンピューター向けのデスクトップアプリがない場合(ARMプロセッサーのLinuxなど)や、コンテナーを使いたい場合にも、この方法を使ってください。
 
 1. 既存のインストールでバックアップを作成します。[事前のバックアップ](#back-up-first)を参照してください。
 2. Marinaraを終了します。

@@ -1,6 +1,6 @@
 # Windows इंस्टॉलेशन गाइड
 
-> **Note:** नया इंस्टॉल करना हो, तो [डेस्कटॉप ऐप](desktop-app.md) इस्तेमाल करें। उसे Node.js, Git या ब्राउज़र की ज़रूरत नहीं है, और वह आपके मौजूदा इंस्टॉल से डेटा कॉपी कर सकता है। आगे आने वाला कोई रिलीज़ Windows इंस्टॉलर और `start.bat` को हटा देगा; [मौजूदा इंस्टॉल को ऐप में ले जाना](../UPGRADING.md#move-an-existing-install-into-an-app) देखें। [मैन्युअल सेटअप](#manual-setup-without-the-launcher) बना रहेगा।
+> **Note:** नया इंस्टॉल करना हो, तो [डेस्कटॉप ऐप](desktop-app.md) इस्तेमाल करें। उसे Node.js, Git या ब्राउज़र की ज़रूरत नहीं है, और वह आपके मौजूदा इंस्टॉल से डेटा कॉपी कर सकता है। आगे आने वाला कोई रिलीज़ Windows इंस्टॉलर और `start.bat` को हटा देगा; [मौजूदा इंस्टॉल को ऐप में ले जाना](../UPGRADING.md#move-an-existing-install-into-an-app) देखें। सर्वर जैसी जगहों पर Marinara को हेडलेस (बिना विंडो के) चलाने का सपोर्ट [Docker या Podman](containers.md) के साथ बना रहेगा। [मैन्युअल सेटअप](#manual-setup-without-the-launcher) बना रहेगा।
 
 Marinara Engine को Windows PC पर Windows इंस्टॉलर से या सोर्स से इंस्टॉल करें। इसके बाद Marinara आपके अपने PC पर चलता है।
 

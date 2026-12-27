@@ -1699,5 +1699,6 @@ These are translation choices, not a new native-reader review.
 ## Read what an agent thought (2026-12-26, #11685)
 
 - `agents/agents-overview.md`: **Agent thoughts** (myśli agentów) is the heading in the app's **Injections** tab. The UI pack has no value for it yet. An agent's *thoughts* are **myśli**, and one *call* of an agent to its model is **wywołanie**.
+- `UPGRADING.md`, `INSTALLATION.md` and the Windows and macOS / Linux guides: *running Marinara headless* is **bez okna (headless)**. A *headless server* in `REMOTE_ACCESS.md` stays **serwer bez interfejsu**.
 
 These are translation choices, not a new native-reader review.
