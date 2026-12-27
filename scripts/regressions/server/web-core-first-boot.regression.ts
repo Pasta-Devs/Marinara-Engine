@@ -543,6 +543,8 @@ try {
         // The guides that Professor Mari finds there, the README among them.
         const { canonicalDocumentationFiles } =
           await import("../../../packages/server/src/platform/mari-documentation-files.ts");
+        const { commit } = JSON.parse(readFileSync(join(out, SHIPPED_FOLDER, BUILD_META), "utf8"));
+        const atBuild = `https://github.com/Pasta-Devs/Marinara-Engine/blob/${commit}/`;
         const onGitHub = new Set<string>();
         for (const { path, absolutePath } of (await canonicalDocumentationFiles(join(out, SHIPPED_FOLDER))).files) {
           // Links in brackets, with a title or not, reference definitions and HTML's href.
@@ -553,10 +555,7 @@ try {
               onIphone.includes(file) || !onAndroid.includes(file),
               `${path} links to ${file}, which is not there`,
             );
-            const atBuild = /^https:\/\/github\.com\/Pasta-Devs\/Marinara-Engine\/blob\/[0-9a-f]{12}\/(.+)$/u.exec(
-              link!,
-            );
-            if (atBuild) onGitHub.add(atBuild[1]!);
+            if (link!.startsWith(atBuild)) onGitHub.add(link!.slice(atBuild.length));
           }
         }
         assert.deepEqual([...onGitHub].sort(), guides);
