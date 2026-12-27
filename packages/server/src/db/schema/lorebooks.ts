@@ -94,9 +94,9 @@ export const lorebookEntries = fileTable("lorebook_entries", {
     .notNull()
     .references(() => lorebooks.id, { onDelete: "cascade" }),
   /**
-   * Folder this entry belongs to, or NULL for root-level. Not enforced as a
-   * enforced foreign key to keep folder deletion cheap (the storage layer
-   * sets entries' folderId back to null when a folder is removed instead of
+   * Folder this entry belongs to, or NULL for root-level. Not an enforced
+   * foreign key, to keep folder deletion cheap (the storage layer sets
+   * entries' folderId back to null when a folder is removed instead of
    * cascading the entries themselves).
    */
   folderId: text("folder_id"),

@@ -191,8 +191,7 @@ const EVENT_DELAY: Record<string, number> = {
   flee: 700,
 };
 
-// Read the authoritative environment off state without depending on the shared
-// type having the field yet (the engine agent adds `environment?: TacticalEnvironment`).
+// Read the authoritative environment off state.
 function environmentOf(state: TacticalCombatState | null): string | undefined {
   return (state as { environment?: string } | null)?.environment ?? undefined;
 }
@@ -437,8 +436,6 @@ export function TacticalCombatUI({
       const requestBattlefield = options?.omitBattlefield ? null : requestedBattlefield;
       const requestEnvironment = options?.environmentOverride ?? environment;
       const requestFormation = options?.formationOverride ?? formation;
-      // Typed intermediate (not a fresh literal) so environment/formation reach the
-      // POST body even though the hook's mutationFn type predates these fields.
       const startPayload: {
         chatId: string;
         party: Combatant[];
@@ -522,7 +519,6 @@ export function TacticalCombatUI({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId]);
 
-  // Derived: units currently rendered (anim positions during playback)
   const liveState = state;
 
   // Authoritative environment → terrain palette (restored snapshots keep theme).
@@ -670,7 +666,7 @@ export function TacticalCombatUI({
     if (ui.action === "item") return null;
     if (ui.action === "skill" && ui.skill && ui.skill.type !== "attack") return null;
     // A Classic Marinara fight is rolled by the director's own rules: its numbers for this target, as sent,
-    // in place of the board's sums (which said "2 at 66%" for a Power Strike that hit for 12).
+    // in place of the board's sums, which do not know those rules.
     const actor = stagedState.units.find((unit) => unit.id === selectedUnit.id);
     const odds =
       ui.action === "skill" && ui.skill
@@ -885,7 +881,6 @@ export function TacticalCombatUI({
     [clearTimers, persistSnapshot, applyEventVisual, maybeEnd],
   );
 
-  // Reset transient UI selection
   // Read by launchBattle, which is made before the player of events is (and calls it only once its
   // start request answers, after this has run).
   useEffect(() => {
@@ -948,7 +943,6 @@ export function TacticalCombatUI({
     state,
   ]);
 
-  // Send one action to the server
   const sendAction = useCallback(
     (action: TacticalAction, onSettled?: (final: TacticalCombatState) => void) => {
       if (directed) {
@@ -965,7 +959,7 @@ export function TacticalCombatUI({
       // window is guarded too. Without this, a second click during flight posts
       // the STALE pre-action state, whose response cancels this animation and
       // commits a pre-kill state (enemy revived, unit teleported back). The lock
-      // now covers request flight + animation + commit; playEvents / the catch
+      // covers request flight + animation + commit; playEvents / the catch
       // below own its release.
       animatingRef.current = true;
       setAnimating(true);
@@ -1205,7 +1199,7 @@ export function TacticalCombatUI({
         .filter((r) => r.hp > 0)
     );
   }, [liveState, animUnits, stagedMove, selectedUnitId, optimisticMove]);
-  // Creature art (design-game-creature-art.md): the library's creature pack, and which way each fighter faces.
+  // Creature art: the library's creature pack, and which way each fighter faces.
   const creaturePacks = useCreaturePacks();
   const facings = useCreatureFacings(
     renderUnits.map(({ unit, x, y }) => ({ id: unit.id, x, y, side: unit.side })),
@@ -1288,7 +1282,6 @@ export function TacticalCombatUI({
         }}
       />
 
-      {/* Crit flash overlay */}
       {critFlash && <div className="pointer-events-none absolute inset-0 z-30 animate-pulse bg-white/25" />}
 
       {/* The bar and the turn order, measured so the game's own floating controls (the map, the party,
@@ -1872,7 +1865,6 @@ export function TacticalCombatUI({
                 </button>
               </div>
             )}
-            {/* Skill list */}
             {ui.kind === "skills" && (
               <div className="flex flex-col gap-1.5">
                 {selectedUnit.skills
@@ -1941,7 +1933,6 @@ export function TacticalCombatUI({
               </div>
             )}
 
-            {/* Target / forecast */}
             {ui.kind === "target" && (
               <div className="flex flex-col gap-2">
                 <p className="text-xs font-semibold text-white/70">
@@ -2026,7 +2017,6 @@ export function TacticalCombatUI({
         </div>
       )}
 
-      {/* Combat log drawer */}
       {logOpen && (
         // Over the outcome screen too, when opened from it.
         <div className={cn("absolute inset-0 flex", outcome ? "z-[60]" : "z-40")} onClick={() => setLogOpen(false)}>
@@ -2101,7 +2091,6 @@ export function TacticalCombatUI({
         </div>
       )}
 
-      {/* Restart confirm (patterned after the flee confirm) */}
       {restartConfirm && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div
@@ -2138,7 +2127,6 @@ export function TacticalCombatUI({
         </div>
       )}
 
-      {/* Outcome screen */}
       {outcome && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center backdrop-blur">
           {outcome === "victory" && <Trophy className="h-14 w-14 text-amber-300" />}
@@ -2225,7 +2213,7 @@ interface UnitTokenProps {
   ready: boolean;
   ariaLabel: string;
   onClick: () => void;
-  /** Its creature art, when the creature pack has it (design-game-creature-art.md). */
+  /** Its creature art, when the creature pack has it. */
   art?: {
     pack: CreaturePack;
     creature: CreaturePackCreature;

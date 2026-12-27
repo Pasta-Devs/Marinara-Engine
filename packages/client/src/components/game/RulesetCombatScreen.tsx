@@ -146,7 +146,7 @@ export function RulesetCombatScreen({
   // Before the first turn the player sets their own down, and nobody acts until they begin.
   const deploy = !ended && onDeploy ? view.deploy : undefined;
   const [deployPick, setDeployPick] = useState<string | null>(null);
-  // A tap that sets nobody down says why (a bad tap did nothing at all).
+  // A tap that sets nobody down says why.
   const [deployNote, setDeployNote] = useState(false);
   const placingId = deploy ? (deploy.ids.find((id) => id === deployPick) ?? deploy.ids[0]) : undefined;
   const placing = useMemo(
@@ -174,11 +174,10 @@ export function RulesetCombatScreen({
     if (optionsBox.current) optionsBox.current.scrollTop = 0;
   }, [view.actorId, view.round, window?.id]);
 
-  // A phone
-  // The board, the pane, the turn order and the log are four tabs. A step finished on the board takes the phone to the board,
-  // and it stays there once the step is sent or dropped so the player sees what it did. A new turn
-  // or a new question chooses again: a question and the player's own turn go to the options,
-  // somebody else's turn goes to the board. Nothing switches while a step is open.
+  // On a phone the board, the pane, the turn order and the log are four tabs. A step finished on the board
+  // takes the phone to the board, and it stays there once the step is sent or dropped so the player sees what
+  // it did. A new turn or a new question chooses again: a question and the player's own turn go to the
+  // options, somebody else's turn goes to the board. Nothing switches while a step is open.
   const narrow = useMatchMedia(PHONE_LAYOUT_QUERY);
   const boardColumnRef = useRef<HTMLDivElement>(null);
   const floatClear = useTopFloatClearance(boardColumnRef, !narrow);

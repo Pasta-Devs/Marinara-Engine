@@ -53,7 +53,7 @@
    • Change the cursor color       → edit --marinara-custom-cursor-fill in §2 or disable it in Appearance
    • Disable the custom cursor     → Settings → Appearance → App Style
    • Disable glow / scanlines      → delete or comment out §9 + §11
-   • Tweak chat bubble look        → §13 (glimmer), §14 (texting), §15 (RPG)
+   • Tweak chat bubble look        → §14 (texting), §15 (RPG)
    • Add/change breakpoints        → §18
 
    VARIABLE ARCHITECTURE
@@ -613,8 +613,8 @@
   background: var(--marinara-chat-chrome-input-bg);
 }
 
-/* Only the composer's own buttons: the emoji / sticker / GIF panel opens inside the shell, and this colour turned its
-   selected segments (on-primary text on the accent) into accent text on an accent fill. */
+/* Only the composer's own buttons: the emoji / sticker / GIF panel opens inside the shell, and this colour would turn
+   its selected segments (on-primary text on the accent) into accent text on an accent fill. */
 .marinara-chat-input-shell button:not(:disabled):not([data-conversation-media-picker] *) {
   color: color-mix(in srgb, var(--marinara-chat-chrome-accent) 58%, transparent);
 }
@@ -1096,7 +1096,7 @@
     padding: 2px;
     border-radius: inherit;
     /* The solid accent: it follows the theme and the accent pulse. The accent-gradient token is a fixed
-       rainbow when the pulse is off, which ignored the theme. */
+       rainbow when the pulse is off, which ignores the theme. */
     background: var(--marinara-chat-chrome-accent);
     mask:
       linear-gradient(#000 0 0) content-box exclude,
@@ -1752,7 +1752,7 @@
       --marinara-chat-chrome-input-bg: color-mix(in srgb, currentColor 4%, transparent);
     }
     /* The row under the pointer is a shade of the menu's text, like a picker's selected row. The app's --accent is one
-       fixed color that Pulse and RGB Mode don't move, so it stayed purple on a menu of any other color. */
+       fixed color that Pulse and RGB Mode don't move, so it would not match a menu of any other color. */
     .mari-menu > * {
       --accent: color-mix(in srgb, var(--mari-menu-ink) 10%, transparent);
       --accent-foreground: var(--mari-menu-ink);
@@ -1895,8 +1895,8 @@
 }
 
 /* Row and card-heading buttons: no fill until hover or focus, so lists stay calm.
-   !important on purpose: theme and accent-mode rules kept outranking this and the
-   bubbles came back each time. scripts/regressions/ui/global-styles.regression.ts pins it. */
+   !important on purpose: theme and accent-mode rules outrank this without it.
+   scripts/regressions/ui/global-styles.regression.ts pins it. */
 .mari-chrome-control--quiet:not(:hover):not(:focus-visible):not([aria-expanded="true"]) {
   background: transparent !important;
   border-color: transparent !important;
@@ -2196,7 +2196,6 @@
    chrome (.mari-connection-scope below); connection blue stays on the primary action. A tint, no frame. */
 .mari-connection-empty {
   border-radius: 0.875rem;
-  /* Flat: one even tint, no gradient. */
   background: color-mix(in srgb, var(--marinara-chat-chrome-accent) 7%, var(--card));
 }
 .mari-connection-defaults-job {
@@ -2217,7 +2216,7 @@
   }
 }
 
-/* A bundled provider icon (decision 34c) drawn in the text colour; the size comes from the caller. */
+/* A bundled provider icon drawn in the text colour; the size comes from the caller. */
 .brand-mark {
   background-color: currentColor;
   -webkit-mask: var(--brand-mark) center / contain no-repeat;
@@ -2269,7 +2268,7 @@
   --mari-panel-gradient-text: #fff7fb;
 }
 
-/* Chats in the phone menu (TopBar overflowItems): brown, the maintainer's pick, apart from Lorebooks' amber. */
+/* Chats in the phone menu (TopBar overflowItems): brown, apart from Lorebooks' amber. */
 .mari-panel-gradient--chats {
   --mari-panel-gradient-start: #a0714f;
   --mari-panel-gradient-end: #7c4f32;
@@ -2426,7 +2425,6 @@
   color: color-mix(in srgb, var(--color-amber-500) 72%, var(--foreground) 28%);
 }
 
-/* Filter chip (the catalog's provider filter); selected = a soft blue tint, no outline. */
 /* Connection editor tabs (Model / Generation): one calm segmented control, not separate small pills. */
 .mari-connection-scope .mari-editor-navigation-tabs {
   gap: 2px;
@@ -2509,14 +2507,13 @@
 /*
  * The chip row wraps on desktop, but below 768px it flips to a single nowrap line with the
  * scrollbar hidden (see the max-width: 767px block further down) so it does not eat vertical
- * space next to the on-screen keyboard. Touch users swipe that line; a mouse user used to get
- * a chip sliced in half with no hint that more existed. MariSuggestionChips now translates a
- * mouse drag into scrollLeft and sets data-fade-left / data-fade-right from the live scroll
- * position, and the fade is applied as a mask rather than a solid gradient overlay: the row
- * renders over the chat background image, the floating Mari panel, and the conversation input
- * alike, so there is no single base color an overlay could blend into. Both stops stay 0 and
- * the mask rule below does not match at all while nothing is clipped, which leaves the
- * wrapping desktop layout untouched.
+ * space next to the on-screen keyboard. Touch users swipe that line; for a mouse,
+ * MariSuggestionChips translates a drag into scrollLeft and sets data-fade-left /
+ * data-fade-right from the live scroll position. The fade is a mask rather than a solid
+ * gradient overlay: the row renders over the chat background image, the floating Mari panel,
+ * and the conversation input alike, so there is no single base color an overlay could blend
+ * into. Both stops stay 0 and the mask rule below does not match at all while nothing is
+ * clipped, which leaves the wrapping desktop layout untouched.
  */
 .mari-suggestion-chips {
   --mari-suggestion-chips-fade: 1.5rem;
@@ -3781,7 +3778,7 @@ html[data-marinara-accent-animation] *::after {
 }
 
 /* Only .mari-editor-content scrolls. A hidden box can still be scrolled by focus or scrollIntoView (a phone's section
-   drawer row did it), which slid the whole form off screen; clip can't be scrolled. Hidden stays for browsers
+   drawer row does it), which slides the whole form off screen; clip can't be scrolled. Hidden stays for browsers
    without clip. */
 @supports (overflow: clip) {
   .mari-editor-body {
@@ -3900,7 +3897,7 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
 }
 
 /* The label truncates (overflow: hidden), so its line box must hold the whole glyph: the header's
-   `line-height: 1` for actions cut the descenders off "g" and "y". */
+   `line-height: 1` for actions would cut the descenders off "g" and "y". */
 .mari-editor-tab-label {
   line-height: normal;
 }
@@ -4364,7 +4361,7 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
   }
   /* Dialogs focus their own panel (tabindex -1) when no control can take focus, such as a phone
      sheet with a hidden Close. Tab never lands there, so the browser's default ring (blue on iOS)
-     only drew a stray border around the whole sheet. */
+     only draws a stray border around the whole sheet. */
   [tabindex="-1"]:focus {
     outline: none;
   }
@@ -4697,9 +4694,9 @@ body {
 }
 
 /* The hover glow is a box-shadow behind the card that fades in with opacity. As a filter
-   drop-shadow() its color-mix() accent resolved to an oklab() color, which Chromium's compositor
-   leaves out while it runs the filter transition, so the whole shadow and its edges popped in
-   only after the card had finished lifting (#7032). */
+   drop-shadow() its color-mix() accent would resolve to an oklab() color, which Chromium's
+   compositor leaves out while it runs the filter transition, so the whole shadow and its edges
+   would pop in only after the card has finished lifting (#7032). */
 .mari-home-widget::before {
   content: "";
   pointer-events: none;
@@ -4712,8 +4709,8 @@ body {
 }
 
 /* A module card's corner glow: a 10rem disc of 11% accent under a 64px blur, centred 2rem in from the card's right
-   edge and 1rem below its top. Drawn with a blur filter, the cards' glows made every paint of Home take seconds in
-   software WebKit at 3x, and the page stopped answering (#10105). These stops are that blurred disc's own falloff
+   edge and 1rem below its top. Drawn with a blur filter, the cards' glows make every paint of Home take seconds in
+   software WebKit at 3x, and the page stops answering (#10105). These stops are that blurred disc's own falloff
    every 2rem at the default Font Size, so the card looks the same for the cost of a fill. */
 .mari-home-module-glow {
   pointer-events: none;
@@ -5202,7 +5199,7 @@ html[data-marinara-effects-paused="true"] .mari-home-browser-star {
   opacity: 0.18;
 }
 
-/* Phones and tablets: the stars hold still. Twinkling kept the GPU drawing 60 frames a second on an idle Home. */
+/* Phones and tablets: the stars hold still. Twinkling keeps the GPU drawing 60 frames a second on an idle Home. */
 @media (hover: none) and (pointer: coarse) {
   .mari-home-browser-star {
     animation: none;
@@ -5213,7 +5210,7 @@ html[data-marinara-effects-paused="true"] .mari-home-browser-star {
 
 /* Home stays mounted under Professor Mari, editors and full panels. While it is covered
    (hooks/use-covered-surface-flag.ts), nothing on it animates: not the stars, the blink, the logo,
-   nor anything a theme adds. On phones these hidden loops kept a CPU core 40-60% busy. */
+   nor anything a theme adds. On phones these hidden loops keep a CPU core 40-60% busy. */
 html[data-marinara-home-covered="true"] [data-component="HomeBrowserHub.HomePage"],
 html[data-marinara-home-covered="true"] [data-component="HomeBrowserHub.HomePage"] *,
 html[data-marinara-home-covered="true"] [data-component="HomeBrowserHub.HomePage"] *::before,
@@ -5233,7 +5230,7 @@ html[data-marinara-home-covered="true"] .mari-home-browser-star {
 
 /* The app's own stars sit outside Home, so the rules above miss them. Under the omnibar as a modal (her window, or
    search; GlobalOmnibar sets the flag) they hold still: on a computer each twinkle under its dimmed, blurred backdrop
-   ran that full-screen blur again, a whole core in software rendering (#10139). */
+   runs that full-screen blur again, a whole core in software rendering (#10139). */
 html[data-marinara-omnibar-modal="true"] :is(.y2k-star, .y2k-star-md, .y2k-star-lg) {
   animation-play-state: paused;
 }
@@ -5297,7 +5294,7 @@ html[data-marinara-idle-rest="true"] .roleplay-hud-scroll-track {
 }
 
 /* The animated logo is a GIF, which animation-play-state cannot hold, so a still of its first frame stands in. Left
-   running, it kept an idle Home drawing about 30 frames a second. */
+   running, it keeps an idle Home drawing about 30 frames a second. */
 html[data-marinara-effects-paused="true"] img[src="/logo-splash.gif"],
 html[data-marinara-idle-rest="true"] img[src="/logo-splash.gif"] {
   content: url("/logo-splash-still.webp");
@@ -5363,7 +5360,6 @@ strong {
   font-weight: bolder;
 }
 
-/* Chat message narration text color */
 .mari-message-body,
 .mari-message-bubble {
   min-width: 0;
@@ -6179,8 +6175,8 @@ strong {
 }
 
 /* #11698: the chat list keeps running in a closed sidebar and behind another panel, where the sign of a chat that is
-   being answered turned out of sight for the whole reply: about 6% of a core without hardware acceleration. AppShell
-   marks what nobody can see there inert, and that holds its loops until it shows again. */
+   being answered would turn out of sight for the whole reply: about 6% of a core without hardware acceleration.
+   AppShell marks what nobody can see there inert, and that holds its loops until it shows again. */
 :is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *,
 :is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *::before,
 :is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *::after {
@@ -6203,8 +6199,8 @@ strong {
   border-radius: 1rem;
 }
 /* #10065: a sidebar whose panel left for a window (a tear-off or Float) closes once the window has grown out of it,
-   and more gently: both reflow the app, and sharing frames made the sidebar snap shut in one (top-bar buttons
-   jumped). A close by its button keeps the timing above. */
+   and more gently: both reflow the app, and when they share frames the sidebar snaps shut in one and the top-bar
+   buttons jump. A close by its button keeps the timing above. */
 @media (prefers-reduced-motion: no-preference) {
   .mari-shell-panel-slot[data-left-for-window] {
     transition: width 320ms cubic-bezier(0.45, 0, 0.2, 1) 140ms;
@@ -6224,8 +6220,8 @@ strong {
 .mari-shell-panel-motion[data-aside-flight] {
   contain: none;
 }
-/* The sidebar is open at once under the flight: its own slide, started late by a slow editor mount, made the list
-   land in a sidebar still opening. */
+/* The sidebar is open at once under the flight: its own slide, started late by a slow editor mount, would make the
+   list land in a sidebar still opening. */
 .mari-shell-panel-slot:has(> [data-aside-flight]),
 .mari-shell-panel-slot > .mari-shell-panel-motion[data-aside-flight] {
   transition: none;
@@ -7902,7 +7898,7 @@ html[data-mari-ios-webkit] {
   /* Body-portalled chat menus otherwise stay in layout-viewport coordinates
      while iPhone pans the visual viewport for its keyboard. Keep the focused
      menu and its scroll shell inside the screen the user can actually see.
-     Full-screen editors stay out: shrinking one to its content scrolled its
+     Full-screen editors stay out: shrinking one to its content scrolls its
      header and Save button out of reach on Android (#7452). */
   html[data-mari-software-keyboard-open]
     body
@@ -8326,7 +8322,7 @@ html[data-mari-ios-webkit] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     /* 0s, not a tiny duration: every element's initial transition-property is `all`, so any
-       nonzero duration here made a theme or accent change transition every property of every element. */
+       nonzero duration here makes a theme or accent change transition every property of every element. */
     transition-duration: 0s !important;
   }
 }
@@ -8372,7 +8368,7 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 /* ─────────────────────────────────────────────
    22. DISPLAY SIZE SCALING
    ───────────────────────────────────────────── */
-/* All sizes now use rem so they scale with the root font-size set by App.tsx. */
+/* All sizes use rem so they scale with the root font-size set by App.tsx. */
 
 /* ─────────────────────────────────────────────
    23. GAME MODE
@@ -9688,7 +9684,7 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   background: color-mix(in srgb, var(--destructive) 5%, var(--mari-group-bg));
 }
 /* Rows keep their resting colour while a sprite folder drags. Plain CSS on purpose: Tailwind's group-has-*
-   puts :has() inside :is(), and Chromium then restyled the whole app on every DOM insertion. */
+   puts :has() inside :is(), and Chromium then restyles the whole app on every DOM insertion. */
 @media (hover: hover) {
   .group\/sprite-library:has([data-sprite-folder][data-drag-source="true"]) .mari-sprite-folder-row:hover {
     background-color: var(--sidebar);
@@ -9702,8 +9698,8 @@ html[data-marinara-reduced-effects="true"] .mari-window {
    its menus and overhanging controls unclipped. The last few rows are rendered in full because a
    row that mounts at the bottom (a finished reply) would otherwise render at its estimate first
    and jump the scroll. A row also renders in full until useChatRowsMeasured has seen its height:
-   rows above the opening position never rendered, and in Linux WebKit one that scrolled into view
-   left its estimate a frame later, under the reader's tap or a message jump (#9842). */
+   rows above the opening position have never rendered, and in Linux WebKit one that scrolled into view
+   leaves its estimate a frame later, under the reader's tap or a message jump (#9842). */
 [data-message-id] {
   content-visibility: auto;
   contain-intrinsic-size: auto 6rem;
@@ -9717,9 +9713,8 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   content-visibility: visible;
 }
 
-/* iPadOS/iOS pick a picture up for native drag and drop after a short press, which swallows the tap:
-   tapping a character or persona picture often did nothing while its name worked. Pictures inside
-   buttons and links never start a drag or a callout on touch screens. */
+/* iPadOS/iOS pick a picture up for native drag and drop after a short press, which swallows the tap.
+   Pictures inside buttons and links never start a drag or a callout on touch screens. */
 @media (hover: none) {
   :is(button, a, [role="button"]) img {
     -webkit-touch-callout: none;
