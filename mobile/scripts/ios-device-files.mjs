@@ -222,8 +222,7 @@ async function open(folder = join(pages, "page")) {
 if (values.mac) {
   const core = join(mobile, "ios/App/EngineCore");
   const sources = readdirSync(join(core, "Sources/EngineCore")).map((file) => join(core, "Sources/EngineCore", file));
-  // Command Line Tools updated over an older install keep its module.modulemap beside the same module's new file, and
-  // then nothing that uses Foundation compiles. An empty file in its place, for this compiler run alone, cures it.
+  // See compileForMac() in ios-core-app.mjs.
   const tools = "/Library/Developer/CommandLineTools/usr/include/swift";
   const overlay = [];
   if (existsSync(join(tools, "module.modulemap")) && existsSync(join(tools, "bridging.modulemap"))) {

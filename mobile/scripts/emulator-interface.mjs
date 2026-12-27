@@ -4,33 +4,13 @@
 //
 //   node mobile/scripts/emulator-interface.mjs <debug apk> [--out <dir>]
 //
-// It opens the interface in the app's debug build (adb shell am start ... --es core interface, src/debug/CoreEntry.java)
-// and drives the real client through Chrome DevTools, which debug builds open to adb; a stand-in provider on this
-// machine (reached at 10.0.2.2) answers the core's model calls. It checks, in this order:
-// - the first start on empty files, a cold start with data, and a warm one with the core running: the time to Home
-//   drawn, and how long the client's first API requests waited for a connection;
-// - leaving for the connect screen takes the secret out of the web view, and a new process makes a new one;
-// - at Home with nothing happening: memory, then the processor time of a minute and what used it;
-// - the same Home still, then with something turning on it: how long a request to the core takes;
-// - in the client: a chat whose reply streams in from the provider, a picture that goes up and comes back, a backup
-//   (the link that works once) and a profile, as a ZIP and as JSON, saved to Downloads, the system bars' colours, the
-//   microphone, a link to another site, Back;
-// - a profile that a computer's Engine wrote (this repository's build, run here on a folder of its own), picked from
-//   Downloads: each row and file against the profile, what an import leaves switched off, and one default preset;
-// - a reply's pieces as they reach the page; a reply with the app behind Home, and what the page's scripts hear of the
-//   leaving and the return; two replies at once with other requests between; 20 MiB up and down;
-// - in the client: the switch for the app's own notifications, where Android's question comes and not before; a reply that
-//   ends with the app in front, behind Home and with the screen off; what the app takes from a page that asks for more;
-// - the guards: no secret, a wrong Host and their like get an empty 403; the server listens on 127.0.0.1 alone; a
-//   request to another port of this device leaves the app from no element, frame, redirect or WebSocket; a frame of
-//   another origin gets 403; a changing request from another origin is refused by the core; no channel of the core's;
-// - the renderer ended: the interface comes back on the same address with its chat;
-// - an activity that ended with the interface open, then an Engine at another port of this phone, which never gets the
-//   secret.
-// For the emulator's sake alone, the web view draws its tiles on the processor (its GPU rasterization crashed the
-// emulator's software GPU seconds after Home) and the screen is halved in each direction with the same page size (a
-// frame of Home took 0.6 s at full size). Both are put back at the end. The numbers come from an emulator on a PC
-// processor: they compare runs with each other, not a phone's speed.
+// It opens the interface in the app's debug build (adb shell am start ... --es core interface,
+// src/debug/CoreEntry.java) and drives the real client through Chrome DevTools, which debug builds open to adb; a
+// stand-in provider on this machine (reached at 10.0.2.2) answers the core's model calls. mobile/README.md, "Testing
+// the interface", describes the checks.
+//
+// The numbers come from an emulator on a PC processor, with the drawing made lighter (lightenDrawing in
+// emulator-kit.mjs): they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes interface.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";

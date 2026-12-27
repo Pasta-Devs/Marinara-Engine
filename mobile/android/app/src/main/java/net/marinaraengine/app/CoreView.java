@@ -88,7 +88,7 @@ final class CoreView {
     static final String ORIGIN = "https://" + HOST;
     /** The core page in assets/core/. */
     static final String PAGE = "index.html";
-    /** The lowest Android System WebView major version the core runs in, chosen by the maintainer on 2026-12-22. */
+    /** The lowest Android System WebView major version the core runs in. */
     static final int WEBVIEW_FLOOR = 124;
     /** How long destroy() waits for the page's saves before it releases the web view. */
     static final long FLUSH_MS = 5_000;

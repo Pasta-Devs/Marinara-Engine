@@ -7,18 +7,8 @@
 //
 // --engine: an Engine on this machine that needs no login (see emulator-smoke.mjs). The emulator is on 10.0.2.0/24, so
 //   to Android this machine is a device on the phone's own network.
-// It checks, in this order, with Android's own dialog answered by taps:
-// - the connect screen: nothing is asked at install or launch; Connect asks before anything is sent; "Don't allow"
-//   gives the message and the button for the settings, and Try again gives them again without the dialog; once the
-//   permission is on, Try again opens the Engine without a restart; a launch without the permission asks nothing, and
-//   Try again then asks, and Allow opens the Engine;
-// - Back, swiped from the screen's edge in an app started from its icon: it closes the connect box and shows the start
-//   button, goes through the history of a page in an Engine's place, and on the first page leaves the app, whose process
-//   and page are still there when the icon is tapped again;
-// - the core's HTTP on the debug build's check page: this phone's own address and a public one ask nothing; two requests
-//   at once share one dialog and wait for it, both fail with the message after "Don't allow", and later ones without a
-//   dialog; Test connection and a reply in the Engine on the phone say the same; once the permission is on, the same
-//   page's next request works; a request that waited is sent after Allow.
+// mobile/README.md, "Checks", says what it goes through, with Android's own dialog answered by taps: the connect
+// screen, Back swiped from the screen's edge, and the core's HTTP on the debug build's check page.
 // It prints a line per check and writes screenshots to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

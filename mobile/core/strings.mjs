@@ -3,8 +3,8 @@
 // core that cannot start answers every request of the interface with its reason, which the interface shows.
 
 /**
- * The oldest web views the on-device core runs on, which the maintainer chose (#11270): "floor" in
- * scripts/web-core-features.json, which a check keeps equal to this.
+ * The oldest web views the on-device core runs on (#11270): "floor" in scripts/web-core-features.json, which a check
+ * keeps equal to this.
  */
 export const FLOOR = { ios: "17.4", webview: "124" };
 

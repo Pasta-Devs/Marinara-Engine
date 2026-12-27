@@ -96,7 +96,6 @@
 //   page -> relay  {t:"stats", id, open, heldBytes, peakHeldBytes}
 //     the exchanges in flight, and the bytes of answers the page holds now and at most since the last stats
 
-/** The version of this protocol the page speaks. */
 export const PROTOCOL_VERSION = 1;
 /** The largest request body the page takes by default: the router's own (MAX_UPLOAD_BYTES in core-startup.ts). */
 export const MAX_BODY_BYTES = 256 * 1024 * 1024;
@@ -326,9 +325,8 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     }
   };
   /**
-   * Sends pieces of the answer while the relay has asked for them. A piece carries what the core has already written,
-   * joined, up to 64 KiB, so a stream of small writes travels in few messages; a read that had to wait, as the first
-   * token of a reply does, leaves at once on its own. The end goes as soon as the last piece has.
+   * Sends pieces of the answer while the relay has asked for them ("One exchange" above). The end goes as soon as the
+   * last piece has.
    * @param {Exchange} exchange
    */
   const pump = async (exchange) => {
