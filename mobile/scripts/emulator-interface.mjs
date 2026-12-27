@@ -272,7 +272,7 @@ async function savedFile(name) {
     2_000,
   );
   const bytes = execFileSync(ADB, ["exec-out", `cat '/sdcard/Download/${file}'`], { maxBuffer: 256e6 });
-  // When its last byte was written, on this machine's clock: 2026-12-24 05:49:53.123456789 +0100.
+  // Convert the device timestamp (date, time with nanoseconds, UTC offset) to the host clock.
   const [day, time = "", zone] = adb("shell", `stat -c %y '/sdcard/Download/${file}'`).split(" ");
   const writtenAt = Date.parse(`${day}T${time.slice(0, 12)}${zone}`) - offset;
   screenshot("saved-dialog");

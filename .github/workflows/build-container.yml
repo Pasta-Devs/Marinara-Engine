@@ -1,12 +1,7 @@
-# ──────────────────────────────────────────────
-# Build & push Container image to GitHub Container Registry (ghcr.io)
-# ──────────────────────────────────────────────
-# Triggers:
 #   • Push to staging         → ghcr.io/pasta-devs/marinara-engine:staging
 #   • Push to main            → ghcr.io/pasta-devs/marinara-engine:sha-abc1234
 #   • Tag v*                  → ghcr.io/pasta-devs/marinara-engine:2.0.0 + :latest (a pre-release tag: :2.0.0-beta.1 only)
 #   • Manual workflow_dispatch → same tags as the selected branch or tag
-# ──────────────────────────────────────────────
 name: Build & Push Container Image
 
 on:
