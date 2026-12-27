@@ -122,7 +122,7 @@ try {
       edits: { editsVersion: 1, places: [{ id: town.id, name: "Newhaven" }] },
     });
     assert.equal(away.statusCode, 400);
-    assert.match(away.json().error, /story names what these edits take away/);
+    assert.match(away.json().error, /edits remove something that the game's story uses/);
     assert.equal(
       (
         await call("PUT", `/${id}/story`, {
@@ -183,7 +183,7 @@ try {
     const listed = (await call("GET", "/")).json().worlds.find((world: { id: string }) => world.id === broken.id);
     assert.deepEqual([listed.reads, listed.kit, listed.seed], [false, null, null]);
     assert.equal((await call("GET", `/${broken.id}/world/edit`)).statusCode, 404);
-    assert.match((await call("GET", `/${broken.id}/world/file`)).json().error, /no longer reads/);
+    assert.match((await call("GET", `/${broken.id}/world/file`)).json().error, /can no longer be read/);
     assert.equal((await call("PUT", `/${broken.id}`, { name: "Fixed" })).statusCode, 409);
     assert.equal((await call("DELETE", `/${broken.id}/story`)).statusCode, 409);
     assert.equal((await call("DELETE", `/${broken.id}`)).statusCode, 200, "but it can be removed");

@@ -343,7 +343,7 @@ export function createGameHandEdits(db: DB) {
     if (staleWidgets) {
       return new GameRouteRefusal(409, {
         reason: "stale",
-        error: "The widgets changed in the game meanwhile.",
+        error: "The game changed the widgets in the meantime.",
         ...staleWidgets,
       });
     }

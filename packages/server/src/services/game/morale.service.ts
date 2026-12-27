@@ -87,7 +87,7 @@ export function formatMoraleContext(state: MoraleState): string {
     high: "Spirits are high. The party moves with purpose and optimism.",
     steady: "The party's morale is stable — neither particularly motivated nor discouraged.",
     low: "Morale is flagging. Doubt and fatigue are setting in. The party is short-tempered.",
-    broken: "The party is demoralized. Fear and despair hang heavy. Arguments may break out.",
+    broken: "The party is demoralized. The party is full of fear and despair. Arguments may break out.",
   };
 
   return `<party_morale>\nMorale: ${state.tier} (${state.value}/100)\n${tierDescriptions[state.tier]}\n</party_morale>`;

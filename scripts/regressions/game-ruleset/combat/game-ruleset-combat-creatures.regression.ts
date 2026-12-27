@@ -1272,7 +1272,9 @@ const traveller = (live: unknown = {}): RulesetCombatantInput => ({
   );
   assert.ok(low.adjusted.some((line) => /Defense 40 was lowered to 14\./.test(line)));
   assert.ok(low.adjusted.some((line) => /Only the first 6 of 7 actions were kept\./.test(line)));
-  assert.ok(low.adjusted.some((line) => /used a resource this ruleset doesn't have, so it uses action instead/.test(line)));
+  assert.ok(
+    low.adjusted.some((line) => /used a resource this ruleset doesn't have, so it uses action instead/.test(line)),
+  );
   assert.ok(low.adjusted.some((line) => /best round averages/.test(line)));
 
   // Every rung, and each one pulls the same proposal somewhere different.

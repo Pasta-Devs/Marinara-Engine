@@ -711,7 +711,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const parsed = worldEditsSchema.safeParse(body.edits);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      return reply.status(400).send({ error: `The edits do not read: ${issue?.path.join(".")}: ${issue?.message}` });
+      return reply.status(400).send({ error: `The edits are not valid: ${issue?.path.join(".")}: ${issue?.message}` });
     }
     return sendGameServiceResult(reply, await saveWorldEdits(chatId, body, parsed.data));
   });
@@ -741,7 +741,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     if (!read.ok) {
       return reply
         .status(400)
-        .send({ error: `The kit does not read: ${read.issues[0]}`, issues: read.issues.slice(0, 20) });
+        .send({ error: `The kit is not valid: ${read.issues[0]}`, issues: read.issues.slice(0, 20) });
     }
     return { kit: read.kit, file: worldKitFile(read.kit) };
   });
@@ -838,7 +838,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const body = gameRouteWorldBodySchema.safeParse(req.body);
     if (!body.success) {
       const issue = body.error.issues[0];
-      return reply.status(400).send({ error: `The world does not read: ${issue?.path.join(".")}: ${issue?.message}` });
+      return reply.status(400).send({ error: `The world is not valid: ${issue?.path.join(".")}: ${issue?.message}` });
     }
     return sendGameServiceResult(reply, await giveGameWorld(req.params.chatId, body.data));
   });
@@ -968,7 +968,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     if (!parsed.success) return reply.status(400).send({ error: "Invalid game data edit", issues: [] });
     const { edits } = parsed.data;
     if (new Set(edits.map((edit) => edit.key)).size !== edits.length) {
-      return reply.status(400).send({ error: "Each key may be edited once per save", issues: [] });
+      return reply.status(400).send({ error: "Each key can only be edited once per save", issues: [] });
     }
     return sendGameServiceResult(reply, await editGameData(req.params.chatId, edits));
   });

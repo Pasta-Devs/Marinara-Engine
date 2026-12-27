@@ -220,7 +220,7 @@ export function settlePendingReleaseWith(
     released: turn.released,
     tells: [
       ...rolled.tells,
-      `${owed.label ?? "Held Ground"} was let go as the fight on it ended${settled ? ", so what came due is settled now" : ""}.`,
+      `${owed.label ?? "Held Ground"} ended when the fight on it ended${settled ? ", so what was owed has now been settled" : ""}.`,
     ],
   };
 }
@@ -252,7 +252,7 @@ export function rollStoryOwingWith(
       ...turn,
       tells: [
         ...turn.tells,
-        `${label} has let go, but the party's sheets could not be read, so its debts of ${track} could not be rolled. Settle them by the ruleset's own rules.`,
+        `${label} has ended, but the party's sheets could not be read, so its debts of ${track} could not be rolled. Settle them by the ruleset's own rules.`,
       ],
     };
   }
@@ -261,7 +261,7 @@ export function rollStoryOwingWith(
       ...turn,
       tells: [
         ...turn.tells,
-        `${label} has let go, but this game's ruleset has no dying saves, so its debts of ${track} could not be rolled. Settle them by the ruleset's own rules.`,
+        `${label} has ended, but this game's ruleset has no dying saves, so its debts of ${track} could not be rolled. Settle them by the ruleset's own rules.`,
       ],
     };
   }
@@ -319,6 +319,6 @@ export function rollStoryOwingWith(
       `${who}'s debt comes due, ${rolls.length} save${rolls.length === 1 ? "" : "s"} (${shown}), and ${dead ? "they die" : "they live"}`,
     );
   }
-  const tell = `${label} has let go: death is death again, and what was owed comes due. The Engine rolled each one's dying saves, one for each mark of ${track}${bonus ? ` with ${bonus >= 0 ? "+" : ""}${bonus}` : ""}: ${said.length ? `${said.join("; ")}.` : "nobody owed anything."} The marks are spent${said.some((line) => line.endsWith("they die")) ? ", and whoever died is dead on their sheet" : ""}.`;
+  const tell = `${label} has ended: characters can die again, and what was owed is now due. The Engine rolled dying saves for each character who owed them, one for each mark of ${track}${bonus ? ` with ${bonus >= 0 ? "+" : ""}${bonus}` : ""}: ${said.length ? `${said.join("; ")}.` : "nobody owed anything."} The marks are spent${said.some((line) => line.endsWith("they die")) ? ", and whoever died is dead on their sheet" : ""}.`;
   return { ...turn, sheet: [turn.sheet, ...sheet].filter(Boolean).join(" "), tells: [...turn.tells, tell] };
 }

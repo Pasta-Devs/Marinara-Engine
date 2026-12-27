@@ -262,7 +262,10 @@ try {
     );
     // Nobody's wares list a fake or a cursed item by its true name.
     assert.doesNotMatch(block, /Bitter tonic \d|Hexed ring|Widow's ring/);
-    assert.match(block, /A dishonest seller buys a fake as what it seems; an honest one sees through it/);
+    assert.match(
+      block,
+      /A dishonest seller buys a fake as if it were genuine\. An honest seller sees through the fake/,
+    );
   }
   {
     // An honest seller whose stock table lands on a fake does not keep it.
@@ -412,7 +415,7 @@ try {
       inventoryFakeNames: { "kit/bitter-tonic": "Bitter tonic" },
     } as Parameters<typeof buildGmFormatReminder>[0]);
     assert.match(text, /Warming tonic[^\n]*\(FAKE: really Bitter tonic\)/);
-    assert.match(text, /A line marked FAKE is not what the party thinks it is/);
+    assert.match(text, /An item marked FAKE is not what the party thinks it is/);
   }
 
   // ── Found out ──

@@ -141,7 +141,7 @@ bad({ events: [{ id: "x", when: { on: "start" }, do: [{ ending: "nowhere" }] }] 
 bad({ events: [{ id: "x", when: { on: "start" }, do: [{ move: "nowhere" }] }] }, /no place "nowhere"/);
 bad(
   { flags: [{ id: "b", kind: "bool", initial: false, clock: { title: "B", segments: 3, full: "x" } }] },
-  /only a number flag is a clock/,
+  /only a number flag can be a clock/,
 );
 bad({ endings: [{ id: "kept", title: "T", cutscene: "missing", epilogue: "E" }] }, /no cutscene "missing"/);
 
@@ -198,7 +198,7 @@ assert.deepEqual(
 );
 assert.match(
   storyTurnPromptText(story, second),
-  /The clock "The Reeve's patience" has just filled\. Bring this about now: The Reeve sends his men/,
+  /The clock "The Reeve's patience" has just filled\. Make this happen now: The Reeve sends his men/,
 );
 assert.match(storyTurnPromptText(story, second), /The Reeve's patience 4\/4/);
 clocks = storyClocks(story, second.state);
@@ -270,7 +270,7 @@ assert.equal(enemies[2]!.hp, 90);
 const fourth = turnOf([r1, r2, r3]);
 assert.deepEqual(fourth.tripped, ["away", "there"]);
 assert.match(fourth.prepend, new RegExp(`\\[place: name="${sallowford.name}"\\]`));
-assert.match(fourth.tells.join("\n"), /taken the party to Sallowford/);
+assert.match(fourth.tells.join("\n"), /moved the party to Sallowford/);
 const r4 = reply(fourth);
 
 // ── Turn 5: the ending, its scene shown; nothing trips after it ──

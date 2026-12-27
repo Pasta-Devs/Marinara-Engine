@@ -1409,16 +1409,16 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         );
         assert.equal(told.sheet, "", "the marks stay");
         assert.equal(told.tells.length, 1);
-        assert.match(told.tells[0]!, /The Held Autumn has let go, but this game's ruleset has no dying saves/);
+        assert.match(told.tells[0]!, /The Held Autumn has ended, but this game's ruleset has no dying saves/);
         // Left for a fight that ended first, what nothing rolled is not said to be settled.
         const { released, ...quiet } = turn as any;
         const late = (ruleset: unknown, owed = released) =>
           settlePendingReleaseWith(ruleset as never, { gameCharacterCards: cards }, quiet, owed, () => 20);
-        const open = "The Held Autumn was let go as the fight on it ended.";
+        const open = "The Held Autumn ended when the fight on it ended.";
         assert.deepEqual(late(context).tells, [told.tells[0], open]);
         assert.equal(late(context).released, undefined);
         assert.equal(late(null).tells[1], open, "nor with no sheets to read");
-        const settled = "The Held Autumn was let go as the fight on it ended, so what came due is settled now.";
+        const settled = "The Held Autumn ended when the fight on it ended, so what was owed has now been settled.";
         assert.deepEqual(late(null, { ...released, owing: undefined }).tells, [settled], "nothing owed");
       },
     },

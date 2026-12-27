@@ -671,7 +671,7 @@ export function fillRulesetSheetChoices(
     sheet,
     adjusted:
       filled.length > 0
-        ? [`Filled in for a ${tactics.proficiency}, ${tactics.adjective} creature: ${listed(filled)}.`]
+        ? [`These entries were added for a ${tactics.proficiency}, ${tactics.adjective} creature: ${listed(filled)}.`]
         : [],
   };
 }

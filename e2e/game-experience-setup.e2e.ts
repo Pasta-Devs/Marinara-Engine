@@ -907,7 +907,7 @@ test("A setting kit is off by default, can be picked, written for the setting, e
           type: "error",
           status: 422,
           data: {
-            error: "The model could not write a setting kit that holds together.",
+            error: "The model could not write a valid setting kit.",
             issues: ["layers: Exactly one layer holds the settlements"],
           },
         }),
@@ -947,7 +947,7 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   // A refusal says why, and keeps the kit as it was.
   await wizard.getByRole("button", { name: "Generate for my setting", exact: true }).click();
   await expect(wizard.getByRole("alert")).toContainText(
-    "The model could not write a setting kit that holds together. layers: Exactly one layer holds the settlements",
+    "The model could not write a valid setting kit. layers: Exactly one layer holds the settlements",
   );
   await expect(wizard.getByLabel("Name", { exact: true })).toHaveValue("Modern day");
   refuse = false;

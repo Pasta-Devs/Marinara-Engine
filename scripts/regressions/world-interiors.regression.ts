@@ -423,7 +423,7 @@ try {
     for (const [over, words, label] of [
       [
         { ground: ["##D######", "#...#...#", "#...d...#", "#...#...#", "#...#...#", "#########"].join("") },
-        /way out is in the bottom wall/u,
+        /way out must be in the bottom wall/u,
         "the way out in the top wall",
       ],
       [{ ground: swap(9 * 3, ".") }, /open at column 1, row 4/u, "an open edge"],
@@ -433,7 +433,7 @@ try {
         /bed at column 1, row 1 is not on the floor/u,
         "furniture on a wall",
       ],
-      [{ furniture: [{ x: 2, y: 4, kind: "crate" }] }, /stands in the way in/u, "furniture in the way in"],
+      [{ furniture: [{ x: 2, y: 4, kind: "crate" }] }, /blocks the entrance/u, "furniture in the way in"],
       [{ furniture: [{ x: 4, y: 2, kind: "crate" }] }, /not on the floor/u, "furniture in a doorway"],
       [
         {
@@ -550,7 +550,7 @@ try {
       said.includes(JSON.stringify(worldInteriorWords(tavernRooms, "wuxia")).slice(1, -1)),
       "told what is inside",
     );
-    assert.match(said, /That time is counted already/);
+    assert.match(said, /Engine has already counted that time/);
 
     // ── Rooms furnished by hand, through the world editor's routes ──
     const editor = (building: string, place = settlement.id) =>
@@ -616,7 +616,7 @@ try {
       assert.match(answer.json().error, pattern, label);
     };
     await refused([{ ...sized, furniture: [{ x: 0, y: 0, kind: "crate" }] }], /not on the floor/, "on a wall");
-    await refused([{ ...sized, furniture: [{ ...entry, kind: "crate" }] }], /stands in the way in/, "in the way in");
+    await refused([{ ...sized, furniture: [{ ...entry, kind: "crate" }] }], /blocks the entrance/, "in the way in");
     await refused(
       [
         {
@@ -627,13 +627,13 @@ try {
           ],
         },
       ],
-      /two pieces stand/,
+      /two pieces of furniture are/,
       "two in one place",
     );
     const wall = floor
       .filter((cell) => cell.y === entry.y - 1 && (cell.x !== entry.x || true))
       .map((cell) => ({ ...cell, kind: "crate" }));
-    await refused([{ ...sized, furniture: wall }], /walls off/, "a row of crates across the room");
+    await refused([{ ...sized, furniture: wall }], /cuts off/, "a row of crates across the room");
     // Furnished for rooms of another size, or another kind of building (an id that now names another):
     // kept, never blocking a save, and not applied.
     for (const stale of [

@@ -242,7 +242,7 @@ try {
     state,
     { type: "draw", unitId: "ada", item: 0 },
     "ruleset_combat_interaction_spent",
-    "The turn's free interaction with an object is already spent.",
+    "This character already used their free object interaction this turn.",
   );
   assert.equal(
     rulesetRefusalText("ruleset_combat_interaction_spent", "x", t),
@@ -319,7 +319,7 @@ try {
       shielded,
       { type: "draw", unitId: "ada", item: 2 },
       "ruleset_combat_slots_full",
-      "Hunting bow cannot be taken in hand: its slots are held by Buckler.",
+      "Hunting bow cannot be taken in hand because its slots are already used by Buckler.",
     );
     // The spear goes in the axe's hand, and the buckler stays.
     assert.ok(commandRulesetCombatDirector(ember, shielded, { type: "draw", unitId: "ada", item: 3 }).ok);
@@ -336,7 +336,7 @@ try {
       { type: "ammo", unitId: "ada", weapon: 2, stack: 3 },
     ] as DirectedCommand[]) {
       assert.equal(rulesetCommandRefusal(state, fight, sent, RULESET_ROOM_HOST)?.code, "ruleset_combat_not_yours");
-      assert.equal(rulesetCommandRefusal(state, fight, sent, RULESET_ROOM_HOST)?.error, "Ada is Gil's to play.");
+      assert.equal(rulesetCommandRefusal(state, fight, sent, RULESET_ROOM_HOST)?.error, "Gil controls Ada.");
       assert.equal(rulesetCommandRefusal(state, fight, sent, stranger)?.code, "ruleset_combat_not_yours");
       assert.equal(rulesetCommandRefusal(state, fight, sent, guest), null, `${sent.type}: the guest's own`);
     }
@@ -383,11 +383,11 @@ try {
     } as never);
     assert.throws(
       () => commandCombatDirector(classic, { type: "draw", unitId: "ada", item: 0 }),
-      /Only a ruleset fight/,
+      /Only ruleset fights let you/,
     );
     assert.throws(
       () => commandCombatDirector(classic, { type: "ammo", unitId: "ada", weapon: 0, stack: 1 }),
-      /Only a ruleset fight/,
+      /Only ruleset fights let you/,
     );
   }
 

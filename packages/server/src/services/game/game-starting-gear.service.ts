@@ -86,7 +86,7 @@ export async function takeGameStartingGear(
   const chat = await createChatsStorage(db).getById(input.chatId);
   if (!chat) return refuse(404, "no-gear", "Chat not found");
   const metadata = parseJsonRecord(chat.metadata);
-  if (metadata.gameRuleset == null) return refuse(409, "no-gear", "This game plays by no ruleset");
+  if (metadata.gameRuleset == null) return refuse(409, "no-gear", "This game does not use a ruleset");
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));
   if (resolved.status !== "ok" || !resolved.definition.items?.startingGear) {
     return refuse(409, "no-gear", "This game's ruleset has no starting gear");
@@ -163,7 +163,7 @@ export async function takeGameStartingGear(
       return {
         stacks,
         journal: [],
-        value: { refused: "taken", error: `${who} has already taken starting gear of this kind` },
+        value: { refused: "taken", error: `${who} has already taken this kind of starting gear` },
       };
     }
     // What the bag already holds of what is worn is not taken twice, unless the gear is taken again on
@@ -192,7 +192,9 @@ export async function takeGameStartingGear(
           value: {
             refused: reason,
             error:
-              reason === "too-heavy" ? `${who} cannot carry ${name} as well` : `${name} could not go into ${who}'s bag`,
+              reason === "too-heavy"
+                ? `${who} cannot also carry ${name}`
+                : `${name} could not be added to ${who}'s bag`,
           },
         };
       }
@@ -200,7 +202,7 @@ export async function takeGameStartingGear(
         return {
           stacks,
           journal: [],
-          value: { refused: "too-heavy", error: `${who} cannot carry all of ${name} as well` },
+          value: { refused: "too-heavy", error: `${who} cannot also carry all of ${name}` },
         };
       }
     }

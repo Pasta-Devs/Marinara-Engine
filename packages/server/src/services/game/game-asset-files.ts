@@ -195,7 +195,7 @@ export function prepareAssetTarget(category: string, subcategory: string, filena
       !MUSIC_INTENSITY_SET.has(intensity)
     ) {
       throw new Error(
-        "Music folder must be state/genre/intensity, e.g. exploration/fantasy/calm, or a setting's family in place of the genre, e.g. combat/wuxia/intense",
+        "Music folder must be state/genre/intensity, e.g. exploration/fantasy/calm, or use a setting's family instead of the genre, e.g. combat/wuxia/intense",
       );
     }
   }

@@ -245,7 +245,7 @@ try {
   assert.equal(on.to, far.path[2]);
   assert.equal(new Set(on.ways).size, on.ways.length, "each way once");
   assert.match(worldWalkText(game, on), new RegExp(`from ${start.name} to `, "u"));
-  assert.match(worldWalkText(game, on), /do not record those days again/);
+  assert.match(worldWalkText(game, on), /Do not record those days again/);
   assert.match(worldWalkText(game, { ...on, to: on.from }), /out from .* and back/);
   assert.equal(
     worldWalkTags(game, { ...on, days: 0.4 }),

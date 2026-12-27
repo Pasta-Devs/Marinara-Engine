@@ -109,9 +109,9 @@ try {
   const past = (extra: Record<string, unknown>) =>
     issuesOf(pack({ creatures: [creature("owlbear", { size: "large", w: 2, h: 2, ...extra })] }));
   assert.deepEqual(past({ variants: [{ sheet: "s1", x: 2, y: 0 }] }), []);
-  assert.ok(past({ variants: [{ sheet: "s1", x: 3, y: 0 }] })[0]!.includes("reaches past the edge"));
-  assert.ok(past({ variants: [{ sheet: "s1", x: 2, y: 1 }] })[0]!.includes("reaches past the edge"));
-  assert.ok(past({ frames: 3, variants: [{ sheet: "s1", x: 0, y: 0 }] })[0]!.includes("reaches past the edge"));
+  assert.ok(past({ variants: [{ sheet: "s1", x: 3, y: 0 }] })[0]!.includes("extends past the edge"));
+  assert.ok(past({ variants: [{ sheet: "s1", x: 2, y: 1 }] })[0]!.includes("extends past the edge"));
+  assert.ok(past({ frames: 3, variants: [{ sheet: "s1", x: 0, y: 0 }] })[0]!.includes("extends past the edge"));
   assert.ok(
     past({
       variants: [
@@ -124,7 +124,7 @@ try {
   const twice = parseCreaturePack(
     pack({ creatures: [creature("goblin"), creature("wolf", { match: ["Goblin!"], w: 1, h: 1 })] }),
   );
-  assert.ok(twice.ok && twice.notes[0]!.includes('"Goblin!" is matched by "goblin" first'), "a name matched twice");
+  assert.ok(twice.ok && twice.notes[0]!.includes('"Goblin!" matches "goblin" before'), "a name matched twice");
   assert.ok(issuesOf("x".repeat(32_000_001))[0]!.includes("too large"));
 
   // ── The library ──
