@@ -2,6 +2,8 @@ import {
   Fragment,
   Suspense,
   lazy,
+  memo,
+  useSyncExternalStore,
   useRef,
   useEffect,
   useLayoutEffect,
@@ -13,7 +15,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChevronUp, Puzzle } from "lucide-react";
 import { ConversationMessage } from "./ConversationMessage";
 import { ConversationInput } from "./ConversationInput";
@@ -314,19 +316,28 @@ function buildStreamingBubblePreview(content: string, charName?: string) {
   return lines.join("\n").trim();
 }
 
-// Only this row subscribes to the text and thoughts of a reply. The rest of the
-// view needs to know when the first token arrives and when the buffers clear.
-function LiveConversationMessage({
+const noSubscription = () => () => {};
+
+// Keep the saved message mounted during regeneration. Only the live row subscribes to the buffers.
+const ConversationRow = memo(function ConversationRow({
   message,
   onStreamUpdate,
   speakerName,
   draft = false,
+  thinkingLabel,
   ...props
-}: ComponentProps<typeof ConversationMessage> & { onStreamUpdate: () => void; speakerName?: string; draft?: boolean }) {
-  const { t } = useTranslation();
-  const streamBuffer = useThrottledStreamBuffer();
-  const thinkingBuffer = useChatStore((s) => s.thinkingBuffer);
-  const bubble = props.messageStyle === "bubble";
+}: ComponentProps<typeof ConversationMessage> & {
+  onStreamUpdate?: () => void;
+  speakerName?: string;
+  draft?: boolean;
+  thinkingLabel?: string;
+}) {
+  const live = !!onStreamUpdate;
+  const streamBuffer = useThrottledStreamBuffer(live);
+  const thinkingBuffer = useSyncExternalStore(live ? useChatStore.subscribe : noSubscription, () =>
+    live ? useChatStore.getState().thinkingBuffer : "",
+  );
+  const bubble = live && props.messageStyle === "bubble";
   const [preview, setPreview] = useState<string[]>();
   useEffect(() => {
     if (!bubble) return;
@@ -334,13 +345,12 @@ function LiveConversationMessage({
     // Keep a finished sentence visible while the next one is incomplete.
     setPreview((current) => (next.length > (current?.[0]?.length ?? 0) ? [next] : current));
   }, [bubble, speakerName, streamBuffer]);
-  useEffect(() => onStreamUpdate(), [onStreamUpdate, streamBuffer, thinkingBuffer, preview]);
+  useEffect(() => onStreamUpdate?.(), [onStreamUpdate, streamBuffer, thinkingBuffer, preview]);
 
-  const content = bubble
-    ? ""
-    : streamBuffer || (!draft && thinkingBuffer ? t("chat.message.thinking") : message.content);
+  const content = bubble ? "" : streamBuffer || (thinkingBuffer && thinkingLabel ? thinkingLabel : message.content);
   // In bubble mode the text between complete sentences does not reach the row.
   const liveMessage = useMemo(() => {
+    if (!live) return message;
     const extra = typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
     return {
       ...message,
@@ -348,7 +358,8 @@ function LiveConversationMessage({
       // A new swipe has neither the previous illustration nor its thoughts.
       extra: { ...extra, attachments: null, thinking: thinkingBuffer || null },
     };
-  }, [message, content, thinkingBuffer]);
+  }, [live, message, content, thinkingBuffer]);
+  if (!live) return <ConversationMessage {...props} message={message} />;
   return (
     <ConversationMessage
       {...props}
@@ -359,7 +370,7 @@ function LiveConversationMessage({
       visiblePartCount={preview?.length}
     />
   );
-}
+});
 
 // Module-level set that remembers which message keys have been "seen" across
 // component remounts. This prevents stagger animations and notification sounds
@@ -1046,7 +1057,7 @@ export function ConversationView({
   // Key the preview by speaker as well as message. A group turn clears the buffer
   // and switches speakers together, and each speaker starts a new bubble.
   const renderDraft = (message: Message, depth: number) => (
-    <LiveConversationMessage
+    <ConversationRow
       key={`${chatId}:${message.id}:${liveStreamCharacterId}:${conversationMessageStyle}`}
       message={message as any}
       onStreamUpdate={scheduleStreamScrollToBottom}
@@ -1413,7 +1424,7 @@ export function ConversationView({
           const isBubbleRegenerating = isRegenerating && conversationMessageStyle === "bubble";
           // Classic streams the new swipe in place. Bubble keeps the saved swipe
           // visible alongside a separate draft until the replacement arrives.
-          const Row = isRegenerating && !isBubbleRegenerating ? LiveConversationMessage : ConversationMessage;
+          const streamInPlace = isRegenerating && !isBubbleRegenerating;
           const contentParts = isRegenerating ? undefined : item.contentParts;
           const visiblePartCount = contentParts ? (visiblePartCounts[item.key] ?? contentParts.length) : undefined;
           const visibleSegmentCount =
@@ -1438,10 +1449,11 @@ export function ConversationView({
 
           return (
             <Fragment key={item.key}>
-              <Row
+              <ConversationRow
                 key={msg.id}
                 message={msg as any}
-                onStreamUpdate={scheduleStreamScrollToBottom}
+                onStreamUpdate={streamInPlace ? scheduleStreamScrollToBottom : undefined}
+                thinkingLabel={streamInPlace ? localizeUi("chat.message.thinking") : undefined}
                 isGrouped={isGrouped}
                 onDelete={onDelete}
                 onRegenerate={onRegenerate}

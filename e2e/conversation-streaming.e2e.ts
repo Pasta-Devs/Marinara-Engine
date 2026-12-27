@@ -90,3 +90,50 @@ for (const style of ["classic", "bubble"] as const) {
     }
   });
 }
+
+test("a hidden classic message stays expanded when a replacement is cancelled", async ({ page, request }) => {
+  const chat = await createChat(request, {
+    name: "Keep the original row",
+    mode: "conversation",
+    metadata: { conversationSetupComplete: true },
+    messages: [{ role: "assistant", content: "Original text.", extra: { hiddenFromAI: true } }],
+  });
+  try {
+    await openChat(page, chat.id, {
+      conversationMessageStyle: "classic",
+      summaryPopoverSettings: {
+        sourceMode: "last",
+        contextSize: null,
+        rangeStart: null,
+        rangeEnd: null,
+        hideSummarisedMessages: false,
+        collapseHiddenMessages: true,
+      },
+    });
+    const row = page.locator("[data-message-id]").first();
+    await row.getByRole("button", { name: "Expand hidden from AI message" }).first().click();
+    await expect(row).toContainText("Original text.");
+    const messageId = await row.getAttribute("data-message-id");
+    await page.evaluate(
+      async ({ id, messageId }) => {
+        const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+        const state = useChatStore.getState();
+        state.setRegenerateMessageId(messageId, id);
+        state.setStreaming(true, id);
+        state.setStreamBuffer("Replacement text.", id);
+      },
+      { id: chat.id, messageId },
+    );
+    await expect(row).toContainText("Replacement text.");
+    await page.evaluate(async (id) => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      const state = useChatStore.getState();
+      state.clearStreamBuffer(id);
+      state.setStreaming(false, id);
+      state.setRegenerateMessageId(null, id);
+    }, chat.id);
+    await expect(row).toContainText("Original text.");
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+  }
+});
