@@ -1246,6 +1246,7 @@ export function ConnectionsPanel() {
               <button
                 type="button"
                 onClick={() => openModal("create-connection")}
+                data-tour="all-connection-services"
                 className="flex min-h-9 items-center gap-1 text-[0.8125rem] font-medium text-[var(--foreground)] underline-offset-2 hover:underline max-md:min-h-11"
               >
                 {t("connections.list.allProviders")}

@@ -10,7 +10,6 @@ import assert from "node:assert/strict";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rowsFromCatalogEntry,
   rulesetCombatant,
   rulesetCombatHealth,
@@ -60,11 +59,6 @@ const document = (edit: (doc: Record<string, any>) => void = () => {}): Record<s
   );
   edit(doc);
   return doc;
-};
-const refusedDoc = (doc: unknown, pattern: RegExp) => {
-  const result = parseRulesetDefinition(doc);
-  assert.equal(result.ok, false, `should be refused: ${pattern}`);
-  if (!result.ok) assert.match(result.issues.join("; "), pattern);
 };
 const definition = parsed(document());
 const book = rulesetItemBook(definition, {

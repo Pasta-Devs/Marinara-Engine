@@ -106,6 +106,8 @@ interface SegmentedButton {
   pressed?: boolean;
   /** Small attention dot next to the label (e.g. broken jobs on Connections' Jobs tab). */
   attention?: boolean;
+  /** `data-tour`: the name the introduction to AI roleplay finds the button by. */
+  tour?: string;
 }
 
 /** A compact cell's icon and the gap after it, in rem (the Presets panel's four tabs). */
@@ -263,7 +265,7 @@ export function SegmentedButtons({
       // The unlayered .mari-chrome-segmented rule beats grid-cols-* utilities.
       style={{ gridTemplateColumns: `repeat(${buttons.length}, minmax(0, 1fr))` }}
     >
-      {buttons.map(({ id, panelId, label, title, icon: Icon, onClick, pressed, attention }, index) => (
+      {buttons.map(({ id, panelId, label, title, icon: Icon, onClick, pressed, attention, tour }, index) => (
         <button
           key={id ?? label}
           id={id}
@@ -278,6 +280,7 @@ export function SegmentedButtons({
           aria-pressed={isTabs ? undefined : pressed}
           aria-selected={isTabs ? Boolean(pressed) : undefined}
           aria-controls={isTabs ? panelId : undefined}
+          data-tour={tour}
         >
           {Icon && (!compact || iconsFit) ? (
             <span className="shrink-0 leading-none">
@@ -424,7 +427,10 @@ export function LibraryToolbar({
     <>
       {library &&
         (library.openLibrary ? (
-          <SegmentedButtons buttons={[library.download, library.openLibrary]} dataComponent={library.dataComponent} />
+          <SegmentedButtons
+            buttons={[{ ...library.download, tour: `download-${tone}` }, library.openLibrary]}
+            dataComponent={library.dataComponent}
+          />
         ) : (
           <Button
             onClick={library.download.onClick}
@@ -451,6 +457,7 @@ export function LibraryToolbar({
           className={`mari-panel-gradient-button mari-panel-gradient--${tone} ${ACTION_BUTTON_LAYOUT}`}
           aria-label={create.label}
           title={create.title}
+          data-tour={`add-${tone}`}
         >
           <ActionContent icon={Plus} label={actionLabels.add} showIcon={showIcons} />
         </button>

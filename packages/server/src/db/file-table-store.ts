@@ -2883,12 +2883,11 @@ class SelectQuery implements SelectQueryBuilder<any> {
   /** Ordering, offset/limit, and projection shared by both run() paths. */
   private finish(contexts: RowContext[]) {
     if (this.orderings.length > 0) {
+      const orderings = this.orderings.map(orderSpec);
       contexts = [...contexts].sort((left, right) => {
-        for (const ordering of this.orderings) {
-          const leftSpec = orderSpec(ordering, left);
-          const rightSpec = orderSpec(ordering, right);
-          const comparison = compareValues(leftSpec.value, rightSpec.value);
-          if (comparison !== 0) return leftSpec.direction === "desc" ? -comparison : comparison;
+        for (const { read, direction } of orderings) {
+          const comparison = compareValues(read(left), read(right));
+          if (comparison !== 0) return direction === "desc" ? -comparison : comparison;
         }
         return 0;
       });

@@ -70,7 +70,7 @@ for (const width of [390, 768, 1440]) {
         if (width < 768) {
           const detail = overlay.locator('[data-chat-help-mobile-detail="composer"]');
           await expect(detail).toBeVisible();
-          // Without a system bar the sheet sits 12px above the edge; over one it clears the bar and leaves room (#11687).
+          // iOS includes the room above the home indicator in its inset. Other platforms add a gap (#11687).
           const roomBelow = () => detail.evaluate((sheet) => innerHeight - sheet.getBoundingClientRect().bottom);
           await expect.poll(roomBelow).toBeCloseTo(12, 0);
           const setInset = (inset: string) =>
@@ -79,7 +79,8 @@ for (const width of [390, 768, 1440]) {
               inset,
             );
           await setInset("48px");
-          await expect.poll(roomBelow).toBeGreaterThan(48);
+          if (info.project.name === "mobile-webkit") await expect.poll(roomBelow).toBeCloseTo(48, 0);
+          else await expect.poll(roomBelow).toBeGreaterThan(48);
           await setInset("");
         }
         await mkdir(".tmp/pr8456-help", { recursive: true });

@@ -16,7 +16,6 @@ import { importSTLorebook } from "../../../packages/server/src/services/import/s
 import {
   readLorebookImageDataUrl,
   saveLorebookImage,
-  restoreLorebookImages,
   lorebookImagesDirectory,
   embedCharacterBookImages,
   embedLorebookImages,
@@ -499,7 +498,7 @@ try {
   assert.throws(() =>
     createLorebookEntrySchema.parse({ lorebookId: book.id, name: "bad", images: [image, image, image, image, image] }),
   );
-  await assert.rejects(() => restoreLorebookImages([{ path: image.path, caption: "foreign" }]));
+  await assert.rejects(() => decodeLorebookImages([{ path: image.path, caption: "foreign" }]));
   assert.equal(await readLorebookImageDataUrl("https://example.com/ref.png"), null);
   assert.equal(await readLorebookImageDataUrl("/api/lorebooks/entry-images/../../secret.png"), null);
   await mkdir(lorebookImagesDirectory(), { recursive: true });

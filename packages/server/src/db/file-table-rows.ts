@@ -1153,14 +1153,17 @@ export function evaluateCondition(condition: Condition, ctx: RowContext): boolea
   return comparison >= 0;
 }
 
-export function orderSpec(ordering: Ordering, ctx: RowContext): { value: unknown; direction: "asc" | "desc" } {
-  if (isColumn(ordering)) {
-    return { value: resolveValue(ordering, ctx), direction: "asc" };
+/** Resolve a sort column once per query, including the table name and the row's property key. */
+export function orderSpec(ordering: Ordering): { read: (ctx: RowContext) => unknown; direction: "asc" | "desc" } {
+  const wrapped = isFileOrdering(ordering);
+  const direction = wrapped ? ordering.direction : "asc";
+  const value = wrapped ? ordering.value : ordering;
+  const column = getColumnMeta(value);
+  if (column && isFileColumn(value) && value.table) {
+    const table = tableNameOf(value.table);
+    return { direction, read: (ctx) => ctx.rows[table]?.[column.key] };
   }
-  if (isFileOrdering(ordering)) {
-    return { value: resolveValue(ordering.value, ctx), direction: ordering.direction };
-  }
-  return { value: undefined, direction: "asc" };
+  return { direction, read: (ctx) => (wrapped ? resolveValue(value, ctx) : undefined) };
 }
 
 /** Restore packed vector columns to their original string form on a row copy. */

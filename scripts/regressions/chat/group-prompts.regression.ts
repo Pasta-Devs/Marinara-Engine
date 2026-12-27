@@ -8,7 +8,10 @@ import {
   stripSpeakerTagsExceptLastAssistant,
   type SimpleMessage,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
-import { isMessageHiddenFromAIForCharacter } from "../../../packages/server/src/services/generation/message-history.js";
+import {
+  createPromptHistoryReader,
+  isMessageHiddenFromAIForCharacter,
+} from "../../../packages/server/src/services/generation/message-history.js";
 import { filterPromptMessagesForCharacterAudience } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import {
   mergeAdjacentMessages,
@@ -27,6 +30,21 @@ import {
 } from "../../../packages/server/src/services/prompt/card-text.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import "../fixtures/regression-agent-definitions.js";
+
+{
+  const { historyExtra, promptRow } = createPromptHistoryReader();
+  const stored = JSON.stringify({ attachments: [{ galleryId: "selfie" }], hiddenFromAICharacterIds: ["pantalone"] });
+  const message = { extra: stored, content: "A selfie" };
+  const first = historyExtra(message);
+  assert.equal(promptRow(message).extra, first, "history passes reuse the parsed record");
+  assert.equal(message.extra, stored, "the source still holds the stored text for revision checks");
+  assert.notEqual(createPromptHistoryReader().historyExtra(message), first, "another request reads its own record");
+  message.extra = JSON.stringify({ ...first, attachments: [{ galleryId: "selfie", imageCaption: "A cat" }] });
+  assert.deepEqual(historyExtra(message).attachments, [{ galleryId: "selfie", imageCaption: "A cat" }]);
+  assert.equal(isMessageHiddenFromAIForCharacter(promptRow(message), "pantalone"), true);
+  message.extra = "{";
+  assert.deepEqual(historyExtra(message), {}, "malformed replacement data cannot expose earlier details");
+}
 
 const selectivelyHiddenMessage = {
   extra: JSON.stringify({ hiddenFromAICharacterIds: ["pantalone", "pantalone", " dottore ", 42] }),

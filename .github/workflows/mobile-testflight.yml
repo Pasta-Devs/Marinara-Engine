@@ -1,7 +1,7 @@
 name: iPhone TestFlight
 
 # Builds the iPhone and iPad app (mobile/ios/) for the App Store and uploads it to TestFlight for the team's own
-# testing. Nothing is submitted for review and the build is for internal testing only. A person starts it by hand:
+# testing. Only a manual run can prepare a build for App Review. It never submits one. A person starts it by hand:
 # Actions > iPhone TestFlight > Run workflow, from the branch to build. After merges into staging that change the app,
 # mobile-testflight-auto.yml starts it too. mobile/README.md ("Put it on your iPhone") says what App Store Connect needs
 # first and what each failure means.
@@ -15,6 +15,11 @@ name: iPhone TestFlight
 # run is also what lets GitHub start this workflow by hand from a branch before it reaches the default branch.
 on:
   workflow_dispatch:
+    inputs:
+      app_review:
+        description: "Allow this upload to be selected for App Review or external testing"
+        type: boolean
+        default: false
   pull_request:
     branches: [staging, main]
     paths:
@@ -87,7 +92,7 @@ jobs:
         run: rm -rf "$RUNNER_TEMP/private_keys"
 
   # The Release archive with signing off, on the same runner image and Xcode as the Mobile App workflow's ios-simulator
-  # job. No secret reaches this job.
+  # jobs. No secret reaches this job.
   archive:
     name: release-archive
     needs: configuration
@@ -226,10 +231,10 @@ jobs:
           printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
 
       # Automatic signing with the API key: Xcode makes or reuses the App Store profile and Apple signs with its own
-      # distribution certificate. The build number stays the one the archive has, and the build is for internal
-      # testing only, so it can reach neither external testers nor App Review.
+      # distribution certificate. Only an explicit choice on a manual run lifts the internal testing restriction.
       - name: Sign for the App Store
         env:
+          INTERNAL_ONLY: ${{ inputs.app_review == true && 'NO' || 'YES' }}
           ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -242,7 +247,8 @@ jobs:
           plutil -insert teamID -string "$TEAM_ID" "$options"
           plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
           plutil -insert uploadSymbols -bool YES "$options"
-          plutil -insert testFlightInternalTestingOnly -bool YES "$options"
+          plutil -insert testFlightInternalTestingOnly -bool "$INTERNAL_ONLY" "$options"
+          echo "Internal TestFlight only: $INTERNAL_ONLY" >> "$GITHUB_STEP_SUMMARY"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$options" \
             -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8" \

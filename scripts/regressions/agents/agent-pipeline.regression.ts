@@ -32,10 +32,10 @@ import {
 } from "../../../packages/server/src/services/agents/agent-pipeline.js";
 import { buildLegacyDefaultAgentConfigUpdate } from "../../../packages/server/src/services/agents/default-prompt-migration.js";
 import {
-  buildRuntimeAgentSectionEligibleTypesForTest,
-  clearUnusedRuntimeAgentSectionsForTest,
+  buildRuntimeAgentSectionEligibleTypes,
+  clearUnusedRuntimeAgentSections,
   makeRuntimeAgentSectionTokens,
-  splitRuntimeHandledAgentInjectionsForTest,
+  splitRuntimeHandledAgentInjections,
 } from "../../../packages/server/src/services/generation/runtime-agent-sections.js";
 import {
   getTextRewritePendingState,
@@ -995,7 +995,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         },
       ];
 
-      clearUnusedRuntimeAgentSectionsForTest(messages, [["knowledge-router", tokens]]);
+      clearUnusedRuntimeAgentSections(messages, [["knowledge-router", tokens]]);
 
       assert.equal(messages.length, 0);
     },
@@ -1005,7 +1005,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
     run() {
       const tokens = makeRuntimeAgentSectionTokens("long-term-memory", "placement");
       const markerMessages = [{ content: tokens.placeholder }];
-      const marked = splitRuntimeHandledAgentInjectionsForTest(
+      const marked = splitRuntimeHandledAgentInjections(
         markerMessages,
         new Map([["long-term-memory", tokens]]),
         [{ agentType: "long-term-memory", text: "MEMORY" }],
@@ -1015,7 +1015,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
       assert.deepEqual(marked.omittedInjections, []);
       assert.equal(markerMessages[0]?.content, "MEMORY");
 
-      const omitted = splitRuntimeHandledAgentInjectionsForTest(
+      const omitted = splitRuntimeHandledAgentInjections(
         [{ content: "preset" }],
         new Map([["long-term-memory", tokens]]),
         [{ agentType: "long-term-memory", text: "MEMORY" }],
@@ -1031,7 +1031,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         { agentType: "long-term-memory", text: "MEMORY" },
         { agentType: "prose-guardian", text: "GUIDANCE" },
       ];
-      const freshFallback = splitRuntimeHandledAgentInjectionsForTest(
+      const freshFallback = splitRuntimeHandledAgentInjections(
         [{ content: "preset" }],
         new Map([["long-term-memory", tokens]]),
         freshContextInjections,
@@ -1039,7 +1039,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
       assert.deepEqual(freshFallback.fallbackInjections, freshContextInjections);
       assert.deepEqual(freshFallback.omittedInjections, []);
 
-      const fallbackForUnmatchedMarker = splitRuntimeHandledAgentInjectionsForTest(
+      const fallbackForUnmatchedMarker = splitRuntimeHandledAgentInjections(
         [{ content: "preset" }],
         new Map([["long-term-memory", tokens]]),
         freshContextInjections,
@@ -1083,7 +1083,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
       assert.match(cachedReplaySource, /unmatchedCachedLongTermMemory/u);
       assert.match(cachedReplaySource, /fallbackInjections\.push/u);
 
-      const fallback = splitRuntimeHandledAgentInjectionsForTest([{ content: "conversation" }], new Map(), [
+      const fallback = splitRuntimeHandledAgentInjections([{ content: "conversation" }], new Map(), [
         { agentType: "long-term-memory", text: "MEMORY" },
       ]);
       assert.equal(fallback.fallbackInjections.length, 1);
@@ -1105,7 +1105,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
   {
     name: "immersive HTML is not a pre-generation runtime injection",
     run() {
-      const eligible = buildRuntimeAgentSectionEligibleTypesForTest({
+      const eligible = buildRuntimeAgentSectionEligibleTypes({
         enableAgents: true,
         activeAgentIds: ["html"],
         chatMode: "roleplay",

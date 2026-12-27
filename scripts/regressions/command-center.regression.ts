@@ -130,8 +130,6 @@ import {
   shouldAppendMariArrival,
   summarizeDeleteReview,
   withoutProfessorMariContextFacet,
-  reviewRecordKeys,
-  withoutReviewedResults,
   resolveProfessorMariPresentationState,
   countBlockingReviews,
 } from "../../packages/client/src/lib/professor-mari-presentation.js";
@@ -143,17 +141,9 @@ import {
   computeFieldChanges,
   fieldChangeStyle,
   replyFixChat,
-  reviewRowFact,
   trackListChange,
   trackProseChange,
 } from "../../packages/client/src/lib/mari-edit-diff.js";
-import { replyCheckupRow } from "../../packages/client/src/lib/reply-checkup.js";
-import {
-  getMariAppearancePack,
-  isMariPackUnlocked,
-  playHoursFromMs,
-  resolveMariAppearancePack,
-} from "../../packages/client/src/lib/mari-work-animations.js";
 import {
   groupRunPhases,
   pastTenseStepTitle,
@@ -164,8 +154,6 @@ import {
   collectMariReferencedResources,
   findMariSettingReferences,
   isWorkspaceTraceItem,
-  firstSentence,
-  mariReferenceFact,
   mariReferenceTarget,
   selectMariReplyLinks,
 } from "../../packages/client/src/lib/mari-referenced-resources.js";
@@ -199,14 +187,11 @@ import {
 } from "../../packages/client/src/lib/command-icons.js";
 import {
   buildMariArrival,
-  chooseMariThread,
   isMariReplyFailure,
   mariCardIntent,
   mariFallbackFocus,
   mariFixRowId,
   mariPullAbout,
-  mariThreadContextFor,
-  readMariThread,
   type MariArrivalData,
 } from "../../packages/client/src/lib/mari-arrival.js";
 import {

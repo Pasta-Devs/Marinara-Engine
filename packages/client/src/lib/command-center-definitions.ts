@@ -44,6 +44,7 @@ export type CommandCenterTitleKey =
   | "discord"
   | "credits"
   | "tutorial"
+  | "introduction"
   | "widgets"
   | "keyboardShortcuts"
   | "searchAllChats"
@@ -83,6 +84,7 @@ export const DEFAULT_COMMAND_CENTER_LABELS: CommandCenterLabels = {
   discord: "Discord community",
   credits: "Credits",
   tutorial: "Tutorial",
+  introduction: "Introduction to AI roleplay",
   widgets: "Home widgets",
   keyboardShortcuts: "Keyboard shortcuts",
   searchAllChats: "Search all chats",
