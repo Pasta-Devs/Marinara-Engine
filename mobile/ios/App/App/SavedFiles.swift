@@ -131,6 +131,9 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate, 
         }
         guard let file = place(for: suggestedFilename) else { return completionHandler(nil) }
         destinations[ObjectIdentifier(download)] = file
+        #if DEBUG
+        Trace.note("Gave WebKit a download destination")
+        #endif
         completionHandler(file)
     }
 
