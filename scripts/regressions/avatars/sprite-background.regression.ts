@@ -571,6 +571,68 @@ for (const [matte, ink, fill, detail] of [
   }
 }
 
+// A noisy backdrop shows through several pixels between hair strands. The solid accent behind the ink stays put.
+for (const [matte, band, accent] of [
+  [
+    [255, 0, 255, 255],
+    [
+      [204, 18, 184, 255],
+      [194, 44, 153, 255],
+      [160, 62, 143, 255],
+      [123, 80, 119, 255],
+    ],
+    [195, 35, 131, 255],
+  ],
+  [
+    [0, 255, 0, 255],
+    [
+      [19, 209, 39, 255],
+      [37, 196, 74, 255],
+      [49, 157, 85, 255],
+      [74, 128, 82, 255],
+    ],
+    [36, 175, 84, 255],
+  ],
+] as const) {
+  const pixels = solidImage(width, height, [...matte]);
+  for (let y = 8; y < 32; y++) {
+    for (let x = 12; x < 28; x++) setPixel(pixels, width, x, y, [90, 90, 90, 255]);
+    for (const [i, color] of band.entries()) {
+      setPixel(pixels, width, 8 + i, y, [...color]);
+      setPixel(pixels, width, 31 - i, y, [...color]);
+    }
+    // A one-pixel and a two-pixel stripe both touch the fade, without a neutral outline.
+    if (y < 15) {
+      for (const x of [10, 11, 29]) setPixel(pixels, width, x, y, [...accent]);
+      setPixel(pixels, width, 28, y, [90, 90, 90, 255]);
+    }
+    setPixel(pixels, width, 13, y, [...accent]);
+  }
+  const { data } = await decodeRaw(
+    (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height))).buffer,
+  );
+  for (const x of [8, 9, 10, 11, 28, 29, 30, 31]) {
+    const { red, green, blue, alpha } = pixelAt(data, width, x, 20);
+    const tint = matte[0] === 0 ? green - Math.max(red, blue) : Math.min(red, blue) - green;
+    assert.ok(
+      tint <= 8 && alpha > 0 && alpha < 255,
+      `remove the tint but retain the strand at ${x} on ${matte}: ${[red, green, blue, alpha]}`,
+    );
+  }
+  for (const x of [10, 11, 13, 29]) assert.deepEqual(pixelAt(data, width, x, 11), pixelAt(pixels, width, x, 11));
+}
+
+// At the top of a curve the same blend can run along the edge before it turns back into the backdrop.
+const curved = solidImage(width, height, [255, 0, 255, 255]);
+for (let x = 10; x < 30; x++) {
+  for (let y = 11; y < 28; y++) setPixel(curved, width, x, y, [88, 164, 166, 255]);
+  setPixel(curved, width, x, 10, Math.abs(x - 20) <= 3 ? [118, 37, 146, 255] : [169, 28, 167, 255]);
+}
+const curve = await decodeRaw((await removeUniformSpriteBackgroundPng(await encodeRaw(curved, width, height))).buffer);
+const crest = pixelAt(curve.data, width, 20, 10);
+assert.ok(Math.min(crest.red, crest.blue) - crest.green <= 8 && crest.alpha > 0 && crest.alpha < 255);
+assert.deepEqual(pixelAt(curve.data, width, 20, 11), pixelAt(curved, width, 20, 11));
+
 // A gray shade can look like a blend of dark ink and white. It must not extend cleanup into the interior.
 const stripedPixels = solidImage(width, height, [255, 255, 255, 255]);
 for (let y = 8; y < 32; y++) {

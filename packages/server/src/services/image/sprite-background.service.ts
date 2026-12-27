@@ -9,7 +9,7 @@ export type SpriteCleanupEngine = "auto" | "backgroundremover" | "builtin";
 export type UsedSpriteCleanupEngine = "backgroundremover" | "builtin";
 
 /** Builtin matte cleanup revision, advertised so clients can refresh derived cutout caches. */
-export const SPRITE_CLEANUP_REVISION = 4;
+export const SPRITE_CLEANUP_REVISION = 5;
 
 export type SpriteChromaMatte = {
   id: "green" | "magenta" | "cyan";
@@ -401,6 +401,17 @@ export async function removeUniformSpriteBackgroundPng(
     if (yPos < height - 1) enqueueMatte(pixelIndex + width);
   }
 
+  const forEachNeighbor = (index: number, visit: (neighbor: number) => void) => {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    for (let row = Math.max(0, y - 1); row <= Math.min(height - 1, y + 1); row++) {
+      for (let col = Math.max(0, x - 1); col <= Math.min(width - 1, x + 1); col++) {
+        const neighbor = row * width + col;
+        if (neighbor !== index) visit(neighbor);
+      }
+    }
+  };
+
   const chromaCleanupRadius = matteSaturation >= 120 ? 16 : 0;
   const matteProximity = new Uint8Array(pixelCount);
   if (chromaCleanupRadius > 0) {
@@ -417,21 +428,11 @@ export async function removeUniformSpriteBackgroundPng(
       const pixelIndex = proximityQueue[proximityStart++]!;
       const distance = matteProximity[pixelIndex] ?? 0;
       if (distance > chromaCleanupRadius) continue;
-      const xPos = pixelIndex % width;
-      const yPos = Math.floor(pixelIndex / width);
-      for (let yOffset = -1; yOffset <= 1; yOffset++) {
-        const sampleY = yPos + yOffset;
-        if (sampleY < 0 || sampleY >= height) continue;
-        for (let xOffset = -1; xOffset <= 1; xOffset++) {
-          if (xOffset === 0 && yOffset === 0) continue;
-          const sampleX = xPos + xOffset;
-          if (sampleX < 0 || sampleX >= width) continue;
-          const sampleIndex = sampleY * width + sampleX;
-          if (matteProximity[sampleIndex]) continue;
-          matteProximity[sampleIndex] = distance + 1;
-          proximityQueue[proximityEnd++] = sampleIndex;
-        }
-      }
+      forEachNeighbor(pixelIndex, (sampleIndex) => {
+        if (matteProximity[sampleIndex]) return;
+        matteProximity[sampleIndex] = distance + 1;
+        proximityQueue[proximityEnd++] = sampleIndex;
+      });
     }
   }
 
@@ -525,11 +526,16 @@ export async function removeUniformSpriteBackgroundPng(
         const inside = readPixel(sample, data);
         const excess = chromaExcess(inside);
         const radius = Math.max(Math.abs(row - y), Math.abs(col - x));
-        if (radius <= 2) {
-          const difference = rgbDistance(inside, color);
-          if (matteProximity[sample] === 2 && excess > 8 && difference > chromaTolerance) varyingSpill = true;
-          if (matteProximity[sample]! > 2 && radius === 1 && difference <= chromaTolerance) return false;
-        }
+        // A curved edge can level off for a few pixels. Look for its transition along the
+        // original boundary as far as we look for ink. A matching color inward still vetoes it.
+        if (
+          matteProximity[sample] === 2 &&
+          excess > 8 &&
+          (radius <= 2 || excess > Math.max(matteChromaDominance / 2, chromaExcess(color) + chromaTolerance)) &&
+          rgbDistance(inside, color) > chromaTolerance
+        )
+          varyingSpill = true;
+        if (matteProximity[sample]! > 2 && radius === 1 && rgbDistance(inside, color) <= chromaTolerance) return false;
         if (excess > 8) continue;
         hasForeground = true;
         const expected = {
@@ -696,6 +702,37 @@ export async function removeUniformSpriteBackgroundPng(
   }
 
   if (matteSaturation >= 120) {
+    // A noisy matte can fade over several pixels between strands. Trace that fade from the original
+    // boundary, stopping at clean ink. A solid strip of the same hue is not evidence of a fade.
+    const fringe = new Uint8Array(pixelCount);
+    let start = 0;
+    let end = 0;
+    const traceFringe = (index: number, seed: boolean) => {
+      if (fringe[index] || matteProximity[index]! < 2) return;
+      const color = readPixel(index, data);
+      const tint = chromaExcess(color);
+      if (tint <= 8 || (seed && tint < matteChromaDominance / 2)) return;
+      let similar = 0;
+      let fades = false;
+      forEachNeighbor(index, (neighbor) => {
+        if (matteProximity[neighbor]! < 2) return;
+        const sample = readPixel(neighbor, data);
+        if (rgbDistance(color, sample) <= chromaTolerance / 2) similar++;
+        const excess = chromaExcess(sample);
+        if (excess > 8 && excess < tint - chromaTolerance) fades = true;
+      });
+      // Keep solid fabric and narrow trim, even if a soft edge touches them.
+      if (similar >= 3 || (!fades && similar >= 2 && tint > matteChromaDominance / 4)) return;
+      if (seed && !fades) return;
+      fringe[index] = 1;
+      queue[end++] = index;
+    };
+    // Start beside the original matte. A blend that recovered a key-colored subject cannot start a trail.
+    for (let i = 0; i < pixelCount; i++) {
+      if (matteProximity[i] === 2 && (!matteMask[i] || chromaExcess(readPixel(i)) <= 8)) traceFringe(i, true);
+    }
+    while (start < end) forEachNeighbor(queue[start++]!, (next) => traceFringe(next, false));
+
     const residualDominanceFloor = 2;
     for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex++) {
       if (!matteProximity[pixelIndex]) continue;
@@ -707,15 +744,20 @@ export async function removeUniformSpriteBackgroundPng(
       if (chromaExcess(color) <= 8) continue;
       const residualDominance = chromaDominance(color);
       if (!isMatteShade(color, residualDominance)) {
-        // A thin ink outline can differ from the fill used for projection. Recover it
-        // only in the original matte and its first ring. Never extend the mask here.
         const proximity = matteProximity[pixelIndex]!;
-        if (proximity > 2 || (proximity === 2 && matteMask[pixelIndex])) continue;
+        const edge = proximity === 1 || (proximity === 2 && !matteMask[pixelIndex]);
+        if (!edge && !fringe[pixelIndex]) continue;
         const observed = readPixel(pixelIndex, data);
         const coverage = clampUnit(1 - chromaDominance(observed) / matteChromaDominance);
-        if (!isMixedEdge(pixelIndex, observed, coverage)) continue;
-        unmixPixel(offset, observed, coverage);
-        continue;
+        // Keep a recovered foreground color unless it still belongs to the noisy fade.
+        if (fringe[pixelIndex] || (edge && isMixedEdge(pixelIndex, observed, coverage))) {
+          unmixPixel(offset, observed, coverage);
+          continue;
+        }
+        // Only the original matte and its already softened halo can lose residual tint without a fade.
+        const softenedHalo =
+          originalAlpha < (data[offset + 3] ?? 255) && rgbDistance(observed, analysis.color) <= haloCutoff;
+        if (proximity !== 1 && !softenedHalo) continue;
       }
 
       const spillAmount = residualDominance - residualDominanceFloor;
