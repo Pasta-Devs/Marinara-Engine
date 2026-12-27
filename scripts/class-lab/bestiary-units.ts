@@ -266,7 +266,7 @@ export interface PlayedFight {
 
 /**
  * Where every lab fight keeps the AI's reasons: one gzip member per fight, appended, so the file reads with zcat.
- * REASON_LOG sets the path.
+ * REASON_LOG sets the path. Nothing turns the log off, on purpose (see reasons-log.ts).
  */
 export const REASON_LOG =
   process.env.REASON_LOG || join(tmpdir(), "marinara-reasons", `bestiary-${process.pid}.log.gz`);

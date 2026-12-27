@@ -2367,7 +2367,8 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
         if not calls:
             print(f"Dottore {role} replied without a tool call: {redact_for_model(message.content or '', prose=True)[:400]!r}", flush=True)
             if time.monotonic() > min(deadline, box):
-                # Asking again takes as long as the first reply did, which for a one-call finder can be 6 to 15 minutes.
+                # Asking again takes as long as the first reply did, which for a one-call finder can be 6 to 15 minutes
+                # (#7288).
                 raise RuntimeError(f"the {role} replied without calling {submit} and its time is spent")
             messages += [
                 assistant_turn(message, content=message.content or ""),
