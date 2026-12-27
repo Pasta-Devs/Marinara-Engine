@@ -1130,9 +1130,30 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
 }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Greeting chooser behavior is covered on desktop.");
 
+  const fullLibraryReads: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      url.pathname === "/api/characters" &&
+      url.searchParams.get("library") !== "persona"
+    )
+      fullLibraryReads.push(url.search);
+  });
   const suffix = Date.now().toString(36);
   const characterName = `Greeting Choice ${suffix}`;
-  const firstGreeting = '*The chalk pauses over the diagram.* "Observe."';
+  const playerDescription = "The player studies coastal birds.";
+  const playerResponse = await request.post("/api/characters", {
+    data: { data: { name: `Player ${suffix}`, description: playerDescription } },
+  });
+  expect(playerResponse.ok()).toBeTruthy();
+  const player = (await playerResponse.json()) as { id: string };
+  let personaListFailed = false;
+  await page.route(/\/api\/characters\?.*library=persona\b/, (route) => {
+    personaListFailed = true;
+    return route.fulfill({ status: 503, json: { error: "Personas unavailable" } });
+  });
+  const firstGreeting = '*The chalk pauses over the diagram.* "Observe." {{persona}}';
   const alternateGreeting = '*The page turns to a fresh proof.* "Begin here."';
   const characterResponse = await request.post("/api/characters", {
     data: {
@@ -1152,6 +1173,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
       name: "Skipped Setup Greeting Smoke",
       mode: "roleplay",
       characterIds: [],
+      playerCardId: player.id,
     },
   });
   expect(chatResponse.ok()).toBeTruthy();
@@ -1168,6 +1190,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
 
   try {
     await page.goto("/");
+    await expect(page.getByRole("button", { name: "Chat Settings", exact: true })).toBeVisible();
     await page.evaluate(() => {
       document.documentElement.style.setProperty("--marinara-chat-chrome-panel-text", "rgb(12, 34, 56)");
     });
@@ -1250,6 +1273,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
     });
     expect(Math.abs(rowWidths.row - rowWidths.list)).toBeLessThan(0.1);
     await expect(characterOption).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(fullLibraryReads, "The setup wizard and Chat Settings should read the light character list").toEqual([]);
     await characterOption.click();
 
     const greetingDialog = page.getByRole("dialog", { name: "Choose a Greeting", exact: true });
@@ -1262,6 +1286,8 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
     ).toHaveCSS("color", "rgb(12, 34, 56)");
 
     const firstOption = greetingDialog.getByRole("button", { name: /First Message/ });
+    expect(personaListFailed).toBe(true);
+    await expect(firstOption).toContainText(playerDescription);
     await expect(firstOption.locator(".mari-message-content").first()).toHaveCSS("color", "rgb(52, 86, 120)");
     await expect(firstOption.locator(".mari-message-content strong").first()).toHaveCSS("color", "rgb(34, 197, 94)");
 
@@ -1295,6 +1321,7 @@ test("Chat Settings adds a formatted greeting after the setup wizard is skipped"
     await Promise.allSettled([
       request.delete(`/api/chats/${chat.id}`),
       request.delete(`/api/characters/${character.id}`),
+      request.delete(`/api/characters/${player.id}`),
     ]);
   }
 });

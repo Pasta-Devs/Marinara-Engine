@@ -24,7 +24,8 @@ import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { chatKeys, useUpdateChatMetadata } from "../../hooks/use-chats";
-import { useCharacters } from "../../hooks/use-characters";
+import { useCardDetails } from "../../hooks/use-chat-cards";
+import { CardDetailsError } from "../../components/characters/CardDetailsError";
 import { useGameRuleset } from "../../hooks/use-game-ruleset";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
@@ -702,12 +703,14 @@ function MultiplayerHostReview({
 }) {
   const { t } = useTranslation();
   const status = useMultiplayerStatus();
-  const { data: characters = [] } = useCharacters();
-  const selectedIds = new Set([
-    ...chat.characterIds,
-    ...(chat.metadata.gameSetupConfig?.partyCharacterIds ?? []),
-    ...(chat.metadata.gameSetupConfig?.gmCharacterId ? [chat.metadata.gameSetupConfig.gmCharacterId] : []),
-  ]);
+  const setup = chat.mode === "game" ? chat.metadata.gameSetupConfig : null;
+  const gmId = setup?.gmMode === "character" ? setup.gmCharacterId : null;
+  const selectedIds = [...chat.characterIds, ...(setup?.partyCharacterIds ?? []), ...(gmId ? [gmId] : [])].filter(
+    (id) => typeof id === "string" && id.length > 0,
+  );
+  const { data: characters, isLoading, failed } = useCardDetails(selectedIds);
+  const retryable = failed.filter((card) => !card.missing);
+  const cardsReady = !isLoading && retryable.length === 0;
   const [publicOrigin, setPublicOrigin] = useState("");
   const validOrigin = multiplayerHostBodySchema.shape.publicOrigin.safeParse(publicOrigin).success;
   const invalidOrigin = !!publicOrigin && !validOrigin;
@@ -737,30 +740,31 @@ function MultiplayerHostReview({
         <p className="text-xs leading-relaxed">{t("multiplayer.host.disclosure")}</p>
         <div className="space-y-2">
           <h2 className="text-sm font-semibold">{t("multiplayer.host.selectedCharacters")}</h2>
-          {characters
-            .filter(
-              (character): character is { id: string; data: unknown } =>
-                typeof character.id === "string" && selectedIds.has(character.id) && "data" in character,
-            )
-            .map((character) => {
-              const data = parseCharacterDisplayData(character);
-              return (
-                <details key={character.id} className="border-b border-[var(--border)] py-2">
-                  <summary className="cursor-pointer break-words text-xs font-medium">
-                    {data.name} ·{" "}
-                    {t(
-                      character.id === chat.metadata.gameSetupConfig?.gmCharacterId
-                        ? "multiplayer.guest.gm"
-                        : "multiplayer.guest.ai",
-                    )}
-                  </summary>
-                  <p className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
-                    {data.description}
-                  </p>
-                </details>
-              );
-            })}
-          {selectedIds.size === 0 && (
+          {retryable.length > 0 && (
+            <CardDetailsError onRetry={() => retryable.forEach((card) => void card.refetch())} />
+          )}
+          {failed.map(({ id, missing }) =>
+            missing ? (
+              <p key={id} className="text-xs text-[var(--muted-foreground)]">
+                {t("multiplayer.host.characterUnavailable")} ·{" "}
+                {t(id === gmId ? "multiplayer.guest.gm" : "multiplayer.guest.ai")}
+              </p>
+            ) : null,
+          )}
+          {characters.map((character) => {
+            const data = parseCharacterDisplayData(character);
+            return (
+              <details key={character.id} className="border-b border-[var(--border)] py-2">
+                <summary className="cursor-pointer break-words text-xs font-medium">
+                  {data.name} · {t(character.id === gmId ? "multiplayer.guest.gm" : "multiplayer.guest.ai")}
+                </summary>
+                <p className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
+                  {data.description}
+                </p>
+              </details>
+            );
+          })}
+          {cardsReady && failed.length === 0 && characters.length === 0 && (
             <p className="text-xs text-[var(--muted-foreground)]">
               {t(chat.mode === "game" ? "multiplayer.host.standaloneGm" : "multiplayer.host.noCharacters")}
             </p>
@@ -813,6 +817,7 @@ function MultiplayerHostReview({
             className={MULTIPLAYER_BUTTON_CLASS}
             disabled={
               !tlsAvailable ||
+              !cardsReady ||
               !consent ||
               !multiplayerHostBodySchema.shape.password.safeParse(password).success ||
               !displayName.trim() ||

@@ -1,6 +1,6 @@
 import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { ChatContextQuickPickersProvider } from "./ChatContextQuickPickers";
-import { mergeCardsById } from "../../lib/chat-cards";
+import { gameCardIds, mergeCardsById } from "../../lib/chat-cards";
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
 import {
   holdRoleplaySounds,
@@ -56,7 +56,7 @@ import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib
 import {
   characterKeys,
   spriteKeys,
-  useCharacters,
+  useCharacterListRows,
   usePersona,
   useUpdateCharacter,
   type SpriteInfo,
@@ -120,6 +120,7 @@ import {
   chatWardrobeAvatar,
   chatWardrobeSpriteLink,
   getChatTranslationConfig,
+  isGamePartyNpcId,
   parseCombatIconChoice,
   type ChatMode,
   type WardrobeAvatar,
@@ -1054,7 +1055,7 @@ const LocalChatArea = memo(function LocalChatArea({
     });
     return map;
   }, [messageOffset, messages]);
-  const { data: gameLibraryCharacters } = useCharacters({
+  const { data: gameLibraryCharacters } = useCharacterListRows({
     enabled: !!chat?.id && chat.id === activeChatId && isGameChat,
     includeBuiltIn: true,
   });
@@ -1306,7 +1307,7 @@ const LocalChatArea = memo(function LocalChatArea({
     queries: chatCharIds.map((id) => ({
       queryKey: characterKeys.detail(id),
       queryFn: () => api.get<CharacterRow>(`/characters/${id}`),
-      enabled: !!chat?.id,
+      enabled: !!chat?.id && !isGamePartyNpcId(id),
       retry: false,
       staleTime: 5 * 60_000,
     })),
@@ -1333,25 +1334,18 @@ const LocalChatArea = memo(function LocalChatArea({
   // Build character lookup map from the active chat's characters only. Library
   // panels can load the whole catalog; the chat surface should not.
   const characterMapRef = useRef<CharacterMap>(new Map());
-  const gameCardIds = useMemo(() => {
-    if (!isGameChat) return [];
-    const metadata = parseChatMetadata(chat?.metadata);
-    const config = metadata.gameSetupConfig as { partyCharacterIds?: unknown; gmCharacterId?: unknown } | undefined;
-    const partyIds = metadata.gamePartyCharacterIds ?? config?.partyCharacterIds;
-    return Array.from(
-      new Set([
-        ...chatCharIds,
-        ...(Array.isArray(partyIds)
-          ? partyIds.filter((id): id is string => typeof id === "string" && !!id.trim())
-          : []),
-        ...(typeof config?.gmCharacterId === "string" ? [config.gmCharacterId] : []),
-      ]),
-    );
-  }, [chat?.metadata, chatCharIds, isGameChat]);
-  const gameChatCards = useCardsByIds(gameCardIds, !!chat?.id && chat.id === activeChatId && isGameChat);
+  // The active chat already reads its own cards. Only extra party members and the GM need another query.
+  const extraGameIds = useMemo(
+    () => (isGameChat ? gameCardIds(parseChatMetadata(chat?.metadata)).filter((id) => !chatCharIds.includes(id)) : []),
+    [chat?.metadata, chatCharIds, isGameChat],
+  );
+  const gameChatCards = useCardsByIds(extraGameIds, !!chat?.id && chat.id === activeChatId && isGameChat);
   const gameCards = useMemo(
-    () => mergeCardsById(gameLibraryCharacters as CharacterRow[] | undefined, gameChatCards),
-    [gameLibraryCharacters, gameChatCards],
+    () =>
+      isGameChat
+        ? mergeCardsById<CharacterRow>(chatCharacterRows, [...gameChatCards, ...(gameLibraryCharacters ?? [])])
+        : [],
+    [isGameChat, chatCharacterRows, gameLibraryCharacters, gameChatCards],
   );
   const personaCards = useCardsByIds(chatPersonaId ? [chatPersonaId] : []);
   const personaCard = personaCards[0];

@@ -1,5 +1,6 @@
 import {
   cardHasInteractiveOnboarding,
+  cardScheduleFields,
   compareTokenEstimates,
   estimateCharacterCardTokens,
   folderAncestorIds,
@@ -22,6 +23,8 @@ import { characterGroups, characters } from "../../db/schema/index.js";
 type CachedCharacterCatalogEntry = CharacterCatalogEntry & {
   library: CardLibrary;
   searchText: string;
+  fromBotBrowser?: boolean;
+  scheduleFields?: Record<string, unknown>;
   cardSpec: string;
   cardSpecVersion: string;
 };
@@ -143,6 +146,8 @@ function entry(row: CharacterRow): CachedCharacterCatalogEntry {
     creatorNotes: typeof data.creator_notes === "string" ? data.creator_notes : "",
     tokenEstimate: estimateCharacterCardTokens(data),
     hasOnboarding: cardHasInteractiveOnboarding(data),
+    fromBotBrowser: extensions.botBrowserSource ? true : undefined,
+    scheduleFields: cardScheduleFields(extensions),
     nameColor: typeof extensions.nameColor === "string" ? extensions.nameColor : null,
     avatarPath: row.avatarPath ?? null,
     avatarCrop: extensions.avatarCrop ?? null,
@@ -164,6 +169,7 @@ export function toCharacterCatalogSummary(item: CachedCharacterCatalogEntry): Ch
   const {
     library: _library,
     searchText: _searchText,
+    scheduleFields: _scheduleFields,
     explicitSummary: _explicitSummary,
     description: _description,
     personality: _personality,
@@ -306,6 +312,8 @@ export function createCharacterCatalog(db: DB) {
                 ({
                   library: _library,
                   searchText: _searchText,
+                  scheduleFields: _scheduleFields,
+                  fromBotBrowser: _fromBotBrowser,
                   cardSpec: _cardSpec,
                   cardSpecVersion: _cardSpecVersion,
                   ...full
@@ -321,6 +329,19 @@ export function createCharacterCatalog(db: DB) {
         favoriteFolderIds: [...favoriteFolderIds],
         folderTokenTotals,
       };
+    },
+    /** Shared time needs the links on both sides, even those stored outside the current chat. */
+    async scheduleCards(library: CardLibrary) {
+      const { entries } = await getEntries();
+      return sortEntries(
+        entries.filter((card) => card.library === library && card.id !== PROFESSOR_MARI_ID),
+        "",
+      ).map(({ id, name, avatarPath, avatarCrop, scheduleFields }) => ({
+        id,
+        name,
+        avatarPath,
+        extensions: { avatarCrop, ...scheduleFields },
+      }));
     },
     /** Every tag in the library, for filter chips that must not depend on loaded pages. */
     async tags(includeBuiltIn: boolean, library: CardLibrary = "character"): Promise<string[]> {

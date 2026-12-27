@@ -109,4 +109,42 @@ assert.deepEqual(characterKeys.detail("a"), cardDetailKey("a"));
   qc.clear();
 }
 
+// Reopening the editor before the next list read must show the saved week, including a cleared link.
+for (const library of ["character", "persona"] as const) {
+  const qc = newClient();
+  const key = library === "persona" ? personaCacheKeys.cardRows : characterKeys.schedules();
+  const old = [{ id: "c1", name: "Old", extensions: { conversationScheduleLinks: [{ characterId: "c2" }] } }];
+  qc.setQueryData(key, old);
+  let finishRead!: () => void;
+  const stale = qc
+    .fetchQuery({
+      queryKey: key,
+      queryFn: () =>
+        new Promise<typeof old>((resolve) => {
+          finishRead = () => resolve(old);
+        }),
+    })
+    .catch(() => undefined);
+  const schedule = { weekStart: "2026-12-28" };
+  const saved = card("c1", library, "Cara");
+  saved.data = JSON.stringify({
+    name: "Cara",
+    description: "Private card text",
+    extensions: { conversationSchedule: schedule, conversationScheduleAutoRenew: true, wardrobe: ["a coat"] },
+  });
+  await reconcileUpdatedCard(qc, saved, saved.id);
+  finishRead();
+  await stale;
+  const [row] = qc.getQueryData(key) as typeof old;
+  assert.equal(row!.name, "Cara");
+  assert.deepEqual(JSON.parse(JSON.stringify(row!.extensions)), {
+    avatarCrop: null,
+    conversationSchedule: schedule,
+    conversationScheduleAutoRenew: true,
+  });
+  assert.equal("data" in row!, false);
+  assert.equal(invalidated(qc, key), true);
+  qc.clear();
+}
+
 console.log("card-cache-both-ways: ok");
