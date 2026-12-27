@@ -233,6 +233,64 @@ test("Roleplay can start after a repeated 404 and offer a dropped card's greetin
   }
 });
 
+test("Chat Settings retries only failed cast cards and keeps loaded controls available @desktop-only", async ({
+  page,
+  request,
+}) => {
+  const createCard = async (name: string) => {
+    const extensions = {
+      wardrobe: { items: [{ id: "coat", name: "Coat", mode: "outfit", prose: "A wool coat." }] },
+      cardFieldAlternatives: [{ id: "port", field: "description", value: "At the harbor.", chatIds: [] }],
+    };
+    const response = await request.post("/api/characters", { data: { data: { name, extensions } } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return ((await response.json()) as { id: string }).id;
+  };
+  const captain = await createCard("Captain");
+  const pilot = await createCard("Pilot");
+  const chat = await createChat(request, {
+    name: "Crew settings",
+    mode: "roleplay",
+    characterIds: [captain, pilot],
+    messages: [{ role: "assistant", content: "Welcome aboard." }],
+  });
+  try {
+    let unavailable = true;
+    const reads: string[] = [];
+    await page.route("**/api/characters/*", (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-1)!;
+      if (id === captain || id === pilot) reads.push(id);
+      return unavailable && id === pilot
+        ? route.fulfill({ status: 503, json: { error: "Card unavailable" } })
+        : route.fallback();
+    });
+    await prepareApp(page, { chatId: chat.id });
+    await page.goto("/");
+    const settings = await openChatSettings(page);
+    const wardrobe = settings.locator('[data-chat-settings-section="wardrobe"]');
+    const fields = settings.locator('[data-chat-settings-section="card-field-alternatives"]');
+    for (const section of [wardrobe, fields]) {
+      await drawerToggle(section).click();
+      await expect(section.getByRole("combobox", { name: /for Captain$/ })).toBeEnabled();
+      await expect(section.getByRole("combobox", { name: /for Pilot$/ })).toHaveCount(0);
+    }
+    const alert = settings.getByRole("alert").filter({ hasText: "Could not load the selected character details." });
+    await expect(alert).toBeVisible();
+    unavailable = false;
+    reads.length = 0;
+    await alert.getByRole("button", { name: "Retry loading character details" }).click();
+    for (const section of [wardrobe, fields]) {
+      await expect(section.getByRole("combobox", { name: /for Pilot$/ })).toBeEnabled();
+      await expect(section.getByRole("combobox", { name: /for Captain$/ })).toBeEnabled();
+    }
+    await expect(alert).toBeHidden();
+    expect(reads).toEqual([pilot]);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+    await Promise.all([captain, pilot].map((id) => request.delete(`/api/characters/${id}`)));
+  }
+});
+
 test("Game settings show field alternatives for a separate GM and a player moved into Characters @desktop-only", async ({
   page,
   request,

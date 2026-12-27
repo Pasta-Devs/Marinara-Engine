@@ -1,5 +1,6 @@
 import { gameCardIds, withChatPersona, mergeCardsById } from "../../lib/chat-cards";
 import { useCardDetails } from "../../hooks/use-chat-cards";
+import { CardDetailsError } from "../../components/characters/CardDetailsError";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -434,7 +435,7 @@ export function ChatSettingsDrawer({
   const detailIds = [...chatCharIds];
   if (playerId && !personaPlayerId && (allPersonas || personasFailed)) detailIds.push(playerId);
   if (isGame) detailIds.push(...gameCardIds(metadata));
-  const { data: chatCards, failed: failedCards } = useCardDetails(detailIds, open);
+  const { data: chatCards, failed: failedCards, retryFailed } = useCardDetails(detailIds, open);
   const fallbackPlayer = personasFailed && !allPersonas ? chatCards.find((card) => card.id === playerId) : undefined;
   const personas = useMemo(
     () =>
@@ -1786,6 +1787,11 @@ export function ChatSettingsDrawer({
         >
           {/* Search this chat's settings, and the sections pinned to Quick Access (#9955). */}
           <ChatSettingsFind mode={chatMode} connectedChatId={chat.connectedChatId} />
+          {failedCards.length > 0 && (
+            <div className="shrink-0 px-4 pt-2">
+              <CardDetailsError onRetry={retryFailed} />
+            </div>
+          )}
 
           {/* Settings profile bar — hidden in Game Mode. Scene chats keep it, but scene instructions stay chat-owned. */}
           {modeSettingsSurfaces.showSettingsProfiles && (
